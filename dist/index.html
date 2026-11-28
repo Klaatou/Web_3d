@@ -148,6 +148,7 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 .vcBody h4{margin:4px 0 0;font:inherit;font-weight:bold;border-bottom:1px solid #000}
 .vcBody input[type=password],.vcBody input[type=text]{box-sizing:border-box;width:100%;font:inherit;padding:3px;border:2px solid #000;border-radius:6px}
 .vcBody .vcTip{font-style:italic}
+.vcBody input.vcKey{-webkit-text-security:disc}
 #zonePrompt{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:30;font:13px/1.4 ui-monospace,Consolas,monospace;background:#000;color:#fff;border-radius:6px;padding:6px 12px}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:50}
 #fade.on{opacity:1;pointer-events:auto}
@@ -557,7 +558,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.13.26 (28/11/2026)' + (x.cfgVersion && x.cfgVersion !== '1.13.26 (28/11/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.13.27 (28/11/2026)' + (x.cfgVersion && x.cfgVersion !== '1.13.27 (28/11/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -4993,7 +4994,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.13.26 (28/11/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.13.27 (28/11/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {
@@ -6037,7 +6038,7 @@ if (C.presenceUrl && C.walk && C.chat) {
 {
   // 1.13.15 : fenetre « Voix » (WebRTC entre visiteurs, mode orateur) ; touche X : parler tant qu'elle est tenue
   const vb = document.getElementById('voiceBtn');
-  let vw = null, vTalkKey = false, vOpenMic = false, vInfoNow = null, vDraw = () => {};
+  let vw = null, vTalkKey = false, vOpenMic = false, vInfoNow = null, vSig = '', vKinEl = null, vDraw = () => {};
   const vkGet = () => { try { return localStorage.getItem('web3d.vkey') || ''; } catch (e) { return ''; } };
   const vkSet = v => { try { if (v) localStorage.setItem('web3d.vkey', v); else localStorage.removeItem('web3d.vkey'); } catch (e) {} };
   const vMake = (title = tr('page.vc.title'), closeTip = tr('page.vc.close')) => {
@@ -6052,11 +6053,20 @@ if (C.presenceUrl && C.walk && C.chat) {
     hd.onpointerdown = e => { if (e.target.closest('button')) return; const r = w.getBoundingClientRect(); dx = e.clientX - r.left; dy = e.clientY - r.top; drag = true; w.style.right = 'auto'; try { hd.setPointerCapture(e.pointerId); } catch (x) {} };
     hd.onpointermove = e => { if (drag) { w.style.left = Math.max(0, Math.min(innerWidth - 60, e.clientX - dx)) + 'px'; w.style.top = Math.max(0, Math.min(innerHeight - 30, e.clientY - dy)) + 'px'; } };
     hd.onpointerup = hd.onpointercancel = () => { drag = false; };
-    w.addEventListener('keydown', e => e.stopPropagation());
+    w.addEventListener('keydown', e => { const n = e.target && e.target.tagName; if (e.code === 'KeyX' && !(n === 'INPUT' && !['checkbox', 'range', 'button'].includes(e.target.type)) && n !== 'TEXTAREA' && n !== 'SELECT') return; e.stopPropagation(); });      // 1.13.27 : la touche X traverse la fenetre quand le focus n'est pas dans un champ de texte
     return { w, bd };
   };
   const el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt) e.textContent = txt; if (cls) e.className = cls; return e; };
   const btn = (txt, f, tip) => { const b = el('button', txt); b.type = 'button'; b.onclick = f; if (tip) b.title = tip; return b; };   // 1.13.26 : tip = bulle
+  // 1.13.27 : champ de cle sans type=password (un gestionnaire de mots de passe le repere et fait clignoter son icone a chaque redessin) : texte masque par CSS quand le navigateur sait le faire, sinon password ;
+  // le champ est cree une seule fois et reste le meme element d'un redessin a l'autre
+  const keyField = (ph, tip) => {
+    const k = el('input', '', 'vcKey'); k.type = (window.CSS && CSS.supports && CSS.supports('-webkit-text-security', 'disc')) ? 'text' : 'password';
+    k.autocomplete = 'off'; k.spellcheck = false; k.setAttribute('autocapitalize', 'off');
+    for (const a of ['data-lpignore', 'data-1p-ignore', 'data-bwignore']) k.setAttribute(a, 'true');
+    k.placeholder = ph; k.setAttribute('aria-label', ph); if (tip) k.title = tip; return k;
+  };
+  const vKin = () => { if (!vKinEl) { vKinEl = keyField(tr('page.vc.sp.key'), tr('page.vc.sp.key.tip')); vKinEl.addEventListener('change', () => vkSet(vKinEl.value.trim())); } return vKinEl; };
   const doStart = async mic => {
     const r = await viewer.voiceStart(mic);
     if (!r.ok) toast(tr('page.vc.err.' + (r.why || 'off')));
@@ -6066,6 +6076,9 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!vw || vw.w.hidden) return;
     const i = viewer.voiceInfo(), bd = vw.bd; vInfoNow = i;
     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;   // ne pas casser la saisie de la cle ni le curseur de volume ; une case cochee ne bloque pas le redessin (1.13.26 : le bouton Parler restait clair avec « Micro ouvert en continu »)
+    const pr = viewer.getPresence().peers, sig = JSON.stringify([i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), pr.map(p => [p.id, p.name, p.visible])]);
+    if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
+    vSig = sig;
     bd.textContent = '';
     if (!i.ok && !i.on) { bd.append(el('div', tr('page.vc.off'))); return; }
     bd.append(el('div', i.on ? tr(i.mic ? 'page.vc.on.mic' : 'page.vc.on.listen') : tr('page.vc.off.idle')));
@@ -6074,7 +6087,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     else {
       r1.append(btn(tr('page.vc.stop'), () => { viewer.voiceStop(); vDraw(); }, tr('page.vc.stop.tip')));
       if (i.mic) {
-        const hold = btn(tr('page.vc.hold'), () => {}, tr('page.vc.hold.tip')); hold.onpointerdown = () => { viewer.voiceTalk(true); vDraw(); }; hold.onpointerup = hold.onpointerleave = hold.onpointercancel = () => { if (!vOpenMic) { viewer.voiceTalk(false); vDraw(); } };
+        const hold = btn(tr('page.vc.hold'), () => {}, tr('page.vc.hold.tip')); hold.onpointerdown = () => { vOpenMic = false; viewer.voiceTalk(true); vDraw(); }; hold.onpointerup = hold.onpointerleave = hold.onpointercancel = () => { if (!vOpenMic) { viewer.voiceTalk(false); vDraw(); } };
         if (i.talk) hold.className = 'hold'; if (i.muted) hold.disabled = true; r1.append(hold);
       }
     }
@@ -6098,8 +6111,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     bd.append(el('h4', tr('page.vc.sp.title')));
     const sp = i.speaker, spP = sp ? (viewer.getPresence().peers.find(p => p.id === sp)) : null;
     bd.append(el('div', sp ? tr('page.vc.sp.now', sp === i.me ? tr('page.vc.sp.me') : (spP ? spP.name : '?')) : tr('page.vc.sp.none')));
-    const kin = el('input'); kin.type = 'password'; kin.autocomplete = 'off'; kin.placeholder = tr('page.vc.sp.key'); kin.setAttribute('aria-label', tr('page.vc.sp.key')); kin.title = tr('page.vc.sp.key.tip'); kin.value = vkGet();
-    kin.addEventListener('change', () => vkSet(kin.value.trim()));
+    const kin = vKin(); if (document.activeElement !== kin) kin.value = vkGet();
     const r2 = el('div', '', 'vcRow');
     r2.append(btn(tr('page.vc.sp.me.btn'), () => { vkSet(kin.value.trim()); if (!viewer.voiceSpeaker(kin.value.trim())) toast(tr('page.vc.err.off')); }, tr('page.vc.sp.me.tip')), btn(tr('page.vc.sp.off'), () => { if (!viewer.voiceSpeakerOff(kin.value.trim())) toast(tr('page.vc.err.off')); }, tr('page.vc.sp.off.tip')));
     bd.append(kin, r2);
@@ -6117,18 +6129,18 @@ if (C.presenceUrl && C.walk && C.chat) {
     }
   };
   let vVolNow = 1;
-  vb.onclick = () => { if (!vw) vw = vMake(); vw.w.hidden = !vw.w.hidden; if (!vw.w.hidden) vDraw(); };
+  vb.onclick = () => { if (!vw) vw = vMake(); vw.w.hidden = !vw.w.hidden; if (!vw.w.hidden) { vSig = ''; vDraw(); } };
   viewer.onVoice = () => { vb.classList.toggle('on', viewer.voiceOn); vDraw(); };
   viewer.onVoiceErr = e => { toast(tr('page.vc.err.' + (['key', 'rate', 'gone', 'nospeaker', 'off'].includes(e.why) ? e.why : 'off'))); const ae = document.activeElement; if (ae && ae.type === 'checkbox') ae.blur(); vDraw(); };
   setInterval(() => { vb.hidden = !(viewer.voiceOK || viewer.voiceOn); vDraw(); }, 1000);
-  const typing = e => { const n = e.target && e.target.tagName; return n === 'INPUT' || n === 'TEXTAREA' || n === 'SELECT'; };
-  addEventListener('keydown', e => { if (e.code === 'KeyX' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && viewer.voiceOn && viewer.voiceInfo().mic) { vTalkKey = true; if (viewer.voiceInfo().muted) toast(tr(viewer.voiceInfo().dj ? 'page.vc.dj' : 'page.vc.muted')); viewer.voiceTalk(true); vDraw(); } });
+  const typing = e => { const n = e.target && e.target.tagName; return (n === 'INPUT' && !['checkbox', 'range', 'button'].includes(e.target.type)) || n === 'TEXTAREA' || n === 'SELECT'; };   // 1.13.27 : une case ou le curseur de volume qui garde le focus ne bloque plus la touche X
+  addEventListener('keydown', e => { if (e.code === 'KeyX' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && viewer.voiceOn && viewer.voiceInfo().mic) { vTalkKey = true; if (viewer.voiceInfo().muted) toast(tr(viewer.voiceInfo().dj ? 'page.vc.dj' : 'page.vc.muted')); vOpenMic = false; viewer.voiceTalk(true); vDraw(); } });      // 1.13.27 : X decoche « Micro ouvert en continu » : on parle tant qu'elle est tenue
   addEventListener('keyup', e => { if (e.code === 'KeyX' && vTalkKey) { vTalkKey = false; if (!vOpenMic) viewer.voiceTalk(false); vDraw(); } });
   addEventListener('blur', () => { if (vTalkKey) { vTalkKey = false; if (!vOpenMic) viewer.voiceTalk(false); } });
   // 1.13.24 : fenetre « Moderation » pour les createurs : eject / bannissement du salon avec la cle du salon (la meme que le journal des visites et le mode orateur) ;
   // le bouton apparait quand l'adresse porte #mod ou qu'une cle est deja memorisee ; un bannissement pose ici ne vaut que pour ce salon
   const mb = document.getElementById('modBtn');
-  let mww = null, mS = null, mOk = false, mPend = '', mKey = vkGet(), mMin = '60', mWhy = '';
+  let mww = null, mS = null, mOk = false, mPend = '', mKey = vkGet(), mMin = '60', mWhy = '', mSig = '', mKinEl = null;
   const mWanted = () => /(^#|[&,;])mod($|[&,;=])/.test(location.hash) || !!vkGet();
   const mFmt = u => u ? tr('page.mod.until', new Date(u * 1000).toLocaleString()) : tr('page.mod.forever');
   const mAct = (act, o) => {
@@ -6139,9 +6151,10 @@ if (C.presenceUrl && C.walk && C.chat) {
   const mDraw = () => {
     if (!mww || mww.w.hidden) return;
     const bd = mww.bd; if (bd.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // ne pas casser la saisie
+    const sig = JSON.stringify([mS, mOk]); if (sig === mSig && bd.firstChild) return; mSig = sig;      // 1.13.27 : rien n'a change : pas de redessin
     bd.textContent = '';
-    const kin = el('input'); kin.type = 'password'; kin.autocomplete = 'off'; kin.placeholder = tr('page.mod.key'); kin.setAttribute('aria-label', tr('page.mod.key')); kin.value = mKey;
-    kin.addEventListener('input', () => { mKey = kin.value; });
+    if (!mKinEl) { mKinEl = keyField(tr('page.mod.key')); mKinEl.addEventListener('input', () => { mKey = mKinEl.value; }); }
+    const kin = mKinEl; if (document.activeElement !== kin) kin.value = mKey;
     const rk = el('div', '', 'vcRow'); rk.append(btn(tr('page.mod.refresh'), () => { mKey = kin.value; mAct('list'); }));
     bd.append(el('div', tr('page.mod.hint'), 'vcTip'), kin, rk);
     if (!mS) return;
@@ -6169,7 +6182,10 @@ if (C.presenceUrl && C.walk && C.chat) {
     mDraw();
   };
   viewer.onModErr = e => { mPend = ''; if (e.why === 'key') mOk = false; toast(tr('page.mod.err.' + (['key', 'rate', 'gone', 'self', 'off'].includes(e.why) ? e.why : 'off'))); };
-  mb.onclick = () => { if (!mww) mww = vMake(tr('page.mod.title'), tr('page.mod.close')); mww.w.hidden = !mww.w.hidden; if (!mww.w.hidden) { mDraw(); if (mKey.trim()) mAct('list'); } };
+  mb.onclick = () => {
+    if (!mww) { mww = vMake(tr('page.mod.title'), tr('page.mod.close')); mww.w.style.top = 'calc(100px + min(380px, 70vh))'; mww.w.style.height = 'max(140px, min(380px, calc(100vh - 116px - min(380px, 70vh))))'; }      // 1.13.27 : sous la fenetre Voix (au meme endroit, elles se recouvraient)
+    mww.w.hidden = !mww.w.hidden; if (!mww.w.hidden) { mSig = ''; mDraw(); if (mKey.trim()) mAct('list'); }
+  };
   setInterval(() => { mb.hidden = !(mWanted() && viewer.getPresence().state === 'online'); if (mww && !mww.w.hidden && mOk && !mb.hidden) mAct('list'); }, 5000);
   setTimeout(() => { mb.hidden = !(mWanted() && viewer.getPresence().state === 'online'); }, 1500);
 }

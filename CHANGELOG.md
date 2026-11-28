@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 28/11/2026: Voice window: the X key unticks the open microphone, key field without a password type, Voice and Moderation windows offset (batch 1.13.27)
+
+- **Request** (Klaatou): (1) the X key must untick "Open microphone"; (2) the Voice and Moderation windows open at the same place and overlap: put Moderation below Voice; (3) with the Voice window left open, the icon of his password manager blinks on the key field, every second.
+- **Cause of (3)** (`src/template.html`, `vDraw` and `mDraw`): the whole window was rebuilt every second (Voice) or every 5 s (Moderation), so a new `type="password"` field was created each time, and the password manager spotted it again.
+- **Done**: (1) X, and the Talk button, untick the checkbox: you talk while the key is held, then the microphone closes; the X key also works when the checkbox or the volume slider has the focus (before: ignored, because the window held back every key and the text-typing test took these controls for text); (2) Moderation opens below Voice, its height adapts to the screen; (3) the key field is created once and stays the same element; it is a text field masked by CSS (`-webkit-text-security`) when the browser handles it, otherwise it stays a password field; the window is no longer rebuilt when nothing changed (same state signature).
+- **Tried here**: `tests/voix_page.py` (new section: X unticks and you talk while it is held, X with the slider focused, Talk button, masked text field never recreated, windows without overlap); voice, DJ, moderation suites and `smoke`.
+- **Not tried**: Windows, Edge (Klaatou's password manager), Firefox (the CSS masking may be missing there: the key would then stay a password field), touch.
+- **Still to update**: manual § 7.60 (X key, tooltips, choosing the speaker), histories.
+
 ### 28/11/2026: Voice window: Talk button kept dark with the open microphone, tooltips, choosing the speaker (batch 1.13.26)
 
 - **Request** (Klaatou): (1) with "Open microphone", the "Talk (X key)" button must stay dark like when X is held; (2) tooltips on the buttons, especially for speaker mode, with the way to choose the visitor who gets the speaker role.

@@ -14,6 +14,8 @@ Verifie :
     l'orateur s'entend toujours ; un arrivant est muet des l'accueil ; la parole donnee garde le muet ; rendre, fin de l'orateur : tout est libre.
 10. 1.13.26 fenetre Voix : « Micro ouvert en continu » noircit le bouton Parler tout de suite et durablement, la case du muet affiche son etat tout de suite,
     chaque bouton, case et champ a sa bulle (« Donner la parole » nomme le visiteur).
+11. 1.13.27 : la touche X (et le bouton Parler) decochent « Micro ouvert en continu », meme avec le curseur de volume au focus ; champ de cle texte masque, jamais recree ;
+    fenetres Voix et Moderation l'une sous l'autre.
 Non teste ici : Windows, Edge, vrai reseau et serveur STUN, tactile. Lancer : python tests/voix_page.py (apres python build.py)
 """
 import asyncio, hashlib, json, os, sys
@@ -208,17 +210,45 @@ async def main():
             await b.ev(V + "voiceSpeaker(%s)" % json.dumps(CLE)); await b.pg.wait_for_timeout(1500)
             n = await b.ev(WIN + ".querySelectorAll('input[type=checkbox]').length")
             rapport(n == 2, "orateur : la case « Couper les micros du public » apparait", n)
-            await b.ev("(() => { const k = document.querySelector('.vcWin input[type=password]'); k.value = %s; k.dispatchEvent(new Event('change')); })()" % json.dumps(CLE))      # la cle tapee dans le champ
+            await b.ev("(() => { const k = document.querySelector('.vcWin .vcKey'); k.value = %s; k.dispatchEvent(new Event('change')); })()" % json.dumps(CLE))      # la cle tapee dans le champ
             await b.pg.wait_for_timeout(1300)
             await b.ev(CLIC % 1); await b.pg.wait_for_timeout(1500)
             rapport(await b.ev(V + "voiceInfo().mute") and await b.ev("[...%s.querySelectorAll('.vcTip')].some(e => /public coup|Audience microphones are muted/i.test(e.textContent))" % WIN),
                     "case du muet cochee : l'etat s'affiche tout de suite dans la fenetre")
-            tips = await b.ev("[...%s.querySelectorAll('button, input[type=password], label')].filter(e => !e.closest('.mpHead')).map(e => [e.textContent.trim().slice(0, 30), e.title])" % WIN)
+            tips = await b.ev("[...%s.querySelectorAll('button, input.vcKey, label')].filter(e => !e.closest('.mpHead')).map(e => [e.textContent.trim().slice(0, 30), e.title])" % WIN)
             vides = [t for t in tips if not t[1]]
             rapport(len(tips) >= 7 and not vides, "chaque bouton, case et champ de la fenetre Voix a sa bulle", vides or len(tips))
             rapport(any("Ana" in t[1] for t in tips), "la bulle de « Donner la parole » nomme le visiteur designe", [t for t in tips if "Ana" in t[1]])
             await b.ev(V + "voiceMute(%s, false)" % json.dumps(CLE)); await b.pg.wait_for_timeout(800)
             await b.ev(V + "voiceSpeakerOff(%s)" % json.dumps(CLE)); await b.pg.wait_for_timeout(1000)
+            print("--- fenetre Voix : touche X, champ de cle, fenetres (1.13.27)")
+            await b.ev(V + "voiceTalk(false)"); await b.pg.wait_for_timeout(1300)
+            await b.ev(CLIC % 0); await b.pg.wait_for_timeout(500)
+            rapport(await b.ev("!!" + HOLD) and await b.ev(V + "voiceInfo().talk"), "micro ouvert en continu : le micro est ouvert")
+            await b.pg.keyboard.down("KeyX"); await b.pg.wait_for_timeout(600)
+            rapport(not await b.ev("document.querySelectorAll('.vcWin input[type=checkbox]')[0].checked") and await b.ev(V + "voiceInfo().talk"),
+                    "X decoche « Micro ouvert en continu » et on parle tant qu'elle est tenue")
+            await b.pg.keyboard.up("KeyX"); await b.pg.wait_for_timeout(600)
+            rapport(not await b.ev(V + "voiceInfo().talk") and not await b.ev("!!" + HOLD), "X relachee : micro ferme, bouton normal")
+            await b.ev("document.querySelector('.vcWin input[type=range]').focus()")
+            await b.pg.keyboard.down("KeyX"); await b.pg.wait_for_timeout(500)
+            rapport(await b.ev(V + "voiceInfo().talk"), "le curseur de volume a le focus : la touche X marche quand meme")
+            await b.pg.keyboard.up("KeyX"); await b.pg.wait_for_timeout(500)
+            await b.ev(CLIC % 0); await b.pg.wait_for_timeout(500)
+            await b.ev("(() => { const h = [...document.querySelectorAll('.vcWin button')].find(x => x.classList.contains('hold')); h.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); })()"); await b.pg.wait_for_timeout(500)
+            rapport(not await b.ev("document.querySelectorAll('.vcWin input[type=checkbox]')[0].checked"), "le bouton Parler decoche aussi la case")
+            await b.ev("document.querySelector('.vcWin button.hold').dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))"); await b.pg.wait_for_timeout(500)
+            rapport(not await b.ev(V + "voiceInfo().talk"), "bouton relache : micro ferme")
+            KEY = "document.querySelector('.vcWin .vcKey')"
+            rapport(await b.ev(KEY + ".type") == "text" and await b.ev("getComputedStyle(%s).webkitTextSecurity" % KEY) == "disc" and not await b.ev("!!document.querySelector('input[type=password]')"),
+                    "cle du salon : champ texte masque par CSS, aucun champ password dans la page")
+            await b.ev(KEY + ".__marque = 1"); await b.pg.wait_for_timeout(3500)
+            rapport(await b.ev(KEY + ".__marque") == 1, "le champ de cle est le meme element apres plusieurs secondes (jamais recree)")
+            await b.pg.wait_for_function("!document.getElementById('modBtn').hidden", timeout=15000)
+            await b.pg.click("#modBtn"); await b.pg.wait_for_timeout(800)
+            r = await b.ev("[...document.querySelectorAll('.vcWin:not([hidden])')].map(w => { const q = w.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; })")
+            rapport(len(r) == 2 and r[1][1] >= r[0][3] - 1 and r[1][3] <= 700 and r[0][3] <= 700, "fenetres Voix et Moderation : l'une sous l'autre, sans recouvrement, dans l'ecran", r)
+            rapport(await b.ev("document.querySelectorAll('.vcWin:not([hidden]) .vcKey').length") == 2, "chaque fenetre a son champ de cle")
             rapport(not (a.errs + b.errs + t3.errs + t4.errs), "aucune erreur de page", (a.errs + b.errs + t3.errs + t4.errs)[:5])
 
             print("--- micro refuse")

@@ -55,12 +55,12 @@ async def main():
             await c.ev("document.getElementById('modBtn').click()")
             rapport(await c.ev("[...document.querySelectorAll('.vcWin')].some(w => !w.hidden && w.textContent.includes('Mod'))"), "le bouton ouvre la fenetre Moderation")
             # mauvaise cle
-            await c.ev("(() => { const w = [...document.querySelectorAll('.vcWin')].find(x => !x.hidden); const i = w.querySelector('input[type=password]'); i.value = 'AAAA-AAAA-AAAA'; i.dispatchEvent(new Event('input')); [...w.querySelectorAll('button')].find(b => b.textContent === 'Actualiser').click(); })()")
+            await c.ev("(() => { const w = [...document.querySelectorAll('.vcWin')].find(x => !x.hidden); const i = w.querySelector('input.vcKey'); i.value = 'AAAA-AAAA-AAAA'; i.dispatchEvent(new Event('input')); [...w.querySelectorAll('button')].find(b => b.textContent === 'Actualiser').click(); })()")
             await c.pg.wait_for_timeout(900)
             rapport("refus" in (await c.ev("document.body.innerText")).lower(), "mauvaise cle : message de refus")
             await c.pg.wait_for_timeout(500)
             # bonne cle
-            await c.ev("(() => { const w = [...document.querySelectorAll('.vcWin')].find(x => !x.hidden); const i = w.querySelector('input[type=password]'); i.value = '%s'; i.dispatchEvent(new Event('input')); [...w.querySelectorAll('button')].find(b => b.textContent === 'Actualiser').click(); })()" % CLE)
+            await c.ev("(() => { const w = [...document.querySelectorAll('.vcWin')].find(x => !x.hidden); const i = w.querySelector('input.vcKey'); i.value = '%s'; i.dispatchEvent(new Event('input')); [...w.querySelectorAll('button')].find(b => b.textContent === 'Actualiser').click(); })()" % CLE)
             await c.pg.wait_for_timeout(1200)
             W = "[...document.querySelectorAll('.vcWin')].find(x => !x.hidden)"
             rapport("Bob" in await c.ev(W + ".textContent"), "bonne cle : la liste montre le visiteur Bob")
@@ -74,7 +74,7 @@ async def main():
             b2 = await Onglet(br).ouvrir(url(), init=STUB + nom("Bob"), ctx=ctxb)
             await b2.attendre(V + "walking && " + ETAT + " === 'online'", 40)
             await c.pg.wait_for_timeout(1000)
-            await c.ev("(() => { const w = %s; const t = [...w.querySelectorAll('input[type=text]')]; t[0].value = '30'; t[0].dispatchEvent(new Event('input')); t[1].value = 'bruit'; t[1].dispatchEvent(new Event('input')); [...w.querySelectorAll('button')].find(b => b.textContent === 'Actualiser').click(); })()" % W)
+            await c.ev("(() => { const w = %s; const t = [...w.querySelectorAll('input[type=text]:not(.vcKey)')]; t[0].value = '30'; t[0].dispatchEvent(new Event('input')); t[1].value = 'bruit'; t[1].dispatchEvent(new Event('input')); [...w.querySelectorAll('button')].find(b => b.textContent === 'Actualiser').click(); })()" % W)
             await c.pg.wait_for_timeout(900)
             await c.ev("(() => { const w = %s; const r = [...w.querySelectorAll('.vcRow')].find(x => x.textContent.includes('Bob')); [...r.querySelectorAll('button')].find(b => b.textContent === 'Bannir').click(); })()" % W)
             await b2.attendre(ETAT + " === 'banned'", 8)

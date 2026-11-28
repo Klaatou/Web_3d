@@ -7,6 +7,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 28/11/2026 : fenêtre Voix : la touche X décoche le micro continu, champ de clé sans mot de passe, fenêtres Voix et Modération décalées (lot 1.13.27)
+
+- **Demande** (Klaatou) : (1) la touche X doit décocher « Micro ouvert en continu » ; (2) les fenêtres Voix et Modération s'ouvrent au même endroit et se recouvrent : mettre Modération sous Voix ; (3) fenêtre Voix laissée ouverte : l'icône de son gestionnaire de mots de passe clignote sur le champ de la clé, chaque seconde.
+- **Cause du (3)** (`src/template.html`, `vDraw` et `mDraw`) : la fenêtre était entièrement refaite chaque seconde (Voix) ou toutes les 5 s (Modération), donc un nouveau champ `type="password"` était créé à chaque fois, et le gestionnaire de mots de passe le repérait de nouveau.
+- **Fait** : (1) X, et le bouton Parler, décochent la case : on parle tant que la touche est tenue, puis le micro se ferme ; la touche X marche aussi quand la case ou le curseur de volume a le focus (avant : ignorée, parce que la fenêtre retenait toutes les touches et que le test de saisie de texte prenait ces champs pour du texte) ; (2) Modération s'ouvre sous Voix, sa hauteur s'adapte à l'écran ; (3) le champ de la clé est créé une fois et reste le même élément ; il est de type texte masqué par CSS (`-webkit-text-security`) quand le navigateur le gère, sinon il reste de type mot de passe ; la fenêtre n'est plus refaite quand rien n'a changé (même signature d'état).
+- **Essayé ici** : `tests/voix_page.py` (nouvelle section : X décoche et on parle tant qu'elle est tenue, X avec le curseur au focus, bouton Parler, champ texte masqué et jamais recréé, fenêtres sans recouvrement) ; suite voix, DJ, modération et `smoke`.
+- **Non essayé** : Windows, Edge (le gestionnaire de mots de passe de Klaatou), Firefox (le masquage CSS y est peut-être absent : la clé resterait alors de type mot de passe), le toucher.
+- **Reste à mettre à jour** : manuel § 7.60 (touche X, bulles, désignation de l'orateur), historiques.
+
 ### 28/11/2026 : fenêtre Voix : bouton Parler noirci en continu, bulles explicatives, désignation de l'orateur (lot 1.13.26)
 
 - **Demande** (Klaatou) : (1) avec « Micro ouvert en continu », le bouton « Parler (touche X) » doit rester noirci comme quand on tient X ; (2) des bulles explicatives sur les boutons, surtout pour le mode orateur, avec la façon de désigner le visiteur à qui on passe le rôle.
