@@ -7,6 +7,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : `tests/i18n.py` : une langue autre que le français et l'anglais peut être incomplète (lot 1.13.33)
+
+- **Demande** (Klaatou) : un utilisateur a commencé une traduction italienne partielle, et l'ajout de l'italien, de l'espagnol et de l'allemand est décidé. Jusqu'ici le test exigeait pour chaque langue exactement les mêmes clés que le français ; un `it.json` partiel aurait fait échouer le job `rapide` de la CI (bloquant), et chaque lot ajoutant des clés aurait obligé à mettre toutes les langues à jour en même temps.
+- **Fait** (`tests/i18n.py` seulement, aucun code de page ni d'outil) : le français et l'anglais restent complets et identiques. Une autre langue doit avoir `_name`, aucune valeur vide, **aucune clé inconnue du français** (sauf les formes de pluriel `.zero`, `.two`, `.few`, `.many` d'une paire `.one` / `.other`) et **les mêmes marqueurs** `{0}`, `{1}`… que le français pour chaque clé qu'elle traduit ; les clés manquantes ne sont pas une erreur (l'anglais, puis le français, les remplacent à l'exécution : `src/i18n.js`, `src/i18n_py.py`). Le test affiche une ligne `[INFO]` avec la part traduite.
+- **Essayé ici** : sans autre langue (inchangé) ; avec un `it.json` partiel valide (passe) ; avec une clé inconnue, un marqueur faux, une valeur vide, un `_name` manquant (chacun échoue) ; fabrication de `dist\` avec ce fichier. Non testé sous Windows.
+- **Reste à mettre à jour** : le manuel § 7.51 (français et anglais) dit encore que `tests/i18n.py` vérifie les « mêmes clés » ; à corriger avec les documents du lot de l'italien.
+
 ### 30/11/2026 : CI : `v33` indépendant de la lenteur de la machine, délai du job navigateur porté à 600 s (lot 1.13.32)
 
 - **Trouvé par** le deuxième passage du job navigateur (CI nº 4, 30/11/2026) : 138 tests sur 140 réussis ; `v33` arrêté à 300 s après un échec (section 5 ter, « vol vers une tuile pas prête » : l'avatar s'arrête bien au bord, x 419,20 pour une limite de 420,0, mais `waiting` est faux) ; `chat_replie` (« chat déplié par défaut ») en échec.

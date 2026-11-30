@@ -24,9 +24,17 @@ def rapport(ok, nom, detail=""):
 langs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(DIR.glob("*.json"))}
 rapport(len(langs) >= 2 and "fr" in langs and "en" in langs, f"langues présentes : {', '.join(langs)}")
 ref = set(langs["fr"])
+OFFICIELLES = ("fr", "en")   # 1.13.33 : le français et l'anglais sont complets et identiques ; une autre langue peut être incomplète (l'anglais prend le relais)
+PLUR = (".zero", ".two", ".few", ".many")   # formes de pluriel qu'une langue peut ajouter à une paire .one / .other
 for code, d in langs.items():
     manque = sorted(ref - set(d)); en_plus = sorted(set(d) - ref)
-    rapport(not manque and not en_plus, f"{code} : mêmes clés que fr ({len(d)})", {"manquantes": manque[:10], "en plus": en_plus[:10]})
+    if code in OFFICIELLES:
+        rapport(not manque and not en_plus, f"{code} : mêmes clés que fr ({len(d)})", {"manquantes": manque[:10], "en plus": en_plus[:10]})
+    else:
+        en_plus = [k for k in en_plus if not any(k.endswith(s) and k[:-len(s)] + ".other" in ref for s in PLUR)]
+        rapport(not en_plus, f"{code} : aucune clé inconnue du français", en_plus[:10])
+        fait = len(set(d) & ref)
+        print(f"[INFO]  {code} : {fait} clés sur {len(ref)} traduites ({100 * fait // len(ref)} %), le reste vient de l'anglais", flush=True)
     rapport(isinstance(d.get("_name"), str) and d["_name"].strip(), f"{code} : _name (nom de la langue dans sa langue)")
     vides = [k for k, v in d.items() if not isinstance(v, str) or not (v if k.endswith('.sep') else v.strip())]   # v52 : un separateur (cle en .sep) peut etre un saut de ligne
     rapport(not vides, f"{code} : aucune valeur vide ou non textuelle", vides[:10])
@@ -34,6 +42,11 @@ fr, en = langs["fr"], langs["en"]
 ph = lambda s: sorted(set(re.findall(r"\{(\d+)(?::[^}]*)?\}", s)))
 diff = [k for k in fr if k != "_name" and ph(fr[k]) != ph(en.get(k, ""))]
 rapport(not diff, "mêmes marqueurs {0} {1}… en français et en anglais", [(k, ph(fr[k]), ph(en.get(k, ""))) for k in diff[:8]])
+for code, d in langs.items():   # 1.13.33 : les langues autres que fr et en ont les mêmes marqueurs que le français, pour les clés qu'elles traduisent
+    if code in OFFICIELLES:
+        continue
+    diff = [k for k in d if k in fr and k != "_name" and ph(d[k]) != ph(fr[k])]
+    rapport(not diff, f"{code} : mêmes marqueurs {{0}} {{1}}… que le français", [(k, ph(fr[k]), ph(d[k])) for k in diff[:8]])
 paires = [k for k in fr if k.endswith(".one") and k[:-4] + ".other" not in fr] + [k for k in fr if k.endswith(".other") and k[:-6] + ".one" not in fr and (k[:-6] + ".few") not in fr]
 rapport(not paires, "pluriels : .one et .other vont par paire", paires[:8])
 ACC = re.compile(r"[éèêëàâùûôîïçœÉÈÀÙÎÔ]")

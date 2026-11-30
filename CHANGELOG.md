@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: `tests/i18n.py`: a language other than French and English may be incomplete (batch 1.13.33)
+
+- **Request** (Klaatou): a user has started a partial Italian translation, and adding Italian, Spanish and German has been decided. Until now the test required every language to have exactly the same keys as French; a partial `it.json` would have failed the `rapide` CI job (blocking), and every batch adding keys would have forced all languages to be updated at the same time.
+- **Done** (`tests/i18n.py` only, no page or tool code): French and English stay complete and identical. Any other language must have `_name`, no empty value, **no key unknown to French** (except the plural forms `.zero`, `.two`, `.few`, `.many` of a `.one` / `.other` pair) and **the same markers** `{0}`, `{1}`... as French for every key it translates; missing keys are not an error (English, then French, replace them at run time: `src/i18n.js`, `src/i18n_py.py`). The test prints an `[INFO]` line with the translated share.
+- **Tried here**: with no other language (unchanged); with a valid partial `it.json` (passes); with an unknown key, a wrong marker, an empty value, a missing `_name` (each fails); `dist\` built with this file. Not tested on Windows.
+- **To update later**: the manual § 7.51 (French and English) still says `tests/i18n.py` checks the "same keys"; to be corrected with the documents of the Italian batch.
+
 ### 30/11/2026: CI: `v33` independent of the machine's slowness, browser job timeout raised to 600 s (batch 1.13.32)
 
 - **Found by** the second run of the browser job (CI no. 4, 30/11/2026): 138 of 140 tests passed; `v33` stopped at 300 s after one failure (section 5 ter, "flying towards a tile that is not ready": the avatar does stop at the edge, x 419.20 for a limit of 420.0, but `waiting` is false); `chat_replie` ("chat unfolded by default") failed.
