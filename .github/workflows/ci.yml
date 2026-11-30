@@ -1,0 +1,80 @@
+# Integration continue : verifie chaque push sur main et chaque demande de fusion.
+# Job "rapide" : build, dist/ a jour, tests sans navigateur (bloquant).
+# Job "navigateur" : toute la suite dans Chromium sans tete (NON bloquant tant que son premier passage reel n'a pas ete relu).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  rapide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dependances
+        run: pip install websockets pillow
+      - name: Cache de three.js
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: three-0.160.0
+      - name: Build
+        run: python build.py
+      - name: dist/ est a jour
+        run: python tests/dist_a_jour.py
+      - name: Tests sans navigateur
+        run: |
+          fail=0
+          for f in $(grep -L playwright tests/*.py); do
+            n=$(basename "$f" .py)
+            case "$n" in h37|glbfab|vider_tube|tout|ffmpeg_chemin|gui) continue;; esac
+            echo "::group::$n"
+            if timeout 300 python -u "$f"; then echo "OK $n"; else echo "::error::ECHEC $n"; fail=1; fi
+            echo "::endgroup::"
+          done
+          exit $fail
+
+  navigateur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dependances
+        run: |
+          pip install websockets pillow playwright
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg
+      - name: Cache de three.js
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: three-0.160.0
+      - name: Build
+        run: python build.py
+      - name: Suite complete
+        run: python tests/tout.py --sauf "^gui$" --delai 300
+      - name: Journaux
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests_logs
+          path: tests_logs/
+          if-no-files-found: ignore

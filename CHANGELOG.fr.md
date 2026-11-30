@@ -7,6 +7,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 30/11/2026 : intégration continue GitHub Actions (lot 1.13.28)
+
+- **Demande** (Klaatou) : après l'audit de sécurité des dépôts, ajouter une intégration continue : les tests existaient mais ne protégeaient `main` que s'ils étaient lancés à la main.
+- **Fait** : nouveau fichier `.github/workflows/ci.yml`, lancé à chaque push sur `main`, à chaque demande de fusion et à la demande. Job **rapide** (bloquant) : `python build.py`, `tests/dist_a_jour.py` (échoue si `dist\` n'est pas à jour), puis les tests qui n'utilisent pas `playwright`. Job **navigateur** (non bloquant, `continue-on-error`, jusqu'au premier passage réel relu) : Chromium sans tête, ffmpeg, `tests/tout.py --sauf "^gui$"`, journaux de `tests_logs\` gardés comme pièce jointe du passage. Python 3.11.
+- **Mesuré ici** : sur Linux, 41 des 47 tests sans navigateur passent ; les 6 autres échouent parce que le bac à sable ne peut pas télécharger three.js (jsDelivr refusé). Tests avec navigateur : non mesurés ici. **Le workflow lui-même n'a pas pu être essayé ici** (GitHub Actions n'y tourne pas) : seule la syntaxe YAML est vérifiée.
+- **Reste à mettre à jour** : lire le premier passage sur GitHub (onglet Actions) ; passer le job navigateur en bloquant quand il est vert ; documents pour les contributeurs (`docs/fr/DEVELOPPEMENT.md`) non touchés.
+
 ### 28/11/2026 : fenêtre Voix : la touche X décoche le micro continu, champ de clé sans mot de passe, fenêtres Voix et Modération décalées (lot 1.13.27)
 
 - **Demande** (Klaatou) : (1) la touche X doit décocher « Micro ouvert en continu » ; (2) les fenêtres Voix et Modération s'ouvrent au même endroit et se recouvrent : mettre Modération sous Voix ; (3) fenêtre Voix laissée ouverte : l'icône de son gestionnaire de mots de passe clignote sur le champ de la clé, chaque seconde.

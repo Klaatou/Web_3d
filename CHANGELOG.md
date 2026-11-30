@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 30/11/2026: GitHub Actions continuous integration (batch 1.13.28)
+
+- **Request** (Klaatou): after the repository security review, add continuous integration: the tests existed but only protected `main` when run by hand.
+- **Done**: new file `.github/workflows/ci.yml`, run on every push to `main`, every pull request and on demand. **Fast** job (blocking): `python build.py`, `tests/dist_a_jour.py` (fails if `dist\` is out of date), then the tests that do not use `playwright`. **Browser** job (non-blocking, `continue-on-error`, until its first real run has been read): headless Chromium, ffmpeg, `tests/tout.py --sauf "^gui$"`, the `tests_logs\` logs kept as a run attachment. Python 3.11.
+- **Measured here**: on Linux, 41 of the 47 tests without a browser pass; the other 6 fail because the sandbox cannot download three.js (jsDelivr refused). Browser tests: not measured here. **The workflow itself could not be tried here** (GitHub Actions does not run there): only the YAML syntax is checked.
+- **Still to update**: read the first run on GitHub (Actions tab); make the browser job blocking once it is green; contributor documents (`docs/en/DEVELOPPEMENT.md`) not touched.
+
 ### 28/11/2026: Voice window: the X key unticks the open microphone, key field without a password type, Voice and Moderation windows offset (batch 1.13.27)
 
 - **Request** (Klaatou): (1) the X key must untick "Open microphone"; (2) the Voice and Moderation windows open at the same place and overlap: put Moderation below Voice; (3) with the Voice window left open, the icon of his password manager blinks on the key field, every second.
