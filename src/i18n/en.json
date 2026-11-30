@@ -1549,6 +1549,7 @@
  "viewer.row.holeX": "Hole position X",
  "viewer.row.holeZ": "Hole position Z",
  "viewer.row.infodist": "Distance of tooltips and clicks on zones (m) — --zone-info-dist",
+ "viewer.row.modellazy": "Loading distance of zone models (m; 0 = all at start) — --model-lazy",
  "viewer.row.mapurl": "Address of a shared regions.json (optional)",
  "viewer.row.myname": "My nickname (test in this viewer)",
  "viewer.row.names": "Show the element's name on click (in the export)",

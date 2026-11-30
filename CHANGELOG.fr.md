@@ -7,6 +7,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 30/11/2026 : viewer : `modelLazy` (--model-lazy) oublié depuis la 1.12.39, script exporté qui plantait (lot 1.13.29)
+
+- **Trouvé par** l'intégration continue (premier passage du job navigateur, 30/11/2026) : `tests/v23.py` et `tests/modulaire.py` (clés de config du .zip du viewer différentes de celles du script, écart `modelLazy`), `tests/v33.py` (le script exporté par le viewer plante : `NameError: name 'MODEL_LAZY' is not defined`).
+- **Cause** (`src/viewer_tpl.html`) : le lot 1.12.39 a ajouté `modelLazy` à `glb2html.py` (`build_cfg`, `--model-lazy`, constante `MODEL_LAZY`) sans le reporter dans le viewer : ni valeur par défaut, ni config du .zip, ni constante du script exporté, ni ligne de commande, ni bouton Réinitialiser, ni mémorisation des réglages, ni ligne de l'éditeur. Le script exporté appelait `build_cfg(model_lazy=MODEL_LAZY)` avec une constante jamais écrite.
+- **Fait** : `modelLazy` (150 par défaut, de 0 à 500) ajouté à chacun de ces endroits, avec la ligne « Distance de chargement des modèles de zone » dans l'éditeur (français et anglais). Dans le viewer lui-même la valeur n'a pas d'effet à l'écran (`core.js` charge tous les modèles quand l'éditeur de zones est ouvert) ; elle sert aux fichiers exportés.
+- **Reste à mettre à jour** : `python build.py` change `dist\glb-viewer.html` ; `REFERENCE_JSON.md` et le manuel § 5.21 ne disent pas encore que le viewer règle `modelLazy` ; les trois tests périmés relevés par le même passage (`samples`, `v36_lang`, `v37`) sont à traiter dans un lot à part.
+
 ### 30/11/2026 : intégration continue GitHub Actions (lot 1.13.28)
 
 - **Demande** (Klaatou) : après l'audit de sécurité des dépôts, ajouter une intégration continue : les tests existaient mais ne protégeaient `main` que s'ils étaient lancés à la main.

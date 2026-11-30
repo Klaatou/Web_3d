@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 30/11/2026: viewer: `modelLazy` (--model-lazy) forgotten since 1.12.39, exported script crashed (batch 1.13.29)
+
+- **Found by** continuous integration (first run of the browser job, 30/11/2026): `tests/v23.py` and `tests/modulaire.py` (config keys of the viewer .zip differ from the script's, gap `modelLazy`), `tests/v33.py` (the script exported by the viewer crashes: `NameError: name 'MODEL_LAZY' is not defined`).
+- **Cause** (`src/viewer_tpl.html`): batch 1.12.39 added `modelLazy` to `glb2html.py` (`build_cfg`, `--model-lazy`, `MODEL_LAZY` constant) without mirroring it in the viewer: no default value, no .zip config, no constant in the exported script, no command line, no Reset button, no remembered settings, no editor row. The exported script called `build_cfg(model_lazy=MODEL_LAZY)` with a constant that was never written.
+- **Done**: `modelLazy` (150 by default, 0 to 500) added to each of these places, with the "Loading distance of zone models" row in the editor (French and English). In the viewer itself the value has no on-screen effect (`core.js` loads every model while the zone editor is open); it is used by exported files.
+- **Still to update**: `python build.py` changes `dist\glb-viewer.html`; `REFERENCE_JSON.md` and the manual § 5.21 do not yet say the viewer sets `modelLazy`; the three outdated tests found by the same run (`samples`, `v36_lang`, `v37`) are to be handled in a separate batch.
+
 ### 30/11/2026: GitHub Actions continuous integration (batch 1.13.28)
 
 - **Request** (Klaatou): after the repository security review, add continuous integration: the tests existed but only protected `main` when run by hand.

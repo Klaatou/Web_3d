@@ -1549,6 +1549,7 @@
  "viewer.row.holeX": "Position du trou X",
  "viewer.row.holeZ": "Position du trou Z",
  "viewer.row.infodist": "Distance des infobulles et des clics sur les zones (m) — --zone-info-dist",
+ "viewer.row.modellazy": "Distance de chargement des modèles de zone (m ; 0 = tous au départ) — --model-lazy",
  "viewer.row.mapurl": "Adresse d'un regions.json partagé (facultatif)",
  "viewer.row.myname": "Mon pseudo (test dans ce viewer)",
  "viewer.row.names": "Afficher le nom de l'élément au clic (dans l'export)",
