@@ -70,7 +70,7 @@ jobs:
       - name: Build
         run: python build.py
       - name: Suite complete
-        run: python tests/tout.py --sauf "^gui$" --delai 300
+        run: python tests/tout.py --sauf "^gui$" --delai 600
       - name: Journaux
         if: always()
         uses: actions/upload-artifact@v4

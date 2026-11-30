@@ -584,10 +584,14 @@ async def main():
             await o.tenir(["PageUp"], 8)
             await o.ev("window.__viewer.releaseKeys()")
             await o.ev("([x, z, yaw]) => window.__viewer.teleportTo([x, 30, z], yaw)", [DFX + 40, DFZ, -math.pi / 2])
-            m = await o.tenir(["KeyW"], 200)
-            fin = max(s["pos"][0] for s in m)
+            # 1.13.32 : "waiting" reste vrai 600 ms (temps reel) apres le dernier pas bloque : il est lu dans le meme appel que la marche,
+            # pas apres un aller-retour (sur une machine lente le delai passait et le test echouait alors que l'avatar etait bien arrete)
+            r = await o.ev("""() => { const v = window.__viewer, k = (t, c) => window.dispatchEvent(new KeyboardEvent(t, { code: c })), x = [];
+                k('keydown', 'KeyW'); for (let i = 0; i < 200; i++) { v.walkTick(0.1); x.push(v.getWalk().pos[0]); } k('keyup', 'KeyW');
+                return { x: x, waiting: v.tilesState().waiting }; }""")
+            fin = max(r["x"])
             limite = next(t for t in TILES if t["file"].endswith(suiv))["min"][0]
-            etat = await o.ev("window.__viewer.tilesState()")
+            etat = {"waiting": r["waiting"]}
             rapport(fin <= limite + 0.05 and etat["waiting"], f"en vol vers une tuile pas prête : l'avatar s'arrête au bord (x {fin:.2f} ≤ {limite}), « Chargement du sol… »", (fin, limite, etat["waiting"]))
             o.garde[suiv].set()
             await o.attendre(f"window.__viewer.tilesState().ready.some(f => f.endsWith('{suiv}'))", 60)

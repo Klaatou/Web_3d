@@ -7,6 +7,23 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 30/11/2026 : CI : `v33` indépendant de la lenteur de la machine, délai du job navigateur porté à 600 s (lot 1.13.32)
+
+- **Trouvé par** le deuxième passage du job navigateur (CI nº 4, 30/11/2026) : 138 tests sur 140 réussis ; `v33` arrêté à 300 s après un échec (section 5 ter, « vol vers une tuile pas prête » : l'avatar s'arrête bien au bord, x 419,20 pour une limite de 420,0, mais `waiting` est faux) ; `chat_replie` (« chat déplié par défaut ») en échec.
+- **Reproduit ici** (Chrome, processeur saturé par six boucles sur deux cœurs) : `v33` donne exactement les mêmes valeurs (419,2 ; 420,0 ; faux) et dure 391 s ; sans charge il passe.
+- **Cause** (`src/core.js`, `tilesStatus`) : un pas de marche bloqué par une tuile manquante pose `TL.waitT` (`markWait`) et `waiting` ne reste vrai que 600 ms (`now - TL.waitT < 600`, temps réel). Le test lisait `tilesState()` dans un second appel après la marche : sur une machine lente l'aller-retour dépassait 600 ms. Le comportement de la page est correct.
+- **Fait** : `tests/v33.py` lit `waiting` dans le même appel que la marche. `.github/workflows/ci.yml` : `--delai 600` au lieu de 300 (`v33` dépasse 300 s sur une machine chargée). Aucun fichier de `dist\`.
+- **Non résolu** : `chat_replie` ne se reproduit pas ici (6 passages sur 6, charge comprise) et avait passé au premier passage de la CI ; cause inconnue, à surveiller au prochain passage. Les autres tests qui lisent `waiting` (`tuiles`, `v31`) le font avec une tuile en attente (`TL.pending`), sans la fenêtre de 600 ms.
+- **Reste à mettre à jour** : relire le prochain passage du job navigateur.
+
+### 30/11/2026 : `--scan-sites` : deux configs de même salon ne s'écrasent plus la fiche (lot 1.13.31)
+
+- **Trouvé par** Klaatou en ajoutant une région à sa carte : `--scan-sites --prune-missing` voulait retirer la fiche de la nouvelle région, et deux autres fiches affichaient une « mise à jour » de leur adresse à chaque scan, en double.
+- **Cause** (`src/gen_tpl.py`, `scan_sites`) : une fiche est reconnue d'abord par son `room`. Deux `NOM.config.json` de même `room` (config copié d'une autre région sans changer le salon, ancien dossier gardé) se rattachaient à la même fiche et lui réécrivaient chacun leur `url` (et `thumb`) à tour de rôle ; la fiche de la région copiée n'était jamais vue, donc retirée par `--prune-missing`.
+- **Fait** : le scan signale sur la sortie d'erreur les configs qui partagent un `room` et les laisse de côté : leur fiche n'est ni ajoutée, ni modifiée, ni retirée (même avec `--prune-missing`). Dès que chaque région a son salon, le scan reprend normalement. Texte `py.glb2html.scan.dup` (français et anglais). `register_region` (`--register`) n'est pas touché : il met à jour par salon par conception.
+- **Essayé ici** : `tests/v49.py`, nouvelle section 4 (deux salons partagés, fiche intacte, rien retiré, deuxième passage sans changement, sens inverse). Non testé sous Windows.
+- **Reste à mettre à jour** : le manuel et les procédures (`--scan-sites`) ne mentionnent pas encore cet avertissement ; `python build.py` change `dist\glb2html.py` et `dist\glb-viewer.html` (qui embarque `glb2html.py`).
+
 ### 30/11/2026 : trois tests périmés remis d'équerre : `samples`, `v36_lang`, `v37` (lot 1.13.30)
 
 - **Trouvé par** l'intégration continue (premier passage du job navigateur, 30/11/2026) ; aucun code de la page ni d'outil ne change, aucun fichier de `dist\`.

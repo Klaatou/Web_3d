@@ -1114,11 +1114,22 @@ def scan_sites(root, dry, prune=False):
         img = next((cf.with_name(stem + e) for e in SCAN_IMG if cf.with_name(stem + e).is_file()), None)
         found.append({"name": str(c.get("title") or "").strip()[:60] or stem, "url": "index.html?region=" + name, "room": str(c.get("room") or "").strip()[:64],
                       "presence": str(c.get("presenceUrl") or ""), "thumb": urllib.parse.quote(img.relative_to(root).as_posix()) if img else ""})
+    # 1.13.31 : deux configs de meme salon se rattacheraient a la meme fiche et s'ecraseraient l'adresse a tour de role : signalees et laissees de cote
+    by_room = {}
+    for f in found:
+        if f["room"]:
+            by_room.setdefault(f["room"], []).append(f)
+    dup = {k: v for k, v in by_room.items() if len(v) > 1}
+    for k, v in dup.items():
+        print(_tr("py.glb2html.scan.dup", k, ", ".join(x["url"][len("index.html?region="):] for x in v)), file=sys.stderr)
     used = {(int(r.get("x") or 0), int(r.get("y") or 0)) for r in data}
     ids = {str(r.get("id") or "") for r in data}
     added = updated = same = 0
     seen = set()
     for f in found:
+        if f["room"] in dup:   # fiche ni ajoutee, ni modifiee, ni retiree (marquee vue : --prune-missing ne la retire pas)
+            seen.update(k for k, r in enumerate(data) if r.get("room") == f["room"] or r.get("url") == f["url"])
+            continue
         i = next((k for k, r in enumerate(data) if f["room"] and r.get("room") == f["room"]), None)
         if i is None:
             i = next((k for k, r in enumerate(data) if r.get("url") == f["url"]), None)

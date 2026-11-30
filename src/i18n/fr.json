@@ -705,6 +705,7 @@
  "py.glb2html.scan.upd": "  ~ {0} : {1}",
  "py.glb2html.scan.orphan": "  ? {0} : {1} introuvable dans le dossier, fiche gardée",
  "py.glb2html.scan.summary": "regions.json : {0} ajoutée(s), {1} mise(s) à jour, {2} inchangée(s), {3} externe(s) gardée(s), {4} orpheline(s) -> {5}",
+ "py.glb2html.scan.dup": "[AVERTISSEMENT] salon {0} partagé par {1} : ces régions sont laissées de côté (fiche ni ajoutée, ni modifiée, ni retirée) ; donner un salon différent à chacune (clé room de NOM.config.json)",
  "py.glb2html.scan.dry": "--dry-run : rien n'a été écrit",
  "py.glb2html.scan.prunehelp": "avec --scan-sites : retire de regions.json les fiches locales dont la région est introuvable dans le dossier (les fiches externes sont gardées) ; essayer d'abord avec --dry-run",
  "py.glb2html.scan.pruned": "  - {0} : {1} introuvable dans le dossier, fiche retirée",

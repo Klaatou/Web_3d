@@ -83,5 +83,32 @@ rapport(r.returncode != 0 and "dossier introuvable" in r.stderr, "dossier absent
 r = scan(S, lang="en")
 rapport("no index.html" in r.stderr and "regions.json:" in r.stdout and "ajout" not in r.stdout, "sans index.html : avertissement ; messages en anglais", (r.stderr, r.stdout[-120:]))
 
+print("--- 4. deux configs de m\u00eame salon : signal\u00e9es et laiss\u00e9es de c\u00f4t\u00e9")
+S2 = tmp / "Sites2"
+for d in ("A", "B", "C", "D1", "D2"):
+    (S2 / d).mkdir(parents=True)
+(S2 / "index.html").write_text("x", encoding="utf-8")
+for d, room in (("A", "meme"), ("B", "meme"), ("C", "seul"), ("D1", "autre"), ("D2", "autre")):
+    (S2 / d / (d + ".config.json")).write_text(json.dumps({"room": room}), encoding="utf-8")
+FICHE = {"id": "meme", "name": "Fiche meme", "url": "index.html?region=A/A", "x": 1, "y": 0, "spawn": "", "room": "meme", "thumb": "", "presence": ""}
+REG2 = S2 / "regions.json"
+REG2.write_text(json.dumps({"showUrl": False, "regions": [FICHE]}), encoding="utf-8")
+r = scan(S2, "--prune-missing")
+d2 = json.loads(REG2.read_text(encoding="utf-8"))
+f2 = {x["name"]: x for x in d2["regions"]}
+rapport(sorted(f2) == ["C", "Fiche meme"], "salons partag\u00e9s : aucune fiche ajout\u00e9e pour eux, la r\u00e9gion au salon unique l'est", sorted(f2))
+rapport(f2["Fiche meme"] == FICHE, "fiche du salon partag\u00e9 intacte (ni adresse r\u00e9\u00e9crite, ni retir\u00e9e par --prune-missing)", f2["Fiche meme"])
+rapport("meme" in r.stderr and "A/A" in r.stderr and "B/B" in r.stderr and "autre" in r.stderr and "D1/D1" in r.stderr, "les salons partag\u00e9s et leurs configs sont signal\u00e9s", r.stderr)
+rapport("~ " not in r.stdout and "fiche retir\u00e9e" not in r.stdout and "1 ajout\u00e9e(s), 0 mise(s) \u00e0 jour" in r.stdout, "aucune mise \u00e0 jour ni retrait \u00e0 l'\u00e9cran", r.stdout)
+r = scan(S2, "--prune-missing")
+rapport(json.loads(REG2.read_text(encoding="utf-8")) == d2 and "0 ajout\u00e9e(s), 0 mise(s) \u00e0 jour" in r.stdout, "deuxi\u00e8me passage : rien ne change (plus d'aller-retour de l'adresse)", r.stdout)
+for d in ("B", "D2"):
+    (S2 / d / (d + ".config.json")).unlink()
+d2["regions"][0]["url"] = "index.html?region=perdu/perdu"
+REG2.write_text(json.dumps(d2), encoding="utf-8")
+r = scan(S2, "--prune-missing")
+f2 = {x["name"]: x for x in json.loads(REG2.read_text(encoding="utf-8"))["regions"]}
+rapport("meme" not in r.stderr and "~ Fiche meme : url" in r.stdout and f2["Fiche meme"]["url"] == "index.html?region=A/A" and "D1" in f2, "sens inverse : salon redevenu unique, la fiche est remise \u00e0 jour normalement", (r.stderr, r.stdout))
+
 print("\nRÉSULTAT : " + ("tout est passé" if not h37.resultat() else f"{h37.resultat()} échec(s)"))
 sys.exit(1 if h37.resultat() else 0)

@@ -705,6 +705,7 @@
  "py.glb2html.scan.upd": "  ~ {0}: {1}",
  "py.glb2html.scan.orphan": "  ? {0}: {1} not found in the folder, card kept",
  "py.glb2html.scan.summary": "regions.json: {0} added, {1} updated, {2} unchanged, {3} external kept, {4} orphan(s) -> {5}",
+ "py.glb2html.scan.dup": "[WARNING] room {0} shared by {1}: these regions are left alone (card neither added, changed nor removed); give each its own room (room key of NAME.config.json)",
  "py.glb2html.scan.dry": "--dry-run: nothing was written",
  "py.glb2html.scan.prunehelp": "with --scan-sites: removes from regions.json the local cards whose region is not found in the folder (external cards are kept); try it with --dry-run first",
  "py.glb2html.scan.pruned": "  - {0}: {1} not found in the folder, card removed",

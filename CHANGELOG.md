@@ -6,6 +6,23 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 30/11/2026: CI: `v33` independent of the machine's slowness, browser job timeout raised to 600 s (batch 1.13.32)
+
+- **Found by** the second run of the browser job (CI no. 4, 30/11/2026): 138 of 140 tests passed; `v33` stopped at 300 s after one failure (section 5 ter, "flying towards a tile that is not ready": the avatar does stop at the edge, x 419.20 for a limit of 420.0, but `waiting` is false); `chat_replie` ("chat unfolded by default") failed.
+- **Reproduced here** (Chrome, CPU saturated by six loops on two cores): `v33` gives exactly the same values (419.2; 420.0; false) and takes 391 s; without load it passes.
+- **Cause** (`src/core.js`, `tilesStatus`): a walk step blocked by a missing tile sets `TL.waitT` (`markWait`) and `waiting` stays true for only 600 ms (`now - TL.waitT < 600`, real time). The test read `tilesState()` in a second call after the walk: on a slow machine the round trip exceeded 600 ms. The page behaves correctly.
+- **Done**: `tests/v33.py` reads `waiting` in the same call as the walk. `.github/workflows/ci.yml`: `--delai 600` instead of 300 (`v33` exceeds 300 s on a loaded machine). No `dist\` file.
+- **Not solved**: `chat_replie` does not reproduce here (6 passes out of 6, load included) and had passed on the first CI run; cause unknown, to watch on the next run. The other tests reading `waiting` (`tuiles`, `v31`) do so with a pending tile (`TL.pending`), without the 600 ms window.
+- **To update later**: read the next run of the browser job.
+
+### 30/11/2026: `--scan-sites`: two configs with the same room no longer overwrite each other's card (batch 1.13.31)
+
+- **Found by** Klaatou while adding a region to his map: `--scan-sites --prune-missing` wanted to remove the new region's card, and two other cards showed an address "update" on every scan, twice.
+- **Cause** (`src/gen_tpl.py`, `scan_sites`): a card is recognised first by its `room`. Two `NAME.config.json` files with the same `room` (a config copied from another region without changing the room, an old folder kept) attached to the same card and each rewrote its `url` (and `thumb`) in turn; the card of the copied region was never seen, so `--prune-missing` removed it.
+- **Done**: the scan reports on the error output the configs that share a `room` and leaves them alone: their card is neither added, changed nor removed (even with `--prune-missing`). As soon as each region has its own room, the scan works normally again. Text `py.glb2html.scan.dup` (French and English). `register_region` (`--register`) is not touched: it updates by room by design.
+- **Tried here**: `tests/v49.py`, new section 4 (two shared rooms, card untouched, nothing removed, second pass without change, opposite direction). Not tested on Windows.
+- **To update later**: the manual and procedures (`--scan-sites`) do not mention this warning yet; `python build.py` changes `dist\glb2html.py` and `dist\glb-viewer.html` (which embeds `glb2html.py`).
+
 ### 30/11/2026: three outdated tests put right: `samples`, `v36_lang`, `v37` (batch 1.13.30)
 
 - **Found by** continuous integration (first run of the browser job, 30/11/2026); no page or tool code changes, no `dist\` file.
