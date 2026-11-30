@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 30/11/2026: three outdated tests put right: `samples`, `v36_lang`, `v37` (batch 1.13.30)
+
+- **Found by** continuous integration (first run of the browser job, 30/11/2026); no page or tool code changes, no `dist\` file.
+- **`tests/samples.py`**: the `presence_bans.sample.json` example has held 3 bans since 1.13.25 (entry with `room`); the test expected 2. Changed to 3.
+- **`tests/v36_lang.py`**: the page is in French, but the help group title is displayed in capitals (`.grp b.gt{text-transform:uppercase}`, `template.html:211`) and `innerText` returns it that way ("DÉPLACEMENT"); the test looked for "Déplacement". The comparison now ignores case.
+- **`tests/v37.py`**: at 260 px wide the help needs 1036 px of height and has 878 (`max-height` of `#walkHint`, `overflow:auto`, measured in Chromium on Linux): it scrolls, as the CSS intends. The test required no scrollbar; it now accepts scrolling when the maximum height is reached. Probable cause of the gap: the Linux monospace font is wider than Consolas (not tested on Windows here). The "Voice" group (118 px) is not the only cause: without it the content would still be 918 px.
+- **Still to update**: read the next continuous integration run; make the browser job blocking once it is green.
+
 ### 30/11/2026: viewer: `modelLazy` (--model-lazy) forgotten since 1.12.39, exported script crashed (batch 1.13.29)
 
 - **Found by** continuous integration (first run of the browser job, 30/11/2026): `tests/v23.py` and `tests/modulaire.py` (config keys of the viewer .zip differ from the script's, gap `modelLazy`), `tests/v33.py` (the script exported by the viewer crashes: `NameError: name 'MODEL_LAZY' is not defined`).

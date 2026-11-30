@@ -269,7 +269,7 @@ async def main():
             o = await Onglet(br).ouvrir(base_url + "Sol", init=STUB, viewport={"width": 1000, "height": 1300})
             await o.walk((0, 15, 0), 0)
             await o.pg.wait_for_timeout(500)
-            geo = """() => { const g = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, sc: document.getElementById(id).scrollHeight > document.getElementById(id).clientHeight + 1 }; };
+            geo = """() => { const g = id => { const r = document.getElementById(id).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, sc: document.getElementById(id).scrollHeight > document.getElementById(id).clientHeight + 1, mh: parseFloat(getComputedStyle(document.getElementById(id)).maxHeight) || 0 }; };
                 return { help: g('walkHint'), info: g('stateInfo') }; }"""
             g0 = await o.ev(geo)
             rapport(g0["help"]["w"] <= 441 and g0["info"]["w"] <= 441 and abs(g0["info"]["t"] - g0["help"]["b"]) < 12, "largeurs par défaut ≤ 440 px, fenêtres empilées et collées", g0)
@@ -281,7 +281,7 @@ async def main():
             x = g1["help"]["r"] - 3; y = g1["help"]["t"] + 30
             await o.pg.mouse.move(x, y); await o.pg.mouse.down(); await o.pg.mouse.move(x - 600, y, steps=5); await o.pg.mouse.up()
             g2 = await o.ev(geo)
-            rapport(abs(g2["help"]["w"] - 260) < 2 and g2["help"]["h"] > g1["help"]["h"] + 20 and not g2["help"]["sc"], f"largeur minimale 260 px : hauteur {g2['help']['h']:.0f} px, sans barre de défilement", g2)
+            rapport(abs(g2["help"]["w"] - 260) < 2 and g2["help"]["h"] > g1["help"]["h"] + 20 and (not g2["help"]["sc"] or g2["help"]["h"] >= g2["help"]["mh"] - 2), f"largeur minimale 260 px : hauteur {g2['help']['h']:.0f} px, défilement seulement si la hauteur maximale est atteinte", g2)   # 1.13.30 : la police de Linux est plus large que celle de Windows : le texte, plus haut, peut dépasser la hauteur maximale
             rapport(abs(g2["info"]["t"] - g2["help"]["b"]) < 12, "toujours collées après le rétrécissement", g2)
             x = g2["help"]["r"] - 3; y = g2["help"]["t"] + 30
             await o.pg.mouse.move(x, y); await o.pg.mouse.down(); await o.pg.mouse.move(x + 900, y, steps=5); await o.pg.mouse.up()

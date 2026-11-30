@@ -7,6 +7,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 30/11/2026 : trois tests périmés remis d'équerre : `samples`, `v36_lang`, `v37` (lot 1.13.30)
+
+- **Trouvé par** l'intégration continue (premier passage du job navigateur, 30/11/2026) ; aucun code de la page ni d'outil ne change, aucun fichier de `dist\`.
+- **`tests/samples.py`** : l'exemple `presence_bans.sample.json` contient 3 bannissements depuis la 1.13.25 (entrée avec `room`) ; le test en attendait 2. Corrigé à 3.
+- **`tests/v36_lang.py`** : la page est bien en français, mais le titre de groupe de l'aide s'affiche en capitales (`.grp b.gt{text-transform:uppercase}`, `template.html:211`) et `innerText` le rend ainsi (« DÉPLACEMENT ») ; le test cherchait « Déplacement ». Comparaison faite sans tenir compte de la casse.
+- **`tests/v37.py`** : à 260 px de large l'aide a besoin de 1036 px de haut et en dispose de 878 (`max-height` de `#walkHint`, `overflow:auto`, mesuré dans Chromium sous Linux) : elle défile, comme prévu par le CSS. Le test exigeait l'absence de barre de défilement ; il accepte maintenant le défilement quand la hauteur maximale est atteinte. Cause probable de l'écart : la police monospace de Linux est plus large que Consolas (non testé sous Windows ici). Le groupe « Voix » (118 px) n'est pas seul en cause : sans lui le contenu ferait encore 918 px.
+- **Reste à mettre à jour** : lire le prochain passage de l'intégration continue ; passer le job navigateur en bloquant quand il est vert.
+
 ### 30/11/2026 : viewer : `modelLazy` (--model-lazy) oublié depuis la 1.12.39, script exporté qui plantait (lot 1.13.29)
 
 - **Trouvé par** l'intégration continue (premier passage du job navigateur, 30/11/2026) : `tests/v23.py` et `tests/modulaire.py` (clés de config du .zip du viewer différentes de celles du script, écart `modelLazy`), `tests/v33.py` (le script exporté par le viewer plante : `NameError: name 'MODEL_LAZY' is not defined`).

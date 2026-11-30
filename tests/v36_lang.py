@@ -231,7 +231,8 @@ async def main():
             o = await Onglet(br).ouvrir(url, locale="fr-FR")
             await o.walk()
             t = await o.visible()
-            rapport("Déplacement" in t and "Informations / État" in t and "Page Haut" in t and len(sans_accent(t)) > 3, "locale fr-FR : l'interface est en français")
+            tl = t.lower()   # 1.13.30 : les titres de groupe de l'aide sont affichés en capitales (CSS text-transform), innerText les rend en capitales
+            rapport("déplacement" in tl and "informations / état" in tl and "page haut" in tl and len(sans_accent(t)) > 3, "locale fr-FR : l'interface est en français")
             await o.ctx.close()
 
             # ================= 4. réglage de langue et #lang= =================
