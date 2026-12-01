@@ -123,7 +123,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `zoneCone`     | yes / no | `true`     | cones (markers above the zones that ask for one with the `cone` key) are shown at start; the T key hides or shows them                                                                                    | `--zone-cone`, `--no-zone-cone`     |
 | `showSpawns`   | yes / no | `false`    | also draws the arrivals                                                                                          | `--show-spawns`, `--no-show-spawns` |
 | `zoneInfoDist` | number   | `150`      | distance in meters (from 5 to 500) up to which zones react to hovering and clicking in walk mode                 | `--zone-info-dist`                  |
-| `modelLazy`    | number   | `150`      | distance in meters (from 0 to 500) at which the `.glb` file of a `model` zone is loaded; `0`: all loaded at start, with no cap (§ 5.23) | `--model-lazy`                      |
+| `modelLazy`    | number   | `150`      | distance in meters (from 0 to 500) at which the `.glb` file of a `model` zone is loaded; `0`: all loaded at start, with no cap; also set by the viewer slider, Walk section (§ 5.23) | `--model-lazy`                      |
 
 **World map**
 

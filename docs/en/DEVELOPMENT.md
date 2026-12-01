@@ -65,3 +65,14 @@ Then, on GitHub, create the release of the tag `vX.Y.Z` with the two zips of the
 The diagrams in `README.md` and `README.fr.md` are **hand-drawn SVGs** kept in `docs/images/`: `fonctionnement.fr.svg` and `fonctionnement.en.svg` (the tool chain, "How it works" section), `site.fr.svg` and `site.en.svg` (the tree of a site, as an explorer window). No script in the repository produces them: an SVG is text, so it is edited by hand (texts, positions, legend) and then looked at in a browser. The two languages are kept up to date together. Nothing in them is carried by colour alone (outlines, dotted lines, numbers, legend). The folder also holds the demonstration GIF (`PalmIsland_demo.gif`) and `carte.jpg`.
 
 Check: `python .\tests\readme_liens.py` verifies that every image and every relative link in the two READMEs and in the documents of `docs/` points to a file that exists (it was written after the demonstration GIF vanished, swept away by a `git add -A`). It does not judge the drawing: the rendering was only looked at in Chromium, not on GitHub.
+
+## 7. Continuous integration (GitHub Actions, since 1.13.28)
+
+The file `.github/workflows/ci.yml` runs on every push to `main`, on every pull request and on demand (Actions tab, "Run workflow"). Python 3.11; the `.cache` folder (three.js) is cached.
+
+- **`rapide` job** (blocking, 30 min at most, about 6 min in practice): `python build.py`, `tests/dist_a_jour.py` (fails if `dist\` is not up to date: the batch forgot the build or its commit), then every test that does not use `playwright`.
+- **`navigateur` job** (not blocking: `continue-on-error: true`; about 40 min, 90 min at most): headless Chromium, ffmpeg, `tests/tout.py --sauf "^gui$" --delai 600`. The logs of `tests_logs\` are kept as the `tests_logs` attachment of the run: `resume.txt` lists the failures, then one log per test.
+- **Reading a run**: Actions tab, the run of the last push, then each job. A push every 40 minutes piles up runs; the previous run is not cancelled automatically (the "Cancelled" status comes from a manual cancellation). The "Node.js 20 is deprecated" warnings are harmless.
+- **A failure of the fast job**: run the same test at home (`python .\tests\NOM.py`); the most frequent cause is `dist\` not up to date (`python build.py`, then `git add -A`).
+- **What CI does not replace**: the tests of the family concerned, run before the commit (§ 4).
+- **Making the browser job blocking**: remove `continue-on-error: true` in `ci.yml`, once it is green on several runs in a row (Klaatou's decision).

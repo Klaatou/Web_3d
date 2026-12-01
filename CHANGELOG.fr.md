@@ -7,6 +7,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : documents en retard : fenêtre Voix, salons partagés du scan, curseur `modelLazy`, CI, historiques (lot 1.13.38)
+
+- **Demande** (Klaatou) : rattraper les documents en retard avant une prochaine publication.
+- **Fait** (documents seulement, aucun comportement ; `dist\` ne change pas) : manuel § 7.60 (la touche X et le bouton Parler décochent le micro continu, bouton noirci, bulles, rond noir de l'onglet, champ de clé masqué par CSS, fenêtre Modération sous Voix : lots 1.13.26 et 1.13.27) ; manuel § 9.10 et `PROCEDURES_SIMPLES.md` § 4 (avertissement des salons partagés du scan : lot 1.13.31) ; manuel § 5.23 et `REFERENCE_JSON.md` (le curseur du viewer règle `modelLazy` du script et du zip exportés : lot 1.13.29) ; `DEVELOPPEMENT.md` § 7 nouveau (intégration continue : lots 1.13.28 et 1.13.32) ; `HISTORIQUE.md` et `HISTORY.md` : lots 1.13.26 à 1.13.38 ; tout en français et en anglais.
+- **Lu dans le code avant d'écrire** : `src/viewer_tpl.html` (curseur `modelLazy` dans la section Promenade, valeur exportée dans le script et le zip, aucun chargement à la demande dans le viewer), `src/i18n/fr.json` (`py.glb2html.scan.dup`), `.github/workflows/ci.yml` (deux jobs, délais, pas de groupe `concurrency`).
+- **Constaté, pas touché** : le manuel a deux sections numérotées 7.60 (« Quand WebGL est indisponible » et « Voix entre visiteurs ») ; les renvois « § 7.60 » à la voix sont donc ambigus. À renuméroter dans un lot à part (il faut corriger tous les renvois).
+- **Reste à mettre à jour** : `REPRISE.md` (à la reprise) ; mise à jour du serveur de présence de la VM (1.13.24, voir `REPRISE.md` § 2.2).
+
 ### 01/12/2026 : l'interface en espagnol (lot 1.13.37)
 
 - **Demande** (Klaatou) : même chose que pour l'italien et l'allemand, en espagnol.

@@ -364,6 +364,19 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 28/11/2026 |  | après 1.13.0 | Lot 1.13.23 : aide (H) : groupe « Voix » (bouton Voix, touche X, micro coupé) ; test dans `tests/voix_page.py` |
 | 28/11/2026 |  | après 1.13.0 | Lot 1.13.24 : modération depuis la page : fenêtre « Modération » (éjecter, bannir, débannir avec la clé du salon), serveur : message `mod`, `--no-mod`, bannissements par salon ; tests `tests/presence_mod.py` et `tests/mod_page.py` ; manuel § 7.67 et § 10.30, procédures 5, créateurs |
 | 28/11/2026 |  | après 1.13.0 | Lot 1.13.25 : documents : mise en route de la modération par la page (manuel § 10.30), champ `room` de `presence_bans.json` (référence et exemple), README, procédures simples ; documents seulement |
+| 28/11/2026 |  | après 1.13.0 | Lot 1.13.26 : fenêtre Voix : bouton « Parler » noirci avec « Micro ouvert en continu », bulles explicatives, désignation de l'orateur dite dans la fenêtre |
+| 28/11/2026 |  | après 1.13.0 | Lot 1.13.27 : fenêtre Voix : la touche X décoche le micro continu, champ de clé créé une fois et masqué par CSS, fenêtres Voix et Modération sans recouvrement |
+| 30/11/2026 |  | après 1.13.0 | Lot 1.13.28 : intégration continue GitHub Actions (`.github/workflows/ci.yml` : job rapide bloquant, job navigateur non bloquant) |
+| 30/11/2026 |  | après 1.13.0 | Lot 1.13.29 : viewer : `modelLazy` (`--model-lazy`) oublié depuis la 1.12.39, le script exporté plantait sur `MODEL_LAZY` |
+| 30/11/2026 |  | après 1.13.0 | Lot 1.13.30 : tests seulement : trois tests périmés remis d'équerre (`samples`, `v36_lang`, `v37`) |
+| 30/11/2026 |  | après 1.13.0 | Lot 1.13.31 : `--scan-sites` : deux configs de même salon signalées et laissées de côté (texte `py.glb2html.scan.dup`) |
+| 30/11/2026 |  | après 1.13.0 | Lot 1.13.32 : CI : `v33` lit `waiting` dans le même appel que la marche, délai du job navigateur porté à 600 s |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.33 : `tests/i18n.py` : une langue autre que le français et l'anglais peut être incomplète |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.34 : interface en italien (`src/i18n/it.json`, 1164 clés, traduction non relue) |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.35 : documents de l'italien (manuel § 7.49 à 7.51, README, vue d'ensemble) ; documents seulement |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.36 : interface en allemand (`src/i18n/de.json`, 1164 clés, traduction non relue) |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.37 : interface en espagnol (`src/i18n/es.json`, 1164 clés, traduction non relue) |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.38 : documents : manuel § 7.60 (touche X, bulles), § 9.10 (salons partagés), § 5.23 (curseur du viewer), `DEVELOPPEMENT.md` § 7 (CI), historiques ; documents seulement |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

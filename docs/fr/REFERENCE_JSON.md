@@ -123,7 +123,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `zoneCone`     | oui / non | `true`     | les cônes (repères au-dessus des zones qui en demandent un par la clé `cone`) sont montrés au départ ; la touche T les masque ou les montre                                                              | `--zone-cone`, `--no-zone-cone`     |
 | `showSpawns`   | oui / non | `false`    | dessine aussi les arrivées                                                                                           | `--show-spawns`, `--no-show-spawns` |
 | `zoneInfoDist` | nombre    | `150`      | distance en mètres (de 5 à 500) jusqu'où les zones répondent au survol et au clic en promenade                       | `--zone-info-dist`                  |
-| `modelLazy`    | nombre    | `150`      | distance en mètres (de 0 à 500) à laquelle le fichier `.glb` d'une zone `model` se charge ; `0` : tous chargés au départ, sans plafond (§ 5.23) | `--model-lazy`                      |
+| `modelLazy`    | nombre    | `150`      | distance en mètres (de 0 à 500) à laquelle le fichier `.glb` d'une zone `model` se charge ; `0` : tous chargés au départ, sans plafond ; réglé aussi par le curseur du viewer, section Promenade (§ 5.23) | `--model-lazy`                      |
 
 **Carte des mondes**
 

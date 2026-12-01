@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: outstanding documents: Voice window, shared rooms in the scan, `modelLazy` slider, CI, histories (batch 1.13.38)
+
+- **Request** (Klaatou): catch up the outstanding documents before a next release.
+- **Done** (documents only, no behaviour; `dist\` does not change): manual § 7.60 (the X key and the Talk button untick the continuous microphone, black button, tooltips, black dot on the tab, key field masked by CSS, Moderation window below Voice: batches 1.13.26 and 1.13.27); manual § 9.10 and `SIMPLE_PROCEDURES.md` § 4 (warning about rooms shared by two configs in the scan: batch 1.13.31); manual § 5.23 and `REFERENCE_JSON.md` (the viewer slider sets `modelLazy` of the exported script and zip: batch 1.13.29); `DEVELOPMENT.md` § 7 new (continuous integration: batches 1.13.28 and 1.13.32); `HISTORIQUE.md` and `HISTORY.md`: batches 1.13.26 to 1.13.38; everything in French and in English.
+- **Read in the code before writing**: `src/viewer_tpl.html` (the `modelLazy` slider in the Walk section, value exported in the script and the zip, no on-demand loading in the viewer), `src/i18n/en.json` (`py.glb2html.scan.dup`), `.github/workflows/ci.yml` (two jobs, timeouts, no `concurrency` group).
+- **Noticed, not touched**: the manual has two sections numbered 7.60 ("When WebGL is unavailable" and "Voice between visitors"); the "§ 7.60" references to the voice are therefore ambiguous. To be renumbered in a separate batch (every reference must be fixed).
+- **Still to update**: `REPRISE.md` (at the next resumption); update of the presence server on the VM (1.13.24, see `REPRISE.md` § 2.2).
+
 ### 01/12/2026: the interface in Spanish (batch 1.13.37)
 
 - **Request** (Klaatou): same as for Italian and German, in Spanish.

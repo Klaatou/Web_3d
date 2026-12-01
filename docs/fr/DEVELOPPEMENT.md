@@ -65,3 +65,14 @@ Puis, sur GitHub, créer la release de l'étiquette `vX.Y.Z` en y joignant les d
 Les schémas des `README.md` et `README.fr.md` sont des **SVG dessinés à la main**, rangés dans `docs/images/` : `fonctionnement.fr.svg` et `fonctionnement.en.svg` (la chaîne d'outils, section « Comment ça marche »), `site.fr.svg` et `site.en.svg` (l'arbre d'un site, en fenêtre d'explorateur). Aucun script du dépôt ne les produit : un SVG est du texte, on le modifie à la main (textes, positions, légende), puis on le regarde dans un navigateur. Les deux langues se tiennent à jour ensemble. Rien n'y est porté par la couleur seule (contours, pointillés, numéros, légende). Le dossier contient aussi le GIF de démonstration (`PalmIsland_demo.gif`) et `carte.jpg`.
 
 Contrôle : `python .\tests\readme_liens.py` vérifie que chaque image et chaque lien relatif des deux README et des documents de `docs/` désignent un fichier qui existe (il a été écrit après la disparition du GIF de démonstration, balayé par un `git add -A`). Il ne juge pas le dessin : le rendu a été regardé sous Chromium seulement, pas sur GitHub.
+
+## 7. Intégration continue (GitHub Actions, depuis la 1.13.28)
+
+Le fichier `.github/workflows/ci.yml` se lance à chaque push sur `main`, à chaque demande de fusion et à la demande (onglet Actions, « Run workflow »). Python 3.11 ; le dossier `.cache` (three.js) est mis en cache.
+
+- **Job `rapide`** (bloquant, 30 min au plus, environ 6 min en pratique) : `python build.py`, `tests/dist_a_jour.py` (échoue si `dist\` n'est pas à jour : le lot a oublié le build ou son commit), puis tous les tests qui n'utilisent pas `playwright`.
+- **Job `navigateur`** (non bloquant : `continue-on-error: true` ; environ 40 min, 90 min au plus) : Chromium sans tête, ffmpeg, `tests/tout.py --sauf "^gui$" --delai 600`. Les journaux de `tests_logs\` sont gardés en pièce jointe `tests_logs` du passage : `resume.txt` donne la liste des échecs, puis un journal par test.
+- **Lire un passage** : onglet Actions, le passage du dernier push, puis chaque job. Un push toutes les 40 minutes empile les passages ; il n'y a pas d'annulation automatique du passage précédent (le statut « Annulé » vient d'une annulation à la main). Les avertissements « Node.js 20 is deprecated » sont sans effet.
+- **Un échec du job rapide** : relancer le même test chez soi (`python .\tests\NOM.py`) ; le plus fréquent est `dist\` pas à jour (`python build.py`, puis `git add -A`).
+- **Ce que la CI ne remplace pas** : les tests de la famille concernée, lancés avant le commit (§ 4).
+- **Rendre le job navigateur bloquant** : retirer `continue-on-error: true` dans `ci.yml`, une fois qu'il est vert sur plusieurs passages de suite (décision de Klaatou).

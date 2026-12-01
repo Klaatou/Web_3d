@@ -364,6 +364,19 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 28/11/2026 |  | after 1.13.0 | Batch 1.13.23: help (H): "Voice" group (Voice button, X key, muted microphone); test in `tests/voix_page.py` |
 | 28/11/2026 |  | after 1.13.0 | Batch 1.13.24: moderation from the page: "Moderation" window (kick, ban, unban with the room key), server: `mod` message, `--no-mod`, per-room bans; tests `tests/presence_mod.py` and `tests/mod_page.py`; manual § 7.67 and § 10.30, procedures 5, creators |
 | 28/11/2026 |  | after 1.13.0 | Batch 1.13.25: documents: setup of moderation from the page (manual § 10.30), `room` field of `presence_bans.json` (reference and example), README, simple procedures; documents only |
+| 28/11/2026 |  | after 1.13.0 | Batch 1.13.26: Voice window: "Talk" button black with "Open microphone continuously", explanatory tooltips, speaker designation explained in the window |
+| 28/11/2026 |  | after 1.13.0 | Batch 1.13.27: Voice window: the X key unticks the continuous microphone, key field created once and masked by CSS, Voice and Moderation windows no longer overlap |
+| 30/11/2026 |  | after 1.13.0 | Batch 1.13.28: GitHub Actions continuous integration (`.github/workflows/ci.yml`: blocking fast job, non-blocking browser job) |
+| 30/11/2026 |  | after 1.13.0 | Batch 1.13.29: viewer: `modelLazy` (`--model-lazy`) forgotten since 1.12.39, the exported script crashed on `MODEL_LAZY` |
+| 30/11/2026 |  | after 1.13.0 | Batch 1.13.30: tests only: three outdated tests fixed (`samples`, `v36_lang`, `v37`) |
+| 30/11/2026 |  | after 1.13.0 | Batch 1.13.31: `--scan-sites`: two configs with the same room are reported and left alone (text `py.glb2html.scan.dup`) |
+| 30/11/2026 |  | after 1.13.0 | Batch 1.13.32: CI: `v33` reads `waiting` in the same call as the walk, browser job timeout raised to 600 s |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.33: `tests/i18n.py`: a language other than French and English may be incomplete |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.34: interface in Italian (`src/i18n/it.json`, 1164 keys, translation not proofread) |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.35: documents of the Italian batch (manual § 7.49 to 7.51, README, overview); documents only |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.36: interface in German (`src/i18n/de.json`, 1164 keys, translation not proofread) |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.37: interface in Spanish (`src/i18n/es.json`, 1164 keys, translation not proofread) |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.38: documents: manual § 7.60 (X key, tooltips), § 9.10 (shared rooms), § 5.23 (viewer slider), `DEVELOPMENT.md` § 7 (CI), histories; documents only |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

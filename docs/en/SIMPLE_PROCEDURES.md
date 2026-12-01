@@ -42,6 +42,8 @@ To also remove the cards whose region no longer exists (external cards are kept)
 python .\glb2html.py --scan-sites "P:\_OpenSim\SL&OS\Web_3d\Sites" --prune-missing --dry-run
 ```
 
+If the scan prints a warning "room … shared by …", two regions have the same `room` in their `NOM.config.json` (often a copied config): their cards are left alone until each has its own room (`MANUAL.md` § 9.10).
+
 The names key is typed in the collapsed "Names key" block at the bottom of `carte.html`: the browser keeps it (`MANUAL.md` § 9.16). If the map shows no nicknames, `diag_carte.py` queries the presence server with and without the key and says what is missing (it needs `pip install websockets`; the site address at the end is only useful if the server only accepts some sites):
 
 ```powershell

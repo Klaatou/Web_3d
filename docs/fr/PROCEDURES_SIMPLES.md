@@ -42,6 +42,8 @@ Pour retirer aussi les fiches dont la région n'existe plus (les fiches externes
 python .\glb2html.py --scan-sites "P:\_OpenSim\SL&OS\Web_3d\Sites" --prune-missing --dry-run
 ```
 
+Si le scan écrit un avertissement « salon … partagé par … », deux régions ont le même `room` dans leur `NOM.config.json` (souvent une config copiée) : leurs fiches sont laissées de côté tant que chacune n'a pas son propre salon (`MANUEL.md` § 9.10).
+
 La clé des pseudos se saisit dans le bloc replié « Clé des pseudos », en bas de `carte.html` : le navigateur la garde (`MANUEL.md` § 9.16). Si la carte n'affiche pas les pseudos, `diag_carte.py` interroge le serveur de présence avec et sans la clé et dit ce qui manque (il demande `pip install websockets` ; l'adresse du site, à la fin, n'est utile que si le serveur n'accepte que certains sites) :
 
 ```powershell
