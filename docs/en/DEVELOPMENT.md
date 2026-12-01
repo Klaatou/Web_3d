@@ -76,3 +76,4 @@ The file `.github/workflows/ci.yml` runs on every push to `main`, on every pull 
 - **A failure of the fast job**: run the same test at home (`python .\tests\NOM.py`); the most frequent cause is `dist\` not up to date (`python build.py`, then `git add -A`).
 - **What CI does not replace**: the tests of the family concerned, run before the commit (§ 4).
 - **Making the browser job blocking**: remove `continue-on-error: true` in `ci.yml`, once it is green on several runs in a row (Klaatou's decision).
+- **A push cancels the running run** (1.13.44): `ci.yml` has a `concurrency` block (group `ci-${{ github.ref }}`, `cancel-in-progress: true`): a new push to the same branch, or a run started by hand (`workflow_dispatch`) on it, cancels the running run of that branch. The runs of a pull request form a separate group. To keep a whole run while pushing something else, start it on another branch. A cancelled run has no result: read the next one.

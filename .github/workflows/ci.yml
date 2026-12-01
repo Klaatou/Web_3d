@@ -1,6 +1,6 @@
 # Integration continue : verifie chaque push sur main et chaque demande de fusion.
 # Job "rapide" : build, dist/ a jour, tests sans navigateur (bloquant).
-# Job "navigateur" : toute la suite dans Chromium sans tete (NON bloquant tant que son premier passage reel n'a pas ete relu).
+# Job "navigateur" : toute la suite dans Chromium sans tete (NON bloquant tant qu'il n'est pas vert sur plusieurs passages de suite).
 name: CI
 
 on:
@@ -11,6 +11,11 @@ on:
 
 permissions:
   contents: read
+
+# Un nouveau push (ou passage lance a la main) sur la meme reference annule le passage en cours : plus d'arret manuel, pas de 45 min perdues.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   PYTHONUTF8: "1"

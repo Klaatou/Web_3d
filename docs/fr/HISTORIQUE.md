@@ -382,6 +382,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.41 : PNG transparent : la couleur cachée des pixels d'alpha 0 est remplacée par celle des pixels opaques voisins (plus de liseré coloré au bord d'une découpe) ; test `image_png_alpha` |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.42 : diaporama d'une zone `image` (`imageFolder`, `tracks`, `every`, `fade`, `shuffle`) calé sur l'horloge UTC : même image pour tous les visiteurs ; `--image-list` ; test `image_diaporama` ; `chat_replie` attend le chat au lieu d'une pause fixe |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.43 : documents seulement : `MANUEL.md` § 5.24 (diaporama) et § 5.11 (PNG transparent), `REFERENCE_JSON.md` (`imageFolder`, `every`, `fade`, `shuffle`), `INDEX.md` |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.44 : CI : bloc `concurrency` dans `ci.yml` (un nouveau push annule le passage en cours de la même branche) ; `DEVELOPPEMENT.md` § 7 |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: CI: a push cancels the running run (batch 1.13.44)
+
+- **Found**: Klaatou stops the running runs by hand when he chains batches (45 min per run of the browser job).
+- **Done** (`.github/workflows/ci.yml`): `concurrency` block (group `ci-${{ github.ref }}`, `cancel-in-progress: true`): a new push to the same branch, or a run started by hand on it, cancels the running run. The runs of a pull request form a separate group. The browser job stays non-blocking (`continue-on-error: true`): it becomes blocking once it has been green on several runs in a row (Klaatou's decision).
+- **Not tried here**: a GitHub Actions execution (the file is checked as YAML only); the next push will show the cancellation.
+- **Good to know**: a cancelled run has no result and no complete logs; read the next one.
+
 ### 01/12/2026: documents for the slideshow and the transparent PNG (batch 1.13.43)
 
 - **Done** (documents only): `MANUAL.md` § 5.24 (writing the zone, `diaporama.json` list and `--image-list`, settings, same image for everyone and its clock limit, loading, shapes, limits, tried and not tried) and § 5.11 (transparent PNG of 1.13.41, pointer to the slideshow, new tests); `REFERENCE_JSON.md`: keys `imageFolder`, `every`, `fade`, `shuffle`, `tracks` also for `image`; `INDEX.md`: one line.

@@ -7,6 +7,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : CI : un push annule le passage en cours (lot 1.13.44)
+
+- **Constaté** : Klaatou arrête à la main les passages en cours quand il enchaîne les lots (45 min par passage du job navigateur).
+- **Fait** (`.github/workflows/ci.yml`) : bloc `concurrency` (groupe `ci-${{ github.ref }}`, `cancel-in-progress: true`) : un nouveau push sur la même branche, ou un passage lancé à la main sur elle, annule le passage en cours. Les passages d'une demande de fusion forment un groupe à part. Le job navigateur reste non bloquant (`continue-on-error: true`) : il passera bloquant quand il aura été vert sur plusieurs passages de suite (décision de Klaatou).
+- **Pas essayé ici** : une exécution de GitHub Actions (le fichier est vérifié comme YAML seulement) ; le premier push qui suit montrera l'annulation.
+- **À savoir** : un passage annulé n'a pas de résultat ni de journaux complets ; relire le suivant.
+
 ### 01/12/2026 : documents du diaporama et du PNG transparent (lot 1.13.43)
 
 - **Fait** (documents seulement) : `MANUEL.md` § 5.24 (écrire la zone, liste `diaporama.json` et `--image-list`, réglages, même image pour tous et sa limite d'horloge, chargement, formes, limites, essayé et non essayé) et § 5.11 (PNG transparent de la 1.13.41, renvoi au diaporama, nouveaux tests) ; `REFERENCE_JSON.md` : clés `imageFolder`, `every`, `fade`, `shuffle`, `tracks` aussi pour `image` ; `INDEX.md` : une ligne.
