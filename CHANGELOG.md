@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: identical inline codes in FR and EN documents (batch 1.13.54)
+
+- **Finding**: `verif_trad.py` reported 3 errors on the manual (FR/EN) and 1 on `REFERENCE_JSON` (FR/EN), present since batch 1.13.46: it had not been run during the batches.
+- **Done**: the inline codes are made identical in both languages (the manual's `["Jazz Radio", "https://stream", …]` example, the command `python tools\verif_radios.py presence_radios.json NOM.zones.json`, the Rock example of `REFERENCE_JSON` with the same `["Pop", "https://ADRESSE/pop"]` entry). No code or test touched.
+- **Files**: `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/REFERENCE_JSON.md`, `docs/en/REFERENCE_JSON.md`.
+
 ### 01/12/2026: `verif_radios.py` lists unused addresses (batch 1.13.53)
 
 - **Request from Klaatou**: also see the streams of the `--radios` file that are not in the `NAME.zones.json`.

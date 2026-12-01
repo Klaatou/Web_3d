@@ -448,7 +448,7 @@ The sample contains seventeen zones, one for each case:
  "radio": [
   ["Jazz", "https://ADRESSE/jazz", {"poster": "jazz.webp", "link": "https://ADRESSE/jazz-page", "frame": true}],
   ["Rock", "https://ADRESSE/rock", {"poster": "rock.webp", "link": "https://ADRESSE/rock-page", "gain": 0.6}],
-  ["Other", "https://ADRESSE/other"]
+  ["Pop", "https://ADRESSE/pop"]
  ],
  "poster": "radio-cover.jpg",
  "posterLink": "https://ADRESSE/radio",

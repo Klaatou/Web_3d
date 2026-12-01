@@ -392,6 +392,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.51: `tools/verif_radios.py` (checks the `--radios` file against radio zones, lines to add, `--ajouter`); fold button to the right of the cover; "Radio level" diagnostic line; test `verif_radios` |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.52: the cover fold button moves to the left of the stream choice once folded; test `radio_pochette` |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.53: `verif_radios.py` lists the `--radios` addresses no zone uses (`[EN TROP]`); test `verif_radios` |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.54: inline codes identical in FR and EN in the manual and `REFERENCE_JSON` (`verif_trad.py` at 0 errors) |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

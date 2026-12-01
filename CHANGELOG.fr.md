@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 01/12/2026 : codes en ligne identiques en FR et EN dans les documents (lot 1.13.54)
+
+- **Constat** : `verif_trad.py` donnait 3 erreurs sur le manuel (FR/EN) et 1 sur `REFERENCE_JSON` (FR/EN), présentes depuis le lot 1.13.46 : il n'avait pas été lancé pendant les lots.
+- **Fait** : les codes en ligne sont rendus identiques dans les deux langues (exemple `["Jazz Radio", "https://stream", …]` du manuel, commande `python tools\verif_radios.py presence_radios.json NOM.zones.json`, exemple Rock de `REFERENCE_JSON` avec la même entrée `["Pop", "https://ADRESSE/pop"]`). Aucun code ni test touché.
+- **Fichiers** : `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/REFERENCE_JSON.md`, `docs/en/REFERENCE_JSON.md`.
+
 ### 01/12/2026 : `verif_radios.py` liste les adresses en trop (lot 1.13.53)
 
 - **Demande de Klaatou** : voir aussi les flux du fichier `--radios` qui ne sont pas dans le `NOM.zones.json`.
