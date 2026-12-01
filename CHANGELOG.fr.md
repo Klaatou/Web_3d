@@ -6,6 +6,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 01/12/2026 : `verif_radios.py` liste les adresses en trop (lot 1.13.53)
+
+- **Demande de Klaatou** : voir aussi les flux du fichier `--radios` qui ne sont pas dans le `NOM.zones.json`.
+- **Fait** : après le contrôle, `tools/verif_radios.py` liste sous `[EN TROP]` les adresses du fichier qu'aucune zone donnée n'utilise (dans l'ordre du fichier, sans doublon). C'est une information : elles servent peut-être à une autre région, rien n'est retiré, le code de sortie n'en tient pas compte.
+- **Fichiers** : `tools/verif_radios.py`, `tests/verif_radios.py`, manuel § 7 (FR et EN).
+
+### 01/12/2026 : bouton de repli de la pochette à gauche du choix du flux (lot 1.13.52)
+
+- **Demande de Klaatou** : une fois la pochette repliée, le triangle de réouverture doit être tout à gauche du choix des flux.
+- **Fait** : replié, le bouton ▸ se place juste avant la liste des flux, sur la même ligne et au même niveau (la liste reste entière : sa largeur maximale tient compte du bouton) ; sans liste (un seul flux, ou une musique), il reste au début de la ligne de la case de lecture. Déplié, il est toujours à droite de la pochette, en haut.
+- **Fichiers** : `src/template.html`, `tests/radio_pochette.py`, manuel § 5.19 (FR et EN).
+
 ### 01/12/2026 : contrôle du fichier `--radios` (lot 1.13.51)
 
 - **Demande de Klaatou** : un script qui contrôle que le fichier `--radios` du serveur de présence contient bien les flux d'un `NOM.zones.json`, et donne les lignes à ajouter.

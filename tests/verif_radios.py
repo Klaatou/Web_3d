@@ -43,6 +43,7 @@ rapport(rc == 1, "il manque des adresses : code de sortie 1", (rc, out, err))
 rapport(lignes == [f'"{C}",', f'"{D}",', f'"{E}",', f'"{F}",'], "lignes a ajouter : dans l'ordre des zones, sans doublon, sans les adresses deja presentes (espaces retires)", lignes)
 rapport("ftp://h/x" in out and "[IGNOREE]" in out, "adresse ftp:// signalee comme ignoree par le serveur", out)
 rapport("zone z4" not in out, "une zone musique n'est pas un flux", out)
+rapport("[EN TROP] 1 adresse" in out and "https://h/inutile" in out and out.count("https://h/inutile") == 1, "adresse du fichier --radios absente des zones : listee [EN TROP] (information)", out)
 rapport(json.loads(radios.read_text(encoding="utf-8")) == [A, B, "https://h/inutile"], "sans --ajouter le fichier n'est pas modifie")
 
 rc, out, err = lance(radios, tmp / "n.zones.json", tmp / "o.zones.json", "--ajouter")
@@ -51,11 +52,12 @@ reste = json.loads(radios.read_text(encoding="utf-8"))
 rapport(reste == [A, B, "https://h/inutile", C, D, E, F, "https://h/g"], "--ajouter : adresses ajoutees a la suite (deuxieme fichier, forme { zones }, comprise)", reste)
 rapport(json.loads(pathlib.Path(str(radios) + ".bak").read_text(encoding="utf-8")) == [A, B, "https://h/inutile"], "--ajouter : l'ancien fichier est gardé en .bak")
 rc, out, err = lance(radios, tmp / "n.zones.json", tmp / "o.zones.json")
+rapport("[EN TROP]" in out and "https://h/inutile" in out and "https://h/g" not in out.split("[EN TROP]")[1], "second passage : seule l'adresse inutile reste listee en trop (celle du 2e fichier de zones est utilisee)", out)
 rapport(rc == 1 and "[OK] tous les flux sont dans le fichier." in out, "second passage : tout est present (code 1 seulement a cause de l'adresse ftp:// ignoree)", (rc, out))
 
 (tmp / "propre.zones.json").write_text(json.dumps([zones[0]]), encoding="utf-8")
 rc, out, err = lance(radios, tmp / "propre.zones.json")
-rapport(rc == 0 and "[OK]" in out, "zones sans adresse manquante ni ignoree : code 0", (rc, out))
+rapport(rc == 0 and "[OK]" in out and "[EN TROP]" in out and "https://h/g" in out, "zones sans adresse manquante ni ignoree : code 0 (les adresses des autres zones sont en trop, sans effet sur le code)", (rc, out))
 
 neuf = tmp / "neuf.json"
 rc, out, err = lance(neuf, tmp / "propre.zones.json", "--ajouter")

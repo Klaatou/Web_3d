@@ -390,6 +390,8 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.49 : un volume par flux d'une radio (`gain` dans le 3e élément du flux) ; test `radio_gain` |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.50 : bouton qui replie la pochette de la fenêtre Son (retenu d'une session à l'autre) ; test `radio_pochette` |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.51 : `tools/verif_radios.py` (contrôle du fichier `--radios` contre les zones radio, lignes à ajouter, `--ajouter`) ; bouton de repli à droite de la pochette ; ligne « Niveau de la radio » du diagnostic ; test `verif_radios` |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.52 : le bouton de repli de la pochette passe à gauche du choix du flux une fois replié ; test `radio_pochette` |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.53 : `verif_radios.py` liste les adresses du fichier `--radios` qu'aucune zone n'utilise (`[EN TROP]`) ; test `verif_radios` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

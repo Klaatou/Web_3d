@@ -8,6 +8,7 @@ Usage :
   python verif_radios.py presence_radios.json NOM.zones.json [AUTRE.zones.json ...]          affiche les adresses manquantes (code de sortie 1 s'il en manque)
   python verif_radios.py presence_radios.json NOM.zones.json --ajouter                       les ajoute au fichier (copie .bak de l'ancien ; fichier absent : il est cree)
 Un fichier de zones est une liste de zones ou { "zones": [...] } ; une zone radio a la cle "radio" (une adresse, ou une liste d'adresses ou de [nom, adresse, {...}]).
+1.13.53 : il liste aussi les adresses du fichier --radios qui ne sont dans aucune des zones donnees ([EN TROP], pour information : elles servent peut-etre a une autre region ; rien n'est retire).
 """
 import argparse, json, os, shutil, sys
 
@@ -44,6 +45,15 @@ def flux_des_zones(chemin):
     return [(str(z.get("id", "?")), u) for z in d if isinstance(z, dict) for u in adresses_zone(z)]
 
 
+def liste_en_trop(en_trop, radios):
+    """adresses du fichier --radios qu'aucune zone donnee n'utilise (information seulement)"""
+    if not en_trop:
+        return
+    print(f"\n[EN TROP] {len(en_trop)} adresse(s) de {radios} ne sont dans aucune des zones donnees (a retirer si plus utilisees ; elles servent peut-etre a une autre region) :")
+    for u in en_trop:
+        print("  " + u)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Verifie que le fichier --radios contient les flux des zones radio.")
     ap.add_argument("radios", help="fichier JSON donne a --radios du serveur de presence")
@@ -63,7 +73,7 @@ def main(argv=None):
     connues = [u.strip() for u in connues if isinstance(u, str)]
     ensemble = set(connues)
 
-    manquantes, vues, mauvaises, total = [], set(), [], 0
+    manquantes, vues, mauvaises, total, utilisees = [], set(), [], 0, set()
     for chemin in a.zones:
         try:
             flux = flux_des_zones(chemin)
@@ -72,6 +82,7 @@ def main(argv=None):
             return 2
         for zid, u in flux:
             total += 1
+            utilisees.add(u)
             if not u.lower().startswith(("http://", "https://")):
                 mauvaises.append((chemin, zid, u))
             elif u not in ensemble and u not in vues:
@@ -81,8 +92,10 @@ def main(argv=None):
     print(f"{total} flux dans {len(a.zones)} fichier(s) de zones ; {len(ensemble)} adresse(s) dans {a.radios}.")
     for chemin, zid, u in mauvaises:
         print(f"[IGNOREE] zone {zid} ({chemin}) : le serveur n'accepte que http:// et https:// : {u}")
+    en_trop = [u for u in dict.fromkeys(connues) if u not in utilisees]
     if not manquantes:
         print("[OK] tous les flux sont dans le fichier.")
+        liste_en_trop(en_trop, a.radios)
         return 1 if mauvaises else 0
     print(f"[MANQUE] {len(manquantes)} adresse(s) absente(s) de {a.radios} :")
     for zid, u in manquantes:
@@ -90,6 +103,7 @@ def main(argv=None):
     print("\nLignes a ajouter dans la liste (virgule apres chaque ligne sauf la derniere de la liste) :")
     for zid, u in manquantes:
         print("  " + json.dumps(u, ensure_ascii=False) + ",")
+    liste_en_trop(en_trop, a.radios)
     if a.ajouter:
         if existe:
             shutil.copyfile(a.radios, a.radios + ".bak")

@@ -182,7 +182,8 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #soundInfo #soundPoster[role=button]{cursor:pointer}
 #soundInfo #soundPosterRow{display:flex;align-items:flex-start;gap:6px}   /* 1.13.50 : la pochette et son bouton de repli (a sa droite, en haut) */
 #soundInfo #soundPosterRow #soundPosterFold{margin:2px 0 0 0}
-#soundInfo #soundPosterFold.inLine{margin:0 5px 0 0;vertical-align:middle}   /* replie : le bouton passe sur la ligne de la case de lecture */
+#soundInfo #soundPosterFold.inLine{margin:0 5px 0 0;vertical-align:middle}   /* replie : le bouton passe sur la ligne de la case de lecture, ou (inSel) a gauche du choix du flux */
+#soundInfo #soundPosterFold.inSel + select{max-width:calc(100% - 32px);vertical-align:middle}
 #soundInfo #soundPoster[role=button]:focus-visible{outline:2px solid #000;outline-offset:2px}
 body.touch #soundInfo #soundPoster,body.touch #soundInfo #soundPoster img{max-width:128px;max-height:128px}
 #soundInfo select{font:inherit;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;margin:2px 0}
@@ -1545,9 +1546,11 @@ if (C.walk) {
   const pstSync = () => {
     const show = !!pstKey && pstLoaded, fold = !!VIS.posterFold;
     pstB.hidden = !show || fold; pstFd.hidden = !show;
-    const ln = fold ? (pstZ && pstZ.type === 'cast' ? lrdS : lmuS) : pstRow;   // deplie : a droite de la pochette, en haut ; replie : au debut de la ligne de la case de lecture (radio ou musique)
-    if (pstFd.parentNode !== ln) { if (ln === pstRow) pstRow.append(pstFd); else ln.prepend(pstFd); }
-    pstFd.classList.toggle('inLine', fold); pstRow.hidden = pstB.hidden && (fold || pstFd.hidden);
+    // deplie : a droite de la pochette, en haut ; replie : tout a gauche du choix du flux quand il est affiche, sinon au debut de la ligne de la case de lecture (radio ou musique)
+    const inSel = fold && !!pstZ && pstZ.type === 'cast' && !rsSelS.hidden, ln = !fold ? pstRow : (pstZ && pstZ.type === 'cast' ? lrdS : lmuS);
+    if (inSel) { if (pstFd.nextSibling !== rsSelS) snb.insertBefore(pstFd, rsSelS); }
+    else if (pstFd.parentNode !== ln) { if (ln === pstRow) pstRow.append(pstFd); else ln.prepend(pstFd); }
+    pstFd.classList.toggle('inLine', fold); pstFd.classList.toggle('inSel', inSel); pstRow.hidden = pstB.hidden && (fold || pstFd.hidden);
     pstFd.textContent = fold ? '\u25B8' : '\u25BE'; pstFd.title = tr(fold ? 'page.sound.poster.unfold' : 'page.sound.poster.fold'); pstFd.setAttribute('aria-label', pstFd.title); pstFd.setAttribute('aria-expanded', fold ? 'false' : 'true');
   };
   pstFd.onmousedown = e => e.preventDefault(); pstFd.onclick = () => { VIS.posterFold = !VIS.posterFold; visSave(); pstSync(); };

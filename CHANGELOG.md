@@ -6,6 +6,18 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: `verif_radios.py` lists unused addresses (batch 1.13.53)
+
+- **Request from Klaatou**: also see the streams of the `--radios` file that are not in the `NAME.zones.json`.
+- **Done**: after the check, `tools/verif_radios.py` lists under `[EN TROP]` the addresses of the file that no given zone uses (in file order, without duplicates). This is information: they may serve another region, nothing is removed, the exit code ignores them.
+- **Files**: `tools/verif_radios.py`, `tests/verif_radios.py`, manual § 7 (FR and EN).
+
+### 01/12/2026: cover fold button to the left of the stream choice (batch 1.13.52)
+
+- **Request from Klaatou**: once the cover is folded, the unfold triangle must be at the far left of the stream choice.
+- **Done**: folded, the ▸ button sits right before the stream list, on the same line and at the same level (the list stays whole: its maximum width allows for the button); without a list (a single stream, or music), it stays at the start of the playback checkbox line. Unfolded, it is still to the right of the cover, at the top.
+- **Files**: `src/template.html`, `tests/radio_pochette.py`, manual § 5.19 (FR and EN).
+
 ### 01/12/2026: check of the `--radios` file (batch 1.13.51)
 
 - **Request from Klaatou**: a script that checks that the presence server's `--radios` file holds the streams of a `NAME.zones.json`, and gives the lines to add.
