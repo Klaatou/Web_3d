@@ -7,6 +7,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : PNG transparent : plus de liseré coloré au bord (lot 1.13.41)
+
+- **Constaté** : une image à fond transparent (zone `image`) montrait un liseré à la frontière entre la partie transparente et la partie opaque. Cause : la couleur cachée des pixels d'alpha 0 (rouge, blanc, noir selon le logiciel de dessin) était mélangée à celle des pixels voisins par le filtrage linéaire de la carte graphique.
+- **Fait** (`src/core.js`, chargement des images d'une zone `image`) : si l'image contient des pixels d'alpha 0, leur couleur est remplacée par celle du pixel opaque voisin (6 passes, soit jusqu'à 6 pixels) ; l'alpha n'est pas modifié. Une image sans pixel d'alpha 0 est chargée comme avant. Les GIF animés ne sont pas concernés.
+- **Essayé ici** : nouveau test `tests/image_png_alpha.py` (PNG de 16 x 4 pixels : bande transparente à pixels rouges, bande de la couleur du ciel, bande bleue, bande noire à 50 %) : écart au ciel sur la frontière 95 avant, 0 après ; les tests `image_*`, `lien_image`, `gif_anim` et `gif_decode` passent.
+- **Limite** : un PNG semi-transparent (ombre douce) garde le mélange normal ; seule la couleur des pixels totalement transparents est corrigée. Une marge de 6 pixels suffit pour les agrandissements courants ; au-delà, un halo reste possible sur une image très agrandie.
+
 ### 01/12/2026 : `v41` : attente du repli de l'aide au lieu d'une attente fixe (lot 1.13.40)
 
 - **Constaté** par Klaatou sur l'onglet Actions : le job navigateur du passage #10 (`c24b0e4`) a 139 tests réussis sur 140 ; l'échec est `v41` : « un clic à la souris replie (après 250 ms), un clic au clavier déplie aussitôt (False, False) » (`tests_logs\v41.log`), alors que le passage #8 était vert.

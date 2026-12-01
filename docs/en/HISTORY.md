@@ -379,6 +379,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.38: documents: manual § 7.67 (X key, tooltips), § 9.10 (shared rooms), § 5.23 (viewer slider), `DEVELOPMENT.md` § 7 (CI), histories; documents only |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.39: manual cross-references: the "Voice" section becomes § 7.67 and "Moderation" § 7.68 (two sections were numbered 7.60), three dead references fixed, duplicate title in the study, new test `tests/renvois.py`; documents and a test |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.40: tests only: `v41` waits for the help window to fold for up to 3 s instead of a fixed 350 ms wait (failed on the CI runner, run #10) |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.41: transparent PNG: the hidden colour of alpha-0 pixels is replaced by that of the neighbouring opaque pixels (no more coloured fringe around a cut-out); test `image_png_alpha` |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

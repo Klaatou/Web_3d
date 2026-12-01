@@ -558,7 +558,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.13.37 (01/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.13.37 (01/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.13.41 (01/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.13.41 (01/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -3304,9 +3304,37 @@ function createViewer(container, cfg0, loader) {
       mat.map = tex; mat.needsUpdate = true;
       pl.scale.y = hOf(iw, ih); imgH.set(z.id, pl.scale.y); place(); dirty = true; if (ok) ok();
     };
+    // 1.13.41 : image a pixels transparents : la couleur cachee des pixels d'alpha 0 (rouge, blanc, noir selon le logiciel de dessin) est melangee a celle des voisins par le filtrage
+    // lineaire et dessine un liseré colore au bord de la decoupe. On la remplace donc par celle du pixel opaque voisin (quelques passes) ; image sans transparence : inchangee.
+    // Texture de donnees : un canvas premultiplie en interne et perdrait cette couleur.
+    const bordTransparent = tex => {
+      const im = tex.image, w = im.width, h = im.height; if (!w || !h) return null;
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true });
+      g.drawImage(im, 0, 0); let d = g.getImageData(0, 0, w, h).data, vide = false;
+      for (let i = 3; i < d.length; i += 4) if (d[i] === 0) { vide = true; break; }
+      if (!vide) return null;
+      let plein = new Uint8Array(w * h); for (let k = 0; k < w * h; k++) plein[k] = d[k * 4 + 3] ? 1 : 0;
+      for (let passe = 0; passe < 6; passe++) {
+        const nd = new Uint8ClampedArray(d), np = new Uint8Array(plein);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const k = y * w + x; if (plein[k]) continue;
+          for (let dy = -1; dy <= 1 && !np[k]; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+            const q = yy * w + xx; if (!plein[q]) continue;
+            nd[k * 4] = d[q * 4]; nd[k * 4 + 1] = d[q * 4 + 1]; nd[k * 4 + 2] = d[q * 4 + 2]; np[k] = 1; break;
+          }
+        }
+        d = nd; plein = np;
+      }
+      const out = new Uint8Array(w * h * 4);
+      for (let y = 0; y < h; y++) out.set(d.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);   // lignes retournees : une DataTexture n'est pas retournee par three.js
+      const t = new THREE.DataTexture(out, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
+      t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+    };
     const loadTex = (u, tmp, fail, ok) => new THREE.TextureLoader().load(u, tex => {
       if (tmp) URL.revokeObjectURL(u);
-      setTex(tex, tex.image.width, tex.image.height, ok);
+      const w = tex.image.width, h = tex.image.height, t2 = bordTransparent(tex); if (t2) tex.dispose();
+      setTex(t2 || tex, w, h, ok);
     }, undefined, () => { if (tmp) URL.revokeObjectURL(u); (fail || absent)(); });
     // 1.6.15 : un GIF d'au moins deux images est decode par la page et dessine dans un canvas (voir animTick) ; sinon chemin ordinaire
     const fromUrl = (u, tmp, fail, ok) => gifAnime(u).then(an => {
@@ -4994,7 +5022,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.13.37 (01/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.13.41 (01/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

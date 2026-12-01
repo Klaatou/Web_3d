@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: transparent PNG: no more coloured fringe at the edge (batch 1.13.41)
+
+- **Found**: an image with a transparent background (`image` zone) showed a fringe at the border between its transparent and opaque parts. Cause: the hidden colour of alpha-0 pixels (red, white, black depending on the drawing software) was mixed with that of the neighbouring pixels by the graphics card's linear filtering.
+- **Done** (`src/core.js`, loading of the images of an `image` zone): if the image has alpha-0 pixels, their colour is replaced by that of the neighbouring opaque pixel (6 passes, i.e. up to 6 pixels); alpha is not changed. An image without alpha-0 pixels loads as before. Animated GIFs are not concerned.
+- **Tried here**: new test `tests/image_png_alpha.py` (16 x 4 pixel PNG: transparent band with red pixels, band of the sky colour, blue band, 50 % black band): difference from the sky on the border 95 before, 0 after; the `image_*`, `lien_image`, `gif_anim` and `gif_decode` tests pass.
+- **Limit**: a semi-transparent PNG (soft shadow) keeps the normal blend; only the colour of fully transparent pixels is fixed. A 6-pixel margin is enough for usual magnifications; beyond that a halo remains possible on a very enlarged image.
+
 ### 01/12/2026: `v41`: wait for the help window to fold instead of a fixed wait (batch 1.13.40)
 
 - **Found** by Klaatou on the Actions tab: the browser job of run #10 (`c24b0e4`) has 139 tests passed out of 140; the failure is `v41`: "un clic à la souris replie (après 250 ms), un clic au clavier déplie aussitôt (False, False)" (`tests_logs\v41.log`), while run #8 was green.
