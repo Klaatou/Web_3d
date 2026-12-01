@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 01/12/2026 : le job navigateur de la CI devient bloquant (lot 1.13.55)
+
+- **Demande de Klaatou** : rendre bloquant le job `navigateur`, puis lire les journaux au cas par cas s'il échoue. Passages verts relevés : nº 22 (144 sur 144), nº 23 et nº 25 (146 sur 146) ; le nº 24 a été annulé par le push suivant.
+- **Fait** (`.github/workflows/ci.yml`) : ligne `continue-on-error: true` retirée du job `navigateur` ; commentaire d'en-tête mis à jour. Un échec de ce job rend maintenant le passage entier rouge (le push n'est pas empêché : aucune règle de protection de branche n'est configurée, à vérifier sur GitHub).
+- **Fichiers** : `.github/workflows/ci.yml`, `docs/fr/DEVELOPPEMENT.md` § 7, `docs/fr/HISTORIQUE.md`. Aucun fichier de `dist\` ne change.
+
 ### 01/12/2026 : codes en ligne identiques en FR et EN dans les documents (lot 1.13.54)
 
 - **Constat** : `verif_trad.py` donnait 3 erreurs sur le manuel (FR/EN) et 1 sur `REFERENCE_JSON` (FR/EN), présentes depuis le lot 1.13.46 : il n'avait pas été lancé pendant les lots.

@@ -1,6 +1,6 @@
 # Integration continue : verifie chaque push sur main et chaque demande de fusion.
 # Job "rapide" : build, dist/ a jour, tests sans navigateur (bloquant).
-# Job "navigateur" : toute la suite dans Chromium sans tete (NON bloquant tant qu'il n'est pas vert sur plusieurs passages de suite).
+# Job "navigateur" : toute la suite dans Chromium sans tete (bloquant depuis le lot 1.13.55).
 name: CI
 
 on:
@@ -56,7 +56,6 @@ jobs:
   navigateur:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

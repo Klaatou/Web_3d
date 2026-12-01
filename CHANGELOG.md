@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: the CI browser job becomes blocking (batch 1.13.55)
+
+- **Request from Klaatou**: make the `navigateur` job blocking, then read the logs case by case if it fails. Green runs seen: no. 22 (144 of 144), no. 23 and no. 25 (146 of 146); no. 24 was cancelled by the next push.
+- **Done** (`.github/workflows/ci.yml`): the `continue-on-error: true` line is removed from the `navigateur` job; header comment updated. A failure of this job now turns the whole run red (the push is not prevented: no branch protection rule is configured, to be checked on GitHub).
+- **Files**: `.github/workflows/ci.yml`, `docs/en/DEVELOPMENT.md` § 7, `docs/en/HISTORY.md`. No file of `dist\` changes.
+
 ### 01/12/2026: identical inline codes in FR and EN documents (batch 1.13.54)
 
 - **Finding**: `verif_trad.py` reported 3 errors on the manual (FR/EN) and 1 on `REFERENCE_JSON` (FR/EN), present since batch 1.13.46: it had not been run during the batches.
