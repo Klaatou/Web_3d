@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.13.46 (01/12/2026)"
-SHELL_VERSION = "1.13.46 (01/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.13.47 (01/12/2026)"
+SHELL_VERSION = "1.13.47 (01/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.13.37 (01/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -6660,7 +6660,7 @@ if (C.walk) {
     if (!key) return;
     const nm = (ex && (ex.poster || ex.link) && st[0]) || viewer.zoneLabel(z) || z.id; pstN = nm;
     pstI.alt = tr('page.sound.poster.alt', nm);
-    if (pstU) { pstB.setAttribute('role', 'button'); pstB.tabIndex = 0; pstB.title = tr('page.sound.poster.open') + ' : ' + nm; pstB.setAttribute('aria-label', tr('page.sound.poster.open') + ' : ' + nm); }
+    if (pstU) { pstB.setAttribute('role', 'button'); pstB.tabIndex = 0; pstB.title = tr('page.sound.poster.open') + ' : ' + nm + '\n' + pstU.href; pstB.setAttribute('aria-label', tr('page.sound.poster.open') + ' : ' + nm); }   // 1.13.47 : le titre (infobulle) donne aussi l'adresse reellement ouverte
     else { pstB.removeAttribute('role'); pstB.removeAttribute('tabindex'); pstB.removeAttribute('title'); pstB.removeAttribute('aria-label'); }
     pstI.src = viewer.imageUrl(pst);
   };

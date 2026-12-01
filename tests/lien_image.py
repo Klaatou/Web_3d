@@ -112,7 +112,7 @@ async def page_exportee(br, base):
     pg = await br.new_page(locale="fr-FR", viewport={"width": 1500, "height": 700}); errs = []   # large : le panneau d'aide (a gauche) ne couvre pas les tableaux
     await pg.add_init_script(STUB)
     pg.on("pageerror", lambda e: errs.append(str(e)))
-    pg.on("console", lambda m: errs.append("console.error " + m.text) if m.type == "error" and "Failed to load resource" not in m.text and "blocked by CORS" not in m.text else None)
+    pg.on("console", lambda m: errs.append("console.error " + m.text) if m.type == "error" and "Failed to load resource" not in m.text and "Permissions policy" not in m.text and "blocked by CORS" not in m.text else None)
     await pg.goto(base + "/page.html")
     await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
     await pg.wait_for_function("""(() => { let ok = 0; window.__v.scene.traverse(o => { if (o.isMesh && o.parent && o.parent.userData && ['avec', 'sans'].includes(o.parent.userData.zoneId) && o.material.map && o.material.map.image) ok++; }); return ok === 2; })()""", timeout=20000)

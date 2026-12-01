@@ -174,6 +174,8 @@ async def main():
         await clic()
         o = await ev("window.__o")
         rapport(len(o) == 1 and o[0][0] == f"http://localhost:{port}/page2.html" and o[0][1] == "_blank", "flux 2 : sans frame, son lien s'ouvre dans un nouvel onglet", o)
+        ttl = await ev("document.getElementById('soundPoster').title")
+        rapport(ttl.endswith(f"\nhttp://localhost:{port}/page2.html"), "flux 2 : l'infobulle de la pochette donne l'adresse reellement ouverte", ttl)
 
         await ev("window.__r.setIdx(2)"); await attendre_image(110); await pg.wait_for_timeout(300)
         await clic()

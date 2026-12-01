@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: reliable tests for run 20, link address shown on the cover (batch 1.13.47)
+
+- **Request from Klaatou**: cover links reportedly did not open on the selected stream (often the first link opened); and CI run 20 failed on `lien_image` and `zone_labels`.
+- **Diagnosis**: the link follows the stream in every attempt (Sound window list, streams sharing one audio address, 6 streams, new tab): `posterTick` rereads stream, cover and link together. No cause found in the page; hypothesis to check: the target site remembers the last radio opened. The cover tooltip now shows the address that will be opened.
+- **Tests**: `lien_image` and tests with the same filter ignore the external "Permissions policy violation" message from the YouTube iframe; the `bulle()` helper of `bulle_radio`, `radio_memoire` and `zone_labels` now accepts only the tooltip of the hovered zone (`dataset.zone`), not the first tooltip shown.
+- **Files**: `src/template.html`, `tests/radio_pochette.py`, `tests/bulle_radio.py`, `tests/radio_memoire.py`, `tests/zone_labels.py`, `tests/lien_image.py`, `tests/double_face.py`, `tests/image_zone.py`, `tests/zone_model.py`.
+
 ### 01/12/2026: a cover and a link per radio stream, link in a floating window (batch 1.13.46)
 
 - **Request from Klaatou**: the Sound window cover was the zone's, the same for every stream of a radio; he wants a cover (or logo) per stream, and the cover link to open in the floating window.

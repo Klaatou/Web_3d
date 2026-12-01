@@ -385,6 +385,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.44: CI: `concurrency` block in `ci.yml` (a new push cancels the running run of the same branch); `DEVELOPMENT.md` § 7 |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.45: tests only: the bubble in `bulle_radio`, `radio_memoire` and `zone_labels` waits to show up (5 s at most) instead of two hovers 150 ms apart (`bulle_radio` failed on the CI runner, run #18) |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.46: a cover and a link per radio stream (3rd element of the stream `{ poster, link, frame }`), zone key `posterFrame`: the cover link opens in the floating window; test `radio_pochette` |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.47: link address shown in the cover tooltip; run 20 tests made reliable (`bulle()` checks the zone, external "Permissions policy" message ignored) |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

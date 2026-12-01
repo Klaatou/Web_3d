@@ -76,7 +76,7 @@ async def bulle(pg, zid):
         c = [c for c in await pg.evaluate("window.__v.getCones()") if c["id"] == zid][0]
         await pg.mouse.move(c["sx"], c["sy"]); await pg.wait_for_timeout(150)
         await pg.mouse.move(c["sx"] + 1, c["sy"]); await pg.wait_for_timeout(150)
-        t = await pg.evaluate("(() => { const e = document.getElementById('zoneTip'); return e && !e.hidden ? e.innerText : null; })()")
+        t = await pg.evaluate("((id) => { const e = document.getElementById('zoneTip'); return e && !e.hidden && String(e.dataset.zone || '').split('|')[0] === id ? e.innerText : null; })(%s)" % json.dumps(zid))
         if t is not None:
             return t
     return t

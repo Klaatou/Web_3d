@@ -119,7 +119,7 @@ async def main():
             pg = await br.new_page(locale="fr-FR", viewport={"width": 1300, "height": 700}); errs = []
             await pg.add_init_script(STUB)
             pg.on("pageerror", lambda e: errs.append(str(e)))
-            pg.on("console", lambda m: errs.append("console.error " + m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
+            pg.on("console", lambda m: errs.append("console.error " + m.text) if m.type == "error" and "Failed to load resource" not in m.text and "Permissions policy" not in m.text else None)
             await pg.goto(base + "/page.html")
             await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
             await pg.wait_for_function("""(() => { let ok = 0; window.__v.scene.traverse(o => { if (o.isMesh && o.parent && o.parent.userData.zoneId === 'libre' && o.material.map && o.material.map.image) ok++; }); return ok >= 1; })()""", timeout=30000)

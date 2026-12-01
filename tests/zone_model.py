@@ -89,7 +89,7 @@ ZONES = [
 async def ouvrir(br, url, errs):
     pg = await br.new_page(locale="fr-FR", viewport={"width": 900, "height": 600})
     pg.on("pageerror", lambda e: errs.append(str(e)))
-    pg.on("console", lambda m: errs.append("console.error " + m.text) if m.type == "error" and "Failed to load resource" not in m.text and "404" not in m.text else None)
+    pg.on("console", lambda m: errs.append("console.error " + m.text) if m.type == "error" and "Failed to load resource" not in m.text and "Permissions policy" not in m.text and "404" not in m.text else None)
     await pg.goto(url)
     await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
     return pg

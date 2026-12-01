@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 01/12/2026 : tests du lot 20 rendus fiables, adresse du lien visible sur la pochette (lot 1.13.47)
+
+- **Demande de Klaatou** : les liens des pochettes ne s'ouvriraient pas sur le bon flux (souvent le premier lien ouvert) ; et le passage 20 de l'intégration continue a échoué sur `lien_image` et `zone_labels`.
+- **Diagnostic** : le lien suit bien le flux dans tous les essais (liste de la fenêtre Son, flux à adresse audio identique, 6 flux, nouvel onglet) : `posterTick` relit flux, pochette et lien ensemble. La cause n'est donc pas trouvée dans la page ; hypothèse à vérifier : le site visé mémorise la dernière radio ouverte. L'infobulle de la pochette donne maintenant l'adresse qui sera ouverte.
+- **Tests** : `lien_image` et les tests au même filtre ignorent le message externe « Permissions policy violation » de l'iframe YouTube ; l'aide `bulle()` de `bulle_radio`, `radio_memoire` et `zone_labels` n'accepte plus que la bulle de la zone survolée (`dataset.zone`), au lieu de la première bulle affichée.
+- **Fichiers** : `src/template.html`, `tests/radio_pochette.py`, `tests/bulle_radio.py`, `tests/radio_memoire.py`, `tests/zone_labels.py`, `tests/lien_image.py`, `tests/double_face.py`, `tests/image_zone.py`, `tests/zone_model.py`.
+
 
 ### 01/12/2026 : une pochette et un lien par flux d'une radio, lien en fenêtre flottante (lot 1.13.46)
 
