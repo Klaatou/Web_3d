@@ -165,9 +165,9 @@ async def main():
         try:
             # ================= 1. choix automatique =================
             print("--- 1. Auto : navigator.languages")
-            cas = [("en-US", None, "en", "locale en-US"), ("fr-FR", None, "fr", "locale fr-FR"), ("es-ES", None, "en", "langue indisponible (es) : anglais"),
-                   ("en-US", ["de-DE", "fr-FR", "en"], "fr", "['de', 'fr', 'en'] : la première langue disponible est le français"),
-                   ("fr-FR", ["de-DE", "es"], "en", "['de', 'es'] : rien de disponible : anglais"),
+            cas = [("en-US", None, "en", "locale en-US"), ("fr-FR", None, "fr", "locale fr-FR"), ("ja-JP", None, "en", "langue indisponible (ja) : anglais"),
+                   ("en-US", ["ja-JP", "fr-FR", "en"], "fr", "['ja', 'fr', 'en'] : la première langue disponible est le français"),
+                   ("fr-FR", ["ja-JP", "pt"], "en", "['ja', 'pt'] : rien de disponible : anglais"),
                    ("en-US", ["EN-gb"], "en", "casse et région ignorées (EN-gb)")]
             for loc, langs, att, nom in cas:
                 o = await Onglet(br).ouvrir(url, locale=loc, langs=langs)

@@ -10,7 +10,7 @@ English | [Français](README.fr.md)
 
 **Questions, help, news: [join the Discord server](https://discord.gg/BDG9r5gXwr).**
 
-**web_3d** turns a region of an **OpenSim** virtual world (an **OAR** backup) into a web page that visitors can walk around, with nothing to install on their side: the OAR becomes a **glTF** model (`.glb`), which the web_3d page (`index.html`) displays with **three.js** in an ordinary browser. The interface of the page, of the viewer and of the Python tools is available in **English and French** (see "Language" below).
+**web_3d** turns a region of an **OpenSim** virtual world (an **OAR** backup) into a web page that visitors can walk around, with nothing to install on their side: the OAR becomes a **glTF** model (`.glb`), which the web_3d page (`index.html`) displays with **three.js** in an ordinary browser. The interface of the page, of the viewer and of the Python tools is available in **English and French**; the page and the viewer also in **Italian** and **German** (see "Language" below).
 
 **Three terms**: an **OAR** is the backup file of an OpenSim region; a **GLB** is a 3D model in a single `.glb` file, which the web_3d page displays in an ordinary browser; **tiles** are the pieces a huge region is cut into, loaded and unloaded around the avatar while walking.
 
@@ -190,9 +190,9 @@ Positions, chat (history `--history-file`), private messages (`--no-dm` refuses 
 
 ## Language
 
-- **Page and viewer**: setting "Language / Langue" (Auto = the first language of the browser that is available, otherwise English); `#lang=en` or `#lang=fr` in the address overrides it. Texts you type yourself (zone names, signs, nicknames) are never translated.
+- **Page and viewer**: setting "Language / Langue" (Auto = the first language of the browser that is available, otherwise English); `#lang=en`, `#lang=fr`, `#lang=it` or `#lang=de` in the address overrides it. Italian and German are translations not reviewed by native speakers; the Python tools only exist in English and French. Texts you type yourself (zone names, signs, nicknames) are never translated.
 - **Python tools**: `--lang fr|en|auto` (default `auto`), otherwise the `WEB3D_LANG` environment variable, otherwise the system language, otherwise English. `--lang` wins over `WEB3D_LANG`. Option names and the presence server console commands are not translated.
-- **Adding a language**: copy `src/i18n/en.json` to `src/i18n/<code>.json`, translate the values (never the keys), run `python build.py`. A missing key falls back to English, then French, then the key itself. `python tests/i18n.py` checks the files.
+- **Adding a language**: copy `src/i18n/en.json` to `src/i18n/<code>.json`, translate the values (never the keys), run `python build.py`. A missing key falls back to English, then French, then the key itself. A language may be partial. `python tests/i18n.py` checks the files.
 
 ## Develop
 

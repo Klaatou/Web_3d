@@ -7,6 +7,21 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : l'interface en allemand (lot 1.13.36)
+
+- **Demande** (Klaatou) : même chose que pour l'italien (lot 1.13.34), en allemand.
+- **Fait** : nouveau fichier `src/i18n/de.json` (**1164 clés** de la page, du viewer et de la carte, `_name` : « Deutsch »), sans aucun changement de code ; `dist\` est reconstruit : la langue apparaît dans le réglage « Langue / Language » et Auto la choisit pour une locale `de-*`. Tutoiement (« du »), comme le manuel. Les messages des outils Python (`py.*`) ne sont pas traduits : ils restent en anglais pour l'allemand (repli prévu).
+- **Traduction non relue par un locuteur allemand** : faite par Claude ; vocabulaire homogène (Schild, Portal, Ziel, Gehen, Raum, Kachel, Region…), marqueurs `{0}`, `{1}` identiques au français pour chaque clé, options (`--compass`…), noms de fichiers et `<page>` conservés. Toute correction se fait directement dans `de.json`.
+- **Tests** : `tests/v36_lang.py` prenait l'allemand et l'espagnol pour des langues indisponibles (cas « Auto ») ; il prend maintenant le japonais et le portugais, qui n'existeront pas.
+- **Documents** : manuel § 7.49 à § 7.51 (français et anglais), les deux README, `VUE_ENSEMBLE.md` et `OVERVIEW.md` citent maintenant l'allemand (texte du lot 1.13.35).
+- **Essayé ici** : `tests/i18n.py`, `v36_lang`, `v36_viewer_lang`, `doc_options`, `dist_a_jour` ; fabrication de `dist\` ; page, viewer et fenêtres ouverts en `#lang=de` dans Chrome (contrôle de la mise en page, l'allemand étant plus long). Non testé sous Windows ni sous Edge.
+- **Reste à faire** : l'espagnol (lot suivant).
+
+### 01/12/2026 : documents du lot 1.13.34 (lot 1.13.35)
+
+- **Fait** (documents et un commentaire, aucun comportement) : manuel § 7.49 (l'italien existe, traduction non relue ; `#lang=it`), § 7.50 (les outils Python restent en français et en anglais : pour l'italien ils affichent l'anglais) et § 7.51 (une langue peut être partielle ; ce que contrôle `tests/i18n.py` pour le français et l'anglais, et pour les autres langues), en français et en anglais ; `README.fr.md` et `README.md` (phrase d'introduction et section « Langue ») ; `VUE_ENSEMBLE.md` et `OVERVIEW.md` ; le commentaire de `src/i18n.js` renvoyait au « § 21.9 » du manuel, qui n'existe pas : c'est le § 7.51 (`dist\` change donc au prochain `build.py`).
+- **Pas touché** : `HISTORIQUE.md` et `HISTORY.md` (arrêtés avant ces lots, voir leur en-tête) ; le CHANGELOG fait foi.
+
 ### 01/12/2026 : l'interface en italien (lot 1.13.34)
 
 - **Demande** (Klaatou) : un utilisateur d'une grille OpenSim veut passer ses régions en web 3D et avait commencé une traduction italienne très partielle ; l'italien est ajouté d'office, puis l'espagnol et l'allemand dans des lots séparés. Les contacts avec cet utilisateur étant épisodiques, la traduction est refaite entièrement.

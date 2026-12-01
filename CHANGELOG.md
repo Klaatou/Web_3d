@@ -6,6 +6,21 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: the interface in German (batch 1.13.36)
+
+- **Request** (Klaatou): same as for Italian (batch 1.13.34), in German.
+- **Done**: new file `src/i18n/de.json` (**1164 keys** of the page, the viewer and the map, `_name`: "Deutsch"), with no code change; `dist\` is rebuilt: the language shows up in the "Langue / Language" setting and Auto picks it for a `de-*` locale. Informal address ("du"), like the manual. The Python tool messages (`py.*`) are not translated: they stay in English for German (planned fallback).
+- **Translation not reviewed by a German speaker**: done by Claude; consistent vocabulary (Schild, Portal, Ziel, Gehen, Raum, Kachel, Region...), markers `{0}`, `{1}` identical to French for every key, options (`--compass`...), file names and `<page>` kept. Any correction is made directly in `de.json`.
+- **Tests**: `tests/v36_lang.py` used German and Spanish as unavailable languages (Auto cases); it now uses Japanese and Portuguese, which will not exist.
+- **Documents**: manual § 7.49 to § 7.51 (French and English), both READMEs, `VUE_ENSEMBLE.md` and `OVERVIEW.md` now mention German (text of batch 1.13.35).
+- **Tried here**: `tests/i18n.py`, `v36_lang`, `v36_viewer_lang`, `doc_options`, `dist_a_jour`; `dist\` built; page, viewer and windows opened with `#lang=de` in Chrome (layout check, German being longer). Not tested on Windows or Edge.
+- **To do**: Spanish (next batch).
+
+### 01/12/2026: documents of batch 1.13.34 (batch 1.13.35)
+
+- **Done** (documents and one comment, no behaviour): manual § 7.49 (Italian exists, translation not reviewed; `#lang=it`), § 7.50 (the Python tools stay in French and English: for Italian they print English) and § 7.51 (a language may be partial; what `tests/i18n.py` checks for French and English, and for the other languages), in French and English; `README.fr.md` and `README.md` (introduction sentence and "Language" section); `VUE_ENSEMBLE.md` and `OVERVIEW.md`; the comment in `src/i18n.js` pointed to "§ 21.9" of the manual, which does not exist: it is § 7.51 (so `dist\` changes at the next `build.py`).
+- **Not touched**: `HISTORIQUE.md` and `HISTORY.md` (stopped before these batches, see their header); the CHANGELOG is the reference.
+
 ### 01/12/2026: the interface in Italian (batch 1.13.34)
 
 - **Request** (Klaatou): a user of an OpenSim grid wants to move his regions to web 3D and had started a very partial Italian translation; Italian is added right away, then Spanish and German in separate batches. Since contact with that user is occasional, the translation is redone from scratch.
