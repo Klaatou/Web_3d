@@ -6,6 +6,27 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: check of the `--radios` file (batch 1.13.51)
+
+- **Request from Klaatou**: a script that checks that the presence server's `--radios` file holds the streams of a `NAME.zones.json`, and gives the lines to add.
+- **Done**: `tools/verif_radios.py`: `python tools/verif_radios.py presence_radios.json NAME.zones.json [OTHER.zones.json ...]` lists the addresses missing from the file (in zone order, without duplicates) and the lines to paste; `--ajouter` writes them at the end (`.bak` copy, file created if missing). It understands the three forms of the `radio` key (one address, a list of addresses, a list of `[name, address, {...}]`) and the `{ "zones": [...] }` shape. An address that is not `http://` or `https://` is reported: the server ignores it. Exit codes: 0 complete, 1 addresses missing, 2 unreadable file.
+- **Fix to the batch 1.13.50 entry**: languages without the fold button's text fall back to English, then French (`src/i18n.js`), not to French alone.
+- **Fold button (touch-up of batch 1.13.50)**: unfolded, it is at the top right of the cover (`#soundPosterRow`); folded, it moves to the start of the playback checkbox line, at the same level, with no empty line above.
+- **Diagnostic**: a "Radio level" line gives the level sent to the browser and its factors (Sound slider × distance × stream, sounds on, muted). Origin: a volume found lower at each reload, due to the distance to the radio (volume = (1 − distance / range) × slider: at 18 m from a 20 m zone, 10 %); the page never lowers the slider (checked: same value and level over 4 reloads).
+- **Files**: `tools/verif_radios.py` (new), `tests/verif_radios.py` (new, no browser), `src/template.html`, `src/i18n/fr.json` and `en.json` (`page.diag.radio`), `tests/radio_pochette.py`, manual § 5.19 and § 7 (FR and EN).
+
+### 01/12/2026: fold the cover of the Sound window (batch 1.13.50)
+
+- **Request from Klaatou**: be able to fold the cover to shrink the Sound window while keeping the stream name and its titles.
+- **Done**: a ▾ / ▸ button above the cover folds or unfolds it (text and `aria-expanded`, never colour alone). It only appears once a cover is loaded. The state is remembered from one session to the next (`posterFold` setting of `glb2html_visitor`) and stays folded when you change stream or zone. The texts of the other four languages fall back to English (then French) until translated.
+- **Files**: `src/template.html`, `src/i18n/fr.json` and `en.json` (`page.sound.poster.fold`, `page.sound.poster.unfold`), `tests/radio_pochette.py`, manual § 5.19 (FR and EN).
+
+### 01/12/2026: a volume per radio stream (batch 1.13.49)
+
+- **Request from Klaatou**: the streams of one radio do not have the same volume; he wants them evened out.
+- **Done**: a stream's 3rd element accepts `"gain"` (0.01 to less than 1, rounded to 3 decimals): the stream's volume, applied on top of the page volume. It can only lower the volume: the audio element does not go above 1, so the loudest stream is the reference. A gain of 1 or more, zero or not a number is dropped. Automatic normalisation would need Web Audio, hence each stream server's CORS header (otherwise the sound goes silent): ruled out.
+- **Files**: `src/core.js` (`cleanZone`) and its mirror `src/gen_tpl.py` (`clean_zones`), `src/template.html` (`sg()`, radio volume), `tests/radio_gain.py` (new: Python and JavaScript mirror, real level of the audio element), manual § 5.19 and `REFERENCE_JSON.md` (FR and EN).
+
 ### 01/12/2026: the Voice group of the help follows voice availability (batch 1.13.48)
 
 - **Finding**: CI run 21 failed on `voix_page` ("the help (H) has a Voice group when voice is available"), the only failure out of 144 tests.

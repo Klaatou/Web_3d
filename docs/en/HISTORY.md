@@ -387,6 +387,9 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.46: a cover and a link per radio stream (3rd element of the stream `{ poster, link, frame }`), zone key `posterFrame`: the cover link opens in the floating window; test `radio_pochette` |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.47: link address shown in the cover tooltip; run 20 tests made reliable (`bulle()` checks the zone, external "Permissions policy" message ignored) |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.48: the Voice group of the help is rebuilt when voice becomes available (`voix_page` failure in run 21) |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.49: a volume per radio stream (`gain` in the stream's 3rd element); test `radio_gain` |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.50: button that folds the cover of the Sound window (remembered between sessions); test `radio_pochette` |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.51: `tools/verif_radios.py` (checks the `--radios` file against radio zones, lines to add, `--ajouter`); fold button to the right of the cover; "Radio level" diagnostic line; test `verif_radios` |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

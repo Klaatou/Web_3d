@@ -180,6 +180,9 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #soundInfo #soundPoster{display:block;margin:2px 0 4px;padding:0;width:max-content;max-width:96px;line-height:0;border:1px solid #000;border-radius:4px;background:#fff}   /* 1.12.26 : pochette de la zone qui parle */
 #soundInfo #soundPoster img{display:block;max-width:96px;max-height:96px;border-radius:3px}
 #soundInfo #soundPoster[role=button]{cursor:pointer}
+#soundInfo #soundPosterRow{display:flex;align-items:flex-start;gap:6px}   /* 1.13.50 : la pochette et son bouton de repli (a sa droite, en haut) */
+#soundInfo #soundPosterRow #soundPosterFold{margin:2px 0 0 0}
+#soundInfo #soundPosterFold.inLine{margin:0 5px 0 0;vertical-align:middle}   /* replie : le bouton passe sur la ligne de la case de lecture */
 #soundInfo #soundPoster[role=button]:focus-visible{outline:2px solid #000;outline-offset:2px}
 body.touch #soundInfo #soundPoster,body.touch #soundInfo #soundPoster img{max-width:128px;max-height:128px}
 #soundInfo select{font:inherit;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;margin:2px 0}
@@ -752,11 +755,11 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 // réglages visiteur mémorisés dans ce navigateur : couleur de l'avatar (null = tirée au hasard par le serveur), pseudo cité (gras, clignotement),
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
 const VIS = (() => {
-  const d = { color: null, compass: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
+  const d = { color: null, compass: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
     const s = JSON.parse(localStorage.getItem('glb2html_visitor') || '{}');
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
-    for (const k of ['compass', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'radio', 'music', 'video', 'pad']) if (typeof s[k] === 'boolean') d[k] = s[k];
+    for (const k of ['compass', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'radio', 'music', 'video', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
     if (['icon', 'box'].includes(s.fxAsk)) d.fxAsk = s.fxAsk;   // 1.12.28 : propositions d'effets (reflets, rendu leger) : icone clignotante (defaut) ou message
     if (['auto', 'on', 'off'].includes(s.touch)) d.touch = s.touch;   // v46 : commandes tactiles (auto = écran tactile détecté)
     if (Number.isFinite(s.histMax)) d.histMax = Math.max(20, Math.min(2000, Math.round(s.histMax)));
@@ -862,7 +865,8 @@ const RADIO = (() => {
     return L.join('\n');
   };
   const show = key => { shown = key; radioTxt(key ? tr(key, streamTitle(), cur && bad.get(bk())) + (key === 'page.radio.playing' && cur && titles.get(activeUrl()) ? ' \u2014 ' + titles.get(activeUrl()) : '') : '', cur && (key === 'page.radio.playing' || key === 'page.radio.waiting' || key === 'page.radio.far' || key === 'page.radio.lost' || key === 'page.radio.muted') ? distTxt(cur, dist) : '', key === 'page.radio.far'); radioTip(tip()); };   // 1.11.13 : le titre affiche celui du flux choisi (labels), pas toujours le premier
-  const lvl = () => VIS.sounds && VIS.radio && !lost && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, gain * VIS.srcVolume / 100)) : 0;
+  const sg = () => { const x = cur && cur.streams && cur.streams[selIdx] ? cur.streams[selIdx][2] : null; return x && x.gain > 0 && x.gain < 1 ? x.gain : 1; };   // 1.13.49 : gain propre au flux ecoute (3e element), pour egaliser les flux
+  const lvl = () => VIS.sounds && VIS.radio && !lost && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, gain * VIS.srcVolume / 100 * sg())) : 0;
   const stop = () => { if (!a || !src) return; src = ''; a.pause(); a.removeAttribute('src'); a.load(); };
   const ensure = () => {
     if (a) return a;
@@ -920,7 +924,8 @@ const RADIO = (() => {
     idxOf: z => (cur && z && z.id === cur.id ? selIdx : pickIdx(z)),   // 1.13.2 : flux choisi pour la bulle d'une radio (celui de la zone ecoutee, sinon le flux retenu ou le premier)
     setIdx(i) { selIdx = i; if (cur && cur.streams && cur.streams.length > 1 && cur.streams[i]) { picks.delete(cur.id); picks.set(cur.id, cur.streams[i][1]); if (picks.size > 200) picks.delete(picks.keys().next().value); pickSave(); } bad.delete(bk()); srcPref('radio'); refresh(); },   // choisir un flux le reessaie, meme s'il avait echoue
     title(url, t) { titles.set(url, t); if (cur && activeUrl() === url && shown) show(shown); },
-    refresh, playing: () => !!(a && src && !a.paused), level: () => (a && src ? a.volume : 0)
+    refresh, playing: () => !!(a && src && !a.paused), level: () => (a && src ? a.volume : 0),
+    levels: () => cur ? { level: a && src ? a.volume : 0, dist: gain, stream: sg() } : null   // 1.13.51 : decomposition du niveau (diagnostic)
   };
 })();
 // 1.11.4 : zones audio (type audio) : les fichiers son du dossier de la zone (liste playlist.json, ou clé tracks) jouent dans l'ordre, en boucle sur toute la liste, en promenade a portee ;
@@ -1353,6 +1358,7 @@ if (C.walk) {
       const lines = [...sbody.children].filter(e => !e.hidden && e.textContent).map(e => e.textContent);
       if (C.presenceUrl) { const ps = document.getElementById('presenceStatus'); lines.push(tr('core.diag.line', tr('core.diag.presence'), String(C.presenceUrl).split(':')[0] + ' · ' + (ps && ps.textContent ? ps.textContent : '?')));
         const pr = viewer.getPresence(); if (pr.state !== 'off' || pr.opened || pr.closeCode !== null) lines.push(tr('core.diag.line', tr('core.diag.presence.conn'), tr('core.diag.presence.conn.v', pr.opened ? tr('common.yes') : tr('common.no'), pr.closeCode === null ? '\u2014' : pr.closeCode, pr.closeReason || '\u2014'))); }
+      { const lv = RADIO.levels(); if (lv) lines.push(tr('core.diag.line', tr('page.diag.radio'), tr('page.diag.radio.v', Math.round(lv.level * 100), VIS.srcVolume, Math.round(lv.dist * 100), Math.round(lv.stream * 100), VIS.sounds ? tr('common.yes') : tr('common.no'), SRC.mute ? tr('common.yes') : tr('common.no')))); }   // 1.13.51 : niveau de la radio decompose (curseur, distance, flux)
       { const co = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // v46 : commandes tactiles
         lines.push(tr('core.diag.line', tr('page.diag.touch'), tr('page.diag.touch.v', CTL.touch ? tr('common.yes') : tr('common.no'), VIS.touch, co ? tr('common.yes') : tr('common.no'), navigator.maxTouchPoints || 0))); }
       const t = diagText(viewer, { cfgVersion: C.version, lines });
@@ -1522,7 +1528,8 @@ if (C.walk) {
   snb.append(lnone, rsSelS, lrdS, lmuS, lvdS);
   // 1.12.26 : pochette (poster) de la zone radio / musique qui parle, au-dessus des lignes ; un clic l'ouvre sur le lien (link) de la zone, sinon elle ne fait rien ; image introuvable : rien
   const pstB = document.createElement('div'), pstI = document.createElement('img'); pstB.id = 'soundPoster'; pstB.hidden = true; pstB.append(pstI);
-  snb.insertBefore(pstB, lnone);
+  const pstRow = document.createElement('div'); pstRow.id = 'soundPosterRow'; pstRow.hidden = true; pstRow.append(pstB);
+  snb.insertBefore(pstRow, lnone);
   let pstKey = '', pstU = null, pstZ = null, pstF = false, pstN = '';   // pstF : le lien s'ouvre dans la fenetre flottante ; pstN : nom du flux ou de la zone (titre de la fenetre)
   const pstOk = u => { try { const x = new URL(u, location.href); return (x.protocol === 'hop:' || x.protocol === 'http:' || x.protocol === 'https:' || (location.protocol === 'file:' && x.protocol === 'file:')) ? x : null; } catch (e) { return null; } };   // meme regle que okLink (liens des zones url et image), qui n'est pas visible d'ici
   const pstGo = () => {
@@ -1532,8 +1539,21 @@ if (C.walk) {
     toast(tr('page.zone.opening', (pstZ && (viewer.zoneLabel(pstZ) || pstZ.id)) || ''));
   };
   pstB.onmousedown = e => e.preventDefault(); pstB.onclick = pstGo;
+  // 1.13.50 : bouton qui replie la pochette (la fenetre Son reste avec le nom du flux et ses titres) ; retenu entre les sessions (VIS.posterFold) ; present seulement quand une pochette est chargee
+  const pstFd = document.createElement('button'); pstFd.type = 'button'; pstFd.id = 'soundPosterFold'; pstFd.className = 'srcNext'; pstFd.hidden = true;
+  let pstLoaded = false;
+  const pstSync = () => {
+    const show = !!pstKey && pstLoaded, fold = !!VIS.posterFold;
+    pstB.hidden = !show || fold; pstFd.hidden = !show;
+    const ln = fold ? (pstZ && pstZ.type === 'cast' ? lrdS : lmuS) : pstRow;   // deplie : a droite de la pochette, en haut ; replie : au debut de la ligne de la case de lecture (radio ou musique)
+    if (pstFd.parentNode !== ln) { if (ln === pstRow) pstRow.append(pstFd); else ln.prepend(pstFd); }
+    pstFd.classList.toggle('inLine', fold); pstRow.hidden = pstB.hidden && (fold || pstFd.hidden);
+    pstFd.textContent = fold ? '\u25B8' : '\u25BE'; pstFd.title = tr(fold ? 'page.sound.poster.unfold' : 'page.sound.poster.fold'); pstFd.setAttribute('aria-label', pstFd.title); pstFd.setAttribute('aria-expanded', fold ? 'false' : 'true');
+  };
+  pstFd.onmousedown = e => e.preventDefault(); pstFd.onclick = () => { VIS.posterFold = !VIS.posterFold; visSave(); pstSync(); };
+  pstRow.append(pstFd);
   pstB.onkeydown = e => { if (pstU && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pstGo(); } };
-  pstI.onload = () => { pstB.hidden = !pstKey; }; pstI.onerror = () => { pstB.hidden = true; };
+  pstI.onload = () => { pstLoaded = true; pstSync(); }; pstI.onerror = () => { pstLoaded = false; pstSync(); };
   posterTick = z => {
     // 1.13.46 : pochette, lien et fenetre du flux ecoute (3e element du flux d'une radio : { poster, link, frame }) ; a defaut ceux de la zone (poster, posterLink, posterFrame)
     const st = z && z.type === 'cast' && z.streams ? z.streams[RADIO.idxOf(z)] : null, ex = st && st[2] ? st[2] : null;
@@ -1541,7 +1561,7 @@ if (C.walk) {
     const lk = (ex && ex.link) || (z && z.link) || '', fr = ex && ex.link ? !!ex.frame : !!(z && z.pframe);
     const key = pst ? z.id + '\u0001' + pst + '\u0001' + lk + '\u0001' + (fr ? '1' : '') : '';
     if (key === pstKey) return;
-    pstKey = key; pstZ = z || null; pstU = key && lk ? pstOk(lk) : null; pstF = fr; pstB.hidden = true; pstI.removeAttribute('src');
+    pstKey = key; pstZ = z || null; pstU = key && lk ? pstOk(lk) : null; pstF = fr; pstLoaded = false; pstSync(); pstI.removeAttribute('src');
     if (!key) return;
     const nm = (ex && (ex.poster || ex.link) && st[0]) || viewer.zoneLabel(z) || z.id; pstN = nm;
     pstI.alt = tr('page.sound.poster.alt', nm);

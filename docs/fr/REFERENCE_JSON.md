@@ -447,7 +447,7 @@ L'exemple contient dix-sept zones, une de chaque cas :
  "radius": 25,
  "radio": [
   ["Jazz", "https://ADRESSE/jazz", {"poster": "jazz.webp", "link": "https://ADRESSE/jazz-page", "frame": true}],
-  ["Rock", "https://ADRESSE/rock", {"poster": "rock.webp", "link": "https://ADRESSE/rock-page"}],
+  ["Rock", "https://ADRESSE/rock", {"poster": "rock.webp", "link": "https://ADRESSE/rock-page", "gain": 0.6}],
   ["Autre", "https://ADRESSE/autre"]
  ],
  "poster": "radio-cover.jpg",

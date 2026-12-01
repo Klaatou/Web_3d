@@ -387,6 +387,9 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.46 : une pochette et un lien par flux d'une radio (3e élément du flux `{ poster, link, frame }`), clé de zone `posterFrame` : le lien de la pochette s'ouvre dans la fenêtre flottante ; test `radio_pochette` |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.47 : adresse du lien affichée sur l'infobulle de la pochette ; tests du passage 20 fiabilisés (`bulle()` vérifie la zone, message externe « Permissions policy » ignoré) |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.48 : le groupe Voix de l'aide est refait quand la voix devient disponible (échec de `voix_page` au passage nº 21) |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.49 : un volume par flux d'une radio (`gain` dans le 3e élément du flux) ; test `radio_gain` |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.50 : bouton qui replie la pochette de la fenêtre Son (retenu d'une session à l'autre) ; test `radio_pochette` |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.51 : `tools/verif_radios.py` (contrôle du fichier `--radios` contre les zones radio, lignes à ajouter, `--ajouter`) ; bouton de repli à droite de la pochette ; ligne « Niveau de la radio » du diagnostic ; test `verif_radios` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

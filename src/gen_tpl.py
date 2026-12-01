@@ -654,7 +654,9 @@ def clean_zones(zones, profile, msgs=None):
                 if isinstance(e3, dict):   # 1.13.46 : 3e element facultatif { poster, link, frame } : pochette et lien propres au flux (frame : le lien s'ouvre dans la fenetre flottante) ; ecrit seulement s'il est rempli, comme core.js
                     xp = re.sub(r"[\x00-\x1f]", "", str(e3.get("poster") or "")).strip()[:600]
                     xl = re.sub(r"[\x00-\x1f]", "", str(e3.get("link") or "")).strip()[:600]
-                    if xp or xl:
+                    xg = e3.get("gain")
+                    xg = int(xg * 1000 + 0.5) / 1000 if isinstance(xg, (int, float)) and not isinstance(xg, bool) and 0.01 <= xg < 1 else 0   # 1.13.49 : gain facultatif (0,01 a moins de 1), comme core.js ; 1 et plus : ignore
+                    if xp or xl or xg:
                         x = {}
                         if xp:
                             x["poster"] = xp
@@ -662,6 +664,8 @@ def clean_zones(zones, profile, msgs=None):
                             x["link"] = xl
                             if e3.get("frame") is True:
                                 x["frame"] = True
+                        if xg:
+                            x["gain"] = xg
                         st.append(x)
                 ss.append(st)
             if ss:

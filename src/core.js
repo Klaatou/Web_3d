@@ -2385,7 +2385,8 @@ function createViewer(container, cfg0, loader) {
         // 1.13.46 : 3e element facultatif { poster, link, frame } : pochette et lien propres au flux (frame : le lien s'ouvre dans la fenetre flottante) ; ecrit seulement s'il est rempli, comme gen_tpl.py
         const e3 = raw[k][2] && typeof raw[k][2] === 'object' && !Array.isArray(raw[k][2]) ? raw[k][2] : null;
         const xp = e3 ? String(e3.poster || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600) : '', xl = e3 ? String(e3.link || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600) : '';
-        if (xp || xl) { const x = {}; if (xp) x.poster = xp; if (xl) { x.link = xl; if (e3.frame === true) x.frame = true; } st.push(x); }
+        const xg = e3 && typeof e3.gain === 'number' && e3.gain >= 0.01 && e3.gain < 1 ? Math.round(e3.gain * 1000) / 1000 : 0;   // 1.13.49 : gain facultatif (0,01 a moins de 1) : volume propre au flux, pour egaliser les flux ; absent = 1 ; 1 et plus : ignore (on ne peut que baisser)
+        if (xp || xl || xg) { const x = {}; if (xp) x.poster = xp; if (xl) { x.link = xl; if (e3.frame === true) x.frame = true; } if (xg) x.gain = xg; st.push(x); }
         ss.push(st);
       }
       if (ss.length) o.streams = ss;

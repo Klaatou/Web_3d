@@ -6,6 +6,27 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 01/12/2026 : contrôle du fichier `--radios` (lot 1.13.51)
+
+- **Demande de Klaatou** : un script qui contrôle que le fichier `--radios` du serveur de présence contient bien les flux d'un `NOM.zones.json`, et donne les lignes à ajouter.
+- **Fait** : `tools/verif_radios.py` : `python tools\verif_radios.py presence_radios.json NOM.zones.json [AUTRE.zones.json ...]` liste les adresses absentes du fichier (dans l'ordre des zones, sans doublon) et les lignes à coller ; `--ajouter` les écrit à la suite (copie `.bak`, fichier créé s'il manque). Il comprend les trois écritures de la clé `radio` (une adresse, une liste d'adresses, une liste de `[nom, adresse, {...}]`) et la forme `{ "zones": [...] }`. Une adresse qui n'est pas en `http://` ou `https://` est signalée : le serveur l'ignore. Codes de sortie : 0 complet, 1 il manque des adresses, 2 fichier illisible.
+- **Correction du journal du lot 1.13.50** : les langues sans le texte du bouton de repli retombent sur l'anglais, puis le français (`src/i18n.js`), et non sur le français seul.
+- **Bouton de repli (retouche du lot 1.13.50)** : déplié, il est à droite de la pochette, en haut (`#soundPosterRow`) ; replié, il passe au début de la ligne de la case de lecture, au même niveau, sans ligne vide au-dessus.
+- **Diagnostic** : une ligne « Niveau de la radio » donne le niveau envoyé au navigateur et ses facteurs (curseur Son × distance × flux, sons actifs, coupé). Origine : un volume jugé plus bas à chaque relance, dû à la distance à la radio (volume = (1 − distance / portée) × curseur : à 18 m d'une zone de 20 m, 10 %) ; la page ne réduit jamais le curseur (vérifié : valeur et niveau identiques sur 4 rechargements).
+- **Fichiers** : `tools/verif_radios.py` (nouveau), `tests/verif_radios.py` (nouveau, sans navigateur), `src/template.html`, `src/i18n/fr.json` et `en.json` (`page.diag.radio`), `tests/radio_pochette.py`, manuel § 5.19 et § 7 (FR et EN).
+
+### 01/12/2026 : replier la pochette de la fenêtre Son (lot 1.13.50)
+
+- **Demande de Klaatou** : pouvoir replier la pochette pour réduire la fenêtre Son en gardant le nom du flux et ses titres.
+- **Fait** : un bouton ▾ / ▸ au-dessus de la pochette la replie ou la déplie (texte et `aria-expanded`, pas de couleur seule). Il n'apparaît que lorsqu'une pochette est chargée. L'état est retenu d'une session à l'autre (réglage `posterFold` de `glb2html_visitor`) et reste replié quand on change de flux ou de zone. Les textes des quatre autres langues retombent sur l'anglais (puis le français) tant qu'ils ne sont pas traduits.
+- **Fichiers** : `src/template.html`, `src/i18n/fr.json` et `en.json` (`page.sound.poster.fold`, `page.sound.poster.unfold`), `tests/radio_pochette.py`, manuel § 5.19 (FR et EN).
+
+### 01/12/2026 : un volume par flux d'une radio (lot 1.13.49)
+
+- **Demande de Klaatou** : les flux d'une même radio n'ont pas le même volume ; il veut les égaliser.
+- **Fait** : le 3e élément d'un flux accepte `"gain"` (de 0,01 à moins de 1, arrondi à 3 décimales) : volume du flux, appliqué en plus du volume de la page. On ne peut que baisser : l'élément audio ne dépasse pas 1, donc le flux le plus fort sert de référence. Un gain de 1 et plus, nul ou qui n'est pas un nombre est écarté. Une normalisation automatique demanderait Web Audio, donc l'en-tête CORS de chaque serveur de flux (sinon le son devient muet) : écartée.
+- **Fichiers** : `src/core.js` (`cleanZone`) et son miroir `src/gen_tpl.py` (`clean_zones`), `src/template.html` (`sg()`, volume de la radio), `tests/radio_gain.py` (nouveau : miroir Python et JavaScript, niveau réel de l'élément audio), manuel § 5.19 et `REFERENCE_JSON.md` (FR et EN).
+
 ### 01/12/2026 : le groupe Voix de l'aide suit la voix (lot 1.13.48)
 
 - **Constat** : le passage nº 21 de la CI a échoué sur `voix_page` (« l'aide (H) a un groupe Voix quand la voix est disponible »), seul échec sur 144 tests.
