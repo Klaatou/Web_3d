@@ -59,7 +59,10 @@ async def main():
         r = await o.ev(RECT, "helpHead")
         await o.pg.mouse.click(r[0] + 30, r[1] + r[3] / 2)
         f0 = await o.ev("document.getElementById('helpBody').hidden")
-        await o.pg.wait_for_timeout(350)
+        try:
+            await o.attendre("document.getElementById('helpBody').hidden === true", 3)   # repli 250 ms apres le clic : sur une machine lente le minuteur peut tarder
+        except Exception:
+            pass
         f1 = await o.ev("document.getElementById('helpBody').hidden")
         await o.ev("document.getElementById('helpHead').click()")
         rapport(f0 is False and f1 is True and await o.ev("!document.getElementById('helpBody').hidden"), "un clic à la souris replie (après 250 ms), un clic au clavier déplie aussitôt", (f0, f1))

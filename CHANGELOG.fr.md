@@ -7,6 +7,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : `v41` : attente du repli de l'aide au lieu d'une attente fixe (lot 1.13.40)
+
+- **Constaté** par Klaatou sur l'onglet Actions : le job navigateur du passage #10 (`c24b0e4`) a 139 tests réussis sur 140 ; l'échec est `v41` : « un clic à la souris replie (après 250 ms), un clic au clavier déplie aussitôt (False, False) » (`tests_logs\v41.log`), alors que le passage #8 était vert.
+- **Cause probable, non reproduite** : la page replie le titre 250 ms après un clic à la souris (`src/template.html`, clic sur le titre : le délai évite qu'un double-clic replie). Le test lisait l'état après une attente fixe de 350 ms ; sur un runner lent (rendu logiciel) le minuteur peut tarder au-delà. Même famille que `v33` (lot 1.13.32). `v41` passe ici (7 fois sur 7, dont 4 sous forte charge) : la cause n'est pas prouvée.
+- **Fait** (`tests/v41.py` seulement) : le test attend le repli jusqu'à 3 s au lieu de 350 ms ; il vérifie toujours que le repli n'est pas immédiat (état lu juste après le clic) et qu'un clic au clavier déplie aussitôt.
+- **Essayé ici** : `tests/v41.py` passe ; dans le sens opposé, avec un repli synchrone (sans minuteur) le test échoue comme l'ancien, avec un repli qui n'arrive jamais il échoue, et avec un repli retardé à 1,5 s l'ancien test échoue et le nouveau passe. Limite connue, inchangée : un minuteur à 0 ms n'est distingué ni par l'ancien ni par le nouveau test.
+- **Reste à mettre à jour** : relire le job navigateur du passage suivant ; le rendre bloquant seulement quand il est vert de façon stable.
+
 ### 01/12/2026 : renvois du manuel : numéros de section en double et renvois morts (lot 1.13.39)
 
 - **Demande** (Klaatou) : corriger les erreurs de renvois signalées au lot 1.13.38.

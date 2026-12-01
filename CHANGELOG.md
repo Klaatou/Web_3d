@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: `v41`: wait for the help window to fold instead of a fixed wait (batch 1.13.40)
+
+- **Found** by Klaatou on the Actions tab: the browser job of run #10 (`c24b0e4`) has 139 tests passed out of 140; the failure is `v41`: "un clic à la souris replie (après 250 ms), un clic au clavier déplie aussitôt (False, False)" (`tests_logs\v41.log`), while run #8 was green.
+- **Probable cause, not reproduced**: the page folds the title 250 ms after a mouse click (`src/template.html`, click on the title: the delay keeps a double-click from folding). The test read the state after a fixed 350 ms wait; on a slow runner (software rendering) the timer can run later. Same family as `v33` (batch 1.13.32). `v41` passes here (7 times out of 7, 4 of them under heavy load): the cause is not proven.
+- **Done** (`tests/v41.py` only): the test waits for the fold for up to 3 s instead of 350 ms; it still checks that the fold is not immediate (state read right after the click) and that a keyboard click unfolds at once.
+- **Tried here**: `tests/v41.py` passes; the other way round, with a synchronous fold (no timer) the test fails like the old one, with a fold that never happens it fails, and with the fold delayed to 1.5 s the old test fails and the new one passes. Known limit, unchanged: a 0 ms timer is told apart neither by the old nor by the new test.
+- **Still to update**: read the browser job of the next run; make it blocking only when it is green on a stable basis.
+
 ### 01/12/2026: manual cross-references: duplicate section numbers and dead references (batch 1.13.39)
 
 - **Request** (Klaatou): fix the cross-reference errors reported in batch 1.13.38.
