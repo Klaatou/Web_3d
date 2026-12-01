@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: the Voice group of the help follows voice availability (batch 1.13.48)
+
+- **Finding**: CI run 21 failed on `voix_page` ("the help (H) has a Voice group when voice is available"), the only failure out of 144 tests.
+- **Cause**: the help was built when walking started, before the presence server announced voice; the Voice group only appeared if voice was already available at that moment, and the help was not rebuilt afterwards. A real defect of the page (a slow connection left the help without its Voice group), not only a test problem. Voice is the only asynchronous condition of the help.
+- **Done**: `src/template.html`: every second, if voice becomes available or stops being so, the help is rebuilt. `tests/voix_page.py` waits up to 8 s for the group instead of reading it once.
+
 ### 01/12/2026: reliable tests for run 20, link address shown on the cover (batch 1.13.47)
 
 - **Request from Klaatou**: cover links reportedly did not open on the selected stream (often the first link opened); and CI run 20 failed on `lien_image` and `zone_labels`.

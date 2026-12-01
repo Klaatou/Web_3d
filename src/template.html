@@ -1752,6 +1752,8 @@ if (C.walk) {
   hb.onclick = toggleHelp;
   KB.listeners.push(() => applyHelp(viewer.walking));
   applyHelp(false);
+  let helpVoice = !!(viewer.voiceOK || viewer.voiceOn);
+  setInterval(() => { const v = !!(viewer.voiceOK || viewer.voiceOn); if (v !== helpVoice) { helpVoice = v; applyHelp(viewer.walking); } }, 1000);   // 1.13.48 : le groupe Voix de l'aide suit la disponibilite de la voix (annoncee par le serveur apres le depart en promenade)
   addEventListener('keydown', e => { const n = e.target && e.target.tagName; if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && n !== 'INPUT' && n !== 'TEXTAREA' && n !== 'SELECT') toggleHelp(); });
   addEventListener('keydown', e => {   // I : la fenêtre Informations / État (vue, mode, position, tuiles), indépendante de l'aide
     const n = e.target && e.target.tagName;

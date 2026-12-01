@@ -62,6 +62,10 @@ async def main():
             await a.pg.wait_for_timeout(1200)
             rapport(await a.ev("!document.getElementById('voiceBtn').hidden"), "bouton Voix visible en promenade")
             GRP = "[...document.querySelectorAll('.grp .gt')].map(e => e.textContent).join('|')"
+            try:
+                await a.attendre("/Voix|Voice/.test(" + GRP + ")", 8)   # 1.13.48 : l'aide est refaite dans la seconde qui suit l'arrivee de la voix
+            except Exception:
+                pass
             rapport(await a.ev("/Voix|Voice/.test(" + GRP + ")"), "1.13.23 : l'aide (H) a un groupe Voix quand la voix est disponible")
             await a.ev("document.getElementById('voiceBtn').click()")
             rapport(await a.ev("!!document.querySelector('.vcWin') && !document.querySelector('.vcWin').hidden"), "le bouton ouvre la fenetre Voix")

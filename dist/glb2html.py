@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.13.47 (01/12/2026)"
-SHELL_VERSION = "1.13.47 (01/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.13.48 (01/12/2026)"
+SHELL_VERSION = "1.13.48 (01/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.13.37 (01/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -6867,6 +6867,8 @@ if (C.walk) {
   hb.onclick = toggleHelp;
   KB.listeners.push(() => applyHelp(viewer.walking));
   applyHelp(false);
+  let helpVoice = !!(viewer.voiceOK || viewer.voiceOn);
+  setInterval(() => { const v = !!(viewer.voiceOK || viewer.voiceOn); if (v !== helpVoice) { helpVoice = v; applyHelp(viewer.walking); } }, 1000);   // 1.13.48 : le groupe Voix de l'aide suit la disponibilite de la voix (annoncee par le serveur apres le depart en promenade)
   addEventListener('keydown', e => { const n = e.target && e.target.tagName; if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && n !== 'INPUT' && n !== 'TEXTAREA' && n !== 'SELECT') toggleHelp(); });
   addEventListener('keydown', e => {   // I : la fenêtre Informations / État (vue, mode, position, tuiles), indépendante de l'aide
     const n = e.target && e.target.tagName;

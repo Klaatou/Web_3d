@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 01/12/2026 : le groupe Voix de l'aide suit la voix (lot 1.13.48)
+
+- **Constat** : le passage nº 21 de la CI a échoué sur `voix_page` (« l'aide (H) a un groupe Voix quand la voix est disponible »), seul échec sur 144 tests.
+- **Cause** : l'aide était construite au départ de la promenade, avant que le serveur de présence annonce la voix ; le groupe Voix n'y entrait que si la voix était déjà disponible à ce moment, et l'aide n'était plus refaite ensuite. Défaut réel de la page (une connexion lente laissait l'aide sans groupe Voix), pas seulement du test. Seule la voix est asynchrone parmi les conditions de l'aide.
+- **Fait** : `src/template.html` : toutes les secondes, si la voix devient disponible ou ne l'est plus, l'aide est refaite. `tests/voix_page.py` attend le groupe jusqu'à 8 s au lieu de le lire une fois.
+
 ### 01/12/2026 : tests du lot 20 rendus fiables, adresse du lien visible sur la pochette (lot 1.13.47)
 
 - **Demande de Klaatou** : les liens des pochettes ne s'ouvriraient pas sur le bon flux (souvent le premier lien ouvert) ; et le passage 20 de l'intégration continue a échoué sur `lien_image` et `zone_labels`.
