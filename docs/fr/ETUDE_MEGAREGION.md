@@ -15,7 +15,7 @@ Une **méga-région** : une page unique où le visiteur marche d'une région à 
 - Plafonds existants : `--tile-radius` (150 m), `--tile-margin`, `--tile-max-mb` (200 Mo chargés en même temps), `--tile-max-triangles` (8 millions). Ils limitent le total chargé en même temps, pas la taille d'un fichier isolé.
 - **Aucune politique CSP** dans la page (vérifié).
 - Décodeurs Draco et meshopt toujours présents dans la coquille (`gen_tpl.py:903-904`).
-- La carte des mondes connaît déjà les régions par leurs coordonnées de grille OpenSim (`x`, `y`, manuel § 27.6) et accepte une adresse complète par région.
+- La carte des mondes connaît déjà les régions par leurs coordonnées de grille OpenSim (`x`, `y`, `REFERENCE_JSON.md` § 11.6) et accepte une adresse complète par région.
 
 ## 3. Risques, et leurs parades
 
@@ -86,6 +86,6 @@ Deux serveurs http locaux sur deux ports différents (deux **origines** distinct
 
 La **taille** des régions (voir l'essai de compression dans `REPRISE.md` § 6) et leur **hébergement** (GitHub Pages, Cloudflare Pages, etc.) sont des questions voisines mais indépendantes : chaque créateur choisit le sien.
 
-## 7. Questions ouvertes de Klaatou à Claude
+## 9. Questions ouvertes de Klaatou à Claude
 
 - La compression est elle appliqué à la conversion des OAR au GLB uniques produit (sans les tuiles) ?

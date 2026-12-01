@@ -7,6 +7,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : renvois du manuel : numéros de section en double et renvois morts (lot 1.13.39)
+
+- **Demande** (Klaatou) : corriger les erreurs de renvois signalées au lot 1.13.38.
+- **Cause** : le lot 1.13.15 (voix) a numéroté sa section « 7.60 » alors que « 7.60 Quand WebGL est indisponible » existait ; tous les renvois « § 7.60 » à la voix visaient donc deux titres. Trois autres renvois visaient un titre inexistant (`PROCEDURES_SIMPLES.md` § 5.5 et `PROCEDURES.md` § 5.5, qui n'ont pas de § 5.5 ; `ETUDE_MEGAREGION.md` : « manuel § 27.6 », numéro de l'ancien plan du manuel) et l'étude avait deux « ## 7 ».
+- **Fait** (documents seulement ; `dist\` ne change pas) : « Voix entre visiteurs » devient **§ 7.67** et « Modération » **§ 7.68** (l'ordre du fichier est gardé) ; tous les renvois de `MANUEL.md`, `MANUAL.md`, `PROCEDURES.md`, `CREATEURS.md`, des deux README et des deux historiques sont suivis (WebGL reste au § 7.60) ; `PROCEDURES_SIMPLES.md` § 5 et `PROCEDURES.md` § 5 au lieu de § 5.5 ; `ETUDE_MEGAREGION.md` : `REFERENCE_JSON.md` § 11.6, et le second « 7 » devient « 9 ».
+- **Classe entière du défaut** : nouveau test `tests/renvois.py` (aucune dépendance, tourne dans le job rapide du CI) : refuse un titre numéroté en double et un renvoi « FICHIER.md § N » ou « manuel § N » vers un titre inexistant, dans les README et `docs/` (hors historiques, qui suivent l'ancien plan).
+- **Pas touché** : les anciennes entrées de ce journal et de `REPRISE.md` gardent le numéro de leur époque (« § 7.60 » y désigne la voix, « § 7.67 » la modération) ; `REPRISE.md` est remis à jour à la reprise.
+- **Essayé ici** : le test échoue sur `main` (8 constats) et passe après le patch ; `verif_trad` sur les paires modifiées ; `tests/readme_liens.py`.
+
 ### 01/12/2026 : documents en retard : fenêtre Voix, salons partagés du scan, curseur `modelLazy`, CI, historiques (lot 1.13.38)
 
 - **Demande** (Klaatou) : rattraper les documents en retard avant une prochaine publication.

@@ -354,15 +354,15 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 24/11/2026 |  | après 1.13.0 | Lot 1.13.12 : viewer : le modèle d'une zone `model` se lit dans le dossier de la région choisi (comme les images) ; procédure `glb2html.py` pour poser un modèle |
 | 27/11/2026 |  | après 1.13.0 | Lot 1.13.14 : serveur de présence : voix, première partie (message `rtc`, mode orateur par la clé du salon, `--no-voice`, `--ice`) |
 | 27/11/2026 |  | après 1.13.0 | Lot 1.13.15 : page : bouton et fenêtre « Voix », liens WebRTC, son spatial, touche X, mode orateur, « Donner la parole » |
-| 27/11/2026 |  | après 1.13.0 | Lot 1.13.16 : documents : voix (manuel § 7.60 et § 10.28, procédure 6.11, README ; l'IP est vue des visiteurs reliés) ; documents seulement |
+| 27/11/2026 |  | après 1.13.0 | Lot 1.13.16 : documents : voix (manuel § 7.67 et § 10.28, procédure 6.11, README ; l'IP est vue des visiteurs reliés) ; documents seulement |
 | 27/11/2026 |  | après 1.13.0 | Lot 1.13.17 : documents : `visits-key ROOM` identique dans les deux langues ; documents seulement |
 | 27/11/2026 |  | après 1.13.0 | Lot 1.13.18 : voix : dans chaque paire de visiteurs, le dernier arrivé est maintenant entendu du premier (sa voix n'était pas envoyée) |
 | 27/11/2026 |  | après 1.13.0 | Lot 1.13.19 : voix : muet du public en mode orateur (serveur : `mute` ; page : case, micro fermé, voix de l'orateur seule) |
 | 27/11/2026 |  | après 1.13.0 | Lot 1.13.20 : documents : muet du public, explication du lot 1.13.18 ; documents seulement |
 | 28/11/2026 |  | après 1.13.0 | Lot 1.13.21 : voix : micros coupés pendant un DJ en direct à portée de la zone radio (serveur : `--live`, `--live-every`, message `live` ; page : micro fermé) ; console : `orateurs`, `orateur`, `muet` |
-| 28/11/2026 |  | après 1.13.0 | Lot 1.13.22 : documents : micros coupés pendant un DJ en direct et commandes de console orateur et muet (manuel § 7.60, § 10.28 et § 10.29, procédures 5 et 11, README) ; documents seulement |
+| 28/11/2026 |  | après 1.13.0 | Lot 1.13.22 : documents : micros coupés pendant un DJ en direct et commandes de console orateur et muet (manuel § 7.67, § 10.28 et § 10.29, procédures 5 et 11, README) ; documents seulement |
 | 28/11/2026 |  | après 1.13.0 | Lot 1.13.23 : aide (H) : groupe « Voix » (bouton Voix, touche X, micro coupé) ; test dans `tests/voix_page.py` |
-| 28/11/2026 |  | après 1.13.0 | Lot 1.13.24 : modération depuis la page : fenêtre « Modération » (éjecter, bannir, débannir avec la clé du salon), serveur : message `mod`, `--no-mod`, bannissements par salon ; tests `tests/presence_mod.py` et `tests/mod_page.py` ; manuel § 7.67 et § 10.30, procédures 5, créateurs |
+| 28/11/2026 |  | après 1.13.0 | Lot 1.13.24 : modération depuis la page : fenêtre « Modération » (éjecter, bannir, débannir avec la clé du salon), serveur : message `mod`, `--no-mod`, bannissements par salon ; tests `tests/presence_mod.py` et `tests/mod_page.py` ; manuel § 7.68 et § 10.30, procédures 5, créateurs |
 | 28/11/2026 |  | après 1.13.0 | Lot 1.13.25 : documents : mise en route de la modération par la page (manuel § 10.30), champ `room` de `presence_bans.json` (référence et exemple), README, procédures simples ; documents seulement |
 | 28/11/2026 |  | après 1.13.0 | Lot 1.13.26 : fenêtre Voix : bouton « Parler » noirci avec « Micro ouvert en continu », bulles explicatives, désignation de l'orateur dite dans la fenêtre |
 | 28/11/2026 |  | après 1.13.0 | Lot 1.13.27 : fenêtre Voix : la touche X décoche le micro continu, champ de clé créé une fois et masqué par CSS, fenêtres Voix et Modération sans recouvrement |
@@ -376,7 +376,8 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.35 : documents de l'italien (manuel § 7.49 à 7.51, README, vue d'ensemble) ; documents seulement |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.36 : interface en allemand (`src/i18n/de.json`, 1164 clés, traduction non relue) |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.37 : interface en espagnol (`src/i18n/es.json`, 1164 clés, traduction non relue) |
-| 01/12/2026 |  | après 1.13.0 | Lot 1.13.38 : documents : manuel § 7.60 (touche X, bulles), § 9.10 (salons partagés), § 5.23 (curseur du viewer), `DEVELOPPEMENT.md` § 7 (CI), historiques ; documents seulement |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.38 : documents : manuel § 7.67 (touche X, bulles), § 9.10 (salons partagés), § 5.23 (curseur du viewer), `DEVELOPPEMENT.md` § 7 (CI), historiques ; documents seulement |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.39 : renvois du manuel : la section « Voix » passe au § 7.67 et « Modération » au § 7.68 (deux sections étaient numérotées 7.60), trois renvois morts corrigés, titre en double de l'étude, nouveau test `tests/renvois.py` ; documents et un test |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: manual cross-references: duplicate section numbers and dead references (batch 1.13.39)
+
+- **Request** (Klaatou): fix the cross-reference errors reported in batch 1.13.38.
+- **Cause**: batch 1.13.15 (voice) numbered its section "7.60" while "7.60 When WebGL is unavailable" already existed; every "§ 7.60" reference to the voice therefore pointed at two titles. Three more references pointed at a title that does not exist (`PROCEDURES_SIMPLES.md` § 5.5 and `PROCEDURES.md` § 5.5, which have no § 5.5; `ETUDE_MEGAREGION.md`: "manual § 27.6", a number of the manual's old plan) and the study had two "## 7".
+- **Done** (documents only; `dist\` does not change): "Voice between visitors" becomes **§ 7.67** and "Moderation" **§ 7.68** (file order kept); every reference in `MANUEL.md`, `MANUAL.md`, `PROCEDURES.md`, `CREATORS.md`, both READMEs and both histories follows (WebGL stays at § 7.60); `PROCEDURES_SIMPLES.md` § 5 and `PROCEDURES.md` § 5 instead of § 5.5; `ETUDE_MEGAREGION.md`: `REFERENCE_JSON.md` § 11.6, and the second "7" becomes "9".
+- **Whole class of defect**: new test `tests/renvois.py` (no dependency, runs in the fast CI job): rejects a duplicate numbered title and a "FILE.md § N" or "manual § N" reference to a missing title, in the READMEs and `docs/` (histories excluded: they follow the old plan).
+- **Not touched**: the older entries of this journal and of `REPRISE.md` keep the number of their time ("§ 7.60" there means the voice, "§ 7.67" the moderation); `REPRISE.md` is updated at the next resumption.
+- **Tried here**: the test fails on `main` (8 findings) and passes after the patch; `verif_trad` on the modified pairs; `tests/readme_liens.py`.
+
 ### 01/12/2026: outstanding documents: Voice window, shared rooms in the scan, `modelLazy` slider, CI, histories (batch 1.13.38)
 
 - **Request** (Klaatou): catch up the outstanding documents before a next release.

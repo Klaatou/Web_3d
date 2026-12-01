@@ -354,15 +354,15 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 24/11/2026 |  | after 1.13.0 | Batch 1.13.12: viewer: the model of a `model` zone is read from the picked region folder (like pictures); `glb2html.py` procedure to place a model |
 | 27/11/2026 |  | after 1.13.0 | Batch 1.13.14: presence server: voice, part one (`rtc` message, speaker mode by the room key, `--no-voice`, `--ice`) |
 | 27/11/2026 |  | after 1.13.0 | Batch 1.13.15: page: "Voice" button and window, WebRTC links, spatial sound, X key, speaker mode, "Give the floor" |
-| 27/11/2026 |  | after 1.13.0 | Batch 1.13.16: documents: voice (manual § 7.60 and § 10.28, procedure 6.11, README; the IP is seen by linked visitors); documents only |
+| 27/11/2026 |  | after 1.13.0 | Batch 1.13.16: documents: voice (manual § 7.67 and § 10.28, procedure 6.11, README; the IP is seen by linked visitors); documents only |
 | 27/11/2026 |  | after 1.13.0 | Batch 1.13.17: documents: `visits-key ROOM` identical in both languages; documents only |
 | 27/11/2026 |  | after 1.13.0 | Batch 1.13.18: voice: in every pair of visitors, the last to arrive is now heard by the first (their voice was not sent) |
 | 27/11/2026 |  | after 1.13.0 | Batch 1.13.19: voice: audience mute in speaker mode (server: `mute`; page: checkbox, microphone closed, only the speaker's voice) |
 | 27/11/2026 |  | after 1.13.0 | Batch 1.13.20: documents: audience mute, explanation of batch 1.13.18; documents only |
 | 28/11/2026 |  | after 1.13.0 | Batch 1.13.21: voice: microphones muted during a live DJ within range of the radio zone (server: `--live`, `--live-every`, `live` message; page: microphone closed); console: `orateurs`, `orateur`, `muet` |
-| 28/11/2026 |  | after 1.13.0 | Batch 1.13.22: documents: microphones muted during a live DJ and the speaker and mute console commands (manual § 7.60, § 10.28 and § 10.29, procedures 5 and 11, README); documents only |
+| 28/11/2026 |  | after 1.13.0 | Batch 1.13.22: documents: microphones muted during a live DJ and the speaker and mute console commands (manual § 7.67, § 10.28 and § 10.29, procedures 5 and 11, README); documents only |
 | 28/11/2026 |  | after 1.13.0 | Batch 1.13.23: help (H): "Voice" group (Voice button, X key, muted microphone); test in `tests/voix_page.py` |
-| 28/11/2026 |  | after 1.13.0 | Batch 1.13.24: moderation from the page: "Moderation" window (kick, ban, unban with the room key), server: `mod` message, `--no-mod`, per-room bans; tests `tests/presence_mod.py` and `tests/mod_page.py`; manual § 7.67 and § 10.30, procedures 5, creators |
+| 28/11/2026 |  | after 1.13.0 | Batch 1.13.24: moderation from the page: "Moderation" window (kick, ban, unban with the room key), server: `mod` message, `--no-mod`, per-room bans; tests `tests/presence_mod.py` and `tests/mod_page.py`; manual § 7.68 and § 10.30, procedures 5, creators |
 | 28/11/2026 |  | after 1.13.0 | Batch 1.13.25: documents: setup of moderation from the page (manual § 10.30), `room` field of `presence_bans.json` (reference and example), README, simple procedures; documents only |
 | 28/11/2026 |  | after 1.13.0 | Batch 1.13.26: Voice window: "Talk" button black with "Open microphone continuously", explanatory tooltips, speaker designation explained in the window |
 | 28/11/2026 |  | after 1.13.0 | Batch 1.13.27: Voice window: the X key unticks the continuous microphone, key field created once and masked by CSS, Voice and Moderation windows no longer overlap |
@@ -376,7 +376,8 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.35: documents of the Italian batch (manual § 7.49 to 7.51, README, overview); documents only |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.36: interface in German (`src/i18n/de.json`, 1164 keys, translation not proofread) |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.37: interface in Spanish (`src/i18n/es.json`, 1164 keys, translation not proofread) |
-| 01/12/2026 |  | after 1.13.0 | Batch 1.13.38: documents: manual § 7.60 (X key, tooltips), § 9.10 (shared rooms), § 5.23 (viewer slider), `DEVELOPMENT.md` § 7 (CI), histories; documents only |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.38: documents: manual § 7.67 (X key, tooltips), § 9.10 (shared rooms), § 5.23 (viewer slider), `DEVELOPMENT.md` § 7 (CI), histories; documents only |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.39: manual cross-references: the "Voice" section becomes § 7.67 and "Moderation" § 7.68 (two sections were numbered 7.60), three dead references fixed, duplicate title in the study, new test `tests/renvois.py`; documents and a test |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`
