@@ -7,6 +7,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : l'interface en italien (lot 1.13.34)
+
+- **Demande** (Klaatou) : un utilisateur d'une grille OpenSim veut passer ses régions en web 3D et avait commencé une traduction italienne très partielle ; l'italien est ajouté d'office, puis l'espagnol et l'allemand dans des lots séparés. Les contacts avec cet utilisateur étant épisodiques, la traduction est refaite entièrement.
+- **Fait** : nouveau fichier `src/i18n/it.json` (**1164 clés** de la page, du viewer et de la carte, `_name` : « Italiano »), sans aucun changement de code (voir le manuel § 7.51) ; `dist\` est reconstruit : la langue apparaît dans le réglage « Langue / Language » et Auto la choisit pour une locale `it-*`. Les messages des outils Python (`py.*`) ne sont pas encore traduits : ils restent en anglais pour l'italien (repli prévu).
+- **Traduction non relue par un locuteur de langue italienne** : faite par Claude, vocabulaire homogène (cartello, portale, bersaglio, cammino, stanza, regione…), marqueurs `{0}`, `{1}` identiques au français pour chaque clé. À faire relire par l'utilisateur italien ; toute correction se fait directement dans `it.json`.
+- **Tests** : `tests/v36_lang.py` et `tests/v36_viewer_lang.py` attendaient une liste de langues figée (Auto, English, Français) ; ils lisent maintenant les fichiers de `src/i18n/`, une langue de plus ne les casse plus.
+- **Essayé ici** : `tests/i18n.py`, `v36`, `v36_lang`, `v36_viewer_lang`, `tools_lang` ; fabrication de `dist\` ; page ouverte en `#lang=it` dans Chrome (contrôle visuel de la mise en page). Non testé sous Windows ni sous Edge.
+- **Reste à mettre à jour** : le manuel § 7.49 à § 7.51 (« mêmes clés » dans `tests/i18n.py`) et la liste des langues dans le README et les procédures (documents du lot suivant) ; l'espagnol et l'allemand.
+
 ### 01/12/2026 : `tests/i18n.py` : une langue autre que le français et l'anglais peut être incomplète (lot 1.13.33)
 
 - **Demande** (Klaatou) : un utilisateur a commencé une traduction italienne partielle, et l'ajout de l'italien, de l'espagnol et de l'allemand est décidé. Jusqu'ici le test exigeait pour chaque langue exactement les mêmes clés que le français ; un `it.json` partiel aurait fait échouer le job `rapide` de la CI (bloquant), et chaque lot ajoutant des clés aurait obligé à mettre toutes les langues à jour en même temps.

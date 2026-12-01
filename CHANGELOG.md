@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: the interface in Italian (batch 1.13.34)
+
+- **Request** (Klaatou): a user of an OpenSim grid wants to move his regions to web 3D and had started a very partial Italian translation; Italian is added right away, then Spanish and German in separate batches. Since contact with that user is occasional, the translation is redone from scratch.
+- **Done**: new file `src/i18n/it.json` (**1164 keys** of the page, the viewer and the map, `_name`: "Italiano"), with no code change (see manual § 7.51); `dist\` is rebuilt: the language shows up in the "Langue / Language" setting and Auto picks it for an `it-*` locale. The Python tool messages (`py.*`) are not translated yet: they stay in English for Italian (planned fallback).
+- **Translation not reviewed by an Italian speaker**: done by Claude, consistent vocabulary (cartello, portale, bersaglio, cammino, stanza, regione...), markers `{0}`, `{1}` identical to French for every key. To be reviewed by the Italian user; any correction is made directly in `it.json`.
+- **Tests**: `tests/v36_lang.py` and `tests/v36_viewer_lang.py` expected a fixed language list (Auto, English, Français); they now read the files of `src/i18n/`, so one more language no longer breaks them.
+- **Tried here**: `tests/i18n.py`, `v36`, `v36_lang`, `v36_viewer_lang`, `tools_lang`; `dist\` built; page opened with `#lang=it` in Chrome (visual layout check). Not tested on Windows or Edge.
+- **To update later**: the manual § 7.49 to § 7.51 ("same keys" in `tests/i18n.py`) and the language list in the README and the procedures (documents of the next batch); Spanish and German.
+
 ### 01/12/2026: `tests/i18n.py`: a language other than French and English may be incomplete (batch 1.13.33)
 
 - **Request** (Klaatou): a user has started a partial Italian translation, and adding Italian, Spanish and German has been decided. Until now the test required every language to have exactly the same keys as French; a partial `it.json` would have failed the `rapide` CI job (blocking), and every batch adding keys would have forced all languages to be updated at the same time.

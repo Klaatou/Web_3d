@@ -200,7 +200,7 @@ async def main():
         print("--- 3. réglage « Langue / Language », #lang=, disposition du clavier")
         ctx, pg, errs = await ouvrir("en-US")
         opts = await pg.evaluate("[...document.getElementById('langSel').options].map(o => [o.value, o.text])")
-        rapport(opts == [["auto", "Auto"], ["en", "English"], ["fr", "Français"]], "la liste de langues : Auto puis chaque langue présente", opts)
+        rapport(opts == [["auto", "Auto"]] + [[p.stem, json.loads(p.read_text("utf-8"))["_name"]] for p in sorted((ROOT / "src" / "i18n").glob("*.json"))], "la liste de langues : Auto puis chaque langue présente", opts)
         rapport(await pg.evaluate("document.documentElement.lang") == "en", "Auto + locale en-US : anglais")
         async with pg.expect_navigation():
             await pg.evaluate("(() => { const s = document.getElementById('langSel'); s.value = 'fr'; s.dispatchEvent(new Event('change')); })()")

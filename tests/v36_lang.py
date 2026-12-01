@@ -240,7 +240,7 @@ async def main():
             o = await Onglet(br).ouvrir(url, locale="en-US")
             await o.ev("document.getElementById('optsBtn').click()")
             opts = await o.ev("[...document.getElementById('visLang').options].map(x => [x.value, x.text])")
-            rapport(opts == [["auto", "Auto"], ["en", "English"], ["fr", "Français"]], "la liste propose Auto puis chaque langue présente, avec son nom", opts)
+            rapport(opts == [["auto", "Auto"]] + [[p.stem, json.loads(p.read_text("utf-8"))["_name"]] for p in sorted((ROOT / "src" / "i18n").glob("*.json"))], "la liste propose Auto puis chaque langue présente, avec son nom", opts)
             rapport(await o.ev("document.getElementById('visLang').value") == "auto", "Auto est choisi au départ")
             async with o.pg.expect_navigation():
                 await o.ev("(() => { const s = document.getElementById('visLang'); s.value = 'fr'; s.dispatchEvent(new Event('change')); })()")
