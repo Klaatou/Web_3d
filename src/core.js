@@ -2386,7 +2386,8 @@ function createViewer(container, cfg0, loader) {
         const e3 = raw[k][2] && typeof raw[k][2] === 'object' && !Array.isArray(raw[k][2]) ? raw[k][2] : null;
         const xp = e3 ? String(e3.poster || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600) : '', xl = e3 ? String(e3.link || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600) : '';
         const xg = e3 && typeof e3.gain === 'number' && e3.gain >= 0.01 && e3.gain < 1 ? Math.round(e3.gain * 1000) / 1000 : 0;   // 1.13.49 : gain facultatif (0,01 a moins de 1) : volume propre au flux, pour egaliser les flux ; absent = 1 ; 1 et plus : ignore (on ne peut que baisser)
-        if (xp || xl || xg) { const x = {}; if (xp) x.poster = xp; if (xl) { x.link = xl; if (e3.frame === true) x.frame = true; } if (xg) x.gain = xg; st.push(x); }
+        const xd = e3 && typeof e3.desc === 'string' ? e3.desc.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, '').split('\n').slice(0, 8).join('\n').slice(0, 600).trim() : '';   // 1.13.56 : description du flux (texte), facultative : retours a la ligne gardes (\r\n devient \n), autres controles retires, 8 lignes et 600 caracteres au plus ; ce qui n'est pas du texte ou qui est vide est ecarte
+        if (xp || xl || xg || xd) { const x = {}; if (xp) x.poster = xp; if (xl) { x.link = xl; if (e3.frame === true) x.frame = true; } if (xg) x.gain = xg; if (xd) x.desc = xd; st.push(x); }
         ss.push(st);
       }
       if (ss.length) o.streams = ss;

@@ -184,7 +184,7 @@ An unknown key, or one that does not apply to this zone, is ignored and reported
 | `link`    | text     | **link**: page opened on click or E (`http(s)` or `hop://` address, or path relative to the open page, for example `galerie.html`) (§ 5.7.1) |
 | `portal`  | text     | **portal**: address of the arrival region, or `""` for a point of the same region (§ 5.5, § 5.6)                                          |
 | `ha`      | text     | **command**: address called, for example a Home Assistant webhook (§ 5.7.2)                                                               |
-| `radio`   | list     | **radio**: the streams, one `["label", "url"]` pair per stream, the name first (`""` without a name), plus an optional 3rd element `{ "poster", "link", "frame" }`: cover and link of that stream; a lone address is also accepted (§ 5.19) |
+| `radio`   | list     | **radio**: the streams, one `["label", "url"]` pair per stream, the name first (`""` without a name), plus an optional 3rd element `{ "poster", "link", "frame", "desc" }`: cover, link and description of that stream; a lone address is also accepted (§ 5.19) |
 | `music`   | text     | **music**: subfolder of the sound files, relative to the region folder (for example `"audio"`), or `""` with `tracks` (§ 5.20)          |
 | `arrival` | yes / no | **arrival point** (`true`): nothing to show or do, only `id`, `label`, `labels`, `x`, `y`, `z`, `yaw` and `private` are used (§ 5.4)              |
 
@@ -438,6 +438,8 @@ The sample contains seventeen zones, one for each case:
 
 **Radio: a cover and a link per stream (3rd element of the stream)**
 
+Keys of the 3rd element: `poster`, `link`, `frame`, `gain` (volume of the stream) and `desc` (description of the stream: at most 8 lines and 600 characters, `\n` for a line break, plain text, the same for every language).
+
 ```json
 {
  "id": "dance-floor",
@@ -446,7 +448,7 @@ The sample contains seventeen zones, one for each case:
  "z": -30,
  "radius": 25,
  "radio": [
-  ["Jazz", "https://ADRESSE/jazz", {"poster": "jazz.webp", "link": "https://ADRESSE/jazz-page", "frame": true}],
+  ["Jazz", "https://ADRESSE/jazz", {"poster": "jazz.webp", "link": "https://ADRESSE/jazz-page", "frame": true, "desc": "Jazz\nSwing"}],
   ["Rock", "https://ADRESSE/rock", {"poster": "rock.webp", "link": "https://ADRESSE/rock-page", "gain": 0.6}],
   ["Pop", "https://ADRESSE/pop"]
  ],

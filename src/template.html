@@ -182,6 +182,7 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #soundInfo #soundPoster[role=button]{cursor:pointer}
 #soundInfo #soundPosterRow{display:flex;align-items:flex-start;gap:6px}   /* 1.13.50 : la pochette et son bouton de repli (a sa droite, en haut) */
 #soundInfo #soundPosterRow #soundPosterFold{margin:2px 0 0 0}
+#soundInfo #soundPosterDesc{flex:1 1 0;min-width:0;margin:2px 0 4px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.35}   /* 1.13.56 : description du flux, a droite de la pochette (retours a la ligne gardes) */
 #soundInfo #soundPosterFold.inLine{margin:0 5px 0 0;vertical-align:middle}   /* replie : le bouton passe sur la ligne de la case de lecture, ou (inSel) a gauche du choix du flux */
 #soundInfo #soundPosterFold.inSel + select{max-width:calc(100% - 32px);vertical-align:middle}
 #soundInfo #soundPoster[role=button]:focus-visible{outline:2px solid #000;outline-offset:2px}
@@ -1529,9 +1530,10 @@ if (C.walk) {
   snb.append(lnone, rsSelS, lrdS, lmuS, lvdS);
   // 1.12.26 : pochette (poster) de la zone radio / musique qui parle, au-dessus des lignes ; un clic l'ouvre sur le lien (link) de la zone, sinon elle ne fait rien ; image introuvable : rien
   const pstB = document.createElement('div'), pstI = document.createElement('img'); pstB.id = 'soundPoster'; pstB.hidden = true; pstB.append(pstI);
-  const pstRow = document.createElement('div'); pstRow.id = 'soundPosterRow'; pstRow.hidden = true; pstRow.append(pstB);
+  const pstD = document.createElement('div'); pstD.id = 'soundPosterDesc'; pstD.hidden = true;   // 1.13.56 : description du flux ecoute (3e element { desc }), a droite de la pochette ; texte brut (textContent), lignes gardees par le CSS (pre-line)
+  const pstRow = document.createElement('div'); pstRow.id = 'soundPosterRow'; pstRow.hidden = true; pstRow.append(pstB, pstD);
   snb.insertBefore(pstRow, lnone);
-  let pstKey = '', pstU = null, pstZ = null, pstF = false, pstN = '';   // pstF : le lien s'ouvre dans la fenetre flottante ; pstN : nom du flux ou de la zone (titre de la fenetre)
+  let pstKey = '', pstU = null, pstZ = null, pstF = false, pstN = '', pstDs = '';   // pstF : le lien s'ouvre dans la fenetre flottante ; pstN : nom du flux ou de la zone (titre de la fenetre)
   const pstOk = u => { try { const x = new URL(u, location.href); return (x.protocol === 'hop:' || x.protocol === 'http:' || x.protocol === 'https:' || (location.protocol === 'file:' && x.protocol === 'file:')) ? x : null; } catch (e) { return null; } };   // meme regle que okLink (liens des zones url et image), qui n'est pas visible d'ici
   const pstGo = () => {
     if (!pstU) return;
@@ -1546,15 +1548,16 @@ if (C.walk) {
   const pstSync = () => {
     const show = !!pstKey && pstLoaded, fold = !!VIS.posterFold;
     pstB.hidden = !show || fold; pstFd.hidden = !show;
+    pstD.hidden = !pstDs || (fold && show); if (pstD.textContent !== pstDs) pstD.textContent = pstDs;   // 1.13.56 : la description se replie avec la pochette ; sans pochette (ou image introuvable) elle reste montree seule
     // deplie : a droite de la pochette, en haut ; replie : tout a gauche du choix du flux quand il est affiche, sinon au debut de la ligne de la case de lecture (radio ou musique)
     const inSel = fold && !!pstZ && pstZ.type === 'cast' && !rsSelS.hidden, ln = !fold ? pstRow : (pstZ && pstZ.type === 'cast' ? lrdS : lmuS);
     if (inSel) { if (pstFd.nextSibling !== rsSelS) snb.insertBefore(pstFd, rsSelS); }
-    else if (pstFd.parentNode !== ln) { if (ln === pstRow) pstRow.append(pstFd); else ln.prepend(pstFd); }
-    pstFd.classList.toggle('inLine', fold); pstFd.classList.toggle('inSel', inSel); pstRow.hidden = pstB.hidden && (fold || pstFd.hidden);
+    else if (pstFd.parentNode !== ln) { if (ln === pstRow) pstRow.insertBefore(pstFd, pstD); else ln.prepend(pstFd); }
+    pstFd.classList.toggle('inLine', fold); pstFd.classList.toggle('inSel', inSel); pstRow.hidden = pstB.hidden && pstD.hidden && (fold || pstFd.hidden);
     pstFd.textContent = fold ? '\u25B8' : '\u25BE'; pstFd.title = tr(fold ? 'page.sound.poster.unfold' : 'page.sound.poster.fold'); pstFd.setAttribute('aria-label', pstFd.title); pstFd.setAttribute('aria-expanded', fold ? 'false' : 'true');
   };
   pstFd.onmousedown = e => e.preventDefault(); pstFd.onclick = () => { VIS.posterFold = !VIS.posterFold; visSave(); pstSync(); };
-  pstRow.append(pstFd);
+  pstRow.insertBefore(pstFd, pstD);
   pstB.onkeydown = e => { if (pstU && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pstGo(); } };
   pstI.onload = () => { pstLoaded = true; pstSync(); }; pstI.onerror = () => { pstLoaded = false; pstSync(); };
   posterTick = z => {
@@ -1562,15 +1565,16 @@ if (C.walk) {
     const st = z && z.type === 'cast' && z.streams ? z.streams[RADIO.idxOf(z)] : null, ex = st && st[2] ? st[2] : null;
     const pst = (ex && ex.poster) || (z ? z.poster || z.pic || '' : '');   // 1.12.36 : sans pochette, l'image du tableau qui joue (pic) sert de pochette
     const lk = (ex && ex.link) || (z && z.link) || '', fr = ex && ex.link ? !!ex.frame : !!(z && z.pframe);
-    const key = pst ? z.id + '\u0001' + pst + '\u0001' + lk + '\u0001' + (fr ? '1' : '') : '';
+    const ds = (ex && ex.desc) || '';   // 1.13.56 : description du flux (sans pochette, elle est montree seule)
+    const key = pst || ds ? z.id + '\u0001' + pst + '\u0001' + lk + '\u0001' + (fr ? '1' : '') + '\u0001' + ds : '';
     if (key === pstKey) return;
-    pstKey = key; pstZ = z || null; pstU = key && lk ? pstOk(lk) : null; pstF = fr; pstLoaded = false; pstSync(); pstI.removeAttribute('src');
+    pstKey = key; pstDs = key ? ds : ''; pstZ = z || null; pstU = key && lk ? pstOk(lk) : null; pstF = fr; pstLoaded = false; pstSync(); pstI.removeAttribute('src');
     if (!key) return;
     const nm = (ex && (ex.poster || ex.link) && st[0]) || viewer.zoneLabel(z) || z.id; pstN = nm;
     pstI.alt = tr('page.sound.poster.alt', nm);
     if (pstU) { pstB.setAttribute('role', 'button'); pstB.tabIndex = 0; pstB.title = tr('page.sound.poster.open') + ' : ' + nm + '\n' + pstU.href; pstB.setAttribute('aria-label', tr('page.sound.poster.open') + ' : ' + nm); }   // 1.13.47 : le titre (infobulle) donne aussi l'adresse reellement ouverte
     else { pstB.removeAttribute('role'); pstB.removeAttribute('tabindex'); pstB.removeAttribute('title'); pstB.removeAttribute('aria-label'); }
-    pstI.src = viewer.imageUrl(pst);
+    if (pst) pstI.src = viewer.imageUrl(pst);
   };
   const sSr = srcLine(lrdS, 'radio', 'soundRadioCk'), sSm = srcLine(lmuS, 'music', 'soundMusicCk'), sSv = srcLine(lvdS, 'video', 'soundVideoCk');
   sSr.ck.onchange = () => { sr.ck.checked = sSr.ck.checked; sr.ck.onchange(); };

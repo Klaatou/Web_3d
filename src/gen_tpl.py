@@ -656,7 +656,10 @@ def clean_zones(zones, profile, msgs=None):
                     xl = re.sub(r"[\x00-\x1f]", "", str(e3.get("link") or "")).strip()[:600]
                     xg = e3.get("gain")
                     xg = int(xg * 1000 + 0.5) / 1000 if isinstance(xg, (int, float)) and not isinstance(xg, bool) and 0.01 <= xg < 1 else 0   # 1.13.49 : gain facultatif (0,01 a moins de 1), comme core.js ; 1 et plus : ignore
-                    if xp or xl or xg:
+                    xd = e3.get("desc")   # 1.13.56 : description du flux (texte), facultative, comme core.js : \n gardes (\r\n devient \n), autres controles retires, 8 lignes et 600 caracteres au plus ; ce qui n'est pas du texte ou qui est vide est ecarte
+                    xd = re.sub(r"[\x00-\x09\x0b-\x1f]", "", re.sub(r"\r\n?", "\n", xd)) if isinstance(xd, str) else ""
+                    xd = "\n".join(xd.split("\n")[:8])[:600].strip()
+                    if xp or xl or xg or xd:
                         x = {}
                         if xp:
                             x["poster"] = xp
@@ -666,6 +669,8 @@ def clean_zones(zones, profile, msgs=None):
                                 x["frame"] = True
                         if xg:
                             x["gain"] = xg
+                        if xd:
+                            x["desc"] = xd
                         st.append(x)
                 ss.append(st)
             if ss:

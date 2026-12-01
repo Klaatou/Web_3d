@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 01/12/2026 : description d'un flux de radio dans la fenêtre Son (lot 1.13.56)
+
+- **Demande de Klaatou** : à côté de la pochette, un petit paragraphe de description du flux, sur plusieurs lignes si besoin.
+- **Fait** : nouvelle clé `desc` dans le 3e élément du flux : `["Jazz", "https://ADRESSE/jazz", {"poster": "jazz.webp", "desc": "Jazz 24h/24.\nNouveautés le lundi."}]`. `\n` (écriture JSON) fait un saut de ligne ; 8 lignes et 600 caractères au plus ; texte brut, aucune balise interprétée ; le même texte pour toutes les langues. Nettoyage dans `src/core.js` (`zoneIn`) et en miroir dans `src/gen_tpl.py` (`clean_zones`) : `\r\n` devient `\n`, les autres caractères de contrôle sont retirés, tout ce qui n'est pas du texte ou qui est vide est écarté. Affichage dans `src/template.html` : `#soundPosterDesc` à droite de la pochette, il suit le flux écouté, se replie avec la pochette (bouton de repli) ; un flux sans pochette montre sa description seule.
+- **Essayé ici** : `tests/radio_desc.py` (nouveau : nettoyage Python et JavaScript identiques, description qui suit le flux, lignes gardées, balise non interprétée, repli, flux sans pochette). Non essayé : Edge, Windows.
+- **Fichiers** : `src/core.js`, `src/gen_tpl.py`, `src/template.html`, `tests/radio_desc.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/REFERENCE_JSON.md`, `docs/en/REFERENCE_JSON.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md` ; `dist\` refabriqué (`glb2html.py`, `index.html`, `glb-viewer.html`).
+
 ### 01/12/2026 : le job navigateur de la CI devient bloquant (lot 1.13.55)
 
 - **Demande de Klaatou** : rendre bloquant le job `navigateur`, puis lire les journaux au cas par cas s'il échoue. Passages verts relevés : nº 22 (144 sur 144), nº 23 et nº 25 (146 sur 146) ; le nº 24 a été annulé par le push suivant.

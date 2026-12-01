@@ -394,6 +394,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.53 : `verif_radios.py` liste les adresses du fichier `--radios` qu'aucune zone n'utilise (`[EN TROP]`) ; test `verif_radios` |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.54 : codes en ligne identiques en FR et EN dans le manuel et `REFERENCE_JSON` (`verif_trad.py` à 0 erreur) |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.55 : CI : le job navigateur devient bloquant (`continue-on-error` retiré de `ci.yml`) ; `DEVELOPPEMENT.md` § 7 |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.56 : description d'un flux de radio (`desc`, 3e élément du flux) à droite de la pochette dans la fenêtre Son ; test `radio_desc` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

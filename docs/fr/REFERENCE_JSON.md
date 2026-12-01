@@ -184,7 +184,7 @@ Une clé inconnue, ou qui ne sert pas à cette zone, est ignorée et signalée :
 | `link`    | texte     | **lien** : page ouverte au clic ou à E (adresse `http(s)` ou `hop://`, ou chemin relatif à la page ouverte, par exemple `galerie.html`) (§ 5.7.1) |
 | `portal`  | texte     | **portail** : adresse de la région d'arrivée, ou `""` pour un point de la même région (§ 5.5, § 5.6)                                             |
 | `ha`      | texte     | **commande** : adresse appelée, par exemple un webhook Home Assistant (§ 5.7.2)                                                                   |
-| `radio`   | liste     | **radio** : les flux, une paire `["label", "url"]` par flux, le nom d'abord (`""` sans nom), plus un 3e élément facultatif `{ "poster", "link", "frame" }` : pochette et lien propres au flux ; une adresse seule est aussi acceptée (§ 5.19) |
+| `radio`   | liste     | **radio** : les flux, une paire `["label", "url"]` par flux, le nom d'abord (`""` sans nom), plus un 3e élément facultatif `{ "poster", "link", "frame", "desc" }` : pochette, lien et description propres au flux ; une adresse seule est aussi acceptée (§ 5.19) |
 | `music`   | texte     | **musique** : sous-dossier des fichiers son, relatif au dossier de la région (par exemple `"audio"`), ou `""` avec `tracks` (§ 5.20)              |
 | `arrival` | oui / non | **point d'arrivée** (`true`) : rien à voir ni à faire, seuls `id`, `label`, `labels`, `x`, `y`, `z`, `yaw` et `private` servent (§ 5.4)                    |
 
@@ -438,6 +438,8 @@ L'exemple contient dix-sept zones, une de chaque cas :
 
 **Radio : une pochette et un lien par flux (3e élément du flux)**
 
+Clés du 3e élément : `poster`, `link`, `frame`, `gain` (volume du flux) et `desc` (description du flux : 8 lignes et 600 caractères au plus, `\n` pour un saut de ligne, texte brut, le même pour toutes les langues).
+
 ```json
 {
  "id": "dance-floor",
@@ -446,7 +448,7 @@ L'exemple contient dix-sept zones, une de chaque cas :
  "z": -30,
  "radius": 25,
  "radio": [
-  ["Jazz", "https://ADRESSE/jazz", {"poster": "jazz.webp", "link": "https://ADRESSE/jazz-page", "frame": true}],
+  ["Jazz", "https://ADRESSE/jazz", {"poster": "jazz.webp", "link": "https://ADRESSE/jazz-page", "frame": true, "desc": "Jazz\nSwing"}],
   ["Rock", "https://ADRESSE/rock", {"poster": "rock.webp", "link": "https://ADRESSE/rock-page", "gain": 0.6}],
   ["Pop", "https://ADRESSE/pop"]
  ],

@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: description of a radio stream in the Sound window (batch 1.13.56)
+
+- **Request from Klaatou**: next to the cover, a short description paragraph of the stream, on several lines if needed.
+- **Done**: new `desc` key in the stream's 3rd element: `["Jazz", "https://ADRESSE/jazz", {"poster": "jazz.webp", "desc": "Jazz all day.\nNew releases on Monday."}]`. `\n` (JSON spelling) makes a line break; at most 8 lines and 600 characters; plain text, no tag interpreted; the same text for every language. Cleaning in `src/core.js` (`zoneIn`) and mirrored in `src/gen_tpl.py` (`clean_zones`): `\r\n` becomes `\n`, other control characters are removed, anything that is not text or is empty is dropped. Display in `src/template.html`: `#soundPosterDesc` to the right of the cover, it follows the stream being listened to, folds with the cover (fold button); a stream without a cover shows its description alone.
+- **Tried here**: `tests/radio_desc.py` (new: Python and JavaScript cleaning identical, description following the stream, lines kept, tag not interpreted, fold, stream without a cover). Not tried: Edge, Windows.
+- **Files**: `src/core.js`, `src/gen_tpl.py`, `src/template.html`, `tests/radio_desc.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/REFERENCE_JSON.md`, `docs/en/REFERENCE_JSON.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`; `dist\` rebuilt (`glb2html.py`, `index.html`, `glb-viewer.html`).
+
 ### 01/12/2026: the CI browser job becomes blocking (batch 1.13.55)
 
 - **Request from Klaatou**: make the `navigateur` job blocking, then read the logs case by case if it fails. Green runs seen: no. 22 (144 of 144), no. 23 and no. 25 (146 of 146); no. 24 was cancelled by the next push.

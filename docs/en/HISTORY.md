@@ -394,6 +394,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.53: `verif_radios.py` lists the `--radios` addresses no zone uses (`[EN TROP]`); test `verif_radios` |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.54: inline codes identical in FR and EN in the manual and `REFERENCE_JSON` (`verif_trad.py` at 0 errors) |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.55: CI: the browser job becomes blocking (`continue-on-error` removed from `ci.yml`); `DEVELOPMENT.md` § 7 |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.56: description of a radio stream (`desc`, 3rd element of the stream) to the right of the cover in the Sound window; `radio_desc` test |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`
