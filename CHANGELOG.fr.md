@@ -6,6 +6,21 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : la question du message privé garde « Oui » et « Non » sur la même ligne (lot 1.13.58)
+
+- **Constat de Klaatou** (capture) : dans « Écrire un message privé à Klaatou ? », « Non » passait sous « Oui ».
+- **Cause** : `#mpAsk` partageait avec `#lightAsk` et `#metalAsk` la largeur maximale de 340 px (`src/template.html`, règle `#lightAsk,#metalAsk,#mpAsk`) ; la phrase, qui contient le pseudo, et les deux boutons dépassaient la place disponible (312 px), le navigateur coupait entre les boutons (mesuré dans Chromium ; la coupure tombe ailleurs selon la police).
+- **Fait** : largeur maximale de `#mpAsk` portée à 520 px (90 % de la fenêtre au plus) ; les deux boutons sont dans un groupe insécable (`.mpBtns`) : ils restent ensemble même si la phrase passe sur plusieurs lignes (pseudo long, téléphone). `#lightAsk` et `#metalAsk` ne changent pas.
+- **Essayé ici** : `tests/mp_question.py` (nouveau : pseudo court, pseudo de 20 caractères, fenêtre de 360 px ; Oui et Non à la même hauteur et dans la boîte, une seule ligne pour un pseudo court, Oui et Non fonctionnent) ; il échoue sur l'ancien CSS. Non essayé : Edge, Windows, police Consolas.
+- **Fichiers** : `src/template.html`, `tests/mp_question.py`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md` ; `dist\` refabriqué (`glb2html.py`, `index.html`, `glb-viewer.html`).
+
+### 02/12/2026 : numéro du flux dans le titre de la fenêtre Son et dans la liste des flux (lot 1.13.57)
+
+- **Demande de Klaatou** : le décompte des radios à côté du mot « Radio » dans le titre de la fenêtre Son, avec le flux écouté, et le numéro « 01- » à « xx- » dans la liste des flux.
+- **Fait** : titre « Son · Radio (2/4) » (flux écouté / nombre de flux de la zone) quand la zone a plusieurs flux ; un seul flux : « Son · Radio » sans compteur ; il suit le choix du flux (liste de Son ou de l'État) et le changement de zone. Chaque choix des deux listes (fenêtres État et Son) commence par son numéro, « 01- », « 02- »… (au moins deux chiffres, trois à partir de 100 flux). `src/template.html` : `RADIO.sel()`, `RADIO.onSel()` (rappel appelé à chaque mise à jour des listes), titre de `soundP`. Aucune nouvelle chaîne : les fichiers de langue ne changent pas.
+- **Essayé ici** : `tests/radio_compte.py` (nouveau : 4, 12, 105 flux, un seul flux, hors zone, choix par les deux listes, retour dans la zone) ; `fenetre_son` et `radio_flux` adaptés aux numéros. Non essayé : Edge, Windows.
+- **Fichiers** : `src/template.html`, `tests/radio_compte.py`, `tests/fenetre_son.py`, `tests/radio_flux.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md` ; `dist\` refabriqué (`glb2html.py`, `index.html`, `glb-viewer.html`).
+
 ### 01/12/2026 : description d'un flux de radio dans la fenêtre Son (lot 1.13.56)
 
 - **Demande de Klaatou** : à côté de la pochette, un petit paragraphe de description du flux, sur plusieurs lignes si besoin.

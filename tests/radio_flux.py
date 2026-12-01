@@ -145,7 +145,7 @@ async def main():
         await pg.evaluate("window.__v.teleportTo([0, 15, 10], 0)")
         await jouer("/illisible/.test(document.getElementById('radioInfo').textContent)")
         opts = await pg.evaluate("(() => { const s = document.getElementById('radioSel'); return [s.hidden, [...s.options].map(o => o.textContent), s.value]; })()")
-        rapport(opts[0] is False and opts[1] == ["Casse", "Bon", "Autre"] and opts[2] == "0", "liste des flux : visible, avec les labels, premier flux choisi", opts)
+        rapport(opts[0] is False and opts[1] == ["01- Casse", "02- Bon", "03- Autre"] and opts[2] == "0", "liste des flux : visible, avec les labels, premier flux choisi", opts)
         t = await rinfo()
         rapport("Casse" in t and "illisible" in t, "premier flux casse : la ligne dit « Casse » et l'erreur", t)
         await pg.evaluate("(() => { const s = document.getElementById('radioSel'); s.value = '1'; s.dispatchEvent(new Event('change')); })()")

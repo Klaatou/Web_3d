@@ -6,6 +6,21 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: the private message question keeps "Oui" and "Non" on the same line (batch 1.13.58)
+
+- **Finding by Klaatou** (screenshot): in "Écrire un message privé à Klaatou ?", "Non" wrapped under "Oui".
+- **Cause**: `#mpAsk` shared the 340 px maximum width with `#lightAsk` and `#metalAsk` (`src/template.html`, rule `#lightAsk,#metalAsk,#mpAsk`); the sentence, which contains the nickname, and the two buttons exceeded the available room (312 px), so the browser broke between the buttons (measured in Chromium; the break falls elsewhere with another font).
+- **Done**: maximum width of `#mpAsk` raised to 520 px (90 % of the window at most); the two buttons are in an unbreakable group (`.mpBtns`): they stay together even when the sentence wraps (long nickname, phone). `#lightAsk` and `#metalAsk` do not change.
+- **Tried here**: `tests/mp_question.py` (new: short nickname, 20-character nickname, 360 px window; Oui and Non at the same height and inside the box, a single line for a short nickname, Oui and Non work); it fails on the old CSS. Not tried: Edge, Windows, the Consolas font.
+- **Files**: `src/template.html`, `tests/mp_question.py`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`; `dist\` rebuilt (`glb2html.py`, `index.html`, `glb-viewer.html`).
+
+### 02/12/2026: stream number in the Sound window title and in the stream list (batch 1.13.57)
+
+- **Request from Klaatou**: the count of radios next to the word "Radio" in the Sound window title, with the stream being listened to, and the number "01-" to "xx-" in the stream list.
+- **Done**: title "Sound · Radio (2/4)" (stream listened to / number of streams of the zone) when the zone has several streams; a single stream: "Sound · Radio" without a counter; it follows the choice of stream (Sound or State list) and the change of zone. Each choice of both lists (State and Sound windows) starts with its number, "01- ", "02- "… (at least two digits, three from 100 streams). `src/template.html`: `RADIO.sel()`, `RADIO.onSel()` (callback called at each update of the lists), title of `soundP`. No new string: the language files do not change.
+- **Tried here**: `tests/radio_compte.py` (new: 4, 12, 105 streams, a single stream, outside any zone, choice through both lists, coming back into the zone); `fenetre_son` and `radio_flux` adapted to the numbers. Not tried: Edge, Windows.
+- **Files**: `src/template.html`, `tests/radio_compte.py`, `tests/fenetre_son.py`, `tests/radio_flux.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`; `dist\` rebuilt (`glb2html.py`, `index.html`, `glb-viewer.html`).
+
 ### 01/12/2026: description of a radio stream in the Sound window (batch 1.13.56)
 
 - **Request from Klaatou**: next to the cover, a short description paragraph of the stream, on several lines if needed.

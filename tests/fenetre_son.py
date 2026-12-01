@@ -119,9 +119,9 @@ async def main():
         rt, st = await txt("radioInfo"), await txt("soundRadioInfo")
         rapport(st != "" and st.replace("▲", "").strip() == rt.replace("▲", "").strip(), "Son reprend la ligne Radio de la fenetre Etat", (rt, st))
         tt = (await ev("document.getElementById('soundHead').textContent")).strip()
-        rapport(tt.endswith("Son \u00b7 Radio"), "titre de Son : le type de la zone active (Radio)", tt)
+        rapport(tt.endswith("Son \u00b7 Radio (1/3)"), "titre de Son : le type de la zone active (Radio)", tt)
         opts = await ev("(() => { const s = document.getElementById('soundRadioSel'); return [s.hidden, [...s.options].map(o => o.textContent), s.value]; })()")
-        rapport(opts[0] is False and opts[1] == ["Un", "Deux", "Trois"] and opts[2] == "0", "Son : choix du flux avec les labels", opts)
+        rapport(opts[0] is False and opts[1] == ["01- Un", "02- Deux", "03- Trois"] and opts[2] == "0", "Son : choix du flux avec les labels", opts)
         await ev("(() => { const s = document.getElementById('soundRadioSel'); s.value = '2'; s.dispatchEvent(new Event('change')); })()"); await pg.wait_for_timeout(300)
         rapport(await ev("document.getElementById('radioSel').value") == "2", "choisir un flux dans Son change celui de la radio (liste de l'Etat suit)", await ev("document.getElementById('radioSel').value"))
 
