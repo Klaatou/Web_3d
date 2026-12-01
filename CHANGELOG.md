@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: the interface in Spanish (batch 1.13.37)
+
+- **Request** (Klaatou): same as for Italian and German, in Spanish.
+- **Done**: new file `src/i18n/es.json` (**1164 keys** of the page, the viewer and the map, `_name`: "Español"), with no code change; `dist\` is rebuilt: the language shows up in the "Langue / Language" setting and Auto picks it for an `es-*` locale. Informal address ("tú"), like the manual. The Python tool messages (`py.*`) are not translated: they stay in English for Spanish (planned fallback).
+- **Translation not reviewed by a Spanish speaker**: done by Claude; consistent vocabulary (cartel, portal, objetivo, caminar, sala, tesela, región...), markers `{0}`, `{1}` identical to French for every key, options (`--compass`...), file names and `<page>` kept. Any correction is made directly in `es.json`.
+- **Tests**: no change (the "unavailable language" cases use Japanese and Portuguese).
+- **Documents**: manual § 7.49 to § 7.51 (French and English), both READMEs, `VUE_ENSEMBLE.md` and `OVERVIEW.md` now mention Spanish.
+- **Tried here**: `tests/i18n.py`, `v36_lang`, `v36_viewer_lang`, `doc_options`, `dist_a_jour`; `dist\` built; page, viewer and windows opened with `#lang=es` in Chrome. Not tested on Windows or Edge.
+
 ### 01/12/2026: the interface in German (batch 1.13.36)
 
 - **Request** (Klaatou): same as for Italian (batch 1.13.34), in German.

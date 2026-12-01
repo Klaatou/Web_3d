@@ -10,7 +10,7 @@
 
 **Questions, aide, nouvelles : [rejoindre le serveur Discord](https://discord.gg/BDG9r5gXwr).**
 
-**web_3d** transforme une région d'un monde virtuel **OpenSim** (sauvegarde **OAR**) en une page web que l'on parcourt à pied, sans installation côté visiteur : l'OAR devient un modèle **glTF** (`.glb`), que la page web_3d (`index.html`) affiche avec **three.js** dans un navigateur ordinaire. L'interface de la page, du viewer et des outils existe en **français et en anglais**, la page et le viewer aussi en **italien** et en **allemand** (voir « Langue » plus bas).
+**web_3d** transforme une région d'un monde virtuel **OpenSim** (sauvegarde **OAR**) en une page web que l'on parcourt à pied, sans installation côté visiteur : l'OAR devient un modèle **glTF** (`.glb`), que la page web_3d (`index.html`) affiche avec **three.js** dans un navigateur ordinaire. L'interface de la page, du viewer et des outils existe en **français et en anglais**, la page et le viewer aussi en **italien**, en **allemand** et en **espagnol** (voir « Langue » plus bas).
 
 **Trois mots** : une **OAR** est le fichier de sauvegarde d'une région OpenSim ; un **GLB** est un modèle 3D en un seul fichier `.glb`, que la page web_3d affiche dans un navigateur ordinaire ; les **tuiles** sont les morceaux dans lesquels on découpe une région énorme, chargés et déchargés autour de l'avatar pendant la marche.
 
@@ -190,7 +190,7 @@ Positions, chat (historique `--history-file`), messages privés (`--no-dm` les r
 
 ## Langue
 
-- **Page et viewer** : réglage « Langue / Language » (Auto = la première langue du navigateur qui existe, sinon l'anglais) ; `#lang=en`, `#lang=fr`, `#lang=it` ou `#lang=de` dans l'adresse l'emporte. L'italien et l'allemand sont des traductions non relues par des locuteurs natifs ; les outils Python n'existent qu'en français et en anglais. Les textes saisis (noms de zones, panneaux, pseudos) ne sont jamais traduits.
+- **Page et viewer** : réglage « Langue / Language » (Auto = la première langue du navigateur qui existe, sinon l'anglais) ; `#lang=en`, `#lang=fr`, `#lang=it`, `#lang=de` ou `#lang=es` dans l'adresse l'emporte. L'italien, l'allemand et l'espagnol sont des traductions non relues par des locuteurs natifs ; les outils Python n'existent qu'en français et en anglais. Les textes saisis (noms de zones, panneaux, pseudos) ne sont jamais traduits.
 - **Outils Python** : `--lang fr|en|auto` (défaut `auto`), sinon la variable `WEB3D_LANG`, sinon la langue du système, sinon l'anglais. `--lang` l'emporte sur `WEB3D_LANG`. Les noms d'options et les commandes de console du serveur de présence ne sont pas traduits.
 - **Ajouter une langue** : copier `src/i18n/en.json` en `src/i18n/<code>.json`, traduire les valeurs (jamais les clés), lancer `python build.py`. Une clé absente retombe sur l'anglais, puis le français, puis la clé elle-même. Une langue peut être partielle. `python tests/i18n.py` vérifie les fichiers.
 

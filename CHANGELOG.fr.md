@@ -7,6 +7,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : l'interface en espagnol (lot 1.13.37)
+
+- **Demande** (Klaatou) : même chose que pour l'italien et l'allemand, en espagnol.
+- **Fait** : nouveau fichier `src/i18n/es.json` (**1164 clés** de la page, du viewer et de la carte, `_name` : « Español »), sans aucun changement de code ; `dist\` est reconstruit : la langue apparaît dans le réglage « Langue / Language » et Auto la choisit pour une locale `es-*`. Tutoiement (« tú »), comme le manuel. Les messages des outils Python (`py.*`) ne sont pas traduits : ils restent en anglais pour l'espagnol (repli prévu).
+- **Traduction non relue par un locuteur espagnol** : faite par Claude ; vocabulaire homogène (cartel, portal, objetivo, caminar, sala, tesela, región…), marqueurs `{0}`, `{1}` identiques au français pour chaque clé, options (`--compass`…), noms de fichiers et `<page>` conservés. Toute correction se fait directement dans `es.json`.
+- **Tests** : aucun changement (les cas « langue indisponible » utilisent le japonais et le portugais).
+- **Documents** : manuel § 7.49 à § 7.51 (français et anglais), les deux README, `VUE_ENSEMBLE.md` et `OVERVIEW.md` citent maintenant l'espagnol.
+- **Essayé ici** : `tests/i18n.py`, `v36_lang`, `v36_viewer_lang`, `doc_options`, `dist_a_jour` ; fabrication de `dist\` ; page, viewer et fenêtres ouverts en `#lang=es` dans Chrome. Non testé sous Windows ni sous Edge.
+
 ### 01/12/2026 : l'interface en allemand (lot 1.13.36)
 
 - **Demande** (Klaatou) : même chose que pour l'italien (lot 1.13.34), en allemand.
