@@ -7,6 +7,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : documents du diaporama et du PNG transparent (lot 1.13.43)
+
+- **Fait** (documents seulement) : `MANUEL.md` § 5.24 (écrire la zone, liste `diaporama.json` et `--image-list`, réglages, même image pour tous et sa limite d'horloge, chargement, formes, limites, essayé et non essayé) et § 5.11 (PNG transparent de la 1.13.41, renvoi au diaporama, nouveaux tests) ; `REFERENCE_JSON.md` : clés `imageFolder`, `every`, `fade`, `shuffle`, `tracks` aussi pour `image` ; `INDEX.md` : une ligne.
+- **Vérifié ici** : une zone de diaporama modifiée dans l'éditeur du viewer (largeur changée) garde `imageFolder`, `tracks`, `every`, `fade` et `shuffle` à l'enregistrement.
+
 ### 01/12/2026 : diaporama d'une zone `image` (lot 1.13.42)
 
 - **Demandé** par Klaatou : faire défiler les images d'un dossier (`./medias/1`) sur un tableau, avec le même affichage, dans la même séquence, pour tous les visiteurs, quelle que soit leur position.

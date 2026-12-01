@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: documents for the slideshow and the transparent PNG (batch 1.13.43)
+
+- **Done** (documents only): `MANUAL.md` § 5.24 (writing the zone, `diaporama.json` list and `--image-list`, settings, same image for everyone and its clock limit, loading, shapes, limits, tried and not tried) and § 5.11 (transparent PNG of 1.13.41, pointer to the slideshow, new tests); `REFERENCE_JSON.md`: keys `imageFolder`, `every`, `fade`, `shuffle`, `tracks` also for `image`; `INDEX.md`: one line.
+- **Checked here**: a slideshow zone changed in the viewer's editor (width changed) keeps `imageFolder`, `tracks`, `every`, `fade` and `shuffle` when saved.
+
 ### 01/12/2026: slideshow of an `image` zone (batch 1.13.42)
 
 - **Asked** by Klaatou: cycle through the images of a folder (`./medias/1`) on a picture frame, with the same display, in the same sequence, for every visitor, wherever they stand.

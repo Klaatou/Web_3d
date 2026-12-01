@@ -381,6 +381,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.40: tests only: `v41` waits for the help window to fold for up to 3 s instead of a fixed 350 ms wait (failed on the CI runner, run #10) |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.41: transparent PNG: the hidden colour of alpha-0 pixels is replaced by that of the neighbouring opaque pixels (no more coloured fringe around a cut-out); test `image_png_alpha` |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.42: slideshow of an `image` zone (`imageFolder`, `tracks`, `every`, `fade`, `shuffle`) driven by the UTC clock: same image for every visitor; `--image-list`; `image_diaporama` test; `chat_replie` waits for the chat instead of a fixed pause |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.43: documents only: `MANUAL.md` § 5.24 (slideshow) and § 5.11 (transparent PNG), `REFERENCE_JSON.md` (`imageFolder`, `every`, `fade`, `shuffle`), `INDEX.md` |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`
