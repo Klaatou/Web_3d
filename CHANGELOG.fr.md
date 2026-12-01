@@ -7,6 +7,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : `bulle_radio` : la bulle attend de s'afficher (lot 1.13.45)
+
+- **Constaté** par Klaatou sur l'onglet Actions : le job navigateur du passage #18 (`1eda19a`) a 142 tests réussis sur 143 ; l'échec est `bulle_radio`, première vérification (vue globale, zone `salle`) : aucune bulle (`None`) ; les cinq suivantes passent (`tests_logs\bulle_radio.log`). Klaatou voit la bulle « Flux : … » s'ouvrir normalement dans sa vraie page : le défaut est dans le test, pas dans la page.
+- **Cause probable, non reproduite** : le test lit la place du cône (`getCones`), puis survole deux fois à 150 ms d'écart. La boucle de rendu redimensionne le cône à chaque image (`coneScaleTick`, `src/core.js:2442` ; appelé en `src/core.js:3455`, dans le rendu) : sur un runner lent (rendu logiciel), la première image n'est pas passée quand le test lit la place, le cône change de taille et de hauteur après, et le survol tombe à côté. Le survol compte sur `zoneFromClick` (`src/core.js:3256`) qui ne retient que ce que le rayon touche.
+- **Fait** (tests seulement) : l'aide `bulle` de `tests/bulle_radio.py`, `tests/radio_memoire.py` (le survol écrit à la main plus bas y passe aussi) et `tests/zone_labels.py` relit la place du cône et survole de nouveau jusqu'à ce que la bulle s'affiche, 5 s au plus. Elles gardent leur sens : une bulle qui ne vient jamais donne toujours `None` et le test échoue.
+- **Essayé ici** : les trois tests passent. `bulle_radio` lancé six fois en parallèle sous charge processeur : aucun échec, donc l'échec du runner n'a pas été reproduit. Panne simulée (le premier `getCones` renvoie une place décalée de 300 px) : l'ancien test échoue comme sur le runner (`None`), le nouveau passe ; avec une bulle qui ne vient jamais le nouveau échoue après 5 s.
+- **Reste à mettre à jour** : relire le job navigateur du passage suivant.
+
 ### 01/12/2026 : CI : un push annule le passage en cours (lot 1.13.44)
 
 - **Constaté** : Klaatou arrête à la main les passages en cours quand il enchaîne les lots (45 min par passage du job navigateur).

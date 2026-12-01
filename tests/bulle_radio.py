@@ -67,11 +67,18 @@ def page():
 
 
 async def bulle(pg, zid):
-    """texte de la bulle quand la souris est sur le cone de la zone (None si pas de bulle)"""
-    c = [c for c in await pg.evaluate("window.__v.getCones()") if c["id"] == zid][0]
-    await pg.mouse.move(c["sx"], c["sy"]); await pg.wait_for_timeout(150)
-    await pg.mouse.move(c["sx"] + 1, c["sy"]); await pg.wait_for_timeout(150)
-    return await pg.evaluate("(() => { const e = document.getElementById('zoneTip'); return e && !e.hidden ? e.innerText : null; })()")
+    """texte de la bulle quand la souris est sur le cone de la zone (None si pas de bulle apres 5 s)
+    1.13.45 : la boucle de rendu redimensionne le cone (coneScaleTick) : sur un runner lent sa place a l'ecran change apres getCones ;
+    on relit sa place et on survole de nouveau jusqu'a ce que la bulle s'affiche (5 s au plus), au lieu de deux survols a 150 ms"""
+    t = None
+    for _ in range(17):
+        c = [c for c in await pg.evaluate("window.__v.getCones()") if c["id"] == zid][0]
+        await pg.mouse.move(c["sx"], c["sy"]); await pg.wait_for_timeout(150)
+        await pg.mouse.move(c["sx"] + 1, c["sy"]); await pg.wait_for_timeout(150)
+        t = await pg.evaluate("(() => { const e = document.getElementById('zoneTip'); return e && !e.hidden ? e.innerText : null; })()")
+        if t is not None:
+            return t
+    return t
 
 
 async def main():

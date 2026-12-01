@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: `bulle_radio`: the bubble waits to show up (batch 1.13.45)
+
+- **Found** by Klaatou on the Actions tab: the browser job of run #18 (`1eda19a`) passed 142 tests out of 143; the failure is `bulle_radio`, first check (global view, zone `salle`): no bubble (`None`); the five next ones pass (`tests_logs\bulle_radio.log`). Klaatou sees the "Flux: …" bubble open normally in his real page: the defect is in the test, not in the page.
+- **Probable cause, not reproduced**: the test reads the cone's place (`getCones`), then hovers twice 150 ms apart. The render loop resizes the cone on every frame (`coneScaleTick`, `src/core.js:2442`; called at `src/core.js:3455`, in the render): on a slow runner (software rendering) the first frame has not run when the test reads the place, the cone changes size and height afterwards, and the hover lands beside it. The hover relies on `zoneFromClick` (`src/core.js:3256`), which only keeps what the ray hits.
+- **Done** (tests only): the `bulle` helper of `tests/bulle_radio.py`, `tests/radio_memoire.py` (the hand-written hover further down goes through it too) and `tests/zone_labels.py` reads the cone's place again and hovers again until the bubble shows, 5 s at most. They keep their meaning: a bubble that never comes still gives `None` and the test fails.
+- **Tried here**: the three tests pass. `bulle_radio` run six times in parallel under CPU load: no failure, so the runner's failure was not reproduced. Simulated fault (the first `getCones` returns a place shifted by 300 px): the old test fails like on the runner (`None`), the new one passes; with a bubble that never comes the new one fails after 5 s.
+- **Still to do**: read the browser job of the next run.
+
 ### 01/12/2026: CI: a push cancels the running run (batch 1.13.44)
 
 - **Found**: Klaatou stops the running runs by hand when he chains batches (45 min per run of the browser job).

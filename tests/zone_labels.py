@@ -54,13 +54,20 @@ ZONES = [
 
 
 async def bulle(pg, zid):
-    c = [c for c in await pg.evaluate("window.__v.getCones()") if c["id"] == zid]
-    if not c:
-        return None
-    c = c[0]
-    await pg.mouse.move(c["sx"], c["sy"]); await pg.wait_for_timeout(150)
-    await pg.mouse.move(c["sx"] + 1, c["sy"]); await pg.wait_for_timeout(150)
-    return await pg.evaluate("(() => { const e = document.getElementById('zoneTip'); return e && !e.hidden ? e.innerText : null; })()")
+    # 1.13.45 : relit la place du cone et survole de nouveau jusqu'a ce que la bulle s'affiche (5 s au plus) : sur un runner lent la boucle de rendu
+    # redimensionne le cone (coneScaleTick) apres getCones
+    t = None
+    for _ in range(17):
+        c = [c for c in await pg.evaluate("window.__v.getCones()") if c["id"] == zid]
+        if not c:
+            return None
+        c = c[0]
+        await pg.mouse.move(c["sx"], c["sy"]); await pg.wait_for_timeout(150)
+        await pg.mouse.move(c["sx"] + 1, c["sy"]); await pg.wait_for_timeout(150)
+        t = await pg.evaluate("(() => { const e = document.getElementById('zoneTip'); return e && !e.hidden ? e.innerText : null; })()")
+        if t is not None:
+            return t
+    return t
 
 
 def charger_gen():
