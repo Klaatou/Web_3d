@@ -25,7 +25,7 @@ This folder holds **one example of each JSON file** that the page, the viewer, t
 - web links: `website`, `door-info` (linked to the `Door#2` object)
 - Home Assistant command: `light-on` (private, with confirmation)
 - picture: `painting-1` (optional `link` key: page opened on click)
-- radio (`radio`): `dance-floor` (streams of the `radio` list, played within range in walk mode; optional `poster` cover and `posterLink` page, shown in the Sound window)
+- radio (`radio`): `dance-floor` (streams of the `radio` list, played within range in walk mode; optional `poster` cover and `posterLink` page, shown in the Sound window; the second stream has its own cover and link in a floating window)
 - music (`music`): `ambiance` (files of the `audio` folder, with a `poster` cover and a `posterLink`)
 - video screens (`video`): `screen-clip` (one file, with sound), `screen-list` (a folder of videos), `screen-link` (screen with a link: the title opens a floating window), `screen-portal` (screen with a portal, started when walking up to it, `actionRadius`)
 - link in a floating window: `video-page` (`link` with the `frame` key)

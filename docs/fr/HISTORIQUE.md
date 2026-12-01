@@ -384,6 +384,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.43 : documents seulement : `MANUEL.md` § 5.24 (diaporama) et § 5.11 (PNG transparent), `REFERENCE_JSON.md` (`imageFolder`, `every`, `fade`, `shuffle`), `INDEX.md` |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.44 : CI : bloc `concurrency` dans `ci.yml` (un nouveau push annule le passage en cours de la même branche) ; `DEVELOPPEMENT.md` § 7 |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.45 : tests seulement : la bulle de `bulle_radio`, `radio_memoire` et `zone_labels` attend de s'afficher (5 s au plus) au lieu de deux survols à 150 ms (échec de `bulle_radio` sur le runner du CI, passage #18) |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.46 : une pochette et un lien par flux d'une radio (3e élément du flux `{ poster, link, frame }`), clé de zone `posterFrame` : le lien de la pochette s'ouvre dans la fenêtre flottante ; test `radio_pochette` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

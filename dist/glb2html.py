@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.13.42 (01/12/2026)"
-SHELL_VERSION = "1.13.42 (01/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.13.46 (01/12/2026)"
+SHELL_VERSION = "1.13.46 (01/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.13.37 (01/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -289,7 +289,7 @@ def audio_name(s):
 # et messages [code, id, a, b] ; zone_out : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zoneIn / zoneOut (core.js).
 # L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
 ZONE_KEYS = ("id", "label", "x", "y", "z", "yaw", "radius", "trigger", "showName", "private", "cone", "shape", "w", "h", "image", "video", "videoFolder", "tracks", "sound", "mesh",
-             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle")
+             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle")
 ZONE_VIS = ("image", "video", "mesh", "model")
 ZONE_ACT = ("link", "portal", "ha", "radio", "music")
 
@@ -346,7 +346,7 @@ def zone_in(z):
     ok = {"imageFolder": sl, "every": sl, "fade": sl, "shuffle": sl, "radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
           "scale": v == "model", "pitch": v == "model", "roll": v == "model", "solid": v == "model",
           "videoFolder": v == "video", "sound": v == "video", "tracks": v == "video" or a == "music" or sl, "frame": a == "link", "spawn": a == "portal", "confirm": a == "ha",
-          "poster": sound, "posterLink": sound, "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
+          "poster": sound, "posterLink": sound, "posterFrame": sound, "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
     for k, good in ok.items():
         if not good and setk(k):
             msgs.append(["ignored", zid, k])
@@ -401,6 +401,7 @@ def zone_in(z):
     if sound:
         o["poster"] = z.get("poster")
         o["link"] = z.get("posterLink")
+        o["pframe"] = z.get("posterFrame")
     if v == "mesh":
         o["mesh"] = z.get("mesh")
     if a == "link" and sstr(z.get("linkTitle")):   # 1.13.5 : titre de la page du lien, montre dans la bulle a la place de l'adresse
@@ -627,6 +628,8 @@ def zone_out(o):
             r["poster"] = o["poster"]
         if o.get("link"):
             r["posterLink"] = o["link"]
+        if o.get("pframe"):
+            r["posterFrame"] = True   # 1.13.46 : le lien de la pochette s'ouvre dans la fenetre flottante
     if t != "model" and (o.get("cone") is True or (not isinstance(o.get("cone"), bool) and cone_auto(o))):
         r["cone"] = True   # 1.12.41 : ecrit seulement quand il est vrai (faux = defaut)
     if o.get("showName") and t != "model":
@@ -714,21 +717,37 @@ def clean_zones(zones, profile, msgs=None):
             lk2 = re.sub(r"[\x00-\x1f]", "", str(z.get("link") or "")).strip()[:600]
             if lk2:
                 d["link"] = lk2
-        if t == "cast":   # 1.11.26 : streams = [[label, url], ...] (le label d'abord, "" sans label) ; ancienne forme (urls + labels, ou target seul) lue et convertie ; seule streams est ecrite ; comme core.js (cleanZone)
+            if z.get("pframe") is True and d.get("link"):   # 1.13.46 : le lien de la pochette s'ouvre dans la fenetre flottante ; ecrit seulement s'il est vrai et s'il y a un lien, comme core.js
+                d["pframe"] = True
+        if t == "cast":   # 1.11.26 : streams = [[label, url], ...] (le label d'abord, "" sans label ; 1.13.46 : [label, url, { poster, link, frame }] pour une pochette et un lien propres au flux) ; ancienne forme (urls + labels, ou target seul) lue et convertie ; seule streams est ecrite ; comme core.js (cleanZone)
             if isinstance(z.get("streams"), list):
-                raw = [([s[0], s[1]] if len(s) > 1 else ["", s[0] if s else ""]) if isinstance(s, list) else ["", s] for s in z["streams"]]
+                raw = [([s[0], s[1], s[2] if len(s) > 2 else None] if len(s) > 1 else ["", s[0] if s else ""]) if isinstance(s, list) else ["", s] for s in z["streams"]]
             else:
                 us = z["urls"] if isinstance(z.get("urls"), list) else ([z["target"]] if z.get("target") else [])
                 lb = z["labels"] if isinstance(z.get("labels"), list) else []
                 raw = [[lb[k] if k < len(lb) else "", u] for k, u in enumerate(us)]
             ss = []
-            for lab, v in raw:
+            for item in raw:
+                lab, v, e3 = item[0], item[1], (item[2] if len(item) > 2 else None)
                 if len(ss) >= 500:
                     break
                 u = re.sub(r"[\x00-\x1f]", "", str(v or "")).strip()[:600]
                 if not u:   # une adresse vide retire aussi son label
                     continue
-                ss.append([re.sub(r"[\x00-\x1f]", "", str(lab or "")).strip()[:60], u])
+                st = [re.sub(r"[\x00-\x1f]", "", str(lab or "")).strip()[:60], u]
+                if isinstance(e3, dict):   # 1.13.46 : 3e element facultatif { poster, link, frame } : pochette et lien propres au flux (frame : le lien s'ouvre dans la fenetre flottante) ; ecrit seulement s'il est rempli, comme core.js
+                    xp = re.sub(r"[\x00-\x1f]", "", str(e3.get("poster") or "")).strip()[:600]
+                    xl = re.sub(r"[\x00-\x1f]", "", str(e3.get("link") or "")).strip()[:600]
+                    if xp or xl:
+                        x = {}
+                        if xp:
+                            x["poster"] = xp
+                        if xl:
+                            x["link"] = xl
+                            if e3.get("frame") is True:
+                                x["frame"] = True
+                        st.append(x)
+                ss.append(st)
             if ss:
                 d["streams"] = ss
         if t in ("audio", "video", "image"):   # 1.13.42 : image : diaporama ; 1.11.4 : dossier des pistes et liste facultative (video : 1.12.12) ; ecrits seulement s'ils sont remplis, comme core.js
@@ -4043,7 +4062,7 @@ function createViewer(container, cfg0, loader) {
   // et messages [code, id, a, b] ; zoneOut : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zone_in / zone_out (gen_tpl.py).
   // L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
   const ZONE_KEYS = ['id', 'label', 'x', 'y', 'z', 'yaw', 'radius', 'trigger', 'showName', 'private', 'cone', 'shape', 'w', 'h', 'image', 'video', 'videoFolder', 'tracks', 'sound', 'mesh',
-    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle'];
+    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle'];
   const ZONE_VIS = ['image', 'video', 'mesh', 'model'], ZONE_ACT = ['link', 'portal', 'ha', 'radio', 'music'];
   function zoneLegacy(z) { return !!z && typeof z === 'object' && ('type' in z || 'target' in z); }
   function zoneIn(z) {
@@ -4074,7 +4093,7 @@ function createViewer(container, cfg0, loader) {
     const sound = a === 'radio' || a === 'music', wh = v === 'image' || v === 'video' || (!v && z.shape === 'board'), deco = v === 'model' && !a;   // 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom)
     const sl = v === 'image' && (!a || a === 'link');   // 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
     const ok = { imageFolder: sl, every: sl, fade: sl, shuffle: sl, radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
-      videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
+      videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, posterFrame: sound, actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
     for (const k of Object.keys(ok)) if (!ok[k] && set(k)) msgs.push(['ignored', id, k]);
     let t;
     if (v === 'image' && (!a || a === 'link')) { t = 'image'; o.target = str(z.image); o.folder = z.imageFolder; o.every = z.every; o.fade = z.fade; o.shuffle = z.shuffle; if (a === 'link') { o.link = str(z.link); o.frame = z.frame; } }
@@ -4093,7 +4112,7 @@ function createViewer(container, cfg0, loader) {
     else if (a === 'radio') { t = 'cast'; o.streams = Array.isArray(z.radio) ? z.radio : [z.radio]; }
     else { t = 'audio'; o.folder = str(z.music); }
     if (ok.tracks) o.tracks = z.tracks;
-    if (sound) { o.poster = z.poster; o.link = z.posterLink; }
+    if (sound) { o.poster = z.poster; o.link = z.posterLink; o.pframe = z.posterFrame; }
     if (v === 'mesh') o.mesh = z.mesh;
     if (a === 'link' && str(z.linkTitle)) o.ltitle = z.linkTitle;   // 1.13.5 : titre de la page du lien (ex. d'une video YouTube), montre dans la bulle a la place de l'adresse
     if (v === 'model') { o.mdl = str(z.model); o.mscale = z.scale; o.pitch = z.pitch; o.roll = z.roll; o.solid = z.solid; }   // 1.12.39 : fichier .glb pose a part (decor ou porteur d'une action)
@@ -4135,7 +4154,7 @@ function createViewer(container, cfg0, loader) {
     else if (t === 'cast') r.radio = o.streams || [];
     else if (t === 'audio') { r.music = o.folder || ''; if (o.tracks) r.tracks = o.tracks; }
     if ((t === 'url' || t === 'video' || (t === 'image' && o.link)) && o.ltitle) r.linkTitle = o.ltitle;
-    if (t === 'cast' || t === 'audio') { if (o.poster) r.poster = o.poster; if (o.link) r.posterLink = o.link; }
+    if (t === 'cast' || t === 'audio') { if (o.poster) r.poster = o.poster; if (o.link) r.posterLink = o.link; if (o.pframe) r.posterFrame = true; }   // 1.13.46 : posterFrame : le lien de la pochette s'ouvre dans la fenetre flottante
     if (t !== 'model' && (o.cone === true || (typeof o.cone !== 'boolean' && coneAuto(o)))) r.cone = true;   // 1.12.41 : ecrit seulement quand il est vrai (faux = defaut)
     if (o.showName && t !== 'model') r.showName = true;
     if (o.private) r.private = true;
@@ -4180,15 +4199,20 @@ function createViewer(container, cfg0, loader) {
     if (vid && z.sound === true) o.sound = true;   // 1.12.9 : ecran video avec son (muet par defaut) ; ecrit seulement s'il est vrai, comme gen_tpl.py
     if (typeof z.cone === 'boolean' && type !== 'spawn' && !board) o.cone = z.cone;   // radio (1.10.35) : cone par defaut, cone: false pour le retirer   // repere (cone) facultatif : vrai = toujours, faux = jamais ; absent = selon le declenchement ; ecrit seulement s'il est vrai ou faux
     if (type === 'cast') {   // radio : tableau d'URLs (flux Icecast / SHOUTcast) ; on joue la premiere a portee, puis on enchaîne
-      // 1.11.26 : streams = [[label, url], ...] (le label d'abord, "" sans label) ; l'ancienne forme (urls + labels dans le meme ordre, ou target seul) est lue et convertie ; seule streams est ecrite
+      // 1.11.26 : streams = [[label, url], ...] (le label d'abord, "" sans label ; 1.13.46 : [label, url, { poster, link, frame }] pour une pochette et un lien propres au flux) ; l'ancienne forme (urls + labels dans le meme ordre, ou target seul) est lue et convertie ; seule streams est ecrite
       let raw = [];
-      if (Array.isArray(z.streams)) raw = z.streams.map(s => Array.isArray(s) ? (s.length > 1 ? [s[0], s[1]] : ['', s[0]]) : ['', s]);
+      if (Array.isArray(z.streams)) raw = z.streams.map(s => Array.isArray(s) ? (s.length > 1 ? [s[0], s[1], s[2]] : ['', s[0]]) : ['', s]);
       else { const us = Array.isArray(z.urls) ? z.urls : (z.target ? [z.target] : []), lb = Array.isArray(z.labels) ? z.labels : []; raw = us.map((u, k) => [lb[k], u]); }
       const ss = [];
       for (let k = 0; k < raw.length && ss.length < 500; k++) {
         const u = String(raw[k][1] || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600);
         if (!u) continue;   // une URL vide supprime aussi son label
-        ss.push([String(raw[k][0] || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60), u]);
+        const st = [String(raw[k][0] || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60), u];
+        // 1.13.46 : 3e element facultatif { poster, link, frame } : pochette et lien propres au flux (frame : le lien s'ouvre dans la fenetre flottante) ; ecrit seulement s'il est rempli, comme gen_tpl.py
+        const e3 = raw[k][2] && typeof raw[k][2] === 'object' && !Array.isArray(raw[k][2]) ? raw[k][2] : null;
+        const xp = e3 ? String(e3.poster || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600) : '', xl = e3 ? String(e3.link || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600) : '';
+        if (xp || xl) { const x = {}; if (xp) x.poster = xp; if (xl) { x.link = xl; if (e3.frame === true) x.frame = true; } st.push(x); }
+        ss.push(st);
       }
       if (ss.length) o.streams = ss;
     }
@@ -4204,6 +4228,7 @@ function createViewer(container, cfg0, loader) {
     if (type === 'audio' || type === 'cast') {   // 1.12.26 : pochette (image) et lien facultatifs d'une zone radio / musique, montres dans la fenetre Son ; ecrits seulement s'ils sont remplis, comme gen_tpl.py
       const pt = String(z.poster || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600); if (pt) o.poster = pt;
       const lk2 = String(z.link || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600); if (lk2) o.link = lk2;
+      if (z.pframe === true && o.link) o.pframe = true;   // 1.13.46 : le lien de la pochette s'ouvre dans la fenetre flottante ; ecrit seulement s'il est vrai et s'il y a un lien, comme gen_tpl.py
     }
     if (img) { const lk = String(z.link || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600); if (lk) o.link = lk; }
     const lb = cleanLabs(z.labs !== undefined ? z.labs : (Array.isArray(z.labels) ? undefined : (z.labels !== undefined && z.labels !== null ? z.labels : z.label))); if (lb) o.labs = lb;   // 1.13.5 : nom par langue (fr, en) ; ecrit seulement s'il est rempli, comme gen_tpl.py
@@ -5556,6 +5581,7 @@ async function copyText(text, field) {
   return false;
 }
 window.__viewer = viewer;
+let zoneFrame = () => false;   // 1.13.46 : fenetre flottante des zones (frameOpen, definie avec les zones) : la pochette de la fenetre Son s'en sert quand son lien a frame
 if ((C.zones || []).length || C.zonesLive) {
   let ZS = viewer.setZones(C.zones || [], { editor: false });
   if (C.zonesLive && /^https?:$/.test(location.protocol)) {
@@ -5632,6 +5658,7 @@ if ((C.zones || []).length || C.zonesLive) {
     toast(tr('page.zone.opening', label));
     return true;
   };
+  zoneFrame = frameOpen;
   viewer.onZone = (z, how) => {
     const label = viewer.zoneLabel(z) || z.id;
     if (z.type === 'portal') {
@@ -6611,19 +6638,27 @@ if (C.walk) {
   // 1.12.26 : pochette (poster) de la zone radio / musique qui parle, au-dessus des lignes ; un clic l'ouvre sur le lien (link) de la zone, sinon elle ne fait rien ; image introuvable : rien
   const pstB = document.createElement('div'), pstI = document.createElement('img'); pstB.id = 'soundPoster'; pstB.hidden = true; pstB.append(pstI);
   snb.insertBefore(pstB, lnone);
-  let pstKey = '', pstU = null, pstZ = null;
+  let pstKey = '', pstU = null, pstZ = null, pstF = false, pstN = '';   // pstF : le lien s'ouvre dans la fenetre flottante ; pstN : nom du flux ou de la zone (titre de la fenetre)
   const pstOk = u => { try { const x = new URL(u, location.href); return (x.protocol === 'hop:' || x.protocol === 'http:' || x.protocol === 'https:' || (location.protocol === 'file:' && x.protocol === 'file:')) ? x : null; } catch (e) { return null; } };   // meme regle que okLink (liens des zones url et image), qui n'est pas visible d'ici
-  const pstGo = () => { if (!pstU) return; if (pstU.protocol === 'hop:') window.open(pstU.href, '_self'); else window.open(pstU.href, '_blank', 'noopener,noreferrer'); toast(tr('page.zone.opening', (pstZ && (viewer.zoneLabel(pstZ) || pstZ.id)) || '')); };
+  const pstGo = () => {
+    if (!pstU) return;
+    if (pstU.protocol !== 'hop:' && pstF && zoneFrame({ id: (pstZ ? pstZ.id : '') + '#' + pstU.href }, pstU, 'click', pstN)) return;   // 1.13.46 : fenetre flottante (une par lien) ; sinon (hop:, contenu mixte, meme origine) : nouvel onglet, comme avant
+    if (pstU.protocol === 'hop:') window.open(pstU.href, '_self'); else window.open(pstU.href, '_blank', 'noopener,noreferrer');
+    toast(tr('page.zone.opening', (pstZ && (viewer.zoneLabel(pstZ) || pstZ.id)) || ''));
+  };
   pstB.onmousedown = e => e.preventDefault(); pstB.onclick = pstGo;
   pstB.onkeydown = e => { if (pstU && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pstGo(); } };
   pstI.onload = () => { pstB.hidden = !pstKey; }; pstI.onerror = () => { pstB.hidden = true; };
   posterTick = z => {
-    const pst = z ? z.poster || z.pic || '' : '';   // 1.12.36 : sans pochette, l'image du tableau qui joue (pic) sert de pochette
-    const key = pst ? z.id + '\u0001' + pst + '\u0001' + (z.link || '') : '';
+    // 1.13.46 : pochette, lien et fenetre du flux ecoute (3e element du flux d'une radio : { poster, link, frame }) ; a defaut ceux de la zone (poster, posterLink, posterFrame)
+    const st = z && z.type === 'cast' && z.streams ? z.streams[RADIO.idxOf(z)] : null, ex = st && st[2] ? st[2] : null;
+    const pst = (ex && ex.poster) || (z ? z.poster || z.pic || '' : '');   // 1.12.36 : sans pochette, l'image du tableau qui joue (pic) sert de pochette
+    const lk = (ex && ex.link) || (z && z.link) || '', fr = ex && ex.link ? !!ex.frame : !!(z && z.pframe);
+    const key = pst ? z.id + '\u0001' + pst + '\u0001' + lk + '\u0001' + (fr ? '1' : '') : '';
     if (key === pstKey) return;
-    pstKey = key; pstZ = z || null; pstU = key && z.link ? pstOk(z.link) : null; pstB.hidden = true; pstI.removeAttribute('src');
+    pstKey = key; pstZ = z || null; pstU = key && lk ? pstOk(lk) : null; pstF = fr; pstB.hidden = true; pstI.removeAttribute('src');
     if (!key) return;
-    const nm = viewer.zoneLabel(z) || z.id;
+    const nm = (ex && (ex.poster || ex.link) && st[0]) || viewer.zoneLabel(z) || z.id; pstN = nm;
     pstI.alt = tr('page.sound.poster.alt', nm);
     if (pstU) { pstB.setAttribute('role', 'button'); pstB.tabIndex = 0; pstB.title = tr('page.sound.poster.open') + ' : ' + nm; pstB.setAttribute('aria-label', tr('page.sound.poster.open') + ' : ' + nm); }
     else { pstB.removeAttribute('role'); pstB.removeAttribute('tabindex'); pstB.removeAttribute('title'); pstB.removeAttribute('aria-label'); }

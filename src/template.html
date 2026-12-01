@@ -466,6 +466,7 @@ async function copyText(text, field) {
   return false;
 }
 window.__viewer = viewer;
+let zoneFrame = () => false;   // 1.13.46 : fenetre flottante des zones (frameOpen, definie avec les zones) : la pochette de la fenetre Son s'en sert quand son lien a frame
 if ((C.zones || []).length || C.zonesLive) {
   let ZS = viewer.setZones(C.zones || [], { editor: false });
   if (C.zonesLive && /^https?:$/.test(location.protocol)) {
@@ -542,6 +543,7 @@ if ((C.zones || []).length || C.zonesLive) {
     toast(tr('page.zone.opening', label));
     return true;
   };
+  zoneFrame = frameOpen;
   viewer.onZone = (z, how) => {
     const label = viewer.zoneLabel(z) || z.id;
     if (z.type === 'portal') {
@@ -1521,19 +1523,27 @@ if (C.walk) {
   // 1.12.26 : pochette (poster) de la zone radio / musique qui parle, au-dessus des lignes ; un clic l'ouvre sur le lien (link) de la zone, sinon elle ne fait rien ; image introuvable : rien
   const pstB = document.createElement('div'), pstI = document.createElement('img'); pstB.id = 'soundPoster'; pstB.hidden = true; pstB.append(pstI);
   snb.insertBefore(pstB, lnone);
-  let pstKey = '', pstU = null, pstZ = null;
+  let pstKey = '', pstU = null, pstZ = null, pstF = false, pstN = '';   // pstF : le lien s'ouvre dans la fenetre flottante ; pstN : nom du flux ou de la zone (titre de la fenetre)
   const pstOk = u => { try { const x = new URL(u, location.href); return (x.protocol === 'hop:' || x.protocol === 'http:' || x.protocol === 'https:' || (location.protocol === 'file:' && x.protocol === 'file:')) ? x : null; } catch (e) { return null; } };   // meme regle que okLink (liens des zones url et image), qui n'est pas visible d'ici
-  const pstGo = () => { if (!pstU) return; if (pstU.protocol === 'hop:') window.open(pstU.href, '_self'); else window.open(pstU.href, '_blank', 'noopener,noreferrer'); toast(tr('page.zone.opening', (pstZ && (viewer.zoneLabel(pstZ) || pstZ.id)) || '')); };
+  const pstGo = () => {
+    if (!pstU) return;
+    if (pstU.protocol !== 'hop:' && pstF && zoneFrame({ id: (pstZ ? pstZ.id : '') + '#' + pstU.href }, pstU, 'click', pstN)) return;   // 1.13.46 : fenetre flottante (une par lien) ; sinon (hop:, contenu mixte, meme origine) : nouvel onglet, comme avant
+    if (pstU.protocol === 'hop:') window.open(pstU.href, '_self'); else window.open(pstU.href, '_blank', 'noopener,noreferrer');
+    toast(tr('page.zone.opening', (pstZ && (viewer.zoneLabel(pstZ) || pstZ.id)) || ''));
+  };
   pstB.onmousedown = e => e.preventDefault(); pstB.onclick = pstGo;
   pstB.onkeydown = e => { if (pstU && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pstGo(); } };
   pstI.onload = () => { pstB.hidden = !pstKey; }; pstI.onerror = () => { pstB.hidden = true; };
   posterTick = z => {
-    const pst = z ? z.poster || z.pic || '' : '';   // 1.12.36 : sans pochette, l'image du tableau qui joue (pic) sert de pochette
-    const key = pst ? z.id + '\u0001' + pst + '\u0001' + (z.link || '') : '';
+    // 1.13.46 : pochette, lien et fenetre du flux ecoute (3e element du flux d'une radio : { poster, link, frame }) ; a defaut ceux de la zone (poster, posterLink, posterFrame)
+    const st = z && z.type === 'cast' && z.streams ? z.streams[RADIO.idxOf(z)] : null, ex = st && st[2] ? st[2] : null;
+    const pst = (ex && ex.poster) || (z ? z.poster || z.pic || '' : '');   // 1.12.36 : sans pochette, l'image du tableau qui joue (pic) sert de pochette
+    const lk = (ex && ex.link) || (z && z.link) || '', fr = ex && ex.link ? !!ex.frame : !!(z && z.pframe);
+    const key = pst ? z.id + '\u0001' + pst + '\u0001' + lk + '\u0001' + (fr ? '1' : '') : '';
     if (key === pstKey) return;
-    pstKey = key; pstZ = z || null; pstU = key && z.link ? pstOk(z.link) : null; pstB.hidden = true; pstI.removeAttribute('src');
+    pstKey = key; pstZ = z || null; pstU = key && lk ? pstOk(lk) : null; pstF = fr; pstB.hidden = true; pstI.removeAttribute('src');
     if (!key) return;
-    const nm = viewer.zoneLabel(z) || z.id;
+    const nm = (ex && (ex.poster || ex.link) && st[0]) || viewer.zoneLabel(z) || z.id; pstN = nm;
     pstI.alt = tr('page.sound.poster.alt', nm);
     if (pstU) { pstB.setAttribute('role', 'button'); pstB.tabIndex = 0; pstB.title = tr('page.sound.poster.open') + ' : ' + nm; pstB.setAttribute('aria-label', tr('page.sound.poster.open') + ' : ' + nm); }
     else { pstB.removeAttribute('role'); pstB.removeAttribute('tabindex'); pstB.removeAttribute('title'); pstB.removeAttribute('aria-label'); }

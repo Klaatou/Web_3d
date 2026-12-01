@@ -25,7 +25,7 @@ Ce dossier contient **un exemple de chaque fichier JSON** que la page, le viewer
 - liens web : `website`, `door-info` (liée à l'objet `Door#2`)
 - commande Home Assistant : `light-on` (privée, avec confirmation)
 - image : `painting-1` (clé facultative `link` : page ouverte au clic)
-- radio (`radio`) : `dance-floor` (flux de la liste `radio`, joués à portée en promenade ; `poster` (pochette) et `posterLink` (page) facultatifs, montrés dans la fenêtre Son)
+- radio (`radio`) : `dance-floor` (flux de la liste `radio`, joués à portée en promenade ; `poster` (pochette) et `posterLink` (page) facultatifs, montrés dans la fenêtre Son ; le deuxième flux a sa propre pochette et son propre lien en fenêtre flottante)
 - musique (`music`) : `ambiance` (fichiers du dossier `audio`, avec une pochette `poster` et un `posterLink`)
 - écrans vidéo (`video`) : `screen-clip` (un fichier, avec du son), `screen-list` (un dossier de vidéos), `screen-link` (écran avec un lien : le titre ouvre une fenêtre flottante), `screen-portal` (écran avec un portail, déclenché à l'approche, `actionRadius`)
 - lien en fenêtre flottante : `video-page` (lien `link` avec la clé `frame`)

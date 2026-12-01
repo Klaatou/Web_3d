@@ -552,13 +552,14 @@ function renderZoneList() {
       else if (z.act === 'ha') { d.appendChild(inp(tr('viewer.zf.ha'), 'text', z.atarget || '', v => upd({ atarget: v }))); d.appendChild(inp(tr('viewer.zf.confirm'), 'checkbox', z.confirm, v => upd({ confirm: v }))); }
       if (z.act === 'portal' || z.act === 'ha') d.appendChild(inp(tr('viewer.zf.vact.r'), 'number', z.aradius || 2, v => upd({ aradius: v })));
     } else if (z.type === 'cast') {   // 1.10.32 : radio : adresse du flux, essai de 5 s, portée ; rien d'autre (ni clic, ni lien à un élément)
-      d.appendChild(inp(tr('viewer.zf.cast'), 'text', z.streams && z.streams[0] ? z.streams[0][1] : '', v => upd({ streams: [[z.streams && z.streams[0] ? z.streams[0][0] : '', v], ...(z.streams || []).slice(1)] })));   // 1.11.26 : la saisie change l'adresse du premier flux (son label et les autres flux sont gardes)
+      d.appendChild(inp(tr('viewer.zf.cast'), 'text', z.streams && z.streams[0] ? z.streams[0][1] : '', v => upd({ streams: [[z.streams && z.streams[0] ? z.streams[0][0] : '', v, ...(z.streams && z.streams[0] ? z.streams[0].slice(2) : [])], ...(z.streams || []).slice(1)] })));   // 1.11.26 : la saisie change l'adresse du premier flux (son label et les autres flux sont gardes ; 1.13.46 : son 3e element aussi)
       const bt2 = document.createElement('button'); bt2.className = 'wide'; bt2.textContent = tr('viewer.zf.cast.try'); bt2.onclick = () => castTry(z.streams && z.streams[0] ? z.streams[0][1] : ''); d.appendChild(bt2);
       d.appendChild(inp(tr('viewer.zf.r.cast'), 'number', z.radius, v => upd({ radius: v }, true)));
       d.appendChild(inp(tr('viewer.zf.poster'), 'text', z.poster || '', v => upd({ poster: v })));   // 1.12.26 : pochette montree dans la fenetre Son
       d.appendChild(inp(tr('viewer.zf.pic'), 'text', z.pic || '', v => upd({ pic: v }, true)));   // 1.12.36 : tableau a la place de l'anneau (et pochette par defaut)
       if (!z.pic) { d.appendChild(inp(tr('viewer.zf.model'), 'text', z.mdl || '', v => upd({ mdl: v }, true))); modelFields(d, z, upd, inp); }   // 1.12.39
       d.appendChild(inp(tr('viewer.zf.link.sound'), 'text', z.link || '', v => upd({ link: v })));   // 1.12.26 : page ouverte par un clic sur la pochette
+      d.appendChild(inp(tr('viewer.zf.frame'), 'checkbox', z.pframe, v => upd({ pframe: v })));   // 1.13.46 : ... dans la fenetre flottante
       d.appendChild(inp(tr('viewer.zf.cone'), 'select', typeof z.cone === 'boolean' ? (z.cone ? 'on' : 'off') : 'auto', v => upd({ cone: v === 'on' ? true : (v === 'off' ? false : undefined) }, true), [['auto', tr('viewer.zf.cone.auto')], ['on', tr('viewer.zf.cone.on')], ['off', tr('viewer.zf.cone.off')]]));   // 1.10.35 : cone par defaut
     } else if (z.type === 'audio') {   // 1.11.4 : musique : dossier des pistes, mise a jour de la liste (playlist.json), essai de 5 s, portee, repere
       d.appendChild(inp(tr('viewer.zf.audio.folder'), 'text', z.folder || '', v => upd({ folder: v })));
@@ -569,6 +570,7 @@ function renderZoneList() {
       d.appendChild(inp(tr('viewer.zf.pic'), 'text', z.pic || '', v => upd({ pic: v }, true)));   // 1.12.36 : tableau a la place de l'anneau (et pochette par defaut)
       if (!z.pic) { d.appendChild(inp(tr('viewer.zf.model'), 'text', z.mdl || '', v => upd({ mdl: v }, true))); modelFields(d, z, upd, inp); }   // 1.12.39
       d.appendChild(inp(tr('viewer.zf.link.sound'), 'text', z.link || '', v => upd({ link: v })));   // 1.12.26 : page ouverte par un clic sur la pochette
+      d.appendChild(inp(tr('viewer.zf.frame'), 'checkbox', z.pframe, v => upd({ pframe: v })));   // 1.13.46 : ... dans la fenetre flottante
       d.appendChild(inp(tr('viewer.zf.cone'), 'select', typeof z.cone === 'boolean' ? (z.cone ? 'on' : 'off') : 'auto', v => upd({ cone: v === 'on' ? true : (v === 'off' ? false : undefined) }, true), [['auto', tr('viewer.zf.cone.auto')], ['on', tr('viewer.zf.cone.on')], ['off', tr('viewer.zf.cone.off')]]));
     } else if (z.type !== 'spawn') {
       if (z.type === 'portal') {

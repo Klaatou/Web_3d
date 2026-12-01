@@ -111,7 +111,12 @@
    ],
    [
     "Backup stream",
-    "https://ADRESSE/flux2"
+    "https://ADRESSE/flux2",
+    {
+     "poster": "radio-cover2.jpg",
+     "link": "https://ADRESSE/radio2",
+     "frame": true
+    }
    ]
   ],
   "poster": "radio-cover.jpg",

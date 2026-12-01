@@ -184,7 +184,7 @@ Une clé inconnue, ou qui ne sert pas à cette zone, est ignorée et signalée :
 | `link`    | texte     | **lien** : page ouverte au clic ou à E (adresse `http(s)` ou `hop://`, ou chemin relatif à la page ouverte, par exemple `galerie.html`) (§ 5.7.1) |
 | `portal`  | texte     | **portail** : adresse de la région d'arrivée, ou `""` pour un point de la même région (§ 5.5, § 5.6)                                             |
 | `ha`      | texte     | **commande** : adresse appelée, par exemple un webhook Home Assistant (§ 5.7.2)                                                                   |
-| `radio`   | liste     | **radio** : les flux, une paire `["label", "url"]` par flux, le nom d'abord (`""` sans nom) ; une adresse seule est aussi acceptée (§ 5.19)      |
+| `radio`   | liste     | **radio** : les flux, une paire `["label", "url"]` par flux, le nom d'abord (`""` sans nom), plus un 3e élément facultatif `{ "poster", "link", "frame" }` : pochette et lien propres au flux ; une adresse seule est aussi acceptée (§ 5.19) |
 | `music`   | texte     | **musique** : sous-dossier des fichiers son, relatif au dossier de la région (par exemple `"audio"`), ou `""` avec `tracks` (§ 5.20)              |
 | `arrival` | oui / non | **point d'arrivée** (`true`) : rien à voir ni à faire, seuls `id`, `label`, `labels`, `x`, `y`, `z`, `yaw` et `private` servent (§ 5.4)                    |
 
@@ -210,6 +210,7 @@ Une clé inconnue, ou qui ne sert pas à cette zone, est ignorée et signalée :
 | `sound`       | oui / non | `false`                   | `video`                      | `true` donne du son à l'écran (seul l'écran à son le plus proche parle) (§ 5.21)                                                                               |
 | `poster`      | texte     | (absente)                 | `radio`, `music`             | image montrée en pochette (96 px au plus) dans la fenêtre Son tant que la zone parle ; fichier relatif à la région ou adresse `http(s)://`, avec son extension |
 | `posterLink`  | texte     | (absente)                 | `radio`, `music`             | page ouverte par un clic sur la pochette                                                                                                                       |
+| `posterFrame` | oui / non | `false`                   | `radio`, `music`             | `true` : la page de `posterLink` s'ouvre dans une fenêtre flottante de la page au lieu d'un nouvel onglet (comme `frame` d'un lien ; sans `posterLink`, ignoré) (§ 5.19) |
 | `actionRadius` | nombre   | `2`                       | `video` avec `portal` ou `ha` | distance de déclenchement de l'action, en mètres (0,5 à 50) ; `radius` reste la portée de lecture (§ 5.21) |
 | `scale`       | nombre    | `1`                       | `model`                      | taille du modèle (0,01 à 100) (§ 5.23)                                                                                                                         |
 | `pitch`, `roll` | nombre  | `0`                       | `model`                      | inclinaison avant / arrière et sur le côté, en radians comme `yaw` (de -7 à 7) (§ 5.23)                                                                        |
@@ -432,6 +433,26 @@ L'exemple contient dix-sept zones, une de chaque cas :
  ],
  "poster": "radio-cover.jpg",
  "posterLink": "https://ADRESSE/radio"
+}
+```
+
+**Radio : une pochette et un lien par flux (3e élément du flux)**
+
+```json
+{
+ "id": "dance-floor",
+ "x": 60,
+ "y": 22,
+ "z": -30,
+ "radius": 25,
+ "radio": [
+  ["Jazz", "https://ADRESSE/jazz", {"poster": "jazz.webp", "link": "https://ADRESSE/jazz-page", "frame": true}],
+  ["Rock", "https://ADRESSE/rock", {"poster": "rock.webp", "link": "https://ADRESSE/rock-page"}],
+  ["Autre", "https://ADRESSE/autre"]
+ ],
+ "poster": "radio-cover.jpg",
+ "posterLink": "https://ADRESSE/radio",
+ "posterFrame": true
 }
 ```
 

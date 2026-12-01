@@ -184,7 +184,7 @@ An unknown key, or one that does not apply to this zone, is ignored and reported
 | `link`    | text     | **link**: page opened on click or E (`http(s)` or `hop://` address, or path relative to the open page, for example `galerie.html`) (§ 5.7.1) |
 | `portal`  | text     | **portal**: address of the arrival region, or `""` for a point of the same region (§ 5.5, § 5.6)                                          |
 | `ha`      | text     | **command**: address called, for example a Home Assistant webhook (§ 5.7.2)                                                               |
-| `radio`   | list     | **radio**: the streams, one `["label", "url"]` pair per stream, the name first (`""` without a name); a lone address is also accepted (§ 5.19) |
+| `radio`   | list     | **radio**: the streams, one `["label", "url"]` pair per stream, the name first (`""` without a name), plus an optional 3rd element `{ "poster", "link", "frame" }`: cover and link of that stream; a lone address is also accepted (§ 5.19) |
 | `music`   | text     | **music**: subfolder of the sound files, relative to the region folder (for example `"audio"`), or `""` with `tracks` (§ 5.20)          |
 | `arrival` | yes / no | **arrival point** (`true`): nothing to show or do, only `id`, `label`, `labels`, `x`, `y`, `z`, `yaw` and `private` are used (§ 5.4)              |
 
@@ -210,6 +210,7 @@ An unknown key, or one that does not apply to this zone, is ignored and reported
 | `sound`       | yes / no | `false`                  | `video`                     | `true` gives sound to the screen (only the nearest screen with sound speaks) (§ 5.21)                                                                   |
 | `poster`      | text     | (absent)                 | `radio`, `music`            | image shown as a cover (96 px at most) in the Sound window while the zone plays; file relative to the region or `http(s)://` address, with its extension |
 | `posterLink`  | text     | (absent)                 | `radio`, `music`            | page opened by a click on the cover                                                                                                                     |
+| `posterFrame` | yes / no | `false`                  | `radio`, `music`            | `true`: the `posterLink` page opens in a floating window of the page instead of a new tab (like `frame` of a link; ignored without `posterLink`) (§ 5.19) |
 | `actionRadius` | number  | `2`                      | `video` with `portal` or `ha` | distance at which the action starts, in meters (0.5 to 50); `radius` stays the playing range (§ 5.21) |
 | `scale`       | number   | `1`                      | `model`                     | size of the model (0.01 to 100) (§ 5.23)                                                                                                                |
 | `pitch`, `roll` | number | `0`                      | `model`                     | forward / backward and sideways tilt, in radians like `yaw` (-7 to 7) (§ 5.23)                                                                          |
@@ -432,6 +433,26 @@ The sample contains seventeen zones, one for each case:
  ],
  "poster": "radio-cover.jpg",
  "posterLink": "https://ADRESSE/radio"
+}
+```
+
+**Radio: a cover and a link per stream (3rd element of the stream)**
+
+```json
+{
+ "id": "dance-floor",
+ "x": 60,
+ "y": 22,
+ "z": -30,
+ "radius": 25,
+ "radio": [
+  ["Jazz", "https://ADRESSE/jazz", {"poster": "jazz.webp", "link": "https://ADRESSE/jazz-page", "frame": true}],
+  ["Rock", "https://ADRESSE/rock", {"poster": "rock.webp", "link": "https://ADRESSE/rock-page"}],
+  ["Other", "https://ADRESSE/other"]
+ ],
+ "poster": "radio-cover.jpg",
+ "posterLink": "https://ADRESSE/radio",
+ "posterFrame": true
 }
 ```
 

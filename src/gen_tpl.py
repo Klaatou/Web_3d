@@ -205,7 +205,7 @@ def audio_name(s):
 # et messages [code, id, a, b] ; zone_out : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zoneIn / zoneOut (core.js).
 # L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
 ZONE_KEYS = ("id", "label", "x", "y", "z", "yaw", "radius", "trigger", "showName", "private", "cone", "shape", "w", "h", "image", "video", "videoFolder", "tracks", "sound", "mesh",
-             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle")
+             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle")
 ZONE_VIS = ("image", "video", "mesh", "model")
 ZONE_ACT = ("link", "portal", "ha", "radio", "music")
 
@@ -262,7 +262,7 @@ def zone_in(z):
     ok = {"imageFolder": sl, "every": sl, "fade": sl, "shuffle": sl, "radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
           "scale": v == "model", "pitch": v == "model", "roll": v == "model", "solid": v == "model",
           "videoFolder": v == "video", "sound": v == "video", "tracks": v == "video" or a == "music" or sl, "frame": a == "link", "spawn": a == "portal", "confirm": a == "ha",
-          "poster": sound, "posterLink": sound, "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
+          "poster": sound, "posterLink": sound, "posterFrame": sound, "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
     for k, good in ok.items():
         if not good and setk(k):
             msgs.append(["ignored", zid, k])
@@ -317,6 +317,7 @@ def zone_in(z):
     if sound:
         o["poster"] = z.get("poster")
         o["link"] = z.get("posterLink")
+        o["pframe"] = z.get("posterFrame")
     if v == "mesh":
         o["mesh"] = z.get("mesh")
     if a == "link" and sstr(z.get("linkTitle")):   # 1.13.5 : titre de la page du lien, montre dans la bulle a la place de l'adresse
@@ -543,6 +544,8 @@ def zone_out(o):
             r["poster"] = o["poster"]
         if o.get("link"):
             r["posterLink"] = o["link"]
+        if o.get("pframe"):
+            r["posterFrame"] = True   # 1.13.46 : le lien de la pochette s'ouvre dans la fenetre flottante
     if t != "model" and (o.get("cone") is True or (not isinstance(o.get("cone"), bool) and cone_auto(o))):
         r["cone"] = True   # 1.12.41 : ecrit seulement quand il est vrai (faux = defaut)
     if o.get("showName") and t != "model":
@@ -630,21 +633,37 @@ def clean_zones(zones, profile, msgs=None):
             lk2 = re.sub(r"[\x00-\x1f]", "", str(z.get("link") or "")).strip()[:600]
             if lk2:
                 d["link"] = lk2
-        if t == "cast":   # 1.11.26 : streams = [[label, url], ...] (le label d'abord, "" sans label) ; ancienne forme (urls + labels, ou target seul) lue et convertie ; seule streams est ecrite ; comme core.js (cleanZone)
+            if z.get("pframe") is True and d.get("link"):   # 1.13.46 : le lien de la pochette s'ouvre dans la fenetre flottante ; ecrit seulement s'il est vrai et s'il y a un lien, comme core.js
+                d["pframe"] = True
+        if t == "cast":   # 1.11.26 : streams = [[label, url], ...] (le label d'abord, "" sans label ; 1.13.46 : [label, url, { poster, link, frame }] pour une pochette et un lien propres au flux) ; ancienne forme (urls + labels, ou target seul) lue et convertie ; seule streams est ecrite ; comme core.js (cleanZone)
             if isinstance(z.get("streams"), list):
-                raw = [([s[0], s[1]] if len(s) > 1 else ["", s[0] if s else ""]) if isinstance(s, list) else ["", s] for s in z["streams"]]
+                raw = [([s[0], s[1], s[2] if len(s) > 2 else None] if len(s) > 1 else ["", s[0] if s else ""]) if isinstance(s, list) else ["", s] for s in z["streams"]]
             else:
                 us = z["urls"] if isinstance(z.get("urls"), list) else ([z["target"]] if z.get("target") else [])
                 lb = z["labels"] if isinstance(z.get("labels"), list) else []
                 raw = [[lb[k] if k < len(lb) else "", u] for k, u in enumerate(us)]
             ss = []
-            for lab, v in raw:
+            for item in raw:
+                lab, v, e3 = item[0], item[1], (item[2] if len(item) > 2 else None)
                 if len(ss) >= 500:
                     break
                 u = re.sub(r"[\x00-\x1f]", "", str(v or "")).strip()[:600]
                 if not u:   # une adresse vide retire aussi son label
                     continue
-                ss.append([re.sub(r"[\x00-\x1f]", "", str(lab or "")).strip()[:60], u])
+                st = [re.sub(r"[\x00-\x1f]", "", str(lab or "")).strip()[:60], u]
+                if isinstance(e3, dict):   # 1.13.46 : 3e element facultatif { poster, link, frame } : pochette et lien propres au flux (frame : le lien s'ouvre dans la fenetre flottante) ; ecrit seulement s'il est rempli, comme core.js
+                    xp = re.sub(r"[\x00-\x1f]", "", str(e3.get("poster") or "")).strip()[:600]
+                    xl = re.sub(r"[\x00-\x1f]", "", str(e3.get("link") or "")).strip()[:600]
+                    if xp or xl:
+                        x = {}
+                        if xp:
+                            x["poster"] = xp
+                        if xl:
+                            x["link"] = xl
+                            if e3.get("frame") is True:
+                                x["frame"] = True
+                        st.append(x)
+                ss.append(st)
             if ss:
                 d["streams"] = ss
         if t in ("audio", "video", "image"):   # 1.13.42 : image : diaporama ; 1.11.4 : dossier des pistes et liste facultative (video : 1.12.12) ; ecrits seulement s'ils sont remplis, comme core.js
