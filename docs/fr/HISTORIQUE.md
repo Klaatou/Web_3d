@@ -380,6 +380,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.39 : renvois du manuel : la section « Voix » passe au § 7.67 et « Modération » au § 7.68 (deux sections étaient numérotées 7.60), trois renvois morts corrigés, titre en double de l'étude, nouveau test `tests/renvois.py` ; documents et un test |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.40 : tests seulement : `v41` attend le repli de l'aide jusqu'à 3 s au lieu d'une attente fixe de 350 ms (échec sur le runner du CI, passage #10) |
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.41 : PNG transparent : la couleur cachée des pixels d'alpha 0 est remplacée par celle des pixels opaques voisins (plus de liseré coloré au bord d'une découpe) ; test `image_png_alpha` |
+| 01/12/2026 |  | après 1.13.0 | Lot 1.13.42 : diaporama d'une zone `image` (`imageFolder`, `tracks`, `every`, `fade`, `shuffle`) calé sur l'horloge UTC : même image pour tous les visiteurs ; `--image-list` ; test `image_diaporama` ; `chat_replie` attend le chat au lieu d'une pause fixe |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

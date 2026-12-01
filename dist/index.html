@@ -558,7 +558,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.13.41 (01/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.13.41 (01/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.13.42 (01/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.13.42 (01/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -2694,7 +2694,7 @@ function createViewer(container, cfg0, loader) {
   // et messages [code, id, a, b] ; zoneOut : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zone_in / zone_out (gen_tpl.py).
   // L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
   const ZONE_KEYS = ['id', 'label', 'x', 'y', 'z', 'yaw', 'radius', 'trigger', 'showName', 'private', 'cone', 'shape', 'w', 'h', 'image', 'video', 'videoFolder', 'tracks', 'sound', 'mesh',
-    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle'];
+    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle'];
   const ZONE_VIS = ['image', 'video', 'mesh', 'model'], ZONE_ACT = ['link', 'portal', 'ha', 'radio', 'music'];
   function zoneLegacy(z) { return !!z && typeof z === 'object' && ('type' in z || 'target' in z); }
   function zoneIn(z) {
@@ -2723,11 +2723,12 @@ function createViewer(container, cfg0, loader) {
     if ((v === 'video' || v === 'mesh') && (a === 'radio' || a === 'music')) { msgs.push(['combo', id, v, a]); return { z: null, msgs }; }   // 1.12.36 : un tableau va avec toutes les actions
     if (!a && v !== 'image' && v !== 'video' && v !== 'model') { msgs.push(['empty', id]); return { z: null, msgs }; }
     const sound = a === 'radio' || a === 'music', wh = v === 'image' || v === 'video' || (!v && z.shape === 'board'), deco = v === 'model' && !a;   // 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom)
-    const ok = { radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
-      videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music', frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
+    const sl = v === 'image' && (!a || a === 'link');   // 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
+    const ok = { imageFolder: sl, every: sl, fade: sl, shuffle: sl, radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
+      videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
     for (const k of Object.keys(ok)) if (!ok[k] && set(k)) msgs.push(['ignored', id, k]);
     let t;
-    if (v === 'image' && (!a || a === 'link')) { t = 'image'; o.target = str(z.image); if (a === 'link') { o.link = str(z.link); o.frame = z.frame; } }
+    if (v === 'image' && (!a || a === 'link')) { t = 'image'; o.target = str(z.image); o.folder = z.imageFolder; o.every = z.every; o.fade = z.fade; o.shuffle = z.shuffle; if (a === 'link') { o.link = str(z.link); o.frame = z.frame; } }
     else if (v === 'video') {
       t = 'video'; o.target = str(z.video); o.folder = z.videoFolder; o.sound = z.sound;
       if (a) {   // 1.12.42 : un ecran video avec un lien (titre de la barre), un portail ou une commande (a l'approche)
@@ -2766,7 +2767,7 @@ function createViewer(container, cfg0, loader) {
     if (t !== 'model' && o.radius !== (rng ? 20 : 2)) r.radius = o.radius;
     if ((t === 'url' || t === 'portal' || (t === 'image' && o.link)) && o.trigger && o.trigger !== 'click') r.trigger = o.trigger;
     let w0 = 2.4, h0 = 1.2, wh = false;
-    if (t === 'image') { r.image = o.target; w0 = 1.2; h0 = 0; wh = true; }
+    if (t === 'image') { r.image = o.target; if (o.folder) r.imageFolder = o.folder; if (o.tracks) r.tracks = o.tracks; if (o.every !== undefined && o.every !== 8) r.every = o.every; if (o.fade !== undefined && o.fade !== 1) r.fade = o.fade; if (o.shuffle) r.shuffle = true; w0 = 1.2; h0 = 0; wh = true; }
     else if (t === 'video') { r.video = o.target; if (o.folder) r.videoFolder = o.folder; if (o.tracks) r.tracks = o.tracks; if (o.sound) r.sound = true; h0 = 0; wh = true; }
     else if (o.pic) { r.image = o.pic; w0 = 1.2; h0 = 0; wh = true; }   // 1.12.36
     else if (t === 'model' || o.mdl) { r.model = o.mdl || ''; if (o.mscale !== undefined && o.mscale !== 1) r.scale = o.mscale; if (o.pitch) r.pitch = o.pitch; if (o.roll) r.roll = o.roll; if (o.solid) r.solid = true; }   // 1.12.39
@@ -2842,10 +2843,13 @@ function createViewer(container, cfg0, loader) {
       }
       if (ss.length) o.streams = ss;
     }
-    if (type === 'audio' || vid) {   // 1.11.4 : dossier des pistes (video : 1.12.12, liste a la place du fichier) (sous-dossier de la region) et liste facultative ecrite dans la zone ; ecrits seulement s'ils sont remplis
+    if (type === 'audio' || vid || img) {   // 1.13.42 : image : diaporama ; 1.11.4 : dossier des pistes (video : 1.12.12, liste a la place du fichier) (sous-dossier de la region) et liste facultative ecrite dans la zone ; ecrits seulement s'ils sont remplis
       const fd = String(z.folder || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200);
       if (fd && !fd.split('/').includes('..')) o.folder = fd;
       if (Array.isArray(z.tracks)) { const tk = z.tracks.map(audioName).filter(Boolean).slice(0, 500); if (tk.length) o.tracks = tk; }
+    }
+    if (img && (o.folder || o.tracks)) {   // 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme gen_tpl.py
+      const ev = num(z.every, 8, 1, 3600), fd2 = num(z.fade, 1, 0, 30); if (ev !== 8) o.every = ev; if (fd2 !== 1) o.fade = fd2; if (z.shuffle === true) o.shuffle = true;
     }
     if ((type === 'url' || img || act === 'url') && z.frame === true) o.frame = true;   // 1.12.3 : lien ouvert dans une fenetre flottante de la page au lieu d'un nouvel onglet (1.12.34 : aussi pour le lien d'un tableau image) ; ecrit seulement s'il est vrai, comme gen_tpl.py
     if (type === 'audio' || type === 'cast') {   // 1.12.26 : pochette (image) et lien facultatifs d'une zone radio / musique, montres dans la fenetre Son ; ecrits seulement s'ils sont remplis, comme gen_tpl.py
@@ -2937,8 +2941,8 @@ function createViewer(container, cfg0, loader) {
   // 1.11.4 : pistes d'une zone audio : [{ name, url }] dans l'ordre de la liste. Liste = z.tracks (ecrite dans la zone), sinon <dossier>/playlist.json
   // (tableau de noms ou { "tracks": [...] }, ecrit par glb2html.py --audio-list ou par le viewer). Un site heberge ne peut pas lister un dossier : la liste est un fichier.
   // Dossiers cherches comme les images : <mediaDir>/<folder>/ d'abord, puis <folder>/, a partir du dossier de la region (cfg.imageBase). Refus : Error(cause)
-  async function audioTracks(z) {
-    const cl = s => String(s || '').replace(/^[\\/]+|[\\/]+$/g, '');
+  async function audioTracks(z, listName) {   // 1.13.42 : listName : nom du fichier de liste (diaporama.json pour une zone image), playlist.json par defaut
+    const lst = listName || 'playlist.json', cl = s => String(s || '').replace(/^[\\/]+|[\\/]+$/g, '');
     const md = cl(cfg.mediaDir === undefined ? 'medias' : (cfg.mediaDir || '')), fd = cl(z.folder), sub = fd ? fd + '/' : '';
     const dirs = md ? [md + '/' + sub, sub] : [sub];
     const abs = t => /^([a-z][a-z0-9+.\-]*:|\/)/i.test(t);
@@ -2949,13 +2953,13 @@ function createViewer(container, cfg0, loader) {
     if (!names) {
       if (!fd) throw new Error(tr('core.audio.nofolder'));
       for (const d of dirs) {
-        let r; try { r = await fetch(at(d + 'playlist.json'), { cache: 'no-store' }); } catch (e) { why = String(e && e.message || e); continue; }
+        let r; try { r = await fetch(at(d + lst), { cache: 'no-store' }); } catch (e) { why = String(e && e.message || e); continue; }
         if (!r.ok) { why = 'HTTP ' + r.status; continue; }
         try { const j = await r.json(); names = (Array.isArray(j) ? j : (j && j.tracks)); names = Array.isArray(names) ? names.map(audioName).filter(Boolean) : null; } catch (e) { why = tr('core.audio.badjson'); continue; }
         if (names) { base = d; break; }
         why = tr('core.audio.badjson');
       }
-      if (!names) throw new Error(tr('core.audio.nolist', dirs.map(d => d + 'playlist.json').join(' | '), why));
+      if (!names) throw new Error(tr('core.audio.nolist', dirs.map(d => d + lst).join(' | '), why));
     } else if (names.length) {
       const first = names.find(n => !abs(n));
       if (first) { base = dirs[dirs.length - 1]; for (const d of dirs) if (await head(at(d + first))) { base = d; break; } }
@@ -2968,6 +2972,7 @@ function createViewer(container, cfg0, loader) {
   // et animee a l'ecran), donc la page decode le GIF elle-meme (LZW, palettes, transparence, modes de disposition, entrelacement), garde les images composees et dessine l'image courante dans une
   // texture canvas. Un GIF d'une seule image, ou dont les images decodees depassent 64 Mo, suit le chemin ordinaire (image fixe). animTick (boucle de rendu) change d'image d'apres les durees du
   // fichier, au plus ~15 fois par seconde, pour les plans visibles (dans le champ, au moins 8 px de large, les 8 plus grands) ; rien si l'utilisateur demande moins d'animations (prefers-reduced-motion).
+  const slidePlanes = new Map(); let slideLast = 0;   // 1.13.42 : diaporamas (voir imagePlane)
   const animPlanes = new Map(), animFrustum = new THREE.Frustum(), animM = new THREE.Matrix4(), animP = new THREE.Vector3(); let animLast = 0, animTicks = 0;
   function gifLzw(buf, mcs, n) {   // decompression LZW des indices de palette d'une image GIF
     const clear = 1 << mcs, end = clear + 1, out = new Uint8Array(n), pre = new Int16Array(4096), suf = new Uint8Array(4096), stack = new Uint8Array(4097);
@@ -3033,6 +3038,16 @@ function createViewer(container, cfg0, loader) {
   const gifAnime = u => /^(blob|data):/i.test(u)
     ? fetch(u).then(r => r.blob()).then(b => b.slice(0, 4).arrayBuffer().then(h => String.fromCharCode(...new Uint8Array(h)) === 'GIF8' ? b.arrayBuffer().then(a => decodeGif(new Uint8Array(a), 64 * 1048576)) : null)).catch(() => null)
     : Promise.resolve(null);
+  function slideTick(now) {
+    if (!slidePlanes.size || now - slideLast < 100) return;
+    slideLast = now;
+    camera.updateMatrixWorld(); animM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); animFrustum.setFromProjectionMatrix(animM);
+    for (const [pl, S] of [...slidePlanes]) {
+      let o = pl; while (o.parent) o = o.parent;
+      if (o !== scene) { for (const e of S.tex.values()) if (e.tex) e.tex.dispose(); slidePlanes.delete(pl); continue; }   // zone retiree
+      if (pl.visible && animFrustum.intersectsObject(pl)) S.tick();
+    }
+  }
   function animTick(now) {
     if (!animPlanes.size || now - animLast < 66) return;
     animLast = now;
@@ -3285,6 +3300,7 @@ function createViewer(container, cfg0, loader) {
     backOf(m); m.userData.caption = text; return m;
   }
   function imagePlane(z) {
+    const slide = !!(z.folder || (Array.isArray(z.tracks) && z.tracks.length));   // 1.13.42 : diaporama (voir plus bas)
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true });
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); backOf(pl);
     const hOf = (iw, ih) => z.h > 0 ? z.h : z.w * (iw && ih ? ih / iw : 0.75);
@@ -3298,7 +3314,7 @@ function createViewer(container, cfg0, loader) {
       if (zoneEditor) { mat.map = boardTex(z.label || z.id, tr('core.image.missing', z.target || '-'), z.w, pl.scale.y); mat.needsUpdate = true; } else { pl.visible = false; if (cap) cap.visible = false; imgGone.add(z.id); for (const L of [zoneHit, zoneAll]) for (const o of [pl, pl.userData.bk]) { const k = L.indexOf(o); if (k >= 0) L.splice(k, 1); } }
       dirty = true;
     };
-    if (!z.target || /^\s*(javascript|vbscript):/i.test(z.target)) { absent(); return pl; }
+    if (!slide && (!z.target || /^\s*(javascript|vbscript):/i.test(z.target))) { absent(); return pl; }
     const setTex = (tex, iw, ih, ok) => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
       mat.map = tex; mat.needsUpdate = true;
@@ -3331,15 +3347,15 @@ function createViewer(container, cfg0, loader) {
       const t = new THREE.DataTexture(out, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
       t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
     };
-    const loadTex = (u, tmp, fail, ok) => new THREE.TextureLoader().load(u, tex => {
+    const loadTex = (u, tmp, fail, ok, put) => new THREE.TextureLoader().load(u, tex => {
       if (tmp) URL.revokeObjectURL(u);
       const w = tex.image.width, h = tex.image.height, t2 = bordTransparent(tex); if (t2) tex.dispose();
-      setTex(t2 || tex, w, h, ok);
+      (put || setTex)(t2 || tex, w, h, ok);
     }, undefined, () => { if (tmp) URL.revokeObjectURL(u); (fail || absent)(); });
     // 1.6.15 : un GIF d'au moins deux images est decode par la page et dessine dans un canvas (voir animTick) ; sinon chemin ordinaire
-    const fromUrl = (u, tmp, fail, ok) => gifAnime(u).then(an => {
+    const fromUrl = (u, tmp, fail, ok, put) => (put ? Promise.resolve(null) : gifAnime(u)).then(an => {   // 1.13.42 : diaporama (put) : image fixe, pas de GIF anime
       if (an && an.big) { console.warn(tr('core.image.gifbig', an.big, z.target)); an = null; }
-      if (!an) return loadTex(u, tmp, fail, ok);
+      if (!an) return loadTex(u, tmp, fail, ok, put);
       if (tmp) URL.revokeObjectURL(u);
       const cv = document.createElement('canvas'); cv.width = an.w; cv.height = an.h; an.g = cv.getContext('2d'); an.g.putImageData(an.frames[0].img, 0, 0);
       const tex = new THREE.CanvasTexture(cv); tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
@@ -3348,16 +3364,16 @@ function createViewer(container, cfg0, loader) {
     });
     // image toujours a jour (freshFetch) : une image remplacee sous le meme nom, plus vieille ou plus recente, apparait sans vider le cache du navigateur ;
     // une balise img n'offre aucun reglage de cache, d'ou fetch puis adresse blob: (liberee apres chargement par fromUrl)
-    const fresh = (cand, fail, ok) => {
+    const fresh = (cand, fail, ok, put) => {
       const u = imageUrl(cand);
-      if (!u || /^(data|blob):/i.test(u)) return fromUrl(u, false, fail, ok);
+      if (!u || /^(data|blob):/i.test(u)) return fromUrl(u, false, fail, ok, put);
       freshFetch(u).then(
-        r => r.ok ? r.blob().then(b => fromUrl(URL.createObjectURL(b), true, fail, ok), () => fail()) : fail(),
-        () => fromUrl(u, false, fail, ok));   // fetch impossible (autre site sans CORS, file://) : chargement direct, comme avant
+        r => r.ok ? r.blob().then(b => fromUrl(URL.createObjectURL(b), true, fail, ok, put), () => fail()) : fail(),
+        () => fromUrl(u, false, fail, ok, put));   // fetch impossible (autre site sans CORS, file://) : chargement direct, comme avant
     };
-    const loadCand = (cand, fail, ok) => {
-      if (imageResolver) Promise.resolve().then(() => imageResolver(cand)).then(u => u ? fromUrl(u, true, fail, ok) : fresh(cand, fail, ok), () => fresh(cand, fail, ok));
-      else fresh(cand, fail, ok);
+    const loadCand = (cand, fail, ok, put) => {
+      if (imageResolver) Promise.resolve().then(() => imageResolver(cand)).then(u => u ? fromUrl(u, true, fail, ok, put) : fresh(cand, fail, ok, put), () => fresh(cand, fail, ok, put));
+      else fresh(cand, fail, ok, put);
     };
     // titre : premiere ligne non vide de <nom>.txt s'il existe (a cote de l'image), qui remplace le texte apres le premier tiret du nom de fichier
     const setCap = txt => {
@@ -3379,6 +3395,55 @@ function createViewer(container, cfg0, loader) {
       };
       next(names);
     };
+    // 1.13.42 : diaporama (zone image avec folder / tracks). Tout se deduit de l'horloge UTC du visiteur : image n = floor(heure / every) modulo le nombre d'images, fondu sur les `fade`
+    // dernieres secondes de chaque image. Aucun serveur, aucune position : deux visiteurs voient la meme image au meme instant, a l'ecart de leurs horloges pres. Ordre melange (shuffle)
+    // determine par l'identifiant de la zone, donc le meme pour tous. Seules l'image courante et la suivante sont chargees (les autres sont liberees) ; un plan hors du champ ne travaille pas.
+    if (slide) {
+      const m2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const pl2 = new THREE.Mesh(pl.geometry, m2); pl2.position.z = 0.002; pl2.visible = false; pl.add(pl2);
+      const every = z.every || 8, fade = Math.min(z.fade === undefined ? 1 : z.fade, every), S = { items: null, order: [], tex: new Map(), shown: -1 };
+      mat.visible = false; dg.slide = true;
+      const setSlideCap = txt => {
+        txt = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        if (txt === dg.cap) return;
+        if (cap) { if (cap.parent) cap.parent.remove(cap); cap.geometry.dispose(); cap.material.map.dispose(); cap.material.dispose(); cap = null; }
+        dg.cap = txt; dg.src = txt ? 'name' : '';
+        if (txt) { cap = captionPlane(txt, z.w); cap.visible = pl.visible; pl.userData.cap = cap; if (pl.parent && pl.parent.parent) pl.parent.add(cap); } else delete pl.userData.cap;
+        place(); dirty = true;
+      };
+      const load = k => {
+        if (S.tex.has(k)) return;
+        const e = { st: 'load' }; S.tex.set(k, e);
+        loadCand(S.items[k].url, () => { e.st = 'fail'; }, null, (tex, w, h) => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; e.tex = tex; e.w = w; e.h = h; e.st = 'ok'; dirty = true; });
+      };
+      S.tick = () => {
+        const n = S.order.length; if (!n) return;
+        const T = Date.now() / 1000, slot = Math.floor(T / every), ph = T - slot * every, ci = S.order[slot % n], ni = S.order[(slot + 1) % n];
+        load(ci); if (ni !== ci) load(ni);
+        for (const [k, e] of [...S.tex]) if (k !== ci && k !== ni && k !== S.shown && e.st !== 'load') { if (e.tex) e.tex.dispose(); S.tex.delete(k); }
+        const c = S.tex.get(ci);
+        if (c.st === 'ok' && S.shown !== ci) {
+          mat.map = c.tex; mat.visible = true; mat.needsUpdate = true; pl.scale.y = hOf(c.w, c.h); imgH.set(z.id, pl.scale.y); place();
+          S.shown = ci; dg.loaded = S.items[ci].name; setSlideCap(imageCaption(S.items[ci].name)); dirty = true;
+        }
+        const nx = ni !== ci ? S.tex.get(ni) : null, b = fade > 0 && ph > every - fade ? (ph - (every - fade)) / fade : 0;
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (b > 0 && nx && nx.st === 'ok' && S.shown === ci && !reduce) {
+          if (m2.map !== nx.tex) { m2.map = nx.tex; m2.needsUpdate = true; }
+          pl2.scale.y = hOf(nx.w, nx.h) / pl.scale.y; m2.opacity = b; pl2.visible = true; dirty = true;
+        } else if (pl2.visible) { pl2.visible = false; dirty = true; }
+      };
+      audioTracks(z, 'diaporama.json').then(l => {
+        const n = l.length, o = l.map((_, i) => i); S.items = l;
+        if (z.shuffle) {   // melange de Fisher-Yates, graine = identifiant de la zone et nombre d'images (mulberry32) : meme ordre chez tous les visiteurs
+          let s = 0; for (const ch of String(z.id) + ':' + n) s = (Math.imul(s, 31) + ch.charCodeAt(0)) | 0;
+          const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+          for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const q = o[i]; o[i] = o[j]; o[j] = q; }
+        }
+        S.order = o; slidePlanes.set(pl, S); S.tick();
+      }, e => { console.warn(String(e && e.message || e)); absent(); });
+      return pl;
+    }
     const tz = String(z.target).trim(), bare = !/^([a-z][a-z0-9+.\-]*:|\/)/i.test(tz), hasExt = /\.[A-Za-z0-9]{2,5}$/.test(tz), stem = tz.replace(/\.[A-Za-z0-9]{2,5}$/, '');
     // sous-dossier des medias de la region (cle facultative mediaDir de la config : « medias » par defaut, vide = aucun) : cherche dedans d'abord, puis dans le dossier de la region
     const md = String(cfg.mediaDir === undefined ? 'medias' : (cfg.mediaDir || '')).replace(/^[\\/]+|[\\/]+$/g, ''), dirs = md ? [md + '/', ''] : [''];
@@ -3836,6 +3901,7 @@ function createViewer(container, cfg0, loader) {
     presenceTick(dt, performance.now());
     landingTick(performance.now());
     animTick(performance.now());
+    slideTick(performance.now());
     videoTick(performance.now());
     mediaTick(performance.now());
     modelTick(performance.now());
@@ -5022,7 +5088,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.13.41 (01/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.13.42 (01/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

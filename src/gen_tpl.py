@@ -186,6 +186,7 @@ def _slug(s):
 
 
 VIDEO_EXTS = (".mp4", ".webm", ".m4v", ".ogv")   # 1.12.12 : fichiers video gardes par --video-list
+IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif")   # 1.13.42 : fichiers image gardes par --image-list
 AUDIO_EXTS = (".mp3", ".ogg", ".oga", ".opus", ".wav", ".m4a", ".aac", ".flac", ".weba", ".webm")   # 1.11.4 : fichiers son gardes par --audio-list
 
 
@@ -204,7 +205,7 @@ def audio_name(s):
 # et messages [code, id, a, b] ; zone_out : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zoneIn / zoneOut (core.js).
 # L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
 ZONE_KEYS = ("id", "label", "x", "y", "z", "yaw", "radius", "trigger", "showName", "private", "cone", "shape", "w", "h", "image", "video", "videoFolder", "tracks", "sound", "mesh",
-             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle")
+             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle")
 ZONE_VIS = ("image", "video", "mesh", "model")
 ZONE_ACT = ("link", "portal", "ha", "radio", "music")
 
@@ -257,9 +258,10 @@ def zone_in(z):
     sound = a in ("radio", "music")
     wh = v in ("image", "video") or (not v and z.get("shape") == "board")
     deco = v == "model" and not a   # 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom)
-    ok = {"radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
+    sl = v == "image" and (not a or a == "link")   # 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
+    ok = {"imageFolder": sl, "every": sl, "fade": sl, "shuffle": sl, "radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
           "scale": v == "model", "pitch": v == "model", "roll": v == "model", "solid": v == "model",
-          "videoFolder": v == "video", "sound": v == "video", "tracks": v == "video" or a == "music", "frame": a == "link", "spawn": a == "portal", "confirm": a == "ha",
+          "videoFolder": v == "video", "sound": v == "video", "tracks": v == "video" or a == "music" or sl, "frame": a == "link", "spawn": a == "portal", "confirm": a == "ha",
           "poster": sound, "posterLink": sound, "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
     for k, good in ok.items():
         if not good and setk(k):
@@ -267,6 +269,10 @@ def zone_in(z):
     if v == "image" and (not a or a == "link"):
         t = "image"
         o["target"] = sstr(z.get("image"))
+        o["folder"] = z.get("imageFolder")
+        o["every"] = z.get("every")
+        o["fade"] = z.get("fade")
+        o["shuffle"] = z.get("shuffle")
         if a == "link":
             o["link"] = sstr(z.get("link"))
             o["frame"] = z.get("frame")
@@ -454,6 +460,16 @@ def zone_out(o):
     w0, h0, wh = 2.4, 1.2, False
     if t == "image":
         r["image"] = o.get("target")
+        if o.get("folder"):
+            r["imageFolder"] = o["folder"]
+        if o.get("tracks"):
+            r["tracks"] = o["tracks"]
+        if o.get("every") is not None and o.get("every") != 8:
+            r["every"] = o["every"]
+        if o.get("fade") is not None and o.get("fade") != 1:
+            r["fade"] = o["fade"]
+        if o.get("shuffle"):
+            r["shuffle"] = True
         w0, h0, wh = 1.2, 0, True
     elif t == "video":
         r["video"] = o.get("target")
@@ -631,7 +647,7 @@ def clean_zones(zones, profile, msgs=None):
                 ss.append([re.sub(r"[\x00-\x1f]", "", str(lab or "")).strip()[:60], u])
             if ss:
                 d["streams"] = ss
-        if t in ("audio", "video"):   # 1.11.4 : dossier des pistes et liste facultative (video : 1.12.12) ; ecrits seulement s'ils sont remplis, comme core.js
+        if t in ("audio", "video", "image"):   # 1.13.42 : image : diaporama ; 1.11.4 : dossier des pistes et liste facultative (video : 1.12.12) ; ecrits seulement s'ils sont remplis, comme core.js
             fd = re.sub(r"[\x00-\x1f]", "", str(z.get("folder") or "")).replace("\\", "/").strip("/").strip()[:200]
             if fd and ".." not in fd.split("/"):
                 d["folder"] = fd
@@ -639,6 +655,14 @@ def clean_zones(zones, profile, msgs=None):
                 tk = [x for x in (audio_name(s) for s in z["tracks"]) if x][:500]
                 if tk:
                     d["tracks"] = tk
+        if t == "image" and (d.get("folder") or d.get("tracks")):   # 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme core.js
+            ev, fd2 = num(z.get("every"), 8, 1, 3600), num(z.get("fade"), 1, 0, 30)
+            if ev != 8:
+                d["every"] = ev
+            if fd2 != 1:
+                d["fade"] = fd2
+            if z.get("shuffle") is True:
+                d["shuffle"] = True
         if t == "video" and z.get("sound") is True:   # 1.12.9 : ecran video avec son (muet par defaut) ; ecrit seulement s'il est vrai, comme core.js
             d["sound"] = True
         if act:   # 1.12.42 : ecrits seulement s'il y a une action ; portail et commande : declenchement a l'approche
@@ -1054,7 +1078,7 @@ SCAN_SKIP = {"lib", "_bak", "node_modules"}
 SCAN_IMG = (".jpg", ".jpeg", ".png", ".webp")
 
 
-def audio_list(folder, dry, exts=None, video=False):
+def audio_list(folder, dry, exts=None, video=False, none=None, nom="playlist.json"):
     """1.11.4 --audio-list : ecrit FOLDER/playlist.json, les fichiers son du dossier (pas des sous-dossiers) par ordre alphabetique sans tenir compte
     des majuscules, les nombres compares comme des nombres (2-x avant 10-x). Un site heberge ne peut pas lister un dossier : la page lit ce fichier.
     Ne touche ni a la page ni aux zones. Avec --dry-run : affiche sans ecrire."""
@@ -1067,8 +1091,8 @@ def audio_list(folder, dry, exts=None, video=False):
     for i, n in enumerate(names, 1):
         print(f"  {i:3d}. {n}")
     if not names:
-        print(_tr("py.glb2html.video.none" if video else "py.glb2html.audio.none", folder, " ".join(exts)), file=sys.stderr)
-    dest = folder / "playlist.json"
+        print(_tr(none or ("py.glb2html.video.none" if video else "py.glb2html.audio.none"), folder, " ".join(exts)), file=sys.stderr)
+    dest = folder / nom
     texte = json.dumps({"tracks": names}, ensure_ascii=False, indent=2) + "\n"
     if dry:
         print(_tr("py.glb2html.audio.dry", len(names), dest))
@@ -2206,6 +2230,7 @@ def main():
     ap.add_argument("--register", help=_tr("py.glb2html.fichier_regions_json_a_mettre_a"))
     ap.add_argument("--scan-sites", metavar="FOLDER", help=_tr("py.glb2html.scan.help"))
     ap.add_argument("--video-list", metavar="FOLDER", help=_tr("py.glb2html.video.help"))   # 1.12.12 : playlist.json d'un dossier de videos (ecrans video)
+    ap.add_argument("--image-list", metavar="FOLDER", help=_tr("py.glb2html.image.help"))   # 1.13.42 : playlist.json d'un dossier d'images (diaporama d'une zone image)
     ap.add_argument("--audio-list", metavar="FOLDER", help=_tr("py.glb2html.audio.help"))   # 1.11.4 : playlist.json d'un dossier de sons (zones audio)
     ap.add_argument("--dry-run", action="store_true", help=_tr("py.glb2html.scan.dryhelp"))
     ap.add_argument("--prune-missing", action="store_true", help=_tr("py.glb2html.scan.prunehelp"))
@@ -2468,6 +2493,9 @@ def main():
         sys.exit(0 if ok else 1)
     if a.video_list and not a.input:   # 1.12.12 : liste de lecture d'un dossier de videos (ecrans video)
         audio_list(a.video_list, a.dry_run, VIDEO_EXTS, True)
+        sys.exit(0)
+    if a.image_list and not a.input:   # 1.13.42 : liste d'un dossier d'images (diaporama)
+        audio_list(a.image_list, a.dry_run, IMAGE_EXTS, False, "py.glb2html.image.none", "diaporama.json")
         sys.exit(0)
     if a.audio_list and not a.input:   # 1.11.4 : liste de lecture d'un dossier de sons (zones audio)
         audio_list(a.audio_list, a.dry_run)

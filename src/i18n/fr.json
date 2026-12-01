@@ -1680,6 +1680,8 @@
  "viewer.zf.video.writtenempty": "Aucun fichier vidéo : liste vide écrite dans {0}",
  "py.glb2html.video.help": "dossier de fichiers vidéo (mp4, webm, m4v, ogv) : écrit FOLDER/playlist.json, la liste de lecture d'un écran vidéo, par ordre alphabétique (nombres comparés comme des nombres)",
  "py.glb2html.video.none": "[AVERTISSEMENT] aucun fichier vidéo dans {0} (extensions : {1}) : liste vide",
+ "py.glb2html.image.help": "dossier d'images (jpg, jpeg, png, webp, gif, avif) : écrit FOLDER/diaporama.json, la liste d'un diaporama (zone image avec imageFolder), par ordre alphabétique (nombres comparés comme des nombres)",
+ "py.glb2html.image.none": "[AVERTISSEMENT] aucune image dans {0} (extensions : {1}) : liste vide",
  "viewer.zf.r.video": "Portée (m) : la vidéo joue quand tu es à portée",
  "viewer.zf.audio.nofolder": "Écris d'abord le nom du dossier des pistes",
  "viewer.zf.audio.nodir": "Dossier « {0} » introuvable dans « {1} » (ni dans le sous-dossier des médias, ni à côté du fichier)",

@@ -45,7 +45,10 @@ async def main():
         try:
             o = await Onglet(br).ouvrir(base_url, init=STUB + DANA)
             await o.attendre("window.__viewer.walking && window.__viewer.getPresence().state === 'online'", 40)
-            await o.pg.wait_for_timeout(1200)
+            try:
+                await o.attendre(visible, 5)   # la page remet le chat a jour toutes les secondes (setInterval) : sur un runner lent, 1,2 s fixes ne suffisent pas
+            except Exception:
+                pass
             rapport(await o.ev(visible), "chat déplié par défaut")
             await o.pg.keyboard.press("b")
             rapport(await o.ev(cache) and await o.ev(stock) == "1", "B : chat replié et mémorisé", (await o.ev(cache), await o.ev(stock)))

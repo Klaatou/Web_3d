@@ -99,6 +99,8 @@ CAS = [
     dict(id="vport", video="v.mp4", portal="", spawn="arr", actionRadius=4, **P),                        # ecran video + portail
     dict(id="vha", video="v.mp4", ha="http://exemple.invalid/api", confirm=True, **P),                   # ecran video + commande
     dict(id="vign", video="v.mp4", link="a.html", trigger="enter", actionRadius=3, cone=True, **P),      # trigger, actionRadius et cone ignores
+    dict(id="diapo", image="", imageFolder="d", tracks=["a.png", "../x.png", "b.png"], every=12, fade=0.5, shuffle=True, w=2, **P),   # diaporama (1.13.42)
+    dict(id="diapo2", image="", imageFolder="d", every=8, fade=1, **P),                                   # valeurs par defaut : rien d'ecrit
     dict(id="combo3", mesh="porte", radio=["https://exemple.invalid/r"], **P),
     dict(id="posa", link="a.html", pos=[120, 25.5, -80]),                                               # pos remplace x, y, z
     dict(id="posb", link="a.html", pos=[1, 2, 3], x=9, y=9, z=9),                                       # pos et x, y, z : pos gagne, message
@@ -193,6 +195,12 @@ async def main():
             and vh["act"] == "ha" and vh["atarget"] == "http://exemple.invalid/api" and vh["confirm"] is True and vh["trigger"] == "enter" and vh["aradius"] == 2
             and vg["act"] == "url" and vg["trigger"] == "click" and "aradius" not in vg and "cone" not in vg,
             "Python : ecran video + lien / portail / commande : action gardee, portail et commande a l'approche (2 m par defaut), lien en clic", (vl, vp, vh, vg))
+    d1, d2 = t["diapo"], t["diapo2"]; o1, o2 = g.zone_out(d1), g.zone_out(d2)
+    rapport(d1["type"] == "image" and d1["target"] == "" and d1["folder"] == "d" and d1["tracks"] == ["a.png", "b.png"] and d1["every"] == 12 and d1["fade"] == 0.5 and d1["shuffle"] is True
+            and d2["folder"] == "d" and "every" not in d2 and "fade" not in d2 and "shuffle" not in d2
+            and o1.get("imageFolder") == "d" and o1.get("tracks") == ["a.png", "b.png"] and o1.get("every") == 12 and o1.get("fade") == 0.5 and o1.get("shuffle") is True
+            and o2.get("imageFolder") == "d" and "every" not in o2 and "fade" not in o2 and "shuffle" not in o2 and "tracks" not in o2,
+            "Python : diaporama (imageFolder, tracks, every, fade, shuffle) : lu, nettoye, ecrit seulement s'il differe des valeurs par defaut", (d1, d2, o1, o2))
     ign = sorted(m[2] for m in msgs if m[:2] == ["ignored", "vign"])
     rapport(ign == ["actionRadius", "cone", "trigger"], "Python : ecran video + lien : trigger, cone et actionRadius signales comme ignores", ign)
     ol, op, oh = g.zone_out(vl), g.zone_out(vp), g.zone_out(vh)

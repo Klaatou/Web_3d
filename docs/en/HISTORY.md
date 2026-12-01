@@ -380,6 +380,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.39: manual cross-references: the "Voice" section becomes § 7.67 and "Moderation" § 7.68 (two sections were numbered 7.60), three dead references fixed, duplicate title in the study, new test `tests/renvois.py`; documents and a test |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.40: tests only: `v41` waits for the help window to fold for up to 3 s instead of a fixed 350 ms wait (failed on the CI runner, run #10) |
 | 01/12/2026 |  | after 1.13.0 | Batch 1.13.41: transparent PNG: the hidden colour of alpha-0 pixels is replaced by that of the neighbouring opaque pixels (no more coloured fringe around a cut-out); test `image_png_alpha` |
+| 01/12/2026 |  | after 1.13.0 | Batch 1.13.42: slideshow of an `image` zone (`imageFolder`, `tracks`, `every`, `fade`, `shuffle`) driven by the UTC clock: same image for every visitor; `--image-list`; `image_diaporama` test; `chat_replie` waits for the chat instead of a fixed pause |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

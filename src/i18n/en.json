@@ -1680,6 +1680,8 @@
  "viewer.zf.video.writtenempty": "No video file: empty list written to {0}",
  "py.glb2html.video.help": "folder of video files (mp4, webm, m4v, ogv): writes FOLDER/playlist.json, the playlist of a video screen, in alphabetical order (numbers compared as numbers)",
  "py.glb2html.video.none": "[WARNING] no video file in {0} (extensions: {1}): empty list",
+ "py.glb2html.image.help": "folder of images (jpg, jpeg, png, webp, gif, avif): writes FOLDER/diaporama.json, the list of a slideshow (image zone with imageFolder), in alphabetical order (numbers compared as numbers)",
+ "py.glb2html.image.none": "[WARNING] no image in {0} (extensions: {1}): empty list",
  "viewer.zf.r.video": "Range (m): the video plays when you are within range",
  "viewer.zf.audio.nofolder": "First write the name of the tracks folder",
  "viewer.zf.audio.nodir": "Folder \"{0}\" not found in \"{1}\" (neither in the media sub-folder nor next to the file)",

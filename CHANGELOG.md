@@ -6,6 +6,18 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 01/12/2026: slideshow of an `image` zone (batch 1.13.42)
+
+- **Asked** by Klaatou: cycle through the images of a folder (`./medias/1`) on a picture frame, with the same display, in the same sequence, for every visitor, wherever they stand.
+- **Zones file format**: `{ "image": "", "imageFolder": "1", "every": 8, "fade": 1, "shuffle": false }`; `tracks` (list of names) optional, otherwise `DOSSIER/diaporama.json` (same lookup as `audio` and `video` zones: `medias/DOSSIER/` then `DOSSIER/`). Defaults: 8 s per image, 1 s fade, list order; `every` 1 to 3600, `fade` 0 to 30 (capped at `every`). Internal (old) format: `folder`, `tracks`, `every`, `fade`, `shuffle` on an `image` zone.
+- **Synchronisation** (`src/core.js`, `imagePlane`, `slideTick`): the image shown comes from the visitor's UTC clock: number = integer part of (time / `every`) modulo the number of images; the fade takes the last `fade` seconds. No server, no position: two visitors see the same image at the same instant, give or take the difference between their clocks (a clock a few seconds off shifts by as much). `shuffle`: shuffled order set by the zone id and the number of images, so the same for everyone.
+- **Loading**: only the current and the next image are loaded, the others are released; a frame outside the camera's field does no work. Caption: text after the first hyphen of the file name (no `NOM.txt` file in a slideshow). GIFs are shown still there (first frame). The edge of transparent PNGs is handled as in 1.13.41. With `prefers-reduced-motion`, no fade.
+- **`--image-list FOLDER`** (`glb2html.py`): writes `FOLDER/diaporama.json` with the images of the folder (jpg, jpeg, png, webp, gif, avif), natural order.
+- **Mirrors**: `zone_in` / `zone_out` / `clean_zones` (Python) and `zoneIn` / `zoneOut` / `cleanZone` (JavaScript); `zones_unifiees` and `zone_video_liste` check that both sides agree (the latter expected an image to have neither `folder` nor `tracks`, which is no longer true).
+- **Tried here**: new test `tests/image_diaporama.py` (six plain images, `Date.now` driven): colour at the centre for the six images and the return to the first, for two visitors standing differently; fade at mid-way; shuffled order the same for both; only two images requested at start; caption; `--image-list`. The other way round, an index that depends on the visitor's position makes the test fail.
+- **Also**: `chat_replie` (failed in run #13 on the runner: "chat déplié par défaut") read the state after a fixed 1.2 s pause while the page refreshes the block every second; it now waits for the chat for up to 5 s. Same family as `v41` (1.13.40).
+- **Not yet**: slideshow fields in the viewer's zone editor; manual pages (after Klaatou's approval).
+
 ### 01/12/2026: transparent PNG: no more coloured fringe at the edge (batch 1.13.41)
 
 - **Found**: an image with a transparent background (`image` zone) showed a fringe at the border between its transparent and opaque parts. Cause: the hidden colour of alpha-0 pixels (red, white, black depending on the drawing software) was mixed with that of the neighbouring pixels by the graphics card's linear filtering.

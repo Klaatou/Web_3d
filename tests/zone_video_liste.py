@@ -147,7 +147,7 @@ async def main():
             await pg.evaluate("(l) => window.__v.setZones(l)", test)
             js = await pg.evaluate("window.__v.getZones()"); py = g2h.clean_zones(test, "private")
             rapport(js == py, "JavaScript (cleanZone) et Python (clean_zones) : meme resultat pour folder et tracks d'un ecran", (js, py))
-            rapport(js[0].get("folder") == "clips/x" and js[0].get("tracks") == ["1-a.webm", "sub/2.webm", "http://h.invalid/c.webm"] and "folder" not in js[1] and "tracks" not in js[1] and "folder" not in js[3], "folder nettoye, tracks filtrees (pas de .., pas de javascript:), rien de tout cela sur une image", js)
+            rapport(js[0].get("folder") == "clips/x" and js[0].get("tracks") == ["1-a.webm", "sub/2.webm", "http://h.invalid/c.webm"] and "folder" not in js[1] and "tracks" not in js[1] and js[3].get("folder") == "nope" and js[3].get("tracks") == ["a"], "folder nettoye, tracks filtrees (pas de .., pas de javascript:) ; une image les garde aussi (diaporama, 1.13.42)", js)
             await pg.evaluate("(l) => window.__v.setZones(l)", zones()); await pg.wait_for_timeout(300)
 
             # son d'une liste (1.12.14) : apres chaque changement de piste (fin de piste, suivante, precedente) l'ecran a son redevient audible tout de suite, il ne retombe pas en muet

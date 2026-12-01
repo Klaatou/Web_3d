@@ -7,6 +7,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## Non publié (après la 1.13.0)
 
 
+### 01/12/2026 : diaporama d'une zone `image` (lot 1.13.42)
+
+- **Demandé** par Klaatou : faire défiler les images d'un dossier (`./medias/1`) sur un tableau, avec le même affichage, dans la même séquence, pour tous les visiteurs, quelle que soit leur position.
+- **Format de fichier de zones** : `{ "image": "", "imageFolder": "1", "every": 8, "fade": 1, "shuffle": false }` ; `tracks` (liste de noms) facultatif, sinon `DOSSIER/diaporama.json` (même recherche que les zones `audio` et `video` : `medias/DOSSIER/` puis `DOSSIER/`). Valeurs par défaut : 8 s par image, fondu de 1 s, ordre de la liste ; `every` 1 à 3600, `fade` 0 à 30 (plafonné à `every`). Ancien format interne : `folder`, `tracks`, `every`, `fade`, `shuffle` sur une zone `image`.
+- **Synchronisation** (`src/core.js`, `imagePlane`, `slideTick`) : l'image affichée se déduit de l'horloge UTC du visiteur : numéro = partie entière de (heure / `every`) modulo le nombre d'images ; le fondu occupe les `fade` dernières secondes. Aucun serveur, aucune position : deux visiteurs voient la même image au même instant, à l'écart de leurs horloges près (une horloge mal réglée de quelques secondes décale d'autant). `shuffle` : ordre mélangé déterminé par l'identifiant de la zone et le nombre d'images, donc identique pour tous.
+- **Chargement** : seules l'image courante et la suivante sont chargées, les autres sont libérées ; un tableau hors du champ de la caméra ne travaille pas. Titre : texte après le premier tiret du nom de fichier (pas de fichier `NOM.txt` en diaporama). Les GIF y sont affichés fixes (première image). Le bord des PNG transparents est traité comme en 1.13.41. Avec `prefers-reduced-motion`, pas de fondu.
+- **`--image-list FOLDER`** (`glb2html.py`) : écrit `FOLDER/diaporama.json` avec les images du dossier (jpg, jpeg, png, webp, gif, avif), ordre naturel.
+- **Miroirs** : `zone_in` / `zone_out` / `clean_zones` (Python) et `zoneIn` / `zoneOut` / `cleanZone` (JavaScript) ; `zones_unifiees` et `zone_video_liste` vérifient l'identité des deux côtés (ce dernier attendait qu'une image n'ait ni `folder` ni `tracks`, ce n'est plus vrai).
+- **Essayé ici** : nouveau test `tests/image_diaporama.py` (six images unies, `Date.now` piloté) : couleur au centre pour les six images et le retour à la première, chez deux visiteurs placés différemment ; fondu à mi-parcours ; ordre mélangé identique chez les deux ; deux images seulement demandées au départ ; titre ; `--image-list`. Dans l'autre sens, un index qui dépend de la position du visiteur fait échouer le test.
+- **Aussi** : `chat_replie` (échec du passage #13 sur le runner : « chat déplié par défaut ») lisait l'état après une pause fixe de 1,2 s alors que la page remet le bloc à jour toutes les secondes ; il attend maintenant le chat jusqu'à 5 s. Même famille que `v41` (1.13.40).
+- **Pas encore** : champs du diaporama dans l'éditeur de zones du viewer ; pages du manuel (après validation de Klaatou).
+
 ### 01/12/2026 : PNG transparent : plus de liseré coloré au bord (lot 1.13.41)
 
 - **Constaté** : une image à fond transparent (zone `image`) montrait un liseré à la frontière entre la partie transparente et la partie opaque. Cause : la couleur cachée des pixels d'alpha 0 (rouge, blanc, noir selon le logiciel de dessin) était mélangée à celle des pixels voisins par le filtrage linéaire de la carte graphique.
