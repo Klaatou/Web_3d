@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: tooltip on the stream lists, stream address in the Sound window (batch 1.13.59)
+
+- **Klaatou's request**: (1) the "Stream / Title / Distance / Box / List" tooltip only showed when hovering the "Radio: ..." line, not the stream choice list; (2) as the last line of the description, next to the cover, the address of the stream being played, clickable, opened in a floating window.
+- **Cause of (1)**: `radioTip` put the tooltip on the line alone (`lrd.title`, `lrdS.title`); the lists `rsSel` and `rsSelS` are separate elements outside the line. **Done**: `show()` puts the same text on every stream list (State and Sound windows), updated with the line.
+- **Done for (2)**: `#soundPosterLink`, an underlined link (colour carries nothing), cut with "...", full address and stream name in the tooltip; last line of the right column (`#soundPosterTxt`, which holds the description). It follows the stream being played without reloading the cover, goes with the cover or the description (never alone) and folds with them. A click opens the floating window (one per stream); if the frame is refused (`http` from `https`, `hop:`, same origin as the page): new tab; Ctrl, Shift, Alt or middle click are left to the browser. **The cover does not change**: its link stays the stream's 3rd element (`link`).
+- **Sound**: the iframe opened on a stream address is marked (`data-stream`); while it is open, the page radio and music are silent (`srcFrameOn`), as with a YouTube window; a gesture on a source (choosing a stream, ticking a box) closes that window (the page cannot stop it, the stream would play twice). The line reads "sound muted: N key or floating window" (instead of "YouTube window").
+- **Tried here**: `tests/radio_flux_lien.py` (new, fails on the old code); `radio_desc`, `radio_compte`, `radio_flux`, `radio_pochette`, `zone_pochette`, `fenetre_son`, `zone_frame`, `arbitrage_son` (expected text adapted), `bulle_radio`, `i18n`, `v36_lang`. Not tried: Edge, Windows, **real playback of an Icecast stream in the floating window** (the test serves a WAV file from another origin).
+- **Files**: `src/template.html`, `src/i18n/fr.json`, `src/i18n/en.json` (key `page.sound.stream.open`, text of `page.radio.muted` and `page.music.muted`), `tests/radio_flux_lien.py`, `tests/arbitrage_son.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`; `dist\` rebuilt.
+
 ### 02/12/2026: the private message question keeps "Oui" and "Non" on the same line (batch 1.13.58)
 
 - **Finding by Klaatou** (screenshot): in "Écrire un message privé à Klaatou ?", "Non" wrapped under "Oui".

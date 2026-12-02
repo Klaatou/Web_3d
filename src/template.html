@@ -186,7 +186,10 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #soundInfo #soundPoster[role=button]{cursor:pointer}
 #soundInfo #soundPosterRow{display:flex;align-items:flex-start;gap:6px}   /* 1.13.50 : la pochette et son bouton de repli (a sa droite, en haut) */
 #soundInfo #soundPosterRow #soundPosterFold{margin:2px 0 0 0}
-#soundInfo #soundPosterDesc{flex:1 1 0;min-width:0;margin:2px 0 4px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.35}   /* 1.13.56 : description du flux, a droite de la pochette (retours a la ligne gardes) */
+#soundInfo #soundPosterTxt{flex:1 1 0;min-width:0}   /* 1.13.59 : colonne a droite de la pochette : la description, puis l'adresse du flux */
+#soundInfo #soundPosterDesc{margin:2px 0 4px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.35}   /* 1.13.56 : description du flux, a droite de la pochette (retours a la ligne gardes) */
+#soundInfo #soundPosterLink{display:block;margin:2px 0 4px;color:#000;text-decoration:underline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}   /* 1.13.59 : adresse du flux ecoute, derniere ligne (soulignee : le lien ne tient pas a la couleur) */
+#soundInfo #soundPosterLink:focus-visible{outline:2px solid #000;outline-offset:2px}
 #soundInfo #soundPosterFold.inLine{margin:0 5px 0 0;vertical-align:middle}   /* replie : le bouton passe sur la ligne de la case de lecture, ou (inSel) a gauche du choix du flux */
 #soundInfo #soundPosterFold.inSel + select{max-width:calc(100% - 32px);vertical-align:middle}
 #soundInfo #soundPoster[role=button]:focus-visible{outline:2px solid #000;outline-offset:2px}
@@ -475,6 +478,7 @@ async function copyText(text, field) {
   return false;
 }
 window.__viewer = viewer;
+let zoneFrameClose = () => {};   // 1.13.59 : ferme la fenetre flottante (frameClose) ; srcPref s'en sert quand elle joue le flux de la radio
 let zoneFrame = () => false;   // 1.13.46 : fenetre flottante des zones (frameOpen, definie avec les zones) : la pochette de la fenetre Son s'en sert quand son lien a frame
 if ((C.zones || []).length || C.zonesLive) {
   let ZS = viewer.setZones(C.zones || [], { editor: false });
@@ -552,7 +556,7 @@ if ((C.zones || []).length || C.zonesLive) {
     toast(tr('page.zone.opening', label));
     return true;
   };
-  zoneFrame = frameOpen;
+  zoneFrame = frameOpen; zoneFrameClose = frameClose;
   viewer.onZone = (z, how) => {
     const label = viewer.zoneLabel(z) || z.id;
     if (z.type === 'portal') {
@@ -839,7 +843,7 @@ let radioTxt = () => {}, musicTxt = () => {}, radioTip = () => {}, musicTip = ()
 // 1.12.21 : etat commun des sources sonores des zones (radio, musique, ecrans video) : mute = coupure des trois (touche N, bouton de la fenetre Son) ; pref = source choisie par le visiteur (flux, piste, clic sur un ecran),
 // prioritaire tant que sa zone est a portee ; win = la source qui parle (decidee par audioArbitre) ; srcFrameOn : une fenetre flottante a un iframe charge (son hors de portee de la page : les sources s'effacent devant lui)
 const SRC = { mute: false, pref: null, win: null, yt: false };   // yt : une fenetre YouTube est ouverte et aucun geste du visiteur sur une source depuis (1.12.22)
-const srcFrameOn = () => { const f = document.querySelector('#frameWin iframe'); if (!SRC.yt || !f) return false; try { return /(^|\.)(youtube(-nocookie)?\.com|youtu\.be)$/i.test(new URL(f.src, location.href).hostname); } catch (e) { return false; } };   // 1.12.22 : seule une page YouTube coupe le son des sources (une autre page ne change rien)
+const srcFrameOn = () => { const f = document.querySelector('#frameWin iframe'); if (!SRC.yt || !f) return false; if (f.dataset.stream === '1') return true; try {   /* 1.13.59 : la fenetre ouverte sur l'adresse d'un flux (fenetre Son) joue ce flux : la radio de la page se tait */ return /(^|\.)(youtube(-nocookie)?\.com|youtu\.be)$/i.test(new URL(f.src, location.href).hostname); } catch (e) { return false; } };   // 1.12.22 : seule une page YouTube coupe le son des sources (une autre page ne change rien)
 const SRC_CK = { radio: ['visRadio', 'stateRadioCk', 'soundRadioCk'], music: ['visMusic', 'stateMusicCk', 'soundMusicCk'], video: ['visVideo', 'soundVideoCk'] };
 const srcSetFlag = (k, on) => { VIS[k] = on; for (const id of SRC_CK[k]) { const c = document.getElementById(id); if (c) c.checked = on; } };
 const srcOnly = k => { SRC.pref = null; for (const o of Object.keys(SRC_CK)) if (o !== k) srcSetFlag(o, false); };   // une seule source a la fois : cocher l'une decoche les autres
@@ -870,7 +874,7 @@ const RADIO = (() => {
     L.push(tr(n > 1 ? 'page.tip.radio.cmd.multi' : 'page.tip.radio.cmd'));
     return L.join('\n');
   };
-  const show = key => { shown = key; radioTxt(key ? tr(key, streamTitle(), cur && bad.get(bk())) + (key === 'page.radio.playing' && cur && titles.get(activeUrl()) ? ' \u2014 ' + titles.get(activeUrl()) : '') : '', cur && (key === 'page.radio.playing' || key === 'page.radio.waiting' || key === 'page.radio.far' || key === 'page.radio.lost' || key === 'page.radio.muted') ? distTxt(cur, dist) : '', key === 'page.radio.far'); radioTip(tip()); };   // 1.11.13 : le titre affiche celui du flux choisi (labels), pas toujours le premier
+  const show = key => { shown = key; radioTxt(key ? tr(key, streamTitle(), cur && bad.get(bk())) + (key === 'page.radio.playing' && cur && titles.get(activeUrl()) ? ' \u2014 ' + titles.get(activeUrl()) : '') : '', cur && (key === 'page.radio.playing' || key === 'page.radio.waiting' || key === 'page.radio.far' || key === 'page.radio.lost' || key === 'page.radio.muted') ? distTxt(cur, dist) : '', key === 'page.radio.far'); { const tp = tip(); radioTip(tp); for (const s of selEls) s.el.title = tp || ''; } };   // 1.11.13 : le titre affiche celui du flux choisi (labels), pas toujours le premier ; 1.13.59 : la meme bulle sur les listes de choix du flux (fenetres Etat et Son)
   const sg = () => { const x = cur && cur.streams && cur.streams[selIdx] ? cur.streams[selIdx][2] : null; return x && x.gain > 0 && x.gain < 1 ? x.gain : 1; };   // 1.13.49 : gain propre au flux ecoute (3e element), pour egaliser les flux
   const lvl = () => VIS.sounds && VIS.radio && !lost && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, gain * VIS.srcVolume / 100 * sg())) : 0;
   const stop = () => { if (!a || !src) return; src = ''; a.pause(); a.removeAttribute('src'); a.load(); };
@@ -1027,7 +1031,7 @@ const audioArbitre = () => {
   videoTxt(win === 'video' ? vZ : null, vD);
   posterTick(win === 'radio' ? rZ : win === 'music' ? mZ : null);
 };
-const srcPref = k => { const y = srcFrameOn(); SRC.yt = false; SRC.pref = k; if (!VIS[k]) { srcSetFlag(k, true); visSave(); } audioArbitre(); if (y) srcRefresh(); };   // 1.12.22 : un geste sur une source reprend la main sur la fenetre YouTube (la page ne peut pas arreter le lecteur : il continue)   // un geste du visiteur sur une source (choix d'un flux, piste suivante, clic sur un ecran) la rend prioritaire
+const srcPref = k => { const y = srcFrameOn(); if (y && document.querySelector('#frameWin iframe[data-stream]')) zoneFrameClose();   /* 1.13.59 : un geste sur une source ferme la fenetre qui joue un flux (elle ne peut pas etre arretee : elle jouerait avec la page) */ SRC.yt = false; SRC.pref = k; if (!VIS[k]) { srcSetFlag(k, true); visSave(); } audioArbitre(); if (y) srcRefresh(); };   // 1.12.22 : un geste sur une source reprend la main sur la fenetre YouTube (la page ne peut pas arreter le lecteur : il continue)   // un geste du visiteur sur une source (choix d'un flux, piste suivante, clic sur un ecran) la rend prioritaire
 srcRefresh = () => { RADIO.refresh(); MUSIC.refresh(); };
 if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.castTipIdx = z => RADIO.idxOf(z); }
 viewer.onVideoTalk = (z, g, d) => { if (z && (!vZ || vZ.id !== z.id)) SRC.pref = null; vZ = z; vG = g; vD = d || 0; audioArbitre(); };   // 1.12.21 : l'ecran a son le plus proche (core.js) entre dans l'arbitrage
@@ -1540,9 +1544,11 @@ if (C.walk) {
   // 1.12.26 : pochette (poster) de la zone radio / musique qui parle, au-dessus des lignes ; un clic l'ouvre sur le lien (link) de la zone, sinon elle ne fait rien ; image introuvable : rien
   const pstB = document.createElement('div'), pstI = document.createElement('img'); pstB.id = 'soundPoster'; pstB.hidden = true; pstB.append(pstI);
   const pstD = document.createElement('div'); pstD.id = 'soundPosterDesc'; pstD.hidden = true;   // 1.13.56 : description du flux ecoute (3e element { desc }), a droite de la pochette ; texte brut (textContent), lignes gardees par le CSS (pre-line)
-  const pstRow = document.createElement('div'); pstRow.id = 'soundPosterRow'; pstRow.hidden = true; pstRow.append(pstB, pstD);
+  const pstLk = document.createElement('a'); pstLk.id = 'soundPosterLink'; pstLk.hidden = true; pstLk.rel = 'noopener noreferrer'; pstLk.target = '_blank';   // 1.13.59 : adresse du flux ecoute (derniere ligne a droite de la pochette) ; ouverte dans la fenetre flottante
+  const pstTx = document.createElement('div'); pstTx.id = 'soundPosterTxt'; pstTx.append(pstD, pstLk);
+  const pstRow = document.createElement('div'); pstRow.id = 'soundPosterRow'; pstRow.hidden = true; pstRow.append(pstB, pstTx);
   snb.insertBefore(pstRow, lnone);
-  let pstKey = '', pstU = null, pstZ = null, pstF = false, pstN = '', pstDs = '';   // pstF : le lien s'ouvre dans la fenetre flottante ; pstN : nom du flux ou de la zone (titre de la fenetre)
+  let pstKey = '', pstU = null, pstZ = null, pstF = false, pstN = '', pstDs = '', pstSu = '', pstSn = '';   // pstSu : adresse du flux ecoute, pstSn : son nom (1.13.59)   // pstF : le lien s'ouvre dans la fenetre flottante ; pstN : nom du flux ou de la zone (titre de la fenetre)
   const pstOk = u => { try { const x = new URL(u, location.href); return (x.protocol === 'hop:' || x.protocol === 'http:' || x.protocol === 'https:' || (location.protocol === 'file:' && x.protocol === 'file:')) ? x : null; } catch (e) { return null; } };   // meme regle que okLink (liens des zones url et image), qui n'est pas visible d'ici
   const pstGo = () => {
     if (!pstU) return;
@@ -1551,6 +1557,14 @@ if (C.walk) {
     toast(tr('page.zone.opening', (pstZ && (viewer.zoneLabel(pstZ) || pstZ.id)) || ''));
   };
   pstB.onmousedown = e => e.preventDefault(); pstB.onclick = pstGo;
+  // 1.13.59 : l'adresse du flux ecoute s'ouvre dans la fenetre flottante (une par flux) ; refusee (http depuis https, hop:, meme origine) : nouvel onglet ; l'iframe est marquee (data-stream) : tant qu'elle est ouverte la radio de la page se tait (srcFrameOn)
+  pstLk.onclick = e => {
+    const u = pstOk(pstSu); if (!u) return;
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // clic du milieu, Ctrl, Maj : le navigateur ouvre l'onglet lui-meme
+    e.preventDefault();
+    if (u.protocol !== 'hop:' && zoneFrame({ id: (pstZ ? pstZ.id : '') + '#stream#' + u.href }, u, 'click', pstSn)) { const f = document.querySelector('#frameWin iframe'); if (f) { f.dataset.stream = '1'; srcRefresh(); } return; }
+    if (u.protocol === 'hop:') window.open(u.href, '_self'); else window.open(u.href, '_blank', 'noopener,noreferrer');
+  };
   // 1.13.50 : bouton qui replie la pochette (la fenetre Son reste avec le nom du flux et ses titres) ; retenu entre les sessions (VIS.posterFold) ; present seulement quand une pochette est chargee
   const pstFd = document.createElement('button'); pstFd.type = 'button'; pstFd.id = 'soundPosterFold'; pstFd.className = 'srcNext'; pstFd.hidden = true;
   let pstLoaded = false;
@@ -1559,14 +1573,16 @@ if (C.walk) {
     pstB.hidden = !show || fold; pstFd.hidden = !show;
     pstD.hidden = !pstDs || (fold && show); if (pstD.textContent !== pstDs) pstD.textContent = pstDs;   // 1.13.56 : la description se replie avec la pochette ; sans pochette (ou image introuvable) elle reste montree seule
     // deplie : a droite de la pochette, en haut ; replie : tout a gauche du choix du flux quand il est affiche, sinon au debut de la ligne de la case de lecture (radio ou musique)
+    const su = pstOk(pstSu); pstLk.hidden = !su || (pstB.hidden && pstD.hidden);   // 1.13.59 : l'adresse du flux accompagne la pochette ou la description (jamais seule) ; repliee avec elles
+    if (su) { if (pstLk.textContent !== su.href) pstLk.textContent = su.href; if (pstLk.getAttribute('href') !== su.href) pstLk.setAttribute('href', su.href); pstLk.title = tr('page.sound.stream.open') + ' : ' + pstSn + '\n' + su.href; pstLk.setAttribute('aria-label', tr('page.sound.stream.open') + ' : ' + pstSn); }
     const inSel = fold && !!pstZ && pstZ.type === 'cast' && !rsSelS.hidden, ln = !fold ? pstRow : (pstZ && pstZ.type === 'cast' ? lrdS : lmuS);
     if (inSel) { if (pstFd.nextSibling !== rsSelS) snb.insertBefore(pstFd, rsSelS); }
-    else if (pstFd.parentNode !== ln) { if (ln === pstRow) pstRow.insertBefore(pstFd, pstD); else ln.prepend(pstFd); }
-    pstFd.classList.toggle('inLine', fold); pstFd.classList.toggle('inSel', inSel); pstRow.hidden = pstB.hidden && pstD.hidden && (fold || pstFd.hidden);
+    else if (pstFd.parentNode !== ln) { if (ln === pstRow) pstRow.insertBefore(pstFd, pstTx); else ln.prepend(pstFd); }
+    pstFd.classList.toggle('inLine', fold); pstFd.classList.toggle('inSel', inSel); pstRow.hidden = pstB.hidden && pstD.hidden && (fold || pstFd.hidden);   // la ligne du lien n'est jamais seule : elle suit la pochette ou la description
     pstFd.textContent = fold ? '\u25B8' : '\u25BE'; pstFd.title = tr(fold ? 'page.sound.poster.unfold' : 'page.sound.poster.fold'); pstFd.setAttribute('aria-label', pstFd.title); pstFd.setAttribute('aria-expanded', fold ? 'false' : 'true');
   };
   pstFd.onmousedown = e => e.preventDefault(); pstFd.onclick = () => { VIS.posterFold = !VIS.posterFold; visSave(); pstSync(); };
-  pstRow.insertBefore(pstFd, pstD);
+  pstRow.insertBefore(pstFd, pstTx);
   pstB.onkeydown = e => { if (pstU && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); pstGo(); } };
   pstI.onload = () => { pstLoaded = true; pstSync(); }; pstI.onerror = () => { pstLoaded = false; pstSync(); };
   posterTick = z => {
@@ -1575,6 +1591,8 @@ if (C.walk) {
     const pst = (ex && ex.poster) || (z ? z.poster || z.pic || '' : '');   // 1.12.36 : sans pochette, l'image du tableau qui joue (pic) sert de pochette
     const lk = (ex && ex.link) || (z && z.link) || '', fr = ex && ex.link ? !!ex.frame : !!(z && z.pframe);
     const ds = (ex && ex.desc) || '';   // 1.13.56 : description du flux (sans pochette, elle est montree seule)
+    const su = st && st[1] ? String(st[1]) : '', sn = (st && (st[0] || st[1])) || '';   // 1.13.59 : adresse et nom du flux ecoute, hors de la cle : changer de flux a pochette identique ne recharge pas l'image
+    if (su !== pstSu || sn !== pstSn) { pstSu = su; pstSn = sn; pstSync(); }
     const key = pst || ds ? z.id + '\u0001' + pst + '\u0001' + lk + '\u0001' + (fr ? '1' : '') + '\u0001' + ds : '';
     if (key === pstKey) return;
     pstKey = key; pstDs = key ? ds : ''; pstZ = z || null; pstU = key && lk ? pstOk(lk) : null; pstF = fr; pstLoaded = false; pstSync(); pstI.removeAttribute('src');

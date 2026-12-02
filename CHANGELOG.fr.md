@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : bulle sur les listes de flux, adresse du flux dans la fenêtre Son (lot 1.13.59)
+
+- **Demande de Klaatou** : (1) la bulle « Flux / Titre / Distance / Case / Liste » ne s'affichait qu'au survol de la ligne « Radio : … », pas au survol de la liste de choix du flux ; (2) en dernière ligne de la description, à côté de la pochette, l'adresse du flux écouté, cliquable, ouverte dans une fenêtre flottante.
+- **Cause du (1)** : `radioTip` posait la bulle sur la ligne seule (`lrd.title`, `lrdS.title`) ; les listes `rsSel` et `rsSelS` sont des éléments à part, hors de la ligne. **Fait** : `show()` pose le même texte sur toutes les listes de flux (fenêtres État et Son), mis à jour avec la ligne.
+- **Fait pour le (2)** : `#soundPosterLink`, lien souligné (la couleur ne porte rien), tronqué par « … », adresse complète et nom du flux dans l'infobulle ; dernière ligne de la colonne de droite (`#soundPosterTxt`, qui contient la description). Il suit le flux écouté sans recharger la pochette, accompagne la pochette ou la description (jamais seul) et se replie avec elles. Un clic ouvre la fenêtre flottante (une par flux) ; si le cadre est refusé (`http` depuis `https`, `hop:`, même origine que la page) : nouvel onglet ; Ctrl, Maj, Alt ou clic du milieu : laissés au navigateur. **La pochette ne change pas** : son lien reste celui du 3e élément du flux (`link`).
+- **Son** : l'iframe ouvert sur l'adresse d'un flux est marqué (`data-stream`) ; tant qu'il est ouvert, la radio et la musique de la page se taisent (`srcFrameOn`), comme pour une fenêtre YouTube ; un geste sur une source (choisir un flux, cocher une case) ferme cette fenêtre (elle ne peut pas être arrêtée de la page, le flux jouerait deux fois). La ligne « son coupé : touche N ou fenêtre flottante » (au lieu de « fenêtre YouTube »).
+- **Essayé ici** : `tests/radio_flux_lien.py` (nouveau, échoue sur l'ancien code) ; `radio_desc`, `radio_compte`, `radio_flux`, `radio_pochette`, `zone_pochette`, `fenetre_son`, `zone_frame`, `arbitrage_son` (texte attendu adapté), `bulle_radio`, `i18n`, `v36_lang`. Non essayé : Edge, Windows, **lecture réelle d'un flux Icecast dans la fenêtre flottante** (le test sert un fichier WAV d'une autre origine).
+- **Fichiers** : `src/template.html`, `src/i18n/fr.json`, `src/i18n/en.json` (clé `page.sound.stream.open`, texte de `page.radio.muted` et `page.music.muted`), `tests/radio_flux_lien.py`, `tests/arbitrage_son.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md` ; `dist\` refabriqué.
+
 ### 02/12/2026 : la question du message privé garde « Oui » et « Non » sur la même ligne (lot 1.13.58)
 
 - **Constat de Klaatou** (capture) : dans « Écrire un message privé à Klaatou ? », « Non » passait sous « Oui ».

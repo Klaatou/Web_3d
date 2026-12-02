@@ -164,7 +164,7 @@ async def main():
         await ev("window.__fo({ id: 'o' }, new URL('https://example.org/'), 'click', 'Autre page')"); await pg.wait_for_timeout(700)
         rapport(await ev("window.__r.playing()") and await ev("document.querySelector('#frameWin iframe') !== null"), "page autre que YouTube : la radio continue")
         await ev("window.__fo({ id: 'y' }, new URL('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'click', 'YouTube')"); await pg.wait_for_timeout(700)
-        rapport(not await ev("window.__r.playing()") and "YouTube" in await ev("document.getElementById('radioInfo').textContent"), "fenetre YouTube ouverte : la radio s'arrete tout de suite (ligne « son coupe »)", await ev("document.getElementById('radioInfo').textContent"))
+        rapport(not await ev("window.__r.playing()") and "coup" in await ev("document.getElementById('radioInfo').textContent"), "fenetre YouTube ouverte : la radio s'arrete tout de suite (ligne « son coupe »)", await ev("document.getElementById('radioInfo').textContent"))
         rapport(await ev("(() => { document.querySelector('#frameWin iframe').focus(); return document.activeElement.tagName; })()") == "IFRAME", "essai : le lecteur prend le focus clavier")
         await pg.wait_for_timeout(1500)
         rapport(await ev("document.activeElement.tagName") != "IFRAME", "la page reprend le focus clavier (E et la marche continuent de marcher)", await ev("document.activeElement.tagName"))

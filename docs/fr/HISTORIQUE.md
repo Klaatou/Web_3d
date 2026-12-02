@@ -397,6 +397,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/12/2026 |  | après 1.13.0 | Lot 1.13.56 : description d'un flux de radio (`desc`, 3e élément du flux) à droite de la pochette dans la fenêtre Son ; test `radio_desc` |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.57 : numéro du flux écouté dans le titre de la fenêtre Son (« Radio (2/4) ») et numéros « 01- » dans les listes des flux ; test `radio_compte` |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.58 : la question du message privé garde « Oui » et « Non » sur la même ligne (largeur de `#mpAsk`, boutons groupés) ; test `mp_question` |
+| 02/12/2026 |  | après 1.13.0 | Lot 1.13.59 : bulle de la ligne Radio aussi sur les listes de flux ; adresse du flux écouté (dernière ligne à droite de la pochette) ouverte dans la fenêtre flottante, la radio de la page se tait pendant ce temps ; test `radio_flux_lien` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`
