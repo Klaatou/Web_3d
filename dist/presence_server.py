@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.13.37 (01/12/2026)"
-MARK = "52509248"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.13.67 (02/12/2026)"
+MARK = "58646668"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -474,7 +474,7 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "mod_t")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
@@ -488,6 +488,7 @@ class Peer:
         self.walk0 = None if spectator else self.t0
         self.label = ""      # pseudo d'affichage pour la carte d'un visiteur en vue globale (seulement avec --map-names-key)
         self.radio, self.radio_t = "", 0.0      # 1.10.34 : flux radio écouté (adresse autorisée), heure de la dernière demande
+        self.djurls = ()      # 1.13.67 : flux en direct de ma zone (dits a la page, qui y verrouille le choix du flux)
         self.live, self.live_t, self.dj = set(), 0.0, False      # 1.13.21 : flux « direct » de la zone radio ou il se trouve, heure de la derniere demande, micro coupe par un DJ en direct
         self.mod_t = 0.0      # 1.13.24 : heure de la derniere demande de moderation (cadence propre)
         self.idle = False      # 1.10.37 : promeneur muet (aucune position depuis --idle-walk minutes) : ni compté ni montré, garde sa place
@@ -796,10 +797,14 @@ def live_status_sync(url, status):
 async def live_push(peers):
     """prévient chaque visiteur de la liste de l'état voulu pour lui (en direct dans une de ses zones) quand il change"""
     for p in peers:
-        dj = any(LIVE.get(u, {}).get("on") for u in p.live)
-        if dj != p.dj:
-            p.dj = dj
-            await send_safe(p.ws, json.dumps({"t": "live", "on": dj}, separators=(",", ":")))
+        urls = tuple(sorted(u for u in p.live if LIVE.get(u, {}).get("on")))[:8]
+        dj = bool(urls)
+        if dj != p.dj or urls != p.djurls:
+            p.dj, p.djurls = dj, urls
+            msg = {"t": "live", "on": dj}
+            if dj:
+                msg["urls"] = list(urls)      # 1.13.67 : les flux en direct (adresses telles que la page les a envoyees) : la page verrouille le choix du flux dessus
+            await send_safe(p.ws, json.dumps(msg, separators=(",", ":")))
 
 
 async def live_poll(url):
@@ -834,7 +839,7 @@ def live_leave(peer):
     for u in peer.live:
         if u in LIVE:
             LIVE[u]["peers"].discard(peer)
-    peer.live, peer.dj = set(), False
+    peer.live, peer.dj, peer.djurls = set(), False, ()
 
 
 async def live_ask(peer, urls):

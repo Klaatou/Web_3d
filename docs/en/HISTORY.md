@@ -405,6 +405,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.64: the percentage of the Radio and Music lines is the distance falloff (100% on the source); the level sent and its breakdown move to a 3-line tooltip; test `zone_distance` adapted |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.65: private voice between two visitors, at any distance (invitation, acceptance, end); the other voice links are closed meanwhile; test `voix_privee` (three browsers) |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.66: test `zone_apercu` adapted to the new text of the Radio and Music lines (red in job 36 since 1.13.63); nothing else changes (tests only) |
+| 02/12/2026 |  | after 1.13.0 | Batch 1.13.67: a live DJ imposes their stream on the radio zone (stream list locked, the visitor's choice restored at the end); the server's `live` message carries the live streams (`urls`); tests `live_page` and `presence_live` |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

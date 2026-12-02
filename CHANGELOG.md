@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: a live DJ imposes their stream on the radio zone (batch 1.13.67)
+
+- **Klaatou's request**: a DJ process that locks a stream for everyone, modelled on the microphone mute during a live DJ.
+- **Done**: the server's `live` message also carries `urls`, the live streams of the visitor's zone (sent again if those streams change). If one of them is in the radio zone's stream list, the stream list (State and Sound windows) locks on it: greyed out, "DJ live" tooltip, forced choice refused, message at the start and end of the live. At the end, the visitor's own choice comes back (the imposed stream is not saved as their choice). An unticked Radio box is respected: only the stream choice is imposed. Nothing to change in `zones.json` or `--live`.
+- **Tried here**: `live_page` extended (free list, locked on the live stream, forced choice refused, tooltip, back in the zone during the live, choice restored at the end); `presence_live` adapted (the message carries `urls`); `radio_*`, `zone_*`, `fenetre_son`, `arbitrage_son`, `i18n` green. Not tried: Edge, Windows, real Icecast.
+- **Files**: `src/presence_server.py`, `src/core.js`, `src/template.html`, `src/i18n/*.json`, `tests/live_page.py`, `tests/presence_live.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026: zone_apercu adapted to the text of the Radio and Music lines (batch 1.13.66, tests only)
 
 - **Finding**: job 36 is red on `zone_apercu` (6 checks): the test looked for `(20 m / 40 m)` with the closing bracket right after the range, while since 1.13.63 the line shows `(20 m / 40 m 50%)`.

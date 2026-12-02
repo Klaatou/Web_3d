@@ -54,6 +54,10 @@ def faux_icecast():
     return srv, srv.server_address[1]
 
 
+
+def hors_urls(r):      # 1.13.67 : le message live porte aussi « urls » (les flux en direct) : ces controles ne regardent que t et on
+    return {k: v for k, v in r.items() if k != "urls"} if isinstance(r, dict) else r
+
 async def recv_t(ws, t, delai=1.0):
     fin = time.monotonic() + delai
     while True:
@@ -119,10 +123,10 @@ async def essai(port, proc, icecast):
     res.append((r is None, "DJ absent (seule la source de base) : pas de message on:false inutile", r))
     ETAT["mode"] = "direct"
     r = await recv_t(a, "live", 7)
-    res.append((r == {"t": "live", "on": True}, "le DJ arrive : on:true chez A (liste de sources)", r))
+    res.append((r == {"t": "live", "on": True, "urls": [URL]}, "le DJ arrive : on:true chez A (liste de sources) avec l'adresse du flux en direct (1.13.67)", r))
     await envoyer(b, t="live", urls=[URL])
     r = await recv_t(b, "live", 3)
-    res.append((r == {"t": "live", "on": True}, "B entre dans la zone pendant le direct : on:true tout de suite", r))
+    res.append((r == {"t": "live", "on": True, "urls": [URL]}, "B entre dans la zone pendant le direct : on:true tout de suite", r))
     await envoyer(d, t="live", urls=[])
     await envoyer(s, t="live", urls=[URL])
     await asyncio.sleep(1.2)
@@ -142,7 +146,7 @@ async def essai(port, proc, icecast):
     res.append(((ra, rb, rd) == ({"t": "live", "on": False}, {"t": "live", "on": False}, None), "le DJ part : on:false chez A et B, rien chez D", (ra, rb, rd)))
     ETAT["mode"] = "seul"
     ra, rb = await recv_t(a, "live", 8), await recv_t(b, "live", 1)
-    res.append(((ra, rb) == ({"t": "live", "on": True}, {"t": "live", "on": True}), "le DJ revient (montage direct seul, en objet) : on:true chez A et B", (ra, rb)))
+    res.append(((hors_urls(ra), hors_urls(rb)) == ({"t": "live", "on": True}, {"t": "live", "on": True}), "le DJ revient (montage direct seul, en objet) : on:true chez A et B", (ra, rb)))
 
     # 3 -- sortie de la zone ; cadence
     await envoyer(a, t="live", urls=[])
@@ -152,7 +156,7 @@ async def essai(port, proc, icecast):
     await envoyer(a, t="live", urls=[URL])
     await envoyer(a, t="live", urls=[])
     r = await recv_t(a, "live", 1.5)
-    res.append((r == {"t": "live", "on": True}, "deux messages a moins d'une seconde : le premier compte, le second est ignore", r))
+    res.append((hors_urls(r) == {"t": "live", "on": True}, "deux messages a moins d'une seconde : le premier compte, le second est ignore", r))
     await asyncio.sleep(1.2)
     await envoyer(a, t="live", urls=[])
     await recv_t(a, "live", 1.5)
@@ -165,7 +169,7 @@ async def essai(port, proc, icecast):
     res.append((r == {"t": "live", "on": False}, "statut illisible deux fois de suite : micros rendus", r))
     ETAT["mode"] = "direct"
     r = await recv_t(b, "live", 8)
-    res.append((r == {"t": "live", "on": True}, "le statut revient : on:true", r))
+    res.append((hors_urls(r) == {"t": "live", "on": True}, "le statut revient : on:true", r))
     await b.close()
     await asyncio.sleep(0.3)
     e, we = await entrer(port, "Eve", "e")
@@ -258,7 +262,7 @@ try:
         await envoyer(a, t="live", urls=["http://127.0.0.1:9/live"])
         r = await recv_t(a, "live", 4)
         await a.close()
-        return [(r == {"t": "live", "on": True}, "objet {url, status} : le statut est lu a l'adresse donnee", r)]
+        return [(hors_urls(r) == {"t": "live", "on": True}, "objet {url, status} : le statut est lu a l'adresse donnee", r)]
     verifier(asyncio.run(statut()))
 finally:
     proc.kill()

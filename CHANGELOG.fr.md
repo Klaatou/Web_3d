@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : un DJ en direct impose son flux à la zone radio (lot 1.13.67)
+
+- **Demande de Klaatou** : un processus DJ qui verrouille un flux pour tout le monde, sur le modèle du micro coupé pendant un DJ en direct.
+- **Fait** : le message `live` du serveur porte aussi `urls`, les flux en direct de la zone du visiteur (renvoyé si ces flux changent). Si l'un d'eux est dans la liste des flux de la zone radio, la liste des flux (fenêtres État et Son) se verrouille sur lui : grisée, info-bulle « DJ en direct », choix forcé refusé, message à l'arrivée et à la fin du direct. À la fin, le choix retenu par le visiteur revient (le flux imposé n'est pas enregistré comme son choix). La case Radio décochée est respectée : seul le choix du flux est imposé. Aucun changement à faire dans `zones.json` ni dans `--live`.
+- **Essayé ici** : `live_page` complété (liste libre, verrouillée sur le flux direct, choix forcé refusé, bulle, retour dans la zone pendant le direct, choix rétabli à la fin) ; `presence_live` adapté (le message porte `urls`) ; `radio_*`, `zone_*`, `fenetre_son`, `arbitrage_son`, `i18n` verts. Non essayé : Edge, Windows, vrai Icecast.
+- **Fichiers** : `src/presence_server.py`, `src/core.js`, `src/template.html`, `src/i18n/*.json`, `tests/live_page.py`, `tests/presence_live.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026 : zone_apercu adapté au texte des lignes Radio et Musique (lot 1.13.66, tests seulement)
 
 - **Constat** : le job 36 est rouge sur `zone_apercu` (6 contrôles) : le test cherchait `(20 m / 40 m)` avec la parenthèse juste après la portée, alors que la ligne affiche depuis la 1.13.63 `(20 m / 40 m 50%)`.
