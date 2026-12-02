@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: #pos= address pasted in the address bar (batch 1.14.4)
+
+- **Klaatou's request**: "Copy my position" (URL), then Ctrl+F5: pasting the address in the address bar did not change the view; "make it work in the address bar".
+- **Cause**: `#pos=` was only read when the page opened (`src/template.html:373`) and there was no `hashchange` listener: when only the fragment changes, the browser does not reload the page.
+- **Done**: a `hashchange` listener (`src/template.html`, next to the "Go to" field) rereads `#pos=x,y,z[,yaw]` with the same parser as "Go to" (`parsePosLink`) and calls `viewer.goTo`: teleport while walking, the target moves in the global view. An invalid value or a fragment without `#pos=` changes nothing. New test `tests/pos_hash.py` (fails on the old code, passes on the new one).
+- **Documents**: `MANUEL.md` / `MANUAL.md` § 7.22, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.4`. After the patch: `python build.py` (`dist\index.html`, `glb2html.py` and `glb-viewer.html` change).
+
 ### 02/12/2026: Python tools: messages in Italian, German, Spanish (batch 1.14.3)
 
 - **Klaatou's request**: translate the `py.*` messages of the tools ("you are being very careful..."), after the translation of the page and the viewer.

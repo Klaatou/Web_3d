@@ -420,6 +420,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | après 1.14.0 | Lot 1.14.1 : README : six régions en démo, la salle de concert, voix, diaporama, radio par flux ; documents seulement |
 | 02/12/2026 |  | après 1.14.0 | Lot 1.14.2 : `DEVELOPPEMENT.md` § 7, ligne « Lire un passage » corrigée (annulation automatique par `concurrency`) ; documents seulement |
 | 02/12/2026 |  | après 1.14.0 | Lot 1.14.3 : les 1052 messages `py.*` des outils traduits en italien, allemand, espagnol (`it.json`, `de.json`, `es.json`) ; traductions non relues |
+| 03/12/2026 |  | après 1.14.0 | Lot 1.14.4 : une adresse `#pos=` collée dans la barre d'adresse d'une page ouverte déplace l'avatar (écouteur `hashchange`) ; test `pos_hash.py` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

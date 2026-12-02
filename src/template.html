@@ -1468,6 +1468,12 @@ if (C.walk) {
     if (!v) { gms.textContent = tr('page.goto.bad'); return; }
     viewer.goTo(v, link && link.length > 3 ? link[3] : undefined); gms.textContent = viewer.walking ? tr('page.goto.tp', v.join(', ')) : tr('page.goto.moved', v.join(', '));
   };
+  // 1.14.4 : une adresse #pos=x,y,z[,yaw] collée dans la barre d'adresse d'une page déjà ouverte ne recharge pas la page (seul le fragment change) : on la lit ici
+  window.addEventListener('hashchange', () => {
+    const link = parsePosLink(location.hash); if (!link) return;
+    const v = link.slice(0, 3);
+    viewer.goTo(v, link.length > 3 ? link[3] : undefined); gms.textContent = viewer.walking ? tr('page.goto.tp', v.join(', ')) : tr('page.goto.moved', v.join(', '));
+  });
   gbt.onclick = doGoto; gin.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); doGoto(); } });   // les touches du champ ne déclenchent ni le chat ni les raccourcis
   // « Copier ma position » : au choix (liste mémorisée) l'adresse de la page + #pos=x,y,z,cap (lue à l'ouverture comme une arrivée anonyme) ou la série « x, y, z » en mètres (une décimale, point décimal)
   const lk = document.createElement('div'); lk.style.cssText = 'margin-top:6px;font-size:11px';

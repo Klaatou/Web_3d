@@ -420,6 +420,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/12/2026 |  | after 1.14.0 | Batch 1.14.1: README: six regions in the demo, the concert hall, voice, slideshow, per-stream radio; documents only |
 | 02/12/2026 |  | after 1.14.0 | Batch 1.14.2: `DEVELOPMENT.md` § 7, "Reading a run" line corrected (automatic cancellation by `concurrency`); documents only |
 | 02/12/2026 |  | after 1.14.0 | Batch 1.14.3: the 1052 `py.*` tool messages translated into Italian, German, Spanish (`it.json`, `de.json`, `es.json`); translations not reviewed |
+| 03/12/2026 |  | after 1.14.0 | Batch 1.14.4: a `#pos=` address pasted in the address bar of an open page moves the avatar (`hashchange` listener); test `pos_hash.py` |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

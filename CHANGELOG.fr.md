@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : adresse #pos= collée dans la barre d'adresse (lot 1.14.4)
+
+- **Demande de Klaatou** : « Copier ma position » (URL), puis Ctrl+F5 : coller l'adresse dans la barre d'adresse ne changeait pas la vue ; « fais marcher ça dans la barre d'adresse ».
+- **Cause** : `#pos=` n'était lu qu'à l'ouverture (`src/template.html:373`) et aucun écouteur `hashchange` n'existait : quand seul le fragment change, le navigateur ne recharge pas la page.
+- **Fait** : un écouteur `hashchange` (`src/template.html`, à côté du champ « Aller à ») relit `#pos=x,y,z[,yaw]` avec le même analyseur que « Aller à » (`parsePosLink`) et appelle `viewer.goTo` : téléportation en promenade, déplacement de la cible en vue globale. Une valeur invalide ou un fragment sans `#pos=` ne change rien. Nouveau test `tests/pos_hash.py` (échoue sur l'ancien code, passe sur le nouveau).
+- **Documents** : `MANUEL.md` / `MANUAL.md` § 7.22, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.4`. Après le patch : `python build.py` (`dist\index.html`, `glb2html.py` et `glb-viewer.html` changent).
+
 ### 02/12/2026 : outils Python : messages en italien, allemand, espagnol (lot 1.14.3)
 
 - **Demande de Klaatou** : traduire les messages `py.*` des outils (« tu es bien prudent… »), après la traduction de la page et du viewer.
