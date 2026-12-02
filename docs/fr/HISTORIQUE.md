@@ -414,6 +414,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.73 : panneaux d'image et de vidéo jusqu'à 100 m de large et de haut (10 m et 6 m avant) ; test `zone_grand_panneau` |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.74 : trois tests rouges remis au vert (`zone_video` : bornes 100 m ; `samples` : clé `pulse` ; `compress` : durée `seconds` de l'index ignorée) |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.75 : paquet nº 3 `salle-concert` (salle de concert, console DJ, 54 radios) ; `tests/paquets.py` pour trois paquets |
+| 02/12/2026 |  | après 1.13.0 | Lot 1.13.76 : salle de concert : section 11 du `readme.html` (noms des images, modèle, flux et pochettes des radios), paragraphe visiteurs dans `aide.html` ; documents seulement |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : salle de concert : la documentation de la personnalisation (lot 1.13.76)
+
+- **Demande de Klaatou** : prévoir dans `aide.html` ou `readme.html` l'explication des personnalisations possibles de la salle de concert : les noms des images, le modèle, les flux. Il a aussi donné la publication à venir : **1.14.0**.
+- **Fait** : `paquets/salle-concert/site/readme.html` (français et anglais) : nouvelle **section 11**, « Personnaliser la salle de concert », en trois parties : **11.1** les six tableaux (tableau `fond`, `r1`, `r2`, `r3`, `l1`, `l2` avec le fichier à remplacer, la place et la largeur ; le nom de l'image est la clé `image` sans extension, six extensions acceptées, minuscules ; le tableau `fond` porte `"h": 10` et étire une image de proportions différentes ; ajouter ou retirer un tableau), **11.2** la console DJ (le modèle se cherche à côté de `concert.glb`, `scale`, `yaw`, `pitch`, `roll`, `solid`, `x`, `y`, `z` ; la zone `s1` porte aussi les radios : la retirer les retire), **11.3** les radios (une ligne par flux, `["nom", "adresse", {poster, link, frame, desc, gain}]`, pochettes dans `site/radios/`, ajouter, retirer, changer l'ordre, syntaxe et vérification par `python -m json.tool`, portée de 20 m par défaut et clé `radius`, flux illisible). La liste des fichiers (section 1) renvoie à ces parties et cite `site/radios/`. `aide.html` : un court paragraphe pour les visiteurs (la radio de la console, la liste numérotée, la pochette, la touche N), en français et en anglais. `README.txt` (français et anglais) : renvoi à la section 11.
+- **Vérifié dans le code** : le nom d'image sans extension et les six extensions, `medias/` puis `site/` (`src/core.js`, chargement des zones image) ; `h` imposé quand il est donné (`src/core.js:3004`) ; portée d'une radio par défaut 20 m, de 0,5 à 200 m (`src/core.js:2504`) ; clés du 3e élément d'un flux et limites (manuel § 5.19, `REFERENCE_JSON.md`).
+- **Constat** : le dossier `radios/` est maintenant dans le dépôt (53 images pour 54 flux) ; il manque **`radios/hotmix-classic-rock.png`**, cité par le flux « Hotmix Classic Rock » : sa pochette ne s'affichera pas tant que le fichier n'est pas ajouté.
+- **Documents** : `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.13.76`. Aucun code ne change (`dist\` et `VERSIONS.json` identiques).
+- **Non essayé** : lecture des nouvelles sections dans Edge, sous Windows.
+
 ### 02/12/2026 : paquet nº 3 `salle-concert` : salle de concert, console DJ et radios (lot 1.13.75)
 
 - **Demande de Klaatou** : un troisième paquet prêt à l'emploi, la salle de concert qu'il a posée avec le viewer (GLB de la région, console DJ, images, JSON), avec les flux de radio de sa région de démonstration dans la console DJ ; capture d'écran ajoutée aux documents (« oui »).

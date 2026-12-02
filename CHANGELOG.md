@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: concert hall: documentation for customizing it (batch 1.13.76)
+
+- **Klaatou's request**: provide, in `aide.html` or `readme.html`, an explanation of what can be customized in the concert hall: the image names, the model, the streams. He also gave the next release: **1.14.0**.
+- **Done**: `paquets/salle-concert/site/readme.html` (French and English): new **section 11**, "Customizing the concert hall", in three parts: **11.1** the six pictures (a table of `fond`, `r1`, `r2`, `r3`, `l1`, `l2` with the file to replace, the place and the width; the picture's name is the `image` key without extension, six extensions accepted, lowercase; the `fond` picture carries `"h": 10` and stretches a picture of different proportions; adding or removing a picture), **11.2** the DJ console (the model is looked up next to `concert.glb`, `scale`, `yaw`, `pitch`, `roll`, `solid`, `x`, `y`, `z`; the `s1` zone also carries the radios: removing it removes them), **11.3** the radios (one line per stream, `["nom", "adresse", {poster, link, frame, desc, gain}]`, covers in `site/radios/`, adding, removing, reordering, syntax and checking with `python -m json.tool`, default range 20 m and the `radius` key, stream not playing). The file list (section 1) points to these parts and mentions `site/radios/`. `aide.html`: a short paragraph for visitors (the console's radio, the numbered list, the cover, the N key), in French and English. `README.txt` (French and English): pointer to section 11.
+- **Checked in the code**: the image name without extension and the six extensions, `medias/` then `site/` (`src/core.js`, image zone loading); `h` imposed when given (`src/core.js:3004`); a radio's default range 20 m, from 0.5 to 200 m (`src/core.js:2504`); keys of a stream's 3rd element and their limits (manual § 5.19, `REFERENCE_JSON.md`).
+- **Finding**: the `radios/` folder is now in the repository (53 pictures for 54 streams); **`radios/hotmix-classic-rock.png`**, cited by the "Hotmix Classic Rock" stream, is missing: its cover will not show until the file is added.
+- **Documents**: `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.13.76`. No code changes (`dist\` and `VERSIONS.json` identical).
+- **Not tried**: reading the new sections in Edge, on Windows.
+
 ### 02/12/2026: package no. 3 `salle-concert`: concert hall, DJ console and radios (batch 1.13.75)
 
 - **Klaatou's request**: a third ready-to-use package, the concert hall he set up with the viewer (the region's GLB, DJ console, images, JSON), with the radio streams of his demonstration region in the DJ console; screenshot added to the documents ("yes").

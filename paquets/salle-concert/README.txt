@@ -25,8 +25,8 @@ Pour commencer
        http://localhost:8000/carte.html    la carte de votre salle (page de presentation : nom, vignette)
        (la carte : remplacez site/vignette.jpg - carre, 320 x 320 pixels - et changez le nom affiche dans site/regions.json ; voir readme.html, section 10)
   3. Dans la salle, six grands tableaux (images de site/medias/) et une console DJ (site/console_dj.glb) sont poses sur la scene.
-     Aucun panneau n'ouvre l'aide (aide.html) : readme.html, section 8, explique comment en ajouter un, changer une image
-     ou deplacer un tableau. Le fichier console_dj.glb doit rester dans site, a cote de concert.glb.
+     Aucun panneau n'ouvre l'aide (aide.html) : readme.html, section 8, explique comment en ajouter un ou deplacer un tableau ;
+     la section 11 explique comment changer les images (noms), la console DJ et les radios (flux, pochettes dans site/radios/). Le fichier console_dj.glb doit rester dans site, a cote de concert.glb.
   4. Pour utiliser VOTRE region a la place : mettez VOTRE GLB dans le dossier site sous le nom concert.glb (il remplace la salle), puis F5.
      Les zones de concert.zones.json (tableaux, console) ne conviendront pas a votre GLB : videz-les (contenu : []) ou deplacez-les (readme.html, section 8).
   5. Un autre nom que "concert" ? Double-cliquez sur renommer-concert.bat (macOS : renommer-concert.command ; Linux : sh renommer-concert.sh NOUVEAU_NOM).
@@ -71,7 +71,8 @@ To start
        http://localhost:8000/carte.html    the map of your hall (a presentation page: name, thumbnail)
        (map: replace site/vignette.jpg - square, 320 x 320 pixels - and change the displayed name in site/regions.json; see readme.html, section 10)
   3. In the hall, six large pictures (images from site/medias/) and a DJ console (site/console_dj.glb) are placed on the stage.
-     No panel opens the help (aide.html): readme.html, section 8, explains how to add one, change a picture or move one.
+     No panel opens the help (aide.html): readme.html, section 8, explains how to add one or move a picture;
+     section 11 explains how to change the pictures (names), the DJ console and the radios (streams, covers in site/radios/).
      The console_dj.glb file must stay in site, next to concert.glb.
   4. To use YOUR region instead: put YOUR GLB in the site folder under the name concert.glb (it replaces the hall), then F5.
      The zones of concert.zones.json (pictures, console) will not fit your GLB: empty them (contents: []) or move them (readme.html, section 8).

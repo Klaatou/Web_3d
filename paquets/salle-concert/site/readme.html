@@ -66,7 +66,8 @@ html[data-lang="fr"] tr[data-l="fr"],html[data-lang="en"] tr[data-l="en"]{displa
 <li><code>site/concert.zones.json</code> : les zones : six images et la console DJ (section 8).</li>
 <li><code>site/aide.html</code> : l'aide des visiteurs (la touche <strong>H</strong> de la page rappelle les touches, cette page est le texte d'aide du créateur). Elle commence par un cadre qui renvoie vers ce document : supprimez ce cadre, puis adaptez la page. Aucun panneau ne l'ouvre dans cette salle (section 8).</li>
 <li><code>site/readme.html</code> : ce document, pour le créateur. Vous pouvez le retirer de <code>site</code> avant de publier.</li>
-<li><code>site/medias/</code> : les images (<code>fond.png</code>, <code>l1.jpg</code>, <code>l2.jpg</code>, <code>r1.jpg</code>, <code>r2.jpg</code>, <code>r3.jpg</code>) : remplacez-les par les vôtres sous les mêmes noms.</li>
+<li><code>site/medias/</code> : les images (<code>fond.png</code>, <code>l1.jpg</code>, <code>l2.jpg</code>, <code>r1.jpg</code>, <code>r2.jpg</code>, <code>r3.jpg</code>) : remplacez-les par les vôtres sous les mêmes noms (section 11.1).</li>
+<li><code>site/radios/</code> : les pochettes des radios, une image par flux (section 11.3).</li>
 <li><code>site/default.json</code> : dit quelle région ouvrir. Il contient <code>{"region": "concert"}</code>.</li>
 <li><code>site/index.html</code>, <code>site/lib/</code> : la page et sa bibliothèque 3D : à ne pas modifier.</li>
 <li><code>lancer-concert.bat</code> : montre la région sur <strong>cet</strong> ordinateur. <code>renommer-concert.bat</code> : change le nom de la région. Les mêmes pour Linux et macOS : <code>lancer-concert.sh</code>, <code>renommer-concert.sh</code> et les fichiers <code>.command</code> (voir la section 3).</li>
@@ -415,6 +416,50 @@ html[data-lang="fr"] tr[data-l="fr"],html[data-lang="en"] tr[data-l="en"]{displa
 <p>Tout cela tient en une fiche de quelques lignes (format <code>regions.json</code>, manuel § 11.6) :</p>
 <p><code>{"id": "MonIle", "name": "Mon île", "url": "https://monsite.exemple/index.html", "x": 1000, "y": 1001, "thumb": "https://monsite.exemple/vignette.jpg"}</code></p>
 <p>Pour que <strong>votre</strong> page ait elle aussi le bouton « Carte (M) », renseignez la clé <code>mapUrl</code> de <code>concert.config.json</code> avec l'adresse du <code>regions.json</code> de la carte (une carte hébergée ailleurs doit autoriser sa lecture depuis votre site). Rien de tout cela n'est nécessaire pour une région seule.</p>
+<h2>11. Personnaliser la salle de concert : images, console DJ et radios</h2>
+<p>Tout se règle dans deux fichiers de <code>site\</code> : <code>concert.zones.json</code> (les tableaux, la console, les radios) et le dossier <code>medias\</code> (les images). Après chaque changement, rechargez la page (F5 ou Ctrl+F5). Pour vérifier qu'un fichier JSON est correct : <code>python -m json.tool site\concert.zones.json</code> (le fichier est réaffiché = il est correct ; sinon l'erreur donne la ligne).</p>
+<h3>11.1 Les six tableaux (images)</h3>
+<table>
+<tr><th>Zone (<code>id</code>)</th><th>Image à remplacer</th><th>Où</th><th>Largeur <code>w</code></th></tr>
+<tr><td><code>fond</code></td><td><code>site/medias/fond.png</code></td><td>fond de la scène (<code>z</code> = -21)</td><td>25 m, hauteur imposée <code>h</code> = 10 m</td></tr>
+<tr><td><code>r1</code></td><td><code>site/medias/r1.jpg</code></td><td>côté <code>x</code> = 13,9</td><td>2 m</td></tr>
+<tr><td><code>r2</code></td><td><code>site/medias/r2.jpg</code></td><td>côté <code>x</code> = 13,9</td><td>2 m</td></tr>
+<tr><td><code>r3</code></td><td><code>site/medias/r3.jpg</code></td><td>côté <code>x</code> = 13</td><td>4 m</td></tr>
+<tr><td><code>l1</code></td><td><code>site/medias/l1.jpg</code></td><td>côté <code>x</code> = -8</td><td>3,5 m</td></tr>
+<tr><td><code>l2</code></td><td><code>site/medias/l2.jpg</code></td><td>côté <code>x</code> = -6,4</td><td>4 m</td></tr>
+</table>
+<ul>
+<li><strong>Le nom de l'image est celui de la clé <code>image</code> de la zone, sans extension</strong> : <code>"image": "r1"</code> cherche <code>r1.jpg</code>, <code>r1.jpeg</code>, <code>r1.png</code>, <code>r1.webp</code>, <code>r1.gif</code> ou <code>r1.avif</code>, d'abord dans <code>medias\</code>, puis à côté de <code>concert.glb</code>. Vous pouvez donc remplacer <code>r1.jpg</code> par une image <code>.png</code> : supprimez alors l'ancien <code>r1.jpg</code>, pour qu'il ne reste qu'un fichier de ce nom.</li>
+<li>Noms en <strong>minuscules</strong> (sur un hébergement, <code>r1.jpg</code> n'est pas <code>R1.JPG</code>), sans espace.</li>
+<li><strong>Taille à l'écran</strong> : <code>w</code> est la largeur en mètres (0,1 à 100). Sans <code>h</code>, la hauteur suit les proportions de l'image. Le tableau <code>fond</code> porte <code>"h": 10</code> : une image de proportions différentes de 25 x 10 y serait <strong>étirée</strong> ; retirez <code>"h": 10</code> pour que sa hauteur suive l'image.</li>
+<li><strong>Ajouter un tableau</strong> : copiez une zone image de <code>concert.zones.json</code>, changez son <code>id</code>, son <code>image</code> (le nom du fichier posé dans <code>medias\</code>) et sa position <code>x</code>, <code>y</code>, <code>z</code>, <code>yaw</code> (la position de l'avatar se lit dans la page : touche <strong>I</strong>, ligne « Position avatar »). <strong>Retirer un tableau</strong> : supprimez son bloc <code>{ ... }</code> et la virgule qui le sépare du suivant.</li>
+<li>Le repère « Numéros des zones image » des Réglages de la page affiche le numéro de chaque tableau, pour s'y retrouver.</li>
+</ul>
+<h3>11.2 La console DJ (le modèle)</h3>
+<p>C'est la zone <code>s1</code> : <code>"model": "console_dj.glb"</code>. Le fichier se cherche <strong>à côté de <code>concert.glb</code></strong> (dans <code>site\</code>, pas dans <code>medias\</code>).</p>
+<ul>
+<li><strong>Mettre votre propre modèle</strong> : copiez votre fichier <code>.glb</code> dans <code>site\</code> et écrivez son nom dans <code>"model"</code> (par exemple <code>"model": "ma_table.glb"</code>) ; ou gardez le nom <code>console_dj.glb</code> et remplacez le fichier.</li>
+<li><strong>Réglages</strong> de la zone : <code>x</code>, <code>y</code>, <code>z</code> (l'origine du modèle), <code>yaw</code> (rotation, en radians), <code>pitch</code> et <code>roll</code> (inclinaisons, en radians), <code>scale</code> (taille, 1 = telle quelle, de 0,01 à 100), <code>solid</code> (<code>true</code> : on ne le traverse pas ; <code>false</code> ou absent : on le traverse).</li>
+<li>Le modèle d'une radio est <strong>cliquable</strong> : un clic, à portée, ouvre ou ferme la fenêtre Son.</li>
+<li><strong>Attention</strong> : les radios sont portées par cette zone <code>s1</code>. Si vous la supprimez, vous supprimez aussi les radios : recopiez d'abord sa clé <code>radio</code> dans une autre zone.</li>
+<li>Un modèle introuvable ne casse pas la page : il n'est pas posé, et la console du navigateur (F12) écrit un avertissement.</li>
+</ul>
+<h3>11.3 Les radios (les flux)</h3>
+<p>La clé <code>radio</code> de la zone <code>s1</code> est une liste : <strong>une ligne par radio</strong>, dans l'ordre où elles apparaissent (la fenêtre Son et le bloc État, touche <strong>I</strong>, les numérotent <code>01-</code>, <code>02-</code>, ...).</p>
+<p><code>["Nom affiché", "https://adresse-du-flux", {"poster": "radios/nom.jpg", "link": "https://site-de-la-radio", "frame": false, "desc": "Une phrase de présentation.", "gain": 0.8}]</code></p>
+<ul>
+<li><strong>Les deux premiers éléments sont obligatoires</strong> : le nom (60 caractères au plus) puis l'adresse du flux (<code>https://</code>, 600 caractères au plus). Le troisième élément, entre accolades, est facultatif, comme chacune de ses clés.</li>
+<li><code>poster</code> : la pochette (le logo) de la radio, <strong>avec son extension</strong>. <code>"radios/nom.jpg"</code> désigne le fichier <code>site/radios/nom.jpg</code> ; une adresse <code>https://...</code> est aussi acceptée. Fichier introuvable : aucune pochette n'est montrée. Nommez les fichiers en minuscules.</li>
+<li><code>link</code> : la page de la radio. Un clic sur la pochette l'ouvre dans un nouvel onglet ; avec <code>"frame": true</code>, dans une fenêtre flottante de la page (certains sites refusent d'être affichés ainsi : le bouton ↗ de la fenêtre les ouvre alors dans un onglet).</li>
+<li><code>desc</code> : un texte de présentation du flux (8 lignes et 600 caractères au plus ; <code>\n</code> pour un saut de ligne ; du texte brut).</li>
+<li><code>gain</code> : le volume propre au flux, de 0,01 à moins de 1 (on ne peut que baisser). Utile pour qu'une radio plus forte que les autres ne couvre pas les voisines.</li>
+<li><strong>Ajouter une radio</strong> : copiez une ligne, changez le nom, l'adresse et la pochette ; mettez l'image dans <code>site/radios/</code>. <strong>Retirer</strong> : supprimez la ligne (et son image, qui ne sert plus). <strong>Changer l'ordre</strong> : déplacez les lignes. Jusqu'à 500 flux.</li>
+<li><strong>Syntaxe</strong> : chaque ligne finit par une virgule, sauf la dernière de la liste ; les textes sont entre guillemets droits <code>"</code>. Une virgule oubliée rend <strong>tout le fichier</strong> invalide : vérifiez avec <code>python -m json.tool</code> (voir plus haut). Le viewer ne règle que la première adresse : modifiez la liste dans le fichier, à la main.</li>
+<li><strong>Portée</strong> : la radio joue à moins de <strong>20 m</strong> de la zone (valeur par défaut). Pour l'étendre, ajoutez <code>"radius": 40</code> à la zone <code>s1</code> (de 0,5 à 200 m). Le volume baisse avec la distance. Le visiteur l'entend en promenade seulement, une radio à la fois ; le navigateur demande un premier clic ou une touche avant le son.</li>
+<li><strong>Flux illisible ?</strong> Une page en <code>https</code> ne lit que des flux <code>https</code> ; certaines radios refusent d'être lues depuis un autre site (le navigateur dit « flux refusé ou illisible »). La ligne « Radio » du bloc État (touche <strong>I</strong>) donne la cause. Pour diffuser de la musique protégée en public, il faut les autorisations de la radio.</li>
+<li>Les titres des morceaux ne s'affichent que si le serveur de présence les lit (option <code>--radios</code>, <code>docs/fr/MANUEL.md</code> § 10.25).</li>
+</ul>
+<p>Le détail de chaque clé : <code>docs/fr/MANUEL.md</code> § 5.19 (radio) et § 5.23 (modèle), <code>docs/fr/REFERENCE_JSON.md</code>.</p>
 </div>
 
 <div data-l="en">
@@ -428,7 +473,8 @@ html[data-lang="fr"] tr[data-l="fr"],html[data-lang="en"] tr[data-l="en"]{displa
 <li><code>site/concert.zones.json</code>: the zones: six pictures and the DJ console (section 8).</li>
 <li><code>site/aide.html</code>: the visitors' help (the <strong>H</strong> key in the page shows the keys, this page is the creator's own help text). It starts with a box pointing to this document: delete that box, then adapt the page. No panel opens it in this hall (section 8).</li>
 <li><code>site/readme.html</code>: this document, for the creator. You may remove it from <code>site</code> before publishing.</li>
-<li><code>site/medias/</code>: the pictures (<code>fond.png</code>, <code>l1.jpg</code>, <code>l2.jpg</code>, <code>r1.jpg</code>, <code>r2.jpg</code>, <code>r3.jpg</code>): replace them with yours under the same names.</li>
+<li><code>site/medias/</code>: the pictures (<code>fond.png</code>, <code>l1.jpg</code>, <code>l2.jpg</code>, <code>r1.jpg</code>, <code>r2.jpg</code>, <code>r3.jpg</code>): replace them with yours under the same names (section 11.1).</li>
+<li><code>site/radios/</code>: the radios' covers, one picture per stream (section 11.3).</li>
 <li><code>site/default.json</code>: says which region to open. It contains <code>{"region": "concert"}</code>.</li>
 <li><code>site/index.html</code>, <code>site/lib/</code>: the page and its 3D library: do not edit.</li>
 <li><code>lancer-concert.bat</code>: shows the region on <strong>this</strong> computer. <code>renommer-concert.bat</code>: changes the region's name. The same for Linux and macOS: <code>lancer-concert.sh</code>, <code>renommer-concert.sh</code> and the <code>.command</code> files (see section 3).</li>
@@ -777,6 +823,50 @@ html[data-lang="fr"] tr[data-l="fr"],html[data-lang="en"] tr[data-l="en"]{displa
 <p>All of this fits in a card of a few lines (<code>regions.json</code> format, manual § 11.6):</p>
 <p><code>{"id": "MyIsland", "name": "My island", "url": "https://mysite.example/index.html", "x": 1000, "y": 1001, "thumb": "https://mysite.example/thumbnail.jpg"}</code></p>
 <p>For <strong>your</strong> page to have the "Map (M)" button too, set the <code>mapUrl</code> key of <code>concert.config.json</code> to the address of the map's <code>regions.json</code> (a map hosted elsewhere must allow it to be read from your site). None of this is needed for a region single one.</p>
+<h2>11. Customizing the concert hall: pictures, DJ console and radios</h2>
+<p>Everything is set in two places of <code>site\</code>: <code>concert.zones.json</code> (the pictures, the console, the radios) and the <code>medias\</code> folder (the pictures). After each change, reload the page (F5 or Ctrl+F5). To check that a JSON file is correct: <code>python -m json.tool site\concert.zones.json</code> (the file printed back = correct; otherwise the error gives the line).</p>
+<h3>11.1 The six pictures</h3>
+<table>
+<tr><th>Zone (<code>id</code>)</th><th>Picture to replace</th><th>Where</th><th>Width <code>w</code></th></tr>
+<tr><td><code>fond</code></td><td><code>site/medias/fond.png</code></td><td>back of the stage (<code>z</code> = -21)</td><td>25 m, fixed height <code>h</code> = 10 m</td></tr>
+<tr><td><code>r1</code></td><td><code>site/medias/r1.jpg</code></td><td>side <code>x</code> = 13.9</td><td>2 m</td></tr>
+<tr><td><code>r2</code></td><td><code>site/medias/r2.jpg</code></td><td>side <code>x</code> = 13.9</td><td>2 m</td></tr>
+<tr><td><code>r3</code></td><td><code>site/medias/r3.jpg</code></td><td>side <code>x</code> = 13</td><td>4 m</td></tr>
+<tr><td><code>l1</code></td><td><code>site/medias/l1.jpg</code></td><td>side <code>x</code> = -8</td><td>3.5 m</td></tr>
+<tr><td><code>l2</code></td><td><code>site/medias/l2.jpg</code></td><td>side <code>x</code> = -6.4</td><td>4 m</td></tr>
+</table>
+<ul>
+<li><strong>The picture's name is the zone's <code>image</code> key, without extension</strong>: <code>"image": "r1"</code> looks for <code>r1.jpg</code>, <code>r1.jpeg</code>, <code>r1.png</code>, <code>r1.webp</code>, <code>r1.gif</code> or <code>r1.avif</code>, first in <code>medias\</code>, then next to <code>concert.glb</code>. You can therefore replace <code>r1.jpg</code> by a <code>.png</code> picture: then delete the old <code>r1.jpg</code>, so that only one file has that name.</li>
+<li>Names in <strong>lowercase</strong> (on a web host, <code>r1.jpg</code> is not <code>R1.JPG</code>), without spaces.</li>
+<li><strong>Size on screen</strong>: <code>w</code> is the width in metres (0.1 to 100). Without <code>h</code>, the height follows the picture's proportions. The <code>fond</code> picture carries <code>"h": 10</code>: a picture whose proportions differ from 25 x 10 would be <strong>stretched</strong> there; remove <code>"h": 10</code> to let its height follow the picture.</li>
+<li><strong>Adding a picture</strong>: copy an image zone of <code>concert.zones.json</code>, change its <code>id</code>, its <code>image</code> (the name of the file you put in <code>medias\</code>) and its position <code>x</code>, <code>y</code>, <code>z</code>, <code>yaw</code> (read the avatar's position in the page: <strong>I</strong> key, "Position avatar" line). <strong>Removing a picture</strong>: delete its <code>{ ... }</code> block and the comma that separates it from the next one.</li>
+<li>The "Image zone numbers" setting of the page shows each picture's number, to find your way.</li>
+</ul>
+<h3>11.2 The DJ console (the model)</h3>
+<p>It is the <code>s1</code> zone: <code>"model": "console_dj.glb"</code>. The file is looked up <strong>next to <code>concert.glb</code></strong> (in <code>site\</code>, not in <code>medias\</code>).</p>
+<ul>
+<li><strong>Using your own model</strong>: copy your <code>.glb</code> file into <code>site\</code> and write its name in <code>"model"</code> (for example <code>"model": "my_table.glb"</code>); or keep the name <code>console_dj.glb</code> and replace the file.</li>
+<li><strong>Settings</strong> of the zone: <code>x</code>, <code>y</code>, <code>z</code> (the model's origin), <code>yaw</code> (rotation, in radians), <code>pitch</code> and <code>roll</code> (tilts, in radians), <code>scale</code> (size, 1 = as is, 0.01 to 100), <code>solid</code> (<code>true</code>: it is not walked through; <code>false</code> or absent: it is).</li>
+<li>A radio's model is <strong>clickable</strong>: a click, within range, opens or closes the Sound window.</li>
+<li><strong>Careful</strong>: the radios are carried by this <code>s1</code> zone. If you delete it, you delete the radios too: first copy its <code>radio</code> key into another zone.</li>
+<li>A missing model does not break the page: it is not placed, and the browser console (F12) writes a warning.</li>
+</ul>
+<h3>11.3 The radios (the streams)</h3>
+<p>The <code>radio</code> key of the <code>s1</code> zone is a list: <strong>one line per radio</strong>, in the order they appear (the Sound window and the State block, <strong>I</strong> key, number them <code>01-</code>, <code>02-</code>, ...).</p>
+<p><code>["Displayed name", "https://stream-address", {"poster": "radios/name.jpg", "link": "https://radio-website", "frame": false, "desc": "One sentence of presentation.", "gain": 0.8}]</code></p>
+<ul>
+<li><strong>The first two elements are required</strong>: the name (60 characters at most) then the stream address (<code>https://</code>, 600 characters at most). The third element, in braces, is optional, as is each of its keys.</li>
+<li><code>poster</code>: the radio's cover (its logo), <strong>with its extension</strong>. <code>"radios/name.jpg"</code> means the file <code>site/radios/name.jpg</code>; an <code>https://...</code> address is also accepted. File not found: no cover is shown. Name the files in lowercase.</li>
+<li><code>link</code>: the radio's web page. A click on the cover opens it in a new tab; with <code>"frame": true</code>, in a floating window of the page (some sites refuse to be shown that way: the window's ↗ button then opens them in a tab).</li>
+<li><code>desc</code>: a presentation text for the stream (8 lines and 600 characters at most; <code>\n</code> for a line break; plain text).</li>
+<li><code>gain</code>: the stream's own volume, from 0.01 to less than 1 (it can only be lowered). Useful so that a radio louder than the others does not drown its neighbours.</li>
+<li><strong>Adding a radio</strong>: copy a line, change the name, the address and the cover; put the picture in <code>site/radios/</code>. <strong>Removing</strong>: delete the line (and its picture, no longer used). <strong>Changing the order</strong>: move the lines. Up to 500 streams.</li>
+<li><strong>Syntax</strong>: each line ends with a comma, except the last of the list; texts are between straight quotes <code>"</code>. A forgotten comma makes the <strong>whole file</strong> invalid: check with <code>python -m json.tool</code> (see above). The viewer only sets the first address: edit the list in the file, by hand.</li>
+<li><strong>Range</strong>: the radio plays within <strong>20 m</strong> of the zone (the default). To widen it, add <code>"radius": 40</code> to the <code>s1</code> zone (0.5 to 200 m). The volume drops with distance. The visitor hears it while walking only, one radio at a time; the browser asks for a first click or key before any sound.</li>
+<li><strong>Stream not playing?</strong> An <code>https</code> page only plays <code>https</code> streams; some radios refuse to be played from another site (the browser says "stream refused or unreadable"). The "Radio" line of the State block (<strong>I</strong> key) gives the cause. Playing protected music in public needs the radio's permission.</li>
+<li>Track titles are shown only if the presence server reads them (<code>--radios</code> option, <code>docs/en/MANUAL.md</code> § 10.25).</li>
+</ul>
+<p>The detail of each key: <code>docs/en/MANUAL.md</code> § 5.19 (radio) and § 5.23 (model), <code>docs/en/REFERENCE_JSON.md</code>.</p>
 </div>
 </main>
 </body>
