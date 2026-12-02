@@ -874,7 +874,7 @@ const RADIO = (() => {
     L.push(tr(n > 1 ? 'page.tip.radio.cmd.multi' : 'page.tip.radio.cmd'));
     return L.join('\n');
   };
-  const show = key => { shown = key; radioTxt(key ? tr(key, streamTitle(), cur && bad.get(bk())) + (key === 'page.radio.playing' && cur && titles.get(activeUrl()) ? ' \u2014 ' + titles.get(activeUrl()) : '') : '', cur && (key === 'page.radio.playing' || key === 'page.radio.waiting' || key === 'page.radio.far' || key === 'page.radio.lost' || key === 'page.radio.muted') ? distTxt(cur, dist, Math.round(lvl() * 100)) : '', key === 'page.radio.far'); { const tp = tip(); radioTip(tp); for (const s of selEls) s.el.title = tp || ''; } };   // 1.11.13 : le titre affiche celui du flux choisi (labels), pas toujours le premier ; 1.13.59 : la meme bulle sur les listes de choix du flux (fenetres Etat et Son)
+  const show = key => { shown = key; radioTxt(key ? tr(key, streamTitle(), cur && bad.get(bk())) + (key === 'page.radio.playing' && cur && titles.get(activeUrl()) ? ' \u2014 ' + titles.get(activeUrl()) : '') : '', cur && (key === 'page.radio.playing' || key === 'page.radio.waiting' || key === 'page.radio.far' || key === 'page.radio.lost' || key === 'page.radio.muted') ? distTxt(cur, dist, Math.round(gain * 100)) : '', key === 'page.radio.far', cur ? tr('page.tip.dist.span.vol', Math.round(lvl() * 100), Math.round(gain * 100), VIS.srcVolume, Math.round(sg() * 100)) : ''); { const tp = tip(); radioTip(tp); for (const s of selEls) s.el.title = tp || ''; } };   // 1.11.13 : le titre affiche celui du flux choisi (labels), pas toujours le premier ; 1.13.59 : la meme bulle sur les listes de choix du flux (fenetres Etat et Son)
   const sg = () => { const x = cur && cur.streams && cur.streams[selIdx] ? cur.streams[selIdx][2] : null; return x && x.gain > 0 && x.gain < 1 ? x.gain : 1; };   // 1.13.49 : gain propre au flux ecoute (3e element), pour egaliser les flux
   const lvl = () => VIS.sounds && VIS.radio && !lost && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, gain * VIS.srcVolume / 100 * sg())) : 0;
   const stop = () => { if (!a || !src) return; src = ''; a.pause(); a.removeAttribute('src'); a.load(); };
@@ -959,7 +959,7 @@ const MUSIC = (() => {
     L.push(tr(n > 1 ? 'page.tip.music.cmd.multi' : 'page.tip.music.cmd'));
     return L.join('\n');
   };
-  const show = (key, extra) => { shown = key; musicTxt(key ? tr(key, label(), extra !== undefined ? extra : (tracks[idx] ? tracks[idx].name : '')) : '', (key === 'page.music.playing' || key === 'page.music.waiting' || key === 'page.music.far' || key === 'page.music.lost' || key === 'page.music.muted') && cur ? distTxt(cur, dist, Math.round(lvl() * 100)) : '', key === 'page.music.far'); musicTip(tip()); };   // la ligne « Musique »
+  const show = (key, extra) => { shown = key; musicTxt(key ? tr(key, label(), extra !== undefined ? extra : (tracks[idx] ? tracks[idx].name : '')) : '', (key === 'page.music.playing' || key === 'page.music.waiting' || key === 'page.music.far' || key === 'page.music.lost' || key === 'page.music.muted') && cur ? distTxt(cur, dist, Math.round(gain * 100)) : '', key === 'page.music.far', cur ? tr('page.tip.dist.span.mus', Math.round(lvl() * 100), Math.round(gain * 100), VIS.srcVolume) : ''); musicTip(tip()); };   // la ligne « Musique »
   const lvl = () => VIS.sounds && VIS.music && !lost && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, gain * VIS.srcVolume / 100)) : 0;
   const stop = () => { if (!a) return; loaded = ''; a.pause(); a.removeAttribute('src'); a.load(); };
   const next = () => { if (!tracks.length) return; idx = (idx + 1) % tracks.length; if (cur) pos.set(cur.id, idx); play(); };
@@ -1310,11 +1310,11 @@ if (C.walk) {
   const lv = mkLine('viewInfo'), lm = mkLine('modeInfo'), lmo = mkLine('mouseInfo'), lp = mkLine('posInfo'), lkb = mkLine('kbInfo'), lrd = mkLine('radioInfo'), lmu = mkLine('musicInfo');
    // 1.11.13 : case à côté de la ligne « Radio : … » / « Musique : … », même action que la case Réglages correspondante (une seule source à la fois, visSave, arbitre, refresh) ;
   // son état suit VIS.radio / VIS.music à chaque passage de RADIO.show() / MUSIC.show(), donc à chaque décision de RADIO.refresh0() / MUSIC.refresh()
-  const setSrcTx = (s, base, dist, far) => {   // 1.11.18 : texte de la ligne + distance dans un <span> (qui clignote hors de portee)
-    const key = base + '\u0001' + (dist || '') + (far ? '1' : '');
+  const setSrcTx = (s, base, dist, far, tp) => {   // 1.11.18 : texte de la ligne + distance dans un <span> (qui clignote hors de portee) ; 1.13.64 : tp = info-bulle de ce span
+    const key = base + '\u0001' + (dist || '') + (far ? '1' : '') + '\u0001' + (tp || '');
     if (s.key === key) return;
     s.key = key; s.tx.textContent = base;
-    if (dist) { const sp = document.createElement('span'); sp.className = far ? 'srcDist srcFar' : 'srcDist'; sp.textContent = dist; sp.title = tr(/%\)$/.test(dist) ? 'page.tip.dist.span.vol' : 'page.tip.dist.span'); s.tx.append(sp); }
+    if (dist) { const sp = document.createElement('span'); sp.className = far ? 'srcDist srcFar' : 'srcDist'; sp.textContent = dist; sp.title = tp || tr('page.tip.dist.span'); s.tx.append(sp); }
   };
   const srcLine = (line, k, id) => {
     const ck = document.createElement('input'); ck.type = 'checkbox'; ck.id = id; ck.className = 'srcCk'; ck.checked = !!VIS[k]; ck.disabled = !VIS.sounds;
@@ -1352,10 +1352,10 @@ if (C.walk) {
   lmu.insertBefore(mcount, mnext); // Le compteur juste avant le suivant
 
   musicTip = t => { lmu.title = t || ''; };   // 1.11.19 : info-bulle de la ligne (la case et les boutons gardent la leur)
-  lmu.hidden = true; musicTxt = (t, dist, far) => { srcSync(sm, 'music'); lmu.hidden = !t; mnext.hidden = !(t && MUSIC.count() > 1); mprev.hidden = mnext.hidden; mcount.hidden = mnext.hidden; setSrcTx(sm, t || '', t ? dist : '', far); if (!mcount.hidden) { const c = MUSIC.trackIndex(); mcount.textContent = ' ' + (c + 1) + '/' + MUSIC.count() + ' '; } };
+  lmu.hidden = true; musicTxt = (t, dist, far, tp) => { srcSync(sm, 'music'); lmu.hidden = !t; mnext.hidden = !(t && MUSIC.count() > 1); mprev.hidden = mnext.hidden; mcount.hidden = mnext.hidden; setSrcTx(sm, t || '', t ? dist : '', far, tp); if (!mcount.hidden) { const c = MUSIC.trackIndex(); mcount.textContent = ' ' + (c + 1) + '/' + MUSIC.count() + ' '; } };
   // 1.11.4 : « ♪ Musique : … » tant qu'une zone audio est à portée ; 1.11.14 : « ⏭ » visible si la playlist a plus d'une piste
   radioTip = t => { lrd.title = t || ''; };
-  lrd.hidden = true; radioTxt = (t, dist, far) => { srcSync(sr, 'radio'); lrd.hidden = !t; setSrcTx(sr, t || '', t ? dist : '', far); };   // 1.10.32 : « ♪ Radio : … » tant qu'une zone radio est à portée (le diagnostic la reprend)
+  lrd.hidden = true; radioTxt = (t, dist, far, tp) => { srcSync(sr, 'radio'); lrd.hidden = !t; setSrcTx(sr, t || '', t ? dist : '', far, tp); };   // 1.10.32 : « ♪ Radio : … » tant qu'une zone radio est à portée (le diagnostic la reprend)
   const rsSel = document.createElement('select'); rsSel.id = 'radioSel'; rsSel.hidden = true;   // 1.11.13 : choix du flux de la radio, dans la fenêtre État au-dessus de la ligne « Radio : … » (comme ce texte : s'adapte à la radio en cours)
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
@@ -1618,11 +1618,11 @@ if (C.walk) {
     if (k !== sndKind) { sndKind = k; soundP.apply(); }
   };
   const rTx0 = radioTxt, mTx0 = musicTxt, rTip0 = radioTip, mTip0 = musicTip;
-  radioTxt = (t, dist, far) => { rTx0(t, dist, far); srcSync(sSr, 'radio'); lrdS.hidden = !t; setSrcTx(sSr, t || '', t ? dist : '', far); soundNone(); };
-  musicTxt = (t, dist, far) => {
-    mTx0(t, dist, far); srcSync(sSm, 'music'); lmuS.hidden = !t;
+  radioTxt = (t, dist, far, tp) => { rTx0(t, dist, far, tp); srcSync(sSr, 'radio'); lrdS.hidden = !t; setSrcTx(sSr, t || '', t ? dist : '', far, tp); soundNone(); };
+  musicTxt = (t, dist, far, tp) => {
+    mTx0(t, dist, far, tp); srcSync(sSm, 'music'); lmuS.hidden = !t;
     mnextS.hidden = !(t && MUSIC.count() > 1); mprevS.hidden = mnextS.hidden; mcountS.hidden = mnextS.hidden;
-    setSrcTx(sSm, t || '', t ? dist : '', far);
+    setSrcTx(sSm, t || '', t ? dist : '', far, tp);
     if (!mcountS.hidden) mcountS.textContent = ' ' + (MUSIC.trackIndex() + 1) + '/' + MUSIC.count() + ' ';
     soundNone();
   };

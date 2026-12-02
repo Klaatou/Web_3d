@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : le pourcentage de la radio est l'atténuation due à la distance (lot 1.13.64)
+
+- **Constat de Klaatou** : collé à la source, la ligne Radio affichait 37%, alors qu'il attendait 100% autour de la source puis une baisse jusqu'à 0%.
+- **Cause** : la 1.13.63 affichait le niveau final (`lvl()`) = distance × curseur Son × gain du flux, donc jamais 100% (le curseur est à 50% par défaut, le flux peut avoir un gain inférieur à 1).
+- **Fait** : le pourcentage est l'atténuation due à la distance seule (100% sur la source, 0% en limite de portée). Le niveau envoyé et sa décomposition passent dans la bulle, sur 3 lignes (clés `page.tip.dist.span.vol` pour la radio et `page.tip.dist.span.mus` pour la musique, 5 langues). Rien sur « coupé » : la partie entre parenthèses n'a pas de raison de parler du son coupé.
+- **Fichiers** : `src/template.html`, `src/i18n/*.json`, `tests/zone_distance.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026 : volume envoyé affiché après la distance, avec info-bulle (lot 1.13.63)
 
 - **Demande de Klaatou** : une indication de la puissance sonore à côté de la distance à la radio, `(7 m / 20 m 80%)`, avec une bulle explicative sur la partie entre parenthèses.

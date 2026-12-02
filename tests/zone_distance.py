@@ -108,15 +108,16 @@ async def main():
         import re as _re
         pct = lambda t: (lambda m: int(m.group(1)) if m else None)(_re.search(r"m / [0-9.]+ m ([0-9]+)%\)", t))
         p10 = pct(t)
-        rapport(p10 is not None and 0 < p10 <= 100, "1.13.63 radio : le volume envoye est donne apres la portee (« 10 m / 40 m NN% »)", t)
-        rapport("volume" in await pg.evaluate("document.querySelector('#radioInfo .srcDist').title"), "1.13.63 radio : la partie entre parentheses a sa bulle explicative", await pg.evaluate("document.querySelector('#radioInfo .srcDist').title"))
+        rapport(p10 == 75, "1.13.64 radio : le pourcentage est l'attenuation due a la distance (10 m sur 40 m : 75%, pas le volume final)", t)
+        tp = await pg.evaluate("document.querySelector('#radioInfo .srcDist').title")
+        rapport(tp.count("\n") == 2 and "Niveau envoy" in tp and "distance 75%" in tp and "curseur Son" in tp and "flux" in tp, "1.13.64 radio : bulle sur 3 lignes avec la decomposition (niveau = distance x curseur x flux)", tp)
         b = await bulle('radioInfo')
         rapport("Zone radio : Zone salle" in b and "Distance : 10 m (portée 40 m), à portée" in b and "Case : couper" in b and "Liste" not in b, "radio : info-bulle de la ligne (zone, distance, portee, commandes ; pas de liste avec un seul flux)", b)
         await pg.evaluate("window.__v.teleportTo([0, 15, 25], 0)"); await pg.wait_for_timeout(400)
         t = await rinfo()
         rapport(await pg.evaluate("window.__r.playing()") and "(25 m / 40 m" in t, "radio : la distance suit la marche, sans changement d'etat", t)
         p25 = pct(t)
-        rapport(p25 is not None and p10 is not None and 0 < p25 < p10, "1.13.63 radio : le volume baisse quand on s'eloigne", [p10, p25])
+        rapport(p25 in (37, 38), "1.13.64 radio : le pourcentage baisse quand on s'eloigne (25 m sur 40 m : 37 ou 38%)", [p10, p25])
         n = []
         for z in (26, 27.4, 29):
             await pg.evaluate(f"window.__v.teleportTo([0, 15, {z}], 0)"); await pg.wait_for_timeout(250)

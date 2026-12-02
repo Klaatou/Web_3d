@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: the radio percentage is the distance falloff (batch 1.13.64)
+
+- **Klaatou's finding**: right next to the source the Radio line showed 37%, while he expected 100% around the source dropping to 0%.
+- **Cause**: 1.13.63 showed the final level (`lvl()`) = distance x Sound slider x stream gain, so never 100% (the slider defaults to 50%, a stream can have a gain below 1).
+- **Done**: the percentage is the distance falloff alone (100% on the source, 0% at the range limit). The level sent and its breakdown move to the tooltip, on 3 lines (keys `page.tip.dist.span.vol` for radio and `page.tip.dist.span.mus` for music, 5 languages). Nothing about "muted": the part in brackets has no reason to talk about muted sound.
+- **Files**: `src/template.html`, `src/i18n/*.json`, `tests/zone_distance.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026: volume sent shown after the distance, with a tooltip (batch 1.13.63)
 
 - **Klaatou's request**: an indication of the sound level next to the distance to the radio, `(7 m / 20 m 80%)`, with an explanatory tooltip on the part in brackets.
