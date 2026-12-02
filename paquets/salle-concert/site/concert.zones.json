@@ -68,6 +68,7 @@
  "y": 8.81,
  "z": -11.65,
  "yaw": 0.017453292519943295,
+ "radius": 35,
  "model": "console_dj.glb",
  "solid": true,
  "radio": [
