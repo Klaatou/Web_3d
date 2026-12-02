@@ -401,6 +401,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.60 : un clic de modération juste après le rafraîchissement automatique n'est plus perdu (demandes espacées de 0,4 s, rafraîchissement qui saute son tour) ; test `mod_rate` |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.61 : `arbitrage_son` attend le focus rendu à la page au lieu d'un délai fixe de 1,5 s (tests seulement) |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.62 : la liste « Visiteurs proches » de la fenêtre Voix montre les visiteurs réellement à 30 m ou moins (« voix inactive » sans lien) au lieu de dire « Personne à portée » à côté d'un avatar ; test `voix_proches` |
+| 02/12/2026 |  | après 1.13.0 | Lot 1.13.63 : les lignes Radio et Musique donnent le volume envoyé après la distance et la portée (`7 m / 20 m 80%`), avec une info-bulle sur cette partie ; test `zone_distance` complété |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

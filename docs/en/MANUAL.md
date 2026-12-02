@@ -754,7 +754,7 @@ A zone of type `cast` plays a **radio stream** (Icecast or SHOUTcast, the same a
   - **Mind the syntax**: a forgotten comma between the name and the address makes the whole file invalid.
   - Each address must be in `--radios` to get its title (§ 10.25).
 - **Stream name and tooltip** (1.11.26): the list and the "Stream" line show the stream's name; without a name, the address. The tooltip of the Radio line has two lines when the zone has a `label` and several streams: "Radio zone: zone label", then "Stream: name of the active stream (n/N)". With `"label": ""` on the zone, the tooltip starts with the active stream (handy for stream names alone, without a zone name).
-- **Distance and out of range** (1.11.17 and 1.11.18): the "Radio" line gives the distance to the zone and its range, `(37 m / 50 m)`, which explains the volume drop.
+- **Distance and out of range** (1.11.17 and 1.11.18): the "Radio" line gives the distance to the zone and its range, then (1.13.63) the **volume actually sent to the browser**: `(37 m / 50 m 13%)`. This percentage is the product of the Sound window slider, the distance falloff and the stream setting; it is 0% when the source is muted or out of range. The part in brackets has a **tooltip** that explains it. The "Music" line does the same.
   - Going past the range, the line **stays** (up to 2 times the range) with "out of range" and the distance **blinking** (by opacity, never by colour; with the system's "reduced motion": bold and underlined); the stream is stopped, so no longer downloaded; it restarts on coming back within range.
   - Beyond 2 times the range, the line disappears.
   - All of this is computed in the page: nothing is sent to the server.

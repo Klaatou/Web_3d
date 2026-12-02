@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : volume envoyé affiché après la distance, avec info-bulle (lot 1.13.63)
+
+- **Demande de Klaatou** : une indication de la puissance sonore à côté de la distance à la radio, `(7 m / 20 m 80%)`, avec une bulle explicative sur la partie entre parenthèses.
+- **Fait** : les lignes « Radio » et « Musique » (fenêtres État et Son) ajoutent le **volume réellement envoyé au navigateur** après la portée : curseur Son × éloignement × réglage du flux ; 0% si coupé ou hors de portée. La partie entre parenthèses a une info-bulle (clés `page.tip.dist.span` et `page.tip.dist.span.vol`, 5 langues). La ligne « Vidéo » garde `(distance / portée)` avec une info-bulle sans volume (pas de calcul de volume par distance pour les écrans).
+- **Essayé ici** : `zone_distance` complété (volume présent, bulle, volume qui baisse avec la distance), `bulle_radio`, `fenetre_son`, `radio_gain`, `radio_flux_lien`, `arbitrage_son`, `i18n`, `dist_a_jour`, `renvois` verts. Non essayé : Edge, Windows, vrai flux.
+- **Fichiers** : `src/template.html`, `src/i18n/*.json`, `tests/zone_distance.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026 : la fenêtre Voix liste les visiteurs réellement à portée (lot 1.13.62)
 
 - **Constat de Klaatou** : à côté d'un autre avatar, la zone « Visiteurs proches » de la fenêtre Voix ne change jamais et dit « Personne à portée (30 m) ».

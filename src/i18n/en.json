@@ -473,6 +473,8 @@
  "page.tip.radio.title": "Title: {0}",
  "page.tip.dist.in": "Distance: {0} m (range {1} m), in range",
  "page.tip.dist.out": "Distance: {0} m (range {1} m), out of range: the sound is stopped",
+ "page.tip.dist.span": "In brackets: distance to the source / range of the zone.",
+ "page.tip.dist.span.vol": "In brackets: distance to the source / range of the zone, then the volume actually sent to the browser (Sound slider × distance falloff × stream setting). 0% when muted or out of range.",
  "page.tip.radio.cmd": "Checkbox: mute or resume the radio sound.",
  "page.tip.radio.cmd.multi": "Checkbox: mute or resume the radio sound. List: change stream.",
  "page.tip.music.zone": "Music zone: {0}",

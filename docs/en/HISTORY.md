@@ -401,6 +401,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.60: a moderation click right after the automatic refresh is no longer lost (requests 0.4 s apart, refresh skips its turn); `mod_rate` test |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.61: `arbitrage_son` waits for the focus given back to the page instead of a fixed 1.5 s delay (tests only) |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.62: the "Nearby visitors" list of the Voice window shows the visitors actually within 30 m ("voice inactive" without a link) instead of saying "Nobody in range" next to an avatar; test `voix_proches` |
+| 02/12/2026 |  | after 1.13.0 | Batch 1.13.63: the Radio and Music lines give the volume sent after the distance and range (`7 m / 20 m 80%`), with a tooltip on that part; test `zone_distance` extended |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

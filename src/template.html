@@ -837,7 +837,7 @@ const SND = (() => {
 // 1.10.32 : zones radio (type cast) : le flux (Icecast / SHOUTcast) de la zone a portée joue en promenade, volume = (1 - distance / portée) x volume radio / musique de la fenetre Son (VIS.srcVolume, 1.11.29) ;
 // une seule zone à la fois (core.js choisit la plus proche) ; hors portée ou en vue globale : le flux est arrêté (plus téléchargé) ; le navigateur n'autorise
 // le son qu'après une première action du visiteur ; un flux illisible (format, réseau, mélange http dans une page https) est dit dans le bloc d'état
-const distTxt = (z, d) => z ? ' (' + Math.round(d) + ' m / ' + Math.round(z.radius * 10) / 10 + ' m)' : '';   // 1.11.17 : distance a la source et portee de la zone, en metres, ajoutees aux lignes Radio et Musique
+const distTxt = (z, d, v) => z ? ' (' + Math.round(d) + ' m / ' + Math.round(z.radius * 10) / 10 + ' m' + (v === undefined ? '' : ' ' + v + '%') + ')' : '';   // 1.11.17 : distance a la source et portee de la zone, en metres, ajoutees aux lignes Radio et Musique
 let soundToggle = () => {};   // 1.11.24 : affiche ou ferme la fenetre Son (definie avec la fenetre) ; appelee par le clic sur le cone d'une zone radio ou audio a portee
 let radioTxt = () => {}, musicTxt = () => {}, radioTip = () => {}, musicTip = () => {};   // lignes « Radio » et « Musique » du bloc d'état (définies avec le bloc)
 // 1.12.21 : etat commun des sources sonores des zones (radio, musique, ecrans video) : mute = coupure des trois (touche N, bouton de la fenetre Son) ; pref = source choisie par le visiteur (flux, piste, clic sur un ecran),
@@ -874,7 +874,7 @@ const RADIO = (() => {
     L.push(tr(n > 1 ? 'page.tip.radio.cmd.multi' : 'page.tip.radio.cmd'));
     return L.join('\n');
   };
-  const show = key => { shown = key; radioTxt(key ? tr(key, streamTitle(), cur && bad.get(bk())) + (key === 'page.radio.playing' && cur && titles.get(activeUrl()) ? ' \u2014 ' + titles.get(activeUrl()) : '') : '', cur && (key === 'page.radio.playing' || key === 'page.radio.waiting' || key === 'page.radio.far' || key === 'page.radio.lost' || key === 'page.radio.muted') ? distTxt(cur, dist) : '', key === 'page.radio.far'); { const tp = tip(); radioTip(tp); for (const s of selEls) s.el.title = tp || ''; } };   // 1.11.13 : le titre affiche celui du flux choisi (labels), pas toujours le premier ; 1.13.59 : la meme bulle sur les listes de choix du flux (fenetres Etat et Son)
+  const show = key => { shown = key; radioTxt(key ? tr(key, streamTitle(), cur && bad.get(bk())) + (key === 'page.radio.playing' && cur && titles.get(activeUrl()) ? ' \u2014 ' + titles.get(activeUrl()) : '') : '', cur && (key === 'page.radio.playing' || key === 'page.radio.waiting' || key === 'page.radio.far' || key === 'page.radio.lost' || key === 'page.radio.muted') ? distTxt(cur, dist, Math.round(lvl() * 100)) : '', key === 'page.radio.far'); { const tp = tip(); radioTip(tp); for (const s of selEls) s.el.title = tp || ''; } };   // 1.11.13 : le titre affiche celui du flux choisi (labels), pas toujours le premier ; 1.13.59 : la meme bulle sur les listes de choix du flux (fenetres Etat et Son)
   const sg = () => { const x = cur && cur.streams && cur.streams[selIdx] ? cur.streams[selIdx][2] : null; return x && x.gain > 0 && x.gain < 1 ? x.gain : 1; };   // 1.13.49 : gain propre au flux ecoute (3e element), pour egaliser les flux
   const lvl = () => VIS.sounds && VIS.radio && !lost && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, gain * VIS.srcVolume / 100 * sg())) : 0;
   const stop = () => { if (!a || !src) return; src = ''; a.pause(); a.removeAttribute('src'); a.load(); };
@@ -959,7 +959,7 @@ const MUSIC = (() => {
     L.push(tr(n > 1 ? 'page.tip.music.cmd.multi' : 'page.tip.music.cmd'));
     return L.join('\n');
   };
-  const show = (key, extra) => { shown = key; musicTxt(key ? tr(key, label(), extra !== undefined ? extra : (tracks[idx] ? tracks[idx].name : '')) : '', (key === 'page.music.playing' || key === 'page.music.waiting' || key === 'page.music.far' || key === 'page.music.lost' || key === 'page.music.muted') && cur ? distTxt(cur, dist) : '', key === 'page.music.far'); musicTip(tip()); };   // la ligne « Musique »
+  const show = (key, extra) => { shown = key; musicTxt(key ? tr(key, label(), extra !== undefined ? extra : (tracks[idx] ? tracks[idx].name : '')) : '', (key === 'page.music.playing' || key === 'page.music.waiting' || key === 'page.music.far' || key === 'page.music.lost' || key === 'page.music.muted') && cur ? distTxt(cur, dist, Math.round(lvl() * 100)) : '', key === 'page.music.far'); musicTip(tip()); };   // la ligne « Musique »
   const lvl = () => VIS.sounds && VIS.music && !lost && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, gain * VIS.srcVolume / 100)) : 0;
   const stop = () => { if (!a) return; loaded = ''; a.pause(); a.removeAttribute('src'); a.load(); };
   const next = () => { if (!tracks.length) return; idx = (idx + 1) % tracks.length; if (cur) pos.set(cur.id, idx); play(); };
@@ -1314,7 +1314,7 @@ if (C.walk) {
     const key = base + '\u0001' + (dist || '') + (far ? '1' : '');
     if (s.key === key) return;
     s.key = key; s.tx.textContent = base;
-    if (dist) { const sp = document.createElement('span'); sp.className = far ? 'srcDist srcFar' : 'srcDist'; sp.textContent = dist; s.tx.append(sp); }
+    if (dist) { const sp = document.createElement('span'); sp.className = far ? 'srcDist srcFar' : 'srcDist'; sp.textContent = dist; sp.title = tr(/%\)$/.test(dist) ? 'page.tip.dist.span.vol' : 'page.tip.dist.span'); s.tx.append(sp); }
   };
   const srcLine = (line, k, id) => {
     const ck = document.createElement('input'); ck.type = 'checkbox'; ck.id = id; ck.className = 'srcCk'; ck.checked = !!VIS[k]; ck.disabled = !VIS.sounds;

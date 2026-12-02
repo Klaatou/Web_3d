@@ -473,6 +473,8 @@
  "page.tip.radio.title": "Título: {0}",
  "page.tip.dist.in": "Distancia: {0} m (alcance {1} m), al alcance",
  "page.tip.dist.out": "Distancia: {0} m (alcance {1} m), fuera de alcance: el sonido está detenido",
+ "page.tip.dist.span": "Entre paréntesis: distancia a la fuente / alcance de la zona.",
+ "page.tip.dist.span.vol": "Entre paréntesis: distancia a la fuente / alcance de la zona, y luego el volumen realmente enviado al navegador (control de Sonido × atenuación por distancia × ajuste del flujo). 0 % si está silenciado o fuera de alcance.",
  "page.tip.radio.cmd": "Casilla: silenciar o reanudar el sonido de la radio.",
  "page.tip.radio.cmd.multi": "Casilla: silenciar o reanudar el sonido de la radio. Lista: cambiar de flujo.",
  "page.tip.music.zone": "Zona de música: {0}",

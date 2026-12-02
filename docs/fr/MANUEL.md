@@ -754,7 +754,7 @@ Une zone de type `cast` fait jouer un **flux radio** (Icecast ou SHOUTcast, le m
   - **Attention à la syntaxe** : une virgule oubliée entre le nom et l'adresse rend tout le fichier invalide.
   - Chaque adresse doit figurer dans `--radios` pour avoir son titre (§ 10.25).
 - **Nom du flux et bulle** (1.11.26) : la liste et la ligne « Flux » montrent le nom du flux ; sans nom, l'adresse. La bulle de la ligne Radio a deux lignes quand la zone a un `label` et plusieurs flux : « Zone radio : label de la zone », puis « Flux : nom du flux actif (n/N) ». Avec `"label": ""` sur la zone, la bulle commence par le flux actif (pratique pour des noms de flux seuls, sans nom de zone).
-- **Distance et hors de portée** (1.11.17 et 1.11.18) : la ligne « Radio » donne la distance à la zone et sa portée, `(37 m / 50 m)`, ce qui explique la baisse du volume.
+- **Distance et hors de portée** (1.11.17 et 1.11.18) : la ligne « Radio » donne la distance à la zone et sa portée, puis (1.13.63) le **volume réellement envoyé au navigateur** : `(37 m / 50 m 13%)`. Ce pourcentage est le produit du curseur de la fenêtre Son, de l'éloignement et du réglage du flux ; il vaut 0% si la source est coupée ou hors de portée. La partie entre parenthèses a une **info-bulle** qui l'explique. La ligne « Musique » fait de même.
   - En dépassant la portée, la ligne **reste** (jusqu'à 2 fois la portée) avec « hors de portée » et la distance qui **clignote** (par l'opacité, jamais par la couleur ; avec « mouvement réduit » du système : gras et souligné) ; le flux est arrêté, donc plus téléchargé ; il repart au retour dans la portée.
   - Au-delà de 2 fois la portée, la ligne disparaît.
   - Tout est calculé dans la page : rien n'est envoyé au serveur.

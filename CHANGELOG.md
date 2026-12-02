@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: volume sent shown after the distance, with a tooltip (batch 1.13.63)
+
+- **Klaatou's request**: an indication of the sound level next to the distance to the radio, `(7 m / 20 m 80%)`, with an explanatory tooltip on the part in brackets.
+- **Done**: the "Radio" and "Music" lines (State and Sound windows) add the **volume actually sent to the browser** after the range: Sound slider x distance falloff x stream setting; 0% when muted or out of range. The part in brackets has a tooltip (keys `page.tip.dist.span` and `page.tip.dist.span.vol`, 5 languages). The "Video" line keeps `(distance / range)` with a tooltip without volume (screens have no distance-based volume).
+- **Tried here**: `zone_distance` extended (volume present, tooltip, volume drops with distance), `bulle_radio`, `fenetre_son`, `radio_gain`, `radio_flux_lien`, `arbitrage_son`, `i18n`, `dist_a_jour`, `renvois` green. Not tried: Edge, Windows, real stream.
+- **Files**: `src/template.html`, `src/i18n/*.json`, `tests/zone_distance.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026: the Voice window lists the visitors actually in range (batch 1.13.62)
 
 - **Klaatou's finding**: next to another avatar, the "Nearby visitors" area of the Voice window never changes and says "Nobody in range (30 m)".

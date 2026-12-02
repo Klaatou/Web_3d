@@ -473,6 +473,8 @@
  "page.tip.radio.title": "Titre : {0}",
  "page.tip.dist.in": "Distance : {0} m (portée {1} m), à portée",
  "page.tip.dist.out": "Distance : {0} m (portée {1} m), hors de portée : le son est arrêté",
+ "page.tip.dist.span": "Entre parenthèses : distance à la source / portée de la zone.",
+ "page.tip.dist.span.vol": "Entre parenthèses : distance à la source / portée de la zone, puis volume réellement envoyé au navigateur (curseur Son × éloignement × réglage du flux). 0 % si coupé ou hors de portée.",
  "page.tip.radio.cmd": "Case : couper ou reprendre le son de la radio.",
  "page.tip.radio.cmd.multi": "Case : couper ou reprendre le son de la radio. Liste : changer de flux.",
  "page.tip.music.zone": "Zone musique : {0}",
