@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : voix privée entre deux visiteurs (lot 1.13.65)
+
+- **Demande de Klaatou** : un dialogue vocal privé avec un visiteur (avant, tout visiteur à 30 m ou moins entend le micro).
+- **Fait** : fenêtre Voix, section « Voix privée » : bouton « Voix privée » à côté d'un visiteur, invitation avec question Oui / Non chez lui (30 s), réponse aussi depuis la fenêtre. Une fois acceptée : seul le partenaire entend ton micro et tu n'entends que lui, à n'importe quelle distance (voix directe, sans position) ; les autres liens de voix sont fermés et leurs offres ignorées. Fin par bouton, départ du partenaire, voix coupée ou orateur ; refusée pendant un orateur ; refus, occupé et délai de 30 s pris en charge. Signalisation par les messages `rtc` existants (`k: 'pv'`) : **le serveur ne change pas**.
+- **Essayé ici** : nouveau test `tests/voix_privee.py` (trois Chromium avec micro simulé, vrai serveur de présence : refus, acceptation, tiers sans lien, tiers refusé car occupé, lien gardé à 80 m, non spatial, retour de la proximité pour les trois), trois passages sur trois ; `voix_page`, `voix_proches`, `i18n`, `dist_a_jour`, `renvois`, `samples` verts. Non essayé : Edge, Windows, vrai micro, mode orateur avec voix privée.
+- **Limites** : les autres visiteurs ne sont pas prévenus (ils voient les deux sans lien de voix) ; le muet d'un DJ en direct coupe toujours le micro.
+- **Fichiers** : `src/core.js`, `src/template.html`, `src/i18n/*.json`, `tests/voix_privee.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026 : le pourcentage de la radio est l'atténuation due à la distance (lot 1.13.64)
 
 - **Constat de Klaatou** : collé à la source, la ligne Radio affichait 37%, alors qu'il attendait 100% autour de la source puis une baisse jusqu'à 0%.

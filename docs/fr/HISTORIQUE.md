@@ -403,6 +403,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.62 : la liste « Visiteurs proches » de la fenêtre Voix montre les visiteurs réellement à 30 m ou moins (« voix inactive » sans lien) au lieu de dire « Personne à portée » à côté d'un avatar ; test `voix_proches` |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.63 : les lignes Radio et Musique donnent le volume envoyé après la distance et la portée (`7 m / 20 m 80%`), avec une info-bulle sur cette partie ; test `zone_distance` complété |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.64 : le pourcentage des lignes Radio et Musique est l'atténuation due à la distance (100% sur la source) ; le niveau envoyé et sa décomposition passent dans une bulle de 3 lignes ; test `zone_distance` adapté |
+| 02/12/2026 |  | après 1.13.0 | Lot 1.13.65 : voix privée entre deux visiteurs, à n'importe quelle distance (invitation, acceptation, fin) ; les autres liens de voix sont fermés pendant ce temps ; test `voix_privee` (trois navigateurs) |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

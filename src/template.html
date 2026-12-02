@@ -100,12 +100,12 @@ body.padOn #bar{max-width:max(200px,calc(50vw - 90px))}   /* v46 : la barre pass
 #lightPanel input[type=range]{width:130px}
 #lightPanel button{font:inherit;padding:2px 8px;border:1px solid #000;border-radius:6px;background:#fff;cursor:pointer}
 #lightPanel small{display:block;margin-top:6px;opacity:.8;contain:inline-size}
-#lightAsk,#metalAsk,#mpAsk{position:fixed;bottom:56px;left:50%;transform:translateX(-50%);z-index:41;font:13px/1.4 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:2px solid #000;border-radius:6px;padding:8px 12px;width:max-content;max-width:min(340px,90vw);box-sizing:border-box}
-#lightAsk button,#metalAsk button,#mpAsk button{font:inherit;margin-left:8px;padding:2px 10px;border:1px solid #000;border-radius:6px;background:#fff;cursor:pointer}
-#mpAsk{max-width:min(520px,90vw)}   /* 1.13.58 : la question « Ecrire un message prive a X ? » contient un pseudo : la largeur de 340 px des deux autres cartouches la coupait, « Non » passait sous « Oui » */
-#mpAsk .mpBtns{display:inline-block;white-space:nowrap;margin-left:8px}   /* Oui et Non forment un groupe insecable : ils restent ensemble, meme si la phrase passe sur plusieurs lignes */
-#mpAsk .mpBtns button{margin-left:0}
-#mpAsk .mpBtns button + button{margin-left:8px}
+#lightAsk,#metalAsk,#mpAsk,#pvAsk{position:fixed;bottom:56px;left:50%;transform:translateX(-50%);z-index:41;font:13px/1.4 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:2px solid #000;border-radius:6px;padding:8px 12px;width:max-content;max-width:min(340px,90vw);box-sizing:border-box}
+#lightAsk button,#metalAsk button,#mpAsk button,#pvAsk button{font:inherit;margin-left:8px;padding:2px 10px;border:1px solid #000;border-radius:6px;background:#fff;cursor:pointer}
+#mpAsk,#pvAsk{max-width:min(520px,90vw)}   /* 1.13.58 : la question « Ecrire un message prive a X ? » contient un pseudo : la largeur de 340 px des deux autres cartouches la coupait, « Non » passait sous « Oui » */
+#mpAsk .mpBtns,#pvAsk .mpBtns{display:inline-block;white-space:nowrap;margin-left:8px}   /* Oui et Non forment un groupe insecable : ils restent ensemble, meme si la phrase passe sur plusieurs lignes */
+#mpAsk .mpBtns button,#pvAsk .mpBtns button{margin-left:0}
+#mpAsk .mpBtns button + button,#pvAsk .mpBtns button + button{margin-left:8px}
 #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;font:13px/1.4 ui-monospace,Consolas,monospace;background:#000;color:#fff;border-radius:6px;padding:8px 14px;max-width:90%}
 #frameWin{position:fixed;left:16px;top:calc((100vh - max(160px,min(330px,60vh))) / 2);width:min(480px,92vw);height:min(330px,60vh);min-width:260px;min-height:160px;max-width:98vw;max-height:92vh;z-index:25;display:flex;flex-direction:column;box-sizing:border-box;background:#fff;color:#000;border:2px solid #000;border-radius:8px;box-shadow:0 4px 16px #0007;resize:both;overflow:hidden;font:12px/1.4 ui-monospace,Consolas,monospace}   /* 1.12.3 : fenetre flottante d'une zone lien (cle frame) ; 1.12.6 : a gauche, centree en hauteur (le rectangle fantome d'Edge sans acceleration materielle est le symetrique du lecteur par rapport a la ligne mediane : il tombe alors sous la fenetre) */
 #frameWin .fwHead{display:flex;align-items:center;gap:6px;padding:3px 6px;border-bottom:2px solid #000;cursor:move;touch-action:none;user-select:none}
@@ -2479,6 +2479,9 @@ if (C.presenceUrl && C.walk && C.chat) {
     k.placeholder = ph; k.setAttribute('aria-label', ph); if (tip) k.title = tip; return k;
   };
   const vKin = () => { if (!vKinEl) { vKinEl = keyField(tr('page.vc.sp.key'), tr('page.vc.sp.key.tip')); vKinEl.addEventListener('change', () => vkSet(vKinEl.value.trim())); } return vKinEl; };
+  const pvErr = why => toast(tr(['speaker', 'busy', 'ignored'].includes(why) ? 'page.vc.pv.err.' + why : 'page.vc.err.' + (why || 'off')));
+  const pvInvite = async id => { const r = await viewer.voicePrivate(id); if (r.ok) toast(tr('page.vc.pv.sent')); else pvErr(r.why); vDraw(); };
+  const pvAnswer = async (id, yes) => { const b = document.getElementById('pvAsk'); if (b) b.remove(); const r = await viewer.voicePrivateAnswer(id, yes); if (yes && !r.ok) pvErr(r.why); vDraw(); };
   const doStart = async mic => {
     const r = await viewer.voiceStart(mic);
     if (!r.ok) toast(tr('page.vc.err.' + (r.why || 'off')));
@@ -2488,7 +2491,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!vw || vw.w.hidden) return;
     const i = viewer.voiceInfo(), bd = vw.bd; vInfoNow = i;
     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;   // ne pas casser la saisie de la cle ni le curseur de volume ; une case cochee ne bloque pas le redessin (1.13.26 : le bouton Parler restait clair avec « Micro ouvert en continu »)
-    const pr = viewer.getPresence().peers, sig = JSON.stringify([i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), pr.map(p => [p.id, p.name, p.visible])]);
+    const pr = viewer.getPresence().peers, sig = JSON.stringify([i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
     if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
     vSig = sig;
     bd.textContent = '';
@@ -2521,6 +2524,17 @@ if (C.presenceUrl && C.walk && C.chat) {
       bd.append(r);
     }
     for (const p of i.near) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name + ' — ' + tr('page.vc.st.idle'))); bd.append(r); }   // 1.13.62 : a portee, sans lien de voix (voix inactive de leur cote ou du mien)
+    bd.append(el('h4', tr('page.vc.pv.title')));      // 1.13.64 : voix privee a deux
+    if (i.pv) {
+      bd.append(el('div', tr('page.vc.pv.' + i.pv.st, i.pv.name)));
+      const rp = el('div', '', 'vcRow');
+      if (i.pv.st === 'in') rp.append(btn(tr('page.mp.ask.yes'), () => pvAnswer(i.pv.id, true)), btn(tr('page.mp.ask.no'), () => pvAnswer(i.pv.id, false)));
+      else rp.append(btn(tr(i.pv.st === 'on' ? 'page.vc.pv.end' : 'page.vc.pv.cancel'), () => { viewer.voicePrivateEnd(); vDraw(); }));
+      bd.append(rp);
+    } else {
+      bd.append(el('div', tr(i.speaker ? 'page.vc.pv.nospeaker' : 'page.vc.pv.tip'), 'vcTip'));
+      if (!i.speaker) for (const p of viewer.getPresence().peers.filter(q => q.visible !== false)) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name), btn(tr('page.vc.pv.btn'), () => pvInvite(p.id), tr('page.vc.pv.btn.tip', p.name))); bd.append(r); }
+    }
     bd.append(el('h4', tr('page.vc.sp.title')));
     const sp = i.speaker, spP = sp ? (viewer.getPresence().peers.find(p => p.id === sp)) : null;
     bd.append(el('div', sp ? tr('page.vc.sp.now', sp === i.me ? tr('page.vc.sp.me') : (spP ? spP.name : '?')) : tr('page.vc.sp.none')));
@@ -2544,6 +2558,21 @@ if (C.presenceUrl && C.walk && C.chat) {
   let vVolNow = 1;
   vb.onclick = () => { if (!vw) vw = vMake(); vw.w.hidden = !vw.w.hidden; if (!vw.w.hidden) { vSig = ''; vDraw(); } };
   viewer.onVoice = () => { vb.classList.toggle('on', viewer.voiceOn); vDraw(); };
+  viewer.onVoicePv = e => {      // 1.13.64 : voix privee : invitation recue (question Oui / Non), debut, fin, refus
+    const old = document.getElementById('pvAsk'); if (old) old.remove();
+    if (e.kind === 'invite') {
+      const box = document.createElement('div'); box.id = 'pvAsk'; box.setAttribute('role', 'alertdialog');
+      const yes = Object.assign(document.createElement('button'), { type: 'button', textContent: tr('page.mp.ask.yes') }), no = Object.assign(document.createElement('button'), { type: 'button', textContent: tr('page.mp.ask.no') });
+      const bt = Object.assign(document.createElement('span'), { className: 'mpBtns' }); bt.append(yes, no);
+      box.append(Object.assign(document.createElement('span'), { textContent: tr('page.vc.pv.ask', e.name) }), bt);
+      yes.onclick = () => pvAnswer(e.id, true); no.onclick = () => pvAnswer(e.id, false);
+      document.body.appendChild(box); if (VIS.soundMsg) SND.msg();
+    }
+    else if (e.kind === 'started') toast(tr('page.vc.pv.started', e.name));
+    else if (e.kind === 'ended') toast(tr(e.why === 'speaker' ? 'page.vc.pv.ended.speaker' : 'page.vc.pv.ended', e.name));
+    else if (e.kind === 'declined') toast(tr('page.vc.pv.declined.' + (['busy', 'speaker', 'time', 'mic'].includes(e.why) ? e.why : 'no'), e.name));
+    vDraw();
+  };
   viewer.onVoiceErr = e => { toast(tr('page.vc.err.' + (['key', 'rate', 'gone', 'nospeaker', 'off'].includes(e.why) ? e.why : 'off'))); const ae = document.activeElement; if (ae && ae.type === 'checkbox') ae.blur(); vDraw(); };
   setInterval(() => { vb.hidden = !(viewer.voiceOK || viewer.voiceOn); vDraw(); }, 1000);
   const typing = e => { const n = e.target && e.target.tagName; return (n === 'INPUT' && !['checkbox', 'range', 'button'].includes(e.target.type)) || n === 'TEXTAREA' || n === 'SELECT'; };   // 1.13.27 : une case ou le curseur de volume qui garde le focus ne bloque plus la touche X

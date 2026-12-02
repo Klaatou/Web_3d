@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: private voice between two visitors (batch 1.13.65)
+
+- **Klaatou's request**: a private voice dialogue with one visitor (before, every visitor within 30 m hears the microphone).
+- **Done**: Voice window, "Private voice" section: "Private voice" button next to a visitor, invitation with a Yes / No question on their side (30 s), answer also possible from the window. Once accepted: only the partner hears your microphone and you hear only them, at any distance (direct voice, no position); the other voice links are closed and their offers ignored. End by button, partner leaving, voice turned off or a speaker; refused while a speaker is on; refusal, busy and 30 s timeout handled. Signalling uses the existing `rtc` messages (`k: 'pv'`): **the server does not change**.
+- **Tried here**: new test `tests/voix_privee.py` (three Chromium with a fake mic, real presence server: refusal, acceptance, third party without link, third party refused because busy, link kept at 80 m, non-spatial, proximity back for the three), three runs out of three; `voix_page`, `voix_proches`, `i18n`, `dist_a_jour`, `renvois`, `samples` green. Not tried: Edge, Windows, real microphone, speaker mode combined with private voice.
+- **Limits**: the other visitors are not told (they see the two without a voice link); a live DJ's mute still cuts the microphone.
+- **Files**: `src/core.js`, `src/template.html`, `src/i18n/*.json`, `tests/voix_privee.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026: the radio percentage is the distance falloff (batch 1.13.64)
 
 - **Klaatou's finding**: right next to the source the Radio line showed 37%, while he expected 100% around the source dropping to 0%.
