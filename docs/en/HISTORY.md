@@ -416,6 +416,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.75: package no. 3 `salle-concert` (concert hall, DJ console, 54 radios); `tests/paquets.py` for three packages |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.76: concert hall: section 11 of `readme.html` (picture names, model, radio streams and covers), visitors paragraph in `aide.html`; documents only |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.77: concert hall: "Country Radio" removed (asks for a login), 53 radios; documents only |
+| 02/12/2026 |  | 1.14.0 | Release 1.14.0: `VERSION` 1.14.0; `CHANGELOG.fr.md` and `CHANGELOG.md`; gathers the batches 1.13.1 to 1.13.77 (voice between visitors, moderation from the page, a cover, link, description and volume per radio stream, slideshow, Italian, German and Spanish, the `salle-concert` package); manual title, overview |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

@@ -4,7 +4,105 @@ Les dates sont au format jj/mm/aaaa.
 
 Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
-## Non publié (après la 1.13.0)
+## Non publié (après la 1.14.0)
+
+## 1.14.0 (02/12/2026)
+
+### 02/12/2026 : publication 1.14.0 : voix entre visiteurs, modération depuis la page, radio par flux, diaporama, trois langues et paquet `salle-concert`
+
+- **Publication** : la 1.14.0 (02/12/2026), décidée par Klaatou, réunit les lots 1.13.1 à 1.13.77 (décrits plus bas, sous cette même rubrique). Le numéro mineur monte : des fonctions ont été ajoutées depuis la 1.13.0. Ce lot ne change que `VERSION` et les documents (titre du manuel, vue d'ensemble, historiques, ce journal) ; `dist\` et `VERSIONS.json` sont inchangés.
+- **Numéros par fichier fabriqué** : `diag_carte.py`, `extraire_batiments.py`, `glb2tiles.py`, `iar2oar.py`, `oar2glb.py`, `oars2site.py`, `web3d_gui.py` 1.13.37; `glb-viewer.html`, `glb2html.py`, `index.html` 1.13.73; `carte.html` 1.13.69; `presence_server.py` 1.13.67. **`presence_server.py` change** (1.12.30 vers 1.13.67) : les hébergeurs doivent le remplacer pour avoir la voix, la modération depuis la page et le muet de DJ en direct.
+- **Essayé par Klaatou** : le paquet `salle-concert` (ouverture, radios) et la démo en ligne avec la région `concert` (02/12/2026). **Non essayé ici** (bac à sable Linux, sans réseau pour les flux) : Windows, Edge, Firefox, Safari, un vrai écran tactile, le son des flux de radio, la voix avec de vrais micros.
+- **Dette de documentation connue** : aucune de bloquante ; les couples de documents français / anglais donnent 0 erreur à `verif_trad` (02/12/2026). Les lignes « Reste à mettre à jour » des lots plus bas sont des notes du moment : la plupart sont rattrapées par les lots de documents suivants (relevé du 02/12/2026 dans le manuel). `REPRISE.md` est en retard (à la demande de Klaatou).
+- **Notes de la release GitHub** (à joindre : `galerie-photos.zip`, `region-simple.zip` et `salle-concert.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.14.0), anglais puis français :
+
+  > **Web_3d 1.14.0: voice between visitors, per-stream radio covers, slideshows, three new languages and a concert hall package**
+  >
+  > **Do not unzip over an existing package**: copy `index.html`, `carte.html` (and `favicon.ico`) into your folder instead. **Presence server hosts**: replace `presence_server.py` (now 1.13.67) to get voice, moderation from the page and the live DJ mute.
+  >
+  > ### What's new
+  >
+  > **1. Voice between visitors**
+  >
+  > - A **Voice** button and window: hold the **X** key to talk (or tick "Open microphone"), and hear the visitors near you, with sound that follows their position. Voice is on by default; `--no-voice` turns it off on the presence server.
+  > - **Speaker mode**: one visitor addresses everybody, can give the floor, and can mute the audience's microphones.
+  > - **Private voice**: a voice conversation between two visitors, at any distance, after an invitation the other one accepts.
+  > - **Live DJ**: when the creator declares a live stream (`--live`), the microphones of the visitors near that radio zone are muted while the DJ is live, and the zone's stream list locks onto the DJ's stream.
+  > - Small pulsing parentheses show who is speaking, and which radio or music zone you hear (`--pulse`, on by default).
+  >
+  > **2. Moderation from the page**
+  >
+  > - A "Moderation" window (with the room key) lets the creators of a region eject or ban a visitor and lift a ban, without access to the server console. A ban set from the page only applies to that room.
+  >
+  > **3. Radio**
+  >
+  > - Each stream of a radio zone can have its own **cover**, **link**, **description** and **volume** (`poster`, `link`, `frame`, `desc`, `gain`); the cover can be folded away; the chosen stream is remembered; the streams are numbered; the tooltip gives the stream's name and the level actually sent.
+  > - `python verif_radios.py` checks the `--radios` file of the presence server.
+  >
+  > **4. Pictures and screens**
+  >
+  > - An image zone can be a **slideshow** (`imageFolder`, `tracks`, `every`, `fade`, `shuffle`). Transparent PNG pictures no longer show a coloured fringe. Picture and video panels can be up to 100 m wide and high.
+  > - Video screens show their first image, and a click starts one that is out of range (without sound).
+  >
+  > **5. Languages**
+  >
+  > - The page, the viewer and the map are now also in **Italian, German and Spanish**. The messages of the Python tools stay in English for these three languages.
+  >
+  > **6. Tools and editor**
+  >
+  > - The viewer's zone editor has a displayed name per language and a link title; the model of a `model` zone is read from the region's folder; `glb2html.py` keeps a `.bak` of the zones and the configuration and never rewrites a region's zones file by itself; `--scan-sites` warns when two configs share a room; a script exported with `--model-lazy` no longer crashes.
+  >
+  > **7. A third ready-made package**
+  >
+  > - `salle-concert.zip`: a 3D concert hall with a stage, a DJ console that plays 53 radios, and six large pictures. Replace the pictures in `site/medias/` and edit the radios in `concert.zones.json`; the readme explains how.
+  >
+  > **8. Behind the scenes**
+  >
+  > - Automatic tests run on GitHub at every push. Documents brought up to date, in English and French.
+
+  > **Web_3d 1.14.0 : voix entre visiteurs, pochettes par flux de radio, diaporamas, trois nouvelles langues et un paquet salle de concert**
+  >
+  > **Ne pas dézipper par-dessus un paquet existant** : copier `index.html`, `carte.html` (et `favicon.ico`) dans votre dossier. **Hébergeurs du serveur de présence** : remplacer `presence_server.py` (maintenant 1.13.67) pour avoir la voix, la modération depuis la page et le muet de DJ en direct.
+  >
+  > ### Nouveautés
+  >
+  > **1. Voix entre visiteurs**
+  >
+  > - Un bouton et une fenêtre **Voix** : tenir la touche **X** pour parler (ou cocher « Micro ouvert »), et entendre les visiteurs proches, avec un son qui suit leur position. La voix est active par défaut ; `--no-voice` la coupe sur le serveur de présence.
+  > - **Mode orateur** : un visiteur s'adresse à tous, peut donner la parole et couper les micros du public.
+  > - **Voix privée** : une conversation vocale entre deux visiteurs, à n'importe quelle distance, après une invitation que l'autre accepte.
+  > - **DJ en direct** : quand le créateur déclare un flux en direct (`--live`), les micros des visiteurs proches de cette zone radio sont coupés pendant le direct, et la liste des flux de la zone se verrouille sur le flux du DJ.
+  > - De petites parenthèses qui palpitent montrent qui parle, et quelle zone radio ou musique on entend (`--pulse`, actif par défaut).
+  >
+  > **2. Modération depuis la page**
+  >
+  > - Une fenêtre « Modération » (avec la clé du salon) permet aux créateurs d'une région d'éjecter ou de bannir un visiteur et de lever un bannissement, sans accès à la console du serveur. Un bannissement posé depuis la page ne vaut que pour ce salon.
+  >
+  > **3. Radio**
+  >
+  > - Chaque flux d'une zone radio peut avoir sa **pochette**, son **lien**, sa **description** et son **volume** (`poster`, `link`, `frame`, `desc`, `gain`) ; la pochette se replie ; le flux choisi est retenu ; les flux sont numérotés ; l'info-bulle donne le nom du flux et le niveau réellement envoyé.
+  > - `python tools\verif_radios.py` contrôle que le fichier `--radios` du serveur de présence liste les flux de vos zones (sans cela, pas de titre de morceau).
+  >
+  > **4. Images et écrans**
+  >
+  > - Une zone image peut être un **diaporama** (`imageFolder`, `tracks`, `every`, `fade`, `shuffle`). Les images PNG transparentes n'ont plus de liseré coloré. Les panneaux d'image et de vidéo peuvent faire jusqu'à 100 m de large et de haut.
+  > - Les écrans vidéo montrent leur première image, et un clic lance un écran hors de portée (sans son).
+  >
+  > **5. Langues**
+  >
+  > - La page, le viewer et la carte existent aussi en **italien, allemand et espagnol**. Les messages des outils Python restent en anglais pour ces trois langues.
+  >
+  > **6. Outils et éditeur**
+  >
+  > - L'éditeur de zones du viewer a un nom affiché par langue et un titre de lien ; le modèle d'une zone `model` se lit dans le dossier de la région ; `glb2html.py` garde une sauvegarde `.bak` des zones et de la configuration et ne réécrit jamais de lui-même le fichier de zones d'une région ; `--scan-sites` signale deux configs de même salon ; un script exporté avec `--model-lazy` ne plante plus.
+  >
+  > **7. Un troisième paquet prêt à l'emploi**
+  >
+  > - `salle-concert.zip` : une salle de concert en 3D avec une scène, une console DJ qui joue 53 radios et six grands tableaux. On remplace les images de `site/medias/` et on modifie les radios dans `concert.zones.json` ; le readme explique comment.
+  >
+  > **8. Dans les coulisses**
+  >
+  > - Des tests automatiques tournent sur GitHub à chaque envoi. Documents mis à jour, en français et en anglais.
 
 ### 02/12/2026 : salle de concert : « Country Radio » retirée, 53 radios (lot 1.13.77)
 
