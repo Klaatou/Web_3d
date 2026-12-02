@@ -136,13 +136,13 @@ async def main():
             z = zs["clip"]
             rapport(z["type"] == "video" and z["radius"] == 12 and z["w"] == 2.4 and z["h"] == 0 and z["mesh"] == "" and "cone" not in z and z["trigger"] == "click" and "link" not in z, "page : zone video conservee (portee, largeur, hauteur 0, ni mesh, ni cone, ni lien)", z)
             spec = importlib.util.spec_from_file_location("g2h", DIST / "glb2html.py"); g2h = importlib.util.module_from_spec(spec); spec.loader.exec_module(g2h)
-            test = [{"id": "d", "type": "video", "target": "a"}, {"id": "e", "type": "video", "target": "a", "cone": True, "mesh": "m", "link": "https://x.invalid/", "radius": 500, "w": 99, "h": 99, "trigger": "enter"},
+            test = [{"id": "d", "type": "video", "target": "a"}, {"id": "e", "type": "video", "target": "a", "cone": True, "mesh": "m", "link": "https://x.invalid/", "radius": 500, "w": 500, "h": 150, "trigger": "enter"},
                     {"id": "f", "type": "video", "target": "a", "radius": 0, "w": 0, "h": -2}]
             await pg.evaluate("(l) => window.__v.setZones(l)", test)
             js = await pg.evaluate("window.__v.getZones()")
             py = g2h.clean_zones(test, "private")
             rapport(js == py, "JavaScript (cleanZone) et Python (clean_zones) : meme resultat pour la zone video", (js, py))
-            rapport(js[0]["radius"] == 20 and js[1]["radius"] == 200 and js[1]["w"] == 10 and js[1]["h"] == 6 and js[2]["radius"] == 0.5 and js[2]["w"] == 0.1 and js[2]["h"] == 0, "bornes : portee 20 par defaut (0,5 a 200), largeur 0,1 a 10, hauteur 0 a 6", js)
+            rapport(js[0]["radius"] == 20 and js[1]["radius"] == 200 and js[1]["w"] == 100 and js[1]["h"] == 100 and js[2]["radius"] == 0.5 and js[2]["w"] == 0.1 and js[2]["h"] == 0, "bornes : portee 20 par defaut (0,5 a 200), largeur 0,1 a 100, hauteur 0 a 100 (1.13.73 : 10 et 6 avant)", js)
             reqs.clear()   # 1.13.7 : la vue d'ensemble du chargement a pu montrer (et donc charger) tous les ecrans ; on compte a partir d'ici, en promenade
             await pg.evaluate("(l) => window.__v.setZones(l)", zones())
             await pg.wait_for_timeout(300)

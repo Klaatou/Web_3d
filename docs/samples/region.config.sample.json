@@ -64,6 +64,7 @@
  "zoneInfoDist": 150.0,
  "modelLazy": 150.0,
  "compass": true,
+ "pulse": true,
  "northDeg": 0.0,
  "libUrl": "",
  "tiles": "Region.tiles.json",

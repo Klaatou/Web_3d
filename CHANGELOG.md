@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: three red tests back to green: `zone_video`, `samples`, `compress` (batch 1.13.74)
+
+- **Finding** (logs of the full suite, 156 tests: 153 green, 3 red): `zone_video`, `samples` and `compress`.
+- **`zone_video`**: this was my batch 1.13.73 (panels up to 100 m), which I had not run against this test: it still expected the 10 m by 6 m limit. The test now expects 100 m by 100 m and tries a value of 500 m x 150 m to check the ceiling.
+- **`samples`**: the `pulse` key (batch 1.13.68) is written by `glb2html.py` but was missing from `docs/samples/region.config.sample.json`. Added, in its place (after `compass`), with the default value `true`.
+- **`compress`**: `X.tiles.json` contains `seconds`, the duration of the overview rounded to 0.1 s (`tools/glb2tiles.py`, overview entry). Two runs on the same file give two different durations as soon as they cross a tenth of a second: the test compared the index byte for byte and failed at random (already noted as "unstable" in `REPRISE.md`). It now ignores that single field, a measurement and not a content; the rest of the index must stay identical. Cause read in the code, not observed in the failure: here the test passed with gltfpack (installed through npm).
+- **Tried here**: `zone_video`, `samples` and `compress` green; `zone_grand_panneau`, `dist_a_jour` green. No code of the tools changes, nor `dist\`. Not tried: the full suite after this batch.
+- **Files**: `tests/zone_video.py`, `tests/compress.py`, `docs/samples/region.config.sample.json`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG files.
+
 ### 02/12/2026: image and video panels up to 100 m wide and high (batch 1.13.73)
 
 - **Klaatou's request**: while placing images in the theatre, the panel width stopped at 10 m; a large background panel is needed, 20 m maybe, and the limit should go up to 50, even 100.

@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : trois tests rouges remis au vert : `zone_video`, `samples`, `compress` (lot 1.13.74)
+
+- **Constat** (journaux de la suite complète, 156 tests : 153 verts, 3 rouges) : `zone_video`, `samples` et `compress`.
+- **`zone_video`** : c'était mon lot 1.13.73 (panneaux jusqu'à 100 m), que je n'avais pas relancé contre ce test : il attendait encore la borne de 10 m sur 6 m. Le test attend maintenant 100 m sur 100 m et essaie une valeur de 500 m × 150 m pour vérifier le plafond.
+- **`samples`** : la clé `pulse` (lot 1.13.68) est écrite par `glb2html.py` mais manquait à `docs/samples/region.config.sample.json`. Ajoutée, à sa place (après `compass`), avec la valeur par défaut `true`.
+- **`compress`** : `X.tiles.json` contient `seconds`, la durée de la vue d'ensemble arrondie à 0,1 s (`tools/glb2tiles.py`, entrée de la vue d'ensemble). Deux exécutions sur le même fichier donnent deux durées différentes dès qu'elles franchissent un dixième de seconde : le test comparait l'index octet pour octet et échouait au hasard (déjà noté « instable » dans `REPRISE.md`). Il ignore maintenant ce seul champ, une mesure et non un contenu ; le reste de l'index doit rester identique. Cause lue dans le code, non observée dans la panne : ici le test passait avec gltfpack (installé par npm).
+- **Essayé ici** : `zone_video`, `samples` et `compress` verts ; `zone_grand_panneau`, `dist_a_jour` verts. Aucun code de l'outil ne change, `dist\` non plus. Non essayé : retour de la suite complète après ce lot.
+- **Fichiers** : `tests/zone_video.py`, `tests/compress.py`, `docs/samples/region.config.sample.json`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG.
+
 ### 02/12/2026 : panneaux d'image et de vidéo jusqu'à 100 m de large et de haut (lot 1.13.73)
 
 - **Demande de Klaatou** : en posant des images dans le théâtre, la largeur du panneau s'arrêtait à 10 m ; il faut un grand panneau de fond, 20 m peut-être, et la borne devrait aller jusqu'à 50, voire 100.

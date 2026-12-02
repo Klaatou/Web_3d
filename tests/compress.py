@@ -87,8 +87,12 @@ rapport(r0.returncode == 0 and r1.returncode == 0, "reference et --compress : co
 idx_ref, idx_cmp = json.loads((ref / "Reg.tiles.json").read_text(encoding="utf-8")), json.loads((cmp_ / "Reg.tiles.json").read_text(encoding="utf-8"))
 fichiers = [f["file"] for f in idx_cmp["tiles"]] + ["Reg.overview.glb"]
 rapport(len(idx_cmp["tiles"]) >= 3, "la region est decoupee en plusieurs tuiles", len(idx_cmp["tiles"]))
-rapport((ref / "Reg.tiles.json").read_text(encoding="utf-8").replace(str(ref), "") == (cmp_ / "Reg.tiles.json").read_text(encoding="utf-8").replace(str(cmp_), ""),
-        "X.tiles.json identique (les « bytes » de l'index ne changent pas, aucun champ ajoute)")
+def _index(d):   # 1.13.74 : « seconds » (duree de la vue d'ensemble, arrondie a 0,1 s) change d'une execution a l'autre meme sans compression : seule mesure ignoree
+    return re.sub(r'"seconds":\s*[0-9.eE+-]+', '"seconds": 0', (d / "Reg.tiles.json").read_text(encoding="utf-8").replace(str(d), ""))
+
+
+rapport(_index(ref) == _index(cmp_),
+        "X.tiles.json identique (les « bytes » de l'index ne changent pas, aucun champ ajoute ; seule la duree mesuree « seconds » est ignoree)")
 ok_ext, ok_noms, ok_extras, ok_mat, ok_tri, plus_petits, details = True, True, True, True, True, True, []
 for f in fichiers:
     a, b = lire_glb(ref / f), lire_glb(cmp_ / f)
