@@ -72,11 +72,26 @@ def est_francais(t):
     return n >= 2 or any(m in FR_FORTS for m in mots) or (len(mots) == 1 and n == 1)
 
 
+def sans_moitie_francaise(texte):
+    """notes de release d'un CHANGELOG : citation anglaise, ligne « > --- », citation française ; la moitié après le trait est l'autre langue, absente de la traduction par construction"""
+    sortie, saute = [], False
+    for l in texte.replace("\r\n", "\n").split("\n"):
+        s = l.strip()
+        if re.match(r"^>\s*---\s*$", s):
+            saute = True
+            continue
+        if saute and s.startswith(">"):
+            continue
+        saute = False
+        sortie.append(l)
+    return "\n".join(sortie)
+
+
 def analyser(texte):
     """découpe le document : titres, tableaux, éléments de liste, blocs de code, code en ligne, liens, prose"""
     r = {"titres": [], "tableaux": [], "listes": 0, "blocs": [], "inline": [], "liens": [], "prose": []}
     lignes = texte.replace("\r\n", "\n").split("\n")
-    dans_bloc, bloc, tab = False, [], None
+    dans_bloc, bloc, tab, ancien = False, [], None, False
     for n, l in enumerate(lignes, 1):
         if FENCE.match(l):
             if dans_bloc:
@@ -102,7 +117,10 @@ def analyser(texte):
             r["listes"] += 1
         r["inline"] += INLINE.findall(l)
         r["liens"] += LIEN.findall(l)
-        r["prose"].append((n, INLINE.sub("C", l)))   # "C" : garde « `x`: » distinct de « x : »
+        if re.match(r"^##\s+v\d+", l):   # entrées « vNN » d'avant la 1.0.0 : laissées en français dans la traduction, hors glossaire
+            ancien = True
+        if not ancien:
+            r["prose"].append((n, INLINE.sub("C", l)))   # "C" : garde « `x`: » distinct de « x : »
     if dans_bloc:
         r["blocs"].append("\n".join(bloc))
     return r
@@ -114,7 +132,7 @@ EQUIV = {"MANUAL.md": "MANUEL.md", "HISTORY.md": "HISTORIQUE.md", "OVERVIEW.md":
 def equiv(x):
     for en, fr in EQUIV.items():
         x = x.replace(en, fr)
-    return x
+    return x.replace("docs/en/", "docs/fr/")   # dossier des documents anglais -> français
 
 
 def jetons(textes):
@@ -138,8 +156,8 @@ def main():
     gl = dict(GLOSSAIRE)
     if a.glossaire:
         gl.update(json.loads(pathlib.Path(a.glossaire).read_text(encoding="utf-8")))
-    o = analyser(pathlib.Path(a.original).read_text(encoding="utf-8"))
-    t = analyser(pathlib.Path(a.traduction).read_text(encoding="utf-8"))
+    o = analyser(sans_moitie_francaise(pathlib.Path(a.original).read_text(encoding="utf-8")))
+    t = analyser(sans_moitie_francaise(pathlib.Path(a.traduction).read_text(encoding="utf-8")))
     for cle in ("inline", "blocs", "liens"):   # MANUAL.md dans la traduction = MANUEL.md dans l'original
         t[cle] = [equiv(x) for x in t[cle]]
         o[cle] = [equiv(x) for x in o[cle]]   # les deux côtés : un document peut citer le nom de sa version dans l'autre langue
