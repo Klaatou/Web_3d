@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : `verif_trad` : le README ne donne plus d'erreur (lot 1.13.72)
+
+- **Demande de Klaatou** : pourquoi garder une erreur ? Tout lire et corriger sans rien perdre.
+- **Cause lue** : la dernière erreur du README (`docs/fr/CONVERTIR_OARS.md` absent) n'était pas une différence de contenu : la table `EQUIV` de `verif_trad.py` ne connaissait pas `CONVERT_OARS.md`, seul document anglais sans équivalent déclaré. Les autres avertissements du README sont des choix de traduction légitimes (liens vers les images de l'autre langue, « walking » pour « promenade », « Tiled regions »).
+- **Fait** : `CONVERT_OARS.md` ajouté à `EQUIV`. **Contrôle de non-perte** : les 153 puces retirées de `CHANGELOG.fr.md` au lot 1.13.71 ont toutes leur équivalent dans `CHANGELOG.md` (identique, ou la même puce sans la formule « décidée par Klaatou »).
+- **Essayé ici** : `verif_trad` : 0 erreur sur les treize paires (README, CHANGELOG, historiques, manuel, procédures, procédures simples, vue d'ensemble, référence JSON, index, guide, développement, créateurs, convertir les OAR). Non essayé : rien d'autre que le contrôleur ne change ; `dist\` ne change pas.
+- **Fichiers** : `verif_trad.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG.
+
 ### 02/12/2026 : la paire des deux CHANGELOG passe de 497 erreurs à 0 dans `verif_trad` (lot 1.13.71)
 
 - **Demande de Klaatou** : corriger les 497 erreurs de `verif_trad` sur `CHANGELOG.fr.md` et `CHANGELOG.md`.

@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: `verif_trad`: the README no longer gives an error (batch 1.13.72)
+
+- **Klaatou's request**: why keep an error? Read everything and fix without losing anything.
+- **Cause read**: the last README error (`docs/fr/CONVERTIR_OARS.md` missing) was not a content difference: the `EQUIV` table of `verif_trad.py` did not know `CONVERT_OARS.md`, the only English document without a declared equivalent. The other README warnings are legitimate translation choices (links to the images of the other language, "walking" for "promenade", "Tiled regions").
+- **Done**: `CONVERT_OARS.md` added to `EQUIV`. **No-loss check**: the 153 bullets removed from `CHANGELOG.fr.md` in batch 1.13.71 all have their equivalent in `CHANGELOG.md` (identical, or the same bullet without the phrase "decided by Klaatou").
+- **Tried here**: `verif_trad`: 0 errors on the thirteen pairs (README, CHANGELOG, histories, manual, procedures, simple procedures, overview, JSON reference, index, guide, development guide, creators' guide, convert the OARs). Not tried: nothing else than the checker changes; `dist\` does not change.
+- **Files**: `verif_trad.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG files.
+
 ### 02/12/2026: the pair of CHANGELOG files goes from 497 errors to 0 in `verif_trad` (batch 1.13.71)
 
 - **Klaatou's request**: fix the 497 `verif_trad` errors on `CHANGELOG.fr.md` and `CHANGELOG.md`.
