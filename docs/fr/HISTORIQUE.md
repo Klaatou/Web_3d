@@ -411,6 +411,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.70 : les parenthèses qui palpitent (et les étiquettes de l'éditeur) se voient devant un mur transparent : seconde passe de rendu ; test `pulse_mur` |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.71 : la paire des deux CHANGELOG passe de 497 erreurs à 0 dans `verif_trad` ; trois règles du contrôleur (notes de release, entrées `vNN`, `docs/en/`) |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.72 : `verif_trad` : le README ne donne plus d'erreur (document `CONVERT_OARS.md` ajouté aux équivalences) |
+| 02/12/2026 |  | après 1.13.0 | Lot 1.13.73 : panneaux d'image et de vidéo jusqu'à 100 m de large et de haut (10 m et 6 m avant) ; test `zone_grand_panneau` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

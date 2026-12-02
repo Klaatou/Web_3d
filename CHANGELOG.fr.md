@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : panneaux d'image et de vidéo jusqu'à 100 m de large et de haut (lot 1.13.73)
+
+- **Demande de Klaatou** : en posant des images dans le théâtre, la largeur du panneau s'arrêtait à 10 m ; il faut un grand panneau de fond, 20 m peut-être, et la borne devrait aller jusqu'à 50, voire 100.
+- **Cause lue** : borne posée au départ sans raison technique, en deux endroits qui doivent rester identiques : `cleanZone` (`src/core.js`, page et viewer) et `clean_zones` (`src/gen_tpl.py`, `glb2html.py`) ramenaient `w` à 10 m au plus et `h` à 6 m au plus. Avec `h` = 0 la hauteur suit l'image et n'était pas bornée.
+- **Fait** : pour une zone `image`, `video` ou un tableau de portail, `w` va de 0,1 à 100 m et `h` de 0 à 100 m ; les autres zones (panneaux de texte, etc.) gardent 0,5 à 10 m et 0,3 à 6 m. Manuel (zone image) et référence JSON à jour dans les deux langues.
+- **Essayé ici** : nouveau test `zone_grand_panneau` (sur l'ancien code : 6 échecs ; avec le correctif : tout passe, côté Python et côté page) ; `zones_unifiees`, `zone_apercu`, `i18n` et `dist_a_jour` verts ; `verif_trad` : 0 erreur sur les paires modifiées (Python 3.11 pour le patch). Non essayé : l'aspect d'un panneau de 50 m dans une vraie région, Edge, Windows.
+- **Fichiers** : `src/core.js`, `src/gen_tpl.py`, `tests/zone_grand_panneau.py`, `VERSION`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/REFERENCE_JSON.md`, `docs/en/REFERENCE_JSON.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG ; `dist\` refait par `python build.py`.
+
 ### 02/12/2026 : `verif_trad` : le README ne donne plus d'erreur (lot 1.13.72)
 
 - **Demande de Klaatou** : pourquoi garder une erreur ? Tout lire et corriger sans rien perdre.

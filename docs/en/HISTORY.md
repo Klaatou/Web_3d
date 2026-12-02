@@ -411,6 +411,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.70: the pulsing parentheses (and the editor labels) show in front of a transparent wall: second render pass; `pulse_mur` test |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.71: the pair of CHANGELOG files goes from 497 errors to 0 in `verif_trad`; three checker rules (release notes, `vNN` entries, `docs/en/`) |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.72: `verif_trad`: the README no longer gives an error (`CONVERT_OARS.md` added to the equivalences) |
+| 02/12/2026 |  | after 1.13.0 | Batch 1.13.73: image and video panels up to 100 m wide and high (10 m and 6 m before); `zone_grand_panneau` test |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

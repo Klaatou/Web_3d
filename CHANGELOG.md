@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: image and video panels up to 100 m wide and high (batch 1.13.73)
+
+- **Klaatou's request**: while placing images in the theatre, the panel width stopped at 10 m; a large background panel is needed, 20 m maybe, and the limit should go up to 50, even 100.
+- **Cause read**: a limit set at the start with no technical reason, in two places that must stay identical: `cleanZone` (`src/core.js`, page and viewer) and `clean_zones` (`src/gen_tpl.py`, `glb2html.py`) brought `w` down to 10 m at most and `h` to 6 m at most. With `h` = 0 the height follows the image and was not limited.
+- **Done**: for an `image` zone, a `video` zone or a portal's picture, `w` goes from 0.1 to 100 m and `h` from 0 to 100 m; the other zones (text signs, etc.) keep 0.5 to 10 m and 0.3 to 6 m. Manual (image zone) and JSON reference updated in both languages.
+- **Tried here**: new `zone_grand_panneau` test (on the old code: 6 failures; with the fix: all pass, on the Python side and on the page side); `zones_unifiees`, `zone_apercu`, `i18n` and `dist_a_jour` green; `verif_trad`: 0 errors on the modified pairs (Python 3.11 for the patch). Not tried: how a 50 m panel looks in a real region, Edge, Windows.
+- **Files**: `src/core.js`, `src/gen_tpl.py`, `tests/zone_grand_panneau.py`, `VERSION`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/REFERENCE_JSON.md`, `docs/en/REFERENCE_JSON.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG files; `dist\` rebuilt by `python build.py`.
+
 ### 02/12/2026: `verif_trad`: the README no longer gives an error (batch 1.13.72)
 
 - **Klaatou's request**: why keep an error? Read everything and fix without losing anything.

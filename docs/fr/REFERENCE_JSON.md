@@ -223,6 +223,8 @@ Largeur et hauteur (`w`, `h`) :
 - écran vidéo : 2,4 m de large par défaut ; hauteur `0` (par défaut) = d'après la vidéo ;
 - panneau (`shape: "board"`) : 2,4 m sur 1,2 m par défaut.
 
+Bornes : tableau, écran vidéo et tableau d'une zone portail : largeur de 0,1 à 100 m, hauteur de 0 à 100 m ; panneau et autres zones : largeur de 0,5 à 10 m, hauteur de 0,3 à 6 m.
+
 Un tableau avec `link` et `trigger` `"enter"` ou `"both"` ouvre son lien quand on marche devant lui, dans son rayon. La hauteur se compte depuis ses bords : il se touche si les pieds sont entre 4 m sous son bord bas et 0,5 m au-dessus de son bord haut.
 
 **Combinaisons possibles** :

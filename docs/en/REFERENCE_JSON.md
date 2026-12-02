@@ -223,6 +223,8 @@ Width and height (`w`, `h`):
 - video screen: 2.4 m wide by default; height `0` (default) = from the video;
 - sign (`shape: "board"`): 2.4 m by 1.2 m by default.
 
+Limits: picture, video screen and the picture of a portal zone: width from 0.1 to 100 m, height from 0 to 100 m; sign and other zones: width from 0.5 to 10 m, height from 0.3 to 6 m.
+
 A picture with `link` and `trigger` `"enter"` or `"both"` opens its link when walking in front of it, within its radius. The height counts from its edges: it can be reached when the feet are between 4 m below its bottom edge and 0.5 m above its top edge.
 
 **Possible combinations**:
