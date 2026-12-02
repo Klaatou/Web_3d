@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : zone_apercu adapté au texte des lignes Radio et Musique (lot 1.13.66, tests seulement)
+
+- **Constat** : le job 36 est rouge sur `zone_apercu` (6 contrôles) : le test cherchait `(20 m / 40 m)` avec la parenthèse juste après la portée, alors que la ligne affiche depuis la 1.13.63 `(20 m / 40 m 50%)`.
+- **Cause** : en 1.13.63 j'avais adapté `zone_distance` mais pas `zone_apercu`, qui lit le même texte, et je n'avais lancé que les tests liés au son sans lister tous ceux qui lisent ce texte.
+- **Fait** : le test cherche `(20 m / 40 m` sans la parenthèse fermante (6 contrôles). Aucun autre test ne lit ce format (recherche sur tous les tests). Aucun fichier du produit ne change.
+- **Essayé ici** : tous les tests `zone_*`, `radio_*`, `fenetre_son`, `arbitrage_son`, `bulle_radio` verts.
+- **Fichiers** : `tests/zone_apercu.py`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026 : voix privée entre deux visiteurs (lot 1.13.65)
 
 - **Demande de Klaatou** : un dialogue vocal privé avec un visiteur (avant, tout visiteur à 30 m ou moins entend le micro).

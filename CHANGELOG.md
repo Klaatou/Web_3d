@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: zone_apercu adapted to the text of the Radio and Music lines (batch 1.13.66, tests only)
+
+- **Finding**: job 36 is red on `zone_apercu` (6 checks): the test looked for `(20 m / 40 m)` with the closing bracket right after the range, while since 1.13.63 the line shows `(20 m / 40 m 50%)`.
+- **Cause**: in 1.13.63 I adapted `zone_distance` but not `zone_apercu`, which reads the same text, and I only ran the sound-related tests without listing every test that reads that text.
+- **Done**: the test looks for `(20 m / 40 m` without the closing bracket (6 checks). No other test reads that format (search over all tests). No product file changes.
+- **Tried here**: all `zone_*`, `radio_*`, `fenetre_son`, `arbitrage_son`, `bulle_radio` tests green.
+- **Files**: `tests/zone_apercu.py`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026: private voice between two visitors (batch 1.13.65)
 
 - **Klaatou's request**: a private voice dialogue with one visitor (before, every visitor within 30 m hears the microphone).
