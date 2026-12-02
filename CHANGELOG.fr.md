@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : `arbitrage_son` attend le focus au lieu d'un délai fixe (lot 1.13.61)
+
+- **Constat de Klaatou** (sortie de test chez lui) : « la page reprend le focus clavier (E et la marche continuent de marcher) » en échec, `IFRAME`.
+- **Cause** : la page reprend le focus clavier à l'événement `load` de l'iframe, puis 4 fois jusqu'à 3 s après (`src/template.html`, `frameOpen`, `back`). Le test donne le focus à l'iframe et ne regarde que 1,5 s plus tard : sur un vrai réseau, le lecteur YouTube charge en plus de 1,5 s, donc aucune reprise n'a encore eu lieu. Dans le bac à sable (sans réseau) l'iframe échoue tout de suite, d'où des passages toujours verts. Reproduit sur l'ancien code (`main`) en retardant de 2,5 s les requêtes vers YouTube : même échec.
+- **Fait** : test seulement. `tests/arbitrage_son.py` attend la condition (focus rendu à la page, 10 s au plus) au lieu de 1,5 s fixes. **Le code de la page ne change pas** : rendre le focus à chaque prise de focus de l'iframe empêcherait de saisir du texte dans une page ouverte en fenêtre flottante (formulaire, connexion).
+- **Essayé ici** : avec requêtes YouTube retardées de 2,5 s, l'ancien test échoue et le nouveau passe ; sans retard, le test passe. Non essayé : Edge, Windows, vrai lecteur YouTube.
+- **Fichiers** : `tests/arbitrage_son.py`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026 : un clic de modération juste après le rafraîchissement automatique n'est plus perdu (lot 1.13.60)
 
 - **Constat** : job 29 de la CI rouge, `tests/mod_page.py` : « Débannir : le ban disparait » en échec, puis Bob ne pouvait pas revenir (le ban était resté).

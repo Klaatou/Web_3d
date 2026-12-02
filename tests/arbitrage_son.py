@@ -166,7 +166,10 @@ async def main():
         await ev("window.__fo({ id: 'y' }, new URL('https://www.youtube.com/watch?v=dQw4w9WgXcQ'), 'click', 'YouTube')"); await pg.wait_for_timeout(700)
         rapport(not await ev("window.__r.playing()") and "coup" in await ev("document.getElementById('radioInfo').textContent"), "fenetre YouTube ouverte : la radio s'arrete tout de suite (ligne « son coupe »)", await ev("document.getElementById('radioInfo').textContent"))
         rapport(await ev("(() => { document.querySelector('#frameWin iframe').focus(); return document.activeElement.tagName; })()") == "IFRAME", "essai : le lecteur prend le focus clavier")
-        await pg.wait_for_timeout(1500)
+        try:   # 1.13.61 : la page reprend le focus a l'evenement load de l'iframe (puis 4 fois jusqu'a 3 s) : sur un vrai reseau le lecteur charge en plus de 1,5 s ; on attend la condition, pas un delai fixe
+            await pg.wait_for_function("document.activeElement.tagName !== 'IFRAME'", timeout=10000)
+        except Exception:
+            pass
         rapport(await ev("document.activeElement.tagName") != "IFRAME", "la page reprend le focus clavier (E et la marche continuent de marcher)", await ev("document.activeElement.tagName"))
         await ev(f"window.__vt({ECR}, 0.99, 0.1)"); await ev(f"window.__va({ECR})")
         rapport(await ev("window.__vs()") > 0, "clic sur un ecran = geste : le son video revient malgre la fenetre YouTube")

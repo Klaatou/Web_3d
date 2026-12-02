@@ -399,6 +399,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.58: the private message question keeps "Oui" and "Non" on the same line (`#mpAsk` width, grouped buttons); `mp_question` test |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.59: the tooltip of the Radio line is also on the stream lists; address of the stream being played (last line to the right of the cover) opens in the floating window, the page radio is silent meanwhile; `radio_flux_lien` test |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.60: a moderation click right after the automatic refresh is no longer lost (requests 0.4 s apart, refresh skips its turn); `mod_rate` test |
+| 02/12/2026 |  | after 1.13.0 | Batch 1.13.61: `arbitrage_son` waits for the focus given back to the page instead of a fixed 1.5 s delay (tests only) |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

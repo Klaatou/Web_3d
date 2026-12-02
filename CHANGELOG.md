@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: `arbitrage_son` waits for the focus instead of a fixed delay (batch 1.13.61)
+
+- **Klaatou's finding** (test output on his machine): "la page reprend le focus clavier (E et la marche continuent de marcher)" failed, `IFRAME`.
+- **Cause**: the page takes the keyboard focus back on the iframe's `load` event, then 4 more times up to 3 s later (`src/template.html`, `frameOpen`, `back`). The test gives the focus to the iframe and only looks 1.5 s later: on a real network the YouTube player loads in more than 1.5 s, so no retake has happened yet. In the sandbox (no network) the iframe fails at once, hence always-green runs. Reproduced on the old code (`main`) by delaying the YouTube requests by 2.5 s: same failure.
+- **Done**: test only. `tests/arbitrage_son.py` waits for the condition (focus given back to the page, 10 s at most) instead of a fixed 1.5 s. **The page code does not change**: giving the focus back at every focus of the iframe would prevent typing into a page opened in a floating window (form, login).
+- **Tried here**: with YouTube requests delayed by 2.5 s the old test fails and the new one passes; without delay the test passes. Not tried: Edge, Windows, real YouTube player.
+- **Files**: `tests/arbitrage_son.py`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026: a moderation click right after the automatic refresh is no longer lost (batch 1.13.60)
 
 - **Finding**: CI job 29 red, `tests/mod_page.py`: "Débannir : le ban disparait" failed, then Bob could not come back (the ban was still there).
