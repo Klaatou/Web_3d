@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 02/12/2026 : README : six régions en démo, la salle de concert, voix, diaporama, radio par flux (lot 1.14.1)
+
+- **Demande de Klaatou** : éditer les README (nombreuses nouvelles fonctions) et annoncer la nouvelle région en démo.
+- **Fait** : `README.fr.md` et `README.md` : « six régions » en démo, la **salle de concert** en « dernière venue » (lien `index.html?region=concert/concert`), le diaporama d'images, la radio à plusieurs flux avec pochette, lien, description et volume par flux, la voix entre visiteurs et la modération depuis la page, dans les puces « Placer des zones » et « Être plusieurs ». Le README du dépôt de démo est fait à part (script livré à Klaatou, à lancer dans `Web_3d_demo`).
+- **Documents** : `README.fr.md`, `README.md`, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.1`. Aucun code ne change.
+
 ## 1.14.0 (02/12/2026)
 
 ### 02/12/2026 : publication 1.14.0 : voix entre visiteurs, modération depuis la page, radio par flux, diaporama, trois langues et paquet `salle-concert`

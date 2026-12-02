@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 02/12/2026: README: six regions in the demo, the concert hall, voice, slideshow, per-stream radio (batch 1.14.1)
+
+- **Klaatou's request**: edit the READMEs (many new functions) and announce the new region in the demo.
+- **Done**: `README.fr.md` and `README.md`: "six regions" in the demo, the **concert hall** as "latest addition" (link `index.html?region=concert/concert`), the picture slideshow, the radio with several streams and a cover, link, description and volume per stream, voice between visitors and moderation from the page, in the "Place zones" and "Be several" bullets. The demo repository's README is done separately (a script given to Klaatou, to run in `Web_3d_demo`).
+- **Documents**: `README.fr.md`, `README.md`, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.1`. No code changes.
+
 ## 1.14.0 (02/12/2026)
 
 ### 02/12/2026: release 1.14.0: voice between visitors, moderation from the page, per-stream radio, slideshow, three languages and the `salle-concert` package

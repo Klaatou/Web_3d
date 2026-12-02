@@ -417,6 +417,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.76 : salle de concert : section 11 du `readme.html` (noms des images, modèle, flux et pochettes des radios), paragraphe visiteurs dans `aide.html` ; documents seulement |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.77 : salle de concert : « Country Radio » retirée (identifiant demandé), 53 radios ; documents seulement |
 | 02/12/2026 |  | 1.14.0 | Publication 1.14.0 : `VERSION` 1.14.0 ; `CHANGELOG.fr.md` et `CHANGELOG.md` ; réunit les lots 1.13.1 à 1.13.77 (voix entre visiteurs, modération depuis la page, pochette, lien, description et volume par flux de radio, diaporama, italien, allemand et espagnol, paquet `salle-concert`) ; titre du manuel, vue d'ensemble |
+| 02/12/2026 |  | après 1.14.0 | Lot 1.14.1 : README : six régions en démo, la salle de concert, voix, diaporama, radio par flux ; documents seulement |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`
