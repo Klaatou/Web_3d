@@ -419,6 +419,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | 1.14.0 | Publication 1.14.0 : `VERSION` 1.14.0 ; `CHANGELOG.fr.md` et `CHANGELOG.md` ; réunit les lots 1.13.1 à 1.13.77 (voix entre visiteurs, modération depuis la page, pochette, lien, description et volume par flux de radio, diaporama, italien, allemand et espagnol, paquet `salle-concert`) ; titre du manuel, vue d'ensemble |
 | 02/12/2026 |  | après 1.14.0 | Lot 1.14.1 : README : six régions en démo, la salle de concert, voix, diaporama, radio par flux ; documents seulement |
 | 02/12/2026 |  | après 1.14.0 | Lot 1.14.2 : `DEVELOPPEMENT.md` § 7, ligne « Lire un passage » corrigée (annulation automatique par `concurrency`) ; documents seulement |
+| 02/12/2026 |  | après 1.14.0 | Lot 1.14.3 : les 1052 messages `py.*` des outils traduits en italien, allemand, espagnol (`it.json`, `de.json`, `es.json`) ; traductions non relues |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

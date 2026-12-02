@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 02/12/2026 : outils Python : messages en italien, allemand, espagnol (lot 1.14.3)
+
+- **Demande de Klaatou** : traduire les messages `py.*` des outils (« tu es bien prudent… »), après la traduction de la page et du viewer.
+- **Fait** : les **1052 clés `py.*`** de `fr.json` (aide, options, erreurs, avertissements, diagnostics, lanceur, serveur de présence) sont ajoutées à `src/i18n/it.json`, `de.json` et `es.json` (chacun passe de 1201 à 2253 clés, comme `fr.json` et `en.json`). Aucun code ne change : le repli (anglais, puis français, puis la clé) reste en place, `--lang it|de|es` ou la langue du système suffisent. Les marqueurs `{0}`, `{1}`, les noms d'options, les commandes de console du serveur et les retours à la ligne sont ceux du français ; les espaces de début et de fin aussi.
+- **Traductions de Claude, non relues par des locuteurs natifs** (comme celles de la page). Les pages web ne grossissent pas : `build.py` n'intègre dans chaque outil que ses propres clés (par exemple `py.glb2html.*` pour glb2html) et `py.common.*`.
+- **Documents** : `MANUEL.md` et `MANUAL.md` § 7, `README.fr.md`, `README.md`, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.3`. Après le patch : `python build.py` (les outils de `dist\` changent de numéro : ils embarquent les fichiers de langue).
+
 ### 02/12/2026 : documents : « Lire un passage » de la CI corrigé (lot 1.14.2)
 
 - **Demande de Klaatou** : « ok pour les documents » après la liste de ce qui restait à faire.

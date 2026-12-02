@@ -419,6 +419,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/12/2026 |  | 1.14.0 | Release 1.14.0: `VERSION` 1.14.0; `CHANGELOG.fr.md` and `CHANGELOG.md`; gathers the batches 1.13.1 to 1.13.77 (voice between visitors, moderation from the page, a cover, link, description and volume per radio stream, slideshow, Italian, German and Spanish, the `salle-concert` package); manual title, overview |
 | 02/12/2026 |  | after 1.14.0 | Batch 1.14.1: README: six regions in the demo, the concert hall, voice, slideshow, per-stream radio; documents only |
 | 02/12/2026 |  | after 1.14.0 | Batch 1.14.2: `DEVELOPMENT.md` § 7, "Reading a run" line corrected (automatic cancellation by `concurrency`); documents only |
+| 02/12/2026 |  | after 1.14.0 | Batch 1.14.3: the 1052 `py.*` tool messages translated into Italian, German, Spanish (`it.json`, `de.json`, `es.json`); translations not reviewed |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

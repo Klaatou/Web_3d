@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 02/12/2026: Python tools: messages in Italian, German, Spanish (batch 1.14.3)
+
+- **Klaatou's request**: translate the `py.*` messages of the tools ("you are being very careful..."), after the translation of the page and the viewer.
+- **Done**: the **1052 `py.*` keys** of `fr.json` (help, options, errors, warnings, diagnostics, launcher, presence server) are added to `src/i18n/it.json`, `de.json` and `es.json` (each goes from 1201 to 2253 keys, like `fr.json` and `en.json`). No code changes: the fallback (English, then French, then the key) stays in place, `--lang it|de|es` or the system language is enough. The `{0}`, `{1}` markers, the option names, the server console commands and the line breaks are those of the French; so are the leading and trailing spaces.
+- **Translations by Claude, not reviewed by native speakers** (like those of the page). The web pages do not grow: `build.py` embeds in each tool only its own keys (for example `py.glb2html.*` for glb2html) and `py.common.*`.
+- **Documents**: `MANUEL.md` and `MANUAL.md` § 7, `README.fr.md`, `README.md`, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.3`. After the patch: `python build.py` (the tools in `dist\` change number: they embed the language files).
+
 ### 02/12/2026: documents: CI "Reading a run" corrected (batch 1.14.2)
 
 - **Klaatou's request**: "ok for the documents" after the list of what remained.

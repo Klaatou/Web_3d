@@ -4,47 +4,47 @@
   "version": "1.13.69 (02/12/2026)"
  },
  "diag_carte.py": {
-  "hash": "a7d7f307c57616edc0fe3b2063e8b1f8d58b1e659b3828dca8588f1809505e12",
-  "version": "1.13.37 (01/12/2026)"
+  "hash": "b778a632d4db014bf1096df439336a6a7797d70e6c223b6c565d11e8cd1a1967",
+  "version": "1.14.3 (02/12/2026)"
  },
  "extraire_batiments.py": {
-  "hash": "295f3c0dd7590844f6b954f52900975cd381eb34dd81190e413f2cda02328549",
-  "version": "1.13.37 (01/12/2026)"
+  "hash": "758a15d2fa636ecee70a44d307c5003de910c19b5f8b9ae21cd26ea07651b89f",
+  "version": "1.14.3 (02/12/2026)"
  },
  "glb-viewer.html": {
-  "hash": "14434ed936685718d434fb007454ba9f038a89292ccf82f6a9c5b3507a9b4d7c",
-  "version": "1.13.73 (02/12/2026)"
+  "hash": "51fa048c13c881f2a7c55f46c3a7042ee28d2f418b7c977fb2854f28c068c6e4",
+  "version": "1.14.3 (02/12/2026)"
  },
  "glb2html.py": {
-  "hash": "f0a8221a789e10549d17bf4189867acbaa63e5b5e46e9391f400537f6086ed23",
-  "version": "1.13.73 (02/12/2026)"
+  "hash": "0330be15f2408c9659bb73b8beaf7e9c5620e2178940f333905a0ad7bf01c5b1",
+  "version": "1.14.3 (02/12/2026)"
  },
  "glb2tiles.py": {
-  "hash": "75a1feff0ce5ca007a9e149b9e696b679f30c17c68fb16b5fa81191f79622133",
-  "version": "1.13.37 (01/12/2026)"
+  "hash": "33aadea212b58fe8d24267d7ba122bd890cb7bdc17ef847f2e5e295c15c408b9",
+  "version": "1.14.3 (02/12/2026)"
  },
  "iar2oar.py": {
-  "hash": "328f49dc738eb6450d73d32ca205f1d7123e0922f51a8a57195fc37d3d513a93",
-  "version": "1.13.37 (01/12/2026)"
+  "hash": "667be4aa5baf7ebd29b44487b50fb69f38b5121a160d811fb5c02d9b44b53553",
+  "version": "1.14.3 (02/12/2026)"
  },
  "index.html": {
   "hash": "0c6e8aedc3d1b40dc7279b54653b2952d6b656c8821a99781f3c76958290bd37",
   "version": "1.13.73 (02/12/2026)"
  },
  "oar2glb.py": {
-  "hash": "1aec6fb81d513c9bf0159c6f39fa928d961ea586933ec3438d73d65a92855881",
-  "version": "1.13.37 (01/12/2026)"
+  "hash": "2698aabf5cef65133ca0313bb6725985fd654d611734311ecf0f4d0e43de34e4",
+  "version": "1.14.3 (02/12/2026)"
  },
  "oars2site.py": {
-  "hash": "2a470ffb71815b43b5854c1a9ab672487861c1d9c30f60fd7a3ae4bcb278263c",
-  "version": "1.13.37 (01/12/2026)"
+  "hash": "fae93e160761b87bebc54789cae602a5685ff3adff8684cd6e6ac30b28a31505",
+  "version": "1.14.3 (02/12/2026)"
  },
  "presence_server.py": {
-  "hash": "660bf5a9584a9985bb6552269d0750badabf38dfbab7461dded4b311c640ce78",
-  "version": "1.13.67 (02/12/2026)"
+  "hash": "8d765030b73cfdab314e44cfb3e53738fefcef16645d3b36f9629ee84afe3a09",
+  "version": "1.14.3 (02/12/2026)"
  },
  "web3d_gui.py": {
-  "hash": "d7a854046b18761428ae62626135403c9a07a3f8e31a5bc034c5bfab84ec6481",
-  "version": "1.13.37 (01/12/2026)"
+  "hash": "bb8634c1a9ce344e34d2a723ca8cd4d0a901e8ad9ab7b8451928dc234439743e",
+  "version": "1.14.3 (02/12/2026)"
  }
 }
