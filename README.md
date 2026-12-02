@@ -59,10 +59,15 @@ English | [Français](README.fr.md)
 
 ## Ready-to-use packages
 
-Without reading all the documentation, two packages can be downloaded from the [releases page](https://github.com/Klaatou/Web_3d/releases/latest):
+Without reading all the documentation, three packages can be downloaded from the [releases page](https://github.com/Klaatou/Web_3d/releases/latest):
 
 - **`region-simple.zip`**: your OpenSim region (a GLB file) in a browser. You put your GLB under `site/region.glb`; `renommer-region.bat` changes the name; `site/readme.html` explains the settings and how to get a GLB from an OAR.
 - **`galerie-photos.zip`**: a 3D gallery of 30 photos. You replace the images in `site/medias/` (`1.jpg` to `30.jpg`); `site/galerie.html` documents everything, `renommer-galerie.bat` changes the name.
+- **`salle-concert.zip`**: a 3D concert hall: a stage, a DJ console that plays 54 radios and six large pictures. You replace the images in `site/medias/`; `site/readme.html` documents everything, `renommer-concert.bat` changes the name.
+
+![The concert hall of the salle-concert.zip package: a stage with its DJ console, large pictures and seats](docs/images/salle_concert.jpg)
+
+*The concert hall of `salle-concert.zip`, seen while walking: the stage, the DJ console and the large pictures.*
 
 **What is in a package**:
 

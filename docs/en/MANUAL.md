@@ -26,7 +26,7 @@ Web_3d turns an OpenSim region (a `.oar` backup) into a **3D web page** you walk
 
 | Path | For whom | Where |
 | --- | --- | --- |
-| **Ready-to-use package** (`galerie-photos.zip`, `region-simple.zip`) | trying it without building anything | the GitHub repository's releases page; `GUIDE.md` § 1.1 |
+| **Ready-to-use package** (`galerie-photos.zip`, `region-simple.zip`, `salle-concert.zip`) | trying it without building anything | the GitHub repository's releases page; `GUIDE.md` § 1.1 |
 | **From the OAR to the page** | having your own region in a page | chapters 3 (convert), 5 (viewer and zones), 6 (page) |
 | **The tools one by one** | heavy regions, a multi-region site, map, presence | chapters 2 and 4 to 10 |
 

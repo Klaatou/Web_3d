@@ -158,7 +158,7 @@ If their region is not yet in a web page: send them `GUIDE.md`.
 
 **Do not unzip the new zip over your folder**: the zip contains the example configuration, zones and images, which would overwrite yours.
 
-For a package (`galerie-photos.zip`, `region-simple.zip`) put online from an older zip: download the new zip, unzip it somewhere else, then copy into the published `site` folder **only the HTML pages that depend on the version**: `index.html` and `carte.html`. Publish, then Ctrl+F5 in the page.
+For a package (`galerie-photos.zip`, `region-simple.zip`, `salle-concert.zip`) put online from an older zip: download the new zip, unzip it somewhere else, then copy into the published `site` folder **only the HTML pages that depend on the version**: `index.html` and `carte.html`. Publish, then Ctrl+F5 in the page.
 
 - **Do not overwrite**: `NOM.config.json`, `NOM.zones.json`, `NOM.glb`, `medias\`, `regions.json`, `vignette.jpg`, `NOM.about.*.txt`, and `aide.html` if you adapted it.
 - **`aide.html`**: copy it from the new zip only if you have not changed it (it carries the new help texts); otherwise keep yours.

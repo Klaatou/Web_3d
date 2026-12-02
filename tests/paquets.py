@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Paquets prets a l'emploi (galerie-photos, region-simple) : fabrication, contenu, ouverture dans Chromium sans tete.
+"""Paquets prets a l'emploi (galerie-photos, region-simple, salle-concert) : fabrication, contenu, ouverture dans Chromium sans tete.
 
 Fabrique avec fabriquer_paquets.py (dans un dossier temporaire), puis pour chaque zip : structure et fichiers attendus, JSON valides, zones et region
 coherentes avec leurs fichiers, aucune adresse file:// ni nom d'hote reel dans les textes, presence eteinte dans les config, .bat/.ps1 en ASCII et CRLF, .sh/.command en ASCII, LF et executables, lanceur et renommage Linux/macOS essayes en direct (sh),
-copie fidele de presence_server.py. Navigateur : la galerie s'ouvre et le panneau d'aide ouvre galerie.html ; la region s'ouvre et la promenade pose les yeux sur le sol.
+copie fidele de presence_server.py. Navigateur : la galerie s'ouvre et le panneau d'aide ouvre galerie.html ; la region s'ouvre et la promenade pose les yeux sur le sol ; la salle de concert s'ouvre et la promenade commence au point cible.
 
 Prerequis : python build.py ; pip install playwright. Variables facultatives : THREE_DIR (racine d'un paquet npm three, hors ligne), CHROMIUM. Lancer : python tests/paquets.py
 """
@@ -14,6 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="glb2html_paquets_"))
 echecs = 0
+COURT = {"galerie-photos": "galerie", "region-simple": "region", "salle-concert": "concert"}   # nom court d'un paquet : celui de ses fichiers (NOM.glb, lancer-NOM.bat...)
 
 
 def jpeg_taille(b):
@@ -41,7 +42,7 @@ rapport(r.returncode == 0, "fabrication des zips", (r.stdout + r.stderr)[-300:])
 if r.returncode:
     sys.exit(1)
 cible = {}
-for nom in ("galerie-photos", "region-simple"):
+for nom in COURT:
     zp = tmp / "zips" / f"{nom}.zip"
     rapport(zp.is_file(), f"{nom}.zip existe")
     zipfile.ZipFile(zp).extractall(tmp / "x")
@@ -72,25 +73,32 @@ for nom in ("galerie-photos", "region-simple"):
         if "." in t: return (site / "medias" / t) if (site / "medias" / t).is_file() else None
         return next((site / "medias" / f"{t}.{e}" for e in ("jpg", "jpeg", "png", "webp", "gif", "avif") if (site / "medias" / f"{t}.{e}").is_file()), None)
     absentes = [z["target"] for z in zones if z.get("type") == "image" and not cible_fichier(z["target"])]
-    hop = [z for z in zones if z.get("target") in ("hop", "hop.jpg")]
-    jh = cible_fichier("hop").read_bytes() if cible_fichier("hop") else b""
-    rapport(len(hop) == 1 and hop[0].get("type") == "image" and str(hop[0].get("link", "")).startswith("hop://") and jh[:2] == b"\xff\xd8" and jpeg_taille(jh) == (1200, 600),
-            f"{nom} : zone image « zhop » : lien hop://, image hop.jpg (« Lien vers OpenSim », JPEG de 1200 x 600)", (hop, jpeg_taille(jh)))
+    if nom == "salle-concert":   # 1.13.75 : six tableaux, la console DJ (zone model) et ses radios ; pas de panneau hop
+        modeles = [z for z in zones if z.get("model")]
+        rapport(sum(1 for z in zones if z.get("type") == "image") == 6 and len(modeles) == 1 and (site / modeles[0]["model"]).is_file() and modeles[0].get("solid") is True and len(modeles[0].get("radio", [])) >= 2,
+                f"{nom} : six zones image, une zone model (console DJ) dont le fichier est dans site\\, avec ses radios", [z.get("id") for z in zones])
+    else:
+        hop = [z for z in zones if z.get("target") in ("hop", "hop.jpg")]
+        jh = cible_fichier("hop").read_bytes() if cible_fichier("hop") else b""
+        rapport(len(hop) == 1 and hop[0].get("type") == "image" and str(hop[0].get("link", "")).startswith("hop://") and jh[:2] == b"\xff\xd8" and jpeg_taille(jh) == (1200, 600),
+                f"{nom} : zone image « zhop » : lien hop://, image hop.jpg (« Lien vers OpenSim », JPEG de 1200 x 600)", (hop, jpeg_taille(jh)))
     rapport(not absentes, f"{nom} : chaque zone image a son fichier dans medias", absentes)
     # aide des visiteurs (aide.html), documentation du createur, zone d'aide, script de renommage
     doc = "galerie.html" if nom == "galerie-photos" else "readme.html"
+    court = COURT[nom]
     rapport((site / "aide.html").is_file() and (site / doc).is_file(), f"{nom} : site/aide.html et site/{doc}")
     aide = (site / "aide.html").read_text(encoding="utf-8")
     dc = (site / doc).read_text(encoding="utf-8")
     rapport(dc.count("carte.html") >= 2 and dc.count("vignette.jpg") >= 2 and dc.count("regions.json</code>") >= 4 and "27.6" not in dc, f"{nom} : {doc} decrit la carte du paquet (FR et EN), le renommage de la fiche, et renvoie au manuel § 11.6", (dc.count("carte.html"), dc.count("vignette.jpg"), "27.6" in dc))
     rapport(f'href="{doc}"' in aide and 'id="doc-createur"' in aide, f"{nom} : aide.html commence par le cadre qui renvoie vers {doc}")
     liens = [z for z in zones if z.get("link") and z.get("target") not in ("hop", "hop.jpg")]
-    rapport(len(liens) == 1 and liens[0]["link"] == "aide.html" and liens[0]["target"] in ("aide", "aide.jpg"), f"{nom} : une zone image « aide.jpg » ouvre aide.html", [(z["id"], z.get("link")) for z in liens])
-    rapport(all((p / f).is_file() for f in (f"renommer-{'galerie' if nom == 'galerie-photos' else 'region'}.bat", f"renommer-{'galerie' if nom == 'galerie-photos' else 'region'}.ps1")), f"{nom} : script de renommage")
+    if nom != "salle-concert":   # la salle de concert n'a pas de panneau d'aide : aide.html reste atteignable par son adresse
+        rapport(len(liens) == 1 and liens[0]["link"] == "aide.html" and liens[0]["target"] in ("aide", "aide.jpg"), f"{nom} : une zone image « aide.jpg » ouvre aide.html", [(z["id"], z.get("link")) for z in liens])
+    rapport(all((p / f).is_file() for f in (f"renommer-{court}.bat", f"renommer-{court}.ps1")), f"{nom} : script de renommage")
     rd = (p / "README.txt").read_text(encoding="utf-8")
     rapport("PARAMETRES" not in rd and not (p / "LISEZMOI.txt").exists(), f"{nom} : README.txt (plus de LISEZMOI.txt ni d'ancien document)")
     rapport("aide.html" in rd and doc in rd and "panneau" in rd and "carte.html" in rd and "vignette.jpg" in rd, f"{nom} : README.txt donne l'adresse de l'aide, celle de {doc}, celle de la carte (carte.html, vignette.jpg) et l'emplacement du panneau d'aide")
-    rapport("hop.jpg" in rd and "hop.jpg" in dc and "hop://" in dc and "yaw" in dc and "zhop" in dc and "PROCEDURES.md" in dc, f"{nom} : README.txt et {doc} expliquent comment personnaliser le panneau hop (image, position, yaw, lien)")
+    if nom != "salle-concert": rapport("hop.jpg" in rd and "hop.jpg" in dc and "hop://" in dc and "yaw" in dc and "zhop" in dc and "PROCEDURES.md" in dc, f"{nom} : README.txt et {doc} expliquent comment personnaliser le panneau hop (image, position, yaw, lien)")
     # copie fidele du serveur de presence (fins de ligne ignorees)
     lf = lambda b: b.replace(b"\r\n", b"\n")
     rapport(lf((p / "presence" / "presence_server.py").read_bytes()) == lf((DIST / "presence_server.py").read_bytes()), f"{nom} : presence_server.py identique a dist/")
@@ -165,7 +173,7 @@ async def main():
                     op = await pg.evaluate("window.__opened")
                     diag = await pg.evaluate("([x, y]) => { const v = window.__v, zs = v.getZones ? v.getZones() : [], pk = v.zonePickAt ? v.zonePickAt(x, y) : null; return { fenetre: [innerWidth, innerHeight, devicePixelRatio], about_ouvert: (document.getElementById('aboutOverlay') || {}).hidden === false, en_promenade: !!v.walking, zones: zs.length, zone_sous_clic: pk ? pk.id : null, images: (v.imageDiag ? v.imageDiag() : []).map(d => d.id + ':' + (d.loaded || 'non charge')) }; }", [sx, sy])   # 1.6.11 : zones connues, zone sous le clic, images chargees
                     rapport(len(op) == 1 and op[0].endswith("/aide.html"), "galerie-photos : un clic sur le panneau d'aide du comptoir ouvre aide.html", {"ouvert": op, "clic": [round(sx), round(sy)], **diag})
-                else:
+                elif nom == "region-simple":
                     await pg.keyboard.press("f"); await pg.wait_for_function("window.__v.walking", timeout=10000); await pg.wait_for_timeout(800)
                     pos = await pg.evaluate("window.__v.camera.position.toArray()")
                     cible_xz = json.loads((cible[nom] / "site" / "region.config.json").read_text(encoding="utf-8"))["target"]   # 1.6.9 : la promenade commence au point cible de la region (22,5 ; 18,5 depuis que la maison a ete deplacee), plus en (0, 0)
@@ -179,6 +187,12 @@ async def main():
                     await pg.mouse.move(sx, sy); await pg.wait_for_timeout(300); await pg.mouse.click(sx, sy); await pg.wait_for_timeout(700)
                     op = await pg.evaluate("window.__opened")
                     rapport(len(op) == 1 and op[0].endswith("/aide.html"), "region-simple : en promenade face a la maison, un clic sur le panneau d'aide du mur ouvre aide.html", op)
+                else:   # salle-concert (1.13.75) : le panneau « A propos » s'ouvre a l'entree ; la promenade commence au point cible de la region
+                    await pg.evaluate("(() => { const b = document.getElementById('aboutClose'), o = document.getElementById('aboutOverlay'); if (b && o && !o.hidden) b.click(); })()")
+                    await pg.keyboard.press("f"); await pg.wait_for_function("window.__v.walking", timeout=10000); await pg.wait_for_timeout(800)
+                    pos = await pg.evaluate("window.__v.camera.position.toArray()")
+                    cible_xz = json.loads((cible[nom] / "site" / "concert.config.json").read_text(encoding="utf-8"))["target"]
+                    rapport(abs(pos[0] - cible_xz[0]) < 0.01 and abs(pos[2] - cible_xz[2]) < 0.01, "salle-concert : le point d'arrivee en promenade est le point cible de la region", pos)
                 await pg.close()
             await br.close()
     finally:
@@ -192,7 +206,7 @@ async def main():
 def essai_lanceurs_unix():
     """lanceurs et renommage Linux/macOS : fichiers, droits dans le zip, syntaxe, lancement reel (sous Linux et macOS seulement)"""
     import http.client, select, shutil, signal
-    noms = (("galerie-photos", "galerie"), ("region-simple", "region"))
+    noms = tuple(COURT.items())
     lisez = ROOT / "paquets" / "README.txt"
     rapport(lisez.is_file() and "releases/latest" in lisez.read_text(encoding="ascii") and "Download ZIP" in lisez.read_text(encoding="ascii"), "paquets/README.txt : dit que ce sont des sources et ou telecharger le paquet")
     for nom, court in noms:

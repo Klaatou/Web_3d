@@ -1,0 +1,2 @@
+3D concert hall: a stage, a DJ console and large pictures.
+(edit this text in concert.about.en.txt)

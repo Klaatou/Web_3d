@@ -1,0 +1,2 @@
+Salle de concert 3D : une scène, une console DJ et de grands tableaux.
+(texte à modifier dans concert.about.fr.txt)

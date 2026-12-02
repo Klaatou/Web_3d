@@ -413,6 +413,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.72: `verif_trad`: the README no longer gives an error (`CONVERT_OARS.md` added to the equivalences) |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.73: image and video panels up to 100 m wide and high (10 m and 6 m before); `zone_grand_panneau` test |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.74: three red tests back to green (`zone_video`: 100 m limits; `samples`: `pulse` key; `compress`: the index's `seconds` duration ignored) |
+| 02/12/2026 |  | after 1.13.0 | Batch 1.13.75: package no. 3 `salle-concert` (concert hall, DJ console, 54 radios); `tests/paquets.py` for three packages |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

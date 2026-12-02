@@ -26,7 +26,7 @@ Web_3d transforme une région OpenSim (sauvegarde `.oar`) en une **page web 3D**
 
 | Chemin | Pour qui | Où |
 | --- | --- | --- |
-| **Paquet prêt à l'emploi** (`galerie-photos.zip`, `region-simple.zip`) | essayer sans rien fabriquer | page des versions du dépôt GitHub ; `GUIDE.md` § 1.1 |
+| **Paquet prêt à l'emploi** (`galerie-photos.zip`, `region-simple.zip`, `salle-concert.zip`) | essayer sans rien fabriquer | page des versions du dépôt GitHub ; `GUIDE.md` § 1.1 |
 | **De l'OAR à la page** | avoir sa propre région dans une page | chapitres 3 (convertir), 5 (viewer et zones), 6 (page) |
 | **Les outils un par un** | régions lourdes, site de plusieurs régions, carte, présence | chapitres 2 et 4 à 10 |
 

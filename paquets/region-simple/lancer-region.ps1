@@ -3,7 +3,7 @@ $base = Split-Path -Parent $MyInvocation.MyCommand.Path
 $racine = (Resolve-Path (Join-Path $base 'site')).Path.TrimEnd('\')
 if (-not ((Test-Path -LiteralPath (Join-Path $racine 'index.html')) -and (Test-Path -LiteralPath (Join-Path $racine 'lib')))) {
   Write-Host "Ce dossier est le CODE SOURCE du depot Web_3d : il manque site\index.html et site\lib."
-  Write-Host "Telechargez le paquet pret a l'emploi (region-simple.zip ou galerie-photos.zip) sur :"
+  Write-Host "Telechargez le paquet pret a l'emploi (region-simple.zip, galerie-photos.zip ou salle-concert.zip) sur :"
   Write-Host "https://github.com/Klaatou/Web_3d/releases/latest"
   Read-Host "Entree pour fermer"; exit 1
 }

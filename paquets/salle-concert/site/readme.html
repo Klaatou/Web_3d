@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Salle de concert : documentation / Concert hall: documentation</title>
+<style>
+:root{--bg:#f7f7f4;--fg:#1c1c1c;--mut:#555;--card:#fff;--line:#c9c9c0;--acc:#0b3d6e;--code:#eceae2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--fg:#e8e8e4;--mut:#a9a9a3;--card:#1e2227;--line:#3a4048;--acc:#8ec1f2;--code:#2a3037}}
+:root[data-theme="dark"]{--bg:#15181c;--fg:#e8e8e4;--mut:#a9a9a3;--card:#1e2227;--line:#3a4048;--acc:#8ec1f2;--code:#2a3037}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+h1{font-size:1.5rem;margin:.4em 0}
+h3{font-size:1.02rem;margin:1.3em 0 .3em}
+h2{font-size:1.15rem;margin:1.6em 0 .4em;border-bottom:2px solid var(--line);padding-bottom:.2em}
+p,li{margin:.4em 0}
+code,pre{font-family:ui-monospace,Consolas,monospace;background:var(--code);border-radius:4px}
+code{padding:.05em .35em;font-size:.92em}
+pre{padding:10px 12px;overflow-x:auto;font-size:.9em}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--code)}
+.note{border-left:4px solid var(--acc);background:var(--card);padding:8px 12px;margin:.8em 0}
+.lang{display:inline-flex;border:2px solid var(--acc);border-radius:6px;overflow:hidden}
+.lang button{font:inherit;padding:4px 14px;border:0;background:var(--card);color:var(--fg);cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--acc);color:var(--bg);font-weight:700;text-decoration:underline}
+a{color:var(--acc)}
+[data-l]{display:none}
+html[data-lang="fr"] [data-l="fr"],html[data-lang="en"] [data-l="en"]{display:block}
+html[data-lang="fr"] span[data-l="fr"],html[data-lang="en"] span[data-l="en"]{display:inline}
+html[data-lang="fr"] li[data-l="fr"],html[data-lang="en"] li[data-l="en"]{display:list-item}
+html[data-lang="fr"] tr[data-l="fr"],html[data-lang="en"] tr[data-l="en"]{display:table-row}
+</style>
+<noscript><style>[data-l]{display:block!important}</style></noscript>
+<script>
+(function(){
+  var q=(location.search.match(/[?&]lang=(fr|en)/)||[])[1];
+  var l=q||((navigator.language||'fr').slice(0,2)==='fr'?'fr':'en');
+  document.documentElement.setAttribute('data-lang',l);document.documentElement.lang=l;
+  window.setLang=function(x){document.documentElement.setAttribute('data-lang',x);document.documentElement.lang=x;
+    var b=document.querySelectorAll('.lang button');for(var i=0;i<b.length;i++)b[i].setAttribute('aria-pressed',b[i].dataset.v===x?'true':'false');};
+  document.addEventListener('DOMContentLoaded',function(){window.setLang(l);});
+})();
+</script>
+
+</head>
+<body>
+<main>
+<header>
+  <h1><span data-l="fr">Salle de concert : documentation</span><span data-l="en">Concert hall: documentation</span></h1>
+  <div class="lang" role="group" aria-label="Langue / Language">
+    <button type="button" data-v="fr" aria-pressed="true" onclick="setLang('fr')">Français</button>
+    <button type="button" data-v="en" aria-pressed="false" onclick="setLang('en')">English</button>
+  </div>
+</header>
+<div data-l="fr">
+<p>Ce paquet ouvre une <strong>salle de concert en 3D</strong> (un fichier GLB, avec une console DJ et de grands tableaux) dans un navigateur, sans rien installer pour la visiter. Le nom de la région est <strong><code>concert</code></strong> : pour utiliser votre propre GLB, mettez-le sous le nom <code>concert.glb</code>, ou renommez la région (section 9).</p>
+<p>Les documents complets sont dans le dépôt : <a href="https://github.com/Klaatou/Web_3d">https://github.com/Klaatou/Web_3d</a> (<code>docs/fr/PROCEDURES.md</code>, <code>docs/fr/MANUEL.md</code>). Ce fichier n'en reprend que l'essentiel.</p>
+<h2>1. Où se trouve quoi</h2>
+<ul>
+<li><code>site/concert.glb</code> : la salle de concert (scène, gradins, toit). <strong>Remplacez-la par votre propre région si vous le souhaitez.</strong></li>
+<li><code>site/console_dj.glb</code> : la console DJ, posée sur la scène par une zone <code>model</code> (section 8).</li>
+<li><code>site/concert.config.json</code> : les réglages (section 6).</li>
+<li><code>site/concert.zones.json</code> : les zones : six images et la console DJ (section 8).</li>
+<li><code>site/aide.html</code> : l'aide des visiteurs (la touche <strong>H</strong> de la page rappelle les touches, cette page est le texte d'aide du créateur). Elle commence par un cadre qui renvoie vers ce document : supprimez ce cadre, puis adaptez la page. Aucun panneau ne l'ouvre dans cette salle (section 8).</li>
+<li><code>site/readme.html</code> : ce document, pour le créateur. Vous pouvez le retirer de <code>site</code> avant de publier.</li>
+<li><code>site/medias/</code> : les images (<code>fond.png</code>, <code>l1.jpg</code>, <code>l2.jpg</code>, <code>r1.jpg</code>, <code>r2.jpg</code>, <code>r3.jpg</code>) : remplacez-les par les vôtres sous les mêmes noms.</li>
+<li><code>site/default.json</code> : dit quelle région ouvrir. Il contient <code>{"region": "concert"}</code>.</li>
+<li><code>site/index.html</code>, <code>site/lib/</code> : la page et sa bibliothèque 3D : à ne pas modifier.</li>
+<li><code>lancer-concert.bat</code> : montre la région sur <strong>cet</strong> ordinateur. <code>renommer-concert.bat</code> : change le nom de la région. Les mêmes pour Linux et macOS : <code>lancer-concert.sh</code>, <code>renommer-concert.sh</code> et les fichiers <code>.command</code> (voir la section 3).</li>
+<li><code>presence/</code> : le serveur de présence, facultatif (section 4).</li>
+</ul>
+<h2>2. Obtenir un GLB depuis un OAR</h2>
+<ol>
+<li>Il faut Windows, Python 3.9 ou plus, et <code>convoar.exe</code> (l'outil qui convertit un OAR en fichiers 3D ; <code>oar2glb.py</code> le lance pour vous). convoar est déjà fourni dans le dossier <code>dist/convoar</code> du dépôt (source : <a href="https://github.com/Misterblue/convoar/tree/master/dist">https://github.com/Misterblue/convoar/tree/master/dist</a>).</li>
+<li><code>oar2glb.py</code> est dans le dossier <code>dist</code> du dépôt Web_3d (<a href="https://github.com/Klaatou/Web_3d/tree/main/dist">https://github.com/Klaatou/Web_3d/tree/main/dist</a>). Dans une fenêtre de commandes : <code>python oar2glb.py "C:\chemin\MaRegion.oar"</code>. Le GLB est écrit <strong>à côté de l'OAR</strong> (<code>MaRegion.glb</code>).</li>
+<li>Copiez-le dans <code>site\</code> sous le nom <code>concert.glb</code>, puis rechargez la page.</li>
+<li>Ce paquet convient aux régions « légères » : en gros, un GLB de moins de 150 Mo et de 3 millions de triangles. <code>python glb2tiles.py MaRegion.glb --analyse</code> le vérifie sans rien écrire. Au-delà, il faut découper la région en tuiles : <code>docs/fr/PROCEDURES.md</code> § 2, hors de ce paquet.</li>
+</ol>
+<p>Détails : <code>docs/fr/PROCEDURES.md</code> § 1.</p>
+<h2>3. Montrer la région</h2>
+<ul>
+<li><strong>Chez vous, ou sur une clé USB</strong> : sous <strong>Windows</strong>, double-cliquez sur <code>lancer-concert.bat</code> ; sous <strong>macOS</strong>, sur <code>lancer-concert.command</code> (la première fois : clic droit, Ouvrir) ; sous <strong>Linux</strong> (ou macOS dans le Terminal), tapez <code>sh lancer-concert.sh</code> dans un terminal ouvert dans ce dossier (Python 3.7 ou plus). Laissez ouverte la fenêtre noire ou le terminal, qui affiche « Region sur http://localhost:8000/ … » (le numéro peut être un autre que 8000 si 8000 est pris) : la fermer, ou taper Ctrl+C sous Linux et macOS, arrête le serveur. Seul votre ordinateur voit la région. Double-cliquer sur <code>index.html</code> ne marche pas. <em>Lanceur macOS essayé par un testeur sous macOS Ventura 13.7.8, avec Firefox 159.0.1 : la région s'affiche.</em></li>
+<li><strong>Autre système</strong> : dans le dossier <code>site</code>, <code>python -m http.server</code> puis <code>http://localhost:8000/</code> (8000 est le port par défaut).</li>
+<li><strong>Sur un site web</strong> : copiez <strong>le contenu du dossier <code>site</code></strong>, et rien d'autre, sur votre hébergement. Rien à installer sur le serveur. Gardez les noms de fichiers en minuscules.</li>
+</ul>
+<h2>4. Présence : voir les autres visiteurs et tchatter (facultatif)</h2>
+<p>Par défaut chaque visiteur est seul. Le serveur de présence est fourni dans <code>presence/</code> (copie de <code>presence_server.py</code> du dépôt Web_3d, dossier <code>dist</code>, licence MIT).</p>
+<ol>
+<li>Installez Python (python.org), puis : <code>pip install websockets</code></li>
+<li>Dans le dossier <code>presence</code>, lancez : <code>python presence_server.py</code></li>
+<li>Dans <code>site/concert.config.json</code> : <code>"presenceUrl": "ws://*:8765"</code> et <code>"chat": true</code>. Le <code>*</code> veut dire « la même machine que la page ».</li>
+<li>Servez la région avec <code>python -m http.server</code> lancé dans le dossier <code>site</code> (pas avec <code>lancer-concert.bat</code>, réservé à votre ordinateur).</li>
+<li>Donnez à vos visiteurs <code>http://ADRESSE:8000/</code>. Pour des proches sur votre réseau, ADRESSE est l'adresse IP de votre PC (commande <code>ipconfig</code>). Pour des visiteurs sur Internet, c'est votre adresse IP publique ou un nom de domaine, <strong>après avoir ouvert les ports 8000 et 8765</strong> de votre box vers votre PC.</li>
+</ol>
+<p>Un visiteur apparaît dans la présence quand il entre en promenade (touche P ou F). <strong>Pour Internet, attention</strong> : cela expose votre ordinateur, qui doit rester allumé, et votre adresse IP peut changer. Si la région est sur un hébergement en https, la présence doit être en <code>wss://</code>, avec un certificat : <code>docs/fr/PROCEDURES.md</code> § 6.</p>
+<p><strong>Données personnelles.</strong> Pseudos, messages et adresses IP des visiteurs sont des données personnelles : prévenez vos visiteurs. Réglages de conservation : options <code>--log-days</code>, <code>--log-ip</code>, <code>--history-days</code> du serveur (<code>docs/fr/MANUEL.md</code> § 18.6, 18.7 et 22.6, <code>docs/fr/PROCEDURES.md</code> § 6). Le serveur écrit ses fichiers dans le dossier <code>presence</code> : ne les copiez jamais dans <code>site</code>.</p>
+<h2>5. Quand ça ne marche pas</h2>
+<ul>
+<li><strong>« Aucune région à ouvrir »</strong> : <code>default.json</code> doit contenir le bon nom, et <code>NOM.config.json</code> doit exister dans <code>site</code> avec ce nom exact.</li>
+<li><strong>La page ne s'ouvre pas en double-cliquant sur <code>index.html</code></strong> : normal, passez par <code>lancer-concert.bat</code> ou un hébergement.</li>
+<li><strong>« présence interrompue »</strong> : <code>presenceUrl</code> est rempli mais aucun serveur de présence ne répond. Videz <code>presenceUrl</code>, ou lancez le serveur.</li>
+<li><strong>Une image ou une zone n'apparaît pas sur un hébergement</strong> : vérifiez les majuscules (<code>2.jpg</code> n'est pas <code>2.JPG</code>).</li>
+<li><strong>Plus d'aide</strong> : <a href="https://github.com/Klaatou/Web_3d/blob/main/docs/fr/PROCEDURES.md"><code>docs/fr/PROCEDURES.md</code> § 9</a> dans le <a href="https://github.com/Klaatou/Web_3d">dépôt Web_3d</a>.</li>
+</ul>
+<h2>6. Les réglages de <code>concert.config.json</code></h2>
+<p>Ouvrez le fichier avec le Bloc-notes, changez une valeur, enregistrez, puis rechargez la page (F5) : elle relit le fichier à chaque ouverture. Le JSON est strict : gardez les guillemets et les virgules. <strong>Les couleurs sont des nombres décimaux</strong>, pas des codes hexadécimaux.</p>
+<p><strong>Vue de départ</strong></p>
+<table>
+<thead>
+<tr>
+<th>Clé</th>
+<th>Valeur dans le modèle</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>target</code></td>
+<td><code>[0, 15, 0]</code></td>
+<td>cible de la caméra au départ, <code>[x, y, z]</code> (avec <code>targetExplicit</code> à <code>true</code>, la page garde ce cadrage)</td>
+</tr>
+<tr>
+<td><code>camDir</code></td>
+<td><code>[-0.55, 0.42, 0.72]</code></td>
+<td>direction de la caméra, <code>[x, y, z]</code></td>
+</tr>
+<tr>
+<td><code>zoom</code></td>
+<td><code>0.65</code></td>
+<td>ratio de cadrage (1 = cadrage automatique)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Mer et ciel</strong></p>
+<table>
+<thead>
+<tr>
+<th>Clé</th>
+<th>Valeur dans le modèle</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sea</code></td>
+<td><code>true</code></td>
+<td>afficher la mer (<code>true</code>) ou non (<code>false</code>)</td>
+</tr>
+<tr>
+<td><code>seaY</code></td>
+<td><code>10</code></td>
+<td>hauteur de la mer, de -150 à 60</td>
+</tr>
+<tr>
+<td><code>seaColor</code></td>
+<td><code>3840729</code></td>
+<td>couleur de la mer (nombre décimal : 3840729 = <code>3a9ad9</code>)</td>
+</tr>
+<tr>
+<td><code>skyColor</code></td>
+<td><code>8900331</code></td>
+<td>couleur du ciel (nombre décimal)</td>
+</tr>
+<tr>
+<td><code>wave</code></td>
+<td><code>0.5</code></td>
+<td>amplitude des vagues, de 0 à 10</td>
+</tr>
+<tr>
+<td><code>hole</code></td>
+<td><code>180</code></td>
+<td>rayon du trou de la mer, de 30 à 600 (zone plate = rayon moins fondu)</td>
+</tr>
+<tr>
+<td><code>holeFade</code></td>
+<td><code>60</code></td>
+<td>demi-largeur du fondu du trou</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Promenade</strong></p>
+<table>
+<thead>
+<tr>
+<th>Clé</th>
+<th>Valeur dans le modèle</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>walk</code></td>
+<td><code>true</code></td>
+<td>mode promenade (touches P ou F)</td>
+</tr>
+<tr>
+<td><code>fly</code></td>
+<td><code>true</code></td>
+<td>vol en promenade (touche F ou Début ; Page Haut ou E monte, Page Bas ou C descend)</td>
+</tr>
+<tr>
+<td><code>eyeHeight</code></td>
+<td><code>1.7</code></td>
+<td>hauteur des yeux en mètres</td>
+</tr>
+<tr>
+<td><code>walkSpeed</code></td>
+<td><code>3.5</code></td>
+<td>vitesse de marche en m/s (Maj = x2,2)</td>
+</tr>
+<tr>
+<td><code>walkIgnore</code></td>
+<td><code>"door, porte"</code></td>
+<td>objets qu'on traverse, séparés par des virgules : <code>door</code> = tout nom qui commence par ce mot, <code>=mesh_346_5</code> = ce nom exact, <code>""</code> = aucun</td>
+</tr>
+<tr>
+<td><code>solidMaterials</code></td>
+<td><code>null</code></td>
+<td>matériaux rendus opaques (ils masquent ce qui est derrière), séparés par des virgules : <code>1471516</code> = tout nom qui contient ce texte, <code>=pbrmat-123</code> = nom exact</td>
+</tr>
+<tr>
+<td><code>foliageCutout</code></td>
+<td><code>0.12</code></td>
+<td>seuil de transparence des feuillages, de 0 à 0.5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Orientation</strong></p>
+<table>
+<thead>
+<tr>
+<th>Clé</th>
+<th>Valeur dans le modèle</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rotate</code></td>
+<td><code>0</code></td>
+<td>rotation de la région : 0, 90, 180 ou 270 degrés</td>
+</tr>
+<tr>
+<td><code>northDeg</code></td>
+<td><code>0.0</code></td>
+<td>décalage en degrés ajouté au cap affiché ; 0 = le nord est la direction -Z du modèle (OpenSim)</td>
+</tr>
+<tr>
+<td><code>compass</code></td>
+<td><code>true</code></td>
+<td>boussole en haut de la page</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Affichage</strong></p>
+<table>
+<thead>
+<tr>
+<th>Clé</th>
+<th>Valeur dans le modèle</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>panel</code></td>
+<td><code>true</code></td>
+<td>panneau de réglages pour les visiteurs (bouton en haut à droite)</td>
+</tr>
+<tr>
+<td><code>retina</code></td>
+<td><code>false</code></td>
+<td>haute résolution par défaut (plus net, environ 4 fois plus lourd)</td>
+</tr>
+<tr>
+<td><code>light</code></td>
+<td><code>false</code></td>
+<td>la page s'ouvre en rendu léger tant que le visiteur n'a rien choisi</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Présence (facultatif)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Clé</th>
+<th>Valeur dans le modèle</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>presenceUrl</code></td>
+<td><code>""</code></td>
+<td>adresse du serveur de présence : <code>ws://...</code> ou <code>wss://...</code> ; <code>*</code> à la place du nom = la même machine que la page ; vide = désactivé</td>
+</tr>
+<tr>
+<td><code>chat</code></td>
+<td><code>false</code></td>
+<td>chat entre visiteurs (demande <code>presenceUrl</code>)</td>
+</tr>
+<tr>
+<td><code>spectate</code></td>
+<td><code>false</code></td>
+<td>voir les visiteurs depuis la vue globale (se connecte dès l'ouverture)</td>
+</tr>
+<tr>
+<td><code>room</code></td>
+<td><code>"region"</code></td>
+<td>nom du salon de présence (le script de renommage le met à jour)</td>
+</tr>
+</tbody>
+</table>
+<p>Pour changer plusieurs valeurs d'un coup sans éditer le fichier, <code>glb2html.py --update</code> (dossier <code>dist</code> du dépôt) s'en charge : <code>docs/fr/PROCEDURES.md</code> § 3. Toutes les clés sont décrites dans le dépôt (<code>docs/REFERENCE_OPTIONS.md</code>).</p>
+<h2>7. Régler la vue de départ</h2>
+<p>Changez <code>target</code>, <code>camDir</code> et <code>zoom</code> dans <code>concert.config.json</code> par petits essais, en rechargeant la page (F5) à chaque fois. Le point <code>target</code> est la position, en mètres, vers laquelle la caméra regarde ; <code>camDir</code> indique d'où elle regarde.</p>
+<h2>8. Poser, déplacer ou supprimer des zones (portails, panneaux, images)</h2>
+<p>Les zones se posent dans le viewer du dépôt, <code>glb-viewer.html</code> (dossier <code>dist</code>, <a href="https://github.com/Klaatou/Web_3d/tree/main/dist">https://github.com/Klaatou/Web_3d/tree/main/dist</a>) : ouvrez-le, chargez votre GLB (« Ouvrir .glb »), puis « Importer zones (.json) » avec <code>site/concert.zones.json</code> pour reprendre les zones existantes. Posez, déplacez ou supprimez les zones, cliquez sur « Exporter zones (.json) » et copiez le fichier dans <code>site\</code> sous le nom <code>concert.zones.json</code>. Procédure : <code>docs/fr/PROCEDURES.md</code> § 5 et <code>docs/fr/MANUEL.md</code> §§ 3 à 12.</p>
+<p><strong>Les tableaux de la salle.</strong> Six zones image (<code>fond</code>, <code>l1</code>, <code>l2</code>, <code>r1</code>, <code>r2</code>, <code>r3</code>) et une zone <code>model</code> (<code>s1</code>, la console DJ). Pour changer une image, remplacez son fichier dans <code>site/medias/</code> en gardant le même nom (minuscules). <code>concert.zones.json</code> ne donne que la largeur <code>w</code> (0,1 à 100 m) de la plupart : la hauteur suit les proportions de l'image. Pour déplacer un tableau, importez <code>site/concert.zones.json</code> dans le viewer et réglez sa position, ou modifiez <code>x</code>, <code>y</code>, <code>z</code> et <code>yaw</code> à la main (coordonnées de la page : touche <strong>I</strong>, ligne « Position avatar »).</p>
+<p>La console DJ (<code>site/console_dj.glb</code>) est un modèle posé par la zone <code>s1</code> : son fichier doit rester dans <code>site\</code>, à côté de <code>concert.glb</code>. Elle est <code>"solid": true</code> : elle bloque, on ne la traverse pas. Aucun panneau n'ouvre <code>aide.html</code> dans cette salle. Pour en ajouter un, ajoutez une zone comme <code>{"id": "aide", "label": "Aide", "x": 0, "y": 8, "z": 20, "yaw": 0, "image": "aide", "w": 0.9, "link": "aide.html"}</code> avec votre image <code>site/medias/aide.jpg</code>, à la position relevée dans la page.</p>
+<h2>9. Renommer la région</h2>
+<p><strong>Pourquoi.</strong> Pour donner à votre région le nom de votre choix (par exemple <code>MonIle</code>) au lieu de <code>concert</code>. Ce nom devient aussi celui du <strong>salon de présence</strong> : les visiteurs d'une région ne voient que ceux de la même.</p>
+<p><strong>Comment.</strong>
+1. Si le lanceur est ouvert, fermez sa fenêtre noire.
+2. Double-cliquez sur <code>renommer-concert.bat</code>. Une fenêtre demande « Nouveau nom (lettres, chiffres, tiret, souligné) » : tapez <code>MonIle</code>, puis Entrée. (Ou, dans une fenêtre de commandes ouverte dans ce dossier : <code>renommer-concert.bat MonIle</code>. Sous macOS : <code>renommer-concert.command</code>. Sous Linux : <code>sh renommer-concert.sh MonIle</code>.)
+3. La fenêtre liste ce qu'elle a fait. Rechargez la page (F5).</p>
+<p><strong>Ce que le script change</strong> (et rien d'autre) :</p>
+<table>
+<thead>
+<tr>
+<th>Avant</th>
+<th>Après</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>site\concert.glb</code></td>
+<td><code>site\MonIle.glb</code></td>
+</tr>
+<tr>
+<td><code>site\concert.config.json</code></td>
+<td><code>site\MonIle.config.json</code></td>
+</tr>
+<tr>
+<td><code>site\concert.zones.json</code></td>
+<td><code>site\MonIle.zones.json</code></td>
+</tr>
+<tr>
+<td><code>site\default.json</code> : <code>{{"region": "concert"}}</code></td>
+<td><code>{{"region": "MonIle"}}</code></td>
+</tr>
+<tr>
+<td>dans <code>MonIle.config.json</code> : <code>"room": "concert"</code></td>
+<td><code>"room": "MonIle"</code></td>
+</tr>
+<tr>
+<td>dans <code>site\regions.json</code> : <code>"id"</code>, <code>"room"</code> et l'adresse (<code>region=concert</code>)</td>
+<td>le nouveau nom à la place de l'ancien</td>
+</tr>
+</tbody>
+</table>
+<p><strong>À savoir.</strong>
+- Le nom ne peut contenir que des lettres, des chiffres, <code>-</code> et <code>_</code> (ni espace, ni point). Évitez les accents.
+- Si un fichier du nouveau nom existe déjà dans <code>site</code>, le script s'arrête sans rien modifier.
+- Votre GLB, s'il est déjà dans <code>site</code> sous le nom <code>concert.glb</code>, est renommé avec le reste. Un GLB que vous ajouterez plus tard doit porter le <strong>nouveau</strong> nom : <code>MonIle.glb</code>.
+- Pour revenir au nom d'origine, relancez le script avec <code>region</code>.
+- À la main, ce sont exactement ces cinq changements. La page elle-même (<code>index.html</code>) n'est jamais modifiée.</p>
+<h2>10. Figurer sur une carte des mondes (facultatif)</h2>
+<p><strong>Votre paquet a déjà sa propre carte.</strong> Ouvrez <code>carte.html</code> (par exemple <code>http://localhost:8000/carte.html</code>) : elle affiche votre région sous forme d'une tuile cliquable, avec sa vignette. Même avec une seule région, c'est une <strong>page de présentation</strong> : mettez-la en ligne avec le reste du dossier <code>site</code> et donnez son adresse, ou faites-y un lien depuis votre propre page de présentation. Deux fichiers la règlent :</p>
+<ul>
+<li><code>site\regions.json</code> : la fiche (<code>name</code> : le nom affiché, 60 caractères au plus ; <code>x</code> et <code>y</code> : la place sur la grille ; <code>thumb</code> : la vignette). Pour présenter d'autres régions, ajoutez d'autres fiches de la même forme.</li>
+<li><code>site\vignette.jpg</code> : l'image de la tuile. Remplacez-la par une capture de votre région : <strong>carrée, 320 x 320 pixels</strong>, JPEG, quelques dizaines de Ko. Le viewer sait en fabriquer une (section « Carte des mondes », bouton « Capturer la vignette »).</li>
+</ul>
+<p>Le script de renommage (section 9) tient cette carte à jour. Ce qui suit concerne une carte <strong>commune à plusieurs créateurs</strong>, tenue par quelqu'un d'autre.</p>
+<p>Une <strong>carte des mondes</strong> est une page (<code>carte.html</code>) qui présente plusieurs régions sous forme de tuiles cliquables. Si quelqu'un tient une carte commune à plusieurs créateurs, voici ce qu'il faut lui transmettre pour que votre région y figure :</p>
+<table>
+<thead>
+<tr>
+<th>Information</th>
+<th>Exemple</th>
+<th>Remarque</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nom affiché</td>
+<td><code>Mon île</code></td>
+<td>60 caractères au plus</td>
+</tr>
+<tr>
+<td>adresse de la page</td>
+<td><code>https://monsite.exemple/index.html</code></td>
+<td><strong>complète</strong> (<code>https://…</code>) : une adresse relative ne marcherait pas depuis une autre carte</td>
+</tr>
+<tr>
+<td>vignette</td>
+<td>une image jpg, png ou webp de 140 Ko au plus, ou son adresse <code>https://monsite.exemple/vignette.jpg</code></td>
+<td>une capture de votre région vue de dessus ou à hauteur d'yeux</td>
+</tr>
+<tr>
+<td>place sur la grille (facultatif)</td>
+<td><code>1000,1001</code></td>
+<td>comme dans OpenSim : x vers l'est, y vers le nord</td>
+</tr>
+<tr>
+<td>présence (facultatif)</td>
+<td><code>wss://…</code> et le nom du salon (la clé <code>room</code> de <code>concert.config.json</code>)</td>
+<td>pour que la carte compte les visiteurs ; si votre serveur de présence limite les origines (option <code>--origins</code>), ajoutez-y l'adresse de la carte</td>
+</tr>
+</tbody>
+</table>
+<p>Tout cela tient en une fiche de quelques lignes (format <code>regions.json</code>, manuel § 11.6) :</p>
+<p><code>{"id": "MonIle", "name": "Mon île", "url": "https://monsite.exemple/index.html", "x": 1000, "y": 1001, "thumb": "https://monsite.exemple/vignette.jpg"}</code></p>
+<p>Pour que <strong>votre</strong> page ait elle aussi le bouton « Carte (M) », renseignez la clé <code>mapUrl</code> de <code>concert.config.json</code> avec l'adresse du <code>regions.json</code> de la carte (une carte hébergée ailleurs doit autoriser sa lecture depuis votre site). Rien de tout cela n'est nécessaire pour une région seule.</p>
+</div>
+
+<div data-l="en">
+<p>This package opens a <strong>3D concert hall</strong> (a GLB file, with a DJ console and large pictures) in a browser, with nothing to install to visit it. The name of the region is <strong><code>concert</code></strong>: to use your own GLB, put it under the name <code>concert.glb</code>, or rename the region (section 9).</p>
+<p>The full documents are in the repository: <a href="https://github.com/Klaatou/Web_3d">https://github.com/Klaatou/Web_3d</a> (<code>docs/en/PROCEDURES.md</code>, <code>docs/en/MANUAL.md</code>). This file only repeats the essentials.</p>
+<h2>1. What is where</h2>
+<ul>
+<li><code>site/concert.glb</code>: the concert hall (stage, seats, roof). <strong>Replace it with your own region if you wish.</strong></li>
+<li><code>site/console_dj.glb</code>: the DJ console, placed on the stage by a <code>model</code> zone (section 8).</li>
+<li><code>site/concert.config.json</code>: the settings (section 6).</li>
+<li><code>site/concert.zones.json</code>: the zones: six pictures and the DJ console (section 8).</li>
+<li><code>site/aide.html</code>: the visitors' help (the <strong>H</strong> key in the page shows the keys, this page is the creator's own help text). It starts with a box pointing to this document: delete that box, then adapt the page. No panel opens it in this hall (section 8).</li>
+<li><code>site/readme.html</code>: this document, for the creator. You may remove it from <code>site</code> before publishing.</li>
+<li><code>site/medias/</code>: the pictures (<code>fond.png</code>, <code>l1.jpg</code>, <code>l2.jpg</code>, <code>r1.jpg</code>, <code>r2.jpg</code>, <code>r3.jpg</code>): replace them with yours under the same names.</li>
+<li><code>site/default.json</code>: says which region to open. It contains <code>{"region": "concert"}</code>.</li>
+<li><code>site/index.html</code>, <code>site/lib/</code>: the page and its 3D library: do not edit.</li>
+<li><code>lancer-concert.bat</code>: shows the region on <strong>this</strong> computer. <code>renommer-concert.bat</code>: changes the region's name. The same for Linux and macOS: <code>lancer-concert.sh</code>, <code>renommer-concert.sh</code> and the <code>.command</code> files (see section 3).</li>
+<li><code>presence/</code>: the presence server, optional (section 4).</li>
+</ul>
+<h2>2. Getting a GLB from an OAR</h2>
+<ol>
+<li>You need Windows, Python 3.9 or later, and <code>convoar.exe</code> (the tool that converts an OAR into 3D files; <code>oar2glb.py</code> runs it for you). convoar is already supplied in the repository's <code>dist/convoar</code> folder (source: <a href="https://github.com/Misterblue/convoar/tree/master/dist">https://github.com/Misterblue/convoar/tree/master/dist</a>).</li>
+<li><code>oar2glb.py</code> is in the Web_3d repository's <code>dist</code> folder (<a href="https://github.com/Klaatou/Web_3d/tree/main/dist">https://github.com/Klaatou/Web_3d/tree/main/dist</a>). In a command window: <code>python oar2glb.py "C:\path\MyRegion.oar"</code>. The GLB is written <strong>next to the OAR</strong> (<code>MyRegion.glb</code>).</li>
+<li>Copy it into <code>site\</code> under the name <code>concert.glb</code>, then reload the page.</li>
+<li>This package suits "light" regions: roughly a GLB under 150 MB and 3 million triangles. <code>python glb2tiles.py MyRegion.glb --analyse</code> checks it without writing anything. Beyond that the region must be split into tiles: <code>docs/en/PROCEDURES.md</code> § 2, outside this package.</li>
+</ol>
+<p>Details: <code>docs/en/PROCEDURES.md</code> § 1.</p>
+<h2>3. Showing the region</h2>
+<ul>
+<li><strong>At home, or on a USB stick</strong>: on <strong>Windows</strong>, double-click <code>lancer-concert.bat</code>; on <strong>macOS</strong>, <code>lancer-concert.command</code> (the first time: right-click, Open); on <strong>Linux</strong> (or macOS in the Terminal), type <code>sh lancer-concert.sh</code> in a terminal opened in this folder (Python 3.7 or later). Keep open the black window or the terminal, which shows "Region sur http://localhost:8000/ …" (the number may differ from 8000 if 8000 is taken): closing it, or pressing Ctrl+C on Linux and macOS, stops the server. Only your computer sees the region. Double-clicking <code>index.html</code> does not work. <em>macOS launcher tried by a tester on macOS Ventura 13.7.8, with Firefox 159.0.1: the region is displayed.</em></li>
+<li><strong>Other systems</strong>: in the <code>site</code> folder, <code>python -m http.server</code> then <code>http://localhost:8000/</code> (8000 is the default port).</li>
+<li><strong>On a website</strong>: copy <strong>the contents of the <code>site</code> folder</strong>, and nothing else, to your hosting. Nothing to install on the server. Keep file names in lowercase.</li>
+</ul>
+<h2>4. Presence: seeing the other visitors and chatting (optional)</h2>
+<p>By default every visitor is alone. The presence server is supplied in <code>presence/</code> (a copy of <code>presence_server.py</code> from the Web_3d repository, <code>dist</code> folder, MIT licence).</p>
+<ol>
+<li>Install Python (python.org), then: <code>pip install websockets</code></li>
+<li>In the <code>presence</code> folder, run: <code>python presence_server.py</code></li>
+<li>In <code>site/concert.config.json</code>: <code>"presenceUrl": "ws://*:8765"</code> and <code>"chat": true</code>. The <code>*</code> means "the same machine as the page".</li>
+<li>Serve the region with <code>python -m http.server</code> run in the <code>site</code> folder (not with <code>lancer-concert.bat</code>, which is only for your own computer).</li>
+<li>Give your visitors <code>http://ADDRESS:8000/</code>. For people on your own network, ADDRESS is your PC's IP address (the <code>ipconfig</code> command). For visitors on the Internet, it is your public IP address or a domain name, <strong>after opening ports 8000 and 8765</strong> on your router towards your PC.</li>
+</ol>
+<p>A visitor appears in the presence when they start walking (P or F key). <strong>For the Internet, be careful</strong>: this exposes your computer, which must stay on, and your IP address may change. If the region is on an https host, the presence must be <code>wss://</code>, with a certificate: <code>docs/en/PROCEDURES.md</code> § 6.</p>
+<p><strong>Personal data.</strong> Visitors' nicknames, chat messages and IP addresses are personal data: tell your visitors. Retention settings: the server's <code>--log-days</code>, <code>--log-ip</code>, <code>--history-days</code> options (<code>docs/en/MANUAL.md</code> § 18.6, 18.7 and 22.6, <code>docs/en/PROCEDURES.md</code> § 6). The server writes its files in the <code>presence</code> folder: never copy them into <code>site</code>.</p>
+<h2>5. When it does not work</h2>
+<ul>
+<li><strong>"No region to open"</strong>: <code>default.json</code> must contain the right name, and <code>NAME.config.json</code> must exist in <code>site</code> with that exact name.</li>
+<li><strong>The page does not open by double-clicking <code>index.html</code></strong>: expected, use <code>lancer-concert.bat</code> or a web host.</li>
+<li><strong>"presence interrupted"</strong>: <code>presenceUrl</code> is filled in but no presence server answers. Empty <code>presenceUrl</code>, or start the server.</li>
+<li><strong>A picture or zone does not show on a host</strong>: check capital letters (<code>2.jpg</code> is not <code>2.JPG</code>).</li>
+<li><strong>More help</strong>: <a href="https://github.com/Klaatou/Web_3d/blob/main/docs/en/PROCEDURES.md"><code>docs/en/PROCEDURES.md</code> § 9</a> in the <a href="https://github.com/Klaatou/Web_3d">Web_3d repository</a>.</li>
+</ul>
+<h2>6. The settings in <code>concert.config.json</code></h2>
+<p>Open the file with Notepad, change a value, save, then reload the page (F5): it re-reads the file at every opening. The JSON is strict: keep the quotes and commas. <strong>Colours are decimal numbers</strong>, not hexadecimal codes.</p>
+<p><strong>Starting view</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value in the template</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>target</code></td>
+<td><code>[0, 15, 0]</code></td>
+<td>camera target at start, <code>[x, y, z]</code> (with <code>targetExplicit</code> set to <code>true</code>, the page keeps this framing)</td>
+</tr>
+<tr>
+<td><code>camDir</code></td>
+<td><code>[-0.55, 0.42, 0.72]</code></td>
+<td>camera direction, <code>[x, y, z]</code></td>
+</tr>
+<tr>
+<td><code>zoom</code></td>
+<td><code>0.65</code></td>
+<td>framing ratio (1 = automatic framing)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Sea and sky</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value in the template</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sea</code></td>
+<td><code>true</code></td>
+<td>show the sea (<code>true</code>) or not (<code>false</code>)</td>
+</tr>
+<tr>
+<td><code>seaY</code></td>
+<td><code>10</code></td>
+<td>sea height, from -150 to 60</td>
+</tr>
+<tr>
+<td><code>seaColor</code></td>
+<td><code>3840729</code></td>
+<td>sea colour (decimal number: 3840729 = <code>3a9ad9</code>)</td>
+</tr>
+<tr>
+<td><code>skyColor</code></td>
+<td><code>8900331</code></td>
+<td>sky colour (decimal number)</td>
+</tr>
+<tr>
+<td><code>wave</code></td>
+<td><code>0.5</code></td>
+<td>wave amplitude, 0 to 10</td>
+</tr>
+<tr>
+<td><code>hole</code></td>
+<td><code>180</code></td>
+<td>radius of the hole in the sea, 30 to 600 (flat zone = radius minus fade)</td>
+</tr>
+<tr>
+<td><code>holeFade</code></td>
+<td><code>60</code></td>
+<td>half-width of the hole's fade</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Walking</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value in the template</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>walk</code></td>
+<td><code>true</code></td>
+<td>walking mode (P or F key)</td>
+</tr>
+<tr>
+<td><code>fly</code></td>
+<td><code>true</code></td>
+<td>flying while walking (F or Home key; Page Up or E goes up, Page Down or C goes down)</td>
+</tr>
+<tr>
+<td><code>eyeHeight</code></td>
+<td><code>1.7</code></td>
+<td>eye height in metres</td>
+</tr>
+<tr>
+<td><code>walkSpeed</code></td>
+<td><code>3.5</code></td>
+<td>walking speed in m/s (Shift = x2.2)</td>
+</tr>
+<tr>
+<td><code>walkIgnore</code></td>
+<td><code>"door, porte"</code></td>
+<td>objects you walk through, comma-separated: <code>door</code> = any name starting with that word, <code>=mesh_346_5</code> = that exact name, <code>""</code> = none</td>
+</tr>
+<tr>
+<td><code>solidMaterials</code></td>
+<td><code>null</code></td>
+<td>materials drawn opaque (they hide what is behind), comma-separated: <code>1471516</code> = any name containing that text, <code>=pbrmat-123</code> = exact name</td>
+</tr>
+<tr>
+<td><code>foliageCutout</code></td>
+<td><code>0.12</code></td>
+<td>foliage transparency threshold, 0 to 0.5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Orientation</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value in the template</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rotate</code></td>
+<td><code>0</code></td>
+<td>region rotation: 0, 90, 180 or 270 degrees</td>
+</tr>
+<tr>
+<td><code>northDeg</code></td>
+<td><code>0.0</code></td>
+<td>offset in degrees added to the displayed heading; 0 = north is the model's -Z direction (OpenSim)</td>
+</tr>
+<tr>
+<td><code>compass</code></td>
+<td><code>true</code></td>
+<td>compass at the top of the page</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Display</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value in the template</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>panel</code></td>
+<td><code>true</code></td>
+<td>settings panel for visitors (button at the top right)</td>
+</tr>
+<tr>
+<td><code>retina</code></td>
+<td><code>false</code></td>
+<td>high resolution by default (sharper, about 4 times heavier)</td>
+</tr>
+<tr>
+<td><code>light</code></td>
+<td><code>false</code></td>
+<td>the page opens in light rendering until the visitor has chosen something</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Presence (optional)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value in the template</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>presenceUrl</code></td>
+<td><code>""</code></td>
+<td>presence server address: <code>ws://...</code> or <code>wss://...</code>; <code>*</code> instead of the name = the same machine as the page; empty = off</td>
+</tr>
+<tr>
+<td><code>chat</code></td>
+<td><code>false</code></td>
+<td>chat between visitors (needs <code>presenceUrl</code>)</td>
+</tr>
+<tr>
+<td><code>spectate</code></td>
+<td><code>false</code></td>
+<td>see visitors from the global view (connects as soon as the page opens)</td>
+</tr>
+<tr>
+<td><code>room</code></td>
+<td><code>"region"</code></td>
+<td>presence room name (the renaming script updates it)</td>
+</tr>
+</tbody>
+</table>
+<p>To change several values at once without editing the file, <code>glb2html.py --update</code> (the repository's <code>dist</code> folder) does it: <code>docs/en/PROCEDURES.md</code> § 3. All keys are described in the repository (<code>docs/REFERENCE_OPTIONS.md</code>).</p>
+<h2>7. Setting the starting view</h2>
+<p>Change <code>target</code>, <code>camDir</code> and <code>zoom</code> in <code>concert.config.json</code> by small trials, reloading the page (F5) each time. <code>target</code> is the position, in metres, the camera looks at; <code>camDir</code> says where it looks from.</p>
+<h2>8. Placing, moving or deleting zones (portals, signs, pictures)</h2>
+<p>Zones are placed in the repository's viewer, <code>glb-viewer.html</code> (the <code>dist</code> folder, <a href="https://github.com/Klaatou/Web_3d/tree/main/dist">https://github.com/Klaatou/Web_3d/tree/main/dist</a>): open it, load your GLB ("Open .glb"), then "Import zones (.json)" with <code>site/concert.zones.json</code> to bring in the existing zones. Place, move or delete zones, click "Export zones (.json)" and copy the file into <code>site\</code> under the name <code>concert.zones.json</code>. Procedure: <code>docs/en/PROCEDURES.md</code> § 5 and <code>docs/en/MANUAL.md</code> §§ 3 to 12.</p>
+<p><strong>The hall's pictures and console.</strong> Six image zones (<code>fond</code>, <code>l1</code>, <code>l2</code>, <code>r1</code>, <code>r2</code>, <code>r3</code>) and one <code>model</code> zone (<code>s1</code>, the DJ console). To change a picture, replace its file in <code>site/medias/</code> keeping the same name (lowercase). <code>concert.zones.json</code> gives only the width <code>w</code> (0.1 to 100 m) of most of them: the height follows the picture's proportions. To move a picture, import <code>site/concert.zones.json</code> in the viewer and set its position, or edit <code>x</code>, <code>y</code>, <code>z</code> and <code>yaw</code> by hand (the page's coordinates: <strong>I</strong> key, "Position avatar" line).</p>
+<p>The DJ console (<code>site/console_dj.glb</code>) is a model placed by the <code>s1</code> zone: its file must stay in <code>site\</code>, next to <code>concert.glb</code>. It is <code>"solid": true</code>: it is blocked, not walked through. No panel opens <code>aide.html</code> in this hall. To add one, add a zone such as <code>{"id": "aide", "label": "Aide", "x": 0, "y": 8, "z": 20, "yaw": 0, "image": "aide", "w": 0.9, "link": "aide.html"}</code> with your image <code>site/medias/aide.jpg</code>, at the position read in the page.</p>
+<h2>9. Renaming the region</h2>
+<p><strong>Why.</strong> To give your region the name you want (for example <code>MyIsland</code>) instead of <code>concert</code>. This name is also the <strong>presence room</strong>: visitors of one region only see those of the same one.</p>
+<p><strong>How.</strong>
+1. If the launcher is open, close its black window.
+2. Double-click <code>renommer-concert.bat</code>. A window asks "Nouveau nom (lettres, chiffres, tiret, souligne)" (new name): type <code>MyIsland</code>, then Enter. (Or, in a command window opened in this folder: <code>renommer-concert.bat MyIsland</code>. On macOS: <code>renommer-concert.command</code>. On Linux: <code>sh renommer-concert.sh MyIsland</code>.)
+3. The window lists what it did. Reload the page (F5).</p>
+<p><strong>What the script changes</strong> (and nothing else):</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>site\concert.glb</code></td>
+<td><code>site\MyIsland.glb</code></td>
+</tr>
+<tr>
+<td><code>site\concert.config.json</code></td>
+<td><code>site\MyIsland.config.json</code></td>
+</tr>
+<tr>
+<td><code>site\concert.zones.json</code></td>
+<td><code>site\MyIsland.zones.json</code></td>
+</tr>
+<tr>
+<td><code>site\default.json</code>: <code>{{"region": "concert"}}</code></td>
+<td><code>{{"region": "MyIsland"}}</code></td>
+</tr>
+<tr>
+<td>in <code>MyIsland.config.json</code>: <code>"room": "concert"</code></td>
+<td><code>"room": "MyIsland"</code></td>
+</tr>
+<tr>
+<td>in <code>site\regions.json</code>: <code>"id"</code>, <code>"room"</code> and the address (<code>region=concert</code>)</td>
+<td>the new name instead of the old one</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Good to know.</strong>
+- The name may only contain letters, digits, <code>-</code> and <code>_</code> (no space, no dot). Avoid accents.
+- If a file with the new name already exists in <code>site</code>, the script stops without changing anything.
+- Your GLB, if it is already in <code>site</code> as <code>concert.glb</code>, is renamed with the rest. A GLB you add later must carry the <strong>new</strong> name: <code>MyIsland.glb</code>.
+- To go back to the original name, run the script again with <code>region</code>.
+- By hand, these are exactly the five changes. The page itself (<code>index.html</code>) is never modified.</p>
+<h2>10. Appearing on a world map (optional)</h2>
+<p><strong>Your package already has its own map.</strong> Open <code>carte.html</code> (for example <code>http://localhost:8000/carte.html</code>): it shows your region as a clickable tile, with its thumbnail. Even with a single region, it is a <strong>presentation page</strong>: put it online with the rest of the <code>site</code> folder and give its address, or link to it from your own presentation page. Two files set it:</p>
+<ul>
+<li><code>site\regions.json</code>: the card (<code>name</code>: the displayed name, 60 characters at most; <code>x</code> and <code>y</code>: the place on the grid; <code>thumb</code>: the thumbnail). To present other regions, add other cards of the same form.</li>
+<li><code>site\vignette.jpg</code>: the tile's image. Replace it with a capture of your region: <strong>square, 320 x 320 pixels</strong>, JPEG, a few tens of KB. The viewer can make one (section "World map", button "Capture the thumbnail").</li>
+</ul>
+<p>The renaming script (section 9) keeps this map up to date. What follows is about a map <strong>shared by several creators</strong>, kept by someone else.</p>
+<p>A <strong>world map</strong> is a page (<code>carte.html</code>) that shows several regions as clickable tiles. If someone keeps a map shared by several creators, here is what to send them so that your region appears on it:</p>
+<table>
+<thead>
+<tr>
+<th>Information</th>
+<th>Example</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>displayed name</td>
+<td><code>My island</code></td>
+<td>60 characters at most</td>
+</tr>
+<tr>
+<td>page address</td>
+<td><code>https://mysite.example/index.html</code></td>
+<td><strong>complete</strong> (<code>https://…</code>): a relative address would not work from another map</td>
+</tr>
+<tr>
+<td>thumbnail</td>
+<td>a jpg, png or webp image of 140 KB at most, or its address <code>https://mysite.example/thumbnail.jpg</code></td>
+<td>a picture of your region seen from above or at eye level</td>
+</tr>
+<tr>
+<td>place on the grid (optional)</td>
+<td><code>1000,1001</code></td>
+<td>as in OpenSim: x towards the east, y towards the north</td>
+</tr>
+<tr>
+<td>presence (optional)</td>
+<td><code>wss://…</code> and the room name (the <code>room</code> key of <code>concert.config.json</code>)</td>
+<td>so that the map counts the visitors; if your presence server limits origins (the <code>--origins</code> option), add the map's address to it</td>
+</tr>
+</tbody>
+</table>
+<p>All of this fits in a card of a few lines (<code>regions.json</code> format, manual § 11.6):</p>
+<p><code>{"id": "MyIsland", "name": "My island", "url": "https://mysite.example/index.html", "x": 1000, "y": 1001, "thumb": "https://mysite.example/thumbnail.jpg"}</code></p>
+<p>For <strong>your</strong> page to have the "Map (M)" button too, set the <code>mapUrl</code> key of <code>concert.config.json</code> to the address of the map's <code>regions.json</code> (a map hosted elsewhere must allow it to be read from your site). None of this is needed for a region single one.</p>
+</div>
+</main>
+</body>
+</html>

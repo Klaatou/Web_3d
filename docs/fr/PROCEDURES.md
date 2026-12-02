@@ -354,12 +354,12 @@ Ouvre une page depuis un téléphone en 4G (pas depuis ton réseau, et avec Tail
 
 ## 12. Fabriquer les paquets prêts à l'emploi (zips)
 
-Deux paquets se téléchargent sur la page des versions du dépôt : `galerie-photos.zip` (galerie de 30 photos) et `region-simple.zip` (une région à partir d'un GLB). Leurs sources sont dans `paquets\` ; le script `fabriquer_paquets.py` y ajoute les fichiers fabriqués (`index.html`, `lib\`, `presence_server.py` de `dist\`) et écrit les zips.
+Trois paquets se téléchargent sur la page des versions du dépôt : `galerie-photos.zip` (galerie de 30 photos), `region-simple.zip` (une région à partir d'un GLB) et `salle-concert.zip` (une salle de concert avec console DJ et radios). Leurs sources sont dans `paquets\` ; le script `fabriquer_paquets.py` y ajoute les fichiers fabriqués (`index.html`, `lib\`, `presence_server.py` de `dist\`) et écrit les zips.
 
 1. `python build.py`, puis `python .\tests\dist_a_jour.py` : `dist\` doit être à jour.
 2. `python .\fabriquer_paquets.py` : les zips sont écrits dans `paquets-zip\` (non suivi par git). `--vendor DOSSIER` pour travailler hors ligne.
 3. `python .\tests\paquets.py` : contrôle les zips (contenu, ouverture dans Chromium).
-4. Au moment d'une publication : `git tag vX.Y.Z` puis `git push origin vX.Y.Z` (le numéro est celui de `VERSION`). Sur la page GitHub du dépôt : **Releases**, puis **Draft a new release**. Choisir l'étiquette (**Choose a tag**), donner le titre (par exemple `1.2.0`) et coller les notes anglaises du `CHANGELOG.md`, précédées de l'avertissement : « Already have one of these packages? Do not unzip over your folder: it would overwrite your config, zones and images. See docs/en/SIMPLE_PROCEDURES.md section 10. » Glisser les deux zips de `paquets-zip\` dans la zone **Attach binaries**, puis **Publish release**. Le lien `releases/latest` du `README` fonctionne alors.
+4. Au moment d'une publication : `git tag vX.Y.Z` puis `git push origin vX.Y.Z` (le numéro est celui de `VERSION`). Sur la page GitHub du dépôt : **Releases**, puis **Draft a new release**. Choisir l'étiquette (**Choose a tag**), donner le titre (par exemple `1.2.0`) et coller les notes anglaises du `CHANGELOG.md`, précédées de l'avertissement : « Already have one of these packages? Do not unzip over your folder: it would overwrite your config, zones and images. See docs/en/SIMPLE_PROCEDURES.md section 10. » Glisser les trois zips de `paquets-zip\` dans la zone **Attach binaries**, puis **Publish release**. Le lien `releases/latest` du `README` fonctionne alors.
 
 Modifier un paquet, c'est modifier ses sources dans `paquets\` (par exemple les images de `paquets\galerie-photos\site\medias\`), jamais le zip. Refais les zips après chaque nouvelle version des outils : ils embarquent `index.html`, `lib\` et `presence_server.py`.
 

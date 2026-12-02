@@ -1,0 +1,16 @@
+{
+ "showUrl": false,
+ "regions": [
+  {
+   "id": "concert",
+   "name": "Salle de concert",
+   "url": "index.html?region=concert",
+   "x": 0,
+   "y": 0,
+   "spawn": "",
+   "room": "concert",
+   "thumb": "vignette.jpg",
+   "presence": ""
+  }
+ ]
+}

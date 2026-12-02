@@ -14,7 +14,7 @@ import http.server, os, sys, webbrowser
 racine = os.path.abspath(sys.argv[1]); libelle = sys.argv[2]
 if not (os.path.isfile(os.path.join(racine, 'index.html')) and os.path.isdir(os.path.join(racine, 'lib'))):
     print("Ce dossier est le CODE SOURCE du depot Web_3d : il manque site/index.html et site/lib.")
-    print("Telechargez le paquet pret a l'emploi (region-simple.zip ou galerie-photos.zip) sur :")
+    print("Telechargez le paquet pret a l'emploi (region-simple.zip, galerie-photos.zip ou salle-concert.zip) sur :")
     print("https://github.com/Klaatou/Web_3d/releases/latest")
     sys.exit(3)
 types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
