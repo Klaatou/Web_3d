@@ -2555,10 +2555,19 @@ if (C.presenceUrl && C.walk && C.chat) {
   let mww = null, mS = null, mOk = false, mPend = '', mKey = vkGet(), mMin = '60', mWhy = '', mSig = '', mKinEl = null;
   const mWanted = () => /(^#|[&,;])mod($|[&,;=])/.test(location.hash) || !!vkGet();
   const mFmt = u => u ? tr('page.mod.until', new Date(u * 1000).toLocaleString()) : tr('page.mod.forever');
+  // 1.13.60 : le serveur jette toute demande de moderation arrivee moins de 0,3 s apres la precedente (erreur « rate ») : un clic juste apres le rafraichissement automatique de 5 s etait perdu (toast seul).
+  // Les demandes partent donc au moins 0,4 s l'une apres l'autre (file d'attente) ; le rafraichissement automatique saute son tour quand une demande est en cours ou vient de partir ; une liste ne remet plus a zero l'action en attente.
+  let mLast = 0, mTm = 0; const mQ = [];
+  const mPump = () => {
+    if (mTm || !mQ.length) return;
+    mTm = setTimeout(() => { mTm = 0; const f = mQ.shift(); if (f) { mLast = Date.now(); f(); } mPump(); }, Math.max(0, mLast + 400 - Date.now()));
+  };
   const mAct = (act, o) => {
     mKey = mKey.trim(); if (!mKey) { toast(tr('page.mod.err.key')); return; }
-    vkSet(mKey); mPend = act === 'list' ? '' : act;
-    if (!viewer.modRequest(mKey, act, o)) { mPend = ''; toast(tr('page.mod.err.off')); }
+    vkSet(mKey); if (act !== 'list') mPend = act;
+    const key = mKey;
+    mQ.push(() => { if (!viewer.modRequest(key, act, o)) { mPend = ''; toast(tr('page.mod.err.off')); } });
+    mPump();
   };
   const mDraw = () => {
     if (!mww || mww.w.hidden) return;
@@ -2598,7 +2607,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!mww) { mww = vMake(tr('page.mod.title'), tr('page.mod.close')); mww.w.style.top = 'calc(100px + min(380px, 70vh))'; mww.w.style.height = 'max(140px, min(380px, calc(100vh - 116px - min(380px, 70vh))))'; }      // 1.13.27 : sous la fenetre Voix (au meme endroit, elles se recouvraient)
     mww.w.hidden = !mww.w.hidden; if (!mww.w.hidden) { mSig = ''; mDraw(); if (mKey.trim()) mAct('list'); }
   };
-  setInterval(() => { mb.hidden = !(mWanted() && viewer.getPresence().state === 'online'); if (mww && !mww.w.hidden && mOk && !mb.hidden) mAct('list'); }, 5000);
+  setInterval(() => { mb.hidden = !(mWanted() && viewer.getPresence().state === 'online'); if (mww && !mww.w.hidden && mOk && !mb.hidden && !mQ.length && Date.now() - mLast > 1500) mAct('list'); }, 5000);
   setTimeout(() => { mb.hidden = !(mWanted() && viewer.getPresence().state === 'online'); }, 1500);
 }
 if (C.presenceUrl && C.walk) {

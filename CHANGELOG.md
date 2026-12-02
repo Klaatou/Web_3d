@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: a moderation click right after the automatic refresh is no longer lost (batch 1.13.60)
+
+- **Finding**: CI job 29 red, `tests/mod_page.py`: "Débannir : le ban disparait" failed, then Bob could not come back (the ban was still there).
+- **Cause**: the server drops any moderation request that arrives less than 0.3 s after the previous one from the same visitor (`presence_server.py`, error `rate`); the Moderation window refreshes itself every 5 s (`src/template.html`, `setInterval`): a Kick, Ban or Unban click falling in the next 0.3 s was lost, with only a "rate" toast. About 6 % of the clicks (0.3 s out of 5 s). Reproduced here: a refresh 100 ms before the click gives exactly the CI failure.
+- **Done**: moderation requests leave at least 0.4 s apart (queue in `mAct`); the automatic refresh skips its turn when a request is queued or has just left (less than 1.5 s); a "list" request no longer resets the pending action (the "done" toast was no longer shown). The server does not change (nothing to redeploy).
+- **Tried here**: `tests/mod_rate.py` (new: the Refresh button is clicked 100 ms before Kick, Ban and Unban; fails on the old code, passes 3 times out of 3 with the fix); `tests/mod_page.py` unchanged, passes. Not tried: Edge, Windows.
+- **Files**: `src/template.html`, `tests/mod_rate.py`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`; `dist\` rebuilt.
+
 ### 02/12/2026: tooltip on the stream lists, stream address in the Sound window (batch 1.13.59)
 
 - **Klaatou's request**: (1) the "Stream / Title / Distance / Box / List" tooltip only showed when hovering the "Radio: ..." line, not the stream choice list; (2) as the last line of the description, next to the cover, the address of the stream being played, clickable, opened in a floating window.

@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : un clic de modération juste après le rafraîchissement automatique n'est plus perdu (lot 1.13.60)
+
+- **Constat** : job 29 de la CI rouge, `tests/mod_page.py` : « Débannir : le ban disparait » en échec, puis Bob ne pouvait pas revenir (le ban était resté).
+- **Cause** : le serveur jette toute demande de modération arrivée moins de 0,3 s après la précédente du même visiteur (`presence_server.py`, erreur `rate`) ; la fenêtre Modération se rafraîchit toute seule toutes les 5 s (`src/template.html`, `setInterval`) : un clic Éjecter, Bannir ou Débannir tombant dans les 0,3 s qui suivent était perdu, avec seulement un toast « rate ». Environ 6 % des clics (0,3 s sur 5 s). Reproduit ici : un rafraîchissement 100 ms avant le clic donne exactement l'échec de la CI.
+- **Fait** : les demandes de modération partent au moins 0,4 s l'une après l'autre (file d'attente dans `mAct`) ; le rafraîchissement automatique saute son tour quand une demande est en file ou vient de partir (moins de 1,5 s) ; une demande « liste » ne remet plus à zéro l'action en attente (le toast « fait » n'était plus affiché). Le serveur ne change pas (rien à redéployer).
+- **Essayé ici** : `tests/mod_rate.py` (nouveau : le bouton Actualiser est cliqué 100 ms avant Éjecter, Bannir et Débannir ; échoue sur l'ancien code, passe 3 fois sur 3 avec le correctif) ; `tests/mod_page.py` inchangé, passe. Non essayé : Edge, Windows.
+- **Fichiers** : `src/template.html`, `tests/mod_rate.py`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md` ; `dist\` refabriqué.
+
 ### 02/12/2026 : bulle sur les listes de flux, adresse du flux dans la fenêtre Son (lot 1.13.59)
 
 - **Demande de Klaatou** : (1) la bulle « Flux / Titre / Distance / Case / Liste » ne s'affichait qu'au survol de la ligne « Radio : … », pas au survol de la liste de choix du flux ; (2) en dernière ligne de la description, à côté de la pochette, l'adresse du flux écouté, cliquable, ouverte dans une fenêtre flottante.
