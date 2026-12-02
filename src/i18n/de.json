@@ -595,7 +595,7 @@
  "page.sound.unmute": "Ton von Radio, Musik und Video wiederherstellen (N)",
  "page.sound.open": "Tonfenster mit diesen Zeilen öffnen (schließt das Statusfenster)",
  "page.sound.title": "Ton",
- "page.sound.vol": "Lautstärke von Radio, Musik und Video: {0} %. Sie ändert die Signaltöne nicht, und die Lautstärke „Töne“ in den Einstellungen ändert diese Quellen nicht. Um eine Quelle stummzuschalten: das Kästchen ihrer Zeile; um alle stummzuschalten: die Schaltfläche links (oder N).",
+ "page.sound.vol": "Lautstärke von Radio, Musik und Video: {0} %.\nSie ändert die Signaltöne nicht, die eine eigene Lautstärke haben (Einstellungen, Töne).\nUm eine Quelle stummzuschalten: das Kästchen ihrer Zeile; um alle stummzuschalten: die Schaltfläche links (oder N).",
  "page.win.s.tip": "Ton: Radio, Musik und Video der Zonen in Reichweite.\nGeöffnet durch den Pfeil ▲ des Statusfensters, geschlossen durch ✕.",
  "page.win.h.tip": "Hilfe: Tasten und Bedienelemente der aktuellen Ansicht.\nH: anzeigen, erweitern, ausblenden.",
  "page.win.i.tip": "Informationen / Status: Ansicht, Modus, Position, Kacheln, Diagnose.\nI: anzeigen, erweitern, ausblenden.",

@@ -421,6 +421,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/12/2026 |  | after 1.14.0 | Batch 1.14.2: `DEVELOPMENT.md` § 7, "Reading a run" line corrected (automatic cancellation by `concurrency`); documents only |
 | 02/12/2026 |  | after 1.14.0 | Batch 1.14.3: the 1052 `py.*` tool messages translated into Italian, German, Spanish (`it.json`, `de.json`, `es.json`); translations not reviewed |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.4: a `#pos=` address pasted in the address bar of an open page moves the avatar (`hashchange` listener); test `pos_hash.py` |
+| 03/12/2026 |  | after 1.14.0 | Batch 1.14.5: Radio / Music / Video volume slider tooltip (`page.sound.vol`) rewritten, translations en, it, de, es |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

@@ -595,7 +595,7 @@
  "page.sound.unmute": "Restaurar el sonido de radio, música y vídeo (N)",
  "page.sound.open": "Abrir la ventana Sonido con estas líneas (cierra la ventana Estado)",
  "page.sound.title": "Sonido",
- "page.sound.vol": "Volumen de radio, música y vídeo: {0} %. No cambia los pitidos, y el volumen de Sonidos de Ajustes no cambia estas fuentes. Para silenciar una fuente: la casilla de su línea; para silenciarlas todas: el botón de la izquierda (o N).",
+ "page.sound.vol": "Volumen de radio, música y vídeo: {0} %.\nNo cambia los pitidos, que tienen su propio volumen (Ajustes, Sonidos).\nPara silenciar una fuente: la casilla de su línea; para silenciarlas todas: el botón de la izquierda (o N).",
  "page.win.s.tip": "Sonido: radio, música y vídeo de las zonas al alcance.\nSe abre con la flecha ▲ de la ventana Estado, se cierra con ✕.",
  "page.win.h.tip": "Ayuda: teclas y controles de la vista actual.\nH: mostrar, ampliar, ocultar.",
  "page.win.i.tip": "Información / Estado: vista, modo, posición, teselas, diagnóstico.\nI: mostrar, ampliar, ocultar.",

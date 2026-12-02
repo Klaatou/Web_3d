@@ -595,7 +595,7 @@
  "page.sound.unmute": "Rétablir le son de la radio, de la musique et des vidéos (N)",
  "page.sound.open": "Ouvrir la fenêtre Son avec ces lignes (ferme la fenêtre État)",
  "page.sound.title": "Son",
- "page.sound.vol": "Volume de la radio, de la musique et des vidéos : {0} %. Il ne change pas les bips, et le volume des Sons de Réglages ne change pas ces sources. Pour couper une source : la case de sa ligne ; pour tout couper : le bouton à gauche (ou N).",
+ "page.sound.vol": "Volume de la radio, de la musique et des vidéos :{0} %. \nIl ne change pas les bips, qui ont leur propre volume (Réglages, Sons). \nPour couper une source : la case de sa ligne ; pour tout couper : le bouton à gauche (ou N).",
  "page.win.s.tip": "Son : radio, musique et vidéo des zones à portée.\nOuverte par la flèche ▲ de la fenêtre État, fermée par ✕.",
  "page.win.h.tip": "Aide : touches et commandes de la vue actuelle.\nH : afficher, déployer, masquer.",
  "page.win.i.tip": "Informations / État : vue, mode, position, tuiles, diagnostic.\nI : afficher, déployer, masquer.",

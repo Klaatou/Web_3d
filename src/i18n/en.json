@@ -595,7 +595,7 @@
  "page.sound.unmute": "Restore radio, music and video sound (N)",
  "page.sound.open": "Open the Sound window with these lines (closes the Status window)",
  "page.sound.title": "Sound",
- "page.sound.vol": "Radio, music and video volume: {0}%. It does not change the beeps, and the Sounds volume of Settings does not change these sources. To mute one source: the box of its line; to mute all: the button on the left (or N).",
+ "page.sound.vol": "Radio, music and video volume: {0}%.\nIt does not change the beeps, which have their own volume (Settings, Sounds).\nTo mute one source: the box of its line; to mute all: the button on the left (or N).",
  "page.win.s.tip": "Sound: radio, music and video of the zones in range.\nOpened by the ▲ arrow of the Status window, closed by ✕.",
  "page.win.h.tip": "Help: keys and controls of the current view.\nH: show, expand, hide.",
  "page.win.i.tip": "Information / Status: view, mode, position, tiles, diagnostics.\nI: show, expand, hide.",

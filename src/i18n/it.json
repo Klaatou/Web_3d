@@ -595,7 +595,7 @@
  "page.sound.unmute": "Ripristina il suono di radio, musica e video (N)",
  "page.sound.open": "Apri la finestra Suono con queste righe (chiude la finestra Stato)",
  "page.sound.title": "Suono",
- "page.sound.vol": "Volume di radio, musica e video: {0}%. Non cambia i segnali acustici, e il volume dei Suoni nelle Impostazioni non cambia queste sorgenti. Per disattivare una sorgente: la casella della sua riga; per disattivarle tutte: il pulsante a sinistra (o N).",
+ "page.sound.vol": "Volume di radio, musica e video: {0}%.\nNon cambia i segnali acustici, che hanno un proprio volume (Impostazioni, Suoni).\nPer disattivare una sorgente: la casella della sua riga; per disattivarle tutte: il pulsante a sinistra (o N).",
  "page.win.s.tip": "Suono: radio, musica e video delle zone nel raggio.\nSi apre con la freccia ▲ della finestra Stato, si chiude con ✕.",
  "page.win.h.tip": "Aiuto: tasti e comandi della vista corrente.\nH: mostra, espandi, nascondi.",
  "page.win.i.tip": "Informazioni / Stato: vista, modalità, posizione, tessere, diagnostica.\nI: mostra, espandi, nascondi.",

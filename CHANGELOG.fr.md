@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : bulle du curseur de volume Radio / Musique / Vidéos, traductions (lot 1.14.5)
+
+- **Demande de Klaatou** : le texte `page.sound.vol` disait deux fois la même chose (le curseur ne change pas les bips, et le volume des Sons de Réglages ne change pas ces sources) ; il l'a réécrit dans `fr.json` (trois lignes, les bips ont leur propre volume) et demande les traductions.
+- **Fait** : `page.sound.vol` réécrit de la même façon dans `en.json`, `it.json`, `de.json` et `es.json` (le marqueur `{0}` est gardé ; `fr.json` n'est pas touché par ce lot).
+- **Documents** : `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.5`. Après le patch : `python build.py` (`dist\index.html`, `glb2html.py` et `glb-viewer.html` changent).
+
 ### 03/12/2026 : adresse #pos= collée dans la barre d'adresse (lot 1.14.4)
 
 - **Demande de Klaatou** : « Copier ma position » (URL), puis Ctrl+F5 : coller l'adresse dans la barre d'adresse ne changeait pas la vue ; « fais marcher ça dans la barre d'adresse ».

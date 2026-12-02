@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: Radio / Music / Video volume slider tooltip, translations (batch 1.14.5)
+
+- **Klaatou's request**: the `page.sound.vol` text said the same thing twice (the slider does not change the beeps, and the Sounds volume of Settings does not change these sources); he rewrote it in `fr.json` (three lines, the beeps have their own volume) and asks for the translations.
+- **Done**: `page.sound.vol` rewritten the same way in `en.json`, `it.json`, `de.json` and `es.json` (the `{0}` marker is kept; `fr.json` is not touched by this batch).
+- **Documents**: `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.5`. After the patch: `python build.py` (`dist\index.html`, `glb2html.py` and `glb-viewer.html` change).
+
 ### 03/12/2026: #pos= address pasted in the address bar (batch 1.14.4)
 
 - **Klaatou's request**: "Copy my position" (URL), then Ctrl+F5: pasting the address in the address bar did not change the view; "make it work in the address bar".
