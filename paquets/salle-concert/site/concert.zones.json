@@ -71,7 +71,6 @@
  "model": "console_dj.glb",
  "solid": true,
  "radio": [
-  ["Country Radio", "https://www.country-radio.eu:8044/128.mp3", {"poster": "radios/country-radio.jpg", "link": "http://country-radio.eu", "frame": false, "desc": "Joue du New Country, du Country Rock, du Country Blues, \nainsi que de la musique country traditionnelle et allemande."}],
   ["Pirate Radio", "https://s2.reliastream.com/proxy/seberh00?mp=/;", {"poster": "radios/pirate.jpg", "link": "http://kgaf.net/oldiesradio.us/pirate.htm", "frame": true, "desc": "Pirate Radio diffuse des oldies des annees 50 a 70, \ncomme une radio pirate des grandes annees."}],
   ["Virgin Radio", "https://virginradio.ice.infomaniak.ch/virgin-radio.mp3", {"poster": "radios/virginradio.webp", "link": "https://virginradio.fr", "desc": "Virgin Radio, ex-Virage Radio, diffuse depuis Lyon du rock, pop-rock et rock francais."}],
   ["Virage Radio", "https://virage-radio-legende-du-rock.ice.infomaniak.ch/virage-radio-legende-du-rock.mp3", {"poster": "radios/virageradio.png", "link": "https://www.virageradio.com/radio/webradio/12/virage-radio-legendes-du-rock", "desc": "Virage Radio Legendes du Rock diffuse les legendes du rock, les classiques qui ont fait son histoire."}],
