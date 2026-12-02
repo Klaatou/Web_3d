@@ -200,6 +200,7 @@
  "page.vc.st.link": "connecté",
  "page.vc.st.wait": "connexion…",
  "page.vc.st.fail": "impossible (réseau)",
+ "page.vc.st.idle": "voix inactive",
  "page.vc.speaking": "parle",
  "page.vc.sp.title": "Mode orateur",
  "page.vc.sp.key": "Clé du salon",

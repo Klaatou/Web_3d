@@ -200,6 +200,7 @@
  "page.vc.st.link": "connected",
  "page.vc.st.wait": "connecting...",
  "page.vc.st.fail": "failed (network)",
+ "page.vc.st.idle": "voice inactive",
  "page.vc.speaking": "talking",
  "page.vc.sp.title": "Speaker mode",
  "page.vc.sp.key": "Room key",

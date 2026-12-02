@@ -200,6 +200,7 @@
  "page.vc.st.link": "conectado",
  "page.vc.st.wait": "conectando...",
  "page.vc.st.fail": "fallido (red)",
+ "page.vc.st.idle": "voz inactiva",
  "page.vc.speaking": "hablando",
  "page.vc.sp.title": "Modo orador",
  "page.vc.sp.key": "Clave de la sala",

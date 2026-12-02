@@ -400,6 +400,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.59 : bulle de la ligne Radio aussi sur les listes de flux ; adresse du flux écouté (dernière ligne à droite de la pochette) ouverte dans la fenêtre flottante, la radio de la page se tait pendant ce temps ; test `radio_flux_lien` |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.60 : un clic de modération juste après le rafraîchissement automatique n'est plus perdu (demandes espacées de 0,4 s, rafraîchissement qui saute son tour) ; test `mod_rate` |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.61 : `arbitrage_son` attend le focus rendu à la page au lieu d'un délai fixe de 1,5 s (tests seulement) |
+| 02/12/2026 |  | après 1.13.0 | Lot 1.13.62 : la liste « Visiteurs proches » de la fenêtre Voix montre les visiteurs réellement à 30 m ou moins (« voix inactive » sans lien) au lieu de dire « Personne à portée » à côté d'un avatar ; test `voix_proches` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

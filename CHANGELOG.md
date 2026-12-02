@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: the Voice window lists the visitors actually in range (batch 1.13.62)
+
+- **Klaatou's finding**: next to another avatar, the "Nearby visitors" area of the Voice window never changes and says "Nobody in range (30 m)".
+- **Cause**: the list only showed voice links (`peers`), which exist only when both visitors have voice on. Without active voice there is no link, hence "Nobody in range" even at 2 m.
+- **Done**: `voiceInfo()` also returns `near` (visible visitors within 30 m, without a voice link); the window shows them as "voice inactive"; "Nobody in range" remains only when there really is nobody. The position is also sent with voice off (every 0.4 s while walking) so the list is current. `peers` and the link logic do not change. New test `tests/voix_proches.py`; `voix_page` unchanged and green.
+- **Tried here**: two Chromium with a fake mic, real presence server. Not tried: Edge, Windows, real microphone. A private talk with a single visitor does not exist (voice stays proximity-based): separate design.
+- **Files**: `src/core.js`, `src/template.html`, `src/i18n/*.json`, `tests/voix_proches.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026: `arbitrage_son` waits for the focus instead of a fixed delay (batch 1.13.61)
 
 - **Klaatou's finding** (test output on his machine): "la page reprend le focus clavier (E et la marche continuent de marcher)" failed, `IFRAME`.

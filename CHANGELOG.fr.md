@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : la fenêtre Voix liste les visiteurs réellement à portée (lot 1.13.62)
+
+- **Constat de Klaatou** : à côté d'un autre avatar, la zone « Visiteurs proches » de la fenêtre Voix ne change jamais et dit « Personne à portée (30 m) ».
+- **Cause** : la liste ne montrait que les liens de voix (`peers`), qui n'existent que si les deux visiteurs ont activé la voix. Sans voix active, aucun lien, donc « Personne à portée » même à 2 m.
+- **Fait** : `voiceInfo()` renvoie aussi `near` (visiteurs visibles à 30 m ou moins, sans lien de voix) ; la fenêtre les affiche avec « voix inactive » ; « Personne à portée » ne reste que s'il n'y a vraiment personne. La position est émise aussi voix coupée (toutes les 0,4 s en marche) pour que la liste soit à jour. `peers` et la logique des liens ne changent pas. Nouveau test `tests/voix_proches.py` ; `voix_page` inchangé et vert.
+- **Essayé ici** : deux Chromium avec micro simulé, vrai serveur de présence. Non essayé : Edge, Windows, vrai micro. La conversation privée à un seul visiteur n'existe pas (la voix reste de proximité) : conception à part.
+- **Fichiers** : `src/core.js`, `src/template.html`, `src/i18n/*.json`, `tests/voix_proches.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026 : `arbitrage_son` attend le focus au lieu d'un délai fixe (lot 1.13.61)
 
 - **Constat de Klaatou** (sortie de test chez lui) : « la page reprend le focus clavier (E et la marche continuent de marcher) » en échec, `IFRAME`.

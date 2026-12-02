@@ -1723,7 +1723,7 @@ function createViewer(container, cfg0, loader) {
   // sans distance (au plus VOICE_SPEAKER_MAX auditeurs : l'orateur envoie sa voix a chacun). Un lien qui echoue (reseau) n'est pas retente avant VOICE_RETRY ms.
   const VOICE_RANGE = 30, VOICE_DROP = 36, VOICE_MAX = 8, VOICE_SPEAKER_MAX = 20, VOICE_WAIT = 20000, VOICE_RETRY = 60000, VOICE_LOST = 6000;
   const V = { ok: false, ice: [], speaker: 0, mute: false, dj: false, on: false, mic: false, talk: false, vol: 1, stream: null, track: null, ctx: null, master: null, an: null, buf: null, level: 0, speaking: false,
-    links: new Map(), hi: new Set(), hiSent: new Set(), fail: new Map(), t1: 0, t2: 0, sig: '', tmp: new THREE.Vector3() };
+    links: new Map(), hi: new Set(), hiSent: new Set(), fail: new Map(), near: new Set(), t1: 0, t2: 0, sig: '', tmp: new THREE.Vector3() };   // near : visiteurs a portee de voix (1.13.62)
   let onVoice = null, onVoiceErr = null, onMod = null, onModErr = null;
   const vOK = () => V.ok && walking && !!P.ws && P.ws.readyState === 1 && !!P.id;
   // 1.13.19 : muet du public : l'orateur a coupe les micros ; seul l'orateur parle (son micro reste libre) ; la page de chacun ferme son micro et ne joue que la voix de l'orateur
@@ -1734,10 +1734,19 @@ function createViewer(container, cfg0, loader) {
     const peers = [], seen = new Set();
     for (const l of V.links.values()) { const q = P.peers.get(l.id); seen.add(l.id); peers.push({ id: l.id, name: q ? q.name : '?', k: q ? q.k : '', state: l.state, speaking: !!l.speaking }); }
     for (const id of V.fail.keys()) { const q = P.peers.get(id); if (q && !seen.has(id)) peers.push({ id, name: q.name, k: q.k, state: 'fail', speaking: false }); }
-    return { ok: vOK(), on: V.on, mic: V.mic, talk: V.talk, speaking: V.speaking, level: Math.round(V.level * 100) / 100, speaker: V.speaker, mute: V.mute && V.speaker !== 0, dj: V.dj, muted: vMuted(), me: P.id, peers };
+    // 1.13.62 : near = visiteurs a portee de voix (30 m, 36 m une fois comptes) sans lien de voix : la voix n'est pas active de leur cote ou du mien ; peers ne change pas (les liens)
+    const near = [];
+    if (walking) {
+      const me = W.pos;
+      for (const q of P.peers.values()) {
+        if (seen.has(q.id) || V.fail.has(q.id) || !q.g.visible || (q.k && P.ignored.has(q.k))) { V.near.delete(q.id); continue; }
+        if (Math.hypot(q.tx - me.x, q.ty - me.y, q.tz - me.z) <= (V.near.has(q.id) ? VOICE_DROP : VOICE_RANGE)) { V.near.add(q.id); near.push({ id: q.id, name: q.name, k: q.k }); } else V.near.delete(q.id);
+      }
+    } else V.near.clear();
+    return { ok: vOK(), on: V.on, mic: V.mic, talk: V.talk, speaking: V.speaking, level: Math.round(V.level * 100) / 100, speaker: V.speaker, mute: V.mute && V.speaker !== 0, dj: V.dj, muted: vMuted(), me: P.id, peers, near };
   }
   function vEmit(force) {
-    const i = vInfo(), sig = [i.ok, i.on, i.mic, i.talk, i.speaking, i.speaker, i.mute, i.dj, i.muted, i.peers.map(p => p.id + ':' + p.state + ':' + (p.speaking ? 1 : 0)).join(',')].join('|');
+    const i = vInfo(), sig = [i.ok, i.on, i.mic, i.talk, i.speaking, i.speaker, i.mute, i.dj, i.muted, i.peers.map(p => p.id + ':' + p.state + ':' + (p.speaking ? 1 : 0)).join(',') + '/' + i.near.map(p => p.id).join(',')].join('|');
     if (!force && sig === V.sig) return;
     V.sig = sig; if (onVoice) onVoice(i);
   }
@@ -1813,7 +1822,7 @@ function createViewer(container, cfg0, loader) {
     V.speaker = Number.isInteger(m.speaker) ? m.speaker : 0; V.mute = m.mute === true && V.speaker !== 0; vTrack();
     V.t1 = 0; vEmit(true);
   }
-  function vPeerGone(id) { vClose(id, false); V.hi.delete(id); V.hiSent.delete(id); V.fail.delete(id); if (V.speaker === id) { V.speaker = 0; V.mute = false; vTrack(); } }
+  function vPeerGone(id) { vClose(id, false); V.hi.delete(id); V.hiSent.delete(id); V.fail.delete(id); V.near.delete(id); if (V.speaker === id) { V.speaker = 0; V.mute = false; vTrack(); } }
   function vReset() {      // la connexion de presence est perdue : plus de lien, plus d'orateur ; le micro reste pris, la voix repart au prochain welcome
     for (const id of [...V.links.keys()]) vClose(id, false);
     V.hi.clear(); V.hiSent.clear(); V.fail.clear(); V.speaker = 0; V.mute = false; V.dj = false; V.ok = false; vTrack(); vEmit(true);
@@ -1883,7 +1892,7 @@ function createViewer(container, cfg0, loader) {
     for (const [id, t] of [...V.fail]) if (now - t >= VOICE_RETRY) V.fail.delete(id);
   }
   function vTick(dt, now) {
-    if (!V.on) return;
+    if (!V.on) { if (walking && now - V.t2 > 400) { V.t2 = now; vEmit(false); } return; }   // 1.13.62 : voix coupee : la liste des visiteurs a portee reste a jour
     if (!walking) { vStop(); return; }
     if (V.ctx && V.ctx.state === 'suspended') V.ctx.resume().catch(() => {});
     if (V.ctx) {

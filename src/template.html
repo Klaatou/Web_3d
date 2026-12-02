@@ -2488,7 +2488,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!vw || vw.w.hidden) return;
     const i = viewer.voiceInfo(), bd = vw.bd; vInfoNow = i;
     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;   // ne pas casser la saisie de la cle ni le curseur de volume ; une case cochee ne bloque pas le redessin (1.13.26 : le bouton Parler restait clair avec « Micro ouvert en continu »)
-    const pr = viewer.getPresence().peers, sig = JSON.stringify([i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), pr.map(p => [p.id, p.name, p.visible])]);
+    const pr = viewer.getPresence().peers, sig = JSON.stringify([i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), pr.map(p => [p.id, p.name, p.visible])]);
     if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
     vSig = sig;
     bd.textContent = '';
@@ -2515,11 +2515,12 @@ if (C.presenceUrl && C.walk && C.chat) {
       rg.oninput = () => { vVolNow = rg.value / 100; viewer.voiceVolume(vVolNow); }; lv.append(rg); bd.append(lv);
     }
     bd.append(el('h4', tr('page.vc.peers')));
-    if (!i.peers.length) bd.append(el('div', tr('page.vc.none'), 'vcTip'));
+    if (!i.peers.length && !i.near.length) bd.append(el('div', tr('page.vc.none'), 'vcTip'));
     for (const p of i.peers) {
       const r = el('div', '', 'vcRow'); r.append(el('span', p.name + ' — ' + tr('page.vc.st.' + p.state) + (p.speaking ? ' · ' + tr('page.vc.speaking') : '')));
       bd.append(r);
     }
+    for (const p of i.near) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name + ' — ' + tr('page.vc.st.idle'))); bd.append(r); }   // 1.13.62 : a portee, sans lien de voix (voix inactive de leur cote ou du mien)
     bd.append(el('h4', tr('page.vc.sp.title')));
     const sp = i.speaker, spP = sp ? (viewer.getPresence().peers.find(p => p.id === sp)) : null;
     bd.append(el('div', sp ? tr('page.vc.sp.now', sp === i.me ? tr('page.vc.sp.me') : (spP ? spP.name : '?')) : tr('page.vc.sp.none')));
