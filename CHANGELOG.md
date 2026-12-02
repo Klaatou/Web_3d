@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: five page strings translated into Italian, German and Spanish (batch 1.13.69)
+
+- **Klaatou's request**: five page keys added in batches 1.13.46 to 1.13.59 existed only in French and English; Italian, German and Spanish fell back to English for those five texts.
+- **Done**: `page.sound.poster.fold`, `page.sound.poster.unfold`, `page.sound.stream.open`, `page.diag.radio` and `page.diag.radio.v` are translated in `it.json`, `de.json` and `es.json`, at the same place as in `fr.json` (same `{0}` to `{5}` markers). Translation by Claude, **not reviewed by native speakers**: the next release announcement will ask for a check. No code change; the `py.*` messages of the tools stay in English for these languages.
+- **Tried here**: `i18n`, `v36_lang`, `v36_viewer_lang`, `smoke`, `renvois` and `dist_a_jour` green (Python 3.11 for the patch); `verif_trad`: 0 errors on the histories, 497 on the pair of CHANGELOG files (unchanged). Not tried: review by native speakers, Edge, Windows.
+- **Files**: `src/i18n/it.json`, `src/i18n/de.json`, `src/i18n/es.json`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG files; `dist\` rebuilt by `python build.py`.
+
 ### 02/12/2026: small pulsing parentheses above whoever speaks (batch 1.13.68)
 
 - **Klaatou's request**: as in OpenSim, small pulsing parentheses above a speaking avatar, and above a stream or sound zone to show the source being heard, with a flag to turn them off.

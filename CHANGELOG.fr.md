@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : cinq chaînes de la page traduites en italien, allemand et espagnol (lot 1.13.69)
+
+- **Demande de Klaatou** : cinq clés de la page ajoutées aux lots 1.13.46 à 1.13.59 n'existaient qu'en français et en anglais ; l'italien, l'allemand et l'espagnol retombaient sur l'anglais pour ces cinq textes.
+- **Fait** : `page.sound.poster.fold`, `page.sound.poster.unfold`, `page.sound.stream.open`, `page.diag.radio` et `page.diag.radio.v` sont traduites dans `it.json`, `de.json` et `es.json`, au même endroit que dans `fr.json` (mêmes marqueurs `{0}` à `{5}`). Traduction de Claude, **non relue par des locuteurs natifs** : l'annonce de la prochaine publication demandera une vérification. Aucun changement de code ; les messages `py.*` des outils restent en anglais pour ces langues.
+- **Essayé ici** : `i18n`, `v36_lang`, `v36_viewer_lang`, `smoke`, `renvois` et `dist_a_jour` verts (Python 3.11 pour le patch) ; `verif_trad` : 0 erreur sur les historiques, 497 sur la paire des CHANGELOG (inchangé). Non essayé : relecture par des locuteurs natifs, Edge, Windows.
+- **Fichiers** : `src/i18n/it.json`, `src/i18n/de.json`, `src/i18n/es.json`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG ; `dist\` refait par `python build.py`.
+
 ### 02/12/2026 : petites parenthèses qui palpitent au-dessus de qui parle (lot 1.13.68)
 
 - **Demande de Klaatou** : comme dans OpenSim, de petites parenthèses qui palpitent au-dessus d'un avatar qui parle, et au-dessus d'une zone flux ou son pour montrer la source que l'on entend, avec un indicateur pour les désactiver.
