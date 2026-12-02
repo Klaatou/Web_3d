@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.13.69 (02/12/2026)"
-SHELL_VERSION = "1.13.69 (02/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.13.70 (02/12/2026)"
+SHELL_VERSION = "1.13.70 (02/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.13.69 (02/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -3470,6 +3470,18 @@ function createViewer(container, cfg0, loader) {
     return sp;
   }
   // 1.13.68 : petites parentheses qui palpitent « ( ( • ) ) » : au-dessus d'un avatar qui parle (voix reellement entendue, ou la sienne) et d'une zone dont on entend la source (radio, musique) ; --no-pulse les retire
+  // 1.13.70 : renderer.sortObjects est a false (plus haut) : renderOrder est donc ignore, et un objet transparent (mur en BLEND) dessine apres un
+  // sprite le recouvre. Ce qui doit rester au-dessus (parentheses, etiquettes et cadres de l'editeur) est sur la couche 1 et dessine dans une seconde
+  // passe, apres tout le reste, sans effacer ni l'image ni la profondeur (les parentheses d'un avatar restent cachees derriere un mur opaque).
+  const OVL = { vis: new Set(), ed: false };
+  function overTop(o) { o.layers.set(1); OVL.ed = true; return o; }
+  function overlayRender() {
+    for (const o of OVL.vis) if (!o.visible || !o.parent) OVL.vis.delete(o);
+    if (!OVL.ed && !OVL.vis.size) return;
+    const bg = scene.background, au = renderer.autoClear, mw = scene.matrixWorldAutoUpdate;
+    scene.background = null; renderer.autoClear = false; scene.matrixWorldAutoUpdate = false; camera.layers.set(1);
+    try { renderer.render(scene, camera); } finally { camera.layers.set(0); renderer.autoClear = au; scene.background = bg; scene.matrixWorldAutoUpdate = mw; }
+  }
   const PULSE = { tex: null, heard: '' };
   function pulseTex() {
     if (PULSE.tex) return PULSE.tex;
@@ -3489,15 +3501,15 @@ function createViewer(container, cfg0, loader) {
   }
   function makePulse(onTop) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: pulseTex()[2], transparent: true, fog: false, depthTest: !onTop }));
-    sp.scale.set(0.45, 0.17, 1); sp.visible = false; sp.userData.isPulse = true; if (onTop) sp.renderOrder = 999;
+    sp.scale.set(0.45, 0.17, 1); sp.visible = false; sp.userData.isPulse = true; sp.layers.set(1); if (onTop) sp.renderOrder = 999;
     return sp;
   }
   function pulseSet(sp, on, fr, y, k) {
     if (!sp) return;
-    if (!on) { if (sp.visible) { sp.visible = false; dirty = true; } return; }
+    if (!on) { OVL.vis.delete(sp); if (sp.visible) { sp.visible = false; dirty = true; } return; }
     const m = PULSE.tex[fr]; if (sp.material.map !== m) sp.material.map = m;
     if (y !== null) { sp.position.y = y; sp.scale.set(0.45 * k, 0.17 * k, 1); }
-    sp.visible = true; dirty = true;
+    sp.visible = true; OVL.vis.add(sp); dirty = true;
   }
   function pulseTick(now) {
     if (cfg.pulse === false) return;
@@ -4152,7 +4164,7 @@ function createViewer(container, cfg0, loader) {
   function outlineOf(box) {
     const g = new THREE.Group();
     for (const [b, c] of [[box.clone(), 0x000000], [box.clone().expandByScalar(0.05), 0xffffff]]) {
-      const h = new THREE.Box3Helper(b, c); h.material.depthTest = false; h.material.transparent = true; h.material.fog = false; h.renderOrder = 999; g.add(h);
+      const h = new THREE.Box3Helper(b, c); h.material.depthTest = false; h.material.transparent = true; h.material.fog = false; h.renderOrder = 999; overTop(h); g.add(h);
     }
     return g;
   }
@@ -5087,7 +5099,7 @@ function createViewer(container, cfg0, loader) {
         if (zoneEditor) {
           const rm = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.4, 24), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, fog: false }));
           rm.rotation.x = -Math.PI / 2; rm.position.y = 0.05; rm.userData.zone = z; g.add(rm); zoneAll.push(rm);
-          const lab = makeLabel((zlabel(z) || z.id) + (z.private ? tr('core.private') : '')); lab.position.y = 2.9; lab.material.depthTest = false; lab.renderOrder = 999; g.add(lab);
+          const lab = makeLabel((zlabel(z) || z.id) + (z.private ? tr('core.private') : '')); lab.position.y = 2.9; lab.material.depthTest = false; lab.renderOrder = 999; overTop(lab); g.add(lab);
         } else if (z.type !== 'model') coneFor(g, z);
         zoneGroup.add(g);
         continue;
@@ -5095,14 +5107,14 @@ function createViewer(container, cfg0, loader) {
       if (z.type === 'video') {   // 1.12.7 : ecran video : tableau plaque sur un mur ; rien a cliquer en promenade ; selectionnable dans l'editeur comme une image
         const pl = videoPlane(z); g.add(pl); if (pl.userData.cap) g.add(pl.userData.cap);
         if (!zoneEditor) { pl.userData.zone = z; pl.userData.bk.userData.zone = z; zoneAll.push(pl, pl.userData.bk); zoneHit.push(pl, pl.userData.bk); }   // 1.12.10 : cliquable (pause / lecture) ; un ecran masque (fichier absent) ne reagit pas, voir zoneFromClick
-        if (zoneEditor) { pl.userData.zone = z; pl.userData.bk.userData.zone = z; zoneAll.push(pl, pl.userData.bk); const lab = makeLabel(z.label || z.id); lab.position.y = (z.h > 0 ? z.h : z.w * 0.5625) / 2 + 0.3; lab.material.depthTest = false; lab.renderOrder = 999; g.add(lab); }
+        if (zoneEditor) { pl.userData.zone = z; pl.userData.bk.userData.zone = z; zoneAll.push(pl, pl.userData.bk); const lab = makeLabel(z.label || z.id); lab.position.y = (z.h > 0 ? z.h : z.w * 0.5625) / 2 + 0.3; lab.material.depthTest = false; lab.renderOrder = 999; overTop(lab); g.add(lab); }
         zoneGroup.add(g);
         continue;
       }
       if (z.type === 'image' || z.pic) {   // 1.12.36 : aussi le tableau d'un portail, d'une commande, d'une radio ou d'une musique (image dans pic)
         const pl = imagePlane(z.pic ? Object.assign({}, z, { target: z.pic }) : z); g.add(pl); if (pl.userData.cap) g.add(pl.userData.cap);
         if ((z.type === 'image' ? z.link : (z.type === 'portal' || z.type === 'ha') && z.trigger !== 'enter') && !zoneEditor && pl.visible) { pl.userData.zone = z; pl.userData.bk.userData.zone = z; zoneAll.push(pl, pl.userData.bk); zoneHit.push(pl, pl.userData.bk); }   // tableau avec lien : cliquable (survol, clic, E) ; sans lien ou image absente : il ne reagit pas
-        if (zoneEditor) { pl.userData.zone = z; pl.userData.bk.userData.zone = z; zoneAll.push(pl, pl.userData.bk); const lab = makeLabel(z.label || z.id); lab.position.y = (z.h > 0 ? z.h : z.w * 0.75) / 2 + 0.3; lab.material.depthTest = false; lab.renderOrder = 999; g.add(lab); }   // etiquette toujours entiere : le mur peut avoir des reliefs devant elle
+        if (zoneEditor) { pl.userData.zone = z; pl.userData.bk.userData.zone = z; zoneAll.push(pl, pl.userData.bk); const lab = makeLabel(z.label || z.id); lab.position.y = (z.h > 0 ? z.h : z.w * 0.75) / 2 + 0.3; lab.material.depthTest = false; lab.renderOrder = 999; overTop(lab); g.add(lab); }   // etiquette toujours entiere : le mur peut avoir des reliefs devant elle
         if (zoneNums && !zoneEditor && z.type === 'image') g.add(makeNumber(z));   // meme si l'image manque : le numero repere l'emplacement
         zoneGroup.add(g);
         continue;
@@ -5215,8 +5227,8 @@ function createViewer(container, cfg0, loader) {
     if (selBox) { scene.remove(selBox); selBox.geometry.dispose(); selBox.material.dispose(); selBox = null; }
     const g = zoneGroup.children.find(c => c.userData.zoneId === id);
     const zl = g && zoneLink.get(id);
-    if (zl) { selBox = new THREE.Box3Helper(zl.box.clone(), 0x000000); selBox.material.depthTest = false; selBox.material.transparent = true; selBox.material.fog = false; selBox.renderOrder = 999; scene.add(selBox); }
-    else if (g) { selBox = new THREE.BoxHelper(g, 0x000000); selBox.material.depthTest = false; selBox.material.transparent = true; scene.add(selBox); }
+    if (zl) { selBox = new THREE.Box3Helper(zl.box.clone(), 0x000000); selBox.material.depthTest = false; selBox.material.transparent = true; selBox.material.fog = false; selBox.renderOrder = 999; overTop(selBox); scene.add(selBox); }
+    else if (g) { selBox = new THREE.BoxHelper(g, 0x000000); selBox.material.depthTest = false; selBox.material.transparent = true; overTop(selBox); scene.add(selBox); }
     dirty = true;
   }
   const actZones = new WeakMap();
@@ -5445,7 +5457,7 @@ function createViewer(container, cfg0, loader) {
       const now = performance.now(), fm = Number(cfg.fpsMax);
       if (fm > 0 && now - RS.last < 1000 / fm - 2) { dirty = true; return; }   // plafond atteint : l'image attend le tour suivant
       RS.last = now; RS.times.push(now); if (RS.times.length > 400) RS.times.splice(0, RS.times.length - 400);
-      if (zoneLabs.length) coneScaleTick(); renderer.render(scene, camera); dirty = false;
+      if (zoneLabs.length) coneScaleTick(); renderer.render(scene, camera); overlayRender(); dirty = false;
     }
   });
 

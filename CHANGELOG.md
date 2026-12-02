@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: the small parentheses show in front of a transparent wall (batch 1.13.70)
+
+- **Klaatou's report**: in front of a room's wall nothing showed; only the zone images showed white traces. His first explanation (outline too thin) was wrong.
+- **Cause**: `renderer.sortObjects = false` (`core.js`) makes three.js ignore every `renderOrder`; transparent objects are drawn in scene order, and a wall with a transparent (BLEND) material drawn after the sprite covered it. Measured here under Chrome: light transparent wall, 0 pixels of difference between source heard and not heard; the same page with `sortObjects` set to `true`, crisp parentheses; light opaque wall, already visible (the opaque picture showed them).
+- **Done**: the parenthesis sprites move to three.js layer 1 and are drawn in a second pass (`overlayRender`), after everything else, without clearing the image or the depth: an avatar's parentheses keep the depth test (the depth is not cleared; not tried here with an avatar behind a wall). Same defect, same fix for the zone editor's labels and selection boxes (they relied on `renderOrder = 999`). Not touched: `renderer.sortObjects` (global setting, effect not measured on large regions) and the editor's arrival-point cone (`depthTest: false` too; not verified: it may serve as a selection target).
+- **Tried here**: new `pulse_mur` test (opaque light wall: 129 pixels changed; transparent light wall: 0 pixels on the previous code, 128 with the fix); `pulse`, `editeur_cone`, `editeur_labels`, `zone_labels`, `zone_cast`, `zone_apercu`, `zone_audio`, `zone_distance`, `zones_unifiees`, `editeur_video_action`, `smoke`, `i18n`, `renvois` and `dist_a_jour` green (Python 3.11 for the patch). Not tried: Edge, Windows, the zone editor on screen behind a transparent wall, an avatar behind a wall.
+- **Files**: `src/core.js`, `tests/pulse_mur.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG files; `dist\` rebuilt by `python build.py`.
+
 ### 02/12/2026: five page strings translated into Italian, German and Spanish (batch 1.13.69)
 
 - **Klaatou's request**: five page keys added in batches 1.13.46 to 1.13.59 existed only in French and English; Italian, German and Spanish fell back to English for those five texts.

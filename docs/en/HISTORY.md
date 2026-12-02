@@ -408,6 +408,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.67: a live DJ imposes their stream on the radio zone (stream list locked, the visitor's choice restored at the end); the server's `live` message carries the live streams (`urls`); tests `live_page` and `presence_live` |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.68: small pulsing parentheses above a speaking avatar and above a zone whose source is heard; `--pulse` / `--no-pulse` option; `pulse` test |
 | 02/12/2026 |  | after 1.13.0 | Batch 1.13.69: five page strings (cover fold / unfold, stream in a window, radio level) translated into Italian, German and Spanish |
+| 02/12/2026 |  | after 1.13.0 | Batch 1.13.70: the pulsing parentheses (and the editor labels) show in front of a transparent wall: second render pass; `pulse_mur` test |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

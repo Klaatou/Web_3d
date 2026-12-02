@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : les petites parenthèses se voient devant un mur transparent (lot 1.13.70)
+
+- **Constat de Klaatou** : devant le mur d'une salle on ne voyait rien ; seules les images des zones montraient des traces blanches. Sa première explication (contour trop fin) était fausse.
+- **Cause** : `renderer.sortObjects = false` (`core.js`) fait ignorer tous les `renderOrder` ; les objets transparents sont dessinés dans l'ordre de la scène, et un mur en matériau transparent (BLEND) dessiné après le sprite le recouvrait. Mesuré ici sous Chrome : mur clair transparent, 0 pixel de différence entre source entendue et non entendue ; la même page avec `sortObjects` à `true`, parenthèses nettes ; mur clair opaque, déjà visibles (le tableau, opaque, les montrait).
+- **Fait** : les sprites des parenthèses passent sur la couche 1 de three.js et sont dessinés dans une seconde passe (`overlayRender`), après tout le reste, sans effacer l'image ni la profondeur : celles d'un avatar gardent le test de profondeur (la profondeur n'est pas effacée ; non essayé ici avec un avatar derrière un mur). Même défaut, même correctif pour les étiquettes et les cadres de sélection de l'éditeur de zones (ils comptaient sur `renderOrder = 999`). Non touchés : `renderer.sortObjects` (réglage global, effet non mesuré sur les grosses régions) et le cône du point d'arrivée de l'éditeur (`depthTest: false` aussi ; non vérifié : il sert peut-être de cible de sélection).
+- **Essayé ici** : nouveau test `pulse_mur` (mur clair opaque : 129 pixels changés ; mur clair transparent : 0 pixel sur le code précédent, 128 avec le correctif) ; `pulse`, `editeur_cone`, `editeur_labels`, `zone_labels`, `zone_cast`, `zone_apercu`, `zone_audio`, `zone_distance`, `zones_unifiees`, `editeur_video_action`, `smoke`, `i18n`, `renvois` et `dist_a_jour` verts (Python 3.11 pour le patch). Non essayé : Edge, Windows, éditeur de zones à l'écran derrière un mur transparent, avatar derrière un mur.
+- **Fichiers** : `src/core.js`, `tests/pulse_mur.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG ; `dist\` refait par `python build.py`.
+
 ### 02/12/2026 : cinq chaînes de la page traduites en italien, allemand et espagnol (lot 1.13.69)
 
 - **Demande de Klaatou** : cinq clés de la page ajoutées aux lots 1.13.46 à 1.13.59 n'existaient qu'en français et en anglais ; l'italien, l'allemand et l'espagnol retombaient sur l'anglais pour ces cinq textes.

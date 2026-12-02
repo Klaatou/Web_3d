@@ -408,6 +408,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.67 : un DJ en direct impose son flux à la zone radio (liste des flux verrouillée, choix du visiteur rétabli à la fin) ; le message `live` du serveur porte les flux en direct (`urls`) ; tests `live_page` et `presence_live` |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.68 : petites parenthèses qui palpitent au-dessus d'un avatar qui parle et d'une zone dont on entend la source ; option `--pulse` / `--no-pulse` ; test `pulse` |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.69 : cinq chaînes de la page (pochette repliée / dépliée, flux dans une fenêtre, niveau de la radio) traduites en italien, allemand et espagnol |
+| 02/12/2026 |  | après 1.13.0 | Lot 1.13.70 : les parenthèses qui palpitent (et les étiquettes de l'éditeur) se voient devant un mur transparent : seconde passe de rendu ; test `pulse_mur` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`
