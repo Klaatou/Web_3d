@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : salle de concert : « Country Radio » retirée, 53 radios (lot 1.13.77)
+
+- **Constat de Klaatou** : le flux « Country Radio » demande un identifiant : il ne peut pas être lu depuis une page. Il l'a retiré de la démo (`aacf418`) et du paquet (`a670e25` : `concert.zones.json` et la pochette `radios/country-radio.jpg`).
+- **Fait** : `README.fr.md` et `README.md` disent 53 radios. Les entrées du lot 1.13.75 gardent « 54 » : c'était le nombre à l'époque.
+- **Pas touché** : `deploy/presence_radios.json` garde l'adresse de ce flux (à retirer de la liste de la VM si le serveur ne doit plus suivre ce flux ; rien d'obligatoire).
+- **Documents** : `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `README`, `VERSION` `1.13.77`. Aucun code ne change.
+
 ### 02/12/2026 : salle de concert : la documentation de la personnalisation (lot 1.13.76)
 
 - **Demande de Klaatou** : prévoir dans `aide.html` ou `readme.html` l'explication des personnalisations possibles de la salle de concert : les noms des images, le modèle, les flux. Il a aussi donné la publication à venir : **1.14.0**.

@@ -63,7 +63,7 @@ Sans lire toute la documentation, trois paquets sont à télécharger sur la [pa
 
 - **`region-simple.zip`** : votre région OpenSim (un fichier GLB) dans un navigateur. On met son GLB sous `site/region.glb` ; `renommer-region.bat` change le nom ; `site/readme.html` explique les réglages et comment obtenir un GLB depuis un OAR.
 - **`galerie-photos.zip`** : une galerie de 30 photos en 3D. On remplace les images de `site/medias/` (`1.jpg` à `30.jpg`) ; `site/galerie.html` documente tout, `renommer-galerie.bat` change le nom.
-- **`salle-concert.zip`** : une salle de concert en 3D : une scène, une console DJ qui joue 54 radios et six grands tableaux. On remplace les images de `site/medias/` ; `site/readme.html` documente tout, `renommer-concert.bat` change le nom.
+- **`salle-concert.zip`** : une salle de concert en 3D : une scène, une console DJ qui joue 53 radios et six grands tableaux. On remplace les images de `site/medias/` ; `site/readme.html` documente tout, `renommer-concert.bat` change le nom.
 
 ![La salle de concert du paquet salle-concert.zip : une scène avec sa console DJ, de grands tableaux et des gradins](docs/images/salle_concert.jpg)
 

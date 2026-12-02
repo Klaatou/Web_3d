@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: concert hall: "Country Radio" removed, 53 radios (batch 1.13.77)
+
+- **Klaatou's finding**: the "Country Radio" stream asks for a login: a page cannot play it. He removed it from the demo (`aacf418`) and from the package (`a670e25`: `concert.zones.json` and the cover `radios/country-radio.jpg`).
+- **Done**: `README.fr.md` and `README.md` say 53 radios. The batch 1.13.75 entries keep "54": that was the count at the time.
+- **Left alone**: `deploy/presence_radios.json` keeps this stream's address (to be removed from the VM's list if the server should no longer follow this stream; nothing mandatory).
+- **Documents**: `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `README`, `VERSION` `1.13.77`. No code changes.
+
 ### 02/12/2026: concert hall: documentation for customizing it (batch 1.13.76)
 
 - **Klaatou's request**: provide, in `aide.html` or `readme.html`, an explanation of what can be customized in the concert hall: the image names, the model, the streams. He also gave the next release: **1.14.0**.
