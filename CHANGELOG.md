@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 02/12/2026: documents: CI "Reading a run" corrected (batch 1.14.2)
+
+- **Klaatou's request**: "ok for the documents" after the list of what remained.
+- **Done**: `docs/fr/DEVELOPPEMENT.md` and `docs/en/DEVELOPMENT.md` § 7, "Reading a run" line: it said the previous run is not cancelled automatically; this has been false since the `concurrency` block of batch 1.13.44 (`.github/workflows/ci.yml:16-18`, `cancel-in-progress: true`).
+- **Documents**: `DEVELOPPEMENT.md`, `DEVELOPMENT.md`, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.2`. No code changes.
+
 ### 02/12/2026: README: six regions in the demo, the concert hall, voice, slideshow, per-stream radio (batch 1.14.1)
 
 - **Klaatou's request**: edit the READMEs (many new functions) and announce the new region in the demo.

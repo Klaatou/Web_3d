@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 02/12/2026 : documents : « Lire un passage » de la CI corrigé (lot 1.14.2)
+
+- **Demande de Klaatou** : « ok pour les documents » après la liste de ce qui restait à faire.
+- **Fait** : `docs/fr/DEVELOPPEMENT.md` et `docs/en/DEVELOPMENT.md` § 7, ligne « Lire un passage » : elle disait qu'il n'y a pas d'annulation automatique du passage précédent ; c'est faux depuis le bloc `concurrency` du lot 1.13.44 (`.github/workflows/ci.yml:16-18`, `cancel-in-progress: true`).
+- **Documents** : `DEVELOPPEMENT.md`, `DEVELOPMENT.md`, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.2`. Aucun code ne change.
+
 ### 02/12/2026 : README : six régions en démo, la salle de concert, voix, diaporama, radio par flux (lot 1.14.1)
 
 - **Demande de Klaatou** : éditer les README (nombreuses nouvelles fonctions) et annoncer la nouvelle région en démo.
