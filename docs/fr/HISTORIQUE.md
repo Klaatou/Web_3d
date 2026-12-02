@@ -406,6 +406,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.65 : voix privée entre deux visiteurs, à n'importe quelle distance (invitation, acceptation, fin) ; les autres liens de voix sont fermés pendant ce temps ; test `voix_privee` (trois navigateurs) |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.66 : test `zone_apercu` adapté au nouveau texte des lignes Radio et Musique (rouge au job 36 depuis la 1.13.63) ; rien d'autre ne change (tests seulement) |
 | 02/12/2026 |  | après 1.13.0 | Lot 1.13.67 : un DJ en direct impose son flux à la zone radio (liste des flux verrouillée, choix du visiteur rétabli à la fin) ; le message `live` du serveur porte les flux en direct (`urls`) ; tests `live_page` et `presence_live` |
+| 02/12/2026 |  | après 1.13.0 | Lot 1.13.68 : petites parenthèses qui palpitent au-dessus d'un avatar qui parle et d'une zone dont on entend la source ; option `--pulse` / `--no-pulse` ; test `pulse` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

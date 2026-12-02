@@ -73,6 +73,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `camDir`         | list of 3 numbers | `[0, 0.25, 1]` | direction the camera looks from                                                                              | `--cam-dir`                 |
 | `zoom`           | number            | `1`            | camera distance (1 = automatic framing, 2 = twice as far)                                                    | `--zoom`                    |
 | `compass`        | yes / no          | `true`         | compass at the top of the page                                                                               | `--compass`, `--no-compass` |
+| `pulse`          | yes / no          | `true`         | pulsing parentheses (speaking avatar, zone heard)                                                            | `--pulse`, `--no-pulse` |
 | `northDeg`       | number            | `0`            | compass offset in degrees, for a model that does not come from OpenSim                                       | `--north`                   |
 
 **Display**

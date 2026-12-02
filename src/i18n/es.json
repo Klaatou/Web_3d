@@ -852,6 +852,7 @@
  "viewer.row.chat": "Activar el chat (con presencia)",
  "viewer.row.chatfade": "Los mensajes desaparecen tras (s, 0 = nunca)",
  "viewer.row.compass": "Brújula (rumbo mostrado en la parte superior de la página) — --compass",
+ "viewer.row.pulse": "Pequeños paréntesis que laten sobre un avatar que habla y sobre una zona cuya fuente se oye — --pulse",
  "viewer.row.cone": "Marcador cónico sobre los portales en la página exportada (tecla T para ocultarlo) — --zone-cone",
  "viewer.row.eye": "Altura de los ojos (m)",
  "viewer.row.fly": "Vuelo al caminar en la exportación (tecla Inicio o botón; Re Pág / Espacio mantenidas suben, Av Pág / C bajan) — --fly / --no-fly",

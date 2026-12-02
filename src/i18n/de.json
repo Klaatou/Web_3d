@@ -852,6 +852,7 @@
  "viewer.row.chat": "Chat aktivieren (mit Präsenz)",
  "viewer.row.chatfade": "Nachrichten verschwinden nach (s, 0 = nie)",
  "viewer.row.compass": "Kompass (oben auf der Seite angezeigte Richtung) — --compass",
+ "viewer.row.pulse": "Kleine pulsierende Klammern über einem sprechenden Avatar und über einer Zone, deren Quelle zu hören ist — --pulse",
  "viewer.row.cone": "Kegelmarkierung über den Portalen in der exportierten Seite (Taste T zum Ausblenden) — --zone-cone",
  "viewer.row.eye": "Augenhöhe (m)",
  "viewer.row.fly": "Flug beim Gehen im Export (Taste Pos1 oder Schaltfläche; Bild auf / Leertaste gehalten steigt, Bild ab / C sinkt) — --fly / --no-fly",

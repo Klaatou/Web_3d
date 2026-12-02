@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.13.0)
 
+### 02/12/2026: small pulsing parentheses above whoever speaks (batch 1.13.68)
+
+- **Klaatou's request**: as in OpenSim, small pulsing parentheses above a speaking avatar, and above a stream or sound zone to show the source being heard, with a flag to turn them off.
+- **Done**: an animated "( ( • ) )" in three beats, outlined in black. Above a visitor whose voice is actually heard (voice link open and sound coming through), above one's own avatar in third-person view when speaking, and above the radio or music zone whose source is playing and heard (non-zero volume). Generator option `--pulse` / `--no-pulse` (default: on), carried into the editor (box and script), the configuration JSON (`pulse`) and the options reference. No visitor-side box. No parentheses on video screens.
+- **Tried here**: new `pulse` test (two Chromium with a simulated microphone: parentheses on Ana's side above Ben, above herself in third-person view, removed when the voice stops; zone heard then no longer heard; `--no-pulse`: nothing); `voix_page`, `voix_privee`, `voix_proches`, `zone_*`, `live_page`, `presence_*`, `arbitrage_son`, `editeur_*`, `v37`, `i18n`, `dist_a_jour`, `renvois`, `doc_options` green. Not tried: Edge, Windows, a real audio stream (the heard source is tested through `setHeard`, not through a real stream).
+- **Files**: `src/core.js`, `src/template.html`, `src/gen_tpl.py`, `src/viewer_tpl.html`, `src/i18n/*.json`, `tests/pulse.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/REFERENCE_JSON.md`, `docs/en/REFERENCE_JSON.md`, `docs/fr/PROCEDURES.md`, `docs/en/PROCEDURES.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026: a live DJ imposes their stream on the radio zone (batch 1.13.67)
 
 - **Klaatou's request**: a DJ process that locks a stream for everyone, modelled on the microphone mute during a live DJ.

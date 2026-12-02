@@ -852,6 +852,7 @@
  "viewer.row.chat": "Attiva la chat (con la presenza)",
  "viewer.row.chatfade": "I messaggi scompaiono dopo (s, 0 = mai)",
  "viewer.row.compass": "Bussola (direzione mostrata in alto nella pagina) — --compass",
+ "viewer.row.pulse": "Piccole parentesi pulsanti sopra un avatar che parla e sopra una zona di cui si sente la sorgente — --pulse",
  "viewer.row.cone": "Cono indicatore sopra i portali nella pagina esportata (tasto T per nasconderlo) — --zone-cone",
  "viewer.row.eye": "Altezza degli occhi (m)",
  "viewer.row.fly": "Volo durante il cammino nell'esportazione (tasto Home o pulsante; Pag Su / Spazio tenuti premuti salgono, Pag Giù / C scendono) — --fly / --no-fly",

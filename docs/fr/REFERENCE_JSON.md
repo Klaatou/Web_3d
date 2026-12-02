@@ -73,6 +73,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `camDir`         | liste de 3 nombres | `[0, 0.25, 1]` | direction d'où regarde la caméra                                                                        | `--cam-dir`                 |
 | `zoom`           | nombre             | `1`            | recul de la caméra (1 = cadrage automatique, 2 = deux fois plus loin)                                   | `--zoom`                    |
 | `compass`        | oui / non          | `true`         | boussole en haut de la page                                                                             | `--compass`, `--no-compass` |
+| `pulse`          | oui / non          | `true`         | parenthèses qui palpitent (avatar qui parle, zone entendue)                                             | `--pulse`, `--no-pulse` |
 | `northDeg`       | nombre             | `0`            | décalage en degrés de la boussole, pour un modèle qui ne vient pas d'OpenSim                            | `--north`                   |
 
 **Affichage**

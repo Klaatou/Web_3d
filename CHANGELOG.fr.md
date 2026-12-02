@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.13.0)
 
+### 02/12/2026 : petites parenthèses qui palpitent au-dessus de qui parle (lot 1.13.68)
+
+- **Demande de Klaatou** : comme dans OpenSim, de petites parenthèses qui palpitent au-dessus d'un avatar qui parle, et au-dessus d'une zone flux ou son pour montrer la source que l'on entend, avec un indicateur pour les désactiver.
+- **Fait** : « ( ( • ) ) » animé en trois temps, cerclé de noir. Au-dessus d'un visiteur dont la voix est réellement entendue (lien de voix ouvert et son qui passe), au-dessus de son propre avatar en vue à la troisième personne quand il parle, et au-dessus de la zone radio ou musique dont la source joue et se fait entendre (volume non nul). Option du générateur `--pulse` / `--no-pulse` (défaut : activées), reprise dans l'éditeur (case et script), le JSON de configuration (`pulse`) et la référence des options. Pas de case côté visiteur. Pas de parenthèses sur les écrans vidéo.
+- **Essayé ici** : nouveau test `pulse` (deux Chromium avec micro simulé : parenthèses chez Ana au-dessus de Ben, au-dessus d'elle-même en vue 3e personne, retirées à la coupure de la voix ; zone entendue puis plus entendue ; `--no-pulse` : rien) ; `voix_page`, `voix_privee`, `voix_proches`, `zone_*`, `live_page`, `presence_*`, `arbitrage_son`, `editeur_*`, `v37`, `i18n`, `dist_a_jour`, `renvois`, `doc_options` verts. Non essayé : Edge, Windows, vrai flux audio (la source entendue est testée par `setHeard`, pas par un vrai flux).
+- **Fichiers** : `src/core.js`, `src/template.html`, `src/gen_tpl.py`, `src/viewer_tpl.html`, `src/i18n/*.json`, `tests/pulse.py`, `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`, `docs/fr/REFERENCE_JSON.md`, `docs/en/REFERENCE_JSON.md`, `docs/fr/PROCEDURES.md`, `docs/en/PROCEDURES.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`.
+
 ### 02/12/2026 : un DJ en direct impose son flux à la zone radio (lot 1.13.67)
 
 - **Demande de Klaatou** : un processus DJ qui verrouille un flux pour tout le monde, sur le modèle du micro coupé pendant un DJ en direct.

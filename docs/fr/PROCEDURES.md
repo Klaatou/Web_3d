@@ -184,6 +184,7 @@ Pour tout rapport de bug, colle le texte du panneau d'état et d'aide, et les me
 | Changer de vue | **V** : subjective, troisième personne, caméra libre ; **M** : subjective / troisième personne en promenade, carte des mondes hors promenade (**Ctrl+M** : carte partout) |
 | Revenir au point d'arrivée | **R** |
 | Boussole (cap en haut de la page) | case « Boussole » des Réglages ; `--no-compass` pour la retirer de la fabrication, `--north DEGRES` pour un GLB qui ne vient pas d'OpenSim |
+| Parenthèses qui palpitent (avatar qui parle, zone dont on entend la source) | case « Parenthèses » de l'éditeur ; `--no-pulse` pour les retirer de toute la région |
 | Régler la largeur de l'aide et des informations | tirer leur bord droit (260 px à 70 % de la fenêtre), mémorisé |
 | Chat : messages plus anciens, non lus, citations | bouton « Messages plus anciens » (chat ouvert), titre de l'onglet « (3) Région », « N messages vous citent » ; réglage « Messages d'historique affichés » |
 | Région par défaut (adresse sans `?region=`) | `default.json` écrit à la première région d'un dossier, `--default` pour en changer ; sinon la première entrée relative de `regions.json` |

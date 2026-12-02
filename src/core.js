@@ -1621,6 +1621,56 @@ function createViewer(container, cfg0, loader) {
     sp.scale.set(1.6, 0.4, 1);
     return sp;
   }
+  // 1.13.68 : petites parentheses qui palpitent « ( ( • ) ) » : au-dessus d'un avatar qui parle (voix reellement entendue, ou la sienne) et d'une zone dont on entend la source (radio, musique) ; --no-pulse les retire
+  const PULSE = { tex: null, heard: '' };
+  function pulseTex() {
+    if (PULSE.tex) return PULSE.tex;
+    PULSE.tex = [0, 1, 2].map(n => {
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 48;
+      const g = cv.getContext('2d'); g.lineCap = 'round';
+      const arcs = r => { for (const a of [[-0.85, 0.85, 1], [Math.PI - 0.85, Math.PI + 0.85, 1]]) { g.beginPath(); g.arc(64, 24, r, a[0], a[1]); g.stroke(); } };
+      for (const pass of [[9, '#000'], [4, '#fff']]) {   // contour noir puis trait blanc : lisible sur tout fond
+        g.lineWidth = pass[0]; g.strokeStyle = pass[1]; g.fillStyle = pass[1];
+        if (n >= 1) arcs(17);
+        if (n >= 2) arcs(31);
+        g.beginPath(); g.arc(64, 24, pass[0] === 9 ? 9 : 5, 0, Math.PI * 2); g.fill();
+      }
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.userData.shared = true; return t;
+    });
+    return PULSE.tex;
+  }
+  function makePulse(onTop) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: pulseTex()[2], transparent: true, fog: false, depthTest: !onTop }));
+    sp.scale.set(0.45, 0.17, 1); sp.visible = false; sp.userData.isPulse = true; if (onTop) sp.renderOrder = 999;
+    return sp;
+  }
+  function pulseSet(sp, on, fr, y, k) {
+    if (!sp) return;
+    if (!on) { if (sp.visible) { sp.visible = false; dirty = true; } return; }
+    const m = PULSE.tex[fr]; if (sp.material.map !== m) sp.material.map = m;
+    if (y !== null) { sp.position.y = y; sp.scale.set(0.45 * k, 0.17 * k, 1); }
+    sp.visible = true; dirty = true;
+  }
+  function pulseTick(now) {
+    if (cfg.pulse === false) return;
+    pulseTex();
+    const fr = [0, 1, 2, 1][Math.floor(now / 230) % 4];
+    if (selfAv) pulseSet(selfAv.userData.pulse, !!(selfAv.visible && V.speaking), fr, null, 1);
+    for (const q of P.peers.values()) {
+      const pu = q.g.userData.pulse; if (!pu) continue;
+      const l = V.links.get(q.id), on = !!(l && l.speaking && q.g.visible);
+      const k = Math.max(1, camera.position.distanceTo(q.g.position) / 28);
+      pulseSet(pu, on, fr, 2.1 + 0.55 * (k - 1) - 0.3 * k, k);
+    }
+    for (const g of zoneGroup.children) {
+      const id = g.userData.zoneId, pu = g.userData.pulse;
+      if (id !== PULSE.heard) { if (pu) pulseSet(pu, false); continue; }
+      let sp = pu;
+      if (!sp) { sp = makePulse(true); g.add(sp); g.userData.pulse = sp; }
+      const lab = g.children.find(o => o.isSprite && !o.userData.isPulse), k = Math.max(1, camera.position.distanceTo(g.position) / 28);
+      pulseSet(sp, true, fr, (lab ? lab.position.y + 0.45 * k : 1.6) , k * 1.3);
+    }
+  }
   // reperage des zones image (page exportee, case « Numeros des zones image ») : un gros numero devant chaque zone, masque par le decor (depthTest), jamais cliquable
   function zoneNumText(z) {
     const f = String(z.target || '').split(/[?#]/)[0].split('/').pop(), m = /^\d+/.exec(f) || /\d+/.exec(f);   // numero au debut du nom de fichier, sinon le premier numero du nom
@@ -1656,6 +1706,7 @@ function createViewer(container, cfg0, loader) {
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0x333333 }));
     nose.rotation.x = -Math.PI / 2; nose.position.set(0, 1.56, -0.2); g.add(nose);
     const label = makeLabel(name); label.position.y = 2.1; g.add(label);
+    if (cfg.pulse !== false) { const pu = makePulse(false); pu.position.y = 1.81; g.add(pu); g.userData.pulse = pu; }   // 1.13.68
     // losange flottant (style « plumbob ») à la couleur du visiteur, avec contour noir : visible sans dépendre de la couleur, masqué par les murs
     const beacon = new THREE.Group();
     const dia = new THREE.Mesh(new THREE.OctahedronGeometry(0.26, 0), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, fog: false }));
@@ -1688,14 +1739,14 @@ function createViewer(container, cfg0, loader) {
   // hauteurs (repère de l'avatar) du nom, de la bulle et du losange : bas, haut ; pour les tests
   function avatarStack(q) {
     const box = (o, half) => o ? { y: o.position.y, bottom: o.position.y - half, top: o.position.y + half } : null;
-    const lab = q.g.children.find(o => o.isSprite && !o.userData.isBubble), bc = q.g.userData.beacon;
+    const lab = q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse), bc = q.g.userData.beacon;
     return { label: box(lab, lab ? lab.scale.y / 2 : 0), bubble: box(q.bubble, q.bubble ? q.bubble.scale.y / 2 : 0), beacon: box(bc, bc ? 0.26 * 1.6 * bc.scale.y : 0), dist: camera.position.distanceTo(q.g.position) };
   }
   function removeBubble(q) { if (q.bubble) { q.g.remove(q.bubble); q.bubble.material.map.dispose(); q.bubble.material.dispose(); q.bubble = null; } }
   function showBubble(q, text) { removeBubble(q); q.bubble = makeBubble(text); q.bubbleUntil = cfg.chatFade > 0 ? performance.now() + cfg.chatFade * 1000 : Infinity; q.g.add(q.bubble); }
   function disposeAvatar(g) {
     scene.remove(g);
-    g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && !o.material.map.userData.shared) o.material.map.dispose(); o.material.dispose(); } });
   }
   function addPeer(q) {
     if (!q || q.id === P.id || P.peers.has(q.id)) return;
@@ -2043,7 +2094,7 @@ function createViewer(container, cfg0, loader) {
     }
     else if (m.t === 'name') {
       const q = P.peers.get(m.id);
-      if (q) { q.name = cleanName(m.name); const old = q.g.children.find(o => o.isSprite && !o.userData.isBubble); if (old) { q.g.remove(old); old.material.map.dispose(); old.material.dispose(); } const l = makeLabel(q.name); l.position.y = 2.1; q.g.add(l); }
+      if (q) { q.name = cleanName(m.name); const old = q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse); if (old) { q.g.remove(old); old.material.map.dispose(); old.material.dispose(); } const l = makeLabel(q.name); l.position.y = 2.1; q.g.add(l); }
     }
     else if (m.t === 'you') { setMyName(m.name); }
     else if (m.t === 'color') {
@@ -2115,7 +2166,7 @@ function createViewer(container, cfg0, loader) {
     for (const q of P.peers.values()) {
       if (!q.blink) continue;
       q.blink = null;
-      const lab = q.g.children.find(o => o.isSprite && !o.userData.isBubble); if (lab) lab.visible = true;
+      const lab = q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse); if (lab) lab.visible = true;
       if (q.bubble) q.bubble.visible = true;
     }
     dirty = true;
@@ -2151,7 +2202,7 @@ function createViewer(container, cfg0, loader) {
         const d = Math.atan2(Math.sin(q.tyaw - q.g.rotation.y), Math.cos(q.tyaw - q.g.rotation.y));
         q.g.rotation.y += d * a;
         const dist = camera.position.distanceTo(q.g.position), k = Math.max(1, dist / 28);
-        const lab = q.g.children.find(o => o.isSprite && !o.userData.isBubble), bc = q.g.userData.beacon;
+        const lab = q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse), bc = q.g.userData.beacon;
         if (q.blink) { if (lab) lab.visible = BL.vis; if (q.bubble) q.bubble.visible = BL.vis; }   // v37 : étiquette du nom et bulle clignotent ensemble
         const ks = Math.max(1, dist / 45), ly = 2.1 + 0.55 * (k - 1);
         if (lab) { lab.scale.set(1.6 * k, 0.4 * k, 1); lab.position.y = ly; }
@@ -3172,7 +3223,7 @@ function createViewer(container, cfg0, loader) {
     mdlGen++; for (const e of mdlState.values()) disposeObject(e.hold); mdlState.clear(); solidGrids.length = 0;
     for (const c of [...zoneGroup.children]) {
       zoneGroup.remove(c);
-      c.traverse(o => { if (o.userData && o.userData.vdispose) o.userData.vdispose(); if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });   // vdispose : arrete la video d'un ecran (1.12.7)
+      c.traverse(o => { if (o.userData && o.userData.vdispose) o.userData.vdispose(); if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && !o.material.map.userData.shared) o.material.map.dispose(); o.material.dispose(); } });   // vdispose : arrete la video d'un ecran (1.12.7)
     }
     if (selBox) { scene.remove(selBox); selBox.geometry.dispose(); selBox.material.dispose(); selBox = null; }
     zoneHit = []; zoneAll = []; zoneLabs = []; meshZone.clear(); imgGone.clear(); imgH.clear();
@@ -3534,6 +3585,7 @@ function createViewer(container, cfg0, loader) {
     if (walking) { walkStep(dt); moved = true; } else moved = controls.update();
     if (TL.on) tilesTick(performance.now());
     presenceTick(dt, performance.now());
+    pulseTick(performance.now());
     landingTick(performance.now());
     animTick(performance.now());
     slideTick(performance.now());
@@ -3583,7 +3635,7 @@ function createViewer(container, cfg0, loader) {
     // boîte (monde) de l'élément de ce nom : { min, max, center, count } ou null
     meshInfo(name) { const m = findMeshes(name); const b = m.length ? refBox(name, m) : null; if (!b) return null; return { min: b.min.toArray(), max: b.max.toArray(), center: b.getCenter(new THREE.Vector3()).toArray(), size: b.getSize(new THREE.Vector3()).toArray(), count: m.length }; },
     set linkMode(v) { linkLock = !!v; },
-    isTraversable(o) { return isIgnoredMesh(o, parseIgnore(cfg.walkIgnore)); }, getZones() { return zones.map(z => Object.assign({}, z)); }, zoneLabel: zlabel, zoneMessages() { return zoneMsgs.slice(); }, zoneIn, zoneOut, set onZone(f) { onZone = f; }, set videoSound(f) { videoSound = typeof f === 'function' ? f : null; }, set onVideoTalk(f) { onVideoTalk = typeof f === 'function' ? f : null; }, set onVideoAct(f) { onVideoAct = typeof f === 'function' ? f : null; }, set onNear(f) { onNear = f; }, set onCast(f) { onCast = f; }, set onAudio(f) { onAudio = f; }, audioTracks, set onRadio(f) { onRadio = f; }, set castTipIdx(f) { castTipIdx = typeof f === 'function' ? f : null; }, radioAsk(url) { radioWant = String(url || ''); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'radio', url: radioWant })); },
+    isTraversable(o) { return isIgnoredMesh(o, parseIgnore(cfg.walkIgnore)); }, getZones() { return zones.map(z => Object.assign({}, z)); }, setHeard(id) { PULSE.heard = id ? String(id) : ''; dirty = true; }, pulseInfo() { const pv = o => !!(o && o.userData.pulse && o.userData.pulse.visible); return { on: cfg.pulse !== false, self: pv(selfAv), peers: [...P.peers.values()].filter(q => pv(q.g)).map(q => q.id), zones: zoneGroup.children.filter(pv).map(g => g.userData.zoneId), heard: PULSE.heard, equipped: [...P.peers.values()].every(q => !!q.g.userData.pulse) }; }, zoneLabel: zlabel, zoneMessages() { return zoneMsgs.slice(); }, zoneIn, zoneOut, set onZone(f) { onZone = f; }, set videoSound(f) { videoSound = typeof f === 'function' ? f : null; }, set onVideoTalk(f) { onVideoTalk = typeof f === 'function' ? f : null; }, set onVideoAct(f) { onVideoAct = typeof f === 'function' ? f : null; }, set onNear(f) { onNear = f; }, set onCast(f) { onCast = f; }, set onAudio(f) { onAudio = f; }, audioTracks, set onRadio(f) { onRadio = f; }, set castTipIdx(f) { castTipIdx = typeof f === 'function' ? f : null; }, radioAsk(url) { radioWant = String(url || ''); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'radio', url: radioWant })); },
     captureTop(size = 320, hide = []) {
       if (!model) return null;
       const box = new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
@@ -3681,7 +3733,7 @@ function createViewer(container, cfg0, loader) {
     },
     blinkBubble: blinkStart, blinkStop, get blinking() { return BL.on; }, set onBlink(f) { onBlink = f; }, set onBlinkEnd(f) { onBlinkEnd = f; },
     setName(n) { P.name = cleanName(n); if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'name', name: P.name })); },
-    getPresence() { return { state: P.state, id: P.id, opened: P.opened, stopped: P.stopped, tries: P.retry, closeCode: P.closeCode, closeReason: P.closeReason, dm: P.dm, peers: [...P.peers.values()].map(q => ({ id: q.id, name: q.name, k: q.k, screen: peerScreen(q), pos: q.g.position.toArray(), visible: q.g.visible, bubble: !!q.bubble, bubbleVisible: !!q.bubble && q.bubble.visible, labelVisible: (q.g.children.find(o => o.isSprite && !o.userData.isBubble) || { visible: null }).visible, blinking: !!q.blink, blinkHidden: q.blinkHidden || 0, color: q.color, stack: avatarStack(q) })) }; }, get walking() { return walking; },
+    getPresence() { return { state: P.state, id: P.id, opened: P.opened, stopped: P.stopped, tries: P.retry, closeCode: P.closeCode, closeReason: P.closeReason, dm: P.dm, peers: [...P.peers.values()].map(q => ({ id: q.id, name: q.name, k: q.k, screen: peerScreen(q), pos: q.g.position.toArray(), visible: q.g.visible, bubble: !!q.bubble, bubbleVisible: !!q.bubble && q.bubble.visible, labelVisible: (q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse) || { visible: null }).visible, blinking: !!q.blink, blinkHidden: q.blinkHidden || 0, color: q.color, stack: avatarStack(q) })) }; }, get walking() { return walking; },
     walkTick(dt) { if (walking) walkStep(dt); },
     refreshCollision() { if (TL.on) { for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
