@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: threat model (batch 1.14.6)
+
+- **Klaatou's request**: the short document noted "on request only" in the audit of 30/11/2026, on condition that it does not become a manual for attacking the code.
+- **Done**: `docs/fr/MODELE_DE_MENACE.md` and `docs/en/THREAT_MODEL.md` (one page: what is protected, who is trusted, the safeguards in place with their `file:line`, the accepted risks, the rules not to break, how to report a problem). It describes the defence and its limits, no way to get around it. Each safeguard quoted was reread in the code.
+- **Documents**: the two documents, `INDEX.md` (FR and EN), `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.6`, and `verif_trad.py` (its table of document names gets `THREAT_MODEL.md` = `MODELE_DE_MENACE.md`). No application code changes.
+
 ### 03/12/2026: Radio / Music / Video volume slider tooltip, translations (batch 1.14.5)
 
 - **Klaatou's request**: the `page.sound.vol` text said the same thing twice (the slider does not change the beeps, and the Sounds volume of Settings does not change these sources); he rewrote it in `fr.json` (three lines, the beeps have their own volume) and asks for the translations.

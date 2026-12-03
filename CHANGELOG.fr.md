@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : modèle de menace (lot 1.14.6)
+
+- **Demande de Klaatou** : le document court noté « sur demande seulement » dans l'audit du 30/11/2026, à condition qu'il ne devienne pas un mode d'emploi pour attaquer le code.
+- **Fait** : `docs/fr/MODELE_DE_MENACE.md` et `docs/en/THREAT_MODEL.md` (une page : ce qui est protégé, qui est de confiance, les garde-fous en place avec leur `fichier:ligne`, les risques acceptés, les règles à ne pas casser, comment signaler un problème). Il décrit la défense et ses limites, aucune manière de la contourner. Chaque garde-fou cité a été relu dans le code.
+- **Documents** : les deux documents, `INDEX.md` (FR et EN), `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.6`, et `verif_trad.py` (sa table des noms de documents reçoit `THREAT_MODEL.md` = `MODELE_DE_MENACE.md`). Aucun code de l'application ne change.
+
 ### 03/12/2026 : bulle du curseur de volume Radio / Musique / Vidéos, traductions (lot 1.14.5)
 
 - **Demande de Klaatou** : le texte `page.sound.vol` disait deux fois la même chose (le curseur ne change pas les bips, et le volume des Sons de Réglages ne change pas ces sources) ; il l'a réécrit dans `fr.json` (trois lignes, les bips ont leur propre volume) et demande les traductions.

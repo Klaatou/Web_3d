@@ -422,6 +422,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 02/12/2026 |  | après 1.14.0 | Lot 1.14.3 : les 1052 messages `py.*` des outils traduits en italien, allemand, espagnol (`it.json`, `de.json`, `es.json`) ; traductions non relues |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.4 : une adresse `#pos=` collée dans la barre d'adresse d'une page ouverte déplace l'avatar (écouteur `hashchange`) ; test `pos_hash.py` |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.5 : bulle du curseur de volume Radio / Musique / Vidéos (`page.sound.vol`) réécrite, traductions en, it, de, es |
+| 03/12/2026 |  | après 1.14.0 | Lot 1.14.6 : modèle de menace (`MODELE_DE_MENACE.md`, `THREAT_MODEL.md`) ; documents et table de `verif_trad.py` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

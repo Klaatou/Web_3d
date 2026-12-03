@@ -72,4 +72,5 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | ce qui a changé, et quand | `CHANGELOG.fr.md` (à la racine) ; `HISTORIQUE.md` ; `MANUEL.md` § 13 |
 | comment appliquer une livraison, fabriquer, tester, publier une version | `DEVELOPPEMENT.md` § 1 à § 5 |
 | comment modifier les schémas du README | `DEVELOPPEMENT.md` § 6 |
+| ce que le projet protège, de quoi, et les règles de sécurité à ne pas casser | `MODELE_DE_MENACE.md` |
 | l'état technique pour reprendre le travail | `REPRISE.md` (à la racine) |

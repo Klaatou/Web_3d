@@ -72,4 +72,5 @@ This page says **which document to read for what**. The French documents carry t
 | what changed, and when | `CHANGELOG.md` (at the root); `HISTORY.md`; `MANUAL.md` § 13 |
 | how to apply a delivery, build, test, publish a version | `DEVELOPMENT.md` § 1 to § 5 |
 | how to edit the README diagrams | `DEVELOPMENT.md` § 6 |
+| what the project protects, from what, and the security rules not to break | `THREAT_MODEL.md` |
 | the technical state to resume the work | `REPRISE.md` (at the root) |

@@ -1,0 +1,51 @@
+# Web_3d threat model
+
+This document says **what Web_3d protects, from what, and what it accepts not to protect**. It is written for the creator of a region and for whoever changes the code. It is not an audit guide: it describes the safeguards in place and the rules not to break, not how to get around them.
+
+## 1. What the project is, and is not
+
+A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an optional **presence server** (`presence_server.py`) relays positions, chat, voice and nicknames. There is **no account, no password, no database of people**. A visitor is not authenticated: a nickname is a label, not proof of identity.
+
+## 2. What is protected
+
+| What | Why |
+| --- | --- |
+| The visitor's browser | a third-party page or frame must not be able to act in place of the web_3d page |
+| The visitor's privacy | nickname, position, chat and voice only go to the presence server chosen by the creator |
+| The creator's keys | room key, key of the map nicknames (`--map-names-key`), keys of the visits and of the moderation |
+| The presence server | not to be flooded or hijacked by clients |
+
+## 3. Who is trusted
+
+- **Trusted**: the creator of the page, their zones and settings files (`.zones.json`, `.config.json`), the server they run.
+- **Not trusted**: every client connected to the presence server, every text typed by a visitor (chat, nickname), every site opened in a frame or a link of a zone.
+
+## 4. Safeguards in place
+
+- **Third-party content frames**: a `frame` zone only opens `https:` addresses (or `http:` if the page itself is not on `https:`), **never the same origin as the page** (`src/template.html`, `frameSrc`, lines 522 to 526); the `iframe` carries a `sandbox` attribute (line 543).
+- **Text from others**: placed as text nodes, never through `innerHTML` (chat, `src/template.html` around line 2695); where an `innerHTML` is used with data, the data goes through `esc()` (line 699).
+- **Presence server**: message size limited to 4096 bytes (`max_size`, `src/presence_server.py:2081`); limits per room, per IP address and in total (`--max-per-room`, `--max-per-ip`, `--max-total`); chat rate bounded (`--chat-gap`, `--chat-burst`); accepted origins can be restricted (`--origins`, `--creators`).
+- **Keys**: compared without timing leaks (`hmac.compare_digest`); refused key attempts are limited to 5 per minute per IP address (visits and map keys); a key given in the `#key=` fragment of the address is removed from the address after reading.
+- **Logs**: IP addresses are masked by default (`--log-ip hash`); retention is adjustable (`--log-days`).
+- **Relay**: behind a relay (`--proxy-header`), only the last address of the header, the one written by the trusted relay, is kept.
+
+## 5. Accepted risks (decisions taken, not oversights)
+
+- **No CSP** and no `integrity=` attribute on scripts: the page is a standalone file with inline scripts; a strict CSP would cost more than it protects here. The scripts of `lib\` are by default served by the same origin as the page (`--lib-url` allows another address).
+- **Declarative identity**: a browser's identifier is kept in `localStorage` (`glb2html_uid`); it is used to reserve a nickname, not to prove who someone is.
+- **Room key remembered in the visitor's browser** ("Forget the key" button in the Visits window): a shared computer is its user's responsibility.
+- **Without `wss://`**, positions and chat travel in clear text: the creator must publish the server behind TLS (`--cert` / `--key`, or a relay).
+- **Logs**: chat and nicknames appear in them: the creator informs their visitors and limits retention (personal data).
+- **Zone content**: the links, images, streams and models of a zone are what the creator puts there; the project does not check their content.
+
+## 6. Rules not to break (for whoever changes the code)
+
+1. **Never create an `iframe` without going through `frameSrc`**: the `iframe` has `allow-scripts allow-same-origin`, which is only safe because `frameSrc` refuses the same origin.
+2. **Never put other people's text in `innerHTML`** without `esc()`; prefer `textContent` or nodes.
+3. **Every piece of data received from a client** of the presence server is bounded (size, type, rate) before being relayed.
+4. **Never write a key in a log**, nor in an address the visitor could share.
+5. A new zone field that opens an address (link, frame, image, stream) goes through the same checks as the others.
+
+## 7. Reporting a problem
+
+For a security problem, write to the maintainer by private message rather than in a public ticket, without attaching exploitable details until a fix is published.
