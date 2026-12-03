@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: origin of the concert hall's theatre, iPad trial (batch 1.14.20)
+
+- **Request from Klaatou**: note where the salle-concert package's theatre comes from (object "TLG - ForrestTheater - RAKis Freebies 2019" in the OAR "Free House Gallery I") and the first touch trial on a real device.
+- **Done**: an "Origin of the elements and licences" section in `paquets/salle-concert/README.txt` (FR and EN: the MIT licence does not cover the models or pictures, credit "RAKi's Freebies", author not identified with certainty, original licence unknown, removal on request by GitHub issue or Discord); the same note in `THIRD-PARTY.md`; manual § 7.37 (FR and EN): a trial on an iPad (Safari) by a tester, with what is still untried.
+- **Tried**: re-reading of the texts; `paquets` and `renvois` tests (documents only, no code changed).
+- **Limits**: the theatre's author is not identified and its licence is unknown (message sent to Outworldz on 03/12/2026, no answer so far); the origin of the pictures in `medias/` and of the DJ console is not noted; the iPad trial comes from Klaatou's account, without a capture or a log.
+
 ### 03/12/2026: the control desk sets the DJ's live aside and puts it back in pause (batch 1.14.19)
 
 - **Request from Klaatou**: a single live zone on a folder; the control desk playing tracks behaves like a pause of the DJ's list, which then comes back "like after a pause to speak into the mic".

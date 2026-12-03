@@ -1386,6 +1386,8 @@ Chaque bouton de la barre et chaque flèche a une bulle : son rôle et sa touche
 
 Un vrai téléphone, une vraie tablette, iPhone et iPad, Edge, Windows, le plein écran réel.
 
+**Essayé depuis (03/12/2026)** : un **iPad** (Safari), par une testeuse, dans la région concert : mode tactile, colonne de boutons, promenade, **vol**, tous les mouvements, chat (clavier de la tablette), carte des mondes, passage d'un portail vers PalmIsland. Elle a tout visité. **Reste non essayé** : un téléphone, Edge, Windows, le plein écran (absent sur iPad), le pavé de flèches déplaçable à la poignée (la testeuse ne l'a pas mentionné).
+
 ### 7.38 Panneau d'aide sélectionnable et bloc d'état
 
 - Le **texte de l'aide** (touche **H**) se sélectionne à la souris et se copie avec **Ctrl+C**, sans bouton « copier » ; **Ctrl+C n'est plus intercepté** par la promenade (la touche **C** seule continue de descendre en vol). L'aide reçoit la souris : le survol des marqueurs de zones ne marche plus **sous** l'aide, il marche partout ailleurs. Son encombrement est borné (largeur de 440 px au plus et 45 % de la fenêtre, hauteur de 42 % de la fenêtre avec défilement).

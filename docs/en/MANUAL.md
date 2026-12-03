@@ -1386,6 +1386,8 @@ Every button of the bar and every arrow has a tooltip: its role and its key (the
 
 A real phone, a real tablet, iPhone and iPad, Edge, Windows, real full screen.
 
+**Tried since (03/12/2026)**: an **iPad** (Safari), by a tester, in the concert region: touch mode, button column, walk mode, **flying**, all movements, chat (the tablet's keyboard), the world map, going through a portal to PalmIsland. She visited everything. **Still not tried**: a phone, Edge, Windows, full screen (absent on iPad), the arrow pad moved by its handle (the tester did not mention it).
+
 ### 7.38 Selectable help panel and status block
 
 - The **help text** (**H** key) can be selected with the mouse and copied with **Ctrl+C**, without a "copy" button; **Ctrl+C is no longer intercepted** by walk mode (the **C** key alone still goes down in flight). The help receives the mouse: hovering over zone markers no longer works **under** the help, it works everywhere else. Its size is limited (width of at most 440 px and 45 % of the window, height of 42 % of the window with scrolling).

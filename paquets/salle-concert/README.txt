@@ -39,6 +39,15 @@ Dossiers
   lancer-concert.sh, renommer-concert.sh et les .command   les memes, pour Linux et macOS
 Double-cliquer sur site/index.html ne marche pas : un message demande un serveur web.
 
+Origine des elements et licences
+  Le logiciel Web_3d est sous licence MIT. Cette licence ne couvre PAS les modeles 3D ni les images de ce paquet.
+  Le theatre de concert.glb (objet "ForrestTheater") vient d'un objet nomme "TLG - ForrestTheater - RAKis Freebies 2019", extrait de l'OAR
+  "Free House Gallery I" (2008). L'auteur n'est pas identifie avec certitude et la licence d'origine n'est pas connue : il est presente ici
+  avec le credit "RAKi's Freebies".
+  Auteur ou ayant droit : pour un autre credit ou le retrait de ce modele, ouvrez une "issue" sur https://github.com/Klaatou/Web_3d ou ecrivez
+  sur le Discord du projet (lien dans le README du depot) : il sera retire sans delai.
+  Si vous republiez ce paquet, verifiez les droits de chaque modele et image avant de le redistribuer.
+
 Mettre a jour un paquet deja publie (nouvelle version)
   Telechargez le nouveau zip, dezippez-le a part, puis copiez dans votre dossier site/ publie SEULEMENT index.html et carte.html. Publiez, puis Ctrl+F5 dans la page.
   Ne remplacez pas : la config (concert.config.json), les zones (concert.zones.json), le modele (concert.glb) et console_dj.glb, medias/, regions.json, vignette.jpg, ni aide.html si vous l'avez adaptee.
@@ -85,6 +94,15 @@ Folders
   lancer-concert.bat, renommer-concert.bat   launcher and renaming (Windows)
   lancer-concert.sh, renommer-concert.sh and the .command files   the same, for Linux and macOS
 Double-clicking site/index.html does not work: a message asks for a web server.
+
+Origin of the elements and licences
+  The Web_3d software is under the MIT licence. That licence does NOT cover the 3D models or the pictures of this package.
+  The theatre in concert.glb (object "ForrestTheater") comes from an object named "TLG - ForrestTheater - RAKis Freebies 2019", extracted from
+  the OAR "Free House Gallery I" (2008). The author is not identified with certainty and the original licence is not known: it is shown here
+  with the credit "RAKi's Freebies".
+  Author or rights holder: for another credit or to have this model removed, open an "issue" on https://github.com/Klaatou/Web_3d or write
+  on the project's Discord (link in the repository README): it will be removed without delay.
+  If you republish this package, check the rights of each model and picture before you redistribute it.
 
 Updating a package that is already published (new version)
   Download the new zip, unzip it somewhere else, then copy into your published site/ folder ONLY index.html and carte.html. Publish, then Ctrl+F5 in the page.

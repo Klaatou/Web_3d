@@ -436,6 +436,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.17 : live du DJ avec l'adresse fixe d'un fichier distant (`live: "https://…"`), champs « Liste commune » et « Live du DJ » dans le viewer, test `live_url_page` |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.18 : régie du DJ `tools/regie.py` (enchaîne les morceaux d'un dossier local comme live d'une zone, copie alternée dj-a / dj-b, test `regie`) |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.19 : la régie met le live du DJ de côté (`over`) et le remet en pause (`restore`), option `--remplacer` |
+| 03/12/2026 |  | après 1.14.0 | Lot 1.14.20 : origine du théâtre de la salle de concert (README du paquet, `THIRD-PARTY.md`), essai sur iPad au manuel § 7.37 |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

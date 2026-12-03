@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : origine du théâtre de la salle de concert, essai sur iPad (lot 1.14.20)
+
+- **Demande de Klaatou** : noter l'origine du théâtre du paquet salle-concert (objet « TLG - ForrestTheater - RAKis Freebies 2019 » de l'OAR « Free House Gallery I ») et le premier essai tactile sur un vrai appareil.
+- **Fait** : section « Origine des éléments et licences » dans `paquets/salle-concert/README.txt` (FR et EN : la licence MIT ne couvre pas les modèles ni les images, crédit « RAKi's Freebies », auteur non identifié avec certitude, licence d'origine inconnue, retrait sur demande par issue GitHub ou Discord) ; même mention dans `THIRD-PARTY.md` ; manuel § 7.37 (FR et EN) : essai sur un iPad (Safari) par une testeuse, avec ce qui reste non essayé.
+- **Essayé** : relecture des textes ; tests `paquets` et `renvois` (documents seulement, aucun code changé).
+- **Limites** : l'auteur du théâtre n'est pas identifié et sa licence n'est pas connue (message envoyé à Outworldz le 03/12/2026, sans réponse à ce jour) ; l'origine des images de `medias/` et de la console DJ n'est pas notée ; l'essai sur iPad vient du récit de Klaatou, sans capture ni journal.
+
 ### 03/12/2026 : la régie met le live du DJ de côté et le remet en pause (lot 1.14.19)
 
 - **Demande de Klaatou** : une seule zone live sur un dossier ; la régie qui passe des morceaux se comporte comme une pause de la liste du DJ, qui revient ensuite « comme après une pause pour parler au micro ».
