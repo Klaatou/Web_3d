@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: DJ live with a remote file's fixed address, viewer fields (batch 1.14.17)
+
+- **Klaatou's request**: fix a zone on the address of a remote file that the DJ replaces under the same name, to play a track now and then and go back to the waiting list; and enter `sync` and `live` in the viewer.
+- **Done**: the `live` key of a music zone accepts the `http(s)://` address of a file (600 characters at most), read and written back identically by `core.js` and `gen_tpl.py` (`sync` becomes `first` if missing); a folder name containing `:` is now dropped (an ftp address no longer becomes a "folder"). In the Voice window, **Start** with nothing typed plays the zone's file: the DJ's page re-reads the file's length as it is at that moment and gives it to the server; the "Remote file" field shows the zone's address and can still be used for another file; the page does not look for a live folder for an address. Viewer: a Music zone's card has the "Shared list" field (no / from the first visitor / when the DJ starts it), "DJ live: folder, or https address of a file" and the box "Live: the DJ gives the file address when starting". Documents: manual § 5.20, `REFERENCE_JSON.md`, `SIMPLE_PROCEDURES.md` § 15 (FR and EN).
+- **Tried**: `tests/live_url_page.py` (address kept by `gen_tpl.py` then `core.js`, ftp address and name with `:` dropped, `live: true` unchanged, Start with nothing typed in two Chromium tabs: length read, same clock position, LIVE line, pause, end of the file and return of the waiting list, no page errors, editor fields present in `glb-viewer.html`); `audio_dj_page`, `presence_sync*`, `audio_sync_page`, `zone_audio`, `zones_unifiees`, `gui`, `v36_viewer_lang` and the other tests green; `verif_trad` 0 errors.
+- **Limits**: the viewer's editor was only checked by the presence of its fields in the page (no click in Edge); the remote file must be on a host that lets the page read its length; mp3, Windows, Edge not tried; `live` example of the salle-concert package not done.
+
 ### 03/12/2026: documents for the shared playlist and the DJ's live (batch 1.14.16)
 
 - **Klaatou's request**: document the shared playlist, the DJ's live, pause, the remote file and ducking; fifth of five batches (documents only, no code change).

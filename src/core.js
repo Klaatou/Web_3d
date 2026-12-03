@@ -2576,10 +2576,11 @@ function createViewer(container, cfg0, loader) {
       if (Array.isArray(z.tracks)) { const tk = z.tracks.map(audioName).filter(Boolean).slice(0, 500); if (tk.length) o.tracks = tk; }
     }
     if (type === 'audio') {   // 1.14.14 : playlist commune : sync 'first' (la liste d'attente demarre au premier visiteur) ou 'dj' (elle demarre a la demande du DJ) ; live : dossier de la liste du DJ (qui rend la zone commune) ; ecrits seulement s'ils sont remplis, comme gen_tpl.py
-      const lf = z.live === true ? '' : String(z.live || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200), lv = lf && !lf.split('/').includes('..') ? lf : '';
+      const lu = typeof z.live === 'string' && z.live.trim().length <= 600 && /^https?:\/\/[^\s\u0000-\u001f]+$/i.test(z.live.trim()) ? z.live.trim() : '';   // 1.14.17 : live : adresse http(s) d'un fichier distant, fixe dans la zone (le DJ le remplace sous le meme nom)
+      const lf = z.live === true || lu ? '' : String(z.live || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200), lv = lf && !lf.includes(':') && !lf.split('/').includes('..') ? lf : '';
       const lt = z.live === true;   // 1.14.15 : live: true : pas de dossier, le DJ donne l'adresse d'un fichier au lancement
-      if (lv) o.live = lv; else if (lt) o.live = true;
-      if (z.sync === 'dj') o.sync = 'dj'; else if (z.sync === true || z.sync === 'first' || lv || lt) o.sync = 'first';
+      if (lu) o.live = lu; else if (lv) o.live = lv; else if (lt) o.live = true;
+      if (z.sync === 'dj') o.sync = 'dj'; else if (z.sync === true || z.sync === 'first' || lu || lv || lt) o.sync = 'first';
     }
     if (img && (o.folder || o.tracks)) {   // 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme gen_tpl.py
       const ev = num(z.every, 8, 1, 3600), fd2 = num(z.fade, 1, 0, 30); if (ev !== 8) o.every = ev; if (fd2 !== 1) o.fade = fd2; if (z.shuffle === true) o.shuffle = true;

@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : live du DJ avec l'adresse fixe d'un fichier distant, champs dans le viewer (lot 1.14.17)
+
+- **Demande de Klaatou** : figer une zone sur l'adresse d'un fichier distant que le DJ remplace sous le même nom, pour passer un morceau de temps en temps puis reprendre la liste d'attente ; et saisir `sync` et `live` dans le viewer.
+- **Fait** : la clé `live` d'une zone musique accepte l'adresse `http(s)://` d'un fichier (600 caractères au plus), lue et réécrite à l'identique par `core.js` et `gen_tpl.py` (`sync` vaut `first` s'il manque) ; un nom de dossier contenant `:` est maintenant écarté (une adresse ftp ne devient plus un « dossier »). Dans la fenêtre Voix, **Lancer** sans rien taper joue le fichier de la zone : la page du DJ relit la durée du fichier tel qu'il est à cet instant et la donne au serveur ; le champ « Fichier distant » montre l'adresse de la zone et reste utilisable pour un autre fichier ; la page ne cherche pas de dossier live pour une adresse. Viewer : la fiche d'une zone Musique a les champs « Liste commune » (non / dès le premier visiteur / quand le DJ la lance), « Live du DJ : dossier, ou adresse https d'un fichier » et la case « Live : le DJ donne l'adresse du fichier au lancement ». Documents : manuel § 5.20, `REFERENCE_JSON.md`, `PROCEDURES_SIMPLES.md` § 15 (FR et EN).
+- **Essayé** : `tests/live_url_page.py` (adresse conservée par `gen_tpl.py` puis `core.js`, adresse ftp et nom avec `:` écartés, `live: true` inchangé, Lancer sans rien taper chez deux onglets Chromium : durée lue, même position d'horloge, ligne EN DIRECT, pause, fin du fichier et retour de l'attente, aucune erreur de page, champs de l'éditeur présents dans `glb-viewer.html`) ; `audio_dj_page`, `presence_sync*`, `audio_sync_page`, `zone_audio`, `zones_unifiees`, `gui`, `v36_viewer_lang` et les autres tests verts ; `verif_trad` 0 erreur.
+- **Limites** : l'éditeur du viewer n'a été essayé que par la présence de ses champs dans la page (pas de clic dans Edge) ; le fichier distant doit être sur un hébergeur qui laisse la page lire sa durée ; mp3, Windows, Edge non essayés ; exemple `live` du paquet salle-concert non fait.
+
 ### 03/12/2026 : documents de la playlist commune et du live du DJ (lot 1.14.16)
 
 - **Demande de Klaatou** : documenter la playlist commune, le live du DJ, la pause, le fichier distant et l'atténuation ; cinquième lot de cinq (documents seulement, aucun changement de code).

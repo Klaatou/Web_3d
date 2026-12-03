@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.14.15 (03/12/2026)"
-SHELL_VERSION = "1.14.15 (03/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.14.17 (03/12/2026)"
+SHELL_VERSION = "1.14.17 (03/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.14.15 (03/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -776,16 +776,20 @@ def clean_zones(zones, profile, msgs=None):
                 if tk:
                     d["tracks"] = tk
         if t == "audio":   # 1.14.14 : playlist commune : sync "first" (la liste d'attente demarre au premier visiteur) ou "dj" (a la demande du DJ) ; live : dossier de la liste du DJ (qui rend la zone commune) ; ecrits seulement s'ils sont remplis, comme core.js
-            lf = "" if z.get("live") is True else re.sub(r"[\x00-\x1f]", "", str(z.get("live") or "")).replace("\\", "/").strip("/").strip()[:200]
-            lv = lf if lf and ".." not in lf.split("/") else ""
+            ls = z.get("live").strip() if isinstance(z.get("live"), str) else ""
+            lu = ls if ls and len(ls) <= 600 and re.fullmatch(r"https?://[^\s\x00-\x1f]+", ls, re.I) else ""   # 1.14.17 : live : adresse http(s) d'un fichier distant, fixe dans la zone
+            lf = "" if z.get("live") is True or lu else re.sub(r"[\x00-\x1f]", "", str(z.get("live") or "")).replace("\\", "/").strip("/").strip()[:200]
+            lv = lf if lf and ":" not in lf and ".." not in lf.split("/") else ""
             lt = z.get("live") is True   # 1.14.15 : live: true : pas de dossier, le DJ donne l'adresse d'un fichier au lancement
-            if lv:
+            if lu:
+                d["live"] = lu
+            elif lv:
                 d["live"] = lv
             elif lt:
                 d["live"] = True
             if z.get("sync") == "dj":
                 d["sync"] = "dj"
-            elif z.get("sync") is True or z.get("sync") == "first" or lv or lt:
+            elif z.get("sync") is True or z.get("sync") == "first" or lu or lv or lt:
                 d["sync"] = "first"
         if t == "image" and (d.get("folder") or d.get("tracks")):   # 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme core.js
             ev, fd2 = num(z.get("every"), 8, 1, 3600), num(z.get("fade"), 1, 0, 30)
@@ -4613,10 +4617,11 @@ function createViewer(container, cfg0, loader) {
       if (Array.isArray(z.tracks)) { const tk = z.tracks.map(audioName).filter(Boolean).slice(0, 500); if (tk.length) o.tracks = tk; }
     }
     if (type === 'audio') {   // 1.14.14 : playlist commune : sync 'first' (la liste d'attente demarre au premier visiteur) ou 'dj' (elle demarre a la demande du DJ) ; live : dossier de la liste du DJ (qui rend la zone commune) ; ecrits seulement s'ils sont remplis, comme gen_tpl.py
-      const lf = z.live === true ? '' : String(z.live || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200), lv = lf && !lf.split('/').includes('..') ? lf : '';
+      const lu = typeof z.live === 'string' && z.live.trim().length <= 600 && /^https?:\/\/[^\s\u0000-\u001f]+$/i.test(z.live.trim()) ? z.live.trim() : '';   // 1.14.17 : live : adresse http(s) d'un fichier distant, fixe dans la zone (le DJ le remplace sous le meme nom)
+      const lf = z.live === true || lu ? '' : String(z.live || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200), lv = lf && !lf.includes(':') && !lf.split('/').includes('..') ? lf : '';
       const lt = z.live === true;   // 1.14.15 : live: true : pas de dossier, le DJ donne l'adresse d'un fichier au lancement
-      if (lv) o.live = lv; else if (lt) o.live = true;
-      if (z.sync === 'dj') o.sync = 'dj'; else if (z.sync === true || z.sync === 'first' || lv || lt) o.sync = 'first';
+      if (lu) o.live = lu; else if (lv) o.live = lv; else if (lt) o.live = true;
+      if (z.sync === 'dj') o.sync = 'dj'; else if (z.sync === true || z.sync === 'first' || lu || lv || lt) o.sync = 'first';
     }
     if (img && (o.folder || o.tracks)) {   // 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme gen_tpl.py
       const ev = num(z.every, 8, 1, 3600), fd2 = num(z.fade, 1, 0, 30); if (ev !== 8) o.every = ev; if (fd2 !== 1) o.fade = fd2; if (z.shuffle === true) o.shuffle = true;
@@ -6532,7 +6537,7 @@ const MUSIC = (() => {
   const load = z => {
     if (loading === z.id) return;
     loading = z.id; show('page.music.waiting', '');
-    (z.live && z.live !== true ? viewer.audioTracks({ folder: z.live }).then(L => { liveLists.set(z.id, L); }, e => { liveLists.set(z.id, null); console.warn('live: ' + String(e && e.message || e)); }) : Promise.resolve()).then(() => viewer.audioTracks(z)).then(L => { lists.set(z.id, L); }, e => { bad.set(z.id, { key: 'page.music.nolist', cause: String(e && e.message || e) }); }).then(() => { if (loading === z.id) loading = ''; if (cur && cur.id === z.id) refresh(); });
+    (z.live && z.live !== true && !/^https?:\/\//i.test(z.live) ? viewer.audioTracks({ folder: z.live }).then(L => { liveLists.set(z.id, L); }, e => { liveLists.set(z.id, null); console.warn('live: ' + String(e && e.message || e)); }) : Promise.resolve()).then(() => viewer.audioTracks(z)).then(L => { lists.set(z.id, L); }, e => { bad.set(z.id, { key: 'page.music.nolist', cause: String(e && e.message || e) }); }).then(() => { if (loading === z.id) loading = ''; if (cur && cur.id === z.id) refresh(); });
   };
   const syncGo = () => {
     const id = cur.id;
@@ -8142,7 +8147,8 @@ if (C.presenceUrl && C.walk && C.chat) {
   const djStart = async (z, key, list) => {
     if (!key) { toast(tr('page.vc.live.err.nokey')); return; }
     if (list === 'perm') { if (!viewer.syncCmd(z.id, 'perm', 'start', key)) toast(tr('page.vc.live.err.off')); return; }
-    const u = (djUrl.get(z.id) ? djUrl.get(z.id).value : '').trim();
+    const zu = typeof z.live === 'string' && /^https?:\/\//i.test(z.live) ? z.live : '';   // 1.14.17 : adresse fixe dans la zone : le DJ remplace le fichier sous le meme nom puis lance
+    const u = ((djUrl.get(z.id) ? djUrl.get(z.id).value : '').trim() || zu).trim();
     let len = 0, url = '';
     if (u) { if (!/^https?:\/\/\S+$/i.test(u)) { toast(tr('page.vc.live.err.url')); return; } len = await djMeasure(u); if (!len) { toast(tr('page.vc.live.err.nodur')); return; } url = u; }
     else if (z.live === true) { toast(tr('page.vc.live.err.nofolder')); return; }
@@ -8158,7 +8164,7 @@ if (C.presenceUrl && C.walk && C.chat) {
       const lv = viewer.syncState(z.id, 'live'), pm = viewer.syncState(z.id, 'perm');
       if (z.live) {
         bd.append(el('div', tr('page.vc.live.zone', z.label || z.id, tr(lv ? (lv.pause !== undefined ? 'page.vc.live.st.pause' : 'page.vc.live.st.on') : 'page.vc.live.st.off'))));
-        if (!djUrl.has(z.id)) { const u = el('input'); u.type = 'text'; u.placeholder = tr('page.vc.live.url'); u.title = tr('page.vc.live.url.tip'); u.spellcheck = false; djUrl.set(z.id, u); }
+        if (!djUrl.has(z.id)) { const u = el('input'); u.type = 'text'; u.placeholder = typeof z.live === 'string' && /^https?:\/\//i.test(z.live) ? z.live : tr('page.vc.live.url'); u.title = tr('page.vc.live.url.tip'); u.spellcheck = false; djUrl.set(z.id, u); }
         bd.append(djUrl.get(z.id));
         const r = el('div', '', 'vcRow');
         r.append(btn(tr('page.vc.live.start'), () => djStart(z, key(), 'live'), tr('page.vc.live.start.tip')));

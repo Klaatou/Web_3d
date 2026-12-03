@@ -564,6 +564,9 @@ function renderZoneList() {
       d.appendChild(inp(tr('viewer.zf.cone'), 'select', typeof z.cone === 'boolean' ? (z.cone ? 'on' : 'off') : 'auto', v => upd({ cone: v === 'on' ? true : (v === 'off' ? false : undefined) }, true), [['auto', tr('viewer.zf.cone.auto')], ['on', tr('viewer.zf.cone.on')], ['off', tr('viewer.zf.cone.off')]]));   // 1.10.35 : cone par defaut
     } else if (z.type === 'audio') {   // 1.11.4 : musique : dossier des pistes, mise a jour de la liste (playlist.json), essai de 5 s, portee, repere
       d.appendChild(inp(tr('viewer.zf.audio.folder'), 'text', z.folder || '', v => upd({ folder: v })));
+      d.appendChild(inp(tr('viewer.zf.audio.sync'), 'select', z.sync === 'dj' ? 'dj' : (z.sync ? 'first' : 'none'), v => upd({ sync: v === 'none' ? undefined : v }, true), [['none', tr('viewer.zf.audio.sync.none')], ['first', tr('viewer.zf.audio.sync.first')], ['dj', tr('viewer.zf.audio.sync.dj')]]));   // 1.14.17 : playlist commune (liste d'attente)
+      d.appendChild(inp(tr('viewer.zf.audio.live'), 'text', typeof z.live === 'string' ? z.live : '', v => upd({ live: v.trim() || undefined }, true)));   // 1.14.17 : live du DJ : dossier ou adresse http(s) d'un fichier
+      d.appendChild(inp(tr('viewer.zf.audio.livefree'), 'checkbox', z.live === true, v => upd({ live: v ? true : undefined }, true)));   // 1.14.17 : live sans dossier ni adresse fixe
       const bl = document.createElement('button'); bl.className = 'wide'; bl.textContent = tr('viewer.zf.audio.list'); bl.onclick = () => updateAudioList(z); d.appendChild(bl);
       const bt3 = document.createElement('button'); bt3.className = 'wide'; bt3.textContent = tr('viewer.zf.audio.try'); bt3.onclick = () => audioTry(z); d.appendChild(bt3);
       d.appendChild(inp(tr('viewer.zf.r.audio'), 'number', z.radius, v => upd({ radius: v }, true)));
