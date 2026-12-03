@@ -180,6 +180,29 @@ try:
         return pr.returncode, s
     code7, s7 = asyncio.run(avec_arret())
     rapport(code7 == 0 and "le DJ a arrete" in s7 and len([1 for tt, m in recu5 if m.get("url")]) == 1, "le DJ arrete : la regie s'arrete sans lancer la suite", (code7, s7, len(recu5)))
+    # 7. le live du DJ est mis de cote pendant la regie et revient en pause a sa position ; --remplacer : il ne revient pas
+    for remplacer in (False, True):
+        recu6 = []
+        async def avec_dj_dessous():
+            tache = asyncio.ensure_future(ecoute(port, 7.0, recu6))
+            await asyncio.sleep(0.3)
+            await dj(port, [(0.0, "start")])      # le live du DJ (dossier) : sans len ici, 12 h
+            await asyncio.sleep(1.0)
+            pr = regie(["--server", f"ws://127.0.0.1:{port}", "--room", SALON, "--zone", "scene", "--dir", d, "--publish", tmp / "site8", "--url-base", base, "--key", CLE, "--from", "3", "--overlap", "0.3"] + (["--remplacer"] if remplacer else []))
+            s = await asyncio.get_event_loop().run_in_executor(None, lambda: pr.communicate(timeout=30)[0])
+            await asyncio.sleep(0.5)
+            await tache
+            return pr.returncode, s
+        code8, s8 = asyncio.run(avec_dj_dessous())
+        msgs = [m for tt, m in recu6]
+        dj_msg = msgs[0] if msgs else {}
+        fin = msgs[-1] if msgs else {}
+        if remplacer:
+            rapport(code8 == 0 and fin.get("off") is True, "--remplacer : a la fin de la regie, le live est eteint (le live du DJ ne revient pas)", (code8, fin, s8))
+        else:
+            rapport(code8 == 0 and "url" not in fin and fin.get("t0") == dj_msg.get("t0") and fin.get("pause") is not None and fin["pause"] > 0.8, "a la fin de la regie, le live du DJ revient en pause a sa position", (code8, dj_msg, fin, s8))
+        asyncio.run(dj(port, [(0.0, "stop")]))
+        time.sleep(0.5)
 finally:
     time.sleep(0.3)
     proc.kill()

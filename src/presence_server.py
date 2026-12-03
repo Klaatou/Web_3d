@@ -1547,7 +1547,10 @@ def sync_list(room, now):
     if not d:
         return []
     for k in [k for k, e in d.items() if e["end"] and not e.get("paused") and now > e["end"]]:
-        del d[k]
+        if d[k].get("under"):      # 1.14.19 : une insertion (regie) finie : le live mis de cote revient, en pause, a sa position
+            d[k] = d[k]["under"]
+        else:
+            del d[k]
     if not d:
         SYNC.pop(room, None)
         return []
@@ -1575,13 +1578,15 @@ async def sync_request(peer, room, m):
     (re)demarrent ou arretent la liste ; tout le salon, spectateurs compris, recoit {t:'sync', zone, list, t0, now} ou {..., off:true} ;
     len : duree totale annoncee d'un live (secondes) ; erreurs {t:'syncerr', zone, why} : key, rate, full ; la cle n'est jamais journalisee ;
     1.14.15 : start d'un live avec url (fichier http(s) distant, len obligatoire : sa duree) ; pause / resume d'un live (cle du salon) : l'etat porte pause (secondes
-    ecoulees) tant qu'il est en pause, a la reprise t0 est decale de la duree de la pause ; erreurs url, len (start) et none (pas de live a mettre en pause)"""
+    ecoulees) tant qu'il est en pause, a la reprise t0 est decale de la duree de la pause ; erreurs url, len (start) et none (pas de live a mettre en pause) ;
+    1.14.19 : start avec over:true (insertion, par exemple la regie) : le live en cours est mis de cote, fige a sa position ; restore (cle du salon) le remet, en pause ;
+    un live insere qui finit seul (duree ecoulee) le remet aussi ; stop efface tout"""
     now_m = time.monotonic()
     if now_m - peer.sync_t < 0.2:
         return
     peer.sync_t = now_m
     zone, lst, op = clean_text(m.get("zone"), 64), m.get("list"), m.get("op")
-    if not zone or lst not in ("perm", "live") or op not in ("get", "start", "stop", "pause", "resume"):
+    if not zone or lst not in ("perm", "live") or op not in ("get", "start", "stop", "pause", "resume", "restore"):
         return
     ws, now, k = peer.ws, time.time(), (zone, lst)
     c = m.get("c")
@@ -1630,9 +1635,39 @@ async def sync_request(peer, room, m):
         e = {"t0": now, "end": now + ln if lst == "live" else 0}
         if url:
             e["url"], e["len"], e["v"] = url, ln, round(now, 3)      # v : version du fichier (ne bouge pas a une reprise)
+        old = d.get(k)
+        if lst == "live" and m.get("over") is True:      # 1.14.19 : insertion (regie) : le live en cours est mis de cote, fige a sa position ; il revient avec « restore »
+            e["over"] = True
+            if not old:
+                pass
+            elif old.get("over"):
+                if old.get("under"):
+                    e["under"] = old["under"]      # une insertion remplace la precedente : ce qui etait dessous reste dessous
+            else:
+                if not old.get("paused"):
+                    old["paused"] = now
+                e["under"] = old
         SYNC.setdefault(room, {})[k] = e
         msg = dict({"t": "sync", "zone": zone, "list": lst, "now": round(now, 3)}, **sync_fields(e))
         log(_tr("py.presence.ev.sync"), room, peer.who(), _tr("py.presence.sync.start", zone, lst))
+    elif op == "restore":      # 1.14.19 : fin d'une insertion : le live mis de cote revient en pause a sa position (le DJ clique Reprendre) ; sans insertion, l'etat courant est simplement redit
+        e = d.get(k)
+        if lst != "live" or e is None:
+            await send_safe(ws, json.dumps({"t": "syncerr", "zone": zone, "why": "none"}))
+            return
+        if e.get("over"):
+            if e.get("under"):
+                e = d[k] = e["under"]
+            else:
+                del d[k]
+                e = None
+        if e is None:
+            if not SYNC.get(room):
+                SYNC.pop(room, None)
+            msg = {"t": "sync", "zone": zone, "list": lst, "off": True, "now": round(now, 3)}
+        else:
+            msg = dict({"t": "sync", "zone": zone, "list": lst, "now": round(now, 3)}, **sync_fields(e))
+        log(_tr("py.presence.ev.sync"), room, peer.who(), _tr("py.presence.sync.restore", zone, lst))
     elif op in ("pause", "resume"):      # 1.14.15 : pause du live : l'horloge s'arrete (position envoyee), a la reprise t0 est decale de la duree de la pause
         e = d.get(k)
         if lst != "live" or e is None:

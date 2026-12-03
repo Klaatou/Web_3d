@@ -102,12 +102,72 @@ async def essai(port):
     return res
 
 
+async def essai_over(port):
+    """1.14.19 : insertion (over) et restore"""
+    res = []
+    a, _ = await entrer(port, "Alice", "a")
+    s, _ = await entrer(port, "Spec", "s", spectateur=True)
+    async def vider_s():
+        await asyncio.sleep(0.25)
+        while await recv_ts(s, ("sync", "syncerr"), 0.02):
+            pass
+    L = await cmd(a, zone="o", list="live", op="start", key=CLE, len=60)
+    await asyncio.sleep(1.0)
+    await vider_s()
+    r = await cmd(a, zone="o", list="live", op="start", key=CLE, len=30, url="http://x.test/r1.wav", over=True)
+    r2 = await recv_ts(s, ("sync",), 1.0)
+    res.append((r and r.get("url") == "http://x.test/r1.wav" and "pause" not in r and r2 and r2.get("url") == r["url"], "start over : l'insertion joue, tout le salon la recoit", (r, r2)))
+    await vider_s()
+    r = await cmd(a, zone="o", list="live", op="start", key=CLE, len=30, url="http://x.test/r2.wav", over=True)
+    res.append((r and r.get("url") == "http://x.test/r2.wav", "une seconde insertion remplace la premiere", r))
+    await vider_s()
+    r = await cmd(a, zone="o", list="live", op="restore", key=CLE)
+    r2 = await recv_ts(s, ("sync",), 1.0)
+    res.append((r and "url" not in r and r.get("t0") == L["t0"] and r.get("pause") is not None and 0.8 < r["pause"] < 3.0 and r2 and r2.get("pause") == r["pause"], "restore : le live du DJ revient en pause a sa position (t0 inchange)", (L, r, r2)))
+    g = await cmd(s, zone="o", list="live", op="get")
+    res.append((g and g.get("t0") == L["t0"] and g.get("pause") == r["pause"], "get apres restore : meme etat", g))
+    r = await cmd(a, zone="o", list="live", op="resume", key=CLE)
+    res.append((r and "pause" not in r and r["t0"] > L["t0"], "Reprendre : repart de la position gardee", r))
+    # insertion qui finit seule
+    await cmd(a, zone="p", list="live", op="start", key=CLE, len=60)
+    await cmd(a, zone="p", list="live", op="start", key=CLE, len=1, url="http://x.test/c.wav", over=True)
+    await asyncio.sleep(1.5)
+    g = await cmd(s, zone="p", list="live", op="get")
+    res.append((g and "url" not in g and g.get("pause") is not None, "une insertion finie seule : le live du DJ revient en pause", g))
+    # stop efface tout
+    await cmd(a, zone="q", list="live", op="start", key=CLE, len=60)
+    await cmd(a, zone="q", list="live", op="start", key=CLE, len=30, url="http://x.test/d.wav", over=True)
+    r = await cmd(a, zone="q", list="live", op="stop", key=CLE)
+    g = await cmd(s, zone="q", list="live", op="get")
+    r3 = await cmd(a, zone="q", list="live", op="restore", key=CLE)
+    res.append((r and r.get("off") and g and g.get("off") is True and r3 and r3.get("why") == "none", "stop efface aussi ce qui etait mis de cote ; restore ensuite : none", (r, g, r3)))
+    # insertion sans live dessous : restore = off
+    await cmd(a, zone="r", list="live", op="start", key=CLE, len=30, url="http://x.test/e.wav", over=True)
+    r = await cmd(a, zone="r", list="live", op="restore", key=CLE)
+    res.append((r and r.get("off") is True, "insertion sans live dessous : restore eteint", r))
+    # restore sur un live ordinaire : rediffuse l'etat, ne change rien
+    L2 = await cmd(a, zone="u", list="live", op="start", key=CLE, len=60)
+    r = await cmd(a, zone="u", list="live", op="restore", key=CLE)
+    res.append((r and r.get("t0") == L2["t0"] and "pause" not in r, "restore sur un live ordinaire : etat rediffuse, inchange", r))
+    r = await cmd(a, zone="u", list="perm", op="restore", key=CLE)
+    res.append((r and r.get("why") == "none", "restore sur la liste permanente : none", r))
+    r = await cmd(a, zone="u", list="live", op="restore", key=MAUVAISE)
+    res.append((r and r.get("why") == "key", "restore avec une mauvaise cle : key", r))
+    for w in (a, s):
+        await w.close()
+    return res
+
+
+
 cles = tmp / "cles_dj.json"
 h = hashlib.sha256((SEL + CLE.replace("-", "")).encode()).hexdigest()
 cles.write_text(json.dumps({"rooms": {SALON: {"salt": SEL, "hash": h, "added": 0}}}), encoding="utf-8")
 proc, port = lancer_presence("--lang", "fr", "--max-per-ip", "50", "--chat-gap", "0.05", "--visits-keys", str(cles))
 try:
     for ok, nom, det in asyncio.run(essai(port)):
+        rapport(bool(ok), nom, "" if ok else det)
+    time.sleep(1.0)      # limite de cles refusees : on laisse passer la fenetre avant la suite
+    for ok, nom, det in asyncio.run(essai_over(port)):
         rapport(bool(ok), nom, "" if ok else det)
 finally:
     time.sleep(0.3)

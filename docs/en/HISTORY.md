@@ -435,6 +435,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.16: documents for the shared playlist and the DJ's live (manual § 5.20 and § 10.28, `REFERENCE_JSON`, "a live in three steps" procedure, index); no code change |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.17: DJ live with a remote file's fixed address (`live: "https://…"`), "Shared list" and "DJ live" fields in the viewer, `live_url_page` test |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.18: DJ control desk `tools/regie.py` (chains the tracks of a local folder as a zone's live, alternating dj-a / dj-b copy, `regie` test) |
+| 03/12/2026 |  | after 1.14.0 | Batch 1.14.19: the control desk sets the DJ's live aside (`over`) and puts it back in pause (`restore`), `--remplacer` option |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

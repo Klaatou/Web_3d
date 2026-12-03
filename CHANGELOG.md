@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: the control desk sets the DJ's live aside and puts it back in pause (batch 1.14.19)
+
+- **Request from Klaatou**: a single live zone on a folder; the control desk playing tracks behaves like a pause of the DJ's list, which then comes back "like after a pause to speak into the mic".
+- **Done**: the presence server accepts `over:true` when starting a live (the running live is frozen in pause and kept in the entry, `under`) and the `restore` operation (puts the live underneath back in pause at its position, or stops if there was nothing); an insertion's expiry also brings the live underneath back. `tools/regie.py` starts its tracks as an insertion, sends `restore` at the end and on Ctrl+C; `--remplacer` keeps the old behaviour (stop at the end). Two console texts added (FR/EN). Manual (§ 5.20, § 10.28) and simple procedures (FR/EN) updated.
+- **Tried**: `tests/presence_sync_dj.py` (27 checks including 11 for the insertion: set aside, `restore`, expiry, double insertion, errors), `tests/regie.py` (scenario 7: the DJ's live comes back in pause at its position; with `--remplacer` it is stopped), full regression suite (v37: known flicker, green on the second run).
+- **Limits**: the return in pause was not tried end to end in a real browser with the desk; Windows, mp3, remote host not tried; if the DJ clicks Stop during the desk, everything is cleared (the live underneath too); no "Next" button (the DJ resumes at the exact position).
+
 ### 03/12/2026: DJ control desk, chaining the tracks of a local folder (batch 1.14.18)
 
 - **Klaatou's request**: a small application that chains the tracks of a local folder as the live of a zone, alternating two files, without the DJ clicking for each track; tests are done with a simple file copy into the site folder.

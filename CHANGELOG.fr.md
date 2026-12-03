@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : la régie met le live du DJ de côté et le remet en pause (lot 1.14.19)
+
+- **Demande de Klaatou** : une seule zone live sur un dossier ; la régie qui passe des morceaux se comporte comme une pause de la liste du DJ, qui revient ensuite « comme après une pause pour parler au micro ».
+- **Fait** : le serveur de présence accepte `over:true` au lancement d'un live (le live en cours est figé en pause et gardé dans l'entrée, `under`) et l'opération `restore` (remet le live de dessous en pause à sa position, ou éteint s'il n'y avait rien) ; l'expiration d'une insertion fait aussi revenir le live de dessous. `tools/regie.py` lance ses morceaux en insertion, envoie `restore` à la fin et à Ctrl+C ; `--remplacer` garde l'ancien comportement (arrêt à la fin). Deux textes de console ajoutés (FR/EN). Manuel (§ 5.20, § 10.28) et procédures simples (FR/EN) mis à jour.
+- **Essayé** : `tests/presence_sync_dj.py` (27 vérifications dont 11 pour l'insertion : mise de côté, `restore`, expiration, double insertion, erreurs), `tests/regie.py` (scénario 7 : le live du DJ revient en pause à sa position ; avec `--remplacer` il est éteint), suite de régression complète (v37 : clignotement connu, vert au second passage).
+- **Limites** : le retour en pause n'a pas été essayé de bout en bout dans un vrai navigateur avec la régie ; Windows, mp3, hébergeur distant non essayés ; si le DJ clique Arrêter pendant la régie, tout est effacé (le live de dessous aussi) ; pas de bouton « Suivant » (le DJ reprend à la position exacte).
+
 ### 03/12/2026 : régie du DJ, enchaînement de morceaux d'un dossier local (lot 1.14.18)
 
 - **Demande de Klaatou** : une petite application qui enchaîne les morceaux d'un dossier local comme live d'une zone, en alternant deux fichiers, sans que le DJ clique à chaque morceau ; les essais se font avec une simple copie de fichier dans le dossier du site.

@@ -5,7 +5,9 @@ Pour chaque morceau, dans l'ordre alphabetique (nombres compris comme des nombre
   1. copie le fichier dans le dossier du site (--publish), sous un nom qui alterne : dj-a.mp3, dj-b.mp3, dj-a.mp3... (un fichier n'est jamais remplace pendant qu'on le joue) ;
   2. dit au serveur de presence (message sync, avec la cle du salon) de lancer le live de la zone, avec l'adresse du fichier (--url-base) et sa duree (lue dans le fichier) ;
   3. attend la fin du morceau, moins --overlap secondes (1 par defaut : le suivant demarre un peu avant la fin, pour limiter le trou), et passe au suivant.
-Le dernier morceau fini, le live s'eteint seul et la liste d'attente de la zone reprend. Ctrl+C arrete le live (message stop) et quitte.
+Le live du DJ (dossier de la zone) en cours est mis de cote, fige a sa position, quand la regie lance son premier morceau (option « over » du message sync) ; la regie finie
+(ou Ctrl+C), il revient en pause a la meme position (message restore) : le DJ clique Reprendre. S'il n'y avait pas de live, la liste d'attente de la zone reprend. --remplacer : l'ancien comportement
+(le live du DJ est remplace, il ne revient pas). Si le DJ clique Arreter, tout s'arrete, y compris ce qui etait mis de cote.
 
 La zone doit etre une zone musique avec "live": true (le DJ donne l'adresse : ici, c'est la regie) ; la page qui joue doit etre servie en https si le fichier l'est.
 La voix du DJ (mode orateur) se fait a part, dans la fenetre Voix de la page ; la regie n'y touche pas.
@@ -96,7 +98,7 @@ async def ordre(ws, args, cle, op, **extra):
             break
         if m.get("t") == "syncerr" and m.get("zone") == args.zone:
             return False, m.get("why", "?")
-        if m.get("t") == "sync" and m.get("zone") == args.zone and m.get("list") == "live" and (op == "stop") == bool(m.get("off")):
+        if m.get("t") == "sync" and m.get("zone") == args.zone and m.get("list") == "live" and (op == "restore" or (op == "stop") == bool(m.get("off"))):
             return True, m
     return False, "pas de reponse"
 
@@ -134,7 +136,7 @@ async def attendre(ws, args, rep, recouvrement):
 
 async def jouer(args, morceaux, cle):
     ws = await connecter(args)
-    ordre_fin = False
+    ordre_fin = fini = False
     try:
         i = args.from_n - 1
         while True:
@@ -149,7 +151,7 @@ async def jouer(args, morceaux, cle):
             if ws.close_code is not None:      # connexion perdue : on se reconnecte avant le morceau
                 ws = await connecter(args)
             debut = time.monotonic()
-            ok, rep = await ordre(ws, args, cle, "start", len=duree, url=url)
+            ok, rep = await ordre(ws, args, cle, "start", len=duree, url=url, **({} if args.remplacer else {"over": True}))
             if not ok:
                 print("[ERREUR] le serveur refuse le lancement : " + str(rep) + (" (cle du salon refusee)" if rep == "key" else ""))
                 return 1
@@ -164,15 +166,16 @@ async def jouer(args, morceaux, cle):
             i += 1
             if i >= len(morceaux) and not args.loop:
                 break
-        print("[fin] dernier morceau fini : la liste d'attente reprend")
+        fini = True
+        print("[fin] dernier morceau fini : " + ("la liste d'attente reprend" if args.remplacer else "le live du DJ revient en pause (Reprendre), sinon la liste d'attente reprend"))
         return 0
     except asyncio.CancelledError:
         ordre_fin = True
         raise
     finally:
-        if ordre_fin and ws.close_code is None:
+        if (ordre_fin or fini) and ws.close_code is None:
             try:
-                await ordre(ws, args, cle, "stop")
+                await ordre(ws, args, cle, "stop" if args.remplacer else "restore")
             except Exception:
                 pass
         await ws.close()
@@ -189,6 +192,7 @@ def main(argv=None):
     ap.add_argument("--key", default="", help="cle du salon (sinon WEB3D_KEY, sinon demandee)")
     ap.add_argument("--overlap", type=float, default=1.0)
     ap.add_argument("--loop", action="store_true")
+    ap.add_argument("--remplacer", action="store_true", help="remplace le live du DJ au lieu de le mettre de cote (il ne reviendra pas)")
     ap.add_argument("--from", dest="from_n", type=int, default=1)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)

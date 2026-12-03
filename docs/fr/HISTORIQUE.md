@@ -435,6 +435,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.16 : documents de la playlist commune et du live du DJ (manuel § 5.20 et § 10.28, `REFERENCE_JSON`, procédure « un live en trois étapes », index) ; aucun changement de code |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.17 : live du DJ avec l'adresse fixe d'un fichier distant (`live: "https://…"`), champs « Liste commune » et « Live du DJ » dans le viewer, test `live_url_page` |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.18 : régie du DJ `tools/regie.py` (enchaîne les morceaux d'un dossier local comme live d'une zone, copie alternée dj-a / dj-b, test `regie`) |
+| 03/12/2026 |  | après 1.14.0 | Lot 1.14.19 : la régie met le live du DJ de côté (`over`) et le remet en pause (`restore`), option `--remplacer` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`
