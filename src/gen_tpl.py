@@ -692,13 +692,16 @@ def clean_zones(zones, profile, msgs=None):
                 if tk:
                     d["tracks"] = tk
         if t == "audio":   # 1.14.14 : playlist commune : sync "first" (la liste d'attente demarre au premier visiteur) ou "dj" (a la demande du DJ) ; live : dossier de la liste du DJ (qui rend la zone commune) ; ecrits seulement s'ils sont remplis, comme core.js
-            lf = re.sub(r"[\x00-\x1f]", "", str(z.get("live") or "")).replace("\\", "/").strip("/").strip()[:200]
+            lf = "" if z.get("live") is True else re.sub(r"[\x00-\x1f]", "", str(z.get("live") or "")).replace("\\", "/").strip("/").strip()[:200]
             lv = lf if lf and ".." not in lf.split("/") else ""
+            lt = z.get("live") is True   # 1.14.15 : live: true : pas de dossier, le DJ donne l'adresse d'un fichier au lancement
             if lv:
                 d["live"] = lv
+            elif lt:
+                d["live"] = True
             if z.get("sync") == "dj":
                 d["sync"] = "dj"
-            elif z.get("sync") is True or z.get("sync") == "first" or lv:
+            elif z.get("sync") is True or z.get("sync") == "first" or lv or lt:
                 d["sync"] = "first"
         if t == "image" and (d.get("folder") or d.get("tracks")):   # 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme core.js
             ev, fd2 = num(z.get("every"), 8, 1, 3600), num(z.get("fade"), 1, 0, 30)

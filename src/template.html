@@ -971,19 +971,26 @@ const MUSIC = (() => {
     return L.join('\n');
   };
   const show = (key, extra) => { shown = key; musicTxt(key ? tr(key === 'page.music.playing' && curList === 'live' && isSynced() ? 'page.music.live' : key, label(), extra !== undefined ? extra : (tracks[idx] ? tracks[idx].name : '')) : '', (key === 'page.music.playing' || key === 'page.music.waiting' || key === 'page.music.far' || key === 'page.music.lost' || key === 'page.music.muted') && cur ? distTxt(cur, dist, Math.round(gain * 100)) : '', key === 'page.music.far', cur ? tr('page.tip.dist.span.mus', Math.round(lvl() * 100), Math.round(gain * 100), VIS.srcVolume) : ''); musicTip(tip()); };   // la ligne « Musique »
-  const lvl = () => VIS.sounds && VIS.music && !lost && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, gain * VIS.srcVolume / 100)) : 0;
+  let duck = false;   // 1.14.15 : l'orateur parle : la musique descend a 30 %
+  const lvl = () => VIS.sounds && VIS.music && !lost && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, gain * VIS.srcVolume / 100 * (duck ? 0.3 : 1))) : 0;
   // 1.14.14 : playlist commune (zone avec sync ou live) : la position se calcule d'apres l'heure du serveur et l'heure de depart de la liste (presence_server.py, message sync) ;
   // liste d'attente : en boucle depuis son depart ; live du DJ : une fois, il passe devant l'attente et devant les autres sources de sa zone, puis l'attente reprend la ou elle en est (calcul d'horloge, pas de memoire)
   const durOk = L => !!(L && L.length && L.every(t => t.dur));
   const syncMode = () => cur && cur.sync ? viewer.syncMode() : 'off';
   const isSynced = () => !!(cur && cur.sync && viewer.syncMode() === 'on' && durOk(lists.get(cur.id)));
   const pick = (list, L, el) => { let i = 0; while (i < L.length - 1 && el >= L[i].dur) { el -= L[i].dur; i++; } return { list, L, i, off: el }; };
+  const urlCache = new Map();   // 1.14.15 : live par fichier distant : une seule piste, la meme liste tant que l'adresse, la version et la duree ne changent pas (la pause et la reprise ne la changent pas)
+  const urlTracks = (id, lv) => {
+    const k = lv.url + '|' + lv.v + '|' + lv.len; let c = urlCache.get(id);
+    if (!c || c.k !== k) { c = { k, L: [{ name: decodeURIComponent((lv.url.split('?')[0].split('/').pop() || 'live')).slice(0, 80), dur: lv.len, url: lv.url + (lv.url.includes('?') ? '&' : '?') + 'v=' + (lv.v || '') }] }; urlCache.set(id, c); }
+    return c.L;
+  };
   const place = () => {
     const id = cur.id, now = viewer.syncNow(); if (now === null) return null;
-    const lv = cur.live ? viewer.syncState(id, 'live') : null, LL = lv ? liveLists.get(id) : null;
+    const lv = cur.live ? viewer.syncState(id, 'live') : null, LL = lv ? (lv.url ? urlTracks(id, lv) : liveLists.get(id)) : null;
     if (lv && durOk(LL)) {
-      const tot = LL.reduce((s, t) => s + t.dur, 0), el = now - lv.t0;
-      if (el < tot) return pick('live', LL, Math.max(0, el));
+      const tot = LL.reduce((s, t) => s + t.dur, 0), el = lv.pause !== undefined ? lv.pause : now - lv.t0;
+      if (el < tot) { const w = pick('live', LL, Math.max(0, el)); w.paused = lv.pause !== undefined; return w; }
       viewer.syncDrop(id, 'live'); setTimeout(audioArbitre, 0);   // le live est fini : l'attente reprend, et les autres sources aussi (l'arbitrage est refait)
     }
     const pm = viewer.syncState(id, 'perm'), L = lists.get(id);
@@ -1020,7 +1027,7 @@ const MUSIC = (() => {
   const load = z => {
     if (loading === z.id) return;
     loading = z.id; show('page.music.waiting', '');
-    (z.live ? viewer.audioTracks({ folder: z.live }).then(L => { liveLists.set(z.id, L); }, e => { liveLists.set(z.id, null); console.warn('live: ' + String(e && e.message || e)); }) : Promise.resolve()).then(() => viewer.audioTracks(z)).then(L => { lists.set(z.id, L); }, e => { bad.set(z.id, { key: 'page.music.nolist', cause: String(e && e.message || e) }); }).then(() => { if (loading === z.id) loading = ''; if (cur && cur.id === z.id) refresh(); });
+    (z.live && z.live !== true ? viewer.audioTracks({ folder: z.live }).then(L => { liveLists.set(z.id, L); }, e => { liveLists.set(z.id, null); console.warn('live: ' + String(e && e.message || e)); }) : Promise.resolve()).then(() => viewer.audioTracks(z)).then(L => { lists.set(z.id, L); }, e => { bad.set(z.id, { key: 'page.music.nolist', cause: String(e && e.message || e) }); }).then(() => { if (loading === z.id) loading = ''; if (cur && cur.id === z.id) refresh(); });
   };
   const syncGo = () => {
     const id = cur.id;
@@ -1031,6 +1038,7 @@ const MUSIC = (() => {
     const t = tracks[idx], el = ensure(); el.volume = lvl(); el.loop = false;
     if (loaded !== t.url) { stop(); loaded = t.url; el.src = t.url; seekTo = w.off; }
     else if (Math.abs(el.currentTime - w.off) > 1.2) { try { el.currentTime = w.off; } catch (_) {} }
+    if (w.paused) { el.pause(); show('page.music.livepause'); return; }   // 1.14.15 : live en pause (le DJ parle) : la position est gelee, les autres sources restent coupees
     if (!el.paused) { show('page.music.playing'); return; }
     if (!SND.acted()) { show('page.music.click'); return; }
     show('page.music.waiting');
@@ -1062,7 +1070,7 @@ const MUSIC = (() => {
   };
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { if (cur && (!a || a.paused)) refresh(); }, true);   // apres la première action : la piste démarre
   return { set(z, g, d, o, l) { const ch = !cur !== !z || (z && cur && z.id !== cur.id), back = !ch && out && !o; if ((ch || back) && cur) bad.delete(cur.id); cur = z; gain = g; dist = d || 0; const oc = out !== !!o, lc = lost !== !!l; out = !!o; lost = !!l; if (ch) { tracks = []; fails = 0; waitT = 0; lastGet = 0; refresh(); } else if (oc || lc) refresh(); else { if (a && loaded && !a.paused) a.volume = lvl(); if (shown === 'page.music.playing' || shown === 'page.music.waiting' || shown === 'page.music.far') show(shown); musicTip(tip()); } },
-    refresh, next, prev, synced: isSynced, time: () => (a && loaded ? a.currentTime : 0), liveOn: () => !!(cur && cur.live && viewer.syncMode() === 'on' && (() => { const w = place(); return !!w && w.list === 'live'; })()), playing: () => !!(a && loaded && !a.paused), level: () => (a && loaded ? a.volume : 0), track: () => (tracks[idx] ? tracks[idx].name : ''), trackIndex: () => idx, count: () => tracks.length };   // 1.11.14 : next exposé (arrête le morceau courant et passe à l'index suivant de la playlist) ; count (nombre de pistes, pour le bouton « ⏭ »)
+    refresh, next, prev, duck: on => { duck = !!on; if (a && loaded && !a.paused) a.volume = lvl(); }, synced: isSynced, time: () => (a && loaded ? a.currentTime : 0), liveOn: () => !!(cur && cur.live && viewer.syncMode() === 'on' && (() => { const w = place(); return !!w && w.list === 'live'; })()), playing: () => !!(a && loaded && !a.paused), level: () => (a && loaded ? a.volume : 0), track: () => (tracks[idx] ? tracks[idx].name : ''), trackIndex: () => idx, count: () => tracks.length };   // 1.11.14 : next exposé (arrête le morceau courant et passe à l'index suivant de la playlist) ; count (nombre de pistes, pour le bouton « ⏭ »)
 })();
 // une seule source a la fois (1.12.21 : radio, musique et ecran video) : cocher l'une decoche les autres ; la source choisie par le visiteur (SRC.pref : flux, piste, clic sur un ecran) passe devant tant que sa zone est a portee ;
 // sinon, parmi les sources cochees a portee (toutes si aucune ou toutes sont cochees), la plus proche EN METRES parle (1.12.25 : le gain comparait des portees differentes), la radio puis la musique puis la video en cas d'egalite ;
@@ -1091,7 +1099,7 @@ const audioArbitre = () => {
 };
 const srcPref = k => { const y = srcFrameOn(); if (y && document.querySelector('#frameWin iframe[data-stream]')) zoneFrameClose();   /* 1.13.59 : un geste sur une source ferme la fenetre qui joue un flux (elle ne peut pas etre arretee : elle jouerait avec la page) */ SRC.yt = false; SRC.pref = k; if (!VIS[k]) { srcSetFlag(k, true); visSave(); } audioArbitre(); if (y) srcRefresh(); };   // 1.12.22 : un geste sur une source reprend la main sur la fenetre YouTube (la page ne peut pas arreter le lecteur : il continue)   // un geste du visiteur sur une source (choix d'un flux, piste suivante, clic sur un ecran) la rend prioritaire
 srcRefresh = () => { RADIO.refresh(); MUSIC.refresh(); };
-if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } }; viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
+if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onSyncErr = e => toast(tr('page.vc.live.err.' + (['key', 'rate', 'full', 'none', 'url', 'len'].includes(e.why) ? e.why : 'off'))); viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
 viewer.onVideoTalk = (z, g, d) => { if (z && (!vZ || vZ.id !== z.id)) SRC.pref = null; vZ = z; vG = g; vD = d || 0; audioArbitre(); };   // 1.12.21 : l'ecran a son le plus proche (core.js) entre dans l'arbitrage
 // 1.13.68 : petites parentheses au-dessus de la zone dont on entend reellement la source (flux ou piste qui joue, volume > 0) ; --no-pulse les retire
 if (C.walk && C.pulse !== false) { let heard = ''; setInterval(() => { const w = SRC.win, z = w === 'radio' && RADIO.playing() && RADIO.level() > 0 ? rZ : w === 'music' && MUSIC.playing() && MUSIC.level() > 0 ? mZ : null, id = z ? z.id : ''; if (id !== heard) { heard = id; viewer.setHeard(id); } }, 300); }
@@ -2557,11 +2565,11 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!vw || vw.w.hidden) return;
     const i = viewer.voiceInfo(), bd = vw.bd; vInfoNow = i;
     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;   // ne pas casser la saisie de la cle ni le curseur de volume ; une case cochee ne bloque pas le redessin (1.13.26 : le bouton Parler restait clair avec « Micro ouvert en continu »)
-    const pr = viewer.getPresence().peers, sig = JSON.stringify([i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
+    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
     if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
     vSig = sig;
     bd.textContent = '';
-    if (!i.ok && !i.on) { bd.append(el('div', tr('page.vc.off'))); return; }
+    if (!i.ok && !i.on) { bd.append(el('div', tr('page.vc.off'))); djBlock(bd, true); return; }
     bd.append(el('div', i.on ? tr(i.mic ? 'page.vc.on.mic' : 'page.vc.on.listen') : tr('page.vc.off.idle')));
     const r1 = el('div', '', 'vcRow');
     if (!i.on) { r1.append(btn(tr('page.vc.start'), () => doStart(true), tr('page.vc.start.tip')), btn(tr('page.vc.listen'), () => doStart(false), tr('page.vc.listen.tip'))); }
@@ -2620,10 +2628,54 @@ if (C.presenceUrl && C.walk && C.chat) {
       bd.append(el('div', tr('page.vc.sp.tip'), 'vcTip'));
       for (const p of others) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name), btn(tr('page.vc.sp.give'), () => { vkSet(kin.value.trim()); if (!viewer.voiceSpeaker(kin.value.trim(), p.id)) toast(tr('page.vc.err.off')); }, tr('page.vc.sp.give.tip', p.name))); bd.append(r); }
     }
+    djBlock(bd, false);      // 1.14.15 : playlist live du DJ, apres le mode orateur (meme champ de cle)
   };
+  // 1.14.15 : « Playlist live » (DJ) : une ligne par zone musique avec un live (cle live) ou une attente a la demande du DJ (sync "dj") ; meme cle de salon que le mode orateur
+  const djUrl = new Map();
+  const djMeasure = url => new Promise(res => { const m = new Audio(); m.preload = 'metadata'; let fin = false; const done = v => { if (fin) return; fin = true; m.removeAttribute('src'); m.load(); res(v); }; m.onloadedmetadata = () => done(isFinite(m.duration) && m.duration > 0 ? m.duration : 0); m.onerror = () => done(0); setTimeout(() => done(0), 15000); m.src = url; });
+  const djZones = () => viewer.getZones().filter(z => z.type === 'audio' && (z.live || z.sync === 'dj'));
+  const djStart = async (z, key, list) => {
+    if (!key) { toast(tr('page.vc.live.err.nokey')); return; }
+    if (list === 'perm') { if (!viewer.syncCmd(z.id, 'perm', 'start', key)) toast(tr('page.vc.live.err.off')); return; }
+    const u = (djUrl.get(z.id) ? djUrl.get(z.id).value : '').trim();
+    let len = 0, url = '';
+    if (u) { if (!/^https?:\/\/\S+$/i.test(u)) { toast(tr('page.vc.live.err.url')); return; } len = await djMeasure(u); if (!len) { toast(tr('page.vc.live.err.nodur')); return; } url = u; }
+    else if (z.live === true) { toast(tr('page.vc.live.err.nofolder')); return; }
+    else { try { const L = await viewer.audioTracks({ folder: z.live }); if (L.every(t => t.dur)) len = L.reduce((s, t) => s + t.dur, 0); else toast(tr('page.vc.live.err.nodurs')); } catch (e) { toast(tr('page.music.nolist', z.label || z.id, String(e && e.message || e))); return; } }
+    if (!viewer.syncCmd(z.id, 'live', 'start', key, len ? { len, url: url || undefined } : undefined)) toast(tr('page.vc.live.err.off'));
+  };
+  const djBlock = (bd, withKey) => {
+    const zs = djZones(); if (!zs.length) return;
+    bd.append(el('h4', tr('page.vc.live.title')));
+    const kin = vKin(); if (withKey) { if (document.activeElement !== kin) kin.value = vkGet(); bd.append(kin); }
+    const key = () => { const v = kin.value.trim() || vkGet(); vkSet(v); return v; };
+    for (const z of zs) {
+      const lv = viewer.syncState(z.id, 'live'), pm = viewer.syncState(z.id, 'perm');
+      if (z.live) {
+        bd.append(el('div', tr('page.vc.live.zone', z.label || z.id, tr(lv ? (lv.pause !== undefined ? 'page.vc.live.st.pause' : 'page.vc.live.st.on') : 'page.vc.live.st.off'))));
+        if (!djUrl.has(z.id)) { const u = el('input'); u.type = 'text'; u.placeholder = tr('page.vc.live.url'); u.title = tr('page.vc.live.url.tip'); u.spellcheck = false; djUrl.set(z.id, u); }
+        bd.append(djUrl.get(z.id));
+        const r = el('div', '', 'vcRow');
+        r.append(btn(tr('page.vc.live.start'), () => djStart(z, key(), 'live'), tr('page.vc.live.start.tip')));
+        r.append(btn(tr(lv && lv.pause !== undefined ? 'page.vc.live.resume' : 'page.vc.live.pause'), () => { if (!viewer.syncCmd(z.id, 'live', lv && lv.pause !== undefined ? 'resume' : 'pause', key())) toast(tr('page.vc.live.err.off')); }, tr('page.vc.live.pause.tip')));
+        r.append(btn(tr('page.vc.live.stop'), () => { if (!viewer.syncCmd(z.id, 'live', 'stop', key())) toast(tr('page.vc.live.err.off')); }));
+        bd.append(r);
+      }
+      if (z.sync === 'dj') {
+        bd.append(el('div', tr('page.vc.live.perm', z.label || z.id, tr(pm ? 'page.vc.live.st.on' : 'page.vc.live.st.off'))));
+        const r = el('div', '', 'vcRow');
+        r.append(btn(tr('page.vc.live.perm.start'), () => djStart(z, key(), 'perm')), btn(tr('page.vc.live.perm.stop'), () => { if (!viewer.syncCmd(z.id, 'perm', 'stop', key())) toast(tr('page.vc.live.err.off')); }));
+        bd.append(r);
+      }
+    }
+  };
+  CTL.vcDraw = () => vDraw();
   let vVolNow = 1;
   vb.onclick = () => { if (!vw) vw = vMake(); vw.w.hidden = !vw.w.hidden; if (!vw.w.hidden) { vSig = ''; vDraw(); } };
-  viewer.onVoice = () => { vb.classList.toggle('on', viewer.voiceOn); vDraw(); };
+  viewer.onVoice = () => {
+    vb.classList.toggle('on', viewer.voiceOn); vDraw();
+    const i = viewer.voiceInfo(); MUSIC.duck(!!(i.speaker && (i.speaker === i.me ? i.speaking : (i.peers.find(p => p.id === i.speaker) || {}).speaking)));   // 1.14.15 : l'orateur parle : la musique descend a 30 %
+  };
   viewer.onVoicePv = e => {      // 1.13.64 : voix privee : invitation recue (question Oui / Non), debut, fin, refus
     const old = document.getElementById('pvAsk'); if (old) old.remove();
     if (e.kind === 'invite') {

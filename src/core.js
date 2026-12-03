@@ -1782,14 +1782,16 @@ function createViewer(container, cfg0, loader) {
   // 1.14.14 : playlist commune (serveur de presence, message sync) : heure de depart t0 par zone et par liste (perm = attente permanente, live = DJ), en heure du serveur ;
   // srvOff = heure du serveur - heure de cette page (secondes), estime a l'accueil puis affine par les reponses a get (c = heure d'envoi, la plus courte aller-retour gagne)
   const SY = { map: new Map(), off: 0, rtt: Infinity, ok: false }, syKey = (z, l) => z + '|' + l;
-  let onSync = null;
+  let onSync = null, onSyncErr = null;
+  // 1.14.15 : etat d'une liste : t0, et selon le cas url (fichier distant d'un live), len (sa duree), pause (secondes ecoulees quand le live est en pause)
+  function syState(e) { const s = { t0: e.t0 }; if (typeof e.url === 'string' && /^https?:\/\/\S+$/i.test(e.url) && e.url.length <= 600 && Number.isFinite(e.len) && e.len > 0 && e.len < 86400) { s.url = e.url; s.len = e.len; if (Number.isFinite(e.v)) s.v = e.v; } if (Number.isFinite(e.pause) && e.pause >= 0) s.pause = e.pause; return s; }
   function syNow() { return SY.ok ? Date.now() / 1000 + SY.off : null; }
   function syEmit(z, l) { if (onSync) onSync(z, l, SY.map.get(syKey(z, l)) || null); }
   function syReset() { const old = [...SY.map.keys()]; SY.map.clear(); SY.ok = false; SY.rtt = Infinity; for (const k of old) { const i = k.lastIndexOf('|'); syEmit(k.slice(0, i), k.slice(i + 1)); } }
   function syWelcome(m) {
     if (Number.isFinite(m.now)) { SY.off = m.now - Date.now() / 1000; SY.ok = true; SY.rtt = Infinity; }
     const old = new Set(SY.map.keys()); SY.map.clear();
-    for (const e of (Array.isArray(m.sync) ? m.sync : []).slice(0, 64)) if (e && typeof e.zone === 'string' && (e.list === 'perm' || e.list === 'live') && Number.isFinite(e.t0)) { SY.map.set(syKey(e.zone, e.list), { t0: e.t0 }); old.delete(syKey(e.zone, e.list)); syEmit(e.zone, e.list); }
+    for (const e of (Array.isArray(m.sync) ? m.sync : []).slice(0, 64)) if (e && typeof e.zone === 'string' && (e.list === 'perm' || e.list === 'live') && Number.isFinite(e.t0)) { SY.map.set(syKey(e.zone, e.list), syState(e)); old.delete(syKey(e.zone, e.list)); syEmit(e.zone, e.list); }
     for (const k of old) { const i = k.lastIndexOf('|'); syEmit(k.slice(0, i), k.slice(i + 1)); }
   }
   function syMsg(m) {
@@ -1798,10 +1800,11 @@ function createViewer(container, cfg0, loader) {
       if (Number.isFinite(m.c)) { const rtt = Date.now() - m.c; if (rtt >= 0 && rtt < SY.rtt) { SY.rtt = rtt; SY.off = m.now - (m.c + rtt / 2) / 1000; SY.ok = true; } }
       else if (!SY.ok) { SY.off = m.now - Date.now() / 1000; SY.ok = true; }
     }
-    if (m.off === true || !Number.isFinite(m.t0)) SY.map.delete(syKey(m.zone, m.list)); else SY.map.set(syKey(m.zone, m.list), { t0: m.t0 });
+    if (m.off === true || !Number.isFinite(m.t0)) SY.map.delete(syKey(m.zone, m.list)); else SY.map.set(syKey(m.zone, m.list), syState(m));
     syEmit(m.zone, m.list);
   }
   function syGet(zone, list) { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'sync', zone: String(zone).slice(0, 64), list, op: 'get', c: Date.now() })); }
+  function syCmd(zone, list, op, key, extra) { if (!(P.ws && P.ws.readyState === 1 && P.id) || typeof key !== 'string' || !key || !['start', 'stop', 'pause', 'resume'].includes(op) || (list !== 'perm' && list !== 'live')) return false; P.ws.send(JSON.stringify(Object.assign({ t: 'sync', zone: String(zone).slice(0, 64), list, op, key }, extra && typeof extra === 'object' ? { len: extra.len, url: extra.url } : {}))); return true; }   // 1.14.15 : ordres du DJ (cle du salon) : start (url, len), stop, pause, resume
   function syMode() { return P.ws && P.ws.readyState === 1 && P.id ? 'on' : (cfg.presenceUrl && !P.stopped && P.state !== 'refused' && P.state !== 'full' && (P.state === 'connecting' || P.state === 'off' || (P.state === 'error' && P.retry < 3)) ? 'wait' : 'off'); }
   function clearPeers() { for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); }
   // ===== 1.13.15 : voix. WebRTC de navigateur a navigateur : l'audio ne passe PAS par le serveur de presence, qui ne fait que relayer la signalisation (messages 'rtc' {to, d}).
@@ -2106,7 +2109,8 @@ function createViewer(container, cfg0, loader) {
       onDM({ id: m.id, name: cleanName(m.name) || '?', k, text: String(m.text || '').slice(0, 200), self, ts: Number.isFinite(m.ts) ? m.ts : Date.now() / 1000 });
     }
     else if (m.t === 'dmerr') { if (onDMErr) onDMErr({ to: m.to, why: String(m.why || '').slice(0, 12) }); }
-    else if (m.t === 'sync') syMsg(m);   // 1.14.14 : playlist commune
+    else if (m.t === 'sync') syMsg(m);
+    else if (m.t === 'syncerr') { if (onSyncErr) onSyncErr({ zone: String(m.zone || '').slice(0, 64), why: String(m.why || '').slice(0, 12) }); }   // 1.14.14 : playlist commune
     else if (m.t === 'rtc') vRtc(m);
     else if (m.t === 'rtcerr') { if (m.why === 'off') { V.ok = false; vEmit(true); } else if (m.why === 'gone' && Number.isInteger(m.to)) vClose(m.to, false); }
     else if (m.t === 'live') { V.dj = m.on === true; if (onLive) onLive(V.dj && Array.isArray(m.urls) ? m.urls.filter(u => typeof u === 'string').slice(0, 8) : []); vTrack(); V.t1 = 0; vEmit(true); }   // 1.13.21 : DJ en direct dans ma zone radio (voir liveSet)
@@ -2500,7 +2504,7 @@ function createViewer(container, cfg0, loader) {
     else if (t === 'portal') { r.portal = o.target; if (o.spawn) r.spawn = o.spawn; }
     else if (t === 'ha') { r.ha = o.target; if (o.confirm) r.confirm = true; }
     else if (t === 'cast') r.radio = o.streams || [];
-    else if (t === 'audio') { r.music = o.folder || ''; if (o.tracks) r.tracks = o.tracks; if (o.sync) r.sync = o.sync === 'dj' ? 'dj' : true; if (o.live) r.live = o.live; }
+    else if (t === 'audio') { r.music = o.folder || ''; if (o.tracks) r.tracks = o.tracks; if (o.sync) r.sync = o.sync === 'dj' ? 'dj' : true; if (o.live) r.live = o.live === true ? true : o.live; }
     if ((t === 'url' || t === 'video' || (t === 'image' && o.link)) && o.ltitle) r.linkTitle = o.ltitle;
     if (t === 'cast' || t === 'audio') { if (o.poster) r.poster = o.poster; if (o.link) r.posterLink = o.link; if (o.pframe) r.posterFrame = true; }   // 1.13.46 : posterFrame : le lien de la pochette s'ouvre dans la fenetre flottante
     if (t !== 'model' && (o.cone === true || (typeof o.cone !== 'boolean' && coneAuto(o)))) r.cone = true;   // 1.12.41 : ecrit seulement quand il est vrai (faux = defaut)
@@ -2572,9 +2576,10 @@ function createViewer(container, cfg0, loader) {
       if (Array.isArray(z.tracks)) { const tk = z.tracks.map(audioName).filter(Boolean).slice(0, 500); if (tk.length) o.tracks = tk; }
     }
     if (type === 'audio') {   // 1.14.14 : playlist commune : sync 'first' (la liste d'attente demarre au premier visiteur) ou 'dj' (elle demarre a la demande du DJ) ; live : dossier de la liste du DJ (qui rend la zone commune) ; ecrits seulement s'ils sont remplis, comme gen_tpl.py
-      const lf = String(z.live || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200), lv = lf && !lf.split('/').includes('..') ? lf : '';
-      if (lv) o.live = lv;
-      if (z.sync === 'dj') o.sync = 'dj'; else if (z.sync === true || z.sync === 'first' || lv) o.sync = 'first';
+      const lf = z.live === true ? '' : String(z.live || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200), lv = lf && !lf.split('/').includes('..') ? lf : '';
+      const lt = z.live === true;   // 1.14.15 : live: true : pas de dossier, le DJ donne l'adresse d'un fichier au lancement
+      if (lv) o.live = lv; else if (lt) o.live = true;
+      if (z.sync === 'dj') o.sync = 'dj'; else if (z.sync === true || z.sync === 'first' || lv || lt) o.sync = 'first';
     }
     if (img && (o.folder || o.tracks)) {   // 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme gen_tpl.py
       const ev = num(z.every, 8, 1, 3600), fd2 = num(z.fade, 1, 0, 30); if (ev !== 8) o.every = ev; if (fd2 !== 1) o.fade = fd2; if (z.shuffle === true) o.shuffle = true;
@@ -3715,7 +3720,7 @@ function createViewer(container, cfg0, loader) {
     voiceSpeakerOff(key) { if (!vOK()) return false; const m = { t: 'speaker', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; P.ws.send(JSON.stringify({ t: 'speaker', key: String(key || '').slice(0, 40), mute: on !== false })); return true; },   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); },   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); },   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {

@@ -1541,16 +1541,31 @@ RTC_BURST = 200          # 1.13.14 : messages rtc par fenêtre de 10 s et par vi
 
 
 def sync_list(room, now):
-    """1.14.13 : etats de playlist commune du salon, [{zone, list, t0}] ; les lives dont la duree annoncee est ecoulee sont retires"""
+    """1.14.13 : etats de playlist commune du salon, [{zone, list, t0, ...}] ; les lives dont la duree annoncee est ecoulee sont retires (pas pendant une pause) ;
+    1.14.15 : url (fichier distant du live), len (sa duree) et pause (secondes ecoulees quand le live est en pause) en plus"""
     d = SYNC.get(room)
     if not d:
         return []
-    for k in [k for k, e in d.items() if e["end"] and now > e["end"]]:
+    for k in [k for k, e in d.items() if e["end"] and not e.get("paused") and now > e["end"]]:
         del d[k]
     if not d:
         SYNC.pop(room, None)
         return []
-    return [{"zone": k[0], "list": k[1], "t0": round(e["t0"], 3)} for k, e in d.items()]
+    return [dict({"zone": k[0], "list": k[1]}, **sync_fields(e)) for k, e in d.items()]
+
+
+def sync_fields(e):
+    """1.14.15 : champs d'un etat de playlist commune envoyes aux pages : t0, et selon le cas url, len, pause"""
+    r = {"t0": round(e["t0"], 3)}
+    if e.get("url"):
+        r["url"] = e["url"]
+    if e.get("len"):
+        r["len"] = round(e["len"], 3)
+    if e.get("v"):
+        r["v"] = e["v"]
+    if e.get("paused"):
+        r["pause"] = round(e["paused"] - e["t0"], 3)
+    return r
 
 
 async def sync_request(peer, room, m):
@@ -1558,13 +1573,15 @@ async def sync_request(peer, room, m):
     get : la liste permanente se cree au premier appel (t0 = maintenant) et tourne ensuite sans les visiteurs ; la reponse {t:'sync', zone, list, t0, now, c}
     (off:true si la liste live n'existe pas) n'est envoyee qu'a l'appelant ; start / stop : avec la cle du salon (celle du journal des visites et du mode orateur),
     (re)demarrent ou arretent la liste ; tout le salon, spectateurs compris, recoit {t:'sync', zone, list, t0, now} ou {..., off:true} ;
-    len : duree totale annoncee d'un live (secondes) ; erreurs {t:'syncerr', zone, why} : key, rate, full ; la cle n'est jamais journalisee"""
+    len : duree totale annoncee d'un live (secondes) ; erreurs {t:'syncerr', zone, why} : key, rate, full ; la cle n'est jamais journalisee ;
+    1.14.15 : start d'un live avec url (fichier http(s) distant, len obligatoire : sa duree) ; pause / resume d'un live (cle du salon) : l'etat porte pause (secondes
+    ecoulees) tant qu'il est en pause, a la reprise t0 est decale de la duree de la pause ; erreurs url, len (start) et none (pas de live a mettre en pause)"""
     now_m = time.monotonic()
     if now_m - peer.sync_t < 0.2:
         return
     peer.sync_t = now_m
     zone, lst, op = clean_text(m.get("zone"), 64), m.get("list"), m.get("op")
-    if not zone or lst not in ("perm", "live") or op not in ("get", "start", "stop"):
+    if not zone or lst not in ("perm", "live") or op not in ("get", "start", "stop", "pause", "resume"):
         return
     ws, now, k = peer.ws, time.time(), (zone, lst)
     c = m.get("c")
@@ -1581,7 +1598,7 @@ async def sync_request(peer, room, m):
         if e is None:
             r["off"] = True
         else:
-            r["t0"] = round(e["t0"], 3)
+            r.update(sync_fields(e))
         if isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c):
             r["c"] = c
         await send_safe(ws, json.dumps(r, separators=(",", ":")))
@@ -1603,9 +1620,34 @@ async def sync_request(peer, room, m):
             return
         ln = m.get("len")
         ln = float(ln) if isinstance(ln, (int, float)) and not isinstance(ln, bool) and math.isfinite(ln) and 0 < ln <= SYNC_LIVE_MAX_S else SYNC_LIVE_MAX_S
-        SYNC.setdefault(room, {})[k] = {"t0": now, "end": now + ln if lst == "live" else 0}
-        msg = {"t": "sync", "zone": zone, "list": lst, "t0": round(now, 3), "now": round(now, 3)}
+        url = m.get("url") if lst == "live" and m.get("url") else ""
+        if url and (not isinstance(url, str) or len(url) > 600 or not re.match(r"^https?://[^\s]+$", url, re.I)):      # trop longue : refusee, jamais tronquee
+            await send_safe(ws, json.dumps({"t": "syncerr", "zone": zone, "why": "url"}))
+            return
+        if url and ln == SYNC_LIVE_MAX_S:      # un fichier distant : sa duree est necessaire a la page (annoncee par le DJ)
+            await send_safe(ws, json.dumps({"t": "syncerr", "zone": zone, "why": "len"}))
+            return
+        e = {"t0": now, "end": now + ln if lst == "live" else 0}
+        if url:
+            e["url"], e["len"], e["v"] = url, ln, round(now, 3)      # v : version du fichier (ne bouge pas a une reprise)
+        SYNC.setdefault(room, {})[k] = e
+        msg = dict({"t": "sync", "zone": zone, "list": lst, "now": round(now, 3)}, **sync_fields(e))
         log(_tr("py.presence.ev.sync"), room, peer.who(), _tr("py.presence.sync.start", zone, lst))
+    elif op in ("pause", "resume"):      # 1.14.15 : pause du live : l'horloge s'arrete (position envoyee), a la reprise t0 est decale de la duree de la pause
+        e = d.get(k)
+        if lst != "live" or e is None:
+            await send_safe(ws, json.dumps({"t": "syncerr", "zone": zone, "why": "none"}))
+            return
+        if op == "pause" and not e.get("paused"):
+            e["paused"] = now
+        elif op == "resume" and e.get("paused"):
+            shift = now - e["paused"]
+            e["t0"] += shift
+            if e["end"]:
+                e["end"] += shift
+            e["paused"] = 0
+        msg = dict({"t": "sync", "zone": zone, "list": lst, "now": round(now, 3)}, **sync_fields(e))
+        log(_tr("py.presence.ev.sync"), room, peer.who(), _tr("py.presence.sync." + op, zone, lst))
     else:
         SYNC.get(room, {}).pop(k, None)
         if not SYNC.get(room):

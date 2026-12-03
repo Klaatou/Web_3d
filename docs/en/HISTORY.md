@@ -431,6 +431,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.12: track durations in `playlist.json` (`--audio-list`, `--no-durations`), read by the page; manual to come |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.13: presence server, shared playlist (`sync` message, start time per room and zone, room key); the page does not use it yet |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.14: the page plays the shared playlist (audio zones `sync` and `live`, position on the server clock, the live mutes the other sources of its zone, `audio_sync_page` test); the DJ cannot start it from the page yet |
+| 03/12/2026 |  | after 1.14.0 | Batch 1.14.15: the DJ starts the live from the Voice window (Start / Pause / Stop), remote file `live: true`, music ducking while the speaker talks (`pause` / `resume` and `url` of the `sync` message, `presence_sync_dj` and `audio_dj_page` tests) |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

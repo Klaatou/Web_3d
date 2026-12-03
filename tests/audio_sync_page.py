@@ -137,8 +137,11 @@ async def main():
             await B.pg.wait_for_function("window.__v.getPresence().state === 'online'", timeout=30000)
             await B.pg.keyboard.press("ControlLeft")
             await B.pg.wait_for_function("window.__m.playing()", timeout=20000)
-            await B.pg.wait_for_timeout(1500)
-            a2, b2 = await A.ev(POS), await B.ev(POS)
+            for _ in range(12):      # 1.14.15 : un poste lent (Windows) peut mettre quelques secondes a se caler : on attend la convergence (6 s au plus)
+                await B.pg.wait_for_timeout(500)
+                a2, b2 = await A.ev(POS), await B.ev(POS)
+                if b2["perm"] and proche(b2["reel"]["perm"], b2["perm"]["el"], 9):
+                    break
             rapport(a2["t0p"] == b2["t0p"] and a2["t0p"] is not None, "A et B : meme heure de depart (t0)", (a2["t0p"], b2["t0p"]))
             rapport(proche(b2["reel"]["perm"], b2["perm"]["el"], 9) and proche(a2["reel"]["perm"], b2["reel"]["perm"], 9, 2.2), "B arrive 4 s plus tard : meme position que A", (a2["reel"], b2["reel"], b2["perm"]))
             print("--- la radio, plus proche, parle ; le live la coupe dans sa zone")
