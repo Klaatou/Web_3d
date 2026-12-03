@@ -37,6 +37,7 @@ A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an opt
 - **Without `wss://`**, positions and chat travel in clear text: the creator must publish the server behind TLS (`--cert` / `--key`, or a relay).
 - **Logs**: chat and nicknames appear in them: the creator informs their visitors and limits retention (personal data).
 - **Zone content**: the links, images, streams and models of a zone are what the creator puts there; the project does not check their content.
+- **Displayed content, copyable by nature**: everything the page shows (model, textures, sounds, images) is delivered to the visitor's browser, so it can be downloaded; no technical trick prevents it. The project only offers **brakes**: reduced textures (`--tex-size`, `--tex-quality`); the tiles mode (one file per piece of region, but the `X.tiles.json` index lists them all: a light brake, not a protection); and the creator's decision to publish only what they have the right to publish, with a licence visible on the page.
 
 ## 6. Rules not to break (for whoever changes the code)
 

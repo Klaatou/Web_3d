@@ -293,7 +293,7 @@ Sans `mono`, `oar2glb.py` s'arrête avec ce message et cette liste. Ensuite : `p
 
 ### 3.12 Alléger les textures et lire leurs tailles (1.10.20 à 1.10.23)
 
-Pourquoi : la page télécharge le GLB, donc ses textures. Les réduire allège le GLB et rend les textures enregistrées moins utiles ; la géométrie n'est pas touchée et la région est plus floue de près. Deux réglages indépendants, qui se combinent :
+Pourquoi : la page télécharge le GLB, donc ses textures. Les réduire allège le GLB et rend les textures enregistrées moins utiles (sans empêcher de les copier : tout ce que la page affiche est téléchargeable, voir `MODELE_DE_MENACE.md` § 5) ; la géométrie n'est pas touchée et la région est plus floue de près. Deux réglages indépendants, qui se combinent :
 
 - **`--tex-size N`** change le nombre de pixels : N vaut 0 (rien) ou de 16 à 8192 (par exemple 1024, 512, 256) ; une texture dont le plus grand côté dépasse N est ramenée à N, en JPEG, ou en PNG si elle est transparente.
 - **`--tex-quality Q`** compresse en JPEG de qualité Q (de 1, très dégradé, à 95, proche de l'original) sans changer les pixels ; seul, il recompresse les textures opaques (l'original est gardé si ce n'est pas plus léger) ; avec `--tex-size`, il règle aussi la qualité des textures réduites (85 si absent). Une texture transparente n'est jamais recompressée : seul `--tex-size` l'allège.

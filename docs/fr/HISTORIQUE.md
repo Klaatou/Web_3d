@@ -423,6 +423,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.4 : une adresse `#pos=` collée dans la barre d'adresse d'une page ouverte déplace l'avatar (écouteur `hashchange`) ; test `pos_hash.py` |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.5 : bulle du curseur de volume Radio / Musique / Vidéos (`page.sound.vol`) réécrite, traductions en, it, de, es |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.6 : modèle de menace (`MODELE_DE_MENACE.md`, `THREAT_MODEL.md`) ; documents et table de `verif_trad.py` |
+| 03/12/2026 |  | après 1.14.0 | Lot 1.14.7 : contenu affiché copiable par nature (modèle de menace § 5, manuel § 3.12) ; documents seulement |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

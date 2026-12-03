@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : contenu affiché, copiable par nature (lot 1.14.7)
+
+- **Demande de Klaatou** : un GLB (et le reste) se télécharge facilement, et peut être réimporté dans OpenSim pour copier la région d'un créateur ; il demande au moins de le dire, et de chercher des freins.
+- **Fait** : `MODELE_DE_MENACE.md` / `THREAT_MODEL.md` § 5 : tout ce que la page affiche est téléchargeable par nature, le projet ne propose que des freins (textures réduites, mode tuiles dont l'index liste toutes les tuiles, décision et licence du créateur) ; `MANUEL.md` / `MANUAL.md` § 3.12 : renvoi à ce paragraphe à côté de `--tex-size`.
+- **Documents** : les quatre documents, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.7`. Aucun code ne change.
+
 ### 03/12/2026 : modèle de menace (lot 1.14.6)
 
 - **Demande de Klaatou** : le document court noté « sur demande seulement » dans l'audit du 30/11/2026, à condition qu'il ne devienne pas un mode d'emploi pour attaquer le code.

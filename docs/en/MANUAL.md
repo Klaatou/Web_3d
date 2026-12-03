@@ -293,7 +293,7 @@ Without `mono`, `oar2glb.py` stops with this message and this list. Then: `pytho
 
 ### 3.12 Lightening the textures and reading their sizes (1.10.20 to 1.10.23)
 
-Why: the page downloads the GLB, so its textures. Reducing them makes the GLB lighter and the saved textures less useful; the geometry is not touched and the region looks softer up close. Two independent settings, which can be combined:
+Why: the page downloads the GLB, so its textures. Reducing them makes the GLB lighter and the saved textures less useful (without preventing their copy: everything the page displays can be downloaded, see `THREAT_MODEL.md` § 5); the geometry is not touched and the region looks softer up close. Two independent settings, which can be combined:
 
 - **`--tex-size N`** changes the number of pixels: N is 0 (nothing) or from 16 to 8192 (for example 1024, 512, 256); a texture whose longest side exceeds N is scaled down to N, as JPEG, or as PNG if it is transparent.
 - **`--tex-quality Q`** compresses as JPEG of quality Q (from 1, heavily degraded, to 95, close to the original) without changing the pixels; alone, it recompresses the opaque textures (the original is kept if the result is not lighter); with `--tex-size`, it also sets the quality of the reduced textures (85 if absent). A transparent texture is never recompressed: only `--tex-size` lightens it.

@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: displayed content, copyable by nature (batch 1.14.7)
+
+- **Klaatou's request**: a GLB (and the rest) is easy to download, and can be reimported into OpenSim to copy a creator's region; he asks to say so at least, and to look for brakes.
+- **Done**: `MODELE_DE_MENACE.md` / `THREAT_MODEL.md` § 5: everything the page displays can be downloaded by nature, the project only offers brakes (reduced textures, tiles mode whose index lists every tile, the creator's decision and licence); `MANUEL.md` / `MANUAL.md` § 3.12: a pointer to this paragraph next to `--tex-size`.
+- **Documents**: the four documents, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.7`. No code changes.
+
 ### 03/12/2026: threat model (batch 1.14.6)
 
 - **Klaatou's request**: the short document noted "on request only" in the audit of 30/11/2026, on condition that it does not become a manual for attacking the code.

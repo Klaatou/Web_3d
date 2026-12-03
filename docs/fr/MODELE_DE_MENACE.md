@@ -37,6 +37,7 @@ Une région publiée est un **site statique** (`index.html`, un `.glb`, `lib\`) 
 - **Sans `wss://`**, positions et chat circulent en clair : c'est au créateur de publier le serveur derrière du TLS (`--cert` / `--key`, ou un relais).
 - **Journaux** : chat et pseudos y figurent : le créateur informe ses visiteurs et limite la conservation (données personnelles).
 - **Contenu des zones** : les liens, images, flux et modèles d'une zone sont ceux que le créateur y met ; le projet ne vérifie pas leur contenu.
+- **Contenu affiché, copiable par nature** : tout ce que la page montre (modèle, textures, sons, images) est livré au navigateur du visiteur, donc téléchargeable ; aucune astuce technique ne l'empêche. Le projet ne propose que des **freins** : des textures réduites (`--tex-size`, `--tex-quality`) ; le mode tuiles (un fichier par morceau de région, mais l'index `X.tiles.json` les liste tous : frein léger, pas une protection) ; et la décision du créateur de ne publier que ce qu'il a le droit de publier, avec une licence visible sur la page.
 
 ## 6. Règles à ne pas casser (pour qui modifie le code)
 
