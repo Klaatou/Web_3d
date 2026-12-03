@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : traductions it / de / es des lots 1.14.12 à 1.14.19 (lot 1.14.21)
+
+- **Demande de Klaatou** : vérifier que toutes les traductions sont à jour. Le contrôle a trouvé 45 clés présentes en français et en anglais, mais absentes de `it.json`, `de.json` et `es.json` (lots de la playlist commune et du live du DJ) : l'italien, l'allemand et l'espagnol retombaient sur l'anglais.
+- **Fait** : les 45 clés sont traduites dans les trois langues : `page.vc.live.*` (27, bloc « Playlist live (DJ) » de la fenêtre Voix), `page.music.*` (4), `viewer.zf.audio.*` (6, champs `sync` et `live` de l'éditeur du viewer) et `py.*` (8 : six messages du serveur de présence, `py.glb2html.audio.dur.miss` et `py.glb2html.nodur.help`). Les marqueurs `{0}` et `{1}` sont gardés. Aucun changement de code.
+- **Essayé** : `build.py` (cinq fichiers de `dist\` changent), puis `tests/dist_a_jour`, `i18n`, `v36_lang`, `v36_viewer_lang`, `presence_sync_dj`, `audio_durees`, `audio_dj_page`, `live_url_page`, `samples` et `renvois` verts ; comparaison des cinq langues : 2300 clés chacune, aucune manquante ; `verif_trad` à 0 erreur sur les deux CHANGELOG et les deux historiques.
+- **Limites** : traductions de Claude, non relues par des locuteurs natifs. Les messages de `tools/regie.py` sont écrits en français en dur, hors des fichiers de langue : ils ne sont traduits dans aucune langue. L'affichage à l'écran dans les trois langues n'est pas essayé : les textes sont vérifiés dans `dist\`, pas dans un navigateur.
+- **Documents** : `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.21`. Après le patch : `python build.py` (`dist\index.html`, `carte.html`, `glb-viewer.html`, `glb2html.py` et `presence_server.py` changent).
+
 ### 03/12/2026 : origine du théâtre de la salle de concert, essai sur iPad (lot 1.14.20)
 
 - **Demande de Klaatou** : noter l'origine du théâtre du paquet salle-concert (objet « TLG - ForrestTheater - RAKis Freebies 2019 » de l'OAR « Free House Gallery I ») et le premier essai tactile sur un vrai appareil.

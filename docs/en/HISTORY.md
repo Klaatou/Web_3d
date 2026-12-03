@@ -437,6 +437,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.18: DJ control desk `tools/regie.py` (chains the tracks of a local folder as a zone's live, alternating dj-a / dj-b copy, `regie` test) |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.19: the control desk sets the DJ's live aside (`over`) and puts it back in pause (`restore`), `--remplacer` option |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.20: origin of the concert hall's theatre (package README, `THIRD-PARTY.md`), iPad trial in manual § 7.37 |
+| 03/12/2026 |  | after 1.14.0 | Batch 1.14.21: 45 keys (shared playlist, DJ live, `py.*`) translated into it, de, es |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

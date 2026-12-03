@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: it / de / es translations of batches 1.14.12 to 1.14.19 (batch 1.14.21)
+
+- **Request from Klaatou**: check that all the translations are up to date. The check found 45 keys present in French and English but missing from `it.json`, `de.json` and `es.json` (the shared playlist and DJ live batches): Italian, German and Spanish fell back to English.
+- **Done**: the 45 keys are translated into the three languages: `page.vc.live.*` (27, the "Live playlist (DJ)" block of the Voice window), `page.music.*` (4), `viewer.zf.audio.*` (6, the `sync` and `live` fields of the viewer editor) and `py.*` (8: six presence server messages, `py.glb2html.audio.dur.miss` and `py.glb2html.nodur.help`). The `{0}` and `{1}` markers are kept. No code change.
+- **Tried**: `build.py` (five files of `dist\` change), then `tests/dist_a_jour`, `i18n`, `v36_lang`, `v36_viewer_lang`, `presence_sync_dj`, `audio_durees`, `audio_dj_page`, `live_url_page`, `samples` and `renvois` green; comparison of the five languages: 2300 keys each, none missing; `verif_trad` at 0 errors on the two CHANGELOG files and the two histories.
+- **Limits**: translations by Claude, not reviewed by native speakers. The messages of `tools/regie.py` are hard-coded in French, outside the language files: they are translated into no language. The on-screen display in the three languages is not tried: the texts are checked in `dist\`, not in a browser.
+- **Documents**: `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.21`. After the patch: `python build.py` (`dist\index.html`, `carte.html`, `glb-viewer.html`, `glb2html.py` and `presence_server.py` change).
+
 ### 03/12/2026: origin of the concert hall's theatre, iPad trial (batch 1.14.20)
 
 - **Request from Klaatou**: note where the salle-concert package's theatre comes from (object "TLG - ForrestTheater - RAKis Freebies 2019" in the OAR "Free House Gallery I") and the first touch trial on a real device.
