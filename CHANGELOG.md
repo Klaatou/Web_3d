@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: documents for the shared playlist and the DJ's live (batch 1.14.16)
+
+- **Klaatou's request**: document the shared playlist, the DJ's live, pause, the remote file and ducking; fifth of five batches (documents only, no code change).
+- **Done**: manual § 5.20 (durations in `playlist.json`, shared lists `sync` and `live`, the Voice window's "Live playlist (DJ)" block, pause and resume, live from a remote file and the `?v=` version, ducking, limits, tests); manual § 10.28 (`sync` message, `start` / `stop` / `pause` / `resume` operations, `syncerr` errors); `REFERENCE_JSON.md` (`sync` and `live` keys); `SIMPLE_PROCEDURES.md` § 15 ("Doing a live in three steps"); `INDEX.md` (one line); FR and EN versions.
+- **Tried**: `verif_trad` (0 errors) on the five document pairs, `renvois`.
+- **Still to do**: `sync` and `live` fields in the viewer's editor (code); a `live` example in the salle-concert package; mention of both in `CREATORS.md` if useful.
+
 ### 03/12/2026: the DJ starts the live from the page, pause, ducking, remote file (batch 1.14.15)
 
 - **Klaatou's request**: the DJ must be able to start the live playlist from the page, pause it to talk, and the music must go down while they speak in speaker mode; a second "on demand" source: the address of an mp3 on the web that the DJ feeds by renaming one of their files; fourth of five batches.

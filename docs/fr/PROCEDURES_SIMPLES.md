@@ -266,6 +266,14 @@ Il te faut : tes fichiers son (dont tu as les droits), le dossier de ta région 
 
 Radio, musique et vidéo ne parlent jamais ensemble : dans Réglages, les cases « Radio des zones », « Musique des zones » et « Vidéos des zones » s'excluent, et la source la plus proche en mètres parle (`MANUEL.md` § 5.22). Pochette et lien facultatifs (1.12.26) : `MANUEL.md` § 5.20. Rien ne joue ? `MANUEL.md` § 5.20, « Ça ne joue pas ? ».
 
+**Faire un live en trois étapes (DJ).** Une zone « Musique » peut avoir une liste d'attente qui tourne pour tous au même endroit, et une liste « live » que tu lances toi-même : elle coupe, dans la zone, tout le reste (`MANUEL.md` § 5.20). Il te faut le serveur de présence, la **clé du salon** (celle du mode orateur : `visits-key SALON` dans la console du serveur, à garder pour toi) et des durées dans les listes.
+
+1. **Préparer.** Deux dossiers à côté du `.glb`, par exemple `audio` (l'attente) et `dj` (le live) ; refaire la liste de **chacun** : `python .\glb2html.py --audio-list "CHEMIN\NOM\audio"` puis la même ligne avec `dj` (la liste contient maintenant les durées). Dans `NOM.zones.json`, la zone dit `"music": "audio", "live": "dj"` (à écrire à la main : le viewer n'a pas encore de champ pour `live` et `sync`, il les garde à l'enregistrement). Variante « à la demande » : `"live": true` sans dossier ; tu donneras l'adresse d'un fichier son (par exemple `https://MON-SITE/live/dj.mp3`) au lancement, et tu le renommes ou le remplaces pour changer de morceau. Mettre le tout en ligne (§ 16).
+2. **Lancer.** Ouvrir la page, ouvrir la fenêtre **Voix**, section **« Playlist live (DJ) »** : coller la clé du salon, éventuellement l'adresse du fichier distant, cliquer **Lancer**. Tous les visiteurs de la zone passent sur ton live, même position pour tous ; **Pause** te laisse parler (ou **Reprendre**) ; quand tu parles en mode orateur, la musique descend à 30 %.
+3. **Arrêter.** **Arrêter**, ou le live s'éteint tout seul à la fin de la liste : la liste d'attente reprend là où elle en est, comme si de rien n'était.
+
+Rien ne joue ou « durée de fichier illisible » ? `MANUEL.md` § 5.20, « Ça ne joue pas ? » et « Live par fichier distant ».
+
 ## 16. Mettre à jour les zones d'une région déjà en ligne
 
 **Je veux ajouter, déplacer ou retirer une zone (arrivée, portail, panneau, image, radio, musique) dans une région déjà publiée.** Les zones d'une région sont dans un seul fichier, `NOM.zones.json` (NOM = nom du `.glb` sans extension, en minuscules). On le **modifie dans le viewer**, on l'**exporte**, on **remplace** celui de la région, on **republie**. La page n'est pas à refaire (cas A ci-dessous).

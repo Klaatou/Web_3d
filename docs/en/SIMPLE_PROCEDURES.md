@@ -266,6 +266,14 @@ You need: your sound files (that you have the rights to), your region's folder (
 
 Radio, music and video never speak together: in Settings, the "Zone radio", "Zone music" and "Zone videos" boxes exclude each other, and the source nearest in metres speaks (`MANUAL.md` § 5.22). Optional cover and link (1.12.26): `MANUAL.md` § 5.20. Nothing plays? `MANUAL.md` § 5.20, "Does not play?".
 
+**Doing a live in three steps (DJ).** A "Music" zone can have a waiting list that runs for everyone at the same place, and a "live" list that you start yourself: it mutes everything else in the zone (`MANUAL.md` § 5.20). You need the presence server, the **room key** (the one for speaker mode: `visits-key SALON` in the server console, keep it to yourself) and durations in the lists.
+
+1. **Prepare.** Two folders next to the `.glb`, for example `audio` (the waiting list) and `dj` (the live); redo the list of **each**: `python .\glb2html.py --audio-list "CHEMIN\NOM\audio"` then the same line with `dj` (the list now holds the durations). In `NOM.zones.json`, the zone says `"music": "audio", "live": "dj"` (write it by hand: the viewer has no field for `live` and `sync` yet, it keeps them when saving). "On demand" variant: `"live": true` with no folder; you give the address of a sound file (for example `https://MON-SITE/live/dj.mp3`) when starting, and rename or replace it to change track. Put everything online (§ 16).
+2. **Start.** Open the page, open the **Voice** window, **"Live playlist (DJ)"** section: paste the room key, optionally the remote file address, click **Start**. Every visitor of the zone moves to your live, same position for all; **Pause** lets you talk (or **Resume**); when you talk in speaker mode, the music drops to 30%.
+3. **Stop.** **Stop**, or the live ends by itself at the end of the list: the waiting list resumes where it is, as if nothing had happened.
+
+Nothing plays or "file length unreadable"? `MANUAL.md` § 5.20, "It does not play?" and "Live from a remote file".
+
 ## 16. Update the zones of a region already online
 
 **I want to add, move or remove a zone (arrival, portal, sign, picture, radio, music) in an already published region.** A region's zones are in a single file, `NOM.zones.json` (NOM = name of the `.glb` without extension, in lower case). You **edit it in the viewer**, **export** it, **replace** the region's one, and **publish again**. The page does not have to be rebuilt (case A below).

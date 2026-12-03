@@ -24,6 +24,7 @@ This page says **which document to read for what**. The French documents carry t
 | place zones (arrivals, portals, signs, pictures) | `GUIDE.md` § 2; `MANUAL.md` § 5; `PROCEDURES.md` § 5 |
 | put a radio in a region (`radio` key, track title) | `SIMPLE_PROCEDURES.md` § 14 (step by step); `MANUAL.md` § 5.19 and § 10.25 |
 | put my own music (mp3...) in a region (`music` key, playlist) | `SIMPLE_PROCEDURES.md` § 15; `MANUAL.md` § 5.20 |
+| do a DJ live (shared waiting list, live started from the page, pause) | `SIMPLE_PROCEDURES.md` § 15 ("a live in three steps"); `MANUAL.md` § 5.20 |
 | put a video screen on a wall (`video` key, video list) | `SIMPLE_PROCEDURES.md` § 17; `MANUAL.md` § 5.21 |
 | cycle through the images of a folder on a picture, for everyone at the same time (`imageFolder`, `every`, `fade`, `shuffle` keys) | `MANUAL.md` § 5.24 |
 | place a small `.glb` model on its own (`model` key, solid, `--model-lazy`) | `SIMPLE_PROCEDURES.md` § 18; `MANUAL.md` § 5.23 |

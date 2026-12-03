@@ -432,6 +432,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.13 : serveur de présence, playlist commune (message `sync`, heure de départ par salon et par zone, clé du salon) ; la page ne s'en sert pas encore |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.14 : la page joue la playlist commune (zones audio `sync` et `live`, position sur l'horloge du serveur, le live coupe les autres sources de sa zone, test `audio_sync_page`) ; le DJ ne la lance pas encore depuis la page |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.15 : le DJ lance son live depuis la fenêtre Voix (Lancer / Pause / Arrêter), fichier distant `live: true`, atténuation de la musique quand l'orateur parle (ordres `pause` / `resume` et `url` du message `sync`, tests `presence_sync_dj` et `audio_dj_page`) |
+| 03/12/2026 |  | après 1.14.0 | Lot 1.14.16 : documents de la playlist commune et du live du DJ (manuel § 5.20 et § 10.28, `REFERENCE_JSON`, procédure « un live en trois étapes », index) ; aucun changement de code |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

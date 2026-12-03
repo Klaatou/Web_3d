@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : documents de la playlist commune et du live du DJ (lot 1.14.16)
+
+- **Demande de Klaatou** : documenter la playlist commune, le live du DJ, la pause, le fichier distant et l'atténuation ; cinquième lot de cinq (documents seulement, aucun changement de code).
+- **Fait** : manuel § 5.20 (durées dans `playlist.json`, listes communes `sync` et `live`, bloc « Playlist live (DJ) » de la fenêtre Voix, pause et reprise, live par fichier distant et version `?v=`, atténuation, limites, essais) ; manuel § 10.28 (message `sync`, ordres `start` / `stop` / `pause` / `resume`, erreurs `syncerr`) ; `REFERENCE_JSON.md` (clés `sync` et `live`) ; `PROCEDURES_SIMPLES.md` § 15 (« Faire un live en trois étapes ») ; `INDEX.md` (une ligne) ; versions FR et EN.
+- **Essayé** : `verif_trad` (0 erreur) sur les cinq paires de documents, `renvois`.
+- **Reste** : champs `sync` et `live` dans l'éditeur du viewer (code) ; exemple `live` dans le paquet salle-concert ; mention des deux dans `CREATEURS.md` si utile.
+
 ### 03/12/2026 : le DJ lance son live depuis la page, pause, atténuation, fichier distant (lot 1.14.15)
 
 - **Demande de Klaatou** : le DJ doit pouvoir lancer sa playlist live depuis la page, la mettre en pause pour parler, et la musique doit baisser quand il parle en mode orateur ; une seconde source « à la demande » : l'adresse d'un fichier mp3 sur le web que le DJ alimente en renommant un de ses fichiers ; quatrième lot de cinq.
