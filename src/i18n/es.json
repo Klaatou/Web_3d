@@ -600,7 +600,7 @@
  "page.win.h.tip": "Ayuda: teclas y controles de la vista actual.\nH: mostrar, ampliar, ocultar.",
  "page.win.i.tip": "Información / Estado: vista, modo, posición, teselas, diagnóstico.\nI: mostrar, ampliar, ocultar.",
  "page.win.l.tip": "Llegadas: lista de puntos de teletransporte disponibles (TP).\nL: mostrar, ampliar, ocultar.",
- "page.win.move": "Clic en el título: plegar o desplegar. Arrastrar el título: mover (soltada sobre una pila, abajo a la izquierda o bajo Ajustes, la ventana se acopla a ella; en otro sitio, queda libre). Doble clic en el título: volver a su pila.",
+ "page.win.move": "Clic en el título: plegar o desplegar. \nArrastrar el título: mover (soltada sobre una pila, abajo a la izquierda o bajo Ajustes, la ventana se acopla a ella; en otro sitio, queda libre). \nDoble clic en el título: volver a su pila.",
  "page.win.o.tip": "Ajustes de la página y disposición de ventanas.\nO: abrir, cerrar.",
  "page.zone.badcmd": "Dirección de comando no válida: {0}",
  "page.zone.badlink": "Enlace no válido: {0}",

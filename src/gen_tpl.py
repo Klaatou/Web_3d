@@ -206,7 +206,7 @@ def audio_name(s):
 # et messages [code, id, a, b] ; zone_out : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zoneIn / zoneOut (core.js).
 # L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
 ZONE_KEYS = ("id", "label", "x", "y", "z", "yaw", "radius", "trigger", "showName", "private", "cone", "shape", "w", "h", "image", "video", "videoFolder", "tracks", "sound", "mesh",
-             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle")
+             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "sync", "live")
 ZONE_VIS = ("image", "video", "mesh", "model")
 ZONE_ACT = ("link", "portal", "ha", "radio", "music")
 
@@ -263,7 +263,7 @@ def zone_in(z):
     ok = {"imageFolder": sl, "every": sl, "fade": sl, "shuffle": sl, "radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
           "scale": v == "model", "pitch": v == "model", "roll": v == "model", "solid": v == "model",
           "videoFolder": v == "video", "sound": v == "video", "tracks": v == "video" or a == "music" or sl, "frame": a == "link", "spawn": a == "portal", "confirm": a == "ha",
-          "poster": sound, "posterLink": sound, "posterFrame": sound, "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
+          "poster": sound, "posterLink": sound, "posterFrame": sound, "sync": a == "music", "live": a == "music", "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
     for k, good in ok.items():
         if not good and setk(k):
             msgs.append(["ignored", zid, k])
@@ -315,6 +315,9 @@ def zone_in(z):
         o["folder"] = sstr(z.get("music"))
     if ok["tracks"]:
         o["tracks"] = z.get("tracks")
+    if a == "music":   # 1.14.14 : playlist commune (sync) et dossier du live du DJ (live)
+        o["sync"] = z.get("sync")
+        o["live"] = z.get("live")
     if sound:
         o["poster"] = z.get("poster")
         o["link"] = z.get("posterLink")
@@ -538,6 +541,10 @@ def zone_out(o):
         r["music"] = o.get("folder") or ""
         if o.get("tracks"):
             r["tracks"] = o["tracks"]
+        if o.get("sync"):
+            r["sync"] = "dj" if o["sync"] == "dj" else True   # 1.14.14 : playlist commune
+        if o.get("live"):
+            r["live"] = o["live"]
     if t in ("url", "video", "image") and o.get("ltitle") and (t != "image" or o.get("link")):
         r["linkTitle"] = o["ltitle"]
     if t in ("cast", "audio"):
@@ -684,6 +691,15 @@ def clean_zones(zones, profile, msgs=None):
                 tk = [x for x in (audio_name(s) for s in z["tracks"]) if x][:500]
                 if tk:
                     d["tracks"] = tk
+        if t == "audio":   # 1.14.14 : playlist commune : sync "first" (la liste d'attente demarre au premier visiteur) ou "dj" (a la demande du DJ) ; live : dossier de la liste du DJ (qui rend la zone commune) ; ecrits seulement s'ils sont remplis, comme core.js
+            lf = re.sub(r"[\x00-\x1f]", "", str(z.get("live") or "")).replace("\\", "/").strip("/").strip()[:200]
+            lv = lf if lf and ".." not in lf.split("/") else ""
+            if lv:
+                d["live"] = lv
+            if z.get("sync") == "dj":
+                d["sync"] = "dj"
+            elif z.get("sync") is True or z.get("sync") == "first" or lv:
+                d["sync"] = "first"
         if t == "image" and (d.get("folder") or d.get("tracks")):   # 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme core.js
             ev, fd2 = num(z.get("every"), 8, 1, 3600), num(z.get("fade"), 1, 0, 30)
             if ev != 8:

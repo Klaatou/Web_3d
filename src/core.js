@@ -1779,7 +1779,31 @@ function createViewer(container, cfg0, loader) {
   // v34 : un visiteur change de couleur en cours de connexion : corps et losange prennent la nouvelle couleur
   function recolorPeer(q, color) { q.color = color; q.g.traverse(o => { if (o.userData.tint && o.material) o.material.color.setHex(color); }); dirty = true; }
   function removePeer(id) { vPeerGone(id); const q = P.peers.get(id); if (q) { disposeAvatar(q.g); P.peers.delete(id); } }
-  function clearPeers() { for (const id of [...P.peers.keys()]) removePeer(id); vReset(); }
+  // 1.14.14 : playlist commune (serveur de presence, message sync) : heure de depart t0 par zone et par liste (perm = attente permanente, live = DJ), en heure du serveur ;
+  // srvOff = heure du serveur - heure de cette page (secondes), estime a l'accueil puis affine par les reponses a get (c = heure d'envoi, la plus courte aller-retour gagne)
+  const SY = { map: new Map(), off: 0, rtt: Infinity, ok: false }, syKey = (z, l) => z + '|' + l;
+  let onSync = null;
+  function syNow() { return SY.ok ? Date.now() / 1000 + SY.off : null; }
+  function syEmit(z, l) { if (onSync) onSync(z, l, SY.map.get(syKey(z, l)) || null); }
+  function syReset() { const old = [...SY.map.keys()]; SY.map.clear(); SY.ok = false; SY.rtt = Infinity; for (const k of old) { const i = k.lastIndexOf('|'); syEmit(k.slice(0, i), k.slice(i + 1)); } }
+  function syWelcome(m) {
+    if (Number.isFinite(m.now)) { SY.off = m.now - Date.now() / 1000; SY.ok = true; SY.rtt = Infinity; }
+    const old = new Set(SY.map.keys()); SY.map.clear();
+    for (const e of (Array.isArray(m.sync) ? m.sync : []).slice(0, 64)) if (e && typeof e.zone === 'string' && (e.list === 'perm' || e.list === 'live') && Number.isFinite(e.t0)) { SY.map.set(syKey(e.zone, e.list), { t0: e.t0 }); old.delete(syKey(e.zone, e.list)); syEmit(e.zone, e.list); }
+    for (const k of old) { const i = k.lastIndexOf('|'); syEmit(k.slice(0, i), k.slice(i + 1)); }
+  }
+  function syMsg(m) {
+    if (typeof m.zone !== 'string' || (m.list !== 'perm' && m.list !== 'live')) return;
+    if (Number.isFinite(m.now)) {
+      if (Number.isFinite(m.c)) { const rtt = Date.now() - m.c; if (rtt >= 0 && rtt < SY.rtt) { SY.rtt = rtt; SY.off = m.now - (m.c + rtt / 2) / 1000; SY.ok = true; } }
+      else if (!SY.ok) { SY.off = m.now - Date.now() / 1000; SY.ok = true; }
+    }
+    if (m.off === true || !Number.isFinite(m.t0)) SY.map.delete(syKey(m.zone, m.list)); else SY.map.set(syKey(m.zone, m.list), { t0: m.t0 });
+    syEmit(m.zone, m.list);
+  }
+  function syGet(zone, list) { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'sync', zone: String(zone).slice(0, 64), list, op: 'get', c: Date.now() })); }
+  function syMode() { return P.ws && P.ws.readyState === 1 && P.id ? 'on' : (cfg.presenceUrl && !P.stopped && P.state !== 'refused' && P.state !== 'full' && (P.state === 'connecting' || P.state === 'off' || (P.state === 'error' && P.retry < 3)) ? 'wait' : 'off'); }
+  function clearPeers() { for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); }
   // ===== 1.13.15 : voix. WebRTC de navigateur a navigateur : l'audio ne passe PAS par le serveur de presence, qui ne fait que relayer la signalisation (messages 'rtc' {to, d}).
   // d.k : 'hi' (ma voix est active), 'bye' (je coupe ma voix), 'o' offre, 'a' reponse, 'c' candidat ICE, 'x' (je ferme ce lien). Un lien par visiteur proche (au plus VOICE_MAX, a moins de
   // VOICE_RANGE m ; il se ferme au-dela de VOICE_DROP), le plus petit identifiant fait l'offre. Son spatialise (PannerNode). Mode orateur : sa voix est entendue de tout le salon,
@@ -2060,7 +2084,7 @@ function createViewer(container, cfg0, loader) {
   function presenceMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'welcome') {
-      P.id = m.id; P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m);
+      P.id = m.id; P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m);
       P.serverColor = Number.isInteger(m.color) && m.color >= 0 && m.color <= 0xFFFFFF ? m.color : null;
       if (m.name) setMyName(m.name);
       if (m.role === 'spectator' && walking && P.ws) P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.name }));
@@ -2082,6 +2106,7 @@ function createViewer(container, cfg0, loader) {
       onDM({ id: m.id, name: cleanName(m.name) || '?', k, text: String(m.text || '').slice(0, 200), self, ts: Number.isFinite(m.ts) ? m.ts : Date.now() / 1000 });
     }
     else if (m.t === 'dmerr') { if (onDMErr) onDMErr({ to: m.to, why: String(m.why || '').slice(0, 12) }); }
+    else if (m.t === 'sync') syMsg(m);   // 1.14.14 : playlist commune
     else if (m.t === 'rtc') vRtc(m);
     else if (m.t === 'rtcerr') { if (m.why === 'off') { V.ok = false; vEmit(true); } else if (m.why === 'gone' && Number.isInteger(m.to)) vClose(m.to, false); }
     else if (m.t === 'live') { V.dj = m.on === true; if (onLive) onLive(V.dj && Array.isArray(m.urls) ? m.urls.filter(u => typeof u === 'string').slice(0, 8) : []); vTrack(); V.t1 = 0; vEmit(true); }   // 1.13.21 : DJ en direct dans ma zone radio (voir liveSet)
@@ -2384,7 +2409,7 @@ function createViewer(container, cfg0, loader) {
   // et messages [code, id, a, b] ; zoneOut : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zone_in / zone_out (gen_tpl.py).
   // L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
   const ZONE_KEYS = ['id', 'label', 'x', 'y', 'z', 'yaw', 'radius', 'trigger', 'showName', 'private', 'cone', 'shape', 'w', 'h', 'image', 'video', 'videoFolder', 'tracks', 'sound', 'mesh',
-    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle'];
+    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'sync', 'live'];
   const ZONE_VIS = ['image', 'video', 'mesh', 'model'], ZONE_ACT = ['link', 'portal', 'ha', 'radio', 'music'];
   function zoneLegacy(z) { return !!z && typeof z === 'object' && ('type' in z || 'target' in z); }
   function zoneIn(z) {
@@ -2415,7 +2440,7 @@ function createViewer(container, cfg0, loader) {
     const sound = a === 'radio' || a === 'music', wh = v === 'image' || v === 'video' || (!v && z.shape === 'board'), deco = v === 'model' && !a;   // 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom)
     const sl = v === 'image' && (!a || a === 'link');   // 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
     const ok = { imageFolder: sl, every: sl, fade: sl, shuffle: sl, radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
-      videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, posterFrame: sound, actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
+      videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, posterFrame: sound, sync: a === 'music', live: a === 'music', actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
     for (const k of Object.keys(ok)) if (!ok[k] && set(k)) msgs.push(['ignored', id, k]);
     let t;
     if (v === 'image' && (!a || a === 'link')) { t = 'image'; o.target = str(z.image); o.folder = z.imageFolder; o.every = z.every; o.fade = z.fade; o.shuffle = z.shuffle; if (a === 'link') { o.link = str(z.link); o.frame = z.frame; } }
@@ -2434,6 +2459,7 @@ function createViewer(container, cfg0, loader) {
     else if (a === 'radio') { t = 'cast'; o.streams = Array.isArray(z.radio) ? z.radio : [z.radio]; }
     else { t = 'audio'; o.folder = str(z.music); }
     if (ok.tracks) o.tracks = z.tracks;
+    if (a === 'music') { o.sync = z.sync; o.live = z.live; }   // 1.14.14 : playlist commune (sync) et dossier du live du DJ (live)
     if (sound) { o.poster = z.poster; o.link = z.posterLink; o.pframe = z.posterFrame; }
     if (v === 'mesh') o.mesh = z.mesh;
     if (a === 'link' && str(z.linkTitle)) o.ltitle = z.linkTitle;   // 1.13.5 : titre de la page du lien (ex. d'une video YouTube), montre dans la bulle a la place de l'adresse
@@ -2474,7 +2500,7 @@ function createViewer(container, cfg0, loader) {
     else if (t === 'portal') { r.portal = o.target; if (o.spawn) r.spawn = o.spawn; }
     else if (t === 'ha') { r.ha = o.target; if (o.confirm) r.confirm = true; }
     else if (t === 'cast') r.radio = o.streams || [];
-    else if (t === 'audio') { r.music = o.folder || ''; if (o.tracks) r.tracks = o.tracks; }
+    else if (t === 'audio') { r.music = o.folder || ''; if (o.tracks) r.tracks = o.tracks; if (o.sync) r.sync = o.sync === 'dj' ? 'dj' : true; if (o.live) r.live = o.live; }
     if ((t === 'url' || t === 'video' || (t === 'image' && o.link)) && o.ltitle) r.linkTitle = o.ltitle;
     if (t === 'cast' || t === 'audio') { if (o.poster) r.poster = o.poster; if (o.link) r.posterLink = o.link; if (o.pframe) r.posterFrame = true; }   // 1.13.46 : posterFrame : le lien de la pochette s'ouvre dans la fenetre flottante
     if (t !== 'model' && (o.cone === true || (typeof o.cone !== 'boolean' && coneAuto(o)))) r.cone = true;   // 1.12.41 : ecrit seulement quand il est vrai (faux = defaut)
@@ -2544,6 +2570,11 @@ function createViewer(container, cfg0, loader) {
       const fd = String(z.folder || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200);
       if (fd && !fd.split('/').includes('..')) o.folder = fd;
       if (Array.isArray(z.tracks)) { const tk = z.tracks.map(audioName).filter(Boolean).slice(0, 500); if (tk.length) o.tracks = tk; }
+    }
+    if (type === 'audio') {   // 1.14.14 : playlist commune : sync 'first' (la liste d'attente demarre au premier visiteur) ou 'dj' (elle demarre a la demande du DJ) ; live : dossier de la liste du DJ (qui rend la zone commune) ; ecrits seulement s'ils sont remplis, comme gen_tpl.py
+      const lf = String(z.live || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200), lv = lf && !lf.split('/').includes('..') ? lf : '';
+      if (lv) o.live = lv;
+      if (z.sync === 'dj') o.sync = 'dj'; else if (z.sync === true || z.sync === 'first' || lv) o.sync = 'first';
     }
     if (img && (o.folder || o.tracks)) {   // 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme gen_tpl.py
       const ev = num(z.every, 8, 1, 3600), fd2 = num(z.fade, 1, 0, 30); if (ev !== 8) o.every = ev; if (fd2 !== 1) o.fade = fd2; if (z.shuffle === true) o.shuffle = true;
@@ -3476,11 +3507,12 @@ function createViewer(container, cfg0, loader) {
   function mediaTick(now) { if (walking || zoneEditor || !zones.length || now - mediaLast < 100) return; mediaLast = now; camera.updateMatrixWorld(); zoneTick(); }   // hors promenade : seules la radio et la musique des zones sont suivies (pas d'invite, pas d'entree)
   function zoneTick() {
     if (!zones.length) return;
-    let best = null, bd = 1e9, cast = null, cd = 1e9, aud = null, ad = 1e9, castF = null, cdF = 1e9, audF = null, adF = 1e9;   // castF / audF : zone la plus proche hors de portee (jusqu'a 2 fois la portee)
+    let best = null, bd = 1e9, cast = null, cd = 1e9, aud = null, ad = 1e9, audLv = 2, castF = null, cdF = 1e9, audF = null, adF = 1e9;   // castF / audF : zone la plus proche hors de portee (jusqu'a 2 fois la portee)
     for (const z of zones) {
       if (z.type === 'audio') {   // 1.11.4 : musique : comme la radio, la plus proche dont on est a portee
         const { d, dy } = mediaDist(z);
-        if (d <= z.radius && dy > -4 && dy < 8) { if (d < ad) { aud = z; ad = d; } } else if (d <= 2 * z.radius && dy > -4 && dy < 8 && d < adF) { audF = z; adF = d; }
+        const lv = z.live && SY.map.has(syKey(z.id, 'live')) ? 0 : 1;   // 1.14.14 : un live en cours dans la zone passe devant les autres zones audio a portee
+        if (d <= z.radius && dy > -4 && dy < 8) { if (lv < audLv || (lv === audLv && d < ad)) { aud = z; ad = d; audLv = lv; } } else if (d <= 2 * z.radius && dy > -4 && dy < 8 && d < adF) { audF = z; adF = d; }
         continue;
       }
       if (z.type === 'cast') {   // radio : la plus proche dont on est a portee (en x et z ; de 4 m sous la zone a 8 m au-dessus)
@@ -3683,7 +3715,7 @@ function createViewer(container, cfg0, loader) {
     voiceSpeakerOff(key) { if (!vOK()) return false; const m = { t: 'speaker', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; P.ws.send(JSON.stringify({ t: 'speaker', key: String(key || '').slice(0, 40), mute: on !== false })); return true; },   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; },   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); },   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {

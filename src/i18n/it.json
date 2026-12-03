@@ -600,7 +600,7 @@
  "page.win.h.tip": "Aiuto: tasti e comandi della vista corrente.\nH: mostra, espandi, nascondi.",
  "page.win.i.tip": "Informazioni / Stato: vista, modalità, posizione, tessere, diagnostica.\nI: mostra, espandi, nascondi.",
  "page.win.l.tip": "Arrivi: elenco dei punti di teletrasporto disponibili (TP).\nL: mostra, espandi, nascondi.",
- "page.win.move": "Clicca sul titolo: comprimi o espandi. Trascina il titolo: sposta (rilasciata su una pila, in basso a sinistra o sotto le Impostazioni, la finestra vi si aggancia; altrove resta libera). Doppio clic sul titolo: torna alla sua pila.",
+ "page.win.move": "Clicca sul titolo: comprimi o espandi. \nTrascina il titolo: sposta (rilasciata su una pila, in basso a sinistra o sotto le Impostazioni, la finestra vi si aggancia; altrove resta libera). \nDoppio clic sul titolo: torna alla sua pila.",
  "page.win.o.tip": "Impostazioni della pagina e disposizione delle finestre.\nO: apri, chiudi.",
  "page.zone.badcmd": "Indirizzo del comando non valido: {0}",
  "page.zone.badlink": "Link non valido: {0}",

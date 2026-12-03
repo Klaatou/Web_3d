@@ -600,7 +600,7 @@
  "page.win.h.tip": "Hilfe: Tasten und Bedienelemente der aktuellen Ansicht.\nH: anzeigen, erweitern, ausblenden.",
  "page.win.i.tip": "Informationen / Status: Ansicht, Modus, Position, Kacheln, Diagnose.\nI: anzeigen, erweitern, ausblenden.",
  "page.win.l.tip": "Ankünfte: Liste der verfügbaren Teleportpunkte (TP).\nL: anzeigen, erweitern, ausblenden.",
- "page.win.move": "Klick auf den Titel: ein- oder ausklappen. Titel ziehen: verschieben (auf einem Stapel unten links oder unter den Einstellungen abgelegt, dockt das Fenster daran an; anderswo bleibt es frei). Doppelklick auf den Titel: zurück auf seinen Stapel.",
+ "page.win.move": "Klick auf den Titel: ein- oder ausklappen. \nTitel ziehen: verschieben (auf einem Stapel unten links oder unter den Einstellungen abgelegt, dockt das Fenster daran an; anderswo bleibt es frei). \nDoppelklick auf den Titel: zurück auf seinen Stapel.",
  "page.win.o.tip": "Seiteneinstellungen und Fensteranordnung.\nO: öffnen, schließen.",
  "page.zone.badcmd": "Ungültige Befehlsadresse: {0}",
  "page.zone.badlink": "Ungültiger Link: {0}",
