@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: `--copyright` described in the manual (batch 1.14.10)
+
+- **Finding**: the `--copyright` option (batch 1.14.8) was only described in `REFERENCE_OPTIONS.md`, the threat model and the histories; the manual did not mention it (option tables of `oar2glb.py` § 3.2 and of `glb2tiles.py` § 4.1.2, commands § 3.1).
+- **Done**: one `--copyright TEXT` row in each of the two tables and one command row in § 3.1, in French and in English; pointer to `MODELE_DE_MENACE.md` / `THREAT_MODEL.md` § 8.
+- **Documents**: `MANUEL.md` / `MANUAL.md`, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.10`. No code changes: `python build.py` must not modify any file.
+
 ### 03/12/2026: brakes on copying the content, documented (batch 1.14.9)
 
 - **Klaatou's request**: document the other brakes (watermark, refusing direct download), to find out whether anyone is interested and to help configure nginx or another server.

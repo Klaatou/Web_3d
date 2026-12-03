@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : `--copyright` décrit dans le manuel (lot 1.14.10)
+
+- **Constat** : l'option `--copyright` (lot 1.14.8) n'était décrite que dans `REFERENCE_OPTIONS.md`, le modèle de menace et les historiques ; le manuel ne la citait pas (tableaux d'options de `oar2glb.py` § 3.2 et de `glb2tiles.py` § 4.1.2, commandes § 3.1).
+- **Fait** : une ligne `--copyright TEXT` dans chacun des deux tableaux et une ligne de commande au § 3.1, en français et en anglais ; renvoi à `MODELE_DE_MENACE.md` / `THREAT_MODEL.md` § 8.
+- **Documents** : `MANUEL.md` / `MANUAL.md`, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.10`. Aucun code ne change : `python build.py` ne doit modifier aucun fichier.
+
 ### 03/12/2026 : freins à la copie du contenu, documentés (lot 1.14.9)
 
 - **Demande de Klaatou** : documenter les autres freins (filigrane, refus du téléchargement direct), pour savoir si quelqu'un est intéressé et aider à configurer nginx ou autre.

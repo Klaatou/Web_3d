@@ -102,6 +102,7 @@ First go to the script's folder: `cd "P:\_OpenSim\SL&OS\Web_3d"`.
 | Smaller PBR textures (lighter GLB, less graphics memory)                   | add `--pbr-size 256`                                                             |
 | Lighten the ordinary textures (lighter GLB, textures less useful to whoever saves them) | add `--tex-size 1024` (pixels) and/or `--tex-quality 60` (JPEG compression); see § 3.12 |
 | Try texture values without doing the conversion again | `python oar2glb.py --tex-only "J:\...\NOM.glb" --tex-size 1024` (writes `NOM-tex1024.glb` beside it; the original is never modified) |
+| Write a rights notice in the GLB (proof of origin, does not prevent copying) | add `--copyright "© NOM 2026"` (taken over by `glb2tiles.py` in every tile; see `THREAT_MODEL.md` § 8) |
 | Add the complete terrain to an existing GLB, without running convoar again | `python oar2glb.py "J:\...\NOM.oar" --terrain-only "J:\...\NOM.glb"` (writes `NOM-terrain.glb`) |
 
 Before converting again, delete the old intermediate folder: `Remove-Item -Recurse -Force "J:\...\NOM-GLTF*"`.
@@ -128,6 +129,7 @@ Before converting again, delete the old intermediate folder: `Remove-Item -Recur
 | `--tex-size N`            | reduces the GLB's ordinary textures: any texture whose longest side exceeds N pixels is scaled down to N (0 = nothing, otherwise 16 to 8192; examples 1024, 512, 256); JPEG, or PNG if it is transparent; does not touch the PBR textures; needs Pillow (`pip install pillow`); see § 3.12 |
 | `--tex-quality Q`         | compresses the ordinary textures as JPEG of quality Q (1 to 95), without changing their pixels; alone, recompresses the opaque textures; with `--tex-size`, also sets the quality of the reduced textures (85 if absent); needs Pillow; see § 3.12 |
 | `--tex-only GLB`          | does not run convoar: applies `--tex-size` and/or `--tex-quality` to this GLB and writes `NOM-tex1024.glb`, `NOM-q60.glb` or `NOM-tex1024-q60.glb` beside it (the original is never modified; no OAR needed) |
+| `--copyright TEXT`        | rights notice written in the GLB (glTF `asset.copyright` field, invisible to the visitor); it follows the file if it is copied and serves as proof of origin, without preventing anything; `glb2tiles.py` takes it over in every tile (`THREAT_MODEL.md` § 8) |
 
 ### 3.3 Complete terrain for regions larger than 256 m (v29)
 
@@ -366,6 +368,7 @@ Start with `--analyse`: it gives the measurements of `glb-stats.py`, the 10 heav
 | `--ov-resolution`                      | 10              | cells on the largest dimension of a primitive for vertex clustering (larger = finer and heavier)                                                                                            |
 | `--ov-terrain-step`                    | 4               | m: grid step of the terrain in the overview                                                                                                                                                 |
 | `--nopause`                            |                 | do not wait for Enter at the end (the pause is also skipped when there is no console: script, scheduled task; and with `--help` or `-h` since 1.10.3)                                                                               |
+| `--copyright TEXT`                     |               | rights notice written in every tile and in the overview (glTF `asset.copyright` field); by default the one of the source GLB if it has one (`oar2glb.py --copyright`); with neither, nothing is written |
 
 #### 4.1.3 Excluding objects (`--exclude`, v29)
 
