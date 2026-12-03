@@ -390,7 +390,7 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
@@ -407,6 +407,7 @@ class Peer:
         self.djurls = ()      # 1.13.67 : flux en direct de ma zone (dits a la page, qui y verrouille le choix du flux)
         self.live, self.live_t, self.dj = set(), 0.0, False      # 1.13.21 : flux « direct » de la zone radio ou il se trouve, heure de la derniere demande, micro coupe par un DJ en direct
         self.mod_t = 0.0      # 1.13.24 : heure de la derniere demande de moderation (cadence propre)
+        self.sync_t = 0.0      # 1.14.13 : heure de la derniere demande de playlist commune (cadence propre)
         self.idle = False      # 1.10.37 : promeneur muet (aucune position depuis --idle-walk minutes) : ni compté ni montré, garde sa place
 
     def walk_mark(self, walking):
@@ -915,6 +916,9 @@ async def refuse(ws, why, room, ip, detail):
 VKEYS: dict = {}         # salon -> {"salt", "hash", "added"} : empreinte de la clé d'accès, jamais la clé
 VTRY: dict = {}          # IP -> instants des derniers essais de clé refusés (5 par minute au plus)
 SPEAKERS: dict = {}      # 1.13.14 : salon -> id de l'orateur (mode orateur : la parole d'un seul visiteur, que tout le salon entend) ; absent : personne
+SYNC: dict = {}         # 1.14.13 : salon -> {(zone, liste): {"t0": instant serveur (time.time), "end": instant de fin ou 0}} ; liste : "perm" (attente permanente) ou "live" (DJ)
+SYNC_ZONES_MAX = 64     # 1.14.13 : etats de playlist commune par salon au plus
+SYNC_LIVE_MAX_S = 43200  # 1.14.13 : un live sans duree annoncee s'arrete seul apres 12 h
 MUTED: dict = {}        # 1.13.19 : salon -> True quand l'orateur a coupe les micros du public (tombe avec l'orateur) ; absent : micros libres
 VISIT_GAP = 120          # s : une reconnexion du même navigateur dans le même salon moins de 2 min après la fin = même visite
 VISIT_RECENT_DAYS, VISIT_RECENT_MAX = 30, 1000
@@ -1536,6 +1540,81 @@ RTC_MAX = 3000           # 1.13.14 : taille maximale (JSON) de la donnée d'un m
 RTC_BURST = 200          # 1.13.14 : messages rtc par fenêtre de 10 s et par visiteur (une connexion de voix en envoie une dizaine)
 
 
+def sync_list(room, now):
+    """1.14.13 : etats de playlist commune du salon, [{zone, list, t0}] ; les lives dont la duree annoncee est ecoulee sont retires"""
+    d = SYNC.get(room)
+    if not d:
+        return []
+    for k in [k for k, e in d.items() if e["end"] and now > e["end"]]:
+        del d[k]
+    if not d:
+        SYNC.pop(room, None)
+        return []
+    return [{"zone": k[0], "list": k[1], "t0": round(e["t0"], 3)} for k, e in d.items()]
+
+
+async def sync_request(peer, room, m):
+    """1.14.13 : playlist commune. {t:'sync', zone, list:'perm'|'live', op:'get'|'start'|'stop', key?, len?, c?} :
+    get : la liste permanente se cree au premier appel (t0 = maintenant) et tourne ensuite sans les visiteurs ; la reponse {t:'sync', zone, list, t0, now, c}
+    (off:true si la liste live n'existe pas) n'est envoyee qu'a l'appelant ; start / stop : avec la cle du salon (celle du journal des visites et du mode orateur),
+    (re)demarrent ou arretent la liste ; tout le salon, spectateurs compris, recoit {t:'sync', zone, list, t0, now} ou {..., off:true} ;
+    len : duree totale annoncee d'un live (secondes) ; erreurs {t:'syncerr', zone, why} : key, rate, full ; la cle n'est jamais journalisee"""
+    now_m = time.monotonic()
+    if now_m - peer.sync_t < 0.2:
+        return
+    peer.sync_t = now_m
+    zone, lst, op = clean_text(m.get("zone"), 64), m.get("list"), m.get("op")
+    if not zone or lst not in ("perm", "live") or op not in ("get", "start", "stop"):
+        return
+    ws, now, k = peer.ws, time.time(), (zone, lst)
+    c = m.get("c")
+    sync_list(room, now)      # retire les lives echus
+    d = SYNC.get(room, {})
+    if op == "get":
+        e = d.get(k)
+        if e is None and lst == "perm":
+            if len(d) >= SYNC_ZONES_MAX:
+                await send_safe(ws, json.dumps({"t": "syncerr", "zone": zone, "why": "full"}))
+                return
+            e = SYNC.setdefault(room, {}).setdefault(k, {"t0": now, "end": 0})
+        r = {"t": "sync", "zone": zone, "list": lst, "now": round(now, 3)}
+        if e is None:
+            r["off"] = True
+        else:
+            r["t0"] = round(e["t0"], 3)
+        if isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c):
+            r["c"] = c
+        await send_safe(ws, json.dumps(r, separators=(",", ":")))
+        return
+    key = m.get("key")
+    if not isinstance(key, str):
+        return
+    why = vkey_check(peer.ip, room, key)
+    if why == "rate":
+        log(_tr("py.presence.ev.sync"), room, peer.who(), _tr("py.presence.speaker.rate"))
+    elif why:
+        log(_tr("py.presence.ev.sync"), room, peer.who(), _tr("py.presence.speaker.badkey"))
+    if why:
+        await send_safe(ws, json.dumps({"t": "syncerr", "zone": zone, "why": why}))
+        return
+    if op == "start":
+        if k not in d and len(d) >= SYNC_ZONES_MAX:
+            await send_safe(ws, json.dumps({"t": "syncerr", "zone": zone, "why": "full"}))
+            return
+        ln = m.get("len")
+        ln = float(ln) if isinstance(ln, (int, float)) and not isinstance(ln, bool) and math.isfinite(ln) and 0 < ln <= SYNC_LIVE_MAX_S else SYNC_LIVE_MAX_S
+        SYNC.setdefault(room, {})[k] = {"t0": now, "end": now + ln if lst == "live" else 0}
+        msg = {"t": "sync", "zone": zone, "list": lst, "t0": round(now, 3), "now": round(now, 3)}
+        log(_tr("py.presence.ev.sync"), room, peer.who(), _tr("py.presence.sync.start", zone, lst))
+    else:
+        SYNC.get(room, {}).pop(k, None)
+        if not SYNC.get(room):
+            SYNC.pop(room, None)
+        msg = {"t": "sync", "zone": zone, "list": lst, "off": True, "now": round(now, 3)}
+        log(_tr("py.presence.ev.sync"), room, peer.who(), _tr("py.presence.sync.stop", zone, lst))
+    await broadcast(room, msg)
+
+
 async def speaker_set(room, pid):
     """1.13.14 : l'orateur du salon (pid ; 0 : personne) ; tout le salon, spectateurs compris, en est prévenu"""
     if pid:
@@ -1732,7 +1811,8 @@ async def handler(ws):
         peers[pid] = peer
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm,
-                                  "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "mute": bool(MUTED.get(room))},
+                                  "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "mute": bool(MUTED.get(room)),
+                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time())},
                                  separators=(",", ":")))
         log(_tr("py.presence.ev.connect"), room, peer.who(), "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
         if not spectator:
@@ -1779,6 +1859,8 @@ async def handler(ws):
                     peer.color = c
                     if not peer.spectator:
                         await broadcast(room, {"t": "color", "id": pid, "color": c}, exclude=peer)
+            elif t == "sync":      # 1.14.13 : playlist commune (permise aux spectateurs : ils ecoutent aussi)
+                await sync_request(peer, room, m)
             elif t == "mod":      # 1.13.24 : moderation depuis la page (cle du salon) ; permise aux spectateurs (un createur regarde souvent en vue globale)
                 await mod_request(peer, room, m)
             elif peer.spectator:

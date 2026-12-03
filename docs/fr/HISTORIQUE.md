@@ -429,6 +429,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.10 : `--copyright` dans le manuel (tableaux d'options de `oar2glb.py` et `glb2tiles.py`, commandes) ; documents seulement |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.11 : modèle de menace § 7, canal de signalement (signalement privé GitHub, Discord) ; documents seulement |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.12 : durées des pistes dans `playlist.json` (`--audio-list`, `--no-durations`), lues par la page ; manuel à venir |
+| 03/12/2026 |  | après 1.14.0 | Lot 1.14.13 : serveur de présence, playlist commune (message `sync`, heure de départ par salon et par zone, clé du salon) ; la page ne s'en sert pas encore |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

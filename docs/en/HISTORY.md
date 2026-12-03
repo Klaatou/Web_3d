@@ -429,6 +429,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.10: `--copyright` in the manual (option tables of `oar2glb.py` and `glb2tiles.py`, commands); documents only |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.11: threat model § 7, reporting channel (GitHub private reporting, Discord); documents only |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.12: track durations in `playlist.json` (`--audio-list`, `--no-durations`), read by the page; manual to come |
+| 03/12/2026 |  | after 1.14.0 | Batch 1.14.13: presence server, shared playlist (`sync` message, start time per room and zone, room key); the page does not use it yet |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

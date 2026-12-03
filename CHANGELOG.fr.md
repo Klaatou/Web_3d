@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : serveur de présence, playlist commune (lot 1.14.13)
+
+- **Demande de Klaatou** : une playlist commune à tous les visiteurs, qui démarre au premier visiteur (liste permanente d'attente) ou à la demande du DJ (liste « live ») ; deuxième lot de cinq. La page ne s'en sert pas encore : rien ne change pour les visiteurs.
+- **Fait** : `presence_server.py` garde, par salon, zone et liste, l'heure de départ `t0` (heure du serveur). Message `{t:'sync', zone, list:'perm'|'live', op:'get'|'start'|'stop', key?, len?, c?}`. `get` : la liste permanente se crée au premier appel et tourne ensuite sans les visiteurs (jusqu'à l'arrêt du serveur) ; la réponse `{t:'sync', zone, list, t0, now, c}` ne va qu'à l'appelant (`off:true` si la liste live n'existe pas) ; `c` est renvoyé tel quel, pour que la page mesure son décalage d'horloge. `start` et `stop` demandent la clé du salon (celle du journal des visites et du mode orateur, mêmes 5 essais refusés par minute et par adresse) : tout le salon, spectateurs compris, reçoit `{t:'sync', ...}` (`off:true` à l'arrêt) ; `start` d'une liste déjà lancée la relance. `len` : durée totale annoncée d'un live (secondes) ; passé ce délai, le serveur l'oublie (12 h si `len` manque). Le message `welcome` porte `now` et `sync` (listes en cours). Erreurs `{t:'syncerr', zone, why}` : `key`, `rate`, `full` (64 listes par salon au plus). Cadence : une demande tous les 0,2 s par visiteur. La clé n'est jamais journalisée ; la console note les départs et arrêts.
+- **Essayé** : `tests/presence_sync.py` (20 vérifications, vrai `presence_server.py`) ; `presence_voice`, `presence_live`, `presence_mod`, `presence_mp`, `presence_noms`, `ipv6`, `i18n`, `renvois` verts. L'état est en mémoire : un redémarrage du serveur relance la liste permanente à zéro.
+- **Limites** : les lives n'ont pas de fin côté serveur sauf `len` ; l'heure envoyée à tous au `start` ne compense pas le temps de transport (quelques dizaines de ms, la page pourra affiner avec `get` et `c`). Non essayé sous Windows.
+- **Reste à mettre à jour** : manuel (protocole, clé du salon), `REFERENCE_JSON.md`, procédures, après les lots page et bouton DJ. Après le patch : `python build.py` (`dist/` et `VERSIONS.json` sont refaits, à commiter).
+
 ### 03/12/2026 : durées des pistes dans `playlist.json` (lot 1.14.12)
 
 - **Demande de Klaatou** : préparer une playlist commune à tous les visiteurs, démarrée par le premier visiteur ou par le DJ ; il faut d'abord connaître la durée de chaque piste (premier lot de cinq ; rien ne change encore pour les visiteurs).

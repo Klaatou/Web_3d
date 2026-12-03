@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: presence server, shared playlist (batch 1.14.13)
+
+- **Klaatou's request**: a playlist shared by all visitors, starting at the first visitor (permanent waiting list) or on the DJ's request ("live" list); second of five batches. The page does not use it yet: nothing changes for visitors.
+- **Done**: `presence_server.py` keeps, per room, zone and list, the start time `t0` (server time). Message `{t:'sync', zone, list:'perm'|'live', op:'get'|'start'|'stop', key?, len?, c?}`. `get`: the permanent list is created on the first call and then keeps running without visitors (until the server stops); the reply `{t:'sync', zone, list, t0, now, c}` goes to the caller only (`off:true` if the live list does not exist); `c` is returned unchanged so the page can measure its clock offset. `start` and `stop` need the room key (the one of the visits journal and of speaker mode, same 5 refused tries per minute and per address): the whole room, spectators included, receives `{t:'sync', ...}` (`off:true` on stop); `start` on a running list restarts it. `len`: announced total length of a live (seconds); after that the server forgets it (12 h if `len` is missing). The `welcome` message carries `now` and `sync` (lists in progress). Errors `{t:'syncerr', zone, why}`: `key`, `rate`, `full` (at most 64 lists per room). Rate: one request every 0.2 s per visitor. The key is never logged; the console records starts and stops.
+- **Tried**: `tests/presence_sync.py` (20 checks, real `presence_server.py`); `presence_voice`, `presence_live`, `presence_mod`, `presence_mp`, `presence_noms`, `ipv6`, `i18n`, `renvois` green. The state is in memory: restarting the server restarts the permanent list from zero.
+- **Limits**: lives have no end on the server side except `len`; the time sent to everyone at `start` does not compensate for transport (a few tens of ms, the page can refine with `get` and `c`). Not tried on Windows.
+- **Still to update**: manual (protocol, room key), `REFERENCE_JSON.md`, procedures, after the page and DJ button batches. After the patch: `python build.py` (`dist/` and `VERSIONS.json` are rebuilt, to be committed).
+
 ### 03/12/2026: track durations in `playlist.json` (batch 1.14.12)
 
 - **Klaatou's request**: prepare a playlist shared by all visitors, started by the first visitor or by the DJ; the duration of every track has to be known first (first of five batches; nothing changes for visitors yet).
