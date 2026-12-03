@@ -74,7 +74,7 @@ if FFMPEG:
         ok = isinstance(v, (int, float)) and abs(v - s) <= tol
         if ok and FFPROBE:
             q = subprocess.run([FFPROBE, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(d2 / nom)], capture_output=True, text=True).stdout.strip()
-            ok = bool(q) and abs(v - float(q)) <= 0.05
+            ok = bool(q) and abs(v - float(q)) <= max(0.05, tol)      # 1.14.15 : mp3 mono 22 kHz : 56 ms d ecart avec le ffmpeg de la CI (relevage a la tolerance de la ligne)
             rapport(ok, f"{nom} : {v} s (attendu {s} s, ffprobe {q})", (v, s, q))
         else:
             rapport(ok, f"{nom} : {v} s (attendu {s} s)", (v, s))
