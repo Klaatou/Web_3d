@@ -434,6 +434,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.15: the DJ starts the live from the Voice window (Start / Pause / Stop), remote file `live: true`, music ducking while the speaker talks (`pause` / `resume` and `url` of the `sync` message, `presence_sync_dj` and `audio_dj_page` tests) |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.16: documents for the shared playlist and the DJ's live (manual § 5.20 and § 10.28, `REFERENCE_JSON`, "a live in three steps" procedure, index); no code change |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.17: DJ live with a remote file's fixed address (`live: "https://…"`), "Shared list" and "DJ live" fields in the viewer, `live_url_page` test |
+| 03/12/2026 |  | after 1.14.0 | Batch 1.14.18: DJ control desk `tools/regie.py` (chains the tracks of a local folder as a zone's live, alternating dj-a / dj-b copy, `regie` test) |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

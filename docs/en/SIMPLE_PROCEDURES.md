@@ -272,6 +272,8 @@ Radio, music and video never speak together: in Settings, the "Zone radio", "Zon
 2. **Start.** Open the page, open the **Voice** window, **"Live playlist (DJ)"** section: paste the room key, optionally the remote file address, click **Start**. Every visitor of the zone moves to your live, same position for all; **Pause** lets you talk (or **Resume**); when you talk in speaker mode, the music drops to 30%.
 3. **Stop.** **Stop**, or the live ends by itself at the end of the list: the waiting list resumes where it is, as if nothing had happened.
 
+**Chaining tracks without clicking (control desk).** For a live made of several files in a folder on your PC: set the zone to `"live": true`, open a console, and run `python regie.py --server ws://ADRESSE --room SALON --zone ID --dir "DOSSIER_DES_MORCEAUX" --publish "DOSSIER_DU_SITE\live" --url-base https://MON-SITE/region/live` (the room key is asked for). It copies each track into the site folder, starts the live and moves on to the next one by itself; **Ctrl+C** stops it. Dry run: add `--dry-run`. Details: `MANUAL.md` § 5.20, "Control desk".
+
 Nothing plays or "file length unreadable"? `MANUAL.md` § 5.20, "It does not play?" and "Live from a remote file".
 
 ## 16. Update the zones of a region already online

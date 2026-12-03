@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : régie du DJ, enchaînement de morceaux d'un dossier local (lot 1.14.18)
+
+- **Demande de Klaatou** : une petite application qui enchaîne les morceaux d'un dossier local comme live d'une zone, en alternant deux fichiers, sans que le DJ clique à chaque morceau ; les essais se font avec une simple copie de fichier dans le dossier du site.
+- **Fait** : `tools/regie.py` (script en ligne de commande, hors `dist/`) : lit les morceaux du dossier (ordre alphabétique, nombres comptés comme des nombres) et leurs durées (par `glb2html.py`, sans outil externe) ; pour chacun, le copie dans le dossier du site sous `dj-a` ou `dj-b` en alternance (copie en un seul remplacement, jamais pendant qu'il joue), envoie au serveur de présence l'ordre `sync` de lancement avec la clé du salon, l'adresse et la durée, attend la fin du morceau moins `--overlap` (1 s par défaut) et passe au suivant ; le suivant est copié pendant que le courant joue. Options : `--key` (ou `WEB3D_KEY`, sinon demandée sans affichage, jamais écrite), `--loop`, `--from N`, `--dry-run`. Ctrl+C envoie l'arrêt du live. Elle suit le DJ : pause (elle attend), reprise (elle décale la suite comme le serveur), arrêt ou autre lancement (elle s'arrête). Après le dernier morceau, le live s'éteint seul et l'attente reprend. Le serveur n'a pas changé. Documents : manuel § 5.20, `PROCEDURES_SIMPLES.md` § 15 (FR et EN).
+- **Essayé** : `tests/regie.py` (19 vérifications, vrai serveur de présence : ordre naturel, `--dry-run`, trois morceaux avec alternance `dj-a` / `dj-b` / `dj-a`, durées, écarts, fichiers copiés sans reste `.tmp`, extinction en fin de liste, mauvaise clé, clé jamais écrite, `--from`, dossier vide, durée illisible, recouvrement hors limites, Ctrl+C, pause et reprise du DJ, arrêt par le DJ) ; `live_url_page`, `renvois`, `i18n`, `dist_a_jour` verts ; `verif_trad` 0 erreur.
+- **Limites** : un petit trou subsiste entre deux morceaux (chargement du suivant dans chaque navigateur), pas de fondu enchaîné, la voix du DJ reste à part (mode orateur) ; copie locale seulement (pas de SFTP) ; Ctrl+C non essayé sous Windows ; `regie.py` n'est pas encore dans `dist/` (à lancer depuis `tools/`, avec `dist/glb2html.py` trouvé à côté ou dans `../dist`).
+
 ### 03/12/2026 : live du DJ avec l'adresse fixe d'un fichier distant, champs dans le viewer (lot 1.14.17)
 
 - **Demande de Klaatou** : figer une zone sur l'adresse d'un fichier distant que le DJ remplace sous le même nom, pour passer un morceau de temps en temps puis reprendre la liste d'attente ; et saisir `sync` et `live` dans le viewer.

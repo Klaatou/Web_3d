@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: DJ control desk, chaining the tracks of a local folder (batch 1.14.18)
+
+- **Klaatou's request**: a small application that chains the tracks of a local folder as the live of a zone, alternating two files, without the DJ clicking for each track; tests are done with a simple file copy into the site folder.
+- **Done**: `tools/regie.py` (command-line script, outside `dist/`): reads the folder's tracks (alphabetical order, numbers counted as numbers) and their lengths (through `glb2html.py`, no external tool); for each one, copies it into the site folder as `dj-a` or `dj-b` alternately (one single replacement, never while it plays), sends the presence server the `sync` start order with the room key, the address and the length, waits for the end of the track minus `--overlap` (1 s by default) and moves on; the next one is copied while the current one plays. Options: `--key` (or `WEB3D_KEY`, otherwise asked for without display, never written), `--loop`, `--from N`, `--dry-run`. Ctrl+C sends the live stop. It follows the DJ: pause (it waits), resume (it shifts the rest as the server does), stop or another start (it stops). After the last track, the live stops by itself and the waiting list resumes. The server did not change. Documents: manual § 5.20, `SIMPLE_PROCEDURES.md` § 15 (FR and EN).
+- **Tried**: `tests/regie.py` (19 checks, real presence server: natural order, `--dry-run`, three tracks with `dj-a` / `dj-b` / `dj-a` alternation, lengths, gaps, files copied with no `.tmp` left, stop at the end of the list, wrong key, key never written, `--from`, empty folder, unreadable length, overlap out of range, Ctrl+C, DJ pause and resume, DJ stop); `live_url_page`, `renvois`, `i18n`, `dist_a_jour` green; `verif_trad` 0 errors.
+- **Limits**: a small gap remains between two tracks (loading of the next one in each browser), no crossfade, the DJ's voice stays separate (speaker mode); local copy only (no SFTP); Ctrl+C not tried on Windows; `regie.py` is not in `dist/` yet (run it from `tools/`, with `dist/glb2html.py` found next to it or in `../dist`).
+
 ### 03/12/2026: DJ live with a remote file's fixed address, viewer fields (batch 1.14.17)
 
 - **Klaatou's request**: fix a zone on the address of a remote file that the DJ replaces under the same name, to play a track now and then and go back to the waiting list; and enter `sync` and `live` in the viewer.

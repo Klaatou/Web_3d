@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Regie du DJ (1.14.18) : enchaine les morceaux d'un dossier local comme « live » d'une zone musique, sans cliquer a chaque morceau.
+
+Pour chaque morceau, dans l'ordre alphabetique (nombres compris comme des nombres) :
+  1. copie le fichier dans le dossier du site (--publish), sous un nom qui alterne : dj-a.mp3, dj-b.mp3, dj-a.mp3... (un fichier n'est jamais remplace pendant qu'on le joue) ;
+  2. dit au serveur de presence (message sync, avec la cle du salon) de lancer le live de la zone, avec l'adresse du fichier (--url-base) et sa duree (lue dans le fichier) ;
+  3. attend la fin du morceau, moins --overlap secondes (1 par defaut : le suivant demarre un peu avant la fin, pour limiter le trou), et passe au suivant.
+Le dernier morceau fini, le live s'eteint seul et la liste d'attente de la zone reprend. Ctrl+C arrete le live (message stop) et quitte.
+
+La zone doit etre une zone musique avec "live": true (le DJ donne l'adresse : ici, c'est la regie) ; la page qui joue doit etre servie en https si le fichier l'est.
+La voix du DJ (mode orateur) se fait a part, dans la fenetre Voix de la page ; la regie n'y touche pas.
+
+Usage :
+  python regie.py --server ws://127.0.0.1:8765 --room SALON --zone scene --dir "C:\\Musique\\live" --publish "C:\\Sites\\region\\live" --url-base https://MON-SITE/region/live
+  --key CLE         la cle du salon (a defaut : variable WEB3D_KEY, sinon elle est demandee sans s'afficher) ; elle n'est jamais ecrite
+  --overlap S       secondes de recouvrement entre deux morceaux (0 a 10, defaut 1)
+  --loop            recommence au premier morceau apres le dernier
+  --from N          commence au morceau numero N de la liste (1 = le premier)
+  --dry-run         montre la liste, les durees et les adresses, ne copie rien et ne se connecte pas
+Prerequis : pip install websockets ; dist/glb2html.py a cote de ce script (ou dans ../dist) pour lire les durees (wav, flac, ogg, opus, mp3, m4a).
+Non essaye : un vrai hebergeur distant, les mp3 dans un navigateur, Windows."""
+import argparse, asyncio, getpass, json, os, pathlib, re, secrets, shutil, sys, time
+from urllib.parse import quote
+
+ICI = pathlib.Path(__file__).resolve().parent
+EXTS = (".mp3", ".ogg", ".oga", ".opus", ".wav", ".m4a", ".flac")
+
+
+def durees_module():
+    """glb2html.py (dist) : sa fonction audio_duration lit les durees sans outil externe"""
+    for d in (ICI, ICI.parent / "dist", ICI.parent):
+        if (d / "glb2html.py").exists():
+            sys.path.insert(0, str(d))
+            try:
+                import glb2html
+                return glb2html
+            except Exception:
+                sys.path.pop(0)
+    return None
+
+
+def cle_tri(nom):
+    """alphabetique sans tenir compte des majuscules, nombres comparés comme des nombres (comme --audio-list)"""
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p.lower()) for p in re.split(r"(\d+)", nom) if p != ""]
+
+
+def plan(dossier, mod):
+    """[(chemin, nom, duree)] ; ValueError avec la liste des fichiers dont la duree n'a pas pu etre lue"""
+    noms = sorted((f for f in os.listdir(dossier) if f.lower().endswith(EXTS) and not f.startswith(".") and os.path.isfile(os.path.join(dossier, f))), key=cle_tri)
+    sortie, illisibles = [], []
+    for n in noms:
+        d = mod.audio_duration(os.path.join(dossier, n)) if mod else None
+        if not d or d <= 0:
+            illisibles.append(n)
+        else:
+            sortie.append((os.path.join(dossier, n), n, float(d)))
+    if illisibles:
+        raise ValueError("duree illisible : " + ", ".join(illisibles))
+    return sortie
+
+
+def nom_publie(i, nom):
+    return ("dj-a" if i % 2 == 0 else "dj-b") + os.path.splitext(nom)[1].lower()
+
+
+def publier(src, dossier, nom):
+    os.makedirs(dossier, exist_ok=True)
+    tmp = os.path.join(dossier, nom + ".tmp")
+    shutil.copyfile(src, tmp)
+    os.replace(tmp, os.path.join(dossier, nom))      # remplacement d'un coup : jamais un fichier a moitie copie
+
+
+async def connecter(args):
+    import websockets
+    ws = await websockets.connect(args.server, max_size=2 ** 20)
+    await ws.send(json.dumps({"t": "hello", "room": args.room, "name": "Regie", "uid": secrets.token_hex(12), "spectator": True}))
+    fin = time.monotonic() + 10
+    while time.monotonic() < fin:
+        try:
+            m = json.loads(await asyncio.wait_for(ws.recv(), 10))
+        except asyncio.TimeoutError:
+            break
+        if m.get("t") == "welcome":
+            return ws
+    raise RuntimeError("pas de reponse du serveur de presence (welcome)")
+
+
+async def ordre(ws, args, cle, op, **extra):
+    """envoie un ordre sync ; rend (True, reponse) ou (False, raison)"""
+    await ws.send(json.dumps(dict({"t": "sync", "zone": args.zone, "list": "live", "op": op, "key": cle}, **extra)))
+    fin = time.monotonic() + 6
+    while time.monotonic() < fin:
+        try:
+            m = json.loads(await asyncio.wait_for(ws.recv(), max(0.05, fin - time.monotonic())))
+        except asyncio.TimeoutError:
+            break
+        if m.get("t") == "syncerr" and m.get("zone") == args.zone:
+            return False, m.get("why", "?")
+        if m.get("t") == "sync" and m.get("zone") == args.zone and m.get("list") == "live" and (op == "stop") == bool(m.get("off")):
+            return True, m
+    return False, "pas de reponse"
+
+
+def fin_de(m):
+    """moment (horloge locale) ou le live finit, d'apres le dernier message du serveur ; None s'il est en pause"""
+    if m.get("pause") is not None:
+        return None
+    return time.monotonic() + (m["t0"] + m["len"] - m["now"])
+
+
+async def attendre(ws, args, rep, recouvrement):
+    """attend la fin du morceau (moins le recouvrement) en suivant les ordres du DJ : pause (on attend), reprise (la fin est decalee comme sur le serveur).
+    Rend « fin » (passer au suivant), « arret » (le DJ a arrete le live) ou « autre » (un autre lancement a pris la place du notre)."""
+    fin = fin_de(rep)
+    while True:
+        delai = None if fin is None else fin - recouvrement - time.monotonic()
+        if delai is not None and delai <= 0:
+            return "fin"
+        try:
+            m = json.loads(await asyncio.wait_for(ws.recv(), delai))
+        except asyncio.TimeoutError:
+            return "fin"
+        except Exception:      # connexion perdue : on attend le reste du temps, la reconnexion se fait au morceau suivant
+            if fin is not None:
+                await asyncio.sleep(max(0.0, fin - recouvrement - time.monotonic()))
+            return "fin"
+        if m.get("t") == "sync" and m.get("zone") == args.zone and m.get("list") == "live":
+            if m.get("off"):
+                return "arret"
+            if m.get("v") != rep.get("v") or m.get("url") != rep.get("url"):
+                return "autre"
+            fin = fin_de(m)
+
+
+async def jouer(args, morceaux, cle):
+    ws = await connecter(args)
+    ordre_fin = False
+    try:
+        i = args.from_n - 1
+        while True:
+            if i >= len(morceaux):
+                if not args.loop:
+                    break
+                i = 0
+            src, nom, duree = morceaux[i]
+            pub = nom_publie(i, nom)
+            publier(src, args.publish, pub)
+            url = args.url_base.rstrip("/") + "/" + quote(pub)
+            if ws.close_code is not None:      # connexion perdue : on se reconnecte avant le morceau
+                ws = await connecter(args)
+            debut = time.monotonic()
+            ok, rep = await ordre(ws, args, cle, "start", len=duree, url=url)
+            if not ok:
+                print("[ERREUR] le serveur refuse le lancement : " + str(rep) + (" (cle du salon refusee)" if rep == "key" else ""))
+                return 1
+            print("[%d/%d] %s  %s  %s" % (i + 1, len(morceaux), time.strftime("%H:%M:%S"), nom, ("%d:%02d" % divmod(int(round(duree)), 60))))
+            suivant = morceaux[i + 1] if i + 1 < len(morceaux) else (morceaux[0] if args.loop else None)
+            if suivant:      # prepare le fichier suivant sous l'autre nom pendant que celui-ci joue
+                publier(suivant[0], args.publish, nom_publie(i + 1, suivant[1]))
+            fin = await attendre(ws, args, rep, args.overlap if suivant else 0.0)
+            if fin != "fin":
+                print("[arret] " + ("le DJ a arrete le live" if fin == "arret" else "un autre live a pris la place"))
+                return 0
+            i += 1
+            if i >= len(morceaux) and not args.loop:
+                break
+        print("[fin] dernier morceau fini : la liste d'attente reprend")
+        return 0
+    except asyncio.CancelledError:
+        ordre_fin = True
+        raise
+    finally:
+        if ordre_fin and ws.close_code is None:
+            try:
+                await ordre(ws, args, cle, "stop")
+            except Exception:
+                pass
+        await ws.close()
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Regie du DJ : enchaine les morceaux d'un dossier comme live d'une zone musique")
+    ap.add_argument("--server", required=True, help="adresse du serveur de presence (ws://... ou wss://...)")
+    ap.add_argument("--room", required=True, help="le salon (valeur room de la page)")
+    ap.add_argument("--zone", required=True, help="l'identifiant de la zone musique (live: true)")
+    ap.add_argument("--dir", required=True, help="dossier local des morceaux")
+    ap.add_argument("--publish", required=True, help="dossier du site ou copier les morceaux")
+    ap.add_argument("--url-base", required=True, help="adresse web de ce dossier (https://...)")
+    ap.add_argument("--key", default="", help="cle du salon (sinon WEB3D_KEY, sinon demandee)")
+    ap.add_argument("--overlap", type=float, default=1.0)
+    ap.add_argument("--loop", action="store_true")
+    ap.add_argument("--from", dest="from_n", type=int, default=1)
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+    if not (0 <= args.overlap <= 10):
+        print("[ERREUR] --overlap : de 0 a 10 secondes")
+        return 2
+    if not re.match(r"^https?://[^\s]+$", args.url_base, re.I):
+        print("[ERREUR] --url-base : une adresse http(s)://")
+        return 2
+    if not os.path.isdir(args.dir):
+        print("[ERREUR] dossier introuvable : " + args.dir)
+        return 2
+    mod = durees_module()
+    if mod is None:
+        print("[ERREUR] glb2html.py introuvable (il lit les durees) : le mettre a cote de regie.py ou dans ../dist")
+        return 2
+    try:
+        morceaux = plan(args.dir, mod)
+    except ValueError as e:
+        print("[ERREUR] " + str(e) + " (formats lus : wav, flac, ogg, opus, mp3, m4a)")
+        return 2
+    if not morceaux:
+        print("[ERREUR] aucun fichier son dans " + args.dir)
+        return 2
+    if not (1 <= args.from_n <= len(morceaux)):
+        print("[ERREUR] --from : de 1 a %d" % len(morceaux))
+        return 2
+    for k, (src, nom, d) in enumerate(morceaux):
+        print("  %2d. %-40s %6.1f s  ->  %s/%s" % (k + 1, nom, d, args.url_base.rstrip("/"), quote(nom_publie(k, nom))))
+    if args.dry_run:
+        print("[essai] rien n'a ete copie, aucune connexion.")
+        return 0
+    cle = args.key or os.environ.get("WEB3D_KEY", "") or getpass.getpass("Cle du salon : ")
+    if not cle:
+        print("[ERREUR] cle du salon absente")
+        return 2
+    try:
+        import websockets      # noqa: F401
+    except ImportError:
+        print("[ERREUR] pip install websockets")
+        return 2
+    loop = asyncio.new_event_loop()
+    tache = loop.create_task(jouer(args, morceaux, cle))
+    try:
+        return loop.run_until_complete(tache)
+    except KeyboardInterrupt:
+        tache.cancel()
+        try:
+            loop.run_until_complete(tache)
+        except (asyncio.CancelledError, Exception):
+            pass
+        print("[arret] live arrete")
+        return 0
+    except Exception as e:
+        print("[ERREUR] " + str(e))
+        return 1
+    finally:
+        loop.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
