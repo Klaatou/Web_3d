@@ -424,6 +424,8 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.5 : bulle du curseur de volume Radio / Musique / Vidéos (`page.sound.vol`) réécrite, traductions en, it, de, es |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.6 : modèle de menace (`MODELE_DE_MENACE.md`, `THREAT_MODEL.md`) ; documents et table de `verif_trad.py` |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.7 : contenu affiché copiable par nature (modèle de menace § 5, manuel § 3.12) ; documents seulement |
+| 03/12/2026 |  | après 1.14.0 | Lot 1.14.8 : option `--copyright` (`oar2glb.py`, `glb2tiles.py`) : mention de droits dans le champ `asset.copyright` des GLB ; test `copyright_glb.py` |
+| 03/12/2026 |  | après 1.14.0 | Lot 1.14.9 : freins à la copie du contenu documentés (modèle de menace § 8, exemples nginx et Caddy non testés) ; documents seulement |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

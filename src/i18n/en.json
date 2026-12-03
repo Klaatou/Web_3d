@@ -2251,5 +2251,7 @@
  "py.glb2html.ltmsg.echec": "{0}: no title found for {1} (network or private video); zone left as is",
  "py.glb2html.ltmsg.rien": "{0}: no title to add",
  "py.glb2html.ltmsg.ecrit": "{0}: {1} title(s) added; original kept in {2}",
- "viewer.zf.pic": "Image (picture on a wall instead of the ring)"
+ "viewer.zf.pic": "Image (picture on a wall instead of the ring)",
+ "py.oar2glb.help.copyright": "rights notice written in the GLB (glTF asset.copyright field, invisible to the visitor); it follows the file if it is copied and serves as proof of origin, without preventing anything. Example: --copyright \"© Creator name 2026, all rights reserved\". Taken over automatically by glb2tiles.py in every tile",
+ "py.glb2tiles.help.copyright": "rights notice written in every tile and in the overview (glTF asset.copyright field, invisible to the visitor); by default, the one of the source GLB if it has one (see oar2glb.py --copyright). It serves as proof of origin if the files are copied, without preventing anything"
 }

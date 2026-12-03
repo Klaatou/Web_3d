@@ -1226,6 +1226,8 @@ def ecrire_tuile(plan, tuile, chemin):
         nodes_o.append(d)
     js = {"asset": {"version": "2.0", "generator": f"glb2tiles {VERSION}"}, "scene": 0,
           "scenes": [{"nodes": [new_id[n] for n in racines]}], "nodes": nodes_o}
+    if getattr(plan, "copyright", ""):
+        js["asset"]["copyright"] = plan.copyright
     for nom, lst in (("meshes", asm.meshes_o), ("materials", asm.mats_o), ("textures", asm.texs_o), ("samplers", asm.samps_o),
                      ("images", asm.imgs_o), ("skins", asm.skins_o), ("accessors", asm.accessors), ("bufferViews", asm.views)):
         if lst:
@@ -1769,6 +1771,8 @@ def ecrire_vue_ensemble(plan, groupes, chemin, tuiles_fichiers):
           "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes, "accessors": accessors, "bufferViews": views,
           "materials": [{"name": "vue-ensemble", "doubleSided": True,
                          "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 1}}]}
+    if getattr(plan, "copyright", ""):
+        js["asset"]["copyright"] = plan.copyright
     total_bin = (bin_len + 3) & ~3
     js["buffers"] = [{"byteLength": total_bin}]
     if not nodes:
@@ -1978,6 +1982,7 @@ def main(argv=None, log_path=None):
                     help=_tr("py.glb2tiles.retire_du_decoupage_les_objets_racine"))
     ap.add_argument("--exclude-max-triangles", metavar="EXCLUDE_MAX_TRIANGLES", dest="exclure_max_tri", type=int, default=24, help=_tr("py.glb2tiles.avec_exclure_triangles_au_plus_dans"))
     ap.add_argument("--exclude-max-meshes", metavar="EXCLUDE_MAX_MESHES", dest="exclure_max_meshes", type=int, default=1, help=_tr("py.glb2tiles.avec_exclure_meshes_au_plus_dans"))
+    ap.add_argument("--copyright", metavar="TEXT", default="", help=_tr("py.glb2tiles.help.copyright"))   # 1.14.8 : asset.copyright de chaque tuile et de la vue d'ensemble
     ap.add_argument("--no-refs", dest="sans_references", action="store_true", help=_tr("py.glb2tiles.ne_pas_ecrire_extras_ref_extras"))
     ap.add_argument("--no-overview", dest="sans_vue_ensemble", action="store_true", help=_tr("py.glb2tiles.ne_pas_ecrire_x_overview_glb"))
     ap.add_argument("--overview-only", dest="vue_ensemble_seule", action="store_true", help=_tr("py.glb2tiles.n_ecrire_que_x_overview_glb"))
@@ -2007,6 +2012,7 @@ def main(argv=None, log_path=None):
     try:
         log(_tr("py.glb2tiles.glb2tiles_0_1_1f_mo", chemin.name, mo(glb.taille)))
         plan = Plan(glb, P)
+        plan.copyright = (a.copyright or "").strip() or str(((glb.g.get("asset") or {}).get("copyright")) or "")   # 1.14.8 : option, sinon celle du GLB d'origine
         if not plan.insts:
             raise ErreurGlb(_tr("py.glb2tiles.aucun_mesh_positionnable_dans_la_scene"))
         tuiles = plan.decouper()

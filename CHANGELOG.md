@@ -6,6 +6,19 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: brakes on copying the content, documented (batch 1.14.9)
+
+- **Klaatou's request**: document the other brakes (watermark, refusing direct download), to find out whether anyone is interested and to help configure nginx or another server.
+- **Done**: `MODELE_DE_MENACE.md` / `THREAT_MODEL.md` § 8: a table of what is done, possible and not done (watermark, refusal by the web server, source file name in the tiles index); two configuration examples, nginx (`valid_referers`) and Caddy (`not header Referer`), **untested** and flagged as such.
+- **Documents**: the two documents, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.9`. No code changes.
+
+### 03/12/2026: rights notice in the GLBs, `--copyright` (batch 1.14.8)
+
+- **Klaatou's request**: make copying a region harder, or at least traceable; the rights notice in the file is the first idea kept.
+- **Done**: `oar2glb.py --copyright TEXT` writes the glTF `asset.copyright` field in the GLB; `glb2tiles.py` takes over the one of the source GLB in every tile and in the overview, or takes `--copyright TEXT` (which wins). Without a notice, no field is written. The notice is invisible to the visitor, follows the file if it is copied and serves as proof of origin; it prevents nothing. Help messages in French, English, Italian, German, Spanish; new test `tests/copyright_glb.py`.
+- **Not tested end to end**: `oar2glb.py --copyright` on a real OAR (it needs convoar); the field is written in the same `asset` dictionary that `pack_glb` saves.
+- **Documents**: `MODELE_DE_MENACE.md` / `THREAT_MODEL.md` § 5, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.8`. After the patch: `python build.py` (`oar2glb.py`, `glb2tiles.py`, `oars2site.py`, `web3d_gui.py` change number; `docs/REFERENCE_OPTIONS.md` is rebuilt, to be committed).
+
 ### 03/12/2026: displayed content, copyable by nature (batch 1.14.7)
 
 - **Klaatou's request**: a GLB (and the rest) is easy to download, and can be reimported into OpenSim to copy a creator's region; he asks to say so at least, and to look for brakes.

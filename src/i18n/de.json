@@ -2251,5 +2251,7 @@
  "py.glb2html.ltmsg.titre": "{0}: „{1}“",
  "py.glb2html.ltmsg.echec": "{0}: Titel für {1} nicht gefunden (Netzwerk oder privates Video); Zone unverändert gelassen",
  "py.glb2html.ltmsg.rien": "{0}: kein Titel hinzuzufügen",
- "py.glb2html.ltmsg.ecrit": "{0}: {1} Titel hinzugefügt; Original aufbewahrt in {2}"
+ "py.glb2html.ltmsg.ecrit": "{0}: {1} Titel hinzugefügt; Original aufbewahrt in {2}",
+ "py.oar2glb.help.copyright": "Rechtehinweis, der in die GLB geschrieben wird (Feld asset.copyright von glTF, für den Besucher unsichtbar); er folgt der Datei, wenn sie kopiert wird, und dient als Herkunftsnachweis, ohne etwas zu verhindern. Beispiel: --copyright \"© Name des Urhebers 2026, alle Rechte vorbehalten\". Wird von glb2tiles.py automatisch in jede Kachel übernommen",
+ "py.glb2tiles.help.copyright": "Rechtehinweis, der in jede Kachel und in die Gesamtansicht geschrieben wird (Feld asset.copyright von glTF, für den Besucher unsichtbar); standardmäßig der der Quell-GLB, falls sie einen hat (siehe oar2glb.py --copyright). Er dient als Herkunftsnachweis, wenn die Dateien kopiert werden, ohne etwas zu verhindern"
 }

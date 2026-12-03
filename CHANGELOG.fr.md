@@ -6,6 +6,19 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : freins à la copie du contenu, documentés (lot 1.14.9)
+
+- **Demande de Klaatou** : documenter les autres freins (filigrane, refus du téléchargement direct), pour savoir si quelqu'un est intéressé et aider à configurer nginx ou autre.
+- **Fait** : `MODELE_DE_MENACE.md` / `THREAT_MODEL.md` § 8 : tableau de ce qui est fait, possible et pas fait (filigrane, refus par le serveur web, nom du fichier source dans l'index des tuiles) ; deux exemples de configuration, nginx (`valid_referers`) et Caddy (`not header Referer`), **non testés** et signalés comme tels.
+- **Documents** : les deux documents, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.9`. Aucun code ne change.
+
+### 03/12/2026 : mention de droits dans les GLB, `--copyright` (lot 1.14.8)
+
+- **Demande de Klaatou** : rendre la copie d'une région plus difficile, ou au moins la rendre traçable ; la mention de droits dans le fichier est la première piste retenue.
+- **Fait** : `oar2glb.py --copyright TEXT` écrit le champ `asset.copyright` de glTF dans le GLB ; `glb2tiles.py` reprend celui du GLB d'origine dans chaque tuile et dans la vue d'ensemble, ou prend `--copyright TEXT` (qui l'emporte). Sans mention, aucun champ n'est écrit. La mention est invisible pour le visiteur, suit le fichier s'il est copié et sert de preuve d'origine ; elle n'empêche rien. Messages d'aide en français, anglais, italien, allemand, espagnol ; nouveau test `tests/copyright_glb.py`.
+- **Non testé de bout en bout** : `oar2glb.py --copyright` sur un vrai OAR (il faut convoar) ; le champ est écrit dans le même dictionnaire `asset` que celui qui est enregistré par `pack_glb`.
+- **Documents** : `MODELE_DE_MENACE.md` / `THREAT_MODEL.md` § 5, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.8`. Après le patch : `python build.py` (`oar2glb.py`, `glb2tiles.py`, `oars2site.py`, `web3d_gui.py` changent de numéro ; `docs/REFERENCE_OPTIONS.md` est refait, à commiter).
+
 ### 03/12/2026 : contenu affiché, copiable par nature (lot 1.14.7)
 
 - **Demande de Klaatou** : un GLB (et le reste) se télécharge facilement, et peut être réimporté dans OpenSim pour copier la région d'un créateur ; il demande au moins de le dire, et de chercher des freins.

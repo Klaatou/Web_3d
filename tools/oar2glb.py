@@ -2445,6 +2445,7 @@ def main():
     ap.add_argument("--no-pbr", dest="sans_pbr", action="store_true", help=_tr("py.oar2glb.help.no_pbr"))
     ap.add_argument("--pbr-size", type=int, default=PBR_TEX_MAX, metavar="N", help=_tr("py.oar2glb.help.pbr_size", PBR_TEX_MAX))
     ap.add_argument("--tex-size", type=int, default=0, metavar="N", help=_tr("py.oar2glb.help.tex_size"))
+    ap.add_argument("--copyright", metavar="TEXT", default="", help=_tr("py.oar2glb.help.copyright"))   # 1.14.8 : asset.copyright
     ap.add_argument("--tex-quality", type=int, default=None, metavar="Q", help=_tr("py.oar2glb.help.tex_quality", TEX_QUALITE))
     ap.add_argument("--diag", action="store_true", help=_tr("py.oar2glb.ne_rien_modifier_lister_les_objets"))
     ap.add_argument("--glb", help=_tr("py.oar2glb.avec_diag_glb_ou_gltf_a"))
@@ -2561,6 +2562,8 @@ def main():
     print(_tr("py.oar2glb.eau_inscrite", eau, origine))
     if not scan.get("water"):
         print(_tr("py.oar2glb.eau_attention_defaut"))
+    if a.copyright.strip():      # 1.14.8 : mention de droits dans le GLB (champ asset.copyright de glTF)
+        g.setdefault("asset", {})["copyright"] = a.copyright.strip()
     tex = (a.tex_size, a.tex_quality) if (a.tex_size or a.tex_quality is not None) else None
     size = pack_glb(g, outdir, out, tex)
     for ligne_tex in tex_tableau(TEX_TAILLES):

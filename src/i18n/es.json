@@ -2251,5 +2251,7 @@
  "py.glb2html.ltmsg.titre": "{0}: «{1}»",
  "py.glb2html.ltmsg.echec": "{0}: título no encontrado para {1} (red o vídeo privado); zona dejada tal cual",
  "py.glb2html.ltmsg.rien": "{0}: ningún título que añadir",
- "py.glb2html.ltmsg.ecrit": "{0}: {1} título(s) añadido(s); original conservado en {2}"
+ "py.glb2html.ltmsg.ecrit": "{0}: {1} título(s) añadido(s); original conservado en {2}",
+ "py.oar2glb.help.copyright": "aviso de derechos escrito en el GLB (campo asset.copyright de glTF, invisible para el visitante); acompaña al archivo si se copia y sirve como prueba de origen, sin impedir nada. Ejemplo: --copyright \"© Nombre del creador 2026, todos los derechos reservados\". glb2tiles.py lo retoma automáticamente en cada tesela",
+ "py.glb2tiles.help.copyright": "aviso de derechos escrito en cada tesela y en la vista de conjunto (campo asset.copyright de glTF, invisible para el visitante); por defecto, el del GLB de origen si lo tiene (ver oar2glb.py --copyright). Sirve como prueba de origen si los archivos se copian, sin impedir nada"
 }

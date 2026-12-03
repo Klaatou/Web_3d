@@ -37,7 +37,7 @@ Une région publiée est un **site statique** (`index.html`, un `.glb`, `lib\`) 
 - **Sans `wss://`**, positions et chat circulent en clair : c'est au créateur de publier le serveur derrière du TLS (`--cert` / `--key`, ou un relais).
 - **Journaux** : chat et pseudos y figurent : le créateur informe ses visiteurs et limite la conservation (données personnelles).
 - **Contenu des zones** : les liens, images, flux et modèles d'une zone sont ceux que le créateur y met ; le projet ne vérifie pas leur contenu.
-- **Contenu affiché, copiable par nature** : tout ce que la page montre (modèle, textures, sons, images) est livré au navigateur du visiteur, donc téléchargeable ; aucune astuce technique ne l'empêche. Le projet ne propose que des **freins** : des textures réduites (`--tex-size`, `--tex-quality`) ; le mode tuiles (un fichier par morceau de région, mais l'index `X.tiles.json` les liste tous : frein léger, pas une protection) ; et la décision du créateur de ne publier que ce qu'il a le droit de publier, avec une licence visible sur la page.
+- **Contenu affiché, copiable par nature** : tout ce que la page montre (modèle, textures, sons, images) est livré au navigateur du visiteur, donc téléchargeable ; aucune astuce technique ne l'empêche. Le projet ne propose que des **freins** : des textures réduites (`--tex-size`, `--tex-quality`) ; une mention de droits écrite dans le GLB (`--copyright`, champ `asset.copyright`) : elle suit le fichier copié et prouve son origine, sans rien empêcher ; le mode tuiles (un fichier par morceau de région, mais l'index `X.tiles.json` les liste tous : frein léger, pas une protection) ; et la décision du créateur de ne publier que ce qu'il a le droit de publier, avec une licence visible sur la page.
 
 ## 6. Règles à ne pas casser (pour qui modifie le code)
 
@@ -50,3 +50,41 @@ Une région publiée est un **site statique** (`index.html`, un `.glb`, `lib\`) 
 ## 7. Signaler un problème
 
 Pour un problème de sécurité, écrire au mainteneur par message privé plutôt que dans un ticket public, sans joindre de détail exploitable tant qu'un correctif n'est pas publié.
+
+## 8. Freins à la copie du contenu
+
+Rien n'empêche de copier ce que la page affiche (§ 5). Les freins ci-dessous augmentent l'effort d'un copieur ou laissent une preuve d'origine ; aucun n'est une protection.
+
+| Frein | État | Ce que ça apporte |
+| --- | --- | --- |
+| Textures réduites (`--tex-size`, `--tex-quality`) | fait | des textures enregistrées moins utiles ; la région est plus floue de près |
+| Mention de droits dans le GLB (`--copyright`) | fait (1.14.8) | une preuve d'origine qui suit le fichier copié, invisible pour le visiteur |
+| Mode tuiles | fait | un fichier par morceau de région ; l'index `X.tiles.json` les liste tous : frein léger |
+| Filigrane dans les textures (visible ou invisible) | **pas fait** : idée | une copie réimportée ailleurs se reconnaît ; coût : un traitement d'image à écrire, et un texte visible sur les images si le filigrane est visible |
+| Refus du téléchargement direct des `.glb` par le serveur web | **pas fait dans le projet** : configuration du serveur | arrête le lien direct et les scripts simples, pas un navigateur qui a ouvert la page |
+| Ne plus écrire le nom du fichier d'origine (`source`) dans `X.tiles.json` | **pas fait** : détail | un index moins bavard |
+
+**Si le filigrane ou le refus par le serveur t'intéressent**, dis-le au mainteneur : ils ne sont écrits que s'ils servent à quelqu'un.
+
+### Refuser le téléchargement direct des `.glb` (exemples **non testés**)
+
+Le principe : le serveur web n'envoie un `.glb` que si la demande vient d'une page de ton site (en-tête `Referer`). Un visiteur qui ouvre la page normalement n'est pas gêné ; quelqu'un qui tape l'adresse du fichier dans son navigateur reçoit « 403 ». Un navigateur qui a ouvert ta page peut toujours enregistrer le fichier. **Essaie sur une copie de ton site avant de l'appliquer** : un visiteur dont le navigateur ou une extension supprime le `Referer` serait aussi refusé.
+
+nginx, dans le bloc `server` de ton site :
+
+```nginx
+location ~* \.glb$ {
+    valid_referers server_names;
+    if ($invalid_referer) { return 403; }
+}
+```
+
+Caddy, dans le bloc de ton site (remplace `exemple.org` par ton adresse) :
+
+```caddy
+@direct {
+    path *.glb
+    not header Referer https://exemple.org/*
+}
+respond @direct 403
+```

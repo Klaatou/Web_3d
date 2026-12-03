@@ -37,7 +37,7 @@ A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an opt
 - **Without `wss://`**, positions and chat travel in clear text: the creator must publish the server behind TLS (`--cert` / `--key`, or a relay).
 - **Logs**: chat and nicknames appear in them: the creator informs their visitors and limits retention (personal data).
 - **Zone content**: the links, images, streams and models of a zone are what the creator puts there; the project does not check their content.
-- **Displayed content, copyable by nature**: everything the page shows (model, textures, sounds, images) is delivered to the visitor's browser, so it can be downloaded; no technical trick prevents it. The project only offers **brakes**: reduced textures (`--tex-size`, `--tex-quality`); the tiles mode (one file per piece of region, but the `X.tiles.json` index lists them all: a light brake, not a protection); and the creator's decision to publish only what they have the right to publish, with a licence visible on the page.
+- **Displayed content, copyable by nature**: everything the page shows (model, textures, sounds, images) is delivered to the visitor's browser, so it can be downloaded; no technical trick prevents it. The project only offers **brakes**: reduced textures (`--tex-size`, `--tex-quality`); a rights notice written in the GLB (`--copyright`, `asset.copyright` field): it follows the copied file and proves its origin, without preventing anything; the tiles mode (one file per piece of region, but the `X.tiles.json` index lists them all: a light brake, not a protection); and the creator's decision to publish only what they have the right to publish, with a licence visible on the page.
 
 ## 6. Rules not to break (for whoever changes the code)
 
@@ -50,3 +50,41 @@ A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an opt
 ## 7. Reporting a problem
 
 For a security problem, write to the maintainer by private message rather than in a public ticket, without attaching exploitable details until a fix is published.
+
+## 8. Brakes on copying the content
+
+Nothing prevents copying what the page displays (§ 5). The brakes below increase a copier's effort or leave a proof of origin; none of them is a protection.
+
+| Brake | State | What it brings |
+| --- | --- | --- |
+| Reduced textures (`--tex-size`, `--tex-quality`) | done | saved textures that are less useful; the region looks softer up close |
+| Rights notice in the GLB (`--copyright`) | done (1.14.8) | a proof of origin that follows the copied file, invisible to the visitor |
+| Tiles mode | done | one file per piece of region; the `X.tiles.json` index lists them all: a light brake |
+| Watermark in the textures (visible or invisible) | **not done**: idea | a copy reimported elsewhere can be recognised; cost: an image processing step to write, and visible text on the images if the watermark is visible |
+| Refusing direct download of the `.glb` by the web server | **not done in the project**: server configuration | stops the direct link and simple scripts, not a browser that has opened the page |
+| No longer writing the name of the source file (`source`) in `X.tiles.json` | **not done**: detail | a less talkative index |
+
+**If the watermark or the refusal by the server interest you**, tell the maintainer: they are only written if they are useful to someone.
+
+### Refusing direct download of the `.glb` files (**untested** examples)
+
+The principle: the web server only sends a `.glb` if the request comes from a page of your site (`Referer` header). A visitor who opens the page normally is not bothered; someone who types the file's address in their browser gets "403". A browser that has opened your page can still save the file. **Try on a copy of your site before applying it**: a visitor whose browser or extension removes the `Referer` would be refused too.
+
+nginx, in the `server` block of your site:
+
+```nginx
+location ~* \.glb$ {
+    valid_referers server_names;
+    if ($invalid_referer) { return 403; }
+}
+```
+
+Caddy, in the block of your site (replace `exemple.org` with your address):
+
+```caddy
+@direct {
+    path *.glb
+    not header Referer https://exemple.org/*
+}
+respond @direct 403
+```

@@ -424,6 +424,8 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.5: Radio / Music / Video volume slider tooltip (`page.sound.vol`) rewritten, translations en, it, de, es |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.6: threat model (`MODELE_DE_MENACE.md`, `THREAT_MODEL.md`); documents and `verif_trad.py` table |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.7: displayed content copyable by nature (threat model § 5, manual § 3.12); documents only |
+| 03/12/2026 |  | after 1.14.0 | Batch 1.14.8: `--copyright` option (`oar2glb.py`, `glb2tiles.py`): rights notice in the `asset.copyright` field of the GLBs; test `copyright_glb.py` |
+| 03/12/2026 |  | after 1.14.0 | Batch 1.14.9: brakes on copying the content documented (threat model § 8, untested nginx and Caddy examples); documents only |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

@@ -2251,5 +2251,7 @@
  "py.glb2html.ltmsg.echec": "{0} : titre introuvable pour {1} (réseau ou vidéo privée) ; zone laissée telle quelle",
  "py.glb2html.ltmsg.rien": "{0} : aucun titre à ajouter",
  "py.glb2html.ltmsg.ecrit": "{0} : {1} titre(s) ajouté(s) ; original gardé dans {2}",
- "viewer.zf.pic": "Image (tableau sur un mur à la place de l'anneau)"
+ "viewer.zf.pic": "Image (tableau sur un mur à la place de l'anneau)",
+ "py.oar2glb.help.copyright": "mention de droits écrite dans le GLB (champ asset.copyright de glTF, invisible pour le visiteur) ; elle suit le fichier s'il est copié et sert de preuve d'origine, sans rien empêcher. Exemple : --copyright \"© Nom du créateur 2026, tous droits réservés\". Reprise automatiquement par glb2tiles.py dans chaque tuile",
+ "py.glb2tiles.help.copyright": "mention de droits écrite dans chaque tuile et dans la vue d'ensemble (champ asset.copyright de glTF, invisible pour le visiteur) ; par défaut, celle du GLB d'origine s'il en a une (voir oar2glb.py --copyright). Elle sert de preuve d'origine si les fichiers sont copiés, sans rien empêcher"
 }
