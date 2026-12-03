@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : durées des pistes dans `playlist.json` (lot 1.14.12)
+
+- **Demande de Klaatou** : préparer une playlist commune à tous les visiteurs, démarrée par le premier visiteur ou par le DJ ; il faut d'abord connaître la durée de chaque piste (premier lot de cinq ; rien ne change encore pour les visiteurs).
+- **Fait** : `glb2html.py --audio-list` écrit aussi `durations` (secondes, même ordre que `tracks`) dans `playlist.json`, lues dans les en-têtes des fichiers sans outil externe : wav, flac, ogg, opus, mp3 (toutes les trames sont comptées si l'en-tête Xing manque), m4a. `null` pour un fichier illisible ou d'un autre format (aac brut, webm), avec un avertissement qui le nomme ; la clé manque si aucune durée n'est lue (liste identique à l'ancienne) ; nouvelle option `--no-durations` ; `--video-list` et `--image-list` inchangés. La page (`audioTracks`, `core.js`) lit `durations` et renvoie `dur` pour chaque piste (`null` si absente ou invalide) ; le bouton « Mettre à jour la liste » du viewer garde les durées des fichiers qui restent. Messages en français et en anglais.
+- **Essayé** : `tests/audio_durees.py` (WAV, et avec ffmpeg flac, ogg, opus, mp3 à débit constant, variable, sans en-tête Xing, avec ID3, mono 22 kHz, et m4a, tous comparés à ffprobe ; fichiers illisibles ; `--no-durations`, `--dry-run`) ; `tests/audio_durees_page.py` (Chromium : durées valides, invalides, noms retirés, ancien format, liste écrite dans la zone ; viewer) ; `zone_audio` et `i18n` verts. Le test de la page échoue sur l'ancien `core.js`.
+- **Limites** : la durée d'un mp3 est celle de ses trames (identique à ffprobe, environ 0,04 s de plus que la durée demandée à l'encodeur) ; non comparée à celle qu'un navigateur annonce. Un fichier remplacé sous le même nom garde son ancienne durée si la liste est refaite par le bouton du viewer : relancer `--audio-list`.
+- **Reste à mettre à jour** : manuel § 5.20 (durées, `--no-durations`), `REFERENCE_JSON.md`, procédures. Après le patch : `python build.py` (`docs/REFERENCE_OPTIONS.md` est refait, à commiter).
+
 ### 03/12/2026 : modèle de menace, canal de signalement précisé (lot 1.14.11)
 
 - **Constat** : le § 7 disait « écrire au mainteneur par message privé » sans dire où ; GitHub n'a pas de message privé entre utilisateurs et le dépôt n'avait aucun canal de signalement.

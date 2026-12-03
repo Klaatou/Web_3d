@@ -570,7 +570,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.14.5 (03/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.14.5 (03/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.14.12 (03/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.14.12 (03/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -3117,13 +3117,13 @@ function createViewer(container, cfg0, loader) {
     const enc = t => t.split('/').map(encodeURIComponent).join('/');
     const at = rel => new URL((cfg.imageBase || '') + enc(rel), document.baseURI).href;
     const head = async u => { try { return (await fetch(u, { method: 'HEAD', cache: 'no-store' })).ok; } catch (_) { return false; } };
-    let names = Array.isArray(z.tracks) ? z.tracks.map(audioName).filter(Boolean) : null, base = null, why = '';
+    let names = Array.isArray(z.tracks) ? z.tracks.map(audioName).filter(Boolean) : null, durs = null, base = null, why = '';
     if (!names) {
       if (!fd) throw new Error(tr('core.audio.nofolder'));
       for (const d of dirs) {
         let r; try { r = await fetch(at(d + lst), { cache: 'no-store' }); } catch (e) { why = String(e && e.message || e); continue; }
         if (!r.ok) { why = 'HTTP ' + r.status; continue; }
-        try { const j = await r.json(); names = (Array.isArray(j) ? j : (j && j.tracks)); names = Array.isArray(names) ? names.map(audioName).filter(Boolean) : null; } catch (e) { why = tr('core.audio.badjson'); continue; }
+        try { const j = await r.json(), raw = (Array.isArray(j) ? j : (j && j.tracks)), dd = (j && !Array.isArray(j) && Array.isArray(j.durations)) ? j.durations : []; names = null; if (Array.isArray(raw)) { names = []; durs = []; raw.forEach((x, i) => { const n = audioName(x); if (n) { names.push(n); durs.push(dd[i]); } }); } } catch (e) { why = tr('core.audio.badjson'); continue; }   // 1.14.12 : durations (secondes, meme ordre que tracks) lues avec les noms
         if (names) { base = d; break; }
         why = tr('core.audio.badjson');
       }
@@ -3133,7 +3133,8 @@ function createViewer(container, cfg0, loader) {
       if (first) { base = dirs[dirs.length - 1]; for (const d of dirs) if (await head(at(d + first))) { base = d; break; } }
     }
     if (!names.length) throw new Error(tr('core.audio.empty'));
-    return names.slice(0, 500).map(n => ({ name: n.split('/').pop(), url: abs(n) ? new URL(n, document.baseURI).href : at((base || '') + n) }));
+    const dur = i => { const d = durs && durs[i]; return typeof d === 'number' && d > 0 && d < 86400 ? d : null; };   // 1.14.12 : duree en secondes de la piste, null si inconnue ou invalide
+    return names.slice(0, 500).map((n, i) => ({ name: n.split('/').pop(), dur: dur(i), url: abs(n) ? new URL(n, document.baseURI).href : at((base || '') + n) }));
   }
   // apercu depuis un dossier choisi (editeur) : f(cible) renvoie une adresse blob: ou null (alors adresse habituelle) ; hors editeur : aucun effet
   // GIF anime (1.6.15) : un navigateur n'expose pas l'image courante d'un GIF anime (drawImage et la texture ne donnent que la premiere image : constate sous Chromium, meme pour une image affichee
@@ -5281,7 +5282,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.14.5 (03/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.14.12 (03/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

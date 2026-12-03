@@ -1263,7 +1263,10 @@ async function updateAudioList(z, kind) {   // kind 'video' (1.12.12) : fichiers
     const f = await audioFolderIn(dir, String(z.folder).trim());
     if (!f) return say(tr('viewer.zf.audio.nodir', z.folder, dir.name));
     const names = await audioFilesIn(f.handle, vk ? VIDEO_EXT_RE : null);
-    await writeInDir(f.handle, 'playlist.json', JSON.stringify({ tracks: names }, null, 2) + '\n');
+    const keep = new Map();   // 1.14.12 : durees deja ecrites par glb2html.py --audio-list, gardees pour les fichiers qui restent ; un fichier nouveau n'en a pas (a relancer la commande)
+    if (!vk) { try { const oj = JSON.parse(await (await (await f.handle.getFileHandle('playlist.json')).getFile()).text()); if (oj && Array.isArray(oj.tracks) && Array.isArray(oj.durations)) oj.tracks.forEach((n, i) => { if (typeof oj.durations[i] === 'number') keep.set(String(n), oj.durations[i]); }); } catch (e) {} }
+    const lst = { tracks: names }; if (keep.size) lst.durations = names.map(n => keep.has(n) ? keep.get(n) : null);
+    await writeInDir(f.handle, 'playlist.json', JSON.stringify(lst, null, 2) + '\n');
     say(names.length ? tr(vk ? 'viewer.zf.video.written' : 'viewer.zf.audio.written', names.length, f.path + '/playlist.json') : tr(vk ? 'viewer.zf.video.writtenempty' : 'viewer.zf.audio.writtenempty', f.path + '/playlist.json'));
   } catch (e) {
     if (e && e.name === 'AbortError') return say(tr('viewer.zdir.abort'));

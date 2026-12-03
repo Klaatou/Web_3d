@@ -750,6 +750,8 @@
  "py.glb2html.audio.none": "[WARNING] no sound file in {0} (extensions: {1}): empty list",
  "py.glb2html.audio.dry": "--dry-run: {0} track(s), nothing was written ({1})",
  "py.glb2html.audio.done": "{0} track(s) -> {1}",
+ "py.glb2html.audio.dur.miss": "[WARNING] duration not read for {0} file(s): {1} (formats read: wav, flac, ogg, opus, mp3, m4a); the list keeps null in their place",
+ "py.glb2html.nodur.help": "with --audio-list: does not write the track durations (durations key of playlist.json); without this option they are read from the files (wav, flac, ogg, opus, mp3, m4a) so that a playlist can one day be shared by all visitors",
  "py.glb2html.fichier_regions_json_a_mettre_a": "regions.json file to update with THIS region (added or updated per room); relative: launch folder if it exists there, otherwise script folder. The generated page embeds the up-to-date map",
  "py.glb2html.fichier_regions_json_carte_des_mondes": "regions.json file (world map: name, address, position, thumbnail) exported by the viewer; relative path: launch folder, then script folder",
  "py.glb2html.finesse_du_maillage_de_la_mer": "fineness of the sea mesh 8..1000 (cell = 4000/segments; only with --anim)",

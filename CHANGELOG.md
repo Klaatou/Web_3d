@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: track durations in `playlist.json` (batch 1.14.12)
+
+- **Klaatou's request**: prepare a playlist shared by all visitors, started by the first visitor or by the DJ; the duration of every track has to be known first (first of five batches; nothing changes for visitors yet).
+- **Done**: `glb2html.py --audio-list` also writes `durations` (seconds, same order as `tracks`) in `playlist.json`, read from the file headers with no external tool: wav, flac, ogg, opus, mp3 (every frame is counted when the Xing header is missing), m4a. `null` for an unreadable file or another format (raw aac, webm), with a warning that names it; the key is missing when no duration is read (list identical to the old one); new `--no-durations` option; `--video-list` and `--image-list` unchanged. The page (`audioTracks`, `core.js`) reads `durations` and returns `dur` for every track (`null` when missing or invalid); the viewer's "Update the list" button keeps the durations of the files that remain. Messages in French and in English.
+- **Tried**: `tests/audio_durees.py` (WAV, and with ffmpeg flac, ogg, opus, constant bit rate, variable, no Xing header, with ID3, mono 22 kHz mp3, and m4a, all compared with ffprobe; unreadable files; `--no-durations`, `--dry-run`); `tests/audio_durees_page.py` (Chromium: valid and invalid durations, removed names, old format, list written in the zone; viewer); `zone_audio` and `i18n` green. The page test fails on the old `core.js`.
+- **Limits**: an mp3's duration is that of its frames (same as ffprobe, about 0.04 s more than the duration given to the encoder); not compared with what a browser reports. A file replaced under the same name keeps its old duration if the list is redone by the viewer button: run `--audio-list` again.
+- **Still to update**: manual § 5.20 (durations, `--no-durations`), `REFERENCE_JSON.md`, procedures. After the patch: `python build.py` (`docs/REFERENCE_OPTIONS.md` is rebuilt, to be committed).
+
 ### 03/12/2026: threat model, reporting channel specified (batch 1.14.11)
 
 - **Finding**: § 7 said "write to the maintainer by private message" without saying where; GitHub has no private message between users and the repository had no reporting channel.

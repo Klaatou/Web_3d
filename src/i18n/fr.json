@@ -750,6 +750,8 @@
  "py.glb2html.audio.none": "[AVERTISSEMENT] aucun fichier son dans {0} (extensions : {1}) : liste vide",
  "py.glb2html.audio.dry": "--dry-run : {0} piste(s), rien n'a été écrit ({1})",
  "py.glb2html.audio.done": "{0} piste(s) -> {1}",
+ "py.glb2html.audio.dur.miss": "[AVERTISSEMENT] durée non lue pour {0} fichier(s) : {1} (formats lus : wav, flac, ogg, opus, mp3, m4a) ; la liste garde null à leur place",
+ "py.glb2html.nodur.help": "avec --audio-list : n'écrit pas les durées des pistes (clé durations de playlist.json) ; sans cette option elles sont lues dans les fichiers (wav, flac, ogg, opus, mp3, m4a) pour qu'une playlist puisse un jour être commune à tous les visiteurs",
  "py.glb2html.fichier_regions_json_a_mettre_a": "fichier regions.json à mettre à jour avec CETTE région (ajoutée ou mise à jour par salon) ; relatif : dossier de lancement s'il y existe, sinon dossier du script. La page générée embarque la carte à jour",
  "py.glb2html.fichier_regions_json_carte_des_mondes": "fichier regions.json (carte des mondes : nom, adresse, position, vignette) exporté par le viewer ; chemin relatif : dossier de lancement, puis dossier du script",
  "py.glb2html.finesse_du_maillage_de_la_mer": "finesse du maillage de la mer 8..1000 (maille = 4000/segments ; seulement avec --anim)",

@@ -2647,13 +2647,13 @@ function createViewer(container, cfg0, loader) {
     const enc = t => t.split('/').map(encodeURIComponent).join('/');
     const at = rel => new URL((cfg.imageBase || '') + enc(rel), document.baseURI).href;
     const head = async u => { try { return (await fetch(u, { method: 'HEAD', cache: 'no-store' })).ok; } catch (_) { return false; } };
-    let names = Array.isArray(z.tracks) ? z.tracks.map(audioName).filter(Boolean) : null, base = null, why = '';
+    let names = Array.isArray(z.tracks) ? z.tracks.map(audioName).filter(Boolean) : null, durs = null, base = null, why = '';
     if (!names) {
       if (!fd) throw new Error(tr('core.audio.nofolder'));
       for (const d of dirs) {
         let r; try { r = await fetch(at(d + lst), { cache: 'no-store' }); } catch (e) { why = String(e && e.message || e); continue; }
         if (!r.ok) { why = 'HTTP ' + r.status; continue; }
-        try { const j = await r.json(); names = (Array.isArray(j) ? j : (j && j.tracks)); names = Array.isArray(names) ? names.map(audioName).filter(Boolean) : null; } catch (e) { why = tr('core.audio.badjson'); continue; }
+        try { const j = await r.json(), raw = (Array.isArray(j) ? j : (j && j.tracks)), dd = (j && !Array.isArray(j) && Array.isArray(j.durations)) ? j.durations : []; names = null; if (Array.isArray(raw)) { names = []; durs = []; raw.forEach((x, i) => { const n = audioName(x); if (n) { names.push(n); durs.push(dd[i]); } }); } } catch (e) { why = tr('core.audio.badjson'); continue; }   // 1.14.12 : durations (secondes, meme ordre que tracks) lues avec les noms
         if (names) { base = d; break; }
         why = tr('core.audio.badjson');
       }
@@ -2663,7 +2663,8 @@ function createViewer(container, cfg0, loader) {
       if (first) { base = dirs[dirs.length - 1]; for (const d of dirs) if (await head(at(d + first))) { base = d; break; } }
     }
     if (!names.length) throw new Error(tr('core.audio.empty'));
-    return names.slice(0, 500).map(n => ({ name: n.split('/').pop(), url: abs(n) ? new URL(n, document.baseURI).href : at((base || '') + n) }));
+    const dur = i => { const d = durs && durs[i]; return typeof d === 'number' && d > 0 && d < 86400 ? d : null; };   // 1.14.12 : duree en secondes de la piste, null si inconnue ou invalide
+    return names.slice(0, 500).map((n, i) => ({ name: n.split('/').pop(), dur: dur(i), url: abs(n) ? new URL(n, document.baseURI).href : at((base || '') + n) }));
   }
   // apercu depuis un dossier choisi (editeur) : f(cible) renvoie une adresse blob: ou null (alors adresse habituelle) ; hors editeur : aucun effet
   // GIF anime (1.6.15) : un navigateur n'expose pas l'image courante d'un GIF anime (drawImage et la texture ne donnent que la premiere image : constate sous Chromium, meme pour une image affichee

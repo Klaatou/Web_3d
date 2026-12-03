@@ -1107,22 +1107,192 @@ SCAN_SKIP = {"lib", "_bak", "node_modules"}
 SCAN_IMG = (".jpg", ".jpeg", ".png", ".webp")
 
 
-def audio_list(folder, dry, exts=None, video=False, none=None, nom="playlist.json"):
+def _dur_wav(f):
+    """1.14.12 : duree d'un WAV (octets par seconde du bloc fmt, taille du bloc data ; flux sans taille : jusqu'a la fin du fichier)."""
+    h = f.read(12)
+    if len(h) < 12 or h[:4] != b"RIFF" or h[8:12] != b"WAVE":
+        return None
+    total = os.fstat(f.fileno()).st_size
+    brate = 0
+    while True:
+        c = f.read(8)
+        if len(c) < 8:
+            return None
+        n = int.from_bytes(c[4:8], "little")
+        if c[:4] == b"fmt ":
+            d = f.read(min(n, 16))
+            if len(d) < 16:
+                return None
+            brate = int.from_bytes(d[8:12], "little")
+            f.seek(n - len(d) + (n & 1), 1)
+        elif c[:4] == b"data":
+            if not brate:
+                return None
+            if n == 0 or n == 0xFFFFFFFF or f.tell() + n > total:
+                n = total - f.tell()
+            return n / brate
+        else:
+            f.seek(n + (n & 1), 1)
+
+
+def _dur_flac(f):
+    """1.14.12 : duree d'un FLAC (bloc STREAMINFO : frequence sur 20 bits, nombre total d'echantillons sur 36 bits)."""
+    h = f.read(26)
+    if len(h) < 26 or h[:4] != b"fLaC" or (h[4] & 0x7F) != 0:
+        return None
+    v = int.from_bytes(h[18:26], "big")
+    rate, n = v >> 44, v & ((1 << 36) - 1)
+    return n / rate if rate and n else None
+
+
+def _dur_ogg(f):
+    """1.14.12 : duree d'un Ogg Vorbis ou Opus (frequence de l'en-tete, position de la derniere page ; Opus : moins le retard de depart)."""
+    total = os.fstat(f.fileno()).st_size
+    h = f.read(512)
+    if len(h) < 40 or h[:4] != b"OggS":
+        return None
+    pk = h[27 + h[26]:][:32]
+    if pk[:8] == b"OpusHead":
+        rate, skip = 48000, int.from_bytes(pk[10:12], "little")
+    elif pk[:7] == b"\x01vorbis":
+        rate, skip = int.from_bytes(pk[12:16], "little"), 0
+    else:
+        return None
+    f.seek(max(0, total - 131072))
+    t = f.read()
+    i = t.rfind(b"OggS")
+    if i < 0 or i + 14 > len(t) or not rate:
+        return None
+    g = int.from_bytes(t[i + 6:i + 14], "little", signed=True)
+    return (g - skip) / rate if g > 0 else None
+
+
+_MP3_RATES = {3: (44100, 48000, 32000), 2: (22050, 24000, 16000), 0: (11025, 12000, 8000)}   # clef : bits de version (3 = MPEG-1, 2 = MPEG-2, 0 = MPEG-2.5)
+_MP3_KBPS = {(1, 1): (32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448), (1, 2): (32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384),
+             (1, 3): (32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320), (2, 1): (32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256),
+             (2, 2): (8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)}
+
+
+def _mp3_head(d, p):
+    """1.14.12 : en-tete MP3 a l'octet p : (octets de la trame, echantillons, frequence, 1 = MPEG-1 sinon 2, couche, mono) ou None."""
+    if p + 4 > len(d) or d[p] != 0xFF or (d[p + 1] & 0xE0) != 0xE0:
+        return None
+    ver, lay = (d[p + 1] >> 3) & 3, 4 - ((d[p + 1] >> 1) & 3)
+    bi, si, pad = d[p + 2] >> 4, (d[p + 2] >> 2) & 3, (d[p + 2] >> 1) & 1
+    if ver == 1 or lay == 4 or bi in (0, 15) or si == 3:
+        return None
+    mpeg = 1 if ver == 3 else 2
+    kbps = _MP3_KBPS[(mpeg, lay if mpeg == 1 or lay == 1 else 2)][bi - 1]
+    sr = _MP3_RATES[ver][si]
+    if lay == 1:
+        return (12 * kbps * 1000 // sr + pad) * 4, 384, sr, mpeg, lay, (d[p + 3] >> 6) == 3
+    spf = 1152 if (lay == 2 or mpeg == 1) else 576
+    return (144 if spf == 1152 else 72) * kbps * 1000 // sr + pad, spf, sr, mpeg, lay, (d[p + 3] >> 6) == 3
+
+
+def _dur_mp3(f):
+    """1.14.12 : duree d'un MP3 : nombre de trames de l'en-tete Xing / Info / VBRI s'il existe, sinon toutes les trames sont comptees (exact, VBR compris)."""
+    d = f.read()
+    p = 0
+    if d[:3] == b"ID3" and len(d) >= 10:
+        p = 10 + ((d[6] & 0x7F) << 21 | (d[7] & 0x7F) << 14 | (d[8] & 0x7F) << 7 | (d[9] & 0x7F)) + (10 if d[5] & 0x10 else 0)
+    skip = 0
+    while p < len(d) and skip < 65536 and not _mp3_head(d, p):
+        p += 1
+        skip += 1
+    h = _mp3_head(d, p)
+    if not h:
+        return None
+    flen, spf, sr, mpeg, lay, mono = h
+    if lay == 3:
+        x = p + 4 + (32 if (mpeg == 1 and not mono) else 9 if (mpeg == 2 and mono) else 17)   # decalage de l'etiquette Xing / Info selon la version et le nombre de voies
+        if d[x:x + 4] in (b"Xing", b"Info") and d[x + 7] & 1:
+            return int.from_bytes(d[x + 8:x + 12], "big") * spf / sr
+        if d[p + 36:p + 40] == b"VBRI":
+            return int.from_bytes(d[p + 14 + 36:p + 18 + 36], "big") * spf / sr
+    n = 0
+    while True:
+        h = _mp3_head(d, p)
+        if not h or p + h[0] > len(d):
+            break
+        n += h[1] / h[2]
+        p += h[0]
+    return n or None
+
+
+def _dur_mp4(f):
+    """1.14.12 : duree d'un M4A / MP4 (boite moov, puis mvhd : echelle de temps et duree)."""
+    total = os.fstat(f.fileno()).st_size
+
+    def boites(a, b):
+        p = a
+        while p + 8 <= b:
+            f.seek(p)
+            h = f.read(8)
+            if len(h) < 8:
+                return
+            n, hs = int.from_bytes(h[:4], "big"), 8
+            if n == 1:
+                n, hs = int.from_bytes(f.read(8), "big"), 16
+            elif n == 0:
+                n = b - p
+            if n < hs:
+                return
+            yield h[4:8], p + hs, min(p + n, b)
+            p += n
+    for t, a, b in boites(0, total):
+        if t != b"moov":
+            continue
+        for t2, a2, b2 in boites(a, b):
+            if t2 == b"mvhd":
+                f.seek(a2)
+                d = f.read(32)
+                if len(d) < 32:
+                    return None
+                ts, du = (int.from_bytes(d[20:24], "big"), int.from_bytes(d[24:32], "big")) if d[0] == 1 else (int.from_bytes(d[12:16], "big"), int.from_bytes(d[16:20], "big"))
+                return du / ts if ts else None
+    return None
+
+
+def audio_duration(path):
+    """1.14.12 : duree en secondes (3 decimales) d'un fichier son, lue dans ses en-tetes sans aucun outil externe : wav, flac, ogg / oga / opus, mp3, m4a.
+    None pour un autre format (aac brut, webm, weba) ou un fichier illisible : la liste garde alors null a cette place."""
+    lecteur = {".wav": _dur_wav, ".flac": _dur_flac, ".ogg": _dur_ogg, ".oga": _dur_ogg, ".opus": _dur_ogg, ".mp3": _dur_mp3, ".m4a": _dur_mp4}.get(pathlib.Path(path).suffix.lower())
+    if not lecteur:
+        return None
+    try:
+        with open(path, "rb") as f:
+            d = lecteur(f)
+    except (OSError, ValueError, IndexError, KeyError):
+        return None
+    return round(d, 3) if d and 0 < d < 86400 else None
+
+
+def audio_list(folder, dry, exts=None, video=False, none=None, nom="playlist.json", durees=False):
     """1.11.4 --audio-list : ecrit FOLDER/playlist.json, les fichiers son du dossier (pas des sous-dossiers) par ordre alphabetique sans tenir compte
     des majuscules, les nombres compares comme des nombres (2-x avant 10-x). Un site heberge ne peut pas lister un dossier : la page lit ce fichier.
-    Ne touche ni a la page ni aux zones. Avec --dry-run : affiche sans ecrire."""
+    Ne touche ni a la page ni aux zones. Avec --dry-run : affiche sans ecrire.
+    durees (1.14.12, sons seulement) : ecrit aussi "durations", les durees en secondes dans le meme ordre (null si illisible ; la cle manque si aucune ne l'est)."""
     folder = pathlib.Path(folder).expanduser()
     if not folder.is_dir():
         sys.exit(_tr("py.glb2html.audio.nofolder", folder))
     cle = lambda n: [int(t) if i % 2 else t.lower() for i, t in enumerate(re.split(r"([0-9]+)", n))]   # comme natKey du viewer
     exts = exts or AUDIO_EXTS
     names = sorted((p.name for p in folder.iterdir() if p.is_file() and not p.name.startswith(".") and p.suffix.lower() in exts), key=cle)
+    durs = [audio_duration(folder / n) for n in names] if durees else None
     for i, n in enumerate(names, 1):
-        print(f"  {i:3d}. {n}")
+        d = durs[i - 1] if durs else None
+        print(f"  {i:3d}. {n}" + (f"  ({int(d // 60)}:{int(d % 60):02d})" if d else ""))
     if not names:
         print(_tr(none or ("py.glb2html.video.none" if video else "py.glb2html.audio.none"), folder, " ".join(exts)), file=sys.stderr)
+    manque = [n for n, d in zip(names, durs or []) if not d]
+    if manque:
+        print(_tr("py.glb2html.audio.dur.miss", len(manque), ", ".join(manque[:5]) + (" ..." if len(manque) > 5 else "")), file=sys.stderr)
     dest = folder / nom
-    texte = json.dumps({"tracks": names}, ensure_ascii=False, indent=2) + "\n"
+    liste = {"tracks": names}
+    if durs and any(durs):
+        liste["durations"] = durs
+    texte = json.dumps(liste, ensure_ascii=False, indent=2) + "\n"
     if dry:
         print(_tr("py.glb2html.audio.dry", len(names), dest))
         return
@@ -2261,6 +2431,7 @@ def main():
     ap.add_argument("--video-list", metavar="FOLDER", help=_tr("py.glb2html.video.help"))   # 1.12.12 : playlist.json d'un dossier de videos (ecrans video)
     ap.add_argument("--image-list", metavar="FOLDER", help=_tr("py.glb2html.image.help"))   # 1.13.42 : playlist.json d'un dossier d'images (diaporama d'une zone image)
     ap.add_argument("--audio-list", metavar="FOLDER", help=_tr("py.glb2html.audio.help"))   # 1.11.4 : playlist.json d'un dossier de sons (zones audio)
+    ap.add_argument("--no-durations", action="store_true", help=_tr("py.glb2html.nodur.help"))   # 1.14.12 : --audio-list n'ecrit pas les durees
     ap.add_argument("--dry-run", action="store_true", help=_tr("py.glb2html.scan.dryhelp"))
     ap.add_argument("--prune-missing", action="store_true", help=_tr("py.glb2html.scan.prunehelp"))
     ap.add_argument("--region-name", help=_tr("py.glb2html.nom_affiche_dans_la_carte_defaut"))
@@ -2528,7 +2699,7 @@ def main():
         audio_list(a.image_list, a.dry_run, IMAGE_EXTS, False, "py.glb2html.image.none", "diaporama.json")
         sys.exit(0)
     if a.audio_list and not a.input:   # 1.11.4 : liste de lecture d'un dossier de sons (zones audio)
-        audio_list(a.audio_list, a.dry_run)
+        audio_list(a.audio_list, a.dry_run, durees=not a.no_durations)
         sys.exit(0)
     if a.prune_missing and not a.scan_sites:
         ap.error(_tr("py.glb2html.scan.prunenoscan"))
