@@ -427,6 +427,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.8: `--copyright` option (`oar2glb.py`, `glb2tiles.py`): rights notice in the `asset.copyright` field of the GLBs; test `copyright_glb.py` |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.9: brakes on copying the content documented (threat model § 8, untested nginx and Caddy examples); documents only |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.10: `--copyright` in the manual (option tables of `oar2glb.py` and `glb2tiles.py`, commands); documents only |
+| 03/12/2026 |  | after 1.14.0 | Batch 1.14.11: threat model § 7, reporting channel (GitHub private reporting, Discord); documents only |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

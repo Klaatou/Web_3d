@@ -49,7 +49,9 @@ A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an opt
 
 ## 7. Reporting a problem
 
-For a security problem, write to the maintainer by private message rather than in a public ticket, without attaching exploitable details until a fix is published.
+For a security problem: **Security** tab of the GitHub repository (`github.com/Klaatou/Web_3d`), **Report a vulnerability** button. The report stays private between the person who makes it and the maintainer. Do not attach any exploitable detail in a public ticket or in a Discord channel until a fix is published.
+
+For a question, help or a problem with no security stake: the [Discord server](https://discord.gg/BDG9r5gXwr) or a GitHub ticket.
 
 ## 8. Brakes on copying the content
 

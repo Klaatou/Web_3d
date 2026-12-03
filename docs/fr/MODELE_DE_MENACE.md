@@ -49,7 +49,9 @@ Une région publiée est un **site statique** (`index.html`, un `.glb`, `lib\`) 
 
 ## 7. Signaler un problème
 
-Pour un problème de sécurité, écrire au mainteneur par message privé plutôt que dans un ticket public, sans joindre de détail exploitable tant qu'un correctif n'est pas publié.
+Pour un problème de sécurité : onglet **Security** du dépôt GitHub (`github.com/Klaatou/Web_3d`), bouton **Report a vulnerability**. Le signalement reste privé entre la personne qui le fait et le mainteneur. Ne joindre aucun détail exploitable dans un ticket public ni dans un salon Discord tant qu'un correctif n'est pas publié.
+
+Pour une question, de l'aide ou une anomalie sans enjeu de sécurité : le [serveur Discord](https://discord.gg/BDG9r5gXwr) ou un ticket GitHub.
 
 ## 8. Freins à la copie du contenu
 

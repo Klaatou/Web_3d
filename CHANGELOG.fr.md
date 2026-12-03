@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 03/12/2026 : modèle de menace, canal de signalement précisé (lot 1.14.11)
+
+- **Constat** : le § 7 disait « écrire au mainteneur par message privé » sans dire où ; GitHub n'a pas de message privé entre utilisateurs et le dépôt n'avait aucun canal de signalement.
+- **Fait** : Klaatou a activé le signalement privé de GitHub (Security, Report a vulnerability) ; `MODELE_DE_MENACE.md` / `THREAT_MODEL.md` § 7 le nomme, renvoie au serveur Discord pour les questions sans enjeu de sécurité et interdit les détails exploitables dans un ticket ou un salon public.
+- **Documents** : les deux documents, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.11`. Aucun code ne change.
+
 ### 03/12/2026 : `--copyright` décrit dans le manuel (lot 1.14.10)
 
 - **Constat** : l'option `--copyright` (lot 1.14.8) n'était décrite que dans `REFERENCE_OPTIONS.md`, le modèle de menace et les historiques ; le manuel ne la citait pas (tableaux d'options de `oar2glb.py` § 3.2 et de `glb2tiles.py` § 4.1.2, commandes § 3.1).

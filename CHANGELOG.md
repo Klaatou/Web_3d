@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 03/12/2026: threat model, reporting channel specified (batch 1.14.11)
+
+- **Finding**: § 7 said "write to the maintainer by private message" without saying where; GitHub has no private message between users and the repository had no reporting channel.
+- **Done**: Klaatou turned on GitHub private vulnerability reporting (Security, Report a vulnerability); `MODELE_DE_MENACE.md` / `THREAT_MODEL.md` § 7 names it, points to the Discord server for questions with no security stake and forbids exploitable details in a public ticket or channel.
+- **Documents**: the two documents, `CHANGELOG`, `HISTORIQUE` / `HISTORY`, `VERSION` `1.14.11`. No code changes.
+
 ### 03/12/2026: `--copyright` described in the manual (batch 1.14.10)
 
 - **Finding**: the `--copyright` option (batch 1.14.8) was only described in `REFERENCE_OPTIONS.md`, the threat model and the histories; the manual did not mention it (option tables of `oar2glb.py` § 3.2 and of `glb2tiles.py` § 4.1.2, commands § 3.1).
