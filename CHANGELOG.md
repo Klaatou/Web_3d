@@ -6,6 +6,26 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: row of four thumbnails to choose the shape (batch 1.14.36)
+
+- **Request from Klaatou**: see all the possible choices at once instead of a single thumbnail, with a mark on the chosen one.
+- **Done**: in Settings, the variant (male or female) is chosen in the list, then the type in a row of four clickable thumbnails (pin, humanoid, robot, soft animal) in the chosen variant and color. The chosen type is marked by a thick frame and a star before its name, so it does not depend on color. The row is redrawn when the variant or the color changes; if the browser cannot draw the thumbnails (no WebGL), the four names stay clickable. The four thumbnails are drawn with a single separate renderer, released at once. The type list and the single thumbnail of batch 1.14.35 go away.
+- **Tests**: `tests/avatars_page.py`: four different thumbnails, mark (frame and star), row redrawn with the variant and the color, click on a thumbnail.
+
+### 04/12/2026: thumbnail of the chosen avatar, soft animal without a "mouth" (batch 1.14.35)
+
+- **Request from Klaatou**: see a thumbnail of the chosen model; the soft animal has a light belly that looks like its mouth.
+- **Done**: in Settings, under the two shape lists, a thumbnail of the chosen avatar, seen from three quarters in the chosen color (or the one picked by the server); it is redrawn at each change of shape or color, and stays hidden if the browser cannot draw it (no WebGL). It is drawn by a separate renderer released at once: no extra WebGL context stays open. The soft animal no longer has a light patch under the muzzle; a small round tail in the chosen color replaces it (seen from behind).
+- **Tests**: `tests/avatars_page.py`: thumbnail present, not empty, different for each shape and color; no light patch on the animal.
+
+### 04/12/2026: avatar type choice (batch 1.14.34)
+
+- **Request from Klaatou**: offer a few avatars prettier than the pin, male or female, with a small nose for the humanoids.
+- **Done**: four types drawn by the page itself (no file): pin (default, the earlier shapes; female: cap and pigtails), humanoid (small nose, long hair down the back for the female), robot (visor, bow for the female) and soft animal (ears, light belly). Chosen in Settings next to the color (type, then male or female), remembered in the browser. The chosen color tints the body or the clothes; the diamond above the head and the name do not move, so spotting someone still does not depend on color. Arms and legs of humanoids and robots swing while the visitor walks (speed actually covered, other visitors included); the animal makes small bounces.
+- **Presence server**: field `av` (integer 0 to 7: type x 2 + variant) in `hello`, message `{t:'av'}` to change during a connection (at most one every 0.2 s, invalid value ignored), relayed like the color; the field appears in `welcome` and `join` only when it is not 0. An older client or server simply ignores the field: the visitor shows as a pin.
+- **Tests**: `tests/avatars_page.py` (the 8 shapes, heights of name, bubble and diamond unchanged, color, live change between two pages, older server) and `tests/avatars_serveur.py` (field validation, rate limit, compatibility).
+- **Later**: manual, help (H) and protocol table.
+
 ### 04/12/2026: documents of batch 1.14.32 (batch 1.14.33)
 
 - **Request from Klaatou**: update the documents of batch 1.14.32, with no example file name for the keys (the name is the host's choice).

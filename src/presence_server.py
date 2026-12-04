@@ -157,6 +157,14 @@ def announced_color(v):
     return v
 
 
+def announced_av(v):
+    """1.14.34 : type d'avatar annonce par le client (« hello » ou « av ») : un entier de 0 a 7 (type * 2 + variante), sinon None (rejet silencieux : quille par defaut).
+    Un ancien client n'envoie rien : meme resultat. Les anciens clients et serveurs ignorent simplement ce champ."""
+    if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 7:
+        return None
+    return v
+
+
 class FrFormatter(logging.Formatter):
     def format(self, record):
         return time.strftime("%d/%m/%Y %H:%M:%S", time.localtime(record.created)) + " | " + record.getMessage()
@@ -389,13 +397,14 @@ def log(kind, room, who, extra=""):
 
 
 class Peer:
-    __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "hist_t",
+    __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
                  "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
         self.spectator, self.uidh, self.room = spectator, uidh, room
         self.p, self.yaw, self.last, self.zone_t, self.color_t, self.hist_t, self.name_t = None, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+        self.av, self.av_t = 0, 0.0      # 1.14.34 : type d'avatar (0 = quille)
         self.chat_times = []
         self.dm_times = []      # 1.12.29 : heures des derniers messages prives (cadence propre)
         self.rtc_times = []     # 1.13.14 : heures des derniers messages de signalisation de la voix (cadence propre)
@@ -421,6 +430,8 @@ class Peer:
 
     def public(self):
         d = {"id": self.id, "name": self.name, "color": self.color, "k": peer_key(self)}   # 1.12.30 : cle stable (pour « ignorer » cote page)
+        if self.av:
+            d["av"] = self.av      # 1.14.34 : type d'avatar, seulement s'il n'est pas la quille
         if self.p is not None:
             d["p"], d["yaw"] = self.p, self.yaw
         return d
@@ -1890,6 +1901,7 @@ async def handler(ws):
         pid, NEXT_ID = NEXT_ID, NEXT_ID + 1
         color = announced_color(msg.get("color"))
         peer = Peer(pid, ws, "", random_color() if color is None else color, ip, spectator, uidh, room)
+        peer.av = announced_av(msg.get("av")) or 0
         if not spectator:
             peer.name, _ = REG.resolve(uidh, msg.get("name"), persistent=not uidh.startswith("anon-"))
             peer.vname = peer.name
@@ -1952,6 +1964,17 @@ async def handler(ws):
                     peer.color = c
                     if not peer.spectator:
                         await broadcast(room, {"t": "color", "id": pid, "color": c}, exclude=peer)
+            elif t == "av":
+                # 1.14.34 : changement de type d'avatar en cours de connexion ; valeur invalide ignoree sans bruit, au plus un changement toutes les 0,2 s
+                a = announced_av(m.get("av"))
+                now = time.monotonic()
+                if a is None or now - peer.av_t < 0.2:
+                    continue
+                peer.av_t = now
+                if a != peer.av:
+                    peer.av = a
+                    if not peer.spectator:
+                        await broadcast(room, {"t": "av", "id": pid, "av": a}, exclude=peer)
             elif t == "sync":      # 1.14.13 : playlist commune (permise aux spectateurs : ils ecoutent aussi)
                 await sync_request(peer, room, m)
             elif t == "mod":      # 1.13.24 : moderation depuis la page (cle du salon) ; permise aux spectateurs (un createur regarde souvent en vue globale)

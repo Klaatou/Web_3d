@@ -1173,9 +1173,9 @@ function createViewer(container, cfg0, loader) {
   function updateSelf() {
     const show = walking && W.view !== 'fps';
     if (!show) { if (selfAv && selfAv.visible) { selfAv.visible = false; dirty = true; } return; }
-    const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col;
-    if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col); scene.add(selfAv); selfKey = key; }
-    selfAv.visible = true; selfAv.position.set(W.pos.x, W.pos.y, W.pos.z); selfAv.rotation.y = W.yaw; dirty = true;
+    const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv;
+    if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv); scene.add(selfAv); selfKey = key; }
+    selfAv.visible = true; selfAv.position.set(W.pos.x, W.pos.y, W.pos.z); selfAv.rotation.y = W.yaw; avatarGait(selfAv); dirty = true;
   }
   // sol sous un point de caméra : la surface la plus haute à moins de 1 m au-dessus, sinon (point enfoui sous le relief) la plus haute à moins de 12 m au-dessus
   function floorAt(G, x, z, y) { let g = G.ground(x, z, y + 1); if (g === null) g = G.ground(x, z, y + 12); return g; }
@@ -1720,7 +1720,7 @@ function createViewer(container, cfg0, loader) {
     }
     return u;
   })();
-  const P = { ws: null, id: null, peers: new Map(), last: 0, name: '', state: 'off', retry: 0, timer: 0, sent: [0, 0, 0, 0], myColor: null, serverColor: null, opened: false, closeCode: null, closeReason: '', everOpened: false, stopped: false, dm: false, ignored: new Set() };   // 1.12.30 : dm = le serveur accepte les messages prives ; ignored = cles (k) a ne plus afficher
+  const P = { ws: null, id: null, peers: new Map(), last: 0, name: '', state: 'off', retry: 0, timer: 0, sent: [0, 0, 0, 0], myColor: null, myAv: 0, serverColor: null, opened: false, closeCode: null, closeReason: '', everOpened: false, stopped: false, dm: false, ignored: new Set() };   // 1.12.30 : dm = le serveur accepte les messages prives ; ignored = cles (k) a ne plus afficher
   const PRES_TRIES_NEVER = 5, PRES_TRIES_LOST = 12;   // essais de connexion consecutifs avant d'arreter jusqu'au rechargement : jamais ouverte / ouverte puis perdue
   const r2 = v => Math.round(v * 100) / 100;
   const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24);
@@ -1826,14 +1826,127 @@ function createViewer(container, cfg0, loader) {
     }
     dirty = true;
   }
-  function makeAvatar(name, color) {
+  // 1.14.34 : types d'avatar (av = type * 2 + variante) : 0 et 1 quille (defaut ; 1 : avec couettes), 2 et 3 humanoide, 4 et 5 robot, 6 et 7 animal doux.
+  // Formes procedurales (aucun fichier), face vers -Z, pieds a y = 0, sommet vers 1,75 m : le nom (2,1), l'impulsion (1,81) et le losange (2,75) restent ou ils etaient.
+  // Les pieces teintees (userData.tint) prennent la couleur du visiteur ; le reste garde sa couleur (peau, cheveux, pieces de robot).
+  const AV_N = 8, AV_TINT = 'tint';
+  function avatarBody(av, color) {
+    const T = av >> 1, F = av & 1, G = new THREE.Group(), limbs = [];
+    const add = (par, geo, c, x, y, z) => {
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c === AV_TINT ? color : c, roughness: 0.75 }));
+      if (c === AV_TINT) m.userData.tint = true;
+      m.position.set(x, y, z); par.add(m); return m;
+    };
+    const limb = (x, y, s) => { const p = new THREE.Group(); p.position.set(x, y, 0); G.add(p); limbs.push({ o: p, s }); return p; };   // articulation : s = sens du balancement
+    const skin = 0xf0c8a0, hair = 0x5a3a22, dark = 0x222a38, pink = 0xd4537e, grey = 0xb8bec9;
+    const cap = (y, r) => { const m = add(G, new THREE.SphereGeometry(r * 1.05, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hair, 0, y, 0); m.rotation.x = 0.4; return m; };   // calotte : front degage, nuque couverte
+    const nose = (y, r, c) => { const m = add(G, new THREE.ConeGeometry(0.04, 0.1, 8), c, 0, y, -r - 0.02); m.rotation.x = -Math.PI / 2; return m; };
+    if (T === 0) {   // quille : formes d'origine (1.14.33 et avant), variante 1 : calotte et deux couettes
+      add(G, new THREE.CapsuleGeometry(0.26, 0.85, 4, 12), AV_TINT, 0, 0.69, 0);
+      const head = add(G, new THREE.SphereGeometry(0.17, 16, 12), 0xf0c8a0, 0, 1.56, 0); head.material.roughness = 0.8;
+      const n = add(G, new THREE.ConeGeometry(0.05, 0.12, 8), 0x333333, 0, 1.56, -0.2); n.rotation.x = -Math.PI / 2; n.material.roughness = 1;
+      if (F) {
+        cap(1.56, 0.17);
+        for (const s of [-1, 1]) {
+          const c = add(G, new THREE.CapsuleGeometry(0.045, 0.14, 4, 8), hair, s * 0.2, 1.46, 0.02); c.rotation.z = s * 0.15;
+          add(G, new THREE.SphereGeometry(0.035, 8, 6), pink, s * 0.185, 1.57, 0.01);
+        }
+      }
+    } else if (T === 1) {   // humanoide
+      for (const s of [-1, 1]) {
+        const l = limb(s * (F ? 0.075 : 0.1), 0.8, s);
+        add(l, new THREE.CylinderGeometry(F ? 0.05 : 0.07, F ? 0.042 : 0.06, 0.76, 8), F ? skin : 0x3a3f55, 0, -0.38, 0);
+        add(l, new THREE.BoxGeometry(0.12, 0.07, 0.24), dark, 0, -0.77, -0.04);
+        const a = limb(s * (F ? 0.235 : 0.285), 1.38, -s);
+        add(a, new THREE.CylinderGeometry(F ? 0.042 : 0.055, F ? 0.036 : 0.05, 0.56, 8), AV_TINT, 0, -0.28, 0);
+        add(a, new THREE.SphereGeometry(0.055, 8, 6), skin, 0, -0.6, 0);
+      }
+      if (F) {
+        add(G, new THREE.CapsuleGeometry(0.16, 0.22, 4, 10), AV_TINT, 0, 1.22, 0).scale.z = 0.7;
+        add(G, new THREE.CylinderGeometry(0.15, 0.27, 0.42, 14), AV_TINT, 0, 0.98, 0);
+        add(G, new THREE.CapsuleGeometry(0.12, 0.28, 4, 8), hair, 0, 1.45, 0.1).scale.z = 0.7;   // cheveux longs, dans le dos
+      } else add(G, new THREE.CapsuleGeometry(0.19, 0.3, 4, 10), AV_TINT, 0, 1.12, 0).scale.z = 0.7;
+      add(G, new THREE.SphereGeometry(0.16, 16, 12), skin, 0, 1.6, 0);
+      cap(1.6, 0.16);
+      nose(1.6, 0.16, 0xd49a6a);   // petit nez : repere de direction
+    } else if (T === 2) {   // robot
+      for (const s of [-1, 1]) {
+        const l = limb(s * (F ? 0.085 : 0.11), 0.78, s);
+        add(l, new THREE.CylinderGeometry(F ? 0.05 : 0.065, F ? 0.045 : 0.06, 0.76, 8), grey, 0, -0.38, 0);
+        add(l, new THREE.BoxGeometry(0.14, 0.07, 0.25), dark, 0, -0.75, -0.04);
+        const a = limb(s * (F ? 0.27 : 0.31), 1.38, -s);
+        add(a, new THREE.CylinderGeometry(F ? 0.042 : 0.05, F ? 0.042 : 0.05, 0.56, 8), grey, 0, -0.28, 0);
+        add(a, new THREE.SphereGeometry(F ? 0.05 : 0.06, 8, 6), dark, 0, -0.6, 0);
+      }
+      if (F) {
+        add(G, new THREE.BoxGeometry(0.34, 0.38, 0.24), AV_TINT, 0, 1.26, 0);
+        add(G, new THREE.CylinderGeometry(0.18, 0.27, 0.28, 8), AV_TINT, 0, 0.95, 0);
+      } else {
+        add(G, new THREE.BoxGeometry(0.46, 0.62, 0.3), AV_TINT, 0, 1.12, 0);
+        add(G, new THREE.BoxGeometry(0.2, 0.14, 0.01), 0xd9e4fa, 0, 1.2, -0.155);
+      }
+      add(G, new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), dark, 0, 1.45, 0);
+      add(G, new THREE.BoxGeometry(0.36, 0.3, 0.32), grey, 0, 1.61, 0);
+      add(G, new THREE.BoxGeometry(0.28, 0.11, 0.02), dark, 0, 1.62, -0.165);   // visiere : repere de direction
+      for (const s of [-1, 1]) {
+        add(G, new THREE.BoxGeometry(0.05, 0.04, 0.01), 0x7fe0ff, s * 0.07, 1.62, -0.178);
+        add(G, new THREE.CylinderGeometry(0.045, 0.045, 0.05, 10), dark, s * 0.21, 1.61, 0).rotation.z = Math.PI / 2;
+        if (F) { const w = add(G, new THREE.BoxGeometry(0.06, 0.012, 0.01), dark, s * 0.07, 1.67, -0.178); w.rotation.z = -s * 0.3; }
+      }
+      if (F) {   // noeud sur le cote de la tete
+        for (const s of [-1, 1]) { const c = add(G, new THREE.ConeGeometry(0.05, 0.1, 6), pink, 0.13 + s * 0.05, 1.78, -0.02); c.rotation.z = -s * Math.PI / 2; }
+        add(G, new THREE.SphereGeometry(0.027, 8, 6), 0x993556, 0.13, 1.78, -0.02);
+      }
+    } else {   // animal doux
+      add(G, new THREE.SphereGeometry(0.4, 18, 14), AV_TINT, 0, 0.8, 0).scale.y = 1.7;
+      for (const s of [-1, 1]) {
+        add(G, new THREE.ConeGeometry(0.1, 0.3, 8), AV_TINT, s * 0.2, 1.5, 0).rotation.z = -s * 0.3;
+        add(G, new THREE.ConeGeometry(0.05, 0.18, 8), 0xf4c0d1, s * 0.2, 1.49, -0.035).rotation.z = -s * 0.3;
+        add(G, new THREE.SphereGeometry(0.1, 10, 8), 0x444a5a, s * 0.15, 0.07, -0.03).scale.y = 0.6;
+        add(G, new THREE.SphereGeometry(0.045, 8, 6), 0x111111, s * 0.13, 1.05, -0.345);
+        if (F) {
+          add(G, new THREE.SphereGeometry(0.05, 8, 6), 0xf4c0d1, s * 0.22, 0.92, -0.31).scale.z = 0.4;
+        } else { const w = add(G, new THREE.BoxGeometry(0.09, 0.015, 0.01), 0x222a38, s * 0.13, 1.13, -0.32); w.rotation.z = -s * 0.2; }
+      }
+      add(G, new THREE.SphereGeometry(0.09, 10, 8), AV_TINT, 0, 0.35, 0.4);   // petite queue ronde (visible de dos)
+      add(G, new THREE.SphereGeometry(0.04, 8, 6), 0x111111, 0, 0.95, -0.385);
+      if (F) {   // noeud pres de l'oreille gauche
+        for (const s of [-1, 1]) { const c = add(G, new THREE.ConeGeometry(0.045, 0.09, 6), pink, -0.2 + s * 0.045, 1.43, -0.1); c.rotation.z = -s * Math.PI / 2; }
+        add(G, new THREE.SphereGeometry(0.025, 8, 6), 0x993556, -0.2, 1.43, -0.1);
+      }
+    }
+    G.userData.limbs = limbs;
+    return G;
+  }
+  // remplace le corps de l'avatar g par celui du type av (le nom, l'impulsion et le losange ne bougent pas)
+  function avatarSetType(g, av, color) {
+    const old = g.userData.bodyG;
+    if (old) { g.remove(old); old.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    av = Number.isInteger(av) && av >= 0 && av < AV_N ? av : 0;
+    const b = avatarBody(av, color); g.add(b);
+    g.userData.bodyG = b; g.userData.av = av; g.userData.gt = undefined;
+  }
+  // marche : bras et jambes se balancent selon la vitesse reellement parcourue (les pairs sont lisses, pas animes par le serveur), l'animal fait de petits rebonds ; vrai tant que ca bouge
+  function avatarGait(g) {
+    const u = g.userData, b = u.bodyG, now = performance.now();
+    if (u.gt === undefined) { u.gt = now; u.gx = g.position.x; u.gz = g.position.z; u.amp = 0; u.ph = 0; return false; }
+    const dt = (now - u.gt) / 1000;
+    if (dt < 0.004) return u.amp > 0;
+    u.gt = now;
+    const dx = g.position.x - u.gx, dz = g.position.z - u.gz; u.gx = g.position.x; u.gz = g.position.z;
+    const sp = dt > 0.5 ? 0 : Math.min(6, Math.hypot(dx, dz) / dt);
+    u.amp += ((sp > 0.15 ? Math.min(1, sp / 1.6) : 0) - u.amp) * Math.min(1, dt * 10);
+    if (u.amp < 0.01) u.amp = 0;
+    u.ph += sp * dt * 4.5;
+    if (!b) return false;
+    const sw = Math.sin(u.ph) * 0.7 * u.amp;
+    for (const l of b.userData.limbs) l.o.rotation.x = sw * l.s;
+    if (u.av >> 1 === 3) b.position.y = Math.abs(Math.sin(u.ph)) * 0.05 * u.amp;
+    return u.amp > 0;
+  }
+  function makeAvatar(name, color, av) {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.85, 4, 12), new THREE.MeshStandardMaterial({ color, roughness: 0.7 }));
-    body.position.y = 0.69; body.userData.tint = true; g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf0c8a0, roughness: 0.8 }));
-    head.position.y = 1.56; g.add(head);
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 8), new THREE.MeshStandardMaterial({ color: 0x333333 }));
-    nose.rotation.x = -Math.PI / 2; nose.position.set(0, 1.56, -0.2); g.add(nose);
+    avatarSetType(g, av, color);
     const label = makeLabel(name); label.position.y = 2.1; g.add(label);
     if (cfg.pulse !== false) { const pu = makePulse(false); pu.position.y = 1.81; g.add(pu); g.userData.pulse = pu; }   // 1.13.68
     // losange flottant (style « plumbob ») à la couleur du visiteur, avec contour noir : visible sans dépendre de la couleur, masqué par les murs
@@ -1879,8 +1992,9 @@ function createViewer(container, cfg0, loader) {
   }
   function addPeer(q) {
     if (!q || q.id === P.id || P.peers.has(q.id)) return;
-    const g = makeAvatar(q.name, q.color | 0); g.visible = false; scene.add(g);
-    const peer = { id: q.id, name: q.name, color: q.color | 0, k: typeof q.k === 'string' ? q.k.slice(0, 24) : '', g, tx: 0, ty: 0, tz: 0, tyaw: 0 };
+    const av = Number.isInteger(q.av) && q.av >= 0 && q.av < AV_N ? q.av : 0;   // 1.14.34 : un ancien serveur n'envoie rien : quille
+    const g = makeAvatar(q.name, q.color | 0, av); g.visible = false; scene.add(g);
+    const peer = { id: q.id, name: q.name, color: q.color | 0, av, k: typeof q.k === 'string' ? q.k.slice(0, 24) : '', g, tx: 0, ty: 0, tz: 0, tyaw: 0 };
     if (Array.isArray(q.p)) { peer.tx = q.p[0]; peer.ty = q.p[1]; peer.tz = q.p[2]; peer.tyaw = q.yaw || 0; g.position.set(peer.tx, peer.ty, peer.tz); g.rotation.y = peer.tyaw; g.visible = true; }
     P.peers.set(q.id, peer);
   }
@@ -1892,6 +2006,15 @@ function createViewer(container, cfg0, loader) {
     const wait = 300 - (performance.now() - colorT);
     if (wait > 0) { colorTimer = setTimeout(pushColor, wait); return; }
     colorT = performance.now(); P.ws.send(JSON.stringify({ t: 'color', color: P.myColor }));
+  }
+  // 1.14.34 : mon type d'avatar part au serveur au plus toutes les 300 ms ; la derniere valeur part toujours (le serveur ignore deux changements a moins de 0,2 s)
+  let avT = 0, avTimer = 0;
+  function pushAv() {
+    clearTimeout(avTimer);
+    if (!P.ws || P.ws.readyState !== 1 || !P.id) return;
+    const wait = 300 - (performance.now() - avT);
+    if (wait > 0) { avTimer = setTimeout(pushAv, wait); return; }
+    avT = performance.now(); P.ws.send(JSON.stringify({ t: 'av', av: P.myAv }));
   }
   // v34 : un visiteur change de couleur en cours de connexion : corps et losange prennent la nouvelle couleur
   function recolorPeer(q, color) { q.color = color; q.g.traverse(o => { if (o.userData.tint && o.material) o.material.color.setHex(color); }); dirty = true; }
@@ -2259,6 +2382,10 @@ function createViewer(container, cfg0, loader) {
       const q = P.peers.get(m.id);
       if (q && Number.isInteger(m.color) && m.color >= 0 && m.color <= 0xFFFFFF) recolorPeer(q, m.color);
     }
+    else if (m.t === 'av') {   // 1.14.34 : un visiteur change de type d'avatar : son corps est refait, le nom et la bulle restent
+      const q = P.peers.get(m.id);
+      if (q && Number.isInteger(m.av) && m.av >= 0 && m.av < AV_N && m.av !== q.av) { q.av = m.av; avatarSetType(q.g, m.av, q.color); dirty = true; }
+    }
     else if (m.t === 'kicked' || m.t === 'banned') {
       P.blocked = true;
       let r = String(m.reason || '').slice(0, 120);
@@ -2282,7 +2409,7 @@ function createViewer(container, cfg0, loader) {
     let ws;
     try { ws = new WebSocket(presUrl(cfg.presenceUrl)); } catch (e) { pStatus('error', e && e.name === 'SecurityError' ? tr('core.pres.secerr') : tr('core.pres.never')); return; }
     P.ws = ws;
-    ws.onopen = () => { P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (P.myColor !== null) h.color = P.myColor; ws.send(JSON.stringify(h)); } };
+    ws.onopen = () => { P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; ws.send(JSON.stringify(h)); } };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } presenceMsg(m); };
     ws.onerror = () => {};
     ws.onclose = ev => {
@@ -2359,6 +2486,7 @@ function createViewer(container, cfg0, loader) {
         q.g.position.x += (q.tx - q.g.position.x) * a; q.g.position.y += (q.ty - q.g.position.y) * a; q.g.position.z += (q.tz - q.g.position.z) * a;
         const d = Math.atan2(Math.sin(q.tyaw - q.g.rotation.y), Math.cos(q.tyaw - q.g.rotation.y));
         q.g.rotation.y += d * a;
+        if (avatarGait(q.g)) dirty = true;   // 1.14.34 : marche animee tant que le visiteur bouge
         const dist = camera.position.distanceTo(q.g.position), k = Math.max(1, dist / 28);
         const lab = q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse), bc = q.g.userData.beacon;
         if (q.blink) { if (lab) lab.visible = BL.vis; if (q.bubble) q.bubble.visible = BL.vis; }   // v37 : étiquette du nom et bulle clignotent ensemble
@@ -3899,6 +4027,41 @@ function createViewer(container, cfg0, loader) {
       pushColor();
       if (walking) updateSelf();
     },
+    // 1.14.34 : type d'avatar choisi (0 a 7 : type * 2 + variante) : envoye au serveur aussitot si la connexion est ouverte (sinon dans « hello ») ; l'avatar du visiteur le prend
+    setMyAvatar(a) {
+      a = Number.isInteger(a) && a >= 0 && a < AV_N ? a : 0;
+      if (a === P.myAv) return;
+      P.myAv = a; pushAv();
+      if (walking) updateSelf();
+    },
+    get myAvatar() { return P.myAv; },
+    // 1.14.34 : couleur actuelle de mon avatar (celle choisie, sinon celle tiree par le serveur, sinon le bleu par defaut)
+    get myColorNow() { return P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc); },
+    // 1.14.35 : vignettes (adresses data: PNG, fond transparent) de plusieurs types d'avatar a une couleur, de trois quarts ; UN moteur de rendu a part, cree puis libere
+    // aussitot (aucun contexte WebGL ne reste ouvert) ; rend une liste (null aux places non dessinees, ou partout si le navigateur ne sait pas : pas de WebGL)
+    avatarPreviews(avs, color, w, h) {
+      const out = (Array.isArray(avs) ? avs : []).slice(0, 8).map(() => null);
+      let r = null;
+      try {
+        w = Math.max(16, Math.min(512, w | 0 || 144)); h = Math.max(16, Math.min(512, h | 0 || 180));
+        color = Number.isInteger(color) && color >= 0 && color <= 0xFFFFFF ? color : 0x3366cc;
+        r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        r.setPixelRatio(1); r.setSize(w, h, false); r.setClearColor(0x000000, 0);
+        const sc = new THREE.Scene();
+        sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa8, 1.9));
+        const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, 3, -4); sc.add(dl);
+        const cam = new THREE.PerspectiveCamera(26, w / h, 0.1, 50);
+        cam.position.set(0, 1.0, -4.7); cam.lookAt(0, 0.92, 0);
+        out.forEach((_, i) => {
+          const av = avs[i], b = avatarBody(Number.isInteger(av) && av >= 0 && av < AV_N ? av : 0, color);
+          b.rotation.y = -0.55; sc.add(b);   // face vers -Z, tournee un peu pour montrer le nez et le profil
+          try { r.render(sc, cam); out[i] = r.domElement.toDataURL('image/png'); } catch (e) {}
+          sc.remove(b); b.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+        });
+      } catch (e) {}
+      if (r) { try { r.dispose(); r.forceContextLoss(); } catch (e) {} }
+      return out;
+    },
     // v34 : clé d'identité du navigateur (lien personnel) : lecture, remplacement (la connexion est refaite pour que le serveur reconnaisse la clé)
     getUid() { return uid; },
     setUid(k) {
@@ -3909,7 +4072,7 @@ function createViewer(container, cfg0, loader) {
     },
     blinkBubble: blinkStart, blinkStop, get blinking() { return BL.on; }, set onBlink(f) { onBlink = f; }, set onBlinkEnd(f) { onBlinkEnd = f; },
     setName(n) { P.name = cleanName(n); if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'name', name: P.name })); },
-    getPresence() { return { state: P.state, id: P.id, opened: P.opened, stopped: P.stopped, tries: P.retry, closeCode: P.closeCode, closeReason: P.closeReason, dm: P.dm, peers: [...P.peers.values()].map(q => ({ id: q.id, name: q.name, k: q.k, screen: peerScreen(q), pos: q.g.position.toArray(), visible: q.g.visible, bubble: !!q.bubble, bubbleVisible: !!q.bubble && q.bubble.visible, labelVisible: (q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse) || { visible: null }).visible, blinking: !!q.blink, blinkHidden: q.blinkHidden || 0, color: q.color, stack: avatarStack(q) })) }; }, get walking() { return walking; },
+    getPresence() { return { state: P.state, id: P.id, opened: P.opened, stopped: P.stopped, tries: P.retry, closeCode: P.closeCode, closeReason: P.closeReason, dm: P.dm, peers: [...P.peers.values()].map(q => ({ id: q.id, name: q.name, k: q.k, screen: peerScreen(q), pos: q.g.position.toArray(), visible: q.g.visible, bubble: !!q.bubble, bubbleVisible: !!q.bubble && q.bubble.visible, labelVisible: (q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse) || { visible: null }).visible, blinking: !!q.blink, blinkHidden: q.blinkHidden || 0, color: q.color, av: q.av, stack: avatarStack(q) })) }; }, get walking() { return walking; },
     walkTick(dt) { if (walking) walkStep(dt); },
     refreshCollision() { if (TL.on) { for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },

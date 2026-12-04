@@ -6,6 +6,26 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : rangée de quatre vignettes pour choisir la forme (lot 1.14.36)
+
+- **Demande de Klaatou** : voir les choix possibles d'un coup plutôt qu'une seule vignette, avec un repère sur celui qui est choisi.
+- **Fait** : dans les Réglages, la variante (masculin ou féminin) se choisit dans la liste, puis le type dans une rangée de quatre vignettes cliquables (quille, humanoïde, robot, animal doux) à la variante et à la couleur choisies. Le type choisi est repéré par un cadre épais et une étoile devant son nom, donc sans dépendre de la couleur. La rangée se refait quand la variante ou la couleur change ; si le navigateur ne sait pas dessiner les vignettes (pas de WebGL), les quatre noms restent cliquables. Les quatre vignettes sont dessinées avec un seul moteur de rendu à part, libéré aussitôt. La liste des types et la vignette unique du lot 1.14.35 disparaissent.
+- **Tests** : `tests/avatars_page.py` : quatre vignettes différentes, repère (cadre et étoile), rangée refaite avec la variante et la couleur, clic sur une vignette.
+
+### 04/12/2026 : vignette de l'avatar choisi, animal sans « bouche » (lot 1.14.35)
+
+- **Demande de Klaatou** : voir une vignette du modèle choisi ; l'animal doux a un ventre clair qu'on prend pour sa bouche.
+- **Fait** : dans les Réglages, sous les deux listes de forme, une vignette de l'avatar choisi, de trois quarts et à la couleur choisie (ou celle tirée par le serveur) ; elle se refait à chaque changement de forme ou de couleur, et reste masquée si le navigateur ne sait pas la dessiner (pas de WebGL). Elle est dessinée par un moteur de rendu à part, libéré aussitôt : aucun contexte WebGL de plus ne reste ouvert. L'animal doux n'a plus de tache claire sous le museau ; une petite queue ronde, de la couleur choisie, la remplace (visible de dos).
+- **Tests** : `tests/avatars_page.py` : vignette présente, non vide, différente selon la forme et la couleur ; plus de tache claire sur l'animal.
+
+### 04/12/2026 : choix du type d'avatar (lot 1.14.34)
+
+- **Demande de Klaatou** : proposer quelques avatars plus jolis que la quille, en version masculine ou féminine, avec un petit nez pour les humanoïdes.
+- **Fait** : quatre types dessinés par la page elle-même (aucun fichier) : quille (défaut, les formes d'avant ; féminine : calotte et couettes), humanoïde (petit nez, cheveux longs dans le dos pour la féminine), robot (visière, noeud pour la féminine) et animal doux (oreilles, ventre clair). Choix dans les Réglages, à côté de la couleur (type, puis masculin ou féminin), retenu dans le navigateur. La couleur choisie teinte le corps ou les vêtements ; le losange au-dessus de la tête et le nom ne bougent pas, donc le repérage ne dépend toujours pas de la couleur. Les bras et les jambes des humanoïdes et des robots se balancent quand le visiteur marche (vitesse réellement parcourue, y compris pour les autres visiteurs) ; l'animal fait de petits rebonds.
+- **Serveur de présence** : champ `av` (entier de 0 à 7 : type × 2 + variante) dans `hello`, message `{t:'av'}` pour changer en cours de connexion (au plus un toutes les 0,2 s, valeur invalide ignorée), rediffusé comme la couleur ; le champ n'apparaît dans `welcome` et `join` que s'il n'est pas 0. Un ancien client ou serveur ignore simplement le champ : le visiteur apparaît en quille.
+- **Tests** : `tests/avatars_page.py` (les 8 formes, hauteurs du nom, de la bulle et du losange inchangées, couleur, changement en direct entre deux pages, ancien serveur) et `tests/avatars_serveur.py` (validation du champ, limite de cadence, compatibilité).
+- **À faire plus tard** : manuel, aide (H) et tableau du protocole.
+
 ### 04/12/2026 : documents du lot 1.14.32 (lot 1.14.33)
 
 - **Demande de Klaatou** : mettre à jour les documents du lot 1.14.32, sans aucun nom de fichier d'exemple pour les clés (le nom est le choix de l'hôte).

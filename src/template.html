@@ -786,10 +786,12 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 // réglages visiteur mémorisés dans ce navigateur : couleur de l'avatar (null = tirée au hasard par le serveur), pseudo cité (gras, clignotement),
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
 const VIS = (() => {
-  const d = { color: null, compass: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
+  const d = { color: null, avType: 0, avSex: 0, compass: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
     const s = JSON.parse(localStorage.getItem('glb2html_visitor') || '{}');
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
+    if (Number.isInteger(s.avType) && s.avType >= 0 && s.avType < 4) d.avType = s.avType;   // 1.14.34 : forme de l'avatar (quille, humanoide, robot, animal doux) et variante (masculin, feminin)
+    if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 2) d.avSex = s.avSex;
     for (const k of ['compass', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'radio', 'music', 'video', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
     if (['icon', 'box'].includes(s.fxAsk)) d.fxAsk = s.fxAsk;   // 1.12.28 : propositions d'effets (reflets, rendu leger) : icone clignotante (defaut) ou message
     if (['auto', 'on', 'off'].includes(s.touch)) d.touch = s.touch;   // v46 : commandes tactiles (auto = écran tactile détecté)
@@ -1127,6 +1129,7 @@ if (C.walk && C.pulse !== false) { let heard = ''; setInterval(() => { const w =
 viewer.onVideoAct = z => { if (z && z.sound) srcPref('video'); };   // le visiteur lance un ecran (clic, piste suivante ou precedente)
 viewer.videoSound = () => VIS.sounds && VIS.video && !SRC.mute && SRC.win === 'video' && !srcFrameOn() && SND.acted() ? Math.max(0, Math.min(1, VIS.srcVolume / 100)) : 0;   // 1.12.9 : son des ecrans video (zones avec sound: true) ; 1.12.21 : seulement si l'ecran gagne l'arbitrage, case Videos cochee, son des sources non coupe et aucune fenetre flottante chargee
 viewer.setMyColor(VIS.color);
+viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex);
 if (C.presenceUrl && C.walk) viewer.onPeer = kind => { if (kind === 'join' && VIS.soundJoin) SND.join(); else if (kind === 'leave' && VIS.soundLeave) SND.leave(); };
 // v37 : boussole en haut au centre : point cardinal et degrés (« NE 45° »), sans dépendre de la couleur ; masquée par la case des réglages visiteur ou --no-compass
 const compassEl = document.getElementById('compass'), CARD = tr('page.compass.dirs').split(' ');
@@ -1255,6 +1258,30 @@ if (C.panel !== false) {
     cbCol.onchange = setCol; inCol.oninput = () => { if (cbCol.checked) setCol(); };
     const lc = mk('label'); lc.append(cbCol, mk('span', { textContent: tr('page.opt.color') }), inCol); op.append(lc);
     op.append(mk('small', { className: 'two', textContent: tr('page.opt.color.note') }));   // v42 : deux lignes courtes
+    // 1.14.34 : forme de l'avatar, annoncee au serveur comme la couleur ; la quille reste le defaut.
+    // 1.14.36 : la variante (masculin / feminin) se choisit dans une liste, puis le type dans une rangee de quatre vignettes (celles de la variante choisie) ;
+    // le type choisi est repere par un cadre epais et une etoile devant son nom (pas seulement par la couleur) ; le tout se refait a chaque changement de variante ou de couleur
+    {
+      const sSex = mk('select', { id: 'visAvSex' }), row = mk('div', { id: 'visAvRow' });
+      row.style.cssText = 'display:flex;gap:6px;margin:4px 0';
+      [tr('page.opt.avsex.0'), tr('page.opt.avsex.1')].forEach((x, i) => sSex.append(mk('option', { value: String(i), textContent: x })));
+      sSex.value = String(VIS.avSex);
+      const names = [tr('page.opt.avtype.0'), tr('page.opt.avtype.1'), tr('page.opt.avtype.2'), tr('page.opt.avtype.3')], bt = [];
+      for (let i = 0; i < 4; i++) {
+        const b = mk('button', { type: 'button', id: 'visAvT' + i }), im = mk('img', { width: 72, height: 90, alt: '' }), cp = mk('span');
+        b.style.cssText = 'display:flex;flex-direction:column;align-items:center;margin:0;background:#d9e8f5;font-size:11px';
+        im.style.display = 'block'; im.hidden = true; b.append(im, cp);
+        b.onclick = () => { VIS.avType = i; apply(); };
+        row.append(b); bt.push({ b, im, cp });
+      }
+      const mark = () => bt.forEach((x, i) => { const on = i === VIS.avType; x.b.setAttribute('aria-pressed', String(on)); x.b.style.border = on ? '3px solid #000' : '1px solid #000'; x.b.style.padding = on ? '1px' : '3px'; x.cp.textContent = (on ? '\u2605 ' : '') + names[i]; });
+      let pvT = 0;
+      const draw = () => { clearTimeout(pvT); pvT = setTimeout(() => { const us = viewer.avatarPreviews([0, 1, 2, 3].map(i => i * 2 + VIS.avSex), viewer.myColorNow, 144, 180); bt.forEach((x, i) => { const u = us && us[i]; x.im.hidden = !u; if (u) x.im.src = u; }); }, 150); };
+      const apply = () => { VIS.avSex = +sSex.value; viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex); visSave(); mark(); draw(); };
+      sSex.onchange = apply; inCol.addEventListener('input', draw); cbCol.addEventListener('change', draw);
+      const la = mk('label'); la.append(mk('span', { textContent: tr('page.opt.avatar') }), sSex); op.append(la, row);
+      mark(); draw();
+    }
     // lien personnel : #name=PSEUDO&key=CLE ; la clé est l'identité de ce navigateur (nom réservé)
     const bl = mk('button', { id: 'visLinkBtn', type: 'button', textContent: tr('page.opt.link') }), lo = mk('input', { id: 'visLinkOut', readOnly: true, size: 24 });
     lo.setAttribute('aria-label', tr('page.opt.link.aria')); lo.hidden = true;
