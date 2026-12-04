@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: merging of opaque objects and visitor "Quality" box (batch 1.14.22)
+
+- **Request from JJ**: a visitor with a 14-year-old laptop finds the concert region slow. Reduce draw calls without changing the look or the object names.
+- **Done**: `--merge-static` option / `mergeStatic` key (off by default). At load, opaque meshes sharing a material are merged in 16 m cells (frustum culling stays effective). Transparent or invisible items, zones, walk-ignored names and tiles mode are left alone. Originals stay in memory: the merge can be undone live. Click, collisions and the name table are unchanged. GLB and `oar2glb` unchanged.
+- **"Quality" box** (visitor page): three settings (High resolution, Light rendering, Merge objects), hover explanations, live readout (draw calls, triangles, frames per second). Light rendering includes the merge. The first-launch "light rendering" question now also fires on measured slowness (50 ms per frame threshold).
+- **Measures** (SwiftShader, 3 views): concert 3493/2017/1947 → 991/454/584 calls; PalmIsland 1469/1240/1104 → 689/622/543; hobbit 786/726/366 → 651/595/314. Gain on a real GPU not measured.
+- **Touch-ups after JJ's trial**: the merge is also in Settings (synced with the box); a **×** in the corner of the open box removes it, and Settings > "Show the Quality box" restores it and closes Settings (choice kept by the browser, region by region). fr/en manuals: § 7.45 and the `--merge-static` option.
+- Test: `tests/fusion.py` (36 checks). 16 i18n keys in the five languages; the docs stay in French and English.
+
 ### 03/12/2026: it / de / es translations of batches 1.14.12 to 1.14.19 (batch 1.14.21)
 
 - **Request from Klaatou**: check that all the translations are up to date. The check found 45 keys present in French and English but missing from `it.json`, `de.json` and `es.json` (the shared playlist and DJ live batches): Italian, German and Spanish fell back to English.

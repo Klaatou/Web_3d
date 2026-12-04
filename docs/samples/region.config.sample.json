@@ -21,6 +21,7 @@
  "anim": false,
  "retina": false,
  "light": false,
+ "mergeStatic": false,
  "foliageCutout": 0.12,
  "seaSize": 4000,
  "seaSegments": 400,

@@ -25,6 +25,7 @@
   "sea": true,
   "retina": false,
   "light": false,
+  "mergeStatic": false,
   "pixelScale": 1,
   "fpsMax": 0,
   "ovOnly": false,

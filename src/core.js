@@ -120,6 +120,7 @@ function diagText(viewer, extra) {
     out.push(L(tr('core.diag.light'), tr('core.diag.light.v', nb(Math.round((Number(c.pixelScale) > 0 ? Number(c.pixelScale) : 1) * 100)), Number(c.fpsMax) > 0 ? nb(Number(c.fpsMax)) : tr('core.diag.light.nolimit'), yn(!!c.ovOnly), rad, yn(c.antialias !== false))));
     const why = { sea: tr('core.diag.cause.sea'), peers: tr('core.diag.cause.peers'), walk: tr('core.diag.cause.walk'), tiles: tr('core.diag.cause.tiles') };
     out.push(L(tr('core.diag.fps'), tr('core.diag.fps.v', nb(s.rate, 1), s.causes.length ? s.causes.map(k => why[k]).join(', ') : tr('core.diag.cause.none'))));
+    { const ms = viewer.mergeStats && viewer.mergeStats(); out.push(L(tr('core.diag.merge'), ms ? tr('core.diag.merge.v', ms.merged, ms.groups, ms.ms) : yn(false))); }
   }
   if (viewer && viewer.metalInfo) { const k = viewer.metalInfo(); out.push(L(tr('core.diag.metal'), tr('core.diag.metal.v', nb(k.pct), k.metal, k.total, k.env))); }   // 1.10.8 : reflets metalliques : reglage, materiaux metalliques charges, ceux qui ont les reflets
   if (viewer && viewer.imageDiag) for (const d of viewer.imageDiag().slice(0, 60)) out.push(L(tr('core.diag.image'), tr('core.diag.image.v', d.id, d.target || '\u2014', d.loaded || '\u2014', d.cap ? '\u00ab ' + d.cap + ' \u00bb (' + (d.src === 'txt' ? tr('core.diag.image.txt') : tr('core.diag.image.name')) + (d.vis ? '' : ', ' + tr('core.diag.image.hidden')) + ')' : '\u2014')));
@@ -150,8 +151,8 @@ function diagText(viewer, extra) {
 const keyChar = e => (typeof e.key === 'string' && e.key.length === 1 ? e.key.toLowerCase() : '');
 function parseIgnore(s) { return String(s || '').toLowerCase().split(/[,;]+/).map(x => x.trim()).filter(Boolean); }
 
-function describeObject(o) {
-  const sz = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+function describeObject(o, size) {
+  const sz = size ? new THREE.Vector3().fromArray(size) : new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
   const parents = []; for (let q = o.parent; q; q = q.parent) if (q.name) parents.push(q.name);
   const mats = (Array.isArray(o.material) ? o.material : [o.material]).map(m => m && m.name).filter(Boolean);
   const token = o.name || parents[0] || mats[0] || '';
@@ -165,8 +166,17 @@ function describeObject(o) {
 }
 
 // description d'un clic : nom de l'élément + point touché (x, y, z, 2 décimales)
-function describePick(o, point) {
-  const d = describeObject(o);
+// partie d'un mesh fusionne (mergeStatic) qui contient le triangle faceIndex : recherche dichotomique dans la table des plages
+function mergedPart(o, faceIndex) {
+  const t = o && o.userData && o.userData.mergedParts;
+  if (!t || faceIndex == null) return null;
+  let lo = 0, hi = t.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (t[mid].t0 <= faceIndex) lo = mid; else hi = mid - 1; }
+  return t[lo];
+}
+function describePick(o, point, faceIndex) {
+  const part = mergedPart(o, faceIndex);
+  const d = part ? describeObject(part.node, part.size) : describeObject(o);
   if (point) { d.point = point; d.text += '\n' + tr('core.pick.point', point.map(v => v.toFixed(2)).join(', ')); }
   return d;
 }
@@ -548,10 +558,115 @@ function createViewer(container, cfg0, loader) {
     dirty = true;
   }
 
+  // ---- fusion des parties opaques qui partagent un materiau (cfg.mergeStatic) : beaucoup moins d'appels de dessin (un par mesh), meme image.
+  // Chaque mesh d'origine reste dans le graphe (nom, parents, enfants), avec une geometrie vide et sur la couche 30 (jamais rendue : visible=false cacherait
+  // aussi ses enfants, ce qui arrive avec le prim racine d'un linkset) ; sa geometrie est gardee pour pouvoir defaire la fusion a chaud. Le clic retrouve
+  // l'element d'origine par la table mergedParts. Les blocs sont decoupes en cellules de MERGE_CELL metres pour garder le masquage hors champ.
+  // Jamais fusionnes : transparents (BLEND), skinnes, instances, morphs, tangentes, meshes lies a une zone (champ mesh), noms de cfg.walkIgnore (collisions).
+  // Inactive en mode tuiles et dans l'editeur de zones (le viewer lie les zones aux noms d'elements).
+  const MERGE_CELL = 16, MERGE_LAYER = 30;
+  const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
+  const EMPTY_GEO = new THREE.BufferGeometry(); EMPTY_GEO.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
+  function readAttr(at) {
+    const n = at.count, k = at.itemSize, out = new Float32Array(n * k);
+    if (!at.isInterleavedBufferAttribute && at.array instanceof Float32Array && !at.normalized) { out.set(at.array.subarray(at.offset || 0, (at.offset || 0) + n * k)); return out; }
+    for (let i = 0; i < n; i++) { out[i * k] = at.getX(i); if (k > 1) out[i * k + 1] = at.getY(i); if (k > 2) out[i * k + 2] = at.getZ(i); if (k > 3) out[i * k + 3] = at.getW(i); }
+    return out;
+  }
+  function mergeBuild(root) {
+    const t0 = performance.now(), tokens = parseIgnore(cfg.walkIgnore);
+    root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const linked = new Set();
+    for (const z of zones) if (z.mesh && z.type !== 'spawn') for (const m of findMeshes(z.mesh)) linked.add(m);
+    const st = { meshes: 0, merged: 0, groups: 0, skipped: { transparent: 0, skinned: 0, linked: 0, ignored: 0, other: 0 }, ms: 0 };
+    const groups = new Map(), cv = new THREE.Vector3();
+    root.traverseVisible(o => {
+      if (!o.isMesh) return;
+      st.meshes++;
+      const g = o.geometry, m = o.material;
+      if (o.isSkinnedMesh || o.isInstancedMesh) { st.skipped.skinned++; return; }
+      if (!g || !m || Array.isArray(m) || !g.attributes.position) { st.skipped.other++; return; }
+      if (m.transparent) { st.skipped.transparent++; return; }
+      if (linked.has(o)) { st.skipped.linked++; return; }
+      if (tokens.length) for (let q = o; q; q = q.parent) if (nameHas(q.name, tokens)) { st.skipped.ignored++; return; }
+      if (g.attributes.tangent || (g.morphAttributes && Object.keys(g.morphAttributes).length) || (o.userData && (o.userData.zone || o.userData.ref))) { st.skipped.other++; return; }
+      const names = Object.keys(g.attributes).sort();
+      if (g.attributes.normal && g.attributes.normal.itemSize !== 3) { st.skipped.other++; return; }
+      if (!g.boundingBox) g.computeBoundingBox();
+      g.boundingBox.getCenter(cv).applyMatrix4(o.matrixWorld);
+      const cell = Math.floor(cv.x / MERGE_CELL) + ',' + Math.floor(cv.y / MERGE_CELL) + ',' + Math.floor(cv.z / MERGE_CELL);
+      const key = [m.uuid, o.renderOrder, g.index ? 'i' : 'n', names.map(n => n + g.attributes[n].itemSize).join(','), cell].join('|');
+      let gr = groups.get(key); if (!gr) groups.set(key, gr = { mat: m, ro: o.renderOrder, names, indexed: !!g.index, list: [] });
+      gr.list.push(o);
+    });
+    const v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    let id = 0;
+    for (const gr of groups.values()) {
+      if (gr.list.length < 2) continue;
+      let nv = 0, ni = 0;
+      for (const o of gr.list) { nv += o.geometry.attributes.position.count; if (gr.indexed) ni += o.geometry.index.count; }
+      const data = {}; for (const n of gr.names) data[n] = new Float32Array(nv * gr.list[0].geometry.attributes[n].itemSize);
+      const idx = gr.indexed ? (nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni)) : null;
+      const parts = []; let vb = 0, ib = 0, tri = 0;
+      for (const o of gr.list) {
+        const g = o.geometry, cnt = g.attributes.position.count;
+        const rel = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), flip = rel.determinant() < 0;   // miroir : l'ordre des sommets s'inverse
+        nm.getNormalMatrix(rel);
+        const bs = g.boundingBox.clone().applyMatrix4(o.matrixWorld).getSize(new THREE.Vector3());   // meme calcul que describeObject (Box3.setFromObject)
+        for (const n of gr.names) {
+          const src = readAttr(g.attributes[n]), k = g.attributes[n].itemSize, dst = data[n];
+          if (n === 'position') {
+            for (let i = 0; i < cnt; i++) { v.set(src[i * k], src[i * k + 1], src[i * k + 2]).applyMatrix4(rel); dst[(vb + i) * k] = v.x; dst[(vb + i) * k + 1] = v.y; dst[(vb + i) * k + 2] = v.z; }
+          } else if (n === 'normal') {
+            for (let i = 0; i < cnt; i++) { v.set(src[i * k], src[i * k + 1], src[i * k + 2]).applyMatrix3(nm).normalize(); dst[(vb + i) * k] = v.x; dst[(vb + i) * k + 1] = v.y; dst[(vb + i) * k + 2] = v.z; }
+          } else dst.set(src, vb * k);
+        }
+        let nt;
+        if (gr.indexed) {
+          const ix = g.index, c = ix.count; nt = c / 3;
+          for (let i = 0; i < c; i += 3) {
+            const a = ix.getX(i) + vb, b = ix.getX(i + 1) + vb, d = ix.getX(i + 2) + vb;
+            idx[ib + i] = a; idx[ib + i + 1] = flip ? d : b; idx[ib + i + 2] = flip ? b : d;
+          }
+          ib += c;
+        } else nt = cnt / 3;
+        parts.push({ t0: tri, node: o, size: bs.toArray() });
+        tri += nt; vb += cnt;
+      }
+      const geo = new THREE.BufferGeometry();
+      for (const n of gr.names) geo.setAttribute(n, new THREE.BufferAttribute(data[n], gr.list[0].geometry.attributes[n].itemSize));
+      if (idx) geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const mesh = new THREE.Mesh(geo, gr.mat);
+      mesh.name = 'merged_' + (id++); mesh.renderOrder = gr.ro; mesh.userData.mergedParts = parts; mesh.matrixAutoUpdate = false;
+      root.add(mesh); MERGE.out.push(mesh);
+      for (const o of gr.list) { MERGE.orig.push({ o, geo: o.geometry, mask: o.layers.mask }); MERGE.set.add(o); o.geometry.dispose(); o.geometry = EMPTY_GEO; o.layers.set(MERGE_LAYER); }
+      st.groups++; st.merged += gr.list.length;
+    }
+    st.ms = Math.round(performance.now() - t0);
+    MERGE.stats = st; MERGE.on = true;
+  }
+  function mergeUndo() {
+    for (const r of MERGE.orig) { r.o.geometry = r.geo; r.o.layers.mask = r.mask; }
+    for (const m of MERGE.out) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); }
+    MERGE.out = []; MERGE.orig = []; MERGE.set.clear(); MERGE.on = false; MERGE.stats = null;
+  }
+  // aligne l'etat sur cfg.mergeStatic (appele par setCfg et a la fin de setModel)
+  function mergeApply() {
+    const want = !!cfg.mergeStatic && !!model && !TL.on && !zoneEditor;
+    if (want && !MERGE.on) mergeBuild(model); else if (!want && MERGE.on) mergeUndo(); else return;
+    dirty = true;
+  }
+  // une zone liee a un mesh (champ mesh) arrive apres la fusion (zones rechargees en direct, editees) : on refait la fusion sans ce mesh
+  function mergeRefresh() {
+    if (!MERGE.on) return;
+    for (const z of zones) if (z.mesh && z.type !== 'spawn') for (const m of findMeshes(z.mesh)) if (MERGE.set.has(m)) { mergeUndo(); mergeBuild(model); dirty = true; return; }
+  }
+
   function setModel(root) {
     if (walking) walkStop();
     landY = null; landKey = '';
-    if (model) { scene.remove(model); disposeObject(model); }
+    if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); }
     model = root; root.userData.wrapper = true;
     fixMaterials(root);
     // rotation de la région autour de l'axe vertical : AVANT recentrage, boîte englobante, sol de promenade et capture de vignette
@@ -566,6 +681,7 @@ function createViewer(container, cfg0, loader) {
     modelShiftY = root.position.y;
     root.updateMatrixWorld(true);
     root.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+    mergeApply();   // APRES le recentrage : les meshes fusionnes (origine 0,0,0) fausseraient la moyenne des origines
     scene.add(root);
     if (sea) sea.position.y = seaYNow();
     if (zones.length) { resolveLinks(); buildZones(); }
@@ -1005,6 +1121,7 @@ function createViewer(container, cfg0, loader) {
     if ('zoneMarker' in p) cfg.zoneMarker = zmNorm(cfg.zoneMarker);
     if ('skyColor' in p) { scene.background.set(cfg.skyColor); scene.fog.color.set(cfg.skyColor); hemi.color.set(cfg.skyColor); }
     if ('retina' in p || 'pixelScale' in p) resize();
+    if ('mergeStatic' in p) mergeApply();
     // v42 : rayon des tuiles et vue d'ensemble seule, pris en compte au prochain tour de choix des tuiles (250 ms au plus)
     if ('tileRadius' in p && TL.on && Number(cfg.tileRadius) > 0) { TL.radius = Math.min(5000, Math.max(10, Number(cfg.tileRadius))); TL.lastUpd = 0; }
     if ('ovOnly' in p && TL.on) TL.lastUpd = 0;
@@ -1522,7 +1639,7 @@ function createViewer(container, cfg0, loader) {
     if (!model) return null;
     camera.updateMatrixWorld(true);
     tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera);
-    for (const h of tpRay.intersectObject(model, true)) if (h.object.isMesh && h.object.visible) return describePick(h.object, h.point.toArray());
+    for (const h of tpRay.intersectObject(model, true)) if (h.object.isMesh && h.object.visible) return describePick(h.object, h.point.toArray(), h.faceIndex);
     return null;
   }
   function doPick(e, locked) {
@@ -3409,6 +3526,7 @@ function createViewer(container, cfg0, loader) {
     for (const m of zoneMsgs) console.warn(tr('core.zmsg.' + m[0], ...m.slice(1)));
     nearZone = null; zoneInside.clear(); castReset(); audioReset();
     resolveLinks();
+    mergeRefresh();
     buildZones();
     return zones.map(z => Object.assign({}, z));
   }
@@ -3621,14 +3739,21 @@ function createViewer(container, cfg0, loader) {
   }
 
   const clock = new THREE.Clock();
-  const RS = { times: [], last: 0 };   // v42 : instants des derniers rendus (diagnostic), plafond d'images par seconde (cfg.fpsMax, 0 = sans limite)
+  const RS = { times: [], last: 0, calls: 0, tri: 0 };   // v42 : instants des derniers rendus (diagnostic), plafond d'images par seconde (cfg.fpsMax, 0 = sans limite)
   function renderStats() {
     const now = performance.now(), causes = [];
     if (seaMat && seaMat.uniforms) causes.push('sea');
     if (P.peers.size) causes.push('peers');
     if (walking) causes.push('walk');
     if (TL.on && (TL.inflight > 0 || TL.gridQ.length)) causes.push('tiles');
-    return { rate: RS.times.filter(t => now - t <= 5000).length / 5, causes };
+    return { rate: RS.times.filter(t => now - t <= 5000).length / 5, causes, calls: RS.calls, tri: RS.tri };   // calls, tri : passe principale du dernier rendu (la passe des reperes superposes ecraserait renderer.info)
+  }
+  // temps d'un rendu complet, GPU synchronise (lecture d'un pixel) : un rendu d'echauffement, puis n rendus ; mediane en ms (question « rendu leger » au premier lancement)
+  function benchRender(n) {
+    const gl = renderer.getContext(), px = new Uint8Array(4), ts = [];
+    const one = () => { const t = performance.now(); renderer.render(scene, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+    one(); for (let i = 0; i < (n || 3); i++) ts.push(one());
+    dirty = true; ts.sort((a, b) => a - b); return ts[ts.length >> 1];
   }
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.1);
@@ -3648,12 +3773,12 @@ function createViewer(container, cfg0, loader) {
       const now = performance.now(), fm = Number(cfg.fpsMax);
       if (fm > 0 && now - RS.last < 1000 / fm - 2) { dirty = true; return; }   // plafond atteint : l'image attend le tour suivant
       RS.last = now; RS.times.push(now); if (RS.times.length > 400) RS.times.splice(0, RS.times.length - 400);
-      if (zoneLabs.length) coneScaleTick(); renderer.render(scene, camera); overlayRender(); dirty = false;
+      if (zoneLabs.length) coneScaleTick(); renderer.render(scene, camera); RS.calls = renderer.info.render.calls; RS.tri = renderer.info.render.triangles; overlayRender(); dirty = false;
     }
   });
 
   return {
-    scene, camera, renderer, controls, cfg, setCfg, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
+    scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag,
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests

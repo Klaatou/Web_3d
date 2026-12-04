@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : fusion des éléments opaques et cartouche « Qualité » du visiteur (lot 1.14.22)
+
+- **Demande de JJ** : un visiteur au portable de 14 ans trouve la région du concert lente. Réduire les appels de dessin sans changer l'aspect ni les noms d'objets.
+- **Fait** : option `--merge-static` / clé `mergeStatic` (désactivée par défaut). Au chargement, les meshes opaques qui partagent une matière sont fusionnés par cellules de 16 m (le masquage hors champ reste efficace). Ni les éléments transparents ou invisibles, ni les zones, ni les noms ignorés de la promenade, ni le mode tuiles ne sont touchés. Les originaux restent en mémoire : la fusion est réversible à chaud. Clic, collisions, tableau des noms inchangés. GLB et `oar2glb` inchangés.
+- **Cartouche « Qualité »** (page visiteur) : trois réglages (Haute résolution, Rendu léger, Fusion des éléments), bulle d'explication au survol, mesure en direct (appels de dessin, triangles, images par seconde). Le rendu léger inclut la fusion. La question « rendu léger » du premier lancement est étendue à la lenteur mesurée (seuil 50 ms par image).
+- **Mesures** (SwiftShader, 3 vues) : concert 3493/2017/1947 → 991/454/584 appels ; PalmIsland 1469/1240/1104 → 689/622/543 ; hobbit 786/726/366 → 651/595/314. Gain sur carte graphique réelle non mesuré.
+- **Retouches après essai de JJ** : la fusion est aussi dans Réglages (synchronisée avec le cartouche) ; une croix **×**, dans le coin du cartouche ouvert, le retire, et Réglages > « Afficher le cartouche Qualité » le rétablit en refermant Réglages (choix retenu par le navigateur, région par région). Manuels fr/en : § 7.45 et option `--merge-static`.
+- Test : `tests/fusion.py` (36 contrôles). 16 clés i18n dans les cinq langues ; les docs restent en français et en anglais.
+
 ### 03/12/2026 : traductions it / de / es des lots 1.14.12 à 1.14.19 (lot 1.14.21)
 
 - **Demande de Klaatou** : vérifier que toutes les traductions sont à jour. Le contrôle a trouvé 45 clés présentes en français et en anglais, mais absentes de `it.json`, `de.json` et `es.json` (lots de la playlist commune et du live du DJ) : l'italien, l'allemand et l'espagnol retombaient sur l'anglais.

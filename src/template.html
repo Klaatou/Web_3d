@@ -92,6 +92,15 @@ body.padOn #bar{max-width:max(200px,calc(50vw - 90px))}   /* v46 : la barre pass
 #optsNote{border-top:1px solid #0006;padding-top:6px}
 #optsPanel{box-sizing:border-box;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow-y:auto}
 #optsPanel .lrow{display:flex;gap:8px;align-items:center}
+#qual{margin-top:6px;font:12px/1.4 ui-monospace,Consolas,monospace}
+#qual[hidden]{display:none}
+#qualPanel{position:relative}
+#qualClose{position:absolute;top:4px;right:4px;font:inherit;line-height:1;background:#fff;border:1px solid #000;border-radius:6px;cursor:pointer;padding:2px 8px}
+#qualBtn{font:inherit;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:3px 8px;cursor:pointer;opacity:.85}
+#qualPanel{margin-top:4px;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:6px 10px;text-align:left}
+#qualPanel .qrow{position:relative;display:flex;gap:8px;align-items:center;margin:4px 0;cursor:pointer}
+#qualPanel .qrow:hover::after,#qualPanel .qrow:focus-within::after{content:attr(data-tip);position:absolute;right:calc(100% + 14px);top:-4px;width:260px;box-sizing:border-box;padding:6px 8px;background:#fff;color:#000;border:1px solid #000;border-radius:6px;z-index:30;white-space:normal;pointer-events:none}
+#qualPanel small{display:block;margin-top:6px;opacity:.85}
 #optsPanel .lrow button{margin-top:0}
 #lightPanel{position:absolute;right:calc(100% + 8px);top:34px;width:max-content;max-width:min(380px,calc(100vw - 100% - 32px));box-sizing:border-box;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:8px 12px;text-align:left}
 #optsPanel[hidden]~#lightPanel{display:none}
@@ -344,8 +353,8 @@ if (KEYH && !uidStored) { try { localStorage.setItem('glb2html_uid', KEYH); uidS
 // --light : la page s'ouvre en mode léger tant que le visiteur n'a rien choisi. L'anticrénelage est fixé à la création du contexte WebGL.
 const LIGHT = (() => {
   const key = 'glb2html_light_' + (C.room || 'x'), radius = Number(C.tileRadius) > 0 ? Number(C.tileRadius) : 150;
-  const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true };
-  const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false };
+  const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true, merge: !!C.mergeStatic };
+  const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false, merge: true };
   const base = () => Object.assign({}, C.light ? preset : normal), st = base();
   let asked = false;
   try {
@@ -357,16 +366,18 @@ const LIGHT = (() => {
       if (typeof s.ovOnly === 'boolean') st.ovOnly = s.ovOnly;
       if (Number.isFinite(s.radius)) st.radius = Math.min(5000, Math.max(10, s.radius));
       if (typeof s.aa === 'boolean') st.aa = s.aa;
+      if (typeof s.merge === 'boolean') st.merge = s.merge;
       asked = !!s.asked;
     }
   } catch (e) {}
   const store = v => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} };
   return { key, normal, preset, base, st, store, get asked() { return asked; }, set asked(v) { asked = !!v; },
     save() { asked = true; store(Object.assign({ asked: true }, st)); },
-    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius }; } };
+    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge }; } };
 })();
 Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
 const viewer = createViewer(document.getElementById('view'), C, loader);
+let qualSync = null;   // 1.14.22 : remet les cases du cartouche « Qualite » aux valeurs en cours
 let lightSync = null;   // v42 : remet les commandes de la sous-fenêtre aux valeurs en cours (Réglages)
 function lightApply(v) { Object.assign(LIGHT.st, v || {}); LIGHT.save(); viewer.setCfg(LIGHT.cfg()); if (lightSync) lightSync(); }
 function lightReset() { Object.assign(LIGHT.st, LIGHT.base()); LIGHT.asked = true; LIGHT.store({ asked: true }); viewer.setCfg(LIGHT.cfg()); if (lightSync) lightSync(); }
@@ -1135,7 +1146,7 @@ if (C.panel !== false) {
   const rgSea = mk('input', { type: 'range', min: -50, max: 250, step: 0.5 }), vSea = mk('span');   // v1.9.15 : hauteur de la mer (repère de la région)
   const save = () => { try { localStorage.setItem(key, JSON.stringify(st)); } catch (e) {} };
   const sync = () => { cbRetina.checked = st.retina; cbSea.checked = st.sea; cbAnim.checked = st.anim; cbAnim.disabled = !st.sea; rgWave.value = st.wave; vWave.textContent = Number(st.wave).toFixed(1); rgWave.disabled = !st.anim || !st.sea;
-    const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); };
+    const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); if (qualSync) qualSync(); };
   const apply = () => { viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal }); sync(); save(); };
   cbRetina.onchange = () => { st.retina = cbRetina.checked; apply(); };
   cbSea.onchange = () => { st.sea = cbSea.checked; apply(); };   // v52 : afficher / masquer la mer
@@ -1179,8 +1190,44 @@ if (C.panel !== false) {
       rgS.value = Math.round(s.scale * 100); vS.textContent = tr('page.light.pct', Math.round(s.scale * 100));
       rgF.value = s.fps > 0 ? s.fps : 65; vF.textContent = s.fps > 0 ? String(s.fps) : tr('page.light.nolimit');
       cbO.checked = s.ovOnly; rgR.value = s.radius; vR.textContent = tr('page.light.m', Math.round(s.radius)); cbA.checked = s.aa;
+      if (qualSync) qualSync();
     };
     lightSync();
+  }
+  {
+    // 1.14.22 : cartouche « Qualité » (en haut a droite, sous Réglages) : les trois réglages qui allègent ou alourdissent le rendu, appliqués en direct, avec le résultat chiffré ;
+    // ouvert à la première visite de la région, replié ensuite. Mêmes états que Réglages (retina) et que le rendu léger (fusion comprise).
+    const QK = 'glb2html_qual_' + (C.room || 'x');
+    let seen = false; try { seen = localStorage.getItem(QK) === '1'; } catch (e) {}
+    const q = mk('div', { id: 'qual' }), qb = mk('button', { type: 'button', id: 'qualBtn', textContent: tr('page.q.title') }), qp = mk('div', { id: 'qualPanel' });
+    const row = (id, text, tip) => { const cb = mk('input', { type: 'checkbox', id }), l = mk('label', { className: 'qrow' }); l.dataset.tip = tip; cb.setAttribute('aria-label', text + '. ' + tip); l.append(cb, mk('span', { textContent: text })); qp.append(l); return cb; };
+    const qR = row('qualRetina', tr('page.q.retina'), tr('page.q.retina.tip')), qL = row('qualLight', tr('page.q.light'), tr('page.q.light.tip')), qM = row('qualMerge', tr('page.q.merge'), tr('page.q.merge.tip'));
+    if (C.tiles) qM.parentNode.hidden = true;   // la fusion ne s'applique pas aux régions en tuiles
+    const live = mk('small', { id: 'qualLive' }); qp.append(live);
+    // dans Réglages : la fusion (3e réglage du cartouche) et la case qui montre / cache le cartouche (état gardé par le navigateur du visiteur)
+    const QH = 'glb2html_qualhide_' + (C.room || 'x');
+    const cbOM = mk('input', { type: 'checkbox', id: 'optMerge' }), cbOQ = mk('input', { type: 'checkbox', id: 'optQual' });
+    if (!C.tiles) op.append(lab(tr('page.q.merge'), cbOM));
+    op.append(lab(tr('page.opt.qual'), cbOQ));
+    const bQx = mk('button', { type: 'button', id: 'qualClose', textContent: '\u00d7', title: tr('page.q.close') }); bQx.setAttribute('aria-label', tr('page.q.close'));
+    const vis = on => { q.hidden = !on; cbOQ.checked = on; try { localStorage.setItem(QH, on ? '0' : '1'); } catch (e) {} };
+    const show = open => { qp.hidden = !open; qb.setAttribute('aria-expanded', open ? 'true' : 'false'); qb.textContent = (open ? '\u25be ' : '\u25b8 ') + tr('page.q.title'); if (open) tick(); };
+    const tick = () => {
+      if (qp.hidden || document.hidden) return;
+      const s = viewer.renderStats(), k = Math.round(s.tri / 1000);
+      live.textContent = s.rate > 0 ? tr('page.q.live', s.calls, k, Math.round(s.rate * 10) / 10) : tr('page.q.live.idle', s.calls, k);
+    };
+    cbOM.onchange = () => { lightApply({ merge: cbOM.checked }); setTimeout(tick, 400); };
+    cbOQ.onchange = () => { vis(cbOQ.checked); if (cbOQ.checked) op.hidden = true; };   // afficher le cartouche referme Reglages : on le voit tout de suite
+    bQx.onclick = () => vis(false);
+    qb.onclick = () => { const open = qp.hidden; show(open); if (!open) { try { localStorage.setItem(QK, '1'); } catch (e) {} } };
+    qR.onchange = () => { st.retina = qR.checked; apply(); setTimeout(tick, 400); };
+    qL.onchange = () => { lightApply(qL.checked ? LIGHT.preset : LIGHT.normal); setTimeout(tick, 400); };
+    qM.onchange = () => { lightApply({ merge: qM.checked }); setTimeout(tick, 400); };
+    qualSync = () => { qR.checked = st.retina; qL.checked = LIGHT.st.on; qM.checked = LIGHT.st.merge; cbOM.checked = LIGHT.st.merge; };
+    let hid = false; try { hid = localStorage.getItem(QH) === '1'; } catch (e) {}
+    q.append(qb, qp); qp.append(bQx); q.hidden = hid; cbOQ.checked = !hid; document.getElementById('opts').insertBefore(q, document.getElementById('optsPanel'));
+    qualSync(); show(!seen); setInterval(tick, 1000);
   }
   if (C.sea) {
     op.append(lab(tr('page.opt.sea'), cbSea));
@@ -1287,6 +1334,20 @@ if (!LIGHT.asked && !LIGHT.st.on && softGpu(viewer.renderer)) {
   const yes = Object.assign(document.createElement('button'), { type: 'button', id: 'lightAskYes', textContent: tr('page.modal.yes') });
   const no = Object.assign(document.createElement('button'), { type: 'button', id: 'lightAskNo', textContent: tr('page.light.no') });
   box.append(Object.assign(document.createElement('span'), { textContent: tr('page.light.ask') }), yes, no);
+  yes.onclick = () => { box.remove(); lightApply(LIGHT.preset); toast(tr('page.light.done')); };
+  no.onclick = () => { box.remove(); LIGHT.save(); };
+  fxPropose(box);
+}
+// 1.14.22 : première visite, rendu logiciel non détecté mais ordinateur lent : un rendu complet mesuré (synchronisé avec le GPU) dépasse SLOW_MS (20 images/s) -> même question que pour le rendu logiciel
+const SLOW_MS = 50;
+function slowCheck() {
+  if (LIGHT.asked || LIGHT.st.on || document.hidden || document.getElementById('lightAsk') || softGpu(viewer.renderer)) return;
+  let ms = 0; try { ms = viewer.benchRender(3); } catch (e) { return; }
+  if (!(ms > SLOW_MS)) return;
+  const box = document.createElement('div'); box.id = 'lightAsk';
+  const yes = Object.assign(document.createElement('button'), { type: 'button', id: 'lightAskYes', textContent: tr('page.modal.yes') });
+  const no = Object.assign(document.createElement('button'), { type: 'button', id: 'lightAskNo', textContent: tr('page.light.no') });
+  box.append(Object.assign(document.createElement('span'), { textContent: tr('page.light.ask.slow') }), yes, no);
   yes.onclick = () => { box.remove(); lightApply(LIGHT.preset); toast(tr('page.light.done')); };
   no.onclick = () => { box.remove(); LIGHT.save(); };
   fxPropose(box);
@@ -2837,6 +2898,7 @@ try {
   msg.remove();
   bootEnd();
   await arrive();
+  setTimeout(slowCheck, 1500);   // 1.14.22 : lenteur mesurée (en plus du rendu logiciel) : propose le rendu léger
   await ABOUT.ready; if (ABOUT.found && !aboutHidden()) aboutOpen();   // à l'entrée, une fois le chargement terminé
 } catch (e) {
   console.error(e);
