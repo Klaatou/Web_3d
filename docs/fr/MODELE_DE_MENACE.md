@@ -26,6 +26,7 @@ Une région publiée est un **site statique** (`index.html`, un `.glb`, `lib\`) 
 - **Texte venu d'autrui** : posé par nœuds de texte, jamais par `innerHTML` (chat, `src/template.html` autour de la ligne 2695) ; quand un `innerHTML` est utilisé avec des données, elles passent par `esc()` (ligne 699).
 - **Serveur de présence** : taille d'un message limitée à 4096 octets (`max_size`, `src/presence_server.py:2081`) ; limites par salon, par adresse IP et au total (`--max-per-room`, `--max-per-ip`, `--max-total`) ; débit du chat borné (`--chat-gap`, `--chat-burst`) ; origines acceptées restreignables (`--origins`, `--creators`).
 - **Clés** : comparées sans fuite de temps (`hmac.compare_digest`) ; les essais de clé refusés sont limités à 5 par minute et par adresse IP (clés de visites et de carte) ; une clé donnée par le fragment `#key=` de l'adresse est retirée de l'adresse après lecture.
+- **Fichier des clés en clair** (option `--visits-keys-note`, 1.14.32) : désactivé par défaut. Activé, il contient les clés des salons en clair (le serveur, lui, n'en garde que l'empreinte) : à lire par son seul propriétaire, hors dépôt et hors sauvegardes partagées, nom et emplacement au choix de l'hôte ; qui le lit peut modérer, donner la parole et lancer le DJ des salons concernés.
 - **Journaux** : les adresses IP y sont masquées par défaut (`--log-ip hash`) ; durée de conservation réglable (`--log-days`).
 - **Relais** : derrière un relais (`--proxy-header`), seule la dernière adresse de l'en-tête, celle écrite par le relais de confiance, est retenue.
 

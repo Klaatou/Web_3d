@@ -44,7 +44,7 @@ The page shows "presence refused:" followed by the reason, and does not retry: r
 
 ## 6. Visit log
 
-The host can give you a key for your room (`visits-key alice.galerie` in their console). You then open your page's address followed by `#visits`, from any device, and type the key: visits per day, durations, CSV export. The log never contains an IP address. Details: manual § 10.
+The host can give you a key for your room (`visits-key alice.galerie` in their console). You then open your page's address followed by `#visits`, from any device, and type the key: visits per day, durations, CSV export. The same key serves moderation, speaker mode and the DJ of your region: typed once, your browser remembers it for that room. The log never contains an IP address. Details: manual § 10.
 
 ## 7. What the server records
 

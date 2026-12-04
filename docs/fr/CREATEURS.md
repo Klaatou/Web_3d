@@ -44,7 +44,7 @@ La page affiche « présence refusée : » suivi de la raison, et ne réessaie p
 
 ## 6. Journal des visites
 
-L'hôte peut te donner une clé pour ton salon (`visits-key alice.galerie` dans sa console). Tu ouvres alors l'adresse de ta page suivie de `#visits`, depuis n'importe quel appareil, et tu tapes la clé : visites par jour, durées, export CSV. Le journal ne contient jamais d'adresse IP. Détail : manuel § 10.
+L'hôte peut te donner une clé pour ton salon (`visits-key alice.galerie` dans sa console). Tu ouvres alors l'adresse de ta page suivie de `#visits`, depuis n'importe quel appareil, et tu tapes la clé : visites par jour, durées, export CSV. La même clé sert à la modération, au mode orateur et au DJ de ta région : tapée une fois, ton navigateur la retient pour ce salon. Le journal ne contient jamais d'adresse IP. Détail : manuel § 10.
 
 ## 7. Ce que le serveur enregistre
 

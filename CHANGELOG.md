@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: documents of batch 1.14.32 (batch 1.14.33)
+
+- **Request from Klaatou**: update the documents of batch 1.14.32, with no example file name for the keys (the name is the host's choice).
+- **Done** (documents only): manual FR and EN: § 7.67 (key kept per room and shared with Visits, DJ and Moderation, "voice unknown (your voice is off)", "Give the floor" list with the 1.14.31 case), § 7.68 (key reused, list asked again only when the window opens, after an action, at the "Refresh" button and when a visitor arrives or leaves), § 10.3 (`--visits-keys-note` option: finding the key again, with its risk), § 10.4 (shared key) and the "What the page keeps in the browser" line; `PROCEDURES.md` item 6; `CREATORS.md`; threat model (keys file in clear).
+- **Late**: `HISTORIQUE.md` and `HISTORY.md` stop before batch 1.14.22; the manual (§ 7.45 and the rest of the Voice window) and the help (H) do not yet describe batches 1.14.24 to 1.14.30.
+
 ### 04/12/2026: room key kept per room, "voice unknown", Moderation without constant refresh, keys written on request (batch 1.14.32)
 
 - **Request from Klaatou**: the key typed in the Visits window was not reused by Voice, DJ and Moderation; the Voice window said "voice inactive" about a nearby visitor while one's own voice was off (screenshot of 04/12/2026); the Moderation window asked for the list every 5 s; finding again the key created by `visits-key ROOM`, which the server cannot give back (it only keeps its fingerprint).

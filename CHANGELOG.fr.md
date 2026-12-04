@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : documents du lot 1.14.32 (lot 1.14.33)
+
+- **Demande de Klaatou** : mettre à jour les documents du lot 1.14.32, sans aucun nom de fichier d'exemple pour les clés (le nom est le choix de l'hôte).
+- **Fait** (documents seulement) : manuel FR et EN : § 7.67 (clé retenue par salon et partagée avec Visites, DJ et Modération, « voix inconnue (ta voix est coupée) », liste « Donner la parole » avec le cas de la 1.14.31), § 7.68 (clé reprise, liste redemandée seulement à l'ouverture, après une action, au bouton « Actualiser » et à l'arrivée ou au départ d'un visiteur), § 10.3 (option `--visits-keys-note` : retrouver la clé, avec son risque), § 10.4 (clé partagée) et ligne « Ce que la page retient dans le navigateur » ; `PROCEDURES.md` point 6 ; `CREATEURS.md` ; modèle de menace (fichier des clés en clair).
+- **En retard** : `HISTORIQUE.md` et `HISTORY.md` s'arrêtent avant le lot 1.14.22 ; le manuel (§ 7.45 et le reste de la fenêtre Voix) et l'aide (H) ne disent pas encore les lots 1.14.24 à 1.14.30.
+
 ### 04/12/2026 : clé du salon retenue par salon, « voix inconnue », Modération sans rafraîchissement permanent, clés écrites à la demande (lot 1.14.32)
 
 - **Demande de Klaatou** : la clé saisie dans la fenêtre Visites n'était pas reprise par Voix, DJ et Modération ; la fenêtre Voix disait « voix inactive » d'un visiteur proche alors que sa propre voix était coupée (capture du 04/12/2026) ; la fenêtre Modération redemandait la liste toutes les 5 s ; retrouver la clé créée par `visits-key ROOM`, que le serveur ne peut pas redonner (il n'en garde que l'empreinte).
