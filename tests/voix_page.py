@@ -276,14 +276,14 @@ async def main():
             await c.attendre(V + "walking && " + V + "voiceOK", 40)
             rc = await c.ev(V + "voiceStart(true)")
             rapport(not rc["ok"] and rc["why"] == "denied" and not await c.ev(V + "voiceOn"), "micro refuse : rien ne demarre, raison denied", rc)
-            # 1.14.28 : « Donner la parole » est desactive pour un visiteur a portee dont la voix est inactive (Cyd, micro refuse) ; la voix privee reste proposee (elle active la voix a l'acceptation)
+            # 1.14.31 : un visiteur a portee dont la voix est inactive (Cyd, micro refuse) n'est plus propose pour la parole ; la voix privee le propose encore (elle active la voix a l'acceptation)
             GV = "[...%s.querySelectorAll('.vcRow')].filter(r => r.firstChild && r.firstChild.textContent === 'Cyd' && r.querySelector('button')).map(r => [r.querySelector('button').disabled, r.querySelector('button').title])" % WIN
             try:
-                await b.attendre("(() => { const g = " + GV + "; return g.some(x => x[0]); })()", 15)
+                await b.attendre("(() => { const g = " + GV + "; return g.length === 1; })()", 15)
             except Exception:
                 pass
             gv = await b.ev(GV)
-            rapport(len(gv) == 2 and sorted(x[0] for x in gv) == [False, True] and 'Cyd' in [x[1] for x in gv if x[0]][0], "voix inactive chez Cyd : seul « Donner la parole » est desactive (bulle avec son nom), la voix privee reste proposee", gv)
+            rapport(len(gv) == 1 and not gv[0][0] and 'Cyd' in gv[0][1], "voix inactive chez Cyd : absent de la liste de la parole, encore propose pour la voix privee (une seule ligne)", gv)
 
             print("--- serveur sans voix")
             d = await Onglet(br).ouvrir(url("Muet"), init=STUB + nom("Dan"))

@@ -256,7 +256,6 @@
  "page.vc.sp.key.tip": "Room key, given by the creator of the region. It stays in this browser.",
  "page.vc.sp.me.tip": "Speaker mode: the whole room hears you, whatever the distance. Room key required.",
  "page.vc.sp.off.tip": "Ends speaker mode: everyone gets the proximity voice back. Room key required.",
- "page.vc.sp.give.off": "{0} has voice turned off: the speaker role cannot be handed over until they turn it on.",
  "page.vc.sp.give.tip": "Hands the speaker role to {0}: the whole room hears them and you lose the role. Room key required.",
  "page.vc.mute.box.tip": "Only the speaker is heard; the other microphones are closed. For a question, give the floor to a visitor.",
  "page.btn.mod": "Moderation",

@@ -256,7 +256,6 @@
  "page.vc.sp.key.tip": "Chiave della stanza, fornita dal creatore della regione. Resta in questo browser.",
  "page.vc.sp.me.tip": "Modalità oratore: tutta la stanza ti sente, qualunque sia la distanza. Chiave della stanza richiesta.",
  "page.vc.sp.off.tip": "Termina la modalità oratore: tutti ritrovano la voce di prossimità. Chiave della stanza richiesta.",
- "page.vc.sp.give.off": "{0} non ha la voce attiva: il ruolo di oratore non può essere passato finché non la attiva.",
  "page.vc.sp.give.tip": "Passa il ruolo di oratore a {0}: tutta la stanza lo/la sente e tu perdi il ruolo. Chiave della stanza richiesta.",
  "page.vc.mute.box.tip": "Si sente solo l'oratore; gli altri microfoni sono chiusi. Per una domanda, dai la parola a un visitatore.",
  "page.btn.mod": "Moderazione",

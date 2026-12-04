@@ -256,7 +256,6 @@
  "page.vc.sp.key.tip": "Clé du salon, donnée par le créateur de la région. Elle reste dans ce navigateur.",
  "page.vc.sp.me.tip": "Mode orateur : tout le salon vous entend, quelle que soit la distance. Clé du salon requise.",
  "page.vc.sp.off.tip": "Termine le mode orateur : chacun retrouve la voix de proximité. Clé du salon requise.",
- "page.vc.sp.give.off": "Voix inactive chez {0} : impossible de lui passer le rôle d'orateur tant que sa voix n'est pas activée.",
  "page.vc.sp.give.tip": "Passe le rôle d'orateur à {0} : tout le salon l'entend et vous perdez le rôle. Clé du salon requise.",
  "page.vc.mute.box.tip": "Seul l'orateur est entendu ; les autres micros sont fermés. Pour une question, donnez la parole à un visiteur.",
  "page.btn.mod": "Modération",

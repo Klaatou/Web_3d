@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : fenêtre Voix, la liste de la parole ne propose plus que les visiteurs possibles (lot 1.14.31)
+
+- **Demande de Klaatou** : le blocage de 1.14.28 ne se voyait que dans la bulle du bouton ; mieux vaut ne lister que les visiteurs à qui la parole peut être donnée.
+- **Fait** : la liste « Mode orateur » n'affiche plus un visiteur à portée dont la voix est inactive (aucun lien de voix alors que la tienne est active) ; un visiteur lointain reste listé, sa voix étant inconnue d'ici. Le bouton désactivé et sa bulle (`page.vc.sp.give.off`, cinq langues) disparaissent. La liste « Voix privée » ne change pas : l'invitation active la voix chez celui qui accepte.
+- Test : `tests/voix_page.py` (contrôle du lot 1.14.28 adapté : le visiteur sans voix n'a plus qu'une ligne, celle de la voix privée).
+
 ### 04/12/2026 : Réglages ne dépasse plus de l'écran avec le cartouche Qualité (lot 1.14.30)
 
 - **Constat** : la CI (passage nº 85) était rouge sur `v42` (« Réglages tient dans la hauteur de l'écran »), échec présent depuis le lot 1.14.22.

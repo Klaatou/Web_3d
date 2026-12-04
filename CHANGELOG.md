@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: Voice window, the speaker list only offers possible visitors (batch 1.14.31)
+
+- **Request from Klaatou**: the 1.14.28 block was only visible in the button's bubble; better to list only the visitors who can be given the floor.
+- **Done**: the "Speaker mode" list no longer shows a visitor in range whose voice is inactive (no voice link while yours is on); a distant visitor stays listed, as their voice cannot be known from here. The disabled button and its bubble (`page.vc.sp.give.off`, five languages) are gone. The "Private voice" list does not change: the invitation turns voice on for whoever accepts.
+- Test: `tests/voix_page.py` (the 1.14.28 check is adapted: the visitor without voice now has a single line, the private voice one).
+
 ### 04/12/2026: Settings no longer overflows the screen with the Quality panel (batch 1.14.30)
 
 - **Finding**: CI run no. 85 was red on `v42` ("Settings fits in the screen height"), a failure present since batch 1.14.22.

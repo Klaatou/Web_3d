@@ -256,7 +256,6 @@
  "page.vc.sp.key.tip": "Clave de la sala, dada por el creador de la región. Se queda en este navegador.",
  "page.vc.sp.me.tip": "Modo orador: toda la sala te oye, sea cual sea la distancia. Se requiere la clave de la sala.",
  "page.vc.sp.off.tip": "Termina el modo orador: todos recuperan la voz por proximidad. Se requiere la clave de la sala.",
- "page.vc.sp.give.off": "{0} no tiene la voz activada: no se le puede ceder el papel de orador hasta que la active.",
  "page.vc.sp.give.tip": "Cede el papel de orador a {0}: toda la sala le oye y tú pierdes el papel. Se requiere la clave de la sala.",
  "page.vc.mute.box.tip": "Solo se oye al orador; los demás micrófonos están cerrados. Para una pregunta, da la palabra a un visitante.",
  "page.btn.mod": "Moderación",
