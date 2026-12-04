@@ -212,7 +212,6 @@
  "page.vc.sp.give": "Dai la parola",
  "page.vc.sp.now": "Oratore: {0}",
  "page.vc.sp.none": "Nessun oratore: voce di prossimità.",
- "page.vc.sp.tip": "Per scegliere l'oratore, clicca su \"Dai la parola\" accanto al nome del visitatore nell'elenco qui sotto (chiave della stanza richiesta):",
  "page.vc.err.denied": "Microfono rifiutato dal browser.",
  "page.vc.err.nomic": "Nessun microfono utilizzabile.",
  "page.vc.err.support": "Questo browser non supporta la voce.",

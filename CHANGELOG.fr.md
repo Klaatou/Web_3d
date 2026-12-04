@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : fenêtre Voix, deux explications passent en bulle (lot 1.14.26)
+
+- **Demande de Klaatou** : l'explication de la voix privée devrait être la bulle du titre, et celle du mode orateur une bulle, plutôt qu'une ligne de texte permanente.
+- **Fait** : la bulle du titre « Voix privée » porte l'explication (`page.vc.pv.tip`) ; la ligne « Pour désigner l'orateur… » disparaît : le bouton « Donner la parole » avait déjà sa bulle (`page.vc.sp.give.tip`, qui nomme le visiteur et rappelle la clé du salon). La clé `page.vc.sp.tip` devient inutile et est retirée des cinq langues. Le message « Voix privée indisponible pendant un orateur » reste affiché.
+- Test : `tests/voix_page.py` (contrôle ajouté).
+
 ### 04/12/2026 : les bulles du cartouche « Qualité » ne restent plus ouvertes après un clic (lot 1.14.25)
 
 - **Constat de Klaatou** : la bulle d'une case du cartouche reste affichée après un clic, même quand la souris survole une autre case ; deux bulles se superposent.

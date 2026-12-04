@@ -212,7 +212,6 @@
  "page.vc.sp.give": "Das Wort erteilen",
  "page.vc.sp.now": "Redner: {0}",
  "page.vc.sp.none": "Kein Redner: Nahbereichssprache.",
- "page.vc.sp.tip": "Um den Redner zu bestimmen, klicke in der Liste unten neben dem Namen des Besuchers auf \"Das Wort erteilen\" (Raumschlüssel erforderlich):",
  "page.vc.err.denied": "Mikrofon vom Browser abgelehnt.",
  "page.vc.err.nomic": "Kein nutzbares Mikrofon.",
  "page.vc.err.support": "Dieser Browser unterstützt keine Sprache.",

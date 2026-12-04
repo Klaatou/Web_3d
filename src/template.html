@@ -2687,7 +2687,7 @@ if (C.presenceUrl && C.walk && C.chat) {
       bd.append(r);
     }
     for (const p of i.near) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name + ' — ' + tr('page.vc.st.idle'))); bd.append(r); }   // 1.13.62 : a portee, sans lien de voix (voix inactive de leur cote ou du mien)
-    bd.append(el('h4', tr('page.vc.pv.title')));      // 1.13.64 : voix privee a deux
+    { const h = el('h4', tr('page.vc.pv.title')); h.title = tr('page.vc.pv.tip'); bd.append(h); }      // 1.13.64 : voix privee a deux ; 1.14.26 : l'explication est la bulle du titre
     if (i.pv) {
       bd.append(el('div', tr('page.vc.pv.' + i.pv.st, i.pv.name)));
       const rp = el('div', '', 'vcRow');
@@ -2695,7 +2695,7 @@ if (C.presenceUrl && C.walk && C.chat) {
       else rp.append(btn(tr(i.pv.st === 'on' ? 'page.vc.pv.end' : 'page.vc.pv.cancel'), () => { viewer.voicePrivateEnd(); vDraw(); }));
       bd.append(rp);
     } else {
-      bd.append(el('div', tr(i.speaker ? 'page.vc.pv.nospeaker' : 'page.vc.pv.tip'), 'vcTip'));
+      if (i.speaker) bd.append(el('div', tr('page.vc.pv.nospeaker'), 'vcTip'));
       if (!i.speaker) for (const p of viewer.getPresence().peers.filter(q => q.visible !== false)) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name), btn(tr('page.vc.pv.btn'), () => pvInvite(p.id), tr('page.vc.pv.btn.tip', p.name))); bd.append(r); }
     }
     bd.append(el('h4', tr('page.vc.sp.title')));
@@ -2714,7 +2714,6 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (i.mute) bd.append(el('div', tr('page.vc.mute.on'), 'vcTip'));
     const others = viewer.getPresence().peers.filter(p => p.visible !== false);
     if (others.length) {
-      bd.append(el('div', tr('page.vc.sp.tip'), 'vcTip'));
       for (const p of others) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name), btn(tr('page.vc.sp.give'), () => { vkSet(kin.value.trim()); if (!viewer.voiceSpeaker(kin.value.trim(), p.id)) toast(tr('page.vc.err.off')); }, tr('page.vc.sp.give.tip', p.name))); bd.append(r); }
     }
     djBlock(bd, false);      // 1.14.15 : playlist live du DJ, apres le mode orateur (meme champ de cle)

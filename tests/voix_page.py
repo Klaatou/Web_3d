@@ -223,6 +223,12 @@ async def main():
             vides = [t for t in tips if not t[1]]
             rapport(len(tips) >= 7 and not vides, "chaque bouton, case et champ de la fenetre Voix a sa bulle", vides or len(tips))
             rapport(any("Ana" in t[1] for t in tips), "la bulle de « Donner la parole » nomme le visiteur designe", [t for t in tips if "Ana" in t[1]])
+            # 1.14.26 : l'explication de la voix privee est la bulle de son titre ; celle du mode orateur n'est plus une ligne de texte (le bouton garde sa bulle)
+            h4 = await b.ev("[...%s.querySelectorAll('h4')].map(h => [h.textContent, h.title])" % WIN)
+            ctips = await b.ev("[...%s.querySelectorAll('.vcTip')].map(e => e.textContent)" % WIN)
+            give = [t[0] for t in tips if 'Ana' in t[1]]
+            rapport(len(h4) >= 3 and len(h4[1][1]) > 40 and not any(h4[1][1] in c for c in ctips) and bool(give) and not any(give[0] in c for c in ctips),
+                    "voix privee : le titre porte la bulle d'explication, plus de ligne de texte (voix privee ni mode orateur)", [h4, give, ctips])
             await b.ev(V + "voiceMute(%s, false)" % json.dumps(CLE)); await b.pg.wait_for_timeout(800)
             await b.ev(V + "voiceSpeakerOff(%s)" % json.dumps(CLE)); await b.pg.wait_for_timeout(1000)
             print("--- fenetre Voix : touche X, champ de cle, fenetres (1.13.27)")

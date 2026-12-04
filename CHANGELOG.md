@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: Voice window, two explanations become bubbles (batch 1.14.26)
+
+- **Request from Klaatou**: the private voice explanation should be the title's bubble, and the speaker mode one a bubble, rather than a permanent line of text.
+- **Done**: the "Private voice" title's bubble carries the explanation (`page.vc.pv.tip`); the "To choose the speaker..." line is gone: the "Give the floor" button already had its bubble (`page.vc.sp.give.tip`, which names the visitor and recalls the room key). The `page.vc.sp.tip` key is now unused and is removed from the five languages. The "Private voice unavailable while a speaker is on" message stays displayed.
+- Test: `tests/voix_page.py` (check added).
+
 ### 04/12/2026: the "Quality" panel bubbles no longer stay open after a click (batch 1.14.25)
 
 - **Finding from Klaatou**: a panel box's bubble stays displayed after a click, even while the mouse hovers another box; two bubbles overlap.

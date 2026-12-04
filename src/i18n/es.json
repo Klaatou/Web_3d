@@ -212,7 +212,6 @@
  "page.vc.sp.give": "Dar la palabra",
  "page.vc.sp.now": "Orador: {0}",
  "page.vc.sp.none": "Sin orador: voz por proximidad.",
- "page.vc.sp.tip": "Para elegir al orador, haz clic en \"Dar la palabra\" junto al nombre del visitante en la lista de abajo (se requiere la clave de la sala):",
  "page.vc.err.denied": "Micrófono rechazado por el navegador.",
  "page.vc.err.nomic": "Ningún micrófono utilizable.",
  "page.vc.err.support": "Este navegador no admite la voz.",

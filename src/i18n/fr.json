@@ -212,7 +212,6 @@
  "page.vc.sp.give": "Donner la parole",
  "page.vc.sp.now": "Orateur : {0}",
  "page.vc.sp.none": "Aucun orateur : voix de proximité.",
- "page.vc.sp.tip": "Pour désigner l'orateur, cliquez « Donner la parole » en face du nom du visiteur dans la liste ci-dessous (clé du salon requise) :",
  "page.vc.err.denied": "Micro refusé par le navigateur.",
  "page.vc.err.nomic": "Aucun micro utilisable.",
  "page.vc.err.support": "Ce navigateur ne gère pas la voix.",

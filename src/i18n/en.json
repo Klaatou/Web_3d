@@ -212,7 +212,6 @@
  "page.vc.sp.give": "Give the floor",
  "page.vc.sp.now": "Speaker: {0}",
  "page.vc.sp.none": "No speaker: proximity voice.",
- "page.vc.sp.tip": "To choose the speaker, click \"Give the floor\" next to the visitor's name in the list below (room key required):",
  "page.vc.err.denied": "Microphone refused by the browser.",
  "page.vc.err.nomic": "No usable microphone.",
  "page.vc.err.support": "This browser does not support voice.",
