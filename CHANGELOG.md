@@ -4,7 +4,95 @@ Dates are in dd/mm/yyyy format.
 
 French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (v52 down to v1) are kept in French, as they were written; the complete history in French is in the file linked above.
 
-## Unreleased (after 1.14.0)
+## Unreleased (after 1.15.0)
+
+## 1.15.0 (05/12/2026)
+
+### 05/12/2026: release 1.15.0: avatar shapes, shared playlist and live DJ, "Quality" box, chat times, refined voice
+
+- **Release**: 1.15.0 (05/12/2026), decided by Klaatou, gathers the batches 1.14.1 to 1.14.38 (described below, under this same heading). The minor number goes up: features were added since 1.14.0. This batch only changes `VERSION` and the documents (manual title, overview, histories, this log); `dist\` and `VERSIONS.json` are unchanged.
+- **Numbers per built file**: `diag_carte.py`, `extraire_batiments.py`, `iar2oar.py`, `oars2site.py`, `web3d_gui.py` 1.14.3; `glb2tiles.py`, `oar2glb.py` 1.14.8; `presence_server.py` 1.14.34; `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html` 1.14.36. **`presence_server.py` changes** (1.13.67 to 1.14.34): hosts must replace it to get the shared playlist, the per-room keys and the avatar shape seen by the others.
+- **Tried by Klaatou**: the avatar shape choice through batches 1.14.34 to 1.14.36 (his remarks changed the drawing and the layout), the page copied to the demo and the presence server updated on his virtual machine (04/12/2026). **Not tried here** (Linux sandbox, Chromium software rendering): Windows, Edge, Firefox, Safari, a real touch screen, voice with real microphones, rendering without a graphics card, the gain of merging elements on a real graphics card.
+- **Known documentation debt**: nothing blocking; the help (H) has no line for the new voice and box features (none of its lines is wrong); `REPRISE.md` is behind `main`. The Italian, German and Spanish translations are Claude's, not reviewed by native speakers.
+- **GitHub release notes** (to attach: `galerie-photos.zip`, `region-simple.zip` and `salle-concert.zip`, rebuilt by `python fabriquer_paquets.py` after `VERSION` goes to 1.15.0), English then French:
+
+  > **Web_3d 1.15.0: choose your avatar's shape, shared playlist with a live DJ, a "Quality" box and chat times**
+  >
+  > **Do not unzip over an existing package**: copy `index.html`, `carte.html` (and `favicon.ico`) into your folder instead. **Presence server hosts**: replace `presence_server.py` (now 1.14.34) to get the shared playlist, one room key per room and the avatar shapes seen by the others.
+  >
+  > ### What's new
+  >
+  > **1. Avatar shapes**
+  >
+  > - In Settings, each visitor picks a **male or female** variant and one of four shapes shown as thumbnails: the pin (default, as before), a humanoid, a robot and a soft animal. The chosen one is marked by a thick frame and a star, so colour is never the only clue. The shapes are drawn by the page itself (no file), take the chosen colour, and arms and legs swing as the visitor walks.
+  > - The other visitors see your shape if the presence server is up to date; with an old server they see a pin.
+  >
+  > **2. Shared playlist and live DJ**
+  >
+  > - An audio zone can play a **shared playlist** (`sync`): everyone in the room hears the same track at the same moment. The DJ can start a **live** (`live`) from the Voice window, with a pause, a fade of the playlist and a remote file at a fixed address. `regie.py` chains the tracks of a local folder as a live, and `--audio-list` writes the track durations.
+  >
+  > **3. "Quality" box**
+  >
+  > - A box under "Settings" groups **High resolution**, **Light rendering** and **Merging of elements** (`--merge-static`, off by default): the page merges at load the opaque elements that share a material, which cuts the draw calls without changing the picture. A line shows the draw calls, the triangles and the frames per second. Settings no longer runs off the screen.
+  >
+  > **4. Chat**
+  >
+  > - Each message has its **time** (tooltip, and a "Times" button that shows it before the line), and a handle at the top left of the chat block widens it.
+  >
+  > **5. Voice**
+  >
+  > - The Voice button turns **red**, preceded by a dot, when your microphone is open. The room key is kept **per room** and shared by the Visits, Voice, DJ and Moderation windows; a nearby visitor shows "voice unknown" when your own voice is off; the floor list only offers visitors who can be given it; the Moderation window no longer refreshes all the time. `--visits-keys-note` writes the room keys to a file on the server host (with the risk that implies).
+  >
+  > **6. Addresses and volume**
+  >
+  > - Pasting an address with `#pos=` in the address bar moves your avatar. The volume tooltip of radios, music and videos is rewritten.
+  >
+  > **7. Protecting a region's content**
+  >
+  > - `--copyright TEXT` writes a rights notice into the GLB (invisible to the visitor; it follows the file if copied). A new threat model document says what Web_3d does and does not protect.
+  >
+  > **8. Languages**
+  >
+  > - The new texts of the page, the viewer and the Python tools exist in English, French, Italian, German and Spanish (Italian, German and Spanish are Claude's translations, not reviewed by native speakers: corrections welcome).
+
+  > **Web_3d 1.15.0 : choisir la forme de son avatar, playlist commune avec DJ en direct, cartouche « Qualité » et heures du chat**
+  >
+  > **Ne pas dézipper par-dessus un paquet existant** : copier `index.html`, `carte.html` (et `favicon.ico`) dans votre dossier. **Hébergeurs du serveur de présence** : remplacer `presence_server.py` (maintenant 1.14.34) pour avoir la playlist commune, une clé par salon et les formes d'avatar vues par les autres.
+  >
+  > ### Nouveautés
+  >
+  > **1. Formes d'avatar**
+  >
+  > - Dans Réglages, chaque visiteur choisit une variante **masculine ou féminine** et l'une de quatre formes présentées en vignettes : la quille (par défaut, comme avant), un humanoïde, un robot et un animal doux. La forme choisie est repérée par un cadre épais et une étoile : la couleur n'est jamais le seul repère. Les formes sont dessinées par la page elle-même (aucun fichier), prennent la couleur choisie, et les bras et les jambes se balancent quand le visiteur marche.
+  > - Les autres visiteurs voient votre forme si le serveur de présence est à jour ; avec un ancien serveur, ils voient une quille.
+  >
+  > **2. Playlist commune et DJ en direct**
+  >
+  > - Une zone audio peut jouer une **playlist commune** (`sync`) : tout le salon entend la même piste au même moment. Le DJ peut lancer un **direct** (`live`) depuis la fenêtre Voix, avec une pause, une atténuation de la playlist et un fichier distant à adresse fixe. `regie.py` enchaîne les morceaux d'un dossier local comme direct, et `--audio-list` écrit les durées des pistes.
+  >
+  > **3. Cartouche « Qualité »**
+  >
+  > - Un cartouche sous « Réglages » regroupe **Haute résolution**, **Rendu léger** et **Fusion des éléments** (`--merge-static`, désactivée par défaut) : la page fusionne au chargement les éléments opaques qui partagent une matière, ce qui réduit les appels de dessin sans changer l'image. Une ligne donne les appels de dessin, les triangles et les images par seconde. Réglages ne dépasse plus de l'écran.
+  >
+  > **4. Chat**
+  >
+  > - Chaque message a son **heure** (bulle, et un bouton « Heures » qui l'affiche devant la ligne), et une poignée en haut à gauche du bloc de chat l'agrandit.
+  >
+  > **5. Voix**
+  >
+  > - Le bouton Voix devient **rouge**, précédé d'un point, quand votre micro est ouvert. La clé du salon est retenue **par salon** et partagée par les fenêtres Visites, Voix, DJ et Modération ; un visiteur proche est « voix inconnue » quand votre voix est coupée ; la liste de la parole ne propose que les visiteurs possibles ; la fenêtre Modération ne se rafraîchit plus en permanence. `--visits-keys-note` écrit les clés des salons dans un fichier chez l'hébergeur du serveur (avec le risque que cela suppose).
+  >
+  > **6. Adresses et volume**
+  >
+  > - Coller dans la barre d'adresse une adresse avec `#pos=` déplace votre avatar. La bulle du volume des radios, de la musique et des vidéos est réécrite.
+  >
+  > **7. Protéger le contenu d'une région**
+  >
+  > - `--copyright TEXTE` écrit une mention de droits dans le GLB (invisible pour le visiteur ; elle suit le fichier s'il est copié). Un nouveau modèle de menace dit ce que Web_3d protège et ne protège pas.
+  >
+  > **8. Langues**
+  >
+  > - Les nouveaux textes de la page, du viewer et des outils Python existent en anglais, français, italien, allemand et espagnol (l'italien, l'allemand et l'espagnol sont des traductions de Claude, non relues par des locuteurs natifs : corrections bienvenues).
 
 ### 05/12/2026: late documents (batch 1.14.38)
 
