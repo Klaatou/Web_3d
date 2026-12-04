@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.14.29 (04/12/2026)"
-SHELL_VERSION = "1.14.29 (04/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.14.30 (04/12/2026)"
+SHELL_VERSION = "1.14.30 (04/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.14.28 (04/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -1740,8 +1740,8 @@ body.touch #chatGrip{display:none}
 #visitsOut th{background:#eee}
 #visitsOut td:first-child,#visitsOut th:first-child{text-align:left}
 .visitsScroll{overflow-x:auto;max-width:100%}
-#opts{position:fixed;top:12px;right:12px;z-index:20;font:12px/1.4 ui-monospace,Consolas,monospace;color:#000;text-align:right}
-#optsBtn{font:inherit;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:6px 10px;cursor:pointer}
+#opts{position:fixed;top:12px;right:12px;z-index:20;font:12px/1.4 ui-monospace,Consolas,monospace;color:#000;text-align:right;display:flex;flex-direction:column;max-height:calc(100vh - 24px)}
+#optsBtn{align-self:flex-end;flex:none;font:inherit;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:6px 10px;cursor:pointer}
 #optsPanel{margin-top:6px;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:8px 12px;text-align:left}
 #optsPanel label{display:flex;gap:8px;align-items:center;margin:6px 0}
 #optsPanel input[type=range]{width:150px}
@@ -1752,9 +1752,10 @@ body.touch #chatGrip{display:none}
 #optsPanel .secT{font-weight:bold}
 #optsPanel .btnrow{display:flex;flex-wrap:wrap;gap:6px}
 #optsNote{border-top:1px solid #0006;padding-top:6px}
-#optsPanel{box-sizing:border-box;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow-y:auto}
+#optsPanel{box-sizing:border-box;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow-y:auto;flex:0 1 auto;min-height:0}
+#hudR{flex:none}
 #optsPanel .lrow{display:flex;gap:8px;align-items:center}
-#qual{margin-top:6px;font:12px/1.4 ui-monospace,Consolas,monospace}
+#qual{flex:none;margin-top:6px;font:12px/1.4 ui-monospace,Consolas,monospace}
 #qual[hidden]{display:none}
 #qualPanel{position:relative}
 #qualClose{position:absolute;top:4px;right:4px;font:inherit;line-height:1;background:#fff;border:1px solid #000;border-radius:6px;cursor:pointer;padding:2px 8px}

@@ -81,8 +81,8 @@ body.touch #chatGrip{display:none}
 #visitsOut th{background:#eee}
 #visitsOut td:first-child,#visitsOut th:first-child{text-align:left}
 .visitsScroll{overflow-x:auto;max-width:100%}
-#opts{position:fixed;top:12px;right:12px;z-index:20;font:12px/1.4 ui-monospace,Consolas,monospace;color:#000;text-align:right}
-#optsBtn{font:inherit;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:6px 10px;cursor:pointer}
+#opts{position:fixed;top:12px;right:12px;z-index:20;font:12px/1.4 ui-monospace,Consolas,monospace;color:#000;text-align:right;display:flex;flex-direction:column;max-height:calc(100vh - 24px)}
+#optsBtn{align-self:flex-end;flex:none;font:inherit;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:6px 10px;cursor:pointer}
 #optsPanel{margin-top:6px;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:8px 12px;text-align:left}
 #optsPanel label{display:flex;gap:8px;align-items:center;margin:6px 0}
 #optsPanel input[type=range]{width:150px}
@@ -93,9 +93,10 @@ body.touch #chatGrip{display:none}
 #optsPanel .secT{font-weight:bold}
 #optsPanel .btnrow{display:flex;flex-wrap:wrap;gap:6px}
 #optsNote{border-top:1px solid #0006;padding-top:6px}
-#optsPanel{box-sizing:border-box;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow-y:auto}
+#optsPanel{box-sizing:border-box;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow-y:auto;flex:0 1 auto;min-height:0}
+#hudR{flex:none}
 #optsPanel .lrow{display:flex;gap:8px;align-items:center}
-#qual{margin-top:6px;font:12px/1.4 ui-monospace,Consolas,monospace}
+#qual{flex:none;margin-top:6px;font:12px/1.4 ui-monospace,Consolas,monospace}
 #qual[hidden]{display:none}
 #qualPanel{position:relative}
 #qualClose{position:absolute;top:4px;right:4px;font:inherit;line-height:1;background:#fff;border:1px solid #000;border-radius:6px;cursor:pointer;padding:2px 8px}
@@ -587,7 +588,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.14.29 (04/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.14.29 (04/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.14.30 (04/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.14.30 (04/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -5571,7 +5572,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.14.29 (04/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.14.30 (04/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

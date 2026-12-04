@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : Réglages ne dépasse plus de l'écran avec le cartouche Qualité (lot 1.14.30)
+
+- **Constat** : la CI (passage nº 85) était rouge sur `v42` (« Réglages tient dans la hauteur de l'écran »), échec présent depuis le lot 1.14.22.
+- **Cause** : la hauteur maximale du panneau Réglages valait `calc(100vh - 60px)`, calculée comme s'il suivait directement le bouton ; le cartouche Qualité s'insère entre les deux (`insertBefore(q, optsPanel)`). Fenêtre de 700 px : le panneau commençait à 186 px et finissait à 826 px, le bas de Réglages sortait de l'écran et restait hors d'atteinte (fenêtre fixe). Visible sur les écrans bas ; le test était juste, le code fautif.
+- **Fait** : `#opts` devient une colonne limitée à la hauteur de l'écran (bouton, cartouche, panneau) ; le panneau prend la place restante et défile à l'intérieur ; bouton, cartouche et pile de fenêtres gardent leur taille ; le bouton reste aligné à droite. Aucun test modifié : `v42` vérifie déjà ce point.
+- Aucune clé i18n.
+
 ### 04/12/2026 : bouton Voix rouge quand le micro est ouvert (lot 1.14.29)
 
 - **Demande de Klaatou** : le bouton « Voix » doit aussi indiquer que le micro est ouvert (touche X ou « Micro ouvert en continu »), en devenant rouge au lieu de seulement noir.

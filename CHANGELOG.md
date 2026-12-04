@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: Settings no longer overflows the screen with the Quality panel (batch 1.14.30)
+
+- **Finding**: CI run no. 85 was red on `v42` ("Settings fits in the screen height"), a failure present since batch 1.14.22.
+- **Cause**: the Settings panel's maximum height was `calc(100vh - 60px)`, computed as if it directly followed the button; the Quality panel is inserted between the two (`insertBefore(q, optsPanel)`). With a 700 px window the panel started at 186 px and ended at 826 px: the bottom of Settings left the screen and was unreachable (fixed window). Visible on short screens; the test was right, the code was wrong.
+- **Done**: `#opts` becomes a column capped at the screen height (button, Quality panel, Settings panel); the Settings panel takes the remaining room and scrolls inside; the button, the Quality panel and the window stack keep their size; the button stays right-aligned. No test changed: `v42` already checks this.
+- No i18n key.
+
 ### 04/12/2026: Voice button turns red while the microphone is open (batch 1.14.29)
 
 - **Request from Klaatou**: the "Voice" button should also show that the microphone is open (X key or "Microphone always open"), by turning red instead of only black.
