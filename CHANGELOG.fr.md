@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : fenêtre Voix, « Donner la parole » désactivé pour un visiteur sans voix (lot 1.14.28)
+
+- **Constat de Klaatou** : la parole pouvait être donnée à un visiteur dont la voix n'était pas activée.
+- **Cause** : la liste proposait tous les visiteurs de la région (`others`), et le serveur de présence accepte n'importe quel visiteur du salon : il ne sait pas qui a la voix active, cette information n'existe que dans les liens de voix entre navigateurs.
+- **Fait** : quand ta voix est active, le bouton « Donner la parole » est désactivé pour un visiteur à portée que la fenêtre affiche « voix inactive » (aucun lien de voix) ; sa bulle (`page.vc.sp.give.off`, cinq langues) le dit. Un visiteur lointain reste proposé : on ne peut pas connaître sa voix d'ici. Le bouton « Voix privée » reste proposé à tous : l'invitation active la voix chez celui qui accepte.
+- Test : `tests/voix_page.py` (contrôle ajouté). Une clé i18n dans les cinq langues, traductions de Claude non relues par des locuteurs natifs.
+
 ### 04/12/2026 : cartouche « Qualité », les images par seconde passent à la ligne (lot 1.14.27)
 
 - **Demande de Klaatou** : la ligne de mesure du cartouche (« 701 appels de dessin · 213 k triangles · 9.8 images/s ») est trop large.

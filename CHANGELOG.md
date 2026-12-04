@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: Voice window, "Give the floor" disabled for a visitor without voice (batch 1.14.28)
+
+- **Finding from Klaatou**: the floor could be given to a visitor whose voice was not turned on.
+- **Cause**: the list offered every visitor of the region (`others`), and the presence server accepts any visitor of the room: it does not know who has voice on, that information only exists in the voice links between browsers.
+- **Done**: when your voice is on, the "Give the floor" button is disabled for a visitor in range whom the window shows as "voice inactive" (no voice link); its bubble (`page.vc.sp.give.off`, five languages) says so. A distant visitor is still offered: their voice cannot be known from here. The "Private voice" button is still offered for everyone: the invitation turns voice on for whoever accepts.
+- Test: `tests/voix_page.py` (check added). One i18n key in the five languages, translations by Claude not reviewed by native speakers.
+
 ### 04/12/2026: "Quality" panel, frames per second move to their own line (batch 1.14.27)
 
 - **Request from Klaatou**: the panel's measurement line ("701 draw calls · 213 k triangles · 9.8 frames/s") is too wide.

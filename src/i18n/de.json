@@ -256,6 +256,7 @@
  "page.vc.sp.key.tip": "Raumschlüssel, vom Ersteller der Region vergeben. Er bleibt in diesem Browser.",
  "page.vc.sp.me.tip": "Rednermodus: der ganze Raum hört dich, egal wie weit entfernt. Raumschlüssel erforderlich.",
  "page.vc.sp.off.tip": "Beendet den Rednermodus: alle bekommen wieder die Nahbereichssprache. Raumschlüssel erforderlich.",
+ "page.vc.sp.give.off": "{0} hat die Stimme nicht aktiviert: Die Rednerrolle kann erst übergeben werden, wenn die Stimme eingeschaltet ist.",
  "page.vc.sp.give.tip": "Übergibt die Rednerrolle an {0}: der ganze Raum hört ihn oder sie, und du verlierst die Rolle. Raumschlüssel erforderlich.",
  "page.vc.mute.box.tip": "Nur der Redner ist zu hören; die anderen Mikrofone sind geschlossen. Für eine Frage erteile einem Besucher das Wort.",
  "page.btn.mod": "Moderation",

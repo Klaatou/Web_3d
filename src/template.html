@@ -2716,7 +2716,11 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (i.mute) bd.append(el('div', tr('page.vc.mute.on'), 'vcTip'));
     const others = viewer.getPresence().peers.filter(p => p.visible !== false);
     if (others.length) {
-      for (const p of others) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name), btn(tr('page.vc.sp.give'), () => { vkSet(kin.value.trim()); if (!viewer.voiceSpeaker(kin.value.trim(), p.id)) toast(tr('page.vc.err.off')); }, tr('page.vc.sp.give.tip', p.name))); bd.append(r); }
+      for (const p of others) {
+        const r = el('div', '', 'vcRow'), off = i.on && i.near.some(q => q.id === p.id);   // 1.14.28 : a portee, sans lien de voix alors que la mienne est active : sa voix est inactive
+        const gb = btn(tr('page.vc.sp.give'), () => { vkSet(kin.value.trim()); if (!viewer.voiceSpeaker(kin.value.trim(), p.id)) toast(tr('page.vc.err.off')); }, tr(off ? 'page.vc.sp.give.off' : 'page.vc.sp.give.tip', p.name));
+        gb.disabled = off; r.append(el('span', p.name), gb); bd.append(r);
+      }
     }
     djBlock(bd, false);      // 1.14.15 : playlist live du DJ, apres le mode orateur (meme champ de cle)
   };

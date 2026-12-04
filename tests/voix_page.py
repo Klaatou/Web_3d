@@ -267,6 +267,14 @@ async def main():
             await c.attendre(V + "walking && " + V + "voiceOK", 40)
             rc = await c.ev(V + "voiceStart(true)")
             rapport(not rc["ok"] and rc["why"] == "denied" and not await c.ev(V + "voiceOn"), "micro refuse : rien ne demarre, raison denied", rc)
+            # 1.14.28 : « Donner la parole » est desactive pour un visiteur a portee dont la voix est inactive (Cyd, micro refuse) ; la voix privee reste proposee (elle active la voix a l'acceptation)
+            GV = "[...%s.querySelectorAll('.vcRow')].filter(r => r.firstChild && r.firstChild.textContent === 'Cyd' && r.querySelector('button')).map(r => [r.querySelector('button').disabled, r.querySelector('button').title])" % WIN
+            try:
+                await b.attendre("(() => { const g = " + GV + "; return g.some(x => x[0]); })()", 15)
+            except Exception:
+                pass
+            gv = await b.ev(GV)
+            rapport(len(gv) == 2 and sorted(x[0] for x in gv) == [False, True] and 'Cyd' in [x[1] for x in gv if x[0]][0], "voix inactive chez Cyd : seul « Donner la parole » est desactive (bulle avec son nom), la voix privee reste proposee", gv)
 
             print("--- serveur sans voix")
             d = await Onglet(br).ouvrir(url("Muet"), init=STUB + nom("Dan"))
