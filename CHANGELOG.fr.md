@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 05/12/2026 : documents en retard (lot 1.14.38)
+
+- **Demande de Klaatou** : finir les documents avant la publication 1.15.0.
+- **Fait** (documents seulement) : `HISTORIQUE.md` et `HISTORY.md` : une ligne par lot, de 1.14.22 à 1.14.38 ; manuel FR et EN : § 7.45 (précisions sur le cartouche « Qualité » des lots 1.14.24 à 1.14.30 : « Rendu léger » et fusion, bulles, ligne de mesure, Réglages dans la hauteur de l'écran) et § 7.67 (bouton Voix rouge précédé d'un point, explications de la voix privée et du mode orateur en bulle). Les initiales de Klaatou, écrites par erreur dans les entrées des lots 1.14.22 et 1.14.23, sont remplacées par son nom.
+- **Pas touché** : l'aide (H) ne change pas, aucune de ses lignes n'est devenue fausse (le bouton Voix y est décrit sans couleur).
+
 ### 04/12/2026 : documents des lots 1.14.34 à 1.14.36 (lot 1.14.37)
 
 - **Demande de Klaatou** : mettre à jour les documents du choix de la forme de l'avatar, puis préparer une version publiée.
@@ -100,18 +106,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ### 04/12/2026 : heure des messages du chat et poignée d'agrandissement (lot 1.14.23)
 
-- **Demande de JJ** : retrouver dans la page de la région les horodatages que contient déjà le fichier enregistré, et pouvoir élargir le bloc de chat.
+- **Demande de Klaatou** : retrouver dans la page de la région les horodatages que contient déjà le fichier enregistré, et pouvoir élargir le bloc de chat.
 - **Fait** : le serveur envoyait déjà l'heure de chaque message (`ts` en direct, `t` dans l'historique) et la page l'ignorait. Chaque ligne porte maintenant son heure : bulle au survol (date complète) et bouton **« Heures »** sous le chat qui l'affiche devant la ligne (`hh:mm`, ou `jj/mm hh:mm` hors du jour ; retenu sur l'appareil). L'affichage passe par le CSS : le texte copié ne change pas. À défaut d'heure du serveur, l'heure de réception.
 - **Poignée** ◤ en haut à gauche du bloc : glisser vers la gauche et le haut élargit le bloc et allonge le journal ; taille retenue sur l'appareil, double-clic = taille d'origine ; absente sur écran tactile.
 - Aucun changement du serveur de présence. Test : `tests/chat_heures.py` (8 contrôles). 3 clés i18n dans les cinq langues ; manuels fr/en § 7.25.
 
 ### 04/12/2026 : fusion des éléments opaques et cartouche « Qualité » du visiteur (lot 1.14.22)
 
-- **Demande de JJ** : un visiteur au portable de 14 ans trouve la région du concert lente. Réduire les appels de dessin sans changer l'aspect ni les noms d'objets.
+- **Demande de Klaatou** : un visiteur au portable de 14 ans trouve la région du concert lente. Réduire les appels de dessin sans changer l'aspect ni les noms d'objets.
 - **Fait** : option `--merge-static` / clé `mergeStatic` (désactivée par défaut). Au chargement, les meshes opaques qui partagent une matière sont fusionnés par cellules de 16 m (le masquage hors champ reste efficace). Ni les éléments transparents ou invisibles, ni les zones, ni les noms ignorés de la promenade, ni le mode tuiles ne sont touchés. Les originaux restent en mémoire : la fusion est réversible à chaud. Clic, collisions, tableau des noms inchangés. GLB et `oar2glb` inchangés.
 - **Cartouche « Qualité »** (page visiteur) : trois réglages (Haute résolution, Rendu léger, Fusion des éléments), bulle d'explication au survol, mesure en direct (appels de dessin, triangles, images par seconde). Le rendu léger inclut la fusion. La question « rendu léger » du premier lancement est étendue à la lenteur mesurée (seuil 50 ms par image).
 - **Mesures** (SwiftShader, 3 vues) : concert 3493/2017/1947 → 991/454/584 appels ; PalmIsland 1469/1240/1104 → 689/622/543 ; hobbit 786/726/366 → 651/595/314. Gain sur carte graphique réelle non mesuré.
-- **Retouches après essai de JJ** : la fusion est aussi dans Réglages (synchronisée avec le cartouche) ; une croix **×**, dans le coin du cartouche ouvert, le retire, et Réglages > « Afficher le cartouche Qualité » le rétablit en refermant Réglages (choix retenu par le navigateur, région par région). Manuels fr/en : § 7.45 et option `--merge-static`.
+- **Retouches après essai de Klaatou** : la fusion est aussi dans Réglages (synchronisée avec le cartouche) ; une croix **×**, dans le coin du cartouche ouvert, le retire, et Réglages > « Afficher le cartouche Qualité » le rétablit en refermant Réglages (choix retenu par le navigateur, région par région). Manuels fr/en : § 7.45 et option `--merge-static`.
 - Test : `tests/fusion.py` (36 contrôles). 16 clés i18n dans les cinq langues ; les docs restent en français et en anglais.
 
 ### 03/12/2026 : traductions it / de / es des lots 1.14.12 à 1.14.19 (lot 1.14.21)

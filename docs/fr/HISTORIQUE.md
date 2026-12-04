@@ -438,6 +438,23 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.19 : la régie met le live du DJ de côté (`over`) et le remet en pause (`restore`), option `--remplacer` |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.20 : origine du théâtre de la salle de concert (README du paquet, `THIRD-PARTY.md`), essai sur iPad au manuel § 7.37 |
 | 03/12/2026 |  | après 1.14.0 | Lot 1.14.21 : 45 clés (playlist commune, live du DJ, `py.*`) traduites en it, de, es |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.22 : fusion des éléments opaques (`--merge-static`, clé `mergeStatic`) et cartouche « Qualité » du visiteur (haute résolution, rendu léger, fusion), test `fusion` |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.23 : heure des messages du chat (bouton « Heures », bulle au survol) et poignée d'agrandissement du bloc de chat, test `chat_heures` |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.24 : décocher « Rendu léger » ne décoche plus la fusion |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.25 : les bulles du cartouche « Qualité » ne restent plus ouvertes après un clic |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.26 : fenêtre Voix : explications de la voix privée et du mode orateur en bulle |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.27 : cartouche « Qualité » : les images par seconde passent à la ligne |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.28 : fenêtre Voix : « Donner la parole » désactivé pour un visiteur sans voix |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.29 : bouton Voix rouge, précédé d'un point, quand le micro est ouvert |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.30 : Réglages ne dépasse plus de l'écran avec le cartouche « Qualité » (test `v42` remis au vert) |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.31 : fenêtre Voix : la liste de la parole ne propose plus que les visiteurs possibles |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.32 : clé du salon retenue par salon (`glb2html_visits_`), « voix inconnue », Modération sans rafraîchissement permanent, option `--visits-keys-note` |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.33 : documents du lot 1.14.32 (manuel § 7.67, § 7.68, § 10.3 et § 10.4) |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.34 : choix du type d'avatar (quille, humanoïde, robot, animal doux ; masculin ou féminin), champ `av` du serveur de présence, tests `avatars_serveur` et `avatars_page` |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.35 : vignette de l'avatar choisi, animal sans « bouche » |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.36 : rangée de quatre vignettes, type choisi repéré par un cadre épais et une étoile |
+| 04/12/2026 |  | après 1.14.0 | Lot 1.14.37 : documents des lots 1.14.34 à 1.14.36 (manuel § 7.69, `PROCEDURES.md`, README) |
+| 05/12/2026 |  | après 1.14.0 | Lot 1.14.38 : documents en retard : historiques, manuel § 7.45 et § 7.67 (lots 1.14.24 à 1.14.30) |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

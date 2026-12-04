@@ -438,6 +438,23 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.19: the control desk sets the DJ's live aside (`over`) and puts it back in pause (`restore`), `--remplacer` option |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.20: origin of the concert hall's theatre (package README, `THIRD-PARTY.md`), iPad trial in manual § 7.37 |
 | 03/12/2026 |  | after 1.14.0 | Batch 1.14.21: 45 keys (shared playlist, DJ live, `py.*`) translated into it, de, es |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.22: merging of opaque elements (`--merge-static`, `mergeStatic` key) and the visitor's "Quality" box (high resolution, light rendering, merging), `fusion` test |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.23: time of chat messages ("Times" button, tooltip on hover) and resize handle of the chat block, `chat_heures` test |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.24: unchecking "Light rendering" no longer unchecks merging |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.25: the "Quality" box tooltips no longer stay open after a click |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.26: Voice window: the private voice and speaker mode explanations become tooltips |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.27: "Quality" box: the frames per second go on their own line |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.28: Voice window: "Give the floor" disabled for a visitor without voice |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.29: Voice button red, preceded by a dot, when the microphone is open |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.30: Settings no longer runs off the screen with the "Quality" box (`v42` test back to green) |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.31: Voice window: the floor list only offers the visitors who can be given it |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.32: room key kept per room (`glb2html_visits_`), "voice unknown", Moderation without constant refreshing, `--visits-keys-note` option |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.33: documents of batch 1.14.32 (manual § 7.67, § 7.68, § 10.3 and § 10.4) |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.34: avatar type choice (pin, humanoid, robot, soft animal; male or female), `av` field of the presence server, `avatars_serveur` and `avatars_page` tests |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.35: thumbnail of the chosen avatar, animal without a "mouth" |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.36: row of four thumbnails, chosen type marked by a thick frame and a star |
+| 04/12/2026 |  | after 1.14.0 | Batch 1.14.37: documents of batches 1.14.34 to 1.14.36 (manual § 7.69, `PROCEDURES.md`, README) |
+| 05/12/2026 |  | after 1.14.0 | Batch 1.14.38: late documents: histories, manual § 7.45 and § 7.67 (batches 1.14.24 to 1.14.30) |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`
