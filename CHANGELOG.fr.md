@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : documents des lots 1.14.34 à 1.14.36 (lot 1.14.37)
+
+- **Demande de Klaatou** : mettre à jour les documents du choix de la forme de l'avatar, puis préparer une version publiée.
+- **Fait** (documents seulement) : manuel FR et EN : nouveau § 7.69 (forme de l'avatar : rangée de quatre vignettes, variante masculin ou féminin, repère par cadre épais et étoile, marche animée, champ `av` de 0 à 7 dans `hello`, `welcome`, `join` et le message `{"t":"av"}`, compatibilité, essais faits et non faits) et renvoi depuis le § 7.29 ; `PROCEDURES.md` FR et EN (ligne de dépannage : les autres me voient en quille) ; `README.fr.md` et `README.md` (couleur et forme d'avatar).
+- **En retard** : `HISTORIQUE.md` et `HISTORY.md` s'arrêtent avant le lot 1.14.22 ; le manuel (§ 7.45 et le reste de la fenêtre Voix) et l'aide (H) ne disent pas encore les lots 1.14.24 à 1.14.30.
+
 ### 04/12/2026 : rangée de quatre vignettes pour choisir la forme (lot 1.14.36)
 
 - **Demande de Klaatou** : voir les choix possibles d'un coup plutôt qu'une seule vignette, avec un repère sur celui qui est choisi.

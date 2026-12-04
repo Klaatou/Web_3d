@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: documents of batches 1.14.34 to 1.14.36 (batch 1.14.37)
+
+- **Request from Klaatou**: update the documents for the avatar shape choice, then prepare a published release.
+- **Done** (documents only): manual EN and FR: new § 7.69 (avatar shape: row of four thumbnails, male or female variant, thick frame and star marker, animated walking, `av` field from 0 to 7 in `hello`, `welcome`, `join` and the `{"t":"av"}` message, compatibility, what was tried and not tried) and a pointer from § 7.29; `PROCEDURES.md` EN and FR (troubleshooting line: others see me as a pin); `README.md` and `README.fr.md` (avatar colour and shape).
+- **Late**: `HISTORIQUE.md` and `HISTORY.md` stop before batch 1.14.22; the manual (§ 7.45 and the rest of the Voice window) and the help (H) do not yet describe batches 1.14.24 to 1.14.30.
+
 ### 04/12/2026: row of four thumbnails to choose the shape (batch 1.14.36)
 
 - **Request from Klaatou**: see all the possible choices at once instead of a single thumbnail, with a mark on the chosen one.

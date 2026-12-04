@@ -166,7 +166,7 @@ For a huge model, `glb2tiles.py` writes the tiles, and `glb2html.py --tiles X.ti
 - **Windows**: Help (H), Information (I), Arrivals (L), Settings (O) and Sound (radio, music, video; manual § 7.66), movable and remembered by the browser; "Copy diagnostics" button; "Visit log…" when the page has a presence server.
 - **On-screen controls**: status line, 3 x 3 arrows (K key), touch mode for phones and tablets.
 - **Light rendering**: resolution, frames per second, overview only, tile radius, anti-aliasing (`--light`).
-- **Presence and chat**: real-time visitors, avatar colour, chat with history, cited nickname, **private messages** (one floating window per correspondent, "Ignore", local save; manual § 7.25 and § 10.27); the page says why the connection closed.
+- **Presence and chat**: real-time visitors, avatar colour and shape (pin, humanoid, robot, soft animal; male or female), chat with history, cited nickname, **private messages** (one floating window per correspondent, "Ignore", local save; manual § 7.25 and § 10.27); the page says why the connection closed.
 
 ## Main keys
 
