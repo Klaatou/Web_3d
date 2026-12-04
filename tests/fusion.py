@@ -175,6 +175,7 @@ async def main():
                 await o.pg.wait_for_timeout(1300)
                 live = await o.txt("qualLive")
                 rapport("appels de dessin" in live and "triangles" in live, f"{nom} : la mesure en direct s'affiche", live)
+                rapport(live.count("\n") == 1 and live.split("\n")[0].endswith("triangles"), f"{nom} : les images par seconde (ou l'image fixe) sont sur leur propre ligne", live)
                 await o.pg.click("#qualMerge"); await o.pg.wait_for_timeout(500)
                 m1 = await o.ev("[document.getElementById('qualMerge').checked, window.__viewer.mergeStats() !== null, window.__viewer.cfg.mergeStatic]")
                 # 1.14.25 : la bulle d'une case suit le survol ou le clavier, jamais un clic de souris (le focus de la case cliquee la gardait ouverte)

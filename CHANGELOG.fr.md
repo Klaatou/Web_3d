@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : cartouche « Qualité », les images par seconde passent à la ligne (lot 1.14.27)
+
+- **Demande de Klaatou** : la ligne de mesure du cartouche (« 701 appels de dessin · 213 k triangles · 9.8 images/s ») est trop large.
+- **Fait** : la dernière partie (images par seconde, ou « image fixe ») passe sur sa propre ligne, dans les cinq langues, sans changer les textes (coupure au dernier « · »).
+- Test : `tests/fusion.py` (contrôle ajouté). Aucune clé i18n.
+
 ### 04/12/2026 : fenêtre Voix, deux explications passent en bulle (lot 1.14.26)
 
 - **Demande de Klaatou** : l'explication de la voix privée devrait être la bulle du titre, et celle du mode orateur une bulle, plutôt qu'une ligne de texte permanente.

@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.14.26 (04/12/2026)"
-SHELL_VERSION = "1.14.26 (04/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.14.27 (04/12/2026)"
+SHELL_VERSION = "1.14.27 (04/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.14.26 (04/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -1765,6 +1765,7 @@ body.touch #chatGrip{display:none}
 #qualPanel .qrow:hover::after{content:attr(data-tip)}
 #qualPanel .qrow:has(input:focus-visible)::after{content:attr(data-tip)}
 #qualPanel small{display:block;margin-top:6px;opacity:.85}
+#qualLive{white-space:pre-line}
 #optsPanel .lrow button{margin-top:0}
 #lightPanel{position:absolute;right:calc(100% + 8px);top:34px;width:max-content;max-width:min(380px,calc(100vw - 100% - 32px));box-sizing:border-box;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:8px 12px;text-align:left}
 #optsPanel[hidden]~#lightPanel{display:none}
@@ -6857,7 +6858,8 @@ if (C.panel !== false) {
     const tick = () => {
       if (qp.hidden || document.hidden) return;
       const s = viewer.renderStats(), k = Math.round(s.tri / 1000);
-      live.textContent = s.rate > 0 ? tr('page.q.live', s.calls, k, Math.round(s.rate * 10) / 10) : tr('page.q.live.idle', s.calls, k);
+      const t = s.rate > 0 ? tr('page.q.live', s.calls, k, Math.round(s.rate * 10) / 10) : tr('page.q.live.idle', s.calls, k), j = t.lastIndexOf(' \u00b7 ');
+      live.textContent = j < 0 ? t : t.slice(0, j) + '\n' + t.slice(j + 3);   // 1.14.27 : la mesure d'images par seconde passe a la ligne (le cartouche est moins large)
     };
     cbOM.onchange = () => { lightApply({ merge: cbOM.checked }); setTimeout(tick, 400); };
     cbOQ.onchange = () => { vis(cbOQ.checked); if (cbOQ.checked) op.hidden = true; };   // afficher le cartouche referme Reglages : on le voit tout de suite

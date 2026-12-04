@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: "Quality" panel, frames per second move to their own line (batch 1.14.27)
+
+- **Request from Klaatou**: the panel's measurement line ("701 draw calls · 213 k triangles · 9.8 frames/s") is too wide.
+- **Done**: the last part (frames per second, or "still image") goes on its own line, in the five languages, without changing the texts (the break is made at the last "·").
+- Test: `tests/fusion.py` (check added). No i18n key.
+
 ### 04/12/2026: Voice window, two explanations become bubbles (batch 1.14.26)
 
 - **Request from Klaatou**: the private voice explanation should be the title's bubble, and the speaker mode one a bubble, rather than a permanent line of text.
