@@ -9,7 +9,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 ### 04/12/2026: chat message times and enlarging handle (batch 1.14.23)
 
 - **Request from JJ**: get on the region page the timestamps that the saved file already holds, and be able to widen the chat block.
-- **Done**: the server already sent each message's time (`ts` live, `t` in the history) and the page ignored it. Each line now carries its time: a hover bubble (full date) and a **"Times"** button under the chat that shows it in front of the line (`hh:mm`, or `dd/mm hh:mm` when not today; remembered on the device). Display is done in CSS, so copied text does not change. Without a server time, the time of reception is used.
+- **Done**: the server already sent each message's time (`ts` live, `t` in the history) and the page ignored it. Each line now carries its time: a hover bubble (full date) and a **"Times"** button under the chat that shows it in front of the line (`hh:mm`, or `jj/mm hh:mm` when not today; remembered on the device). Display is done in CSS, so copied text does not change. Without a server time, the time of reception is used.
 - **Handle** ◤ at the top left of the block: dragging left and up widens the block and lengthens the log; size remembered on the device, double-click = original size; not shown on touch screens.
 - No change to the presence server. Test: `tests/chat_heures.py` (8 checks). 3 i18n keys in the five languages; fr/en manuals § 7.25.
 
