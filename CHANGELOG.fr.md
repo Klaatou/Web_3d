@@ -6,6 +6,21 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : les bulles du cartouche « Qualité » ne restent plus ouvertes après un clic (lot 1.14.25)
+
+- **Constat de Klaatou** : la bulle d'une case du cartouche reste affichée après un clic, même quand la souris survole une autre case ; deux bulles se superposent.
+- **Cause** : la règle CSS ouvrait la bulle aussi sur `:focus-within`, et la case cliquée garde le focus jusqu'à ce qu'il aille ailleurs.
+- **Fait** : la bulle s'ouvre au survol (`:hover`) ou quand la case a le focus clavier (`:focus-visible`), jamais pour le focus laissé par un clic de souris. Deux règles séparées : un navigateur trop ancien pour `:has()` perd seulement la bulle au clavier, pas celle du survol.
+- Test : `tests/fusion.py` (contrôle ajouté : aucune bulle après un clic, survol, Maj+Tab). Aucune clé i18n.
+
+### 04/12/2026 : décocher « Rendu léger » ne décoche plus la fusion (lot 1.14.24)
+
+- **Constat de Klaatou** (région du concert, Comet) : décocher « Rendu léger » décochait aussi « Fusion des éléments ».
+- **Cause** : la case appliquait tout le préréglage « normal », dont `merge: !!C.mergeStatic`, soit `false` quand la région n'a pas été générée avec `--merge-static` (cartouche « Qualité » et case de Réglages, `template.html`).
+- **Fait** : décocher « Rendu léger » (cartouche ou Réglages) remet la résolution, le plafond d'images, la vue d'ensemble seule et l'anticrénelage aux valeurs normales, mais laisse la fusion telle qu'elle est ; le cocher l'active toujours, comme le dit la bulle. « Réinitialiser » de Réglages garde son effet complet.
+- **Pas touché** (à décider par Klaatou) : le plafond de 15 images par seconde du rendu léger (`fpsMax`), la bulle qui reste ouverte après un clic (`:focus-within`), « Haute résolution » et « Rendu léger » cochables ensemble.
+- Test : `tests/fusion.py` (contrôle ajouté, qui échoue sur l'ancien code). Aucune clé i18n.
+
 ### 04/12/2026 : heure des messages du chat et poignée d'agrandissement (lot 1.14.23)
 
 - **Demande de JJ** : retrouver dans la page de la région les horodatages que contient déjà le fichier enregistré, et pouvoir élargir le bloc de chat.

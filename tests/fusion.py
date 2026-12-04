@@ -177,10 +177,25 @@ async def main():
                 rapport("appels de dessin" in live and "triangles" in live, f"{nom} : la mesure en direct s'affiche", live)
                 await o.pg.click("#qualMerge"); await o.pg.wait_for_timeout(500)
                 m1 = await o.ev("[document.getElementById('qualMerge').checked, window.__viewer.mergeStats() !== null, window.__viewer.cfg.mergeStatic]")
+                # 1.14.25 : la bulle d'une case suit le survol ou le clavier, jamais un clic de souris (le focus de la case cliquee la gardait ouverte)
+                BUL = "[...document.querySelectorAll('#qualPanel .qrow')].map(l => { const c = getComputedStyle(l, '::after').content; return c !== 'none' && c !== 'normal'; })"
+                await o.pg.mouse.move(2, 2); b0 = await o.ev(BUL)
+                await o.pg.hover("#qualRetina"); b1 = await o.ev(BUL)
+                await o.pg.mouse.move(2, 2); await o.pg.keyboard.press("Shift+Tab"); b2 = await o.ev(BUL)
+                rapport(b0 == [False, False, False] and b1 == [True, False, False] and b2 == [False, True, False], f"{nom} : apres un clic de souris aucune bulle ne reste ouverte ; survol et clavier l'ouvrent", [b0, b1, b2])
                 await o.pg.click("#qualLight"); await o.pg.wait_for_timeout(600)
                 m2 = await o.ev("[document.getElementById('qualLight').checked, document.getElementById('qualMerge').checked, window.__viewer.mergeStats() !== null, window.__viewer.cfg.pixelScale, document.getElementById('lightOn').checked]")
                 rapport(m1 == [nom != "fus", nom != "fus", nom != "fus"] and m2 == [True, True, True, 0.5, True],
                         f"{nom} : la case Fusion bascule en direct ; le rendu leger coche la fusion et se retrouve dans Reglages", [m1, m2])
+                # 1.14.24 : decocher le rendu leger (cartouche, puis Reglages) laisse la fusion cochee ; le cocher dans Reglages l'active avec le reste du paquet
+                await o.pg.click("#qualLight"); await o.pg.wait_for_timeout(600)
+                m3 = await o.ev("[document.getElementById('qualLight').checked, document.getElementById('qualMerge').checked, window.__viewer.mergeStats() !== null, window.__viewer.cfg.pixelScale, document.getElementById('lightOn').checked]")
+                await o.ev("document.getElementById('lightOn').click()"); await o.pg.wait_for_timeout(600)
+                m4 = await o.ev("[document.getElementById('qualLight').checked, document.getElementById('qualMerge').checked, window.__viewer.mergeStats() !== null, window.__viewer.cfg.pixelScale, document.getElementById('lightOn').checked]")
+                await o.ev("document.getElementById('lightOn').click()"); await o.pg.wait_for_timeout(600)
+                m5 = await o.ev("[document.getElementById('qualLight').checked, document.getElementById('qualMerge').checked, window.__viewer.mergeStats() !== null, window.__viewer.cfg.pixelScale, document.getElementById('lightOn').checked]")
+                rapport(m3 == [False, True, True, 1, False] and m4 == [True, True, True, 0.5, True] and m5 == [False, True, True, 1, False],
+                        f"{nom} : decocher le rendu leger (cartouche ou Reglages) laisse la fusion cochee", [m3, m4, m5])
                 om = await o.ev("[document.getElementById('optMerge').checked, document.getElementById('optQual').checked, document.getElementById('qual').hidden]")
                 await o.ev("document.getElementById('optMerge').click()"); await o.pg.wait_for_timeout(400)
                 om2 = await o.ev("[document.getElementById('optMerge').checked, document.getElementById('qualMerge').checked, window.__viewer.mergeStats() !== null]")

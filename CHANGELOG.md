@@ -6,6 +6,21 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: the "Quality" panel bubbles no longer stay open after a click (batch 1.14.25)
+
+- **Finding from Klaatou**: a panel box's bubble stays displayed after a click, even while the mouse hovers another box; two bubbles overlap.
+- **Cause**: the CSS rule also opened the bubble on `:focus-within`, and the clicked box keeps the focus until it goes elsewhere.
+- **Done**: the bubble opens on hover (`:hover`) or when the box has keyboard focus (`:focus-visible`), never for the focus left by a mouse click. Two separate rules: a browser too old for `:has()` only loses the keyboard bubble, not the hover one.
+- Test: `tests/fusion.py` (check added: no bubble after a click, hover, Shift+Tab). No i18n key.
+
+### 04/12/2026: unticking "Light rendering" no longer unticks merging (batch 1.14.24)
+
+- **Finding from Klaatou** (concert region, Comet): unticking "Light rendering" also unticked "Merge elements".
+- **Cause**: the box applied the whole "normal" preset, including `merge: !!C.mergeStatic`, which is `false` when the region was not generated with `--merge-static` (the "Quality" panel and the Settings box, `template.html`).
+- **Done**: unticking "Light rendering" (panel or Settings) puts the resolution, the frame-rate cap, the overview-only mode and anti-aliasing back to normal, but leaves merging as it is; ticking it still turns merging on, as the bubble says. The Settings "Reset" keeps its full effect.
+- **Not touched** (for Klaatou to decide): the 15 frames-per-second cap of light rendering (`fpsMax`), the bubble that stays open after a click (`:focus-within`), "High resolution" and "Light rendering" being tickable together.
+- Test: `tests/fusion.py` (check added, which fails on the old code). No i18n key.
+
 ### 04/12/2026: chat message times and enlarging handle (batch 1.14.23)
 
 - **Request from JJ**: get on the region page the timestamps that the saved file already holds, and be able to widen the chat block.
