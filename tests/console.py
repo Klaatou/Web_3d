@@ -24,9 +24,9 @@ SEQ = {
 }
 
 
-def session(entrees):
+def session(entrees, extra=()):
     port = port_libre()
-    proc = subprocess.Popen([sys.executable, str(DIST / "presence_server.py"), "--lang", "fr", "--host", "127.0.0.1", "--port", str(port), "--identities", ""],
+    proc = subprocess.Popen([sys.executable, str(DIST / "presence_server.py"), "--lang", "fr", "--host", "127.0.0.1", "--port", str(port), "--identities", "", *extra],
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             env=dict(os.environ, PYTHONIOENCODING="utf-8"))   # Windows : la sortie d'un tube est en cp1252 sans cela (le test la lit en UTF-8)
     attendre_port(port, proc, "presence_server")
@@ -61,5 +61,16 @@ v = subprocess.run([sys.executable, str(DIST / "presence_server.py"), "--lang", 
 rapport(v.returncode == 0 and "empreinte " + REV in v.stdout, "--version (dist) donne l'empreinte", v.stdout)
 v = subprocess.run([sys.executable, str(ROOT / "src" / "presence_server.py"), "--lang", "fr", "--version"], capture_output=True, text=True, timeout=30, cwd=str(ROOT / "src"))
 rapport(v.returncode == 0 and "empreinte" not in v.stdout and "presence_server" in v.stdout, "--version (src) : pas d'empreinte inventee", v.stdout + v.stderr[-120:])
+# 1.14.32 : --visits-keys-note : « visits-key SALON » ecrit aussi la cle en clair dans un fichier (0600) ; sans l'option, rien n'est ecrit
+note = tmp / "cles_a_retrouver.txt"
+out = session([b"visits-key salon\n", b"visits-key salon off\n"], ["--visits-keys", str(tmp / "k1.json"), "--visits-keys-note", str(note)])
+m = re.search(r"« salon » : ([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})", out)
+lignes = note.read_text(encoding="utf-8").splitlines() if note.exists() else []
+rapport(bool(m) and len(lignes) == 2 and lignes[0].endswith(" | salon | " + (m.group(1) if m else "?")) and lignes[1].endswith(" | salon | clé retirée"),
+        "--visits-keys-note : la cle creee est aussi dans le fichier, le retrait y est note", (out[-400:], lignes))
+rapport(os.name != "posix" or (note.exists() and (os.stat(note).st_mode & 0o777) == 0o600), "le fichier des cles est en 0600 (lecture par le proprietaire seul)")
+rapport(bool(m) and all(m.group(1) not in l for l in out.splitlines() if "clé aussi écrite" in l), "la cle n'est pas redite avec le message du fichier")
+out = session([b"visits-key salon\n"], ["--visits-keys", str(tmp / "k2.json")])
+rapport("aussi écrite en clair" not in out, "sans l'option : aucun message, aucun fichier de cles en clair")
 print("\nRÉSULTAT : " + ("tout est passé" if not h37.resultat() else f"{h37.resultat()} échec(s)"))
 sys.exit(1 if h37.resultat() else 0)

@@ -63,7 +63,7 @@ async def main():
             W = "[...document.querySelectorAll('.vcWin')].find(x => !x.hidden)"
             rapport("Bob" in await c.ev(W + ".textContent"), "bonne cle : la liste montre le visiteur Bob")
             # bouton memorise : apres une cle bonne, un onglet sans #mod le voit
-            rapport(await c.ev("localStorage.getItem('web3d.vkey') === '%s'" % CLE), "la cle est memorisee (comme pour le mode orateur)")
+            rapport(await c.ev("localStorage.getItem('glb2html_visits_moderation') === '%s'" % CLE), "la cle est memorisee, par salon (comme la fenetre des visites)")
             # ejecter
             await c.ev("(() => { const w = %s; [...w.querySelectorAll('button')].find(b => b.textContent === 'Actualiser').click(); })()" % W)
             await c.pg.wait_for_timeout(100)

@@ -1183,6 +1183,20 @@ async def mute_command(rest):
     print(room + " : " + (_tr("py.presence.speaker.mute") if on else _tr("py.presence.speaker.unmute")))
 
 
+def vkey_note(room, texte):
+    """1.14.32 : --visits-keys-note FICHIER : la cle creee par « visits-key » est aussi ecrite EN CLAIR (date, salon, cle) pour la retrouver ; rien sans cette option.
+    Le fichier est cree en 0600 (lecture par le proprietaire seul, sous Linux) ; la cle n'est jamais ecrite au journal"""
+    if not OPTS.visits_keys_note:
+        return
+    try:
+        fd = os.open(OPTS.visits_keys_note, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
+            f.write(time.strftime("%d/%m/%Y %H:%M", time.localtime()) + " | " + room + " | " + texte + "\n")
+        print(_tr("py.presence.vkey.note", OPTS.visits_keys_note))
+    except OSError as e:
+        print(_tr("py.presence.vkey.note.err", OPTS.visits_keys_note, e))
+
+
 def vkey_command(rest):
     """visits-key SALON : nouvelle clé (remplace l'ancienne) ; visits-key SALON off : la retire ; visits-key : liste"""
     parts = rest.split()
@@ -1199,12 +1213,14 @@ def vkey_command(rest):
             return
         vkeys_save()
         print(_tr("py.presence.vkey.off", room))
+        vkey_note(room, _tr("py.presence.vkey.note.off"))
         return
     key = "-".join("".join(secrets.choice(VKEY_ALPHA) for _ in range(4)) for _ in range(3))
     salt = secrets.token_hex(8)
     VKEYS[room] = {"salt": salt, "hash": vkey_hash(salt, key), "added": time.time()}
     vkeys_save()
     print(_tr("py.presence.vkey.new", room, key))
+    vkey_note(room, key)
     if not OPTS.visits:
         print(_tr("py.presence.vkey.inactive"))
     # la casse du salon compte partout (clean_room la garde) : prévenir si ce nom n'existe qu'avec une autre casse
@@ -2181,6 +2197,7 @@ async def main():
     ap.add_argument("--map-names-key", metavar="SECRET", help=_tr("py.presence.help.map_names_key"))
     ap.add_argument("--map-names", action="store_true", help=_tr("py.presence.help.map_names"))   # ancienne option (1.3.1) : sans effet, un avertissement le dit
     ap.add_argument("--visits-keys", default="presence_visits_keys.json", metavar="FILE", help=_tr("py.presence.help.visits_keys"))
+    ap.add_argument("--visits-keys-note", default="", metavar="FILE", help=_tr("py.presence.help.visits_keys_note"))
     ap.add_argument("--creators", default="", metavar="FILE", help=_tr("py.presence.help.creators"))
     ap.add_argument("--radios", default="", metavar="FILE", help=_tr("py.presence.help.radios"))
     ap.add_argument("--radios-every", type=int, default=30, metavar="N", help=_tr("py.presence.help.radios_every"))
@@ -2204,6 +2221,7 @@ async def main():
     OPTS.history_file = here(OPTS.history_file) if OPTS.history_file else ""
     OPTS.visits = here(OPTS.visits) if OPTS.visits else ""
     OPTS.visits_keys = here(OPTS.visits_keys) if OPTS.visits_keys else ""
+    OPTS.visits_keys_note = here(OPTS.visits_keys_note) if OPTS.visits_keys_note else ""
     OPTS.creators = here(OPTS.creators) if OPTS.creators else ""
     OPTS.radios = here(OPTS.radios) if OPTS.radios else ""
     OPTS.radios_every = max(5, OPTS.radios_every)

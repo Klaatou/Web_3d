@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: room key kept per room, "voice unknown", Moderation without constant refresh, keys written on request (batch 1.14.32)
+
+- **Request from Klaatou**: the key typed in the Visits window was not reused by Voice, DJ and Moderation; the Voice window said "voice inactive" about a nearby visitor while one's own voice was off (screenshot of 04/12/2026); the Moderation window asked for the list every 5 s; finding again the key created by `visits-key ROOM`, which the server cannot give back (it only keeps its fingerprint).
+- **Done** (`src/template.html`, `src/presence_server.py`, `src/i18n/*.json`): (1) the room key is kept **per room** in the same place as the visits journal key (`glb2html_visits_ROOM`) for Visits, Voice, DJ and Moderation; the old single slot (`web3d.vkey`) is no longer read and is erased at the next entry (the key has to be typed once more); the Moderation button therefore also appears once a key has been accepted by Visits; (2) with one's own voice off, a nearby visitor is "voice unknown (your voice is off)" in the nearby list and in "Give the floor" (the page ignores the others' announcements while its own voice is off); with the voice on, the 1.14.31 behaviour is unchanged; key `page.vc.st.unknown` in five languages; (3) the Moderation window asks for the list when it opens, after each action, at the "Refresh" button and when the room's visitors change (the check every 5 s is local: no message while nothing changes); (4) presence server option `--visits-keys-note FILE` (empty by default: nothing is written): each `visits-key ROOM` also writes the date, the room and the key **in clear** into this file (created as 0600 on Linux), removal (`off`) notes "key removed" there; messages `py.presence.vkey.note`, `py.presence.vkey.note.err`, `py.presence.vkey.note.off` and `py.presence.help.visits_keys_note` in five languages. The VM's presence server has to be replaced for (4).
+- **Risk of (4)**: the file gives moderation, the floor and the DJ of the room to whoever reads it; keep it on the server machine, out of the repository and out of shared backups.
+- Tests: `tests/mod_page.py` and `tests/mod_rate.py` (new slot, old one ignored, another room's key ignored, no list request in 12 s without change, list asked again when a visitor arrives), `tests/voix_page.py` (voice unknown), `tests/console.py` (keys file).
+
 ### 04/12/2026: Voice window, the speaker list only offers possible visitors (batch 1.14.31)
 
 - **Request from Klaatou**: the 1.14.28 block was only visible in the button's bubble; better to list only the visitors who can be given the floor.

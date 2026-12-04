@@ -2,7 +2,7 @@
 """Tests 1.13.24 : moderation depuis la page (vrai presence_server.py, vraie page, deux Chromium).
 
 Verifie :
-1.  sans cle memorisee ni #mod : pas de bouton Moderation ; avec #mod dans l'adresse : le bouton apparait ; avec une cle memorisee (localStorage web3d.vkey) aussi ;
+1.  sans cle memorisee ni #mod : pas de bouton Moderation ; avec #mod dans l'adresse : le bouton apparait ; avec une cle memorisee (localStorage glb2html_visits_moderation, le meme emplacement que la fenetre des visites) aussi ;
 2.  le bouton ouvre la fenetre ; mauvaise cle : message, rien ne change ; bonne cle : la liste montre le visiteur ;
 3.  Ejecter : le visiteur est ejecte (etat kicked) ; Bannir (minutes + motif) : le visiteur est banni (etat banned) et la fenetre montre le ban ; Debannir : le ban disparait ;
 Lancer : python tests/mod_page.py (apres python build.py)
@@ -65,7 +65,7 @@ async def main():
             W = "[...document.querySelectorAll('.vcWin')].find(x => !x.hidden)"
             rapport("Bob" in await c.ev(W + ".textContent"), "bonne cle : la liste montre le visiteur Bob")
             # bouton memorise : apres une cle bonne, un onglet sans #mod le voit
-            rapport(await c.ev("localStorage.getItem('web3d.vkey') === '%s'" % CLE), "la cle est memorisee (comme pour le mode orateur)")
+            rapport(await c.ev("localStorage.getItem('glb2html_visits_moderation') === '%s'" % CLE), "la cle est memorisee, par salon (comme la fenetre des visites)")
             # ejecter
             await c.ev("(() => { const w = %s; const r = [...w.querySelectorAll('.vcRow')].find(x => x.textContent.includes('Bob')); [...r.querySelectorAll('button')].find(b => b.textContent === 'Éjecter').click(); })()" % W)
             await b.attendre(ETAT + " === 'kicked'", 8)
@@ -94,6 +94,29 @@ async def main():
             await d.attendre(V + "walking && " + ETAT + " === 'online'", 40)
             await d.pg.wait_for_timeout(2200)
             rapport(await d.ev("!document.getElementById('modBtn').hidden"), "avec une cle memorisee : le bouton apparait sans #mod")
+            # 1.14.32 : l'ancien emplacement unique et la cle d'un autre salon ne comptent plus ; la cle de la fenetre des visites (meme salon) sert a la Moderation
+            ctxe = await br.new_context(viewport={"width": 1000, "height": 700}, locale=LOC)
+            e = await Onglet(br).ouvrir(url(), init=STUB + nom("Chef3") + "; try { localStorage.setItem('web3d.vkey', '%s'); localStorage.setItem('glb2html_visits_autre', '%s'); } catch (x) {}" % (CLE, CLE), ctx=ctxe)
+            await e.attendre(V + "walking && " + ETAT + " === 'online'", 40)
+            await e.pg.wait_for_timeout(2200)
+            rapport(await e.ev("document.getElementById('modBtn').hidden"), "ancien emplacement unique et cle d'un autre salon : pas de bouton Moderation")
+            ctxf = await br.new_context(viewport={"width": 1000, "height": 700}, locale=LOC)
+            f = await Onglet(br).ouvrir(url(), init=STUB + nom("Chef4") + "; try { localStorage.setItem('glb2html_visits_moderation', '%s'); } catch (x) {}" % CLE, ctx=ctxf)
+            await f.attendre(V + "walking && " + ETAT + " === 'online'", 40)
+            await f.pg.wait_for_timeout(2200)
+            rapport(await f.ev("!document.getElementById('modBtn').hidden"), "cle de la fenetre des visites (meme salon) : le bouton Moderation apparait")
+            await f.ev("document.getElementById('modBtn').click()")
+            await f.pg.wait_for_timeout(1500)
+            WF = "[...document.querySelectorAll('.vcWin')].find(x => !x.hidden)"
+            rapport(await f.ev(WF + ".querySelector('input.vcKey').value") == CLE and "Bob" in await f.ev(WF + ".textContent"), "la fenetre Moderation reprend la cle et montre la liste sans qu'on la retape")
+            # 1.14.32 : plus de demande de liste toutes les 5 s ; une demande quand un visiteur arrive
+            await f.ev("(() => { window.__modN = 0; const o = window.__viewer.modRequest; window.__viewer.modRequest = function () { window.__modN++; return o.apply(this, arguments); }; })()")
+            await f.pg.wait_for_timeout(12500)
+            rapport(await f.ev("window.__modN") == 0, "Moderation ouverte, rien ne change : aucune demande de liste en 12 s", await f.ev("window.__modN"))
+            ctxg = await br.new_context(viewport={"width": 1000, "height": 700}, locale=LOC)
+            g = await Onglet(br).ouvrir(url(), init=STUB + nom("Eve"), ctx=ctxg)
+            await f.attendre(WF + " && " + WF + ".textContent.includes('Eve')", 15)
+            rapport(await f.ev("window.__modN") >= 1, "un visiteur arrive : la liste est redemandee et le montre", await f.ev("window.__modN"))
         finally:
             await br.close()
     ps.terminate(); srv.terminate()

@@ -284,6 +284,15 @@ async def main():
                 pass
             gv = await b.ev(GV)
             rapport(len(gv) == 1 and not gv[0][0] and 'Cyd' in gv[0][1], "voix inactive chez Cyd : absent de la liste de la parole, encore propose pour la voix privee (une seule ligne)", gv)
+            # 1.14.32 : ma voix est coupee (Cyd) : les visiteurs a portee sont « voix inconnue », jamais « voix inactive » (la page ne peut pas le savoir)
+            try:
+                await c.attendre(V + "voiceInfo().near.length > 0", 20)
+            except Exception:
+                pass
+            await c.ev("(() => { const b = document.getElementById('voiceBtn'); if (!document.querySelector('.vcWin:not([hidden])')) b.click(); })()")
+            await c.pg.wait_for_timeout(1500)
+            tc = await c.ev("(() => { const w = document.querySelector('.vcWin:not([hidden])'); return w ? w.textContent : ''; })()")
+            rapport(("voix inconnue" in tc or "voice unknown" in tc) and "voix inactive" not in tc and "voice inactive" not in tc, "voix coupee chez soi : les visiteurs a portee sont « voix inconnue », pas « voix inactive »", tc[:400])
 
             print("--- serveur sans voix")
             d = await Onglet(br).ouvrir(url("Muet"), init=STUB + nom("Dan"))

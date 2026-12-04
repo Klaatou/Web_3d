@@ -2619,8 +2619,11 @@ if (C.presenceUrl && C.walk && C.chat) {
   // 1.13.15 : fenetre « Voix » (WebRTC entre visiteurs, mode orateur) ; touche X : parler tant qu'elle est tenue
   const vb = document.getElementById('voiceBtn');
   let vw = null, vTalkKey = false, vOpenMic = false, vInfoNow = null, vSig = '', vKinEl = null, vDraw = () => {};
-  const vkGet = () => { try { return localStorage.getItem('web3d.vkey') || ''; } catch (e) { return ''; } };
-  const vkSet = v => { try { if (v) localStorage.setItem('web3d.vkey', v); else localStorage.removeItem('web3d.vkey'); } catch (e) {} };
+  // 1.14.32 : la cle du salon est retenue PAR SALON, au meme endroit que celle du journal des visites (glb2html_visits_SALON) : une cle saisie dans une des fenetres (Visites, Voix, DJ, Moderation) sert aux autres ;
+  // l'ancien emplacement unique pour tous les salons (web3d.vkey) n'est plus lu et est efface a la prochaine saisie
+  const vkSlot = 'glb2html_visits_' + String(C.room || '');
+  const vkGet = () => { try { return localStorage.getItem(vkSlot) || ''; } catch (e) { return ''; } };
+  const vkSet = v => { try { if (v) localStorage.setItem(vkSlot, v); else localStorage.removeItem(vkSlot); localStorage.removeItem('web3d.vkey'); } catch (e) {} };
   const vMake = (title = tr('page.vc.title'), closeTip = tr('page.vc.close')) => {
     const w = document.createElement('div'); w.className = 'mpWin vcWin'; w.hidden = true; w.setAttribute('role', 'dialog'); w.style.right = '16px'; w.style.top = '90px';
     const hd = document.createElement('div'); hd.className = 'mpHead';
@@ -2691,7 +2694,7 @@ if (C.presenceUrl && C.walk && C.chat) {
       const r = el('div', '', 'vcRow'); r.append(el('span', p.name + ' — ' + tr('page.vc.st.' + p.state) + (p.speaking ? ' · ' + tr('page.vc.speaking') : '')));
       bd.append(r);
     }
-    for (const p of i.near) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name + ' — ' + tr('page.vc.st.idle'))); bd.append(r); }   // 1.13.62 : a portee, sans lien de voix (voix inactive de leur cote ou du mien)
+    for (const p of i.near) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name + ' — ' + tr(i.on ? 'page.vc.st.idle' : 'page.vc.st.unknown'))); bd.append(r); }   // 1.14.32 : ma voix coupee, on ne peut pas savoir : « voix inconnue » ; 1.13.62 : a portee, sans lien de voix (voix inactive de leur cote ou du mien)
     { const h = el('h4', tr('page.vc.pv.title')); h.title = tr('page.vc.pv.tip'); bd.append(h); }      // 1.13.64 : voix privee a deux ; 1.14.26 : l'explication est la bulle du titre
     if (i.pv) {
       bd.append(el('div', tr('page.vc.pv.' + i.pv.st, i.pv.name)));
@@ -2719,7 +2722,8 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (i.mute) bd.append(el('div', tr('page.vc.mute.on'), 'vcTip'));
     // 1.14.31 : on ne propose que les visiteurs a qui la parole peut etre donnee : pas ceux a portee dont la voix est inactive (aucun lien de voix alors que la mienne est active) ; un visiteur lointain reste propose (sa voix est inconnue d'ici)
     const others = viewer.getPresence().peers.filter(p => p.visible !== false && !(i.on && i.near.some(q => q.id === p.id)));
-    for (const p of others) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name), btn(tr('page.vc.sp.give'), () => { vkSet(kin.value.trim()); if (!viewer.voiceSpeaker(kin.value.trim(), p.id)) toast(tr('page.vc.err.off')); }, tr('page.vc.sp.give.tip', p.name))); bd.append(r); }
+    // 1.14.32 : ma voix coupee, la voix d'un visiteur a portee est inconnue (la page ignore les annonces des autres tant que la mienne est coupee) : il reste propose, avec la mention
+    for (const p of others) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name + (!i.on && i.near.some(q => q.id === p.id) ? ' — ' + tr('page.vc.st.unknown') : '')), btn(tr('page.vc.sp.give'), () => { vkSet(kin.value.trim()); if (!viewer.voiceSpeaker(kin.value.trim(), p.id)) toast(tr('page.vc.err.off')); }, tr('page.vc.sp.give.tip', p.name))); bd.append(r); }
     djBlock(bd, false);      // 1.14.15 : playlist live du DJ, apres le mode orateur (meme champ de cle)
   };
   // 1.14.15 : « Playlist live » (DJ) : une ligne par zone musique avec un live (cle live) ou une attente a la demande du DJ (sync "dj") ; meme cle de salon que le mode orateur
@@ -2846,9 +2850,16 @@ if (C.presenceUrl && C.walk && C.chat) {
   viewer.onModErr = e => { mPend = ''; if (e.why === 'key') mOk = false; toast(tr('page.mod.err.' + (['key', 'rate', 'gone', 'self', 'off'].includes(e.why) ? e.why : 'off'))); };
   mb.onclick = () => {
     if (!mww) { mww = vMake(tr('page.mod.title'), tr('page.mod.close')); mww.w.style.top = 'calc(100px + min(380px, 70vh))'; mww.w.style.height = 'max(140px, min(380px, calc(100vh - 116px - min(380px, 70vh))))'; }      // 1.13.27 : sous la fenetre Voix (au meme endroit, elles se recouvraient)
-    mww.w.hidden = !mww.w.hidden; if (!mww.w.hidden) { mSig = ''; mDraw(); if (mKey.trim()) mAct('list'); }
+    mww.w.hidden = !mww.w.hidden; if (!mww.w.hidden) { mSig = ''; mDraw(); mSeen = mRoomSig(); if (mKey.trim()) mAct('list'); }
   };
-  setInterval(() => { mb.hidden = !(mWanted() && viewer.getPresence().state === 'online'); if (mww && !mww.w.hidden && mOk && !mb.hidden && !mQ.length && Date.now() - mLast > 1500) mAct('list'); }, 5000);
+  // 1.14.32 : la liste n'est plus redemandee toutes les 5 s : a l'ouverture de la fenetre, apres chaque action (le serveur renvoie l'etat), au bouton « Actualiser » et quand les visiteurs du salon changent ;
+  // le controle toutes les 5 s est local (aucun message tant que rien ne change)
+  let mSeen = '';
+  const mRoomSig = () => (viewer.getPresence().peers || []).map(q => q.id).join(',');
+  setInterval(() => {
+    mb.hidden = !(mWanted() && viewer.getPresence().state === 'online');
+    if (mww && !mww.w.hidden && mOk && !mb.hidden && !mQ.length && Date.now() - mLast > 1500 && mRoomSig() !== mSeen) { mSeen = mRoomSig(); mAct('list'); }
+  }, 5000);
   setTimeout(() => { mb.hidden = !(mWanted() && viewer.getPresence().state === 'online'); }, 1500);
 }
 if (C.presenceUrl && C.walk) {
