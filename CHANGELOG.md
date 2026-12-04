@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.14.0)
 
+### 04/12/2026: Voice button turns red while the microphone is open (batch 1.14.29)
+
+- **Request from Klaatou**: the "Voice" button should also show that the microphone is open (X key or "Microphone always open"), by turning red instead of only black.
+- **Done**: while voice only listens, the button stays black; with the microphone open (X key, Talk button or the always-open box) it turns **red, preceded by a dot** (the dot keeps the information from relying on colour alone). The button stays black when the microphone is open but muted (speaker with the audience's microphones cut, a DJ live in range), since nothing is transmitted then.
+- Test: `tests/voix_page.py` (check added: class, colour and dot). No i18n key.
+
 ### 04/12/2026: Voice window, "Give the floor" disabled for a visitor without voice (batch 1.14.28)
 
 - **Finding from Klaatou**: the floor could be given to a visitor whose voice was not turned on.

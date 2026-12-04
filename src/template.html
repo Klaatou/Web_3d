@@ -158,6 +158,8 @@ body.touch .mpIn{font-size:16px}
 body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #voiceBtn{font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px;cursor:pointer}
 #voiceBtn.on{background:#000;color:#fff}
+#voiceBtn.talk{background:#c00000;color:#fff}
+#voiceBtn.talk::before{content:'\25CF  '}
 .vcWin{width:min(340px,94vw);height:min(380px,70vh)}
 .vcBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px;display:flex;flex-direction:column;gap:6px}
 .vcBody .vcRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -2768,8 +2770,8 @@ if (C.presenceUrl && C.walk && C.chat) {
   let vVolNow = 1;
   vb.onclick = () => { if (!vw) vw = vMake(); vw.w.hidden = !vw.w.hidden; if (!vw.w.hidden) { vSig = ''; vDraw(); } };
   viewer.onVoice = () => {
-    vb.classList.toggle('on', viewer.voiceOn); vDraw();
-    const i = viewer.voiceInfo(); MUSIC.duck(!!(i.speaker && (i.speaker === i.me ? i.speaking : (i.peers.find(p => p.id === i.speaker) || {}).speaking)));   // 1.14.15 : l'orateur parle : la musique descend a 30 %
+    const i = viewer.voiceInfo(); vb.classList.toggle('on', viewer.voiceOn); vb.classList.toggle('talk', viewer.voiceOn && !!i.talk && !i.muted); vDraw();   // 1.14.29 : micro ouvert (touche X ou continu, et pas coupe par un orateur ou un DJ) : bouton rouge avec un point
+    MUSIC.duck(!!(i.speaker && (i.speaker === i.me ? i.speaking : (i.peers.find(p => p.id === i.speaker) || {}).speaking)));   // 1.14.15 : l'orateur parle : la musique descend a 30 %
   };
   viewer.onVoicePv = e => {      // 1.13.64 : voix privee : invitation recue (question Oui / Non), debut, fin, refus
     const old = document.getElementById('pvAsk'); if (old) old.remove();

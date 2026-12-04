@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : bouton Voix rouge quand le micro est ouvert (lot 1.14.29)
+
+- **Demande de Klaatou** : le bouton « Voix » doit aussi indiquer que le micro est ouvert (touche X ou « Micro ouvert en continu »), en devenant rouge au lieu de seulement noir.
+- **Fait** : la voix qui écoute garde le bouton noir ; le micro ouvert (touche X, bouton Parler ou case continue) le rend **rouge, précédé d'un point** (le point évite que l'information ne repose que sur la couleur). Le bouton reste noir quand le micro est ouvert mais coupé (orateur avec micros du public coupés, DJ en direct à portée), puisqu'il ne transmet alors rien.
+- Test : `tests/voix_page.py` (contrôle ajouté : classe, couleur et point). Aucune clé i18n.
+
 ### 04/12/2026 : fenêtre Voix, « Donner la parole » désactivé pour un visiteur sans voix (lot 1.14.28)
 
 - **Constat de Klaatou** : la parole pouvait être donnée à un visiteur dont la voix n'était pas activée.

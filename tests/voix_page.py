@@ -240,6 +240,15 @@ async def main():
                     "X decoche « Micro ouvert en continu » et on parle tant qu'elle est tenue")
             await b.pg.keyboard.up("KeyX"); await b.pg.wait_for_timeout(600)
             rapport(not await b.ev(V + "voiceInfo().talk") and not await b.ev("!!" + HOLD), "X relachee : micro ferme, bouton normal")
+            # 1.14.29 : le bouton Voix devient rouge (classe talk, avec un point) tant que le micro est ouvert, noir seulement quand la voix ecoute
+            BT = "(() => { const v = document.getElementById('voiceBtn'); return [v.classList.contains('on'), v.classList.contains('talk'), getComputedStyle(v).backgroundColor, getComputedStyle(v, '::before').content]; })()"
+            bt0 = await b.ev(BT)
+            await b.pg.keyboard.down("KeyX"); await b.pg.wait_for_timeout(700)
+            bt1 = await b.ev(BT)
+            await b.pg.keyboard.up("KeyX"); await b.pg.wait_for_timeout(700)
+            bt2 = await b.ev(BT)
+            rapport(bt0[:2] == [True, False] and bt0[2] == 'rgb(0, 0, 0)' and bt1[:2] == [True, True] and bt1[2] == 'rgb(192, 0, 0)' and '\u25cf' in bt1[3] and bt2[:2] == [True, False] and bt2[2] == 'rgb(0, 0, 0)',
+                    "bouton Voix : noir quand la voix ecoute, rouge avec un point quand le micro est ouvert (touche X), de nouveau noir apres", [bt0, bt1, bt2])
             await b.ev("document.querySelector('.vcWin input[type=range]').focus()")
             await b.pg.keyboard.down("KeyX"); await b.pg.wait_for_timeout(500)
             rapport(await b.ev(V + "voiceInfo().talk"), "le curseur de volume a le focus : la touche X marche quand meme")
