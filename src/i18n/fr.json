@@ -2314,5 +2314,8 @@
  "py.oar2glb.help.copyright": "mention de droits écrite dans le GLB (champ asset.copyright de glTF, invisible pour le visiteur) ; elle suit le fichier s'il est copié et sert de preuve d'origine, sans rien empêcher. Exemple : --copyright \"© Nom du créateur 2026, tous droits réservés\". Reprise automatiquement par glb2tiles.py dans chaque tuile",
  "py.glb2tiles.help.copyright": "mention de droits écrite dans chaque tuile et dans la vue d'ensemble (champ asset.copyright de glTF, invisible pour le visiteur) ; par défaut, celle du GLB d'origine s'il en a une (voir oar2glb.py --copyright). Elle sert de preuve d'origine si les fichiers sont copiés, sans rien empêcher",
  "page.opt.qual": "Afficher le cartouche Qualité",
- "page.q.close": "Masquer le cartouche Qualité (à rétablir dans Réglages)"
+ "page.q.close": "Masquer le cartouche Qualité (à rétablir dans Réglages)",
+ "page.chat.ts": "Heures",
+ "page.chat.ts.title": "Affiche l'heure devant chaque message (au survol d'un message : la date complète)",
+ "page.chat.grip": "Glisser pour agrandir le chat ; double-clic : taille d'origine"
 }

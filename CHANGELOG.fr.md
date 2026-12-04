@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.14.0)
 
+### 04/12/2026 : heure des messages du chat et poignée d'agrandissement (lot 1.14.23)
+
+- **Demande de JJ** : retrouver dans la page de la région les horodatages que contient déjà le fichier enregistré, et pouvoir élargir le bloc de chat.
+- **Fait** : le serveur envoyait déjà l'heure de chaque message (`ts` en direct, `t` dans l'historique) et la page l'ignorait. Chaque ligne porte maintenant son heure : bulle au survol (date complète) et bouton **« Heures »** sous le chat qui l'affiche devant la ligne (`hh:mm`, ou `jj/mm hh:mm` hors du jour ; retenu sur l'appareil). L'affichage passe par le CSS : le texte copié ne change pas. À défaut d'heure du serveur, l'heure de réception.
+- **Poignée** ◤ en haut à gauche du bloc : glisser vers la gauche et le haut élargit le bloc et allonge le journal ; taille retenue sur l'appareil, double-clic = taille d'origine ; absente sur écran tactile.
+- Aucun changement du serveur de présence. Test : `tests/chat_heures.py` (8 contrôles). 3 clés i18n dans les cinq langues ; manuels fr/en § 7.25.
+
 ### 04/12/2026 : fusion des éléments opaques et cartouche « Qualité » du visiteur (lot 1.14.22)
 
 - **Demande de JJ** : un visiteur au portable de 14 ans trouve la région du concert lente. Réduire les appels de dessin sans changer l'aspect ni les noms d'objets.

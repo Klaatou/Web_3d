@@ -2314,5 +2314,8 @@
  "py.oar2glb.help.copyright": "avviso di diritti scritto nel GLB (campo asset.copyright di glTF, invisibile al visitatore); segue il file se viene copiato e serve come prova d'origine, senza impedire nulla. Esempio: --copyright \"© Nome del creatore 2026, tutti i diritti riservati\". Ripreso automaticamente da glb2tiles.py in ogni tessera",
  "py.glb2tiles.help.copyright": "avviso di diritti scritto in ogni tessera e nella vista d'insieme (campo asset.copyright di glTF, invisibile al visitatore); per impostazione predefinita, quello del GLB d'origine se ne ha uno (vedi oar2glb.py --copyright). Serve come prova d'origine se i file vengono copiati, senza impedire nulla",
  "page.opt.qual": "Mostra il riquadro Qualità",
- "page.q.close": "Nascondi il riquadro Qualità (da ripristinare in Impostazioni)"
+ "page.q.close": "Nascondi il riquadro Qualità (da ripristinare in Impostazioni)",
+ "page.chat.ts": "Orari",
+ "page.chat.ts.title": "Mostra l'ora davanti a ogni messaggio (passando sul messaggio: la data completa)",
+ "page.chat.grip": "Trascina per ingrandire la chat; doppio clic: dimensione originale"
 }

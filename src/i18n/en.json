@@ -2314,5 +2314,8 @@
  "py.oar2glb.help.copyright": "rights notice written in the GLB (glTF asset.copyright field, invisible to the visitor); it follows the file if it is copied and serves as proof of origin, without preventing anything. Example: --copyright \"© Creator name 2026, all rights reserved\". Taken over automatically by glb2tiles.py in every tile",
  "py.glb2tiles.help.copyright": "rights notice written in every tile and in the overview (glTF asset.copyright field, invisible to the visitor); by default, the one of the source GLB if it has one (see oar2glb.py --copyright). It serves as proof of origin if the files are copied, without preventing anything",
  "page.opt.qual": "Show the Quality box",
- "page.q.close": "Hide the Quality box (restore it in Settings)"
+ "page.q.close": "Hide the Quality box (restore it in Settings)",
+ "page.chat.ts": "Times",
+ "page.chat.ts.title": "Show the time in front of each message (hover a message for the full date)",
+ "page.chat.grip": "Drag to enlarge the chat; double-click: original size"
 }

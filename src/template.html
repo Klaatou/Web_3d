@@ -27,15 +27,18 @@ body.padOn #bar{max-width:max(200px,calc(50vw - 90px))}   /* v46 : la barre pass
 #presence,#nameTag{position:fixed;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
 #presence{left:12px;top:12px}
 #presence input{font:inherit;width:130px;border:1px solid #000;border-radius:4px;padding:2px 4px}
-#chat{position:fixed;right:12px;bottom:50px;width:min(380px,calc(100% - 24px));font:12px/1.4 ui-monospace,Consolas,monospace;color:#000}
-#chatLog.open{max-height:min(45vh,420px);overflow-y:auto;overscroll-behavior:contain}
+#chat{position:fixed;right:12px;bottom:50px;width:var(--cw,min(380px,calc(100% - 24px)));font:12px/1.4 ui-monospace,Consolas,monospace;color:#000}
+#chatLog.open{max-height:var(--ch,min(45vh,420px));overflow-y:auto;overscroll-behavior:contain}
 #chatOlder,#mentGo{font:inherit;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:3px 8px;cursor:pointer}
 #chatOlder{margin-bottom:4px}
 #chatMentions{margin-bottom:4px;background:#000;color:#fff;border-radius:6px;padding:4px 8px}
 #chatLog div{background:#fffffff0;border:1px solid #000;border-radius:6px;padding:4px 8px;margin-top:4px;word-break:break-word}
 #chatLog .sys{font-style:italic}
 #chatHelp{margin-top:4px;background:#000;color:#fff;border-radius:6px;padding:4px 8px}
-#chatSave{margin-top:4px;font:inherit;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:3px 8px;cursor:pointer}
+#chatLog.ts div[data-h]::before{content:attr(data-h) ' ';opacity:.65;font-size:11px}
+#chatGrip{position:absolute;left:-8px;top:-8px;width:18px;height:18px;box-sizing:border-box;padding:0;font:11px/14px ui-monospace,Consolas,monospace;text-align:center;background:#fffffff0;color:#000;border:1px solid #000;border-radius:5px;cursor:nwse-resize;touch-action:none;user-select:none}
+body.touch #chatGrip{display:none}
+#chatSave,#chatTs{margin-top:4px;font:inherit;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:3px 8px;cursor:pointer}
 #chatComplete{margin-top:6px;background:#fff;border:2px solid #000;border-radius:6px;font-weight:bold}
 #chatComplete div{padding:3px 8px;white-space:pre}
 #chatComplete div[aria-selected=true]{background:#000;color:#fff}
@@ -314,7 +317,7 @@ __I18N__
 <div id="tilesInfo" class="alone" hidden></div>
 <div id="fade"></div>
 <div id="modal" hidden><div><span id="modalText"></span><br><button class="ok" id="modalYes" data-i18n="page.modal.yes">Oui</button><button id="modalNo" data-i18n="page.modal.no">Annuler</button></div></div>
-<div id="chat" hidden><div id="chatMentions" hidden><span id="mentCount"></span> <button id="mentGo" type="button" data-i18n="page.chat.mentions.go">Aller au premier</button></div><button id="chatOlder" type="button" hidden data-i18n="page.chat.older">Messages plus anciens</button><div id="chatLog"></div><div id="chatHelp"></div><button id="chatSave" type="button" data-i18n-title="page.chat.save.title" title="Enregistre dans un fichier texte les messages vus depuis ton arrivée" data-i18n="page.chat.save">Enregistrer le chat</button><div id="chatComplete" role="listbox" aria-label="Pseudos" data-i18n-aria="page.chat.names" hidden></div><input id="chatInput" maxlength="200" placeholder="Message : Entrée pour envoyer (reste ouvert), Échap pour fermer" data-i18n-ph="page.chat.placeholder" hidden></div>
+<div id="chat" hidden><div id="chatGrip" role="separator" aria-orientation="horizontal" data-i18n-title="page.chat.grip" title="Glisser pour agrandir le chat ; double-clic : taille d'origine">◤</div><div id="chatMentions" hidden><span id="mentCount"></span> <button id="mentGo" type="button" data-i18n="page.chat.mentions.go">Aller au premier</button></div><button id="chatOlder" type="button" hidden data-i18n="page.chat.older">Messages plus anciens</button><div id="chatLog"></div><div id="chatHelp"></div><button id="chatTs" type="button" aria-pressed="false" data-i18n-title="page.chat.ts.title" title="Affiche l'heure devant chaque message (au survol d'un message : la date complète)" data-i18n="page.chat.ts">Heures</button> <button id="chatSave" type="button" data-i18n-title="page.chat.save.title" title="Enregistre dans un fichier texte les messages vus depuis ton arrivée" data-i18n="page.chat.save">Enregistrer le chat</button><div id="chatComplete" role="listbox" aria-label="Pseudos" data-i18n-aria="page.chat.names" hidden></div><input id="chatInput" maxlength="200" placeholder="Message : Entrée pour envoyer (reste ouvert), Échap pour fermer" data-i18n-ph="page.chat.placeholder" hidden></div>
 <div id="presence" hidden><span data-i18n="page.presence.label">Pseudo : </span><input id="presenceName" maxlength="24" placeholder="Visiteur" data-i18n-ph="page.visitor"><div id="presenceStatus"></div></div>
 <a id="credit" href="https://github.com/Klaatou/Web_3d" target="_blank" rel="noopener" data-i18n-aria="common.credit.tip"><img src="__CREDIT_ICON__" alt="" width="32" height="32"><span id="creditTip" role="tooltip" data-i18n="common.credit.tip">Réalisé avec Web_3d : voir le projet sur GitHub</span></a>
 <div id="dock"><div id="hudL"><div id="walkHint" hidden><button type="button" id="helpHead" class="fold" aria-expanded="true">▾ Aide</button><div id="helpBody"></div></div><div id="stateInfo" hidden><button type="button" id="stateHead" class="fold" aria-expanded="true">▾ État</button><div id="stateBody"></div></div><div id="spawnInfo" hidden><button type="button" id="spawnHead" class="fold" aria-expanded="true">▾ Arrivées</button><div id="spawnBody"></div></div><div id="soundInfo" hidden><button type="button" id="soundHead" class="fold" aria-expanded="true">&#9662; Son</button><div id="soundBody"></div></div></div>
@@ -2286,8 +2289,16 @@ if (C.presenceUrl && C.walk && C.chat) {
     olderWait = setTimeout(() => { olderWait = 0; olderOK = false; render(); }, 4000);
   };
   chatTrim = () => { while (msgs.length > Math.max(VIS.histMax, ext)) msgs.shift(); render(); };
+  // 1.14.23 : heure de chaque message (donnee par le serveur ; a defaut l'heure d'arrivee ici) : bulle au survol (date complete) + affichage devant la ligne par le bouton « Heures » (CSS ::before : le texte copie ne change pas)
+  const stampEl = (el, sec) => {
+    const d = Number.isFinite(sec) && sec > 0 ? new Date(sec * 1000) : new Date(), t = new Date();
+    const hm = p2(d.getHours()) + ':' + p2(d.getMinutes());
+    el.dataset.h = d.toDateString() === t.toDateString() ? hm : p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ' ' + hm;
+    el.title = fmtDate(d);
+    return el;
+  };
   const mkMsgEl = (m, hit) => {
-    const el = document.createElement('div');
+    const el = stampEl(document.createElement('div'), m.ts);
     if (hit && VIS.bold) { el.style.fontWeight = 'bold'; el.appendChild(document.createTextNode('@ ')); el.dataset.cite = '1'; }
     const b = document.createElement('b'); b.textContent = m.name + ' : '; el.appendChild(b); el.appendChild(document.createTextNode(m.text));
     if (m.id && !m.self) { b.dataset.pid = m.id; b.title = tr('page.mp.click'); b.onclick = () => { const p = [peerById(m.id), ...peersNow()].find(x => x && x.name === m.name); if (p) mpOpen(p); else toast(tr('page.mp.err.gone', m.name)); }; }   // 1.12.31 : un message de l'historique rejoue garde l'ancien id du visiteur : on retrouve alors le visiteur par son pseudo   // 1.12.30 : clic sur un pseudo = message prive
@@ -2325,7 +2336,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   viewer.onBlinkEnd = () => { for (const e of blinkEls) e.style.visibility = ''; blinkEls.clear(); };
   viewer.onChat = m => {
     let el;
-    if (m.system) { el = document.createElement('div'); el.className = 'sys'; el.textContent = m.text; }
+    if (m.system) { el = stampEl(document.createElement('div')); el.className = 'sys'; el.textContent = m.text; }
     else {
       const hit = !m.self && !m.history && cites(m.text);
       el = mkMsgEl(m, hit);
@@ -2342,6 +2353,20 @@ if (C.presenceUrl && C.walk && C.chat) {
   // enregistrement du chat : fichier texte UTF-8 (avec BOM, lisible dans le Bloc-notes), heure locale, nom, texte ; tout reste dans le navigateur
   const p2 = n => String(n).padStart(2, '0');
   const fmtDate = d => p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+  {
+    // bouton « Heures » (retenu sur l'appareil) et poignee d'agrandissement du bloc (largeur vers la gauche, hauteur du journal vers le haut ; double-clic : taille d'origine)
+    const tsBtn = document.getElementById('chatTs'), grip = document.getElementById('chatGrip'), TS_KEY = 'web3d.chat.ts', SZ_KEY = 'web3d.chat.size';
+    const setTs = v => { log.classList.toggle('ts', v); tsBtn.setAttribute('aria-pressed', v ? 'true' : 'false'); tsBtn.style.fontWeight = v ? 'bold' : ''; try { localStorage.setItem(TS_KEY, v ? '1' : '0'); } catch (e) {} };
+    let on = false; try { on = localStorage.getItem(TS_KEY) === '1'; } catch (e) {}
+    setTs(on); tsBtn.onclick = () => { setTs(!log.classList.contains('ts')); };
+    const size = (w, h) => { if (w) chat.style.setProperty('--cw', w + 'px'); else chat.style.removeProperty('--cw'); if (h) chat.style.setProperty('--ch', h + 'px'); else chat.style.removeProperty('--ch'); };
+    try { const z = JSON.parse(localStorage.getItem(SZ_KEY) || 'null'); if (z && z.w && z.h) size(Math.min(z.w, innerWidth - 24), Math.min(z.h, innerHeight - 160)); } catch (e) {}
+    let g = null;
+    grip.onpointerdown = e => { g = { x: e.clientX, y: e.clientY, w: chat.getBoundingClientRect().width, h: log.getBoundingClientRect().height }; try { grip.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); e.stopPropagation(); };
+    grip.onpointermove = e => { if (!g) return; size(Math.round(Math.max(240, Math.min(innerWidth - 24, g.w + g.x - e.clientX))), Math.round(Math.max(100, Math.min(innerHeight - 160, g.h + g.y - e.clientY)))); render(); };
+    grip.onpointerup = grip.onpointercancel = () => { if (!g) return; g = null; try { localStorage.setItem(SZ_KEY, JSON.stringify({ w: Math.round(chat.getBoundingClientRect().width), h: Math.round(log.getBoundingClientRect().height) })); } catch (e) {} };
+    grip.ondblclick = () => { size(0, 0); try { localStorage.removeItem(SZ_KEY); } catch (e) {} };
+  }
   saveBtn.onclick = () => {
     const now = new Date();
     const lines = [tr('page.chat.file.head', C.room || '', fmtDate(now)), tr('page.chat.file.note'), '']
