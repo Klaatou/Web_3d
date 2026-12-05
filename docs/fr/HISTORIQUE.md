@@ -457,6 +457,8 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 05/12/2026 |  | après 1.14.0 | Lot 1.14.38 : documents en retard : historiques, manuel § 7.45 et § 7.67 (lots 1.14.24 à 1.14.30) |
 | 05/12/2026 |  | 1.15.0 | Publication 1.15.0 : `VERSION` 1.15.0 ; `CHANGELOG.fr.md` et `CHANGELOG.md` ; réunit les lots 1.14.1 à 1.14.38 (formes d'avatar, playlist commune et live du DJ, cartouche « Qualité » et fusion des éléments, heures du chat, voix affinée, `--copyright`, modèle de menace) ; titre du manuel, vue d'ensemble |
 | 05/12/2026 |  | 1.15.1 | Lot 1.15.1 : test `voix_proches` remis au vert (texte « voix inconnue » du lot 1.14.32), tests seulement |
+| 05/12/2026 |  | 1.15.2 | Lot 1.15.2 : tests `chat_heures` (attente du calque `#fade`) et `fusion` (liste des objets dessinés en cas d'échec), tests seulement |
+| 05/12/2026 |  | 1.15.3 | Lot 1.15.3 : test `fusion`, relevé de chaque appel de dessin dans le même rendu que le compteur (diagnostic), tests seulement |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

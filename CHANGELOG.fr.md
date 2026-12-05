@@ -6,6 +6,22 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 05/12/2026 : diagnostic de `fusion`, suite (lot 1.15.3)
+
+- **Constat** : lancé chez Klaatou après le lot 1.15.2, `fusion` échoue (« on retrouve 43 appels » : 39) et les deux listes de différences sont vides : les mêmes objets sont dessinés avant et après avoir défait la fusion. Le relevé par `onBeforeRender` ne voyait que 41 des 43 appels, et deux mesures prises à deux rendus différents ne suffisent pas.
+- **Changement** (test seulement) : le test relève chaque vrai appel de dessin en enveloppant `renderBufferDirect` du moteur pendant un rendu (nom de l'objet, type de matière, groupe), **dans le même rendu que le compteur d'appels**. En cas d'échec il imprime les appels et la liste au départ et après, puis les appels du départ qui manquent ou qui s'ajoutent. Aucune cause n'est encore connue : ce lot ne corrige rien.
+- **Essayé ici** : `fusion` (passe), la liste compte autant d'éléments que d'appels, et un essai où un objet est caché à la main imprime bien son nom ; `dist_a_jour`, `verif_trad` à 0 erreur ; patch lancé deux fois (la seconde refuse sans rien changer), Python 3.11. Aucun code de la page ni `dist\` ne change. Non essayé : Windows, Edge.
+- **Fichiers** : `tests/fusion.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG.
+
+### 05/12/2026 : `chat_heures` (calque `#fade`) et diagnostic de `fusion` (lot 1.15.2)
+
+- **Constat** (CI, job 99, 170 tests) : deux tests rouges de plus que le job 98, `chat_heures` et `fusion`, sans changement de code entre les deux jobs.
+- **`chat_heures`** : le calque noir `#fade` (`src/template.html`, plein écran, `pointer-events: auto` tant qu'il porte la classe `on`) couvre la page un instant au chargement. Le test saisissait la poignée du chat à la souris juste après un rechargement : le clic tombait sur `#fade` et la taille n'était ni changée ni retenue. Reproduit ici 2 fois sur 4, avec `document.elementFromPoint` qui répondait `fade`. Le test attend maintenant que `#fade` n'ait plus la classe `on` avant de saisir la poignée ; la page ne change pas.
+- **`fusion`** : « défaire la fusion à chaud » a compté 39 appels de dessin au lieu de 43, une seule fois sur deux jobs ; le test passe ici 11 fois sur 11, même à six exécutions en parallèle. **Cause non trouvée, aucun correctif.** Le test relève maintenant la liste des objets réellement dessinés (nom et nombre de sommets, par `onBeforeRender`) au départ et après avoir défait la fusion (la liste compte 41 objets pour 43 appels : deux appels échappent à `onBeforeRender`, non identifiés), et, en cas d'échec, imprime ceux qui manquent ou qui s'ajoutent : le prochain échec dira lesquels.
+- **Essayé ici** : `chat_heures` (8 passages sur 8 ; l'ancien test échouait 2 fois sur 4), `fusion`, `zone_cast`, `dist_a_jour`, `verif_trad` à 0 erreur ; patch lancé deux fois (la seconde refuse sans rien changer), Python 3.11. Aucun code de la page ni `dist\` ne change. Non essayé : Windows, Edge.
+- **Reste à faire** : les autres tests qui cliquent à la souris, aux coordonnées, juste après un chargement peuvent avoir le même défaut ; je ne les ai pas relus un par un.
+- **Fichiers** : `tests/chat_heures.py`, `tests/fusion.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG.
+
 ### 05/12/2026 : `voix_proches` remis au vert (lot 1.15.1)
 
 - **Constat** (CI, jobs 98 et 99, 170 tests) : `voix_proches` rouge ; le journal dit `Ben — voice unknown (your voice is off)` alors que le test attendait « voix inactive ».

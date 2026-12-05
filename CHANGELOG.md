@@ -6,6 +6,22 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 05/12/2026: `fusion` diagnostic, continued (batch 1.15.3)
+
+- **Finding**: run at Klaatou's after batch 1.15.2, `fusion` fails ("we get 43 calls back": 39) and both difference lists are empty: the same objects are drawn before and after undoing the merge. The `onBeforeRender` record only saw 41 of the 43 calls, and two measures taken at two different renders are not enough.
+- **Change** (test only): the test records every real draw call by wrapping the engine's `renderBufferDirect` during a render (object name, material type, group), **in the same render as the call counter**. On failure it prints the calls and the list at the start and after, then the calls from the start that are missing or added. No cause is known yet: this batch fixes nothing.
+- **Tried here**: `fusion` (passes), the list has as many items as calls, and a trial where an object is hidden by hand does print its name; `dist_a_jour`, `verif_trad` at 0 errors; patch run twice (the second refuses without changing anything), Python 3.11. No page code and no `dist\` change. Not tried: Windows, Edge.
+- **Files**: `tests/fusion.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG.
+
+### 05/12/2026: `chat_heures` (`#fade` layer) and `fusion` diagnostic (batch 1.15.2)
+
+- **Finding** (CI, job 99, 170 tests): two more red tests than job 98, `chat_heures` and `fusion`, with no code change between the two jobs.
+- **`chat_heures`**: the black `#fade` layer (`src/template.html`, full screen, `pointer-events: auto` while it has the `on` class) covers the page for a moment at load. The test grabbed the chat handle with the mouse right after a reload: the click landed on `#fade` and the size was neither changed nor kept. Reproduced here 2 times out of 4, with `document.elementFromPoint` answering `fade`. The test now waits until `#fade` no longer has the `on` class before grabbing the handle; the page does not change.
+- **`fusion`**: "undo the merge live" counted 39 draw calls instead of 43, once in two jobs; the test passes here 11 times out of 11, even with six runs in parallel. **Cause not found, no fix.** The test now records the list of objects actually drawn (name and vertex count, through `onBeforeRender`) at the start and after undoing the merge (the list has 41 objects for 43 calls: two calls escape `onBeforeRender`, not identified) and, on failure, prints those that are missing or added: the next failure will say which.
+- **Tried here**: `chat_heures` (8 passes out of 8; the old test failed 2 times out of 4), `fusion`, `zone_cast`, `dist_a_jour`, `verif_trad` at 0 errors; patch run twice (the second refuses without changing anything), Python 3.11. No page code and no `dist\` change. Not tried: Windows, Edge.
+- **Still to do**: the other tests that click the mouse at coordinates right after a load may have the same defect; I did not read them one by one.
+- **Files**: `tests/chat_heures.py`, `tests/fusion.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG.
+
 ### 05/12/2026: `voix_proches` back to green (batch 1.15.1)
 
 - **Finding** (CI, jobs 98 and 99, 170 tests): `voix_proches` red; the log says `Ben — voice unknown (your voice is off)` while the test expected "voix inactive".
