@@ -721,7 +721,8 @@ async def main():
 
         # ================= 8. chat, pseudo cité, complétion, enregistrement, couleur (navigateur + vrai serveur) =================
         print("--- 8. chat persistant, enregistré, pseudo cité, complétion, couleur")
-        pchat, cport = lancer_presence("--chat-burst", "100", "--chat-gap", "0.1")
+        # 1.15.4 : --idle-walk 0 : sans cela le serveur met en sourdine apres 3 min sans position les cinq clients de la completion (ils n'envoient que hello) et les fait partir de la liste
+        pchat, cport = lancer_presence("--chat-burst", "100", "--chat-gap", "0.1", "--idle-walk", "0")
         html("-o", site / "Chat.html", "--shared-shell", "--tiles", TJ, "--zones", tmp / "zl.json", "--presence-url", f"ws://127.0.0.1:{cport}", "--chat", "--room", "salon33")
         proc2, port2 = serveur(site)
         base2 = f"http://127.0.0.1:{port2}/index.html?region="

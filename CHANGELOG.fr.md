@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 05/12/2026 : `v33` : les cinq visiteurs de la complétion ne doivent pas devenir muets (lot 1.15.4)
+
+- **Constat** (CI, job 100, commit du lot 1.15.1) : `v33` échoue à « @Bo : liste de 3 pseudos (Bob, Bobby, Boris) » : la liste ne contient que Bob, et `getPresence().peers` ne donne que `['Bob']`. Ce test avait passé aux jobs 98 et 99 ; rien de ce lot n'y touche.
+- **Cause** (`src/presence_server.py`, `idle_walker`, réglage `--idle-walk`, 3 minutes par défaut) : un promeneur sans position depuis 3 minutes devient muet et le serveur diffuse `leave` ; `walk0` démarre à la connexion. Le test connecte Bobby, Boris, Carl, Cora et Dan par un simple `hello` (aucune position) puis fait 3 minutes d'autres vérifications avant la complétion : sur une machine lente, les cinq sont retirés de la liste de Alice, et il ne reste que Bob, une vraie page qui envoie sa position. Reproduit ici à l'identique avec `--idle-walk 0.1` (même message, `['Bob']`) ; le test entier dure 3 min 46 s ici.
+- **Correctif** (test seulement) : le serveur de cette section est lancé avec `--idle-walk 0`. Aucune autre vérification de `v33` ne dépend de la mise en sourdine (elle a ses propres tests, `promeneur_muet`). Ici `v33` passe en entier (4 min 19 s).
+- **Essayé ici** : `v33` complet avec le correctif, et l'échec reproduit sans lui ; `verif_trad` à 0 erreur ; patch lancé deux fois (la seconde refuse sans rien changer), Python 3.11. Aucun code de la page ni `dist\` ne change. Non essayé : Windows, Edge.
+- **Reste à faire** : d'autres tests connectent des clients qui n'envoient que `hello` (une trentaine de fichiers) ; seuls ceux qui durent plus de 3 minutes sont exposés ; je ne les ai pas relus un par un.
+- **Fichiers** : `tests/v33.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG.
+
 ### 05/12/2026 : diagnostic de `fusion`, suite (lot 1.15.3)
 
 - **Constat** : lancé chez Klaatou après le lot 1.15.2, `fusion` échoue (« on retrouve 43 appels » : 39) et les deux listes de différences sont vides : les mêmes objets sont dessinés avant et après avoir défait la fusion. Le relevé par `onBeforeRender` ne voyait que 41 des 43 appels, et deux mesures prises à deux rendus différents ne suffisent pas.

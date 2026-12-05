@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 05/12/2026: `v33`: the five completion visitors must not go silent (batch 1.15.4)
+
+- **Finding** (CI, job 100, commit of batch 1.15.1): `v33` fails at "@Bo: list of 3 nicknames (Bob, Bobby, Boris)": the list only has Bob, and `getPresence().peers` gives only `['Bob']`. This test had passed in jobs 98 and 99; nothing in that batch touches it.
+- **Cause** (`src/presence_server.py`, `idle_walker`, `--idle-walk` setting, 3 minutes by default): a walker with no position for 3 minutes goes silent and the server broadcasts `leave`; `walk0` starts at connection. The test connects Bobby, Boris, Carl, Cora and Dan with a bare `hello` (no position) then spends 3 minutes on other checks before the completion: on a slow machine the five are removed from Alice's list, leaving only Bob, a real page that sends its position. Reproduced here identically with `--idle-walk 0.1` (same message, `['Bob']`); the whole test takes 3 min 46 s here.
+- **Fix** (test only): the server of this section is started with `--idle-walk 0`. No other check in `v33` depends on going silent (it has its own tests, `promeneur_muet`). Here `v33` passes in full (4 min 19 s).
+- **Tried here**: full `v33` with the fix, and the failure reproduced without it; `verif_trad` at 0 errors; patch run twice (the second refuses without changing anything), Python 3.11. No page code and no `dist\` change. Not tried: Windows, Edge.
+- **Still to do**: other tests connect clients that only send `hello` (about thirty files); only those lasting more than 3 minutes are exposed; I did not read them one by one.
+- **Files**: `tests/v33.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG.
+
 ### 05/12/2026: `fusion` diagnostic, continued (batch 1.15.3)
 
 - **Finding**: run at Klaatou's after batch 1.15.2, `fusion` fails ("we get 43 calls back": 39) and both difference lists are empty: the same objects are drawn before and after undoing the merge. The `onBeforeRender` record only saw 41 of the 43 calls, and two measures taken at two different renders are not enough.

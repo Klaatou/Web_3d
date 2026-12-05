@@ -459,6 +459,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 05/12/2026 |  | 1.15.1 | Lot 1.15.1 : test `voix_proches` remis au vert (texte « voix inconnue » du lot 1.14.32), tests seulement |
 | 05/12/2026 |  | 1.15.2 | Lot 1.15.2 : tests `chat_heures` (attente du calque `#fade`) et `fusion` (liste des objets dessinés en cas d'échec), tests seulement |
 | 05/12/2026 |  | 1.15.3 | Lot 1.15.3 : test `fusion`, relevé de chaque appel de dessin dans le même rendu que le compteur (diagnostic), tests seulement |
+| 05/12/2026 |  | 1.15.4 | Lot 1.15.4 : test `v33`, serveur de la complétion lancé avec `--idle-walk 0` (les clients qui n'envoient que `hello` devenaient muets après 3 minutes), tests seulement |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

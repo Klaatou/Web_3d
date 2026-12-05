@@ -459,6 +459,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 05/12/2026 |  | 1.15.1 | Batch 1.15.1: `voix_proches` test back to green ("voice unknown" text of batch 1.14.32), tests only |
 | 05/12/2026 |  | 1.15.2 | Batch 1.15.2: `chat_heures` (waits for the `#fade` layer) and `fusion` (list of drawn objects on failure) tests, tests only |
 | 05/12/2026 |  | 1.15.3 | Batch 1.15.3: `fusion` test, record of every draw call in the same render as the counter (diagnostic), tests only |
+| 05/12/2026 |  | 1.15.4 | Batch 1.15.4: `v33` test, completion server started with `--idle-walk 0` (clients that only send `hello` went silent after 3 minutes), tests only |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`
