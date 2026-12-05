@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: "Spotlights" checkbox of the Quality box (batch 1.15.9)
+
+- **Finding** (Klaatou): the spotlights of the `light` zone did not show; cause: "Light rendering" was on, and it switched them off (batch 1.15.8). Edge is deliberately left in software rendering, so the page often ends up in light rendering.
+- **Done** (`src/template.html`): a new `spots` setting in the light-rendering state (`LIGHT.st`), remembered per region in the browser with the others. Default: on outside light rendering, **off in light rendering** (as before); the **"Spotlights"** checkbox of the Quality box turns them on or off in both cases. Ticking or unticking "Light rendering" (or the preset button) puts the checkbox back to the default of the chosen mode. The checkbox exists only if the region has at least one `light` zone (`viewer.lightCount()`, `src/core.js`): a region without spotlights sees the same box as before.
+- **Tried here** (Chromium, software rendering): `tests/zone_light.py` (checkbox present only with spotlights, unticked and spotlights at 0 in light rendering, ticked: on, unticked: off, value kept after a reload, light-rendering toggle). **Not tried here**: Edge without graphics acceleration, Windows, frame-rate cost on a small laptop.
+- **Still to update**: documents (`REFERENCE_JSON.md`, manual, translations); placing spotlights in the viewer; spotlight movement.
+
 ### 05/12/2026: `light` zone (spotlight) and `ambient` setting (batch 1.15.8)
 
 - **Request from Klaatou**: place spotlights in a region (step 1: fixed spotlights; moving spotlights and drivable vehicles come next).

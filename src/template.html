@@ -362,8 +362,8 @@ if (KEYH && !uidStored) { try { localStorage.setItem('glb2html_uid', KEYH); uidS
 // --light : la page s'ouvre en mode léger tant que le visiteur n'a rien choisi. L'anticrénelage est fixé à la création du contexte WebGL.
 const LIGHT = (() => {
   const key = 'glb2html_light_' + (C.room || 'x'), radius = Number(C.tileRadius) > 0 ? Number(C.tileRadius) : 150;
-  const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true, merge: !!C.mergeStatic };
-  const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false, merge: true };
+  const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true, merge: !!C.mergeStatic, spots: true };
+  const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false, merge: true, spots: false };   // 1.15.9 : spots : projecteurs (zones light) ; eteints par defaut en rendu leger, mais le visiteur peut les rallumer (cartouche Qualite)
   const base = () => Object.assign({}, C.light ? preset : normal), st = base();
   let asked = false;
   try {
@@ -376,13 +376,14 @@ const LIGHT = (() => {
       if (Number.isFinite(s.radius)) st.radius = Math.min(5000, Math.max(10, s.radius));
       if (typeof s.aa === 'boolean') st.aa = s.aa;
       if (typeof s.merge === 'boolean') st.merge = s.merge;
+      if (typeof s.spots === 'boolean') st.spots = s.spots;
       asked = !!s.asked;
     }
   } catch (e) {}
   const store = v => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} };
   return { key, normal, preset, base, st, store, get asked() { return asked; }, set asked(v) { asked = !!v; },
     save() { asked = true; store(Object.assign({ asked: true }, st)); },
-    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: !st.on }; } };   // 1.15.8 : spots : projecteurs (zones light) coupes en rendu leger
+    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: st.spots }; } };   // 1.15.8 : spots : projecteurs (zones light) ; 1.15.9 : reglage propre (case du cartouche Qualite), eteint par defaut en rendu leger
 })();
 Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
 const viewer = createViewer(document.getElementById('view'), C, loader);
@@ -1216,6 +1217,12 @@ if (C.panel !== false) {
     const row = (id, text, tip) => { const cb = mk('input', { type: 'checkbox', id }), l = mk('label', { className: 'qrow' }); l.dataset.tip = tip; cb.setAttribute('aria-label', text + '. ' + tip); l.append(cb, mk('span', { textContent: text })); qp.append(l); return cb; };
     const qR = row('qualRetina', tr('page.q.retina'), tr('page.q.retina.tip')), qL = row('qualLight', tr('page.q.light'), tr('page.q.light.tip')), qM = row('qualMerge', tr('page.q.merge'), tr('page.q.merge.tip'));
     if (C.tiles) qM.parentNode.hidden = true;   // la fusion ne s'applique pas aux régions en tuiles
+    let qS = null;   // 1.15.9 : case « Projecteurs » : creee au premier passage ou la region a des zones light (elles peuvent arriver apres le cartouche), masquee s'il n'en reste plus
+    const spotsSync = () => {
+      const n = viewer.lightCount();
+      if (n > 0 && !qS) { qS = row('qualSpots', tr('page.q.spots'), tr('page.q.spots.tip')); qp.insertBefore(qS.parentNode, live); qS.checked = LIGHT.st.spots; qS.onchange = () => lightApply({ spots: qS.checked }); }
+      if (qS) qS.parentNode.hidden = n === 0;
+    };
     const live = mk('small', { id: 'qualLive' }); qp.append(live);
     // dans Réglages : la fusion (3e réglage du cartouche) et la case qui montre / cache le cartouche (état gardé par le navigateur du visiteur)
     const QH = 'glb2html_qualhide_' + (C.room || 'x');
@@ -1226,6 +1233,7 @@ if (C.panel !== false) {
     const vis = on => { q.hidden = !on; cbOQ.checked = on; try { localStorage.setItem(QH, on ? '0' : '1'); } catch (e) {} };
     const show = open => { qp.hidden = !open; qb.setAttribute('aria-expanded', open ? 'true' : 'false'); qb.textContent = (open ? '\u25be ' : '\u25b8 ') + tr('page.q.title'); if (open) tick(); };
     const tick = () => {
+      spotsSync();
       if (qp.hidden || document.hidden) return;
       const s = viewer.renderStats(), k = Math.round(s.tri / 1000);
       const t = s.rate > 0 ? tr('page.q.live', s.calls, k, Math.round(s.rate * 10) / 10) : tr('page.q.live.idle', s.calls, k), j = t.lastIndexOf(' \u00b7 ');
@@ -1238,7 +1246,7 @@ if (C.panel !== false) {
     qR.onchange = () => { st.retina = qR.checked; apply(); setTimeout(tick, 400); };
     qL.onchange = () => { lightToggle(qL.checked); setTimeout(tick, 400); };
     qM.onchange = () => { lightApply({ merge: qM.checked }); setTimeout(tick, 400); };
-    qualSync = () => { qR.checked = st.retina; qL.checked = LIGHT.st.on; qM.checked = LIGHT.st.merge; cbOM.checked = LIGHT.st.merge; };
+    qualSync = () => { qR.checked = st.retina; qL.checked = LIGHT.st.on; qM.checked = LIGHT.st.merge; cbOM.checked = LIGHT.st.merge; spotsSync(); if (qS) qS.checked = LIGHT.st.spots; };
     let hid = false; try { hid = localStorage.getItem(QH) === '1'; } catch (e) {}
     q.append(qb, qp); qp.append(bQx); q.hidden = hid; cbOQ.checked = !hid; document.getElementById('opts').insertBefore(q, document.getElementById('optsPanel'));
     qualSync(); show(!seen); setInterval(tick, 1000);

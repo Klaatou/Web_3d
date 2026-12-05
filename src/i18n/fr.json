@@ -470,6 +470,8 @@
  "page.q.light.tip": "Résolution divisée par deux, 15 images par seconde au plus, éléments fusionnés. Allège beaucoup un vieil ordinateur (l'anticrénelage change au prochain chargement).",
  "page.q.merge": "Fusion des éléments",
  "page.q.merge.tip": "Regroupe les éléments opaques de même matériau pour réduire le nombre d'appels de dessin. L'image, les clics et les collisions restent les mêmes.",
+ "page.q.spots": "Projecteurs",
+ "page.q.spots.tip": "Allume les projecteurs de la région (quatre au plus, les plus proches de vous). Éteints par défaut en rendu léger : chacun alourdit chaque image.",
  "page.q.live": "{0} appels de dessin · {1} k triangles · {2} images/s",
  "page.q.live.idle": "{0} appels de dessin · {1} k triangles · image fixe",
  "page.opt.light.fine": "Réglages fins…",

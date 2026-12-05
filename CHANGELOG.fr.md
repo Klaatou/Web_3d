@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : case « Projecteurs » du cartouche Qualité (lot 1.15.9)
+
+- **Constat** (Klaatou) : les projecteurs de la zone `light` n'apparaissaient pas ; cause : « Rendu léger » était actif, et il les coupait (lot 1.15.8). Edge est laissé en rendu logiciel volontairement : la page se met souvent en rendu léger.
+- **Fait** (`src/template.html`) : nouveau réglage `spots` dans l'état du rendu léger (`LIGHT.st`), retenu par région dans le navigateur avec les autres. Défaut : allumé hors rendu léger, **éteint en rendu léger** (comme avant) ; la case **« Projecteurs »** du cartouche Qualité permet de les allumer ou de les éteindre dans les deux cas. Cocher ou décocher « Rendu léger » (ou le bouton de préréglage) remet la case à la valeur par défaut du mode choisi. La case n'existe que si la région a au moins une zone `light` (`viewer.lightCount()`, `src/core.js`) : une région sans projecteur voit le même cartouche qu'avant.
+- **Essayé ici** (Chromium, rendu logiciel) : `tests/zone_light.py` (case présente seulement avec des projecteurs, décochée et projecteurs à 0 en rendu léger, cochée : allumés, décochée : éteints, valeur retenue après rechargement, bascule du rendu léger). **Non essayé ici** : Edge sans accélération graphique, Windows, coût en images par seconde sur un petit portable.
+- **Reste à mettre à jour** : documents (`REFERENCE_JSON.md`, manuel, traductions) ; pose des projecteurs dans le viewer ; mouvement des projecteurs.
+
 ### 05/12/2026 : zone `light` (projecteur) et réglage `ambient` (lot 1.15.8)
 
 - **Demande de Klaatou** : poser des projecteurs dans une région (étape 1 : projecteurs fixes ; le déplacement des projecteurs et les véhicules viennent ensuite).

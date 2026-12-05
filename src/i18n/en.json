@@ -470,6 +470,8 @@
  "page.q.light.tip": "Half resolution, at most 15 frames per second, elements merged. Greatly lightens an old computer (antialiasing changes at the next load).",
  "page.q.merge": "Merge elements",
  "page.q.merge.tip": "Groups opaque elements with the same material to reduce the number of draw calls. The image, clicks and collisions stay the same.",
+ "page.q.spots": "Spotlights",
+ "page.q.spots.tip": "Turns on the region's spotlights (four at most, the nearest to you). Off by default in light rendering: each one makes every frame heavier.",
  "page.q.live": "{0} draw calls · {1} k triangles · {2} frames/s",
  "page.q.live.idle": "{0} draw calls · {1} k triangles · still image",
  "page.opt.light.fine": "Fine settings…",
