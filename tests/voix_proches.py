@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Test 1.13.62 : la fenetre Voix liste les visiteurs a portee, meme sans lien de voix (vrai presence_server.py, vraie page, deux Chromium avec micro simule).
 Avant : « Visiteurs proches » ne montrait que les liens de voix : a cote d'un avatar dont la voix n'etait pas active, la fenetre disait « Personne a portee (30 m) ».
-Verifie : a portee sans voix : le nom du visiteur avec « voix inactive » (voiceInfo().near, fenetre) et jamais « Personne a portee » ; au-dela de 30 m : « Personne a portee » ;
-les deux ont la voix : un lien (peers), plus de ligne « voix inactive » ; je coupe ma voix : le visiteur redevient « voix inactive » ; un visiteur ignore n'est pas liste.
+Verifie : a portee, ma voix coupee : le nom du visiteur avec « voix inconnue » (lot 1.14.32 ; voiceInfo().near, fenetre) et jamais « Personne a portee » ; au-dela de 30 m : « Personne a portee » ;
+ma voix ouverte, le visiteur sans lien : « voix inactive » ; les deux ont la voix : un lien (peers), plus de ligne ; je coupe ma voix : le visiteur reste a portee, sans lien ; un visiteur ignore n'est pas liste.
 Lancer : python tests/voix_proches.py (apres python build.py)
 """
 import re
@@ -51,11 +51,11 @@ async def main():
             rapport(await near(a) == ["Ben"], "voiceInfo().near : Ben, sans lien de voix", await a.ev(V + "voiceInfo()"))
             await a.attendre("/Ben/.test(" + WIN + ")", 8)
             w = await a.ev(WIN)
-            rapport("Ben" in w and re.search("voix inactive|voice inactive", w) and not re.search("Personne|Nobody", w), "la fenetre dit « Ben — voix inactive », pas « Personne a portee »", await a.ev(WIN))
+            rapport("Ben" in w and re.search("voix inconnue|voice unknown", w) and not re.search("Personne|Nobody", w), "la fenetre dit « Ben — voix inconnue » (ma voix est coupee), pas « Personne a portee »", await a.ev(WIN))
 
             print("--- Ben active la voix, pas Ana : toujours inactive du cote d'Ana")
             await b.ev(V + "voiceStart(true)"); await a.pg.wait_for_timeout(2500)
-            rapport(await a.ev(V + "voiceInfo().peers.length") == 0 and await near(a) == ["Ben"], "pas de lien tant qu'Ana n'a pas la voix : Ben reste « voix inactive »", await a.ev(V + "voiceInfo()"))
+            rapport(await a.ev(V + "voiceInfo().peers.length") == 0 and await near(a) == ["Ben"], "pas de lien tant qu'Ana n'a pas la voix : Ben reste a portee, sans lien", await a.ev(V + "voiceInfo()"))
 
             print("--- les deux ont la voix : un lien, plus de ligne inactive")
             await a.ev(V + "voiceStart(true)")
@@ -64,9 +64,14 @@ async def main():
             rapport(await near(a) == [] and not re.search("voix inactive|voice inactive", await a.ev(WIN)), "lien etabli : Ben n'est plus liste comme inactif", await a.ev(V + "voiceInfo()"))
             await a.attendre("/Ben/.test(" + WIN + ")", 8)
 
-            print("--- Ana coupe sa voix : Ben redevient inactif")
+            print("--- ma voix ouverte, Ben sans voix : « voix inactive » (et plus « voix inconnue »)")
+            await b.ev(V + "voiceStop()"); await a.attendre("/(voix|voice) inactive/.test(" + WIN + ")", 15)
+            w = await a.ev(WIN)
+            rapport(re.search("Ben . (voix|voice) inactive", w) and not re.search("voix inconnue|voice unknown", w), "ma voix ouverte, pas de lien : « Ben — voix inactive »", w)
+
+            print("--- Ana coupe sa voix : Ben reste a portee, sans lien")
             await a.ev(V + "voiceStop()"); await a.attendre(V + "voiceInfo().near.length === 1", 15)
-            rapport(await near(a) == ["Ben"] and await a.ev(V + "voiceInfo().peers.length") == 0, "voix coupee : Ben redevient « voix inactive »", await a.ev(V + "voiceInfo()"))
+            rapport(await near(a) == ["Ben"] and await a.ev(V + "voiceInfo().peers.length") == 0, "voix coupee : Ben reste a portee, sans lien", await a.ev(V + "voiceInfo()"))
 
             print("--- eloigne : Personne a portee")
             await b.ev("window.__viewer.teleportTo([80, 15, 0], 0)")

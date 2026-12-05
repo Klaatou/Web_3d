@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 05/12/2026 : `voix_proches` remis au vert (lot 1.15.1)
+
+- **Constat** (CI, jobs 98 et 99, 170 tests) : `voix_proches` rouge ; le journal dit `Ben — voice unknown (your voice is off)` alors que le test attendait « voix inactive ».
+- **Cause** : mon lot 1.14.32 a voulu dire « voix inconnue » quand la voix de Klaatou est coupée (`src/template.html`, fenêtre Voix : `page.vc.st.idle` seulement si sa voix est ouverte, `page.vc.st.unknown` sinon) ; je n'avais pas relancé ce test. Le code de la page est juste, le test était périmé.
+- **Correctif** (test seulement) : la fenêtre doit dire « voix inconnue » quand la voix du visiteur local est coupée ; un contrôle nouveau vérifie « voix inactive » quand elle est ouverte et que l'autre visiteur n'a pas de lien de voix (texte `page.vc.st.idle`, qu'aucun test ne vérifiait plus).
+- **Essayé ici** : `voix_proches` et `voix_page` verts, `verif_trad` à 0 erreur ; patch lancé deux fois (la seconde refuse sans rien changer), Python 3.11. Aucun code de la page ni `dist\` ne changent. Non essayé : Windows, Edge, vraie voix.
+- **Fichiers** : `tests/voix_proches.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG.
+
 ## 1.15.0 (05/12/2026)
 
 ### 05/12/2026 : publication 1.15.0 : formes d'avatar, playlist commune et DJ en direct, cartouche « Qualité », heures du chat, voix affinée

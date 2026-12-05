@@ -456,6 +456,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 04/12/2026 |  | after 1.14.0 | Batch 1.14.37: documents of batches 1.14.34 to 1.14.36 (manual § 7.69, `PROCEDURES.md`, README) |
 | 05/12/2026 |  | after 1.14.0 | Batch 1.14.38: late documents: histories, manual § 7.45 and § 7.67 (batches 1.14.24 to 1.14.30) |
 | 05/12/2026 |  | 1.15.0 | Release 1.15.0: `VERSION` 1.15.0; `CHANGELOG.fr.md` and `CHANGELOG.md`; gathers the batches 1.14.1 to 1.14.38 (avatar shapes, shared playlist and DJ live, "Quality" box and merging of elements, chat times, refined voice, `--copyright`, threat model); manual title, overview |
+| 05/12/2026 |  | 1.15.1 | Batch 1.15.1: `voix_proches` test back to green ("voice unknown" text of batch 1.14.32), tests only |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

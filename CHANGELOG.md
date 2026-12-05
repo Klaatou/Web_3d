@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 05/12/2026: `voix_proches` back to green (batch 1.15.1)
+
+- **Finding** (CI, jobs 98 and 99, 170 tests): `voix_proches` red; the log says `Ben — voice unknown (your voice is off)` while the test expected "voix inactive".
+- **Cause**: my batch 1.14.32 made the Voice window say "voice unknown" when Klaatou's voice is off (`src/template.html`, Voice window: `page.vc.st.idle` only if his voice is open, `page.vc.st.unknown` otherwise); I had not re-run this test. The page code is right, the test was out of date.
+- **Fix** (test only): the window must say "voice unknown" when the local visitor's voice is off; a new check verifies "voice inactive" when it is open and the other visitor has no voice link (text `page.vc.st.idle`, which no test checked any more).
+- **Tried here**: `voix_proches` and `voix_page` green, `verif_trad` at 0 errors; patch run twice (the second refuses without changing anything), Python 3.11. No page code and no `dist\` change. Not tried: Windows, Edge, real voice.
+- **Files**: `tests/voix_proches.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG.
+
 ## 1.15.0 (05/12/2026)
 
 ### 05/12/2026: release 1.15.0: avatar shapes, shared playlist and live DJ, "Quality" box, chat times, refined voice
