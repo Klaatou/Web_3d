@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 05/12/2026: `light` zone (spotlight) and `ambient` setting (batch 1.15.8)
+
+- **Request from Klaatou**: place spotlights in a region (step 1: fixed spotlights; moving spotlights and drivable vehicles come next).
+- **`light` zone** (file format: `"light": true`, position `x`, `y`, `z` or `pos`): `color` (`#rrggbb`, default `#ffffff`), `intensity` (0.05 to 20, default 1), `range` (metres, 1 to 200, default 20), `angle` (cone half-angle in **degrees**, 5 to 89, default 35), `aim` (target point `[x, y, z]`, default: straight down). A default value is never written. A spotlight carries no action (message "cannot be combined") and has no `radius`, `cone` or `showName`. Python (`zone_in`, `zone_out`, `clean_zones`) and JavaScript (`zoneIn`, `zoneOut`, `cleanZone`) mirrors; internal keys `lcol`, `lint`, `lrng`, `lang`, `laim`.
+- **Rendering** (`src/core.js`, `lightsBuild`, `lightTick`): a **fixed** set of spotlights (`THREE.SpotLight`), as many as there are `light` zones with **at most 4**; three.js recompiles every material when the number of lights changes, so that number never changes after the zones are loaded. Every 250 ms the spotlights are reassigned to the zones nearest to the visitor; the others stay at intensity 0. Switched off by **Light rendering** (internal key `spots`). Physical intensity: `intensity` x 60 candelas, inverse-square falloff.
+- **`ambient`** (0 to 1, default 1: region unchanged): multiplies the base lighting (ambient, two suns, hemisphere). Option `--ambient`, `ambient` key of `NAME.config.json`, viewer row (carried to the seven places), `AMBIENT` constant of the exported script. A darker region makes the spotlights stand out.
+- **Viewer**: the `light` type is read, reread and rewritten without loss (type name in the zone list); **placing and editing a spotlight in the viewer is batch 1.15.9** (not yet).
+- **Tried here** (Chromium, software rendering): `tests/zone_light.py` (Python / JavaScript mirror, defaults, round trip, pixels with and without a spotlight, `ambient`, fixed number of spotlights, assignment to the nearest). **Not tried here**: Edge without graphics acceleration, Windows, a real graphics card, frame-rate cost on a small laptop.
+- **Still to update**: documents (`REFERENCE_JSON.md`, manual, translations): batch 1.15.10; spotlight movement: next batch.
+
 ### 05/12/2026: `chat_heures` and `mod_page` / `mod_rate`: waits (batch 1.15.7)
 
 - **Finding** (CI job 102): `chat_heures` (grip without effect, nothing stored) and `mod_page` ("with #mod: the button appears") red; the other 168 tests green.

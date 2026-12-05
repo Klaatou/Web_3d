@@ -419,10 +419,12 @@ function createViewer(container, cfg0, loader) {
   controls.maxPolarAngle = Math.PI / 2.05;
   controls.addEventListener('change', () => { dirty = true; });
 
-  scene.add(new THREE.AmbientLight(0xffffff, 1.2));
+  const ambL = new THREE.AmbientLight(0xffffff, 1.2); scene.add(ambL);
   const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(120, 200, 80); scene.add(sun);
   const sun2 = new THREE.DirectionalLight(0xffffff, 0.7); sun2.position.set(-80, 100, -120); scene.add(sun2);
   const hemi = new THREE.HemisphereLight(cfg.skyColor, 0xffe8b0, 0.8); scene.add(hemi);
+  // 1.15.8 : cfg.ambient (0 a 1, defaut 1) multiplie l'eclairage de base (ambiante, deux soleils, hemispherique) : une region plus sombre fait ressortir les projecteurs (zones light)
+  function ambientApply() { const k = Number(cfg.ambient), f = Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 1; ambL.intensity = 1.2 * f; sun.intensity = 1.8 * f; sun2.intensity = 0.7 * f; hemi.intensity = 0.8 * f; dirty = true; }
 
   function resize() {
     const w = container.clientWidth || innerWidth, h = container.clientHeight || innerHeight;
@@ -1122,6 +1124,7 @@ function createViewer(container, cfg0, loader) {
     if ('skyColor' in p) { scene.background.set(cfg.skyColor); scene.fog.color.set(cfg.skyColor); hemi.color.set(cfg.skyColor); }
     if ('retina' in p || 'pixelScale' in p) resize();
     if ('mergeStatic' in p) mergeApply();
+    if ('ambient' in p) ambientApply();
     // v42 : rayon des tuiles et vue d'ensemble seule, pris en compte au prochain tour de choix des tuiles (250 ms au plus)
     if ('tileRadius' in p && TL.on && Number(cfg.tileRadius) > 0) { TL.radius = Math.min(5000, Math.max(10, Number(cfg.tileRadius))); TL.lastUpd = 0; }
     if ('ovOnly' in p && TL.on) TL.lastUpd = 0;
@@ -2641,7 +2644,7 @@ function createViewer(container, cfg0, loader) {
     tipEl.style.left = Math.max(4, Math.min(innerWidth - w - 4, cx + 14)) + 'px';
     tipEl.style.top = Math.max(4, Math.min(innerHeight - h - 4, cy + 18)) + 'px';
   }
-  const ZONE_TYPES = ['url', 'ha', 'portal', 'spawn', 'image', 'cast', 'audio', 'video', 'model'];   // audio (1.11.4) : fichiers son d'un dossier joues en boucle a portee ; cast (1.10.32) : radio, flux Icecast / SHOUTcast joue en promenade a portee, volume selon la distance
+  const ZONE_TYPES = ['url', 'ha', 'portal', 'spawn', 'image', 'cast', 'audio', 'video', 'model', 'light'];   // audio (1.11.4) : fichiers son d'un dossier joues en boucle a portee ; cast (1.10.32) : radio, flux Icecast / SHOUTcast joue en promenade a portee, volume selon la distance
   const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   function vidEnter(z) { return z.type === 'video' && (z.act === 'portal' || z.act === 'ha'); }   // 1.12.42 : ecran video qui porte un portail ou une commande : se declenche en s'approchant
   function actR(z) { return z.type === 'video' ? (z.aradius || 2) : z.radius; }   // rayon de declenchement : actionRadius pour un ecran video (radius = portee de lecture), radius pour les autres
@@ -2658,8 +2661,8 @@ function createViewer(container, cfg0, loader) {
   // et messages [code, id, a, b] ; zoneOut : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zone_in / zone_out (gen_tpl.py).
   // L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
   const ZONE_KEYS = ['id', 'label', 'x', 'y', 'z', 'yaw', 'radius', 'trigger', 'showName', 'private', 'cone', 'shape', 'w', 'h', 'image', 'video', 'videoFolder', 'tracks', 'sound', 'mesh',
-    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'sync', 'live'];
-  const ZONE_VIS = ['image', 'video', 'mesh', 'model'], ZONE_ACT = ['link', 'portal', 'ha', 'radio', 'music'];
+    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim'];
+  const ZONE_VIS = ['image', 'video', 'mesh', 'model', 'light'], ZONE_ACT = ['link', 'portal', 'ha', 'radio', 'music'];
   function zoneLegacy(z) { return !!z && typeof z === 'object' && ('type' in z || 'target' in z); }
   function zoneIn(z) {
     const id = String(z.id == null ? '' : z.id), msgs = [];
@@ -2685,10 +2688,12 @@ function createViewer(container, cfg0, loader) {
     if (act.length > 1) msgs.push(['actions', id, act[0], act.slice(1).join(', ')]);
     const v = vis[0] || '', a = act[0] || '';
     if ((v === 'video' || v === 'mesh') && (a === 'radio' || a === 'music')) { msgs.push(['combo', id, v, a]); return { z: null, msgs }; }   // 1.12.36 : un tableau va avec toutes les actions
-    if (!a && v !== 'image' && v !== 'video' && v !== 'model') { msgs.push(['empty', id]); return { z: null, msgs }; }
-    const sound = a === 'radio' || a === 'music', wh = v === 'image' || v === 'video' || (!v && z.shape === 'board'), deco = v === 'model' && !a;   // 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom)
+    if (v === 'light' && a) { msgs.push(['combo', id, v, a]); return { z: null, msgs }; }   // 1.15.8 : un projecteur ne porte aucune action
+    if (!a && v !== 'image' && v !== 'video' && v !== 'model' && v !== 'light') { msgs.push(['empty', id]); return { z: null, msgs }; }
+    const sound = a === 'radio' || a === 'music', wh = v === 'image' || v === 'video' || (!v && z.shape === 'board'), deco = (v === 'model' || v === 'light') && !a;   // 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom) ; 1.15.8 : un projecteur (light) aussi
     const sl = v === 'image' && (!a || a === 'link');   // 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
     const ok = { imageFolder: sl, every: sl, fade: sl, shuffle: sl, radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
+      color: v === 'light', intensity: v === 'light', range: v === 'light', angle: v === 'light', aim: v === 'light',
       videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, posterFrame: sound, sync: a === 'music', live: a === 'music', actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
     for (const k of Object.keys(ok)) if (!ok[k] && set(k)) msgs.push(['ignored', id, k]);
     let t;
@@ -2701,7 +2706,7 @@ function createViewer(container, cfg0, loader) {
         if (a !== 'link') o.aradius = z.actionRadius;
       }
     }
-    else if (deco) t = 'model';
+    else if (deco) t = v === 'model' ? 'model' : 'light';
     else if (a === 'link') { t = 'url'; o.target = str(z.link); o.frame = z.frame; }
     else if (a === 'portal') { t = 'portal'; o.target = str(z.portal); o.spawn = z.spawn; }
     else if (a === 'ha') { t = 'ha'; o.target = str(z.ha); o.confirm = z.confirm; }
@@ -2713,6 +2718,7 @@ function createViewer(container, cfg0, loader) {
     if (v === 'mesh') o.mesh = z.mesh;
     if (a === 'link' && str(z.linkTitle)) o.ltitle = z.linkTitle;   // 1.13.5 : titre de la page du lien (ex. d'une video YouTube), montre dans la bulle a la place de l'adresse
     if (v === 'model') { o.mdl = str(z.model); o.mscale = z.scale; o.pitch = z.pitch; o.roll = z.roll; o.solid = z.solid; }   // 1.12.39 : fichier .glb pose a part (decor ou porteur d'une action)
+    if (v === 'light') { o.lcol = z.color; o.lint = z.intensity; o.lrng = z.range; o.lang = z.angle; o.laim = z.aim; }   // 1.15.8 : projecteur : couleur, intensite, portee (m), demi-angle du cone (degres), point vise
     if (v === 'image' && t !== 'image') o.pic = str(z.image);   // 1.12.36 : tableau-portail, tableau-commande, tableau qui joue une radio ou une musique : l'image est dans pic
     for (const k of ['radius', 'trigger', 'showName', 'cone', 'shape', 'w', 'h']) if (ok[k]) o[k] = z[k];
     if (ok.cone) o.cone = z.cone === true;   // 1.12.41 : format unifie : sans la cle cone, pas de cone (faux par defaut pour tout)
@@ -2729,12 +2735,15 @@ function createViewer(container, cfg0, loader) {
     if (o.yaw) r.yaw = o.yaw;
     if (t === 'spawn') { r.arrival = true; if (o.private) r.private = true; return r; }
     const rng = t === 'cast' || t === 'audio' || t === 'video';
-    if (t !== 'model' && o.radius !== (rng ? 20 : 2)) r.radius = o.radius;
+    if (t !== 'model' && t !== 'light' && o.radius !== (rng ? 20 : 2)) r.radius = o.radius;
     if ((t === 'url' || t === 'portal' || (t === 'image' && o.link)) && o.trigger && o.trigger !== 'click') r.trigger = o.trigger;
     let w0 = 2.4, h0 = 1.2, wh = false;
     if (t === 'image') { r.image = o.target; if (o.folder) r.imageFolder = o.folder; if (o.tracks) r.tracks = o.tracks; if (o.every !== undefined && o.every !== 8) r.every = o.every; if (o.fade !== undefined && o.fade !== 1) r.fade = o.fade; if (o.shuffle) r.shuffle = true; w0 = 1.2; h0 = 0; wh = true; }
     else if (t === 'video') { r.video = o.target; if (o.folder) r.videoFolder = o.folder; if (o.tracks) r.tracks = o.tracks; if (o.sound) r.sound = true; h0 = 0; wh = true; }
     else if (o.pic) { r.image = o.pic; w0 = 1.2; h0 = 0; wh = true; }   // 1.12.36
+    else if (t === 'light') {   // 1.15.8 : projecteur (cles ecrites seulement si elles different des valeurs par defaut)
+      r.light = true; if (o.lcol && o.lcol !== '#ffffff') r.color = o.lcol; if (o.lint !== undefined && o.lint !== 1) r.intensity = o.lint; if (o.lrng !== undefined && o.lrng !== 20) r.range = o.lrng; if (o.lang !== undefined && o.lang !== 35) r.angle = o.lang; if (o.laim) r.aim = o.laim;
+    }
     else if (t === 'model' || o.mdl) { r.model = o.mdl || ''; if (o.mscale !== undefined && o.mscale !== 1) r.scale = o.mscale; if (o.pitch) r.pitch = o.pitch; if (o.roll) r.roll = o.roll; if (o.solid) r.solid = true; }   // 1.12.39
     else if (o.mesh) r.mesh = o.mesh;
     else if (o.shape === 'board') { r.shape = 'board'; wh = true; }
@@ -2752,8 +2761,8 @@ function createViewer(container, cfg0, loader) {
     else if (t === 'audio') { r.music = o.folder || ''; if (o.tracks) r.tracks = o.tracks; if (o.sync) r.sync = o.sync === 'dj' ? 'dj' : true; if (o.live) r.live = o.live === true ? true : o.live; }
     if ((t === 'url' || t === 'video' || (t === 'image' && o.link)) && o.ltitle) r.linkTitle = o.ltitle;
     if (t === 'cast' || t === 'audio') { if (o.poster) r.poster = o.poster; if (o.link) r.posterLink = o.link; if (o.pframe) r.posterFrame = true; }   // 1.13.46 : posterFrame : le lien de la pochette s'ouvre dans la fenetre flottante
-    if (t !== 'model' && (o.cone === true || (typeof o.cone !== 'boolean' && coneAuto(o)))) r.cone = true;   // 1.12.41 : ecrit seulement quand il est vrai (faux = defaut)
-    if (o.showName && t !== 'model') r.showName = true;
+    if (t !== 'model' && t !== 'light' && (o.cone === true || (typeof o.cone !== 'boolean' && coneAuto(o)))) r.cone = true;   // 1.12.41 : ecrit seulement quand il est vrai (faux = defaut)
+    if (o.showName && t !== 'model' && t !== 'light') r.showName = true;
     if (o.private) r.private = true;
     return r;
   }
@@ -2788,6 +2797,14 @@ function createViewer(container, cfg0, loader) {
       const pt2 = num(z.pitch, 0, -7, 7); if (pt2) o.pitch = pt2;
       const rl = num(z.roll, 0, -7, 7); if (rl) o.roll = rl;
       if (z.solid === true) o.solid = true;
+    }
+    if (type === 'light') {   // 1.15.8 : projecteur : lcol (#rrggbb, defaut #ffffff), lint (0,05 a 20, defaut 1), lrng (1 a 200 m, defaut 20), lang (5 a 89 degres, defaut 35), laim ([x, y, z]) ; ecrits seulement s'ils servent, comme gen_tpl.py
+      o.mesh = ''; o.shape = 'ring';
+      const lc = typeof z.lcol === 'string' ? z.lcol.trim().toLowerCase() : ''; if (/^#[0-9a-f]{6}$/.test(lc) && lc !== '#ffffff') o.lcol = lc;
+      const li = num(z.lint, 1, 0.05, 20); if (li !== 1) o.lint = li;
+      const lr = num(z.lrng, 20, 1, 200); if (lr !== 20) o.lrng = lr;
+      const la = num(z.lang, 35, 5, 89); if (la !== 35) o.lang = la;
+      if (Array.isArray(z.laim) && z.laim.length === 3 && z.laim.every(n => typeof n === 'number' && isFinite(n))) o.laim = z.laim.map(n => num(n, 0, -1e5, 1e5));
     }
     if (act) {   // 1.12.42 : ecrits seulement s'il y a une action, comme gen_tpl.py ; portail et commande : declenchement a l'approche
       o.act = act; o.atarget = String(z.atarget || '').slice(0, 600);
@@ -3514,8 +3531,41 @@ function createViewer(container, cfg0, loader) {
       mdlLoad(e); busy++;
     }
   }
+  // 1.15.8 : zones light = projecteurs (THREE.SpotLight). three.js recompile toutes les matieres quand le nombre de lumieres change : le nombre de projecteurs de la scene est fixe au
+  // chargement des zones (celui des zones light, au plus LIGHT_MAX) et ne bouge plus ; ils sont reaffectes (tous les 250 ms) aux zones les plus proches du visiteur ; les autres
+  // restent a intensite 0. cfg.spots === false (rendu leger) : tous a 0. Intensite : lint x LIGHT_K candelas (decroissance physique), portee lrng m, demi-angle lang degres.
+  const LIGHT_MAX = 4, LIGHT_K = 60, lightPool = [];
+  let lightZones = [], lightLast = 0;
+  function lightsBuild() {
+    for (const p of lightPool) { scene.remove(p.l); scene.remove(p.l.target); p.l.dispose(); }
+    lightPool.length = 0;
+    lightZones = zones.filter(z => z.type === 'light');
+    for (let i = 0; i < Math.min(LIGHT_MAX, lightZones.length); i++) {
+      const l = new THREE.SpotLight(0xffffff, 0, 20, 0.6, 0.35, 2); scene.add(l); scene.add(l.target);
+      lightPool.push({ l, zid: null });
+    }
+    lightLast = 0; dirty = true;
+  }
+  function lightTick(now) {
+    if (!lightPool.length || now - lightLast < 250) return;
+    lightLast = now;
+    const ref = walking ? W.pos : camera.position, off = cfg.spots === false;
+    const cand = lightZones.map(z => ({ z, d: Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) })).sort((a, b) => a.d - b.d);
+    lightPool.forEach((p, i) => {
+      const z = off || !cand[i] ? null : cand[i].z, zid = z ? z.id : null;
+      if (zid === p.zid && p.sig === (z ? JSON.stringify([z.x, z.y, z.z, z.lcol, z.lint, z.lrng, z.lang, z.laim]) : '')) return;
+      p.zid = zid; p.sig = z ? JSON.stringify([z.x, z.y, z.z, z.lcol, z.lint, z.lrng, z.lang, z.laim]) : '';
+      if (!z) { p.l.intensity = 0; dirty = true; return; }
+      p.l.position.set(z.x, z.y, z.z);
+      if (z.laim) p.l.target.position.set(z.laim[0], z.laim[1], z.laim[2]); else p.l.target.position.set(z.x, z.y - 1, z.z);
+      p.l.color.set(z.lcol || '#ffffff'); p.l.intensity = LIGHT_K * (z.lint === undefined ? 1 : z.lint);
+      p.l.distance = z.lrng === undefined ? 20 : z.lrng; p.l.angle = (z.lang === undefined ? 35 : z.lang) * Math.PI / 180;
+      p.l.target.updateMatrixWorld(); dirty = true;
+    });
+  }
   function buildZones() {
     mdlGen++; for (const e of mdlState.values()) disposeObject(e.hold); mdlState.clear(); solidGrids.length = 0;
+    lightsBuild();   // 1.15.8 : projecteurs des zones light (jeu fixe, refait seulement quand les zones changent)
     for (const c of [...zoneGroup.children]) {
       zoneGroup.remove(c);
       c.traverse(o => { if (o.userData && o.userData.vdispose) o.userData.vdispose(); if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && !o.material.map.userData.shared) o.material.map.dispose(); o.material.dispose(); } });   // vdispose : arrete la video d'un ecran (1.12.7)
@@ -3529,6 +3579,16 @@ function createViewer(container, cfg0, loader) {
       const link = zoneLink.get(z.id);
       const g = new THREE.Group(); g.userData.zoneId = z.id;
       if (!link) { g.position.set(z.x, z.y, z.z); g.rotation.y = z.yaw; }
+      if (z.type === 'light') {   // 1.15.8 : projecteur : rien a voir en promenade ; dans l'editeur de zones, un anneau et un nom (comme un modele)
+        g.rotation.set(0, 0, 0);
+        if (zoneEditor) {
+          const rm = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.4, 24), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, fog: false }));
+          rm.rotation.x = -Math.PI / 2; rm.position.y = 0.05; rm.userData.zone = z; g.add(rm); zoneAll.push(rm);
+          const lab = makeLabel((zlabel(z) || z.id) + (z.private ? tr('core.private') : '')); lab.position.y = 2.9; lab.material.depthTest = false; lab.renderOrder = 999; overTop(lab); g.add(lab);
+        }
+        zoneGroup.add(g);
+        continue;
+      }
       if (z.mdl || z.type === 'model') {   // 1.12.39 : modele .glb pose a part ; g reste sans rotation : le cone d'une action ne penche pas avec pitch et roll
         g.rotation.set(0, 0, 0); mdlAdd(z, g);
         if (zoneEditor) {
@@ -3773,7 +3833,7 @@ function createViewer(container, cfg0, loader) {
         continue;
       }
       if (!walking) continue;   // hors promenade : ni invite, ni entree dans une zone
-      if (z.type === 'spawn' || (z.type === 'video' && !vidEnter(z)) || z.type === 'model' || zoneOff(z) || (z.type === 'image' && !z.link) || ((z.type === 'image' || z.pic) && imgGone.has(z.id))) continue;   // un tableau sans lien n'est pas une zone proche (pas d'invite « clic ou E »)
+      if (z.type === 'spawn' || (z.type === 'video' && !vidEnter(z)) || z.type === 'model' || z.type === 'light' || zoneOff(z) || (z.type === 'image' && !z.link) || ((z.type === 'image' || z.pic) && imgGone.has(z.id))) continue;   // un tableau sans lien n'est pas une zone proche (pas d'invite « clic ou E »)
       const { d, dy } = zoneDist(z);
       if (zoneEntrant(z) && z.trigger !== 'click') {
         const inside = d <= actR(z) && (z.type === 'image' || z.pic || z.type === 'video' ? boardReach(z, dy) : dy > -1.5 && dy < 3.5), was = zoneInside.has(z.id);   // 1.12.34 : un tableau est accroche plus haut que les pieds : meme tranche de hauteur que l'invite « clic ou E »
@@ -3883,6 +3943,7 @@ function createViewer(container, cfg0, loader) {
     one(); for (let i = 0; i < (n || 3); i++) ts.push(one());
     dirty = true; ts.sort((a, b) => a - b); return ts[ts.length >> 1];
   }
+  ambientApply();
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.1);
     let moved = false;
@@ -3896,6 +3957,7 @@ function createViewer(container, cfg0, loader) {
     videoTick(performance.now());
     mediaTick(performance.now());
     modelTick(performance.now());
+    lightTick(performance.now());
     if (seaMat && seaMat.uniforms) { seaMat.uniforms.uTime.value = clock.elapsedTime; dirty = true; }
     if (dirty || moved) {
       const now = performance.now(), fm = Number(cfg.fpsMax);

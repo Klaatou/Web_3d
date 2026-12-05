@@ -463,6 +463,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 05/12/2026 |  | 1.15.5 | Batch 1.15.5: `fusion` test, each recorded draw call carries zone marker, screen position and camera (diagnostic), tests only |
 | 05/12/2026 |  | 1.15.6 | Batch 1.15.6: `fusion` test, two page frames before counting draw calls (the landing circle only appears on the frame after `walkStop`), tests only |
 | 05/12/2026 |  | 1.15.7 | Batch 1.15.7: `chat_heures` (`#fade` wait, file left out of the 1.15.2 commit), `mod_page` and `mod_rate` (wait for the Moderation button) tests, tests only |
+| 05/12/2026 |  | 1.15.8 | Batch 1.15.8: `light` zone (spotlight: colour, intensity, range, angle, aim point; at most four, the nearest to the visitor; switched off by Light rendering) and `ambient` setting (`--ambient`), `zone_light` test |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

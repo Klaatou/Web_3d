@@ -382,7 +382,7 @@ const LIGHT = (() => {
   const store = v => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} };
   return { key, normal, preset, base, st, store, get asked() { return asked; }, set asked(v) { asked = !!v; },
     save() { asked = true; store(Object.assign({ asked: true }, st)); },
-    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge }; } };
+    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: !st.on }; } };   // 1.15.8 : spots : projecteurs (zones light) coupes en rendu leger
 })();
 Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
 const viewer = createViewer(document.getElementById('view'), C, loader);

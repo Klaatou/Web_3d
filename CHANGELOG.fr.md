@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 05/12/2026 : zone `light` (projecteur) et réglage `ambient` (lot 1.15.8)
+
+- **Demande de Klaatou** : poser des projecteurs dans une région (étape 1 : projecteurs fixes ; le déplacement des projecteurs et les véhicules viennent ensuite).
+- **Zone `light`** (format du fichier : `"light": true`, position `x`, `y`, `z` ou `pos`) : `color` (`#rrggbb`, défaut `#ffffff`), `intensity` (0,05 à 20, défaut 1), `range` (portée en mètres, 1 à 200, défaut 20), `angle` (demi-angle du cône en **degrés**, 5 à 89, défaut 35), `aim` (point visé `[x, y, z]`, défaut : droit vers le bas). Une valeur par défaut n'est jamais écrite. Un projecteur ne porte aucune action (message « combinaison impossible ») et n'a ni `radius`, ni `cone`, ni `showName`. Miroir Python (`zone_in`, `zone_out`, `clean_zones`) et JavaScript (`zoneIn`, `zoneOut`, `cleanZone`) ; clés internes `lcol`, `lint`, `lrng`, `lang`, `laim`.
+- **Rendu** (`src/core.js`, `lightsBuild`, `lightTick`) : un jeu **fixe** de projecteurs (`THREE.SpotLight`), autant que de zones `light` avec **4 au plus** ; three.js recompile toutes les matières quand le nombre de lumières change, donc ce nombre ne varie plus après le chargement des zones. Toutes les 250 ms, les projecteurs sont réaffectés aux zones les plus proches du visiteur ; les autres restent à intensité 0. Coupés par **Rendu léger** (clé interne `spots`). Intensité physique : `intensity` x 60 candelas, décroissance au carré de la distance.
+- **`ambient`** (0 à 1, défaut 1 : région inchangée) : multiplie l'éclairage de base (ambiante, deux soleils, hémisphérique). Option `--ambient`, clé `ambient` de `NOM.config.json`, ligne du viewer (reportée aux sept endroits), constante `AMBIENT` du script exporté. Une région plus sombre fait ressortir les projecteurs.
+- **Viewer** : le type `light` est lu, relu et réécrit sans perte (nom du type dans la liste des zones) ; **la pose et l'édition d'un projecteur dans le viewer sont le lot 1.15.9** (pas encore).
+- **Essayé ici** (Chromium, rendu logiciel) : `tests/zone_light.py` (miroir Python / JavaScript, valeurs par défaut, aller-retour, pixels avec et sans projecteur, `ambient`, nombre fixe de projecteurs, affectation aux plus proches). **Non essayé ici** : Edge sans accélération graphique, Windows, carte graphique réelle, coût en images par seconde sur un petit portable.
+- **Reste à mettre à jour** : documents (`REFERENCE_JSON.md`, manuel, traductions) : lot 1.15.10 ; mouvement des projecteurs : lot suivant.
+
 ### 05/12/2026 : `chat_heures` et `mod_page` / `mod_rate` : attentes (lot 1.15.7)
 
 - **Constat** (CI job 102) : `chat_heures` (poignée sans effet, rien de mémorisé) et `mod_page` (« avec #mod : le bouton apparaît ») en rouge ; les 168 autres tests verts.
