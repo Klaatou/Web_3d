@@ -48,7 +48,8 @@ async def main():
             # createur avec #mod
             c = await Onglet(br).ouvrir(url("&mod"), init=STUB + nom("Chef"), ctx=ctxc)
             await c.attendre(V + "walking && " + ETAT + " === 'online'", 40)
-            await c.pg.wait_for_timeout(2200)
+            try: await c.attendre("!document.getElementById('modBtn').hidden", 12)   # 1.15.7 : le bouton est recalcule 1,5 s apres le demarrage puis toutes les 5 s : 2,2 s apres « online » ne suffisaient pas
+            except Exception: pass
             rapport(await c.ev("!document.getElementById('modBtn').hidden"), "avec #mod dans l'adresse : le bouton apparait")
             await c.ev("document.getElementById('modBtn').click()")
             rapport(await c.ev("[...document.querySelectorAll('.vcWin')].some(w => !w.hidden && w.textContent.includes('Mod'))"), "le bouton ouvre la fenetre Moderation")
@@ -99,7 +100,8 @@ async def main():
             # un onglet sans #mod mais avec la cle memorisee voit le bouton (meme contexte que c)
             d = await Onglet(br).ouvrir(url(), init=STUB + nom("Chef2"), ctx=ctxc)
             await d.attendre(V + "walking && " + ETAT + " === 'online'", 40)
-            await d.pg.wait_for_timeout(2200)
+            try: await d.attendre("!document.getElementById('modBtn').hidden", 12)   # 1.15.7 : le bouton est recalcule 1,5 s apres le demarrage puis toutes les 5 s : 2,2 s apres « online » ne suffisaient pas
+            except Exception: pass
             rapport(await d.ev("!document.getElementById('modBtn').hidden"), "avec une cle memorisee : le bouton apparait sans #mod")
         finally:
             await br.close()

@@ -462,6 +462,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 05/12/2026 |  | 1.15.4 | Lot 1.15.4 : test `v33`, serveur de la complétion lancé avec `--idle-walk 0` (les clients qui n'envoient que `hello` devenaient muets après 3 minutes), tests seulement |
 | 05/12/2026 |  | 1.15.5 | Lot 1.15.5 : test `fusion`, chaque appel relevé porte repère de zone, position à l'écran et caméra (diagnostic), tests seulement |
 | 05/12/2026 |  | 1.15.6 | Lot 1.15.6 : test `fusion`, deux images de la page avant de compter les appels (le cercle d'atterrissage n'apparaît qu'à l'image suivant `walkStop`), tests seulement |
+| 05/12/2026 |  | 1.15.7 | Lot 1.15.7 : tests `chat_heures` (attente de `#fade`, fichier oublié au commit 1.15.2), `mod_page` et `mod_rate` (attente du bouton Modération), tests seulement |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 05/12/2026: `chat_heures` and `mod_page` / `mod_rate`: waits (batch 1.15.7)
+
+- **Finding** (CI job 102): `chat_heures` (grip without effect, nothing stored) and `mod_page` ("with #mod: the button appears") red; the other 168 tests green.
+- **`chat_heures`**: the `#fade` layer wait of batch 1.15.2 was not in `main`: `tests/chat_heures.py` had not been added to the commit (only the documentation was); it is added with this batch. The black `#fade` layer (`src/template.html:175-176`) takes the mouse while active: recorded here, `elementFromPoint` on the grip returns `fade` at failure.
+- **`mod_page`, `mod_rate`**: `modBtn` is computed once 1.5 s after start then every 5 s (`src/template.html:2886-2890`); the tests allowed only 2.2 s after "online". Five "the button appears" checks now wait up to 12 s; the "no button" checks keep their delay. So the button may appear up to 5 s after connecting: page behaviour unchanged.
+- **Tried here**: `chat_heures` 1 failure in 6 before, 14 passes out of 14 after; `mod_page` passes; the `mod_page` failure was not reproduced, the diagnosis comes from the code.
+- **Files**: `tests/mod_page.py`, `tests/mod_rate.py`, `VERSION`, documents. No page code and no `dist\` change.
+
 ### 05/12/2026: `fusion`: cause found, the landing circle (batch 1.15.6)
 
 - **Finding** (CI jobs 99 and 101, my machine, Klaatou's): "undo the merge live" counts 39 draw calls instead of 43. The batch 1.15.5 record, taken on a real failure at Klaatou's, names the 4 missing calls: `Mesh [MeshBasicMaterial] geo=RingGeometry par=Group`, with no zone, projected to the image centre.

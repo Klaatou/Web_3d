@@ -3,7 +3,7 @@
 
 1. chaque ligne porte l'heure du serveur (data-h) et la date complete en bulle ; le texte de la ligne ne change pas ;
 2. le bouton « Heures » affiche l'heure devant les lignes (::before), est memorise, et la page rechargee le retrouve ;
-3. la poignee agrandit le bloc (largeur et hauteur du journal), la taille est memorisee ; double-clic : taille d'origine.
+3. la poignee agrandit le bloc (largeur et hauteur du journal), la taille est memorisee ; double-clic : taille d'origine (le test attend la fin du calque #fade avant de saisir la poignee : lot 1.15.2).
 Non teste ici : ecran tactile (poignee cachee), Windows. Lancer : python tests/chat_heures.py (apres python build.py)
 """
 import asyncio, json, os, sys
@@ -55,6 +55,7 @@ async def main():
             rapport(b == [True, "true"], "apres rechargement le bouton Heures est reste enfonce", b)
             # poignee
             await o.attendre("!document.getElementById('chat').hidden", 10)
+            await o.attendre("!document.getElementById('fade').classList.contains('on')", 15)   # le calque noir #fade (plein ecran) attrape la souris tant qu'il est pose
             await o.ev("document.getElementById('chatLog').classList.add('open'); document.getElementById('chatInput').hidden = false")
             g0 = await o.ev("(() => { const r = document.getElementById('chat').getBoundingClientRect(), g = document.getElementById('chatGrip').getBoundingClientRect(); return { w: r.width, gx: g.x + g.width / 2, gy: g.y + g.height / 2, h: document.getElementById('chatLog').getBoundingClientRect().height }; })()")
             await o.pg.mouse.move(g0["gx"], g0["gy"]); await o.pg.mouse.down(); await o.pg.mouse.move(g0["gx"] - 120, g0["gy"] - 60, steps=5); await o.pg.mouse.up()

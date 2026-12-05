@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 05/12/2026 : `chat_heures` et `mod_page` / `mod_rate` : attentes (lot 1.15.7)
+
+- **Constat** (CI job 102) : `chat_heures` (poignée sans effet, rien de mémorisé) et `mod_page` (« avec #mod : le bouton apparaît ») en rouge ; les 168 autres tests verts.
+- **`chat_heures`** : l'attente du calque `#fade` du lot 1.15.2 n'était pas dans `main` : `tests/chat_heures.py` n'avait pas été ajouté au commit (seule la documentation y était) ; il est ajouté avec ce lot. Le calque noir `#fade` (`src/template.html:175-176`) reçoit la souris tant qu'il est actif : relevé ici, `elementFromPoint` sur la poignée renvoie `fade` à l'échec.
+- **`mod_page`, `mod_rate`** : `modBtn` est calculé une fois 1,5 s après le démarrage puis toutes les 5 s (`src/template.html:2886-2890`) ; les tests ne laissaient que 2,2 s après « online ». Cinq vérifications « le bouton apparaît » attendent maintenant jusqu'à 12 s ; les vérifications « pas de bouton » gardent leur délai. Le bouton peut donc apparaître jusqu'à 5 s après la connexion : comportement de la page non modifié.
+- **Essayé ici** : `chat_heures` 1 échec sur 6 avant, 14 réussites sur 14 après ; `mod_page` passe ; l'échec de `mod_page` n'a pas été reproduit, le diagnostic vient du code.
+- **Fichiers** : `tests/mod_page.py`, `tests/mod_rate.py`, `VERSION`, documents. Aucun code de la page ni `dist\` modifié.
+
 ### 05/12/2026 : `fusion` : cause trouvée, le cercle d'atterrissage (lot 1.15.6)
 
 - **Constat** (CI jobs 99 et 101, ma machine, celle de Klaatou) : « défaire la fusion à chaud » compte 39 appels de dessin au lieu de 43. Le relevé du lot 1.15.5, pris sur un échec réel de Klaatou, nomme les 4 appels manquants : `Mesh [MeshBasicMaterial] geo=RingGeometry par=Group`, sans zone, projetés au centre de l'image.

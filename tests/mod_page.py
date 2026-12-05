@@ -50,7 +50,8 @@ async def main():
             # createur avec #mod
             c = await Onglet(br).ouvrir(url("&mod"), init=STUB + nom("Chef"), ctx=ctxc)
             await c.attendre(V + "walking && " + ETAT + " === 'online'", 40)
-            await c.pg.wait_for_timeout(2200)
+            try: await c.attendre("!document.getElementById('modBtn').hidden", 12)   # 1.15.7 : le bouton est recalcule 1,5 s apres le demarrage puis toutes les 5 s : 2,2 s apres « online » ne suffisaient pas
+            except Exception: pass
             rapport(await c.ev("!document.getElementById('modBtn').hidden"), "avec #mod dans l'adresse : le bouton apparait")
             await c.ev("document.getElementById('modBtn').click()")
             rapport(await c.ev("[...document.querySelectorAll('.vcWin')].some(w => !w.hidden && w.textContent.includes('Mod'))"), "le bouton ouvre la fenetre Moderation")
@@ -92,7 +93,8 @@ async def main():
             # un onglet sans #mod mais avec la cle memorisee voit le bouton (meme contexte que c)
             d = await Onglet(br).ouvrir(url(), init=STUB + nom("Chef2"), ctx=ctxc)
             await d.attendre(V + "walking && " + ETAT + " === 'online'", 40)
-            await d.pg.wait_for_timeout(2200)
+            try: await d.attendre("!document.getElementById('modBtn').hidden", 12)   # 1.15.7 : le bouton est recalcule 1,5 s apres le demarrage puis toutes les 5 s : 2,2 s apres « online » ne suffisaient pas
+            except Exception: pass
             rapport(await d.ev("!document.getElementById('modBtn').hidden"), "avec une cle memorisee : le bouton apparait sans #mod")
             # 1.14.32 : l'ancien emplacement unique et la cle d'un autre salon ne comptent plus ; la cle de la fenetre des visites (meme salon) sert a la Moderation
             ctxe = await br.new_context(viewport={"width": 1000, "height": 700}, locale=LOC)
@@ -103,7 +105,8 @@ async def main():
             ctxf = await br.new_context(viewport={"width": 1000, "height": 700}, locale=LOC)
             f = await Onglet(br).ouvrir(url(), init=STUB + nom("Chef4") + "; try { localStorage.setItem('glb2html_visits_moderation', '%s'); } catch (x) {}" % CLE, ctx=ctxf)
             await f.attendre(V + "walking && " + ETAT + " === 'online'", 40)
-            await f.pg.wait_for_timeout(2200)
+            try: await f.attendre("!document.getElementById('modBtn').hidden", 12)   # 1.15.7 : le bouton est recalcule 1,5 s apres le demarrage puis toutes les 5 s : 2,2 s apres « online » ne suffisaient pas
+            except Exception: pass
             rapport(await f.ev("!document.getElementById('modBtn').hidden"), "cle de la fenetre des visites (meme salon) : le bouton Moderation apparait")
             await f.ev("document.getElementById('modBtn').click()")
             await f.pg.wait_for_timeout(1500)

@@ -462,6 +462,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 05/12/2026 |  | 1.15.4 | Batch 1.15.4: `v33` test, completion server started with `--idle-walk 0` (clients that only send `hello` went silent after 3 minutes), tests only |
 | 05/12/2026 |  | 1.15.5 | Batch 1.15.5: `fusion` test, each recorded draw call carries zone marker, screen position and camera (diagnostic), tests only |
 | 05/12/2026 |  | 1.15.6 | Batch 1.15.6: `fusion` test, two page frames before counting draw calls (the landing circle only appears on the frame after `walkStop`), tests only |
+| 05/12/2026 |  | 1.15.7 | Batch 1.15.7: `chat_heures` (`#fade` wait, file left out of the 1.15.2 commit), `mod_page` and `mod_rate` (wait for the Moderation button) tests, tests only |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`
