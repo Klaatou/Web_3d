@@ -6,6 +6,23 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 05/12/2026 : `fusion` : cause trouvée, le cercle d'atterrissage (lot 1.15.6)
+
+- **Constat** (CI jobs 99 et 101, ma machine, celle de Klaatou) : « défaire la fusion à chaud » compte 39 appels de dessin au lieu de 43. Le relevé du lot 1.15.5, pris sur un échec réel de Klaatou, nomme les 4 appels manquants : `Mesh [MeshBasicMaterial] geo=RingGeometry par=Group`, sans zone, projetés au centre de l'image.
+- **Cause** (`src/core.js`) : ce sont les deux anneaux du cercle d'atterrissage de la vue globale (`landing`, 3807-3813), tracés chacun en deux passes (matière transparente à double face), soit 4 appels. `landing.visible` n'est mis à jour que par `landingTick`, appelé à chaque image de la page (3834-3836 et 3893) : il vaut `!walking`. Le test finit sa marche par `walkStop()` puis mesure aussitôt, par un rendu manuel ; si aucune image de la page ne passe entre les deux (machine lente, rendu logiciel chargé), le cercle est encore masqué. Le comportement de la page est juste : le cercle paraît à l'image suivante. C'était une course dans le test, pas un défaut de la défusion.
+- **Preuve** (ici, deux exécutions identiques) : après une marche, `walkStop()` et le rendu dans le même bloc JavaScript donnent 16 appels ; deux images plus tard, 20 (page fusionnée), soit exactement 4 de plus.
+- **Correctif** (test seulement) : le test attend deux images de la page après avoir défait la fusion et placé la caméra, avant de compter.
+- **Essayé ici** : l'expérience ci-dessus, `fusion` six fois de suite sans échec, `verif_trad` à 0 erreur ; patch lancé deux fois (la seconde refuse sans rien changer), Python 3.11. Aucun code de la page ni `dist\` ne change. Non essayé : Windows, Edge.
+- **Classe du défaut** : `fusion` est le seul test qui compte les appels de dessin ; les autres mesures juste après un changement de vue n'ont pas été relues.
+- **Fichiers** : `tests/fusion.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG.
+
+### 05/12/2026 : diagnostic de `fusion`, troisième étape (lot 1.15.5)
+
+- **Constat** (CI, job 101, commit du lot 1.15.3) : `fusion` échoue encore (43 appels au départ, 39 juste après avoir défait la fusion), mais le relevé du lot 1.15.3 est utile : les objets qui manquent sont exactement 4 `Mesh [MeshBasicMaterial]` sans nom, et aucun ne s'ajoute. Ce sont des objets créés par la page, pas des éléments du modèle fusionné. Un échec reproduit ici avec une première version de ce relevé montre que ce **ne sont pas** des repères de zone (`marker` et zone vides) : les 4 se projettent exactement au centre de l'image, en profondeur 1 (`ndc` 0 ; 0 ; 1), avec `frustumCulled` actif. Ce relevé reste à confirmer ; ce lot ajoute le type de géométrie et le parent pour les nommer.
+- **Changement** (test seulement) : chaque appel relevé porte maintenant le type de repère (`userData.marker`), l'identifiant de la zone parente, la position à l'écran (coordonnées normalisées), le drapeau `frustumCulled`, le type de géométrie et le parent ; le test imprime aussi le champ de vision, le ratio, la fenêtre et le canvas de la caméra, au départ et après. Le prochain échec nommera les 4 objets. Ce lot ne corrige rien.
+- **Essayé ici** : `fusion` passe (deux exécutions), la liste compte autant d'éléments que d'appels ; `verif_trad` à 0 erreur ; patch lancé deux fois (la seconde refuse sans rien changer), Python 3.11. Aucun code de la page ni `dist\` ne change. Non essayé : Windows, Edge.
+- **Fichiers** : `tests/fusion.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, les deux CHANGELOG.
+
 ### 05/12/2026 : `v33` : les cinq visiteurs de la complétion ne doivent pas devenir muets (lot 1.15.4)
 
 - **Constat** (CI, job 100, commit du lot 1.15.1) : `v33` échoue à « @Bo : liste de 3 pseudos (Bob, Bobby, Boris) » : la liste ne contient que Bob, et `getPresence().peers` ne donne que `['Bob']`. Ce test avait passé aux jobs 98 et 99 ; rien de ce lot n'y touche.

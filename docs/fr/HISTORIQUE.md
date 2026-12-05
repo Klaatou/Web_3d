@@ -460,6 +460,8 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 05/12/2026 |  | 1.15.2 | Lot 1.15.2 : tests `chat_heures` (attente du calque `#fade`) et `fusion` (liste des objets dessinés en cas d'échec), tests seulement |
 | 05/12/2026 |  | 1.15.3 | Lot 1.15.3 : test `fusion`, relevé de chaque appel de dessin dans le même rendu que le compteur (diagnostic), tests seulement |
 | 05/12/2026 |  | 1.15.4 | Lot 1.15.4 : test `v33`, serveur de la complétion lancé avec `--idle-walk 0` (les clients qui n'envoient que `hello` devenaient muets après 3 minutes), tests seulement |
+| 05/12/2026 |  | 1.15.5 | Lot 1.15.5 : test `fusion`, chaque appel relevé porte repère de zone, position à l'écran et caméra (diagnostic), tests seulement |
+| 05/12/2026 |  | 1.15.6 | Lot 1.15.6 : test `fusion`, deux images de la page avant de compter les appels (le cercle d'atterrissage n'apparaît qu'à l'image suivant `walkStop`), tests seulement |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

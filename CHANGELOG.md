@@ -6,6 +6,23 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 05/12/2026: `fusion`: cause found, the landing circle (batch 1.15.6)
+
+- **Finding** (CI jobs 99 and 101, my machine, Klaatou's): "undo the merge live" counts 39 draw calls instead of 43. The batch 1.15.5 record, taken on a real failure at Klaatou's, names the 4 missing calls: `Mesh [MeshBasicMaterial] geo=RingGeometry par=Group`, with no zone, projected to the image centre.
+- **Cause** (`src/core.js`): these are the two rings of the global view's landing circle (`landing`, 3807-3813), each drawn in two passes (transparent double-sided material), so 4 calls. `landing.visible` is only updated by `landingTick`, called on every page frame (3834-3836 and 3893): it equals `!walking`. The test ends its walk with `walkStop()` then measures at once, with a manual render; if no page frame runs in between (slow machine, loaded software rendering), the circle is still hidden. The page behaviour is right: the circle appears on the next frame. It was a race in the test, not a defect of the undo.
+- **Proof** (here, two identical runs): after a walk, `walkStop()` and the render in the same JavaScript block give 16 calls; two frames later, 20 (merged page), exactly 4 more.
+- **Fix** (test only): the test waits for two page frames after undoing the merge and placing the camera, before counting.
+- **Tried here**: the experiment above, `fusion` six times in a row without failure, `verif_trad` at 0 errors; patch run twice (the second refuses without changing anything), Python 3.11. No page code and no `dist\` change. Not tried: Windows, Edge.
+- **Class of defect**: `fusion` is the only test that counts draw calls; other measures right after a view change were not read.
+- **Files**: `tests/fusion.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG.
+
+### 05/12/2026: `fusion` diagnostic, third step (batch 1.15.5)
+
+- **Finding** (CI, job 101, commit of batch 1.15.3): `fusion` still fails (43 calls at the start, 39 right after undoing the merge), but the batch 1.15.3 record is useful: the missing objects are exactly 4 unnamed `Mesh [MeshBasicMaterial]`, and none is added. They are objects created by the page, not elements of the merged model. A failure reproduced here with a first version of this record shows they are **not** zone markers (`marker` and zone empty): all 4 project exactly to the image centre, at depth 1 (`ndc` 0; 0; 1), with `frustumCulled` on. This remains to be confirmed; this batch adds the geometry type and the parent to name them.
+- **Change** (test only): every recorded draw call now carries the marker kind (`userData.marker`), the parent zone id, the on-screen position (normalized coordinates), the `frustumCulled` flag, the geometry type and the parent; the test also prints the camera's field of view, aspect, window and canvas, at the start and after. The next failure will name the 4 objects. This batch fixes nothing.
+- **Tried here**: `fusion` passes (two runs), the list has as many items as calls; `verif_trad` at 0 errors; patch run twice (the second refuses without changing anything), Python 3.11. No page code and no `dist\` change. Not tried: Windows, Edge.
+- **Files**: `tests/fusion.py`, `VERSION`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`, both CHANGELOG.
+
 ### 05/12/2026: `v33`: the five completion visitors must not go silent (batch 1.15.4)
 
 - **Finding** (CI, job 100, commit of batch 1.15.1): `v33` fails at "@Bo: list of 3 nicknames (Bob, Bobby, Boris)": the list only has Bob, and `getPresence().peers` gives only `['Bob']`. This test had passed in jobs 98 and 99; nothing in that batch touches it.

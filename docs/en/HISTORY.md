@@ -460,6 +460,8 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 05/12/2026 |  | 1.15.2 | Batch 1.15.2: `chat_heures` (waits for the `#fade` layer) and `fusion` (list of drawn objects on failure) tests, tests only |
 | 05/12/2026 |  | 1.15.3 | Batch 1.15.3: `fusion` test, record of every draw call in the same render as the counter (diagnostic), tests only |
 | 05/12/2026 |  | 1.15.4 | Batch 1.15.4: `v33` test, completion server started with `--idle-walk 0` (clients that only send `hello` went silent after 3 minutes), tests only |
+| 05/12/2026 |  | 1.15.5 | Batch 1.15.5: `fusion` test, each recorded draw call carries zone marker, screen position and camera (diagnostic), tests only |
+| 05/12/2026 |  | 1.15.6 | Batch 1.15.6: `fusion` test, two page frames before counting draw calls (the landing circle only appears on the frame after `walkStop`), tests only |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

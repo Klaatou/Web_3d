@@ -77,7 +77,7 @@ rapport("--merge-static" in aide and "--no-merge-static" in aide, "l'aide de glb
 CAM = "(() => { const v = window.__viewer; v.camera.position.set(8, 16, 42); v.controls.target.set(-4, 1, -8); v.controls.update(); v.camera.updateMatrixWorld(true); v.renderer.render(v.scene, v.camera); return 0; })()"
 SHOT = "(() => { const v = window.__viewer; v.renderer.render(v.scene, v.camera); return v.renderer.domElement.toDataURL('image/png'); })()"
 CALLS = "(() => { const v = window.__viewer; v.renderer.render(v.scene, v.camera); return v.renderer.info.render.calls; })()"
-DRAWN = "(() => { const v = window.__viewer, r = v.renderer, names = [], orig = r.renderBufferDirect; r.renderBufferDirect = function (camera, scene, geometry, material, object, group) { names.push(((object && (object.name || object.type)) || '?') + ' [' + ((material && material.type) || '?') + ']' + (group ? ' g' + group.materialIndex : '')); return orig.apply(this, arguments); }; try { r.render(v.scene, v.camera); } finally { r.renderBufferDirect = orig; } return { calls: r.info.render.calls, names: names.sort() }; })()"   # diagnostic (1.15.3) : chaque vrai appel de dessin, dans le meme rendu que le compteur
+DRAWN = "(() => { const v = window.__viewer, r = v.renderer, names = [], orig = r.renderBufferDirect; r.renderBufferDirect = function (camera, scene, geometry, material, object, group) { let d = ''; try { const p = object.position.clone().setFromMatrixPosition(object.matrixWorld).project(camera); d = ' m=' + ((object.userData && object.userData.marker) || '-') + ' z=' + ((object.parent && object.parent.userData && object.parent.userData.zoneId) || '-') + ' ndc=' + p.x.toFixed(2) + ',' + p.y.toFixed(2) + ',' + p.z.toFixed(2) + ' fc=' + (object.frustumCulled ? 1 : 0) + ' geo=' + ((geometry && geometry.type) || '?') + ' par=' + ((object.parent && (object.parent.name || object.parent.type)) || '-'); } catch (e) { d = ' ?'; } names.push(((object && (object.name || object.type)) || '?') + ' [' + ((material && material.type) || '?') + ']' + (group ? ' g' + group.materialIndex : '') + d); return orig.apply(this, arguments); }; try { r.render(v.scene, v.camera); } finally { r.renderBufferDirect = orig; } return { calls: r.info.render.calls, names: names.sort(), cam: [v.camera.fov, Number(v.camera.aspect.toFixed(4)), window.innerWidth, window.innerHeight, r.domElement.width, r.domElement.height] }; })()"   # diagnostic (1.15.5) : chaque vrai appel de dessin, avec repere de zone, position a l'ecran et camera
 SPOOF = """(() => { for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) { if (!C) continue; const f = C.prototype.getParameter;
   C.prototype.getParameter = function (p) { return (p === 0x1F01 || p === 0x9246) ? 'NVIDIA GeForce GTX 1060' : f.call(this, p); }; } })();"""   # le rendu n'est plus « logiciel » pour la page
 
@@ -143,12 +143,13 @@ async def main():
             o = res["fus"]["o"]
             await o.ev("window.__viewer.setCfg({ mergeStatic: false })")
             await o.ev(CAM)
+            await o.ev("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(0))))")   # 1.15.6 : deux images de la page avant de compter : le cercle d'atterrissage (landingTick) n'est affiche qu'a l'image suivant walkStop
             off_ms = await o.ev("window.__viewer.mergeStats()"); drawn_off = await o.ev(DRAWN); off = [off_ms, drawn_off["calls"]]   # un seul rendu : le compteur et la liste des appels (1.15.3)
             img_off = await o.ev(SHOT)
             from collections import Counter
             bn, on = b["drawn"]["names"], drawn_off["names"]
             manque = list((Counter(bn) - Counter(on)).elements())[:15]; en_plus = list((Counter(on) - Counter(bn)).elements())[:15]
-            rapport(off[0] is None and off[1] == b["calls"], f"defaire la fusion a chaud : on retrouve {b['calls']} appels", [off, "appels et liste au depart :", b["drawn"]["calls"], len(bn), "apres :", drawn_off["calls"], len(on), "dessines au depart et plus apres :", manque, "dessines apres et pas au depart :", en_plus])
+            rapport(off[0] is None and off[1] == b["calls"], f"defaire la fusion a chaud : on retrouve {b['calls']} appels", [off, "appels et liste au depart :", b["drawn"]["calls"], len(bn), "apres :", drawn_off["calls"], len(on), "dessines au depart et plus apres :", manque, "dessines apres et pas au depart :", en_plus, "camera (fov, ratio, fenetre, canvas) au depart :", b["drawn"]["cam"], "apres :", drawn_off["cam"]])
             n2, _ = pixels(b["img"], img_off)
             rapport(n2 <= tot * 0.0005, f"apres l'avoir defaite, meme image que la page sans fusion ({n2} pixels)", n2)
             await o.ev("window.__viewer.setCfg({ mergeStatic: true })")
