@@ -6,6 +6,51 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : la fusion ne recopie plus les tableaux de sommets partagés (lot 1.15.24)
+
+- **Corrigé** : avec « fusion des éléments » (`mergeStatic`), la page d'Arcadia Asylum restait blanche puis échouait au chargement (Klaatou, 06/12/2026). Cause : pour chaque pièce, la fusion recopiait le tableau de sommets entier de la pièce ; convoar met jusqu'à 4 275 pièces sur un même tableau (relevé par Klaatou sur `arcadiaasylumstuff.glb`), qui était donc recopié des milliers de fois. Le lot 1.15.23 a rendu le cas plus fréquent : les boîtes étant justes, les pièces d'un même tableau tombent dans beaucoup plus de groupes fusionnés.
+- **Changé** : une pièce indexée ne recopie que les sommets qu'elle utilise (renumérotés) ; chaque attribut partagé n'est lu qu'une fois pour toute la fusion. Le clic sur un élément fusionné retrouve toujours la pièce d'origine (la table compte les triangles, inchangés).
+- **Test** : `tests/conduire_objet.py` : dans la page avec fusion, le bloc qui contient le camion à sommets partagés ne contient que ses sommets utilisés (l'ancien code en met trois fois plus) ; `tests/fusion.py` passe.
+
+### 06/12/2026 : objets dont les pièces partagent leurs sommets (lot 1.15.23)
+
+- **Corrigé** : dans les GLB issus de convoar, toutes les pièces d'un objet lié peuvent partager un seul tableau de sommets, chacune n'en utilisant qu'une partie. Three.js donnait alors à chaque pièce la boîte du tableau entier, et la mesure de conduite lisait le tableau entier. Chez Klaatou (06/12/2026), un camion d'environ 16 m mesurait 65 × 54 m : caméra arrière bloquée à 30 m, vue avant 30 m devant et en hauteur, descente à 25 m, démarrage bloqué par tout ce qui était à 25 m de côté. La grille de collision n'était pas touchée (elle lit les triangles par leurs indices).
+- **Changé** : au chargement (GLB unique et tuiles), la boîte et la sphère des pièces qui partagent leurs sommets sont recalculées sur leurs seuls sommets indexés. Cela corrige aussi la prise avec U (centre, objet « trop grand »), la taille affichée au clic, le seuil de taille de la fusion et le masquage hors champ, qui gardait affichées des pièces hors de l'écran. La mesure de conduite lit les sommets par les indices.
+- **Ajouté** : en vue avant au volant, la molette recule (vers soi) ou avance la caméra le long de l'objet.
+- **À savoir** : la fusion (`mergeStatic`) recopie encore le tableau entier de chaque pièce (mémoire et temps de fusion en trop, pas d'erreur d'affichage) : à traiter à part.
+- **Test** : `tests/conduire_objet.py` : camion dont cabine et plateau partagent un tableau qui contient aussi des sommets inutilisés jusqu'à 48 m : boîtes justes, avatar au centre réel, caméra à 7 m, vue avant au nez et molette, descente à 1,8 m ; avec et sans `mergeStatic`.
+
+### 06/12/2026 : conduite revue avec le gabarit réel de l'objet, Y et vue avant (lot 1.15.22)
+
+- **Cause commune corrigée** : la conduite traitait tout objet comme un carré de sa plus grande dimension (un camion de 15 m = 7,5 m de « rayon » dans tous les sens). D'où, chez Klaatou le 06/12/2026 : caméra trop loin, descente à 8 m et du mauvais côté, démarrage bloqué dans une rue (les rayons de collision partaient à ±5 m sur les côtés, dans les façades). À la montée, le gabarit réel est maintenant mesuré sur les parties visibles de l'objet : longueur devant et derrière, largeur à gauche et à droite, hauteur.
+- **Changé** : « l'avant » est l'axe long de l'objet, dans le sens le plus proche du regard (pour un objet presque carré : l'axe le plus proche du regard). Viser un camion de côté ne le fait plus rouler en crabe.
+- **Ajouté** : **Y** au volant inverse l'avant et l'arrière (l'objet ne tourne pas). Lettre imprimée « y », QWERTZ compris.
+- **Ajouté** : **V** (ou M) au volant alterne vue de derrière et vue avant : caméra au nez de l'objet, aux 3/4 de sa hauteur (au moins à hauteur des yeux) ; la souris regarde autour sans braquer, Fin recentre le regard.
+- **Changé** : collision par 3 à 9 rayons répartis sur la vraie largeur, de portée égale à la longueur devant (derrière en marche arrière) ; caméra de derrière à 3,5 m de l'arrière de l'objet ; descente à gauche à la demi-largeur + 0,8 m (puis droite, arrière, avant si bloqué). Fin au volant remet la caméra à cette distance. La molette règle la distance sans l'enregistrer.
+- **À savoir** : l'axe long se lit sur les axes du nœud de l'objet dans le GLB ; un prim invisible mais avec un matériau opaque compte encore dans le gabarit. Pas encore de ligne d'aide pour J et Y.
+- **Test** : `tests/conduire_objet.py` : camion de 8 × 2 m visé de côté (avant = longueur), caméra à 7,5 m, Y, vue avant (position, souris sans braquer, Fin), rue bordée de bornes à 1,7 m de ses flancs (départ immédiat), descente à gauche à 1,8 m ; avec et sans `mergeStatic`.
+
+### 06/12/2026 : conduite, caméra libre à la souris et visée tolérante (lot 1.15.21)
+
+- **Corrigé** : au volant la caméra était recalée de force derrière l'objet : la souris ne servait plus à rien. Elle garde maintenant son décalage par rapport au cap : derrière au départ, la souris (ou la touche Fin) le change, et il est conservé quand l'objet tourne.
+- **Corrigé** : caméra de conduite 20° au-dessus de l'avatar (la 1.15.20 la mettait en dessous), à 3 m au moins.
+- **Ajouté** : visée tolérante pour J et U : si le centre de l'écran ne tombe sur rien, ou sur un objet trop grand (sol, mur derrière), on cherche dans un petit cône autour du centre. Franchement à côté : toujours « Rien à prendre ».
+- **Test** : `tests/conduire_objet.py` : orbite à la souris au volant et décalage conservé en tournant, visée à côté de 0,2 rad qui prend quand même la caisse, visée à 0,6 rad qui ne prend rien.
+
+### 06/12/2026 : conduite, cap et caméra corrigés (lot 1.15.20)
+
+- **Corrigé** : au volant, « l'avant » est maintenant celui des quatre axes de l'objet le plus proche du regard (de la caméra si tu étais à la troisième personne), et l'avatar se tourne dessus. Avant, c'était le regard lui-même : viser l'objet en biais le faisait partir de travers (retour de Klaatou du 06/12/2026).
+- **Corrigé** : la caméra de conduite est basse et proche (2 m + 1,6 fois le demi-gabarit, 3 m au moins, 30 m au plus) avec l'inclinaison de la touche Fin ; avant, elle reprenait l'inclinaison du regard et une distance trop grande, donc très au-dessus. À la descente en vue subjective, le regard retrouve son inclinaison d'avant.
+- **À savoir** : les axes sont ceux du nœud de l'objet dans le GLB : un objet dont la racine est tournée de façon inhabituelle peut avoir un avant inattendu ; la molette de la souris règle la distance de la caméra au volant. Descente : à vérifier de nouveau, le côté choisi dépend du cap.
+- **Test** : `tests/conduire_objet.py` : visée en biais (cap à 0 rad, caméra derrière), distance 3 m et inclinaison 0,12, trajectoire droite.
+
+### 06/12/2026 : conduire un objet avec J (lot 1.15.19)
+
+- **Ajouté** : touche **J** : monter sur l'objet visé (à 6 m au plus, comme U) ou sur celui qu'on porte déjà ; J (ou U) pour descendre. Au volant l'avatar est caché et la caméra passe à la troisième personne, derrière l'objet. Flèches (ou W A S D) : accélérer, freiner puis reculer, braquer (le braquage agit en proportion de la vitesse) ; Maj : deux fois plus vite. Vitesses provisoires : 9 m/s en avant, 3 m/s en arrière, à régler à l'usage.
+- **Comportement** : « avant » = là où l'avatar regardait au moment de monter. L'objet suit la hauteur du sol sans s'incliner. Il ne traverse pas les murs : il glisse le long, un ressaut de plus de 0,6 m ou le bord de la région l'arrête. Descendre pose l'avatar à côté et l'objet devient solide à sa nouvelle place (fusion refaite). Saut, vol et vues subjective ou libre sont inactifs au volant ; la molette ne tourne plus l'objet ; quitter la promenade fait descendre.
+- **À savoir** : local et temporaire comme U : les autres visiteurs voient l'avatar glisser mais pas l'objet bouger (la présence des objets fera un lot à part, avec le serveur). Indisponible en mode tuiles. Pas d'aide à l'écran pour J pour l'instant.
+- **Ajouté** : `tests/conduire_objet.py` (région synthétique, avec et sans `mergeStatic`) : montée, vue, vitesses avant et arrière, arrêt, braquage, caméra derrière, mur, descente à côté, solidité à la nouvelle place, J avec objet porté, U au volant, sortie de promenade.
+
 ### 06/12/2026 : l'objet pris ne saute plus, molette inversée (lot 1.15.18)
 
 - **Corrigé** : à la prise (U), l'objet sautait pile devant l'avatar à 2,5 m (plus pour un grand objet), quelle que soit sa place réelle : il paraissait déplacé plus loin. Il garde maintenant sa place par rapport à l'avatar (distance et direction mesurées à la prise, dans le repère de son regard) : il ne bouge pas à la prise, et suit l'avatar en tournant avec lui. Le sol est sondé de la même façon à la prise et à chaque image : pas de saut vertical non plus.

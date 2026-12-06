@@ -2024,7 +2024,7 @@ if (C.walk) {
   });
   viewer.onCones = on2 => toast(on2 ? tr('page.cones.on') : tr('page.cones.off'));
   viewer.onLanding = () => toast(tr('page.landing.chosen'));
-  viewer.onCarry = (st, name) => { const n = name || '?'; toast({ take: tr('page.carry.take', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), big: tr('page.carry.big'), tiles: tr('page.carry.tiles') }[st] || ''); };
+  viewer.onCarry = (st, name) => { const n = name || '?'; toast({ take: tr('page.carry.take', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), big: tr('page.carry.big'), tiles: tr('page.carry.tiles'), mount: tr('page.drive.mount', n), unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip') }[st] || ''); };
   viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && fly); gb.hidden = !on2; wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
   // v46 : commandes à l'écran. Ligne d'état (mode, allure, vue, position) toujours visible ; pavé de flèches 3 x 3 (promenade : avancer, reculer,
   // tourner, courir, et en vol monter, descendre ; vue globale : déplacer, tourner, rapprocher, éloigner, recentrer au centre), escamotable

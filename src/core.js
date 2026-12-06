@@ -483,6 +483,26 @@ function createViewer(container, cfg0, loader) {
     }
   }
 
+  // 1.15.23 : plusieurs primitives peuvent partager un seul tableau de sommets (meme accessor POSITION, cas de convoar : tout un objet lie sur un tableau),
+  // chacune n'en indexant qu'une partie. GLTFLoader leur donne a toutes la boite et la sphere du tableau entier (min / max de l'accessor) : Box3.setFromObject,
+  // la prise et la conduite d'objet, la taille au clic, la fusion et le masquage hors champ voyaient chaque piece aussi grande que tout le tableau.
+  // Boite et sphere recalculees sur les seuls sommets indexes, une fois par geometrie, au chargement.
+  function fixSharedBounds(root) {
+    const use = new Map();
+    root.traverse(o => { const g = o.isMesh && o.geometry; if (g && g.index && g.attributes.position) { const p = g.attributes.position; if (!use.has(p)) use.set(p, new Set()); use.get(p).add(g); } });
+    const v = new THREE.Vector3(); let n = 0;
+    for (const gs of use.values()) {
+      if (gs.size < 2) continue;
+      for (const g of gs) {
+        const p = g.attributes.position, ix = g.index, b = new THREE.Box3();
+        for (let i = 0; i < ix.count; i++) b.expandByPoint(v.fromBufferAttribute(p, ix.getX(i)));
+        if (b.isEmpty()) continue;
+        g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); n++;
+      }
+    }
+    return n;
+  }
+
   function fixMaterials(root, append) {
     if (!append) foliageMats = [];
     const solidTok = parseIgnore(cfg.solidMaterials);
@@ -570,6 +590,9 @@ function createViewer(container, cfg0, loader) {
   const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
   // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
   const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion() };
+  // 1.15.19 : conduite (touche J) : l'objet pris est « monte », l'avatar est a son centre (voir driveToggle)
+  const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0 };
+  const DRIVE_VMAX = 9, DRIVE_VREV = 3, DRIVE_ACC = 6, DRIVE_BRAKE = 10, DRIVE_FRIC = 4;   // m/s, m/s, m/s2, m/s2, m/s2 (provisoires)
   let onCarry = null;
   const EMPTY_GEO = new THREE.BufferGeometry(); EMPTY_GEO.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
   function readAttr(at) {
@@ -608,31 +631,42 @@ function createViewer(container, cfg0, loader) {
     });
     const v = new THREE.Vector3(), nm = new THREE.Matrix3();
     let id = 0;
+    // 1.15.24 : une piece indexee ne recopie que les sommets qu'elle utilise (convoar met tout un objet, voire des milliers de pieces, sur un seul tableau :
+    // la fusion recopiait le tableau entier pour chaque piece et la page manquait de memoire). Tableaux de travail reutilises d'une piece a l'autre :
+    // stamp (marque de la piece en cours), remap (ancien numero -> nouveau), order (sommets utilises, dans l'ordre). Chaque attribut n'est lu qu'une fois (rd).
+    let stamp = new Uint32Array(0), remap = stamp, order = stamp, S = 0;
+    const prep = n => { if (stamp.length < n) { stamp = new Uint32Array(n); remap = new Uint32Array(n); order = new Uint32Array(n); S = 0; } return ++S; };
+    const usedVerts = g => { const ix = g.index, s = prep(g.attributes.position.count); let u = 0; for (let i = 0; i < ix.count; i++) { const q = ix.getX(i); if (stamp[q] !== s) { stamp[q] = s; u++; } } return u; };
+    const attrCache = new Map(), rd = at => { let a = attrCache.get(at); if (!a) attrCache.set(at, a = readAttr(at)); return a; };
     for (const gr of groups.values()) {
       if (gr.list.length < 2) continue;
       let nv = 0, ni = 0;
-      for (const o of gr.list) { nv += o.geometry.attributes.position.count; if (gr.indexed) ni += o.geometry.index.count; }
+      for (const o of gr.list) { const g = o.geometry; if (gr.indexed) { nv += usedVerts(g); ni += g.index.count; } else nv += g.attributes.position.count; }
       const data = {}; for (const n of gr.names) data[n] = new Float32Array(nv * gr.list[0].geometry.attributes[n].itemSize);
       const idx = gr.indexed ? (nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni)) : null;
       const parts = []; let vb = 0, ib = 0, tri = 0;
       for (const o of gr.list) {
-        const g = o.geometry, cnt = g.attributes.position.count;
+        const g = o.geometry, ix = gr.indexed ? g.index : null;
+        let cnt = g.attributes.position.count, list = null;
+        if (ix) { const s = prep(cnt); let u = 0; for (let i = 0; i < ix.count; i++) { const q = ix.getX(i); if (stamp[q] !== s) { stamp[q] = s; remap[q] = u; order[u++] = q; } } cnt = u; list = order; }
         const rel = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), flip = rel.determinant() < 0;   // miroir : l'ordre des sommets s'inverse
         nm.getNormalMatrix(rel);
         const bs = g.boundingBox.clone().applyMatrix4(o.matrixWorld).getSize(new THREE.Vector3());   // meme calcul que describeObject (Box3.setFromObject)
         for (const n of gr.names) {
-          const src = readAttr(g.attributes[n]), k = g.attributes[n].itemSize, dst = data[n];
+          const src = rd(g.attributes[n]), k = g.attributes[n].itemSize, dst = data[n];
           if (n === 'position') {
-            for (let i = 0; i < cnt; i++) { v.set(src[i * k], src[i * k + 1], src[i * k + 2]).applyMatrix4(rel); dst[(vb + i) * k] = v.x; dst[(vb + i) * k + 1] = v.y; dst[(vb + i) * k + 2] = v.z; }
+            for (let i = 0; i < cnt; i++) { const j = list ? list[i] : i; v.set(src[j * k], src[j * k + 1], src[j * k + 2]).applyMatrix4(rel); dst[(vb + i) * k] = v.x; dst[(vb + i) * k + 1] = v.y; dst[(vb + i) * k + 2] = v.z; }
           } else if (n === 'normal') {
-            for (let i = 0; i < cnt; i++) { v.set(src[i * k], src[i * k + 1], src[i * k + 2]).applyMatrix3(nm).normalize(); dst[(vb + i) * k] = v.x; dst[(vb + i) * k + 1] = v.y; dst[(vb + i) * k + 2] = v.z; }
+            for (let i = 0; i < cnt; i++) { const j = list ? list[i] : i; v.set(src[j * k], src[j * k + 1], src[j * k + 2]).applyMatrix3(nm).normalize(); dst[(vb + i) * k] = v.x; dst[(vb + i) * k + 1] = v.y; dst[(vb + i) * k + 2] = v.z; }
+          } else if (list) {
+            for (let i = 0; i < cnt; i++) { const j = list[i]; for (let e = 0; e < k; e++) dst[(vb + i) * k + e] = src[j * k + e]; }
           } else dst.set(src, vb * k);
         }
         let nt;
-        if (gr.indexed) {
-          const ix = g.index, c = ix.count; nt = c / 3;
+        if (ix) {
+          const c = ix.count; nt = c / 3;
           for (let i = 0; i < c; i += 3) {
-            const a = ix.getX(i) + vb, b = ix.getX(i + 1) + vb, d = ix.getX(i + 2) + vb;
+            const a = remap[ix.getX(i)] + vb, b = remap[ix.getX(i + 1)] + vb, d = remap[ix.getX(i + 2)] + vb;
             idx[ib + i] = a; idx[ib + i + 1] = flip ? d : b; idx[ib + i + 2] = flip ? b : d;
           }
           ib += c;
@@ -671,9 +705,10 @@ function createViewer(container, cfg0, loader) {
 
   function setModel(root) {
     if (walking) walkStop();
-    landY = null; landKey = ''; CARRY.node = null;
+    landY = null; landKey = ''; CARRY.node = null; DRIVE.on = false; DRIVE.v = 0;
     if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); }
     model = root; root.userData.wrapper = true;
+    fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boite
     fixMaterials(root);
     // rotation de la région autour de l'axe vertical : AVANT recentrage, boîte englobante, sol de promenade et capture de vignette
     modelRot = rotDeg();
@@ -900,7 +935,7 @@ function createViewer(container, cfg0, loader) {
       if (t.ac !== ac) { disposeTile(gltf.scene); return; }
       const grp = gltf.scene;
       grp.name = 'tile:' + t.file; grp.userData.wrapper = true;
-      fixMaterials(grp, true);
+      fixMaterials(grp, true); fixSharedBounds(grp);
       TL.root.add(grp); grp.updateMatrixWorld(true);
       grp.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
       t.grp = grp; t.state = 'building';
@@ -1178,7 +1213,7 @@ function createViewer(container, cfg0, loader) {
   const VIEWS = ['fps', 'tps', 'free'], VIEW_NAMES = { fps: tr('core.view.fps'), tps: tr('core.view.tps'), free: tr('core.view.free') };
   let selfAv = null, selfKey = '';
   function updateSelf() {
-    const show = walking && W.view !== 'fps';
+    const show = walking && W.view !== 'fps' && !DRIVE.on;   // 1.15.19 : au volant l'avatar est cache
     if (!show) { if (selfAv && selfAv.visible) { selfAv.visible = false; dirty = true; } return; }
     const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv;
     if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv); scene.add(selfAv); selfKey = key; }
@@ -1202,6 +1237,12 @@ function createViewer(container, cfg0, loader) {
       camera.position.set(cx, cy2, cz); camera.lookAt(W.pos.x, eyeY, W.pos.z);
       return;
     }
+    if (DRIVE.on) {   // 1.15.22 : vue avant : au nez de l'objet, a hauteur de capot (3/4 de sa hauteur, au moins celle des yeux) ; la souris regarde autour sans braquer
+      const fx = -Math.sin(W.yaw), fz = -Math.cos(W.yaw), d = DRIVE.ef + 0.1 + DRIVE.fwd;   // 1.15.23 : la molette avance ou recule la camera le long de l'objet
+      camera.position.set(W.pos.x + fx * d, W.pos.y + Math.max(cfg.eyeHeight, 0.75 * DRIVE.top), W.pos.z + fz * d);
+      camera.rotation.set(W.pitch, W.yaw + DRIVE.look, 0);
+      return;
+    }
     camera.position.set(W.pos.x, eyeY, W.pos.z);
     camera.rotation.set(W.pitch, W.yaw, 0);
   }
@@ -1210,12 +1251,13 @@ function createViewer(container, cfg0, loader) {
     for (const c of W.run) if (!k.has(c)) W.run.delete(c);   // v35 : course par double appui (W, S, ↑, ↓) : tant que la touche reste enfoncée
     const run = k.has('ShiftLeft') || k.has('ShiftRight') || W.run.size > 0 || !!W.runLatch;   // v46 : bouton « Courir » des flèches à l'écran (un clic l'allume, un clic l'éteint)
     if (run !== !!W.runOn) { W.runOn = run; if (onView) onView(); }   // v37 : la ligne « Mode » de l'état affiche la course
-    const turn = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0);
+    const turn = DRIVE.on ? 0 : (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0);   // 1.15.19 : au volant les fleches braquent (driveStep)
     if (turn) { if (free) W.cyaw += 1.8 * dt * turn; else if (tps) W.tyaw += 1.8 * dt * turn; else W.yaw += 1.8 * dt * turn; }
     const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     const s = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
     const up = (k.has('PageUp') || (W.fly && k.has('Space')) ? 1 : 0) - (k.has('KeyC') || k.has('PageDown') ? 1 : 0);   // v36 : monter = Page Haut ou Espace maintenu (en vol) ; E ne sert plus qu'aux zones
     const G = W.grid, hasGround = G && (G.count > 0 || G.tiled);
+    if (DRIVE.on) { driveStep(dt, G, hasGround, run); placeCamera(G, hasGround); updateSelf(); if (dt > 0) { zoneTick(); if (zoneLabs.length) zoneLabelTick(); } return; }   // 1.15.19 : au volant
     let speed = cfg.walkSpeed * (run ? 2.2 : 1);
     if (free) {
       // v35 : la vitesse suit la distance caméra-avatar (au moins la marche, 0,5 x la distance par seconde, 60 m/s au plus) ; Maj la multiplie par 3
@@ -1290,6 +1332,14 @@ function createViewer(container, cfg0, loader) {
     if (dt > 0) { zoneTick(); if (zoneLabs.length) zoneLabelTick(); }
   }
   function setView(v) {
+    if (walking && DRIVE.on) {   // 1.15.22 : au volant : vue de derriere (tps) ou vue avant (fps) ; le cap ne change pas
+      if ((v !== 'tps' && v !== 'fps') || v === W.view) return W.view;
+      W.view = v;
+      if (v === 'tps') { W.tyaw = W.yaw; W.tpitch = -0.35; W.tdist = DRIVE.camD; DRIVE.off = 0; DRIVE.yprev = W.yaw; } else { DRIVE.look = 0; W.pitch = -0.05; }
+      walkStep(0); dirty = true;
+      if (onView) onView(v, VIEW_NAMES[v]);
+      return v;
+    }
     if (!walking || !VIEWS.includes(v) || v === W.view) return W.view;
     const fromTps = W.view === 'tps';
     if (v === 'free') { W.cam.copy(camera.position); W.cyaw = fromTps ? W.tyaw : W.yaw; W.cpitch = fromTps ? W.tpitch : W.pitch; }
@@ -1300,9 +1350,9 @@ function createViewer(container, cfg0, loader) {
     if (onView) onView(v, VIEW_NAMES[v]);
     return v;
   }
-  const cycleView = () => setView(VIEWS[(VIEWS.indexOf(W.view) + 1) % VIEWS.length]);
+  const cycleView = () => setView(DRIVE.on ? (W.view === 'tps' ? 'fps' : 'tps') : VIEWS[(VIEWS.indexOf(W.view) + 1) % VIEWS.length]);   // 1.15.22 : au volant V alterne derriere / avant
   function startFly() {   // décollage par touche maintenue : les touches tenues restent actives (la montée continue)
-    if (!walking || W.fly || cfg.fly === false) return false;
+    if (!walking || W.fly || cfg.fly === false || DRIVE.on) return false;
     W.fly = true; W.vy = 0; W.grounded = false; W.upT = 0;
     if (onFly) onFly(true);
     dirty = true;
@@ -1312,6 +1362,10 @@ function createViewer(container, cfg0, loader) {
   function setTpsDist(d) { W.tdist = Math.max(1, Math.min(30, d)); try { localStorage.setItem('glb2html_tpsDist', String(W.tdist)); } catch (_) {} }
   function recenterCam() {
     if (!walking) return false;
+    if (DRIVE.on) {   // 1.15.22 : au volant : camera derriere l'objet a sa distance de conduite, ou regard droit devant en vue avant
+      if (W.view === 'tps') { W.tyaw = W.yaw; W.tpitch = -0.35; W.tdist = DRIVE.camD; DRIVE.off = 0; DRIVE.yprev = W.yaw; } else { DRIVE.look = 0; W.pitch = -0.05; }
+      walkStep(0); dirty = true; return true;
+    }
     W.tyaw = W.yaw; W.tpitch = 0.12;
     if (W.view === 'tps') setTpsDist(4);
     else if (W.view === 'free') {   // caméra libre : derrière l'avatar, à la distance par défaut, le regard sur lui
@@ -1322,7 +1376,7 @@ function createViewer(container, cfg0, loader) {
     walkStep(0); dirty = true; return true;
   }
   function toggleFly() {
-    if (!walking || cfg.fly === false) return false;
+    if (!walking || cfg.fly === false || DRIVE.on) return false;
     W.fly = !W.fly; W.vy = 0; W.keys.clear(); W.upT = 0;
     if (W.fly) W.grounded = false; else W.grounded = false;   // à l'atterrissage la gravité ramène l'avatar sur le sol des tuiles chargées
     if (onFly) onFly(W.fly);
@@ -1423,6 +1477,7 @@ function createViewer(container, cfg0, loader) {
   function pressF() { return toggleWalk(); }
   function walkStop() {
     if (!walking) return;
+    if (DRIVE.on) { DRIVE.on = false; DRIVE.v = 0; W.tdist = DRIVE.tdist0; }   // 1.15.19
     if (CARRY.node) carryDrop(true);   // 1.15.16 : quitter la promenade pose l'objet pris
     walking = false; W.keys.clear(); W.drag = false; W.fly = false; W.view = 'fps'; W.runLatch = false; updateSelf();
     if (document.pointerLockElement === dom && document.exitPointerLock) document.exitPointerLock();
@@ -1567,6 +1622,11 @@ function createViewer(container, cfg0, loader) {
   });
   // v46 : regard (souris, doigt) : mx, my en pixels de déplacement de la souris ; caméra libre, troisième personne (orbite autour de l'avatar), subjective
   function lookBy(mx, my) {
+    if (DRIVE.on && W.view === 'fps') {   // 1.15.22 : vue avant au volant : regarder autour sans braquer
+      DRIVE.look = Math.max(-2.6, Math.min(2.6, DRIVE.look - mx * 0.0022));
+      W.pitch = Math.max(-1.45, Math.min(1.45, W.pitch - my * 0.0022));
+      return;
+    }
     if (W.view === 'free') {
       W.cyaw -= mx * 0.0022;
       W.cpitch = Math.max(-1.45, Math.min(1.45, W.cpitch - my * 0.0022));
@@ -1599,12 +1659,17 @@ function createViewer(container, cfg0, loader) {
     if (t === dom || t === document.body || t === document.documentElement) e.preventDefault();
     if (t !== dom && t !== document.body && t !== document.documentElement) return;
     const sgn = Math.sign(e.deltaY); if (!sgn) return;
-    if (CARRY.node) {   // 1.15.17 : un objet est en main : la molette le tourne (15 degres par cran de 100 px, cumules pour les pave tactiles) au lieu de regler la camera
+    if (CARRY.node && !DRIVE.on) {   // 1.15.17 : un objet est en main : la molette le tourne (15 degres par cran de 100 px, cumules pour les pave tactiles) au lieu de regler la camera
       CARRY.wh += e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
       while (Math.abs(CARRY.wh) >= 100) { const s = Math.sign(CARRY.wh); CARRY.ang += s * Math.PI / 12; CARRY.wh -= s * 100; }
       dirty = true; return;
     }
-    if (W.view === 'tps') { setTpsDist(W.tdist * (sgn > 0 ? 1.15 : 1 / 1.15)); walkStep(0); dirty = true; }
+    if (DRIVE.on && W.view === 'fps') {   // 1.15.23 : vue avant : molette vers soi = la camera recule le long de l'objet, vers l'avant = elle avance (au plus 3 m devant le nez)
+      const D = DRIVE, st = Math.max(0.3, 0.1 * (D.ef + D.eb));
+      D.fwd = Math.max(-(D.ef + D.eb), Math.min(3, D.fwd - sgn * st));
+      walkStep(0); dirty = true; return;
+    }
+    if (W.view === 'tps') { if (DRIVE.on) W.tdist = Math.max(1, Math.min(30, W.tdist * (sgn > 0 ? 1.15 : 1 / 1.15))); else setTpsDist(W.tdist * (sgn > 0 ? 1.15 : 1 / 1.15)); walkStep(0); dirty = true; }   // 1.15.22 : au volant la distance n'est pas memorisee
     else if (W.view === 'free') {
       const dd = Math.hypot(W.cam.x - W.pos.x, W.cam.y - (W.pos.y + cfg.eyeHeight), W.cam.z - W.pos.z);
       const step = Math.max(0.5, Math.min(20, 0.15 * dd)) * -sgn;
@@ -3951,20 +4016,30 @@ function createViewer(container, cfg0, loader) {
     n.updateMatrix(); n.updateMatrixWorld(true);
     CARRY.px = x; CARRY.py = y; CARRY.pz = z; CARRY.pa = CARRY.ang; dirty = true;
   }
+  const CARRY_CONE = [[0.06, 0], [-0.06, 0], [0, 0.06], [0, -0.06], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12], [0.12, 0.12], [-0.12, 0.12], [0.12, -0.12], [-0.12, -0.12]];
+  function carryTooBig(n) { if (MERGE.on) return false; carryBox.setFromObject(n); carryBox.getSize(carrySz); return Math.max(carrySz.x, carrySz.z) > CARRY_MAX; }   // fusion faite : les meshes d'origine sont vides, la taille se verifie apres mergeUndo
+  // premier mesh visible touche par le rayon (x, y en coordonnees d'ecran normalisees) ; null s'il est au-dela de la portee ; lenient : saute les objets trop grands (sol, mur)
+  function carryAimAt(vx, vy, tokens, lenient) {
+    carryRay.setFromCamera(new THREE.Vector2(vx, vy), camera);
+    for (const h of carryRay.intersectObject(model, true)) {
+      if (!h.object.isMesh || !h.object.visible || isIgnoredMesh(h.object, tokens)) continue;
+      const part = mergedPart(h.object, h.faceIndex), n = carryNodeOf(part ? part.node : h.object);   // fusion active : le mesh touche est un bloc, l'element d'origine est dans la table
+      if (lenient && carryTooBig(n)) continue;
+      return h.point.distanceTo(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)) <= CARRY_REACH ? n : null;
+    }
+    return null;
+  }
   function carryToggle() {
     if (!walking || zoneEditor || !model) return false;
+    if (DRIVE.on) { driveStop(); return true; }   // 1.15.19 : U descend aussi
     if (CARRY.node) { carryDrop(false); return true; }
     if (TL.on) { if (onCarry) onCarry('tiles', ''); return false; }
     camera.updateMatrixWorld(true);
     carryRay.setFromCamera(carryV, camera);
     const tokens = parseIgnore(cfg.walkIgnore);
-    let node = null;
-    for (const h of carryRay.intersectObject(model, true)) {
-      if (!h.object.isMesh || !h.object.visible || isIgnoredMesh(h.object, tokens)) continue;
-      const part = mergedPart(h.object, h.faceIndex);   // fusion active : le mesh touche est un bloc, l'element d'origine est dans la table
-      if (h.point.distanceTo(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)) <= CARRY_REACH) node = carryNodeOf(part ? part.node : h.object);
-      break;
-    }
+    let node = carryAimAt(0, 0, tokens, false);
+    // 1.15.21 : visee tolerante : si le centre de l'ecran ne tombe sur rien (ou sur un objet trop grand, le sol ou un mur derriere), on cherche dans un petit cone autour
+    if (!node || carryTooBig(node)) { let alt = null; for (const [vx, vy] of CARRY_CONE) { alt = carryAimAt(vx, vy, tokens, true); if (alt) break; } if (alt) node = alt; }
     if (!node) { if (onCarry) onCarry('none', ''); return false; }
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
     const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
@@ -4008,8 +4083,143 @@ function createViewer(container, cfg0, loader) {
     const x = tx + c.dx * ca + c.dz * sa, y = g + c.yOff + c.dyNode, z = tz - c.dx * sa + c.dz * ca;
     if (!(Math.abs(x - c.px) + Math.abs(y - c.py) + Math.abs(z - c.pz) <= 1e-4 && c.pa === c.ang)) carryPlace(x, y, z);
   }
+  // ---- 1.15.19 : J monte sur l'objet vise (ou sur celui qu'on porte) et le conduit ; J ou U descend. L'objet reste un objet « pris » (carryTick le place) : l'avatar est a son centre.
+  // 1.15.22 : gabarit reel mesure a la montee, parties visibles seulement (devant / derriere, gauche / droite, hauteur) : collision, camera, descente et vue avant en dependent
+  // (avant : un carre de la plus grande dimension, d'ou camera trop loin, descente loin et du mauvais cote, demarrage bloque par les murs voisins dans une rue).
+  // « avant » = l'axe long de l'objet, dans le sens le plus proche du regard (objet presque carre : l'axe le plus proche du regard) ; Y l'inverse. V / M : vue de derriere ou vue avant.
+  // Local et temporaire comme U (les autres visiteurs ne voient rien bouger). Pas de saut ni de vol au volant.
+  const driveV = new THREE.Vector3();
+  // sommets des meshes visibles de l'objet (materiaux invisibles ou transparents a moins de 5 % ignores), en coordonnees du monde ; ~200 000 sommets lus au plus
+  function drivePoints(n, fn) {
+    let total = 0; n.traverse(o => { const g = o.isMesh && o.geometry; if (g && g.attributes.position) total += g.index ? g.index.count : g.attributes.position.count; });
+    const step = Math.max(1, Math.ceil(total / 200000));
+    let seen = 0;
+    n.traverseVisible(o => {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      if (ms.every(m => !m || m.visible === false || (m.transparent && m.opacity < 0.05))) return;
+      const p = o.geometry.attributes.position, ix = o.geometry.index, m = ix ? ix.count : p.count;   // 1.15.23 : par les indices : seuls les sommets de la piece (tableau partage)
+      for (let i = 0; i < m; i += step) { driveV.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(o.matrixWorld); fn(driveV.x, driveV.y, driveV.z); seen++; }
+    });
+    return seen;
+  }
+  function driveToggle() {
+    if (!walking || zoneEditor || !model) return false;
+    if (DRIVE.on) { driveStop(); return true; }
+    if (!CARRY.node && !carryToggle()) return false;   // vise et prend l'objet (les messages « rien a prendre », « trop grand », « tuiles » sont deja envoyes)
+    const c = CARRY, n = c.node, D = DRIVE;
+    if (W.fly) { W.fly = false; W.vy = 0; if (onFly) onFly(false); }
+    const cy = Math.cos(W.yaw), sy = Math.sin(W.yaw), tx = W.pos.x + c.rx * cy + c.rz * sy, tz = W.pos.z - c.rx * sy + c.rz * cy;
+    W.pos.set(tx, c.lastG === null ? W.pos.y : c.lastG, tz); W.grounded = true; W.vy = 0;   // l'avatar prend la place du centre de l'objet : l'objet ne bouge pas
+    c.rx = 0; c.rz = 0;
+    // deux axes horizontaux de l'objet : le plus horizontal de ses trois axes propres (A) et sa perpendiculaire (B)
+    n.updateWorldMatrix(true, true); n.getWorldQuaternion(carryQp);
+    let ax = 1, az = 0, bh = -1;
+    for (const [vx, vy, vz] of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { carryW.set(vx, vy, vz).applyQuaternion(carryQp); const h = Math.hypot(carryW.x, carryW.z); if (h > bh) { bh = h; ax = carryW.x / h; az = carryW.z / h; } }
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    const cnt = drivePoints(n, (x, y, z) => { const dx = x - W.pos.x, dz = z - W.pos.z, a = dx * ax + dz * az, b = -dx * az + dz * ax; if (a < a0) a0 = a; if (a > a1) a1 = a; if (b < b0) b0 = b; if (b > b1) b1 = b; });
+    if (!cnt) { carryBox.setFromObject(n); carryBox.getSize(carrySz); a1 = b1 = 0.5 * Math.max(carrySz.x, carrySz.z); a0 = b0 = -a1; }
+    const la = a1 - a0, lb = b1 - b0, cand = [];
+    if (lb < 1.15 * la) cand.push([ax, az], [-ax, -az]);   // A est l'axe long (ou objet presque carre)
+    if (la < 1.15 * lb) cand.push([-az, ax], [az, -ax]);   // B est l'axe long (ou objet presque carre)
+    { const gaze = W.view === 'tps' ? W.tyaw : W.yaw; let best = gaze, bd = 9;
+      for (const [fx, fz] of cand) { const d = Math.atan2(Math.sin(Math.atan2(-fx, -fz) - gaze), Math.cos(Math.atan2(-fx, -fz) - gaze)); if (Math.abs(d) < bd) { bd = Math.abs(d); best = gaze + d; } }
+      W.yaw = best; }
+    // gabarit dans le repere du cap retenu, par rapport au centre (l'avatar) : devant, derriere, droite, gauche, hauteur au-dessus du sol
+    const fx = -Math.sin(W.yaw), fz = -Math.cos(W.yaw);
+    let ef = 0, eb = 0, er = 0, el = 0, top = W.pos.y + 1;
+    if (cnt) drivePoints(n, (x, y, z) => { const dx = x - W.pos.x, dz = z - W.pos.z, f = dx * fx + dz * fz, r = -dx * fz + dz * fx; if (f > ef) ef = f; if (-f > eb) eb = -f; if (r > er) er = r; if (-r > el) el = -r; if (y > top) top = y; });
+    else { ef = eb = er = el = a1; top = carryBox.max.y; }
+    const lim = v => Math.max(0.2, Math.min(50, v));
+    D.ef = lim(ef); D.eb = lim(eb); D.er = lim(er); D.el = lim(el); D.top = Math.max(0.3, top - W.pos.y);
+    D.camD = Math.max(3, Math.min(30, D.eb + 3.5));   // la camera de derriere est a 3,5 m de l'arriere de l'objet
+    D.v = 0; D.a0 = c.ang; D.yaw0 = W.yaw; D.prevView = W.view; D.tdist0 = W.tdist; D.pitch0 = W.pitch; D.look = 0; D.fwd = 0;
+    setView('tps'); W.tyaw = W.yaw; W.tpitch = -0.35; W.tdist = D.camD;   // camera 20 degres au-dessus
+    D.off = 0; D.yprev = W.yaw;
+    D.on = true;
+    walkStep(0); dirty = true;
+    if (onCarry) onCarry('mount', carryName(n));
+    return true;
+  }
+  // Y au volant : l'avant et l'arriere s'echangent (le cap tourne de 180 degres, l'objet ne tourne pas)
+  function driveFlip() {
+    const D = DRIVE; if (!D.on) return false;
+    W.yaw += Math.PI; D.yaw0 += Math.PI; W.tyaw += Math.PI; D.yprev += Math.PI; D.v = 0;
+    [D.ef, D.eb] = [D.eb, D.ef]; [D.el, D.er] = [D.er, D.el]; D.fwd = 0;
+    D.camD = Math.max(3, Math.min(30, D.eb + 3.5)); if (W.view === 'tps') W.tdist = D.camD;
+    walkStep(0); dirty = true;
+    if (onCarry) onCarry('flip', CARRY.node ? carryName(CARRY.node) : '?');
+    return true;
+  }
+  function driveStop() {
+    const D = DRIVE, n = CARRY.node;
+    if (!D.on) return;
+    D.on = false; D.v = 0;
+    const G = W.grid, hasG = G && (G.count > 0 || G.tiled), cx = W.pos.x, cz = W.pos.z, sy = Math.sin(W.yaw), cy = Math.cos(W.yaw);
+    // a cote de l'objet, a sa vraie demi-largeur (ou demi-longueur) + 0,8 m : gauche, droite, derriere, devant
+    const sides = [[-cy, sy, D.el], [cy, -sy, D.er], [sy, cy, D.eb], [-sy, -cy, D.ef]];
+    let done = !hasG;
+    if (!hasG) { const d = D.el + 0.8; W.pos.x = cx - cy * d; W.pos.z = cz + sy * d; }
+    for (const strict of [true, false]) {   // d'abord un cote libre (sol et pas de mur entre l'objet et l'avatar), sinon n'importe quel cote avec du sol
+      for (let i = 0; i < 4 && !done; i++) {
+        const [ux, uz, e] = sides[i], d = e + 0.8, x = cx + ux * d, z = cz + uz * d, g = G.ground(x, z, W.pos.y + STEP_UP);
+        if (g !== null && !(strict && G.wall(cx, W.pos.y + 0.9, cz, ux, uz, d + 0.3))) { W.pos.set(x, g, z); done = true; }
+      }
+    }
+    W.grounded = true; W.vy = 0;
+    if (W.view !== D.prevView) setView(D.prevView);
+    if (D.prevView === 'fps') W.pitch = D.pitch0;   // le regard retrouve son inclinaison d'avant
+    W.tdist = D.tdist0;
+    const nm = n ? carryName(n) : '?';
+    carryDrop(false);   // l'objet est solide a sa nouvelle place, la fusion est refaite
+    if (onCarry) onCarry('unmount', nm);
+    walkStep(0); dirty = true;
+  }
+  // un pas de conduite : fleches / ZQSD (W S A D) ; accelerer, freiner (puis reculer), braquer (proportionnel a la vitesse, inverse en marche arriere)
+  function driveStep(dt, G, hasGround, run) {
+    const D = DRIVE, k = W.keys;
+    { const d0 = W.tyaw - D.yprev; D.off = Math.atan2(Math.sin(d0), Math.cos(d0)); }   // 1.15.21 : la souris change le decalage de la camera par rapport au cap, il est garde quand l'objet tourne
+    W.jumpReq = false; W.vy = 0; W.grounded = true;
+    const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+    const st = (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) - (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0);
+    if (dt > 0) {
+      if (f > 0) D.v += (D.v < 0 ? DRIVE_BRAKE : DRIVE_ACC) * dt;
+      else if (f < 0) D.v -= (D.v > 0 ? DRIVE_BRAKE : DRIVE_ACC) * dt;
+      else if (D.v !== 0) { const d = DRIVE_FRIC * dt; D.v = Math.abs(D.v) <= d ? 0 : D.v - Math.sign(D.v) * d; }
+      D.v = Math.max(-DRIVE_VREV, Math.min(DRIVE_VMAX * (run ? 2 : 1), D.v));
+      W.yaw += st * 1.8 * dt * Math.min(1, Math.abs(D.v) / 3) * (D.v >= 0 ? 1 : -1);
+      const sgn = D.v >= 0 ? 1 : -1, fx = -Math.sin(W.yaw) * sgn, fz = -Math.cos(W.yaw) * sgn, dist = Math.abs(D.v) * dt;
+      if (dist > 0) {
+        let dx = fx * dist, dz = fz * dist;
+        if (hasGround) {
+          // 1.15.22 : rayons repartis sur la vraie largeur de l'objet (1 m d'ecart au plus), portee = longueur devant (derriere en marche arriere) + pas + 0,25 m
+          const rx = Math.cos(W.yaw), rz = -Math.sin(W.yaw), lo = -D.el + 0.05, hi = D.er - 0.05, reach = (sgn > 0 ? D.ef : D.eb) + 0.25;
+          const nr = Math.max(3, Math.min(9, Math.ceil(Math.max(0, hi - lo)) + 1));
+          let hit = null, best = 1e9;
+          for (let i = 0; i < nr; i++) {
+            const o = lo + (hi - lo) * i / (nr - 1);
+            const h = G.wall(W.pos.x + rx * o, W.pos.y + 0.5, W.pos.z + rz * o, fx, fz, dist + reach);
+            if (h && h.t < best) { best = h.t; hit = h; }
+          }
+          if (hit) {   // on glisse le long du mur, la vitesse tombe
+            let nx = hit.nx, nz = hit.nz; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+            if (nx * fx + nz * fz > 0) { nx = -nx; nz = -nz; }
+            const q = dx * nx + dz * nz; dx -= q * nx; dz -= q * nz;
+            D.v *= Math.max(0, 1 - 6 * dt);
+          }
+          if (G.ground(W.pos.x + dx, W.pos.z + dz, W.pos.y + STEP_UP) !== null) { W.pos.x += dx; W.pos.z += dz; } else D.v = 0;   // bord de la region : arret
+        } else { W.pos.x += dx; W.pos.z += dz; }
+      }
+      W.tyaw = W.yaw + D.off;   // la camera garde son decalage par rapport au cap (derriere au depart ; la souris ou la touche Fin le changent)
+    }
+    if (hasGround) { const g = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); if (g !== null) W.pos.y += (g - W.pos.y) * Math.min(1, Math.max(dt, 0) * 18); }
+    D.yprev = W.yaw;
+    CARRY.ang = D.a0 + (W.yaw - D.yaw0);
+  }
   window.addEventListener('keydown', e => {
     if (e.code === 'KeyU' && !e.repeat && walking && !typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey) carryToggle();
+    if (e.code === 'KeyJ' && !e.repeat && walking && !typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey) driveToggle();
+    if (keyChar(e) === 'y' && !e.repeat && walking && DRIVE.on && !typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey) driveFlip();   // 1.15.22 : lettre imprimee « y » (QWERTZ compris)
   });
   // ---- repère d'atterrissage : un cercle posé sur le sol, sous la cible de la vue globale (où F pose l'avatar)
   let onLanding = null, landY = null, landKey = '', landT = 0, landDirty = false;
@@ -4124,7 +4334,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? Date.now() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },

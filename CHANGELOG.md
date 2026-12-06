@@ -6,6 +6,51 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: merging no longer copies shared vertex arrays (batch 1.15.24)
+
+- **Fixed**: with "merge elements" (`mergeStatic`), the Arcadia Asylum page stayed blank then failed to load (Klaatou, 06/12/2026). Cause: for each part, merging copied the part's whole vertex array; convoar puts up to 4,275 parts on one array (measured by Klaatou on `arcadiaasylumstuff.glb`), which was therefore copied thousands of times. Batch 1.15.23 made this more frequent: with correct boxes, the parts of one array fall into many more merged groups.
+- **Changed**: an indexed part copies only the vertices it uses (renumbered); each shared attribute is read once for the whole merge. Clicking a merged element still finds the original part (the table counts triangles, unchanged).
+- **Test**: `tests/conduire_objet.py`: in the merged page, the block holding the shared-vertex truck contains only its used vertices (the old code puts three times as many); `tests/fusion.py` passes.
+
+### 06/12/2026: objects whose parts share their vertices (batch 1.15.23)
+
+- **Fixed**: in GLBs produced by convoar, all the parts of a linked object may share a single vertex array, each part using only some of it. Three.js then gave every part the box of the whole array, and the driving measurement read the whole array. For Klaatou (06/12/2026), a truck of about 16 m measured 65 × 54 m: rear camera stuck at 30 m, front view 30 m ahead and high up, getting off 25 m away, start blocked by anything within 25 m to the side. The collision grid was not affected (it reads triangles through their indices).
+- **Changed**: on loading (single GLB and tiles), the box and sphere of parts that share their vertices are recomputed from their indexed vertices only. This also fixes picking up with U (centre, "too large" object), the size shown on click, the merge size threshold and frustum culling, which kept off-screen parts drawn. The driving measurement reads vertices through the indices.
+- **Added**: in the front view while driving, the wheel moves the camera back (towards you) or forward along the object.
+- **Good to know**: merging (`mergeStatic`) still copies each part's whole array (extra memory and merge time, no display error): to be handled separately.
+- **Test**: `tests/conduire_objet.py`: truck whose cab and bed share an array that also holds unused vertices up to 48 m away: correct boxes, avatar at the real centre, camera at 7 m, front view at the nose and wheel, getting off at 1.8 m; with and without `mergeStatic`.
+
+### 06/12/2026: driving reworked with the object's real size, Y and front view (batch 1.15.22)
+
+- **Common cause fixed**: driving treated every object as a square of its largest dimension (a 15 m truck = a 7.5 m "radius" in every direction). Hence, for Klaatou on 06/12/2026: camera too far, getting off 8 m away and on the wrong side, start blocked in a street (collision rays started ±5 m to the sides, inside the façades). On getting on, the real size is now measured on the object's visible parts: length ahead and behind, width left and right, height.
+- **Changed**: "front" is the object's long axis, in the direction closest to the gaze (for an almost square object: the axis closest to the gaze). Aiming at a truck from the side no longer makes it drive sideways.
+- **Added**: **Y** while driving swaps front and back (the object does not turn). Printed letter "y", QWERTZ included.
+- **Added**: **V** (or M) while driving toggles the rear view and a front view: camera at the object's nose, at 3/4 of its height (at least eye height); the mouse looks around without steering, End recentres the gaze.
+- **Changed**: collision with 3 to 9 rays spread over the real width, reaching the length ahead (behind when reversing); rear camera 3.5 m behind the back of the object; getting off on the left at half-width + 0.8 m (then right, back, front if blocked). End while driving puts the camera back at that distance. The wheel sets the distance without saving it.
+- **Good to know**: the long axis is read from the axes of the object's node in the GLB; an invisible prim with an opaque material still counts in the size. No help line for J and Y yet.
+- **Test**: `tests/conduire_objet.py`: 8 × 2 m truck aimed at from the side (front = length), camera at 7.5 m, Y, front view (position, mouse without steering, End), street lined with bollards 1.7 m from its sides (immediate start), getting off on the left at 1.8 m; with and without `mergeStatic`.
+
+### 06/12/2026: driving, mouse-free camera and tolerant aiming (batch 1.15.21)
+
+- **Fixed**: while driving, the camera was forced back behind the object, so the mouse did nothing. It now keeps its offset from the heading: behind at the start, the mouse (or the End key) changes it, and it is kept when the object turns.
+- **Fixed**: driving camera 20° above the avatar (1.15.20 put it below), at least 3 m away.
+- **Added**: tolerant aiming for J and U: if the screen centre falls on nothing, or on an object that is too large (ground, wall behind), a small cone around the centre is searched. Clearly off target: still "Nothing to pick up".
+- **Test**: `tests/conduire_objet.py`: mouse orbit while driving and offset kept while turning, aim 0.2 rad off that still picks the crate, aim 0.6 rad off that picks nothing.
+
+### 06/12/2026: driving, heading and camera fixed (batch 1.15.20)
+
+- **Fixed**: while driving, "front" is now the one of the object's four horizontal axes closest to your gaze (to the camera if you were in third person), and the avatar turns onto it. It used to be the gaze itself: aiming at the object at an angle made it drive off crooked (Klaatou's report of 06/12/2026).
+- **Fixed**: the driving camera is low and close (2 m + 1.6 times the half-size, at least 3 m, at most 30 m) with the End key's tilt; it used to inherit the gaze tilt and a distance that was too large, hence far above. When getting off in first person the gaze gets its previous tilt back.
+- **Good to know**: the axes are those of the object's node in the GLB: an object whose root is rotated in an unusual way may have an unexpected front; the mouse wheel sets the camera distance while driving. Getting off: to be checked again, the chosen side depends on the heading.
+- **Test**: `tests/conduire_objet.py`: aiming at an angle (heading 0 rad, camera behind), 3 m distance and 0.12 tilt, straight path.
+
+### 06/12/2026: driving an object with J (batch 1.15.19)
+
+- **Added**: key **J**: get on the object you aim at (6 m at most, like U) or on the one you already carry; J (or U) to get off. While driving the avatar is hidden and the camera goes third person, behind the object. Arrows (or W A S D): accelerate, brake then reverse, steer (steering scales with speed); Shift: twice as fast. Provisional speeds: 9 m/s forward, 3 m/s backward, to be tuned by use.
+- **Behaviour**: "front" = where the avatar was looking when getting on. The object follows the ground height without tilting. It does not go through walls: it slides along them, and a step higher than 0.6 m or the edge of the region stops it. Getting off puts the avatar beside it and the object becomes solid at its new place (merge redone). Jump, flight and first-person or free views are inactive while driving; the wheel no longer turns the object; leaving walk mode gets you off.
+- **Good to know**: local and temporary like U: other visitors see the avatar glide but not the object move (object presence will be a separate batch, with the server). Not available in tile mode. No on-screen help for J yet.
+- **Added**: `tests/conduire_objet.py` (synthetic region, with and without `mergeStatic`): getting on, view, forward and backward speeds, stopping, steering, camera behind, wall, getting off beside it, solidity at the new place, J with a carried object, U while driving, leaving walk mode.
+
 ### 06/12/2026: the picked-up object no longer jumps, wheel reversed (batch 1.15.18)
 
 - **Fixed**: on pick-up (U), the object jumped right in front of the avatar at 2.5 m (more for a large object), wherever it really was: it looked moved farther away. It now keeps its place relative to the avatar (distance and direction measured at pick-up, in the frame of its gaze): it does not move at pick-up, and follows the avatar, turning around it. The ground is probed the same way at pick-up and on every frame: no vertical jump either.
