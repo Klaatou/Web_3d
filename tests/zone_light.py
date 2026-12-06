@@ -124,6 +124,12 @@ async def viewer(br, port_view, zs_py, out_py):
     await pg.wait_for_timeout(500)
     zs2 = await pg.evaluate("window.__viewer.getZones()")
     rapport(sub(zs2) == sub(zs_js), "aller-retour : le fichier ecrit se relit en donnant les memes zones", (sub(zs2), sub(zs_js)))
+    # 1.15.11 : corps visible des projecteurs (editeur : toujours montre)
+    corps = {b["id"]: b for b in await pg.evaluate("(() => { const o = []; window.__viewer.scene.traverse(q => { if (q.userData && q.userData.lightBody) { const d = new q.position.constructor(0, -1, 0).applyQuaternion(q.quaternion); o.push({ id: q.userData.lightBody, r: Math.round(q.geometry.parameters.radiusBottom * 10000) / 10000, c: q.material.color.getHexString(), v: q.visible, d: [d.x, d.y, d.z].map(n => Math.round(n * 1000) / 1000) }); } }); return o; })()")}
+    rapport(all(b["v"] for b in corps.values()) and len(corps) == len(zs_js), "viewer : un corps par projecteur, tous visibles dans l'editeur", (len(corps), len(zs_js)))
+    rapport(corps["defaut"]["r"] == 0.08 and corps["complet"]["r"] == 0.1265 and corps["hors"]["r"] == 0.3578, "viewer : rayon du corps = 0,08 m x racine de l'intensite (1, 2,5 et 20)", {k: v["r"] for k, v in corps.items()})
+    rapport(corps["complet"]["c"] == "ffaa00" and corps["defaut"]["c"] == "ffffff", "viewer : couleur du corps = couleur de la lumiere", {k: v["c"] for k, v in corps.items()})
+    rapport(corps["complet"]["d"] == [0.514, -0.514, -0.686], "viewer : le corps regarde vers le point vise", corps["complet"]["d"])
     # 1.15.10 : pose et reglage d'un projecteur dans le viewer
     opts = await pg.evaluate("[...document.querySelectorAll('#zNewType option')].map(o => o.value)")
     rapport("light" in opts, "viewer : « Projecteur » est dans la liste des types de zone", opts)
@@ -277,6 +283,20 @@ async def page_exportee(br, port):
     etat = await pg.evaluate(ST)
     rapport(etat[:2] == [True, False] and await pg.evaluate("window.__v.cfg.spots") is True, "rendu leger decoche : la case Projecteurs revient a sa valeur par defaut (cochee)", etat)
     rapport(not errs, "cartouche Projecteurs : aucune erreur JavaScript", errs)
+    await pg.close()
+    # 1.15.11 : corps visible des projecteurs dans la page exportee : touche T
+    pg = await ouvrir(br, f"http://127.0.0.1:{port}/six.html", errs)
+    VIS = "[...(() => { const o = []; window.__v.scene.traverse(q => { if (q.userData && q.userData.lightBody) o.push(q.visible); }); return o; })()]"
+    await pg.evaluate("localStorage.removeItem('glb2html_cones')"); await pg.reload(); await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
+    v0 = await pg.evaluate(VIS)
+    rapport(len(v0) == 6 and all(v0), "page : six projecteurs, six corps visibles au depart", v0)
+    await pg.keyboard.press("t"); await pg.wait_for_timeout(300)
+    v1 = await pg.evaluate(VIS)
+    rapport(len(v1) == 6 and not any(v1), "page : T masque les corps des projecteurs", v1)
+    await pg.keyboard.press("t"); await pg.wait_for_timeout(300)
+    v2 = await pg.evaluate(VIS)
+    rapport(len(v2) == 6 and all(v2), "page : T les reaffiche", v2)
+    rapport(not errs, "page : corps des projecteurs : aucune erreur JavaScript", errs)
     await pg.close()
     # aucune zone light : aucun projecteur, pas de case
     pg = await ouvrir(br, f"http://127.0.0.1:{port}/zero.html", errs)

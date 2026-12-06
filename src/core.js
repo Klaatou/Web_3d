@@ -2879,7 +2879,7 @@ function createViewer(container, cfg0, loader) {
   // teinte claire neutre avec contour sombre (lisible sans dépendre de la couleur). Au-dessus de chaque portail et de chaque zone « enter » ou « both » ; les arrivées
   // n'en ont qu'avec --show-spawns (cfg.showSpawns). Visible jusqu'à zoneInfoDist en promenade ; T affiche / masque tous les cônes (choix mémorisé, défaut cfg.zoneCone).
   let coneOn = (() => { let v = cfg.zoneCone !== false; try { const s = localStorage.getItem('glb2html_cones'); if (s === '0' || s === '1') v = s === '1'; } catch (_) {} return v; })();
-  let onCones = null;
+  let onCones = null, lightBodies = [];   // 1.15.11 : corps visibles des projecteurs (cylindres), montres ou masques avec les reperes de portail (T)
   function coneFor(g, z, box) {
     if (zoneEditor) return false;
     if (!(z.type === 'spawn' ? cfg.showSpawns : (typeof z.cone === 'boolean' ? z.cone : (z.type === 'portal' || z.type === 'cast' || z.type === 'audio' || (z.trigger !== 'click' && z.type !== 'image'))))) return false;
@@ -2910,6 +2910,7 @@ function createViewer(container, cfg0, loader) {
   }
   function setCones(on, quiet) {
     coneOn = !!on; try { localStorage.setItem('glb2html_cones', coneOn ? '1' : '0'); } catch (_) {}
+    for (const b of lightBodies) b.visible = zoneEditor || coneOn;   // 1.15.11
     zoneLabelTick(); if (hoverZone) setHover(null); dirty = true;
     if (onCones && !quiet) onCones(coneOn);
     return coneOn;
@@ -3571,7 +3572,7 @@ function createViewer(container, cfg0, loader) {
       c.traverse(o => { if (o.userData && o.userData.vdispose) o.userData.vdispose(); if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && !o.material.map.userData.shared) o.material.map.dispose(); o.material.dispose(); } });   // vdispose : arrete la video d'un ecran (1.12.7)
     }
     if (selBox) { scene.remove(selBox); selBox.geometry.dispose(); selBox.material.dispose(); selBox = null; }
-    zoneHit = []; zoneAll = []; zoneLabs = []; meshZone.clear(); imgGone.clear(); imgH.clear();
+    zoneHit = []; zoneAll = []; zoneLabs = []; lightBodies = []; meshZone.clear(); imgGone.clear(); imgH.clear();
     setHover(null);
     markerMat.clear();
     for (const z of zones) {
@@ -3595,6 +3596,15 @@ function createViewer(container, cfg0, loader) {
             const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(ax, ay, az)]), new THREE.LineBasicMaterial({ color: 0xffcc00, depthTest: false, fog: false })); ln.renderOrder = 998; g.add(ln);
             const dm = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), new THREE.MeshBasicMaterial({ color: 0xffcc00, depthTest: false, fog: false })); dm.position.set(ax, ay, az); dm.renderOrder = 999; g.add(dm);
           }
+        }
+        {   // 1.15.11 : corps du projecteur : cylindre a l'origine de la lumiere, face avant (la plus large) vers le point vise, surface de la face proportionnelle a l'intensite (rayon = 0,08 m x racine de l'intensite, au moins 0,04 m) ; page : montre ou masque avec les reperes de portail (T) ; editeur : toujours montre
+          const bx = z.laim ? z.laim[0] - z.x : 0, by = z.laim ? z.laim[1] - z.y : -1, bz = z.laim ? z.laim[2] - z.z : 0, bd = Math.hypot(bx, by, bz) || 1;
+          const br = Math.max(0.04, 0.08 * Math.sqrt(z.lint === undefined ? 1 : z.lint)), bl = 3 * br;
+          const bg = new THREE.CylinderGeometry(br * 0.7, br, bl, 16, 1); bg.translate(0, bl / 2, 0);
+          const body = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: z.lcol || '#ffffff', fog: false }));
+          body.add(new THREE.LineSegments(new THREE.EdgesGeometry(bg), new THREE.LineBasicMaterial({ color: 0x111111, fog: false })));
+          body.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(bx / bd, by / bd, bz / bd));
+          body.userData.lightBody = z.id; body.visible = zoneEditor || coneOn; lightBodies.push(body); g.add(body);
         }
         zoneGroup.add(g);
         continue;

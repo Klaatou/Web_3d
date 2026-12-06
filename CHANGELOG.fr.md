@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : corps visible des projecteurs (lot 1.15.11)
+
+- **Demande** (Klaatou) : voir où est un projecteur, avec une bascule comme celle des cônes de zones.
+- **Fait** (`src/core.js`) : chaque projecteur a un **corps** : un petit cylindre à l'origine de la lumière, face avant (la plus large) tournée vers le point visé, de la couleur de la lumière, avec un contour sombre (lisible sans dépendre de la couleur). Sa taille suit l'intensité : la surface de la face avant est proportionnelle à l'intensité (rayon 0,08 m × racine de l'intensité, au moins 0,04 m : 0,08 m à l'intensité 1, 0,14 m à 3, 0,36 m à 20).
+- **Bascule** : le corps suit les repères de portail : la touche **T** les affiche ou les masque ensemble (choix mémorisé, défaut `--zone-cone` / `--no-zone-cone`) ; dans l'éditeur de zones, il est toujours affiché. Pas de réglage en plus. Textes mis à jour dans les cinq langues (message de la touche T, aide des touches, ligne du viewer) ; l'aide longue de `--zone-cone` et la documentation le seront avec les documents.
+- **Essayé ici** (Chromium, rendu logiciel) : `tests/zone_light.py` (un corps par projecteur, rayon selon l'intensité, couleur, orientation vers le point visé, T masque et réaffiche, toujours affiché dans l'éditeur). **Non essayé ici** : Edge, Windows, l'aspect sur votre écran ; le corps garde une taille réelle (pas de grossissement avec la distance, contrairement aux cônes de portail).
+
 ### 06/12/2026 : pose et réglage des projecteurs dans le viewer (lot 1.15.10)
 
 - **Fait** (`src/viewer_tpl.html`) : le type **« Projecteur »** rejoint la liste des zones à poser. Touche **P** en promenade : le projecteur se place 4 m au-dessus de vous et vise le sol 3 m devant vous. Clic dans la scène (bouton d'ajout de zone) : 4 m au-dessus du point touché, qui devient le point visé. Valeur de départ : intensité 3 (les autres réglages gardent leur défaut, donc rien d'écrit dans le fichier).

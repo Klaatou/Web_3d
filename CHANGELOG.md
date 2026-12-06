@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: visible spotlight body (batch 1.15.11)
+
+- **Request** (Klaatou): see where a spotlight is, with a toggle like the one for zone cones.
+- **Done** (`src/core.js`): each spotlight has a **body**: a small cylinder at the origin of the light, its front face (the wider one) turned towards the aim point, in the light colour, with a dark outline (readable without relying on colour). Its size follows the intensity: the area of the front face is proportional to the intensity (radius 0.08 m × square root of the intensity, at least 0.04 m: 0.08 m at intensity 1, 0.14 m at 3, 0.36 m at 20).
+- **Toggle**: the body follows the portal markers: the **T** key shows or hides them together (choice remembered, default `--zone-cone` / `--no-zone-cone`); in the zone editor it is always shown. No extra setting. Texts updated in the five languages (T key message, key help, viewer row); the long `--zone-cone` help and the documentation will follow with the documents.
+- **Tried here** (Chromium, software rendering): `tests/zone_light.py` (one body per spotlight, radius by intensity, colour, orientation towards the aim point, T hides and shows again, always shown in the editor). **Not tried here**: Edge, Windows, how it looks on your screen; the body keeps a real size (no growing with distance, unlike the portal cones).
+
 ### 06/12/2026: placing and setting spotlights in the viewer (batch 1.15.10)
 
 - **Done** (`src/viewer_tpl.html`): the **"Spotlight"** type joins the list of zones to place. **P** key while walking: the spotlight is placed 4 m above you and aims at the ground 3 m in front of you. Click in the scene (zone add button): 4 m above the point touched, which becomes the aim point. Starting value: intensity 3 (the other settings keep their defaults, so nothing extra is written to the file).

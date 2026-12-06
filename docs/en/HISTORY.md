@@ -466,6 +466,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 05/12/2026 |  | 1.15.8 | Batch 1.15.8: `light` zone (spotlight: colour, intensity, range, angle, aim point; at most four, the nearest to the visitor; switched off by Light rendering) and `ambient` setting (`--ambient`), `zone_light` test |
 | 06/12/2026 |  | 1.15.9 | Batch 1.15.9: "Spotlights" checkbox of the Quality box (only with `light` zones, off by default in light rendering), `zone_light` test |
 | 06/12/2026 |  | 1.15.10 | Batch 1.15.10: placing and setting spotlights in the viewer (zone type, P key, click, card, range cone), `zone_light` test |
+| 06/12/2026 |  | 1.15.11 | Batch 1.15.11: visible spotlight body (cylinder, size by intensity, T toggle with the portal markers), `zone_light` test |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`
