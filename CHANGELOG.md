@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: rotating the carried object with the mouse wheel (batch 1.15.17)
+
+- **Added**: while an object is in hand (**U** key), the mouse wheel turns it around the vertical axis, 15° per notch (scrolling accumulates: one step per 100 px, so a touchpad does not run away with it; wheel towards you = turn right). The wheel zoom is suspended while the object is in hand. The object pivots around its centre (the offset between its origin and its centre turns with it) and stays in front of the avatar; the orientation stays after the drop (the collision grid is rebuilt then, with the object turned; no dedicated test of the collision of a turned object). No keyboard key: L (next arrival) and K (arrow pad) are already taken, Klaatou's choice of 06/12/2026. The "Picked up" message says so, in the five languages.
+- **Added**: `tests/prendre_objet.py`: a post whose origin is 1 m from its centre; wheel notches both ways, 45° then back to 0, centre staying 2.5 m in front of the avatar, small scroll that does not turn, accumulation at 120 px, orientation kept after the drop, wheel with no effect when nothing is carried, resuming from the current orientation; with and without `mergeStatic`.
+- **Good to know**: without a wheel (touch screen), no rotation for now. Not tried: real trackpad, Windows, Edge, tile mode.
+
 ### 06/12/2026: U key, pick up and move an object of the region (batch 1.15.16)
 
 - **Added**: in walk mode, **U** picks up the object aimed at in the middle of the screen (6 m from the avatar at most). The object is the OpenSim linkset, that is the node placed directly under the root of the GLB (a building included). It follows the avatar, 2.5 m in front of it (more for a large object), standing on the ground; **U** drops it. An object larger than 100 m is refused (message); leaving walk mode drops the object. `page.carry.*` messages in the five languages (it, de, es not proofread).

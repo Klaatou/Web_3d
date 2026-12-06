@@ -569,7 +569,7 @@ function createViewer(container, cfg0, loader) {
   const MERGE_CELL = 16, MERGE_LAYER = 30;
   const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
   // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
-  const CARRY = { node: null, dist: 2.5, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN };
+  const CARRY = { node: null, dist: 2.5, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion() };
   let onCarry = null;
   const EMPTY_GEO = new THREE.BufferGeometry(); EMPTY_GEO.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
   function readAttr(at) {
@@ -1599,6 +1599,11 @@ function createViewer(container, cfg0, loader) {
     if (t === dom || t === document.body || t === document.documentElement) e.preventDefault();
     if (t !== dom && t !== document.body && t !== document.documentElement) return;
     const sgn = Math.sign(e.deltaY); if (!sgn) return;
+    if (CARRY.node) {   // 1.15.17 : un objet est en main : la molette le tourne (15 degres par cran de 100 px, cumules pour les pave tactiles) au lieu de regler la camera
+      CARRY.wh += e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
+      while (Math.abs(CARRY.wh) >= 100) { const s = Math.sign(CARRY.wh); CARRY.ang -= s * Math.PI / 12; CARRY.wh -= s * 100; }
+      dirty = true; return;
+    }
     if (W.view === 'tps') { setTpsDist(W.tdist * (sgn > 0 ? 1.15 : 1 / 1.15)); walkStep(0); dirty = true; }
     else if (W.view === 'free') {
       const dd = Math.hypot(W.cam.x - W.pos.x, W.cam.y - (W.pos.y + cfg.eyeHeight), W.cam.z - W.pos.z);
@@ -3936,11 +3941,15 @@ function createViewer(container, cfg0, loader) {
   const CARRY_REACH = 6, CARRY_MAX = 100, carryRay = new THREE.Raycaster(), carryV = new THREE.Vector2(0, 0), carryBox = new THREE.Box3(), carryP = new THREE.Vector3(), carryC = new THREE.Vector3(), carrySz = new THREE.Vector3(), carryW = new THREE.Vector3();
   const carryNodeOf = o => { let n = null; for (let q = o; q && !(q.userData && q.userData.wrapper); q = q.parent) n = q; return n; };
   const carryName = n => (n.userData && n.userData.name) || n.name || '?';
+  const carryUp = new THREE.Vector3(0, 1, 0), carryQ = new THREE.Quaternion(), carryQp = new THREE.Quaternion();
   function carryPlace(x, y, z) {
     const n = CARRY.node; carryP.set(x, y, z);
-    if (n.parent) n.parent.worldToLocal(carryP);
-    n.position.copy(carryP); n.updateMatrix(); n.updateMatrixWorld(true);
-    CARRY.px = x; CARRY.py = y; CARRY.pz = z; dirty = true;
+    if (n.parent) { n.parent.worldToLocal(carryP); n.parent.getWorldQuaternion(carryQp); } else carryQp.identity();
+    n.position.copy(carryP);
+    carryQ.setFromAxisAngle(carryUp, CARRY.ang);   // 1.15.17 : rotation autour de la verticale du monde, exprimee dans le repere du parent
+    n.quaternion.copy(carryQp).invert().multiply(carryQ).multiply(carryQp).multiply(CARRY.q0);
+    n.updateMatrix(); n.updateMatrixWorld(true);
+    CARRY.px = x; CARRY.py = y; CARRY.pz = z; CARRY.pa = CARRY.ang; dirty = true;
   }
   function carryToggle() {
     if (!walking || zoneEditor || !model) return false;
@@ -3974,7 +3983,7 @@ function createViewer(container, cfg0, loader) {
     node.visible = true;
     const g = floorAt(W.grid, carryC.x, carryC.z, carryBox.min.y + 0.3);
     CARRY.yOff = g === null ? 0 : carryBox.min.y - g; CARRY.lastG = g === null ? carryBox.min.y : g;
-    CARRY.node = node; CARRY.px = NaN;
+    CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion);
     if (onCarry) onCarry('take', carryName(node));
     dirty = true; return true;
   }
@@ -3994,8 +4003,9 @@ function createViewer(container, cfg0, loader) {
     const tx = W.pos.x - Math.sin(W.yaw) * c.dist, tz = W.pos.z - Math.cos(W.yaw) * c.dist;
     let g = W.grid ? floorAt(W.grid, tx, tz, W.pos.y + 0.5) : null;
     if (g === null) g = c.lastG; else c.lastG = g;
-    const x = tx + c.dx, y = g + c.yOff + c.dyNode, z = tz + c.dz;
-    if (!(Math.abs(x - c.px) + Math.abs(y - c.py) + Math.abs(z - c.pz) <= 1e-4)) carryPlace(x, y, z);
+    const ca = Math.cos(c.ang), sa = Math.sin(c.ang);   // le decalage origine -> centre tourne avec l'objet : le centre reste devant l'avatar
+    const x = tx + c.dx * ca + c.dz * sa, y = g + c.yOff + c.dyNode, z = tz - c.dx * sa + c.dz * ca;
+    if (!(Math.abs(x - c.px) + Math.abs(y - c.py) + Math.abs(z - c.pz) <= 1e-4 && c.pa === c.ang)) carryPlace(x, y, z);
   }
   window.addEventListener('keydown', e => {
     if (e.code === 'KeyU' && !e.repeat && walking && !typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey) carryToggle();

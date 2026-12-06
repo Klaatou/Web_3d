@@ -290,7 +290,7 @@
  "page.carry.big": "Objet trop grand pour être déplacé (plus de 100 m)",
  "page.carry.drop": "Objet posé : {0}",
  "page.carry.none": "Rien à prendre : vise un objet à moins de 6 m",
- "page.carry.take": "Objet pris : {0} (U pour le lâcher)",
+ "page.carry.take": "Objet pris : {0} (U pour le lâcher, molette pour le tourner)",
  "page.carry.tiles": "Déplacer un objet n'est pas disponible en mode tuiles",
  "page.chat.connecting": "Chat : connexion…",
  "page.chat.disabled": "Chat non activé sur cette page : régénère-la avec --presence-url (et lance presence_server.py)",

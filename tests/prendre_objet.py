@@ -10,6 +10,8 @@ Verifie, en page exportee (GLB unique) :
  - l'objet suit l'avatar : a 2,5 m devant lui, pose sur le sol (le pied de la caisse reste au niveau du sol) ;
  - U la pose ; la grille de collision suit : la caisse est solide a sa nouvelle place (on monte dessus) et plus a l'ancienne ;
  - quitter la promenade avec un objet en main le pose ;
+ - la molette tourne l'objet porte (15 degres par cran, cumul pour un petit defilement), autour de son centre (pivot decale : le centre reste devant l'avatar), sans zoom ;
+   l'orientation reste apres la pose ; la molette ne tourne rien quand rien n'est porte (lot 1.15.17) ;
  - meme chose avec --merge-static (la fusion est defaite pendant le port, refaite apres la pose, l'objet reste solide) ;
  - aucune erreur JavaScript.
 
@@ -68,11 +70,17 @@ def ecrire_glb(path, objets):
                      + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
 
 
+def decale(vi, dx):
+    v, idx = vi
+    return [(x + dx, y, z) for x, y, z in v], idx
+
+
 def region_glb(path):
     sol = [(-30, 0, -30), (30, 0, -30), (30, 0, 30), (-30, 0, 30)]
     ecrire_glb(path, [("sol", (0, 0, 0), sol, [0, 2, 1, 0, 3, 2]),
                       ("caisse", (4, 1.5, 0), *boite(0.5, 1.5, 0.5)),
-                      ("mur", (0, 1.5, -20), *boite(60, 1.5, 0.25))])
+                      ("mur", (0, 1.5, -20), *boite(60, 1.5, 0.25)),
+                      ("poteau", (-6, 1.5, 0), *decale(boite(1, 1.5, 0.5), 1))])   # le pivot est a 1 m du centre : la rotation doit tourner autour du centre
 
 
 def serveur(dossier):
@@ -181,6 +189,58 @@ async def scenario(br, url, errs, titre, fusion):
     await pg.close()
 
 
+CEN = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]; })"
+YAW = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.atan2(e[8], e[0]) * 180 / Math.PI; })"
+
+
+async def attendre(pg, expr, delai=6000):
+    try:
+        await pg.wait_for_function(expr, timeout=delai); return True
+    except Exception:
+        return False
+
+
+async def rotation(br, url, errs, titre):
+    """molette : tourne l'objet porte autour de son centre (lot 1.15.17)"""
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[{titre}] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    c = await pg.evaluate(f"{CEN}('poteau')"); base = c[1] - 1.5
+    p = await aller(pg, c[0], base, c[2] + 4)
+    await pg.mouse.move(450, 300)
+    await pg.keyboard.press("KeyU")
+    ok = await attendre(pg, f"window.__v.carrying === 'poteau' && Math.abs({CEN}('poteau')[2] - {p[2] - 2.5}) < 0.1")
+    rapport(ok, T("poteau pris, son centre a 2,5 m devant l'avatar"), await pg.evaluate(f"{CEN}('poteau')"))
+    for _ in range(3):
+        await pg.mouse.wheel(0, -100)
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau') - 45) < 0.5")
+    rapport(ok, T("3 crans de molette vers l'avant : l'objet a tourne de 45 degres"), await pg.evaluate(f"{YAW}('poteau')"))
+    cen = await pg.evaluate(f"{CEN}('poteau')")
+    rapport(abs(cen[0] - p[0]) < 0.1 and abs(cen[2] - (p[2] - 2.5)) < 0.1, T("pendant la rotation le centre reste a 2,5 m devant l'avatar (pivot decale)"), (cen, p))
+    for _ in range(3):
+        await pg.mouse.wheel(0, 100)
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau')) < 0.5")
+    rapport(ok, T("3 crans dans l'autre sens : retour a l'orientation de depart"), await pg.evaluate(f"{YAW}('poteau')"))
+    for _ in range(3):
+        await pg.mouse.wheel(0, 30)
+    await pg.wait_for_timeout(300)
+    rapport(abs(await pg.evaluate(f"{YAW}('poteau')")) < 0.5, T("un petit defilement (90 px) ne tourne pas encore l'objet"))
+    await pg.mouse.wheel(0, 30)
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 15) < 0.5")
+    rapport(ok, T("le defilement cumule (120 px) fait un pas de 15 degres dans le sens de la molette"), await pg.evaluate(f"{YAW}('poteau')"))
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === null"), T("U pose l'objet"))
+    await pg.mouse.wheel(0, 100); await pg.wait_for_timeout(300)
+    rapport(abs(await pg.evaluate(f"{YAW}('poteau')") + 15) < 0.5, T("l'orientation reste apres la pose, et la molette ne tourne plus rien"), await pg.evaluate(f"{YAW}('poteau')"))
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === 'poteau'"), T("reprise du poteau"))
+    await pg.mouse.wheel(0, -100)
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau')) < 0.5")
+    rapport(ok, T("la rotation repart de l'orientation actuelle (-15 + 15 = 0)"), await pg.evaluate(f"{YAW}('poteau')"))
+    await pg.close()
+
+
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir()
@@ -199,6 +259,8 @@ async def main():
             br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
             await scenario(br, f"http://127.0.0.1:{port}/sans.html", errs, "sans fusion", False)
             await scenario(br, f"http://127.0.0.1:{port}/fusion.html", errs, "avec fusion", True)
+            await rotation(br, f"http://127.0.0.1:{port}/sans.html", errs, "rotation sans fusion")
+            await rotation(br, f"http://127.0.0.1:{port}/fusion.html", errs, "rotation avec fusion")
             await br.close()
     finally:
         proc.kill()

@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : rotation de l'objet porté à la molette (lot 1.15.17)
+
+- **Ajouté** : quand un objet est en main (touche **U**), la molette de la souris le tourne autour de la verticale, de 15° par cran (le défilement se cumule : un pas tous les 100 px, donc un pavé tactile ne l'emballe pas ; molette vers soi = tourne à droite). Le zoom de la molette est suspendu tant que l'objet est en main. L'objet pivote autour de son centre (le décalage entre son origine et son centre tourne avec lui) et reste devant l'avatar ; l'orientation reste après la dépose (la grille de collision est refaite à ce moment-là, avec l'objet orienté ; pas de test dédié à la collision d'un objet tourné). Pas de touche de clavier : L (arrivée suivante) et K (pavé de flèches) sont déjà pris, choix de Klaatou du 06/12/2026. Le message « Objet pris » le dit, dans les cinq langues.
+- **Ajouté** : `tests/prendre_objet.py` : un poteau dont l'origine est à 1 m de son centre ; crans de molette dans les deux sens, 45° puis retour à 0, centre qui reste à 2,5 m devant l'avatar, petit défilement qui ne tourne pas, cumul à 120 px, orientation gardée après la pose, molette sans effet quand rien n'est porté, reprise depuis l'orientation actuelle ; avec et sans `mergeStatic`.
+- **À savoir** : sans molette (écran tactile), pas de rotation pour l'instant. Non essayé : trackpad réel, Windows, Edge, mode tuiles.
+
 ### 06/12/2026 : touche U, prendre et déplacer un objet de la région (lot 1.15.16)
 
 - **Ajouté** : en promenade, **U** prend l'objet visé au centre de l'écran (à 6 m au plus de l'avatar). L'objet est le groupe lié d'OpenSim, c'est-à-dire le nœud placé directement sous la racine du GLB (un immeuble compris). Il suit l'avatar, 2,5 m devant lui (davantage pour un grand objet), posé sur le sol ; **U** le lâche. Un objet de plus de 100 m est refusé (message), quitter la promenade lâche l'objet. Messages `page.carry.*` dans les cinq langues (it, de, es non relues).

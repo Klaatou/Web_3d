@@ -290,7 +290,7 @@
  "page.carry.big": "Object too large to move (over 100 m)",
  "page.carry.drop": "Dropped: {0}",
  "page.carry.none": "Nothing to pick up: aim at an object within 6 m",
- "page.carry.take": "Picked up: {0} (U to drop it)",
+ "page.carry.take": "Picked up: {0} (U to drop it, mouse wheel to turn it)",
  "page.carry.tiles": "Moving an object is not available in tile mode",
  "page.chat.connecting": "Chat: connecting…",
  "page.chat.disabled": "Chat is not enabled on this page: regenerate it with --presence-url (and run presence_server.py)",
