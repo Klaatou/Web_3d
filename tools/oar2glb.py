@@ -591,6 +591,8 @@ def parse_object(xml_bytes):
         mesh = None
         if sh is not None and (int(float(_txt(sh, "SculptType") or 0)) & 7) == 5:
             mesh = (_txt(sh, "SculptTexture/Guid") or _txt(sh, "SculptTexture/UUID") or _txt(sh, "SculptTexture")).lower() or None
+        # sculpt (types 1 a 4 : sphere, tore, plan, cylindre) : convoar ecrit leurs UV avec v a l'envers (flip_sculpt_v)
+        sculpt = sh is not None and _txt(sh, "SculptEntry").lower() == "true" and (int(float(_txt(sh, "SculptType") or 0)) & 7) in (1, 2, 3, 4)
         te = _txt(sh, "TextureEntry") if sh is not None else ""
         tex_e = parse_texture_entry(te) if te else None
         parts.append({
@@ -598,7 +600,7 @@ def parse_object(xml_bytes):
             "name": _txt(el, "Name"),
             "gpos": _vec(el, "GroupPosition"), "off": _vec(el, "OffsetPosition"),
             "rot": _vec(el, "RotationOffset", "XYZW"), "scale": _vec(el, "Scale"),
-            "mesh": mesh, "invisible": part_invisible(tex_e), "tex": tex_summary(tex_e),
+            "mesh": mesh, "sculpt": sculpt, "invisible": part_invisible(tex_e), "tex": tex_summary(tex_e),
             "pbr": pbr_partie(sh) if sh is not None else None,
         })
     return parts
@@ -1448,6 +1450,117 @@ def repair(g, base, scan, keep_invisible, reperes=False):
         report_buried(g)
     print(_tr("py.oar2glb.correctif_0_mesh_es_rigge_s", n_rig, n_inv))
     return n_rig, n_inv
+
+
+# ---------- sculpts : coordonnee v retournee ----------
+class _Tampons:
+    # tampons du glTF lus a la demande : un fichier .bin est projete en memoire (jamais lu en entier), un data: URI est decode une fois
+    def __init__(self, g, base):
+        self.g, self.base, self.cache, self.ouverts = g, base, {}, []
+
+    def get(self, bi):
+        if bi not in self.cache:
+            uri = self.g["buffers"][bi]["uri"]
+            if uri.startswith("data:"):
+                self.cache[bi] = read_uri(uri, self.base)
+            else:
+                import mmap
+                from urllib.parse import unquote
+                hit = find_file(self.base, unquote(uri))
+                if not hit:
+                    raise ValueError(uri)
+                f = open(str(hit), "rb")
+                self.ouverts.append(f)
+                self.cache[bi] = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+            if len(self.cache[bi]) == 0:
+                raise ValueError(uri)
+        return self.cache[bi]
+
+    def fermer(self):
+        for b in list(self.cache.values()):
+            if hasattr(b, "close"):
+                b.close()
+        for f in self.ouverts:
+            f.close()
+        self.cache, self.ouverts = {}, []
+
+    def lire(self, ai, fmt, ids=None):
+        # elements de l'accesseur ai (format struct fmt, par exemple "<3f"), tous ou ceux des indices ids
+        g = self.g
+        a = g["accessors"][ai]
+        if "sparse" in a or "bufferView" not in a:
+            raise ValueError(_tr("py.oar2glb.accesseur_0_non_gere", ai))
+        bv = g["bufferViews"][a["bufferView"]]
+        data = self.get(bv.get("buffer", 0))
+        taille = struct.calcsize(fmt)
+        stride = bv.get("byteStride") or taille
+        off = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+        res = []
+        for k in (range(a["count"]) if ids is None else ids):
+            if k < 0 or k >= a["count"]:
+                raise ValueError(_tr("py.oar2glb.accesseur_0_non_gere", ai))
+            res.append(struct.unpack_from(fmt, data, off + k * stride))
+        return res
+
+
+def flip_sculpt_v(g, base, scan):
+    # convoar ecrit les UV des prims sculptees avec v a l'envers (arbres, palmes, herbes et fleurs a l'envers : constate sur plusieurs OAR ;
+    # les prims ordinaires et les meshes sont corrects). Chaque mesh sculpte recoit ses propres sommets avec v -> 1 - v : le tampon de
+    # sommets de convoar est partage entre tous les meshes, on ne le modifie pas. Un mesh partage avec une prim non sculptee n'est pas touche.
+    ex = (g.get("asset") or {}).get("extras") or {}
+    if "sculptV" in ex:                      # deja fait (un GLB retraite ne repart pas dans l'autre sens)
+        return 0
+    match = match_nodes(g, scan)
+    sculpt, autre = set(), set()
+    for grp in scan["groups"]:
+        for p in grp["parts"]:
+            if p["uuid"] in match:
+                (sculpt if p.get("sculpt") else autre).add(match[p["uuid"]][0])
+    nodes = g.get("nodes", [])
+    meshes = {nodes[i]["mesh"] for i in sculpt if "mesh" in nodes[i]}
+    for i in autre:
+        if "mesh" in nodes[i] and nodes[i]["mesh"] in meshes:
+            print(_tr("py.oar2glb.sculpt_v_partage_0", nodes[i]["mesh"]))
+            meshes.discard(nodes[i]["mesh"])
+    if not meshes:
+        return 0
+    tampons, extra, n = _Tampons(g, base), ExtraBuffer(g), 0
+    try:
+        for mi in sorted(meshes):
+            nouveaux = []
+            try:
+                for pr in g["meshes"][mi].get("primitives", []):
+                    at = pr.get("attributes", {})
+                    if pr.get("mode", 4) != 4 or "indices" not in pr or "POSITION" not in at or "TEXCOORD_0" not in at or set(at) - {"POSITION", "NORMAL", "TEXCOORD_0"}:
+                        raise ValueError("primitive")
+                    ia = g["accessors"][pr["indices"]]
+                    fmt = {5121: "<B", 5123: "<H", 5125: "<I"}.get(ia.get("componentType"))
+                    if fmt is None or ia.get("type") != "SCALAR":
+                        raise ValueError("indices")
+                    idx = [v[0] for v in tampons.lire(pr["indices"], fmt)]
+                    used = sorted(set(idx))
+                    rang = {o: k for k, o in enumerate(used)}
+                    pos = tampons.lire(at["POSITION"], "<3f", used)
+                    uv = [(u, 1.0 - v) for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
+                    nor = tampons.lire(at["NORMAL"], "<3f", used) if "NORMAL" in at else None
+                    nouveaux.append((pr, pos, nor, uv, [rang[o] for o in idx]))
+            except (ValueError, struct.error, KeyError, IndexError, OSError) as e:
+                print(_tr("py.oar2glb.sculpt_v_ignore_0_1", mi, e))
+                continue
+            for pr, pos, nor, uv, idx in nouveaux:      # rien n'est change avant que toutes les primitives du mesh aient ete lues
+                pr["attributes"]["POSITION"] = extra.add_vec3(pos)
+                if nor is not None:
+                    pr["attributes"]["NORMAL"] = extra.add_vec3(nor)
+                pr["attributes"]["TEXCOORD_0"] = extra.add_vec2(uv)
+                pr["indices"] = extra.add_indices(idx)
+            n += 1
+    finally:
+        tampons.fermer()
+    extra.finish()
+    if n:
+        g.setdefault("asset", {}).setdefault("extras", {})["sculptV"] = n
+        print(_tr("py.oar2glb.sculpt_v_0_mesh_es", n))
+    return n
 
 
 # ---------- PBR : application au GLB ----------
@@ -2552,6 +2665,7 @@ def main():
     if objs and any(not (0 <= o["pos"][0] <= 256 and 0 <= o["pos"][1] <= 256) for o in objs):
         fix_positions(g, objs)
     repair(g, outdir, scan, a.keep_invisible, a.reperes)
+    flip_sculpt_v(g, outdir, scan)
     if not a.sans_pbr:
         pbr_appliquer(g, scan, oar, a.pbr_size)
     n = drop_far(g, a.max, size)

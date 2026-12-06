@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : prims sculptées dessinées à l'envers (lot 1.15.15)
+
+- **Corrigé** : convoar écrit la coordonnée de texture `v` des prims sculptées (sculpts de type 1 à 4 : sphère, tore, plan, cylindre) à l'envers, donc les arbres, palmes, herbes et fleurs construits en sculpts sortaient avec leur cime ou leurs feuilles à l'envers dans le GLB (mesuré : rendu dans un three.js nu, sans le code de la page, le GLB est déjà à l'envers ; les prims ordinaires et les meshes sont corrects). `oar2glb.py` retourne maintenant `v` (`1 - v`) de ces prims après la conversion (`flip_sculpt_v`) : chaque mesh sculpté reçoit ses propres sommets (le tampon de sommets de convoar est partagé par tous les meshes et n'est pas modifié), les prims ordinaires et les meshes ne sont pas touchés, un mesh partagé avec une prim non sculptée est laissé tel quel (message), et le GLB reçoit `asset.extras.sculptV` (nombre de meshes retournés) pour qu'un GLB déjà traité ne soit jamais retourné deux fois. Les fichiers `.bin` sont lus par projection en mémoire, jamais chargés en entier.
+- **Mesuré ici** (vraie conversion avec convoar sous Mono, puis GLB rendu dans un three.js nu) : un arbre mort construit sur un cylindre sculpté (16 meshes sculptés retournés dans cette région) et les palmiers d'une région de plage (plans sculptés, 103 meshes sculptés retournés) : avant, à l'envers ; après, à l'endroit. Le GLB grossit des sommets dupliqués des meshes sculptés (+3,5 Mo sur une région de palmiers de 12,9 Mo, mesuré) ; les anciens sommets partagés restent dans le fichier.
+- **Ajouté** : `tests/sculpt_v.py` (glTF et OAR synthétiques, sans convoar : reconnaissance des sculpts, `v` retourné et rien d'autre de changé, prim ordinaire intacte, mesh partagé refusé, pas de second retournement, mesh illisible laissé tel quel).
+- **À savoir** : les GLB déjà convertis sont à reconvertir (la correction se fait à la conversion), et les sites ou tuiles qui en viennent aussi. Les sculpts de type 1 et 2 sont retournés comme les autres, mais aucun n'a été vu rendu. Non essayé : Windows, et la page elle-même sur une région reconvertie.
+
 ### 06/12/2026 : documents des projecteurs (lot 1.15.14)
 
 - **Fait** : `MANUEL.md` § 5.25 (projecteur : clés, `--ambient`, quatre au plus, balayage, corps, rendu léger, pose et fiche du viewer, éditeur, limites, essais) et § 7.45 (case « Projecteurs ») ; `REFERENCE_JSON.md` § 11.3 (`ambient`) et § 11.4 (`light`, `color`, `intensity`, `range`, `angle`, `aim`, `sweep`, `speed`, `loop`, exemples) ; `INDEX.md` ; exemples `docs/samples/` (deux projecteurs dans `region.zones.sample.json`, `ambient` dans `region.config.sample.json`) et leur `README`. Français et anglais.

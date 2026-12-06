@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: sculpted prims drawn upside down (batch 1.15.15)
+
+- **Fixed**: convoar writes the `v` texture coordinate of sculpted prims (sculpt types 1 to 4: sphere, torus, plane, cylinder) upside down, so trees, palms, grass and flowers built as sculpts came out with their crown or leaves upside down in the GLB (measured: rendered in plain three.js, without the page's code, the GLB is already upside down; ordinary prims and meshes are correct). `oar2glb.py` now flips `v` (`1 - v`) of these prims after the conversion (`flip_sculpt_v`): each sculpted mesh gets its own vertices (convoar's vertex buffer is shared by all the meshes and is not modified), ordinary prims and meshes are untouched, a mesh shared with a non-sculpted prim is left as is (message), and the GLB gets `asset.extras.sculptV` (number of meshes flipped) so that a processed GLB is never flipped twice. The `.bin` files are read through memory mapping, never loaded whole.
+- **Measured here** (real conversion with convoar under Mono, then the GLB rendered in plain three.js): a dead tree built on a sculpted cylinder (16 sculpted meshes flipped in that region), and the palms of a beach region (sculpted planes, 103 sculpted meshes flipped): before, upside down; after, upright. The GLB grows by the duplicated vertices of the sculpted meshes (+3.5 MB on a 12.9 MB palm region, measured); the old shared vertices stay in the file.
+- **Added**: `tests/sculpt_v.py` (synthetic glTF and OAR, no convoar: recognition of sculpts, `v` flipped and nothing else changed, ordinary prim untouched, shared mesh refused, no second flip, unreadable mesh left as is).
+- **To know**: GLBs already converted must be converted again (the fix is made at conversion), and the sites or tiles made from them too. Sculpt types 1 and 2 are flipped like the others, but none was seen rendered. Not tried: Windows, and the page itself on a region converted again.
+
 ### 06/12/2026: spotlight documents (batch 1.15.14)
 
 - **Done**: `MANUAL.md` § 5.25 (spotlight: keys, `--ambient`, four at most, sweep, body, light rendering, viewer placement and card, editor, limits, tests) and § 7.45 ("Spotlights" box); `REFERENCE_JSON.md` § 11.3 (`ambient`) and § 11.4 (`light`, `color`, `intensity`, `range`, `angle`, `aim`, `sweep`, `speed`, `loop`, examples); `INDEX.md`; `docs/samples/` examples (two spotlights in `region.zones.sample.json`, `ambient` in `region.config.sample.json`) and their `README`. French and English.
