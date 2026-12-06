@@ -586,14 +586,37 @@ function renderZoneList() {
       d.appendChild(inp(tr('viewer.zf.light.range'), 'number', z.lrng === undefined ? 20 : z.lrng, v => upd({ lrng: v }, true)));
       d.appendChild(inp(tr('viewer.zf.light.angle'), 'number', z.lang === undefined ? 35 : z.lang, v => upd({ lang: v }, true)));
       const a0 = z.laim || [z.x, z.y - 1, z.z];
-      ['x', 'y', 'z'].forEach((k, j) => d.appendChild(inp(tr('viewer.zf.light.aim.' + k), 'number', a0[j], v => { const a = aim(); a[j] = Number.isFinite(v) ? v : a[j]; upd({ laim: a }, true); })));
-      const ba = document.createElement('button'); ba.className = 'wide'; ba.textContent = tr('viewer.zf.light.aimhere');
+      if (!z.lswp) ['x', 'y', 'z'].forEach((k, j) => d.appendChild(inp(tr('viewer.zf.light.aim.' + k), 'number', a0[j], v => { const a = aim(); a[j] = Number.isFinite(v) ? v : a[j]; upd({ laim: a }, true); })));
+      const ba = document.createElement('button'); ba.className = 'wide'; ba.textContent = tr('viewer.zf.light.aimhere'); ba.hidden = !!z.lswp;
       ba.onclick = () => {
         if (!lastPick || !lastPick.point) return setStatus(tr('viewer.zf.here.first'));
         const r2 = v => Math.round(v * 100) / 100;
         upd({ laim: lastPick.point.map(r2) }, true); setStatus(tr('viewer.zf.light.aimed', z.label || z.id, lastPick.point.map(r2).join(', ')));
       };
       d.appendChild(ba);
+      {   // 1.15.13 : balayage : points [x, y, z] (un par ligne, 2 a 64), vitesse, fin du trajet
+        const w = document.createElement('div'); w.className = 'row'; const l = document.createElement('label'); l.textContent = tr('viewer.zf.light.sweep'); w.appendChild(l);
+        const ta = document.createElement('textarea'); ta.rows = 4; ta.spellcheck = false; ta.style.width = '100%'; ta.style.fontFamily = 'monospace'; ta.value = (z.lswp || []).map(p => '[' + p.join(', ') + ']').join('\n'); w.appendChild(ta); d.appendChild(w);
+        ta.onchange = () => {
+          const pts = ta.value.split('\n').map(s => s.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)).filter(m => m && m.length >= 3).map(m => m.slice(0, 3).map(Number));
+          if (!pts.length) { upd({ lswp: undefined }, true); return; }
+          if (pts.length < 2) { setStatus(tr('viewer.zf.light.sweep.min')); return; }
+          upd({ lswp: pts.slice(0, 64) }, true);
+        };
+        const bb = document.createElement('div'); bb.className = 'btns';
+        const bp = document.createElement('button'); bp.textContent = tr('viewer.zf.light.sweep.add');
+        bp.onclick = () => {
+          if (!lastPick || !lastPick.point) return setStatus(tr('viewer.zf.here.first'));
+          const c = viewer.getZones()[idx], pts = (c.lswp || [c.laim || [c.x, c.y - 1, c.z]]).map(p => p.slice());
+          pts.push(lastPick.point.map(v => Math.round(v * 100) / 100)); upd({ lswp: pts.slice(0, 64) }, true);
+        };
+        const bc = document.createElement('button'); bc.textContent = tr('viewer.zf.light.sweep.clear'); bc.disabled = !z.lswp; bc.onclick = () => upd({ lswp: undefined }, true);
+        bb.append(bp, bc); d.appendChild(bb);
+        if (z.lswp) {
+          d.appendChild(inp(tr('viewer.zf.light.speed'), 'number', z.lspd === undefined ? 2 : z.lspd, v => upd({ lspd: v }, true)));
+          d.appendChild(inp(tr('viewer.zf.light.loop'), 'select', z.lloop === 'cycle' ? 'cycle' : 'pingpong', v => upd({ lloop: v === 'cycle' ? 'cycle' : undefined }, true), [['pingpong', tr('viewer.zf.light.loop.pingpong')], ['cycle', tr('viewer.zf.light.loop.cycle')]]));
+        }
+      }
       const nt = document.createElement('small'); nt.style.margin = '6px 0 2px'; nt.textContent = tr('viewer.zf.light.note'); d.appendChild(nt);
     } else if (z.type !== 'spawn') {
       if (z.type === 'portal') {

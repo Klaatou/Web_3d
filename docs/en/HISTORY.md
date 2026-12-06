@@ -468,6 +468,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 06/12/2026 |  | 1.15.10 | Batch 1.15.10: placing and setting spotlights in the viewer (zone type, P key, click, card, range cone), `zone_light` test |
 | 06/12/2026 |  | 1.15.11 | Batch 1.15.11: visible spotlight body (cylinder, size by intensity, T toggle with the portal markers), `zone_light` test |
 | 06/12/2026 |  | 1.15.12 | Batch 1.15.12: dark grey spotlight bodies, "Spotlight bodies" checkbox in Settings (the T key no longer concerns them), `zone_light` test |
+| 06/12/2026 |  | 1.15.13 | Batch 1.15.13: spotlight sweep (`sweep`, `speed`, `loop`: the aim point travels through `[x, y, z]` points, the source stays fixed; shared clock), `zone_light` test |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

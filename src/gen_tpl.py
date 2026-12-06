@@ -208,7 +208,7 @@ def audio_name(s):
 # et messages [code, id, a, b] ; zone_out : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zoneIn / zoneOut (core.js).
 # L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
 ZONE_KEYS = ("id", "label", "x", "y", "z", "yaw", "radius", "trigger", "showName", "private", "cone", "shape", "w", "h", "image", "video", "videoFolder", "tracks", "sound", "mesh",
-             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "sync", "live", "light", "color", "intensity", "range", "angle", "aim")
+             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop")
 ZONE_VIS = ("image", "video", "mesh", "model", "light")
 ZONE_ACT = ("link", "portal", "ha", "radio", "music")
 
@@ -267,7 +267,7 @@ def zone_in(z):
     sl = v == "image" and (not a or a == "link")   # 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
     ok = {"imageFolder": sl, "every": sl, "fade": sl, "shuffle": sl, "radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
           "scale": v == "model", "pitch": v == "model", "roll": v == "model", "solid": v == "model",
-          "color": v == "light", "intensity": v == "light", "range": v == "light", "angle": v == "light", "aim": v == "light",
+          "color": v == "light", "intensity": v == "light", "range": v == "light", "angle": v == "light", "aim": v == "light", "sweep": v == "light", "speed": v == "light", "loop": v == "light",
           "videoFolder": v == "video", "sound": v == "video", "tracks": v == "video" or a == "music" or sl, "frame": a == "link", "spawn": a == "portal", "confirm": a == "ha",
           "poster": sound, "posterLink": sound, "posterFrame": sound, "sync": a == "music", "live": a == "music", "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
     for k, good in ok.items():
@@ -344,6 +344,9 @@ def zone_in(z):
         o["lrng"] = z.get("range")
         o["lang"] = z.get("angle")
         o["laim"] = z.get("aim")
+        o["lswp"] = z.get("sweep")   # 1.15.13 : balayage : points [x, y, z] que le point vise parcourt, vitesse (m/s), fin du trajet (aller-retour ou boucle)
+        o["lspd"] = z.get("speed")
+        o["lloop"] = z.get("loop")
     if v == "image" and t != "image":   # 1.12.36 : tableau-portail, tableau-commande, tableau qui joue une radio ou une musique : l'image est dans pic
         o["pic"] = sstr(z.get("image"))
     for k in ("radius", "trigger", "showName", "cone", "shape", "w", "h"):
@@ -512,6 +515,12 @@ def zone_out(o):
             r["angle"] = o["lang"]
         if o.get("laim"):
             r["aim"] = o["laim"]
+        if o.get("lswp"):   # 1.15.13 : balayage ; vitesse 2 m/s et aller-retour = valeurs par defaut, jamais ecrites
+            r["sweep"] = o["lswp"]
+            if o.get("lspd") is not None and o["lspd"] != 2:
+                r["speed"] = o["lspd"]
+            if o.get("lloop") == "cycle":
+                r["loop"] = "cycle"
     elif t == "model" or o.get("mdl"):   # 1.12.39
         r["model"] = o.get("mdl") or ""
         if o.get("mscale") is not None and o.get("mscale") != 1:
@@ -663,6 +672,16 @@ def clean_zones(zones, profile, msgs=None):
             am = z.get("laim")
             if isinstance(am, list) and len(am) == 3 and all(isinstance(n, (int, float)) and not isinstance(n, bool) and math.isfinite(n) for n in am):
                 d["laim"] = [num(n, 0, -1e5, 1e5) for n in am]
+            sw = z.get("lswp")   # 1.15.13 : balayage : 2 a 64 points [x, y, z] valides (les autres sont ignores, au-dela de 64 aussi) ; sans 2 points valides, ni balayage, ni vitesse, ni fin de trajet
+            if isinstance(sw, list):
+                sp = [[num(n, 0, -1e5, 1e5) for n in p] for p in sw if isinstance(p, list) and len(p) == 3 and all(isinstance(n, (int, float)) and not isinstance(n, bool) and math.isfinite(n) for n in p)][:64]
+                if len(sp) >= 2:
+                    d["lswp"] = sp
+                    ls = num(z.get("lspd"), 2, 0.05, 50)
+                    if ls != 2:
+                        d["lspd"] = ls
+                    if z.get("lloop") == "cycle":
+                        d["lloop"] = "cycle"
         if (t == "url" or img or act == "url") and z.get("frame") is True:   # 1.12.3 : fenetre flottante (lien ouvert dans la page ; 1.12.34 : aussi pour le lien d'un tableau image) ; ecrit seulement s'il est vrai, comme core.js
             d["frame"] = True
         if img:   # lien facultatif d'un tableau (page ouverte au clic ou a E) : ecrit seulement s'il est rempli, comme core.js

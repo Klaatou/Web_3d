@@ -72,8 +72,13 @@ MIROIR = [
     {"id": "avec-rayon", "light": True, "x": 0, "y": 10, "z": 0, "radius": 5, "cone": True, "showName": True},
     {"id": "inconnue", "light": True, "x": 0, "y": 10, "z": 0, "puissance": 3},
     {"id": "vide", "intensity": 3, "x": 0, "y": 10, "z": 0},
+    {"id": "balaye", "light": True, "x": 0, "y": 12, "z": 0, "sweep": [[0, 0, 0], [10, 0, 0], [10, 0, 10]], "speed": 4, "loop": "cycle"},
+    {"id": "un-point", "light": True, "x": 0, "y": 12, "z": 0, "sweep": [[1, 2, 3]], "speed": 9, "loop": "cycle"},
+    {"id": "bornes", "light": True, "x": 0, "y": 12, "z": 0, "sweep": [[0, 0, 0], [1, 1], ["a", 0, 0], [0, 0, 1e9], [3, 3, 3]], "speed": 999, "loop": "zigzag"},
+    {"id": "trop", "light": True, "x": 0, "y": 12, "z": 0, "sweep": [["x", 0, 0]] + [[i, 0, 0] for i in range(70)]},
+    {"id": "defauts", "light": True, "x": 0, "y": 12, "z": 0, "sweep": [[0, 0, 0], [1, 0, 0]], "speed": 2, "loop": "pingpong"},
 ]
-CLES = ("id", "type", "x", "y", "z", "lcol", "lint", "lrng", "lang", "laim")
+CLES = ("id", "type", "x", "y", "z", "lcol", "lint", "lrng", "lang", "laim", "lswp", "lspd", "lloop")
 
 
 def charger_python():
@@ -118,6 +123,16 @@ async def viewer(br, port_view, zs_py, out_py):
     rapport(h.get("intensity") == 20 and h.get("range") == 1 and h.get("angle") == 89 and "color" not in h and "aim" not in h, "valeurs hors limites ramenees aux bornes, couleur et point vise invalides ignores", h)
     r = d["avec-rayon"]
     rapport("radius" not in r and "cone" not in r and "showName" not in r, "radius, cone et showName ne s'ecrivent pas pour un projecteur", r)
+    b = d["balaye"]
+    rapport(b.get("sweep") == [[0, 0, 0], [10, 0, 0], [10, 0, 10]] and b.get("speed") == 4 and b.get("loop") == "cycle", "balayage : points, vitesse 4 et boucle ecrits", b)
+    u = d["un-point"]
+    rapport("sweep" not in u and "speed" not in u and "loop" not in u, "balayage d'un seul point : refuse, avec sa vitesse et sa boucle", u)
+    o = d["bornes"]
+    rapport(o.get("sweep") == [[0, 0, 0], [0, 0, 100000], [3, 3, 3]] and o.get("speed") == 50 and "loop" not in o, "balayage : points invalides ignores, coordonnee ramenee a la borne, vitesse 999 ramenee a 50, boucle inconnue ignoree", o)
+    t = d["trop"]
+    rapport(len(t.get("sweep", [])) == 64 and t["sweep"][0] == [0, 0, 0] and t["sweep"][63] == [63, 0, 0], "balayage : 64 points au plus (le point invalide du debut ne compte pas)", len(t.get("sweep", [])))
+    df = d["defauts"]
+    rapport("speed" not in df and "loop" not in df, "balayage : vitesse 2 et aller-retour (valeurs par defaut) jamais ecrits", df)
     # aller-retour : on relit ce qu'on a ecrit
     (tmp / "retour.json").write_text(json.dumps(out_js), encoding="utf-8")
     await pg.set_input_files("#fZones", str(tmp / "retour.json"))
@@ -176,6 +191,41 @@ async def viewer(br, port_view, zs_py, out_py):
     nc = zc[-1] if len(zc) == n0 + 1 else {}
     ac = nc.get("laim") or []
     rapport(nc.get("type") == "light" and len(ac) == 3 and abs(nc["y"] - ac[1] - 4) < 0.02 and abs(nc["x"] - ac[0]) < 0.02 and abs(nc["z"] - ac[2]) < 0.02, "viewer : clic dans la scene : projecteur 4 m au-dessus du point touche, qui est le point vise", nc)
+    # 1.15.13 : fiche du balayage dans le viewer
+    await pg.select_option("#zNewType", "light")
+    await pg.click("#bZoneAdd"); await pg.wait_for_timeout(200)
+    await pg.mouse.click(500, 350); await pg.wait_for_timeout(600)
+    zl = await pg.evaluate("window.__viewer.getZones()")
+    idx = len(zl) - 1
+    AIMROW = "[...document.querySelectorAll('#zoneList details[open] .row')].some(r => r.textContent.startsWith('Point visé'))"
+    rapport(await pg.evaluate(AIMROW) and await pg.evaluate("!!document.querySelector('#zoneList details[open] textarea')"), "viewer : projecteur sans balayage : champs du point vise et zone de texte du balayage", zl[idx])
+    ta = pg.locator("#zoneList details[open] textarea")
+    await ta.fill("[0, 1, 2]\n3, 4, 5\n[6.5, 7, 8]"); await ta.dispatch_event("change"); await pg.wait_for_timeout(300)
+    zs = (await pg.evaluate("window.__viewer.getZones()"))[idx]
+    rapport(zs.get("lswp") == [[0, 1, 2], [3, 4, 5], [6.5, 7, 8]], "viewer : trois points saisis (avec ou sans crochets) pris en compte", zs.get("lswp"))
+    rapport(not await pg.evaluate(AIMROW), "viewer : avec un balayage, les champs du point vise fixe disparaissent")
+    n1 = await pg.evaluate("(() => { let n = 0; window.__viewer.scene.traverse(o => { if (o.userData && o.userData.lightPath) n++; }); return n; })()")
+    rapport(n1 >= 1, "viewer : le trajet est dessine dans l'editeur", n1)
+    ok = await saisir("Vitesse", 7)
+    sel = await pg.evaluate_handle("[...document.querySelectorAll('#zoneList details[open] .row')].find(r => r.textContent.startsWith('Fin du trajet')).querySelector('select')")
+    await sel.as_element().select_option("cycle"); await pg.wait_for_timeout(300)
+    zs = (await pg.evaluate("window.__viewer.getZones()"))[idx]
+    rapport(ok and zs.get("lspd") == 7 and zs.get("lloop") == "cycle", "viewer : vitesse 7 et boucle", zs)
+    await ta.fill("[1, 1, 1]"); await ta.dispatch_event("change"); await pg.wait_for_timeout(300)
+    zs = (await pg.evaluate("window.__viewer.getZones()"))[idx]
+    rapport(len(zs.get("lswp", [])) == 3, "viewer : un seul point : rien n'est change", zs.get("lswp"))
+    await pg.mouse.click(520, 330); await pg.wait_for_timeout(400)
+    await pg.evaluate("document.querySelectorAll('#zoneList details')[%d] && (document.querySelectorAll('#zoneList details')[%d].open = true)" % (idx, idx))
+    for b in await pg.locator("#zoneList details[open] button").all():
+        if (await b.text_content()).startswith("Ajouter le dernier"): await b.click(); break
+    await pg.wait_for_timeout(400)
+    zs = (await pg.evaluate("window.__viewer.getZones()"))[idx]
+    rapport(len(zs.get("lswp", [])) == 4, "viewer : « Ajouter le dernier point touche » ajoute un point", zs.get("lswp"))
+    for b in await pg.locator("#zoneList details[open] button").all():
+        if (await b.text_content()).startswith("Effacer le balayage"): await b.click(); break
+    await pg.wait_for_timeout(400)
+    zs = (await pg.evaluate("window.__viewer.getZones()"))[idx]
+    rapport("lswp" not in zs or zs["lswp"] is None, "viewer : « Effacer le balayage » le retire", zs.get("lswp"))
     rapport(not errs, "viewer : aucune erreur JavaScript", errs)
     await pg.close()
 
@@ -284,6 +334,25 @@ async def page_exportee(br, port):
     rapport(etat[:2] == [True, False] and await pg.evaluate("window.__v.cfg.spots") is True, "rendu leger decoche : la case Projecteurs revient a sa valeur par defaut (cochee)", etat)
     rapport(not errs, "cartouche Projecteurs : aucune erreur JavaScript", errs)
     await pg.close()
+    # 1.15.13 : balayage : point vise a des instants donnes, puis mouvement reel dans la page
+    pg = await ouvrir(br, f"http://127.0.0.1:{port}/balaye.html", errs)
+    AIM = lambda i, t: "window.__v.lightAim(%r, %d).map(n => Math.round(n * 100) / 100)" % (i, t)
+    att = {("b", 0): [-10, 15, 0], ("b", 2500): [0, 15, 0], ("b", 5000): [10, 15, 0], ("b", 7500): [0, 15, 0], ("b", 10000): [-10, 15, 0], ("b", 40000 * 3 + 2500): [0, 15, 0],
+           ("c", 0): [0, 15, 20], ("c", 1000): [5, 15, 20], ("c", 2000): [10, 15, 20], ("c", 4000): [10, 15, 30], ("c", 5414): [5, 15, 25], ("c", 6828): [0, 15, 20]}
+    mal = []
+    for (i, t), v in att.items():
+        r = await pg.evaluate(AIM(i, t))
+        if any(abs(r[k] - v[k]) > 0.05 for k in range(3)): mal.append((i, t, r, v))
+    rapport(not mal, "balayage : point vise aux bons endroits (aller-retour 2 points ; boucle 3 points avec retour au premier ; plusieurs periodes)", mal)
+    rapport(await pg.evaluate("window.__v.lightAim('inconnu', 0)") is None, "balayage : lightAim d'une zone inconnue : rien")
+    await pg.wait_for_timeout(800)
+    MV = """(() => { const o = {}; window.__v.scene.traverse(q => { if (q.isSpotLight && Math.abs(q.position.z) < 1) { const t = q.target.position, p = q.position, d = [t.x - p.x, t.y - p.y, t.z - p.z], n = Math.hypot(...d); o.l = d.map(v => v / n); o.x = t.x; }
+      if (q.userData && q.userData.lightBody === 'b') { const w = new q.position.constructor(0, -1, 0).applyQuaternion(q.quaternion); o.b = [w.x, w.y, w.z]; } }); return o; })()"""
+    m1 = await pg.evaluate(MV); await pg.wait_for_timeout(900); m2 = await pg.evaluate(MV)
+    rapport(abs(m1["x"] - m2["x"]) > 1 and -10.01 <= m1["x"] <= 10.01 and -10.01 <= m2["x"] <= 10.01, "balayage : le point vise du projecteur bouge dans la page, sans sortir du trajet", (m1["x"], m2["x"]))
+    rapport(all(abs(m2["l"][k] - m2["b"][k]) < 0.06 for k in range(3)), "balayage : le corps du projecteur regarde le point vise du moment", (m2["l"], m2["b"]))
+    rapport(not errs, "page : balayage : aucune erreur JavaScript", errs)
+    await pg.close()
     # 1.15.12 : corps des projecteurs dans la page exportee : case de Reglages, la touche T ne les concerne pas
     pg = await ouvrir(br, f"http://127.0.0.1:{port}/six.html", errs)
     VIS = "(() => { const o = []; window.__v.scene.traverse(q => { if (q.userData && q.userData.lightBody) o.push(q.visible); }); return o; })()"
@@ -326,6 +395,9 @@ async def main():
     (tmp / "un.json").write_text(json.dumps([{"id": "p", "light": True, "pos": [0, 20, 0], "aim": [0, 15, 0], "angle": 40, "intensity": 3}]), encoding="utf-8")
     six = [{"id": f"p{i}", "light": True, "pos": [-20 + 8 * i, 18, 0], "aim": [-20 + 8 * i, 15, 0]} for i in range(6)]
     (tmp / "six.json").write_text(json.dumps(six), encoding="utf-8")
+    balaye = [{"id": "b", "light": True, "pos": [0, 18, 0], "sweep": [[-10, 15, 0], [10, 15, 0]], "speed": 4},
+              {"id": "c", "light": True, "pos": [0, 18, 20], "sweep": [[0, 15, 20], [10, 15, 20], [10, 15, 30]], "speed": 5, "loop": "cycle"}]
+    (tmp / "balaye.json").write_text(json.dumps(balaye), encoding="utf-8")
     (tmp / "zero.json").write_text(json.dumps([{"id": "s", "arrival": True, "x": 0, "y": 15, "z": 0}]), encoding="utf-8")
 
     def fabriquer(nom, zones, *extra):
@@ -338,6 +410,7 @@ async def main():
     fabriquer("un.html", tmp / "un.json", "--ambient", "0")
     fabriquer("six.html", tmp / "six.json")
     fabriquer("zero.html", tmp / "zero.json")
+    fabriquer("balaye.html", tmp / "balaye.json")
     r = subprocess.run([sys.executable, str(DIST / "glb2html.py"), "--help"], capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
     rapport("--ambient" in r.stdout, "option --ambient dans l'aide de glb2html.py")
     g = charger_python()

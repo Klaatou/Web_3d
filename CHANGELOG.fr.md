@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : balayage des projecteurs (lot 1.15.13)
+
+- **Demande** (Klaatou) : un projecteur dont la source reste fixe et dont le point visé se déplace, coordonnées en `[x,y,z]`.
+- **Fait** (fichier de zones, `src/gen_tpl.py` et `src/core.js`, miroir) : trois clés pour une zone `light` : **`sweep`** (2 à 64 points `[x, y, z]`, au-delà de 64 ou points invalides : ignorés ; moins de 2 points valides : pas de balayage), **`speed`** (m/s, 0,05 à 50, défaut 2) et **`loop`** (`"pingpong"`, aller-retour, par défaut ; ou `"cycle"` : retour du dernier point au premier). Valeurs par défaut jamais écrites. Avec un balayage, `aim` n'est plus utilisé (il resterait lu si on retire le balayage).
+- **Fait** (`src/core.js`) : le point visé est calculé à partir de l'horloge `Date.now()` : tous les visiteurs voient le même balayage au même instant (à l'écart près de leurs horloges). Mise à jour 30 fois par seconde au plus, et seulement pour les projecteurs allumés (les quatre plus proches) et les corps visibles à moins de `zoneInfoDist` : une région dont les balayages sont loin ou éteints ne force pas l'affichage en continu. Le corps du projecteur suit le point visé. API `viewer.lightAim(id, t)` pour les essais.
+- **Fait** (`src/viewer_tpl.html`) : fiche du projecteur : zone de texte « Balayage » (un point `[x, y, z]` par ligne), bouton « Ajouter le dernier point touché » (si le projecteur n'a pas encore de balayage, son point visé actuel devient le premier point), « Effacer le balayage », vitesse, fin du trajet. L'éditeur ne bouge pas : il montre le trajet (ligne jaune, refermée en boucle, losange à chaque point) et le faisceau vers le premier point.
+- **Essayé ici** (Chromium, rendu logiciel) : `tests/zone_light.py` (miroir Python / JavaScript du balayage : bornes, 64 points, points invalides ; calcul du point à des instants donnés en aller-retour et en boucle ; point visé et corps qui bougent dans la page ; fiche du viewer). **Non essayé ici** : Edge, Windows, l'effet sur un petit portable (coût en images par seconde).
+- **Reste à faire** : documents (`REFERENCE_JSON.md`, manuel, traductions de la fiche en allemand, espagnol et italien, aide de `--zone-cone` avec les documents).
+
 ### 06/12/2026 : corps des projecteurs, version simplifiée avec case dans Réglages (lot 1.15.12)
 
 - **Demande** (Klaatou) : le corps du projecteur n'a pas à reprendre la couleur de la lumière (un cylindre gris ou noir suffit), et la bascule ne doit pas être la touche T des cônes de portail : une case à cocher dans Réglages.

@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: spotlight sweep (batch 1.15.13)
+
+- **Request** (Klaatou): a spotlight whose source stays fixed and whose aim point moves, coordinates as `[x,y,z]`.
+- **Done** (zone file, `src/gen_tpl.py` and `src/core.js`, mirrored): three keys for a `light` zone: **`sweep`** (2 to 64 points `[x, y, z]`; beyond 64 or invalid points: ignored; fewer than 2 valid points: no sweep), **`speed`** (m/s, 0.05 to 50, default 2) and **`loop`** (`"pingpong"`, back and forth, the default; or `"cycle"`: back from the last point to the first). Default values are never written. With a sweep, `aim` is no longer used (it is still read if the sweep is removed).
+- **Done** (`src/core.js`): the aim point is computed from the `Date.now()` clock: all visitors see the same sweep at the same moment (give or take their clocks). Updated at most 30 times a second, and only for lit spotlights (the four nearest) and visible bodies within `zoneInfoDist`: a region whose sweeps are far or off does not force continuous drawing. The spotlight body follows the aim point. `viewer.lightAim(id, t)` API for tests.
+- **Done** (`src/viewer_tpl.html`): spotlight card: "Sweep" text box (one `[x, y, z]` point per line), "Add the last point touched" button (if the spotlight has no sweep yet, its current aim point becomes the first point), "Clear the sweep", speed, end of path. The editor does not move: it shows the path (yellow line, closed for a loop, diamond at each point) and the beam towards the first point.
+- **Tried here** (Chromium, software rendering): `tests/zone_light.py` (Python / JavaScript mirror of the sweep: limits, 64 points, invalid points; aim point computed at given instants, back and forth and loop; aim point and body moving in the page; viewer card). **Not tried here**: Edge, Windows, the effect on a small laptop (frame-rate cost).
+- **Still to do**: documents (`REFERENCE_JSON.md`, manual, German, Spanish and Italian translations of the card, `--zone-cone` help with the documents).
+
 ### 06/12/2026: spotlight bodies, simplified, with a checkbox in Settings (batch 1.15.12)
 
 - **Request** (Klaatou): the spotlight body does not have to take the colour of the light (a grey or black cylinder is enough), and the toggle must not be the T key of the portal cones: a checkbox in Settings.
