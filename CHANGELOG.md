@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: the picked-up object no longer jumps, wheel reversed (batch 1.15.18)
+
+- **Fixed**: on pick-up (U), the object jumped right in front of the avatar at 2.5 m (more for a large object), wherever it really was: it looked moved farther away. It now keeps its place relative to the avatar (distance and direction measured at pick-up, in the frame of its gaze): it does not move at pick-up, and follows the avatar, turning around it. The ground is probed the same way at pick-up and on every frame: no vertical jump either.
+- **Changed**: wheel direction reversed (Klaatou's request of 06/12/2026): wheel towards you = the object turns left, wheel forward = right.
+- **Test**: `tests/prendre_objet.py` checks that the crate does not move at pick-up, that it keeps its relative place while following the avatar, that the centre of the post stays in place during rotation, and the new wheel direction; with and without `mergeStatic`.
+- **Good to know**: when the avatar turns, the object turns around it but keeps its own orientation (only the wheel changes that). Not tried: Windows, Edge, tile mode, a large object on a real region.
+
 ### 06/12/2026: rotating the carried object with the mouse wheel (batch 1.15.17)
 
 - **Added**: while an object is in hand (**U** key), the mouse wheel turns it around the vertical axis, 15° per notch (scrolling accumulates: one step per 100 px, so a touchpad does not run away with it; wheel towards you = turn right). The wheel zoom is suspended while the object is in hand. The object pivots around its centre (the offset between its origin and its centre turns with it) and stays in front of the avatar; the orientation stays after the drop (the collision grid is rebuilt then, with the object turned; no dedicated test of the collision of a turned object). No keyboard key: L (next arrival) and K (arrow pad) are already taken, Klaatou's choice of 06/12/2026. The "Picked up" message says so, in the five languages.

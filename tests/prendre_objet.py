@@ -7,7 +7,7 @@ Verifie, en page exportee (GLB unique) :
  - U vers un objet a plus de 6 m : rien a prendre (message), rien n'est pris ;
  - U vers un objet de plus de 100 m (le mur) : refuse (message) ;
  - U vers la caisse a 3,5 m : prise (message), nom retrouve ;
- - l'objet suit l'avatar : a 2,5 m devant lui, pose sur le sol (le pied de la caisse reste au niveau du sol) ;
+ - l'objet ne bouge pas a la prise (lot 1.15.18), puis suit l'avatar en gardant sa place par rapport a lui (distance et direction), pose sur le sol (le pied de la caisse reste au niveau du sol) ;
  - U la pose ; la grille de collision suit : la caisse est solide a sa nouvelle place (on monte dessus) et plus a l'ancienne ;
  - quitter la promenade avec un objet en main le pose ;
  - la molette tourne l'objet porte (15 degres par cran, cumul pour un petit defilement), autour de son centre (pivot decale : le centre reste devant l'avatar), sans zoom ;
@@ -152,20 +152,23 @@ async def scenario(br, url, errs, titre, fusion):
     rapport(await toast_contient(pg, "trop grand") and await pg.evaluate("window.__v.carrying") is None, T("mur de 120 m : « trop grand », rien en main"), await toast(pg))
     rapport(await pg.evaluate("window.__v.mergeStats() !== null") == fusion, T("apres le refus la fusion est dans son etat d'origine"))
     # prendre
-    await aller(pg, c0[0], base, c0[2] + 4)
+    pt = await aller(pg, c0[0], base, c0[2] + 4)
     await pg.keyboard.press("KeyU")
     rapport(await toast_contient(pg, "Objet pris") and await pg.evaluate("window.__v.carrying") == "caisse", T("caisse a 3,5 m : prise, nom retrouve"), (await toast(pg), await pg.evaluate("window.__v.carrying")))
     rapport(await pg.evaluate("window.__v.mergeStats()") is None, T("pendant le port la fusion est defaite"))
+    await pg.wait_for_timeout(300)
+    cj = await pos(pg, "caisse")
+    rapport(max(abs(cj[k] - c0[k]) for k in range(3)) < 0.05, T("a la prise la caisse ne bouge pas (pas de saut)"), (cj, c0))
     p = await aller(pg, c0[0], base + 5, c0[2])
     rapport(abs(p[1] - base) < 0.1, T("pendant le port, l'ancienne place n'est plus solide (pas de mur fantome)"), p[1] - base)
-    # porter : suit l'avatar, 2,5 m devant, pied au niveau du sol
+    # porter : suit l'avatar en gardant sa place relative, pied au niveau du sol
     p = await aller(pg, c0[0] + 10, base, c0[2] + 4)
     try:
         await pg.wait_for_function(f"{POS}('caisse')[0] > {c0[0] + 9}", timeout=6000)
     except Exception:
         pass
     c1 = await pos(pg, "caisse")
-    rapport(abs(c1[0] - (p[0])) < 0.2 and abs(c1[2] - (p[2] - 2.5)) < 0.2, T("la caisse suit : meme x que l'avatar, 2,5 m devant"), (c1, p))
+    rapport(abs((c1[0] - p[0]) - (c0[0] - pt[0])) < 0.2 and abs((c1[2] - p[2]) - (c0[2] - pt[2])) < 0.2, T("la caisse suit l'avatar en gardant sa place relative (4 m devant)"), (c1, p, c0, pt))
     rapport(abs((c1[1] - 1.5) - base) < 0.05, T("le pied de la caisse reste au niveau du sol"), (c1[1] - 1.5, base))
     # poser
     await pg.keyboard.press("KeyU")
@@ -210,14 +213,14 @@ async def rotation(br, url, errs, titre):
     p = await aller(pg, c[0], base, c[2] + 4)
     await pg.mouse.move(450, 300)
     await pg.keyboard.press("KeyU")
-    ok = await attendre(pg, f"window.__v.carrying === 'poteau' && Math.abs({CEN}('poteau')[2] - {p[2] - 2.5}) < 0.1")
-    rapport(ok, T("poteau pris, son centre a 2,5 m devant l'avatar"), await pg.evaluate(f"{CEN}('poteau')"))
+    ok = await attendre(pg, f"window.__v.carrying === 'poteau' && Math.abs({CEN}('poteau')[2] - {c[2]}) < 0.1")
+    rapport(ok, T("poteau pris, son centre n'a pas bouge"), await pg.evaluate(f"{CEN}('poteau')"))
     for _ in range(3):
         await pg.mouse.wheel(0, -100)
-    ok = await attendre(pg, f"Math.abs({YAW}('poteau') - 45) < 0.5")
-    rapport(ok, T("3 crans de molette vers l'avant : l'objet a tourne de 45 degres"), await pg.evaluate(f"{YAW}('poteau')"))
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 45) < 0.5")
+    rapport(ok, T("3 crans de molette vers l'avant : l'objet a tourne de 45 degres vers la droite"), await pg.evaluate(f"{YAW}('poteau')"))
     cen = await pg.evaluate(f"{CEN}('poteau')")
-    rapport(abs(cen[0] - p[0]) < 0.1 and abs(cen[2] - (p[2] - 2.5)) < 0.1, T("pendant la rotation le centre reste a 2,5 m devant l'avatar (pivot decale)"), (cen, p))
+    rapport(abs(cen[0] - c[0]) < 0.1 and abs(cen[2] - c[2]) < 0.1, T("pendant la rotation le centre reste en place (pivot decale)"), (cen, c))
     for _ in range(3):
         await pg.mouse.wheel(0, 100)
     ok = await attendre(pg, f"Math.abs({YAW}('poteau')) < 0.5")
@@ -227,17 +230,17 @@ async def rotation(br, url, errs, titre):
     await pg.wait_for_timeout(300)
     rapport(abs(await pg.evaluate(f"{YAW}('poteau')")) < 0.5, T("un petit defilement (90 px) ne tourne pas encore l'objet"))
     await pg.mouse.wheel(0, 30)
-    ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 15) < 0.5")
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau') - 15) < 0.5")
     rapport(ok, T("le defilement cumule (120 px) fait un pas de 15 degres dans le sens de la molette"), await pg.evaluate(f"{YAW}('poteau')"))
     await pg.keyboard.press("KeyU")
     rapport(await attendre(pg, "window.__v.carrying === null"), T("U pose l'objet"))
     await pg.mouse.wheel(0, 100); await pg.wait_for_timeout(300)
-    rapport(abs(await pg.evaluate(f"{YAW}('poteau')") + 15) < 0.5, T("l'orientation reste apres la pose, et la molette ne tourne plus rien"), await pg.evaluate(f"{YAW}('poteau')"))
+    rapport(abs(await pg.evaluate(f"{YAW}('poteau')") - 15) < 0.5, T("l'orientation reste apres la pose, et la molette ne tourne plus rien"), await pg.evaluate(f"{YAW}('poteau')"))
     await pg.keyboard.press("KeyU")
     rapport(await attendre(pg, "window.__v.carrying === 'poteau'"), T("reprise du poteau"))
     await pg.mouse.wheel(0, -100)
     ok = await attendre(pg, f"Math.abs({YAW}('poteau')) < 0.5")
-    rapport(ok, T("la rotation repart de l'orientation actuelle (-15 + 15 = 0)"), await pg.evaluate(f"{YAW}('poteau')"))
+    rapport(ok, T("la rotation repart de l'orientation actuelle (15 - 15 = 0)"), await pg.evaluate(f"{YAW}('poteau')"))
     await pg.close()
 
 

@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.17 (06/12/2026)"
-SHELL_VERSION = "1.15.17 (06/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.18 (06/12/2026)"
+SHELL_VERSION = "1.15.18 (06/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.17 (06/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -2689,7 +2689,7 @@ function createViewer(container, cfg0, loader) {
   const MERGE_CELL = 16, MERGE_LAYER = 30;
   const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
   // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
-  const CARRY = { node: null, dist: 2.5, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion() };
+  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion() };
   let onCarry = null;
   const EMPTY_GEO = new THREE.BufferGeometry(); EMPTY_GEO.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
   function readAttr(at) {
@@ -3721,7 +3721,7 @@ function createViewer(container, cfg0, loader) {
     const sgn = Math.sign(e.deltaY); if (!sgn) return;
     if (CARRY.node) {   // 1.15.17 : un objet est en main : la molette le tourne (15 degres par cran de 100 px, cumules pour les pave tactiles) au lieu de regler la camera
       CARRY.wh += e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
-      while (Math.abs(CARRY.wh) >= 100) { const s = Math.sign(CARRY.wh); CARRY.ang -= s * Math.PI / 12; CARRY.wh -= s * 100; }
+      while (Math.abs(CARRY.wh) >= 100) { const s = Math.sign(CARRY.wh); CARRY.ang += s * Math.PI / 12; CARRY.wh -= s * 100; }
       dirty = true; return;
     }
     if (W.view === 'tps') { setTpsDist(W.tdist * (sgn > 0 ? 1.15 : 1 / 1.15)); walkStep(0); dirty = true; }
@@ -6096,12 +6096,13 @@ function createViewer(container, cfg0, loader) {
     carryBox.getCenter(carryC);
     node.getWorldPosition(carryP);
     CARRY.dx = carryP.x - carryC.x; CARRY.dz = carryP.z - carryC.z; CARRY.dyNode = carryP.y - carryBox.min.y;
-    CARRY.dist = Math.max(2.5, 0.5 * Math.max(carrySz.x, carrySz.z) + 1.5);
+    // 1.15.18 : position du centre par rapport a l'avatar, dans le repere de son regard : l'objet ne bouge pas a la prise (avant : saut a 2,5 m devant l'avatar, ou plus pour un grand objet)
+    { const wx = carryC.x - W.pos.x, wz = carryC.z - W.pos.z, cy = Math.cos(W.yaw), sy = Math.sin(W.yaw); CARRY.rx = wx * cy - wz * sy; CARRY.rz = wx * sy + wz * cy; }
     // sol sous l'objet, l'objet masque : la grille ne le compte plus (sinon son propre dessus serait « le sol » et un mur fantome resterait a sa place)
     node.visible = false;
     W.grid = withSolids(buildCollisionGrid(model, 3, tokens));
     node.visible = true;
-    const g = floorAt(W.grid, carryC.x, carryC.z, carryBox.min.y + 0.3);
+    const g = floorAt(W.grid, carryC.x, carryC.z, W.pos.y + 0.5);   // meme sondage du sol que carryTick : pas de saut vertical a la prise
     CARRY.yOff = g === null ? 0 : carryBox.min.y - g; CARRY.lastG = g === null ? carryBox.min.y : g;
     CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion);
     if (onCarry) onCarry('take', carryName(node));
@@ -6116,14 +6117,14 @@ function createViewer(container, cfg0, loader) {
     dirty = true;
     if (!stopping && onCarry) onCarry('drop', carryName(n));
   }
-  // chaque image, apres le pas de marche : l'objet pris suit l'avatar (2,5 m devant au moins), pose sur le sol
+  // chaque image, apres le pas de marche : l'objet pris suit l'avatar en gardant sa place relative (distance et direction de la prise), pose sur le sol
   function carryTick() {
     const c = CARRY, n = c.node;
     if (!n || !walking) return;
-    const tx = W.pos.x - Math.sin(W.yaw) * c.dist, tz = W.pos.z - Math.cos(W.yaw) * c.dist;
+    const cy = Math.cos(W.yaw), sy = Math.sin(W.yaw), tx = W.pos.x + c.rx * cy + c.rz * sy, tz = W.pos.z - c.rx * sy + c.rz * cy;
     let g = W.grid ? floorAt(W.grid, tx, tz, W.pos.y + 0.5) : null;
     if (g === null) g = c.lastG; else c.lastG = g;
-    const ca = Math.cos(c.ang), sa = Math.sin(c.ang);   // le decalage origine -> centre tourne avec l'objet : le centre reste devant l'avatar
+    const ca = Math.cos(c.ang), sa = Math.sin(c.ang);   // le decalage origine -> centre tourne avec l'objet : le centre garde sa place par rapport a l'avatar
     const x = tx + c.dx * ca + c.dz * sa, y = g + c.yOff + c.dyNode, z = tz - c.dx * sa + c.dz * ca;
     if (!(Math.abs(x - c.px) + Math.abs(y - c.py) + Math.abs(z - c.pz) <= 1e-4 && c.pa === c.ang)) carryPlace(x, y, z);
   }

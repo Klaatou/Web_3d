@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : l'objet pris ne saute plus, molette inversée (lot 1.15.18)
+
+- **Corrigé** : à la prise (U), l'objet sautait pile devant l'avatar à 2,5 m (plus pour un grand objet), quelle que soit sa place réelle : il paraissait déplacé plus loin. Il garde maintenant sa place par rapport à l'avatar (distance et direction mesurées à la prise, dans le repère de son regard) : il ne bouge pas à la prise, et suit l'avatar en tournant avec lui. Le sol est sondé de la même façon à la prise et à chaque image : pas de saut vertical non plus.
+- **Changé** : sens de la molette inversé (demande de Klaatou du 06/12/2026) : molette vers soi = l'objet tourne à gauche, molette vers l'avant = à droite.
+- **Test** : `tests/prendre_objet.py` vérifie que la caisse ne bouge pas à la prise, qu'elle garde sa place relative en suivant l'avatar, que le centre du poteau reste en place pendant la rotation, et le nouveau sens de la molette ; avec et sans `mergeStatic`.
+- **À savoir** : quand l'avatar tourne, l'objet tourne autour de lui mais garde son orientation propre (seule la molette la change). Non essayé : Windows, Edge, mode tuiles, un grand objet sur une vraie région.
+
 ### 06/12/2026 : rotation de l'objet porté à la molette (lot 1.15.17)
 
 - **Ajouté** : quand un objet est en main (touche **U**), la molette de la souris le tourne autour de la verticale, de 15° par cran (le défilement se cumule : un pas tous les 100 px, donc un pavé tactile ne l'emballe pas ; molette vers soi = tourne à droite). Le zoom de la molette est suspendu tant que l'objet est en main. L'objet pivote autour de son centre (le décalage entre son origine et son centre tourne avec lui) et reste devant l'avatar ; l'orientation reste après la dépose (la grille de collision est refaite à ce moment-là, avec l'objet orienté ; pas de test dédié à la collision d'un objet tourné). Pas de touche de clavier : L (arrivée suivante) et K (pavé de flèches) sont déjà pris, choix de Klaatou du 06/12/2026. Le message « Objet pris » le dit, dans les cinq langues.
