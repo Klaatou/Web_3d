@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: placing and setting spotlights in the viewer (batch 1.15.10)
+
+- **Done** (`src/viewer_tpl.html`): the **"Spotlight"** type joins the list of zones to place. **P** key while walking: the spotlight is placed 4 m above you and aims at the ground 3 m in front of you. Click in the scene (zone add button): 4 m above the point touched, which becomes the aim point. Starting value: intensity 3 (the other settings keep their defaults, so nothing extra is written to the file).
+- **Done**: spotlight card in the zone list: colour, intensity, range, half-angle, aim point (x, y, z) and an "Aim at the last point touched" button; limits are reported back on input (as in the file). No heading field (meaningless for a spotlight).
+- **Done** (`src/core.js`): in the editor the beam is visible: a yellow wireframe cone **as long as the range**, a yellow line and diamond at the aim point. An aim point further than the range shows at once: the diamond sticks out of the cone, so nothing is lit there (the "why aim at what the range does not reach" question).
+- **Tried here** (Chromium, software rendering): `tests/zone_light.py` (type in the list, placing with P, placing by click, card fields, limits reported back, export identical to the zone file). **Not tried here**: Edge, Windows, how the cone looks on your screen.
+- **Still to do**: spotlight movement (next batch); documents (`REFERENCE_JSON.md`, manual, translations).
+
 ### 06/12/2026: "Spotlights" checkbox of the Quality box (batch 1.15.9)
 
 - **Finding** (Klaatou): the spotlights of the `light` zone did not show; cause: "Light rendering" was on, and it switched them off (batch 1.15.8). Edge is deliberately left in software rendering, so the page often ends up in light rendering.

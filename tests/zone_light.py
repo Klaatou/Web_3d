@@ -124,7 +124,52 @@ async def viewer(br, port_view, zs_py, out_py):
     await pg.wait_for_timeout(500)
     zs2 = await pg.evaluate("window.__viewer.getZones()")
     rapport(sub(zs2) == sub(zs_js), "aller-retour : le fichier ecrit se relit en donnant les memes zones", (sub(zs2), sub(zs_js)))
-    cfgs = await pg.evaluate("Object.keys(window.__viewer.getCfg ? window.__viewer.getCfg() : {})")
+    # 1.15.10 : pose et reglage d'un projecteur dans le viewer
+    opts = await pg.evaluate("[...document.querySelectorAll('#zNewType option')].map(o => o.value)")
+    rapport("light" in opts, "viewer : « Projecteur » est dans la liste des types de zone", opts)
+    n0 = len(await pg.evaluate("window.__viewer.getZones()"))
+    cones0 = await pg.evaluate("(() => { let n = 0; window.__viewer.scene.traverse(o => { if (o.userData && o.userData.lightCone) n++; }); return n; })()")
+    await pg.evaluate("window.__viewer.toggleWalk()")
+    await pg.wait_for_function("window.__viewer.walking", timeout=10000)
+    await pg.select_option("#zNewType", "light")
+    wp = await pg.evaluate("window.__viewer.getWalk().pos")
+    await pg.keyboard.press("p"); await pg.wait_for_timeout(500)
+    zl = await pg.evaluate("window.__viewer.getZones()")
+    nz = zl[-1] if len(zl) == n0 + 1 else {}
+    rapport(len(zl) == n0 + 1 and nz.get("type") == "light" and nz.get("lint") == 3, "viewer : touche P en promenade : un projecteur d'intensite 3 est pose", nz)
+    rapport(abs(nz.get("x", 99) - wp[0]) < 0.02 and abs(nz.get("y", 99) - (wp[1] + 4)) < 0.02 and abs(nz.get("z", 99) - wp[2]) < 0.02, "viewer : il est 4 m au-dessus de la position", (nz.get("x"), nz.get("y"), nz.get("z"), wp))
+    ai = nz.get("laim") or []
+    rapport(len(ai) == 3 and abs(ai[1] - wp[1]) < 0.02 and 2.9 < ((ai[0] - wp[0]) ** 2 + (ai[2] - wp[2]) ** 2) ** 0.5 < 3.1, "viewer : il vise le sol a 3 m devant", ai)
+    sortie = await pg.evaluate("(() => { const z = window.__viewer.getZones(); return window.__viewer.zoneOut(z[z.length - 1]); })()")
+    rapport(sortie.get("light") is True and sortie.get("intensity") == 3 and sortie.get("aim") == ai and "color" not in sortie and "range" not in sortie and "angle" not in sortie and "yaw" not in sortie, "viewer : fichier ecrit : light, intensity, aim ; rien d'autre que ce qui sert", sortie)
+    await pg.evaluate("window.__viewer.toggleWalk()"); await pg.wait_for_timeout(300)
+    champ = lambda mot: "(() => { const l = [...document.querySelectorAll('#zoneList details[open] .row')].find(r => r.textContent.startsWith(%r)); return l ? l.querySelector('input') : null; })()" % mot
+    async def saisir(mot, val):
+        h = await pg.evaluate_handle(champ(mot))
+        el = h.as_element()
+        if el is None: return False
+        await el.fill(str(val)); await el.dispatch_event("change"); await pg.wait_for_timeout(300); return True
+    rapport(await pg.evaluate("!!document.querySelector('#zoneList details[open] input[type=color]')"), "viewer : la fiche du projecteur est ouverte, avec un selecteur de couleur")
+    rapport(not await pg.evaluate("[...document.querySelectorAll('#zoneList details[open] .row')].some(r => r.textContent.startsWith('Cap'))"), "viewer : pas de champ de cap pour un projecteur")
+    ok1 = await saisir("Intensité", 99)
+    ok2 = await saisir("Portée", 40)
+    ok3 = await saisir("Demi-angle", 3)
+    ok4 = await saisir("Point visé : y", 123)
+    z2 = (await pg.evaluate("window.__viewer.getZones()"))[-1]
+    rapport(ok1 and ok2 and ok3 and ok4 and z2.get("lint") == 20 and z2.get("lrng") == 40 and z2.get("lang") == 5 and z2["laim"][1] == 123, "viewer : saisies de la fiche : intensite 99 ramenee a 20, portee 40, angle 3 ramene a 5, point vise y = 123", z2)
+    rapport(await pg.evaluate("[...document.querySelectorAll('#zoneList details[open] input')].some(i => i.value === '20')"), "viewer : la valeur ramenee a la borne est reaffichee")
+    cones = await pg.evaluate("(() => { let n = 0; window.__viewer.scene.traverse(o => { if (o.userData && o.userData.lightCone) n++; }); return n; })()")
+    rapport(cones == cones0 + 1, "viewer : le cone filaire du faisceau du nouveau projecteur est dans la scene (un de plus)", (cones0, cones))
+    await pg.evaluate("(() => { const l = window.__viewer.getZones(); l.splice(l.length - 1, 1); window.__viewer.setZones(l, { editor: true }); })()")
+    cones = await pg.evaluate("(() => { let n = 0; window.__viewer.scene.traverse(o => { if (o.userData && o.userData.lightCone) n++; }); return n; })()")
+    rapport(cones == cones0, "viewer : zone retiree : le cone disparait", (cones0, cones))
+    await pg.select_option("#zNewType", "light")
+    await pg.click("#bZoneAdd"); await pg.wait_for_timeout(200)
+    await pg.mouse.click(500, 350); await pg.wait_for_timeout(600)
+    zc = await pg.evaluate("window.__viewer.getZones()")
+    nc = zc[-1] if len(zc) == n0 + 1 else {}
+    ac = nc.get("laim") or []
+    rapport(nc.get("type") == "light" and len(ac) == 3 and abs(nc["y"] - ac[1] - 4) < 0.02 and abs(nc["x"] - ac[0]) < 0.02 and abs(nc["z"] - ac[2]) < 0.02, "viewer : clic dans la scene : projecteur 4 m au-dessus du point touche, qui est le point vise", nc)
     rapport(not errs, "viewer : aucune erreur JavaScript", errs)
     await pg.close()
 

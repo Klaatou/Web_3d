@@ -465,6 +465,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 05/12/2026 |  | 1.15.7 | Lot 1.15.7 : tests `chat_heures` (attente de `#fade`, fichier oublié au commit 1.15.2), `mod_page` et `mod_rate` (attente du bouton Modération), tests seulement |
 | 05/12/2026 |  | 1.15.8 | Lot 1.15.8 : zone `light` (projecteur : couleur, intensité, portée, angle, point visé ; quatre au plus, les plus proches du visiteur ; coupés par Rendu léger) et réglage `ambient` (`--ambient`), test `zone_light` |
 | 06/12/2026 |  | 1.15.9 | Lot 1.15.9 : case « Projecteurs » du cartouche Qualité (présente seulement avec des zones `light`, éteinte par défaut en rendu léger), test `zone_light` |
+| 06/12/2026 |  | 1.15.10 | Lot 1.15.10 : pose et réglage des projecteurs dans le viewer (type de zone, touche P, clic, fiche, cône de portée), test `zone_light` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

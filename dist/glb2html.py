@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.9 (06/12/2026)"
-SHELL_VERSION = "1.15.9 (06/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.10 (06/12/2026)"
+SHELL_VERSION = "1.15.10 (06/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.9 (06/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -5686,6 +5686,16 @@ function createViewer(container, cfg0, loader) {
           const rm = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.4, 24), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, fog: false }));
           rm.rotation.x = -Math.PI / 2; rm.position.y = 0.05; rm.userData.zone = z; g.add(rm); zoneAll.push(rm);
           const lab = makeLabel((zlabel(z) || z.id) + (z.private ? tr('core.private') : '')); lab.position.y = 2.9; lab.material.depthTest = false; lab.renderOrder = 999; overTop(lab); g.add(lab);
+          // 1.15.10 : le faisceau vu de l'editeur : cone filaire de la longueur de la portee (au-dela, rien n'est eclaire), ligne et losange au point vise
+          const ax = z.laim ? z.laim[0] - z.x : 0, ay = z.laim ? z.laim[1] - z.y : -1, az = z.laim ? z.laim[2] - z.z : 0, ad = Math.hypot(ax, ay, az);
+          if (ad > 0.01) {
+            const len = z.lrng === undefined ? 20 : z.lrng, rad = Math.min(40, len * Math.tan((z.lang === undefined ? 35 : z.lang) * Math.PI / 180));
+            const cg = new THREE.ConeGeometry(rad, len, 24, 1, true); cg.translate(0, -len / 2, 0);
+            const cone = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0xffcc00, wireframe: true, transparent: true, opacity: 0.35, depthTest: false, fog: false }));
+            cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(ax / ad, ay / ad, az / ad)); cone.renderOrder = 998; cone.userData.lightCone = true; g.add(cone);
+            const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(ax, ay, az)]), new THREE.LineBasicMaterial({ color: 0xffcc00, depthTest: false, fog: false })); ln.renderOrder = 998; g.add(ln);
+            const dm = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), new THREE.MeshBasicMaterial({ color: 0xffcc00, depthTest: false, fog: false })); dm.position.set(ax, ay, az); dm.renderOrder = 999; g.add(dm);
+          }
         }
         zoneGroup.add(g);
         continue;

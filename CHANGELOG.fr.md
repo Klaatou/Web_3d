@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : pose et réglage des projecteurs dans le viewer (lot 1.15.10)
+
+- **Fait** (`src/viewer_tpl.html`) : le type **« Projecteur »** rejoint la liste des zones à poser. Touche **P** en promenade : le projecteur se place 4 m au-dessus de vous et vise le sol 3 m devant vous. Clic dans la scène (bouton d'ajout de zone) : 4 m au-dessus du point touché, qui devient le point visé. Valeur de départ : intensité 3 (les autres réglages gardent leur défaut, donc rien d'écrit dans le fichier).
+- **Fait** : fiche du projecteur dans la liste des zones : couleur, intensité, portée, demi-angle, point visé (x, y, z) et bouton « Viser le dernier point touché » ; les bornes sont rappelées à la saisie (comme dans le fichier). Pas de champ de cap (sans objet pour un projecteur).
+- **Fait** (`src/core.js`) : dans l'éditeur, le faisceau se voit : cône filaire jaune **de la longueur de la portée**, ligne et losange jaunes au point visé. Un point visé plus loin que la portée se voit tout de suite : le losange sort du cône, donc rien n'est éclairé là (c'était la question « pourquoi viser ce que la portée n'atteint pas »).
+- **Essayé ici** (Chromium, rendu logiciel) : `tests/zone_light.py` (type dans la liste, pose par P, pose par clic, champs de la fiche, bornes rappelées, export identique au fichier de zones). **Non essayé ici** : Edge, Windows, l'aspect du cône sur votre écran.
+- **Reste à faire** : mouvement des projecteurs (lot suivant) ; documents (`REFERENCE_JSON.md`, manuel, traductions).
+
 ### 06/12/2026 : case « Projecteurs » du cartouche Qualité (lot 1.15.9)
 
 - **Constat** (Klaatou) : les projecteurs de la zone `light` n'apparaissaient pas ; cause : « Rendu léger » était actif, et il les coupait (lot 1.15.8). Edge est laissé en rendu logiciel volontairement : la page se met souvent en rendu léger.
