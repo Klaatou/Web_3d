@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : corps des projecteurs, version simplifiée avec case dans Réglages (lot 1.15.12)
+
+- **Demande** (Klaatou) : le corps du projecteur n'a pas à reprendre la couleur de la lumière (un cylindre gris ou noir suffit), et la bascule ne doit pas être la touche T des cônes de portail : une case à cocher dans Réglages.
+- **Fait** (`src/core.js`) : le corps est un cylindre **gris foncé** avec un contour clair (visible sur fond sombre comme sur fond clair) ; sa taille suit toujours l'intensité (rayon 0,08 m × racine de l'intensité, au moins 0,04 m). La touche T ne le concerne plus : elle ne commande que les cônes de portail, comme avant.
+- **Fait** (`src/template.html`) : case **« Corps des projecteurs »** dans Réglages, mémorisée comme les autres choix du visiteur (cochée par défaut). Elle n'apparaît que si la région a des zones `light` (vérifié à l'ouverture de Réglages). Dans l'éditeur, le corps est toujours affiché.
+- **Textes** : les messages de la touche T, l'aide des touches et la ligne du viewer reviennent à leur texte d'avant le lot 1.15.11, dans les cinq langues ; nouvelle ligne `page.opt.spotbody` dans les cinq langues.
+- **Essayé ici** (Chromium, rendu logiciel) : `tests/zone_light.py` (couleur grise, case présente seulement avec des projecteurs, décocher masque les corps, choix retenu après rechargement, T sans effet sur eux). **Non essayé ici** : Edge, Windows, l'aspect sur votre écran.
+
 ### 06/12/2026 : corps visible des projecteurs (lot 1.15.11)
 
 - **Demande** (Klaatou) : voir où est un projecteur, avec une bascule comme celle des cônes de zones.

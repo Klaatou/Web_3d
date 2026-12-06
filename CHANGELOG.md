@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: spotlight bodies, simplified, with a checkbox in Settings (batch 1.15.12)
+
+- **Request** (Klaatou): the spotlight body does not have to take the colour of the light (a grey or black cylinder is enough), and the toggle must not be the T key of the portal cones: a checkbox in Settings.
+- **Done** (`src/core.js`): the body is a **dark grey** cylinder with a light outline (visible on dark and light backgrounds); its size still follows the intensity (radius 0.08 m × square root of the intensity, at least 0.04 m). The T key no longer concerns it: it only drives the portal cones, as before.
+- **Done** (`src/template.html`): **"Spotlight bodies"** checkbox in Settings, remembered like the visitor's other choices (ticked by default). It only appears if the region has `light` zones (checked when Settings is opened). In the editor the body is always shown.
+- **Texts**: the T key messages, the key help and the viewer row go back to their text from before batch 1.15.11, in the five languages; new `page.opt.spotbody` line in the five languages.
+- **Tried here** (Chromium, software rendering): `tests/zone_light.py` (grey colour, checkbox present only with spotlights, unticking hides the bodies, choice kept after a reload, T has no effect on them). **Not tried here**: Edge, Windows, how it looks on your screen.
+
 ### 06/12/2026: visible spotlight body (batch 1.15.11)
 
 - **Request** (Klaatou): see where a spotlight is, with a toggle like the one for zone cones.

@@ -467,6 +467,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 06/12/2026 |  | 1.15.9 | Lot 1.15.9 : case « Projecteurs » du cartouche Qualité (présente seulement avec des zones `light`, éteinte par défaut en rendu léger), test `zone_light` |
 | 06/12/2026 |  | 1.15.10 | Lot 1.15.10 : pose et réglage des projecteurs dans le viewer (type de zone, touche P, clic, fiche, cône de portée), test `zone_light` |
 | 06/12/2026 |  | 1.15.11 | Lot 1.15.11 : corps visible des projecteurs (cylindre, taille selon l'intensité, bascule T avec les repères de portail), test `zone_light` |
+| 06/12/2026 |  | 1.15.12 | Lot 1.15.12 : corps des projecteurs gris foncé, case « Corps des projecteurs » dans Réglages (la touche T ne les concerne plus), test `zone_light` |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

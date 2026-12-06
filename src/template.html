@@ -787,13 +787,13 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 // réglages visiteur mémorisés dans ce navigateur : couleur de l'avatar (null = tirée au hasard par le serveur), pseudo cité (gras, clignotement),
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
 const VIS = (() => {
-  const d = { color: null, avType: 0, avSex: 0, compass: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
+  const d = { color: null, avType: 0, avSex: 0, compass: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
     const s = JSON.parse(localStorage.getItem('glb2html_visitor') || '{}');
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
     if (Number.isInteger(s.avType) && s.avType >= 0 && s.avType < 4) d.avType = s.avType;   // 1.14.34 : forme de l'avatar (quille, humanoide, robot, animal doux) et variante (masculin, feminin)
     if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 2) d.avSex = s.avSex;
-    for (const k of ['compass', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'radio', 'music', 'video', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
+    for (const k of ['compass', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'radio', 'music', 'video', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
     if (['icon', 'box'].includes(s.fxAsk)) d.fxAsk = s.fxAsk;   // 1.12.28 : propositions d'effets (reflets, rendu leger) : icone clignotante (defaut) ou message
     if (['auto', 'on', 'off'].includes(s.touch)) d.touch = s.touch;   // v46 : commandes tactiles (auto = écran tactile détecté)
     if (Number.isFinite(s.histMax)) d.histMax = Math.max(20, Math.min(2000, Math.round(s.histMax)));
@@ -1304,6 +1304,11 @@ if (C.panel !== false) {
   if (C.compass !== false) {   // v37 : boussole (cap de l'avatar, de la caméra en vue globale)
     const cb = mk('input', { type: 'checkbox', id: 'visCompass' }); cb.checked = VIS.compass; cb.onchange = () => { VIS.compass = cb.checked; visSave(); compassTick(); }; op.append(lab(tr('page.opt.compass'), cb));
   }
+  let spotBodySync = () => {};   // 1.15.12 : case « Corps des projecteurs » : montree seulement si la region a des projecteurs (zones light, qui peuvent arriver apres la page : mise a jour a l'ouverture du panneau)
+  { const cb = mk('input', { type: 'checkbox', id: 'visSpotBody' }), l = lab(tr('page.opt.spotbody'), cb); cb.checked = VIS.spotBody; l.hidden = true; op.append(l);
+    cb.onchange = () => { VIS.spotBody = cb.checked; visSave(); viewer.setLightBodies(cb.checked); };
+    spotBodySync = () => { l.hidden = !viewer.lightCount(); };
+    viewer.setLightBodies(VIS.spotBody); }
   if (viewer.getZones().some(z => z.type === 'image') || C.zonesLive) {   // 1.12.35 : zones deja lues (format unifie ou ancien)   // reperage des zones image : numeros, jamais memorises (decoche a chaque ouverture)
     const cb = mk('input', { type: 'checkbox', id: 'visZoneNums' }); cb.onchange = () => viewer.setZoneNumbers(cb.checked); op.append(lab(tr('page.opt.zonenums'), cb));
   }
@@ -1369,7 +1374,7 @@ if (C.panel !== false) {
   rst.onclick = () => { Object.assign(st, base); apply(); lightReset(); try { localStorage.removeItem(METAL_ASKED); } catch (e) {} metalAskAgain(); };   // v42 : le rendu léger revient aussi aux valeurs de la page ; 1.10.11 : les reflets aussi (la page les repropose)
   op.append(rst, mk('small', { id: 'optsNote', textContent: tr('page.opt.note') }));   // v42 : la note reste tout en bas (la section Disposition s'insère avant)
   sync(); ob.hidden = false;
-  ob.onclick = () => { op.hidden = !op.hidden; if (!op.hidden) sync(); };
+  ob.onclick = () => { op.hidden = !op.hidden; if (!op.hidden) { sync(); spotBodySync(); } };
   // v37 : O ouvre / ferme la fenêtre Réglages (bascule, comme H et I) ; R est déjà pris (retour à l'arrivée)
   addEventListener('keydown', e => { const n = e.target && e.target.tagName; if (e.code === 'KeyO' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && n !== 'INPUT' && n !== 'TEXTAREA' && n !== 'SELECT') { op.hidden = !op.hidden; if (!op.hidden) sync(); } });
   if (st.retina !== base.retina || st.sea !== base.sea || st.anim !== base.anim || st.wave !== base.wave || st.seaM !== base.seaM || st.metal !== base.metal) viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal });
