@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : touche U, prendre et déplacer un objet de la région (lot 1.15.16)
+
+- **Ajouté** : en promenade, **U** prend l'objet visé au centre de l'écran (à 6 m au plus de l'avatar). L'objet est le groupe lié d'OpenSim, c'est-à-dire le nœud placé directement sous la racine du GLB (un immeuble compris). Il suit l'avatar, 2,5 m devant lui (davantage pour un grand objet), posé sur le sol ; **U** le lâche. Un objet de plus de 100 m est refusé (message), quitter la promenade lâche l'objet. Messages `page.carry.*` dans les cinq langues (it, de, es non relues).
+- **Comportement** : local et temporaire (rien n'est enregistré, le rechargement remet l'objet à sa place, les autres visiteurs ne voient rien) ; la grille de collision est refaite à la prise (sans l'objet) et à la dépose (avec lui à sa nouvelle place) ; la fusion des éléments (`mergeStatic`) est défaite pendant le port, puis refaite ; mode GLB unique seulement (en tuiles, U répond « pas disponible ») ; pas de rotation dans ce lot.
+- **Ajouté** : `tests/prendre_objet.py` (région synthétique, page exportée avec et sans `mergeStatic` : prise, port à 2,5 m, pied au niveau du sol, dépose, collision à la nouvelle place et plus à l'ancienne, objet trop loin, objet trop grand, sortie de promenade, aucune erreur JavaScript).
+- **À savoir** : le temps de reconstruction de la grille sur une grande région n'est pas mesuré (estimation : une à deux reconstructions par prise et par dépose). Non essayé : mode tuiles, Windows, Edge, une vraie région d'OAR.
+
 ### 06/12/2026 : prims sculptées dessinées à l'envers (lot 1.15.15)
 
 - **Corrigé** : convoar écrit la coordonnée de texture `v` des prims sculptées (sculpts de type 1 à 4 : sphère, tore, plan, cylindre) à l'envers, donc les arbres, palmes, herbes et fleurs construits en sculpts sortaient avec leur cime ou leurs feuilles à l'envers dans le GLB (mesuré : rendu dans un three.js nu, sans le code de la page, le GLB est déjà à l'envers ; les prims ordinaires et les meshes sont corrects). `oar2glb.py` retourne maintenant `v` (`1 - v`) de ces prims après la conversion (`flip_sculpt_v`) : chaque mesh sculpté reçoit ses propres sommets (le tampon de sommets de convoar est partagé par tous les meshes et n'est pas modifié), les prims ordinaires et les meshes ne sont pas touchés, un mesh partagé avec une prim non sculptée est laissé tel quel (message), et le GLB reçoit `asset.extras.sculptV` (nombre de meshes retournés) pour qu'un GLB déjà traité ne soit jamais retourné deux fois. Les fichiers `.bin` sont lus par projection en mémoire, jamais chargés en entier.

@@ -966,7 +966,7 @@ A `light` zone places a **spotlight** in the region: a cone of light that starts
   - `range`: range in meters **from the spotlight**, from 1 to 200, 20 by default. Beyond it nothing is lit: if the aim point is further than the range, it stays dark. It is not a distance to the visitor;
   - `angle`: half-angle of the beam in degrees, from 5 to 89, 35 by default;
   - `aim`: fixed aim point `[x, y, z]`; without it the spotlight aims 1 m below itself.
-- **Base lighting: `--ambient`** (key `ambient`, from 0 to 1, **1** by default = as before). Below 1 the whole region gets darker, which makes the spotlights stand out: without it a spotlight hardly shows in full daylight. Example: `"ambient": 0.3` in `NAME.config.json`, or `--ambient 0.3`.
+- **Base lighting: `--ambient`** (key `ambient`, from 0 to 1, **1** by default = as before). Below 1 the whole region gets darker, which makes the spotlights stand out: without it a spotlight hardly shows in full daylight. Example: `"ambient": 0.3` in `NOM.config.json`, or `--ambient 0.3`.
 - **At most four spotlights** are on at a time: the four nearest to the visitor (to the camera outside walk mode). The others are off and come on again when you get closer. The set of lights is fixed: changing the number of lights would make the browser recompile every material, which freezes the image.
 - **Sweep** (`sweep`, `speed`, `loop`): the source stays fixed and the **aim point moves**:
   - `sweep`: 2 to 64 `[x, y, z]` points (invalid points and those beyond 64 are ignored; fewer than 2 valid points: no sweep). With a sweep, `aim` is no longer used;

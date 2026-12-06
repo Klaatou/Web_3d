@@ -1,0 +1,106 @@
+# -*- coding: utf-8 -*-
+"""Liste les regions a refaire pour le correctif des sculpts (1.15.15). Ne modifie rien.
+
+Usage : python regions_a_refaire.py "dossier_des_oar" "dossier_du_site" [--avant jj/mm/aaaa]
+Pour chaque NOM.oar / NOM.tgz du dossier :
+  1. cherche des prims sculptees (types 1 a 4) dans l'archive ; sinon : rien a refaire ;
+  2. regarde la region dans le site (dossier_du_site/NOM/) : si NOM.overview.glb porte la marque
+     "sculptV", elle est corrigee ; sinon (tuiles) la date de NOM.config.json decide : avant la date
+     donnee par --avant (par defaut : aujourd'hui, 00:00) = ancienne conversion = A REFAIRE.
+Termine par la commande oars2site pour ces seules regions (--only) .
+"""
+import json
+import os
+import re
+import struct
+import sys
+import tarfile
+import time
+
+RE_SC = re.compile(r"<SculptEntry>\s*true\s*</SculptEntry>", re.I)
+RE_TY = re.compile(r"<SculptType>\s*(\d+)\s*</SculptType>")
+
+
+def nom_region(fichier):
+    n = re.sub(r"[^A-Za-z0-9_-]+", "_", os.path.basename(fichier).split(".")[0]).strip("_")
+    return n or "region"
+
+
+def a_des_sculpts(chemin):
+    with tarfile.open(chemin, "r:*") as t:
+        for m in t:
+            if not (m.isfile() and m.name.startswith("objects/") and m.name.endswith(".xml")):
+                continue
+            s = t.extractfile(m).read().decode("utf-8", "ignore")
+            for part in s.split("<Shape>")[1:]:
+                sh = part.split("</Shape>")[0]
+                if RE_SC.search(sh):
+                    ty = RE_TY.search(sh)
+                    if ty and (int(ty.group(1)) & 7) in (1, 2, 3, 4):
+                        return True
+    return False
+
+
+def glb_corrige(chemin):
+    """True / False ; None si le marqueur ne peut pas etre lu"""
+    try:
+        with open(chemin, "rb") as f:
+            ent = f.read(20)
+            if len(ent) < 20 or ent[:4] != b"glTF":
+                return None
+            n, typ = struct.unpack("<I4s", ent[12:20])
+            if typ != b"JSON":
+                return None
+            j = json.loads(f.read(n).decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return "sculptV" in ((j.get("asset") or {}).get("extras") or {})
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    avant = time.mktime(time.strptime(time.strftime("%d/%m/%Y"), "%d/%m/%Y"))
+    if "--avant" in sys.argv:
+        i = sys.argv.index("--avant")
+        avant = time.mktime(time.strptime(sys.argv[i + 1], "%d/%m/%Y"))
+        args = [a for a in args if a != sys.argv[i + 1]]
+    if len(args) < 2:
+        print(__doc__)
+        return 1
+    dossier, site = args[0], args[1]
+    oars = sorted(os.path.join(dossier, f) for f in os.listdir(dossier) if f.lower().endswith((".oar", ".tgz")))
+    refaire = []
+    for o in oars:
+        nom = nom_region(o)
+        try:
+            sc = a_des_sculpts(o)
+        except (tarfile.TarError, OSError, EOFError) as e:
+            print("%-34s %s (%s)" % ("ILLISIBLE", os.path.basename(o), e))
+            continue
+        rep = os.path.join(site, nom)
+        cfg = os.path.join(rep, nom + ".config.json")
+        if not sc:
+            etat = "ok (aucun sculpt)"
+        elif not os.path.exists(cfg):
+            etat = "pas encore dans le site (a convertir)"
+        else:
+            vue = os.path.join(rep, nom + ".overview.glb")
+            c = glb_corrige(vue) if os.path.exists(vue) else None
+            if c is None:
+                c = os.path.getmtime(cfg) >= avant
+                crit = "date"
+            else:
+                crit = "marque"
+            etat = ("ok (corrige, %s)" if c else "A REFAIRE (ancien, %s)") % crit
+            if not c:
+                refaire.append(nom)
+        print("%-34s %s" % (etat, os.path.basename(o)))
+    print("\n%d region(s) sur %d a refaire." % (len(refaire), len(oars)))
+    if refaire:
+        print("Commande (a lancer depuis le dossier des outils ; --force ecrase la config et les zones de ces regions) :")
+        print('python .\\oars2site.py "%s" "%s" --force --only "^(%s)$"' % (dossier, site, "|".join(refaire)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -568,6 +568,9 @@ function createViewer(container, cfg0, loader) {
   // Inactive en mode tuiles et dans l'editeur de zones (le viewer lie les zones aux noms d'elements).
   const MERGE_CELL = 16, MERGE_LAYER = 30;
   const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
+  // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
+  const CARRY = { node: null, dist: 2.5, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN };
+  let onCarry = null;
   const EMPTY_GEO = new THREE.BufferGeometry(); EMPTY_GEO.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
   function readAttr(at) {
     const n = at.count, k = at.itemSize, out = new Float32Array(n * k);
@@ -590,6 +593,7 @@ function createViewer(container, cfg0, loader) {
       if (o.isSkinnedMesh || o.isInstancedMesh) { st.skipped.skinned++; return; }
       if (!g || !m || Array.isArray(m) || !g.attributes.position) { st.skipped.other++; return; }
       if (m.transparent) { st.skipped.transparent++; return; }
+      if (CARRY.node) { let c = false; for (let q = o; q; q = q.parent) if (q === CARRY.node) { c = true; break; } if (c) { st.skipped.other++; return; } }   // l'objet porte ne se fusionne pas
       if (linked.has(o)) { st.skipped.linked++; return; }
       if (tokens.length) for (let q = o; q; q = q.parent) if (nameHas(q.name, tokens)) { st.skipped.ignored++; return; }
       if (g.attributes.tangent || (g.morphAttributes && Object.keys(g.morphAttributes).length) || (o.userData && (o.userData.zone || o.userData.ref))) { st.skipped.other++; return; }
@@ -667,7 +671,7 @@ function createViewer(container, cfg0, loader) {
 
   function setModel(root) {
     if (walking) walkStop();
-    landY = null; landKey = '';
+    landY = null; landKey = ''; CARRY.node = null;
     if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); }
     model = root; root.userData.wrapper = true;
     fixMaterials(root);
@@ -1419,6 +1423,7 @@ function createViewer(container, cfg0, loader) {
   function pressF() { return toggleWalk(); }
   function walkStop() {
     if (!walking) return;
+    if (CARRY.node) carryDrop(true);   // 1.15.16 : quitter la promenade pose l'objet pris
     walking = false; W.keys.clear(); W.drag = false; W.fly = false; W.view = 'fps'; W.runLatch = false; updateSelf();
     if (document.pointerLockElement === dom && document.exitPointerLock) document.exitPointerLock();
     camera.rotation.order = 'XYZ';
@@ -3925,6 +3930,76 @@ function createViewer(container, cfg0, loader) {
   window.addEventListener('keydown', e => {
     if (e.code === 'KeyE' && !e.repeat && walking && !typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey && nearZone && onZone) fireZone(nearZone, 'key');
   });
+  // ---- 1.15.16 : U prend l'objet vise (au centre de l'ecran, a 6 m au plus de l'avatar), le porte devant l'avatar, pose sur le sol ; U le lache.
+  // Unite = le noeud place directement sous l'enveloppe du modele (groupe lie d'OpenSim). Local et temporaire : rien n'est enregistre, les autres visiteurs ne voient rien.
+  // Mode GLB unique seulement (en tuiles, une tuile dechargee emporterait l'objet). Les meshes ont matrixAutoUpdate = false : on recompose la matrice du seul noeud, puis le monde de son sous-arbre.
+  const CARRY_REACH = 6, CARRY_MAX = 100, carryRay = new THREE.Raycaster(), carryV = new THREE.Vector2(0, 0), carryBox = new THREE.Box3(), carryP = new THREE.Vector3(), carryC = new THREE.Vector3(), carrySz = new THREE.Vector3(), carryW = new THREE.Vector3();
+  const carryNodeOf = o => { let n = null; for (let q = o; q && !(q.userData && q.userData.wrapper); q = q.parent) n = q; return n; };
+  const carryName = n => (n.userData && n.userData.name) || n.name || '?';
+  function carryPlace(x, y, z) {
+    const n = CARRY.node; carryP.set(x, y, z);
+    if (n.parent) n.parent.worldToLocal(carryP);
+    n.position.copy(carryP); n.updateMatrix(); n.updateMatrixWorld(true);
+    CARRY.px = x; CARRY.py = y; CARRY.pz = z; dirty = true;
+  }
+  function carryToggle() {
+    if (!walking || zoneEditor || !model) return false;
+    if (CARRY.node) { carryDrop(false); return true; }
+    if (TL.on) { if (onCarry) onCarry('tiles', ''); return false; }
+    camera.updateMatrixWorld(true);
+    carryRay.setFromCamera(carryV, camera);
+    const tokens = parseIgnore(cfg.walkIgnore);
+    let node = null;
+    for (const h of carryRay.intersectObject(model, true)) {
+      if (!h.object.isMesh || !h.object.visible || isIgnoredMesh(h.object, tokens)) continue;
+      const part = mergedPart(h.object, h.faceIndex);   // fusion active : le mesh touche est un bloc, l'element d'origine est dans la table
+      if (h.point.distanceTo(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)) <= CARRY_REACH) node = carryNodeOf(part ? part.node : h.object);
+      break;
+    }
+    if (!node) { if (onCarry) onCarry('none', ''); return false; }
+    if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
+    const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
+    node.updateWorldMatrix(true, true);
+    carryBox.setFromObject(node);
+    if (carryBox.isEmpty()) return fail('none');
+    carryBox.getSize(carrySz);
+    if (Math.max(carrySz.x, carrySz.z) > CARRY_MAX) return fail('big');
+    carryBox.getCenter(carryC);
+    node.getWorldPosition(carryP);
+    CARRY.dx = carryP.x - carryC.x; CARRY.dz = carryP.z - carryC.z; CARRY.dyNode = carryP.y - carryBox.min.y;
+    CARRY.dist = Math.max(2.5, 0.5 * Math.max(carrySz.x, carrySz.z) + 1.5);
+    // sol sous l'objet, l'objet masque : la grille ne le compte plus (sinon son propre dessus serait « le sol » et un mur fantome resterait a sa place)
+    node.visible = false;
+    W.grid = withSolids(buildCollisionGrid(model, 3, tokens));
+    node.visible = true;
+    const g = floorAt(W.grid, carryC.x, carryC.z, carryBox.min.y + 0.3);
+    CARRY.yOff = g === null ? 0 : carryBox.min.y - g; CARRY.lastG = g === null ? carryBox.min.y : g;
+    CARRY.node = node; CARRY.px = NaN;
+    if (onCarry) onCarry('take', carryName(node));
+    dirty = true; return true;
+  }
+  function carryDrop(stopping) {
+    const n = CARRY.node; if (!n) return;
+    CARRY.node = null;
+    if (!stopping && W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore)));   // l'objet est solide a sa nouvelle place
+    if (MERGE.on) mergeUndo();
+    mergeApply();   // fusion refaite avec l'objet a sa nouvelle place
+    dirty = true;
+    if (!stopping && onCarry) onCarry('drop', carryName(n));
+  }
+  // chaque image, apres le pas de marche : l'objet pris suit l'avatar (2,5 m devant au moins), pose sur le sol
+  function carryTick() {
+    const c = CARRY, n = c.node;
+    if (!n || !walking) return;
+    const tx = W.pos.x - Math.sin(W.yaw) * c.dist, tz = W.pos.z - Math.cos(W.yaw) * c.dist;
+    let g = W.grid ? floorAt(W.grid, tx, tz, W.pos.y + 0.5) : null;
+    if (g === null) g = c.lastG; else c.lastG = g;
+    const x = tx + c.dx, y = g + c.yOff + c.dyNode, z = tz + c.dz;
+    if (!(Math.abs(x - c.px) + Math.abs(y - c.py) + Math.abs(z - c.pz) <= 1e-4)) carryPlace(x, y, z);
+  }
+  window.addEventListener('keydown', e => {
+    if (e.code === 'KeyU' && !e.repeat && walking && !typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey) carryToggle();
+  });
   // ---- repère d'atterrissage : un cercle posé sur le sol, sous la cible de la vue globale (où F pose l'avatar)
   let onLanding = null, landY = null, landKey = '', landT = 0, landDirty = false;
   const UPV = new THREE.Vector3(0, 1, 0), landN = new THREE.Vector3(0, 1, 0);
@@ -4025,6 +4100,7 @@ function createViewer(container, cfg0, loader) {
     videoTick(performance.now());
     mediaTick(performance.now());
     modelTick(performance.now());
+    carryTick();
     lightTick(performance.now()); sweepTick(performance.now());
     if (seaMat && seaMat.uniforms) { seaMat.uniforms.uTime.value = clock.elapsedTime; dirty = true; }
     if (dirty || moved) {
@@ -4037,7 +4113,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? Date.now() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },

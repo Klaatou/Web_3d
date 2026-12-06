@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Touche U (1.15.16) : prendre un objet de la region, le porter devant soi, le poser (Chromium sans tete).
+
+Region de test : un sol de 60 x 60 m, une caisse de 1 x 3 x 1 m (pivot au milieu, pas au pied), un mur de 120 m.
+Verifie, en page exportee (GLB unique) :
+ - U hors promenade : rien ;
+ - U vers un objet a plus de 6 m : rien a prendre (message), rien n'est pris ;
+ - U vers un objet de plus de 100 m (le mur) : refuse (message) ;
+ - U vers la caisse a 3,5 m : prise (message), nom retrouve ;
+ - l'objet suit l'avatar : a 2,5 m devant lui, pose sur le sol (le pied de la caisse reste au niveau du sol) ;
+ - U la pose ; la grille de collision suit : la caisse est solide a sa nouvelle place (on monte dessus) et plus a l'ancienne ;
+ - quitter la promenade avec un objet en main le pose ;
+ - meme chose avec --merge-static (la fusion est defaite pendant le port, refaite apres la pose, l'objet reste solide) ;
+ - aucune erreur JavaScript.
+
+Non teste : mode tuiles (U repond « pas disponible »), Windows, Edge.
+Prerequis : pip install playwright pillow ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/prendre_objet.py
+"""
+import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
+import asyncio, json, os, pathlib, socket, struct, subprocess, sys, tempfile, time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DIST = ROOT / "dist"
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="glb2html_prendre_"))
+vend = ["--vendor", os.environ["THREE_DIR"]] if os.environ.get("THREE_DIR") else []
+echecs = 0
+
+
+def rapport(ok, titre, detail=""):
+    global echecs
+    print(("[OK]    " if ok else "[ECHEC] ") + titre + ("" if ok else f"  {detail}"))
+    echecs += not ok
+
+
+def boite(hx, hy, hz):
+    """sommets et triangles d'une boite centree, faces tournees vers l'exterieur"""
+    v = [(x * hx, y * hy, z * hz) for z in (-1, 1) for y in (-1, 1) for x in (-1, 1)]   # indice = xi + 2 yi + 4 zi
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 2, 6, 4), (1, 5, 7, 3), (0, 4, 5, 1), (2, 3, 7, 6)]
+    idx = []
+    for q in quads:
+        a, b, c, d = (v[i] for i in q)
+        ab = [b[k] - a[k] for k in range(3)]; ac = [c[k] - a[k] for k in range(3)]
+        n = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]]
+        ctr = [(a[k] + b[k] + c[k] + d[k]) / 4 for k in range(3)]
+        if sum(n[k] * ctr[k] for k in range(3)) < 0:
+            q = (q[0], q[3], q[2], q[1])
+        idx += [q[0], q[1], q[2], q[0], q[2], q[3]]
+    return v, idx
+
+
+def ecrire_glb(path, objets):
+    """objets : [(nom, translation, sommets, indices)] ; un noeud et un mesh par objet"""
+    blob = b""; views = []; accs = []; meshes = []; nodes = []
+    for nom, tr, v, idx in objets:
+        pos = b"".join(struct.pack("<3f", *p) for p in v)
+        ib = struct.pack("<%dH" % len(idx), *idx); ib += bytes(-len(ib) % 4)
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(pos)}); blob += pos
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(idx) * 2}); blob += ib
+        mn = [min(p[k] for p in v) for k in range(3)]; mx = [max(p[k] for p in v) for k in range(3)]
+        accs.append({"bufferView": len(views) - 2, "componentType": 5126, "count": len(v), "type": "VEC3", "min": mn, "max": mx})
+        accs.append({"bufferView": len(views) - 1, "componentType": 5123, "count": len(idx), "type": "SCALAR"})
+        meshes.append({"primitives": [{"attributes": {"POSITION": len(accs) - 2}, "indices": len(accs) - 1}]})
+        nodes.append({"mesh": len(meshes) - 1, "name": nom, "translation": list(tr)})
+    g = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accs,
+         "meshes": meshes, "nodes": nodes, "scenes": [{"nodes": list(range(len(nodes)))}], "scene": 0}
+    js = json.dumps(g).encode(); js += b" " * (-len(js) % 4)
+    path.write_bytes(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(js) + 8 + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js
+                     + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+
+
+def region_glb(path):
+    sol = [(-30, 0, -30), (30, 0, -30), (30, 0, 30), (-30, 0, 30)]
+    ecrire_glb(path, [("sol", (0, 0, 0), sol, [0, 2, 1, 0, 3, 2]),
+                      ("caisse", (4, 1.5, 0), *boite(0.5, 1.5, 0.5)),
+                      ("mur", (0, 1.5, -20), *boite(60, 1.5, 0.25))])
+
+
+def serveur(dossier):
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
+    proc = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=dossier, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(50):
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=0.2).close(); return proc, port
+        except OSError:
+            time.sleep(0.1)
+    sys.exit("[ECHEC] serveur http")
+
+
+POS = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return [e[12], e[13], e[14]]; })"
+
+
+async def ouvrir(br, url, errs):
+    pg = await br.new_page(locale="fr-FR", viewport={"width": 900, "height": 600})
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.on("console", lambda m: errs.append("console.error " + m.text) if m.type == "error" and "Failed to load resource" not in m.text and "Permissions policy" not in m.text and "404" not in m.text else None)
+    await pg.goto(url)
+    await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
+    await pg.wait_for_function("window.__v && window.__v.model", timeout=60000)
+    return pg
+
+
+async def pos(pg, nom):
+    return await pg.evaluate(f"{POS}('{nom}')")
+
+
+async def aller(pg, x, y, z):
+    """teleporte l'avatar, regard vers -z (avant = (-sin 0, -cos 0)), et rend la position reelle"""
+    await pg.evaluate(f"window.__v.teleportTo([{x}, {y}, {z}], 0)")
+    await pg.wait_for_timeout(250)
+    return await pg.evaluate("window.__v.getWalk().pos")
+
+
+async def toast(pg):
+    return await pg.evaluate("(document.getElementById('toast') || {}).textContent || ''")
+
+
+async def toast_contient(pg, mot):
+    try:
+        await pg.wait_for_function("m => (document.getElementById('toast') || {}).textContent.includes(m) && !document.getElementById('toast').hidden", arg=mot, timeout=4000)
+        return True
+    except Exception:
+        return False
+
+
+async def scenario(br, url, errs, titre, fusion):
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[{titre}] {s}"
+    # hors promenade : rien
+    await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(200)
+    rapport(await pg.evaluate("window.__v.carrying") is None and not await toast(pg), T("U hors promenade : rien ne se passe"), await toast(pg))
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    c0 = await pos(pg, "caisse"); base = c0[1] - 1.5
+    rapport(await pg.evaluate("window.__v.mergeStats() !== null") == fusion, T("fusion des elements " + ("active" if fusion else "inactive") + " au depart"))
+    # trop loin
+    await aller(pg, c0[0], base, c0[2] + 10)
+    await pg.keyboard.press("KeyU")
+    rapport(await toast_contient(pg, "Rien à prendre") and await pg.evaluate("window.__v.carrying") is None, T("caisse a 10 m : « Rien a prendre », rien en main"), await toast(pg))
+    # trop grand
+    m0 = await pos(pg, "mur")
+    await aller(pg, m0[0], base, m0[2] + 4)
+    await pg.keyboard.press("KeyU")
+    rapport(await toast_contient(pg, "trop grand") and await pg.evaluate("window.__v.carrying") is None, T("mur de 120 m : « trop grand », rien en main"), await toast(pg))
+    rapport(await pg.evaluate("window.__v.mergeStats() !== null") == fusion, T("apres le refus la fusion est dans son etat d'origine"))
+    # prendre
+    await aller(pg, c0[0], base, c0[2] + 4)
+    await pg.keyboard.press("KeyU")
+    rapport(await toast_contient(pg, "Objet pris") and await pg.evaluate("window.__v.carrying") == "caisse", T("caisse a 3,5 m : prise, nom retrouve"), (await toast(pg), await pg.evaluate("window.__v.carrying")))
+    rapport(await pg.evaluate("window.__v.mergeStats()") is None, T("pendant le port la fusion est defaite"))
+    p = await aller(pg, c0[0], base + 5, c0[2])
+    rapport(abs(p[1] - base) < 0.1, T("pendant le port, l'ancienne place n'est plus solide (pas de mur fantome)"), p[1] - base)
+    # porter : suit l'avatar, 2,5 m devant, pied au niveau du sol
+    p = await aller(pg, c0[0] + 10, base, c0[2] + 4)
+    try:
+        await pg.wait_for_function(f"{POS}('caisse')[0] > {c0[0] + 9}", timeout=6000)
+    except Exception:
+        pass
+    c1 = await pos(pg, "caisse")
+    rapport(abs(c1[0] - (p[0])) < 0.2 and abs(c1[2] - (p[2] - 2.5)) < 0.2, T("la caisse suit : meme x que l'avatar, 2,5 m devant"), (c1, p))
+    rapport(abs((c1[1] - 1.5) - base) < 0.05, T("le pied de la caisse reste au niveau du sol"), (c1[1] - 1.5, base))
+    # poser
+    await pg.keyboard.press("KeyU")
+    rapport(await toast_contient(pg, "posé") and await pg.evaluate("window.__v.carrying") is None, T("U la pose (message, plus rien en main)"), await toast(pg))
+    c2 = await pos(pg, "caisse")
+    rapport(abs(c2[0] - c1[0]) < 0.01 and abs(c2[2] - c1[2]) < 0.01, T("posee la ou elle etait portee"), (c1, c2))
+    rapport(await pg.evaluate("window.__v.mergeStats() !== null") == fusion, T("apres la pose la fusion est dans son etat d'origine"))
+    # collision : solide a la nouvelle place, plus a l'ancienne
+    p = await aller(pg, c2[0], base + 5, c2[2])
+    rapport(abs(p[1] - (base + 3)) < 0.1, T("la caisse est solide a sa nouvelle place (on monte dessus)"), p[1] - base)
+    p = await aller(pg, c0[0], base + 5, c0[2])
+    rapport(abs(p[1] - base) < 0.1, T("la caisse n'est plus solide a l'ancienne place"), p[1] - base)
+    # reprendre puis quitter la promenade : l'objet est pose
+    await aller(pg, c2[0], base, c2[2] + 4)
+    await pg.keyboard.press("KeyU")
+    rapport(await pg.evaluate("window.__v.carrying") == "caisse", T("reprise de la caisse a sa nouvelle place"))
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("!window.__v.walking", timeout=10000)
+    rapport(await pg.evaluate("window.__v.carrying") is None, T("quitter la promenade pose l'objet"))
+    rapport(await pg.evaluate("window.__v.mergeStats() !== null") == fusion, T("apres la sortie de promenade la fusion est dans son etat d'origine"))
+    await pg.close()
+
+
+async def main():
+    from playwright.async_api import async_playwright
+    site = tmp / "site"; site.mkdir()
+    region_glb(tmp / "region.glb")
+    for nom, extra in (("sans.html", []), ("fusion.html", ["--merge-static"])):
+        out = site / nom
+        r = subprocess.run([sys.executable, str(DIST / "glb2html.py"), str(tmp / "region.glb"), "-o", str(out), "--no-sea", *extra, *vend], capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        if r.returncode:
+            sys.exit(f"[ECHEC] generation {nom}\n{r.stdout}{r.stderr}")
+        out.write_text(out.read_text(encoding="utf-8").replace("const viewer = createViewer(", "const viewer = window.__v = createViewer(", 1), encoding="utf-8")
+    proc, port = serveur(site)
+    errs = []
+    try:
+        async with async_playwright() as p:
+            kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
+            br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+            await scenario(br, f"http://127.0.0.1:{port}/sans.html", errs, "sans fusion", False)
+            await scenario(br, f"http://127.0.0.1:{port}/fusion.html", errs, "avec fusion", True)
+            await br.close()
+    finally:
+        proc.kill()
+    rapport(not errs, "aucune erreur JavaScript", errs)
+    print("\nRÉSULTAT : " + ("tout est passé" if not echecs else f"ÉCHEC ({echecs})"))
+    sys.exit(1 if echecs else 0)
+
+
+asyncio.run(main())

@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: U key, pick up and move an object of the region (batch 1.15.16)
+
+- **Added**: in walk mode, **U** picks up the object aimed at in the middle of the screen (6 m from the avatar at most). The object is the OpenSim linkset, that is the node placed directly under the root of the GLB (a building included). It follows the avatar, 2.5 m in front of it (more for a large object), standing on the ground; **U** drops it. An object larger than 100 m is refused (message); leaving walk mode drops the object. `page.carry.*` messages in the five languages (it, de, es not proofread).
+- **Behaviour**: local and temporary (nothing is saved, reloading puts the object back, other visitors see nothing); the collision grid is rebuilt on pick-up (without the object) and on drop (with it at its new place); element merging (`mergeStatic`) is undone while carrying, then redone; single-GLB mode only (in tile mode, U answers "not available"); no rotation in this batch.
+- **Added**: `tests/prendre_objet.py` (synthetic region, exported page with and without `mergeStatic`: pick-up, carrying at 2.5 m, foot at ground level, drop, collision at the new place and no longer at the old one, object too far, object too large, leaving walk mode, no JavaScript error).
+- **Good to know**: the grid rebuild time on a large region is not measured (estimate: one to two rebuilds per pick-up and per drop). Not tried: tile mode, Windows, Edge, a real OAR region.
+
 ### 06/12/2026: sculpted prims drawn upside down (batch 1.15.15)
 
 - **Fixed**: convoar writes the `v` texture coordinate of sculpted prims (sculpt types 1 to 4: sphere, torus, plane, cylinder) upside down, so trees, palms, grass and flowers built as sculpts came out with their crown or leaves upside down in the GLB (measured: rendered in plain three.js, without the page's code, the GLB is already upside down; ordinary prims and meshes are correct). `oar2glb.py` now flips `v` (`1 - v`) of these prims after the conversion (`flip_sculpt_v`): each sculpted mesh gets its own vertices (convoar's vertex buffer is shared by all the meshes and is not modified), ordinary prims and meshes are untouched, a mesh shared with a non-sculpted prim is left as is (message), and the GLB gets `asset.extras.sculptV` (number of meshes flipped) so that a processed GLB is never flipped twice. The `.bin` files are read through memory mapping, never loaded whole.
