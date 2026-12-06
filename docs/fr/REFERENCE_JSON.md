@@ -126,6 +126,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `showSpawns`   | oui / non | `false`    | dessine aussi les arrivées                                                                                           | `--show-spawns`, `--no-show-spawns` |
 | `zoneInfoDist` | nombre    | `150`      | distance en mètres (de 5 à 500) jusqu'où les zones répondent au survol et au clic en promenade                       | `--zone-info-dist`                  |
 | `modelLazy`    | nombre    | `150`      | distance en mètres (de 0 à 500) à laquelle le fichier `.glb` d'une zone `model` se charge ; `0` : tous chargés au départ, sans plafond ; réglé aussi par le curseur du viewer, section Promenade (§ 5.23) | `--model-lazy`                      |
+| `ambient`      | nombre    | `1`        | niveau de l'éclairage de base de la région, de 0 à 1 : `1` = comme avant ; moins, la région est plus sombre et les projecteurs (zones `light`) ressortent (§ 5.25) | `--ambient`                         |
 
 **Carte des mondes**
 
@@ -177,7 +178,8 @@ Une clé inconnue, ou qui ne sert pas à cette zone, est ignorée et signalée :
 | `video` | texte | **écran vidéo** sur un mur : nom du fichier ou adresse de la vidéo, ou `""` avec `videoFolder` ou `tracks` (§ 5.21)                                 |
 | `mesh`  | texte | zone **liée à un objet** du modèle : son nom, ou `nom#numéro` quand plusieurs objets portent ce nom ; l'objet devient cliquable (§ 5.9)               |
 | `model` | texte | **modèle 3D** posé à part : nom d'un fichier `.glb` (relatif au dossier de la région) ou adresse complète ; seul, c'est un décor ; avec une action, il la porte (§ 5.23) |
-| `shape` | texte | sans les quatre clés ci-dessus : `"ring"` (anneau au sol, par défaut) ou `"board"` (panneau sur un poteau)                                         |
+| `light` | oui / non | **projecteur** : `true` ; une lumière dirigée vers un point, sans action (§ 5.25) |
+| `shape` | texte | sans les cinq clés ci-dessus : `"ring"` (anneau au sol, par défaut) ou `"board"` (panneau sur un poteau)                                         |
 
 **Ce qui se passe** : une seule de ces clés.
 
@@ -219,6 +221,14 @@ Une clé inconnue, ou qui ne sert pas à cette zone, est ignorée et signalée :
 | `scale`       | nombre    | `1`                       | `model`                      | taille du modèle (0,01 à 100) (§ 5.23)                                                                                                                         |
 | `pitch`, `roll` | nombre  | `0`                       | `model`                      | inclinaison avant / arrière et sur le côté, en radians comme `yaw` (de -7 à 7) (§ 5.23)                                                                        |
 | `solid`       | oui / non | `false`                   | `model`                      | `true` : on ne traverse pas le modèle en promenade (§ 5.23)                                                                                                    |
+| `color`       | texte     | `"#ffffff"`               | `light`                      | couleur de la lumière, `#rrggbb` ; toute autre forme est ignorée (§ 5.25)                                     |
+| `intensity`   | nombre    | `1`                       | `light`                      | intensité de la lumière, de 0,05 à 20 : 1 est faible, 3 est net (§ 5.25)                                      |
+| `range`       | nombre    | `20`                      | `light`                      | portée en mètres **depuis le projecteur**, de 1 à 200 : au-delà, plus rien n'est éclairé, même si le point visé est plus loin (§ 5.25) |
+| `angle`       | nombre    | `35`                      | `light`                      | demi-angle du faisceau en degrés, de 5 à 89 (§ 5.25)                                                          |
+| `aim`         | liste     | 1 m sous la source        | `light`                      | point visé fixe `[x, y, z]` ; sans effet quand `sweep` est écrit (§ 5.25)                                     |
+| `sweep`       | liste de listes | (absente)           | `light`                      | balayage : 2 à 64 points `[x, y, z]` que le point visé parcourt, la source restant fixe ; remplace `aim` (§ 5.25) |
+| `speed`       | nombre    | `2`                       | `light` avec `sweep`         | vitesse du point visé en mètres par seconde, de 0,05 à 50 (§ 5.25)                                            |
+| `loop`        | texte     | `"pingpong"`              | `light` avec `sweep`         | fin du trajet : `"pingpong"` (aller-retour) ou `"cycle"` (du dernier point on revient au premier) (§ 5.25)    |
 
 Largeur et hauteur (`w`, `h`) :
 
@@ -235,6 +245,7 @@ Un tableau avec `link` et `trigger` `"enter"` ou `"both"` ouvre son lien quand o
 - anneau ou panneau, avec un lien, un portail, une commande, une radio ou une musique ;
 - objet du modèle (`mesh`), avec un lien, un portail ou une commande ;
 - modèle posé (`model`), seul (décor) ou avec un lien, un portail, une commande, une radio ou une musique (§ 5.23) ;
+- projecteur (`light`), seul : un projecteur ne porte ni lien, ni portail, ni commande, ni radio, ni musique (une zone `light` qui en porte une est refusée) (§ 5.25) ;
 - tableau (`image`), seul ou avec un lien (`link`), un portail (`portal`), une commande (`ha`), une radio (`radio`) ou une musique (`music`). Avec une radio ou une musique, l'image du tableau sert de pochette tant que `poster` n'est pas donné ; avec un portail ou une commande, `radius` et `trigger` s'appliquent au tableau comme à un anneau ;
 - écran vidéo (`video`), seul ou avec un lien (`link`), un portail (`portal`) ou une commande (`ha`) : la vidéo montre ce que l'action ouvre (§ 5.21) :
   - `link` : le titre devient un lien dans la barre sous l'écran (titre = `label`, sinon nom de la vidéo ; `frame` pour la fenêtre flottante) ; le clic sur l'image reste pause / lecture ;
@@ -529,6 +540,40 @@ Clés du 3e élément : `poster`, `link`, `frame`, `gain` (volume du flux) et `d
 ```
 
 Dans une région en tuiles, une zone liée retrouve son objet grâce à l'étiquette `extras.ref` que `glb2tiles.py` écrit dans les objets des tuiles. Cette étiquette est dans les fichiers `.glb` des tuiles, **pas** dans `NOM.zones.json`.
+
+**Projecteur (`light`)**
+
+```json
+{
+ "id": "projo1",
+ "label": "Projecteur de la scène",
+ "x": 1.8,
+ "y": 14,
+ "z": -8,
+ "light": true,
+ "color": "#ffd9a0",
+ "intensity": 3,
+ "range": 25,
+ "angle": 30,
+ "aim": [1.8, 9, -11.65]
+}
+```
+
+Le même projecteur, avec un point visé qui va et vient entre deux points (la source ne bouge pas) :
+
+```json
+{
+ "id": "projo2",
+ "x": 1.8,
+ "y": 14,
+ "z": -8,
+ "light": true,
+ "intensity": 3,
+ "sweep": [[-5, 9, -11], [8, 9, -11]],
+ "speed": 1.5,
+ "loop": "pingpong"
+}
+```
 
 ## 11.5 `default.json` : la région par défaut
 

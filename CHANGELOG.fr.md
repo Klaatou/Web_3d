@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.15.0)
 
+### 06/12/2026 : documents des projecteurs (lot 1.15.14)
+
+- **Fait** : `MANUEL.md` § 5.25 (projecteur : clés, `--ambient`, quatre au plus, balayage, corps, rendu léger, pose et fiche du viewer, éditeur, limites, essais) et § 7.45 (case « Projecteurs ») ; `REFERENCE_JSON.md` § 11.3 (`ambient`) et § 11.4 (`light`, `color`, `intensity`, `range`, `angle`, `aim`, `sweep`, `speed`, `loop`, exemples) ; `INDEX.md` ; exemples `docs/samples/` (deux projecteurs dans `region.zones.sample.json`, `ambient` dans `region.config.sample.json`) et leur `README`. Français et anglais.
+- **Corrigé** : `tests/samples.py` échouait depuis la 1.15.8 (deux contrôles : l'exemple de configuration n'avait pas `ambient`, l'exemple de zones n'avait pas de zone de chaque sorte, dont `light`) ; il passe, avec 19 zones dans l'exemple (18 en profil public). Il n'avait pas été lancé avec les lots 1.15.8 à 1.15.13.
+- **Reste à faire** : traductions de la fiche du viewer en allemand, espagnol et italien (les clés retombent sur l'anglais) ; aide de `--zone-cone` : à revoir seulement si les repères changent ; `PROCEDURES_SIMPLES.md` (pas de procédure pas à pas pour les projecteurs).
+
 ### 06/12/2026 : balayage des projecteurs (lot 1.15.13)
 
 - **Demande** (Klaatou) : un projecteur dont la source reste fixe et dont le point visé se déplace, coordonnées en `[x,y,z]`.

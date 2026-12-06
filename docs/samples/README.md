@@ -18,7 +18,7 @@ This folder holds **one example of each JSON file** that the page, the viewer, t
 
 ## The zones of the sample
 
-`region.zones.sample.json` contains 17 zones (`REFERENCE_JSON.md` § 11.4):
+`region.zones.sample.json` contains 19 zones (`REFERENCE_JSON.md` § 11.4):
 
 - arrivals: `default`, `gallery`
 - portals: `to-gallery` (same region, by walking into it), `to-other-region` (other region, sign), `back-home` (name shown)
@@ -30,6 +30,7 @@ This folder holds **one example of each JSON file** that the page, the viewer, t
 - video screens (`video`): `screen-clip` (one file, with sound), `screen-list` (a folder of videos), `screen-link` (screen with a link: the title opens a floating window), `screen-portal` (screen with a portal, started when walking up to it, `actionRadius`)
 - link in a floating window: `video-page` (`link` with the `frame` key)
 - 3D model: `statue` (`.glb` file placed on its own, with `scale` and `solid`)
+- spotlights (`light`): `stage-spot` (colour, intensity, range, angle and fixed aim point), `sweep-spot` (the aim point travels between two points, `sweep`, `speed`)
 
 ## Files of the presence server
 

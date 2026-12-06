@@ -28,6 +28,7 @@ This page says **which document to read for what**. The French documents carry t
 | put a video screen on a wall (`video` key, video list) | `SIMPLE_PROCEDURES.md` § 17; `MANUAL.md` § 5.21 |
 | cycle through the images of a folder on a picture, for everyone at the same time (`imageFolder`, `every`, `fade`, `shuffle` keys) | `MANUAL.md` § 5.24 |
 | place a small `.glb` model on its own (`model` key, solid, `--model-lazy`) | `SIMPLE_PROCEDURES.md` § 18; `MANUAL.md` § 5.23 |
+| place a spotlight (`light` zone, `--ambient`, aim point sweep) | `MANUAL.md` § 5.25; `REFERENCE_JSON.md` § 11.4 |
 | open a link in a floating window, YouTube included (`frame` key) | `MANUAL.md` § 5.7.1 |
 | understand which sound source speaks, mute the sound (Sound window, N key) | `MANUAL.md` § 5.22 and § 7.66 |
 | update the zones of a region already online (export, replace `NOM.zones.json`, publish) | `SIMPLE_PROCEDURES.md` § 16; `MANUAL.md` § 5.15 |

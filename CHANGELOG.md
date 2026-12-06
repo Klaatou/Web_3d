@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.15.0)
 
+### 06/12/2026: spotlight documents (batch 1.15.14)
+
+- **Done**: `MANUAL.md` § 5.25 (spotlight: keys, `--ambient`, four at most, sweep, body, light rendering, viewer placement and card, editor, limits, tests) and § 7.45 ("Spotlights" box); `REFERENCE_JSON.md` § 11.3 (`ambient`) and § 11.4 (`light`, `color`, `intensity`, `range`, `angle`, `aim`, `sweep`, `speed`, `loop`, examples); `INDEX.md`; `docs/samples/` examples (two spotlights in `region.zones.sample.json`, `ambient` in `region.config.sample.json`) and their `README`. French and English.
+- **Fixed**: `tests/samples.py` had been failing since 1.15.8 (two checks: the configuration example lacked `ambient`, the zones example did not have a zone of each kind, `light` included); it passes, with 19 zones in the example (18 in the public profile). It had not been run with batches 1.15.8 to 1.15.13.
+- **Still to do**: German, Spanish and Italian translations of the viewer card (the keys fall back to English); `--zone-cone` help: only to revisit if the markers change; `SIMPLE_PROCEDURES.md` (no step-by-step procedure for spotlights).
+
 ### 06/12/2026: spotlight sweep (batch 1.15.13)
 
 - **Request** (Klaatou): a spotlight whose source stays fixed and whose aim point moves, coordinates as `[x,y,z]`.

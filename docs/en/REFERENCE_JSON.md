@@ -126,6 +126,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `showSpawns`   | yes / no | `false`    | also draws the arrivals                                                                                          | `--show-spawns`, `--no-show-spawns` |
 | `zoneInfoDist` | number   | `150`      | distance in meters (from 5 to 500) up to which zones react to hovering and clicking in walk mode                 | `--zone-info-dist`                  |
 | `modelLazy`    | number   | `150`      | distance in meters (from 0 to 500) at which the `.glb` file of a `model` zone is loaded; `0`: all loaded at start, with no cap; also set by the viewer slider, Walk section (§ 5.23) | `--model-lazy`                      |
+| `ambient`      | number   | `1`        | base lighting level of the region, from 0 to 1: `1` = as before; lower, the region is darker and the spotlights (`light` zones) stand out (§ 5.25) | `--ambient`                         |
 
 **World map**
 
@@ -177,7 +178,8 @@ An unknown key, or one that does not apply to this zone, is ignored and reported
 | `video` | text | **video screen** on a wall: file name or address of the video, or `""` with `videoFolder` or `tracks` (§ 5.21)                     |
 | `mesh`  | text | zone **linked to an object** of the model: its name, or `name#number` when several objects have that name; the object becomes clickable (§ 5.9) |
 | `model` | text | **3D model** placed on its own: name of a `.glb` file (relative to the region folder) or full address; alone, it is a decoration; with an action, it carries it (§ 5.23) |
-| `shape` | text | without the four keys above: `"ring"` (ring on the ground, default) or `"board"` (sign on a post)                                  |
+| `light` | yes / no | **spotlight**: `true`; a light aimed at a point, with no action (§ 5.25) |
+| `shape` | text | without the five keys above: `"ring"` (ring on the ground, default) or `"board"` (sign on a post)                                  |
 
 **What happens**: only one of these keys.
 
@@ -219,6 +221,14 @@ An unknown key, or one that does not apply to this zone, is ignored and reported
 | `scale`       | number   | `1`                      | `model`                     | size of the model (0.01 to 100) (§ 5.23)                                                                                                                |
 | `pitch`, `roll` | number | `0`                      | `model`                     | forward / backward and sideways tilt, in radians like `yaw` (-7 to 7) (§ 5.23)                                                                          |
 | `solid`       | yes / no | `false`                  | `model`                     | `true`: the model cannot be walked through in walk mode (§ 5.23)                                                                                        |
+| `color`       | text     | `"#ffffff"`              | `light`                     | colour of the light, `#rrggbb`; any other form is ignored (§ 5.25)                                           |
+| `intensity`   | number   | `1`                      | `light`                     | intensity of the light, from 0.05 to 20: 1 is weak, 3 is sharp (§ 5.25)                                      |
+| `range`       | number   | `20`                     | `light`                     | range in meters **from the spotlight**, from 1 to 200: beyond it nothing is lit, even if the aim point is further (§ 5.25) |
+| `angle`       | number   | `35`                     | `light`                     | half-angle of the beam in degrees, from 5 to 89 (§ 5.25)                                                     |
+| `aim`         | list     | 1 m below the source     | `light`                     | fixed aim point `[x, y, z]`; no effect when `sweep` is written (§ 5.25)                                      |
+| `sweep`       | list of lists | (absent)            | `light`                     | sweep: 2 to 64 `[x, y, z]` points the aim point travels through, the source staying fixed; replaces `aim` (§ 5.25) |
+| `speed`       | number   | `2`                      | `light` with `sweep`        | speed of the aim point in meters per second, from 0.05 to 50 (§ 5.25)                                        |
+| `loop`        | text     | `"pingpong"`             | `light` with `sweep`        | end of the path: `"pingpong"` (back and forth) or `"cycle"` (from the last point back to the first) (§ 5.25) |
 
 Width and height (`w`, `h`):
 
@@ -235,6 +245,7 @@ A picture with `link` and `trigger` `"enter"` or `"both"` opens its link when wa
 - ring or sign, with a link, a portal, a command, a radio or music;
 - object of the model (`mesh`), with a link, a portal or a command;
 - placed model (`model`), alone (decoration) or with a link, a portal, a command, a radio or music (§ 5.23);
+- spotlight (`light`), alone: a spotlight carries no link, portal, command, radio or music (a `light` zone that carries one is refused) (§ 5.25);
 - picture (`image`), alone or with a link (`link`), a portal (`portal`), a command (`ha`), a radio (`radio`) or music (`music`). With a radio or music, the picture is the cover unless `poster` is given; with a portal or a command, `radius` and `trigger` apply to the picture as they do to a ring;
 - video screen (`video`), alone or with a link (`link`), a portal (`portal`) or a command (`ha`): the video shows what the action opens (§ 5.21):
   - `link`: the title becomes a link in the bar under the screen (title = `label`, otherwise the video name; `frame` for the floating window); a click on the image is still pause / play;
@@ -529,6 +540,40 @@ Keys of the 3rd element: `poster`, `link`, `frame`, `gain` (volume of the stream
 ```
 
 In a tiled region, a linked zone finds its object thanks to the `extras.ref` tag that `glb2tiles.py` writes in the objects of the tiles. This tag is in the tiles' `.glb` files, **not** in `NOM.zones.json`.
+
+**Spotlight (`light`)**
+
+```json
+{
+ "id": "projo1",
+ "label": "Stage spotlight",
+ "x": 1.8,
+ "y": 14,
+ "z": -8,
+ "light": true,
+ "color": "#ffd9a0",
+ "intensity": 3,
+ "range": 25,
+ "angle": 30,
+ "aim": [1.8, 9, -11.65]
+}
+```
+
+The same spotlight, with an aim point that goes back and forth between two points (the source does not move):
+
+```json
+{
+ "id": "projo2",
+ "x": 1.8,
+ "y": 14,
+ "z": -8,
+ "light": true,
+ "intensity": 3,
+ "sweep": [[-5, 9, -11], [8, 9, -11]],
+ "speed": 1.5,
+ "loop": "pingpong"
+}
+```
 
 ## 11.5 `default.json`: the default region
 

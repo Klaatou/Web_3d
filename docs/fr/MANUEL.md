@@ -955,6 +955,37 @@ Un tableau `image` peut **faire défiler les images d'un dossier**, au même ryt
 - **Essayé** : `tests/image_diaporama.py` (six images unies, horloge pilotée : l'image de chacun des six créneaux et le retour à la première chez deux visiteurs placés différemment ; fondu à mi-parcours ; ordre mélangé identique chez les deux ; deux images seulement demandées au départ ; légende ; `--image-list`), `zones_unifiees.py` et `zone_video_liste.py` (clés identiques en Python et en JavaScript).
 - **Non essayé** : un vrai réseau, Edge, des horloges réellement décalées, plusieurs diaporamas à la fois à grande distance, des images de plusieurs Mo.
 
+### 5.25 Projecteur : une lumière dirigée vers un point (`light`, 1.15.8 à 1.15.13)
+
+Une zone `light` pose un **projecteur** dans la région : une lumière en cône, qui part de la position de la zone (`x`, `y`, `z`, ou `pos`) et éclaire ce qu'elle vise.
+
+- **Ce qu'il fait** : un projecteur seul, sans action (une zone `light` avec un lien, un portail, une commande, une radio ou une musique est refusée). Pas de rayon, pas de nom affiché, pas de cône de portail.
+- **Réglages** (clés de la zone, `REFERENCE_JSON.md` § 11.4) :
+  - `color` : couleur de la lumière, `#rrggbb` (blanc par défaut) ;
+  - `intensity` : de 0,05 à 20, **1** par défaut ; 1 est faible, 3 est net ;
+  - `range` : portée en mètres **depuis le projecteur**, de 1 à 200, 20 par défaut. Au-delà, plus rien n'est éclairé : si le point visé est plus loin que la portée, il reste dans le noir. Ce n'est pas une distance au visiteur ;
+  - `angle` : demi-angle du faisceau en degrés, de 5 à 89, 35 par défaut ;
+  - `aim` : point visé fixe `[x, y, z]` ; sans lui, le projecteur vise 1 m sous lui.
+- **Éclairage de base : `--ambient`** (clé `ambient`, de 0 à 1, **1** par défaut = comme avant). Moins de 1 rend toute la région plus sombre, ce qui fait ressortir les projecteurs : sans cela, un projecteur ne se voit presque pas en plein jour. Exemple : `"ambient": 0.3` dans `NOM.config.json`, ou `--ambient 0.3`.
+- **Quatre projecteurs au plus** s'allument à la fois : les quatre plus proches du visiteur (de la caméra hors promenade). Les autres sont éteints et se rallument quand on s'approche. Le jeu de lumières est fixe : changer le nombre de lumières obligerait le navigateur à recompiler toutes les matières, ce qui fige l'image.
+- **Balayage** (`sweep`, `speed`, `loop`) : la source reste fixe et le **point visé se déplace** :
+  - `sweep` : 2 à 64 points `[x, y, z]` (les points invalides et ceux au-delà de 64 sont ignorés ; moins de 2 points valides : pas de balayage). Avec un balayage, `aim` n'est plus utilisé ;
+  - `speed` : vitesse du point visé en mètres par seconde, de 0,05 à 50, 2 par défaut ;
+  - `loop` : `"pingpong"` (par défaut) : aller-retour ; `"cycle"` : du dernier point on revient au premier ;
+  - **même balayage pour tous** : la position est calculée avec l'horloge `Date.now()` de l'ordinateur du visiteur, sans serveur ; deux visiteurs voient le même point visé au même instant, à l'écart près de leurs horloges ;
+  - **coût** : le point visé est mis à jour 30 fois par seconde au plus, et seulement pour les projecteurs allumés et les corps visibles à moins de `zoneInfoDist` mètres. Un balayage lointain ou éteint ne force pas l'affichage en continu.
+- **Corps du projecteur** : un petit cylindre gris foncé (contour clair) à l'origine de la lumière, face avant tournée vers le point visé ; il suit le point visé pendant un balayage. Sa taille suit l'intensité : la surface de la face avant est proportionnelle à l'intensité (rayon 0,08 m × racine de l'intensité, au moins 0,04 m). Il ne reprend pas la couleur de la lumière. La case **« Corps des projecteurs »** de **Réglages** (cochée par défaut, retenue par le navigateur) l'affiche ou le masque ; elle n'existe que si la région a des projecteurs (vérifié à l'ouverture de Réglages). La touche T ne le concerne pas. Dans l'éditeur de zones, il est toujours affiché.
+- **Rendu léger** : les projecteurs alourdissent chaque image ; ils sont donc **éteints par défaut en rendu léger**. La case **« Projecteurs »** du cartouche Qualité (cochée hors rendu léger, décochée en rendu léger) les allume ou les éteint dans les deux cas ; elle n'existe que si la région a des projecteurs. Cocher ou décocher « Rendu léger » remet la case à la valeur du mode choisi. Le choix est retenu par le navigateur (§ 7.45).
+- **Poser dans le viewer** : type de zone **« Projecteur (lumière dirigée vers un point) »**, puis :
+  - touche **P** en promenade : le projecteur se place 4 m au-dessus de toi et vise le sol 3 m devant toi ;
+  - ou clic dans la scène (après le bouton d'ajout de zone) : 4 m au-dessus du point touché, qui devient le point visé ;
+  - la fiche règle la couleur, l'intensité (3 au départ), la portée, le demi-angle et le point visé ; « Viser le dernier point touché » vise le dernier point cliqué ;
+  - **balayage** : une zone de texte « Balayage » (un point `[x, y, z]` par ligne, avec ou sans crochets), « Ajouter le dernier point touché » (si le projecteur n'a pas encore de balayage, son point visé actuel devient le premier point), « Effacer le balayage », la vitesse et la fin du trajet ; les champs du point visé fixe disparaissent tant qu'il y a un balayage ;
+  - pas de champ d'orientation : un projecteur se dirige par son point visé.
+- **Ce que montre l'éditeur** : un **cône filaire jaune de la longueur de la portée** (au-delà du cône, rien n'est éclairé), une ligne et un losange au point visé et, avec un balayage, le trajet (ligne jaune, refermée en boucle, losange à chaque point). L'éditeur ne bouge pas : le cône vise le premier point.
+- **Limites** : lumières physiques simples (pas d'ombres portées) ; seuls les projecteurs écrits en zones existent : les lumières et les scripts d'un OAR ne sont pas repris.
+- **Essayé** : `tests/zone_light.py` (miroir Python / JavaScript des clés et des bornes, quatre projecteurs au plus et les plus proches, ambiante, rendu léger et case Projecteurs, corps (taille, orientation, case de Réglages), balayage (instants donnés en aller-retour et en boucle, mouvement dans la page), pose et fiche du viewer).
+  - **Non essayé** : Edge, Windows, une vraie carte graphique, le coût en images par seconde sur un petit portable, des horloges réellement décalées.
 ## 6. Fabriquer la page (`glb2html.py`)
 
 `glb2html.py` fabrique la page à partir du `.glb`. Deux formes (voir le vocabulaire, § 1.1) : la page **autonome**, un seul `.html` qui contient tout ; la page **avec coquille** (`--shared-shell`), où une `index.html` commune affiche toutes les régions du dossier. Toutes les options : `docs/REFERENCE_OPTIONS.md`.
@@ -1451,6 +1482,7 @@ Sans carte graphique (rendu logiciel, par exemple « Microsoft Basic Render Driv
 
 **Précisions sur le cartouche (1.14.24 à 1.14.30)** : décocher « Rendu léger » (cartouche ou Réglages) remet la résolution, le plafond d'images, la vue d'ensemble seule et l'anticrénelage aux valeurs normales, mais **laisse la fusion telle qu'elle est** (la cocher l'active toujours, comme le dit la bulle). Les bulles du cartouche s'ouvrent au survol ou au focus clavier, jamais pour le focus laissé par un clic de souris. Dans la ligne de mesure, les images par seconde (ou « image fixe ») passent sur leur propre ligne. **Réglages ne dépasse plus de l'écran** : le bouton, le cartouche et le panneau forment une colonne limitée à la hauteur de la fenêtre, et le panneau défile à l'intérieur.
 
+**Projecteurs (1.15.9)** : les projecteurs des zones `light` (§ 5.25) sont éteints en rendu léger. Si la région en a, le cartouche gagne une case **« Projecteurs »** qui les allume ou les éteint dans les deux modes (décochée en rendu léger, cochée sinon). Une région sans projecteur voit le même cartouche qu'avant.
 Dans **Réglages**, la case **« Rendu léger »** se trouve sous **« Haute résolution »**. La cocher applique les valeurs préconisées ; la décocher rend les valeurs normales de la page. Le choix est retenu par ce navigateur, pour cette région.
 
 ### 7.46 Réglages fins

@@ -201,5 +201,29 @@
   "model": "statue.glb",
   "scale": 1.5,
   "solid": true
+ },
+ {
+  "id": "stage-spot",
+  "label": "Stage spotlight",
+  "x": 12,
+  "y": 28,
+  "z": -26,
+  "light": true,
+  "color": "#ffd9a0",
+  "intensity": 3,
+  "range": 25,
+  "angle": 30,
+  "aim": [12, 22, -30]
+ },
+ {
+  "id": "sweep-spot",
+  "label": "Sweeping spotlight",
+  "x": 0,
+  "y": 28,
+  "z": -20,
+  "light": true,
+  "intensity": 3,
+  "sweep": [[-8, 22, -30], [8, 22, -30]],
+  "speed": 1.5
  }
 ]

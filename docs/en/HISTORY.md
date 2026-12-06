@@ -469,6 +469,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 06/12/2026 |  | 1.15.11 | Batch 1.15.11: visible spotlight body (cylinder, size by intensity, T toggle with the portal markers), `zone_light` test |
 | 06/12/2026 |  | 1.15.12 | Batch 1.15.12: dark grey spotlight bodies, "Spotlight bodies" checkbox in Settings (the T key no longer concerns them), `zone_light` test |
 | 06/12/2026 |  | 1.15.13 | Batch 1.15.13: spotlight sweep (`sweep`, `speed`, `loop`: the aim point travels through `[x, y, z]` points, the source stays fixed; shared clock), `zone_light` test |
+| 06/12/2026 |  | 1.15.14 | Batch 1.15.14: spotlight documents (manual § 5.25, JSON reference, index, examples); `tests/samples.py` fixed (had been failing since 1.15.8) |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

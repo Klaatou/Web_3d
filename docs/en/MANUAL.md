@@ -955,6 +955,37 @@ An `image` picture can **cycle through the images of a folder**, at the same pac
 - **Tried**: `tests/image_diaporama.py` (six plain images, driven clock: the image of each of the six slots and the return to the first for two visitors standing differently; fade at mid-way; shuffled order the same for both; only two images requested at start; caption; `--image-list`), `zones_unifiees.py` and `zone_video_liste.py` (same keys in Python and in JavaScript).
 - **Not tried**: a real network, Edge, truly shifted clocks, several slideshows at once far away, images of several MB.
 
+### 5.25 Spotlight: a light aimed at a point (`light`, 1.15.8 to 1.15.13)
+
+A `light` zone places a **spotlight** in the region: a cone of light that starts at the zone position (`x`, `y`, `z`, or `pos`) and lights what it aims at.
+
+- **What it does**: a spotlight alone, with no action (a `light` zone with a link, portal, command, radio or music is refused). No radius, no displayed name, no portal cone.
+- **Settings** (zone keys, `REFERENCE_JSON.md` § 11.4):
+  - `color`: colour of the light, `#rrggbb` (white by default);
+  - `intensity`: from 0.05 to 20, **1** by default; 1 is weak, 3 is sharp;
+  - `range`: range in meters **from the spotlight**, from 1 to 200, 20 by default. Beyond it nothing is lit: if the aim point is further than the range, it stays dark. It is not a distance to the visitor;
+  - `angle`: half-angle of the beam in degrees, from 5 to 89, 35 by default;
+  - `aim`: fixed aim point `[x, y, z]`; without it the spotlight aims 1 m below itself.
+- **Base lighting: `--ambient`** (key `ambient`, from 0 to 1, **1** by default = as before). Below 1 the whole region gets darker, which makes the spotlights stand out: without it a spotlight hardly shows in full daylight. Example: `"ambient": 0.3` in `NAME.config.json`, or `--ambient 0.3`.
+- **At most four spotlights** are on at a time: the four nearest to the visitor (to the camera outside walk mode). The others are off and come on again when you get closer. The set of lights is fixed: changing the number of lights would make the browser recompile every material, which freezes the image.
+- **Sweep** (`sweep`, `speed`, `loop`): the source stays fixed and the **aim point moves**:
+  - `sweep`: 2 to 64 `[x, y, z]` points (invalid points and those beyond 64 are ignored; fewer than 2 valid points: no sweep). With a sweep, `aim` is no longer used;
+  - `speed`: speed of the aim point in meters per second, from 0.05 to 50, 2 by default;
+  - `loop`: `"pingpong"` (default): back and forth; `"cycle"`: from the last point back to the first;
+  - **same sweep for everyone**: the position is computed with the `Date.now()` clock of the visitor's computer, with no server; two visitors see the same aim point at the same moment, give or take their clocks;
+  - **cost**: the aim point is updated at most 30 times a second, and only for lit spotlights and for visible bodies within `zoneInfoDist` meters. A far or switched-off sweep does not force continuous drawing.
+- **Spotlight body**: a small dark grey cylinder (light outline) at the origin of the light, its front face turned towards the aim point; it follows the aim point during a sweep. Its size follows the intensity: the area of the front face is proportional to the intensity (radius 0.08 m × square root of the intensity, at least 0.04 m). It does not take the colour of the light. The **"Spotlight bodies"** box in **Settings** (ticked by default, remembered by the browser) shows or hides it; it exists only if the region has spotlights (checked when Settings is opened). The T key does not concern it. In the zone editor it is always shown.
+- **Light rendering**: spotlights make every frame heavier, so they are **off by default in light rendering**. The **"Spotlights"** box of the Quality box (ticked outside light rendering, unticked in light rendering) turns them on or off in both cases; it exists only if the region has spotlights. Ticking or unticking "Light rendering" puts the box back to the value of the chosen mode. The choice is remembered by the browser (§ 7.45).
+- **Placing in the viewer**: zone type **"Spotlight (light aimed at a point)"**, then:
+  - **P** key while walking: the spotlight is placed 4 m above you and aims at the ground 3 m in front of you;
+  - or click in the scene (after the zone add button): 4 m above the point touched, which becomes the aim point;
+  - the card sets the colour, the intensity (3 to start with), the range, the half-angle and the aim point; "Aim at the last point touched" aims at the last point clicked;
+  - **sweep**: a "Sweep" text box (one `[x, y, z]` point per line, with or without brackets), "Add the last point touched" (if the spotlight has no sweep yet, its current aim point becomes the first point), "Clear the sweep", the speed and the end of the path; the fixed aim point fields disappear while there is a sweep;
+  - no heading field: a spotlight is steered by its aim point.
+- **What the editor shows**: a **yellow wireframe cone as long as the range** (beyond the cone nothing is lit), a line and a diamond at the aim point and, with a sweep, the path (yellow line, closed for a loop, diamond at each point). The editor does not move: the cone aims at the first point.
+- **Limits**: simple physical lights (no cast shadows); only spotlights written as zones exist: the lights and scripts of an OAR are not carried over.
+- **Tried**: `tests/zone_light.py` (Python / JavaScript mirror of the keys and limits, four spotlights at most and the nearest ones, ambient, light rendering and the Spotlights box, body (size, orientation, Settings box), sweep (given instants back and forth and in a loop, movement in the page), viewer placement and card).
+  - **Not tried**: Edge, Windows, a real graphics card, the frame-rate cost on a small laptop, really shifted clocks.
 ## 6. Building the page (`glb2html.py`)
 
 `glb2html.py` builds the page from the `.glb`. Two forms (see the vocabulary, § 1.1): the **standalone** page, a single `.html` that contains everything; the page **with a shell** (`--shared-shell`), where a common `index.html` displays all the regions of the folder. All the options: `docs/REFERENCE_OPTIONS.md`.
@@ -1451,6 +1482,7 @@ Without a graphics card (software rendering, for example "Microsoft Basic Render
 
 **Details on the box (1.14.24 to 1.14.30)**: unchecking "Light rendering" (box or Settings) puts the resolution, the frame cap, the overview-only mode and the anti-aliasing back to normal, but **leaves merging as it is** (checking it always turns it on, as the tooltip says). The box's tooltips open on hover or keyboard focus, never for the focus left by a mouse click. In the measurement line, the frames per second (or "still image") go on their own line. **Settings no longer runs off the screen**: the button, the box and the panel form a column limited to the window height, and the panel scrolls inside it.
 
+**Spotlights (1.15.9)**: the spotlights of `light` zones (§ 5.25) are off in light rendering. If the region has some, the Quality box gets a **"Spotlights"** box that turns them on or off in both modes (unticked in light rendering, ticked otherwise). A region without spotlights sees the same box as before.
 In **Settings**, the **"Light rendering"** box sits below **"High resolution"**. Checking it applies the recommended values; unchecking it restores the page's normal values. The choice is remembered by this browser, for this region.
 
 ### 7.46 Fine settings

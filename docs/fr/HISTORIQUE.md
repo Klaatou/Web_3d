@@ -469,6 +469,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 06/12/2026 |  | 1.15.11 | Lot 1.15.11 : corps visible des projecteurs (cylindre, taille selon l'intensité, bascule T avec les repères de portail), test `zone_light` |
 | 06/12/2026 |  | 1.15.12 | Lot 1.15.12 : corps des projecteurs gris foncé, case « Corps des projecteurs » dans Réglages (la touche T ne les concerne plus), test `zone_light` |
 | 06/12/2026 |  | 1.15.13 | Lot 1.15.13 : balayage des projecteurs (`sweep`, `speed`, `loop` : le point visé parcourt des points `[x, y, z]`, la source reste fixe ; horloge commune), test `zone_light` |
+| 06/12/2026 |  | 1.15.14 | Lot 1.15.14 : documents des projecteurs (manuel § 5.25, référence JSON, index, exemples) ; `tests/samples.py` corrigé (échouait depuis la 1.15.8) |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`
