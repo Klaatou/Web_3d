@@ -6,6 +6,35 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 07/12/2026: 1.15.33 - projector sweep sync
+- `presence_server.py` / page (`src/core.js`, `src/template.html`) : sweep (`sweep`, `speed`, `loop`) on a shared clock, same aim point for all visitors.
+- Projectors in a `light` zone sweep together, no drift between visitors.
+
+### 07/12/2026: 1.15.34 - projector presence, server + page
+- `presence_server.py` : `light` relay (on/off per projector) ; page sends `light` on toggle, receives and applies it.
+- Projector on/off is shared : one visitor switches it, all see it.
+
+### 07/12/2026: 1.15.35 - Voice DJ in http, wrong-key bubble
+- Page : DJ section in Voice works in http (no voice) ; wrong DJ key shows a bubble instead of failing silently.
+- DJ can be designated and can control projectors / radios without voice.
+
+### 07/12/2026: 1.15.36 - radio DJ without stream
+- Page : DJ can cut / restore the radio (`radiocut`) without a stream ; server relays `radiocut` per `cast` zone.
+- Radio cut / restore works in Voice and in the DJ window.
+
+### 07/12/2026: 1.15.37 - DJ mute public mics + projector toggle
+- Page : DJ can mute / unmute public mics (`Couper les micros du public`) and toggle each projector on/off.
+- Mute checkbox in Voice DJ section and in DJ window, per-projector toggle.
+
+### 07/12/2026: 1.15.38 - DJ mute without speaker
+- `presence_server.py` : the designated DJ can mute / unmute public mics without being speaker and without a key (`DJS[room] == pid`).
+- DJ mute works even with no speaker in the room.
+
+### 07/12/2026: 1.15.39 - DJ designation + DJ window (a-o)
+- `presence_server.py` : `DJS[room]` like `SPEAKERS` ; `{t:'dj', key, to?:id}` designates the DJ (self without `to`, creator by default), `{t:'dj', off:true}` ends DJ ; welcome sends `dj` ; DJ can do playlists / projectors / radio / mute without a key ; DJ cleared on leave / spectator.
+- Page : separate foldable DJ window (opening DJ closes Voice and vice versa) ; DJ section in Voice kept ; DJ button and DJ part in Voice only if DJ or creator (memorised key, like Moderation) ; DJ window `sig` includes `lightState` + `radioCutState` so projectors / radios redraw in DJ ; `V.mute` also when DJ muted (speaker OR DJ).
+- DJ window : `Moi DJ` / `Fin DJ`, `Couper les micros` checkbox (only if DJ), `Donner le DJ` per visitor, projectors on/off, radios cut/restore, playlists without stream.
+
 ### 07/12/2026: 1.15.32 - object lock: objtake / objdrop, already held
 - `presence_server.py` : `OBJ_HOLD` per room `{ref: pid}` ; `objtake` : if free, records the holder and broadcasts, else `objtakeerr` ; `objdrop` : only the holder releases ; `obj` ignored if held by another ; idle / disconnect releases, empty room clears.
 - Page (`src/core.js`, `src/template.html`, `src/i18n/fr.json`, `src/i18n/en.json`) : sends `objtake` on take, `objdrop` on drop ; local refusal if already held ; if another takes or `objtakeerr`, forced drop + `page.carry.taken` message : « Object already held by another visitor ».

@@ -478,6 +478,14 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 07/12/2026 |            | 1.15.30 | Lot 1.15.30 : Présence objets, serveur : relais `obj` comme `pos`, throttle 0,04 s, `obj_t` séparé de `pos`. |
 | 07/12/2026 |            | 1.15.31 | Lot 1.15.31 : Présence objets, page : envoi de l'objet porté (90 ms, si bouge), réception et pose du noeud distant. |
 | 07/12/2026 |            | 1.15.32 | Lot 1.15.32 : Verrou objets : `objtake` / `objdrop`, « déjà pris », libération si muet / déconnexion. |
+| 07/12/2026 |            | 1.15.33 | Lot 1.15.33 : Balayage projecteurs synchro : meme point vise pour tous, horloge commune. |
+| 07/12/2026 |            | 1.15.34 | Lot 1.15.34 : Presence projecteurs : relais `light`, allume / eteint partage par projecteur. |
+| 07/12/2026 |            | 1.15.35 | Lot 1.15.35 : DJ Voix en http : section DJ sans voix, bulle mauvaise cle. |
+| 07/12/2026 |            | 1.15.36 | Lot 1.15.36 : Radio DJ sans stream : couper / remettre la radio par zone `cast`. |
+| 07/12/2026 |            | 1.15.37 | Lot 1.15.37 : DJ coupe micros du public + bascule par projecteur. |
+| 07/12/2026 |            | 1.15.38 | Lot 1.15.38 : DJ coupe micros sans orateur, sans cle si DJ designe. |
+| 07/12/2026 |            | 1.15.39 | Lot 1.15.39 : Designation DJ comme orateur + fenetre DJ, DJ visible seulement si DJ ou createur. |
+
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

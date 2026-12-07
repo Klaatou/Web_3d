@@ -6,6 +6,35 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 07/12/2026 : 1.15.33 - balayage projecteurs synchro
+- `presence_server.py` / page (`src/core.js`, `src/template.html`) : balayage (`sweep`, `speed`, `loop`) sur horloge commune, meme point vise pour tous les visiteurs.
+- Les projecteurs d'une zone `light` balaient ensemble, sans derive entre visiteurs.
+
+### 07/12/2026 : 1.15.34 - presence projecteurs, serveur + page
+- `presence_server.py` : relais `light` (allume / eteint par projecteur) ; la page envoie `light` a la bascule, recoit et applique.
+- Allumer / eteindre un projecteur est partage : un visiteur bascule, tous le voient.
+
+### 07/12/2026 : 1.15.35 - DJ Voix en http, bulle mauvaise cle
+- Page : section DJ dans Voix marche en http (sans voix) ; mauvaise cle DJ affiche une bulle au lieu d'echouer en silence.
+- Le DJ peut etre designe et piloter projecteurs / radios sans voix.
+
+### 07/12/2026 : 1.15.36 - radio DJ sans stream
+- Page : le DJ peut couper / remettre la radio (`radiocut`) sans stream ; le serveur relaie `radiocut` par zone `cast`.
+- Couper / remettre la radio marche dans Voix et dans la fenetre DJ.
+
+### 07/12/2026 : 1.15.37 - DJ coupe micros + bascule projecteur
+- Page : le DJ peut couper / rendre les micros du public (`Couper les micros du public`) et basculer chaque projecteur allume / eteint.
+- Case mute dans la section DJ de Voix et dans la fenetre DJ, bascule par projecteur.
+
+### 07/12/2026 : 1.15.38 - DJ coupe micros sans orateur
+- `presence_server.py` : le DJ designe peut couper / rendre les micros du public sans etre orateur et sans cle (`DJS[room] == pid`).
+- Le mute DJ marche meme sans orateur dans le salon.
+
+### 07/12/2026 : 1.15.39 - designation DJ + fenetre DJ (a-o)
+- `presence_server.py` : `DJS[room]` comme `SPEAKERS` ; `{t:'dj', key, to?:id}` designe le DJ (soi-meme sans `to`, createur par defaut), `{t:'dj', off:true}` arrete le DJ ; welcome envoie `dj` ; le DJ peut faire playlists / projecteurs / radio / mute sans cle ; DJ efface au depart / spectateur.
+- Page : fenetre DJ a part, repliable (ouvrir DJ ferme Voix et inversement) ; section DJ dans Voix gardee ; bouton DJ et partie DJ dans Voix seulement si DJ ou createur (cle memorisee, comme Moderation) ; `sig` DJ inclut `lightState` + `radioCutState` pour que projecteurs / radios se redessinent dans DJ ; `V.mute` aussi quand le DJ a coupe (orateur OU DJ).
+- Fenetre DJ : `Moi DJ` / `Fin DJ`, case `Couper les micros` (seulement si DJ), `Donner le DJ` par visiteur, projecteurs allume / eteint, radios couper / remettre, playlists sans stream.
+
 ### 07/12/2026 : 1.15.32 - verrou objets : objtake / objdrop, deja pris
 - `presence_server.py` : `OBJ_HOLD` par salon `{ref: pid}` ; `objtake` : si libre, note le porteur et diffuse, sinon `objtakeerr` ; `objdrop` : seul le porteur libere ; `obj` ignore si tenu par un autre ; muet / deconnexion libere, salon vide efface.
 - Page (`src/core.js`, `src/template.html`, `src/i18n/fr.json`, `src/i18n/en.json`) : envoi `objtake` a la prise, `objdrop` a la pose ; refus local si deja tenu ; si un autre prend ou `objtakeerr`, pose forcee + message `page.carry.taken` : « Objet déjà pris par un autre visiteur ».

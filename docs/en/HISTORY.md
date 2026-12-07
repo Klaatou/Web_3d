@@ -478,6 +478,14 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 07/12/2026 |            | 1.15.30 | Lot 1.15.30 : Object presence, server : `obj` relay like `pos`, 0.04 s throttle, `obj_t` separate from `pos`. |
 | 07/12/2026 |            | 1.15.31 | Lot 1.15.31 : Object presence, page : send carried object (90 ms, if moved), receive and place distant node. |
 | 07/12/2026 |            | 1.15.32 | Lot 1.15.32 : Object lock : `objtake` / `objdrop`, « already held », release on idle / disconnect. |
+| 07/12/2026 |            | 1.15.33 | Lot 1.15.33 : Projector sweep sync : same aim point for all visitors, shared clock. |
+| 07/12/2026 |            | 1.15.34 | Lot 1.15.34 : Projector presence : `light` relay, on/off shared per projector. |
+| 07/12/2026 |            | 1.15.35 | Lot 1.15.35 : Voice DJ in http : DJ section works without voice, wrong-key bubble. |
+| 07/12/2026 |            | 1.15.36 | Lot 1.15.36 : Radio DJ without stream : cut / restore radio per `cast` zone. |
+| 07/12/2026 |            | 1.15.37 | Lot 1.15.37 : DJ mute public mics + per-projector toggle. |
+| 07/12/2026 |            | 1.15.38 | Lot 1.15.38 : DJ mute without speaker, without key if designated DJ. |
+| 07/12/2026 |            | 1.15.39 | Lot 1.15.39 : DJ designation like speaker + DJ window, DJ visible only if DJ or creator. |
+
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`
