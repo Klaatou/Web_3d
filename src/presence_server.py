@@ -931,6 +931,7 @@ async def refuse(ws, why, room, ip, detail):
 VKEYS: dict = {}         # salon -> {"salt", "hash", "added"} : empreinte de la clé d'accès, jamais la clé
 VTRY: dict = {}          # IP -> instants des derniers essais de clé refusés (5 par minute au plus)
 SPEAKERS: dict = {}      # 1.13.14 : salon -> id de l'orateur (mode orateur : la parole d'un seul visiteur, que tout le salon entend) ; absent : personne
+DJS: dict = {}           # 1.15.39 : salon -> id du DJ designe par le createur (comme l'orateur) ; absent : personne
 SYNC: dict = {}         # 1.14.13 : salon -> {(zone, liste): {"t0": instant serveur (time.time), "end": instant de fin ou 0}} ; liste : "perm" (attente permanente) ou "live" (DJ)
 SYNC_ZONES_MAX = 64     # 1.14.13 : etats de playlist commune par salon au plus
 SYNC_LIVE_MAX_S = 43200  # 1.14.13 : un live sans duree annoncee s'arrete seul apres 12 h
@@ -1630,8 +1631,11 @@ async def light_request(peer, room, m):
         return
     key = m.get("key")
     if not isinstance(key, str):
-        return
-    why = vkey_check(peer.ip, room, key)
+        key = ""
+    if DJS.get(room) == peer.id:
+        why = ""      # 1.15.39 : le DJ designe fait sync (playlists / live) sans cle
+    else:
+        why = vkey_check(peer.ip, room, key)
     if why:
         await send_safe(ws, json.dumps({"t": "lighterr", "zone": zone, "why": why}))
         return
@@ -1675,8 +1679,11 @@ async def radiocut_request(peer, room, m):
         return
     key = m.get("key")
     if not isinstance(key, str):
-        return
-    why = vkey_check(peer.ip, room, key)
+        key = ""
+    if DJS.get(room) == peer.id:
+        why = ""      # 1.15.39 : le DJ designe fait sync (playlists / live) sans cle
+    else:
+        why = vkey_check(peer.ip, room, key)
     if why:
         await send_safe(ws, json.dumps({"t": "radiocuterr", "zone": zone, "why": why}))
         return
@@ -1735,8 +1742,11 @@ async def sync_request(peer, room, m):
         return
     key = m.get("key")
     if not isinstance(key, str):
-        return
-    why = vkey_check(peer.ip, room, key)
+        key = ""
+    if DJS.get(room) == peer.id:
+        why = ""      # 1.15.39 : le DJ designe fait sync (playlists / live) sans cle
+    else:
+        why = vkey_check(peer.ip, room, key)
     if why == "rate":
         log(_tr("py.presence.ev.sync"), room, peer.who(), _tr("py.presence.speaker.rate"))
     elif why:
@@ -1834,6 +1844,21 @@ async def speaker_clear(room, pid):
     """1.13.14 : le visiteur pid part ou devient spectateur : s'il était l'orateur, il n'y a plus d'orateur"""
     if SPEAKERS.get(room) == pid:
         await speaker_set(room, 0)
+
+
+async def dj_set(room, pid):
+    """1.15.39 : le DJ du salon (pid ; 0 : personne) ; tout le salon, spectateurs compris, en est prevenu"""
+    if pid:
+        DJS[room] = pid
+    else:
+        DJS.pop(room, None)
+    await broadcast(room, {"t": "dj", "id": pid})
+
+
+async def dj_clear(room, pid):
+    """1.15.39 : le visiteur pid part ou devient spectateur : s'il etait le DJ, il n'y a plus de DJ"""
+    if DJS.get(room) == pid:
+        await dj_set(room, 0)
 
 
 async def idle_walker(peer, now):
@@ -2018,7 +2043,7 @@ async def handler(ws):
         peers[pid] = peer
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm,
-                                  "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "mute": bool(MUTED.get(room)),
+                                  "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), "mute": bool(MUTED.get(room)),
                                   "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room)},
                                  separators=(",", ":")))
         log(_tr("py.presence.ev.connect"), room, peer.who(), "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
@@ -2048,7 +2073,8 @@ async def handler(ws):
                     etait_muet, peer.idle = peer.idle, False
                     peer.spectator, peer.p = True, None
                     peer.walk_mark(False)
-                    await speaker_clear(room, pid)      # 1.13.14
+                    await speaker_clear(room, pid)
+                    await dj_clear(room, pid)      # 1.15.39 : le DJ part aussi
                     live_leave(peer)      # 1.13.21 : un spectateur n'a pas de micro
                     if not etait_muet:      # 1.10.37 : les autres ont deja recu « leave » quand il est devenu muet
                         await broadcast(room, {"t": "leave", "id": pid}, exclude=peer)
@@ -2221,6 +2247,14 @@ async def handler(ws):
                 if OPTS.no_voice:
                     await send_safe(ws, json.dumps({"t": "speakererr", "why": "off"}))
                     continue
+                if isinstance(m.get("mute"), bool) and DJS.get(room) == pid and m.get("key") is None:      # 1.15.39 : le DJ designe coupe / rend les micros sans cle
+                    if m["mute"]:
+                        MUTED[room] = True
+                    else:
+                        MUTED.pop(room, None)
+                    await speaker_set(room, SPEAKERS.get(room, 0))
+                    log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.mute") if m["mute"] else _tr("py.presence.speaker.unmute"))
+                    continue
                 to, key = m.get("to"), m.get("key")
                 if m.get("off") is True and key is None and SPEAKERS.get(room) == pid:
                     await speaker_set(room, 0)
@@ -2254,6 +2288,35 @@ async def handler(ws):
                     await send_safe(ws, json.dumps({"t": "speakererr", "why": "gone"}))
                     continue
                 await speaker_set(room, dest.id)
+                log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.on", dest.who()))
+            elif t == "dj":
+                # 1.15.39 : designation DJ comme l'orateur {t:'dj', key, to?:id} : avec la cle du salon, le DJ est le visiteur to, ou soi-meme sans to (par defaut le createur) ;
+                # {t:'dj', key, off:true} arrete le DJ ; {t:'dj', off:true} sans cle, par le DJ lui-meme (Fin DJ) ; le salon recoit {t:'dj', id} (0 : personne) ;
+                # erreurs {t:'djerr', why} : key, rate, gone ; la cle n'est jamais journalisee ; pas besoin de voix (marche en http).
+                if m.get("off") is True and m.get("key") is None and DJS.get(room) == pid:
+                    await dj_set(room, 0)
+                    log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.off"))
+                    continue
+                to, key = m.get("to"), m.get("key")
+                if not isinstance(key, str) or isinstance(to, bool) or not (to is None or isinstance(to, int)):
+                    continue
+                why = vkey_check(peer.ip, room, key)
+                if why == "rate":
+                    log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.rate"))
+                elif why:
+                    log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.badkey"))
+                if why:
+                    await send_safe(ws, json.dumps({"t": "djerr", "why": why}))
+                    continue
+                if m.get("off") is True:
+                    await dj_set(room, 0)
+                    log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.off"))
+                    continue
+                dest = peer if to is None else ROOMS.get(room, {}).get(to)
+                if dest is None or dest.spectator:
+                    await send_safe(ws, json.dumps({"t": "djerr", "why": "gone"}))
+                    continue
+                await dj_set(room, dest.id)
                 log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.on", dest.who()))
             elif t == "history":
                 # v37 : page plus ancienne de l'historique du salon : {t:'history', before: n, n: 50} -> {t:'history', msgs:[...], more:bool}
@@ -2308,6 +2371,7 @@ async def handler(ws):
                 held.pop(ref, None)
                 await broadcast(room, {"t": "objdrop", "id": peer.id, "ref": ref})
             await speaker_clear(room, peer.id)      # 1.13.14 : l'orateur part : plus d'orateur
+            await dj_clear(room, peer.id)      # 1.15.39 : le DJ part : plus de DJ
             if not peer.spectator and not peer.idle:      # 1.10.37 : un muet a deja ete annonce parti
                 await broadcast(room, {"t": "leave", "id": peer.id})
             dur = int(time.monotonic() - peer.t0)

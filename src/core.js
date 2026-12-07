@@ -2125,7 +2125,7 @@ function createViewer(container, cfg0, loader) {
     syEmit(m.zone, m.list);
   }
   function syGet(zone, list) { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'sync', zone: String(zone).slice(0, 64), list, op: 'get', c: Date.now() })); }
-  function syCmd(zone, list, op, key, extra) { if (!(P.ws && P.ws.readyState === 1 && P.id) || typeof key !== 'string' || !key || !['start', 'stop', 'pause', 'resume'].includes(op) || (list !== 'perm' && list !== 'live')) return false; P.ws.send(JSON.stringify(Object.assign({ t: 'sync', zone: String(zone).slice(0, 64), list, op, key }, extra && typeof extra === 'object' ? { len: extra.len, url: extra.url } : {}))); return true; }   // 1.14.15 : ordres du DJ (cle du salon) : start (url, len), stop, pause, resume
+  function syCmd(zone, list, op, key, extra) { if (!(P.ws && P.ws.readyState === 1 && P.id) || typeof key !== 'string' || (!key && V.djId !== P.id) || !['start', 'stop', 'pause', 'resume'].includes(op) || (list !== 'perm' && list !== 'live')) return false; P.ws.send(JSON.stringify(Object.assign({ t: 'sync', zone: String(zone).slice(0, 64), list, op, key }, extra && typeof extra === 'object' ? { len: extra.len, url: extra.url } : {}))); return true; }   // 1.14.15 : ordres du DJ (cle du salon) : start (url, len), stop, pause, resume
   function syMode() { return P.ws && P.ws.readyState === 1 && P.id ? 'on' : (cfg.presenceUrl && !P.stopped && P.state !== 'refused' && P.state !== 'full' && (P.state === 'connecting' || P.state === 'off' || (P.state === 'error' && P.retry < 3)) ? 'wait' : 'off'); }
   // 1.15.34 : projecteurs par le DJ (message light) : LIGHT.off = zones eteintes (absent = allume, defaut) ; le balayage reste sur l'horloge serveur (1.15.33), eteint puis rallume, le projecteur rejoint le balayage commun sans repartir du debut.
   const LIGHT = { off: new Set() };
@@ -2149,7 +2149,7 @@ function createViewer(container, cfg0, loader) {
   // VOICE_RANGE m ; il se ferme au-dela de VOICE_DROP), le plus petit identifiant fait l'offre. Son spatialise (PannerNode). Mode orateur : sa voix est entendue de tout le salon,
   // sans distance (au plus VOICE_SPEAKER_MAX auditeurs : l'orateur envoie sa voix a chacun). Un lien qui echoue (reseau) n'est pas retente avant VOICE_RETRY ms.
   const VOICE_RANGE = 30, VOICE_DROP = 36, VOICE_MAX = 8, VOICE_SPEAKER_MAX = 20, VOICE_WAIT = 20000, VOICE_RETRY = 60000, VOICE_LOST = 6000;
-  const V = { ok: false, ice: [], speaker: 0, mute: false, dj: false, on: false, mic: false, talk: false, vol: 1, stream: null, track: null, ctx: null, master: null, an: null, buf: null, level: 0, speaking: false,
+  const V = { ok: false, ice: [], speaker: 0, djId: 0, mute: false, dj: false, on: false, mic: false, talk: false, vol: 1, stream: null, track: null, ctx: null, master: null, an: null, buf: null, level: 0, speaking: false,
     links: new Map(), hi: new Set(), hiSent: new Set(), fail: new Map(), near: new Set(), pv: { id: 0, st: '', t: 0 }, t1: 0, t2: 0, sig: '', tmp: new THREE.Vector3() };   // near : visiteurs a portee de voix (1.13.62)
   let onVoice = null, onVoiceErr = null, onVoicePv = null, onLive = null, onMod = null, onModErr = null;
   const vOK = () => V.ok && walking && !!P.ws && P.ws.readyState === 1 && !!P.id;
@@ -2228,7 +2228,7 @@ function createViewer(container, cfg0, loader) {
         if (Math.hypot(q.tx - me.x, q.ty - me.y, q.tz - me.z) <= (V.near.has(q.id) ? VOICE_DROP : VOICE_RANGE)) { V.near.add(q.id); near.push({ id: q.id, name: q.name, k: q.k }); } else V.near.delete(q.id);
       }
     } else V.near.clear();
-    return { ok: vOK(), on: V.on, mic: V.mic, talk: V.talk, speaking: V.speaking, level: Math.round(V.level * 100) / 100, speaker: V.speaker, mute: V.mute && V.speaker !== 0, dj: V.dj, muted: vMuted(), me: P.id, peers, near, pv: V.pv.id ? { id: V.pv.id, name: vPvName(V.pv.id), st: V.pv.st } : null };
+    return { ok: vOK(), on: V.on, mic: V.mic, talk: V.talk, speaking: V.speaking, level: Math.round(V.level * 100) / 100, speaker: V.speaker, djId: V.djId, djMe: V.djId !== 0 && V.djId === P.id, mute: V.mute && V.speaker !== 0, dj: V.dj, muted: vMuted(), me: P.id, peers, near, pv: V.pv.id ? { id: V.pv.id, name: vPvName(V.pv.id), st: V.pv.st } : null };
   }
   function vEmit(force) {
     const i = vInfo(), sig = [i.ok, i.on, i.mic, i.talk, i.speaking, i.speaker, i.mute, i.dj, i.muted, (i.pv ? i.pv.id + i.pv.st : ''), i.peers.map(p => p.id + ':' + p.state + ':' + (p.speaking ? 1 : 0)).join(',') + '/' + i.near.map(p => p.id).join(',')].join('|');
@@ -2306,14 +2306,14 @@ function createViewer(container, cfg0, loader) {
   function vWelcome(m) {
     V.ok = m.voice === true;
     V.ice = Array.isArray(m.ice) ? m.ice.filter(u => typeof u === 'string' && /^stuns?:/.test(u)).slice(0, 4) : [];
-    V.speaker = Number.isInteger(m.speaker) ? m.speaker : 0; V.mute = m.mute === true && V.speaker !== 0; vTrack();
+    V.speaker = Number.isInteger(m.speaker) ? m.speaker : 0; V.djId = Number.isInteger(m.dj) ? m.dj : 0; V.mute = m.mute === true && (V.speaker !== 0 || V.djId !== 0); vTrack();
     V.t1 = 0; vEmit(true);
   }
-  function vPeerGone(id) { if (V.pv.id === id) vPvEnd(false, V.pv.st === 'on' ? 'ended' : 'cancel', 'gone'); vClose(id, false); V.hi.delete(id); V.hiSent.delete(id); V.fail.delete(id); V.near.delete(id); if (V.speaker === id) { V.speaker = 0; V.mute = false; vTrack(); } }
+  function vPeerGone(id) { if (V.pv.id === id) vPvEnd(false, V.pv.st === 'on' ? 'ended' : 'cancel', 'gone'); vClose(id, false); V.hi.delete(id); V.hiSent.delete(id); V.fail.delete(id); V.near.delete(id); if (V.speaker === id) { V.speaker = 0; V.mute = false; vTrack(); } if (V.djId === id) { V.djId = 0; vEmit(true); } }
   function vReset() {      // la connexion de presence est perdue : plus de lien, plus d'orateur ; le micro reste pris, la voix repart au prochain welcome
     vPvEnd(false, 'ended', 'conn');
     for (const id of [...V.links.keys()]) vClose(id, false);
-    V.hi.clear(); V.hiSent.clear(); V.fail.clear(); V.speaker = 0; V.mute = false; V.dj = false; if (onLive) onLive([]); V.ok = false; vTrack(); vEmit(true);
+    V.hi.clear(); V.hiSent.clear(); V.fail.clear(); V.speaker = 0; V.djId = 0; V.mute = false; V.dj = false; if (onLive) onLive([]); V.ok = false; vTrack(); vEmit(true);
   }
   async function vStart(mic) {
     if (V.on) return { ok: true, mic: V.mic };
@@ -2455,13 +2455,15 @@ function createViewer(container, cfg0, loader) {
     else if (m.t === 'rtc') vRtc(m);
     else if (m.t === 'rtcerr') { if (m.why === 'off') { V.ok = false; vEmit(true); } else if (m.why === 'gone' && Number.isInteger(m.to)) vClose(m.to, false); }
     else if (m.t === 'live') { V.dj = m.on === true; if (onLive) onLive(V.dj && Array.isArray(m.urls) ? m.urls.filter(u => typeof u === 'string').slice(0, 8) : []); vTrack(); V.t1 = 0; vEmit(true); }   // 1.13.21 : DJ en direct dans ma zone radio (voir liveSet)
-    else if (m.t === 'speaker') { V.speaker = Number.isInteger(m.id) ? m.id : 0; V.mute = m.mute === true && V.speaker !== 0; if (V.speaker) vPvEnd(true, V.pv.st === 'on' ? 'ended' : 'cancel', 'speaker'); vTrack(); for (const l of V.links.values()) vMix(l); V.t1 = 0; vEmit(true); }
+    else if (m.t === 'speaker') { V.speaker = Number.isInteger(m.id) ? m.id : 0; V.mute = m.mute === true && (V.speaker !== 0 || V.djId !== 0); if (V.speaker) vPvEnd(true, V.pv.st === 'on' ? 'ended' : 'cancel', 'speaker'); vTrack(); for (const l of V.links.values()) vMix(l); V.t1 = 0; vEmit(true); }
     else if (m.t === 'mod') {   // 1.13.24 : moderation depuis la page : etat du salon (visiteurs, bannissements)
       if (onMod) onMod({ peers: (Array.isArray(m.peers) ? m.peers : []).slice(0, 200).filter(q => q && Number.isInteger(q.id)).map(q => ({ id: q.id, name: cleanName(q.name), spectator: q.spectator === true })),
         bans: (Array.isArray(m.bans) ? m.bans : []).slice(0, 200).filter(b => b && Number.isFinite(b.at)).map(b => ({ at: b.at, name: String(b.name || '').slice(0, 40), until: Number.isFinite(b.until) ? b.until : 0, reason: String(b.reason || '').slice(0, 100) })) });
     }
     else if (m.t === 'moderr') { if (onModErr) onModErr({ why: String(m.why || '').slice(0, 12) }); }
     else if (m.t === 'speakererr') { if (onVoiceErr) onVoiceErr({ why: String(m.why || '').slice(0, 12) }); }
+     else if (m.t === 'dj') { V.djId = Number.isInteger(m.id) ? m.id : 0; vEmit(true); }
+     else if (m.t === 'djerr') { if (onVoiceErr) onVoiceErr({ why: String(m.why || '').slice(0, 12) }); }
     else if (m.t === 'history') {   // v37 : page plus ancienne de l'historique du salon (réponse à requestHistory)
       if (onHistory && cfg.chat !== false) onHistory({ more: m.more === true, msgs: (Array.isArray(m.msgs) ? m.msgs : []).slice(0, 100).map(h => ({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, 200), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined })) });
     }
@@ -4499,6 +4501,8 @@ function createViewer(container, cfg0, loader) {
       P.ws.send(JSON.stringify(m)); return true;
     },
     voiceSpeakerOff(key) { if (!vOK()) return false; const m = { t: 'speaker', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
+     voiceDJ(key, to) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', key: String(key || '').slice(0, 40) }; if (Number.isInteger(to)) m.to = to; P.ws.send(JSON.stringify(m)); return true; },
+     voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; P.ws.send(JSON.stringify({ t: 'speaker', key: String(key || '').slice(0, 40), mute: on !== false })); return true; },   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
     set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)

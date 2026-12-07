@@ -327,7 +327,7 @@ __I18N__
 <div id="presence" hidden><span data-i18n="page.presence.label">Pseudo : </span><input id="presenceName" maxlength="24" placeholder="Visiteur" data-i18n-ph="page.visitor"><div id="presenceStatus"></div></div>
 <a id="credit" href="https://github.com/Klaatou/Web_3d" target="_blank" rel="noopener" data-i18n-aria="common.credit.tip"><img src="__CREDIT_ICON__" alt="" width="32" height="32"><span id="creditTip" role="tooltip" data-i18n="common.credit.tip">Réalisé avec Web_3d : voir le projet sur GitHub</span></a>
 <div id="dock"><div id="hudL"><div id="walkHint" hidden><button type="button" id="helpHead" class="fold" aria-expanded="true">▾ Aide</button><div id="helpBody"></div></div><div id="stateInfo" hidden><button type="button" id="stateHead" class="fold" aria-expanded="true">▾ État</button><div id="stateBody"></div></div><div id="spawnInfo" hidden><button type="button" id="spawnHead" class="fold" aria-expanded="true">▾ Arrivées</button><div id="spawnBody"></div></div><div id="soundInfo" hidden><button type="button" id="soundHead" class="fold" aria-expanded="true">&#9662; Son</button><div id="soundBody"></div></div></div>
-<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button></div></div>
+<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button></div></div>
 <script type="application/json" id="cfg">__CONFIG__</script>
 <script type="application/octet-stream" id="glb">__GLB_B64__</script>
 <script type="module">
@@ -2671,7 +2671,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   const vkGet = () => { try { return localStorage.getItem(vkSlot) || ''; } catch (e) { return ''; } };
   const vkSet = v => { try { if (v) localStorage.setItem(vkSlot, v); else localStorage.removeItem(vkSlot); localStorage.removeItem('web3d.vkey'); } catch (e) {} };
   const vMake = (title = tr('page.vc.title'), closeTip = tr('page.vc.close')) => {
-    const w = document.createElement('div'); w.className = 'mpWin vcWin'; w.hidden = true; w.setAttribute('role', 'dialog'); w.style.right = '16px'; w.style.top = '90px';
+    const w = document.createElement('div'); w.className = 'mpWin vcWin'; w.hidden = true; w.setAttribute('role', 'dialog'); w.style.right = '16px'; w.style.top = '90px'; try { const _s = JSON.parse(localStorage.getItem('glb2html_win_' + title) || 'null'); if (_s && _s.left) { w.style.left = _s.left; w.style.top = _s.top; w.style.right = 'auto'; if (_s.width) w.style.width = _s.width; if (_s.height) w.style.height = _s.height; } } catch (e) {}
     const hd = document.createElement('div'); hd.className = 'mpHead';
     const tt = document.createElement('span'); tt.className = 'mpTitle'; tt.textContent = title;
     const hb = (txt, tip, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tip; b.setAttribute('aria-label', tip); b.onclick = f; return b; };
@@ -2681,7 +2681,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     let dx = 0, dy = 0, drag = false;
     hd.onpointerdown = e => { if (e.target.closest('button')) return; const r = w.getBoundingClientRect(); dx = e.clientX - r.left; dy = e.clientY - r.top; drag = true; w.style.right = 'auto'; try { hd.setPointerCapture(e.pointerId); } catch (x) {} };
     hd.onpointermove = e => { if (drag) { w.style.left = Math.max(0, Math.min(innerWidth - 60, e.clientX - dx)) + 'px'; w.style.top = Math.max(0, Math.min(innerHeight - 30, e.clientY - dy)) + 'px'; } };
-    hd.onpointerup = hd.onpointercancel = () => { drag = false; };
+    hd.onpointerup = hd.onpointercancel = () => { drag = false; try { const _r = w.getBoundingClientRect(); localStorage.setItem('glb2html_win_' + title, JSON.stringify({ left: w.style.left, top: w.style.top, width: Math.round(_r.width) + 'px', height: Math.round(_r.height) + 'px' })); } catch (e) {} };
     w.addEventListener('keydown', e => { const n = e.target && e.target.tagName; if (e.code === 'KeyX' && !(n === 'INPUT' && !['checkbox', 'range', 'button'].includes(e.target.type)) && n !== 'TEXTAREA' && n !== 'SELECT') return; e.stopPropagation(); });      // 1.13.27 : la touche X traverse la fenetre quand le focus n'est pas dans un champ de texte
     return { w, bd };
   };
@@ -2811,14 +2811,14 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!djOpen) return;
     const box = el('div', ''); bd.append(box);
     if (withKey) { const kin = vKin(); if (document.activeElement !== kin) kin.value = vkGet(); box.append(kin); }
-    djBlock(box, false); lightBlock(box, false); radioCutBlock(box, false);
+    if (viewer.voiceInfo().djId === viewer.voiceInfo().me || !!vkGet()) { djBlock(box, false); lightBlock(box, false); radioCutBlock(box, false); } // 1.15.39o : partie DJ dans Voix seulement si DJ ou createur (cle memorisee)
     // 1.15.37 : DJ peut aussi couper les micros du public, comme l'orateur (meme cle salon, meme action)
     { const vi = viewer.voiceInfo(); const mRow = el('div', '', 'vcRow'); mRow.append(btn(tr(vi.mute ? 'page.vc.mute.unbox' : 'page.vc.mute.box'), () => { const k = (vKin().value.trim() || vkGet()); vkSet(k); if (!k) { toast(tr('page.vc.live.err.nokey')); return; } if (!viewer.voiceMute(k, !vi.mute)) toast(tr('page.vc.err.off')); }, tr('page.vc.mute.box.tip'))); box.append(mRow); }
   };
   // 1.14.15 : « Playlist live » (DJ) : une ligne par zone musique avec un live (cle live) ou une attente a la demande du DJ (sync "dj") ; meme cle de salon que le mode orateur
   const djUrl = new Map();
   const djMeasure = url => new Promise(res => { const m = new Audio(); m.preload = 'metadata'; let fin = false; const done = v => { if (fin) return; fin = true; m.removeAttribute('src'); m.load(); res(v); }; m.onloadedmetadata = () => done(isFinite(m.duration) && m.duration > 0 ? m.duration : 0); m.onerror = () => done(0); setTimeout(() => done(0), 15000); m.src = url; });
-  const djZones = () => viewer.getZones().filter(z => z.type === 'audio' && (z.live || z.sync === 'dj'));
+  const djZones = () => viewer.getZones().filter(z => (z.type === 'audio' && (z.live || z.sync === 'dj')) || z.type === 'pl');
   const djStart = async (z, key, list) => {
     if (!key) { toast(tr('page.vc.live.err.nokey')); return; }
     if (list === 'perm') { if (!viewer.syncCmd(z.id, 'perm', 'start', key)) toast(tr('page.vc.live.err.off')); return; }
@@ -2857,7 +2857,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   };
   CTL.vcDraw = () => vDraw();
   let vVolNow = 1;
-  vb.onclick = () => { if (!vw) vw = vMake(); vw.w.hidden = !vw.w.hidden; if (!vw.w.hidden) { vSig = ''; vDraw(); } };
+  vb.onclick = () => { if (!vw) vw = vMake(); vw.w.hidden = !vw.w.hidden; if (!vw.w.hidden) { if (typeof djw !== 'undefined' && djw) djw.w.hidden = true; vSig = ''; vDraw(); } };
   viewer.onVoice = () => {
     const i = viewer.voiceInfo(); vb.classList.toggle('on', viewer.voiceOn); vb.classList.toggle('talk', viewer.voiceOn && !!i.talk && !i.muted); vDraw();   // 1.14.29 : micro ouvert (touche X ou continu, et pas coupe par un orateur ou un DJ) : bouton rouge avec un point
     MUSIC.duck(!!(i.speaker && (i.speaker === i.me ? i.speaking : (i.peers.find(p => p.id === i.speaker) || {}).speaking)));   // 1.14.15 : l'orateur parle : la musique descend a 30 %
@@ -2883,7 +2883,41 @@ if (C.presenceUrl && C.walk && C.chat) {
   addEventListener('keydown', e => { if (e.code === 'KeyX' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && viewer.voiceOn && viewer.voiceInfo().mic) { vTalkKey = true; if (viewer.voiceInfo().muted) toast(tr(viewer.voiceInfo().dj ? 'page.vc.dj' : 'page.vc.muted')); vOpenMic = false; viewer.voiceTalk(true); vDraw(); } });      // 1.13.27 : X decoche « Micro ouvert en continu » : on parle tant qu'elle est tenue
   addEventListener('keyup', e => { if (e.code === 'KeyX' && vTalkKey) { vTalkKey = false; if (!vOpenMic) viewer.voiceTalk(false); vDraw(); } });
   addEventListener('blur', () => { if (vTalkKey) { vTalkKey = false; if (!vOpenMic) viewer.voiceTalk(false); } });
-  // 1.13.24 : fenetre « Moderation » pour les createurs : eject / bannissement du salon avec la cle du salon (la meme que le journal des visites et le mode orateur) ;
+     // 1.15.39m : fenetre DJ a part, repliable. Meme DJ que Voix (pas de suppression), bascule : ouvrir DJ ferme Voix, ouvrir Voix ferme DJ.
+   const djb = document.getElementById('djBtn');
+   let djw = null, djSig = '';
+   const djDraw = () => {
+     if (!djw || djw.w.hidden) return; if (!(viewer.voiceInfo().djId === viewer.voiceInfo().me || !!vkGet())) { djw.w.hidden = true; return; } // 1.15.39o : fenetre DJ seulement si DJ ou createur
+     const i = viewer.voiceInfo(), bd = djw.bd;
+     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;
+     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, pr.map(p => [p.id, p.name, p.visible])]);
+     if (sig === djSig && bd.firstChild) return;
+     djSig = sig; bd.textContent = '';
+     const djP = i.djId ? (i.djId === i.me ? null : pr.find(p => p.id === i.djId)) : null;
+     bd.append(el('div', i.djId ? (i.djId === i.me ? tr('page.dj.me') : tr('page.dj.now', djP ? djP.name : '?')) : tr('page.dj.none'), 'vcTip'));
+     if (i.djId === i.me) bd.append(el('div', tr('page.dj.valid'), 'vcTip'));
+     const kin = vKin(); if (document.activeElement !== kin) kin.value = vkGet();
+     const r2 = el('div', '', 'vcRow');
+     r2.append(btn(tr('page.dj.me.btn'), () => { vkSet(kin.value.trim()); if (!viewer.voiceDJ(kin.value.trim())) toast(tr('page.dj.err.off')); }, tr('page.dj.me.tip')), btn(tr('page.dj.end'), () => { if (!viewer.voiceDJOff(kin.value.trim())) toast(tr('page.dj.err.off')); }, tr('page.dj.end.tip')));
+     bd.append(kin, r2);
+     if (i.djId === i.me) {
+       const mu = el('input'); mu.type = 'checkbox'; mu.checked = i.mute;
+       const ml = el('label'); ml.title = tr('page.dj.mute.box.tip'); ml.append(mu, document.createTextNode(' ' + tr('page.dj.mute.box')));
+       mu.onchange = () => { vkSet(kin.value.trim()); if (!viewer.voiceMute(kin.value.trim() || '', mu.checked)) toast(tr('page.dj.err.off')); };
+       bd.append(ml);
+       if (i.mute) bd.append(el('div', tr('page.dj.mute.on'), 'vcTip'));
+     }
+     const others = viewer.getPresence().peers.filter(p => p.visible !== false);
+     for (const p of others) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name), btn(tr('page.dj.give'), () => { vkSet(kin.value.trim()); if (!viewer.voiceDJ(kin.value.trim(), p.id)) toast(tr('page.dj.err.off')); }, tr('page.dj.give.tip', p.name))); bd.append(r); }
+     lightBlock(bd, false); radioCutBlock(bd, false);
+     if (djZones().length) { bd.append(el('h4', tr('page.dj.pl.title'))); djBlock(bd, false); }
+     else bd.append(el('div', tr('page.dj.pl.none'), 'vcTip'));
+   };
+   CTL.djDraw = () => djDraw();
+   djb.onclick = () => { if (!djw) djw = vMake(tr('page.dj.title'), tr('page.dj.close')); djw.w.hidden = !djw.w.hidden; if (!djw.w.hidden) { if (typeof vw !== 'undefined' && vw) vw.w.hidden = true; djSig = ''; djDraw(); } };
+   viewer.onVoice = (() => { const prev = viewer.onVoice; return () => { if (prev) prev(); djDraw(); }; })();
+   setInterval(() => { djb.hidden = !(viewer.voiceInfo().djId === viewer.voiceInfo().me || !!vkGet()); djDraw(); }, 1000); // 1.15.39o : bouton DJ seulement si DJ ou createur
+// 1.13.24 : fenetre « Moderation » pour les createurs : eject / bannissement du salon avec la cle du salon (la meme que le journal des visites et le mode orateur) ;
   // le bouton apparait quand l'adresse porte #mod ou qu'une cle est deja memorisee ; un bannissement pose ici ne vaut que pour ce salon
   const mb = document.getElementById('modBtn');
   let mww = null, mS = null, mOk = false, mPend = '', mKey = vkGet(), mMin = '60', mWhy = '', mSig = '', mKinEl = null;
