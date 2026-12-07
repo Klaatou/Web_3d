@@ -1655,6 +1655,18 @@ Réglages → « Forme de mon avatar » : une liste **masculin / féminin**, pui
 - **Protocole** : la forme est un **entier de 0 à 7** (type × 2 + variante : 0 et 1 quille, 2 et 3 humanoïde, 4 et 5 robot, 6 et 7 animal doux), **envoyé dans `hello` (champ `av`, seulement s'il n'est pas 0)** et, en cours de connexion, par `{"t":"av","av":N}` (au plus toutes les 300 ms côté page, la dernière valeur part toujours). `presence_server.py` accepte un entier de 0 à 7 ; toute autre valeur (hors bornes, flottant, texte, booléen, null, liste, objet) est **ignorée sans rien dire** (quille). Il ignore deux changements à moins de 0,2 s, ne diffuse rien pour un spectateur, met le visiteur à jour et diffuse `{"t":"av","id":…,"av":N}` aux autres ; `welcome` et `join` portent `av` seulement s'il n'est pas 0, donc un visiteur qui arrive ensuite voit la forme à jour. Compatible : un ancien client n'envoie rien (quille) ; un ancien serveur ou un ancien client ignore simplement le champ, et le visiteur apparaît en quille. **Relancer `presence_server.py`** (version 1.14.34 ou plus) pour que les autres visiteurs voient le choix.
 - **Essayé** : `tests/avatars_serveur.py` (vrai serveur : champ, valeurs invalides, cadence, spectateur, compatibilité) et `tests/avatars_page.py` (vraie page, Chromium sans tête : les 8 formes, hauteurs, couleur, nez, Réglages, vignettes, marche, ancien serveur). **Non essayé** : le rendu sur un poste sans accélération graphique (les essais utilisent le rendu logiciel de Chromium).
 
+### 7.70 Prendre / conduire un objet (1.15.16 a 1.15.32)
+
+En mode promenade, pres d'un objet de la region :
+
+- **U** : prendre / poser l'objet (porter). L'objet suit l'avatar, devant lui. Appuie de nouveau sur **U** pour le poser ou il est. L'objet reste ou il a ete pose, pour cette visite seulement : rien n'est enregistre.
+- **Molette** (en portant) : rapproche / eloigne l'objet porte.
+- **J** : conduire l'objet. L'avatar prend la place du centre de l'objet ; l'objet avance avec **Z / S** ou **haut / bas**, tourne avec **Q / D** ou **gauche / droite**.
+- **Y** : tourner l'objet, porte ou conduit, par pas de 90 degres au plus par appui, progressivement, pas un demi-tour brutal de 180 degres.
+- **Vol** (porte avec **U** ou conduit avec **J**) : **Page Haut** maintenu monte, **Page Bas** maintenu descend et pose. L'objet tangue dans le sens du deplacement : nez en bas en descente, nez en haut en montee, jusqu'a 30 degres, vitesse verticale 5 m/s (x2 avec **Maj**). A la pose, le nez revient droit.
+- **Aide** : **H** liste les lignes **U**, **J** et **Y**, en francais et en anglais.
+- **Essaye** : `tests/prendre_objet.py` (prendre) et `tests/conduire_objet.py` (conduire), tests de vol en **U** / **J**, **Y** par pas de 90 degres. **Non essaye** : un deplacement enregistre (voir VUE_ENSEMBLE.md, reste a faire).
+
 ## 8. Charger une région en tuiles dans la page (`glb2html.py --tiles`, v30)
 
 Une région de plusieurs centaines de Mo ou de plusieurs Go ne tient pas dans un navigateur : après `glb2tiles.py` (§ 4.1), la **coquille** charge seulement les tuiles proches de l'avatar et décharge les lointaines, et (v31) affiche au loin la **vue d'ensemble légère** `NOM.overview.glb` quand elle existe. Sans le champ `tiles` dans `NOM.config.json`, la page se comporte exactement comme avant (un seul `NOM.glb`).
@@ -2106,6 +2118,16 @@ Les créateurs éjectent et bannissent depuis la page (§ 7.68), sans passer par
 - **Journal** : lignes « bannissement » et « éjection » suivies de « (depuis la page, par …) », lignes « modération » (clé refusée, trop d'essais) ; la clé n'est jamais écrite.
 - **Essayé** : `tests/presence_mod.py` et `tests/mod_page.py`. **Non essayé** : Windows, Edge.
 
+### 10.31 Presence objets : `obj`, `objtake` / `objdrop` (1.15.30 a 1.15.32)
+
+Un objet deplace se voit par les autres promeneurs, un porteur a la fois :
+
+- **Position** : la page envoie la position de son objet porte ou conduit dans `obj`, comme `pos` pour l'avatar. Les autres pages deplacent l'objet.
+- **Prise** : `{t:'objtake', ...}`. Le serveur ne garde qu'un porteur par objet. Si un autre promeneur le tient deja, le serveur repond `{t:'objtakeerr', err:'already taken'}` : la page affiche « deja pris » et ne prend pas l'objet.
+- **Pose** : `{t:'objdrop', ...}` libere le verrou. Les autres promeneurs voient l'objet a l'endroit ou il a ete pose.
+- **Vieux serveur** (avant 1.15.30) : il ignore `obj`. L'objet bouge alors en local seulement, les autres ne le voient pas. Mets a jour le serveur (PROCEDURES.md § 6, etape 8).
+- **Essaye** : lots presence 1.15.30 a 1.15.32 : mouvement visible par un autre promeneur, message « deja pris ». **Non essaye** : un deplacement enregistre.
+
 ## 11. Référence des fichiers JSON (v43)
 
 La référence des fichiers JSON, champ par champ, est un document à part : `REFERENCE_JSON.md`. Elle couvre `NOM.config.json`, `NOM.zones.json`, `default.json`, `regions.json`, `NOM.tiles.json`, `NOM.reglages.json`, `disposition.json`, les fichiers du serveur de présence et les fichiers JSON d'une région modulaire. Les exemples, complets et valides, sont dans `docs/samples/`. **La numérotation 11.1 à 11.12 est conservée** : un renvoi « § 11.x » écrit dans ce manuel ou ailleurs désigne la section du même numéro de `REFERENCE_JSON.md`.
@@ -2177,6 +2199,14 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 ## 13. Annexe : ce que chaque version a apporté
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
+
+**Ajouts 1.15.16 a 1.15.32 (07/12/2026)**
+
+- Prendre / conduire un objet : **U** pour porter, **J** pour conduire, molette, fleches, **Y** par pas de 90 degres (§ 7.70)
+- Vol d'objet : **Page Haut** / **Page Bas**, tangage dans le sens du deplacement, jusqu'a 30 degres, 5 m/s (§ 7.70)
+- Aide **H** : lignes **U**, **J**, **Y**, francais et anglais (§ 7.70)
+- Avatar sans serveur : choix couleur et forme dans Reglages des que le mode promenade est actif, meme sans `presenceUrl` (§ 7.29)
+- Presence objets : `obj`, `objtake` / `objdrop`, un porteur, « deja pris » (§ 10.31)
 
 **Nouveautés de la v33 (22/10/2026)**
 

@@ -1655,6 +1655,18 @@ Settings → "My avatar's shape": a **male / female** list, then a **row of four
 - **Protocol**: the shape is an **integer from 0 to 7** (type × 2 + variant: 0 and 1 pin, 2 and 3 humanoid, 4 and 5 robot, 6 and 7 soft animal), **sent in `hello` (field `av`, only when it is not 0)** and, while connected, by `{"t":"av","av":N}` (at most every 300 ms on the page side, the last value is always sent). `presence_server.py` accepts an integer from 0 to 7; any other value (out of range, float, text, boolean, null, list, object) is **silently ignored** (pin). It ignores two changes less than 0.2 s apart, broadcasts nothing for a spectator, updates the visitor and broadcasts `{"t":"av","id":…,"av":N}` to the others; `welcome` and `join` carry `av` only when it is not 0, so a visitor arriving afterwards sees the up-to-date shape. Compatible: an old client sends nothing (pin); an old server or an old client simply ignores the field, and the visitor shows as a pin. **Restart `presence_server.py`** (version 1.14.34 or later) so that the other visitors see the choice.
 - **Tried**: `tests/avatars_serveur.py` (real server: field, invalid values, rate, spectator, compatibility) and `tests/avatars_page.py` (real page, headless Chromium: the 8 shapes, heights, colour, nose, Settings, thumbnails, walking, old server). **Not tried**: rendering on a computer without graphics acceleration (the tests use Chromium's software rendering).
 
+### 7.70 Take / drive an object (1.15.16 to 1.15.32)
+
+In walk mode, near an object of the region:
+
+- **U**: take / drop the object (carry). The object follows the avatar, in front of it. Press **U** again to drop it where it is. The object stays where it was dropped, for this visit only: nothing is saved.
+- **Wheel** (while carrying): moves the carried object closer / farther.
+- **J**: drive the object. The avatar takes the place of the centre of the object; the object moves with **W / S** or **up / down**, turns with **A / D** or **left / right**.
+- **Y**: turn the object, carried or driven, in steps of 90 degrees at most per press, progressively, not a sudden 180 degrees.
+- **Flight** (carried with **U** or driven with **J**): held **Page Up** climbs, held **Page Down** descends and lands. The object pitches in the direction of travel: nose down on descent, nose up on climb, up to 30 degrees, vertical speed 5 m/s (x2 with **Shift**). On landing, the nose goes back straight.
+- **Help**: **H** lists the **U**, **J** and **Y** lines, in French and in English.
+- **Tried**: `tests/prendre_objet.py` (take) and `tests/conduire_objet.py` (drive), flight tests for **U** / **J**, **Y** in 90-degree steps. **Not tried**: a saved displacement (see OVERVIEW.md, what is left to do).
+
 ## 8. Load a tiled region in the page (`glb2html.py --tiles`, v30)
 
 A region of several hundred MB or several GB does not fit in a browser: after `glb2tiles.py` (§ 4.1), the **shell** loads only the tiles close to the avatar and unloads the distant ones, and (v31) shows in the distance the **light overview** `NOM.overview.glb` when it exists. Without the `tiles` field in `NOM.config.json`, the page behaves exactly as before (a single `NOM.glb`).
@@ -2106,6 +2118,16 @@ Creators kick and ban from the page (§ 7.68), without going through the host's 
 - **Log**: "ban" and "kick" lines followed by "(from the page, by …)", "moderation" lines (key refused, too many attempts); the key is never written.
 - **Tried**: `tests/presence_mod.py` and `tests/mod_page.py`. **Not tried**: Windows, Edge.
 
+### 10.31 Object presence: `obj`, `objtake` / `objdrop` (1.15.30 to 1.15.32)
+
+A moved object is seen by the other walkers, one holder at a time:
+
+- **Position**: the page sends the position of its carried or driven object in `obj`, like `pos` for the avatar. The other pages move the object.
+- **Take**: `{t:'objtake', ...}`. The server keeps one holder per object. If another walker already holds it, the server answers `{t:'objtakeerr', err:'already taken'}`: the page shows "already taken" and does not take the object.
+- **Drop**: `{t:'objdrop', ...}` frees the hold. The other walkers see the object at the dropped position.
+- **Old server** (before 1.15.30): it ignores `obj`. The object then moves locally only, the others do not see it. Update the server (PROCEDURES.md § 6, step 8).
+- **Tried**: presence lots 1.15.30 to 1.15.32: movement visible by another walker, "already taken" message. **Not tried**: a saved displacement.
+
 ## 11. JSON file reference (v43)
 
 The reference of the JSON files, field by field, is a separate document: `REFERENCE_JSON.md`. It covers `NOM.config.json`, `NOM.zones.json`, `default.json`, `regions.json`, `NOM.tiles.json`, `NOM.reglages.json`, `disposition.json`, the presence server files and the JSON files of a modular region. The samples, complete and valid, are in `docs/samples/`. **The numbering 11.1 to 11.12 is kept**: a "§ 11.x" reference written in this manual or elsewhere points to the section with the same number of `REFERENCE_JSON.md`.
@@ -2177,6 +2199,14 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 ## 13. Appendix: what each version brought
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
+
+**Additions 1.15.16 to 1.15.32 (07/12/2026)**
+
+- Take / drive an object: **U** to carry, **J** to drive, wheel, arrows, **Y** in 90-degree steps (§ 7.70)
+- Object flight: **Page Up** / **Page Down**, pitch in the direction of travel, up to 30 degrees, 5 m/s (§ 7.70)
+- Help **H**: **U**, **J**, **Y** lines, French and English (§ 7.70)
+- Avatar without server: colour and shape choice in Settings as soon as walk mode is on, even without `presenceUrl` (§ 7.29)
+- Object presence: `obj`, `objtake` / `objdrop`, one holder, "already taken" (§ 10.31)
 
 **New in v33 (22/10/2026)**
 

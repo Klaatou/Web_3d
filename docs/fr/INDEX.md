@@ -36,6 +36,8 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | fixer le titre de l'onglet, renommer une région en tuiles | `PROCEDURES_SIMPLES.md` § 2 et § 3 |
 | publier, mettre à jour la démo en ligne | `GUIDE.md` § 4 ; `PROCEDURES_SIMPLES.md` § 7 |
 | savoir ce que le visiteur peut faire (touches, vol, chat) | `MANUEL.md` § 7 ; `PROCEDURES.md` § 10 |
+| prendre / conduire un objet (U, J, molette, Y, vol) | `MANUEL.md` § 7.70 ; `PROCEDURES.md` § 10 |
+| voir un objet deplace, deja pris | `MANUEL.md` § 10.31 |
 | relier plusieurs régions par une carte des mondes | `MANUEL.md` § 9 ; `PROCEDURES.md` § 7 ; `PROCEDURES_SIMPLES.md` § 4 |
 | comprendre pourquoi la carte n'affiche pas les pseudos | `MANUEL.md` § 9.22 ; `PROCEDURES.md` § 7 ; `PROCEDURES_SIMPLES.md` § 4 |
 | ouvrir les outils dans une fenêtre, créer des raccourcis sur le bureau | `MANUEL.md` § 3.9 ; `PROCEDURES_SIMPLES.md` § 11 |
