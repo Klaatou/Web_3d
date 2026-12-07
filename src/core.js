@@ -2127,7 +2127,15 @@ function createViewer(container, cfg0, loader) {
   function syGet(zone, list) { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'sync', zone: String(zone).slice(0, 64), list, op: 'get', c: Date.now() })); }
   function syCmd(zone, list, op, key, extra) { if (!(P.ws && P.ws.readyState === 1 && P.id) || typeof key !== 'string' || !key || !['start', 'stop', 'pause', 'resume'].includes(op) || (list !== 'perm' && list !== 'live')) return false; P.ws.send(JSON.stringify(Object.assign({ t: 'sync', zone: String(zone).slice(0, 64), list, op, key }, extra && typeof extra === 'object' ? { len: extra.len, url: extra.url } : {}))); return true; }   // 1.14.15 : ordres du DJ (cle du salon) : start (url, len), stop, pause, resume
   function syMode() { return P.ws && P.ws.readyState === 1 && P.id ? 'on' : (cfg.presenceUrl && !P.stopped && P.state !== 'refused' && P.state !== 'full' && (P.state === 'connecting' || P.state === 'off' || (P.state === 'error' && P.retry < 3)) ? 'wait' : 'off'); }
-  function clearPeers() { for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); }
+  // 1.15.34 : projecteurs par le DJ (message light) : LIGHT.off = zones eteintes (absent = allume, defaut) ; le balayage reste sur l'horloge serveur (1.15.33), eteint puis rallume, le projecteur rejoint le balayage commun sans repartir du debut.
+  const LIGHT = { off: new Set() };
+  let onLight = null, onLightErr = null;
+  function lightEmit(z) { if (onLight) onLight(z, LIGHT.off.has(z) ? { off: true } : null); }
+  function lightReset() { const old = [...LIGHT.off]; LIGHT.off.clear(); for (const z of old) lightEmit(z); }
+  function lightWelcome(m) { LIGHT.off.clear(); for (const e of (Array.isArray(m.light) ? m.light : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) LIGHT.off.add(e.zone); for (const z of [...LIGHT.off]) lightEmit(z); lightLast = 0; dirty = true; }
+  function lightMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) LIGHT.off.add(m.zone); else LIGHT.off.delete(m.zone); lightLast = 0; dirty = true; lightEmit(m.zone); }
+  function lightCmd(zone, op, key) { if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || !key)) return false; P.ws.send(JSON.stringify({ t: 'light', zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true; }
+  function clearPeers() { for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); lightReset(); }
   // ===== 1.13.15 : voix. WebRTC de navigateur a navigateur : l'audio ne passe PAS par le serveur de presence, qui ne fait que relayer la signalisation (messages 'rtc' {to, d}).
   // d.k : 'hi' (ma voix est active), 'bye' (je coupe ma voix), 'o' offre, 'a' reponse, 'c' candidat ICE, 'x' (je ferme ce lien). Un lien par visiteur proche (au plus VOICE_MAX, a moins de
   // VOICE_RANGE m ; il se ferme au-dela de VOICE_DROP), le plus petit identifiant fait l'offre. Son spatialise (PannerNode). Mode orateur : sa voix est entendue de tout le salon,
@@ -2408,7 +2416,7 @@ function createViewer(container, cfg0, loader) {
   function presenceMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'welcome') {
-      P.id = m.id; P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m);
+      P.id = m.id; P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m);
       P.serverColor = Number.isInteger(m.color) && m.color >= 0 && m.color <= 0xFFFFFF ? m.color : null;
       if (m.name) setMyName(m.name);
       if (m.role === 'spectator' && walking && P.ws) P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.name }));
@@ -2432,6 +2440,8 @@ function createViewer(container, cfg0, loader) {
     else if (m.t === 'dmerr') { if (onDMErr) onDMErr({ to: m.to, why: String(m.why || '').slice(0, 12) }); }
     else if (m.t === 'sync') syMsg(m);
     else if (m.t === 'syncerr') { if (onSyncErr) onSyncErr({ zone: String(m.zone || '').slice(0, 64), why: String(m.why || '').slice(0, 12) }); }   // 1.14.14 : playlist commune
+    else if (m.t === 'light') lightMsg(m);
+    else if (m.t === 'lighterr') { if (onLightErr) onLightErr({ zone: String(m.zone || '').slice(0, 64), why: String(m.why || '').slice(0, 12) }); }   // 1.15.34 : projecteurs par le DJ
     else if (m.t === 'rtc') vRtc(m);
     else if (m.t === 'rtcerr') { if (m.why === 'off') { V.ok = false; vEmit(true); } else if (m.why === 'gone' && Number.isInteger(m.to)) vClose(m.to, false); }
     else if (m.t === 'live') { V.dj = m.on === true; if (onLive) onLive(V.dj && Array.isArray(m.urls) ? m.urls.filter(u => typeof u === 'string').slice(0, 8) : []); vTrack(); V.t1 = 0; vEmit(true); }   // 1.13.21 : DJ en direct dans ma zone radio (voir liveSet)
@@ -3688,7 +3698,9 @@ function createViewer(container, cfg0, loader) {
     }
     lightLast = 0; dirty = true;
   }
-  // 1.15.13 : point vise d'un projecteur a l'instant tMs (millisecondes, horloge Date.now() : tous les visiteurs voient le meme balayage) ; sans balayage : le point vise fixe, ou 1 m sous la source
+  // 1.15.33 : heure du balayage : heure du serveur de presence (SY, deja estimee pour la playlist commune) si connecte, sinon Date.now(). Tous les visiteurs connectes voient le meme point vise au meme instant, sans l'ecart de leurs horloges.
+  function lightNowMs() { const s = syNow(); return s !== null ? s * 1000 : Date.now(); }
+  // 1.15.13 : point vise d'un projecteur a l'instant tMs (millisecondes, horloge serveur si presence, sinon Date.now() : tous les visiteurs voient le meme balayage) ; sans balayage : le point vise fixe, ou 1 m sous la source
   function lightAimAt(z, tMs) {
     const w = lightSweep.get(z.id);
     if (!w) return z.laim || [z.x, z.y - 1, z.z];
@@ -3706,14 +3718,14 @@ function createViewer(container, cfg0, loader) {
   function sweepTick(now) {
     if (!lightSweep.size || zoneEditor || now - sweepLast < 33) return;
     sweepLast = now;
-    const t = Date.now(), ref = walking ? W.pos : camera.position;
+    const t = lightNowMs(), ref = walking ? W.pos : camera.position;
     for (const p of lightPool) {
       if (!p.zid || p.l.intensity === 0) continue;
       const z = lightZones.find(q => q.id === p.zid); if (!z || !lightSweep.has(z.id)) continue;
       const ai = lightAimAt(z, t); p.l.target.position.set(ai[0], ai[1], ai[2]); p.l.target.updateMatrixWorld(); dirty = true;
     }
     if (lightBodyOn) for (const b of lightBodies) {
-      const z = b.userData.lightZone; if (!z || !lightSweep.has(z.id) || !b.visible || Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) > zoneInfoDist()) continue;
+      const z = b.userData.lightZone; if (!z || !lightSweep.has(z.id) || LIGHT.off.has(z.id) || !b.visible || Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) > zoneInfoDist()) continue;   // 1.15.34 : corps d'un projecteur eteint : fige
       const ai = lightAimAt(z, t), dx = ai[0] - z.x, dy = ai[1] - z.y, dz = ai[2] - z.z, dd = Math.hypot(dx, dy, dz) || 1;
       b.quaternion.setFromUnitVectors(AIM_DOWN, new THREE.Vector3(dx / dd, dy / dd, dz / dd)); dirty = true;
     }
@@ -3722,14 +3734,14 @@ function createViewer(container, cfg0, loader) {
     if (!lightPool.length || now - lightLast < 250) return;
     lightLast = now;
     const ref = walking ? W.pos : camera.position, off = cfg.spots === false;
-    const cand = lightZones.map(z => ({ z, d: Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) })).sort((a, b) => a.d - b.d);
+    const cand = lightZones.filter(z => !LIGHT.off.has(z.id)).map(z => ({ z, d: Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) })).sort((a, b) => a.d - b.d);   // 1.15.34 : un projecteur eteint libere sa place parmi les 4 plus proches
     lightPool.forEach((p, i) => {
       const z = off || !cand[i] ? null : cand[i].z, zid = z ? z.id : null;
       if (zid === p.zid && p.sig === (z ? JSON.stringify([z.x, z.y, z.z, z.lcol, z.lint, z.lrng, z.lang, z.lswp ? 1 : z.laim]) : '')) return;
       p.zid = zid; p.sig = z ? JSON.stringify([z.x, z.y, z.z, z.lcol, z.lint, z.lrng, z.lang, z.lswp ? 1 : z.laim]) : '';
       if (!z) { p.l.intensity = 0; dirty = true; return; }
       p.l.position.set(z.x, z.y, z.z);
-      const ai = lightAimAt(z, Date.now()); p.l.target.position.set(ai[0], ai[1], ai[2]);   // 1.15.13 : fixe ou, avec un balayage, le point du moment (ensuite suivi par sweepTick)
+      const ai = lightAimAt(z, lightNowMs()); p.l.target.position.set(ai[0], ai[1], ai[2]);   // 1.15.13 : fixe ou, avec un balayage, le point du moment (ensuite suivi par sweepTick)
       p.l.color.set(z.lcol || '#ffffff'); p.l.intensity = LIGHT_K * (z.lint === undefined ? 1 : z.lint);
       p.l.distance = z.lrng === undefined ? 20 : z.lrng; p.l.angle = (z.lang === undefined ? 35 : z.lang) * Math.PI / 180;
       p.l.target.updateMatrixWorld(); dirty = true;
@@ -3753,7 +3765,7 @@ function createViewer(container, cfg0, loader) {
       if (!link) { g.position.set(z.x, z.y, z.z); g.rotation.y = z.yaw; }
       if (z.type === 'light') {   // 1.15.8 : projecteur : rien a voir en promenade ; dans l'editeur de zones, un anneau et un nom (comme un modele)
         g.rotation.set(0, 0, 0);
-        const A0 = zoneEditor && z.lswp ? z.lswp[0] : lightAimAt(z, Date.now());   // 1.15.13 : point vise a montrer : dans l'editeur, le premier point du balayage
+        const A0 = zoneEditor && z.lswp ? z.lswp[0] : lightAimAt(z, lightNowMs());   // 1.15.13 : point vise a montrer : dans l'editeur, le premier point du balayage
         if (zoneEditor) {
           const rm = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.4, 24), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, fog: false }));
           rm.rotation.x = -Math.PI / 2; rm.position.y = 0.05; rm.userData.zone = z; g.add(rm); zoneAll.push(rm);
@@ -4413,7 +4425,7 @@ function createViewer(container, cfg0, loader) {
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
-    setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? Date.now() : t).slice() : null; },
+    setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
@@ -4479,7 +4491,7 @@ function createViewer(container, cfg0, loader) {
     voiceSpeakerOff(key) { if (!vOK()) return false; const m = { t: 'speaker', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; P.ws.send(JSON.stringify({ t: 'speaker', key: String(key || '').slice(0, 40), mute: on !== false })); return true; },   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); },   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {
