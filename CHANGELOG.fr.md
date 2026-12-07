@@ -6,6 +6,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 07/12/2026 : 1.15.32 - verrou objets : objtake / objdrop, deja pris
+- `presence_server.py` : `OBJ_HOLD` par salon `{ref: pid}` ; `objtake` : si libre, note le porteur et diffuse, sinon `objtakeerr` ; `objdrop` : seul le porteur libere ; `obj` ignore si tenu par un autre ; muet / deconnexion libere, salon vide efface.
+- Page (`src/core.js`, `src/template.html`, `src/i18n/fr.json`, `src/i18n/en.json`) : envoi `objtake` a la prise, `objdrop` a la pose ; refus local si deja tenu ; si un autre prend ou `objtakeerr`, pose forcee + message `page.carry.taken` : « Objet déjà pris par un autre visiteur ».
+
+### 07/12/2026 : 1.15.31 - presence objets, page : envoi / reception obj
+- `src/core.js` : `objSend` toutes les 90 ms si l'objet porte a bouge (> 0,004) ou apres 1 s ; envoi `{t:'obj', ref, p, q}` ; `objApply` : retrouve le noeud par `ref`, defait la fusion si besoin, pose en monde / local via le parent, ignore son propre objet.
+- Reception `obj` apres `pos`, envoi dans `presenceTick`.
+
+### 07/12/2026 : 1.15.30 - presence objets, serveur : relais obj
+- `presence_server.py` : relais `{t:'obj', ref, p, q}` comme `pos`, throttle 0,04 s, `obj_t` propre separe de `pos` ; validation `ref` <= 300, `p` 3 nombres, `q` 4 nombres ; diffusion sauf expediteur.
+- VM : `presence_server 1.15.32 (07/12/2026)`, empreinte `3597d898` (apres 1.15.32).
+
 ### 07/12/2026 : 1.15.29 - avatar sans serveur, correctifs tests
 - `src/template.html` : choix de la couleur et de la forme d'avatar dans Réglages dès que `C.walk` est vrai, même sans `C.presenceUrl` ; le lien personnel reste sous serveur.
 - Tests : après l'atterrissage on attend que le nez revienne droit (retour en douceur) ; le message de montée cite `Y` pour tourner et `V` pour la vue.

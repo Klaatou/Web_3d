@@ -475,6 +475,9 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 07/12/2026 |            | 1.15.27 | Lot 1.15.27 : Aide `H` : lignes `U`, `J`, `Y` pour le vol des objets, textes `fr` / `en`. |
 | 07/12/2026 |            | 1.15.28 | Lot 1.15.28 : Tests vol `U` / `J`, `Y` par pas de 90°. |
 | 07/12/2026 |            | 1.15.29 | Lot 1.15.29 : Avatar sans serveur : choix couleur et forme dans Réglages dès que `C.walk` est vrai, même sans `C.presenceUrl` ; correctifs tests. |
+| 07/12/2026 |            | 1.15.30 | Lot 1.15.30 : Présence objets, serveur : relais `obj` comme `pos`, throttle 0,04 s, `obj_t` séparé de `pos`. |
+| 07/12/2026 |            | 1.15.31 | Lot 1.15.31 : Présence objets, page : envoi de l'objet porté (90 ms, si bouge), réception et pose du noeud distant. |
+| 07/12/2026 |            | 1.15.32 | Lot 1.15.32 : Verrou objets : `objtake` / `objdrop`, « déjà pris », libération si muet / déconnexion. |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`

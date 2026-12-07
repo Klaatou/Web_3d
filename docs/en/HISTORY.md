@@ -475,6 +475,9 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 07/12/2026 |            | 1.15.27 | Lot 1.15.27 : Help `H` : `U`, `J`, `Y` lines for object flight, `fr` / `en` texts. |
 | 07/12/2026 |            | 1.15.28 | Lot 1.15.28 : Flight tests `U` / `J`, `Y` in 90° steps. |
 | 07/12/2026 |            | 1.15.29 | Lot 1.15.29 : Avatar without server : colour and shape choice in Settings as soon as `C.walk` is true, even without `C.presenceUrl` ; test fixes. |
+| 07/12/2026 |            | 1.15.30 | Lot 1.15.30 : Object presence, server : `obj` relay like `pos`, 0.04 s throttle, `obj_t` separate from `pos`. |
+| 07/12/2026 |            | 1.15.31 | Lot 1.15.31 : Object presence, page : send carried object (90 ms, if moved), receive and place distant node. |
+| 07/12/2026 |            | 1.15.32 | Lot 1.15.32 : Object lock : `objtake` / `objdrop`, « already held », release on idle / disconnect. |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`

@@ -6,6 +6,18 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 07/12/2026: 1.15.32 - object lock: objtake / objdrop, already held
+- `presence_server.py` : `OBJ_HOLD` per room `{ref: pid}` ; `objtake` : if free, records the holder and broadcasts, else `objtakeerr` ; `objdrop` : only the holder releases ; `obj` ignored if held by another ; idle / disconnect releases, empty room clears.
+- Page (`src/core.js`, `src/template.html`, `src/i18n/fr.json`, `src/i18n/en.json`) : sends `objtake` on take, `objdrop` on drop ; local refusal if already held ; if another takes or `objtakeerr`, forced drop + `page.carry.taken` message : « Object already held by another visitor ».
+
+### 07/12/2026: 1.15.31 - object presence, page: send / receive obj
+- `src/core.js` : `objSend` every 90 ms if the carried object moved (> 0.004) or after 1 s ; sends `{t:'obj', ref, p, q}` ; `objApply` : finds the node by `ref`, undoes the merge if needed, places in world / local via the parent, ignores its own object.
+- `obj` reception after `pos`, send in `presenceTick`.
+
+### 07/12/2026: 1.15.30 - object presence, server: obj relay
+- `presence_server.py` : `{t:'obj', ref, p, q}` relay like `pos`, 0.04 s throttle, own `obj_t` separate from `pos` ; validation `ref` <= 300, `p` 3 numbers, `q` 4 numbers ; broadcast except sender.
+- VM : `presence_server 1.15.32 (07/12/2026)`, fingerprint `3597d898` (after 1.15.32).
+
 ### 07/12/2026: 1.15.29 - avatar without server, test fixes
 - `src/template.html` : avatar color and shape choice in Settings as soon as `C.walk` is true, even without `C.presenceUrl` ; the personal link stays server-gated.
 - Tests : after landing we wait for the nose to come back straight (smooth return) ; the mount message cites `Y` to turn and `V` for the view.
