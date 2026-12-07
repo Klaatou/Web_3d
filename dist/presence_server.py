@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.14.34 (04/12/2026)"
-MARK = "663dabd1"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.15.32 (07/12/2026)"
+MARK = "3597d898"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -160,6 +160,7 @@ def i18n_add_common(ap):
 
 
 ROOMS: dict[str, dict[int, "Peer"]] = {}
+OBJ_HOLD: dict = {}      # 1.15.32 : salon -> {ref objet: pid du porteur} (verrou objtake / objdrop)
 HISTORY: dict[str, collections.deque] = {}
 HIST_N = 0              # numéro du dernier message enregistré (croissant, repris du fichier d'historique au démarrage)
 HIST_MEM = 20000        # messages gardés en mémoire par salon quand --history-file est actif (les plus anciens restent dans le fichier)
@@ -482,13 +483,14 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "obj_t")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
         self.spectator, self.uidh, self.room = spectator, uidh, room
         self.p, self.yaw, self.last, self.zone_t, self.color_t, self.hist_t, self.name_t = None, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         self.av, self.av_t = 0, 0.0      # 1.14.34 : type d'avatar (0 = quille)
+        self.obj_t = 0.0      # 1.15.30 : heure du dernier message obj (cadence propre, separee de pos)
         self.chat_times = []
         self.dm_times = []      # 1.12.29 : heures des derniers messages prives (cadence propre)
         self.rtc_times = []     # 1.13.14 : heures des derniers messages de signalisation de la voix (cadence propre)
@@ -1827,6 +1829,10 @@ async def idle_walker(peer, now):
     minutes = int((now - max(peer.last, peer.walk0 or peer.t0)) // 60)
     peer.idle = True
     peer.walk_mark(False)
+    held = OBJ_HOLD.get(peer.room, {})
+    for ref in [r for r, h in list(held.items()) if h == peer.id]:
+        held.pop(ref, None)
+        await broadcast(peer.room, {"t": "objdrop", "id": peer.id, "ref": ref}, exclude=peer)
     await broadcast(peer.room, {"t": "leave", "id": peer.id}, exclude=peer)
     log(_tr("py.presence.ev.walk"), peer.room, peer.who(), _tr("py.presence.idle_since", minutes))
 
@@ -2081,6 +2087,52 @@ async def handler(ws):
                     log(_tr("py.presence.ev.walk"), room, peer.who(), _tr("py.presence.idle_back"))
                     continue
                 await broadcast(room, {"t": "pos", "id": pid, "p": p, "yaw": peer.yaw}, exclude=peer)
+            elif t == "obj":
+                # 1.15.30 : presence objets : {t:'obj', ref, p:[x,y,z], q:[x,y,z,w]} : diffuse aux autres, comme pos
+                now = time.monotonic()
+                if now - peer.obj_t < 0.04:
+                    continue
+                ref = m.get("ref")
+                if not isinstance(ref, str) or not ref or len(ref) > 300:
+                    continue
+                held = OBJ_HOLD.get(room, {}).get(ref)
+                if held is not None and held != pid:
+                    continue
+                p = finite_list(m.get("p"), 3)
+                q = finite_list(m.get("q"), 4)
+                if p is None or q is None:
+                    continue
+                peer.obj_t = now
+                if peer.idle:
+                    peer.idle = False
+                    peer.walk_mark(True)
+                    await broadcast(room, dict(peer.public(), t="join"), exclude=peer)
+                    continue
+                await broadcast(room, {"t": "obj", "id": pid, "ref": ref, "p": p, "q": q}, exclude=peer)
+            elif t == "objtake":
+                # 1.15.32 : verrou : {t:'objtake', ref} : si libre, on note le porteur et on diffuse, sinon erreur taken
+                ref = m.get("ref")
+                if not isinstance(ref, str) or not ref or len(ref) > 300:
+                    continue
+                held = OBJ_HOLD.setdefault(room, {})
+                cur = held.get(ref)
+                if cur is not None and cur != pid:
+                    if cur in ROOMS.get(room, {}):
+                        await send_safe(ws, json.dumps({"t": "objtakeerr", "ref": ref, "why": "taken"}))
+                        continue
+                    held.pop(ref, None)
+                held[ref] = pid
+                await broadcast(room, {"t": "objtake", "id": pid, "ref": ref}, exclude=peer)
+            elif t == "objdrop":
+                # 1.15.32 : liberation : {t:'objdrop', ref} : seul le porteur libere
+                ref = m.get("ref")
+                if not isinstance(ref, str) or not ref or len(ref) > 300:
+                    continue
+                held = OBJ_HOLD.setdefault(room, {})
+                if held.get(ref) != pid:
+                    continue
+                held.pop(ref, None)
+                await broadcast(room, {"t": "objdrop", "id": pid, "ref": ref}, exclude=peer)
             elif t == "chat":
                 text = clean_text(m.get("text"), OPTS.max_chat)
                 if not text:
@@ -2237,6 +2289,10 @@ async def handler(ws):
             radio_leave(peer)
             live_leave(peer)      # 1.13.21
             ROOMS[room].pop(peer.id, None)
+            held = OBJ_HOLD.get(room, {})
+            for ref in [r for r, h in list(held.items()) if h == peer.id]:
+                held.pop(ref, None)
+                await broadcast(room, {"t": "objdrop", "id": peer.id, "ref": ref})
             await speaker_clear(room, peer.id)      # 1.13.14 : l'orateur part : plus d'orateur
             if not peer.spectator and not peer.idle:      # 1.10.37 : un muet a deja ete annonce parti
                 await broadcast(room, {"t": "leave", "id": peer.id})
@@ -2245,6 +2301,7 @@ async def handler(ws):
             visit_write(peer)
             if not ROOMS.get(room):      # 1.10.35 : deux deconnexions en meme temps (arret du serveur) : l'autre finally a pu supprimer le salon pendant le broadcast
                 ROOMS.pop(room, None)
+                OBJ_HOLD.pop(room, None)
                 if not OPTS.history_file:
                     HISTORY.pop(room, None)
         if counted and PER_IP.get(ipk):

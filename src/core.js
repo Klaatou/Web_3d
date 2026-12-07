@@ -2454,6 +2454,17 @@ function createViewer(container, cfg0, loader) {
         if (!q.g.visible) { q.g.position.set(q.tx, q.ty, q.tz); q.g.rotation.y = q.tyaw; q.g.visible = true; }
       }
     }
+    else if (m.t === 'obj') { objApply(m); }
+    else if (m.t === 'objtake') {
+      if (typeof m.ref === 'string' && m.ref) {
+        OBJ_HELD.set(m.ref, m.id);
+        if (OBJ_MINE === m.ref && CARRY.node) { carryDrop(true, true); if (onCarry) onCarry('taken', ''); }
+      }
+    }
+    else if (m.t === 'objdrop') { if (typeof m.ref === 'string') OBJ_HELD.delete(m.ref); }
+    else if (m.t === 'objtakeerr') {
+      if (typeof m.ref === 'string' && OBJ_MINE === m.ref && CARRY.node) { carryDrop(true, true); if (onCarry) onCarry('taken', ''); }
+    }
     else if (m.t === 'name') {
       const q = P.peers.get(m.id);
       if (q) { q.name = cleanName(m.name); const old = q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse); if (old) { q.g.remove(old); old.material.map.dispose(); old.material.dispose(); } const l = makeLabel(q.name); l.position.y = 2.1; q.g.add(l); }
@@ -2556,6 +2567,45 @@ function createViewer(container, cfg0, loader) {
     }
   }
   for (const ev of ['keydown', 'pointerdown']) window.addEventListener(ev, e => { if (BL.on) blinkStop(); }, true);
+  // 1.15.31 : presence objets : envoi de l'objet porte, reception d'un objet distant
+  let OBJ_LAST = 0, OBJ_SENT = null, OBJ_REF = '';
+  let OBJ_MINE = ''; const OBJ_HELD = new Map();   // 1.15.32 : ref que je tiens, refs tenues par les autres
+  const OBJ_V = new THREE.Vector3(), OBJ_Q = new THREE.Quaternion(), OBJ_QP = new THREE.Quaternion();
+  function objSend(now) {
+    if (!walking || !CARRY.node || !model || !P.ws || P.ws.readyState !== 1 || !P.id) return;
+    if (now - OBJ_LAST < 90) return;
+    const n = CARRY.node;
+    n.updateWorldMatrix(true, true);
+    const ref = meshRefOf(model, n);
+    n.getWorldPosition(OBJ_V);
+    n.getWorldQuaternion(OBJ_Q);
+    const cur = [r2(OBJ_V.x), r2(OBJ_V.y), r2(OBJ_V.z), r2(OBJ_Q.x), r2(OBJ_Q.y), r2(OBJ_Q.z), r2(OBJ_Q.w)];
+    if (OBJ_SENT && OBJ_REF === ref && now - OBJ_LAST < 1000) {
+      let moved = false;
+      for (let i = 0; i < 7; i++) if (Math.abs(cur[i] - OBJ_SENT[i]) > 0.004) { moved = true; break; }
+      if (!moved) return;
+    }
+    OBJ_LAST = now; OBJ_SENT = cur; OBJ_REF = ref;
+    P.ws.send(JSON.stringify({ t: 'obj', ref, p: cur.slice(0, 3), q: cur.slice(3, 7) }));
+  }
+  function objApply(m) {
+    if (!model || !m || typeof m.ref !== 'string' || !Array.isArray(m.p) || !Array.isArray(m.q)) return;
+    if (!m.p.every(Number.isFinite) || !m.q.every(Number.isFinite)) return;
+    const nodes = resolveMeshRef(model, m.ref);
+    const n = nodes[0];
+    if (!n || n === CARRY.node) return;
+    if (MERGE.on) mergeUndo();
+    if (n.parent) n.parent.updateWorldMatrix(true, false);
+    OBJ_V.set(m.p[0], m.p[1], m.p[2]);
+    if (n.parent) n.parent.worldToLocal(OBJ_V);
+    n.position.copy(OBJ_V);
+    OBJ_Q.set(m.q[0], m.q[1], m.q[2], m.q[3]).normalize();
+    if (n.parent) { n.parent.getWorldQuaternion(OBJ_QP); n.quaternion.copy(OBJ_QP).invert().multiply(OBJ_Q); }
+    else n.quaternion.copy(OBJ_Q);
+    n.updateMatrix();
+    n.updateMatrixWorld(true);
+    dirty = true;
+  }
   function presenceTick(dt, now) {
     blinkTick(now);
     vTick(dt, now);
@@ -2595,6 +2645,7 @@ function createViewer(container, cfg0, loader) {
         P.ws.send(JSON.stringify({ t: 'pos', p: cur.slice(0, 3), yaw: cur[3] }));
       }
     }
+    objSend(now);
   }
 
   // ---- zones : panneaux, portails, liens, commandes
@@ -4050,6 +4101,7 @@ function createViewer(container, cfg0, loader) {
     if (!node) { if (onCarry) onCarry('none', ''); return false; }
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
     const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
+    if (OBJ_HELD.has(meshRefOf(model, node))) return fail('taken');
     node.updateWorldMatrix(true, true);
     carryBox.setFromObject(node);
     if (carryBox.isEmpty()) return fail('none');
@@ -4068,11 +4120,14 @@ function createViewer(container, cfg0, loader) {
     CARRY.yOff = g === null ? 0 : carryBox.min.y - g; CARRY.lastG = g === null ? carryBox.min.y : g;
     CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion); CARRY.dyFly = carryP.y - W.pos.y; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN; CARRY.prevT = performance.now();
     if (onCarry) onCarry('take', carryName(node));
+    OBJ_MINE = meshRefOf(model, node); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objtake', ref: OBJ_MINE }));
     dirty = true; return true;
   }
-  function carryDrop(stopping) {
+  function carryDrop(stopping, noSend) {
     const n = CARRY.node; if (!n) return;
     CARRY.node = null;
+    if (OBJ_MINE && !noSend && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdrop', ref: OBJ_MINE }));
+    OBJ_MINE = '';
     if (!stopping && W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore)));   // l'objet est solide a sa nouvelle place
     if (MERGE.on) mergeUndo();
     mergeApply();   // fusion refaite avec l'objet a sa nouvelle place
