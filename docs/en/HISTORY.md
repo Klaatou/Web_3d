@@ -470,6 +470,11 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 06/12/2026 |  | 1.15.12 | Batch 1.15.12: dark grey spotlight bodies, "Spotlight bodies" checkbox in Settings (the T key no longer concerns them), `zone_light` test |
 | 06/12/2026 |  | 1.15.13 | Batch 1.15.13: spotlight sweep (`sweep`, `speed`, `loop`: the aim point travels through `[x, y, z]` points, the source stays fixed; shared clock), `zone_light` test |
 | 06/12/2026 |  | 1.15.14 | Batch 1.15.14: spotlight documents (manual § 5.25, JSON reference, index, examples); `tests/samples.py` fixed (had been failing since 1.15.8) |
+| 1.15.25 | 07/12/2026 | Object flight with `U` : carried object pitches in travel direction, nose down on descent, nose up on climb, lands nose straight. |
+| 1.15.26 | 07/12/2026 | Object flight with `J` : same pitch at the wheel, held `PageUp` to take off and climb, `PageDown` to descend and land. |
+| 1.15.27 | 07/12/2026 | Help `H` : `U`, `J`, `Y` lines for object flight, `fr` / `en` texts. |
+| 1.15.28 | 07/12/2026 | Flight tests `U` / `J`, `Y` in 90° steps. |
+| 1.15.29 | 07/12/2026 | Avatar without server : colour and shape choice in Settings as soon as `C.walk` is true, even without `C.presenceUrl` ; test fixes. |
 ## Useful commands
 
 - See the history: `git log --oneline --decorate`
