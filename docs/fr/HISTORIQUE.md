@@ -470,11 +470,11 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 06/12/2026 |  | 1.15.12 | Lot 1.15.12 : corps des projecteurs gris foncé, case « Corps des projecteurs » dans Réglages (la touche T ne les concerne plus), test `zone_light` |
 | 06/12/2026 |  | 1.15.13 | Lot 1.15.13 : balayage des projecteurs (`sweep`, `speed`, `loop` : le point visé parcourt des points `[x, y, z]`, la source reste fixe ; horloge commune), test `zone_light` |
 | 06/12/2026 |  | 1.15.14 | Lot 1.15.14 : documents des projecteurs (manuel § 5.25, référence JSON, index, exemples) ; `tests/samples.py` corrigé (échouait depuis la 1.15.8) |
-| 1.15.25 | 07/12/2026 | Vol des objets en `U` : l'objet porté pique dans la direction, nez en bas en descente, nez en haut en montée, se pose au sol nez droit. |
-| 1.15.26 | 07/12/2026 | Vol des objets en `J` : même tangage au volant, `PageUp` maintenu pour décoller et monter, `PageDown` pour descendre et se poser. |
-| 1.15.27 | 07/12/2026 | Aide `H` : lignes `U`, `J`, `Y` pour le vol des objets, textes `fr` / `en`. |
-| 1.15.28 | 07/12/2026 | Tests vol `U` / `J`, `Y` par pas de 90°. |
-| 1.15.29 | 07/12/2026 | Avatar sans serveur : choix couleur et forme dans Réglages dès que `C.walk` est vrai, même sans `C.presenceUrl` ; correctifs tests. |
+| 07/12/2026 |            | 1.15.25 | Lot 1.15.25 : Vol des objets en `U` : l'objet porté pique dans la direction, nez en bas en descente, nez en haut en montée, se pose au sol nez droit. |
+| 07/12/2026 |            | 1.15.26 | Lot 1.15.26 : Vol des objets en `J` : même tangage au volant, `PageUp` maintenu pour décoller et monter, `PageDown` pour descendre et se poser. |
+| 07/12/2026 |            | 1.15.27 | Lot 1.15.27 : Aide `H` : lignes `U`, `J`, `Y` pour le vol des objets, textes `fr` / `en`. |
+| 07/12/2026 |            | 1.15.28 | Lot 1.15.28 : Tests vol `U` / `J`, `Y` par pas de 90°. |
+| 07/12/2026 |            | 1.15.29 | Lot 1.15.29 : Avatar sans serveur : choix couleur et forme dans Réglages dès que `C.walk` est vrai, même sans `C.presenceUrl` ; correctifs tests. |
 ## Commandes utiles
 
 - Voir l'historique : `git log --oneline --decorate`
