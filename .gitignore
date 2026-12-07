@@ -46,3 +46,7 @@ paquets-zip/
 # convoar fourni dans dist/convoar : fichiers que oar2glb.py fabrique a la premiere conversion (lanceur compile avec csc.exe)
 dist/convoar/convoar_inv.*
 
+Patch-*.py
+patch-*.py
+bak/
+diag_fusion.py
