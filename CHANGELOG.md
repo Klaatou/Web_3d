@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 07/12/2026: 1.15.29 - avatar without server, test fixes
+- `src/template.html` : avatar color and shape choice in Settings as soon as `C.walk` is true, even without `C.presenceUrl` ; the personal link stays server-gated.
+- Tests : after landing we wait for the nose to come back straight (smooth return) ; the mount message cites `Y` to turn and `V` for the view.
+
+### 07/12/2026: 1.15.28 - U/J flight tests, Y 90°
+- `tests/prendre_objet.py` : flying with `U` : `PageUp` lifts the carried object (nose up), `PageDown` lowers it (nose down), down to the ground it lands, nose straight.
+- `tests/conduire_objet.py` : flying with `J` : held `PageUp` takes off and climbs (nose up), `PageDown` descends and lands, nose straight ; `Y` : heading + 90° per press, smoothly, without turning the truck ; two presses = 180°.
+
 ### 07/12/2026: flying objects (U, J), pitch in travel direction, Y in 90° steps, H help
 
 - **1.15.25**: flying objects with U and J: Page Up / Page Down to go up / down, Space to go up in flight, C to go down, pitch (nose up when climbing, nose down when descending).

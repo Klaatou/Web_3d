@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 07/12/2026 : 1.15.29 - avatar sans serveur, correctifs tests
+- `src/template.html` : choix de la couleur et de la forme d'avatar dans Réglages dès que `C.walk` est vrai, même sans `C.presenceUrl` ; le lien personnel reste sous serveur.
+- Tests : après l'atterrissage on attend que le nez revienne droit (retour en douceur) ; le message de montée cite `Y` pour tourner et `V` pour la vue.
+
+### 07/12/2026 : 1.15.28 - tests vol U/J, Y 90°
+- `tests/prendre_objet.py` : vol en `U` : `PageUp` fait monter l'objet porté (nez en haut), `PageDown` le fait descendre (nez en bas), jusqu'au sol il se pose, nez droit.
+- `tests/conduire_objet.py` : vol en `J` : `PageUp` maintenu fait décoller et monter (nez en haut), `PageDown` fait descendre et se poser, nez droit ; `Y` : cap + 90° par appui, en douceur, sans tourner le camion ; deux appuis = 180°.
+
 ### 07/12/2026 : vol des objets (U, J), tangage dans l'axe de marche, Y par pas de 90°, aide H
 
 - **1.15.25** : vol des objets en U et en J : Page Haut / Page Bas pour monter / descendre, Espace pour monter en vol, C pour descendre, tangage (nez haut en montée, nez bas en descente).

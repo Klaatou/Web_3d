@@ -14,10 +14,11 @@ Verifie, en page exportee (GLB unique), avec et sans fusion (--merge-static) :
  - J avec un objet deja porte (U) : on monte dessus ; U au volant descend ; quitter la promenade au volant descend ;
  - aucune erreur JavaScript.
 
- - (1.15.22) camion de 8 x 2 m : vise de cote, l'avant est sa longueur ; camera a 3,5 m de l'arriere ; Y inverse l'avant sans tourner le camion ;
+ - (1.15.22) camion de 8 x 2 m : vise de cote, l'avant est sa longueur ; camera a 3,5 m de l'arriere ; Y : cap + 90 deg par appui (1.15.26), sans tourner le camion ;
    V : vue avant au nez du camion, la souris regarde sans braquer, Fin recentre ; dans une rue bordee de bornes a 1,7 m de ses flancs il part tout de suite ; descente a gauche a 1,8 m du centre.
  - (1.15.23) camion dont les pieces partagent un seul tableau de sommets (comme convoar) : boites justes, avatar au centre reel, camera a 7 m,
    vue avant au nez reel et reglable a la molette, descente a 1,8 m.
+ - (1.15.28) vol en J : Page Haut maintenu fait decoller et monter (nez en haut), Page Bas fait descendre et se poser, nez droit ;
 Non teste : mode tuiles (J repond « pas disponible »), Windows, Edge, pente reelle.
 Prerequis : pip install playwright pillow ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/conduire_objet.py
 """
@@ -327,7 +328,7 @@ async def camion(br, url, errs, titre):
     await aller(pg, k2[0], base, k2[2] + 4)
     await pg.keyboard.press("KeyJ")
     rapport(await attendre(pg, "window.__v.driving === true"), T("camion vise de cote : J monte"), await toast(pg))
-    rapport(await toast_contient(pg, "Y pour inverser"), T("le message de montee cite Y et V"), await toast(pg))
+    rapport(await toast_contient(pg, "Y pour tourner") and "V pour" in await toast(pg), T("le message de montee cite Y et V"), await toast(pg))
     await pg.wait_for_timeout(300)
     w = await pg.evaluate("window.__v.getWalk()")
     rapport(abs(abs(w["yaw"]) - math.pi / 2) < 0.01, T("l'avant est l'axe long du camion (cap a 90 degres du regard), pas sa largeur"), w["yaw"])
@@ -337,19 +338,40 @@ async def camion(br, url, errs, titre):
     x1 = await pos(pg, "camion2")
     rapport(abs(x1[0] - x0[0]) > 1.5 and abs(x1[2] - x0[2]) < 0.2, T("le camion roule dans sa longueur"), (x0, x1))
     await pg.wait_for_timeout(1500)
-    # Y : l'avant s'inverse, le camion ne tourne pas
+    # Y (1.15.26) : 90 deg par appui, progressif, le camion ne tourne pas ; 2 appuis = 180 deg
     ry = await pg.evaluate("window.__v.scene.getObjectByName('camion2').rotation.y")
     y0 = (await pg.evaluate("window.__v.getWalk()"))["yaw"]
     await pg.keyboard.press("KeyY")
-    rapport(await toast_contient(pg, "Avant inversé"), T("Y : message « Avant inverse »"), await toast(pg))
+    rapport(await toast_contient(pg, "Cap tourn"), T("Y : message « Cap tourne de 90 degres »"), await toast(pg))
+    await pg.wait_for_timeout(80)
     w = await pg.evaluate("window.__v.getWalk()")
-    d = abs(((w["yaw"] - y0) % (2 * math.pi)) - math.pi)
+    d0 = abs((w["yaw"] - y0 + math.pi) % (2 * math.pi) - math.pi)
+    rapport(d0 < 1.4, T("Y : le cap ne tourne pas d'un coup (moins de 80 degres a 80 ms)"), d0)
+    ok90 = False
+    for _ in range(20):
+        await pg.wait_for_timeout(100)
+        w = await pg.evaluate("window.__v.getWalk()")
+        dd = abs((w["yaw"] - y0 + math.pi) % (2 * math.pi) - math.pi)
+        if abs(dd - math.pi / 2) < 0.05:
+            ok90 = True
+            break
+    rapport(ok90, T("Y : 1 appui = cap tourne de 90 degres"), (y0, w["yaw"]))
     ry1 = await pg.evaluate("window.__v.scene.getObjectByName('camion2').rotation.y")
-    rapport(d < 0.01 and abs(ry1 - ry) < 1e-4, T("Y : cap retourne de 180 degres, le camion ne tourne pas"), (y0, w["yaw"], ry, ry1))
+    rapport(abs(ry1 - ry) < 1e-4, T("Y : le camion ne tourne pas"), (ry, ry1))
+    await pg.keyboard.press("KeyY")
+    ok180 = False
+    for _ in range(20):
+        await pg.wait_for_timeout(100)
+        w = await pg.evaluate("window.__v.getWalk()")
+        dd = abs((w["yaw"] - y0 + math.pi) % (2 * math.pi) - math.pi)
+        if abs(dd - math.pi) < 0.05:
+            ok180 = True
+            break
+    rapport(ok180, T("Y : 2 appuis = cap retourne de 180 degres"), (y0, w["yaw"]))
     a = await pos(pg, "camion2")
     await tenir(pg, ["ArrowUp"], 1000)
     b = await pos(pg, "camion2")
-    rapport((b[0] - a[0]) * (x1[0] - x0[0]) < 0 and abs(b[0] - a[0]) > 1.5, T("apres Y, fleche haut fait rouler dans l'autre sens"), (a, b))
+    rapport((b[0] - a[0]) * (x1[0] - x0[0]) < 0 and abs(b[0] - a[0]) > 1.5, T("apres 2 Y, fleche haut fait rouler dans l'autre sens"), (a, b))
     await pg.wait_for_timeout(1500)
     # vue avant (V), regard a la souris sans braquer, Fin recentre, V revient derriere
     await pg.keyboard.press("KeyV")
@@ -448,6 +470,41 @@ async def partage(br, url, errs, titre):
     await pg.close()
 
 
+
+async def vol(br, url, errs, titre):
+    """1.15.28 : vol en J : Page Haut maintenu fait decoller et monter (nez en haut), Page Bas fait descendre et se poser"""
+    pitch_js = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.atan2(e[6], e[5]) * 180 / Math.PI; })"
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[{titre}] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    c0 = await pos(pg, "caisse"); base = c0[1] - 1.5
+    await aller(pg, c0[0], base, c0[2] + 4)
+    await pg.keyboard.press("KeyJ")
+    rapport(await attendre(pg, "window.__v.driving === true"), T("J : on monte pour le vol"))
+    await pg.keyboard.down("PageUp"); await pg.wait_for_timeout(1200); await pg.keyboard.up("PageUp")
+    c1 = await pos(pg, "caisse")
+    p1 = await pg.evaluate(f"{pitch_js}('caisse')")
+    rapport(c1[1] - c0[1] > 1.0, T("Page Haut maintenu au volant : la caisse decolle et monte"), (c0[1], c1[1]))
+    rapport(p1 > 15, T("en montee le nez est en haut (tangage > 15 degres)"), p1)
+    await pg.keyboard.down("PageDown"); await pg.wait_for_timeout(1000); await pg.keyboard.up("PageDown")
+    c2 = await pos(pg, "caisse")
+    p2 = await pg.evaluate(f"{pitch_js}('caisse')")
+    rapport(c2[1] < c1[1] - 0.5, T("Page Bas au volant : la caisse descend"), (c1[1], c2[1]))
+    rapport(p2 < -15, T("en descente le nez est en bas (tangage < -15 degres)"), p2)
+    await pg.keyboard.down("PageDown")
+    ok = await attendre(pg, f"Math.abs({POS}('caisse')[1] - {(base + 1.5)}) < 0.3", 6000)
+    await pg.keyboard.up("PageDown")
+    rapport(ok, T("Page Bas jusqu'au sol : la caisse se pose"), await pos(pg, "caisse"))
+    okp = await attendre(pg, f"Math.abs({pitch_js}('caisse')) < 3", 2000)
+    p3 = await pg.evaluate(f"{pitch_js}('caisse')")
+    rapport(okp, T("apres l'atterrissage le nez est droit (tangage ~ 0, retour en douceur)"), p3)
+    rapport(await pg.evaluate("window.__v.driving") is True, T("apres l'atterrissage on est toujours au volant"))
+    await pg.keyboard.press("KeyJ")
+    rapport(await attendre(pg, "window.__v.driving === false"), T("J descend apres le vol"))
+    await pg.close()
+
+
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir()
@@ -470,6 +527,8 @@ async def main():
             await camion(br, f"http://127.0.0.1:{port}/fusion.html", errs, "camion avec fusion")
             await partage(br, f"http://127.0.0.1:{port}/sans.html", errs, "sommets partages sans fusion")
             await partage(br, f"http://127.0.0.1:{port}/fusion.html", errs, "sommets partages avec fusion")
+            await vol(br, f"http://127.0.0.1:{port}/sans.html", errs, "vol sans fusion")
+            await vol(br, f"http://127.0.0.1:{port}/fusion.html", errs, "vol avec fusion")
             await br.close()
     finally:
         proc.kill()

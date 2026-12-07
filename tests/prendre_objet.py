@@ -13,6 +13,7 @@ Verifie, en page exportee (GLB unique) :
  - la molette tourne l'objet porte (15 degres par cran, cumul pour un petit defilement), autour de son centre (pivot decale : le centre reste devant l'avatar), sans zoom ;
    l'orientation reste apres la pose ; la molette ne tourne rien quand rien n'est porte (lot 1.15.17) ;
  - meme chose avec --merge-static (la fusion est defaite pendant le port, refaite apres la pose, l'objet reste solide) ;
+ - (1.15.28) vol en U : Page Haut fait monter l'objet porte (nez en haut), Page Bas le fait descendre (nez en bas), jusqu'au sol il se pose, nez droit ;
  - aucune erreur JavaScript.
 
 Non teste : mode tuiles (U repond « pas disponible »), Windows, Edge.
@@ -244,6 +245,44 @@ async def rotation(br, url, errs, titre):
     await pg.close()
 
 
+
+async def vol(br, url, errs, titre):
+    """1.15.28 : vol en U : monter (nez en haut), descendre (nez en bas), se poser (nez droit)"""
+    pitch_js = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.atan2(e[6], e[5]) * 180 / Math.PI; })"
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[{titre}] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    c0 = await pos(pg, "caisse"); base = c0[1] - 1.5
+    await aller(pg, c0[0], base, c0[2] + 4)
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === 'caisse'"), T("U : caisse prise pour le vol"))
+    await pg.keyboard.press("Home")
+    rapport(await attendre(pg, "window.__v.getWalk().flying === true"), T("Home : l'avatar vole"), await pg.evaluate("window.__v.getWalk().flying"))
+    await pg.keyboard.down("PageUp"); await pg.wait_for_timeout(1000); await pg.keyboard.up("PageUp")
+    c1 = await pos(pg, "caisse")
+    p1 = await pg.evaluate(f"{pitch_js}('caisse')")
+    rapport(c1[1] - c0[1] > 1.0, T("Page Haut en vol U : la caisse monte"), (c0[1], c1[1]))
+    rapport(p1 > 15, T("en montee le nez est en haut (tangage > 15 degres)"), p1)
+    await pg.keyboard.down("PageDown"); await pg.wait_for_timeout(1000); await pg.keyboard.up("PageDown")
+    c2 = await pos(pg, "caisse")
+    p2 = await pg.evaluate(f"{pitch_js}('caisse')")
+    rapport(c2[1] < c1[1] - 0.5, T("Page Bas en vol U : la caisse descend"), (c1[1], c2[1]))
+    rapport(p2 < -15, T("en descente le nez est en bas (tangage < -15 degres)"), p2)
+    await pg.keyboard.down("PageDown")
+    ok = await attendre(pg, "window.__v.getWalk().flying === false", 6000)
+    await pg.keyboard.up("PageDown")
+    rapport(ok, T("Page Bas jusqu'au sol : l'avatar atterrit"), await pg.evaluate("window.__v.getWalk().flying"))
+    c3 = await pos(pg, "caisse")
+    rapport(abs((c3[1] - 1.5) - base) < 0.2, T("apres l'atterrissage la caisse est posee au sol"), (c3[1] - 1.5, base))
+    okp = await attendre(pg, f"Math.abs({pitch_js}('caisse')) < 3", 2000)
+    p3 = await pg.evaluate(f"{pitch_js}('caisse')")
+    rapport(okp, T("apres l'atterrissage le nez est droit (tangage ~ 0, retour en douceur)"), p3)
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === null"), T("U pose la caisse apres le vol"))
+    await pg.close()
+
+
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir()
@@ -264,6 +303,8 @@ async def main():
             await scenario(br, f"http://127.0.0.1:{port}/fusion.html", errs, "avec fusion", True)
             await rotation(br, f"http://127.0.0.1:{port}/sans.html", errs, "rotation sans fusion")
             await rotation(br, f"http://127.0.0.1:{port}/fusion.html", errs, "rotation avec fusion")
+            await vol(br, f"http://127.0.0.1:{port}/sans.html", errs, "vol sans fusion")
+            await vol(br, f"http://127.0.0.1:{port}/fusion.html", errs, "vol avec fusion")
             await br.close()
     finally:
         proc.kill()
