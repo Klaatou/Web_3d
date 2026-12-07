@@ -4,7 +4,14 @@ Les dates sont au format jj/mm/aaaa.
 
 Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
-## Non publié (après la 1.15.0)
+## Non publié
+
+### 07/12/2026 : vol des objets (U, J), tangage dans l'axe de marche, Y par pas de 90°, aide H
+
+- **1.15.25** : vol des objets en U et en J : Page Haut / Page Bas pour monter / descendre, Espace pour monter en vol, C pour descendre, tangage (nez haut en montée, nez bas en descente).
+- **1.15.26** : tangage dans l'axe de marche (plus à 90°) ; Y au volant par pas de 90° progressifs (0,35 s), objet immobile, seul le cap tourne ; 2 appuis = 180°, 4 appuis = tour complet.
+- **1.15.27** : aide H, groupe Objets (U, J) ; textes `page.carry.take`, `page.drive.mount`, `page.drive.flip` mis à jour (vol, Y 90°).
+ (après la 1.15.0)
 
 ### 06/12/2026 : la fusion ne recopie plus les tableaux de sommets partagés (lot 1.15.24)
 

@@ -4,7 +4,14 @@ Dates are in dd/mm/yyyy format.
 
 French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (v52 down to v1) are kept in French, as they were written; the complete history in French is in the file linked above.
 
-## Unreleased (after 1.15.0)
+## Unreleased
+
+### 07/12/2026: flying objects (U, J), pitch in travel direction, Y in 90° steps, H help
+
+- **1.15.25**: flying objects with U and J: Page Up / Page Down to go up / down, Space to go up in flight, C to go down, pitch (nose up when climbing, nose down when descending).
+- **1.15.26**: pitch in travel direction (no longer 90° off); Y while driving in progressive 90° steps (0.35 s), object still, only the heading turns; 2 presses = 180°, 4 presses = full turn.
+- **1.15.27**: H help, Objects group (U, J); texts `page.carry.take`, `page.drive.mount`, `page.drive.flip` updated (flight, Y 90°).
+ (after 1.15.0)
 
 ### 06/12/2026: merging no longer copies shared vertex arrays (batch 1.15.24)
 
