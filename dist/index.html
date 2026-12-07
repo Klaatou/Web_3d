@@ -1077,10 +1077,11 @@ function createViewer(container, cfg0, loader) {
   const MERGE_CELL = 16, MERGE_LAYER = 30;
   const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
   // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
-  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion() };
+  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0 };
   // 1.15.19 : conduite (touche J) : l'objet pris est « monte », l'avatar est a son centre (voir driveToggle)
-  const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0 };
+  const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0, fly: false, vy: 0, upT: 0, flipRemain: 0 };
   const DRIVE_VMAX = 9, DRIVE_VREV = 3, DRIVE_ACC = 6, DRIVE_BRAKE = 10, DRIVE_FRIC = 4;   // m/s, m/s, m/s2, m/s2, m/s2 (provisoires)
+  const DRIVE_VZ = 5, DRIVE_PITCH_MAX = 0.52;   // 1.15.25 : vol objet : montee/descente 5 m/s (x2 avec Maj), tangage max 30 deg
   let onCarry = null;
   const EMPTY_GEO = new THREE.BufferGeometry(); EMPTY_GEO.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
   function readAttr(at) {
@@ -1193,7 +1194,7 @@ function createViewer(container, cfg0, loader) {
 
   function setModel(root) {
     if (walking) walkStop();
-    landY = null; landKey = ''; CARRY.node = null; DRIVE.on = false; DRIVE.v = 0;
+    landY = null; landKey = ''; CARRY.node = null; DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
     if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); }
     model = root; root.userData.wrapper = true;
     fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boite
@@ -1840,7 +1841,8 @@ function createViewer(container, cfg0, loader) {
   }
   const cycleView = () => setView(DRIVE.on ? (W.view === 'tps' ? 'fps' : 'tps') : VIEWS[(VIEWS.indexOf(W.view) + 1) % VIEWS.length]);   // 1.15.22 : au volant V alterne derriere / avant
   function startFly() {   // décollage par touche maintenue : les touches tenues restent actives (la montée continue)
-    if (!walking || W.fly || cfg.fly === false || DRIVE.on) return false;
+    if (!walking || W.fly || cfg.fly === false) return false;
+    if (DRIVE.on) { if (DRIVE.fly) return false; DRIVE.fly = true; DRIVE.vy = 0; DRIVE.upT = 0; if (onFly) onFly(true); dirty = true; return true; }
     W.fly = true; W.vy = 0; W.grounded = false; W.upT = 0;
     if (onFly) onFly(true);
     dirty = true;
@@ -1864,7 +1866,8 @@ function createViewer(container, cfg0, loader) {
     walkStep(0); dirty = true; return true;
   }
   function toggleFly() {
-    if (!walking || cfg.fly === false || DRIVE.on) return false;
+    if (!walking || cfg.fly === false) return false;
+    if (DRIVE.on) { DRIVE.fly = !DRIVE.fly; DRIVE.vy = 0; DRIVE.upT = 0; if (onFly) onFly(DRIVE.fly); dirty = true; return DRIVE.fly; }
     W.fly = !W.fly; W.vy = 0; W.keys.clear(); W.upT = 0;
     if (W.fly) W.grounded = false; else W.grounded = false;   // à l'atterrissage la gravité ramène l'avatar sur le sol des tuiles chargées
     if (onFly) onFly(W.fly);
@@ -4495,14 +4498,18 @@ function createViewer(container, cfg0, loader) {
   const carryNodeOf = o => { let n = null; for (let q = o; q && !(q.userData && q.userData.wrapper); q = q.parent) n = q; return n; };
   const carryName = n => (n.userData && n.userData.name) || n.name || '?';
   const carryUp = new THREE.Vector3(0, 1, 0), carryQ = new THREE.Quaternion(), carryQp = new THREE.Quaternion();
+  const carryX = new THREE.Vector3(1, 0, 0), carryQ2 = new THREE.Quaternion();   // 1.15.25 : tangage (axe corrige en 1.15.26)
+  const carryLat = new THREE.Vector3(1, 0, 0);   // 1.15.26 : axe lateral monde, perpendiculaire au cap W.yaw
   function carryPlace(x, y, z) {
     const n = CARRY.node; carryP.set(x, y, z);
     if (n.parent) { n.parent.worldToLocal(carryP); n.parent.getWorldQuaternion(carryQp); } else carryQp.identity();
     n.position.copy(carryP);
     carryQ.setFromAxisAngle(carryUp, CARRY.ang);   // 1.15.17 : rotation autour de la verticale du monde, exprimee dans le repere du parent
-    n.quaternion.copy(carryQp).invert().multiply(carryQ).multiply(carryQp).multiply(CARRY.q0);
+    carryLat.set(Math.cos(W.yaw), 0, -Math.sin(W.yaw));   // 1.15.26 : lateral monde = cap croise haut, tangage dans l'axe de marche
+    carryQ2.setFromAxisAngle(carryLat, CARRY.pitch);   // 1.15.26 : nez en haut si pitch > 0, nez en bas si pitch < 0
+    n.quaternion.copy(carryQp).invert().multiply(carryQ2).multiply(carryQ).multiply(carryQp).multiply(CARRY.q0);
     n.updateMatrix(); n.updateMatrixWorld(true);
-    CARRY.px = x; CARRY.py = y; CARRY.pz = z; CARRY.pa = CARRY.ang; dirty = true;
+    CARRY.px = x; CARRY.py = y; CARRY.pz = z; CARRY.pa = CARRY.ang; CARRY.pp = CARRY.pitch; dirty = true;
   }
   const CARRY_CONE = [[0.06, 0], [-0.06, 0], [0, 0.06], [0, -0.06], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12], [0.12, 0.12], [-0.12, 0.12], [0.12, -0.12], [-0.12, -0.12]];
   function carryTooBig(n) { if (MERGE.on) return false; carryBox.setFromObject(n); carryBox.getSize(carrySz); return Math.max(carrySz.x, carrySz.z) > CARRY_MAX; }   // fusion faite : les meshes d'origine sont vides, la taille se verifie apres mergeUndo
@@ -4547,7 +4554,7 @@ function createViewer(container, cfg0, loader) {
     node.visible = true;
     const g = floorAt(W.grid, carryC.x, carryC.z, W.pos.y + 0.5);   // meme sondage du sol que carryTick : pas de saut vertical a la prise
     CARRY.yOff = g === null ? 0 : carryBox.min.y - g; CARRY.lastG = g === null ? carryBox.min.y : g;
-    CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion);
+    CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion); CARRY.dyFly = carryP.y - W.pos.y; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN; CARRY.prevT = performance.now();
     if (onCarry) onCarry('take', carryName(node));
     dirty = true; return true;
   }
@@ -4567,9 +4574,15 @@ function createViewer(container, cfg0, loader) {
     const cy = Math.cos(W.yaw), sy = Math.sin(W.yaw), tx = W.pos.x + c.rx * cy + c.rz * sy, tz = W.pos.z - c.rx * sy + c.rz * cy;
     let g = W.grid ? floorAt(W.grid, tx, tz, W.pos.y + 0.5) : null;
     if (g === null) g = c.lastG; else c.lastG = g;
-    const ca = Math.cos(c.ang), sa = Math.sin(c.ang);   // le decalage origine -> centre tourne avec l'objet : le centre garde sa place par rapport a l'avatar
-    const x = tx + c.dx * ca + c.dz * sa, y = g + c.yOff + c.dyNode, z = tz - c.dx * sa + c.dz * ca;
-    if (!(Math.abs(x - c.px) + Math.abs(y - c.py) + Math.abs(z - c.pz) <= 1e-4 && c.pa === c.ang)) carryPlace(x, y, z);
+    const flying = W.fly || DRIVE.fly;
+    const now = performance.now(); let dt = (now - (c.prevT || now)) / 1000; c.prevT = now; if (!(dt > 0 && dt < 0.5)) dt = 0.016;
+    if (DRIVE.on && DRIVE.fly) { const vh = Math.abs(DRIVE.v); let tt = Math.atan2(DRIVE.vy, Math.max(vh, 2)); c.pitchT = Math.max(-DRIVE_PITCH_MAX, Math.min(DRIVE_PITCH_MAX, tt)); }
+    else if (W.fly && !DRIVE.on) { const up = (W.keys.has('PageUp') || W.keys.has('Space') ? 1 : 0) - (W.keys.has('KeyC') || W.keys.has('PageDown') ? 1 : 0); c.pitchT = up * DRIVE_PITCH_MAX; }
+    else c.pitchT = 0;
+    const kk = 1 - Math.exp(-dt * 8); c.pitch += (c.pitchT - c.pitch) * kk; if (Math.abs(c.pitchT - c.pitch) < 0.001) c.pitch = c.pitchT;
+    const ca = Math.cos(c.ang), sa = Math.sin(c.ang);
+    const x = tx + c.dx * ca + c.dz * sa, y = flying ? W.pos.y + c.dyFly : g + c.yOff + c.dyNode, z = tz - c.dx * sa + c.dz * ca;
+    if (!(Math.abs(x - c.px) + Math.abs(y - c.py) + Math.abs(z - c.pz) <= 1e-4 && c.pa === c.ang && Math.abs(c.pitch - c.pp) <= 1e-4)) carryPlace(x, y, z);
   }
   // ---- 1.15.19 : J monte sur l'objet vise (ou sur celui qu'on porte) et le conduit ; J ou U descend. L'objet reste un objet « pris » (carryTick le place) : l'avatar est a son centre.
   // 1.15.22 : gabarit reel mesure a la montee, parties visibles seulement (devant / derriere, gauche / droite, hauteur) : collision, camera, descente et vue avant en dependent
@@ -4596,9 +4609,12 @@ function createViewer(container, cfg0, loader) {
     if (DRIVE.on) { driveStop(); return true; }
     if (!CARRY.node && !carryToggle()) return false;   // vise et prend l'objet (les messages « rien a prendre », « trop grand », « tuiles » sont deja envoyes)
     const c = CARRY, n = c.node, D = DRIVE;
-    if (W.fly) { W.fly = false; W.vy = 0; if (onFly) onFly(false); }
+    const wasFly = W.fly;
+    if (W.fly) { W.fly = false; W.vy = 0; }
     const cy = Math.cos(W.yaw), sy = Math.sin(W.yaw), tx = W.pos.x + c.rx * cy + c.rz * sy, tz = W.pos.z - c.rx * sy + c.rz * cy;
-    W.pos.set(tx, c.lastG === null ? W.pos.y : c.lastG, tz); W.grounded = true; W.vy = 0;   // l'avatar prend la place du centre de l'objet : l'objet ne bouge pas
+    n.getWorldPosition(carryP); const nodeY = carryP.y;
+    if (wasFly) { W.pos.set(tx, W.pos.y, tz); D.fly = true; D.vy = 0; D.upT = 0; if (onFly) onFly(true); } else { W.pos.set(tx, c.lastG === null ? W.pos.y : c.lastG, tz); D.fly = false; D.vy = 0; D.upT = 0; }
+    c.dyFly = nodeY - W.pos.y; D.flipRemain = 0; W.grounded = true; W.vy = 0;
     c.rx = 0; c.rz = 0;
     // deux axes horizontaux de l'objet : le plus horizontal de ses trois axes propres (A) et sa perpendiculaire (B)
     n.updateWorldMatrix(true, true); n.getWorldQuaternion(carryQp);
@@ -4629,11 +4645,14 @@ function createViewer(container, cfg0, loader) {
     if (onCarry) onCarry('mount', carryName(n));
     return true;
   }
-  // Y au volant : l'avant et l'arriere s'echangent (le cap tourne de 180 degres, l'objet ne tourne pas)
+  // Y au volant : le cap tourne de 90 deg par appui, progressivement (0.35 s), l'objet ne tourne pas.
+  // 1 appui = 90 deg vers la droite, 2 appuis = 180 deg (ancien comportement), 4 appuis = tour complet.
+  // Si l'axe detecte a la montee etait le mauvais (largeur au lieu de longueur), 1 appui le corrige.
+  // Gabarit tourne d'un coup (collisions, camera), cap tourne en douceur (driveStep, flipRemain).
   function driveFlip() {
     const D = DRIVE; if (!D.on) return false;
-    W.yaw += Math.PI; D.yaw0 += Math.PI; W.tyaw += Math.PI; D.yprev += Math.PI; D.v = 0;
-    [D.ef, D.eb] = [D.eb, D.ef]; [D.el, D.er] = [D.er, D.el]; D.fwd = 0;
+    D.flipRemain += Math.PI / 2; D.v = 0;
+    const oEf = D.ef, oEb = D.eb, oEl = D.el, oEr = D.er; D.ef = oEr; D.eb = oEl; D.er = oEb; D.el = oEf; D.fwd = 0;
     D.camD = Math.max(3, Math.min(30, D.eb + 3.5)); if (W.view === 'tps') W.tdist = D.camD;
     walkStep(0); dirty = true;
     if (onCarry) onCarry('flip', CARRY.node ? carryName(CARRY.node) : '?');
@@ -4642,7 +4661,7 @@ function createViewer(container, cfg0, loader) {
   function driveStop() {
     const D = DRIVE, n = CARRY.node;
     if (!D.on) return;
-    D.on = false; D.v = 0;
+    D.on = false; D.v = 0; D.fly = false; D.vy = 0; D.upT = 0; D.flipRemain = 0; if (onFly) onFly(false);
     const G = W.grid, hasG = G && (G.count > 0 || G.tiled), cx = W.pos.x, cz = W.pos.z, sy = Math.sin(W.yaw), cy = Math.cos(W.yaw);
     // a cote de l'objet, a sa vraie demi-largeur (ou demi-longueur) + 0,8 m : gauche, droite, derriere, devant
     const sides = [[-cy, sy, D.el], [cy, -sy, D.er], [sy, cy, D.eb], [-sy, -cy, D.ef]];
@@ -4670,12 +4689,16 @@ function createViewer(container, cfg0, loader) {
     W.jumpReq = false; W.vy = 0; W.grounded = true;
     const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     const st = (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) - (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0);
+    const up = (k.has('PageUp') || (D.fly && k.has('Space')) ? 1 : 0) - (k.has('KeyC') || k.has('PageDown') ? 1 : 0);   // 1.15.25 : montee/descente en vol objet, comme l'avatar
     if (dt > 0) {
+      if (D.flipRemain) { const step = Math.PI / 2, maxD = step * dt / 0.35; const dd = Math.abs(D.flipRemain) <= maxD ? D.flipRemain : Math.sign(D.flipRemain) * maxD; W.yaw += dd; D.yaw0 += dd; W.tyaw += dd; D.yprev += dd; D.flipRemain -= dd; }
+      if (!D.fly) { if (k.has('PageUp')) { D.upT += dt; if (D.upT > 0.4) { D.fly = true; D.vy = 0; D.upT = 0; if (onFly) onFly(true); } } else D.upT = 0; }
+      if (D.fly) { const vzT = up * DRIVE_VZ * (run ? 2 : 1); const kv = 1 - Math.exp(-dt * 6); D.vy += (vzT - D.vy) * kv; if (Math.abs(vzT - D.vy) < 0.01) D.vy = vzT; let ny = W.pos.y + D.vy * dt; if (hasGround) { const gF = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); if (gF !== null && ny <= gF) { ny = gF; D.fly = false; D.vy = 0; D.upT = 0; if (onFly) onFly(false); } } W.pos.y = ny; }
       if (f > 0) D.v += (D.v < 0 ? DRIVE_BRAKE : DRIVE_ACC) * dt;
       else if (f < 0) D.v -= (D.v > 0 ? DRIVE_BRAKE : DRIVE_ACC) * dt;
       else if (D.v !== 0) { const d = DRIVE_FRIC * dt; D.v = Math.abs(D.v) <= d ? 0 : D.v - Math.sign(D.v) * d; }
       D.v = Math.max(-DRIVE_VREV, Math.min(DRIVE_VMAX * (run ? 2 : 1), D.v));
-      W.yaw += st * 1.8 * dt * Math.min(1, Math.abs(D.v) / 3) * (D.v >= 0 ? 1 : -1);
+      if (D.fly && Math.abs(D.v) < 0.5) W.yaw += st * 1.8 * dt; else W.yaw += st * 1.8 * dt * Math.min(1, Math.abs(D.v) / 3) * (D.v >= 0 ? 1 : -1);   // 1.15.25 : en vol stationnaire on tourne sur place
       const sgn = D.v >= 0 ? 1 : -1, fx = -Math.sin(W.yaw) * sgn, fz = -Math.cos(W.yaw) * sgn, dist = Math.abs(D.v) * dt;
       if (dist > 0) {
         let dx = fx * dist, dz = fz * dist;
@@ -4695,12 +4718,12 @@ function createViewer(container, cfg0, loader) {
             const q = dx * nx + dz * nz; dx -= q * nx; dz -= q * nz;
             D.v *= Math.max(0, 1 - 6 * dt);
           }
-          if (G.ground(W.pos.x + dx, W.pos.z + dz, W.pos.y + STEP_UP) !== null) { W.pos.x += dx; W.pos.z += dz; } else D.v = 0;   // bord de la region : arret
+          if (D.fly || G.ground(W.pos.x + dx, W.pos.z + dz, W.pos.y + STEP_UP) !== null) { W.pos.x += dx; W.pos.z += dz; } else D.v = 0;   // bord de la region : arret (en vol on passe au-dessus du vide)
         } else { W.pos.x += dx; W.pos.z += dz; }
       }
       W.tyaw = W.yaw + D.off;   // la camera garde son decalage par rapport au cap (derriere au depart ; la souris ou la touche Fin le changent)
     }
-    if (hasGround) { const g = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); if (g !== null) W.pos.y += (g - W.pos.y) * Math.min(1, Math.max(dt, 0) * 18); }
+    if (hasGround && !D.fly) { const g = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); if (g !== null) W.pos.y += (g - W.pos.y) * Math.min(1, Math.max(dt, 0) * 18); }   // 1.15.25 : en vol on ne recolle pas au sol
     D.yprev = W.yaw;
     CARRY.ang = D.a0 + (W.yaw - D.yaw0);
   }
