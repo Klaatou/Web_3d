@@ -933,6 +933,7 @@ const RADIO = (() => {
     const v = lvl();
     selSync();   // le choix du flux suit l'état de la radio (comme la ligne « Radio : … ») : visible tant qu'une zone radio à plusieurs flux est en cours
     if (!cur) { stop(); show(''); return; }
+    if (viewer.radioCutState && viewer.radioCutState(cur.id)) { stop(); show('page.radio.cut'); return; }   // 1.15.36 : radio coupee par le DJ, sans stream ni live : silence, pas le flux du visiteur
     if (out) { stop(); show('page.radio.far'); return; }
     if (lost) { stop(); show('page.radio.lost'); return; }   // 1.12.22 : une autre source parle : la ligne et le choix du flux restent (s'en servir rend la parole a la radio)   // 1.11.18 : hors de portee : rien ne joue, la ligne reste avec la distance
     if (bad.has(bk())) { stop(); show('page.radio.error'); return; }
@@ -1123,7 +1124,7 @@ const audioArbitre = () => {
 };
 const srcPref = k => { const y = srcFrameOn(); if (y && document.querySelector('#frameWin iframe[data-stream]')) zoneFrameClose();   /* 1.13.59 : un geste sur une source ferme la fenetre qui joue un flux (elle ne peut pas etre arretee : elle jouerait avec la page) */ SRC.yt = false; SRC.pref = k; if (!VIS[k]) { srcSetFlag(k, true); visSave(); } audioArbitre(); if (y) srcRefresh(); };   // 1.12.22 : un geste sur une source reprend la main sur la fenetre YouTube (la page ne peut pas arreter le lecteur : il continue)   // un geste du visiteur sur une source (choix d'un flux, piste suivante, clic sur un ecran) la rend prioritaire
 srcRefresh = () => { RADIO.refresh(); MUSIC.refresh(); };
-if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onSyncErr = e => toast(tr('page.vc.live.err.' + (['key', 'rate', 'full', 'none', 'url', 'len'].includes(e.why) ? e.why : 'off'))); viewer.onLight = () => { if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onLightErr = e => toast(tr('page.vc.light.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
+if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onSyncErr = e => toast(tr('page.vc.live.err.' + (['key', 'rate', 'full', 'none', 'url', 'len'].includes(e.why) ? e.why : 'off'))); viewer.onLight = () => { if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onLightErr = e => toast(tr('page.vc.light.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onRadioCut = () => { if (CTL.vcDraw) CTL.vcDraw(); RADIO.refresh(); }; viewer.onRadioCutErr = e => toast(tr('page.vc.radio.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
 viewer.onVideoTalk = (z, g, d) => { if (z && (!vZ || vZ.id !== z.id)) SRC.pref = null; vZ = z; vG = g; vD = d || 0; audioArbitre(); };   // 1.12.21 : l'ecran a son le plus proche (core.js) entre dans l'arbitrage
 // 1.13.68 : petites parentheses au-dessus de la zone dont on entend reellement la source (flux ou piste qui joue, volume > 0) ; --no-pulse les retire
 if (C.walk && C.pulse !== false) { let heard = ''; setInterval(() => { const w = SRC.win, z = w === 'radio' && RADIO.playing() && RADIO.level() > 0 ? rZ : w === 'music' && MUSIC.playing() && MUSIC.level() > 0 ? mZ : null, id = z ? z.id : ''; if (id !== heard) { heard = id; viewer.setHeard(id); } }, 300); }
@@ -2707,7 +2708,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!vw || vw.w.hidden) return;
     const i = viewer.voiceInfo(), bd = vw.bd; vInfoNow = i;
     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;   // ne pas casser la saisie de la cle ni le curseur de volume ; une case cochee ne bloque pas le redessin (1.13.26 : le bouton Parler restait clair avec « Micro ouvert en continu »)
-    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), djOpen, i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
+    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
     if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
     vSig = sig;
     bd.textContent = '';
@@ -2782,20 +2783,37 @@ if (C.presenceUrl && C.walk && C.chat) {
       const off = !!viewer.lightState(z.id);
       bd.append(el('div', tr('page.vc.light.zone', z.label || z.id, tr(off ? 'page.vc.light.st.off' : 'page.vc.light.st.on'))));
       const r = el('div', '', 'vcRow');
-      r.append(btn(tr('page.vc.light.on'), () => { if (!key()) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(z.id, 'on', key())) toast(tr('page.vc.light.err.off')); }, tr('page.vc.light.on')));
-      r.append(btn(tr('page.vc.light.off'), () => { if (!key()) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(z.id, 'off', key())) toast(tr('page.vc.light.err.off')); }, tr('page.vc.light.off')));
+      r.append(btn(tr(off ? 'page.vc.light.on' : 'page.vc.light.off'), () => { if (!key()) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(z.id, off ? 'on' : 'off', key())) toast(tr('page.vc.light.err.off')); }, tr(off ? 'page.vc.light.on' : 'page.vc.light.off')));   // 1.15.37 : 1 seul bouton bascule pour les projos
+      bd.append(r);
+    }
+  };
+  // 1.15.36 : radios par le DJ, sans stream ni live : une ligne par zone radio (cast), couper / remettre pour tous ; meme cle de salon que le mode orateur ; la regie enverra les memes messages radiocut, avec ou sans playlist
+  const castZones = () => viewer.getZones().filter(z => z.type === 'cast');
+  const radioCutBlock = (bd, withKey) => {
+    const zs = castZones(); if (!zs.length) return;
+    bd.append(el('h4', tr('page.vc.radio.title')));
+    const kin = vKin(); if (withKey) { if (document.activeElement !== kin) kin.value = vkGet(); bd.append(kin); }
+    const key = () => { const v = kin.value.trim() || vkGet(); vkSet(v); return v; };
+    for (const z of zs) {
+      const off = !!viewer.radioCutState(z.id);
+      bd.append(el('div', tr('page.vc.radio.zone', z.label || z.id, tr(off ? 'page.vc.radio.st.off' : 'page.vc.radio.st.on'))));
+      const r = el('div', '', 'vcRow');
+      r.append(btn(tr('page.vc.radio.play'), () => { if (!key()) toast(tr('page.vc.live.err.nokey')); else if (!viewer.radioCutCmd(z.id, 'on', key())) toast(tr('page.vc.radio.err.off')); }, tr('page.vc.radio.play')));
+      r.append(btn(tr('page.vc.radio.cut'), () => { if (!key()) toast(tr('page.vc.live.err.nokey')); else if (!viewer.radioCutCmd(z.id, 'off', key())) toast(tr('page.vc.radio.err.off')); }, tr('page.vc.radio.cut')));
       bd.append(r);
     }
   };
   // 1.15.34 : section DJ repliable dans Voix (live + projecteurs) ; fermee par defaut, visible seulement s'il y a un live ou un projecteur ; la regie enverra plus tard les memes messages light
   const djSection = (bd, withKey) => {
-    if (!djZones().length && !lightZones().length) return;
+    if (!djZones().length && !lightZones().length && !castZones().length) return;
     const b = btn('DJ ' + (djOpen ? '\u25be' : '\u25b8'), () => { djOpen = !djOpen; vSig = ''; vDraw(); }, tr('page.vc.dj.tip'));
     bd.append(b);
     if (!djOpen) return;
     const box = el('div', ''); bd.append(box);
     if (withKey) { const kin = vKin(); if (document.activeElement !== kin) kin.value = vkGet(); box.append(kin); }
-    djBlock(box, false); lightBlock(box, false);
+    djBlock(box, false); lightBlock(box, false); radioCutBlock(box, false);
+    // 1.15.37 : DJ peut aussi couper les micros du public, comme l'orateur (meme cle salon, meme action)
+    { const vi = viewer.voiceInfo(); const mRow = el('div', '', 'vcRow'); mRow.append(btn(tr(vi.mute ? 'page.vc.mute.unbox' : 'page.vc.mute.box'), () => { const k = (vKin().value.trim() || vkGet()); vkSet(k); if (!k) { toast(tr('page.vc.live.err.nokey')); return; } if (!viewer.voiceMute(k, !vi.mute)) toast(tr('page.vc.err.off')); }, tr('page.vc.mute.box.tip'))); box.append(mRow); }
   };
   // 1.14.15 : « Playlist live » (DJ) : une ligne par zone musique avec un live (cle live) ou une attente a la demande du DJ (sync "dj") ; meme cle de salon que le mode orateur
   const djUrl = new Map();
@@ -2860,7 +2878,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     vDraw();
   };
   viewer.onVoiceErr = e => { toast(tr('page.vc.err.' + (['key', 'rate', 'gone', 'nospeaker', 'off'].includes(e.why) ? e.why : 'off'))); const ae = document.activeElement; if (ae && ae.type === 'checkbox') ae.blur(); vDraw(); };
-  setInterval(() => { vb.hidden = !(viewer.voiceOK || viewer.voiceOn || djZones().length || lightZones().length); vDraw(); }, 1000);   // 1.15.35 : en http (pas de voix), le bloc DJ reste accessible s'il y a un live ou un projo
+  setInterval(() => { vb.hidden = !(viewer.voiceOK || viewer.voiceOn || djZones().length || lightZones().length || castZones().length); vDraw(); }, 1000);   // 1.15.35 : en http (pas de voix), le bloc DJ reste accessible s'il y a un live ou un projo ; 1.15.36 : ou une radio
   const typing = e => { const n = e.target && e.target.tagName; return (n === 'INPUT' && !['checkbox', 'range', 'button'].includes(e.target.type)) || n === 'TEXTAREA' || n === 'SELECT'; };   // 1.13.27 : une case ou le curseur de volume qui garde le focus ne bloque plus la touche X
   addEventListener('keydown', e => { if (e.code === 'KeyX' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e) && viewer.voiceOn && viewer.voiceInfo().mic) { vTalkKey = true; if (viewer.voiceInfo().muted) toast(tr(viewer.voiceInfo().dj ? 'page.vc.dj' : 'page.vc.muted')); vOpenMic = false; viewer.voiceTalk(true); vDraw(); } });      // 1.13.27 : X decoche « Micro ouvert en continu » : on parle tant qu'elle est tenue
   addEventListener('keyup', e => { if (e.code === 'KeyX' && vTalkKey) { vTalkKey = false; if (!vOpenMic) viewer.voiceTalk(false); vDraw(); } });

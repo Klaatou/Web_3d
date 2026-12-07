@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.15.34 (07/12/2026)"
-MARK = "a330a261"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.15.38 (07/12/2026)"
+MARK = "cab0fb04"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -483,7 +483,7 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "obj_t")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radio_t", "obj_t")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
@@ -504,6 +504,7 @@ class Peer:
         self.mod_t = 0.0      # 1.13.24 : heure de la derniere demande de moderation (cadence propre)
         self.sync_t = 0.0      # 1.14.13 : heure de la derniere demande de playlist commune (cadence propre)
         self.light_t = 0.0     # 1.15.34 : heure de la derniere demande projecteur (cadence propre)
+        self.radio_t = 0.0     # 1.15.36 : heure de la derniere demande radio DJ (cadence propre)
         self.idle = False      # 1.10.37 : promeneur muet (aucune position depuis --idle-walk minutes) : ni compté ni montré, garde sa place
 
     def walk_mark(self, walking):
@@ -1019,6 +1020,8 @@ SYNC_ZONES_MAX = 64     # 1.14.13 : etats de playlist commune par salon au plus
 SYNC_LIVE_MAX_S = 43200  # 1.14.13 : un live sans duree annoncee s'arrete seul apres 12 h
 LIGHT: dict = {}         # 1.15.34 : salon -> {zone : True} pour les projecteurs eteints par le DJ ; absent = allume (defaut)
 LIGHT_ZONES_MAX = 64   # 1.15.34 : projecteurs eteints par salon au plus (comme SYNC)
+RADIOCUT: dict = {}      # 1.15.36 : salon -> {zone : True} pour les radios coupees par le DJ ; absent = joue (defaut)
+RADIOCUT_ZONES_MAX = 64   # 1.15.36 : radios coupees par salon au plus (comme LIGHT)
 MUTED: dict = {}        # 1.13.19 : salon -> True quand l'orateur a coupe les micros du public (tombe avec l'orateur) ; absent : micros libres
 VISIT_GAP = 120          # s : une reconnexion du même navigateur dans le même salon moins de 2 min après la fin = même visite
 VISIT_RECENT_DAYS, VISIT_RECENT_MAX = 30, 1000
@@ -1732,6 +1735,51 @@ async def light_request(peer, room, m):
     log(_tr("py.presence.ev.sync"), room, peer.who(), "light " + zone + (" off" if off else " on"))
 
 
+def radiocut_list(room):
+    """1.15.36 : radios coupees du salon, [{zone, off: True}] ; vide si aucune."""
+    d = RADIOCUT.get(room)
+    if not d:
+        return []
+    return [{"zone": z, "off": True} for z in sorted(d)]
+
+
+async def radiocut_request(peer, room, m):
+    """1.15.36 : radios par le DJ, sans stream ni live. {t:'radiocut', zone, op:'get'|'on'|'off', key?} : get : reponse {t:'radiocut', zone, off, now} a l'appelant seul ; on / off : avec la cle du salon, tout le salon recoit {t:'radiocut', zone, off, now} ; off = coupee (silence), on = joue (defaut) ; erreurs {t:'radiocuterr', zone, why} : key, rate, full ; la cle n'est jamais journalisee ; un salon vide efface ses radios coupees a la deconnexion du dernier visiteur (voir finally)."""
+    now_m = time.monotonic()
+    if now_m - peer.radio_t < 0.2:
+        return
+    peer.radio_t = now_m
+    zone, op = clean_text(m.get("zone"), 64), m.get("op")
+    if not zone or op not in ("get", "on", "off"):
+        return
+    ws, now = peer.ws, time.time()
+    d = RADIOCUT.get(room, set())
+    if op == "get":
+        await send_safe(ws, json.dumps({"t": "radiocut", "zone": zone, "off": zone in d, "now": round(now, 3)}, separators=(",", ":")))
+        return
+    key = m.get("key")
+    if not isinstance(key, str):
+        return
+    why = vkey_check(peer.ip, room, key)
+    if why:
+        await send_safe(ws, json.dumps({"t": "radiocuterr", "zone": zone, "why": why}))
+        return
+    if op == "off":
+        if zone not in d and len(d) >= RADIOCUT_ZONES_MAX:
+            await send_safe(ws, json.dumps({"t": "radiocuterr", "zone": zone, "why": "full"}))
+            return
+        RADIOCUT.setdefault(room, set()).add(zone)
+        off = True
+    else:
+        if room in RADIOCUT:
+            RADIOCUT[room].discard(zone)
+            if not RADIOCUT[room]:
+                RADIOCUT.pop(room, None)
+        off = False
+    await broadcast(room, {"t": "radiocut", "zone": zone, "off": off, "now": round(now, 3)})
+    log(_tr("py.presence.ev.sync"), room, peer.who(), "radiocut " + zone + (" off" if off else " on"))
+
+
 async def sync_request(peer, room, m):
     """1.14.13 : playlist commune. {t:'sync', zone, list:'perm'|'live', op:'get'|'start'|'stop', key?, len?, c?} :
     get : la liste permanente se cree au premier appel (t0 = maintenant) et tourne ensuite sans les visiteurs ; la reponse {t:'sync', zone, list, t0, now, c}
@@ -2055,7 +2103,7 @@ async def handler(ws):
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm,
                                   "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "mute": bool(MUTED.get(room)),
-                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room)},
+                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room)},
                                  separators=(",", ":")))
         log(_tr("py.presence.ev.connect"), room, peer.who(), "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
         if not spectator:
@@ -2117,6 +2165,8 @@ async def handler(ws):
                 await sync_request(peer, room, m)
             elif t == "light":     # 1.15.34 : projecteurs par le DJ (permis aux spectateurs : ils voient aussi)
                 await light_request(peer, room, m)
+            elif t == "radiocut":  # 1.15.36 : radios par le DJ, sans stream (permis aux spectateurs : ils ecoutent aussi)
+                await radiocut_request(peer, room, m)
             elif t == "mod":      # 1.13.24 : moderation depuis la page (cle du salon) ; permise aux spectateurs (un createur regarde souvent en vue globale)
                 await mod_request(peer, room, m)
             elif peer.spectator:
@@ -2251,6 +2301,7 @@ async def handler(ws):
                 # {t:'speaker', key, off:true} arrete l'orateur ; {t:'speaker', off:true} sans cle, par l'orateur lui-meme ; le salon recoit {t:'speaker', id} (0 : personne) ;
                 # erreurs {t:'speakererr', why} : off (--no-voice), key, rate, gone, nospeaker ; la cle n'est jamais journalisee ;
                 # 1.13.19 : {t:'speaker', key, mute:true|false} coupe ou rend les micros du public (il faut un orateur) ; le salon recoit {t:'speaker', id, mute:true} (mute absent = libres)
+                # 1.15.38 : le DJ peut aussi couper les micros sans etre orateur : la cle du salon suffit, l'orateur peut etre 0
                 if OPTS.no_voice:
                     await send_safe(ws, json.dumps({"t": "speakererr", "why": "off"}))
                     continue
@@ -2273,11 +2324,8 @@ async def handler(ws):
                     await speaker_set(room, 0)
                     log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.off"))
                     continue
-                if isinstance(m.get("mute"), bool):      # 1.13.19 : micros du public coupes ou rendus ; il faut un orateur
+                if isinstance(m.get("mute"), bool):      # 1.13.19 : micros du public coupes ou rendus ; 1.15.38 : la cle suffit, pas besoin d'orateur (DJ)
                     orateur = SPEAKERS.get(room, 0)
-                    if not orateur:
-                        await send_safe(ws, json.dumps({"t": "speakererr", "why": "nospeaker"}))
-                        continue
                     if m["mute"]:
                         MUTED[room] = True
                     else:
@@ -2352,6 +2400,7 @@ async def handler(ws):
             if not ROOMS.get(room):      # 1.10.35 : deux deconnexions en meme temps (arret du serveur) : l'autre finally a pu supprimer le salon pendant le broadcast
                 ROOMS.pop(room, None)
                 LIGHT.pop(room, None)      # 1.15.34 : salon vide : les projecteurs eteints sont oublies (defaut allume au prochain salon)
+                RADIOCUT.pop(room, None)   # 1.15.36 : salon vide : les radios coupees sont oubliees (defaut joue au prochain salon)
                 OBJ_HOLD.pop(room, None)
                 if not OPTS.history_file:
                     HISTORY.pop(room, None)
