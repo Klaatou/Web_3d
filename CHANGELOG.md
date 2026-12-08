@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.54 - DJ text translations (it, de, es) and fixes
+- `src/i18n/it.json`, `de.json`, `es.json`: the **56 missing keys** are translated (spotlights `page.vc.light.*` and `viewer.zf.light.*`, DJ radios `page.vc.radio.*`, `page.radio.cut`, held and driven objects `page.carry.taken` and `page.help.*`, Spotlights button `page.q.spots*`, `ambient` lighting, three `sculpt_v` messages of `oar2glb`). They fell back to English.
+- Fixes: de `page.dj.off` ("Ihre" becomes "Deine", informal everywhere); it `page.dj.end.tip` and `page.dj.mute.box.tip` ("relatore" becomes "oratore", as the buttons); es `page.dj.end.tip` (the button is "Terminar como orador"); de: "Warteliste" and "Warteschlange" become "Warteschleife" (hold music, not a queue) in `page.vc.live.perm*` and `page.dj.pl.none`.
+- All 5 languages: `page.vc.live.err.nokey` pointed to the "speaker mode field" (not found without voice): it now points to the "Room key" field. `page.dj.me.tip` said "you are DJ by default", which is wrong (the creator starts things with his key without being DJ, `djStart`): it now says "Designate yourself as DJ (room key)".
+- Manual FR and EN § 5.20: the key field is also in the Voice window without voice (1.15.52) and in the Visits window.
+- Not read by a native speaker: the 168 new it / de / es texts are my own. `dist/` to be rebuilt.
+
 ### 08/12/2026: 1.15.53 - rule 30: "he", never "they", for a person (package pages)
 - `paquets/region-simple/site/readme.html`, `paquets/salle-concert/site/readme.html` and `paquets/galerie-photos/site/galerie.html`: "when they start walking" becomes "when he starts walking" (the visitor) and "what to send them" becomes "what to send him" (whoever keeps a shared map), 6 passages in all.
 - `CHANGELOG.fr.md`: the English quotation in the private messages entry reads "his name ... to write to him" (as in `CHANGELOG.md`).

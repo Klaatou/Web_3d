@@ -831,7 +831,7 @@ Une zone de type `audio` fait jouer en boucle les **fichiers son d'un dossier** 
   - **Arrêter** : arrête le live ; la liste d'attente reprend à sa position d'horloge ;
   - pour une zone `sync: "dj"` : **Lancer l'attente** et **Arrêter l'attente** ; pour un écran vidéo `sync: "dj"` (§ 5.21) : **Lancer la vidéo** et **Arrêter la vidéo**.
   - Erreurs, dites en message : clé refusée (5 essais par minute et par IP), trop d'essais, trop de listes dans le salon (64 au plus), aucun live en cours (pause d'un live absent), adresse refusée, durée inconnue.
-- **La fenêtre DJ** (1.15.39 à 1.15.43) : le bouton **DJ** de la barre ouvre la fenêtre **DJ**. Il n'apparaît que pour le **DJ désigné** et pour le **créateur** (celui dont le navigateur a retenu la clé du salon, saisie une fois dans le champ de la fenêtre Voix en mode orateur ou dans la fenêtre Modération, § 10.3). De haut en bas :
+- **La fenêtre DJ** (1.15.39 à 1.15.43) : le bouton **DJ** de la barre ouvre la fenêtre **DJ**. Il n'apparaît que pour le **DJ désigné** et pour le **créateur** (celui dont le navigateur a retenu la clé du salon, saisie une fois dans le champ de la fenêtre Voix (en mode orateur ou, sans voix, tant qu'aucune clé n'est retenue), dans la fenêtre Visites ou dans la fenêtre Modération, § 10.3). De haut en bas :
   - la ligne **« DJ : moi »**, **« DJ : NOM »** ou **« Pas de DJ »** ;
   - pour le **créateur seul** : le champ de la clé, **Moi DJ** (s'il ne l'est pas déjà), **Fin DJ** (s'il y a un DJ) et, pour chaque visiteur visible, **Désigner DJ** ; le DJ désigné n'a pas la clé et ne voit que **Fin DJ** ;
   - pour le DJ : la case **« Couper les micros du public »**, comme l'orateur (même effet, § 10.28) ; le muet ne tient que s'il y a un orateur ou un DJ dans le salon ;

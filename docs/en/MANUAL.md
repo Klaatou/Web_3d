@@ -831,7 +831,7 @@ A zone of type `audio` plays the **sound files of a folder** (mp3, ogg, wav...) 
   - **Stop**: stops the live; the waiting list resumes at its clock position;
   - for a `sync: "dj"` zone: **Start the waiting list** and **Stop the waiting list**; for a `sync: "dj"` video screen (§ 5.21): **Start the video** and **Stop the video**.
   - Errors, shown as a message: key refused (5 tries per minute and per IP), too many tries, too many lists in the room (64 at most), no live running (pause of a missing live), address refused, length unknown.
-- **The DJ window** (1.15.39 to 1.15.43): the **DJ** button of the bar opens the **DJ** window. It only shows for the **appointed DJ** and for the **creator** (whoever's browser has kept the room key, typed once in the field of the Voice window in speaker mode or in the Moderation window, § 10.3). From top to bottom:
+- **The DJ window** (1.15.39 to 1.15.43): the **DJ** button of the bar opens the **DJ** window. It only shows for the **appointed DJ** and for the **creator** (whoever's browser has kept the room key, typed once in the field of the Voice window (in speaker mode or, without voice, as long as no key is remembered), in the Visits window or in the Moderation window, § 10.3). From top to bottom:
   - the line **"DJ: me"**, **"DJ: NAME"** or **"No DJ"**;
   - for the **creator only**: the key field, **Me DJ** (if not already), **End DJ** (if there is a DJ) and, for each visible visitor, **Designate DJ**; the appointed DJ has no key and only sees **End DJ**;
   - for the DJ: the **"Mute the audience mics"** checkbox, like the speaker (same effect, § 10.28); the mute only holds if there is a speaker or a DJ in the room;

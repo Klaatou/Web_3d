@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.54 - traductions des textes du DJ (it, de, es) et corrections
+- `src/i18n/it.json`, `de.json`, `es.json` : les **56 clés qui manquaient** sont traduites (projecteurs `page.vc.light.*` et `viewer.zf.light.*`, radios du DJ `page.vc.radio.*`, `page.radio.cut`, objets pris et conduits `page.carry.taken` et `page.help.*`, bouton Projecteurs `page.q.spots*`, éclairage `ambient`, trois messages `sculpt_v` d'`oar2glb`). Elles retombaient sur l'anglais.
+- Corrections : de `page.dj.off` (« Ihre » devient « Deine », tutoiement partout) ; it `page.dj.end.tip` et `page.dj.mute.box.tip` (« relatore » devient « oratore », comme les boutons) ; es `page.dj.end.tip` (le bouton s'appelle « Terminar como orador ») ; de : « Warteliste » et « Warteschlange » deviennent « Warteschleife » (musique d'attente, pas file d'attente) dans `page.vc.live.perm*` et `page.dj.pl.none`.
+- Les 5 langues : `page.vc.live.err.nokey` renvoyait au « champ du mode orateur » (introuvable sans voix) : il renvoie au champ « Clé du salon ». `page.dj.me.tip` disait « tu es DJ par défaut », ce qui est faux (le créateur lance avec sa clé sans être DJ, `djStart`) : il dit « Te désigner comme DJ (clé du salon) ».
+- Manuel FR et EN § 5.20 : le champ de la clé se trouve aussi dans la fenêtre Voix sans voix (1.15.52) et dans la fenêtre Visites.
+- Non relu par un locuteur natif : les 168 nouveaux textes it / de / es sont de ma main. `dist/` à refaire par la construction.
+
 ### 08/12/2026 : 1.15.53 - règle 30 : « he », jamais « they », pour une personne (pages des paquets)
 - `paquets/region-simple/site/readme.html`, `paquets/salle-concert/site/readme.html` et `paquets/galerie-photos/site/galerie.html` : « when they start walking » devient « when he starts walking » (le visiteur) et « what to send them » devient « what to send him » (celui qui tient une carte partagée), soit 6 passages.
 - `CHANGELOG.fr.md` : la citation anglaise de l'entrée sur les messages privés dit « his name … to write to him » (comme `CHANGELOG.md`).
