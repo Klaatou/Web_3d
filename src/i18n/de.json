@@ -476,7 +476,7 @@
  "page.opt.light": "Leichtes Rendering",
  "page.q.title": "Qualität",
  "page.q.retina": "Hohe Auflösung",
- "page.q.retina.tip": "Schärferes Bild, aber etwa viermal aufwendiger zu berechnen. Nützlich auf großen Bildschirmen; bei langsamer Seite abschalten.",
+ "page.q.retina.tip": "Schärferes Bild, aber mindestens viermal aufwendiger zu berechnen. Nützlich auf großen Bildschirmen; bei langsamer Seite abschalten.",
  "page.q.light": "Leichtes Rendering",
  "page.q.light.tip": "Halbe Auflösung, höchstens 15 Bilder pro Sekunde, Elemente zusammengefasst. Entlastet einen alten Computer stark (die Kantenglättung ändert sich beim nächsten Laden).",
  "page.q.merge": "Elemente zusammenfassen",

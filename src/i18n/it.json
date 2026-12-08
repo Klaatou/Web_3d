@@ -476,7 +476,7 @@
  "page.opt.light": "Rendering leggero",
  "page.q.title": "Qualità",
  "page.q.retina": "Alta risoluzione",
- "page.q.retina.tip": "Immagine più nitida, ma circa quattro volte più pesante da calcolare. Utile su uno schermo grande; da disattivare se la pagina è lenta.",
+ "page.q.retina.tip": "Immagine più nitida, ma almeno quattro volte più pesante da calcolare. Utile su uno schermo grande; da disattivare se la pagina è lenta.",
  "page.q.light": "Rendering leggero",
  "page.q.light.tip": "Risoluzione dimezzata, al massimo 15 immagini al secondo, elementi uniti. Alleggerisce molto un vecchio computer (l'antialiasing cambia al prossimo caricamento).",
  "page.q.merge": "Unione degli elementi",

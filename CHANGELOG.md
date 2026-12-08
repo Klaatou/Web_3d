@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.60 - proofreading: high resolution is "at least" four times heavier
+- Tooltip of the "High resolution" box (`page.q.retina.tip`, five languages) and `REFERENCE_JSON.md` (`retina`), French and English: "about four times heavier" becomes "at least four times heavier". The page draws at a pixel ratio of at least 2 and at most 3 (`src/core.js:432`: `min(max(devicePixelRatio, 2), 3)`): four times the pixels on a 2x screen, up to nine on a 3x screen. The help of `--retina` already said "x2 rendering at least" and is unchanged.
+- The page texts are embedded in `dist/index.html` and `dist/carte.html`: run `python build.py`. Italian, German and Spanish: the same wording change, not proofread by a native speaker.
+
 ### 08/12/2026: 1.15.59 - proofreading: `readme.html` of the packages against the code
 - `paquets/region-simple/site/readme.html`, `paquets/salle-concert/site/readme.html` (section 2, from an OAR), French and English: "You need Windows, Python 3.9" was wrong twice. `oar2glb.py` also runs on Linux with Mono (tried on Debian 13, small regions; macOS not tried: `GUIDE.md` § 1.2, `tools/oar2glb.py:827`), and it needs Python 3.8 (measured with `vermin`: 3.8; 3.9 is the minimum of `glb2html.py`, not of the conversion). Same wording as `GUIDE.md` § 1.2.
 - Checked and left as is: the `README.txt` of the three packages and the launchers say Python 3.7 (measured: 3.7).

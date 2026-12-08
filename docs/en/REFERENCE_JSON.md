@@ -80,7 +80,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 
 | Field           | Type     | Default             | What it does                                                                                                                                | Option                    |
 | --------------- | -------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `retina`        | yes / no | `false`             | high resolution (sharper, about four times heavier)                                                                                         | `--retina`, `--no-retina` |
+| `retina`        | yes / no | `false`             | high resolution (sharper, at least four times heavier)                                                                                         | `--retina`, `--no-retina` |
 | `light`         | yes / no | `false`             | the page opens in light rendering as long as the visitor has chosen nothing (§ 7.45)                                                          | `--light`, `--no-light`   |
 | `mergeStatic`   | yes / no | `false`             | the page merges, at load, the opaque objects that share a material (fewer draw calls, same look; the visitor can toggle it in the "Quality" box) | `--merge-static`, `--no-merge-static` |
 | `credit` | yes / no | (absent: yes) | `false` removes the "Made with Web_3d" icon (§ 7.62); the key is only written in that case | `--credit`, `--no-credit` |

@@ -80,7 +80,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 
 | Champ           | Type      | Défaut             | Ce qu'il fait                                                                                                                                      | Option                    |
 | --------------- | --------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `retina`        | oui / non | `false`            | haute résolution (plus net, environ quatre fois plus lourd)                                                                                        | `--retina`, `--no-retina` |
+| `retina`        | oui / non | `false`            | haute résolution (plus net, au moins quatre fois plus lourd)                                                                                        | `--retina`, `--no-retina` |
 | `light`         | oui / non | `false`            | la page s'ouvre en rendu léger tant que le visiteur n'a rien choisi (§ 7.45)                                                                         | `--light`, `--no-light`   |
 | `mergeStatic`   | oui / non | `false`            | la page fusionne au chargement les éléments opaques qui partagent une matière (moins d'appels de dessin, rendu identique ; le visiteur peut le basculer dans le cartouche « Qualité ») | `--merge-static`, `--no-merge-static` |
 | `credit` | oui / non | (absente : oui) | `false` retire l'icône « Réalisé avec Web_3d » (§ 7.62) ; la clé n'est écrite que dans ce cas | `--credit`, `--no-credit` |

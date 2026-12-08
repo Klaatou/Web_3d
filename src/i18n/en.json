@@ -483,7 +483,7 @@
   "page.opt.light": "Light rendering",
   "page.q.title": "Quality",
   "page.q.retina": "High resolution",
-  "page.q.retina.tip": "Sharper image, but about four times heavier to draw. Useful on a large screen; untick it if the page is slow.",
+  "page.q.retina.tip": "Sharper image, but at least four times heavier to draw. Useful on a large screen; untick it if the page is slow.",
   "page.q.light": "Light rendering",
   "page.q.light.tip": "Half resolution, at most 15 frames per second, elements merged. Greatly lightens an old computer (antialiasing changes at the next load).",
   "page.q.merge": "Merge elements",

@@ -483,7 +483,7 @@
   "page.opt.light": "Rendu léger",
   "page.q.title": "Qualité",
   "page.q.retina": "Haute résolution",
-  "page.q.retina.tip": "Image plus nette, mais environ quatre fois plus lourde à calculer. Utile sur un grand écran ; à décocher si la page est lente.",
+  "page.q.retina.tip": "Image plus nette, mais au moins quatre fois plus lourde à calculer. Utile sur un grand écran ; à décocher si la page est lente.",
   "page.q.light": "Rendu léger",
   "page.q.light.tip": "Résolution divisée par deux, 15 images par seconde au plus, éléments fusionnés. Allège beaucoup un vieil ordinateur (l'anticrénelage change au prochain chargement).",
   "page.q.merge": "Fusion des éléments",
