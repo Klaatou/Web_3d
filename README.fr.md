@@ -187,7 +187,7 @@ Pour un modèle énorme, `glb2tiles.py` écrit les tuiles, et `glb2html.py --til
 | **Entrée**                                                    | écrire dans le chat                                                                                                           |
 | **B**                                                         | replier / déplier le bloc de chat                                                                                             |
 | **N**                                                         | couper / rétablir d'un coup la radio, la musique et le son des vidéos                                                         |
-| **U**, **J**, **Y** | prendre / poser un objet de la région, le conduire, le tourner de 90° (manuel § 7.70) |
+| **U**, **J**, **Y** | prendre / poser l'objet visé, le conduire ; **Y** au volant : cap + 90° (manuel § 7.70) |
 
 Le réglage « Clavier » (Auto, AZERTY ou QWERTY) ne change que les lettres affichées dans l'aide ; les touches physiques restent les mêmes. Tableau complet : manuel § 7.1 et § 7.2.
 

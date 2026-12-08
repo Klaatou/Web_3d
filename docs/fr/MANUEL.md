@@ -984,7 +984,7 @@ Une zone `light` pose un **projecteur** dans la région : une lumière en cône,
   - `sweep` : 2 à 64 points `[x, y, z]` (les points invalides et ceux au-delà de 64 sont ignorés ; moins de 2 points valides : pas de balayage). Avec un balayage, `aim` n'est plus utilisé ;
   - `speed` : vitesse du point visé en mètres par seconde, de 0,05 à 50, 2 par défaut ;
   - `loop` : `"pingpong"` (par défaut) : aller-retour ; `"cycle"` : du dernier point on revient au premier ;
-  - **même balayage pour tous** : la position est calculée avec l'horloge `Date.now()` de l'ordinateur du visiteur, sans serveur ; deux visiteurs voient le même point visé au même instant, à l'écart près de leurs horloges ;
+  - **même balayage pour tous** : la position est calculée avec l'horloge du serveur de présence quand la page y est connectée (deux visiteurs voient alors le même point visé au même instant), sinon avec l'horloge `Date.now()` de l'ordinateur du visiteur (à l'écart près de leurs horloges) ;
   - **coût** : le point visé est mis à jour 30 fois par seconde au plus, et seulement pour les projecteurs allumés et les corps visibles à moins de `zoneInfoDist` mètres. Un balayage lointain ou éteint ne force pas l'affichage en continu.
 - **Corps du projecteur** : un petit cylindre gris foncé (contour clair) à l'origine de la lumière, face avant tournée vers le point visé ; il suit le point visé pendant un balayage. Sa taille suit l'intensité : la surface de la face avant est proportionnelle à l'intensité (rayon 0,08 m × racine de l'intensité, au moins 0,04 m). Il ne reprend pas la couleur de la lumière. La case **« Corps des projecteurs »** de **Réglages** (cochée par défaut, retenue par le navigateur) l'affiche ou le masque ; elle n'existe que si la région a des projecteurs (vérifié à l'ouverture de Réglages). La touche T ne le concerne pas. Dans l'éditeur de zones, il est toujours affiché.
 - **Rendu léger** : les projecteurs alourdissent chaque image ; ils sont donc **éteints par défaut en rendu léger**. La case **« Projecteurs »** du cartouche Qualité (cochée hors rendu léger, décochée en rendu léger) les allume ou les éteint dans les deux cas ; elle n'existe que si la région a des projecteurs. Cocher ou décocher « Rendu léger » remet la case à la valeur du mode choisi. Le choix est retenu par le navigateur (§ 7.45).
@@ -1669,14 +1669,14 @@ Réglages → « Forme de mon avatar » : une liste **masculin / féminin**, pui
 
 ### 7.70 Prendre / conduire un objet (1.15.16 a 1.15.32)
 
-En mode promenade, pres d'un objet de la region :
+En mode promenade, devant l'objet de la region que l'on vise au centre de l'ecran (a moins de 6 m ; refuse dans une region en tuiles) :
 
 - **U** : prendre / poser l'objet (porter). L'objet suit l'avatar, devant lui. Appuie de nouveau sur **U** pour le poser ou il est. L'objet reste ou il a ete pose, pour cette visite seulement : rien n'est enregistre.
-- **Molette** (en portant) : rapproche / eloigne l'objet porte.
+- **Molette** (en portant) : tourne l'objet porte, de 15 degres par cran.
 - **J** : conduire l'objet. L'avatar prend la place du centre de l'objet ; l'objet avance avec **Z / S** ou **haut / bas**, tourne avec **Q / D** ou **gauche / droite**.
-- **Y** : tourner l'objet, porte ou conduit, par pas de 90 degres au plus par appui, progressivement, pas un demi-tour brutal de 180 degres.
+- **Y** (au volant seulement) : tourne le cap de l'objet conduit de 90 degres vers la gauche par appui, progressivement (0,35 s) ; quatre appuis font un tour complet. Un objet porte se tourne a la molette, pas avec **Y**.
 - **Vol** (porte avec **U** ou conduit avec **J**) : **Page Haut** maintenu monte, **Page Bas** maintenu descend et pose. L'objet tangue dans le sens du deplacement : nez en bas en descente, nez en haut en montee, jusqu'a 30 degres, vitesse verticale 5 m/s (x2 avec **Maj**). A la pose, le nez revient droit.
-- **Aide** : **H** liste les lignes **U**, **J** et **Y**, en francais et en anglais.
+- **Aide** : **H** liste une ligne **U** et une ligne **J** (celle de **J** donne **Y**), en francais et en anglais.
 - **Essaye** : `tests/prendre_objet.py` (prendre) et `tests/conduire_objet.py` (conduire), tests de vol en **U** / **J**, **Y** par pas de 90 degres. **Non essaye** : un deplacement enregistre (voir VUE_ENSEMBLE.md, reste a faire).
 
 ## 8. Charger une région en tuiles dans la page (`glb2html.py --tiles`, v30)

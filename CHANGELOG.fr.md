@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.58 - relecture : manuel § 5.25 et § 7.70 contre le code
+- `MANUEL.md` § 5.25 (projecteurs) : « même balayage pour tous » disait que le balayage utilisait l'horloge `Date.now()` de l'ordinateur du visiteur, sans serveur. Depuis la 1.15.38 il utilise l'horloge du serveur de présence quand la page y est connectée (`lightNowMs`, `src/core.js`), et `Date.now()` sinon.
+- `MANUEL.md` § 7.70 (prendre / conduire un objet), quatre erreurs : la molette **tourne** un objet porté, de 15 degrés par cran (elle ne le rapproche ni ne l'éloigne) ; **Y** ne marche **qu'au volant** (cap de 90 degrés vers la gauche par appui), pas sur un objet porté ; l'objet est celui que l'on vise au centre de l'écran, à moins de 6 m, et il est refusé dans une région en tuiles (pas « près d'un objet ») ; **H** montre une ligne **U** et une ligne **J**, la touche **Y** étant dans la ligne **J**.
+- `README.fr.md`, `README.md` : la ligne des touches U, J et Y, ajoutée en 1.15.57, disait que **Y** tourne l'objet : corrigée de la même façon.
+
 ### 08/12/2026 : 1.15.57 - relecture : `README.fr.md` et `README.md` contre le code
 - `README.fr.md`, `README.md` : les projecteurs (manuel § 5.25), la fenêtre DJ et la régie `tools/regie.py`, les touches U, J et Y (manuel § 7.70) et l'effet de `--no-fly` sur la touche de décollage manquaient ; la ligne des tests disait `v51.py` pour le dernier fichier de version (c'est `v52.py`) et ne donnait pas `python tests/tout.py`. Toutes les autres options, commandes de console, touches, paragraphes du manuel, chiffres (53 radios, 6 images, 6 régions de la démo) et versions de Python ont été vérifiés contre le code et sont justes.
 - `docs/fr/GUIDE.md`, `docs/en/GUIDE.md` : le titre du § 1.2 disait « Windows seulement » alors que le texte dessous décrit Linux avec Mono : il dit maintenant « Windows ; Linux avec Mono ».

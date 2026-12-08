@@ -984,7 +984,7 @@ A `light` zone places a **spotlight** in the region: a cone of light that starts
   - `sweep`: 2 to 64 `[x, y, z]` points (invalid points and those beyond 64 are ignored; fewer than 2 valid points: no sweep). With a sweep, `aim` is no longer used;
   - `speed`: speed of the aim point in meters per second, from 0.05 to 50, 2 by default;
   - `loop`: `"pingpong"` (default): back and forth; `"cycle"`: from the last point back to the first;
-  - **same sweep for everyone**: the position is computed with the `Date.now()` clock of the visitor's computer, with no server; two visitors see the same aim point at the same moment, give or take their clocks;
+  - **same sweep for everyone**: the position is computed with the presence server's clock when the page is connected to it (two visitors then see the same aim point at the same moment), otherwise with the `Date.now()` clock of the visitor's computer (give or take their clocks);
   - **cost**: the aim point is updated at most 30 times a second, and only for lit spotlights and for visible bodies within `zoneInfoDist` meters. A far or switched-off sweep does not force continuous drawing.
 - **Spotlight body**: a small dark grey cylinder (light outline) at the origin of the light, its front face turned towards the aim point; it follows the aim point during a sweep. Its size follows the intensity: the area of the front face is proportional to the intensity (radius 0.08 m × square root of the intensity, at least 0.04 m). It does not take the colour of the light. The **"Spotlight bodies"** box in **Settings** (ticked by default, remembered by the browser) shows or hides it; it exists only if the region has spotlights (checked when Settings is opened). The T key does not concern it. In the zone editor it is always shown.
 - **Light rendering**: spotlights make every frame heavier, so they are **off by default in light rendering**. The **"Spotlights"** box of the Quality box (ticked outside light rendering, unticked in light rendering) turns them on or off in both cases; it exists only if the region has spotlights. Ticking or unticking "Light rendering" puts the box back to the value of the chosen mode. The choice is remembered by the browser (§ 7.45).
@@ -1669,14 +1669,14 @@ Settings → "My avatar's shape": a **male / female** list, then a **row of four
 
 ### 7.70 Take / drive an object (1.15.16 to 1.15.32)
 
-In walk mode, near an object of the region:
+In walk mode, in front of the object of the region that you aim at in the centre of the screen (within 6 m; refused in a tiled region):
 
 - **U**: take / drop the object (carry). The object follows the avatar, in front of it. Press **U** again to drop it where it is. The object stays where it was dropped, for this visit only: nothing is saved.
-- **Wheel** (while carrying): moves the carried object closer / farther.
+- **Wheel** (while carrying): turns the carried object, 15 degrees per notch.
 - **J**: drive the object. The avatar takes the place of the centre of the object; the object moves with **W / S** or **up / down**, turns with **A / D** or **left / right**.
-- **Y**: turn the object, carried or driven, in steps of 90 degrees at most per press, progressively, not a sudden 180 degrees.
+- **Y** (at the wheel only): turns the heading of the driven object by 90 degrees to the left per press, progressively (0.35 s); four presses make a full turn. A carried object is turned with the wheel, not with **Y**.
 - **Flight** (carried with **U** or driven with **J**): held **Page Up** climbs, held **Page Down** descends and lands. The object pitches in the direction of travel: nose down on descent, nose up on climb, up to 30 degrees, vertical speed 5 m/s (x2 with **Shift**). On landing, the nose goes back straight.
-- **Help**: **H** lists the **U**, **J** and **Y** lines, in French and in English.
+- **Help**: **H** lists a **U** line and a **J** line (the **J** line gives **Y**), in French and in English.
 - **Tried**: `tests/prendre_objet.py` (take) and `tests/conduire_objet.py` (drive), flight tests for **U** / **J**, **Y** in 90-degree steps. **Not tried**: a saved displacement (see OVERVIEW.md, what is left to do).
 
 ## 8. Load a tiled region in the page (`glb2html.py --tiles`, v30)

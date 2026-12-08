@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.58 - proofreading: manual § 5.25 and § 7.70 against the code
+- `MANUAL.md` § 5.25 (spotlights): "same sweep for everyone" said the sweep used the `Date.now()` clock of the visitor's computer, with no server. Since 1.15.38 it uses the presence server's clock when the page is connected to it (`lightNowMs`, `src/core.js`), and `Date.now()` otherwise.
+- `MANUAL.md` § 7.70 (take / drive an object), four errors: the wheel **turns** a carried object, 15 degrees per notch (it does not move it closer or farther); **Y** works **only at the wheel** (heading 90 degrees to the left per press), not on a carried object; the object is the one aimed at in the centre of the screen, within 6 m, and it is refused in a tiled region (not "near an object"); **H** shows a **U** line and a **J** line, the **Y** key being in the **J** line.
+- `README.fr.md`, `README.md`: the row of the keys U, J and Y, added in 1.15.57, said that **Y** turns the object: corrected the same way.
+
 ### 08/12/2026: 1.15.57 - proofreading: `README.fr.md` and `README.md` against the code
 - `README.fr.md`, `README.md`: spotlights (manual § 5.25), the DJ window and the control desk `tools/regie.py`, the keys U, J and Y (manual § 7.70) and the effect of `--no-fly` on the take-off key were missing; the tests line said `v51.py` for the last version file (it is `v52.py`) and did not give `python tests/tout.py`. All other options, console commands, keys, manual paragraphs, figures (53 radios, 6 pictures, 6 demo regions) and Python versions were checked against the code and are right.
 - `docs/fr/GUIDE.md`, `docs/en/GUIDE.md`: the title of § 1.2 said "Windows only" while the text under it describes Linux with Mono: it now says "Windows; Linux with Mono".

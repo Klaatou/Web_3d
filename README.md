@@ -187,7 +187,7 @@ For a huge model, `glb2tiles.py` writes the tiles, and `glb2html.py --tiles X.ti
 | **Enter**                                                   | write in the chat                                                                                   |
 | **B**                                                       | fold / unfold the chat block                                                                        |
 | **N**                                                       | mute / restore the radio, the music and the video sound at once                                     |
-| **U**, **J**, **Y** | pick up / put down an object of the region, drive it, turn it by 90° (manual § 7.70) |
+| **U**, **J**, **Y** | pick up / put down the object you aim at, drive it; **Y** at the wheel: heading + 90° (manual § 7.70) |
 
 The "Keyboard" setting (Auto, AZERTY or QWERTY) only changes the letters shown in the help; the physical keys stay the same. Full table: manual § 7.1 and § 7.2.
 
