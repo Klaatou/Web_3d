@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.45 - régie : les commandes de la fenêtre DJ (projecteurs, radios, listes communes, live, micros)
+- `tools/regie.py` : nouveau mode commandes, sans dossier de morceaux : `--cmd "..."` (répétable), `--scenario FICHIER` (une commande par ligne, `#` commentaire), `--interactif` (clavier ; `help`, `quit`). Commandes : `light ZONE on|off`, `radio ZONE on|off` (on : remise, off : coupée), `perm ZONE start|stop` (attente d'une zone musique ou écran vidéo commun ; synonymes `attente`, `video`), `live ZONE pause|resume|stop`, `mute on|off` (micros du public), `wait SECONDES`, avec des synonymes français (allumer, eteindre, couper, remettre, lancer, arreter, reprendre, rendre). Mêmes ordres que la fenêtre DJ, avec la clé du salon.
+- Tout est vérifié avant la première commande (code 2 et numéro de ligne si une ligne est fausse) ; un scénario s'arrête à la première erreur (code 1, ligne indiquée) ; en interactif, l'erreur est affichée et on continue. `--dry-run` : analyse sans connexion. L'enchaînement de morceaux (`--dir`, `--publish`, `--url-base`, `--zone`) reste un autre mode, inchangé.
+- `src/presence_server.py` : un spectateur (la régie en est un) peut envoyer `speaker` avec la clé et `mute` (micros du public coupés ou rendus), rien d'autre ; avant, le serveur ignorait tout message d'un spectateur sauf sync, light, radiocut et mod. Le serveur doit être relancé.
+- Tests : `regie_commandes` (nouveau : analyse et synonymes, `--cmd` vu par un spectateur, scénario, mauvaise clé jamais écrite, mute sans puis avec DJ, interactif).
+
 ### 08/12/2026 : 1.15.44 - écrans vidéo communs, lancés et arrêtés par le DJ
 - `src/core.js` : un écran vidéo accepte `sync` (`true` / `"first"` : la liste démarre au premier visiteur ; `"dj"` : elle démarre à la demande du DJ), comme une zone musique. Piste et position viennent de l'horloge du serveur de présence (liste `perm` de la zone, aucun changement du serveur) : tous les visiteurs voient la même image au même endroit ; recalage chaque seconde (dérive > 1,2 s) ; l'enchaînement des pistes suit l'horloge. Un écran commun ne se met pas en pause et ne change pas de piste au clic ; sans horloge (hors ligne), un écran `"first"` joue comme avant, un écran `"dj"` attend.
 - `src/core.js`, `src/gen_tpl.py`, `src/viewer_tpl.html` : nettoyage de zone JavaScript et Python identiques (`sync` sur un écran vidéo), export de l'éditeur, liste « Écran commun » dans l'éditeur du viewer.

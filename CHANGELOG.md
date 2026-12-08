@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.45 - control desk: the DJ window commands (spotlights, radios, shared lists, live, microphones)
+- `tools/regie.py`: new commands mode, no folder of tracks: `--cmd "..."` (repeatable), `--scenario FILE` (one command per line, `#` comment), `--interactif` (keyboard; `help`, `quit`). Commands: `light ZONE on|off`, `radio ZONE on|off` (on: restored, off: cut), `perm ZONE start|stop` (waiting list of a music zone or shared video screen; aliases `attente`, `video`), `live ZONE pause|resume|stop`, `mute on|off` (audience microphones), `wait SECONDS`, with French aliases (allumer, eteindre, couper, remettre, lancer, arreter, reprendre, rendre). Same orders as the DJ window, with the room key.
+- Everything is checked before the first command (code 2 and line number if a line is wrong); a scenario stops at the first error (code 1, line shown); in interactive mode the error is shown and it carries on. `--dry-run`: parse without connecting. Chaining tracks (`--dir`, `--publish`, `--url-base`, `--zone`) stays a separate, unchanged mode.
+- `src/presence_server.py`: a spectator (the control desk is one) may send `speaker` with the key and `mute` (audience microphones cut or restored), nothing else; before, the server ignored every spectator message except sync, light, radiocut and mod. The server must be restarted.
+- Tests: `regie_commandes` (new: parsing and aliases, `--cmd` seen by a spectator, scenario, wrong key never printed, mute without then with a DJ, interactive).
+
 ### 08/12/2026: 1.15.44 - shared video screens, started and stopped by the DJ
 - `src/core.js`: a video screen accepts `sync` (`true` / `"first"`: the list starts at the first visitor; `"dj"`: it starts when the DJ asks), like a music zone. Track and position come from the presence server clock (the zone's `perm` list, no server change): every visitor sees the same picture at the same place; re-aligned every second (drift > 1.2 s); track changes follow the clock. A shared screen cannot be paused or skipped by clicking; without a clock (offline) a `"first"` screen plays as before, a `"dj"` screen waits.
 - `src/core.js`, `src/gen_tpl.py`, `src/viewer_tpl.html`: identical JavaScript and Python zone cleaning (`sync` on a video screen), editor export, "Shared screen" list in the viewer editor.

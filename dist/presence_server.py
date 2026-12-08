@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.15.40 (08/12/2026)"
-MARK = "ee9bc9f4"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.15.45 (08/12/2026)"
+MARK = "eac9973c"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -2202,7 +2202,7 @@ async def handler(ws):
                 await radiocut_request(peer, room, m)
             elif t == "mod":      # 1.13.24 : moderation depuis la page (cle du salon) ; permise aux spectateurs (un createur regarde souvent en vue globale)
                 await mod_request(peer, room, m)
-            elif peer.spectator:
+            elif peer.spectator and not (t == "speaker" and isinstance(m.get("key"), str) and isinstance(m.get("mute"), bool)):      # 1.15.45 : la regie (spectateur) coupe / rend les micros avec la cle du salon ; rien d'autre
                 continue
             elif t == "pos":
                 now = time.monotonic()

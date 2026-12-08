@@ -12,6 +12,19 @@ Le live du DJ (dossier de la zone) en cours est mis de cote, fige a sa position,
 La zone doit etre une zone musique avec "live": true (le DJ donne l'adresse : ici, c'est la regie) ; la page qui joue doit etre servie en https si le fichier l'est.
 La voix du DJ (mode orateur) se fait a part, dans la fenetre Voix de la page ; la regie n'y touche pas.
 
+1.15.45 : COMMANDES (memes ordres que la fenetre DJ de la page, avec la cle du salon) : --cmd "..." (repetable), --scenario FICHIER, --interactif. Pas de dossier de morceaux, pas de --zone.
+Une commande par ligne (# commentaire) ; les noms de zone sont ceux des zones du site :
+  light ZONE on|off            projecteur allume / eteint (aussi : allumer, eteindre)
+  radio ZONE on|off            radio sans stream : on = remise, off = coupee (aussi : remettre, couper)
+  perm ZONE start|stop         liste commune d'une zone musique (attente) ou d'un ecran video (aussi : attente, video ; lancer, arreter)
+  live ZONE pause|resume|stop  live en cours d'une zone musique (aussi : reprendre, arreter)
+  mute on|off                  micros du public coupes / rendus (il faut un orateur ou un DJ dans le salon ; aussi : couper, rendre)
+  wait SECONDES                attend (scenario et --cmd)
+Un scenario s'arrete a la premiere erreur (ligne indiquee) ; en --interactif l'erreur est affichee et on continue (help, quit).
+  python regie.py --server ws://127.0.0.1:8765 --room SALON --cmd "light projo1 off" --cmd "perm ecran start"
+  python regie.py --server ws://127.0.0.1:8765 --room SALON --scenario spectacle.txt
+  python regie.py --server ws://127.0.0.1:8765 --room SALON --interactif
+
 Usage :
   python regie.py --server ws://127.0.0.1:8765 --room SALON --zone scene --dir "C:\\Musique\\live" --publish "C:\\Sites\\region\\live" --url-base https://MON-SITE/region/live
   --key CLE         la cle du salon (a defaut : variable WEB3D_KEY, sinon elle est demandee sans s'afficher) ; elle n'est jamais ecrite
@@ -87,9 +100,9 @@ async def connecter(args):
     raise RuntimeError("pas de reponse du serveur de presence (welcome)")
 
 
-async def ordre(ws, args, cle, op, **extra):
+async def ordre(ws, args, cle, op, liste="live", **extra):
     """envoie un ordre sync ; rend (True, reponse) ou (False, raison)"""
-    await ws.send(json.dumps(dict({"t": "sync", "zone": args.zone, "list": "live", "op": op, "key": cle}, **extra)))
+    await ws.send(json.dumps(dict({"t": "sync", "zone": args.zone, "list": liste, "op": op, "key": cle}, **extra)))
     fin = time.monotonic() + 6
     while time.monotonic() < fin:
         try:
@@ -98,7 +111,7 @@ async def ordre(ws, args, cle, op, **extra):
             break
         if m.get("t") == "syncerr" and m.get("zone") == args.zone:
             return False, m.get("why", "?")
-        if m.get("t") == "sync" and m.get("zone") == args.zone and m.get("list") == "live" and (op == "restore" or (op == "stop") == bool(m.get("off"))):
+        if m.get("t") == "sync" and m.get("zone") == args.zone and m.get("list") == liste and (op == "restore" or (op == "stop") == bool(m.get("off"))):
             return True, m
     return False, "pas de reponse"
 
@@ -181,14 +194,150 @@ async def jouer(args, morceaux, cle):
         await ws.close()
 
 
+# ---- 1.15.45 : commandes de la fenetre DJ (projecteurs, radios, listes communes, live, micros) ----
+PAUSE_CMD = 0.35      # le serveur espace les demandes d'un meme client (0,2 s)
+ON = {"on", "allumer", "remettre", "start", "lancer", "resume", "reprendre", "rendre"}
+OFF = {"off", "eteindre", "couper", "stop", "arreter", "pause"}
+
+
+def analyser(ligne):
+    """ligne -> (verbe, zone, action) ; ValueError(message) si la ligne est incomprise. Verbes : light, radio, perm (attente, video), live, mute, wait."""
+    mots = ligne.split()
+    if not mots:
+        return None
+    v = mots[0].lower()
+    if v in ("attente", "video"):
+        v = "perm"
+    if v == "wait":
+        try:
+            n = float(mots[1])
+        except (IndexError, ValueError):
+            raise ValueError("wait SECONDES")
+        if not (0 <= n <= 86400):
+            raise ValueError("wait : de 0 a 86400 secondes")
+        return ("wait", "", n)
+    if v == "mute":
+        a = mots[1].lower() if len(mots) == 2 else ""
+        if a not in ("on", "couper", "off", "rendre"):
+            raise ValueError("mute on|off")
+        return ("mute", "", a in ("on", "couper"))           # vrai : micros du public coupes
+    if v in ("light", "radio", "perm", "live"):
+        if len(mots) != 3:
+            raise ValueError(v + " ZONE action")
+        zone, a = mots[1], mots[2].lower()
+        if v == "live":
+            if a not in ("pause", "resume", "reprendre", "stop", "arreter"):
+                raise ValueError("live ZONE pause|resume|stop")
+            return ("live", zone, {"reprendre": "resume", "arreter": "stop"}.get(a, a))
+        if v == "perm":
+            if a not in ("start", "lancer", "stop", "arreter"):
+                raise ValueError("perm ZONE start|stop")
+            return ("perm", zone, "start" if a in ("start", "lancer") else "stop")
+        if a not in ON | OFF or a in ("pause", "resume", "reprendre", "rendre", "start", "stop", "lancer", "arreter"):
+            raise ValueError(v + " ZONE on|off")
+        return (v, zone, "on" if a in ON else "off")
+    raise ValueError("commande inconnue : " + v + " (light, radio, perm, live, mute, wait)")
+
+
+async def envoyer(ws, msg, ok, err, delai=6):
+    await ws.send(json.dumps(msg))
+    fin = time.monotonic() + delai
+    while time.monotonic() < fin:
+        try:
+            m = json.loads(await asyncio.wait_for(ws.recv(), max(0.05, fin - time.monotonic())))
+        except asyncio.TimeoutError:
+            break
+        if err(m):
+            return False, m.get("why", "?")
+        if ok(m):
+            return True, m
+    return False, "pas de reponse"
+
+
+async def executer(ws, args, cle, cmd):
+    """execute une commande analysee ; rend (True, '') ou (False, raison)"""
+    v, zone, a = cmd
+    if v == "wait":
+        await asyncio.sleep(a)
+        return True, ""
+    if v in ("light", "radio"):
+        t = "light" if v == "light" else "radiocut"
+        ok, r = await envoyer(ws, {"t": t, "zone": zone, "op": a, "key": cle},
+                              lambda m: m.get("t") == t and m.get("zone") == zone and bool(m.get("off")) == (a == "off"),
+                              lambda m: m.get("t") == t + "err" and m.get("zone") == zone)
+    elif v == "mute":
+        ok, r = await envoyer(ws, {"t": "speaker", "key": cle, "mute": a},
+                              lambda m: m.get("t") == "speaker" and bool(m.get("mute")) == a,
+                              lambda m: m.get("t") == "speakererr")
+    else:
+        args.zone = zone
+        ok, r = await ordre(ws, args, cle, a, "perm" if v == "perm" else "live")
+    await asyncio.sleep(PAUSE_CMD)
+    if not ok:
+        return False, str(r) + (" (cle du salon refusee)" if r == "key" else (" (ni orateur ni DJ dans le salon)" if r == "nospeaker" else ""))
+    return True, ""
+
+
+async def commandes(args, lignes_ini, cle):
+    """lignes_ini : [(numero, texte)] des --cmd et du scenario ; puis, avec --interactif, les lignes tapees. Rend le code de sortie."""
+    ws = await connecter(args)
+    try:
+        for n, texte in lignes_ini:
+            texte = texte.split("#", 1)[0].strip()
+            try:
+                cmd = analyser(texte)
+            except ValueError as e:
+                print("[ERREUR] ligne %d : %s" % (n, e))
+                return 2
+            if cmd is None:
+                continue
+            ok, why = await executer(ws, args, cle, cmd)
+            print(("[ok] " + texte) if ok else "[ERREUR] ligne %d : %s : %s" % (n, texte, why))
+            if not ok:
+                return 1
+        if args.interactif:
+            loop = asyncio.get_running_loop()
+            print("Regie interactive : help, quit. Une commande par ligne.")
+            while True:
+                try:
+                    texte = await loop.run_in_executor(None, sys.stdin.readline)
+                except Exception:
+                    break
+                if not texte:
+                    break
+                texte = texte.split("#", 1)[0].strip()
+                if texte in ("quit", "exit", "q"):
+                    break
+                if texte == "help":
+                    print("light ZONE on|off | radio ZONE on|off | perm ZONE start|stop | live ZONE pause|resume|stop | mute on|off | wait S | quit")
+                    continue
+                try:
+                    cmd = analyser(texte)
+                except ValueError as e:
+                    print("[ERREUR] " + str(e))
+                    continue
+                if cmd is None:
+                    continue
+                if ws.close_code is not None:
+                    ws = await connecter(args)
+                ok, why = await executer(ws, args, cle, cmd)
+                print(("[ok] " + texte) if ok else "[ERREUR] %s : %s" % (texte, why))
+        return 0
+    finally:
+        await ws.close()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Regie du DJ : enchaine les morceaux d'un dossier comme live d'une zone musique")
     ap.add_argument("--server", required=True, help="adresse du serveur de presence (ws://... ou wss://...)")
     ap.add_argument("--room", required=True, help="le salon (valeur room de la page)")
-    ap.add_argument("--zone", required=True, help="l'identifiant de la zone musique (live: true)")
-    ap.add_argument("--dir", required=True, help="dossier local des morceaux")
-    ap.add_argument("--publish", required=True, help="dossier du site ou copier les morceaux")
-    ap.add_argument("--url-base", required=True, help="adresse web de ce dossier (https://...)")
+    ap.add_argument("--zone", default="", help="l'identifiant de la zone musique (live: true) ; pas utilise par les commandes")
+    ap.add_argument("--dir", default="", help="dossier local des morceaux")
+    ap.add_argument("--publish", default="", help="dossier du site ou copier les morceaux")
+    ap.add_argument("--url-base", default="", help="adresse web de ce dossier (https://...)")
+    ap.add_argument("--cmd", action="append", default=[], help="commande (repetable) : light ZONE on|off, radio ZONE on|off, perm ZONE start|stop, live ZONE pause|resume|stop, mute on|off, wait S")
+    ap.add_argument("--scenario", default="", help="fichier de commandes, une par ligne (# commentaire)")
+    ap.add_argument("--interactif", action="store_true", help="lit les commandes au clavier")
     ap.add_argument("--key", default="", help="cle du salon (sinon WEB3D_KEY, sinon demandee)")
     ap.add_argument("--overlap", type=float, default=1.0)
     ap.add_argument("--loop", action="store_true")
@@ -196,6 +345,45 @@ def main(argv=None):
     ap.add_argument("--from", dest="from_n", type=int, default=1)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd or args.scenario or args.interactif:      # 1.15.45 : mode commandes
+        if args.dir or args.publish or args.url_base or args.zone:
+            print("[ERREUR] commandes : ni --dir, ni --publish, ni --url-base, ni --zone (la zone est dans chaque commande)")
+            return 2
+        lignes = [(i + 1, t) for i, t in enumerate(args.cmd)]
+        if args.scenario:
+            try:
+                lignes += [(i + 1, t) for i, t in enumerate(pathlib.Path(args.scenario).read_text(encoding="utf-8-sig").splitlines())]
+            except OSError as e:
+                print("[ERREUR] scenario illisible : " + str(e))
+                return 2
+        for n, t in lignes:       # tout est verifie avant la premiere commande
+            try:
+                analyser(t.split("#", 1)[0].strip())
+            except ValueError as e:
+                print("[ERREUR] ligne %d : %s" % (n, e))
+                return 2
+        if args.dry_run:
+            print("[essai] %d ligne(s) comprises, aucune connexion." % len(lignes))
+            return 0
+        cle = args.key or os.environ.get("WEB3D_KEY", "") or getpass.getpass("Cle du salon : ")
+        if not cle:
+            print("[ERREUR] cle du salon absente")
+            return 2
+        try:
+            import websockets      # noqa: F401
+        except ImportError:
+            print("[ERREUR] pip install websockets")
+            return 2
+        try:
+            return asyncio.run(commandes(args, lignes, cle))
+        except KeyboardInterrupt:
+            return 0
+        except Exception as e:
+            print("[ERREUR] " + str(e))
+            return 1
+    for opt, nom in ((args.zone, "--zone"), (args.dir, "--dir"), (args.publish, "--publish"), (args.url_base, "--url-base")):
+        if not opt:
+            ap.error("%s est requis (sauf avec --cmd, --scenario ou --interactif)" % nom)
     if not (0 <= args.overlap <= 10):
         print("[ERREUR] --overlap : de 0 a 10 secondes")
         return 2

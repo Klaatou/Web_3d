@@ -2118,7 +2118,7 @@ async def handler(ws):
                 await radiocut_request(peer, room, m)
             elif t == "mod":      # 1.13.24 : moderation depuis la page (cle du salon) ; permise aux spectateurs (un createur regarde souvent en vue globale)
                 await mod_request(peer, room, m)
-            elif peer.spectator:
+            elif peer.spectator and not (t == "speaker" and isinstance(m.get("key"), str) and isinstance(m.get("mute"), bool)):      # 1.15.45 : la regie (spectateur) coupe / rend les micros avec la cle du salon ; rien d'autre
                 continue
             elif t == "pos":
                 now = time.monotonic()
