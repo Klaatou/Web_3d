@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.44 - écrans vidéo communs, lancés et arrêtés par le DJ
+- `src/core.js` : un écran vidéo accepte `sync` (`true` / `"first"` : la liste démarre au premier visiteur ; `"dj"` : elle démarre à la demande du DJ), comme une zone musique. Piste et position viennent de l'horloge du serveur de présence (liste `perm` de la zone, aucun changement du serveur) : tous les visiteurs voient la même image au même endroit ; recalage chaque seconde (dérive > 1,2 s) ; l'enchaînement des pistes suit l'horloge. Un écran commun ne se met pas en pause et ne change pas de piste au clic ; sans horloge (hors ligne), un écran `"first"` joue comme avant, un écran `"dj"` attend.
+- `src/core.js`, `src/gen_tpl.py`, `src/viewer_tpl.html` : nettoyage de zone JavaScript et Python identiques (`sync` sur un écran vidéo), export de l'éditeur, liste « Écran commun » dans l'éditeur du viewer.
+- `src/gen_tpl.py` : `--video-list` écrit aussi les durées (`durations`) : lecteurs `.mp4` / `.m4v` (boîte moov) et `.webm` / `.mkv` (EBML) sans outil externe ; sans durées, une liste de plusieurs vidéos ne peut pas être commune (une seule vidéo : la page prend la durée du fichier).
+- `src/template.html` : fenêtre DJ et section DJ de Voix : un écran vidéo `"dj"` a ses boutons « Lancer la vidéo » / « Arrêter la vidéo » (clé du créateur, ou DJ désigné sans clé).
+- `src/i18n/*.json` : `page.vc.live.vperm`, `.start`, `.stop`, `viewer.zf.video.sync` (fr, en, de, es, it).
+- Tests : `zone_video_dj` (nouveau : vrai serveur de présence, deux onglets : rien avant le lancement, Lancer / Arrêter, même position chez les deux, enchaînement des pistes sur l'horloge, écran `first`, écran ordinaire non verrouillé ; durées webm et mp4).
+
 ### 08/12/2026 : 1.15.43 - fenêtre DJ : boutons en fin de ligne, la clé reste au créateur
 - `src/template.html` : projecteurs et radios (Voix et DJ) : le texte d'état et le bouton sont sur la même ligne, le bouton en fin de ligne (alignés à droite, comme « Désigner DJ »).
 - `src/template.html` : fenêtre DJ : la clé du salon, « Moi DJ » et « Désigner DJ » n'apparaissent que pour le créateur (clé mémorisée) ; un DJ désigné ne les voit pas (il n'a pas la clé et n'en a pas besoin) ; « Fin DJ » reste visible pour lui et pour le créateur.

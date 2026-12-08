@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.44 - shared video screens, started and stopped by the DJ
+- `src/core.js`: a video screen accepts `sync` (`true` / `"first"`: the list starts at the first visitor; `"dj"`: it starts when the DJ asks), like a music zone. Track and position come from the presence server clock (the zone's `perm` list, no server change): every visitor sees the same picture at the same place; re-aligned every second (drift > 1.2 s); track changes follow the clock. A shared screen cannot be paused or skipped by clicking; without a clock (offline) a `"first"` screen plays as before, a `"dj"` screen waits.
+- `src/core.js`, `src/gen_tpl.py`, `src/viewer_tpl.html`: identical JavaScript and Python zone cleaning (`sync` on a video screen), editor export, "Shared screen" list in the viewer editor.
+- `src/gen_tpl.py`: `--video-list` also writes the durations (`durations`): `.mp4` / `.m4v` (moov box) and `.webm` / `.mkv` (EBML) readers, no external tool; without durations a list of several videos cannot be shared (a single video: the page takes the file's own duration).
+- `src/template.html`: DJ window and the DJ section of Voice: a `"dj"` video screen has "Start the video" / "Stop the video" buttons (creator's key, or an appointed DJ without a key).
+- `src/i18n/*.json`: `page.vc.live.vperm`, `.start`, `.stop`, `viewer.zf.video.sync` (fr, en, de, es, it).
+- Tests: `zone_video_dj` (new: real presence server, two tabs: nothing before the start, Start / Stop, same position in both, track changes on the clock, `first` screen, ordinary screen not locked; webm and mp4 durations).
+
 ### 08/12/2026: 1.15.43 - DJ window: buttons at the end of the line, the key stays with the creator
 - `src/template.html`: spotlights and radios (Voice and DJ): the status text and the button are on the same line, the button at the end of the line (right-aligned, like "Designate DJ").
 - `src/template.html`: DJ window: the room key, "Me DJ" and "Designate DJ" only show for the creator (remembered key); an appointed DJ does not see them (no key, none needed); "End DJ" stays visible for the DJ and for the creator.

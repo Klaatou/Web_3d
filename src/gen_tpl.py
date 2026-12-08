@@ -269,7 +269,7 @@ def zone_in(z):
           "scale": v == "model", "pitch": v == "model", "roll": v == "model", "solid": v == "model",
           "color": v == "light", "intensity": v == "light", "range": v == "light", "angle": v == "light", "aim": v == "light", "sweep": v == "light", "speed": v == "light", "loop": v == "light",
           "videoFolder": v == "video", "sound": v == "video", "tracks": v == "video" or a == "music" or sl, "frame": a == "link", "spawn": a == "portal", "confirm": a == "ha",
-          "poster": sound, "posterLink": sound, "posterFrame": sound, "sync": a == "music", "live": a == "music", "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
+          "poster": sound, "posterLink": sound, "posterFrame": sound, "sync": a == "music" or v == "video", "live": a == "music", "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
     for k, good in ok.items():
         if not good and setk(k):
             msgs.append(["ignored", zid, k])
@@ -288,6 +288,7 @@ def zone_in(z):
         o["target"] = sstr(z.get("video"))
         o["folder"] = z.get("videoFolder")
         o["sound"] = z.get("sound")
+        o["sync"] = z.get("sync")   # 1.15.44 : ecran synchronise (sync true / "first" / "dj")
         if a:   # 1.12.42 : un ecran video avec un lien (titre de la barre), un portail ou une commande (a l'approche)
             o["act"] = "url" if a == "link" else a
             o["atarget"] = sstr(z.get(a))
@@ -499,6 +500,8 @@ def zone_out(o):
             r["tracks"] = o["tracks"]
         if o.get("sound"):
             r["sound"] = True
+        if o.get("sync"):
+            r["sync"] = "dj" if o["sync"] == "dj" else True   # 1.15.44
         h0, wh = 0, True
     elif o.get("pic"):   # 1.12.36
         r["image"] = o["pic"]
@@ -776,6 +779,8 @@ def clean_zones(zones, profile, msgs=None):
                 d["fade"] = fd2
             if z.get("shuffle") is True:
                 d["shuffle"] = True
+        if t == "video" and (z.get("sync") == "dj" or z.get("sync") is True or z.get("sync") == "first"):   # 1.15.44 : ecran video commun, comme core.js
+            d["sync"] = "dj" if z.get("sync") == "dj" else "first"
         if t == "video" and z.get("sound") is True:   # 1.12.9 : ecran video avec son (muet par defaut) ; ecrit seulement s'il est vrai, comme core.js
             d["sound"] = True
         if act:   # 1.12.42 : ecrits seulement s'il y a une action ; portail et commande : declenchement a l'approche
@@ -1338,10 +1343,62 @@ def _dur_mp4(f):
     return None
 
 
+def _dur_webm(f):
+    """1.15.44 : duree d'un WebM / Matroska (Segment > Info : TimecodeScale et Duration), lue sans outil externe."""
+    total = os.fstat(f.fileno()).st_size
+
+    def vint(garde):
+        b = f.read(1)
+        if not b:
+            return None, 0
+        n, m = 1, 0x80
+        while n <= 8 and not b[0] & m:
+            n, m = n + 1, m >> 1
+        if n > 8:
+            return None, 0
+        v = (b[0] & (m - 1)) if not garde else b[0]
+        r = f.read(n - 1)
+        if len(r) < n - 1:
+            return None, 0
+        for c in r:
+            v = (v << 8) | c
+        return v, n
+
+    def elements(a, b):
+        p = a
+        while p < b:
+            f.seek(p)
+            i, ni = vint(True)
+            t, nt = vint(False)
+            if i is None or t is None:
+                return
+            deb = p + ni + nt
+            fin = b if t == (1 << (7 * nt)) - 1 else min(deb + t, b)
+            yield i, deb, fin
+            p = fin
+    ech, du = 1000000, None
+    for i, a, b in elements(0, total):
+        if i != 0x18538067:   # Segment
+            continue
+        for i2, a2, b2 in elements(a, b):
+            if i2 != 0x1549A966:   # Info
+                continue
+            for i3, a3, b3 in elements(a2, b2):
+                f.seek(a3)
+                d = f.read(b3 - a3)
+                if i3 == 0x2AD7B1:
+                    ech = int.from_bytes(d, "big")
+                elif i3 == 0x4489 and len(d) in (4, 8):
+                    du = struct.unpack(">f" if len(d) == 4 else ">d", d)[0]
+            return du * ech / 1e9 if du else None
+    return None
+
+
 def audio_duration(path):
-    """1.14.12 : duree en secondes (3 decimales) d'un fichier son, lue dans ses en-tetes sans aucun outil externe : wav, flac, ogg / oga / opus, mp3, m4a.
-    None pour un autre format (aac brut, webm, weba) ou un fichier illisible : la liste garde alors null a cette place."""
-    lecteur = {".wav": _dur_wav, ".flac": _dur_flac, ".ogg": _dur_ogg, ".oga": _dur_ogg, ".opus": _dur_ogg, ".mp3": _dur_mp3, ".m4a": _dur_mp4}.get(pathlib.Path(path).suffix.lower())
+    """1.14.12 : duree en secondes (3 decimales) d'un fichier son ou video (1.15.44), lue dans ses en-tetes sans aucun outil externe : wav, flac, ogg / oga / opus, mp3, m4a, mp4 / m4v, webm.
+    None pour un autre format (aac brut, weba, ogv) ou un fichier illisible : la liste garde alors null a cette place."""
+    lecteur = {".wav": _dur_wav, ".flac": _dur_flac, ".ogg": _dur_ogg, ".oga": _dur_ogg, ".opus": _dur_ogg, ".mp3": _dur_mp3, ".m4a": _dur_mp4,
+               ".mp4": _dur_mp4, ".m4v": _dur_mp4, ".webm": _dur_webm, ".mkv": _dur_webm}.get(pathlib.Path(path).suffix.lower())
     if not lecteur:
         return None
     try:
@@ -2779,7 +2836,7 @@ def main():
                 print(_tr("py.glb2html.avertissement_map_page_ignore_aucune_region_2"), file=sys.stderr)
         sys.exit(0 if ok else 1)
     if a.video_list and not a.input:   # 1.12.12 : liste de lecture d'un dossier de videos (ecrans video)
-        audio_list(a.video_list, a.dry_run, VIDEO_EXTS, True)
+        audio_list(a.video_list, a.dry_run, VIDEO_EXTS, True, durees=not a.no_durations)
         sys.exit(0)
     if a.image_list and not a.input:   # 1.13.42 : liste d'un dossier d'images (diaporama)
         audio_list(a.image_list, a.dry_run, IMAGE_EXTS, False, "py.glb2html.image.none", "diaporama.json")

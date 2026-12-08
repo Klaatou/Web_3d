@@ -2850,12 +2850,12 @@ function createViewer(container, cfg0, loader) {
     const sl = v === 'image' && (!a || a === 'link');   // 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
     const ok = { imageFolder: sl, every: sl, fade: sl, shuffle: sl, radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
       color: v === 'light', intensity: v === 'light', range: v === 'light', angle: v === 'light', aim: v === 'light', sweep: v === 'light', speed: v === 'light', loop: v === 'light',
-      videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, posterFrame: sound, sync: a === 'music', live: a === 'music', actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
+      videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, posterFrame: sound, sync: a === 'music' || v === 'video', live: a === 'music', actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
     for (const k of Object.keys(ok)) if (!ok[k] && set(k)) msgs.push(['ignored', id, k]);
     let t;
     if (v === 'image' && (!a || a === 'link')) { t = 'image'; o.target = str(z.image); o.folder = z.imageFolder; o.every = z.every; o.fade = z.fade; o.shuffle = z.shuffle; if (a === 'link') { o.link = str(z.link); o.frame = z.frame; } }
     else if (v === 'video') {
-      t = 'video'; o.target = str(z.video); o.folder = z.videoFolder; o.sound = z.sound;
+      t = 'video'; o.target = str(z.video); o.folder = z.videoFolder; o.sound = z.sound; o.sync = z.sync;   // 1.15.44 : ecran synchronise (sync true / "first" / "dj")
       if (a) {   // 1.12.42 : un ecran video avec un lien (titre de la barre), un portail ou une commande (a l'approche)
         o.act = a === 'link' ? 'url' : a; o.atarget = str(z[a]);
         if (a === 'link') o.frame = z.frame; else if (a === 'portal') o.spawn = z.spawn; else o.confirm = z.confirm;
@@ -2895,7 +2895,7 @@ function createViewer(container, cfg0, loader) {
     if ((t === 'url' || t === 'portal' || (t === 'image' && o.link)) && o.trigger && o.trigger !== 'click') r.trigger = o.trigger;
     let w0 = 2.4, h0 = 1.2, wh = false;
     if (t === 'image') { r.image = o.target; if (o.folder) r.imageFolder = o.folder; if (o.tracks) r.tracks = o.tracks; if (o.every !== undefined && o.every !== 8) r.every = o.every; if (o.fade !== undefined && o.fade !== 1) r.fade = o.fade; if (o.shuffle) r.shuffle = true; w0 = 1.2; h0 = 0; wh = true; }
-    else if (t === 'video') { r.video = o.target; if (o.folder) r.videoFolder = o.folder; if (o.tracks) r.tracks = o.tracks; if (o.sound) r.sound = true; h0 = 0; wh = true; }
+    else if (t === 'video') { r.video = o.target; if (o.folder) r.videoFolder = o.folder; if (o.tracks) r.tracks = o.tracks; if (o.sound) r.sound = true; if (o.sync) r.sync = o.sync === 'dj' ? 'dj' : true; h0 = 0; wh = true; }
     else if (o.pic) { r.image = o.pic; w0 = 1.2; h0 = 0; wh = true; }   // 1.12.36
     else if (t === 'light') {   // 1.15.8 : projecteur (cles ecrites seulement si elles different des valeurs par defaut)
       r.light = true; if (o.lcol && o.lcol !== '#ffffff') r.color = o.lcol; if (o.lint !== undefined && o.lint !== 1) r.intensity = o.lint; if (o.lrng !== undefined && o.lrng !== 20) r.range = o.lrng; if (o.lang !== undefined && o.lang !== 35) r.angle = o.lang; if (o.laim) r.aim = o.laim; if (o.lswp) { r.sweep = o.lswp; if (o.lspd !== undefined && o.lspd !== 2) r.speed = o.lspd; if (o.lloop === 'cycle') r.loop = 'cycle'; }
@@ -2970,6 +2970,7 @@ function createViewer(container, cfg0, loader) {
       o.act = act; o.atarget = String(z.atarget || '').slice(0, 600);
       if (act !== 'url') { o.trigger = 'enter'; o.aradius = num(z.aradius, 2, 0.5, 50); }
     }
+    if (vid && (z.sync === 'dj' || z.sync === true || z.sync === 'first')) o.sync = z.sync === 'dj' ? 'dj' : 'first';   // 1.15.44 : ecran video commun : demarre au premier visiteur (first) ou a la demande du DJ (dj), comme une zone audio ; ecrit seulement s'il est rempli, comme gen_tpl.py
     if (vid && z.sound === true) o.sound = true;   // 1.12.9 : ecran video avec son (muet par defaut) ; ecrit seulement s'il est vrai, comme gen_tpl.py
     if (typeof z.cone === 'boolean' && type !== 'spawn' && !board) o.cone = z.cone;   // radio (1.10.35) : cone par defaut, cone: false pour le retirer   // repere (cone) facultatif : vrai = toujours, faux = jamais ; absent = selon le declenchement ; ecrit seulement s'il est vrai ou faux
     if (type === 'cast') {   // radio : tableau d'URLs (flux Icecast / SHOUTcast) ; on joue la premiere a portee, puis on enchaîne
@@ -3233,7 +3234,7 @@ function createViewer(container, cfg0, loader) {
   // le debut du fichier et montre sa premiere image ; a portee (radius) et dans le champ de la camera, ou apres un clic, la video joue, sans son, en boucle, et se met en pause quand on s'eloigne ou qu'on regarde ailleurs. Le nom du fichier se
   // cherche comme celui d'une image (medias/ puis dossier de la region ; sans extension : .mp4, .webm, .m4v, .ogv). Au plus VID_MAX videos jouent a la fois : les plus proches.
   // Une video d'un autre site doit autoriser le CORS, sinon WebGL refuse la texture.
-  const vidPlanes = new Map(), vidFrustum = new THREE.Frustum(), vidM = new THREE.Matrix4(), vidP = new THREE.Vector3(), vidEye = new THREE.Vector3(); let videoSound = null, onVideoTalk = null, onVideoAct = null, vidTalkId = '', vidTalkG = 0, vidLast = 0, vidDec = 0, vidHover = null, vidAim = null;   // 1.12.9 : videoSound() rend le niveau sonore voulu (0 a 1) ; 0 = muet (reglage Son coupe, pas encore de geste de l'utilisateur) ; fourni par la page
+  const vidPlanes = new Map(), vidFrustum = new THREE.Frustum(), vidM = new THREE.Matrix4(), vidP = new THREE.Vector3(), vidEye = new THREE.Vector3(); let vidSyncT = 0, videoSound = null, onVideoTalk = null, onVideoAct = null, vidTalkId = '', vidTalkG = 0, vidLast = 0, vidDec = 0, vidHover = null, vidAim = null;   // 1.12.9 : videoSound() rend le niveau sonore voulu (0 a 1) ; 0 = muet (reglage Son coupe, pas encore de geste de l'utilisateur) ; fourni par la page
   const VID_MAX = 8, VID_PEEK = 4, VID_EXTS = ['mp4', 'webm', 'm4v', 'ogv'];
   function videoPlane(z) {
     const mat = new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true });   // sombre tant que la video n'a pas de premiere image
@@ -3244,6 +3245,7 @@ function createViewer(container, cfg0, loader) {
     const place = () => { if (cap) cap.position.y = -(pl.scale.y / 2 + z.w * 96 / 2048 + 0.03); if (pl.userData.barMesh) pl.userData.barMesh.position.y = -(pl.scale.y / 2 + z.w / 16 + 0.04); };
     place(); if (cap) pl.userData.cap = cap;
     const st = { v: null, ready: false, failed: false, want: false, dead: false, i: 0, ct: -1, seen: 0, loaded: '', objUrl: '', set: null }; pl.userData.vid = st;
+    st.sync = z.sync === 'dj' ? 'dj' : (z.sync ? 'first' : '');   // 1.15.44 : ecran commun : la position vient de l'horloge du serveur de presence (liste 'perm' de la zone, comme une attente audio)
     const tz = String(z.target || '').trim();
     if (zoneEditor) { mat.color.set(0xffffff); mat.map = boardTex(z.label || z.id, tr('core.video.board', tz || z.folder || '-'), z.w, pl.scale.y); mat.needsUpdate = true; return pl; }   // dans l'editeur : l'ecran est un panneau, la video ne joue pas
     const absent = () => {
@@ -3263,7 +3265,22 @@ function createViewer(container, cfg0, loader) {
     }
     st.tracks = plist ? null : [{ name: tz, c: cands }]; st.ti = 0; st.bad = new Set();
     const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const play = () => { const v = st.v; if (!v || !st.ready || reduced()) return; vidApplySound(st, performance.now());   // le son est regle avant le demarrage (1.12.13)
+    const vOk = () => !!(st.tracks && st.tracks.length && st.tracks.every(t => t.dur));   // 1.15.44 : toutes les durees connues (playlist.json ou duree du fichier seul)
+    const vsw = () => {   // piste et position d'apres l'horloge commune ; null : pas d'horloge (hors ligne, liste pas demarree, durees inconnues)
+      if (!st.sync || !vOk() || syMode() !== 'on') return null;
+      const now = syNow(); if (now === null) return null;
+      const pm = SY.map.get(syKey(z.id, 'perm'));
+      if (!pm) { if (st.sync === 'first' && performance.now() - (st.getT || -9e9) > 1200) { st.getT = performance.now(); syGet(z.id, 'perm'); } return null; }
+      let el = Math.max(0, now - pm.t0) % st.tracks.reduce((s, t) => s + t.dur, 0), i = 0;
+      while (i < st.tracks.length - 1 && el >= st.tracks[i].dur) { el -= st.tracks[i].dur; i++; }
+      return { i, off: el };
+    };
+    const vhold = () => st.sync === 'dj' || (!!st.sync && syMode() !== 'off' && vOk());   // l'ecran attend l'horloge commune : pas de lecture locale, pas de pause ni de piste au clic
+    st.hold = vhold;
+    const vseek = off => { const v = st.v; if (v && Math.abs(v.currentTime - off) > 1.2) { try { v.currentTime = off; } catch (e) {} } };
+    const play = () => { const v = st.v; if (!v || !st.ready || reduced()) return;
+      if (st.sync) { const w = vsw(); if (w) { if (w.i !== st.ti) { st.ti = w.i; st.i = 0; nextCand(); return; } vseek(w.off); } else if (vhold()) { if (!v.paused) v.pause(); return; } }   // 1.15.44
+      vidApplySound(st, performance.now());   // le son est regle avant le demarrage (1.12.13)
       const r = v.play();
       if (r && r.catch) r.catch(e => {   // 1.12.14 : le navigateur refuse le son sans geste de l'utilisateur (NotAllowedError) : l'ecran joue muet et retente le son dans 5 s ; un autre refus (chargement interrompu) ne change rien
         if (!e || e.name !== 'NotAllowedError' || v.muted) return;
@@ -3306,7 +3323,7 @@ function createViewer(container, cfg0, loader) {
       pl.parent.add(bar); zoneAll.push(bar, bar.userData.bk); zoneHit.push(bar, bar.userData.bk);
       st.bar = { mesh: bar }; pl.userData.barMesh = bar; place();
       st.barDraw = () => {
-        const tk = st.tracks[st.ti], pause = !!(st.v && !st.v.paused), sig = st.ti + '|' + pause + '|' + (tk ? tk.name : '');
+        const tk = st.tracks[st.ti], pause = !!(st.v && !st.v.paused), lock = !!(st.hold && st.hold()), sig = st.ti + '|' + pause + '|' + (tk ? tk.name : '') + '|' + lock;
         if (st.bar.sig === sig) return; st.bar.sig = sig;
         const c = cv.getContext('2d'), W = 1024, H = 128, cy = H / 2;
         c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(0,0,0,0.8)'; c.fillRect(0, 0, W, H);
@@ -3316,7 +3333,7 @@ function createViewer(container, cfg0, loader) {
         while (sh.length > 2 && c.measureText(sh).width > maxw) sh = sh.slice(0, -1);
         const shown = sh === txt ? txt : sh.trimEnd() + '\u2026'; c.fillText(shown, 28, cy);
         if (lk) { const x1 = 28 + c.measureText(shown).width; c.fillRect(28, cy + 24, x1 - 28, 4); c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.moveTo(x1 + 16, cy + 12); c.lineTo(x1 + 40, cy - 12); c.moveTo(x1 + 22, cy - 12); c.lineTo(x1 + 40, cy - 12); c.lineTo(x1 + 40, cy + 6); c.stroke(); }
-        if (!list) { tex.needsUpdate = true; dirty = true; return; }   // une seule video : le titre-lien seulement, sans les trois icones
+        if (!list || lock) { tex.needsUpdate = true; dirty = true; return; }   // 1.15.44 : ecran commun : pas d'icones, la liste suit l'horloge   // une seule video : le titre-lien seulement, sans les trois icones
         c.fillRect(0.62 * W - 24, cy - 26, 8, 52); c.beginPath(); c.moveTo(0.62 * W - 12, cy); c.lineTo(0.62 * W + 16, cy - 26); c.lineTo(0.62 * W + 16, cy + 26); c.fill();   // precedente
         if (pause) { c.fillRect(0.76 * W - 14, cy - 26, 10, 52); c.fillRect(0.76 * W + 4, cy - 26, 10, 52); }   // joue : icone pause
         else { c.beginPath(); c.moveTo(0.76 * W - 14, cy - 26); c.lineTo(0.76 * W + 18, cy); c.lineTo(0.76 * W - 14, cy + 26); c.fill(); }   // en pause : icone lecture
@@ -3325,15 +3342,22 @@ function createViewer(container, cfg0, loader) {
       };
     };
     st.mk = makeBar;
+    st.resync = () => {   // 1.15.44 : une fois par seconde : bonne piste, bonne position, lecture / pause selon l'horloge commune
+      const v = st.v; if (!st.sync || !v || !st.ready || st.failed || !st.want) return;
+      const w = vsw();
+      if (w) { if (w.i !== st.ti) { st.ti = w.i; st.i = 0; nextCand(); } else if (v.paused) play(); else vseek(w.off); }
+      else if (vhold() && !v.paused) v.pause();
+    };
     const ensure = () => {
       if (st.v || st.failed || st.dead) return;
       const v = document.createElement('video');
-      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata';   // 1.13.7 : le debut du fichier seulement, assez pour la premiere image ; la lecture charge le reste
+      v.muted = true; v.defaultMuted = true; v.loop = !st.sync; v.playsInline = true; v.preload = 'metadata';   // 1.13.7 : le debut du fichier seulement, assez pour la premiere image ; la lecture charge le reste
       v.crossOrigin = 'anonymous';
       v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
       st.v = v;
       v.addEventListener('error', () => { if (!st.dead && st.tracks) nextCand(); });   // fichier absent ou illisible : emplacement suivant, puis piste suivante
-      v.addEventListener('ended', () => { if (!st.dead && st.tracks && st.tracks.length > 1) go(1); });   // fin d'une piste d'une liste : la suivante (une seule piste : boucle)
+      v.addEventListener('ended', () => { if (st.dead) return; if (st.sync && vhold()) { st.resync(); return; } if (st.tracks && st.tracks.length > 1) go(1); });   // 1.15.44 : ecran commun : c'est l'horloge qui choisit la suite
+      v.addEventListener('loadedmetadata', () => { if (st.sync && st.tracks && st.tracks.length === 1 && !st.tracks[0].dur && isFinite(v.duration) && v.duration > 0 && v.duration < 86400) st.tracks[0].dur = v.duration; });   // 1.15.44 : une seule video : sa duree vient du fichier   // fin d'une piste d'une liste : la suivante (une seule piste : boucle)
       v.addEventListener('loadeddata', () => {   // premiere image d'une piste disponible : elle devient la texture
         if (st.dead) return;
         if (!st.ready) {
@@ -3348,7 +3372,7 @@ function createViewer(container, cfg0, loader) {
       if (plist) {
         audioTracks(z).then(l => {
           if (st.dead) return;
-          st.tracks = l.map(q => ({ name: q.name, c: [q.url] })); v.loop = st.tracks.length === 1; makeBar(); nextCand();
+          st.tracks = l.map(q => ({ name: q.name, c: [q.url], dur: q.dur })); v.loop = st.tracks.length === 1 && !st.sync; makeBar(); nextCand();
         }, e => { console.warn(tr('core.video.list', z.label || z.id, e && e.message || e)); if (!st.dead) absent(); });
       } else nextCand();
     };
@@ -3403,6 +3427,7 @@ function createViewer(container, cfg0, loader) {
         if (vis && st.barDraw) st.barDraw();
       }
     }
+    if (now - vidSyncT >= 1000) { vidSyncT = now; for (const { st } of vidPlanes.values()) if (st.resync) st.resync(); }   // 1.15.44 : ecrans communs : recalage sur l'horloge
     let n = 0;
     for (const { st } of vidPlanes.values()) { const v = st.v; if (v && st.ready && !v.paused && v.currentTime !== st.ct) { st.ct = v.currentTime; n++; } }
     if (n) dirty = true;   // nouvelle image video : la scene est redessinee (la boucle ne dessine qu'a la demande)
@@ -3414,6 +3439,7 @@ function createViewer(container, cfg0, loader) {
       if (z.id !== id || st.failed) continue;
       const now = performance.now(); st.barUntil = now + 3000;
       if (bar && u < 0.55) { if (z.act === 'url') fireZone(z, 'act'); return; }   // 1.12.42 : le titre de la barre est le lien de l'ecran
+      if (st.hold && st.hold()) return;   // 1.15.44 : ecran commun : ni pause, ni piste au clic
       if (bar && st.tracks && st.tracks.length < 2) return;   // barre d'une seule video (titre-lien seulement) : pas de boutons
       if (bar && (u < 0.69 || u >= 0.83)) { if (st.step) { st.off = false; st.go = true; vidDec = 0; vidLast = 0; st.step(u < 0.69 ? -1 : 1); dirty = true; if (onVideoAct) onVideoAct(z); } return; }   // 1.12.21 : onVideoAct : le visiteur lance un ecran (la page le rend prioritaire)
       if (st.off) { st.off = false; vidDec = 0; vidLast = 0; if (onVideoAct) onVideoAct(z); }   // la decision de lecture est refaite tout de suite

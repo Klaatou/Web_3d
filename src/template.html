@@ -2821,7 +2821,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   // 1.14.15 : « Playlist live » (DJ) : une ligne par zone musique avec un live (cle live) ou une attente a la demande du DJ (sync "dj") ; meme cle de salon que le mode orateur
   const djUrl = new Map();
   const djMeasure = url => new Promise(res => { const m = new Audio(); m.preload = 'metadata'; let fin = false; const done = v => { if (fin) return; fin = true; m.removeAttribute('src'); m.load(); res(v); }; m.onloadedmetadata = () => done(isFinite(m.duration) && m.duration > 0 ? m.duration : 0); m.onerror = () => done(0); setTimeout(() => done(0), 15000); m.src = url; });
-  const djZones = () => viewer.getZones().filter(z => (z.type === 'audio' && (z.live || z.sync === 'dj')));
+  const djZones = () => viewer.getZones().filter(z => (z.type === 'audio' && (z.live || z.sync === 'dj')) || (z.type === 'video' && z.sync === 'dj'));   // 1.15.44 : un ecran video commun "dj" se lance et s'arrete comme une attente
   const djStart = async (z, key, list) => {
     if (!key && !viewer.voiceInfo().djMe) { toast(tr('page.vc.live.err.nokey')); return; }   // 1.15.40 : le DJ designe lance sans cle
     if (list === 'perm') { if (!viewer.syncCmd(z.id, 'perm', 'start', key)) toast(tr('page.vc.live.err.off')); return; }
@@ -2851,9 +2851,10 @@ if (C.presenceUrl && C.walk && C.chat) {
         bd.append(r);
       }
       if (z.sync === 'dj') {
-        bd.append(el('div', tr('page.vc.live.perm', z.label || z.id, tr(pm ? 'page.vc.live.st.on' : 'page.vc.live.st.off'))));
+        const vd = z.type === 'video';   // 1.15.44 : ecran video : memes commandes, libelles propres
+        bd.append(el('div', tr(vd ? 'page.vc.live.vperm' : 'page.vc.live.perm', z.label || z.id, tr(pm ? 'page.vc.live.st.on' : 'page.vc.live.st.off'))));
         const r = el('div', '', 'vcRow');
-        r.append(btn(tr('page.vc.live.perm.start'), () => djStart(z, key(), 'perm')), btn(tr('page.vc.live.perm.stop'), () => { if (!viewer.syncCmd(z.id, 'perm', 'stop', key())) toast(tr('page.vc.live.err.off')); }));
+        r.append(btn(tr(vd ? 'page.vc.live.vperm.start' : 'page.vc.live.perm.start'), () => djStart(z, key(), 'perm')), btn(tr(vd ? 'page.vc.live.vperm.stop' : 'page.vc.live.perm.stop'), () => { if (!viewer.syncCmd(z.id, 'perm', 'stop', key())) toast(tr('page.vc.live.err.off')); }));
         bd.append(r);
       }
     }
