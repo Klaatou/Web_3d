@@ -2,12 +2,58 @@
 
 *Écrit le 08/12/2026 pour la version 1.15.46. Version anglaise : à venir sur demande.*
 
-Ce document sert à deux personnes :
+Ce document sert à deux personnes (la section « Ce que permet le mode DJ » ci-dessous est pour tous) :
 
 - **le DJ** : celui qui anime une région en direct (musique, vidéos, lumières, radios, micros). Il n'a besoin que des parties 1 à 3 ;
 - **le créateur** : le seul qui modifie les fichiers JSON de la région, fabrique les listes de lecture avec les scripts et met le contenu en ligne. Les parties 4 à 7 sont son **aide-mémoire**. Elles ne servent au DJ que s'il est aussi le créateur.
 
 Une « playlist » n'est pas un type de zone : c'est une **zone musique** (ou un **écran vidéo**) dont la liste de lecture est commune à tous les visiteurs.
+
+---
+
+## Ce que permet le mode DJ
+
+Le mode DJ pilote, **pour tous les visiteurs en même temps**, le son, l'image et la lumière d'une région. Tout passe par le serveur de présence, qui donne à chacun la même horloge : deux visiteurs qui arrivent à des moments différents entendent et voient la même chose au même endroit (à 1,5 s près, la page se recale chaque seconde).
+
+### Le son
+
+| Possibilité | Ce que ça donne | Le DJ |
+| --- | --- | --- |
+| **Musique de zone** | une liste de fichiers son jouée en boucle à portée d'une zone ; chaque visiteur la joue de son côté | rien à piloter |
+| **Attente commune** | la même liste, mais **jouée au même endroit pour tous** ; elle démarre au premier visiteur, ou seulement quand le DJ la lance | lance / arrête |
+| **Live du DJ** | un morceau ou une liste (un dossier, ou **un fichier distant à adresse fixe** que le créateur remplace) qui **passe devant** l'attente, la radio, les écrans vidéo et les autres musiques de sa zone ; une seule fois, puis l'attente reprend là où l'horloge la met | lance, pause, reprend, arrête |
+| **Enchaînement automatique** | la régie joue à la suite, sans clic, les fichiers d'un dossier du PC du créateur, comme un live | lance depuis la console |
+| **Radios** | les flux des zones radio | **coupe / remet** la radio pour tous |
+| **Voix** | le DJ coupe les micros du public ; quand il parle en mode orateur, la musique descend à 30 % | coupe / rend les micros |
+
+### L'image
+
+| Possibilité | Ce que ça donne | Le DJ |
+| --- | --- | --- |
+| **Écran vidéo** | un fichier vidéo ou une liste (dossier), joué sur un écran de la région, avec ou sans son ; chaque visiteur le voit de son côté | rien à piloter |
+| **Écran commun** | la même liste, **même image au même endroit pour tous**, qui enchaîne ses vidéos toute seule ; elle démarre au premier visiteur, ou seulement quand le DJ la lance | lance / arrête |
+
+### La lumière
+
+| Possibilité | Ce que ça donne | Le DJ |
+| --- | --- | --- |
+| **Projecteurs** | fixes ou balayants (le balayage suit l'horloge commune : tous les visiteurs voient le même mouvement) | éteint / allume |
+
+### Les commandes : deux façons de les donner
+
+- **La fenêtre DJ de la page** (parties 2 et 3), à la souris, en direct.
+- **La régie** (partie 7) : les mêmes ordres tapés dans une console ou lus dans un **scénario** (une suite de commandes avec des temps d'attente), pour préparer un spectacle à l'avance.
+
+### Ce qu'il ne fait pas
+
+- **Pas de choix de piste** dans une liste commune : elle suit l'horloge, il n'y a ni piste suivante ni retour (les boutons ⏮ ⏭ sont cachés, et un clic sur un écran commun ne le met pas en pause).
+- **Pas de live vidéo** : un écran commun se lance et s'arrête, il ne reçoit pas de fichier au vol (le live à adresse fixe ne concerne que le son).
+- **Pas de réglage de volume par le DJ** : le volume est celui de chaque visiteur (réglages de la page), avec le son plus faible quand on s'éloigne.
+- **Radio, musique et vidéo ne parlent jamais ensemble** chez un visiteur : la source la plus proche en mètres parle (`MANUEL.md` § 5.22). Seul le live passe devant les autres dans sa zone. Un visiteur qui a décoché « Musique des zones » n'entend pas le live.
+- **Il faut le serveur de présence** : sans lui, une attente ou un écran « commun » `"first"` joue comme une zone ordinaire, et une attente ou un écran `"dj"` reste silencieux.
+- Rien n'est mémorisé après un redémarrage du serveur (lumières, radios et listes reviennent à leur état de départ).
+
+La voix du DJ elle-même (le micro) se fait à part, dans la fenêtre **Voix** (mode orateur).
 
 ---
 
