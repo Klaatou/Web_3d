@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.50 - DJ, shared screens and control desk documents checked against the code
+- `docs/en/MANUAL.md` § 5.20: "Who the DJ is" now describes the appointed DJ (one per room, appointed by the creator, no key needed to start, switch off or mute); a live without durations is no longer described as "ends after 12 h" but as "visitors will not hear it"; new entry "The DJ window" (DJ button of the bar, Me DJ, Designate DJ, End DJ, audience mute, Spotlights, Radios, limits of 64); new entry "Control desk: commands without tracks" (`--cmd`, `--scenario`, `--interactif`, commands `light`, `radio`, `perm`, `live`, `mute`, `wait`); "Start the video" and "Stop the video" buttons.
+- `docs/en/MANUAL.md` § 5.21: shared screen (`sync` `true` / `"first"` / `"dj"`), durations needed, no pause or track change on click, resync at 1.2 s.
+- `docs/en/REFERENCE_JSON.md`: `sync` also applies to `video`.
+- `docs/en/SIMPLE_PROCEDURES.md`: § 15 (DJ window, creator's key, designated DJ, control desk without tracks) and § 17 (shared screen).
+- `docs/en/HISTORY.md`: the lines of lots 1.15.15 to 1.15.24 and 1.15.40 to 1.15.50, which were missing.
+- Same in French (`docs/fr/`). No code changed.
+
 ### 08/12/2026: 1.15.49 - the viewer warns when a duration could not be measured; texts of the list options
 - `src/viewer_tpl.html`: after "Update the list (playlist.json)", the status names the files whose duration the browser could not measure (key `viewer.zf.audio.dur.miss`, five languages): without durations, a list cannot be shared.
 - `src/i18n/*.json`: `py.glb2html.audio.dur.miss` and `py.glb2html.nodur.help` only named wav, flac, ogg, opus, mp3 and m4a for the durations (mp4, m4v and webm are read since 1.15.44) and only spoke of `--audio-list`; `py.glb2html.audio.help` forgot oga, weba and webm. `docs/REFERENCE_OPTIONS.md` follows.

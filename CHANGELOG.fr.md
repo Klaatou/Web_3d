@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.50 - documents du DJ, des écrans communs et de la régie relus contre le code
+- `docs/fr/MANUEL.md` § 5.20 : « Qui est le DJ » dit le DJ désigné (un par salon, désigné par le créateur, sans clé pour lancer, éteindre, couper) ; la durée absente d'un live n'est plus présentée comme « fin au bout de 12 h » mais comme « les visiteurs ne l'entendront pas » ; nouvelle entrée « La fenêtre DJ » (bouton DJ de la barre, Moi DJ, Désigner DJ, Fin DJ, muet du public, Projecteurs, Radios, limites de 64) ; nouvelle entrée « Régie : des commandes sans morceaux » (`--cmd`, `--scenario`, `--interactif`, commandes `light`, `radio`, `perm`, `live`, `mute`, `wait`) ; boutons « Lancer la vidéo » et « Arrêter la vidéo ».
+- `docs/fr/MANUEL.md` § 5.21 : écran commun (`sync` `true` / `"first"` / `"dj"`), durées nécessaires, pas de pause ni de changement de piste au clic, recalage à 1,2 s.
+- `docs/fr/REFERENCE_JSON.md` : `sync` vaut aussi pour `video`.
+- `docs/fr/PROCEDURES_SIMPLES.md` : § 15 (fenêtre DJ, clé du créateur, DJ désigné, régie sans morceaux) et § 17 (écran commun).
+- `docs/fr/HISTORIQUE.md` : lignes des lots 1.15.15 à 1.15.24 et 1.15.40 à 1.15.50, qui manquaient.
+- Même chose en anglais (`docs/en/`). Aucun code modifié.
+
 ### 08/12/2026 : 1.15.49 - le viewer prévient quand une durée n'a pas pu être mesurée ; textes des options de listes
 - `src/viewer_tpl.html` : après « Mettre à jour la liste (playlist.json) », l'état cite les fichiers dont le navigateur n'a pas pu mesurer la durée (clé `viewer.zf.audio.dur.miss`, cinq langues) : sans durées, une liste ne peut pas être commune.
 - `src/i18n/*.json` : `py.glb2html.audio.dur.miss` et `py.glb2html.nodur.help` citaient seulement wav, flac, ogg, opus, mp3 et m4a pour les durées (mp4, m4v et webm sont lus depuis la 1.15.44) et ne parlaient que de `--audio-list` ; `py.glb2html.audio.help` oubliait oga, weba et webm. `docs/REFERENCE_OPTIONS.md` suit.

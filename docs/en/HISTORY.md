@@ -470,6 +470,16 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 06/12/2026 |  | 1.15.12 | Batch 1.15.12: dark grey spotlight bodies, "Spotlight bodies" checkbox in Settings (the T key no longer concerns them), `zone_light` test |
 | 06/12/2026 |  | 1.15.13 | Batch 1.15.13: spotlight sweep (`sweep`, `speed`, `loop`: the aim point travels through `[x, y, z]` points, the source stays fixed; shared clock), `zone_light` test |
 | 06/12/2026 |  | 1.15.14 | Batch 1.15.14: spotlight documents (manual § 5.25, JSON reference, index, examples); `tests/samples.py` fixed (had been failing since 1.15.8) |
+| 06/12/2026 |            | 1.15.15 | Lot 1.15.15 : sculpted prims drawn upside down. |
+| 06/12/2026 |            | 1.15.16 | Lot 1.15.16 : `U` key, pick up and move an object of the region. |
+| 06/12/2026 |            | 1.15.17 | Lot 1.15.17 : rotating the carried object with the mouse wheel. |
+| 06/12/2026 |            | 1.15.18 | Lot 1.15.18 : the picked-up object no longer jumps, wheel reversed. |
+| 06/12/2026 |            | 1.15.19 | Lot 1.15.19 : driving an object with `J`. |
+| 06/12/2026 |            | 1.15.20 | Lot 1.15.20 : driving, heading and camera fixed. |
+| 06/12/2026 |            | 1.15.21 | Lot 1.15.21 : driving, mouse-free camera and tolerant aiming. |
+| 06/12/2026 |            | 1.15.22 | Lot 1.15.22 : driving reworked with the object's real size, `Y` and front view. |
+| 06/12/2026 |            | 1.15.23 | Lot 1.15.23 : objects whose parts share their vertices. |
+| 06/12/2026 |            | 1.15.24 | Lot 1.15.24 : merging no longer copies shared vertex arrays. |
 | 07/12/2026 |            | 1.15.25 | Lot 1.15.25 : Object flight with `U` : carried object pitches in travel direction, nose down on descent, nose up on climb, lands nose straight. |
 | 07/12/2026 |            | 1.15.26 | Lot 1.15.26 : Object flight with `J` : same pitch at the wheel, held `PageUp` to take off and climb, `PageDown` to descend and land. |
 | 07/12/2026 |            | 1.15.27 | Lot 1.15.27 : Help `H` : `U`, `J`, `Y` lines for object flight, `fr` / `en` texts. |
@@ -485,6 +495,17 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 07/12/2026 |            | 1.15.37 | Lot 1.15.37 : DJ mute public mics + per-projector toggle. |
 | 07/12/2026 |            | 1.15.38 | Lot 1.15.38 : DJ mute without speaker, without key if designated DJ. |
 | 07/12/2026 |            | 1.15.39 | Lot 1.15.39 : DJ designation like speaker + DJ window, DJ visible only if DJ or creator. |
+| 08/12/2026 |            | 1.15.40 | Lot 1.15.40 : review of lots 1.15.25 to 1.15.39o. |
+| 08/12/2026 |            | 1.15.41 | Lot 1.15.41 : `--no-fly` forbids all flight except for the creator; texts of lots 1.15.25 to 1.15.39o. |
+| 08/12/2026 |            | 1.15.42 | Lot 1.15.42 : DJ window: duplicate lines, height follows the content, radio as one button. |
+| 08/12/2026 |            | 1.15.43 | Lot 1.15.43 : DJ window: buttons at the end of the line, the key stays with the creator. |
+| 08/12/2026 |            | 1.15.44 | Lot 1.15.44 : shared video screens, started and stopped by the DJ. |
+| 08/12/2026 |            | 1.15.45 | Lot 1.15.45 : control desk: the DJ window commands (spotlights, radios, shared lists, live, microphones). |
+| 08/12/2026 |            | 1.15.46 | Lot 1.15.46 : DJ tutorial. |
+| 08/12/2026 |            | 1.15.47 | Lot 1.15.47 : DJ tutorial in English. |
+| 08/12/2026 |            | 1.15.48 | Lot 1.15.48 : DJ tutorial texts checked against the code. |
+| 08/12/2026 |            | 1.15.49 | Lot 1.15.49 : the viewer warns when a duration could not be measured; texts of the list options. |
+| 08/12/2026 |            | 1.15.50 | Lot 1.15.50 : DJ, shared screens and control desk documents checked against the code (manual, JSON reference, procedures, histories). |
 
 ## Useful commands
 
