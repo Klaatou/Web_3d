@@ -162,11 +162,12 @@ For a huge model, `glb2tiles.py` writes the tiles, and `glb2html.py --tiles X.ti
 ## The page
 
 - **Walking**: avatar, collisions, running, jumping, flying, three views (first person, third person, free camera), compass, arrival points and portals, teleport through the Arrivals window (L) or by double-click.
-- **Zones**: arrivals, portals, web links (including in the floating **mini player**, web page or YouTube, manual § 5.7.1), Home Assistant commands, **pictures on walls** (files put in the region's `medias` subfolder, caption in the file name or in a `.txt` file; hosted mode only; a picture can also be a portal, a radio, a music player or a command, manual § 5.11), **radio** (§ 5.19), **music** (§ 5.20) , **video screens** (§ 5.21) and **3D models** placed separately, decoration or carrying an action (§ 5.23); only one sound source speaks at a time, with a mute button and the N key (§ 5.22).
+- **Zones**: arrivals, portals, web links (including in the floating **mini player**, web page or YouTube, manual § 5.7.1), Home Assistant commands, **pictures on walls** (files put in the region's `medias` subfolder, caption in the file name or in a `.txt` file; hosted mode only; a picture can also be a portal, a radio, a music player or a command, manual § 5.11), **radio** (§ 5.19), **music** (§ 5.20) , **video screens** (§ 5.21) and **3D models** placed separately, decoration or carrying an action (§ 5.23), **spotlights** (a directed light, with a sweep; § 5.25); only one sound source speaks at a time, with a mute button and the N key (§ 5.22).
 - **Windows**: Help (H), Information (I), Arrivals (L), Settings (O) and Sound (radio, music, video; manual § 7.66), movable and remembered by the browser; "Copy diagnostics" button; "Visit log…" when the page has a presence server.
 - **On-screen controls**: status line, 3 x 3 arrows (K key), touch mode for phones and tablets.
 - **Light rendering**: resolution, frames per second, overview only, tile radius, anti-aliasing (`--light`).
 - **Presence and chat**: real-time visitors, avatar colour and shape (pin, humanoid, robot, soft animal; male or female), chat with history, cited nickname, **private messages** (one floating window per correspondent, "Ignore", local save; manual § 7.25 and § 10.27); the page says why the connection closed.
+- **DJ and control desk**: the creator, or the DJ he designates, starts playlists and lives, turns spotlights on or off, cuts the radios and the audience microphones from the "DJ" window; `tools/regie.py` sends the same orders from the command line or from a scenario; tutorial: `docs/en/DJ_TUTORIAL.md`.
 
 ## Main keys
 
@@ -175,7 +176,7 @@ For a huge model, `glb2tiles.py` writes the tiles, and `glb2html.py --tiles X.ti
 | **F** or **P**                                              | enter / leave the walk                                                                              |
 | **WASD** or **ZQSD**, arrow keys                            | move; **Shift** or double-tap: run                                                                  |
 | **Space**                                                   | jump; held while flying: go up                                                                      |
-| **Home**, the fly button, or **Page Up** held on the ground | take off / land; **Page Down** or **C**: go down                                                    |
+| **Home**, the fly button, or **Page Up** held on the ground | take off / land (removed by `--no-fly`); **Page Down** or **C**: go down                                                    |
 | **E** or click                                              | trigger the nearby zone (signs and portals)                                                         |
 | **V** / **M**                                               | change view / first or third person (outside the walk: world map); **Ctrl+M**: world map everywhere |
 | **R**                                                       | back to the arrival point (global view: center on the arrival point)                                |
@@ -186,6 +187,7 @@ For a huge model, `glb2tiles.py` writes the tiles, and `glb2html.py --tiles X.ti
 | **Enter**                                                   | write in the chat                                                                                   |
 | **B**                                                       | fold / unfold the chat block                                                                        |
 | **N**                                                       | mute / restore the radio, the music and the video sound at once                                     |
+| **U**, **J**, **Y** | pick up / put down an object of the region, drive it, turn it by 90° (manual § 7.70) |
 
 The "Keyboard" setting (Auto, AZERTY or QWERTY) only changes the letters shown in the help; the physical keys stay the same. Full table: manual § 7.1 and § 7.2.
 
@@ -201,7 +203,7 @@ Positions, chat (history `--history-file`), private messages (`--no-dm` refuses 
 
 ## Develop
 
-`REPRISE.md` (at the root, in French) gives the state of the repository, the decisions and what is left to do (primarily used by the AI ​​Claude); `CHANGELOG.md` and `HISTORY.md` the details of each version. Tests: `python build.py`, then the scripts of `tests/`: `smoke.py`, `i18n.py`, `samples.py`, `doc_options.py`, `tools_lang.py`, `modulaire.py`, `tuiles.py`, `glb2tiles.py`, `oar2glb.py`, `terrain.py` and one file per version (`v23.py` to `v51.py`). Browser tests need Playwright and Chromium; variables `THREE_DIR` (npm `three` package, offline) and `CHROMIUM` (executable).
+`REPRISE.md` (at the root, in French) gives the state of the repository, the decisions and what is left to do (primarily used by the AI ​​Claude); `CHANGELOG.md` and `HISTORY.md` the details of each version. Tests: `python build.py`, then the scripts of `tests/`: `smoke.py`, `i18n.py`, `samples.py`, `doc_options.py`, `tools_lang.py`, `modulaire.py`, `tuiles.py`, `glb2tiles.py`, `oar2glb.py`, `terrain.py` and one file per version (`v23.py` to `v52.py`); `python tests/tout.py` runs them all. Browser tests need Playwright and Chromium; variables `THREE_DIR` (npm `three` package, offline) and `CHROMIUM` (executable).
 
 ## Security
 

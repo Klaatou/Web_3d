@@ -162,11 +162,12 @@ Pour un modèle énorme, `glb2tiles.py` écrit les tuiles, et `glb2html.py --til
 ## La page
 
 - **Promenade** : avatar, collisions, course, saut, vol, trois vues (subjective, troisième personne, caméra libre), boussole, arrivées et portails, téléportation par la fenêtre Arrivées (L) ou par double-clic.
-- **Zones** : arrivées, portails, liens web (y compris dans le **mini lecteur** flottant, page web ou YouTube, manuel § 5.7.1), commandes Home Assistant, **images sur les murs** (fichiers déposés dans le sous-dossier `medias` de la région, légende dans le nom du fichier ou dans un fichier `.txt` ; mode hébergé seulement ; une image peut aussi être un portail, une radio, une musique ou une commande, manuel § 5.11), **radio** (§ 5.19), **musique** (§ 5.20) , **écrans vidéo** (§ 5.21) et **modèles 3D** posés à part, décor ou porteurs d'une action (§ 5.23) ; une seule source sonore parle à la fois, bouton muet et touche N (§ 5.22).
+- **Zones** : arrivées, portails, liens web (y compris dans le **mini lecteur** flottant, page web ou YouTube, manuel § 5.7.1), commandes Home Assistant, **images sur les murs** (fichiers déposés dans le sous-dossier `medias` de la région, légende dans le nom du fichier ou dans un fichier `.txt` ; mode hébergé seulement ; une image peut aussi être un portail, une radio, une musique ou une commande, manuel § 5.11), **radio** (§ 5.19), **musique** (§ 5.20) , **écrans vidéo** (§ 5.21) et **modèles 3D** posés à part, décor ou porteurs d'une action (§ 5.23), **projecteurs** (lumière dirigée, avec balayage ; § 5.25) ; une seule source sonore parle à la fois, bouton muet et touche N (§ 5.22).
 - **Fenêtres** : Aide (H), Informations (I), Arrivées (L), Réglages (O) et Son (radio, musique, vidéo ; manuel § 7.66), déplaçables et retenues par le navigateur ; bouton « Copier le diagnostic » ; « Journal des visites… » quand la page a un serveur de présence.
 - **Commandes à l'écran** : ligne d'état, flèches 3 x 3 (touche K), mode tactile pour téléphone et tablette.
 - **Rendu léger** : résolution, images par seconde, vue d'ensemble seule, rayon des tuiles, anticrénelage (`--light`).
 - **Présence et chat** : visiteurs en temps réel, couleur et forme d'avatar (quille, humanoïde, robot, animal doux ; masculin ou féminin), chat avec historique, pseudo cité, **messages privés** (une fenêtre flottante par correspondant, « Ignorer », enregistrement local ; manuel § 7.25 et § 10.27) ; la page dit pourquoi la connexion s'est fermée.
+- **DJ et régie** : le créateur, ou le DJ qu'il désigne, lance des playlists et des lives, allume ou éteint les projecteurs, coupe les radios et les micros du public depuis la fenêtre « DJ » ; `tools/regie.py` envoie les mêmes ordres en ligne de commande ou par scénario ; tutoriel : `docs/fr/TUTO_DJ.md`.
 
 ## Touches principales
 
@@ -175,7 +176,7 @@ Pour un modèle énorme, `glb2tiles.py` écrit les tuiles, et `glb2html.py --til
 | **F** ou **P**                                                | entrer en promenade / en sortir                                                                                               |
 | **ZQSD** ou **WASD**, flèches                                 | se déplacer ; **Maj** ou double appui : courir                                                                                |
 | **Espace**                                                    | sauter ; maintenu en vol : monter                                                                                             |
-| **Début**, le bouton de vol, ou **Page Haut** maintenu au sol | décoller / atterrir ; **Page Bas** ou **C** : descendre                                                                       |
+| **Début**, le bouton de vol, ou **Page Haut** maintenu au sol | décoller / atterrir (retiré par `--no-fly`) ; **Page Bas** ou **C** : descendre                                                                       |
 | **E** ou clic                                                 | déclencher la zone proche (panneaux et portails)                                                                              |
 | **V** / **M**                                                 | changer de vue / subjective ou troisième personne (hors promenade : carte des mondes) ; **Ctrl+M** : carte des mondes partout |
 | **R**                                                         | retour à l'arrivée (vue globale : centrer sur l'arrivée)                                                                      |
@@ -186,6 +187,7 @@ Pour un modèle énorme, `glb2tiles.py` écrit les tuiles, et `glb2html.py --til
 | **Entrée**                                                    | écrire dans le chat                                                                                                           |
 | **B**                                                         | replier / déplier le bloc de chat                                                                                             |
 | **N**                                                         | couper / rétablir d'un coup la radio, la musique et le son des vidéos                                                         |
+| **U**, **J**, **Y** | prendre / poser un objet de la région, le conduire, le tourner de 90° (manuel § 7.70) |
 
 Le réglage « Clavier » (Auto, AZERTY ou QWERTY) ne change que les lettres affichées dans l'aide ; les touches physiques restent les mêmes. Tableau complet : manuel § 7.1 et § 7.2.
 
@@ -201,7 +203,7 @@ Positions, chat (historique `--history-file`), messages privés (`--no-dm` les r
 
 ## Développer
 
-`REPRISE.md` (à la racine) donne l'état du dépôt, les décisions et ce qui reste à faire (principalement à l'usage de l'IA Claude); `CHANGELOG.fr.md` et `HISTORIQUE.md` le détail de chaque version. Tests : `python build.py`, puis les scripts de `tests/` : `smoke.py`, `i18n.py`, `samples.py`, `doc_options.py`, `tools_lang.py`, `modulaire.py`, `tuiles.py`, `glb2tiles.py`, `oar2glb.py`, `terrain.py` et un fichier par version (`v23.py` à `v51.py`). Les tests dans le navigateur demandent Playwright et Chromium ; variables `THREE_DIR` (paquet npm `three`, hors ligne) et `CHROMIUM` (exécutable).
+`REPRISE.md` (à la racine) donne l'état du dépôt, les décisions et ce qui reste à faire (principalement à l'usage de l'IA Claude); `CHANGELOG.fr.md` et `HISTORIQUE.md` le détail de chaque version. Tests : `python build.py`, puis les scripts de `tests/` : `smoke.py`, `i18n.py`, `samples.py`, `doc_options.py`, `tools_lang.py`, `modulaire.py`, `tuiles.py`, `glb2tiles.py`, `oar2glb.py`, `terrain.py` et un fichier par version (`v23.py` à `v52.py`) ; `python tests/tout.py` les lance tous. Les tests dans le navigateur demandent Playwright et Chromium ; variables `THREE_DIR` (paquet npm `three`, hors ligne) et `CHROMIUM` (exécutable).
 
 ## Sécurité
 

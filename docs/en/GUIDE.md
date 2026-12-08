@@ -14,7 +14,7 @@ Three packages are on the releases page of the GitHub repository. Nothing to ins
 
 In each package, `lancer-…` opens the region (`.bat` on Windows, `.sh` on Linux, `.command` on macOS) and `renommer-…` changes its name. Each package also has its own map (`carte.html`, with the thumbnail `site/vignette.jpg` and the card `site/regions.json`): a presentation page for the region, which the creator completes with his other regions. The package's `README.txt` and `readme.html` detail everything.
 
-### 1.2 From your OAR: `oar2glb.py` (Windows only)
+### 1.2 From your OAR: `oar2glb.py` (Windows; Linux with Mono)
 
 An OpenSim region backup (`.oar`) becomes a `.glb`, written next to the OAR.
 

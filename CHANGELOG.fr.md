@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.57 - relecture : `README.fr.md` et `README.md` contre le code
+- `README.fr.md`, `README.md` : les projecteurs (manuel § 5.25), la fenêtre DJ et la régie `tools/regie.py`, les touches U, J et Y (manuel § 7.70) et l'effet de `--no-fly` sur la touche de décollage manquaient ; la ligne des tests disait `v51.py` pour le dernier fichier de version (c'est `v52.py`) et ne donnait pas `python tests/tout.py`. Toutes les autres options, commandes de console, touches, paragraphes du manuel, chiffres (53 radios, 6 images, 6 régions de la démo) et versions de Python ont été vérifiés contre le code et sont justes.
+- `docs/fr/GUIDE.md`, `docs/en/GUIDE.md` : le titre du § 1.2 disait « Windows seulement » alors que le texte dessous décrit Linux avec Mono : il dit maintenant « Windows ; Linux avec Mono ».
+
 ### 08/12/2026 : 1.15.56 - relecture : `docs/fr/INDEX.md` et les entrées anglaises du CHANGELOG des lots du DJ
 - `docs/fr/INDEX.md` : la phrase sur les noms des documents anglais ne citait pas le tutoriel du DJ : elle le cite maintenant, comme l'index anglais cite le français (la paire passe de 1 erreur à aucune).
 - `CHANGELOG.md` : les entrées anglaises des lots du DJ portaient des libellés français de l'interface et un code `sig` que les entrées françaises n'avaient pas, et un `welcome` sans marques de code ; `wait SECONDES` et `NOM.config.json` étaient traduits en mots anglais. Elles sont remises en accord avec les entrées françaises (la paire passe de 4 erreurs à aucune).

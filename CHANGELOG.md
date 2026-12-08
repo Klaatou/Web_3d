@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.57 - proofreading: `README.fr.md` and `README.md` against the code
+- `README.fr.md`, `README.md`: spotlights (manual § 5.25), the DJ window and the control desk `tools/regie.py`, the keys U, J and Y (manual § 7.70) and the effect of `--no-fly` on the take-off key were missing; the tests line said `v51.py` for the last version file (it is `v52.py`) and did not give `python tests/tout.py`. All other options, console commands, keys, manual paragraphs, figures (53 radios, 6 pictures, 6 demo regions) and Python versions were checked against the code and are right.
+- `docs/fr/GUIDE.md`, `docs/en/GUIDE.md`: the title of § 1.2 said "Windows only" while the text under it describes Linux with Mono: it now says "Windows; Linux with Mono".
+
 ### 08/12/2026: 1.15.56 - proofreading: `docs/fr/INDEX.md` and the English CHANGELOG entries of the DJ lots
 - `docs/fr/INDEX.md`: the sentence on the names of the English documents did not list the DJ tutorial: it does now, as the English index lists the French one (the pair goes from 1 error to none).
 - `CHANGELOG.md`: the English entries of the DJ lots carried French interface labels and a code `sig` that the French entries did not have, and a `welcome` without code marks; `wait SECONDES` and `NOM.config.json` were translated into the English words. They are back in line with the French entries (the pair goes from 4 errors to none).
