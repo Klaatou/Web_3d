@@ -40,8 +40,8 @@
   "version": "1.14.3 (02/12/2026)"
  },
  "presence_server.py": {
-  "hash": "510c1c90b018e19957a50587d3331d718ff2ed7021aa1a54edf81917ec17f213",
-  "version": "1.15.51 (08/12/2026)"
+  "hash": "7c8882703c2f6fed5411841e87a8a183f8424ebad1c6f17eb53b65a0efc47d5a",
+  "version": "1.15.63 (08/12/2026)"
  },
  "web3d_gui.py": {
   "hash": "bb8634c1a9ce344e34d2a723ca8cd4d0a901e8ad9ab7b8451928dc234439743e",
