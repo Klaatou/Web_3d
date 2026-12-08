@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.59 - relecture : `readme.html` des paquets contre le code
+- `paquets/region-simple/site/readme.html`, `paquets/salle-concert/site/readme.html` (section 2, depuis un OAR), français et anglais : « Il faut Windows, Python 3.9 » était faux deux fois. `oar2glb.py` marche aussi sous Linux avec Mono (essayé sur Debian 13, petites régions ; macOS non essayé : `GUIDE.md` § 1.2, `tools/oar2glb.py:827`), et il demande Python 3.8 (mesuré avec `vermin` : 3.8 ; 3.9 est le minimum de `glb2html.py`, pas de la conversion). Même formulation que `GUIDE.md` § 1.2.
+- Vérifié et laissé tel quel : les `README.txt` des trois paquets et les lanceurs disent Python 3.7 (mesuré : 3.7).
+
 ### 08/12/2026 : 1.15.58 - relecture : manuel § 5.25 et § 7.70 contre le code
 - `MANUEL.md` § 5.25 (projecteurs) : « même balayage pour tous » disait que le balayage utilisait l'horloge `Date.now()` de l'ordinateur du visiteur, sans serveur. Depuis la 1.15.38 il utilise l'horloge du serveur de présence quand la page y est connectée (`lightNowMs`, `src/core.js`), et `Date.now()` sinon.
 - `MANUEL.md` § 7.70 (prendre / conduire un objet), quatre erreurs : la molette **tourne** un objet porté, de 15 degrés par cran (elle ne le rapproche ni ne l'éloigne) ; **Y** ne marche **qu'au volant** (cap de 90 degrés vers la gauche par appui), pas sur un objet porté ; l'objet est celui que l'on vise au centre de l'écran, à moins de 6 m, et il est refusé dans une région en tuiles (pas « près d'un objet ») ; **H** montre une ligne **U** et une ligne **J**, la touche **Y** étant dans la ligne **J**.
