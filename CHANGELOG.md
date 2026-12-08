@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.47 - DJ tutorial in English
+- `docs/en/DJ_TUTORIAL.md` (new): English translation of `docs/fr/TUTO_DJ.md`, with the English interface labels (Turn off, Cut the radio, Start the waiting list, Start the video, Designate DJ...).
+- `docs/fr/TUTO_DJ.md`: points to the English version; `docs/en/INDEX.md`: "run a region as a DJ" line and the `TUTO_DJ.md` correspondence.
+- No code change.
+
 ### 08/12/2026: 1.15.46 - DJ tutorial
 - `docs/fr/TUTO_DJ.md` (new, French): complete tutorial. For the DJ: the DJ window, spotlights, radios, waiting list and live, shared video screens, audience microphones, error messages. Creator's memo (the only one who edits the JSON files and the site content): the room key reserved to the creator and DJ appointment; every zone syntax with examples (music, `sync` `true` / `"first"` / `"dj"`, `live` folder / fixed address / `true`, radio, shared video screens, fixed and sweeping spotlights); building the lists with `--audio-list` and `--video-list` (order, durations, `--dry-run`, `--no-durations`); the control desk (chaining tracks, commands, scenario); pre-show checklist.
 - `docs/fr/INDEX.md`: "run a region as a DJ" line.

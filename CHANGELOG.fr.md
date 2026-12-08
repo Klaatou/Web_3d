@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.47 - tutoriel du DJ en anglais
+- `docs/en/DJ_TUTORIAL.md` (nouveau) : traduction anglaise de `docs/fr/TUTO_DJ.md`, avec les libellés anglais de l'interface (Turn off, Cut the radio, Start the waiting list, Start the video, Designate DJ…).
+- `docs/fr/TUTO_DJ.md` : renvoie à la version anglaise ; `docs/en/INDEX.md` : ligne « run a region as a DJ » et correspondance `TUTO_DJ.md`.
+- Pas de changement de code.
+
 ### 08/12/2026 : 1.15.46 - tutoriel du DJ
 - `docs/fr/TUTO_DJ.md` (nouveau) : tutoriel complet. Pour le DJ : la fenêtre DJ, projecteurs, radios, attente et live, écrans vidéo communs, micros du public, messages d'erreur. Aide-mémoire du créateur (le seul qui modifie les JSON et le contenu du site) : la clé du salon réservée au créateur et la désignation du DJ ; toutes les syntaxes de zones avec exemples (musique, `sync` `true` / `"first"` / `"dj"`, `live` dossier / adresse fixe / `true`, radio, écrans vidéo communs, projecteurs fixes et balayants) ; fabrication des listes avec `--audio-list` et `--video-list` (ordre, durées, `--dry-run`, `--no-durations`) ; la régie (enchaînement de morceaux, commandes, scénario) ; liste de contrôle avant un spectacle.
 - `docs/fr/INDEX.md` : ligne « animer une région en DJ ».

@@ -1,6 +1,6 @@
 # Tutoriel du DJ
 
-*Écrit le 08/12/2026 pour la version 1.15.46. Version anglaise : à venir sur demande.*
+*Écrit le 08/12/2026 pour la version 1.15.47. Version anglaise : `../en/DJ_TUTORIAL.md`.*
 
 Ce document sert à deux personnes (la section « Ce que permet le mode DJ » ci-dessous est pour tous) :
 

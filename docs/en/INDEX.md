@@ -1,6 +1,6 @@
 # Documentation index
 
-This page says **which document to read for what**. The French documents carry the same content under other names: `VUE_ENSEMBLE.md`, `MANUEL.md`, `PROCEDURES_SIMPLES.md`, `CREATEURS.md`, `DEVELOPPEMENT.md`, `CONVERTIR_OARS.md` and `HISTORIQUE.md`; `GUIDE.md`, `PROCEDURES.md`, `REFERENCE_JSON.md` and `INDEX.md` keep the same name. The "§" numbers are those of the headings of the document quoted.
+This page says **which document to read for what**. The French documents carry the same content under other names: `VUE_ENSEMBLE.md`, `MANUEL.md`, `PROCEDURES_SIMPLES.md`, `CREATEURS.md`, `DEVELOPPEMENT.md`, `CONVERTIR_OARS.md`, `HISTORIQUE.md` and `TUTO_DJ.md`; `GUIDE.md`, `PROCEDURES.md`, `REFERENCE_JSON.md` and `INDEX.md` keep the same name. The "§" numbers are those of the headings of the document quoted.
 
 ## 1. Where to start
 
@@ -25,6 +25,7 @@ This page says **which document to read for what**. The French documents carry t
 | put a radio in a region (`radio` key, track title) | `SIMPLE_PROCEDURES.md` § 14 (step by step); `MANUAL.md` § 5.19 and § 10.25 |
 | put my own music (mp3...) in a region (`music` key, playlist) | `SIMPLE_PROCEDURES.md` § 15; `MANUAL.md` § 5.20 |
 | do a DJ live (shared waiting list, live started from the page, pause) | `SIMPLE_PROCEDURES.md` § 15 ("a live in three steps"); `MANUAL.md` § 5.20 |
+| run a region as a DJ (commands, zone syntaxes, lists built with the scripts, control desk): tutorial for the DJ and creator's memo | `DJ_TUTORIAL.md` |
 | put a video screen on a wall (`video` key, video list) | `SIMPLE_PROCEDURES.md` § 17; `MANUAL.md` § 5.21 |
 | cycle through the images of a folder on a picture, for everyone at the same time (`imageFolder`, `every`, `fade`, `shuffle` keys) | `MANUAL.md` § 5.24 |
 | place a small `.glb` model on its own (`model` key, solid, `--model-lazy`) | `SIMPLE_PROCEDURES.md` § 18; `MANUAL.md` § 5.23 |
