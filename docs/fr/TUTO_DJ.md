@@ -13,7 +13,7 @@ Une « playlist » n'est pas un type de zone : c'est une **zone musique** (ou un
 
 ## Ce que permet le mode DJ
 
-Le mode DJ pilote, **pour tous les visiteurs en même temps**, le son, l'image et la lumière d'une région. Tout passe par le serveur de présence, qui donne à chacun la même horloge : deux visiteurs qui arrivent à des moments différents entendent et voient la même chose au même endroit (à 1,5 s près, la page se recale chaque seconde).
+Le mode DJ pilote, **pour tous les visiteurs en même temps**, le son, l'image et la lumière d'une région. Tout passe par le serveur de présence, qui donne à chacun la même horloge : deux visiteurs qui arrivent à des moments différents entendent et voient la même chose au même endroit (à 1,2 s près, la page se recale chaque seconde).
 
 ### Le son
 
@@ -72,7 +72,7 @@ En haut :
 
 | Ce que tu vois | Pour qui | Ce que ça fait |
 | --- | --- | --- |
-| « Pas de DJ » ou « DJ : NOM » | tous | qui est DJ en ce moment |
+| « Pas de DJ », « DJ : NOM » ou « DJ : moi » | tous | qui est DJ en ce moment |
 | **Moi DJ** | créateur seulement | tu deviens DJ toi-même |
 | **Désigner DJ** (à côté d'un visiteur) | créateur seulement | tu nommes ce visiteur DJ |
 | **Fin DJ** | créateur, et le DJ nommé pour lui-même | plus de DJ |
@@ -82,7 +82,7 @@ Le DJ nommé ne voit donc ni le champ de clé, ni « Moi DJ », ni « Désigner 
 
 ## 3. Les commandes du DJ
 
-Chaque commande se trouve **sur la ligne de la zone qu'elle commande**, bouton en fin de ligne. Une section n'apparaît que si la région contient au moins une zone de ce genre.
+Chaque commande se trouve **sur la ligne de la zone qu'elle commande**, bouton en fin de ligne. Une section (projecteurs, radios, attentes et lives, écrans vidéo) n'apparaît que si la région contient au moins une zone de ce genre ; sans zone musique en live ou en attente du DJ, la partie Playlists se réduit à un message.
 
 ### 3.1 Projecteurs
 
@@ -105,7 +105,7 @@ Deux sortes de lignes, selon la zone musique :
 - **⏹ Arrêter** : le live s'éteint, l'attente reprend **là où l'horloge la met**, comme si rien ne l'avait interrompue ;
 - un champ **Fichier distant** (si la zone le permet) : l'adresse `https://…` d'un fichier son ; il remplace le dossier du live. Voir 5.2 pour le fonctionnement « à adresse fixe ».
 
-Le live se joue **une seule fois**, puis s'éteint seul à la fin de sa liste. Si les durées manquent dans `playlist.json`, un message te prévient : le live n'aura pas de fin annoncée (il s'éteint au bout de 12 h au plus).
+Le live se joue **une seule fois**, puis s'éteint seul à la fin de sa liste. Si les durées manquent dans `playlist.json`, un message te prévient : le live ne sera pas joué chez les visiteurs (une liste sans durées ne peut pas être commune).
 
 ### 3.4 Écrans vidéo
 
@@ -113,7 +113,7 @@ Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arr�
 
 ### 3.5 Micros du public
 
-**Couper les micros du public** / **Remettre les micros du public**. Il faut un orateur ou un DJ dans le salon : sinon, la page ignorerait le muet, et le message le dit. Quand tu parles en mode orateur, la musique descend à 30 %.
+**Couper les micros du public** : une case de la fenêtre DJ, visible seulement pour le DJ nommé. Le créateur la trouve aussi, en bouton **Couper les micros du public** / **Remettre les micros du public**, dans la fenêtre **Voix**, section « DJ ». Il faut un orateur ou un DJ dans le salon : sinon le muet ne tiendrait pas, et le message le dit. Quand tu parles en mode orateur, la musique descend à 30 %.
 
 ### 3.6 Quand ça ne marche pas
 
@@ -122,7 +122,6 @@ Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arr�
 | « Pas de connexion au serveur de présence » | la page n'est pas (ou plus) connectée au serveur |
 | « Clé du salon refusée » (créateur) | mauvaise clé ; la clé est celle du journal des visites du salon |
 | « Trop d'essais de clé : attends une minute » | trop de clés fausses de suite |
-| « Saisis la clé du salon » | créateur sans clé mémorisée, et pas DJ nommé |
 | « Aucun live en cours pour cette zone » | Pause / Reprendre / Arrêter sans live |
 
 ---
@@ -134,7 +133,7 @@ Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arr�
 - **Nommer un DJ** : fenêtre DJ, **Désigner DJ** à côté du visiteur. Pour reprendre la main : **Fin DJ**.
 - **Trop de clés fausses** bloque l'adresse une minute.
 - La page, les zones et le serveur de présence doivent parler du **même salon** (`room`).
-- Les réglages du DJ (lumières éteintes, radios coupées, listes lancées) sont **par salon** et **en mémoire** : 64 éléments au plus de chaque sorte.
+- Les réglages du DJ (lumières éteintes, radios coupées, listes lancées) sont **par salon** et **en mémoire** : 64 au plus pour les projecteurs éteints, 64 pour les radios coupées, 64 pour les listes (attentes, lives et écrans vidéo communs ensemble).
 
 ## 5. Aide-mémoire du créateur : les syntaxes de zones
 
@@ -297,7 +296,7 @@ Ce qui est écrit :
 - **Sans durées, une liste ne peut pas être commune** (attente, live, écran vidéo à plusieurs vidéos) : il faut qu'elles soient toutes connues.
 - **À refaire à chaque changement** : ajouter, retirer ou renommer un fichier, puis recopier le dossier en ligne. La page relit la liste à chaque entrée dans la zone.
 - **Il faut une liste par dossier** : `audio` (l'attente) **et** `dj` (le live) sont deux dossiers, donc deux commandes.
-- **Variante sans ligne de commande** : dans le viewer, le bouton « Mettre à jour la liste (playlist.json) » de la fiche de la zone fait la même chose (musique et vidéo).
+- **Variante sans ligne de commande** : dans le viewer, le bouton « Mettre à jour la liste (playlist.json) » de la fiche de la zone (musique et vidéo) écrit la liste, garde les durées déjà écrites pour les fichiers qui restent et mesure celles des fichiers nouveaux avec le navigateur (1.15.48). Si le navigateur ne sait pas lire un fichier, il reste sans durée : relance alors la commande.
 
 ## 7. Aide-mémoire du créateur : la régie (`tools/regie.py`)
 

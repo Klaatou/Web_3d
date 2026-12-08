@@ -13,7 +13,7 @@ A "playlist" is not a zone type: it is a **music zone** (or a **video screen**) 
 
 ## What the DJ mode can do
 
-The DJ mode controls the sound, the picture and the light of a region **for all visitors at the same time**. Everything goes through the presence server, which gives everyone the same clock: two visitors who arrive at different moments hear and see the same thing at the same place (within 1.5 s; the page re-aligns itself every second).
+The DJ mode controls the sound, the picture and the light of a region **for all visitors at the same time**. Everything goes through the presence server, which gives everyone the same clock: two visitors who arrive at different moments hear and see the same thing at the same place (within 1.2 s; the page re-aligns itself every second).
 
 ### Sound
 
@@ -72,7 +72,7 @@ At the top:
 
 | What you see | For whom | What it does |
 | --- | --- | --- |
-| "No DJ" or "DJ: NAME" | everyone | who is DJ right now |
+| "No DJ", "DJ: NAME" or "DJ: me" | everyone | who is DJ right now |
 | **Me DJ** | creator only | you become DJ yourself |
 | **Designate DJ** (next to a visitor) | creator only | you appoint this visitor as DJ |
 | **End DJ** | creator, and the appointed DJ for themselves | no more DJ |
@@ -82,7 +82,7 @@ So the appointed DJ sees neither the key field, nor "Me DJ", nor "Designate DJ":
 
 ## 3. The DJ's commands
 
-Each command sits **on the line of the zone it controls**, button at the end of the line. A section only appears if the region contains at least one zone of that kind.
+Each command sits **on the line of the zone it controls**, button at the end of the line. A section (spotlights, radios, waiting lists and lives, video screens) only appears if the region contains at least one zone of that kind; with no music zone that has a live or waits for the DJ, the Playlists part is reduced to a message.
 
 ### 3.1 Spotlights
 
@@ -105,7 +105,7 @@ Two kinds of lines, depending on the music zone:
 - **⏹ Stop**: the live ends, the waiting list resumes **where the clock puts it**, as if nothing had interrupted it;
 - a **Remote file** field (if the zone allows it): the `https://…` address of a sound file; it replaces the live folder. See 5.2 for the "fixed address" way.
 
-The live plays **only once**, then ends by itself at the end of its list. If the durations are missing from `playlist.json`, a message warns you: the live will have no announced end (it ends after 12 h at most).
+The live plays **only once**, then ends by itself at the end of its list. If the durations are missing from `playlist.json`, a message warns you: the live will not be played for the visitors (a list without durations cannot be shared).
 
 ### 3.4 Video screens
 
@@ -113,7 +113,7 @@ For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with *
 
 ### 3.5 Audience microphones
 
-**Mute the audience mics** / **Unmute the audience microphones**. A speaker or a DJ must be in the room: otherwise the page would ignore the mute, and the message says so. When you speak in speaker mode, the music drops to 30 %.
+**Mute the audience mics**: a checkbox of the DJ window, visible only to the appointed DJ. The creator also finds it, as a **Mute the audience microphones** / **Unmute the audience microphones** button, in the **Voice** window, "DJ" section. A speaker or a DJ must be in the room: otherwise the mute would not hold, and the message says so. When you speak in speaker mode, the music drops to 30 %.
 
 ### 3.6 When it does not work
 
@@ -122,7 +122,6 @@ For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with *
 | "No connection to the presence server" | the page is not (or no longer) connected to the server |
 | "Room key refused" (creator) | wrong key; the key is the one from the room's visit log |
 | "Too many key attempts: wait a minute" | too many wrong keys in a row |
-| "Enter the room key" | creator without a remembered key, and not an appointed DJ |
 | "No live running for this zone" | Pause / Resume / Stop with no live |
 
 ---
@@ -134,7 +133,7 @@ For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with *
 - **Appointing a DJ**: DJ window, **Designate DJ** next to the visitor. To take control back: **End DJ**.
 - **Too many wrong keys** blocks the address for a minute.
 - The page, the zones and the presence server must talk about the **same room** (`room`).
-- The DJ's settings (lights turned off, radios cut, lists started) are **per room** and **in memory**: 64 items at most of each kind.
+- The DJ's settings (lights turned off, radios cut, lists started) are **per room** and **in memory**: 64 at most for turned-off spotlights, 64 for cut radios, 64 for lists (waiting lists, lives and shared video screens together).
 
 ## 5. Creator's memo: zone syntaxes
 
@@ -297,7 +296,7 @@ What is written:
 - **Without durations, a list cannot be shared** (waiting list, live, video screen with several videos): all of them must be known.
 - **To redo after every change**: add, remove or rename a file, then copy the folder online again. The page rereads the list each time someone enters the zone.
 - **One list per folder**: `audio` (the waiting list) **and** `dj` (the live) are two folders, so two commands.
-- **Variant without a command line**: in the viewer, the "Update the list (playlist.json)" button of the zone's sheet does the same (music and video).
+- **Variant without a command line**: in the viewer, the "Update the list (playlist.json)" button of the zone's sheet (music and video) writes the list, keeps the durations already written for the files that remain and measures those of new files with the browser (1.15.48). If the browser cannot read a file, it stays without a duration: run the command again.
 
 ## 7. Creator's memo: the control desk (`tools/regie.py`)
 

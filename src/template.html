@@ -2852,7 +2852,7 @@ if (C.presenceUrl && C.walk && C.chat) {
       }
       if (z.sync === 'dj') {
         const vd = z.type === 'video';   // 1.15.44 : ecran video : memes commandes, libelles propres
-        bd.append(el('div', tr(vd ? 'page.vc.live.vperm' : 'page.vc.live.perm', z.label || z.id, tr(pm ? 'page.vc.live.st.on' : 'page.vc.live.st.off'))));
+        bd.append(el('div', tr(vd ? 'page.vc.live.vperm' : 'page.vc.live.perm', z.label || z.id, tr(pm ? 'page.vc.live.st.on' : (vd ? 'page.vc.live.st.off.vid' : 'page.vc.live.st.off.perm')))));
         const r = el('div', '', 'vcRow');
         r.append(btn(tr(vd ? 'page.vc.live.vperm.start' : 'page.vc.live.perm.start'), () => djStart(z, key(), 'perm')), btn(tr(vd ? 'page.vc.live.vperm.stop' : 'page.vc.live.perm.stop'), () => { if (!viewer.syncCmd(z.id, 'perm', 'stop', key())) toast(tr('page.vc.live.err.off')); }));
         bd.append(r);

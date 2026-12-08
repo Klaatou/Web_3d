@@ -1296,6 +1296,19 @@ async function audioFolderIn(dir, folder) {   // { handle, path } ou null
   return null;
 }
 async function audioFilesIn(h, re) { const out = []; for await (const [n, e] of h.entries()) if (e.kind === 'file' && !n.startsWith('.') && (re || AUDIO_EXT_RE).test(n)) out.push(n); return out.sort(natCmp); }
+async function mediaDuration(fh, video) {   // 1.15.48 : duree (s, 3 decimales) d'un fichier son ou video mesuree par le navigateur ; null si illisible (format non gere, delai de 10 s)
+  let u = '';
+  try {
+    u = URL.createObjectURL(await fh.getFile());
+    return await new Promise(res => {
+      const m = document.createElement(video ? 'video' : 'audio'); let fin = false, tm = 0;
+      const done = x => { if (fin) return; fin = true; clearTimeout(tm); m.removeAttribute('src'); m.load(); res(x); };
+      tm = setTimeout(() => done(null), 10000); m.preload = 'metadata';
+      m.onloadedmetadata = () => done(isFinite(m.duration) && m.duration > 0 && m.duration < 86400 ? Math.round(m.duration * 1000) / 1000 : null);
+      m.onerror = () => done(null); m.src = u;
+    });
+  } catch (e) { return null; } finally { if (u) URL.revokeObjectURL(u); }
+}
 async function updateAudioList(z, kind) {   // kind 'video' (1.12.12) : fichiers video d'un ecran ; sinon fichiers son d'une zone audio
   const vk = kind === 'video';
   const say = t => setStatus(t);
@@ -1316,9 +1329,10 @@ async function updateAudioList(z, kind) {   // kind 'video' (1.12.12) : fichiers
     const f = await audioFolderIn(dir, String(z.folder).trim());
     if (!f) return say(tr('viewer.zf.audio.nodir', z.folder, dir.name));
     const names = await audioFilesIn(f.handle, vk ? VIDEO_EXT_RE : null);
-    const keep = new Map();   // 1.14.12 : durees deja ecrites par glb2html.py --audio-list, gardees pour les fichiers qui restent ; un fichier nouveau n'en a pas (a relancer la commande)
-    if (!vk) { try { const oj = JSON.parse(await (await (await f.handle.getFileHandle('playlist.json')).getFile()).text()); if (oj && Array.isArray(oj.tracks) && Array.isArray(oj.durations)) oj.tracks.forEach((n, i) => { if (typeof oj.durations[i] === 'number') keep.set(String(n), oj.durations[i]); }); } catch (e) {} }
-    const lst = { tracks: names }; if (keep.size) lst.durations = names.map(n => keep.has(n) ? keep.get(n) : null);
+    const keep = new Map();   // 1.14.12 : durees deja ecrites (musique ; 1.15.48 : video aussi), gardees pour les fichiers qui restent ; 1.15.48 : un fichier nouveau est mesure par le navigateur (null s'il ne sait pas)
+    try { const oj = JSON.parse(await (await (await f.handle.getFileHandle('playlist.json')).getFile()).text()); if (oj && Array.isArray(oj.tracks) && Array.isArray(oj.durations)) oj.tracks.forEach((n, i) => { if (typeof oj.durations[i] === 'number') keep.set(String(n), oj.durations[i]); }); } catch (e) {}
+    const durs = []; for (const n of names) durs.push(keep.has(n) ? keep.get(n) : await mediaDuration(await f.handle.getFileHandle(n), vk));
+    const lst = { tracks: names }; if (durs.some(d => typeof d === 'number')) lst.durations = durs;
     await writeInDir(f.handle, 'playlist.json', JSON.stringify(lst, null, 2) + '\n');
     say(names.length ? tr(vk ? 'viewer.zf.video.written' : 'viewer.zf.audio.written', names.length, f.path + '/playlist.json') : tr(vk ? 'viewer.zf.video.writtenempty' : 'viewer.zf.audio.writtenempty', f.path + '/playlist.json'));
   } catch (e) {

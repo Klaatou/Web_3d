@@ -133,6 +133,21 @@ async def main():
             }""")
             rapport(res["avec"] == {"tracks": ["a.wav", "b.wav", "c.wav"], "durations": [1.5, 2.5, None]}, "viewer : durees gardees pour a et b, null pour c (nouveau), gone.wav retire", res["avec"])
             rapport(res["sans"] == {"tracks": ["a.wav", "b.wav"]}, "viewer : sans durees deja ecrites, la liste reste celle d'avant (pas de cle durations)", res["sans"])
+            res2 = await pv.evaluate("""async () => {
+                const wav = s => { const n = 8000 * s, b = new Uint8Array(44 + n), v = new DataView(b.buffer); const w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); }; w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); return new Blob([b], { type: 'audio/wav' }); };
+                const real = (n, s) => ({ kind: 'file', name: n, getFile: async () => wav(s) });
+                const d = window.__fake({ 'sol.glb': 'x', 'videos/a.mp4': 'x', 'videos/b.mp4': 'x', 'videos/playlist.json': JSON.stringify({ tracks: ['a.mp4', 'b.mp4'], durations: [10, 20] }) }); window.__au.setDir(d);
+                const vd = await d.getDirectoryHandle('videos'); vd.m.set('c.mp4', real('c.mp4', 2));
+                await window.__au.updateAudioList({ folder: 'videos' }, 'video');
+                const vl = JSON.parse(await (await vd.getFileHandle('playlist.json')).getFile().then(f => f.text()));
+                const d2 = window.__fake({ 'sol.glb': 'x', 'audio/a.wav': 'x' }); window.__au.setDir(d2);
+                const ad = await d2.getDirectoryHandle('audio'); ad.m.set('b.wav', real('b.wav', 3));
+                await window.__au.updateAudioList({ folder: 'audio' });
+                const al = JSON.parse(await (await ad.getFileHandle('playlist.json')).getFile().then(f => f.text()));
+                return { vl, al };
+            }""")
+            rapport(res2["vl"] == {"tracks": ["a.mp4", "b.mp4", "c.mp4"], "durations": [10, 20, 2]}, "viewer (1.15.48) : liste de videos : durees gardees pour a et b, c mesure par le navigateur", res2["vl"])
+            rapport(res2["al"] == {"tracks": ["a.wav", "b.wav"], "durations": [None, 3]}, "viewer (1.15.48) : liste de sons sans fichier deja liste : b mesure (3 s), a illisible : null", res2["al"])
         rapport(not ev, "viewer : aucune erreur JavaScript", ev)
         await br.close()
     print("\nRÉSULTAT : " + ("tout est passé" if not echecs else f"ÉCHEC ({echecs})"))

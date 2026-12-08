@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.48 - DJ tutorial texts checked against the code
+- `src/viewer_tpl.html`: the "Update the list (playlist.json)" button of a zone's sheet never wrote durations: for a video list it erased those written by `--video-list`, so a shared screen was left without a clock; it now keeps the durations already written (music and video) and measures those of new files with the browser (`mediaDuration`, null if the browser cannot read the file).
+- `src/template.html`, `src/i18n/*.json`: the DJ window wrote the French "attente arrêté" and "vidéo arrêté" (keys `page.vc.live.st.off.perm` and `.vid`, agreement in French, Spanish and Italian); `page.vc.live.err.nodurs` (five languages) said the live would have "no announced end", whereas the page does not play a live whose list has no durations.
+- `docs/fr/TUTO_DJ.md`, `docs/en/DJ_TUTORIAL.md`: re-alignment at 1.2 s (not 1.5 s); "DJ: me"; absent sections and the Playlists message; a live without durations is not played; audience mics (checkbox of the DJ window for the appointed DJ, button in Voice for the creator); "Enter the room key" row removed (impossible case from the DJ window); the limits of 64 made precise; the viewer button described as it is.
+- `src/gen_tpl.py`: docstring of `audio_list` (video durations are written since 1.15.44).
+- Tests: `audio_durees_page` (+ viewer: video list, duration measured for a new file).
+
 ### 08/12/2026: 1.15.47 - DJ tutorial in English
 - `docs/en/DJ_TUTORIAL.md` (new): English translation of `docs/fr/TUTO_DJ.md`, with the English interface labels (Turn off, Cut the radio, Start the waiting list, Start the video, Designate DJ...).
 - `docs/fr/TUTO_DJ.md`: points to the English version; `docs/en/INDEX.md`: "run a region as a DJ" line and the `TUTO_DJ.md` correspondence.

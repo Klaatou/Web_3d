@@ -1413,7 +1413,7 @@ def audio_list(folder, dry, exts=None, video=False, none=None, nom="playlist.jso
     """1.11.4 --audio-list : ecrit FOLDER/playlist.json, les fichiers son du dossier (pas des sous-dossiers) par ordre alphabetique sans tenir compte
     des majuscules, les nombres compares comme des nombres (2-x avant 10-x). Un site heberge ne peut pas lister un dossier : la page lit ce fichier.
     Ne touche ni a la page ni aux zones. Avec --dry-run : affiche sans ecrire.
-    durees (1.14.12, sons seulement) : ecrit aussi "durations", les durees en secondes dans le meme ordre (null si illisible ; la cle manque si aucune ne l'est)."""
+    durees (1.14.12 ; videos aussi depuis la 1.15.44) : ecrit aussi "durations", les durees en secondes dans le meme ordre (null si illisible ; la cle manque si aucune ne l'est)."""
     folder = pathlib.Path(folder).expanduser()
     if not folder.is_dir():
         sys.exit(_tr("py.glb2html.audio.nofolder", folder))

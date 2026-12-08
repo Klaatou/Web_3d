@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.48 - relecture des textes du tutoriel du DJ contre le code
+- `src/viewer_tpl.html` : le bouton « Mettre à jour la liste (playlist.json) » de la fiche d'une zone n'écrivait jamais de durées : pour une liste de vidéos il effaçait celles de `--video-list`, et un écran commun restait sans horloge ; il garde maintenant les durées déjà écrites (musique et vidéo) et mesure celles des fichiers nouveaux avec le navigateur (`mediaDuration`, null si le navigateur ne sait pas lire le fichier).
+- `src/template.html`, `src/i18n/*.json` : la fenêtre DJ écrivait « attente arrêté » et « vidéo arrêté » (clés `page.vc.live.st.off.perm` et `.vid`, accord en français, espagnol et italien) ; `page.vc.live.err.nodurs` (cinq langues) disait que le live n'aurait « pas de fin annoncée », alors que la page ne joue pas un live dont la liste n'a pas de durées.
+- `docs/fr/TUTO_DJ.md`, `docs/en/DJ_TUTORIAL.md` : recalage à 1,2 s (et non 1,5 s) ; « DJ : moi » ; sections absentes et message des Playlists ; live sans durées non joué ; micros du public (case de la fenêtre DJ pour le DJ nommé, bouton dans Voix pour le créateur) ; ligne « Saisis la clé du salon » retirée (cas impossible depuis la fenêtre DJ) ; limites de 64 précisées ; bouton du viewer décrit tel qu'il est.
+- `src/gen_tpl.py` : docstring d'`audio_list` (les durées des vidéos sont écrites depuis la 1.15.44).
+- Tests : `audio_durees_page` (+ viewer : liste de vidéos, durée mesurée d'un fichier nouveau).
+
 ### 08/12/2026 : 1.15.47 - tutoriel du DJ en anglais
 - `docs/en/DJ_TUTORIAL.md` (nouveau) : traduction anglaise de `docs/fr/TUTO_DJ.md`, avec les libellés anglais de l'interface (Turn off, Cut the radio, Start the waiting list, Start the video, Designate DJ…).
 - `docs/fr/TUTO_DJ.md` : renvoie à la version anglaise ; `docs/en/INDEX.md` : ligne « run a region as a DJ » et correspondance `TUTO_DJ.md`.
