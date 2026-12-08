@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.43 - DJ window: buttons at the end of the line, the key stays with the creator
+- `src/template.html`: spotlights and radios (Voice and DJ): the status text and the button are on the same line, the button at the end of the line (right-aligned, like "Designate DJ").
+- `src/template.html`: DJ window: the room key, "Me DJ" and "Designate DJ" only show for the creator (remembered key); an appointed DJ does not see them (no key, none needed); "End DJ" stays visible for the DJ and for the creator.
+- `src/i18n/*.json`: key `page.dj.valid` removed (unused since lot 1.15.42, which made `i18n` fail).
+- Tests: `dj_fenetre` (+ buttons at the end of the line, appointed DJ without key, the creator ends someone else's DJ).
+
 ### 08/12/2026: 1.15.42 - DJ window: duplicate lines, height follows the content, radio as one button
 - `src/template.html`: DJ window: the "DJ validated" line (same condition as "DJ: me", `djMe`) is removed; "Me DJ" only shows when you are not DJ, "End DJ" only when there is a DJ.
 - `src/template.html`: the DJ window takes the height of its content (capped at 92% of the screen, then a scrollbar) instead of a fixed 380 px; Voice and Moderation keep their height, because Moderation is placed under Voice assuming 380 px.

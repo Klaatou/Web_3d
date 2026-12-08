@@ -9,6 +9,7 @@ Verifie :
 4.  radio : un seul bouton, qui bascule Couper / Remettre, vu chez B ;
 5.  playlist : Lancer / Arreter l'attente depuis la fenetre DJ, vus chez B ;
 6.  " Fin DJ " : plus de DJ, " Moi DJ " revient ; aucune erreur de page.
+7.  1.15.43 : projecteurs et radios, bouton en fin de ligne ; un DJ designe (sans cle) ne voit ni la cle, ni Moi DJ, ni Designer DJ, et commande les projecteurs.
 Non teste : Windows, Edge. Lancer : python tests/dj_fenetre.py (apres python build.py)
 """
 import asyncio, hashlib, json, math, os, struct, sys, functools, http.server, threading
@@ -97,6 +98,9 @@ async def main():
             print("--- taille de la fenetre")
             m = await A.ev("(() => { const w = %s; const b = w.querySelector('.vcBody'); return { h: w.getBoundingClientRect().height, sc: b.scrollHeight, cl: b.clientHeight }; })()" % WIN)
             rapport(m["sc"] <= m["cl"] + 1 and m["h"] < 0.92 * 900, "aucun ascenseur, hauteur sous 92 % de l'ecran", m)
+            print("--- projecteurs et radios : le bouton est en fin de ligne, sur la ligne de ce qu'il commande")
+            lg = await A.ev("(() => { const w = %s; return [...w.querySelectorAll('.vcRow')].filter(r => /projo|Console/.test(r.textContent)).map(r => { const q = r.getBoundingClientRect(), b = r.querySelector('button').getBoundingClientRect(); return [Math.round(q.right - b.right), Math.round(b.right), r.querySelectorAll('button').length, r.querySelector('span') ? r.querySelector('span').textContent : '']; }); })()" % WIN)
+            rapport(len(lg) == 3 and all(x[0] <= 2 and x[2] == 1 and x[3] for x in lg) and max(x[1] for x in lg) - min(x[1] for x in lg) <= 1, "2 projecteurs et 1 radio : texte et bouton sur la meme ligne, boutons alignes a droite", lg)
             print("--- radio : un seul bouton bascule")
             RB = BTN % WIN + "(/radio/i)"
             rapport(await A.ev(RB) == 1, "un seul bouton radio", await A.ev(RB))
@@ -117,6 +121,17 @@ async def main():
             await A.pg.wait_for_function("!window.__v.syncState('scene', 'perm')", timeout=8000)
             await B.pg.wait_for_function("!window.__v.syncState('scene', 'perm')", timeout=8000)
             rapport(True, "attente arretee chez A et B")
+            print("--- DJ designe par le createur : pas de cle, pas de Moi DJ ni Designer DJ")
+            rapport(await A.ev(CLIC % WIN + "(/^D.signer DJ/)"), "A (createur) designe B")
+            await B.pg.wait_for_function("window.__v.voiceInfo().djMe", timeout=8000)
+            await B.pg.wait_for_function("(() => { const b = document.getElementById('djBtn'); return !!b && !b.hidden; })()", timeout=8000)
+            await B.ev("document.getElementById('djBtn').click()"); await B.pg.wait_for_timeout(900)
+            rapport(not await B.ev("!!(%s).querySelector('input.vcKey')" % WIN), "chez B : pas de champ de cle")
+            rapport(await B.ev(BTN % WIN + "(/^Moi DJ/)") == 0 and await B.ev(BTN % WIN + "(/D.signer DJ/)") == 0 and await B.ev(BTN % WIN + "(/^Fin DJ/)") == 1, "chez B : ni Moi DJ ni Designer DJ, Fin DJ present", await B.ev(TXT))
+            rapport(await B.ev(CLIC % WIN + "(/teindre/)"), "B eteint un projecteur sans cle")
+            await A.pg.wait_for_function("!!window.__v.lightState('projo1') || !!window.__v.lightState('projo2')", timeout=8000)
+            rapport(True, "projecteur eteint vu chez A")
+            await A.pg.wait_for_timeout(1300)
             print("--- Fin DJ")
             rapport(await A.ev(CLIC % WIN + "(/^Fin DJ/)"), "Fin DJ")
             await A.pg.wait_for_function("window.__v.voiceInfo().djId === 0", timeout=8000)

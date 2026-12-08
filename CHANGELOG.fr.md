@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.43 - fenêtre DJ : boutons en fin de ligne, la clé reste au créateur
+- `src/template.html` : projecteurs et radios (Voix et DJ) : le texte d'état et le bouton sont sur la même ligne, le bouton en fin de ligne (alignés à droite, comme « Désigner DJ »).
+- `src/template.html` : fenêtre DJ : la clé du salon, « Moi DJ » et « Désigner DJ » n'apparaissent que pour le créateur (clé mémorisée) ; un DJ désigné ne les voit pas (il n'a pas la clé et n'en a pas besoin) ; « Fin DJ » reste visible pour lui et pour le créateur.
+- `src/i18n/*.json` : clé `page.dj.valid` retirée (devenue inutilisée au lot 1.15.42, ce qui faisait échouer `i18n`).
+- Tests : `dj_fenetre` (+ boutons en fin de ligne, DJ désigné sans clé, le créateur met fin au DJ d'un autre).
+
 ### 08/12/2026 : 1.15.42 - fenêtre DJ : lignes en double, hauteur qui suit le contenu, radio en un bouton
 - `src/template.html` : fenêtre DJ : la ligne « DJ validé » (même condition que « DJ : moi », `djMe`) est retirée ; « Moi DJ » n'apparaît que si on n'est pas DJ, « Fin DJ » que s'il y a un DJ.
 - `src/template.html` : la fenêtre DJ prend la hauteur de son contenu (plafond de 92 % de l'écran, puis ascenseur) au lieu de 380 px fixes ; Voix et Modération gardent leur hauteur, car Modération se place sous Voix en comptant 380 px.
