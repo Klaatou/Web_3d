@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.51 (08/12/2026)"
-SHELL_VERSION = "1.15.51 (08/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.52 (08/12/2026)"
+SHELL_VERSION = "1.15.52 (08/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.51 (08/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -9193,7 +9193,11 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
     vSig = sig;
     bd.textContent = '';
-    if (!i.ok && !i.on) { bd.append(el('div', tr('page.vc.off'))); djSection(bd, true); return; }
+    if (!i.ok && !i.on) {
+      bd.append(el('div', tr('page.vc.off')));
+      if (!i.djMe && !vkGet() && (djZones().length || lightZones().length || castZones().length)) bd.append(vKin());   // 1.15.52 : sans voix (page en http, ou pas en promenade), le createur n'avait aucun endroit ou saisir la cle : le champ est offert tant qu'aucune cle n'est memorisee, le bouton DJ apparait ensuite
+      djSection(bd, true); return;
+    }
     bd.append(el('div', i.on ? tr(i.mic ? 'page.vc.on.mic' : 'page.vc.on.listen') : tr('page.vc.off.idle')));
     const r1 = el('div', '', 'vcRow');
     if (!i.on) { r1.append(btn(tr('page.vc.start'), () => doStart(true), tr('page.vc.start.tip')), btn(tr('page.vc.listen'), () => doStart(false), tr('page.vc.listen.tip'))); }

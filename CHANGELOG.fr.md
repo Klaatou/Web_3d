@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.52 - fenêtre Voix sans voix : un champ pour saisir la clé du salon
+- `src/template.html` (`vDraw`) : quand la voix n'est pas disponible (page en http, ou pas en promenade), la fenêtre Voix n'offrait aucun endroit pour saisir la clé : `djSection` (1.15.40) n'affiche le champ que si une clé est déjà mémorisée, donc le créateur ne pouvait pas faire apparaître le bouton DJ depuis cette fenêtre (seules les fenêtres Visites et Modération la mémorisaient).
+- Le champ « Clé du salon » est maintenant affiché dans la fenêtre Voix tant qu'aucune clé n'est mémorisée, s'il y a un live, un projecteur ou une radio et que l'utilisateur n'est pas le DJ désigné ; la clé saisie fait apparaître le bouton DJ. Avec la voix, rien ne change (le champ du mode orateur existait déjà).
+- La clé est mémorisée sans vérification par le serveur, comme dans Modération et le mode orateur : le serveur refuse une mauvaise clé à la première commande.
+- Essais : `tests/voix_cle_http.py` (champ présent sans clé, bouton DJ après saisie, champ absent une fois la clé mémorisée, rien sans zone DJ). Non testé ici : Windows, Edge. `dist/` à refaire par la construction.
+
 ### 08/12/2026 : 1.15.51 - règle 30 : « he », jamais « they », pour une personne dans les textes anglais
 - Les « they / them / their / themselves » qui désignent une personne au singulier (DJ, créateur, visiteur, orateur, hôte, propriétaire, marcheur) deviennent « he / him / his / himself », verbe accordé (« he clicks », « he puts »), dans `CHANGELOG.md`, `README.md` et `docs/en/` (manuel, tutoriel du DJ, procédures, référence JSON, historique, guide, aperçu, créateurs, modèle de menaces).
 - `src/i18n/en.json` : `page.vc.pv.tip`, `page.vc.pv.btn.tip`, `page.vc.sp.give.tip`, `viewer.zf.audio.sync.none`, `py.presence.commandes_tape_les_ici_puis_entree`, la ligne du propriétaire, `py.presence.spk.spectator`, `page.mp.ignore.tip` et deux autres. `dist/` à refaire par la construction.

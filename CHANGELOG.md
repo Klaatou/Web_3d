@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.52 - Voice window without voice: a field to enter the room key
+- `src/template.html` (`vDraw`): when voice is not available (page over http, or not walking), the Voice window offered no place to enter the key: `djSection` (1.15.40) only shows the field when a key is already remembered, so the creator could not make the DJ button appear from this window (only the Visits and Moderation windows remembered it).
+- The "Room key" field is now shown in the Voice window as long as no key is remembered, when there is a live, a spotlight or a radio and the user is not the appointed DJ; the key entered makes the DJ button appear. With voice, nothing changes (the speaker mode field already existed).
+- The key is remembered without the server checking it, as in Moderation and speaker mode: the server refuses a wrong key at the first command.
+- Tests: `tests/voix_cle_http.py` (field present without a key, DJ button after entering it, field absent once the key is remembered, nothing without a DJ zone). Not tried here: Windows, Edge. `dist/` to be rebuilt.
+
 ### 08/12/2026: 1.15.51 - rule 30: "he", never "they", for a person in the English texts
 - The "they / them / their / themselves" that mean one person (DJ, creator, visitor, speaker, host, owner, walker) become "he / him / his / himself", verb agreed ("he clicks", "he puts"), in `CHANGELOG.md`, `README.md` and `docs/en/` (manual, DJ tutorial, procedures, JSON reference, history, guide, overview, creators, threat model).
 - `src/i18n/en.json`: `page.vc.pv.tip`, `page.vc.pv.btn.tip`, `page.vc.sp.give.tip`, `viewer.zf.audio.sync.none`, `py.presence.commandes_tape_les_ici_puis_entree`, the owner line, `py.presence.spk.spectator`, `page.mp.ignore.tip` and two others. `dist/` to be rebuilt.
