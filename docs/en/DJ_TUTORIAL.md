@@ -17,26 +17,26 @@ The DJ mode controls the sound, the picture and the light of a region **for all 
 
 ### Sound
 
-| Feature | What it gives | The DJ |
-| --- | --- | --- |
-| **Zone music** | a list of sound files played in a loop within range of a zone; each visitor plays it on their own | nothing to control |
-| **Shared waiting list** | the same list, but **played at the same place for everyone**; it starts at the first visitor, or only when the DJ starts it | starts / stops |
-| **DJ live** | a track or a list (a folder, or **a remote file at a fixed address** that the creator replaces) that **goes in front of** the waiting list, the radio, the video screens and the other music of its zone; played once, then the waiting list resumes where the clock puts it | starts, pauses, resumes, stops |
-| **Automatic chaining** | the control desk plays the files of a folder on the creator's PC one after another, without clicking, as a live | starts from the console |
-| **Radios** | the streams of the radio zones | **cuts / restores** the radio for everyone |
-| **Voice** | the DJ mutes the audience microphones; when they speak in speaker mode, the music drops to 30 % | mutes / unmutes the microphones |
+| Feature                 | What it gives                                                                                                                                                                                                                                                                | The DJ                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| **Zone music**          | a list of sound files played in a loop within range of a zone; each visitor plays it on their own                                                                                                                                                                            | nothing to control                         |
+| **Shared waiting list** | the same list, but **played at the same place for everyone**; it starts at the first visitor, or only when the DJ starts it                                                                                                                                                  | starts / stops                             |
+| **DJ live**             | a track or a list (a folder, or **a remote file at a fixed address** that the creator replaces) that **goes in front of** the waiting list, the radio, the video screens and the other music of its zone; played once, then the waiting list resumes where the clock puts it | starts, pauses, resumes, stops             |
+| **Automatic chaining**  | the control desk plays the files of a folder on the creator's PC one after another, without clicking, as a live                                                                                                                                                              | starts from the console                    |
+| **Radios**              | the streams of the radio zones                                                                                                                                                                                                                                               | **cuts / restores** the radio for everyone |
+| **Voice**               | the DJ mutes the audience microphones; when they speak in speaker mode, the music drops to 30 %                                                                                                                                                                              | mutes / unmutes the microphones            |
 
 ### Picture
 
-| Feature | What it gives | The DJ |
-| --- | --- | --- |
-| **Video screen** | a video file or a list (folder), played on a screen of the region, with or without sound; each visitor sees it on their own | nothing to control |
-| **Shared screen** | the same list, **same picture at the same place for everyone**, chaining its videos by itself; it starts at the first visitor, or only when the DJ starts it | starts / stops |
+| Feature           | What it gives                                                                                                                                                | The DJ             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| **Video screen**  | a video file or a list (folder), played on a screen of the region, with or without sound; each visitor sees it on their own                                  | nothing to control |
+| **Shared screen** | the same list, **same picture at the same place for everyone**, chaining its videos by itself; it starts at the first visitor, or only when the DJ starts it | starts / stops     |
 
 ### Light
 
-| Feature | What it gives | The DJ |
-| --- | --- | --- |
+| Feature        | What it gives                                                                                | The DJ         |
+| -------------- | -------------------------------------------------------------------------------------------- | -------------- |
 | **Spotlights** | fixed or sweeping (the sweep follows the shared clock: every visitor sees the same movement) | turns off / on |
 
 ### Commands: two ways to give them
@@ -70,13 +70,13 @@ In the page's toolbar, the **DJ** button opens the **DJ window**. It only appear
 
 At the top:
 
-| What you see | For whom | What it does |
-| --- | --- | --- |
-| "No DJ", "DJ: NAME" or "DJ: me" | everyone | who is DJ right now |
-| **Me DJ** | creator only | you become DJ yourself |
-| **Designate DJ** (next to a visitor) | creator only | you appoint this visitor as DJ |
-| **End DJ** | creator, and the appointed DJ for themselves | no more DJ |
-| room key field | creator only | to fill in once |
+| What you see                         | For whom                                     | What it does                   |
+| ------------------------------------ | -------------------------------------------- | ------------------------------ |
+| "No DJ", "DJ: NAME" or "DJ: me"      | everyone                                     | who is DJ right now            |
+| **Me DJ**                            | creator only                                 | you become DJ yourself         |
+| **Designate DJ** (next to a visitor) | creator only                                 | you appoint this visitor as DJ |
+| **End DJ**                           | creator, and the appointed DJ for themselves | no more DJ                     |
+| room key field                       | creator only                                 | to fill in once                |
 
 So the appointed DJ sees neither the key field, nor "Me DJ", nor "Designate DJ": only "End DJ" and the commands below. The window takes the height of its content.
 
@@ -117,12 +117,12 @@ For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with *
 
 ### 3.6 When it does not work
 
-| Message | Cause |
-| --- | --- |
-| "No connection to the presence server" | the page is not (or no longer) connected to the server |
-| "Room key refused" (creator) | wrong key; the key is the one from the room's visit log |
-| "Too many key attempts: wait a minute" | too many wrong keys in a row |
-| "No live running for this zone" | Pause / Resume / Stop with no live |
+| Message                                | Cause                                                   |
+| -------------------------------------- | ------------------------------------------------------- |
+| "No connection to the presence server" | the page is not (or no longer) connected to the server  |
+| "Room key refused" (creator)           | wrong key; the key is the one from the room's visit log |
+| "Too many key attempts: wait a minute" | too many wrong keys in a row                            |
+| "No live running for this zone"        | Pause / Resume / Stop with no live                      |
 
 ---
 
@@ -171,11 +171,11 @@ The waiting list only starts at the **DJ's request** (`"sync": "dj"`):
 
 **Live**: the `live` key has three forms. It makes the zone shared (`sync` then defaults to `true`).
 
-| Form | What it means |
-| --- | --- |
-| `"live": "dj"` | a second **folder** (`dj`) with its sounds and its `playlist.json` |
+| Form                                    | What it means                                                                                                               |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `"live": "dj"`                          | a second **folder** (`dj`) with its sounds and its `playlist.json`                                                          |
 | `"live": "https://MY-SITE/live/dj.mp3"` | **a remote file at a fixed address**: to change track, you **replace it under the same name**, then the DJ clicks **Start** |
-| `"live": true` | no folder, no address: the DJ types the file's address at each start |
+| `"live": true`                          | no folder, no address: the DJ types the file's address at each start                                                        |
 
 Complete example: waiting list at the DJ's request, and a folder live:
 
@@ -227,11 +227,11 @@ A list (folder with `playlist.json`):
 
 **Shared screen** (1.15.44): add `sync`, as for music.
 
-| Value | Effect |
-| --- | --- |
-| absent | each visitor sees their own playback |
-| `true` or `"first"` | the list starts at the first visitor in range, loops, same position for everyone |
-| `"dj"` | nothing plays before the DJ's **Start the video**; **Stop the video** stops it for everyone |
+| Value               | Effect                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| absent              | each visitor sees their own playback                                                        |
+| `true` or `"first"` | the list starts at the first visitor in range, loops, same position for everyone            |
+| `"dj"`              | nothing plays before the DJ's **Start the video**; **Stop the video** stops it for everyone |
 
 ```json
 { "id": "screen-dj", "label": "Stage screen", "x": 0, "y": 18, "z": -12, "yaw": 0,
@@ -274,13 +274,13 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --video-list "PA
 
 (`PATH\NAME` is the region's folder.)
 
-| Option | Effect |
-| --- | --- |
+| Option                | Effect                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `--audio-list FOLDER` | lists the **sounds** of the folder (not of subfolders): mp3, ogg, oga, opus, wav, m4a, aac, flac, weba, webm |
-| `--video-list FOLDER` | lists the **videos**: mp4, webm, m4v, ogv |
-| `--image-list FOLDER` | lists the images of a slideshow (`diaporama.json`) |
-| `--dry-run` | shows the list without writing anything |
-| `--no-durations` | does not write the durations |
+| `--video-list FOLDER` | lists the **videos**: mp4, webm, m4v, ogv                                                                    |
+| `--image-list FOLDER` | lists the images of a slideshow (`diaporama.json`)                                                           |
+| `--dry-run`           | shows the list without writing anything                                                                      |
+| `--no-durations`      | does not write the durations                                                                                 |
 
 What is written:
 
@@ -316,14 +316,14 @@ It copies each track into the site folder (under a name that alternates `dj-a` /
 
 The same orders as the DJ window, with no folder of tracks and no `--zone` (the zone is in each command). One command per line:
 
-| Command | Effect |
-| --- | --- |
-| `light ZONE on` / `off` | spotlight on / off (also `allumer`, `eteindre`) |
-| `radio ZONE on` / `off` | radio restored / cut (also `remettre`, `couper`) |
-| `perm ZONE start` / `stop` | waiting list of a music zone or of a **shared video screen** (also `attente`, `video`, `lancer`, `arreter`) |
-| `live ZONE pause` / `resume` / `stop` | running live (also `reprendre`, `arreter`) |
-| `mute on` / `off` | audience microphones muted / unmuted (a speaker or a DJ must be in the room) |
-| `wait SECONDS` | waits |
+| Command                               | Effect                                                                                                      |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `light ZONE on` / `off`               | spotlight on / off (also `allumer`, `eteindre`)                                                             |
+| `radio ZONE on` / `off`               | radio restored / cut (also `remettre`, `couper`)                                                            |
+| `perm ZONE start` / `stop`            | waiting list of a music zone or of a **shared video screen** (also `attente`, `video`, `lancer`, `arreter`) |
+| `live ZONE pause` / `resume` / `stop` | running live (also `reprendre`, `arreter`)                                                                  |
+| `mute on` / `off`                     | audience microphones muted / unmuted (a speaker or a DJ must be in the room)                                |
+| `wait SECONDS`                        | waits                                                                                                       |
 
 The words `allumer`, `eteindre`, `remettre`, `couper`, `lancer`, `arreter`, `reprendre`, `attente`, `video` are French aliases; `on`, `off`, `start`, `stop`, `pause`, `resume` work as written.
 
