@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.65 - le seuil de transparence des feuillages est limité à 0..0,5
+- `foliageCutout` était documenté de 0 à 0,5 (`REFERENCE_JSON.md`, aide de `--foliage-cutout`, curseur du viewer) mais le générateur acceptait de 0 à 1 : `--foliage-cutout 0.8` était écrit tel quel. Il est maintenant limité à 0..0,5 aux deux endroits où la valeur entre (`clamp` de la ligne de commande, `src/gen_tpl.py:2720`, et `build_cfg`, qui couvre aussi `--update` et les réglages mémorisés, `:1654`). Défaut (0,12) et viewer inchangés.
+- Ajouté : `tests/foliage_borne.py` (sept valeurs par `build_cfg`, et la limite de la ligne de commande). Lancer `python build.py` (le générateur est dans `dist/glb2html.py`).
+- Pas changé : un `NOM.config.json` modifié à la main est lu tel quel par la page, comme pour toute clé numérique.
+
 ### 08/12/2026 : 1.15.64 - relecture : `REFERENCE_JSON.md`, un projecteur n'a ni rayon, ni nom, ni cône
 - `REFERENCE_JSON.md` § 11.4, lignes `radius`, `showName` et `cone` (français et anglais) : la colonne « concerne » citait `model` seul comme exception (décor : ni rayon, ni repère, ni nom) mais pas `light`, que le code traite de la même façon (`deco = v in ("model", "light")`, `src/gen_tpl.py:266` ; ces clés sont signalées comme ignorées). `light` est ajouté aux trois cellules ; `showName` ne citait pas non plus `model` seul.
 

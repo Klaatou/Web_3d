@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.65 - the foliage transparency threshold is limited to 0..0.5
+- `foliageCutout` was documented from 0 to 0.5 (`REFERENCE_JSON.md`, help of `--foliage-cutout`, viewer slider) but the generator accepted 0 to 1: `--foliage-cutout 0.8` was written as is. It is now limited to 0..0.5 in the two places where the value enters (`clamp` of the command line, `src/gen_tpl.py:2720`, and `build_cfg`, which also covers `--update` and the saved settings, `:1654`). Default (0.12) and viewer unchanged.
+- Added: `tests/foliage_borne.py` (seven values through `build_cfg`, and the command-line limit). Run `python build.py` (the generator is in `dist/glb2html.py`).
+- Not changed: a `NOM.config.json` edited by hand is read by the page as written, as for every numeric key.
+
 ### 08/12/2026: 1.15.64 - proofreading: `REFERENCE_JSON.md`, a spotlight has no radius, no name and no cone
 - `REFERENCE_JSON.md` § 11.4, `radius`, `showName` and `cone` rows (French and English): the "applies to" column named `model` alone as the exception (decor, no radius, no marker, no name) but not `light`, which the code treats the same way (`deco = v in ("model", "light")`, `src/gen_tpl.py:266`; the keys are reported as ignored). `light` is added to the three cells; `showName` also lacked `model` alone.
 
