@@ -6,6 +6,9 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.64 - proofreading: `REFERENCE_JSON.md`, a spotlight has no radius, no name and no cone
+- `REFERENCE_JSON.md` § 11.4, `radius`, `showName` and `cone` rows (French and English): the "applies to" column named `model` alone as the exception (decor, no radius, no marker, no name) but not `light`, which the code treats the same way (`deco = v in ("model", "light")`, `src/gen_tpl.py:266`; the keys are reported as ignored). `light` is added to the three cells; `showName` also lacked `model` alone.
+
 ### 08/12/2026: 1.15.63 - proofreading: audience mute needs a speaker or a DJ
 - Since 1.15.38 (checked in 1.15.40) the audience mute is accepted when the room has a speaker **or a DJ** (`src/presence_server.py:1194`, console `muet`, and `:2285`, message `speaker` with `mute`); only a room with neither is refused (`nospeaker`). The texts still said a speaker was required: help of the server console (`muet <salon> on|off`) and message "no speaker" (five languages; the French text keeps "pas d'orateur", which `tests/presence_live.py` looks for), `MANUAL.md` (message `speaker` with `mute`, and console commands), `PROCEDURES.md` § 6 step 5. Corrected; the DJ tutorial already said "a speaker or a DJ". Italian, German and Spanish: same change, not proofread by a native speaker.
 - The console help is embedded in `dist/presence_server.py`: run `python build.py`.

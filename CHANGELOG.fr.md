@@ -6,6 +6,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.64 - relecture : `REFERENCE_JSON.md`, un projecteur n'a ni rayon, ni nom, ni cône
+- `REFERENCE_JSON.md` § 11.4, lignes `radius`, `showName` et `cone` (français et anglais) : la colonne « concerne » citait `model` seul comme exception (décor : ni rayon, ni repère, ni nom) mais pas `light`, que le code traite de la même façon (`deco = v in ("model", "light")`, `src/gen_tpl.py:266` ; ces clés sont signalées comme ignorées). `light` est ajouté aux trois cellules ; `showName` ne citait pas non plus `model` seul.
+
 ### 08/12/2026 : 1.15.63 - relecture : le muet du public demande un orateur ou un DJ
 - Depuis la 1.15.38 (vérifié en 1.15.40), le muet du public est accepté quand le salon a un orateur **ou un DJ** (`src/presence_server.py:1194`, commande `muet` de la console, et `:2285`, message `speaker` avec `mute`) ; seul un salon sans l'un ni l'autre est refusé (`nospeaker`). Les textes disaient encore qu'il fallait un orateur : aide de la console du serveur (`muet <salon> on|off`) et message « pas d'orateur » (cinq langues ; le texte français garde « pas d'orateur », que `tests/presence_live.py` cherche), `MANUEL.md` (message `speaker` avec `mute`, et commandes de la console), `PROCEDURES.md` § 6 étape 5. Corrigé ; le tutoriel du DJ disait déjà « un orateur ou un DJ ». Italien, allemand, espagnol : même changement, non relu par un natif.
 - L'aide de la console est incluse dans `dist/presence_server.py` : lancer `python build.py`.
