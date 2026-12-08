@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.46 - DJ tutorial
+- `docs/fr/TUTO_DJ.md` (new, French): complete tutorial. For the DJ: the DJ window, spotlights, radios, waiting list and live, shared video screens, audience microphones, error messages. Creator's memo (the only one who edits the JSON files and the site content): the room key reserved to the creator and DJ appointment; every zone syntax with examples (music, `sync` `true` / `"first"` / `"dj"`, `live` folder / fixed address / `true`, radio, shared video screens, fixed and sweeping spotlights); building the lists with `--audio-list` and `--video-list` (order, durations, `--dry-run`, `--no-durations`); the control desk (chaining tracks, commands, scenario); pre-show checklist.
+- `docs/fr/INDEX.md`: "run a region as a DJ" line.
+- No code change. English version: on request.
+
 ### 08/12/2026: 1.15.45 - control desk: the DJ window commands (spotlights, radios, shared lists, live, microphones)
 - `tools/regie.py`: new commands mode, no folder of tracks: `--cmd "..."` (repeatable), `--scenario FILE` (one command per line, `#` comment), `--interactif` (keyboard; `help`, `quit`). Commands: `light ZONE on|off`, `radio ZONE on|off` (on: restored, off: cut), `perm ZONE start|stop` (waiting list of a music zone or shared video screen; aliases `attente`, `video`), `live ZONE pause|resume|stop`, `mute on|off` (audience microphones), `wait SECONDS`, with French aliases (allumer, eteindre, couper, remettre, lancer, arreter, reprendre, rendre). Same orders as the DJ window, with the room key.
 - Everything is checked before the first command (code 2 and line number if a line is wrong); a scenario stops at the first error (code 1, line shown); in interactive mode the error is shown and it carries on. `--dry-run`: parse without connecting. Chaining tracks (`--dir`, `--publish`, `--url-base`, `--zone`) stays a separate, unchanged mode.

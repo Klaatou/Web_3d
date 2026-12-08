@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.46 - tutoriel du DJ
+- `docs/fr/TUTO_DJ.md` (nouveau) : tutoriel complet. Pour le DJ : la fenêtre DJ, projecteurs, radios, attente et live, écrans vidéo communs, micros du public, messages d'erreur. Aide-mémoire du créateur (le seul qui modifie les JSON et le contenu du site) : la clé du salon réservée au créateur et la désignation du DJ ; toutes les syntaxes de zones avec exemples (musique, `sync` `true` / `"first"` / `"dj"`, `live` dossier / adresse fixe / `true`, radio, écrans vidéo communs, projecteurs fixes et balayants) ; fabrication des listes avec `--audio-list` et `--video-list` (ordre, durées, `--dry-run`, `--no-durations`) ; la régie (enchaînement de morceaux, commandes, scénario) ; liste de contrôle avant un spectacle.
+- `docs/fr/INDEX.md` : ligne « animer une région en DJ ».
+- Pas de changement de code. Version anglaise : à faire sur demande.
+
 ### 08/12/2026 : 1.15.45 - régie : les commandes de la fenêtre DJ (projecteurs, radios, listes communes, live, micros)
 - `tools/regie.py` : nouveau mode commandes, sans dossier de morceaux : `--cmd "..."` (répétable), `--scenario FICHIER` (une commande par ligne, `#` commentaire), `--interactif` (clavier ; `help`, `quit`). Commandes : `light ZONE on|off`, `radio ZONE on|off` (on : remise, off : coupée), `perm ZONE start|stop` (attente d'une zone musique ou écran vidéo commun ; synonymes `attente`, `video`), `live ZONE pause|resume|stop`, `mute on|off` (micros du public), `wait SECONDES`, avec des synonymes français (allumer, eteindre, couper, remettre, lancer, arreter, reprendre, rendre). Mêmes ordres que la fenêtre DJ, avec la clé du salon.
 - Tout est vérifié avant la première commande (code 2 et numéro de ligne si une ligne est fausse) ; un scénario s'arrête à la première erreur (code 1, ligne indiquée) ; en interactif, l'erreur est affichée et on continue. `--dry-run` : analyse sans connexion. L'enchaînement de morceaux (`--dir`, `--publish`, `--url-base`, `--zone`) reste un autre mode, inchangé.

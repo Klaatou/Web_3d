@@ -1,0 +1,328 @@
+# Tutoriel du DJ
+
+*Écrit le 08/12/2026 pour la version 1.15.46. Version anglaise : à venir sur demande.*
+
+Ce document sert à deux personnes :
+
+- **le DJ** : celui qui anime une région en direct (musique, vidéos, lumières, radios, micros). Il n'a besoin que des parties 1 à 3 ;
+- **le créateur** : le seul qui modifie les fichiers JSON de la région, fabrique les listes de lecture avec les scripts et met le contenu en ligne. Les parties 4 à 7 sont son **aide-mémoire**. Elles ne servent au DJ que s'il est aussi le créateur.
+
+Une « playlist » n'est pas un type de zone : c'est une **zone musique** (ou un **écran vidéo**) dont la liste de lecture est commune à tous les visiteurs.
+
+---
+
+## 1. Ce qu'il faut savoir avant de commencer (DJ)
+
+- **La clé du salon est l'affaire du créateur, pas du DJ.** C'est le créateur qui la saisit (une fois, dans la fenêtre **Voix**) et qui **nomme** le DJ. Un DJ nommé commande tout **sans clé** : ne la lui donne pas, il n'en a pas besoin.
+- **Il faut le serveur de présence** : les ordres du DJ passent par lui. Sans connexion, les boutons répondent « Pas de connexion au serveur de présence ».
+- **Tout ce que tu fais est vu par tous les visiteurs du salon** : une lumière éteinte l'est pour tout le monde, une vidéo lancée démarre au même endroit chez tous.
+- Les réglages restent **en mémoire du serveur** tant qu'il tourne : si le serveur redémarre, les projecteurs se rallument, les radios reviennent, les listes s'arrêtent.
+
+## 2. Ouvrir la fenêtre DJ
+
+Dans la barre de la page, le bouton **DJ** ouvre la **fenêtre DJ**. Il n'apparaît que pour le créateur (clé mémorisée) et pour le DJ nommé. Les mêmes commandes sont aussi dans la fenêtre **Voix**, section « DJ » (repliable).
+
+En haut :
+
+| Ce que tu vois | Pour qui | Ce que ça fait |
+| --- | --- | --- |
+| « Pas de DJ » ou « DJ : NOM » | tous | qui est DJ en ce moment |
+| **Moi DJ** | créateur seulement | tu deviens DJ toi-même |
+| **Désigner DJ** (à côté d'un visiteur) | créateur seulement | tu nommes ce visiteur DJ |
+| **Fin DJ** | créateur, et le DJ nommé pour lui-même | plus de DJ |
+| champ de la clé du salon | créateur seulement | à renseigner une fois |
+
+Le DJ nommé ne voit donc ni le champ de clé, ni « Moi DJ », ni « Désigner DJ » : seulement « Fin DJ » et les commandes ci-dessous. La fenêtre prend la hauteur de son contenu.
+
+## 3. Les commandes du DJ
+
+Chaque commande se trouve **sur la ligne de la zone qu'elle commande**, bouton en fin de ligne. Une section n'apparaît que si la région contient au moins une zone de ce genre.
+
+### 3.1 Projecteurs
+
+Une ligne par projecteur : « NOM : projecteur allumé » avec **⏻ Éteindre** / **💡 Allumer**. Le bouton bascule. Un projecteur qui balaie (voir 5.5) garde son balayage sur l'horloge commune : éteint puis rallumé, il rejoint le mouvement des autres sans repartir du début.
+
+### 3.2 Radios
+
+Une ligne par zone radio : « NOM : radio joue » avec **⏹ Couper la radio** / **▶ Remettre la radio**. Le bouton bascule. Il coupe la radio **pour tous les visiteurs**, sans toucher au flux lui-même.
+
+### 3.3 Playlists : l'attente et le live
+
+Deux sortes de lignes, selon la zone musique :
+
+**L'attente** (zone avec `"sync": "dj"`) : une ligne « NOM : attente en cours / arrêtée » avec **▶ Lancer l'attente** et **⏹ Arrêter l'attente**. L'attente est la liste de fond : elle tourne en boucle, au même endroit pour tous. Avant ton « Lancer », la zone est silencieuse (« en attente du DJ »).
+
+**Le live** (zone avec une clé `live`) : une ligne « NOM : live arrêté / en cours / en pause » avec :
+
+- **▶ Lancer** : démarre le live pour tous les visiteurs de la zone. Il **passe devant** l'attente, la radio, les écrans vidéo et les autres musiques **de sa zone** ; hors de la zone, rien ne change ;
+- **⏸ Pause** / **⏵ Reprendre** : gèle la position pour tous (tu peux parler) puis repart là où elle s'était arrêtée ;
+- **⏹ Arrêter** : le live s'éteint, l'attente reprend **là où l'horloge la met**, comme si rien ne l'avait interrompue ;
+- un champ **Fichier distant** (si la zone le permet) : l'adresse `https://…` d'un fichier son ; il remplace le dossier du live. Voir 5.2 pour le fonctionnement « à adresse fixe ».
+
+Le live se joue **une seule fois**, puis s'éteint seul à la fin de sa liste. Si les durées manquent dans `playlist.json`, un message te prévient : le live n'aura pas de fin annoncée (il s'éteint au bout de 12 h au plus).
+
+### 3.4 Écrans vidéo
+
+Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arrêtée » avec **▶ Lancer la vidéo** et **⏹ Arrêter la vidéo**. Tous les visiteurs voient la même image au même endroit de la liste, et la liste enchaîne ses vidéos toute seule. Un écran commun n'a ni pause ni piste suivante au clic : c'est le DJ qui décide.
+
+### 3.5 Micros du public
+
+**Couper les micros du public** / **Remettre les micros du public**. Il faut un orateur ou un DJ dans le salon : sinon, la page ignorerait le muet, et le message le dit. Quand tu parles en mode orateur, la musique descend à 30 %.
+
+### 3.6 Quand ça ne marche pas
+
+| Message | Cause |
+| --- | --- |
+| « Pas de connexion au serveur de présence » | la page n'est pas (ou plus) connectée au serveur |
+| « Clé du salon refusée » (créateur) | mauvaise clé ; la clé est celle du journal des visites du salon |
+| « Trop d'essais de clé : attends une minute » | trop de clés fausses de suite |
+| « Saisis la clé du salon » | créateur sans clé mémorisée, et pas DJ nommé |
+| « Aucun live en cours pour cette zone » | Pause / Reprendre / Arrêter sans live |
+
+---
+
+## 4. Aide-mémoire du créateur : la clé, les rôles, le serveur
+
+- **La clé du salon** s'obtient **une seule fois** dans la console du serveur : `visits-key SALON` (SALON est la valeur `room` de la configuration de la page). À garder pour toi.
+- Tu la saisis dans la fenêtre **Voix** (le navigateur la retient). Elle n'est jamais écrite dans le journal du serveur.
+- **Nommer un DJ** : fenêtre DJ, **Désigner DJ** à côté du visiteur. Pour reprendre la main : **Fin DJ**.
+- **Trop de clés fausses** bloque l'adresse une minute.
+- La page, les zones et le serveur de présence doivent parler du **même salon** (`room`).
+- Les réglages du DJ (lumières éteintes, radios coupées, listes lancées) sont **par salon** et **en mémoire** : 64 éléments au plus de chaque sorte.
+
+## 5. Aide-mémoire du créateur : les syntaxes de zones
+
+Les zones d'une région sont dans `NOM.zones.json`, une liste `[ ... ]` ; chaque zone s'écrit entre accolades. On les pose et on les exporte avec le viewer (`glb-viewer.html`) ; ce qui suit sert à les lire ou à les écrire à la main. Les clés absentes prennent leur valeur par défaut. Plus de détails : `REFERENCE_JSON.md`.
+
+### 5.1 Musique : un dossier, chacun de son côté
+
+```json
+{
+ "id": "ambiance",
+ "label": "Musique d'ambiance",
+ "x": 50, "y": 22, "z": -45,
+ "radius": 20,
+ "music": "audio"
+}
+```
+
+`music` est le **nom du sous-dossier** (à côté du `.glb`) qui contient les sons **et** `playlist.json` (voir 6). Sans `sync`, chaque visiteur joue la liste **de son côté**.
+
+### 5.2 Musique commune : attente et live
+
+L'attente démarre au **premier visiteur** (`"sync": true` ou `"first"`), puis tourne en boucle même sans visiteur :
+
+```json
+{ "id": "scene", "label": "Scène", "x": 0, "y": 15, "z": 0, "radius": 20,
+  "music": "audio", "sync": true }
+```
+
+L'attente ne démarre qu'à la **demande du DJ** (`"sync": "dj"`) :
+
+```json
+{ "id": "scene", "label": "Scène", "x": 0, "y": 15, "z": 0, "radius": 20,
+  "music": "audio", "sync": "dj" }
+```
+
+**Live** : la clé `live` a trois formes. Elle rend la zone commune (`sync` vaut alors `true` s'il manque).
+
+| Forme | Ce que ça veut dire |
+| --- | --- |
+| `"live": "dj"` | un second **dossier** (`dj`) avec ses sons et son `playlist.json` |
+| `"live": "https://MON-SITE/live/dj.mp3"` | **un fichier à adresse fixe** : pour changer de morceau, tu le **remplaces sous le même nom**, puis le DJ clique **Lancer** |
+| `"live": true` | ni dossier ni adresse : le DJ tape l'adresse du fichier à chaque lancement |
+
+Exemple complet : attente à la demande du DJ, et live en dossier :
+
+```json
+{ "id": "scene", "label": "Scène", "x": 0, "y": 15, "z": 0, "radius": 20,
+  "music": "audio", "sync": "dj", "live": "dj" }
+```
+
+Obligations : un **serveur de présence** joignable, et **des durées** dans chaque `playlist.json` (sinon la zone joue comme avant, chacun de son côté, avec un message dans la ligne « Musique »). Pour un live par fichier distant, le fichier doit être servi en `https` si la page l'est.
+
+Liste écrite directement dans la zone (sans `playlist.json`) :
+
+```json
+{ "id": "cafe", "label": "Café", "x": 52, "y": 22, "z": -45, "radius": 15,
+  "music": "", "tracks": ["01-intro.mp3", "https://ADRESSE/son.mp3"] }
+```
+
+Les noms sont relatifs à la région, ou des adresses `http(s)://` (500 au plus). Une liste écrite ainsi n'a pas de durées : elle ne peut pas être commune.
+
+Pochette et lien facultatifs : `"poster": "audio/cover.jpg"`, `"posterLink": "https://ADRESSE/album"`.
+
+### 5.3 Radio : des flux
+
+```json
+{ "id": "console", "label": "Console DJ", "x": 0, "y": 15, "z": 8, "radius": 25,
+  "radio": [
+    ["Jazz", "https://ADRESSE/jazz"],
+    ["Rock", "https://ADRESSE/rock", {"gain": 0.6}]
+  ] }
+```
+
+Le nom d'abord, l'adresse du flux ensuite ; un troisième élément facultatif donne `poster`, `link`, `frame`, `gain` (volume du flux) et `desc`. Le DJ peut **couper / remettre** cette radio pour tous (3.2). Le « DJ en direct » branché sur un flux d'un serveur de diffusion relève du serveur (option `--live`, `MANUEL.md` § 10.29) : ce n'est pas ce tutoriel.
+
+### 5.4 Écrans vidéo
+
+Un fichier, avec du son :
+
+```json
+{ "id": "ecran-clip", "label": "Bienvenue", "x": 20, "y": 24, "z": -40, "yaw": 3.14,
+  "video": "clip.mp4", "sound": true, "w": 4 }
+```
+
+Une liste (dossier avec `playlist.json`) :
+
+```json
+{ "id": "ecran-liste", "label": "Vidéos de la région", "x": 25, "y": 24, "z": -40, "yaw": 3.14,
+  "radius": 30, "video": "", "videoFolder": "videos", "w": 3.2 }
+```
+
+**Écran commun** (1.15.44) : on ajoute `sync`, comme pour une musique.
+
+| Valeur | Effet |
+| --- | --- |
+| absent | chaque visiteur voit sa propre lecture |
+| `true` ou `"first"` | la liste démarre au premier visiteur à portée, tourne en boucle, même position pour tous |
+| `"dj"` | rien ne joue avant le **Lancer la vidéo** du DJ ; **Arrêter la vidéo** l'arrête chez tous |
+
+```json
+{ "id": "ecran-dj", "label": "Écran de la scène", "x": 0, "y": 18, "z": -12, "yaw": 0,
+  "radius": 30, "video": "", "videoFolder": "videos", "w": 6, "sync": "dj" }
+```
+
+Obligations : serveur de présence, et **durées** connues. Pour une liste de plusieurs vidéos, elles viennent de `playlist.json` (fabriqué avec `--video-list`, voir 6) ; pour **une seule** vidéo (`"video": "clip.mp4"`), la page prend la durée du fichier. Sans horloge (hors ligne), un écran `"first"` joue comme un écran ordinaire, un écran `"dj"` reste arrêté.
+
+### 5.5 Projecteurs
+
+Fixe, pointé sur un point :
+
+```json
+{ "id": "projo1", "label": "Projecteur de la scène",
+  "x": 1.8, "y": 14, "z": -8, "light": true,
+  "color": "#ffd9a0", "intensity": 3, "range": 25, "angle": 30,
+  "aim": [1.8, 9, -11.65] }
+```
+
+Qui balaie entre deux points (la source ne bouge pas) :
+
+```json
+{ "id": "projo2", "x": 1.8, "y": 14, "z": -8, "light": true, "intensity": 3,
+  "sweep": [[-5, 9, -11], [8, 9, -11]], "speed": 1.5, "loop": "pingpong" }
+```
+
+Les projecteurs sont allumés par défaut. Le DJ les éteint et les rallume (3.1).
+
+## 6. Aide-mémoire du créateur : fabriquer les listes avec les scripts
+
+La page ne peut pas lister un dossier hébergé : elle lit un fichier **`playlist.json`** posé dans le dossier. Les scripts l'écrivent à ta place. On les lance depuis le dossier `dist` des outils :
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --audio-list "CHEMIN\NOM\audio"
+```
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --video-list "CHEMIN\NOM\videos"
+```
+
+(`CHEMIN\NOM` est le dossier de la région.)
+
+| Option | Effet |
+| --- | --- |
+| `--audio-list DOSSIER` | liste les **sons** du dossier (pas des sous-dossiers) : mp3, ogg, oga, opus, wav, m4a, aac, flac, weba, webm |
+| `--video-list DOSSIER` | liste les **vidéos** : mp4, webm, m4v, ogv |
+| `--image-list DOSSIER` | liste les images d'un diaporama (`diaporama.json`) |
+| `--dry-run` | montre la liste sans rien écrire |
+| `--no-durations` | n'écrit pas les durées |
+
+Ce qui est écrit :
+
+```json
+{
+  "tracks": ["1-attente.mp3", "2-suite.mp3", "10-fin.mp3"],
+  "durations": [182.4, 240.0, 95.7]
+}
+```
+
+- **Ordre** : alphabétique sans tenir compte des majuscules, **nombres comparés comme des nombres** (`2-b` avant `10-c`). Pour imposer un ordre, numérote les fichiers (`01-…`, `02-…`).
+- **Durées** (secondes, même ordre) lues dans les fichiers sans outil externe : wav, flac, ogg / oga / opus, mp3, m4a, mp4 / m4v, webm. `null` pour un fichier illisible (aac brut, weba, ogv) ; si aucun n'est lisible, la clé manque. Un message liste les fichiers sans durée.
+- **Sans durées, une liste ne peut pas être commune** (attente, live, écran vidéo à plusieurs vidéos) : il faut qu'elles soient toutes connues.
+- **À refaire à chaque changement** : ajouter, retirer ou renommer un fichier, puis recopier le dossier en ligne. La page relit la liste à chaque entrée dans la zone.
+- **Il faut une liste par dossier** : `audio` (l'attente) **et** `dj` (le live) sont deux dossiers, donc deux commandes.
+- **Variante sans ligne de commande** : dans le viewer, le bouton « Mettre à jour la liste (playlist.json) » de la fiche de la zone fait la même chose (musique et vidéo).
+
+## 7. Aide-mémoire du créateur : la régie (`tools/regie.py`)
+
+La régie est un petit programme qui parle au serveur de présence **à la place de la page**, avec la clé du salon. Prérequis : `pip install websockets`, et `glb2html.py` à côté (ou dans `../dist`) pour lire les durées. La clé est demandée sans s'afficher (ou variable `WEB3D_KEY`) ; elle n'est jamais écrite.
+
+### 7.1 Enchaîner les morceaux d'un dossier de ton PC (live)
+
+Pour un live fait de plusieurs fichiers : la zone est en `"live": true`.
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --zone scene --dir "C:\Musique\live" --publish "C:\Sites\region\live" --url-base https://MON-SITE/region/live
+```
+
+Elle copie chaque morceau dans le dossier du site (sous un nom qui alterne `dj-a` / `dj-b`), lance le live, attend la fin (moins `--overlap` secondes, 1 par défaut) et passe au suivant. Options : `--loop` (recommence), `--from N` (commence au morceau N), `--remplacer` (remplace le live du DJ au lieu de le mettre de côté), `--dry-run` (montre sans copier ni se connecter). **Ctrl+C** arrête. Si le DJ avait lancé sa liste, elle revient **en pause** à la fin : il clique **Reprendre**.
+
+### 7.2 Les commandes de la fenêtre DJ (1.15.45)
+
+Les mêmes ordres que la fenêtre DJ, sans dossier de morceaux ni `--zone` (la zone est dans chaque commande). Une commande par ligne :
+
+| Commande | Effet |
+| --- | --- |
+| `light ZONE on` / `off` | projecteur allumé / éteint (aussi `allumer`, `eteindre`) |
+| `radio ZONE on` / `off` | radio remise / coupée (aussi `remettre`, `couper`) |
+| `perm ZONE start` / `stop` | attente d'une zone musique ou **écran vidéo commun** (aussi `attente`, `video`, `lancer`, `arreter`) |
+| `live ZONE pause` / `resume` / `stop` | live en cours (aussi `reprendre`, `arreter`) |
+| `mute on` / `off` | micros du public coupés / rendus (il faut un orateur ou un DJ dans le salon) |
+| `wait SECONDES` | attend |
+
+Trois façons de les envoyer :
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --cmd "light projo1 off" --cmd "perm ecran-dj start"
+```
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --scenario spectacle.txt
+```
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --interactif
+```
+
+Un **scénario** est un fichier texte, une commande par ligne, `#` pour un commentaire :
+
+```text
+# ouverture : lumières éteintes, vidéo de la scène
+light projo1 off
+light projo2 off
+perm ecran-dj start
+wait 30
+# la musique d'attente prend le relais
+perm scene start
+light projo1 on
+light projo2 on
+```
+
+- Tout est **vérifié avant la première commande** : une ligne fausse donne le code 2 et son numéro, rien n'est envoyé. `--dry-run` fait cette vérification seule.
+- Un scénario **s'arrête à la première erreur** (code 1, ligne indiquée). En `--interactif`, l'erreur s'affiche et on continue ; `help` rappelle les commandes, `quit` sort.
+- Les commandes et l'enchaînement de morceaux sont **deux modes séparés** : on ne mélange pas `--cmd` avec `--dir`.
+- La régie se connecte comme **spectateur** (pas d'avatar dans le salon). Pour `mute`, le serveur de présence doit être en 1.15.45 ou plus.
+
+## 8. Liste de contrôle avant un spectacle (créateur)
+
+1. Le serveur de présence tourne ; la page s'y connecte (la fenêtre Voix ou l'état de la page le montre).
+2. Les zones sont dans `NOM.zones.json` **en ligne** et la page les relit (F5 ou Ctrl+F5).
+3. Chaque dossier de sons et de vidéos est en ligne **avec son `playlist.json` à jour** (listes refaites après le dernier changement, durées présentes).
+4. Un fichier distant de live est servi en `https` si la page l'est, et son nom est celui de la zone.
+5. Le DJ est nommé (fenêtre DJ, **Désigner DJ**), et la clé du salon **n'a pas été donnée** au DJ.
+6. Essai à deux navigateurs : un lancer / arrêter de chaque zone, et un projecteur éteint puis rallumé, vus des deux côtés.
+7. Rien ne joue ? La ligne « Musique » du bloc État (touche I) dit pourquoi : liste introuvable, durées manquantes, premier clic nécessaire. Voir `MANUEL.md` § 5.20, « Ça ne joue pas ? ».
+
+---
+
+*Références : `MANUEL.md` § 5.20 (musique, playlist commune, live, régie), § 5.21 (écrans vidéo), § 7.67 (voix, orateur), § 10.28 (serveur de présence) ; `REFERENCE_JSON.md` (toutes les clés de zone) ; `PROCEDURES_SIMPLES.md` § 15 (faire un live en trois étapes).*
