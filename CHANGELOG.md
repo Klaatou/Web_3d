@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.55 - DJ tutorial: the English code is the French code again
+- `docs/en/DJ_TUTORIAL.md`: the code blocks and inline codes had been translated (placeholders `ADRESSE`, `SALON`, `NOM`, `CHEMIN`, zone ids `projo1`, `ecran-dj`, track names, `MON-SITE`): they are back to the French ones, as in the manual and the JSON reference, so that a command copied from either language works the same. Labels and comments stay in English; the French aliases of the commands are explained without code marks.
+- `verif_trad.py`: `DJ_TUTORIAL.md` and `TUTO_DJ.md` are now known as the two versions of one document (`EQUIV`), and the `../en/` and `../fr/` folders are treated as one. The pair goes from 19 errors to none.
+
 ### 08/12/2026: 1.15.54 - DJ text translations (it, de, es) and fixes
 - `src/i18n/it.json`, `de.json`, `es.json`: the **56 missing keys** are translated (spotlights `page.vc.light.*` and `viewer.zf.light.*`, DJ radios `page.vc.radio.*`, `page.radio.cut`, held and driven objects `page.carry.taken` and `page.help.*`, Spotlights button `page.q.spots*`, `ambient` lighting, three `sculpt_v` messages of `oar2glb`). They fell back to English.
 - Fixes: de `page.dj.off` ("Ihre" becomes "Deine", informal everywhere); it `page.dj.end.tip` and `page.dj.mute.box.tip` ("relatore" becomes "oratore", as the buttons); es `page.dj.end.tip` (the button is "Terminar como orador"); de: "Warteliste" and "Warteschlange" become "Warteschleife" (hold music, not a queue) in `page.vc.live.perm*` and `page.dj.pl.none`.

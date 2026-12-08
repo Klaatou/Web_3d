@@ -126,13 +126,13 @@ def analyser(texte):
     return r
 
 
-EQUIV = {"MANUAL.md": "MANUEL.md", "HISTORY.md": "HISTORIQUE.md", "OVERVIEW.md": "VUE_ENSEMBLE.md", "SIMPLE_PROCEDURES.md": "PROCEDURES_SIMPLES.md", "CREATORS.md": "CREATEURS.md", "DEVELOPMENT.md": "DEVELOPPEMENT.md", "CHANGELOG.md": "CHANGELOG.fr.md", "CONVERT_OARS.md": "CONVERTIR_OARS.md", "THREAT_MODEL.md": "MODELE_DE_MENACE.md"}   # noms des documents anglais -> français
+EQUIV = {"MANUAL.md": "MANUEL.md", "HISTORY.md": "HISTORIQUE.md", "OVERVIEW.md": "VUE_ENSEMBLE.md", "SIMPLE_PROCEDURES.md": "PROCEDURES_SIMPLES.md", "CREATORS.md": "CREATEURS.md", "DEVELOPMENT.md": "DEVELOPPEMENT.md", "CHANGELOG.md": "CHANGELOG.fr.md", "CONVERT_OARS.md": "CONVERTIR_OARS.md", "THREAT_MODEL.md": "MODELE_DE_MENACE.md", "DJ_TUTORIAL.md": "TUTO_DJ.md"}   # noms des documents anglais -> français
 
 
 def equiv(x):
     for en, fr in EQUIV.items():
         x = x.replace(en, fr)
-    return x.replace("docs/en/", "docs/fr/")   # dossier des documents anglais -> français
+    return x.replace("docs/en/", "docs/fr/").replace("../en/", "../fr/")   # dossier des documents anglais -> français
 
 
 def jetons(textes):

@@ -128,7 +128,7 @@ For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with *
 
 ## 4. Creator's memo: the key, the roles, the server
 
-- **The room key** is obtained **once** in the server console: `visits-key ROOM` (ROOM is the `room` value of the page configuration). Keep it to yourself.
+- **The room key** is obtained **once** in the server console: `visits-key SALON` (SALON is the `room` value of the page configuration). Keep it to yourself.
 - You enter it in the **Voice** window (the browser remembers it). It is never written to the server log.
 - **Appointing a DJ**: DJ window, **Designate DJ** next to the visitor. To take control back: **End DJ**.
 - **Too many wrong keys** blocks the address for a minute.
@@ -137,14 +137,14 @@ For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with *
 
 ## 5. Creator's memo: zone syntaxes
 
-A region's zones are in `NAME.zones.json`, a list `[ ... ]`; each zone is written between braces. They are placed and exported with the viewer (`glb-viewer.html`); what follows is for reading or writing them by hand. Missing keys take their default value. More details: `REFERENCE_JSON.md`.
+A region's zones are in `NOM.zones.json`, a list `[ ... ]`; each zone is written between braces. They are placed and exported with the viewer (`glb-viewer.html`); what follows is for reading or writing them by hand. Missing keys take their default value. More details: `REFERENCE_JSON.md`.
 
 ### 5.1 Music: a folder, everyone on his own
 
 ```json
 {
  "id": "ambiance",
- "label": "Ambient music",
+ "label": "Musique d'ambiance",
  "x": 50, "y": 22, "z": -45,
  "radius": 20,
  "music": "audio"
@@ -174,7 +174,7 @@ The waiting list only starts at the **DJ's request** (`"sync": "dj"`):
 | Form                                    | What it means                                                                                                               |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `"live": "dj"`                          | a second **folder** (`dj`) with its sounds and its `playlist.json`                                                          |
-| `"live": "https://MY-SITE/live/dj.mp3"` | **a remote file at a fixed address**: to change track, you **replace it under the same name**, then the DJ clicks **Start** |
+| `"live": "https://MON-SITE/live/dj.mp3"` | **a remote file at a fixed address**: to change track, you **replace it under the same name**, then the DJ clicks **Start** |
 | `"live": true`                          | no folder, no address: the DJ types the file's address at each start                                                        |
 
 Complete example: waiting list at the DJ's request, and a folder live:
@@ -190,20 +190,20 @@ List written directly in the zone (without `playlist.json`):
 
 ```json
 { "id": "cafe", "label": "Cafe", "x": 52, "y": 22, "z": -45, "radius": 15,
-  "music": "", "tracks": ["01-intro.mp3", "https://ADDRESS/song.mp3"] }
+  "music": "", "tracks": ["01-intro.mp3", "https://ADRESSE/son.mp3"] }
 ```
 
 Names are relative to the region, or `http(s)://` addresses (500 at most). A list written this way has no durations: it cannot be shared.
 
-Optional cover and link: `"poster": "audio/cover.jpg"`, `"posterLink": "https://ADDRESS/album"`.
+Optional cover and link: `"poster": "audio/cover.jpg"`, `"posterLink": "https://ADRESSE/album"`.
 
 ### 5.3 Radio: streams
 
 ```json
-{ "id": "console", "label": "DJ console", "x": 0, "y": 15, "z": 8, "radius": 25,
+{ "id": "console", "label": "Console DJ", "x": 0, "y": 15, "z": 8, "radius": 25,
   "radio": [
-    ["Jazz", "https://ADDRESS/jazz"],
-    ["Rock", "https://ADDRESS/rock", {"gain": 0.6}]
+    ["Jazz", "https://ADRESSE/jazz"],
+    ["Rock", "https://ADRESSE/rock", {"gain": 0.6}]
   ] }
 ```
 
@@ -214,14 +214,14 @@ The name first, then the stream address; an optional third element gives `poster
 One file, with sound:
 
 ```json
-{ "id": "screen-clip", "label": "Welcome", "x": 20, "y": 24, "z": -40, "yaw": 3.14,
+{ "id": "ecran-clip", "label": "Bienvenue", "x": 20, "y": 24, "z": -40, "yaw": 3.14,
   "video": "clip.mp4", "sound": true, "w": 4 }
 ```
 
 A list (folder with `playlist.json`):
 
 ```json
-{ "id": "screen-list", "label": "Videos of the region", "x": 25, "y": 24, "z": -40, "yaw": 3.14,
+{ "id": "ecran-liste", "label": "Videos of the region", "x": 25, "y": 24, "z": -40, "yaw": 3.14,
   "radius": 30, "video": "", "videoFolder": "videos", "w": 3.2 }
 ```
 
@@ -234,7 +234,7 @@ A list (folder with `playlist.json`):
 | `"dj"`              | nothing plays before the DJ's **Start the video**; **Stop the video** stops it for everyone |
 
 ```json
-{ "id": "screen-dj", "label": "Stage screen", "x": 0, "y": 18, "z": -12, "yaw": 0,
+{ "id": "ecran-dj", "label": "Stage screen", "x": 0, "y": 18, "z": -12, "yaw": 0,
   "radius": 30, "video": "", "videoFolder": "videos", "w": 6, "sync": "dj" }
 ```
 
@@ -245,7 +245,7 @@ Requirements: presence server, and **known durations**. For a list of several vi
 Fixed, aimed at a point:
 
 ```json
-{ "id": "spot1", "label": "Stage spotlight",
+{ "id": "projo1", "label": "Stage spotlight",
   "x": 1.8, "y": 14, "z": -8, "light": true,
   "color": "#ffd9a0", "intensity": 3, "range": 25, "angle": 30,
   "aim": [1.8, 9, -11.65] }
@@ -254,7 +254,7 @@ Fixed, aimed at a point:
 Sweeping between two points (the source does not move):
 
 ```json
-{ "id": "spot2", "x": 1.8, "y": 14, "z": -8, "light": true, "intensity": 3,
+{ "id": "projo2", "x": 1.8, "y": 14, "z": -8, "light": true, "intensity": 3,
   "sweep": [[-5, 9, -11], [8, 9, -11]], "speed": 1.5, "loop": "pingpong" }
 ```
 
@@ -265,20 +265,20 @@ Spotlights are on by default. The DJ turns them off and on (3.1).
 The page cannot list a hosted folder: it reads a **`playlist.json`** file placed in the folder. The scripts write it for you. They are run from the tools' `dist` folder:
 
 ```powershell
-cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --audio-list "PATH\NAME\audio"
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --audio-list "CHEMIN\NOM\audio"
 ```
 
 ```powershell
-cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --video-list "PATH\NAME\videos"
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --video-list "CHEMIN\NOM\videos"
 ```
 
-(`PATH\NAME` is the region's folder.)
+(`CHEMIN\NOM` is the region's folder.)
 
 | Option                | Effect                                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `--audio-list FOLDER` | lists the **sounds** of the folder (not of subfolders): mp3, ogg, oga, opus, wav, m4a, aac, flac, weba, webm |
-| `--video-list FOLDER` | lists the **videos**: mp4, webm, m4v, ogv                                                                    |
-| `--image-list FOLDER` | lists the images of a slideshow (`diaporama.json`)                                                           |
+| `--audio-list DOSSIER` | lists the **sounds** of the folder (not of subfolders): mp3, ogg, oga, opus, wav, m4a, aac, flac, weba, webm |
+| `--video-list DOSSIER` | lists the **videos**: mp4, webm, m4v, ogv                                                                    |
+| `--image-list DOSSIER` | lists the images of a slideshow (`diaporama.json`)                                                           |
 | `--dry-run`           | shows the list without writing anything                                                                      |
 | `--no-durations`      | does not write the durations                                                                                 |
 
@@ -286,7 +286,7 @@ What is written:
 
 ```json
 {
-  "tracks": ["1-waiting.mp3", "2-next.mp3", "10-end.mp3"],
+  "tracks": ["1-attente.mp3", "2-suite.mp3", "10-fin.mp3"],
   "durations": [182.4, 240.0, 95.7]
 }
 ```
@@ -307,7 +307,7 @@ The control desk is a small program that talks to the presence server **in place
 For a live made of several files: the zone is set to `"live": true`.
 
 ```powershell
-cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADDRESS --room ROOM --zone scene --dir "C:\Music\live" --publish "C:\Sites\region\live" --url-base https://MY-SITE/region/live
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --zone scene --dir "C:\Musique\live" --publish "C:\Sites\region\live" --url-base https://MON-SITE/region/live
 ```
 
 It copies each track into the site folder (under a name that alternates `dj-a` / `dj-b`), starts the live, waits for the end (minus `--overlap` seconds, 1 by default) and moves on to the next. Options: `--loop` (starts over), `--from N` (starts at track N), `--remplacer` (replaces the DJ's live instead of setting it aside), `--dry-run` (shows without copying or connecting). **Ctrl+C** stops. If the DJ had started his list, it comes back **paused** at the end: he clicks **Resume**.
@@ -323,36 +323,36 @@ The same orders as the DJ window, with no folder of tracks and no `--zone` (the 
 | `perm ZONE start` / `stop`            | waiting list of a music zone or of a **shared video screen** (also `attente`, `video`, `lancer`, `arreter`) |
 | `live ZONE pause` / `resume` / `stop` | running live (also `reprendre`, `arreter`)                                                                  |
 | `mute on` / `off`                     | audience microphones muted / unmuted (a speaker or a DJ must be in the room)                                |
-| `wait SECONDS`                        | waits                                                                                                       |
+| `wait SECONDES`                        | waits                                                                                                       |
 
-The words `allumer`, `eteindre`, `remettre`, `couper`, `lancer`, `arreter`, `reprendre`, `attente`, `video` are French aliases; `on`, `off`, `start`, `stop`, `pause`, `resume` work as written.
+The words allumer, eteindre, remettre, couper, lancer, arreter, reprendre, attente and video are French aliases; on, off, start, stop, pause and resume work as written.
 
 Three ways to send them:
 
 ```powershell
-cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADDRESS --room ROOM --cmd "light spot1 off" --cmd "perm screen-dj start"
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --cmd "light projo1 off" --cmd "perm ecran-dj start"
 ```
 
 ```powershell
-cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADDRESS --room ROOM --scenario show.txt
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --scenario spectacle.txt
 ```
 
 ```powershell
-cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADDRESS --room ROOM --interactif
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --interactif
 ```
 
 A **scenario** is a text file, one command per line, `#` for a comment:
 
 ```text
 # opening: lights off, stage video
-light spot1 off
-light spot2 off
-perm screen-dj start
+light projo1 off
+light projo2 off
+perm ecran-dj start
 wait 30
 # the waiting music takes over
 perm scene start
-light spot1 on
-light spot2 on
+light projo1 on
+light projo2 on
 ```
 
 - Everything is **checked before the first command**: a wrong line gives code 2 and its number, nothing is sent. `--dry-run` does this check alone.
@@ -363,7 +363,7 @@ light spot2 on
 ## 8. Pre-show checklist (creator)
 
 1. The presence server is running; the page connects to it (the Voice window or the page state shows it).
-2. The zones are in `NAME.zones.json` **online** and the page rereads them (F5 or Ctrl+F5).
+2. The zones are in `NOM.zones.json` **online** and the page rereads them (F5 or Ctrl+F5).
 3. Every folder of sounds and videos is online **with its `playlist.json` up to date** (lists redone after the last change, durations present).
 4. A remote live file is served over `https` if the page is, and its name is the one in the zone.
 5. The DJ is appointed (DJ window, **Designate DJ**), and the room key **has not been given** to the DJ.

@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.55 - tutoriel du DJ : le code anglais redevient celui du français
+- `docs/en/DJ_TUTORIAL.md` : les blocs de code et les codes en ligne avaient été traduits (espaces réservés `ADRESSE`, `SALON`, `NOM`, `CHEMIN`, identifiants de zones `projo1`, `ecran-dj`, noms de morceaux, `MON-SITE`) : ils redeviennent ceux du français, comme dans le manuel et la référence JSON, pour qu'une commande copiée dans l'une ou l'autre langue marche pareil. Les libellés et les commentaires restent en anglais ; les alias français des commandes sont expliqués sans marques de code.
+- `verif_trad.py` : `DJ_TUTORIAL.md` et `TUTO_DJ.md` sont maintenant connus comme les deux versions d'un même document (`EQUIV`), et les dossiers `../en/` et `../fr/` sont traités comme un seul. La paire passe de 19 erreurs à aucune.
+
 ### 08/12/2026 : 1.15.54 - traductions des textes du DJ (it, de, es) et corrections
 - `src/i18n/it.json`, `de.json`, `es.json` : les **56 clés qui manquaient** sont traduites (projecteurs `page.vc.light.*` et `viewer.zf.light.*`, radios du DJ `page.vc.radio.*`, `page.radio.cut`, objets pris et conduits `page.carry.taken` et `page.help.*`, bouton Projecteurs `page.q.spots*`, éclairage `ambient`, trois messages `sculpt_v` d'`oar2glb`). Elles retombaient sur l'anglais.
 - Corrections : de `page.dj.off` (« Ihre » devient « Deine », tutoiement partout) ; it `page.dj.end.tip` et `page.dj.mute.box.tip` (« relatore » devient « oratore », comme les boutons) ; es `page.dj.end.tip` (le bouton s'appelle « Terminar como orador ») ; de : « Warteliste » et « Warteschlange » deviennent « Warteschleife » (musique d'attente, pas file d'attente) dans `page.vc.live.perm*` et `page.dj.pl.none`.
