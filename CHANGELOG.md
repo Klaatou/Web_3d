@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.62 - proofreading: the "empty zone" message also names `light`
+- Message "zone not shown: nothing to show or do (it needs link, portal, ha, radio, music, image, video, model or arrival)" (`core.zmsg.empty` of the page and `py.glb2html.zmsg.empty` of the generator, five languages): a spotlight is a zone that needs nothing else, and the code exempts it from this message like image, video and model (`src/core.js:2848`, `src/gen_tpl.py:261`), but the list did not name it. `light` is added to the list. Italian, German and Spanish: the same word added, not proofread by a native speaker.
+- The messages are embedded in `dist/index.html`, `dist/carte.html` and `dist/glb2html.py`: run `python build.py`.
+
 ### 08/12/2026: 1.15.61 - proofreading: length of a ban from the page
 - `MANUAL.md` (moderation, window and message): a ban asked from the page (message `mod`) is limited to 525,600 minutes, one year (`src/presence_server.py:1381`: `min(minutes, 525600)`); a longer length is brought back to one year. The manual only said "60 by default, 0 = permanent".
 - Noticed, not changed: the console command `ban` (`src/presence_server.py:1480`) applies no such limit.

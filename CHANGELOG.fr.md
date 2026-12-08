@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.62 - relecture : le message « zone vide » cite aussi `light`
+- Message « zone non affichée : rien à montrer ni à faire (il faut link, portal, ha, radio, music, image, video, model ou arrival) » (`core.zmsg.empty` de la page et `py.glb2html.zmsg.empty` du générateur, cinq langues) : un projecteur est une zone qui n'a besoin de rien d'autre, et le code l'exempte de ce message comme image, video et model (`src/core.js:2848`, `src/gen_tpl.py:261`), mais la liste ne le nommait pas. `light` est ajouté à la liste. Italien, allemand, espagnol : le même mot ajouté, non relu par un natif.
+- Les messages sont inclus dans `dist/index.html`, `dist/carte.html` et `dist/glb2html.py` : lancer `python build.py`.
+
 ### 08/12/2026 : 1.15.61 - relecture : durée d'un ban depuis la page
 - `MANUEL.md` (modération, fenêtre et message) : un ban demandé depuis la page (message `mod`) est limité à 525 600 minutes, soit un an (`src/presence_server.py:1381` : `min(minutes, 525600)`) ; une durée plus longue est ramenée à un an. Le manuel disait seulement « 60 par défaut, 0 = définitif ».
 - Remarqué, pas modifié : la commande `bannir` de la console (`src/presence_server.py:1480`) n'applique pas cette limite.
