@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.61 - relecture : durée d'un ban depuis la page
+- `MANUEL.md` (modération, fenêtre et message) : un ban demandé depuis la page (message `mod`) est limité à 525 600 minutes, soit un an (`src/presence_server.py:1381` : `min(minutes, 525600)`) ; une durée plus longue est ramenée à un an. Le manuel disait seulement « 60 par défaut, 0 = définitif ».
+- Remarqué, pas modifié : la commande `bannir` de la console (`src/presence_server.py:1480`) n'applique pas cette limite.
+
 ### 08/12/2026 : 1.15.60 - relecture : la haute résolution est « au moins » quatre fois plus lourde
 - Infobulle de la case « Haute résolution » (`page.q.retina.tip`, cinq langues) et `REFERENCE_JSON.md` (`retina`), français et anglais : « environ quatre fois plus lourde » devient « au moins quatre fois plus lourde ». La page dessine avec un ratio de pixels d'au moins 2 et d'au plus 3 (`src/core.js:432` : `min(max(devicePixelRatio, 2), 3)`) : quatre fois plus de pixels sur un écran 2x, jusqu'à neuf sur un écran 3x. L'aide de `--retina` disait déjà « rendu x2 minimum » et ne change pas.
 - Les textes de la page sont inclus dans `dist/index.html` et `dist/carte.html` : lancer `python build.py`. Italien, allemand, espagnol : même changement de formule, non relu par un natif.

@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.61 - proofreading: length of a ban from the page
+- `MANUAL.md` (moderation, window and message): a ban asked from the page (message `mod`) is limited to 525,600 minutes, one year (`src/presence_server.py:1381`: `min(minutes, 525600)`); a longer length is brought back to one year. The manual only said "60 by default, 0 = permanent".
+- Noticed, not changed: the console command `ban` (`src/presence_server.py:1480`) applies no such limit.
+
 ### 08/12/2026: 1.15.60 - proofreading: high resolution is "at least" four times heavier
 - Tooltip of the "High resolution" box (`page.q.retina.tip`, five languages) and `REFERENCE_JSON.md` (`retina`), French and English: "about four times heavier" becomes "at least four times heavier". The page draws at a pixel ratio of at least 2 and at most 3 (`src/core.js:432`: `min(max(devicePixelRatio, 2), 3)`): four times the pixels on a 2x screen, up to nine on a 3x screen. The help of `--retina` already said "x2 rendering at least" and is unchanged.
 - The page texts are embedded in `dist/index.html` and `dist/carte.html`: run `python build.py`. Italian, German and Spanish: the same wording change, not proofread by a native speaker.
