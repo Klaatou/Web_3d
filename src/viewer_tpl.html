@@ -1334,7 +1334,8 @@ async function updateAudioList(z, kind) {   // kind 'video' (1.12.12) : fichiers
     const durs = []; for (const n of names) durs.push(keep.has(n) ? keep.get(n) : await mediaDuration(await f.handle.getFileHandle(n), vk));
     const lst = { tracks: names }; if (durs.some(d => typeof d === 'number')) lst.durations = durs;
     await writeInDir(f.handle, 'playlist.json', JSON.stringify(lst, null, 2) + '\n');
-    say(names.length ? tr(vk ? 'viewer.zf.video.written' : 'viewer.zf.audio.written', names.length, f.path + '/playlist.json') : tr(vk ? 'viewer.zf.video.writtenempty' : 'viewer.zf.audio.writtenempty', f.path + '/playlist.json'));
+    const miss = names.filter((n, i) => typeof durs[i] !== 'number');   // 1.15.49 : fichiers dont le navigateur n'a pas pu mesurer la duree
+    say((names.length ? tr(vk ? 'viewer.zf.video.written' : 'viewer.zf.audio.written', names.length, f.path + '/playlist.json') : tr(vk ? 'viewer.zf.video.writtenempty' : 'viewer.zf.audio.writtenempty', f.path + '/playlist.json')) + (miss.length ? '  ' + tr('viewer.zf.audio.dur.miss', miss.length, miss.slice(0, 5).join(', ') + (miss.length > 5 ? ' ...' : '')) : ''));
   } catch (e) {
     if (e && e.name === 'AbortError') return say(tr('viewer.zdir.abort'));
     if (e && e.name === 'WrongFolder') return say(tr('viewer.zdir.nothing', e.message));

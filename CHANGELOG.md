@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.49 - the viewer warns when a duration could not be measured; texts of the list options
+- `src/viewer_tpl.html`: after "Update the list (playlist.json)", the status names the files whose duration the browser could not measure (key `viewer.zf.audio.dur.miss`, five languages): without durations, a list cannot be shared.
+- `src/i18n/*.json`: `py.glb2html.audio.dur.miss` and `py.glb2html.nodur.help` only named wav, flac, ogg, opus, mp3 and m4a for the durations (mp4, m4v and webm are read since 1.15.44) and only spoke of `--audio-list`; `py.glb2html.audio.help` forgot oga, weba and webm. `docs/REFERENCE_OPTIONS.md` follows.
+- Tests: `audio_durees_page` (+ the viewer warning).
+
 ### 08/12/2026: 1.15.48 - DJ tutorial texts checked against the code
 - `src/viewer_tpl.html`: the "Update the list (playlist.json)" button of a zone's sheet never wrote durations: for a video list it erased those written by `--video-list`, so a shared screen was left without a clock; it now keeps the durations already written (music and video) and measures those of new files with the browser (`mediaDuration`, null if the browser cannot read the file).
 - `src/template.html`, `src/i18n/*.json`: the DJ window wrote the French "attente arrêté" and "vidéo arrêté" (keys `page.vc.live.st.off.perm` and `.vid`, agreement in French, Spanish and Italian); `page.vc.live.err.nodurs` (five languages) said the live would have "no announced end", whereas the page does not play a live whose list has no durations.

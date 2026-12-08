@@ -144,10 +144,11 @@ async def main():
                 const ad = await d2.getDirectoryHandle('audio'); ad.m.set('b.wav', real('b.wav', 3));
                 await window.__au.updateAudioList({ folder: 'audio' });
                 const al = JSON.parse(await (await ad.getFileHandle('playlist.json')).getFile().then(f => f.text()));
-                return { vl, al };
+                return { vl, al, st: document.getElementById('stat').textContent };
             }""")
             rapport(res2["vl"] == {"tracks": ["a.mp4", "b.mp4", "c.mp4"], "durations": [10, 20, 2]}, "viewer (1.15.48) : liste de videos : durees gardees pour a et b, c mesure par le navigateur", res2["vl"])
             rapport(res2["al"] == {"tracks": ["a.wav", "b.wav"], "durations": [None, 3]}, "viewer (1.15.48) : liste de sons sans fichier deja liste : b mesure (3 s), a illisible : null", res2["al"])
+            rapport("1 fichier(s) : a.wav" in res2["st"] and "Dur" in res2["st"], "viewer (1.15.49) : le fichier dont la duree n'a pas pu etre mesuree est signale dans l'etat", res2["st"])
         rapport(not ev, "viewer : aucune erreur JavaScript", ev)
         await br.close()
     print("\nRÉSULTAT : " + ("tout est passé" if not echecs else f"ÉCHEC ({echecs})"))

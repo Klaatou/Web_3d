@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.49 - le viewer prévient quand une durée n'a pas pu être mesurée ; textes des options de listes
+- `src/viewer_tpl.html` : après « Mettre à jour la liste (playlist.json) », l'état cite les fichiers dont le navigateur n'a pas pu mesurer la durée (clé `viewer.zf.audio.dur.miss`, cinq langues) : sans durées, une liste ne peut pas être commune.
+- `src/i18n/*.json` : `py.glb2html.audio.dur.miss` et `py.glb2html.nodur.help` citaient seulement wav, flac, ogg, opus, mp3 et m4a pour les durées (mp4, m4v et webm sont lus depuis la 1.15.44) et ne parlaient que de `--audio-list` ; `py.glb2html.audio.help` oubliait oga, weba et webm. `docs/REFERENCE_OPTIONS.md` suit.
+- Tests : `audio_durees_page` (+ l'avertissement du viewer).
+
 ### 08/12/2026 : 1.15.48 - relecture des textes du tutoriel du DJ contre le code
 - `src/viewer_tpl.html` : le bouton « Mettre à jour la liste (playlist.json) » de la fiche d'une zone n'écrivait jamais de durées : pour une liste de vidéos il effaçait celles de `--video-list`, et un écran commun restait sans horloge ; il garde maintenant les durées déjà écrites (musique et vidéo) et mesure celles des fichiers nouveaux avec le navigateur (`mediaDuration`, null si le navigateur ne sait pas lire le fichier).
 - `src/template.html`, `src/i18n/*.json` : la fenêtre DJ écrivait « attente arrêté » et « vidéo arrêté » (clés `page.vc.live.st.off.perm` et `.vid`, accord en français, espagnol et italien) ; `page.vc.live.err.nodurs` (cinq langues) disait que le live n'aurait « pas de fin annoncée », alors que la page ne joue pas un live dont la liste n'a pas de durées.
