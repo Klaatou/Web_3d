@@ -10,6 +10,7 @@ Verifie, en page exportee (GLB unique), avec et sans fusion (--merge-static) :
  - fleche bas : marche arriere plus lente ;
  - le mur : la caisse ne le traverse pas ;
  - la molette ne tourne pas l'objet au volant ; saut et vol sont sans effet ;
+ - 1.15.41 : avec --no-fly, ni l'avatar ni la caisse ne volent (Page Haut, Debut), l'aide et le message n'en parlent pas ; le createur (cle du salon memorisee) vole quand meme ;
  - J descend : l'avatar est a cote (a moins de 3 m), vue d'origine, la caisse est solide a sa nouvelle place ;
  - J avec un objet deja porte (U) : on monte dessus ; U au volant descend ; quitter la promenade au volant descend ;
  - aucune erreur JavaScript.
@@ -487,7 +488,8 @@ async def vol(br, url, errs, titre):
     p1 = await pg.evaluate(f"{pitch_js}('caisse')")
     rapport(c1[1] - c0[1] > 1.0, T("Page Haut maintenu au volant : la caisse decolle et monte"), (c0[1], c1[1]))
     rapport(p1 > 15, T("en montee le nez est en haut (tangage > 15 degres)"), p1)
-    await pg.keyboard.down("PageDown"); await pg.wait_for_timeout(1000); await pg.keyboard.up("PageDown")
+    # 1.15.40 : 0,6 s (et non 1 s) : la montee (1,2 s dont 0,4 s avant le decollage) donne ~3 m ; 1 s de descente (~3,3 m) posait la caisse, le nez revenait a plat avant la mesure
+    await pg.keyboard.down("PageDown"); await pg.wait_for_timeout(600); await pg.keyboard.up("PageDown")
     c2 = await pos(pg, "caisse")
     p2 = await pg.evaluate(f"{pitch_js}('caisse')")
     rapport(c2[1] < c1[1] - 0.5, T("Page Bas au volant : la caisse descend"), (c1[1], c2[1]))
@@ -505,11 +507,49 @@ async def vol(br, url, errs, titre):
     await pg.close()
 
 
+async def vol_interdit(br, url, errs, titre):
+    """1.15.41 : --no-fly ("fly": false) : ni l'avatar, ni l'objet conduit ne volent ; le createur (cle du salon memorisee) vole quand meme"""
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[{titre}] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    rapport(await pg.evaluate("window.__v.canFly") is False, T("--no-fly, visiteur : canFly faux"))
+    await tenir(pg, ["PageUp"], 1200)
+    rapport(await pg.evaluate("window.__v.flying") is False, T("a pied : Page Haut maintenu ne fait pas decoller"))
+    await pg.keyboard.press("Home"); await pg.wait_for_timeout(300)
+    rapport(await pg.evaluate("window.__v.flying") is False, T("a pied : Debut ne fait pas voler"))
+    c0 = await pos(pg, "caisse"); base = c0[1] - 1.5
+    await aller(pg, c0[0], base, c0[2] + 4)
+    await pg.keyboard.press("KeyJ")
+    rapport(await attendre(pg, "window.__v.driving === true"), T("J : on monte au volant"))
+    rapport(await toast_contient(pg, "Au volant") and "voler" not in await toast(pg), T("message de montee sans Page Haut / Page Bas pour voler"), await toast(pg))
+    await tenir(pg, ["PageUp"], 1200)
+    c1 = await pos(pg, "caisse")
+    rapport(c1[1] - c0[1] < 0.3, T("au volant : Page Haut maintenu ne fait pas decoller la caisse"), (c0[1], c1[1]))
+    await pg.keyboard.press("Home"); await tenir(pg, ["PageUp"], 800)
+    c2 = await pos(pg, "caisse")
+    rapport(c2[1] - c0[1] < 0.3, T("au volant : Debut puis Page Haut ne font pas voler"), (c0[1], c2[1]))
+    aide = await pg.evaluate("document.getElementById('walkHint').textContent")
+    rapport("Page Haut ou Espace" not in aide and "voler" not in aide.split("Objets")[-1][:300], T("aide : ni groupe Vol ni vol des objets"), aide[:600])
+    await pg.evaluate("localStorage.setItem('glb2html_visits_essai', 'ABCD-EFGH-JKMN')")
+    rapport(await pg.evaluate("window.__v.canFly") is True, T("createur (cle du salon memorisee) : canFly vrai"))
+    await tenir(pg, ["PageUp"], 1200)
+    c3 = await pos(pg, "caisse")
+    rapport(c3[1] - c2[1] > 1.0, T("createur au volant : Page Haut maintenu fait decoller la caisse"), (c2[1], c3[1]))
+    await pg.keyboard.down("PageDown")
+    await attendre(pg, f"Math.abs({POS}('caisse')[1] - {(base + 1.5)}) < 0.3", 6000)
+    await pg.keyboard.up("PageDown")
+    await pg.keyboard.press("KeyJ")
+    rapport(await attendre(pg, "window.__v.driving === false"), T("J : on descend"))
+    await pg.evaluate("localStorage.removeItem('glb2html_visits_essai')")
+    await pg.close()
+
+
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir()
     region_glb(tmp / "region.glb")
-    for nom, extra in (("sans.html", []), ("fusion.html", ["--merge-static"])):
+    for nom, extra in (("sans.html", []), ("fusion.html", ["--merge-static"]), ("sansvol.html", ["--no-fly", "--room", "essai"])):
         out = site / nom
         r = subprocess.run([sys.executable, str(DIST / "glb2html.py"), str(tmp / "region.glb"), "-o", str(out), "--no-sea", *extra, *vend], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode:
@@ -529,6 +569,7 @@ async def main():
             await partage(br, f"http://127.0.0.1:{port}/fusion.html", errs, "sommets partages avec fusion")
             await vol(br, f"http://127.0.0.1:{port}/sans.html", errs, "vol sans fusion")
             await vol(br, f"http://127.0.0.1:{port}/fusion.html", errs, "vol avec fusion")
+            await vol_interdit(br, f"http://127.0.0.1:{port}/sansvol.html", errs, "vol interdit (--no-fly)")
             await br.close()
     finally:
         proc.kill()

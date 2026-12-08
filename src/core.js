@@ -484,7 +484,7 @@ function createViewer(container, cfg0, loader) {
   }
 
   // 1.15.23 : plusieurs primitives peuvent partager un seul tableau de sommets (meme accessor POSITION, cas de convoar : tout un objet lie sur un tableau),
-  // chacune n'en indexant qu'une partie. GLTFLoader leur donne a toutes la boite et la sphere du tableau entier (min / max de l'accessor) : Box3.setFromObject,
+  // chacune n'en indexant qu'une partie. GLTFLoader leur donne a toutes la boîte et la sphere du tableau entier (min / max de l'accessor) : Box3.setFromObject,
   // la prise et la conduite d'objet, la taille au clic, la fusion et le masquage hors champ voyaient chaque piece aussi grande que tout le tableau.
   // Boite et sphere recalculees sur les seuls sommets indexes, une fois par geometrie, au chargement.
   function fixSharedBounds(root) {
@@ -709,7 +709,7 @@ function createViewer(container, cfg0, loader) {
     landY = null; landKey = ''; CARRY.node = null; DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
     if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); }
     model = root; root.userData.wrapper = true;
-    fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boite
+    fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boîte
     fixMaterials(root);
     // rotation de la région autour de l'axe vertical : AVANT recentrage, boîte englobante, sol de promenade et capture de vignette
     modelRot = rotDeg();
@@ -1297,7 +1297,7 @@ function createViewer(container, cfg0, loader) {
       } else { W.pos.x += dx; W.pos.z += dz; }
     }
     // v36 : Page Haut maintenu au sol plus de 0,4 s : décollage (vol + montée) ; un appui bref a déjà fait sauter l'avatar
-    if (k.has('PageUp') && !W.fly && !free && cfg.fly !== false) { W.upT += dt; if (W.upT > 0.4) startFly(); } else W.upT = 0;
+    if (k.has('PageUp') && !W.fly && !free && canFly()) { W.upT += dt; if (W.upT > 0.4) startFly(); } else W.upT = 0;
     if (W.fly) {
       // en vol : pas de gravité ; E monte, C descend ; jamais sous le sol des tuiles chargées (tuile dessous pas prête : on ne descend pas)
       W.vy = 0; W.grounded = false; W.jumpReq = false;
@@ -1352,8 +1352,11 @@ function createViewer(container, cfg0, loader) {
     return v;
   }
   const cycleView = () => setView(DRIVE.on ? (W.view === 'tps' ? 'fps' : 'tps') : VIEWS[(VIEWS.indexOf(W.view) + 1) % VIEWS.length]);   // 1.15.22 : au volant V alterne derriere / avant
+  // 1.15.41 : --no-fly ("fly": false) interdit tout vol : l'avatar seul, avec un objet porte (U) ou conduit (J) ; seul le createur (cle du salon memorisee, dite par la page : viewer.flyCheck) vole quand meme
+  let flyCheck = null;
+  function canFly() { return cfg.fly !== false || !!(flyCheck && flyCheck()); }
   function startFly() {   // décollage par touche maintenue : les touches tenues restent actives (la montée continue)
-    if (!walking || W.fly || cfg.fly === false) return false;
+    if (!walking || W.fly || !canFly()) return false;
     if (DRIVE.on) { if (DRIVE.fly) return false; DRIVE.fly = true; DRIVE.vy = 0; DRIVE.upT = 0; if (onFly) onFly(true); dirty = true; return true; }
     W.fly = true; W.vy = 0; W.grounded = false; W.upT = 0;
     if (onFly) onFly(true);
@@ -1378,7 +1381,7 @@ function createViewer(container, cfg0, loader) {
     walkStep(0); dirty = true; return true;
   }
   function toggleFly() {
-    if (!walking || cfg.fly === false) return false;
+    if (!walking || (!canFly() && !W.fly && !DRIVE.fly)) return false;   // 1.15.41 : atterrir reste toujours possible
     if (DRIVE.on) { DRIVE.fly = !DRIVE.fly; DRIVE.vy = 0; DRIVE.upT = 0; if (onFly) onFly(DRIVE.fly); dirty = true; return DRIVE.fly; }
     W.fly = !W.fly; W.vy = 0; W.keys.clear(); W.upT = 0;
     if (W.fly) W.grounded = false; else W.grounded = false;   // à l'atterrissage la gravité ramène l'avatar sur le sol des tuiles chargées
@@ -1581,6 +1584,8 @@ function createViewer(container, cfg0, loader) {
     if (onMouse) onMouse(mouseState());
   });
   const typing = e => { const n = e.target && e.target.tagName; return n === 'INPUT' || n === 'TEXTAREA' || n === 'SELECT'; };
+  // 1.15.40 : une case, un bouton radio ou un curseur coché à la souris ne garde pas le focus : sinon typing() bloquerait les touches de la promenade (U, J, Y, flèches...) ; au clavier (Tab puis Espace), le focus reste
+  if (!window.__w3dBlurCk) { window.__w3dBlurCk = true; document.addEventListener('change', e => { const t = e.target; if (!t || t.tagName !== 'INPUT' || !['checkbox', 'radio', 'range'].includes(t.type)) return; let kb = false; try { kb = t.matches(':focus-visible'); } catch (x) {} if (!kb) t.blur(); }, true); }
   const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight']);
   const RUN_TAP = new Set(['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown']);
   window.addEventListener('keydown', e => {
@@ -1588,7 +1593,7 @@ function createViewer(container, cfg0, loader) {
     if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); return; }   // Alt seul n'ouvre pas le menu du navigateur
     if (e.repeat) return;
     const mod = e.ctrlKey || e.metaKey || e.altKey;
-    if (e.code === 'Home' && cfg.fly !== false) { toggleFly(); e.preventDefault(); }
+    if (e.code === 'Home' && (canFly() || W.fly || DRIVE.fly)) { toggleFly(); e.preventDefault(); }
     else if (e.code === 'End' && !mod) { recenterCam(); e.preventDefault(); }
     else if (e.code === 'KeyV' && !mod) cycleView();
     else if (keyChar(e) === 'm' && !mod) setView(W.view === 'tps' ? 'fps' : 'tps');   // v36 : reconnue par la lettre imprimée (« m »), pas par la place de la touche ; v35 : M bascule vue subjective / troisième personne (Ctrl+M : carte des mondes)
@@ -2134,7 +2139,7 @@ function createViewer(container, cfg0, loader) {
   function lightReset() { const old = [...LIGHT.off]; LIGHT.off.clear(); for (const z of old) lightEmit(z); }
   function lightWelcome(m) { LIGHT.off.clear(); for (const e of (Array.isArray(m.light) ? m.light : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) LIGHT.off.add(e.zone); for (const z of [...LIGHT.off]) lightEmit(z); lightLast = 0; dirty = true; }
   function lightMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) LIGHT.off.add(m.zone); else LIGHT.off.delete(m.zone); lightLast = 0; dirty = true; lightEmit(m.zone); }
-  function lightCmd(zone, op, key) { if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || !key)) return false; P.ws.send(JSON.stringify({ t: 'light', zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true; }
+  function lightCmd(zone, op, key) { if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id))) return false; P.ws.send(JSON.stringify({ t: 'light', zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true; }
   // 1.15.36 : radios par le DJ, sans stream ni live (message radiocut) : RADIOCUT.off = zones coupees (absent = joue, defaut) ; la regie enverra les memes messages, avec ou sans playlist
   const RADIOCUT = { off: new Set() };
   let onRadioCut = null, onRadioCutErr = null;
@@ -2142,8 +2147,8 @@ function createViewer(container, cfg0, loader) {
   function radioCutReset() { const old = [...RADIOCUT.off]; RADIOCUT.off.clear(); for (const z of old) radioCutEmit(z); }
   function radioCutWelcome(m) { RADIOCUT.off.clear(); for (const e of (Array.isArray(m.radiocut) ? m.radiocut : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) RADIOCUT.off.add(e.zone); for (const z of [...RADIOCUT.off]) radioCutEmit(z); }
   function radioCutMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) RADIOCUT.off.add(m.zone); else RADIOCUT.off.delete(m.zone); radioCutEmit(m.zone); }
-  function radioCutCmd(zone, op, key) { if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || !key)) return false; P.ws.send(JSON.stringify({ t: 'radiocut', zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true; }
-  function clearPeers() { for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); lightReset(); radioCutReset(); }
+  function radioCutCmd(zone, op, key) { if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id))) return false; P.ws.send(JSON.stringify({ t: 'radiocut', zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true; }
+  function clearPeers() { for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); lightReset(); radioCutReset(); OBJ_HELD.clear(); }   // 1.15.40 : les objets tenus par les autres sont oublies a la deconnexion (le serveur les a liberes)
   // ===== 1.13.15 : voix. WebRTC de navigateur a navigateur : l'audio ne passe PAS par le serveur de presence, qui ne fait que relayer la signalisation (messages 'rtc' {to, d}).
   // d.k : 'hi' (ma voix est active), 'bye' (je coupe ma voix), 'o' offre, 'a' reponse, 'c' candidat ICE, 'x' (je ferme ce lien). Un lien par visiteur proche (au plus VOICE_MAX, a moins de
   // VOICE_RANGE m ; il se ferme au-dela de VOICE_DROP), le plus petit identifiant fait l'offre. Son spatialise (PannerNode). Mode orateur : sa voix est entendue de tout le salon,
@@ -4237,13 +4242,13 @@ function createViewer(container, cfg0, loader) {
     return true;
   }
   // Y au volant : le cap tourne de 90 deg par appui, progressivement (0.35 s), l'objet ne tourne pas.
-  // 1 appui = 90 deg vers la droite, 2 appuis = 180 deg (ancien comportement), 4 appuis = tour complet.
+  // 1 appui = 90 deg vers la gauche (W.yaw augmente ; 1.15.40 : le commentaire disait droite), 2 appuis = 180 deg (ancien comportement), 4 appuis = tour complet.
   // Si l'axe detecte a la montee etait le mauvais (largeur au lieu de longueur), 1 appui le corrige.
   // Gabarit tourne d'un coup (collisions, camera), cap tourne en douceur (driveStep, flipRemain).
   function driveFlip() {
     const D = DRIVE; if (!D.on) return false;
     D.flipRemain += Math.PI / 2; D.v = 0;
-    const oEf = D.ef, oEb = D.eb, oEl = D.el, oEr = D.er; D.ef = oEr; D.eb = oEl; D.er = oEb; D.el = oEf; D.fwd = 0;
+    const oEf = D.ef, oEb = D.eb, oEl = D.el, oEr = D.er; D.ef = oEl; D.eb = oEr; D.er = oEf; D.el = oEb; D.fwd = 0;   // 1.15.40 : cap + 90 deg (vers la gauche) : l'avant devient l'ancien cote gauche, la droite l'ancien avant
     D.camD = Math.max(3, Math.min(30, D.eb + 3.5)); if (W.view === 'tps') W.tdist = D.camD;
     walkStep(0); dirty = true;
     if (onCarry) onCarry('flip', CARRY.node ? carryName(CARRY.node) : '?');
@@ -4283,7 +4288,7 @@ function createViewer(container, cfg0, loader) {
     const up = (k.has('PageUp') || (D.fly && k.has('Space')) ? 1 : 0) - (k.has('KeyC') || k.has('PageDown') ? 1 : 0);   // 1.15.25 : montee/descente en vol objet, comme l'avatar
     if (dt > 0) {
       if (D.flipRemain) { const step = Math.PI / 2, maxD = step * dt / 0.35; const dd = Math.abs(D.flipRemain) <= maxD ? D.flipRemain : Math.sign(D.flipRemain) * maxD; W.yaw += dd; D.yaw0 += dd; W.tyaw += dd; D.yprev += dd; D.flipRemain -= dd; }
-      if (!D.fly) { if (k.has('PageUp')) { D.upT += dt; if (D.upT > 0.4) { D.fly = true; D.vy = 0; D.upT = 0; if (onFly) onFly(true); } } else D.upT = 0; }
+      if (!D.fly) { if (k.has('PageUp') && canFly()) { D.upT += dt; if (D.upT > 0.4) { D.fly = true; D.vy = 0; D.upT = 0; if (onFly) onFly(true); } } else D.upT = 0; }
       if (D.fly) { const vzT = up * DRIVE_VZ * (run ? 2 : 1); const kv = 1 - Math.exp(-dt * 6); D.vy += (vzT - D.vy) * kv; if (Math.abs(vzT - D.vy) < 0.01) D.vy = vzT; let ny = W.pos.y + D.vy * dt; if (hasGround) { const gF = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); if (gF !== null && ny <= gF) { ny = gF; D.fly = false; D.vy = 0; D.upT = 0; if (onFly) onFly(false); } } W.pos.y = ny; }
       if (f > 0) D.v += (D.v < 0 ? DRIVE_BRAKE : DRIVE_ACC) * dt;
       else if (f < 0) D.v -= (D.v > 0 ? DRIVE_BRAKE : DRIVE_ACC) * dt;
@@ -4503,9 +4508,9 @@ function createViewer(container, cfg0, loader) {
     voiceSpeakerOff(key) { if (!vOK()) return false; const m = { t: 'speaker', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
      voiceDJ(key, to) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', key: String(key || '').slice(0, 40) }; if (Number.isInteger(to)) m.to = to; P.ws.send(JSON.stringify(m)); return true; },
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
-    voiceMute(key, on) { if (!vOK()) return false; P.ws.send(JSON.stringify({ t: 'speaker', key: String(key || '').slice(0, 40), mute: on !== false })); return true; },   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
+    voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {
@@ -4543,7 +4548,7 @@ function createViewer(container, cfg0, loader) {
     // v33 : point de retour ({ pos, yaw, forF }), aller à, retour, vol, vues, couleur choisie, clignotement de bulle
     setHome(h) { home = h && Array.isArray(h.pos) && h.pos.length >= 3 && h.pos.every(Number.isFinite) ? { pos: h.pos.slice(0, 3), yaw: Number.isFinite(h.yaw) ? h.yaw : undefined, forF: !!h.forF } : null; },
     get home() { return home; }, goTo, returnHome, toggleFly, cycleView, setView,
-    set onMouse(f) { onMouse = f; }, grabMouse, get mouseState() { return mouseState(); }, set onView(f) { onView = f; }, set onFly(f) { onFly = f; }, tickPresence(dt, now) { presenceTick(dt, now); },   // tickPresence : pas de présence à la main, pour les tests (bulle qui clignote)
+    set onMouse(f) { onMouse = f; }, set flyCheck(f) { flyCheck = typeof f === 'function' ? f : null; }, get canFly() { return canFly(); }, grabMouse, get mouseState() { return mouseState(); }, set onView(f) { onView = f; }, set onFly(f) { onFly = f; }, tickPresence(dt, now) { presenceTick(dt, now); },   // tickPresence : pas de présence à la main, pour les tests (bulle qui clignote)
     get viewName() { return VIEW_NAMES[W.view]; }, get view() { return W.view; }, get flying() { return W.fly; }, getHeading() {   // v37 : cap en degrés (0 = nord, sens horaire). Nord d'OpenSim = -Z du modèle ; + rotation de la région + cfg.northDeg
       let psi;
       if (walking) psi = W.yaw;

@@ -138,9 +138,11 @@ async def main():
                 pass
             await A.ev("(() => { const b = document.getElementById('voiceBtn'); if (b && !b.hidden) b.click(); })()")
             await A.pg.wait_for_timeout(500)
+            await A.ev("(() => { const k = [...document.querySelectorAll('input[type=text]')].find(i => /cl[eé]/i.test(i.placeholder)); k.value = %s; k.dispatchEvent(new Event('change', { bubbles: true })); })()" % json.dumps(CLE))      # 1.15.39o : la section DJ n'apparait qu'avec la cle du salon memorisee (ou au DJ)
+            await A.pg.wait_for_timeout(300)
+            await clic(A, "DJ \u25b8"); await A.pg.wait_for_timeout(500)
             champs = await A.ev("[...document.querySelectorAll('input[type=text]')].map(i => i.placeholder)")
             rapport(u in champs, "le champ Fichier distant montre l'adresse de la zone", champs)
-            await A.ev("(() => { const k = [...document.querySelectorAll('input[type=text]')].find(i => /cl[eé]/i.test(i.placeholder)); k.value = %s; k.dispatchEvent(new Event('change', { bubbles: true })); })()" % json.dumps(CLE))
             for o in O:
                 await o.ev("window.__v.teleportTo([0, 15, 4], 0)")
             await clic(A, "Lancer")

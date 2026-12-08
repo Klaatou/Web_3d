@@ -215,7 +215,7 @@ async def main():
             rapport("Vue globale" in glob and "Promenade" in glob, "vue globale : groupes de l'aide", glob)
             await o.walk()
             titres = await o.ev("[...document.querySelectorAll('#helpBody .grp b')].map(b => b.textContent)")
-            rapport(titres[:4] == ["Déplacement", "Vol", "Vue", "Souris"] and "Chat" in titres and "Zones" in titres and titres[-1] == "Page", "promenade : groupes Déplacement, Vol, Vue, Souris, Chat, Zones, Page", titres)
+            rapport(titres[:5] == ["Déplacement", "Vol", "Objets", "Vue", "Souris"] and "Chat" in titres and "Zones" in titres and titres[-1] == "Page", "promenade : groupes Déplacement, Vol, Objets (1.15.27), Vue, Souris, Chat, Zones, Page", titres)
             aide = await o.txt("helpBody")
             rapport("Ctrl+C" not in aide and "sélectionnable" not in aide and "Ctrl+C copie" not in aide, "plus de mention « Ctrl+C copie » ni d'explication de la sélection", aide[:500])
             rapport(all(s in aide for s in ("Début : voler / atterrir", "Page Haut ou Espace maintenu", "Page Bas ou C", "Maj ou double appui", "M : subjective / 3e personne", "Alt + glisser", "Fin ou Alt + clic", "P ou F : quitter la promenade")), "l'aide donne les touches Firestorm", aide[:900])

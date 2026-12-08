@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.15.39 (07/12/2026)"
-MARK = "6a759593"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.15.40 (08/12/2026)"
+MARK = "ee9bc9f4"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -483,7 +483,7 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radio_t", "obj_t")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
@@ -504,7 +504,7 @@ class Peer:
         self.mod_t = 0.0      # 1.13.24 : heure de la derniere demande de moderation (cadence propre)
         self.sync_t = 0.0      # 1.14.13 : heure de la derniere demande de playlist commune (cadence propre)
         self.light_t = 0.0     # 1.15.34 : heure de la derniere demande projecteur (cadence propre)
-        self.radio_t = 0.0     # 1.15.36 : heure de la derniere demande radio DJ (cadence propre)
+        self.radiocut_t = 0.0  # 1.15.36 : heure de la derniere demande radio DJ (cadence propre ; 1.15.40 : distincte de radio_t, le titre radio)
         self.idle = False      # 1.10.37 : promeneur muet (aucune position depuis --idle-walk minutes) : ni compté ni montré, garde sa place
 
     def walk_mark(self, walking):
@@ -1274,14 +1274,14 @@ async def mute_command(rest):
         return
     on = parts[1].lower() == "on"
     orateur = SPEAKERS.get(room, 0)
-    if on and not orateur:
+    if on and not orateur and not DJS.get(room):      # 1.15.40 : avec un DJ, pas besoin d'orateur
         print(_tr("py.presence.spk.nospeaker", room))
         return
     if on:
         MUTED[room] = True
     else:
         MUTED.pop(room, None)
-    if orateur:
+    if orateur or DJS.get(room):
         await speaker_set(room, orateur)
     log(_tr("py.presence.ev.speaker"), room, "-", _tr("py.presence.speaker.mute") if on else _tr("py.presence.speaker.unmute"))
     print(room + " : " + (_tr("py.presence.speaker.mute") if on else _tr("py.presence.speaker.unmute")))
@@ -1750,9 +1750,9 @@ def radiocut_list(room):
 async def radiocut_request(peer, room, m):
     """1.15.36 : radios par le DJ, sans stream ni live. {t:'radiocut', zone, op:'get'|'on'|'off', key?} : get : reponse {t:'radiocut', zone, off, now} a l'appelant seul ; on / off : avec la cle du salon, tout le salon recoit {t:'radiocut', zone, off, now} ; off = coupee (silence), on = joue (defaut) ; erreurs {t:'radiocuterr', zone, why} : key, rate, full ; la cle n'est jamais journalisee ; un salon vide efface ses radios coupees a la deconnexion du dernier visiteur (voir finally)."""
     now_m = time.monotonic()
-    if now_m - peer.radio_t < 0.2:
+    if now_m - peer.radiocut_t < 0.2:
         return
-    peer.radio_t = now_m
+    peer.radiocut_t = now_m
     zone, op = clean_text(m.get("zone"), 64), m.get("op")
     if not zone or op not in ("get", "on", "off"):
         return
@@ -1917,7 +1917,8 @@ async def speaker_set(room, pid):
         SPEAKERS[room] = pid
     else:
         SPEAKERS.pop(room, None)
-        MUTED.pop(room, None)      # 1.13.19 : plus d'orateur : les micros du public sont rendus
+        if not DJS.get(room):
+            MUTED.pop(room, None)      # 1.13.19 : plus d'orateur : les micros du public sont rendus ; 1.15.40 : sauf s'il y a un DJ (il garde le muet qu'il a pose)
     msg = {"t": "speaker", "id": pid}
     if MUTED.get(room):
         msg["mute"] = True      # 1.13.19 : absent = micros libres
@@ -1937,6 +1938,8 @@ async def dj_set(room, pid):
     else:
         DJS.pop(room, None)
     await broadcast(room, {"t": "dj", "id": pid})
+    if not pid and MUTED.get(room) and not SPEAKERS.get(room):      # 1.15.40 : plus de DJ ni d'orateur : les micros du public sont rendus
+        await speaker_set(room, 0)
 
 
 async def dj_clear(room, pid):
@@ -2159,6 +2162,10 @@ async def handler(ws):
                     peer.walk_mark(False)
                     await speaker_clear(room, pid)
                     await dj_clear(room, pid)      # 1.15.39 : le DJ part aussi
+                    held = OBJ_HOLD.get(room, {})      # 1.15.40 : un spectateur ne tient plus d'objet (comme a la deconnexion et au promeneur muet)
+                    for ref in [r for r, h in list(held.items()) if h == pid]:
+                        held.pop(ref, None)
+                        await broadcast(room, {"t": "objdrop", "id": pid, "ref": ref}, exclude=peer)
                     live_leave(peer)      # 1.13.21 : un spectateur n'a pas de micro
                     if not etait_muet:      # 1.10.37 : les autres ont deja recu « leave » quand il est devenu muet
                         await broadcast(room, {"t": "leave", "id": pid}, exclude=peer)
@@ -2360,6 +2367,9 @@ async def handler(ws):
                     continue
                 if isinstance(m.get("mute"), bool):      # 1.13.19 : micros du public coupes ou rendus ; 1.15.38 : la cle suffit, pas besoin d'orateur (DJ)
                     orateur = SPEAKERS.get(room, 0)
+                    if m["mute"] and not orateur and not DJS.get(room):      # 1.15.40 : ni orateur ni DJ : le muet ne tiendrait pas (la page l'ignore), on le dit
+                        await send_safe(ws, json.dumps({"t": "speakererr", "why": "nospeaker"}))
+                        continue
                     if m["mute"]:
                         MUTED[room] = True
                     else:

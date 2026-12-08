@@ -4,7 +4,7 @@
 Zone audio `scene` (dossier attente, 3 pistes de 3 s, live: true = pas de dossier, le DJ donne l'adresse d'un fichier) ; fichier distant `dj.wav` de 40 s.
 Verifie :
 1.  zone : live: true conserve, sync "first" deduit ; la fenetre Voix (bouton Voix) montre le bloc « Playlist live » avec Lancer / Pause / Arreter ;
-2.  Lancer sans cle : message, rien ne part ; avec la cle et l'adresse du fichier : le live joue chez A et B (position d'horloge, meme fichier), la ligne dit EN DIRECT ;
+2.  sans cle ni DJ : pas de section DJ dans Voix (1.15.39o) ; la cle saisie la fait apparaitre (1.15.40) ; avec la cle et l'adresse du fichier : le live joue chez A et B (position d'horloge, meme fichier), la ligne dit EN DIRECT ;
 3.  Pause (bouton) : la lecture s'arrete chez A et B, la ligne dit EN PAUSE, la position est gelee ; Reprendre : la lecture repart a la position gelee ;
 4.  atténuation : MUSIC.duck(true) ramene le volume a 30 %, duck(false) le remet ;
 5.  Arreter (bouton) : le live s'arrete, la liste d'attente reprend a sa position d'horloge ;
@@ -129,11 +129,15 @@ async def main():
                 pass
             rapport(await A.ev("(() => { const b = document.getElementById('voiceBtn'); if (!b || b.hidden) return false; b.click(); return true; })()"), "le bouton Voix est la et s'ouvre")
             await A.pg.wait_for_timeout(500)
+            # 1.15.39o : la section DJ de Voix n'apparait qu'au DJ ou a un createur (cle du salon memorisee) ; 1.15.40 : la cle saisie la fait apparaitre aussitot
+            txt = await A.ev("document.body.innerText")
+            rapport("DJ \u25b8" not in txt and "Playlist live" not in txt, "sans cle ni DJ : pas de section DJ dans Voix", txt[-500:])
+            await A.ev("(() => { const k = [...document.querySelectorAll('input[type=text]')].find(i => /cl[eé]/i.test(i.placeholder)); k.value = %s; k.dispatchEvent(new Event('change', { bubbles: true })); })()" % json.dumps(CLE))
+            await A.pg.wait_for_timeout(300)
+            rapport(await clic(A, "DJ \u25b8"), "la cle saisie fait apparaitre la section DJ (bouton DJ \u25b8)")
+            await A.pg.wait_for_timeout(500)
             txt = await A.ev("document.body.innerText")
             rapport("Playlist live" in txt and "Lancer" in txt and "Pause" in txt and "Arrêter" in txt, "bloc Playlist live : Lancer / Pause / Arreter", txt[-500:])
-            await clic(A, "Lancer")
-            await A.pg.wait_for_timeout(500)
-            rapport("clé du salon" in (await A.ev("document.body.innerText")).lower() or "cle du salon" in (await A.ev("document.body.innerText")).lower(), "Lancer sans cle : message, rien ne part")
             await A.ev("window.__v.getZones() && 0")
             champs = await A.ev("[...document.querySelectorAll('input[type=text]')].map(i => i.placeholder)")
             rapport(any("Fichier distant" in c for c in champs) and any("clé" in c.lower() or "cle" in c.lower() for c in champs), "champs : fichier distant et cle", champs)

@@ -19,6 +19,7 @@ Verifie :
 9.  1.13.19 muet du public : sans orateur, {t:'speaker', key, mute} repond nospeaker ; mauvaise cle refusee ; avec un orateur, le salon (spectateur compris) recoit
     {t:'speaker', id, mute:true}, un arrivant trouve mute vrai dans welcome ; la parole donnee a un autre garde le muet ; mute:false le rend (mute absent) ;
     la fin de l'orateur, son depart ou son passage en spectateur le rend ; un nouvel orateur n'est pas muet ; la console montre l'evenement sans cle.
+    1.15.40 : sans orateur ni DJ, nospeaker ; un DJ designe coupe les micros sans cle et sans orateur ; la fin du DJ les rend.
 Sur le main d'origine (1.13.13) : echec des le premier test (welcome sans voice).
 
 Prerequis : pip install websockets ; python build.py avant. Lancer : python tests/presence_voice.py
@@ -255,6 +256,14 @@ async def public_muet(port):
     await vu({"t": "speaker", "id": ib, "mute": True}, "muet", (b, c, s, e1, e2))
     await envoyer(b, t="role", walker=False)
     await vu({"t": "speaker", "id": 0}, "l'orateur devient spectateur : micros rendus", (b, c, s, e1, e2))
+    # 1.15.40 : DJ designe, sans orateur : il coupe les micros sans cle ; le muet tient sans orateur et tombe avec le DJ
+    await envoyer(c, t="dj", key=CLE)
+    d = [await recv_t(x, "dj") for x in (b, c, s, e1, e2)]
+    res.append((d == [{"t": "dj", "id": ic}] * 5, "C devient DJ : tout le salon le sait", d))
+    await envoyer(c, t="speaker", mute=True)
+    await vu({"t": "speaker", "id": 0, "mute": True}, "DJ sans orateur ni cle : micros coupes pour tout le salon", (b, c, s, e1, e2))
+    await envoyer(c, t="dj", off=True)
+    await vu({"t": "speaker", "id": 0}, "fin du DJ sans orateur : micros rendus", (b, c, s, e1, e2))
     await fermer(b, c, s, e1, e2)
     return res
 

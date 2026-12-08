@@ -6,46 +6,62 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
-### 07/12/2026 : 1.15.33 - balayage projecteurs synchro
-- `presence_server.py` / page (`src/core.js`, `src/template.html`) : balayage (`sweep`, `speed`, `loop`) sur horloge commune, meme point vise pour tous les visiteurs.
-- Les projecteurs d'une zone `light` balaient ensemble, sans derive entre visiteurs.
+### 08/12/2026 : 1.15.41 - --no-fly interdit tout vol sauf au créateur ; textes des lots 1.15.25 à 1.15.39o
+- `src/core.js` : avec `--no-fly` (`"fly": false` dans la configuration), personne ne vole : ni l'avatar seul, ni avec un objet porté (U), ni au volant (J), par Page Haut maintenu comme par Début ; un seul contrôle, `canFly()`, aux cinq endroits qui font décoller (la 1.15.40 laissait voler l'objet conduit, et le décollage au volant par Page Haut ne regardait pas l'option) ; atterrir reste toujours possible. Le créateur vole quand même : la page lui donne `viewer.flyCheck` (clé du salon mémorisée, comme pour le bouton DJ et la Modération ; le vol ne se passe que dans la page, le serveur n'a rien à vérifier). `viewer.canFly` en lecture.
+- `src/template.html` : bouton de vol, groupe Vol de l'aide, lignes U / J de l'aide et messages de prise et de montée suivent `canFly` (sans vol, textes sans Page Haut / Page Bas).
+- Textes : nouvelles clés `page.help.take.nofly`, `page.help.drive.nofly`, `page.carry.take.nofly`, `page.drive.mount.nofly` ; it / de / es : `page.carry.take`, `page.drive.mount` et `page.drive.flip` décrivaient encore Y comme une inversion avant / arrière et ne parlaient pas du vol ; apostrophe droite partout dans les chaînes de la 1.15.36.
+- `CHANGELOG.fr.md` : entrées 1.15.30 à 1.15.39 réécrites avec leurs accents ; 1.15.38 et 1.15.39 disent ce qui ne marchait pas (corrigé en 1.15.40) ; même correction dans `CHANGELOG.md`.
+- Tests : `conduire_objet` (+ vol interdit : à pied, au volant, aide, message, puis créateur).
 
-### 07/12/2026 : 1.15.34 - presence projecteurs, serveur + page
-- `presence_server.py` : relais `light` (allume / eteint par projecteur) ; la page envoie `light` a la bascule, recoit et applique.
-- Allumer / eteindre un projecteur est partage : un visiteur bascule, tous le voient.
+### 08/12/2026 : 1.15.40 - relecture des lots 1.15.25 à 1.15.39o
+- Page (`src/template.html`) : le bouton Voix redevient noir / rouge et la musique baisse de nouveau quand l'orateur parle : la fenêtre DJ chaînait `viewer.onVoice` sans accesseur de lecture, ce qui effaçait le gestionnaire d'origine (accesseur `onVoice` ajouté dans `src/core.js`).
+- DJ désigné sans clé (`src/core.js`, `src/template.html`) : projecteurs, radios, playlists et micros du public marchent sans clé pour le DJ désigné (`lightCmd`, `radioCutCmd`, `voiceMute` n'envoie pas de clé, `djStart` et les boutons ne demandent plus la clé au DJ) ; conditions DJ par `voiceInfo().djMe` (au lieu de `djId === me`) ; section DJ de Voix (bouton DJ compris) seulement pour le DJ ou un créateur, la clé saisie la fait apparaître aussitôt ; type de zone `pl` inexistant retiré.
+- `presence_server.py` : muet du public sans orateur : il tient avec un DJ (la fin de l'orateur ne le rend plus s'il y a un DJ, la fin du DJ le rend s'il n'y a pas d'orateur) ; sans orateur ni DJ, réponse `nospeaker` (le muet était perdu sans rien dire) ; même règle pour la commande `mute` de la console ; cadence de `radiocut` séparée du titre radio (`radiocut_t` ; `radio_t` figurait deux fois dans `__slots__`) ; un visiteur qui passe spectateur lâche ses objets (`objdrop`), comme à la déconnexion.
+- `src/core.js` : Y au volant : le gabarit (avant, arrière, côtés) tourne dans le bon sens (il tournait comme pour -90° ; visible sur un objet dont le centre n'est pas au milieu) ; l'objet conduit vole aussi avec `--no-fly` (touche Début comprise) ; objets tenus par les autres oubliés à la déconnexion du serveur ; une case, un bouton radio ou un curseur réglé à la souris rend le focus (les touches de la promenade ne restent plus bloquées), au clavier il le garde.
+- Textes : accents des nouvelles chaînes françaises (projecteurs, radios, DJ) ; clés inutilisées `page.dj.err.key`, `.rate`, `.gone` retirées (5 langues) ; `page.vc.err.nospeaker` cite le DJ ; `page.dj.pl.none` ne cite plus le type `pl`.
+- Tests : `v34`, `v35`, `presence_sync`, `presence_voice` (+ muet par le DJ désigné sans orateur), `audio_dj_page`, `live_url_page` (section DJ ouverte par la clé), `conduire_objet` (descente de 0,6 s : la caisse se posait avant la mesure du tangage).
+- `docs/REFERENCE_OPTIONS.md` régénéré (le dépôt gardait `(default: %(default)s)` brut sur les options oui / non).
 
-### 07/12/2026 : 1.15.35 - DJ Voix en http, bulle mauvaise cle
-- Page : section DJ dans Voix marche en http (sans voix) ; mauvaise cle DJ affiche une bulle au lieu d'echouer en silence.
-- Le DJ peut etre designe et piloter projecteurs / radios sans voix.
+### 07/12/2026 : 1.15.33 - balayage des projecteurs synchronisé
+- `presence_server.py` / page (`src/core.js`, `src/template.html`) : balayage (`sweep`, `speed`, `loop`) sur une horloge commune, même point visé pour tous les visiteurs.
+- Les projecteurs d'une zone `light` balaient ensemble, sans dérive entre visiteurs.
 
-### 07/12/2026 : 1.15.36 - radio DJ sans stream
-- Page : le DJ peut couper / remettre la radio (`radiocut`) sans stream ; le serveur relaie `radiocut` par zone `cast`.
-- Couper / remettre la radio marche dans Voix et dans la fenetre DJ.
+### 07/12/2026 : 1.15.34 - présence des projecteurs, serveur et page
+- `presence_server.py` : relais `light` (allumé / éteint, par projecteur) ; la page envoie `light` à la bascule, le reçoit et l'applique.
+- Allumer ou éteindre un projecteur est partagé : un visiteur bascule, tous le voient.
 
-### 07/12/2026 : 1.15.37 - DJ coupe micros + bascule projecteur
-- Page : le DJ peut couper / rendre les micros du public (`Couper les micros du public`) et basculer chaque projecteur allume / eteint.
-- Case mute dans la section DJ de Voix et dans la fenetre DJ, bascule par projecteur.
+### 07/12/2026 : 1.15.35 - DJ de Voix en http, bulle pour une clé fausse
+- Page : la section DJ de Voix marche en http (sans voix) ; une clé DJ fausse affiche une bulle au lieu d'échouer en silence.
+- Le DJ pilote projecteurs et radios sans voix.
 
-### 07/12/2026 : 1.15.38 - DJ coupe micros sans orateur
-- `presence_server.py` : le DJ designe peut couper / rendre les micros du public sans etre orateur et sans cle (`DJS[room] == pid`).
-- Le mute DJ marche meme sans orateur dans le salon.
+### 07/12/2026 : 1.15.36 - radio du DJ sans flux
+- Page : le DJ peut couper / remettre la radio (`radiocut`) sans flux ; le serveur relaie `radiocut` par zone `cast`.
+- Couper / remettre la radio marche dans Voix et dans la fenêtre DJ.
 
-### 07/12/2026 : 1.15.39 - designation DJ + fenetre DJ (a-o)
-- `presence_server.py` : `DJS[room]` comme `SPEAKERS` ; `{t:'dj', key, to?:id}` designe le DJ (soi-meme sans `to`, createur par defaut), `{t:'dj', off:true}` arrete le DJ ; welcome envoie `dj` ; le DJ peut faire playlists / projecteurs / radio / mute sans cle ; DJ efface au depart / spectateur.
-- Page : fenetre DJ a part, repliable (ouvrir DJ ferme Voix et inversement) ; section DJ dans Voix gardee ; bouton DJ et partie DJ dans Voix seulement si DJ ou createur (cle memorisee, comme Moderation) ; `sig` DJ inclut `lightState` + `radioCutState` pour que projecteurs / radios se redessinent dans DJ ; `V.mute` aussi quand le DJ a coupe (orateur OU DJ).
-- Fenetre DJ : `Moi DJ` / `Fin DJ`, case `Couper les micros` (seulement si DJ), `Donner le DJ` par visiteur, projecteurs allume / eteint, radios couper / remettre, playlists sans stream.
+### 07/12/2026 : 1.15.37 - le DJ coupe les micros, bascule des projecteurs
+- Page : le DJ peut couper / rendre les micros du public (« Couper les micros du public ») et basculer chaque projecteur (allumé / éteint).
+- Case de muet dans la section DJ de Voix et dans la fenêtre DJ, un bouton de bascule par projecteur.
 
-### 07/12/2026 : 1.15.32 - verrou objets : objtake / objdrop, deja pris
-- `presence_server.py` : `OBJ_HOLD` par salon `{ref: pid}` ; `objtake` : si libre, note le porteur et diffuse, sinon `objtakeerr` ; `objdrop` : seul le porteur libere ; `obj` ignore si tenu par un autre ; muet / deconnexion libere, salon vide efface.
-- Page (`src/core.js`, `src/template.html`, `src/i18n/fr.json`, `src/i18n/en.json`) : envoi `objtake` a la prise, `objdrop` a la pose ; refus local si deja tenu ; si un autre prend ou `objtakeerr`, pose forcee + message `page.carry.taken` : « Objet déjà pris par un autre visiteur ».
+### 07/12/2026 : 1.15.38 - le DJ coupe les micros sans orateur
+- `presence_server.py` : le DJ désigné peut couper / rendre les micros du public sans être orateur et sans clé (`DJS[room] == pid`).
+- *Ne marchait pas* : le serveur effaçait le muet aussitôt posé quand il n'y avait pas d'orateur ; corrigé en 1.15.40.
 
-### 07/12/2026 : 1.15.31 - presence objets, page : envoi / reception obj
-- `src/core.js` : `objSend` toutes les 90 ms si l'objet porte a bouge (> 0,004) ou apres 1 s ; envoi `{t:'obj', ref, p, q}` ; `objApply` : retrouve le noeud par `ref`, defait la fusion si besoin, pose en monde / local via le parent, ignore son propre objet.
-- Reception `obj` apres `pos`, envoi dans `presenceTick`.
+### 07/12/2026 : 1.15.39 - désignation du DJ, fenêtre DJ (a à o)
+- `presence_server.py` : `DJS[room]` comme `SPEAKERS` ; `{t:'dj', key, to?:id}` désigne le DJ (soi-même sans `to`, le créateur par défaut), `{t:'dj', off:true}` arrête le DJ ; `welcome` envoie `dj` ; le serveur accepte du DJ playlists, projecteurs, radios et muet sans clé (la page, elle, demandait encore la clé : corrigé en 1.15.40) ; le DJ est effacé à son départ ou quand il passe spectateur.
+- Page : fenêtre DJ à part, repliable (ouvrir DJ ferme Voix et inversement) ; section DJ de Voix gardée ; bouton DJ et partie DJ de Voix seulement pour le DJ ou un créateur (clé mémorisée, comme la Modération) ; la signature de la fenêtre DJ inclut `lightState` et `radioCutState`, pour que projecteurs et radios s'y redessinent ; `V.mute` vaut aussi quand le DJ a coupé (orateur ou DJ).
+- Fenêtre DJ : « Moi DJ » / « Fin DJ », case « Couper les micros » (seulement pour le DJ), « Désigner DJ » par visiteur, projecteurs allumés / éteints, radios coupées / remises, playlists sans flux.
 
-### 07/12/2026 : 1.15.30 - presence objets, serveur : relais obj
-- `presence_server.py` : relais `{t:'obj', ref, p, q}` comme `pos`, throttle 0,04 s, `obj_t` propre separe de `pos` ; validation `ref` <= 300, `p` 3 nombres, `q` 4 nombres ; diffusion sauf expediteur.
-- VM : `presence_server 1.15.32 (07/12/2026)`, empreinte `3597d898` (apres 1.15.32).
+### 07/12/2026 : 1.15.32 - verrou des objets : objtake / objdrop, objet déjà pris
+- `presence_server.py` : `OBJ_HOLD` par salon `{ref: pid}` ; `objtake` : si l'objet est libre, note le porteur et diffuse, sinon `objtakeerr` ; `objdrop` : seul le porteur libère ; `obj` ignoré si l'objet est tenu par un autre ; le promeneur muet et la déconnexion libèrent, un salon vide efface tout.
+- Page (`src/core.js`, `src/template.html`, `src/i18n/fr.json`, `src/i18n/en.json`) : envoi de `objtake` à la prise, de `objdrop` à la pose ; refus local si l'objet est déjà tenu ; si un autre le prend, ou sur `objtakeerr`, pose forcée et message `page.carry.taken` : « Objet déjà pris par un autre visiteur ».
+
+### 07/12/2026 : 1.15.31 - présence des objets, page : envoi et réception de obj
+- `src/core.js` : `objSend` toutes les 90 ms si l'objet porté a bougé (plus de 0,004) ou au bout d'1 s ; envoi `{t:'obj', ref, p, q}` ; `objApply` retrouve le nœud par `ref`, défait la fusion si besoin, le pose dans le monde ou en local par son parent, ignore son propre objet.
+- Réception de `obj` après `pos`, envoi dans `presenceTick`.
+
+### 07/12/2026 : 1.15.30 - présence des objets, serveur : relais obj
+- `presence_server.py` : relais `{t:'obj', ref, p, q}` comme `pos`, cadence de 0,04 s, `obj_t` propre, séparé de `pos` ; contrôle de `ref` (300 caractères au plus), de `p` (3 nombres) et de `q` (4 nombres) ; diffusion à tous sauf l'expéditeur.
+- VM : `presence_server 1.15.32 (07/12/2026)`, empreinte `3597d898` (après 1.15.32).
 
 ### 07/12/2026 : 1.15.29 - avatar sans serveur, correctifs tests
 - `src/template.html` : choix de la couleur et de la forme d'avatar dans Réglages dès que `C.walk` est vrai, même sans `C.presenceUrl` ; le lien personnel reste sous serveur.

@@ -262,7 +262,8 @@ async def main():
             await o.ctx.close()
             o = await Onglet(br).ouvrir(base_url + "NoFly")
             await o.walk()
-            rapport(await o.ev("document.getElementById('flyBtn').hidden") and "Page Haut" not in await o.txt("walkHint"), "--no-fly : pas de bouton de vol, l'aide ne propose pas Page Haut")
+            aide = await o.txt("walkHint")
+            rapport(await o.ev("document.getElementById('flyBtn').hidden") and "Page Haut ou Espace" not in aide and "Page Haut maintenu au sol" not in aide, "--no-fly : pas de bouton de vol, l'aide ne propose plus le vol de l'avatar (1.15.40 : les objets volent toujours)", aide[:900])
             await o.ctx.close()
 
             # ================= 4. souris libre =================

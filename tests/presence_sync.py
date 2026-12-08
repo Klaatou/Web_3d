@@ -8,7 +8,7 @@ Verifie :
 1.  welcome : now proche de l'heure, sync vide ;
 2.  get perm : la liste se cree au premier appel, un second visiteur (spectateur compris) trouve le meme t0, c est renvoye, un autre salon a son propre t0 ;
     get live sans live : off ; la liste permanente continue quand tous les visiteurs sont partis ; deux get a moins de 0,2 s : le second est ignore ;
-3.  start live : sans cle ou mauvaise cle : rien / syncerr key ; avec la cle : tout le salon (spectateur compris, pas l'autre salon) recoit t0, un arrivant le
+3.  start live : sans cle ou mauvaise cle : syncerr key (1.15.39) ; avec la cle : tout le salon (spectateur compris, pas l'autre salon) recoit t0, un arrivant le
     trouve dans welcome, la liste permanente n'est pas touchee ; len : le live s'efface seul une fois la duree ecoulee (welcome et get) ;
 4.  stop : mauvaise cle refusee ; avec la cle, off pour tout le salon ; start de la liste permanente : nouveau t0 ;
 5.  entrees invalides (zone vide, list ou op inconnus, key non texte) : ignorees ; 5 cles refusees par minute : la sixieme repond rate ;
@@ -121,9 +121,10 @@ async def essai(port):
     await asyncio.sleep(0.25)
     await envoyer(b, t="sync", zone="scene", list="live", op="start", len=2)
     sans = await recv_t(b, "syncerr", 0.4)
+    await asyncio.sleep(0.25)      # 1.15.40 : la reponse arrive tout de suite ; sans pause, le message suivant tomberait dans la cadence (0,2 s)
     await envoyer(b, t="sync", zone="scene", list="live", op="start", key=MAUVAISE, len=2)
     mauv = await recv_t(b, "syncerr", 0.5)
-    res.append((sans is None and mauv == {"t": "syncerr", "zone": "scene", "why": "key"}, "start sans cle : ignore ; mauvaise cle : syncerr key", (sans, mauv)))
+    res.append((sans == {"t": "syncerr", "zone": "scene", "why": "key"} and mauv == {"t": "syncerr", "zone": "scene", "why": "key"}, "start sans cle : syncerr key (1.15.39 : la page sait que la cle manque) ; mauvaise cle : syncerr key", (sans, mauv)))
     await asyncio.sleep(0.25)
     await envoyer(b, t="sync", zone="scene", list="live", op="start", key=CLE, len=2)
     msgs = [await recv_t(x, "sync", 1.0) for x in (a, b, s)]

@@ -6,6 +6,22 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.41 - --no-fly forbids all flight except for the creator; texts of lots 1.15.25 to 1.15.39o
+- `src/core.js`: with `--no-fly` (`"fly": false` in the configuration), nobody flies: neither the avatar alone, nor with a carried object (U), nor driving (J), by holding Page Up or by Home; one check, `canFly()`, in the five places that take off (1.15.40 let the driven object fly, and taking off at the wheel with Page Up ignored the option); landing is always possible. The creator flies anyway: the page gives `viewer.flyCheck` (room key remembered, as for the DJ button and Moderation; flight only happens in the page, the server has nothing to check). `viewer.canFly` read-only.
+- `src/template.html`: fly button, Fly help group, U / J help lines and pick-up / mount messages follow `canFly` (without flight, texts without Page Up / Page Down).
+- Texts: new keys `page.help.take.nofly`, `page.help.drive.nofly`, `page.carry.take.nofly`, `page.drive.mount.nofly`; it / de / es: `page.carry.take`, `page.drive.mount` and `page.drive.flip` still described Y as swapping front and back and did not mention flight; straight apostrophe in the 1.15.36 strings.
+- `CHANGELOG.fr.md`: entries 1.15.30 to 1.15.39 rewritten with their accents; 1.15.38 and 1.15.39 say what did not work (fixed in 1.15.40); same correction in `CHANGELOG.md`.
+- Tests: `conduire_objet` (+ flight forbidden: on foot, driving, help, message, then creator).
+
+### 08/12/2026: 1.15.40 - review of lots 1.15.25 to 1.15.39o
+- Page (`src/template.html`): the Voice button turns black / red again and the music ducks again when the speaker talks: the DJ window chained `viewer.onVoice` without a getter, which erased the original handler (`onVoice` getter added in `src/core.js`).
+- Designated DJ without a key (`src/core.js`, `src/template.html`): spotlights, radios, playlists and audience mics work without a key for the designated DJ (`lightCmd`, `radioCutCmd`, `voiceMute` sends no key, `djStart` and the buttons no longer ask the DJ for a key); DJ conditions use `voiceInfo().djMe` (instead of `djId === me`); the DJ section of Voice (button included) only for the DJ or a creator, the typed key shows it at once; nonexistent zone type `pl` removed.
+- `presence_server.py`: audience mute without a speaker holds with a DJ (the end of the speaker no longer lifts it when there is a DJ, the end of the DJ lifts it when there is no speaker); with neither speaker nor DJ, answer `nospeaker` (the mute would have been lost silently); same rule for the console `mute` command; `radiocut` rate separate from the radio title (`radiocut_t`, `radio_t` was listed twice in `__slots__`); a visitor who becomes a spectator drops his objects (`objdrop`), as on disconnection.
+- `src/core.js`: Y while driving: the footprint (front, back, sides) turns the right way (it turned as for -90 deg; visible on an object whose centre is off the middle); the driven object also flies with `--no-fly` (Home key included); objects held by others forgotten when the server disconnects; a checkbox, radio button or slider set with the mouse gives the focus back (walking keys no longer stay blocked), with the keyboard it keeps it.
+- Texts: accents of the new French strings (spotlights, radios, DJ); unused keys `page.dj.err.key`, `.rate`, `.gone` removed (5 languages); `page.vc.err.nospeaker` mentions the DJ; `page.dj.pl.none` no longer names the `pl` type.
+- Tests: `v34`, `v35`, `presence_sync`, `presence_voice` (+ mute by the designated DJ without a speaker), `audio_dj_page`, `live_url_page` (DJ section opened by the key), `conduire_objet` (0.6 s descent: the crate landed before the pitch was measured).
+- `docs/REFERENCE_OPTIONS.md` regenerated (the repository kept a raw `(default: %(default)s)` on yes / no options).
+
 ### 07/12/2026: 1.15.33 - projector sweep sync
 - `presence_server.py` / page (`src/core.js`, `src/template.html`) : sweep (`sweep`, `speed`, `loop`) on a shared clock, same aim point for all visitors.
 - Projectors in a `light` zone sweep together, no drift between visitors.
@@ -16,7 +32,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ### 07/12/2026: 1.15.35 - Voice DJ in http, wrong-key bubble
 - Page : DJ section in Voice works in http (no voice) ; wrong DJ key shows a bubble instead of failing silently.
-- DJ can be designated and can control projectors / radios without voice.
+- The DJ controls projectors / radios without voice.
 
 ### 07/12/2026: 1.15.36 - radio DJ without stream
 - Page : DJ can cut / restore the radio (`radiocut`) without a stream ; server relays `radiocut` per `cast` zone.
@@ -28,10 +44,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ### 07/12/2026: 1.15.38 - DJ mute without speaker
 - `presence_server.py` : the designated DJ can mute / unmute public mics without being speaker and without a key (`DJS[room] == pid`).
-- DJ mute works even with no speaker in the room.
+- *Did not work*: the server erased the mute as soon as it was set when there was no speaker; fixed in 1.15.40.
 
 ### 07/12/2026: 1.15.39 - DJ designation + DJ window (a-o)
-- `presence_server.py` : `DJS[room]` like `SPEAKERS` ; `{t:'dj', key, to?:id}` designates the DJ (self without `to`, creator by default), `{t:'dj', off:true}` ends DJ ; welcome sends `dj` ; DJ can do playlists / projectors / radio / mute without a key ; DJ cleared on leave / spectator.
+- `presence_server.py` : `DJS[room]` like `SPEAKERS` ; `{t:'dj', key, to?:id}` designates the DJ (self without `to`, creator by default), `{t:'dj', off:true}` ends DJ ; welcome sends `dj` ; the server accepts playlists / projectors / radio / mute from the DJ without a key (the page still asked for the key: fixed in 1.15.40) ; DJ cleared on leave / spectator.
 - Page : separate foldable DJ window (opening DJ closes Voice and vice versa) ; DJ section in Voice kept ; DJ button and DJ part in Voice only if DJ or creator (memorised key, like Moderation) ; DJ window `sig` includes `lightState` + `radioCutState` so projectors / radios redraw in DJ ; `V.mute` also when DJ muted (speaker OR DJ).
 - DJ window : `Moi DJ` / `Fin DJ`, `Couper les micros` checkbox (only if DJ), `Donner le DJ` per visitor, projectors on/off, radios cut/restore, playlists without stream.
 
