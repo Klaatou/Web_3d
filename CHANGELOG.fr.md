@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.42 - fenêtre DJ : lignes en double, hauteur qui suit le contenu, radio en un bouton
+- `src/template.html` : fenêtre DJ : la ligne « DJ validé » (même condition que « DJ : moi », `djMe`) est retirée ; « Moi DJ » n'apparaît que si on n'est pas DJ, « Fin DJ » que s'il y a un DJ.
+- `src/template.html` : la fenêtre DJ prend la hauteur de son contenu (plafond de 92 % de l'écran, puis ascenseur) au lieu de 380 px fixes ; Voix et Modération gardent leur hauteur, car Modération se place sous Voix en comptant 380 px.
+- `src/template.html` : radios (`radioCutBlock`, dans Voix et dans DJ) : un seul bouton « Couper la radio » / « Remettre la radio », qui bascule comme celui des projecteurs.
+- Tests : `dj_fenetre` (nouveau : fenêtre DJ avec le vrai serveur, deux onglets : boutons, taille, radio bascule, attente lancée et arrêtée depuis la fenêtre DJ, Fin DJ).
+
 ### 08/12/2026 : 1.15.41 - --no-fly interdit tout vol sauf au créateur ; textes des lots 1.15.25 à 1.15.39o
 - `src/core.js` : avec `--no-fly` (`"fly": false` dans la configuration), personne ne vole : ni l'avatar seul, ni avec un objet porté (U), ni au volant (J), par Page Haut maintenu comme par Début ; un seul contrôle, `canFly()`, aux cinq endroits qui font décoller (la 1.15.40 laissait voler l'objet conduit, et le décollage au volant par Page Haut ne regardait pas l'option) ; atterrir reste toujours possible. Le créateur vole quand même : la page lui donne `viewer.flyCheck` (clé du salon mémorisée, comme pour le bouton DJ et la Modération ; le vol ne se passe que dans la page, le serveur n'a rien à vérifier). `viewer.canFly` en lecture.
 - `src/template.html` : bouton de vol, groupe Vol de l'aide, lignes U / J de l'aide et messages de prise et de montée suivent `canFly` (sans vol, textes sans Page Haut / Page Bas).

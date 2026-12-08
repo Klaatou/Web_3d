@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.41 (08/12/2026)"
-SHELL_VERSION = "1.15.41 (08/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.42 (08/12/2026)"
+SHELL_VERSION = "1.15.42 (08/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.41 (08/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -9196,8 +9196,7 @@ if (C.presenceUrl && C.walk && C.chat) {
       const off = !!viewer.radioCutState(z.id);
       bd.append(el('div', tr('page.vc.radio.zone', z.label || z.id, tr(off ? 'page.vc.radio.st.off' : 'page.vc.radio.st.on'))));
       const r = el('div', '', 'vcRow');
-      r.append(btn(tr('page.vc.radio.play'), () => { if (!key() && !viewer.voiceInfo().djMe) toast(tr('page.vc.live.err.nokey')); else if (!viewer.radioCutCmd(z.id, 'on', key())) toast(tr('page.vc.radio.err.off')); }, tr('page.vc.radio.play')));
-      r.append(btn(tr('page.vc.radio.cut'), () => { if (!key() && !viewer.voiceInfo().djMe) toast(tr('page.vc.live.err.nokey')); else if (!viewer.radioCutCmd(z.id, 'off', key())) toast(tr('page.vc.radio.err.off')); }, tr('page.vc.radio.cut')));
+      r.append(btn(tr(off ? 'page.vc.radio.play' : 'page.vc.radio.cut'), () => { if (!key() && !viewer.voiceInfo().djMe) toast(tr('page.vc.live.err.nokey')); else if (!viewer.radioCutCmd(z.id, off ? 'on' : 'off', key())) toast(tr('page.vc.radio.err.off')); }, tr(off ? 'page.vc.radio.play' : 'page.vc.radio.cut')));   // 1.15.42 : un seul bouton bascule, comme les projecteurs
       bd.append(r);
     }
   };
@@ -9294,11 +9293,11 @@ if (C.presenceUrl && C.walk && C.chat) {
      djSig = sig; bd.textContent = '';
      const djP = i.djId ? (i.djId === i.me ? null : pr.find(p => p.id === i.djId)) : null;
      bd.append(el('div', i.djId ? (i.djId === i.me ? tr('page.dj.me') : tr('page.dj.now', djP ? djP.name : '?')) : tr('page.dj.none'), 'vcTip'));
-     if (i.djMe) bd.append(el('div', tr('page.dj.valid'), 'vcTip'));
      const kin = vKin(); if (document.activeElement !== kin) kin.value = vkGet();
      const r2 = el('div', '', 'vcRow');
-     r2.append(btn(tr('page.dj.me.btn'), () => { vkSet(kin.value.trim()); if (!viewer.voiceDJ(kin.value.trim())) toast(tr('page.dj.err.off')); }, tr('page.dj.me.tip')), btn(tr('page.dj.end'), () => { if (!viewer.voiceDJOff(kin.value.trim())) toast(tr('page.dj.err.off')); }, tr('page.dj.end.tip')));
-     bd.append(kin, r2);
+     if (!i.djMe) r2.append(btn(tr('page.dj.me.btn'), () => { vkSet(kin.value.trim()); if (!viewer.voiceDJ(kin.value.trim())) toast(tr('page.dj.err.off')); }, tr('page.dj.me.tip')));   // 1.15.42 : Moi DJ seulement si je ne le suis pas deja
+     if (i.djId) r2.append(btn(tr('page.dj.end'), () => { if (!viewer.voiceDJOff(kin.value.trim())) toast(tr('page.dj.err.off')); }, tr('page.dj.end.tip')));   // 1.15.42 : Fin DJ seulement s'il y a un DJ
+     bd.append(kin); if (r2.firstChild) bd.append(r2);
      if (i.djMe) {
        const mu = el('input'); mu.type = 'checkbox'; mu.checked = i.mute;
        const ml = el('label'); ml.title = tr('page.dj.mute.box.tip'); ml.append(mu, document.createTextNode(' ' + tr('page.dj.mute.box')));
@@ -9313,7 +9312,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      else bd.append(el('div', tr('page.dj.pl.none'), 'vcTip'));
    };
    CTL.djDraw = () => djDraw();
-   djb.onclick = () => { if (!djw) djw = vMake(tr('page.dj.title'), tr('page.dj.close')); djw.w.hidden = !djw.w.hidden; if (!djw.w.hidden) { if (typeof vw !== 'undefined' && vw) vw.w.hidden = true; djSig = ''; djDraw(); } };
+   djb.onclick = () => { if (!djw) { djw = vMake(tr('page.dj.title'), tr('page.dj.close')); djw.w.style.height = 'auto'; djw.bd.style.flex = '0 1 auto'; /* 1.15.42 : hauteur selon le contenu */ } djw.w.hidden = !djw.w.hidden; if (!djw.w.hidden) { if (typeof vw !== 'undefined' && vw) vw.w.hidden = true; djSig = ''; djDraw(); } };
    viewer.onVoice = (() => { const prev = viewer.onVoice; return () => { if (prev) prev(); djDraw(); }; })();
    setInterval(() => { djb.hidden = !(viewer.voiceInfo().djMe || !!vkGet()); djDraw(); }, 1000); // 1.15.39o : bouton DJ seulement si DJ ou createur
 // 1.13.24 : fenetre « Moderation » pour les createurs : eject / bannissement du salon avec la cle du salon (la meme que le journal des visites et le mode orateur) ;

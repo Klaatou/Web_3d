@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.42 - DJ window: duplicate lines, height follows the content, radio as one button
+- `src/template.html`: DJ window: the "DJ validated" line (same condition as "DJ: me", `djMe`) is removed; "Me DJ" only shows when you are not DJ, "End DJ" only when there is a DJ.
+- `src/template.html`: the DJ window takes the height of its content (capped at 92% of the screen, then a scrollbar) instead of a fixed 380 px; Voice and Moderation keep their height, because Moderation is placed under Voice assuming 380 px.
+- `src/template.html`: radios (`radioCutBlock`, in Voice and in DJ): a single "Cut the radio" / "Put the radio back" button that toggles like the spotlights one.
+- Tests: `dj_fenetre` (new: DJ window with the real server, two tabs: buttons, size, radio toggle, waiting list started and stopped from the DJ window, End DJ).
+
 ### 08/12/2026: 1.15.41 - --no-fly forbids all flight except for the creator; texts of lots 1.15.25 to 1.15.39o
 - `src/core.js`: with `--no-fly` (`"fly": false` in the configuration), nobody flies: neither the avatar alone, nor with a carried object (U), nor driving (J), by holding Page Up or by Home; one check, `canFly()`, in the five places that take off (1.15.40 let the driven object fly, and taking off at the wheel with Page Up ignored the option); landing is always possible. The creator flies anyway: the page gives `viewer.flyCheck` (room key remembered, as for the DJ button and Moderation; flight only happens in the page, the server has nothing to check). `viewer.canFly` read-only.
 - `src/template.html`: fly button, Fly help group, U / J help lines and pick-up / mount messages follow `canFly` (without flight, texts without Page Up / Page Down).
