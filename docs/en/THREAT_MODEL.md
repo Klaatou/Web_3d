@@ -17,7 +17,7 @@ A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an opt
 
 ## 3. Who is trusted
 
-- **Trusted**: the creator of the page, their zones and settings files (`.zones.json`, `.config.json`), the server they run.
+- **Trusted**: the creator of the page, his zones and settings files (`.zones.json`, `.config.json`), the server he runs.
 - **Not trusted**: every client connected to the presence server, every text typed by a visitor (chat, nickname), every site opened in a frame or a link of a zone.
 
 ## 4. Safeguards in place
@@ -36,9 +36,9 @@ A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an opt
 - **Declarative identity**: a browser's identifier is kept in `localStorage` (`glb2html_uid`); it is used to reserve a nickname, not to prove who someone is.
 - **Room key remembered in the visitor's browser** ("Forget the key" button in the Visits window): a shared computer is its user's responsibility.
 - **Without `wss://`**, positions and chat travel in clear text: the creator must publish the server behind TLS (`--cert` / `--key`, or a relay).
-- **Logs**: chat and nicknames appear in them: the creator informs their visitors and limits retention (personal data).
-- **Zone content**: the links, images, streams and models of a zone are what the creator puts there; the project does not check their content.
-- **Displayed content, copyable by nature**: everything the page shows (model, textures, sounds, images) is delivered to the visitor's browser, so it can be downloaded; no technical trick prevents it. The project only offers **brakes**: reduced textures (`--tex-size`, `--tex-quality`); a rights notice written in the GLB (`--copyright`, `asset.copyright` field): it follows the copied file and proves its origin, without preventing anything; the tiles mode (one file per piece of region, but the `X.tiles.json` index lists them all: a light brake, not a protection); and the creator's decision to publish only what they have the right to publish, with a licence visible on the page.
+- **Logs**: chat and nicknames appear in them: the creator informs his visitors and limits retention (personal data).
+- **Zone content**: the links, images, streams and models of a zone are what the creator puts there; the project does not check his content.
+- **Displayed content, copyable by nature**: everything the page shows (model, textures, sounds, images) is delivered to the visitor's browser, so it can be downloaded; no technical trick prevents it. The project only offers **brakes**: reduced textures (`--tex-size`, `--tex-quality`); a rights notice written in the GLB (`--copyright`, `asset.copyright` field): it follows the copied file and proves its origin, without preventing anything; the tiles mode (one file per piece of region, but the `X.tiles.json` index lists them all: a light brake, not a protection); and the creator's decision to publish only what he has the right to publish, with a licence visible on the page.
 
 ## 6. Rules not to break (for whoever changes the code)
 
@@ -71,7 +71,7 @@ Nothing prevents copying what the page displays (§ 5). The brakes below increas
 
 ### Refusing direct download of the `.glb` files (**untested** examples)
 
-The principle: the web server only sends a `.glb` if the request comes from a page of your site (`Referer` header). A visitor who opens the page normally is not bothered; someone who types the file's address in their browser gets "403". A browser that has opened your page can still save the file. **Try on a copy of your site before applying it**: a visitor whose browser or extension removes the `Referer` would be refused too.
+The principle: the web server only sends a `.glb` if the request comes from a page of your site (`Referer` header). A visitor who opens the page normally is not bothered; someone who types the file's address in his browser gets "403". A browser that has opened your page can still save the file. **Try on a copy of your site before applying it**: a visitor whose browser or extension removes the `Referer` would be refused too.
 
 nginx, in the `server` block of your site:
 

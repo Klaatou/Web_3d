@@ -4,8 +4,8 @@
 
 This document serves two people (the section "What the DJ mode can do" below is for everyone):
 
-- **the DJ**: the person who runs a region live (music, videos, lights, radios, microphones). They only need parts 1 to 3;
-- **the creator**: the only one who edits the region's JSON files, builds the playlists with the scripts and puts the content online. Parts 4 to 8 are their **memo**. They are only useful to the DJ if the DJ is also the creator.
+- **the DJ**: the person who runs a region live (music, videos, lights, radios, microphones). He only needs parts 1 to 3;
+- **the creator**: the only one who edits the region's JSON files, builds the playlists with the scripts and puts the content online. Parts 4 to 8 are his **memo**. They are only useful to the DJ if the DJ is also the creator.
 
 A "playlist" is not a zone type: it is a **music zone** (or a **video screen**) whose list is shared by all visitors.
 
@@ -19,18 +19,18 @@ The DJ mode controls the sound, the picture and the light of a region **for all 
 
 | Feature                 | What it gives                                                                                                                                                                                                                                                                | The DJ                                     |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| **Zone music**          | a list of sound files played in a loop within range of a zone; each visitor plays it on their own                                                                                                                                                                            | nothing to control                         |
+| **Zone music**          | a list of sound files played in a loop within range of a zone; each visitor plays it on his own                                                                                                                                                                            | nothing to control                         |
 | **Shared waiting list** | the same list, but **played at the same place for everyone**; it starts at the first visitor, or only when the DJ starts it                                                                                                                                                  | starts / stops                             |
 | **DJ live**             | a track or a list (a folder, or **a remote file at a fixed address** that the creator replaces) that **goes in front of** the waiting list, the radio, the video screens and the other music of its zone; played once, then the waiting list resumes where the clock puts it | starts, pauses, resumes, stops             |
 | **Automatic chaining**  | the control desk plays the files of a folder on the creator's PC one after another, without clicking, as a live                                                                                                                                                              | starts from the console                    |
 | **Radios**              | the streams of the radio zones                                                                                                                                                                                                                                               | **cuts / restores** the radio for everyone |
-| **Voice**               | the DJ mutes the audience microphones; when they speak in speaker mode, the music drops to 30 %                                                                                                                                                                              | mutes / unmutes the microphones            |
+| **Voice**               | the DJ mutes the audience microphones; when he speaks in speaker mode, the music drops to 30 %                                                                                                                                                                              | mutes / unmutes the microphones            |
 
 ### Picture
 
 | Feature           | What it gives                                                                                                                                                | The DJ             |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
-| **Video screen**  | a video file or a list (folder), played on a screen of the region, with or without sound; each visitor sees it on their own                                  | nothing to control |
+| **Video screen**  | a video file or a list (folder), played on a screen of the region, with or without sound; each visitor sees it on his own                                  | nothing to control |
 | **Shared screen** | the same list, **same picture at the same place for everyone**, chaining its videos by itself; it starts at the first visitor, or only when the DJ starts it | starts / stops     |
 
 ### Light
@@ -59,7 +59,7 @@ The DJ's own voice (the microphone) is handled separately, in the **Voice** wind
 
 ## 1. What to know before starting (DJ)
 
-- **The room key is the creator's business, not the DJ's.** The creator enters it (once, in the **Voice** window) and **appoints** the DJ. An appointed DJ controls everything **without a key**: do not give it to them, they do not need it.
+- **The room key is the creator's business, not the DJ's.** The creator enters it (once, in the **Voice** window) and **appoints** the DJ. An appointed DJ controls everything **without a key**: do not give it to him, he does not need it.
 - **The presence server is required**: the DJ's orders go through it. Without a connection, the buttons answer "No connection to the presence server".
 - **Everything you do is seen by all visitors of the room**: a light turned off is off for everyone, a video that is started starts at the same place for all.
 - The settings stay **in the server's memory** while it runs: if the server restarts, spotlights light up again, radios come back, lists stop.
@@ -75,7 +75,7 @@ At the top:
 | "No DJ", "DJ: NAME" or "DJ: me"      | everyone                                     | who is DJ right now            |
 | **Me DJ**                            | creator only                                 | you become DJ yourself         |
 | **Designate DJ** (next to a visitor) | creator only                                 | you appoint this visitor as DJ |
-| **End DJ**                           | creator, and the appointed DJ for themselves | no more DJ                     |
+| **End DJ**                           | creator, and the appointed DJ for himself | no more DJ                     |
 | room key field                       | creator only                                 | to fill in once                |
 
 So the appointed DJ sees neither the key field, nor "Me DJ", nor "Designate DJ": only "End DJ" and the commands below. The window takes the height of its content.
@@ -139,7 +139,7 @@ For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with *
 
 A region's zones are in `NAME.zones.json`, a list `[ ... ]`; each zone is written between braces. They are placed and exported with the viewer (`glb-viewer.html`); what follows is for reading or writing them by hand. Missing keys take their default value. More details: `REFERENCE_JSON.md`.
 
-### 5.1 Music: a folder, everyone on their own
+### 5.1 Music: a folder, everyone on his own
 
 ```json
 {
@@ -151,7 +151,7 @@ A region's zones are in `NAME.zones.json`, a list `[ ... ]`; each zone is writte
 }
 ```
 
-`music` is the **name of the subfolder** (next to the `.glb`) that contains the sounds **and** `playlist.json` (see 6). Without `sync`, each visitor plays the list **on their own**.
+`music` is the **name of the subfolder** (next to the `.glb`) that contains the sounds **and** `playlist.json` (see 6). Without `sync`, each visitor plays the list **on his own**.
 
 ### 5.2 Shared music: waiting list and live
 
@@ -184,7 +184,7 @@ Complete example: waiting list at the DJ's request, and a folder live:
   "music": "audio", "sync": "dj", "live": "dj" }
 ```
 
-Requirements: a reachable **presence server**, and **durations** in each `playlist.json` (otherwise the zone plays as before, each visitor on their own, with a message in the "Music" line). For a remote-file live, the file must be served over `https` if the page is.
+Requirements: a reachable **presence server**, and **durations** in each `playlist.json` (otherwise the zone plays as before, each visitor on his own, with a message in the "Music" line). For a remote-file live, the file must be served over `https` if the page is.
 
 List written directly in the zone (without `playlist.json`):
 
@@ -229,7 +229,7 @@ A list (folder with `playlist.json`):
 
 | Value               | Effect                                                                                      |
 | ------------------- | ------------------------------------------------------------------------------------------- |
-| absent              | each visitor sees their own playback                                                        |
+| absent              | each visitor sees his own playback                                                        |
 | `true` or `"first"` | the list starts at the first visitor in range, loops, same position for everyone            |
 | `"dj"`              | nothing plays before the DJ's **Start the video**; **Stop the video** stops it for everyone |
 
@@ -310,7 +310,7 @@ For a live made of several files: the zone is set to `"live": true`.
 cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADDRESS --room ROOM --zone scene --dir "C:\Music\live" --publish "C:\Sites\region\live" --url-base https://MY-SITE/region/live
 ```
 
-It copies each track into the site folder (under a name that alternates `dj-a` / `dj-b`), starts the live, waits for the end (minus `--overlap` seconds, 1 by default) and moves on to the next. Options: `--loop` (starts over), `--from N` (starts at track N), `--remplacer` (replaces the DJ's live instead of setting it aside), `--dry-run` (shows without copying or connecting). **Ctrl+C** stops. If the DJ had started their list, it comes back **paused** at the end: they click **Resume**.
+It copies each track into the site folder (under a name that alternates `dj-a` / `dj-b`), starts the live, waits for the end (minus `--overlap` seconds, 1 by default) and moves on to the next. Options: `--loop` (starts over), `--from N` (starts at track N), `--remplacer` (replaces the DJ's live instead of setting it aside), `--dry-run` (shows without copying or connecting). **Ctrl+C** stops. If the DJ had started his list, it comes back **paused** at the end: he clicks **Resume**.
 
 ### 7.2 The DJ window commands (1.15.45)
 

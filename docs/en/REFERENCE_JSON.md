@@ -146,7 +146,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `tileMaxTriangles` | whole number | `8000000` | triangles of tiles loaded at the same time, at most              | `--tile-max-triangles` |
 | `tileConcurrency`  | whole number | `4`       | tile downloads at the same time                                  | `--tile-concurrency`   |
 
-The light rendering settings chosen by a visitor (resolution, frames per second, overview only, antialiasing) are kept **by their browser**, not in this file: the page ignores `pixelScale`, `fpsMax`, `ovOnly` or `antialias` written here.
+The light rendering settings chosen by a visitor (resolution, frames per second, overview only, antialiasing) are kept **by his browser**, not in this file: the page ignores `pixelScale`, `fpsMax`, `ovOnly` or `antialias` written here.
 
 ## 11.4 `NOM.zones.json`: the zones
 
@@ -587,7 +587,7 @@ A **list** of regions (plain form), or, since v47, an **object** with a header: 
 
 | Header field | Type    | Default | What it does                                                                                                                                                 | Option |
 | ------------ | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| `showUrl`    | boolean | `false` | shows the address under each tile of the map page; the checkbox on the map page, once ticked or unticked by the visitor, wins (choice kept by their browser) | —      |
+| `showUrl`    | boolean | `false` | shows the address under each tile of the map page; the checkbox on the map page, once ticked or unticked by the visitor, wins (choice kept by his browser) | —      |
 | `credit`     | boolean | (absent: yes) | `false` removes the "Made with Web_3d" icon from the hosted `carte.html` (§ 7.62); standalone map: `--map-page` with `--no-credit` | —      |
 | `regions`    | list    | —       | the region cards (next table)                                                                                                                                | —      |
 
@@ -685,7 +685,7 @@ The server writes them itself; edit them by hand only with the server stopped. "
 | Field    | Type   | What it contains                                                                                                 |
 | -------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
 | `key`    | text   | fingerprint of the banned browser's key (empty for a visitor without a key)                                      |
-| `ip`     | text   | fingerprint of their IP address                                                                                  |
+| `ip`     | text   | fingerprint of his IP address                                                                                  |
 | `until`  | number | end of the ban in seconds since 1970; `0` = permanent. A finished ban is removed from the file at the next check |
 | `name`   | text   | nickname at the time of the ban                                                                                  |
 | `reason` | text   | reason given                                                                                                     |
@@ -731,11 +731,11 @@ Visits older than `--visits-days` days (365 by default) are removed at startup a
 | Field        | Type          | What it contains                                                                                                                                   |
 | ------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`         | text          | unique identifier: letters, digits, `-` and `_`, 32 at most                                                                                        |
-| `prefix`     | text          | prefix of their rooms, without a dot; absent = `id`; `""` = the host, who keeps every room that belongs to no creator (a single entry)             |
-| `origins`    | list of texts | origins of their pages (`https://alice.example`, `null` for a page opened from the disk and for the viewer, written in quotes; without quotes it is ignored with a warning); an origin belongs to one creator only |
-| `maxWalkers` | integer       | walkers at most over all their rooms; `0` or absent = only the general limits                                                                      |
-| `maxRooms`   | integer       | rooms open at the same time at most; `0` or absent = no limit of their own                                                                         |
-| `off`        | boolean       | `true`: suspended, their new connections are refused                                                                                               |
+| `prefix`     | text          | prefix of his rooms, without a dot; absent = `id`; `""` = the host, who keeps every room that belongs to no creator (a single entry)             |
+| `origins`    | list of texts | origins of his pages (`https://alice.example`, `null` for a page opened from the disk and for the viewer, written in quotes; without quotes it is ignored with a warning); an origin belongs to one creator only |
+| `maxWalkers` | integer       | walkers at most over all his rooms; `0` or absent = only the general limits                                                                      |
+| `maxRooms`   | integer       | rooms open at the same time at most; `0` or absent = no limit of his own                                                                         |
+| `off`        | boolean       | `true`: suspended, his new connections are refused                                                                                               |
 | `note`       | text          | free note of the host, ignored by the server                                                                                                       |
 
 ## 11.11 English names since v43

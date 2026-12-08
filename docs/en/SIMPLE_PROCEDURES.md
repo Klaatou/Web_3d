@@ -134,7 +134,7 @@ Full installation of the VM: `PROCEDURES.md` § 11.
 
 ## 9. Host a creator on my presence server
 
-What I send them (message to copy):
+What I send him (message to copy):
 
 ```text
 To connect your region to my presence server (positions, chat), send me:
@@ -148,11 +148,11 @@ If presence is refused, the page says why (creators note, § 5).
 What I do next:
 
 - On the VM, open my copy of `presence_creators.json` and add the creator's entry (model: `docs/samples/presence_creators.sample.json`), for example `{"id": "alice", "origins": ["https://alice.example"]}`. No restart: the file is re-read within 2 seconds at most.
-- In the console (§ 8), type `creators`: it lists the creator, their origins and their state.
-- Send them the `wss://` address of my server, their prefix (`alice.`) and the creators note (`CREATEURS.md`, in English `CREATORS.md`).
-- Optional: `visits-key alice.NOM` gives the key of their visits log, to send with the address of their page followed by `#visits`.
+- In the console (§ 8), type `creators`: it lists the creator, his origins and his state.
+- Send him the `wss://` address of my server, his prefix (`alice.`) and the creators note (`CREATEURS.md`, in English `CREATORS.md`).
+- Optional: `visits-key alice.NOM` gives the key of his visits log, to send with the address of his page followed by `#visits`.
 
-If their region is not yet in a web page: send them `GUIDE.md`.
+If his region is not yet in a web page: send him `GUIDE.md`.
 
 ## 10. Update a package that is already published
 
@@ -272,7 +272,7 @@ Radio, music and video never speak together: in Settings, the "Zone radio", "Zon
 2. **Start.** Open the page. Creator: type the room key once in the **Voice** window (the browser keeps it): the **DJ** button of the bar shows up. Open the **DJ** window, **"Live playlist (DJ)"** section: optionally the remote file address, then **Start** (another visitor whom you **designated DJ** in that window starts without a key). Every visitor of the zone moves to your live, same position for all; **Pause** lets you talk (or **Resume**); when you talk in speaker mode, the music drops to 30%.
 3. **Stop.** **Stop**, or the live ends by itself at the end of the list: the waiting list resumes where it is, as if nothing had happened.
 
-**Chaining tracks without clicking (control desk).** For a live made of several files in a folder on your PC: set the zone to `"live": true`, open a console, and run `python regie.py --server ws://ADRESSE --room SALON --zone ID --dir "DOSSIER_DES_MORCEAUX" --publish "DOSSIER_DU_SITE\live" --url-base https://MON-SITE/region/live` (the room key is asked for). It copies each track into the site folder, starts the live and moves on to the next one by itself; **Ctrl+C** stops it. If the DJ had already started their list, it comes back at the end **in pause** where it was (they click Resume). Dry run: add `--dry-run`. Details: `MANUAL.md` § 5.20, "Control desk". **Without tracks** (1.15.45): the same control desk sends the orders of the DJ window (spotlights, radios, lists, live, microphones): `python regie.py --server ws://ADRESSE --room SALON --cmd "light projo1 off"` (or `--scenario FICHIER`, `--interactif`).
+**Chaining tracks without clicking (control desk).** For a live made of several files in a folder on your PC: set the zone to `"live": true`, open a console, and run `python regie.py --server ws://ADRESSE --room SALON --zone ID --dir "DOSSIER_DES_MORCEAUX" --publish "DOSSIER_DU_SITE\live" --url-base https://MON-SITE/region/live` (the room key is asked for). It copies each track into the site folder, starts the live and moves on to the next one by itself; **Ctrl+C** stops it. If the DJ had already started his list, it comes back at the end **in pause** where it was (he clicks Resume). Dry run: add `--dry-run`. Details: `MANUAL.md` § 5.20, "Control desk". **Without tracks** (1.15.45): the same control desk sends the orders of the DJ window (spotlights, radios, lists, live, microphones): `python regie.py --server ws://ADRESSE --room SALON --cmd "light projo1 off"` (or `--scenario FICHIER`, `--interactif`).
 
 Nothing plays or "file length unreadable"? `MANUAL.md` § 5.20, "It does not play?" and "Live from a remote file".
 

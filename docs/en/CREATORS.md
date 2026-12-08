@@ -44,7 +44,7 @@ The page shows "presence refused:" followed by the reason, and does not retry: r
 
 ## 6. Visit log
 
-The host can give you a key for your room (`visits-key alice.galerie` in their console). You then open your page's address followed by `#visits`, from any device, and type the key: visits per day, durations, CSV export. The same key serves moderation, speaker mode and the DJ of your region: typed once, your browser remembers it for that room. The log never contains an IP address. Details: manual § 10.
+The host can give you a key for your room (`visits-key alice.galerie` in his console). You then open your page's address followed by `#visits`, from any device, and type the key: visits per day, durations, CSV export. The same key serves moderation, speaker mode and the DJ of your region: typed once, your browser remembers it for that room. The log never contains an IP address. Details: manual § 10.
 
 ## 7. What the server records
 
@@ -67,4 +67,4 @@ IP addresses, nicknames and messages are personal data: plan to inform your visi
 ## 9. Tried, not tried
 
 - **Tried** (29/10/2026): a page hosted on `https://NOMDUSITE.github.io`, its origin declared in the creators file of Klaatou's server, `wss://` provided by Tailscale Funnel (procedures § 11); an outside visitor walked there.
-- **Not tried**: an outside creator's page on their own domain, Windows, Edge.
+- **Not tried**: an outside creator's page on his own domain, Windows, Edge.

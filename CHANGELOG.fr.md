@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.51 - règle 30 : « he », jamais « they », pour une personne dans les textes anglais
+- Les « they / them / their / themselves » qui désignent une personne au singulier (DJ, créateur, visiteur, orateur, hôte, propriétaire, marcheur) deviennent « he / him / his / himself », verbe accordé (« he clicks », « he puts »), dans `CHANGELOG.md`, `README.md` et `docs/en/` (manuel, tutoriel du DJ, procédures, référence JSON, historique, guide, aperçu, créateurs, modèle de menaces).
+- `src/i18n/en.json` : `page.vc.pv.tip`, `page.vc.pv.btn.tip`, `page.vc.sp.give.tip`, `viewer.zf.audio.sync.none`, `py.presence.commandes_tape_les_ici_puis_entree`, la ligne du propriétaire, `py.presence.spk.spectator`, `page.mp.ignore.tip` et deux autres. `dist/` à refaire par la construction.
+- Laissés tels quels : « they / them / their » qui désignent des choses (zones, fichiers, durées, touches) ou plusieurs personnes (« the other visitors … they see »).
+
 ### 08/12/2026 : 1.15.50 - documents du DJ, des écrans communs et de la régie relus contre le code
 - `docs/fr/MANUEL.md` § 5.20 : « Qui est le DJ » dit le DJ désigné (un par salon, désigné par le créateur, sans clé pour lancer, éteindre, couper) ; la durée absente d'un live n'est plus présentée comme « fin au bout de 12 h » mais comme « les visiteurs ne l'entendront pas » ; nouvelle entrée « La fenêtre DJ » (bouton DJ de la barre, Moi DJ, Désigner DJ, Fin DJ, muet du public, Projecteurs, Radios, limites de 64) ; nouvelle entrée « Régie : des commandes sans morceaux » (`--cmd`, `--scenario`, `--interactif`, commandes `light`, `radio`, `perm`, `live`, `mute`, `wait`) ; boutons « Lancer la vidéo » et « Arrêter la vidéo ».
 - `docs/fr/MANUEL.md` § 5.21 : écran commun (`sync` `true` / `"first"` / `"dj"`), durées nécessaires, pas de pause ni de changement de piste au clic, recalage à 1,2 s.
