@@ -267,7 +267,7 @@ html[data-lang="fr"] tr[data-l="fr"],html[data-lang="en"] tr[data-l="en"]{displa
 <li>Serve the gallery with <code>python -m http.server</code> run in the <code>site</code> folder (not with the <code>.bat</code> launcher, which is only for your own computer).</li>
 <li>Give your visitors <code>http://ADDRESS:8000/</code>. For people on your own network, ADDRESS is your PC's IP address (the <code>ipconfig</code> command). For visitors on the Internet, it is your public IP address or a domain name, <b>after opening ports 8000 and 8765</b> on your router towards your PC.</li>
 </ol>
-<p>A visitor appears in the presence when they start walking (<b>P</b> or <b>F</b> key): before that, the page says “offline”.</p>
+<p>A visitor appears in the presence when he starts walking (<b>P</b> or <b>F</b> key): before that, the page says “offline”.</p>
 <p><b>For the Internet, be careful</b>: this exposes your computer. It must stay on, and your IP address may change. If your gallery is on an https host, the presence must be <code>wss://</code>, with a certificate: see <code>docs/en/PROCEDURES.md</code> § 6 in the Web_3d repository.</p>
 <div class="note"><b>Personal data.</b> Visitors' nicknames, chat messages and IP addresses are personal data: tell your visitors. The retention settings (the server's <code>--log-days</code>, <code>--log-ip</code>, <code>--history-days</code> options) are described in <code>docs/en/MANUAL.md</code> § 18.6, 18.7 and 22.6 and in <code>docs/en/PROCEDURES.md</code> § 6. The server writes its files (reserved nicknames, bans, and logs if you ask for them) in the <code>presence</code> folder: never copy them into <code>site</code>.</div>
 
@@ -298,7 +298,7 @@ html[data-lang="fr"] tr[data-l="fr"],html[data-lang="en"] tr[data-l="en"]{displa
 <li><code>site\vignette.jpg</code>: the tile's image. Replace it with a capture of your region: <strong>square, 320 x 320 pixels</strong>, JPEG, a few tens of KB. The viewer can make one (section "World map", button "Capture the thumbnail").</li>
 </ul>
 <p>The renaming script (section 7) keeps this map up to date. What follows is about a map <strong>shared by several creators</strong>, kept by someone else.</p>
-<p>A <strong>world map</strong> is a page (<code>carte.html</code>) that shows several regions as clickable tiles. If someone keeps a map shared by several creators, here is what to send them so that your gallery appears on it:</p>
+<p>A <strong>world map</strong> is a page (<code>carte.html</code>) that shows several regions as clickable tiles. If someone keeps a map shared by several creators, here is what to send him so that your gallery appears on it:</p>
 <table>
 <thead>
 <tr>

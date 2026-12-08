@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.53 - règle 30 : « he », jamais « they », pour une personne (pages des paquets)
+- `paquets/region-simple/site/readme.html`, `paquets/salle-concert/site/readme.html` et `paquets/galerie-photos/site/galerie.html` : « when they start walking » devient « when he starts walking » (le visiteur) et « what to send them » devient « what to send him » (celui qui tient une carte partagée), soit 6 passages.
+- `CHANGELOG.fr.md` : la citation anglaise de l'entrée sur les messages privés dit « his name … to write to him » (comme `CHANGELOG.md`).
+- Laissés tels quels : « they / them » qui désignent des choses (fichiers, zones, matériaux, radios, touches) ou plusieurs personnes (« what your visitors see when they click »).
+- `dist/` à refaire par la construction (le numéro de version change).
+
 ### 08/12/2026 : 1.15.52 - fenêtre Voix sans voix : un champ pour saisir la clé du salon
 - `src/template.html` (`vDraw`) : quand la voix n'est pas disponible (page en http, ou pas en promenade), la fenêtre Voix n'offrait aucun endroit pour saisir la clé : `djSection` (1.15.40) n'affiche le champ que si une clé est déjà mémorisée, donc le créateur ne pouvait pas faire apparaître le bouton DJ depuis cette fenêtre (seules les fenêtres Visites et Modération la mémorisaient).
 - Le champ « Clé du salon » est maintenant affiché dans la fenêtre Voix tant qu'aucune clé n'est mémorisée, s'il y a un live, un projecteur ou une radio et que l'utilisateur n'est pas le DJ désigné ; la clé saisie fait apparaître le bouton DJ. Avec la voix, rien ne change (le champ du mode orateur existait déjà).
@@ -1409,7 +1415,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
   >
   > **4. Private messages**
   >
-  > - Click a visitor's avatar, or their name in the chat, to write to them, or type `/dm name message` (`/mp` and `/pm` work too). Each conversation has its own window: you can move it, shrink it or close it without losing the text, and a new message makes it blink. Buttons Ignore and Save the chat. Hosts can turn private messages off.
+  > - Click a visitor's avatar, or his name in the chat, to write to him, or type `/dm name message` (`/mp` and `/pm` work too). Each conversation has its own window: you can move it, shrink it or close it without losing the text, and a new message makes it blink. Buttons Ignore and Save the chat. Hosts can turn private messages off.
   >
   > **5. Zones**
   >

@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.53 - rule 30: "he", never "they", for a person (package pages)
+- `paquets/region-simple/site/readme.html`, `paquets/salle-concert/site/readme.html` and `paquets/galerie-photos/site/galerie.html`: "when they start walking" becomes "when he starts walking" (the visitor) and "what to send them" becomes "what to send him" (whoever keeps a shared map), 6 passages in all.
+- `CHANGELOG.fr.md`: the English quotation in the private messages entry reads "his name ... to write to him" (as in `CHANGELOG.md`).
+- Left alone: "they / them" that mean things (files, zones, materials, radios, keys) or several people ("what your visitors see when they click").
+- `dist/` to be rebuilt (the version number changes).
+
 ### 08/12/2026: 1.15.52 - Voice window without voice: a field to enter the room key
 - `src/template.html` (`vDraw`): when voice is not available (page over http, or not walking), the Voice window offered no place to enter the key: `djSection` (1.15.40) only shows the field when a key is already remembered, so the creator could not make the DJ button appear from this window (only the Visits and Moderation windows remembered it).
 - The "Room key" field is now shown in the Voice window as long as no key is remembered, when there is a live, a spotlight or a radio and the user is not the appointed DJ; the key entered makes the DJ button appear. With voice, nothing changes (the speaker mode field already existed).

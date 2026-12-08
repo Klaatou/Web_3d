@@ -503,7 +503,7 @@ html[data-lang="fr"] tr[data-l="fr"],html[data-lang="en"] tr[data-l="en"]{displa
 <li>Serve the region with <code>python -m http.server</code> run in the <code>site</code> folder (not with <code>lancer-concert.bat</code>, which is only for your own computer).</li>
 <li>Give your visitors <code>http://ADDRESS:8000/</code>. For people on your own network, ADDRESS is your PC's IP address (the <code>ipconfig</code> command). For visitors on the Internet, it is your public IP address or a domain name, <strong>after opening ports 8000 and 8765</strong> on your router towards your PC.</li>
 </ol>
-<p>A visitor appears in the presence when they start walking (P or F key). <strong>For the Internet, be careful</strong>: this exposes your computer, which must stay on, and your IP address may change. If the region is on an https host, the presence must be <code>wss://</code>, with a certificate: <code>docs/en/PROCEDURES.md</code> § 6.</p>
+<p>A visitor appears in the presence when he starts walking (P or F key). <strong>For the Internet, be careful</strong>: this exposes your computer, which must stay on, and your IP address may change. If the region is on an https host, the presence must be <code>wss://</code>, with a certificate: <code>docs/en/PROCEDURES.md</code> § 6.</p>
 <p><strong>Personal data.</strong> Visitors' nicknames, chat messages and IP addresses are personal data: tell your visitors. Retention settings: the server's <code>--log-days</code>, <code>--log-ip</code>, <code>--history-days</code> options (<code>docs/en/MANUAL.md</code> § 18.6, 18.7 and 22.6, <code>docs/en/PROCEDURES.md</code> § 6). The server writes its files in the <code>presence</code> folder: never copy them into <code>site</code>.</p>
 <h2>5. When it does not work</h2>
 <ul>
@@ -783,7 +783,7 @@ html[data-lang="fr"] tr[data-l="fr"],html[data-lang="en"] tr[data-l="en"]{displa
 <li><code>site\vignette.jpg</code>: the tile's image. Replace it with a capture of your region: <strong>square, 320 x 320 pixels</strong>, JPEG, a few tens of KB. The viewer can make one (section "World map", button "Capture the thumbnail").</li>
 </ul>
 <p>The renaming script (section 9) keeps this map up to date. What follows is about a map <strong>shared by several creators</strong>, kept by someone else.</p>
-<p>A <strong>world map</strong> is a page (<code>carte.html</code>) that shows several regions as clickable tiles. If someone keeps a map shared by several creators, here is what to send them so that your region appears on it:</p>
+<p>A <strong>world map</strong> is a page (<code>carte.html</code>) that shows several regions as clickable tiles. If someone keeps a map shared by several creators, here is what to send him so that your region appears on it:</p>
 <table>
 <thead>
 <tr>
