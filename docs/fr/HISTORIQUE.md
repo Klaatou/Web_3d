@@ -506,6 +506,24 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 08/12/2026 |            | 1.15.48 | Lot 1.15.48 : relecture des textes du tutoriel du DJ contre le code. |
 | 08/12/2026 |            | 1.15.49 | Lot 1.15.49 : le viewer prévient quand une durée n'a pas pu être mesurée ; textes des options de listes. |
 | 08/12/2026 |            | 1.15.50 | Lot 1.15.50 : documents du DJ, des écrans communs et de la régie relus contre le code (manuel, référence JSON, procédures, historiques). |
+| 08/12/2026 |            | 1.15.51 | Lot 1.15.51 : règle 30 : « he », jamais « they », pour une personne dans les textes anglais |
+| 08/12/2026 |            | 1.15.52 | Lot 1.15.52 : fenêtre Voix sans voix : un champ pour saisir la clé du salon |
+| 08/12/2026 |            | 1.15.53 | Lot 1.15.53 : règle 30 : « he », jamais « they », pour une personne (pages des paquets) |
+| 08/12/2026 |            | 1.15.54 | Lot 1.15.54 : traductions des textes du DJ (it, de, es) et corrections |
+| 08/12/2026 |            | 1.15.55 | Lot 1.15.55 : tutoriel du DJ : le code anglais redevient celui du français |
+| 08/12/2026 |            | 1.15.56 | Lot 1.15.56 : relecture : `docs/fr/INDEX.md` et les entrées anglaises du CHANGELOG des lots du DJ |
+| 08/12/2026 |            | 1.15.57 | Lot 1.15.57 : relecture : `README.fr.md` et `README.md` contre le code |
+| 08/12/2026 |            | 1.15.58 | Lot 1.15.58 : relecture : manuel § 5.25 et § 7.70 contre le code |
+| 08/12/2026 |            | 1.15.59 | Lot 1.15.59 : relecture : `readme.html` des paquets contre le code |
+| 08/12/2026 |            | 1.15.60 | Lot 1.15.60 : relecture : la haute résolution est « au moins » quatre fois plus lourde |
+| 08/12/2026 |            | 1.15.61 | Lot 1.15.61 : relecture : durée d'un ban depuis la page |
+| 08/12/2026 |            | 1.15.62 | Lot 1.15.62 : relecture : le message « zone vide » cite aussi `light` |
+| 08/12/2026 |            | 1.15.63 | Lot 1.15.63 : relecture : le muet du public demande un orateur ou un DJ |
+| 08/12/2026 |            | 1.15.64 | Lot 1.15.64 : relecture : `REFERENCE_JSON.md`, un projecteur n'a ni rayon, ni nom, ni cône |
+| 08/12/2026 |            | 1.15.65 | Lot 1.15.65 : le seuil de transparence des feuillages est limité à 0..0,5 |
+| 08/12/2026 |            | 1.15.66 | Lot 1.15.66 : relecture : limites de `regions.json`, nombre de tests, trois zips, vue d'ensemble, numéros de lignes périmés |
+| 08/12/2026 |            | 1.15.67 | Lot 1.15.67 : relecture : renvois erronés vers les procédures |
+| 08/12/2026 |            | 1.15.68 | Lot 1.15.68 : relecture : l'historique est complété des lots 1.15.51 à 1.15.67 |
 
 ## Commandes utiles
 

@@ -355,7 +355,7 @@ Open a page from a phone on 4G (not from your network, and with Tailscale switch
 - The existing limits stay active: `--max-per-ip` (10), `--max-per-room` (50), `--chat-burst`, messages of 4,096 bytes at most.
 - Hiding the IP protects the machine, not the service: abuse (messages, nicknames) is handled by moderation (section 6, step 5). Run as a plain system service, the server has no keyboard: the solution that was tried (a `tmux` session started by systemd) is described above.
 - The relay (Tailscale, Cloudflare) sees the decrypted traffic. Messages and addresses remain personal data: inform the visitors.
-- Always restart the server after `python build.py` (section 6, step 6).
+- Always restart the server after `python build.py` (section 6, step 8).
 
 ## 12. Building the ready-to-use packages (zips)
 

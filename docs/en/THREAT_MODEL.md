@@ -22,9 +22,9 @@ A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an opt
 
 ## 4. Safeguards in place
 
-- **Third-party content frames**: a `frame` zone only opens `https:` addresses (or `http:` if the page itself is not on `https:`), **never the same origin as the page** (`src/template.html`, `frameSrc`, lines 522 to 526); the `iframe` carries a `sandbox` attribute (line 543).
-- **Text from others**: placed as text nodes, never through `innerHTML` (chat, `src/template.html` around line 2695); where an `innerHTML` is used with data, the data goes through `esc()` (line 699).
-- **Presence server**: message size limited to 4096 bytes (`max_size`, `src/presence_server.py:2081`); limits per room, per IP address and in total (`--max-per-room`, `--max-per-ip`, `--max-total`); chat rate bounded (`--chat-gap`, `--chat-burst`); accepted origins can be restricted (`--origins`, `--creators`).
+- **Third-party content frames**: a `frame` zone only opens `https:` addresses (or `http:` if the page itself is not on `https:`), **never the same origin as the page** (`src/template.html`, `frameSrc`, lines 544 to 548); the `iframe` carries a `sandbox` attribute (line 565).
+- **Text from others**: placed as text nodes, never through `innerHTML` (chat, `src/template.html` around line 2360); where an `innerHTML` is used with data, the data goes through `esc()` (line 721).
+- **Presence server**: message size limited to 4096 bytes (`max_size`, `src/presence_server.py:2512`); limits per room, per IP address and in total (`--max-per-room`, `--max-per-ip`, `--max-total`); chat rate bounded (`--chat-gap`, `--chat-burst`); accepted origins can be restricted (`--origins`, `--creators`).
 - **Keys**: compared without timing leaks (`hmac.compare_digest`); refused key attempts are limited to 5 per minute per IP address (visits and map keys); a key given in the `#key=` fragment of the address is removed from the address after reading.
 - **Keys file in clear** (`--visits-keys-note` option, 1.14.32): off by default. When on, it holds the room keys in clear (the server itself only keeps their fingerprint): readable by its owner only, out of the repository and out of shared backups, name and place chosen by the host; whoever reads it can moderate, give the floor and launch the DJ of the rooms concerned.
 - **Logs**: IP addresses are masked by default (`--log-ip hash`); retention is adjustable (`--log-days`).

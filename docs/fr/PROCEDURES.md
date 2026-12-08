@@ -355,7 +355,7 @@ Ouvre une page depuis un téléphone en 4G (pas depuis ton réseau, et avec Tail
 - Les limites existantes restent actives : `--max-per-ip` (10), `--max-per-room` (50), `--chat-burst`, message de 4 096 octets au plus.
 - Cacher l'IP protège la machine, pas le service : un abus (messages, pseudos) se traite par la modération (section 6, étape 5). Lancé comme simple service système, le serveur n'a pas de clavier : la solution essayée (une session `tmux` lancée par systemd) est décrite plus haut.
 - Le relais (Tailscale, Cloudflare) voit le trafic déchiffré. Les messages et les adresses restent des données personnelles : informe les visiteurs.
-- Relance toujours le serveur après `python build.py` (section 6, étape 6).
+- Relance toujours le serveur après `python build.py` (section 6, étape 8).
 
 ## 12. Fabriquer les paquets prêts à l'emploi (zips)
 

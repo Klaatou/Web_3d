@@ -1,6 +1,6 @@
 # Web 3d: overview on one page
 
-*State on 07/12/2026, version 1.15.32 (last release: 1.15.0, on 05/12/2026).*
+*State on 08/12/2026, version 1.15.66 (last release: 1.15.0, on 05/12/2026).*
 
 An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around in, with nothing to install. Repository: `github.com/Klaatou/Web_3d` (MIT licence). This page says where things stand; the detail is in the manual, the technical state in `REPRISE.md`.
 
@@ -36,10 +36,9 @@ An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around 
 
 1. **Domain name**: for the presentation site and for a stable name for the presence server.
 2. **Presentation page**: clickable GIF leading to the demo, a button to try it, contact, removal procedure, legal notices.
-3. **Option to remove the "Made with Web_3d" icon** (key `credit`): to be decided in a few weeks.
-4. **Ideas**: remaining media zones (page iframe inside the scene, apart from the floating window; done: music, radio and audio zones, video on a screen, `video` zone, and the link in a floating window, `frame` key), pictures in a tiled region, GLB insertion, guest book (optional, can be external); extract each building of a large OAR into a separate GLB to recompose regions (done: `extraire_batiments.py`, the composition is done in Blender); mega-region (study in `docs/fr/ETUDE_MEGAREGION.md`, in French, nothing coded); animated PNG and WebP.
+3. **Ideas**: remaining media zones (page iframe inside the scene, apart from the floating window; done: music, radio and audio zones, video on a screen, `video` zone, and the link in a floating window, `frame` key), pictures in a tiled region, GLB insertion, guest book (optional, can be external); extract each building of a large OAR into a separate GLB to recompose regions (done: `extraire_batiments.py`, the composition is done in Blender); mega-region (study in `docs/fr/ETUDE_MEGAREGION.md`, in French, nothing coded); animated PNG and WebP.
 
-5. **Freeze moved objects**: the owner freezes / saves a displacement, so the object stays where it was dropped at the next visit. Not coded yet.
+4. **Freeze moved objects**: the owner freezes / saves a displacement, so the object stays where it was dropped at the next visit. Not coded yet.
 
 ## 4. Where to read what
 

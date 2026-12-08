@@ -9,12 +9,12 @@ Une **méga-région** : une page unique où le visiteur marche d'une région à 
 ## 2. Ce que le code fait aujourd'hui (vérifié)
 
 - Les tuiles (`glb2tiles.py`) sont décrites par un index `X.tiles.json` (liste de `file`, `min`, `max`) ; le champ `tiles` de la configuration désigne cet index.
-- **Tout est relatif à la page** : `safeRel` (`src/core.js:537`) refuse un chemin qui commence par `/` ou `\`, contient `:`, `?`, `#`, un caractère de contrôle, un segment vide ou `..`. Il s'applique à l'index (`core.js:840`), à chaque tuile (`core.js:859`) et à la vue d'ensemble (`core.js:886`). Message : « adresse de tuiles refusée » (manuel : le champ `tiles` doit être un chemin relatif simple).
+- **Tout est relatif à la page** : `safeRel` (`src/core.js:772`) refuse un chemin qui commence par `/` ou `\`, contient `:`, `?`, `#`, un caractère de contrôle, un segment vide ou `..`. Il s'applique à l'index (`core.js:1078`), à chaque tuile (`core.js:1097`) et à la vue d'ensemble (`core.js:1124`). Message : « adresse de tuiles refusée » (manuel : le champ `tiles` doit être un chemin relatif simple).
 - La source des fichiers est `urlSource()` : adresses http relatives à la page.
-- **Précédent** : le dossier de la bibliothèque 3D peut déjà être une adresse complète (`lib_url`, `gen_tpl.py:926`). L'idée d'adresse externe n'est donc pas étrangère au projet.
+- **Précédent** : le dossier de la bibliothèque 3D peut déjà être une adresse complète (`lib_url`, `gen_tpl.py:1832`). L'idée d'adresse externe n'est donc pas étrangère au projet.
 - Plafonds existants : `--tile-radius` (150 m), `--tile-margin`, `--tile-max-mb` (200 Mo chargés en même temps), `--tile-max-triangles` (8 millions). Ils limitent le total chargé en même temps, pas la taille d'un fichier isolé.
 - **Aucune politique CSP** dans la page (vérifié).
-- Décodeurs Draco et meshopt toujours présents dans la coquille (`gen_tpl.py:903-904`).
+- Décodeurs Draco et meshopt toujours présents dans la coquille (`gen_tpl.py:1832-1834`).
 - La carte des mondes connaît déjà les régions par leurs coordonnées de grille OpenSim (`x`, `y`, `REFERENCE_JSON.md` § 11.6) et accepte une adresse complète par région.
 
 ## 3. Risques, et leurs parades

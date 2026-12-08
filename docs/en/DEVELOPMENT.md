@@ -40,7 +40,7 @@ One test at a time, never several at once:
 python .\tests\NOM.py
 ```
 
-The full suite has more than 70 files and takes long. Already failing in the sandbox and in cloud sessions: `doc_options`, `image_dossier`, `marque`.
+The full suite has more than 170 files and takes long. Already failing in the sandbox and in cloud sessions: `doc_options`, `image_dossier`, `marque`.
 
 To run it in one go: `python .\tests\tout.py`. It runs each test one after the other, flags those that fail (return code, `[ECHEC]` line, timeout, suspicious error trace) and summarises everything; the full outputs are in `tests_logs\` (folder ignored by git). Options: `--liste`, `--seulement REGEX`, `--sauf REGEX`, `--reprendre` (skips the tests that passed last time), `--arreter`, `--delai N`. It sets `PYTHONUTF8=1` and `PYTHONIOENCODING=utf-8`: the suite assumes a UTF-8 environment (nine more tests fail without it, run of 12/11/2026). For one test on Windows: `$env:PYTHONUTF8="1"; python .\tests\NOM.py`.
 
@@ -58,7 +58,7 @@ Klaatou's decision. A delivery sets `VERSION` to the version number (minor + 1 i
 python .\fabriquer_paquets.py; git tag vX.Y.Z; git push origin vX.Y.Z
 ```
 
-Then, on GitHub, create the release of the tag `vX.Y.Z` with the two zips of the `paquets-zip\` folder attached.
+Then, on GitHub, create the release of the tag `vX.Y.Z` with the three zips of the `paquets-zip\` folder attached.
 
 ## 6. README images
 

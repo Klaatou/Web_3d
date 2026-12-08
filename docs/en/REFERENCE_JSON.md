@@ -595,13 +595,13 @@ A **list** of regions (plain form), or, since v47, an **object** with a header: 
 
 | Field      | Type         | Default             | What it does                                                                           | Option           |
 | ---------- | ------------ | ------------------- | -------------------------------------------------------------------------------------- | ---------------- |
-| `id`       | text         | taken from the name | short identifier, unique in the map                                                    | —                |
+| `id`       | text         | taken from the name | short identifier, unique in the map (lowercase letters, digits, `-` and `_`, 40 characters at most)                                                    | —                |
 | `name`     | text         | —                   | name shown, 60 characters at most                                                      | `--region-name`  |
-| `url`      | text         | —                   | address of the page: complete (`https://...`) or relative (`index.html?region=Region`) | `--region-url`   |
-| `x`, `y`   | whole number | `0`                 | place on the grid, as in OpenSim (x towards the east, y towards the north)             | `--region-xy`    |
-| `spawn`    | text         | `""`                | arrival used when coming from the map (empty = `default`)                              | `--region-spawn` |
-| `presence` | text         | `""`                | presence server of this region, if it is not the page's (to count the visitors)        | —                |
-| `room`     | text         | `""`                | presence room of this region                                                           | `--room`         |
+| `url`      | text         | —                   | address of the page: complete (`https://...`) or relative (`index.html?region=Region`), 600 characters at most; `http://` also works, no other scheme (`javascript:`, `data:`...) | `--region-url`   |
+| `x`, `y`   | whole number | `0`                 | place on the grid, as in OpenSim (x towards the east, y towards the north); between -1,000,000 and 1,000,000             | `--region-xy`    |
+| `spawn`    | text         | `""`                | arrival used when coming from the map (empty = `default`); same form as a zone `id`, 40 characters at most                              | `--region-spawn` |
+| `presence` | text         | `""`                | presence server of this region, if it is not the page's (to count the visitors); must start with `ws://` or `wss://` (300 characters at most), otherwise it is ignored        | —                |
+| `room`     | text         | `""`                | presence room of this region; letters, digits, `_`, `.`, `-` and spaces, 64 characters at most (other characters are removed)                                                           | `--room`         |
 | `thumb`    | text         | `""`                | thumbnail: embedded image (`data:image/...`) or address of an image                    | `--thumb`        |
 
 ## 11.7 `NOM.tiles.json`: the tile index

@@ -506,6 +506,24 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 08/12/2026 |            | 1.15.48 | Lot 1.15.48 : DJ tutorial texts checked against the code. |
 | 08/12/2026 |            | 1.15.49 | Lot 1.15.49 : the viewer warns when a duration could not be measured; texts of the list options. |
 | 08/12/2026 |            | 1.15.50 | Lot 1.15.50 : DJ, shared screens and control desk documents checked against the code (manual, JSON reference, procedures, histories). |
+| 08/12/2026 |            | 1.15.51 | Lot 1.15.51 : rule 30: "he", never "they", for a person in the English texts |
+| 08/12/2026 |            | 1.15.52 | Lot 1.15.52 : Voice window without voice: a field to enter the room key |
+| 08/12/2026 |            | 1.15.53 | Lot 1.15.53 : rule 30: "he", never "they", for a person (package pages) |
+| 08/12/2026 |            | 1.15.54 | Lot 1.15.54 : DJ text translations (it, de, es) and fixes |
+| 08/12/2026 |            | 1.15.55 | Lot 1.15.55 : DJ tutorial: the English code is the French code again |
+| 08/12/2026 |            | 1.15.56 | Lot 1.15.56 : proofreading: `docs/fr/INDEX.md` and the English CHANGELOG entries of the DJ lots |
+| 08/12/2026 |            | 1.15.57 | Lot 1.15.57 : proofreading: `README.fr.md` and `README.md` against the code |
+| 08/12/2026 |            | 1.15.58 | Lot 1.15.58 : proofreading: manual § 5.25 and § 7.70 against the code |
+| 08/12/2026 |            | 1.15.59 | Lot 1.15.59 : proofreading: `readme.html` of the packages against the code |
+| 08/12/2026 |            | 1.15.60 | Lot 1.15.60 : proofreading: high resolution is "at least" four times heavier |
+| 08/12/2026 |            | 1.15.61 | Lot 1.15.61 : proofreading: length of a ban from the page |
+| 08/12/2026 |            | 1.15.62 | Lot 1.15.62 : proofreading: the "empty zone" message also names `light` |
+| 08/12/2026 |            | 1.15.63 | Lot 1.15.63 : proofreading: audience mute needs a speaker or a DJ |
+| 08/12/2026 |            | 1.15.64 | Lot 1.15.64 : proofreading: `REFERENCE_JSON.md`, a spotlight has no radius, no name and no cone |
+| 08/12/2026 |            | 1.15.65 | Lot 1.15.65 : the foliage transparency threshold is limited to 0..0.5 |
+| 08/12/2026 |            | 1.15.66 | Lot 1.15.66 : proofreading: `regions.json` limits, test count, three zips, overview, stale line numbers |
+| 08/12/2026 |            | 1.15.67 | Lot 1.15.67 : proofreading: wrong cross-references to the procedures |
+| 08/12/2026 |            | 1.15.68 | Lot 1.15.68 : proofreading: the history is completed with lots 1.15.51 to 1.15.67 |
 
 ## Useful commands
 

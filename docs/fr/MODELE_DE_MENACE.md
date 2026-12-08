@@ -22,9 +22,9 @@ Une région publiée est un **site statique** (`index.html`, un `.glb`, `lib\`) 
 
 ## 4. Garde-fous en place
 
-- **Cadres de contenu tiers** : une zone `frame` n'ouvre que des adresses `https:` (ou `http:` si la page elle-même n'est pas en `https:`), **jamais la même origine que la page** (`src/template.html`, `frameSrc`, lignes 522 à 526) ; l'`iframe` porte un attribut `sandbox` (ligne 543).
-- **Texte venu d'autrui** : posé par nœuds de texte, jamais par `innerHTML` (chat, `src/template.html` autour de la ligne 2695) ; quand un `innerHTML` est utilisé avec des données, elles passent par `esc()` (ligne 699).
-- **Serveur de présence** : taille d'un message limitée à 4096 octets (`max_size`, `src/presence_server.py:2081`) ; limites par salon, par adresse IP et au total (`--max-per-room`, `--max-per-ip`, `--max-total`) ; débit du chat borné (`--chat-gap`, `--chat-burst`) ; origines acceptées restreignables (`--origins`, `--creators`).
+- **Cadres de contenu tiers** : une zone `frame` n'ouvre que des adresses `https:` (ou `http:` si la page elle-même n'est pas en `https:`), **jamais la même origine que la page** (`src/template.html`, `frameSrc`, lignes 544 à 548) ; l'`iframe` porte un attribut `sandbox` (ligne 565).
+- **Texte venu d'autrui** : posé par nœuds de texte, jamais par `innerHTML` (chat, `src/template.html` autour de la ligne 2360) ; quand un `innerHTML` est utilisé avec des données, elles passent par `esc()` (ligne 721).
+- **Serveur de présence** : taille d'un message limitée à 4096 octets (`max_size`, `src/presence_server.py:2512`) ; limites par salon, par adresse IP et au total (`--max-per-room`, `--max-per-ip`, `--max-total`) ; débit du chat borné (`--chat-gap`, `--chat-burst`) ; origines acceptées restreignables (`--origins`, `--creators`).
 - **Clés** : comparées sans fuite de temps (`hmac.compare_digest`) ; les essais de clé refusés sont limités à 5 par minute et par adresse IP (clés de visites et de carte) ; une clé donnée par le fragment `#key=` de l'adresse est retirée de l'adresse après lecture.
 - **Fichier des clés en clair** (option `--visits-keys-note`, 1.14.32) : désactivé par défaut. Activé, il contient les clés des salons en clair (le serveur, lui, n'en garde que l'empreinte) : à lire par son seul propriétaire, hors dépôt et hors sauvegardes partagées, nom et emplacement au choix de l'hôte ; qui le lit peut modérer, donner la parole et lancer le DJ des salons concernés.
 - **Journaux** : les adresses IP y sont masquées par défaut (`--log-ip hash`) ; durée de conservation réglable (`--log-days`).

@@ -6,6 +6,20 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.68 - proofreading: the history is completed with lots 1.15.51 to 1.15.67
+- `HISTORY.md` (and `HISTORIQUE.md`): the table stopped at 1.15.50; one line per lot from 1.15.51 to 1.15.68 is added, taken from the titles of the CHANGELOG (dates and versions of all the other lines were compared with the CHANGELOG: no difference).
+
+### 08/12/2026: 1.15.67 - proofreading: wrong cross-references to the procedures
+- `MANUAL.md` § 10 (four places): "procedures § 9.1" pointed to a section that does not exist; the rule "presence at the same place as the page" and the `wss://` advice are in `PROCEDURES.md` § 11. "Procedures § 5.6, item 7" (creator note) is `PROCEDURES.md` § 6, item 7.
+- `PROCEDURES.md` § 11: "restart the server after `python build.py` (section 6, step 6)" is step 8 (step 6 is the visits log).
+- `SIMPLE_PROCEDURES.md` § 14: the stream test button says "Stream: playing (5 s)" (`viewer.zf.cast.playing`), not just "Stream: playing". All other references from the documents to the manual and to the procedures were checked against the headings (only the old numbering quoted in `HISTORY.md` remains, on purpose).
+
+### 08/12/2026: 1.15.66 - proofreading: `regions.json` limits, test count, three zips, overview, stale line numbers
+- `REFERENCE_JSON.md` § 11.6 (French and English): the map entry limits applied by `clean_map` (`src/gen_tpl.py:843-871`) are now written: `id` and `spawn` 40 characters of lowercase letters, digits, `-` and `_`; `url` 600 characters, `http(s)://` or relative, any other scheme dropped; `x`, `y` between -1,000,000 and 1,000,000; `presence` must start with `ws://` or `wss://` (300 characters), otherwise emptied silently; `room` 64 characters, other characters removed.
+- `DEVELOPMENT.md`: the suite has more than 170 files (`tests/tout.py --liste` gives 179), not 70; the release has three zips (one per folder of `paquets/`, `fabriquer_paquets.py:45`), not two.
+- `OVERVIEW.md`: state line brought to 1.15.66 (it said 1.15.32); the "remove the icon" item is no longer listed under "to do" (the `credit` key and `--no-credit` exist, manual § 7.62).
+- `THREAT_MODEL.md` and `ETUDE_MEGAREGION.md`: line numbers brought to the current code (`frameSrc`, `sandbox`, `esc()`, chat text nodes, `max_size`, `safeRel`, `lib_url`). `CREATORS.md` was checked against the code: no change.
+
 ### 08/12/2026: 1.15.65 - the foliage transparency threshold is limited to 0..0.5
 - `foliageCutout` was documented from 0 to 0.5 (`REFERENCE_JSON.md`, help of `--foliage-cutout`, viewer slider) but the generator accepted 0 to 1: `--foliage-cutout 0.8` was written as is. It is now limited to 0..0.5 in the two places where the value enters (`clamp` of the command line, `src/gen_tpl.py:2720`, and `build_cfg`, which also covers `--update` and the saved settings, `:1654`). Default (0.12) and viewer unchanged.
 - Added: `tests/foliage_borne.py` (seven values through `build_cfg`, and the command-line limit). Run `python build.py` (the generator is in `dist/glb2html.py`).

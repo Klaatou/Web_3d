@@ -595,13 +595,13 @@ Une **liste** de régions (forme simple), ou, depuis la v47, un **objet** avec u
 
 | Champ      | Type          | Défaut      | Ce qu'il fait                                                                                     | Option           |
 | ---------- | ------------- | ----------- | ------------------------------------------------------------------------------------------------- | ---------------- |
-| `id`       | texte         | tiré du nom | identifiant court, unique dans la carte                                                           | —                |
+| `id`       | texte         | tiré du nom | identifiant court, unique dans la carte (minuscules, chiffres, `-` et `_`, 40 caractères au plus)                                                           | —                |
 | `name`     | texte         | —           | nom affiché, 60 caractères au plus                                                                | `--region-name`  |
-| `url`      | texte         | —           | adresse de la page : complète (`https://...`) ou relative (`index.html?region=Region`)            | `--region-url`   |
-| `x`, `y`   | nombre entier | `0`         | place sur la grille, comme dans OpenSim (x vers l'est, y vers le nord)                            | `--region-xy`    |
-| `spawn`    | texte         | `""`        | arrivée utilisée en venant de la carte (vide = `default`)                                         | `--region-spawn` |
-| `presence` | texte         | `""`        | serveur de présence de cette région, s'il n'est pas celui de la page (pour compter les visiteurs) | —                |
-| `room`     | texte         | `""`        | salon de présence de cette région                                                                 | `--room`         |
+| `url`      | texte         | —           | adresse de la page : complète (`https://...`) ou relative (`index.html?region=Region`), 600 caractères au plus ; `http://` aussi, aucun autre schéma (`javascript:`, `data:`...)            | `--region-url`   |
+| `x`, `y`   | nombre entier | `0`         | place sur la grille, comme dans OpenSim (x vers l'est, y vers le nord) ; entre -1 000 000 et 1 000 000                            | `--region-xy`    |
+| `spawn`    | texte         | `""`        | arrivée utilisée en venant de la carte (vide = `default`) ; même forme que l'`id` d'une zone, 40 caractères au plus                                         | `--region-spawn` |
+| `presence` | texte         | `""`        | serveur de présence de cette région, s'il n'est pas celui de la page (pour compter les visiteurs) ; doit commencer par `ws://` ou `wss://` (300 caractères au plus), sinon il est ignoré | —                |
+| `room`     | texte         | `""`        | salon de présence de cette région ; lettres, chiffres, `_`, `.`, `-` et espaces, 64 caractères au plus (les autres signes sont retirés)                                                                 | `--room`         |
 | `thumb`    | texte         | `""`        | vignette : image intégrée (`data:image/...`) ou adresse d'une image                               | `--thumb`        |
 
 ## 11.7 `NOM.tiles.json` : l'index des tuiles

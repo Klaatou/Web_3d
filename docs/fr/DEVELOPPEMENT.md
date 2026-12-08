@@ -40,7 +40,7 @@ Un test à la fois, jamais plusieurs en même temps :
 python .\tests\NOM.py
 ```
 
-La suite complète compte plus de 70 fichiers et dure longtemps. Échouent déjà dans le bac à sable et en session cloud : `doc_options`, `image_dossier`, `marque`.
+La suite complète compte plus de 170 fichiers et dure longtemps. Échouent déjà dans le bac à sable et en session cloud : `doc_options`, `image_dossier`, `marque`.
 
 Pour la lancer d'un coup : `python .\tests\tout.py`. Elle lance chaque test l'un après l'autre, signale ceux qui échouent (code de retour, ligne `[ECHEC]`, délai dépassé, trace d'erreur suspecte) et résume le tout ; les sorties complètes sont dans `tests_logs\` (dossier ignoré par git). Options : `--liste`, `--seulement REGEX`, `--sauf REGEX`, `--reprendre` (saute les tests réussis au dernier passage), `--arreter`, `--delai N`. Elle fixe `PYTHONUTF8=1` et `PYTHONIOENCODING=utf-8` : la suite suppose un environnement UTF-8 (neuf tests de plus échouent sans, essai du 12/11/2026). Pour un test seul sous Windows : `$env:PYTHONUTF8="1"; python .\tests\NOM.py`.
 
@@ -58,7 +58,7 @@ Décision de Klaatou. Une livraison passe `VERSION` au numéro de la version (mi
 python .\fabriquer_paquets.py; git tag vX.Y.Z; git push origin vX.Y.Z
 ```
 
-Puis, sur GitHub, créer la release de l'étiquette `vX.Y.Z` en y joignant les deux zips du dossier `paquets-zip\`.
+Puis, sur GitHub, créer la release de l'étiquette `vX.Y.Z` en y joignant les trois zips du dossier `paquets-zip\`.
 
 ## 6. Images du README
 

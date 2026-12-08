@@ -6,6 +6,20 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.68 - relecture : l'historique est complété des lots 1.15.51 à 1.15.67
+- `HISTORIQUE.md` (et `HISTORY.md`) : le tableau s'arrêtait à la 1.15.50 ; une ligne par lot de la 1.15.51 à la 1.15.68 est ajoutée, reprise des titres du CHANGELOG (les dates et versions de toutes les autres lignes ont été comparées au CHANGELOG : aucun écart).
+
+### 08/12/2026 : 1.15.67 - relecture : renvois erronés vers les procédures
+- `MANUEL.md` § 10 (quatre endroits) : « procédures § 9.1 » visait une section qui n'existe pas ; la règle « la présence au même endroit que la page » et le conseil `wss://` sont dans `PROCEDURES.md` § 11. « Procédures § 5.6, point 7 » (note aux créateurs) est `PROCEDURES.md` § 6, point 7.
+- `PROCEDURES.md` § 11 : « relance toujours le serveur après `python build.py` (section 6, étape 6) » est l'étape 8 (l'étape 6 est le journal des visites).
+- `PROCEDURES_SIMPLES.md` § 14 : le bouton d'essai du flux dit « Flux : lecture (5 s) » (`viewer.zf.cast.playing`), pas seulement « Flux : lecture ». Tous les autres renvois des documents vers le manuel et vers les procédures ont été comparés aux titres (seule reste l'ancienne numérotation citée dans `HISTORIQUE.md`, volontairement).
+
+### 08/12/2026 : 1.15.66 - relecture : limites de `regions.json`, nombre de tests, trois zips, vue d'ensemble, numéros de lignes périmés
+- `REFERENCE_JSON.md` § 11.6 (français et anglais) : les limites des fiches de carte appliquées par `clean_map` (`src/gen_tpl.py:843-871`) sont écrites : `id` et `spawn` 40 caractères (minuscules, chiffres, `-` et `_`) ; `url` 600 caractères, `http(s)://` ou relative, tout autre schéma écarté ; `x`, `y` entre -1 000 000 et 1 000 000 ; `presence` doit commencer par `ws://` ou `wss://` (300 caractères), sinon il est vidé sans message ; `room` 64 caractères, autres signes retirés.
+- `DEVELOPPEMENT.md` : la suite compte plus de 170 fichiers (`tests/tout.py --liste` en donne 179), pas 70 ; la release a trois zips (un par dossier de `paquets/`, `fabriquer_paquets.py:45`), pas deux.
+- `VUE_ENSEMBLE.md` : ligne d'état portée à 1.15.66 (elle disait 1.15.32) ; l'option pour retirer l'icône n'est plus dans « Ce qui reste à faire » (la clé `credit` et `--no-credit` existent, manuel § 7.62).
+- `MODELE_DE_MENACE.md` et `ETUDE_MEGAREGION.md` : numéros de lignes remis à ceux du code actuel (`frameSrc`, `sandbox`, `esc()`, texte du chat par nœuds, `max_size`, `safeRel`, `lib_url`). `CREATEURS.md` a été vérifié contre le code : rien à changer.
+
 ### 08/12/2026 : 1.15.65 - le seuil de transparence des feuillages est limité à 0..0,5
 - `foliageCutout` était documenté de 0 à 0,5 (`REFERENCE_JSON.md`, aide de `--foliage-cutout`, curseur du viewer) mais le générateur acceptait de 0 à 1 : `--foliage-cutout 0.8` était écrit tel quel. Il est maintenant limité à 0..0,5 aux deux endroits où la valeur entre (`clamp` de la ligne de commande, `src/gen_tpl.py:2720`, et `build_cfg`, qui couvre aussi `--update` et les réglages mémorisés, `:1654`). Défaut (0,12) et viewer inchangés.
 - Ajouté : `tests/foliage_borne.py` (sept valeurs par `build_cfg`, et la limite de la ligne de commande). Lancer `python build.py` (le générateur est dans `dist/glb2html.py`).
