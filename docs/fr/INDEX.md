@@ -1,6 +1,6 @@
 # Index de la documentation
 
-Cette page dit **quel document lire pour quoi**. Les documents anglais portent le même contenu sous d'autres noms : `OVERVIEW.md`, `MANUAL.md`, `SIMPLE_PROCEDURES.md`, `CREATORS.md`, `DEVELOPMENT.md`, `CONVERT_OARS.md` et `HISTORY.md` ; `GUIDE.md`, `PROCEDURES.md`, `REFERENCE_JSON.md` et `INDEX.md` gardent le même nom. Les numéros « § » sont ceux des titres du document cité.
+Cette page dit **quel document lire pour quoi**. Les documents anglais portent le même contenu sous d'autres noms : `OVERVIEW.md`, `MANUAL.md`, `SIMPLE_PROCEDURES.md`, `CREATORS.md`, `DEVELOPMENT.md`, `CONVERT_OARS.md`, `HISTORY.md` et `DJ_TUTORIAL.md` ; `GUIDE.md`, `PROCEDURES.md`, `REFERENCE_JSON.md` et `INDEX.md` gardent le même nom. Les numéros « § » sont ceux des titres du document cité.
 
 ## 1. Par où commencer
 

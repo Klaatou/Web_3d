@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 08/12/2026 : 1.15.56 - relecture : `docs/fr/INDEX.md` et les entrées anglaises du CHANGELOG des lots du DJ
+- `docs/fr/INDEX.md` : la phrase sur les noms des documents anglais ne citait pas le tutoriel du DJ : elle le cite maintenant, comme l'index anglais cite le français (la paire passe de 1 erreur à aucune).
+- `CHANGELOG.md` : les entrées anglaises des lots du DJ portaient des libellés français de l'interface et un code `sig` que les entrées françaises n'avaient pas, et un `welcome` sans marques de code ; `wait SECONDES` et `NOM.config.json` étaient traduits en mots anglais. Elles sont remises en accord avec les entrées françaises (la paire passe de 4 erreurs à aucune).
+
 ### 08/12/2026 : 1.15.55 - tutoriel du DJ : le code anglais redevient celui du français
 - `docs/en/DJ_TUTORIAL.md` : les blocs de code et les codes en ligne avaient été traduits (espaces réservés `ADRESSE`, `SALON`, `NOM`, `CHEMIN`, identifiants de zones `projo1`, `ecran-dj`, noms de morceaux, `MON-SITE`) : ils redeviennent ceux du français, comme dans le manuel et la référence JSON, pour qu'une commande copiée dans l'une ou l'autre langue marche pareil. Les libellés et les commentaires restent en anglais ; les alias français des commandes sont expliqués sans marques de code.
 - `verif_trad.py` : `DJ_TUTORIAL.md` et `TUTO_DJ.md` sont maintenant connus comme les deux versions d'un même document (`EQUIV`), et les dossiers `../en/` et `../fr/` sont traités comme un seul. La paire passe de 19 erreurs à aucune.

@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 08/12/2026: 1.15.56 - proofreading: `docs/fr/INDEX.md` and the English CHANGELOG entries of the DJ lots
+- `docs/fr/INDEX.md`: the sentence on the names of the English documents did not list the DJ tutorial: it does now, as the English index lists the French one (the pair goes from 1 error to none).
+- `CHANGELOG.md`: the English entries of the DJ lots carried French interface labels and a code `sig` that the French entries did not have, and a `welcome` without code marks; `wait SECONDES` and `NOM.config.json` were translated into the English words. They are back in line with the French entries (the pair goes from 4 errors to none).
+
 ### 08/12/2026: 1.15.55 - DJ tutorial: the English code is the French code again
 - `docs/en/DJ_TUTORIAL.md`: the code blocks and inline codes had been translated (placeholders `ADRESSE`, `SALON`, `NOM`, `CHEMIN`, zone ids `projo1`, `ecran-dj`, track names, `MON-SITE`): they are back to the French ones, as in the manual and the JSON reference, so that a command copied from either language works the same. Labels and comments stay in English; the French aliases of the commands are explained without code marks.
 - `verif_trad.py`: `DJ_TUTORIAL.md` and `TUTO_DJ.md` are now known as the two versions of one document (`EQUIV`), and the `../en/` and `../fr/` folders are treated as one. The pair goes from 19 errors to none.
@@ -66,7 +70,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 - No code change. English version: on request.
 
 ### 08/12/2026: 1.15.45 - control desk: the DJ window commands (spotlights, radios, shared lists, live, microphones)
-- `tools/regie.py`: new commands mode, no folder of tracks: `--cmd "..."` (repeatable), `--scenario FILE` (one command per line, `#` comment), `--interactif` (keyboard; `help`, `quit`). Commands: `light ZONE on|off`, `radio ZONE on|off` (on: restored, off: cut), `perm ZONE start|stop` (waiting list of a music zone or shared video screen; aliases `attente`, `video`), `live ZONE pause|resume|stop`, `mute on|off` (audience microphones), `wait SECONDS`, with French aliases (allumer, eteindre, couper, remettre, lancer, arreter, reprendre, rendre). Same orders as the DJ window, with the room key.
+- `tools/regie.py`: new commands mode, no folder of tracks: `--cmd "..."` (repeatable), `--scenario FILE` (one command per line, `#` comment), `--interactif` (keyboard; `help`, `quit`). Commands: `light ZONE on|off`, `radio ZONE on|off` (on: restored, off: cut), `perm ZONE start|stop` (waiting list of a music zone or shared video screen; aliases `attente`, `video`), `live ZONE pause|resume|stop`, `mute on|off` (audience microphones), `wait SECONDES`, with French aliases (allumer, eteindre, couper, remettre, lancer, arreter, reprendre, rendre). Same orders as the DJ window, with the room key.
 - Everything is checked before the first command (code 2 and line number if a line is wrong); a scenario stops at the first error (code 1, line shown); in interactive mode the error is shown and it carries on. `--dry-run`: parse without connecting. Chaining tracks (`--dir`, `--publish`, `--url-base`, `--zone`) stays a separate, unchanged mode.
 - `src/presence_server.py`: a spectator (the control desk is one) may send `speaker` with the key and `mute` (audience microphones cut or restored), nothing else; before, the server ignored every spectator message except sync, light, radiocut and mod. The server must be restarted.
 - Tests: `regie_commandes` (new: parsing and aliases, `--cmd` seen by a spectator, scenario, wrong key never printed, mute without then with a DJ, interactive).
@@ -124,7 +128,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 - Radio cut / restore works in Voice and in the DJ window.
 
 ### 07/12/2026: 1.15.37 - DJ mute public mics + projector toggle
-- Page : DJ can mute / unmute public mics (`Couper les micros du public`) and toggle each projector on/off.
+- Page: the DJ can mute / unmute the audience mics ("Mute the audience mics") and toggle each spotlight on / off.
 - Mute checkbox in Voice DJ section and in DJ window, per-projector toggle.
 
 ### 07/12/2026: 1.15.38 - DJ mute without speaker
@@ -132,9 +136,9 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 - *Did not work*: the server erased the mute as soon as it was set when there was no speaker; fixed in 1.15.40.
 
 ### 07/12/2026: 1.15.39 - DJ designation + DJ window (a-o)
-- `presence_server.py` : `DJS[room]` like `SPEAKERS` ; `{t:'dj', key, to?:id}` designates the DJ (self without `to`, creator by default), `{t:'dj', off:true}` ends DJ ; welcome sends `dj` ; the server accepts playlists / projectors / radio / mute from the DJ without a key (the page still asked for the key: fixed in 1.15.40) ; DJ cleared on leave / spectator.
-- Page : separate foldable DJ window (opening DJ closes Voice and vice versa) ; DJ section in Voice kept ; DJ button and DJ part in Voice only if DJ or creator (memorised key, like Moderation) ; DJ window `sig` includes `lightState` + `radioCutState` so projectors / radios redraw in DJ ; `V.mute` also when DJ muted (speaker OR DJ).
-- DJ window : `Moi DJ` / `Fin DJ`, `Couper les micros` checkbox (only if DJ), `Donner le DJ` per visitor, projectors on/off, radios cut/restore, playlists without stream.
+- `presence_server.py` : `DJS[room]` like `SPEAKERS` ; `{t:'dj', key, to?:id}` designates the DJ (self without `to`, creator by default), `{t:'dj', off:true}` ends DJ ; `welcome` sends `dj` ; the server accepts playlists / projectors / radio / mute from the DJ without a key (the page still asked for the key: fixed in 1.15.40) ; DJ cleared on leave / spectator.
+- Page: separate foldable DJ window (opening DJ closes Voice and vice versa); DJ section of Voice kept; DJ button and DJ part of Voice only for the DJ or a creator (memorised key, like Moderation); the signature of the DJ window includes `lightState` and `radioCutState`, so that spotlights and radios are redrawn there; `V.mute` also holds when the DJ has muted (speaker or DJ).
+- DJ window: "Me DJ" / "End DJ", "Mute the audience mics" checkbox (only for the DJ), "Designate DJ" per visitor, spotlights on / off, radios cut / restored, playlists without stream.
 
 ### 07/12/2026: 1.15.32 - object lock: objtake / objdrop, already held
 - `presence_server.py` : `OBJ_HOLD` per room `{ref: pid}` ; `objtake` : if free, records the holder and broadcasts, else `objtakeerr` ; `objdrop` : only the holder releases ; `obj` ignored if held by another ; idle / disconnect releases, empty room clears.
@@ -285,7 +289,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 - **Request from Klaatou**: place spotlights in a region (step 1: fixed spotlights; moving spotlights and drivable vehicles come next).
 - **`light` zone** (file format: `"light": true`, position `x`, `y`, `z` or `pos`): `color` (`#rrggbb`, default `#ffffff`), `intensity` (0.05 to 20, default 1), `range` (metres, 1 to 200, default 20), `angle` (cone half-angle in **degrees**, 5 to 89, default 35), `aim` (target point `[x, y, z]`, default: straight down). A default value is never written. A spotlight carries no action (message "cannot be combined") and has no `radius`, `cone` or `showName`. Python (`zone_in`, `zone_out`, `clean_zones`) and JavaScript (`zoneIn`, `zoneOut`, `cleanZone`) mirrors; internal keys `lcol`, `lint`, `lrng`, `lang`, `laim`.
 - **Rendering** (`src/core.js`, `lightsBuild`, `lightTick`): a **fixed** set of spotlights (`THREE.SpotLight`), as many as there are `light` zones with **at most 4**; three.js recompiles every material when the number of lights changes, so that number never changes after the zones are loaded. Every 250 ms the spotlights are reassigned to the zones nearest to the visitor; the others stay at intensity 0. Switched off by **Light rendering** (internal key `spots`). Physical intensity: `intensity` x 60 candelas, inverse-square falloff.
-- **`ambient`** (0 to 1, default 1: region unchanged): multiplies the base lighting (ambient, two suns, hemisphere). Option `--ambient`, `ambient` key of `NAME.config.json`, viewer row (carried to the seven places), `AMBIENT` constant of the exported script. A darker region makes the spotlights stand out.
+- **`ambient`** (0 to 1, default 1: region unchanged): multiplies the base lighting (ambient, two suns, hemisphere). Option `--ambient`, `ambient` key of `NOM.config.json`, viewer row (carried to the seven places), `AMBIENT` constant of the exported script. A darker region makes the spotlights stand out.
 - **Viewer**: the `light` type is read, reread and rewritten without loss (type name in the zone list); **placing and editing a spotlight in the viewer is batch 1.15.9** (not yet).
 - **Tried here** (Chromium, software rendering): `tests/zone_light.py` (Python / JavaScript mirror, defaults, round trip, pixels with and without a spotlight, `ambient`, fixed number of spotlights, assignment to the nearest). **Not tried here**: Edge without graphics acceleration, Windows, a real graphics card, frame-rate cost on a small laptop.
 - **Still to update**: documents (`REFERENCE_JSON.md`, manual, translations): batch 1.15.10; spotlight movement: next batch.
