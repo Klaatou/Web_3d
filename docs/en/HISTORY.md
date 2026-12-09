@@ -530,6 +530,15 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 09/12/2026 |            | 1.15.72 | Lot 1.15.72 : DJ scenes: one button plays a sequence of commands (`NOM.scenes.json`) |
 | 09/12/2026 |            | 1.15.73 | Lot 1.15.73 : documents: quick start of the DJ tutorial, groups, scenes, control desk, reference, scenes sample |
 | 09/12/2026 |            | 1.15.74 | Lot 1.15.74 : README and overview: DJ, groups, scenes |
+| 09/12/2026 |            | 1.15.75 | Lot 1.15.75 : `oar2glb.py --diag` lists the OAR's lights and projectors |
+| 09/12/2026 |            | 1.15.76 | Lot 1.15.76 : `regions_a_refaire.py --lumieres`: regions whose OAR has lights |
+| 09/12/2026 |            | 1.15.77 | Lot 1.15.77 : sculpts flipped in the frame of their texture (palm leaves with a rotated texture), marker `sculptUV` |
+| 09/12/2026 |            | 1.15.78 | Lot 1.15.78 : `glb2tiles.py` copies the sculpt marker; `regions_a_refaire.py` reads it in `NOM.tiles.json`, the overview or the GLB |
+| 09/12/2026 |            | 1.15.79 | Lot 1.15.79 : `regions_a_refaire.py` with the OAR folder only: report without GLB or site |
+| 09/12/2026 |            | 1.15.80 | Lot 1.15.80 : `regions_a_refaire.py`: commands with the tools folder (`--outils`) |
+| 09/12/2026 |            | 1.15.81 | Lot 1.15.81 : `oar2glb.py` writes `X.lights.json`; `oars2site.py` carries it into the site |
+| 09/12/2026 |            | 1.15.82 | Lot 1.15.82 : convoar safeguards (`oar2glb.py --check-convoar`, `oars2site.py` stops); `regions_a_refaire.py --lancer` |
+| 09/12/2026 |            | 1.15.83 | Lot 1.15.83 : documents: sculpts, lights, `NOM.lights.json`, `regions_a_refaire.py` |
 
 ## Useful commands
 

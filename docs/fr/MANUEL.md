@@ -162,6 +162,8 @@ Test : `python tests/terrain.py` (OAR et GLB synthétiques).
 - **Prims invisibles.** Sont retirés : les prims dont toutes les faces sont à alpha 0 ou portent une texture invisible standard, les nœuds dont tous les matériaux sont transparents, et la boîte racine d'un animesh (prim simple, racine d'un objet dont tous les autres morceaux sont des meshes riggés). Les enfants d'une racine retirée restent.
 - **Textures.** Le script compare les images annoncées par le `.gltf` aux fichiers présents ; s'il en manque, il relance convoar (2 essais de plus au maximum) en gardant les images déjà écrites.
 - **Positions des régions plus grandes que 256 m** et objets hors région : traitement inchangé. Le terrain de ces régions est complété par les patches (voir « Terrain complet »).
+- **Prims sculptées (1.15.15, refait en 1.15.77).** convoar écrit leurs coordonnées de texture à l'envers (arbres, palmes, herbes, fleurs). Le script les remet à l'endroit dans le repère de la texture de chaque prim : répétitions, décalage et rotation de la face sont lus dans l'OAR, si bien qu'une texture tournée de 90° est retournée sur le bon axe. Un mesh partagé avec une prim non sculptée, ou par des sculpts dont la texture est transformée différemment, est laissé tel quel (une ligne `[sculpts]` le dit). Le GLB porte la marque `asset.extras.sculptUV`, que `glb2tiles.py` recopie dans `NOM.tiles.json`, les tuiles et la vue d'ensemble (1.15.78). Un GLB qui ne porte que l'ancienne marque `sculptV` (conversions de la 1.15.15 à la 1.15.76) est à refaire depuis l'OAR : `CONVERTIR_OARS.md` § 9.
+- **Lumières (1.15.81).** Les prims qui éclairent (lumière ponctuelle, projecteur) ne vont pas dans le GLB : le script les écrit dans `NOM.lights.json`, à côté du GLB, seulement si l'OAR en a (format : `REFERENCE_JSON.md` § 11.13). La page ne les affiche pas encore ; le fichier est prêt pour qu'elle les lise sans nouvelle conversion.
 
 ### 3.5 Lire le journal (`oar2glb.log`, à côté du script)
 
@@ -176,11 +178,16 @@ Test : `python tests/terrain.py` (OAR et GLB synthétiques).
 | `[contrôle] 'Nom' pieds à ... : dans la boîte de N objet(s)`                          | objets dont la boîte englobante contient le centre de l'animal (indice si un animal est dans un rocher)     |
 | `[GLB] N texture(s) absente(s) sur M`                                                 | images manquantes, remplacées par du gris                                                                   |
 | `[terrain] ...`                                                                       | décision (couverture du terrain de convoar) puis résumé des patches ajoutés                                 |
+| `[sculpts] N mesh(es) sculpté(s) : coordonnée v retournée dans le repère de leur texture ...` | prims sculptées remises à l'endroit (§ 3.4)                                                          |
+| `[sculpts] mesh N laissé tel quel : ...`                                              | mesh sculpté non touché, avec la raison                                                                     |
+| `[lumières] N lumière(s), dont M projecteur(s), écrite(s) dans NOM.lights.json ...`   | lumières de l'OAR écrites à côté du GLB (§ 3.4)                                                             |
 | `[OK] ...glb (taille, meshes, textures)`                                              | fin normale                                                                                                 |
 
 ### 3.6 Diagnostic : `--diag`
 
 À lancer après une conversion faite avec `--keep`. Le journal est `oar2glb.diag.log`. Chaque partie de l'OAR donne une ligne : nom, UUID, racine ou enfant, riggé oui/non, échelle du prim, échelle de `bind_shape_matrix`, transparent oui/non, boîte racine d'animesh oui/non, et le nœud GLB trouvé avec la méthode (UUID du prim, UUID du mesh, nom + position). Les animaux et prims invisibles affichent en plus le résumé du `TextureEntry`, la matrice complète, le domaine de position et le matériau GLB. Une ligne « nœud introuvable » sur un animal ou un prim transparent signifie que le correctif ne s'appliquera pas à lui.
+
+Depuis la 1.15.75, `--diag` termine par la liste des prims qui éclairent : un titre (nombre de lumières, dont les projecteurs), puis une ligne par lumière (nom, UUID, position X, Y, Z d'OpenSim, couleur `#rrggbb`, intensité, rayon, atténuation ; une prim invisible est signalée, car elle est retirée du GLB) et, pour un projecteur, une ligne de plus (angle, focus, ambiance, texture, axe -Z de la prim ; le sens réel du faisceau reste à vérifier sur un vrai OAR). Cette liste ne demande ni `--keep` ni GLB ; elle ne modifie rien.
 
 ### 3.7 Extraire des objets d'une région : `extraire_batiments.py`
 
@@ -1623,6 +1630,8 @@ Un matériau métallique (`metalness` supérieure à 0,05 : les métaux PBR d'Op
 - **Le diagnostic** (§ 7.53) ajoute « Reflets métalliques : N % ; matériaux métalliques chargés : A sur B, dont C avec reflets ». En mode tuiles, seuls les matériaux déjà chargés sont comptés. La mer n'est pas comptée (1.10.14) : avant, elle l'était à tort comme un métal (`metalness` 0,1), et la page proposait les reflets sur toute région qui a une mer.
 - **Le coût** : sous SwiftShader (rendu logiciel, mesuré dans le bac à sable à 1440 x 900), une surface métallique avec reflets coûte environ 3 fois plus par image (9 puis 25 ms sur un sol, 27 puis 85 ms sur trois sphères). **Le coût sur une vraie carte graphique n'est pas mesuré.** Pour le mesurer : décocher « Rendu léger » (il plafonne à 15 images par seconde), marcher en regardant des métaux, puis comparer la ligne « Images rendues par seconde » du diagnostic à 0 % et à 60 %. Le **60 %** proposé est une **estimation**, à ajuster sur de vrais OAR PBR.
 - **Essayé** : tests automatiques (`tests/reflets_metal.py`, Chromium sous Linux) ; par Klaatou, l'effet d'éclairage devant les sphères de la sandbox complète. **Non essayé** : la comparaison avec Blender ou un viewer OpenSim, Windows, Edge, Firefox, Safari.
+
+- **Lesquels ?** (1.15.84) `glb-stats.py NOM.glb --metal` les liste : pour chaque matériau, sa valeur et son origine probable (brillance Faible, Moyenne ou Élevée d'OpenSim, que convoar convertit en 0,25, 0,5 et 0,75 ; autre valeur : matériau PBR ou GLB d'une autre source), son image, et les objets qui l'utilisent (nom de la prim, position X, Y, Z d'OpenSim, pour aller les voir en promenade avec la ligne d'état). Sur une région en tuiles, le lancer sur le GLB d'origine (`NOM.glb` à côté de l'OAR) ou sur `NOM.overview.glb`.
 
 ### 7.66 Zone radio : la ligne « Radio » et les réglages du son (1.10.32 à 1.10.35)
 

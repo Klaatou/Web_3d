@@ -6,6 +6,19 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 09/12/2026 : 1.15.84 - `glb-stats.py --metal` : quels matériaux la page compte pour les reflets métalliques
+- Demande de Klaatou : la page propose les reflets pour N matériaux sans dire lesquels. Mesuré sur PalmIsland reconverti : 27 matériaux sur 210, de facteur 0,25 (17), 0,5 (6) et 0,75 (4) ; c'est la **brillance** d'OpenSim (Faible, Moyenne, Élevée) que convoar convertit en facteur métallique (brillance / 256, `GltfClassesBespoke.cs`).
+- `tools/glb-stats.py` : option `--metal` (seule cette liste est donnée) ; `section_metal` : matériaux de facteur métallique supérieur à 0,05 (seuil `METAL_MIN` de la page ; facteur absent = 1, règle de glTF), triés par valeur décroissante ; pour chacun : valeur, origine probable (brillance Faible / Moyenne / Élevée d'OpenSim, ou autre valeur : PBR ou GLB d'une autre source), image de la texture de base, nombre d'objets, puis jusqu'à 8 objets (nom du nœud, position X, Y, Z d'OpenSim) et « et N autre(s) ». Ne lit que l'en-tête JSON du GLB. Textes `py.stats.help.metal`, `py.stats.metal_*` (cinq langues).
+- `docs/*/MANUEL.md` § 7.65 : « Lesquels ? ». `docs/REFERENCE_OPTIONS.md` change au build (nouvelle option).
+- Test `tests/glb_stats_metal.py` (nouveau : seuil, facteur absent, origines, image, position d'un enfant, limite à 8, tri, GLB sans métal, français et anglais ; échoue sur le code d'avant). Essai sur PalmIsland : objets « Bar Neon », « Bubble Lamps » vers (147, 125, 24). Non essayé : Windows, un GLB en tuiles.
+
+### 09/12/2026 : 1.15.83 - documents : sculpts, lumières, `NOM.lights.json`, `regions_a_refaire.py`
+- `docs/*/MANUEL.md` § 3.4 : prims sculptées (correctif dans le repère de la texture, marque `sculptUV`, recopiée par `glb2tiles.py`) et lumières (`NOM.lights.json`) ; § 3.5 : lignes `[sculpts]` et `[lumières]` du journal ; § 3.6 : liste des lumières de `--diag`.
+- `docs/*/REFERENCE_JSON.md` : `NOM.lights.json` dans le tableau des fichiers ; § 11.7 : clés `sculptUV` et `sculptV` de `X.tiles.json` ; nouveau § 11.13 : format de `NOM.lights.json` (exemple, tableau des clés, origine dans l'OAR). Pas de fichier d'exemple dans `docs/samples/` : il viendra avec le lot de la page qui lira ce fichier.
+- `docs/*/CONVERTIR_OARS.md` : convoar à côté de `oar2glb.py` (§ 1) et arrêt de `oars2site.py` sans convoar (1.15.82) ; « toutes les régions échouent d'emblée » (§ 6) ; `NOM.lights.json` dans le site (§ 3) ; nouveau § 9 : `regions_a_refaire.py` (seul dossier des OAR, avec le site, `--outils`, `--avant`, `--lumieres`, `--lancer`, garde-fous).
+- `docs/*/HISTORIQUE.md` : lots 1.15.75 à 1.15.83.
+- Contrôles : `verif_trad.py` sur les quatre paires (aucune erreur), `tests/readme_liens.py`.
+
 ### 09/12/2026 : 1.15.82 - garde-fous convoar ; `regions_a_refaire.py --lancer`
 - Constat de Klaatou : `oars2site.py` lancé avec un dossier d'outils sans `convoar\` a échoué sur chaque OAR l'un après l'autre (161 échecs annoncés) ; la très longue commande donnée par `regions_a_refaire.py` a aussi perdu son guillemet final au copier-coller.
 - `tools/oar2glb.py` : option `--check-convoar` : affiche le `convoar.exe` qui serait utilisé (`--convoar`, variable `CONVOAR`, PATH, dossier `convoar` à côté du script) et sort avec 0 s'il existe, 1 sinon ; rien n'est converti et aucun journal n'est écrit (une conversion en cours dans le même dossier garde le sien). Textes `py.oar2glb.help.check_convoar`, `py.oar2glb.convoar_trouve_0` (cinq langues).

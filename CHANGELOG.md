@@ -6,6 +6,19 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 09/12/2026: 1.15.84 - `glb-stats.py --metal`: which materials the page counts for metallic reflections
+- Request: the page offers reflections for N materials without saying which. Measured on PalmIsland converted again: 27 materials out of 210, with factor 0.25 (17), 0.5 (6) and 0.75 (4); it is OpenSim's **shininess** (Low, Medium, High) that convoar converts into a metallic factor (shininess / 256, `GltfClassesBespoke.cs`).
+- `tools/glb-stats.py`: option `--metal` (only this list is given); `section_metal`: materials with a metallic factor above 0.05 (the page's `METAL_MIN` threshold; missing factor = 1, glTF rule), sorted by decreasing value; for each: value, likely origin (OpenSim shininess Low / Medium / High, or other value: PBR or GLB from another source), image of the base texture, number of objects, then up to 8 objects (node name, OpenSim X, Y, Z position) and "and N more". Reads only the GLB's JSON header. Texts `py.stats.help.metal`, `py.stats.metal_*` (five languages).
+- `docs/*/MANUAL.md` § 7.65: "Which ones?". `docs/REFERENCE_OPTIONS.md` changes at build (new option).
+- Test `tests/glb_stats_metal.py` (new: threshold, missing factor, origins, image, position of a child, limit of 8, sorting, GLB without metal, French and English; fails on the previous code). Tried on PalmIsland: objects "Bar Neon", "Bubble Lamps" around (147, 125, 24). Not tried: Windows, a tiled GLB.
+
+### 09/12/2026: 1.15.83 - documents: sculpts, lights, `NOM.lights.json`, `regions_a_refaire.py`
+- `docs/*/MANUAL.md` § 3.4: sculpted prims (fix in the frame of the texture, marker `sculptUV`, copied by `glb2tiles.py`) and lights (`NOM.lights.json`); § 3.5: `[sculpts]` and `[lights]` log lines; § 3.6: the lights list of `--diag`.
+- `docs/*/REFERENCE_JSON.md`: `NOM.lights.json` in the files table; § 11.7: keys `sculptUV` and `sculptV` of `X.tiles.json`; new § 11.13: format of `NOM.lights.json` (example, key table, origin in the OAR). No sample file in `docs/samples/`: it will come with the page lot that reads this file.
+- `docs/*/CONVERT_OARS.md`: convoar beside `oar2glb.py` (§ 1) and `oars2site.py` stopping without convoar (1.15.82); "all regions fail straight away" (§ 6); `NOM.lights.json` in the site (§ 3); new § 9: `regions_a_refaire.py` (OAR folder only, with the site, `--outils`, `--avant`, `--lumieres`, `--lancer`, safeguards).
+- `docs/*/HISTORY.md`: lots 1.15.75 to 1.15.83.
+- Checks: `verif_trad.py` on the four pairs (no error), `tests/readme_liens.py`.
+
 ### 09/12/2026: 1.15.82 - convoar safeguards; `regions_a_refaire.py --lancer`
 - Reported: `oars2site.py` run with a tools folder without `convoar\` failed on each OAR one after another (161 failures announced); the very long command given by `regions_a_refaire.py` also lost its closing quote when copied and pasted.
 - `tools/oar2glb.py`: option `--check-convoar`: shows the `convoar.exe` that would be used (`--convoar`, `CONVOAR` variable, PATH, `convoar` folder next to the script) and exits with 0 if it exists, 1 otherwise; nothing is converted and no log is written (a conversion running in the same folder keeps its own). Texts `py.oar2glb.help.check_convoar`, `py.oar2glb.convoar_trouve_0` (five languages).

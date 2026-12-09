@@ -162,6 +162,8 @@ Test: `python tests/terrain.py` (synthetic OAR and GLB).
 - **Invisible prims.** Removed: prims whose faces all have alpha 0 or carry a standard invisible texture, nodes whose materials are all transparent, and the root box of an animesh (simple prim, root of an object whose other pieces are all rigged meshes). The children of a removed root stay.
 - **Textures.** The script compares the images announced by the `.gltf` with the files present; if some are missing, it runs convoar again (at most 2 more attempts), keeping the images already written.
 - **Positions of regions larger than 256 m** and objects outside the region: processing unchanged. The terrain of these regions is completed by the patches (see "Complete terrain").
+- **Sculpted prims (1.15.15, redone in 1.15.77).** convoar writes their texture coordinates upside down (trees, palm leaves, grass, flowers). The script turns them the right way up in the frame of each prim's texture: the face's repeats, offset and rotation are read from the OAR, so that a texture rotated by 90° is flipped on the right axis. A mesh shared with a non-sculpted prim, or by sculpts whose texture is transformed differently, is left as is (a `[sculpts]` line says so). The GLB carries the marker `asset.extras.sculptUV`, which `glb2tiles.py` copies into `NOM.tiles.json`, the tiles and the overview (1.15.78). A GLB that only carries the old marker `sculptV` (conversions from 1.15.15 to 1.15.76) must be converted again from the OAR: `CONVERT_OARS.md` § 9.
+- **Lights (1.15.81).** The prims that give light (point light, projector) do not go into the GLB: the script writes them to `NOM.lights.json`, next to the GLB, only if the OAR has some (format: `REFERENCE_JSON.md` § 11.13). The page does not show them yet; the file is ready for it to read them without a new conversion.
 
 ### 3.5 Reading the log (`oar2glb.log`, next to the script)
 
@@ -176,11 +178,16 @@ Test: `python tests/terrain.py` (synthetic OAR and GLB).
 | `[check] 'Name' feet at ...: inside the box of N object(s)`               | objects whose bounding box contains the centre of the animal (a clue if an animal is inside a rock) |
 | `[GLB] N texture(s) missing out of M`                                     | missing images, replaced by grey                                                                    |
 | `[terrain] ...`                                                           | decision (coverage of convoar's terrain) then summary of the patches added                          |
+| `[sculpts] N sculpted mesh(es): v coordinate flipped in the frame of their texture ...` | sculpted prims turned the right way up (§ 3.4)                                        |
+| `[sculpts] mesh N left as is: ...`                                        | sculpted mesh not touched, with the reason                                                          |
+| `[lights] N light(s), M of them projector(s), written to NOM.lights.json ...` | the OAR's lights written next to the GLB (§ 3.4)                                                |
 | `[OK] ...glb (taille, meshes, textures)`                                  | normal end                                                                                          |
 
 ### 3.6 Diagnostic: `--diag`
 
 Run it after a conversion made with `--keep`. The log is `oar2glb.diag.log`. Each part of the OAR gives one line: name, UUID, root or child, rigged yes/no, prim scale, `bind_shape_matrix` scale, transparent yes/no, animesh root box yes/no, and the GLB node found with the method (prim UUID, mesh UUID, name + position). Animals and invisible prims also show the summary of the `TextureEntry`, the full matrix, the position domain and the GLB material. A "node not found" line on an animal or a transparent prim means that the fix will not apply to it.
+
+Since 1.15.75, `--diag` ends with the list of the prims that give light: a title (number of lights, how many are projectors), then one line per light (name, UUID, OpenSim X, Y, Z position, color `#rrggbb`, intensity, radius, falloff; an invisible prim is flagged, as it is removed from the GLB) and, for a projector, one more line (angle, focus, ambiance, texture, prim -Z axis; the real beam direction is still to be checked on a real OAR). This list needs neither `--keep` nor a GLB; it changes nothing.
 
 ### 3.7 Extract objects from a region: `extraire_batiments.py`
 
@@ -1623,6 +1630,8 @@ A metallic material (`metalness` above 0.05: OpenSim's PBR metals, but also any 
 - **The diagnostic** (§ 7.53) adds "Metal reflections: N % ; metallic materials loaded: A of B, of which C with reflections". In tile mode, only the materials already loaded are counted. The sea is not counted (1.10.14): before, it was wrongly counted as a metal (`metalness` 0.1), and the page offered the reflections on any region that has a sea.
 - **The cost**: under SwiftShader (software rendering, measured in the sandbox at 1440 x 900), a metallic surface with reflections costs about 3 times more per frame (9 then 25 ms on a ground, 27 then 85 ms on three spheres). **The cost on a real graphics card is not measured.** To measure it: untick "Light rendering" (it caps at 15 frames per second), walk while looking at metals, then compare the "Frames rendered per second" line of the diagnostic at 0 % and at 60 %. The offered **60 %** is an **estimate**, to be adjusted on real PBR OARs.
 - **Tried**: automatic tests (`tests/reflets_metal.py`, Chromium on Linux); by Klaatou, the lighting effect in front of the spheres of the full sandbox. **Not tried**: the comparison with Blender or an OpenSim viewer, Windows, Edge, Firefox, Safari.
+
+- **Which ones?** (1.15.84) `glb-stats.py NOM.glb --metal` lists them: for each material, its value and likely origin (OpenSim shininess Low, Medium or High, which convoar converts to 0.25, 0.5 and 0.75; another value: PBR material or GLB from another source), its image, and the objects that use it (prim name, OpenSim X, Y, Z position, to go and see them while walking with the status line). On a tiled region, run it on the source GLB (`NOM.glb` next to the OAR) or on `NOM.overview.glb`.
 
 ### 7.66 Radio zone: the "Radio" line and the sound settings (1.10.32 to 1.10.35)
 

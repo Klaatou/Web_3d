@@ -6,6 +6,7 @@
 
 - Python 3 et Pillow (`pip install pillow`).
 - Les outils `oar2glb.py`, `glb2tiles.py` et `glb2html.py` : ils sont dans `dist/`, à côté de `oars2site.py`. Sous Linux, voir `MANUEL.md` § 3.11 (convoar avec Mono).
+- convoar : le dossier `convoar/` de `dist/`, **à côté de `oar2glb.py`** (ou l'option `--convoar` de `oar2glb.py`, par `--oar2glb-arg`). Si les outils sont copiés ailleurs, copier aussi ce dossier. Depuis la 1.15.82, `oars2site.py` le vérifie avant le premier OAR (`oar2glb.py --check-convoar`) : convoar introuvable, il s'arrête sans rien convertir.
 - De la place sur le disque et du temps : convertir un OAR est lourd (§ 8).
 
 ## 2. Lancer
@@ -31,7 +32,7 @@ Dans le dossier du site :
 - `index.html`, `lib/`, `default.json` et `regions.json` à la racine : la coquille commune, créée une fois puis tenue à jour ; `regions.json` alimente la carte des mondes ;
 - `carte.html` à la racine : la page de la carte des mondes, copiée au début si elle n'existe pas (une carte déjà là n'est jamais écrasée) ;
 - la mer de chaque région vient du niveau d'eau de l'OAR (clé `seaM` de `NOM.config.json`, manuel § 3.13) ; un OAR sans `WaterHeight` garde 20 m, avec un avertissement dans le journal ;
-- un dossier par région, `NOM/`, avec `NOM.config.json`, `NOM.zones.json` et le GLB : `NOM.glb`, ou `NOM.tiles.json`, `NOM.tiles/` et `NOM.overview.glb` quand `glb2tiles.py` décide qu'il faut des tuiles (régions lourdes) ;
+- un dossier par région, `NOM/`, avec `NOM.config.json`, `NOM.zones.json` et le GLB : `NOM.glb`, ou `NOM.tiles.json`, `NOM.tiles/` et `NOM.overview.glb` quand `glb2tiles.py` décide qu'il faut des tuiles (régions lourdes) ; et, si l'OAR a des prims qui éclairent, `NOM.lights.json` (1.15.81 ; la page ne s'en sert pas encore, `REFERENCE_JSON.md` § 11.13) ;
 - une région est ensuite à l'adresse `index.html?region=NOM/NOM`, servie par n'importe quel serveur web statique.
 
 Le nom de la région vient du nom du fichier, réduit aux lettres, chiffres, `_` et `-` : `Plage Sud.oar` donne `Plage_Sud`. Deux OAR qui donnent le même nom arrêtent l'outil avant tout travail.
@@ -92,6 +93,8 @@ Deux messages du journal ne sont pas des pannes de l'outil (lot 1.12.27) :
 
 Cas connu, non traité : sur une région essayée, convoar s'est terminé sans écrire son fichier `.buf` (code retour 0) ; cette région échoue, la cause n'est pas établie.
 
+Toutes les régions échouent d'emblée avec « oar2glb a échoué (code 1) » : voir le journal de la première. « convoar introuvable » veut dire que le dossier `convoar/` n'est pas à côté de `oar2glb.py` (§ 1) ; depuis la 1.15.82, `oars2site.py` s'arrête avant le premier OAR dans ce cas.
+
 ## 7. Le GLB publié peut être téléchargé
 
 La page charge la région en téléchargeant son GLB (ou ses tuiles) et ses fichiers JSON par HTTP ordinaire. Web_3d ne les chiffre pas et ne les cache pas : toute personne qui peut ouvrir la page peut enregistrer le GLB, avec la géométrie et les textures de l'OAR, et un nom de région illisible n'y change rien, car `default.json` le donne.
@@ -107,3 +110,34 @@ Pour des OAR payants, c'est donc à toi de décider ce que tu acceptes de montre
 - Une seule mesure de charge : un OAR de 1,45 Go a pris environ 2 min 12 s avec `--pbr-size 256`, sous Windows, et la mémoire est montée à 61 Go (cause non établie). Lance les plus gros OAR d'abord en essai, un à la fois.
 - Essayé avec un faux convoar seulement : dossier d'OAR converti en site, OAR sauté, échec qui ne bloque pas les autres, tuiles puis retour à un GLB seul, vignettes, `carte.html` copiée, échec de `glb2html.py` sans dossier à moitié fait, options de textures, langues, délai dépassé.
 - Non essayé : un vrai OAR avec le vrai convoar, Windows, macOS, et une grande région par le chemin des tuiles.
+
+## 9. Reconvertir après une correction : `regions_a_refaire.py`
+
+Quand `oar2glb.py` corrige un défaut de conversion (par exemple les prims sculptées à l'envers, 1.15.15 puis 1.15.77), les régions déjà converties gardent le défaut jusqu'à une nouvelle conversion. `tools/regions_a_refaire.py` dit lesquelles refaire ; il ne modifie rien. Il est dans `tools/` du dépôt et peut être copié à côté de `oar2glb.py` (il s'en sert pour lire l'OAR).
+
+**Avec le seul dossier des OAR** (aucun GLB ni site n'est regardé, 1.15.79) :
+
+```powershell
+python .\tools\regions_a_refaire.py "P:\chemin\OAR" --outils "P:\chemin\outils"
+```
+
+Une ligne par OAR : nombre de prims sculptées, dont celles à texture tournée (celles que la 1.15.15 retournait sur le mauvais axe), nombre de lumières, dont les projecteurs ; état « A RECONVERTIR » (sculpts), « lumieres a reprendre plus tard » (lumières seules), « rien » ou « ILLISIBLE ». L'outil ne sait pas si une région a déjà été reconvertie : chaque OAR concerné reste listé. Il termine par une ligne PowerShell qui lance `oar2glb.py` sur chaque OAR à reconvertir ; chaque GLB s'écrit à côté de son OAR. Avec `--lancer` (1.15.82), il la lance lui-même, OAR par OAR, et termine par un bilan.
+
+**Avec le dossier des OAR et le dossier du site** (régions converties par `oars2site.py`) :
+
+```powershell
+python .\tools\regions_a_refaire.py "P:\chemin\OAR" "P:\chemin\site" --outils "P:\chemin\outils"
+```
+
+Pour chaque OAR qui a des prims sculptées, il lit la marque `sculptUV` de la région dans le site : dans `NOM.tiles.json`, sinon dans `NOM.overview.glb`, sinon dans `NOM.glb` (1.15.78). Avec la marque : « ok (corrige, marque) » ; sans : « A REFAIRE ». Aucun de ces fichiers lisible : la date de `NOM.config.json` décide (option `--avant jj/mm/aaaa`, aujourd'hui par défaut). Il termine par la commande `oars2site.py ... --force --only "^(...)$"` pour les seules régions à refaire ; avec `--lancer` (1.15.82), il la lance lui-même (la ligne est longue : copiée à la main, elle peut perdre son guillemet final, et PowerShell attend alors la suite avec `>>`). **`--force` écrase la config et les zones de ces régions** : sauvegarde-les d'abord si tu les as retouchées. Avec `--lumieres`, le critère devient les lumières de l'OAR (aucune commande : la page ne les affiche pas encore).
+
+| Option             | Effet                                                                                                                               |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `--outils DOSSIER` | dossier de `oar2glb.py` (avec `convoar\` à côté) et de `oars2site.py`, cité dans les commandes ; par défaut `dist\` du dépôt quand l'outil est lancé depuis `tools\` ; un script absent : pas de commande, le rapport le dit (1.15.80) |
+| `--avant JJ/MM/AAAA` | avec le site : date limite du critère de date                                                                                     |
+| `--lumieres`       | avec le site : liste les régions dont l'OAR a des lumières                                                                          |
+| `--lancer`         | après le rapport, lance la commande : `oars2site.py` avec le site, `oar2glb.py` OAR par OAR sans site (1.15.82)                     |
+
+Pas de commande non plus (1.15.82) si `oar2glb.py` du dossier des outils est plus ancien que 1.15.82, ou s'il ne trouve pas convoar : le rapport dit pourquoi.
+
+Ce que le rapport ne voit pas : une région convertie sans `oars2site.py` et rangée ailleurs que dans le dossier du site.

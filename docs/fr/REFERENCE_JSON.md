@@ -23,6 +23,7 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `presence_creators.json`                               | `presence_creators.sample.json`    | à la main (§ 10.10)                             | `presence_server.py` (`--creators`)                  |
 | `presence_radios.json`                                 | `presence_radios.sample.json`      | à la main (§ 10.25)                             | `presence_server.py` (`--radios`)                    |
 | `NOM.scenes.json`                                      | `region.scenes.sample.json`        | à la main (§ 11.12.5)                        | la page (fenêtre DJ)                                 |
+| `NOM.lights.json`                                      | pas encore                         | `oar2glb.py`, copié par `oars2site.py` (§ 11.13) | personne pour l'instant (la page, dans un lot à venir) |
 
 Deux autres fichiers ont **exactement le format** de `NOM.zones.json` :
 
@@ -623,6 +624,7 @@ Une **liste** de régions (forme simple), ou, depuis la v47, un **objet** avec u
 | `nodeRefs`       | nombre          | 1 si les objets portent `extras.ref` (zones liées possibles), 0 avec `--no-refs`                                                                                                                                                                                                              |
 | `replacedImages` | objet           | images illisibles remplacées par du gris : `distinct`, `occurrences`, `grey`                                                                                                                                                                                                                  |
 | `waterHeight`    | nombre          | niveau d'eau de l'OAR en mètres (repère de la région), inscrit par `oar2glb.py` dans le GLB et repris ici ; absent des index plus anciens ; `glb2html.py` en fait `seaM` (1.10.26) |
+| `sculptUV`, `sculptV` | nombre entier | marque des prims sculptées remises à l'endroit, recopiée depuis `asset.extras` du GLB d'origine (1.15.78) : nombre de meshes retournés ; `sculptUV` = correctif de la 1.15.77, `sculptV` = ancien correctif (1.15.15, à refaire) ; absente si le GLB n'en porte pas. `glb2tiles.py` la met aussi dans `asset.extras` de chaque tuile et de la vue d'ensemble ; `tools/regions_a_refaire.py` la lit |
 | `tiles`          | liste           | une fiche par tuile (ci-dessous)                                                                                                                                                                                                                                                              |
 | `excluded`       | objet           | seulement avec `--exclude` : motifs, limites, nombre d'objets retirés, triangles et octets gagnés, noms les plus fréquents                                                                                                                                                                    |
 | `overview`       | objet           | seulement avec la vue d'ensemble : `file` (le `.glb`), poids, triangles, objets gardés et omis, durée, `params` (`budgetMB`, `budgetTriangles`, `minExtent`, `maxExtent`, `resolution`, `terrainStep`)                                                                                        |
@@ -880,3 +882,41 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 - 32 scènes au plus ; les suivantes sont ignorées.
 - Commandes : `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `perm ZONE start|stop` (aussi `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES` (de 0 à 86 400).
 - Un fichier absent, illisible ou qui n'est pas une liste donne « aucune scène », sans message.
+
+## 11.13 `NOM.lights.json` : les lumières de l'OAR (1.15.81)
+
+`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), **seulement si l'OAR a des prims qui éclairent** ; il retire l'ancien au début de chaque conversion. `oars2site.py` le copie dans le dossier de la région du site (`NOM/NOM.lights.json`), en GLB seul comme en tuiles, et le retire si la région reconvertie n'en a plus. Il ne se modifie pas à la main : il est refait à chaque conversion. **La page ne le lit pas encore** ; son format est figé pour qu'elle le lise plus tard sans nouvelle conversion.
+
+```json
+{
+ "version": 1,
+ "generator": "oar2glb 1.15.81 (09/12/2026)",
+ "frame": "gltf",
+ "lights": [
+  { "name": "Lanterne", "uuid": "…", "position": [144.068, 23.664, -124.368], "color": [1.0, 0.8, 0.5],
+    "intensity": 1.0, "radius": 8.0, "falloff": 2.0, "cutoff": 0.0, "invisible": false },
+  { "name": "Projo", "uuid": "…", "position": [100.0, 25.0, -98.0], "color": [1.0, 1.0, 1.0],
+    "intensity": 1.0, "radius": 20.0, "falloff": 0.5, "cutoff": 0.0, "invisible": false,
+    "projector": { "fov": 1.0, "focus": 3.0, "ambiance": 0.25, "texture": "…", "direction": [0.0, 0.0, -1.0] } }
+ ]
+}
+```
+
+| Clé         | Type                  | Ce qu'elle contient                                                                                                              |
+| ----------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `version`   | nombre entier         | version du format (1)                                                                                                            |
+| `generator` | texte                 | outil et version qui ont écrit le fichier                                                                                        |
+| `frame`     | texte                 | `gltf` : le repère du GLB (X, Z, -Y d'OpenSim, en mètres ; Y est la hauteur)                                                     |
+| `lights`    | liste                 | une fiche par prim qui éclaire ; les objets hors région (même règle que pour le GLB) n'y sont pas                               |
+| `name`      | texte                 | nom de la prim dans l'OAR                                                                                                        |
+| `uuid`      | texte                 | UUID de la prim                                                                                                                  |
+| `position`  | liste de 3 nombres    | position de la prim, repère du GLB                                                                                               |
+| `color`     | liste de 3 nombres    | rouge, vert, bleu de 0 à 1                                                                                                       |
+| `intensity` | nombre                | intensité d'OpenSim (de 0 à 1)                                                                                                   |
+| `radius`    | nombre                | portée en mètres                                                                                                                 |
+| `falloff`   | nombre                | atténuation d'OpenSim (de 0 à 2)                                                                                                 |
+| `cutoff`    | nombre                | valeur d'OpenSim, gardée telle quelle                                                                                            |
+| `invisible` | oui / non             | la prim est invisible (elle est retirée du GLB, sauf `--keep-invisible`) ; la lumière existe quand même                         |
+| `projector` | objet                 | seulement pour un projecteur : `fov` (angle en radians), `focus`, `ambiance`, `texture` (UUID de l'image projetée), `direction` (axe -Z de la prim, repère du GLB ; le sens réel du faisceau reste à vérifier sur un vrai OAR) |
+
+Lu dans l'OAR (code d'OpenSim) : la lumière dans le XML de la prim (`LightEntry` et ses valeurs), sinon dans le paramètre supplémentaire 0x20 ; le projecteur seulement dans le paramètre 0x40. Un projecteur sans lumière allumée n'éclaire pas : il n'est pas écrit.

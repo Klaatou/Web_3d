@@ -171,6 +171,48 @@ def modele(g):
             "tri_rendus": tri_rendus}
 
 
+METAL_MIN = 0.05     # 1.15.84 : même seuil que la page (src/core.js, METAL_MIN) : au-dessus, le matériau compte pour les reflets métalliques
+BRILLANCE = {0.25: "py.stats.metal_b25", 0.5: "py.stats.metal_b50", 0.75: "py.stats.metal_b75"}   # convoar : brillance d'OpenSim / 256 (GltfClassesBespoke.cs)
+
+
+def section_metal(g, max_objets=8):
+    """1.15.84 : matériaux métalliques ou brillants (facteur métallique > METAL_MIN ; absent = 1, règle de glTF), leur origine probable, leur image,
+    et les objets qui les utilisent avec leur position X, Y, Z d'OpenSim (glTF : X, Z, -Y)."""
+    nodes, meshes, mats, texs = g.get("nodes", []), g.get("meshes", []), g.get("materials", []), g.get("textures", [])
+
+    def metal(m):
+        return float((m.get("pbrMetallicRoughness") or {}).get("metallicFactor", 1.0))
+    cibles = {i: metal(m) for i, m in enumerate(mats) if metal(m) > METAL_MIN}
+    if not cibles:
+        return [_tr("py.stats.metal_aucun")]
+    objets = {i: [] for i in cibles}
+    sc = g.get("scenes", [{}])[g.get("scene", 0)] if g.get("scenes") else {}
+    pile = [(r, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) for r in sc.get("nodes", list(range(len(nodes))))]
+    while pile:
+        ni, parent = pile.pop()
+        n = nodes[ni]
+        m = mat_mul(parent, mat_noeud(n))
+        if "mesh" in n and n["mesh"] < len(meshes):
+            for mi in {pr.get("material") for pr in meshes[n["mesh"]].get("primitives", [])} & set(cibles):
+                objets[mi].append((n.get("name") or "?", m[12], -m[14], m[13]))
+        for c in n.get("children", []):
+            pile.append((c, m))
+    out = [_tr("py.stats.metal_titre", len(cibles), len(mats), METAL_MIN)]
+    for mi in sorted(cibles, key=lambda i: (-cibles[i], i)):
+        v = cibles[mi]
+        cle = next((k for b, k in BRILLANCE.items() if abs(v - b) < 1e-4), "py.stats.metal_autre")
+        t = ((mats[mi].get("pbrMetallicRoughness") or {}).get("baseColorTexture") or {}).get("index")
+        src = texs[t].get("source") if t is not None and t < len(texs) else None
+        image = "#%d" % src if src is not None else "-"
+        ob = sorted(objets[mi])
+        out.append(_tr("py.stats.metal_ligne", mi, mats[mi].get("name", ""), v, _tr(cle), image, len(ob)))
+        for nom, x, y, z in ob[:max_objets]:
+            out.append(_tr("py.stats.metal_objet", nom, x, y, z))
+        if len(ob) > max_objets:
+            out.append(_tr("py.stats.metal_autres", len(ob) - max_objets))
+    return out
+
+
 TEX_BORNES = (256, 512, 1024, 2048)      # tranches du tableau des tailles de textures (plus grand côté, en pixels)
 
 
@@ -382,13 +424,17 @@ def main():
     ap.add_argument("glb", help=_tr("py.stats.help.glb"))
     ap.add_argument("--block", metavar="BLOCK", dest="bloc", type=float, default=256.0, help=_tr("py.stats.cote_des_blocs_en_metres_defaut"))
     ap.add_argument("--output", metavar="OUTPUT", dest="sortie", help=_tr("py.stats.ecrit_aussi_le_rapport_dans_ce"))
+    ap.add_argument("--metal", action="store_true", help=_tr("py.stats.help.metal"))
     a = ap.parse_args()
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:
         pass
     g, njson = lire_json(a.glb)
-    texte = "\n".join(rapport(a.glb, a.bloc, g, njson) + [""] + tableau_textures(a.glb, g, njson))
+    if a.metal:          # 1.15.84 : seulement la liste des matériaux métalliques ou brillants
+        texte = "\n".join(section_metal(g))
+    else:
+        texte = "\n".join(rapport(a.glb, a.bloc, g, njson) + [""] + tableau_textures(a.glb, g, njson))
     print(texte)
     if a.sortie:
         with open(a.sortie, "w", encoding="utf-8") as f:
