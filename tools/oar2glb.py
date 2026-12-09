@@ -2145,6 +2145,44 @@ def diag(scan, g, glb_label, base=None):
             print(_tr("py.oar2glb.node_0_nom_1_r_extras", i, n.get('name'), json.dumps(n.get('extras'))[:100], sorted(k for k in n if k not in ('name', 'extras'))))
 
 
+def axe_projecteur(p, racine, i):
+    # axe -Z local de la prim, dans le repère de la région (enfant : sa rotation puis celle de la racine) ; sens réel du faisceau à vérifier
+    axe = rot_vec(p["rot"] or [0, 0, 0, 1], [0, 0, -1]) if i else [0, 0, -1]
+    return rot_vec(racine["rot"] or [0, 0, 0, 1], axe)
+
+
+LUMIERES_FORMAT = 1         # 1.15.81 : version du format de X.lights.json (figé : les pages le liront sans nouvelle conversion)
+
+
+def lumieres_json(scan, size, vmax):
+    """1.15.81 : contenu de X.lights.json, ou None si aucune prim n'éclaire. Repère du GLB (glTF : X, Z, -Y d'OpenSim, en mètres).
+    Objets hors région (même règle que drop_far, sur la position de la racine) : ignorés. Arrondis : 3 décimales (4 pour les grandeurs sans unité)."""
+    sx, sy = size
+    out = []
+    for grp in scan["groups"]:
+        racine = grp["parts"][0]
+        gp = racine.get("gpos") or [0, 0, 0]
+        if not (-10 <= gp[0] <= sx + 10 and -10 <= gp[1] <= sy + 10 and abs(gp[2]) <= vmax):
+            continue
+        for i, p in enumerate(grp["parts"]):
+            li = p.get("light")
+            if not li:
+                continue
+            w = p.get("wpos") or gp
+            e = {"name": p["name"] or "", "uuid": p["uuid"], "position": [round(w[0], 3) + 0.0, round(w[2], 3) + 0.0, round(-w[1], 3) + 0.0],
+                 "color": [round(min(1.0, max(0.0, c)), 4) for c in li["color"]], "intensity": round(li["intensity"], 4), "radius": round(li["radius"], 3),
+                 "falloff": round(li["falloff"], 4), "cutoff": round(li["cutoff"], 4), "invisible": bool(p["invisible"])}
+            pr = li["proj"]
+            if pr:
+                a = axe_projecteur(p, racine, i)
+                e["projector"] = {"fov": round(pr["fov"], 4), "focus": round(pr["focus"], 4), "ambiance": round(pr["amb"], 4), "texture": pr["tex"],
+                                  "direction": [round(a[0], 4) + 0.0, round(a[2], 4) + 0.0, round(-a[1], 4) + 0.0]}
+            out.append(e)
+    if not out:
+        return None
+    return {"version": LUMIERES_FORMAT, "generator": "oar2glb " + VERSION, "frame": "gltf", "lights": out}
+
+
 def diag_lumieres(scan):
     # 1.15.75 : relevé des prims qui éclairent (lumière ponctuelle et projecteur d'OpenSim) ; rien n'est converti
     ls = []
@@ -2164,9 +2202,7 @@ def diag_lumieres(scan):
               + (_tr("py.oar2glb.lum_invisible") if p["invisible"] else ""))
         pr = li["proj"]
         if pr:
-            # axe -Z local de la prim, dans le repère de la région (enfant : rotation de la racine puis la sienne)
-            axe = rot_vec(p["rot"] or [0, 0, 0, 1], [0, 0, -1]) if i else [0, 0, -1]
-            axe = rot_vec(racine["rot"] or [0, 0, 0, 1], axe)
+            axe = axe_projecteur(p, racine, i)
             print(_tr("py.oar2glb.lum_proj", pr["fov"], math.degrees(pr["fov"]), pr["focus"], pr["amb"], pr["tex"], fmt3([round(c, 3) + 0.0 for c in axe])))
 
 
@@ -2797,6 +2833,7 @@ def main():
         sys.exit(_tr("py.oar2glb.erreur_convoar_introuvable_0_utilise_convoar", a.convoar, CONVOAR_URL))
     scan = oar_scan(oar)
     size, objs = oar_info(scan)
+    size_region = size          # 1.15.81 : size est réutilisé plus bas pour la taille du GLB écrit
     src, tmp_oar = oar, None
     if a.reencode:
         tmp_oar = oar.with_name(oar.stem + "-reenc.oar")
@@ -2805,6 +2842,9 @@ def main():
     out = oar.with_suffix(".glb")
     if out.exists():
         out.unlink()   # pas d'ancien GLB qui ferait croire à un succès si la suite échoue
+    lum_out = oar.with_name(oar.stem + ".lights.json")      # 1.15.81 : lumières de l'OAR, à côté du GLB
+    if lum_out.exists():
+        lum_out.unlink()   # pas d'anciennes lumières d'une conversion précédente
     outdir = oar.parent / (oar.stem + "-GLTF")
     if outdir.exists():
         shutil.rmtree(outdir)
@@ -2866,6 +2906,12 @@ def main():
         else:
             print(_tr("py.oar2glb.tex_reduites_recompressees", n, tot, a.tex_size, a.tex_quality, av, ap_))
     report_missing(outdir, len(g.get("images", [])))
+    lum = lumieres_json(scan, size_region, a.max)      # 1.15.81
+    if lum:
+        with open(lum_out, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(lum, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out.name))
     print(_tr("py.oar2glb.ok_0_1_1f_mo_2", out, size/1048576, len(g.get('meshes', [])), len(g.get('images', [])), n))
     if not a.keep:
         shutil.rmtree(outdir, ignore_errors=True)

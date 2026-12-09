@@ -124,6 +124,7 @@ def convertir(oar, a, outils, site, travail, journal):
     py = sys.executable
     tr = a.timeout_min
     glb_voisin = oar.with_suffix(".glb")
+    lum_voisin = oar.with_name(oar.stem + ".lights.json")         # 1.15.81 : lumières écrites par oar2glb à côté de l'OAR (seulement si l'OAR en a)
     if glb_voisin.exists() and not a.reuse_glb:
         rep["message"] = _tr("py.oars2site.msg_glb_voisin", glb_voisin.name)
         return rep
@@ -132,8 +133,11 @@ def convertir(oar, a, outils, site, travail, journal):
         shutil.rmtree(w)
     w.mkdir(parents=True)
     glb = w / (nom + ".glb")
+    lum = w / (nom + ".lights.json")
     if a.reuse_glb and glb_voisin.exists():
         shutil.copy2(glb_voisin, glb)
+        if lum_voisin.exists():
+            shutil.copy2(lum_voisin, lum)
         journal.ecrire("\n" + _tr("py.oars2site.journal_reutilise", glb_voisin) + "\n")
     else:
         cmd = [py, str(outils / "oar2glb.py"), str(oar), "--nopause", "--pbr-size", str(a.pbr_size)]
@@ -143,6 +147,8 @@ def convertir(oar, a, outils, site, travail, journal):
             rep["message"] = _tr("py.oars2site.msg_oar2glb_echec", code)
             return rep
         shutil.move(str(glb_voisin), str(glb))                      # oar2glb écrit son GLB à côté de l'OAR : on le déplace dans le dossier de travail
+        if lum_voisin.exists():
+            shutil.move(str(lum_voisin), str(lum))                  # 1.15.81 : ses lumières aussi
         if code:
             journal.ecrire("\n" + _tr("py.oars2site.journal_code_garde", code) + "\n")
     mode = "glb"
@@ -176,6 +182,11 @@ def convertir(oar, a, outils, site, travail, journal):
         shutil.rmtree(dest / (nom + ".tiles"), ignore_errors=True)
     elif (dest / (nom + ".glb")).exists():
         (dest / (nom + ".glb")).unlink()
+    lum_site = dest / (nom + ".lights.json")                       # 1.15.81 : NOM.lights.json suit la région ; plus de lumières : l'ancien fichier est retiré
+    if lum.exists():
+        shutil.copy2(lum, lum_site)
+    elif lum_site.exists():
+        lum_site.unlink()
     if a.thumbs:
         for ext in (".jpg", ".png", ".webp"):
             v = Path(a.thumbs) / (nom + ext)

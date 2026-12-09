@@ -5,11 +5,13 @@ Vérifie : lecture de la lumière d'une prim depuis l'XML (<LightEntry> et ses v
 <LightEntry>false</LightEntry> l'emporte sur un 0x20 resté dans le bloc ; projecteur lu dans le paramètre 0x40 (texture, FOV, focus, ambiance) ;
 puis oar2glb.py --diag sur un OAR fabriqué à la main : titre, une ligne par lumière (position monde d'une prim enfant, couleur, prim invisible),
 axe -Z d'un projecteur enfant d'une racine tournée, en français et en anglais ; OAR sans lumière : une ligne qui le dit.
+1.15.81 : X.lights.json (lumieres_json : repère du GLB, valeurs, projecteur, prim invisible, objet hors région ignoré, rien sans lumière) ; conversion
+complète avec un faux convoar : fichier écrit à côté du GLB, retiré à la reconversion d'un OAR sans lumière.
 
 Lancer : python tests/lumieres_oar.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
-import base64, io, os, pathlib, struct, subprocess, sys, tarfile, tempfile, uuid
+import base64, io, json, os, pathlib, struct, subprocess, sys, tarfile, tempfile, uuid
 import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -158,6 +160,56 @@ with tempfile.TemporaryDirectory() as tmp:
     make_oar(oar2, [GRP[3]])
     rc, out = diag(oar2, "fr")
     rapport(rc == 0 and "[lumières] aucune prim n'éclaire dans cet OAR" in out, "--diag : OAR sans lumière", out[-500:])
+
+    # --- 1.15.81 : X.lights.json (repère du GLB : X, Z, -Y d'OpenSim)
+    j = T.lumieres_json(scan, (256, 256), 600)
+    L = {e["name"]: e for e in (j or {}).get("lights", [])}
+    rapport(j and j["version"] == 1 and j["frame"] == "gltf" and j["generator"].startswith("oar2glb ") and sorted(L) == ["Lampadaire", "Projo", "Veilleuse"],
+            "lights.json : version, repère, trois lumières (LightEntry false absente)", j)
+    la = L.get("Lampadaire", {})
+    rapport(la.get("position") == [10.0, 30.0, -20.0] and la.get("color") == [1.0, 0.5, 0.0] and la.get("intensity") == 0.8 and la.get("radius") == 10.0
+            and la.get("falloff") == 0.75 and la.get("invisible") is False and "projector" not in la and la.get("uuid") == ID["lampe"], "lights.json : lampe (position glTF, valeurs)", la)
+    pj = L.get("Projo", {})
+    rapport(pj.get("position") == [100.0, 25.0, -98.0] and pj.get("projector", {}).get("direction") == [0.0, 0.0, -1.0] and pj["projector"].get("fov") == 1.0
+            and pj["projector"].get("focus") == 3.0 and pj["projector"].get("ambiance") == 0.25 and pj["projector"].get("texture") == TEX,
+            "lights.json : projecteur (position d'un enfant, axe -Z OpenSim (0, 1, 0) -> glTF (0, 0, -1))", pj)
+    rapport(L.get("Veilleuse", {}).get("invisible") is True, "lights.json : prim invisible signalée")
+    rapport(T.lumieres_json(T.oar_scan(oar2), (256, 256), 600) is None, "lights.json : OAR sans lumière -> rien")
+    loin = tmp / "Loin.oar"
+    make_oar(loin, [("loin", [(U(), "Lointaine", [400, 20, 30], [0, 0, 0], I4, lum_xml("true"))]), GRP[0]])
+    j2 = T.lumieres_json(T.oar_scan(loin), (256, 256), 600)
+    rapport(j2 and [e["name"] for e in j2["lights"]] == ["Lampadaire"], "lights.json : objet hors région ignoré (règle de drop_far)", j2)
+
+    # conversion complète avec un faux convoar : le fichier est écrit à côté du GLB, et retiré quand l'OAR n'a plus de lumière
+    fc = tmp / "faux"
+    (fc / "sortie").mkdir(parents=True)
+    (fc / "sortie" / "scene.bin").write_bytes(struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0))
+    (fc / "sortie" / "scene.gltf").write_text(json.dumps({
+        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": "Boite", "translation": [10, 30, -20]}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0]}],
+        "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 36}], "buffers": [{"byteLength": 36, "uri": "scene.bin"}]}), encoding="utf-8")
+    (fc / "convoar_faux.py").write_text("#!/usr/bin/env python3\nimport sys, shutil, pathlib\na = sys.argv[1:]\nout = pathlib.Path(a[a.index('--outputdir') + 1]); out.mkdir(exist_ok=True)\n"
+                                        "for f in pathlib.Path(__file__).with_name('sortie').iterdir():\n    shutil.copy(f, out / f.name)\n", encoding="utf-8")
+    (fc / "convoar_faux.py").chmod(0o755)        # hors Windows, oar2glb lance le script tel quel
+    conv = tmp / "conv"
+    conv.mkdir()
+    oc = conv / "Atoll.oar"
+    make_oar(oc, GRP)
+
+    def convertir():
+        env = dict(os.environ, WEB3D_LANG="fr", PYTHONIOENCODING="utf-8")
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "oar2glb.py"), str(oc), "--nopause", "--no-pbr", "--convoar", str(fc / "convoar_faux.py")],
+                           capture_output=True, env=env, timeout=300)
+        return r.returncode, r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+    rc, out = convertir()
+    lj = conv / "Atoll.lights.json"
+    ok = rc == 0 and (conv / "Atoll.glb").exists() and lj.exists()
+    rapport(ok and json.loads(lj.read_text(encoding="utf-8")) == T.lumieres_json(T.oar_scan(oc), (256, 256), 600)
+            and "3 lumière(s), dont 1 projecteur(s), écrite(s) dans Atoll.lights.json" in out, "conversion : Atoll.lights.json écrit à côté du GLB, message", (rc, out[-600:]))
+    make_oar(oc, [GRP[3]])
+    rc, out = convertir()
+    rapport(rc == 0 and (conv / "Atoll.glb").exists() and not lj.exists() and "écrite(s) dans" not in out, "reconversion sans lumière : l'ancien Atoll.lights.json est retiré", (rc, out[-400:]))
 
 print("\n" + ("TOUT EST BON" if not bad else f"{bad} ECHEC(S)"))
 sys.exit(1 if bad else 0)

@@ -1176,6 +1176,7 @@
   "py.oar2glb.lum_ligne": "{0:5d} | {1} | {2} | position {3} | color {4} | intensity {5:.2f} | radius {6:.1f} m | falloff {7:.2f}",
   "py.oar2glb.lum_proj": "      projector: angle {0:.2f} rad ({1:.0f}°), focus {2:.2f}, ambiance {3:.2f}, texture {4}, prim -Z axis {5} (beam direction to be checked)",
   "py.oar2glb.lum_titre": "[lights] {0} prim(s) giving light, {1} of them projector(s); listing only, nothing is converted (position: OpenSim X, Y, Z, Z = height)",
+  "py.oar2glb.lum_ecrites": "[lights] {0} light(s), {1} of them projector(s), written to {2} (GLB frame; the page does not use them yet)",
   "py.oar2glb.ne_rien_modifier_lister_les_objets": "modify nothing: list the objects of the OAR, their skin and the matching GLB node, then the prims that give light (lights and projectors)",
   "py.oar2glb.node_0_nom_1_r_extras": "       node {0}: name={1!r} extras={2} keys={3}",
   "py.oar2glb.non_pas_un_mesh": "no (not a mesh)",

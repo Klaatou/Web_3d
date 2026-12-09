@@ -6,7 +6,7 @@ site complet (coquille, lib, default.json, regions.json), journaux et fichiers d
 les regions faites sont sautees ; --force avec tuiles puis retour a un GLB seul (aucun ancien fichier) ; vignettes ; --tex-size, --tex-quality ; --keep-work ; --reuse-glb ;
 --dry-run (rien d'ecrit) ; controle de version de oar2glb.py ; erreurs (dossier absent, vide, noms en double, outils introuvables, valeurs refusees) ; delai depasse ;
 langues (--lang fr, --lang en, journaux dans la meme langue) ; --version ; carte.html copiee au debut si elle manque (jamais ecrasee) ; echec de glb2html sans
-dossier a moitie fait (une region deja la reste intacte).
+dossier a moitie fait (une region deja la reste intacte) ; 1.15.81 : NOM.lights.json suit la region dans le site (GLB seul ou tuiles), retire quand l'OAR n'a plus de lumiere.
 Prerequis : pip install pillow ; python build.py ; variable THREE_DIR hors ligne. Lancer : python tests/oars2site.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
@@ -104,16 +104,26 @@ fake = zone / "convoar_fake.py"; fake.write_text(FAKE); fake.chmod(0o755)
 ARGS_CONVOAR = ["--oar2glb-arg=--convoar=" + str(fake), "--oar2glb-arg=--no-pbr"]
 
 
-def faire_oar(chemin):
+LAMPE = (b"<SceneObjectGroup><RootPart><SceneObjectPart><UUID><Guid>11111111-2222-3333-4444-555555555555</Guid></UUID><Name>Lampe</Name>"
+         b"<GroupPosition><X>10</X><Y>20</Y><Z>30</Z></GroupPosition><OffsetPosition><X>0</X><Y>0</Y><Z>0</Z></OffsetPosition>"
+         b"<RotationOffset><X>0</X><Y>0</Y><Z>0</Z><W>1</W></RotationOffset><Scale><X>1</X><Y>1</Y><Z>1</Z></Scale><Shape>"
+         b"<LightColorR>1</LightColorR><LightColorG>1</LightColorG><LightColorB>1</LightColorB><LightRadius>10</LightRadius><LightCutoff>0</LightCutoff>"
+         b"<LightFalloff>0.75</LightFalloff><LightIntensity>1</LightIntensity><LightEntry>true</LightEntry></Shape></SceneObjectPart></RootPart><OtherParts/></SceneObjectGroup>")
+
+
+def faire_oar(chemin, lampe=False):
     with tarfile.open(chemin, "w:gz") as t:
         data = b"<archive><region_info><size_in_meters>256,256</size_in_meters></region_info></archive>"
         ti = tarfile.TarInfo("archive.xml"); ti.size = len(data)
         t.addfile(ti, io.BytesIO(data))
+        if lampe:                       # 1.15.81 : une prim qui eclaire -> NOM.lights.json
+            ti = tarfile.TarInfo("objects/Lampe.xml"); ti.size = len(LAMPE)
+            t.addfile(ti, io.BytesIO(LAMPE))
 
 
 oars = tmp / "oars"; oars.mkdir()
 for n in ("Alpha", "Beta Beach", "bad", "Gamma"):
-    faire_oar(oars / (n + ".oar"))
+    faire_oar(oars / (n + ".oar"), lampe=(n == "Alpha"))
 (oars / "Gamma.glb").write_bytes(b"un GLB deja la")
 sha_gamma = sha(oars / "Gamma.glb")
 site = tmp / "site"
@@ -156,6 +166,11 @@ rapport("[textures] 3 ordinary textures" in log and "glb2html" in log, "journal 
 rapport(not (travail / "Alpha").exists() and not (travail / "bad").exists(), "dossiers de travail des regions supprimes (aussi apres un echec)")
 rapport(sha(oars / "Gamma.glb") == sha_gamma and not (oars / "Alpha.glb").exists() and not (oars / "Beta Beach.glb").exists(), "dossier d'entree : GLB d'origine intact, aucun GLB oublie a cote des OAR")
 
+lj = site / "Alpha" / "Alpha.lights.json"
+rapport(lj.exists() and json.loads(lj.read_text(encoding="utf-8")).get("lights", [{}])[0].get("position") == [10.0, 30.0, -20.0]
+        and not (site / "Beta_Beach" / "Beta_Beach.lights.json").exists() and not (oars / "Alpha.lights.json").exists() and not (travail / "Alpha").exists(),
+        "1.15.81 : Alpha.lights.json dans le site (pas a cote de l'OAR), aucun pour une region sans lumiere", sorted(p.name for p in (site / "Alpha").iterdir()) if (site / "Alpha").exists() else None)
+
 # ---------- second passage ----------
 r = lancer("--lang", "en")
 rapport(r.returncode == 1 and r.stdout.count("SKIPPED") == 2 and "done: 0 converted, 2 skipped, 2 failed" in r.stdout, "second passage : les deux regions faites sont sautees, les deux en echec echouent encore", r.stdout[-500:])
@@ -163,6 +178,7 @@ rapport(r.returncode == 1 and r.stdout.count("SKIPPED") == 2 and "done: 0 conver
 # ---------- --force, tuiles puis retour a un GLB seul ----------
 r = lancer("--only", "^Alpha$", "--force", "--split", "always", "--lang", "en")
 rapport(r.returncode == 0 and (site / "Alpha" / "Alpha.tiles.json").exists() and (site / "Alpha" / "Alpha.overview.glb").exists() and not (site / "Alpha" / "Alpha.glb").exists() and rapport_json()["Alpha"]["mode"] == "tiles", "--force --split always : tuiles et vue d'ensemble, plus de GLB seul", (r.returncode, r.stdout[-400:], sorted(p.name for p in (site / "Alpha").iterdir())))
+rapport(lj.exists(), "1.15.81 : region en tuiles : Alpha.lights.json toujours dans le site")
 r = lancer("--only", "^Alpha$", "--force", "--split", "never", "--lang", "en")
 reste = sorted(p.name for p in (site / "Alpha").iterdir())
 rapport(r.returncode == 0 and (site / "Alpha" / "Alpha.glb").exists() and not any("tiles" in n or "overview" in n for n in reste), "--force --split never : retour a un GLB seul, aucune ancienne tuile ni vue d'ensemble", reste)
@@ -275,6 +291,11 @@ rapport(r.returncode == 0 and r.stdout.startswith("oars2site "), "--version : oa
 r = executer([sys.executable, str(OUTIL), "--help", "--lang", "fr"])
 aide = " ".join(r.stdout.split())
 rapport(r.returncode == 0 and "--tex-size" in aide and "--dry-run" in aide and "docs/fr/CONVERTIR_OARS.md" in aide and "py.oars2site" not in aide, "--help en francais : options, exemple, renvoi vers le mode d'emploi, aucune cle brute", aide[:300])
+
+# ---------- 1.15.81 : OAR reconverti sans lumiere : l'ancien NOM.lights.json est retire du site ----------
+faire_oar(oars / "Alpha.oar")
+r = lancer("--only", "^Alpha$", "--force", "--lang", "en")
+rapport(r.returncode == 0 and (site / "Alpha" / "Alpha.config.json").exists() and not lj.exists(), "1.15.81 : reconversion sans lumiere : Alpha.lights.json retire du site", (r.returncode, r.stdout[-300:]))
 
 print("\nRÉSULTAT : " + ("tout est passé" if not bad else f"ÉCHEC ({bad})"))
 sys.exit(1 if bad else 0)

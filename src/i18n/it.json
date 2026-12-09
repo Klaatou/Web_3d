@@ -1768,6 +1768,7 @@
  "py.oar2glb.lum_ligne": "{0:5d} | {1} | {2} | posizione {3} | colore {4} | intensità {5:.2f} | raggio {6:.1f} m | attenuazione {7:.2f}",
  "py.oar2glb.lum_proj": "      proiettore: angolo {0:.2f} rad ({1:.0f}°), fuoco {2:.2f}, ambiente {3:.2f}, texture {4}, asse -Z della prim {5} (direzione del fascio da verificare)",
  "py.oar2glb.lum_titre": "[luci] {0} prim che illuminano, di cui {1} proiettore/i; solo elenco, nulla viene convertito (posizione: X, Y, Z di OpenSim, Z = altezza)",
+ "py.oar2glb.lum_ecrites": "[luci] {0} luce/i, di cui {1} proiettore/i, scritte in {2} (riferimento del GLB; la pagina non le usa ancora)",
  "py.oar2glb.ne_rien_modifier_lister_les_objets": "non modificare nulla: elencare gli oggetti dell'OAR, il loro skin e il nodo GLB corrispondente, poi le prim che illuminano (luci e proiettori)",
  "py.oar2glb.node_0_nom_1_r_extras": "       node {0}: nome={1!r} extras={2} chiavi={3}",
  "py.oar2glb.non_pas_un_mesh": "no (non è una mesh)",
