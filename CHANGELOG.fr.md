@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 09/12/2026 : 1.15.72 - scènes du DJ : un bouton joue une suite de commandes (`NOM.scenes.json`)
+- Nouveau fichier facultatif `NOM.scenes.json`, à côté de `NOM.zones.json` (mode modulaire) : `[{"name": "Ouverture", "do": ["light @plateau off", "radio console couper", "wait 3", "light face on"]}]`, 32 scènes de 200 lignes au plus, nom de 40 caractères. Les commandes sont celles de la régie (`tools/regie.py`) : `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `attente ZONE lancer|arreter` et `video ZONE lancer|arreter` (aussi `perm ... start|stop`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES`, mêmes synonymes, `#` pour un commentaire.
+- Fenêtre DJ (DJ ou créateur seulement) : section « Scènes », un bouton « ▶ Jouer » par scène ; pendant une scène, sa ligne dit « Ouverture : ligne 3 / 4 », son bouton devient « ■ Arrêter » (la suite n'est pas jouée) et les autres sont désactivés ; un message dit la fin, l'arrêt, ou la ligne où un ordre n'a pas pu partir. Les commandes partent de la page à 0,35 s d'intervalle (le serveur jette un ordre du même genre arrivé moins de 0,2 s après le précédent) : fermer la page arrête la scène.
+- Une scène mal écrite (commande incomprise, zone absente ou d'un autre type, groupe inconnu, aucune commande) est montrée « (erreur) », désactivée, la ligne en faute dans la bulle. Les zones sont vérifiées contre celles de la page (projecteur pour `light`, radio pour `radio`, zone musique ou écran `sync: "dj"` pour `attente` / `video`, zone musique avec `live` pour `live`).
+- Le fichier n'est lu qu'à l'ouverture de la fenêtre DJ (relu à chaque ouverture, sauf pendant une scène) : un visiteur ne le demande jamais. La coquille passe son adresse à la page (`scenesUrl`, `src/gen_tpl.py`) ; une page autonome n'a pas de scènes. Le serveur de présence ne change pas.
+- Textes `page.dj.sc.*` (17 clés) en cinq langues (it, de, es de ma main, non relus).
+- Test `tests/scenes_dj.py` (nouveau : page modulaire, deux onglets, vrai serveur ; échoue sur le code d'avant). Suite complète relancée ici : voir le message de livraison.
+- Non essayé : Windows, Edge. Documents (manuel, tutoriel du DJ, `REFERENCE_JSON`) : à la validation.
+
 ### 09/12/2026 : 1.15.71 - régie : projecteurs par groupe (`light @GROUPE`) ou par liste (`light Z1,Z2`)
 - `tools/regie.py` (mode commandes) : `light @scene off` allume ou éteint d'un seul ordre les projecteurs du groupe `scene` (clé `group`, 1.15.70), lus dans le fichier de zones du site donné par la nouvelle option `--zones` (fichier ou adresse `http(s)://`, nom du groupe ramené comme dans les zones : minuscules, chiffres, `-` et `_`) ; `light face,jardin off` fait de même pour une liste (sans espace, doublons retirés). 64 projecteurs au plus par ordre ; l'ordre est réussi quand le salon a vu chaque projecteur changer.
 - Refusés avant toute connexion (code 2) : groupe inconnu (les groupes connus sont cités), `@GROUPE` sans `--zones`, groupe ou liste pour une radio, `--zones` hors du mode commandes. `--dry-run` montre les projecteurs de chaque groupe ou liste.

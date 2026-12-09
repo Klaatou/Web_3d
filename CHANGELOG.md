@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 09/12/2026: 1.15.72 - DJ scenes: one button plays a sequence of commands (`NOM.scenes.json`)
+- New optional file `NOM.scenes.json`, beside `NOM.zones.json` (modular mode): `[{"name": "Ouverture", "do": ["light @plateau off", "radio console couper", "wait 3", "light face on"]}]`, 32 scenes of 200 lines at most, name of 40 characters. The commands are those of the control desk (`tools/regie.py`): `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `attente ZONE lancer|arreter` and `video ZONE lancer|arreter` (also `perm ... start|stop`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES`, same synonyms, `#` for a comment.
+- DJ window (DJ or creator only): "Scenes" section, one "▶ Play" button per scene; during a scene, its line says "Ouverture: line 3 / 4", its button becomes "■ Stop" (the rest is not played) and the others are disabled; a message tells the end, the stop, or the line where an order could not leave. The commands leave the page 0.35 s apart (the server drops an order of the same kind arriving less than 0.2 s after the previous one): closing the page stops the scene.
+- A badly written scene (command not understood, zone missing or of another type, unknown group, no command) is shown "(error)", disabled, the faulty line in the tooltip. The zones are checked against those of the page (spotlight for `light`, radio for `radio`, music zone or screen with `sync: "dj"` for `attente` / `video`, music zone with `live` for `live`).
+- The file is only read when the DJ window opens (read again at each opening, except during a scene): a visitor never requests it. The shell gives its address to the page (`scenesUrl`, `src/gen_tpl.py`); a standalone page has no scenes. The presence server does not change.
+- Texts `page.dj.sc.*` (17 keys) in five languages (it, de, es written by me, not reviewed).
+- Test `tests/scenes_dj.py` (new: modular page, two tabs, real server; fails on the previous code). Full suite run here: see the delivery message.
+- Not tried: Windows, Edge. Documents (manual, DJ tutorial, `REFERENCE_JSON`): at validation.
+
 ### 09/12/2026: 1.15.71 - control desk: spotlights by group (`light @GROUPE`) or by list (`light Z1,Z2`)
 - `tools/regie.py` (command mode): `light @scene off` turns on or off with one order the spotlights of group `scene` (`group` key, 1.15.70), read in the site's zones file given by the new `--zones` option (file or `http(s)://` address, group name brought back as in the zones: lowercase letters, digits, `-` and `_`); `light face,jardin off` does the same for a list (no space, duplicates removed). 64 spotlights at most per order; the order succeeds when the room has seen every spotlight change.
 - Refused before any connection (code 2): unknown group (the known groups are listed), `@GROUPE` without `--zones`, group or list for a radio, `--zones` outside command mode. `--dry-run` shows the spotlights of each group or list.
