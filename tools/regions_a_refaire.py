@@ -4,9 +4,10 @@
 Usage : python regions_a_refaire.py "dossier_des_oar" "dossier_du_site" [--avant jj/mm/aaaa]
 Pour chaque NOM.oar / NOM.tgz du dossier :
   1. cherche des prims sculptees (types 1 a 4) dans l'archive ; sinon : rien a refaire ;
-  2. regarde la region dans le site (dossier_du_site/NOM/) : si NOM.overview.glb porte la marque
-     "sculptUV" (1.15.77 ; l'ancienne marque sculptV ne suffit plus : palmes a texture tournee a l'envers), elle est corrigee ; sinon (tuiles) la date de NOM.config.json decide : avant la date
-     donnee par --avant (par defaut : aujourd'hui, 00:00) = ancienne conversion = A REFAIRE.
+  2. regarde la region dans le site (dossier_du_site/NOM/) : si elle porte la marque "sculptUV" (1.15.77 ; l'ancienne marque sculptV
+     ne suffit plus : palmes a texture tournee a l'envers), elle est corrigee. 1.15.78 : la marque est lue dans NOM.tiles.json (region en
+     tuiles, glb2tiles 1.15.78 ou plus recent), sinon dans NOM.overview.glb, sinon dans NOM.glb (region sans tuiles) ; aucun de ces
+     fichiers lisible : la date de NOM.config.json decide : avant la date donnee par --avant (par defaut : aujourd'hui, 00:00) = A REFAIRE.
 Termine par la commande oars2site pour ces seules regions (--only) .
 
 Avec --lumieres (1.15.76) : le critere devient les lumieres de l'OAR (prims qui eclairent, dont les projecteurs,
@@ -89,6 +90,23 @@ def glb_corrige(chemin):
     return "sculptUV" in ((j.get("asset") or {}).get("extras") or {})
 
 
+def region_corrigee(rep, nom):
+    """1.15.78 : True / False selon la marque sculptUV de la region dans le site ; None si aucun fichier ne se lit.
+    Le premier fichier present decide : NOM.tiles.json (tuiles), puis NOM.overview.glb, puis NOM.glb (region sans tuiles)."""
+    idx = os.path.join(rep, nom + ".tiles.json")
+    if os.path.exists(idx):
+        try:
+            with open(idx, encoding="utf-8-sig") as f:
+                return "sculptUV" in json.load(f)
+        except (OSError, ValueError):
+            return None
+    for f in (nom + ".overview.glb", nom + ".glb"):
+        p = os.path.join(rep, f)
+        if os.path.exists(p):
+            return glb_corrige(p)
+    return None
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     avant = time.mktime(time.strptime(time.strftime("%d/%m/%Y"), "%d/%m/%Y"))
@@ -118,8 +136,7 @@ def main():
         elif not os.path.exists(cfg):
             etat = "pas encore dans le site (a convertir)"
         else:
-            vue = os.path.join(rep, nom + ".overview.glb")
-            c = glb_corrige(vue) if os.path.exists(vue) else None
+            c = region_corrigee(rep, nom)
             if c is None:
                 c = os.path.getmtime(cfg) >= avant
                 crit = "date"

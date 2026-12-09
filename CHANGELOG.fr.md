@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 09/12/2026 : 1.15.78 - la marque des sculpts suit la région en tuiles ; `regions_a_refaire.py` la lit partout
+- Défaut connu depuis la 1.15.15 : `glb2tiles.py` ne recopiait pas `asset.extras` du GLB d'origine ; la vue d'ensemble d'une région en tuiles n'avait donc jamais la marque des sculpts, et `regions_a_refaire.py` la classait « A REFAIRE » même reconvertie. Une région sans tuiles (`NOM.glb` dans le site) n'était jugée que sur la date.
+- `tools/glb2tiles.py` : `MARQUES_SOURCE` (`sculptV`, `sculptUV`) ; les marques présentes dans `asset.extras` du GLB d'origine sont recopiées dans `X.tiles.json` (au premier niveau, comme `waterHeight`), dans `asset.extras` de chaque tuile et de la vue d'ensemble. Les autres extras d'`asset` ne sont pas recopiés. `X.tiles.json` n'est pas compressé par `--compress` : la marque y est sûre (gltfpack peut réécrire `asset`, non vérifié).
+- `tools/regions_a_refaire.py` : `region_corrigee` ; le premier fichier présent décide : `NOM.tiles.json`, puis `NOM.overview.glb`, puis `NOM.glb` ; aucun lisible : la date de `NOM.config.json`, comme avant.
+- Tests : `tests/glb2tiles.py` (marque recopiée partout, rien sans marque, niveau d'eau toujours repris) ; `tests/regions_a_refaire.py` (`X.tiles.json` avec et sans marque, région sans tuiles avec `sculptUV` et avec `sculptV` seule) ; échouent sur le code d'avant. Essai sur PalmIsland reconverti (1.15.77) puis découpé : `PalmIsland.tiles.json` porte `sculptUV`, la région est « ok (corrige, marque) ». Non essayé : Windows, `--compress`.
+
 ### 09/12/2026 : 1.15.77 - sculpts : retournement dans le repère de la texture (palmes à texture tournée remises à l'endroit)
 - Constat de Klaatou sur PalmIsland après la 1.15.15 : palmiers redressés sauf un bouquet à l'ouest de l'île. Mesuré ici sur son OAR (convoar 2.0.6 sous Mono, rendus avant / après) : les groupes « palm 116 » et « Primitive » ont des palmes dont la texture est tournée de 90° ; convoar les donnait à l'endroit, la 1.15.15 les retournait.
 - Cause : convoar applique aux UV la transformation de texture de la face (répétitions, décalage, rotation : `PrimToMesh.cs`, `TransformTexCoords` de libopenmetaverse) ; son erreur porte sur `v` **avant** cette transformation. Retourner `v` après coup ne vaut que pour une texture non tournée (et à un décalage près) ; avec une rotation de 90° ou 270°, c'est `u` qu'il faut retourner. PalmIsland : 45 sculpts tournés de 90° ou 270°, 1 de 180°, sur 147.

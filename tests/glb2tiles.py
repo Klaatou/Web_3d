@@ -651,6 +651,36 @@ for avec_patch in (True, False):
     else:
         rapport(r.returncode == 0 and "Terrain" in noms, "sans patches : le « Terrain » de convoar est gardé (rien n'est retiré à tort)", (r.returncode, noms[:6], r.stdout[-300:]))
 
+# ---------- 1.15.78 : marques d'oar2glb.py (sculptV, sculptUV) recopiées dans X.tiles.json, chaque tuile et la vue d'ensemble ----------
+def json_glb(f):
+    raw = f.read_bytes()
+    return json.loads(raw[20:20 + struct.unpack("<I", raw[12:16])[0]])
+
+
+for marque in (True, False):
+    dm = tmp / ("marque_oui" if marque else "marque_non")
+    dm.mkdir()
+    b = B()
+    sol(b, 0, 0, 200, 1.0, "Terrain", False)
+    for i in range(30):
+        b.noeud("Maison %d" % i, mesh=b.mesh(b.positions([(10 * i, 1, 5), (10 * i + 4, 1, 5), (10 * i, 5, 5)]), b.indices([0, 1, 2])), racine=True)
+    b.j["asset"]["extras"] = {"sculptUV": 7, "waterHeight": 20.0, "autre": 1} if marque else {"waterHeight": 20.0}
+    b.ecrire(str(dm / "sm.glb"))
+    r = subprocess.run([sys.executable, str(TOOL), str(dm / "sm.glb"), "--force", "--budget", "0.001", "--nopause"], capture_output=True, text=True, cwd=tmp, timeout=120)
+    try:
+        idx = json.loads((dm / "sm.tiles.json").read_text(encoding="utf-8"))
+        tuiles = [json_glb(dm / t["file"]) for t in idx["tiles"]]
+        vue = json_glb(dm / "sm.overview.glb")
+    except (OSError, ValueError, KeyError) as e:
+        idx, tuiles, vue = {}, [], {"erreur": str(e)}
+    ext = [t.get("asset", {}).get("extras") for t in tuiles] + [vue.get("asset", {}).get("extras")]
+    if marque:
+        rapport(r.returncode == 0 and idx.get("sculptUV") == 7 and "autre" not in idx and len(tuiles) > 1 and all(e == {"sculptUV": 7} for e in ext),
+                "marque sculptUV recopiée dans X.tiles.json, chaque tuile et la vue d'ensemble (les autres extras d'asset non)", (r.returncode, idx.get("sculptUV"), ext[:3], r.stdout[-300:]))
+    else:
+        rapport(r.returncode == 0 and "sculptUV" not in idx and "sculptV" not in idx and all(e is None for e in ext) and idx.get("waterHeight") == 20.0,
+                "sans marque : rien d'ajouté (niveau d'eau toujours repris)", (r.returncode, ext[:3], r.stdout[-300:]))
+
 if os.environ.get("GLB2TILES_GARDER"):      # garder les fichiers pour les ouvrir (ex. validateur glTF)
     print("fichiers gardés dans", tmp)
 else:

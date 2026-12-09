@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 09/12/2026: 1.15.78 - the sculpt marker follows the tiled region; `regions_a_refaire.py` reads it everywhere
+- Known defect since 1.15.15: `glb2tiles.py` did not copy `asset.extras` from the source GLB; the overview of a tiled region therefore never had the sculpt marker, and `regions_a_refaire.py` listed it as "A REFAIRE" even after a new conversion. A region without tiles (`NOM.glb` in the site) was only judged by its date.
+- `tools/glb2tiles.py`: `MARQUES_SOURCE` (`sculptV`, `sculptUV`); the markers present in `asset.extras` of the source GLB are copied into `X.tiles.json` (top level, like `waterHeight`), into `asset.extras` of each tile and of the overview. The other `asset` extras are not copied. `X.tiles.json` is not compressed by `--compress`: the marker is safe there (gltfpack may rewrite `asset`, not checked).
+- `tools/regions_a_refaire.py`: `region_corrigee`; the first file present decides: `NOM.tiles.json`, then `NOM.overview.glb`, then `NOM.glb`; none readable: the date of `NOM.config.json`, as before.
+- Tests: `tests/glb2tiles.py` (marker copied everywhere, nothing without marker, water level still taken); `tests/regions_a_refaire.py` (`X.tiles.json` with and without marker, region without tiles with `sculptUV` and with `sculptV` alone); fail on the previous code. Tried on PalmIsland converted again (1.15.77) then tiled: `PalmIsland.tiles.json` carries `sculptUV`, the region is "ok (corrige, marque)". Not tried: Windows, `--compress`.
+
 ### 09/12/2026: 1.15.77 - sculpts: flip in the frame of the texture (palm leaves with a rotated texture upright again)
 - Reported on PalmIsland after 1.15.15: palms upright except one clump in the west of the island. Measured here on its OAR (convoar 2.0.6 under Mono, renders before / after): the groups "palm 116" and "Primitive" have leaves whose texture is rotated by 90°; convoar gave them upright, 1.15.15 flipped them.
 - Cause: convoar applies the face's texture transformation (repeats, offset, rotation: `PrimToMesh.cs`, `TransformTexCoords` of libopenmetaverse) to the UVs; its error is on `v` **before** that transformation. Flipping `v` afterwards is only right for a texture that is not rotated (and up to an offset); with a 90° or 270° rotation, `u` must be flipped. PalmIsland: 45 sculpts rotated by 90° or 270°, 1 by 180°, out of 147.

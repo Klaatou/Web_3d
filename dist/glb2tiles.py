@@ -158,14 +158,15 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.14.8 (03/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
-MARK = "556870d7"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.15.78 (09/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
+MARK = "739974bf"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
     """version, suivie de l'empreinte du fichier quand build.py l'a inscrite"""
     return VERSION if MARK.startswith("__") else _tr("py.common.version_mark", VERSION, MARK)
 FORMAT_TUILES = 1            # version du format de X.tiles.json
+MARQUES_SOURCE = ("sculptV", "sculptUV")    # 1.15.78 : marques d'oar2glb.py (asset.extras du GLB d'origine) recopiées dans X.tiles.json, chaque tuile et la vue d'ensemble
 BLOC_LECTURE = 4 << 20       # octets lus d'un coup dans le GLB d'entrée (lectures toujours par morceaux)
 MO = 1048576
 LIMITE_GLB = 0xFFFFFFFF      # un GLB ne dépasse jamais 4 Go (longueurs sur 32 bits)
@@ -1312,6 +1313,8 @@ def ecrire_tuile(plan, tuile, chemin):
           "scenes": [{"nodes": [new_id[n] for n in racines]}], "nodes": nodes_o}
     if getattr(plan, "copyright", ""):
         js["asset"]["copyright"] = plan.copyright
+    if getattr(plan, "marques", None):
+        js["asset"]["extras"] = dict(plan.marques)
     for nom, lst in (("meshes", asm.meshes_o), ("materials", asm.mats_o), ("textures", asm.texs_o), ("samplers", asm.samps_o),
                      ("images", asm.imgs_o), ("skins", asm.skins_o), ("accessors", asm.accessors), ("bufferViews", asm.views)):
         if lst:
@@ -1857,6 +1860,8 @@ def ecrire_vue_ensemble(plan, groupes, chemin, tuiles_fichiers):
                          "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 1}}]}
     if getattr(plan, "copyright", ""):
         js["asset"]["copyright"] = plan.copyright
+    if getattr(plan, "marques", None):
+        js["asset"]["extras"] = dict(plan.marques)
     total_bin = (bin_len + 3) & ~3
     js["buffers"] = [{"byteLength": total_bin}]
     if not nodes:
@@ -2097,6 +2102,8 @@ def main(argv=None, log_path=None):
         log(_tr("py.glb2tiles.glb2tiles_0_1_1f_mo", chemin.name, mo(glb.taille)))
         plan = Plan(glb, P)
         plan.copyright = (a.copyright or "").strip() or str(((glb.g.get("asset") or {}).get("copyright")) or "")   # 1.14.8 : option, sinon celle du GLB d'origine
+        ex = (glb.g.get("asset") or {}).get("extras")
+        plan.marques = {k: ex[k] for k in MARQUES_SOURCE if k in ex} if isinstance(ex, dict) else {}   # 1.15.78 : marques d'oar2glb.py (regions_a_refaire.py les lit)
         if not plan.insts:
             raise ErreurGlb(_tr("py.glb2tiles.aucun_mesh_positionnable_dans_la_scene"))
         tuiles = plan.decouper()
@@ -2140,6 +2147,7 @@ def main(argv=None, log_path=None):
         eau = ((plan.glb.g.get("asset") or {}).get("extras") or {}).get("waterHeight")      # 1.10.26 : niveau d'eau inscrit par oar2glb.py, repris pour la mer automatique des pages
         if isinstance(eau, (int, float)) and not isinstance(eau, bool) and math.isfinite(eau):
             doc["waterHeight"] = float(eau)
+        doc.update(getattr(plan, "marques", None) or {})        # 1.15.78 : X.tiles.json n'est pas compressé par gltfpack : la marque y est sûre
         if P.exclure:
             doc["excluded"] = {"patterns": P.exclure_motifs, "maxTriangles": P.exclure_max_tri, "maxMeshes": P.exclure_max_meshes,
                                "count": len(plan.exclus), "triangles": sum(x["tri"] for x in plan.exclus), "bytesSaved": plan.octets_exclus, "bytesShared": plan.octets_partages,
