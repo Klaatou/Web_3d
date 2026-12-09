@@ -14,8 +14,15 @@ Avec --lumieres (1.15.76) : le critere devient les lumieres de l'OAR (prims qui 
 lues comme oar2glb.py --diag). Leur conversion n'existe pas encore : chaque region qui en a est listee
 "a rescanner" avec son nombre de lumieres, et aucune commande n'est donnee (une reconversion ne changerait rien).
 Usage : python regions_a_refaire.py "dossier_des_oar" "dossier_du_site" --lumieres
+
+Avec le seul dossier des OAR (1.15.79) : aucun GLB ni site n'est regarde ; une ligne par OAR : nombre de sculpts, dont ceux a texture
+tournee (rotation qui n'est pas un multiple de 180 degres : la 1.15.15 les retournait sur le mauvais axe), nombre de lumieres, dont les
+projecteurs ; etat : "A RECONVERTIR" (sculpts), "lumieres a reprendre plus tard" (lumieres seules), "rien". L'outil ne sait pas
+si une region a deja ete reconvertie : chaque OAR concerne est liste. Aucune commande n'est donnee.
+Usage : python regions_a_refaire.py "dossier_des_oar"
 """
 import json
+import math
 import os
 import re
 import struct
@@ -30,6 +37,7 @@ import oar2glb  # noqa: E402  (meme lecture des lumieres que oar2glb.py --diag)
 RE_SC = re.compile(r"<SculptEntry>\s*true\s*</SculptEntry>", re.I)
 RE_TY = re.compile(r"<SculptType>\s*(\d+)\s*</SculptType>")
 RE_LUM = re.compile(r"<LightEntry>\s*true\s*</LightEntry>", re.I)
+RE_TE = re.compile(r"<TextureEntry>\s*([^<]*?)\s*</TextureEntry>")
 
 
 def nom_region(fichier):
@@ -52,9 +60,11 @@ def a_des_sculpts(chemin):
     return False
 
 
-def compter_lumieres(chemin):
-    """(lumieres, projecteurs) des prims de l'archive ; une forme illisible est sautee"""
-    n = np = 0
+def analyser_oar(chemin):
+    """1.15.79 : (sculpts, sculpts a texture tournee, lumieres, projecteurs) des prims de l'archive.
+    Sculpt : meme critere que a_des_sculpts. Texture tournee : rotation de la face 0 (lue par oar2glb.te_uv_face0) qui n'est pas un multiple
+    de 180 degres ; un TextureEntry illisible compte comme tourne (a verifier). Lumieres : oar2glb.lumiere_partie ; une forme illisible est sautee."""
+    sc = tour = n = np = 0
     with tarfile.open(chemin, "r:*") as t:
         for m in t:
             if not (m.isfile() and m.name.startswith("objects/") and m.name.endswith(".xml")):
@@ -62,6 +72,14 @@ def compter_lumieres(chemin):
             s = t.extractfile(m).read().decode("utf-8", "ignore")
             for part in s.split("<Shape>")[1:]:
                 sh = part.split("</Shape>")[0]
+                if RE_SC.search(sh):
+                    ty = RE_TY.search(sh)
+                    if ty and (int(ty.group(1)) & 7) in (1, 2, 3, 4):
+                        sc += 1
+                        te = RE_TE.search(sh)
+                        uvt = oar2glb.te_uv_face0(te.group(1)) if te and te.group(1) else oar2glb.UVT_NEUTRE
+                        if uvt is None or abs(math.sin(uvt[4])) > 1e-3:
+                            tour += 1
                 if not (RE_LUM.search(sh) or ("<ExtraParams>" in sh and "<LightEntry>" not in sh)):
                     continue
                 try:
@@ -71,7 +89,7 @@ def compter_lumieres(chemin):
                 if li:
                     n += 1
                     np += li["proj"] is not None
-    return n, np
+    return sc, tour, n, np
 
 
 def glb_corrige(chemin):
@@ -114,11 +132,14 @@ def main():
         i = sys.argv.index("--avant")
         avant = time.mktime(time.strptime(sys.argv[i + 1], "%d/%m/%Y"))
         args = [a for a in args if a != sys.argv[i + 1]]
-    if len(args) < 2:
+    if not args:
         print(__doc__)
         return 1
-    dossier, site = args[0], args[1]
+    dossier = args[0]
     oars = sorted(os.path.join(dossier, f) for f in os.listdir(dossier) if f.lower().endswith((".oar", ".tgz")))
+    if len(args) < 2:
+        return main_oar(oars)
+    site = args[1]
     if "--lumieres" in sys.argv:
         return main_lumieres(oars, site)
     refaire = []
@@ -153,13 +174,41 @@ def main():
     return 0
 
 
+def main_oar(oars):
+    # 1.15.79 : rapport sur les seuls OAR (aucun GLB, aucun site)
+    refaire, tournes, lum, total, lus = [], 0, [], 0, 0
+    for o in oars:
+        try:
+            sc, tour, n, np = analyser_oar(o)
+        except (tarfile.TarError, OSError, EOFError) as e:
+            print("%-32s %s (%s)" % ("ILLISIBLE", os.path.basename(o), e))
+            continue
+        lus += 1
+        etat = "A RECONVERTIR" if sc else ("lumieres a reprendre plus tard" if n else "rien")
+        if sc:
+            refaire.append(nom_region(o))
+            tournes += tour > 0
+        if n:
+            lum.append(nom_region(o))
+            total += n
+        detail = "sculpts %d (dont %d a texture tournee), lumieres %d (dont %d projecteur(s))" % (sc, tour, n, np)
+        print("%-32s %-70s %s" % (etat, detail, os.path.basename(o)))
+    print("\n%d OAR : %d a reconvertir (sculpts), dont %d avec des sculpts a texture tournee (mal retournes par la 1.15.15) ; "
+          "%d avec des lumieres (%d en tout), a reprendre quand oar2glb.py les convertira ; %d sans rien."
+          % (len(oars), len(refaire), tournes, len(lum), total, lus - len(set(refaire) | set(lum))))
+    print("L'outil ne regarde aucun GLB : une region deja reconvertie (1.15.77 ou plus recent) reste listee.")
+    if refaire:
+        print("A reconvertir : " + ", ".join(refaire))
+    return 0
+
+
 def main_lumieres(oars, site):
     # 1.15.76 : regions dont l'OAR a des lumieres ; leur conversion n'existe pas encore : toutes sont a rescanner plus tard
     rescan, total = [], 0
     for o in oars:
         nom = nom_region(o)
         try:
-            n, np = compter_lumieres(o)
+            n, np = analyser_oar(o)[2:]
         except (tarfile.TarError, OSError, EOFError) as e:
             print("%-34s %s (%s)" % ("ILLISIBLE", os.path.basename(o), e))
             continue

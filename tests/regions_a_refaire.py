@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Test 1.15.76 : tools/regions_a_refaire.py, critere des sculpts (sans option) et des lumieres (--lumieres). Ne lance ni convoar ni navigateur.
 1.15.77 : la marque des sculpts est sculptUV ; une vue d'ensemble qui n'a que sculptV (1.15.15) est a refaire.
+1.15.79 : avec le seul dossier des OAR, rapport par OAR (sculpts, dont a texture tournee de 90 ou 270 degres, lumieres, projecteurs), sans GLB ni site.
 
 Verifie : sans option, une region a sculpts sans site est "pas encore dans le site", une region sans sculpt "ok" (comportement d'avant) ;
 avec --lumieres, une region a lumieres est "A RESCANNER" avec son nombre de lumieres et de projecteurs (lumiere en XML, lumiere par le
@@ -48,6 +49,13 @@ def oar(chemin, shapes):
         add("archive.xml", b"<archive/>")
         for i, sh in enumerate(shapes):
             add("objects/o_%d.xml" % i, ("<SceneObjectGroup><RootPart>%s</RootPart><OtherParts/></SceneObjectGroup>" % part("p%d" % i, sh)).encode())
+
+
+def te(rot16):
+    # TextureEntry minimal : texture, couleur, repetitions 1, decalages 0, rotation (uint16, 8192 = 90 degres)
+    d = bytes(16) + b"\x00" + bytes(4) + b"\x00" + struct.pack("<f", 1) + b"\x00" + struct.pack("<f", 1) + b"\x00"
+    d += struct.pack("<h", 0) + b"\x00" + struct.pack("<h", 0) + b"\x00" + struct.pack("<H", rot16) + b"\x00"
+    return "<TextureEntry>%s</TextureEntry>" % base64.b64encode(d).decode()
 
 
 def lancer(*args):
@@ -113,6 +121,25 @@ with tempfile.TemporaryDirectory() as tmp:
     (site / "Scene" / "Scene.config.json").unlink()
     rc, out = lancer(oars, site, "--lumieres")
     rapport(any("Scene.oar" in l and "pas encore dans le site" in l for l in out.splitlines()), "--lumieres : region absente du site signalee", out)
+
+# --- 1.15.79 : rapport sur les seuls OAR
+with tempfile.TemporaryDirectory() as tmp:
+    oars = pathlib.Path(tmp)
+    SC = "<SculptEntry>true</SculptEntry><SculptType>3</SculptType>"
+    oar(oars / "Palmes.oar", [SC + te(8192), SC + te(16384), SC, SC + te(24576) + LUM % "true", "<SculptEntry>false</SculptEntry><SculptType>3</SculptType>" + te(8192)])
+    oar(oars / "Scene.oar", [LUM % "true", LUM % "true" + "<ExtraParams>%s</ExtraParams>" % ep(P20, P40)])
+    oar(oars / "Vide.oar", ["<SculptType>0</SculptType>"])
+    (oars / "Casse.oar").write_bytes(b"pas une archive")
+    rc, out = lancer(oars)
+    lignes = out.splitlines()
+    l_pa = [l for l in lignes if "Palmes.oar" in l]
+    rapport(rc == 0 and l_pa and l_pa[0].startswith("A RECONVERTIR") and "sculpts 4 (dont 2 a texture tournee), lumieres 1 (dont 0 projecteur(s))" in l_pa[0],
+            "OAR seuls : sculpts comptes, tournes de 90 et 270 degres (pas 0 ni 180), lumiere", out)
+    l_sc = [l for l in lignes if "Scene.oar" in l]
+    rapport(l_sc and l_sc[0].startswith("lumieres a reprendre plus tard") and "lumieres 2 (dont 1 projecteur(s))" in l_sc[0], "OAR seuls : lumieres seules", out)
+    rapport(any(l.startswith("rien") and "Vide.oar" in l for l in lignes) and any(l.startswith("ILLISIBLE") and "Casse.oar" in l for l in lignes), "OAR seuls : rien, illisible", out)
+    rapport("4 OAR : 1 a reconvertir (sculpts), dont 1 avec des sculpts a texture tournee" in out and "2 avec des lumieres (3 en tout)" in out and "; 1 sans rien." in out
+            and "A reconvertir : Palmes" in out and "oars2site" not in out and "oar2glb.py \"" not in out, "OAR seuls : bilan, aucune commande", out[-600:])
 
 print("\n" + ("TOUT EST BON" if not bad else "%d ECHEC(S)" % bad))
 sys.exit(1 if bad else 0)
