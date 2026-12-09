@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 09/12/2026: 1.15.80 - `regions_a_refaire.py`: commands with the tools folder (`--outils`)
+- Report on OARs only: it ends with a PowerShell line that runs `oar2glb.py` on each OAR to convert again (`foreach ($o in @(...)) { python "...\oar2glb.py" $o --nopause }`); each GLB is written next to its OAR.
+- New option `--outils DOSSIER`: folder of `oar2glb.py` (with `convoar\` next to it) and of `oars2site.py`, given as a full path in the commands; by default `dist\` of the repository when the tool runs from `tools\`, otherwise the tool's own folder (so it can be copied next to the tools). Script missing from the folder: the command is not given and the report says so. No installation path is written in the code.
+- With the site folder, the `oars2site.py` command also uses this folder (full paths) instead of `.\oars2site.py` to run from the tools folder.
+- Paths in double quotes, `` ` `` and `$` neutralised for PowerShell.
+- Test `tests/regions_a_refaire.py` (default command with `dist\`, `--outils` without then with `oar2glb.py`, folder containing `$`, `oars2site.py` command with a site; fails on the previous code). Not tried: Windows, PowerShell (the line was not run here).
+
 ### 09/12/2026: 1.15.79 - `regions_a_refaire.py` with the OAR folder only: report without GLB or site
 - Run with a single argument (the OAR folder), the tool looks at no GLB and no site: one line per OAR with the number of sculpts, of which those with a rotated texture (face 0 rotation that is not a multiple of 180°: those 1.15.15 flipped on the wrong axis; an unreadable `TextureEntry` counts as rotated), the number of lights, of which projectors; state "A RECONVERTIR" (sculpts), "lumieres a reprendre plus tard" (lights only), "rien" or "ILLISIBLE"; summary, list of regions to convert again, no command. The tool does not know whether a region was already converted again: each OAR concerned stays listed.
 - `analyser_oar` replaces `compter_lumieres` (one pass over the archive, same sculpt criterion as `a_des_sculpts`, rotation read by `oar2glb.te_uv_face0`); with the site folder, nothing changes.

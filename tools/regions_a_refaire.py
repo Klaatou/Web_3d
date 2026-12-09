@@ -18,8 +18,13 @@ Usage : python regions_a_refaire.py "dossier_des_oar" "dossier_du_site" --lumier
 Avec le seul dossier des OAR (1.15.79) : aucun GLB ni site n'est regarde ; une ligne par OAR : nombre de sculpts, dont ceux a texture
 tournee (rotation qui n'est pas un multiple de 180 degres : la 1.15.15 les retournait sur le mauvais axe), nombre de lumieres, dont les
 projecteurs ; etat : "A RECONVERTIR" (sculpts), "lumieres a reprendre plus tard" (lumieres seules), "rien". L'outil ne sait pas
-si une region a deja ete reconvertie : chaque OAR concerne est liste. Aucune commande n'est donnee.
+si une region a deja ete reconvertie : chaque OAR concerne est liste. 1.15.80 : termine par une ligne PowerShell qui lance
+oar2glb.py sur chaque OAR a reconvertir (le GLB s'ecrit a cote de l'OAR).
 Usage : python regions_a_refaire.py "dossier_des_oar"
+
+--outils DOSSIER (1.15.80) : dossier ou sont oar2glb.py et oars2site.py (avec convoar\ a cote de oar2glb.py), cite dans les commandes
+donnees ; par defaut dist\ du depot quand l'outil est lance depuis tools\, sinon le dossier de l'outil. Si le script n'y est pas, la
+commande n'est pas donnee et le rapport le dit.
 """
 import json
 import math
@@ -125,8 +130,37 @@ def region_corrigee(rep, nom):
     return None
 
 
+def dossier_outils():
+    """1.15.80 : --outils DOSSIER, sinon dist\ du depot (outil lance depuis tools\), sinon le dossier de l'outil"""
+    if "--outils" in sys.argv:
+        i = sys.argv.index("--outils")
+        if i + 1 < len(sys.argv):
+            return os.path.abspath(sys.argv[i + 1])
+    ici = os.path.dirname(os.path.abspath(__file__))
+    dist = os.path.join(os.path.dirname(ici), "dist")
+    return dist if os.path.basename(ici) == "tools" and os.path.isdir(dist) else ici
+
+
+def ps(chemin):
+    # chaine PowerShell entre guillemets doubles : ` et $ y sont neutralises
+    return '"%s"' % chemin.replace("`", "``").replace("$", "`$").replace('"', '`"')
+
+
+def commande_outil(outils, script, suite):
+    """ligne de commande avec le script du dossier des outils, ou None (message) s'il n'y est pas"""
+    p = os.path.join(outils, script)
+    if not os.path.isfile(p):
+        print("%s introuvable dans %s : commande non donnee (dossier des outils : --outils DOSSIER)." % (script, outils))
+        return None
+    return suite % ps(p)
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--outils" in sys.argv:
+        i = sys.argv.index("--outils")
+        args = [a for a in args if i + 1 >= len(sys.argv) or a != sys.argv[i + 1]]
+    outils = dossier_outils()
     avant = time.mktime(time.strptime(time.strftime("%d/%m/%Y"), "%d/%m/%Y"))
     if "--avant" in sys.argv:
         i = sys.argv.index("--avant")
@@ -138,7 +172,7 @@ def main():
     dossier = args[0]
     oars = sorted(os.path.join(dossier, f) for f in os.listdir(dossier) if f.lower().endswith((".oar", ".tgz")))
     if len(args) < 2:
-        return main_oar(oars)
+        return main_oar(oars, outils)
     site = args[1]
     if "--lumieres" in sys.argv:
         return main_lumieres(oars, site)
@@ -169,14 +203,16 @@ def main():
         print("%-34s %s" % (etat, os.path.basename(o)))
     print("\n%d region(s) sur %d a refaire." % (len(refaire), len(oars)))
     if refaire:
-        print("Commande (a lancer depuis le dossier des outils ; --force ecrase la config et les zones de ces regions) :")
-        print('python .\\oars2site.py "%s" "%s" --force --only "^(%s)$"' % (dossier, site, "|".join(refaire)))
+        c = commande_outil(outils, "oars2site.py", 'python %%s %s %s --force --only "^(%s)$"' % (ps(os.path.abspath(dossier)).replace("%", "%%"), ps(os.path.abspath(site)).replace("%", "%%"), "|".join(refaire)))
+        if c:
+            print("Commande (--force ecrase la config et les zones de ces regions) :")
+            print(c)
     return 0
 
 
-def main_oar(oars):
+def main_oar(oars, outils):
     # 1.15.79 : rapport sur les seuls OAR (aucun GLB, aucun site)
-    refaire, tournes, lum, total, lus = [], 0, [], 0, 0
+    refaire, tournes, lum, total, lus, chemins = [], 0, [], 0, 0, []
     for o in oars:
         try:
             sc, tour, n, np = analyser_oar(o)
@@ -187,6 +223,7 @@ def main_oar(oars):
         etat = "A RECONVERTIR" if sc else ("lumieres a reprendre plus tard" if n else "rien")
         if sc:
             refaire.append(nom_region(o))
+            chemins.append(os.path.abspath(o))
             tournes += tour > 0
         if n:
             lum.append(nom_region(o))
@@ -199,6 +236,11 @@ def main_oar(oars):
     print("L'outil ne regarde aucun GLB : une region deja reconvertie (1.15.77 ou plus recent) reste listee.")
     if refaire:
         print("A reconvertir : " + ", ".join(refaire))
+        # 1.15.80 : une seule ligne PowerShell pour tout reconvertir ; chaque GLB s'ecrit a cote de son OAR
+        c = commande_outil(outils, "oar2glb.py", "foreach ($o in @(%s)) { python %%s $o --nopause }" % ",".join(ps(p).replace("%", "%%") for p in chemins))
+        if c:
+            print("Commande PowerShell (chaque GLB s'ecrit a cote de son OAR) :")
+            print(c)
     return 0
 
 

@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 09/12/2026 : 1.15.80 - `regions_a_refaire.py` : commandes avec le dossier des outils (`--outils`)
+- Rapport sur les seuls OAR : il se termine par une ligne PowerShell qui lance `oar2glb.py` sur chaque OAR à reconvertir (`foreach ($o in @(...)) { python "...\oar2glb.py" $o --nopause }`) ; chaque GLB s'écrit à côté de son OAR.
+- Nouvelle option `--outils DOSSIER` : dossier de `oar2glb.py` (avec `convoar\` à côté) et de `oars2site.py`, cité en chemin complet dans les commandes ; par défaut `dist\` du dépôt quand l'outil est lancé depuis `tools\`, sinon le dossier de l'outil (il peut donc être copié à côté des outils). Script absent du dossier : la commande n'est pas donnée et le rapport le dit. Aucun chemin d'installation n'est écrit dans le code.
+- Avec le dossier du site, la commande `oars2site.py` utilise aussi ce dossier (chemins complets) au lieu de `.\oars2site.py` à lancer depuis le dossier des outils.
+- Chemins entre guillemets doubles, `` ` `` et `$` neutralisés pour PowerShell.
+- Test `tests/regions_a_refaire.py` (commande par défaut avec `dist\`, `--outils` sans puis avec `oar2glb.py`, dossier contenant `$`, commande `oars2site.py` avec site ; échoue sur le code d'avant). Non essayé : Windows, PowerShell (la ligne n'a pas été exécutée ici).
+
 ### 09/12/2026 : 1.15.79 - `regions_a_refaire.py` avec le seul dossier des OAR : rapport sans GLB ni site
 - Lancé avec un seul argument (le dossier des OAR), l'outil ne regarde aucun GLB ni site : une ligne par OAR avec le nombre de sculpts, dont ceux à texture tournée (rotation de la face 0 qui n'est pas un multiple de 180° : ceux que la 1.15.15 retournait sur le mauvais axe ; un `TextureEntry` illisible compte comme tourné), le nombre de lumières, dont les projecteurs ; état « A RECONVERTIR » (sculpts), « lumieres a reprendre plus tard » (lumières seules), « rien » ou « ILLISIBLE » ; bilan, liste des régions à reconvertir, aucune commande. L'outil ne sait pas si une région a déjà été reconvertie : chaque OAR concerné reste listé.
 - `analyser_oar` remplace `compter_lumieres` (un seul passage sur l'archive, même critère de sculpt que `a_des_sculpts`, rotation lue par `oar2glb.te_uv_face0`) ; avec le dossier du site, rien ne change.

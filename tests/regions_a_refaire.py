@@ -2,6 +2,7 @@
 """Test 1.15.76 : tools/regions_a_refaire.py, critere des sculpts (sans option) et des lumieres (--lumieres). Ne lance ni convoar ni navigateur.
 1.15.77 : la marque des sculpts est sculptUV ; une vue d'ensemble qui n'a que sculptV (1.15.15) est a refaire.
 1.15.79 : avec le seul dossier des OAR, rapport par OAR (sculpts, dont a texture tournee de 90 ou 270 degres, lumieres, projecteurs), sans GLB ni site.
+1.15.80 : commandes avec le dossier des outils (--outils, par defaut dist\ du depot) : ligne PowerShell oar2glb.py sans site, oars2site.py avec site.
 
 Verifie : sans option, une region a sculpts sans site est "pas encore dans le site", une region sans sculpt "ok" (comportement d'avant) ;
 avec --lumieres, une region a lumieres est "A RESCANNER" avec son nombre de lumieres et de projecteurs (lumiere en XML, lumiere par le
@@ -139,7 +140,28 @@ with tempfile.TemporaryDirectory() as tmp:
     rapport(l_sc and l_sc[0].startswith("lumieres a reprendre plus tard") and "lumieres 2 (dont 1 projecteur(s))" in l_sc[0], "OAR seuls : lumieres seules", out)
     rapport(any(l.startswith("rien") and "Vide.oar" in l for l in lignes) and any(l.startswith("ILLISIBLE") and "Casse.oar" in l for l in lignes), "OAR seuls : rien, illisible", out)
     rapport("4 OAR : 1 a reconvertir (sculpts), dont 1 avec des sculpts a texture tournee" in out and "2 avec des lumieres (3 en tout)" in out and "; 1 sans rien." in out
-            and "A reconvertir : Palmes" in out and "oars2site" not in out and "oar2glb.py \"" not in out, "OAR seuls : bilan, aucune commande", out[-600:])
+            and "A reconvertir : Palmes" in out and "oars2site" not in out, "OAR seuls : bilan", out[-600:])
+    # 1.15.80 : une ligne PowerShell avec oar2glb.py du dossier des outils (par defaut dist\ du depot)
+    attendu = 'foreach ($o in @("%s")) { python "%s" $o --nopause }' % (oars / "Palmes.oar", ROOT / "dist" / "oar2glb.py")
+    rapport(attendu in out.splitlines(), "1.15.80 : commande PowerShell, oar2glb.py de dist\\ par defaut, seul l'OAR a reconvertir", out[-500:])
+    outils = pathlib.Path(tmp) / "outils $x"
+    outils.mkdir()
+    rc, out = lancer(oars, "--outils", outils)
+    rapport(rc == 0 and "oar2glb.py introuvable dans %s : commande non donnee" % outils in out and "foreach" not in out, "1.15.80 : --outils sans oar2glb.py : commande non donnee, message", out[-400:])
+    (outils / "oar2glb.py").write_text("", encoding="utf-8")
+    rc, out = lancer(oars, "--outils", outils)
+    rapport(rc == 0 and ('{ python "%s" $o --nopause }' % str(outils / "oar2glb.py").replace("$", "`$")) in out and "Palmes.oar" in out,
+            "1.15.80 : --outils DOSSIER cite dans la commande ($ neutralise pour PowerShell)", out[-400:])
+    site = pathlib.Path(tmp) / "site"
+    site.mkdir()
+    (site / "Palmes").mkdir()
+    (site / "Palmes" / "Palmes.config.json").write_text("{}", encoding="utf-8")
+    rc, out = lancer(oars, site, "--outils", outils, "--avant", "01/01/2100")
+    rapport(rc == 0 and "oars2site.py introuvable" in out, "1.15.80 : avec site, oars2site.py absent du dossier des outils : message", out[-300:])
+    (outils / "oars2site.py").write_text("", encoding="utf-8")
+    rc, out = lancer(oars, site, "--outils", outils, "--avant", "01/01/2100")
+    rapport(rc == 0 and ('python "%s" "%s" "%s" --force --only "^(Palmes)$"' % (str(outils / "oars2site.py").replace("$", "`$"), oars, site)) in out,
+            "1.15.80 : avec site, commande oars2site.py du dossier des outils", out[-400:])
 
 print("\n" + ("TOUT EST BON" if not bad else "%d ECHEC(S)" % bad))
 sys.exit(1 if bad else 0)
