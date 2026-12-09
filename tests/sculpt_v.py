@@ -10,12 +10,15 @@ Verifie :
  - un mesh partage entre une prim sculptee et une prim ordinaire est laisse tel quel (message) ;
  - sens oppose : un GLB deja corrige (asset.extras.sculptV) n'est pas retourne une seconde fois ; sans sculpt dans le scan rien ne change ;
  - un mesh qui ne se lit pas (indices hors tampon) est laisse tel quel, les autres sont traites ;
- - le fichier .bin est lu par projection en memoire et refermé (le dossier se supprime sous Windows).
+ - le fichier .bin est lu par projection en memoire et refermé (le dossier se supprime sous Windows) ;
+ - 1.15.77 : transformation de texture de la face 0 lue dans le TextureEntry (repetitions, decalage, rotation, surcharge de la face 0, autres faces ignorees) ;
+   le retournement se fait dans le repere de la texture : rotation 0 -> v retourne (au decalage pres), rotation 90 degres -> u retourne (palmes de PalmIsland) ;
+   mesh partage par deux sculpts de transformations differentes, ou TextureEntry illisible : laisse tel quel avec un message ; marque sculptUV.
 
 Lancer : python tests/sculpt_v.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
-import io, json, pathlib, shutil, struct, sys, tempfile, contextlib
+import base64, io, json, math, pathlib, shutil, struct, sys, tempfile, contextlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -96,10 +99,10 @@ def gltf(extras=None, indices_cassees=False):
     return g
 
 
-def partie(nom, x, y, z, sculpt):
+def partie(nom, x, y, z, sculpt, uvt=T.UVT_NEUTRE):
     import uuid
     u = str(uuid.uuid4())
-    return {"uuid": u, "mesh": None, "name": nom, "wpos": [x, y, z], "gpos": [x, y, z], "sculpt": sculpt, "off": None, "rot": None}
+    return {"uuid": u, "mesh": None, "name": nom, "wpos": [x, y, z], "gpos": [x, y, z], "sculpt": sculpt, "off": None, "rot": None, "uvt": uvt}
 
 
 def scan_de(*parties):
@@ -139,7 +142,7 @@ g = gltf()
 n = lancer(g, scan_de(sc, box, ms, mo))
 rapport(n == 1, "un seul mesh retourne (A) ; le mesh partage C est refuse", n)
 rapport("partagé" in sortie.getvalue() or "partage" in sortie.getvalue(), "message du mesh partage", sortie.getvalue().strip()[:160])
-rapport(g["asset"]["extras"].get("sculptV") == 1, "marqueur asset.extras.sculptV", g["asset"]["extras"])
+rapport(g["asset"]["extras"].get("sculptUV") == 1 and "sculptV" not in g["asset"]["extras"], "marqueur asset.extras.sculptUV (1.15.77)", g["asset"]["extras"])
 apres = [sommets(g, i) for i in range(3)]
 ok = len(apres[0]) == len(avant[0]) and all(a[0] == b[0] and a[1] == b[1] and abs(a[2][0] - b[2][0]) < 1e-6 and abs(a[2][1] - (1.0 - b[2][1])) < 1e-6
                                             for a, b in zip(apres[0], avant[0]))
@@ -170,6 +173,64 @@ g5["scenes"][0]["nodes"].append(4)
 n5 = lancer(g5, scan_de(sc, partie("arbre2", 60, 40, 3, True)))
 rapport(n5 == 1 and g5["meshes"][0]["primitives"][0]["attributes"]["TEXCOORD_0"] == 2 and g5["meshes"][1]["primitives"][0]["attributes"]["TEXCOORD_0"] > 2,
         "mesh illisible laisse tel quel, l'autre est retourne", (n5, sortie.getvalue().strip()[:200]))
+
+# ---- 1.15.77 : transformation de texture de la face
+def te(ru, rv, ou, ov, rot16, rot_f0=None, rot_f1=None):
+    """TextureEntry : texture, couleur, repetitions, decalages, rotation (uint16), surcharges facultatives de la rotation pour la face 0 ou la face 1"""
+    d = bytes(16) + b"\x00" + bytes(4) + b"\x00" + struct.pack("<f", ru) + b"\x00" + struct.pack("<f", rv) + b"\x00"
+    d += struct.pack("<h", int(ou * 32767)) + b"\x00" + struct.pack("<h", int(ov * 32767)) + b"\x00" + struct.pack("<H", rot16)
+    if rot_f1 is not None:
+        d += b"\x02" + struct.pack("<H", rot_f1)
+    if rot_f0 is not None:
+        d += b"\x01" + struct.pack("<H", rot_f0)
+    d += b"\x00"
+    return base64.b64encode(d).decode()
+
+
+t = T.te_uv_face0(te(2, 3, 0.25, -0.5, 0))
+rapport(t and abs(t[0] - 2) < 1e-6 and abs(t[1] - 3) < 1e-6 and abs(t[2] - 0.25) < 1e-4 and abs(t[3] + 0.5) < 1e-4 and t[4] == 0, "TextureEntry : repetitions et decalages lus", t)
+t = T.te_uv_face0(te(1, 1, 0, 0, 0, rot_f0=8192))
+rapport(t and abs(t[4] - math.pi / 2) < 1e-6, "TextureEntry : rotation surchargee pour la face 0 (90 degres)", t)
+t = T.te_uv_face0(te(1, 1, 0, 0, 8192, rot_f1=0))
+rapport(t and abs(t[4] - math.pi / 2) < 1e-6, "TextureEntry : surcharge d'une autre face ignoree", t)
+rapport(T.te_uv_face0("!!!") is None and T.te_uv_face0(base64.b64encode(bytes(20)).decode()) is None, "TextureEntry illisible ou tronque : None")
+p = T.parse_object(xml_partie(3).replace(b"<SculptType>", b"<TextureEntry>" + te(8, 1, 0, 0, 8192).encode() + b"</TextureEntry><SculptType>"))[0]
+rapport(p["uvt"] and abs(p["uvt"][0] - 8) < 1e-6 and abs(p["uvt"][4] - math.pi / 2) < 1e-6, "parse_object : uvt d'un sculpt", p["uvt"])
+rapport(T.parse_object(xml_partie(3))[0]["uvt"] == T.UVT_NEUTRE and T.parse_object(xml_partie(0, "false"))[0]["uvt"] is None, "parse_object : sculpt sans TextureEntry -> neutre ; prim ordinaire -> None")
+
+
+def proche(a, b):
+    return all(abs(x - y) < 1e-6 for x, y in zip(sum(a, []), sum(b, [])))
+
+
+a, c = T.sculpt_uv_matrice((1, 1, 0, 0, 0))
+rapport(proche(a, [[1, 0], [0, -1]]) and c == (0.5, 0.5), "matrice : sans rotation, v retourne", (a, c))
+a, c = T.sculpt_uv_matrice((8, 1, 0.1, 0.2, math.pi / 2))
+rapport(proche(a, [[-1, 0], [0, 1]]) and abs(c[0] - 0.6) < 1e-9 and abs(c[1] - 0.7) < 1e-9, "matrice : palme de PalmIsland (repeatU 8, rotation 90 degres) : u retourne", (a, c))
+a, _ = T.sculpt_uv_matrice((1, 1, 0, 0, 3 * math.pi / 2))
+rapport(proche(a, [[-1, 0], [0, 1]]), "matrice : rotation 270 degres : u retourne", a)
+try:
+    T.sculpt_uv_matrice((0, 1, 0, 0, 0))
+    rapport(False, "matrice : repetition nulle refusee")
+except ValueError:
+    rapport(True, "matrice : repetition nulle refusee")
+
+g6 = gltf()
+n6 = lancer(g6, scan_de(partie("arbre", 5, 4, 3, True, (1, 1, 0, 0, math.pi / 2))))
+ap6 = sommets(g6, 0)
+rapport(n6 == 1 and all(abs(x[2][0] - (1.0 - y[2][0])) < 1e-6 and abs(x[2][1] - y[2][1]) < 1e-6 for x, y in zip(ap6, avant[0])),
+        "texture tournee de 90 degres : u retourne, v inchange", [(x[2], y[2]) for x, y in zip(ap6, avant[0])][:2])
+g7 = gltf()
+n7 = lancer(g7, scan_de(partie("arbre", 5, 4, 3, True, (1, 1, 0, 0.2, 0))))
+rapport(n7 == 1 and all(abs(x[2][1] - (1.4 - y[2][1])) < 1e-4 for x, y in zip(sommets(g7, 0), avant[0])), "decalage V 0,2 : v -> 1,4 - v (retournement autour du centre de la texture)")
+g8 = gltf()
+n8 = lancer(g8, scan_de(partie("melange_s", 80, 4, 3, True), partie("melange_o", 90, 4, 3, True, (1, 1, 0, 0, math.pi / 2))))
+rapport(n8 == 0 and sommets(g8, 2) == avant[2] and "transformation de texture" in sortie.getvalue(), "mesh partage par deux sculpts de transformations differentes : laisse tel quel, message",
+        (n8, sortie.getvalue().strip()[:200]))
+g9 = gltf()
+n9 = lancer(g9, scan_de(partie("arbre", 5, 4, 3, True, None)))
+rapport(n9 == 0 and sommets(g9, 0) == avant[0] and "transformation de texture" in sortie.getvalue(), "TextureEntry illisible : laisse tel quel, message", (n9, sortie.getvalue().strip()[:200]))
+rapport(lancer(gltf({"sculptUV": 2}), scan_de(sc)) == 0, "marqueur sculptUV present : rien n'est fait")
 
 # ---- le .bin est referme : le dossier se supprime (Windows)
 try:

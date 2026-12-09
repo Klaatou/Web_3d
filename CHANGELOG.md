@@ -6,6 +6,25 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 09/12/2026: 1.15.77 - sculpts: flip in the frame of the texture (palm leaves with a rotated texture upright again)
+- Reported on PalmIsland after 1.15.15: palms upright except one clump in the west of the island. Measured here on its OAR (convoar 2.0.6 under Mono, renders before / after): the groups "palm 116" and "Primitive" have leaves whose texture is rotated by 90°; convoar gave them upright, 1.15.15 flipped them.
+- Cause: convoar applies the face's texture transformation (repeats, offset, rotation: `PrimToMesh.cs`, `TransformTexCoords` of libopenmetaverse) to the UVs; its error is on `v` **before** that transformation. Flipping `v` afterwards is only right for a texture that is not rotated (and up to an offset); with a 90° or 270° rotation, `u` must be flipped. PalmIsland: 45 sculpts rotated by 90° or 270°, 1 by 180°, out of 147.
+- `tools/oar2glb.py`: `te_uv_face0` reads the repeats, offsets and rotation of face 0 from the `TextureEntry` (libopenmetaverse formats); `parse_object` keeps them (`uvt`) for sculpts; `sculpt_uv_matrice` gives UV' = M F M⁻¹ (UV − c) + c; `flip_sculpt_v` applies it per mesh; a mesh shared by sculpts with different transformations, or with an unreadable `TextureEntry`, is left as is (message `py.oar2glb.sculpt_v_mixte_0`, five languages); message `py.oar2glb.sculpt_v_0_mesh_es` made precise.
+- **New marker `asset.extras.sculptUV`** (instead of `sculptV`); a GLB carrying either is never processed again. `tools/regions_a_refaire.py` only counts a region as fixed if its overview carries `sculptUV`: **the regions converted between 1.15.15 and 1.15.76 must be converted again** (those with sculpts). Known defect, not fixed: `glb2tiles.py` does not copy `asset.extras` into the overview of a tiled region, which therefore stays "A REFAIRE" after a new conversion.
+- Tests: `tests/sculpt_v.py` (reading the `TextureEntry`, matrix, 90° and 270° rotation, offset, shared mesh with different transformations, unreadable `TextureEntry`, marker; fails on the previous code); `tests/regions_a_refaire.py` (markers `sculptV` alone and `sculptUV`). Render of PalmIsland converted again: the two western groups upright, "palm group" still upright. Not tried: Windows, other OARs.
+
+### 09/12/2026: 1.15.76 - `regions_a_refaire.py --lumieres`: the regions whose OAR has lights
+- `tools/regions_a_refaire.py`: new option `--lumieres`; for each OAR of the folder: "A RESCANNER (N lumiere(s), dont M projecteur(s))", "ok (aucune lumiere)" or "ILLISIBLE", with "pas encore dans le site" when the region is not there; summary and list of the regions. No `oars2site` command is given: the conversion of lights does not exist yet, a new conversion would change nothing.
+- Lights read by `lumiere_partie` of `tools/oar2glb.py` (lot 1.15.75), no second implementation; an unreadable XML shape is skipped. Without `--lumieres`, the sculpt classification does not change.
+- Test `tests/regions_a_refaire.py` (new: both modes; fails on the previous code). Not tried: Windows, a real folder of OARs.
+
+### 09/12/2026: 1.15.75 - `oar2glb.py --diag` lists the lights and projectors of the OAR
+- First step towards the lights of OARs: listing only, nothing is converted yet (neither in the GLB nor in the zones).
+- Formats read in OpenSim's code (`SceneObjectSerializer.cs`, `PrimitiveBaseShape.cs`): light in the prim's XML (`<LightEntry>`, `LightColorR/G/B`, `LightIntensity`, `LightRadius`, `LightFalloff`, `LightCutoff`), otherwise in extra parameter 0x20 of `<ExtraParams>`; projector only in extra parameter 0x40 (texture UUID, FOV in radians, focus, ambiance). `<LightEntry>false</LightEntry>` wins over a 0x20 left in the block; a projector without its light switched on is not counted.
+- `tools/oar2glb.py`: `extra_param`, `lumiere_partie`, `light` key of each part (`parse_object`), `diag_lumieres` called after `diag`. Output: a title (number of prims giving light, how many are projectors), one line per light (name, UUID, world position in OpenSim X, Y, Z, color `#rrggbb`, intensity, radius, falloff, invisible prim flagged as it is removed from the GLB by default), and for a projector one more line (angle, focus, ambiance, texture, prim -Z axis in the region's frame; the real beam direction is still to be checked on a real OAR); an OAR without lights: one line saying so.
+- Texts `py.oar2glb.lum_*` (5 keys) and help of `--diag` in five languages (it, de, es by me, not reviewed). `docs/REFERENCE_OPTIONS.md` changes at build (help of `--diag`).
+- Test `tests/lumieres_oar.py` (new: XML, 0x20, 0x40, refused cases, then `--diag` on a hand-made OAR, in French and English; fails on the previous code). Not tried: Windows, a real OAR with lights.
+
 ### 09/12/2026: 1.15.74 - README and overview: DJ, groups, scenes
 - `README.fr.md` and `README.md`: the "DJ and control desk" line is rewritten for a reader who knows nothing (the DJ, spotlight groups, scenes, pointer to the "Quick start" of the DJ tutorial).
 - `VUE_ENSEMBLE.md` and `OVERVIEW.md`: state line set back to version 1.15.74.

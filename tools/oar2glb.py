@@ -4,7 +4,7 @@ oar2glb.py - OAR OpenSim -> GLB unique (convoar + réparation + empaquetage)
 
 Usage :  python oar2glb.py --version
          python oar2glb.py "P:\\chemin\\MaRegion.oar" [--reencode] [--max 600] [--convoar chemin\\convoar.exe] [--keep] [--keep-invisible] [--markers]
-         python oar2glb.py "P:\\chemin\\MaRegion.oar" --diag [--glb MaRegion.glb]     (ne modifie rien, ne lance pas convoar)
+         python oar2glb.py "P:\\chemin\\MaRegion.oar" --diag [--glb MaRegion.glb]     (ne modifie rien, ne lance pas convoar ; liste aussi les lumières)
 
 Étapes :
  1. (option --reencode) textures J2K de l'OAR décodées puis réencodées proprement avec Pillow
@@ -368,6 +368,64 @@ def parse_texture_entry(b64):
         return None
 
 
+UVT_NEUTRE = (1.0, 1.0, 0.0, 0.0, 0.0)     # 1.15.77 : prim sans TextureEntry : aucune transformation de texture
+
+
+def te_uv_face0(b64):
+    # 1.15.77 : transformation de texture de la face 0 (une prim sculptee n'a qu'une face) : (repeatU, repeatV, offsetU, offsetV, rotation en radians),
+    # ou None si le TextureEntry ne se lit pas. Sections et formats de libopenmetaverse (TextureEntry.FromBytes, Helpers.TEOffsetFloat et TERotationFloat) :
+    # texture (16 octets), couleur (4), repeatU (float), repeatV (float), offsetU et offsetV (int16 / 32767), rotation (uint16 / 32768 x 2 pi) ;
+    # chaque section : valeur par defaut puis surcharges par groupe de faces (champ de bits de 7 bits par octet).
+    try:
+        d = base64.b64decode(b64)
+    except Exception:
+        return None
+    p = 0
+
+    def faces():
+        nonlocal p
+        if p >= len(d):
+            return None
+        bits = 0
+        while True:
+            b = d[p]
+            bits = (bits << 7) | (b & 0x7F)
+            p += 1
+            if not b & 0x80 or p >= len(d):
+                break
+        return bits or None
+
+    def section(size, conv):
+        nonlocal p
+        if p + size > len(d):
+            raise ValueError
+        v = conv(d[p:p + size])
+        p += size
+        while True:
+            fs = faces()
+            if fs is None:
+                break
+            if p + size > len(d):
+                raise ValueError
+            if fs & 1:
+                v = conv(d[p:p + size])
+            p += size
+        return v
+    try:
+        section(16, bytes)
+        section(4, bytes)
+        ru = section(4, lambda s: struct.unpack("<f", s)[0])
+        rv = section(4, lambda s: struct.unpack("<f", s)[0])
+        ou = section(2, lambda s: struct.unpack("<h", s)[0] / 32767.0)
+        ov = section(2, lambda s: struct.unpack("<h", s)[0] / 32767.0)
+        rot = section(2, lambda s: (s[0] | s[1] << 8) / 32768.0 * 2 * math.pi)
+    except Exception:
+        return None
+    if not all(math.isfinite(x) for x in (ru, rv)):
+        return None
+    return (ru, rv, ou, ov, rot)
+
+
 def part_invisible(tex_entry):
     # vrai si CHAQUE face (0..31) est entièrement transparente ou porte une texture invisible standard
     if not tex_entry:
@@ -441,6 +499,67 @@ def pbr_extra_params(d):
     except Exception:
         pass
     return out
+
+
+# ---------- lumières (relevé de --diag, 1.15.75) ----------
+# Formats lus dans le code d'OpenSim (SceneObjectSerializer.cs ; PrimitiveBaseShape.cs, ReadLightData et ReadProjectionData) :
+#  - lumière : <Shape><LightEntry>true</LightEntry> avec LightColorR/G/B, LightIntensity, LightRadius, LightFalloff, LightCutoff (texte) ;
+#    sans <LightEntry> : paramètre supplémentaire 0x20 (16 octets : rouge, vert, bleu, intensité en octets, puis rayon, cutoff, falloff en float) ;
+#  - projecteur : seulement le paramètre supplémentaire 0x40 (28 octets : UUID de la texture, puis FOV en radians, focus, ambiance en float).
+def extra_param(d, typ):
+    # données brutes du paramètre supplémentaire typ du bloc <ExtraParams> décodé, ou None
+    try:
+        i = 1
+        for _ in range(d[0]):
+            t, taille = struct.unpack_from("<Hi", d, i)
+            debut = i + 6
+            if taille < 0 or debut + taille > len(d):
+                return None
+            if t == typ:
+                return bytes(d[debut:debut + taille])
+            i = debut + taille
+    except Exception:
+        pass
+    return None
+
+
+def _flottant(sh, nom):
+    try:
+        return float(_txt(sh, nom).replace(",", "."))
+    except ValueError:
+        return None
+
+
+def lumiere_partie(sh):
+    # élément <Shape> -> {"color": [r, g, b] de 0 à 1, "intensity", "radius", "falloff", "cutoff", "proj": None ou {"tex", "fov", "focus", "amb"}} ;
+    # None si la prim n'éclaire pas (un projecteur sans lumière allumée n'éclaire pas non plus)
+    blob = None
+    ep = _txt(sh, "ExtraParams")
+    if ep:
+        try:
+            blob = base64.b64decode(ep)
+        except Exception:
+            blob = None
+    le = _txt(sh, "LightEntry").lower()
+    if le:
+        if le != "true":
+            return None
+        v = [_flottant(sh, k) for k in ("LightColorR", "LightColorG", "LightColorB", "LightIntensity", "LightRadius", "LightFalloff", "LightCutoff")]
+        if None in v:
+            return None
+        li = {"color": v[0:3], "intensity": v[3], "radius": v[4], "falloff": v[5], "cutoff": v[6]}
+    else:
+        r = extra_param(blob, 0x20) if blob else None
+        if not r or len(r) < 16:
+            return None
+        rayon, cutoff, falloff = struct.unpack_from("<fff", r, 4)
+        li = {"color": [r[0] / 255, r[1] / 255, r[2] / 255], "intensity": r[3] / 255, "radius": rayon, "falloff": falloff, "cutoff": cutoff}
+    li["proj"] = None
+    p = extra_param(blob, 0x40) if blob else None
+    if p and len(p) >= 28:
+        fov, focus, amb = struct.unpack_from("<fff", p, 16)
+        li["proj"] = {"tex": str(uuid.UUID(bytes=p[:16])), "fov": fov, "focus": focus, "amb": amb}
+    return li
 
 
 def llsd_notation(s):
@@ -600,8 +719,9 @@ def parse_object(xml_bytes):
             "name": _txt(el, "Name"),
             "gpos": _vec(el, "GroupPosition"), "off": _vec(el, "OffsetPosition"),
             "rot": _vec(el, "RotationOffset", "XYZW"), "scale": _vec(el, "Scale"),
-            "mesh": mesh, "sculpt": sculpt, "invisible": part_invisible(tex_e), "tex": tex_summary(tex_e),
+            "mesh": mesh, "sculpt": sculpt, "uvt": (te_uv_face0(te) if te else UVT_NEUTRE) if sculpt else None, "invisible": part_invisible(tex_e), "tex": tex_summary(tex_e),
             "pbr": pbr_partie(sh) if sh is not None else None,
+            "light": lumiere_partie(sh) if sh is not None else None,
         })
     return parts
 
@@ -1503,25 +1623,52 @@ class _Tampons:
         return res
 
 
+def sculpt_uv_matrice(t):
+    # 1.15.77 : (A, c) tels que UV corrige = A (UV - c) + c ; t = (repeatU, repeatV, offsetU, offsetV, rotation) de la face.
+    # TransformTexCoords (libopenmetaverse) : U = (x cos + y sin) repeatU + offsetU + 0,5 ; V = (-x sin + y cos) repeatV + offsetV + 0,5, avec x, y = uv - 0,5 ;
+    # soit UV = M (uv - 0,5) + c ; retourner v avant la transformation donne A = M F M^-1, F = diag(1, -1). Repetition nulle : ValueError.
+    ru, rv, ou, ov, rot = t
+    co, si = math.cos(rot), math.sin(rot)
+    m = [[co * ru, si * ru], [-si * rv, co * rv]]
+    det = m[0][0] * m[1][1] - m[0][1] * m[1][0]
+    if abs(det) < 1e-12:
+        raise ValueError("repeat 0")
+    inv = [[m[1][1] / det, -m[0][1] / det], [-m[1][0] / det, m[0][0] / det]]
+    a = [[m[i][0] * inv[0][j] - m[i][1] * inv[1][j] for j in range(2)] for i in range(2)]
+    return a, (0.5 + ou, 0.5 + ov)
+
+
 def flip_sculpt_v(g, base, scan):
     # convoar ecrit les UV des prims sculptees avec v a l'envers (arbres, palmes, herbes et fleurs a l'envers : constate sur plusieurs OAR ;
-    # les prims ordinaires et les meshes sont corrects). Chaque mesh sculpte recoit ses propres sommets avec v -> 1 - v : le tampon de
-    # sommets de convoar est partage entre tous les meshes, on ne le modifie pas. Un mesh partage avec une prim non sculptee n'est pas touche.
+    # les prims ordinaires et les meshes sont corrects). Chaque mesh sculpte recoit ses propres sommets : le tampon de sommets de convoar
+    # est partage entre tous les meshes, on ne le modifie pas. Un mesh partage avec une prim non sculptee n'est pas touche.
+    # 1.15.77 : l'erreur porte sur v AVANT la transformation de texture de la face, que convoar applique ensuite aux UV (PrimToMesh.cs,
+    # appel de TransformTexCoords de libopenmetaverse : repetitions, decalage, rotation). Retourner v apres coup (1.15.15) se trompait d'axe
+    # quand la texture est tournee (palmes tournees de 90 degres : mises a l'envers) : le retournement se fait maintenant dans le repere de
+    # la texture, UV' = M F M^-1 (UV - c) + c. Un mesh partage par des prims dont la transformation differe (ou illisible) n'est pas touche.
     ex = (g.get("asset") or {}).get("extras") or {}
-    if "sculptV" in ex:                      # deja fait (un GLB retraite ne repart pas dans l'autre sens)
+    if "sculptV" in ex or "sculptUV" in ex:  # deja fait (un GLB retraite ne repart pas dans l'autre sens)
         return 0
     match = match_nodes(g, scan)
     sculpt, autre = set(), set()
+    nodes = g.get("nodes", [])
+    uvt = {}
     for grp in scan["groups"]:
         for p in grp["parts"]:
             if p["uuid"] in match:
-                (sculpt if p.get("sculpt") else autre).add(match[p["uuid"]][0])
-    nodes = g.get("nodes", [])
+                ni = match[p["uuid"]][0]
+                (sculpt if p.get("sculpt") else autre).add(ni)
+                if p.get("sculpt") and "mesh" in nodes[ni]:
+                    uvt.setdefault(nodes[ni]["mesh"], set()).add(p.get("uvt", UVT_NEUTRE))
     meshes = {nodes[i]["mesh"] for i in sculpt if "mesh" in nodes[i]}
     for i in autre:
         if "mesh" in nodes[i] and nodes[i]["mesh"] in meshes:
             print(_tr("py.oar2glb.sculpt_v_partage_0", nodes[i]["mesh"]))
             meshes.discard(nodes[i]["mesh"])
+    for mi in sorted(meshes):
+        if len(uvt.get(mi, ())) != 1 or None in uvt[mi]:
+            print(_tr("py.oar2glb.sculpt_v_mixte_0", mi))
+            meshes.discard(mi)
     if not meshes:
         return 0
     tampons, extra, n = _Tampons(g, base), ExtraBuffer(g), 0
@@ -1541,7 +1688,9 @@ def flip_sculpt_v(g, base, scan):
                     used = sorted(set(idx))
                     rang = {o: k for k, o in enumerate(used)}
                     pos = tampons.lire(at["POSITION"], "<3f", used)
-                    uv = [(u, 1.0 - v) for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
+                    a, c = sculpt_uv_matrice(next(iter(uvt[mi])))
+                    uv = [(a[0][0] * (u - c[0]) + a[0][1] * (v - c[1]) + c[0], a[1][0] * (u - c[0]) + a[1][1] * (v - c[1]) + c[1])
+                          for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
                     nor = tampons.lire(at["NORMAL"], "<3f", used) if "NORMAL" in at else None
                     nouveaux.append((pr, pos, nor, uv, [rang[o] for o in idx]))
             except (ValueError, struct.error, KeyError, IndexError, OSError) as e:
@@ -1558,7 +1707,7 @@ def flip_sculpt_v(g, base, scan):
         tampons.fermer()
     extra.finish()
     if n:
-        g.setdefault("asset", {}).setdefault("extras", {})["sculptV"] = n
+        g.setdefault("asset", {}).setdefault("extras", {})["sculptUV"] = n      # 1.15.77 : nouvelle marque (sculptV = retournement de la 1.15.15)
         print(_tr("py.oar2glb.sculpt_v_0_mesh_es", n))
     return n
 
@@ -1994,6 +2143,31 @@ def diag(scan, g, glb_label, base=None):
         print(_tr("py.oar2glb.diag_uuid_lisibles_dans_les_nuds", len(node_uuids(g))))
         for i, n in enumerate(g.get("nodes", [])[:6]):
             print(_tr("py.oar2glb.node_0_nom_1_r_extras", i, n.get('name'), json.dumps(n.get('extras'))[:100], sorted(k for k in n if k not in ('name', 'extras'))))
+
+
+def diag_lumieres(scan):
+    # 1.15.75 : relevé des prims qui éclairent (lumière ponctuelle et projecteur d'OpenSim) ; rien n'est converti
+    ls = []
+    for grp in scan["groups"]:
+        racine = grp["parts"][0]
+        for i, p in enumerate(grp["parts"]):
+            if p.get("light"):
+                ls.append((p, racine, i))
+    if not ls:
+        print(_tr("py.oar2glb.lum_aucune"))
+        return
+    print(_tr("py.oar2glb.lum_titre", len(ls), sum(1 for p, _, _ in ls if p["light"]["proj"])))
+    for k, (p, racine, i) in enumerate(ls, 1):
+        li = p["light"]
+        couleur = "#" + "".join("%02x" % int(round(max(0.0, min(1.0, c)) * 255)) for c in li["color"])
+        print(_tr("py.oar2glb.lum_ligne", k, p["name"] or "?", p["uuid"], fmt3(p.get("wpos")), couleur, li["intensity"], li["radius"], li["falloff"])
+              + (_tr("py.oar2glb.lum_invisible") if p["invisible"] else ""))
+        pr = li["proj"]
+        if pr:
+            # axe -Z local de la prim, dans le repère de la région (enfant : rotation de la racine puis la sienne)
+            axe = rot_vec(p["rot"] or [0, 0, 0, 1], [0, 0, -1]) if i else [0, 0, -1]
+            axe = rot_vec(racine["rot"] or [0, 0, 0, 1], axe)
+            print(_tr("py.oar2glb.lum_proj", pr["fov"], math.degrees(pr["fov"]), pr["focus"], pr["amb"], pr["tex"], fmt3([round(c, 3) + 0.0 for c in axe])))
 
 
 # ---------- 4. hors région ----------
@@ -2615,6 +2789,7 @@ def main():
         auto = sorted((oar.parent / (oar.stem + "-GLTF")).glob("*.gltf"), key=lambda q: q.stat().st_mtime)
         glb = Path(a.glb) if a.glb else (auto[-1] if auto else oar.with_suffix(".glb"))
         diag(scan, read_glb_json(glb) if glb.exists() else None, glb.name, glb.parent if glb.suffix.lower() == ".gltf" else None)
+        diag_lumieres(scan)
         return
     if (a.tex_size or a.tex_quality is not None) and pbr_pillow() is None:
         sys.exit(_tr("py.oar2glb.erreur_tex_pillow"))
