@@ -525,6 +525,10 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 08/12/2026 |            | 1.15.67 | Lot 1.15.67 : proofreading: wrong cross-references to the procedures |
 | 08/12/2026 |            | 1.15.68 | Lot 1.15.68 : proofreading: the history is completed with lots 1.15.51 to 1.15.67 |
 | 09/12/2026 |            | 1.15.69 | Lot 1.15.69 : rule 30: last "their" for a person |
+| 09/12/2026 |            | 1.15.70 | Lot 1.15.70 : spotlight groups (`group` key), turned on and off at once by the DJ |
+| 09/12/2026 |            | 1.15.71 | Lot 1.15.71 : control desk: spotlights by group (`light @GROUPE`) or by list (`light Z1,Z2`), `--zones` option |
+| 09/12/2026 |            | 1.15.72 | Lot 1.15.72 : DJ scenes: one button plays a sequence of commands (`NOM.scenes.json`) |
+| 09/12/2026 |            | 1.15.73 | Lot 1.15.73 : documents: quick start of the DJ tutorial, groups, scenes, control desk, reference, scenes sample |
 
 ## Useful commands
 

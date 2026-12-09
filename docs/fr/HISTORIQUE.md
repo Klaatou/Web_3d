@@ -525,6 +525,10 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 08/12/2026 |            | 1.15.67 | Lot 1.15.67 : relecture : renvois erronés vers les procédures |
 | 08/12/2026 |            | 1.15.68 | Lot 1.15.68 : relecture : l'historique est complété des lots 1.15.51 à 1.15.67 |
 | 09/12/2026 |            | 1.15.69 | Lot 1.15.69 : règle 30 : dernier « their » pour une personne |
+| 09/12/2026 |            | 1.15.70 | Lot 1.15.70 : groupes de projecteurs (clé `group`), allumés et éteints d'un coup par le DJ |
+| 09/12/2026 |            | 1.15.71 | Lot 1.15.71 : régie : projecteurs par groupe (`light @GROUPE`) ou par liste (`light Z1,Z2`), option `--zones` |
+| 09/12/2026 |            | 1.15.72 | Lot 1.15.72 : scènes du DJ : un bouton joue une suite de commandes (`NOM.scenes.json`) |
+| 09/12/2026 |            | 1.15.73 | Lot 1.15.73 : documents : démarrage rapide du tutoriel du DJ, groupes, scènes, régie, référence, exemple de scènes |
 
 ## Commandes utiles
 

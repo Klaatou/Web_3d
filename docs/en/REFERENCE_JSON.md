@@ -22,6 +22,7 @@ A JSON file does not accept comments. The explanations are therefore here, and t
 | `presence_visits_keys.json`                      | `presence_visits_keys.sample.json` | `presence_server.py` (`visits-key` command) | `presence_server.py`                                |
 | `presence_creators.json`                         | `presence_creators.sample.json`    | by hand (§ 10.10)                              | `presence_server.py` (`--creators`)                 |
 | `presence_radios.json`                           | `presence_radios.sample.json`      | by hand (§ 10.25)                              | `presence_server.py` (`--radios`)                   |
+| `NOM.scenes.json`                                | `region.scenes.sample.json`        | by hand (§ 11.12.5)                         | the page (DJ window)                                |
 
 Two other files have **exactly the format** of `NOM.zones.json`:
 
@@ -229,6 +230,7 @@ An unknown key, or one that does not apply to this zone, is ignored and reported
 | `sweep`       | list of lists | (absent)            | `light`                     | sweep: 2 to 64 `[x, y, z]` points the aim point travels through, the source staying fixed; replaces `aim` (§ 5.25) |
 | `speed`       | number   | `2`                      | `light` with `sweep`        | speed of the aim point in meters per second, from 0.05 to 50 (§ 5.25)                                        |
 | `loop`        | text     | `"pingpong"`             | `light` with `sweep`        | end of the path: `"pingpong"` (back and forth) or `"cycle"` (from the last point back to the first) (§ 5.25) |
+| `group`       | text     | (absent)                 | `light`                     | spotlight group: lowercase letters, digits, `-` and `_`, 40 characters; the DJ turns the group on or off with one click; the control desk and the scenes name it `@GROUPE` (§ 5.25) |
 
 Width and height (`w`, `h`):
 
@@ -858,3 +860,23 @@ python glb2html.py --settings "Region-final.glb" --config-only --wave 2 -o "Regi
 ```
 
 The command-line options take precedence over the `.reglages.json`. Visitors see the change at their next reload.
+
+### 11.12.5 `NOM.scenes.json`: the DJ scenes (1.15.72)
+
+Optional file, next to `NOM.zones.json`; it serves the DJ window of the page with a shared shell (`MANUAL.md` § 5.20, `DJ_TUTORIAL.md` § 3.7 and 5.6). A list of scenes:
+
+```json
+[
+ { "name": "1 Intro", "do": ["light @plateau off", "light projo-face off"] },
+ { "name": "2 Spectacle", "do": ["light projo-face on", "wait 2", "light @plateau on", "perm scene start"] }
+]
+```
+
+| Key    | Type         | Rule                                                                     |
+| ------ | ------------ | ------------------------------------------------------------------------ |
+| `name` | text         | 40 characters at most; with no name, the scene is called "Scene N"        |
+| `do`   | list of text | 200 commands at most, one per line of text; `#` starts a comment          |
+
+- 32 scenes at most; the following ones are ignored.
+- Commands: `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `perm ZONE start|stop` (also `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES` (from 0 to 86,400).
+- A missing or unreadable file, or one that is not a list, gives "no scene", with no message.

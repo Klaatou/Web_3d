@@ -22,6 +22,7 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `presence_visits_keys.json`                            | `presence_visits_keys.sample.json` | `presence_server.py` (commande `visits-key`) | `presence_server.py`                                 |
 | `presence_creators.json`                               | `presence_creators.sample.json`    | à la main (§ 10.10)                             | `presence_server.py` (`--creators`)                  |
 | `presence_radios.json`                                 | `presence_radios.sample.json`      | à la main (§ 10.25)                             | `presence_server.py` (`--radios`)                    |
+| `NOM.scenes.json`                                      | `region.scenes.sample.json`        | à la main (§ 11.12.5)                        | la page (fenêtre DJ)                                 |
 
 Deux autres fichiers ont **exactement le format** de `NOM.zones.json` :
 
@@ -229,6 +230,7 @@ Une clé inconnue, ou qui ne sert pas à cette zone, est ignorée et signalée :
 | `sweep`       | liste de listes | (absente)           | `light`                      | balayage : 2 à 64 points `[x, y, z]` que le point visé parcourt, la source restant fixe ; remplace `aim` (§ 5.25) |
 | `speed`       | nombre    | `2`                       | `light` avec `sweep`         | vitesse du point visé en mètres par seconde, de 0,05 à 50 (§ 5.25)                                            |
 | `loop`        | texte     | `"pingpong"`              | `light` avec `sweep`         | fin du trajet : `"pingpong"` (aller-retour) ou `"cycle"` (du dernier point on revient au premier) (§ 5.25)    |
+| `group`       | texte     | (absente)                 | `light`                      | groupe de projecteurs : minuscules, chiffres, `-` et `_`, 40 caractères ; le DJ allume ou éteint le groupe d'un clic ; la régie et les scènes le nomment `@GROUPE` (§ 5.25) |
 
 Largeur et hauteur (`w`, `h`) :
 
@@ -858,3 +860,23 @@ python glb2html.py --settings "Region-final.glb" --config-only --wave 2 -o "Regi
 ```
 
 Les options de la ligne de commande l'emportent sur le `.reglages.json`. Les visiteurs voient le changement à leur prochain rechargement.
+
+### 11.12.5 `NOM.scenes.json` : les scènes du DJ (1.15.72)
+
+Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de la page avec coquille commune (`MANUEL.md` § 5.20, `TUTO_DJ.md` § 3.7 et 5.6). Une liste de scènes :
+
+```json
+[
+ { "name": "1 Intro", "do": ["light @plateau off", "light projo-face off"] },
+ { "name": "2 Spectacle", "do": ["light projo-face on", "wait 2", "light @plateau on", "perm scene start"] }
+]
+```
+
+| Clé    | Type            | Règle                                                                       |
+| ------ | --------------- | --------------------------------------------------------------------------- |
+| `name` | texte           | 40 caractères au plus ; sans nom, la scène s'appelle « Scène N »            |
+| `do`   | liste de textes | 200 commandes au plus, une par ligne de texte ; `#` commence un commentaire |
+
+- 32 scènes au plus ; les suivantes sont ignorées.
+- Commandes : `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `perm ZONE start|stop` (aussi `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES` (de 0 à 86 400).
+- Un fichier absent, illisible ou qui n'est pas une liste donne « aucune scène », sans message.

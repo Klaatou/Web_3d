@@ -350,3 +350,13 @@ Same result by writing the zone by hand in `NOM.zones.json`, the zones file of t
 4. **Copy the model's `.glb`** to the region folder, then try and publish as in § 16 (steps 6 to 8).
 
 If you give `--zones-only` **another** zones file (a full list that you keep elsewhere), the script writes the region's `NOM.zones.json` as a **public version** (`private` zones removed) and keeps the old one as `NOM.zones.json.bak`. Likewise `--config-only`, `--update` and regeneration keep the old `NOM.config.json` as `NOM.config.json.bak` when they change it. Only one `.bak` is kept: the most recent.
+
+## 19. Run a show with buttons (DJ scenes)
+
+To turn several spotlights on or off at once, or to chain music and lights with a single click, without typing anything during the show.
+
+1. Give the same `group` key to the spotlights that go together ("Group" field of their sheet in the viewer, or `"group": "plateau"` in `NOM.zones.json`).
+2. Write the scenes in `NOM.scenes.json`, next to `NOM.zones.json`: a scene has a `name` and a list `do` of commands, for example `"light @plateau off"`.
+3. Copy the two files to your site, reload the page and open the **DJ** window: each scene has its **▶ Play** button.
+
+A complete example to copy: `DJ_TUTORIAL.md`, "Quick start". The presence server must be 1.15.70 or later.

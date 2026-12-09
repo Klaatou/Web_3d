@@ -25,7 +25,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | mettre une radio dans une région (clé `radio`, titre du morceau) | `PROCEDURES_SIMPLES.md` § 14 (pas à pas) ; `MANUEL.md` § 5.19 et § 10.25 |
 | mettre ma propre musique (mp3...) dans une région (clé `music`, playlist) | `PROCEDURES_SIMPLES.md` § 15 ; `MANUEL.md` § 5.20 |
 | faire un live de DJ (liste d'attente commune, live lancé depuis la page, pause) | `PROCEDURES_SIMPLES.md` § 15 (« un live en trois étapes ») ; `MANUEL.md` § 5.20 |
-| animer une région en DJ (commandes, syntaxes de zones, listes avec les scripts, régie) : tutoriel pour le DJ et aide-mémoire du créateur | `TUTO_DJ.md` |
+| animer une région en DJ (démarrage rapide, commandes, scènes, syntaxes de zones, listes avec les scripts, régie) : tutoriel pour le DJ et aide-mémoire du créateur | `TUTO_DJ.md` |
 | mettre un écran vidéo sur un mur (clé `video`, liste de vidéos) | `PROCEDURES_SIMPLES.md` § 17 ; `MANUEL.md` § 5.21 |
 | faire défiler les images d'un dossier sur un tableau, pour tous en même temps (clés `imageFolder`, `every`, `fade`, `shuffle`) | `MANUEL.md` § 5.24 |
 | poser un petit modèle `.glb` à part (clé `model`, solide, `--model-lazy`) | `PROCEDURES_SIMPLES.md` § 18 ; `MANUEL.md` § 5.23 |

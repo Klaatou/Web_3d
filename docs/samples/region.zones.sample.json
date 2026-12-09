@@ -213,7 +213,8 @@
   "intensity": 3,
   "range": 25,
   "angle": 30,
-  "aim": [12, 22, -30]
+  "aim": [12, 22, -30],
+  "group": "stage"
  },
  {
   "id": "sweep-spot",
@@ -224,6 +225,7 @@
   "light": true,
   "intensity": 3,
   "sweep": [[-8, 22, -30], [8, 22, -30]],
-  "speed": 1.5
+  "speed": 1.5,
+  "group": "stage"
  }
 ]

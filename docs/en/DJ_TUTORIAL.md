@@ -1,6 +1,6 @@
 # DJ tutorial
 
-*Written on 08/12/2026 for version 1.15.47. French version: `../fr/TUTO_DJ.md`.*
+*Written on 08/12/2026 for version 1.15.47, completed on 09/12/2026 (1.15.73: quick start, spotlight groups, scenes). French version: `../fr/TUTO_DJ.md`.*
 
 This document serves two people (the section "What the DJ mode can do" below is for everyone):
 
@@ -8,6 +8,80 @@ This document serves two people (the section "What the DJ mode can do" below is 
 - **the creator**: the only one who edits the region's JSON files, builds the playlists with the scripts and puts the content online. Parts 4 to 8 are his **memo**. They are only useful to the DJ if the DJ is also the creator.
 
 A "playlist" is not a zone type: it is a **music zone** (or a **video screen**) whose list is shared by all visitors.
+
+---
+
+## Quick start: a first show in 10 minutes
+
+A small show ready to copy: one **music**, **three spotlights** and **three buttons** (Intro, Show, End) that do the sequences for you. You copy, change a few words, click.
+
+**Before you start**: your region is online with its shared shell (`index.html?region=NOM`), and the presence server is running **version 1.15.70 or later** (an older server ignores spotlight groups without saying anything).
+
+**1. The sounds.** Put two or three mp3 files in a folder `audio`, next to the `.glb`. Then a single command, which writes the list the page will read (`CHEMIN\NOM` is your region's folder):
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --audio-list "CHEMIN\NOM\audio"
+```
+
+**2. The music and the lights.** Open `NOM.zones.json` (next to the `.glb`) and add these four zones to the list, separated by commas. If the file does not exist yet, copy the block as it is:
+
+```json
+[
+ { "id": "scene", "label": "Scène", "x": 0, "y": 15, "z": 0, "radius": 20,
+   "music": "audio", "sync": "dj" },
+ { "id": "projo-g", "label": "Projecteur gauche", "x": -4, "y": 14, "z": -8, "light": true,
+   "intensity": 3, "aim": [-4, 9, -11], "group": "plateau" },
+ { "id": "projo-d", "label": "Projecteur droit", "x": 4, "y": 14, "z": -8, "light": true,
+   "intensity": 3, "aim": [4, 9, -11], "group": "plateau" },
+ { "id": "projo-face", "label": "Projecteur de face", "x": 0, "y": 14, "z": 8, "light": true,
+   "intensity": 3, "aim": [0, 9, -8] }
+]
+```
+
+- `scene` is the music: it only starts when **you** decide (`"sync": "dj"`), and it is heard within 20 m of this point.
+- `projo-g` and `projo-d` make up **a group** (`"group": "plateau"`): a single order turns them on or off together. `projo-face` is alone.
+- Change `x`, `y`, `z` so the stage is in your region: in the viewer, click where you want it (the coordinates of the touched point are shown); for a spotlight, add 4 to `y`.
+
+**3. The buttons.** Next to `NOM.zones.json`, create a file `NOM.scenes.json`:
+
+```json
+[
+ { "name": "1 Intro",
+   "do": ["light @plateau off", "light projo-face off"] },
+ { "name": "2 Spectacle",
+   "do": ["light projo-face on", "wait 2", "light @plateau on", "perm scene start"] },
+ { "name": "3 Fin",
+   "do": ["perm scene stop", "light @plateau off", "wait 3", "light projo-face off"] }
+]
+```
+
+Each scene is a button; its `do` lines are played one after the other. `light @plateau off` turns off the group `plateau`, `perm scene start` starts the music, `wait 2` waits 2 seconds. The names `projo-face` and `scene` are the `id` of the zones: write them exactly the same.
+
+**4. Put it online.** Copy to your site, next to the `.glb`: the folder `audio`, `NOM.zones.json` and `NOM.scenes.json`. Reload the page (F5).
+
+**5. Become DJ.**
+
+1. In the presence server console, type `visits-key SALON` (`SALON` is the `room` of your page) and copy the key shown.
+2. In the page, open the **Voice** window and paste the key in its field: the **DJ** button appears in the bar.
+3. Open **DJ**, then click **Me DJ**.
+
+**6. Play.** In the DJ window, **Scenes** section, click **▶ Play**:
+
+1. on "1 Intro": the spotlights go out, the room is dark;
+2. on "2 Spectacle": the front spotlight comes on, two seconds later the other two, and the music starts;
+3. on "3 Fin": the music stops, the lights go out.
+
+Open the page in a second tab: you see what the visitors see, at the same moment. During a scene, its button becomes **■ Stop**.
+
+**It does not work?**
+
+- No **DJ** button: the key is not entered (step 5).
+- No **Scenes** section: `NOM.scenes.json` is not online, or the page is a stand-alone page (scenes need the shared shell).
+- A scene marked "(error)": hover its button, the tooltip gives the faulty line (most often a misspelled `id`).
+- The spotlights of the group do not react: the server is too old, put the `presence_server.py` of `dist\` back in service.
+- The music does not start: the list `audio/playlist.json` has no durations, redo step 1.
+
+**To go further**: a video screen (5.4), a radio (5.3), a live (5.2), or the same commands typed in a console (part 7).
 
 ---
 
@@ -37,11 +111,12 @@ The DJ mode controls the sound, the picture and the light of a region **for all 
 
 | Feature        | What it gives                                                                                | The DJ         |
 | -------------- | -------------------------------------------------------------------------------------------- | -------------- |
-| **Spotlights** | fixed or sweeping (the sweep follows the shared clock: every visitor sees the same movement) | turns off / on |
+| **Spotlights** | fixed or sweeping (the sweep follows the shared clock: every visitor sees the same movement) | turns off / on, alone or by group |
 
-### Commands: two ways to give them
+### Commands: three ways to give them
 
 - **The DJ window of the page** (parts 2 and 3), with the mouse, live.
+- **The scenes** (3.7): a button of the DJ window that plays a series of commands by itself, written in advance in a file.
 - **The control desk** (part 7): the same orders typed in a console or read from a **scenario** (a series of commands with waiting times), to prepare a show in advance.
 
 ### What it does not do
@@ -88,6 +163,8 @@ Each command sits **on the line of the zone it controls**, button at the end of 
 
 One line per spotlight: "NAME: spotlight on" with **⏻ Turn off** / **💡 Turn on**. The button toggles. A sweeping spotlight (see 5.5) keeps its sweep on the shared clock: turned off then on again, it rejoins the movement of the others without starting over.
 
+**Groups**: spotlights that have the same `group` key (5.5) are gathered on **one line**: "Group plateau: 2 / 2 on", with **⏻ Turn all off** (as long as one spotlight of the group is on) or **💡 Turn all on**, and a triangle ▸ that unfolds the group's spotlights one by one. Spotlights with no group keep their own line.
+
 ### 3.2 Radios
 
 One line per radio zone: "NAME: radio playing" with **⏹ Cut the radio** / **▶ Play the radio again**. The button toggles. It cuts the radio **for all visitors**, without touching the stream itself.
@@ -123,6 +200,12 @@ For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with *
 | "Room key refused" (creator)           | wrong key; the key is the one from the room's visit log |
 | "Too many key attempts: wait a minute" | too many wrong keys in a row                            |
 | "No live running for this zone"        | Pause / Resume / Stop with no live                      |
+
+### 3.7 Scenes: one button, several commands
+
+If the region has a file `NOM.scenes.json` (5.6), the DJ window shows a **Scenes** section: one **▶ Play** button per scene. The scene sends its commands one after the other, as if you were clicking yourself. While it plays, its line says "2 Spectacle: line 3 / 4", its button becomes **■ Stop** (the rest is not played) and the other buttons are disabled. **Closing the page stops the scene.** A command that cannot be sent (the connection is lost, for example) stops the scene and says so.
+
+A badly written scene is marked "(error)" and disabled; the tooltip of its button gives the faulty line. The file is read again each time the DJ window is opened (not during a scene): to fix a scene, copy the file online again, then close and reopen the window.
 
 ---
 
@@ -260,6 +343,29 @@ Sweeping between two points (the source does not move):
 
 Spotlights are on by default. The DJ turns them off and on (3.1).
 
+**Group**: the `group` key (lowercase letters, digits, `-` and `_`, 40 characters at most) gathers spotlights: the DJ turns them on or off with one click (3.1), and the control desk and the scenes name them `@GROUPE` (7.2). In the viewer: "Group" field of the spotlight's sheet.
+
+```json
+{ "id": "projo3", "x": 5, "y": 14, "z": -8, "light": true, "group": "plateau" }
+```
+
+A group order aims at 64 spotlights at most. A presence server 1.15.70 or later is needed: an older server ignores the order without saying anything.
+
+### 5.6 DJ scenes (`NOM.scenes.json`)
+
+Optional file, **next to `NOM.zones.json`**, for the page with a shared shell. It is a list of scenes: a `name` (40 characters at most) and `do`, the list of its commands, one per line of text.
+
+```json
+[
+ { "name": "1 Intro", "do": ["light @plateau off", "light projo-face off"] }
+]
+```
+
+- The commands are those of the control desk (7.2): `light ZONE`, `light Z1,Z2` or `light @GROUPE` with `on` / `off`, `radio ZONE on|off`, `perm ZONE start|stop` (also `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off` and `wait SECONDES` (from 0 to 86,400). A `#` starts a comment.
+- 32 scenes at most, 200 commands per scene.
+- The zones are checked against those of the page: `light` aims at a spotlight, `radio` at a radio, `perm` at a music zone or a video screen with `"sync": "dj"`, `live` at a music zone that has a live. Otherwise the scene is marked "(error)".
+- The file is only read when the DJ opens his window: a visitor never asks for it. A missing or unreadable file simply gives "no scene".
+
 ## 6. Creator's memo: building the lists with the scripts
 
 The page cannot list a hosted folder: it reads a **`playlist.json`** file placed in the folder. The scripts write it for you. They are run from the tools' `dist` folder:
@@ -318,7 +424,7 @@ The same orders as the DJ window, with no folder of tracks and no `--zone` (the 
 
 | Command                               | Effect                                                                                                      |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `light ZONE on` / `off`               | spotlight on / off (also `allumer`, `eteindre`)                                                             |
+| `light ZONE on` / `off`               | spotlight on / off (also `allumer`, `eteindre`); `ZONE` can be a list `Z1,Z2` or a group `@GROUPE` (see below)                                                             |
 | `radio ZONE on` / `off`               | radio restored / cut (also `remettre`, `couper`)                                                            |
 | `perm ZONE start` / `stop`            | waiting list of a music zone or of a **shared video screen** (also `attente`, `video`, `lancer`, `arreter`) |
 | `live ZONE pause` / `resume` / `stop` | running live (also `reprendre`, `arreter`)                                                                  |
@@ -359,6 +465,14 @@ light projo2 on
 - A scenario **stops at the first error** (code 1, line shown). With `--interactif`, the error is shown and it carries on; `help` recalls the commands, `quit` exits.
 - Commands and chaining tracks are **two separate modes**: do not mix `--cmd` with `--dir`.
 - The control desk connects as a **spectator** (no avatar in the room). For `mute`, the presence server must be 1.15.45 or later.
+
+**Several spotlights at once** (1.15.71): `light @plateau off` (the group `plateau`) or `light projo1,projo2 off` (a list, no space, 64 spotlights at most). For a group, the control desk reads the zones of the site: add `--zones` with the file `NOM.zones.json` (or its address `https://…`).
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --zones "CHEMIN\NOM.zones.json" --cmd "light @plateau off"
+```
+
+An unknown group is refused before any connection; `--dry-run` shows the spotlights of each group. A presence server 1.15.70 or later is needed. The same commands are used by the DJ scenes (5.6).
 
 ## 8. Pre-show checklist (creator)
 

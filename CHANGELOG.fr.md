@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 09/12/2026 : 1.15.73 - documents des lots 1.15.70 à 1.15.72 : démarrage rapide du tutoriel du DJ, groupes, scènes, régie
+- `TUTO_DJ.md` et `DJ_TUTORIAL.md` : nouvelle section **« Démarrage rapide »** (un premier spectacle à copier : une musique, trois projecteurs dont deux en groupe, trois scènes, dix minutes) ; § 3.1 (groupes), nouveau § 3.7 (scènes), § 5.5 (clé `group`), nouveau § 5.6 (`NOM.scenes.json`), § 7.2 (`light @GROUPE`, `light Z1,Z2`, `--zones`).
+- `MANUEL.md` et `MANUAL.md` : § 5.25 (clé `group`), § 5.20 (groupes dans la fenêtre DJ, section « Scènes », régie par groupe, scènes du DJ). `REFERENCE_JSON.md` : clé `group` (§ 11.4), ligne `NOM.scenes.json` (§ 11.1), nouveau § 11.12.5. `INDEX.md`, `PROCEDURES_SIMPLES.md` et `SIMPLE_PROCEDURES.md` (§ 19), historiques (lignes 1.15.70 à 1.15.73).
+- Exemple `docs/samples/region.scenes.sample.json` ; les deux projecteurs de `region.zones.sample.json` ont le groupe `stage` ; `tests/samples.py` : 15 exemples, et chaque commande de l'exemple de scènes est comprise par la régie.
+- Aucun code ne change. Textes comparés au code : `src/gen_tpl.py` (`lgrp`, `scenesUrl`), `src/template.html` (`scLoad`, `scLine`, `scPlay`), `tools/regie.py` (`lire_groupes`, `analyser`), `src/presence_server.py` (message `light` avec `zones`). L'exemple du démarrage rapide a passé `clean_zones` et l'analyseur de la régie.
+- Non essayé : Windows, Edge.
+
 ### 09/12/2026 : 1.15.72 - scènes du DJ : un bouton joue une suite de commandes (`NOM.scenes.json`)
 - Nouveau fichier facultatif `NOM.scenes.json`, à côté de `NOM.zones.json` (mode modulaire) : `[{"name": "Ouverture", "do": ["light @plateau off", "radio console couper", "wait 3", "light face on"]}]`, 32 scènes de 200 lignes au plus, nom de 40 caractères. Les commandes sont celles de la régie (`tools/regie.py`) : `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `attente ZONE lancer|arreter` et `video ZONE lancer|arreter` (aussi `perm ... start|stop`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES`, mêmes synonymes, `#` pour un commentaire.
 - Fenêtre DJ (DJ ou créateur seulement) : section « Scènes », un bouton « ▶ Jouer » par scène ; pendant une scène, sa ligne dit « Ouverture : ligne 3 / 4 », son bouton devient « ■ Arrêter » (la suite n'est pas jouée) et les autres sont désactivés ; un message dit la fin, l'arrêt, ou la ligne où un ordre n'a pas pu partir. Les commandes partent de la page à 0,35 s d'intervalle (le serveur jette un ordre du même genre arrivé moins de 0,2 s après le précédent) : fermer la page arrête la scène.

@@ -37,12 +37,12 @@ rapport(not trouves, "aide, messages et documents : seulement les nouveaux noms 
 print("--- 1. les fichiers se lisent")
 noms = sorted(p.name for p in SAMPLES.iterdir() if ".sample." in p.name)
 attendus = ["chat_history.sample.jsonl", "default.sample.json", "disposition.sample.json", "presence_bans.sample.json", "presence_creators.sample.json",
-            "presence_identities.sample.json", "presence_radios.sample.json", "presence_visits_keys.sample.json", "region.config.sample.json", "region.reglages.sample.json", "region.tiles.sample.json", "region.zones.sample.json",
+            "presence_identities.sample.json", "presence_radios.sample.json", "presence_visits_keys.sample.json", "region.config.sample.json", "region.reglages.sample.json", "region.scenes.sample.json", "region.tiles.sample.json", "region.zones.sample.json",
             "regions.sample.json", "visits.sample.jsonl"]
-rapport(noms == attendus, "docs/samples/ contient les 14 exemples", noms)
+rapport(noms == attendus, "docs/samples/ contient les 15 exemples", noms)
 for lg in ("README.md", "README.fr.md"):
     txt = (SAMPLES / lg).read_text(encoding="utf-8") if (SAMPLES / lg).is_file() else ""
-    rapport(bool(txt) and all(("`" + a + "`") in txt for a in attendus), "docs/samples/" + lg + " : présent, présente chacun des 14 exemples", [a for a in attendus if ("`" + a + "`") not in txt])
+    rapport(bool(txt) and all(("`" + a + "`") in txt for a in attendus), "docs/samples/" + lg + " : présent, présente chacun des 15 exemples", [a for a in attendus if ("`" + a + "`") not in txt])
 for n in noms:
     try:
         if n.endswith(".jsonl"):
@@ -52,6 +52,18 @@ for n in noms:
         rapport(True, n + " : JSON valide")
     except ValueError as e:
         rapport(False, n + " : JSON valide", e)
+
+print("--- 1b. scènes du DJ")
+REG = runpy.run_path(str(ROOT / "tools" / "regie.py"), run_name="samples")
+groupes = REG["lire_groupes"](str(SAMPLES / "region.zones.sample.json"))
+mauvaises = []
+for scene in lire("region.scenes.sample.json"):
+    for ligne in scene["do"]:
+        try:
+            REG["analyser"](ligne, groupes)
+        except ValueError as e:
+            mauvaises.append(ligne + " : " + str(e))
+rapport(not mauvaises and "stage" in groupes, "region.scenes.sample.json : chaque commande est comprise par la régie (groupe stage lu dans l'exemple de zones)", mauvaises)
 
 print("--- 2. glb2html.py")
 G = runpy.run_path(str(DIST / "glb2html.py"), run_name="samples")

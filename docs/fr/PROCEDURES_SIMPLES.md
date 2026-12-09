@@ -350,3 +350,13 @@ Même résultat en écrivant la zone à la main dans `NOM.zones.json`, le fichie
 4. **Copier le `.glb` du modèle** dans le dossier de la région, puis essayer et publier comme au § 16 (étapes 6 à 8).
 
 Si tu donnes à `--zones-only` un **autre** fichier de zones (une liste complète que tu gardes ailleurs), le script écrit le `NOM.zones.json` de la région en **version publique** (zones `private` retirées) et garde l'ancien sous `NOM.zones.json.bak`. De même, `--config-only`, `--update` et la régénération gardent l'ancien `NOM.config.json` sous `NOM.config.json.bak` quand ils le modifient. Un seul `.bak` est gardé : le plus récent.
+
+## 19. Faire un spectacle avec des boutons (scènes du DJ)
+
+Pour allumer ou éteindre plusieurs projecteurs d'un coup, ou enchaîner musique et lumières d'un seul clic, sans rien taper pendant le spectacle.
+
+1. Donne la même clé `group` aux projecteurs qui vont ensemble (champ « Groupe » de leur fiche dans le viewer, ou `"group": "plateau"` dans `NOM.zones.json`).
+2. Écris les scènes dans `NOM.scenes.json`, à côté de `NOM.zones.json` : une scène a un `name` et une liste `do` de commandes, par exemple `"light @plateau off"`.
+3. Copie les deux fichiers sur ton site, recharge la page et ouvre la fenêtre **DJ** : chaque scène a son bouton **▶ Jouer**.
+
+Un exemple complet à copier : `TUTO_DJ.md`, « Démarrage rapide ». Le serveur de présence doit être en 1.15.70 ou plus.

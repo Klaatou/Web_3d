@@ -1,0 +1,4 @@
+[
+ { "name": "Lights out", "do": ["light @stage off", "wait 5"] },
+ { "name": "Lights on", "do": ["light @stage on"] }
+]

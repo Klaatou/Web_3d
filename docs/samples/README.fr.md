@@ -10,6 +10,7 @@ Ce dossier contient **un exemple de chaque fichier JSON** que la page, le viewer
 | --- | --- | --- | --- |
 | `region.config.sample.json` | `NOM.config.json` | les réglages que la page lit au démarrage (mer, marche, chat, présence, carte, tuiles) ; écrit par `glb2html.py` ; à plat | § 11.3 |
 | `region.zones.sample.json` | `NOM.zones.json` | les zones d'une région : arrivées, portails, liens, commande, images, radio, musique, écrans vidéo (la liste est plus bas) | § 11.4 |
+| `region.scenes.sample.json` | `NOM.scenes.json` | les scènes du DJ : des boutons de la fenêtre DJ qui jouent une suite de commandes (à côté de `NOM.zones.json`) | § 11.12.5 |
 | `region.tiles.sample.json` | `NOM.tiles.json` | l'index des tuiles d'une grosse région, écrit par `glb2tiles.py` ; ne se modifie pas à la main | § 11.7 |
 | `region.reglages.sample.json` | `NOM.reglages.json` | l'état de travail du viewer, écrit par le bouton « Enregistrer dans un fichier » : les réglages, **toutes** les zones (privées comprises), le cadrage de la caméra, la fiche de la région pour la carte et le récapitulatif de commande ; imbriqué ; relu par le viewer et par `glb2html.py --settings` | § 11.8 |
 | `default.sample.json` | `default.json` | la région ouverte quand l'adresse n'a pas de `?region=` | § 11.5 |

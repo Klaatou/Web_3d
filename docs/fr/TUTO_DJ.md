@@ -1,6 +1,6 @@
 # Tutoriel du DJ
 
-*Écrit le 08/12/2026 pour la version 1.15.47. Version anglaise : `../en/DJ_TUTORIAL.md`.*
+*Écrit le 08/12/2026 pour la version 1.15.47, complété le 09/12/2026 (1.15.73 : démarrage rapide, groupes de projecteurs, scènes). Version anglaise : `../en/DJ_TUTORIAL.md`.*
 
 Ce document sert à deux personnes (la section « Ce que permet le mode DJ » ci-dessous est pour tous) :
 
@@ -8,6 +8,80 @@ Ce document sert à deux personnes (la section « Ce que permet le mode DJ » ci
 - **le créateur** : le seul qui modifie les fichiers JSON de la région, fabrique les listes de lecture avec les scripts et met le contenu en ligne. Les parties 4 à 7 sont son **aide-mémoire**. Elles ne servent au DJ que s'il est aussi le créateur.
 
 Une « playlist » n'est pas un type de zone : c'est une **zone musique** (ou un **écran vidéo**) dont la liste de lecture est commune à tous les visiteurs.
+
+---
+
+## Démarrage rapide : un premier spectacle en 10 minutes
+
+Un petit spectacle prêt à copier : une **musique**, **trois projecteurs** et **trois boutons** (Intro, Spectacle, Fin) qui font les enchaînements à ta place. Tu copies, tu changes quelques mots, tu cliques.
+
+**Avant de commencer** : ta région est en ligne avec sa coquille commune (`index.html?region=NOM`), et le serveur de présence tourne en **version 1.15.70 ou plus** (un serveur plus ancien ignore les groupes de projecteurs sans rien dire).
+
+**1. Les sons.** Mets deux ou trois mp3 dans un dossier `audio`, à côté du `.glb`. Puis une seule commande, qui écrit la liste que la page lira (`CHEMIN\NOM` est le dossier de ta région) :
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --audio-list "CHEMIN\NOM\audio"
+```
+
+**2. La musique et les lumières.** Ouvre `NOM.zones.json` (à côté du `.glb`) et ajoute ces quatre zones dans la liste, séparées par des virgules. Si le fichier n'existe pas encore, copie le bloc tel quel :
+
+```json
+[
+ { "id": "scene", "label": "Scène", "x": 0, "y": 15, "z": 0, "radius": 20,
+   "music": "audio", "sync": "dj" },
+ { "id": "projo-g", "label": "Projecteur gauche", "x": -4, "y": 14, "z": -8, "light": true,
+   "intensity": 3, "aim": [-4, 9, -11], "group": "plateau" },
+ { "id": "projo-d", "label": "Projecteur droit", "x": 4, "y": 14, "z": -8, "light": true,
+   "intensity": 3, "aim": [4, 9, -11], "group": "plateau" },
+ { "id": "projo-face", "label": "Projecteur de face", "x": 0, "y": 14, "z": 8, "light": true,
+   "intensity": 3, "aim": [0, 9, -8] }
+]
+```
+
+- `scene` est la musique : elle ne démarre que quand **tu** le décides (`"sync": "dj"`), et s'entend dans les 20 m autour de ce point.
+- `projo-g` et `projo-d` forment **un groupe** (`"group": "plateau"`) : un seul ordre les allume ou les éteint ensemble. `projo-face` est seul.
+- Change `x`, `y`, `z` pour que la scène soit chez toi : dans le viewer, clique à l'endroit voulu (les coordonnées du point touché s'affichent) ; pour un projecteur, ajoute 4 à `y`.
+
+**3. Les boutons.** Crée, à côté de `NOM.zones.json`, un fichier `NOM.scenes.json` :
+
+```json
+[
+ { "name": "1 Intro",
+   "do": ["light @plateau off", "light projo-face off"] },
+ { "name": "2 Spectacle",
+   "do": ["light projo-face on", "wait 2", "light @plateau on", "perm scene start"] },
+ { "name": "3 Fin",
+   "do": ["perm scene stop", "light @plateau off", "wait 3", "light projo-face off"] }
+]
+```
+
+Chaque scène est un bouton ; ses lignes `do` sont jouées l'une après l'autre. `light @plateau off` éteint le groupe `plateau`, `perm scene start` lance la musique, `wait 2` attend 2 secondes. Les noms `projo-face` et `scene` sont les `id` des zones : écris-les exactement pareil.
+
+**4. Mets en ligne.** Copie sur ton site, au même endroit que le `.glb` : le dossier `audio`, `NOM.zones.json` et `NOM.scenes.json`. Recharge la page (F5).
+
+**5. Deviens DJ.**
+
+1. Dans la console du serveur de présence, tape `visits-key SALON` (`SALON` est le `room` de ta page) et copie la clé affichée.
+2. Dans la page, ouvre la fenêtre **Voix** et colle la clé dans son champ : le bouton **DJ** apparaît dans la barre.
+3. Ouvre **DJ**, puis clique **Moi DJ**.
+
+**6. Joue.** Dans la fenêtre DJ, section **Scènes**, clique **▶ Jouer** :
+
+1. sur « 1 Intro » : les projecteurs s'éteignent, la salle est dans le noir ;
+2. sur « 2 Spectacle » : le projecteur de face s'allume, deux secondes plus tard les deux autres, et la musique démarre ;
+3. sur « 3 Fin » : la musique s'arrête, les lumières s'éteignent.
+
+Ouvre la page dans un second onglet : tu vois ce que voient les visiteurs, au même moment. Pendant une scène, son bouton devient **■ Arrêter**.
+
+**Ça ne marche pas ?**
+
+- Pas de bouton **DJ** : la clé n'est pas saisie (étape 5).
+- Pas de section **Scènes** : `NOM.scenes.json` n'est pas en ligne, ou la page est une page autonome (les scènes demandent la coquille commune).
+- Une scène marquée « (erreur) » : passe la souris sur son bouton, la bulle donne la ligne en cause (le plus souvent un `id` mal écrit).
+- Les projecteurs du groupe ne réagissent pas : le serveur est trop ancien, remets en service le `presence_server.py` de `dist\`.
+- La musique ne démarre pas : la liste `audio/playlist.json` n'a pas de durées, refais l'étape 1.
+
+**Pour aller plus loin** : un écran vidéo (5.4), une radio (5.3), un live (5.2), ou les mêmes commandes tapées dans une console (partie 7).
 
 ---
 
@@ -37,11 +111,12 @@ Le mode DJ pilote, **pour tous les visiteurs en même temps**, le son, l'image e
 
 | Possibilité | Ce que ça donne | Le DJ |
 | --- | --- | --- |
-| **Projecteurs** | fixes ou balayants (le balayage suit l'horloge commune : tous les visiteurs voient le même mouvement) | éteint / allume |
+| **Projecteurs** | fixes ou balayants (le balayage suit l'horloge commune : tous les visiteurs voient le même mouvement) | éteint / allume, seul ou par groupe |
 
-### Les commandes : deux façons de les donner
+### Les commandes : trois façons de les donner
 
 - **La fenêtre DJ de la page** (parties 2 et 3), à la souris, en direct.
+- **Les scènes** (3.7) : un bouton de la fenêtre DJ qui joue seul une suite de commandes, écrite à l'avance dans un fichier.
 - **La régie** (partie 7) : les mêmes ordres tapés dans une console ou lus dans un **scénario** (une suite de commandes avec des temps d'attente), pour préparer un spectacle à l'avance.
 
 ### Ce qu'il ne fait pas
@@ -88,6 +163,8 @@ Chaque commande se trouve **sur la ligne de la zone qu'elle commande**, bouton e
 
 Une ligne par projecteur : « NOM : projecteur allumé » avec **⏻ Éteindre** / **💡 Allumer**. Le bouton bascule. Un projecteur qui balaie (voir 5.5) garde son balayage sur l'horloge commune : éteint puis rallumé, il rejoint le mouvement des autres sans repartir du début.
 
+**Groupes** : des projecteurs qui ont la même clé `group` (5.5) sont réunis sur **une ligne** : « Groupe plateau : 2 / 2 allumés », avec **⏻ Tout éteindre** (tant qu'un projecteur du groupe est allumé) ou **💡 Tout allumer**, et un triangle ▸ qui déplie les projecteurs du groupe un par un. Les projecteurs sans groupe gardent leur ligne.
+
 ### 3.2 Radios
 
 Une ligne par zone radio : « NOM : radio joue » avec **⏹ Couper la radio** / **▶ Remettre la radio**. Le bouton bascule. Il coupe la radio **pour tous les visiteurs**, sans toucher au flux lui-même.
@@ -123,6 +200,12 @@ Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arr�
 | « Clé du salon refusée » (créateur) | mauvaise clé ; la clé est celle du journal des visites du salon |
 | « Trop d'essais de clé : attends une minute » | trop de clés fausses de suite |
 | « Aucun live en cours pour cette zone » | Pause / Reprendre / Arrêter sans live |
+
+### 3.7 Scènes : un bouton, plusieurs commandes
+
+Si la région a un fichier `NOM.scenes.json` (5.6), la fenêtre DJ montre une section **Scènes** : un bouton **▶ Jouer** par scène. La scène envoie ses commandes l'une après l'autre, comme si tu cliquais toi-même. Pendant qu'elle joue, sa ligne dit « 2 Spectacle : ligne 3 / 4 », son bouton devient **■ Arrêter** (la suite n'est pas jouée) et les autres boutons sont désactivés. **Fermer la page arrête la scène.** Une commande qui ne peut pas partir (plus de connexion, par exemple) arrête la scène et le dit.
+
+Une scène mal écrite est marquée « (erreur) » et désactivée ; la bulle de son bouton donne la ligne en cause. Le fichier est relu à chaque ouverture de la fenêtre DJ (pas pendant une scène) : pour corriger une scène, recopie le fichier en ligne, puis ferme et rouvre la fenêtre.
 
 ---
 
@@ -260,6 +343,29 @@ Qui balaie entre deux points (la source ne bouge pas) :
 
 Les projecteurs sont allumés par défaut. Le DJ les éteint et les rallume (3.1).
 
+**Groupe** : la clé `group` (minuscules, chiffres, `-` et `_`, 40 caractères au plus) réunit des projecteurs : le DJ les allume ou les éteint d'un clic (3.1), et la régie et les scènes les nomment `@GROUPE` (7.2). Dans le viewer : champ « Groupe » de la fiche du projecteur.
+
+```json
+{ "id": "projo3", "x": 5, "y": 14, "z": -8, "light": true, "group": "plateau" }
+```
+
+Un ordre de groupe vise 64 projecteurs au plus. Il faut un serveur de présence en 1.15.70 ou plus : un serveur plus ancien ignore l'ordre sans rien dire.
+
+### 5.6 Scènes du DJ (`NOM.scenes.json`)
+
+Fichier facultatif, **à côté de `NOM.zones.json`**, pour la page avec coquille commune. C'est une liste de scènes : un `name` (40 caractères au plus) et `do`, la liste de ses commandes, une par ligne de texte.
+
+```json
+[
+ { "name": "1 Intro", "do": ["light @plateau off", "light projo-face off"] }
+]
+```
+
+- Les commandes sont celles de la régie (7.2) : `light ZONE`, `light Z1,Z2` ou `light @GROUPE` avec `on` / `off`, `radio ZONE on|off`, `perm ZONE start|stop` (aussi `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off` et `wait SECONDES` (de 0 à 86 400). Un `#` commence un commentaire.
+- 32 scènes au plus, 200 commandes par scène.
+- Les zones sont vérifiées contre celles de la page : `light` vise un projecteur, `radio` une radio, `perm` une musique ou un écran vidéo en `"sync": "dj"`, `live` une musique qui a un live. Sinon la scène est marquée « (erreur) ».
+- Le fichier n'est lu que quand le DJ ouvre sa fenêtre : un visiteur ne le demande jamais. Un fichier absent ou illisible donne simplement « aucune scène ».
+
 ## 6. Aide-mémoire du créateur : fabriquer les listes avec les scripts
 
 La page ne peut pas lister un dossier hébergé : elle lit un fichier **`playlist.json`** posé dans le dossier. Les scripts l'écrivent à ta place. On les lance depuis le dossier `dist` des outils :
@@ -318,7 +424,7 @@ Les mêmes ordres que la fenêtre DJ, sans dossier de morceaux ni `--zone` (la z
 
 | Commande | Effet |
 | --- | --- |
-| `light ZONE on` / `off` | projecteur allumé / éteint (aussi `allumer`, `eteindre`) |
+| `light ZONE on` / `off` | projecteur allumé / éteint (aussi `allumer`, `eteindre`) ; `ZONE` peut être une liste `Z1,Z2` ou un groupe `@GROUPE` (voir plus bas) |
 | `radio ZONE on` / `off` | radio remise / coupée (aussi `remettre`, `couper`) |
 | `perm ZONE start` / `stop` | attente d'une zone musique ou **écran vidéo commun** (aussi `attente`, `video`, `lancer`, `arreter`) |
 | `live ZONE pause` / `resume` / `stop` | live en cours (aussi `reprendre`, `arreter`) |
@@ -357,6 +463,14 @@ light projo2 on
 - Un scénario **s'arrête à la première erreur** (code 1, ligne indiquée). En `--interactif`, l'erreur s'affiche et on continue ; `help` rappelle les commandes, `quit` sort.
 - Les commandes et l'enchaînement de morceaux sont **deux modes séparés** : on ne mélange pas `--cmd` avec `--dir`.
 - La régie se connecte comme **spectateur** (pas d'avatar dans le salon). Pour `mute`, le serveur de présence doit être en 1.15.45 ou plus.
+
+**Plusieurs projecteurs d'un coup** (1.15.71) : `light @plateau off` (le groupe `plateau`) ou `light projo1,projo2 off` (une liste, sans espace, 64 projecteurs au plus). Pour un groupe, la régie lit les zones du site : ajoute `--zones` avec le fichier `NOM.zones.json` (ou son adresse `https://…`).
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --zones "CHEMIN\NOM.zones.json" --cmd "light @plateau off"
+```
+
+Un groupe inconnu est refusé avant toute connexion ; `--dry-run` montre les projecteurs de chaque groupe. Il faut un serveur de présence en 1.15.70 ou plus. Les mêmes commandes servent aux scènes du DJ (5.6).
 
 ## 8. Liste de contrôle avant un spectacle (créateur)
 

@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 09/12/2026: 1.15.73 - documents of lots 1.15.70 to 1.15.72: quick start of the DJ tutorial, groups, scenes, control desk
+- `TUTO_DJ.md` and `DJ_TUTORIAL.md`: new **"Quick start"** section (a first show to copy: one music, three spotlights with two in a group, three scenes, ten minutes); § 3.1 (groups), new § 3.7 (scenes), § 5.5 (`group` key), new § 5.6 (`NOM.scenes.json`), § 7.2 (`light @GROUPE`, `light Z1,Z2`, `--zones`).
+- `MANUEL.md` and `MANUAL.md`: § 5.25 (`group` key), § 5.20 (groups in the DJ window, "Scenes" section, control desk by group, DJ scenes). `REFERENCE_JSON.md`: `group` key (§ 11.4), `NOM.scenes.json` row (§ 11.1), new § 11.12.5. `INDEX.md`, `PROCEDURES_SIMPLES.md` and `SIMPLE_PROCEDURES.md` (§ 19), histories (lines 1.15.70 to 1.15.73).
+- Sample `docs/samples/region.scenes.sample.json`; the two spotlights of `region.zones.sample.json` have the group `stage`; `tests/samples.py`: 15 samples, and every command of the scenes sample is understood by the control desk.
+- No code changes. Texts compared with the code: `src/gen_tpl.py` (`lgrp`, `scenesUrl`), `src/template.html` (`scLoad`, `scLine`, `scPlay`), `tools/regie.py` (`lire_groupes`, `analyser`), `src/presence_server.py` (`light` message with `zones`). The quick start example went through `clean_zones` and the control desk parser.
+- Not tried: Windows, Edge.
+
 ### 09/12/2026: 1.15.72 - DJ scenes: one button plays a sequence of commands (`NOM.scenes.json`)
 - New optional file `NOM.scenes.json`, beside `NOM.zones.json` (modular mode): `[{"name": "Ouverture", "do": ["light @plateau off", "radio console couper", "wait 3", "light face on"]}]`, 32 scenes of 200 lines at most, name of 40 characters. The commands are those of the control desk (`tools/regie.py`): `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `attente ZONE lancer|arreter` and `video ZONE lancer|arreter` (also `perm ... start|stop`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES`, same synonyms, `#` for a comment.
 - DJ window (DJ or creator only): "Scenes" section, one "▶ Play" button per scene; during a scene, its line says "Ouverture: line 3 / 4", its button becomes "■ Stop" (the rest is not played) and the others are disabled; a message tells the end, the stop, or the line where an order could not leave. The commands leave the page 0.35 s apart (the server drops an order of the same kind arriving less than 0.2 s after the previous one): closing the page stops the scene.
