@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 09/12/2026 : 1.15.71 - régie : projecteurs par groupe (`light @GROUPE`) ou par liste (`light Z1,Z2`)
+- `tools/regie.py` (mode commandes) : `light @scene off` allume ou éteint d'un seul ordre les projecteurs du groupe `scene` (clé `group`, 1.15.70), lus dans le fichier de zones du site donné par la nouvelle option `--zones` (fichier ou adresse `http(s)://`, nom du groupe ramené comme dans les zones : minuscules, chiffres, `-` et `_`) ; `light face,jardin off` fait de même pour une liste (sans espace, doublons retirés). 64 projecteurs au plus par ordre ; l'ordre est réussi quand le salon a vu chaque projecteur changer.
+- Refusés avant toute connexion (code 2) : groupe inconnu (les groupes connus sont cités), `@GROUPE` sans `--zones`, groupe ou liste pour une radio, `--zones` hors du mode commandes. `--dry-run` montre les projecteurs de chaque groupe ou liste.
+- Sans réponse avec une liste, le message cite un serveur de présence plus ancien que 1.15.70 (il ignore la liste) ; erreur `full` expliquée (plus de 64 projecteurs éteints dans le salon).
+- Test `tests/regie_commandes.py` : partie 7 (7 contrôles, rouges avec l'ancienne régie, verts après). Aucun fichier de `dist\` ne change (la régie est dans `tools\`).
+- Non essayé : Windows. Documents (tutoriel du DJ, manuel) : à la validation.
+
 ### 09/12/2026 : 1.15.70 - groupes de projecteurs (clé `group`), allumés et éteints d'un coup par le DJ
 - Zones `light` : nouvelle clé `group` (interne `lgrp`) : minuscules, chiffres, `-` et `_`, 40 caractères au plus (comme un identifiant), écrite seulement si elle est remplie ; une valeur qui n'est pas du texte est ignorée. Miroir `zone_in` / `zone_out` / `clean_zones` (`src/gen_tpl.py`) et `zoneIn` / `zoneOut` / `cleanZone` (`src/core.js`) ; sur une zone qui n'est pas un projecteur, message `ignored`.
 - Viewer : champ « Groupe » dans la fiche d'un projecteur.

@@ -8,6 +8,8 @@ Verifie :
 4.  mauvaise cle : code 1, " cle du salon refusee " ; la cle n'est jamais ecrite dans la sortie ;
 5.  mute : sans orateur ni DJ, erreur claire ; avec un DJ designe, les micros sont coupes puis rendus ;
 6.  --interactif : commandes tapees, une erreur n'arrete pas, quit.
+7.  1.15.70 : light @GROUPE (groupes lus dans --zones, cle group) et light Z1,Z2 : un seul ordre, chaque projecteur vu eteint puis allume par le salon ;
+    --dry-run montre les projecteurs du groupe ; groupe inconnu, @GROUPE sans --zones, groupe pour une radio : code 2 avant toute connexion ; --zones sans commande refuse.
 Prerequis : pip install websockets ; python build.py avant. Lancer : python tests/regie_commandes.py
 """
 import asyncio, hashlib, json, os, subprocess, sys, time
@@ -91,6 +93,26 @@ async def main():
     vus = []; t = asyncio.create_task(collecte(spec, 5, vus))
     r = await asyncio.to_thread(regie, S + ["--interactif"], "help\nn'importe quoi\nlight projo3 off\nlight projo3 on\nquit\n"); await t
     rapport(r.returncode == 0 and "[ERREUR]" in r.stdout and r.stdout.count("[ok]") == 2 and [m.get("off") for m in vus if m.get("t") == "light" and m.get("zone") == "projo3"] == [True, False], "interactif : une erreur n'arrete pas, deux commandes passent, quit", r.stdout)
+    # 7. groupes de projecteurs (1.15.70)
+    zf = tmp / "region.zones.json"
+    zf.write_text(json.dumps([{"id": "face", "light": True, "x": 0, "y": 9, "z": 0, "group": "scene"}, {"id": "solo", "light": True, "x": 0, "y": 9, "z": 0},
+                              {"id": "jardin", "light": True, "x": 0, "y": 9, "z": 0, "group": "Scene"}, {"id": "cour", "light": True, "x": 0, "y": 9, "z": 0, "group": "scene"},
+                              {"id": "lien", "link": "https://exemple.org", "x": 0, "y": 0, "z": 0, "group": "scene"}]), encoding="utf-8")
+    r = regie(S + ["--zones", zf, "--dry-run", "--cmd", "light @scene off", "--cmd", "light a,b,a on"])
+    rapport(r.returncode == 0 and "face, jardin, cour" in r.stdout and "a, b" in r.stdout, "dry-run : le groupe donne face, jardin, cour (pas le lien) ; a,b,a donne a, b", r.stdout)
+    r = regie(S + ["--zones", zf, "--dry-run", "--cmd", "light @salle off"])
+    rapport(r.returncode == 2 and "groupe inconnu" in r.stdout and "scene" in r.stdout, "groupe inconnu : code 2, les groupes connus sont cites", r.stdout)
+    r = regie(S + ["--dry-run", "--cmd", "light @scene off"])
+    rapport(r.returncode == 2 and "--zones" in r.stdout, "@GROUPE sans --zones : code 2", r.stdout)
+    r = regie(S + ["--zones", zf, "--dry-run", "--cmd", "radio @scene off"])
+    rapport(r.returncode == 2 and "une seule zone" in r.stdout, "groupe pour une radio : code 2", r.stdout)
+    r = regie(S + ["--zones", zf, "--zone", "scene", "--dir", tmp, "--publish", tmp, "--url-base", "https://exemple.org/x"])
+    rapport(r.returncode == 2 and "--zones" in r.stdout, "--zones sans commande : refuse", r.stdout)
+    vus = []; t = asyncio.create_task(collecte(spec, 6, vus))
+    r = await asyncio.to_thread(regie, S + ["--zones", zf, "--cmd", "light @scene off", "--cmd", "light @scene on", "--cmd", "light solo,face off", "--cmd", "light solo,face on"]); await t
+    par = {z: [m.get("off") for m in vus if m.get("t") == "light" and m.get("zone") == z] for z in ("face", "jardin", "cour", "solo")}
+    rapport(r.returncode == 0 and r.stdout.count("[ok]") == 4, "groupe et liste : 4 ordres executes", r.stdout + r.stderr)
+    rapport(par == {"face": [True, False, True, False], "jardin": [True, False], "cour": [True, False], "solo": [True, False]}, "le salon voit chaque projecteur du groupe et de la liste eteint puis allume", par)
     await spec.close(); await dj.close()
     ps.kill()
 

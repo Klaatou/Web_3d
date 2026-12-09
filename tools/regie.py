@@ -15,6 +15,8 @@ La voix du DJ (mode orateur) se fait a part, dans la fenetre Voix de la page ; l
 1.15.45 : COMMANDES (memes ordres que la fenetre DJ de la page, avec la cle du salon) : --cmd "..." (repetable), --scenario FICHIER, --interactif. Pas de dossier de morceaux, pas de --zone.
 Une commande par ligne (# commentaire) ; les noms de zone sont ceux des zones du site :
   light ZONE on|off            projecteur allume / eteint (aussi : allumer, eteindre)
+  light Z1,Z2,Z3 on|off        plusieurs projecteurs d'un seul ordre (1.15.70 ; 64 au plus, sans espace)
+  light @GROUPE on|off         les projecteurs d'un groupe (cle group des zones ; il faut --zones NOM.zones.json, fichier ou adresse http(s))
   radio ZONE on|off            radio sans stream : on = remise, off = coupee (aussi : remettre, couper)
   perm ZONE start|stop         liste commune d'une zone musique (attente) ou d'un ecran video (aussi : attente, video ; lancer, arreter)
   live ZONE pause|resume|stop  live en cours d'une zone musique (aussi : reprendre, arreter)
@@ -23,6 +25,7 @@ Une commande par ligne (# commentaire) ; les noms de zone sont ceux des zones du
 Un scenario s'arrete a la premiere erreur (ligne indiquee) ; en --interactif l'erreur est affichee et on continue (help, quit).
   python regie.py --server ws://127.0.0.1:8765 --room SALON --cmd "light projo1 off" --cmd "perm ecran start"
   python regie.py --server ws://127.0.0.1:8765 --room SALON --scenario spectacle.txt
+  python regie.py --server ws://127.0.0.1:8765 --room SALON --zones region.zones.json --cmd "light @scene off"
   python regie.py --server ws://127.0.0.1:8765 --room SALON --interactif
 
 Usage :
@@ -200,8 +203,66 @@ ON = {"on", "allumer", "remettre", "start", "lancer", "resume", "reprendre", "re
 OFF = {"off", "eteindre", "couper", "stop", "arreter", "pause"}
 
 
-def analyser(ligne):
-    """ligne -> (verbe, zone, action) ; ValueError(message) si la ligne est incomprise. Verbes : light, radio, perm (attente, video), live, mute, wait."""
+def slug(s):
+    """comme les identifiants et les groupes des zones (gen_tpl.py _slug) : minuscules, chiffres, - et _, 40 caracteres"""
+    return re.sub(r"^-+|-+$", "", re.sub(r"[^a-z0-9_-]+", "-", str(s or "").lower()))[:40]
+
+
+def lire_groupes(src):
+    """1.15.70 : NOM.zones.json (fichier ou adresse http(s)) -> {groupe: [identifiants des projecteurs]}, dans l'ordre du fichier ; ValueError si illisible"""
+    try:
+        if re.match(r"^https?://", src, re.I):
+            from urllib.request import urlopen
+            with urlopen(src, timeout=20) as r:
+                texte = r.read().decode("utf-8-sig")
+        else:
+            texte = pathlib.Path(src).read_text(encoding="utf-8-sig")
+        zs = json.loads(texte)
+    except Exception as e:
+        raise ValueError("--zones illisible : " + str(e))
+    if isinstance(zs, dict):
+        zs = zs.get("zones", [])
+    if not isinstance(zs, list):
+        raise ValueError("--zones : une liste de zones est attendue")
+    g = {}
+    for z in zs:
+        if not isinstance(z, dict) or not (z.get("light") is True or z.get("type") == "light"):
+            continue
+        gr = z.get("group") if "group" in z else z.get("lgrp")
+        zid = slug(z.get("id"))
+        if isinstance(gr, str) and slug(gr) and zid:
+            g.setdefault(slug(gr), [])
+            if zid not in g[slug(gr)]:
+                g[slug(gr)].append(zid)
+    return g
+
+
+def cibles(mot, groupes):
+    """1.15.70 : ZONE, Z1,Z2 ou @GROUPE -> un identifiant (texte) ou une liste d'identifiants"""
+    if mot.startswith("@"):
+        if groupes is None:
+            raise ValueError("light @GROUPE : il faut --zones NOM.zones.json")
+        n = slug(mot[1:])
+        if n not in groupes:
+            raise ValueError("groupe inconnu : " + mot[1:] + " (groupes : " + (", ".join(sorted(groupes)) or "aucun") + ")")
+        zs = groupes[n]
+    elif "," in mot:
+        zs = []
+        for x in mot.split(","):
+            if x.strip() and x.strip() not in zs:
+                zs.append(x.strip())
+        if not zs:
+            raise ValueError("light Z1,Z2 : aucune zone")
+    else:
+        return mot
+    if len(zs) > 64:
+        raise ValueError("64 projecteurs au plus par ordre (" + str(len(zs)) + ")")
+    return zs
+
+
+def analyser(ligne, groupes=None):
+    """ligne -> (verbe, zone, action) ; ValueError(message) si la ligne est incomprise. Verbes : light, radio, perm (attente, video), live, mute, wait.
+    1.15.70 : pour light, zone peut etre une liste (Z1,Z2 ou @GROUPE, groupes lus par lire_groupes)."""
     mots = ligne.split()
     if not mots:
         return None
@@ -235,6 +296,10 @@ def analyser(ligne):
             return ("perm", zone, "start" if a in ("start", "lancer") else "stop")
         if a not in ON | OFF or a in ("pause", "resume", "reprendre", "rendre", "start", "stop", "lancer", "arreter"):
             raise ValueError(v + " ZONE on|off")
+        if v == "light":
+            zone = cibles(zone, groupes)
+        elif zone.startswith("@") or "," in zone:
+            raise ValueError("radio : une seule zone par ordre (les groupes sont pour light)")
         return (v, zone, "on" if a in ON else "off")
     raise ValueError("commande inconnue : " + v + " (light, radio, perm, live, mute, wait)")
 
@@ -260,7 +325,18 @@ async def executer(ws, args, cle, cmd):
     if v == "wait":
         await asyncio.sleep(a)
         return True, ""
-    if v in ("light", "radio"):
+    if v == "light" and isinstance(zone, list):   # 1.15.70 : plusieurs projecteurs d'un seul message ; fini quand le salon a vu chacun d'eux
+        reste = set(zone)
+
+        def tous(m):
+            if m.get("t") == "light" and m.get("zone") in reste and bool(m.get("off")) == (a == "off"):
+                reste.discard(m.get("zone"))
+            return not reste
+        ok, r = await envoyer(ws, {"t": "light", "zones": zone, "op": a, "key": cle}, tous,
+                              lambda m: m.get("t") == "lighterr" and m.get("zone") == zone[0])
+        if not ok and r == "pas de reponse":
+            r = "pas de reponse (serveur de presence plus ancien que 1.15.70 ?)"
+    elif v in ("light", "radio"):
         t = "light" if v == "light" else "radiocut"
         ok, r = await envoyer(ws, {"t": t, "zone": zone, "op": a, "key": cle},
                               lambda m: m.get("t") == t and m.get("zone") == zone and bool(m.get("off")) == (a == "off"),
@@ -274,18 +350,18 @@ async def executer(ws, args, cle, cmd):
         ok, r = await ordre(ws, args, cle, a, "perm" if v == "perm" else "live")
     await asyncio.sleep(PAUSE_CMD)
     if not ok:
-        return False, str(r) + (" (cle du salon refusee)" if r == "key" else (" (ni orateur ni DJ dans le salon)" if r == "nospeaker" else ""))
+        return False, str(r) + (" (cle du salon refusee)" if r == "key" else (" (ni orateur ni DJ dans le salon)" if r == "nospeaker" else (" (plus de 64 projecteurs eteints dans le salon)" if r == "full" else "")))
     return True, ""
 
 
-async def commandes(args, lignes_ini, cle):
+async def commandes(args, lignes_ini, cle, groupes=None):
     """lignes_ini : [(numero, texte)] des --cmd et du scenario ; puis, avec --interactif, les lignes tapees. Rend le code de sortie."""
     ws = await connecter(args)
     try:
         for n, texte in lignes_ini:
             texte = texte.split("#", 1)[0].strip()
             try:
-                cmd = analyser(texte)
+                cmd = analyser(texte, groupes)
             except ValueError as e:
                 print("[ERREUR] ligne %d : %s" % (n, e))
                 return 2
@@ -309,10 +385,10 @@ async def commandes(args, lignes_ini, cle):
                 if texte in ("quit", "exit", "q"):
                     break
                 if texte == "help":
-                    print("light ZONE on|off | radio ZONE on|off | perm ZONE start|stop | live ZONE pause|resume|stop | mute on|off | wait S | quit")
+                    print("light ZONE|Z1,Z2|@GROUPE on|off | radio ZONE on|off | perm ZONE start|stop | live ZONE pause|resume|stop | mute on|off | wait S | quit")
                     continue
                 try:
-                    cmd = analyser(texte)
+                    cmd = analyser(texte, groupes)
                 except ValueError as e:
                     print("[ERREUR] " + str(e))
                     continue
@@ -335,9 +411,10 @@ def main(argv=None):
     ap.add_argument("--dir", default="", help="dossier local des morceaux")
     ap.add_argument("--publish", default="", help="dossier du site ou copier les morceaux")
     ap.add_argument("--url-base", default="", help="adresse web de ce dossier (https://...)")
-    ap.add_argument("--cmd", action="append", default=[], help="commande (repetable) : light ZONE on|off, radio ZONE on|off, perm ZONE start|stop, live ZONE pause|resume|stop, mute on|off, wait S")
+    ap.add_argument("--cmd", action="append", default=[], help="commande (repetable) : light ZONE|Z1,Z2|@GROUPE on|off, radio ZONE on|off, perm ZONE start|stop, live ZONE pause|resume|stop, mute on|off, wait S")
     ap.add_argument("--scenario", default="", help="fichier de commandes, une par ligne (# commentaire)")
     ap.add_argument("--interactif", action="store_true", help="lit les commandes au clavier")
+    ap.add_argument("--zones", default="", help="NOM.zones.json du site (fichier ou adresse http(s)) : groupes de projecteurs pour light @GROUPE")
     ap.add_argument("--key", default="", help="cle du salon (sinon WEB3D_KEY, sinon demandee)")
     ap.add_argument("--overlap", type=float, default=1.0)
     ap.add_argument("--loop", action="store_true")
@@ -356,12 +433,21 @@ def main(argv=None):
             except OSError as e:
                 print("[ERREUR] scenario illisible : " + str(e))
                 return 2
+        groupes = None
+        if args.zones:      # 1.15.70
+            try:
+                groupes = lire_groupes(args.zones)
+            except ValueError as e:
+                print("[ERREUR] " + str(e))
+                return 2
         for n, t in lignes:       # tout est verifie avant la premiere commande
             try:
-                analyser(t.split("#", 1)[0].strip())
+                c = analyser(t.split("#", 1)[0].strip(), groupes)
             except ValueError as e:
                 print("[ERREUR] ligne %d : %s" % (n, e))
                 return 2
+            if args.dry_run and c and isinstance(c[1], list):
+                print("  ligne %d : %s -> %s" % (n, t.split("#", 1)[0].strip(), ", ".join(c[1])))
         if args.dry_run:
             print("[essai] %d ligne(s) comprises, aucune connexion." % len(lignes))
             return 0
@@ -375,12 +461,15 @@ def main(argv=None):
             print("[ERREUR] pip install websockets")
             return 2
         try:
-            return asyncio.run(commandes(args, lignes, cle))
+            return asyncio.run(commandes(args, lignes, cle, groupes))
         except KeyboardInterrupt:
             return 0
         except Exception as e:
             print("[ERREUR] " + str(e))
             return 1
+    if args.zones:
+        print("[ERREUR] --zones : seulement avec --cmd, --scenario ou --interactif")
+        return 2
     for opt, nom in ((args.zone, "--zone"), (args.dir, "--dir"), (args.publish, "--publish"), (args.url_base, "--url-base")):
         if not opt:
             ap.error("%s est requis (sauf avec --cmd, --scenario ou --interactif)" % nom)

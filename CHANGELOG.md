@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 09/12/2026: 1.15.71 - control desk: spotlights by group (`light @GROUPE`) or by list (`light Z1,Z2`)
+- `tools/regie.py` (command mode): `light @scene off` turns on or off with one order the spotlights of group `scene` (`group` key, 1.15.70), read in the site's zones file given by the new `--zones` option (file or `http(s)://` address, group name brought back as in the zones: lowercase letters, digits, `-` and `_`); `light face,jardin off` does the same for a list (no space, duplicates removed). 64 spotlights at most per order; the order succeeds when the room has seen every spotlight change.
+- Refused before any connection (code 2): unknown group (the known groups are listed), `@GROUPE` without `--zones`, group or list for a radio, `--zones` outside command mode. `--dry-run` shows the spotlights of each group or list.
+- With no answer to a list, the message mentions a presence server older than 1.15.70 (it ignores the list); `full` error explained (more than 64 spotlights off in the room).
+- Test `tests/regie_commandes.py`: part 7 (7 checks, red with the old control desk, green after). No file of `dist\` changes (the control desk is in `tools\`).
+- Not tried: Windows. Documents (DJ tutorial, manual): at validation.
+
 ### 09/12/2026: 1.15.70 - spotlight groups (`group` key), turned on and off at once by the DJ
 - `light` zones: new `group` key (internal `lgrp`): lowercase letters, digits, `-` and `_`, 40 characters at most (like an identifier), written only when filled; a value that is not text is ignored. Mirror `zone_in` / `zone_out` / `clean_zones` (`src/gen_tpl.py`) and `zoneIn` / `zoneOut` / `cleanZone` (`src/core.js`); on a zone that is not a spotlight, `ignored` message.
 - Viewer: "Group" field in a spotlight's form.
