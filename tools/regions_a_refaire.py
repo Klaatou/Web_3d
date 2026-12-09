@@ -22,15 +22,20 @@ si une region a deja ete reconvertie : chaque OAR concerne est liste. 1.15.80 : 
 oar2glb.py sur chaque OAR a reconvertir (le GLB s'ecrit a cote de l'OAR).
 Usage : python regions_a_refaire.py "dossier_des_oar"
 
---outils DOSSIER (1.15.80) : dossier ou sont oar2glb.py et oars2site.py (avec convoar\ a cote de oar2glb.py), cite dans les commandes
-donnees ; par defaut dist\ du depot quand l'outil est lance depuis tools\, sinon le dossier de l'outil. Si le script n'y est pas, la
-commande n'est pas donnee et le rapport le dit.
+--outils DOSSIER (1.15.80) : dossier ou sont oar2glb.py et oars2site.py (avec convoar\\ a cote de oar2glb.py), cite dans les commandes
+donnees ; par defaut dist\\ du depot quand l'outil est lance depuis tools\\, sinon le dossier de l'outil. Si le script n'y est pas, la
+commande n'est pas donnee et le rapport le dit. 1.15.82 : pas de commande non plus si oar2glb.py de ce dossier est plus ancien que
+1.15.82 ou ne trouve pas convoar (oar2glb.py --check-convoar).
+
+--lancer (1.15.82) : apres le rapport, lance lui-meme la commande (oars2site.py avec le site ; oar2glb.py OAR par OAR sans site) :
+plus de longue ligne a copier. Code de retour : celui de oars2site.py, ou 1 si une conversion oar2glb.py a echoue.
 """
 import json
 import math
 import os
 import re
 import struct
+import subprocess
 import sys
 import tarfile
 import time
@@ -131,7 +136,7 @@ def region_corrigee(rep, nom):
 
 
 def dossier_outils():
-    """1.15.80 : --outils DOSSIER, sinon dist\ du depot (outil lance depuis tools\), sinon le dossier de l'outil"""
+    """1.15.80 : --outils DOSSIER, sinon dist\\ du depot (outil lance depuis tools\\), sinon le dossier de l'outil"""
     if "--outils" in sys.argv:
         i = sys.argv.index("--outils")
         if i + 1 < len(sys.argv):
@@ -146,13 +151,42 @@ def ps(chemin):
     return '"%s"' % chemin.replace("`", "``").replace("$", "`$").replace('"', '`"')
 
 
-def commande_outil(outils, script, suite):
-    """ligne de commande avec le script du dossier des outils, ou None (message) s'il n'y est pas"""
+VERSION_MIN_OAR2GLB = (1, 15, 82)    # 1.15.82 : sculpts dans le repere de leur texture (1.15.77), X.lights.json (1.15.81), --check-convoar
+
+
+def outils_prets(outils, script):
+    """1.15.82 : True si script est dans outils, avec un oar2glb.py de 1.15.82 ou plus recent qui trouve convoar ; sinon un message et False"""
     p = os.path.join(outils, script)
     if not os.path.isfile(p):
         print("%s introuvable dans %s : commande non donnee (dossier des outils : --outils DOSSIER)." % (script, outils))
+        return False
+    o = os.path.join(outils, "oar2glb.py")
+    if not os.path.isfile(o):
+        print("oar2glb.py introuvable dans %s : commande non donnee." % outils)
+        return False
+    try:
+        r = subprocess.run([sys.executable, o, "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+        m = re.search(rb"(\d+)\.(\d+)\.(\d+)", r.stdout)
+    except (OSError, subprocess.SubprocessError):
+        m = None
+    v = tuple(int(x) for x in m.groups()) if m else None
+    if not v or v < VERSION_MIN_OAR2GLB:
+        print("%s est en version %s : %s ou plus recente requise (copier celui de dist\\) ; commande non donnee."
+              % (o, ".".join(map(str, v)) if v else "inconnue", ".".join(map(str, VERSION_MIN_OAR2GLB))))
+        return False
+    r = subprocess.run([sys.executable, o, "--check-convoar"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if r.returncode:
+        print("%s ne trouve pas convoar : commande non donnee." % o)
+        print(r.stdout.decode("utf-8", "replace").strip())
+        return False
+    return True
+
+
+def commande_outil(outils, script, suite):
+    """ligne de commande avec le script du dossier des outils, ou None (message) si les outils ne sont pas prets"""
+    if not outils_prets(outils, script):
         return None
-    return suite % ps(p)
+    return suite % ps(os.path.join(outils, script))
 
 
 def main():
@@ -207,6 +241,11 @@ def main():
         if c:
             print("Commande (--force ecrase la config et les zones de ces regions) :")
             print(c)
+            if "--lancer" in sys.argv:          # 1.15.82
+                print("\n--lancer : lancement de oars2site.py")
+                sys.stdout.flush()
+                return subprocess.call([sys.executable, os.path.join(outils, "oars2site.py"), os.path.abspath(dossier), os.path.abspath(site),
+                                        "--force", "--only", "^(%s)$" % "|".join(refaire)])
     return 0
 
 
@@ -241,6 +280,16 @@ def main_oar(oars, outils):
         if c:
             print("Commande PowerShell (chaque GLB s'ecrit a cote de son OAR) :")
             print(c)
+            if "--lancer" in sys.argv:          # 1.15.82 : oar2glb.py OAR par OAR
+                echecs = []
+                for k, p in enumerate(chemins, 1):
+                    print("\n--lancer [%d/%d] %s" % (k, len(chemins), os.path.basename(p)))
+                    sys.stdout.flush()
+                    code = subprocess.call([sys.executable, os.path.join(outils, "oar2glb.py"), p, "--nopause"])
+                    if code:
+                        echecs.append(os.path.basename(p))
+                print("\n--lancer : %d OAR converti(s), %d echec(s)%s" % (len(chemins) - len(echecs), len(echecs), (" : " + ", ".join(echecs)) if echecs else ""))
+                return 1 if echecs else 0
     return 0
 
 

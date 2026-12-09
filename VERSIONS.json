@@ -32,12 +32,12 @@
   "version": "1.15.72 (09/12/2026)"
  },
  "oar2glb.py": {
-  "hash": "02db102f3eea500c8af8a22d850c02828f67933bfd3799398d180a90118b1070",
-  "version": "1.15.81 (09/12/2026)"
+  "hash": "999f3d910919d1ae25552d75c49469319c25ab61807e89d6d1b7e7b618993750",
+  "version": "1.15.82 (09/12/2026)"
  },
  "oars2site.py": {
-  "hash": "9e54a062b2687025d809baa621185a4d7c159771caa02be81839c27b02dffbac",
-  "version": "1.15.81 (09/12/2026)"
+  "hash": "f9165e22c0d808092930e451d59cd456ff89029c54cfb524c2916c025599642e",
+  "version": "1.15.82 (09/12/2026)"
  },
  "presence_server.py": {
   "hash": "068c6e7c7b46d30b6cd6e176fb6847160c6adf33df1a4cb013ec37ccbc771c1b",

@@ -41,6 +41,7 @@ ICI = Path(__file__).resolve().parent
 OUTILS = ("oar2glb.py", "glb2tiles.py", "glb2html.py")
 VERSION_TEX_SIZE = (1, 10, 20)      # première version de oar2glb.py qui connaît --tex-size
 VERSION_TEX_QUALITY = (1, 10, 21)   # première version qui connaît --tex-quality seul
+VERSION_CHECK_CONVOAR = (1, 15, 82)  # première version qui connaît --check-convoar
 
 
 def version_tag():
@@ -241,6 +242,13 @@ def main(argv=None):
         if version is None or version < besoin:
             sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"),
                          "--tex-quality" if a.tex_quality is not None else "--tex-size", ".".join(str(x) for x in besoin)))
+    if not a.reuse_glb:                  # 1.15.82 : convoar introuvable : arrêt avant le premier OAR (au lieu d'un échec par région)
+        version = version_outil(outils, "oar2glb.py")
+        if version and version >= VERSION_CHECK_CONVOAR:
+            r = subprocess.run([sys.executable, str(outils / "oar2glb.py"), "--check-convoar"] + a.oar2glb_arg, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env_outils())
+            if r.returncode:
+                sys.exit(_tr("py.oars2site.erreur_convoar", outils / "oar2glb.py", r.stdout.decode("utf-8", "replace").strip()))
     oars_dir = Path(a.oars)
     if not oars_dir.is_dir():
         sys.exit(_tr("py.oars2site.erreur_pas_un_dossier", oars_dir))

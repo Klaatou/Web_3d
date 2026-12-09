@@ -49,6 +49,23 @@ def version_tag():
 CONVOAR_URL = "https://github.com/Misterblue/convoar/tree/master/dist"
 
 
+def verifier_convoar(argv):
+    """1.15.82 : --check-convoar : le convoar.exe qui serait utilisé (--convoar CHEMIN ou --convoar=CHEMIN, sinon default_convoar) et s'il existe ;
+    rien n'est converti ni écrit (pas de journal : une conversion en cours dans le même dossier garde le sien). Code 0 s'il existe, 1 sinon."""
+    chemin = None
+    for k, x in enumerate(argv):
+        if x == "--convoar" and k + 1 < len(argv):
+            chemin = argv[k + 1]
+        elif x.startswith("--convoar="):
+            chemin = x.split("=", 1)[1]
+    chemin = chemin or default_convoar()
+    if Path(chemin).exists():
+        print(_tr("py.oar2glb.convoar_trouve_0", chemin))
+        return 0
+    print(_tr("py.oar2glb.erreur_convoar_introuvable_0_utilise_convoar", chemin, CONVOAR_URL))
+    return 1
+
+
 def default_convoar():
     """convoar.exe quand --convoar n'est pas donné : variable CONVOAR, sinon convoar du PATH, sinon convoar\\convoar.exe (copie fournie dans dist\\ du dépôt)
     ou convoar.exe à côté de oar2glb.py ; si aucun n'existe, c'est convoar\\convoar.exe qui est cité dans le message d'erreur"""
@@ -2762,6 +2779,7 @@ def main():
     ap.add_argument("--reencode", action="store_true", help=_tr("py.oar2glb.reencoder_les_textures_j2k_avant_convoar"))
     ap.add_argument("--max", type=float, default=600.0, help=_tr("py.oar2glb.hauteur_max_m_d_un_objet"))
     ap.add_argument("--convoar", help=_tr("py.oar2glb.help.convoar"))
+    ap.add_argument("--check-convoar", action="store_true", help=_tr("py.oar2glb.help.check_convoar"))   # traité avant le journal (bas du fichier)
     ap.add_argument("--keep", action="store_true", help=_tr("py.oar2glb.garder_les_fichiers_intermediaires"))
     ap.add_argument("--keep-invisible", action="store_true", help=_tr("py.oar2glb.garder_les_prims_entierement_transparents_re"))
     ap.add_argument("--markers", dest="reperes", action="store_true", help=_tr("py.oar2glb.ajouter_un_mat_rouge_de_15"))
@@ -2948,6 +2966,8 @@ if __name__ == "__main__":
     if "--version" in sys.argv[1:]:      # ni journal ni pause « Entrée »
         print(_tr("py.oar2glb.oar2glb_0_2", version_tag()))
         sys.exit(0)
+    if "--check-convoar" in sys.argv[1:] and not ({"-h", "--help"} & set(sys.argv[1:])):      # 1.15.82 : ni journal ni pause
+        sys.exit(verifier_convoar(sys.argv[1:]))
     for _s in (sys.__stdout__, sys.__stderr__):      # sortie dans un tube ou un fichier (Windows, cp1252) : un caractere hors de la page de code est remplace, il n'arrete pas l'outil
         try:
             _s.reconfigure(errors="replace")

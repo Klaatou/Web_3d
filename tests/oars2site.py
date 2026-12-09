@@ -6,7 +6,7 @@ site complet (coquille, lib, default.json, regions.json), journaux et fichiers d
 les regions faites sont sautees ; --force avec tuiles puis retour a un GLB seul (aucun ancien fichier) ; vignettes ; --tex-size, --tex-quality ; --keep-work ; --reuse-glb ;
 --dry-run (rien d'ecrit) ; controle de version de oar2glb.py ; erreurs (dossier absent, vide, noms en double, outils introuvables, valeurs refusees) ; delai depasse ;
 langues (--lang fr, --lang en, journaux dans la meme langue) ; --version ; carte.html copiee au debut si elle manque (jamais ecrasee) ; echec de glb2html sans
-dossier a moitie fait (une region deja la reste intacte) ; 1.15.81 : NOM.lights.json suit la region dans le site (GLB seul ou tuiles), retire quand l'OAR n'a plus de lumiere.
+dossier a moitie fait (une region deja la reste intacte) ; 1.15.81 : NOM.lights.json suit la region dans le site (GLB seul ou tuiles), retire quand l'OAR n'a plus de lumiere ; 1.15.82 : convoar introuvable, arret avant le premier OAR ; oar2glb.py --check-convoar.
 Prerequis : pip install pillow ; python build.py ; variable THREE_DIR hors ligne. Lancer : python tests/oars2site.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
@@ -291,6 +291,18 @@ rapport(r.returncode == 0 and r.stdout.startswith("oars2site "), "--version : oa
 r = executer([sys.executable, str(OUTIL), "--help", "--lang", "fr"])
 aide = " ".join(r.stdout.split())
 rapport(r.returncode == 0 and "--tex-size" in aide and "--dry-run" in aide and "docs/fr/CONVERTIR_OARS.md" in aide and "py.oars2site" not in aide, "--help en francais : options, exemple, renvoi vers le mode d'emploi, aucune cle brute", aide[:300])
+
+# ---------- 1.15.82 : convoar introuvable : arret avant le premier OAR ; oar2glb.py --check-convoar ----------
+nope = str(tmp / "pas_de_convoar" / "convoar.exe")
+r = lancer("--force", "--lang", "en", "--oar2glb-arg=--convoar=" + nope, cible=tmp / "s_convoar")
+rapport(r.returncode != 0 and "cannot find convoar: no region is converted" in (r.stdout + r.stderr) and "[1/" not in r.stdout and not (tmp / "s_convoar").exists(),
+        "1.15.82 : convoar introuvable : arret avant le premier OAR, aucun site cree", (r.returncode, (r.stdout + r.stderr)[-400:]))
+journal = DIST / "oar2glb.log"
+avant = journal.stat().st_mtime if journal.exists() else None
+r1 = executer([sys.executable, str(DIST / "oar2glb.py"), "--check-convoar", "--convoar=" + str(fake)])
+r2 = executer([sys.executable, str(DIST / "oar2glb.py"), "--check-convoar", "--convoar", nope])
+rapport(r1.returncode == 0 and str(fake) in r1.stdout and r2.returncode == 1 and nope in r2.stdout and (journal.stat().st_mtime if journal.exists() else None) == avant,
+        "1.15.82 : oar2glb.py --check-convoar : 0 si convoar existe, 1 sinon, aucun journal ecrit", (r1.returncode, r1.stdout[-200:], r2.returncode, r2.stdout[-200:]))
 
 # ---------- 1.15.81 : OAR reconverti sans lumiere : l'ancien NOM.lights.json est retire du site ----------
 faire_oar(oars / "Alpha.oar")

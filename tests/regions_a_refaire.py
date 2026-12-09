@@ -2,7 +2,9 @@
 """Test 1.15.76 : tools/regions_a_refaire.py, critere des sculpts (sans option) et des lumieres (--lumieres). Ne lance ni convoar ni navigateur.
 1.15.77 : la marque des sculpts est sculptUV ; une vue d'ensemble qui n'a que sculptV (1.15.15) est a refaire.
 1.15.79 : avec le seul dossier des OAR, rapport par OAR (sculpts, dont a texture tournee de 90 ou 270 degres, lumieres, projecteurs), sans GLB ni site.
-1.15.80 : commandes avec le dossier des outils (--outils, par defaut dist\ du depot) : ligne PowerShell oar2glb.py sans site, oars2site.py avec site.
+1.15.80 : commandes avec le dossier des outils (--outils, par defaut dist\\ du depot) : ligne PowerShell oar2glb.py sans site, oars2site.py avec site.
+1.15.82 : pas de commande si oar2glb.py du dossier est trop ancien ou ne trouve pas convoar ; --lancer lance oar2glb.py OAR par OAR, ou oars2site.py
+avec le site (faux outils qui notent leurs arguments).
 
 Verifie : sans option, une region a sculpts sans site est "pas encore dans le site", une region sans sculpt "ok" (comportement d'avant) ;
 avec --lumieres, une region a lumieres est "A RESCANNER" avec son nombre de lumieres et de projecteurs (lumiere en XML, lumiere par le
@@ -10,7 +12,7 @@ parametre 0x20 seul, projecteur 0x40), LightEntry false non comptee, une region 
 
 Lancer : python tests/regions_a_refaire.py
 """
-import base64, io, pathlib, struct, subprocess, sys, tarfile, tempfile, uuid
+import base64, io, json, pathlib, struct, subprocess, sys, tarfile, tempfile, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 bad = 0
@@ -141,14 +143,26 @@ with tempfile.TemporaryDirectory() as tmp:
     rapport(any(l.startswith("rien") and "Vide.oar" in l for l in lignes) and any(l.startswith("ILLISIBLE") and "Casse.oar" in l for l in lignes), "OAR seuls : rien, illisible", out)
     rapport("4 OAR : 1 a reconvertir (sculpts), dont 1 avec des sculpts a texture tournee" in out and "2 avec des lumieres (3 en tout)" in out and "; 1 sans rien." in out
             and "A reconvertir : Palmes" in out and "oars2site" not in out, "OAR seuls : bilan", out[-600:])
-    # 1.15.80 : une ligne PowerShell avec oar2glb.py du dossier des outils (par defaut dist\ du depot)
+    # 1.15.80 : une ligne PowerShell avec oar2glb.py du dossier des outils (par defaut dist\\ du depot)
     attendu = 'foreach ($o in @("%s")) { python "%s" $o --nopause }' % (oars / "Palmes.oar", ROOT / "dist" / "oar2glb.py")
     rapport(attendu in out.splitlines(), "1.15.80 : commande PowerShell, oar2glb.py de dist\\ par defaut, seul l'OAR a reconvertir", out[-500:])
     outils = pathlib.Path(tmp) / "outils $x"
     outils.mkdir()
     rc, out = lancer(oars, "--outils", outils)
     rapport(rc == 0 and "oar2glb.py introuvable dans %s : commande non donnee" % outils in out and "foreach" not in out, "1.15.80 : --outils sans oar2glb.py : commande non donnee, message", out[-400:])
-    (outils / "oar2glb.py").write_text("", encoding="utf-8")
+    # 1.15.82 : faux oar2glb.py (version, --check-convoar selon convoar\\convoar.exe a cote, sinon note ses arguments) et faux oars2site.py
+    FAUX = ("import sys, os, json\nici = os.path.dirname(os.path.abspath(__file__))\nif '--version' in sys.argv:\n    print('oar2glb %s (09/12/2026)')\n    sys.exit(0)\n"
+            "if '--check-convoar' in sys.argv:\n    sys.exit(0 if os.path.exists(os.path.join(ici, 'convoar', 'convoar.exe')) else 1)\n"
+            "open(os.path.join(ici, 'appels.txt'), 'a', encoding='utf-8').write(json.dumps([os.path.basename(__file__)] + sys.argv[1:]) + '\\n')\n"
+            "sys.exit(3 if any('Casse' in a for a in sys.argv) else 0)\n")
+    (outils / "oar2glb.py").write_text(FAUX % "1.15.81", encoding="utf-8")
+    rc, out = lancer(oars, "--outils", outils)
+    rapport(rc == 0 and "est en version 1.15.81 : 1.15.82 ou plus recente requise" in out and "foreach" not in out, "1.15.82 : oar2glb.py trop ancien : commande non donnee", out[-400:])
+    (outils / "oar2glb.py").write_text(FAUX % "1.15.82", encoding="utf-8")
+    rc, out = lancer(oars, "--outils", outils)
+    rapport(rc == 0 and "ne trouve pas convoar : commande non donnee" in out and "foreach" not in out, "1.15.82 : convoar introuvable : commande non donnee", out[-400:])
+    (outils / "convoar").mkdir()
+    (outils / "convoar" / "convoar.exe").write_bytes(b"")
     rc, out = lancer(oars, "--outils", outils)
     rapport(rc == 0 and ('{ python "%s" $o --nopause }' % str(outils / "oar2glb.py").replace("$", "`$")) in out and "Palmes.oar" in out,
             "1.15.80 : --outils DOSSIER cite dans la commande ($ neutralise pour PowerShell)", out[-400:])
@@ -158,10 +172,26 @@ with tempfile.TemporaryDirectory() as tmp:
     (site / "Palmes" / "Palmes.config.json").write_text("{}", encoding="utf-8")
     rc, out = lancer(oars, site, "--outils", outils, "--avant", "01/01/2100")
     rapport(rc == 0 and "oars2site.py introuvable" in out, "1.15.80 : avec site, oars2site.py absent du dossier des outils : message", out[-300:])
-    (outils / "oars2site.py").write_text("", encoding="utf-8")
+    (outils / "oars2site.py").write_text(FAUX % "1.15.82", encoding="utf-8")
     rc, out = lancer(oars, site, "--outils", outils, "--avant", "01/01/2100")
     rapport(rc == 0 and ('python "%s" "%s" "%s" --force --only "^(Palmes)$"' % (str(outils / "oars2site.py").replace("$", "`$"), oars, site)) in out,
             "1.15.80 : avec site, commande oars2site.py du dossier des outils", out[-400:])
+    appels = outils / "appels.txt"
+    rapport(not appels.exists(), "1.15.82 : sans --lancer, rien n'est lance")
+
+    def lus():
+        l = [json.loads(x) for x in appels.read_text(encoding="utf-8").splitlines()] if appels.exists() else []
+        if appels.exists():
+            appels.unlink()
+        return l
+    rc, out = lancer(oars, site, "--outils", outils, "--avant", "01/01/2100", "--lancer")
+    rapport(rc == 0 and lus() == [["oars2site.py", str(oars), str(site), "--force", "--only", "^(Palmes)$"]], "1.15.82 : --lancer avec le site : oars2site.py lance une fois, memes arguments", out[-300:])
+    rc, out = lancer(oars, "--outils", outils, "--lancer")
+    rapport(rc == 0 and lus() == [["oar2glb.py", str(oars / "Palmes.oar"), "--nopause"]] and "--lancer : 1 OAR converti(s), 0 echec(s)" in out,
+            "1.15.82 : --lancer sans site : oar2glb.py sur chaque OAR a reconvertir, bilan", out[-300:])
+    oar(oars / "Casse2.oar", [SC])
+    rc, out = lancer(oars, "--outils", outils, "--lancer")
+    rapport(rc == 1 and len(lus()) == 2 and "--lancer : 1 OAR converti(s), 1 echec(s) : Casse2.oar" in out, "1.15.82 : --lancer : un echec est compte, code 1, les autres continuent", out[-300:])
 
 print("\n" + ("TOUT EST BON" if not bad else "%d ECHEC(S)" % bad))
 sys.exit(1 if bad else 0)
