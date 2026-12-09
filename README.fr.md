@@ -167,7 +167,7 @@ Pour un modèle énorme, `glb2tiles.py` écrit les tuiles, et `glb2html.py --til
 - **Commandes à l'écran** : ligne d'état, flèches 3 x 3 (touche K), mode tactile pour téléphone et tablette.
 - **Rendu léger** : résolution, images par seconde, vue d'ensemble seule, rayon des tuiles, anticrénelage (`--light`).
 - **Présence et chat** : visiteurs en temps réel, couleur et forme d'avatar (quille, humanoïde, robot, animal doux ; masculin ou féminin), chat avec historique, pseudo cité, **messages privés** (une fenêtre flottante par correspondant, « Ignorer », enregistrement local ; manuel § 7.25 et § 10.27) ; la page dit pourquoi la connexion s'est fermée.
-- **DJ et régie** : le créateur, ou le DJ qu'il désigne, lance des playlists et des lives, allume ou éteint les projecteurs, coupe les radios et les micros du public depuis la fenêtre « DJ » ; `tools/regie.py` envoie les mêmes ordres en ligne de commande ou par scénario ; tutoriel : `docs/fr/TUTO_DJ.md`.
+- **Animer un spectacle en direct (DJ)** : une personne désignée par le créateur, le « DJ », pilote **pour tous les visiteurs en même temps** : la musique et les vidéos, les projecteurs (un par un ou par groupe), les radios et les micros du public. Des **scènes** (des boutons qui jouent une suite d'actions, par exemple « éteindre les lumières, lancer la vidéo, attendre 3 secondes ») évitent de tout faire à la main ; `tools/regie.py` fait la même chose depuis un fichier texte. Pour commencer : le « Démarrage rapide » de `docs/fr/TUTO_DJ.md` (10 minutes, à copier-coller).
 
 ## Touches principales
 

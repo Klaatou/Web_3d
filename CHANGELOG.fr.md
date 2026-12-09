@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 09/12/2026 : 1.15.74 - README et vue d'ensemble : DJ, groupes, scènes
+- `README.fr.md` et `README.md` : la ligne « DJ et régie » est réécrite pour un lecteur qui ne connaît rien (le DJ, les groupes de projecteurs, les scènes, renvoi au « Démarrage rapide » du tutoriel du DJ).
+- `VUE_ENSEMBLE.md` et `OVERVIEW.md` : ligne d'état remise à la version 1.15.74.
+- Aucun code ne change. Non essayé : Windows, Edge.
+
 ### 09/12/2026 : 1.15.73 - documents des lots 1.15.70 à 1.15.72 : démarrage rapide du tutoriel du DJ, groupes, scènes, régie
 - `TUTO_DJ.md` et `DJ_TUTORIAL.md` : nouvelle section **« Démarrage rapide »** (un premier spectacle à copier : une musique, trois projecteurs dont deux en groupe, trois scènes, dix minutes) ; § 3.1 (groupes), nouveau § 3.7 (scènes), § 5.5 (clé `group`), nouveau § 5.6 (`NOM.scenes.json`), § 7.2 (`light @GROUPE`, `light Z1,Z2`, `--zones`).
 - `MANUEL.md` et `MANUAL.md` : § 5.25 (clé `group`), § 5.20 (groupes dans la fenêtre DJ, section « Scènes », régie par groupe, scènes du DJ). `REFERENCE_JSON.md` : clé `group` (§ 11.4), ligne `NOM.scenes.json` (§ 11.1), nouveau § 11.12.5. `INDEX.md`, `PROCEDURES_SIMPLES.md` et `SIMPLE_PROCEDURES.md` (§ 19), historiques (lignes 1.15.70 à 1.15.73).

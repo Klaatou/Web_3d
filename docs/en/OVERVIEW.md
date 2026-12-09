@@ -1,6 +1,6 @@
 # Web 3d: overview on one page
 
-*State on 08/12/2026, version 1.15.66 (last release: 1.15.0, on 05/12/2026).*
+*State on 09/12/2026, version 1.15.74 (last release: 1.15.0, on 05/12/2026).*
 
 An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around in, with nothing to install. Repository: `github.com/Klaatou/Web_3d` (MIT licence). This page says where things stand; the detail is in the manual, the technical state in `REPRISE.md`.
 

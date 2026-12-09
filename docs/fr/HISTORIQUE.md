@@ -529,6 +529,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 09/12/2026 |            | 1.15.71 | Lot 1.15.71 : régie : projecteurs par groupe (`light @GROUPE`) ou par liste (`light Z1,Z2`), option `--zones` |
 | 09/12/2026 |            | 1.15.72 | Lot 1.15.72 : scènes du DJ : un bouton joue une suite de commandes (`NOM.scenes.json`) |
 | 09/12/2026 |            | 1.15.73 | Lot 1.15.73 : documents : démarrage rapide du tutoriel du DJ, groupes, scènes, régie, référence, exemple de scènes |
+| 09/12/2026 |            | 1.15.74 | Lot 1.15.74 : README et vue d'ensemble : DJ, groupes, scènes |
 
 ## Commandes utiles
 

@@ -167,7 +167,7 @@ For a huge model, `glb2tiles.py` writes the tiles, and `glb2html.py --tiles X.ti
 - **On-screen controls**: status line, 3 x 3 arrows (K key), touch mode for phones and tablets.
 - **Light rendering**: resolution, frames per second, overview only, tile radius, anti-aliasing (`--light`).
 - **Presence and chat**: real-time visitors, avatar colour and shape (pin, humanoid, robot, soft animal; male or female), chat with history, cited nickname, **private messages** (one floating window per correspondent, "Ignore", local save; manual § 7.25 and § 10.27); the page says why the connection closed.
-- **DJ and control desk**: the creator, or the DJ he designates, starts playlists and lives, turns spotlights on or off, cuts the radios and the audience microphones from the "DJ" window; `tools/regie.py` sends the same orders from the command line or from a scenario; tutorial: `docs/en/DJ_TUTORIAL.md`.
+- **Run a live show (DJ)**: a person appointed by the creator, the "DJ", controls **for all visitors at the same time**: the music and the videos, the spotlights (one by one or by group), the radios and the audience microphones. **Scenes** (buttons that play a series of actions, for example "turn the lights off, start the video, wait 3 seconds") save you from doing everything by hand; `tools/regie.py` does the same from a text file. To begin: the "Quick start" of `docs/en/DJ_TUTORIAL.md` (10 minutes, copy and paste).
 
 ## Main keys
 

@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 09/12/2026: 1.15.74 - README and overview: DJ, groups, scenes
+- `README.fr.md` and `README.md`: the "DJ and control desk" line is rewritten for a reader who knows nothing (the DJ, spotlight groups, scenes, pointer to the "Quick start" of the DJ tutorial).
+- `VUE_ENSEMBLE.md` and `OVERVIEW.md`: state line set back to version 1.15.74.
+- No code changes. Not tried: Windows, Edge.
+
 ### 09/12/2026: 1.15.73 - documents of lots 1.15.70 to 1.15.72: quick start of the DJ tutorial, groups, scenes, control desk
 - `TUTO_DJ.md` and `DJ_TUTORIAL.md`: new **"Quick start"** section (a first show to copy: one music, three spotlights with two in a group, three scenes, ten minutes); § 3.1 (groups), new § 3.7 (scenes), § 5.5 (`group` key), new § 5.6 (`NOM.scenes.json`), § 7.2 (`light @GROUPE`, `light Z1,Z2`, `--zones`).
 - `MANUEL.md` and `MANUAL.md`: § 5.25 (`group` key), § 5.20 (groups in the DJ window, "Scenes" section, control desk by group, DJ scenes). `REFERENCE_JSON.md`: `group` key (§ 11.4), `NOM.scenes.json` row (§ 11.1), new § 11.12.5. `INDEX.md`, `PROCEDURES_SIMPLES.md` and `SIMPLE_PROCEDURES.md` (§ 19), histories (lines 1.15.70 to 1.15.73).
