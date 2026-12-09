@@ -387,6 +387,7 @@ const LIGHT = (() => {
 })();
 Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
 const viewer = createViewer(document.getElementById('view'), C, loader);
+if (C.lightsUrl) fetch(C.lightsUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) viewer.oarLights(j); });   // 1.15.85 : lumieres de l'OAR (NOM.lights.json a cote du GLB, mode coquille) ; absent : rien
 let qualSync = null;   // 1.14.22 : remet les cases du cartouche « Qualite » aux valeurs en cours
 let lightSync = null;   // v42 : remet les commandes de la sous-fenêtre aux valeurs en cours (Réglages)
 function lightApply(v) { Object.assign(LIGHT.st, v || {}); LIGHT.save(); viewer.setCfg(LIGHT.cfg()); if (lightSync) lightSync(); }
@@ -1220,7 +1221,7 @@ if (C.panel !== false) {
     if (C.tiles) qM.parentNode.hidden = true;   // la fusion ne s'applique pas aux régions en tuiles
     let qS = null;   // 1.15.9 : case « Projecteurs » : creee au premier passage ou la region a des zones light (elles peuvent arriver apres le cartouche), masquee s'il n'en reste plus
     const spotsSync = () => {
-      const n = viewer.lightCount();
+      const n = viewer.lightCount() + viewer.oarLightCount();   // 1.15.85 : la case vaut aussi pour les lumieres de l'OAR
       if (n > 0 && !qS) { qS = row('qualSpots', tr('page.q.spots'), tr('page.q.spots.tip')); qp.insertBefore(qS.parentNode, live); qS.checked = LIGHT.st.spots; qS.onchange = () => lightApply({ spots: qS.checked }); }
       if (qS) qS.parentNode.hidden = n === 0;
     };
@@ -2780,7 +2781,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     djSection(bd, false);      // 1.15.34 : bloc DJ repliable, apres le mode orateur (meme champ de cle)
   };
   // 1.15.34 : projecteurs par le DJ : une ligne par zone light, allumer / eteindre pour tous ; meme cle de salon que le mode orateur ; un projecteur eteint libere sa place parmi les 4 plus proches
-  const lightZones = () => viewer.getZones().filter(z => z.type === 'light');
+  const lightZones = () => { const zs = viewer.getZones().filter(z => z.type === 'light'), n = viewer.oarLightCount(); if (n) zs.push({ id: '@os', type: 'light', os: n }); return zs; };   // 1.15.85 : lumieres de l'OAR : une seule ligne '@os' (un seul interrupteur partage), apres les projecteurs
   const lightBlock = (bd, withKey) => {
     const zs = lightZones(); if (!zs.length) return;
     bd.append(el('h4', tr('page.vc.light.title')));
@@ -2789,7 +2790,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     const send = (ids, op) => { if (!key() && !viewer.voiceInfo().djMe) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(ids, op, key())) toast(tr('page.vc.light.err.off')); };
     const row = (z, box) => {
       const off = !!viewer.lightState(z.id);
-      const r = el('div', '', 'vcRow'), lab = tr('page.vc.light.zone', z.label || z.id, tr(off ? 'page.vc.light.st.off' : 'page.vc.light.st.on'));
+      const r = el('div', '', 'vcRow'), lab = z.os ? tr('page.vc.light.os', z.os, tr(off ? 'page.vc.light.os.off' : 'page.vc.light.os.on')) : tr('page.vc.light.zone', z.label || z.id, tr(off ? 'page.vc.light.st.off' : 'page.vc.light.st.on'));
       r.append(Object.assign(el('span', lab), { title: lab }));   // 1.15.43 : texte puis bouton sur la meme ligne, bouton en fin de ligne
       r.append(btn(tr(off ? 'page.vc.light.on' : 'page.vc.light.off'), () => send(z.id, off ? 'on' : 'off'), tr(off ? 'page.vc.light.on' : 'page.vc.light.off')));   // 1.15.37 : 1 seul bouton bascule pour les projos
       box.append(r);
@@ -2928,6 +2929,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      const op = SC_ON.includes(a) ? 'on' : 'off';
      if (v === 'radio') { if (z.startsWith('@') || z.includes(',') || !has(z, q => q.type === 'cast')) throw E('zone', z); return { v, z, a: op }; }
      let ids;
+     if (z.startsWith('@') && scSlug(z.slice(1)) === 'os') { if (!viewer.oarLightCount()) throw E('group', z.slice(1)); return { v, z: '@os', a: op }; }   // 1.15.85 : lumieres de l'OAR (nom de groupe os reserve)
      if (z.startsWith('@')) { const g = scSlug(z.slice(1)); ids = zs.filter(q => q.type === 'light' && q.lgrp === g).map(q => q.id); if (!ids.length) throw E('group', z.slice(1)); }
      else ids = [...new Set(z.split(',').map(x => x.trim()).filter(Boolean))];
      if (!ids.length || ids.length > 64) throw E('syntax', t);

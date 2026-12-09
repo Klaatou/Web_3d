@@ -17,6 +17,7 @@ Une commande par ligne (# commentaire) ; les noms de zone sont ceux des zones du
   light ZONE on|off            projecteur allume / eteint (aussi : allumer, eteindre)
   light Z1,Z2,Z3 on|off        plusieurs projecteurs d'un seul ordre (1.15.70 ; 64 au plus, sans espace)
   light @GROUPE on|off         les projecteurs d'un groupe (cle group des zones ; il faut --zones NOM.zones.json, fichier ou adresse http(s))
+  light @os on|off             les lumieres de l'OAR (NOM.lights.json), un seul interrupteur pour toutes (1.15.85 ; sans --zones ; le groupe os est reserve)
   radio ZONE on|off            radio sans stream : on = remise, off = coupee (aussi : remettre, couper)
   perm ZONE start|stop         liste commune d'une zone musique (attente) ou d'un ecran video (aussi : attente, video ; lancer, arreter)
   live ZONE pause|resume|stop  live en cours d'une zone musique (aussi : reprendre, arreter)
@@ -238,7 +239,9 @@ def lire_groupes(src):
 
 
 def cibles(mot, groupes):
-    """1.15.70 : ZONE, Z1,Z2 ou @GROUPE -> un identifiant (texte) ou une liste d'identifiants"""
+    """1.15.70 : ZONE, Z1,Z2 ou @GROUPE -> un identifiant (texte) ou une liste d'identifiants ; 1.15.85 : @os = lumieres de l'OAR (un seul interrupteur, sans --zones)"""
+    if mot.startswith("@") and slug(mot[1:]) == "os":
+        return "@os"
     if mot.startswith("@"):
         if groupes is None:
             raise ValueError("light @GROUPE : il faut --zones NOM.zones.json")

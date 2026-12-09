@@ -3728,6 +3728,42 @@ function createViewer(container, cfg0, loader) {
   // restent a intensite 0. cfg.spots === false (rendu leger) : tous a 0. Intensite : lint x LIGHT_K candelas (decroissance physique), portee lrng m, demi-angle lang degres.
   const LIGHT_MAX = 4, LIGHT_K = 60, lightPool = [];
   let lightZones = [], lightLast = 0, sweepLast = 0;
+  // 1.15.85 : lumieres de l'OAR (NOM.lights.json ecrit par oar2glb.py, repere du GLB brut, format version 1) : jeu fixe de OAR_MAX PointLight a part, cree a la lecture du fichier,
+  // reaffecte (avec les projecteurs, tous les 250 ms) aux lumieres les plus proches du visiteur ; position = point du fichier passe par la transformation du modele (rotation, recentrage,
+  // racine des tuiles) ; un seul interrupteur partage pour toutes : '@os' dans LIGHT.off (meme message light que les projecteurs, cle du salon ou DJ) ; cfg.spots === false : eteintes.
+  // Intensite : intensite d'OpenSim (0 a 1) x LIGHT_K, portee = radius d'OpenSim (estimation, a juger a l'oeil) ; projecteurs d'OpenSim traites comme des lumieres ponctuelles.
+  const OAR_MAX = 4, OAR_LIST_MAX = 1024, OAR_ID = '@os', oarPool = [], oarV = new THREE.Vector3();
+  let oarLights = [];
+  function oarLightsSet(j) {
+    const out = [], num = v => typeof v === 'number' && Number.isFinite(v);
+    for (const e of (j && j.version === 1 && Array.isArray(j.lights) ? j.lights : []).slice(0, OAR_LIST_MAX)) {
+      if (!e || !Array.isArray(e.position) || e.position.length !== 3 || !e.position.every(num)) continue;
+      const it = num(e.intensity) ? Math.min(1, Math.max(0, e.intensity)) : 1; if (it <= 0) continue;
+      const c = Array.isArray(e.color) && e.color.length === 3 && e.color.every(num) ? e.color.map(v => Math.min(1, Math.max(0, v))) : [1, 1, 1];
+      out.push({ p: e.position.slice(), c, it, rd: num(e.radius) ? Math.min(20, Math.max(0.1, e.radius)) : 10 });
+    }
+    for (const q of oarPool) { scene.remove(q.l); q.l.dispose(); }
+    oarPool.length = 0; oarLights = out;
+    for (let i = 0; i < Math.min(OAR_MAX, out.length); i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); scene.add(l); oarPool.push({ l, sig: null }); }
+    lightLast = 0; dirty = true;
+    return out.length;
+  }
+  function oarTick(ref, off) {
+    const root = model, cand = [];
+    if (!off && root && !LIGHT.off.has(OAR_ID)) {
+      const M = root.matrixWorld;
+      oarLights.forEach((o, i) => { oarV.set(o.p[0], o.p[1], o.p[2]).applyMatrix4(M); cand.push({ i, x: oarV.x, y: oarV.y, z: oarV.z, d: Math.hypot(ref.x - oarV.x, ref.y - oarV.y, ref.z - oarV.z) }); });
+      cand.sort((a, b) => a.d - b.d);
+    }
+    oarPool.forEach((q, k) => {
+      const e = cand[k], sig = e ? e.i + ':' + e.x.toFixed(3) + ',' + e.y.toFixed(3) + ',' + e.z.toFixed(3) : '';
+      if (sig === q.sig) return;
+      q.sig = sig; dirty = true;
+      if (!e) { q.l.intensity = 0; return; }
+      const o = oarLights[e.i];
+      q.l.position.set(e.x, e.y, e.z); q.l.color.setRGB(o.c[0], o.c[1], o.c[2], THREE.SRGBColorSpace); q.l.intensity = LIGHT_K * o.it; q.l.distance = o.rd;
+    });
+  }
   const lightSweep = new Map();   // 1.15.13 : balayage des projecteurs : id -> { pts, cum (longueurs cumulees), cyc, total, spd }
   function lightsBuild() {
     for (const p of lightPool) { scene.remove(p.l); scene.remove(p.l.target); p.l.dispose(); }
@@ -3779,9 +3815,10 @@ function createViewer(container, cfg0, loader) {
     }
   }
   function lightTick(now) {
-    if (!lightPool.length || now - lightLast < 250) return;
+    if ((!lightPool.length && !oarPool.length) || now - lightLast < 250) return;
     lightLast = now;
     const ref = walking ? W.pos : camera.position, off = cfg.spots === false;
+    if (oarPool.length) oarTick(ref, off);   // 1.15.85 : lumieres de l'OAR
     const cand = lightZones.filter(z => !LIGHT.off.has(z.id)).map(z => ({ z, d: Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) })).sort((a, b) => a.d - b.d);   // 1.15.34 : un projecteur eteint libere sa place parmi les 4 plus proches
     lightPool.forEach((p, i) => {
       const z = off || !cand[i] ? null : cand[i].z, zid = z ? z.id : null;
@@ -4541,7 +4578,7 @@ function createViewer(container, cfg0, loader) {
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, color: q.l.color.getHexString(THREE.SRGBColorSpace) })), /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {
