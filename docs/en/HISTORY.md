@@ -524,6 +524,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 08/12/2026 |            | 1.15.66 | Lot 1.15.66 : proofreading: `regions.json` limits, test count, three zips, overview, stale line numbers |
 | 08/12/2026 |            | 1.15.67 | Lot 1.15.67 : proofreading: wrong cross-references to the procedures |
 | 08/12/2026 |            | 1.15.68 | Lot 1.15.68 : proofreading: the history is completed with lots 1.15.51 to 1.15.67 |
+| 09/12/2026 |            | 1.15.69 | Lot 1.15.69 : rule 30: last "their" for a person |
 
 ## Useful commands
 

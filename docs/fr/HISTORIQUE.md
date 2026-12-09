@@ -524,6 +524,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 08/12/2026 |            | 1.15.66 | Lot 1.15.66 : relecture : limites de `regions.json`, nombre de tests, trois zips, vue d'ensemble, numéros de lignes périmés |
 | 08/12/2026 |            | 1.15.67 | Lot 1.15.67 : relecture : renvois erronés vers les procédures |
 | 08/12/2026 |            | 1.15.68 | Lot 1.15.68 : relecture : l'historique est complété des lots 1.15.51 à 1.15.67 |
+| 09/12/2026 |            | 1.15.69 | Lot 1.15.69 : règle 30 : dernier « their » pour une personne |
 
 ## Commandes utiles
 

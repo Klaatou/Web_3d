@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 09/12/2026 : 1.15.69 - règle 30 : dernier « their » pour une personne
+- `CHANGELOG.fr.md` (ligne en anglais de l'entrée du serveur de présence, option `--creators`) : « the origins of their pages » devient « the origins of his pages » (un créateur), comme dans `CHANGELOG.md`.
+- Relecture de tous les « they / them / their / themselves » de l'arbre (hors `dist\`, bibliothèques et archives) : plus aucun ne désigne une seule personne ; ceux qui restent désignent des choses ou plusieurs personnes (visiteurs, créateurs).
+
 ### 08/12/2026 : 1.15.68 - relecture : l'historique est complété des lots 1.15.51 à 1.15.67
 - `HISTORIQUE.md` (et `HISTORY.md`) : le tableau s'arrêtait à la 1.15.50 ; une ligne par lot de la 1.15.51 à la 1.15.68 est ajoutée, reprise des titres du CHANGELOG (les dates et versions de toutes les autres lignes ont été comparées au CHANGELOG : aucun écart).
 
@@ -3776,7 +3780,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ### 25/10/2026 : créateurs sur le serveur de présence
 - **Serveur de présence** : option `--creators FICHIER` (`presence_creators.json`, relu à chaud, sans relancer le serveur). Chaque créateur déclare les origines de ses pages, un préfixe de salon (`alice.` ; l'hôte n'en a pas et garde tous les autres salons), `maxWalkers`, `maxRooms`, `off`. Une page d'une origine non déclarée, d'un créateur suspendu, un salon hors du préfixe ou un salon de trop sont refusés (message `refused`, code 4003, ligne « refus » au journal) ; promeneurs au plus par créateur à l'arrivée et au passage en promenade. Commande de console `creators`. Sans `--creators`, rien ne change. Correction : un refus (bannissement, salon complet) ne laisse plus de salon vide. **Page et viewer** : le refus est affiché avec sa raison, sans nouvelle tentative. `.gitignore` : `presence_creators.json`. Exemple `docs/samples/presence_creators.sample.json`, `tests/v51.py`, `tests/samples.py`.
-- **Presence server**: `--creators FILE` option (`presence_creators.json`, re-read on change, no server restart). Each creator declares the origins of their pages, a room prefix (`alice.`; the host has none and keeps all other rooms), `maxWalkers`, `maxRooms`, `off`. A page from an undeclared origin, from a suspended creator, a room outside the prefix or one room too many are refused (`refused` message, code 4003, "refusal" log line); walkers at most per creator on arrival and when switching to walking. Console command `creators`. Without `--creators`, nothing changes. Fix: a refusal (ban, full room) no longer leaves an empty room. **Page and viewer**: the refusal is shown with its reason, without retrying. `.gitignore`: `presence_creators.json`. Sample `docs/samples/presence_creators.sample.json`, `tests/v51.py`, `tests/samples.py`.
+- **Presence server**: `--creators FILE` option (`presence_creators.json`, re-read on change, no server restart). Each creator declares the origins of his pages, a room prefix (`alice.`; the host has none and keeps all other rooms), `maxWalkers`, `maxRooms`, `off`. A page from an undeclared origin, from a suspended creator, a room outside the prefix or one room too many are refused (`refused` message, code 4003, "refusal" log line); walkers at most per creator on arrival and when switching to walking. Console command `creators`. Without `--creators`, nothing changes. Fix: a refusal (ban, full room) no longer leaves an empty room. **Page and viewer**: the refusal is shown with its reason, without retrying. `.gitignore`: `presence_creators.json`. Sample `docs/samples/presence_creators.sample.json`, `tests/v51.py`, `tests/samples.py`.
 
 ## v50 (25/10/2026)
 ### 25/10/2026 : textes et documents à jour

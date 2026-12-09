@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 09/12/2026: 1.15.69 - rule 30: last "their" for a person
+- `CHANGELOG.fr.md` (English line of the presence server entry, `--creators` option): "the origins of their pages" becomes "the origins of his pages" (one creator), as in `CHANGELOG.md`.
+- Every "they / them / their / themselves" of the tree (outside `dist\`, libraries and archives) was read in context: none refers to a single person any more; the remaining ones mean things or several people (visitors, creators).
+
 ### 08/12/2026: 1.15.68 - proofreading: the history is completed with lots 1.15.51 to 1.15.67
 - `HISTORY.md` (and `HISTORIQUE.md`): the table stopped at 1.15.50; one line per lot from 1.15.51 to 1.15.68 is added, taken from the titles of the CHANGELOG (dates and versions of all the other lines were compared with the CHANGELOG: no difference).
 
