@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.15.63 (08/12/2026)"
-MARK = "36f03592"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.15.70 (09/12/2026)"
+MARK = "bdc67a56"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -1700,12 +1700,24 @@ def light_list(room):
 
 
 async def light_request(peer, room, m):
-    """1.15.34 : projecteurs par le DJ. {t:'light', zone, op:'get'|'on'|'off', key?} : get : reponse {t:'light', zone, off, now} a l'appelant seul ; on / off : avec la cle du salon (celle du journal des visites et du mode orateur), tout le salon recoit {t:'light', zone, off, now} ; erreurs {t:'lighterr', zone, why} : key, rate, full ; la cle n'est jamais journalisee ; un salon vide efface ses projecteurs eteints a la deconnexion du dernier visiteur (voir finally)."""
+    """1.15.34 : projecteurs par le DJ. {t:'light', zone, op:'get'|'on'|'off', key?} (1.15.70 : ou zones:[...] avec on / off, un groupe) : get : reponse {t:'light', zone, off, now} a l'appelant seul ; on / off : avec la cle du salon (celle du journal des visites et du mode orateur), tout le salon recoit {t:'light', zone, off, now} ; erreurs {t:'lighterr', zone, why} : key, rate, full ; la cle n'est jamais journalisee ; un salon vide efface ses projecteurs eteints a la deconnexion du dernier visiteur (voir finally)."""
     now_m = time.monotonic()
     if now_m - peer.light_t < 0.2:
         return
     peer.light_t = now_m
     zone, op = clean_text(m.get("zone"), 64), m.get("op")
+    zl = m.get("zones")   # 1.15.70 : groupe de projecteurs : {t:'light', zones:[...], op:'on'|'off', key?}, 64 au plus, d'un seul message (un message par projecteur serait jete par la cadence de 0,2 s)
+    if isinstance(zl, list):
+        zones = []
+        for x in zl[:64]:
+            x = clean_text(x, 64) if isinstance(x, str) else ""
+            if x and x not in zones:
+                zones.append(x)
+        if not zones or op not in ("on", "off"):
+            return
+        zone = zones[0]
+    else:
+        zones = [zone]
     if not zone or op not in ("get", "on", "off"):
         return
     ws, now = peer.ws, time.time()
@@ -1724,19 +1736,20 @@ async def light_request(peer, room, m):
         await send_safe(ws, json.dumps({"t": "lighterr", "zone": zone, "why": why}))
         return
     if op == "off":
-        if zone not in d and len(d) >= LIGHT_ZONES_MAX:
+        if len(d | set(zones)) > LIGHT_ZONES_MAX:   # 1.15.70 : un groupe est refuse en entier s'il ne tient pas
             await send_safe(ws, json.dumps({"t": "lighterr", "zone": zone, "why": "full"}))
             return
-        LIGHT.setdefault(room, set()).add(zone)
+        LIGHT.setdefault(room, set()).update(zones)
         off = True
     else:
         if room in LIGHT:
-            LIGHT[room].discard(zone)
+            LIGHT[room].difference_update(zones)
             if not LIGHT[room]:
-                    LIGHT.pop(room, None)
+                LIGHT.pop(room, None)
         off = False
-    await broadcast(room, {"t": "light", "zone": zone, "off": off, "now": round(now, 3)})
-    log(_tr("py.presence.ev.sync"), room, peer.who(), "light " + zone + (" off" if off else " on"))
+    for z in zones:   # 1.15.70 : un message par projecteur, comme avant : une page plus ancienne comprend aussi un groupe
+        await broadcast(room, {"t": "light", "zone": z, "off": off, "now": round(now, 3)})
+    log(_tr("py.presence.ev.sync"), room, peer.who(), "light " + ",".join(zones) + (" off" if off else " on"))
 
 
 def radiocut_list(room):

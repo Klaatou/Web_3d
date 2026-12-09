@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 09/12/2026 : 1.15.70 - groupes de projecteurs (clé `group`), allumés et éteints d'un coup par le DJ
+- Zones `light` : nouvelle clé `group` (interne `lgrp`) : minuscules, chiffres, `-` et `_`, 40 caractères au plus (comme un identifiant), écrite seulement si elle est remplie ; une valeur qui n'est pas du texte est ignorée. Miroir `zone_in` / `zone_out` / `clean_zones` (`src/gen_tpl.py`) et `zoneIn` / `zoneOut` / `cleanZone` (`src/core.js`) ; sur une zone qui n'est pas un projecteur, message `ignored`.
+- Viewer : champ « Groupe » dans la fiche d'un projecteur.
+- Serveur de présence : `{t:'light', zones:[...], op:'on'|'off', key?}` allume ou éteint jusqu'à 64 projecteurs d'un seul message (un message par projecteur ne marcherait pas : le serveur ne garde qu'un `light` toutes les 0,2 s par visiteur) ; doublons et éléments qui ne sont pas du texte ignorés ; `get` ignoré avec une liste ; un groupe qui dépasserait 64 projecteurs éteints est refusé en entier (`lighterr` `full`). Le serveur rediffuse un message `light` par projecteur : une page plus ancienne suit donc aussi un groupe. **Un serveur plus ancien ignore la liste sans rien dire : `presence_server.py` est à redéployer sur la VM.**
+- Fenêtres DJ et Voix : une ligne par groupe (« Groupe scene : 2 / 4 allumés »), un bouton pour tout le groupe (« Tout éteindre » tant qu'un projecteur du groupe est allumé, sinon « Tout allumer ») et un triangle qui déplie les projecteurs du groupe (replié par défaut) ; les projecteurs sans groupe gardent leur ligne.
+- Textes : `page.vc.light.grp`, `page.vc.light.grp.on`, `page.vc.light.grp.off`, `page.vc.light.grp.tip`, `viewer.zf.light.group`, en cinq langues (it, de, es de ma main, non relus par un locuteur natif).
+- Tests : `tests/projecteurs_groupe.py` (nouveau, serveur et page : 8 échecs sur le code d'avant, vert après) ; `tests/zone_light.py` (miroir de `group`, champ Groupe du viewer). Relancés ici et verts : `zone_light`, `dj_fenetre`, `regie_commandes`, `voix_cle_http`, `v42`, `i18n`, `smoke`, `presence_voice`, `presence_sync`, `live_page`, `zone_video_dj` ; `audio_dj_page` : un échec sur trois lancements (instabilité déjà notée, sans lien avec les projecteurs).
+- Non essayé : Windows, Edge. Documents (manuel, `REFERENCE_JSON` § 11.4, tutoriel du DJ) : à la validation.
+
 ### 09/12/2026 : 1.15.69 - règle 30 : dernier « their » pour une personne
 - `CHANGELOG.fr.md` (ligne en anglais de l'entrée du serveur de présence, option `--creators`) : « the origins of their pages » devient « the origins of his pages » (un créateur), comme dans `CHANGELOG.md`.
 - Relecture de tous les « they / them / their / themselves » de l'arbre (hors `dist\`, bibliothèques et archives) : plus aucun ne désigne une seule personne ; ceux qui restent désignent des choses ou plusieurs personnes (visiteurs, créateurs).

@@ -2378,6 +2378,10 @@
  "page.vc.light.err.key": "Chiave della stanza rifiutata",
  "page.vc.light.err.off": "Nessuna connessione al server di presenza",
  "page.vc.light.err.rate": "Troppi tentativi con la chiave: aspetta un minuto",
+ "page.vc.light.grp": "Gruppo {0}: {1} / {2} accesi",
+ "page.vc.light.grp.off": "⏻ Spegni tutti",
+ "page.vc.light.grp.on": "💡 Accendi tutti",
+ "page.vc.light.grp.tip": "Mostra o nascondi i proiettori del gruppo",
  "page.vc.light.off": "⏻ Spegni",
  "page.vc.light.on": "💡 Accendi",
  "page.vc.light.st.off": "spento",
@@ -2418,6 +2422,7 @@
  "viewer.zf.light.loop": "Fine del percorso",
  "viewer.zf.light.loop.pingpong": "Andata e ritorno",
  "viewer.zf.light.loop.cycle": "Ciclo (ritorno al primo punto)",
+ "viewer.zf.light.group": "Gruppo (acceso e spento in una volta dal DJ; minuscole, cifre, - e _; vuoto = nessuno)",
  "viewer.zf.light.note": "Il cono giallo è il fascio, lungo quanto la portata: fuori dal cono non viene illuminato nulla, anche se il punto mirato (rombo) è più lontano. Si accendono al massimo quattro proiettori: i più vicini al visitatore. Perché la luce si veda, abbassa la luce ambiente (impostazione ambient).",
  "viewer.row.ambient": "Illuminazione di base della regione (da 0 a 1) — --ambient"
 }

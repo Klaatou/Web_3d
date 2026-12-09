@@ -9,6 +9,7 @@ Verifie :
  - le nombre de projecteurs de la scene est fixe (celui des zones light, 4 au plus) et ne change pas quand le visiteur se deplace ;
  - les projecteurs vont aux zones les plus proches du visiteur ;
  - option --ambient dans l'aide de glb2html.py, cle ambient dans le zip et le script du viewer.
+ - 1.15.70 : cle group (groupe de projecteurs), miroir Python / JavaScript et champ Groupe du viewer.
 
 Prerequis : pip install playwright pillow ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/zone_light.py
 """
@@ -77,8 +78,11 @@ MIROIR = [
     {"id": "bornes", "light": True, "x": 0, "y": 12, "z": 0, "sweep": [[0, 0, 0], [1, 1], ["a", 0, 0], [0, 0, 1e9], [3, 3, 3]], "speed": 999, "loop": "zigzag"},
     {"id": "trop", "light": True, "x": 0, "y": 12, "z": 0, "sweep": [["x", 0, 0]] + [[i, 0, 0] for i in range(70)]},
     {"id": "defauts", "light": True, "x": 0, "y": 12, "z": 0, "sweep": [[0, 0, 0], [1, 0, 0]], "speed": 2, "loop": "pingpong"},
+    {"id": "groupe", "light": True, "x": 0, "y": 12, "z": 0, "group": " Sc\u00e8ne 1 "},   # 1.15.70 : groupe de projecteurs
+    {"id": "groupe-nombre", "light": True, "x": 0, "y": 12, "z": 0, "group": 5},
+    {"id": "groupe-vide", "light": True, "x": 0, "y": 12, "z": 0, "group": "---"},
 ]
-CLES = ("id", "type", "x", "y", "z", "lcol", "lint", "lrng", "lang", "laim", "lswp", "lspd", "lloop")
+CLES = ("id", "type", "x", "y", "z", "lcol", "lint", "lrng", "lang", "laim", "lswp", "lspd", "lloop", "lgrp")
 
 
 def charger_python():
@@ -131,6 +135,8 @@ async def viewer(br, port_view, zs_py, out_py):
     rapport(o.get("sweep") == [[0, 0, 0], [0, 0, 100000], [3, 3, 3]] and o.get("speed") == 50 and "loop" not in o, "balayage : points invalides ignores, coordonnee ramenee a la borne, vitesse 999 ramenee a 50, boucle inconnue ignoree", o)
     t = d["trop"]
     rapport(len(t.get("sweep", [])) == 64 and t["sweep"][0] == [0, 0, 0] and t["sweep"][63] == [63, 0, 0], "balayage : 64 points au plus (le point invalide du debut ne compte pas)", len(t.get("sweep", [])))
+    gr, gn, gv = d.get("groupe", {}), d.get("groupe-nombre", {}), d.get("groupe-vide", {})
+    rapport(gr.get("group") == "sc-ne-1" and "group" not in gn and "group" not in gv, "groupe : ramene a minuscules, chiffres, - et _ ; nombre ou groupe vide : rien d'ecrit (1.15.70)", (gr, gn, gv))
     df = d["defauts"]
     rapport("speed" not in df and "loop" not in df, "balayage : vitesse 2 et aller-retour (valeurs par defaut) jamais ecrits", df)
     # aller-retour : on relit ce qu'on a ecrit
@@ -211,6 +217,10 @@ async def viewer(br, port_view, zs_py, out_py):
     await sel.as_element().select_option("cycle"); await pg.wait_for_timeout(300)
     zs = (await pg.evaluate("window.__viewer.getZones()"))[idx]
     rapport(ok and zs.get("lspd") == 7 and zs.get("lloop") == "cycle", "viewer : vitesse 7 et boucle", zs)
+    hg = (await pg.evaluate_handle("[...document.querySelectorAll('#zoneList details[open] .row')].find(r => r.textContent.startsWith('Groupe')).querySelector('input')")).as_element()
+    if hg: await hg.fill("Sc\u00e8ne A"); await hg.dispatch_event("change"); await pg.wait_for_timeout(300)
+    zs = (await pg.evaluate("window.__viewer.getZones()"))[idx]
+    rapport(hg is not None and zs.get("lgrp") == "sc-ne-a" and (await pg.evaluate("window.__viewer.zoneOut(window.__viewer.getZones()[%d])" % idx)).get("group") == "sc-ne-a", "viewer : champ Groupe, saisi et exporte (1.15.70)", zs.get("lgrp"))
     await ta.fill("[1, 1, 1]"); await ta.dispatch_event("change"); await pg.wait_for_timeout(300)
     zs = (await pg.evaluate("window.__viewer.getZones()"))[idx]
     rapport(len(zs.get("lswp", [])) == 3, "viewer : un seul point : rien n'est change", zs.get("lswp"))

@@ -618,6 +618,7 @@ function renderZoneList() {
           d.appendChild(inp(tr('viewer.zf.light.loop'), 'select', z.lloop === 'cycle' ? 'cycle' : 'pingpong', v => upd({ lloop: v === 'cycle' ? 'cycle' : undefined }, true), [['pingpong', tr('viewer.zf.light.loop.pingpong')], ['cycle', tr('viewer.zf.light.loop.cycle')]]));
         }
       }
+      { const w = inp(tr('viewer.zf.light.group'), 'text', z.lgrp || '', v => upd({ lgrp: v }, true)); w.querySelector('input').maxLength = 40; d.appendChild(w); }   // 1.15.70 : groupe de projecteurs (allumes / eteints d'un coup par le DJ) ; le viewer le ramene a minuscules, chiffres, - et _ (comme un identifiant)
       const nt = document.createElement('small'); nt.style.margin = '6px 0 2px'; nt.textContent = tr('viewer.zf.light.note'); d.appendChild(nt);
     } else if (z.type !== 'spawn') {
       if (z.type === 'portal') {

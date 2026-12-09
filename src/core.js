@@ -2139,7 +2139,11 @@ function createViewer(container, cfg0, loader) {
   function lightReset() { const old = [...LIGHT.off]; LIGHT.off.clear(); for (const z of old) lightEmit(z); }
   function lightWelcome(m) { LIGHT.off.clear(); for (const e of (Array.isArray(m.light) ? m.light : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) LIGHT.off.add(e.zone); for (const z of [...LIGHT.off]) lightEmit(z); lightLast = 0; dirty = true; }
   function lightMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) LIGHT.off.add(m.zone); else LIGHT.off.delete(m.zone); lightLast = 0; dirty = true; lightEmit(m.zone); }
-  function lightCmd(zone, op, key) { if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id))) return false; P.ws.send(JSON.stringify({ t: 'light', zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true; }
+  function lightCmd(zone, op, key) {   // 1.15.70 : zone = un identifiant, ou une liste (groupe : allumes / eteints d'un seul message, jamais get)
+    if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id))) return false;
+    if (Array.isArray(zone)) { const zs = [...new Set(zone.map(z => String(z).slice(0, 64)).filter(Boolean))].slice(0, 64); if (!zs.length || op === 'get') return false; P.ws.send(JSON.stringify({ t: 'light', zones: zs, op, key })); return true; }
+    P.ws.send(JSON.stringify({ t: 'light', zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true;
+  }
   // 1.15.36 : radios par le DJ, sans stream ni live (message radiocut) : RADIOCUT.off = zones coupees (absent = joue, defaut) ; la regie enverra les memes messages, avec ou sans playlist
   const RADIOCUT = { off: new Set() };
   let onRadioCut = null, onRadioCutErr = null;
@@ -2817,7 +2821,7 @@ function createViewer(container, cfg0, loader) {
   // et messages [code, id, a, b] ; zoneOut : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zone_in / zone_out (gen_tpl.py).
   // L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
   const ZONE_KEYS = ['id', 'label', 'x', 'y', 'z', 'yaw', 'radius', 'trigger', 'showName', 'private', 'cone', 'shape', 'w', 'h', 'image', 'video', 'videoFolder', 'tracks', 'sound', 'mesh',
-    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim', 'sweep', 'speed', 'loop'];
+    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim', 'sweep', 'speed', 'loop', 'group'];
   const ZONE_VIS = ['image', 'video', 'mesh', 'model', 'light'], ZONE_ACT = ['link', 'portal', 'ha', 'radio', 'music'];
   function zoneLegacy(z) { return !!z && typeof z === 'object' && ('type' in z || 'target' in z); }
   function zoneIn(z) {
@@ -2849,7 +2853,7 @@ function createViewer(container, cfg0, loader) {
     const sound = a === 'radio' || a === 'music', wh = v === 'image' || v === 'video' || (!v && z.shape === 'board'), deco = (v === 'model' || v === 'light') && !a;   // 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom) ; 1.15.8 : un projecteur (light) aussi
     const sl = v === 'image' && (!a || a === 'link');   // 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
     const ok = { imageFolder: sl, every: sl, fade: sl, shuffle: sl, radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
-      color: v === 'light', intensity: v === 'light', range: v === 'light', angle: v === 'light', aim: v === 'light', sweep: v === 'light', speed: v === 'light', loop: v === 'light',
+      color: v === 'light', intensity: v === 'light', range: v === 'light', angle: v === 'light', aim: v === 'light', sweep: v === 'light', speed: v === 'light', loop: v === 'light', group: v === 'light',
       videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, posterFrame: sound, sync: a === 'music' || v === 'video', live: a === 'music', actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
     for (const k of Object.keys(ok)) if (!ok[k] && set(k)) msgs.push(['ignored', id, k]);
     let t;
@@ -2874,7 +2878,7 @@ function createViewer(container, cfg0, loader) {
     if (v === 'mesh') o.mesh = z.mesh;
     if (a === 'link' && str(z.linkTitle)) o.ltitle = z.linkTitle;   // 1.13.5 : titre de la page du lien (ex. d'une video YouTube), montre dans la bulle a la place de l'adresse
     if (v === 'model') { o.mdl = str(z.model); o.mscale = z.scale; o.pitch = z.pitch; o.roll = z.roll; o.solid = z.solid; }   // 1.12.39 : fichier .glb pose a part (decor ou porteur d'une action)
-    if (v === 'light') { o.lcol = z.color; o.lint = z.intensity; o.lrng = z.range; o.lang = z.angle; o.laim = z.aim; o.lswp = z.sweep; o.lspd = z.speed; o.lloop = z.loop; }   // 1.15.8 : projecteur : couleur, intensite, portee (m), demi-angle du cone (degres), point vise
+    if (v === 'light') { o.lcol = z.color; o.lint = z.intensity; o.lrng = z.range; o.lang = z.angle; o.laim = z.aim; o.lswp = z.sweep; o.lspd = z.speed; o.lloop = z.loop; o.lgrp = z.group; }   // 1.15.8 : projecteur : couleur, intensite, portee (m), demi-angle du cone (degres), point vise
     if (v === 'image' && t !== 'image') o.pic = str(z.image);   // 1.12.36 : tableau-portail, tableau-commande, tableau qui joue une radio ou une musique : l'image est dans pic
     for (const k of ['radius', 'trigger', 'showName', 'cone', 'shape', 'w', 'h']) if (ok[k]) o[k] = z[k];
     if (ok.cone) o.cone = z.cone === true;   // 1.12.41 : format unifie : sans la cle cone, pas de cone (faux par defaut pour tout)
@@ -2898,7 +2902,7 @@ function createViewer(container, cfg0, loader) {
     else if (t === 'video') { r.video = o.target; if (o.folder) r.videoFolder = o.folder; if (o.tracks) r.tracks = o.tracks; if (o.sound) r.sound = true; if (o.sync) r.sync = o.sync === 'dj' ? 'dj' : true; h0 = 0; wh = true; }
     else if (o.pic) { r.image = o.pic; w0 = 1.2; h0 = 0; wh = true; }   // 1.12.36
     else if (t === 'light') {   // 1.15.8 : projecteur (cles ecrites seulement si elles different des valeurs par defaut)
-      r.light = true; if (o.lcol && o.lcol !== '#ffffff') r.color = o.lcol; if (o.lint !== undefined && o.lint !== 1) r.intensity = o.lint; if (o.lrng !== undefined && o.lrng !== 20) r.range = o.lrng; if (o.lang !== undefined && o.lang !== 35) r.angle = o.lang; if (o.laim) r.aim = o.laim; if (o.lswp) { r.sweep = o.lswp; if (o.lspd !== undefined && o.lspd !== 2) r.speed = o.lspd; if (o.lloop === 'cycle') r.loop = 'cycle'; }
+      r.light = true; if (o.lcol && o.lcol !== '#ffffff') r.color = o.lcol; if (o.lint !== undefined && o.lint !== 1) r.intensity = o.lint; if (o.lrng !== undefined && o.lrng !== 20) r.range = o.lrng; if (o.lang !== undefined && o.lang !== 35) r.angle = o.lang; if (o.laim) r.aim = o.laim; if (o.lswp) { r.sweep = o.lswp; if (o.lspd !== undefined && o.lspd !== 2) r.speed = o.lspd; if (o.lloop === 'cycle') r.loop = 'cycle'; } if (o.lgrp) r.group = o.lgrp;   // 1.15.70 : groupe de projecteurs
     }
     else if (t === 'model' || o.mdl) { r.model = o.mdl || ''; if (o.mscale !== undefined && o.mscale !== 1) r.scale = o.mscale; if (o.pitch) r.pitch = o.pitch; if (o.roll) r.roll = o.roll; if (o.solid) r.solid = true; }   // 1.12.39
     else if (o.mesh) r.mesh = o.mesh;
@@ -2965,6 +2969,7 @@ function createViewer(container, cfg0, loader) {
         const sp = z.lswp.filter(p => Array.isArray(p) && p.length === 3 && p.every(n => typeof n === 'number' && isFinite(n))).slice(0, 64).map(p => p.map(n => num(n, 0, -1e5, 1e5)));
         if (sp.length >= 2) { o.lswp = sp; const ls = num(z.lspd, 2, 0.05, 50); if (ls !== 2) o.lspd = ls; if (z.lloop === 'cycle') o.lloop = 'cycle'; }
       }
+      const gp = typeof z.lgrp === 'string' ? slug(z.lgrp) : ''; if (gp) o.lgrp = gp;   // 1.15.70 : groupe : minuscules, chiffres, - et _, 40 caracteres ; ecrit seulement s'il est rempli, comme gen_tpl.py
     }
     if (act) {   // 1.12.42 : ecrits seulement s'il y a une action, comme gen_tpl.py ; portail et commande : declenchement a l'approche
       o.act = act; o.atarget = String(z.atarget || '').slice(0, 600);

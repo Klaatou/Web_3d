@@ -2378,6 +2378,10 @@
  "page.vc.light.err.key": "Raumschlüssel abgelehnt",
  "page.vc.light.err.off": "Keine Verbindung zum Präsenzserver",
  "page.vc.light.err.rate": "Zu viele Schlüsselversuche: warte eine Minute",
+ "page.vc.light.grp": "Gruppe {0}: {1} / {2} an",
+ "page.vc.light.grp.off": "⏻ Alle aus",
+ "page.vc.light.grp.on": "💡 Alle an",
+ "page.vc.light.grp.tip": "Scheinwerfer der Gruppe zeigen oder ausblenden",
  "page.vc.light.off": "⏻ Ausschalten",
  "page.vc.light.on": "💡 Einschalten",
  "page.vc.light.st.off": "aus",
@@ -2418,6 +2422,7 @@
  "viewer.zf.light.loop": "Ende des Wegs",
  "viewer.zf.light.loop.pingpong": "Hin und zurück",
  "viewer.zf.light.loop.cycle": "Schleife (zurück zum ersten Punkt)",
+ "viewer.zf.light.group": "Gruppe (vom DJ auf einmal ein- und ausgeschaltet; Kleinbuchstaben, Ziffern, - und _; leer = keine)",
  "viewer.zf.light.note": "Der gelbe Kegel ist der Strahl, so lang wie die Reichweite: außerhalb des Kegels wird nichts beleuchtet, auch wenn der Zielpunkt (Raute) weiter entfernt ist. Es leuchten höchstens vier Scheinwerfer: die dem Besucher am nächsten. Damit das Licht zu sehen ist, verringere das Umgebungslicht (Einstellung ambient).",
  "viewer.row.ambient": "Grundbeleuchtung der Region (0 bis 1) — --ambient"
 }

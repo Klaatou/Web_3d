@@ -2667,7 +2667,7 @@ if (C.presenceUrl && C.walk && C.chat) {
 {
   // 1.13.15 : fenetre « Voix » (WebRTC entre visiteurs, mode orateur) ; touche X : parler tant qu'elle est tenue
   const vb = document.getElementById('voiceBtn');
-  let vw = null, vTalkKey = false, vOpenMic = false, vInfoNow = null, vSig = '', vKinEl = null, vDraw = () => {}, djOpen = false;   // 1.15.34 : bloc DJ repliable dans Voix (live + projecteurs)
+  let vw = null, vTalkKey = false, vOpenMic = false, vInfoNow = null, vSig = '', vKinEl = null, vDraw = () => {}, djOpen = false; const lightOpen = new Set();   // 1.15.70 : groupes de projecteurs deplies (fenetres Voix et DJ)   // 1.15.34 : bloc DJ repliable dans Voix (live + projecteurs)
   // 1.14.32 : la cle du salon est retenue PAR SALON, au meme endroit que celle du journal des visites (glb2html_visits_SALON) : une cle saisie dans une des fenetres (Visites, Voix, DJ, Moderation) sert aux autres ;
   // l'ancien emplacement unique pour tous les salons (web3d.vkey) n'est plus lu et est efface a la prochaine saisie
   const vkSlot = 'glb2html_visits_' + String(C.room || '');
@@ -2711,7 +2711,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!vw || vw.w.hidden) return;
     const i = viewer.voiceInfo(), bd = vw.bd; vInfoNow = i;
     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;   // ne pas casser la saisie de la cle ni le curseur de volume ; une case cochee ne bloque pas le redessin (1.13.26 : le bouton Parler restait clair avec « Micro ouvert en continu »)
-    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
+    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
     if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
     vSig = sig;
     bd.textContent = '';
@@ -2786,12 +2786,27 @@ if (C.presenceUrl && C.walk && C.chat) {
     bd.append(el('h4', tr('page.vc.light.title')));
     const kin = vKin(); if (withKey) { if (document.activeElement !== kin) kin.value = vkGet(); bd.append(kin); }
     const key = () => { const v = kin.value.trim() || vkGet(); vkSet(v); return v; };
-    for (const z of zs) {
+    const send = (ids, op) => { if (!key() && !viewer.voiceInfo().djMe) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(ids, op, key())) toast(tr('page.vc.light.err.off')); };
+    const row = (z, box) => {
       const off = !!viewer.lightState(z.id);
       const r = el('div', '', 'vcRow'), lab = tr('page.vc.light.zone', z.label || z.id, tr(off ? 'page.vc.light.st.off' : 'page.vc.light.st.on'));
       r.append(Object.assign(el('span', lab), { title: lab }));   // 1.15.43 : texte puis bouton sur la meme ligne, bouton en fin de ligne
-      r.append(btn(tr(off ? 'page.vc.light.on' : 'page.vc.light.off'), () => { if (!key() && !viewer.voiceInfo().djMe) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(z.id, off ? 'on' : 'off', key())) toast(tr('page.vc.light.err.off')); }, tr(off ? 'page.vc.light.on' : 'page.vc.light.off')));   // 1.15.37 : 1 seul bouton bascule pour les projos
+      r.append(btn(tr(off ? 'page.vc.light.on' : 'page.vc.light.off'), () => send(z.id, off ? 'on' : 'off'), tr(off ? 'page.vc.light.on' : 'page.vc.light.off')));   // 1.15.37 : 1 seul bouton bascule pour les projos
+      box.append(r);
+    };
+    // 1.15.70 : groupes (cle group) : une ligne par groupe, dans l'ordre des zones : nom, allumes / total, un bouton pour tout le groupe (eteindre s'il en reste un allume, sinon allumer), triangle pour deplier ; les projecteurs sans groupe gardent leur ligne
+    const grps = new Map(); for (const z of zs) if (z.lgrp) { if (!grps.has(z.lgrp)) grps.set(z.lgrp, []); grps.get(z.lgrp).push(z); }
+    const done = new Set();
+    for (const z of zs) {
+      if (!z.lgrp) { row(z, bd); continue; }
+      if (done.has(z.lgrp)) continue; done.add(z.lgrp);
+      const g = z.lgrp, gz = grps.get(g), nOn = gz.filter(q => !viewer.lightState(q.id)).length, open = lightOpen.has(g);
+      const r = el('div', '', 'vcRow'), lab = tr('page.vc.light.grp', g, nOn, gz.length);
+      r.append(btn(open ? '\u25be' : '\u25b8', () => { if (open) lightOpen.delete(g); else lightOpen.add(g); vSig = ''; vDraw(); if (CTL.djDraw) CTL.djDraw(); }, tr('page.vc.light.grp.tip')));
+      r.append(Object.assign(el('span', lab), { title: lab }));
+      r.append(btn(tr(nOn ? 'page.vc.light.grp.off' : 'page.vc.light.grp.on'), () => send(gz.map(q => q.id), nOn ? 'off' : 'on'), tr(nOn ? 'page.vc.light.grp.off' : 'page.vc.light.grp.on')));
       bd.append(r);
+      if (open) { const box = el('div', ''); box.style.marginLeft = '1.2em'; for (const q of gz) row(q, box); bd.append(box); }
     }
   };
   // 1.15.36 : radios par le DJ, sans stream ni live : une ligne par zone radio (cast), couper / remettre pour tous ; meme cle de salon que le mode orateur ; la regie enverra les memes messages radiocut, avec ou sans playlist
@@ -2898,7 +2913,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      if (!djw || djw.w.hidden) return; if (!(viewer.voiceInfo().djMe || !!vkGet())) { djw.w.hidden = true; return; } // 1.15.39o : fenetre DJ seulement si DJ ou createur
      const i = viewer.voiceInfo(), bd = djw.bd;
      const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;
-     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), pr.map(p => [p.id, p.name, p.visible])]);
+     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), pr.map(p => [p.id, p.name, p.visible])]);
      if (sig === djSig && bd.firstChild) return;
      djSig = sig; bd.textContent = '';
      const djP = i.djId ? (i.djId === i.me ? null : pr.find(p => p.id === i.djId)) : null;

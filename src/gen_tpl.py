@@ -208,7 +208,7 @@ def audio_name(s):
 # et messages [code, id, a, b] ; zone_out : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zoneIn / zoneOut (core.js).
 # L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
 ZONE_KEYS = ("id", "label", "x", "y", "z", "yaw", "radius", "trigger", "showName", "private", "cone", "shape", "w", "h", "image", "video", "videoFolder", "tracks", "sound", "mesh",
-             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop")
+             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop", "group")
 ZONE_VIS = ("image", "video", "mesh", "model", "light")
 ZONE_ACT = ("link", "portal", "ha", "radio", "music")
 
@@ -267,7 +267,7 @@ def zone_in(z):
     sl = v == "image" and (not a or a == "link")   # 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
     ok = {"imageFolder": sl, "every": sl, "fade": sl, "shuffle": sl, "radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
           "scale": v == "model", "pitch": v == "model", "roll": v == "model", "solid": v == "model",
-          "color": v == "light", "intensity": v == "light", "range": v == "light", "angle": v == "light", "aim": v == "light", "sweep": v == "light", "speed": v == "light", "loop": v == "light",
+          "color": v == "light", "intensity": v == "light", "range": v == "light", "angle": v == "light", "aim": v == "light", "sweep": v == "light", "speed": v == "light", "loop": v == "light", "group": v == "light",
           "videoFolder": v == "video", "sound": v == "video", "tracks": v == "video" or a == "music" or sl, "frame": a == "link", "spawn": a == "portal", "confirm": a == "ha",
           "poster": sound, "posterLink": sound, "posterFrame": sound, "sync": a == "music" or v == "video", "live": a == "music", "actionRadius": v == "video" and a in ("portal", "ha"), "linkTitle": a == "link"}
     for k, good in ok.items():
@@ -348,6 +348,7 @@ def zone_in(z):
         o["lswp"] = z.get("sweep")   # 1.15.13 : balayage : points [x, y, z] que le point vise parcourt, vitesse (m/s), fin du trajet (aller-retour ou boucle)
         o["lspd"] = z.get("speed")
         o["lloop"] = z.get("loop")
+        o["lgrp"] = z.get("group")   # 1.15.70 : groupe de projecteurs (allumes / eteints ensemble par le DJ)
     if v == "image" and t != "image":   # 1.12.36 : tableau-portail, tableau-commande, tableau qui joue une radio ou une musique : l'image est dans pic
         o["pic"] = sstr(z.get("image"))
     for k in ("radius", "trigger", "showName", "cone", "shape", "w", "h"):
@@ -524,6 +525,8 @@ def zone_out(o):
                 r["speed"] = o["lspd"]
             if o.get("lloop") == "cycle":
                 r["loop"] = "cycle"
+        if o.get("lgrp"):   # 1.15.70 : groupe de projecteurs
+            r["group"] = o["lgrp"]
     elif t == "model" or o.get("mdl"):   # 1.12.39
         r["model"] = o.get("mdl") or ""
         if o.get("mscale") is not None and o.get("mscale") != 1:
@@ -685,6 +688,9 @@ def clean_zones(zones, profile, msgs=None):
                         d["lspd"] = ls
                     if z.get("lloop") == "cycle":
                         d["lloop"] = "cycle"
+            gp = _slug(z.get("lgrp")) if isinstance(z.get("lgrp"), str) else ""   # 1.15.70 : groupe : minuscules, chiffres, - et _, 40 caracteres ; ecrit seulement s'il est rempli, comme core.js
+            if gp:
+                d["lgrp"] = gp
         if (t == "url" or img or act == "url") and z.get("frame") is True:   # 1.12.3 : fenetre flottante (lien ouvert dans la page ; 1.12.34 : aussi pour le lien d'un tableau image) ; ecrit seulement s'il est vrai, comme core.js
             d["frame"] = True
         if img:   # lien facultatif d'un tableau (page ouverte au clic ou a E) : ecrit seulement s'il est rempli, comme core.js

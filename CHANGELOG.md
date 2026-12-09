@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 09/12/2026: 1.15.70 - spotlight groups (`group` key), turned on and off at once by the DJ
+- `light` zones: new `group` key (internal `lgrp`): lowercase letters, digits, `-` and `_`, 40 characters at most (like an identifier), written only when filled; a value that is not text is ignored. Mirror `zone_in` / `zone_out` / `clean_zones` (`src/gen_tpl.py`) and `zoneIn` / `zoneOut` / `cleanZone` (`src/core.js`); on a zone that is not a spotlight, `ignored` message.
+- Viewer: "Group" field in a spotlight's form.
+- Presence server: `{t:'light', zones:[...], op:'on'|'off', key?}` turns on or off up to 64 spotlights with one message (one message per spotlight would not work: the server keeps only one `light` every 0.2 s per visitor); duplicates and items that are not text ignored; `get` ignored with a list; a group that would go over 64 spotlights off is refused as a whole (`lighterr` `full`). The server sends back one `light` message per spotlight: an older page therefore follows a group too. **An older server ignores the list silently: `presence_server.py` must be redeployed on the VM.**
+- DJ and Voice windows: one line per group ("Group scene: 2 / 4 on"), one button for the whole group ("Turn all off" while a spotlight of the group is on, otherwise "Turn all on") and a triangle that unfolds the group's spotlights (folded by default); spotlights without a group keep their line.
+- Texts: `page.vc.light.grp`, `page.vc.light.grp.on`, `page.vc.light.grp.off`, `page.vc.light.grp.tip`, `viewer.zf.light.group`, in five languages (it, de, es written by me, not reviewed by a native speaker).
+- Tests: `tests/projecteurs_groupe.py` (new, server and page: 8 failures on the previous code, green after); `tests/zone_light.py` (mirror of `group`, viewer's Group field). Run here and green: `zone_light`, `dj_fenetre`, `regie_commandes`, `voix_cle_http`, `v42`, `i18n`, `smoke`, `presence_voice`, `presence_sync`, `live_page`, `zone_video_dj`; `audio_dj_page`: one failure in three runs (instability already noted, unrelated to spotlights).
+- Not tried: Windows, Edge. Documents (manual, `REFERENCE_JSON` § 11.4, DJ tutorial): at validation.
+
 ### 09/12/2026: 1.15.69 - rule 30: last "their" for a person
 - `CHANGELOG.fr.md` (English line of the presence server entry, `--creators` option): "the origins of their pages" becomes "the origins of his pages" (one creator), as in `CHANGELOG.md`.
 - Every "they / them / their / themselves" of the tree (outside `dist\`, libraries and archives) was read in context: none refers to a single person any more; the remaining ones mean things or several people (visitors, creators).

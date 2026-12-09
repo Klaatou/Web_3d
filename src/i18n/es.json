@@ -2378,6 +2378,10 @@
  "page.vc.light.err.key": "Clave de la sala rechazada",
  "page.vc.light.err.off": "Sin conexión con el servidor de presencia",
  "page.vc.light.err.rate": "Demasiados intentos de clave: espera un minuto",
+ "page.vc.light.grp": "Grupo {0}: {1} / {2} encendidos",
+ "page.vc.light.grp.off": "⏻ Apagar todos",
+ "page.vc.light.grp.on": "💡 Encender todos",
+ "page.vc.light.grp.tip": "Mostrar u ocultar los focos del grupo",
  "page.vc.light.off": "⏻ Apagar",
  "page.vc.light.on": "💡 Encender",
  "page.vc.light.st.off": "apagado",
@@ -2418,6 +2422,7 @@
  "viewer.zf.light.loop": "Fin del recorrido",
  "viewer.zf.light.loop.pingpong": "Ida y vuelta",
  "viewer.zf.light.loop.cycle": "Bucle (vuelta al primer punto)",
+ "viewer.zf.light.group": "Grupo (encendido y apagado de una vez por el DJ; minúsculas, cifras, - y _; vacío = ninguno)",
  "viewer.zf.light.note": "El cono amarillo es el haz, con la longitud del alcance: fuera del cono no se ilumina nada, aunque el punto de mira (rombo) esté más lejos. Se encienden como máximo cuatro focos: los más cercanos al visitante. Para que la luz se vea, baja la luz ambiente (ajuste ambient).",
  "viewer.row.ambient": "Iluminación base de la región (0 a 1) — --ambient"
 }
