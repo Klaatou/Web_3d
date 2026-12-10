@@ -7,7 +7,9 @@ quand le seul autre visiteur est l'ignore : un clic sur lui ne donnait qu'un mes
 2. clic sur le visiteur ignore : question « Tu ignores X. Ne plus l'ignorer ? » ; Non : toujours ignore ; Oui : retabli (liste du navigateur videe, message) ;
 3. fenetre « Visiteurs » : ligne de l'ignore avec un bouton Retablir (Message cache) ; un clic le retablit, le bouton disparait, Message revient ;
 4. serveur sans messages prives (--no-dm) : le clic sur un ignore pose quand meme la question et le retablit ; un clic sur un visiteur non ignore ne fait toujours rien ;
-5. aucune erreur de page.
+5. (1.15.109) reponses de /ignore et /unignore aussi dans le chat (ligne systeme), /unignore sans pseudo : mode d'emploi, message en haut visible 6 s ;
+6. (1.15.109) chat ouvert hors ligne : ligne « Chat indisponible : hors ligne » (avant : erreur de page, viewer.onChat n'a pas de lecteur) ;
+7. aucune erreur de page.
 Non teste ici : Windows, Edge, ecran tactile. Lancer : python tests/designorer.py (apres python build.py)
 """
 import asyncio, json, os, sys
@@ -33,6 +35,7 @@ async def vider_ws(ws):
 
 
 TOAST = "document.getElementById('toast').textContent"
+SYS = "[...document.querySelectorAll('#chatLog .sys')].map(e => e.textContent)"
 ASK = "(() => { const b = document.getElementById('mpAsk'); return b ? b.textContent : null; })()"
 IGN = "(() => { try { return JSON.parse(localStorage.getItem('web3d.ignore') || '[]').map(e => e[1]); } catch (e) { return null; } })()"
 CLIC = "(n) => { const p = window.__viewer.getPresence().peers.find(x => x.name === n); window.__pc({ id: p.id, name: p.name, k: p.k }); }"
@@ -40,12 +43,16 @@ LIGNE = "(n) => { const r = [...document.querySelectorAll('#whoWin .whoRow')].fi
 RETABLIR = "(n) => { const r = [...document.querySelectorAll('#whoWin .whoRow')].find(x => x.querySelector('span').textContent.startsWith(n)); r.querySelectorAll('button')[3].click(); }"
 
 
-async def ignorer(o, nom):
+async def commande(o, ligne):
     await o.ev("document.activeElement && document.activeElement.blur()")
     await o.pg.keyboard.press("Enter")
     await o.attendre("!document.getElementById('chatInput').hidden", 10)
-    await o.pg.keyboard.type("/ignore " + nom); await o.pg.keyboard.press("Enter"); await o.pg.wait_for_timeout(300)
+    await o.pg.keyboard.type(ligne); await o.pg.keyboard.press("Enter"); await o.pg.wait_for_timeout(300)
     await o.pg.keyboard.press("Escape"); await o.pg.wait_for_timeout(100)
+
+
+async def ignorer(o, nom):
+    await commande(o, "/ignore " + nom)
 
 
 def site_pour(nom, u, room):
@@ -69,6 +76,7 @@ async def main():
     u, un = f"ws://127.0.0.1:{porth}", f"ws://127.0.0.1:{portn}"
     srv, port = serveur(site_pour("a", u, "ign").parent)
     site_pour("b", un, "ignn")
+    site_pour("c", "ws://127.0.0.1:9", "ignh")   # rien n'ecoute : presence hors ligne
     DANA = "try { localStorage.setItem('glb2html_name', 'Dana'); } catch (e) {}"
     async with async_playwright() as p:
         kw = dict(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
@@ -88,6 +96,22 @@ async def main():
             print("--- aide (H)")
             aide = await o.ev("document.getElementById('helpBody').textContent")
             rapport(all(c in aide for c in ("/mp", "/ignore", "/unignore")), "l'aide donne /mp, /ignore et /unignore", aide[-300:])
+
+            print("--- reponses des commandes dans le chat (1.15.109)")
+            await commande(o, "/ignore Tom")
+            s = await o.ev(SYS)
+            rapport(any(x.startswith("Tom est ignoré") for x in s), "/ignore Tom : confirmation dans le chat", s[-3:])
+            await commande(o, "/unignore")
+            rapport((await o.ev(SYS))[-1] == "Usage : /unignore pseudo (ou tous)", "/unignore sans pseudo : mode d'emploi dans le chat", (await o.ev(SYS))[-1:])
+            await commande(o, "/unignore Tom")
+            rapport((await o.ev(SYS))[-1] == "Tom n'est plus ignoré" and await o.ev(IGN) == [], "/unignore Tom : confirmation dans le chat", (await o.ev(SYS))[-1:])
+            rapport(await o.ev(TOAST) == "Tom n'est plus ignoré" and not await o.ev("document.getElementById('toast').hidden"), "et toujours le message en haut")
+            await o.pg.wait_for_timeout(5000)
+            rapport(not await o.ev("document.getElementById('toast').hidden"), "message en haut encore visible apres 5 s")
+            await o.pg.wait_for_timeout(1500)
+            rapport(await o.ev("document.getElementById('toast').hidden"), "message en haut cache apres 6 s")
+            await commande(o, "/unignore Zoe")
+            rapport((await o.ev(SYS))[-1] == "Aucun visiteur nommé « Zoe » en ligne", "/unignore d'un inconnu : reponse dans le chat", (await o.ev(SYS))[-1:])
 
             print("--- clic sur le visiteur ignore (le seul autre visiteur)")
             await ignorer(o, "Tom")
@@ -141,6 +165,17 @@ async def main():
                 await n.ev("document.querySelectorAll('#mpAsk button')[0].click()"); await n.pg.wait_for_timeout(200)
             rapport(await n.ev(IGN) == [], "Oui : Tim n'est plus ignore", await n.ev(IGN))
             rapport(not n.errs, "aucune erreur de page (sans messages prives)", n.errs)
+            await n.ctx.close()
+
+            print("--- chat ouvert hors ligne (1.15.109)")
+            h = await Onglet(br).ouvrir(f"http://127.0.0.1:{port}/c/index.html?region=Ign#spawn=default", init=STUB + DANA)
+            await h.attendre("window.__viewer.walking", 40)
+            await h.pg.wait_for_timeout(500)
+            rapport(await h.ev("window.__viewer.getPresence().state") != "online", "presence hors ligne", await h.ev("window.__viewer.getPresence().state"))
+            await h.ev("document.activeElement && document.activeElement.blur()")
+            await h.pg.keyboard.press("Enter"); await h.pg.wait_for_timeout(300)
+            rapport("Chat indisponible : hors ligne" in await h.ev(SYS), "Entree hors ligne : ligne « Chat indisponible : hors ligne »", await h.ev(SYS))
+            rapport(not h.errs, "aucune erreur de page (hors ligne)", h.errs)
         finally:
             for x in taches:
                 x.cancel()

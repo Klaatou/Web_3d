@@ -2424,6 +2424,7 @@
   "page.mp.unknown": "No visitor named “{0}” online",
   "page.mp.usage": "Usage: /mp name message",
   "page.mp.usage.ignore": "Usage: /ignore name",
+  "page.mp.usage.unignore": "Usage: /unignore name (or all)",
   "page.mp.err.off": "Private messages are disabled on this server",
   "page.mp.err.rate": "Too many messages: wait a moment",
   "page.mp.err.gone": "{0} is no longer here",

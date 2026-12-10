@@ -498,7 +498,7 @@ let arrive = async () => {
   setTimeout(() => fade.classList.remove('on'), 150);
 };
 const toastEl = document.getElementById('toast'); let toastT = 0;
-const toast = t => { toastEl.textContent = t; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, 4000); };
+const toast = t => { toastEl.textContent = t; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, 6000); };   // 1.15.109 : 6 s (4 s avant)
 // v35 : copie dans le presse-papiers qui marche aussi en http (contexte non sécurisé : navigator.clipboard absent) ; rend true si la copie a réussi
 async function copyText(text, field) {
   try { if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
@@ -2398,7 +2398,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   };
   openChat = () => {
     if (!viewer.walking || !inp.hidden) return false;
-    if (viewer.getPresence().state !== 'online') { viewer.onChat({ system: true, text: tr('page.chat.offline.sys') }); return false; }
+    if (viewer.getPresence().state !== 'online') { chatAdd({ system: true, text: tr('page.chat.offline.sys') }); return false; }
     folded = false; try { localStorage.setItem(FOLD_KEY, '0'); } catch (e) {}
     chat.hidden = false; inp.hidden = false; viewer.releaseKeys(); inp.focus(); resetUnread(); render(); return true;   // 1.11.1 : le bloc est montré avant focus() (replié, le champ caché ne prend pas le focus)
   };
@@ -2418,7 +2418,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   const blinkEls = new Set();
   viewer.onBlink = v => { for (const e of blinkEls) e.style.visibility = v ? '' : 'hidden'; };
   viewer.onBlinkEnd = () => { for (const e of blinkEls) e.style.visibility = ''; blinkEls.clear(); };
-  viewer.onChat = m => {
+  const chatAdd = m => {   // 1.15.109 : nommee pour les lignes systeme de la page (viewer.onChat n'a pas de lecteur : viewer.onChat(...) levait une erreur)
     let el;
     if (m.system) { el = stampEl(document.createElement('div')); el.className = 'sys'; el.textContent = m.text; }
     else {
@@ -2434,6 +2434,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!m.history && folded) { folded = false; try { localStorage.setItem(FOLD_KEY, '0'); } catch (e) {} }   // 1.11.1 : un message, une arrivée ou un départ déplie le bloc (l'historique rejoué à l'arrivée, non)
     render();
   };
+  viewer.onChat = chatAdd;
   // enregistrement du chat : fichier texte UTF-8 (avec BOM, lisible dans le Bloc-notes), heure locale, nom, texte ; tout reste dans le navigateur
   const p2 = n => String(n).padStart(2, '0');
   const fmtDate = d => p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
@@ -2522,7 +2523,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   try { const o = JSON.parse(localStorage.getItem(IGN_KEY) || '[]'); if (Array.isArray(o)) for (const e of o) if (Array.isArray(e) && typeof e[0] === 'string' && e[0]) ign.set(e[0].slice(0, 24), String(e[1] || '?').slice(0, 60)); } catch (e) {}
   const ignSave = () => { try { localStorage.setItem(IGN_KEY, JSON.stringify([...ign])); } catch (e) {} viewer.setIgnored([...ign.keys()]); mpRefresh(); };
   viewer.setIgnored([...ign.keys()]);
-  const mpUnignore = k => { if (!k || !ign.has(k)) return; const n = ign.get(k); ign.delete(k); ignSave(); toast(tr('page.mp.unignored', n)); };   // 1.15.108 : ne plus ignorer (panneau Ignores, clic sur le visiteur, fenetre Visiteurs, /unignore)
+  const mpUnignore = (k, say = toast) => { if (!k || !ign.has(k)) return; const n = ign.get(k); ign.delete(k); ignSave(); say(tr('page.mp.unignored', n)); };   // 1.15.108 : ne plus ignorer (panneau Ignores, clic sur le visiteur, fenetre Visiteurs, /unignore)
   const MP = new Map(), mpOrder = [];
   let mpZ = 26, mpN = 0;
   const peersNow = () => viewer.getPresence().peers;
@@ -2574,9 +2575,9 @@ if (C.presenceUrl && C.walk && C.chat) {
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast(trn('page.mp.saved', c.lines.length, c.name));
   };
-  const mpIgnore = c => {
-    if (!c.k) { toast(tr('page.mp.noignore')); return; }
-    ign.set(c.k, c.name); ignSave(); c.win.hidden = true; toast(tr('page.mp.ignored', c.name));   // le texte deja echange reste dans la page
+  const mpIgnore = (c, say = toast) => {
+    if (!c.k) { say(tr('page.mp.noignore')); return; }
+    ign.set(c.k, c.name); ignSave(); c.win.hidden = true; say(tr('page.mp.ignored', c.name));   // le texte deja echange reste dans la page
   };
   const mpSend = (c, text) => {
     if (c.k && ign.has(c.k)) { toast(tr('page.mp.ignoring', c.name)); return false; }
@@ -2670,18 +2671,20 @@ if (C.presenceUrl && C.walk && C.chat) {
     const m = /^\/(mp|pm|dm|ignore|ignorer|unignore)(?:\s+(.*))?$/i.exec(v);
     if (!m) { viewer.sendChat(v); return; }
     const cmd = m[1].toLowerCase(), arg = (m[2] || '').trim();
+    const say = t => { toast(t); chatAdd({ system: true, text: t }); };   // 1.15.109 : la reponse d'une commande s'ecrit aussi dans le chat, la ou le visiteur regarde (avant : seulement le message en haut de l'ecran)
     if (cmd === 'unignore') {
       const low = arg.replace(/^@/, '').toLowerCase();
-      if (/^(all|tous)$/.test(low)) { ign.clear(); ignSave(); toast(tr('page.mp.unignored.all')); return; }
+      if (!low) { say(tr('page.mp.usage.unignore')); return; }
+      if (/^(all|tous)$/.test(low)) { ign.clear(); ignSave(); say(tr('page.mp.unignored.all')); return; }
       const e = [...ign].find(x => x[1].toLowerCase() === low);
-      if (!e) { toast(tr('page.mp.unknown', arg)); return; }
-      mpUnignore(e[0]); return;
+      if (!e) { say(tr('page.mp.unknown', arg)); return; }
+      mpUnignore(e[0], say); return;
     }
-    if (!arg) { toast(tr(cmd.startsWith('ignor') ? 'page.mp.usage.ignore' : 'page.mp.usage')); return; }
+    if (!arg) { say(tr(cmd.startsWith('ignor') ? 'page.mp.usage.ignore' : 'page.mp.usage')); return; }
     const r = nameMatch(arg);
-    if (!r) { toast(tr('page.mp.unknown', arg.replace(/^@/, '').split(/\s+/)[0])); return; }
-    if (cmd.startsWith('ignor')) { mpIgnore(mpGet(r.p.k || '', r.p.name, r.p.id)); return; }
-    if (!viewer.dmOK) { toast(tr('page.mp.off')); return; }
+    if (!r) { say(tr('page.mp.unknown', arg.replace(/^@/, '').split(/\s+/)[0])); return; }
+    if (cmd.startsWith('ignor')) { mpIgnore(mpGet(r.p.k || '', r.p.name, r.p.id), say); return; }
+    if (!viewer.dmOK) { say(tr('page.mp.off')); return; }
     const c = mpGet(r.p.k || '', r.p.name, r.p.id);
     if (r.text) { if (mpSend(c, r.text) && c.win.hidden) mpShow(c, false); } else mpShow(c, true);
   };

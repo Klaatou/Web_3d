@@ -1314,6 +1314,7 @@
  "page.mp.unknown": "Nessun visitatore di nome “{0}” online",
  "page.mp.usage": "Uso: /mp nome messaggio",
  "page.mp.usage.ignore": "Uso: /ignore nome",
+ "page.mp.usage.unignore": "Uso: /unignore nome (o all)",
  "page.mp.err.off": "I messaggi privati sono disattivati su questo server",
  "page.mp.err.rate": "Troppi messaggi: attendi un momento",
  "page.mp.err.gone": "{0} non è più qui",
