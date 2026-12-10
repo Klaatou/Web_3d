@@ -65,6 +65,7 @@
  "zoneInfoDist": 150.0,
  "modelLazy": 150.0,
  "ambient": 1.0,
+ "oarLight": 1.0,
  "compass": true,
  "night": false,
  "pulse": true,

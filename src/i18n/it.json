@@ -2472,6 +2472,7 @@
  "page.vc.radio.title": "Radio (DJ)",
  "page.vc.radio.zone": "{0}: radio {1}",
  "py.glb2html.ambient_help": "livello dell'illuminazione di base della regione (da 0 a 1, predefinito 1 = come prima); sotto 1: regione più scura, i proiettori (zone light) risaltano",
+ "py.glb2html.oar_light_help": "intensità delle luci riprese dall'OAR (NOM.lights.json), da 0 a 3 (predefinito 1 = come nell'OAR); valore iniziale del cursore Luci OpenSim nelle Impostazioni, che il visitatore può cambiare",
  "py.oar2glb.sculpt_v_0_mesh_es": "[sculpt] {0} mesh sculpt: coordinata v invertita nel riferimento della loro texture (convoar la scrive al contrario; alberi, palme ed erba ora dritti)",
  "py.oar2glb.sculpt_v_ignore_0_1": "[sculpt] mesh {0} lasciata invariata: {1}",
  "py.oar2glb.sculpt_v_partage_0": "[sculpt] mesh {0} condivisa con un prim non sculpt: lasciata invariata",
@@ -2497,5 +2498,6 @@
  "viewer.zf.light.loop.cycle": "Ciclo (ritorno al primo punto)",
  "viewer.zf.light.group": "Gruppo (acceso e spento in una volta dal DJ; minuscole, cifre, - e _; vuoto = nessuno)",
  "viewer.zf.light.note": "Il cono giallo è il fascio, lungo quanto la portata: fuori dal cono non viene illuminato nulla, anche se il punto mirato (rombo) è più lontano. Si accendono al massimo quattro proiettori: i più vicini al visitatore. Perché la luce si veda, abbassa la luce ambiente (impostazione ambient).",
+ "viewer.row.oarlight": "Luci OpenSim: intensità iniziale (da 0 a 3) — --oar-light",
  "viewer.row.ambient": "Illuminazione di base della regione (da 0 a 1) — --ambient"
 }

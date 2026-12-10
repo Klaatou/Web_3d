@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.104 - clé `oarLight` de `NOM.config.json` (`--oar-light`) : force de départ des lumières de l'OAR
+- Demande de Klaatou : le créateur règle la force des lumières de l'OAR que le curseur « Lumières OpenSim » de Réglages (1.15.99) montre au départ.
+- `src/gen_tpl.py` : `OAR_LIGHT` (1 par défaut), option `--oar-light K` (de 0 à 3, bornée), clé `oarLight` de `NOM.config.json`, relue et gardée par `--update` (même chemin que `ambient`).
+- `src/template.html` : le curseur part de la clé (`oarLight` × 100 %) au lieu de 100 % ; « Valeurs d'origine » y revient ; le choix du visiteur, retenu par salon, reste prioritaire. `src/core.js` n'est pas touché (il lisait déjà `cfg.oarLight`, borné de 0 à 3).
+- `src/viewer_tpl.html` : ligne « Lumières OpenSim : force de départ (0 à 3) » (section Promenade, sous l'éclairage de base), ligne de commande `--oar-light`, constante `OAR_LIGHT` du `glb2html.py` exporté, clé gardée dans la config exportée.
+- `src/i18n/*.json` : `py.glb2html.oar_light_help` et `viewer.row.oarlight` en fr, en, it, de, es.
+- `docs/samples/region.config.sample.json` : clé `oarLight` (test `samples`).
+- `tests/lumieres_page.py` : section 4 ter (clé écrite et bornée, curseur à 50 %, intensité moitié dès l'ouverture, Valeurs d'origine, option dans l'aide et dans le viewer). Non essayé : Windows, Edge, région en tuiles.
+- **Reste à mettre à jour** : manuel § 5.26 et § 6, `REFERENCE_JSON.md` § 11.3 (clé `oarLight`), historiques ; après le patch : `python build.py` (refait aussi `docs/REFERENCE_OPTIONS.md`).
+
 ### 10/12/2026 : 1.15.103 - documents : dosage des lumières de l'OAR, objets fullbright sans lumière, case « Lumières »
 - Les documents ne parlaient pas encore des lots 1.15.99 à 1.15.101 (code et CHANGELOG seulement) et citaient la case « Projecteurs » du cartouche Qualité, devenue « Lumières ».
 - `MANUEL.md` / `MANUAL.md` : § 3.4 (clé `bright`, fichier écrit sans lumière), § 5.20 (ligne « Lumières OpenSim (N) » : lumières et objets fullbright), § 5.25 (case Lumières), § 5.26 (titre, curseur « Lumières OpenSim », objets fullbright qui brillent, case Lumières et `@os`), § 7.45 (case Lumières), annexe (ajouts 1.15.85 à 1.15.101).

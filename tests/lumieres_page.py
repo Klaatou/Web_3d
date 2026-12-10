@@ -18,6 +18,8 @@ Verifie :
 7.  tools/regie.py : " light @os off|on " sans --zones (--dry-run, puis vu par la page de B).
 1.15.100 : objets fullbright sans lumiere (cle bright) : dessines sans eclairage ; fichier sans lumiere mais avec eclat.
 1.15.101 : ils s'eteignent avec la case Lumieres (spots) et avec @os ; case Lumieres presente pour un fichier qui n'a que des objets fullbright.
+1.15.104 : cle oarLight de NOM.config.json (--oar-light, bornee de 0 a 3) : depart du curseur (0.5 : 50 %, intensite moitie), Valeurs d'origine y revient ;
+    option --oar-light dans l'aide et dans le viewer (ligne, ligne de commande, constante OAR_LIGHT du script exporte).
 Non teste : Windows, Edge, vraie carte graphique, region en tuiles, rendu a l'oeil. Lancer : python tests/lumieres_page.py (apres python build.py)
 """
 import asyncio, hashlib, json, math, os, struct, subprocess, sys, functools, http.server, threading
@@ -155,6 +157,8 @@ async def main():
     page(site, "rot", pport, "--rotate", "90")
     page(site, "vide", pport, lumieres=False)
     page(site, "eclat", pport, contenu=ECLAT)
+    page(site, "dose", pport, "--oar-light", "0.5")   # 1.15.104 : force de depart des lumieres de l'OAR
+    page(site, "fort", pport, "--oar-light", "9", lumieres=False)   # bornee a 3
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(site)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     web = srv.server_address[1]
@@ -249,6 +253,28 @@ async def main():
             await A.ev(DOSE + "(100)")
             await A.pg.wait_for_function(ALLUME + " && window.__v.oarLightInfo().some(l => Math.abs(l.intensity - 30) < 1e-6)", timeout=5000)
             rapport(True, "100 % : intensites d'origine")
+            print("--- 4 ter. 1.15.104 : cle oarLight de NOM.config.json (--oar-light)")
+            cd = json.loads((site / "dose.config.json").read_text(encoding="utf-8"))
+            cf = json.loads((site / "fort.config.json").read_text(encoding="utf-8"))
+            cr = json.loads((site / "reg.config.json").read_text(encoding="utf-8"))
+            rapport(cd.get("oarLight") == 0.5 and cf.get("oarLight") == 3.0 and cr.get("oarLight") == 1.0, "config : oarLight 0.5, 9 borne a 3, 1 par defaut", (cd.get("oarLight"), cf.get("oarLight"), cr.get("oarLight")))
+            D = await ouvrir(br, U("dose"), (0, 15, 0))
+            await D.pg.wait_for_function("window.__v.oarLightCount() === 6 && window.__v.oarLightInfo().some(l => Math.abs(l.intensity - 15) < 1e-6)", timeout=20000)
+            rapport(True, "oarLight 0.5 : L0 a 15 (moitie de 30) des l'ouverture")
+            LIGNE = "(() => { document.getElementById('optsBtn').click(); const r = document.getElementById('visOarLight'), t = r.parentNode.textContent; document.getElementById('optsBtn').click(); return [Number(r.value), t]; })()"
+            v, t = await D.ev(LIGNE)
+            rapport(v == 50 and "50 %" in t, "curseur a 50 % au depart", (v, t))
+            await D.ev(DOSE + "(100)")
+            await D.pg.wait_for_function("window.__v.oarLightInfo().some(l => Math.abs(l.intensity - 30) < 1e-6)", timeout=5000)
+            rapport(True, "le visiteur monte a 100 % : L0 a 30")
+            await D.ev("[...document.querySelectorAll('#optsPanel button')].find(b => /origine/.test(b.textContent)).click()")
+            await D.pg.wait_for_function("window.__v.oarLightInfo().some(l => Math.abs(l.intensity - 15) < 1e-6)", timeout=5000)
+            v, t = await D.ev(LIGNE)
+            rapport(v == 50, "Valeurs d'origine : retour a 50 % (valeur du createur)", (v, t))
+            await D.ctx.close()
+            aide = run(DIST / "glb2html.py", "--help").stdout
+            vw = (DIST / "glb-viewer.html").read_text(encoding="utf-8")
+            rapport("--oar-light" in aide and "'oarLight'" in vw and "--oar-light" in vw and "OAR_LIGHT = " in vw, "--oar-light dans l'aide ; viewer : ligne, ligne de commande, constante OAR_LIGHT")
             print("--- 5. fenetre DJ")
             await A.ev("window.__v.walkStop(); window.__v.walkStart({ pos: [0, 15, 6], yaw: 0 })")
             B = await ouvrir(br, U("reg"))

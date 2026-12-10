@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.104 - `oarLight` key of `NOM.config.json` (`--oar-light`): starting strength of the OAR's lights
+- Request from Klaatou: the creator sets the strength of the OAR's lights that the "OpenSim lights" slider in Settings (1.15.99) shows at the start.
+- `src/gen_tpl.py`: `OAR_LIGHT` (1 by default), option `--oar-light K` (from 0 to 3, clamped), `oarLight` key of `NOM.config.json`, read back and kept by `--update` (same path as `ambient`).
+- `src/template.html`: the slider starts from the key (`oarLight` × 100 %) instead of 100 %; "Default values" goes back to it; the visitor's choice, remembered per room, still wins. `src/core.js` is not touched (it already read `cfg.oarLight`, clamped from 0 to 3).
+- `src/viewer_tpl.html`: line "OpenSim lights: starting strength (0 to 3)" (Walk section, under the base lighting), `--oar-light` command line, `OAR_LIGHT` constant of the exported `glb2html.py`, key kept in the exported config.
+- `src/i18n/*.json`: `py.glb2html.oar_light_help` and `viewer.row.oarlight` in fr, en, it, de, es.
+- `docs/samples/region.config.sample.json`: `oarLight` key (`samples` test).
+- `tests/lumieres_page.py`: section 4 ter (key written and clamped, slider at 50 %, half intensity from the start, Default values, option in the help and in the viewer). Not tried: Windows, Edge, tiled region.
+- **Still to update**: manual § 5.26 and § 6, `REFERENCE_JSON.md` § 11.3 (`oarLight` key), history; after the patch: `python build.py` (which also rebuilds `docs/REFERENCE_OPTIONS.md`).
+
 ### 10/12/2026: 1.15.103 - documents: strength of the OAR's lights, fullbright objects without a light, "Lights" box
 - The documents did not yet describe batches 1.15.99 to 1.15.101 (code and CHANGELOG only) and quoted the "Spotlights" box of the Quality box, now "Lights".
 - `MANUEL.md` / `MANUAL.md`: § 3.4 (`bright` key, file written without a light), § 5.20 ("OpenSim lights (N)" line: lights and fullbright objects), § 5.25 (Lights box), § 5.26 (title, "OpenSim lights" slider, fullbright objects that glow, Lights box and `@os`), § 7.45 (Lights box), appendix (additions 1.15.85 to 1.15.101).

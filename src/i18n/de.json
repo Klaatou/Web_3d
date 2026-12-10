@@ -2472,6 +2472,7 @@
  "page.vc.radio.title": "Radios (DJ)",
  "page.vc.radio.zone": "{0}: Radio {1}",
  "py.glb2html.ambient_help": "Pegel der Grundbeleuchtung der Region (0 bis 1, Standard 1 = wie bisher); unter 1: Region dunkler, die Scheinwerfer (light-Zonen) treten hervor",
+ "py.glb2html.oar_light_help": "Stärke der aus dem OAR übernommenen Lichter (NOM.lights.json), von 0 bis 3 (Standard 1 = wie im OAR); Startwert des Schiebereglers OpenSim-Lichter in den Einstellungen, den der Besucher ändern kann",
  "py.oar2glb.sculpt_v_0_mesh_es": "[Sculpts] {0} Sculpt-Mesh(es): v-Koordinate im Bezugssystem ihrer Textur gespiegelt (convoar schreibt sie verkehrt herum; Bäume, Palmwedel und Gras stehen jetzt richtig)",
  "py.oar2glb.sculpt_v_ignore_0_1": "[Sculpts] Mesh {0} unverändert gelassen: {1}",
  "py.oar2glb.sculpt_v_partage_0": "[Sculpts] Mesh {0} mit einem Nicht-Sculpt-Prim geteilt: unverändert gelassen",
@@ -2497,5 +2498,6 @@
  "viewer.zf.light.loop.cycle": "Schleife (zurück zum ersten Punkt)",
  "viewer.zf.light.group": "Gruppe (vom DJ auf einmal ein- und ausgeschaltet; Kleinbuchstaben, Ziffern, - und _; leer = keine)",
  "viewer.zf.light.note": "Der gelbe Kegel ist der Strahl, so lang wie die Reichweite: außerhalb des Kegels wird nichts beleuchtet, auch wenn der Zielpunkt (Raute) weiter entfernt ist. Es leuchten höchstens vier Scheinwerfer: die dem Besucher am nächsten. Damit das Licht zu sehen ist, verringere das Umgebungslicht (Einstellung ambient).",
+ "viewer.row.oarlight": "OpenSim-Lichter: Anfangsstärke (0 bis 3) — --oar-light",
  "viewer.row.ambient": "Grundbeleuchtung der Region (0 bis 1) — --ambient"
 }

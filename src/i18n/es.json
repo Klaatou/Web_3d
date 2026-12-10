@@ -2472,6 +2472,7 @@
  "page.vc.radio.title": "Radios (DJ)",
  "page.vc.radio.zone": "{0}: radio {1}",
  "py.glb2html.ambient_help": "nivel de la iluminación base de la región (0 a 1, por defecto 1 = como antes); por debajo de 1: región más oscura, los focos (zonas light) destacan",
+ "py.glb2html.oar_light_help": "intensidad de las luces tomadas del OAR (NOM.lights.json), de 0 a 3 (por defecto 1 = como en el OAR); valor inicial del control Luces de OpenSim de Ajustes, que el visitante puede cambiar",
  "py.oar2glb.sculpt_v_0_mesh_es": "[sculpts] {0} malla(s) sculpt: coordenada v invertida en el sistema de su textura (convoar la escribe al revés; árboles, palmas y hierbas ahora derechos)",
  "py.oar2glb.sculpt_v_ignore_0_1": "[sculpts] malla {0} dejada tal cual: {1}",
  "py.oar2glb.sculpt_v_partage_0": "[sculpts] malla {0} compartida con un prim no sculpt: dejada tal cual",
@@ -2497,5 +2498,6 @@
  "viewer.zf.light.loop.cycle": "Bucle (vuelta al primer punto)",
  "viewer.zf.light.group": "Grupo (encendido y apagado de una vez por el DJ; minúsculas, cifras, - y _; vacío = ninguno)",
  "viewer.zf.light.note": "El cono amarillo es el haz, con la longitud del alcance: fuera del cono no se ilumina nada, aunque el punto de mira (rombo) esté más lejos. Se encienden como máximo cuatro focos: los más cercanos al visitante. Para que la luz se vea, baja la luz ambiente (ajuste ambient).",
+ "viewer.row.oarlight": "Luces de OpenSim: intensidad inicial (de 0 a 3) — --oar-light",
  "viewer.row.ambient": "Iluminación base de la región (0 a 1) — --ambient"
 }
