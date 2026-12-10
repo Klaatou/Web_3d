@@ -174,6 +174,15 @@ with tempfile.TemporaryDirectory() as tmp:
             and pj["projector"].get("focus") == 3.0 and pj["projector"].get("ambiance") == 0.25 and pj["projector"].get("texture") == TEX,
             "lights.json : projecteur (position d'un enfant, axe -Z OpenSim (0, 1, 0) -> glTF (0, 0, -1))", pj)
     rapport(L.get("Veilleuse", {}).get("invisible") is True, "lights.json : prim invisible signalée")
+
+    # --- 1.15.88 : faces fullbright ou glow (clé faces de X.lights.json)
+    sign = "V0jezPYpRhyaNqNaIh/iHwAAAAAAH7u7uwAAAACAPwAAAIA/AAAAAAAAAAAAACAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="   # pavé d'un panneau réel : fullbright par défaut, retiré aux faces 0 à 4
+    rapport(T.te_faces_lumineuses(sign) == [5, 6, 7, 8], "TextureEntry : fullbright par défaut, surchargé à 0 pour les faces 0 à 4 -> faces 5 à 8", T.te_faces_lumineuses(sign))
+    z = b"\0"
+    glow = base64.b64encode(bytes(16) + z + bytes(4) + z + bytes(4) + z + bytes(4) + z + bytes(2) + z + bytes(2) + z + bytes(2) + z + b"\0" + z + b"\0" + z + b"\0" + bytes([0x04, 0x80]) + z).decode()
+    rapport(T.te_faces_lumineuses(glow) == [2], "TextureEntry : glow sur la seule face 2", T.te_faces_lumineuses(glow))
+    rapport(T.te_faces_lumineuses(te_invisible()) is None and T.te_faces_lumineuses("!!") is None, "TextureEntry sans section matériau, ou illisible : None")
+    rapport("faces" not in la and "faces" not in L.get("Veilleuse", {}), "lights.json : pas de clé faces quand les faces ne se lisent pas (pas de TextureEntry, ou incomplet)", (la, L.get("Veilleuse")))
     rapport(T.lumieres_json(T.oar_scan(oar2), (256, 256), 600) is None, "lights.json : OAR sans lumière -> rien")
     loin = tmp / "Loin.oar"
     make_oar(loin, [("loin", [(U(), "Lointaine", [400, 20, 30], [0, 0, 0], I4, lum_xml("true"))]), GRP[0]])

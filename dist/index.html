@@ -590,7 +590,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.15.87 (10/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.87 (10/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.15.88 (10/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.88 (10/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -1116,7 +1116,7 @@ function createViewer(container, cfg0, loader) {
       if (!g || !m || Array.isArray(m) || !g.attributes.position) { st.skipped.other++; return; }
       if (m.transparent) { st.skipped.transparent++; return; }
       if (CARRY.node) { let c = false; for (let q = o; q; q = q.parent) if (q === CARRY.node) { c = true; break; } if (c) { st.skipped.other++; return; } }   // l'objet porte ne se fusionne pas
-      if (linked.has(o)) { st.skipped.linked++; return; }
+      if (linked.has(o) || o.userData.oarGlow) { st.skipped.linked++; return; }   // 1.15.88 : objet source d'une lumiere de l'OAR (il brille quand elle est allumee)
       if (tokens.length) for (let q = o; q; q = q.parent) if (nameHas(q.name, tokens)) { st.skipped.ignored++; return; }
       if (g.attributes.tangent || (g.morphAttributes && Object.keys(g.morphAttributes).length) || (o.userData && (o.userData.zone || o.userData.ref))) { st.skipped.other++; return; }
       const names = Object.keys(g.attributes).sort();
@@ -1221,6 +1221,7 @@ function createViewer(container, cfg0, loader) {
     modelShiftY = root.position.y;
     root.updateMatrixWorld(true);
     root.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+    oarGlowBind(false);   // 1.15.88 : objets sources des lumieres de l'OAR, AVANT la fusion (ils n'y entrent pas)
     mergeApply();   // APRES le recentrage : les meshes fusionnes (origine 0,0,0) fausseraient la moyenne des origines
     scene.add(root);
     if (sea) sea.position.y = seaYNow();
@@ -4239,15 +4240,74 @@ function createViewer(container, cfg0, loader) {
       if (!e || !Array.isArray(e.position) || e.position.length !== 3 || !e.position.every(num)) continue;
       const it = num(e.intensity) ? Math.min(1, Math.max(0, e.intensity)) : 1; if (it <= 0) continue;
       const c = Array.isArray(e.color) && e.color.length === 3 && e.color.every(num) ? e.color.map(v => Math.min(1, Math.max(0, v))) : [1, 1, 1];
-      out.push({ p: e.position.slice(), c, it, rd: num(e.radius) ? Math.min(20, Math.max(0.1, e.radius)) : 10, fo: num(e.falloff) ? Math.min(2, Math.max(0, e.falloff)) : 2 });
+      out.push({ name: typeof e.name === 'string' ? e.name : '', fa: Array.isArray(e.faces) ? e.faces.filter(n => Number.isInteger(n) && n >= 0 && n < 32) : null, p: e.position.slice(), c, it, rd: num(e.radius) ? Math.min(20, Math.max(0.1, e.radius)) : 10, fo: num(e.falloff) ? Math.min(2, Math.max(0, e.falloff)) : 2 });
     }
     for (const q of oarPool) { scene.remove(q.l); q.l.dispose(); }
     oarPool.length = 0; oarLights = out;
     for (let i = 0; i < Math.min(OAR_MAX, out.length); i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); scene.add(l); oarPool.push({ l, sig: null }); }
     lightLast = 0; dirty = true;
+    oarGlowBind();   // 1.15.88 : le fichier peut arriver apres le modele
     return out.length;
   }
+  // 1.15.88 : l'objet qui porte chaque lumiere de l'OAR brille (emissive = couleur de la lumiere) tant qu'elle est allumee, comme le fullbright / glow que les scripts d'OpenSim
+  // basculent avec la lumiere ; convoar ne garde pas l'UUID dans le GLB : objet retrouve par son nom (userData.name, nom d'origine du noeud) ET sa position dans le repere du GLB brut
+  // (a OAR_GLOW_TOL pres ; les positions de NOM.lights.json sont arrondies au millimetre) ; faces de la prim seulement (pas les prims enfants d'un ensemble lie) ; matiere clonee
+  // (une matiere partagee ferait briller d'autres objets) ; hors fusion (mergeBuild) ; region en tuiles : rien (objets charges par morceaux).
+  const OAR_GLOW_TOL = 0.01, oarGlow = [];
+  let oarGlowSig = null;
+  function oarGlowBind(remerge = true) {
+    for (const e of oarGlow) e.m.emissive.copy(e.e0), e.m.emissiveIntensity = e.i0;
+    oarGlow.length = 0; oarGlowSig = null;
+    if (!model || TL.on || !oarLights.length) return;
+    const redo = remerge && MERGE.on;
+    if (redo) mergeUndo();
+    model.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3(), byName = new Map();
+    model.traverse(o => { const n = o.userData && o.userData.name; if (typeof n === 'string' && n) { if (!byName.has(n)) byName.set(n, []); byName.get(n).push(o); } });
+    oarLights.forEach((l, i) => {
+      let best = null, bd = OAR_GLOW_TOL;
+      for (const o of byName.get(l.name) || []) { o.getWorldPosition(wp).applyMatrix4(inv); const d = Math.hypot(wp.x - l.p[0], wp.y - l.p[1], wp.z - l.p[2]); if (d <= bd) { bd = d; best = o; } }
+      if (!best) return;
+      const all = [];
+      if (best.isMesh) all.push(best);
+      for (const c of best.children) if (c.isMesh && !(c.userData && c.userData.name)) all.push(c);   // primitives du meme noeud (GLTFLoader, dans l'ordre des faces de la prim), pas les prims enfants
+      // faces qui brillent : celles que NOM.lights.json donne (fullbright ou glow dans l'OAR, oar2glb 1.15.88 : face n = n-ieme primitive, verifie sur la region airport) ;
+      // fichier plus ancien (sans faces) : la seule face tournee vers le bas (dessous d'un pave, d'une tete de lampadaire), ou l'objet entier s'il n'a qu'une face
+      let ms = all;
+      if (l.fa) ms = l.fa.filter(k => k < all.length).map(k => all[k]);
+      else if (all.length > 1) {
+        let low = null, ly = Infinity;
+        const nv = new THREE.Vector3(), nm = new THREE.Matrix3();
+        for (const o of all) {
+          const na = o.geometry && o.geometry.attributes.normal, ix = o.geometry && o.geometry.index; if (!na) continue;
+          // les primitives d'un meme mesh partagent souvent un seul tampon de sommets (convoar) : seuls les indices disent quels sommets sont a cette face
+          nv.set(0, 0, 0); const n = ix ? ix.count : na.count;
+          for (let k = 0; k < n; k++) { const v = ix ? ix.getX(k) : k; nv.x += na.getX(v); nv.y += na.getY(v); nv.z += na.getZ(v); }
+          nv.applyMatrix3(nm.getNormalMatrix(o.matrixWorld)).normalize();
+          if (nv.y < ly) { ly = nv.y; low = o; }
+        }
+        ms = low ? [low] : [];
+      }
+      for (const o of ms) {
+        if (!o.material || Array.isArray(o.material) || !o.material.emissive) continue;
+        if (!o.userData.oarGlow) { o.material = o.material.clone(); o.userData.oarGlow = true; }
+        oarGlow.push({ i, m: o.material, e0: o.material.emissive.clone(), i0: o.material.emissiveIntensity });
+      }
+    });
+    if (redo) mergeBuild(model);
+    dirty = true;
+  }
+  function oarGlowTick(off) {
+    const sig = off ? '0' : '1';
+    if (sig === oarGlowSig || !oarGlow.length) return;
+    oarGlowSig = sig; dirty = true;
+    for (const e of oarGlow) {
+      const l = oarLights[e.i];
+      if (off) { e.m.emissive.copy(e.e0); e.m.emissiveIntensity = e.i0; } else { e.m.emissive.setRGB(l.c[0], l.c[1], l.c[2], THREE.SRGBColorSpace); e.m.emissiveIntensity = l.it; }
+    }
+  }
   function oarTick(ref, off) {
+    oarGlowTick(off || LIGHT.off.has(OAR_ID));   // 1.15.88
     const root = model, cand = [];
     if (!off && root && !LIGHT.off.has(OAR_ID)) {
       const M = root.matrixWorld;
@@ -5077,7 +5137,7 @@ function createViewer(container, cfg0, loader) {
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace) })), /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace) })), /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {
@@ -6414,7 +6474,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.15.87 (10/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.15.88 (10/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

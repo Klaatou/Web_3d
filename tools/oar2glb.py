@@ -443,6 +443,57 @@ def te_uv_face0(b64):
     return (ru, rv, ou, ov, rot)
 
 
+def te_faces_lumineuses(b64):
+    # 1.15.88 : faces (0 a 8) marquees fullbright (bit 0x20 de l'octet de materiau) ou glow (octet non nul) dans le TextureEntry : [] si aucune, None s'il ne se lit pas.
+    # Sections (libopenmetaverse, TextureEntry.FromBytes) : texture (16 octets), couleur (4), repeatU (4), repeatV (4), offsetU (2), offsetV (2), rotation (2),
+    # materiau (1 : bump, shiny, fullbright 0x20), media (1), glow (1) ; chacune : valeur par defaut puis surcharges par groupe de faces (champ de bits de 7 bits par octet).
+    try:
+        d = base64.b64decode(b64)
+    except Exception:
+        return None
+    p = 0
+
+    def faces():
+        nonlocal p
+        if p >= len(d):
+            return None
+        bits = 0
+        while True:
+            b = d[p]
+            bits = (bits << 7) | (b & 0x7F)
+            p += 1
+            if not b & 0x80 or p >= len(d):
+                break
+        return bits or None
+
+    def section(size):
+        nonlocal p
+        if p + size > len(d):
+            raise ValueError
+        v = [d[p:p + size]] * 9
+        p += size
+        while True:
+            fs = faces()
+            if fs is None:
+                break
+            if p + size > len(d):
+                raise ValueError
+            for f in range(9):
+                if fs >> f & 1:
+                    v[f] = d[p:p + size]
+            p += size
+        return v
+    try:
+        for taille in (16, 4, 4, 4, 2, 2, 2):
+            section(taille)
+        mat = section(1)
+        section(1)
+        glow = section(1)
+    except Exception:
+        return None
+    return [f for f in range(9) if mat[f][0] & 0x20 or glow[f][0]]
+
+
 def part_invisible(tex_entry):
     # vrai si CHAQUE face (0..31) est entièrement transparente ou porte une texture invisible standard
     if not tex_entry:
@@ -739,6 +790,7 @@ def parse_object(xml_bytes):
             "mesh": mesh, "sculpt": sculpt, "uvt": (te_uv_face0(te) if te else UVT_NEUTRE) if sculpt else None, "invisible": part_invisible(tex_e), "tex": tex_summary(tex_e),
             "pbr": pbr_partie(sh) if sh is not None else None,
             "light": lumiere_partie(sh) if sh is not None else None,
+            "glowfaces": te_faces_lumineuses(te) if te else None,   # 1.15.88 : faces fullbright ou glow (X.lights.json, cle faces)
         })
     return parts
 
@@ -2189,6 +2241,8 @@ def lumieres_json(scan, size, vmax):
             e = {"name": p["name"] or "", "uuid": p["uuid"], "position": [round(w[0], 3) + 0.0, round(w[2], 3) + 0.0, round(-w[1], 3) + 0.0],
                  "color": [round(min(1.0, max(0.0, c)), 4) for c in li["color"]], "intensity": round(li["intensity"], 4), "radius": round(li["radius"], 3),
                  "falloff": round(li["falloff"], 4), "cutoff": round(li["cutoff"], 4), "invisible": bool(p["invisible"])}
+            if p.get("glowfaces") is not None:   # 1.15.88 : faces fullbright ou glow de la prim (0 a 8 ; la page n'allume que celles-la) ; absente : TextureEntry illisible
+                e["faces"] = p["glowfaces"]
             pr = li["proj"]
             if pr:
                 a = axe_projecteur(p, racine, i)

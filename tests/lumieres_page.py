@@ -5,6 +5,8 @@ Verifie :
 1.  lecture : entrees sans position ou d'intensite nulle ignorees ; 4 PointLight au plus, donnees aux 4 lumieres les plus proches du visiteur ;
     position = point du fichier (repere du GLB brut) passe par le recentrage de la page (GLB dont le noeud est decale) ; couleur, intensite
     (intensite x 60) et portee (radius) reprises ; en se deplacant, les lumieres suivent le visiteur ;
+    1.15.88 : l'objet source (meme nom, meme position) brille de la couleur de sa lumiere : faces donnees par le fichier (faces), sinon la face tournee vers le bas ;
+    matiere clonee ; eteint avec la case Projecteurs et @os ;
     1.15.86 : decroissance = falloff (absent : 2), intensite ramenee pour garder l'eclairement a 3 m ;
 2.  rotation de la region (rotate 90) : le point du noeud reste au centre, le voisin tourne avec la region ;
 3.  region sans NOM.lights.json : aucune lumiere, pas de ligne OpenSim, pas de case Projecteurs ; aucune erreur ;
@@ -24,7 +26,7 @@ SALON, CLE, SEL = "lumos", "ABCD-EFGH-JKMN", "sel-lumos"
 DEC = (100.0, 0.0, 50.0)   # noeud du sol decale : la page recentre sur ce point (puis +15 m en hauteur)
 LUM = {"version": 1, "generator": "test", "frame": "gltf", "lights": [
     {"name": "L0", "position": [100, 3, 50], "color": [1, 0.5, 0], "intensity": 0.5, "radius": 7},
-    {"name": "L1", "position": [105, 3, 50], "color": [1, 1, 1], "intensity": 1, "radius": 10, "falloff": 0.75},
+    {"name": "L1", "position": [105, 3, 50], "color": [1, 1, 1], "intensity": 1, "radius": 10, "falloff": 0.75, "faces": [0, 7]},
     {"name": "L2", "position": [95, 3, 50], "color": [1, 1, 1], "intensity": 1, "radius": 10},
     {"name": "L3", "position": [100, 3, 58], "color": [1, 1, 1], "intensity": 1, "radius": 10},
     {"name": "L4", "position": [100, 3, 20], "color": [1, 1, 1], "intensity": 1, "radius": 10},
@@ -35,14 +37,30 @@ SCENES = [{"name": "Noir", "do": ["light @os off"]}, {"name": "Jour", "do": ["li
 
 
 def sol_decale(path, demi=40.0):
+    """sol (noeud decale de DEC) ; 1.15.88 : objets sources des lumieres (meme nom, meme position) : L0 (une face), L1 et L2 (deux faces : dessus, dessous),
+    et des contrepoids qui gardent la moyenne des origines des meshes au noeud du sol (donc le meme recentrage)"""
     pos = struct.pack("<12f", -demi, 0, -demi, demi, 0, -demi, demi, 0, demi, -demi, 0, demi)
-    blob = pos + struct.pack("<6H", 0, 2, 1, 0, 3, 2) + b"\0\0"
+    nh = struct.pack("<12f", *([0, 1, 0] * 4))
+    nb = struct.pack("<12f", *([0, -1, 0] * 4))
+    idx = struct.pack("<6H", 0, 2, 1, 0, 3, 2) + b"\0\0"
+    blob = pos + nh + nb + idx
     g = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}],
-         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 48}, {"buffer": 0, "byteOffset": 48, "byteLength": 12}],
+         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 48}, {"buffer": 0, "byteOffset": 144, "byteLength": 12},
+                         {"buffer": 0, "byteOffset": 48, "byteLength": 48}, {"buffer": 0, "byteOffset": 96, "byteLength": 48}],
          "accessors": [{"bufferView": 0, "componentType": 5126, "count": 4, "type": "VEC3", "min": [-demi, 0, -demi], "max": [demi, 0, demi]},
-                       {"bufferView": 1, "componentType": 5123, "count": 6, "type": "SCALAR"}],
-         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
-         "nodes": [{"mesh": 0, "name": "sol", "translation": list(DEC)}], "scenes": [{"nodes": [0]}], "scene": 0}
+                       {"bufferView": 1, "componentType": 5123, "count": 6, "type": "SCALAR"},
+                       {"bufferView": 2, "componentType": 5126, "count": 4, "type": "VEC3"},
+                       {"bufferView": 3, "componentType": 5126, "count": 4, "type": "VEC3"}],
+         "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 2}, "indices": 1}]},
+                    {"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 2}, "indices": 1}, {"attributes": {"POSITION": 0, "NORMAL": 3}, "indices": 1}]}],
+         "nodes": [], "scene": 0}
+    pt = [0.01, 0.01, 0.01]
+    for nom, m, d in (("sol", 0, (0, 0, 0)), ("L0", 0, (0, 3, 0)), ("contre", 0, (0, -3, 0)), ("L1", 1, (5, 3, 0)), ("L2", 1, (-5, 3, 0)), ("contre", 1, (5, -3, 0)), ("contre", 1, (-5, -3, 0))):
+        n = {"mesh": m, "name": nom, "translation": [DEC[0] + d[0], DEC[1] + d[1], DEC[2] + d[2]]}
+        if nom != "sol":
+            n["scale"] = pt
+        g["nodes"].append(n)
+    g["scenes"] = [{"nodes": list(range(len(g["nodes"])))}]
     js = json.dumps(g).encode()
     js += b" " * ((4 - len(js) % 4) % 4)
     path.write_bytes(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(js) + 8 + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
@@ -151,6 +169,12 @@ async def main():
             rapport(l0 and abs(l0["intensity"] - 30) < 1e-6 and abs(l0["distance"] - 7) < 1e-6 and l0["color"] == "ff8000" and l0["decay"] == 2, "L0 : intensite 0,5 x 60, portee 7, couleur ff8000, sans falloff : decroissance 2", l0)
             l1 = next((l for l in info if proche(l["pos"], attendu(LUM["lights"][1]["position"]))), None)
             rapport(l1 and abs(l1["decay"] - 0.75) < 1e-6 and abs(l1["intensity"] - 60 * 3 ** (0.75 - 2)) < 1e-4, "1.15.86 : L1 falloff 0,75 : decroissance 0,75, intensite 60 x 3^(0,75 - 2) (meme eclairement qu'avant a 3 m)", l1)
+            g = await A.ev("window.__v.oarGlowInfo()")
+            rapport(sorted(x["name"] for x in g) == ["L0", "L1", "L2"] and g[0]["name"] == "L0" and g[0]["emissive"] == "ff8000" and abs(g[0]["ei"] - 0.5) < 1e-6,
+                    "1.15.88 : les objets L0, L1 et L2 (meme nom, meme position) brillent, une face chacun ; L0 de la couleur de sa lumiere ; aucun contrepoids", g)
+            faces = await A.ev("(() => { const r = {}; window.__v.scene.traverse(o => { const n = o.userData.name; if (n === 'L1' || n === 'L2') r[n] = (o.isMesh ? [o] : o.children.filter(c => c.isMesh && !c.userData.name)).map(m => m.userData.oarGlow ? 1 : 0); }); return r; })()")
+            rapport(faces == {"L1": [1, 0], "L2": [0, 1]}, "L1 (faces [0, 7] dans le fichier) : la face 0 (dessus) seulement, 7 ignoree ; L2 (sans faces) : la face tournee vers le bas", faces)
+            rapport(await A.ev("(() => { const o = []; window.__v.scene.traverse(m => { if (m.isMesh && m.userData.name === 'sol') o.push(m.material.emissive.getHexString()); }); return o.length === 1 && o[0] === '000000'; })()"), "matiere clonee : le sol (meme matiere au depart) ne brille pas")
             await A.ev("window.__v.walkStop(); window.__v.walkStart({ pos: [28, 15, 0], yaw: 0 })")
             await A.pg.wait_for_function("window.__v.oarLightInfo().some(l => Math.abs(l.pos[0] - 30) < 0.02)", timeout=8000)
             rapport(True, "le visiteur se deplace vers x = 28 : L5 (x = 30) prend une place")
@@ -182,9 +206,9 @@ async def main():
             rapport(clair > sombre + 15, "vue de dessus : le sol est plus clair lumieres allumees (centre %.1f contre %.1f, ambient 1)" % (clair, sombre), (clair, sombre))
             await N.ctx.close()
             await A.ev("window.__v.setCfg({ spots: false })")
-            await A.pg.wait_for_function(ETEINT, timeout=5000)
+            await A.pg.wait_for_function(ETEINT + " && window.__v.oarGlowInfo().every(g => g.emissive === '000000')", timeout=5000)
             await A.ev("window.__v.setCfg({ spots: true })")
-            await A.pg.wait_for_function(ALLUME, timeout=5000)
+            await A.pg.wait_for_function(ALLUME + " && window.__v.oarGlowInfo()[0].emissive === 'ff8000'", timeout=5000)
             rapport(await A.ev("!!document.getElementById('qualSpots')"), "spots false : eteintes, true : rallumees ; case Projecteurs presente")
             print("--- 5. fenetre DJ")
             await A.ev("window.__v.walkStop(); window.__v.walkStart({ pos: [0, 15, 6], yaw: 0 })")
@@ -204,7 +228,7 @@ async def main():
             await A.pg.wait_for_timeout(PAUSE)
             rapport(await A.ev(CLIC % WIN + "(/OpenSim/)"), "clic eteindre")
             for o in (A, B):
-                await o.pg.wait_for_function(ETEINT + " && !!window.__v.lightState('@os')", timeout=8000)
+                await o.pg.wait_for_function(ETEINT + " && !!window.__v.lightState('@os') && window.__v.oarGlowInfo()[0].emissive === '000000'", timeout=8000)
             rapport(True, "toutes les lumieres de l'OAR eteintes chez A et chez B")
             await A.pg.wait_for_function("(%s).includes('OpenSim (6) : éteintes')" % TXT, timeout=5000)
             C = await ouvrir(br, U("reg"))
