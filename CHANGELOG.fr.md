@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.91 - `regions_a_refaire.py` : un OAR abîmé (flux gzip invalide) est noté ILLISIBLE au lieu d'arrêter l'outil
+- Constat de Klaatou (OAR de la boutique, `--lumieres --lancer`) : arrêt sur `zlib.error: Error -3 while decompressing data: invalid stored block lengths`, pendant la lecture de l'OAR qui suit `4-freedom.oar`. Une donnée compressée invalide ne lève ni `TarError` ni `OSError` mais `zlib.error`, que les trois boucles de lecture ne prenaient pas.
+- `tools/regions_a_refaire.py` : `ERR_ARCHIVE` (`tarfile.TarError`, `OSError`, `EOFError`, `zlib.error`) dans les trois boucles (avec site, OAR seuls, `--lumieres`) : l'OAR est noté ILLISIBLE avec le message de l'erreur, la liste continue.
+- Test `tests/regions_a_refaire.py` : OAR fabriqué au flux gzip invalide (`zlib.error`) : ILLISIBLE avec `--lumieres`, aucun arrêt sans option ; l'ancien code s'arrête (essayé). Non essayé : Windows.
+
 ### 10/12/2026 : 1.15.90 - `oar2glb.py --lights-only` (relit seulement les lumières, sans convoar) ; `regions_a_refaire.py --lumieres` relit toute une arborescence
 - Demande de Klaatou : avoir les faces lumineuses (1.15.88) de ses régions déjà converties sans tout reconvertir, et pour toute une arborescence d'OAR.
 - `tools/oar2glb.py` : option `--lights-only` : relit l'OAR (`oar_scan`, quelques secondes, sans convoar ; le GLB n'est pas touché) et réécrit `NOM.lights.json` à côté de l'OAR, ou dans le fichier de `--output` (dossiers créés) ; même contenu que la conversion complète (positions lues dans l'OAR) ; aucune lumière : l'ancien fichier est retiré ; refusée avec `--tex-only`, `--terrain-only` ou `--diag`. Message `py.oar2glb.lum_ecrites` : « la page ne les utilise pas encore » retiré (elle les utilise depuis la 1.15.85). Textes `py.oar2glb.help.lights_only`, `py.oar2glb.lum_aucune`, `py.oar2glb.erreur_lights_only_seul`, aide de `--output` (cinq langues ; it, de, es de ma main).

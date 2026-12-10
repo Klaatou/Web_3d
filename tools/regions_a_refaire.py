@@ -42,9 +42,14 @@ import sys
 import tarfile
 import time
 import xml.etree.ElementTree as ET
+import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import oar2glb  # noqa: E402  (meme lecture des lumieres que oar2glb.py --diag)
+
+# 1.15.91 : archive abimee : tarfile ne leve pas toujours TarError ; une donnee compressee invalide remonte de zlib (zlib.error, vu sur un OAR
+# de 4-freedom.oar a la suite dans le dossier de Klaatou) : l'OAR est note ILLISIBLE et la liste continue
+ERR_ARCHIVE = (tarfile.TarError, OSError, EOFError, zlib.error)
 
 RE_SC = re.compile(r"<SculptEntry>\s*true\s*</SculptEntry>", re.I)
 RE_TY = re.compile(r"<SculptType>\s*(\d+)\s*</SculptType>")
@@ -220,7 +225,7 @@ def main():
         nom = nom_region(o)
         try:
             sc = a_des_sculpts(o)
-        except (tarfile.TarError, OSError, EOFError) as e:
+        except ERR_ARCHIVE as e:
             print("%-34s %s (%s)" % ("ILLISIBLE", os.path.basename(o), e))
             continue
         rep = os.path.join(site, nom)
@@ -260,7 +265,7 @@ def main_oar(oars, outils):
     for o in oars:
         try:
             sc, tour, n, np = analyser_oar(o)
-        except (tarfile.TarError, OSError, EOFError) as e:
+        except ERR_ARCHIVE as e:
             print("%-32s %s (%s)" % ("ILLISIBLE", os.path.basename(o), e))
             continue
         lus += 1
@@ -330,7 +335,7 @@ def main_lumieres(oars, site, outils):
         nom = nom_region(o)
         try:
             n, np = analyser_oar(o)[2:]
-        except (tarfile.TarError, OSError, EOFError) as e:
+        except ERR_ARCHIVE as e:
             print("%-60s %s (%s)" % ("ILLISIBLE", o, e))
             continue
         if not n:

@@ -226,5 +226,40 @@ with tempfile.TemporaryDirectory() as tmp:
             and ('"%s" --lights-only --output "%s"' % (oars / "Palmes.oar", site / "Palmes" / "Palmes.lights.json")) in out,
             "1.15.90 : avec site, fichier cherche dans site\\NOM\\ (celui d'a cote de l'OAR ne compte pas), region absente : rien a faire", out[-600:])
 
+    # --- 1.15.91 : OAR abime dont le flux gzip est invalide (zlib.error, ni TarError ni OSError) : ILLISIBLE, la liste continue
+    import gzip, random, zlib
+    brut, r0 = io.BytesIO(), random.Random(1)
+    with tarfile.open(fileobj=brut, mode="w") as t:
+        for i in range(40):
+            d = "".join("<x>%d %d</x>" % (i, r0.randint(0, 99)) for k in range(3000)).encode()
+            ti = tarfile.TarInfo("objects/o%d.xml" % i)
+            ti.size = len(d)
+            t.addfile(ti, io.BytesIO(d))
+    gz = gzip.compress(brut.getvalue(), mtime=0)
+    abime = None
+    for graine in range(500):
+        g = bytearray(gz)
+        rnd = random.Random(graine)
+        p0 = rnd.randint(len(g) // 3, 2 * len(g) // 3)
+        for k in range(p0, p0 + 8):
+            g[k] ^= rnd.randint(1, 255)
+        try:
+            with tarfile.open(fileobj=io.BytesIO(bytes(g)), mode="r:*") as t:
+                for m in t:
+                    pass
+        except zlib.error:
+            abime = bytes(g)
+            break
+        except Exception:
+            pass
+    rapport(abime is not None, "1.15.91 : OAR abime fabrique (flux gzip invalide : zlib.error)")
+    if abime:
+        (oars / "sous" / "Abime.oar").write_bytes(abime)
+        for mode in (["--lumieres"], []):
+            rc, out = lancer(oars, *mode, "--outils", outils)
+            rapport(rc == 0 and "Traceback" not in out and any(l.startswith("ILLISIBLE") and "Abime.oar" in l for l in out.splitlines()) if mode else
+                    rc == 0 and "Traceback" not in out, "1.15.91 : OAR au flux gzip invalide : %s, pas d'arret" % ("ILLISIBLE avec --lumieres" if mode else "sans option"), out[-500:])
+        (oars / "sous" / "Abime.oar").unlink()
+
 print("\n" + ("TOUT EST BON" if not bad else "%d ECHEC(S)" % bad))
 sys.exit(1 if bad else 0)

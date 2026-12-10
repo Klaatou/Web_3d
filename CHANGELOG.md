@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.91 - `regions_a_refaire.py`: a damaged OAR (invalid gzip stream) is marked ILLISIBLE instead of stopping the tool
+- Observed (OARs of the shop, `--lumieres --lancer`): stop on `zlib.error: Error -3 while decompressing data: invalid stored block lengths`, while reading the OAR after `4-freedom.oar`. Invalid compressed data raises neither `TarError` nor `OSError` but `zlib.error`, which the three reading loops did not catch.
+- `tools/regions_a_refaire.py`: `ERR_ARCHIVE` (`tarfile.TarError`, `OSError`, `EOFError`, `zlib.error`) in the three loops (with a site, OARs alone, `--lumieres`): the OAR is marked ILLISIBLE with the error message, the list goes on.
+- Test `tests/regions_a_refaire.py`: OAR built with an invalid gzip stream (`zlib.error`): ILLISIBLE with `--lumieres`, no stop without an option; the old code stops (tried). Not tried: Windows.
+
 ### 10/12/2026: 1.15.90 - `oar2glb.py --lights-only` (reads only the lights again, without convoar); `regions_a_refaire.py --lumieres` reads a whole tree again
 - Request: get the luminous faces (1.15.88) of regions already converted without converting everything again, and for a whole tree of OARs.
 - `tools/oar2glb.py`: option `--lights-only`: reads the OAR again (`oar_scan`, a few seconds, without convoar; the GLB is not touched) and rewrites `NOM.lights.json` next to the OAR, or into the `--output` file (folders created); same content as the full conversion (positions read in the OAR); no light: the old file is removed; refused with `--tex-only`, `--terrain-only` or `--diag`. Message `py.oar2glb.lum_ecrites`: "the page does not use them yet" removed (it has used them since 1.15.85). Texts `py.oar2glb.help.lights_only`, `py.oar2glb.lum_aucune`, `py.oar2glb.erreur_lights_only_seul`, help of `--output` (five languages; it, de, es written by me).
