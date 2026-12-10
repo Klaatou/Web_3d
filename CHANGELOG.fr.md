@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.106 - documents : force de départ des lumières de l'OAR (`--oar-light`), lumières de l'OAR en tuiles
+- Les documents ne parlaient pas encore des lots 1.15.104 et 1.15.105 et disaient que les objets ne brillaient pas en tuiles.
+- `MANUEL.md` / `MANUAL.md` § 5.26 : titre (jusqu'à 1.15.105), « Valeurs d'origine » revient à la force de départ, nouvelle puce « Force de départ » (`--oar-light`, clé `oarLight`, ligne du viewer, exemples), « pas en tuiles » retiré deux fois, nouvelle puce « Région en tuiles » (objets retrouvés au chargement de leur tuile, vue d'ensemble sans éclat), tests `lumieres_page` et `lumieres_tuiles` ; annexe (ajouts 1.15.104 et 1.15.105).
+- `REFERENCE_JSON.md` § 11.3 : clé `oarLight` ; § 11.13 : éclat en tuiles aussi.
+- `INDEX.md`, `HISTORIQUE.md` / `HISTORY.md` (1.15.104 à ce lot).
+- Le patch prend la version suivante dans `VERSION`. Vérifié : `verif_trad.py` sur les six paires et les CHANGELOG, `renvois`, `readme_liens`.
+
 ### 10/12/2026 : 1.15.105 - région en tuiles : éclat des objets qui portent une lumière de l'OAR et objets fullbright
 - Demande de Klaatou : les mêmes lumières dans les régions en tuiles. Diagnostic (essai ici sur une même région, en un seul GLB et en tuiles, avec et sans `--rotate 90`) : les `PointLight` de l'OAR étaient déjà bien placées en tuiles ; seuls l'éclat des objets (1.15.88) et les objets fullbright sans lumière (1.15.100) manquaient : `oarGlowBind` sortait d'office en tuiles (`TL.on`).
 - `src/core.js` : `oarBindIn(scope, t)` (recherche par nom et position à 1 cm, comme avant, dans le modèle ou dans le groupe d'une tuile) ; `oarTileBind` à chaque tuile chargée, `oarTileDrop` à son déchargement (ses entrées retirées) ; `oarStateApply` applique tout de suite l'état de la case Lumières et de `@os` (aussi au modèle unique, comme le faisait déjà l'éclat des objets fullbright).

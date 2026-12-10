@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.106 - documents: starting strength of the OAR's lights (`--oar-light`), the OAR's lights in tiles
+- The documents did not yet describe batches 1.15.104 and 1.15.105 and said that objects did not glow in tiles.
+- `MANUEL.md` / `MANUAL.md` § 5.26: title (up to 1.15.105), "Default values" goes back to the starting strength, new "Starting strength" bullet (`--oar-light`, `oarLight` key, viewer line, examples), "not in tiles" removed twice, new "Tiled region" bullet (objects found when their tile loads, overview without glow), tests `lumieres_page` and `lumieres_tuiles`; appendix (additions 1.15.104 and 1.15.105).
+- `REFERENCE_JSON.md` § 11.3: `oarLight` key; § 11.13: glow in tiles too.
+- `INDEX.md`, `HISTORIQUE.md` / `HISTORY.md` (1.15.104 to this batch).
+- The patch takes the next version in `VERSION`. Checked: `verif_trad.py` on the six pairs and the CHANGELOGs, `renvois`, `readme_liens`.
+
 ### 10/12/2026: 1.15.105 - tiled region: glow of the objects that carry an OAR light, and fullbright objects
 - Request from Klaatou: the same lights in tiled regions. Diagnosis (tried here on the same region, as a single GLB and as tiles, with and without `--rotate 90`): the OAR's `PointLight`s were already in the right place in tiles; only the glow of objects (1.15.88) and the fullbright objects without a light (1.15.100) were missing: `oarGlowBind` returned straight away in tiles (`TL.on`).
 - `src/core.js`: `oarBindIn(scope, t)` (search by name and position within 1 cm, as before, in the model or in a tile's group); `oarTileBind` at each loaded tile, `oarTileDrop` when it is unloaded (its entries removed); `oarStateApply` applies the state of the Lights box and of `@os` straight away (also to the single model, as the glow of fullbright objects already did).

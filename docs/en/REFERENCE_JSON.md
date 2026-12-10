@@ -129,6 +129,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `zoneInfoDist` | number   | `150`      | distance in meters (from 5 to 500) up to which zones react to hovering and clicking in walk mode                 | `--zone-info-dist`                  |
 | `modelLazy`    | number   | `150`      | distance in meters (from 0 to 500) at which the `.glb` file of a `model` zone is loaded; `0`: all loaded at start, with no cap; also set by the viewer slider, Walk section (§ 5.23) | `--model-lazy`                      |
 | `ambient`      | number   | `1`        | base lighting level of the region, from 0 to 1: `1` = as before; lower, the region is darker and the spotlights (`light` zones) stand out (§ 5.25) | `--ambient`                         |
+| `oarLight`     | number   | `1`        | 1.15.104: starting strength of the OAR's lights (`NOM.lights.json`, § 11.13), from 0 to 3: `1` = the OAR's intensity; the "OpenSim lights" slider in Settings starts at this value × 100 %; the visitor's choice still comes first (`MANUAL.md` § 5.26) | `--oar-light`                       |
 | `night`        | yes / no | `false`    | 1.15.87: the region opens at night (base lighting at 15 %, night-blue sky); the visitor can untick the Night box in Settings (`MANUAL.md` § 5.27) | `--night`, `--no-night`             |
 
 **World map**
@@ -886,7 +887,7 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
 
 ## 11.13 `NOM.lights.json`: the OAR's lights (1.15.81)
 
-`oar2glb.py` writes it next to the GLB (same name as the OAR), **only if the OAR has prims that give light or fullbright objects** (1.15.100); it removes the old one at the start of each conversion. `oars2site.py` copies it into the region's folder in the site (`NOM/NOM.lights.json`), for a single GLB as for tiles, and removes it if the region converted again has none. `oar2glb.py --lights-only` (1.15.90) rewrites it without doing the conversion again. **The page with a shared shell reads it** (1.15.85, `MANUAL.md` § 5.26): the four lights nearest to the visitor are turned on, and the prim that carries each one glows; the objects of `bright` are drawn unlit. It can be edited by hand (colour, intensity, range, removing an entry); a new conversion or `--lights-only` overwrites it. Frozen format: `version` 1, new keys are added without changing the old ones.
+`oar2glb.py` writes it next to the GLB (same name as the OAR), **only if the OAR has prims that give light or fullbright objects** (1.15.100); it removes the old one at the start of each conversion. `oars2site.py` copies it into the region's folder in the site (`NOM/NOM.lights.json`), for a single GLB as for tiles, and removes it if the region converted again has none. `oar2glb.py --lights-only` (1.15.90) rewrites it without doing the conversion again. **The page with a shared shell reads it** (1.15.85, `MANUAL.md` § 5.26): the four lights nearest to the visitor are turned on, and the prim that carries each one glows; the objects of `bright` are drawn unlit. In tiles too (1.15.105): an object glows as soon as its tile is loaded. It can be edited by hand (colour, intensity, range, removing an entry); a new conversion or `--lights-only` overwrites it. Frozen format: `version` 1, new keys are added without changing the old ones.
 
 ```json
 {
