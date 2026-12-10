@@ -6,7 +6,7 @@ Une liste pour choisir l'outil, une liste d'exemples d'usages de base (elle remp
 Les options sont lues dans l'outil lui-même (rien ne peut manquer, l'outil n'est pas modifié). Nécessite tkinter (livré avec Python sous Windows).
 Tous les messages et l'aide : --lang fr|en|auto (python web3d_gui.py --help).
 """
-import argparse, contextlib, io, os, queue, re, runpy, subprocess, sys, tempfile, threading
+import argparse, contextlib, copy, io, os, queue, re, runpy, subprocess, sys, tempfile, threading
 from pathlib import Path
 
 # ---- langue des messages (v36) : textes intégrés par build.py (src/i18n/*.json, clés py.*) ; --lang fr|en|auto ou WEB3D_LANG ----
@@ -110,8 +110,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.14.3 (02/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/web3d_gui.py
-MARK = "40e3f790"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.15.102 (10/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/web3d_gui.py
+MARK = "6622a13a"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 OUTILS = (("glb2html", "glb2html.py"), ("glb2tiles", "glb2tiles.py"), ("oar2glb", "oar2glb.py"), ("extraire_batiments", "extraire_batiments.py"),
           ("iar2oar", "iar2oar.py"), ("diag_carte", "diag_carte.py"), ("glb-stats", "glb-stats.py"))      # (nom, fichier) ; un outil de plus : une ligne ici
@@ -252,6 +252,22 @@ def defaut_dans_aide(c):
     return c["defaut"] == "" and bool(re.search(r"d[ée]faut|default", c["aide"] or "", re.I))
 
 
+def aide_lisible(parser, a):
+    """1.15.102 : texte d'aide d'un argument tel que --help l'affiche (%(default)s, %(choices)s, %% remplaces par argparse lui-meme) ;
+    sans le suffixe " (default: %(default)s)" que BooleanOptionalAction ajoute selon la version de Python (absent de 3.11.18, 3.12 et 3.13 essayees ici) : le texte ne depend plus de la version"""
+    h = a.help if a.help and a.help is not argparse.SUPPRESS else ""
+    if not h:
+        return ""
+    if isinstance(a, argparse.BooleanOptionalAction):
+        h = h.replace(" (default: %(default)s)", "")
+    b = copy.copy(a)
+    b.help = h
+    try:
+        return parser._get_formatter()._expand_help(b)
+    except (KeyError, TypeError, ValueError):
+        return h
+
+
 def champs_depuis(parser):
     """un champ (dictionnaire) par argument du parser, dans l'ordre de l'outil, sauf l'aide, la version et --lang"""
     res, vus = [], set()
@@ -277,7 +293,7 @@ def champs_depuis(parser):
             genre = "texte"
         if genre in ("texte", "chemin", "nombre", "choix") and opts and a.nargs == "?":
             genre = "facultatif" if genre != "choix" else genre
-        res.append({"dest": a.dest, "options": opts, "genre": genre, "metavar": mv, "aide": a.help if a.help and a.help is not argparse.SUPPRESS else "",
+        res.append({"dest": a.dest, "options": opts, "genre": genre, "metavar": mv, "aide": aide_lisible(parser, a),
                     "defaut": texte_defaut(a), "choix": [str(c) for c in a.choices] if a.choices else [], "positionnel": not opts,
                     "obligatoire": bool(getattr(a, "required", False)) or (not opts and a.nargs is None),
                     "nombre": "int" if a.type is int else "float" if a.type is float else "", "ptype": a.type is Path})

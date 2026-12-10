@@ -11,7 +11,7 @@ Anciens noms (avant la v44), toujours acceptés : --outils, --sortie, --verifier
 
 presence_server.py demande « pip install websockets » pour être lu.
 """
-import argparse, contextlib, io, os, pathlib, runpy, sys, time
+import argparse, contextlib, copy, io, os, pathlib, runpy, sys, time
 
 OUTILS = [
     ("glb2html", "glb2html.py",
@@ -82,6 +82,22 @@ def cellule(t):
     return str(t).replace("|", "\\|").replace("\n", " ").strip()
 
 
+def aide_lisible(parser, a):
+    """1.15.102 : texte d'aide d'un argument tel que --help l'affiche (%(default)s, %(choices)s, %% remplaces par argparse lui-meme) ;
+    sans le suffixe " (default: %(default)s)" que BooleanOptionalAction ajoute selon la version de Python (absent de 3.11.18, 3.12 et 3.13 essayees ici) : le texte ne depend plus de la version"""
+    h = a.help if a.help and a.help is not argparse.SUPPRESS else ""
+    if not h:
+        return ""
+    if isinstance(a, argparse.BooleanOptionalAction):
+        h = h.replace(" (default: %(default)s)", "")
+    b = copy.copy(a)
+    b.help = h
+    try:
+        return parser._get_formatter()._expand_help(b)
+    except (KeyError, TypeError, ValueError):
+        return h
+
+
 def lignes(parser):
     """(options, valeur, défaut, effet) pour chaque argument, dans l'ordre de l'outil."""
     sortie = []
@@ -95,6 +111,9 @@ def lignes(parser):
         opts = " / ".join(f"`{o}`" for o in a.option_strings) if a.option_strings else f"`{a.dest}` (obligatoire / required)" if a.nargs not in ("?", "*") else f"`{a.dest}` (facultatif / optional)"
         if a.option_strings and isinstance(a, argparse._VersionAction):
             val, defaut = "", ""
+        elif isinstance(a, argparse.BooleanOptionalAction):   # 1.15.102 : option oui / non : defaut = la forme active (--walk ou --no-walk)
+            val = "(aucune) / (none)"
+            defaut = "" if a.default is None or a.default is argparse.SUPPRESS or len(a.option_strings) < 2 else f"`{a.option_strings[0] if a.default else a.option_strings[1]}`"
         elif isinstance(a, (argparse._StoreTrueAction, argparse._StoreFalseAction)) or getattr(a, "nargs", None) == 0:
             val, defaut = "(aucune) / (none)", ""
         else:
@@ -108,7 +127,7 @@ def lignes(parser):
             if isinstance(d, int) and not isinstance(d, bool) and "color" in a.dest:
                 d = f"{d:06x}"                                   # couleurs affichées en hexadécimal, comme dans l'aide
             defaut = "" if d is None or d is argparse.SUPPRESS else (f"`{d}`" if d != "" else "(vide) / (empty)")
-        aide = a.help if a.help and a.help is not argparse.SUPPRESS else ""
+        aide = aide_lisible(parser, a)   # 1.15.102 : comme --help (avant : texte brut, %(default)s compris)
         sortie.append((opts, cellule(val), cellule(defaut), cellule(aide)))
     return sortie
 

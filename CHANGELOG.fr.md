@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.102 - aide des options lisible : `REFERENCE_OPTIONS.md` et lanceur graphique (`%(default)s` remplacé, suffixe des options oui / non retiré)
+- `docs/REFERENCE_OPTIONS.md` montrait le texte brut des aides : `(default: %(default)s)` sur 32 options oui / non (suffixe ajouté par `argparse.BooleanOptionalAction` selon la version de Python, absent de 3.11.18, 3.12 et 3.13 essayées ici, d'où un fichier différent selon la version de Python et `doc_options` en échec d'une machine à l'autre) et `%(default)g` / `%(default)d` non remplacés dans 22 aides (« défaut %(default)g »).
+- `gen_reference.py` et `tools/web3d_gui.py` (même défaut dans la zone d'aide du lanceur) : `aide_lisible` retire ce suffixe puis remplace les `%(...)` comme `--help` (formateur d'argparse) ; dans la référence, la colonne Défaut d'une option oui / non donne la forme active (par exemple `--walk`, `--no-night`).
+- `tests/doc_options.py` : aucun `%(` brut, aucun suffixe, `--walk` par défaut. `docs/REFERENCE_OPTIONS.md` est refait par `python build.py`, identique quelle que soit la version de Python (essayé ici avec 3.11 et 3.13, et avec le suffixe simulé ; non essayé : Windows).
+- **Reste à mettre à jour** : rien d'autre ; après le patch : `python build.py` (qui refait `docs/REFERENCE_OPTIONS.md`, à commiter).
+
 ### 10/12/2026 : 1.15.101 - case « Lumières » (ex-« Projecteurs ») et interrupteur `@os` : ils éteignent aussi les objets fullbright
 - Demande de Klaatou : le fullbright est surtout lié à des lumières ; tout éteindre doit l'éteindre aussi ; la case Projecteurs du cartouche Qualité devient « Lumières ».
 - `src/core.js` : `oarBrightTick` : objets fullbright sans lumière (1.15.100) éteints (matière d'origine, éclairée par la scène) quand la case est décochée (`cfg.spots` faux) ou quand `@os` est éteint, rallumés sinon ; appelé avec les lumières (250 ms au plus) et dès la pose ; `lightTick` tourne aussi pour une région qui n'a que des objets fullbright ; `oarBrightCount()`.

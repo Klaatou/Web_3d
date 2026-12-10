@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.102 - readable option help: `REFERENCE_OPTIONS.md` and the graphical launcher (`%(default)s` replaced, yes / no option suffix removed)
+- `docs/REFERENCE_OPTIONS.md` showed the raw help texts: `(default: %(default)s)` on 32 yes / no options (suffix added by `argparse.BooleanOptionalAction` depending on the Python version, absent from 3.11.18, 3.12 and 3.13 tried here, hence a file that differed with the Python version and `doc_options` failing from one machine to another) and `%(default)g` / `%(default)d` not replaced in 22 help texts.
+- `gen_reference.py` and `tools/web3d_gui.py` (same defect in the launcher's help area): `aide_lisible` removes that suffix and then replaces the `%(...)` as `--help` does (argparse's formatter); in the reference, the Default column of a yes / no option gives the active form (for example `--walk`, `--no-night`).
+- `tests/doc_options.py`: no raw `%(`, no suffix, `--walk` by default. `docs/REFERENCE_OPTIONS.md` is rebuilt by `python build.py`, identical whatever the Python version (tried here with 3.11 and 3.13, and with the suffix simulated; not tried: Windows).
+- **Still to update**: nothing else; after the patch: `python build.py` (which rebuilds `docs/REFERENCE_OPTIONS.md`, to be committed).
+
 ### 10/12/2026: 1.15.101 - "Lights" checkbox (formerly "Spotlights") and `@os` switch: they also turn off fullbright objects
 - Request from Klaatou: fullbright is mostly tied to lights; turning everything off must turn it off too; the Spotlights checkbox of the Quality box becomes "Lights".
 - `src/core.js`: `oarBrightTick`: fullbright objects without light (1.15.100) turned off (original material, lit by the scene) when the checkbox is unchecked (`cfg.spots` false) or when `@os` is off, turned on otherwise; called with the lights (250 ms at most) and right when bound; `lightTick` also runs for a region that only has fullbright objects; `oarBrightCount()`.
