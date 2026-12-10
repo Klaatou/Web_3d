@@ -5,6 +5,7 @@ Verifie :
 1.  lecture : entrees sans position ou d'intensite nulle ignorees ; 4 PointLight au plus, donnees aux 4 lumieres les plus proches du visiteur ;
     position = point du fichier (repere du GLB brut) passe par le recentrage de la page (GLB dont le noeud est decale) ; couleur, intensite
     (intensite x 60) et portee (radius) reprises ; en se deplacant, les lumieres suivent le visiteur ;
+    1.15.86 : decroissance = falloff (absent : 2), intensite ramenee pour garder l'eclairement a 3 m ;
 2.  rotation de la region (rotate 90) : le point du noeud reste au centre, le voisin tourne avec la region ;
 3.  region sans NOM.lights.json : aucune lumiere, pas de ligne OpenSim, pas de case Projecteurs ; aucune erreur ;
 4.  case Projecteurs (spots) decochee : lumieres eteintes, recochee : rallumees ;
@@ -23,7 +24,7 @@ SALON, CLE, SEL = "lumos", "ABCD-EFGH-JKMN", "sel-lumos"
 DEC = (100.0, 0.0, 50.0)   # noeud du sol decale : la page recentre sur ce point (puis +15 m en hauteur)
 LUM = {"version": 1, "generator": "test", "frame": "gltf", "lights": [
     {"name": "L0", "position": [100, 3, 50], "color": [1, 0.5, 0], "intensity": 0.5, "radius": 7},
-    {"name": "L1", "position": [105, 3, 50], "color": [1, 1, 1], "intensity": 1, "radius": 10},
+    {"name": "L1", "position": [105, 3, 50], "color": [1, 1, 1], "intensity": 1, "radius": 10, "falloff": 0.75},
     {"name": "L2", "position": [95, 3, 50], "color": [1, 1, 1], "intensity": 1, "radius": 10},
     {"name": "L3", "position": [100, 3, 58], "color": [1, 1, 1], "intensity": 1, "radius": 10},
     {"name": "L4", "position": [100, 3, 20], "color": [1, 1, 1], "intensity": 1, "radius": 10},
@@ -147,7 +148,9 @@ async def main():
             att = sorted([round(v, 2) for v in attendu(LUM["lights"][i]["position"])] for i in range(4))
             rapport(all(proche(a, b) for a, b in zip(pos, att)), "4 PointLight aux 4 lumieres les plus proches, au point recentre (noeud decale de 100, 0, 50)", (pos, att))
             l0 = next((l for l in info if proche(l["pos"], attendu(LUM["lights"][0]["position"]))), None)
-            rapport(l0 and abs(l0["intensity"] - 30) < 1e-6 and abs(l0["distance"] - 7) < 1e-6 and l0["color"] == "ff8000", "L0 : intensite 0,5 x 60, portee 7, couleur ff8000", l0)
+            rapport(l0 and abs(l0["intensity"] - 30) < 1e-6 and abs(l0["distance"] - 7) < 1e-6 and l0["color"] == "ff8000" and l0["decay"] == 2, "L0 : intensite 0,5 x 60, portee 7, couleur ff8000, sans falloff : decroissance 2", l0)
+            l1 = next((l for l in info if proche(l["pos"], attendu(LUM["lights"][1]["position"]))), None)
+            rapport(l1 and abs(l1["decay"] - 0.75) < 1e-6 and abs(l1["intensity"] - 60 * 3 ** (0.75 - 2)) < 1e-4, "1.15.86 : L1 falloff 0,75 : decroissance 0,75, intensite 60 x 3^(0,75 - 2) (meme eclairement qu'avant a 3 m)", l1)
             await A.ev("window.__v.walkStop(); window.__v.walkStart({ pos: [28, 15, 0], yaw: 0 })")
             await A.pg.wait_for_function("window.__v.oarLightInfo().some(l => Math.abs(l.pos[0] - 30) < 0.02)", timeout=8000)
             rapport(True, "le visiteur se deplace vers x = 28 : L5 (x = 30) prend une place")

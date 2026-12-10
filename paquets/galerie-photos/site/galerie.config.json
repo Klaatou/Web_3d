@@ -50,6 +50,7 @@
  "targetExplicit": true,
  "zoneInfoDist": 150.0,
  "compass": true,
+ "night": false,
  "northDeg": 0.0,
  "libUrl": "",
  "zones": []

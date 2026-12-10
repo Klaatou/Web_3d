@@ -66,6 +66,7 @@
  "modelLazy": 150.0,
  "ambient": 1.0,
  "compass": true,
+ "night": false,
  "pulse": true,
  "northDeg": 0.0,
  "libUrl": "",

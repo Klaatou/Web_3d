@@ -18,6 +18,7 @@ Une commande par ligne (# commentaire) ; les noms de zone sont ceux des zones du
   light Z1,Z2,Z3 on|off        plusieurs projecteurs d'un seul ordre (1.15.70 ; 64 au plus, sans espace)
   light @GROUPE on|off         les projecteurs d'un groupe (cle group des zones ; il faut --zones NOM.zones.json, fichier ou adresse http(s))
   light @os on|off             les lumieres de l'OAR (NOM.lights.json), un seul interrupteur pour toutes (1.15.85 ; sans --zones ; le groupe os est reserve)
+  night on|off                 nuit imposee a tous les visiteurs (on), ou jour rendu au choix de chacun (off) (1.15.87)
   radio ZONE on|off            radio sans stream : on = remise, off = coupee (aussi : remettre, couper)
   perm ZONE start|stop         liste commune d'une zone musique (attente) ou d'un ecran video (aussi : attente, video ; lancer, arreter)
   live ZONE pause|resume|stop  live en cours d'une zone musique (aussi : reprendre, arreter)
@@ -280,6 +281,11 @@ def analyser(ligne, groupes=None):
         if not (0 <= n <= 86400):
             raise ValueError("wait : de 0 a 86400 secondes")
         return ("wait", "", n)
+    if v in ("night", "nuit"):   # 1.15.87 : night on = nuit imposee a tous (@jour eteint), off = jour rendu au choix de chacun
+        a = mots[1].lower() if len(mots) == 2 else ""
+        if a not in ("on", "off", "allumer", "eteindre"):
+            raise ValueError("night on|off")
+        return ("light", "@jour", "off" if a in ("on", "allumer") else "on")
     if v == "mute":
         a = mots[1].lower() if len(mots) == 2 else ""
         if a not in ("on", "couper", "off", "rendre"):

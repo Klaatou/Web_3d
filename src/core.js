@@ -424,7 +424,15 @@ function createViewer(container, cfg0, loader) {
   const sun2 = new THREE.DirectionalLight(0xffffff, 0.7); sun2.position.set(-80, 100, -120); scene.add(sun2);
   const hemi = new THREE.HemisphereLight(cfg.skyColor, 0xffe8b0, 0.8); scene.add(hemi);
   // 1.15.8 : cfg.ambient (0 a 1, defaut 1) multiplie l'eclairage de base (ambiante, deux soleils, hemispherique) : une region plus sombre fait ressortir les projecteurs (zones light)
-  function ambientApply() { const k = Number(cfg.ambient), f = Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 1; ambL.intensity = 1.2 * f; sun.intensity = 1.8 * f; sun2.intensity = 0.7 * f; hemi.intensity = 0.8 * f; dirty = true; }
+  // 1.15.87 : nuit : eclairage de base x NIGHT_K, ciel, brouillard et hemispherique en NIGHT_SKY ; nuit = choix du visiteur (cfg.night : case Nuit de Reglages, defaut du createur night du config.json)
+  // ou nuit imposee a tous par le createur ou le DJ (NIGHT_ID dans LIGHT.off, message light, cle du salon ou DJ ; le jour est rendu au choix de chacun avec on)
+  const NIGHT_K = 0.15, NIGHT_SKY = 0x0b1430, NIGHT_ID = '@jour';
+  const nightOn = () => cfg.night === true || LIGHT.off.has(NIGHT_ID);
+  function ambientApply() {
+    const k = Number(cfg.ambient), n = nightOn(), f = (Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 1) * (n ? NIGHT_K : 1), sky = n ? NIGHT_SKY : cfg.skyColor;
+    ambL.intensity = 1.2 * f; sun.intensity = 1.8 * f; sun2.intensity = 0.7 * f; hemi.intensity = 0.8 * f;
+    scene.background.set(sky); scene.fog.color.set(sky); hemi.color.set(sky); dirty = true;
+  }
 
   function resize() {
     const w = container.clientWidth || innerWidth, h = container.clientHeight || innerHeight;
@@ -1161,10 +1169,9 @@ function createViewer(container, cfg0, loader) {
   function setCfg(p) {
     Object.assign(cfg, p);
     if ('zoneMarker' in p) cfg.zoneMarker = zmNorm(cfg.zoneMarker);
-    if ('skyColor' in p) { scene.background.set(cfg.skyColor); scene.fog.color.set(cfg.skyColor); hemi.color.set(cfg.skyColor); }
     if ('retina' in p || 'pixelScale' in p) resize();
     if ('mergeStatic' in p) mergeApply();
-    if ('ambient' in p) ambientApply();
+    if ('ambient' in p || 'skyColor' in p || 'night' in p) ambientApply();   // 1.15.87 : la couleur du ciel passe aussi par ambientApply (nuit)
     // v42 : rayon des tuiles et vue d'ensemble seule, pris en compte au prochain tour de choix des tuiles (250 ms au plus)
     if ('tileRadius' in p && TL.on && Number(cfg.tileRadius) > 0) { TL.radius = Math.min(5000, Math.max(10, Number(cfg.tileRadius))); TL.lastUpd = 0; }
     if ('ovOnly' in p && TL.on) TL.lastUpd = 0;
@@ -2136,9 +2143,9 @@ function createViewer(container, cfg0, loader) {
   const LIGHT = { off: new Set() };
   let onLight = null, onLightErr = null;
   function lightEmit(z) { if (onLight) onLight(z, LIGHT.off.has(z) ? { off: true } : null); }
-  function lightReset() { const old = [...LIGHT.off]; LIGHT.off.clear(); for (const z of old) lightEmit(z); }
-  function lightWelcome(m) { LIGHT.off.clear(); for (const e of (Array.isArray(m.light) ? m.light : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) LIGHT.off.add(e.zone); for (const z of [...LIGHT.off]) lightEmit(z); lightLast = 0; dirty = true; }
-  function lightMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) LIGHT.off.add(m.zone); else LIGHT.off.delete(m.zone); lightLast = 0; dirty = true; lightEmit(m.zone); }
+  function lightReset() { const old = [...LIGHT.off]; LIGHT.off.clear(); for (const z of old) lightEmit(z); ambientApply(); }   // 1.15.87 : ambientApply : nuit imposee levee
+  function lightWelcome(m) { LIGHT.off.clear(); for (const e of (Array.isArray(m.light) ? m.light : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) LIGHT.off.add(e.zone); for (const z of [...LIGHT.off]) lightEmit(z); lightLast = 0; dirty = true; ambientApply(); }   // 1.15.87 : nuit imposee (NIGHT_ID)
+  function lightMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) LIGHT.off.add(m.zone); else LIGHT.off.delete(m.zone); lightLast = 0; dirty = true; if (m.zone === NIGHT_ID) ambientApply(); lightEmit(m.zone); }
   function lightCmd(zone, op, key) {   // 1.15.70 : zone = un identifiant, ou une liste (groupe : allumes / eteints d'un seul message, jamais get)
     if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id))) return false;
     if (Array.isArray(zone)) { const zs = [...new Set(zone.map(z => String(z).slice(0, 64)).filter(Boolean))].slice(0, 64); if (!zs.length || op === 'get') return false; P.ws.send(JSON.stringify({ t: 'light', zones: zs, op, key })); return true; }
@@ -3732,7 +3739,9 @@ function createViewer(container, cfg0, loader) {
   // reaffecte (avec les projecteurs, tous les 250 ms) aux lumieres les plus proches du visiteur ; position = point du fichier passe par la transformation du modele (rotation, recentrage,
   // racine des tuiles) ; un seul interrupteur partage pour toutes : '@os' dans LIGHT.off (meme message light que les projecteurs, cle du salon ou DJ) ; cfg.spots === false : eteintes.
   // Intensite : intensite d'OpenSim (0 a 1) x LIGHT_K, portee = radius d'OpenSim (estimation, a juger a l'oeil) ; projecteurs d'OpenSim traites comme des lumieres ponctuelles.
-  const OAR_MAX = 4, OAR_LIST_MAX = 1024, OAR_ID = '@os', oarPool = [], oarV = new THREE.Vector3();
+  // 1.15.86 : decroissance = falloff d'OpenSim (0 a 2, absent : 2) au lieu de 2 fixe : une lampe eclaire le sol a quelques metres comme dans OpenSim, pas seulement ce qui la touche ;
+  // l'intensite est ramenee pour donner a OAR_REF (3 m, hauteur d'un lampadaire) le meme eclairement qu'avant (LIGHT_K x intensite / 3^2) : moins de surexposition pres de la lampe (estimation).
+  const OAR_MAX = 4, OAR_REF = 3, OAR_LIST_MAX = 1024, OAR_ID = '@os', oarPool = [], oarV = new THREE.Vector3();
   let oarLights = [];
   function oarLightsSet(j) {
     const out = [], num = v => typeof v === 'number' && Number.isFinite(v);
@@ -3740,7 +3749,7 @@ function createViewer(container, cfg0, loader) {
       if (!e || !Array.isArray(e.position) || e.position.length !== 3 || !e.position.every(num)) continue;
       const it = num(e.intensity) ? Math.min(1, Math.max(0, e.intensity)) : 1; if (it <= 0) continue;
       const c = Array.isArray(e.color) && e.color.length === 3 && e.color.every(num) ? e.color.map(v => Math.min(1, Math.max(0, v))) : [1, 1, 1];
-      out.push({ p: e.position.slice(), c, it, rd: num(e.radius) ? Math.min(20, Math.max(0.1, e.radius)) : 10 });
+      out.push({ p: e.position.slice(), c, it, rd: num(e.radius) ? Math.min(20, Math.max(0.1, e.radius)) : 10, fo: num(e.falloff) ? Math.min(2, Math.max(0, e.falloff)) : 2 });
     }
     for (const q of oarPool) { scene.remove(q.l); q.l.dispose(); }
     oarPool.length = 0; oarLights = out;
@@ -3761,7 +3770,7 @@ function createViewer(container, cfg0, loader) {
       q.sig = sig; dirty = true;
       if (!e) { q.l.intensity = 0; return; }
       const o = oarLights[e.i];
-      q.l.position.set(e.x, e.y, e.z); q.l.color.setRGB(o.c[0], o.c[1], o.c[2], THREE.SRGBColorSpace); q.l.intensity = LIGHT_K * o.it; q.l.distance = o.rd;
+      q.l.position.set(e.x, e.y, e.z); q.l.color.setRGB(o.c[0], o.c[1], o.c[2], THREE.SRGBColorSpace); q.l.intensity = LIGHT_K * o.it * Math.pow(OAR_REF, o.fo - 2); q.l.distance = o.rd; q.l.decay = o.fo;
     });
   }
   const lightSweep = new Map();   // 1.15.13 : balayage des projecteurs : id -> { pts, cum (longueurs cumulees), cyc, total, spd }
@@ -4578,7 +4587,7 @@ function createViewer(container, cfg0, loader) {
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, color: q.l.color.getHexString(THREE.SRGBColorSpace) })), /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace) })), /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {

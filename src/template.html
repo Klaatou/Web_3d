@@ -386,6 +386,10 @@ const LIGHT = (() => {
     cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: st.spots }; } };   // 1.15.8 : spots : projecteurs (zones light) ; 1.15.9 : reglage propre (case du cartouche Qualite), eteint par defaut en rendu leger
 })();
 Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
+// 1.15.87 : nuit : choix du visiteur gardé par région (case Nuit de Réglages) ; sans choix : défaut du créateur (night du config.json, --night)
+const NIGHT_KEY = 'glb2html_night_' + (C.room || 'x');
+{ let s = null; try { s = localStorage.getItem(NIGHT_KEY); } catch (e) {} C.night = s === '1' ? true : s === '0' ? false : C.night === true; }
+let nightSync = null;
 const viewer = createViewer(document.getElementById('view'), C, loader);
 if (C.lightsUrl) fetch(C.lightsUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) viewer.oarLights(j); });   // 1.15.85 : lumieres de l'OAR (NOM.lights.json a cote du GLB, mode coquille) ; absent : rien
 let qualSync = null;   // 1.14.22 : remet les cases du cartouche « Qualite » aux valeurs en cours
@@ -1305,6 +1309,17 @@ if (C.panel !== false) {
       toast((await copyText(u.href, lo)) ? tr('page.toast.copied') : tr('page.toast.copyfail'));
     };
     op.append(bl, lo, mk('small', { textContent: tr('page.opt.link.note') }));
+  }
+  {   // 1.15.87 : case Nuit ; nuit imposée à tous par le créateur ou le DJ (@jour éteint) : cochée et grisée, un message à chaque changement
+    const cb = mk('input', { type: 'checkbox', id: 'visNight' }), l = lab(tr('page.opt.night'), cb);
+    let imp0 = false;
+    nightSync = () => {
+      const imp = !!viewer.lightState('@jour');
+      cb.checked = imp || viewer.cfg.night === true; cb.disabled = imp; l.title = imp ? tr('page.opt.night.imposed') : '';
+      if (imp !== imp0) { imp0 = imp; toast(tr(imp ? 'page.night.on' : 'page.night.off')); }
+    };
+    cb.onchange = () => { try { localStorage.setItem(NIGHT_KEY, cb.checked ? '1' : '0'); } catch (e) {} viewer.setCfg({ night: cb.checked }); nightSync(); };
+    op.append(l); nightSync(); setInterval(nightSync, 1000);
   }
   if (C.compass !== false) {   // v37 : boussole (cap de l'avatar, de la caméra en vue globale)
     const cb = mk('input', { type: 'checkbox', id: 'visCompass' }); cb.checked = VIS.compass; cb.onchange = () => { VIS.compass = cb.checked; visSave(); compassTick(); }; op.append(lab(tr('page.opt.compass'), cb));
@@ -2781,7 +2796,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     djSection(bd, false);      // 1.15.34 : bloc DJ repliable, apres le mode orateur (meme champ de cle)
   };
   // 1.15.34 : projecteurs par le DJ : une ligne par zone light, allumer / eteindre pour tous ; meme cle de salon que le mode orateur ; un projecteur eteint libere sa place parmi les 4 plus proches
-  const lightZones = () => { const zs = viewer.getZones().filter(z => z.type === 'light'), n = viewer.oarLightCount(); if (n) zs.push({ id: '@os', type: 'light', os: n }); return zs; };   // 1.15.85 : lumieres de l'OAR : une seule ligne '@os' (un seul interrupteur partage), apres les projecteurs
+  const lightZones = () => { const zs = viewer.getZones().filter(z => z.type === 'light'), n = viewer.oarLightCount(); if (n) zs.push({ id: '@os', type: 'light', os: n }); if (C.presenceUrl && (zs.length || djZones().length || castZones().length)) zs.push({ id: '@jour', type: 'light', night: true }); return zs; };   // 1.15.87 : nuit pour tous : ligne '@jour' (eteint = nuit imposee), seulement la ou la fenetre DJ existe deja (projecteurs, lumieres de l'OAR, zones DJ ou radio) : ailleurs, ni bouton Voix en plus ni --no-voice contourne ; la regie (night on|off) marche partout   // 1.15.85 : lumieres de l'OAR : une seule ligne '@os' (un seul interrupteur partage), apres les projecteurs
   const lightBlock = (bd, withKey) => {
     const zs = lightZones(); if (!zs.length) return;
     bd.append(el('h4', tr('page.vc.light.title')));
@@ -2790,9 +2805,10 @@ if (C.presenceUrl && C.walk && C.chat) {
     const send = (ids, op) => { if (!key() && !viewer.voiceInfo().djMe) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(ids, op, key())) toast(tr('page.vc.light.err.off')); };
     const row = (z, box) => {
       const off = !!viewer.lightState(z.id);
-      const r = el('div', '', 'vcRow'), lab = z.os ? tr('page.vc.light.os', z.os, tr(off ? 'page.vc.light.os.off' : 'page.vc.light.os.on')) : tr('page.vc.light.zone', z.label || z.id, tr(off ? 'page.vc.light.st.off' : 'page.vc.light.st.on'));
+      const r = el('div', '', 'vcRow'), lab = z.night ? tr('page.vc.night', tr(off ? 'page.vc.night.st.on' : 'page.vc.night.st.off')) : z.os ? tr('page.vc.light.os', z.os, tr(off ? 'page.vc.light.os.off' : 'page.vc.light.os.on')) : tr('page.vc.light.zone', z.label || z.id, tr(off ? 'page.vc.light.st.off' : 'page.vc.light.st.on'));
       r.append(Object.assign(el('span', lab), { title: lab }));   // 1.15.43 : texte puis bouton sur la meme ligne, bouton en fin de ligne
-      r.append(btn(tr(off ? 'page.vc.light.on' : 'page.vc.light.off'), () => send(z.id, off ? 'on' : 'off'), tr(off ? 'page.vc.light.on' : 'page.vc.light.off')));   // 1.15.37 : 1 seul bouton bascule pour les projos
+      const bk = z.night ? (off ? 'page.vc.night.free' : 'page.vc.night.impose') : (off ? 'page.vc.light.on' : 'page.vc.light.off');   // 1.15.87 : nuit : Imposer / Rendre le jour
+      r.append(btn(tr(bk), () => send(z.id, off ? 'on' : 'off'), tr(bk)));   // 1.15.37 : 1 seul bouton bascule pour les projos
       box.append(r);
     };
     // 1.15.70 : groupes (cle group) : une ligne par groupe, dans l'ordre des zones : nom, allumes / total, un bouton pour tout le groupe (eteindre s'il en reste un allume, sinon allumer), triangle pour deplier ; les projecteurs sans groupe gardent leur ligne
@@ -2920,6 +2936,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      let v = m[0].toLowerCase(); if (v === 'attente' || v === 'video') v = 'perm';
      const zs = viewer.getZones(), E = (k, x) => new Error(tr('page.dj.sc.err.' + k, x));
      if (v === 'wait') { const n = Number(m[1]); if (m.length !== 2 || !Number.isFinite(n) || n < 0 || n > 86400) throw E('wait'); return { v, z: '', a: n }; }
+     if (v === 'night' || v === 'nuit') { const a = (m[1] || '').toLowerCase(); if (m.length !== 2 || ![...SC_ON, ...SC_OFF].includes(a) || ['pause', 'resume', 'reprendre', 'rendre', 'start', 'stop', 'lancer', 'arreter'].includes(a)) throw E('syntax', t); return { v: 'light', z: '@jour', a: SC_ON.includes(a) ? 'off' : 'on' }; }   // 1.15.87 : night on = nuit imposee (@jour eteint), off = jour rendu
      if (v === 'mute') { const a = (m[1] || '').toLowerCase(); if (m.length !== 2 || !['on', 'couper', 'off', 'rendre'].includes(a)) throw E('syntax', t); return { v, z: '', a: a === 'on' || a === 'couper' }; }
      if (!['light', 'radio', 'perm', 'live'].includes(v) || m.length !== 3) throw E('syntax', t);
      const z = m[1], a = m[2].toLowerCase(), has = (id, f) => zs.some(q => q.id === id && f(q));
