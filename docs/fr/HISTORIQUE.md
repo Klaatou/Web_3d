@@ -539,6 +539,19 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 09/12/2026 |            | 1.15.81 | Lot 1.15.81 : `oar2glb.py` écrit `X.lights.json` ; `oars2site.py` le porte dans le site |
 | 09/12/2026 |            | 1.15.82 | Lot 1.15.82 : garde-fous convoar (`oar2glb.py --check-convoar`, arrêt de `oars2site.py`) ; `regions_a_refaire.py --lancer` |
 | 09/12/2026 |            | 1.15.83 | Lot 1.15.83 : documents : sculpts, lumières, `NOM.lights.json`, `regions_a_refaire.py` |
+| 09/12/2026 |            | 1.15.84 | Lot 1.15.84 : `glb-stats.py --metal` : matériaux comptés pour les reflets métalliques |
+| 09/12/2026 |            | 1.15.85 | Lot 1.15.85 : lumières de l'OAR dans la page (`NOM.lights.json`), interrupteur `@os` du créateur et du DJ |
+| 10/12/2026 |            | 1.15.86 | Lot 1.15.86 : lumières de l'OAR : décroissance d'OpenSim (`falloff`) |
+| 10/12/2026 |            | 1.15.87 | Lot 1.15.87 : nuit : case Nuit, `--night`, nuit imposée par le créateur ou le DJ |
+| 10/12/2026 |            | 1.15.88 | Lot 1.15.88 : lumières de l'OAR : la face lumineuse brille tant que la lumière est allumée |
+| 10/12/2026 |            | 1.15.89 | Lot 1.15.89 : tests : Chromium en rendu logiciel (`--use-angle=swiftshader`), contexte WebGL perdu signalé |
+| 10/12/2026 |            | 1.15.90 | Lot 1.15.90 : `oar2glb.py --lights-only` ; `regions_a_refaire.py --lumieres` |
+| 10/12/2026 |            | 1.15.91 | Lot 1.15.91 : `regions_a_refaire.py` : OAR abîmé noté ILLISIBLE au lieu d'arrêter l'outil |
+| 10/12/2026 |            | 1.15.92 | Lot 1.15.92 : fenêtre « Visiteurs » : repérer et rejoindre un autre visiteur |
+| 10/12/2026 |            | 1.15.93 | Lot 1.15.93 : arrivée sur une place occupée : devant l'occupant, face à face |
+| 10/12/2026 |            | 1.15.94 | Lot 1.15.94 : objets d'OAR aux caractères interdits en XML relus au lieu d'être sautés |
+| 10/12/2026 |            | 1.15.95 | Lot 1.15.95 : fenêtre « Visiteurs » en vue globale : distance depuis le centre de la vue, colonne visible de loin |
+| 10/12/2026 |            | 1.15.96 | Lot 1.15.96 : documents : fenêtre « Visiteurs » (manuel § 7.71), arrivée de face (§ 7.20), historiques 1.15.84 à 1.15.96 |
 
 ## Commandes utiles
 

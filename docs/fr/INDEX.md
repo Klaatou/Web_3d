@@ -51,6 +51,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | poser une question, demander de l'aide | le serveur Discord : https://discord.gg/BDG9r5gXwr |
 | voir les autres visiteurs, chatter, modérer | `GUIDE.md` § 5 ; `MANUEL.md` § 10 ; `PROCEDURES.md` § 6 |
 | écrire en privé à un visiteur, ignorer quelqu'un ; refuser les messages privés (`--no-dm`) | `MANUEL.md` § 7.25 et § 10.27 |
+| repérer un autre visiteur, le rejoindre (fenêtre « Visiteurs ») | `MANUEL.md` § 7.71 |
 | installer le serveur de présence sur une VM | `PROCEDURES_SIMPLES.md` § 8 ; `PROCEDURES.md` § 11 |
 | rendre le serveur de présence public sans montrer mon adresse IP | `PROCEDURES.md` § 11 |
 | accueillir un créateur sur mon serveur | `PROCEDURES_SIMPLES.md` § 9 ; `MANUEL.md` § 10.10 |

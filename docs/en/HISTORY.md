@@ -539,6 +539,19 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 09/12/2026 |            | 1.15.81 | Lot 1.15.81 : `oar2glb.py` writes `X.lights.json`; `oars2site.py` carries it into the site |
 | 09/12/2026 |            | 1.15.82 | Lot 1.15.82 : convoar safeguards (`oar2glb.py --check-convoar`, `oars2site.py` stops); `regions_a_refaire.py --lancer` |
 | 09/12/2026 |            | 1.15.83 | Lot 1.15.83 : documents: sculpts, lights, `NOM.lights.json`, `regions_a_refaire.py` |
+| 09/12/2026 |            | 1.15.84 | Lot 1.15.84 : `glb-stats.py --metal`: materials counted for metallic reflections |
+| 09/12/2026 |            | 1.15.85 | Lot 1.15.85 : OAR lights in the page (`NOM.lights.json`), `@os` switch for the creator and the DJ |
+| 10/12/2026 |            | 1.15.86 | Lot 1.15.86 : OAR lights: OpenSim decay (`falloff`) |
+| 10/12/2026 |            | 1.15.87 | Lot 1.15.87 : night: Night box, `--night`, night imposed by the creator or the DJ |
+| 10/12/2026 |            | 1.15.88 | Lot 1.15.88 : OAR lights: the luminous face glows while the light is on |
+| 10/12/2026 |            | 1.15.89 | Lot 1.15.89 : tests: Chromium in software rendering (`--use-angle=swiftshader`), lost WebGL context reported |
+| 10/12/2026 |            | 1.15.90 | Lot 1.15.90 : `oar2glb.py --lights-only`; `regions_a_refaire.py --lumieres` |
+| 10/12/2026 |            | 1.15.91 | Lot 1.15.91 : `regions_a_refaire.py`: damaged OAR marked ILLISIBLE instead of stopping the tool |
+| 10/12/2026 |            | 1.15.92 | Lot 1.15.92 : "Visitors" window: locate and join another visitor |
+| 10/12/2026 |            | 1.15.93 | Lot 1.15.93 : arrival on an occupied spot: in front of the occupant, face to face |
+| 10/12/2026 |            | 1.15.94 | Lot 1.15.94 : OAR objects with characters not allowed in XML read again instead of skipped |
+| 10/12/2026 |            | 1.15.95 | Lot 1.15.95 : "Visitors" window in overview: distance from the view centre, column visible from afar |
+| 10/12/2026 |            | 1.15.96 | Lot 1.15.96 : documents: "Visitors" window (manual § 7.71), face-to-face arrival (§ 7.20), history 1.15.84 to 1.15.96 |
 
 ## Useful commands
 

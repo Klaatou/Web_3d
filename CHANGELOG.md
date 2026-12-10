@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.96 - documents: "Visitors" window, face-to-face arrival, history 1.15.84 to 1.15.96
+- `docs/fr/MANUEL.md` and `docs/en/MANUAL.md`: new § 7.71 ("Visitors" window: opening from the number of visitors, list, Locate, Join, Message, overview distance from the view centre, tiled regions, what is tried); § 7.20 (since 1.15.93: spot nearest the point 1.5 m in front of the occupant, face to face; an oriented link keeps its orientation); § 7.25 (Message button of the "Visitors" window); annex § 13 (additions 1.15.92 to 1.15.95).
+- `docs/fr/INDEX.md` and `docs/en/INDEX.md`: "locate another visitor, join him" row. `docs/fr/VUE_ENSEMBLE.md` and `docs/en/OVERVIEW.md`: "Visitors" item. `README.fr.md` and `README.md`: "Presence and chat" features.
+- `docs/fr/HISTORIQUE.md` and `docs/en/HISTORY.md`: rows 1.15.84 to 1.15.96 (they stopped at 1.15.83).
+- No code; the page texts are already translated into fr, en, it, de, es (1.15.92).
+
 ### 10/12/2026: 1.15.95 - "Visitors" window in overview: distance from the view center, marker column visible from afar
 - Remarks after trying Join in a tiled region: locating visitors on a large region in overview.
 - `src/core.js`: in overview, `peerList` and the marker label (`markTick`) measure distance and height difference from the view center (`controls.target`) instead of the camera, which sits at framing distance (on a tiled region, a visitor almost at the center showed "984 m (243 m lower)", a figure that followed the zoom); the arrow is still relative to the camera's view. Walking is unchanged.

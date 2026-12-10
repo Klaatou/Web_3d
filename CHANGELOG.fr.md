@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.96 - documents : fenêtre « Visiteurs », arrivée de face, historiques 1.15.84 à 1.15.96
+- `docs/fr/MANUEL.md` et `docs/en/MANUAL.md` : § 7.71 nouveau (fenêtre « Visiteurs » : ouverture par le nombre de visiteurs, liste, Repérer, Rejoindre, Message, distance en vue globale depuis le centre de la vue, régions en tuiles, ce qui est essayé) ; § 7.20 (depuis la 1.15.93 : place la plus proche du point 1,5 m devant l'occupant, face à face ; un lien orienté garde son orientation) ; § 7.25 (bouton Message de la fenêtre « Visiteurs ») ; annexe § 13 (ajouts 1.15.92 à 1.15.95).
+- `docs/fr/INDEX.md` et `docs/en/INDEX.md` : ligne « repérer un autre visiteur, le rejoindre ». `docs/fr/VUE_ENSEMBLE.md` et `docs/en/OVERVIEW.md` : point « Visiteurs ». `README.fr.md` et `README.md` : fonctions « Présence et chat ».
+- `docs/fr/HISTORIQUE.md` et `docs/en/HISTORY.md` : lignes 1.15.84 à 1.15.96 (ils s'arrêtaient à 1.15.83).
+- Aucun code ; textes de la page déjà traduits en fr, en, it, de, es (1.15.92).
+
 ### 10/12/2026 : 1.15.95 - fenêtre « Visiteurs » en vue globale : distance depuis le centre de la vue, colonne du repère visible de loin
 - Remarques de Klaatou après l'essai de Rejoindre dans une région en tuiles : repérer les visiteurs sur une grande région en vue globale.
 - `src/core.js` : en vue globale, `peerList` et l'étiquette du repère (`markTick`) mesurent la distance et l'écart de hauteur depuis le centre de la vue (`controls.target`) et non plus depuis la caméra, placée à distance de cadrage (sur une région en tuiles, un visiteur presque au centre affichait « 984 m (243 m plus bas) », chiffre qui suivait le zoom) ; la flèche reste donnée par rapport au regard de la caméra. En promenade, rien ne change.
