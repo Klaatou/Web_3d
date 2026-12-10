@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.97 - two fragile tests made reliable: `v34` (triple-click in the help), `zone_light` (sweep)
+- Observed (full run of `tests/tout.py` on main 1.15.93): `v34` and `zone_light` failed; the page itself is right in both cases.
+- `tests/v34.py`: the triple-click was made in the middle of the first block of the help. The help is limited in height and scrolls; since 1.15.92 that block is taller (503 to 537 px with the test window), and its middle fell below the visible part (y = 315 for a bottom at 313): the click went to the canvas (`elementFromPoint`). The click is now made 10 px below the top of the block. The old test fails on main 1.15.92 and later and passes on 1.15.91, tried.
+- `tests/zone_light.py`: the moving target point of the sweep was read twice, 900 ms apart, and had to move by more than one unit; a turn at the end of the path between the two readings can bring it back almost to the same place (8.04 then 8.23). Three readings now (0, 450, 900 ms) and more than one unit between two of them: in 900 ms there is at most one turn, the half period being 2.5 s.
+- The patch takes the next version from `VERSION` (another lot can be committed before it).
+- Tests: `v34`, `zone_light`. Not tried: Windows.
+
 ### 10/12/2026: 1.15.96 - documents: "Visitors" window, face-to-face arrival, history 1.15.84 to 1.15.96
 - `docs/fr/MANUEL.md` and `docs/en/MANUAL.md`: new § 7.71 ("Visitors" window: opening from the number of visitors, list, Locate, Join, Message, overview distance from the view centre, tiled regions, what is tried); § 7.20 (since 1.15.93: spot nearest the point 1.5 m in front of the occupant, face to face; an oriented link keeps its orientation); § 7.25 (Message button of the "Visitors" window); annex § 13 (additions 1.15.92 to 1.15.95).
 - `docs/fr/INDEX.md` and `docs/en/INDEX.md`: "locate another visitor, join him" row. `docs/fr/VUE_ENSEMBLE.md` and `docs/en/OVERVIEW.md`: "Visitors" item. `README.fr.md` and `README.md`: "Presence and chat" features.

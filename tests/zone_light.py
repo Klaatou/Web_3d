@@ -358,8 +358,10 @@ async def page_exportee(br, port):
     await pg.wait_for_timeout(800)
     MV = """(() => { const o = {}; window.__v.scene.traverse(q => { if (q.isSpotLight && Math.abs(q.position.z) < 1) { const t = q.target.position, p = q.position, d = [t.x - p.x, t.y - p.y, t.z - p.z], n = Math.hypot(...d); o.l = d.map(v => v / n); o.x = t.x; }
       if (q.userData && q.userData.lightBody === 'b') { const w = new q.position.constructor(0, -1, 0).applyQuaternion(q.quaternion); o.b = [w.x, w.y, w.z]; } }); return o; })()"""
-    m1 = await pg.evaluate(MV); await pg.wait_for_timeout(900); m2 = await pg.evaluate(MV)
-    rapport(abs(m1["x"] - m2["x"]) > 1 and -10.01 <= m1["x"] <= 10.01 and -10.01 <= m2["x"] <= 10.01, "balayage : le point vise du projecteur bouge dans la page, sans sortir du trajet", (m1["x"], m2["x"]))
+    # trois mesures sur 900 ms ; avec deux, un demi-tour entre elles peut ramener le point presque au meme endroit (8,04 puis 8,23 observes)
+    m1 = await pg.evaluate(MV); await pg.wait_for_timeout(450); m3 = await pg.evaluate(MV); await pg.wait_for_timeout(450); m2 = await pg.evaluate(MV)
+    xs = [m1["x"], m3["x"], m2["x"]]
+    rapport(max(xs) - min(xs) > 1 and all(-10.01 <= x <= 10.01 for x in xs), "balayage : le point vise du projecteur bouge dans la page, sans sortir du trajet", xs)
     rapport(all(abs(m2["l"][k] - m2["b"][k]) < 0.06 for k in range(3)), "balayage : le corps du projecteur regarde le point vise du moment", (m2["l"], m2["b"]))
     rapport(not errs, "page : balayage : aucune erreur JavaScript", errs)
     await pg.close()

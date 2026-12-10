@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.97 - deux tests fragiles rendus fiables : `v34` (triple-clic dans l'aide), `zone_light` (balayage)
+- Constat de Klaatou (`tests/tout.py` complet sur main 1.15.93) : `v34` et `zone_light` en échec ; la page elle-même est correcte dans les deux cas.
+- `tests/v34.py` : le triple-clic se faisait au milieu du premier bloc de l'aide. L'aide est limitée en hauteur et défile ; depuis 1.15.92 ce bloc est plus haut (503 à 537 px dans la fenêtre du test), et son milieu tombait sous la partie visible (y = 315 pour un bas à 313) : le clic allait au canvas (`elementFromPoint`). Le clic se fait maintenant 10 px sous le haut du bloc. L'ancien test échoue sur main 1.15.92 et après et passe en 1.15.91, essayé.
+- `tests/zone_light.py` : le point visé du balayage était relevé deux fois, à 900 ms d'écart, et devait avoir bougé de plus d'une unité ; un demi-tour au bout du trajet entre les deux relevés peut le ramener presque au même endroit (8,04 puis 8,23). Trois relevés maintenant (0, 450, 900 ms) et plus d'une unité entre deux d'entre eux : en 900 ms il y a au plus un demi-tour, la demi-période étant de 2,5 s.
+- Le patch prend la version suivante dans `VERSION` (un autre lot peut être commité avant lui).
+- Tests : `v34`, `zone_light`. Non essayé : Windows.
+
 ### 10/12/2026 : 1.15.96 - documents : fenêtre « Visiteurs », arrivée de face, historiques 1.15.84 à 1.15.96
 - `docs/fr/MANUEL.md` et `docs/en/MANUAL.md` : § 7.71 nouveau (fenêtre « Visiteurs » : ouverture par le nombre de visiteurs, liste, Repérer, Rejoindre, Message, distance en vue globale depuis le centre de la vue, régions en tuiles, ce qui est essayé) ; § 7.20 (depuis la 1.15.93 : place la plus proche du point 1,5 m devant l'occupant, face à face ; un lien orienté garde son orientation) ; § 7.25 (bouton Message de la fenêtre « Visiteurs ») ; annexe § 13 (ajouts 1.15.92 à 1.15.95).
 - `docs/fr/INDEX.md` et `docs/en/INDEX.md` : ligne « repérer un autre visiteur, le rejoindre ». `docs/fr/VUE_ENSEMBLE.md` et `docs/en/OVERVIEW.md` : point « Visiteurs ». `README.fr.md` et `README.md` : fonctions « Présence et chat ».
