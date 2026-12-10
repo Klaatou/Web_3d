@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.99 - curseur « Lumières OpenSim » dans Réglages (dosage des lumières de l'OAR)
+- Demande de Klaatou : doser les lumières de l'OAR (`NOM.lights.json`), d'abord par un curseur dans Réglages.
+- `src/template.html` : ligne « Lumières OpenSim : N % » sous les reflets métalliques, de 0 à 300 % par pas de 10, 100 % par défaut, bulle ; mémorisée par salon avec les autres réglages (`glb2html_opts_SALON`), remise à 100 % par « Valeurs d'origine » ; montrée seulement si la région a des lumières d'OAR (visibilité revue à chaque ouverture de Réglages, le fichier arrivant après la page). La touche O met aussi à jour la case « Corps des projecteurs » (seul le bouton le faisait).
+- `src/core.js` : `cfg.oarLight` (facteur 0 à 3, 1 par défaut) multiplie l'intensité des PointLight de l'OAR ; il entre dans leur signature, donc appliqué au tour suivant (250 ms au plus). L'éclat des objets et les projecteurs (zones `light`) ne changent pas.
+- `src/i18n/*.json` : `page.opt.oarlight` et `page.opt.oarlight.tip` en fr, en, it, de, es.
+- `tests/lumieres_page.py` : section 4 bis (100 % par défaut, 50 % divise par deux, 0 % éteint sans toucher l'éclat, gardé après rechargement, retour à 100 %) ; ligne cachée sur une région sans lumières.
+- Non essayé : Windows, Edge, région en tuiles, rendu à l'œil.
+- **Reste à mettre à jour** : manuel § 5.26 (curseur), clé de `config.json` (lot suivant), historiques ; après le patch : `python build.py`.
+
 ### 10/12/2026 : 1.15.98 - documents : lumières de l'OAR dans la page, nuit, `--lights-only`, `regions_a_refaire.py --lumieres`, caractères interdits en XML
 - Les documents disaient encore que la page ne lisait pas `NOM.lights.json` (les lots 1.15.85 à 1.15.94 n'avaient changé que le code et les CHANGELOG).
 - `MANUEL.md` / `MANUAL.md` : § 3.1 et 3.2 (`--lights-only`, `--output`), § 3.4 (la page allume les lumières, clé `faces`, `--lights-only`, caractères interdits en XML), § 3.5 (ligne du journal de la 1.15.94), § 5.20 (lignes « Lumières OpenSim » et « Nuit pour tous » de la fenêtre DJ ; régie `light @os`, `night on|off`), § 5.25 (limites), nouveaux § 5.26 (lumières de l'OAR dans la page : quatre plus proches, intensité, éclat, interrupteur, retouche à la main) et § 5.27 (nuit : case du visiteur, `--night`, nuit imposée par le créateur ou le DJ).

@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.99 - "OpenSim lights" slider in Settings (strength of the OAR's lights)
+- Request from Klaatou: adjust the strength of the OAR's lights (`NOM.lights.json`), first with a slider in Settings.
+- `src/template.html`: line "OpenSim lights: N %" under the metal reflections, from 0 to 300 % in steps of 10, 100 % by default, tooltip; remembered per room with the other settings (`glb2html_opts_ROOM`), back to 100 % with "Original values"; shown only when the region has OAR lights (visibility checked again each time Settings opens, as the file arrives after the page). The O key now also updates the "Spotlight bodies" checkbox (only the button did).
+- `src/core.js`: `cfg.oarLight` (factor 0 to 3, 1 by default) multiplies the intensity of the OAR's PointLights; it is part of their signature, so it applies at the next pass (250 ms at most). The glow of the objects and the spotlights (`light` zones) do not change.
+- `src/i18n/*.json`: `page.opt.oarlight` and `page.opt.oarlight.tip` in fr, en, it, de, es.
+- `tests/lumieres_page.py`: section 4 bis (100 % by default, 50 % halves, 0 % turns off without touching the glow, kept after reload, back to 100 %); line hidden on a region without lights.
+- Not tried: Windows, Edge, tiled region, rendering by eye.
+- **Still to update**: manual § 5.26 (slider), `config.json` key (next batch), histories; after the patch: `python build.py`.
+
 ### 10/12/2026: 1.15.98 - documents: the OAR's lights in the page, night, `--lights-only`, `regions_a_refaire.py --lumieres`, characters not allowed in XML
 - The documents still said that the page did not read `NOM.lights.json` (lots 1.15.85 to 1.15.94 had changed only the code and the CHANGELOGs).
 - `MANUEL.md` / `MANUAL.md`: § 3.1 and 3.2 (`--lights-only`, `--output`), § 3.4 (the page turns the lights on, `faces` key, `--lights-only`, characters not allowed in XML), § 3.5 (log line of 1.15.94), § 5.20 (lines "OpenSim lights" and "Night for everyone" of the DJ window; control desk `light @os`, `night on|off`), § 5.25 (limits), new § 5.26 (the OAR's lights in the page: four nearest, intensity, glow, switch, editing by hand) and § 5.27 (night: visitor box, `--night`, night imposed by the creator or the DJ).

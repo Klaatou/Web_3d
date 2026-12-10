@@ -454,6 +454,8 @@
  "page.opt.night": "Nacht (Region bei Nacht)",
  "page.opt.night.imposed": "Nacht vom Veranstalter für alle erzwungen: das Kästchen folgt wieder deiner Wahl, sobald der Tag zurückgegeben wird.",
  "page.opt.spotbody": "Scheinwerferkörper (kleiner Zylinder am Ursprung des Lichts)",
+ "page.opt.oarlight": "OpenSim-Lichter: ",
+ "page.opt.oarlight.tip": "Stärke der aus OpenSim übernommenen Lichter der Region (100 %: wie im OAR)",
  "page.light.aa": "Kantenglättung (beim nächsten Laden)",
  "page.light.ask": "Rendering ohne erkannte Grafikkarte. Leichtes Rendering aktivieren?",
  "page.light.ask.slow": "Diese Seite wirkt auf Ihrem Computer langsam. Leichtes Rendering aktivieren?",

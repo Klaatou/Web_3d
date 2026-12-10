@@ -454,6 +454,8 @@
  "page.opt.night": "Noche (región vista de noche)",
  "page.opt.night.imposed": "Noche impuesta a todos por el organizador: la casilla volverá a tu elección cuando devuelva el día.",
  "page.opt.spotbody": "Cuerpo de los focos (pequeño cilindro en el origen de la luz)",
+ "page.opt.oarlight": "Luces de OpenSim: ",
+ "page.opt.oarlight.tip": "Intensidad de las luces de la región tomadas de OpenSim (100 %: como en el OAR)",
  "page.light.aa": "Suavizado de bordes (en la próxima carga)",
  "page.light.ask": "Renderizado sin tarjeta gráfica detectado. ¿Activar el renderizado ligero?",
  "page.light.ask.slow": "Esta página parece lenta en su ordenador. ¿Activar el renderizado ligero?",

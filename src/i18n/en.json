@@ -461,6 +461,8 @@
   "page.opt.night": "Night (region seen at night)",
   "page.opt.night.imposed": "Night imposed on everyone by the organiser: the box will go back to your choice when the day is given back.",
   "page.opt.spotbody": "Spotlight bodies (small cylinder where the light starts)",
+  "page.opt.oarlight": "OpenSim lights: ",
+  "page.opt.oarlight.tip": "Strength of the region lights taken from OpenSim (100 %: as in the OAR)",
   "page.light.aa": "Antialiasing (on next load)",
   "page.light.ask": "Rendering without a graphics card detected. Turn on light rendering?",
   "page.light.ask.slow": "This page looks slow on your computer. Turn on light rendering?",

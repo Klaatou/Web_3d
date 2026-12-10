@@ -3836,6 +3836,8 @@ function createViewer(container, cfg0, loader) {
   // 1.15.86 : decroissance = falloff d'OpenSim (0 a 2, absent : 2) au lieu de 2 fixe : une lampe eclaire le sol a quelques metres comme dans OpenSim, pas seulement ce qui la touche ;
   // l'intensite est ramenee pour donner a OAR_REF (3 m, hauteur d'un lampadaire) le meme eclairement qu'avant (LIGHT_K x intensite / 3^2) : moins de surexposition pres de la lampe (estimation).
   const OAR_MAX = 4, OAR_REF = 3, OAR_LIST_MAX = 1024, OAR_ID = '@os', oarPool = [], oarV = new THREE.Vector3();
+  // 1.15.99 : dosage des lumieres de l'OAR (cfg.oarLight, facteur 0 a 3, 1 par defaut : curseur Lumieres OpenSim de Reglages) ; pris dans la signature de chaque PointLight : applique au tour suivant (250 ms au plus)
+  const oarDose = () => { const k = Number(cfg.oarLight); return Number.isFinite(k) ? Math.min(3, Math.max(0, k)) : 1; };
   let oarLights = [];
   function oarLightsSet(j) {
     const out = [], num = v => typeof v === 'number' && Number.isFinite(v);
@@ -3917,13 +3919,14 @@ function createViewer(container, cfg0, loader) {
       oarLights.forEach((o, i) => { oarV.set(o.p[0], o.p[1], o.p[2]).applyMatrix4(M); cand.push({ i, x: oarV.x, y: oarV.y, z: oarV.z, d: Math.hypot(ref.x - oarV.x, ref.y - oarV.y, ref.z - oarV.z) }); });
       cand.sort((a, b) => a.d - b.d);
     }
+    const dose = oarDose();
     oarPool.forEach((q, k) => {
-      const e = cand[k], sig = e ? e.i + ':' + e.x.toFixed(3) + ',' + e.y.toFixed(3) + ',' + e.z.toFixed(3) : '';
+      const e = cand[k], sig = e ? e.i + ':' + e.x.toFixed(3) + ',' + e.y.toFixed(3) + ',' + e.z.toFixed(3) + ':' + dose : '';
       if (sig === q.sig) return;
       q.sig = sig; dirty = true;
       if (!e) { q.l.intensity = 0; return; }
       const o = oarLights[e.i];
-      q.l.position.set(e.x, e.y, e.z); q.l.color.setRGB(o.c[0], o.c[1], o.c[2], THREE.SRGBColorSpace); q.l.intensity = LIGHT_K * o.it * Math.pow(OAR_REF, o.fo - 2); q.l.distance = o.rd; q.l.decay = o.fo;
+      q.l.position.set(e.x, e.y, e.z); q.l.color.setRGB(o.c[0], o.c[1], o.c[2], THREE.SRGBColorSpace); q.l.intensity = LIGHT_K * dose * o.it * Math.pow(OAR_REF, o.fo - 2); q.l.distance = o.rd; q.l.decay = o.fo;
     });
   }
   const lightSweep = new Map();   // 1.15.13 : balayage des projecteurs : id -> { pts, cum (longueurs cumulees), cyc, total, spd }

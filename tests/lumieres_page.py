@@ -13,6 +13,7 @@ Verifie :
 4.  case Projecteurs (spots) decochee : lumieres eteintes, recochee : rallumees ;
 5.  fenetre DJ du createur : ligne " Lumieres OpenSim (6) : allumees " ; un clic eteint toutes les lumieres chez A et chez B, un visiteur arrive
     ensuite les trouve eteintes, un second clic les rallume ;
+4 bis. 1.15.99 : curseur Lumieres OpenSim de Reglages (dosage) : 50 % divise l'intensite par deux, 0 % eteint, garde par salon ; region sans lumieres : ligne cachee ;
 6.  scenes du DJ : " light @os off " puis " light @OS on " ;
 7.  tools/regie.py : " light @os off|on " sans --zones (--dry-run, puis vu par la page de B).
 Non teste : Windows, Edge, vraie carte graphique, region en tuiles, rendu a l'oeil. Lancer : python tests/lumieres_page.py (apres python build.py)
@@ -191,6 +192,7 @@ async def main():
             V = await ouvrir(br, U("vide"))
             await V.pg.wait_for_timeout(2500)
             rapport(await V.ev("window.__v.oarLightCount() === 0 && window.__v.oarLightInfo().length === 0 && !document.getElementById('qualSpots')"), "aucune lumiere, pas de case Projecteurs")
+            rapport(await V.ev("(() => { document.getElementById('optsBtn').click(); const h = document.getElementById('visOarLight').parentNode.hidden; document.getElementById('optsBtn').click(); return h; })()"), "1.15.99 : ligne Lumieres OpenSim cachee (region sans lumieres)")
             rapport(not V.errs, "aucune erreur de page", V.errs)
             await V.ctx.close()
             print("--- 4. case Projecteurs")
@@ -210,6 +212,24 @@ async def main():
             await A.ev("window.__v.setCfg({ spots: true })")
             await A.pg.wait_for_function(ALLUME + " && window.__v.oarGlowInfo()[0].emissive === 'ff8000'", timeout=5000)
             rapport(await A.ev("!!document.getElementById('qualSpots')"), "spots false : eteintes, true : rallumees ; case Projecteurs presente")
+            print("--- 4 bis. dosage (curseur Lumieres OpenSim)")
+            DOSE = "(v => { const r = document.getElementById('visOarLight'); r.value = v; r.dispatchEvent(new Event('input')); })"
+            vis = await A.ev("(() => { document.getElementById('optsBtn').click(); const l = document.getElementById('visOarLight').parentNode; const r = !l.hidden && /OpenSim/.test(l.textContent) && /100 %/.test(l.textContent); document.getElementById('optsBtn').click(); return r; })()")
+            rapport(vis, "ligne Lumieres OpenSim visible dans Reglages, 100 % par defaut")
+            await A.ev(DOSE + "(50)")
+            await A.pg.wait_for_function("window.__v.oarLightInfo().some(l => Math.abs(l.intensity - 15) < 1e-6)", timeout=5000)
+            rapport(True, "50 % : L0 passe de 30 a 15")
+            await A.ev(DOSE + "(0)")
+            await A.pg.wait_for_function(ETEINT, timeout=5000)
+            rapport(await A.ev("window.__v.oarGlowInfo()[0].emissive === 'ff8000'"), "0 % : PointLight a 0, l'eclat des objets ne change pas")
+            await A.pg.reload()
+            await A.pg.wait_for_function("document.getElementById('msg') === null && window.__v && window.__v.oarLightCount() === 6", timeout=60000)
+            await A.ev("window.__v.walkStop(); window.__v.walkStart({ pos: [0, 15, 0], yaw: 0 })")
+            await A.pg.wait_for_timeout(1000)
+            rapport(await A.ev(ETEINT + " && window.__v.cfg.oarLight === 0"), "0 % garde apres rechargement (meme salon)", await A.ev(INFO))
+            await A.ev(DOSE + "(100)")
+            await A.pg.wait_for_function(ALLUME + " && window.__v.oarLightInfo().some(l => Math.abs(l.intensity - 30) < 1e-6)", timeout=5000)
+            rapport(True, "100 % : intensites d'origine")
             print("--- 5. fenetre DJ")
             await A.ev("window.__v.walkStop(); window.__v.walkStart({ pos: [0, 15, 6], yaw: 0 })")
             B = await ouvrir(br, U("reg"))

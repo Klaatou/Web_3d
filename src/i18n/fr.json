@@ -461,6 +461,8 @@
   "page.opt.night": "Nuit (région vue de nuit)",
   "page.opt.night.imposed": "Nuit imposée à tous par l'organisateur : la case reviendra à votre choix quand il rendra le jour.",
   "page.opt.spotbody": "Corps des projecteurs (petit cylindre à l'origine de la lumière)",
+  "page.opt.oarlight": "Lumières OpenSim : ",
+  "page.opt.oarlight.tip": "Force des lumières de la région reprises d'OpenSim (100 % : celle de l'OAR)",
   "page.light.aa": "Anticrénelage (au prochain chargement)",
   "page.light.ask": "Rendu sans carte graphique détecté. Activer le rendu léger ?",
   "page.light.ask.slow": "Cette page semble lente sur votre ordinateur. Activer le rendu léger ?",
