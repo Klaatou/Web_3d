@@ -1016,7 +1016,7 @@ A `light` zone places a **spotlight** in the region: a cone of light that starts
 - **Limits**: simple physical lights (no cast shadows); the scripts of an OAR are not carried over; its lights are read separately, from `NOM.lights.json` (§ 5.26).
 - **Tried**: `tests/zone_light.py` (Python / JavaScript mirror of the keys and limits, four spotlights at most and the nearest ones, ambient, light rendering and the Lights box, body (size, orientation, Settings box), sweep (given instants back and forth and in a loop, movement in the page), viewer placement and card).
   - **Not tried**: Edge, Windows, a real graphics card, the frame-rate cost on a small laptop, really shifted clocks.
-### 5.26 The OAR's lights in the page (`NOM.lights.json`, 1.15.85 to 1.15.105)
+### 5.26 The OAR's lights in the page (`NOM.lights.json`, 1.15.85 to 1.15.107)
 
 The prims that give light in OpenSim (point light, projector) are listed by `oar2glb.py` in `NOM.lights.json` (§ 3.4, format: `REFERENCE_JSON.md` § 11.13). The page with a shared shell reads this file next to the GLB and turns these lights on; nothing is to be placed in the viewer.
 
@@ -1026,11 +1026,11 @@ The prims that give light in OpenSim (point light, projector) are listed by `oar
 - **Starting strength** (1.15.104): the creator chooses it with `--oar-light K` (`oarLight` key of `NOM.config.json`, from 0 to 3, **1** by default = the OAR's intensity; "OpenSim lights: starting strength" line of the viewer, "Walk (avatar height)" section; kept by `--update`). The slider then starts at K × 100 %: `--oar-light 0.5` gives 50 %, `--oar-light 2` gives 200 %. The choice a visitor made in Settings, remembered by his browser, still comes first.
 - **The object glows** (1.15.88): the prim that carries a light that is on glows in the colour of the light, like the fullbright or glow an OpenSim script turns on with it. These are the faces given by the `faces` key of the file; an older file, without this key, makes only the face turned downward glow (underside of a lamp head), or the whole object if it has a single face. The prim is found by its name and its position, within 1 cm.
 - **What gives no light**: a prim that is only fullbright, with no light in the OAR, lights nothing, neither in OpenSim nor in the page. It still **glows** (1.15.100): its fullbright faces (`bright` key of the file) are drawn unlit, with their colour and texture, by day as by night (the globe of a street lamp stays bright at night). It is found like the object of a light (name and position); 4096 objects at most. Windows that are fullbright in the OAR glow too: that is how OpenSim renders them. The page does not read scripts: a light that a script only turns on at nightfall is missing if it was off when the OAR was made.
-- **Tiled region** (1.15.105): the lights are there, and the objects glow there too (object that carries a light, fullbright objects): an object is found as soon as its tile is loaded and forgotten when it is unloaded; the "Lights" box and `@os` also apply to the tiles loaded later. The overview (distant tiles, "Global view: overview only" setting, § 7.46) has no named objects: nothing glows there.
+- **Tiled region** (1.15.105): the lights are there, and the objects glow there too (object that carries a light, fullbright objects): an object is found as soon as its tile is loaded and forgotten when it is unloaded; the "Lights" box and `@os` also apply to the tiles loaded later. The overview (distant tiles, "Global view: overview only" setting, § 7.46) does not contain the objects smaller than 3 m: in their place, a **glowing dot** of fixed size on screen marks each light (in its colour) and each fullbright object (in white) as long as its detailed tile is not loaded (1.15.107); it follows the "Lights" box and `@os`. Against a clear daytime sky these dots look white.
 - **Switch**: the **"Lights"** box of the Quality panel ("Spotlights" before 1.15.101) turns them on or off with the spotlights (§ 5.25); unticked, it also gives the fullbright objects back their original material, lit by the scene (1.15.101). It also appears for a region that only has fullbright objects. With a presence server, the creator and the DJ turn it all off or on again for everyone, fullbright objects included, with one button ("OpenSim lights", DJ window, § 5.20), through the control desk or a scene (`light @os on|off`).
 - **Editing**: the file can be changed by hand (colour, intensity, range, removing a light); a new conversion or `oar2glb.py --lights-only` overwrites it.
 - **Standalone page** (a single `.html`): no OAR lights.
-- **Tried**: `tests/lumieres_page.py` (four nearest, centring and rotation of the model, colour, intensity, falloff, glowing faces, shared switch, DJ window, scenes, control desk, starting strength `--oar-light`); `tests/lumieres_tuiles.py` (region of two tiles, 90° rotation, glow and fullbright, Lights box, tile unloaded then loaded again). **Not tried**: Edge, Windows, a real graphics card, a real tiled region from the shop.
+- **Tried**: `tests/lumieres_page.py` (four nearest, centring and rotation of the model, colour, intensity, falloff, glowing faces, shared switch, DJ window, scenes, control desk, starting strength `--oar-light`); `tests/lumieres_tuiles.py` (region of two tiles, 90° rotation, glow and fullbright, Lights box, tile unloaded then loaded again, overview dots with the Lights box and `@os`). **Not tried**: Edge, Windows, a real graphics card, a real tiled region from the shop.
 
 ### 5.27 Night (1.15.87)
 
@@ -2268,10 +2268,11 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
 
-**Additions 1.15.104 and 1.15.105 (10/12/2026)**
+**Additions 1.15.104 to 1.15.107 (10/12/2026)**
 
 - Starting strength of the OAR's lights: `--oar-light`, `oarLight` key (§ 5.26)
 - Tiled region: the objects glow too (glow of the lights, fullbright objects) (§ 5.26)
+- Overview of the tiles: a glowing dot for each OAR light and each fullbright object (§ 5.26)
 
 **Additions 1.15.85 to 1.15.101 (10/12/2026)**
 

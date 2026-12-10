@@ -562,6 +562,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 10/12/2026 |            | 1.15.104 | Lot 1.15.104 : `oarLight` key of `NOM.config.json` (`--oar-light`): starting strength of the OAR's lights |
 | 10/12/2026 |            | 1.15.105 | Lot 1.15.105 : tiled region: glow of the objects that carry an OAR light, and fullbright objects |
 | 10/12/2026 |            | 1.15.106 | Lot 1.15.106 : documents: starting strength `--oar-light` and the OAR's lights in tiles (manual § 5.26, `REFERENCE_JSON.md` § 11.3 and § 11.13) |
+| 10/12/2026 |            | 1.15.107 | Lot 1.15.107 : overview of the tiles: a glowing dot for each OAR light and each fullbright object |
 
 ## Useful commands
 

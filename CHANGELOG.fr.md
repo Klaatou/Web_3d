@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.107 - vue d'ensemble des tuiles : un point lumineux par lumière de l'OAR et par objet fullbright
+- Demande de Klaatou. Diagnostic : `glb2tiles.py` ne garde dans la vue d'ensemble que les objets d'au moins 3 m (`--ov-threshold`, `tools/glb2tiles.py`) et n'y met qu'une matière par tuile (couleurs de sommets) : la lampe et l'objet fullbright n'y sont pas, rien n'y brillait (1.15.105).
+- `src/core.js` : `oarOvBuild` (un seul objet `Points`, taille fixe à l'écran, dégradé rond, mélange additif, sans brouillard ; un point par lumière de `NOM.lights.json` à sa couleur et par objet de `bright` en blanc ; position passée par la transformation du modèle comme les `PointLight` ; tuile d'un point : la plus petite boîte qui le contient), refait à la lecture du fichier, à la vue d'ensemble prête et au changement de région ; `oarOvSync` (index des points dont la cellule de vue d'ensemble est affichée, appelé par `ovSync` au chargement et au déchargement d'une tuile) ; case Lumières et `@os` (`lightTick`, `oarStateApply`) ; `oarOverviewInfo()` pour les tests. Rien en un seul GLB ni sans vue d'ensemble ; aucune reconversion (le fichier de lumières suffit, `regions_a_refaire.py --lumieres --lancer` pour une région sans fichier).
+- `tests/lumieres_tuiles.py` : section 5 (3 points à leur place, rotation 0 et 90°, cachés tuile chargée, montrés tuile déchargée, case Lumières, `@os` par la régie avec un vrai `presence_server.py`). Vu à l'écran ici (Chromium logiciel) : sur un ciel clair, les points paraissent blancs. Non essayé : Windows, Edge, vraie région de la boutique.
+- `MANUEL.md` / `MANUAL.md` § 5.26 et annexe, `HISTORIQUE.md` / `HISTORY.md`. Après le patch : `python build.py`.
+
 ### 10/12/2026 : 1.15.106 - documents : force de départ des lumières de l'OAR (`--oar-light`), lumières de l'OAR en tuiles
 - Les documents ne parlaient pas encore des lots 1.15.104 et 1.15.105 et disaient que les objets ne brillaient pas en tuiles.
 - `MANUEL.md` / `MANUAL.md` § 5.26 : titre (jusqu'à 1.15.105), « Valeurs d'origine » revient à la force de départ, nouvelle puce « Force de départ » (`--oar-light`, clé `oarLight`, ligne du viewer, exemples), « pas en tuiles » retiré deux fois, nouvelle puce « Région en tuiles » (objets retrouvés au chargement de leur tuile, vue d'ensemble sans éclat), tests `lumieres_page` et `lumieres_tuiles` ; annexe (ajouts 1.15.104 et 1.15.105).

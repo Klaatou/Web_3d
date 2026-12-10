@@ -562,6 +562,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 10/12/2026 |            | 1.15.104 | Lot 1.15.104 : clé `oarLight` de `NOM.config.json` (`--oar-light`) : force de départ des lumières de l'OAR |
 | 10/12/2026 |            | 1.15.105 | Lot 1.15.105 : région en tuiles : éclat des objets qui portent une lumière de l'OAR et objets fullbright |
 | 10/12/2026 |            | 1.15.106 | Lot 1.15.106 : documents : force de départ `--oar-light` et lumières de l'OAR en tuiles (manuel § 5.26, `REFERENCE_JSON.md` § 11.3 et § 11.13) |
+| 10/12/2026 |            | 1.15.107 | Lot 1.15.107 : vue d'ensemble des tuiles : un point lumineux par lumière de l'OAR et par objet fullbright |
 
 ## Commandes utiles
 

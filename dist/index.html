@@ -597,7 +597,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.15.105 (10/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.105 (10/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.15.107 (10/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.107 (10/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -1272,7 +1272,7 @@ function createViewer(container, cfg0, loader) {
   // vue d'ensemble (X.overview.glb, champ « overview » de X.tiles.json) : un nœud par fichier de tuile, masqué dès que la tuile détaillée est affichée
   // (groupe ajouté à la racine des tuiles) et réaffiché quand elle est déchargée. Jamais utilisée pour les collisions, le sol ni le budget des tuiles.
   const OV = { root: null, bytes: 0, tri: 0, cells: 0, state: 'none' };
-  const ovSync = t => { if (t.ov) { const v = !t.grp; if (t.ov.visible !== v) { t.ov.visible = v; dirty = true; } } };
+  const ovSync = t => { if (t.ov) { const v = !t.grp; if (t.ov.visible !== v) { t.ov.visible = v; dirty = true; oarOvSync(); } } };   // 1.15.107 : points lumineux de la vue d'ensemble
   const ovCells = () => OV.root ? OV.root.children.filter(c => c.visible) : [];
   const TILE_M = 0.5;   // tolérance (m) des tests « le point est dans la boîte de la tuile »
   const safeRel = p => typeof p === 'string' && p !== '' && p.length < 400 && !/^[\/\\]/.test(p) && !/[\\:?#\u0000-\u001f]/.test(p) && !p.split('/').some(s => s === '' || s === '..');
@@ -1319,6 +1319,7 @@ function createViewer(container, cfg0, loader) {
     if (TL.root) { for (const t of TL.tiles) if (t.grp) tileUnload(t); scene.remove(TL.root); if (model === TL.root) model = null; }
     if (OV.root) { scene.remove(OV.root); disposeObject(OV.root); }
     OV.root = null; OV.bytes = OV.tri = OV.cells = 0; OV.state = 'none';
+    oarOvBuild();   // 1.15.107 : points lumineux de la vue d'ensemble retires
     TL.tiles = []; TL.root = null; TL.gridQ = []; TL.pending = null; TL.forced = null; TL.anchor = null; TL.waitAt = null; TL.refIndex.clear(); TL.refs = false; TL.refsKnown = false; TL.linkSig = ''; TL.src = null;
     TL.on = false;
     scene.fog.near = BASE.fogNear; scene.fog.far = BASE.fogFar; camera.far = BASE.far; camera.updateProjectionMatrix(); controls.maxDistance = BASE.maxDist;
@@ -1567,6 +1568,7 @@ function createViewer(container, cfg0, loader) {
       scene.add(g);
       OV.root = g; OV.bytes = buf.byteLength; OV.tri = Math.round(tri); OV.cells = cells; OV.state = 'ready';
       for (const t of TL.tiles) ovSync(t);
+      oarOvBuild();   // 1.15.107 : points lumineux de la vue d'ensemble (si NOM.lights.json est deja lu)
       dirty = true;
     } catch (e) {
       OV.state = 'failed';
@@ -4371,8 +4373,8 @@ function createViewer(container, cfg0, loader) {
     for (const e of oarGlow) e.m.emissive.copy(e.e0), e.m.emissiveIntensity = e.i0;
     for (const e of oarBrightM) { e.m.color.copy(e.c0); e.m.emissive.copy(e.e0); e.m.emissiveIntensity = e.i0; e.m.emissiveMap = e.em0; e.m.needsUpdate = true; }   // 1.15.100
     oarGlow.length = 0; oarBrightM.length = 0; oarGlowSig = null;
-    if (!model || (!oarLights.length && !oarBright.length)) return;
-    if (TL.on) { for (const t of TL.tiles) if (t.grp) oarBindIn(t.grp, t); oarStateApply(); return; }   // 1.15.105 : region en tuiles : tuiles deja chargees
+    if (!model || (!oarLights.length && !oarBright.length)) { oarOvBuild(); return; }
+    if (TL.on) { for (const t of TL.tiles) if (t.grp) oarBindIn(t.grp, t); oarStateApply(); oarOvBuild(); return; }   // 1.15.105 : region en tuiles : tuiles deja chargees
     const redo = remerge && MERGE.on;
     if (redo) mergeUndo();
     oarBindIn(model, null);
@@ -4417,11 +4419,55 @@ function createViewer(container, cfg0, loader) {
     oarBright.forEach(l => { for (const m of meshes(l)) { if (oarBrightM.some(e => e.m === m)) continue; oarBrightM.push({ name: l.name, m, t, c0: m.color.clone(), e0: m.emissive.clone(), i0: m.emissiveIntensity, em0: m.emissiveMap }); } });
   }
   // 1.15.101 / 1.15.105 : applique tout de suite l'etat de la case Lumieres (cfg.spots) et de @os aux objets trouves (modele ou nouvelle tuile)
-  function oarStateApply() { oarGlowSig = null; oarBrightSig = null; const off = cfg.spots === false || LIGHT.off.has(OAR_ID); oarGlowTick(off); oarBrightTick(off); dirty = true; }
+  function oarStateApply() { oarGlowSig = null; oarBrightSig = null; const off = cfg.spots === false || LIGHT.off.has(OAR_ID); oarGlowTick(off); oarBrightTick(off); dirty = true; oarOvSync(); }
   // 1.15.105 : tuile chargee : ses objets lumineux ; tuile dechargee : ses entrees retirees (ses matieres sont liberees avec elle)
   function oarTileBind(t) { if (!t.grp || !model || (!oarLights.length && !oarBright.length)) return; oarBindIn(t.grp, t); oarStateApply(); }
   function oarTileDrop(t) {
     for (const a of [oarGlow, oarBrightM]) { let k = 0; for (const e of a) if (e.t !== t) a[k++] = e; a.length = k; }
+  }
+  // 1.15.107 : vue d'ensemble d'une region en tuiles : glb2tiles.py n'y garde pas les objets de moins de 3 m (--ov-threshold) et n'y met qu'une matiere par tuile (couleurs
+  // de sommets) : ni la lampe ni l'objet fullbright n'y sont. A la place, un point lumineux de taille fixe a l'ecran a la position de chaque lumiere de l'OAR (sa couleur) et
+  // de chaque objet fullbright (blanc), dessine seulement la ou la cellule de la vue d'ensemble est affichee (tuile detaillee absente : ovSync). Un seul objet Points, dans
+  // le repere de la scene (position passee par la transformation du modele, comme les PointLight) ; tuile d'un point : la plus petite boite qui le contient ; index des points
+  // visibles refait quand une cellule change ; eteint par la case Lumieres (cfg.spots) et l'interrupteur @os (lightTick). Rien en un seul GLB ni sans vue d'ensemble.
+  const OAR_OV_PX = 6;
+  let oarOv = null, oarOvTex = null;
+  function oarOvBuild() {
+    if (oarOv) { scene.remove(oarOv.pts); oarOv.pts.geometry.dispose(); oarOv.pts.material.dispose(); oarOv = null; dirty = true; }
+    if (!TL.on || !model || OV.state !== 'ready' || (!oarLights.length && !oarBright.length)) return;
+    model.updateMatrixWorld(true);
+    const M = model.matrixWorld, c = new THREE.Color(), pos = [], col = [], tl = [];
+    const all = oarLights.map(o => o.c).concat(oarBright.map(() => [1, 1, 1])), pts = oarLights.concat(oarBright);
+    pts.forEach((o, i) => {
+      oarV.set(o.p[0], o.p[1], o.p[2]).applyMatrix4(M);
+      let best = null, ba = Infinity;
+      for (const t of TL.tiles) if (t.ov && inTile(t, oarV.x, oarV.z, 0)) { const a = (t.box[2] - t.box[0]) * (t.box[3] - t.box[1]); if (a < ba) { ba = a; best = t; } }
+      if (!best) return;
+      c.setRGB(all[i][0], all[i][1], all[i][2], THREE.SRGBColorSpace);
+      pos.push(oarV.x, oarV.y, oarV.z); col.push(c.r, c.g, c.b); tl.push(best);
+    });
+    if (!tl.length) return;
+    if (!oarOvTex) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+      const x = cv.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+      oarOvTex = new THREE.CanvasTexture(cv); oarOvTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const m = new THREE.PointsMaterial({ size: OAR_OV_PX, sizeAttenuation: false, vertexColors: true, map: oarOvTex, transparent: true, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending });
+    const p = new THREE.Points(g, m); p.name = 'oarOverviewLights'; p.renderOrder = 1;
+    scene.add(p);
+    oarOv = { pts: p, tl, off: null, n: 0 };
+    oarOvSync();
+  }
+  function oarOvSync() {
+    if (!oarOv) return;
+    const off = cfg.spots === false || LIGHT.off.has(OAR_ID), idx = [];
+    if (!off) oarOv.tl.forEach((t, i) => { if (t.ov && t.ov.visible) idx.push(i); });
+    oarOv.off = off; oarOv.n = idx.length;
+    oarOv.pts.geometry.setIndex(idx); oarOv.pts.visible = idx.length > 0; dirty = true;
   }
   function oarGlowTick(off) {
     const sig = off ? '0' : '1';
@@ -4512,6 +4558,7 @@ function createViewer(container, cfg0, loader) {
     }
   }
   function lightTick(now) {
+    if (oarOv && oarOv.off !== (cfg.spots === false || LIGHT.off.has(OAR_ID))) oarOvSync();   // 1.15.107 : points de la vue d'ensemble (case Lumieres, @os)
     if ((!lightPool.length && !oarPool.length && !oarBrightM.length) || now - lightLast < 250) return;
     lightLast = now;
     const ref = walking ? W.pos : camera.position, off = cfg.spots === false;
@@ -5276,7 +5323,7 @@ function createViewer(container, cfg0, loader) {
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace) })), /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace) })), /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {
@@ -6616,7 +6663,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.15.105 (10/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.15.107 (10/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

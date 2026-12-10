@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.107 - overview of the tiles: a glowing dot for each OAR light and each fullbright object
+- Request from Klaatou. Diagnosis: `glb2tiles.py` only keeps in the overview the objects of at least 3 m (`--ov-threshold`, `tools/glb2tiles.py`) and puts a single material per tile in it (vertex colours): the lamp and the fullbright object are not there, nothing glowed there (1.15.105).
+- `src/core.js`: `oarOvBuild` (a single `Points` object, fixed size on screen, round gradient, additive blending, no fog; one dot per light of `NOM.lights.json` in its colour and per `bright` object in white; position passed through the model's transformation like the `PointLight`s; tile of a dot: the smallest box that contains it), rebuilt when the file is read, when the overview is ready and on a change of region; `oarOvSync` (index of the dots whose overview cell is shown, called by `ovSync` when a tile is loaded and unloaded); Lights box and `@os` (`lightTick`, `oarStateApply`); `oarOverviewInfo()` for the tests. Nothing for a single GLB or without an overview; no new conversion (the light file is enough, `regions_a_refaire.py --lumieres --lancer` for a region without one).
+- `tests/lumieres_tuiles.py`: section 5 (3 dots in their place, rotation 0 and 90°, hidden with the tile loaded, shown with the tile unloaded, Lights box, `@os` through the control desk with a real `presence_server.py`). Seen on screen here (software Chromium): against a clear sky the dots look white. Not tried: Windows, Edge, a real region from the shop.
+- `MANUEL.md` / `MANUAL.md` § 5.26 and appendix, `HISTORIQUE.md` / `HISTORY.md`. After the patch: `python build.py`.
+
 ### 10/12/2026: 1.15.106 - documents: starting strength of the OAR's lights (`--oar-light`), the OAR's lights in tiles
 - The documents did not yet describe batches 1.15.104 and 1.15.105 and said that objects did not glow in tiles.
 - `MANUEL.md` / `MANUAL.md` § 5.26: title (up to 1.15.105), "Default values" goes back to the starting strength, new "Starting strength" bullet (`--oar-light`, `oarLight` key, viewer line, examples), "not in tiles" removed twice, new "Tiled region" bullet (objects found when their tile loads, overview without glow), tests `lumieres_page` and `lumieres_tuiles`; appendix (additions 1.15.104 and 1.15.105).

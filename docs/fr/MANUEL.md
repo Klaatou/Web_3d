@@ -1016,7 +1016,7 @@ Une zone `light` pose un **projecteur** dans la région : une lumière en cône,
 - **Limites** : lumières physiques simples (pas d'ombres portées) ; les scripts d'un OAR ne sont pas repris ; ses lumières sont lues à part, dans `NOM.lights.json` (§ 5.26).
 - **Essayé** : `tests/zone_light.py` (miroir Python / JavaScript des clés et des bornes, quatre projecteurs au plus et les plus proches, ambiante, rendu léger et case Lumières, corps (taille, orientation, case de Réglages), balayage (instants donnés en aller-retour et en boucle, mouvement dans la page), pose et fiche du viewer).
   - **Non essayé** : Edge, Windows, une vraie carte graphique, le coût en images par seconde sur un petit portable, des horloges réellement décalées.
-### 5.26 Lumières de l'OAR dans la page (`NOM.lights.json`, 1.15.85 à 1.15.105)
+### 5.26 Lumières de l'OAR dans la page (`NOM.lights.json`, 1.15.85 à 1.15.107)
 
 Les prims qui éclairent dans OpenSim (lumière ponctuelle, projecteur) sont relevées par `oar2glb.py` dans `NOM.lights.json` (§ 3.4, format : `REFERENCE_JSON.md` § 11.13). La page avec coquille commune lit ce fichier à côté du GLB et allume ces lumières ; rien n'est à poser dans le viewer.
 
@@ -1026,11 +1026,11 @@ Les prims qui éclairent dans OpenSim (lumière ponctuelle, projecteur) sont rel
 - **Force de départ** (1.15.104) : le créateur la choisit avec `--oar-light K` (clé `oarLight` de `NOM.config.json`, de 0 à 3, **1** par défaut = l'intensité de l'OAR ; ligne « Lumières OpenSim : force de départ » du viewer, section « Promenade (hauteur d'avatar) » ; gardée par `--update`). Le curseur part alors de K × 100 % : `--oar-light 0.5` donne 50 %, `--oar-light 2` donne 200 %. Le choix qu'un visiteur a fait dans Réglages, retenu par son navigateur, reste prioritaire.
 - **L'objet brille** (1.15.88) : la prim qui porte une lumière allumée brille de la couleur de la lumière, comme le fullbright ou le glow qu'un script d'OpenSim allume avec elle. Ce sont les faces données par la clé `faces` du fichier ; un fichier plus ancien, sans cette clé, fait briller la seule face tournée vers le bas (dessous d'une tête de lampadaire), ou l'objet entier s'il n'a qu'une face. La prim est retrouvée par son nom et sa position, à 1 cm près.
 - **Ce qui n'éclaire pas** : une prim seulement en fullbright, sans lumière dans l'OAR, n'éclaire rien ni dans OpenSim ni dans la page. Elle **brille** quand même (1.15.100) : ses faces fullbright (clé `bright` du fichier) sont dessinées sans éclairage, avec leur couleur et leur texture, de jour comme de nuit (la boule d'un lampadaire reste claire dans la nuit). Elle est retrouvée comme l'objet d'une lumière (nom et position) ; 4096 objets au plus. Des vitres en fullbright dans l'OAR brillent aussi : c'est le rendu d'OpenSim. La page ne lit pas les scripts : une lumière qu'un script n'allume qu'à la nuit tombée est absente si elle était éteinte quand l'OAR a été fait.
-- **Région en tuiles** (1.15.105) : les lumières y sont, et les objets y brillent aussi (objet qui porte une lumière, objets fullbright) : un objet est retrouvé dès que sa tuile est chargée et oublié quand elle est déchargée ; la case « Lumières » et `@os` valent aussi pour les tuiles chargées ensuite. La vue d'ensemble (tuiles lointaines, réglage « Vue globale : vue d'ensemble seule », § 7.46) n'a pas d'objets nommés : rien n'y brille.
+- **Région en tuiles** (1.15.105) : les lumières y sont, et les objets y brillent aussi (objet qui porte une lumière, objets fullbright) : un objet est retrouvé dès que sa tuile est chargée et oublié quand elle est déchargée ; la case « Lumières » et `@os` valent aussi pour les tuiles chargées ensuite. La vue d'ensemble (tuiles lointaines, réglage « Vue globale : vue d'ensemble seule », § 7.46) ne contient pas les objets de moins de 3 m : à leur place, un **point lumineux** de taille fixe à l'écran marque chaque lumière (de sa couleur) et chaque objet fullbright (en blanc) tant que sa tuile détaillée n'est pas chargée (1.15.107) ; il suit la case « Lumières » et `@os`. Sur un ciel clair de jour, ces points paraissent blancs.
 - **Interrupteur** : la case **« Lumières »** du cartouche Qualité (« Projecteurs » avant la 1.15.101) les allume ou les éteint avec les projecteurs (§ 5.25) ; décochée, elle rend aussi aux objets fullbright leur matière d'origine, éclairée par la scène (1.15.101). Elle apparaît aussi pour une région qui n'a que des objets fullbright. Avec un serveur de présence, le créateur et le DJ éteignent ou rallument le tout pour tous, objets fullbright compris, d'un seul bouton (« Lumières OpenSim », fenêtre DJ, § 5.20), par la régie ou par une scène (`light @os on|off`).
 - **Retoucher** : le fichier peut se modifier à la main (couleur, intensité, portée, retirer une lumière) ; une nouvelle conversion ou `oar2glb.py --lights-only` l'écrase.
 - **Page autonome** (un seul `.html`) : pas de lumières de l'OAR.
-- **Essayé** : `tests/lumieres_page.py` (quatre plus proches, recentrage et rotation du modèle, couleur, intensité, atténuation, faces qui brillent, interrupteur commun, fenêtre DJ, scènes, régie, force de départ `--oar-light`) ; `tests/lumieres_tuiles.py` (région de deux tuiles, rotation de 90°, éclat et fullbright, case Lumières, tuile déchargée puis rechargée). **Non essayé** : Edge, Windows, une vraie carte graphique, une vraie région de la boutique en tuiles.
+- **Essayé** : `tests/lumieres_page.py` (quatre plus proches, recentrage et rotation du modèle, couleur, intensité, atténuation, faces qui brillent, interrupteur commun, fenêtre DJ, scènes, régie, force de départ `--oar-light`) ; `tests/lumieres_tuiles.py` (région de deux tuiles, rotation de 90°, éclat et fullbright, case Lumières, tuile déchargée puis rechargée, points de la vue d'ensemble avec la case Lumières et `@os`). **Non essayé** : Edge, Windows, une vraie carte graphique, une vraie région de la boutique en tuiles.
 
 ### 5.27 Nuit (1.15.87)
 
@@ -2268,10 +2268,11 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
 
-**Ajouts 1.15.104 et 1.15.105 (10/12/2026)**
+**Ajouts 1.15.104 à 1.15.107 (10/12/2026)**
 
 - Force de départ des lumières de l'OAR : `--oar-light`, clé `oarLight` (§ 5.26)
 - Région en tuiles : les objets brillent aussi (éclat des lumières, objets fullbright) (§ 5.26)
+- Vue d'ensemble des tuiles : un point lumineux par lumière de l'OAR et par objet fullbright (§ 5.26)
 
 **Ajouts 1.15.85 à 1.15.101 (10/12/2026)**
 
