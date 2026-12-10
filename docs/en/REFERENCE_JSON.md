@@ -886,12 +886,12 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
 
 ## 11.13 `NOM.lights.json`: the OAR's lights (1.15.81)
 
-`oar2glb.py` writes it next to the GLB (same name as the OAR), **only if the OAR has prims that give light**; it removes the old one at the start of each conversion. `oars2site.py` copies it into the region's folder in the site (`NOM/NOM.lights.json`), for a single GLB as for tiles, and removes it if the region converted again has none. `oar2glb.py --lights-only` (1.15.90) rewrites it without doing the conversion again. **The page with a shared shell reads it** (1.15.85, `MANUAL.md` § 5.26): the four lights nearest to the visitor are turned on, and the prim that carries each one glows. It can be edited by hand (colour, intensity, range, removing an entry); a new conversion or `--lights-only` overwrites it. Frozen format: `version` 1, new keys are added without changing the old ones.
+`oar2glb.py` writes it next to the GLB (same name as the OAR), **only if the OAR has prims that give light or fullbright objects** (1.15.100); it removes the old one at the start of each conversion. `oars2site.py` copies it into the region's folder in the site (`NOM/NOM.lights.json`), for a single GLB as for tiles, and removes it if the region converted again has none. `oar2glb.py --lights-only` (1.15.90) rewrites it without doing the conversion again. **The page with a shared shell reads it** (1.15.85, `MANUAL.md` § 5.26): the four lights nearest to the visitor are turned on, and the prim that carries each one glows; the objects of `bright` are drawn unlit. It can be edited by hand (colour, intensity, range, removing an entry); a new conversion or `--lights-only` overwrites it. Frozen format: `version` 1, new keys are added without changing the old ones.
 
 ```json
 {
  "version": 1,
- "generator": "oar2glb 1.15.94 (10/12/2026)",
+ "generator": "oar2glb 1.15.100 (10/12/2026)",
  "frame": "gltf",
  "lights": [
   { "name": "Lanterne", "uuid": "…", "position": [144.068, 23.664, -124.368], "color": [1.0, 0.8, 0.5],
@@ -899,6 +899,9 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
   { "name": "Projo", "uuid": "…", "position": [100.0, 25.0, -98.0], "color": [1.0, 1.0, 1.0],
     "intensity": 1.0, "radius": 20.0, "falloff": 0.5, "cutoff": 0.0, "invisible": false,
     "projector": { "fov": 1.0, "focus": 3.0, "ambiance": 0.25, "texture": "…", "direction": [0.0, 0.0, -1.0] } }
+ ],
+ "bright": [
+  { "name": "Globe", "uuid": "…", "position": [120.5, 26.1, -110.2], "faces": [0] }
  ]
 }
 ```
@@ -908,7 +911,7 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
 | `version`   | integer               | format version (1)                                                                                                               |
 | `generator` | text                  | tool and version that wrote the file                                                                                             |
 | `frame`     | text                  | `gltf`: the GLB frame (OpenSim X, Z, -Y, in metres; Y is the height)                                                             |
-| `lights`    | list                  | one entry per prim that gives light; objects outside the region (same rule as for the GLB) are not in it                         |
+| `lights`    | list                  | one entry per prim that gives light; objects outside the region (same rule as for the GLB) are not in it; empty list (`[]`) when the file only has objects of `bright` |
 | `name`      | text                  | name of the prim in the OAR                                                                                                      |
 | `uuid`      | text                  | UUID of the prim                                                                                                                 |
 | `position`  | list of 3 numbers     | position of the prim, GLB frame                                                                                                  |
@@ -920,5 +923,6 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
 | `invisible` | yes / no              | the prim is invisible (it is removed from the GLB, unless `--keep-invisible`); the light exists all the same                    |
 | `projector` | object                | only for a projector: `fov` (angle in radians), `focus`, `ambiance`, `texture` (UUID of the projected image), `direction` (prim -Z axis, GLB frame; the real beam direction is still to be checked on a real OAR) |
 | `faces`     | list of numbers       | 1.15.88: faces of the prim (0 to 8) that are fullbright or glow in the OAR, those that glow in the page when the light is on; `[]`: none (nothing glows); missing (older file, or unreadable faces): the page makes the face turned downward glow |
+| `bright`    | list                  | 1.15.100, optional: one entry per visible fullbright prim that carries no light: `name`, `uuid`, `position` (as for a light) and `faces` (fullbright faces only; glow alone does not count); the page draws these faces unlit, by day as by night (`MANUAL.md` § 5.26); missing: no such object |
 
 Read from the OAR (OpenSim's code): the light in the prim's XML (`LightEntry` and its values), otherwise in extra parameter 0x20; the projector only in extra parameter 0x40. A projector whose light is not switched on gives no light: it is not written.

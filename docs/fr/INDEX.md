@@ -30,7 +30,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | faire défiler les images d'un dossier sur un tableau, pour tous en même temps (clés `imageFolder`, `every`, `fade`, `shuffle`) | `MANUEL.md` § 5.24 |
 | poser un petit modèle `.glb` à part (clé `model`, solide, `--model-lazy`) | `PROCEDURES_SIMPLES.md` § 18 ; `MANUEL.md` § 5.23 |
 | poser un projecteur (zone `light`, `--ambient`, balayage du point visé) | `MANUEL.md` § 5.25 ; `REFERENCE_JSON.md` § 11.4 |
-| allumer les lumières de l'OAR dans la page, les relire sans convoar (`--lights-only`) | `MANUEL.md` § 5.26 et § 3.4 ; `REFERENCE_JSON.md` § 11.13 ; `CONVERTIR_OARS.md` § 9 |
+| allumer les lumières de l'OAR dans la page, les doser, faire briller les objets fullbright, les relire sans convoar (`--lights-only`) | `MANUEL.md` § 5.26 et § 3.4 ; `REFERENCE_JSON.md` § 11.13 ; `CONVERTIR_OARS.md` § 9 |
 | voir une région de nuit, imposer la nuit à tous (`--night`, `night on`) | `MANUEL.md` § 5.27 ; `REFERENCE_JSON.md` § 11.3 |
 | ouvrir un lien dans une fenêtre flottante, YouTube compris (clé `frame`) | `MANUEL.md` § 5.7.1 |
 | comprendre quelle source sonore parle, couper le son (fenêtre Son, touche N) | `MANUEL.md` § 5.22 et § 7.66 |

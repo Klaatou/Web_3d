@@ -30,7 +30,7 @@ This page says **which document to read for what**. The French documents carry t
 | cycle through the images of a folder on a picture, for everyone at the same time (`imageFolder`, `every`, `fade`, `shuffle` keys) | `MANUAL.md` § 5.24 |
 | place a small `.glb` model on its own (`model` key, solid, `--model-lazy`) | `SIMPLE_PROCEDURES.md` § 18; `MANUAL.md` § 5.23 |
 | place a spotlight (`light` zone, `--ambient`, aim point sweep) | `MANUAL.md` § 5.25; `REFERENCE_JSON.md` § 11.4 |
-| turn the OAR's lights on in the page, read them again without convoar (`--lights-only`) | `MANUAL.md` § 5.26 and § 3.4; `REFERENCE_JSON.md` § 11.13; `CONVERT_OARS.md` § 9 |
+| turn the OAR's lights on in the page, set their strength, make fullbright objects glow, read them again without convoar (`--lights-only`) | `MANUAL.md` § 5.26 and § 3.4; `REFERENCE_JSON.md` § 11.13; `CONVERT_OARS.md` § 9 |
 | see a region at night, impose night on everyone (`--night`, `night on`) | `MANUAL.md` § 5.27; `REFERENCE_JSON.md` § 11.3 |
 | open a link in a floating window, YouTube included (`frame` key) | `MANUAL.md` § 5.7.1 |
 | understand which sound source speaks, mute the sound (Sound window, N key) | `MANUAL.md` § 5.22 and § 7.66 |

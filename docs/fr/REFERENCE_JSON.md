@@ -886,12 +886,12 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 
 ## 11.13 `NOM.lights.json` : les lumières de l'OAR (1.15.81)
 
-`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), **seulement si l'OAR a des prims qui éclairent** ; il retire l'ancien au début de chaque conversion. `oars2site.py` le copie dans le dossier de la région du site (`NOM/NOM.lights.json`), en GLB seul comme en tuiles, et le retire si la région reconvertie n'en a plus. `oar2glb.py --lights-only` (1.15.90) le réécrit sans refaire la conversion. **La page avec coquille commune le lit** (1.15.85, `MANUEL.md` § 5.26) : les quatre lumières les plus proches du visiteur sont allumées, et la prim qui porte chacune brille. Il peut se retoucher à la main (couleur, intensité, portée, retirer une fiche) ; une nouvelle conversion ou `--lights-only` l'écrase. Format figé : `version` 1, les clés nouvelles s'ajoutent sans changer les anciennes.
+`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), **seulement si l'OAR a des prims qui éclairent ou des objets en fullbright** (1.15.100) ; il retire l'ancien au début de chaque conversion. `oars2site.py` le copie dans le dossier de la région du site (`NOM/NOM.lights.json`), en GLB seul comme en tuiles, et le retire si la région reconvertie n'en a plus. `oar2glb.py --lights-only` (1.15.90) le réécrit sans refaire la conversion. **La page avec coquille commune le lit** (1.15.85, `MANUEL.md` § 5.26) : les quatre lumières les plus proches du visiteur sont allumées, et la prim qui porte chacune brille ; les objets de `bright` sont dessinés sans éclairage. Il peut se retoucher à la main (couleur, intensité, portée, retirer une fiche) ; une nouvelle conversion ou `--lights-only` l'écrase. Format figé : `version` 1, les clés nouvelles s'ajoutent sans changer les anciennes.
 
 ```json
 {
  "version": 1,
- "generator": "oar2glb 1.15.94 (10/12/2026)",
+ "generator": "oar2glb 1.15.100 (10/12/2026)",
  "frame": "gltf",
  "lights": [
   { "name": "Lanterne", "uuid": "…", "position": [144.068, 23.664, -124.368], "color": [1.0, 0.8, 0.5],
@@ -899,6 +899,9 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
   { "name": "Projo", "uuid": "…", "position": [100.0, 25.0, -98.0], "color": [1.0, 1.0, 1.0],
     "intensity": 1.0, "radius": 20.0, "falloff": 0.5, "cutoff": 0.0, "invisible": false,
     "projector": { "fov": 1.0, "focus": 3.0, "ambiance": 0.25, "texture": "…", "direction": [0.0, 0.0, -1.0] } }
+ ],
+ "bright": [
+  { "name": "Globe", "uuid": "…", "position": [120.5, 26.1, -110.2], "faces": [0] }
  ]
 }
 ```
@@ -908,7 +911,7 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 | `version`   | nombre entier         | version du format (1)                                                                                                            |
 | `generator` | texte                 | outil et version qui ont écrit le fichier                                                                                        |
 | `frame`     | texte                 | `gltf` : le repère du GLB (X, Z, -Y d'OpenSim, en mètres ; Y est la hauteur)                                                     |
-| `lights`    | liste                 | une fiche par prim qui éclaire ; les objets hors région (même règle que pour le GLB) n'y sont pas                               |
+| `lights`    | liste                 | une fiche par prim qui éclaire ; les objets hors région (même règle que pour le GLB) n'y sont pas ; liste vide (`[]`) quand le fichier n'a que des objets de `bright` |
 | `name`      | texte                 | nom de la prim dans l'OAR                                                                                                        |
 | `uuid`      | texte                 | UUID de la prim                                                                                                                  |
 | `position`  | liste de 3 nombres    | position de la prim, repère du GLB                                                                                               |
@@ -920,5 +923,6 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 | `invisible` | oui / non             | la prim est invisible (elle est retirée du GLB, sauf `--keep-invisible`) ; la lumière existe quand même                         |
 | `projector` | objet                 | seulement pour un projecteur : `fov` (angle en radians), `focus`, `ambiance`, `texture` (UUID de l'image projetée), `direction` (axe -Z de la prim, repère du GLB ; le sens réel du faisceau reste à vérifier sur un vrai OAR) |
 | `faces`     | liste de nombres      | 1.15.88 : faces de la prim (0 à 8) en fullbright ou en glow dans l'OAR, celles qui brillent dans la page quand la lumière est allumée ; `[]` : aucune (rien ne brille) ; absente (fichier plus ancien, ou faces illisibles) : la page fait briller la face tournée vers le bas |
+| `bright`    | liste                 | 1.15.100, facultative : une fiche par prim visible en fullbright qui ne porte pas de lumière : `name`, `uuid`, `position` (comme pour une lumière) et `faces` (faces en fullbright seulement ; un glow seul ne compte pas) ; la page dessine ces faces sans éclairage, de jour comme de nuit (`MANUEL.md` § 5.26) ; absente : aucun objet de ce genre |
 
 Lu dans l'OAR (code d'OpenSim) : la lumière dans le XML de la prim (`LightEntry` et ses valeurs), sinon dans le paramètre supplémentaire 0x20 ; le projecteur seulement dans le paramètre 0x40. Un projecteur sans lumière allumée n'éclaire pas : il n'est pas écrit.

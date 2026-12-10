@@ -12,7 +12,7 @@ Termine par la commande oars2site pour ces seules regions (--only) .
 
 Avec --lumieres (1.15.76 ; 1.15.90 : sous-dossiers compris, site facultatif) : le critere devient les lumieres de l'OAR (prims qui eclairent,
 dont les projecteurs, lues comme oar2glb.py --diag). Pour chaque OAR qui en a, X.lights.json est "a jour" s'il a ete ecrit par oar2glb VERSION_MIN_LUM
-(1.15.94) ou plus recent (faces lumineuses, objets aux caracteres XML interdits relus), sinon "A RESCANNER" ; il est cherche a cote de l'OAR sans site, dans site\\NOM\\NOM.lights.json
+(1.15.100) ou plus recent (faces lumineuses, objets aux caracteres XML interdits relus, objets fullbright sans lumiere), sinon "A RESCANNER" ; il est cherche a cote de l'OAR sans site, dans site\\NOM\\NOM.lights.json
 avec un site (region pas encore dans le site : rien a faire). Termine par une ligne PowerShell qui relit les lumieres de chaque OAR a rescanner
 (oar2glb.py --lights-only --output : quelques secondes par OAR, sans convoar, le GLB n'est pas touche) ; --lancer la lance lui-meme.
 Usage : python regions_a_refaire.py "dossier_des_oar" ["dossier_du_site"] --lumieres [--lancer]

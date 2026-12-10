@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.103 - documents : dosage des lumières de l'OAR, objets fullbright sans lumière, case « Lumières »
+- Les documents ne parlaient pas encore des lots 1.15.99 à 1.15.101 (code et CHANGELOG seulement) et citaient la case « Projecteurs » du cartouche Qualité, devenue « Lumières ».
+- `MANUEL.md` / `MANUAL.md` : § 3.4 (clé `bright`, fichier écrit sans lumière), § 5.20 (ligne « Lumières OpenSim (N) » : lumières et objets fullbright), § 5.25 (case Lumières), § 5.26 (titre, curseur « Lumières OpenSim », objets fullbright qui brillent, case Lumières et `@os`), § 7.45 (case Lumières), annexe (ajouts 1.15.85 à 1.15.101).
+- `REFERENCE_JSON.md` § 11.13 : fichier écrit aussi pour les objets fullbright, clé `bright` (exemple et tableau), `lights` peut être vide.
+- `CONVERTIR_OARS.md` / `CONVERT_OARS.md` § 9 : version minimale des fichiers de lumières 1.15.100 ; `tools/regions_a_refaire.py` : texte d'aide (1.15.100 au lieu de 1.15.94).
+- `INDEX.md`, `HISTORIQUE.md` / `HISTORY.md` (1.15.99 à ce lot) ; `CHANGELOG.md` : `glb2html_opts_SALON` dans l'entrée 1.15.99 (seule erreur de `verif_trad` sur la paire des CHANGELOG).
+- Le patch prend la version suivante dans `VERSION`. Vérifié : `verif_trad.py` sur les six paires (0 erreur), `renvois`, `readme_liens`, `regions_a_refaire`.
+
 ### 10/12/2026 : 1.15.102 - aide des options lisible : `REFERENCE_OPTIONS.md` et lanceur graphique (`%(default)s` remplacé, suffixe des options oui / non retiré)
 - `docs/REFERENCE_OPTIONS.md` montrait le texte brut des aides : `(default: %(default)s)` sur 32 options oui / non (suffixe ajouté par `argparse.BooleanOptionalAction` selon la version de Python, absent de 3.11.18, 3.12 et 3.13 essayées ici, d'où un fichier différent selon la version de Python et `doc_options` en échec d'une machine à l'autre) et `%(default)g` / `%(default)d` non remplacés dans 22 aides (« défaut %(default)g »).
 - `gen_reference.py` et `tools/web3d_gui.py` (même défaut dans la zone d'aide du lanceur) : `aide_lisible` retire ce suffixe puis remplace les `%(...)` comme `--help` (formateur d'argparse) ; dans la référence, la colonne Défaut d'une option oui / non donne la forme active (par exemple `--walk`, `--no-night`).

@@ -554,6 +554,11 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 10/12/2026 |            | 1.15.96 | Lot 1.15.96 : documents: "Visitors" window (manual § 7.71), face-to-face arrival (§ 7.20), history 1.15.84 to 1.15.96 |
 | 10/12/2026 |            | 1.15.97 | Lot 1.15.97 : `v34` and `zone_light` tests made reliable |
 | 10/12/2026 |            | 1.15.98 | Lot 1.15.98 : documents: the OAR's lights in the page (manual § 5.26), night (§ 5.27), `--lights-only`, `regions_a_refaire.py --lumieres`, characters not allowed in XML |
+| 10/12/2026 |            | 1.15.99 | Lot 1.15.99 : "OpenSim lights" slider in Settings (strength of the OAR's lights) |
+| 10/12/2026 |            | 1.15.100 | Lot 1.15.100 : fullbright objects without a light drawn unlit (`bright` key of `NOM.lights.json`) |
+| 10/12/2026 |            | 1.15.101 | Lot 1.15.101 : "Lights" box (formerly "Spotlights"); it and `@os` also turn off the fullbright objects |
+| 10/12/2026 |            | 1.15.102 | Lot 1.15.102 : readable option help (`REFERENCE_OPTIONS.md`, graphical launcher) |
+| 10/12/2026 |            | 1.15.103 | Lot 1.15.103 : documents: strength of the OAR's lights, fullbright objects (manual § 5.26), Lights box (§ 5.25, § 7.45), `bright` key |
 
 ## Useful commands
 

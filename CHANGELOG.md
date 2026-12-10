@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.103 - documents: strength of the OAR's lights, fullbright objects without a light, "Lights" box
+- The documents did not yet describe batches 1.15.99 to 1.15.101 (code and CHANGELOG only) and quoted the "Spotlights" box of the Quality box, now "Lights".
+- `MANUEL.md` / `MANUAL.md`: § 3.4 (`bright` key, file written without a light), § 5.20 ("OpenSim lights (N)" line: lights and fullbright objects), § 5.25 (Lights box), § 5.26 (title, "OpenSim lights" slider, fullbright objects that glow, Lights box and `@os`), § 7.45 (Lights box), appendix (additions 1.15.85 to 1.15.101).
+- `REFERENCE_JSON.md` § 11.13: file also written for fullbright objects, `bright` key (example and table), `lights` may be empty.
+- `CONVERTIR_OARS.md` / `CONVERT_OARS.md` § 9: minimum version of the light files 1.15.100; `tools/regions_a_refaire.py`: help text (1.15.100 instead of 1.15.94).
+- `INDEX.md`, `HISTORIQUE.md` / `HISTORY.md` (1.15.99 to this batch); `CHANGELOG.md`: `glb2html_opts_SALON` in the 1.15.99 entry (the only `verif_trad` error on the CHANGELOG pair).
+- The patch takes the next version in `VERSION`. Checked: `verif_trad.py` on the six pairs (0 errors), `renvois`, `readme_liens`, `regions_a_refaire`.
+
 ### 10/12/2026: 1.15.102 - readable option help: `REFERENCE_OPTIONS.md` and the graphical launcher (`%(default)s` replaced, yes / no option suffix removed)
 - `docs/REFERENCE_OPTIONS.md` showed the raw help texts: `(default: %(default)s)` on 32 yes / no options (suffix added by `argparse.BooleanOptionalAction` depending on the Python version, absent from 3.11.18, 3.12 and 3.13 tried here, hence a file that differed with the Python version and `doc_options` failing from one machine to another) and `%(default)g` / `%(default)d` not replaced in 22 help texts.
 - `gen_reference.py` and `tools/web3d_gui.py` (same defect in the launcher's help area): `aide_lisible` removes that suffix and then replaces the `%(...)` as `--help` does (argparse's formatter); in the reference, the Default column of a yes / no option gives the active form (for example `--walk`, `--no-night`).
@@ -30,7 +38,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ### 10/12/2026: 1.15.99 - "OpenSim lights" slider in Settings (strength of the OAR's lights)
 - Request from Klaatou: adjust the strength of the OAR's lights (`NOM.lights.json`), first with a slider in Settings.
-- `src/template.html`: line "OpenSim lights: N %" under the metal reflections, from 0 to 300 % in steps of 10, 100 % by default, tooltip; remembered per room with the other settings (`glb2html_opts_ROOM`), back to 100 % with "Original values"; shown only when the region has OAR lights (visibility checked again each time Settings opens, as the file arrives after the page). The O key now also updates the "Spotlight bodies" checkbox (only the button did).
+- `src/template.html`: line "OpenSim lights: N %" under the metal reflections, from 0 to 300 % in steps of 10, 100 % by default, tooltip; remembered per room with the other settings (`glb2html_opts_SALON`), back to 100 % with "Original values"; shown only when the region has OAR lights (visibility checked again each time Settings opens, as the file arrives after the page). The O key now also updates the "Spotlight bodies" checkbox (only the button did).
 - `src/core.js`: `cfg.oarLight` (factor 0 to 3, 1 by default) multiplies the intensity of the OAR's PointLights; it is part of their signature, so it applies at the next pass (250 ms at most). The glow of the objects and the spotlights (`light` zones) do not change.
 - `src/i18n/*.json`: `page.opt.oarlight` and `page.opt.oarlight.tip` in fr, en, it, de, es.
 - `tests/lumieres_page.py`: section 4 bis (100 % by default, 50 % halves, 0 % turns off without touching the glow, kept after reload, back to 100 %); line hidden on a region without lights.
