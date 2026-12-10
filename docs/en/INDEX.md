@@ -52,7 +52,7 @@ This page says **which document to read for what**. The French documents carry t
 | set the sea height in the page | `MANUAL.md` § 9.19 |
 | ask a question, get help | the Discord server: https://discord.gg/BDG9r5gXwr |
 | see other visitors, chat, moderate | `GUIDE.md` § 5; `MANUAL.md` § 10; `PROCEDURES.md` § 6 |
-| write privately to a visitor, ignore someone; refuse private messages (`--no-dm`) | `MANUAL.md` § 7.25 and § 10.27 |
+| write privately to a visitor, ignore someone or stop ignoring him; refuse private messages (`--no-dm`) | `MANUAL.md` § 7.25 and § 10.27 |
 | locate another visitor, join him ("Visitors" window) | `MANUAL.md` § 7.71 |
 | install the presence server on a VM | `SIMPLE_PROCEDURES.md` § 8; `PROCEDURES.md` § 11 |
 | make the presence server public without showing my IP address | `PROCEDURES.md` § 11 |

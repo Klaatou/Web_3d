@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.110 - documents: stop ignoring a visitor, chat commands, chat while offline
+- The documents did not yet speak of batches 1.15.108 and 1.15.109.
+- `MANUEL.md` / `MANUAL.md` § 7.25: "Stop ignoring" (click on the avatar or name, even without private messages and alone with the ignored visitor; Restore button; "Ignored" panel; `/unignore pseudo`, `/unignore all` or `/unignore tous`), commands recalled in the help (H), answer written in the chat, top message shown 6 s; Enter while offline: "Chat unavailable: offline" (repaired); § 7.71: title, "Restore" bullet, `tests/designorer.py`; appendix "Additions 1.15.108 to 1.15.110".
+- `INDEX.md` (stop ignoring), `VUE_ENSEMBLE.md` / `OVERVIEW.md` (private messages line), histories 1.15.108 to 1.15.110.
+
 ### 10/12/2026: 1.15.109 - chat commands: answer also written in the chat, top message shown 6 s, "offline" line repaired
 - Reported by Klaatou: `/unignore` ran with no visible reaction for a tester. Reproduced in Chromium: the confirmation existed, but only in the message at the top centre of the screen (`toast`, 4 s), far from the chat where the visitor is looking; the same for every answer of `/ignore`, `/unignore` and `/mp` (confirmations, unknown name, usage, private messages unavailable).
 - `src/template.html`: in `sendLine`, every answer goes through `say` (top message **and** system line of the chat); `mpIgnore` and `mpUnignore` take this function (by default the top message only: click on a visitor, Restore button, "Ignored" panel unchanged); `/unignore` without a name gives its usage (before: "No visitor named “” online"); top message shown 6 s instead of 4 (whole page).

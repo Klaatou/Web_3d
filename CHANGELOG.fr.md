@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.110 - documents : ne plus ignorer un visiteur, commandes du chat, chat hors ligne
+- Les documents ne parlaient pas encore des lots 1.15.108 et 1.15.109.
+- `MANUEL.md` / `MANUAL.md` § 7.25 : « Ne plus ignorer » (clic sur l'avatar ou le nom, même sans messages privés et seul avec l'ignoré ; bouton Rétablir ; panneau « Ignorés » ; `/unignore pseudo`, `/unignore tous` ou `/unignore all`), commandes rappelées dans l'aide (H), réponse écrite dans le chat, message en haut affiché 6 s ; Entrée hors ligne : « Chat indisponible : hors ligne » (réparé) ; § 7.71 : titre, puce « Rétablir », `tests/designorer.py` ; annexe « Ajouts 1.15.108 à 1.15.110 ».
+- `INDEX.md` (ne plus ignorer), `VUE_ENSEMBLE.md` / `OVERVIEW.md` (ligne des messages privés), historiques 1.15.108 à 1.15.110.
+
 ### 10/12/2026 : 1.15.109 - commandes du chat : réponse écrite aussi dans le chat, message en haut affiché 6 s, ligne « hors ligne » réparée
 - Constat de Klaatou : `/unignore` s'exécutait sans réaction visible pour une testeuse. Reproduit dans Chromium : la confirmation existait, mais seulement dans le message en haut au centre de l'écran (`toast`, 4 s), loin du chat où le visiteur regarde ; de même pour toutes les réponses de `/ignore`, `/unignore` et `/mp` (confirmations, pseudo inconnu, mode d'emploi, MP indisponibles).
 - `src/template.html` : dans `sendLine`, chaque réponse passe par `say` (message en haut **et** ligne système du chat) ; `mpIgnore` et `mpUnignore` prennent cette fonction (par défaut le seul message en haut : clic sur un visiteur, bouton Rétablir, panneau « Ignorés » inchangés) ; `/unignore` sans pseudo donne son mode d'emploi (avant : « Aucun visiteur nommé « » en ligne ») ; message en haut affiché 6 s au lieu de 4 (toute la page).

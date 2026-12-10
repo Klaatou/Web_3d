@@ -563,6 +563,9 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 10/12/2026 |            | 1.15.105 | Lot 1.15.105 : tiled region: glow of the objects that carry an OAR light, and fullbright objects |
 | 10/12/2026 |            | 1.15.106 | Lot 1.15.106 : documents: starting strength `--oar-light` and the OAR's lights in tiles (manual § 5.26, `REFERENCE_JSON.md` § 11.3 and § 11.13) |
 | 10/12/2026 |            | 1.15.107 | Lot 1.15.107 : overview of the tiles: a glowing dot for each OAR light and each fullbright object |
+| 10/12/2026 |            | 1.15.108 | Lot 1.15.108 : stop ignoring a visitor (click on him, Restore button of the "Visitors" window), chat commands in the help (H) |
+| 10/12/2026 |            | 1.15.109 | Lot 1.15.109 : answers of `/ignore`, `/unignore` and `/mp` also in the chat, top message shown 6 s, "Chat unavailable: offline" line repaired |
+| 10/12/2026 |            | 1.15.110 | Lot 1.15.110 : documents of batches 1.15.108 and 1.15.109 (manual § 7.25, § 7.71 and appendix, `INDEX.md`, overview) |
 
 ## Useful commands
 
