@@ -62,8 +62,25 @@ def texte(el, chemin):
     return (e.text or "").strip() if e is not None else ""
 
 
+# 1.15.94 : caracteres interdits en XML 1.0, en reference (&#x1;) ou bruts, que le lecteur de Python refuse (meme regle qu'oar2glb.xml_caracteres_valides) : retires
+RE_CAR_XML = re.compile(r"&#(?:[xX]([0-9a-fA-F]{1,8})|([0-9]{1,10}));|[\x00-\x08\x0b\x0c\x0e-\x1f]")
+RE_CAR_XML_B = re.compile(RE_CAR_XML.pattern.encode("ascii"))
+
+
+def sans_car_invalides(x):
+    # texte (str) ou octets
+    vide, amp, rx = (b"", b"&", RE_CAR_XML_B) if isinstance(x, bytes) else ("", "&", RE_CAR_XML)
+
+    def f(m):
+        if m.group(0)[:1] != amp:
+            return vide
+        c = int(m.group(1), 16) if m.group(1) else int(m.group(2))
+        return m.group(0) if c in (9, 10, 13) or 0x20 <= c <= 0xD7FF or 0xE000 <= c <= 0xFFFD or 0x10000 <= c <= 0x10FFFF else vide
+    return rx.sub(f, x)
+
+
 def lire_xml(octets):
-    return ET.fromstring(octets.rstrip(b"\x00").lstrip(b"\xef\xbb\xbf"))
+    return ET.fromstring(sans_car_invalides(octets.rstrip(b"\x00").lstrip(b"\xef\xbb\xbf")))
 
 
 def lire_inventaire(t):
@@ -76,7 +93,7 @@ def lire_inventaire(t):
         try:
             x = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig", "replace")
             x = re.sub(r"^<\?xml[^>]*\?>", "", x.lstrip("\ufeff")).strip()
-            r = ET.fromstring(x)
+            r = ET.fromstring(sans_car_invalides(x))
         except Exception as e:
             print(_tr("py.iar2oar.element_illisible", m.name, e))
             continue

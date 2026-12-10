@@ -767,10 +767,30 @@ def pbr_materiau(raw):
         return None
 
 
+# 1.15.94 : caracteres interdits en XML 1.0 (controles hors tabulation, LF, CR ; demi-codets ; FFFE, FFFF), en reference (&#x1;) ou bruts.
+# OpenSim les ecrit (souvent dans un texte de script ou une description) et les relit sans controle ; le lecteur XML de Python refuse le fichier entier.
+_RE_CAR_XML = re.compile(rb"&#(?:[xX]([0-9a-fA-F]{1,8})|([0-9]{1,10}));|[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+
+def _car_xml_ok(c):
+    return c in (9, 10, 13) or 0x20 <= c <= 0xD7FF or 0xE000 <= c <= 0xFFFD or 0x10000 <= c <= 0x10FFFF
+
+
+def xml_caracteres_valides(octets):
+    # octets XML sans ces caracteres (retires) ; rend l'objet d'origine s'il n'y en a aucun
+    def f(m):
+        if m.group(0)[:1] != b"&":
+            return b""
+        c = int(m.group(1), 16) if m.group(1) else int(m.group(2))
+        return m.group(0) if _car_xml_ok(c) else b""
+    r, n = _RE_CAR_XML.subn(f, octets)
+    return octets if r == octets else r
+
+
 def parse_object(xml_bytes):
     # un fichier objects/*.xml -> liste de parties (la première est la racine)
     import xml.etree.ElementTree as ET
-    root = ET.fromstring(xml_bytes.lstrip(b"\xef\xbb\xbf"))
+    root = ET.fromstring(xml_caracteres_valides(xml_bytes.lstrip(b"\xef\xbb\xbf")))
     els = list(root.iter("SceneObjectPart"))
     parts = []
     for el in els:
@@ -806,7 +826,7 @@ def oar_scan(oar, terrain_seul=False):
 def oar_scan_lire(oar, terrain_seul=False):
     # terrain_seul : ne lit que archive.xml, settings/ et terrains/ (ni objets ni meshes)
     size, groups, skins, terrain, water = (256.0, 256.0), [], {}, None, None
-    pbr_mats = {}
+    pbr_mats, nettoyes = {}, 0
     with tarfile.open(oar, "r:*") as t:
         for m in t:
             if not m.isfile():
@@ -827,7 +847,10 @@ def oar_scan_lire(oar, terrain_seul=False):
                 continue
             elif m.name.startswith("objects/") and m.name.endswith(".xml"):
                 try:
-                    parts = parse_object(t.extractfile(m).read())
+                    raw = t.extractfile(m).read()
+                    propre = xml_caracteres_valides(raw)
+                    nettoyes += propre is not raw
+                    parts = parse_object(propre)
                 except Exception as e:
                     print(_tr("py.oar2glb.oar_0_illisible_1", m.name, e))
                     continue
@@ -849,6 +872,8 @@ def oar_scan_lire(oar, terrain_seul=False):
                 n = int(math.isqrt(len(raw) // 4))
                 if n * n * 4 == len(raw):
                     terrain = (n, struct.unpack(f"<{n * n}f", raw))
+    if nettoyes:
+        print(_tr("py.oar2glb.car_xml_retires", nettoyes))
     # position monde des parties (la racine : GroupPosition ; les autres : racine + décalage tourné)
     for g in groups:
         r = g["parts"][0]

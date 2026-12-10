@@ -100,7 +100,7 @@ def analyser_oar(chemin):
                 if not (RE_LUM.search(sh) or ("<ExtraParams>" in sh and "<LightEntry>" not in sh)):
                     continue
                 try:
-                    li = oar2glb.lumiere_partie(ET.fromstring("<Shape>" + sh + "</Shape>"))
+                    li = oar2glb.lumiere_partie(ET.fromstring(oar2glb.xml_caracteres_valides(("<Shape>" + sh + "</Shape>").encode("utf-8"))))
                 except ET.ParseError:
                     continue
                 if li:
@@ -303,11 +303,11 @@ def main_oar(oars, outils):
     return 0
 
 
-VERSION_MIN_LUM = (1, 15, 90)    # 1.15.90 : oar2glb.py --lights-only ; X.lights.json avec les faces lumineuses (1.15.88)
+VERSION_MIN_LUM = (1, 15, 94)    # 1.15.90 : oar2glb.py --lights-only ; X.lights.json avec les faces lumineuses (1.15.88) ; 1.15.94 : objets aux caracteres XML invalides relus
 
 
 def lumieres_a_jour(chemin):
-    """1.15.90 : vrai si chemin (X.lights.json) a ete ecrit par oar2glb 1.15.90 ou plus recent (champ generator)"""
+    """1.15.90 : vrai si chemin (X.lights.json) a ete ecrit par oar2glb VERSION_MIN_LUM ou plus recent (champ generator)"""
     try:
         with open(chemin, encoding="utf-8") as f:
             j = json.load(f)

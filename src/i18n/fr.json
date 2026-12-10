@@ -1220,6 +1220,7 @@
   "py.oar2glb.oar2glb_0": "[oar2glb] {0}",
   "py.oar2glb.oar2glb_0_2": "oar2glb {0}",
   "py.oar2glb.oar_0_illisible_1": "[OAR] {0} illisible ({1})",
+  "py.oar2glb.car_xml_retires": "[OAR] {0} objet(s) : caractères interdits en XML (du type &#x1;) retirés avant lecture",
   "py.oar2glb.oar_0_objets_de_1_a": "[OAR] {0} objets de {1} à {2}  (X, Y, Z OpenSim, Z = hauteur)",
   "py.oar2glb.oar_region_0_g_x_1": "[OAR] région {0:g} x {1:g} m",
   "py.oar2glb.ok_0_1_1f_mo_2": "[OK] {0}  ({1:.1f} Mo, {2} meshes, {3} textures, {4} objet(s) hors région retiré(s))",

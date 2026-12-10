@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.94 - les objets d'OAR aux caractères interdits en XML (`&#x1;`) sont relus au lieu d'être sautés
+- Constat de Klaatou (OAR de la boutique, `regions_a_refaire.py --lumieres --lancer`) : 416 objets sautés avec « illisible (reference to invalid character number) », dont plus de 130 dans `4-freedom` seul. OpenSim écrit des caractères de contrôle (souvent dans un texte de script ou une description) sous la forme `&#x1;` et les relit sans contrôle ; le lecteur XML de Python refuse le fichier entier. Leurs lumières manquaient dans `NOM.lights.json`, et les corrections faites à la conversion (sculpts, PBR) ne leur étaient pas appliquées.
+- `tools/oar2glb.py` : `xml_caracteres_valides` retire, avant la lecture, les caractères interdits en XML 1.0 (contrôles hors tabulation, LF, CR ; demi-codets ; FFFE, FFFF), en référence ou en octet brut ; les autres références sont gardées. Utilisée par `parse_object` ; `oar_scan` donne une ligne avec le nombre d'objets nettoyés (`py.oar2glb.car_xml_retires`, cinq langues ; it, de, es écrits par moi).
+- `tools/regions_a_refaire.py` : même nettoyage dans `analyser_oar` (lumières comptées) ; `VERSION_MIN_LUM` = 1.15.94 : les fichiers de lumières écrits avant sont notés « A RESCANNER ».
+- `tools/iar2oar.py` : même nettoyage à la lecture des objets et des éléments d'inventaire de l'IAR (`sans_car_invalides` ; l'outil n'importe rien d'`oar2glb.py`).
+- Inchangé : le GLB lui-même est fait par convoar, qui lit l'OAR avec le code d'OpenSim ; si ces objets manquaient aussi dans le GLB n'est pas vérifié ici.
+- Tests : `tests/lumieres_oar.py` (objet avec `&#x1;`, objet avec un octet brut 0x02 : relus, lumières trouvées, un message ; l'ancien code les saute, essayé ; caractères gardés et retirés ; `regions_a_refaire` compte la lumière) ; `tests/regions_a_refaire.py` (version minimale 1.15.94). Relancés : `iar2oar`, `oar2glb`, `i18n`, `dist_a_jour`. Non essayé : Windows, les OAR de la boutique.
+
 ### 10/12/2026 : 1.15.93 - arrivée sur une place occupée : devant l'occupant (Rejoindre, arrivée dans la région, liens)
 - Constat de Klaatou (1.15.92) : après Rejoindre, il regardait le dos du visiteur rejoint ; question : l'arrivée dans une région se fait-elle aussi en face ?
 - Cause : `dodgeSpot` (`src/core.js`), qui sert à toutes les arrivées sur une place occupée (`walkStart` : arrivée dans la région ; `teleportTo` : liens, portails, Aller à, Rejoindre), choisit dans l'anneau de places libres autour de l'occupant la plus proche du point demandé ; ce point est à moins d'un mètre de l'occupant (souvent sur lui), toutes les places d'un anneau sont donc à peu près à égale distance et la première (à l'est de l'occupant) gagnait, quelle que soit son orientation.

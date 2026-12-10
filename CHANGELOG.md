@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.94 - OAR objects with characters not allowed in XML (`&#x1;`) are read again instead of skipped
+- Observed (OARs of the shop, `regions_a_refaire.py --lumieres --lancer`): 416 objects skipped with "unreadable (reference to invalid character number)", more than 130 in `4-freedom` alone. OpenSim writes control characters (often in a script text or a description) as `&#x1;` and reads them back without checking; the XML reader of Python refuses the whole file. Their lights were missing from `NOM.lights.json`, and the corrections made to them during the conversion (sculpts, PBR) were not applied.
+- `tools/oar2glb.py`: `xml_caracteres_valides` removes, before reading, the characters not allowed in XML 1.0 (controls other than tab, LF, CR; surrogates; FFFE, FFFF), as a reference or as a raw byte; the other references are kept. Used by `parse_object`; `oar_scan` gives one line with the number of objects cleaned (`py.oar2glb.car_xml_retires`, five languages; it, de, es written by me).
+- `tools/regions_a_refaire.py`: same cleaning in `analyser_oar` (lights counted); `VERSION_MIN_LUM` = 1.15.94: the lights files written before are marked "A RESCANNER".
+- `tools/iar2oar.py`: same cleaning when reading the objects and the inventory items of the IAR (`sans_car_invalides`; the tool imports nothing from `oar2glb.py`).
+- Not changed: the GLB itself is made by convoar, which reads the OAR with the code of OpenSim; whether those objects were missing from the GLB too is not checked here.
+- Tests: `tests/lumieres_oar.py` (object with `&#x1;`, object with a raw byte 0x02: read, lights found, one message; the old code skips them, tried; characters kept and removed; `regions_a_refaire` counts the light); `tests/regions_a_refaire.py` (minimum version 1.15.94). Run again: `iar2oar`, `oar2glb`, `i18n`, `dist_a_jour`. Not tried: Windows, the OARs of the shop.
+
 ### 10/12/2026: 1.15.93 - arrival on an occupied spot: in front of the occupant (Join, region arrival, links)
 - Report (1.15.92): after Join, he was looking at the back of the joined visitor; question: is the arrival in a region also face to face?
 - Cause: `dodgeSpot` (`src/core.js`), used by every arrival on an occupied spot (`walkStart`: arrival in the region; `teleportTo`: links, portals, Go to, Join), picks in the ring of free spots around the occupant the one nearest the requested point; that point is less than a meter from the occupant (often on him), so every spot of a ring is at about the same distance and the first one (east of the occupant) won, whatever his facing.

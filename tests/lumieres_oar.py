@@ -189,6 +189,25 @@ with tempfile.TemporaryDirectory() as tmp:
     j2 = T.lumieres_json(T.oar_scan(loin), (256, 256), 600)
     rapport(j2 and [e["name"] for e in j2["lights"]] == ["Lampadaire"], "lights.json : objet hors région ignoré (règle de drop_far)", j2)
 
+    # --- 1.15.94 : objet avec des caractères interdits en XML 1.0 (référence &#x1;, octet brut 0x02), qu'OpenSim écrit : relu, plus « illisible »
+    sale = tmp / "Sale.oar"
+    make_oar(sale, [("sale", [(U(), "Lam&#x1;pe&#9;", [30, 40, 22], [0, 0, 0], I4, lum_xml("true") + "<Media>a&#x1;b\x02c&#65;</Media>")]),
+                    ("sale2", [(U(), "Tele\x02port", [31, 41, 22], [0, 0, 0], I4, lum_xml("true"))]), GRP[3]])
+    import contextlib
+    tampon = io.StringIO()
+    with contextlib.redirect_stdout(tampon):
+        sc = T.oar_scan(sale)
+    js = T.lumieres_json(sc, (256, 256), 600)
+    rapport(js and sorted(e["name"] for e in js["lights"]) == ["Lampe", "Teleport"] and "illisible" not in tampon.getvalue()
+            and "[OAR] 2 objet(s) : caractères interdits en XML (du type &#x1;) retirés avant lecture" in tampon.getvalue(),
+            "1.15.94 : caractères interdits (&#x1;, octet 0x02) retirés, objets relus, lumières trouvées, un message", (js, tampon.getvalue()))
+    rapport(T.xml_caracteres_valides(b"<a>&#x1F600;&#65;&#xD;&amp;#x1;</a>") == b"<a>&#x1F600;&#65;&#xD;&amp;#x1;</a>"
+            and T.xml_caracteres_valides(b"<a>&#0;&#xFFFE;&#xD800;&#31;</a>") == b"<a></a>",
+            "1.15.94 : caractères permis gardés (emoji, A, CR, &amp;#x1;), interdits retirés (0, FFFE, demi-codet, 31)")
+    sys.path.insert(0, str(ROOT / "tools"))
+    import regions_a_refaire as R
+    rapport(R.analyser_oar(str(sale))[2] == 2, "1.15.94 : regions_a_refaire compte la lumière d'une forme qui contient &#x1;", R.analyser_oar(str(sale)))
+
     # conversion complète avec un faux convoar : le fichier est écrit à côté du GLB, et retiré quand l'OAR n'a plus de lumière
     fc = tmp / "faux"
     (fc / "sortie").mkdir(parents=True)
