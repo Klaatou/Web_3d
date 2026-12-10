@@ -127,6 +127,9 @@ async def main():
             await o.ev(BOUTON, ["Tom", 1]); await o.pg.wait_for_timeout(300)
             tg = (await o.ev("window.__viewer.getCameraState()"))["target"]
             rapport(dist_h(tg, t) < 0.5 and not await o.ev("window.__viewer.walking"), "vue globale : camera centree sur Tom, sans entrer en promenade", tg)
+            await o.pg.wait_for_timeout(1200)
+            it = next((x["info"] for x in await o.ev(LIGNES) if x["nom"] == "Tom"), "")
+            rapport(" 0 m" in it and "plus" not in it, "vue globale : distance depuis le centre de la vue (Tom au centre : 0 m, pas la hauteur de la camera) (1.15.95)", it)
             await o.walk(g3["pos"], g3["yaw"]); await o.pg.wait_for_timeout(300)
             print("--- arrivee dans la region quand quelqu'un est au point d'arrivee (1.15.93)")
             ug, wug = await client(u, "Ugo"); taches.append(asyncio.create_task(vider_ws(ug)))

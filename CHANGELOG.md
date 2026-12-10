@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.95 - "Visitors" window in overview: distance from the view center, marker column visible from afar
+- Remarks after trying Join in a tiled region: locating visitors on a large region in overview.
+- `src/core.js`: in overview, `peerList` and the marker label (`markTick`) measure distance and height difference from the view center (`controls.target`) instead of the camera, which sits at framing distance (on a tiled region, a visitor almost at the center showed "984 m (243 m lower)", a figure that followed the zoom); the arrow is still relative to the camera's view. Walking is unchanged.
+- `src/core.js`: the marker column widens twice as fast with distance (width × distance / 12 instead of / 25: 2 pixels at 1 km before) and also grows taller beyond 100 m (a fixed 60 m before: at 1 km it stayed entirely hidden behind the label).
+- Tests: `tests/rejoindre.py` (31 checks, + overview distance from the view center); `tests/rejoindre_tuiles.py` (new, 10 checks: 16-tile region, visitor 500 m away on an unloaded tile, Join waits for the tile then arrives on the ground, in front of him, facing him; Locate and distance in overview). Both distance checks fail on 1.15.94. Checked on a screenshot: the column rises above the label at about 1 km. Not tested here: Windows, Edge.
+
 ### 10/12/2026: 1.15.94 - OAR objects with characters not allowed in XML (`&#x1;`) are read again instead of skipped
 - Observed (OARs of the shop, `regions_a_refaire.py --lumieres --lancer`): 416 objects skipped with "unreadable (reference to invalid character number)", more than 130 in `4-freedom` alone. OpenSim writes control characters (often in a script text or a description) as `&#x1;` and reads them back without checking; the XML reader of Python refuses the whole file. Their lights were missing from `NOM.lights.json`, and the corrections made to them during the conversion (sculpts, PBR) were not applied.
 - `tools/oar2glb.py`: `xml_caracteres_valides` removes, before reading, the characters not allowed in XML 1.0 (controls other than tab, LF, CR; surrogates; FFFE, FFFF), as a reference or as a raw byte; the other references are kept. Used by `parse_object`; `oar_scan` gives one line with the number of objects cleaned (`py.oar2glb.car_xml_retires`, five languages; it, de, es written by me).

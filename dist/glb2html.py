@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.93 (10/12/2026)"
-SHELL_VERSION = "1.15.93 (10/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.95 (10/12/2026)"
+SHELL_VERSION = "1.15.95 (10/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.92 (10/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -4309,9 +4309,10 @@ function createViewer(container, cfg0, loader) {
   function recolorPeer(q, color) { q.color = color; q.g.traverse(o => { if (o.userData.tint && o.material) o.material.color.setHex(color); }); dirty = true; }
   function removePeer(id) { vPeerGone(id); const q = P.peers.get(id); if (q) { disposeAvatar(q.g); P.peers.delete(id); } if (MARK.id === id) markClear('gone'); }
   // 1.15.92 : reperer un visiteur et le rejoindre (fenetre « Visiteurs » de la page) ; la liste ne prend que les visiteurs en promenade (avatar visible) ;
-  // distance et direction depuis l'avatar en promenade, depuis la camera en vue globale ; dir = angle en degres par rapport au regard (0 devant, 90 a droite, -90 a gauche)
+  // distance et direction depuis l'avatar en promenade, depuis le centre de la vue en vue globale (1.15.95) ; dir = angle en degres par rapport au regard (0 devant, 90 a droite, -90 a gauche)
   function peerList() {
-    const ref = walking ? W.pos : camera.position, f = new THREE.Vector3(); camera.getWorldDirection(f);
+    // 1.15.95 : en vue globale, distance et hauteur depuis le centre de la vue (controls.target) et non depuis la camera, a distance de cadrage (le chiffre suivait le zoom)
+    const ref = walking ? W.pos : controls.target, f = new THREE.Vector3(); camera.getWorldDirection(f);
     let fx = f.x, fz = f.z; const fl = Math.hypot(fx, fz); if (fl < 1e-6) { fx = -Math.sin(W.yaw); fz = -Math.cos(W.yaw); } else { fx /= fl; fz /= fl; }
     const out = [];
     for (const q of P.peers.values()) {
@@ -4372,14 +4373,16 @@ function createViewer(container, cfg0, loader) {
     MARK.g.visible = q.g.visible;
     if (!q.g.visible) return;
     if (q.color !== MARK.color) { MARK.color = q.color; MARK.g.traverse(o => { if (o.userData.tint && o.material) o.material.color.setHex(q.color); }); }
-    const p = q.g.position, ref = walking ? W.pos : camera.position, d = Math.hypot(p.x - ref.x, p.z - ref.z);
+    const p = q.g.position, ref = walking ? W.pos : controls.target, d = Math.hypot(p.x - ref.x, p.z - ref.z);   // 1.15.95 : meme reference que peerList
     if (walking) { if (d > 6) MARK.armed = true; else if (MARK.armed && d < 4 && Math.abs(p.y - ref.y) < 3) { markClear('near'); return; } }
     // tailles a peu pres constantes a l'ecran au-dela de 9 m (etiquette lisible a 100 m), jamais plus petites qu'a 9 m
     const cd = camera.position.distanceTo(p), k = Math.max(1, cd / 9), ks = Math.max(1, cd / 20);
     const bc = q.g.userData.beacon, top = (bc ? bc.position.y : 2.75) + 0.6;
     MARK.g.position.copy(p);
     MARK.chev.scale.setScalar(ks); MARK.chev.position.y = top + 0.45 * ks;
-    MARK.beam.scale.set(Math.max(1, cd / 25), 1, Math.max(1, cd / 25)); MARK.beam.position.y = top + 0.9 * ks + 30;
+    // 1.15.95 : colonne deux fois plus large de loin (2 pixels a 1 km avant) et plus haute de loin (60 m fixes avant : a 1 km elle restait cachee derriere l'etiquette)
+    const bw = Math.max(1, cd / 12), bh = Math.max(1, cd / 100);
+    MARK.beam.scale.set(bw, bh, bw); MARK.beam.position.y = top + 0.9 * ks + 30 * bh;
     MARK.lab.scale.set(2 * k, 0.4 * k, 1); MARK.lab.position.y = top + 0.9 * ks + 0.25 * k;
     const txt = (q.name || '?') + ' \u00b7 ' + Math.round(d) + ' m';
     if (txt !== MARK.txt) markLabel(txt);
