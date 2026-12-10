@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.98 - documents: the OAR's lights in the page, night, `--lights-only`, `regions_a_refaire.py --lumieres`, characters not allowed in XML
+- The documents still said that the page did not read `NOM.lights.json` (lots 1.15.85 to 1.15.94 had changed only the code and the CHANGELOGs).
+- `MANUEL.md` / `MANUAL.md`: § 3.1 and 3.2 (`--lights-only`, `--output`), § 3.4 (the page turns the lights on, `faces` key, `--lights-only`, characters not allowed in XML), § 3.5 (log line of 1.15.94), § 5.20 (lines "OpenSim lights" and "Night for everyone" of the DJ window; control desk `light @os`, `night on|off`), § 5.25 (limits), new § 5.26 (the OAR's lights in the page: four nearest, intensity, glow, switch, editing by hand) and § 5.27 (night: visitor box, `--night`, night imposed by the creator or the DJ).
+- `REFERENCE_JSON.md`: table of files (`NOM.lights.json` read by the page), key `night` of `NOM.config.json`, scene commands `light @os` and `night`, § 11.13 (read by the page, `--lights-only`, editing by hand, key `faces`).
+- `CONVERTIR_OARS.md` / `CONVERT_OARS.md` § 9: `--lumieres` (subfolders, optional site, minimum version 1.15.94, `--lights-only` command, `--lancer`, two OARs with the same name, ILLISIBLE, fewer lights in the file than in the report).
+- `INDEX.md` (two entries), `HISTORIQUE.md` / `HISTORY.md` (1.15.97 and this lot); `tools/regions_a_refaire.py`: help text and comment (minimum version `VERSION_MIN_LUM`, 1.15.94, instead of 1.15.90).
+- The patch takes the next version from `VERSION`. Checked: `verif_trad.py` on the five pairs (0 error, as before), `renvois`, `readme_liens`, `doc_options`, `regions_a_refaire`.
+
 ### 10/12/2026: 1.15.97 - two fragile tests made reliable: `v34` (triple-click in the help), `zone_light` (sweep)
 - Observed (full run of `tests/tout.py` on main 1.15.93): `v34` and `zone_light` failed; the page itself is right in both cases.
 - `tests/v34.py`: the triple-click was made in the middle of the first block of the help. The help is limited in height and scrolls; since 1.15.92 that block is taller (503 to 537 px with the test window), and its middle fell below the visible part (y = 315 for a bottom at 313): the click went to the canvas (`elementFromPoint`). The click is now made 10 px below the top of the block. The old test fails on main 1.15.92 and later and passes on 1.15.91, tried.

@@ -129,13 +129,21 @@ One line per OAR: number of sculpted prims, of which those with a rotated textur
 python .\tools\regions_a_refaire.py "P:\chemin\OAR" "P:\chemin\site" --outils "P:\chemin\outils"
 ```
 
-For each OAR that has sculpted prims, it reads the region's `sculptUV` marker in the site: in `NOM.tiles.json`, otherwise in `NOM.overview.glb`, otherwise in `NOM.glb` (1.15.78). With the marker: "ok (corrige, marque)"; without: "A REFAIRE". None of these files readable: the date of `NOM.config.json` decides (option `--avant jj/mm/aaaa`, today by default). It ends with the command `oars2site.py ... --force --only "^(...)$"` for the regions to redo only; with `--lancer` (1.15.82), it runs it itself (the line is long: copied by hand, it may lose its closing quote, and PowerShell then waits for the rest with `>>`). **`--force` overwrites the config and the zones of these regions**: save them first if you edited them. With `--lumieres`, the criterion becomes the OAR's lights (no command: the page does not show them yet).
+For each OAR that has sculpted prims, it reads the region's `sculptUV` marker in the site: in `NOM.tiles.json`, otherwise in `NOM.overview.glb`, otherwise in `NOM.glb` (1.15.78). With the marker: "ok (corrige, marque)"; without: "A REFAIRE". None of these files readable: the date of `NOM.config.json` decides (option `--avant jj/mm/aaaa`, today by default). It ends with the command `oars2site.py ... --force --only "^(...)$"` for the regions to redo only; with `--lancer` (1.15.82), it runs it itself (the line is long: copied by hand, it may lose its closing quote, and PowerShell then waits for the rest with `>>`). **`--force` overwrites the config and the zones of these regions**: save them first if you edited them.
+
+**The lights alone: `--lumieres`** (1.15.90). The criterion becomes the OAR's lights, and the OAR folder is read **with its subfolders** (convoar's `-GLTF` folders are skipped); the site is optional. For each OAR that has lights, it looks at `NOM.lights.json`: in `site\NOM\` with a site (a region not yet in the site: nothing to do), next to the OAR without a site. The file is "ok (lumieres a jour)" if it was written by `oar2glb.py` 1.15.94 or later, otherwise "A RESCANNER". The tool ends with a PowerShell line that reads each OAR to rescan again with `oar2glb.py --lights-only --output`: a few seconds per OAR, **without convoar, the GLB is not touched**, nor the config and the zones; `--lancer` runs it itself.
+
+```powershell
+python .\tools\regions_a_refaire.py "P:\chemin\OAR" "P:\chemin\site" --lumieres --outils "P:\chemin\outils" --lancer
+```
+
+Two OARs with the same name in two subfolders write into the same region of the site: the last one read wins. A damaged OAR (truncated archive, invalid gzip) is reported as "ILLISIBLE" and the list goes on (1.15.91): it has to be downloaded again. The lights file can count fewer lights than the report: objects outside the region are left out of it, as they are of the GLB.
 
 | Option             | Effect                                                                                                                              |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `--outils DOSSIER` | folder of `oar2glb.py` (with `convoar\` beside it) and of `oars2site.py`, given in the commands; by default the repository's `dist\` when the tool runs from `tools\`; a missing script: no command, the report says so (1.15.80) |
 | `--avant JJ/MM/AAAA` | with the site: limit date of the date criterion                                                                                   |
-| `--lumieres`       | with the site: lists the regions whose OAR has lights                                                                               |
+| `--lumieres`       | the lights alone: subfolders included, site optional; reads outdated lights files again with `oar2glb.py --lights-only` (1.15.90)  |
 | `--lancer`         | after the report, runs the command: `oars2site.py` with the site, `oar2glb.py` OAR by OAR without a site (1.15.82)                  |
 
 No command either (1.15.82) if `oar2glb.py` of the tools folder is older than 1.15.82, or if it cannot find convoar: the report says why.

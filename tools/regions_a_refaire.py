@@ -11,8 +11,8 @@ Pour chaque NOM.oar / NOM.tgz du dossier :
 Termine par la commande oars2site pour ces seules regions (--only) .
 
 Avec --lumieres (1.15.76 ; 1.15.90 : sous-dossiers compris, site facultatif) : le critere devient les lumieres de l'OAR (prims qui eclairent,
-dont les projecteurs, lues comme oar2glb.py --diag). Pour chaque OAR qui en a, X.lights.json est "a jour" s'il a ete ecrit par oar2glb 1.15.90
-ou plus recent (faces lumineuses comprises), sinon "A RESCANNER" ; il est cherche a cote de l'OAR sans site, dans site\\NOM\\NOM.lights.json
+dont les projecteurs, lues comme oar2glb.py --diag). Pour chaque OAR qui en a, X.lights.json est "a jour" s'il a ete ecrit par oar2glb VERSION_MIN_LUM
+(1.15.94) ou plus recent (faces lumineuses, objets aux caracteres XML interdits relus), sinon "A RESCANNER" ; il est cherche a cote de l'OAR sans site, dans site\\NOM\\NOM.lights.json
 avec un site (region pas encore dans le site : rien a faire). Termine par une ligne PowerShell qui relit les lumieres de chaque OAR a rescanner
 (oar2glb.py --lights-only --output : quelques secondes par OAR, sans convoar, le GLB n'est pas touche) ; --lancer la lance lui-meme.
 Usage : python regions_a_refaire.py "dossier_des_oar" ["dossier_du_site"] --lumieres [--lancer]
@@ -329,7 +329,7 @@ def oars_arbo(dossier):
 def main_lumieres(oars, site, outils):
     # 1.15.76 : regions dont l'OAR a des lumieres ; 1.15.90 : leur X.lights.json est relu par oar2glb.py --lights-only (quelques secondes, sans convoar,
     # le GLB n'est pas touche) : a cote de l'OAR sans site, dans site\NOM\NOM.lights.json avec un site (region deja convertie par oars2site) ;
-    # a jour = ecrit par oar2glb 1.15.90 ou plus recent ; --lancer relit lui-meme chaque OAR a rescanner
+    # a jour = ecrit par oar2glb VERSION_MIN_LUM ou plus recent ; --lancer relit lui-meme chaque OAR a rescanner
     rescan, total, absentes = [], 0, 0
     for o in oars:
         nom = nom_region(o)

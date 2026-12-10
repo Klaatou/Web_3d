@@ -129,13 +129,21 @@ Une ligne par OAR : nombre de prims sculptées, dont celles à texture tournée 
 python .\tools\regions_a_refaire.py "P:\chemin\OAR" "P:\chemin\site" --outils "P:\chemin\outils"
 ```
 
-Pour chaque OAR qui a des prims sculptées, il lit la marque `sculptUV` de la région dans le site : dans `NOM.tiles.json`, sinon dans `NOM.overview.glb`, sinon dans `NOM.glb` (1.15.78). Avec la marque : « ok (corrige, marque) » ; sans : « A REFAIRE ». Aucun de ces fichiers lisible : la date de `NOM.config.json` décide (option `--avant jj/mm/aaaa`, aujourd'hui par défaut). Il termine par la commande `oars2site.py ... --force --only "^(...)$"` pour les seules régions à refaire ; avec `--lancer` (1.15.82), il la lance lui-même (la ligne est longue : copiée à la main, elle peut perdre son guillemet final, et PowerShell attend alors la suite avec `>>`). **`--force` écrase la config et les zones de ces régions** : sauvegarde-les d'abord si tu les as retouchées. Avec `--lumieres`, le critère devient les lumières de l'OAR (aucune commande : la page ne les affiche pas encore).
+Pour chaque OAR qui a des prims sculptées, il lit la marque `sculptUV` de la région dans le site : dans `NOM.tiles.json`, sinon dans `NOM.overview.glb`, sinon dans `NOM.glb` (1.15.78). Avec la marque : « ok (corrige, marque) » ; sans : « A REFAIRE ». Aucun de ces fichiers lisible : la date de `NOM.config.json` décide (option `--avant jj/mm/aaaa`, aujourd'hui par défaut). Il termine par la commande `oars2site.py ... --force --only "^(...)$"` pour les seules régions à refaire ; avec `--lancer` (1.15.82), il la lance lui-même (la ligne est longue : copiée à la main, elle peut perdre son guillemet final, et PowerShell attend alors la suite avec `>>`). **`--force` écrase la config et les zones de ces régions** : sauvegarde-les d'abord si tu les as retouchées.
+
+**Les lumières seules : `--lumieres`** (1.15.90). Le critère devient les lumières de l'OAR, et le dossier des OAR est lu **avec ses sous-dossiers** (les dossiers `-GLTF` de convoar sont sautés) ; le site est facultatif. Pour chaque OAR qui a des lumières, il regarde `NOM.lights.json` : dans `site\NOM\` avec un site (une région pas encore dans le site : rien à faire), à côté de l'OAR sans site. Le fichier est « ok (lumieres a jour) » s'il a été écrit par `oar2glb.py` 1.15.94 ou plus récent, sinon « A RESCANNER ». L'outil termine par une ligne PowerShell qui relit chaque OAR à rescanner avec `oar2glb.py --lights-only --output` : quelques secondes par OAR, **sans convoar, le GLB n'est pas touché**, la config et les zones non plus ; `--lancer` la lance lui-même.
+
+```powershell
+python .\tools\regions_a_refaire.py "P:\chemin\OAR" "P:\chemin\site" --lumieres --outils "P:\chemin\outils" --lancer
+```
+
+Deux OAR du même nom dans deux sous-dossiers écrivent dans la même région du site : le dernier lu l'emporte. Un OAR abîmé (archive tronquée, gzip invalide) est noté « ILLISIBLE » et la liste continue (1.15.91) : il faut le retélécharger. Le fichier de lumières peut compter moins de lumières que le rapport : les objets hors de la région en sont écartés, comme du GLB.
 
 | Option             | Effet                                                                                                                               |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `--outils DOSSIER` | dossier de `oar2glb.py` (avec `convoar\` à côté) et de `oars2site.py`, cité dans les commandes ; par défaut `dist\` du dépôt quand l'outil est lancé depuis `tools\` ; un script absent : pas de commande, le rapport le dit (1.15.80) |
 | `--avant JJ/MM/AAAA` | avec le site : date limite du critère de date                                                                                     |
-| `--lumieres`       | avec le site : liste les régions dont l'OAR a des lumières                                                                          |
+| `--lumieres`       | les lumières seules : sous-dossiers compris, site facultatif ; relit les fichiers de lumières périmés avec `oar2glb.py --lights-only` (1.15.90) |
 | `--lancer`         | après le rapport, lance la commande : `oars2site.py` avec le site, `oar2glb.py` OAR par OAR sans site (1.15.82)                     |
 
 Pas de commande non plus (1.15.82) si `oar2glb.py` du dossier des outils est plus ancien que 1.15.82, ou s'il ne trouve pas convoar : le rapport dit pourquoi.

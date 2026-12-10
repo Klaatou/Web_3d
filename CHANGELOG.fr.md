@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.98 - documents : lumières de l'OAR dans la page, nuit, `--lights-only`, `regions_a_refaire.py --lumieres`, caractères interdits en XML
+- Les documents disaient encore que la page ne lisait pas `NOM.lights.json` (les lots 1.15.85 à 1.15.94 n'avaient changé que le code et les CHANGELOG).
+- `MANUEL.md` / `MANUAL.md` : § 3.1 et 3.2 (`--lights-only`, `--output`), § 3.4 (la page allume les lumières, clé `faces`, `--lights-only`, caractères interdits en XML), § 3.5 (ligne du journal de la 1.15.94), § 5.20 (lignes « Lumières OpenSim » et « Nuit pour tous » de la fenêtre DJ ; régie `light @os`, `night on|off`), § 5.25 (limites), nouveaux § 5.26 (lumières de l'OAR dans la page : quatre plus proches, intensité, éclat, interrupteur, retouche à la main) et § 5.27 (nuit : case du visiteur, `--night`, nuit imposée par le créateur ou le DJ).
+- `REFERENCE_JSON.md` : tableau des fichiers (`NOM.lights.json` lu par la page), clé `night` de `NOM.config.json`, commandes de scène `light @os` et `night`, § 11.13 (lu par la page, `--lights-only`, retouche à la main, clé `faces`).
+- `CONVERTIR_OARS.md` / `CONVERT_OARS.md` § 9 : `--lumieres` (sous-dossiers, site facultatif, version minimale 1.15.94, commande `--lights-only`, `--lancer`, deux OAR du même nom, ILLISIBLE, moins de lumières dans le fichier que dans le rapport).
+- `INDEX.md` (deux entrées), `HISTORIQUE.md` / `HISTORY.md` (1.15.97 et ce lot) ; `tools/regions_a_refaire.py` : texte d'aide et commentaire (version minimale `VERSION_MIN_LUM`, 1.15.94, au lieu de 1.15.90).
+- Le patch prend la version suivante dans `VERSION`. Vérifié : `verif_trad.py` sur les cinq paires (0 erreur, comme avant), `renvois`, `readme_liens`, `doc_options`, `regions_a_refaire`.
+
 ### 10/12/2026 : 1.15.97 - deux tests fragiles rendus fiables : `v34` (triple-clic dans l'aide), `zone_light` (balayage)
 - Constat de Klaatou (`tests/tout.py` complet sur main 1.15.93) : `v34` et `zone_light` en échec ; la page elle-même est correcte dans les deux cas.
 - `tests/v34.py` : le triple-clic se faisait au milieu du premier bloc de l'aide. L'aide est limitée en hauteur et défile ; depuis 1.15.92 ce bloc est plus haut (503 à 537 px dans la fenêtre du test), et son milieu tombait sous la partie visible (y = 315 pour un bas à 313) : le clic allait au canvas (`elementFromPoint`). Le clic se fait maintenant 10 px sous le haut du bloc. L'ancien test échoue sur main 1.15.92 et après et passe en 1.15.91, essayé.

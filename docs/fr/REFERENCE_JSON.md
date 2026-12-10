@@ -23,7 +23,7 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `presence_creators.json`                               | `presence_creators.sample.json`    | à la main (§ 10.10)                             | `presence_server.py` (`--creators`)                  |
 | `presence_radios.json`                                 | `presence_radios.sample.json`      | à la main (§ 10.25)                             | `presence_server.py` (`--radios`)                    |
 | `NOM.scenes.json`                                      | `region.scenes.sample.json`        | à la main (§ 11.12.5)                        | la page (fenêtre DJ)                                 |
-| `NOM.lights.json`                                      | pas encore                         | `oar2glb.py`, copié par `oars2site.py` (§ 11.13) | personne pour l'instant (la page, dans un lot à venir) |
+| `NOM.lights.json`                                      | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.13) | la page avec coquille commune (1.15.85)              |
 
 Deux autres fichiers ont **exactement le format** de `NOM.zones.json` :
 
@@ -129,6 +129,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `zoneInfoDist` | nombre    | `150`      | distance en mètres (de 5 à 500) jusqu'où les zones répondent au survol et au clic en promenade                       | `--zone-info-dist`                  |
 | `modelLazy`    | nombre    | `150`      | distance en mètres (de 0 à 500) à laquelle le fichier `.glb` d'une zone `model` se charge ; `0` : tous chargés au départ, sans plafond ; réglé aussi par le curseur du viewer, section Promenade (§ 5.23) | `--model-lazy`                      |
 | `ambient`      | nombre    | `1`        | niveau de l'éclairage de base de la région, de 0 à 1 : `1` = comme avant ; moins, la région est plus sombre et les projecteurs (zones `light`) ressortent (§ 5.25) | `--ambient`                         |
+| `night`        | oui / non | `false`    | 1.15.87 : la région s'ouvre de nuit (éclairage de base à 15 %, ciel bleu nuit) ; le visiteur peut décocher la case Nuit de Réglages (`MANUEL.md` § 5.27) | `--night`, `--no-night`             |
 
 **Carte des mondes**
 
@@ -880,21 +881,21 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 | `do`   | liste de textes | 200 commandes au plus, une par ligne de texte ; `#` commence un commentaire |
 
 - 32 scènes au plus ; les suivantes sont ignorées.
-- Commandes : `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `perm ZONE start|stop` (aussi `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES` (de 0 à 86 400).
+- Commandes : `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `perm ZONE start|stop` (aussi `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES` (de 0 à 86 400) ; `light @os on|off` (lumières de l'OAR, 1.15.85), `night on|off` (ou `nuit` : nuit imposée à tous ou rendue, 1.15.87).
 - Un fichier absent, illisible ou qui n'est pas une liste donne « aucune scène », sans message.
 
 ## 11.13 `NOM.lights.json` : les lumières de l'OAR (1.15.81)
 
-`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), **seulement si l'OAR a des prims qui éclairent** ; il retire l'ancien au début de chaque conversion. `oars2site.py` le copie dans le dossier de la région du site (`NOM/NOM.lights.json`), en GLB seul comme en tuiles, et le retire si la région reconvertie n'en a plus. Il ne se modifie pas à la main : il est refait à chaque conversion. **La page ne le lit pas encore** ; son format est figé pour qu'elle le lise plus tard sans nouvelle conversion.
+`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), **seulement si l'OAR a des prims qui éclairent** ; il retire l'ancien au début de chaque conversion. `oars2site.py` le copie dans le dossier de la région du site (`NOM/NOM.lights.json`), en GLB seul comme en tuiles, et le retire si la région reconvertie n'en a plus. `oar2glb.py --lights-only` (1.15.90) le réécrit sans refaire la conversion. **La page avec coquille commune le lit** (1.15.85, `MANUEL.md` § 5.26) : les quatre lumières les plus proches du visiteur sont allumées, et la prim qui porte chacune brille. Il peut se retoucher à la main (couleur, intensité, portée, retirer une fiche) ; une nouvelle conversion ou `--lights-only` l'écrase. Format figé : `version` 1, les clés nouvelles s'ajoutent sans changer les anciennes.
 
 ```json
 {
  "version": 1,
- "generator": "oar2glb 1.15.81 (09/12/2026)",
+ "generator": "oar2glb 1.15.94 (10/12/2026)",
  "frame": "gltf",
  "lights": [
   { "name": "Lanterne", "uuid": "…", "position": [144.068, 23.664, -124.368], "color": [1.0, 0.8, 0.5],
-    "intensity": 1.0, "radius": 8.0, "falloff": 2.0, "cutoff": 0.0, "invisible": false },
+    "intensity": 1.0, "radius": 8.0, "falloff": 2.0, "cutoff": 0.0, "invisible": false, "faces": [5] },
   { "name": "Projo", "uuid": "…", "position": [100.0, 25.0, -98.0], "color": [1.0, 1.0, 1.0],
     "intensity": 1.0, "radius": 20.0, "falloff": 0.5, "cutoff": 0.0, "invisible": false,
     "projector": { "fov": 1.0, "focus": 3.0, "ambiance": 0.25, "texture": "…", "direction": [0.0, 0.0, -1.0] } }
@@ -918,5 +919,6 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 | `cutoff`    | nombre                | valeur d'OpenSim, gardée telle quelle                                                                                            |
 | `invisible` | oui / non             | la prim est invisible (elle est retirée du GLB, sauf `--keep-invisible`) ; la lumière existe quand même                         |
 | `projector` | objet                 | seulement pour un projecteur : `fov` (angle en radians), `focus`, `ambiance`, `texture` (UUID de l'image projetée), `direction` (axe -Z de la prim, repère du GLB ; le sens réel du faisceau reste à vérifier sur un vrai OAR) |
+| `faces`     | liste de nombres      | 1.15.88 : faces de la prim (0 à 8) en fullbright ou en glow dans l'OAR, celles qui brillent dans la page quand la lumière est allumée ; `[]` : aucune (rien ne brille) ; absente (fichier plus ancien, ou faces illisibles) : la page fait briller la face tournée vers le bas |
 
 Lu dans l'OAR (code d'OpenSim) : la lumière dans le XML de la prim (`LightEntry` et ses valeurs), sinon dans le paramètre supplémentaire 0x20 ; le projecteur seulement dans le paramètre 0x40. Un projecteur sans lumière allumée n'éclaire pas : il n'est pas écrit.

@@ -552,6 +552,8 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 10/12/2026 |            | 1.15.94 | Lot 1.15.94 : OAR objects with characters not allowed in XML read again instead of skipped |
 | 10/12/2026 |            | 1.15.95 | Lot 1.15.95 : "Visitors" window in overview: distance from the view centre, column visible from afar |
 | 10/12/2026 |            | 1.15.96 | Lot 1.15.96 : documents: "Visitors" window (manual § 7.71), face-to-face arrival (§ 7.20), history 1.15.84 to 1.15.96 |
+| 10/12/2026 |            | 1.15.97 | Lot 1.15.97 : `v34` and `zone_light` tests made reliable |
+| 10/12/2026 |            | 1.15.98 | Lot 1.15.98 : documents: the OAR's lights in the page (manual § 5.26), night (§ 5.27), `--lights-only`, `regions_a_refaire.py --lumieres`, characters not allowed in XML |
 
 ## Useful commands
 

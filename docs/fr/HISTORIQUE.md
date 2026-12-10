@@ -552,6 +552,8 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 10/12/2026 |            | 1.15.94 | Lot 1.15.94 : objets d'OAR aux caractères interdits en XML relus au lieu d'être sautés |
 | 10/12/2026 |            | 1.15.95 | Lot 1.15.95 : fenêtre « Visiteurs » en vue globale : distance depuis le centre de la vue, colonne visible de loin |
 | 10/12/2026 |            | 1.15.96 | Lot 1.15.96 : documents : fenêtre « Visiteurs » (manuel § 7.71), arrivée de face (§ 7.20), historiques 1.15.84 à 1.15.96 |
+| 10/12/2026 |            | 1.15.97 | Lot 1.15.97 : tests `v34` et `zone_light` rendus fiables |
+| 10/12/2026 |            | 1.15.98 | Lot 1.15.98 : documents : lumières de l'OAR dans la page (manuel § 5.26), nuit (§ 5.27), `--lights-only`, `regions_a_refaire.py --lumieres`, caractères XML interdits |
 
 ## Commandes utiles
 
