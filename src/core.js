@@ -922,6 +922,7 @@ function createViewer(container, cfg0, loader) {
     if (t.ac) { try { t.ac.abort(); } catch (e) {} t.ac = null; }
     const i = TL.gridQ.indexOf(t); if (i >= 0) TL.gridQ.splice(i, 1);
     if (t.grp) {
+      oarTileDrop(t);   // 1.15.105
       TL.root.remove(t.grp);
       const ms = new Set(); t.grp.traverse(o => { if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m) ms.add(m); });
       foliageMats = foliageMats.filter(m => !ms.has(m));
@@ -950,6 +951,7 @@ function createViewer(container, cfg0, loader) {
       grp.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
       t.grp = grp; t.state = 'building';
       refsAdd(t);
+      oarTileBind(t);   // 1.15.105 : objets lumineux de NOM.lights.json dans cette tuile
       ovSync(t);   // même bloc synchrone que l'ajout du groupe : jamais d'image avec les deux, ni avec aucun des deux
       t.gen = collisionGridSteps(grp, 3, parseIgnore(cfg.walkIgnore));   // construite par tranches (tilesTick)
       t.qAt = performance.now(); t.qFirst = true;
@@ -3864,19 +3866,28 @@ function createViewer(container, cfg0, loader) {
   // 1.15.88 : l'objet qui porte chaque lumiere de l'OAR brille (emissive = couleur de la lumiere) tant qu'elle est allumee, comme le fullbright / glow que les scripts d'OpenSim
   // basculent avec la lumiere ; convoar ne garde pas l'UUID dans le GLB : objet retrouve par son nom (userData.name, nom d'origine du noeud) ET sa position dans le repere du GLB brut
   // (a OAR_GLOW_TOL pres ; les positions de NOM.lights.json sont arrondies au millimetre) ; faces de la prim seulement (pas les prims enfants d'un ensemble lie) ; matiere clonee
-  // (une matiere partagee ferait briller d'autres objets) ; hors fusion (mergeBuild) ; region en tuiles : rien (objets charges par morceaux).
+  // (une matiere partagee ferait briller d'autres objets) ; hors fusion (mergeBuild) ; region en tuiles (1.15.105) : objets cherches dans chaque tuile a son chargement
+  // (oarTileBind), oublies a son dechargement (oarTileDrop) ; la vue d'ensemble (un bloc par tuile, sans objets nommes) ne brille pas.
   const OAR_GLOW_TOL = 0.01, oarGlow = [], oarBrightM = [];
   let oarGlowSig = null, oarBrightSig = null;
   function oarGlowBind(remerge = true) {
     for (const e of oarGlow) e.m.emissive.copy(e.e0), e.m.emissiveIntensity = e.i0;
     for (const e of oarBrightM) { e.m.color.copy(e.c0); e.m.emissive.copy(e.e0); e.m.emissiveIntensity = e.i0; e.m.emissiveMap = e.em0; e.m.needsUpdate = true; }   // 1.15.100
     oarGlow.length = 0; oarBrightM.length = 0; oarGlowSig = null;
-    if (!model || TL.on || (!oarLights.length && !oarBright.length)) return;
+    if (!model || (!oarLights.length && !oarBright.length)) return;
+    if (TL.on) { for (const t of TL.tiles) if (t.grp) oarBindIn(t.grp, t); oarStateApply(); return; }   // 1.15.105 : region en tuiles : tuiles deja chargees
     const redo = remerge && MERGE.on;
     if (redo) mergeUndo();
+    oarBindIn(model, null);
+    oarStateApply();   // 1.15.101 : etat de la case Lumieres et de @os des la pose
+    if (redo) mergeBuild(model);
+  }
+  // 1.15.105 : cherche les objets de NOM.lights.json dans scope (le modele, ou le groupe d'une tuile) ; positions dans le repere de model (GLB brut ; en tuiles, TL.root,
+  // repere du modele d'origine) ; t : tuile a qui appartiennent les entrees (null : modele unique)
+  function oarBindIn(scope, t) {
     model.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3(), byName = new Map();
-    model.traverse(o => { const n = o.userData && o.userData.name; if (typeof n === 'string' && n) { if (!byName.has(n)) byName.set(n, []); byName.get(n).push(o); } });
+    scope.traverse(o => { const n = o.userData && o.userData.name; if (typeof n === 'string' && n) { if (!byName.has(n)) byName.set(n, []); byName.get(n).push(o); } });
     const meshes = l => {   // matieres (clonees) des faces de l'objet de l'OAR : meme nom, meme position (a OAR_GLOW_TOL pres)
       let best = null, bd = OAR_GLOW_TOL;
       for (const o of byName.get(l.name) || []) { o.getWorldPosition(wp).applyMatrix4(inv); const d = Math.hypot(wp.x - l.p[0], wp.y - l.p[1], wp.z - l.p[2]); if (d <= bd) { bd = d; best = o; } }
@@ -3903,13 +3914,17 @@ function createViewer(container, cfg0, loader) {
       }
       return ms.filter(o => o.material && !Array.isArray(o.material) && o.material.emissive).map(o => { if (!o.userData.oarGlow) { o.material = o.material.clone(); o.userData.oarGlow = true; } return o.material; });
     };
-    oarLights.forEach((l, i) => { for (const m of meshes(l)) oarGlow.push({ i, m, e0: m.emissive.clone(), i0: m.emissiveIntensity }); });
+    oarLights.forEach((l, i) => { for (const m of meshes(l)) oarGlow.push({ i, m, t, e0: m.emissive.clone(), i0: m.emissiveIntensity }); });
     // 1.15.100 : face fullbright d'un objet sans lumiere : dessinee sans eclairage, comme dans OpenSim (meme aspect de jour et de nuit ; interrupteur @os et case Projecteurs sans effet) :
-    // couleur de base -> emissive, texture -> emissiveMap, couleur diffuse a 0 ; region en tuiles : rien (comme l'eclat des lumieres)
-    oarBright.forEach(l => { for (const m of meshes(l)) { if (oarBrightM.some(e => e.m === m)) continue; oarBrightM.push({ name: l.name, m, c0: m.color.clone(), e0: m.emissive.clone(), i0: m.emissiveIntensity, em0: m.emissiveMap }); } });
-    oarBrightSig = null; oarBrightTick(cfg.spots === false || LIGHT.off.has(OAR_ID));   // 1.15.101 : etat de la case Lumieres et de @os des la pose
-    if (redo) mergeBuild(model);
-    dirty = true;
+    // couleur de base -> emissive, texture -> emissiveMap, couleur diffuse a 0 ; region en tuiles : tuile par tuile, comme l'eclat des lumieres (1.15.105)
+    oarBright.forEach(l => { for (const m of meshes(l)) { if (oarBrightM.some(e => e.m === m)) continue; oarBrightM.push({ name: l.name, m, t, c0: m.color.clone(), e0: m.emissive.clone(), i0: m.emissiveIntensity, em0: m.emissiveMap }); } });
+  }
+  // 1.15.101 / 1.15.105 : applique tout de suite l'etat de la case Lumieres (cfg.spots) et de @os aux objets trouves (modele ou nouvelle tuile)
+  function oarStateApply() { oarGlowSig = null; oarBrightSig = null; const off = cfg.spots === false || LIGHT.off.has(OAR_ID); oarGlowTick(off); oarBrightTick(off); dirty = true; }
+  // 1.15.105 : tuile chargee : ses objets lumineux ; tuile dechargee : ses entrees retirees (ses matieres sont liberees avec elle)
+  function oarTileBind(t) { if (!t.grp || !model || (!oarLights.length && !oarBright.length)) return; oarBindIn(t.grp, t); oarStateApply(); }
+  function oarTileDrop(t) {
+    for (const a of [oarGlow, oarBrightM]) { let k = 0; for (const e of a) if (e.t !== t) a[k++] = e; a.length = k; }
   }
   function oarGlowTick(off) {
     const sig = off ? '0' : '1';

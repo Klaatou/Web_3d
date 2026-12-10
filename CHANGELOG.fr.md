@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.105 - région en tuiles : éclat des objets qui portent une lumière de l'OAR et objets fullbright
+- Demande de Klaatou : les mêmes lumières dans les régions en tuiles. Diagnostic (essai ici sur une même région, en un seul GLB et en tuiles, avec et sans `--rotate 90`) : les `PointLight` de l'OAR étaient déjà bien placées en tuiles ; seuls l'éclat des objets (1.15.88) et les objets fullbright sans lumière (1.15.100) manquaient : `oarGlowBind` sortait d'office en tuiles (`TL.on`).
+- `src/core.js` : `oarBindIn(scope, t)` (recherche par nom et position à 1 cm, comme avant, dans le modèle ou dans le groupe d'une tuile) ; `oarTileBind` à chaque tuile chargée, `oarTileDrop` à son déchargement (ses entrées retirées) ; `oarStateApply` applique tout de suite l'état de la case Lumières et de `@os` (aussi au modèle unique, comme le faisait déjà l'éclat des objets fullbright).
+- Limite : la vue d'ensemble (tuiles lointaines, vue globale avec « vue d'ensemble seule ») n'a plus d'objets nommés : rien n'y brille ; un objet brille dès que sa tuile est chargée.
+- `tests/lumieres_tuiles.py` (nouveau) : région de deux tuiles, lumières à leur place, éclat et fullbright dans la tuile chargée, case Lumières, tuile déchargée (entrées retirées) puis rechargée (éclat revenu), rotation de 90°, page sans erreur. Non essayé : Windows, Edge, vraie région de la boutique.
+- **Reste à mettre à jour** : manuel § 5.26 (« pas en tuiles » retiré), `REFERENCE_JSON.md` § 11.13, historiques ; après le patch : `python build.py`.
+
 ### 10/12/2026 : 1.15.104 - clé `oarLight` de `NOM.config.json` (`--oar-light`) : force de départ des lumières de l'OAR
 - Demande de Klaatou : le créateur règle la force des lumières de l'OAR que le curseur « Lumières OpenSim » de Réglages (1.15.99) montre au départ.
 - `src/gen_tpl.py` : `OAR_LIGHT` (1 par défaut), option `--oar-light K` (de 0 à 3, bornée), clé `oarLight` de `NOM.config.json`, relue et gardée par `--update` (même chemin que `ambient`).

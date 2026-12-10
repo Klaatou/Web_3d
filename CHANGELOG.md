@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.105 - tiled region: glow of the objects that carry an OAR light, and fullbright objects
+- Request from Klaatou: the same lights in tiled regions. Diagnosis (tried here on the same region, as a single GLB and as tiles, with and without `--rotate 90`): the OAR's `PointLight`s were already in the right place in tiles; only the glow of objects (1.15.88) and the fullbright objects without a light (1.15.100) were missing: `oarGlowBind` returned straight away in tiles (`TL.on`).
+- `src/core.js`: `oarBindIn(scope, t)` (search by name and position within 1 cm, as before, in the model or in a tile's group); `oarTileBind` at each loaded tile, `oarTileDrop` when it is unloaded (its entries removed); `oarStateApply` applies the state of the Lights box and of `@os` straight away (also to the single model, as the glow of fullbright objects already did).
+- Limit: the overview (distant tiles, global view with "overview only") no longer has named objects: nothing glows there; an object glows as soon as its tile is loaded.
+- `tests/lumieres_tuiles.py` (new): two-tile region, lights in place, glow and fullbright in the loaded tile, Lights box, tile unloaded (entries removed) then loaded again (glow back), 90° rotation, page without errors. Not tried: Windows, Edge, a real region from the shop.
+- **Still to update**: manual § 5.26 ("not in tiles" removed), `REFERENCE_JSON.md` § 11.13, history; after the patch: `python build.py`.
+
 ### 10/12/2026: 1.15.104 - `oarLight` key of `NOM.config.json` (`--oar-light`): starting strength of the OAR's lights
 - Request from Klaatou: the creator sets the strength of the OAR's lights that the "OpenSim lights" slider in Settings (1.15.99) shows at the start.
 - `src/gen_tpl.py`: `OAR_LIGHT` (1 by default), option `--oar-light K` (from 0 to 3, clamped), `oarLight` key of `NOM.config.json`, read back and kept by `--update` (same path as `ambient`).
