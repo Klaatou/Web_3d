@@ -26,6 +26,13 @@ body.padOn #bar{max-width:max(200px,calc(50vw - 90px))}   /* v46 : la barre pass
 #walkHint,#stateInfo,#spawnInfo,#soundInfo,#bar button{pointer-events:auto}   /* seuls l'aide, l'état et les boutons reçoivent la souris : l'espace vide entre eux laisse passer les clics et le survol */
 #presence,#nameTag{position:fixed;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
 #presence{left:12px;top:12px}
+#presenceStatus.whoLink{cursor:pointer;text-decoration:underline dotted}
+.vcWin.whoWin{width:min(540px,96vw);height:auto;max-height:min(320px,60vh)}
+.vcBody .vcRow.whoRow{flex-wrap:nowrap}
+@media (max-width:580px){.vcBody .vcRow.whoRow{flex-wrap:wrap}}
+.vcBody .whoRow span:not(.whoInfo){min-width:4.5em}
+.vcBody .whoRow .whoSw{flex:none;font-size:15px;line-height:1}
+.vcBody .whoRow .whoInfo{flex:none;overflow:visible}
 #presence input{font:inherit;width:130px;border:1px solid #000;border-radius:4px;padding:2px 4px}
 #chat{position:fixed;right:12px;bottom:50px;width:var(--cw,min(380px,calc(100% - 24px)));font:12px/1.4 ui-monospace,Consolas,monospace;color:#000}
 #chatLog.open{max-height:var(--ch,min(45vh,420px));overflow-y:auto;overscroll-behavior:contain}
@@ -1471,13 +1478,13 @@ if (C.walk) {
     (C.chat && on) ? grp(tr('page.help.g.chat'), [tr('page.help.chat.enter'), tr('page.help.chat.esc'), tr('page.help.chat.arrows'), tr('page.help.chat.fold')]) : null,
     (viewer.voiceOK || viewer.voiceOn) ? grp(tr('page.help.g.voice'), [tr('page.help.voice.btn'), tr('page.help.voice.x'), tr('page.help.voice.cut')]) : null,
     (hasZones || C.names) ? grp(tr('page.help.g.zones'), [hasZones ? tr('page.help.zone.click') : '', hasZones ? tr('page.help.zone.cone') : '', hasZones ? tr('page.help.zone.mute') : '', C.names ? tr('page.help.zone.name') : '']) : null,
-    grp(tr('page.help.g.page'), [tr('page.help.quit'), tr('page.help.h'), tr('page.help.i'), spawnList().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', hasMap ? tr('page.help.map.ctrl') : '', tr('page.help.k')])
+    grp(tr('page.help.g.page'), [tr('page.help.quit'), tr('page.help.h'), tr('page.help.i'), spawnList().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', hasMap ? tr('page.help.map.ctrl') : '', C.presenceUrl ? tr('page.help.who') : '', tr('page.help.k')])
   ].filter(Boolean); };
   const orbitGroups = () => [
     grp(tr('page.help.g.orbit'), [tr('page.help.orbit.drag'), tr('page.help.orbit.wheel'), tr('page.help.orbit.pan'), tr('page.help.orbit.reframe')]),
     grp(tr('page.help.g.walk'), [tr('page.help.enter'), tr('page.help.landing')]),
     (hasZones || C.names) ? grp(tr('page.help.g.zones'), [hasZones ? tr('page.help.zone.click.orbit') : '', hasZones ? tr('page.help.zone.cone') : '', hasZones ? tr('page.help.zone.mute') : '', C.names ? tr('page.help.zone.name') : '']) : null,
-    grp(tr('page.help.g.page'), [tr('page.help.h'), tr('page.help.i'), spawnList().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', hasMap ? tr('page.help.map') : '', tr('page.help.center'), tr('page.help.k')])
+    grp(tr('page.help.g.page'), [tr('page.help.h'), tr('page.help.i'), spawnList().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', hasMap ? tr('page.help.map') : '', tr('page.help.center'), C.presenceUrl ? tr('page.help.who') : '', tr('page.help.k')])
   ].filter(Boolean);
   const feat = tr('page.feat', C.panel !== false ? tr('page.feat.panel.yes') : tr('common.no'), on ? tr('page.feat.presence.yes', C.room) : tr('page.feat.presence.no'), on && C.chat ? tr('common.yes') : tr('common.no'),
     on && C.spectate ? tr('common.yes') : (on ? tr('page.feat.spectate.no') : tr('common.no')), C.names ? tr('common.yes') : tr('page.feat.names.no'));
@@ -2313,6 +2320,7 @@ if (C.names) {
     tm = setTimeout(() => { tag.hidden = true; }, 7000);
   };
 }
+const WHO_DM = { open: null, ign: () => false };   // 1.15.92 : messages prives pour la fenetre « Visiteurs » (remplis par le bloc du chat quand il existe)
 if (C.presenceUrl && C.walk && C.chat) {
   const chat = document.getElementById('chat'), log = document.getElementById('chatLog'), inp = document.getElementById('chatInput'), help = document.getElementById('chatHelp');
   const comp = document.getElementById('chatComplete'), saveBtn = document.getElementById('chatSave');
@@ -2630,6 +2638,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     document.body.appendChild(box); tm = setTimeout(done, 10000);   // sans reponse, la question disparait seule
   };
   const mpOpen = p => { if (!viewer.dmOK) { toast(tr('page.mp.off')); return; } mpShow(mpGet(p.k || '', p.name, p.id), true); };
+  WHO_DM.open = mpOpen; WHO_DM.ign = k => !!k && ign.has(k);
   viewer.onDM = m => {
     const c = mpGet(m.k, m.name, m.id);
     mpLine(c, m.text, m.self, false, new Date(m.ts * 1000));
@@ -3106,11 +3115,72 @@ if (C.presenceUrl && C.walk) {
   viewer.onPresence = s => {
     if (s.state === 'kicked' || s.state === 'banned') toast((s.state === 'banned' ? tr('page.pres.toast.banned') : tr('page.pres.toast.kicked')) + (s.reason ? ' : ' + s.reason : ''));
     const n = s.count;
+    whoOnline = s.state === 'online'; st.classList.toggle('whoLink', whoOnline); st.title = whoOnline ? tr('page.who.open.tip') : ''; if (!whoOnline) whoClose();
     st.textContent = s.state === 'online' ? (s.spectator ? (n ? trn('page.pres.walking', n) : tr('page.pres.nobody')) : trn('page.pres.count', n)) : (s.state === 'error' && s.reason ? tr(s.stopped ? 'page.pres.error.stopped' : 'page.pres.error.why', presUrl(C.presenceUrl), s.reason) : s.state === 'refused' ? tr('page.pres.refused', s.reason) : (T[s.state] || s.state));
   };
   viewer.onName = n => {
     if (inp.value && inp.value !== n) toast(tr('page.pres.nametaken', n));
     inp.value = n; try { localStorage.setItem('glb2html_name', n); } catch (e) {}
+  };
+  // 1.15.92 : fenetre « Visiteurs » (clic sur le nombre de visiteurs) : visiteurs de la region en promenade, du plus proche au plus loin, avec la direction par rapport au regard
+  // et la distance ; Reperer (colonne au-dessus du visiteur, vue de loin et a travers les murs), Rejoindre (teleportation a cote de lui), Message (message prive, si le serveur les accepte) ;
+  // la liste n'est relue (toutes les secondes) que tant que la fenetre est ouverte ; les lignes sont gardees d'un passage a l'autre (un clic n'est jamais perdu)
+  let whoW = null, whoTm = 0, whoOnline = false, whoMarkName = '';
+  const whoRows = new Map(), whoDirs = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+  const whoArrow = a => whoDirs[((Math.round(a / 45) % 8) + 8) % 8];
+  function whoClose() { if (whoW) whoW.w.hidden = true; clearInterval(whoTm); whoTm = 0; }
+  const whoMake = () => {
+    const w = document.createElement('div'); w.className = 'mpWin vcWin whoWin'; w.id = 'whoWin'; w.hidden = true; w.setAttribute('role', 'dialog'); w.style.left = '12px'; w.style.top = '80px';
+    const hd = document.createElement('div'); hd.className = 'mpHead';
+    const tt = document.createElement('span'); tt.className = 'mpTitle'; tt.textContent = tr('page.who.title');
+    const hb = (txt, tip, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tip; b.setAttribute('aria-label', tip); b.onclick = f; return b; };
+    hd.append(tt, hb('–', tr('page.mp.min'), () => w.classList.toggle('min')), hb('✕', tr('page.who.close'), whoClose));
+    const bd = document.createElement('div'); bd.className = 'vcBody mpBody'; bd.style.flexDirection = 'column';
+    const none = document.createElement('div'); none.textContent = tr('page.who.none'); bd.appendChild(none);
+    w.append(hd, bd); document.body.appendChild(w);
+    let dx = 0, dy = 0, drag = false;
+    hd.onpointerdown = e => { if (e.target.closest('button')) return; const r = w.getBoundingClientRect(); dx = e.clientX - r.left; dy = e.clientY - r.top; drag = true; try { hd.setPointerCapture(e.pointerId); } catch (x) {} };
+    hd.onpointermove = e => { if (drag) { w.style.left = Math.max(0, Math.min(innerWidth - 60, e.clientX - dx)) + 'px'; w.style.top = Math.max(0, Math.min(innerHeight - 30, e.clientY - dy)) + 'px'; } };
+    hd.onpointerup = hd.onpointercancel = () => { drag = false; };
+    return { w, bd, none };
+  };
+  const whoBtn = (txt, tip, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tip; b.onclick = () => { f(); b.blur(); }; return b; };   // blur : les touches de deplacement reviennent aussitot a la scene
+  const whoDraw = () => {
+    if (!whoW || whoW.w.hidden) return;
+    const list = viewer.peerList(), dm = !!(viewer.dmOK && WHO_DM.open), seen = new Set();
+    whoW.none.hidden = list.length > 0;
+    for (const p of list) {
+      seen.add(p.id);
+      let r = whoRows.get(p.id);
+      if (!r) {
+        const id = p.id, row = document.createElement('div'); row.className = 'vcRow whoRow'; row.dataset.pid = id;
+        const sw = document.createElement('b'); sw.className = 'whoSw'; sw.textContent = '■';
+        const nm = document.createElement('span'), info = document.createElement('span'); info.className = 'whoInfo';
+        r = { row, sw, nm, info, name: p.name };
+        r.mark = whoBtn(tr('page.who.mark'), tr('page.who.mark.tip'), () => { const on = viewer.marked !== id; viewer.markPeer(on ? id : null); whoMarkName = on ? r.name : ''; whoDraw(); });
+        r.join = whoBtn(tr('page.who.join'), tr('page.who.join.tip'), () => { if (!viewer.joinPeer(id)) toast(tr('page.who.left', r.name)); whoDraw(); });
+        r.msg = whoBtn(tr('page.who.msg'), tr('page.who.msg.tip'), () => { if (WHO_DM.open) WHO_DM.open({ id, name: r.name, k: r.k }); });
+        row.append(sw, nm, info, r.mark, r.join, r.msg); whoRows.set(id, r);
+      }
+      r.name = p.name; r.k = p.k;
+      const ignd = WHO_DM.ign(p.k);
+      r.sw.style.color = '#' + (p.color >>> 0 & 0xffffff).toString(16).padStart(6, '0');
+      r.nm.textContent = p.name + (ignd ? ' ' + tr('page.who.ignored') : ''); r.nm.title = p.name;
+      const ady = Math.round(Math.abs(p.dy));
+      r.info.textContent = whoArrow(p.dir) + ' ' + Math.round(p.dist) + ' m' + (ady >= 3 ? ' ' + tr(p.dy > 0 ? 'page.who.up' : 'page.who.down', ady) : '');
+      r.mark.classList.toggle('hold', p.marked); r.mark.setAttribute('aria-pressed', p.marked ? 'true' : 'false');
+      r.msg.hidden = !dm || ignd;
+    }
+    for (const [id, r] of whoRows) if (!seen.has(id)) { r.row.remove(); whoRows.delete(id); }
+    const want = list.map(p => whoRows.get(p.id).row), cur = [...whoW.bd.querySelectorAll('.whoRow')];
+    if (want.length !== cur.length || want.some((e, i) => e !== cur[i])) for (const e of want) whoW.bd.appendChild(e);   // reordonne seulement si l'ordre a change
+  };
+  viewer.onMarkEnd = e => { if (e.why === 'gone' && whoMarkName) toast(tr('page.who.left', whoMarkName)); whoMarkName = ''; whoDraw(); };
+  st.onclick = () => {
+    if (!whoOnline) return;
+    if (!whoW) whoW = whoMake();
+    if (!whoW.w.hidden) { whoClose(); return; }
+    whoW.w.hidden = false; whoW.w.classList.remove('min'); whoDraw(); clearInterval(whoTm); whoTm = setInterval(whoDraw, 1000);
   };
   if (C.spectate) { st.textContent = T.connecting; viewer.spectate(true); }
 }

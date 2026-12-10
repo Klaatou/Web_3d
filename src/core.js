@@ -2112,7 +2112,92 @@ function createViewer(container, cfg0, loader) {
   }
   // v34 : un visiteur change de couleur en cours de connexion : corps et losange prennent la nouvelle couleur
   function recolorPeer(q, color) { q.color = color; q.g.traverse(o => { if (o.userData.tint && o.material) o.material.color.setHex(color); }); dirty = true; }
-  function removePeer(id) { vPeerGone(id); const q = P.peers.get(id); if (q) { disposeAvatar(q.g); P.peers.delete(id); } }
+  function removePeer(id) { vPeerGone(id); const q = P.peers.get(id); if (q) { disposeAvatar(q.g); P.peers.delete(id); } if (MARK.id === id) markClear('gone'); }
+  // 1.15.92 : reperer un visiteur et le rejoindre (fenetre « Visiteurs » de la page) ; la liste ne prend que les visiteurs en promenade (avatar visible) ;
+  // distance et direction depuis l'avatar en promenade, depuis la camera en vue globale ; dir = angle en degres par rapport au regard (0 devant, 90 a droite, -90 a gauche)
+  function peerList() {
+    const ref = walking ? W.pos : camera.position, f = new THREE.Vector3(); camera.getWorldDirection(f);
+    let fx = f.x, fz = f.z; const fl = Math.hypot(fx, fz); if (fl < 1e-6) { fx = -Math.sin(W.yaw); fz = -Math.cos(W.yaw); } else { fx /= fl; fz /= fl; }
+    const out = [];
+    for (const q of P.peers.values()) {
+      if (!q.g.visible) continue;
+      const dx = q.tx - ref.x, dz = q.tz - ref.z;
+      out.push({ id: q.id, name: q.name, k: q.k, color: q.color, dist: Math.hypot(dx, dz), dy: q.ty - ref.y, dir: Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz) * 180 / Math.PI, marked: MARK.id === q.id });
+    }
+    return out.sort((a, b) => a.dist - b.dist);
+  }
+  // repere : colonne verticale fine (60 m) a la couleur du visiteur, chevron pointe vers le bas au-dessus de sa pile (nom, bulle, losange) et etiquette « pseudo · distance » ;
+  // couche 1 (overTop) et depthTest coupe : vu a travers les murs ; il s'efface quand on arrive pres du visiteur (apres en avoir ete a plus de 6 m), quand le visiteur part ou sur demande
+  const MARK = { id: null, g: null, mats: [], color: -1, txt: '', armed: false, cv: null, tex: null, lab: null, beam: null, chev: null };
+  let onMarkEnd = null;
+  function markDispose() {
+    if (!MARK.g) return;
+    scene.remove(MARK.g);
+    MARK.g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    for (const m of MARK.mats) m.dispose();
+    if (MARK.tex) MARK.tex.dispose();
+    Object.assign(MARK, { g: null, mats: [], color: -1, txt: '', cv: null, tex: null, lab: null, beam: null, chev: null });
+  }
+  function markClear(why) {
+    const id = MARK.id; MARK.id = null; markDispose(); dirty = true;
+    if (id !== null && why && onMarkEnd) onMarkEnd({ id, why });
+  }
+  function markLabel(text) {
+    const g = MARK.cv.getContext('2d');
+    g.clearRect(0, 0, 320, 64); g.fillStyle = 'rgba(255,255,255,0.95)'; g.fillRect(0, 0, 320, 64);
+    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeRect(2, 2, 316, 60);
+    g.fillStyle = '#000'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 160, 34, 300);
+    MARK.tex.needsUpdate = true; MARK.txt = text;
+  }
+  function markPeer(id) {
+    if (id === null || id === undefined) { markClear(''); return true; }
+    const q = P.peers.get(id);
+    if (!q || !q.g.visible) return false;
+    markDispose(); MARK.id = id;
+    const g = new THREE.Group(), mat = o => { o.depthTest = false; o.depthWrite = false; o.fog = false; o.transparent = true; MARK.mats.push(o); return o; };
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 60, 10, 1, true), mat(new THREE.MeshBasicMaterial({ color: q.color, opacity: 0.6, side: THREE.DoubleSide })));
+    beam.position.y = 30; beam.userData.tint = true; g.add(overTop(beam));
+    const chev = new THREE.Group(), cone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 4), mat(new THREE.MeshBasicMaterial({ color: q.color, opacity: 0.95 })));
+    cone.rotation.x = Math.PI; cone.userData.tint = true; chev.add(overTop(cone));
+    chev.add(overTop(new THREE.LineSegments(new THREE.EdgesGeometry(cone.geometry), mat(new THREE.LineBasicMaterial({ color: 0x000000 })))));
+    chev.children[1].rotation.x = Math.PI; g.add(chev);
+    MARK.cv = document.createElement('canvas'); MARK.cv.width = 320; MARK.cv.height = 64;
+    MARK.tex = new THREE.CanvasTexture(MARK.cv); MARK.tex.colorSpace = THREE.SRGBColorSpace;
+    const lab = new THREE.Sprite(mat(new THREE.SpriteMaterial({ map: MARK.tex }))); g.add(overTop(lab));
+    Object.assign(MARK, { g, beam, chev, lab, color: q.color, armed: false });
+    scene.add(g); markTick(0); dirty = true;
+    return true;
+  }
+  function markTick(dt) {
+    if (MARK.id === null) return;
+    const q = P.peers.get(MARK.id);
+    if (!q) { markClear('gone'); return; }
+    if (!MARK.g) return;
+    MARK.g.visible = q.g.visible;
+    if (!q.g.visible) return;
+    if (q.color !== MARK.color) { MARK.color = q.color; MARK.g.traverse(o => { if (o.userData.tint && o.material) o.material.color.setHex(q.color); }); }
+    const p = q.g.position, ref = walking ? W.pos : camera.position, d = Math.hypot(p.x - ref.x, p.z - ref.z);
+    if (walking) { if (d > 6) MARK.armed = true; else if (MARK.armed && d < 4 && Math.abs(p.y - ref.y) < 3) { markClear('near'); return; } }
+    // tailles a peu pres constantes a l'ecran au-dela de 9 m (etiquette lisible a 100 m), jamais plus petites qu'a 9 m
+    const cd = camera.position.distanceTo(p), k = Math.max(1, cd / 9), ks = Math.max(1, cd / 20);
+    const bc = q.g.userData.beacon, top = (bc ? bc.position.y : 2.75) + 0.6;
+    MARK.g.position.copy(p);
+    MARK.chev.scale.setScalar(ks); MARK.chev.position.y = top + 0.45 * ks;
+    MARK.beam.scale.set(Math.max(1, cd / 25), 1, Math.max(1, cd / 25)); MARK.beam.position.y = top + 0.9 * ks + 30;
+    MARK.lab.scale.set(2 * k, 0.4 * k, 1); MARK.lab.position.y = top + 0.9 * ks + 0.25 * k;
+    const txt = (q.name || '?') + ' \u00b7 ' + Math.round(d) + ' m';
+    if (txt !== MARK.txt) markLabel(txt);
+    dirty = true;
+  }
+  // rejoindre : la position du visiteur (sol sous lui s'il vole) ; en promenade la teleportation cherche une place libre autour de lui et tourne l'arrivant vers lui (dodgeSpot) ;
+  // en vue globale la camera se recentre sur lui (goTo) ; le repere, s'il est sur lui, s'effacera a l'arrivee
+  function joinPeer(id) {
+    const q = P.peers.get(id);
+    if (!q || !q.g.visible) return false;
+    if (MARK.id === id) MARK.armed = true;
+    return goTo([q.tx, q.ty, q.tz]);
+  }
   // 1.14.14 : playlist commune (serveur de presence, message sync) : heure de depart t0 par zone et par liste (perm = attente permanente, live = DJ), en heure du serveur ;
   // srvOff = heure du serveur - heure de cette page (secondes), estime a l'accueil puis affine par les reponses a get (c = heure d'envoi, la plus courte aller-retour gagne)
   const SY = { map: new Map(), off: 0, rtt: Infinity, ok: false }, syKey = (z, l) => z + '|' + l;
@@ -2160,7 +2245,7 @@ function createViewer(container, cfg0, loader) {
   function radioCutWelcome(m) { RADIOCUT.off.clear(); for (const e of (Array.isArray(m.radiocut) ? m.radiocut : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) RADIOCUT.off.add(e.zone); for (const z of [...RADIOCUT.off]) radioCutEmit(z); }
   function radioCutMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) RADIOCUT.off.add(m.zone); else RADIOCUT.off.delete(m.zone); radioCutEmit(m.zone); }
   function radioCutCmd(zone, op, key) { if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id))) return false; P.ws.send(JSON.stringify({ t: 'radiocut', zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true; }
-  function clearPeers() { for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); lightReset(); radioCutReset(); OBJ_HELD.clear(); }   // 1.15.40 : les objets tenus par les autres sont oublies a la deconnexion (le serveur les a liberes)
+  function clearPeers() { markClear('off'); for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); lightReset(); radioCutReset(); OBJ_HELD.clear(); }   // 1.15.40 : les objets tenus par les autres sont oublies a la deconnexion (le serveur les a liberes)
   // ===== 1.13.15 : voix. WebRTC de navigateur a navigateur : l'audio ne passe PAS par le serveur de presence, qui ne fait que relayer la signalisation (messages 'rtc' {to, d}).
   // d.k : 'hi' (ma voix est active), 'bye' (je coupe ma voix), 'o' offre, 'a' reponse, 'c' candidat ICE, 'x' (je ferme ce lien). Un lien par visiteur proche (au plus VOICE_MAX, a moins de
   // VOICE_RANGE m ; il se ferme au-dela de VOICE_DROP), le plus petit identifiant fait l'offre. Son spatialise (PannerNode). Mode orateur : sa voix est entendue de tout le salon,
@@ -2648,6 +2733,7 @@ function createViewer(container, cfg0, loader) {
   function presenceTick(dt, now) {
     blinkTick(now);
     vTick(dt, now);
+    markTick(dt);
     if (P.peers.size) {
       const a = 1 - Math.exp(-dt * 10);
       for (const q of P.peers.values()) {
@@ -4749,7 +4835,7 @@ function createViewer(container, cfg0, loader) {
     walkTick(dt) { if (walking) walkStep(dt); },
     refreshCollision() { if (TL.on) { for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
-    toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo,
+    toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };
 }
