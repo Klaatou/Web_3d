@@ -96,7 +96,7 @@ async def main():
     try:
         async with async_playwright() as p:
             kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-            br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+            br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
             res = {}
             for nom in ("base", "fus"):
                 o = Onglet(br); await o.ouvrir(f"http://127.0.0.1:{port}/{nom}.html")
@@ -112,6 +112,11 @@ async def main():
                     return window.__picks; })()""")
                 res[nom] = r
             b, f = res["base"], res["fus"]
+            # 1.15.89 : un contexte WebGL perdu (vu sous Windows avec l'ancienne option --use-gl=swiftshader : rendu sur la vraie carte graphique) fait sortir render() avant tout dessin :
+            # compteur reste d'un rendu precedent, image vide ; le dire en clair plutot que de comparer des images vides
+            for nom in ("base", "fus"):
+                perdu = await res[nom]["o"].ev("window.__viewer.renderer.getContext().isContextLost()")
+                rapport(not perdu, f"{nom} : contexte WebGL actif (sinon les comparaisons d'images et d'appels qui suivent n'ont pas de sens)")
             st = f["stats"] or {}
             rapport(b["stats"] is None, "sans l'option : aucune fusion", b["stats"])
             rapport(st.get("merged", 0) >= 30 and st.get("groups", 0) >= 2, "avec l'option : plus de 30 elements fusionnes en blocs", st)

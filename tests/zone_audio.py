@@ -138,7 +138,7 @@ async def main():
     rapport('value="audio"' in v and "updateAudioList" in v and "audioTry" in v, "viewer : le type Musique est propose, le bouton de mise a jour de la liste existe")
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-        br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"], **kw)
+        br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"], **kw)
         pg = await br.new_page(locale="fr-FR"); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/p.html")

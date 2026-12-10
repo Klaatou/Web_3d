@@ -10,10 +10,12 @@ Pour chaque NOM.oar / NOM.tgz du dossier :
      fichiers lisible : la date de NOM.config.json decide : avant la date donnee par --avant (par defaut : aujourd'hui, 00:00) = A REFAIRE.
 Termine par la commande oars2site pour ces seules regions (--only) .
 
-Avec --lumieres (1.15.76) : le critere devient les lumieres de l'OAR (prims qui eclairent, dont les projecteurs,
-lues comme oar2glb.py --diag). Leur conversion n'existe pas encore : chaque region qui en a est listee
-"a rescanner" avec son nombre de lumieres, et aucune commande n'est donnee (une reconversion ne changerait rien).
-Usage : python regions_a_refaire.py "dossier_des_oar" "dossier_du_site" --lumieres
+Avec --lumieres (1.15.76 ; 1.15.90 : sous-dossiers compris, site facultatif) : le critere devient les lumieres de l'OAR (prims qui eclairent,
+dont les projecteurs, lues comme oar2glb.py --diag). Pour chaque OAR qui en a, X.lights.json est "a jour" s'il a ete ecrit par oar2glb 1.15.90
+ou plus recent (faces lumineuses comprises), sinon "A RESCANNER" ; il est cherche a cote de l'OAR sans site, dans site\\NOM\\NOM.lights.json
+avec un site (region pas encore dans le site : rien a faire). Termine par une ligne PowerShell qui relit les lumieres de chaque OAR a rescanner
+(oar2glb.py --lights-only --output : quelques secondes par OAR, sans convoar, le GLB n'est pas touche) ; --lancer la lance lui-meme.
+Usage : python regions_a_refaire.py "dossier_des_oar" ["dossier_du_site"] --lumieres [--lancer]
 
 Avec le seul dossier des OAR (1.15.79) : aucun GLB ni site n'est regarde ; une ligne par OAR : nombre de sculpts, dont ceux a texture
 tournee (rotation qui n'est pas un multiple de 180 degres : la 1.15.15 les retournait sur le mauvais axe), nombre de lumieres, dont les
@@ -154,8 +156,9 @@ def ps(chemin):
 VERSION_MIN_OAR2GLB = (1, 15, 82)    # 1.15.82 : sculpts dans le repere de leur texture (1.15.77), X.lights.json (1.15.81), --check-convoar
 
 
-def outils_prets(outils, script):
-    """1.15.82 : True si script est dans outils, avec un oar2glb.py de 1.15.82 ou plus recent qui trouve convoar ; sinon un message et False"""
+def outils_prets(outils, script, vmin=VERSION_MIN_OAR2GLB, convoar=True):
+    """1.15.82 : True si script est dans outils, avec un oar2glb.py de 1.15.82 ou plus recent qui trouve convoar ; sinon un message et False
+    1.15.90 : version minimale vmin ; convoar=False (relecture des lumieres seulement) : convoar n'est pas demande"""
     p = os.path.join(outils, script)
     if not os.path.isfile(p):
         print("%s introuvable dans %s : commande non donnee (dossier des outils : --outils DOSSIER)." % (script, outils))
@@ -170,10 +173,12 @@ def outils_prets(outils, script):
     except (OSError, subprocess.SubprocessError):
         m = None
     v = tuple(int(x) for x in m.groups()) if m else None
-    if not v or v < VERSION_MIN_OAR2GLB:
+    if not v or v < vmin:
         print("%s est en version %s : %s ou plus recente requise (copier celui de dist\\) ; commande non donnee."
-              % (o, ".".join(map(str, v)) if v else "inconnue", ".".join(map(str, VERSION_MIN_OAR2GLB))))
+              % (o, ".".join(map(str, v)) if v else "inconnue", ".".join(map(str, vmin))))
         return False
+    if not convoar:
+        return True
     r = subprocess.run([sys.executable, o, "--check-convoar"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if r.returncode:
         print("%s ne trouve pas convoar : commande non donnee." % o)
@@ -182,9 +187,9 @@ def outils_prets(outils, script):
     return True
 
 
-def commande_outil(outils, script, suite):
+def commande_outil(outils, script, suite, vmin=VERSION_MIN_OAR2GLB, convoar=True):
     """ligne de commande avec le script du dossier des outils, ou None (message) si les outils ne sont pas prets"""
-    if not outils_prets(outils, script):
+    if not outils_prets(outils, script, vmin, convoar):
         return None
     return suite % ps(os.path.join(outils, script))
 
@@ -204,12 +209,12 @@ def main():
         print(__doc__)
         return 1
     dossier = args[0]
+    if "--lumieres" in sys.argv:          # 1.15.90 : sous-dossiers compris, avec ou sans site
+        return main_lumieres(oars_arbo(dossier), args[1] if len(args) > 1 else None, outils)
     oars = sorted(os.path.join(dossier, f) for f in os.listdir(dossier) if f.lower().endswith((".oar", ".tgz")))
     if len(args) < 2:
         return main_oar(oars, outils)
     site = args[1]
-    if "--lumieres" in sys.argv:
-        return main_lumieres(oars, site)
     refaire = []
     for o in oars:
         nom = nom_region(o)
@@ -259,7 +264,7 @@ def main_oar(oars, outils):
             print("%-32s %s (%s)" % ("ILLISIBLE", os.path.basename(o), e))
             continue
         lus += 1
-        etat = "A RECONVERTIR" if sc else ("lumieres a reprendre plus tard" if n else "rien")
+        etat = "A RECONVERTIR" if sc else ("lumieres (voir --lumieres)" if n else "rien")
         if sc:
             refaire.append(nom_region(o))
             chemins.append(os.path.abspath(o))
@@ -270,7 +275,7 @@ def main_oar(oars, outils):
         detail = "sculpts %d (dont %d a texture tournee), lumieres %d (dont %d projecteur(s))" % (sc, tour, n, np)
         print("%-32s %-70s %s" % (etat, detail, os.path.basename(o)))
     print("\n%d OAR : %d a reconvertir (sculpts), dont %d avec des sculpts a texture tournee (mal retournes par la 1.15.15) ; "
-          "%d avec des lumieres (%d en tout), a reprendre quand oar2glb.py les convertira ; %d sans rien."
+          "%d avec des lumieres (%d en tout), a relire avec --lumieres (sans convoar) ; %d sans rien."
           % (len(oars), len(refaire), tournes, len(lum), total, lus - len(set(refaire) | set(lum))))
     print("L'outil ne regarde aucun GLB : une region deja reconvertie (1.15.77 ou plus recent) reste listee.")
     if refaire:
@@ -293,28 +298,78 @@ def main_oar(oars, outils):
     return 0
 
 
-def main_lumieres(oars, site):
-    # 1.15.76 : regions dont l'OAR a des lumieres ; leur conversion n'existe pas encore : toutes sont a rescanner plus tard
-    rescan, total = [], 0
+VERSION_MIN_LUM = (1, 15, 90)    # 1.15.90 : oar2glb.py --lights-only ; X.lights.json avec les faces lumineuses (1.15.88)
+
+
+def lumieres_a_jour(chemin):
+    """1.15.90 : vrai si chemin (X.lights.json) a ete ecrit par oar2glb 1.15.90 ou plus recent (champ generator)"""
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            j = json.load(f)
+    except (OSError, ValueError):
+        return False
+    m = re.search(r"(\d+)\.(\d+)\.(\d+)", str(j.get("generator", "")) if isinstance(j, dict) else "")
+    return bool(m) and tuple(int(x) for x in m.groups()) >= VERSION_MIN_LUM
+
+
+def oars_arbo(dossier):
+    """1.15.90 : les OAR (.oar, .tgz) du dossier ET de ses sous-dossiers (dossiers X-GLTF de convoar sautes), dans l'ordre"""
+    out = []
+    for r, ds, fs in os.walk(dossier):
+        ds[:] = sorted(d for d in ds if not d.endswith("-GLTF"))
+        out += [os.path.join(r, f) for f in sorted(fs) if f.lower().endswith((".oar", ".tgz"))]
+    return out
+
+
+def main_lumieres(oars, site, outils):
+    # 1.15.76 : regions dont l'OAR a des lumieres ; 1.15.90 : leur X.lights.json est relu par oar2glb.py --lights-only (quelques secondes, sans convoar,
+    # le GLB n'est pas touche) : a cote de l'OAR sans site, dans site\NOM\NOM.lights.json avec un site (region deja convertie par oars2site) ;
+    # a jour = ecrit par oar2glb 1.15.90 ou plus recent ; --lancer relit lui-meme chaque OAR a rescanner
+    rescan, total, absentes = [], 0, 0
     for o in oars:
         nom = nom_region(o)
         try:
             n, np = analyser_oar(o)[2:]
         except (tarfile.TarError, OSError, EOFError) as e:
-            print("%-34s %s (%s)" % ("ILLISIBLE", os.path.basename(o), e))
+            print("%-60s %s (%s)" % ("ILLISIBLE", o, e))
             continue
         if not n:
-            etat = "ok (aucune lumiere)"
+            print("%-60s %s" % ("ok (aucune lumiere)", o))
+            continue
+        total += n
+        if site:
+            if not os.path.exists(os.path.join(site, nom, nom + ".config.json")):
+                absentes += 1
+                print("%-60s %s" % ("pas encore dans le site (%d lumiere(s)) : rien a faire" % n, o))
+                continue
+            cible = os.path.join(site, nom, nom + ".lights.json")
         else:
-            dans = os.path.exists(os.path.join(site, nom, nom + ".config.json"))
-            etat = "A RESCANNER (%d lumiere(s), dont %d projecteur(s))%s" % (n, np, "" if dans else ", pas encore dans le site")
-            rescan.append(nom)
-            total += n
-        print("%-60s %s" % (etat, os.path.basename(o)))
-    print("\n%d region(s) sur %d ont des lumieres (%d en tout), a rescanner quand oar2glb.py les convertira ; aucune commande : une reconversion aujourd'hui n'y changerait rien." % (len(rescan), len(oars), total))
-    if rescan:
-        print("Regions : " + ", ".join(rescan))
-    return 0
+            cible = os.path.splitext(o)[0] + ".lights.json"
+        if lumieres_a_jour(cible):
+            print("%-60s %s" % ("ok (lumieres a jour, %d)" % n, o))
+            continue
+        rescan.append((os.path.abspath(o), os.path.abspath(cible)))
+        print("%-60s %s" % ("A RESCANNER (%d lumiere(s), dont %d projecteur(s))" % (n, np), o))
+    print("\n%d OAR (sous-dossiers compris) : %d a rescanner (%d lumiere(s) en tout dans les OAR qui en ont)%s."
+          % (len(oars), len(rescan), total, (", %d pas encore dans le site" % absentes) if absentes else ""))
+    if not rescan:
+        return 0
+    if not outils_prets(outils, "oar2glb.py", VERSION_MIN_LUM, False):
+        return 0
+    script = ps(os.path.join(outils, "oar2glb.py"))   # une ligne : une commande par OAR, separees par ; (un tableau PowerShell d'un seul couple serait aplati)
+    c = "; ".join("python %s %s --lights-only --output %s --nopause" % (script, ps(o), ps(cible)) for o, cible in rescan)
+    print("Commande PowerShell (relit les lumieres de chaque OAR, sans convoar ; le GLB n'est pas touche) :")
+    print(c)
+    if "--lancer" not in sys.argv:
+        return 0
+    echecs = []
+    for k, (o, cible) in enumerate(rescan, 1):
+        print("\n--lancer [%d/%d] %s" % (k, len(rescan), o))
+        sys.stdout.flush()
+        if subprocess.call([sys.executable, os.path.join(outils, "oar2glb.py"), o, "--lights-only", "--output", cible, "--nopause"]):
+            echecs.append(os.path.basename(o))
+    print("\n--lancer : %d OAR relu(s), %d echec(s)%s" % (len(rescan) - len(echecs), len(echecs), (" : " + ", ".join(echecs)) if echecs else ""))
+    return 1 if echecs else 0
 
 
 if __name__ == "__main__":

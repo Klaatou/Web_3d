@@ -86,7 +86,7 @@ async def main():
     out = page(srv.server_address[1])
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-        br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+        br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
         pg = await br.new_page(locale="fr-FR"); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(out.as_uri())

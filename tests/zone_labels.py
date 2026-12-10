@@ -126,7 +126,7 @@ async def main():
     out_html.write_text(t.replace("const viewer = createViewer(", "const viewer = window.__v = createViewer(", 1), encoding="utf-8")
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-        br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+        br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
         for loc, lab, sous in (("fr-FR", "Vidéo YouTube", "Mon titre de video"), ("en-GB", "YouTube video", "Mon titre de video")):
             pg = await br.new_page(locale=loc, viewport={"width": 1000, "height": 700}); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)))

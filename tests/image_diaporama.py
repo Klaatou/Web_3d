@@ -129,7 +129,7 @@ async def main():
     try:
         async with async_playwright() as p:
             kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-            br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+            br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
             A = await ouvrir(br, port, (0, 3, 4.5))
             B = await ouvrir(br, port, (1.5, 3.4, 3.2))   # un autre visiteur, ailleurs
             # chargement paresseux : au plus la courante et la suivante (horloge figee a 60 x 10 s + 3 s : image 1 courante, image 2 suivante)

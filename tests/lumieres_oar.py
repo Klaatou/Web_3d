@@ -220,5 +220,28 @@ with tempfile.TemporaryDirectory() as tmp:
     rc, out = convertir()
     rapport(rc == 0 and (conv / "Atoll.glb").exists() and not lj.exists() and "écrite(s) dans" not in out, "reconversion sans lumière : l'ancien Atoll.lights.json est retiré", (rc, out[-400:]))
 
+    # --- 1.15.90 : --lights-only (relecture de l'OAR seulement, sans convoar ; le GLB n'est pas touche)
+    def seul(*extra):
+        env = dict(os.environ, WEB3D_LANG="fr", PYTHONIOENCODING="utf-8")
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "oar2glb.py"), str(oc), "--nopause", "--lights-only", "--convoar", str(tmp / "absent.exe"), *map(str, extra)],
+                           capture_output=True, env=env, timeout=300)
+        return r.returncode, r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+    make_oar(oc, GRP)
+    glb = conv / "Atoll.glb"
+    avant = (glb.stat().st_mtime_ns, glb.read_bytes())
+    rc, out = seul()
+    rapport(rc == 0 and lj.exists() and json.loads(lj.read_text(encoding="utf-8")) == T.lumieres_json(T.oar_scan(oc), (256, 256), 600)
+            and (glb.stat().st_mtime_ns, glb.read_bytes()) == avant and not (conv / "Atoll-GLTF").exists(),
+            "--lights-only : Atoll.lights.json identique à celui de la conversion, sans convoar (absent), GLB intact", (rc, out[-500:]))
+    autre = tmp / "site" / "Atoll" / "Atoll.lights.json"
+    rc, out = seul("--output", autre)
+    rapport(rc == 0 and autre.exists() and autre.read_text(encoding="utf-8") == lj.read_text(encoding="utf-8"), "--lights-only --output : fichier écrit ailleurs (dossiers créés)", (rc, out[-400:]))
+    make_oar(oc, [GRP[3]])
+    rc, out = seul()
+    rapport(rc == 0 and not lj.exists() and "aucune prim n'éclaire dans cet OAR : rien n'est écrit (Atoll.lights.json retiré s'il existait)" in out,
+            "--lights-only sans lumière : l'ancien fichier est retiré, message", (rc, out[-400:]))
+    rc, out = seul("--diag")
+    rapport(rc != 0 and "--lights-only ne se combine pas" in out, "--lights-only avec --diag : refusé", (rc, out[-300:]))
+
 print("\n" + ("TOUT EST BON" if not bad else f"{bad} ECHEC(S)"))
 sys.exit(1 if bad else 0)

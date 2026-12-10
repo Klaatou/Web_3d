@@ -89,7 +89,7 @@ async def main():
     try:
         async with async_playwright() as p:
             kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-            br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"], **kw)
+            br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"], **kw)
             for nom, site in sites.items():
                 proc, port = serveur(site); procs.append(proc)
                 pg = await br.new_page(locale="fr-FR", viewport={"width": 1100, "height": 600}); errs = []

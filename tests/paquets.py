@@ -136,7 +136,7 @@ async def main():
     try:
         async with async_playwright() as p:
             kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-            br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+            br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
             for nom, (proc, port) in procs.items():
                 pg = await br.new_page(locale="fr-FR", viewport={"width": 1200, "height": 700}); errs = []
                 await pg.add_init_script("window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null; };")

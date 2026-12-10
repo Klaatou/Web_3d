@@ -73,7 +73,7 @@ async def main():
                 rapport(all("WebGL context" in e for e in errs), f"{nom} : seule erreur JavaScript, celle de la creation du contexte", errs)
                 await pg.close()
             await sans.close()
-            avec = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+            avec = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
             pg = await avec.new_page(locale="fr-FR"); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)))
             await pg.goto(f"http://127.0.0.1:{port}/page.html")

@@ -42,7 +42,7 @@ async def main():
     try:
         async with async_playwright() as p:
             kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-            br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+            br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
             for loc, attendu in (("fr-FR", f"Version : page {page} · configuration {conf}"), ("en-US", f"Version: page {page} · configuration {conf}")):
                 pg = await br.new_page(locale=loc, viewport={"width": 1200, "height": 700}); errs = []
                 pg.on("pageerror", lambda e: errs.append(str(e)))

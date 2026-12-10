@@ -12,7 +12,7 @@ parametre 0x20 seul, projecteur 0x40), LightEntry false non comptee, une region 
 
 Lancer : python tests/regions_a_refaire.py
 """
-import base64, io, json, pathlib, struct, subprocess, sys, tarfile, tempfile, uuid
+import base64, io, json, os, pathlib, struct, subprocess, sys, tarfile, tempfile, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 bad = 0
@@ -90,8 +90,9 @@ with tempfile.TemporaryDirectory() as tmp:
             "--lumieres : 3 lumieres (XML, XML + 0x40, 0x20 seul), LightEntry false non comptee", out)
     rapport(any(l.startswith("ok (aucune lumiere)") and "Arbres.oar" in l for l in lignes)
             and any(l.startswith("ok (aucune lumiere)") and "Vide.oar" in l for l in lignes), "--lumieres : regions sans lumiere ok", out)
-    rapport("1 region(s) sur 3 ont des lumieres (3 en tout)" in out and "Regions : Scene" in out and "oars2site" not in out,
-            "--lumieres : bilan, liste des regions, aucune commande oars2site", out)
+    rapport("3 OAR (sous-dossiers compris) : 1 a rescanner (3 lumiere(s) en tout" in out and "oars2site" not in out
+            and ('"%s" --lights-only --output "%s"' % (oars / "Scene.oar", site / "Scene" / "Scene.lights.json")) in out,
+            "--lumieres : bilan, commande oar2glb.py --lights-only vers site\\Scene\\Scene.lights.json (1.15.90), aucune commande oars2site", out)
     # 1.15.77 : marque des sculpts : sculptUV seule vaut correction (sculptV, 1.15.15, ne suffit plus)
     import json as _json
     def glb(chemin, extras):
@@ -139,7 +140,7 @@ with tempfile.TemporaryDirectory() as tmp:
     rapport(rc == 0 and l_pa and l_pa[0].startswith("A RECONVERTIR") and "sculpts 4 (dont 2 a texture tournee), lumieres 1 (dont 0 projecteur(s))" in l_pa[0],
             "OAR seuls : sculpts comptes, tournes de 90 et 270 degres (pas 0 ni 180), lumiere", out)
     l_sc = [l for l in lignes if "Scene.oar" in l]
-    rapport(l_sc and l_sc[0].startswith("lumieres a reprendre plus tard") and "lumieres 2 (dont 1 projecteur(s))" in l_sc[0], "OAR seuls : lumieres seules", out)
+    rapport(l_sc and l_sc[0].startswith("lumieres (voir --lumieres)") and "lumieres 2 (dont 1 projecteur(s))" in l_sc[0], "OAR seuls : lumieres seules", out)
     rapport(any(l.startswith("rien") and "Vide.oar" in l for l in lignes) and any(l.startswith("ILLISIBLE") and "Casse.oar" in l for l in lignes), "OAR seuls : rien, illisible", out)
     rapport("4 OAR : 1 a reconvertir (sculpts), dont 1 avec des sculpts a texture tournee" in out and "2 avec des lumieres (3 en tout)" in out and "; 1 sans rien." in out
             and "A reconvertir : Palmes" in out and "oars2site" not in out, "OAR seuls : bilan", out[-600:])
@@ -192,6 +193,38 @@ with tempfile.TemporaryDirectory() as tmp:
     oar(oars / "Casse2.oar", [SC])
     rc, out = lancer(oars, "--outils", outils, "--lancer")
     rapport(rc == 1 and len(lus()) == 2 and "--lancer : 1 OAR converti(s), 1 echec(s) : Casse2.oar" in out, "1.15.82 : --lancer : un echec est compte, code 1, les autres continuent", out[-300:])
+
+    # --- 1.15.90 : --lumieres sans site, sous-dossiers compris ; oar2glb.py --lights-only (sans convoar) ; fichier a jour = generator 1.15.90 ou plus
+    (oars / "Casse.oar").unlink()
+    (oars / "Casse2.oar").unlink()
+    (oars / "sous").mkdir()
+    oar(oars / "sous" / "Lampes.oar", [LUM % "true"])
+    (outils / "oar2glb.py").write_text(FAUX % "1.15.89", encoding="utf-8")
+    rc, out = lancer(oars, "--lumieres", "--outils", outils)
+    rapport(rc == 0 and "est en version 1.15.89 : 1.15.90 ou plus recente requise" in out and "--lights-only" not in out, "1.15.90 : --lumieres avec un oar2glb.py trop ancien : commande non donnee", out[-400:])
+    (outils / "oar2glb.py").write_text(FAUX % "1.15.90", encoding="utf-8")
+    (outils / "convoar" / "convoar.exe").unlink()
+    (oars / "Scene.lights.json").write_text(json.dumps({"version": 1, "generator": "oar2glb 1.15.88 (10/12/2026)", "lights": []}), encoding="utf-8")
+    (oars / "Palmes.lights.json").write_text(json.dumps({"version": 1, "generator": "oar2glb 1.15.90 (10/12/2026)", "lights": []}), encoding="utf-8")
+    rc, out = lancer(oars, "--lumieres", "--outils", outils)
+    lignes = out.splitlines()
+    rapport(rc == 0 and any(l.startswith("A RESCANNER (2 lumiere(s), dont 1 projecteur(s))") and "Scene.oar" in l for l in lignes)
+            and any(l.startswith("A RESCANNER (1 lumiere(s)") and os.path.join("sous", "Lampes.oar") in l for l in lignes)
+            and any(l.startswith("ok (lumieres a jour, 1)") and "Palmes.oar" in l for l in lignes) and any(l.startswith("ok (aucune lumiere)") and "Vide.oar" in l for l in lignes),
+            "1.15.90 : sans site, sous-dossier lu ; fichier d'avant 1.15.90 : a rescanner ; 1.15.90 : a jour ; sans lumiere : ok", out)
+    ligne = 'python "%s" "%s" --lights-only --output "%s" --nopause; python "%s" "%s" --lights-only --output "%s" --nopause' % (
+        outils / "oar2glb.py", oars / "Scene.oar", oars / "Scene.lights.json", outils / "oar2glb.py", oars / "sous" / "Lampes.oar", oars / "sous" / "Lampes.lights.json")
+    rapport(ligne.replace("$", "`$") in lignes and not appels.exists(), "1.15.90 : une ligne, une commande par OAR a cote de l'OAR, sans convoar ; rien de lance sans --lancer", out[-600:])
+    rc, out = lancer(oars, "--lumieres", "--outils", outils, "--lancer")
+    rapport(rc == 0 and lus() == [["oar2glb.py", str(oars / "Scene.oar"), "--lights-only", "--output", str(oars / "Scene.lights.json"), "--nopause"],
+                                  ["oar2glb.py", str(oars / "sous" / "Lampes.oar"), "--lights-only", "--output", str(oars / "sous" / "Lampes.lights.json"), "--nopause"]]
+            and "--lancer : 2 OAR relu(s), 0 echec(s)" in out, "1.15.90 : --lancer : oar2glb.py --lights-only sur chaque OAR a rescanner, bilan", out[-400:])
+    rc, out = lancer(oars, site, "--lumieres", "--outils", outils)
+    lignes = out.splitlines()
+    rapport(rc == 0 and any("pas encore dans le site (2 lumiere(s)) : rien a faire" in l and "Scene.oar" in l for l in lignes)
+            and any(l.startswith("A RESCANNER (1 lumiere(s)") and "Palmes.oar" in l for l in lignes)
+            and ('"%s" --lights-only --output "%s"' % (oars / "Palmes.oar", site / "Palmes" / "Palmes.lights.json")) in out,
+            "1.15.90 : avec site, fichier cherche dans site\\NOM\\ (celui d'a cote de l'OAR ne compte pas), region absente : rien a faire", out[-600:])
 
 print("\n" + ("TOUT EST BON" if not bad else "%d ECHEC(S)" % bad))
 sys.exit(1 if bad else 0)

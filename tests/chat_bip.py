@@ -116,7 +116,7 @@ async def main():
 
         async with async_playwright() as p:
             kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-            br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+            br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
 
             async def ouvrir(focus=True):
                 ctx = await br.new_context(locale="fr-FR", viewport={"width": 1100, "height": 650})

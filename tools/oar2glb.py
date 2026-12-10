@@ -2851,6 +2851,7 @@ def main():
     ap.add_argument("--terrain-only", dest="terrain_seul", metavar="GLB", help=_tr("py.oar2glb.ne_pas_lancer_convoar_ajouter_le"))
     ap.add_argument("--output", metavar="OUTPUT", dest="sortie", help=_tr("py.oar2glb.avec_terrain_seul_fichier_glb_de"))
     ap.add_argument("--tex-only", dest="tex_seul", metavar="GLB", help=_tr("py.oar2glb.help.tex_only"))
+    ap.add_argument("--lights-only", dest="lum_seul", action="store_true", help=_tr("py.oar2glb.help.lights_only"))   # 1.15.90
     a = ap.parse_args()
     a.convoar = a.convoar or default_convoar()
     if not 2 <= a.terrain_patch <= 255:
@@ -2860,6 +2861,8 @@ def main():
     if a.tex_quality is not None and not 1 <= a.tex_quality <= 95:
         sys.exit(_tr("py.oar2glb.erreur_tex_quality"))
 
+    if a.lum_seul and (a.tex_seul or a.terrain_seul or a.diag):   # 1.15.90
+        sys.exit(_tr("py.oar2glb.erreur_lights_only_seul"))
     if a.tex_seul:
         if a.terrain_seul:
             sys.exit(_tr("py.oar2glb.erreur_tex_only_et_terrain_only"))
@@ -2891,6 +2894,23 @@ def main():
             sys.exit(_tr("py.oar2glb.erreur_la_sortie_ne_peut_pas"))
         r = terrain_seul(glb, oar_scan(oar, terrain_seul=True), out, a.terrain, a.terrain_patch)
         print(f"[OK] {out}" if r else _tr("py.oar2glb.terrain_aucun_fichier_ecrit"))
+        return
+    if a.lum_seul:
+        # 1.15.90 : seulement les lumieres (relecture de l'OAR, sans convoar ; le GLB n'est pas touche) : meme contenu que la conversion complete
+        # (positions lues dans l'OAR, pas dans le GLB) ; aucune lumiere : l'ancien fichier est retire, comme a la conversion
+        scan = oar_scan(oar)
+        lum_out = Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".lights.json")
+        lum = lumieres_json(scan, oar_info(scan)[0], a.max)
+        if lum:
+            lum_out.parent.mkdir(parents=True, exist_ok=True)
+            with open(lum_out, "w", encoding="utf-8", newline="\n") as f:
+                json.dump(lum, f, ensure_ascii=False, indent=1)
+                f.write("\n")
+            print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out))
+        else:
+            if lum_out.exists():
+                lum_out.unlink()
+            print(_tr("py.oar2glb.lum_aucune", lum_out.name))
         return
     if a.diag:
         scan = oar_scan(oar)

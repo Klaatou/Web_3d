@@ -109,7 +109,7 @@ async def main():
     try:
         async with async_playwright() as p:
             kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-            br = await p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+            br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
             ctx = await br.new_context(locale="fr-FR", viewport={"width": 1000, "height": 700})   # meme contexte : OPFS et IndexedDB survivent au rechargement
             pg, errs = await ouvrir(ctx, port)
             await pg.evaluate(PREP, [list((tmp / "salle.glb").read_bytes()), list((tmp / "deux.glb").read_bytes()), list((tmp / "un.glb").read_bytes())])

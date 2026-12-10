@@ -127,7 +127,7 @@ async def main():
     try:
         async with async_playwright() as pw:
             kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
-            br = await pw.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+            br = await pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
             pg = await br.new_page(locale="fr-FR"); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)))
             await pg.goto(f"http://127.0.0.1:{wport}/page.html")
