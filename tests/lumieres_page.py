@@ -16,6 +16,7 @@ Verifie :
 4 bis. 1.15.99 : curseur Lumieres OpenSim de Reglages (dosage) : 50 % divise l'intensite par deux, 0 % eteint, garde par salon ; region sans lumieres : ligne cachee ;
 6.  scenes du DJ : " light @os off " puis " light @OS on " ;
 7.  tools/regie.py : " light @os off|on " sans --zones (--dry-run, puis vu par la page de B).
+1.15.100 : objets fullbright sans lumiere (cle bright) : dessines sans eclairage, insensibles a @os ; fichier sans lumiere mais avec eclat.
 Non teste : Windows, Edge, vraie carte graphique, region en tuiles, rendu a l'oeil. Lancer : python tests/lumieres_page.py (apres python build.py)
 """
 import asyncio, hashlib, json, math, os, struct, subprocess, sys, functools, http.server, threading
@@ -33,7 +34,10 @@ LUM = {"version": 1, "generator": "test", "frame": "gltf", "lights": [
     {"name": "L4", "position": [100, 3, 20], "color": [1, 1, 1], "intensity": 1, "radius": 10},
     {"name": "L5", "position": [130, 3, 50], "color": [0, 0, 1], "intensity": 1, "radius": 10},
     {"name": "sans position", "color": [1, 1, 1], "intensity": 1, "radius": 10},
-    {"name": "eteinte", "position": [101, 3, 50], "intensity": 0, "radius": 10}]}
+    {"name": "eteinte", "position": [101, 3, 50], "intensity": 0, "radius": 10}],
+    "bright": [{"name": "B0", "position": [100, 3, 45], "faces": [0]}, {"name": "absent", "position": [10, 3, 45], "faces": [0]},   # 1.15.100
+               {"name": "B0", "position": [100, 3], "faces": [0]}, {"name": "B0", "position": [100, 3, 45], "faces": []}]}
+ECLAT = {"version": 1, "generator": "test", "frame": "gltf", "lights": [], "bright": LUM["bright"][:1]}
 SCENES = [{"name": "Noir", "do": ["light @os off"]}, {"name": "Jour", "do": ["light @OS on"]}]
 
 
@@ -56,7 +60,7 @@ def sol_decale(path, demi=40.0):
                     {"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 2}, "indices": 1}, {"attributes": {"POSITION": 0, "NORMAL": 3}, "indices": 1}]}],
          "nodes": [], "scene": 0}
     pt = [0.01, 0.01, 0.01]
-    for nom, m, d in (("sol", 0, (0, 0, 0)), ("L0", 0, (0, 3, 0)), ("contre", 0, (0, -3, 0)), ("L1", 1, (5, 3, 0)), ("L2", 1, (-5, 3, 0)), ("contre", 1, (5, -3, 0)), ("contre", 1, (-5, -3, 0))):
+    for nom, m, d in (("sol", 0, (0, 0, 0)), ("L0", 0, (0, 3, 0)), ("contre", 0, (0, -3, 0)), ("L1", 1, (5, 3, 0)), ("L2", 1, (-5, 3, 0)), ("contre", 1, (5, -3, 0)), ("contre", 1, (-5, -3, 0)), ("B0", 0, (0, 3, -5)), ("contre", 0, (0, -3, 5))):
         n = {"mesh": m, "name": nom, "translation": [DEC[0] + d[0], DEC[1] + d[1], DEC[2] + d[2]]}
         if nom != "sol":
             n["scale"] = pt
@@ -79,7 +83,7 @@ def fichier_cles():
     return str(p)
 
 
-def page(site, nom, pport, *extra, lumieres=True, scenes=False):
+def page(site, nom, pport, *extra, lumieres=True, scenes=False, contenu=None):
     out = site / (nom + ".html")
     html(site / "sol.glb", "-o", out, "--modular", "--zones", tmp / "z.json", "--no-sea", "--presence-url", f"ws://127.0.0.1:{pport}", "--room", SALON, *extra)
     t = out.read_text(encoding="utf-8")
@@ -87,7 +91,7 @@ def page(site, nom, pport, *extra, lumieres=True, scenes=False):
     assert a in t
     out.write_text(t.replace(a, "const viewer = window.__v = createViewer(", 1), encoding="utf-8")
     if lumieres:
-        (site / (nom + ".lights.json")).write_text(json.dumps(LUM), encoding="utf-8")
+        (site / (nom + ".lights.json")).write_text(json.dumps(contenu or LUM), encoding="utf-8")
     if scenes:
         (site / (nom + ".scenes.json")).write_text(json.dumps(SCENES), encoding="utf-8")
 
@@ -149,6 +153,7 @@ async def main():
     page(site, "reg", pport, scenes=True)
     page(site, "rot", pport, "--rotate", "90")
     page(site, "vide", pport, lumieres=False)
+    page(site, "eclat", pport, contenu=ECLAT)
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(site)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     web = srv.server_address[1]
@@ -176,6 +181,8 @@ async def main():
             faces = await A.ev("(() => { const r = {}; window.__v.scene.traverse(o => { const n = o.userData.name; if (n === 'L1' || n === 'L2') r[n] = (o.isMesh ? [o] : o.children.filter(c => c.isMesh && !c.userData.name)).map(m => m.userData.oarGlow ? 1 : 0); }); return r; })()")
             rapport(faces == {"L1": [1, 0], "L2": [0, 1]}, "L1 (faces [0, 7] dans le fichier) : la face 0 (dessus) seulement, 7 ignoree ; L2 (sans faces) : la face tournee vers le bas", faces)
             rapport(await A.ev("(() => { const o = []; window.__v.scene.traverse(m => { if (m.isMesh && m.userData.name === 'sol') o.push(m.material.emissive.getHexString()); }); return o.length === 1 && o[0] === '000000'; })()"), "matiere clonee : le sol (meme matiere au depart) ne brille pas")
+            bi = await A.ev("window.__v.oarBrightInfo()")
+            rapport(bi == [{"name": "B0", "emissive": "ffffff", "color": "000000", "map": False}], "1.15.100 : B0 (fullbright sans lumiere) dessine sans eclairage (couleur de base en emissive, diffuse a 0) ; objet absent, position incomplete, faces vides : ignores", bi)
             await A.ev("window.__v.walkStop(); window.__v.walkStart({ pos: [28, 15, 0], yaw: 0 })")
             await A.pg.wait_for_function("window.__v.oarLightInfo().some(l => Math.abs(l.pos[0] - 30) < 0.02)", timeout=8000)
             rapport(True, "le visiteur se deplace vers x = 28 : L5 (x = 30) prend une place")
@@ -195,6 +202,12 @@ async def main():
             rapport(await V.ev("(() => { document.getElementById('optsBtn').click(); const h = document.getElementById('visOarLight').parentNode.hidden; document.getElementById('optsBtn').click(); return h; })()"), "1.15.99 : ligne Lumieres OpenSim cachee (region sans lumieres)")
             rapport(not V.errs, "aucune erreur de page", V.errs)
             await V.ctx.close()
+            E = await ouvrir(br, U("eclat"))
+            await E.pg.wait_for_function("window.__v.oarBrightInfo().length === 1", timeout=20000)
+            rapport(await E.ev("window.__v.oarLightCount() === 0 && window.__v.oarLightInfo().length === 0 && !document.getElementById('qualSpots') && window.__v.oarBrightInfo()[0].emissive === 'ffffff'"),
+                    "1.15.100 : fichier sans lumiere avec un objet fullbright : l'objet brille, aucune lumiere, pas de case Projecteurs")
+            rapport(not E.errs, "aucune erreur de page (eclat seul)", E.errs)
+            await E.ctx.close()
             print("--- 4. case Projecteurs")
             N = await Onglet(br).ouvrir(U("reg"), init=None, viewer=False, viewport={"width": 900, "height": 600})
             await N.pg.wait_for_function("document.getElementById('msg') === null && window.__v && " + ALLUME, timeout=60000)
@@ -250,6 +263,7 @@ async def main():
             for o in (A, B):
                 await o.pg.wait_for_function(ETEINT + " && !!window.__v.lightState('@os') && window.__v.oarGlowInfo()[0].emissive === '000000'", timeout=8000)
             rapport(True, "toutes les lumieres de l'OAR eteintes chez A et chez B")
+            rapport(await A.ev("window.__v.oarBrightInfo()[0].emissive === 'ffffff'"), "1.15.100 : B0 (fullbright sans lumiere) garde son eclat, lumieres de l'OAR eteintes")
             await A.pg.wait_for_function("(%s).includes('OpenSim (6) : éteintes')" % TXT, timeout=5000)
             C = await ouvrir(br, U("reg"))
             await C.pg.wait_for_function("window.__v.getPresence().state === 'online'", timeout=30000)

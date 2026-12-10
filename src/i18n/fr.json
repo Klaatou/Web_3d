@@ -1211,6 +1211,7 @@
   "py.oar2glb.lum_proj": "      projecteur : angle {0:.2f} rad ({1:.0f}°), focus {2:.2f}, ambiance {3:.2f}, texture {4}, axe -Z de la prim {5} (sens du faisceau à vérifier)",
   "py.oar2glb.lum_titre": "[lumières] {0} prim(s) qui éclairent, dont {1} projecteur(s) ; relevé seulement, rien n'est converti (position : X, Y, Z d'OpenSim, Z = hauteur)",
   "py.oar2glb.lum_ecrites": "[lumières] {0} lumière(s), dont {1} projecteur(s), écrite(s) dans {2} (repère du GLB )",
+  "py.oar2glb.lum_eclat": "[lumières] {0} objet(s) fullbright sans lumière (éclat) écrit(s) dans {1}",
   "py.oar2glb.lum_aucune": "[lumières] aucune prim n'éclaire dans cet OAR : rien n'est écrit ({0} retiré s'il existait)",
   "py.oar2glb.ne_rien_modifier_lister_les_objets": "ne rien modifier : lister les objets de l'OAR, leur skin et le nœud GLB correspondant, puis les prims qui éclairent (lumières et projecteurs)",
   "py.oar2glb.node_0_nom_1_r_extras": "       node {0} : nom={1!r} extras={2} clés={3}",

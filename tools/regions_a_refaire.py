@@ -78,10 +78,10 @@ def a_des_sculpts(chemin):
 
 
 def analyser_oar(chemin):
-    """1.15.79 : (sculpts, sculpts a texture tournee, lumieres, projecteurs) des prims de l'archive.
+    """1.15.79 : (sculpts, sculpts a texture tournee, lumieres, projecteurs, objets fullbright sans lumiere (1.15.100)) des prims de l'archive.
     Sculpt : meme critere que a_des_sculpts. Texture tournee : rotation de la face 0 (lue par oar2glb.te_uv_face0) qui n'est pas un multiple
     de 180 degres ; un TextureEntry illisible compte comme tourne (a verifier). Lumieres : oar2glb.lumiere_partie ; une forme illisible est sautee."""
-    sc = tour = n = np = 0
+    sc = tour = n = np = nb = 0
     with tarfile.open(chemin, "r:*") as t:
         for m in t:
             if not (m.isfile() and m.name.startswith("objects/") and m.name.endswith(".xml")):
@@ -97,16 +97,20 @@ def analyser_oar(chemin):
                         uvt = oar2glb.te_uv_face0(te.group(1)) if te and te.group(1) else oar2glb.UVT_NEUTRE
                         if uvt is None or abs(math.sin(uvt[4])) > 1e-3:
                             tour += 1
-                if not (RE_LUM.search(sh) or ("<ExtraParams>" in sh and "<LightEntry>" not in sh)):
-                    continue
-                try:
-                    li = oar2glb.lumiere_partie(ET.fromstring(oar2glb.xml_caracteres_valides(("<Shape>" + sh + "</Shape>").encode("utf-8"))))
-                except ET.ParseError:
-                    continue
+                li = None
+                if RE_LUM.search(sh) or ("<ExtraParams>" in sh and "<LightEntry>" not in sh):
+                    try:
+                        li = oar2glb.lumiere_partie(ET.fromstring(oar2glb.xml_caracteres_valides(("<Shape>" + sh + "</Shape>").encode("utf-8"))))
+                    except ET.ParseError:
+                        continue
                 if li:
                     n += 1
                     np += li["proj"] is not None
-    return sc, tour, n, np
+                    continue
+                te = RE_TE.search(sh)   # 1.15.100 : objet fullbright sans lumiere (cle bright de X.lights.json)
+                if te and te.group(1) and oar2glb.te_faces_lumineuses(te.group(1), True):
+                    nb += 1
+    return sc, tour, n, np, nb
 
 
 def glb_corrige(chemin):
@@ -264,20 +268,20 @@ def main_oar(oars, outils):
     refaire, tournes, lum, total, lus, chemins = [], 0, [], 0, 0, []
     for o in oars:
         try:
-            sc, tour, n, np = analyser_oar(o)
+            sc, tour, n, np, nb = analyser_oar(o)
         except ERR_ARCHIVE as e:
             print("%-32s %s (%s)" % ("ILLISIBLE", os.path.basename(o), e))
             continue
         lus += 1
-        etat = "A RECONVERTIR" if sc else ("lumieres (voir --lumieres)" if n else "rien")
+        etat = "A RECONVERTIR" if sc else ("lumieres (voir --lumieres)" if n or nb else "rien")
         if sc:
             refaire.append(nom_region(o))
             chemins.append(os.path.abspath(o))
             tournes += tour > 0
-        if n:
+        if n or nb:
             lum.append(nom_region(o))
             total += n
-        detail = "sculpts %d (dont %d a texture tournee), lumieres %d (dont %d projecteur(s))" % (sc, tour, n, np)
+        detail = "sculpts %d (dont %d a texture tournee), lumieres %d (dont %d projecteur(s))" % (sc, tour, n, np) + (", objets fullbright %d" % nb if nb else "")
         print("%-32s %-70s %s" % (etat, detail, os.path.basename(o)))
     print("\n%d OAR : %d a reconvertir (sculpts), dont %d avec des sculpts a texture tournee (mal retournes par la 1.15.15) ; "
           "%d avec des lumieres (%d en tout), a relire avec --lumieres (sans convoar) ; %d sans rien."
@@ -303,7 +307,7 @@ def main_oar(oars, outils):
     return 0
 
 
-VERSION_MIN_LUM = (1, 15, 94)    # 1.15.90 : oar2glb.py --lights-only ; X.lights.json avec les faces lumineuses (1.15.88) ; 1.15.94 : objets aux caracteres XML invalides relus
+VERSION_MIN_LUM = (1, 15, 100)   # 1.15.90 : oar2glb.py --lights-only ; X.lights.json avec les faces lumineuses (1.15.88) ; 1.15.94 : objets aux caracteres XML invalides relus ; 1.15.100 : objets fullbright sans lumiere (cle bright)
 
 
 def lumieres_a_jour(chemin):
@@ -334,27 +338,28 @@ def main_lumieres(oars, site, outils):
     for o in oars:
         nom = nom_region(o)
         try:
-            n, np = analyser_oar(o)[2:]
+            n, np, nb = analyser_oar(o)[2:]
         except ERR_ARCHIVE as e:
             print("%-60s %s (%s)" % ("ILLISIBLE", o, e))
             continue
-        if not n:
+        if not n and not nb:
             print("%-60s %s" % ("ok (aucune lumiere)", o))
             continue
+        fb = ", %d objet(s) fullbright" % nb if nb else ""   # 1.15.100
         total += n
         if site:
             if not os.path.exists(os.path.join(site, nom, nom + ".config.json")):
                 absentes += 1
-                print("%-60s %s" % ("pas encore dans le site (%d lumiere(s)) : rien a faire" % n, o))
+                print("%-60s %s" % ("pas encore dans le site (%d lumiere(s)%s) : rien a faire" % (n, fb), o))
                 continue
             cible = os.path.join(site, nom, nom + ".lights.json")
         else:
             cible = os.path.splitext(o)[0] + ".lights.json"
         if lumieres_a_jour(cible):
-            print("%-60s %s" % ("ok (lumieres a jour, %d)" % n, o))
+            print("%-60s %s" % ("ok (lumieres a jour, %d%s)" % (n, fb), o))
             continue
         rescan.append((os.path.abspath(o), os.path.abspath(cible)))
-        print("%-60s %s" % ("A RESCANNER (%d lumiere(s), dont %d projecteur(s))" % (n, np), o))
+        print("%-60s %s" % ("A RESCANNER (%d lumiere(s), dont %d projecteur(s)%s)" % (n, np, fb), o))
     print("\n%d OAR (sous-dossiers compris) : %d a rescanner (%d lumiere(s) en tout dans les OAR qui en ont)%s."
           % (len(oars), len(rescan), total, (", %d pas encore dans le site" % absentes) if absentes else ""))
     if not rescan:

@@ -208,6 +208,29 @@ with tempfile.TemporaryDirectory() as tmp:
     import regions_a_refaire as R
     rapport(R.analyser_oar(str(sale))[2] == 2, "1.15.94 : regions_a_refaire compte la lumière d'une forme qui contient &#x1;", R.analyser_oar(str(sale)))
 
+    # --- 1.15.100 : objets fullbright sans lumière (clé bright de X.lights.json)
+    fbte = "<TextureEntry>%s</TextureEntry>" % sign
+    eclat = tmp / "Eclat.oar"
+    make_oar(eclat, [("panneau", [(U(), "Panneau", [12, 22, 32], [0, 0, 0], I4, fbte)]),
+                     ("halo", [(U(), "Halo", [13, 23, 33], [0, 0, 0], I4, "<TextureEntry>%s</TextureEntry>" % glow)]),
+                     ("lampefb", [(U(), "LampeFB", [14, 24, 34], [0, 0, 0], I4, lum_xml("true") + fbte)]), GRP[3]])
+    je = T.lumieres_json(T.oar_scan(eclat), (256, 256), 600)
+    B = {e["name"]: e for e in (je or {}).get("bright", [])}
+    rapport(je and sorted(B) == ["Panneau"] and B["Panneau"]["position"] == [12.0, 32.0, -22.0] and B["Panneau"]["faces"] == [5, 6, 7, 8]
+            and [e["name"] for e in je["lights"]] == ["LampeFB"] and je["lights"][0]["faces"] == [5, 6, 7, 8],
+            "1.15.100 : bright = objets fullbright sans lumière (position glTF, faces) ; glow seul non compté ; une lampe fullbright reste dans lights", je)
+    rapport(T.te_faces_lumineuses(glow, True) == [] and T.te_faces_lumineuses(sign, True) == [5, 6, 7, 8], "1.15.100 : te_faces_lumineuses fullbright seul : le glow ne compte pas")
+    rapport("bright" not in j, "1.15.100 : pas de clé bright sans objet fullbright (fichier identique à avant)", j)
+    rapport(R.analyser_oar(str(eclat))[2:] == (1, 0, 1), "1.15.100 : regions_a_refaire compte l'objet fullbright sans lumière à part (lumières 1, projecteurs 0, fullbright 1)", R.analyser_oar(str(eclat)))
+    seulfb = tmp / "SeulFB.oar"
+    make_oar(seulfb, [("panneau", [(U(), "Panneau", [12, 22, 32], [0, 0, 0], I4, fbte)])])
+    r = subprocess.run([sys.executable, str(ROOT / "tools" / "oar2glb.py"), str(seulfb), "--nopause", "--lights-only"], capture_output=True, env=dict(os.environ, WEB3D_LANG="fr", PYTHONIOENCODING="utf-8"), timeout=120)
+    out = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+    fj = tmp / "SeulFB.lights.json"
+    rapport(r.returncode == 0 and fj.exists() and json.loads(fj.read_text(encoding="utf-8"))["lights"] == [] and len(json.loads(fj.read_text(encoding="utf-8"))["bright"]) == 1
+            and "1 objet(s) fullbright sans lumière (éclat) écrit(s) dans" in out and "lumière(s), dont" not in out,
+            "1.15.100 : --lights-only sur un OAR sans lumière mais avec un objet fullbright : fichier écrit (lights vide), message", (r.returncode, out[-400:]))
+
     # conversion complète avec un faux convoar : le fichier est écrit à côté du GLB, et retiré quand l'OAR n'a plus de lumière
     fc = tmp / "faux"
     (fc / "sortie").mkdir(parents=True)

@@ -443,8 +443,9 @@ def te_uv_face0(b64):
     return (ru, rv, ou, ov, rot)
 
 
-def te_faces_lumineuses(b64):
+def te_faces_lumineuses(b64, fullbright_seul=False):
     # 1.15.88 : faces (0 a 8) marquees fullbright (bit 0x20 de l'octet de materiau) ou glow (octet non nul) dans le TextureEntry : [] si aucune, None s'il ne se lit pas.
+    # 1.15.100 : fullbright_seul : faces fullbright seulement (un glow sans fullbright reste eclaire par la scene dans OpenSim)
     # Sections (libopenmetaverse, TextureEntry.FromBytes) : texture (16 octets), couleur (4), repeatU (4), repeatV (4), offsetU (2), offsetV (2), rotation (2),
     # materiau (1 : bump, shiny, fullbright 0x20), media (1), glow (1) ; chacune : valeur par defaut puis surcharges par groupe de faces (champ de bits de 7 bits par octet).
     try:
@@ -491,7 +492,7 @@ def te_faces_lumineuses(b64):
         glow = section(1)
     except Exception:
         return None
-    return [f for f in range(9) if mat[f][0] & 0x20 or glow[f][0]]
+    return [f for f in range(9) if mat[f][0] & 0x20 or (glow[f][0] and not fullbright_seul)]
 
 
 def part_invisible(tex_entry):
@@ -811,6 +812,7 @@ def parse_object(xml_bytes):
             "pbr": pbr_partie(sh) if sh is not None else None,
             "light": lumiere_partie(sh) if sh is not None else None,
             "glowfaces": te_faces_lumineuses(te) if te else None,   # 1.15.88 : faces fullbright ou glow (X.lights.json, cle faces)
+            "fbfaces": te_faces_lumineuses(te, True) if te else None,   # 1.15.100 : faces fullbright (X.lights.json, cle bright, objets sans lumiere)
         })
     return parts
 
@@ -2252,7 +2254,7 @@ def lumieres_json(scan, size, vmax):
     """1.15.81 : contenu de X.lights.json, ou None si aucune prim n'éclaire. Repère du GLB (glTF : X, Z, -Y d'OpenSim, en mètres).
     Objets hors région (même règle que drop_far, sur la position de la racine) : ignorés. Arrondis : 3 décimales (4 pour les grandeurs sans unité)."""
     sx, sy = size
-    out = []
+    out, bright = [], []
     for grp in scan["groups"]:
         racine = grp["parts"][0]
         gp = racine.get("gpos") or [0, 0, 0]
@@ -2260,9 +2262,11 @@ def lumieres_json(scan, size, vmax):
             continue
         for i, p in enumerate(grp["parts"]):
             li = p.get("light")
-            if not li:
-                continue
             w = p.get("wpos") or gp
+            if not li:
+                if p.get("fbfaces") and not p["invisible"]:   # 1.15.100 : objet fullbright sans lumiere : la page dessine ces faces sans eclairage (cle bright)
+                    bright.append({"name": p["name"] or "", "uuid": p["uuid"], "position": [round(w[0], 3) + 0.0, round(w[2], 3) + 0.0, round(-w[1], 3) + 0.0], "faces": p["fbfaces"]})
+                continue
             e = {"name": p["name"] or "", "uuid": p["uuid"], "position": [round(w[0], 3) + 0.0, round(w[2], 3) + 0.0, round(-w[1], 3) + 0.0],
                  "color": [round(min(1.0, max(0.0, c)), 4) for c in li["color"]], "intensity": round(li["intensity"], 4), "radius": round(li["radius"], 3),
                  "falloff": round(li["falloff"], 4), "cutoff": round(li["cutoff"], 4), "invisible": bool(p["invisible"])}
@@ -2274,9 +2278,12 @@ def lumieres_json(scan, size, vmax):
                 e["projector"] = {"fov": round(pr["fov"], 4), "focus": round(pr["focus"], 4), "ambiance": round(pr["amb"], 4), "texture": pr["tex"],
                                   "direction": [round(a[0], 4) + 0.0, round(a[2], 4) + 0.0, round(-a[1], 4) + 0.0]}
             out.append(e)
-    if not out:
+    if not out and not bright:
         return None
-    return {"version": LUMIERES_FORMAT, "generator": "oar2glb " + VERSION, "frame": "gltf", "lights": out}
+    j = {"version": LUMIERES_FORMAT, "generator": "oar2glb " + VERSION, "frame": "gltf", "lights": out}
+    if bright:
+        j["bright"] = bright      # 1.15.100 : cle facultative (format 1 inchange : une page plus ancienne l'ignore)
+    return j
 
 
 def diag_lumieres(scan):
@@ -2931,7 +2938,10 @@ def main():
             with open(lum_out, "w", encoding="utf-8", newline="\n") as f:
                 json.dump(lum, f, ensure_ascii=False, indent=1)
                 f.write("\n")
-            print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out))
+            if lum["lights"]:
+                print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out))
+            if lum.get("bright"):
+                print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out))   # 1.15.100
         else:
             if lum_out.exists():
                 lum_out.unlink()
@@ -3028,7 +3038,10 @@ def main():
         with open(lum_out, "w", encoding="utf-8", newline="\n") as f:
             json.dump(lum, f, ensure_ascii=False, indent=1)
             f.write("\n")
-        print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out.name))
+        if lum["lights"]:
+            print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out.name))
+        if lum.get("bright"):
+            print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out.name))   # 1.15.100
     print(_tr("py.oar2glb.ok_0_1_1f_mo_2", out, size/1048576, len(g.get('meshes', [])), len(g.get('images', [])), n))
     if not a.keep:
         shutil.rmtree(outdir, ignore_errors=True)

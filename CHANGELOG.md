@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.100 - glow of fullbright objects without light (`bright` key of `NOM.lights.json`)
+- Reported by Klaatou: the globe of the airport street lamps (fullbright in the OAR, no light) gets dark at night; `NOM.lights.json` listed only the prims that carry a light (`tools/oar2glb.py`, `lumieres_json`: `if not li: continue`).
+- `tools/oar2glb.py`: `te_faces_lumineuses(..., fullbright_seul=True)` (fullbright faces only: a glow alone is still lit by the scene in OpenSim); `lumieres_json` writes the optional `bright` key (name, uuid, position in the GLB frame, faces) for visible prims without light that have fullbright faces; the file is also written for an OAR without lights that has such objects (`lights` empty); format 1 unchanged, file identical to before without fullbright objects; message `py.oar2glb.lum_eclat` (five languages) on conversion and with `--lights-only`.
+- `src/core.js`: the page reads `bright` (4096 at most); the object is found as for the glow of lights (name + position within 1 cm, n-th face = n-th primitive); its faces are drawn without lighting: base colour as `emissive`, texture as `emissiveMap`, diffuse colour at 0 (same look by day and by night; neither `@os` nor the Spotlights checkbox touch them); not with tiles (like the glow of lights); `oarBrightInfo()` for the tests.
+- `tools/regions_a_refaire.py`: `analyser_oar` also counts fullbright objects without light; `--lumieres` reports them and has them read again; **minimum version of the light files: 1.15.100** (the whole shop goes back to "A RESCANNER").
+- Tests: `lumieres_oar` (`bright` key, glow alone, `--lights-only` without lights), `lumieres_page` (glowing object, invalid entries ignored, not affected by `@os`, file without lights), `regions_a_refaire` (minimum version). Not tried: Windows, Edge, real OAR (airport), rendering by eye, tiled region.
+- **Still to update**: manual § 3.4 and § 5.26, `REFERENCE_JSON.md` § 11.13 (`bright` key), `CONVERT_OARS.md` § 9 (minimum version), histories; after the patch: `python build.py`, then `regions_a_refaire.py --lumieres --lancer` with the new `oar2glb.py` copied.
+
 ### 10/12/2026: 1.15.99 - "OpenSim lights" slider in Settings (strength of the OAR's lights)
 - Request from Klaatou: adjust the strength of the OAR's lights (`NOM.lights.json`), first with a slider in Settings.
 - `src/template.html`: line "OpenSim lights: N %" under the metal reflections, from 0 to 300 % in steps of 10, 100 % by default, tooltip; remembered per room with the other settings (`glb2html_opts_ROOM`), back to 100 % with "Original values"; shown only when the region has OAR lights (visibility checked again each time Settings opens, as the file arrives after the page). The O key now also updates the "Spotlight bodies" checkbox (only the button did).
