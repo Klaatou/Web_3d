@@ -1415,6 +1415,10 @@ function createViewer(container, cfg0, loader) {
     for (const q of P.peers.values()) { if (!q.g.visible || Math.abs(q.ty - y) >= 2) continue; const d = Math.hypot(q.tx - x, q.tz - z); if (d < 1 && d < od) { od = d; occ = q; } }
     if (!occ) return null;
     const ox = occ.tx, oz = occ.tz, oy = occ.ty;
+    // 1.15.93 : toute arrivee (region, lien, portail, Aller a, Rejoindre) prend la place la plus proche du point situe 1,5 m DEVANT l'occupant (son tyaw) : avant, la place
+    // la plus proche du point demande, qui est a moins d'un metre de l'occupant (souvent sur lui) : toutes les places d'un anneau a peu pres a egale distance, la premiere
+    // (a l'est) gagnait et on arrivait souvent dans son dos ; dodgeNow tourne ensuite l'arrivant vers lui : face a face
+    const px = ox - Math.sin(occ.tyaw) * 1.5, pz = oz - Math.cos(occ.tyaw) * 1.5;
     for (const r of [1.5, 2.0, 3.0]) {
       const n = 16, found = [];
       for (let i = 0; i < n; i++) {
@@ -1424,7 +1428,7 @@ function createViewer(container, cfg0, loader) {
         if (g === null || Math.abs(g - y) > 1) continue;
         if (G.wall(ox, oy + 0.9, oz, Math.cos(a), Math.sin(a), r + 0.3)) continue;
         if (peerNear(cx, g, cz, 1, 2)) continue;
-        found.push({ x: cx, y: g, z: cz, r, dp: Math.hypot(cx - x, cz - z), dy: Math.abs(g - y) });
+        found.push({ x: cx, y: g, z: cz, r, dp: Math.hypot(cx - px, cz - pz), dy: Math.abs(g - y) });
       }
       if (found.length) { found.sort((p, q) => (p.dp - q.dp) || (p.dy - q.dy)); return found[0]; }
     }
