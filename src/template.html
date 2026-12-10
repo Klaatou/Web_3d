@@ -1234,7 +1234,7 @@ if (C.panel !== false) {
     if (C.tiles) qM.parentNode.hidden = true;   // la fusion ne s'applique pas aux régions en tuiles
     let qS = null;   // 1.15.9 : case « Projecteurs » : creee au premier passage ou la region a des zones light (elles peuvent arriver apres le cartouche), masquee s'il n'en reste plus
     const spotsSync = () => {
-      const n = viewer.lightCount() + viewer.oarLightCount();   // 1.15.85 : la case vaut aussi pour les lumieres de l'OAR
+      const n = viewer.lightCount() + viewer.oarLightCount() + viewer.oarBrightCount();   // 1.15.85 : la case vaut aussi pour les lumieres de l'OAR ; 1.15.101 : case Lumieres, et pour les objets fullbright
       if (n > 0 && !qS) { qS = row('qualSpots', tr('page.q.spots'), tr('page.q.spots.tip')); qp.insertBefore(qS.parentNode, live); qS.checked = LIGHT.st.spots; qS.onchange = () => lightApply({ spots: qS.checked }); }
       if (qS) qS.parentNode.hidden = n === 0;
     };
@@ -2808,7 +2808,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     djSection(bd, false);      // 1.15.34 : bloc DJ repliable, apres le mode orateur (meme champ de cle)
   };
   // 1.15.34 : projecteurs par le DJ : une ligne par zone light, allumer / eteindre pour tous ; meme cle de salon que le mode orateur ; un projecteur eteint libere sa place parmi les 4 plus proches
-  const lightZones = () => { const zs = viewer.getZones().filter(z => z.type === 'light'), n = viewer.oarLightCount(); if (n) zs.push({ id: '@os', type: 'light', os: n }); if (C.presenceUrl && (zs.length || djZones().length || castZones().length)) zs.push({ id: '@jour', type: 'light', night: true }); return zs; };   // 1.15.87 : nuit pour tous : ligne '@jour' (eteint = nuit imposee), seulement la ou la fenetre DJ existe deja (projecteurs, lumieres de l'OAR, zones DJ ou radio) : ailleurs, ni bouton Voix en plus ni --no-voice contourne ; la regie (night on|off) marche partout   // 1.15.85 : lumieres de l'OAR : une seule ligne '@os' (un seul interrupteur partage), apres les projecteurs
+  const lightZones = () => { const zs = viewer.getZones().filter(z => z.type === 'light'), n = viewer.oarLightCount() + viewer.oarBrightCount(); if (n) zs.push({ id: '@os', type: 'light', os: n });   /* 1.15.101 : @os eteint aussi les objets fullbright (compte : lumieres + objets) */ if (C.presenceUrl && (zs.length || djZones().length || castZones().length)) zs.push({ id: '@jour', type: 'light', night: true }); return zs; };   // 1.15.87 : nuit pour tous : ligne '@jour' (eteint = nuit imposee), seulement la ou la fenetre DJ existe deja (projecteurs, lumieres de l'OAR, zones DJ ou radio) : ailleurs, ni bouton Voix en plus ni --no-voice contourne ; la regie (night on|off) marche partout   // 1.15.85 : lumieres de l'OAR : une seule ligne '@os' (un seul interrupteur partage), apres les projecteurs
   const lightBlock = (bd, withKey) => {
     const zs = lightZones(); if (!zs.length) return;
     bd.append(el('h4', tr('page.vc.light.title')));
@@ -2958,7 +2958,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      const op = SC_ON.includes(a) ? 'on' : 'off';
      if (v === 'radio') { if (z.startsWith('@') || z.includes(',') || !has(z, q => q.type === 'cast')) throw E('zone', z); return { v, z, a: op }; }
      let ids;
-     if (z.startsWith('@') && scSlug(z.slice(1)) === 'os') { if (!viewer.oarLightCount()) throw E('group', z.slice(1)); return { v, z: '@os', a: op }; }   // 1.15.85 : lumieres de l'OAR (nom de groupe os reserve)
+     if (z.startsWith('@') && scSlug(z.slice(1)) === 'os') { if (!viewer.oarLightCount() && !viewer.oarBrightCount()) throw E('group', z.slice(1)); return { v, z: '@os', a: op }; }   // 1.15.85 : lumieres de l'OAR (nom de groupe os reserve)
      if (z.startsWith('@')) { const g = scSlug(z.slice(1)); ids = zs.filter(q => q.type === 'light' && q.lgrp === g).map(q => q.id); if (!ids.length) throw E('group', z.slice(1)); }
      else ids = [...new Set(z.split(',').map(x => x.trim()).filter(Boolean))];
      if (!ids.length || ids.length > 64) throw E('syntax', t);

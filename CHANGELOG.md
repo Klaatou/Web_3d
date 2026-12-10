@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.101 - "Lights" checkbox (formerly "Spotlights") and `@os` switch: they also turn off fullbright objects
+- Request from Klaatou: fullbright is mostly tied to lights; turning everything off must turn it off too; the Spotlights checkbox of the Quality box becomes "Lights".
+- `src/core.js`: `oarBrightTick`: fullbright objects without light (1.15.100) turned off (original material, lit by the scene) when the checkbox is unchecked (`cfg.spots` false) or when `@os` is off, turned on otherwise; called with the lights (250 ms at most) and right when bound; `lightTick` also runs for a region that only has fullbright objects; `oarBrightCount()`.
+- `src/template.html`: the Lights checkbox also appears for a region that only has fullbright objects; the "OpenSim lights (N)" line of the DJ window counts lights + fullbright objects and also appears without lights; a `light @os` scene is accepted in that case.
+- `src/i18n/*.json`: `page.q.spots` (Lumières, Lights, Luci, Lichter, Luces) and its tooltip, in five languages. In light rendering the checkbox is unchecked by default: checking it brings back the lights and the fullbright.
+- `tests/lumieres_page.py`: Lights checkbox and `@os` on the fullbright object (A and B), DJ line at 7, checkbox present on the region without lights. Not tried: Windows, Edge, rendering by eye.
+- **Still to update**: manual (Spotlights checkbox now Lights, § 5.26 and § 5.20), `REFERENCE_JSON.md` § 11.13, histories; after the patch: `python build.py`.
+
 ### 10/12/2026: 1.15.100 - glow of fullbright objects without light (`bright` key of `NOM.lights.json`)
 - Reported by Klaatou: the globe of the airport street lamps (fullbright in the OAR, no light) gets dark at night; `NOM.lights.json` listed only the prims that carry a light (`tools/oar2glb.py`, `lumieres_json`: `if not li: continue`).
 - `tools/oar2glb.py`: `te_faces_lumineuses(..., fullbright_seul=True)` (fullbright faces only: a glow alone is still lit by the scene in OpenSim); `lumieres_json` writes the optional `bright` key (name, uuid, position in the GLB frame, faces) for visible prims without light that have fullbright faces; the file is also written for an OAR without lights that has such objects (`lights` empty); format 1 unchanged, file identical to before without fullbright objects; message `py.oar2glb.lum_eclat` (five languages) on conversion and with `--lights-only`.

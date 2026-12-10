@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.101 - case « Lumières » (ex-« Projecteurs ») et interrupteur `@os` : ils éteignent aussi les objets fullbright
+- Demande de Klaatou : le fullbright est surtout lié à des lumières ; tout éteindre doit l'éteindre aussi ; la case Projecteurs du cartouche Qualité devient « Lumières ».
+- `src/core.js` : `oarBrightTick` : objets fullbright sans lumière (1.15.100) éteints (matière d'origine, éclairée par la scène) quand la case est décochée (`cfg.spots` faux) ou quand `@os` est éteint, rallumés sinon ; appelé avec les lumières (250 ms au plus) et dès la pose ; `lightTick` tourne aussi pour une région qui n'a que des objets fullbright ; `oarBrightCount()`.
+- `src/template.html` : la case Lumières apparaît aussi pour une région qui n'a que des objets fullbright ; la ligne « Lumières OpenSim (N) » de la fenêtre DJ compte lumières + objets fullbright et apparaît aussi sans lumière ; une scène `light @os` est acceptée dans ce cas.
+- `src/i18n/*.json` : `page.q.spots` (Lumières, Lights, Luci, Lichter, Luces) et sa bulle, en cinq langues. En rendu léger, la case est décochée par défaut : la cocher rend les lumières et le fullbright.
+- `tests/lumieres_page.py` : case Lumières et `@os` sur l'objet fullbright (A et B), ligne DJ à 7, case présente sur la région sans lumière. Non essayé : Windows, Edge, rendu à l'œil.
+- **Reste à mettre à jour** : manuel (case Projecteurs devenue Lumières, § 5.26 et § 5.20), `REFERENCE_JSON.md` § 11.13, historiques ; après le patch : `python build.py`.
+
 ### 10/12/2026 : 1.15.100 - éclat des objets fullbright sans lumière (clé `bright` de `NOM.lights.json`)
 - Constat de Klaatou : la boule des lampadaires d'airport (fullbright dans l'OAR, sans lumière) s'assombrit de nuit ; `NOM.lights.json` ne listait que les prims qui portent une lumière (`tools/oar2glb.py`, `lumieres_json` : `if not li: continue`).
 - `tools/oar2glb.py` : `te_faces_lumineuses(..., fullbright_seul=True)` (faces fullbright seulement : un glow seul reste éclairé par la scène dans OpenSim) ; `lumieres_json` écrit la clé facultative `bright` (nom, uuid, position dans le repère du GLB, faces) pour les prims visibles sans lumière qui ont des faces fullbright ; le fichier est aussi écrit pour un OAR sans lumière qui a de tels objets (`lights` vide) ; format 1 inchangé, fichier identique à avant sans objet fullbright ; message `py.oar2glb.lum_eclat` (cinq langues) à la conversion et avec `--lights-only`.

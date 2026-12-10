@@ -11,12 +11,13 @@ Verifie :
 2.  rotation de la region (rotate 90) : le point du noeud reste au centre, le voisin tourne avec la region ;
 3.  region sans NOM.lights.json : aucune lumiere, pas de ligne OpenSim, pas de case Projecteurs ; aucune erreur ;
 4.  case Projecteurs (spots) decochee : lumieres eteintes, recochee : rallumees ;
-5.  fenetre DJ du createur : ligne " Lumieres OpenSim (6) : allumees " ; un clic eteint toutes les lumieres chez A et chez B, un visiteur arrive
+5.  fenetre DJ du createur : ligne " Lumieres OpenSim (7) : allumees " (6 lumieres + 1 objet fullbright, 1.15.101) ; un clic eteint toutes les lumieres chez A et chez B, un visiteur arrive
     ensuite les trouve eteintes, un second clic les rallume ;
 4 bis. 1.15.99 : curseur Lumieres OpenSim de Reglages (dosage) : 50 % divise l'intensite par deux, 0 % eteint, garde par salon ; region sans lumieres : ligne cachee ;
 6.  scenes du DJ : " light @os off " puis " light @OS on " ;
 7.  tools/regie.py : " light @os off|on " sans --zones (--dry-run, puis vu par la page de B).
-1.15.100 : objets fullbright sans lumiere (cle bright) : dessines sans eclairage, insensibles a @os ; fichier sans lumiere mais avec eclat.
+1.15.100 : objets fullbright sans lumiere (cle bright) : dessines sans eclairage ; fichier sans lumiere mais avec eclat.
+1.15.101 : ils s'eteignent avec la case Lumieres (spots) et avec @os ; case Lumieres presente pour un fichier qui n'a que des objets fullbright.
 Non teste : Windows, Edge, vraie carte graphique, region en tuiles, rendu a l'oeil. Lancer : python tests/lumieres_page.py (apres python build.py)
 """
 import asyncio, hashlib, json, math, os, struct, subprocess, sys, functools, http.server, threading
@@ -204,8 +205,12 @@ async def main():
             await V.ctx.close()
             E = await ouvrir(br, U("eclat"))
             await E.pg.wait_for_function("window.__v.oarBrightInfo().length === 1", timeout=20000)
-            rapport(await E.ev("window.__v.oarLightCount() === 0 && window.__v.oarLightInfo().length === 0 && !document.getElementById('qualSpots') && window.__v.oarBrightInfo()[0].emissive === 'ffffff'"),
-                    "1.15.100 : fichier sans lumiere avec un objet fullbright : l'objet brille, aucune lumiere, pas de case Projecteurs")
+            rapport(await E.ev("window.__v.oarLightCount() === 0 && window.__v.oarLightInfo().length === 0 && window.__v.oarBrightInfo()[0].emissive === 'ffffff'"),
+                    "1.15.100 : fichier sans lumiere avec un objet fullbright : l'objet brille, aucune lumiere")
+            await E.pg.wait_for_function("!!document.getElementById('qualSpots') && !document.getElementById('qualSpots').parentNode.hidden", timeout=8000)
+            await E.ev("window.__v.setCfg({ spots: false })")
+            await E.pg.wait_for_function("window.__v.oarBrightInfo()[0].emissive === '000000' && window.__v.oarBrightInfo()[0].color === 'ffffff'", timeout=5000)
+            rapport(True, "1.15.101 : case Lumieres presente (objets fullbright seuls) ; decochee : l'objet reprend sa matiere d'origine")
             rapport(not E.errs, "aucune erreur de page (eclat seul)", E.errs)
             await E.ctx.close()
             print("--- 4. case Projecteurs")
@@ -221,9 +226,10 @@ async def main():
             rapport(clair > sombre + 15, "vue de dessus : le sol est plus clair lumieres allumees (centre %.1f contre %.1f, ambient 1)" % (clair, sombre), (clair, sombre))
             await N.ctx.close()
             await A.ev("window.__v.setCfg({ spots: false })")
-            await A.pg.wait_for_function(ETEINT + " && window.__v.oarGlowInfo().every(g => g.emissive === '000000')", timeout=5000)
+            await A.pg.wait_for_function(ETEINT + " && window.__v.oarGlowInfo().every(g => g.emissive === '000000') && window.__v.oarBrightInfo()[0].emissive === '000000' && window.__v.oarBrightInfo()[0].color === 'ffffff'", timeout=5000)
             await A.ev("window.__v.setCfg({ spots: true })")
-            await A.pg.wait_for_function(ALLUME + " && window.__v.oarGlowInfo()[0].emissive === 'ff8000'", timeout=5000)
+            await A.pg.wait_for_function(ALLUME + " && window.__v.oarGlowInfo()[0].emissive === 'ff8000' && window.__v.oarBrightInfo()[0].emissive === 'ffffff' && window.__v.oarBrightInfo()[0].color === '000000'", timeout=5000)
+            rapport(True, "1.15.101 : case Lumieres (spots) : B0 (fullbright) eteint puis rallume avec les lumieres")
             rapport(await A.ev("!!document.getElementById('qualSpots')"), "spots false : eteintes, true : rallumees ; case Projecteurs presente")
             print("--- 4 bis. dosage (curseur Lumieres OpenSim)")
             DOSE = "(v => { const r = document.getElementById('visOarLight'); r.value = v; r.dispatchEvent(new Event('input')); })"
@@ -256,15 +262,17 @@ async def main():
             await A.ev("document.getElementById('djBtn').click()")
             await A.pg.wait_for_function("(%s).includes('OpenSim')" % TXT, timeout=8000)
             txt = await A.ev(TXT)
-            rapport("Lumières OpenSim (6) : allumées" in txt, "ligne Lumieres OpenSim (6) : allumees", txt)
+            rapport("Lumières OpenSim (7) : allumées" in txt, "ligne Lumieres OpenSim (7) : allumees (6 lumieres + 1 objet fullbright)", txt)
             rapport(not await B.ev("!!document.getElementById('djBtn') && !document.getElementById('djBtn').hidden"), "B (ni createur ni DJ) n'a pas de bouton DJ")
             await A.pg.wait_for_timeout(PAUSE)
             rapport(await A.ev(CLIC % WIN + "(/OpenSim/)"), "clic eteindre")
             for o in (A, B):
                 await o.pg.wait_for_function(ETEINT + " && !!window.__v.lightState('@os') && window.__v.oarGlowInfo()[0].emissive === '000000'", timeout=8000)
             rapport(True, "toutes les lumieres de l'OAR eteintes chez A et chez B")
-            rapport(await A.ev("window.__v.oarBrightInfo()[0].emissive === 'ffffff'"), "1.15.100 : B0 (fullbright sans lumiere) garde son eclat, lumieres de l'OAR eteintes")
-            await A.pg.wait_for_function("(%s).includes('OpenSim (6) : éteintes')" % TXT, timeout=5000)
+            for o in (A, B):
+                await o.pg.wait_for_function("window.__v.oarBrightInfo()[0].emissive === '000000'", timeout=5000)
+            rapport(True, "1.15.101 : @os eteint aussi B0 (fullbright) chez A et chez B")
+            await A.pg.wait_for_function("(%s).includes('OpenSim (7) : éteintes')" % TXT, timeout=5000)
             C = await ouvrir(br, U("reg"))
             await C.pg.wait_for_function("window.__v.getPresence().state === 'online'", timeout=30000)
             await C.pg.wait_for_function("window.__v.oarLightCount() === 6", timeout=20000)
@@ -273,8 +281,8 @@ async def main():
             await C.ctx.close()
             await A.pg.wait_for_timeout(PAUSE)
             rapport(await A.ev(CLIC % WIN + "(/OpenSim/)"), "clic rallumer")
-            await B.pg.wait_for_function(ALLUME + " && !window.__v.lightState('@os')", timeout=8000)
-            rapport(True, "rallumees chez B")
+            await B.pg.wait_for_function(ALLUME + " && !window.__v.lightState('@os') && window.__v.oarBrightInfo()[0].emissive === 'ffffff'", timeout=8000)
+            rapport(True, "rallumees chez B (B0 fullbright compris)")
             print("--- 6. scenes")
             await A.pg.wait_for_function("(%s).includes('Noir')" % TXT, timeout=8000)
             await A.pg.wait_for_timeout(PAUSE)
