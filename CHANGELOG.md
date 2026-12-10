@@ -6,6 +6,9 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.111 - `modulaire` test red: a `core.js` comment contained the name of the test region
+- CI #206: `tests/modulaire.py` failed on "no region name written in the shell". The comment added in 1.15.107 to `src/core.js` ("la plus petite boite qui le contient") contains `boite`, the name of the test region, and it is copied into the shell. The word becomes "boîte". No change in behaviour.
+
 ### 10/12/2026: 1.15.110 - documents: stop ignoring a visitor, chat commands, chat while offline
 - The documents did not yet speak of batches 1.15.108 and 1.15.109.
 - `MANUEL.md` / `MANUAL.md` § 7.25: "Stop ignoring" (click on the avatar or name, even without private messages and alone with the ignored visitor; Restore button; "Ignored" panel; `/unignore pseudo`, `/unignore all` or `/unignore tous`), commands recalled in the help (H), answer written in the chat, top message shown 6 s; Enter while offline: "Chat unavailable: offline" (repaired); § 7.71: title, "Restore" bullet, `tests/designorer.py`; appendix "Additions 1.15.108 to 1.15.110".

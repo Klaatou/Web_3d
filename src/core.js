@@ -3931,7 +3931,7 @@ function createViewer(container, cfg0, loader) {
   // 1.15.107 : vue d'ensemble d'une region en tuiles : glb2tiles.py n'y garde pas les objets de moins de 3 m (--ov-threshold) et n'y met qu'une matiere par tuile (couleurs
   // de sommets) : ni la lampe ni l'objet fullbright n'y sont. A la place, un point lumineux de taille fixe a l'ecran a la position de chaque lumiere de l'OAR (sa couleur) et
   // de chaque objet fullbright (blanc), dessine seulement la ou la cellule de la vue d'ensemble est affichee (tuile detaillee absente : ovSync). Un seul objet Points, dans
-  // le repere de la scene (position passee par la transformation du modele, comme les PointLight) ; tuile d'un point : la plus petite boite qui le contient ; index des points
+  // le repere de la scene (position passee par la transformation du modele, comme les PointLight) ; tuile d'un point : la plus petite boîte qui le contient ; index des points
   // visibles refait quand une cellule change ; eteint par la case Lumieres (cfg.spots) et l'interrupteur @os (lightTick). Rien en un seul GLB ni sans vue d'ensemble.
   const OAR_OV_PX = 6;
   let oarOv = null, oarOvTex = null;

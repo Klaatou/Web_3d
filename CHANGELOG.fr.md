@@ -6,6 +6,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.111 - test `modulaire` rouge : un commentaire de `core.js` contenait le nom de la région d'essai
+- CI #206 : `tests/modulaire.py` échouait sur « aucun nom de région écrit dans la coquille ». Le commentaire ajouté en 1.15.107 dans `src/core.js` (« la plus petite boite qui le contient ») contient `boite`, nom de la région d'essai du test, et il est recopié dans la coquille. Le mot devient « boîte ». Aucun changement de comportement.
+
 ### 10/12/2026 : 1.15.110 - documents : ne plus ignorer un visiteur, commandes du chat, chat hors ligne
 - Les documents ne parlaient pas encore des lots 1.15.108 et 1.15.109.
 - `MANUEL.md` / `MANUAL.md` § 7.25 : « Ne plus ignorer » (clic sur l'avatar ou le nom, même sans messages privés et seul avec l'ignoré ; bouton Rétablir ; panneau « Ignorés » ; `/unignore pseudo`, `/unignore tous` ou `/unignore all`), commandes rappelées dans l'aide (H), réponse écrite dans le chat, message en haut affiché 6 s ; Entrée hors ligne : « Chat indisponible : hors ligne » (réparé) ; § 7.71 : titre, puce « Rétablir », `tests/designorer.py` ; annexe « Ajouts 1.15.108 à 1.15.110 ».
