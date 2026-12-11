@@ -6,6 +6,17 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 11/12/2026 : 1.15.118 - tests `prendre_objet` et `conduire_objet` : tangage mesuré touche encore enfoncée
+- CI #213 (commit 1.15.116, qui ne touche que `oar2glb.py`) : 192 tests sur 193, `prendre_objet` rouge sur un seul contrôle : « [vol avec fusion] en descente le nez est en bas (tangage < -15 degrés) », mesuré -10,1.
+- Cause, dans le test : position et tangage lus **après** le relâchement de Page Haut / Page Bas ; dès le relâchement, le tangage visé revient à 0 (`src/core.js`, `pitchT`, constante de temps 1/8 s) : une image lente en rendu logiciel entre le relâchement et la mesure suffit (de -30 à -10 degrés en 0,14 s environ). La montée avait le même défaut, et `conduire_objet` aussi. Dans `prendre_objet`, 1 s de descente après 1 s de montée pouvait en plus poser la caisse avant la mesure.
+- `tests/prendre_objet.py` (vol en U) et `tests/conduire_objet.py` (vol au volant) : mesure touche encore enfoncée, puis relâchement ; descente de 0,6 s dans `prendre_objet` (comme `conduire_objet` depuis 1.15.40). Seuils et code de la page inchangés.
+
+### 11/12/2026 : 1.15.117 - `oar2glb.py` : une partie d'objet à une position aberrante est retirée (région invisible dans la page)
+- Constat de Klaatou : Green Valley (GLB fait en 1.15.116) s'affiche dans Blender, mais la page ne montre rien, en un seul GLB comme en tuiles.
+- Cause, relevée dans le GLB joint (valide pour le validateur de Khronos, chargé par three.js ici) : 8 nœuds enfants (parties de liens : « Primitive », « outside rocks small ») ont une position aberrante venue de l'OAR (9,8e31 m, -9,1e19 m, 4,6e19 m en hauteur) ; la boîte englobante de la région va jusqu'à 9,8e31 m, et tout ce que la page règle sur cette boîte (vue, sol, découpage en tuiles) part à l'infini. `drop_far` ne contrôlait que les nœuds racines de la scène (journal : « 0 objet(s) hors région retiré(s) »).
+- `tools/oar2glb.py`, `drop_far` : même règle (taille de la région + 10 m en horizontal, `--max` en hauteur) pour chaque nœud enfant, en position monde (`Tree.world`) ; la partie part avec ses propres enfants, le reste de l'objet reste ; une ligne `[hors région]` par partie retirée ; les patches de terrain ne sont jamais retirés ; une liste `children` devenue vide est retirée à l'écriture (`drop_empty_children`, 1.15.116).
+- Nouveau test `tests/hors_region_enfants.py` (échoue sur 1.15.116). Le GLB joint, passé par la nouvelle `drop_far` : boîte de la région ramenée à quelques centaines de mètres (non essayé ici : la page avec ses textures). **Reconvertir** Green Valley.
+
 ### 11/12/2026 : 1.15.116 - `oar2glb.py` : les meshes vides de convoar sont retirés (GLB illisible par la page et par Blender)
 - Constat de Klaatou : l'OAR Epic Citadel (même échec avec la copie de The Oar Shop et celle d'Outworldz, par `oars2site.py` ou `oar2glb.py`) donnait un GLB que la page refusait (« Erreur de chargement : Cannot read properties of undefined (reading 'length') ») et que Blender ne lisait pas (« couldn't parse the gltf »), alors que le journal finissait par `[OK]`.
 - Cause, relevée dans le GLB joint : le mesh 609 n'a pas de champ `primitives` (son `uniqueHash` est l'empreinte SHA-256 du vide) : convoar l'écrit ainsi pour un mesh de l'OAR sans géométrie (19 nœuds « personnage fille nonne » / « nun »). glTF exige au moins une primitive par mesh ; le chargeur de three.js lit `primitives.length` et s'arrête, Blender refuse le fichier entier. `oar2glb.py` ne contrôlait pas ce cas.

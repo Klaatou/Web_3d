@@ -259,14 +259,19 @@ async def vol(br, url, errs, titre):
     rapport(await attendre(pg, "window.__v.carrying === 'caisse'"), T("U : caisse prise pour le vol"))
     await pg.keyboard.press("Home")
     rapport(await attendre(pg, "window.__v.getWalk().flying === true"), T("Home : l'avatar vole"), await pg.evaluate("window.__v.getWalk().flying"))
-    await pg.keyboard.down("PageUp"); await pg.wait_for_timeout(1000); await pg.keyboard.up("PageUp")
+    # 1.15.118 : tangage et position lus touche ENCORE enfoncee : des qu'elle est relachee, le nez revient a plat (src/core.js, pitchT = 0,
+    # constante de temps 1/8 s) ; une image lente en rendu logiciel entre le relachement et la mesure donnait -10 degres (CI #213).
+    # Descente de 0,6 s et non 1 s : 1 s de descente apres 1 s de montee pouvait poser la caisse avant la mesure (meme raison qu'en 1.15.40 pour conduire_objet).
+    await pg.keyboard.down("PageUp"); await pg.wait_for_timeout(1000)
     c1 = await pos(pg, "caisse")
     p1 = await pg.evaluate(f"{pitch_js}('caisse')")
+    await pg.keyboard.up("PageUp")
     rapport(c1[1] - c0[1] > 1.0, T("Page Haut en vol U : la caisse monte"), (c0[1], c1[1]))
     rapport(p1 > 15, T("en montee le nez est en haut (tangage > 15 degres)"), p1)
-    await pg.keyboard.down("PageDown"); await pg.wait_for_timeout(1000); await pg.keyboard.up("PageDown")
+    await pg.keyboard.down("PageDown"); await pg.wait_for_timeout(600)
     c2 = await pos(pg, "caisse")
     p2 = await pg.evaluate(f"{pitch_js}('caisse')")
+    await pg.keyboard.up("PageDown")
     rapport(c2[1] < c1[1] - 0.5, T("Page Bas en vol U : la caisse descend"), (c1[1], c2[1]))
     rapport(p2 < -15, T("en descente le nez est en bas (tangage < -15 degres)"), p2)
     await pg.keyboard.down("PageDown")

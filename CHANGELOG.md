@@ -6,6 +6,17 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 11/12/2026: 1.15.118 - `prendre_objet` and `conduire_objet` tests: pitch measured with the key still held
+- CI #213 (commit 1.15.116, which only touches `oar2glb.py`): 192 tests out of 193, `prendre_objet` red on a single check: "[vol avec fusion] en descente le nez est en bas (tangage < -15 degres)", measured -10.1.
+- Cause, in the test: position and pitch read **after** releasing Page Up / Page Down; as soon as the key is released, the target pitch goes back to 0 (`src/core.js`, `pitchT`, time constant 1/8 s): one slow frame in software rendering between the release and the measurement is enough (from -30 to -10 degrees in about 0.14 s). The climb had the same flaw, and so did `conduire_objet`. In `prendre_objet`, 1 s of descent after 1 s of climb could also land the crate before the measurement.
+- `tests/prendre_objet.py` (flight with U) and `tests/conduire_objet.py` (flight at the wheel): measurement with the key still held, then release; 0.6 s descent in `prendre_objet` (like `conduire_objet` since 1.15.40). Thresholds and page code unchanged.
+
+### 11/12/2026: 1.15.117 - `oar2glb.py`: an object part at an absurd position is removed (region invisible in the page)
+- Report from Klaatou: Green Valley (GLB made with 1.15.116) shows in Blender, but the page shows nothing, as a single GLB as well as in tiles.
+- Cause, found in the attached GLB (valid for the Khronos validator, loaded by three.js here): 8 child nodes (link parts: "Primitive", "outside rocks small") have an absurd position coming from the OAR (9.8e31 m, -9.1e19 m, 4.6e19 m in height); the bounding box of the region goes up to 9.8e31 m, and everything the page sets from this box (view, ground, tile cutting) goes to infinity. `drop_far` only checked the root nodes of the scene (log: "0 object(s) outside region removed").
+- `tools/oar2glb.py`, `drop_far`: same rule (region size + 10 m horizontally, `--max` in height) for each child node, in world position (`Tree.world`); the part goes with its own children, the rest of the object stays; one `[outside region]` line per removed part; terrain patches are never removed; a `children` list left empty is removed when writing (`drop_empty_children`, 1.15.116).
+- New test `tests/hors_region_enfants.py` (fails on 1.15.116). The attached GLB, run through the new `drop_far`: bounding box of the region brought back to a few hundred metres (not tried here: the page with its textures). **Convert again** Green Valley.
+
 ### 11/12/2026: 1.15.116 - `oar2glb.py`: convoar's empty meshes are removed (GLB unreadable by the page and by Blender)
 - Report from Klaatou: the Epic Citadel OAR (same failure with the copy from The Oar Shop and the one from Outworldz, through `oars2site.py` or `oar2glb.py`) gave a GLB that the page refused ("Erreur de chargement : Cannot read properties of undefined (reading 'length')") and that Blender could not read ("couldn't parse the gltf"), although the log ended with `[OK]`.
 - Cause, found in the attached GLB: mesh 609 has no `primitives` field (its `uniqueHash` is the SHA-256 hash of nothing): convoar writes it that way for an OAR mesh without geometry (19 "personnage fille nonne" / "nun" nodes). glTF requires at least one primitive per mesh; the three.js loader reads `primitives.length` and stops, Blender refuses the whole file. `oar2glb.py` did not check this case.
