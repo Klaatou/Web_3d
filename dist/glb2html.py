@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.113 (11/12/2026)"
-SHELL_VERSION = "1.15.113 (11/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.114 (11/12/2026)"
+SHELL_VERSION = "1.15.114 (11/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.113 (11/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -6692,13 +6692,16 @@ function createViewer(container, cfg0, loader) {
   const carryName = n => (n.userData && n.userData.name) || n.name || '?';
   const carryUp = new THREE.Vector3(0, 1, 0), carryQ = new THREE.Quaternion(), carryQp = new THREE.Quaternion();
   const carryX = new THREE.Vector3(1, 0, 0), carryQ2 = new THREE.Quaternion();   // 1.15.25 : tangage (axe corrige en 1.15.26)
-  const carryLat = new THREE.Vector3(1, 0, 0);   // 1.15.26 : axe lateral monde, perpendiculaire au cap W.yaw
+  const carryLat = new THREE.Vector3(1, 0, 0);   // 1.15.26 : axe lateral monde, perpendiculaire au cap de reference (carryYaw)
+  // 1.15.114 : cap de reference de l'objet porte. A la troisieme personne, celui de la camera (W.tyaw) : l'avatar se tourne vers sa direction de marche
+  // (recul, pas de cote), l'objet ne doit pas tourner autour de lui pour autant. Premiere personne, vue libre et volant : le cap de l'avatar (W.yaw).
+  const carryYaw = () => (!DRIVE.on && W.view === 'tps') ? W.tyaw : W.yaw;
   function carryPlace(x, y, z) {
     const n = CARRY.node; carryP.set(x, y, z);
     if (n.parent) { n.parent.worldToLocal(carryP); n.parent.getWorldQuaternion(carryQp); } else carryQp.identity();
     n.position.copy(carryP);
     carryQ.setFromAxisAngle(carryUp, CARRY.ang);   // 1.15.17 : rotation autour de la verticale du monde, exprimee dans le repere du parent
-    carryLat.set(Math.cos(W.yaw), 0, -Math.sin(W.yaw));   // 1.15.26 : lateral monde = cap croise haut, tangage dans l'axe de marche
+    { const y = carryYaw(); carryLat.set(Math.cos(y), 0, -Math.sin(y)); }   // 1.15.26 : lateral monde = cap croise haut, tangage dans l'axe de marche
     carryQ2.setFromAxisAngle(carryLat, CARRY.pitch);   // 1.15.26 : nez en haut si pitch > 0, nez en bas si pitch < 0
     n.quaternion.copy(carryQp).invert().multiply(carryQ2).multiply(carryQ).multiply(carryQp).multiply(CARRY.q0);
     n.updateMatrix(); n.updateMatrixWorld(true);
@@ -6748,7 +6751,7 @@ function createViewer(container, cfg0, loader) {
     node.getWorldPosition(carryP);
     CARRY.dx = carryP.x - carryC.x; CARRY.dz = carryP.z - carryC.z; CARRY.dyNode = carryP.y - carryBox.min.y;
     // 1.15.18 : position du centre par rapport a l'avatar, dans le repere de son regard : l'objet ne bouge pas a la prise (avant : saut a 2,5 m devant l'avatar, ou plus pour un grand objet)
-    { const wx = carryC.x - W.pos.x, wz = carryC.z - W.pos.z, cy = Math.cos(W.yaw), sy = Math.sin(W.yaw); CARRY.rx = wx * cy - wz * sy; CARRY.rz = wx * sy + wz * cy; }
+    { const wx = carryC.x - W.pos.x, wz = carryC.z - W.pos.z, y = carryYaw(), cy = Math.cos(y), sy = Math.sin(y); CARRY.rx = wx * cy - wz * sy; CARRY.rz = wx * sy + wz * cy; }
     // sol sous l'objet, l'objet masque : la grille ne le compte plus (sinon son propre dessus serait « le sol » et un mur fantome resterait a sa place)
     node.visible = false;
     if (TL.on) mgridBuild(); else W.grid = withSolids(buildCollisionGrid(model, 3, tokens));   // 1.15.113 : en tuiles, grille des objets deplaces seulement (W.grid lit TG)
@@ -6776,7 +6779,7 @@ function createViewer(container, cfg0, loader) {
   function carryTick() {
     const c = CARRY, n = c.node;
     if (!n || !walking) return;
-    const cy = Math.cos(W.yaw), sy = Math.sin(W.yaw), tx = W.pos.x + c.rx * cy + c.rz * sy, tz = W.pos.z - c.rx * sy + c.rz * cy;
+    const ry = carryYaw(), cy = Math.cos(ry), sy = Math.sin(ry), tx = W.pos.x + c.rx * cy + c.rz * sy, tz = W.pos.z - c.rx * sy + c.rz * cy;
     let g = W.grid ? floorAt(W.grid, tx, tz, W.pos.y + 0.5) : null;
     if (g === null) g = c.lastG; else c.lastG = g;
     const flying = W.fly || DRIVE.fly;
@@ -6887,7 +6890,7 @@ function createViewer(container, cfg0, loader) {
     const c = CARRY, n = c.node, D = DRIVE;
     const wasFly = W.fly;
     if (W.fly) { W.fly = false; W.vy = 0; }
-    const cy = Math.cos(W.yaw), sy = Math.sin(W.yaw), tx = W.pos.x + c.rx * cy + c.rz * sy, tz = W.pos.z - c.rx * sy + c.rz * cy;
+    const ry = carryYaw(), cy = Math.cos(ry), sy = Math.sin(ry), tx = W.pos.x + c.rx * cy + c.rz * sy, tz = W.pos.z - c.rx * sy + c.rz * cy;
     n.getWorldPosition(carryP); const nodeY = carryP.y;
     if (wasFly) { W.pos.set(tx, W.pos.y, tz); D.fly = true; D.vy = 0; D.upT = 0; if (onFly) onFly(true); } else { W.pos.set(tx, c.lastG === null ? W.pos.y : c.lastG, tz); D.fly = false; D.vy = 0; D.upT = 0; }
     c.dyFly = nodeY - W.pos.y; D.flipRemain = 0; W.grounded = true; W.vy = 0;

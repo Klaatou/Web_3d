@@ -20,7 +20,7 @@ Non teste ici : mode tuiles (tests/tuiles_objet.py), Windows, Edge.
 Prerequis : pip install playwright pillow ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/prendre_objet.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
-import asyncio, json, os, pathlib, socket, struct, subprocess, sys, tempfile, time
+import asyncio, json, math, os, pathlib, socket, struct, subprocess, sys, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
@@ -283,6 +283,38 @@ async def vol(br, url, errs, titre):
     await pg.close()
 
 
+async def troisieme(br, url, errs, titre):
+    """1.15.114 : a la troisieme personne, l'objet porte garde sa place devant la camera quand l'avatar recule ou se decale (il se tourne vers sa
+    direction de marche) ; il tourne autour de l'avatar avec la camera (fleches gauche / droite)"""
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[{titre}] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    await pg.evaluate("window.__v.setView('tps')")
+    c0 = await pos(pg, "caisse"); base = c0[1] - 1.5
+    await aller(pg, c0[0], base, c0[2] + 4)
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === 'caisse'"), T("troisieme personne : caisse prise"))
+
+    async def rel():
+        c = await pos(pg, "caisse"); w = await pg.evaluate("window.__v.getWalk()")
+        return c[0] - w["pos"][0], c[2] - w["pos"][2], w
+
+    r0x, r0z, _ = await rel()
+    for touche, ms, nom in (("ArrowDown", 800, "recul (fleche bas)"), ("KeyA", 700, "pas de cote (A)")):
+        await pg.keyboard.down(touche); await pg.wait_for_timeout(ms); await pg.keyboard.up(touche); await pg.wait_for_timeout(400)
+        rx, rz, w = await rel()
+        rapport(abs(rx - r0x) < 0.3 and abs(rz - r0z) < 0.3, T(f"{nom} : la caisse reste devant la camera, a la meme place par rapport a l'avatar"), ((round(rx, 2), round(rz, 2)), (round(r0x, 2), round(r0z, 2)), round(w["yaw"], 2)))
+    await pg.keyboard.down("ArrowLeft"); await pg.wait_for_timeout(500); await pg.keyboard.up("ArrowLeft"); await pg.wait_for_timeout(400)
+    rx, rz, w = await rel()
+    d0, d1 = math.hypot(r0x, r0z), math.hypot(rx, rz)
+    fx, fz = -math.sin(w["camYaw"]), -math.cos(w["camYaw"])
+    rapport(abs(d1 - d0) < 0.3 and (rx * fx + rz * fz) / max(d1, 1e-6) > 0.97, T("fleche gauche : la caisse tourne avec la camera, toujours devant elle"), ((round(rx, 2), round(rz, 2)), round(w["camYaw"], 2)))
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === null"), T("U pose la caisse"))
+    await pg.close()
+
+
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir()
@@ -305,6 +337,8 @@ async def main():
             await rotation(br, f"http://127.0.0.1:{port}/fusion.html", errs, "rotation avec fusion")
             await vol(br, f"http://127.0.0.1:{port}/sans.html", errs, "vol sans fusion")
             await vol(br, f"http://127.0.0.1:{port}/fusion.html", errs, "vol avec fusion")
+            await troisieme(br, f"http://127.0.0.1:{port}/sans.html", errs, "troisieme personne sans fusion")
+            await troisieme(br, f"http://127.0.0.1:{port}/fusion.html", errs, "troisieme personne avec fusion")
             await br.close()
     finally:
         proc.kill()

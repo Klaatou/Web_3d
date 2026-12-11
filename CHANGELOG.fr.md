@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 11/12/2026 : 1.15.114 - objet porté (U) stable à la troisième personne
+- Constat de Klaatou : à la troisième personne, l'objet porté basculait de droite à gauche selon les mouvements de l'avatar, le placement précis était impossible. Cause : l'objet était placé dans le repère du cap de l'avatar (`W.yaw`), or à la troisième personne l'avatar pivote vers sa direction de marche (la marche suit la caméra, `W.tyaw`) : chaque flèche changeait donc le cap, donc l'endroit où l'objet se trouvait.
+- Correction : à la troisième personne, hors conduite, le cap de référence de l'objet porté est celui de la caméra (`W.tyaw`) ; l'objet garde sa place par rapport à la caméra, les flèches et la rotation de la caméra le déplacent de façon prévisible. Première personne, vue libre et volant : inchangé (cap de l'avatar, `W.yaw`).
+- `src/core.js` : `carryYaw()` ajouté, utilisé par `carryTake`, `carryTick`, `carryPlace` et `driveToggle`. `tests/prendre_objet.py` : nouveau contrôle `troisieme` (recul, pas de côté, rotation de la caméra : le décalage objet − avatar reste le même dans le repère de la caméra).
+- Non testé : Windows, Edge, écran tactile.
+
 ### 11/12/2026 : 1.15.113 - mode tuiles : prendre, poser et conduire un objet (U, J et menu du clic), objets répartis compris
 - Demande de Klaatou : U, J et le menu du clic (1.15.112) marchent aussi dans une région en tuiles. Un objet pris sort de sa tuile vers un groupe « objets déplacés » (`TL.moved`) qui n'est jamais déchargé : il reste où on le pose pendant la visite, même quand sa tuile se décharge puis se recharge (la copie de la tuile rechargée est retirée à l'arrivée).
 - Objet réparti par glb2tiles (plus de `--whole-weight` ou `--whole-extent`) : chaque tuile a une copie du nœud de l'objet (même `extras.ref`, même transformation d'origine) avec ses seuls morceaux. À la prise, les copies des tuiles chargées sont réunies dans l'objet pris ; celles des tuiles chargées ensuite le rejoignent à leur arrivée, déjà à leur place dans l'objet déplacé. Tant qu'une tuile n'est pas chargée, l'objet est incomplet.

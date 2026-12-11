@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 11/12/2026: 1.15.114 - carried object (U) stable in third person
+- Report from Klaatou: in third person, the carried object flipped from right to left with the avatar's movements, so precise placement was impossible. Cause: the object was placed in the frame of the avatar's heading (`W.yaw`), but in third person the avatar turns towards its walking direction (walking follows the camera, `W.tyaw`): each arrow key changed the heading, hence where the object was.
+- Fix: in third person, when not driving, the reference heading of the carried object is the camera's (`W.tyaw`); the object keeps its place relative to the camera, and the arrows and camera rotation move it predictably. First person, free view and driving: unchanged (avatar heading, `W.yaw`).
+- `src/core.js`: `carryYaw()` added, used by `carryTake`, `carryTick`, `carryPlace` and `driveToggle`. `tests/prendre_objet.py`: new `troisieme` check (move back, side step, camera rotation: the object − avatar offset stays the same in the camera's frame).
+- Not tested: Windows, Edge, touch screen.
+
 ### 11/12/2026: 1.15.113 - tile mode: pick up, put down and drive an object (U, J and the click menu), split objects included
 - Request from Klaatou: U, J and the click menu (1.15.112) also work in a tiled region. A picked-up object leaves its tile for a "moved objects" group (`TL.moved`) that is never unloaded: it stays where it is put for the visit, even when its tile is unloaded and loaded again (the reloaded tile's copy is removed on arrival).
 - Object split by glb2tiles (over `--whole-weight` or `--whole-extent`): each tile holds a copy of the object's node (same `extras.ref`, same original transform) with only its own pieces. On pick-up, the copies from loaded tiles are gathered into the picked object; those from tiles loaded later join it on arrival, already at their place in the moved object. While a tile is not loaded, the object is incomplete.
