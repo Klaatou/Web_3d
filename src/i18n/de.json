@@ -1721,6 +1721,7 @@
  "py.oar2glb.convoar_0_image_s_recuperee_s": "[convoar] {0} Bild(er) aus dem vorherigen Versuch übernommen",
  "py.oar2glb.convoar_code_retour_0": "[convoar] Rückgabecode {0}",
  "py.oar2glb.correctif_0_mesh_es_rigge_s": "[Korrektur] {0} gerigged(e) Mesh(es) neu skaliert, {1} unsichtbare Prim(s) entfernt",
+ "py.oar2glb.mesh_vide": "[leeres Mesh] {0} leere(s) convoar-Mesh(es) entfernt (sonst ist das GLB nicht lesbar): {1}",
  "py.oar2glb.cote_d_un_patch_de_terrain": "Seitenlänge eines Geländeabschnitts (Patch) in Metern, 2 bis 255 (Standard {0})",
  "py.oar2glb.dans_la_boite_de_0_objet": "in der Box von {0} Objekt(en): {1}",
  "py.oar2glb.defaut_d_opensim_aucun_waterheight_dans": "OpenSim-Standard, kein WaterHeight in settings/",

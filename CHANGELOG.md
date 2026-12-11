@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 11/12/2026: 1.15.116 - `oar2glb.py`: convoar's empty meshes are removed (GLB unreadable by the page and by Blender)
+- Report from Klaatou: the Epic Citadel OAR (same failure with the copy from The Oar Shop and the one from Outworldz, through `oars2site.py` or `oar2glb.py`) gave a GLB that the page refused ("Erreur de chargement : Cannot read properties of undefined (reading 'length')") and that Blender could not read ("couldn't parse the gltf"), although the log ended with `[OK]`.
+- Cause, found in the attached GLB: mesh 609 has no `primitives` field (its `uniqueHash` is the SHA-256 hash of nothing): convoar writes it that way for an OAR mesh without geometry (19 "personnage fille nonne" / "nun" nodes). glTF requires at least one primitive per mesh; the three.js loader reads `primitives.length` and stops, Blender refuses the whole file. `oar2glb.py` did not check this case.
+- `tools/oar2glb.py`: `drop_empty_meshes` removes meshes without a primitive, removes `mesh`, `skin` and `weights` from the nodes that used them (their children stay, no node is removed) and renumbers the other meshes; called after reading convoar's glTF and just before writing the GLB; same class: `drop_empty_children` removes, before writing, the `children` lists left empty when the removal of invisible prims takes away the last child of a node (`EMPTY_ENTITY` error of the validator, nodes 25 and 1107 of the attached GLB); log line `[empty mesh] N empty convoar mesh(es) removed` with the object names; new text `py.oar2glb.mesh_vide` in fr, en, it, de, es.
+- New test `tests/mesh_vide.py` (fails on 1.15.115). The attached GLB, repaired by these two functions, is valid for the Khronos glTF validator (0 errors; before: 3) and loads in three.js here (not tried: Blender). **Convert again** the OARs whose GLB is refused this way.
+
 ### 11/12/2026: 1.15.115 - documents: click on an object, objects in tiles, carried object in third person
 - The documents did not yet describe batches 1.15.111 to 1.15.114; the manual still said "refused in a tiled region".
 - `MANUEL.md` / `MANUAL.md` § 7.70: bubble of the click on an object (name, size, Pick up and Drive within 6 m, Go closer, Put down, Get off, terrain never offered, "already held", no size limit through the bubble, 100 m with the keyboard), third person, tiled region (cutting with references), help (H), `menu_objet` and `tuiles_objet` tests; appendix "Additions 1.15.111 to 1.15.115".

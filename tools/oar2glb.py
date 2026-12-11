@@ -1113,6 +1113,46 @@ def load_gltf(path):
             sys.exit(_tr("py.oar2glb.erreur_gltf_invalide_0_ligne_1", e, e.lineno, line.strip()[:120]))
 
 
+def drop_empty_meshes(g):
+    # 1.15.116 : convoar ecrit parfois un mesh sans « primitives » (mesh vide de l'OAR, uniqueHash = SHA-256 du vide). glTF exige au moins
+    # une primitive : three.js (« reading 'length' ») et Blender (« couldn't parse ») refusent alors TOUT le fichier. On retire ces meshes,
+    # on enleve le mesh (et skin / weights) des noeuds qui s'en servaient (leurs enfants restent, aucun noeud n'est retire) et on renumerote.
+    meshes = g.get("meshes") or []
+    vides = {i for i, m in enumerate(meshes) if not m.get("primitives")}
+    if not vides:
+        return 0
+    neuf, k = {}, 0
+    for i in range(len(meshes)):
+        if i not in vides:
+            neuf[i] = k
+            k += 1
+    noms = set()
+    for n in g.get("nodes", []):
+        if "mesh" not in n:
+            continue
+        if n["mesh"] in vides:
+            noms.add(n.get("name") or "?")
+            for c in ("mesh", "skin", "weights"):
+                n.pop(c, None)
+        elif n["mesh"] in neuf:
+            n["mesh"] = neuf[n["mesh"]]
+    g["meshes"] = [m for i, m in enumerate(meshes) if i not in vides]
+    liste = sorted(noms)
+    print(_tr("py.oar2glb.mesh_vide", len(vides), ", ".join(liste[:8]) + (" ..." if len(liste) > 8 else "") if liste else "-"))
+    return len(vides)
+
+
+def drop_empty_children(g):
+    # 1.15.116 : glTF interdit une liste « children » vide ; remove_node (prims invisibles) et drop_far en laissaient une quand ils
+    # retiraient le dernier enfant d'un noeud (erreur EMPTY_ENTITY du validateur de Khronos). Passe finale, avant l'ecriture du GLB.
+    n = 0
+    for nd in g.get("nodes", []):
+        if "children" in nd and not nd["children"]:
+            del nd["children"]
+            n += 1
+    return n
+
+
 def check(g):
     tl = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
     errs = []
@@ -3004,6 +3044,7 @@ def main():
         sys.exit(_tr("py.oar2glb.erreur_aucun_gltf_produit_dans_0", outdir))
     g = load_gltf(gltfs[-1])
     check(g)
+    drop_empty_meshes(g)                     # 1.15.116 : meshes vides de convoar (glTF invalide sinon)
     if objs and any(not (0 <= o["pos"][0] <= 256 and 0 <= o["pos"][1] <= 256) for o in objs):
         fix_positions(g, objs)
     repair(g, outdir, scan, a.keep_invisible, a.reperes)
@@ -3021,6 +3062,8 @@ def main():
     if a.copyright.strip():      # 1.14.8 : mention de droits dans le GLB (champ asset.copyright de glTF)
         g.setdefault("asset", {})["copyright"] = a.copyright.strip()
     tex = (a.tex_size, a.tex_quality) if (a.tex_size or a.tex_quality is not None) else None
+    drop_empty_meshes(g)
+    drop_empty_children(g)                   # 1.15.116 : jamais de liste children vide (glTF invalide)
     size = pack_glb(g, outdir, out, tex)
     for ligne_tex in tex_tableau(TEX_TAILLES):
         print(ligne_tex)
