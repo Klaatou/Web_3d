@@ -597,6 +597,7 @@ function createViewer(container, cfg0, loader) {
   const MERGE_CELL = 16, MERGE_LAYER = 30;
   const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
   // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
+  const PICK = { node: null, terr: false, x: 0, z: 0 };   // 1.15.112 : menu du clic sur un objet
   const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0 };
   // 1.15.19 : conduite (touche J) : l'objet pris est « monte », l'avatar est a son centre (voir driveToggle)
   const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0, fly: false, vy: 0, upT: 0, flipRemain: 0 };
@@ -1741,7 +1742,16 @@ function createViewer(container, cfg0, loader) {
     if (!model) return null;
     camera.updateMatrixWorld(true);
     tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera);
-    for (const h of tpRay.intersectObject(model, true)) if (h.object.isMesh && h.object.visible) return describePick(h.object, h.point.toArray(), h.faceIndex);
+    PICK.node = null;
+    for (const h of tpRay.intersectObject(model, true)) if (h.object.isMesh && h.object.visible) {
+      const d = describePick(h.object, h.point.toArray(), h.faceIndex);
+      if (walking && !zoneEditor) {   // 1.15.112 : menu de l'objet clique (Prendre, Conduire, S'approcher), taille de l'objet entier
+        const part = mergedPart(h.object, h.faceIndex), src = part ? part.node : h.object, n = carryNodeOf(src);
+        PICK.node = n; PICK.terr = isTerrainObj(src, n); PICK.x = W.pos.x; PICK.z = W.pos.z;
+        d.carry = carryState(n, PICK.terr);
+      }
+      return d;
+    }
     return null;
   }
   function doPick(e, locked) {
@@ -4444,6 +4454,11 @@ function createViewer(container, cfg0, loader) {
     // 1.15.21 : visee tolerante : si le centre de l'ecran ne tombe sur rien (ou sur un objet trop grand, le sol ou un mur derriere), on cherche dans un petit cone autour
     if (!node || carryTooBig(node)) { let alt = null; for (const [vx, vy] of CARRY_CONE) { alt = carryAimAt(vx, vy, tokens, true); if (alt) break; } if (alt) node = alt; }
     if (!node) { if (onCarry) onCarry('none', ''); return false; }
+    return carryTake(node, true);
+  }
+  // 1.15.112 : prise d'un objet deja choisi (visee de U, ou menu du clic) ; limit : refus au-dela de CARRY_MAX (U seulement : le menu montre la taille avant)
+  function carryTake(node, limit) {
+    const tokens = parseIgnore(cfg.walkIgnore);
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
     const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
     if (OBJ_HELD.has(meshRefOf(model, node))) return fail('taken');
@@ -4451,7 +4466,7 @@ function createViewer(container, cfg0, loader) {
     carryBox.setFromObject(node);
     if (carryBox.isEmpty()) return fail('none');
     carryBox.getSize(carrySz);
-    if (Math.max(carrySz.x, carrySz.z) > CARRY_MAX) return fail('big');
+    if (limit && Math.max(carrySz.x, carrySz.z) > CARRY_MAX) return fail('big');
     carryBox.getCenter(carryC);
     node.getWorldPosition(carryP);
     CARRY.dx = carryP.x - carryC.x; CARRY.dz = carryP.z - carryC.z; CARRY.dyNode = carryP.y - carryBox.min.y;
@@ -4515,6 +4530,77 @@ function createViewer(container, cfg0, loader) {
       for (let i = 0; i < m; i += step) { driveV.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(o.matrixWorld); fn(driveV.x, driveV.y, driveV.z); seen++; }
     });
     return seen;
+  }
+  // 1.15.112 : menu du clic sur un objet. PICK = dernier objet clique en promenade (unite de U), position de l'avatar au clic (la bulle se ferme apres 1 m)
+  const pickBox = new THREE.Box3(), pickTmp = new THREE.Box3();
+  // boîte monde de l'objet entier, fusion faite ou non (la fusion garde la geometrie d'origine dans MERGE.orig)
+  function nodeBox(n, box) {
+    box.makeEmpty(); n.updateWorldMatrix(true, true);
+    let orig = null; if (MERGE.on) { orig = new Map(); for (const r of MERGE.orig) orig.set(r.o, r.geo); }
+    n.traverse(o => {
+      if (!o.isMesh) return;
+      const g = (orig && orig.get(o)) || o.geometry;
+      if (!g || !g.attributes || !g.attributes.position || !g.attributes.position.count) return;
+      if (!g.boundingBox) g.computeBoundingBox();
+      box.union(pickTmp.copy(g.boundingBox).applyMatrix4(o.matrixWorld));
+    });
+    return box;
+  }
+  // terrain (patches « Terrain i,j » d'oar2glb, extras.terrain, ou ancien noeud « Terrain » de convoar) : jamais propose a la prise
+  function isTerrainObj(o, top) {
+    for (let q = o; q; q = q.parent) {
+      const u = q.userData || {};
+      if (u.terrain || /^Terrain([ _]\d+,\d+)?$/.test(u.name || q.name || '')) return true;
+      if (q === top) break;
+    }
+    return false;
+  }
+  // etat du menu : ok (Prendre, Conduire), far (S'approcher), held (Poser, Conduire), driving (Descendre), busy, tiles, terrain, taken, none ; size = boîte de l'objet entier
+  function carryState(n, terr) {
+    if (!n || !model) return null;
+    const s = { state: 'none', size: null, dist: 0 };
+    nodeBox(n, pickBox);
+    if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; }
+    if (DRIVE.on) { s.state = CARRY.node === n ? 'driving' : 'busy'; return s; }
+    if (CARRY.node === n) { s.state = 'held'; return s; }
+    if (TL.on) { s.state = 'tiles'; return s; }
+    if (terr) { s.state = 'terrain'; return s; }
+    if (pickBox.isEmpty()) return s;
+    if (OBJ_HELD.has(meshRefOf(model, n))) { s.state = 'taken'; return s; }
+    s.dist = pickBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z));
+    s.state = s.dist <= CARRY_REACH ? 'ok' : 'far';
+    return s;
+  }
+  // S'approcher : au sol, 1,5 m devant le bord de la boîte de l'objet, du cote de l'avatar, tourne vers son centre ; l'arrivee (R) ne change pas
+  function carryNear(n) {
+    nodeBox(n, pickBox); if (pickBox.isEmpty()) return false;
+    pickBox.getCenter(carryC);
+    let dx = W.pos.x - carryC.x, dz = W.pos.z - carryC.z; const l = Math.hypot(dx, dz);
+    if (l < 1e-3) { dx = 0; dz = 1; } else { dx /= l; dz /= l; }
+    const hx = (pickBox.max.x - pickBox.min.x) / 2, hz = (pickBox.max.z - pickBox.min.z) / 2;
+    const t = Math.min(Math.abs(dx) > 1e-6 ? hx / Math.abs(dx) : Infinity, Math.abs(dz) > 1e-6 ? hz / Math.abs(dz) : Infinity) + 1.5;
+    const sp = W.spawn.clone();
+    const ok = teleportTo([carryC.x + dx * t, pickBox.min.y, carryC.z + dz * t], Math.atan2(dx, dz));
+    W.spawn.copy(sp);
+    return ok;
+  }
+  // action d'un bouton du menu (take, drive, drop, leave, near) sur l'objet clique ; rend le nouvel etat (pour redessiner la bulle) ou null
+  function pickAct(act) {
+    const n = PICK.node;
+    if (!walking || zoneEditor || !model || !n) return null;
+    const s = carryState(n, PICK.terr);
+    if (!s) return null;
+    if (act === 'leave') { if (s.state === 'driving') driveStop(); }
+    else if (act === 'drop') { if (s.state === 'held') carryDrop(false); }
+    else if (act === 'drive' && s.state === 'held') driveToggle();
+    else if ((act === 'take' || act === 'drive') && s.state === 'ok') { if (CARRY.node) carryDrop(false); if (carryTake(n, false) && act === 'drive') driveToggle(); }
+    else if (act === 'near' && s.state === 'far') carryNear(n);
+    PICK.x = W.pos.x; PICK.z = W.pos.z;
+    return carryState(n, PICK.terr);
+  }
+  function pickTick() {
+    if (!PICK.node) return;
+    if (!walking || Math.hypot(W.pos.x - PICK.x, W.pos.z - PICK.z) > 1) { PICK.node = null; if (onPick) onPick(null, 0, 0); }
   }
   function driveToggle() {
     if (!walking || zoneEditor || !model) return false;
@@ -4744,7 +4830,7 @@ function createViewer(container, cfg0, loader) {
     videoTick(performance.now());
     mediaTick(performance.now());
     modelTick(performance.now());
-    carryTick();
+    carryTick(); pickTick();
     lightTick(performance.now()); sweepTick(performance.now());
     if (seaMat && seaMat.uniforms) { seaMat.uniforms.uTime.value = clock.elapsedTime; dirty = true; }
     if (dirty || moved) {
@@ -4757,7 +4843,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },

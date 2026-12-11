@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 10/12/2026 : 1.15.112 - menu du clic sur un objet : Prendre, Conduire, S'approcher, taille de l'objet
+- En promenade, un clic sur un objet ouvre une bulle avec son nom, la taille de l'objet entier (longueur × largeur × hauteur) et des boutons : **Prendre (U)** et **Conduire (J)** à 6 m au plus, **S'approcher (N m)** au-delà (l'avatar arrive au sol à 1,5 m du bord de l'objet, tourné vers lui, et la bulle propose alors Prendre et Conduire), **Poser (U)** et **Conduire (J)** sur l'objet porté, **Descendre (J)** sur l'objet conduit. Les boutons agissent sur l'objet cliqué (même unité que U : le nœud placé sous l'enveloppe du modèle), sans viser le centre de l'écran.
+- Le menu existe même sans `--names` (la bulle ne montre alors que le nom, la taille et les boutons ; rien pour le sol) ; avec `--names`, l'élément et la matière restent affichés.
+- Pas de limite de taille au clic (la taille est montrée avant) ; le terrain (`Terrain i,j` d'oar2glb, `extras.terrain`, ancien nœud `Terrain`) n'est jamais proposé ; mode tuiles et objet tenu par un autre visiteur : message, pas de bouton. U au clavier garde la limite de 100 m (visée tolérante).
+- La bulle à boutons reste ouverte jusqu'à un clic ailleurs ou 1 m de marche ; les boutons ne prennent pas le focus (U, J et les flèches restent actifs). S'approcher ne change pas l'arrivée (R). Aide (H), groupe Objets : ligne du clic.
+- `src/core.js` : `carryTake(node, limit)` sorti de `carryToggle`, `driveToggle` inchangé, `PICK`, `nodeBox` (boîte de l'objet entier, fusion faite ou non), `isTerrainObj`, `carryState`, `carryNear`, `pickAct` (API `viewer.pickAct`), `pickTick` ; `pickNdc` ajoute `info.carry` en promenade. `src/template.html` : bulle `#nameTag` aussi sans `--names`, boutons `.pickActs`. Textes fr, en, it, de, es : `page.pick.size/take/drive/drop/leave/near/terrain`, `page.help.pick`. Test nouveau `tests/menu_objet.py`.
+- Non testé : Windows, Edge, écran tactile, mode tuiles, objet tenu par un autre visiteur.
+
 ### 10/12/2026 : 1.15.111 - test `modulaire` rouge : un commentaire de `core.js` contenait le nom de la région d'essai
 - CI #206 : `tests/modulaire.py` échouait sur « aucun nom de région écrit dans la coquille ». Le commentaire ajouté en 1.15.107 dans `src/core.js` (« la plus petite boite qui le contient ») contient `boite`, nom de la région d'essai du test, et il est recopié dans la coquille. Le mot devient « boîte ». Aucun changement de comportement.
 

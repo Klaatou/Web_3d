@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 10/12/2026: 1.15.112 - click menu on an object: Pick up, Drive, Go closer, object size
+- In walk mode, a click on an object opens a bubble with its name, the size of the whole object (length × width × height) and buttons: **Pick up (U)** and **Drive (J)** within 6 m, **Go closer (N m)** beyond (the avatar lands on the ground 1.5 m from the edge of the object, facing it, and the bubble then offers Pick up and Drive), **Put down (U)** and **Drive (J)** on the carried object, **Get off (J)** on the driven object. The buttons act on the clicked object (same unit as U: the node placed under the model wrapper), without aiming at the centre of the screen.
+- The menu exists even without `--names` (the bubble then shows only the name, the size and the buttons; nothing for the ground); with `--names`, the part and material are still shown.
+- No size limit on click (the size is shown first); the terrain (oar2glb `Terrain i,j`, `extras.terrain`, old `Terrain` node) is never offered; tile mode and an object held by another visitor: message, no button. U on the keyboard keeps the 100 m limit (tolerant aiming).
+- The bubble with buttons stays open until a click elsewhere or 1 m of walking; the buttons do not take the focus (U, J and the arrows stay active). Go closer does not change the arrival (R). Help (H), Objects group: click line.
+- `src/core.js`: `carryTake(node, limit)` taken out of `carryToggle`, `driveToggle` unchanged, `PICK`, `nodeBox` (box of the whole object, merged or not), `isTerrainObj`, `carryState`, `carryNear`, `pickAct` (API `viewer.pickAct`), `pickTick`; `pickNdc` adds `info.carry` in walk mode. `src/template.html`: `#nameTag` bubble also without `--names`, `.pickActs` buttons. Texts fr, en, it, de, es: `page.pick.size/take/drive/drop/leave/near/terrain`, `page.help.pick`. New test `tests/menu_objet.py`.
+- Not tested: Windows, Edge, touch screen, tile mode, object held by another visitor.
+
 ### 10/12/2026: 1.15.111 - `modulaire` test red: a `core.js` comment contained the name of the test region
 - CI #206: `tests/modulaire.py` failed on "no region name written in the shell". The comment added in 1.15.107 to `src/core.js` ("la plus petite boite qui le contient") contains `boite`, the name of the test region, and it is copied into the shell. The word becomes "boîte". No change in behaviour.
 
