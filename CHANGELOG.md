@@ -6,6 +6,17 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 11/12/2026: 1.15.113 - tile mode: pick up, put down and drive an object (U, J and the click menu), split objects included
+- Request from Klaatou: U, J and the click menu (1.15.112) also work in a tiled region. A picked-up object leaves its tile for a "moved objects" group (`TL.moved`) that is never unloaded: it stays where it is put for the visit, even when its tile is unloaded and loaded again (the reloaded tile's copy is removed on arrival).
+- Object split by glb2tiles (over `--whole-weight` or `--whole-extent`): each tile holds a copy of the object's node (same `extras.ref`, same original transform) with only its own pieces. On pick-up, the copies from loaded tiles are gathered into the picked object; those from tiles loaded later join it on arrival, already at their place in the moved object. While a tile is not loaded, the object is incomplete.
+- Collisions: the original tile's grid is rebuilt on pick-up (no ghost wall), a grid of the moved objects is rebuilt on each pick-up and put-down; the composite tile grid reads it everywhere. Materials and textures of a moved object are kept when its original tile is freed; lights and fullbright objects are kept too.
+- Presence: object reference = glb2tiles `extras.ref` (same rule as a single GLB); an object moved by another visitor also leaves its tile (grids not rebuilt, as with a single GLB).
+- Tiles without references (before v32, `--no-refs`): the menu says so (also without `--names`), U and J take nothing; the "not available in tile mode" message is gone (`page.carry.tiles` replaced by `page.carry.norefs`, 5 languages).
+- Driving, a tile ahead not ready yet: stop and "Loading the ground…" (before: stop without a message).
+- Limit: the overview (one geometry per tile) still shows an object of 3 m or more at its original place while its detailed tile is unloaded.
+- `src/core.js`: `TL.moved`, `TL.movedRefs`, `TL.mgrid`, `tilesAdopt`, `tileAbsorbMoved`, `movedAttach`, `mgridBuild`, `tileRegrid`, `refsKeep`, `refsAddTree`, `objRef`; `TG` reads `TL.mgrid`; `disposeTile` keeps the moved objects' materials and textures; `carryTake`, `carryDrop`, `carryState`, `objSend`, `objApply`, `driveStep`, `refreshCollision`, `closeTiles`, `loadTiles`, `tileStart`. `src/template.html`: `norefs` messages. New test `tests/tuiles_objet.py`; "not tested" notes of `prendre_objet`, `conduire_objet`, `menu_objet` updated.
+- Not tested: Windows, Edge, presence in tiles (another visitor), overview, light of a moved object. Documents behind: manual (U, J, click menu, tile mode).
+
 ### 10/12/2026: 1.15.112 - click menu on an object: Pick up, Drive, Go closer, object size
 - In walk mode, a click on an object opens a bubble with its name, the size of the whole object (length × width × height) and buttons: **Pick up (U)** and **Drive (J)** within 6 m, **Go closer (N m)** beyond (the avatar lands on the ground 1.5 m from the edge of the object, facing it, and the bubble then offers Pick up and Drive), **Put down (U)** and **Drive (J)** on the carried object, **Get off (J)** on the driven object. The buttons act on the clicked object (same unit as U: the node placed under the model wrapper), without aiming at the centre of the screen.
 - The menu exists even without `--names` (the bubble then shows only the name, the size and the buttons; nothing for the ground); with `--names`, the part and material are still shown.

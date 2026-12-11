@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""Test 1.15.113 : prendre, poser et conduire un objet dans une region en tuiles (vraie page, Chromium sans tete).
+
+Region synthetique (sol plat de 8 x 8 patches de 64 m, comme rejoindre_tuiles.py) decoupee par glb2tiles.py avec references (v32) ; objets :
+une caisse (1 x 3 x 1 m), une auto (2 x 1 x 4 m) et « grand » : deux ailes de 2 m a 400 m l'une de l'autre, reparti par glb2tiles (--whole-extent 50).
+Verifie :
+ - menu du clic en tuiles : Prendre et Conduire proposes ; Prendre : caisse en main, sortie de sa tuile ;
+ - plus de mur fantome a l'ancienne place de la caisse ; la caisse posee est un obstacle a sa nouvelle place ;
+ - tuile de la caisse dechargee puis rechargee : une seule caisse, a sa nouvelle place ;
+ - objet reparti : Prendre l'aile proche, poser 10 m plus loin ; la tuile de l'autre aile se charge ensuite : l'aile arrive deplacee de 10 m, une seule copie ;
+ - Conduire en tuiles depuis le menu, avancer, Descendre ;
+ - tuiles sans references (--no-refs) : bulle « sans references », pas de bouton, U ne prend rien ;
+ - aucune erreur JavaScript.
+
+Non teste : presence (autre visiteur), vue d'ensemble, lumieres d'un objet deplace, Windows, Edge.
+Prerequis : pip install playwright ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/tuiles_objet.py
+"""
+import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
+import asyncio, json, math, os, pathlib, socket, struct, subprocess, sys, tempfile, time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DIST = ROOT / "dist"
+tmp = pathlib.Path(tempfile.mkdtemp(prefix="glb2html_tuiles_objet_"))
+vend = ["--vendor", os.environ["THREE_DIR"]] if os.environ.get("THREE_DIR") else []
+bad = 0
+
+
+def rapport(ok, nom, detail=""):
+    global bad
+    bad += not ok
+    print(("[OK]    " if ok else "[ECHEC] ") + nom + ("" if ok else "  " + str(detail)))
+
+
+FMT = {5123: "H", 5125: "I", 5126: "f"}
+
+
+class B:
+    def __init__(self):
+        self.bin = bytearray()
+        self.j = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "accessors": [], "bufferViews": []}
+
+    def vue(self, data, target=None):
+        while len(self.bin) % 4:
+            self.bin.append(0)
+        v = {"buffer": 0, "byteOffset": len(self.bin), "byteLength": len(data)}
+        if target:
+            v["target"] = target
+        self.bin += data
+        self.j["bufferViews"].append(v)
+        return len(self.j["bufferViews"]) - 1
+
+    def acc(self, v, comp, count, typ, mn=None, mx=None):
+        a = {"bufferView": v, "componentType": comp, "count": count, "type": typ}
+        if mn is not None:
+            a["min"], a["max"] = mn, mx
+        self.j["accessors"].append(a)
+        return len(self.j["accessors"]) - 1
+
+    def mesh(self, verts, idx, mat=None, uv=False):
+        d = b"".join(struct.pack("<3f", *v) for v in verts)
+        pos = self.acc(self.vue(d, 34962), 5126, len(verts), "VEC3", [min(v[k] for v in verts) for k in range(3)], [max(v[k] for v in verts) for k in range(3)])
+        nor = self.acc(self.vue(struct.pack("<3f", 0, 1, 0) * len(verts), 34962), 5126, len(verts), "VEC3")
+        ix = self.acc(self.vue(struct.pack("<%dH" % len(idx), *idx), 34963), 5123, len(idx), "SCALAR")
+        at = {"POSITION": pos, "NORMAL": nor}
+        if uv:
+            at["TEXCOORD_0"] = self.acc(self.vue(b"".join(struct.pack("<2f", (i % 2), (i // 2) % 2) for i in range(len(verts))), 34962), 5126, len(verts), "VEC2")
+        pr = {"attributes": at, "indices": ix}
+        if mat is not None:
+            pr["material"] = mat
+        self.j["meshes"].append({"primitives": [pr]})
+        return len(self.j["meshes"]) - 1
+
+    def noeud(self, nom, mesh, extras=None):
+        n = {"name": nom, "mesh": mesh}
+        if extras:
+            n["extras"] = extras
+        self.j["nodes"].append(n)
+        self.j["scenes"][0]["nodes"].append(len(self.j["nodes"]) - 1)
+
+    def ecrire(self, chemin):
+        j = dict(self.j)
+        j["buffers"] = [{"byteLength": len(self.bin) + (-len(self.bin) % 4)}]
+        jb = json.dumps(j).encode()
+        jb += b" " * (-len(jb) % 4)
+        bn = bytes(self.bin) + bytes(-len(self.bin) % 4)
+        with open(chemin, "wb") as f:
+            f.write(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(jb) + 8 + len(bn)))
+            f.write(struct.pack("<II", len(jb), 0x4E4F534A) + jb + struct.pack("<II", len(bn), 0x004E4942) + bn)
+
+
+    def parent(self, nom, enfants, tr):
+        self.j["nodes"].append({"name": nom, "translation": list(tr), "children": enfants})
+        self.j["scenes"][0]["nodes"].append(len(self.j["nodes"]) - 1)
+
+    def enfant(self, nom, mesh, tr):
+        self.j["nodes"].append({"name": nom, "mesh": mesh, "translation": list(tr)})
+        return len(self.j["nodes"]) - 1
+
+
+X0, Z0, P, NP, NQ = 100.0, -300.0, 64.0, 8, 8
+CAISSE, AUTO, GRAND = (134.0, 13.5, -100.0), (130.0, 12.5, -86.0), (126.0, 12.0, -112.0)
+
+
+def boite(hx, hy, hz, c=(0, 0, 0)):
+    v = [(c[0] + sx * hx, c[1] + sy * hy, c[2] + sz * hz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    idx = []
+    for a, b2, c2, d in f:
+        idx += [a, b2, c2, a, c2, d]
+    return v, idx
+
+
+def fabriquer_glb(chemin):
+    b = B()
+    for i in range(NP):
+        for j in range(NP):
+            v, idx = [], []
+            for q in range(NQ + 1):
+                for p in range(NQ + 1):
+                    v.append((X0 + P * i + P * p / NQ, 12.0, Z0 + P * j + P * q / NQ))
+            for q in range(NQ):
+                for p in range(NQ):
+                    a = q * (NQ + 1) + p
+                    idx += [a, a + 1, a + NQ + 1, a + 1, a + NQ + 2, a + NQ + 1]
+            b.noeud(f"Terrain {i},{j}", b.mesh(v, idx), {"terrain": True})
+    b.noeud("caisse", b.mesh(*boite(0.5, 1.5, 0.5, CAISSE)))
+    b.noeud("auto", b.mesh(*boite(1.0, 0.5, 2.0, AUTO)))
+    ea = b.enfant("aile_a", b.mesh(*boite(1, 1, 1)), (0, 1, 0))
+    eb = b.enfant("aile_b", b.mesh(*boite(1, 1, 1)), (400, 1, 0))
+    b.parent("grand", [ea, eb], GRAND)
+    b.ecrire(chemin)
+
+
+def run(script, *a, cwd=None):
+    r = subprocess.run([sys.executable, str(script), *map(str, a)], capture_output=True, text=True, cwd=cwd or tmp)
+    if r.returncode:
+        sys.exit(f"[ECHEC] {script.name} {' '.join(map(str, a))}\n{r.stdout}{r.stderr}")
+    return r
+
+
+def serveur(dossier):
+    with socket.socket() as so:
+        so.bind(("127.0.0.1", 0))
+        port = so.getsockname()[1]
+    proc = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=dossier, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(50):
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+            return proc, port
+        except OSError:
+            time.sleep(0.1)
+    proc.kill()
+    sys.exit("[ECHEC] http.server ne demarre pas")
+
+
+def region(nom, refs):
+    src = tmp / nom
+    src.mkdir()
+    fabriquer_glb(src / "Tuilee.glb")
+    run(DIST / "glb2tiles.py", src / "Tuilee.glb", "--forcer", "--budget-tri", "700", "--min", "64", "--whole-extent", "50", "--nopause", *([] if refs else ["--sans-references"]))
+    site = src / "site"
+    site.mkdir()
+    (site / "Tuilee.zones.json").write_text(json.dumps([{"id": "default", "type": "spawn", "x": 130, "y": 12, "z": -100, "yaw": -math.pi / 2}]), encoding="utf-8")
+    run(DIST / "glb2html.py", "-o", site / "Tuilee.html", "--shared-shell", "--tiles", src / "Tuilee.tiles.json", "--rotate", "0", "--tile-radius", "100", "--tile-margin", "30",
+        "--zones", site / "Tuilee.zones.json", *vend)
+    return site
+
+
+ECRAN = """(p => { const v = window.__viewer; v.camera.updateMatrixWorld(true); const q = v.camera.position.clone().set(p[0], p[1], p[2]).project(v.camera);
+  const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left + (q.x + 1) / 2 * r.width, r.top + (1 - q.y) / 2 * r.height]; })"""
+BULLE = """(() => { const t = document.getElementById('nameTag'); return { vis: !t.hidden, txt: t.textContent, acts: [...t.querySelectorAll('button[data-act]')].map(b => b.dataset.act) }; })()"""
+POS = """(n => { const a = []; window.__viewer.scene.traverse(o => { if (o.name === n) { o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; let m = false; for (let p = o; p; p = p.parent) if (p.name === 'moved') m = true; a.push([e[12], e[13], e[14], m]); } }); return a; })"""
+
+
+async def pos(pg, nom):
+    return await pg.evaluate(f"{POS}('{nom}')")
+
+
+async def aller(pg, x, z, yaw=-math.pi / 2):
+    await pg.evaluate(f"window.__viewer.teleportTo([{x}, 12, {z}], {yaw})")
+    await pg.wait_for_function(f"(() => {{ const w = window.__viewer.getWalk().pos; return Math.hypot(w[0] - {x}, w[2] - {z}) < 1 && Math.abs(w[1] - 12) < 0.3; }})()", timeout=60000)
+    await pg.wait_for_function("window.__viewer.tilesState().loading === 0", timeout=60000)
+    await pg.wait_for_timeout(400)
+
+
+async def cliquer(pg, p):
+    x, y = await pg.evaluate(ECRAN, list(p))
+    await pg.mouse.move(x, y); await pg.mouse.click(x, y)
+    await pg.wait_for_timeout(450)
+    return await pg.evaluate(BULLE)
+
+
+async def bouton(pg, act):
+    try:
+        await pg.click(f"#nameTag button[data-act='{act}']", timeout=3000)
+    except Exception:
+        rapport(False, f"bouton {act} absent")
+    await pg.wait_for_timeout(500)
+
+
+async def marcher(pg, ms, touche="ArrowUp"):
+    await pg.keyboard.down(touche); await pg.wait_for_timeout(ms); await pg.keyboard.up(touche); await pg.wait_for_timeout(300)
+    return (await pg.evaluate("window.__viewer.getWalk()"))["pos"]
+
+
+async def ouvrir(br, site, errs):
+    proc, port = serveur(site)
+    ctx = await br.new_context(locale="fr-FR", viewport={"width": 900, "height": 600})
+    pg = await ctx.new_page()
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    await pg.goto(f"http://127.0.0.1:{port}/index.html?region=Tuilee#spawn=default")
+    await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
+    await pg.wait_for_function("window.__viewer.walking", timeout=30000)
+    await pg.wait_for_function("window.__viewer.tilesState().loading === 0", timeout=60000)
+    return pg, proc
+
+
+async def avec_refs(br, site, errs):
+    pg, proc = await ouvrir(br, site, errs)
+    try:
+        # 1. caisse : prise depuis le menu, deplacee de 6 m vers +z, posee
+        await aller(pg, 130, -100)
+        b = await cliquer(pg, CAISSE)
+        rapport(b["acts"] == ["take", "drive"], "tuiles : menu de la caisse, Prendre et Conduire", b)
+        await bouton(pg, "take")
+        rapport(await pg.evaluate("window.__viewer.carrying") == "caisse", "tuiles : caisse en main")
+        rapport([p[3] for p in await pos(pg, "caisse")] == [True], "la caisse est sortie de sa tuile (objets deplaces)", await pos(pg, "caisse"))
+        await aller(pg, 130, -94)
+        await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(500)
+        c = await pos(pg, "caisse")
+        rapport(await pg.evaluate("window.__viewer.carrying") is None and len(c) == 1 and abs(c[0][2] - 6) < 0.3, "caisse posee 6 m plus loin (noeud deplace de 6 m)", c)
+        # 2. plus de mur fantome ; la caisse posee arrete l'avatar
+        await aller(pg, 131.5, -100)
+        p = await marcher(pg, 1500)
+        rapport(p[0] > 136, "plus de mur fantome a l'ancienne place de la caisse", p)
+        await aller(pg, 131.5, -94)
+        p = await marcher(pg, 1500)
+        rapport(p[0] < 133.8, "la caisse posee arrete l'avatar", p)
+        # 3. tuile de la caisse dechargee puis rechargee
+        await aller(pg, 560, 150)
+        st = await pg.evaluate("window.__viewer.tilesState()")
+        rapport(st["loaded"] < st["total"] and len(await pos(pg, "caisse")) == 1, "loin : tuiles de depart dechargees, la caisse deplacee reste", (st["loaded"], st["total"], await pos(pg, "caisse")))
+        await aller(pg, 130, -100)
+        c = await pos(pg, "caisse")
+        rapport(len(c) == 1 and c[0][3] and abs(c[0][2] - 6) < 0.3, "retour : une seule caisse, a sa nouvelle place (copie de la tuile rechargee retiree)", c)
+        # 4. objet reparti : l'aile proche se prend, l'autre aile arrive deplacee
+        a0 = await pos(pg, "aile_a"); b0 = await pos(pg, "aile_b")
+        rapport(len(a0) == 1 and not b0, "« grand » reparti : aile proche chargee, aile lointaine absente", (a0, b0))
+        await aller(pg, 122, -111, 0)
+        await pg.evaluate("window.__viewer.teleportTo([126, 12, -108], 0)"); await pg.wait_for_timeout(600)   # face a l'aile (-z)
+        b = await cliquer(pg, [GRAND[0], GRAND[1] + 1, GRAND[2]])
+        rapport(b["acts"] == ["take", "drive"], "menu de l'aile proche : Prendre", b)
+        await bouton(pg, "take")
+        rapport(await pg.evaluate("window.__viewer.carrying") == "grand", "objet reparti pris (« grand »)")
+        await pg.evaluate("window.__viewer.teleportTo([126, 12, -98], 0)"); await pg.wait_for_timeout(800)
+        await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(500)
+        a1 = await pos(pg, "aile_a")
+        dz = a1[0][2] - a0[0][2] if a1 and a0 else None
+        rapport(dz is not None and abs(dz - 10) < 0.3, "objet reparti pose 10 m plus loin", (a0, a1))
+        await aller(pg, GRAND[0] + 400, GRAND[2] + 20)
+        b1 = await pos(pg, "aile_b")
+        rapport(len(b1) == 1 and b1[0][3] and abs(b1[0][0] - (GRAND[0] + 400)) < 0.3 and abs(b1[0][2] - (GRAND[2] + 10)) < 0.3,
+                "aile lointaine chargee ensuite : deplacee de 10 m avec l'objet, une seule copie", b1)
+        # 5. conduire en tuiles
+        await aller(pg, 130, -80, 0)
+        b = await cliquer(pg, AUTO)
+        rapport(b["acts"] == ["take", "drive"], "menu de l'auto : Conduire", b)
+        await bouton(pg, "drive")
+        ok = True
+        try:
+            await pg.wait_for_function("window.__viewer.driving === true", timeout=5000)
+        except Exception:
+            ok = False
+        rapport(ok, "Conduire en tuiles")
+        a = await pos(pg, "auto")
+        await marcher(pg, 1500)
+        a2 = await pos(pg, "auto")
+        rapport(a and a2 and math.hypot(a2[0][0] - a[0][0], a2[0][2] - a[0][2]) > 1, "l'auto avance", (a, a2))
+        await pg.keyboard.press("KeyJ"); await pg.wait_for_timeout(500)
+        rapport(await pg.evaluate("window.__viewer.driving === false && window.__viewer.carrying === null"), "J : descendre")
+    finally:
+        await pg.close(); proc.terminate()
+
+
+async def sans_refs(br, site, errs):
+    pg, proc = await ouvrir(br, site, errs)
+    try:
+        await aller(pg, 130, -100)
+        b = await cliquer(pg, CAISSE)
+        rapport(b["vis"] and not b["acts"] and "références" in b["txt"], "tuiles sans references : bulle sans bouton, message", b)
+        await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(400)
+        rapport(await pg.evaluate("window.__viewer.carrying") is None, "tuiles sans references : U ne prend rien")
+    finally:
+        await pg.close(); proc.terminate()
+
+
+async def main():
+    from playwright.async_api import async_playwright
+    s1 = region("avec", True)
+    s2 = region("sans", False)
+    errs = []
+    async with async_playwright() as p:
+        kw = dict(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+        if os.environ.get("CHROMIUM"):
+            kw["executable_path"] = os.environ["CHROMIUM"]
+        br = await p.chromium.launch(**kw)
+        try:
+            await avec_refs(br, s1, errs)
+            await sans_refs(br, s2, errs)
+        finally:
+            await br.close()
+    rapport(not errs, "aucune erreur de page", errs)
+
+
+asyncio.run(main())
+print("\nRÉSULTAT : " + ("tout est passé" if not bad else f"{bad} échec(s)"))
+sys.exit(1 if bad else 0)

@@ -20,7 +20,7 @@ Verifie, en page exportee (GLB unique), avec et sans fusion (--merge-static) :
  - (1.15.23) camion dont les pieces partagent un seul tableau de sommets (comme convoar) : boites justes, avatar au centre reel, camera a 7 m,
    vue avant au nez reel et reglable a la molette, descente a 1,8 m.
  - (1.15.28) vol en J : Page Haut maintenu fait decoller et monter (nez en haut), Page Bas fait descendre et se poser, nez droit ;
-Non teste : mode tuiles (J repond « pas disponible »), Windows, Edge, pente reelle.
+Non teste ici : mode tuiles (tests/tuiles_objet.py), Windows, Edge, pente reelle.
 Prerequis : pip install playwright pillow ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/conduire_objet.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"

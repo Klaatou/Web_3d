@@ -15,7 +15,7 @@ Verifie, en page exportee sans --names (bulle du menu seulement), avec --merge-s
  - avec --names : la bulle garde la matiere et l'element, et a les boutons ;
  - les boutons ne prennent pas le focus (U marche juste apres) ; aucune erreur JavaScript.
 
-Non teste : mode tuiles (etat « tuiles », pas de bouton), objet tenu par un autre visiteur, ecran tactile, Windows, Edge.
+Non teste ici : mode tuiles (tests/tuiles_objet.py), objet tenu par un autre visiteur, ecran tactile, Windows, Edge.
 Prerequis : pip install playwright ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/menu_objet.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"

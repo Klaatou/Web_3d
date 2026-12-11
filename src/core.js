@@ -770,7 +770,8 @@ function createViewer(container, cfg0, loader) {
   // modèle d'origine (aucun recentrage) ; la rotation de la région est appliquée à la racine des tuiles. Une grille de collision par tuile.
   // Zones liées à un élément (champ mesh) : ignorées (la référence nom#index se calcule sur tout le modèle).
   const TL = { on: !!cfg.tiles, src: null, refs: false, refsKnown: false, refIndex: new Map(), linkDirty: false, linkSig: '', root: null, tiles: [], extent: null, inflight: 0, gridQ: [], pending: null, forced: null, forcedUntil: 0,
-    waitT: -1e9, waitAt: null, waitSince: 0, anchor: null, log: [], lastUpd: 0, infoKey: '', onInfo: null, onError: null, lastError: '', radius: 150, margin: 60, maxBytes: 200 * 1048576, maxTri: 8e6, conc: 4 };
+    waitT: -1e9, waitAt: null, waitSince: 0, anchor: null, log: [], lastUpd: 0, infoKey: '', onInfo: null, onError: null, lastError: '', radius: 150, margin: 60, maxBytes: 200 * 1048576, maxTri: 8e6, conc: 4,
+    moved: null, movedRefs: new Map(), mgrid: null };   // 1.15.113 : objets pris ou deplaces (groupe jamais decharge), par reference, et leur grille de collision
   // v33 : budget de temps (ms par image) de la construction des grilles de collision : normal, et généreux pour la tuile que l'avatar (ou l'arrivée demandée) attend
   const GRID_MS = 6, GRID_MS_PRIO = 40;
   // vue d'ensemble (X.overview.glb, champ « overview » de X.tiles.json) : un nœud par fichier de tuile, masqué dès que la tuile détaillée est affichée
@@ -822,6 +823,8 @@ function createViewer(container, cfg0, loader) {
     for (const t of TL.tiles) { if (t.ac) { try { t.ac.abort(); } catch (e) {} t.ac = null; } }
     if (TL.root) { for (const t of TL.tiles) if (t.grp) tileUnload(t); scene.remove(TL.root); if (model === TL.root) model = null; }
     if (OV.root) { scene.remove(OV.root); disposeObject(OV.root); }
+    if (TL.moved) disposeObject(TL.moved);   // 1.15.113
+    TL.moved = null; TL.movedRefs.clear(); TL.mgrid = null;
     OV.root = null; OV.bytes = OV.tri = OV.cells = 0; OV.state = 'none';
     oarOvBuild();   // 1.15.107 : points lumineux de la vue d'ensemble retires
     TL.tiles = []; TL.root = null; TL.gridQ = []; TL.pending = null; TL.forced = null; TL.anchor = null; TL.waitAt = null; TL.refIndex.clear(); TL.refs = false; TL.refsKnown = false; TL.linkSig = ''; TL.src = null;
@@ -835,9 +838,9 @@ function createViewer(container, cfg0, loader) {
   // grille composite : sol et murs des seules tuiles prêtes ; pending(x,z) = une tuile dont la boîte contient ce point n'est pas encore prête
   const TG = {
     tiled: true,
-    get count() { let n = 0; for (const t of TL.tiles) if (t.state === 'ready' && t.grid) n += t.grid.count; return n; },
+    get count() { let n = TL.mgrid ? TL.mgrid.count : 0; for (const t of TL.tiles) if (t.state === 'ready' && t.grid) n += t.grid.count; return n; },
     ground(x, z, y0) {
-      let best = null;
+      let best = TL.mgrid ? TL.mgrid.ground(x, z, y0) : null;   // 1.15.113 : objets deplaces, partout
       for (const t of TL.tiles) {
         if (t.state !== 'ready' || !t.grid || !inTile(t, x, z, TILE_M)) continue;
         const g = t.grid.ground(x, z, y0);
@@ -847,7 +850,7 @@ function createViewer(container, cfg0, loader) {
     },
     wall(x, y, z, dx, dz, dist) {
       const ex = x + dx * dist, ez = z + dz * dist, x0 = Math.min(x, ex) - TILE_M, x1 = Math.max(x, ex) + TILE_M, z0 = Math.min(z, ez) - TILE_M, z1 = Math.max(z, ez) + TILE_M;
-      let best = null;
+      let best = TL.mgrid ? TL.mgrid.wall(x, y, z, dx, dz, dist) : null;   // 1.15.113
       for (const t of TL.tiles) {
         if (t.state !== 'ready' || !t.grid || t.box[0] > x1 || t.box[2] < x0 || t.box[1] > z1 || t.box[3] < z0) continue;
         const h = t.grid.wall(x, y, z, dx, dz, dist);
@@ -858,13 +861,83 @@ function createViewer(container, cfg0, loader) {
     pending(x, z) { for (const t of TL.tiles) if (t.state !== 'ready' && inTile(t, x, z, TILE_M)) return true; return false; }
   };
   function disposeTile(grp) {
+    // 1.15.113 : les matieres et textures encore utilisees par un objet sorti de la tuile (objets deplaces) restent : une image fermee ne se recharge pas
+    const keep = new Set();
+    if (TL.moved) TL.moved.traverse(o => { if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m) { keep.add(m); for (const k in m) { const v = m[k]; if (v && v.isTexture) keep.add(v); } } });
     const texs = new Set();
     grp.traverse(o => {
       if (o.skeleton) o.skeleton.dispose();
-      if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m) for (const k in m) { const v = m[k]; if (v && v.isTexture) texs.add(v); }
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m && !keep.has(m)) { for (const k in m) { const v = m[k]; if (v && v.isTexture && !keep.has(v)) texs.add(v); } m.dispose(); }
     });
-    disposeObject(grp);
-    for (const t of texs) { const im = t.image; if (im && typeof im.close === 'function') { try { im.close(); } catch (e) {} } }   // libère aussi la mémoire CPU des images décodées
+    for (const t of texs) { t.dispose(); const im = t.image; if (im && typeof im.close === 'function') { try { im.close(); } catch (e) {} } }   // libère aussi la mémoire CPU des images décodées
+  }
+  // ---- 1.15.113 : objets pris en mode tuiles. Un objet pris sort de sa tuile vers TL.moved (groupe jamais decharge, meme repere que les tuiles) : il reste ou on le
+  // pose pendant la visite. Objet reparti par glb2tiles (plus de --whole-weight ou --whole-extent) : chaque tuile a une copie du noeud de l'objet (meme reference
+  // extras.ref, meme transformation d'origine) avec ses seuls morceaux ; les copies chargees sont rattachees a la premiere (transformation remise a l'identite :
+  // chaque morceau garde sa place dans l'objet), celles des tuiles chargees ensuite aussi (tileAbsorbMoved). Tuile rechargee : sa copie deja rattachee est retiree.
+  const tileOfTop = o => o && o.parent ? TL.tiles.find(t => t.grp === o.parent) || null : null;
+  function refsAddTree(o) { o.traverse(q => { const r = q.userData && q.userData.ref; if (typeof r !== 'string') return; let l = TL.refIndex.get(r); if (!l) TL.refIndex.set(r, l = []); if (!l.includes(q)) l.push(q); }); TL.linkDirty = true; }
+  function refsKeep(t, o) {   // l'objet quitte la tuile : ses references restent dans l'index quand la tuile est dechargee
+    if (!t || !t.refObjs) return;
+    const s = new Set(); o.traverse(q => s.add(q));
+    t.refObjs = t.refObjs.filter(q => !s.has(q));
+  }
+  function movedAttach(prim, c, t) {
+    c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); c.updateMatrix();
+    prim.add(c); c.updateMatrixWorld(true);
+    prim.userData.movedTiles.add(t.file);
+  }
+  function mgridBuild() {
+    if (!TL.moved) return;
+    const h = CARRY.node; if (h) h.visible = false;   // l'objet porte ou conduit n'est pas un obstacle pour lui-meme
+    TL.moved.updateMatrixWorld(true);
+    TL.mgrid = TL.moved.children.length ? buildCollisionGrid(TL.moved, 3, parseIgnore(cfg.walkIgnore)) : null;
+    if (h) h.visible = true;
+    landKey = ''; dirty = true;
+  }
+  function tileRegrid(t) {   // l'objet est sorti de la tuile : sa grille est refaite (sinon un mur fantome reste a l'ancienne place)
+    if (!t || !t.grp) return;
+    const gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore));
+    if (t.state === 'building') { t.gen = gen; return; }   // grille en cours : reprise sur le contenu actuel
+    if (t.state !== 'ready') return;
+    let r; do r = gen.next(); while (!r.done);
+    t.grid = r.value; landKey = ''; dirty = true;
+  }
+  // objet de premier niveau d'une tuile -> objet deplace (toutes les copies chargees reunies) ; regrid : grilles des tuiles touchees refaites
+  function tilesAdopt(ref, n, regrid) {
+    const have = TL.movedRefs.get(ref);
+    if (have) return have;
+    const t0 = tileOfTop(n);
+    if (!t0 || !TL.moved) return null;
+    if (!TL.moved.parent) TL.root.add(TL.moved);
+    const touched = new Set([t0]);
+    refsKeep(t0, n);
+    TL.moved.add(n); n.updateMatrixWorld(true);   // tuile et groupe des objets deplaces : meme repere (identite sous TL.root)
+    n.userData.movedTiles = new Set([t0.file]);
+    for (const c of (TL.refIndex.get(ref) || []).slice()) {
+      const t = c === n ? null : tileOfTop(c);
+      if (!t || n.userData.movedTiles.has(t.file)) continue;
+      refsKeep(t, c); movedAttach(n, c, t); touched.add(t);
+    }
+    TL.movedRefs.set(ref, n);
+    const mats = new Set(); n.traverse(o => { if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m) mats.add(m); });
+    for (const a of [oarGlow, oarBrightM]) for (const e of a) if (e.t && mats.has(e.m)) e.t = null;   // lumiere et objet fullbright : gardes quand la tuile part
+    if (regrid) for (const t of touched) tileRegrid(t);
+    dirty = true;
+    return n;
+  }
+  // tuile qui arrive : copie d'un objet deplace deja rattachee (tuile rechargee) retiree ; morceau encore absent rattache. Rend true si un morceau a ete rattache.
+  function tileAbsorbMoved(t, grp) {
+    if (!TL.movedRefs.size) return false;
+    let added = false;
+    for (const c of grp.children.slice()) {
+      const r = c.userData && c.userData.ref, prim = typeof r === 'string' ? TL.movedRefs.get(r) : null;
+      if (!prim) continue;
+      if (prim.userData.movedTiles.has(t.file)) { grp.remove(c); continue; }
+      movedAttach(prim, c, t); refsAddTree(c); added = true;
+    }
+    return added;
   }
   // tuiles qui contiennent le point (x, z) ; à défaut la plus proche dans le rayon de chargement
   function tilesAt(x, z) {
@@ -951,8 +1024,10 @@ function createViewer(container, cfg0, loader) {
       fixMaterials(grp, true); fixSharedBounds(grp);
       TL.root.add(grp); grp.updateMatrixWorld(true);
       grp.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+      const adopted = tileAbsorbMoved(t, grp);   // 1.15.113 : copie d'un objet deplace retiree, morceau d'un objet reparti rattache a lui
       t.grp = grp; t.state = 'building';
       refsAdd(t);
+      if (adopted) mgridBuild();
       oarTileBind(t);   // 1.15.105 : objets lumineux de NOM.lights.json dans cette tuile
       ovSync(t);   // même bloc synchrone que l'ajout du groupe : jamais d'image avec les deux, ni avec aucun des deux
       t.gen = collisionGridSteps(grp, 3, parseIgnore(cfg.walkIgnore));   // construite par tranches (tilesTick)
@@ -1116,6 +1191,7 @@ function createViewer(container, cfg0, loader) {
       TL.tiles.push({ file: d.file, path: dir + d.file, bytes: Math.max(0, Number(d.bytes) || 0), tri: Math.max(0, Number(d.triangles) || 0),
         box: [b.min.x, b.min.z, b.max.x, b.max.z], ymin: b.min.y, ymax: b.max.y, state: 'idle', d: 0, fails: 0, retryAt: 0, ac: null, grp: null, grid: null, gen: null });
     }
+    TL.moved = new THREE.Group(); TL.moved.name = 'moved'; TL.moved.userData.wrapper = true; TL.movedRefs.clear(); TL.mgrid = null;   // 1.15.113 : ajoute sous root au premier objet pris (tilesAdopt), meme repere que les tuiles
     TL.root = root; model = root; TL.extent = ext; scene.add(root); TL.log = []; TL.anchor = null;
     if (!TL.refs) {   // tuiles sans références d'objets : les zones liées déjà posées sont retirées (avertissement), les libres restent
       const bad = zones.filter(z => z.mesh && z.type !== 'spawn');
@@ -1168,7 +1244,7 @@ function createViewer(container, cfg0, loader) {
     const names = t => TL.tiles.filter(q => t.includes(q.state)).map(q => q.file);
     return Object.assign(tilesStatus(), { on: TL.on, radius: TL.radius, margin: TL.margin, maxBytes: TL.maxBytes, maxTri: TL.maxTri, conc: TL.conc,
       overview: { state: OV.state, bytes: OV.bytes, tri: OV.tri, cells: OV.cells, visible: OV.root ? OV.root.children.filter(c => c.visible).map(c => c.name) : [], hidden: OV.root ? OV.root.children.filter(c => !c.visible).map(c => c.name) : [] },
-      ready: names(['ready']), loadingFiles: names(['loading', 'building']), failedFiles: names(['failed']), groups: TL.root ? TL.root.children.map(c => c.name) : [], inflight: TL.inflight, gridQueue: TL.gridQ.length,
+      ready: names(['ready']), loadingFiles: names(['loading', 'building']), failedFiles: names(['failed']), groups: TL.root ? TL.root.children.filter(c => c !== TL.moved).map(c => c.name) : [], moved: TL.movedRefs.size, inflight: TL.inflight, gridQueue: TL.gridQ.length,
       anchor: TL.anchor ? { x: TL.anchor.x, z: TL.anchor.z, files: TL.anchor.tiles.map(t => t.file) } : null, log: TL.log.slice() });
   }
 
@@ -2715,13 +2791,14 @@ function createViewer(container, cfg0, loader) {
   // 1.15.31 : presence objets : envoi de l'objet porte, reception d'un objet distant
   let OBJ_LAST = 0, OBJ_SENT = null, OBJ_REF = '';
   let OBJ_MINE = ''; const OBJ_HELD = new Map();   // 1.15.32 : ref que je tiens, refs tenues par les autres
+  const objRef = n => TL.on ? ((n && n.userData && typeof n.userData.ref === 'string') ? n.userData.ref : '') : meshRefOf(model, n);   // 1.15.113 : en tuiles, extras.ref de glb2tiles (meme regle)
   const OBJ_V = new THREE.Vector3(), OBJ_Q = new THREE.Quaternion(), OBJ_QP = new THREE.Quaternion();
   function objSend(now) {
     if (!walking || !CARRY.node || !model || !P.ws || P.ws.readyState !== 1 || !P.id) return;
     if (now - OBJ_LAST < 90) return;
     const n = CARRY.node;
     n.updateWorldMatrix(true, true);
-    const ref = meshRefOf(model, n);
+    const ref = objRef(n);
     n.getWorldPosition(OBJ_V);
     n.getWorldQuaternion(OBJ_Q);
     const cur = [r2(OBJ_V.x), r2(OBJ_V.y), r2(OBJ_V.z), r2(OBJ_Q.x), r2(OBJ_Q.y), r2(OBJ_Q.z), r2(OBJ_Q.w)];
@@ -2736,8 +2813,11 @@ function createViewer(container, cfg0, loader) {
   function objApply(m) {
     if (!model || !m || typeof m.ref !== 'string' || !Array.isArray(m.p) || !Array.isArray(m.q)) return;
     if (!m.p.every(Number.isFinite) || !m.q.every(Number.isFinite)) return;
-    const nodes = resolveMeshRef(model, m.ref);
-    const n = nodes[0];
+    let n;
+    if (TL.on) {   // 1.15.113 : objet deja deplace, sinon copie de premier niveau d'une tuile chargee (sortie de sa tuile, grilles non refaites comme en GLB unique)
+      n = TL.movedRefs.get(m.ref) || (TL.refIndex.get(m.ref) || []).find(o => tileOfTop(o));
+      if (n && n !== CARRY.node && !TL.movedRefs.has(m.ref)) n = tilesAdopt(m.ref, n, false);
+    } else n = resolveMeshRef(model, m.ref)[0];
     if (!n || n === CARRY.node) return;
     if (MERGE.on) mergeUndo();
     if (n.parent) n.parent.updateWorldMatrix(true, false);
@@ -4411,7 +4491,7 @@ function createViewer(container, cfg0, loader) {
   });
   // ---- 1.15.16 : U prend l'objet vise (au centre de l'ecran, a 6 m au plus de l'avatar), le porte devant l'avatar, pose sur le sol ; U le lache.
   // Unite = le noeud place directement sous l'enveloppe du modele (groupe lie d'OpenSim). Local et temporaire : rien n'est enregistre, les autres visiteurs ne voient rien.
-  // Mode GLB unique seulement (en tuiles, une tuile dechargee emporterait l'objet). Les meshes ont matrixAutoUpdate = false : on recompose la matrice du seul noeud, puis le monde de son sous-arbre.
+  // En tuiles (1.15.113) : l'objet sort de sa tuile vers TL.moved (tilesAdopt). Les meshes ont matrixAutoUpdate = false : on recompose la matrice du seul noeud, puis le monde de son sous-arbre.
   const CARRY_REACH = 6, CARRY_MAX = 100, carryRay = new THREE.Raycaster(), carryV = new THREE.Vector2(0, 0), carryBox = new THREE.Box3(), carryP = new THREE.Vector3(), carryC = new THREE.Vector3(), carrySz = new THREE.Vector3(), carryW = new THREE.Vector3();
   const carryNodeOf = o => { let n = null; for (let q = o; q && !(q.userData && q.userData.wrapper); q = q.parent) n = q; return n; };
   const carryName = n => (n.userData && n.userData.name) || n.name || '?';
@@ -4446,7 +4526,6 @@ function createViewer(container, cfg0, loader) {
     if (!walking || zoneEditor || !model) return false;
     if (DRIVE.on) { driveStop(); return true; }   // 1.15.19 : U descend aussi
     if (CARRY.node) { carryDrop(false); return true; }
-    if (TL.on) { if (onCarry) onCarry('tiles', ''); return false; }
     camera.updateMatrixWorld(true);
     carryRay.setFromCamera(carryV, camera);
     const tokens = parseIgnore(cfg.walkIgnore);
@@ -4461,7 +4540,10 @@ function createViewer(container, cfg0, loader) {
     const tokens = parseIgnore(cfg.walkIgnore);
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
     const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
-    if (OBJ_HELD.has(meshRefOf(model, node))) return fail('taken');
+    const ref = objRef(node);
+    if (TL.on && (!TL.refs || !ref)) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
+    if (OBJ_HELD.has(ref)) return fail('taken');
+    if (TL.on) { node = tilesAdopt(ref, node, true); if (!node) return fail('none'); }
     node.updateWorldMatrix(true, true);
     carryBox.setFromObject(node);
     if (carryBox.isEmpty()) return fail('none');
@@ -4474,13 +4556,13 @@ function createViewer(container, cfg0, loader) {
     { const wx = carryC.x - W.pos.x, wz = carryC.z - W.pos.z, cy = Math.cos(W.yaw), sy = Math.sin(W.yaw); CARRY.rx = wx * cy - wz * sy; CARRY.rz = wx * sy + wz * cy; }
     // sol sous l'objet, l'objet masque : la grille ne le compte plus (sinon son propre dessus serait « le sol » et un mur fantome resterait a sa place)
     node.visible = false;
-    W.grid = withSolids(buildCollisionGrid(model, 3, tokens));
+    if (TL.on) mgridBuild(); else W.grid = withSolids(buildCollisionGrid(model, 3, tokens));   // 1.15.113 : en tuiles, grille des objets deplaces seulement (W.grid lit TG)
     node.visible = true;
     const g = floorAt(W.grid, carryC.x, carryC.z, W.pos.y + 0.5);   // meme sondage du sol que carryTick : pas de saut vertical a la prise
     CARRY.yOff = g === null ? 0 : carryBox.min.y - g; CARRY.lastG = g === null ? carryBox.min.y : g;
     CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion); CARRY.dyFly = carryP.y - W.pos.y; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN; CARRY.prevT = performance.now();
     if (onCarry) onCarry('take', carryName(node));
-    OBJ_MINE = meshRefOf(model, node); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objtake', ref: OBJ_MINE }));
+    OBJ_MINE = ref; if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objtake', ref: OBJ_MINE }));
     dirty = true; return true;
   }
   function carryDrop(stopping, noSend) {
@@ -4488,7 +4570,8 @@ function createViewer(container, cfg0, loader) {
     CARRY.node = null;
     if (OBJ_MINE && !noSend && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdrop', ref: OBJ_MINE }));
     OBJ_MINE = '';
-    if (!stopping && W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore)));   // l'objet est solide a sa nouvelle place
+    if (TL.on) mgridBuild();   // 1.15.113 : objets deplaces, meme a l'arret de la promenade (la grille sert a la suivante)
+    else if (!stopping && W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore)));   // l'objet est solide a sa nouvelle place
     if (MERGE.on) mergeUndo();
     mergeApply();   // fusion refaite avec l'objet a sa nouvelle place
     dirty = true;
@@ -4563,10 +4646,10 @@ function createViewer(container, cfg0, loader) {
     if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; }
     if (DRIVE.on) { s.state = CARRY.node === n ? 'driving' : 'busy'; return s; }
     if (CARRY.node === n) { s.state = 'held'; return s; }
-    if (TL.on) { s.state = 'tiles'; return s; }
     if (terr) { s.state = 'terrain'; return s; }
     if (pickBox.isEmpty()) return s;
-    if (OBJ_HELD.has(meshRefOf(model, n))) { s.state = 'taken'; return s; }
+    if (TL.on && (!TL.refs || !objRef(n))) { s.state = 'norefs'; return s; }   // 1.15.113
+    if (OBJ_HELD.has(objRef(n))) { s.state = 'taken'; return s; }
     s.dist = pickBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z));
     s.state = s.dist <= CARRY_REACH ? 'ok' : 'far';
     return s;
@@ -4716,7 +4799,8 @@ function createViewer(container, cfg0, loader) {
             const q = dx * nx + dz * nz; dx -= q * nx; dz -= q * nz;
             D.v *= Math.max(0, 1 - 6 * dt);
           }
-          if (D.fly || G.ground(W.pos.x + dx, W.pos.z + dz, W.pos.y + STEP_UP) !== null) { W.pos.x += dx; W.pos.z += dz; } else D.v = 0;   // bord de la region : arret (en vol on passe au-dessus du vide)
+          if (D.fly || G.ground(W.pos.x + dx, W.pos.z + dz, W.pos.y + STEP_UP) !== null) { W.pos.x += dx; W.pos.z += dz; }
+          else { D.v = 0; if (G.tiled && G.pending(W.pos.x + dx, W.pos.z + dz)) markWait(W.pos.x + dx, W.pos.z + dz); }   // 1.15.113 : tuile pas encore prete devant : « Chargement du sol… »   // bord de la region : arret (en vol on passe au-dessus du vide)
         } else { W.pos.x += dx; W.pos.z += dz; }
       }
       W.tyaw = W.yaw + D.off;   // la camera garde son decalage par rapport au cap (derriere au depart ; la souris ou la touche Fin le changent)
@@ -5012,7 +5096,7 @@ function createViewer(container, cfg0, loader) {
     setName(n) { P.name = cleanName(n); if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'name', name: P.name })); },
     getPresence() { return { state: P.state, id: P.id, opened: P.opened, stopped: P.stopped, tries: P.retry, closeCode: P.closeCode, closeReason: P.closeReason, dm: P.dm, peers: [...P.peers.values()].map(q => ({ id: q.id, name: q.name, k: q.k, screen: peerScreen(q), pos: q.g.position.toArray(), visible: q.g.visible, bubble: !!q.bubble, bubbleVisible: !!q.bubble && q.bubble.visible, labelVisible: (q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse) || { visible: null }).visible, blinking: !!q.blink, blinkHidden: q.blinkHidden || 0, color: q.color, av: q.av, stack: avatarStack(q) })) }; }, get walking() { return walking; },
     walkTick(dt) { if (walking) walkStep(dt); },
-    refreshCollision() { if (TL.on) { for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
+    refreshCollision() { if (TL.on) { mgridBuild(); for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
     toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }

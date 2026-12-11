@@ -2061,7 +2061,7 @@ if (C.walk) {
   });
   viewer.onCones = on2 => toast(on2 ? tr('page.cones.on') : tr('page.cones.off'));
   viewer.onLanding = () => toast(tr('page.landing.chosen'));
-  viewer.onCarry = (st, name) => { const n = name || '?'; toast({ take: tr(flyOk() ? 'page.carry.take' : 'page.carry.take.nofly', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), taken: tr('page.carry.taken'), big: tr('page.carry.big'), tiles: tr('page.carry.tiles'), mount: tr(flyOk() ? 'page.drive.mount' : 'page.drive.mount.nofly', n), unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip') }[st] || ''); };
+  viewer.onCarry = (st, name) => { const n = name || '?'; toast({ take: tr(flyOk() ? 'page.carry.take' : 'page.carry.take.nofly', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), taken: tr('page.carry.taken'), big: tr('page.carry.big'), norefs: tr('page.carry.norefs'), mount: tr(flyOk() ? 'page.drive.mount' : 'page.drive.mount.nofly', n), unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip') }[st] || ''); };
   viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = !on2; wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
   // v46 : commandes à l'écran. Ligne d'état (mode, allure, vue, position) toujours visible ; pavé de flèches 3 x 3 (promenade : avancer, reculer,
   // tourner, courir, et en vol monter, descendre ; vue globale : déplacer, tourner, rapprocher, éloigner, recentrer au centre), escamotable
@@ -2314,13 +2314,13 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   const tag = document.getElementById('nameTag'); let tm = 0;
   viewer.pickOrbit = !!C.names;
   const ACTS = { ok: ['take', 'drive'], held: ['drop', 'drive'], driving: ['leave'], far: ['near'] };
-  const NOTE = { terrain: 'page.pick.terrain', tiles: 'page.carry.tiles', taken: 'page.carry.taken' };
+  const NOTE = { terrain: 'page.pick.terrain', norefs: 'page.carry.norefs', taken: 'page.carry.taken' };
   const m = v => i18nNum(v, v < 10 ? 1 : 0);
   const show = (info, cx, cy) => {
     clearTimeout(tm);
     const k = info && info.carry, acts = (k && ACTS[k.state]) || null;
     // sans --names, la bulle ne sert qu'au menu : rien pour le sol, le terrain, les tuiles
-    if (!info || (!C.names && !acts && !(k && k.state === 'taken'))) { tag.hidden = true; tag.style.pointerEvents = ''; return; }
+    if (!info || (!C.names && !acts && !(k && (k.state === 'taken' || k.state === 'norefs')))) { tag.hidden = true; tag.style.pointerEvents = ''; return; }
     tag.textContent = '';
     const b = document.createElement('b'); b.textContent = info.building || info.name || tr('page.pick.noname'); tag.appendChild(b);
     const line = s => { const d = document.createElement('div'); d.textContent = s; tag.appendChild(d); };

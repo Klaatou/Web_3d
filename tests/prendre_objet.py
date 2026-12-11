@@ -16,7 +16,7 @@ Verifie, en page exportee (GLB unique) :
  - (1.15.28) vol en U : Page Haut fait monter l'objet porte (nez en haut), Page Bas le fait descendre (nez en bas), jusqu'au sol il se pose, nez droit ;
  - aucune erreur JavaScript.
 
-Non teste : mode tuiles (U repond « pas disponible »), Windows, Edge.
+Non teste ici : mode tuiles (tests/tuiles_objet.py), Windows, Edge.
 Prerequis : pip install playwright pillow ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/prendre_objet.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
