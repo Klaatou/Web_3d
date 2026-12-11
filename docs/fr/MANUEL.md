@@ -1712,17 +1712,24 @@ Réglages → « Forme de mon avatar » : une liste **masculin / féminin**, pui
 - **Protocole** : la forme est un **entier de 0 à 7** (type × 2 + variante : 0 et 1 quille, 2 et 3 humanoïde, 4 et 5 robot, 6 et 7 animal doux), **envoyé dans `hello` (champ `av`, seulement s'il n'est pas 0)** et, en cours de connexion, par `{"t":"av","av":N}` (au plus toutes les 300 ms côté page, la dernière valeur part toujours). `presence_server.py` accepte un entier de 0 à 7 ; toute autre valeur (hors bornes, flottant, texte, booléen, null, liste, objet) est **ignorée sans rien dire** (quille). Il ignore deux changements à moins de 0,2 s, ne diffuse rien pour un spectateur, met le visiteur à jour et diffuse `{"t":"av","id":…,"av":N}` aux autres ; `welcome` et `join` portent `av` seulement s'il n'est pas 0, donc un visiteur qui arrive ensuite voit la forme à jour. Compatible : un ancien client n'envoie rien (quille) ; un ancien serveur ou un ancien client ignore simplement le champ, et le visiteur apparaît en quille. **Relancer `presence_server.py`** (version 1.14.34 ou plus) pour que les autres visiteurs voient le choix.
 - **Essayé** : `tests/avatars_serveur.py` (vrai serveur : champ, valeurs invalides, cadence, spectateur, compatibilité) et `tests/avatars_page.py` (vraie page, Chromium sans tête : les 8 formes, hauteurs, couleur, nez, Réglages, vignettes, marche, ancien serveur). **Non essayé** : le rendu sur un poste sans accélération graphique (les essais utilisent le rendu logiciel de Chromium).
 
-### 7.70 Prendre / conduire un objet (1.15.16 a 1.15.32)
+### 7.70 Prendre / conduire un objet (1.15.16 à 1.15.114)
 
-En mode promenade, devant l'objet de la region que l'on vise au centre de l'ecran (a moins de 6 m ; refuse dans une region en tuiles) :
+En mode promenade, deux façons de choisir l'objet de la région :
 
-- **U** : prendre / poser l'objet (porter). L'objet suit l'avatar, devant lui. Appuie de nouveau sur **U** pour le poser ou il est. L'objet reste ou il a ete pose, pour cette visite seulement : rien n'est enregistre.
-- **Molette** (en portant) : tourne l'objet porte, de 15 degres par cran.
+- **Clic sur l'objet** (1.15.112) : une bulle donne son nom, la taille de l'objet entier (en m) et des boutons : **Prendre (U)** et **Conduire (J)** quand le bord de l'objet est à 6 m au plus ; **S'approcher (N m)** au-delà (l'avatar arrive au sol, 1,5 m devant le bord de l'objet, tourné vers lui ; l'arrivée de **R** ne change pas) ; **Poser (U)** pour l'objet porté ; **Descendre (J)** pour l'objet conduit. Le terrain n'est jamais proposé (« Terrain : ne se déplace pas ») ; un objet porté par un autre visiteur est « déjà pris ». Par la bulle, aucune limite de taille. La bulle existe aussi pour une page fabriquée sans `--names` ; elle se ferme quand l'avatar s'éloigne de plus de 1 m.
+- **Touches U et J** : sur l'objet visé au centre de l'écran, à 6 m au plus ; au clavier, un objet de plus de 100 m de large est refusé (« trop grand »).
+
+Ensuite :
+
+- **U** : prendre / poser l'objet (porter). L'objet suit l'avatar, devant lui. Appuie de nouveau sur **U** pour le poser où il est. L'objet reste où il a été posé, pour cette visite seulement : rien n'est enregistré.
+- **Molette** (en portant) : tourne l'objet porté, de 15 degrés par cran.
 - **J** : conduire l'objet. L'avatar prend la place du centre de l'objet ; l'objet avance avec **Z / S** ou **haut / bas**, tourne avec **Q / D** ou **gauche / droite**.
-- **Y** (au volant seulement) : tourne le cap de l'objet conduit de 90 degres vers la gauche par appui, progressivement (0,35 s) ; quatre appuis font un tour complet. Un objet porte se tourne a la molette, pas avec **Y**.
-- **Vol** (porte avec **U** ou conduit avec **J**) : **Page Haut** maintenu monte, **Page Bas** maintenu descend et pose. L'objet tangue dans le sens du deplacement : nez en bas en descente, nez en haut en montee, jusqu'a 30 degres, vitesse verticale 5 m/s (x2 avec **Maj**). A la pose, le nez revient droit.
-- **Aide** : **H** liste une ligne **U** et une ligne **J** (celle de **J** donne **Y**), en francais et en anglais.
-- **Essaye** : `tests/prendre_objet.py` (prendre) et `tests/conduire_objet.py` (conduire), tests de vol en **U** / **J**, **Y** par pas de 90 degres. **Non essaye** : un deplacement enregistre (voir VUE_ENSEMBLE.md, reste a faire).
+- **Y** (au volant seulement) : tourne le cap de l'objet conduit de 90 degrés vers la gauche par appui, progressivement (0,35 s) ; quatre appuis font un tour complet. Un objet porté se tourne à la molette, pas avec **Y**.
+- **Vol** (porté avec **U** ou conduit avec **J**) : **Page Haut** maintenu monte, **Page Bas** maintenu descend et pose. L'objet tangue dans le sens du déplacement : nez en bas en descente, nez en haut en montée, jusqu'à 30 degrés, vitesse verticale 5 m/s (x2 avec **Maj**). À la pose, le nez revient droit.
+- **Troisième personne** (1.15.114) : l'objet porté garde sa place par rapport à la caméra, et non par rapport au corps de l'avatar (qui pivote vers sa direction de marche) : il ne bascule plus de droite à gauche quand l'avatar recule ou fait un pas de côté.
+- **Région en tuiles** (1.15.113) : la bulle, **U** et **J** marchent ; l'objet pris n'est plus déchargé avec sa tuile, et un objet que le découpage a réparti sur plusieurs tuiles se déplace en entier. Il faut un découpage avec références (`glb2tiles` v32 ou plus, sans `--no-refs`) ; sinon un message demande de refaire le découpage.
+- **Aide** : **H** liste une ligne **U**, une ligne **J** (celle de **J** donne **Y**) et une ligne pour le clic sur un objet, dans les cinq langues de la page.
+- **Essayé** : `tests/prendre_objet.py` (prendre, et la troisième personne), `tests/conduire_objet.py` (conduire), `tests/menu_objet.py` (bulle du clic), `tests/tuiles_objet.py` (région en tuiles), tests de vol en **U** / **J**, **Y** par pas de 90 degrés. **Non essayé** : un déplacement enregistré (voir VUE_ENSEMBLE.md, reste à faire).
 
 ### 7.71 Visiteurs : repérer et rejoindre (1.15.92 à 1.15.95, 1.15.108)
 
@@ -2268,6 +2275,12 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 ## 13. Annexe : ce que chaque version a apporté
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
+
+**Ajouts 1.15.111 à 1.15.115 (11/12/2026)**
+
+- Clic sur un objet : nom, taille, Prendre, Conduire, S'approcher, Poser, Descendre (§ 7.70)
+- Prendre, poser et conduire un objet dans une région en tuiles (§ 7.70)
+- Objet porté stable à la troisième personne (§ 7.70)
 
 **Ajouts 1.15.108 à 1.15.110 (10/12/2026)**
 

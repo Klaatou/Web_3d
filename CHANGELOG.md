@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 11/12/2026: 1.15.115 - documents: click on an object, objects in tiles, carried object in third person
+- The documents did not yet describe batches 1.15.111 to 1.15.114; the manual still said "refused in a tiled region".
+- `MANUEL.md` / `MANUAL.md` § 7.70: bubble of the click on an object (name, size, Pick up and Drive within 6 m, Go closer, Put down, Get off, terrain never offered, "already held", no size limit through the bubble, 100 m with the keyboard), third person, tiled region (cutting with references), help (H), `menu_objet` and `tuiles_objet` tests; appendix "Additions 1.15.111 to 1.15.115".
+- `PROCEDURES.md` § 10 (FR and EN): "click on an object" line added; two errors fixed: the wheel turns the carried object 15 degrees per notch (it does not move it closer) and **Y** only turns the driven object (`src/core.js`: `CARRY.ang` on the wheel, `carryYaw`).
+- `INDEX.md`, `VUE_ENSEMBLE.md` / `OVERVIEW.md` (state line and "Walking around" line), history 1.15.111 to 1.15.115.
+
 ### 11/12/2026: 1.15.114 - carried object (U) stable in third person
 - Report from Klaatou: in third person, the carried object flipped from right to left with the avatar's movements, so precise placement was impossible. Cause: the object was placed in the frame of the avatar's heading (`W.yaw`), but in third person the avatar turns towards its walking direction (walking follows the camera, `W.tyaw`): each arrow key changed the heading, hence where the object was.
 - Fix: in third person, when not driving, the reference heading of the carried object is the camera's (`W.tyaw`); the object keeps its place relative to the camera, and the arrows and camera rotation move it predictably. First person, free view and driving: unchanged (avatar heading, `W.yaw`).

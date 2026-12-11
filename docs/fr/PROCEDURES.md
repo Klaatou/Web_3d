@@ -175,9 +175,10 @@ Pour tout rapport de bug, colle le texte du panneau d'état et d'aide, et les me
 | Entrer en promenade / en sortir | **F** ou **P** (dans le viewer, P pose une zone : sortir par **F** ou **Maj+P**) |
 | Déclencher une zone proche | clic sur elle, ou **E** (portail « en marchant dedans » : à l'entrée de son rayon) |
 | Voler | **Début**, le bouton de vol, ou **Page Haut** maintenu plus de 0,4 s ; monter : **Page Haut** ou **Espace** maintenu ; descendre : **Page Bas** ou **C** ; sauter : **Espace** ou appui bref sur **Page Haut** |
-| Prendre / porter un objet | **U** (poser : **U** de nouveau) ; la molette le rapproche / l'eloigne |
-| Conduire un objet | **J** (arreter : **J** de nouveau) ; **Z / S** ou fleches pour avancer, **Q / D** ou fleches pour tourner |
-| Tourner un objet porte / conduit | **Y**, par pas de 90 degres au plus par appui |
+| Choisir un objet à prendre ou conduire | clic dessus : bulle avec **Prendre** et **Conduire** (6 m au plus) ou **S'approcher** |
+| Prendre / porter un objet | **U** (poser : **U** de nouveau) ; la molette le tourne de 15 degrés par cran |
+| Conduire un objet | **J** (arrêter : **J** de nouveau) ; **Z / S** ou flèches pour avancer, **Q / D** ou flèches pour tourner |
+| Tourner un objet conduit | **Y**, 90 degrés vers la gauche par appui (au volant seulement) |
 | Faire voler un objet porte / conduit | **Page Haut** maintenu pour monter, **Page Bas** maintenu pour descendre et poser ; l'objet tangue dans le sens du deplacement |
 | Afficher les repères de portail | **T** (retirés de la fabrication avec `--no-zone-cone`) |
 | Clavier AZERTY ou QWERTY | réglage « Clavier » de la page (Auto par défaut) : les touches physiques ne changent pas, l'aide affiche les lettres de ta disposition |

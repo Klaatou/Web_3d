@@ -1,6 +1,6 @@
 # Web 3d : vue d'ensemble en une page
 
-*État au 09/12/2026, version 1.15.74 (dernière publication : 1.15.0, le 05/12/2026).*
+*État au 11/12/2026, version 1.15.115 (dernière publication : 1.15.0, le 05/12/2026).*
 
 Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se promène, sans rien installer. Dépôt : `github.com/Klaatou/Web_3d` (licence MIT). Cette page dit où on en est ; le détail est dans le manuel, l'état technique dans `REPRISE.md`.
 
@@ -9,7 +9,7 @@ Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se 
 ## 1. Ce qui marche aujourd'hui
 
 - **Fabriquer** : `tools/oar2glb.py` (OAR vers GLB), `tools/glb2tiles.py` (découpe les régions énormes en tuiles et vue d'ensemble), `glb2html.py` (la page) ; `extraire_batiments.py` et `iar2oar.py` (sortent d'un OAR ou d'un IAR un GLB par groupe d'objets) ; `oars2site.py` (un dossier d'OAR devient un site web) ; `web3d_gui.py` (ouvre tous ces outils dans une fenêtre, avec l'aide des options et des raccourcis Windows) ; `python build.py` assemble tout dans `dist\`.
-- **Se promener** : marche, course, saut, vol ; vue subjective, troisième personne, caméra libre ; collisions ; arrivées nommées, zones, portails vers une autre région ; commandes à l'écran et mode tactile ; prendre / conduire un objet (**U** / **J**, molette, **Y**, vol, tangage).
+- **Se promener** : marche, course, saut, vol ; vue subjective, troisième personne, caméra libre ; collisions ; arrivées nommées, zones, portails vers une autre région ; commandes à l'écran et mode tactile ; prendre / conduire un objet (clic sur l'objet ou **U** / **J**, molette, **Y**, vol, tangage, aussi en tuiles).
 - **Être plusieurs** : le serveur de présence (`presence_server.py`) : avatars, chat, **messages privés** entre promeneurs (`--no-dm` les refuse), journal des visites, créateurs accueillis (`--creators`), modération en console ; objets déplacés, un porteur à la fois (« déjà pris »).
 - **Relier les mondes** : la carte des mondes (`regions.json`), la page `carte.html` avec les visiteurs en direct et la surveillance des arrivées (son et repère), `--scan-sites` pour construire la liste depuis le dossier des sites ; `diag_carte.py` dit pourquoi la carte n'affiche pas les pseudos.
 - **Régler** : la fenêtre Réglages (haute résolution, rendu léger, mer, sons, disposition des fenêtres) ; français, anglais, italien, allemand et espagnol.

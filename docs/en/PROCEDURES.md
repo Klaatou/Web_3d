@@ -175,9 +175,10 @@ For any bug report, paste the text of the status and help panels, and the consol
 | Enter or leave walk mode | **F** or **P** (in the viewer, P places a zone: leave with **F** or **Shift+P**) |
 | Trigger a nearby zone | click on it, or **E** ("walk into it" portal: when entering its radius) |
 | Fly | **Home**, the fly button, or **Page Up** held more than 0.4 s; go up: **Page Up** or **Space** held; go down: **Page Down** or **C**; jump: **Space** or a short press on **Page Up** |
-| Take / carry an object | **U** (drop: **U** again); wheel moves it closer / farther |
+| Choose an object to take or drive | click on it: bubble with **Pick up** and **Drive** (within 6 m) or **Go closer** |
+| Take / carry an object | **U** (drop: **U** again); the wheel turns it 15 degrees per notch |
 | Drive an object | **J** (stop: **J** again); **W / S** or arrows to move, **A / D** or arrows to turn |
-| Turn a carried / driven object | **Y**, in steps of 90 degrees at most per press |
+| Turn a driven object | **Y**, 90 degrees to the left per press (at the wheel only) |
 | Fly a carried / driven object | held **Page Up** to climb, held **Page Down** to descend and land; the object pitches in the direction of travel |
 | Show the portal markers | **T** (removed from the build with `--no-zone-cone`) |
 | AZERTY or QWERTY keyboard | "Keyboard layout" setting of the page (Auto by default): the physical keys do not change, the help shows the letters of your layout |

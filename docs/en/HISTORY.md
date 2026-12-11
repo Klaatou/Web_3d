@@ -566,6 +566,11 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 10/12/2026 |            | 1.15.108 | Lot 1.15.108 : stop ignoring a visitor (click on him, Restore button of the "Visitors" window), chat commands in the help (H) |
 | 10/12/2026 |            | 1.15.109 | Lot 1.15.109 : answers of `/ignore`, `/unignore` and `/mp` also in the chat, top message shown 6 s, "Chat unavailable: offline" line repaired |
 | 10/12/2026 |            | 1.15.110 | Lot 1.15.110 : documents of batches 1.15.108 and 1.15.109 (manual § 7.25, § 7.71 and appendix, `INDEX.md`, overview) |
+| 10/12/2026 |            | 1.15.111 | Lot 1.15.111 : `modulaire` test red, a comment in `core.js` contained the name of the test region |
+| 10/12/2026 |            | 1.15.112 | Lot 1.15.112 : menu of the click on an object (Pick up, Drive, Go closer, Put down, Get off, size of the object) |
+| 11/12/2026 |            | 1.15.113 | Lot 1.15.113 : tiled region: take, drop and drive an object (U, J and click menu), spread objects included |
+| 11/12/2026 |            | 1.15.114 | Lot 1.15.114 : carried object (U) stable in third person |
+| 11/12/2026 |            | 1.15.115 | Lot 1.15.115 : documents of batches 1.15.111 to 1.15.114 (manual § 7.70 and appendix, procedures § 10, `INDEX.md`, overview) |
 
 ## Useful commands
 

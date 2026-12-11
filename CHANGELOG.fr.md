@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 11/12/2026 : 1.15.115 - documents : clic sur un objet, objets en tuiles, objet porté à la troisième personne
+- Les documents ne parlaient pas encore des lots 1.15.111 à 1.15.114 ; le manuel disait encore « refusé dans une région en tuiles ».
+- `MANUEL.md` / `MANUAL.md` § 7.70 : bulle du clic sur un objet (nom, taille, Prendre et Conduire à 6 m au plus, S'approcher, Poser, Descendre, terrain jamais proposé, « déjà pris », aucune limite de taille par la bulle, 100 m au clavier), troisième personne, région en tuiles (découpage avec références), aide (H), tests `menu_objet` et `tuiles_objet` ; annexe « Ajouts 1.15.111 à 1.15.115 ».
+- `PROCEDURES.md` § 10 (FR et EN) : ligne « clic sur un objet » ajoutée ; deux erreurs corrigées : la molette tourne l'objet porté de 15 degrés par cran (elle ne le rapproche pas) et **Y** ne tourne que l'objet conduit (`src/core.js` : `CARRY.ang` à la molette, `carryYaw`).
+- `INDEX.md`, `VUE_ENSEMBLE.md` / `OVERVIEW.md` (ligne d'état et ligne « Se promener »), historiques 1.15.111 à 1.15.115.
+
 ### 11/12/2026 : 1.15.114 - objet porté (U) stable à la troisième personne
 - Constat de Klaatou : à la troisième personne, l'objet porté basculait de droite à gauche selon les mouvements de l'avatar, le placement précis était impossible. Cause : l'objet était placé dans le repère du cap de l'avatar (`W.yaw`), or à la troisième personne l'avatar pivote vers sa direction de marche (la marche suit la caméra, `W.tyaw`) : chaque flèche changeait donc le cap, donc l'endroit où l'objet se trouvait.
 - Correction : à la troisième personne, hors conduite, le cap de référence de l'objet porté est celui de la caméra (`W.tyaw`) ; l'objet garde sa place par rapport à la caméra, les flèches et la rotation de la caméra le déplacent de façon prévisible. Première personne, vue libre et volant : inchangé (cap de l'avatar, `W.yaw`).

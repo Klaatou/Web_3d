@@ -1712,17 +1712,24 @@ Settings → "My avatar's shape": a **male / female** list, then a **row of four
 - **Protocol**: the shape is an **integer from 0 to 7** (type × 2 + variant: 0 and 1 pin, 2 and 3 humanoid, 4 and 5 robot, 6 and 7 soft animal), **sent in `hello` (field `av`, only when it is not 0)** and, while connected, by `{"t":"av","av":N}` (at most every 300 ms on the page side, the last value is always sent). `presence_server.py` accepts an integer from 0 to 7; any other value (out of range, float, text, boolean, null, list, object) is **silently ignored** (pin). It ignores two changes less than 0.2 s apart, broadcasts nothing for a spectator, updates the visitor and broadcasts `{"t":"av","id":…,"av":N}` to the others; `welcome` and `join` carry `av` only when it is not 0, so a visitor arriving afterwards sees the up-to-date shape. Compatible: an old client sends nothing (pin); an old server or an old client simply ignores the field, and the visitor shows as a pin. **Restart `presence_server.py`** (version 1.14.34 or later) so that the other visitors see the choice.
 - **Tried**: `tests/avatars_serveur.py` (real server: field, invalid values, rate, spectator, compatibility) and `tests/avatars_page.py` (real page, headless Chromium: the 8 shapes, heights, colour, nose, Settings, thumbnails, walking, old server). **Not tried**: rendering on a computer without graphics acceleration (the tests use Chromium's software rendering).
 
-### 7.70 Take / drive an object (1.15.16 to 1.15.32)
+### 7.70 Take / drive an object (1.15.16 to 1.15.114)
 
-In walk mode, in front of the object of the region that you aim at in the centre of the screen (within 6 m; refused in a tiled region):
+In walk mode, two ways to choose the object of the region:
+
+- **Click on the object** (1.15.112): a bubble gives its name, the size of the whole object (in m) and buttons: **Pick up (U)** and **Drive (J)** when the edge of the object is within 6 m; **Go closer (N m)** beyond that (the avatar lands on the ground, 1.5 m in front of the edge of the object, facing it; the arrival of **R** does not change); **Put down (U)** for the carried object; **Get off (J)** for the driven object. The terrain is never offered ("Terrain: cannot be moved"); an object carried by another visitor is "already held". Through the bubble, there is no size limit. The bubble also exists for a page built without `--names`; it closes when the avatar moves more than 1 m away.
+- **U and J keys**: on the object aimed at in the centre of the screen, within 6 m; with the keyboard, an object more than 100 m wide is refused ("too large").
+
+Then:
 
 - **U**: take / drop the object (carry). The object follows the avatar, in front of it. Press **U** again to drop it where it is. The object stays where it was dropped, for this visit only: nothing is saved.
 - **Wheel** (while carrying): turns the carried object, 15 degrees per notch.
 - **J**: drive the object. The avatar takes the place of the centre of the object; the object moves with **W / S** or **up / down**, turns with **A / D** or **left / right**.
 - **Y** (at the wheel only): turns the heading of the driven object by 90 degrees to the left per press, progressively (0.35 s); four presses make a full turn. A carried object is turned with the wheel, not with **Y**.
 - **Flight** (carried with **U** or driven with **J**): held **Page Up** climbs, held **Page Down** descends and lands. The object pitches in the direction of travel: nose down on descent, nose up on climb, up to 30 degrees, vertical speed 5 m/s (x2 with **Shift**). On landing, the nose goes back straight.
-- **Help**: **H** lists a **U** line and a **J** line (the **J** line gives **Y**), in French and in English.
-- **Tried**: `tests/prendre_objet.py` (take) and `tests/conduire_objet.py` (drive), flight tests for **U** / **J**, **Y** in 90-degree steps. **Not tried**: a saved displacement (see OVERVIEW.md, what is left to do).
+- **Third person** (1.15.114): the carried object keeps its place relative to the camera, not relative to the avatar's body (which turns towards its walking direction): it no longer flips from right to left when the avatar walks back or steps sideways.
+- **Tiled region** (1.15.113): the bubble, **U** and **J** work; the taken object is no longer unloaded with its tile, and an object that the cutting spread over several tiles moves as a whole. The cutting must have references (`glb2tiles` v32 or later, without `--no-refs`); otherwise a message asks to cut the region again.
+- **Help**: **H** lists a **U** line, a **J** line (the **J** line gives **Y**) and a line for the click on an object, in the five languages of the page.
+- **Tried**: `tests/prendre_objet.py` (take, and third person), `tests/conduire_objet.py` (drive), `tests/menu_objet.py` (click bubble), `tests/tuiles_objet.py` (tiled region), flight tests for **U** / **J**, **Y** in 90-degree steps. **Not tried**: a saved displacement (see OVERVIEW.md, what is left to do).
 
 ### 7.71 Visitors: locate and join (1.15.92 to 1.15.95, 1.15.108)
 
@@ -2268,6 +2275,12 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 ## 13. Appendix: what each version brought
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
+
+**Additions 1.15.111 to 1.15.115 (11/12/2026)**
+
+- Click on an object: name, size, Pick up, Drive, Go closer, Put down, Get off (§ 7.70)
+- Take, drop and drive an object in a tiled region (§ 7.70)
+- Carried object stable in third person (§ 7.70)
 
 **Additions 1.15.108 to 1.15.110 (10/12/2026)**
 

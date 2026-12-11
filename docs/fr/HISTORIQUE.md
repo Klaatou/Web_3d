@@ -566,6 +566,11 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 10/12/2026 |            | 1.15.108 | Lot 1.15.108 : ne plus ignorer un visiteur (clic sur lui, bouton Rétablir de la fenêtre « Visiteurs »), commandes du chat dans l'aide (H) |
 | 10/12/2026 |            | 1.15.109 | Lot 1.15.109 : réponses de `/ignore`, `/unignore` et `/mp` aussi dans le chat, message en haut affiché 6 s, ligne « Chat indisponible : hors ligne » réparée |
 | 10/12/2026 |            | 1.15.110 | Lot 1.15.110 : documents des lots 1.15.108 et 1.15.109 (manuel § 7.25, § 7.71 et annexe, `INDEX.md`, vue d'ensemble) |
+| 10/12/2026 |            | 1.15.111 | Lot 1.15.111 : test `modulaire` rouge, un commentaire de `core.js` contenait le nom de la région d'essai |
+| 10/12/2026 |            | 1.15.112 | Lot 1.15.112 : menu du clic sur un objet (Prendre, Conduire, S'approcher, Poser, Descendre, taille de l'objet) |
+| 11/12/2026 |            | 1.15.113 | Lot 1.15.113 : région en tuiles : prendre, poser et conduire un objet (U, J et menu du clic), objets répartis compris |
+| 11/12/2026 |            | 1.15.114 | Lot 1.15.114 : objet porté (U) stable à la troisième personne |
+| 11/12/2026 |            | 1.15.115 | Lot 1.15.115 : documents des lots 1.15.111 à 1.15.114 (manuel § 7.70 et annexe, procédures § 10, `INDEX.md`, vue d'ensemble) |
 
 ## Commandes utiles
 

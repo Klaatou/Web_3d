@@ -1,6 +1,6 @@
 # Web 3d: overview on one page
 
-*State on 09/12/2026, version 1.15.74 (last release: 1.15.0, on 05/12/2026).*
+*State on 11/12/2026, version 1.15.115 (last release: 1.15.0, on 05/12/2026).*
 
 An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around in, with nothing to install. Repository: `github.com/Klaatou/Web_3d` (MIT licence). This page says where things stand; the detail is in the manual, the technical state in `REPRISE.md`.
 
@@ -9,7 +9,7 @@ An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around 
 ## 1. What works today
 
 - **Building**: `tools/oar2glb.py` (OAR to GLB), `tools/glb2tiles.py` (splits huge regions into tiles and an overview), `glb2html.py` (the page); `extraire_batiments.py` and `iar2oar.py` (take one GLB per group of objects out of an OAR or an IAR); `oars2site.py` (a folder of OARs becomes a web site); `web3d_gui.py` (opens all these tools in a window, with the help of the options and Windows shortcuts); `python build.py` puts everything in `dist\`.
-- **Walking around**: walking, running, jumping, flying; first person, third person, free camera; collisions; named arrivals, zones, portals to another region; on-screen controls and touch mode; take / drive an object (**U** / **J**, wheel, **Y**, flight, pitch).
+- **Walking around**: walking, running, jumping, flying; first person, third person, free camera; collisions; named arrivals, zones, portals to another region; on-screen controls and touch mode; take / drive an object (click on the object or **U** / **J**, wheel, **Y**, flight, pitch, also in tiles).
 - **Being several**: the presence server (`presence_server.py`): avatars, chat, **private messages** between walkers (`--no-dm` refuses them), visit log, hosted creators (`--creators`), console moderation; moved objects, one holder at a time ("already taken").
 - **Linking the worlds**: the world map (`regions.json`), the `carte.html` page with live visitors and the arrival alert (sound and marker), `--scan-sites` to build the list from the sites folder; `diag_carte.py` says why the map shows no nicknames.
 - **Settings**: the Settings window (high resolution, light rendering, sea, sounds, window layout); French, English, Italian, German and Spanish.
