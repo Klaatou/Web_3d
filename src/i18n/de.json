@@ -634,6 +634,8 @@
  "page.pick.drop": "Ablegen (U)",
  "page.pick.leave": "Aussteigen (J)",
  "page.pick.near": "Hingehen ({0} m)",
+  "page.pick.export": "Exportieren",
+  "page.pick.export.fail": "Export für dieses Objekt nicht möglich",
  "page.pick.terrain": "Gelände: nicht verschiebbar",
  "page.pos.invalid": "#pos= ignoriert: x,y,z[,Richtung] erwartet (Zahlen)",
  "page.pres.banned": "Zugang verweigert",

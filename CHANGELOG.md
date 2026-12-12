@@ -6,6 +6,23 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 12/12/2026: 1.15.121 - object export: orientation fixed (object turned 90 degrees)
+- Report from Klaatou: the 1.15.120 export produced a GLB, but not turned the right way. Example of the mini plane at the airport: in the page feet down, spike up, wings left-right; in Blender feet to the right, wings up-down.
+- Cause, in `src/core.js`: `writeGLB` did `invRoot * matrixWorld`, so it cancelled the clone's world rotation and the recentring. The export came out in the object's local coordinates, not in its world orientation.
+- Fix: `writeGLB` bakes the full world matrix of each mesh, then subtracts only the box centre in X / Z and the box bottom in Y (option B, unchanged); `pickExport` no longer moves `clone.position`, it passes the offset to `writeGLB`. The same mini plane arrives in Blender feet down, spike up.
+- Unchanged limit: geometry + colour + metal / roughness, no textures yet.
+
+### 12/12/2026: 1.15.120 - object export without GLTFExporter.js (no more .js files to copy)
+- Report from Klaatou: no wish to copy .js files here and there, the HTML files know how to find the three.js libs.
+- Cause: 1.15.119 did an `import('three/addons/exporters/GLTFExporter.js')`, and the importmap asked for the file, but it had been removed from `bin/`, so `build.py` no longer copied it to `dist/lib` (404). The HTML files find the libs because `build.py` copied them once from `bin/` to `dist/lib`, not by magic.
+- Fix: no more `GLTFExporter.js` at all. `src/core.js`, `writeGLB`: minimal built-in GLB writer, with the already loaded three.js (positions, normals, UVs, indices, colour + metal / roughness); `src/gen_tpl.py`: `GLTFExporter.js` removed from `CORE_FILES`. No file to copy, no more dynamic import.
+- Generated GLB valid (`glTF` v2 header, readable JSON), tested in sandbox. Limit: no textures yet, a multi-material mesh comes out with the first material.
+
+### 12/12/2026: 1.15.119 - object export: Export button in the click menu
+- Request from Klaatou: Export button in the click menu on an object, next to the U and J buttons, so you have to be near the object; downloads the GLB of that object alone, reusable elsewhere.
+- Rules: if `noExport` is true in `NOM.config.json`, no button except for the creator (identified by the key kept by the page); file name = cleaned object name + `.glb`, fallback `objet.glb`; recentring option B: box centred, centre at 0,0,0, bottom at y=0, world orientation + scale kept; i18n texts in fr, en, it, de, es; toast + `[export]` line in the F12 console.
+- First version with `GLTFExporter.js` as a dynamic import: button present, but 404 `Failed to fetch .../lib/three-0.160.0/GLTFExporter.js` (importmap OK, file missing from `dist/lib`). Replaced by 1.15.120.
+
 ### 11/12/2026: 1.15.118 - `prendre_objet` and `conduire_objet` tests: pitch measured with the key still held
 - CI #213 (commit 1.15.116, which only touches `oar2glb.py`): 192 tests out of 193, `prendre_objet` red on a single check: "[vol avec fusion] en descente le nez est en bas (tangage < -15 degres)", measured -10.1.
 - Cause, in the test: position and pitch read **after** releasing Page Up / Page Down; as soon as the key is released, the target pitch goes back to 0 (`src/core.js`, `pitchT`, time constant 1/8 s): one slow frame in software rendering between the release and the measurement is enough (from -30 to -10 degrees in about 0.14 s). The climb had the same flaw, and so did `conduire_objet`. In `prendre_objet`, 1 s of descent after 1 s of climb could also land the crate before the measurement.

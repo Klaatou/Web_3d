@@ -2336,6 +2336,14 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
         bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (a === 'near' && r) show(Object.assign({}, info, { carry: r }), cx, cy); else { tag.hidden = true; tag.style.pointerEvents = ''; } };
         row.appendChild(bt);
       }
+      // 1.15.119 : Exporter a cote de U / J, seulement si pres (pas far), sauf noExport sauf createur
+      if (k.state !== 'far' && (C.noExport !== true || (() => { try { return !!localStorage.getItem('glb2html_visits_' + String(C.room || '')); } catch (e) { return false; } })())) {
+        const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = 'export';
+        bt.textContent = tr('page.pick.export');
+        bt.onmousedown = e => e.preventDefault();
+        bt.onclick = async e => { e.stopPropagation(); tag.hidden = true; tag.style.pointerEvents = ''; try { const r = await viewer.pickExport(); if (!r || !r.data) { toast(tr('page.pick.export.fail')); console.log('[export] fail'); return; } const blob = new Blob([r.data], { type: 'model/gltf-binary' }); const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob); a2.download = r.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000); console.log('[export] ok ' + r.name); } catch (err) { console.log('[export] fail', err); toast(tr('page.pick.export.fail')); } };
+        row.appendChild(bt);
+      }
       tag.appendChild(row);
     }
     tag.style.pointerEvents = acts ? 'auto' : '';

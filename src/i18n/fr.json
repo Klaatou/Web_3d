@@ -644,6 +644,8 @@
   "page.pick.drop": "Poser (U)",
   "page.pick.leave": "Descendre (J)",
   "page.pick.near": "S'approcher ({0} m)",
+  "page.pick.export": "Exporter",
+  "page.pick.export.fail": "Export impossible pour cet objet",
   "page.pick.terrain": "Terrain : ne se déplace pas",
   "page.pos.invalid": "#pos= ignoré : x,y,z[,yaw] attendus (nombres)",
   "page.pres.banned": "accès interdit",

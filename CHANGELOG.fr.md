@@ -6,6 +6,23 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 12/12/2026 : 1.15.121 - export d'objet : orientation corrigée (objet tourné de 90°)
+- Constat de Klaatou : l'export 1.15.120 sortait bien un GLB, mais pas tourné dans le bon sens. Exemple du mini avion à l'aéroport : dans la page pieds en bas, pointe en haut, ailes gauche-droite ; dans Blender pieds à droite, ailes haut-bas.
+- Cause, dans `src/core.js` : `writeGLB` faisait `invRoot * matrixWorld`, donc il annulait la rotation monde du clone et le recentrage. L'export sortait dans les coordonnées locales de l'objet, pas dans son orientation monde.
+- Correction : `writeGLB` bake la matrice monde entière de chaque mesh, puis soustrait juste le centre de la boîte en X / Z et le bas de la boîte en Y (option B, inchangée) ; `pickExport` ne bouge plus `clone.position`, il passe le décalage à `writeGLB`. Le même mini avion arrive dans Blender pieds en bas, pointe en haut.
+- Limite inchangée : géométrie + couleur + métal / rugosité, pas encore les textures.
+
+### 12/12/2026 : 1.15.120 - export d'objet sans GLTFExporter.js (plus de .js à copier)
+- Constat de Klaatou : pas envie de copier des .js à droite à gauche, les HTML savent trouver les lib three.js.
+- Cause : la 1.15.119 faisait un `import('three/addons/exporters/GLTFExporter.js')`, et l'importmap réclamait le fichier, mais il avait été retiré de `bin/`, donc `build.py` ne le copiait plus vers `dist/lib` (404). Les HTML trouvent les lib parce que `build.py` les a copiées une fois de `bin/` vers `dist/lib`, pas par magie.
+- Correction : plus de `GLTFExporter.js` du tout. `src/core.js`, `writeGLB` : écrivain GLB minimal intégré, avec le three.js déjà chargé (positions, normales, UV, indices, couleur + métal / rugosité) ; `src/gen_tpl.py` : `GLTFExporter.js` retiré de `CORE_FILES`. Aucun fichier à copier, plus d'import dynamique.
+- GLB généré valide (en-tête `glTF` v2, JSON lisible), testé en bac à sable. Limite : pas encore les textures, un mesh à plusieurs matériaux sort avec le premier matériau.
+
+### 12/12/2026 : 1.15.119 - export d'objet : bouton Exporter dans le menu du clic
+- Demande de Klaatou : bouton Exporter dans le menu du clic sur un objet, à côté des boutons U et J, donc il faut être près de l'objet ; télécharge le GLB de cet objet seul, utilisable ailleurs.
+- Règles : si `noExport` vrai dans `NOM.config.json`, pas de bouton sauf pour le créateur (identifié par sa clef retenue par la page) ; nom de fichier = nom de l'objet nettoyé + `.glb`, repli `objet.glb` ; recentrage option B : boîte centrée, centre à 0,0,0, bas à y=0, orientation + échelle monde gardées ; textes i18n fr, en, it, de, es ; toast + ligne `[export]` en console F12.
+- Première version avec `GLTFExporter.js` en import dynamique : bouton présent, mais 404 `Failed to fetch .../lib/three-0.160.0/GLTFExporter.js` (importmap OK, fichier absent de `dist/lib`). Remplacée par la 1.15.120.
+
 ### 11/12/2026 : 1.15.118 - tests `prendre_objet` et `conduire_objet` : tangage mesuré touche encore enfoncée
 - CI #213 (commit 1.15.116, qui ne touche que `oar2glb.py`) : 192 tests sur 193, `prendre_objet` rouge sur un seul contrôle : « [vol avec fusion] en descente le nez est en bas (tangage < -15 degrés) », mesuré -10,1.
 - Cause, dans le test : position et tangage lus **après** le relâchement de Page Haut / Page Bas ; dès le relâchement, le tangage visé revient à 0 (`src/core.js`, `pitchT`, constante de temps 1/8 s) : une image lente en rendu logiciel entre le relâchement et la mesure suffit (de -30 à -10 degrés en 0,14 s environ). La montée avait le même défaut, et `conduire_objet` aussi. Dans `prendre_objet`, 1 s de descente après 1 s de montée pouvait en plus poser la caisse avant la mesure.

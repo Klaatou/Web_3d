@@ -2366,6 +2366,29 @@ def drop_far(g, vmax, size):
             else:
                 keep.append(i)
         sc["nodes"] = keep
+    # 1.15.117 : une partie de lien (noeud enfant) peut avoir une position aberrante dans l'OAR (9.8e31 m, Green Valley) : seules les
+    # racines etaient controlees, l'emprise de la region devenait immense et la page ne montrait rien. Meme regle, en position monde ;
+    # la partie part avec ses propres enfants (sous-arbre), le reste de l'objet reste ; les patches de terrain ne sont jamais retires.
+    tree, pile, vus = Tree(g), [i for sc in g.get("scenes", []) for i in sc["nodes"]], set()
+    while pile:
+        i = pile.pop()
+        if i in vus:
+            continue
+        vus.add(i)
+        nd = g["nodes"][i]
+        if not nd.get("children"):
+            continue
+        garde = []
+        for c in nd["children"]:
+            w = tree.world(c)
+            p = (w[12], w[13], w[14])
+            if not g["nodes"][c].get("extras", {}).get("terrain") and not (-10 <= p[0] <= sx + 10 and -10 <= -p[2] <= sy + 10 and abs(p[1]) <= vmax):
+                print(_tr("py.oar2glb.hors_region_node_0_1_a", c, g['nodes'][c].get('name', '?'), [round(v, 1) for v in p]))
+                n += 1
+            else:
+                garde.append(c)
+                pile.append(c)
+        nd["children"] = garde
     pts = [node_pos(g["nodes"][i]) for sc in g.get("scenes", []) for i in sc["nodes"]]
     if pts:
         lo = [round(min(p[k] for p in pts), 1) for k in range(3)]

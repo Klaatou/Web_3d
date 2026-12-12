@@ -4684,6 +4684,109 @@ function createViewer(container, cfg0, loader) {
     PICK.x = W.pos.x; PICK.z = W.pos.z;
     return carryState(n, PICK.terr);
   }
+  // 1.15.120 : ecrivain GLB minimal integre, sans GLTFExporter.js (pas de fichier a copier)
+  function writeGLB(root, ox, oy, oz) {
+    const meshes = [];
+    root.updateMatrixWorld(true);
+    ox = ox || 0; oy = oy || 0; oz = oz || 0;
+    const v3 = new THREE.Vector3();
+    root.traverse(o => {
+      if (!o.isMesh || !o.visible) return;
+      const g = o.geometry;
+      if (!g || !g.attributes || !g.attributes.position) return;
+      const m = new THREE.Matrix4().copy(o.matrixWorld);
+      const nm = new THREE.Matrix3().getNormalMatrix(m);
+      const posA = g.attributes.position;
+      const norA = g.attributes.normal;
+      const uvA = g.attributes.uv;
+      const cnt = posA.count;
+      const pos = new Float32Array(cnt * 3);
+      const nor = new Float32Array(cnt * 3);
+      for (let i = 0; i < cnt; i++) {
+        v3.fromBufferAttribute(posA, i).applyMatrix4(m); v3.x -= ox; v3.y -= oy; v3.z -= oz;
+        pos[i * 3] = v3.x; pos[i * 3 + 1] = v3.y; pos[i * 3 + 2] = v3.z;
+        if (norA) { v3.fromBufferAttribute(norA, i).applyMatrix3(nm).normalize(); nor[i * 3] = v3.x; nor[i * 3 + 1] = v3.y; nor[i * 3 + 2] = v3.z; }
+      }
+      let uv = null;
+      if (uvA) { uv = new Float32Array(cnt * 2); for (let i = 0; i < cnt; i++) { uv[i * 2] = uvA.getX(i); uv[i * 2 + 1] = uvA.getY(i); } }
+      let idx = null;
+      if (g.index) { idx = new Uint32Array(g.index.count); for (let i = 0; i < g.index.count; i++) idx[i] = g.index.getX(i); }
+      else { idx = new Uint32Array(cnt); for (let i = 0; i < cnt; i++) idx[i] = i; }
+      const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+      let col = [1, 1, 1, 1]; let metallic = 0; let roughness = 0.9;
+      if (mat) { if (mat.color) col = [mat.color.r, mat.color.g, mat.color.b, mat.opacity !== undefined ? mat.opacity : 1]; if (mat.metalness !== undefined) metallic = mat.metalness; if (mat.roughness !== undefined) roughness = mat.roughness; }
+      meshes.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '' });
+    });
+    if (!meshes.length) return null;
+    const binParts = []; let binLen = 0;
+    function pushArr(u8) { while (binLen % 4) { binParts.push(new Uint8Array([0])); binLen += 1; } const off = binLen; binParts.push(u8); binLen += u8.byteLength; return off; }
+    const bufferViews = []; const accessors = []; const materials = []; const meshDefs = []; const nodes = [];
+    function addView(arr, target) { const off = pushArr(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength)); const bv = { buffer: 0, byteOffset: off, byteLength: arr.byteLength }; if (target) bv.target = target; bufferViews.push(bv); return bufferViews.length - 1; }
+    function addAcc(view, comp, count, type, mn, mx) { accessors.push({ bufferView: view, componentType: comp, count: count, type: type, min: mn, max: mx }); return accessors.length - 1; }
+    for (const mm of meshes) {
+      let mn = [1e9, 1e9, 1e9]; let mx = [-1e9, -1e9, -1e9];
+      for (let i = 0; i < mm.pos.length; i += 3) { for (let k = 0; k < 3; k++) { if (mm.pos[i + k] < mn[k]) mn[k] = mm.pos[i + k]; if (mm.pos[i + k] > mx[k]) mx[k] = mm.pos[i + k]; } }
+      const pv = addView(mm.pos, 34962); const pa = addAcc(pv, 5126, mm.pos.length / 3, 'VEC3', mn, mx);
+      const attrs = { POSITION: pa };
+      if (mm.nor) { const nv = addView(mm.nor, 34962); const na = addAcc(nv, 5126, mm.nor.length / 3, 'VEC3', [-1, -1, -1], [1, 1, 1]); attrs.NORMAL = na; }
+      if (mm.uv) { const uvv = addView(mm.uv, 34962); const uva = addAcc(uvv, 5126, mm.uv.length / 2, 'VEC2', [0, 0], [1, 1]); attrs.TEXCOORD_0 = uva; }
+      const iv = addView(mm.idx, 34963); const ia = addAcc(iv, 5125, mm.idx.length, 'SCALAR', [0], [mm.idx.length ? Math.max.apply(null, mm.idx) : 0]);
+      const mi = materials.length; materials.push({ name: mm.name, pbrMetallicRoughness: { baseColorFactor: mm.col, metallicFactor: mm.metallic, roughnessFactor: mm.roughness } });
+      meshDefs.push({ name: mm.name, primitives: [{ attributes: attrs, indices: ia, material: mi }] });
+      nodes.push({ mesh: meshDefs.length - 1, name: mm.name });
+    }
+    const json = { asset: { version: '2.0', generator: 'Web_3D export' }, scene: 0, scenes: [{ nodes: nodes.map((n, i) => i) }], nodes: nodes, meshes: meshDefs, materials: materials, accessors: accessors, bufferViews: bufferViews, buffers: [{ byteLength: binLen }] };
+    const enc = new TextEncoder(); const jBytes = enc.encode(JSON.stringify(json));
+    const jPad = (4 - (jBytes.length % 4)) % 4; const bPad = (4 - (binLen % 4)) % 4;
+    const total = 12 + 8 + jBytes.length + jPad + 8 + binLen + bPad;
+    const out = new Uint8Array(total); const dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+    dv.setUint32(12, jBytes.length + jPad, true); dv.setUint32(16, 0x4E4F534A, true);
+    out.set(jBytes, 20); for (let i = 0; i < jPad; i++) out[20 + jBytes.length + i] = 32;
+    const bOff = 20 + jBytes.length + jPad; dv.setUint32(bOff, binLen + bPad, true); dv.setUint32(bOff + 4, 0x004E4942, true);
+    let p = bOff + 8; for (const part of binParts) { out.set(part, p); p += part.byteLength; }
+    return out.buffer;
+  }
+  // 1.15.119 : export GLB de l'objet clique (option B : boite centree, bas a y=0)
+  async function pickExport() {
+    const n = PICK.node;
+    if (!walking || zoneEditor || !model || !n) return null;
+    if (PICK.terr) return null;
+    let building = '';
+    for (let q = n; q; q = q.parent) if (q.name && !(q.userData && q.userData.wrapper)) building = (q.userData && q.userData.name) || q.name;
+    const undone = MERGE.on;
+    if (undone) mergeUndo();
+    try {
+      const clone = n.clone(true);
+      n.updateWorldMatrix(true, false);
+      const q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), p0 = new THREE.Vector3();
+      n.getWorldQuaternion(q0);
+      n.getWorldScale(s0);
+      n.getWorldPosition(p0);
+      clone.quaternion.copy(q0);
+      clone.scale.copy(s0);
+      clone.position.copy(p0);
+      const box = new THREE.Box3().setFromObject(clone);
+      if (box.isEmpty()) return null;
+      const ctr = box.getCenter(new THREE.Vector3());
+      const data = writeGLB(clone, ctr.x, box.min.y, ctr.z);
+      let raw = String(building || n.name || '').trim();
+      let clean = '';
+      for (const ch of raw) { const c = ch.charCodeAt(0); if (c === 92 || c === 47 || c === 58 || c === 42 || c === 63 || c === 34 || c === 60 || c === 62 || c === 124) continue; if (c === 9 || c === 10 || c === 13) { clean += ' '; continue; } clean += ch; }
+      clean = clean.trim().split(' ').join('-');
+      while (clean.includes('--')) clean = clean.split('--').join('-');
+      while (clean.startsWith('-') || clean.startsWith('.')) clean = clean.slice(1);
+      while (clean.endsWith('-') || clean.endsWith('.')) clean = clean.slice(0, -1);
+      clean = clean.slice(0, 60);
+      if (!clean) clean = 'objet';
+      return { name: clean + '.glb', data: data };
+    } catch (e) {
+      console.log('[export] fail', e);
+      return null;
+    } finally {
+      if (undone) mergeApply();
+    }
+  }
   function pickTick() {
     if (!PICK.node) return;
     if (!walking || Math.hypot(W.pos.x - PICK.x, W.pos.z - PICK.z) > 1) { PICK.node = null; if (onPick) onPick(null, 0, 0); }
@@ -4930,7 +5033,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
