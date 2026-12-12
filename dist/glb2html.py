@@ -6887,6 +6887,8 @@ function createViewer(container, cfg0, loader) {
     const v3 = new THREE.Vector3();
     root.traverse(o => {
       if (!o.isMesh || !o.visible) return;
+      const _mats = Array.isArray(o.material) ? o.material : [o.material];
+      if (_mats.length && _mats.every(m => m && m.transparent && m.opacity === 0)) return;
       const g = o.geometry;
       if (!g || !g.attributes || !g.attributes.position) return;
       const m = new THREE.Matrix4().copy(o.matrixWorld);
@@ -6895,18 +6897,32 @@ function createViewer(container, cfg0, loader) {
       const norA = g.attributes.normal;
       const uvA = g.attributes.uv;
       const cnt = posA.count;
-      const pos = new Float32Array(cnt * 3);
-      const nor = new Float32Array(cnt * 3);
-      for (let i = 0; i < cnt; i++) {
+      // 1.15.125 : sommets partages (convoar) : ne copier que les sommets utilises par l'indice
+      const idxSrc = g.index ? g.index : null;
+      const used = new Map();
+      const order = [];
+      if (idxSrc) {
+        for (let i = 0; i < idxSrc.count; i++) {
+          const oi = idxSrc.getX(i);
+          if (!used.has(oi)) { used.set(oi, order.length); order.push(oi); }
+        }
+      } else {
+        for (let i = 0; i < cnt; i++) { used.set(i, i); order.push(i); }
+      }
+      const ncnt = order.length;
+      const pos = new Float32Array(ncnt * 3);
+      const nor = new Float32Array(ncnt * 3);
+      for (let j = 0; j < ncnt; j++) {
+        const i = order[j];
         v3.fromBufferAttribute(posA, i).applyMatrix4(m); v3.x -= ox; v3.y -= oy; v3.z -= oz;
-        pos[i * 3] = v3.x; pos[i * 3 + 1] = v3.y; pos[i * 3 + 2] = v3.z;
-        if (norA) { v3.fromBufferAttribute(norA, i).applyMatrix3(nm).normalize(); nor[i * 3] = v3.x; nor[i * 3 + 1] = v3.y; nor[i * 3 + 2] = v3.z; }
+        pos[j * 3] = v3.x; pos[j * 3 + 1] = v3.y; pos[j * 3 + 2] = v3.z;
+        if (norA) { v3.fromBufferAttribute(norA, i).applyMatrix3(nm).normalize(); nor[j * 3] = v3.x; nor[j * 3 + 1] = v3.y; nor[j * 3 + 2] = v3.z; }
       }
       let uv = null;
-      if (uvA) { uv = new Float32Array(cnt * 2); for (let i = 0; i < cnt; i++) { uv[i * 2] = uvA.getX(i); uv[i * 2 + 1] = uvA.getY(i); } }
+      if (uvA) { uv = new Float32Array(ncnt * 2); for (let j = 0; j < ncnt; j++) { const i = order[j]; uv[j * 2] = uvA.getX(i); uv[j * 2 + 1] = uvA.getY(i); } }
       let idx = null;
-      if (g.index) { idx = new Uint32Array(g.index.count); for (let i = 0; i < g.index.count; i++) idx[i] = g.index.getX(i); }
-      else { idx = new Uint32Array(cnt); for (let i = 0; i < cnt; i++) idx[i] = i; }
+      if (idxSrc) { idx = new Uint32Array(idxSrc.count); for (let i = 0; i < idxSrc.count; i++) idx[i] = used.get(idxSrc.getX(i)); }
+      else { idx = new Uint32Array(ncnt); for (let i = 0; i < ncnt; i++) idx[i] = i; }
       const mat = Array.isArray(o.material) ? o.material[0] : o.material;
       let col = [1, 1, 1, 1]; let metallic = 0; let roughness = 0.9;
       if (mat) { if (mat.color) col = [mat.color.r, mat.color.g, mat.color.b, mat.opacity !== undefined ? mat.opacity : 1]; if (mat.metalness !== undefined) metallic = mat.metalness; if (mat.roughness !== undefined) roughness = mat.roughness; }
@@ -6967,6 +6983,33 @@ function createViewer(container, cfg0, loader) {
     let p = bOff + 8; for (const part of binParts) { out.set(part, p); p += part.byteLength; }
     return out.buffer;
   }
+  // 1.15.125 : boite sur les sommets utilises seulement (sommets partages, convoar)
+  function usedBox(root) {
+    const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    root.updateWorldMatrix(true, true);
+    root.traverse(o => {
+      if (!o.isMesh || !o.visible) return;
+      const _mats = Array.isArray(o.material) ? o.material : [o.material];
+      if (_mats.length && _mats.every(m => m && m.transparent && m.opacity === 0)) return;
+      const g = o.geometry;
+      if (!g || !g.attributes || !g.attributes.position) return;
+      const posA = g.attributes.position;
+      const idx = g.index;
+      if (idx) {
+        for (let i = 0; i < idx.count; i++) {
+          v.fromBufferAttribute(posA, idx.getX(i)).applyMatrix4(o.matrixWorld);
+          box.expandByPoint(v);
+        }
+      } else {
+        for (let i = 0; i < posA.count; i++) {
+          v.fromBufferAttribute(posA, i).applyMatrix4(o.matrixWorld);
+          box.expandByPoint(v);
+        }
+      }
+    });
+    return box;
+  }
   // 1.15.119 : export GLB de l'objet clique (option B : boite centree, bas a y=0)
   async function pickExport() {
     const n = PICK.node;
@@ -6986,7 +7029,7 @@ function createViewer(container, cfg0, loader) {
       clone.quaternion.copy(q0);
       clone.scale.copy(s0);
       clone.position.copy(p0);
-      const box = new THREE.Box3().setFromObject(clone);
+      const box = usedBox(clone);
       if (box.isEmpty()) return null;
       const ctr = box.getCenter(new THREE.Vector3());
       const data = await writeGLB(clone, ctr.x, box.min.y, ctr.z);
