@@ -4685,7 +4685,7 @@ function createViewer(container, cfg0, loader) {
     return carryState(n, PICK.terr);
   }
   // 1.15.120 : ecrivain GLB minimal integre, sans GLTFExporter.js (pas de fichier a copier)
-  function writeGLB(root, ox, oy, oz) {
+  async function writeGLB(root, ox, oy, oz) {
     const meshes = [];
     root.updateMatrixWorld(true);
     ox = ox || 0; oy = oy || 0; oz = oz || 0;
@@ -4715,12 +4715,27 @@ function createViewer(container, cfg0, loader) {
       const mat = Array.isArray(o.material) ? o.material[0] : o.material;
       let col = [1, 1, 1, 1]; let metallic = 0; let roughness = 0.9;
       if (mat) { if (mat.color) col = [mat.color.r, mat.color.g, mat.color.b, mat.opacity !== undefined ? mat.opacity : 1]; if (mat.metalness !== undefined) metallic = mat.metalness; if (mat.roughness !== undefined) roughness = mat.roughness; }
-      meshes.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '' });
+      meshes.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!mat.transparent : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? mat.alphaTest : 0 });
     });
     if (!meshes.length) return null;
+    const texBytes = new Map();
+    for (const mm of meshes) {
+      const tp = mm.map;
+      if (!tp || !tp.image || texBytes.has(tp)) continue;
+      try {
+        const img = tp.image;
+        const w = img.width || img.videoWidth || 1; const h = img.height || img.videoHeight || 1;
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+        const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+        if (!blob) continue;
+        const ab = await blob.arrayBuffer();
+        texBytes.set(tp, new Uint8Array(ab));
+      } catch (e) { console.log('[export] texture skipped', e); }
+    }
     const binParts = []; let binLen = 0;
     function pushArr(u8) { while (binLen % 4) { binParts.push(new Uint8Array([0])); binLen += 1; } const off = binLen; binParts.push(u8); binLen += u8.byteLength; return off; }
-    const bufferViews = []; const accessors = []; const materials = []; const meshDefs = []; const nodes = [];
+    const bufferViews = []; const accessors = []; const materials = []; const meshDefs = []; const nodes = []; const images = []; const textures = []; const samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }];
     function addView(arr, target) { const off = pushArr(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength)); const bv = { buffer: 0, byteOffset: off, byteLength: arr.byteLength }; if (target) bv.target = target; bufferViews.push(bv); return bufferViews.length - 1; }
     function addAcc(view, comp, count, type, mn, mx) { accessors.push({ bufferView: view, componentType: comp, count: count, type: type, min: mn, max: mx }); return accessors.length - 1; }
     for (const mm of meshes) {
@@ -4731,11 +4746,21 @@ function createViewer(container, cfg0, loader) {
       if (mm.nor) { const nv = addView(mm.nor, 34962); const na = addAcc(nv, 5126, mm.nor.length / 3, 'VEC3', [-1, -1, -1], [1, 1, 1]); attrs.NORMAL = na; }
       if (mm.uv) { const uvv = addView(mm.uv, 34962); const uva = addAcc(uvv, 5126, mm.uv.length / 2, 'VEC2', [0, 0], [1, 1]); attrs.TEXCOORD_0 = uva; }
       const iv = addView(mm.idx, 34963); const ia = addAcc(iv, 5125, mm.idx.length, 'SCALAR', [0], [mm.idx.length ? Math.max.apply(null, mm.idx) : 0]);
-      const mi = materials.length; materials.push({ name: mm.name, pbrMetallicRoughness: { baseColorFactor: mm.col, metallicFactor: mm.metallic, roughnessFactor: mm.roughness } });
+      const pbr = { baseColorFactor: mm.col, metallicFactor: mm.metallic, roughnessFactor: mm.roughness };
+      if (mm.map && texBytes.has(mm.map)) {
+        const tb = texBytes.get(mm.map);
+        const iv2 = addView(tb, null); images.push({ bufferView: iv2, mimeType: 'image/png' });
+        const ti = textures.length; textures.push({ sampler: 0, source: images.length - 1 });
+        pbr.baseColorTexture = { index: ti };
+      }
+      const mDef = { name: mm.name, pbrMetallicRoughness: pbr };
+      if (mm.alphaTest > 0) { mDef.alphaMode = 'MASK'; mDef.alphaCutoff = mm.alphaTest; }
+      else if (mm.transparent || mm.opacity < 1) { mDef.alphaMode = 'BLEND'; }
+      const mi = materials.length; materials.push(mDef);
       meshDefs.push({ name: mm.name, primitives: [{ attributes: attrs, indices: ia, material: mi }] });
       nodes.push({ mesh: meshDefs.length - 1, name: mm.name });
     }
-    const json = { asset: { version: '2.0', generator: 'Web_3D export' }, scene: 0, scenes: [{ nodes: nodes.map((n, i) => i) }], nodes: nodes, meshes: meshDefs, materials: materials, accessors: accessors, bufferViews: bufferViews, buffers: [{ byteLength: binLen }] };
+    const json = { asset: { version: '2.0', generator: 'Web_3D export' }, scene: 0, scenes: [{ nodes: nodes.map((n, i) => i) }], nodes: nodes, meshes: meshDefs, materials: materials, accessors: accessors, bufferViews: bufferViews, buffers: [{ byteLength: binLen }], images: images, textures: textures, samplers: samplers };
     const enc = new TextEncoder(); const jBytes = enc.encode(JSON.stringify(json));
     const jPad = (4 - (jBytes.length % 4)) % 4; const bPad = (4 - (binLen % 4)) % 4;
     const total = 12 + 8 + jBytes.length + jPad + 8 + binLen + bPad;
@@ -4769,7 +4794,7 @@ function createViewer(container, cfg0, loader) {
       const box = new THREE.Box3().setFromObject(clone);
       if (box.isEmpty()) return null;
       const ctr = box.getCenter(new THREE.Vector3());
-      const data = writeGLB(clone, ctr.x, box.min.y, ctr.z);
+      const data = await writeGLB(clone, ctr.x, box.min.y, ctr.z);
       let raw = String(building || n.name || '').trim();
       let clean = '';
       for (const ch of raw) { const c = ch.charCodeAt(0); if (c === 92 || c === 47 || c === 58 || c === 42 || c === 63 || c === 34 || c === 60 || c === 62 || c === 124) continue; if (c === 9 || c === 10 || c === 13) { clean += ' '; continue; } clean += ch; }
