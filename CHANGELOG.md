@@ -6,6 +6,25 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 12/12/2026: 1.15.125 - object export: shared vertices (convoar), centred box
+- Report from Klaatou: after 1.15.124, the exported GLB still had its rotation axis at an outside corner in Blender, while `Dump-BBox.py` already showed a `GLOBAL` box centred in X / Z.
+- Cause, in `src/core.js`: `writeGLB` copied the whole vertex buffer, and `pickExport` computed the box with `Box3.setFromObject`; for a mesh whose vertex buffer is shared with the whole region (convoar), the box was 69 m and the centre fell outside the object. Same cause as the collision box / `nodeBox`, already fixed, but not at export.
+- Fix: `writeGLB` copies only the vertices used by the index (`used` / `order`, remapped), `pickExport` computes the box on used vertices only (`usedBox`, same exclusions as `writeGLB`: invisible and 100 % transparent + opacity 0).
+- Verified by Klaatou with `Dump-BBox.py` on `Lounge-&-Umbrellas (2).glb`: `GLOBAL min [-4.09, 0, -4.09]`, `max [4.09, 4.49, 4.09]`, `centre [0, 2.24, 0]`, `size [8.18, 4.49, 8.18]`, origin at ground centre. Remaining Blender point, outside the file: the middle button orbits the camera, not the object (`A` then `Numpad .` / `View` > `Frame Selected` to reframe the view); the small brick `Good_Year_Blimp_20_98` left in the scene, selected by `A`, shifted the centre; deleted, rotation OK.
+
+### 12/12/2026: 1.15.124 - object export: skip 100 % invisible meshes
+- Report: after 1.15.123, the black shell turned invisible in Blender was still in the file.
+- Fix, in `src/core.js`, `writeGLB`: skips meshes whose materials are all `transparent` + `opacity 0`, array included; semi-transparent (glass, 0.5) stay.
+- Effect: shells are no longer in the exported GLB at all, not just invisible.
+
+### 12/12/2026: 1.15.123 - object export: alphaMode BLEND / MASK
+- Fix, in `src/core.js`: `transparent` / `opacity` / `alphaTest` kept per mesh; GLTF material `alphaMode` `BLEND` if transparent or opacity < 1, `MASK` + `alphaCutoff` if `alphaTest` > 0.
+- Verified by Klaatou: the black shell turned invisible in Blender, but still in the file.
+
+### 12/12/2026: 1.15.122 - object export: baseColor textures as PNG
+- Fix: textures (`map` → `baseColorTexture`, converted to PNG via `canvas`, deduplicated by texture object, unreadable texture skipped without breaking the export, `writeGLB` made `async`).
+- Verified by Klaatou: parasol + wicker table OK, the 2 loungers black.
+
 ### 12/12/2026: 1.15.121 - object export: orientation fixed (object turned 90 degrees)
 - Report from Klaatou: the 1.15.120 export produced a GLB, but not turned the right way. Example of the mini plane at the airport: in the page feet down, spike up, wings left-right; in Blender feet to the right, wings up-down.
 - Cause, in `src/core.js`: `writeGLB` did `invRoot * matrixWorld`, so it cancelled the clone's world rotation and the recentring. The export came out in the object's local coordinates, not in its world orientation.

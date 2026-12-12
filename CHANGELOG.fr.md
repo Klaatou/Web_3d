@@ -6,6 +6,25 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 12/12/2026 : 1.15.125 - export d'objet : sommets partagés (convoar), boîte recentrée
+- Constat de Klaatou : après la 1.15.124, le GLB exporté avait toujours son axe de rotation à un angle extérieur dans Blender, alors que `Dump-BBox.py` montrait déjà un `GLOBAL` centré en X / Z.
+- Cause, dans `src/core.js` : `writeGLB` copiait tout le tableau de sommets, et `pickExport` calculait la boîte avec `Box3.setFromObject` ; pour un mesh dont le tableau de sommets est partagé avec toute la région (convoar), la boîte faisait 69 m et le centre tombait hors de l'objet. Même cause que la boîte de collision / `nodeBox`, déjà corrigée, mais pas à l'export.
+- Correction : `writeGLB` ne copie que les sommets utilisés par l'indice (`used` / `order`, remappage), `pickExport` calcule la boîte sur les sommets utilisés seulement (`usedBox`, mêmes exclusions que `writeGLB` : invisible et 100 % transparent + opacité 0).
+- Vérifié par Klaatou avec `Dump-BBox.py` sur `Lounge-&-Umbrellas (2).glb` : `GLOBAL min [-4.09, 0, -4.09]`, `max [4.09, 4.49, 4.09]`, `centre [0, 2.24, 0]`, `taille [8.18, 4.49, 8.18]`, origine au centre au sol. Reste un point Blender, hors fichier : le bouton du milieu orbite la caméra, pas l'objet (`A` puis `Numpad .` / `View` > `Frame Selected` pour recentrer la vue) ; la petite brique `Good_Year_Blimp_20_98` restée dans la scène, sélectionnée par `A`, décalait le centre ; supprimée, rotation OK.
+
+### 12/12/2026 : 1.15.124 - export d'objet : saute les meshes 100 % invisibles
+- Constat : après la 1.15.123, la coque noire devenue invisible dans Blender était toujours dans le fichier.
+- Correction, dans `src/core.js`, `writeGLB` : saute les meshes dont tous les matériaux sont `transparent` + `opacité 0`, tableau compris ; les semi-transparentes (vitres, 0.5) restent.
+- Effet : les coques ne sont plus du tout dans le GLB exporté, pas juste invisibles.
+
+### 12/12/2026 : 1.15.123 - export d'objet : alphaMode BLEND / MASK
+- Correction, dans `src/core.js` : `transparent` / `opacity` / `alphaTest` gardés par mesh ; matériau GLTF `alphaMode` `BLEND` si transparent ou opacité < 1, `MASK` + `alphaCutoff` si `alphaTest` > 0.
+- Vérifié par Klaatou : la coque noire devenue invisible dans Blender, mais toujours dans le fichier.
+
+### 12/12/2026 : 1.15.122 - export d'objet : textures baseColor en PNG
+- Correction : textures (`map` → `baseColorTexture`, conversion en PNG par `canvas`, déduplication par objet texture, texture illisible sautée sans casser l'export, `writeGLB` en `async`).
+- Vérifié par Klaatou : parasol + table en osier OK, les 2 transats noirs.
+
 ### 12/12/2026 : 1.15.121 - export d'objet : orientation corrigée (objet tourné de 90°)
 - Constat de Klaatou : l'export 1.15.120 sortait bien un GLB, mais pas tourné dans le bon sens. Exemple du mini avion à l'aéroport : dans la page pieds en bas, pointe en haut, ailes gauche-droite ; dans Blender pieds à droite, ailes haut-bas.
 - Cause, dans `src/core.js` : `writeGLB` faisait `invRoot * matrixWorld`, donc il annulait la rotation monde du clone et le recentrage. L'export sortait dans les coordonnées locales de l'objet, pas dans son orientation monde.
