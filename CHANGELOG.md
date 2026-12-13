@@ -6,6 +6,45 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 13/12/2026: 1.15.133 - Deduplicated GLB export, Blender no longer hangs
+- Report from Klaatou: original GLB 4.9 MB, exported after one building deleted 68.7 MB, Blender white, not responding. `Dump-GLB-Stats.py`: original 4818 nodes, 397 meshes, 78 materials, 23 images; exported 24721 nodes, 24721 meshes, 24721 materials, 342 images, bin 44.5 MB.
+- Cause, in `src/core.js`, `writeGLB`: it baked the world matrix into every vertex (`pos.applyMatrix4(m)`), so twice the same window in 2 places became 2 different geometries, impossible to share. And it created 1 material + 1 mesh + 1 node per mesh, without deduplication.
+- What geo / mat / image means: **geo, the shape** (vertices, triangles, example a window shape, a wall, a roof; 397 shapes for 4818 objects, the same window is used for 100 buildings, it must be written once); **mat, the paint** (color, metallic, roughness, transparent or not, and which texture it uses; 78 paints for 4818 objects); **image, the texture** (the image file itself; 23 images for 78 paints, the same brick image is used for several paints).
+- Fix: we no longer bake the position into the shape. The shape stays at its origin, and the node says `translation / rotation / scale`: "put this window there". We share: same shape = written once, same paint = written once, same image = written once (image deduplicated by image object, not by texture object).
+- Result: Nebadon 24721 meshes / 24721 materials / 342 images -> ~397 meshes / ~78 materials / ~23 images. 68.7 MB -> 9.53 MB with one building less. Still bigger than the 4.9 MB original because textures are re-encoded as PNG and there is no Draco / meshopt compression, but Blender opens it. Full disk (0.15 GB free) also seen during the test: `gltfpack -vpf` in `ENOSPC`, Blender without room for its temp files.
+
+### 13/12/2026: 1.15.132 - Tiles: modified unsaved tile indicator + export tile alone
+- Request from Klaatou: in tiles, know when standing on a modified unsaved tile, and walk to neighbouring tiles to check them, with a warning if the edits touch other tiles and would not be saved.
+- Fix: `tileMods()` / `tileStatus()` in `src/core.js` (deleted = nodes `visible = false` in their tile with `ref` in `DELETED`, moved = `TL.movedRefs` + `movedTiles`), `#tileStatus` banner in `#bar` refreshed every 800 ms: "Tile tile_0_0 - modified, not saved (2 deleted, 1 moved)" in orange, "saved" in green after export, "nothing to save" otherwise, plus "Elsewhere not saved: tile_0_1 (1 deleted)".
+- `Export tile` button: creator only, tiles only, visible when walking. It clones the tile where you stand as-is, already in world coords (`grp = gltf.scene`, added as-is under `TL.root`), prunes the `DELETED`, adds back the prims from `TL.moved` that have this tile in `movedTiles`, `writeGLB(clone, 0,0,0)`, file `tile_0_0-modifie.glb` to replace. It keeps a `SAVED_TILE_MODS` snapshot to say if the tile is still modified after.
+- Fix in the patch: `//` in the middle of the `onWalk` line + `await` in a non-`async` function would have re-commented the `};` and stuck the page on `Loading...` as in 1.15.130. Changed to `/* ... */` + sync call.
+
+### 13/12/2026: 1.15.131 - Creator=True in NOM.config.json unlocks creator without salon key
+- Request from Klaatou: `Creator=True` in `NOM.config.json` must unlock creator without a presence server, with a blinking red dot top-left and a hover bubble warning to remove it in production.
+- Fix: `pickExportFull` checks `cfg.Creator` or `window.__CREATOR__` or the kept salon key; `template.html`: `#creatorDot` blinking red div + bubble "Creator mode - remove Creator=True in production", `Export all (modified)` button visible creator only.
+- Do not commit `NOM.config.json`: it is a site config, local, not a file of the `Web_3D` repo. The 1.15.131 patch had created one at the root by mistake, removed from tracking by `git rm --cached NOM.config.json` + added to `.gitignore`, removal commit. The real site config is the one in the site folder, not this one.
+
+### 13/12/2026: 1.15.130 - Full GLB export with edits, creator only
+- Request from Klaatou: full GLB export with U moves and deletions, creator only, single GLB only, tiles blocked.
+- Fix: `pickExportFull()` in `src/core.js`: clone reset to position 0 / identity quaternion to get back to origin coords, otherwise `cfg.rotate` would be baked twice. U moves are already in local positions. `DELETED` are pruned from the clone in parallel with the original, otherwise `writeGLB` would re-export the children of a deleted group. `Export all (modified)` button in `#bar`, creator only.
+- `onWalk` fix: a `//` in the middle of the `onWalk` line commented the `};` and stuck the page on `Loading...`. Changed to `/* ... */`.
+
+### 13/12/2026: 1.15.129 - Generic sub-element selection, everywhere
+- Request from Klaatou: generic sub-element selection everywhere it is possible, not only `Club_House`, and for U move, not only for deletion.
+- Fix: `objRef` / `carryNodeOf` / `PICK` use the touched sub-element, not only the parent building. U move and deletion act on the selected sub-element, with its `wrapper` and prims.
+
+### 13/12/2026: 1.15.128 - Temporary deletion only
+- Request from Klaatou: first optional permanence, then only temporary like U moves. The object comes back when the visitor leaves / reloads. No `NOM.config.json`, no GLB change for the permanent one for now.
+- Fix: delete key / button in the click menu, `DELETED` in memory, node `visible = false`, comes back on reload. Permanent deletion inside the original GLB is postponed, creator only.
+
+### 13/12/2026: 1.15.127 - Precise move: 1 cm step, Ctrl instead of Shift
+- Request from Klaatou: point-by-point move with U, not 5 cm, 1 cm. Shift is run, so use Ctrl instead.
+- Fix: `CARRY` / `carryMove`: 1 cm step, Ctrl key for precise move, Shift stays run. Step applied on the 3 axes, with clone recentring.
+
+### 13/12/2026: 1.15.126 - Precise point-by-point move with U
+- Request from Klaatou: precise point-by-point move with U, to place an object to the centimetre, not on the fly.
+- Fix: precise `CARRY` mode, step move, with U to take / drop, and the step shown. First version, fixed in 1.15.127 for the 1 cm step and Ctrl.
+
 ### 12/12/2026: 1.15.125 - object export: shared vertices (convoar), centred box
 - Report from Klaatou: after 1.15.124, the exported GLB still had its rotation axis at an outside corner in Blender, while `Dump-BBox.py` already showed a `GLOBAL` box centred in X / Z.
 - Cause, in `src/core.js`: `writeGLB` copied the whole vertex buffer, and `pickExport` computed the box with `Box3.setFromObject`; for a mesh whose vertex buffer is shared with the whole region (convoar), the box was 69 m and the centre fell outside the object. Same cause as the collision box / `nodeBox`, already fixed, but not at export.

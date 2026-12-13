@@ -6,6 +6,45 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 13/12/2026 : 1.15.133 - Export GLB dedup, Blender ne plante plus
+- Constat de Klaatou : GLB d'origine 4,9 Mo, exporte apres un immeuble supprime 68,7 Mo, Blender blanc, ne repond plus. `Dump-GLB-Stats.py` : origine 4818 nodes, 397 meshes, 78 materiaux, 23 images ; exporte 24721 nodes, 24721 meshes, 24721 materiaux, 342 images, bin 44,5 Mo.
+- Cause, dans `src/core.js`, `writeGLB` : il bakait la matrice monde dans chaque sommet (`pos.applyMatrix4(m)`), donc 2 fois la meme fenetre a 2 endroits devenaient 2 geometries differentes, impossibles a partager. Et il creait 1 materiau + 1 mesh + 1 node par mesh, sans dedupliquer.
+- Ce que ca veut dire, geo / mat / image : **geo, la forme** (sommets, triangles, exemple la forme d'une fenetre, d'un mur, d'un toit ; 397 formes pour 4818 objets, la meme fenetre sert pour 100 immeubles, elle ne doit etre ecrite qu'une fois) ; **mat, la peinture** (couleur, metallique, rugosite, transparent ou pas, et quelle texture il utilise ; 78 peintures pour 4818 objets) ; **image, la texture** (le fichier image lui-meme ; 23 images pour 78 peintures, la meme image de brique sert pour plusieurs peintures).
+- Correction : on ne bake plus la position dans la forme. La forme reste a sa place d'origine, et c'est le noeud qui dit `translation / rotation / scale` : « mets cette fenetre la-bas ». On partage : meme forme = ecrite une fois, meme peinture = ecrite une fois, meme image = ecrite une fois (image dedupliquee par objet image, pas par objet texture).
+- Resultat : Nebadon 24721 meshes / 24721 materiaux / 342 images -> ~397 meshes / ~78 materiaux / ~23 images. 68,7 Mo -> 9,53 Mo avec un immeuble en moins. Il reste plus gros que les 4,9 Mo d'origine parce que les textures sont re-encodees en PNG et qu'il n'y a pas de compression Draco / meshopt, mais Blender l'ouvre. Disque plein (0,15 Go libre) aussi constate pendant le test : `gltfpack -vpf` en `ENOSPC`, Blender sans place pour ses temporaires.
+
+### 13/12/2026 : 1.15.132 - Tuiles : indicateur tuile modifiee non enregistree + export tuile seule
+- Demande de Klaatou : en tuiles, savoir quand on est sur une tuile modifiee non enregistree, et pouvoir marcher vers les tuiles voisines pour les verifier, avec un avertissement si les modifs touchent d'autres tuiles et ne seraient pas enregistrees.
+- Correction : `tileMods()` / `tileStatus()` dans `src/core.js` (effaces = noeuds `visible = false` dans leur tuile avec `ref` dans `DELETED`, deplaces = `TL.movedRefs` + `movedTiles`), bandeau `#tileStatus` dans `#bar` rafraichi toutes les 800 ms : « Tuile tile_0_0 - modifiee, non enregistree (2 effaces, 1 deplace) » en orange, « enregistree » en vert apres export, « rien a enregistrer » sinon, plus « Ailleurs non enregistrees : tile_0_1 (1 efface) ».
+- Bouton `Exporter tuile` : createur seul, tuiles seules, visible quand on marche. Il clone la tuile ou on est telle quelle, deja en coords monde (`grp = gltf.scene`, ajoute tel quel sous `TL.root`), prune les `DELETED`, rajoute les prims de `TL.moved` qui ont cette tuile dans `movedTiles`, `writeGLB(clone, 0,0,0)`, fichier `tile_0_0-modifie.glb` a remplacer. Il memorise un snapshot `SAVED_TILE_MODS` pour dire si la tuile est encore modifiee apres.
+- Correction dans le patch : `//` au milieu de la ligne `onWalk` + `await` dans une fonction non `async` auraient re-commente le `};` et re-bloque sur `Chargement...` comme en 1.15.130. Passe en `/* ... */` + appel synchrone.
+
+### 13/12/2026 : 1.15.131 - Creator=True dans NOM.config.json debloque createur sans clef salon
+- Demande de Klaatou : `Creator=True` dans `NOM.config.json` doit debloquer le createur sans serveur de presence, avec un point rouge clignotant en haut a gauche et une bulle au survol qui avertit de le retirer en production.
+- Correction : `pickExportFull` verifie `cfg.Creator` ou `window.__CREATOR__` ou la clef salon retenue ; `template.html` : div `#creatorDot` rouge clignotant + bulle « Mode createur - retirer Creator=True en production », bouton `Exporter tout (modifie)` visible createur seul.
+- Ne pas commiter `NOM.config.json` : c'est une config de site, locale, pas un fichier du repo `Web_3D`. Le patch 1.15.131 en avait cree un a la racine par erreur, retire du suivi par `git rm --cached NOM.config.json` + ajout a `.gitignore`, commit de retrait. La vraie config du site, c'est celle dans le rep de site, pas celle-la.
+
+### 13/12/2026 : 1.15.130 - Export GLB complet avec modifs, createur seul
+- Demande de Klaatou : export complet du GLB avec les deplacements U et les effacements, createur seul, GLB unique seulement, tuiles bloquees.
+- Correction : `pickExportFull()` dans `src/core.js` : clone remis a position 0 / quaternion identite pour retrouver les coords d'origine, sinon `cfg.rotate` serait bake 2 fois. Les deplacements U sont deja dans les positions locales. Les `DELETED` sont elagues du clone en parallele de l'original, sinon `writeGLB` re-exporterait les enfants d'un groupe efface. Bouton `Exporter tout (modifie)` dans `#bar`, createur seul.
+- Correctif `onWalk` : un `//` au milieu de la ligne `onWalk` commentait le `};` et bloquait la page sur `Chargement...`. Passe en `/* ... */`.
+
+### 13/12/2026 : 1.15.129 - Selection de sous-element generique, partout
+- Demande de Klaatou : selection de sous-element generique partout ou c'est possible, pas seulement `Club_House`, et pour le deplacement U, pas seulement pour l'effacement.
+- Correction : `objRef` / `carryNodeOf` / `PICK` utilisent le sous-element touche, pas seulement le batiment parent. Le deplacement U et l'effacement agissent sur le sous-element selectionne, avec son `wrapper` et ses prims.
+
+### 13/12/2026 : 1.15.128 - Effacement temporaire seulement
+- Demande de Klaatou : d'abord permanence optionnelle, puis seulement temporaire comme les deplacements U. L'objet revient quand le visiteur part / recharge. Pas de `NOM.config.json`, pas de modification du GLB pour le permanent pour l'instant.
+- Correction : touche / bouton d'effacement dans le menu du clic, `DELETED` en memoire, noeud `visible = false`, reapparait au rechargement. Le permanent dans le GLB d'origine est repousse a plus tard, createur seul.
+
+### 13/12/2026 : 1.15.127 - Deplacement precis : pas de 1 cm, Ctrl au lieu de Shift
+- Demande de Klaatou : deplacement point par point avec U, pas de 5 cm, 1 cm. Shift c'est courir, donc utiliser Ctrl a la place.
+- Correction : `CARRY` / `carryMove` : pas de 1 cm, touche Ctrl pour le deplacement precis, Shift reste courir. Le pas est applique sur les 3 axes, avec le recentrage du clone.
+
+### 13/12/2026 : 1.15.126 - Deplacement precis point par point avec U
+- Demande de Klaatou : deplacement precis point par point avec U, pour placer un objet au centimetre pres, pas a la volee.
+- Correction : mode `CARRY` precis, deplacement par pas, avec la touche U pour prendre / poser, et le pas affiche. Premiere version, corrigee en 1.15.127 pour le pas de 1 cm et Ctrl.
+
 ### 12/12/2026 : 1.15.125 - export d'objet : sommets partagés (convoar), boîte recentrée
 - Constat de Klaatou : après la 1.15.124, le GLB exporté avait toujours son axe de rotation à un angle extérieur dans Blender, alors que `Dump-BBox.py` montrait déjà un `GLOBAL` centré en X / Z.
 - Cause, dans `src/core.js` : `writeGLB` copiait tout le tableau de sommets, et `pickExport` calculait la boîte avec `Box3.setFromObject` ; pour un mesh dont le tableau de sommets est partagé avec toute la région (convoar), la boîte faisait 69 m et le centre tombait hors de l'objet. Même cause que la boîte de collision / `nodeBox`, déjà corrigée, mais pas à l'export.
