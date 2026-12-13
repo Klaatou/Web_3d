@@ -50,3 +50,5 @@ Patch-*.py
 patch-*.py
 bak/
 diag_fusion.py
+
+NOM.config.json
