@@ -4890,6 +4890,7 @@ function createViewer(container, cfg0, loader) {
   // Les deplacements U sont deja dans les positions locales. Les DELETED sont elagues du clone en parallele de l'original, sinon writeGLB re-exporterait les enfants d'un groupe efface.
   async function pickExportFull() {
     if (!walking || zoneEditor || !model) return null;
+    { const _isCr = (() => { try { if (cfg && cfg.Creator) return true; if (typeof window !== 'undefined' && window.__CREATOR__) return true; const _k = 'glb2html_visits_' + String((cfg && cfg.room) || ''); return !!localStorage.getItem(_k); } catch (e) { return false; } })(); if (!_isCr) return null; }   // 1.15.131 : Creator=True ou clef salon
     if (TL.on) return { error: 'tiles' };
     if (CARRY.node) carryDrop(false);
     const undone = MERGE.on;
