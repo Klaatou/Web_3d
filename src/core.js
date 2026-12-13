@@ -4717,6 +4717,7 @@ function createViewer(container, cfg0, loader) {
   }
   // 1.15.120 : ecrivain GLB minimal integre, sans GLTFExporter.js (pas de fichier a copier)
   // 1.15.133 : writeGLB dedup - ne bake plus la matrice monde dans les sommets, exporte les noeuds avec TRS, partage geometrie / materiau / image par contenu. 24721 materiaux -> 78.
+  // 1.15.134 : writeGLB multi-mat - un mesh a plusieurs materiaux sort avec chaque groupe / sa texture, pas seulement le premier. Sinon prim boite 6 faces -> tout noir, lionne perdue.
   async function writeGLB(root, ox, oy, oz) {
     const items = [];
     root.updateMatrixWorld(true);
@@ -4733,25 +4734,47 @@ function createViewer(container, cfg0, loader) {
       const posA = g.attributes.position; const norA = g.attributes.normal; const uvA = g.attributes.uv;
       const cnt = posA.count;
       const idxSrc = g.index ? g.index : null;
-      const used = new Map(); const order = [];
-      if (idxSrc) { for (let i = 0; i < idxSrc.count; i++) { const oi = idxSrc.getX(i); if (!used.has(oi)) { used.set(oi, order.length); order.push(oi); } } } else { for (let i = 0; i < cnt; i++) { used.set(i, i); order.push(i); } }
-      const ncnt = order.length;
-      const pos = new Float32Array(ncnt * 3); const nor = new Float32Array(ncnt * 3);
-      for (let j = 0; j < ncnt; j++) { const i = order[j]; pos[j * 3] = posA.getX(i); pos[j * 3 + 1] = posA.getY(i); pos[j * 3 + 2] = posA.getZ(i); if (norA) { nor[j * 3] = norA.getX(i); nor[j * 3 + 1] = norA.getY(i); nor[j * 3 + 2] = norA.getZ(i); } }
-      let uv = null; if (uvA) { uv = new Float32Array(ncnt * 2); for (let j = 0; j < ncnt; j++) { const i = order[j]; uv[j * 2] = uvA.getX(i); uv[j * 2 + 1] = uvA.getY(i); } }
-      let idx = null; if (idxSrc) { idx = new Uint32Array(idxSrc.count); for (let i = 0; i < idxSrc.count; i++) idx[i] = used.get(idxSrc.getX(i)); } else { idx = new Uint32Array(ncnt); for (let i = 0; i < ncnt; i++) idx[i] = i; }
-      const mat = Array.isArray(o.material) ? o.material[0] : o.material;
-      let col = [1, 1, 1, 1]; let metallic = 0; let roughness = 0.9;
-      if (mat) { if (mat.color) col = [mat.color.r, mat.color.g, mat.color.b, mat.opacity !== undefined ? mat.opacity : 1]; if (mat.metalness !== undefined) metallic = mat.metalness; if (mat.roughness !== undefined) roughness = mat.roughness; }
+      // Groupes : un groupe = {start, count, materialIndex} sur les indices. Sans groupes -> un seul groupe tout le mesh.
+      let groups = null;
+      if (g.groups && g.groups.length) groups = g.groups;
+      else if (idxSrc) groups = [{ start: 0, count: idxSrc.count, materialIndex: 0 }];
+      else groups = [{ start: 0, count: cnt, materialIndex: 0 }];
       m4.copy(o.matrixWorld).premultiply(rootInv);
       m4.decompose(p1, q1, s1);
       p1.x -= ox; p1.y -= oy; p1.z -= oz;
-      items.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!mat.transparent : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? mat.alphaTest : 0, trs: { p: [p1.x, p1.y, p1.z], q: [q1.x, q1.y, q1.z, q1.w], s: [s1.x, s1.y, s1.z] } });
+      const trs = { p: [p1.x, p1.y, p1.z], q: [q1.x, q1.y, q1.z, q1.w], s: [s1.x, s1.y, s1.z] };
+      for (const gr of groups) {
+        const mat = _mats[gr.materialIndex] || _mats[0] || null;
+        if (mat && mat.transparent && mat.opacity === 0) continue;
+        const start = gr.start || 0; const count = gr.count !== undefined ? gr.count : (idxSrc ? idxSrc.count - start : cnt - start);
+        const used = new Map(); const order = [];
+        if (idxSrc) { for (let i = start; i < start + count && i < idxSrc.count; i++) { const oi = idxSrc.getX(i); if (!used.has(oi)) { used.set(oi, order.length); order.push(oi); } } } else { for (let i = start; i < start + count && i < cnt; i++) { used.set(i, i); order.push(i); } }
+        if (!order.length) continue;
+        const ncnt = order.length;
+        const pos = new Float32Array(ncnt * 3); const nor = new Float32Array(ncnt * 3);
+        for (let j = 0; j < ncnt; j++) { const i = order[j]; pos[j * 3] = posA.getX(i); pos[j * 3 + 1] = posA.getY(i); pos[j * 3 + 2] = posA.getZ(i); if (norA) { nor[j * 3] = norA.getX(i); nor[j * 3 + 1] = norA.getY(i); nor[j * 3 + 2] = norA.getZ(i); } }
+        let uv = null; if (uvA) { uv = new Float32Array(ncnt * 2); for (let j = 0; j < ncnt; j++) { const i = order[j]; uv[j * 2] = uvA.getX(i); uv[j * 2 + 1] = uvA.getY(i); } }
+        let idx = null; if (idxSrc) { idx = new Uint32Array(count); for (let i = 0; i < count; i++) idx[i] = used.get(idxSrc.getX(start + i)); } else { idx = new Uint32Array(ncnt); for (let i = 0; i < ncnt; i++) idx[i] = i; }
+        let col = [1, 1, 1, 1]; let metallic = 0; let roughness = 0.9;
+        if (mat) { if (mat.color) col = [mat.color.r, mat.color.g, mat.color.b, mat.opacity !== undefined ? mat.opacity : 1]; if (mat.metalness !== undefined) metallic = mat.metalness; if (mat.roughness !== undefined) roughness = mat.roughness; }
+        // 1.15.136 log lisible + emissive + COLOR_0
+        const _hasColAttr = !!(g && g.attributes && g.attributes.color);
+        const _hasEmiMap = !!(mat && mat.emissiveMap && mat.emissiveMap.image);
+        const _emi = (mat && mat.emissive) ? mat.emissive.getHexString() : 'none';
+        const _emiI = (mat && mat.emissiveIntensity !== undefined) ? mat.emissiveIntensity : 1;
+        if (mat && mat.map && mat.map.image) { if (_hasColAttr || _emi !== '000000') console.log('[export] mat', o.name, 'col', col.join(','), 'map', true, 'img', mat.map.image.width + 'x' + mat.map.image.height, 'emi', _emi, 'emiI', _emiI, 'emiMap', _hasEmiMap, 'metal', metallic, 'rough', roughness, 'COLOR_0', _hasColAttr); col = [1, 1, 1, mat.opacity !== undefined ? mat.opacity : 1]; } else if (mat) { console.log('[export] mat no-map', o.name, 'col', col.join(','), 'emi', _emi, 'emiI', _emiI, 'metal', metallic, 'rough', roughness, 'COLOR_0', _hasColAttr, 'op', mat.opacity, 'transp', !!mat.transparent); }
+        let colAttr = null; if (g.attributes.color) { colAttr = new Float32Array(ncnt * 3); for (let j = 0; j < ncnt; j++) { const i = order[j]; colAttr[j * 3] = g.attributes.color.getX(i); colAttr[j * 3 + 1] = g.attributes.color.getY(i); colAttr[j * 3 + 2] = g.attributes.color.getZ(i); } }
+        const _emiI2 = (mat && mat.emissiveIntensity !== undefined) ? mat.emissiveIntensity : 1;
+      const _emiF = (mat && mat.emissive) ? [mat.emissive.r * _emiI2, mat.emissive.g * _emiI2, mat.emissive.b * _emiI2] : [0, 0, 0];
+      const _emiMap = (mat && mat.emissiveMap) ? mat.emissiveMap : null;
+        items.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!mat.transparent : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? mat.alphaTest : 0, emissive: _emiF, emissiveMap: _emiMap, colAttr: colAttr, trs: trs });
+      }
     });
+
     if (!items.length) return null;
     const imgBytes = new Map();
     for (const it of items) {
-      const tp = it.map; if (!tp || !tp.image) continue;
+      for (const tp of [it.map, it.emissiveMap]) { if (!tp || !tp.image) continue;
       const img = tp.image;
       if (imgBytes.has(img)) continue;
       try {
@@ -4762,7 +4785,7 @@ function createViewer(container, cfg0, loader) {
         if (!blob) continue;
         const ab = await blob.arrayBuffer();
         imgBytes.set(img, new Uint8Array(ab));
-      } catch (e) { console.log('[export] texture skipped', e); }
+      } catch (e) { console.log('[export] texture skipped', e); } }
     }
     const matMap = new Map(); const materials = []; const texMap = new Map(); const images = []; const textures = []; const samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }];
     function texIndexFor(tp) {
@@ -4781,12 +4804,13 @@ function createViewer(container, cfg0, loader) {
     function addAcc(view, comp, count, type, mn, mx) { accessors.push({ bufferView: view, componentType: comp, count: count, type: type, min: mn, max: mx }); return accessors.length - 1; }
     for (const it of items) {
       const ti = texIndexFor(it.map);
-      const key = it.col.join(',') + '|' + it.metallic + '|' + it.roughness + '|' + (it.transparent ? 1 : 0) + '|' + it.opacity + '|' + it.alphaTest + '|' + ti;
+      const ei = texIndexFor(it.emissiveMap);
+      const key = it.col.join(',') + '|' + it.metallic + '|' + it.roughness + '|' + (it.transparent ? 1 : 0) + '|' + it.opacity + '|' + it.alphaTest + '|' + ti + '|' + (it.emissive ? it.emissive.join(',') : '0,0,0') + '|' + ei;
       it._matKey = key; it._texIdx = ti;
       if (!matMap.has(key)) {
         const pbr = { baseColorFactor: it.col, metallicFactor: it.metallic, roughnessFactor: it.roughness };
         if (ti >= 0) pbr.baseColorTexture = { index: ti };
-        const mDef = { name: it.name, pbrMetallicRoughness: pbr };
+        const mDef = { name: it.name, pbrMetallicRoughness: pbr }; if (it.emissive && (it.emissive[0] > 0.001 || it.emissive[1] > 0.001 || it.emissive[2] > 0.001)) mDef.emissiveFactor = it.emissive; if (ei >= 0) mDef.emissiveTexture = { index: ei }; else if (it.emissiveMap && it.emissive) { mDef.emissiveFactor = [0, 0, 0]; }
         if (it.alphaTest > 0) { mDef.alphaMode = 'MASK'; mDef.alphaCutoff = it.alphaTest; } else if (it.transparent || it.opacity < 1) { mDef.alphaMode = 'BLEND'; }
         matMap.set(key, materials.length); materials.push(mDef);
       }
@@ -4798,7 +4822,7 @@ function createViewer(container, cfg0, loader) {
       let h = it.pos.length + '|' + it.idx.length + '|';
       for (let k = 0; k < Math.min(it.pos.length, 60); k += 3) h += it.pos[k].toFixed(4) + ',' + it.pos[k + 1].toFixed(4) + ',' + it.pos[k + 2].toFixed(4) + ';';
       for (let k = 0; k < Math.min(it.idx.length, 30); k++) h += it.idx[k] + ',';
-      h += '|' + (it.uv ? it.uv.length : 0) + '|' + (it.nor ? 1 : 0);
+      h += '|' + (it.uv ? it.uv.length : 0) + '|' + (it.nor ? 1 : 0) + '|' + (it.colAttr ? 1 : 0);
       let chk = 0; for (let k = 0; k < it.pos.length; k += 7) chk = (chk * 31 + Math.round(it.pos[k] * 1000)) | 0; h += '|chk' + chk;
       h += '|mat' + it._matIdx;
       it._geoKey = h;
@@ -4809,6 +4833,7 @@ function createViewer(container, cfg0, loader) {
         const attrs = { POSITION: pa };
         if (it.nor) { const nv = addView(it.nor, 34962); const na = addAcc(nv, 5126, it.nor.length / 3, 'VEC3', [-1, -1, -1], [1, 1, 1]); attrs.NORMAL = na; }
         if (it.uv) { const uvv = addView(it.uv, 34962); const uva = addAcc(uvv, 5126, it.uv.length / 2, 'VEC2', [0, 0], [1, 1]); attrs.TEXCOORD_0 = uva; }
+        if (it.colAttr) { const cv = addView(it.colAttr, 34962); const ca = addAcc(cv, 5126, it.colAttr.length / 3, 'VEC3', [0, 0, 0], [1, 1, 1]); attrs.COLOR_0 = ca; }
         const iv = addView(it.idx, 34963); const ia = addAcc(iv, 5125, it.idx.length, 'SCALAR', [0], [it.idx.length ? Math.max.apply(null, it.idx) : 0]);
         geoMap.set(h, meshDefs.length);
         meshDefs.push({ name: it.name, primitives: [{ attributes: attrs, indices: ia, material: it._matIdx }] });
@@ -4960,7 +4985,9 @@ function createViewer(container, cfg0, loader) {
     }
     return { current: cur, others: others };
   }
+  let _exportTileBusy = false;
   async function pickExportTile() {
+    if (_exportTileBusy) return null;
     if (!walking || zoneEditor || !model) return null;
     if (!TL.on) return { error: 'notiles' };
     { const _isCr = (() => { try { if (cfg && cfg.Creator) return true; if (typeof window !== 'undefined' && window.__CREATOR__) return true; const _k = 'glb2html_visits_' + String((cfg && cfg.room) || ''); return !!localStorage.getItem(_k); } catch (e) { return false; } })(); if (!_isCr) return null; }
@@ -4970,6 +4997,7 @@ function createViewer(container, cfg0, loader) {
     const file = st.current.file;
     const tile = TL.tiles.find(t => t.file === file);
     if (!tile || !tile.grp) return null;
+    _exportTileBusy = true;
     const mods = tileMods();
     const curMods = mods.get(file);
     const clone = tile.grp.clone(true);
@@ -4994,13 +5022,17 @@ function createViewer(container, cfg0, loader) {
         clone.add(pc);
       }
     }
+    console.log('[exportTile] clone meshes', (() => { let n = 0; clone.traverse(o => { if (o.isMesh) n++; }); return n; })(), 'movedRefs', TL.movedRefs ? TL.movedRefs.size : 0);
+    if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const pr = entry[1]; console.log('[exportTile] moved', entry[0], 'isMesh', !!pr.isMesh, 'children', pr.children ? pr.children.length : 0); if (pr.traverse) pr.traverse(o => { if (o.isMesh) console.log('[exportTile] moved mesh', o.name, 'mat', Array.isArray(o.material) ? o.material.map(m => m.name + ' ' + (m.color ? m.color.getHexString() : '?') + ' map ' + !!(m.map)).join(' | ') : (o.material ? o.material.name + ' ' + (o.material.color ? o.material.color.getHexString() : '?') + ' map ' + !!(o.material.map) : 'none'), 'groups', o.geometry && o.geometry.groups ? o.geometry.groups.length : 0); }); }
+    // 1.15.135 debug tuile
     clone.updateMatrixWorld(true);
     const data = await writeGLB(clone, 0, 0, 0);
-    if (!data) return null;
+    if (!data) { _exportTileBusy = false; return null; }
     const base = String(file).split('/').pop().replace(/\.glb$/i, '');
     const name = base + '-modifie.glb';
     SAVED_TILE_MODS.set(file, { deleted: curMods ? [...curMods.deleted].sort().join(',') : '', moved: curMods ? [...curMods.moved].sort().join(',') : '' });
     const st2 = tileStatus();
+    _exportTileBusy = false;
     return { name: name, data: data, file: file, base: base, others: st2 ? st2.others : [] };
   }
   async function pickExportFull() {
