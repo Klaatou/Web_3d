@@ -634,6 +634,8 @@
  "page.pick.drop": "Soltar (U)",
  "page.pick.leave": "Bajar (J)",
  "page.pick.near": "Acercarse ({0} m)",
+ "page.pick.delete": "Borrar (visita)",
+ "page.pick.restore": "Restaurar",
  "page.pick.precis": "Preciso (1 cm)",
   "page.pick.export": "Exportar",
   "page.pick.export.fail": "Exportación imposible para este objeto",

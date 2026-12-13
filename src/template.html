@@ -2313,7 +2313,7 @@ if (viewer.tiled) {
 if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvre aussi son menu (Prendre, Conduire, S'approcher), meme sans --names
   const tag = document.getElementById('nameTag'); let tm = 0;
   viewer.pickOrbit = !!C.names;
-  const ACTS = { ok: ['take', 'drive'], held: ['drop', 'drive', 'precis'], driving: ['leave'], far: ['near'] };   // 1.15.126 : precis
+  const ACTS = { ok: ['take', 'drive', 'delete'], held: ['drop', 'drive', 'precis', 'delete'], driving: ['leave'], far: ['near'], deleted: ['restore'] };   // 1.15.128 : efface   // 1.15.126 : precis
   const NOTE = { terrain: 'page.pick.terrain', norefs: 'page.carry.norefs', taken: 'page.carry.taken' };
   const m = v => i18nNum(v, v < 10 ? 1 : 0);
   const show = (info, cx, cy) => {
@@ -2333,7 +2333,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
         const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = a;
         bt.textContent = a === 'near' ? tr('page.pick.near', i18nNum(k.dist, 0)) : a === 'precis' ? tr('page.pick.precis') + (k.precise ? ' (on)' : '') : tr('page.pick.' + a);   // 1.15.126 : precis
         bt.onmousedown = e => e.preventDefault();   // le bouton ne prend pas le focus : U, J et les fleches restent actives
-        bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if ((a === 'near' || a === 'precis') && r) show(Object.assign({}, info, { carry: r }), cx, cy); else { tag.hidden = true; tag.style.pointerEvents = ''; } };
+        bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if ((a === 'near' || a === 'precis' || a === 'delete') && r) show(Object.assign({}, info, { carry: r }), cx, cy); else { tag.hidden = true; tag.style.pointerEvents = ''; } };
         row.appendChild(bt);
       }
       // 1.15.119 : Exporter a cote de U / J, seulement si pres (pas far), sauf noExport sauf createur

@@ -598,7 +598,8 @@ function createViewer(container, cfg0, loader) {
   const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
   // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
   const PICK = { node: null, terr: false, x: 0, z: 0 };   // 1.15.112 : menu du clic sur un objet
-  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0, precise: false };   // 1.15.126 : precis
+  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0, precise: false };
+  const DELETED = new Set();   // 1.15.128 : effacement temporaire, visite seule, comme U   // 1.15.126 : precis
   // 1.15.19 : conduite (touche J) : l'objet pris est « monte », l'avatar est a son centre (voir driveToggle)
   const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0, fly: false, vy: 0, upT: 0, flipRemain: 0 };
   const DRIVE_VMAX = 9, DRIVE_VREV = 3, DRIVE_ACC = 6, DRIVE_BRAKE = 10, DRIVE_FRIC = 4;   // m/s, m/s, m/s2, m/s2, m/s2 (provisoires)
@@ -715,7 +716,7 @@ function createViewer(container, cfg0, loader) {
 
   function setModel(root) {
     if (walking) walkStop();
-    landY = null; landKey = ''; CARRY.node = null; DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
+    landY = null; landKey = ''; CARRY.node = null; DELETED.clear();   // 1.15.128 : visite seule DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
     if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); }
     model = root; root.userData.wrapper = true;
     fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boîte
@@ -733,7 +734,7 @@ function createViewer(container, cfg0, loader) {
     root.updateMatrixWorld(true);
     root.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
     oarGlowBind(false);   // 1.15.88 : objets sources des lumieres de l'OAR, AVANT la fusion (ils n'y entrent pas)
-    mergeApply();   // APRES le recentrage : les meshes fusionnes (origine 0,0,0) fausseraient la moyenne des origines
+    mergeApply(); applyDeletedTo(root);   // 1.15.128 : effaces de la visite + APRES le recentrage : les meshes fusionnes (origine 0,0,0) fausseraient la moyenne des origines
     scene.add(root);
     if (sea) sea.position.y = seaYNow();
     if (zones.length) { resolveLinks(); buildZones(); }
@@ -1022,7 +1023,7 @@ function createViewer(container, cfg0, loader) {
       const grp = gltf.scene;
       grp.name = 'tile:' + t.file; grp.userData.wrapper = true;
       fixMaterials(grp, true); fixSharedBounds(grp);
-      TL.root.add(grp); grp.updateMatrixWorld(true);
+      TL.root.add(grp); grp.updateMatrixWorld(true); applyDeletedTo(grp);   // 1.15.128 : effaces
       grp.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
       const adopted = tileAbsorbMoved(t, grp);   // 1.15.113 : copie d'un objet deplace retiree, morceau d'un objet reparti rattache a lui
       t.grp = grp; t.state = 'building';
@@ -4556,6 +4557,11 @@ function createViewer(container, cfg0, loader) {
     return carryTake(node, true);
   }
   // 1.15.112 : prise d'un objet deja choisi (visee de U, ou menu du clic) ; limit : refus au-dela de CARRY_MAX (U seulement : le menu montre la taille avant)
+  // 1.15.128 : effacement temporaire, visite seule, comme U : l'objet revient au rechargement / depart
+  function isDeletedRef(ref) { return ref && DELETED.has(ref); }
+  function applyDeletedTo(root) { if (!root || !DELETED.size) return; for (const ch of root.children) { const r = objRef(ch); if (r && DELETED.has(r)) ch.visible = false; } }
+  function deleteNode(node) { const ref = objRef(node); if (!ref) return false; if (CARRY.node === node) carryDrop(false); DELETED.add(ref); node.visible = false; if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); if (onCarry) onCarry('delete', carryName(node)); dirty = true; return true; }
+  function restoreDeleted(ref) { if (!ref || !DELETED.has(ref)) return false; DELETED.delete(ref); if (model) for (const ch of model.children) { if (objRef(ch) === ref) { ch.visible = true; break; } } if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) for (const ch of t.grp.children) { if (objRef(ch) === ref) ch.visible = true; } } if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); dirty = true; return true; }
   function carryTake(node, limit) {
     const tokens = parseIgnore(cfg.walkIgnore);
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
@@ -4664,6 +4670,7 @@ function createViewer(container, cfg0, loader) {
     const s = { state: 'none', size: null, dist: 0 };
     nodeBox(n, pickBox);
     if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; }
+    if (DELETED.has(objRef(n))) { s.state = 'deleted'; if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; } return s; }   // 1.15.128 : efface
     if (DRIVE.on) { s.state = CARRY.node === n ? 'driving' : 'busy'; return s; }
     if (CARRY.node === n) { s.state = 'held'; s.precise = CARRY.precise; return s; }   // 1.15.126 : precis
     if (terr) { s.state = 'terrain'; return s; }
@@ -4695,6 +4702,8 @@ function createViewer(container, cfg0, loader) {
     if (!s) return null;
     if (act === 'leave') { if (s.state === 'driving') driveStop(); }
     else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
+    else if (act === 'delete' && (s.state === 'ok' || s.state === 'held')) { deleteNode(n); }   // 1.15.128 : efface visite
+    else if (act === 'restore' && s.state === 'deleted') { restoreDeleted(objRef(n)); }   // 1.15.128 : restaure
     else if (act === 'drop') { if (s.state === 'held') carryDrop(false); }
     else if (act === 'drive' && s.state === 'held') driveToggle();
     else if ((act === 'take' || act === 'drive') && s.state === 'ok') { if (CARRY.node) carryDrop(false); if (carryTake(n, false) && act === 'drive') driveToggle(); }
