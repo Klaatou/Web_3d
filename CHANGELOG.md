@@ -6,6 +6,65 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 13/12/2026: 1.15.138 - tile / object export: emissiveMap, white textures fixed
+- Report from Klaatou: tile export looked OK in the page, but in Blender rocks / trees / wood came out white, even though the textures were in the file. F12 showed almost every textured mat as `col 0,0,0,1 map true emi ffffff emiI 1`, untextured mats as `emi 000000`.
+- Cause, in `src/core.js`, `writeGLB`: in glTF, when a material has an `emissiveTexture`, `emissiveFactor` defaults to `[1,1,1]`. The source GLBs from OpenSim have `emissiveMap` = same image as `map`. The export copied `emissive` = white but forgot `emissiveMap`. In the exported GLB: white emissive, no texture to modulate it -> white wash, even though `baseColorTexture` was there.
+- Fix, in `src/core.js`: `items` now also carry `emissiveMap` + `emissive * emissiveIntensity` (baked). `imgBytes` also converts `emissiveMap` images (same image object as `map` -> same texture index, no duplicate bytes). `matMap` key includes the emissive texture index, `mDef` writes `emissiveTexture` when present. Safety: if `emissiveMap` exists but no index, `emissiveFactor` is forced to `[0,0,0]` instead of white. F12 log adds `emiMap true/false`.
+- Verified by Klaatou: reopened the exported tile in Blender, textures back (rocks, wood). F12 now shows `emi ffffff emiI 1 emiMap true` on textured mats.
+- Vocabulary: geo = geometry (positions, normals, UVs, indices), mat = material (baseColor, metal / roughness, emissive, alpha), image = texture image (PNG bytes).
+
+### 13/12/2026: 1.15.137 - NOT RELEASED, skipped
+- Planned: global busy guard + immediate toast on tile export, to block a 2nd click.
+- Skipped: in 1.15.136 the button already switches to `Export en cours...` and stays disabled, so the extra guard was not needed. Number kept empty to avoid a gap.
+
+### 13/12/2026: 1.15.136 - tile export: emissive + COLOR_0, readable logs, anti double-click
+- Fix, in `src/core.js`, `writeGLB`: `emissiveFactor` exported (was lost), vertex colours `COLOR_0` exported when the geometry has a `color` attribute (was lost). `matMap` key + `geoMap` key include emissive and `COLOR_0`, so two meshes that differ only by emissive or vertex colour no longer share one material / geometry.
+- Logs, in F12: readable format, `col r,g,b,a` instead of `Array(4)`, plus `emi` (hex), `emiI`, `metal`, `rough`, `COLOR_0 true/false`. Only logged when useful (with texture + `COLOR_0` or non-black emissive, or no-map).
+- Anti double-click, in `src/template.html` + `src/core.js`: tile export button disabled + text `Export en cours...` during export, re-enabled in `finally`. `pickExportTile` has a `_exportTileBusy` guard.
+- Verified by Klaatou: tile export OK with all textures, button does switch to `Export en cours...`.
+
+### 13/12/2026: 1.15.135 - tile / object export: debug logs
+- Fix, in `src/core.js`, `writeGLB`: F12 log per material group, `[export] mat <name> color <col> map true/false img <WxH> groups <n> matIdx <i>`, plus `no-map` variant. If a texture is present, `col` is forced to white `[1,1,1,opacity]` so a black `baseColor` does not darken the texture.
+- Goal: see, for each mesh, if it has a texture, its size, and if it is split by groups, to diagnose the missing-texture bug (see 1.15.134 / 1.15.136 / 1.15.138).
+
+### 13/12/2026: 1.15.134 - writeGLB multi-material by groups
+- Report: a mesh with several materials (ex: a box with 6 faces, a lioness) came out all black or with only one texture.
+- Cause, in `src/core.js`, `writeGLB`: one mesh = one material, the first one only. The other groups / materials were dropped.
+- Fix: split by `geometry.groups` (`{start, count, materialIndex}` on indices). One `items` entry per group, with its own material (`map`, `col`, `metal`, `rough`, `transparent`, `opacity`, `alphaTest`). Same TRS for all groups of the same mesh. No groups -> one group for the whole mesh.
+- Vocabulary: geo = geometry, mat = material, image = texture image. A group = a slice of the index buffer that uses one material.
+
+### 13/12/2026: 1.15.133 - writeGLB dedup, TRS per node, shared geo / mat / image - 69 Mo -> 9.5 Mo
+- Report from Klaatou: original `Nebadon_Large_Structures.glb` 4.90 Mo, first full export 68.76 Mo, Blender white / not responding. `C:` had only 0.15 GB free.
+- Cause, in `src/core.js`, `writeGLB`: world matrix baked into every vertex, one geometry + one material + one image copy per mesh, even when identical.
+- Fix: no more baked world matrix, each node exports its TRS (translation / rotation / scale). Dedup by content: geo shared when positions + indices + UVs + normals identical, mat shared when `col` + `metal` + `rough` + `transparent` + `opacity` + `alphaTest` + texture index identical, image shared when same image object (one PNG conversion). 24721 materials -> 78 in the test case.
+- Verified by Klaatou: export 9.53 Mo, about double the original, acceptable, opens in Blender.
+- Vocabulary: geo = geometry, mat = material, image = texture image (PNG bytes). Dedup = one copy in the file, many meshes point to it.
+
+### 13/12/2026: 1.15.132 - tiles: modified unsaved tile indicator + export single tile
+- Request from Klaatou: when standing on a modified, unsaved tile, show it, so no modification is missed by walking to neighbouring tiles. Warn if modifications touch other tiles and would not be saved.
+- Fix: tile status indicator (modified / unsaved) in the page, refreshed while walking. `Export tile` exports only the current tile (with its U moves / deletions), not the whole region. Warning if the current edits touch other tiles.
+
+### 13/12/2026: 1.15.131 - Creator=True in NOM.config.json unlocks creator without salon key
+- Request from Klaatou: creator features without the salon key, for local work.
+- Fix: if `NOM.config.json` has `Creator: true`, creator features are unlocked without the salon key. Blinking red dot top-left + hover bubble warning to remove it in production. `NOM.config.json` is never committed, it belongs only in a site folder, not in the Web_3D repo.
+- Safety: production must not leave `Creator=True` enabled.
+
+### 13/12/2026: 1.15.130 - full GLB export, creator-only + fix // onWalk
+- Request from Klaatou: creator-only full GLB export with U moves and deletions.
+- Fix, in `src/core.js`: `pickExportFull` exports the whole region (with U moves / deletions applied) as one GLB. Creator only, recognised by the salon key kept by the browser, not by the presence server. Also fixed a `//` comment in the middle of an `onWalk` line (was breaking the line).
+
+### 13/12/2026: 1.15.129 - generic Element mode
+- Request from Klaatou: generic everywhere, not only `Club_House.glb`. Also for U move, not only delete.
+- Fix: Element mode selects one element inside a too-large object (ex: a door inside a house), anywhere, for U move and for delete. No more hard-coded object list.
+
+### 13/12/2026: 1.15.128 - temporary visit-only delete
+- Request from Klaatou: optional permanence first, then only temporary visit-only delete, like U moves. No `NOM.config.json`, no download, no GLB edit for now.
+- Fix: delete hides the object for the visit only. It comes back on reload / departure. No permanent change.
+
+### 13/12/2026: 1.15.127 + 1.15.126 - precise carried-object move, Ctrl + arrows / letters, 1 cm step
+- Request from Klaatou: U-grabbed object moved point-by-point. Shift is run, so use Ctrl instead. 1 cm step, not 5 cm.
+- Fix: precise mode for the carried object, `Ctrl` + arrows / letters, 1 cm step. `Precis` button in the page. Works on the selected sub-element too (see 1.15.129).
+
 ### 13/12/2026: 1.15.133 - Deduplicated GLB export, Blender no longer hangs
 - Report from Klaatou: original GLB 4.9 MB, exported after one building deleted 68.7 MB, Blender white, not responding. `Dump-GLB-Stats.py`: original 4818 nodes, 397 meshes, 78 materials, 23 images; exported 24721 nodes, 24721 meshes, 24721 materials, 342 images, bin 44.5 MB.
 - Cause, in `src/core.js`, `writeGLB`: it baked the world matrix into every vertex (`pos.applyMatrix4(m)`), so twice the same window in 2 places became 2 different geometries, impossible to share. And it created 1 material + 1 mesh + 1 node per mesh, without deduplication.

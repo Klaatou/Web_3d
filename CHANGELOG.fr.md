@@ -6,6 +6,65 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 13/12/2026 : 1.15.138 - export tuile / objet : emissiveMap, textures blanches corrigées
+- Constat de Klaatou : l'export de tuile avait l'air OK dans la page, mais dans Blender rochers / arbres / bois sortaient blancs, alors que les textures étaient dans le fichier. F12 montrait presque tous les mats texturés en `col 0,0,0,1 map true emi ffffff emiI 1`, les sans texture en `emi 000000`.
+- Cause, dans `src/core.js`, `writeGLB` : en glTF, quand un matériau a une `emissiveTexture`, `emissiveFactor` vaut `[1,1,1]` par défaut. Les GLB d'origine OpenSim ont `emissiveMap` = même image que `map`. L'export recopiait `emissive` = blanc mais oubliait `emissiveMap`. Dans le GLB exporté : émissive blanc pur, sans texture pour la moduler -> tout lavé en blanc, même si `baseColorTexture` était là.
+- Correction, dans `src/core.js` : `items` porte aussi `emissiveMap` + `emissive * emissiveIntensity` (bake). `imgBytes` convertit aussi les images `emissiveMap` (même objet image que `map` -> même index de texture, pas de doublon). Clef `matMap` inclut l'index émissif, `mDef` écrit `emissiveTexture` quand il y en a une. Sécurité : si `emissiveMap` existe mais sans index, `emissiveFactor` est forcé à `[0,0,0]` au lieu de blanc. Log F12 : ajout `emiMap true/false`.
+- Vérifié par Klaatou : tuile ré-ouverte dans Blender, textures revenues (rochers, bois). F12 montre maintenant `emi ffffff emiI 1 emiMap true` sur les mats texturés.
+- Vocabulaire : geo = géométrie (positions, normales, UV, indices), mat = matériau (couleur base, métal / rugosité, émissive, alpha), image = image de texture (octets PNG).
+
+### 13/12/2026 : 1.15.137 - NON PUBLIÉ, sauté
+- Prévu : garde-fou global + toast immédiat sur export de tuile, pour bloquer un 2e clic.
+- Sauté : en 1.15.136 le bouton passe déjà en `Export en cours...` et reste désactivé, donc le garde-fou en plus n'était pas utile. Numéro gardé vide pour ne pas faire de trou.
+
+### 13/12/2026 : 1.15.136 - export tuile : émissive + COLOR_0, logs lisibles, anti double-clic
+- Correction, dans `src/core.js`, `writeGLB` : `emissiveFactor` exporté (était perdu), couleurs de sommets `COLOR_0` exportées quand la géométrie a un attribut `color` (étaient perdues). Clef `matMap` + clef `geoMap` incluent émissive et `COLOR_0`, donc deux meshes qui ne diffèrent que par l'émissive ou la couleur de sommets ne partagent plus un seul matériau / une seule géométrie.
+- Logs, en F12 : format lisible, `col r,g,b,a` au lieu de `Array(4)`, plus `emi` (hex), `emiI`, `metal`, `rough`, `COLOR_0 true/false`. Logué seulement quand utile (avec texture + `COLOR_0` ou émissive non noire, ou sans map).
+- Anti double-clic, dans `src/template.html` + `src/core.js` : bouton export tuile désactivé + texte `Export en cours...` pendant l'export, réactivé en `finally`. `pickExportTile` a un garde-fou `_exportTileBusy`.
+- Vérifié par Klaatou : export de tuile OK avec toutes les textures, le bouton passe bien en `Export en cours...`.
+
+### 13/12/2026 : 1.15.135 - export tuile / objet : logs de debug
+- Correction, dans `src/core.js`, `writeGLB` : log F12 par groupe de matériau, `[export] mat <nom> color <col> map true/false img <LxH> groups <n> matIdx <i>`, variante `no-map`. Si une texture est présente, `col` est forcé à blanc `[1,1,1,opacité]` pour qu'un `baseColor` noir n'assombrisse pas la texture.
+- But : voir, pour chaque mesh, s'il a une texture, sa taille, et s'il est découpé par groupes, pour diagnostiquer le bug des textures manquantes (voir 1.15.134 / 1.15.136 / 1.15.138).
+
+### 13/12/2026 : 1.15.134 - writeGLB multi-matériau par groupes
+- Constat : un mesh à plusieurs matériaux (ex : une boîte à 6 faces, une lionne) sortait tout noir ou avec une seule texture.
+- Cause, dans `src/core.js`, `writeGLB` : un mesh = un matériau, le premier seulement. Les autres groupes / matériaux étaient jetés.
+- Correction : découpage par `geometry.groups` (`{start, count, materialIndex}` sur les indices). Une entrée `items` par groupe, avec son propre matériau (`map`, `col`, `metal`, `rough`, `transparent`, `opacity`, `alphaTest`). Même TRS pour tous les groupes du même mesh. Sans groupes -> un seul groupe pour tout le mesh.
+- Vocabulaire : geo = géométrie, mat = matériau, image = image de texture. Un groupe = une tranche du tampon d'indices qui utilise un seul matériau.
+
+### 13/12/2026 : 1.15.133 - writeGLB dedup, TRS par noeud, partage geo / mat / image - 69 Mo -> 9,5 Mo
+- Constat de Klaatou : `Nebadon_Large_Structures.glb` d'origine 4,90 Mo, premier export complet 68,76 Mo, Blender blanc / ne répond plus. Disque `C:` à 0,15 Go libre.
+- Cause, dans `src/core.js`, `writeGLB` : matrice monde bakée dans chaque sommet, une géométrie + un matériau + une copie d'image par mesh, même quand identiques.
+- Correction : plus de matrice monde bakée, chaque noeud exporte son TRS (translation / rotation / échelle). Dedup par contenu : geo partagée quand positions + indices + UV + normales identiques, mat partagé quand `col` + `metal` + `rough` + `transparent` + `opacity` + `alphaTest` + index de texture identiques, image partagée quand même objet image (une seule conversion PNG). 24721 matériaux -> 78 dans le cas testé.
+- Vérifié par Klaatou : export 9,53 Mo, environ le double de l'original, acceptable, s'ouvre dans Blender.
+- Vocabulaire : geo = géométrie, mat = matériau, image = image de texture (octets PNG). Dedup = une seule copie dans le fichier, plein de meshes qui pointent dessus.
+
+### 13/12/2026 : 1.15.132 - tuiles : indicateur tuile modifiée non enregistrée + export tuile seule
+- Demande de Klaatou : quand on est sur une tuile modifiée non enregistrée, l'afficher, pour ne pas rater une modif en marchant vers les tuiles voisines. Avertir si les modifs touchent d'autres tuiles et ne seraient pas enregistrées.
+- Correction : indicateur d'état de tuile (modifiée / non enregistrée) dans la page, rafraîchi en marchant. `Exporter tuile` n'exporte que la tuile courante (avec ses déplacements U / suppressions), pas toute la région. Avertissement si les modifs en cours touchent d'autres tuiles.
+
+### 13/12/2026 : 1.15.131 - Creator=True dans NOM.config.json débloque créateur sans clef de salon
+- Demande de Klaatou : fonctions créateur sans la clef de salon, pour le travail local.
+- Correction : si `NOM.config.json` a `Creator: true`, les fonctions créateur sont débloquées sans la clef de salon. Point rouge clignotant en haut à gauche + bulle au survol qui prévient de le retirer en production. `NOM.config.json` n'est jamais commité, il va seulement dans un dossier de site, pas dans le dépôt Web_3D.
+- Sécurité : en production, ne pas laisser `Creator=True` activé.
+
+### 13/12/2026 : 1.15.130 - export GLB complet, créateur seul + fix // onWalk
+- Demande de Klaatou : export GLB complet créateur seul, avec déplacements U et suppressions.
+- Correction, dans `src/core.js` : `pickExportFull` exporte toute la région (avec déplacements U / suppressions appliqués) en un seul GLB. Créateur seul, reconnu par la clef de salon retenue par le navigateur, pas par le serveur de présence. Aussi corrigé un commentaire `//` au milieu d'une ligne `onWalk` (cassait la ligne).
+
+### 13/12/2026 : 1.15.129 - mode Élément générique
+- Demande de Klaatou : générique partout, pas seulement `Club_House.glb`. Aussi pour le déplacement U, pas seulement la suppression.
+- Correction : le mode Élément sélectionne un seul élément dans un objet trop gros (ex : une porte dans une maison), partout, pour le déplacement U et pour la suppression. Plus de liste d'objets en dur.
+
+### 13/12/2026 : 1.15.128 - suppression temporaire, visite seule
+- Demande de Klaatou : permanence en option d'abord, puis seulement suppression temporaire visite seule, comme les déplacements U. Pas de `NOM.config.json`, pas de téléchargement, pas de modif de GLB pour l'instant.
+- Correction : la suppression cache l'objet pour la visite seulement. Il revient au rechargement / départ. Aucun changement permanent.
+
+### 13/12/2026 : 1.15.127 + 1.15.126 - déplacement précis de l'objet porté, Ctrl + flèches / lettres, pas de 1 cm
+- Demande de Klaatou : objet attrapé en U déplacé point par point. Shift c'est courir, donc utiliser Ctrl à la place. Pas de 1 cm, pas 5 cm.
+- Correction : mode précis pour l'objet porté, `Ctrl` + flèches / lettres, pas de 1 cm. Bouton `Précis` dans la page. Marche aussi sur le sous-élément sélectionné (voir 1.15.129).
+
 ### 13/12/2026 : 1.15.133 - Export GLB dedup, Blender ne plante plus
 - Constat de Klaatou : GLB d'origine 4,9 Mo, exporte apres un immeuble supprime 68,7 Mo, Blender blanc, ne repond plus. `Dump-GLB-Stats.py` : origine 4818 nodes, 397 meshes, 78 materiaux, 23 images ; exporte 24721 nodes, 24721 meshes, 24721 materiaux, 342 images, bin 44,5 Mo.
 - Cause, dans `src/core.js`, `writeGLB` : il bakait la matrice monde dans chaque sommet (`pos.applyMatrix4(m)`), donc 2 fois la meme fenetre a 2 endroits devenaient 2 geometries differentes, impossibles a partager. Et il creait 1 materiau + 1 mesh + 1 node par mesh, sans dedupliquer.
