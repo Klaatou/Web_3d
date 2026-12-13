@@ -634,6 +634,7 @@
  "page.pick.drop": "Posa (U)",
  "page.pick.leave": "Scendi (J)",
  "page.pick.near": "Avvicinati ({0} m)",
+ "page.pick.fine": "Elemento",
  "page.pick.delete": "Elimina (visita)",
  "page.pick.restore": "Ripristina",
  "page.pick.precis": "Preciso (1 cm)",

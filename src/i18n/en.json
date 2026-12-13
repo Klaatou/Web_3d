@@ -644,6 +644,7 @@
   "page.pick.drop": "Put down (U)",
   "page.pick.leave": "Get off (J)",
   "page.pick.near": "Go closer ({0} m)",
+  "page.pick.fine": "Element",
   "page.pick.delete": "Delete (visit)",
   "page.pick.restore": "Restore",
   "page.pick.precis": "Precise (1 cm)",

@@ -634,6 +634,7 @@
  "page.pick.drop": "Soltar (U)",
  "page.pick.leave": "Bajar (J)",
  "page.pick.near": "Acercarse ({0} m)",
+ "page.pick.fine": "Elemento",
  "page.pick.delete": "Borrar (visita)",
  "page.pick.restore": "Restaurar",
  "page.pick.precis": "Preciso (1 cm)",

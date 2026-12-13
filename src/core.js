@@ -1840,8 +1840,8 @@ function createViewer(container, cfg0, loader) {
     for (const h of tpRay.intersectObject(model, true)) if (h.object.isMesh && h.object.visible) {
       const d = describePick(h.object, h.point.toArray(), h.faceIndex);
       if (walking && !zoneEditor) {   // 1.15.112 : menu de l'objet clique (Prendre, Conduire, S'approcher), taille de l'objet entier
-        const part = mergedPart(h.object, h.faceIndex), src = part ? part.node : h.object, n = carryNodeOf(src);
-        PICK.node = n; PICK.terr = isTerrainObj(src, n); PICK.x = W.pos.x; PICK.z = W.pos.z;
+        const part = mergedPart(h.object, h.faceIndex), src = part ? part.node : h.object, n = carryNodeFine(src);   // 1.15.129 : Element
+        PICK.node = n; PICK.terr = isTerrainObj(src, n); PICK.x = W.pos.x; PICK.z = W.pos.z; PICK.hit = h.object; PICK.src = src;   // 1.15.129 : pour rebasculer Element
         d.carry = carryState(n, PICK.terr);
       }
       return d;
@@ -4512,6 +4512,8 @@ function createViewer(container, cfg0, loader) {
   // En tuiles (1.15.113) : l'objet sort de sa tuile vers TL.moved (tilesAdopt). Les meshes ont matrixAutoUpdate = false : on recompose la matrice du seul noeud, puis le monde de son sous-arbre.
   const CARRY_REACH = 6, CARRY_MAX = 100, carryRay = new THREE.Raycaster(), carryV = new THREE.Vector2(0, 0), carryBox = new THREE.Box3(), carryP = new THREE.Vector3(), carryC = new THREE.Vector3(), carrySz = new THREE.Vector3(), carryW = new THREE.Vector3();
   const carryNodeOf = o => { let n = null; for (let q = o; q && !(q.userData && q.userData.wrapper); q = q.parent) n = q; return n; };
+  let FINE = false;   // 1.15.129 : mode Element, sous-element, generique
+  function carryNodeFine(o) { const top = carryNodeOf(o); if (!top || !FINE || TL.on) return top; if (o && o.isMesh) { if (!o.parent || o.parent === top) return top; return o.parent; } if (o && o !== top) return o; return top; }   // 1.15.129 : parent direct du mesh touche, sinon groupe deja fin
   const carryName = n => (n.userData && n.userData.name) || n.name || '?';
   const carryUp = new THREE.Vector3(0, 1, 0), carryQ = new THREE.Quaternion(), carryQp = new THREE.Quaternion();
   const carryX = new THREE.Vector3(1, 0, 0), carryQ2 = new THREE.Quaternion();   // 1.15.25 : tangage (axe corrige en 1.15.26)
@@ -4537,7 +4539,7 @@ function createViewer(container, cfg0, loader) {
     carryRay.setFromCamera(new THREE.Vector2(vx, vy), camera);
     for (const h of carryRay.intersectObject(model, true)) {
       if (!h.object.isMesh || !h.object.visible || isIgnoredMesh(h.object, tokens)) continue;
-      const part = mergedPart(h.object, h.faceIndex), n = carryNodeOf(part ? part.node : h.object);   // fusion active : le mesh touche est un bloc, l'element d'origine est dans la table
+      const part = mergedPart(h.object, h.faceIndex), n = carryNodeFine(part ? part.node : h.object);   // 1.15.129 : U sur Element   // fusion active : le mesh touche est un bloc, l'element d'origine est dans la table
       if (lenient && carryTooBig(n)) continue;
       return h.point.distanceTo(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)) <= CARRY_REACH ? n : null;
     }
@@ -4559,9 +4561,9 @@ function createViewer(container, cfg0, loader) {
   // 1.15.112 : prise d'un objet deja choisi (visee de U, ou menu du clic) ; limit : refus au-dela de CARRY_MAX (U seulement : le menu montre la taille avant)
   // 1.15.128 : effacement temporaire, visite seule, comme U : l'objet revient au rechargement / depart
   function isDeletedRef(ref) { return ref && DELETED.has(ref); }
-  function applyDeletedTo(root) { if (!root || !DELETED.size) return; for (const ch of root.children) { const r = objRef(ch); if (r && DELETED.has(r)) ch.visible = false; } }
+  function applyDeletedTo(root) { if (!root || !DELETED.size) return; root.traverse(o => { if (o === root || o.isMesh || (o.userData && o.userData.wrapper)) return; const r = objRef(o); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
   function deleteNode(node) { const ref = objRef(node); if (!ref) return false; if (CARRY.node === node) carryDrop(false); DELETED.add(ref); node.visible = false; if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); if (onCarry) onCarry('delete', carryName(node)); dirty = true; return true; }
-  function restoreDeleted(ref) { if (!ref || !DELETED.has(ref)) return false; DELETED.delete(ref); if (model) for (const ch of model.children) { if (objRef(ch) === ref) { ch.visible = true; break; } } if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) for (const ch of t.grp.children) { if (objRef(ch) === ref) ch.visible = true; } } if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); dirty = true; return true; }
+  function restoreDeleted(ref) { if (!ref || !DELETED.has(ref)) return false; DELETED.delete(ref); if (model) model.traverse(o => { if (!o.isMesh && objRef(o) === ref) o.visible = true; }); if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (!o.isMesh && objRef(o) === ref) o.visible = true; }); } if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); dirty = true; return true; }   // 1.15.129 : sous-elements aussi
   function carryTake(node, limit) {
     const tokens = parseIgnore(cfg.walkIgnore);
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
@@ -4667,7 +4669,7 @@ function createViewer(container, cfg0, loader) {
   // etat du menu : ok (Prendre, Conduire), far (S'approcher), held (Poser, Conduire), driving (Descendre), busy, tiles, terrain, taken, none ; size = boîte de l'objet entier
   function carryState(n, terr) {
     if (!n || !model) return null;
-    const s = { state: 'none', size: null, dist: 0 };
+    const s = { state: 'none', size: null, dist: 0, fine: FINE };   // 1.15.129 : Element
     nodeBox(n, pickBox);
     if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; }
     if (DELETED.has(objRef(n))) { s.state = 'deleted'; if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; } return s; }   // 1.15.128 : efface
@@ -4696,11 +4698,12 @@ function createViewer(container, cfg0, loader) {
   }
   // action d'un bouton du menu (take, drive, drop, leave, near) sur l'objet clique ; rend le nouvel etat (pour redessiner la bulle) ou null
   function pickAct(act) {
-    const n = PICK.node;
+    let n = PICK.node;
     if (!walking || zoneEditor || !model || !n) return null;
     const s = carryState(n, PICK.terr);
     if (!s) return null;
-    if (act === 'leave') { if (s.state === 'driving') driveStop(); }
+    if (act === 'fine') { FINE = !FINE; if (PICK.hit && !CARRY.node) { PICK.node = carryNodeFine(PICK.src || PICK.hit); n = PICK.node; PICK.terr = isTerrainObj(PICK.src || PICK.hit, n); } }   // 1.15.129 : bascule Element, sans changer l'objet porte
+    else if (act === 'leave') { if (s.state === 'driving') driveStop(); }
     else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
     else if (act === 'delete' && (s.state === 'ok' || s.state === 'held')) { deleteNode(n); }   // 1.15.128 : efface visite
     else if (act === 'restore' && s.state === 'deleted') { restoreDeleted(objRef(n)); }   // 1.15.128 : restaure
