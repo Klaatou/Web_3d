@@ -382,7 +382,7 @@ function createViewer(container, cfg0, loader) {
   const W = { pos: new THREE.Vector3(), spawn: new THREE.Vector3(), vy: 0, grounded: true, yaw: 0, pitch: 0, keys: new Set(), jumpReq: false, drag: false, mouseFree: false, saved: null, grid: null,
     fly: false, flyFloor: undefined, view: 'fps', cam: new THREE.Vector3(), cyaw: 0, cpitch: 0,
     tyaw: 0, tpitch: 0,   // v35 : caméra à la troisième personne (orbite propre) ; W.yaw reste l'orientation de l'avatar
-    run: new Set(), tap: {}, upT: 0, moved: false,
+    run: new Set(), tap: {}, upT: 0, moved: false, preciseCtrl: false,   // 1.15.126 : Ctrl tenu
     tdist: (() => { let d = 4; try { const v = parseFloat(localStorage.getItem('glb2html_tpsDist')); if (v >= 1 && v <= 30) d = v; } catch (_) {} return d; })() };   // v35 : distance de la caméra à la troisième personne (1 à 30 m, mémorisée)
   let home = null;   // v33 : point de retour { pos, yaw, forF } (arrivée « default » ou cible de départ)
   let model = null, modelRot = 0, fit = 1, sea = null, seaMat = null, dirty = true, foliageMats = [];
@@ -598,7 +598,7 @@ function createViewer(container, cfg0, loader) {
   const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
   // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
   const PICK = { node: null, terr: false, x: 0, z: 0 };   // 1.15.112 : menu du clic sur un objet
-  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0 };
+  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0, precise: false };   // 1.15.126 : precis
   // 1.15.19 : conduite (touche J) : l'objet pris est « monte », l'avatar est a son centre (voir driveToggle)
   const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0, fly: false, vy: 0, upT: 0, flipRemain: 0 };
   const DRIVE_VMAX = 9, DRIVE_VREV = 3, DRIVE_ACC = 6, DRIVE_BRAKE = 10, DRIVE_FRIC = 4;   // m/s, m/s, m/s2, m/s2, m/s2 (provisoires)
@@ -1341,6 +1341,22 @@ function createViewer(container, cfg0, loader) {
     for (const c of W.run) if (!k.has(c)) W.run.delete(c);   // v35 : course par double appui (W, S, ↑, ↓) : tant que la touche reste enfoncée
     const run = k.has('ShiftLeft') || k.has('ShiftRight') || W.run.size > 0 || !!W.runLatch;   // v46 : bouton « Courir » des flèches à l'écran (un clic l'allume, un clic l'éteint)
     if (run !== !!W.runOn) { W.runOn = run; if (onView) onView(); }   // v37 : la ligne « Mode » de l'état affiche la course
+    // 1.15.127 : precis : objet porte, Ctrl tenu ou bouton Precis : fleches / lettres = pas de 0,1 m/s (1 cm par appui bref), Page Haut / Bas = vertical, avatar immobile
+    if (CARRY.node && !DRIVE.on && W.view !== 'free' && (CARRY.precise || W.preciseCtrl)) {
+      const fP = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+      const sP = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+      const upP = (k.has('PageUp') ? 1 : 0) - (k.has('PageDown') ? 1 : 0);
+      if ((fP || sP || upP) && dt > 0) {
+        const st = 0.1 * dt;   // 1.15.127 : 1 cm
+        CARRY.rx += sP * st; CARRY.rz -= fP * st;
+        if (upP) { if (W.fly || DRIVE.fly) CARRY.dyFly += upP * st; else CARRY.yOff += upP * st; }
+        carryTick();
+      }
+      const Gp = W.grid, hasGp = Gp && (Gp.count > 0 || Gp.tiled);
+      placeCamera(Gp, hasGp); updateSelf();
+      if (dt > 0) { zoneTick(); if (zoneLabs.length) zoneLabelTick(); }
+      return;
+    }
     const turn = DRIVE.on ? 0 : (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0);   // 1.15.19 : au volant les fleches braquent (driveStep)
     if (turn) { if (free) W.cyaw += 1.8 * dt * turn; else if (tps) W.tyaw += 1.8 * dt * turn; else W.yaw += 1.8 * dt * turn; }
     const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
@@ -1348,7 +1364,7 @@ function createViewer(container, cfg0, loader) {
     const up = (k.has('PageUp') || (W.fly && k.has('Space')) ? 1 : 0) - (k.has('KeyC') || k.has('PageDown') ? 1 : 0);   // v36 : monter = Page Haut ou Espace maintenu (en vol) ; E ne sert plus qu'aux zones
     const G = W.grid, hasGround = G && (G.count > 0 || G.tiled);
     if (DRIVE.on) { driveStep(dt, G, hasGround, run); placeCamera(G, hasGround); updateSelf(); if (dt > 0) { zoneTick(); if (zoneLabs.length) zoneLabelTick(); } return; }   // 1.15.19 : au volant
-    let speed = cfg.walkSpeed * (run ? 2.2 : 1);
+    let speed = cfg.walkSpeed * (run ? 2.2 : 1); if (W.preciseCtrl && !CARRY.node) speed = Math.min(speed, 0.1);   // 1.15.127 : Ctrl sans objet porte : marche lente 1 cm
     if (free) {
       // v35 : la vitesse suit la distance caméra-avatar (au moins la marche, 0,5 x la distance par seconde, 60 m/s au plus) ; Maj la multiplie par 3
       const dd = Math.hypot(W.cam.x - W.pos.x, W.cam.y - (W.pos.y + cfg.eyeHeight), W.cam.z - W.pos.z);
@@ -1692,17 +1708,18 @@ function createViewer(container, cfg0, loader) {
     else if (keyChar(e) === 'm' && !mod) setView(W.view === 'tps' ? 'fps' : 'tps');   // v36 : reconnue par la lettre imprimée (« m »), pas par la place de la touche ; v35 : M bascule vue subjective / troisième personne (Ctrl+M : carte des mondes)
     else if (e.code === 'KeyG' && !mod) toggleMouse();
   });
-  window.addEventListener('keydown', e => { if (!walking || typing(e) || !MOVE_KEYS.has(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;   // v34 : Ctrl+C copie (le texte de l'aide est sélectionnable)
+  window.addEventListener('keydown', e => { if (!walking || typing(e) || !MOVE_KEYS.has(e.code) || e.metaKey || e.altKey) return;   // 1.15.126 : Ctrl + fleches / lettres = precis   // v34 : Ctrl+C copie (le texte de l'aide est sélectionnable)
     const c = e.code;
-    if (c === 'Space' && !W.fly) W.jumpReq = true;
+    if (e.ctrlKey) W.preciseCtrl = true;
+    if (c === 'Space' && !W.fly && !e.ctrlKey) W.jumpReq = true;
     if (!e.repeat) {
       const now = performance.now();
-      if (RUN_TAP.has(c)) { if (W.tap[c] !== undefined && now - W.tap[c] < 300) W.run.add(c); W.tap[c] = now; }   // v35 : double appui rapide = course
-      if (c === 'PageUp' && !W.fly && W.view !== 'free') W.jumpReq = true;   // appui bref au sol = saut (maintenu plus de 0,4 s : décollage)
+      if (!e.ctrlKey && RUN_TAP.has(c)) { if (W.tap[c] !== undefined && now - W.tap[c] < 300) W.run.add(c); W.tap[c] = now; }   // v35 : double appui rapide = course
+      if (c === 'PageUp' && !e.ctrlKey && !W.fly && W.view !== 'free') W.jumpReq = true;   // appui bref au sol = saut (maintenu plus de 0,4 s : décollage)
     }
     W.keys.add(c); e.preventDefault(); });
-  window.addEventListener('keyup', e => { W.keys.delete(e.code); W.run.delete(e.code); if (walking && (e.code === 'AltLeft' || e.code === 'AltRight')) e.preventDefault(); });
-  window.addEventListener('blur', () => { W.keys.clear(); W.run.clear(); });
+  window.addEventListener('keyup', e => { W.keys.delete(e.code); W.run.delete(e.code); if (e.code === 'ControlLeft' || e.code === 'ControlRight') W.preciseCtrl = false; if (walking && (e.code === 'AltLeft' || e.code === 'AltRight')) e.preventDefault(); });
+  window.addEventListener('blur', () => { W.keys.clear(); W.run.clear(); W.preciseCtrl = false; });
   dom.addEventListener('mousedown', () => { if (walking) { W.drag = true; W.moved = false; } });
   window.addEventListener('mouseup', () => { W.drag = false; });
   window.addEventListener('mousemove', e => {
@@ -4648,7 +4665,7 @@ function createViewer(container, cfg0, loader) {
     nodeBox(n, pickBox);
     if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; }
     if (DRIVE.on) { s.state = CARRY.node === n ? 'driving' : 'busy'; return s; }
-    if (CARRY.node === n) { s.state = 'held'; return s; }
+    if (CARRY.node === n) { s.state = 'held'; s.precise = CARRY.precise; return s; }   // 1.15.126 : precis
     if (terr) { s.state = 'terrain'; return s; }
     if (pickBox.isEmpty()) return s;
     if (TL.on && (!TL.refs || !objRef(n))) { s.state = 'norefs'; return s; }   // 1.15.113
@@ -4677,6 +4694,7 @@ function createViewer(container, cfg0, loader) {
     const s = carryState(n, PICK.terr);
     if (!s) return null;
     if (act === 'leave') { if (s.state === 'driving') driveStop(); }
+    else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
     else if (act === 'drop') { if (s.state === 'held') carryDrop(false); }
     else if (act === 'drive' && s.state === 'held') driveToggle();
     else if ((act === 'take' || act === 'drive') && s.state === 'ok') { if (CARRY.node) carryDrop(false); if (carryTake(n, false) && act === 'drive') driveToggle(); }

@@ -634,6 +634,7 @@
  "page.pick.drop": "Ablegen (U)",
  "page.pick.leave": "Aussteigen (J)",
  "page.pick.near": "Hingehen ({0} m)",
+ "page.pick.precis": "Pr\u00e4zise (1 cm)",
   "page.pick.export": "Exportieren",
   "page.pick.export.fail": "Export für dieses Objekt nicht möglich",
  "page.pick.terrain": "Gelände: nicht verschiebbar",

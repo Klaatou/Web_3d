@@ -644,6 +644,7 @@
   "page.pick.drop": "Poser (U)",
   "page.pick.leave": "Descendre (J)",
   "page.pick.near": "S'approcher ({0} m)",
+  "page.pick.precis": "Pr\u00e9cis (1 cm)",
   "page.pick.export": "Exporter",
   "page.pick.export.fail": "Export impossible pour cet objet",
   "page.pick.terrain": "Terrain : ne se déplace pas",
