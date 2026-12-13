@@ -599,7 +599,8 @@ function createViewer(container, cfg0, loader) {
   // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
   const PICK = { node: null, terr: false, x: 0, z: 0 };   // 1.15.112 : menu du clic sur un objet
   const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0, precise: false };
-  const DELETED = new Set();   // 1.15.128 : effacement temporaire, visite seule, comme U   // 1.15.126 : precis
+  const DELETED = new Set();
+  const SAVED_TILE_MODS = new Map();   // 1.15.132 : tuile -> snapshot {deleted,moved} au moment de son export, pour dire si elle est encore modifiee   // 1.15.128 : effacement temporaire, visite seule, comme U   // 1.15.126 : precis
   // 1.15.19 : conduite (touche J) : l'objet pris est « monte », l'avatar est a son centre (voir driveToggle)
   const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0, fly: false, vy: 0, upT: 0, flipRemain: 0 };
   const DRIVE_VMAX = 9, DRIVE_VREV = 3, DRIVE_ACC = 6, DRIVE_BRAKE = 10, DRIVE_FRIC = 4;   // m/s, m/s, m/s2, m/s2, m/s2 (provisoires)
@@ -4888,6 +4889,111 @@ function createViewer(container, cfg0, loader) {
   // 1.15.130 : export GLB complet avec modifs deplacement / effacement, createur seul. GLB unique seulement, tuiles bloquees.
   // Pas de recentrage : clone remis a position 0 / quaternion identite pour retrouver les coords d'origine, sinon cfg.rotate serait bake 2 fois.
   // Les deplacements U sont deja dans les positions locales. Les DELETED sont elagues du clone en parallele de l'original, sinon writeGLB re-exporterait les enfants d'un groupe efface.
+  // 1.15.132 : tuiles - modifs par tuile. Effaces : nuds visible=false dans leur tuile, ref dans DELETED. Deplaces : TL.movedRefs + movedTiles.
+  // Tuile deja en coords monde (grp = gltf.scene, ajoute tel quel sous TL.root), donc clone tel quel, sans recentrage. Moved prims rajoutes tels quels, meme repere.
+  function tileFileOfNode(node) {
+    for (let q = node; q; q = q.parent) {
+      if (q.name && q.name.indexOf('tile:') === 0) return q.name.slice(5);
+      if (q === TL.moved) break;
+    }
+    return null;
+  }
+  function tileMods() {
+    const mods = new Map();
+    const ensure = (f) => { if (!mods.has(f)) mods.set(f, { deleted: new Set(), moved: new Set() }); return mods.get(f); };
+    if (TL.on && TL.root) {
+      TL.root.traverse(o => {
+        if (o.isMesh || (o.userData && o.userData.wrapper)) return;
+        let r = null;
+        try { r = objRef(o); } catch (e) { r = null; }
+        if (r && DELETED.has(r)) {
+          let f = tileFileOfNode(o);
+          if (!f && o.userData && o.userData.movedTiles && o.userData.movedTiles.size) { const a = [...o.userData.movedTiles]; if (a.length) f = a[0]; }
+          if (f) ensure(f).deleted.add(r);
+        }
+      });
+      if (TL.movedRefs) {
+        for (const entry of TL.movedRefs.entries()) {
+          const ref = entry[0]; const prim = entry[1];
+          const tiles = prim && prim.userData && prim.userData.movedTiles ? [...prim.userData.movedTiles] : [];
+          for (const f of tiles) ensure(f).moved.add(ref);
+        }
+      }
+    }
+    return mods;
+  }
+  function tileStatus() {
+    if (!TL.on || !TL.root) return null;
+    const mods = tileMods();
+    let curFile = null;
+    try {
+      const here = TL.tiles.filter(t => inTile(t, W.pos.x, W.pos.z, TILE_M));
+      if (here.length) curFile = here[0].file;
+    } catch (e) {}
+    const curMods = curFile ? mods.get(curFile) : null;
+    const cur = { file: curFile, base: curFile ? String(curFile).split('/').pop() : null, deleted: curMods ? curMods.deleted.size : 0, moved: curMods ? curMods.moved.size : 0 };
+    cur.modified = !!(cur.deleted || cur.moved);
+    let saved = false;
+    if (curFile) {
+      const snap = SAVED_TILE_MODS.get(curFile);
+      if (snap) {
+        const d = curMods ? [...curMods.deleted].sort().join(',') : '';
+        const m = curMods ? [...curMods.moved].sort().join(',') : '';
+        saved = (snap.deleted === d && snap.moved === m);
+      } else if (!cur.modified) saved = true;
+    }
+    cur.saved = saved;
+    const others = [];
+    for (const entry of mods.entries()) {
+      const f = entry[0]; const m = entry[1];
+      if (f === curFile) continue;
+      if (m.deleted.size || m.moved.size) others.push({ file: f, base: String(f).split('/').pop(), deleted: m.deleted.size, moved: m.moved.size });
+    }
+    return { current: cur, others: others };
+  }
+  async function pickExportTile() {
+    if (!walking || zoneEditor || !model) return null;
+    if (!TL.on) return { error: 'notiles' };
+    { const _isCr = (() => { try { if (cfg && cfg.Creator) return true; if (typeof window !== 'undefined' && window.__CREATOR__) return true; const _k = 'glb2html_visits_' + String((cfg && cfg.room) || ''); return !!localStorage.getItem(_k); } catch (e) { return false; } })(); if (!_isCr) return null; }
+    if (CARRY.node) carryDrop(false);
+    const st = tileStatus();
+    if (!st || !st.current.file) return null;
+    const file = st.current.file;
+    const tile = TL.tiles.find(t => t.file === file);
+    if (!tile || !tile.grp) return null;
+    const mods = tileMods();
+    const curMods = mods.get(file);
+    const clone = tile.grp.clone(true);
+    const prune = (orig, cl) => {
+      for (let i = orig.children.length - 1; i >= 0; i--) {
+        const oc = orig.children[i]; const cc = cl.children[i]; if (!cc) continue;
+        let r = null; try { r = objRef(oc); } catch (e) { r = null; }
+        if ((r && DELETED.has(r)) || !oc.visible) { cl.remove(cc); continue; }
+        prune(oc, cc);
+      }
+    };
+    prune(tile.grp, clone);
+    const cloneRefs = new Set();
+    clone.traverse(o => { let r = null; try { r = objRef(o); } catch (e) {} if (r) cloneRefs.add(r); });
+    if (TL.movedRefs) {
+      for (const entry of TL.movedRefs.entries()) {
+        const ref = entry[0]; const prim = entry[1];
+        const tiles = prim && prim.userData && prim.userData.movedTiles ? [...prim.userData.movedTiles] : [];
+        if (tiles.indexOf(file) < 0) continue;
+        if (cloneRefs.has(ref)) continue;
+        const pc = prim.clone(true);
+        clone.add(pc);
+      }
+    }
+    clone.updateMatrixWorld(true);
+    const data = await writeGLB(clone, 0, 0, 0);
+    if (!data) return null;
+    const base = String(file).split('/').pop().replace(/\.glb$/i, '');
+    const name = base + '-modifie.glb';
+    SAVED_TILE_MODS.set(file, { deleted: curMods ? [...curMods.deleted].sort().join(',') : '', moved: curMods ? [...curMods.moved].sort().join(',') : '' });
+    const st2 = tileStatus();
+    return { name: name, data: data, file: file, base: base, others: st2 ? st2.others : [] };
+  }
   async function pickExportFull() {
     if (!walking || zoneEditor || !model) return null;
     { const _isCr = (() => { try { if (cfg && cfg.Creator) return true; if (typeof window !== 'undefined' && window.__CREATOR__) return true; const _k = 'glb2html_visits_' + String((cfg && cfg.room) || ''); return !!localStorage.getItem(_k); } catch (e) { return false; } })(); if (!_isCr) return null; }   // 1.15.131 : Creator=True ou clef salon
@@ -5173,7 +5279,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, tileStatus, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
