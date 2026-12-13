@@ -4885,6 +4885,47 @@ function createViewer(container, cfg0, loader) {
       if (undone) mergeApply();
     }
   }
+  // 1.15.130 : export GLB complet avec modifs deplacement / effacement, createur seul. GLB unique seulement, tuiles bloquees.
+  // Pas de recentrage : clone remis a position 0 / quaternion identite pour retrouver les coords d'origine, sinon cfg.rotate serait bake 2 fois.
+  // Les deplacements U sont deja dans les positions locales. Les DELETED sont elagues du clone en parallele de l'original, sinon writeGLB re-exporterait les enfants d'un groupe efface.
+  async function pickExportFull() {
+    if (!walking || zoneEditor || !model) return null;
+    if (TL.on) return { error: 'tiles' };
+    if (CARRY.node) carryDrop(false);
+    const undone = MERGE.on;
+    if (undone) mergeUndo();
+    try {
+      const clone = model.clone(true);
+      clone.position.set(0, 0, 0); clone.quaternion.identity(); clone.scale.set(1, 1, 1); clone.updateMatrix(); clone.updateMatrixWorld(true);
+      const prune = (orig, cl) => {
+        for (let i = orig.children.length - 1; i >= 0; i--) {
+          const oc = orig.children[i]; const cc = cl.children[i]; if (!cc) continue;
+          const r = objRef(oc);
+          if ((r && DELETED.has(r)) || !oc.visible) { cl.remove(cc); continue; }
+          prune(oc, cc);
+        }
+      };
+      prune(model, clone);
+      clone.updateMatrixWorld(true);
+      const data = await writeGLB(clone, 0, 0, 0);
+      if (!data) return null;
+      let raw = String((cfg && cfg.room) || 'region').trim();
+      let clean = '';
+      for (const ch of raw) { const c = ch.charCodeAt(0); if (c === 92 || c === 47 || c === 58 || c === 42 || c === 63 || c === 34 || c === 60 || c === 62 || c === 124) continue; if (c === 9 || c === 10 || c === 13) { clean += ' '; continue; } clean += ch; }
+      clean = clean.trim().split(' ').join('-');
+      while (clean.includes('--')) clean = clean.split('--').join('-');
+      while (clean.startsWith('-') || clean.startsWith('.')) clean = clean.slice(1);
+      while (clean.endsWith('-') || clean.endsWith('.')) clean = clean.slice(0, -1);
+      clean = clean.slice(0, 50);
+      if (!clean) clean = 'region';
+      return { name: clean + '-modifie.glb', data: data };
+    } catch (e) {
+      console.log('[exportFull] fail', e);
+      return null;
+    } finally {
+      if (undone) mergeApply();
+    }
+  }
   function pickTick() {
     if (!PICK.node) return;
     if (!walking || Math.hypot(W.pos.x - PICK.x, W.pos.z - PICK.z) > 1) { PICK.node = null; if (onPick) onPick(null, 0, 0); }
@@ -5131,7 +5172,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
