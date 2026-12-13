@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.132 (13/12/2026)"
-SHELL_VERSION = "1.15.132 (13/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.133 (13/12/2026)"
+SHELL_VERSION = "1.15.133 (13/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.132 (13/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -6911,96 +6911,105 @@ function createViewer(container, cfg0, loader) {
     return carryState(n, PICK.terr);
   }
   // 1.15.120 : ecrivain GLB minimal integre, sans GLTFExporter.js (pas de fichier a copier)
+  // 1.15.133 : writeGLB dedup - ne bake plus la matrice monde dans les sommets, exporte les noeuds avec TRS, partage geometrie / materiau / image par contenu. 24721 materiaux -> 78.
   async function writeGLB(root, ox, oy, oz) {
-    const meshes = [];
+    const items = [];
     root.updateMatrixWorld(true);
     ox = ox || 0; oy = oy || 0; oz = oz || 0;
-    const v3 = new THREE.Vector3();
+    const m4 = new THREE.Matrix4();
+    const q1 = new THREE.Quaternion(); const p1 = new THREE.Vector3(); const s1 = new THREE.Vector3();
+    const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
     root.traverse(o => {
       if (!o.isMesh || !o.visible) return;
       const _mats = Array.isArray(o.material) ? o.material : [o.material];
       if (_mats.length && _mats.every(m => m && m.transparent && m.opacity === 0)) return;
       const g = o.geometry;
       if (!g || !g.attributes || !g.attributes.position) return;
-      const m = new THREE.Matrix4().copy(o.matrixWorld);
-      const nm = new THREE.Matrix3().getNormalMatrix(m);
-      const posA = g.attributes.position;
-      const norA = g.attributes.normal;
-      const uvA = g.attributes.uv;
+      const posA = g.attributes.position; const norA = g.attributes.normal; const uvA = g.attributes.uv;
       const cnt = posA.count;
-      // 1.15.125 : sommets partages (convoar) : ne copier que les sommets utilises par l'indice
       const idxSrc = g.index ? g.index : null;
-      const used = new Map();
-      const order = [];
-      if (idxSrc) {
-        for (let i = 0; i < idxSrc.count; i++) {
-          const oi = idxSrc.getX(i);
-          if (!used.has(oi)) { used.set(oi, order.length); order.push(oi); }
-        }
-      } else {
-        for (let i = 0; i < cnt; i++) { used.set(i, i); order.push(i); }
-      }
+      const used = new Map(); const order = [];
+      if (idxSrc) { for (let i = 0; i < idxSrc.count; i++) { const oi = idxSrc.getX(i); if (!used.has(oi)) { used.set(oi, order.length); order.push(oi); } } } else { for (let i = 0; i < cnt; i++) { used.set(i, i); order.push(i); } }
       const ncnt = order.length;
-      const pos = new Float32Array(ncnt * 3);
-      const nor = new Float32Array(ncnt * 3);
-      for (let j = 0; j < ncnt; j++) {
-        const i = order[j];
-        v3.fromBufferAttribute(posA, i).applyMatrix4(m); v3.x -= ox; v3.y -= oy; v3.z -= oz;
-        pos[j * 3] = v3.x; pos[j * 3 + 1] = v3.y; pos[j * 3 + 2] = v3.z;
-        if (norA) { v3.fromBufferAttribute(norA, i).applyMatrix3(nm).normalize(); nor[j * 3] = v3.x; nor[j * 3 + 1] = v3.y; nor[j * 3 + 2] = v3.z; }
-      }
-      let uv = null;
-      if (uvA) { uv = new Float32Array(ncnt * 2); for (let j = 0; j < ncnt; j++) { const i = order[j]; uv[j * 2] = uvA.getX(i); uv[j * 2 + 1] = uvA.getY(i); } }
-      let idx = null;
-      if (idxSrc) { idx = new Uint32Array(idxSrc.count); for (let i = 0; i < idxSrc.count; i++) idx[i] = used.get(idxSrc.getX(i)); }
-      else { idx = new Uint32Array(ncnt); for (let i = 0; i < ncnt; i++) idx[i] = i; }
+      const pos = new Float32Array(ncnt * 3); const nor = new Float32Array(ncnt * 3);
+      for (let j = 0; j < ncnt; j++) { const i = order[j]; pos[j * 3] = posA.getX(i); pos[j * 3 + 1] = posA.getY(i); pos[j * 3 + 2] = posA.getZ(i); if (norA) { nor[j * 3] = norA.getX(i); nor[j * 3 + 1] = norA.getY(i); nor[j * 3 + 2] = norA.getZ(i); } }
+      let uv = null; if (uvA) { uv = new Float32Array(ncnt * 2); for (let j = 0; j < ncnt; j++) { const i = order[j]; uv[j * 2] = uvA.getX(i); uv[j * 2 + 1] = uvA.getY(i); } }
+      let idx = null; if (idxSrc) { idx = new Uint32Array(idxSrc.count); for (let i = 0; i < idxSrc.count; i++) idx[i] = used.get(idxSrc.getX(i)); } else { idx = new Uint32Array(ncnt); for (let i = 0; i < ncnt; i++) idx[i] = i; }
       const mat = Array.isArray(o.material) ? o.material[0] : o.material;
       let col = [1, 1, 1, 1]; let metallic = 0; let roughness = 0.9;
       if (mat) { if (mat.color) col = [mat.color.r, mat.color.g, mat.color.b, mat.opacity !== undefined ? mat.opacity : 1]; if (mat.metalness !== undefined) metallic = mat.metalness; if (mat.roughness !== undefined) roughness = mat.roughness; }
-      meshes.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!mat.transparent : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? mat.alphaTest : 0 });
+      m4.copy(o.matrixWorld).premultiply(rootInv);
+      m4.decompose(p1, q1, s1);
+      p1.x -= ox; p1.y -= oy; p1.z -= oz;
+      items.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!mat.transparent : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? mat.alphaTest : 0, trs: { p: [p1.x, p1.y, p1.z], q: [q1.x, q1.y, q1.z, q1.w], s: [s1.x, s1.y, s1.z] } });
     });
-    if (!meshes.length) return null;
-    const texBytes = new Map();
-    for (const mm of meshes) {
-      const tp = mm.map;
-      if (!tp || !tp.image || texBytes.has(tp)) continue;
+    if (!items.length) return null;
+    const imgBytes = new Map();
+    for (const it of items) {
+      const tp = it.map; if (!tp || !tp.image) continue;
+      const img = tp.image;
+      if (imgBytes.has(img)) continue;
       try {
-        const img = tp.image;
         const w = img.width || img.videoWidth || 1; const h = img.height || img.videoHeight || 1;
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
         const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
         if (!blob) continue;
         const ab = await blob.arrayBuffer();
-        texBytes.set(tp, new Uint8Array(ab));
+        imgBytes.set(img, new Uint8Array(ab));
       } catch (e) { console.log('[export] texture skipped', e); }
+    }
+    const matMap = new Map(); const materials = []; const texMap = new Map(); const images = []; const textures = []; const samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }];
+    function texIndexFor(tp) {
+      if (!tp || !tp.image || !imgBytes.has(tp.image)) return -1;
+      const img = tp.image;
+      if (texMap.has(img)) return texMap.get(img);
+      const idx = textures.length;
+      texMap.set(img, idx);
+      textures.push({ sampler: 0, source: -1, _tb: imgBytes.get(img) });
+      return idx;
     }
     const binParts = []; let binLen = 0;
     function pushArr(u8) { while (binLen % 4) { binParts.push(new Uint8Array([0])); binLen += 1; } const off = binLen; binParts.push(u8); binLen += u8.byteLength; return off; }
-    const bufferViews = []; const accessors = []; const materials = []; const meshDefs = []; const nodes = []; const images = []; const textures = []; const samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }];
+    const bufferViews = []; const accessors = [];
     function addView(arr, target) { const off = pushArr(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength)); const bv = { buffer: 0, byteOffset: off, byteLength: arr.byteLength }; if (target) bv.target = target; bufferViews.push(bv); return bufferViews.length - 1; }
     function addAcc(view, comp, count, type, mn, mx) { accessors.push({ bufferView: view, componentType: comp, count: count, type: type, min: mn, max: mx }); return accessors.length - 1; }
-    for (const mm of meshes) {
-      let mn = [1e9, 1e9, 1e9]; let mx = [-1e9, -1e9, -1e9];
-      for (let i = 0; i < mm.pos.length; i += 3) { for (let k = 0; k < 3; k++) { if (mm.pos[i + k] < mn[k]) mn[k] = mm.pos[i + k]; if (mm.pos[i + k] > mx[k]) mx[k] = mm.pos[i + k]; } }
-      const pv = addView(mm.pos, 34962); const pa = addAcc(pv, 5126, mm.pos.length / 3, 'VEC3', mn, mx);
-      const attrs = { POSITION: pa };
-      if (mm.nor) { const nv = addView(mm.nor, 34962); const na = addAcc(nv, 5126, mm.nor.length / 3, 'VEC3', [-1, -1, -1], [1, 1, 1]); attrs.NORMAL = na; }
-      if (mm.uv) { const uvv = addView(mm.uv, 34962); const uva = addAcc(uvv, 5126, mm.uv.length / 2, 'VEC2', [0, 0], [1, 1]); attrs.TEXCOORD_0 = uva; }
-      const iv = addView(mm.idx, 34963); const ia = addAcc(iv, 5125, mm.idx.length, 'SCALAR', [0], [mm.idx.length ? Math.max.apply(null, mm.idx) : 0]);
-      const pbr = { baseColorFactor: mm.col, metallicFactor: mm.metallic, roughnessFactor: mm.roughness };
-      if (mm.map && texBytes.has(mm.map)) {
-        const tb = texBytes.get(mm.map);
-        const iv2 = addView(tb, null); images.push({ bufferView: iv2, mimeType: 'image/png' });
-        const ti = textures.length; textures.push({ sampler: 0, source: images.length - 1 });
-        pbr.baseColorTexture = { index: ti };
+    for (const it of items) {
+      const ti = texIndexFor(it.map);
+      const key = it.col.join(',') + '|' + it.metallic + '|' + it.roughness + '|' + (it.transparent ? 1 : 0) + '|' + it.opacity + '|' + it.alphaTest + '|' + ti;
+      it._matKey = key; it._texIdx = ti;
+      if (!matMap.has(key)) {
+        const pbr = { baseColorFactor: it.col, metallicFactor: it.metallic, roughnessFactor: it.roughness };
+        if (ti >= 0) pbr.baseColorTexture = { index: ti };
+        const mDef = { name: it.name, pbrMetallicRoughness: pbr };
+        if (it.alphaTest > 0) { mDef.alphaMode = 'MASK'; mDef.alphaCutoff = it.alphaTest; } else if (it.transparent || it.opacity < 1) { mDef.alphaMode = 'BLEND'; }
+        matMap.set(key, materials.length); materials.push(mDef);
       }
-      const mDef = { name: mm.name, pbrMetallicRoughness: pbr };
-      if (mm.alphaTest > 0) { mDef.alphaMode = 'MASK'; mDef.alphaCutoff = mm.alphaTest; }
-      else if (mm.transparent || mm.opacity < 1) { mDef.alphaMode = 'BLEND'; }
-      const mi = materials.length; materials.push(mDef);
-      meshDefs.push({ name: mm.name, primitives: [{ attributes: attrs, indices: ia, material: mi }] });
-      nodes.push({ mesh: meshDefs.length - 1, name: mm.name });
+      it._matIdx = matMap.get(key);
+    }
+    for (const tx of textures) { const iv2 = addView(tx._tb, null); images.push({ bufferView: iv2, mimeType: 'image/png' }); tx.source = images.length - 1; delete tx._tb; }
+    const geoMap = new Map(); const meshDefs = []; const nodes = [];
+    for (const it of items) {
+      let h = it.pos.length + '|' + it.idx.length + '|';
+      for (let k = 0; k < Math.min(it.pos.length, 60); k += 3) h += it.pos[k].toFixed(4) + ',' + it.pos[k + 1].toFixed(4) + ',' + it.pos[k + 2].toFixed(4) + ';';
+      for (let k = 0; k < Math.min(it.idx.length, 30); k++) h += it.idx[k] + ',';
+      h += '|' + (it.uv ? it.uv.length : 0) + '|' + (it.nor ? 1 : 0);
+      let chk = 0; for (let k = 0; k < it.pos.length; k += 7) chk = (chk * 31 + Math.round(it.pos[k] * 1000)) | 0; h += '|chk' + chk;
+      h += '|mat' + it._matIdx;
+      it._geoKey = h;
+      if (!geoMap.has(h)) {
+        let mn = [1e9, 1e9, 1e9]; let mx = [-1e9, -1e9, -1e9];
+        for (let i = 0; i < it.pos.length; i += 3) { for (let k = 0; k < 3; k++) { if (it.pos[i + k] < mn[k]) mn[k] = it.pos[i + k]; if (it.pos[i + k] > mx[k]) mx[k] = it.pos[i + k]; } }
+        const pv = addView(it.pos, 34962); const pa = addAcc(pv, 5126, it.pos.length / 3, 'VEC3', mn, mx);
+        const attrs = { POSITION: pa };
+        if (it.nor) { const nv = addView(it.nor, 34962); const na = addAcc(nv, 5126, it.nor.length / 3, 'VEC3', [-1, -1, -1], [1, 1, 1]); attrs.NORMAL = na; }
+        if (it.uv) { const uvv = addView(it.uv, 34962); const uva = addAcc(uvv, 5126, it.uv.length / 2, 'VEC2', [0, 0], [1, 1]); attrs.TEXCOORD_0 = uva; }
+        const iv = addView(it.idx, 34963); const ia = addAcc(iv, 5125, it.idx.length, 'SCALAR', [0], [it.idx.length ? Math.max.apply(null, it.idx) : 0]);
+        geoMap.set(h, meshDefs.length);
+        meshDefs.push({ name: it.name, primitives: [{ attributes: attrs, indices: ia, material: it._matIdx }] });
+      }
+      it._meshIdx = geoMap.get(h);
+      nodes.push({ mesh: it._meshIdx, name: it.name, translation: it.trs.p, rotation: it.trs.q, scale: it.trs.s });
     }
     const json = { asset: { version: '2.0', generator: 'Web_3D export' }, scene: 0, scenes: [{ nodes: nodes.map((n, i) => i) }], nodes: nodes, meshes: meshDefs, materials: materials, accessors: accessors, bufferViews: bufferViews, buffers: [{ byteLength: binLen }], images: images, textures: textures, samplers: samplers };
     const enc = new TextEncoder(); const jBytes = enc.encode(JSON.stringify(json));
