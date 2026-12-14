@@ -1,5 +1,95 @@
 # Reprise du projet Web 3d
 
+# Reprise du projet Web 3d
+
+## ÉTAT AU 14/12/2026 (fin de conversation, lots 1.15.139 à 1.15.172 : import GLB, U/J, menu, pavés, revert, fix menu) — À LIRE EN PREMIER
+
+**VERSION visée = 1.15.172 (14/12/2026)** ; patch livré, **non confirmé appliqué / buildé / pushé par Klaatou au moment de l'entrée**. Dernière version confirmée par Klaatou en test : **1.15.157** (diagnostic du 12/12). **Ne pas croire que 139-171 sont « faits »** : ils ont été livrés en patchs, mais Klaatou dit que menu / import restent cassés. **Ne pas redemander les dumps déjà fournis** (`_dump.txt`, `_dump_fine.txt`, `_dump_carry2.txt`, `_dumpMenu.txt`, `_dumpMenu2.txt`) sauf pour une fonction différente.
+
+### Ce que Klaatou constate encore au 14/12, en boucle
+- **Le menu U / J est TOUJOURS permanent** : la bulle reste affichée, impossible à fermer.
+- **Toujours pas de messages Pris / Posé** quand il prend / pose avec U.
+- **Effacer ne bascule pas en Restaurer** : après Effacer, pas de bouton Restaurer.
+- **L'œuf importé (City-Egg.glb) reste trop grand / impossible à poser sur / sous le sol**, même en Creator. Divans : sélection par sous-élément au lieu d'un seul objet.
+- Klaatou en a marre : **« arrête de me donner deux options, je m'en fous de choisir ! »** et **« on arrête de jouer »**. Règle dorée désormais : **UNE SEULE voie, UNE SEULE suite de commandes, pas de « option A / option B »**. Choisir, donner les commandes exactes, ne pas demander à Klaatou de choisir.
+
+### Ce qui s'est passé 164-171 (pavés, puis revert)
+- **164-170 : pavés flèches** (flottants, puis bas-gauche, puis dans menu U/J, puis séparé + croix X, etc.) pour déplacer l'objet pris. **Échec total** : pavé transparent, clics qui traversent vers le menu U/J dessous, menu impossible à fermer, `stopPropagation` en capture qui bloque le `pointerdown` document qui masquait le menu auto. Klaatou : « pavé transparent, clics qui traversent, menu impossible à fermer, toujours pas de messages, Effacer toujours pareil ».
+- **1.15.171 REVERT** : on vire tous les pavés / toasts / polling / croix 164-170, retour au menu U/J d'origine. **Mais ça ne suffit PAS** : 139-163 ont aussi touché le menu, donc revert 164-170 seul ne répare pas menu permanent + messages.
+- **Leçon** : ne plus jamais faire de pavé flottant séparé qui se bat avec le menu U/J. Le menu U/J, c'est la bulle, pas un pavé.
+
+### VRAI CODE DU MENU, trouvé dans les dumps du 14/12 (ne plus deviner)
+- **Le menu U / J n'est PAS un `#pickMenu` séparé. C'est `#nameTag .pickActs`.** C'est la bulle de nom qui suit l'objet. Tous les patchs qui cherchaient `#pickMenu` étaient à côté.
+- **`src/template.html`** (numéros de lignes du dump du 14/12, fichier actuel de Klaatou) :
+  - **Ligne 189-191** : `#nameTag .pickActs{display:flex;...}` + boutons.
+  - **Ligne 2074** : `viewer.onCarry = (st, name) => { ... toast({ take: ..., drop: ..., none: ..., taken: ..., big: ..., norefs: ..., mount: ..., unmount: ..., flip: ... }[st] || ''); };` → **ne connaît PAS `delete` ni `restore`, donc `toast('')` = aucun message** pour Effacer / Restaurer. C'est une des causes « pas de messages ».
+  - **Ligne 2075** : `viewer.onWalk = ... document.getElementById('nameTag').hidden = true;` → le seul masquage global.
+  - **Ligne 2323** : `if (C.names || C.walk) { // 1.15.112 : en promenade, le clic sur un objet ouvre aussi son menu (Prendre, Conduire, S'approcher), même sans --names`
+  - **Ligne 2324** : `const tag = document.getElementById('nameTag'); let tm = 0;`
+  - **Ligne 2326** : `const ACTS = { ok: ['take','drive','delete','fine','flip','pivot'], held: ['drop','drive','precis','delete','fine','flip','pivot'], driving: ['leave'], far: ['near','fine','flip','pivot'], deleted: ['restore'] };`
+  - **Ligne 2329-2364 `show(info, cx, cy)`** : c'est LA fonction du menu. `clearTimeout(tm); k = info.carry, acts = ACTS[k.state]`. Si `!info` ou `(!C.names && !acts && !(k.state taken/norefs))` → `tag.hidden = true`. Sinon reconstruit la bulle, `tag.hidden = false`, positionne. **Ligne 2363** : `if (!acts) tm = setTimeout(() => { tag.hidden = true; }, 7000); // avec des boutons : reste ouverte jusqu'à un clic ailleurs ou 1 m de marche` → **auto-masquage SEULEMENT sans boutons**. Avec boutons, ça reste ouvert jusqu'à « clic ailleurs », et ce « clic ailleurs » n'arrive jamais depuis 139-163 → **menu permanent**. C'est la cause principale.
+  - **Ligne 2346 `bt.onclick`** : `bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if ((a === 'near' || 'precis' || 'delete' || 'fine' || 'flip' || 'pivot') && r) show(..., {carry: r}); else { tag.hidden = true; } };` → **Effacer ne montre Restaurer que si `pickAct('delete')` renvoie un état truthy**. S'il renvoie `null`, la bulle se ferme, pas de Restaurer.
+  - **Ligne 2365** : `viewer.onPick = show;`
+- **`src/core.js`** :
+  - **Ligne 609** : `let onCarry = null;` + setter `set onCarry(f) { onCarry = f; }`
+  - **Ligne 4573 `deleteNode(node)`** : `DELETED.add(ref); window.__lastDeletedRef = ref; node.visible = false; if (onCarry) onCarry('delete', carryName(node));` → appelle bien `onCarry('delete')`, mais `template.html` l'ignore (voir 2074).
+  - **Ligne 4574 `restoreDeleted(ref)`** : `DELETED.delete(ref); model.traverse(o => { if (objRef(o) === ref) o.visible = true; });` → a l'air correct.
+  - **Ligne 4683-4684 `carryState`** : états `ok (Prendre, Conduire), far (S'approcher), held (Poser, Conduire), driving (Descendre), busy, tiles, terrain, taken, none`.
+  - **Ligne 4716 `pickAct(act)`** : `let n = PICK.node; if (!walking || zoneEditor || !model || !n) return null; s = carryState(n, PICK.terr);` + branches `fine`, `flip`, etc. (dump coupé après `flip`, relire le fichier pour `delete` / `restore` / `take` / `drop` avant de toucher).
+- **Bypass importés dans `template.html` (lignes 2333, etc.)** : `&& !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && ...))` → **dans `template.html`, `n` et `PICK` n'existent pas** (ils sont dans la closure de `core.js`), donc `typeof` = `undefined`, bypass toujours faux. Ça ne casse pas tout seul, mais c'est du code mort / trompeur à virer. Ne pas recopier ce pattern dans `template.html`.
+
+### 1.15.172 FIX MENU (patch livré le 14/12, à tester par Klaatou)
+Fichier : `Patch-Menu-Fix-1-15-172.py` (touche `src/template.html` uniquement). 3 corrections, sur les vraies lignes ci-dessus :
+1. **2074 `onCarry`** : ajout `delete: 'Effacé : ' + n, restore: 'Restauré : ' + n` dans le dictionnaire, sinon `toast('')`.
+2. **2346 `bt.onclick`** : `if (a === 'delete') { show(..., {carry: {state:'deleted', size: k.size, dist: k.dist, fine: k.fine}}); }` → **force l'état `deleted`, donc bouton Restaurer à tous les coups**, ne dépend plus du retour de `pickAct('delete')`. Les autres boutons (`near/precis/fine/flip/pivot`) gardent l'ancien comportement.
+3. **2363 `show`** : `tm = setTimeout(..., 7000)` **même avec boutons** + `document.addEventListener('pointerdown', _hideOutside, {once:true})` qui ferme la bulle si clic hors `tag`. Sinon menu permanent.
+Commandes uniques données à Klaatou :
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\Web_3D"
+Set-Content VERSION "1.15.172 (14/12/2026)" -NoNewline
+python .\Patch-Menu-Fix-1-15-172.py
+python build.py
+git add src/template.html VERSION CHANGELOG.md CHANGELOG.fr.md
+git commit -m "1.15.172 fix menu permanent + messages Pris/Pose + Effacer->Restaurer"
+git push
+```
+Test attendu : clic objet → `Prendre` → message `Pris`, `Poser` → `Posé`, `Effacer` → bouton `Restaurer`, clic ailleurs → bulle qui se ferme. Si ça ne marche toujours pas, **ne pas refaire un patch qui devine** : demander le nouveau `_dumpMenu2.txt` complet + `F12 console` + ligne exacte qui plante, et réparer sur la vraie ligne.
+
+### Lots 139-163 (import GLB, à ne pas traiter comme « faits »)
+- **139** import GLB depuis page visite, inclus tuile + mono-GLB. **140** recentrage. **141** `carryNodeOf` / ref bypass. **142** diag. **143** FINE restore + Z-up + collision. **144** FINE line repair. **145** `carryState n` + Retourner / Pivoter. **146** sans-refs all + `rotateAroundCenter`. **147** `rotateAroundCenter true` + `carryAimAt` log. **148** revert log. **149** sans-refs all files + Z-up. **150** `carryName` + U distance. **151** cleanup catch. **152** clean Z-up + distance. **153** U reuse PICK + rotate group. **154** vrai `carryToggle` + `rotateAroundCenter`. **155** cancel translation. **156** imported = 1 objet + remove Z-up. **157** revert to 153. **158** remove rotation + `carryNodeFine` bypass. **159** `carryNodeFine` inside function. **160** `importedRoot` + flip/pivot world axis. **161** U bypass `CARRY_MAX` + tilt/roll/straight. **162** restore/delete + Creator sink + fusion visible. **163** corrected `carryPlace` + fusion clickable + take/drop messages. **164-171** voir pavés / revert ci-dessus.
+- **Reste cassé au 14/12** : importé = 1 seul objet pour U/J/delete/restore/rotate (City-Egg orientation, divans en sous-éléments), vrai pivot / tilt / roll / straighten, Creator sink / passer à travers le sol pour gros importés (œuf), sans casser `J = Conduire` (J = Conduire, **jamais** Descendre), sans pavé flottant, menu auto-hide comme avant.
+- **Fusion** : si fusion sans effet en mode tuiles, cacher la case ; en mono-GLB, la garder. Klaatou a vu case manquante / grisée / cochée en tuiles.
+- **Qualité / vitesse** : Klaatou a cliqué « rendu léger » une fois ; après décochage, chargement ~2 s et bonne image. Ne pas changer `Green_Valley.config.json` retina / antialias pour ça. `C:` était 0,15 Go libre, puis 9,65 Go libre après ménage. Downloads avait gros `-modifie.glb`.
+- **Changelogs** : entrées jusqu'à 1.15.138 faites, « voila, pushed ». **139 à 171 à écrire honnêtement**, y compris ce qui a cassé en 164-170 et le revert 171, + 172. Ne pas écrire « ça marche » si Klaatou dit que c'est cassé.
+- **Git** : `_dump*` et `Dump-*.py` à ignorer. Klaatou a eu erreur regex avec `^\_dump`. Correct : ajout `-SimpleMatch _dump` / ligne `_dump*` dans `.gitignore`, sans supprimer les fichiers locaux. **Ne jamais commiter `NOM.config.json`.**
+
+### Règles de travail avec Klaatou (à respecter, sinon il s'énerve)
+- **Français**, PowerShell, commandes exactes, messages de commit exacts.
+- **VERSION d'abord** : `Set-Content VERSION "1.15.xxx (date)" -NoNewline`, avant patch, avant premier `build.py`. Jamais build sans changement VERSION. Jamais commit `NOM.config.json`.
+- **Un seul patch, une seule suite de commandes**. Pas deux options, pas « tu choisis ». Choisir, donner les commandes.
+- **Jamais de patch sans ses commandes**. Chaque script livré = son bloc PowerShell `cd` + `python` + `build` + `git add` + `commit` + `push` (ou `git add` fichiers nommés, pas `git add -A` sauf si dist a changé).
+- **Jamais de patch qui devine** : réparer sur les vraies lignes des dumps, pas sur des suppositions. Si on n'a pas la vraie ligne, demander le dump de LA fonction, pas un nouveau patch.
+- **Windows / encodage** : PowerShell en `cp1252` par défaut. **Ne jamais faire `python Dump-*.py > _dump.txt`** (plante sur `⏭` / `→` / `é` avec `UnicodeEncodeError: 'charmap' codec can't encode`). Dump = script qui **écrit lui-même son fichier en UTF-8** (`open(..., "w", encoding="utf-8")`, `ascii` + `errors="replace"` pour les caractères bizarres), sans redirection. Commandes : `chcp 65001` puis `python .\Dump-*.py` puis `Get-Content _dumpMenu2.txt -Encoding utf8` ou upload direct du fichier. **Ne pas numéroter un dump avec un numéro de lot** (`Dump-Menu-Permanent-1-15-172.py` a embrouillé Klaatou : il a cru que c'était un patch 172). Appeler les dumps `Dump-Menu-FIX.py`, `Dump-XXX.py`, sans numéro de lot.
+- **Jamais `//` au milieu d'une ligne `onWalk` ou ligne longue** : ça commente le `};`, page bloquée sur `Chargement...`. Utiliser `/* ... */`.
+- **Jamais `await` dans fonction non `async`**.
+- **`J = Conduire`, jamais Descendre.** Pas de pavé flottant séparé qui se bat avec le menu U/J. Menu auto-hide comme avant.
+- **`Creator=True` dans `NOM.config.json` du site** débloque créateur sans clef salon, point rouge clignotant haut-gauche + bulle hover « retirer en production ». À retirer en production.
+- **`DELETED` = mémoire seule**, effacé au reload, c'est normal, pas un bug d'export.
+- **Fichiers test** : `Club_House` export complet ; `Nebadon_Large_Structures.glb` origine 4,90 Mo, exporté 68,76 Mo puis 9,53 Mo après dédup ; `Green_Valley` tuiles, 7 tuiles, 101 Mo, 4,31M triangles ; `City-Egg.glb` import, taille 11 x 8,6 x 13,7, centre -227,6,-22,08,240,74, bbox min -233,09,-26,40,233,88 ; Lounge divans 8,2 x 8,2 x 4,5 m (un screenshot), puis œuf 17 x 16 x 8,6 m dans menu (taille affichée = objet entier, pas sous-élément).
+
+### Outils livrés le 14/12 (dans ce dial)
+- `Dump-Menu-Permanent-1-15-172.py` (à ne plus utiliser, nom trompeur, plante en cp1252 si redirection).
+- `Dump-Menu-FIX.py` (corrigé, écrit `_dumpMenu2.txt` en UTF-8, sans redirection, sans numéro de lot).
+- `Patch-Changelog-1-15-171.py` (entrée 171 dans les 2 CHANGELOG).
+- `Patch-Menu-Fix-1-15-172.py` (fix menu, voir ci-dessus).
+- `Patch-REPRISE-1-15-172.py` (cette entrée).
+
+### Pour reprendre dans un autre dial (Claude ou Meta AI)
+Coller en tête : « Projet Web_3D, lis REPRISE.md, état au 14/12/2026, lots 139-172. VERSION visée 1.15.172, patch livré non confirmé. Menu U/J = #nameTag .pickActs, voir lignes template.html 2074 / 2323-2365 et core.js pickAct 4716 / deleteNode 4573. Une seule voie, pas deux options. Donne les commandes PowerShell exactes avec chaque patch. » Puis poser la question précise (test 172 ? import 1 objet ? Creator sink ? changelogs ?). Ne pas redemander les dumps déjà fournis.
+
+
+
+---
 
 *État au 13/12/2026 (fin de conversation, lots 1.15.126 à 1.15.133 : déplacement précis U, effacement temporaire, sélection sous-élément générique, export GLB complet créateur seul, Creator=True sans clef salon, tuiles modifiée non enregistrée + export tuile, déduplication writeGLB) : **VERSION = 1.15.133 (13/12/2026)** ; dernière **publication 1.15.0** (inchangée) ; **disque C plein (0,15 Go libre) constaté pendant le test 1.15.133, ménage à faire dans C:\Users\Klaat\Downloads** (Hobbit-modifie 79,9 Mo, Nebadon-modifie en double 68,8 Mo, Nebadon-packed 31,6 Mo) ; **tuiles testées par Klaatou, ça a l'air d'aller**.*
 
