@@ -1,8 +1,11 @@
 # Reprise du projet Web 3d
 
-# Reprise du projet Web 3d
-
 ## ÉTAT AU 14/12/2026 (fin de conversation, lots 1.15.139 à 1.15.172 : import GLB, U/J, menu, pavés, revert, fix menu) — À LIRE EN PREMIER
+
+### LE PRINCIPAL À RETENIR DE TOUT CE PATAUGEAGE (dit par Klaatou le 14/12)
+**Ne plus jamais patcher sans voir la vraie ligne. Ne plus toucher à ce qui marche pour ajouter un truc.**
+Le menu U/J et l'import marchaient avant 139. On les a cassés en devinant les lignes, patch sur patch, pavé sur pavé, sans jamais repartir du vrai code. Si on n'a pas le vrai code, on fait un dump de LA fonction, on regarde la vraie ligne, et après on patch. Pas l'inverse.
+Le « une seule voie, pas deux options » c'est juste de la forme pour ne pas énerver Klaatou : c'est l'assistant qui choisit, Klaatou exécute. Ce n'est PAS le principal. Le principal c'est ci-dessus.
 
 **VERSION visée = 1.15.172 (14/12/2026)** ; patch livré, **non confirmé appliqué / buildé / pushé par Klaatou au moment de l'entrée**. Dernière version confirmée par Klaatou en test : **1.15.157** (diagnostic du 12/12). **Ne pas croire que 139-171 sont « faits »** : ils ont été livrés en patchs, mais Klaatou dit que menu / import restent cassés. **Ne pas redemander les dumps déjà fournis** (`_dump.txt`, `_dump_fine.txt`, `_dump_carry2.txt`, `_dumpMenu.txt`, `_dumpMenu2.txt`) sauf pour une fonction différente.
 
@@ -11,7 +14,7 @@
 - **Toujours pas de messages Pris / Posé** quand il prend / pose avec U.
 - **Effacer ne bascule pas en Restaurer** : après Effacer, pas de bouton Restaurer.
 - **L'œuf importé (City-Egg.glb) reste trop grand / impossible à poser sur / sous le sol**, même en Creator. Divans : sélection par sous-élément au lieu d'un seul objet.
-- Klaatou en a marre : **« arrête de me donner deux options, je m'en fous de choisir ! »** et **« on arrête de jouer »**. Règle dorée désormais : **UNE SEULE voie, UNE SEULE suite de commandes, pas de « option A / option B »**. Choisir, donner les commandes exactes, ne pas demander à Klaatou de choisir.
+- Klaatou en a marre : **« arrête de me donner deux options, je m'en fous de choisir ! »** et **« on arrête de jouer »**. Règle de forme : **UNE SEULE voie, UNE SEULE suite de commandes, pas de « option A / option B »**. Choisir, donner les commandes exactes, ne pas demander à Klaatou de choisir.
 
 ### Ce qui s'est passé 164-171 (pavés, puis revert)
 - **164-170 : pavés flèches** (flottants, puis bas-gauche, puis dans menu U/J, puis séparé + croix X, etc.) pour déplacer l'objet pris. **Échec total** : pavé transparent, clics qui traversent vers le menu U/J dessous, menu impossible à fermer, `stopPropagation` en capture qui bloque le `pointerdown` document qui masquait le menu auto. Klaatou : « pavé transparent, clics qui traversent, menu impossible à fermer, toujours pas de messages, Effacer toujours pareil ».
@@ -67,9 +70,9 @@ Test attendu : clic objet → `Prendre` → message `Pris`, `Poser` → `Posé`,
 - **Français**, PowerShell, commandes exactes, messages de commit exacts.
 - **VERSION d'abord** : `Set-Content VERSION "1.15.xxx (date)" -NoNewline`, avant patch, avant premier `build.py`. Jamais build sans changement VERSION. Jamais commit `NOM.config.json`.
 - **Un seul patch, une seule suite de commandes**. Pas deux options, pas « tu choisis ». Choisir, donner les commandes.
-- **Jamais de patch sans ses commandes**. Chaque script livré = son bloc PowerShell `cd` + `python` + `build` + `git add` + `commit` + `push` (ou `git add` fichiers nommés, pas `git add -A` sauf si dist a changé).
-- **Jamais de patch qui devine** : réparer sur les vraies lignes des dumps, pas sur des suppositions. Si on n'a pas la vraie ligne, demander le dump de LA fonction, pas un nouveau patch.
-- **Windows / encodage** : PowerShell en `cp1252` par défaut. **Ne jamais faire `python Dump-*.py > _dump.txt`** (plante sur `⏭` / `→` / `é` avec `UnicodeEncodeError: 'charmap' codec can't encode`). Dump = script qui **écrit lui-même son fichier en UTF-8** (`open(..., "w", encoding="utf-8")`, `ascii` + `errors="replace"` pour les caractères bizarres), sans redirection. Commandes : `chcp 65001` puis `python .\Dump-*.py` puis `Get-Content _dumpMenu2.txt -Encoding utf8` ou upload direct du fichier. **Ne pas numéroter un dump avec un numéro de lot** (`Dump-Menu-Permanent-1-15-172.py` a embrouillé Klaatou : il a cru que c'était un patch 172). Appeler les dumps `Dump-Menu-FIX.py`, `Dump-XXX.py`, sans numéro de lot.
+- **Jamais de patch sans ses commandes**. Chaque script livré = son bloc PowerShell `cd` + `python` + `build` + `git add` + `commit` + `push`.
+- **Jamais de patch qui devine** : réparer sur les vraies lignes des dumps, pas sur des suppositions. Si on n'a pas la vraie ligne, demander le dump de LA fonction, pas un nouveau patch. C'EST LE PRINCIPAL.
+- **Windows / encodage** : PowerShell en `cp1252` par défaut. **Ne jamais faire `python Dump-*.py > _dump.txt`** (plante sur `⏭` / `→` / `é` avec `UnicodeEncodeError: 'charmap' codec can't encode`). Dump = script qui **écrit lui-même son fichier en UTF-8** (`open(..., "w", encoding="utf-8")`, `ascii` + `errors="replace"`), sans redirection. Commandes : `chcp 65001` puis `python .\Dump-*.py` puis `Get-Content _dumpMenu2.txt -Encoding utf8` ou upload direct du fichier. **Ne pas numéroter un dump avec un numéro de lot** (`Dump-Menu-Permanent-1-15-172.py` a embrouillé Klaatou : il a cru que c'était un patch 172). Appeler les dumps `Dump-Menu-FIX.py`, `Dump-XXX.py`, sans numéro de lot.
 - **Jamais `//` au milieu d'une ligne `onWalk` ou ligne longue** : ça commente le `};`, page bloquée sur `Chargement...`. Utiliser `/* ... */`.
 - **Jamais `await` dans fonction non `async`**.
 - **`J = Conduire`, jamais Descendre.** Pas de pavé flottant séparé qui se bat avec le menu U/J. Menu auto-hide comme avant.
@@ -82,10 +85,10 @@ Test attendu : clic objet → `Prendre` → message `Pris`, `Poser` → `Posé`,
 - `Dump-Menu-FIX.py` (corrigé, écrit `_dumpMenu2.txt` en UTF-8, sans redirection, sans numéro de lot).
 - `Patch-Changelog-1-15-171.py` (entrée 171 dans les 2 CHANGELOG).
 - `Patch-Menu-Fix-1-15-172.py` (fix menu, voir ci-dessus).
-- `Patch-REPRISE-1-15-172.py` (cette entrée).
+- `Patch-REPRISE-1-15-172-FINAL.py` (cette entrée, autonome, contient l'entrée dedans, pas besoin d'autre fichier).
 
 ### Pour reprendre dans un autre dial (Claude ou Meta AI)
-Coller en tête : « Projet Web_3D, lis REPRISE.md, état au 14/12/2026, lots 139-172. VERSION visée 1.15.172, patch livré non confirmé. Menu U/J = #nameTag .pickActs, voir lignes template.html 2074 / 2323-2365 et core.js pickAct 4716 / deleteNode 4573. Une seule voie, pas deux options. Donne les commandes PowerShell exactes avec chaque patch. » Puis poser la question précise (test 172 ? import 1 objet ? Creator sink ? changelogs ?). Ne pas redemander les dumps déjà fournis.
+Coller en tête : « Projet Web_3D, lis REPRISE.md, état au 14/12/2026, lots 139-172. VERSION visée 1.15.172, patch livré non confirmé. LE PRINCIPAL : ne plus jamais patcher sans voir la vraie ligne. Menu U/J = #nameTag .pickActs, voir lignes template.html 2074 / 2323-2365 et core.js pickAct 4716 / deleteNode 4573. Une seule voie, pas deux options. Donne les commandes PowerShell exactes avec chaque patch. » Puis poser la question précise (test 172 ? import 1 objet ? Creator sink ? changelogs ?). Ne pas redemander les dumps déjà fournis.
 
 
 
