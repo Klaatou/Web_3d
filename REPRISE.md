@@ -1,13 +1,21 @@
 # Reprise du projet Web 3d
 
-## ÉTAT AU 14/12/2026 (fin de conversation, lots 1.15.139 à 1.15.172 : import GLB, U/J, menu, pavés, revert, fix menu) — À LIRE EN PREMIER
+## ÉTAT AU 14/12/2026 (fin de conversation, lots 1.15.139 à 1.15.175 : import GLB, U/J, menu, pavés, revert, fix menu) — À LIRE EN PREMIER
 
 ### LE PRINCIPAL À RETENIR DE TOUT CE PATAUGEAGE (dit par Klaatou le 14/12)
 **Ne plus jamais patcher sans voir la vraie ligne. Ne plus toucher à ce qui marche pour ajouter un truc.**
 Le menu U/J et l'import marchaient avant 139. On les a cassés en devinant les lignes, patch sur patch, pavé sur pavé, sans jamais repartir du vrai code. Si on n'a pas le vrai code, on fait un dump de LA fonction, on regarde la vraie ligne, et après on patch. Pas l'inverse.
 Le « une seule voie, pas deux options » c'est juste de la forme pour ne pas énerver Klaatou : c'est l'assistant qui choisit, Klaatou exécute. Ce n'est PAS le principal. Le principal c'est ci-dessus.
 
-**VERSION visée = 1.15.172 (14/12/2026)** ; patch livré, **non confirmé appliqué / buildé / pushé par Klaatou au moment de l'entrée**. Dernière version confirmée par Klaatou en test : **1.15.157** (diagnostic du 12/12). **Ne pas croire que 139-171 sont « faits »** : ils ont été livrés en patchs, mais Klaatou dit que menu / import restent cassés. **Ne pas redemander les dumps déjà fournis** (`_dump.txt`, `_dump_fine.txt`, `_dump_carry2.txt`, `_dumpMenu.txt`, `_dumpMenu2.txt`) sauf pour une fonction différente.
+**VERSION visée = 1.15.175 (14/12/2026)** ; patch livré, **non confirmé appliqué / buildé / pushé par Klaatou au moment de l'entrée**. Dernière version confirmée par Klaatou en test : **1.15.157** (diagnostic du 12/12). **Ne pas croire que 139-171 sont « faits »** : ils ont été livrés en patchs, mais Klaatou dit que menu / import restent cassés. **Ne pas redemander les dumps déjà fournis** (`_dump.txt`, `_dump_fine.txt`, `_dump_carry2.txt`, `_dumpMenu.txt`, `_dumpMenu2.txt`) sauf pour une fonction différente.
+
+### Lots 173-175 de ce dial, on s'arrête là
+- **173** : fix Pris shadowing, Effacé / Restauré, _hideOutside sur clic. Test en local : menu plus permanent, mais ajout clic qui tue le menu suivant. dist/ non commité, git add trop étroit.
+- **174** : revert sec de l'ajout clic de 173, retour pointerdown seul. Menu de nouveau visible, comme 172. git add corrigé avec dist/ et VERSIONS.json. On s'arrête là.
+- **175** : ce patch, docs seuls. Changelogs 173-174 + REPRISE. Pas de code.
+- **Corrections de REPRISE** : la vraie ligne 2074 avant 173 disait 'Efface : ' et 'Restaure : ', infinitif, pas 'Effacé : ' et 'Restauré : '. 172 forçait déjà deleted ligne 2346, donc Effacer affichait déjà Restaurer en théorie. 172 ne pouvait pas réparer Pris, car le bug était dans core.js, pas template.html.
+- **Reste cassé, ne pas écrire que c'est réparé** : Effacer ne restaure toujours pas les objets sans refs, objRef vide fait return false dans deleteNode, la bulle montre Restaurer pour rien. Pas de message Pris / Posé si carryTake sort avant par norefs ou big. Pas de pavé fléché, volontairement viré en 171, pas ramené par 173 ou 174. Oeuf non posable au sol, CARRY_MAX et centre d'origine non compensé, non touché par 173 ou 174.
+- **Leçon de ce dial** : un listener clic document avec once:true qui survit au timeout tue le menu suivant, parce que le clic document arrive après le clic canvas. pointerdown seul ne tue pas le menu suivant, parce qu'il arrive avant l'ouverture. Ne plus ajouter de clic document pour fermer la bulle.
 
 ### Ce que Klaatou constate encore au 14/12, en boucle
 - **Le menu U / J est TOUJOURS permanent** : la bulle reste affichée, impossible à fermer.

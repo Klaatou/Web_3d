@@ -6,6 +6,20 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 14/12/2026: 1.15.174 - REVERT click _hideOutside, menu visible again
+- Revert of 173 click addition: remove both document.addEventListener('click', _hideOutside, ...) in template.html, back to pointerdown only as in 172.
+- Cause: the click listener from the previous show() stayed pending when the bubble hid by timeout. On next click, canvas click reopened via doPick, then the old document click hid it again at once. Menu flashed then no menu.
+- Keep 173 for carryName shadowing and Effacé / Restauré.
+- git add fixed: src/template.html VERSION dist/ VERSIONS.json, dist/ is committed with this lot. Stop after this lot.
+
+
+### 14/12/2026: 1.15.173 - Fix Pris shadowing carryName + menu click-outside + Effacé / Restauré
+- src/core.js: remove line 4586 const carryName = (PICK && PICK.node && PICK.node.name) ? ... : '' shadowing the carryName function. carryName(node) at line 4606 threw TypeError, onCarry('take') never called, no Pris message, bubble stayed open after Take.
+- src/template.html onCarry 2074: Efface to Effacé, Restaure to Restauré. Real line before 173 said Efface / Restaure, infinitive, not Effacé / Restauré.
+- src/template.html _hideOutside 2364: also listen to click, to close after reopen by doPick.
+- Miss of this lot: added click kills next menu, see 174. dist/ not committed in this lot, git add too narrow.
+
+
 ### 14/12/2026: 1.15.172 - FIX menu on real lines: permanent menu + messages + Delete -> Restore
 - Real code found in dumps: U/J menu is not a separate #pickMenu, it is #nameTag .pickActs (template.html). show() at 2329-2364, onCarry at 2074, bt.onclick at 2346.
 - Fix 1 - onCarry 2074: it did not know delete / restore, so toast('') = no message. Added delete: 'Efface : ' + name, restore: 'Restaure : ' + name.

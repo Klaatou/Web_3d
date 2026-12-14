@@ -6,6 +6,20 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 14/12/2026 : 1.15.174 - REVERT clic _hideOutside, menu de nouveau visible
+- Revert de l'ajout clic de 173 : on enlève les deux document.addEventListener('click', _hideOutside, ...) dans template.html, retour à pointerdown seul comme 172.
+- Cause : le listener clic de l'ancien show() restait en attente quand la bulle se cachait par timeout. Au clic suivant, le clic canvas rouvrait via doPick, puis le vieux clic document recachait aussitôt. Menu qui clignote puis plus de menu.
+- On garde 173 pour shadowing carryName et Effacé / Restauré.
+- git add corrigé : src/template.html VERSION dist/ VERSIONS.json, dist/ est bien commité avec ce lot. On s'arrête là.
+
+
+### 14/12/2026 : 1.15.173 - Fix Pris shadowing carryName + menu clic ailleurs + Effacé / Restauré
+- src/core.js : on supprime la ligne 4586 const carryName = (PICK && PICK.node && PICK.node.name) ? ... : '' qui shadowait la fonction carryName. carryName(node) ligne 4606 plantait en TypeError, onCarry('take') jamais appelé, pas de message Pris, bulle restée ouverte après Prendre.
+- src/template.html onCarry 2074 : Efface devient Effacé, Restaure devient Restauré. La vraie ligne avant 173 disait Efface / Restaure, infinitif, pas Effacé / Restauré.
+- src/template.html _hideOutside 2364 : écoute aussi clic, pour fermer après réouverture par doPick.
+- Raté de ce lot : l'ajout clic tue le menu suivant, voir 174. dist/ non commité dans ce lot, git add trop étroit.
+
+
 ### 14/12/2026 : 1.15.172 - FIX menu sur vraies lignes : menu permanent + messages + Effacer -> Restaurer
 - Vrai code trouvé dans les dumps : le menu U/J n'est pas un #pickMenu séparé, c'est #nameTag .pickActs (template.html). show() en 2329-2364, onCarry en 2074, bt.onclick en 2346.
 - Correction 1 - onCarry 2074 : il ne connaissait pas delete / restore, donc toast('') = pas de message. Ajout delete : 'Effacé : ' + nom, restore : 'Restauré : ' + nom.
