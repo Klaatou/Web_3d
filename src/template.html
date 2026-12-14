@@ -2361,7 +2361,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     tag.style.left = Math.max(8, Math.min(innerWidth - tag.offsetWidth - 8, cx + 12)) + 'px';
     tag.style.top = Math.max(8, Math.min(innerHeight - tag.offsetHeight - 8, cy + 12)) + 'px';
     tm = setTimeout(() => { tag.hidden = true; tag.style.pointerEvents = ''; }, 7000);   // 1.15.172 FIX : auto-masquage meme avec boutons, sinon menu permanent
-    const _hideOutside = ev => { try { if (tag.hidden) return; if (tag.contains(ev.target)) { document.addEventListener('pointerdown', _hideOutside, { once: true }); document.addEventListener('click', _hideOutside, { once: true }); return; } tag.hidden = true; tag.style.pointerEvents = ''; } catch(e){} }; document.addEventListener('pointerdown', _hideOutside, { once: true }); document.addEventListener('click', _hideOutside, { once: true });   // 1.15.173 FIX : clic ailleurs ferme la bulle
+    const _hideOutside = ev => { try { if (tag.hidden) return; if (tag.contains(ev.target)) { document.addEventListener('pointerdown', _hideOutside, { once: true }); return; } tag.hidden = true; tag.style.pointerEvents = ''; } catch(e){} }; document.addEventListener('pointerdown', _hideOutside, { once: true });   // 1.15.174 REVERT 173 : click seul tuait le menu suivant, retour pointerdown seul 172 : clic ailleurs ferme la bulle
   };
   viewer.onPick = show;
 }

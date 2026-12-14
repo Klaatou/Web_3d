@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.172 (14/12/2026)"
-SHELL_VERSION = "1.15.172 (14/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.174 (14/12/2026)"
+SHELL_VERSION = "1.15.174 (14/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.145 (13/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -6779,7 +6779,7 @@ function createViewer(container, cfg0, loader) {
     const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
     const ref = objRef(node);
     if (TL.on && (!TL.refs || !ref) && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
-    const carryName = (PICK && PICK.node && PICK.node.name) ? PICK.node.name : ''; // 1.15.151 carryName simple
+    // 1.15.173 FIX : supprime shadowing carryName (1.15.151) : sinon carryName(node) ligne suivante plantait, pas de Pris
     if (OBJ_HELD.has(ref)) return fail('taken');
     if (TL.on) { node = tilesAdopt(ref, node, true); if (!node) return fail('none'); }
     node.updateWorldMatrix(true, true);
@@ -9515,7 +9515,7 @@ if (C.walk) {
   });
   viewer.onCones = on2 => toast(on2 ? tr('page.cones.on') : tr('page.cones.off'));
   viewer.onLanding = () => toast(tr('page.landing.chosen'));
-  viewer.onCarry = (st, name) => { const n = name || '?'; toast({ take: tr(flyOk() ? 'page.carry.take' : 'page.carry.take.nofly', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), taken: tr('page.carry.taken'), big: tr('page.carry.big'), norefs: tr('page.carry.norefs'), mount: tr(flyOk() ? 'page.drive.mount' : 'page.drive.mount.nofly', n), unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip'), delete: 'Efface : ' + n, restore: 'Restaure : ' + n }[st] || ''); };
+  viewer.onCarry = (st, name) => { const n = name || '?'; toast({ take: tr(flyOk() ? 'page.carry.take' : 'page.carry.take.nofly', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), taken: tr('page.carry.taken'), big: tr('page.carry.big'), norefs: tr('page.carry.norefs'), mount: tr(flyOk() ? 'page.drive.mount' : 'page.drive.mount.nofly', n), unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip'), delete: 'Effacé : ' + n, restore: 'Restauré : ' + n }[st] || ''); };
   viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = !on2; { const efb2 = document.getElementById('exportFullBtn'); if (efb2) { try { efb2.hidden = !(on2 && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); { const ifb2 = document.getElementById('importGLBBtn'); if (ifb2) { try { ifb2.hidden = !(on2 && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { ifb2.hidden = true; } } } /* 1.15.139 : bouton import createur seul, tuiles + mono */ { const etb2 = document.getElementById('exportTileBtn'); if (etb2) { try { const _st = (viewer && viewer.tileStatus) ? viewer.tileStatus() : null; const _isTile = !!(_st && _st.current && _st.current.file); etb2.hidden = !(on2 && _isTile && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { etb2.hidden = true; } } } /* 1.15.132 : bouton tuile createur seul, tuiles seulement */ } catch (e) { efb2.hidden = true; } } } wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
   // v46 : commandes à l'écran. Ligne d'état (mode, allure, vue, position) toujours visible ; pavé de flèches 3 x 3 (promenade : avancer, reculer,
   // tourner, courir, et en vol monter, descendre ; vue globale : déplacer, tourner, rapprocher, éloigner, recentrer au centre), escamotable
@@ -9805,7 +9805,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     tag.style.left = Math.max(8, Math.min(innerWidth - tag.offsetWidth - 8, cx + 12)) + 'px';
     tag.style.top = Math.max(8, Math.min(innerHeight - tag.offsetHeight - 8, cy + 12)) + 'px';
     tm = setTimeout(() => { tag.hidden = true; tag.style.pointerEvents = ''; }, 7000);   // 1.15.172 FIX : auto-masquage meme avec boutons, sinon menu permanent
-    const _hideOutside = ev => { try { if (tag.hidden) return; if (tag.contains(ev.target)) { document.addEventListener('pointerdown', _hideOutside, { once: true }); return; } tag.hidden = true; tag.style.pointerEvents = ''; } catch(e){} }; document.addEventListener('pointerdown', _hideOutside, { once: true });   // 1.15.172 FIX : clic ailleurs ferme la bulle
+    const _hideOutside = ev => { try { if (tag.hidden) return; if (tag.contains(ev.target)) { document.addEventListener('pointerdown', _hideOutside, { once: true }); return; } tag.hidden = true; tag.style.pointerEvents = ''; } catch(e){} }; document.addEventListener('pointerdown', _hideOutside, { once: true });   // 1.15.174 REVERT 173 : click seul tuait le menu suivant, retour pointerdown seul 172 : clic ailleurs ferme la bulle
   };
   viewer.onPick = show;
 }
