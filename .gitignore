@@ -52,3 +52,8 @@ bak/
 diag_fusion.py
 
 NOM.config.json
+
+# dumps locaux
+_dump*
+Dump-*.py
+

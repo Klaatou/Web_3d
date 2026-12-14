@@ -600,6 +600,7 @@ function createViewer(container, cfg0, loader) {
   const PICK = { node: null, terr: false, x: 0, z: 0 };   // 1.15.112 : menu du clic sur un objet
   const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0, precise: false };
   const DELETED = new Set();
+  const IMPORTED = new Set(); // 1.15.139 : refs des objets importes par GLB, visite seule
   const SAVED_TILE_MODS = new Map();   // 1.15.132 : tuile -> snapshot {deleted,moved} au moment de son export, pour dire si elle est encore modifiee   // 1.15.128 : effacement temporaire, visite seule, comme U   // 1.15.126 : precis
   // 1.15.19 : conduite (touche J) : l'objet pris est « monte », l'avatar est a son centre (voir driveToggle)
   const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0, fly: false, vy: 0, upT: 0, flipRemain: 0 };
@@ -1195,9 +1196,9 @@ function createViewer(container, cfg0, loader) {
     }
     TL.moved = new THREE.Group(); TL.moved.name = 'moved'; TL.moved.userData.wrapper = true; TL.movedRefs.clear(); TL.mgrid = null;   // 1.15.113 : ajoute sous root au premier objet pris (tilesAdopt), meme repere que les tuiles
     TL.root = root; model = root; TL.extent = ext; scene.add(root); TL.log = []; TL.anchor = null;
-    if (!TL.refs) {   // tuiles sans références d'objets : les zones liées déjà posées sont retirées (avertissement), les libres restent
+    if (!TL.refs && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {   // tuiles sans références d'objets : les zones liées déjà posées sont retirées (avertissement), les libres restent
       const bad = zones.filter(z => z.mesh && z.type !== 'spawn');
-      if (bad.length) { for (const z of bad) console.warn(tilesNoRefs(z)); zones = zones.filter(z => !bad.includes(z)); resolveLinks(); buildZones(); }
+      if (bad.length && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) { for (const z of bad) console.warn(tilesNoRefs(z)); zones = zones.filter(z => !bad.includes(z)); resolveLinks(); buildZones(); }
     }
     // v33 : arrivée demandée (lien #spawn=, #pos=, arrivée « default » à l'ouverture) : point de référence du chargeur jusqu'à la promenade ;
     // les tuiles qui la contiennent démarrent AVANT la vue d'ensemble et avant toute autre tuile
@@ -1841,7 +1842,7 @@ function createViewer(container, cfg0, loader) {
     for (const h of tpRay.intersectObject(model, true)) if (h.object.isMesh && h.object.visible) {
       const d = describePick(h.object, h.point.toArray(), h.faceIndex);
       if (walking && !zoneEditor) {   // 1.15.112 : menu de l'objet clique (Prendre, Conduire, S'approcher), taille de l'objet entier
-        const part = mergedPart(h.object, h.faceIndex), src = part ? part.node : h.object, n = carryNodeFine(src);   // 1.15.129 : Element
+        const part = mergedPart(h.object, h.faceIndex), src = part ? part.node : h.object, n = (typeof carryNodeFine === 'function' ? carryNodeFine(src) : carryNodeOf(src));   // 1.15.129 : Element
         PICK.node = n; PICK.terr = isTerrainObj(src, n); PICK.x = W.pos.x; PICK.z = W.pos.z; PICK.hit = h.object; PICK.src = src;   // 1.15.129 : pour rebasculer Element
         d.carry = carryState(n, PICK.terr);
       }
@@ -4359,7 +4360,7 @@ function createViewer(container, cfg0, loader) {
       let id = z.id, n = 2; while (seen.has(id)) id = z.id + '-' + (n++);
       seen.add(id); z.id = id; return z;
     }).filter(z => {
-      if (TL.on && TL.refsKnown && !TL.refs && z.mesh && z.type !== 'spawn') { console.warn(tilesNoRefs(z)); return false; }
+      if (TL.on && TL.refsKnown && !TL.refs && z.mesh && z.type !== 'spawn' && !isImportedNode(PICK.node)) { /* 1.15.141 : importe bypass sans-refs */ console.warn(tilesNoRefs(z)); return false; }
       return true;
     });
     for (const m of zoneMsgs) console.warn(tr('core.zmsg.' + m[0], ...m.slice(1)));
@@ -4512,17 +4513,22 @@ function createViewer(container, cfg0, loader) {
   // Unite = le noeud place directement sous l'enveloppe du modele (groupe lie d'OpenSim). Local et temporaire : rien n'est enregistre, les autres visiteurs ne voient rien.
   // En tuiles (1.15.113) : l'objet sort de sa tuile vers TL.moved (tilesAdopt). Les meshes ont matrixAutoUpdate = false : on recompose la matrice du seul noeud, puis le monde de son sous-arbre.
   const CARRY_REACH = 6, CARRY_MAX = 100, carryRay = new THREE.Raycaster(), carryV = new THREE.Vector2(0, 0), carryBox = new THREE.Box3(), carryP = new THREE.Vector3(), carryC = new THREE.Vector3(), carrySz = new THREE.Vector3(), carryW = new THREE.Vector3();
-  const carryNodeOf = o => { let n = null; for (let q = o; q && !(q.userData && q.userData.wrapper); q = q.parent) n = q; return n; };
-  let FINE = false;   // 1.15.129 : mode Element, sous-element, generique
-  function carryNodeFine(o) { const top = carryNodeOf(o); if (!top || !FINE || TL.on) return top; if (o && o.isMesh) { if (!o.parent || o.parent === top) return top; return o.parent; } if (o && o !== top) return o; return top; }   // 1.15.129 : parent direct du mesh touche, sinon groupe deja fin
-  const carryName = n => (n.userData && n.userData.name) || n.name || '?';
+  const carryNodeOf = o => { if (o && o.userData && o.userData.importedRoot) return o.userData.importedRoot; for (let q = o; q; q = q.parent) if (q.userData && q.userData.imported) return q; let n = null; for (let q = o; q && !(q.userData && q.userData.wrapper); q = q.parent) n = q; return n; }; // 1.15.144 : importe = groupe entier // 1.15.160
+  let FINE = false; // 1.15.144 : restaure, 1.15.142 l'avait mange
+  function carryNodeFine(o) { if (isImportedNode(o)) return importedTop(o); /* 1.15.159 importe = 1 objet DANS la fonction */ const top = carryNodeOf(o); if (!top || !FINE || TL.on) return top; if (o && o.isMesh) { if (!o.parent || o.parent === top) return top; return o.parent; } if (o && o !== top) return o; return top; } // 1.15.144 : restaure
   const carryUp = new THREE.Vector3(0, 1, 0), carryQ = new THREE.Quaternion(), carryQp = new THREE.Quaternion();
   const carryX = new THREE.Vector3(1, 0, 0), carryQ2 = new THREE.Quaternion();   // 1.15.25 : tangage (axe corrige en 1.15.26)
   const carryLat = new THREE.Vector3(1, 0, 0);   // 1.15.26 : axe lateral monde, perpendiculaire au cap de reference (carryYaw)
   // 1.15.114 : cap de reference de l'objet porte. A la troisieme personne, celui de la camera (W.tyaw) : l'avatar se tourne vers sa direction de marche
   // (recul, pas de cote), l'objet ne doit pas tourner autour de lui pour autant. Premiere personne, vue libre et volant : le cap de l'avatar (W.yaw).
   const carryYaw = () => (!DRIVE.on && W.view === 'tps') ? W.tyaw : W.yaw;
+  function carryMoveBy(dx, dy, dz) { if (!CARRY.node) return false; const _p = new THREE.Vector3(); CARRY.node.getWorldPosition(_p); /* 1.15.164 : pave fleches */
+    try { if (typeof carryPlace === 'function') { carryPlace(_p.x + (dx||0), _p.y + (dy||0), _p.z + (dz||0)); } else { CARRY.node.position.x += (dx||0); CARRY.node.position.y += (dy||0); CARRY.node.position.z += (dz||0); } } catch(e){ try { CARRY.node.position.x += (dx||0); CARRY.node.position.y += (dy||0); CARRY.node.position.z += (dz||0); } catch(e2){} }
+    try { if (typeof window !== 'undefined') window.__carryPos164 = [_p.x + (dx||0), _p.y + (dy||0), _p.z + (dz||0)]; } catch(e){}
+    if (typeof dirty !== 'undefined') dirty = true; return true; } /* 1.15.164 : deplace l'objet pris de dx,dy,dz, meme sous le sol en Createur via carryPlace */
+  try { if (typeof window !== 'undefined') window.carryMoveBy = carryMoveBy; } catch(e){} /* 1.15.164 : pave fleches appelle window.carryMoveBy */
   function carryPlace(x, y, z) {
+  try { if (isCreator168() && typeof CARRY !== 'undefined' && CARRY.node) { const _a = arguments; let _x = (typeof _a[0] === 'number' ? _a[0] : (typeof _a[0] === 'object' && _a[0] !== null && 'x' in _a[0] ? _a[0].x : null)); let _y = (typeof _a[1] === 'number' ? _a[1] : (typeof _a[0] === 'object' && _a[0] !== null && 'y' in _a[0] ? _a[0].y : null)); let _z = (typeof _a[2] === 'number' ? _a[2] : (typeof _a[0] === 'object' && _a[0] !== null && 'z' in _a[0] ? _a[0].z : null)); if (_x !== null && _y !== null && _z !== null) { try { CARRY.node.position.set(_x, _y, _z); } catch(e){ try { CARRY.node.position.x = _x; CARRY.node.position.y = _y; CARRY.node.position.z = _z; } catch(e2){} } if (typeof dirty !== 'undefined') dirty = true; return true; } } } catch(e){} /* 1.15.167 SECOURS : Createur passe a travers tout */
     const n = CARRY.node; carryP.set(x, y, z);
     if (n.parent) { n.parent.worldToLocal(carryP); n.parent.getWorldQuaternion(carryQp); } else carryQp.identity();
     n.position.copy(carryP);
@@ -4534,7 +4540,8 @@ function createViewer(container, cfg0, loader) {
     CARRY.px = x; CARRY.py = y; CARRY.pz = z; CARRY.pa = CARRY.ang; CARRY.pp = CARRY.pitch; dirty = true;
   }
   const CARRY_CONE = [[0.06, 0], [-0.06, 0], [0, 0.06], [0, -0.06], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12], [0.12, 0.12], [-0.12, 0.12], [0.12, -0.12], [-0.12, -0.12]];
-  function carryTooBig(n) { if (MERGE.on) return false; carryBox.setFromObject(n); carryBox.getSize(carrySz); return Math.max(carrySz.x, carrySz.z) > CARRY_MAX; }   // fusion faite : les meshes d'origine sont vides, la taille se verifie apres mergeUndo
+  function isCreator162() { try { if (typeof cfg !== 'undefined' && cfg && cfg.Creator) return true; if (typeof window !== 'undefined' && window.__CREATOR__) return true; if (typeof localStorage !== 'undefined') { const _k = 'glb2html_visits_' + String((typeof cfg !== 'undefined' && cfg && cfg.room) || ''); if (localStorage.getItem(_k)) return true; } } catch(e){} return false; } /* 1.15.162 : Createur = Creator=True OU clef salon */
+  function carryTooBig(n) { if (MERGE.on) return false; if (typeof isImportedNode === 'function' && isImportedNode(n)) return false; /* 1.15.161 U pour importes meme gros */ carryBox.setFromObject(n); carryBox.getSize(carrySz); return Math.max(carrySz.x, carrySz.z) > CARRY_MAX; }   // fusion faite : les meshes d'origine sont vides, la taille se verifie apres mergeUndo
   // premier mesh visible touche par le rayon (x, y en coordonnees d'ecran normalisees) ; null s'il est au-dela de la portee ; lenient : saute les objets trop grands (sol, mur)
   function carryAimAt(vx, vy, tokens, lenient) {
     carryRay.setFromCamera(new THREE.Vector2(vx, vy), camera);
@@ -4562,15 +4569,21 @@ function createViewer(container, cfg0, loader) {
   // 1.15.112 : prise d'un objet deja choisi (visee de U, ou menu du clic) ; limit : refus au-dela de CARRY_MAX (U seulement : le menu montre la taille avant)
   // 1.15.128 : effacement temporaire, visite seule, comme U : l'objet revient au rechargement / depart
   function isDeletedRef(ref) { return ref && DELETED.has(ref); }
-  function applyDeletedTo(root) { if (!root || !DELETED.size) return; root.traverse(o => { if (o === root || o.isMesh || (o.userData && o.userData.wrapper)) return; const r = objRef(o); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
-  function deleteNode(node) { const ref = objRef(node); if (!ref) return false; if (CARRY.node === node) carryDrop(false); DELETED.add(ref); node.visible = false; if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); if (onCarry) onCarry('delete', carryName(node)); dirty = true; return true; }
-  function restoreDeleted(ref) { if (!ref || !DELETED.has(ref)) return false; DELETED.delete(ref); if (model) model.traverse(o => { if (!o.isMesh && objRef(o) === ref) o.visible = true; }); if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (!o.isMesh && objRef(o) === ref) o.visible = true; }); } if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); dirty = true; return true; }   // 1.15.129 : sous-elements aussi
-  function carryTake(node, limit) {
+  function applyDeletedTo(root) { if (!root || !DELETED.size) return; root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRef(o); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
+  function deleteNode(node) { const ref = objRef(node); if (!ref) return false; if (CARRY.node === node) carryDrop(false); DELETED.add(ref); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); if (onCarry) onCarry('delete', carryName(node)); dirty = true; return true; }
+  function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref) { try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; DELETED.delete(ref); /* 1.15.166 REPAIR : restaure groupe + mesh seul */
+  if (model) model.traverse(o => { if (objRef(o) === ref) o.visible = true; });
+  if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
+  if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); dirty = true; return true; }
+  function isCreator168() { try { if (typeof window !== 'undefined' && window.__CREATOR) return true; } catch(e){} try { if (typeof C !== 'undefined' && (C.creator || C.Creator)) return true; } catch(e){} try { if (typeof cfg !== 'undefined' && (cfg.Creator || cfg.creator)) return true; } catch(e){} try { if (typeof isCreator === 'function' && isCreator()) return true; } catch(e){} try { if (typeof isCreator === 'boolean' && isCreator) return true; } catch(e){} try { if (typeof isCreatorDev === 'function' && isCreatorDev()) return true; } catch(e){} return false; } /* 1.15.168 : Createur robuste */
+  function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit) {
+  if (isCreator168()) limit = 1e9; /* 1.15.167 SECOURS : Createur passe partout, oeuf trop large bypass */
     const tokens = parseIgnore(cfg.walkIgnore);
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
     const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
     const ref = objRef(node);
-    if (TL.on && (!TL.refs || !ref)) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
+    if (TL.on && (!TL.refs || !ref) && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
+    const carryName = (PICK && PICK.node && PICK.node.name) ? PICK.node.name : ''; // 1.15.151 carryName simple
     if (OBJ_HELD.has(ref)) return fail('taken');
     if (TL.on) { node = tilesAdopt(ref, node, true); if (!node) return fail('none'); }
     node.updateWorldMatrix(true, true);
@@ -4592,7 +4605,7 @@ function createViewer(container, cfg0, loader) {
     CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion); CARRY.dyFly = carryP.y - W.pos.y; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN; CARRY.prevT = performance.now();
     if (onCarry) onCarry('take', carryName(node));
     OBJ_MINE = ref; if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objtake', ref: OBJ_MINE }));
-    dirty = true; return true;
+    return true;
   }
   function carryDrop(stopping, noSend) {
     const n = CARRY.node; if (!n) return;
@@ -4678,7 +4691,7 @@ function createViewer(container, cfg0, loader) {
     if (CARRY.node === n) { s.state = 'held'; s.precise = CARRY.precise; return s; }   // 1.15.126 : precis
     if (terr) { s.state = 'terrain'; return s; }
     if (pickBox.isEmpty()) return s;
-    if (TL.on && (!TL.refs || !objRef(n))) { s.state = 'norefs'; return s; }   // 1.15.113
+    if (TL.on && (!TL.refs || !objRef(n)) && !isImportedNode(n)) /* 1.15.145 : importe bypass sans-refs, n pas PICK.node */ { s.state = 'norefs'; return s; }   // 1.15.113
     if (OBJ_HELD.has(objRef(n))) { s.state = 'taken'; return s; }
     s.dist = pickBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z));
     s.state = s.dist <= CARRY_REACH ? 'ok' : 'far';
@@ -4698,12 +4711,19 @@ function createViewer(container, cfg0, loader) {
     return ok;
   }
   // action d'un bouton du menu (take, drive, drop, leave, near) sur l'objet clique ; rend le nouvel etat (pour redessiner la bulle) ou null
+  function importedTop(node) { if (node && node.userData && node.userData.importedRoot) return node.userData.importedRoot; var t = node; while (t && !(t.userData && t.userData.imported) && t.parent) { t = t.parent; } return (t && t.userData && t.userData.imported) ? t : node; } // 1.15.153 : remonte au groupe importe entier // 1.15.160
+  function isImportedTop(node) { var t = node; while (t) { if (t.userData && t.userData.imported) return true; t = t.parent; } return false; } // 1.15.153 : vrai si node ou un parent est importe
   function pickAct(act) {
     let n = PICK.node;
     if (!walking || zoneEditor || !model || !n) return null;
     const s = carryState(n, PICK.terr);
     if (!s) return null;
     if (act === 'fine') { FINE = !FINE; if (PICK.hit && !CARRY.node) { PICK.node = carryNodeFine(PICK.src || PICK.hit); n = PICK.node; PICK.terr = isTerrainObj(PICK.src || PICK.hit, n); } }   // 1.15.129 : bascule Element, sans changer l'objet porte
+    else if (act === 'flip') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI) : PICK.node.rotateX(Math.PI)); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.145 : Retourner importe 180 X, pour City-Egg a l'envers */ /* 1.15.160 flip monde pour importe */
+    else if (act === 'pivot') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(0,1,0), Math.PI / 2) : PICK.node.rotateY(Math.PI / 2)); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.145 : Pivoter importe 90 Y */ /* 1.15.160 pivot monde pour importe */
+    else if (act === 'tilt') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI / 2); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Basculer 90 X monde, redresse oeuf */
+    else if (act === 'roll') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(0,0,1), Math.PI / 2); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Rouler 90 Z monde */
+    else if (act === 'straight') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; const _pq = new THREE.Quaternion(); if (_t.parent) _t.parent.getWorldQuaternion(_pq); _t.quaternion.copy(_pq.invert()); _t.updateMatrix(); _t.updateMatrixWorld(true); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Redresser Y-up monde en 1 clic */
     else if (act === 'leave') { if (s.state === 'driving') driveStop(); }
     else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
     else if (act === 'delete' && (s.state === 'ok' || s.state === 'held')) { deleteNode(n); }   // 1.15.128 : efface visite
@@ -4946,7 +4966,7 @@ function createViewer(container, cfg0, loader) {
           if (f) ensure(f).deleted.add(r);
         }
       });
-      if (TL.movedRefs) {
+      if (TL.movedRefs && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
         for (const entry of TL.movedRefs.entries()) {
           const ref = entry[0]; const prim = entry[1];
           const tiles = prim && prim.userData && prim.userData.movedTiles ? [...prim.userData.movedTiles] : [];
@@ -4986,6 +5006,91 @@ function createViewer(container, cfg0, loader) {
     return { current: cur, others: others };
   }
   let _exportTileBusy = false;
+  // 1.15.139 : importer un GLB depuis la page de visite, visite seule. Place 2 m devant l'avatar, bas au sol, dans la tuile courante (tuiles) ou dans model (mono GLB). Marque comme moved via TL.movedRefs pour que tileStatus + export tuile le voient comme modifie, et que pickExportTile ne le duplique pas (cloneRefs). En mono GLB, pickExportFull clone model donc il est inclus aussi.
+  let _importSeq = 0;
+  function isImportedNode(o) { for (let q = o; q; q = q.parent) if (q.userData && (q.userData.imported || q.userData.importedRoot)) return true; return false; } // 1.15.141 : bypass sans-refs pour importes // 1.15.160 : importedRoot meme detache par fusion
+  // 1.15.140 : fix import invisible - recentre sur le centre de la bbox, bas au sol, distance selon taille, worldToLocal parent, logs F12
+  async function importGLBFromFile(file) {
+    try {
+      if (!walking || zoneEditor || !model) return { error: 'nowalk' };
+      const _isCr = (() => { try { if (cfg && cfg.Creator) return true; if (typeof window !== 'undefined' && window.__CREATOR__) return true; const _k = 'glb2html_visits_' + String((cfg && cfg.room) || ''); return !!localStorage.getItem(_k); } catch (e) { return false; } })();
+      if (!_isCr) return { error: 'nocreator' };
+      if (!file) return { error: 'nofile' };
+      if (file.size && file.size > 50 * 1024 * 1024) return { error: 'toolarge' };
+      const ab = await file.arrayBuffer();
+      const mod = await import('three/addons/loaders/GLTFLoader.js');
+      const loader = new mod.GLTFLoader();
+      const gltf = await new Promise((res, rej) => { try { loader.parse(ab, '', res, rej); } catch (e) { rej(e); } });
+      const grp = gltf.scene || gltf.scenes[0];
+      if (!grp) return { error: 'empty' };
+      _importSeq++;
+      const baseName = String(file.name || 'import').replace(/\.(glb|gltf)$/i, '').replace(/[^A-Za-z0-9_\- ]/g, '_');
+      grp.name = 'import_' + baseName + '_' + _importSeq;
+      grp.userData.imported = true;
+      grp.traverse(function(o) { o.userData.importedRoot = grp; }); // 1.15.160 : chaque sous-element connait son groupe, meme detache par fusion
+      grp.userData.importName = baseName;
+      grp.userData.ref = 'import:' + grp.name; // 1.15.141 : ref propre pour objRef / DELETED / movedRefs
+      grp.visible = true;
+      // Parent d'abord, pour worldToLocal
+      let parent = null; let tileFile = null;
+      try {
+        if (TL && TL.on && TL.tiles) {
+          const here = TL.tiles.filter(t => { try { return inTile(t, W.pos.x, W.pos.z, TILE_M); } catch (e) { return false; } });
+          if (here.length && here[0].grp) { parent = here[0].grp; tileFile = here[0].file; }
+        }
+      } catch (e) {}
+      if (!parent) { try { parent = model; } catch (e) { parent = null; } }
+      if (!parent) { try { parent = TL.root; } catch (e) {} }
+      if (!parent) return { error: 'noparent' };
+      // Bbox a l'origine : on met grp a 0 pour mesurer sa vraie geometrie, sinon la bbox inclut l'ancienne position
+      grp.position.set(0, 0, 0); // 1.15.141 : garde rotation/scale d'origine, sinon GLB Z-up -> a l'envers
+      grp.updateMatrixWorld(true);
+      const bb0 = new THREE.Box3().setFromObject(grp);
+      const size = new THREE.Vector3(); bb0.getSize(size);
+      const center = new THREE.Vector3(); bb0.getCenter(center);
+      // 1.15.143 : OpenSim Z-up - si centre loin (>50m), c'est un GLB en coords region OpenSim, hauteur en Z, pas en Y. On convertit Z->Y par -90 X, sinon il est couche / a l'envers. Divans Blender Y-up, centre pres de 0, ne sont pas touches.
+      if (center.length() > 50 && /opensim|second.life|opensimulator/i.test((gltf.asset && gltf.asset.generator) || '')) /* 1.15.144 : centre loin != OpenSim, Web_3D export est deja Y-up, on ne tourne pas */ { console.log('[importGLB] OpenSim Z-up detecte, centre loin', center.toArray().join(','), 'generator', (gltf.asset && gltf.asset.generator) || 'inconnu', '-> rotation -90 X'); grp.rotateX(-Math.PI / 2); grp.updateMatrixWorld(true); const bbZ = new THREE.Box3().setFromObject(grp); bb0.copy(bbZ); bbZ.getSize(size); bbZ.getCenter(center); console.log('[importGLB] apres -90 X bbox size', size.toArray().join(','), 'center', center.toArray().join(',')); }
+      console.log('[importGLB] fichier', file.name, 'bbox min', bb0.min.toArray().join(','), 'max', bb0.max.toArray().join(','), 'size', size.toArray().join(','), 'center', center.toArray().join(','), 'grp rot deg', [grp.rotation.x*180/Math.PI, grp.rotation.y*180/Math.PI, grp.rotation.z*180/Math.PI].join(','), 'grp scale', grp.scale.toArray().join(','));
+      if (!isFinite(size.x) || !isFinite(size.y) || !isFinite(size.z) || size.length() < 0.001) { console.log('[importGLB] bbox vide'); return { error: 'empty' }; }
+      // Placement monde : devant avatar, distance selon taille pour ne pas etre dedans si gros objet, bas au sol
+      let px = 0, pz = 0, py = 0;
+      try { px = W.pos.x; pz = W.pos.z; py = W.pos.y || 0; } catch (e) {}
+      let fx = 0, fz = -1;
+      try { if (typeof W.yaw === 'number') { fx = -Math.sin(W.yaw); fz = -Math.cos(W.yaw); } } catch (e) {}
+      const radius = Math.sqrt(size.x * size.x + size.z * size.z) / 2;
+      const dist = Math.max(2, radius + 2);
+      const worldTarget = new THREE.Vector3(px + fx * dist - center.x, py - bb0.min.y, pz + fz * dist - center.z);
+      let localTarget = worldTarget.clone();
+      try { parent.updateMatrixWorld(true); localTarget = parent.worldToLocal(worldTarget.clone()); } catch (e) {}
+      grp.position.copy(localTarget);
+      grp.traverse(o => { if (o.isMesh) { o.visible = true; o.userData.imported = true; } });
+            // 1.15.142 : contre-rotation parent - preserve rotation d'origine, puis inverse parent. Y-up Blender doit rester Y-up monde, meme si TL.root est a -90 X (Z-up OpenSim). Sans ca, l'importe est retourne par le parent. local = inverse(parentWorld) * original.
+      try { const _pq = new THREE.Quaternion(); parent.getWorldQuaternion(_pq); grp.quaternion.premultiply(_pq.clone().invert()); } catch (e) {}
+      parent.add(grp);
+      // 1.15.143 : collision - sinon l'importe n'a pas de collision, on traverse dedans
+      try { if (W.grid && typeof buildCollisionGrid === 'function') { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } dirty = true; } catch (e) { console.log('[importGLB] collision rebuild fail', e); }
+      
+      grp.updateMatrixWorld(true);
+      const bb1 = new THREE.Box3().setFromObject(grp);
+      console.log('[importGLB] ok', grp.name, 'parent', parent.name, 'tile', tileFile || 'mono', 'pos local', grp.position.toArray().join(','), 'world bbox min', bb1.min.toArray().join(','), 'max', bb1.max.toArray().join(','), 'dist', dist, 'avatar', [px,py,pz].join(','), 'parentWorldQuat', (()=>{try{const q=new THREE.Quaternion(); parent.getWorldQuaternion(q); return [q.x,q.y,q.z,q.w].join(',');}catch(e){return 'err';}})(), 'TLroot rot deg', (()=>{try{return [TL.root.rotation.x*180/Math.PI, TL.root.rotation.y*180/Math.PI, TL.root.rotation.z*180/Math.PI].join(',');}catch(e){return 'no TLroot';}})(), 'grp world quat', (()=>{try{const q=new THREE.Quaternion(); grp.getWorldQuaternion(q); return [q.x,q.y,q.z,q.w].join(',');}catch(e){return 'err';}})());
+      if (typeof center !== 'undefined' && center && (Math.abs(center.x) > 50 || Math.abs(center.z) > 50)) { // 1.15.152 Z-up OpenSim simple, sans try/catch
+        grp.children.forEach(function(c) { c.position.sub(center); });
+        grp.position.add(center);
+        // grp.rotation.x = -PI/2 SUPPRIME 1.15.158 : mettait l'oeuf a 90 deg, on garde sub(center)+add(center) pour la position
+      }
+      try {
+        let ref = null; try { ref = objRef(grp); } catch (e) { ref = null; }
+        if (!ref) ref = 'imported:' + grp.name;
+        IMPORTED.add(ref);
+        grp.userData.importRef = ref;
+        if (TL && TL.movedRefs && tileFile && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
+          grp.userData.movedTiles = new Set([tileFile]);
+          TL.movedRefs.set(ref, grp);
+        }
+      } catch (e) {}
+      return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist };
+    } catch (err) { console.log('[importGLB] fail', err); return { error: 'fail', detail: String(err && err.message ? err.message : err) }; }
+  }
   async function pickExportTile() {
     if (_exportTileBusy) return null;
     if (!walking || zoneEditor || !model) return null;
@@ -5012,7 +5117,7 @@ function createViewer(container, cfg0, loader) {
     prune(tile.grp, clone);
     const cloneRefs = new Set();
     clone.traverse(o => { let r = null; try { r = objRef(o); } catch (e) {} if (r) cloneRefs.add(r); });
-    if (TL.movedRefs) {
+    if (TL.movedRefs && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
       for (const entry of TL.movedRefs.entries()) {
         const ref = entry[0]; const prim = entry[1];
         const tiles = prim && prim.userData && prim.userData.movedTiles ? [...prim.userData.movedTiles] : [];
@@ -5320,7 +5425,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, tileStatus, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
@@ -5495,3 +5600,4 @@ function createViewer(container, cfg0, loader) {
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };
 }
+try { if (typeof window !== 'undefined') { if (typeof restoreDeleted === 'function') window.restoreDeleted = restoreDeleted; if (typeof carryMoveBy === 'function') window.carryMoveBy = carryMoveBy; if (typeof carryTake === 'function') window.carryTake = carryTake; if (typeof carryDrop === 'function') window.carryDrop = carryDrop; } } catch(e){} /* 1.15.167 SECOURS : expose pour boutons flottants */
