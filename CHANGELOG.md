@@ -6,6 +6,107 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 14/12/2026: 1.15.169 - REPAIR: arrow pad INSIDE the pick menu, not a separate div
+- Report from Klaatou: arrow pad appears on click but has no effect, disappears as soon as one of its buttons is clicked, pick menu U/J stays always visible, Delete always same behaviour.
+- Cause: pads 164/165/167/168 were separate fixed divs outside the pick menu. A click on a pad button fired the global pointerdown that clears the selection before the pad's click stopPropagation, so the selection was cleared, the menu hid, the pad hid. The pad and the menu fought each other.
+- Fix: remove ALL separate pads 164/165/167/168 + toasts + polling, insert the arrow pad INSIDE the pick menu itself (after Retourner), with stopPropagation on pointerdown + mousedown + click. It shares the pick menu show/hide, so a click on an arrow moves the object and the menu stays visible. J stays Conduire, not Descendre.
+- Limit: Delete -> Restore still depends on the real pick menu code. If Delete does not switch to Restore after this, paste the real menu dump, fix on real code, no more guessing.
+
+### 14/12/2026: 1.15.168 - arrow pad bottom-left, synced on real CARRY, J = Conduire, Creator bypass robust
+- Report from Klaatou (screenshot): egg 17 x 16 x 8.6 m, menu says Prendre (U) / Conduire (J), pad centred over the menu, clicks go through, pad says Poser but object not taken.
+- Fix: pad moved bottom-left, click stopPropagation, pad synced on menu text Prendre -> Poser (not on KeyU alone), J renamed Conduire, isCreator168() tests window.__CREATOR, C.creator, cfg.Creator, isCreator() function, isCreator boolean, isCreatorDev().
+- Result: pad still disappeared on click (pointerdown before click), fixed by 1.15.169.
+
+### 14/12/2026: 1.15.167 - SECOURS: floating Restore + floating pad + Creator passes through everything
+- Fix: deleteNode saves window.__lastDeletedRef, floating orange Restore button polls it, pad toggles on KeyU, carryTake limit = 1e9 for Creator, carryPlace direct set for Creator.
+- Result: pad lied (showed Poser while menu still said Prendre), pad overlapped menu, clicks went through. Replaced by 1.15.168 / 1.15.169.
+
+### 14/12/2026: 1.15.166 - REPAIR: remove pad/polling 164/165, back to working menu U/J/Delete/Restore
+- Fix: remove __CARRY_STATE165, remove pad divs, restoreDeleted back to group + mesh, deleteNode without importedTop.
+- Result: menu still stayed visible, Delete still did not switch to Restore. Root cause was separate pad divs, fixed by 1.15.169.
+
+### 14/12/2026: 1.15.165 - pad + message via polling __CARRY_STATE165, fusion hidden in tiles
+- Fix: carryTake/carryDrop set window.__CARRY_STATE165, pad polls it every 200 ms, fusion hidden in tiles.
+- Bug in patch itself: 1-line functions, insertion before function instead of inside, fixed in test, then still failed because polling does not know real CARRY. Replaced by 1.15.166 REPAIR.
+
+### 14/12/2026: 1.15.164 - arrow pad via window.onCarry
+- Fix attempt: pad via window.onCarry, messages via onCarry('take'/'drop').
+- Bug: template.html onCarry is a local callback passed to core.js, not window.onCarry, and template only handles delete / taken / tooBig, not take / drop. So no pad, no message. Replaced by 1.15.165.
+
+### 14/12/2026: 1.15.163 - fusion checkbox clickable again in tiles (wrong)
+- Report: fusion became checkable in tiles, user asked if it has effect in tiles.
+- Fix attempt: made it checkable, but it has no effect in tiles. Reverted in 1.15.165/1.15.166: hidden in tiles.
+
+### 14/12/2026: 1.15.162 - delete/restore for imported whole object, fusion hidden, Creator sink
+- Fix attempt: deleteNode uses importedTop, restoreDeleted rallies group + meshes, carryPlace Creator bypass ground.
+- Bug: importedTop changed the ref, so Restore could no longer find normal objects. Reverted in 1.15.166.
+
+### 14/12/2026: 1.15.161 - tilt / roll / straighten for imported objects
+- Added Basculer / Rouler / Redresser controls for imported objects.
+
+### 14/12/2026: 1.15.160 - imported object as single object, click on blanket/shadow selects whole
+- Fix: click on sub-element selects importedTop.
+
+### 14/12/2026: 1.15.159 - import GLB: real pivot + rotation on other axis
+- Fix: pivot at real centre, rotation on other axis.
+
+### 14/12/2026: 1.15.158 - import GLB: arrow pad for U-held object (first attempt)
+- First arrow pad attempt, separate div, did not survive.
+
+### 14/12/2026: 1.15.157 - REVERT to 1.15.153, speed/quality restored
+- Report: after 1.15.154-1.15.156, loading very slow, image degraded/crenellated with light rendering on.
+- Fix: revert to 1.15.153, light rendering off, loading 2 s, good image. Do not change config.json for retina/antialias.
+
+### 14/12/2026: 1.15.156 / 1.15.155 / 1.15.154 - import fixes that broke loading / click / FINE / carryName
+- Attempts that broke loading/click, reverted by 1.15.157.
+
+### 14/12/2026: 1.15.153 - import GLB: carryNodeFine / FINE / carryName fixes
+- Fix: carryNodeFine, FINE, carryName errors.
+
+### 14/12/2026: 1.15.152 - 1.15.150 - import GLB: take/drop messages, arrow pad drafts
+- Drafts for take/drop messages and arrow pad, did not hold.
+
+### 14/12/2026: 1.15.149 - 1.15.145 - import GLB: blanket/shadow, orientation, Retourner
+- Fixes: imported object treated as single object, egg orientation, Retourner worked once.
+
+### 14/12/2026: 1.15.144 - 1.15.140 - import GLB: first fixes
+- First import GLB fixes, J kept, object placed in region, included in tile + mono-GLB export.
+
+### 14/12/2026: 1.15.139 - import GLB from visit page
+- Request: import GLB from visit page, place in region, included in tile + mono-GLB export, J kept.
+
+### 14/12/2026: 1.15.138 - texture export: emissiveMap fix, validated in Blender
+- Fix: emissiveMap, textures returned, validated in Blender.
+
+### 14/12/2026: 1.15.137 - skipped
+- Skipped.
+
+### 14/12/2026: 1.15.136 - texture export: multi-material fix
+- Fix: multi-material export.
+
+### 14/12/2026: 1.15.135 - texture export: debug
+- Debug export.
+
+### 14/12/2026: 1.15.134 - texture export: multi-material
+- Fix: multi-material.
+
+### 14/12/2026: 1.15.133 - export GLB: dedup writeGLB
+- Fix: dedup writeGLB.
+
+### 14/12/2026: 1.15.132 - tiles: indicator + tile export
+- Fix: tile indicator when on modified tile, walk around modified tiles.
+
+### 14/12/2026: 1.15.131 - Creator=True + red spot + bubble
+- Fix: NOM.config.json Creator=True unlocks creator-only features, blinking red spot top-left, hover bubble warning to remove in production.
+
+### 14/12/2026: 1.15.130 - export full GLB, U moves + visit deletions
+- Fix: complete GLB export with U moves + visit deletions, creator only.
+
+### 14/12/2026: 1.15.129 - 1.15.126 - changelog + reprise
+- Changelog 1.15.126-1.15.138, REPRISE.md update.
+
+
+
 ### 13/12/2026: 1.15.138 - tile / object export: emissiveMap, white textures fixed
 - Report from Klaatou: tile export looked OK in the page, but in Blender rocks / trees / wood came out white, even though the textures were in the file. F12 showed almost every textured mat as `col 0,0,0,1 map true emi ffffff emiI 1`, untextured mats as `emi 000000`.
 - Cause, in `src/core.js`, `writeGLB`: in glTF, when a material has an `emissiveTexture`, `emissiveFactor` defaults to `[1,1,1]`. The source GLBs from OpenSim have `emissiveMap` = same image as `map`. The export copied `emissive` = white but forgot `emissiveMap`. In the exported GLB: white emissive, no texture to modulate it -> white wash, even though `baseColorTexture` was there.

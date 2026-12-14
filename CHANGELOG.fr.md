@@ -6,6 +6,107 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 14/12/2026 : 1.15.169 - REPAIR : pavé flèches DANS le menu U/J, pas en div séparé
+- Constat de Klaatou : le pavé flèches apparaît au clic mais n'a pas d'effet, s'efface dès qu'on clique sur un de ses boutons, le menu U/J reste toujours visible, Effacer a toujours le même comportement.
+- Cause : les pavés 164/165/167/168 étaient des div fixes séparés, hors du menu. Un clic sur un bouton du pavé déclenchait le pointerdown global qui efface la sélection avant le stopPropagation du clic, donc la sélection s'effaçait, le menu se cachait, le pavé se cachait. Le pavé et le menu se battaient.
+- Correction : on vire TOUS les pavés séparés 164/165/167/168 + toasts + polling, on insère le pavé DANS le menu lui-même (après Retourner), avec stopPropagation sur pointerdown + mousedown + clic. Il partage le afficher / cacher du menu, donc un clic sur une flèche déplace l'objet et le menu reste visible. J reste Conduire, pas Descendre.
+- Limite : Effacer -> Restaurer dépend toujours du vrai code du menu. Si Effacer ne bascule pas sur Restaurer après ça, coller le vrai dump du menu, correction sur le vrai code, plus de devinette.
+
+### 14/12/2026 : 1.15.168 - pavé en bas à gauche, synchro sur vrai CARRY, J = Conduire, bypass Créateur robuste
+- Constat de Klaatou (capture) : oeuf 17 x 16 x 8,6 m, menu Prendre (U) / Conduire (J), pavé centré sur le menu, clics qui traversent, pavé qui dit Poser alors que l'objet n'est pas pris.
+- Correction : pavé en bas à gauche, clic stopPropagation, pavé synchro sur texte du menu Prendre -> Poser (pas sur touche U seule), J renommé Conduire, isCreator168() teste window.__CREATOR, C.creator, cfg.Creator, isCreator() fonction, isCreator booléen, isCreatorDev().
+- Résultat : le pavé s'effaçait toujours au clic (pointerdown avant clic), corrigé par 1.15.169.
+
+### 14/12/2026 : 1.15.167 - SECOURS : Restaurer flottant + pavé flottant + Créateur passe à travers tout
+- Correction : deleteNode sauve window.__lastDeletedRef, bouton orange Restaurer flottant qui le scrute, pavé qui bascule sur touche U, carryTake limit = 1e9 pour Créateur, carryPlace pose directe pour Créateur.
+- Résultat : pavé qui ment (Poser alors que le menu dit encore Prendre), pavé superposé au menu, clics qui traversent. Remplacé par 1.15.168 / 1.15.169.
+
+### 14/12/2026 : 1.15.166 - REPAIR : on vire pavé / polling 164/165, retour au menu U/J/Effacer/Restaurer qui marchait
+- Correction : on vire __CARRY_STATE165, on vire les divs pavés, restoreDeleted groupe + mesh, deleteNode sans importedTop.
+- Résultat : menu toujours visible, Effacer ne bascule toujours pas sur Restaurer. Cause racine : divs pavés séparés, corrigée par 1.15.169.
+
+### 14/12/2026 : 1.15.165 - pavé + message via polling __CARRY_STATE165, fusion masquée en tuiles
+- Correction : carryTake/carryDrop posent window.__CARRY_STATE165, pavé qui le scrute toutes les 200 ms, fusion masquée en tuiles.
+- Bug du patch lui-même : fonctions en 1 ligne, insertion avant la fonction au lieu de dedans, corrigé en test, puis toujours raté parce que le polling ne connaît pas le vrai CARRY. Remplacé par 1.15.166 REPAIR.
+
+### 14/12/2026 : 1.15.164 - pavé flèches via window.onCarry
+- Tentative : pavé via window.onCarry, messages via onCarry('take'/'drop').
+- Bug : dans template.html onCarry est un callback local passé à core.js, pas window.onCarry, et le template ne gère que delete / taken / tooBig, pas take / drop. Donc pas de pavé, pas de message. Remplacé par 1.15.165.
+
+### 14/12/2026 : 1.15.163 - case fusion re-cliquable en tuiles (mauvais)
+- Constat : fusion devenue cochable en tuiles, question si elle a un effet en tuiles.
+- Tentative : rendue cochable, mais elle n'a aucun effet en tuiles. Annulée en 1.15.165/1.15.166 : masquée en tuiles.
+
+### 14/12/2026 : 1.15.162 - Effacer / Restaurer objet importé entier, fusion masquée, enfoncement Créateur
+- Tentative : deleteNode utilise importedTop, restoreDeleted rallume groupe + meshes, carryPlace bypass sol Créateur.
+- Bug : importedTop changeait la ref, donc Restaurer ne retrouvait plus les objets normaux. Annulée en 1.15.166.
+
+### 14/12/2026 : 1.15.161 - Basculer / Rouler / Redresser pour objets importés
+- Ajout : contrôles Basculer / Rouler / Redresser pour objets importés.
+
+### 14/12/2026 : 1.15.160 - objet importé comme objet unique, clic sur couverture / ombre sélectionne tout
+- Correction : clic sur sous-élément sélectionne importedTop.
+
+### 14/12/2026 : 1.15.159 - import GLB : vrai pivot + rotation sur autre axe
+- Correction : pivot au vrai centre, rotation sur autre axe.
+
+### 14/12/2026 : 1.15.158 - import GLB : pavé flèches pour objet pris par U (première tentative)
+- Première tentative de pavé flèches, div séparé, n'a pas tenu.
+
+### 14/12/2026 : 1.15.157 - REVERT vers 1.15.153, vitesse / qualité restaurées
+- Constat : après 1.15.154-1.15.156, chargement très lent, image dégradée / crénelée avec rendu lumière activé.
+- Correction : retour à 1.15.153, rendu lumière désactivé, chargement 2 s, bonne image. Ne pas changer config.json pour retina / antialias.
+
+### 14/12/2026 : 1.15.156 / 1.15.155 / 1.15.154 - corrections import qui ont cassé chargement / clic / FINE / carryName
+- Tentatives qui ont cassé le chargement / clic, annulées par 1.15.157.
+
+### 14/12/2026 : 1.15.153 - import GLB : corrections carryNodeFine / FINE / carryName
+- Correction : erreurs carryNodeFine, FINE, carryName.
+
+### 14/12/2026 : 1.15.152 - 1.15.150 - import GLB : messages prise / pose, brouillons pavé flèches
+- Brouillons messages prise / pose et pavé flèches, n'ont pas tenu.
+
+### 14/12/2026 : 1.15.149 - 1.15.145 - import GLB : couverture / ombre, orientation, Retourner
+- Corrections : objet importé comme objet unique, orientation oeuf, Retourner a marché une fois.
+
+### 14/12/2026 : 1.15.144 - 1.15.140 - import GLB : premières corrections
+- Premières corrections import GLB, J gardé, objet placé dans la région, inclus dans export tuiles + mono-GLB.
+
+### 14/12/2026 : 1.15.139 - import GLB depuis la page visite
+- Demande : import GLB depuis la page visite, placer dans la région, inclus dans export tuiles + mono-GLB, J gardé.
+
+### 14/12/2026 : 1.15.138 - export textures : correction emissiveMap, validé dans Blender
+- Correction : emissiveMap, textures revenues, validées dans Blender.
+
+### 14/12/2026 : 1.15.137 - sauté
+- Sauté.
+
+### 14/12/2026 : 1.15.136 - export textures : correction multi-matériaux
+- Correction : export multi-matériaux.
+
+### 14/12/2026 : 1.15.135 - export textures : debug
+- Debug export.
+
+### 14/12/2026 : 1.15.134 - export textures : multi-matériaux
+- Correction : multi-matériaux.
+
+### 14/12/2026 : 1.15.133 - export GLB : déduplication writeGLB
+- Correction : déduplication writeGLB.
+
+### 14/12/2026 : 1.15.132 - tuiles : indicateur + export tuiles
+- Correction : indicateur de tuile quand sur tuile modifiée, tour des tuiles modifiées.
+
+### 14/12/2026 : 1.15.131 - Créateur=True + point rouge + bulle
+- Correction : NOM.config.json Creator=True débloque les fonctions créateur, point rouge clignotant en haut à gauche, bulle au survol pour retirer en production.
+
+### 14/12/2026 : 1.15.130 - export GLB complet, déplacements U + suppressions visite
+- Correction : export GLB complet avec déplacements U + suppressions visite, créateur seulement.
+
+### 14/12/2026 : 1.15.129 - 1.15.126 - changelog + reprise
+- Changelog 1.15.126-1.15.138, mise à jour REPRISE.md.
+
+
+
 ### 13/12/2026 : 1.15.138 - export tuile / objet : emissiveMap, textures blanches corrigées
 - Constat de Klaatou : l'export de tuile avait l'air OK dans la page, mais dans Blender rochers / arbres / bois sortaient blancs, alors que les textures étaient dans le fichier. F12 montrait presque tous les mats texturés en `col 0,0,0,1 map true emi ffffff emiI 1`, les sans texture en `emi 000000`.
 - Cause, dans `src/core.js`, `writeGLB` : en glTF, quand un matériau a une `emissiveTexture`, `emissiveFactor` vaut `[1,1,1]` par défaut. Les GLB d'origine OpenSim ont `emissiveMap` = même image que `map`. L'export recopiait `emissive` = blanc mais oubliait `emissiveMap`. Dans le GLB exporté : émissive blanc pur, sans texture pour la moduler -> tout lavé en blanc, même si `baseColorTexture` était là.
