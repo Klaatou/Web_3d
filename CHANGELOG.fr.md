@@ -6,6 +6,28 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 14/12/2026 : 1.15.172 - FIX menu sur vraies lignes : menu permanent + messages + Effacer -> Restaurer
+- Vrai code trouvé dans les dumps : le menu U/J n'est pas un #pickMenu séparé, c'est #nameTag .pickActs (template.html). show() en 2329-2364, onCarry en 2074, bt.onclick en 2346.
+- Correction 1 - onCarry 2074 : il ne connaissait pas delete / restore, donc toast('') = pas de message. Ajout delete : 'Effacé : ' + nom, restore : 'Restauré : ' + nom.
+- Correction 2 - bt.onclick 2346 : Effacer ne montrait Restaurer que si pickAct('delete') renvoyait un état. S'il renvoyait null, la bulle se fermait. Maintenant Effacer force l'état deleted, donc le bouton Restaurer apparaît à tous les coups.
+- Correction 3 - show 2363 : auto-masquage seulement sans boutons (if (!acts)). Avec boutons, ça restait ouvert jusqu'à un clic ailleurs qui n'arrivait jamais depuis 139-163. Maintenant auto-masquage après 7 s même avec boutons, plus pointerdown hors bulle qui ferme la bulle.
+- Test attendu : clic objet -> Prendre -> message Pris, Poser -> message Posé, Effacer -> bouton Restaurer, clic ailleurs -> bulle qui se ferme. Pas de pavé, pas de croix, pas de polling.
+
+
+### 14/12/2026 : 1.15.171 - REVERT : on vire tous les pavés 164-170, retour au menu U/J d'origine
+- Constat de Klaatou : pavé flèches transparent, clics qui traversent vers le menu U/J dessous, menu impossible à fermer, toujours pas de messages prise / pose, Effacer toujours pareil.
+- Cause : pavé 170 z-index sous le menu, clics qui traversent, stopPropagation en capture qui bloque le pointerdown du document qui masquait le menu auto. Pavés 164-170 ont cassé le masquage auto, les messages onCarry, Effacer -> Restaurer.
+- Correction : on vire tous les pavés / toasts / polling / croix 164-170, on vire carryMoveBy 164-170, retour au menu U/J d'origine masquage auto + messages onCarry. Plus de pavé.
+- Limite : 139-163 ont aussi touché le menu, donc le revert 164-170 seul ne suffit pas. Menu permanent + messages manquants à réparer sur le vrai code du menu (voir 1.15.172).
+
+
+### 14/12/2026 : 1.15.170 - Pavé séparé + croix X + restauration z-index (RATÉ)
+- Pavé flèches séparé du menu U/J, avec croix de fermeture, z-index restauré.
+- Constat de Klaatou : pavé transparent, clics qui traversent vers le menu U/J dessous, menu impossible à fermer, toujours pas de messages prise / pose, Effacer toujours pareil.
+- Cause : pavé z-index sous le menu, clics qui traversent, stopPropagation en capture qui bloque le pointerdown du document qui masquait le menu auto.
+- Ce lot fait partie de la série pavés 164-170 qui a cassé le masquage auto, les messages onCarry, Effacer -> Restaurer. Revert en 1.15.171.
+
+
 ### 14/12/2026 : 1.15.169 - REPAIR : pavé flèches DANS le menu U/J, pas en div séparé
 - Constat de Klaatou : le pavé flèches apparaît au clic mais n'a pas d'effet, s'efface dès qu'on clique sur un de ses boutons, le menu U/J reste toujours visible, Effacer a toujours le même comportement.
 - Cause : les pavés 164/165/167/168 étaient des div fixes séparés, hors du menu. Un clic sur un bouton du pavé déclenchait le pointerdown global qui efface la sélection avant le stopPropagation du clic, donc la sélection s'effaçait, le menu se cachait, le pavé se cachait. Le pavé et le menu se battaient.

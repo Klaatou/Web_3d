@@ -6,6 +6,28 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 14/12/2026: 1.15.172 - FIX menu on real lines: permanent menu + messages + Delete -> Restore
+- Real code found in dumps: U/J menu is not a separate #pickMenu, it is #nameTag .pickActs (template.html). show() at 2329-2364, onCarry at 2074, bt.onclick at 2346.
+- Fix 1 - onCarry 2074: it did not know delete / restore, so toast('') = no message. Added delete: 'Efface : ' + name, restore: 'Restaure : ' + name.
+- Fix 2 - bt.onclick 2346: Delete showed Restore only if pickAct('delete') returned a state. If it returned null, bubble closed. Now Delete forces state deleted, so Restore button always appears.
+- Fix 3 - show 2363: auto-hide only when no buttons (if (!acts)). With buttons, it stayed open until a click elsewhere that never came since 139-163. Now auto-hide after 7s even with buttons, plus pointerdown outside tag closes the bubble.
+- Test expected: click object -> Take -> Pris message, Drop -> Pose message, Delete -> Restore button, click elsewhere -> bubble closes. No pad, no cross, no polling.
+
+
+### 14/12/2026: 1.15.171 - REVERT: remove all pads 164-170, back to original U/J menu
+- Report from Klaatou: arrow pad transparent, clicks go through to U/J menu underneath, menu impossible to close, still no take/pose messages, Delete still same.
+- Cause: pad 170 z-index under pick menu, clicks through, stopPropagation in capture blocked the document pointerdown that auto-hides the menu. Pads 164-170 broke auto-hide, onCarry messages, Delete -> Restore.
+- Fix: remove all pads / toasts / polling / close buttons 164-170, remove carryMoveBy 164-170, back to original U/J menu auto-hide + onCarry messages. No more pad.
+- Limit: 139-163 also touched menu, so revert 164-170 alone is not enough. Menu permanence + missing messages still need fix on real menu code (see 1.15.172).
+
+
+### 14/12/2026: 1.15.170 - Pad separate + close X + restore z-index (FAILED)
+- Pad arrows separate from U/J menu, with close X, z-index restored.
+- Report from Klaatou: pad transparent, clicks go through to U/J menu underneath, menu impossible to close, still no take/pose messages, Delete still same.
+- Cause: pad z-index under pick menu, clicks through, stopPropagation in capture blocked the document pointerdown that auto-hides the menu.
+- This lot is part of the 164-170 pad series that broke auto-hide, onCarry messages, Delete -> Restore. Reverted in 1.15.171.
+
+
 ### 14/12/2026: 1.15.169 - REPAIR: arrow pad INSIDE the pick menu, not a separate div
 - Report from Klaatou: arrow pad appears on click but has no effect, disappears as soon as one of its buttons is clicked, pick menu U/J stays always visible, Delete always same behaviour.
 - Cause: pads 164/165/167/168 were separate fixed divs outside the pick menu. A click on a pad button fired the global pointerdown that clears the selection before the pad's click stopPropagation, so the selection was cleared, the menu hid, the pad hid. The pad and the menu fought each other.
