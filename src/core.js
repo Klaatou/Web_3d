@@ -4583,7 +4583,7 @@ function createViewer(container, cfg0, loader) {
     const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
     const ref = objRef(node);
     if (TL.on && (!TL.refs || !ref) && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
-    const carryName = (PICK && PICK.node && PICK.node.name) ? PICK.node.name : ''; // 1.15.151 carryName simple
+    // 1.15.173 FIX : supprime shadowing carryName (1.15.151) : sinon carryName(node) ligne suivante plantait, pas de Pris
     if (OBJ_HELD.has(ref)) return fail('taken');
     if (TL.on) { node = tilesAdopt(ref, node, true); if (!node) return fail('none'); }
     node.updateWorldMatrix(true, true);
