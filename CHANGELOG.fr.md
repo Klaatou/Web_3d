@@ -6,6 +6,21 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 14/12/2026 : 1.15.178 - tentative de correction restauration/placement (ÉCHEC)
+- Le patch a tenté de conserver la racine sélectionnée lors de l'effacement et de corriger les coordonnées de pose en mode Créateur.
+- Résultat rapporté par Klaatou : comportement identique ; restauration toujours non fiable et objet importé toujours bloqué lors de la pose basse.
+- Ces deux problèmes restent ouverts. Le prochain diagnostic doit repartir du diff réellement appliqué et du chemin d'exécution dans la page.
+
+### 14/12/2026 : 1.15.177 - tentative de repiquage des objets effacés (ÉCHEC)
+- Le patch a mémorisé les nœuds effacés et tenté de les repiquer à leur ancienne position.
+- Résultat rapporté : le comportement reste intermittent ; le menu U/J reste parfois affiché et le menu Restaurer n'apparaît pas de façon fiable.
+- Ne pas considérer la restauration comme corrigée.
+
+### 14/12/2026 : 1.15.176 - messages de prise/pose rétablis ; autres corrections non validées
+- Klaatou confirme le retour des messages de prise et de pose après application du patch.
+- Les changements proposés pour l'effacement/restauration et la pose de l'import n'ont pas résolu les problèmes observés. Ne pas les présenter comme fonctionnels.
+- Les sources et le build issus de ce lot restent à vérifier dans le checkout local avant commit.
+
 ### 14/12/2026 : 1.15.174 - REVERT clic _hideOutside, menu de nouveau visible
 - Revert de l'ajout clic de 173 : on enlève les deux document.addEventListener('click', _hideOutside, ...) dans template.html, retour à pointerdown seul comme 172.
 - Cause : le listener clic de l'ancien show() restait en attente quand la bulle se cachait par timeout. Au clic suivant, le clic canvas rouvrait via doPick, puis le vieux clic document recachait aussitôt. Menu qui clignote puis plus de menu.

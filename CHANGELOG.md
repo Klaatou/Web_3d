@@ -6,6 +6,21 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 14/12/2026: 1.15.178 - attempted restore/placement fix (FAILED)
+- The patch attempted to retain the selected root on deletion and correct Creator placement coordinates.
+- Klaatou reported unchanged behaviour: restore remains unreliable and the imported object still cannot be placed low.
+- Both issues remain open. Continue from the actual applied diff and the runtime path.
+
+### 14/12/2026: 1.15.177 - attempt to repick deleted objects (FAILED)
+- The patch stored deleted nodes and attempted to ray-pick them at their former positions.
+- Reported result: behaviour remains intermittent; the U/J menu sometimes remains and Restore does not appear reliably.
+- Do not consider restore fixed.
+
+### 14/12/2026: 1.15.176 - take/drop messages restored; other fixes unconfirmed
+- Klaatou confirmed that take and drop messages returned after applying the patch.
+- The proposed deletion/restore and imported-object placement changes did not resolve the reported problems. Do not describe them as working.
+- Verify the local source and build from this lot before committing.
+
 ### 14/12/2026: 1.15.174 - REVERT click _hideOutside, menu visible again
 - Revert of 173 click addition: remove both document.addEventListener('click', _hideOutside, ...) in template.html, back to pointerdown only as in 172.
 - Cause: the click listener from the previous show() stayed pending when the bubble hid by timeout. On next click, canvas click reopened via doPick, then the old document click hid it again at once. Menu flashed then no menu.
