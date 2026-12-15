@@ -198,6 +198,7 @@ async def scenario(br, url, errs, titre, fusion):
 
 
 CEN = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]; })"
+TILT = "(() => { const o = window.__v.scene.getObjectByName('poteau'); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.asin(Math.max(-1, Math.min(1, e[6]))) * 180 / Math.PI; })()"   # 1.15.182 : bascule : axe y de l'objet vers +z (arriere) positif
 YAW = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.atan2(e[8], e[0]) * 180 / Math.PI; })"
 
 
@@ -218,7 +219,7 @@ async def attendre(pg, expr, delai=6000):
 
 
 async def rotation(br, url, errs, titre):
-    """molette : tourne l'objet porte autour de son centre (lot 1.15.17)"""
+    """1.15.182 : la molette reste a la camera ; tourner = boutons du pave, autour du centre (pivot decale) ; l'orientation reste apres la pose"""
     pg = await ouvrir(br, url, errs)
     T = lambda s: f"[{titre}] {s}"
     await pg.evaluate("window.__v.toggleWalk()")
@@ -228,33 +229,29 @@ async def rotation(br, url, errs, titre):
     await pg.mouse.move(450, 300)
     await pg.keyboard.press("KeyU")
     ok = await attendre(pg, f"window.__v.carrying === 'poteau' && Math.abs({CEN}('poteau')[2] - {c[2]}) < 0.1")
-    rapport(ok, T("poteau pris, son centre n'a pas bouge"), await pg.evaluate(f"{CEN}('poteau')"))
+    rapport(ok and await attendre(pg, PAVE_VISIBLE), T("poteau pris, son centre n'a pas bouge, pave ouvert"), await pg.evaluate(f"{CEN}('poteau')"))
     for _ in range(3):
         await pg.mouse.wheel(0, -100)
+    await pg.wait_for_timeout(300)
+    rapport(abs(await pg.evaluate(f"{YAW}('poteau')")) < 0.5, T("la molette ne tourne plus l'objet (elle reste a la camera)"), await pg.evaluate(f"{YAW}('poteau')"))
+    for _ in range(3):
+        await clic_pave(pg, "turnr")
     ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 45) < 0.5")
-    rapport(ok, T("3 crans de molette vers l'avant : l'objet a tourne de 45 degres vers la droite"), await pg.evaluate(f"{YAW}('poteau')"))
+    rapport(ok, T("3 clics sur tourner a droite : 45 degres vers la droite"), await pg.evaluate(f"{YAW}('poteau')"))
     cen = await pg.evaluate(f"{CEN}('poteau')")
     rapport(abs(cen[0] - c[0]) < 0.1 and abs(cen[2] - c[2]) < 0.1, T("pendant la rotation le centre reste en place (pivot decale)"), (cen, c))
-    for _ in range(3):
-        await pg.mouse.wheel(0, 100)
-    ok = await attendre(pg, f"Math.abs({YAW}('poteau')) < 0.5")
-    rapport(ok, T("3 crans dans l'autre sens : retour a l'orientation de depart"), await pg.evaluate(f"{YAW}('poteau')"))
-    for _ in range(3):
-        await pg.mouse.wheel(0, 30)
-    await pg.wait_for_timeout(300)
-    rapport(abs(await pg.evaluate(f"{YAW}('poteau')")) < 0.5, T("un petit defilement (90 px) ne tourne pas encore l'objet"))
-    await pg.mouse.wheel(0, 30)
-    ok = await attendre(pg, f"Math.abs({YAW}('poteau') - 15) < 0.5")
-    rapport(ok, T("le defilement cumule (120 px) fait un pas de 15 degres dans le sens de la molette"), await pg.evaluate(f"{YAW}('poteau')"))
+    for _ in range(2):
+        await clic_pave(pg, "turnl")
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 15) < 0.5")
+    rapport(ok, T("2 clics sur tourner a gauche : -15 degres"), await pg.evaluate(f"{YAW}('poteau')"))
     await pg.keyboard.press("KeyU")
     rapport(await attendre(pg, "window.__v.carrying === null"), T("U pose l'objet"))
-    await pg.mouse.wheel(0, 100); await pg.wait_for_timeout(300)
-    rapport(abs(await pg.evaluate(f"{YAW}('poteau')") - 15) < 0.5, T("l'orientation reste apres la pose, et la molette ne tourne plus rien"), await pg.evaluate(f"{YAW}('poteau')"))
+    rapport(abs(await pg.evaluate(f"{YAW}('poteau')") + 15) < 0.5, T("l'orientation reste apres la pose"), await pg.evaluate(f"{YAW}('poteau')"))
     await pg.keyboard.press("KeyU")
-    rapport(await attendre(pg, "window.__v.carrying === 'poteau'"), T("reprise du poteau"))
-    await pg.mouse.wheel(0, -100)
+    rapport(await attendre(pg, "window.__v.carrying === 'poteau'") and await attendre(pg, PAVE_VISIBLE), T("reprise du poteau, pave ouvert"))
+    await clic_pave(pg, "turnl")
     ok = await attendre(pg, f"Math.abs({YAW}('poteau')) < 0.5")
-    rapport(ok, T("la rotation repart de l'orientation actuelle (15 - 15 = 0)"), await pg.evaluate(f"{YAW}('poteau')"))
+    rapport(ok, T("la rotation repart de l'orientation actuelle (-15 + 15 = 0)"), await pg.evaluate(f"{YAW}('poteau')"))
     await pg.close()
 
 
@@ -282,19 +279,31 @@ async def precis(br, url, errs, titre):
     await pg.wait_for_timeout(200)
     c2 = await pg.evaluate(f"{CEN}('poteau')")
     rapport(abs((c1[1] - c2[1]) - 0.02) < 0.002, T("Precis : 2 appuis sur Page Bas = 2 cm plus bas"), (c1, c2))
-    await pg.mouse.move(450, 300)   # la molette agit sur la scene, pas sur le pave (le dernier clic y a laisse la souris)
     for _ in range(3):
-        await pg.mouse.wheel(0, -100)
+        await clic_pave(pg, "turnr")
     ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 3) < 0.3")
-    rapport(ok, T("Precis : 3 crans de molette = 3 degres"), await pg.evaluate(f"{YAW}('poteau')"))
+    rapport(ok, T("Precis : 3 clics sur tourner a droite = 3 degres"), await pg.evaluate(f"{YAW}('poteau')"))
     await clic_pave(pg, "turnl")
     ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 2) < 0.3")
     rapport(ok, T("Precis : bouton tourner a gauche = 1 degre"), await pg.evaluate(f"{YAW}('poteau')"))
+    # 1.15.182 : basculer (axe droite de la camera) : 1 degre en precis, 15 hors precis ; vers l'avant le haut s'eloigne de la camera (-z)
+    for _ in range(2):
+        await clic_pave(pg, "tiltf")
+    t = await pg.evaluate(TILT)
+    rapport(abs(t + 2) < 0.3, T("Precis : 2 clics sur basculer vers l'avant = 2 degres, le haut part vers l'avant"), t)
+    await clic_pave(pg, "tiltb")
+    rapport(abs(await pg.evaluate(TILT) + 1) < 0.3, T("Precis : basculer vers l'arriere = 1 degre"), await pg.evaluate(TILT))
+    await clic_pave(pg, "tiltb")
+    rapport(abs(await pg.evaluate(TILT)) < 0.3, T("Precis : retour droit"), await pg.evaluate(TILT))
     await clic_pave(pg, "precis")
     rapport(await pg.evaluate("window.__v.movePrecise") is False, T("bouton Precis : eteint"))
     await clic_pave(pg, "turnr")
     ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 17) < 0.3")
     rapport(ok, T("bouton tourner a droite = 15 degres"), await pg.evaluate(f"{YAW}('poteau')"))
+    await clic_pave(pg, "tiltb")
+    rapport(abs(await pg.evaluate(TILT) - 15) < 0.5, T("basculer vers l'arriere = 15 degres"), await pg.evaluate(TILT))
+    await clic_pave(pg, "tiltf")
+    rapport(abs(await pg.evaluate(TILT)) < 0.5, T("basculer vers l'avant : retour droit"), await pg.evaluate(TILT))
     # Ctrl seul (Precis eteint) : 1 cm par appui, 1 degre par cran
     c3 = await pg.evaluate(f"{CEN}('poteau')")
     for _ in range(2):
@@ -303,9 +312,8 @@ async def precis(br, url, errs, titre):
     c4 = await pg.evaluate(f"{CEN}('poteau')")
     rapport(abs((c3[0] - c4[0]) - 0.02) < 0.002 and abs(c4[2] - c3[2]) < 0.002, T("Ctrl + fleche gauche, 2 appuis = 2 cm a gauche"), (c3, c4))
     await pg.mouse.move(450, 300)
-    await pg.keyboard.down("Control"); await pg.mouse.wheel(0, 100); await pg.keyboard.up("Control")
-    ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 16) < 0.3")
-    rapport(ok, T("Ctrl + molette : 1 degre par cran"), await pg.evaluate(f"{YAW}('poteau')"))
+    await pg.keyboard.down("Control"); await pg.mouse.wheel(0, 100); await pg.keyboard.up("Control"); await pg.wait_for_timeout(300)
+    rapport(abs(await pg.evaluate(f"{YAW}('poteau')") + 17) < 0.3, T("Ctrl + molette : ne tourne pas l'objet"), await pg.evaluate(f"{YAW}('poteau')"))
     # monter (bouton, 10 cm), retourner (tete en bas, centre en place), pivoter (+90 degres)
     c5 = await pg.evaluate(f"{CEN}('poteau')")
     await clic_pave(pg, "up"); await pg.wait_for_timeout(100)
@@ -328,6 +336,15 @@ async def precis(br, url, errs, titre):
     await pg.keyboard.down("ArrowUp"); await pg.wait_for_timeout(400); await pg.keyboard.up("ArrowUp"); await pg.wait_for_timeout(200)
     c9 = await pg.evaluate(f"{CEN}('poteau')")
     rapport(max(abs(c9[k] - c8[k]) for k in range(3)) < 0.001, T("camera libre : la fleche ne bouge plus l'objet"), (c8, c9))
+    # 1.15.182 : Alt + glisser en camera libre : la camera tourne autour du centre de l'objet (distance gardee)
+    k0 = await pg.evaluate("window.__v.camPos")
+    await pg.evaluate("""() => { const c = window.__v.renderer.domElement;
+        c.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, altKey: true })); window.dispatchEvent(new MouseEvent('mousemove', { movementX: 300, movementY: 0, altKey: true }));
+        window.dispatchEvent(new MouseEvent('mouseup')); }""")
+    await pg.wait_for_timeout(200)
+    k1 = await pg.evaluate("window.__v.camPos")
+    d0 = math.dist(k0, c9); d1 = math.dist(k1, c9)
+    rapport(math.dist(k0, k1) > 0.5 and abs(d1 - d0) < 0.05, T("camera libre, Alt + glisser : la camera tourne autour de l'objet a la meme distance"), (k0, k1, round(d0, 3), round(d1, 3)))
     await clic_pave(pg, "cam")
     rapport(await pg.evaluate("window.__v.getWalk().view") == "fps", T("second clic : retour a la vue subjective"))
     # Poser (bouton) : rien en main, pave ferme, objet a sa place

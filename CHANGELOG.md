@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 15/12/2026: 1.15.182 - pad: tilt (15° or 1° in precise mode); the mouse wheel stays with the camera; free camera: Alt + drag around the object
+- Request from Klaatou (after 1.15.181): in free camera one cannot orbit the object, the mouse wheel turning the object; rotation on the other axis is missing, Flip having no precise mode.
+- `src/core.js`: the mouse wheel no longer turns the held object (1.15.17 branch removed): it sets the camera as without an object. Alt + drag in free camera orbits the centre of the object in free move (`CARRY.cyOff`, height of the centre above the pivot, noted on taking and on each new base), around the avatar otherwise. `moveTilt`: tilt around the camera's right axis, 15 degrees or 1 in precise mode, centre in place (same computation as Flip). `camPos`: camera position (tests).
+- `src/template.html`: ⤵ (tilt forward) and ⤴ (tilt backward) buttons with Flip, Pivot on its own line; labels 15° or 1° depending on Precise.
+- Texts (fr, en, it, de, es): `page.carry.take`, `page.help.take`, `page.move.tip` (no more wheel to turn; Alt + drag); new `page.move.tiltf`, `page.move.tiltb`.
+- `tests/prendre_objet.py`: rotation with the buttons (the wheel no longer turns the object), tilt in precise mode (1°) and normal mode (15°), Ctrl + wheel with no effect on the object, Alt + drag around the object in free camera.
+
 ### 15/12/2026: 1.15.181 - U = free move with a pad (the object no longer follows the avatar), Ctrl: 1 cm and 1°, pad opened on import
 - Request from Klaatou: replace attaching the object to the avatar with a move pad (attaching stays only for driving with J), precise rotation to the degree with Ctrl, free camera while moving, pad opened on each GLB import; the imported egg stayed blocked by the scenery although placement must be free, even sunk into the scenery.
 - Cause of the blocking (`src/core.js`, `carryTick`): the taken object was placed relative to the avatar (`W.pos`); it could only go where the avatar walks, and the precise mode of 1.15.126 kept that offset.

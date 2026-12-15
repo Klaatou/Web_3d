@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 15/12/2026 : 1.15.182 - pavé : basculer (15° ou 1° en précis) ; la molette reste à la caméra ; caméra libre : Alt + glisser autour de l'objet
+- Demande de Klaatou (après 1.15.181) : en caméra libre on ne peut pas tourner autour de l'objet, la molette tournant l'objet ; il manque la rotation sur l'autre axe, Retourner n'ayant pas de mode précis.
+- `src/core.js` : la molette ne tourne plus l'objet en main (branche de 1.15.17 retirée) : elle règle la caméra comme sans objet. Alt + glisser en caméra libre tourne autour du centre de l'objet en déplacement libre (`CARRY.cyOff`, hauteur du centre au-dessus du pivot, notée à la prise et à chaque nouvelle base), autour de l'avatar sinon. `moveTilt` : bascule autour de l'axe droite de la caméra, 15 degrés ou 1 en précis, centre en place (même calcul que Retourner). `camPos` : position de la caméra (tests).
+- `src/template.html` : boutons ⤵ (basculer vers l'avant) et ⤴ (vers l'arrière) avec Retourner, Pivoter sur une ligne ; libellés 15° ou 1° selon Précis.
+- Textes (fr, en, it, de, es) : `page.carry.take`, `page.help.take`, `page.move.tip` (plus de molette pour tourner ; Alt + glisser) ; nouveaux `page.move.tiltf`, `page.move.tiltb`.
+- `tests/prendre_objet.py` : rotation par les boutons (la molette ne tourne plus l'objet), basculer en précis (1°) et hors précis (15°), Ctrl + molette sans effet sur l'objet, Alt + glisser autour de l'objet en caméra libre.
+
 ### 15/12/2026 : 1.15.181 - U = déplacement libre par pavé (l'objet ne suit plus l'avatar), Ctrl : 1 cm et 1°, pavé ouvert à l'import
 - Demande de Klaatou : remplacer l'accroche de l'objet à l'avatar par un pavé de déplacement (l'accroche ne reste que pour la conduite J), rotation précise au degré avec Ctrl, caméra libre pendant le déplacement, pavé ouvert à chaque import de GLB ; l'œuf importé restait bloqué par le décor alors que le placement doit être libre, même enfoncé dans le décor.
 - Cause du blocage (`src/core.js`, `carryTick`) : l'objet pris était placé par rapport à l'avatar (`W.pos`) ; il ne pouvait aller que là où l'avatar marche, et le mode précis de 1.15.126 gardait ce décalage.
