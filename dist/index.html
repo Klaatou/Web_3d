@@ -609,7 +609,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.15.185 (15/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.185 (15/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.15.186 (15/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.186 (15/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -5334,11 +5334,11 @@ function createViewer(container, cfg0, loader) {
     const s = carryState(n, PICK.terr);
     if (!s) return null;
     if (act === 'fine') { FINE = !FINE; if (PICK.hit && !CARRY.node) { PICK.node = carryNodeFine(PICK.src || PICK.hit); n = PICK.node; PICK.terr = isTerrainObj(PICK.src || PICK.hit, n); } }   // 1.15.129 : bascule Element, sans changer l'objet porte
-    else if (act === 'flip') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI) : PICK.node.rotateX(Math.PI)); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.145 : Retourner importe 180 X, pour City-Egg a l'envers */ /* 1.15.160 flip monde pour importe */
-    else if (act === 'pivot') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(0,1,0), Math.PI / 2) : PICK.node.rotateY(Math.PI / 2)); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.145 : Pivoter importe 90 Y */ /* 1.15.160 pivot monde pour importe */
-    else if (act === 'tilt') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI / 2); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Basculer 90 X monde, redresse oeuf */
-    else if (act === 'roll') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(0,0,1), Math.PI / 2); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Rouler 90 Z monde */
-    else if (act === 'straight') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; const _pq = new THREE.Quaternion(); if (_t.parent) _t.parent.getWorldQuaternion(_pq); _t.quaternion.copy(_pq.invert()); _t.updateMatrix(); _t.updateMatrixWorld(true); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Redresser Y-up monde en 1 clic */
+    else if (act === 'flip') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI) : PICK.node.rotateX(Math.PI)); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.145 : Retourner importe 180 X, pour City-Egg a l'envers */ /* 1.15.160 flip monde pour importe */
+    else if (act === 'pivot') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(0,1,0), Math.PI / 2) : PICK.node.rotateY(Math.PI / 2)); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.145 : Pivoter importe 90 Y */ /* 1.15.160 pivot monde pour importe */
+    else if (act === 'tilt') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI / 2); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Basculer 90 X monde, redresse oeuf */
+    else if (act === 'roll') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(0,0,1), Math.PI / 2); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Rouler 90 Z monde */
+    else if (act === 'straight') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; const _pq = new THREE.Quaternion(); if (_t.parent) _t.parent.getWorldQuaternion(_pq); _t.quaternion.copy(_pq.invert()); _t.updateMatrix(); _t.updateMatrixWorld(true); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Redresser Y-up monde en 1 clic */
     else if (act === 'ghost' && (s.state === 'ok' || s.state === 'held' || s.state === 'far')) ghostToggle(n);   // 1.15.184
     else if (act === 'leave') { if (s.state === 'driving') driveStop(); }
     else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
@@ -5685,7 +5685,7 @@ function createViewer(container, cfg0, loader) {
       try { const _pq = new THREE.Quaternion(); parent.getWorldQuaternion(_pq); grp.quaternion.premultiply(_pq.clone().invert()); } catch (e) {}
       parent.add(grp);
       // 1.15.143 : collision - sinon l'importe n'a pas de collision, on traverse dedans
-      try { if (W.grid && typeof buildCollisionGrid === 'function') { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } dirty = true; } catch (e) { console.log('[importGLB] collision rebuild fail', e); }
+      try { if (TL.on) mgridBuild(); else if (W.grid && typeof buildCollisionGrid === 'function') { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } dirty = true; } catch (e) { console.log('[importGLB] collision rebuild fail', e); }   // 1.15.186 : en tuiles, grille des objets deplaces ; avant, W.grid devenait une grille figee de toutes les tuiles chargees (plus jamais mise a jour : objet deplace traversable, fantome sans effet)
       
       grp.updateMatrixWorld(true);
       const bb1 = new THREE.Box3().setFromObject(grp);
@@ -7456,7 +7456,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.15.185 (15/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.15.186 (15/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

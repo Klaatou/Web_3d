@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.185 (15/12/2026)"
-SHELL_VERSION = "1.15.185 (15/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.186 (15/12/2026)"
+SHELL_VERSION = "1.15.186 (15/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.185 (15/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -7029,11 +7029,11 @@ function createViewer(container, cfg0, loader) {
     const s = carryState(n, PICK.terr);
     if (!s) return null;
     if (act === 'fine') { FINE = !FINE; if (PICK.hit && !CARRY.node) { PICK.node = carryNodeFine(PICK.src || PICK.hit); n = PICK.node; PICK.terr = isTerrainObj(PICK.src || PICK.hit, n); } }   // 1.15.129 : bascule Element, sans changer l'objet porte
-    else if (act === 'flip') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI) : PICK.node.rotateX(Math.PI)); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.145 : Retourner importe 180 X, pour City-Egg a l'envers */ /* 1.15.160 flip monde pour importe */
-    else if (act === 'pivot') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(0,1,0), Math.PI / 2) : PICK.node.rotateY(Math.PI / 2)); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.145 : Pivoter importe 90 Y */ /* 1.15.160 pivot monde pour importe */
-    else if (act === 'tilt') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI / 2); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Basculer 90 X monde, redresse oeuf */
-    else if (act === 'roll') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(0,0,1), Math.PI / 2); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Rouler 90 Z monde */
-    else if (act === 'straight') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; const _pq = new THREE.Quaternion(); if (_t.parent) _t.parent.getWorldQuaternion(_pq); _t.quaternion.copy(_pq.invert()); _t.updateMatrix(); _t.updateMatrixWorld(true); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Redresser Y-up monde en 1 clic */
+    else if (act === 'flip') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI) : PICK.node.rotateX(Math.PI)); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.145 : Retourner importe 180 X, pour City-Egg a l'envers */ /* 1.15.160 flip monde pour importe */
+    else if (act === 'pivot') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(0,1,0), Math.PI / 2) : PICK.node.rotateY(Math.PI / 2)); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.145 : Pivoter importe 90 Y */ /* 1.15.160 pivot monde pour importe */
+    else if (act === 'tilt') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI / 2); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Basculer 90 X monde, redresse oeuf */
+    else if (act === 'roll') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(0,0,1), Math.PI / 2); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Rouler 90 Z monde */
+    else if (act === 'straight') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; const _pq = new THREE.Quaternion(); if (_t.parent) _t.parent.getWorldQuaternion(_pq); _t.quaternion.copy(_pq.invert()); _t.updateMatrix(); _t.updateMatrixWorld(true); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Redresser Y-up monde en 1 clic */
     else if (act === 'ghost' && (s.state === 'ok' || s.state === 'held' || s.state === 'far')) ghostToggle(n);   // 1.15.184
     else if (act === 'leave') { if (s.state === 'driving') driveStop(); }
     else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
@@ -7380,7 +7380,7 @@ function createViewer(container, cfg0, loader) {
       try { const _pq = new THREE.Quaternion(); parent.getWorldQuaternion(_pq); grp.quaternion.premultiply(_pq.clone().invert()); } catch (e) {}
       parent.add(grp);
       // 1.15.143 : collision - sinon l'importe n'a pas de collision, on traverse dedans
-      try { if (W.grid && typeof buildCollisionGrid === 'function') { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } dirty = true; } catch (e) { console.log('[importGLB] collision rebuild fail', e); }
+      try { if (TL.on) mgridBuild(); else if (W.grid && typeof buildCollisionGrid === 'function') { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } dirty = true; } catch (e) { console.log('[importGLB] collision rebuild fail', e); }   // 1.15.186 : en tuiles, grille des objets deplaces ; avant, W.grid devenait une grille figee de toutes les tuiles chargees (plus jamais mise a jour : objet deplace traversable, fantome sans effet)
       
       grp.updateMatrixWorld(true);
       const bb1 = new THREE.Box3().setFromObject(grp);

@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 15/12/2026: 1.15.186 - in tiles, an imported GLB is solid where it is put down; Make ghost / solid acts on it
+- Report from Klaatou (1.15.185, egg exported again then imported into another region, in tiles): the imported object stays walk-through, and Make ghost then Make solid changes nothing.
+- Cause (`src/core.js`, `importGLBFromFile`, line from 1.15.143): after the import, `W.grid` was replaced by a **frozen** collision grid of the whole scene (`buildCollisionGrid(model)`; in tiles, `model` is the tiles root). Tiles, moved objects and ghosts only go through the tile grid: after an import nothing restored it. The imported object, moved with the pad then put down, was only solid where it had been imported, and making an object ghost or solid no longer changed collision. The 1.15.184 test did not move the imported object before putting it down: it missed this.
+- `src/core.js`: in tiles, the import rebuilds the moved objects grid (`mgridBuild`) and keeps the tile grid. Same class: Flip, Pivot, Tilt, Roll and Straighten from the bubble (1.15.150 to 1.15.163, callable through `pickAct`) rebuilt the same frozen grid; they go through `regridRef` (1.15.184).
+- `tests/tuiles_objet.py`: imported GLB moved 25 m with the pad then put down: it stops the avatar at its new place, no longer at the import place; Make ghost then Make solid on it (failing on 1.15.185).
+
 ### 15/12/2026: 1.15.185 - Export (single object): world orientation and scale kept, object centred; unit-length normals
 - Report from Klaatou, on `City-Egg.glb` exported with the Export button from another region: the imported egg behaves badly (size, placement, collision). Measured in the file: a single node, `translation [-227.6, -22.08, 240.74]`, no rotation, scale 1, and all 6,654 normals of length 0.5 (`ACCESSOR_VECTOR3_NON_UNIT` errors from the glTF validator).
 - Cause (`src/core.js`): `pickExport` gives the clone the object's world position, rotation and scale, then `writeGLB` cancels its root's frame (`premultiply(rootInv)`, 1.15.133 deduplication) before removing the centre: the object lost its world rotation and scale (an upright object came out lying down) and came out shifted by minus the centre instead of centred. Normals were copied as is.

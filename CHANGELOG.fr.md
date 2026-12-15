@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 15/12/2026 : 1.15.186 - en tuiles, un GLB importé est solide là où on le pose ; Rendre fantôme / solide agit sur lui
+- Constat de Klaatou (1.15.185, œuf réexporté puis importé dans une autre région, en tuiles) : l'objet importé reste traversable, et Rendre fantôme puis Rendre solide ne change rien.
+- Cause (`src/core.js`, `importGLBFromFile`, ligne de 1.15.143) : après l'import, `W.grid` était remplacée par une grille de collision **figée** de toute la scène (`buildCollisionGrid(model)` ; en tuiles, `model` est la racine des tuiles). Les tuiles, les objets déplacés et les fantômes ne passent que par la grille des tuiles : après un import, plus rien ne la remettait en place. L'objet importé, déplacé avec le pavé puis posé, n'était solide qu'à l'endroit de l'import, et un objet rendu fantôme ou solide ne changeait plus la collision. Le test de 1.15.184 ne déplaçait pas l'objet importé avant de le poser : il ne l'a pas vu.
+- `src/core.js` : en tuiles, l'import refait la grille des objets déplacés (`mgridBuild`) et garde la grille des tuiles. Même classe : Retourner, Pivoter, Basculer, Rouler et Redresser de la bulle (1.15.150 à 1.15.163, appelables par `pickAct`) refaisaient la même grille figée ; ils passent par `regridRef` (1.15.184).
+- `tests/tuiles_objet.py` : GLB importé, déplacé de 25 m avec le pavé puis posé : il arrête l'avatar à sa nouvelle place, plus à la place de l'import ; Rendre fantôme puis Rendre solide sur lui (en échec sur 1.15.185).
+
 ### 15/12/2026 : 1.15.185 - Exporter (objet seul) : orientation et échelle du monde gardées, objet centré ; normales de longueur 1
 - Constat de Klaatou, sur `City-Egg.glb` exporté par le bouton Exporter depuis une autre région : l'œuf importé se comporte mal (taille, pose, collision). Mesuré dans le fichier : un seul nœud, `translation [-227.6, -22.08, 240.74]`, rotation nulle, échelle 1, et les 6 654 normales de longueur 0,5 (erreurs `ACCESSOR_VECTOR3_NON_UNIT` du validateur glTF).
 - Cause (`src/core.js`) : `pickExport` donne au clone la position, la rotation et l'échelle de l'objet dans le monde, puis `writeGLB` annule le repère de sa racine (`premultiply(rootInv)`, déduplication de 1.15.133) avant de retirer le centre : l'objet perdait sa rotation et son échelle du monde (un objet redressé ressortait couché) et sortait décalé de moins le centre au lieu d'être centré. Les normales étaient recopiées telles quelles.
