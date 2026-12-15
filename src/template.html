@@ -2384,7 +2384,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     return b;
   };
   const deg = () => viewer.movePrecise ? '1\u00b0' : '15\u00b0';
-  let bTl, bTr, bTf, bTb, bPr, bCam, title;
+  let bTl, bTr, bTf, bTb, bRl, bRr, bPr, bCam, title;
   const mpBuild = () => {
     mp.textContent = ''; title = document.createElement('div'); title.className = 'mpT'; mp.append(title);
     mp.title = tr('page.move.tip');
@@ -2396,7 +2396,9 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     bTf = mpBtn('', '', () => viewer.moveTilt(-1), 250); bTf.dataset.act = 'tiltf'; bTf.title = tr('page.move.tiltf');   // 1.15.182 : basculer (axe droite de la camera), 15 degres ou 1 en precis
     bTb = mpBtn('', '', () => viewer.moveTilt(1), 250); bTb.dataset.act = 'tiltb'; bTb.title = tr('page.move.tiltb');
     const fl = mpBtn(tr('page.pick.flip'), '', () => viewer.moveFlip()); fl.dataset.act = 'flip'; mp.append(bTf, bTb, fl);
-    const pv = mpBtn(tr('page.pick.pivot'), 'w', () => viewer.movePivot()); pv.dataset.act = 'pivot'; mp.append(pv);
+    bRl = mpBtn('', '', () => viewer.moveRoll(-1), 250); bRl.dataset.act = 'rolll'; bRl.title = tr('page.move.rolll');   // 1.15.183 : roulis (axe avant de la camera)
+    bRr = mpBtn('', '', () => viewer.moveRoll(1), 250); bRr.dataset.act = 'rollr'; bRr.title = tr('page.move.rollr');
+    const pv = mpBtn(tr('page.pick.pivot'), '', () => viewer.movePivot()); pv.dataset.act = 'pivot'; mp.append(bRl, bRr, pv);
     bPr = mpBtn(tr('page.move.precis'), 'w', () => { viewer.movePrecise = !viewer.movePrecise; }); bPr.dataset.act = 'precis';
     bCam = mpBtn(tr('page.move.cam'), 'w', () => { const v = viewer.getWalk().view; if (v === 'free') { viewer.setView(camPrev || 'fps'); camPrev = null; } else { camPrev = v; viewer.setView('free'); } }); bCam.dataset.act = 'cam';
     const dr = mpBtn(tr('page.pick.drop'), 'w', () => { if (viewer.moving) viewer.carryToggle(); }); dr.dataset.act = 'drop';
@@ -2410,7 +2412,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     const nm = viewer.carrying || '?';
     if (mp.hidden) { document.getElementById('nameTag').hidden = true; mp.hidden = false; }
     if (nm !== mpName) { mpName = nm; title.textContent = tr('page.move.title', nm); }
-    bTl.textContent = '\u27f2 ' + deg(); bTr.textContent = '\u27f3 ' + deg(); bTf.textContent = '\u2935 ' + deg(); bTb.textContent = '\u2934 ' + deg();
+    bTl.textContent = '\u27f2 ' + deg(); bTr.textContent = '\u27f3 ' + deg(); bTf.textContent = '\u2935 ' + deg(); bTb.textContent = '\u2934 ' + deg(); bRl.textContent = '\u21b6 ' + deg(); bRr.textContent = '\u21b7 ' + deg();
     bPr.setAttribute('aria-pressed', viewer.movePrecise ? 'true' : 'false');
     bCam.setAttribute('aria-pressed', viewer.getWalk().view === 'free' ? 'true' : 'false');
   };

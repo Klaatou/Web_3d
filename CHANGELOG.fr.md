@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 15/12/2026 : 1.15.183 - pavé : roulis (15° ou 1° en précis), le troisième axe de rotation
+- Demande de Klaatou : il manquait un axe de rotation. Le pavé avait le lacet (tourner, Pivoter) et le tangage (Basculer, Retourner) ; il manquait le roulis.
+- `src/core.js` : `moveFlip(angle, fwd)` tourne autour de l'axe avant de la caméra quand `fwd` est vrai (roulis), autour de l'axe droite sinon (tangage), centre en place ; `moveRoll` : 15 degrés ou 1 en précis.
+- `src/template.html` : boutons ↶ (roulis gauche) et ↷ (roulis droite) sur la ligne de Pivoter ; libellés 15° ou 1° selon Précis.
+- Textes (fr, en, it, de, es) : `page.move.tiltf` et `page.move.tiltb` nomment le tangage ; nouveaux `page.move.rolll`, `page.move.rollr`.
+- `tests/prendre_objet.py` : roulis en précis (1 degré, sans tangage) et hors précis (15 degrés, centre en place).
+
 ### 15/12/2026 : 1.15.182 - pavé : basculer (15° ou 1° en précis) ; la molette reste à la caméra ; caméra libre : Alt + glisser autour de l'objet
 - Demande de Klaatou (après 1.15.181) : en caméra libre on ne peut pas tourner autour de l'objet, la molette tournant l'objet ; il manque la rotation sur l'autre axe, Retourner n'ayant pas de mode précis.
 - `src/core.js` : la molette ne tourne plus l'objet en main (branche de 1.15.17 retirée) : elle règle la caméra comme sans objet. Alt + glisser en caméra libre tourne autour du centre de l'objet en déplacement libre (`CARRY.cyOff`, hauteur du centre au-dessus du pivot, notée à la prise et à chaque nouvelle base), autour de l'avatar sinon. `moveTilt` : bascule autour de l'axe droite de la caméra, 15 degrés ou 1 en précis, centre en place (même calcul que Retourner). `camPos` : position de la caméra (tests).

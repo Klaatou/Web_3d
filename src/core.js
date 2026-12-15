@@ -4663,11 +4663,11 @@ function createViewer(container, cfg0, loader) {
   function moveBy(dx, dy, dz) { if (!CARRY.node || !CARRY.free || DRIVE.on) return false; CARRY.fx += dx; CARRY.fy += dy; CARRY.fz += dz; carryTick(); dirty = true; return true; }   // deplacement en coordonnees du monde (tests, outils)
   function moveYaw(a) { if (!CARRY.node || !CARRY.free || DRIVE.on) return false; CARRY.ang += a; carryTick(); dirty = true; return true; }   // autour du centre (dx, dz)
   // retourner : demi-tour autour de l'axe horizontal droite de la camera, autour du centre de l'objet ; puis nouvelle base (q0, ang = 0)
-  function moveFlip(angle) {
+  function moveFlip(angle, fwd) {   // 1.15.183 : fwd : axe avant de la camera (roulis) au lieu de l'axe droite (tangage)
     const n = CARRY.node; if (!n || !CARRY.free || DRIVE.on) return false;
     n.updateWorldMatrix(true, true); carryBox.setFromObject(n); carryBox.getCenter(moveC0);
     camera.getWorldDirection(moveV); moveV.y = 0; if (moveV.lengthSq() < 1e-8) moveV.set(-Math.sin(W.yaw), 0, -Math.cos(W.yaw)); moveV.normalize();
-    carryW.set(-moveV.z, 0, moveV.x);   // droite de la camera
+    if (fwd) carryW.copy(moveV); else carryW.set(-moveV.z, 0, moveV.x);   // avant (roulis) ou droite (tangage) de la camera
     moveQ.setFromAxisAngle(carryW, angle === undefined ? Math.PI : angle);
     n.getWorldQuaternion(carryQ2); carryQ2.premultiply(moveQ);
     if (n.parent) { n.parent.getWorldQuaternion(carryQp); carryQ2.premultiply(carryQp.invert()); }
@@ -5606,7 +5606,7 @@ function createViewer(container, cfg0, loader) {
     holdKey(code, on) { if (!walking || !code.startsWith('Arrow')) return; if (on) W.keys.add(code); else W.keys.delete(code); },
     // v46 : flèches à l'écran : touche tenue (avancer, reculer, tourner, monter, descendre), saut, course allumée par un clic, vue globale pas à pas
     get moving() { return !!(CARRY.node && CARRY.free && !DRIVE.on); }, get movePrecise() { return !!CARRY.precise; }, set movePrecise(v) { CARRY.precise = !!v; },   // 1.15.181 : pave de deplacement
-    moveStep(f, s, u) { return moveStep(f, s, u, CARRY.precise ? 0.01 : 0.1); }, moveTurn(sg) { return moveYaw(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, moveFlip() { return moveFlip(); }, moveTilt(sg) { return moveFlip(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, get camPos() { return camera.position.toArray(); },   // 1.15.182 : basculer autour de l'axe droite de la camera
+    moveStep(f, s, u) { return moveStep(f, s, u, CARRY.precise ? 0.01 : 0.1); }, moveTurn(sg) { return moveYaw(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, moveFlip() { return moveFlip(); }, moveTilt(sg) { return moveFlip(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, moveRoll(sg) { return moveFlip(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12), true); }, /* 1.15.183 : roulis */ get camPos() { return camera.position.toArray(); },   // 1.15.182 : basculer autour de l'axe droite de la camera
     movePivot() { return moveYaw(Math.PI / 2); }, moveBy,
     padKey(code, on) { if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'PageUp', 'PageDown'].includes(code)) return false; if (!walking) { W.keys.delete(code); return false; } if (on) W.keys.add(code); else W.keys.delete(code); return true; },
     padJump() { if (!walking || W.fly || W.view === 'free') return false; W.jumpReq = true; return true; },

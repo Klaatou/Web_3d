@@ -198,6 +198,7 @@ async def scenario(br, url, errs, titre, fusion):
 
 
 CEN = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]; })"
+ROLL = "(() => { const o = window.__v.scene.getObjectByName('poteau'); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.asin(Math.max(-1, Math.min(1, e[4]))) * 180 / Math.PI; })()"   # 1.15.183 : roulis : axe y de l'objet vers +x (droite) positif
 TILT = "(() => { const o = window.__v.scene.getObjectByName('poteau'); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.asin(Math.max(-1, Math.min(1, e[6]))) * 180 / Math.PI; })()"   # 1.15.182 : bascule : axe y de l'objet vers +z (arriere) positif
 YAW = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.atan2(e[8], e[0]) * 180 / Math.PI; })"
 
@@ -295,6 +296,14 @@ async def precis(br, url, errs, titre):
     rapport(abs(await pg.evaluate(TILT) + 1) < 0.3, T("Precis : basculer vers l'arriere = 1 degre"), await pg.evaluate(TILT))
     await clic_pave(pg, "tiltb")
     rapport(abs(await pg.evaluate(TILT)) < 0.3, T("Precis : retour droit"), await pg.evaluate(TILT))
+    # 1.15.183 : roulis (axe avant de la camera) : a droite le haut part vers +x ; 1 degre en precis, 15 hors precis
+    for _ in range(2):
+        await clic_pave(pg, "rollr")
+    r = await pg.evaluate(ROLL)
+    rapport(abs(r - 2) < 0.3 and abs(await pg.evaluate(TILT)) < 0.3, T("Precis : 2 clics sur roulis droite = 2 degres, le haut part a droite, pas de tangage"), (r, await pg.evaluate(TILT)))
+    for _ in range(2):
+        await clic_pave(pg, "rolll")
+    rapport(abs(await pg.evaluate(ROLL)) < 0.3, T("Precis : roulis gauche, retour droit"), await pg.evaluate(ROLL))
     await clic_pave(pg, "precis")
     rapport(await pg.evaluate("window.__v.movePrecise") is False, T("bouton Precis : eteint"))
     await clic_pave(pg, "turnr")
@@ -304,6 +313,12 @@ async def precis(br, url, errs, titre):
     rapport(abs(await pg.evaluate(TILT) - 15) < 0.5, T("basculer vers l'arriere = 15 degres"), await pg.evaluate(TILT))
     await clic_pave(pg, "tiltf")
     rapport(abs(await pg.evaluate(TILT)) < 0.5, T("basculer vers l'avant : retour droit"), await pg.evaluate(TILT))
+    c_r = await pg.evaluate(f"{CEN}('poteau')")
+    await clic_pave(pg, "rolll")
+    c_r2 = await pg.evaluate(f"{CEN}('poteau')")
+    rapport(abs(await pg.evaluate(ROLL) + 15) < 0.5 and max(abs(c_r2[k] - c_r[k]) for k in range(3)) < 0.01, T("roulis gauche = 15 degres, centre en place"), (await pg.evaluate(ROLL), c_r, c_r2))
+    await clic_pave(pg, "rollr")
+    rapport(abs(await pg.evaluate(ROLL)) < 0.5, T("roulis droite : retour droit"), await pg.evaluate(ROLL))
     # Ctrl seul (Precis eteint) : 1 cm par appui, 1 degre par cran
     c3 = await pg.evaluate(f"{CEN}('poteau')")
     for _ in range(2):

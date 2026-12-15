@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 15/12/2026: 1.15.183 - pad: roll (15° or 1° in precise mode), the third rotation axis
+- Request from Klaatou: a rotation axis was missing. The pad had yaw (turn, Pivot) and pitch (Tilt, Flip); roll was missing.
+- `src/core.js`: `moveFlip(angle, fwd)` turns around the camera's forward axis when `fwd` is true (roll), around the right axis otherwise (pitch), centre in place; `moveRoll`: 15 degrees or 1 in precise mode.
+- `src/template.html`: ↶ (roll left) and ↷ (roll right) buttons on the Pivot line; labels 15° or 1° depending on Precise.
+- Texts (fr, en, it, de, es): `page.move.tiltf` and `page.move.tiltb` name the pitch; new `page.move.rolll`, `page.move.rollr`.
+- `tests/prendre_objet.py`: roll in precise mode (1 degree, no pitch) and normal mode (15 degrees, centre in place).
+
 ### 15/12/2026: 1.15.182 - pad: tilt (15° or 1° in precise mode); the mouse wheel stays with the camera; free camera: Alt + drag around the object
 - Request from Klaatou (after 1.15.181): in free camera one cannot orbit the object, the mouse wheel turning the object; rotation on the other axis is missing, Flip having no precise mode.
 - `src/core.js`: the mouse wheel no longer turns the held object (1.15.17 branch removed): it sets the camera as without an object. Alt + drag in free camera orbits the centre of the object in free move (`CARRY.cyOff`, height of the centre above the pivot, noted on taking and on each new base), around the avatar otherwise. `moveTilt`: tilt around the camera's right axis, 15 degrees or 1 in precise mode, centre in place (same computation as Flip). `camPos`: camera position (tests).
