@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 15/12/2026: 1.15.191 - documents: file names identical in French and English
+- `verif_trad.py` on the manual and on the procedures failed after 1.15.190 ("inline code translated"): the example file names of § 7.73 and § 14 were translated (object name, room name). They are now `OBJET.glb` and `SALON-modifie.glb` in both languages, like `NOM` elsewhere.
+- No code change. The 4 errors of the CHANGELOG pair were already there before 1.15.190.
+
 ### 15/12/2026: 1.15.190 - documents of batches 1.15.116 to 1.15.189
 - The documents were late since 1.15.115. Written from the code and the tests of 15/12/2026, in French and in English.
 - `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`: § 3.4 (empty meshes, parts at an absurd position), § 7.70 rewritten (free movement with U, move pad, wheel and Alt + drag, flight only when driving), new § 7.72 (creator, Delete / Restore, ghost, Element, Import GLB) and § 7.73 (Export object, tile and region: the corrected original file, ghost kept, replacing the file), appendix 13.

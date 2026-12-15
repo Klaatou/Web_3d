@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 15/12/2026 : 1.15.191 - documents : noms de fichiers identiques en français et en anglais
+- `verif_trad.py` sur le manuel et sur les procédures échouait après 1.15.190 (« code en ligne traduit ») : les noms de fichiers d'exemple du § 7.73 et du § 14 étaient traduits (nom de l'objet, nom du salon). Ils sont maintenant `OBJET.glb` et `SALON-modifie.glb` dans les deux langues, comme `NOM` ailleurs.
+- Aucun changement de code. Les 4 erreurs du couple CHANGELOG existaient déjà avant la 1.15.190.
+
 ### 15/12/2026 : 1.15.190 - documents des lots 1.15.116 à 1.15.189
 - Les documents avaient du retard depuis la 1.15.115. Écrits d'après le code et les tests du 15/12/2026, en français et en anglais.
 - `docs/fr/MANUEL.md`, `docs/en/MANUAL.md` : § 3.4 (meshes vides, parties à une position aberrante), § 7.70 réécrit (déplacement libre avec U, pavé, molette et Alt + glisser, vol seulement en conduite), nouveaux § 7.72 (créateur, Effacer / Restaurer, fantôme, Élément, Importer GLB) et § 7.73 (Exporter objet, tuile et région : le fichier d'origine corrigé, fantôme conservé, remplacement du fichier), annexe 13.

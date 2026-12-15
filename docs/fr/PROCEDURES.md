@@ -404,7 +404,7 @@ Pour annuler : supprimer la clé `HKEY_CURRENT_USER\Software\Classes\hop` dans `
 1. **Être reconnu créateur.** Ouvrir la page avec la clé du salon retenue dans le navigateur, ou mettre `"Creator": true` dans `NOM.config.json` (un point rouge clignote en haut à gauche ; le retirer en production).
 2. **Entrer en promenade** (**F** ou **P**), puis faire les changements : clic sur un objet, puis **Prendre**, **Effacer (visite)**, **Rendre fantôme**, ou **Importer GLB** (50 Mo au plus) et le pavé de déplacement.
 3. **Région en tuiles** : se tenir sur la tuile modifiée (la ligne d'état, à la fin de la barre de boutons, la nomme et dit « modifiee, non enregistree »), cliquer **Exporter tuile**. Le fichier `T_x_y-modifie.glb` est téléchargé. Recommencer pour chaque tuile modifiée de la liste « Ailleurs non enregistrées ».
-4. **Région en un seul GLB** : cliquer **Exporter région** (il n'apparaît qu'après une première modification). Le fichier `nom-du-salon-modifie.glb` est téléchargé.
+4. **Région en un seul GLB** : cliquer **Exporter région** (il n'apparaît qu'après une première modification). Le fichier `SALON-modifie.glb` est téléchargé.
 5. Pendant l'export, le bouton affiche « Export en cours... » : attendre qu'il redevienne normal.
 6. **Remplacer** : donner au fichier le nom d'origine (`T_x_y.glb` dans `NOM.tiles`, ou `NOM.glb`) et le copier dans le dossier du site ; pour une page autonome, refabriquer la page avec `glb2html.py` à partir du fichier exporté. Garder l'ancien fichier à côté jusqu'à vérification.
 7. **Vérifier** : recharger la page. Les objets effacés ont disparu, les objets déplacés et importés sont à leur place, les objets fantômes se traversent.

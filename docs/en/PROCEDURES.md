@@ -404,7 +404,7 @@ To do when you have moved, deleted, made ghost or imported objects in the page a
 1. **Be recognised as creator.** Open the page with the room key remembered in the browser, or put `"Creator": true` in `NOM.config.json` (a red dot blinks at the top left; remove it in production).
 2. **Enter walk mode** (**F** or **P**), then make the changes: click an object, then **Pick up**, **Delete (visit)**, **Make ghost**, or **Import GLB** (50 MB at most) and the move pad.
 3. **Tiled region**: stand on the modified tile (the status line, at the end of the button bar, names it and says "modifiee, non enregistree"; it is in French whatever the language), click **Export tile**. The file `T_x_y-modifie.glb` is downloaded. Repeat for each modified tile in the "Ailleurs non enregistrees" list.
-4. **Single-GLB region**: click **Export region** (it appears only after a first change). The file `room-name-modifie.glb` is downloaded.
+4. **Single-GLB region**: click **Export region** (it appears only after a first change). The file `SALON-modifie.glb` is downloaded.
 5. During the export, the button shows "Export in progress...": wait until it is back to normal.
 6. **Replace**: give the file its original name (`T_x_y.glb` in `NOM.tiles`, or `NOM.glb`) and copy it into the site folder; for a standalone page, build the page again with `glb2html.py` from the exported file. Keep the old file beside it until checked.
 7. **Check**: reload the page. Deleted objects are gone, moved and imported objects are in place, ghost objects can be walked through.
