@@ -571,6 +571,25 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 11/12/2026 |            | 1.15.113 | Lot 1.15.113 : région en tuiles : prendre, poser et conduire un objet (U, J et menu du clic), objets répartis compris |
 | 11/12/2026 |            | 1.15.114 | Lot 1.15.114 : objet porté (U) stable à la troisième personne |
 | 11/12/2026 |            | 1.15.115 | Lot 1.15.115 : documents des lots 1.15.111 à 1.15.114 (manuel § 7.70 et annexe, procédures § 10, `INDEX.md`, vue d'ensemble) |
+| 11/12/2026 |            | 1.15.116 | Lot 1.15.116 : `oar2glb.py` retire les meshes vides de convoar (GLB refusé par la page et par Blender) |
+| 11/12/2026 |            | 1.15.117 | Lot 1.15.117 : `oar2glb.py` retire une partie d'objet à une position aberrante (région invisible dans la page) |
+| 11/12/2026 |            | 1.15.118 | Lot 1.15.118 : tests `prendre_objet` et `conduire_objet`, tangage mesuré touche encore enfoncée |
+| 12/12/2026 |            | 1.15.119 | Lots 1.15.119 à 1.15.125 : bouton Exporter de la bulle du clic (objet seul) : sans `GLTFExporter.js`, orientation, textures PNG, `alphaMode`, meshes invisibles sautés, sommets partagés, boîte recentrée |
+| 13/12/2026 |            | 1.15.126 | Lots 1.15.126 à 1.15.129 : déplacement précis d'un objet pris (pas de 1 cm, **Ctrl**), effacement de visite, mode **Élément** |
+| 13/12/2026 |            | 1.15.130 | Lots 1.15.130 à 1.15.138 : Exporter région avec les modifications, `Creator` dans `NOM.config.json` (point rouge), indicateur de tuile modifiée et Exporter tuile, export sans doublons ni textures perdues (multi-matériaux, `emissiveMap`) |
+| 14/12/2026 |            | 1.15.139 | Lots 1.15.139 à 1.15.163 : Importer GLB (un objet unique, pivot, orientation), Retourner / Basculer ; plusieurs essais ont été défaits (1.15.157) |
+| 14/12/2026 |            | 1.15.164 | Lots 1.15.164 à 1.15.178 : essais de pavé et de menu (plusieurs ratés, annulés par 1.15.166 et 1.15.171), menu Effacer puis Restaurer (1.15.172 et 1.15.173) |
+| 15/12/2026 |            | 1.15.179 | Lots 1.15.179 et 1.15.180 : `carryName` rétablie (plus de « carryName is not defined »), Ctrl+C copie de nouveau l'aide |
+| 15/12/2026 |            | 1.15.181 | Lot 1.15.181 : **U** = déplacement libre par pavé, **Ctrl** : 1 cm et 1°, pavé ouvert à l'import |
+| 15/12/2026 |            | 1.15.182 | Lot 1.15.182 : pavé basculer ; la molette reste à la caméra ; caméra libre : **Alt** + glisser autour de l'objet |
+| 15/12/2026 |            | 1.15.183 | Lot 1.15.183 : pavé roulis (15° ou 1°), le troisième axe |
+| 15/12/2026 |            | 1.15.184 | Lot 1.15.184 : Rendre fantôme / Rendre solide ; en tuiles, un GLB importé n'est plus perdu avec sa tuile |
+| 15/12/2026 |            | 1.15.185 | Lot 1.15.185 : Exporter (objet seul) garde orientation et échelle, centré, normales de longueur 1 |
+| 15/12/2026 |            | 1.15.186 | Lot 1.15.186 : en tuiles, un GLB importé est solide là où on le pose |
+| 15/12/2026 |            | 1.15.187 | Lot 1.15.187 : Exporter tuile remarche (clone circulaire de `importedRoot`) ; Exporter tout masqué en tuiles |
+| 15/12/2026 |            | 1.15.188 | Lot 1.15.188 : Exporter tuile corrige le GLB d'origine (21,4 Mo au lieu de 36 Mo, hiérarchie et images gardées) |
+| 15/12/2026 |            | 1.15.189 | Lot 1.15.189 : Exporter région corrige le GLB d'origine (12 Mo au lieu de 31,7 Mo), état fantôme conservé à l'export, bouton « Exporter région » affiché après une modification, « Export en cours... » |
+| 15/12/2026 |            | 1.15.190 | Lot 1.15.190 : documents des lots 1.15.116 à 1.15.189 (manuel § 3.4, § 7.70, § 7.72, § 7.73 et annexe, procédures § 10 et § 14, `INDEX.md`, vue d'ensemble, `REFERENCE_JSON.md`) |
 
 ## Commandes utiles
 

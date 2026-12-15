@@ -176,10 +176,12 @@ For any bug report, paste the text of the status and help panels, and the consol
 | Trigger a nearby zone | click on it, or **E** ("walk into it" portal: when entering its radius) |
 | Fly | **Home**, the fly button, or **Page Up** held more than 0.4 s; go up: **Page Up** or **Space** held; go down: **Page Down** or **C**; jump: **Space** or a short press on **Page Up** |
 | Choose an object to take or drive | click on it: bubble with **Pick up** and **Drive** (within 6 m) or **Go closer** |
-| Take / carry an object | **U** (drop: **U** again); the wheel turns it 15 degrees per notch |
+| Take / move an object | **U**; arrows or the pad to move it, pad buttons to turn and tilt it, **Ctrl**: 1 cm and 1°; **U** again puts it down (for this visit only) |
+| Turn the camera around a taken object | free camera (**V**), then **Alt** + drag (the wheel adjusts the camera, not the object) |
+| Delete, make ghost, restore | buttons of the click bubble: **Delete (visit)**, **Restore** (click where the deleted object was), **Make ghost** / **Make solid** |
 | Drive an object | **J** (stop: **J** again); **W / S** or arrows to move, **A / D** or arrows to turn |
 | Turn a driven object | **Y**, 90 degrees to the left per press (at the wheel only) |
-| Fly a carried / driven object | held **Page Up** to climb, held **Page Down** to descend and land; the object pitches in the direction of travel |
+| Fly a driven object | held **Page Up** to climb, held **Page Down** to descend and land; the object pitches in the direction of travel |
 | Show the portal markers | **T** (removed from the build with `--no-zone-cone`) |
 | AZERTY or QWERTY keyboard | "Keyboard layout" setting of the page (Auto by default): the physical keys do not change, the help shows the letters of your layout |
 | Page language | "Language / Langue" setting (Auto, français, English), or `#lang=en` in the address |
@@ -391,3 +393,20 @@ Windows Registry Editor Version 5.00
 4. Try it: in the browser, click a `hop://` panel; confirm in the browser.
 
 To undo: delete the key `HKEY_CURRENT_USER\Software\Classes\hop` in `regedit`. Linux and macOS: not covered here.
+
+
+---
+
+## 14. Changing a region from the page, then replacing the GLB (creator)
+
+To do when you have moved, deleted, made ghost or imported objects in the page and want to **keep** these changes. None of it is saved by itself: the changes last for the visit (`MANUAL.md` § 7.72).
+
+1. **Be recognised as creator.** Open the page with the room key remembered in the browser, or put `"Creator": true` in `NOM.config.json` (a red dot blinks at the top left; remove it in production).
+2. **Enter walk mode** (**F** or **P**), then make the changes: click an object, then **Pick up**, **Delete (visit)**, **Make ghost**, or **Import GLB** (50 MB at most) and the move pad.
+3. **Tiled region**: stand on the modified tile (the status line, at the end of the button bar, names it and says "modifiee, non enregistree"; it is in French whatever the language), click **Export tile**. The file `T_x_y-modifie.glb` is downloaded. Repeat for each modified tile in the "Ailleurs non enregistrees" list.
+4. **Single-GLB region**: click **Export region** (it appears only after a first change). The file `room-name-modifie.glb` is downloaded.
+5. During the export, the button shows "Export in progress...": wait until it is back to normal.
+6. **Replace**: give the file its original name (`T_x_y.glb` in `NOM.tiles`, or `NOM.glb`) and copy it into the site folder; for a standalone page, build the page again with `glb2html.py` from the exported file. Keep the old file beside it until checked.
+7. **Check**: reload the page. Deleted objects are gone, moved and imported objects are in place, ghost objects can be walked through.
+
+The exported file has the size of the original (give or take the imported object): it is corrected, not rebuilt (`MANUAL.md` § 7.73). After **Delete**, the file does not shrink.

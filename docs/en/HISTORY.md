@@ -571,6 +571,25 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 11/12/2026 |            | 1.15.113 | Lot 1.15.113 : tiled region: take, drop and drive an object (U, J and click menu), spread objects included |
 | 11/12/2026 |            | 1.15.114 | Lot 1.15.114 : carried object (U) stable in third person |
 | 11/12/2026 |            | 1.15.115 | Lot 1.15.115 : documents of batches 1.15.111 to 1.15.114 (manual § 7.70 and appendix, procedures § 10, `INDEX.md`, overview) |
+| 11/12/2026 |            | 1.15.116 | Batch 1.15.116: `oar2glb.py` removes convoar's empty meshes (GLB refused by the page and by Blender) |
+| 11/12/2026 |            | 1.15.117 | Batch 1.15.117: `oar2glb.py` removes an object part at an absurd position (region invisible in the page) |
+| 11/12/2026 |            | 1.15.118 | Batch 1.15.118: tests `prendre_objet` and `conduire_objet`, pitch measured with the key still held |
+| 12/12/2026 |            | 1.15.119 | Batches 1.15.119 to 1.15.125: Export button of the click bubble (object alone): no `GLTFExporter.js`, orientation, PNG textures, `alphaMode`, invisible meshes skipped, shared vertices, box recentred |
+| 13/12/2026 |            | 1.15.126 | Batches 1.15.126 to 1.15.129: precise movement of a taken object (1 cm steps, **Ctrl**), visit-only delete, **Element** mode |
+| 13/12/2026 |            | 1.15.130 | Batches 1.15.130 to 1.15.138: Export region with the changes, `Creator` in `NOM.config.json` (red dot), modified-tile indicator and Export tile, export without duplicates or lost textures (multi-material, `emissiveMap`) |
+| 14/12/2026 |            | 1.15.139 | Batches 1.15.139 to 1.15.163: Import GLB (a single object, pivot, orientation), Flip / Pitch; several attempts were undone (1.15.157) |
+| 14/12/2026 |            | 1.15.164 | Batches 1.15.164 to 1.15.178: attempts at a pad and a menu (several failed, undone by 1.15.166 and 1.15.171), Delete then Restore menu (1.15.172 and 1.15.173) |
+| 15/12/2026 |            | 1.15.179 | Batches 1.15.179 and 1.15.180: `carryName` restored (no more "carryName is not defined"), Ctrl+C copies the help again |
+| 15/12/2026 |            | 1.15.181 | Batch 1.15.181: **U** = free movement with a pad, **Ctrl**: 1 cm and 1°, pad opened at import |
+| 15/12/2026 |            | 1.15.182 | Batch 1.15.182: pitch on the pad; the wheel stays with the camera; free camera: **Alt** + drag around the object |
+| 15/12/2026 |            | 1.15.183 | Batch 1.15.183: roll on the pad (15° or 1°), the third axis |
+| 15/12/2026 |            | 1.15.184 | Batch 1.15.184: Make ghost / Make solid; in tiles, an imported GLB is no longer lost with its tile |
+| 15/12/2026 |            | 1.15.185 | Batch 1.15.185: Export (object alone) keeps orientation and scale, centred, normals of length 1 |
+| 15/12/2026 |            | 1.15.186 | Batch 1.15.186: in tiles, an imported GLB is solid where it is put |
+| 15/12/2026 |            | 1.15.187 | Batch 1.15.187: Export tile works again (circular clone of `importedRoot`); Export all hidden in tiles |
+| 15/12/2026 |            | 1.15.188 | Batch 1.15.188: Export tile corrects the original GLB (21.4 MB instead of 36 MB, hierarchy and images kept) |
+| 15/12/2026 |            | 1.15.189 | Batch 1.15.189: Export region corrects the original GLB (12 MB instead of 31.7 MB), ghost state kept in the export, "Export region" button shown after a change, "Export in progress..." |
+| 15/12/2026 |            | 1.15.190 | Batch 1.15.190: documents of batches 1.15.116 to 1.15.189 (manual § 3.4, § 7.70, § 7.72, § 7.73 and appendix, procedures § 10 and § 14, `INDEX.md`, overview, `REFERENCE_JSON.md`) |
 
 ## Useful commands
 

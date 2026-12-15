@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 15/12/2026: 1.15.190 - documents of batches 1.15.116 to 1.15.189
+- The documents were late since 1.15.115. Written from the code and the tests of 15/12/2026, in French and in English.
+- `docs/fr/MANUEL.md`, `docs/en/MANUAL.md`: § 3.4 (empty meshes, parts at an absurd position), § 7.70 rewritten (free movement with U, move pad, wheel and Alt + drag, flight only when driving), new § 7.72 (creator, Delete / Restore, ghost, Element, Import GLB) and § 7.73 (Export object, tile and region: the corrected original file, ghost kept, replacing the file), appendix 13.
+- `docs/fr/PROCEDURES.md`, `docs/en/PROCEDURES.md`: § 10 (keys) and new § 14 (change a region from the page, then replace the GLB).
+- `docs/fr/INDEX.md`, `docs/en/INDEX.md`, `docs/fr/VUE_ENSEMBLE.md`, `docs/en/OVERVIEW.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`: rows and sections for 1.15.116 to 1.15.190.
+- `docs/fr/REFERENCE_JSON.md`, `docs/en/REFERENCE_JSON.md`: keys `Creator` and `noExport` of `NOM.config.json`, undocumented until now.
+- No code change. Noted while writing: the tile status line is in French whatever the language of the page (`src/template.html`, `refreshTileStatus`); to translate in a later batch.
+
 ### 15/12/2026: 1.15.189 - Export all edits the original GLB; ghost state kept in exports; button shown only after an edit
 - Report from Klaatou (single-GLB region `2Worlds_City.glb`): Export all gave 31.7 MB for an 11.5 MB original (flat rebuild, every texture re-encoded); the ghost state (collision only) was not written in any export; the button said "Export all (modified)" even when nothing was modified.
 - `src/core.js`: `pickExportFull` now edits the original GLB bytes (`monoPatchedGLB`, kept in `MONO.orig` for the creator): deleted nodes removed, moved nodes get their new transform in their original node, imported objects added under a wrapper node with `extras.ref`; names, hierarchy and untouched textures stay as they were. Shared helpers `glbAddImported` and `glbFinish` with the tile export.

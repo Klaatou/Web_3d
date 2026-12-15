@@ -39,7 +39,10 @@ This page says **which document to read for what**. The French documents carry t
 | set the tab title, rename a tiled region | `SIMPLE_PROCEDURES.md` § 2 and § 3 |
 | publish, update the online demo | `GUIDE.md` § 4; `SIMPLE_PROCEDURES.md` § 7 |
 | know what the visitor can do (keys, flight, chat) | `MANUAL.md` § 7; `PROCEDURES.md` § 10 |
-| take / drive an object (click on the object, U, J, wheel, Y, flight, tiles) | `MANUAL.md` § 7.70; `PROCEDURES.md` § 10 |
+| take / drive an object (click on the object, U, J, move pad, Y, flight, tiles) | `MANUAL.md` § 7.70; `PROCEDURES.md` § 10 |
+| delete, make ghost, restore an object; import a GLB (creator) | `MANUAL.md` § 7.72; `PROCEDURES.md` § 14 |
+| export an object, a tile or the corrected region, and replace the GLB | `MANUAL.md` § 7.73; `PROCEDURES.md` § 14 |
+| be recognised as creator (`Creator`, room key), remove the Export button (`noExport`) | `MANUAL.md` § 7.72; `REFERENCE_JSON.md` § 11.3 |
 | see a moved object, already taken | `MANUAL.md` § 10.31 |
 | link several regions with a world map | `MANUAL.md` § 9; `PROCEDURES.md` § 7; `SIMPLE_PROCEDURES.md` § 4 |
 | understand why the map shows no nicknames | `MANUAL.md` § 9.22; `PROCEDURES.md` § 7; `SIMPLE_PROCEDURES.md` § 4 |

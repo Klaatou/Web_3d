@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 15/12/2026 : 1.15.190 - documents des lots 1.15.116 à 1.15.189
+- Les documents avaient du retard depuis la 1.15.115. Écrits d'après le code et les tests du 15/12/2026, en français et en anglais.
+- `docs/fr/MANUEL.md`, `docs/en/MANUAL.md` : § 3.4 (meshes vides, parties à une position aberrante), § 7.70 réécrit (déplacement libre avec U, pavé, molette et Alt + glisser, vol seulement en conduite), nouveaux § 7.72 (créateur, Effacer / Restaurer, fantôme, Élément, Importer GLB) et § 7.73 (Exporter objet, tuile et région : le fichier d'origine corrigé, fantôme conservé, remplacement du fichier), annexe 13.
+- `docs/fr/PROCEDURES.md`, `docs/en/PROCEDURES.md` : § 10 (touches) et nouveau § 14 (modifier une région depuis la page, puis remplacer le GLB).
+- `docs/fr/INDEX.md`, `docs/en/INDEX.md`, `docs/fr/VUE_ENSEMBLE.md`, `docs/en/OVERVIEW.md`, `docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md` : lignes et sections pour 1.15.116 à 1.15.190.
+- `docs/fr/REFERENCE_JSON.md`, `docs/en/REFERENCE_JSON.md` : clés `Creator` et `noExport` de `NOM.config.json`, jusqu'ici non documentées.
+- Aucun changement de code. Relevé en écrivant : la ligne d'état des tuiles est en français quelle que soit la langue de la page (`src/template.html`, `refreshTileStatus`) ; à traduire dans un lot suivant.
+
 ### 15/12/2026 : 1.15.189 - Exporter tout corrige le GLB d'origine ; l'état fantôme est conservé à l'export ; bouton affiché seulement après une modification
 - Constat de Klaatou (région en GLB unique `2Worlds_City.glb`) : Exporter tout donnait 31,7 Mo pour un original de 11,5 Mo (reconstruction à plat, toutes les textures réencodées) ; l'état fantôme (collision seule) n'était écrit dans aucun export ; le bouton disait « Exporter tout (modifié) » même sans modification.
 - `src/core.js` : `pickExportFull` corrige les octets du GLB d'origine (`monoPatchedGLB`, gardé dans `MONO.orig` pour le créateur) : nœuds effacés retirés, nœuds déplacés avec leur nouvelle transformation dans leur nœud d'origine, objets importés ajoutés sous un nœud englobant avec `extras.ref` ; noms, hiérarchie et textures non touchées restent identiques. Aides communes `glbAddImported` et `glbFinish` avec l'export de tuile.
