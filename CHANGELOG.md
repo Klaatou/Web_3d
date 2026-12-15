@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 15/12/2026: 1.15.179 - `carryName` restored: no more "carryName is not defined" (Taken, Dropped, Delete, J, Flip)
+- Finding (`menu_objet` tests run on `main` 1.15.178): `ReferenceError: carryName is not defined` as soon as an object is taken; `eslint` (`no-undef`) finds 6 calls without a definition: `deleteNode` (Delete), `carryDisplayName`, J mount, Flip, getting off (`driveStop`), and the page's `carrying` getter.
+- Cause: the only definition, `const carryName = n => (n.userData && n.userData.name) || n.name || '?';` (1.15.16), disappeared in commit 1.15.172 (`f87544b`), along with the rewrite of the `carryNodeOf` line just above. 1.15.173 removed another line, a local `const carryName = …` from 1.15.151 (a string, not a function), believing it shadowed a function that no longer existed. Consequences reported by Klaatou since then: no Taken / Dropped message, Delete hides the object then crashes before returning the state (no Restore button), J crashes when mounting.
+- `src/core.js`: line restored as is, just after `carryNodeOf`. The other names reported by `eslint` (`C`, `isCreator`, `isCreatorDev`, `n`, `restoreDeleted`…) are all guarded by `typeof`: dead code, no crash, left as is in this batch.
+- `src/core.js`: three comments from 1.15.119, 1.15.125 and 1.15.134 wrote the name of the test region without its accent; `modulaire` test red ("no region name written in the shell", same cause as in 1.15.111); accent restored.
+- Not done in this batch: `tests/menu_objet.py` still expects the old bubble (without Delete, Element, Flip, Pivot, Export); to update in the next batch.
+
 ### 14/12/2026: 1.15.178 - attempted restore/placement fix (FAILED)
 - The patch attempted to retain the selected root on deletion and correct Creator placement coordinates.
 - Klaatou reported unchanged behaviour: restore remains unreliable and the imported object still cannot be placed low.

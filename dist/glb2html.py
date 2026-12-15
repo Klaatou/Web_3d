@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.178 (14/12/2026)"
-SHELL_VERSION = "1.15.178 (14/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.179 (15/12/2026)"
+SHELL_VERSION = "1.15.179 (15/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.145 (13/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -6735,6 +6735,7 @@ function createViewer(container, cfg0, loader) {
   // En tuiles (1.15.113) : l'objet sort de sa tuile vers TL.moved (tilesAdopt). Les meshes ont matrixAutoUpdate = false : on recompose la matrice du seul noeud, puis le monde de son sous-arbre.
   const CARRY_REACH = 6, CARRY_MAX = 100, carryRay = new THREE.Raycaster(), carryV = new THREE.Vector2(0, 0), carryBox = new THREE.Box3(), carryP = new THREE.Vector3(), carryC = new THREE.Vector3(), carrySz = new THREE.Vector3(), carryW = new THREE.Vector3();
   const carryNodeOf = o => { if (o && o.userData && o.userData.importedRoot) return o.userData.importedRoot; for (let q = o; q; q = q.parent) if (q.userData && q.userData.imported) return q; let n = null; for (let q = o; q && !(q.userData && q.userData.wrapper); q = q.parent) n = q; return n; }; // 1.15.144 : importe = groupe entier // 1.15.160
+  const carryName = n => (n.userData && n.userData.name) || n.name || '?';   // 1.15.179 : retablie (ligne de 1.15.16, perdue en 1.15.172 avec la reecriture de carryNodeOf : ReferenceError a chaque appel)
   let FINE = false; // 1.15.144 : restaure, 1.15.142 l'avait mange
   function carryNodeFine(o) { if (isImportedNode(o)) return importedTop(o); /* 1.15.159 importe = 1 objet DANS la fonction */ const top = carryNodeOf(o); if (!top || !FINE || TL.on) return top; if (o && o.isMesh) { if (!o.parent || o.parent === top) return top; return o.parent; } if (o && o !== top) return o; return top; } // 1.15.144 : restaure
   const carryUp = new THREE.Vector3(0, 1, 0), carryQ = new THREE.Quaternion(), carryQp = new THREE.Quaternion();
@@ -6959,7 +6960,7 @@ function createViewer(container, cfg0, loader) {
   }
   // 1.15.120 : ecrivain GLB minimal integre, sans GLTFExporter.js (pas de fichier a copier)
   // 1.15.133 : writeGLB dedup - ne bake plus la matrice monde dans les sommets, exporte les noeuds avec TRS, partage geometrie / materiau / image par contenu. 24721 materiaux -> 78.
-  // 1.15.134 : writeGLB multi-mat - un mesh a plusieurs materiaux sort avec chaque groupe / sa texture, pas seulement le premier. Sinon prim boite 6 faces -> tout noir, lionne perdue.
+  // 1.15.134 : writeGLB multi-mat - un mesh a plusieurs materiaux sort avec chaque groupe / sa texture, pas seulement le premier. Sinon prim boîte 6 faces -> tout noir, lionne perdue.
   async function writeGLB(root, ox, oy, oz) {
     const items = [];
     root.updateMatrixWorld(true);
@@ -7095,7 +7096,7 @@ function createViewer(container, cfg0, loader) {
     let p = bOff + 8; for (const part of binParts) { out.set(part, p); p += part.byteLength; }
     return out.buffer;
   }
-  // 1.15.125 : boite sur les sommets utilises seulement (sommets partages, convoar)
+  // 1.15.125 : boîte sur les sommets utilises seulement (sommets partages, convoar)
   function usedBox(root) {
     const box = new THREE.Box3();
     const v = new THREE.Vector3();
@@ -7122,7 +7123,7 @@ function createViewer(container, cfg0, loader) {
     });
     return box;
   }
-  // 1.15.119 : export GLB de l'objet clique (option B : boite centree, bas a y=0)
+  // 1.15.119 : export GLB de l'objet clique (option B : boîte centree, bas a y=0)
   async function pickExport() {
     const n = PICK.node;
     if (!walking || zoneEditor || !model || !n) return null;

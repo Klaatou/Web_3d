@@ -6,159 +6,197 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
-### 14/12/2026 : 1.15.178 - tentative de correction restauration/placement (ÉCHEC)
+### 15/12/2026 : 1.15.179 - `carryName` rétablie : plus de « carryName is not defined » (Pris, Posé, Effacer, J, Retourner)
+- Constat (tests `menu_objet` lancés sur `main` 1.15.178) : `ReferenceError: carryName is not defined` dès qu'un objet est pris ; `eslint` (`no-undef`) trouve 6 appels sans définition : `deleteNode` (Effacer), `carryDisplayName`, montage J, Retourner, descente (`driveStop`), et le getter `carrying` de la page.
+- Cause : la seule définition, `const carryName = n => (n.userData && n.userData.name) || n.name || '?';` (1.15.16), a disparu dans le commit 1.15.172 (`f87544b`), avec la réécriture de la ligne `carryNodeOf` juste au-dessus. 1.15.173 a retiré une autre ligne, `const carryName = …` locale de 1.15.151 (une chaîne, pas une fonction), en croyant qu'elle masquait une fonction qui n'existait plus. Conséquences constatées par Klaatou depuis : pas de message Pris / Posé, Effacer cache l'objet puis plante avant de renvoyer l'état (pas de bouton Restaurer), J plante au montage.
+- `src/core.js` : ligne rétablie telle quelle, juste après `carryNodeOf`. Les autres noms que signale `eslint` (`C`, `isCreator`, `isCreatorDev`, `n`, `restoreDeleted`…) sont tous gardés par `typeof` : code mort, sans plantage, laissé tel quel dans ce lot.
+- `src/core.js` : trois commentaires de 1.15.119, 1.15.125 et 1.15.134 écrivaient sans accent le nom de la région d'essai ; test `modulaire` rouge (« aucun nom de région écrit dans la coquille », même cause qu'en 1.15.111) ; accent remis.
+- Non fait dans ce lot : `tests/menu_objet.py` attend encore l'ancienne bulle (sans Effacer, Élément, Retourner, Pivoter, Exporter) ; à mettre à jour dans le lot suivant.
+
+### 14/12/2026 : 1.15.178 - tentative de correction restauration/placement (ÉCHEC) (GPT)
+
 - Le patch a tenté de conserver la racine sélectionnée lors de l'effacement et de corriger les coordonnées de pose en mode Créateur.
 - Résultat rapporté par Klaatou : comportement identique ; restauration toujours non fiable et objet importé toujours bloqué lors de la pose basse.
 - Ces deux problèmes restent ouverts. Le prochain diagnostic doit repartir du diff réellement appliqué et du chemin d'exécution dans la page.
 
-### 14/12/2026 : 1.15.177 - tentative de repiquage des objets effacés (ÉCHEC)
+### 14/12/2026 : 1.15.177 - tentative de repiquage des objets effacés (ÉCHEC) (GPT)
+
 - Le patch a mémorisé les nœuds effacés et tenté de les repiquer à leur ancienne position.
 - Résultat rapporté : le comportement reste intermittent ; le menu U/J reste parfois affiché et le menu Restaurer n'apparaît pas de façon fiable.
 - Ne pas considérer la restauration comme corrigée.
 
-### 14/12/2026 : 1.15.176 - messages de prise/pose rétablis ; autres corrections non validées
+### 14/12/2026 : 1.15.176 - messages de prise/pose rétablis ; autres corrections non validées (GPT)
+
 - Klaatou confirme le retour des messages de prise et de pose après application du patch.
 - Les changements proposés pour l'effacement/restauration et la pose de l'import n'ont pas résolu les problèmes observés. Ne pas les présenter comme fonctionnels.
 - Les sources et le build issus de ce lot restent à vérifier dans le checkout local avant commit.
 
 ### 14/12/2026 : 1.15.174 - REVERT clic _hideOutside, menu de nouveau visible
+
 - Revert de l'ajout clic de 173 : on enlève les deux document.addEventListener('click', _hideOutside, ...) dans template.html, retour à pointerdown seul comme 172.
 - Cause : le listener clic de l'ancien show() restait en attente quand la bulle se cachait par timeout. Au clic suivant, le clic canvas rouvrait via doPick, puis le vieux clic document recachait aussitôt. Menu qui clignote puis plus de menu.
 - On garde 173 pour shadowing carryName et Effacé / Restauré.
 - git add corrigé : src/template.html VERSION dist/ VERSIONS.json, dist/ est bien commité avec ce lot. On s'arrête là.
 
-
 ### 14/12/2026 : 1.15.173 - Fix Pris shadowing carryName + menu clic ailleurs + Effacé / Restauré
+
 - src/core.js : on supprime la ligne 4586 const carryName = (PICK && PICK.node && PICK.node.name) ? ... : '' qui shadowait la fonction carryName. carryName(node) ligne 4606 plantait en TypeError, onCarry('take') jamais appelé, pas de message Pris, bulle restée ouverte après Prendre.
 - src/template.html onCarry 2074 : Efface devient Effacé, Restaure devient Restauré. La vraie ligne avant 173 disait Efface / Restaure, infinitif, pas Effacé / Restauré.
 - src/template.html _hideOutside 2364 : écoute aussi clic, pour fermer après réouverture par doPick.
 - Raté de ce lot : l'ajout clic tue le menu suivant, voir 174. dist/ non commité dans ce lot, git add trop étroit.
 
-
 ### 14/12/2026 : 1.15.172 - FIX menu sur vraies lignes : menu permanent + messages + Effacer -> Restaurer
+
 - Vrai code trouvé dans les dumps : le menu U/J n'est pas un #pickMenu séparé, c'est #nameTag .pickActs (template.html). show() en 2329-2364, onCarry en 2074, bt.onclick en 2346.
 - Correction 1 - onCarry 2074 : il ne connaissait pas delete / restore, donc toast('') = pas de message. Ajout delete : 'Effacé : ' + nom, restore : 'Restauré : ' + nom.
 - Correction 2 - bt.onclick 2346 : Effacer ne montrait Restaurer que si pickAct('delete') renvoyait un état. S'il renvoyait null, la bulle se fermait. Maintenant Effacer force l'état deleted, donc le bouton Restaurer apparaît à tous les coups.
 - Correction 3 - show 2363 : auto-masquage seulement sans boutons (if (!acts)). Avec boutons, ça restait ouvert jusqu'à un clic ailleurs qui n'arrivait jamais depuis 139-163. Maintenant auto-masquage après 7 s même avec boutons, plus pointerdown hors bulle qui ferme la bulle.
 - Test attendu : clic objet -> Prendre -> message Pris, Poser -> message Posé, Effacer -> bouton Restaurer, clic ailleurs -> bulle qui se ferme. Pas de pavé, pas de croix, pas de polling.
 
-
 ### 14/12/2026 : 1.15.171 - REVERT : on vire tous les pavés 164-170, retour au menu U/J d'origine
+
 - Constat de Klaatou : pavé flèches transparent, clics qui traversent vers le menu U/J dessous, menu impossible à fermer, toujours pas de messages prise / pose, Effacer toujours pareil.
 - Cause : pavé 170 z-index sous le menu, clics qui traversent, stopPropagation en capture qui bloque le pointerdown du document qui masquait le menu auto. Pavés 164-170 ont cassé le masquage auto, les messages onCarry, Effacer -> Restaurer.
 - Correction : on vire tous les pavés / toasts / polling / croix 164-170, on vire carryMoveBy 164-170, retour au menu U/J d'origine masquage auto + messages onCarry. Plus de pavé.
 - Limite : 139-163 ont aussi touché le menu, donc le revert 164-170 seul ne suffit pas. Menu permanent + messages manquants à réparer sur le vrai code du menu (voir 1.15.172).
 
-
 ### 14/12/2026 : 1.15.170 - Pavé séparé + croix X + restauration z-index (RATÉ)
+
 - Pavé flèches séparé du menu U/J, avec croix de fermeture, z-index restauré.
 - Constat de Klaatou : pavé transparent, clics qui traversent vers le menu U/J dessous, menu impossible à fermer, toujours pas de messages prise / pose, Effacer toujours pareil.
 - Cause : pavé z-index sous le menu, clics qui traversent, stopPropagation en capture qui bloque le pointerdown du document qui masquait le menu auto.
 - Ce lot fait partie de la série pavés 164-170 qui a cassé le masquage auto, les messages onCarry, Effacer -> Restaurer. Revert en 1.15.171.
 
-
 ### 14/12/2026 : 1.15.169 - REPAIR : pavé flèches DANS le menu U/J, pas en div séparé
+
 - Constat de Klaatou : le pavé flèches apparaît au clic mais n'a pas d'effet, s'efface dès qu'on clique sur un de ses boutons, le menu U/J reste toujours visible, Effacer a toujours le même comportement.
 - Cause : les pavés 164/165/167/168 étaient des div fixes séparés, hors du menu. Un clic sur un bouton du pavé déclenchait le pointerdown global qui efface la sélection avant le stopPropagation du clic, donc la sélection s'effaçait, le menu se cachait, le pavé se cachait. Le pavé et le menu se battaient.
 - Correction : on vire TOUS les pavés séparés 164/165/167/168 + toasts + polling, on insère le pavé DANS le menu lui-même (après Retourner), avec stopPropagation sur pointerdown + mousedown + clic. Il partage le afficher / cacher du menu, donc un clic sur une flèche déplace l'objet et le menu reste visible. J reste Conduire, pas Descendre.
 - Limite : Effacer -> Restaurer dépend toujours du vrai code du menu. Si Effacer ne bascule pas sur Restaurer après ça, coller le vrai dump du menu, correction sur le vrai code, plus de devinette.
 
 ### 14/12/2026 : 1.15.168 - pavé en bas à gauche, synchro sur vrai CARRY, J = Conduire, bypass Créateur robuste
+
 - Constat de Klaatou (capture) : oeuf 17 x 16 x 8,6 m, menu Prendre (U) / Conduire (J), pavé centré sur le menu, clics qui traversent, pavé qui dit Poser alors que l'objet n'est pas pris.
 - Correction : pavé en bas à gauche, clic stopPropagation, pavé synchro sur texte du menu Prendre -> Poser (pas sur touche U seule), J renommé Conduire, isCreator168() teste window.__CREATOR, C.creator, cfg.Creator, isCreator() fonction, isCreator booléen, isCreatorDev().
 - Résultat : le pavé s'effaçait toujours au clic (pointerdown avant clic), corrigé par 1.15.169.
 
 ### 14/12/2026 : 1.15.167 - SECOURS : Restaurer flottant + pavé flottant + Créateur passe à travers tout
+
 - Correction : deleteNode sauve window.__lastDeletedRef, bouton orange Restaurer flottant qui le scrute, pavé qui bascule sur touche U, carryTake limit = 1e9 pour Créateur, carryPlace pose directe pour Créateur.
 - Résultat : pavé qui ment (Poser alors que le menu dit encore Prendre), pavé superposé au menu, clics qui traversent. Remplacé par 1.15.168 / 1.15.169.
 
 ### 14/12/2026 : 1.15.166 - REPAIR : on vire pavé / polling 164/165, retour au menu U/J/Effacer/Restaurer qui marchait
+
 - Correction : on vire __CARRY_STATE165, on vire les divs pavés, restoreDeleted groupe + mesh, deleteNode sans importedTop.
 - Résultat : menu toujours visible, Effacer ne bascule toujours pas sur Restaurer. Cause racine : divs pavés séparés, corrigée par 1.15.169.
 
 ### 14/12/2026 : 1.15.165 - pavé + message via polling __CARRY_STATE165, fusion masquée en tuiles
+
 - Correction : carryTake/carryDrop posent window.__CARRY_STATE165, pavé qui le scrute toutes les 200 ms, fusion masquée en tuiles.
 - Bug du patch lui-même : fonctions en 1 ligne, insertion avant la fonction au lieu de dedans, corrigé en test, puis toujours raté parce que le polling ne connaît pas le vrai CARRY. Remplacé par 1.15.166 REPAIR.
 
 ### 14/12/2026 : 1.15.164 - pavé flèches via window.onCarry
+
 - Tentative : pavé via window.onCarry, messages via onCarry('take'/'drop').
 - Bug : dans template.html onCarry est un callback local passé à core.js, pas window.onCarry, et le template ne gère que delete / taken / tooBig, pas take / drop. Donc pas de pavé, pas de message. Remplacé par 1.15.165.
 
 ### 14/12/2026 : 1.15.163 - case fusion re-cliquable en tuiles (mauvais)
+
 - Constat : fusion devenue cochable en tuiles, question si elle a un effet en tuiles.
 - Tentative : rendue cochable, mais elle n'a aucun effet en tuiles. Annulée en 1.15.165/1.15.166 : masquée en tuiles.
 
 ### 14/12/2026 : 1.15.162 - Effacer / Restaurer objet importé entier, fusion masquée, enfoncement Créateur
+
 - Tentative : deleteNode utilise importedTop, restoreDeleted rallume groupe + meshes, carryPlace bypass sol Créateur.
 - Bug : importedTop changeait la ref, donc Restaurer ne retrouvait plus les objets normaux. Annulée en 1.15.166.
 
 ### 14/12/2026 : 1.15.161 - Basculer / Rouler / Redresser pour objets importés
+
 - Ajout : contrôles Basculer / Rouler / Redresser pour objets importés.
 
 ### 14/12/2026 : 1.15.160 - objet importé comme objet unique, clic sur couverture / ombre sélectionne tout
+
 - Correction : clic sur sous-élément sélectionne importedTop.
 
 ### 14/12/2026 : 1.15.159 - import GLB : vrai pivot + rotation sur autre axe
+
 - Correction : pivot au vrai centre, rotation sur autre axe.
 
 ### 14/12/2026 : 1.15.158 - import GLB : pavé flèches pour objet pris par U (première tentative)
+
 - Première tentative de pavé flèches, div séparé, n'a pas tenu.
 
 ### 14/12/2026 : 1.15.157 - REVERT vers 1.15.153, vitesse / qualité restaurées
+
 - Constat : après 1.15.154-1.15.156, chargement très lent, image dégradée / crénelée avec rendu lumière activé.
 - Correction : retour à 1.15.153, rendu lumière désactivé, chargement 2 s, bonne image. Ne pas changer config.json pour retina / antialias.
 
 ### 14/12/2026 : 1.15.156 / 1.15.155 / 1.15.154 - corrections import qui ont cassé chargement / clic / FINE / carryName
+
 - Tentatives qui ont cassé le chargement / clic, annulées par 1.15.157.
 
 ### 14/12/2026 : 1.15.153 - import GLB : corrections carryNodeFine / FINE / carryName
+
 - Correction : erreurs carryNodeFine, FINE, carryName.
 
 ### 14/12/2026 : 1.15.152 - 1.15.150 - import GLB : messages prise / pose, brouillons pavé flèches
+
 - Brouillons messages prise / pose et pavé flèches, n'ont pas tenu.
 
 ### 14/12/2026 : 1.15.149 - 1.15.145 - import GLB : couverture / ombre, orientation, Retourner
+
 - Corrections : objet importé comme objet unique, orientation oeuf, Retourner a marché une fois.
 
 ### 14/12/2026 : 1.15.144 - 1.15.140 - import GLB : premières corrections
+
 - Premières corrections import GLB, J gardé, objet placé dans la région, inclus dans export tuiles + mono-GLB.
 
 ### 14/12/2026 : 1.15.139 - import GLB depuis la page visite
+
 - Demande : import GLB depuis la page visite, placer dans la région, inclus dans export tuiles + mono-GLB, J gardé.
 
 ### 14/12/2026 : 1.15.138 - export textures : correction emissiveMap, validé dans Blender
+
 - Correction : emissiveMap, textures revenues, validées dans Blender.
 
 ### 14/12/2026 : 1.15.137 - sauté
+
 - Sauté.
 
 ### 14/12/2026 : 1.15.136 - export textures : correction multi-matériaux
+
 - Correction : export multi-matériaux.
 
 ### 14/12/2026 : 1.15.135 - export textures : debug
+
 - Debug export.
 
 ### 14/12/2026 : 1.15.134 - export textures : multi-matériaux
+
 - Correction : multi-matériaux.
 
 ### 14/12/2026 : 1.15.133 - export GLB : déduplication writeGLB
+
 - Correction : déduplication writeGLB.
 
 ### 14/12/2026 : 1.15.132 - tuiles : indicateur + export tuiles
+
 - Correction : indicateur de tuile quand sur tuile modifiée, tour des tuiles modifiées.
 
 ### 14/12/2026 : 1.15.131 - Créateur=True + point rouge + bulle
+
 - Correction : NOM.config.json Creator=True débloque les fonctions créateur, point rouge clignotant en haut à gauche, bulle au survol pour retirer en production.
 
 ### 14/12/2026 : 1.15.130 - export GLB complet, déplacements U + suppressions visite
+
 - Correction : export GLB complet avec déplacements U + suppressions visite, créateur seulement.
 
 ### 14/12/2026 : 1.15.129 - 1.15.126 - changelog + reprise
+
 - Changelog 1.15.126-1.15.138, mise à jour REPRISE.md.
 
-
-
 ### 13/12/2026 : 1.15.138 - export tuile / objet : emissiveMap, textures blanches corrigées
+
 - Constat de Klaatou : l'export de tuile avait l'air OK dans la page, mais dans Blender rochers / arbres / bois sortaient blancs, alors que les textures étaient dans le fichier. F12 montrait presque tous les mats texturés en `col 0,0,0,1 map true emi ffffff emiI 1`, les sans texture en `emi 000000`.
 - Cause, dans `src/core.js`, `writeGLB` : en glTF, quand un matériau a une `emissiveTexture`, `emissiveFactor` vaut `[1,1,1]` par défaut. Les GLB d'origine OpenSim ont `emissiveMap` = même image que `map`. L'export recopiait `emissive` = blanc mais oubliait `emissiveMap`. Dans le GLB exporté : émissive blanc pur, sans texture pour la moduler -> tout lavé en blanc, même si `baseColorTexture` était là.
 - Correction, dans `src/core.js` : `items` porte aussi `emissiveMap` + `emissive * emissiveIntensity` (bake). `imgBytes` convertit aussi les images `emissiveMap` (même objet image que `map` -> même index de texture, pas de doublon). Clef `matMap` inclut l'index émissif, `mDef` écrit `emissiveTexture` quand il y en a une. Sécurité : si `emissiveMap` existe mais sans index, `emissiveFactor` est forcé à `[0,0,0]` au lieu de blanc. Log F12 : ajout `emiMap true/false`.
@@ -166,26 +204,31 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Vocabulaire : geo = géométrie (positions, normales, UV, indices), mat = matériau (couleur base, métal / rugosité, émissive, alpha), image = image de texture (octets PNG).
 
 ### 13/12/2026 : 1.15.137 - NON PUBLIÉ, sauté
+
 - Prévu : garde-fou global + toast immédiat sur export de tuile, pour bloquer un 2e clic.
 - Sauté : en 1.15.136 le bouton passe déjà en `Export en cours...` et reste désactivé, donc le garde-fou en plus n'était pas utile. Numéro gardé vide pour ne pas faire de trou.
 
 ### 13/12/2026 : 1.15.136 - export tuile : émissive + COLOR_0, logs lisibles, anti double-clic
+
 - Correction, dans `src/core.js`, `writeGLB` : `emissiveFactor` exporté (était perdu), couleurs de sommets `COLOR_0` exportées quand la géométrie a un attribut `color` (étaient perdues). Clef `matMap` + clef `geoMap` incluent émissive et `COLOR_0`, donc deux meshes qui ne diffèrent que par l'émissive ou la couleur de sommets ne partagent plus un seul matériau / une seule géométrie.
 - Logs, en F12 : format lisible, `col r,g,b,a` au lieu de `Array(4)`, plus `emi` (hex), `emiI`, `metal`, `rough`, `COLOR_0 true/false`. Logué seulement quand utile (avec texture + `COLOR_0` ou émissive non noire, ou sans map).
 - Anti double-clic, dans `src/template.html` + `src/core.js` : bouton export tuile désactivé + texte `Export en cours...` pendant l'export, réactivé en `finally`. `pickExportTile` a un garde-fou `_exportTileBusy`.
 - Vérifié par Klaatou : export de tuile OK avec toutes les textures, le bouton passe bien en `Export en cours...`.
 
 ### 13/12/2026 : 1.15.135 - export tuile / objet : logs de debug
+
 - Correction, dans `src/core.js`, `writeGLB` : log F12 par groupe de matériau, `[export] mat <nom> color <col> map true/false img <LxH> groups <n> matIdx <i>`, variante `no-map`. Si une texture est présente, `col` est forcé à blanc `[1,1,1,opacité]` pour qu'un `baseColor` noir n'assombrisse pas la texture.
 - But : voir, pour chaque mesh, s'il a une texture, sa taille, et s'il est découpé par groupes, pour diagnostiquer le bug des textures manquantes (voir 1.15.134 / 1.15.136 / 1.15.138).
 
 ### 13/12/2026 : 1.15.134 - writeGLB multi-matériau par groupes
+
 - Constat : un mesh à plusieurs matériaux (ex : une boîte à 6 faces, une lionne) sortait tout noir ou avec une seule texture.
 - Cause, dans `src/core.js`, `writeGLB` : un mesh = un matériau, le premier seulement. Les autres groupes / matériaux étaient jetés.
 - Correction : découpage par `geometry.groups` (`{start, count, materialIndex}` sur les indices). Une entrée `items` par groupe, avec son propre matériau (`map`, `col`, `metal`, `rough`, `transparent`, `opacity`, `alphaTest`). Même TRS pour tous les groupes du même mesh. Sans groupes -> un seul groupe pour tout le mesh.
 - Vocabulaire : geo = géométrie, mat = matériau, image = image de texture. Un groupe = une tranche du tampon d'indices qui utilise un seul matériau.
 
 ### 13/12/2026 : 1.15.133 - writeGLB dedup, TRS par noeud, partage geo / mat / image - 69 Mo -> 9,5 Mo
+
 - Constat de Klaatou : `Nebadon_Large_Structures.glb` d'origine 4,90 Mo, premier export complet 68,76 Mo, Blender blanc / ne répond plus. Disque `C:` à 0,15 Go libre.
 - Cause, dans `src/core.js`, `writeGLB` : matrice monde bakée dans chaque sommet, une géométrie + un matériau + une copie d'image par mesh, même quand identiques.
 - Correction : plus de matrice monde bakée, chaque noeud exporte son TRS (translation / rotation / échelle). Dedup par contenu : geo partagée quand positions + indices + UV + normales identiques, mat partagé quand `col` + `metal` + `rough` + `transparent` + `opacity` + `alphaTest` + index de texture identiques, image partagée quand même objet image (une seule conversion PNG). 24721 matériaux -> 78 dans le cas testé.
@@ -193,31 +236,38 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Vocabulaire : geo = géométrie, mat = matériau, image = image de texture (octets PNG). Dedup = une seule copie dans le fichier, plein de meshes qui pointent dessus.
 
 ### 13/12/2026 : 1.15.132 - tuiles : indicateur tuile modifiée non enregistrée + export tuile seule
+
 - Demande de Klaatou : quand on est sur une tuile modifiée non enregistrée, l'afficher, pour ne pas rater une modif en marchant vers les tuiles voisines. Avertir si les modifs touchent d'autres tuiles et ne seraient pas enregistrées.
 - Correction : indicateur d'état de tuile (modifiée / non enregistrée) dans la page, rafraîchi en marchant. `Exporter tuile` n'exporte que la tuile courante (avec ses déplacements U / suppressions), pas toute la région. Avertissement si les modifs en cours touchent d'autres tuiles.
 
 ### 13/12/2026 : 1.15.131 - Creator=True dans NOM.config.json débloque créateur sans clef de salon
+
 - Demande de Klaatou : fonctions créateur sans la clef de salon, pour le travail local.
 - Correction : si `NOM.config.json` a `Creator: true`, les fonctions créateur sont débloquées sans la clef de salon. Point rouge clignotant en haut à gauche + bulle au survol qui prévient de le retirer en production. `NOM.config.json` n'est jamais commité, il va seulement dans un dossier de site, pas dans le dépôt Web_3D.
 - Sécurité : en production, ne pas laisser `Creator=True` activé.
 
 ### 13/12/2026 : 1.15.130 - export GLB complet, créateur seul + fix // onWalk
+
 - Demande de Klaatou : export GLB complet créateur seul, avec déplacements U et suppressions.
 - Correction, dans `src/core.js` : `pickExportFull` exporte toute la région (avec déplacements U / suppressions appliqués) en un seul GLB. Créateur seul, reconnu par la clef de salon retenue par le navigateur, pas par le serveur de présence. Aussi corrigé un commentaire `//` au milieu d'une ligne `onWalk` (cassait la ligne).
 
 ### 13/12/2026 : 1.15.129 - mode Élément générique
+
 - Demande de Klaatou : générique partout, pas seulement `Club_House.glb`. Aussi pour le déplacement U, pas seulement la suppression.
 - Correction : le mode Élément sélectionne un seul élément dans un objet trop gros (ex : une porte dans une maison), partout, pour le déplacement U et pour la suppression. Plus de liste d'objets en dur.
 
 ### 13/12/2026 : 1.15.128 - suppression temporaire, visite seule
+
 - Demande de Klaatou : permanence en option d'abord, puis seulement suppression temporaire visite seule, comme les déplacements U. Pas de `NOM.config.json`, pas de téléchargement, pas de modif de GLB pour l'instant.
 - Correction : la suppression cache l'objet pour la visite seulement. Il revient au rechargement / départ. Aucun changement permanent.
 
 ### 13/12/2026 : 1.15.127 + 1.15.126 - déplacement précis de l'objet porté, Ctrl + flèches / lettres, pas de 1 cm
+
 - Demande de Klaatou : objet attrapé en U déplacé point par point. Shift c'est courir, donc utiliser Ctrl à la place. Pas de 1 cm, pas 5 cm.
 - Correction : mode précis pour l'objet porté, `Ctrl` + flèches / lettres, pas de 1 cm. Bouton `Précis` dans la page. Marche aussi sur le sous-élément sélectionné (voir 1.15.129).
 
 ### 13/12/2026 : 1.15.133 - Export GLB dedup, Blender ne plante plus
+
 - Constat de Klaatou : GLB d'origine 4,9 Mo, exporte apres un immeuble supprime 68,7 Mo, Blender blanc, ne repond plus. `Dump-GLB-Stats.py` : origine 4818 nodes, 397 meshes, 78 materiaux, 23 images ; exporte 24721 nodes, 24721 meshes, 24721 materiaux, 342 images, bin 44,5 Mo.
 - Cause, dans `src/core.js`, `writeGLB` : il bakait la matrice monde dans chaque sommet (`pos.applyMatrix4(m)`), donc 2 fois la meme fenetre a 2 endroits devenaient 2 geometries differentes, impossibles a partager. Et il creait 1 materiau + 1 mesh + 1 node par mesh, sans dedupliquer.
 - Ce que ca veut dire, geo / mat / image : **geo, la forme** (sommets, triangles, exemple la forme d'une fenetre, d'un mur, d'un toit ; 397 formes pour 4818 objets, la meme fenetre sert pour 100 immeubles, elle ne doit etre ecrite qu'une fois) ; **mat, la peinture** (couleur, metallique, rugosite, transparent ou pas, et quelle texture il utilise ; 78 peintures pour 4818 objets) ; **image, la texture** (le fichier image lui-meme ; 23 images pour 78 peintures, la meme image de brique sert pour plusieurs peintures).
@@ -225,103 +275,123 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Resultat : Nebadon 24721 meshes / 24721 materiaux / 342 images -> ~397 meshes / ~78 materiaux / ~23 images. 68,7 Mo -> 9,53 Mo avec un immeuble en moins. Il reste plus gros que les 4,9 Mo d'origine parce que les textures sont re-encodees en PNG et qu'il n'y a pas de compression Draco / meshopt, mais Blender l'ouvre. Disque plein (0,15 Go libre) aussi constate pendant le test : `gltfpack -vpf` en `ENOSPC`, Blender sans place pour ses temporaires.
 
 ### 13/12/2026 : 1.15.132 - Tuiles : indicateur tuile modifiee non enregistree + export tuile seule
+
 - Demande de Klaatou : en tuiles, savoir quand on est sur une tuile modifiee non enregistree, et pouvoir marcher vers les tuiles voisines pour les verifier, avec un avertissement si les modifs touchent d'autres tuiles et ne seraient pas enregistrees.
 - Correction : `tileMods()` / `tileStatus()` dans `src/core.js` (effaces = noeuds `visible = false` dans leur tuile avec `ref` dans `DELETED`, deplaces = `TL.movedRefs` + `movedTiles`), bandeau `#tileStatus` dans `#bar` rafraichi toutes les 800 ms : « Tuile tile_0_0 - modifiee, non enregistree (2 effaces, 1 deplace) » en orange, « enregistree » en vert apres export, « rien a enregistrer » sinon, plus « Ailleurs non enregistrees : tile_0_1 (1 efface) ».
 - Bouton `Exporter tuile` : createur seul, tuiles seules, visible quand on marche. Il clone la tuile ou on est telle quelle, deja en coords monde (`grp = gltf.scene`, ajoute tel quel sous `TL.root`), prune les `DELETED`, rajoute les prims de `TL.moved` qui ont cette tuile dans `movedTiles`, `writeGLB(clone, 0,0,0)`, fichier `tile_0_0-modifie.glb` a remplacer. Il memorise un snapshot `SAVED_TILE_MODS` pour dire si la tuile est encore modifiee apres.
 - Correction dans le patch : `//` au milieu de la ligne `onWalk` + `await` dans une fonction non `async` auraient re-commente le `};` et re-bloque sur `Chargement...` comme en 1.15.130. Passe en `/* ... */` + appel synchrone.
 
 ### 13/12/2026 : 1.15.131 - Creator=True dans NOM.config.json debloque createur sans clef salon
+
 - Demande de Klaatou : `Creator=True` dans `NOM.config.json` doit debloquer le createur sans serveur de presence, avec un point rouge clignotant en haut a gauche et une bulle au survol qui avertit de le retirer en production.
 - Correction : `pickExportFull` verifie `cfg.Creator` ou `window.__CREATOR__` ou la clef salon retenue ; `template.html` : div `#creatorDot` rouge clignotant + bulle « Mode createur - retirer Creator=True en production », bouton `Exporter tout (modifie)` visible createur seul.
 - Ne pas commiter `NOM.config.json` : c'est une config de site, locale, pas un fichier du repo `Web_3D`. Le patch 1.15.131 en avait cree un a la racine par erreur, retire du suivi par `git rm --cached NOM.config.json` + ajout a `.gitignore`, commit de retrait. La vraie config du site, c'est celle dans le rep de site, pas celle-la.
 
 ### 13/12/2026 : 1.15.130 - Export GLB complet avec modifs, createur seul
+
 - Demande de Klaatou : export complet du GLB avec les deplacements U et les effacements, createur seul, GLB unique seulement, tuiles bloquees.
 - Correction : `pickExportFull()` dans `src/core.js` : clone remis a position 0 / quaternion identite pour retrouver les coords d'origine, sinon `cfg.rotate` serait bake 2 fois. Les deplacements U sont deja dans les positions locales. Les `DELETED` sont elagues du clone en parallele de l'original, sinon `writeGLB` re-exporterait les enfants d'un groupe efface. Bouton `Exporter tout (modifie)` dans `#bar`, createur seul.
 - Correctif `onWalk` : un `//` au milieu de la ligne `onWalk` commentait le `};` et bloquait la page sur `Chargement...`. Passe en `/* ... */`.
 
 ### 13/12/2026 : 1.15.129 - Selection de sous-element generique, partout
+
 - Demande de Klaatou : selection de sous-element generique partout ou c'est possible, pas seulement `Club_House`, et pour le deplacement U, pas seulement pour l'effacement.
 - Correction : `objRef` / `carryNodeOf` / `PICK` utilisent le sous-element touche, pas seulement le batiment parent. Le deplacement U et l'effacement agissent sur le sous-element selectionne, avec son `wrapper` et ses prims.
 
 ### 13/12/2026 : 1.15.128 - Effacement temporaire seulement
+
 - Demande de Klaatou : d'abord permanence optionnelle, puis seulement temporaire comme les deplacements U. L'objet revient quand le visiteur part / recharge. Pas de `NOM.config.json`, pas de modification du GLB pour le permanent pour l'instant.
 - Correction : touche / bouton d'effacement dans le menu du clic, `DELETED` en memoire, noeud `visible = false`, reapparait au rechargement. Le permanent dans le GLB d'origine est repousse a plus tard, createur seul.
 
 ### 13/12/2026 : 1.15.127 - Deplacement precis : pas de 1 cm, Ctrl au lieu de Shift
+
 - Demande de Klaatou : deplacement point par point avec U, pas de 5 cm, 1 cm. Shift c'est courir, donc utiliser Ctrl a la place.
 - Correction : `CARRY` / `carryMove` : pas de 1 cm, touche Ctrl pour le deplacement precis, Shift reste courir. Le pas est applique sur les 3 axes, avec le recentrage du clone.
 
 ### 13/12/2026 : 1.15.126 - Deplacement precis point par point avec U
+
 - Demande de Klaatou : deplacement precis point par point avec U, pour placer un objet au centimetre pres, pas a la volee.
 - Correction : mode `CARRY` precis, deplacement par pas, avec la touche U pour prendre / poser, et le pas affiche. Premiere version, corrigee en 1.15.127 pour le pas de 1 cm et Ctrl.
 
 ### 12/12/2026 : 1.15.125 - export d'objet : sommets partagés (convoar), boîte recentrée
+
 - Constat de Klaatou : après la 1.15.124, le GLB exporté avait toujours son axe de rotation à un angle extérieur dans Blender, alors que `Dump-BBox.py` montrait déjà un `GLOBAL` centré en X / Z.
 - Cause, dans `src/core.js` : `writeGLB` copiait tout le tableau de sommets, et `pickExport` calculait la boîte avec `Box3.setFromObject` ; pour un mesh dont le tableau de sommets est partagé avec toute la région (convoar), la boîte faisait 69 m et le centre tombait hors de l'objet. Même cause que la boîte de collision / `nodeBox`, déjà corrigée, mais pas à l'export.
 - Correction : `writeGLB` ne copie que les sommets utilisés par l'indice (`used` / `order`, remappage), `pickExport` calcule la boîte sur les sommets utilisés seulement (`usedBox`, mêmes exclusions que `writeGLB` : invisible et 100 % transparent + opacité 0).
 - Vérifié par Klaatou avec `Dump-BBox.py` sur `Lounge-&-Umbrellas (2).glb` : `GLOBAL min [-4.09, 0, -4.09]`, `max [4.09, 4.49, 4.09]`, `centre [0, 2.24, 0]`, `taille [8.18, 4.49, 8.18]`, origine au centre au sol. Reste un point Blender, hors fichier : le bouton du milieu orbite la caméra, pas l'objet (`A` puis `Numpad .` / `View` > `Frame Selected` pour recentrer la vue) ; la petite brique `Good_Year_Blimp_20_98` restée dans la scène, sélectionnée par `A`, décalait le centre ; supprimée, rotation OK.
 
 ### 12/12/2026 : 1.15.124 - export d'objet : saute les meshes 100 % invisibles
+
 - Constat : après la 1.15.123, la coque noire devenue invisible dans Blender était toujours dans le fichier.
 - Correction, dans `src/core.js`, `writeGLB` : saute les meshes dont tous les matériaux sont `transparent` + `opacité 0`, tableau compris ; les semi-transparentes (vitres, 0.5) restent.
 - Effet : les coques ne sont plus du tout dans le GLB exporté, pas juste invisibles.
 
 ### 12/12/2026 : 1.15.123 - export d'objet : alphaMode BLEND / MASK
+
 - Correction, dans `src/core.js` : `transparent` / `opacity` / `alphaTest` gardés par mesh ; matériau GLTF `alphaMode` `BLEND` si transparent ou opacité < 1, `MASK` + `alphaCutoff` si `alphaTest` > 0.
 - Vérifié par Klaatou : la coque noire devenue invisible dans Blender, mais toujours dans le fichier.
 
 ### 12/12/2026 : 1.15.122 - export d'objet : textures baseColor en PNG
+
 - Correction : textures (`map` → `baseColorTexture`, conversion en PNG par `canvas`, déduplication par objet texture, texture illisible sautée sans casser l'export, `writeGLB` en `async`).
 - Vérifié par Klaatou : parasol + table en osier OK, les 2 transats noirs.
 
 ### 12/12/2026 : 1.15.121 - export d'objet : orientation corrigée (objet tourné de 90°)
+
 - Constat de Klaatou : l'export 1.15.120 sortait bien un GLB, mais pas tourné dans le bon sens. Exemple du mini avion à l'aéroport : dans la page pieds en bas, pointe en haut, ailes gauche-droite ; dans Blender pieds à droite, ailes haut-bas.
 - Cause, dans `src/core.js` : `writeGLB` faisait `invRoot * matrixWorld`, donc il annulait la rotation monde du clone et le recentrage. L'export sortait dans les coordonnées locales de l'objet, pas dans son orientation monde.
 - Correction : `writeGLB` bake la matrice monde entière de chaque mesh, puis soustrait juste le centre de la boîte en X / Z et le bas de la boîte en Y (option B, inchangée) ; `pickExport` ne bouge plus `clone.position`, il passe le décalage à `writeGLB`. Le même mini avion arrive dans Blender pieds en bas, pointe en haut.
 - Limite inchangée : géométrie + couleur + métal / rugosité, pas encore les textures.
 
 ### 12/12/2026 : 1.15.120 - export d'objet sans GLTFExporter.js (plus de .js à copier)
+
 - Constat de Klaatou : pas envie de copier des .js à droite à gauche, les HTML savent trouver les lib three.js.
 - Cause : la 1.15.119 faisait un `import('three/addons/exporters/GLTFExporter.js')`, et l'importmap réclamait le fichier, mais il avait été retiré de `bin/`, donc `build.py` ne le copiait plus vers `dist/lib` (404). Les HTML trouvent les lib parce que `build.py` les a copiées une fois de `bin/` vers `dist/lib`, pas par magie.
 - Correction : plus de `GLTFExporter.js` du tout. `src/core.js`, `writeGLB` : écrivain GLB minimal intégré, avec le three.js déjà chargé (positions, normales, UV, indices, couleur + métal / rugosité) ; `src/gen_tpl.py` : `GLTFExporter.js` retiré de `CORE_FILES`. Aucun fichier à copier, plus d'import dynamique.
 - GLB généré valide (en-tête `glTF` v2, JSON lisible), testé en bac à sable. Limite : pas encore les textures, un mesh à plusieurs matériaux sort avec le premier matériau.
 
 ### 12/12/2026 : 1.15.119 - export d'objet : bouton Exporter dans le menu du clic
+
 - Demande de Klaatou : bouton Exporter dans le menu du clic sur un objet, à côté des boutons U et J, donc il faut être près de l'objet ; télécharge le GLB de cet objet seul, utilisable ailleurs.
 - Règles : si `noExport` vrai dans `NOM.config.json`, pas de bouton sauf pour le créateur (identifié par sa clef retenue par la page) ; nom de fichier = nom de l'objet nettoyé + `.glb`, repli `objet.glb` ; recentrage option B : boîte centrée, centre à 0,0,0, bas à y=0, orientation + échelle monde gardées ; textes i18n fr, en, it, de, es ; toast + ligne `[export]` en console F12.
 - Première version avec `GLTFExporter.js` en import dynamique : bouton présent, mais 404 `Failed to fetch .../lib/three-0.160.0/GLTFExporter.js` (importmap OK, fichier absent de `dist/lib`). Remplacée par la 1.15.120.
 
 ### 11/12/2026 : 1.15.118 - tests `prendre_objet` et `conduire_objet` : tangage mesuré touche encore enfoncée
+
 - CI #213 (commit 1.15.116, qui ne touche que `oar2glb.py`) : 192 tests sur 193, `prendre_objet` rouge sur un seul contrôle : « [vol avec fusion] en descente le nez est en bas (tangage < -15 degrés) », mesuré -10,1.
 - Cause, dans le test : position et tangage lus **après** le relâchement de Page Haut / Page Bas ; dès le relâchement, le tangage visé revient à 0 (`src/core.js`, `pitchT`, constante de temps 1/8 s) : une image lente en rendu logiciel entre le relâchement et la mesure suffit (de -30 à -10 degrés en 0,14 s environ). La montée avait le même défaut, et `conduire_objet` aussi. Dans `prendre_objet`, 1 s de descente après 1 s de montée pouvait en plus poser la caisse avant la mesure.
 - `tests/prendre_objet.py` (vol en U) et `tests/conduire_objet.py` (vol au volant) : mesure touche encore enfoncée, puis relâchement ; descente de 0,6 s dans `prendre_objet` (comme `conduire_objet` depuis 1.15.40). Seuils et code de la page inchangés.
 
 ### 11/12/2026 : 1.15.117 - `oar2glb.py` : une partie d'objet à une position aberrante est retirée (région invisible dans la page)
+
 - Constat de Klaatou : Green Valley (GLB fait en 1.15.116) s'affiche dans Blender, mais la page ne montre rien, en un seul GLB comme en tuiles.
 - Cause, relevée dans le GLB joint (valide pour le validateur de Khronos, chargé par three.js ici) : 8 nœuds enfants (parties de liens : « Primitive », « outside rocks small ») ont une position aberrante venue de l'OAR (9,8e31 m, -9,1e19 m, 4,6e19 m en hauteur) ; la boîte englobante de la région va jusqu'à 9,8e31 m, et tout ce que la page règle sur cette boîte (vue, sol, découpage en tuiles) part à l'infini. `drop_far` ne contrôlait que les nœuds racines de la scène (journal : « 0 objet(s) hors région retiré(s) »).
 - `tools/oar2glb.py`, `drop_far` : même règle (taille de la région + 10 m en horizontal, `--max` en hauteur) pour chaque nœud enfant, en position monde (`Tree.world`) ; la partie part avec ses propres enfants, le reste de l'objet reste ; une ligne `[hors région]` par partie retirée ; les patches de terrain ne sont jamais retirés ; une liste `children` devenue vide est retirée à l'écriture (`drop_empty_children`, 1.15.116).
 - Nouveau test `tests/hors_region_enfants.py` (échoue sur 1.15.116). Le GLB joint, passé par la nouvelle `drop_far` : boîte de la région ramenée à quelques centaines de mètres (non essayé ici : la page avec ses textures). **Reconvertir** Green Valley.
 
 ### 11/12/2026 : 1.15.116 - `oar2glb.py` : les meshes vides de convoar sont retirés (GLB illisible par la page et par Blender)
+
 - Constat de Klaatou : l'OAR Epic Citadel (même échec avec la copie de The Oar Shop et celle d'Outworldz, par `oars2site.py` ou `oar2glb.py`) donnait un GLB que la page refusait (« Erreur de chargement : Cannot read properties of undefined (reading 'length') ») et que Blender ne lisait pas (« couldn't parse the gltf »), alors que le journal finissait par `[OK]`.
 - Cause, relevée dans le GLB joint : le mesh 609 n'a pas de champ `primitives` (son `uniqueHash` est l'empreinte SHA-256 du vide) : convoar l'écrit ainsi pour un mesh de l'OAR sans géométrie (19 nœuds « personnage fille nonne » / « nun »). glTF exige au moins une primitive par mesh ; le chargeur de three.js lit `primitives.length` et s'arrête, Blender refuse le fichier entier. `oar2glb.py` ne contrôlait pas ce cas.
 - `tools/oar2glb.py` : `drop_empty_meshes` retire les meshes sans primitive, enlève `mesh`, `skin` et `weights` des nœuds qui s'en servaient (leurs enfants restent, aucun nœud n'est retiré) et renumérote les autres meshes ; appelée après la lecture du glTF de convoar et juste avant l'écriture du GLB ; même classe : `drop_empty_children` retire, avant l'écriture, les listes `children` devenues vides quand le retrait des prims invisibles enlève le dernier enfant d'un nœud (erreur `EMPTY_ENTITY` du validateur, nœuds 25 et 1107 du GLB joint) ; ligne du journal `[mesh vide] N mesh(es) vide(s) de convoar retiré(s)` avec les noms des objets ; nouveau texte `py.oar2glb.mesh_vide` en fr, en, it, de, es.
 - Nouveau test `tests/mesh_vide.py` (échoue sur 1.15.115). Le GLB joint, réparé par ces deux fonctions, est valide pour le validateur glTF de Khronos (0 erreur ; avant : 3) et se charge dans three.js ici (non essayé : Blender). **Reconvertir** les OAR dont le GLB est refusé de cette façon.
 
 ### 11/12/2026 : 1.15.115 - documents : clic sur un objet, objets en tuiles, objet porté à la troisième personne
+
 - Les documents ne parlaient pas encore des lots 1.15.111 à 1.15.114 ; le manuel disait encore « refusé dans une région en tuiles ».
 - `MANUEL.md` / `MANUAL.md` § 7.70 : bulle du clic sur un objet (nom, taille, Prendre et Conduire à 6 m au plus, S'approcher, Poser, Descendre, terrain jamais proposé, « déjà pris », aucune limite de taille par la bulle, 100 m au clavier), troisième personne, région en tuiles (découpage avec références), aide (H), tests `menu_objet` et `tuiles_objet` ; annexe « Ajouts 1.15.111 à 1.15.115 ».
 - `PROCEDURES.md` § 10 (FR et EN) : ligne « clic sur un objet » ajoutée ; deux erreurs corrigées : la molette tourne l'objet porté de 15 degrés par cran (elle ne le rapproche pas) et **Y** ne tourne que l'objet conduit (`src/core.js` : `CARRY.ang` à la molette, `carryYaw`).
 - `INDEX.md`, `VUE_ENSEMBLE.md` / `OVERVIEW.md` (ligne d'état et ligne « Se promener »), historiques 1.15.111 à 1.15.115.
 
 ### 11/12/2026 : 1.15.114 - objet porté (U) stable à la troisième personne
+
 - Constat de Klaatou : à la troisième personne, l'objet porté basculait de droite à gauche selon les mouvements de l'avatar, le placement précis était impossible. Cause : l'objet était placé dans le repère du cap de l'avatar (`W.yaw`), or à la troisième personne l'avatar pivote vers sa direction de marche (la marche suit la caméra, `W.tyaw`) : chaque flèche changeait donc le cap, donc l'endroit où l'objet se trouvait.
 - Correction : à la troisième personne, hors conduite, le cap de référence de l'objet porté est celui de la caméra (`W.tyaw`) ; l'objet garde sa place par rapport à la caméra, les flèches et la rotation de la caméra le déplacent de façon prévisible. Première personne, vue libre et volant : inchangé (cap de l'avatar, `W.yaw`).
 - `src/core.js` : `carryYaw()` ajouté, utilisé par `carryTake`, `carryTick`, `carryPlace` et `driveToggle`. `tests/prendre_objet.py` : nouveau contrôle `troisieme` (recul, pas de côté, rotation de la caméra : le décalage objet − avatar reste le même dans le repère de la caméra).
 - Non testé : Windows, Edge, écran tactile.
 
 ### 11/12/2026 : 1.15.113 - mode tuiles : prendre, poser et conduire un objet (U, J et menu du clic), objets répartis compris
+
 - Demande de Klaatou : U, J et le menu du clic (1.15.112) marchent aussi dans une région en tuiles. Un objet pris sort de sa tuile vers un groupe « objets déplacés » (`TL.moved`) qui n'est jamais déchargé : il reste où on le pose pendant la visite, même quand sa tuile se décharge puis se recharge (la copie de la tuile rechargée est retirée à l'arrivée).
 - Objet réparti par glb2tiles (plus de `--whole-weight` ou `--whole-extent`) : chaque tuile a une copie du nœud de l'objet (même `extras.ref`, même transformation d'origine) avec ses seuls morceaux. À la prise, les copies des tuiles chargées sont réunies dans l'objet pris ; celles des tuiles chargées ensuite le rejoignent à leur arrivée, déjà à leur place dans l'objet déplacé. Tant qu'une tuile n'est pas chargée, l'objet est incomplet.
 - Collisions : la grille de la tuile d'origine est refaite à la prise (plus de mur fantôme), une grille propre aux objets déplacés est refaite à chaque prise et pose ; la grille composite des tuiles la lit partout. Matières et textures d'un objet déplacé gardées quand sa tuile d'origine est libérée ; lumière et objet fullbright gardés aussi.
@@ -333,6 +403,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Non testé : Windows, Edge, présence en tuiles (autre visiteur), vue d'ensemble, lumière d'un objet déplacé. Documents en retard : manuel (U, J, menu du clic, mode tuiles).
 
 ### 10/12/2026 : 1.15.112 - menu du clic sur un objet : Prendre, Conduire, S'approcher, taille de l'objet
+
 - En promenade, un clic sur un objet ouvre une bulle avec son nom, la taille de l'objet entier (longueur × largeur × hauteur) et des boutons : **Prendre (U)** et **Conduire (J)** à 6 m au plus, **S'approcher (N m)** au-delà (l'avatar arrive au sol à 1,5 m du bord de l'objet, tourné vers lui, et la bulle propose alors Prendre et Conduire), **Poser (U)** et **Conduire (J)** sur l'objet porté, **Descendre (J)** sur l'objet conduit. Les boutons agissent sur l'objet cliqué (même unité que U : le nœud placé sous l'enveloppe du modèle), sans viser le centre de l'écran.
 - Le menu existe même sans `--names` (la bulle ne montre alors que le nom, la taille et les boutons ; rien pour le sol) ; avec `--names`, l'élément et la matière restent affichés.
 - Pas de limite de taille au clic (la taille est montrée avant) ; le terrain (`Terrain i,j` d'oar2glb, `extras.terrain`, ancien nœud `Terrain`) n'est jamais proposé ; mode tuiles et objet tenu par un autre visiteur : message, pas de bouton. U au clavier garde la limite de 100 m (visée tolérante).
@@ -341,32 +412,38 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Non testé : Windows, Edge, écran tactile, mode tuiles, objet tenu par un autre visiteur.
 
 ### 10/12/2026 : 1.15.111 - test `modulaire` rouge : un commentaire de `core.js` contenait le nom de la région d'essai
+
 - CI #206 : `tests/modulaire.py` échouait sur « aucun nom de région écrit dans la coquille ». Le commentaire ajouté en 1.15.107 dans `src/core.js` (« la plus petite boite qui le contient ») contient `boite`, nom de la région d'essai du test, et il est recopié dans la coquille. Le mot devient « boîte ». Aucun changement de comportement.
 
 ### 10/12/2026 : 1.15.110 - documents : ne plus ignorer un visiteur, commandes du chat, chat hors ligne
+
 - Les documents ne parlaient pas encore des lots 1.15.108 et 1.15.109.
 - `MANUEL.md` / `MANUAL.md` § 7.25 : « Ne plus ignorer » (clic sur l'avatar ou le nom, même sans messages privés et seul avec l'ignoré ; bouton Rétablir ; panneau « Ignorés » ; `/unignore pseudo`, `/unignore tous` ou `/unignore all`), commandes rappelées dans l'aide (H), réponse écrite dans le chat, message en haut affiché 6 s ; Entrée hors ligne : « Chat indisponible : hors ligne » (réparé) ; § 7.71 : titre, puce « Rétablir », `tests/designorer.py` ; annexe « Ajouts 1.15.108 à 1.15.110 ».
 - `INDEX.md` (ne plus ignorer), `VUE_ENSEMBLE.md` / `OVERVIEW.md` (ligne des messages privés), historiques 1.15.108 à 1.15.110.
 
 ### 10/12/2026 : 1.15.109 - commandes du chat : réponse écrite aussi dans le chat, message en haut affiché 6 s, ligne « hors ligne » réparée
+
 - Constat de Klaatou : `/unignore` s'exécutait sans réaction visible pour une testeuse. Reproduit dans Chromium : la confirmation existait, mais seulement dans le message en haut au centre de l'écran (`toast`, 4 s), loin du chat où le visiteur regarde ; de même pour toutes les réponses de `/ignore`, `/unignore` et `/mp` (confirmations, pseudo inconnu, mode d'emploi, MP indisponibles).
 - `src/template.html` : dans `sendLine`, chaque réponse passe par `say` (message en haut **et** ligne système du chat) ; `mpIgnore` et `mpUnignore` prennent cette fonction (par défaut le seul message en haut : clic sur un visiteur, bouton Rétablir, panneau « Ignorés » inchangés) ; `/unignore` sans pseudo donne son mode d'emploi (avant : « Aucun visiteur nommé « » en ligne ») ; message en haut affiché 6 s au lieu de 4 (toute la page).
 - Même classe : `viewer.onChat` n'a pas de lecteur (`src/core.js`, `set onChat` seul), donc `viewer.onChat({ system: true, … })` de `openChat` (chat ouvert hors ligne) levait une erreur au lieu d'écrire « Chat indisponible : hors ligne » ; le rappel est maintenant nommé `chatAdd`, appelé directement.
 - Texte : `page.mp.usage.unignore` (cinq langues ; it, de, es de ma main, non relus). `tests/designorer.py` : sections 5 et 6. Non essayé : Windows, Edge, écran tactile.
 
 ### 10/12/2026 : 1.15.108 - ne plus ignorer un visiteur : clic sur lui, bouton Rétablir de la fenêtre « Visiteurs », commandes du chat dans l'aide (H)
+
 - Constat de Klaatou : un visiteur ignoré ne se rétablissait que par `/unignore`, absent de l'aide (H), ou par le panneau « Ignorés » d'une fenêtre de message privé, qui ne s'ouvre pas quand le seul autre visiteur est l'ignoré. Diagnostic (`src/template.html`) : `viewer.onPeerClick` ne donnait sur un ignoré que le message « Tu ignores X : rétablis-le avec /unignore X », et rien du tout sans messages privés (le test `dmOK` passait avant) ; la fenêtre « Visiteurs » (1.15.92) marquait la ligne « (ignoré) » et cachait Message, sans moyen de le rétablir.
 - `src/template.html` : `mpUnignore(k)` (seule façon de ne plus ignorer : panneau « Ignorés », `/unignore`, clic, fenêtre « Visiteurs ») ; clic sur un visiteur ignoré : question « Tu ignores X. Ne plus l'ignorer ? » (Oui / Non, même boîte `#mpAsk`), posée aussi sans messages privés (l'ignorance masque aussi le chat et les bulles) ; fenêtre « Visiteurs » : bouton **Rétablir** sur la ligne d'un ignoré (`WHO_DM.unign`), Message revient ensuite ; groupe Chat de l'aide (H) : ligne `/mp`, `/ignore`, `/unignore` (ou tous).
 - Textes : `page.help.chat.cmds`, `page.mp.ask.unignore`, `page.who.restore.tip` (fr, en, it, de, es ; it, de, es de ma main, non relus).
 - Nouveau test `tests/designorer.py` (vrai `presence_server.py`, avec et sans `--no-dm`). Non essayé : Windows, Edge, écran tactile. Documents (manuel § 7.71 et messages privés) en retard.
 
 ### 10/12/2026 : 1.15.107 - vue d'ensemble des tuiles : un point lumineux par lumière de l'OAR et par objet fullbright
+
 - Demande de Klaatou. Diagnostic : `glb2tiles.py` ne garde dans la vue d'ensemble que les objets d'au moins 3 m (`--ov-threshold`, `tools/glb2tiles.py`) et n'y met qu'une matière par tuile (couleurs de sommets) : la lampe et l'objet fullbright n'y sont pas, rien n'y brillait (1.15.105).
 - `src/core.js` : `oarOvBuild` (un seul objet `Points`, taille fixe à l'écran, dégradé rond, mélange additif, sans brouillard ; un point par lumière de `NOM.lights.json` à sa couleur et par objet de `bright` en blanc ; position passée par la transformation du modèle comme les `PointLight` ; tuile d'un point : la plus petite boîte qui le contient), refait à la lecture du fichier, à la vue d'ensemble prête et au changement de région ; `oarOvSync` (index des points dont la cellule de vue d'ensemble est affichée, appelé par `ovSync` au chargement et au déchargement d'une tuile) ; case Lumières et `@os` (`lightTick`, `oarStateApply`) ; `oarOverviewInfo()` pour les tests. Rien en un seul GLB ni sans vue d'ensemble ; aucune reconversion (le fichier de lumières suffit, `regions_a_refaire.py --lumieres --lancer` pour une région sans fichier).
 - `tests/lumieres_tuiles.py` : section 5 (3 points à leur place, rotation 0 et 90°, cachés tuile chargée, montrés tuile déchargée, case Lumières, `@os` par la régie avec un vrai `presence_server.py`). Vu à l'écran ici (Chromium logiciel) : sur un ciel clair, les points paraissent blancs. Non essayé : Windows, Edge, vraie région de la boutique.
 - `MANUEL.md` / `MANUAL.md` § 5.26 et annexe, `HISTORIQUE.md` / `HISTORY.md`. Après le patch : `python build.py`.
 
 ### 10/12/2026 : 1.15.106 - documents : force de départ des lumières de l'OAR (`--oar-light`), lumières de l'OAR en tuiles
+
 - Les documents ne parlaient pas encore des lots 1.15.104 et 1.15.105 et disaient que les objets ne brillaient pas en tuiles.
 - `MANUEL.md` / `MANUAL.md` § 5.26 : titre (jusqu'à 1.15.105), « Valeurs d'origine » revient à la force de départ, nouvelle puce « Force de départ » (`--oar-light`, clé `oarLight`, ligne du viewer, exemples), « pas en tuiles » retiré deux fois, nouvelle puce « Région en tuiles » (objets retrouvés au chargement de leur tuile, vue d'ensemble sans éclat), tests `lumieres_page` et `lumieres_tuiles` ; annexe (ajouts 1.15.104 et 1.15.105).
 - `REFERENCE_JSON.md` § 11.3 : clé `oarLight` ; § 11.13 : éclat en tuiles aussi.
@@ -374,6 +451,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Le patch prend la version suivante dans `VERSION`. Vérifié : `verif_trad.py` sur les six paires et les CHANGELOG, `renvois`, `readme_liens`.
 
 ### 10/12/2026 : 1.15.105 - région en tuiles : éclat des objets qui portent une lumière de l'OAR et objets fullbright
+
 - Demande de Klaatou : les mêmes lumières dans les régions en tuiles. Diagnostic (essai ici sur une même région, en un seul GLB et en tuiles, avec et sans `--rotate 90`) : les `PointLight` de l'OAR étaient déjà bien placées en tuiles ; seuls l'éclat des objets (1.15.88) et les objets fullbright sans lumière (1.15.100) manquaient : `oarGlowBind` sortait d'office en tuiles (`TL.on`).
 - `src/core.js` : `oarBindIn(scope, t)` (recherche par nom et position à 1 cm, comme avant, dans le modèle ou dans le groupe d'une tuile) ; `oarTileBind` à chaque tuile chargée, `oarTileDrop` à son déchargement (ses entrées retirées) ; `oarStateApply` applique tout de suite l'état de la case Lumières et de `@os` (aussi au modèle unique, comme le faisait déjà l'éclat des objets fullbright).
 - Limite : la vue d'ensemble (tuiles lointaines, vue globale avec « vue d'ensemble seule ») n'a plus d'objets nommés : rien n'y brille ; un objet brille dès que sa tuile est chargée.
@@ -381,6 +459,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Reste à mettre à jour** : manuel § 5.26 (« pas en tuiles » retiré), `REFERENCE_JSON.md` § 11.13, historiques ; après le patch : `python build.py`.
 
 ### 10/12/2026 : 1.15.104 - clé `oarLight` de `NOM.config.json` (`--oar-light`) : force de départ des lumières de l'OAR
+
 - Demande de Klaatou : le créateur règle la force des lumières de l'OAR que le curseur « Lumières OpenSim » de Réglages (1.15.99) montre au départ.
 - `src/gen_tpl.py` : `OAR_LIGHT` (1 par défaut), option `--oar-light K` (de 0 à 3, bornée), clé `oarLight` de `NOM.config.json`, relue et gardée par `--update` (même chemin que `ambient`).
 - `src/template.html` : le curseur part de la clé (`oarLight` × 100 %) au lieu de 100 % ; « Valeurs d'origine » y revient ; le choix du visiteur, retenu par salon, reste prioritaire. `src/core.js` n'est pas touché (il lisait déjà `cfg.oarLight`, borné de 0 à 3).
@@ -391,6 +470,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Reste à mettre à jour** : manuel § 5.26 et § 6, `REFERENCE_JSON.md` § 11.3 (clé `oarLight`), historiques ; après le patch : `python build.py` (refait aussi `docs/REFERENCE_OPTIONS.md`).
 
 ### 10/12/2026 : 1.15.103 - documents : dosage des lumières de l'OAR, objets fullbright sans lumière, case « Lumières »
+
 - Les documents ne parlaient pas encore des lots 1.15.99 à 1.15.101 (code et CHANGELOG seulement) et citaient la case « Projecteurs » du cartouche Qualité, devenue « Lumières ».
 - `MANUEL.md` / `MANUAL.md` : § 3.4 (clé `bright`, fichier écrit sans lumière), § 5.20 (ligne « Lumières OpenSim (N) » : lumières et objets fullbright), § 5.25 (case Lumières), § 5.26 (titre, curseur « Lumières OpenSim », objets fullbright qui brillent, case Lumières et `@os`), § 7.45 (case Lumières), annexe (ajouts 1.15.85 à 1.15.101).
 - `REFERENCE_JSON.md` § 11.13 : fichier écrit aussi pour les objets fullbright, clé `bright` (exemple et tableau), `lights` peut être vide.
@@ -399,12 +479,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Le patch prend la version suivante dans `VERSION`. Vérifié : `verif_trad.py` sur les six paires (0 erreur), `renvois`, `readme_liens`, `regions_a_refaire`.
 
 ### 10/12/2026 : 1.15.102 - aide des options lisible : `REFERENCE_OPTIONS.md` et lanceur graphique (`%(default)s` remplacé, suffixe des options oui / non retiré)
+
 - `docs/REFERENCE_OPTIONS.md` montrait le texte brut des aides : `(default: %(default)s)` sur 32 options oui / non (suffixe ajouté par `argparse.BooleanOptionalAction` selon la version de Python, absent de 3.11.18, 3.12 et 3.13 essayées ici, d'où un fichier différent selon la version de Python et `doc_options` en échec d'une machine à l'autre) et `%(default)g` / `%(default)d` non remplacés dans 22 aides (« défaut %(default)g »).
 - `gen_reference.py` et `tools/web3d_gui.py` (même défaut dans la zone d'aide du lanceur) : `aide_lisible` retire ce suffixe puis remplace les `%(...)` comme `--help` (formateur d'argparse) ; dans la référence, la colonne Défaut d'une option oui / non donne la forme active (par exemple `--walk`, `--no-night`).
 - `tests/doc_options.py` : aucun `%(` brut, aucun suffixe, `--walk` par défaut. `docs/REFERENCE_OPTIONS.md` est refait par `python build.py`, identique quelle que soit la version de Python (essayé ici avec 3.11 et 3.13, et avec le suffixe simulé ; non essayé : Windows).
 - **Reste à mettre à jour** : rien d'autre ; après le patch : `python build.py` (qui refait `docs/REFERENCE_OPTIONS.md`, à commiter).
 
 ### 10/12/2026 : 1.15.101 - case « Lumières » (ex-« Projecteurs ») et interrupteur `@os` : ils éteignent aussi les objets fullbright
+
 - Demande de Klaatou : le fullbright est surtout lié à des lumières ; tout éteindre doit l'éteindre aussi ; la case Projecteurs du cartouche Qualité devient « Lumières ».
 - `src/core.js` : `oarBrightTick` : objets fullbright sans lumière (1.15.100) éteints (matière d'origine, éclairée par la scène) quand la case est décochée (`cfg.spots` faux) ou quand `@os` est éteint, rallumés sinon ; appelé avec les lumières (250 ms au plus) et dès la pose ; `lightTick` tourne aussi pour une région qui n'a que des objets fullbright ; `oarBrightCount()`.
 - `src/template.html` : la case Lumières apparaît aussi pour une région qui n'a que des objets fullbright ; la ligne « Lumières OpenSim (N) » de la fenêtre DJ compte lumières + objets fullbright et apparaît aussi sans lumière ; une scène `light @os` est acceptée dans ce cas.
@@ -413,6 +495,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Reste à mettre à jour** : manuel (case Projecteurs devenue Lumières, § 5.26 et § 5.20), `REFERENCE_JSON.md` § 11.13, historiques ; après le patch : `python build.py`.
 
 ### 10/12/2026 : 1.15.100 - éclat des objets fullbright sans lumière (clé `bright` de `NOM.lights.json`)
+
 - Constat de Klaatou : la boule des lampadaires d'airport (fullbright dans l'OAR, sans lumière) s'assombrit de nuit ; `NOM.lights.json` ne listait que les prims qui portent une lumière (`tools/oar2glb.py`, `lumieres_json` : `if not li: continue`).
 - `tools/oar2glb.py` : `te_faces_lumineuses(..., fullbright_seul=True)` (faces fullbright seulement : un glow seul reste éclairé par la scène dans OpenSim) ; `lumieres_json` écrit la clé facultative `bright` (nom, uuid, position dans le repère du GLB, faces) pour les prims visibles sans lumière qui ont des faces fullbright ; le fichier est aussi écrit pour un OAR sans lumière qui a de tels objets (`lights` vide) ; format 1 inchangé, fichier identique à avant sans objet fullbright ; message `py.oar2glb.lum_eclat` (cinq langues) à la conversion et avec `--lights-only`.
 - `src/core.js` : la page lit `bright` (4096 au plus) ; l'objet est retrouvé comme pour l'éclat des lumières (nom + position à 1 cm, n-ième face = n-ième primitive) ; ses faces sont dessinées sans éclairage : couleur de base en `emissive`, texture en `emissiveMap`, couleur diffuse à 0 (même aspect de jour et de nuit ; ni `@os` ni la case Projecteurs ne les touchent) ; pas en tuiles (comme l'éclat des lumières) ; `oarBrightInfo()` pour les tests.
@@ -421,6 +504,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Reste à mettre à jour** : manuel § 3.4 et § 5.26, `REFERENCE_JSON.md` § 11.13 (clé `bright`), `CONVERTIR_OARS.md` § 9 (version minimale), historiques ; après le patch : `python build.py`, puis `regions_a_refaire.py --lumieres --lancer` avec le nouvel `oar2glb.py` recopié.
 
 ### 10/12/2026 : 1.15.99 - curseur « Lumières OpenSim » dans Réglages (dosage des lumières de l'OAR)
+
 - Demande de Klaatou : doser les lumières de l'OAR (`NOM.lights.json`), d'abord par un curseur dans Réglages.
 - `src/template.html` : ligne « Lumières OpenSim : N % » sous les reflets métalliques, de 0 à 300 % par pas de 10, 100 % par défaut, bulle ; mémorisée par salon avec les autres réglages (`glb2html_opts_SALON`), remise à 100 % par « Valeurs d'origine » ; montrée seulement si la région a des lumières d'OAR (visibilité revue à chaque ouverture de Réglages, le fichier arrivant après la page). La touche O met aussi à jour la case « Corps des projecteurs » (seul le bouton le faisait).
 - `src/core.js` : `cfg.oarLight` (facteur 0 à 3, 1 par défaut) multiplie l'intensité des PointLight de l'OAR ; il entre dans leur signature, donc appliqué au tour suivant (250 ms au plus). L'éclat des objets et les projecteurs (zones `light`) ne changent pas.
@@ -430,6 +514,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Reste à mettre à jour** : manuel § 5.26 (curseur), clé de `config.json` (lot suivant), historiques ; après le patch : `python build.py`.
 
 ### 10/12/2026 : 1.15.98 - documents : lumières de l'OAR dans la page, nuit, `--lights-only`, `regions_a_refaire.py --lumieres`, caractères interdits en XML
+
 - Les documents disaient encore que la page ne lisait pas `NOM.lights.json` (les lots 1.15.85 à 1.15.94 n'avaient changé que le code et les CHANGELOG).
 - `MANUEL.md` / `MANUAL.md` : § 3.1 et 3.2 (`--lights-only`, `--output`), § 3.4 (la page allume les lumières, clé `faces`, `--lights-only`, caractères interdits en XML), § 3.5 (ligne du journal de la 1.15.94), § 5.20 (lignes « Lumières OpenSim » et « Nuit pour tous » de la fenêtre DJ ; régie `light @os`, `night on|off`), § 5.25 (limites), nouveaux § 5.26 (lumières de l'OAR dans la page : quatre plus proches, intensité, éclat, interrupteur, retouche à la main) et § 5.27 (nuit : case du visiteur, `--night`, nuit imposée par le créateur ou le DJ).
 - `REFERENCE_JSON.md` : tableau des fichiers (`NOM.lights.json` lu par la page), clé `night` de `NOM.config.json`, commandes de scène `light @os` et `night`, § 11.13 (lu par la page, `--lights-only`, retouche à la main, clé `faces`).
@@ -438,6 +523,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Le patch prend la version suivante dans `VERSION`. Vérifié : `verif_trad.py` sur les cinq paires (0 erreur, comme avant), `renvois`, `readme_liens`, `doc_options`, `regions_a_refaire`.
 
 ### 10/12/2026 : 1.15.97 - deux tests fragiles rendus fiables : `v34` (triple-clic dans l'aide), `zone_light` (balayage)
+
 - Constat de Klaatou (`tests/tout.py` complet sur main 1.15.93) : `v34` et `zone_light` en échec ; la page elle-même est correcte dans les deux cas.
 - `tests/v34.py` : le triple-clic se faisait au milieu du premier bloc de l'aide. L'aide est limitée en hauteur et défile ; depuis 1.15.92 ce bloc est plus haut (503 à 537 px dans la fenêtre du test), et son milieu tombait sous la partie visible (y = 315 pour un bas à 313) : le clic allait au canvas (`elementFromPoint`). Le clic se fait maintenant 10 px sous le haut du bloc. L'ancien test échoue sur main 1.15.92 et après et passe en 1.15.91, essayé.
 - `tests/zone_light.py` : le point visé du balayage était relevé deux fois, à 900 ms d'écart, et devait avoir bougé de plus d'une unité ; un demi-tour au bout du trajet entre les deux relevés peut le ramener presque au même endroit (8,04 puis 8,23). Trois relevés maintenant (0, 450, 900 ms) et plus d'une unité entre deux d'entre eux : en 900 ms il y a au plus un demi-tour, la demi-période étant de 2,5 s.
@@ -445,18 +531,21 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : `v34`, `zone_light`. Non essayé : Windows.
 
 ### 10/12/2026 : 1.15.96 - documents : fenêtre « Visiteurs », arrivée de face, historiques 1.15.84 à 1.15.96
+
 - `docs/fr/MANUEL.md` et `docs/en/MANUAL.md` : § 7.71 nouveau (fenêtre « Visiteurs » : ouverture par le nombre de visiteurs, liste, Repérer, Rejoindre, Message, distance en vue globale depuis le centre de la vue, régions en tuiles, ce qui est essayé) ; § 7.20 (depuis la 1.15.93 : place la plus proche du point 1,5 m devant l'occupant, face à face ; un lien orienté garde son orientation) ; § 7.25 (bouton Message de la fenêtre « Visiteurs ») ; annexe § 13 (ajouts 1.15.92 à 1.15.95).
 - `docs/fr/INDEX.md` et `docs/en/INDEX.md` : ligne « repérer un autre visiteur, le rejoindre ». `docs/fr/VUE_ENSEMBLE.md` et `docs/en/OVERVIEW.md` : point « Visiteurs ». `README.fr.md` et `README.md` : fonctions « Présence et chat ».
 - `docs/fr/HISTORIQUE.md` et `docs/en/HISTORY.md` : lignes 1.15.84 à 1.15.96 (ils s'arrêtaient à 1.15.83).
 - Aucun code ; textes de la page déjà traduits en fr, en, it, de, es (1.15.92).
 
 ### 10/12/2026 : 1.15.95 - fenêtre « Visiteurs » en vue globale : distance depuis le centre de la vue, colonne du repère visible de loin
+
 - Remarques de Klaatou après l'essai de Rejoindre dans une région en tuiles : repérer les visiteurs sur une grande région en vue globale.
 - `src/core.js` : en vue globale, `peerList` et l'étiquette du repère (`markTick`) mesurent la distance et l'écart de hauteur depuis le centre de la vue (`controls.target`) et non plus depuis la caméra, placée à distance de cadrage (sur une région en tuiles, un visiteur presque au centre affichait « 984 m (243 m plus bas) », chiffre qui suivait le zoom) ; la flèche reste donnée par rapport au regard de la caméra. En promenade, rien ne change.
 - `src/core.js` : la colonne du repère s'élargit deux fois plus vite avec la distance (largeur × distance / 12 au lieu de / 25 : 2 pixels à 1 km avant) et grandit aussi en hauteur au-delà de 100 m (60 m fixes avant : à 1 km elle restait entièrement cachée derrière l'étiquette).
 - Tests : `tests/rejoindre.py` (31 contrôles, + distance en vue globale depuis le centre de la vue) ; `tests/rejoindre_tuiles.py` (nouveau, 10 contrôles : région de 16 tuiles, visiteur à 500 m sur une tuile non chargée, Rejoindre attend la tuile puis arrivée au sol, devant lui, tourné vers lui ; Repérer et distance en vue globale). Les deux contrôles de distance échouent sur 1.15.94. Vérifié sur capture : la colonne dépasse l'étiquette à environ 1 km. Non testé ici : Windows, Edge.
 
 ### 10/12/2026 : 1.15.94 - les objets d'OAR aux caractères interdits en XML (`&#x1;`) sont relus au lieu d'être sautés
+
 - Constat de Klaatou (OAR de la boutique, `regions_a_refaire.py --lumieres --lancer`) : 416 objets sautés avec « illisible (reference to invalid character number) », dont plus de 130 dans `4-freedom` seul. OpenSim écrit des caractères de contrôle (souvent dans un texte de script ou une description) sous la forme `&#x1;` et les relit sans contrôle ; le lecteur XML de Python refuse le fichier entier. Leurs lumières manquaient dans `NOM.lights.json`, et les corrections faites à la conversion (sculpts, PBR) ne leur étaient pas appliquées.
 - `tools/oar2glb.py` : `xml_caracteres_valides` retire, avant la lecture, les caractères interdits en XML 1.0 (contrôles hors tabulation, LF, CR ; demi-codets ; FFFE, FFFF), en référence ou en octet brut ; les autres références sont gardées. Utilisée par `parse_object` ; `oar_scan` donne une ligne avec le nombre d'objets nettoyés (`py.oar2glb.car_xml_retires`, cinq langues ; it, de, es écrits par moi).
 - `tools/regions_a_refaire.py` : même nettoyage dans `analyser_oar` (lumières comptées) ; `VERSION_MIN_LUM` = 1.15.94 : les fichiers de lumières écrits avant sont notés « A RESCANNER ».
@@ -465,12 +554,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : `tests/lumieres_oar.py` (objet avec `&#x1;`, objet avec un octet brut 0x02 : relus, lumières trouvées, un message ; l'ancien code les saute, essayé ; caractères gardés et retirés ; `regions_a_refaire` compte la lumière) ; `tests/regions_a_refaire.py` (version minimale 1.15.94). Relancés : `iar2oar`, `oar2glb`, `i18n`, `dist_a_jour`. Non essayé : Windows, les OAR de la boutique.
 
 ### 10/12/2026 : 1.15.93 - arrivée sur une place occupée : devant l'occupant (Rejoindre, arrivée dans la région, liens)
+
 - Constat de Klaatou (1.15.92) : après Rejoindre, il regardait le dos du visiteur rejoint ; question : l'arrivée dans une région se fait-elle aussi en face ?
 - Cause : `dodgeSpot` (`src/core.js`), qui sert à toutes les arrivées sur une place occupée (`walkStart` : arrivée dans la région ; `teleportTo` : liens, portails, Aller à, Rejoindre), choisit dans l'anneau de places libres autour de l'occupant la plus proche du point demandé ; ce point est à moins d'un mètre de l'occupant (souvent sur lui), toutes les places d'un anneau sont donc à peu près à égale distance et la première (à l'est de l'occupant) gagnait, quelle que soit son orientation.
 - Correction : `dodgeSpot` prend la place libre la plus proche du point situé 1,5 m **devant** l'occupant (son `tyaw`), avec les mêmes contrôles (sol, murs, autres visiteurs). Rejoindre et l'arrivée dans la région : l'arrivant est tourné vers lui (`dodgeNow`, inchangé), face à face. Lien ou portail à orientation imposée : arrivée devant l'occupant, mais l'orientation du lien est gardée (essayé de la faire céder au face à face : `tests/zone_video_dj.py` échoue, le second visiteur ne voit plus les écrans ; abandonné).
 - Test : `tests/rejoindre.py` (29 contrôles) : arrivée devant Tom, de nouveau devant lui après qu'il s'est retourné, arrivée dans la région devant Ugo placé au point d'arrivée, lien orienté vers la place d'Ugo ; ces contrôles échouent sur 1.15.92. Tests qui téléportent : seuls `conduire_objet`, `prendre_objet` et `v37` (« après une touche : tout reste visible ») échouent ici, comme sur 1.15.92.
 
 ### 10/12/2026 : 1.15.92 - fenêtre « Visiteurs » : repérer et rejoindre un autre visiteur
+
 - Demande de Klaatou : rejoindre un autre visiteur sans lui demander sa position, avec une liste des visiteurs et un repère sur celui qu'on choisit.
 - `src/template.html` : le nombre de visiteurs (`#presenceStatus`, classe `whoLink`) devient cliquable quand la présence est en ligne ; il ouvre et ferme la fenêtre « Visiteurs de la région » (`#whoWin`, déplaçable, réductible). Une ligne par visiteur en promenade (les spectateurs n'ont pas de position), du plus proche au plus loin : carré à la couleur de son avatar, pseudo (« (ignoré) » s'il est ignoré), flèche de direction par rapport au regard (8 directions), distance horizontale, écart de hauteur à partir de 3 m ; boutons **Repérer** (enfoncé quand le repère est sur ce visiteur ; recliquer l'enlève ; un seul repère à la fois), **Rejoindre**, **Message** (message privé, seulement si le serveur accepte les MP et que le visiteur n'est pas ignoré ; `WHO_DM` relie la fenêtre au bloc du chat). La liste n'est relue que toutes les secondes **et seulement fenêtre ouverte** ; les lignes sont gardées d'un passage à l'autre et réordonnées seulement si l'ordre change (un clic n'est jamais perdu) ; les boutons perdent le focus après le clic (les touches de déplacement reviennent à la scène). Aide : ligne « clic sur le nombre de visiteurs » dans les deux listes (promenade et vue globale). Aucune touche : toutes les lettres sont déjà prises.
 - `src/core.js` : `peerList()` (visiteurs visibles : distance et direction depuis l'avatar en promenade, depuis la caméra en vue globale), `markPeer(id | null)`, `joinPeer(id)`, `marked`, `onMarkEnd`. **Repère** : colonne verticale de 60 m à la couleur du visiteur, chevron pointé vers le bas au-dessus de son losange (contour noir), étiquette « pseudo · distance » ; couche 1 (`overTop`) sans test de profondeur : vu à travers les murs ; taille à peu près constante à l'écran au-delà de 9 m ; suit la couleur du visiteur s'il la change ; caché tant que le visiteur ne se promène pas. Il s'efface à l'arrivée près du visiteur (à moins de 4 m après en avoir été à plus de 6 m, ou après Rejoindre), quand le visiteur part (`removePeer` ; message « X a quitté la région. ») ou à la déconnexion (`clearPeers`). **Rejoindre** passe par `goTo` : en promenade, la téléportation existante (`teleportTo`, attente de la tuile, place libre à 1,5, 2 ou 3 m autour du visiteur et arrivée tournée vers lui par `dodgeSpot`) ; visiteur en vol : arrivée au sol sous lui ; en vue globale : la caméra se recentre sur lui sans entrer en promenade.
@@ -479,11 +570,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Test : `tests/rejoindre.py` (nouveau, 24 contrôles : liste, ordre, flèches et distances, repère unique, Rejoindre au sol et en vol, vue globale, Message, départ du visiteur repéré, relecture seulement fenêtre ouverte). Non testé ici : Windows, Edge, écran tactile.
 
 ### 10/12/2026 : 1.15.91 - `regions_a_refaire.py` : un OAR abîmé (flux gzip invalide) est noté ILLISIBLE au lieu d'arrêter l'outil
+
 - Constat de Klaatou (OAR de la boutique, `--lumieres --lancer`) : arrêt sur `zlib.error: Error -3 while decompressing data: invalid stored block lengths`, pendant la lecture de l'OAR qui suit `4-freedom.oar`. Une donnée compressée invalide ne lève ni `TarError` ni `OSError` mais `zlib.error`, que les trois boucles de lecture ne prenaient pas.
 - `tools/regions_a_refaire.py` : `ERR_ARCHIVE` (`tarfile.TarError`, `OSError`, `EOFError`, `zlib.error`) dans les trois boucles (avec site, OAR seuls, `--lumieres`) : l'OAR est noté ILLISIBLE avec le message de l'erreur, la liste continue.
 - Test `tests/regions_a_refaire.py` : OAR fabriqué au flux gzip invalide (`zlib.error`) : ILLISIBLE avec `--lumieres`, aucun arrêt sans option ; l'ancien code s'arrête (essayé). Non essayé : Windows.
 
 ### 10/12/2026 : 1.15.90 - `oar2glb.py --lights-only` (relit seulement les lumières, sans convoar) ; `regions_a_refaire.py --lumieres` relit toute une arborescence
+
 - Demande de Klaatou : avoir les faces lumineuses (1.15.88) de ses régions déjà converties sans tout reconvertir, et pour toute une arborescence d'OAR.
 - `tools/oar2glb.py` : option `--lights-only` : relit l'OAR (`oar_scan`, quelques secondes, sans convoar ; le GLB n'est pas touché) et réécrit `NOM.lights.json` à côté de l'OAR, ou dans le fichier de `--output` (dossiers créés) ; même contenu que la conversion complète (positions lues dans l'OAR) ; aucune lumière : l'ancien fichier est retiré ; refusée avec `--tex-only`, `--terrain-only` ou `--diag`. Message `py.oar2glb.lum_ecrites` : « la page ne les utilise pas encore » retiré (elle les utilise depuis la 1.15.85). Textes `py.oar2glb.help.lights_only`, `py.oar2glb.lum_aucune`, `py.oar2glb.erreur_lights_only_seul`, aide de `--output` (cinq langues ; it, de, es de ma main).
 - `tools/regions_a_refaire.py --lumieres` : OAR du dossier ET de ses sous-dossiers (`oars_arbo`, dossiers `X-GLTF` sautés), site facultatif ; pour chaque OAR qui a des lumières, `X.lights.json` est « à jour » s'il a été écrit par oar2glb 1.15.90 ou plus récent (champ `generator`, `lumieres_a_jour`), sinon « A RESCANNER » ; cherché à côté de l'OAR sans site, dans `site\NOM\NOM.lights.json` avec un site (région absente du site : rien à faire) ; termine par une ligne PowerShell (une commande `oar2glb.py --lights-only --output` par OAR, séparées par `;`) ; `--lancer` la lance lui-même, bilan et code 1 en cas d'échec. `outils_prets` : version minimale en paramètre, convoar non demandé pour les lumières. Rapport des OAR seuls : « lumières (voir --lumieres) ».
@@ -491,11 +584,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : `tests/lumieres_oar.py` (`--lights-only` : même fichier que la conversion, convoar absent, GLB intact, `--output`, OAR sans lumière, refus avec `--diag`) ; `tests/regions_a_refaire.py` (oar2glb trop ancien, sous-dossier, fichier d'avant 1.15.90 à rescanner, à jour, ligne de commande, `--lancer`, site). Relancés : `oar2glb`, `oars2site`, `doc_options`, `i18n`, `dist_a_jour`. Non essayé : Windows, PowerShell (la ligne de commande).
 
 ### 10/12/2026 : 1.15.89 - tests : Chromium en rendu logiciel pour de bon (`--use-angle=swiftshader`), contexte WebGL perdu signalé par `fusion`
+
 - Constat de Klaatou : `fusion` échouait chez lui (Windows) à chaque passage, sur `main` aussi (1.15.87) : la page sans fusion ne dessinait rien (5 appels comptés, aucun dessiné, image vide). Cause : contexte WebGL perdu ; three.js sort alors de `render()` avant tout dessin et avant la remise à zéro du compteur (`WebGLRenderer.js:1146` et `1207`). L'ancienne option `--use-gl=swiftshader` est ignorée par les Chromium récents sous Windows : le rendu passe sur la vraie carte graphique (occupée par le LLM de Klaatou). Preuve : le même test, lancé avec `--use-gl=angle --use-angle=swiftshader` (option des tests récents, `lumieres_page`, `nuit`), passe chez lui.
 - Les 62 tests qui lançaient Chromium avec `--use-gl=swiftshader` passent à `--use-gl=angle`, `--use-angle=swiftshader` (aucun autre changement). `tests/fusion.py` vérifie d'abord que le contexte WebGL des deux pages est actif (`isContextLost`) et le dit en clair sinon. Aucun code de la page ni `dist\` ne change.
 - Essayé ici : suite complète (187 tests) avec les nouvelles options ; détection vérifiée dans les deux sens (`WEBGL_lose_context` : faux puis vrai). Non essayé : Windows pour les 61 autres tests.
 
 ### 10/12/2026 : 1.15.88 - lumières de l'OAR : la face lumineuse de l'objet qui porte la lumière brille tant qu'elle est allumée
+
 - Constat de Klaatou (région airport, de nuit) : le sol est éclairé, mais le pavé lumineux sous le panneau ne change pas entre allumé et éteint ; puis : sur un pavé, une seule face doit briller. Dans OpenSim, c'est le fullbright ou le glow, réglés face par face, souvent basculés par script avec la lumière.
 - `tools/oar2glb.py` : `te_faces_lumineuses` lit dans le TextureEntry les faces (0 à 8) marquées fullbright (bit `0x20` de l'octet de matériau) ou glow (octet non nul) ; `X.lights.json` reçoit la clé `faces` (liste, vide si aucune ; absente si le TextureEntry ne se lit pas) ; format toujours `version` 1. Région airport : panneau `[5, 6, 7, 8]` (face 5 = dessous d'un pavé), plafonniers cylindriques toutes les faces, « roof lamp » aucune.
 - `src/core.js` : `oarGlowBind` retrouve l'objet source de chaque lumière : convoar ne garde pas l'UUID dans le GLB (0 nœud sur 1329 dans `airport.glb`), d'où le nom d'origine du nœud (`userData.name`) ET la position dans le repère du GLB brut, à 1 cm près (`OAR_GLOW_TOL`) ; sur la région airport, les 8 lumières retrouvées à 1 mm près au plus, le nœud suivant à 4,7 cm au moins. Faces qui brillent : celles de `faces` (face n = n-ième primitive du nœud dans le GLB : vérifié sur le panneau, primitive 0 dessus, 5 dessous) ; fichier sans `faces` (conversions d'avant) : la seule face tournée vers le bas (normales moyennées par les indices : convoar fait partager un même tampon de sommets aux primitives), ou l'objet entier s'il n'a qu'une face ; jamais les prims enfants d'un ensemble lié. Matière clonée (une matière partagée ferait briller d'autres objets) ; faces exclues de la fusion (`mergeBuild`), fusion refaite si le fichier arrive après elle. `oarGlowTick` (dans `oarTick`) : émissif = couleur de la lumière, intensité = `intensity`, tant qu'elle est allumée ; état d'origine rendu par `@os` éteint ou la case « Projecteurs ». Région en tuiles : rien. API `oarGlowCount`, `oarGlowInfo` (tests).
@@ -503,6 +598,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : `tests/lumieres_page.py` (objets sources au même nom et à la même position : une face, deux faces avec `faces` [0, 7] (7 ignorée), deux faces sans `faces` (celle du dessous) ; contrepoids qui gardent le recentrage ; le sol à la même matière au départ ne brille pas ; extinction par `spots` et par `@os` chez deux visiteurs) ; `tests/lumieres_oar.py` (TextureEntry du panneau réel, glow d'une seule face, TextureEntry incomplet ou illisible, pas de clé `faces` alors). Relancés : `fusion`, `nuit`, `zone_light`. Non essayé : Windows, Edge, vraie carte graphique, conversion complète par convoar (seule la lecture de l'OAR change).
 
 ### 10/12/2026 : 1.15.87 - nuit : case Nuit, nuit par défaut (`--night`), nuit imposée à tous par le créateur ou le DJ
+
 - Demande de Klaatou : voir une région de nuit (les projecteurs et les lumières de l'OAR ressortent), et pouvoir l'imposer ponctuellement à tous.
 - `src/core.js` : `ambientApply` multiplie l'éclairage de base par `NIGHT_K` (0,15) et passe le ciel, le brouillard et la lumière hémisphérique en `NIGHT_SKY` (`0b1430`) quand `cfg.night` est vrai ou que `@jour` est éteint (`LIGHT.off`) ; `setCfg` (`night`, `skyColor`), `lightMsg`, `lightWelcome` et `lightReset` l'appellent.
 - Nuit imposée : identifiant réservé `@jour` dans le message `light` (éteint = nuit pour tous, allumé = jour rendu au choix de chacun), même autorisation que les projecteurs (clé du salon ou DJ) ; `presence_server.py` inchangé, un visiteur qui arrive reçoit l'état dans l'accueil.
@@ -513,12 +609,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Test `tests/nuit.py` (nouveau : jour sans choix, case Nuit (ciel, ambiante 0,18, image plus sombre 115 contre 203), choix gardé au rechargement, `--night` en coquille et en page autonome, page sans présence et page avec présence sans zone DJ : pas de bouton Voix, la régie y impose quand même la nuit, nuit imposée chez un visiteur au jour choisi (case grisée, message), arrivée d'un troisième, jour rendu, scènes, régie). Non essayé : Windows, Edge, vraie carte graphique.
 
 ### 10/12/2026 : 1.15.86 - lumières de l'OAR : décroissance d'OpenSim (`falloff`)
+
 - Constat de Klaatou sous Windows (lampadaire) : c'est le haut du mât, à quelques centimètres de la lampe, qui s'éclaire, pas le sol. Cause : décroissance fixe 2 (1/d²) de la 1.15.85, alors qu'OpenSim baisse plus doucement sur tout le rayon.
 - `src/core.js` (`oarLightsSet`, `oarTick`) : décroissance de chaque `PointLight` = `falloff` du fichier (borné à 0..2 ; absent : 2) ; intensité = `intensity` x `LIGHT_K` x 3^(`falloff` - 2) (`OAR_REF` = 3 m, hauteur d'un lampadaire) : même éclairement qu'avant à 3 m, moins de surexposition près de la lampe, flaque plus large pour un `falloff` faible (**estimation**, à juger à l'œil). `oarLightInfo` donne aussi `decay`.
 - Mesure en Chromium SwiftShader (vue de dessus, lampe à 3 m, `ambient` 1, luminance du sol sous la lampe puis à 4 pas de 60 pixels) : `falloff` 2 : 205, 179, 161, 141, 129 ; `falloff` 0,75 : 205, 186, 177, 161, 147 ; `falloff` 0 : 206, 191, 190, 178, 165 ; éteinte : 130, 110, 114, 115, 115. Sans la correction d'intensité, `falloff` 0,75 saturait (252 à 208).
 - Test `tests/lumieres_page.py` : `falloff` absent (décroissance 2, intensité inchangée) et `falloff` 0,75 (décroissance et intensité). `zone_light` relancé. Non essayé : Windows, Edge, vraie carte graphique.
 
 ### 09/12/2026 : 1.15.85 - lumières de l'OAR dans la page (`NOM.lights.json`), un interrupteur `@os` pour le créateur et le DJ
+
 - Demande de Klaatou : la page lit les lumières écrites par `oar2glb.py` (1.15.81) sans nouvelle conversion, et le créateur peut les allumer et les éteindre toutes d'un coup (« groupe OS »).
 - Coquille (`gen_tpl.py`) : cherche `NOM.lights.json` à côté de `NOM.glb` (`cfg.lightsUrl`) ; absent : rien ne change. Page autonome de `glb2html.py` et viewer : pas de lumières de l'OAR dans ce lot.
 - `src/core.js` : `oarLightsSet` lit le format `version` 1 (1024 entrées au plus ; sans `position` ou d'`intensity` nulle : ignorées ; `color` et `intensity` bornées à 0..1, `radius` à 0,1..20) ; 4 `PointLight` à part (nombre fixe, créé à la lecture : une seule recompilation des matières), réaffectées toutes les 250 ms aux lumières les plus proches du visiteur, avec les projecteurs (`oarTick` appelé par `lightTick`) ; position = point du fichier (repère du GLB brut) passé par la matrice du modèle (rotation `rotate`, recentrage de la page, racine des tuiles) ; intensité = `intensity` x `LIGHT_K` (60, comme les projecteurs ; **estimation**, à juger à l'œil), portée = `radius`, décroissance 2 ; un projecteur d'OpenSim (`projector`) est traité comme une lumière ponctuelle. `cfg.spots === false` (case « Projecteurs », rendu léger) les éteint aussi. API : `oarLights`, `oarLightCount`, `oarLightInfo` (état des `PointLight`, pour les tests).
@@ -529,12 +627,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Test rendu sûr après le premier essai sous Windows (10/12/2026) : le test lisait les lumières aussitôt après avoir placé le visiteur, avant leur réaffectation (toutes les 250 ms) : elles étaient encore choisies d'après la caméra d'avant ; il attend maintenant que chaque lumière attendue ait sa `PointLight`. Le serveur ignore un second message `light` d'un même visiteur à moins de 0,2 s : pause de 0,4 s avant chaque commande du créateur.
 
 ### 09/12/2026 : 1.15.84 - `glb-stats.py --metal` : quels matériaux la page compte pour les reflets métalliques
+
 - Demande de Klaatou : la page propose les reflets pour N matériaux sans dire lesquels. Mesuré sur PalmIsland reconverti : 27 matériaux sur 210, de facteur 0,25 (17), 0,5 (6) et 0,75 (4) ; c'est la **brillance** d'OpenSim (Faible, Moyenne, Élevée) que convoar convertit en facteur métallique (brillance / 256, `GltfClassesBespoke.cs`).
 - `tools/glb-stats.py` : option `--metal` (seule cette liste est donnée) ; `section_metal` : matériaux de facteur métallique supérieur à 0,05 (seuil `METAL_MIN` de la page ; facteur absent = 1, règle de glTF), triés par valeur décroissante ; pour chacun : valeur, origine probable (brillance Faible / Moyenne / Élevée d'OpenSim, ou autre valeur : PBR ou GLB d'une autre source), image de la texture de base, nombre d'objets, puis jusqu'à 8 objets (nom du nœud, position X, Y, Z d'OpenSim) et « et N autre(s) ». Ne lit que l'en-tête JSON du GLB. Textes `py.stats.help.metal`, `py.stats.metal_*` (cinq langues).
 - `docs/*/MANUEL.md` § 7.65 : « Lesquels ? ». `docs/REFERENCE_OPTIONS.md` change au build (nouvelle option).
 - Test `tests/glb_stats_metal.py` (nouveau : seuil, facteur absent, origines, image, position d'un enfant, limite à 8, tri, GLB sans métal, français et anglais ; échoue sur le code d'avant). Essai sur PalmIsland : objets « Bar Neon », « Bubble Lamps » vers (147, 125, 24). Non essayé : Windows, un GLB en tuiles.
 
 ### 09/12/2026 : 1.15.83 - documents : sculpts, lumières, `NOM.lights.json`, `regions_a_refaire.py`
+
 - `docs/*/MANUEL.md` § 3.4 : prims sculptées (correctif dans le repère de la texture, marque `sculptUV`, recopiée par `glb2tiles.py`) et lumières (`NOM.lights.json`) ; § 3.5 : lignes `[sculpts]` et `[lumières]` du journal ; § 3.6 : liste des lumières de `--diag`.
 - `docs/*/REFERENCE_JSON.md` : `NOM.lights.json` dans le tableau des fichiers ; § 11.7 : clés `sculptUV` et `sculptV` de `X.tiles.json` ; nouveau § 11.13 : format de `NOM.lights.json` (exemple, tableau des clés, origine dans l'OAR). Pas de fichier d'exemple dans `docs/samples/` : il viendra avec le lot de la page qui lira ce fichier.
 - `docs/*/CONVERTIR_OARS.md` : convoar à côté de `oar2glb.py` (§ 1) et arrêt de `oars2site.py` sans convoar (1.15.82) ; « toutes les régions échouent d'emblée » (§ 6) ; `NOM.lights.json` dans le site (§ 3) ; nouveau § 9 : `regions_a_refaire.py` (seul dossier des OAR, avec le site, `--outils`, `--avant`, `--lumieres`, `--lancer`, garde-fous).
@@ -542,6 +642,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Contrôles : `verif_trad.py` sur les quatre paires (aucune erreur), `tests/readme_liens.py`.
 
 ### 09/12/2026 : 1.15.82 - garde-fous convoar ; `regions_a_refaire.py --lancer`
+
 - Constat de Klaatou : `oars2site.py` lancé avec un dossier d'outils sans `convoar\` a échoué sur chaque OAR l'un après l'autre (161 échecs annoncés) ; la très longue commande donnée par `regions_a_refaire.py` a aussi perdu son guillemet final au copier-coller.
 - `tools/oar2glb.py` : option `--check-convoar` : affiche le `convoar.exe` qui serait utilisé (`--convoar`, variable `CONVOAR`, PATH, dossier `convoar` à côté du script) et sort avec 0 s'il existe, 1 sinon ; rien n'est converti et aucun journal n'est écrit (une conversion en cours dans le même dossier garde le sien). Textes `py.oar2glb.help.check_convoar`, `py.oar2glb.convoar_trouve_0` (cinq langues).
 - `tools/oars2site.py` : sauf avec `--reuse-glb`, demande `--check-convoar` à `oar2glb.py` (1.15.82 ou plus récent, avec les `--oar2glb-arg`) avant le premier OAR ; convoar introuvable : arrêt, aucune région convertie, aucun site créé (`py.oars2site.erreur_convoar`, cinq langues).
@@ -549,12 +650,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : `tests/regions_a_refaire.py` (faux outils : version trop ancienne, convoar absent, `--lancer` avec et sans site, échec compté) ; `tests/oars2site.py` (arrêt avant le premier OAR, `--check-convoar` sans journal) ; échouent sur le code d'avant. Non essayé : Windows.
 
 ### 09/12/2026 : 1.15.81 - `oar2glb.py` écrit les lumières de l'OAR dans `X.lights.json` ; `oars2site.py` le porte dans le site
+
 - But : reconvertir les OAR une seule fois ; la page lira ce fichier dans des lots suivants, sans nouvelle conversion (format figé, `version` 1).
 - `tools/oar2glb.py` : `lumieres_json` ; après l'écriture du GLB, `X.lights.json` à côté (même nom que l'OAR), seulement si l'OAR a des lumières ; un ancien `X.lights.json` est retiré au début de chaque conversion. Contenu : `version`, `generator`, `frame` (`gltf` : repère du GLB, X, Z, -Y d'OpenSim, en mètres), `lights` : pour chaque prim qui éclaire, `name`, `uuid`, `position`, `color` (0 à 1), `intensity`, `radius`, `falloff`, `cutoff`, `invisible`, et pour un projecteur `projector` : `fov` (radians), `focus`, `ambiance`, `texture` (UUID), `direction` (axe -Z de la prim ; sens réel du faisceau à vérifier sur un vrai OAR). Objets hors région ignorés (même règle que `drop_far`, sur la racine). `axe_projecteur` sert aussi à `--diag`. Message `py.oar2glb.lum_ecrites` (cinq langues).
 - `tools/oars2site.py` : le fichier suit le GLB dans le dossier de travail (aussi avec `--reuse-glb`), puis est copié en `site\NOM\NOM.lights.json` (GLB seul ou tuiles) ; une région reconvertie sans lumière perd l'ancien fichier.
 - Tests : `tests/lumieres_oar.py` (contenu, repère, projecteur, prim invisible, hors région, conversion complète avec un faux convoar, retrait à la reconversion) ; `tests/oars2site.py` (fichier dans le site, pas à côté de l'OAR, en GLB seul et en tuiles, retiré quand l'OAR n'a plus de lumière) ; échouent sur le code d'avant. Essai sur l'OAR de PalmIsland (convoar sous Mono) : 12 lumières écrites. Non essayé : Windows. Documents en retard : `docs/*/CONVERTIR_OARS.md` et le manuel ne citent pas encore `X.lights.json`.
 
 ### 09/12/2026 : 1.15.80 - `regions_a_refaire.py` : commandes avec le dossier des outils (`--outils`)
+
 - Rapport sur les seuls OAR : il se termine par une ligne PowerShell qui lance `oar2glb.py` sur chaque OAR à reconvertir (`foreach ($o in @(...)) { python "...\oar2glb.py" $o --nopause }`) ; chaque GLB s'écrit à côté de son OAR.
 - Nouvelle option `--outils DOSSIER` : dossier de `oar2glb.py` (avec `convoar\` à côté) et de `oars2site.py`, cité en chemin complet dans les commandes ; par défaut `dist\` du dépôt quand l'outil est lancé depuis `tools\`, sinon le dossier de l'outil (il peut donc être copié à côté des outils). Script absent du dossier : la commande n'est pas donnée et le rapport le dit. Aucun chemin d'installation n'est écrit dans le code.
 - Avec le dossier du site, la commande `oars2site.py` utilise aussi ce dossier (chemins complets) au lieu de `.\oars2site.py` à lancer depuis le dossier des outils.
@@ -562,18 +665,21 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Test `tests/regions_a_refaire.py` (commande par défaut avec `dist\`, `--outils` sans puis avec `oar2glb.py`, dossier contenant `$`, commande `oars2site.py` avec site ; échoue sur le code d'avant). Non essayé : Windows, PowerShell (la ligne n'a pas été exécutée ici).
 
 ### 09/12/2026 : 1.15.79 - `regions_a_refaire.py` avec le seul dossier des OAR : rapport sans GLB ni site
+
 - Lancé avec un seul argument (le dossier des OAR), l'outil ne regarde aucun GLB ni site : une ligne par OAR avec le nombre de sculpts, dont ceux à texture tournée (rotation de la face 0 qui n'est pas un multiple de 180° : ceux que la 1.15.15 retournait sur le mauvais axe ; un `TextureEntry` illisible compte comme tourné), le nombre de lumières, dont les projecteurs ; état « A RECONVERTIR » (sculpts), « lumieres a reprendre plus tard » (lumières seules), « rien » ou « ILLISIBLE » ; bilan, liste des régions à reconvertir, aucune commande. L'outil ne sait pas si une région a déjà été reconvertie : chaque OAR concerné reste listé.
 - `analyser_oar` remplace `compter_lumieres` (un seul passage sur l'archive, même critère de sculpt que `a_des_sculpts`, rotation lue par `oar2glb.te_uv_face0`) ; avec le dossier du site, rien ne change.
 - Correction de l'entrée 1.15.77 : PalmIsland a 44 sculpts à texture tournée de 90° ou 270°, pas 45 (39 à 90°, 5 à 270° ; recompté sur son OAR).
 - Test `tests/regions_a_refaire.py` (rapport sur les seuls OAR : sculpts tournés de 90° et 270° comptés, pas ceux de 0° ni 180°, lumières seules, OAR vide, OAR illisible, bilan sans commande ; échoue sur le code d'avant). Essai sur l'OAR de PalmIsland : 147 sculpts dont 44 à texture tournée, 12 lumières. Non essayé : Windows, un dossier de nombreux OAR.
 
 ### 09/12/2026 : 1.15.78 - la marque des sculpts suit la région en tuiles ; `regions_a_refaire.py` la lit partout
+
 - Défaut connu depuis la 1.15.15 : `glb2tiles.py` ne recopiait pas `asset.extras` du GLB d'origine ; la vue d'ensemble d'une région en tuiles n'avait donc jamais la marque des sculpts, et `regions_a_refaire.py` la classait « A REFAIRE » même reconvertie. Une région sans tuiles (`NOM.glb` dans le site) n'était jugée que sur la date.
 - `tools/glb2tiles.py` : `MARQUES_SOURCE` (`sculptV`, `sculptUV`) ; les marques présentes dans `asset.extras` du GLB d'origine sont recopiées dans `X.tiles.json` (au premier niveau, comme `waterHeight`), dans `asset.extras` de chaque tuile et de la vue d'ensemble. Les autres extras d'`asset` ne sont pas recopiés. `X.tiles.json` n'est pas compressé par `--compress` : la marque y est sûre (gltfpack peut réécrire `asset`, non vérifié).
 - `tools/regions_a_refaire.py` : `region_corrigee` ; le premier fichier présent décide : `NOM.tiles.json`, puis `NOM.overview.glb`, puis `NOM.glb` ; aucun lisible : la date de `NOM.config.json`, comme avant.
 - Tests : `tests/glb2tiles.py` (marque recopiée partout, rien sans marque, niveau d'eau toujours repris) ; `tests/regions_a_refaire.py` (`X.tiles.json` avec et sans marque, région sans tuiles avec `sculptUV` et avec `sculptV` seule) ; échouent sur le code d'avant. Essai sur PalmIsland reconverti (1.15.77) puis découpé : `PalmIsland.tiles.json` porte `sculptUV`, la région est « ok (corrige, marque) ». Non essayé : Windows, `--compress`.
 
 ### 09/12/2026 : 1.15.77 - sculpts : retournement dans le repère de la texture (palmes à texture tournée remises à l'endroit)
+
 - Constat de Klaatou sur PalmIsland après la 1.15.15 : palmiers redressés sauf un bouquet à l'ouest de l'île. Mesuré ici sur son OAR (convoar 2.0.6 sous Mono, rendus avant / après) : les groupes « palm 116 » et « Primitive » ont des palmes dont la texture est tournée de 90° ; convoar les donnait à l'endroit, la 1.15.15 les retournait.
 - Cause : convoar applique aux UV la transformation de texture de la face (répétitions, décalage, rotation : `PrimToMesh.cs`, `TransformTexCoords` de libopenmetaverse) ; son erreur porte sur `v` **avant** cette transformation. Retourner `v` après coup ne vaut que pour une texture non tournée (et à un décalage près) ; avec une rotation de 90° ou 270°, c'est `u` qu'il faut retourner. PalmIsland : 44 sculpts tournés de 90° ou 270°, 1 de 180°, sur 147 (44 et non 45 : recompté en 1.15.79).
 - `tools/oar2glb.py` : `te_uv_face0` lit répétitions, décalages et rotation de la face 0 dans le `TextureEntry` (formats de libopenmetaverse) ; `parse_object` les garde (`uvt`) pour les sculpts ; `sculpt_uv_matrice` donne UV' = M F M⁻¹ (UV − c) + c ; `flip_sculpt_v` l'applique par mesh ; un mesh partagé par des sculpts de transformations différentes, ou au `TextureEntry` illisible, est laissé tel quel (message `py.oar2glb.sculpt_v_mixte_0`, cinq langues) ; message `py.oar2glb.sculpt_v_0_mesh_es` précisé.
@@ -581,11 +687,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : `tests/sculpt_v.py` (lecture du `TextureEntry`, matrice, rotation 90° et 270°, décalage, mesh partagé de transformations différentes, `TextureEntry` illisible, marque ; échoue sur le code d'avant) ; `tests/regions_a_refaire.py` (marques `sculptV` seule et `sculptUV`). Rendu de PalmIsland reconverti : les deux groupes de l'ouest à l'endroit, « palm group » toujours à l'endroit. Non essayé : Windows, d'autres OAR.
 
 ### 09/12/2026 : 1.15.76 - `regions_a_refaire.py --lumieres` : les régions dont l'OAR a des lumières
+
 - `tools/regions_a_refaire.py` : nouvelle option `--lumieres` ; pour chaque OAR du dossier : « A RESCANNER (N lumière(s), dont M projecteur(s)) », « ok (aucune lumière) » ou « ILLISIBLE », avec « pas encore dans le site » quand la région n'y est pas ; bilan et liste des régions. Aucune commande `oars2site` n'est donnée : la conversion des lumières n'existe pas encore, une reconversion n'y changerait rien.
 - Lecture des lumières par `lumiere_partie` de `tools/oar2glb.py` (lot 1.15.75), sans seconde implémentation ; une forme XML illisible est sautée. Sans `--lumieres`, le classement des sculpts ne change pas.
 - Test `tests/regions_a_refaire.py` (nouveau : les deux modes ; échoue sur le code d'avant). Non essayé : Windows, un vrai dossier d'OAR.
 
 ### 09/12/2026 : 1.15.75 - `oar2glb.py --diag` relève les lumières et les projecteurs de l'OAR
+
 - Premier pas vers les lumières des OAR : relevé seulement, rien n'est encore converti (ni dans le GLB, ni dans les zones).
 - Formats lus dans le code d'OpenSim (`SceneObjectSerializer.cs`, `PrimitiveBaseShape.cs`) : lumière dans le XML de la prim (`<LightEntry>`, `LightColorR/G/B`, `LightIntensity`, `LightRadius`, `LightFalloff`, `LightCutoff`), à défaut dans le paramètre supplémentaire 0x20 de `<ExtraParams>` ; projecteur seulement dans le paramètre 0x40 (UUID de la texture, FOV en radians, focus, ambiance). `<LightEntry>false</LightEntry>` l'emporte sur un 0x20 resté dans le bloc ; un projecteur sans lumière allumée n'est pas compté.
 - `tools/oar2glb.py` : `extra_param`, `lumiere_partie`, clé `light` de chaque partie (`parse_object`), `diag_lumieres` appelé après `diag`. Sortie : un titre (nombre de prims qui éclairent, dont les projecteurs), une ligne par lumière (nom, UUID, position monde X, Y, Z d'OpenSim, couleur `#rrggbb`, intensité, rayon, atténuation, prim invisible signalée car retirée du GLB par défaut), et pour un projecteur une ligne de plus (angle, focus, ambiance, texture, axe -Z de la prim dans le repère de la région ; le sens réel du faisceau reste à vérifier sur un vrai OAR) ; OAR sans lumière : une ligne qui le dit.
@@ -593,11 +701,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Test `tests/lumieres_oar.py` (nouveau : lecture XML, 0x20, 0x40, cas refusés, puis `--diag` sur un OAR fabriqué, en français et en anglais ; échoue sur le code d'avant). Non essayé : Windows, un vrai OAR avec lumières.
 
 ### 09/12/2026 : 1.15.74 - README et vue d'ensemble : DJ, groupes, scènes
+
 - `README.fr.md` et `README.md` : la ligne « DJ et régie » est réécrite pour un lecteur qui ne connaît rien (le DJ, les groupes de projecteurs, les scènes, renvoi au « Démarrage rapide » du tutoriel du DJ).
 - `VUE_ENSEMBLE.md` et `OVERVIEW.md` : ligne d'état remise à la version 1.15.74.
 - Aucun code ne change. Non essayé : Windows, Edge.
 
 ### 09/12/2026 : 1.15.73 - documents des lots 1.15.70 à 1.15.72 : démarrage rapide du tutoriel du DJ, groupes, scènes, régie
+
 - `TUTO_DJ.md` et `DJ_TUTORIAL.md` : nouvelle section **« Démarrage rapide »** (un premier spectacle à copier : une musique, trois projecteurs dont deux en groupe, trois scènes, dix minutes) ; § 3.1 (groupes), nouveau § 3.7 (scènes), § 5.5 (clé `group`), nouveau § 5.6 (`NOM.scenes.json`), § 7.2 (`light @GROUPE`, `light Z1,Z2`, `--zones`).
 - `MANUEL.md` et `MANUAL.md` : § 5.25 (clé `group`), § 5.20 (groupes dans la fenêtre DJ, section « Scènes », régie par groupe, scènes du DJ). `REFERENCE_JSON.md` : clé `group` (§ 11.4), ligne `NOM.scenes.json` (§ 11.1), nouveau § 11.12.5. `INDEX.md`, `PROCEDURES_SIMPLES.md` et `SIMPLE_PROCEDURES.md` (§ 19), historiques (lignes 1.15.70 à 1.15.73).
 - Exemple `docs/samples/region.scenes.sample.json` ; les deux projecteurs de `region.zones.sample.json` ont le groupe `stage` ; `tests/samples.py` : 15 exemples, et chaque commande de l'exemple de scènes est comprise par la régie.
@@ -605,6 +715,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Non essayé : Windows, Edge.
 
 ### 09/12/2026 : 1.15.72 - scènes du DJ : un bouton joue une suite de commandes (`NOM.scenes.json`)
+
 - Nouveau fichier facultatif `NOM.scenes.json`, à côté de `NOM.zones.json` (mode modulaire) : `[{"name": "Ouverture", "do": ["light @plateau off", "radio console couper", "wait 3", "light face on"]}]`, 32 scènes de 200 lignes au plus, nom de 40 caractères. Les commandes sont celles de la régie (`tools/regie.py`) : `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `attente ZONE lancer|arreter` et `video ZONE lancer|arreter` (aussi `perm ... start|stop`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES`, mêmes synonymes, `#` pour un commentaire.
 - Fenêtre DJ (DJ ou créateur seulement) : section « Scènes », un bouton « ▶ Jouer » par scène ; pendant une scène, sa ligne dit « Ouverture : ligne 3 / 4 », son bouton devient « ■ Arrêter » (la suite n'est pas jouée) et les autres sont désactivés ; un message dit la fin, l'arrêt, ou la ligne où un ordre n'a pas pu partir. Les commandes partent de la page à 0,35 s d'intervalle (le serveur jette un ordre du même genre arrivé moins de 0,2 s après le précédent) : fermer la page arrête la scène.
 - Une scène mal écrite (commande incomprise, zone absente ou d'un autre type, groupe inconnu, aucune commande) est montrée « (erreur) », désactivée, la ligne en faute dans la bulle. Les zones sont vérifiées contre celles de la page (projecteur pour `light`, radio pour `radio`, zone musique ou écran `sync: "dj"` pour `attente` / `video`, zone musique avec `live` pour `live`).
@@ -614,6 +725,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Non essayé : Windows, Edge. Documents (manuel, tutoriel du DJ, `REFERENCE_JSON`) : à la validation.
 
 ### 09/12/2026 : 1.15.71 - régie : projecteurs par groupe (`light @GROUPE`) ou par liste (`light Z1,Z2`)
+
 - `tools/regie.py` (mode commandes) : `light @scene off` allume ou éteint d'un seul ordre les projecteurs du groupe `scene` (clé `group`, 1.15.70), lus dans le fichier de zones du site donné par la nouvelle option `--zones` (fichier ou adresse `http(s)://`, nom du groupe ramené comme dans les zones : minuscules, chiffres, `-` et `_`) ; `light face,jardin off` fait de même pour une liste (sans espace, doublons retirés). 64 projecteurs au plus par ordre ; l'ordre est réussi quand le salon a vu chaque projecteur changer.
 - Refusés avant toute connexion (code 2) : groupe inconnu (les groupes connus sont cités), `@GROUPE` sans `--zones`, groupe ou liste pour une radio, `--zones` hors du mode commandes. `--dry-run` montre les projecteurs de chaque groupe ou liste.
 - Sans réponse avec une liste, le message cite un serveur de présence plus ancien que 1.15.70 (il ignore la liste) ; erreur `full` expliquée (plus de 64 projecteurs éteints dans le salon).
@@ -621,6 +733,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Non essayé : Windows. Documents (tutoriel du DJ, manuel) : à la validation.
 
 ### 09/12/2026 : 1.15.70 - groupes de projecteurs (clé `group`), allumés et éteints d'un coup par le DJ
+
 - Zones `light` : nouvelle clé `group` (interne `lgrp`) : minuscules, chiffres, `-` et `_`, 40 caractères au plus (comme un identifiant), écrite seulement si elle est remplie ; une valeur qui n'est pas du texte est ignorée. Miroir `zone_in` / `zone_out` / `clean_zones` (`src/gen_tpl.py`) et `zoneIn` / `zoneOut` / `cleanZone` (`src/core.js`) ; sur une zone qui n'est pas un projecteur, message `ignored`.
 - Viewer : champ « Groupe » dans la fiche d'un projecteur.
 - Serveur de présence : `{t:'light', zones:[...], op:'on'|'off', key?}` allume ou éteint jusqu'à 64 projecteurs d'un seul message (un message par projecteur ne marcherait pas : le serveur ne garde qu'un `light` toutes les 0,2 s par visiteur) ; doublons et éléments qui ne sont pas du texte ignorés ; `get` ignoré avec une liste ; un groupe qui dépasserait 64 projecteurs éteints est refusé en entier (`lighterr` `full`). Le serveur rediffuse un message `light` par projecteur : une page plus ancienne suit donc aussi un groupe. **Un serveur plus ancien ignore la liste sans rien dire : `presence_server.py` est à redéployer sur la VM.**
@@ -630,69 +743,85 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Non essayé : Windows, Edge. Documents (manuel, `REFERENCE_JSON` § 11.4, tutoriel du DJ) : à la validation.
 
 ### 09/12/2026 : 1.15.69 - règle 30 : dernier « their » pour une personne
+
 - `CHANGELOG.fr.md` (ligne en anglais de l'entrée du serveur de présence, option `--creators`) : « the origins of their pages » devient « the origins of his pages » (un créateur), comme dans `CHANGELOG.md`.
 - Relecture de tous les « they / them / their / themselves » de l'arbre (hors `dist\`, bibliothèques et archives) : plus aucun ne désigne une seule personne ; ceux qui restent désignent des choses ou plusieurs personnes (visiteurs, créateurs).
 
 ### 08/12/2026 : 1.15.68 - relecture : l'historique est complété des lots 1.15.51 à 1.15.67
+
 - `HISTORIQUE.md` (et `HISTORY.md`) : le tableau s'arrêtait à la 1.15.50 ; une ligne par lot de la 1.15.51 à la 1.15.68 est ajoutée, reprise des titres du CHANGELOG (les dates et versions de toutes les autres lignes ont été comparées au CHANGELOG : aucun écart).
 
 ### 08/12/2026 : 1.15.67 - relecture : renvois erronés vers les procédures
+
 - `MANUEL.md` § 10 (quatre endroits) : « procédures § 9.1 » visait une section qui n'existe pas ; la règle « la présence au même endroit que la page » et le conseil `wss://` sont dans `PROCEDURES.md` § 11. « Procédures § 5.6, point 7 » (note aux créateurs) est `PROCEDURES.md` § 6, point 7.
 - `PROCEDURES.md` § 11 : « relance toujours le serveur après `python build.py` (section 6, étape 6) » est l'étape 8 (l'étape 6 est le journal des visites).
 - `PROCEDURES_SIMPLES.md` § 14 : le bouton d'essai du flux dit « Flux : lecture (5 s) » (`viewer.zf.cast.playing`), pas seulement « Flux : lecture ». Tous les autres renvois des documents vers le manuel et vers les procédures ont été comparés aux titres (seule reste l'ancienne numérotation citée dans `HISTORIQUE.md`, volontairement).
 
 ### 08/12/2026 : 1.15.66 - relecture : limites de `regions.json`, nombre de tests, trois zips, vue d'ensemble, numéros de lignes périmés
+
 - `REFERENCE_JSON.md` § 11.6 (français et anglais) : les limites des fiches de carte appliquées par `clean_map` (`src/gen_tpl.py:843-871`) sont écrites : `id` et `spawn` 40 caractères (minuscules, chiffres, `-` et `_`) ; `url` 600 caractères, `http(s)://` ou relative, tout autre schéma écarté ; `x`, `y` entre -1 000 000 et 1 000 000 ; `presence` doit commencer par `ws://` ou `wss://` (300 caractères), sinon il est vidé sans message ; `room` 64 caractères, autres signes retirés.
 - `DEVELOPPEMENT.md` : la suite compte plus de 170 fichiers (`tests/tout.py --liste` en donne 179), pas 70 ; la release a trois zips (un par dossier de `paquets/`, `fabriquer_paquets.py:45`), pas deux.
 - `VUE_ENSEMBLE.md` : ligne d'état portée à 1.15.66 (elle disait 1.15.32) ; l'option pour retirer l'icône n'est plus dans « Ce qui reste à faire » (la clé `credit` et `--no-credit` existent, manuel § 7.62).
 - `MODELE_DE_MENACE.md` et `ETUDE_MEGAREGION.md` : numéros de lignes remis à ceux du code actuel (`frameSrc`, `sandbox`, `esc()`, texte du chat par nœuds, `max_size`, `safeRel`, `lib_url`). `CREATEURS.md` a été vérifié contre le code : rien à changer.
 
 ### 08/12/2026 : 1.15.65 - le seuil de transparence des feuillages est limité à 0..0,5
+
 - `foliageCutout` était documenté de 0 à 0,5 (`REFERENCE_JSON.md`, aide de `--foliage-cutout`, curseur du viewer) mais le générateur acceptait de 0 à 1 : `--foliage-cutout 0.8` était écrit tel quel. Il est maintenant limité à 0..0,5 aux deux endroits où la valeur entre (`clamp` de la ligne de commande, `src/gen_tpl.py:2720`, et `build_cfg`, qui couvre aussi `--update` et les réglages mémorisés, `:1654`). Défaut (0,12) et viewer inchangés.
 - Ajouté : `tests/foliage_borne.py` (sept valeurs par `build_cfg`, et la limite de la ligne de commande). Lancer `python build.py` (le générateur est dans `dist/glb2html.py`).
 - Pas changé : un `NOM.config.json` modifié à la main est lu tel quel par la page, comme pour toute clé numérique.
 
 ### 08/12/2026 : 1.15.64 - relecture : `REFERENCE_JSON.md`, un projecteur n'a ni rayon, ni nom, ni cône
+
 - `REFERENCE_JSON.md` § 11.4, lignes `radius`, `showName` et `cone` (français et anglais) : la colonne « concerne » citait `model` seul comme exception (décor : ni rayon, ni repère, ni nom) mais pas `light`, que le code traite de la même façon (`deco = v in ("model", "light")`, `src/gen_tpl.py:266` ; ces clés sont signalées comme ignorées). `light` est ajouté aux trois cellules ; `showName` ne citait pas non plus `model` seul.
 
 ### 08/12/2026 : 1.15.63 - relecture : le muet du public demande un orateur ou un DJ
+
 - Depuis la 1.15.38 (vérifié en 1.15.40), le muet du public est accepté quand le salon a un orateur **ou un DJ** (`src/presence_server.py:1194`, commande `muet` de la console, et `:2285`, message `speaker` avec `mute`) ; seul un salon sans l'un ni l'autre est refusé (`nospeaker`). Les textes disaient encore qu'il fallait un orateur : aide de la console du serveur (`muet <salon> on|off`) et message « pas d'orateur » (cinq langues ; le texte français garde « pas d'orateur », que `tests/presence_live.py` cherche), `MANUEL.md` (message `speaker` avec `mute`, et commandes de la console), `PROCEDURES.md` § 6 étape 5. Corrigé ; le tutoriel du DJ disait déjà « un orateur ou un DJ ». Italien, allemand, espagnol : même changement, non relu par un natif.
 - L'aide de la console est incluse dans `dist/presence_server.py` : lancer `python build.py`.
 
 ### 08/12/2026 : 1.15.62 - relecture : le message « zone vide » cite aussi `light`
+
 - Message « zone non affichée : rien à montrer ni à faire (il faut link, portal, ha, radio, music, image, video, model ou arrival) » (`core.zmsg.empty` de la page et `py.glb2html.zmsg.empty` du générateur, cinq langues) : un projecteur est une zone qui n'a besoin de rien d'autre, et le code l'exempte de ce message comme image, video et model (`src/core.js:2848`, `src/gen_tpl.py:261`), mais la liste ne le nommait pas. `light` est ajouté à la liste. Italien, allemand, espagnol : le même mot ajouté, non relu par un natif.
 - Les messages sont inclus dans `dist/index.html`, `dist/carte.html` et `dist/glb2html.py` : lancer `python build.py`.
 
 ### 08/12/2026 : 1.15.61 - relecture : durée d'un ban depuis la page
+
 - `MANUEL.md` (modération, fenêtre et message) : un ban demandé depuis la page (message `mod`) est limité à 525 600 minutes, soit un an (`src/presence_server.py:1381` : `min(minutes, 525600)`) ; une durée plus longue est ramenée à un an. Le manuel disait seulement « 60 par défaut, 0 = définitif ».
 - Remarqué, pas modifié : la commande `bannir` de la console (`src/presence_server.py:1480`) n'applique pas cette limite.
 
 ### 08/12/2026 : 1.15.60 - relecture : la haute résolution est « au moins » quatre fois plus lourde
+
 - Infobulle de la case « Haute résolution » (`page.q.retina.tip`, cinq langues) et `REFERENCE_JSON.md` (`retina`), français et anglais : « environ quatre fois plus lourde » devient « au moins quatre fois plus lourde ». La page dessine avec un ratio de pixels d'au moins 2 et d'au plus 3 (`src/core.js:432` : `min(max(devicePixelRatio, 2), 3)`) : quatre fois plus de pixels sur un écran 2x, jusqu'à neuf sur un écran 3x. L'aide de `--retina` disait déjà « rendu x2 minimum » et ne change pas.
 - Les textes de la page sont inclus dans `dist/index.html` et `dist/carte.html` : lancer `python build.py`. Italien, allemand, espagnol : même changement de formule, non relu par un natif.
 
 ### 08/12/2026 : 1.15.59 - relecture : `readme.html` des paquets contre le code
+
 - `paquets/region-simple/site/readme.html`, `paquets/salle-concert/site/readme.html` (section 2, depuis un OAR), français et anglais : « Il faut Windows, Python 3.9 » était faux deux fois. `oar2glb.py` marche aussi sous Linux avec Mono (essayé sur Debian 13, petites régions ; macOS non essayé : `GUIDE.md` § 1.2, `tools/oar2glb.py:827`), et il demande Python 3.8 (mesuré avec `vermin` : 3.8 ; 3.9 est le minimum de `glb2html.py`, pas de la conversion). Même formulation que `GUIDE.md` § 1.2.
 - Vérifié et laissé tel quel : les `README.txt` des trois paquets et les lanceurs disent Python 3.7 (mesuré : 3.7).
 
 ### 08/12/2026 : 1.15.58 - relecture : manuel § 5.25 et § 7.70 contre le code
+
 - `MANUEL.md` § 5.25 (projecteurs) : « même balayage pour tous » disait que le balayage utilisait l'horloge `Date.now()` de l'ordinateur du visiteur, sans serveur. Depuis la 1.15.38 il utilise l'horloge du serveur de présence quand la page y est connectée (`lightNowMs`, `src/core.js`), et `Date.now()` sinon.
 - `MANUEL.md` § 7.70 (prendre / conduire un objet), quatre erreurs : la molette **tourne** un objet porté, de 15 degrés par cran (elle ne le rapproche ni ne l'éloigne) ; **Y** ne marche **qu'au volant** (cap de 90 degrés vers la gauche par appui), pas sur un objet porté ; l'objet est celui que l'on vise au centre de l'écran, à moins de 6 m, et il est refusé dans une région en tuiles (pas « près d'un objet ») ; **H** montre une ligne **U** et une ligne **J**, la touche **Y** étant dans la ligne **J**.
 - `README.fr.md`, `README.md` : la ligne des touches U, J et Y, ajoutée en 1.15.57, disait que **Y** tourne l'objet : corrigée de la même façon.
 
 ### 08/12/2026 : 1.15.57 - relecture : `README.fr.md` et `README.md` contre le code
+
 - `README.fr.md`, `README.md` : les projecteurs (manuel § 5.25), la fenêtre DJ et la régie `tools/regie.py`, les touches U, J et Y (manuel § 7.70) et l'effet de `--no-fly` sur la touche de décollage manquaient ; la ligne des tests disait `v51.py` pour le dernier fichier de version (c'est `v52.py`) et ne donnait pas `python tests/tout.py`. Toutes les autres options, commandes de console, touches, paragraphes du manuel, chiffres (53 radios, 6 images, 6 régions de la démo) et versions de Python ont été vérifiés contre le code et sont justes.
 - `docs/fr/GUIDE.md`, `docs/en/GUIDE.md` : le titre du § 1.2 disait « Windows seulement » alors que le texte dessous décrit Linux avec Mono : il dit maintenant « Windows ; Linux avec Mono ».
 
 ### 08/12/2026 : 1.15.56 - relecture : `docs/fr/INDEX.md` et les entrées anglaises du CHANGELOG des lots du DJ
+
 - `docs/fr/INDEX.md` : la phrase sur les noms des documents anglais ne citait pas le tutoriel du DJ : elle le cite maintenant, comme l'index anglais cite le français (la paire passe de 1 erreur à aucune).
 - `CHANGELOG.md` : les entrées anglaises des lots du DJ portaient des libellés français de l'interface et un code `sig` que les entrées françaises n'avaient pas, et un `welcome` sans marques de code ; `wait SECONDES` et `NOM.config.json` étaient traduits en mots anglais. Elles sont remises en accord avec les entrées françaises (la paire passe de 4 erreurs à aucune).
 
 ### 08/12/2026 : 1.15.55 - tutoriel du DJ : le code anglais redevient celui du français
+
 - `docs/en/DJ_TUTORIAL.md` : les blocs de code et les codes en ligne avaient été traduits (espaces réservés `ADRESSE`, `SALON`, `NOM`, `CHEMIN`, identifiants de zones `projo1`, `ecran-dj`, noms de morceaux, `MON-SITE`) : ils redeviennent ceux du français, comme dans le manuel et la référence JSON, pour qu'une commande copiée dans l'une ou l'autre langue marche pareil. Les libellés et les commentaires restent en anglais ; les alias français des commandes sont expliqués sans marques de code.
 - `verif_trad.py` : `DJ_TUTORIAL.md` et `TUTO_DJ.md` sont maintenant connus comme les deux versions d'un même document (`EQUIV`), et les dossiers `../en/` et `../fr/` sont traités comme un seul. La paire passe de 19 erreurs à aucune.
 
 ### 08/12/2026 : 1.15.54 - traductions des textes du DJ (it, de, es) et corrections
+
 - `src/i18n/it.json`, `de.json`, `es.json` : les **56 clés qui manquaient** sont traduites (projecteurs `page.vc.light.*` et `viewer.zf.light.*`, radios du DJ `page.vc.radio.*`, `page.radio.cut`, objets pris et conduits `page.carry.taken` et `page.help.*`, bouton Projecteurs `page.q.spots*`, éclairage `ambient`, trois messages `sculpt_v` d'`oar2glb`). Elles retombaient sur l'anglais.
 - Corrections : de `page.dj.off` (« Ihre » devient « Deine », tutoiement partout) ; it `page.dj.end.tip` et `page.dj.mute.box.tip` (« relatore » devient « oratore », comme les boutons) ; es `page.dj.end.tip` (le bouton s'appelle « Terminar como orador ») ; de : « Warteliste » et « Warteschlange » deviennent « Warteschleife » (musique d'attente, pas file d'attente) dans `page.vc.live.perm*` et `page.dj.pl.none`.
 - Les 5 langues : `page.vc.live.err.nokey` renvoyait au « champ du mode orateur » (introuvable sans voix) : il renvoie au champ « Clé du salon ». `page.dj.me.tip` disait « tu es DJ par défaut », ce qui est faux (le créateur lance avec sa clé sans être DJ, `djStart`) : il dit « Te désigner comme DJ (clé du salon) ».
@@ -700,23 +829,27 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Non relu par un locuteur natif : les 168 nouveaux textes it / de / es sont de ma main. `dist/` à refaire par la construction.
 
 ### 08/12/2026 : 1.15.53 - règle 30 : « he », jamais « they », pour une personne (pages des paquets)
+
 - `paquets/region-simple/site/readme.html`, `paquets/salle-concert/site/readme.html` et `paquets/galerie-photos/site/galerie.html` : « when they start walking » devient « when he starts walking » (le visiteur) et « what to send them » devient « what to send him » (celui qui tient une carte partagée), soit 6 passages.
 - `CHANGELOG.fr.md` : la citation anglaise de l'entrée sur les messages privés dit « his name … to write to him » (comme `CHANGELOG.md`).
 - Laissés tels quels : « they / them » qui désignent des choses (fichiers, zones, matériaux, radios, touches) ou plusieurs personnes (« what your visitors see when they click »).
 - `dist/` à refaire par la construction (le numéro de version change).
 
 ### 08/12/2026 : 1.15.52 - fenêtre Voix sans voix : un champ pour saisir la clé du salon
+
 - `src/template.html` (`vDraw`) : quand la voix n'est pas disponible (page en http, ou pas en promenade), la fenêtre Voix n'offrait aucun endroit pour saisir la clé : `djSection` (1.15.40) n'affiche le champ que si une clé est déjà mémorisée, donc le créateur ne pouvait pas faire apparaître le bouton DJ depuis cette fenêtre (seules les fenêtres Visites et Modération la mémorisaient).
 - Le champ « Clé du salon » est maintenant affiché dans la fenêtre Voix tant qu'aucune clé n'est mémorisée, s'il y a un live, un projecteur ou une radio et que l'utilisateur n'est pas le DJ désigné ; la clé saisie fait apparaître le bouton DJ. Avec la voix, rien ne change (le champ du mode orateur existait déjà).
 - La clé est mémorisée sans vérification par le serveur, comme dans Modération et le mode orateur : le serveur refuse une mauvaise clé à la première commande.
 - Essais : `tests/voix_cle_http.py` (champ présent sans clé, bouton DJ après saisie, champ absent une fois la clé mémorisée, rien sans zone DJ). Non testé ici : Windows, Edge. `dist/` à refaire par la construction.
 
 ### 08/12/2026 : 1.15.51 - règle 30 : « he », jamais « they », pour une personne dans les textes anglais
+
 - Les « they / them / their / themselves » qui désignent une personne au singulier (DJ, créateur, visiteur, orateur, hôte, propriétaire, marcheur) deviennent « he / him / his / himself », verbe accordé (« he clicks », « he puts »), dans `CHANGELOG.md`, `README.md` et `docs/en/` (manuel, tutoriel du DJ, procédures, référence JSON, historique, guide, aperçu, créateurs, modèle de menaces).
 - `src/i18n/en.json` : `page.vc.pv.tip`, `page.vc.pv.btn.tip`, `page.vc.sp.give.tip`, `viewer.zf.audio.sync.none`, `py.presence.commandes_tape_les_ici_puis_entree`, la ligne du propriétaire, `py.presence.spk.spectator`, `page.mp.ignore.tip` et deux autres. `dist/` à refaire par la construction.
 - Laissés tels quels : « they / them / their » qui désignent des choses (zones, fichiers, durées, touches) ou plusieurs personnes (« the other visitors … they see »).
 
 ### 08/12/2026 : 1.15.50 - documents du DJ, des écrans communs et de la régie relus contre le code
+
 - `docs/fr/MANUEL.md` § 5.20 : « Qui est le DJ » dit le DJ désigné (un par salon, désigné par le créateur, sans clé pour lancer, éteindre, couper) ; la durée absente d'un live n'est plus présentée comme « fin au bout de 12 h » mais comme « les visiteurs ne l'entendront pas » ; nouvelle entrée « La fenêtre DJ » (bouton DJ de la barre, Moi DJ, Désigner DJ, Fin DJ, muet du public, Projecteurs, Radios, limites de 64) ; nouvelle entrée « Régie : des commandes sans morceaux » (`--cmd`, `--scenario`, `--interactif`, commandes `light`, `radio`, `perm`, `live`, `mute`, `wait`) ; boutons « Lancer la vidéo » et « Arrêter la vidéo ».
 - `docs/fr/MANUEL.md` § 5.21 : écran commun (`sync` `true` / `"first"` / `"dj"`), durées nécessaires, pas de pause ni de changement de piste au clic, recalage à 1,2 s.
 - `docs/fr/REFERENCE_JSON.md` : `sync` vaut aussi pour `video`.
@@ -725,11 +858,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Même chose en anglais (`docs/en/`). Aucun code modifié.
 
 ### 08/12/2026 : 1.15.49 - le viewer prévient quand une durée n'a pas pu être mesurée ; textes des options de listes
+
 - `src/viewer_tpl.html` : après « Mettre à jour la liste (playlist.json) », l'état cite les fichiers dont le navigateur n'a pas pu mesurer la durée (clé `viewer.zf.audio.dur.miss`, cinq langues) : sans durées, une liste ne peut pas être commune.
 - `src/i18n/*.json` : `py.glb2html.audio.dur.miss` et `py.glb2html.nodur.help` citaient seulement wav, flac, ogg, opus, mp3 et m4a pour les durées (mp4, m4v et webm sont lus depuis la 1.15.44) et ne parlaient que de `--audio-list` ; `py.glb2html.audio.help` oubliait oga, weba et webm. `docs/REFERENCE_OPTIONS.md` suit.
 - Tests : `audio_durees_page` (+ l'avertissement du viewer).
 
 ### 08/12/2026 : 1.15.48 - relecture des textes du tutoriel du DJ contre le code
+
 - `src/viewer_tpl.html` : le bouton « Mettre à jour la liste (playlist.json) » de la fiche d'une zone n'écrivait jamais de durées : pour une liste de vidéos il effaçait celles de `--video-list`, et un écran commun restait sans horloge ; il garde maintenant les durées déjà écrites (musique et vidéo) et mesure celles des fichiers nouveaux avec le navigateur (`mediaDuration`, null si le navigateur ne sait pas lire le fichier).
 - `src/template.html`, `src/i18n/*.json` : la fenêtre DJ écrivait « attente arrêté » et « vidéo arrêté » (clés `page.vc.live.st.off.perm` et `.vid`, accord en français, espagnol et italien) ; `page.vc.live.err.nodurs` (cinq langues) disait que le live n'aurait « pas de fin annoncée », alors que la page ne joue pas un live dont la liste n'a pas de durées.
 - `docs/fr/TUTO_DJ.md`, `docs/en/DJ_TUTORIAL.md` : recalage à 1,2 s (et non 1,5 s) ; « DJ : moi » ; sections absentes et message des Playlists ; live sans durées non joué ; micros du public (case de la fenêtre DJ pour le DJ nommé, bouton dans Voix pour le créateur) ; ligne « Saisis la clé du salon » retirée (cas impossible depuis la fenêtre DJ) ; limites de 64 précisées ; bouton du viewer décrit tel qu'il est.
@@ -737,23 +872,27 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : `audio_durees_page` (+ viewer : liste de vidéos, durée mesurée d'un fichier nouveau).
 
 ### 08/12/2026 : 1.15.47 - tutoriel du DJ en anglais
+
 - `docs/en/DJ_TUTORIAL.md` (nouveau) : traduction anglaise de `docs/fr/TUTO_DJ.md`, avec les libellés anglais de l'interface (Turn off, Cut the radio, Start the waiting list, Start the video, Designate DJ…).
 - `docs/fr/TUTO_DJ.md` : renvoie à la version anglaise ; `docs/en/INDEX.md` : ligne « run a region as a DJ » et correspondance `TUTO_DJ.md`.
 - Pas de changement de code.
 
 ### 08/12/2026 : 1.15.46 - tutoriel du DJ
+
 - `docs/fr/TUTO_DJ.md` (nouveau) : tutoriel complet. Pour le DJ : la fenêtre DJ, projecteurs, radios, attente et live, écrans vidéo communs, micros du public, messages d'erreur. Aide-mémoire du créateur (le seul qui modifie les JSON et le contenu du site) : la clé du salon réservée au créateur et la désignation du DJ ; toutes les syntaxes de zones avec exemples (musique, `sync` `true` / `"first"` / `"dj"`, `live` dossier / adresse fixe / `true`, radio, écrans vidéo communs, projecteurs fixes et balayants) ; fabrication des listes avec `--audio-list` et `--video-list` (ordre, durées, `--dry-run`, `--no-durations`) ; la régie (enchaînement de morceaux, commandes, scénario) ; liste de contrôle avant un spectacle.
 - `docs/fr/INDEX.md` : ligne « animer une région en DJ ».
 - La section « Ce que permet le mode DJ » ouvre le tutoriel : possibilités son, image, lumière, et ce que le mode DJ ne fait pas.
 - Pas de changement de code. Version anglaise : à faire sur demande.
 
 ### 08/12/2026 : 1.15.45 - régie : les commandes de la fenêtre DJ (projecteurs, radios, listes communes, live, micros)
+
 - `tools/regie.py` : nouveau mode commandes, sans dossier de morceaux : `--cmd "..."` (répétable), `--scenario FICHIER` (une commande par ligne, `#` commentaire), `--interactif` (clavier ; `help`, `quit`). Commandes : `light ZONE on|off`, `radio ZONE on|off` (on : remise, off : coupée), `perm ZONE start|stop` (attente d'une zone musique ou écran vidéo commun ; synonymes `attente`, `video`), `live ZONE pause|resume|stop`, `mute on|off` (micros du public), `wait SECONDES`, avec des synonymes français (allumer, eteindre, couper, remettre, lancer, arreter, reprendre, rendre). Mêmes ordres que la fenêtre DJ, avec la clé du salon.
 - Tout est vérifié avant la première commande (code 2 et numéro de ligne si une ligne est fausse) ; un scénario s'arrête à la première erreur (code 1, ligne indiquée) ; en interactif, l'erreur est affichée et on continue. `--dry-run` : analyse sans connexion. L'enchaînement de morceaux (`--dir`, `--publish`, `--url-base`, `--zone`) reste un autre mode, inchangé.
 - `src/presence_server.py` : un spectateur (la régie en est un) peut envoyer `speaker` avec la clé et `mute` (micros du public coupés ou rendus), rien d'autre ; avant, le serveur ignorait tout message d'un spectateur sauf sync, light, radiocut et mod. Le serveur doit être relancé.
 - Tests : `regie_commandes` (nouveau : analyse et synonymes, `--cmd` vu par un spectateur, scénario, mauvaise clé jamais écrite, mute sans puis avec DJ, interactif).
 
 ### 08/12/2026 : 1.15.44 - écrans vidéo communs, lancés et arrêtés par le DJ
+
 - `src/core.js` : un écran vidéo accepte `sync` (`true` / `"first"` : la liste démarre au premier visiteur ; `"dj"` : elle démarre à la demande du DJ), comme une zone musique. Piste et position viennent de l'horloge du serveur de présence (liste `perm` de la zone, aucun changement du serveur) : tous les visiteurs voient la même image au même endroit ; recalage chaque seconde (dérive > 1,2 s) ; l'enchaînement des pistes suit l'horloge. Un écran commun ne se met pas en pause et ne change pas de piste au clic ; sans horloge (hors ligne), un écran `"first"` joue comme avant, un écran `"dj"` attend.
 - `src/core.js`, `src/gen_tpl.py`, `src/viewer_tpl.html` : nettoyage de zone JavaScript et Python identiques (`sync` sur un écran vidéo), export de l'éditeur, liste « Écran commun » dans l'éditeur du viewer.
 - `src/gen_tpl.py` : `--video-list` écrit aussi les durées (`durations`) : lecteurs `.mp4` / `.m4v` (boîte moov) et `.webm` / `.mkv` (EBML) sans outil externe ; sans durées, une liste de plusieurs vidéos ne peut pas être commune (une seule vidéo : la page prend la durée du fichier).
@@ -762,18 +901,21 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : `zone_video_dj` (nouveau : vrai serveur de présence, deux onglets : rien avant le lancement, Lancer / Arrêter, même position chez les deux, enchaînement des pistes sur l'horloge, écran `first`, écran ordinaire non verrouillé ; durées webm et mp4).
 
 ### 08/12/2026 : 1.15.43 - fenêtre DJ : boutons en fin de ligne, la clé reste au créateur
+
 - `src/template.html` : projecteurs et radios (Voix et DJ) : le texte d'état et le bouton sont sur la même ligne, le bouton en fin de ligne (alignés à droite, comme « Désigner DJ »).
 - `src/template.html` : fenêtre DJ : la clé du salon, « Moi DJ » et « Désigner DJ » n'apparaissent que pour le créateur (clé mémorisée) ; un DJ désigné ne les voit pas (il n'a pas la clé et n'en a pas besoin) ; « Fin DJ » reste visible pour lui et pour le créateur.
 - `src/i18n/*.json` : clé `page.dj.valid` retirée (devenue inutilisée au lot 1.15.42, ce qui faisait échouer `i18n`).
 - Tests : `dj_fenetre` (+ boutons en fin de ligne, DJ désigné sans clé, le créateur met fin au DJ d'un autre).
 
 ### 08/12/2026 : 1.15.42 - fenêtre DJ : lignes en double, hauteur qui suit le contenu, radio en un bouton
+
 - `src/template.html` : fenêtre DJ : la ligne « DJ validé » (même condition que « DJ : moi », `djMe`) est retirée ; « Moi DJ » n'apparaît que si on n'est pas DJ, « Fin DJ » que s'il y a un DJ.
 - `src/template.html` : la fenêtre DJ prend la hauteur de son contenu (plafond de 92 % de l'écran, puis ascenseur) au lieu de 380 px fixes ; Voix et Modération gardent leur hauteur, car Modération se place sous Voix en comptant 380 px.
 - `src/template.html` : radios (`radioCutBlock`, dans Voix et dans DJ) : un seul bouton « Couper la radio » / « Remettre la radio », qui bascule comme celui des projecteurs.
 - Tests : `dj_fenetre` (nouveau : fenêtre DJ avec le vrai serveur, deux onglets : boutons, taille, radio bascule, attente lancée et arrêtée depuis la fenêtre DJ, Fin DJ).
 
 ### 08/12/2026 : 1.15.41 - --no-fly interdit tout vol sauf au créateur ; textes des lots 1.15.25 à 1.15.39o
+
 - `src/core.js` : avec `--no-fly` (`"fly": false` dans la configuration), personne ne vole : ni l'avatar seul, ni avec un objet porté (U), ni au volant (J), par Page Haut maintenu comme par Début ; un seul contrôle, `canFly()`, aux cinq endroits qui font décoller (la 1.15.40 laissait voler l'objet conduit, et le décollage au volant par Page Haut ne regardait pas l'option) ; atterrir reste toujours possible. Le créateur vole quand même : la page lui donne `viewer.flyCheck` (clé du salon mémorisée, comme pour le bouton DJ et la Modération ; le vol ne se passe que dans la page, le serveur n'a rien à vérifier). `viewer.canFly` en lecture.
 - `src/template.html` : bouton de vol, groupe Vol de l'aide, lignes U / J de l'aide et messages de prise et de montée suivent `canFly` (sans vol, textes sans Page Haut / Page Bas).
 - Textes : nouvelles clés `page.help.take.nofly`, `page.help.drive.nofly`, `page.carry.take.nofly`, `page.drive.mount.nofly` ; it / de / es : `page.carry.take`, `page.drive.mount` et `page.drive.flip` décrivaient encore Y comme une inversion avant / arrière et ne parlaient pas du vol ; apostrophe droite partout dans les chaînes de la 1.15.36.
@@ -781,6 +923,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : `conduire_objet` (+ vol interdit : à pied, au volant, aide, message, puis créateur).
 
 ### 08/12/2026 : 1.15.40 - relecture des lots 1.15.25 à 1.15.39o
+
 - Page (`src/template.html`) : le bouton Voix redevient noir / rouge et la musique baisse de nouveau quand l'orateur parle : la fenêtre DJ chaînait `viewer.onVoice` sans accesseur de lecture, ce qui effaçait le gestionnaire d'origine (accesseur `onVoice` ajouté dans `src/core.js`).
 - DJ désigné sans clé (`src/core.js`, `src/template.html`) : projecteurs, radios, playlists et micros du public marchent sans clé pour le DJ désigné (`lightCmd`, `radioCutCmd`, `voiceMute` n'envoie pas de clé, `djStart` et les boutons ne demandent plus la clé au DJ) ; conditions DJ par `voiceInfo().djMe` (au lieu de `djId === me`) ; section DJ de Voix (bouton DJ compris) seulement pour le DJ ou un créateur, la clé saisie la fait apparaître aussitôt ; type de zone `pl` inexistant retiré.
 - `presence_server.py` : muet du public sans orateur : il tient avec un DJ (la fin de l'orateur ne le rend plus s'il y a un DJ, la fin du DJ le rend s'il n'y a pas d'orateur) ; sans orateur ni DJ, réponse `nospeaker` (le muet était perdu sans rien dire) ; même règle pour la commande `mute` de la console ; cadence de `radiocut` séparée du titre radio (`radiocut_t` ; `radio_t` figurait deux fois dans `__slots__`) ; un visiteur qui passe spectateur lâche ses objets (`objdrop`), comme à la déconnexion.
@@ -790,51 +933,63 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - `docs/REFERENCE_OPTIONS.md` régénéré (le dépôt gardait `(default: %(default)s)` brut sur les options oui / non).
 
 ### 07/12/2026 : 1.15.33 - balayage des projecteurs synchronisé
+
 - `presence_server.py` / page (`src/core.js`, `src/template.html`) : balayage (`sweep`, `speed`, `loop`) sur une horloge commune, même point visé pour tous les visiteurs.
 - Les projecteurs d'une zone `light` balaient ensemble, sans dérive entre visiteurs.
 
 ### 07/12/2026 : 1.15.34 - présence des projecteurs, serveur et page
+
 - `presence_server.py` : relais `light` (allumé / éteint, par projecteur) ; la page envoie `light` à la bascule, le reçoit et l'applique.
 - Allumer ou éteindre un projecteur est partagé : un visiteur bascule, tous le voient.
 
 ### 07/12/2026 : 1.15.35 - DJ de Voix en http, bulle pour une clé fausse
+
 - Page : la section DJ de Voix marche en http (sans voix) ; une clé DJ fausse affiche une bulle au lieu d'échouer en silence.
 - Le DJ pilote projecteurs et radios sans voix.
 
 ### 07/12/2026 : 1.15.36 - radio du DJ sans flux
+
 - Page : le DJ peut couper / remettre la radio (`radiocut`) sans flux ; le serveur relaie `radiocut` par zone `cast`.
 - Couper / remettre la radio marche dans Voix et dans la fenêtre DJ.
 
 ### 07/12/2026 : 1.15.37 - le DJ coupe les micros, bascule des projecteurs
+
 - Page : le DJ peut couper / rendre les micros du public (« Couper les micros du public ») et basculer chaque projecteur (allumé / éteint).
 - Case de muet dans la section DJ de Voix et dans la fenêtre DJ, un bouton de bascule par projecteur.
 
 ### 07/12/2026 : 1.15.38 - le DJ coupe les micros sans orateur
+
 - `presence_server.py` : le DJ désigné peut couper / rendre les micros du public sans être orateur et sans clé (`DJS[room] == pid`).
 - *Ne marchait pas* : le serveur effaçait le muet aussitôt posé quand il n'y avait pas d'orateur ; corrigé en 1.15.40.
 
 ### 07/12/2026 : 1.15.39 - désignation du DJ, fenêtre DJ (a à o)
+
 - `presence_server.py` : `DJS[room]` comme `SPEAKERS` ; `{t:'dj', key, to?:id}` désigne le DJ (soi-même sans `to`, le créateur par défaut), `{t:'dj', off:true}` arrête le DJ ; `welcome` envoie `dj` ; le serveur accepte du DJ playlists, projecteurs, radios et muet sans clé (la page, elle, demandait encore la clé : corrigé en 1.15.40) ; le DJ est effacé à son départ ou quand il passe spectateur.
 - Page : fenêtre DJ à part, repliable (ouvrir DJ ferme Voix et inversement) ; section DJ de Voix gardée ; bouton DJ et partie DJ de Voix seulement pour le DJ ou un créateur (clé mémorisée, comme la Modération) ; la signature de la fenêtre DJ inclut `lightState` et `radioCutState`, pour que projecteurs et radios s'y redessinent ; `V.mute` vaut aussi quand le DJ a coupé (orateur ou DJ).
 - Fenêtre DJ : « Moi DJ » / « Fin DJ », case « Couper les micros » (seulement pour le DJ), « Désigner DJ » par visiteur, projecteurs allumés / éteints, radios coupées / remises, playlists sans flux.
 
 ### 07/12/2026 : 1.15.32 - verrou des objets : objtake / objdrop, objet déjà pris
+
 - `presence_server.py` : `OBJ_HOLD` par salon `{ref: pid}` ; `objtake` : si l'objet est libre, note le porteur et diffuse, sinon `objtakeerr` ; `objdrop` : seul le porteur libère ; `obj` ignoré si l'objet est tenu par un autre ; le promeneur muet et la déconnexion libèrent, un salon vide efface tout.
 - Page (`src/core.js`, `src/template.html`, `src/i18n/fr.json`, `src/i18n/en.json`) : envoi de `objtake` à la prise, de `objdrop` à la pose ; refus local si l'objet est déjà tenu ; si un autre le prend, ou sur `objtakeerr`, pose forcée et message `page.carry.taken` : « Objet déjà pris par un autre visiteur ».
 
 ### 07/12/2026 : 1.15.31 - présence des objets, page : envoi et réception de obj
+
 - `src/core.js` : `objSend` toutes les 90 ms si l'objet porté a bougé (plus de 0,004) ou au bout d'1 s ; envoi `{t:'obj', ref, p, q}` ; `objApply` retrouve le nœud par `ref`, défait la fusion si besoin, le pose dans le monde ou en local par son parent, ignore son propre objet.
 - Réception de `obj` après `pos`, envoi dans `presenceTick`.
 
 ### 07/12/2026 : 1.15.30 - présence des objets, serveur : relais obj
+
 - `presence_server.py` : relais `{t:'obj', ref, p, q}` comme `pos`, cadence de 0,04 s, `obj_t` propre, séparé de `pos` ; contrôle de `ref` (300 caractères au plus), de `p` (3 nombres) et de `q` (4 nombres) ; diffusion à tous sauf l'expéditeur.
 - VM : `presence_server 1.15.32 (07/12/2026)`, empreinte `3597d898` (après 1.15.32).
 
 ### 07/12/2026 : 1.15.29 - avatar sans serveur, correctifs tests
+
 - `src/template.html` : choix de la couleur et de la forme d'avatar dans Réglages dès que `C.walk` est vrai, même sans `C.presenceUrl` ; le lien personnel reste sous serveur.
 - Tests : après l'atterrissage on attend que le nez revienne droit (retour en douceur) ; le message de montée cite `Y` pour tourner et `V` pour la vue.
 
 ### 07/12/2026 : 1.15.28 - tests vol U/J, Y 90°
+
 - `tests/prendre_objet.py` : vol en `U` : `PageUp` fait monter l'objet porté (nez en haut), `PageDown` le fait descendre (nez en bas), jusqu'au sol il se pose, nez droit.
 - `tests/conduire_objet.py` : vol en `J` : `PageUp` maintenu fait décoller et monter (nez en haut), `PageDown` fait descendre et se poser, nez droit ; `Y` : cap + 90° par appui, en douceur, sans tourner le camion ; deux appuis = 180°.
 
@@ -843,7 +998,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **1.15.25** : vol des objets en U et en J : Page Haut / Page Bas pour monter / descendre, Espace pour monter en vol, C pour descendre, tangage (nez haut en montée, nez bas en descente).
 - **1.15.26** : tangage dans l'axe de marche (plus à 90°) ; Y au volant par pas de 90° progressifs (0,35 s), objet immobile, seul le cap tourne ; 2 appuis = 180°, 4 appuis = tour complet.
 - **1.15.27** : aide H, groupe Objets (U, J) ; textes `page.carry.take`, `page.drive.mount`, `page.drive.flip` mis à jour (vol, Y 90°).
- (après la 1.15.0)
+  (après la 1.15.0)
 
 ### 06/12/2026 : la fusion ne recopie plus les tableaux de sommets partagés (lot 1.15.24)
 
@@ -1035,87 +1190,91 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ### 05/12/2026 : publication 1.15.0 : formes d'avatar, playlist commune et DJ en direct, cartouche « Qualité », heures du chat, voix affinée
 
 - **Publication** : la 1.15.0 (05/12/2026), décidée par Klaatou, réunit les lots 1.14.1 à 1.14.38 (décrits plus bas, sous cette même rubrique). Le numéro mineur monte : des fonctions ont été ajoutées depuis la 1.14.0. Ce lot ne change que `VERSION` et les documents (titre du manuel, vue d'ensemble, historiques, ce journal) ; `dist\` et `VERSIONS.json` ne changent pas.
-- **Numéros par fichier fabriqué** : `diag_carte.py`, `extraire_batiments.py`, `iar2oar.py`, `oars2site.py`, `web3d_gui.py` 1.14.3 ; `glb2tiles.py`, `oar2glb.py` 1.14.8 ; `presence_server.py` 1.14.34 ; `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html` 1.14.36. **`presence_server.py` change** (1.13.67 à 1.14.34) : les hébergeurs doivent le remplacer pour avoir la playlist commune, les clés par salon et la forme d'avatar vue par les autres.
-- **Essayé par Klaatou** : le choix de la forme d'avatar au fil des lots 1.14.34 à 1.14.36 (ses retours ont changé le dessin et la présentation), la page copiée sur la démo et le serveur de présence mis à jour sur sa machine virtuelle (04/12/2026). **Non essayé ici** (bac à sable Linux, rendu logiciel de Chromium) : Windows, Edge, Firefox, Safari, un vrai écran tactile, la voix avec de vrais micros, le rendu sans carte graphique, le gain de la fusion des éléments sur une vraie carte graphique.
-- **Dette de documentation connue** : aucune de bloquante ; l'aide (H) n'a pas de ligne pour les nouveautés de la voix et du cartouche (aucune de ses lignes n'est fausse) ; `REPRISE.md` est en retard sur `main`. Les traductions italien, allemand et espagnol sont de Claude, non relues par des locuteurs natifs.
-- **Notes de la release GitHub** (à joindre : `galerie-photos.zip`, `region-simple.zip` et `salle-concert.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.15.0), anglais puis français :
 
+- **Numéros par fichier fabriqué** : `diag_carte.py`, `extraire_batiments.py`, `iar2oar.py`, `oars2site.py`, `web3d_gui.py` 1.14.3 ; `glb2tiles.py`, `oar2glb.py` 1.14.8 ; `presence_server.py` 1.14.34 ; `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html` 1.14.36. **`presence_server.py` change** (1.13.67 à 1.14.34) : les hébergeurs doivent le remplacer pour avoir la playlist commune, les clés par salon et la forme d'avatar vue par les autres.
+
+- **Essayé par Klaatou** : le choix de la forme d'avatar au fil des lots 1.14.34 à 1.14.36 (ses retours ont changé le dessin et la présentation), la page copiée sur la démo et le serveur de présence mis à jour sur sa machine virtuelle (04/12/2026). **Non essayé ici** (bac à sable Linux, rendu logiciel de Chromium) : Windows, Edge, Firefox, Safari, un vrai écran tactile, la voix avec de vrais micros, le rendu sans carte graphique, le gain de la fusion des éléments sur une vraie carte graphique.
+
+- **Dette de documentation connue** : aucune de bloquante ; l'aide (H) n'a pas de ligne pour les nouveautés de la voix et du cartouche (aucune de ses lignes n'est fausse) ; `REPRISE.md` est en retard sur `main`. Les traductions italien, allemand et espagnol sont de Claude, non relues par des locuteurs natifs.
+
+- **Notes de la release GitHub** (à joindre : `galerie-photos.zip`, `region-simple.zip` et `salle-concert.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.15.0), anglais puis français :
+  
   > **Web_3d 1.15.0: choose your avatar's shape, shared playlist with a live DJ, a "Quality" box and chat times**
-  >
+  > 
   > **Do not unzip over an existing package**: copy `index.html`, `carte.html` (and `favicon.ico`) into your folder instead. **Presence server hosts**: replace `presence_server.py` (now 1.14.34) to get the shared playlist, one room key per room and the avatar shapes seen by the others.
-  >
+  > 
   > ### What's new
-  >
+  > 
   > **1. Avatar shapes**
-  >
+  > 
   > - In Settings, each visitor picks a **male or female** variant and one of four shapes shown as thumbnails: the pin (default, as before), a humanoid, a robot and a soft animal. The chosen one is marked by a thick frame and a star, so colour is never the only clue. The shapes are drawn by the page itself (no file), take the chosen colour, and arms and legs swing as the visitor walks.
   > - The other visitors see your shape if the presence server is up to date; with an old server they see a pin.
-  >
+  > 
   > **2. Shared playlist and live DJ**
-  >
+  > 
   > - An audio zone can play a **shared playlist** (`sync`): everyone in the room hears the same track at the same moment. The DJ can start a **live** (`live`) from the Voice window, with a pause, a fade of the playlist and a remote file at a fixed address. `regie.py` chains the tracks of a local folder as a live, and `--audio-list` writes the track durations.
-  >
+  > 
   > **3. "Quality" box**
-  >
+  > 
   > - A box under "Settings" groups **High resolution**, **Light rendering** and **Merging of elements** (`--merge-static`, off by default): the page merges at load the opaque elements that share a material, which cuts the draw calls without changing the picture. A line shows the draw calls, the triangles and the frames per second. Settings no longer runs off the screen.
-  >
+  > 
   > **4. Chat**
-  >
+  > 
   > - Each message has its **time** (tooltip, and a "Times" button that shows it before the line), and a handle at the top left of the chat block widens it.
-  >
+  > 
   > **5. Voice**
-  >
+  > 
   > - The Voice button turns **red**, preceded by a dot, when your microphone is open. The room key is kept **per room** and shared by the Visits, Voice, DJ and Moderation windows; a nearby visitor shows "voice unknown" when your own voice is off; the floor list only offers visitors who can be given it; the Moderation window no longer refreshes all the time. `--visits-keys-note` writes the room keys to a file on the server host (with the risk that implies).
-  >
+  > 
   > **6. Addresses and volume**
-  >
+  > 
   > - Pasting an address with `#pos=` in the address bar moves your avatar. The volume tooltip of radios, music and videos is rewritten.
-  >
+  > 
   > **7. Protecting a region's content**
-  >
+  > 
   > - `--copyright TEXT` writes a rights notice into the GLB (invisible to the visitor; it follows the file if copied). A new threat model document says what Web_3d does and does not protect.
-  >
+  > 
   > **8. Languages**
-  >
+  > 
   > - The new texts of the page, the viewer and the Python tools exist in English, French, Italian, German and Spanish (Italian, German and Spanish are Claude's translations, not reviewed by native speakers: corrections welcome).
-
+  
   > **Web_3d 1.15.0 : choisir la forme de son avatar, playlist commune avec DJ en direct, cartouche « Qualité » et heures du chat**
-  >
+  > 
   > **Ne pas dézipper par-dessus un paquet existant** : copier `index.html`, `carte.html` (et `favicon.ico`) dans votre dossier. **Hébergeurs du serveur de présence** : remplacer `presence_server.py` (maintenant 1.14.34) pour avoir la playlist commune, une clé par salon et les formes d'avatar vues par les autres.
-  >
+  > 
   > ### Nouveautés
-  >
+  > 
   > **1. Formes d'avatar**
-  >
+  > 
   > - Dans Réglages, chaque visiteur choisit une variante **masculine ou féminine** et l'une de quatre formes présentées en vignettes : la quille (par défaut, comme avant), un humanoïde, un robot et un animal doux. La forme choisie est repérée par un cadre épais et une étoile : la couleur n'est jamais le seul repère. Les formes sont dessinées par la page elle-même (aucun fichier), prennent la couleur choisie, et les bras et les jambes se balancent quand le visiteur marche.
   > - Les autres visiteurs voient votre forme si le serveur de présence est à jour ; avec un ancien serveur, ils voient une quille.
-  >
+  > 
   > **2. Playlist commune et DJ en direct**
-  >
+  > 
   > - Une zone audio peut jouer une **playlist commune** (`sync`) : tout le salon entend la même piste au même moment. Le DJ peut lancer un **direct** (`live`) depuis la fenêtre Voix, avec une pause, une atténuation de la playlist et un fichier distant à adresse fixe. `regie.py` enchaîne les morceaux d'un dossier local comme direct, et `--audio-list` écrit les durées des pistes.
-  >
+  > 
   > **3. Cartouche « Qualité »**
-  >
+  > 
   > - Un cartouche sous « Réglages » regroupe **Haute résolution**, **Rendu léger** et **Fusion des éléments** (`--merge-static`, désactivée par défaut) : la page fusionne au chargement les éléments opaques qui partagent une matière, ce qui réduit les appels de dessin sans changer l'image. Une ligne donne les appels de dessin, les triangles et les images par seconde. Réglages ne dépasse plus de l'écran.
-  >
+  > 
   > **4. Chat**
-  >
+  > 
   > - Chaque message a son **heure** (bulle, et un bouton « Heures » qui l'affiche devant la ligne), et une poignée en haut à gauche du bloc de chat l'agrandit.
-  >
+  > 
   > **5. Voix**
-  >
+  > 
   > - Le bouton Voix devient **rouge**, précédé d'un point, quand votre micro est ouvert. La clé du salon est retenue **par salon** et partagée par les fenêtres Visites, Voix, DJ et Modération ; un visiteur proche est « voix inconnue » quand votre voix est coupée ; la liste de la parole ne propose que les visiteurs possibles ; la fenêtre Modération ne se rafraîchit plus en permanence. `--visits-keys-note` écrit les clés des salons dans un fichier chez l'hébergeur du serveur (avec le risque que cela suppose).
-  >
+  > 
   > **6. Adresses et volume**
-  >
+  > 
   > - Coller dans la barre d'adresse une adresse avec `#pos=` déplace votre avatar. La bulle du volume des radios, de la musique et des vidéos est réécrite.
-  >
+  > 
   > **7. Protéger le contenu d'une région**
-  >
+  > 
   > - `--copyright TEXTE` écrit une mention de droits dans le GLB (invisible pour le visiteur ; elle suit le fichier s'il est copié). Un nouveau modèle de menace dit ce que Web_3d protège et ne protège pas.
-  >
+  > 
   > **8. Langues**
-  >
+  > 
   > - Les nouveaux textes de la page, du viewer et des outils Python existent en anglais, français, italien, allemand et espagnol (l'italien, l'allemand et l'espagnol sont des traductions de Claude, non relues par des locuteurs natifs : corrections bienvenues).
 
 ### 05/12/2026 : documents en retard (lot 1.14.38)
@@ -1381,97 +1540,101 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ### 02/12/2026 : publication 1.14.0 : voix entre visiteurs, modération depuis la page, radio par flux, diaporama, trois langues et paquet `salle-concert`
 
 - **Publication** : la 1.14.0 (02/12/2026), décidée par Klaatou, réunit les lots 1.13.1 à 1.13.77 (décrits plus bas, sous cette même rubrique). Le numéro mineur monte : des fonctions ont été ajoutées depuis la 1.13.0. Ce lot ne change que `VERSION` et les documents (titre du manuel, vue d'ensemble, historiques, ce journal) ; `dist\` et `VERSIONS.json` sont inchangés.
-- **Numéros par fichier fabriqué** : `diag_carte.py`, `extraire_batiments.py`, `glb2tiles.py`, `iar2oar.py`, `oar2glb.py`, `oars2site.py`, `web3d_gui.py` 1.13.37; `glb-viewer.html`, `glb2html.py`, `index.html` 1.13.73; `carte.html` 1.13.69; `presence_server.py` 1.13.67. **`presence_server.py` change** (1.12.30 vers 1.13.67) : les hébergeurs doivent le remplacer pour avoir la voix, la modération depuis la page et le muet de DJ en direct.
-- **Essayé par Klaatou** : le paquet `salle-concert` (ouverture, radios) et la démo en ligne avec la région `concert` (02/12/2026). **Non essayé ici** (bac à sable Linux, sans réseau pour les flux) : Windows, Edge, Firefox, Safari, un vrai écran tactile, le son des flux de radio, la voix avec de vrais micros.
-- **Dette de documentation connue** : aucune de bloquante ; les couples de documents français / anglais donnent 0 erreur à `verif_trad` (02/12/2026). Les lignes « Reste à mettre à jour » des lots plus bas sont des notes du moment : la plupart sont rattrapées par les lots de documents suivants (relevé du 02/12/2026 dans le manuel). `REPRISE.md` est en retard (à la demande de Klaatou).
-- **Notes de la release GitHub** (à joindre : `galerie-photos.zip`, `region-simple.zip` et `salle-concert.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.14.0), anglais puis français :
 
+- **Numéros par fichier fabriqué** : `diag_carte.py`, `extraire_batiments.py`, `glb2tiles.py`, `iar2oar.py`, `oar2glb.py`, `oars2site.py`, `web3d_gui.py` 1.13.37; `glb-viewer.html`, `glb2html.py`, `index.html` 1.13.73; `carte.html` 1.13.69; `presence_server.py` 1.13.67. **`presence_server.py` change** (1.12.30 vers 1.13.67) : les hébergeurs doivent le remplacer pour avoir la voix, la modération depuis la page et le muet de DJ en direct.
+
+- **Essayé par Klaatou** : le paquet `salle-concert` (ouverture, radios) et la démo en ligne avec la région `concert` (02/12/2026). **Non essayé ici** (bac à sable Linux, sans réseau pour les flux) : Windows, Edge, Firefox, Safari, un vrai écran tactile, le son des flux de radio, la voix avec de vrais micros.
+
+- **Dette de documentation connue** : aucune de bloquante ; les couples de documents français / anglais donnent 0 erreur à `verif_trad` (02/12/2026). Les lignes « Reste à mettre à jour » des lots plus bas sont des notes du moment : la plupart sont rattrapées par les lots de documents suivants (relevé du 02/12/2026 dans le manuel). `REPRISE.md` est en retard (à la demande de Klaatou).
+
+- **Notes de la release GitHub** (à joindre : `galerie-photos.zip`, `region-simple.zip` et `salle-concert.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.14.0), anglais puis français :
+  
   > **Web_3d 1.14.0: voice between visitors, per-stream radio covers, slideshows, three new languages and a concert hall package**
-  >
+  > 
   > **Do not unzip over an existing package**: copy `index.html`, `carte.html` (and `favicon.ico`) into your folder instead. **Presence server hosts**: replace `presence_server.py` (now 1.13.67) to get voice, moderation from the page and the live DJ mute.
-  >
+  > 
   > ### What's new
-  >
+  > 
   > **1. Voice between visitors**
-  >
+  > 
   > - A **Voice** button and window: hold the **X** key to talk (or tick "Open microphone"), and hear the visitors near you, with sound that follows their position. Voice is on by default; `--no-voice` turns it off on the presence server.
   > - **Speaker mode**: one visitor addresses everybody, can give the floor, and can mute the audience's microphones.
   > - **Private voice**: a voice conversation between two visitors, at any distance, after an invitation the other one accepts.
   > - **Live DJ**: when the creator declares a live stream (`--live`), the microphones of the visitors near that radio zone are muted while the DJ is live, and the zone's stream list locks onto the DJ's stream.
   > - Small pulsing parentheses show who is speaking, and which radio or music zone you hear (`--pulse`, on by default).
-  >
+  > 
   > **2. Moderation from the page**
-  >
+  > 
   > - A "Moderation" window (with the room key) lets the creators of a region eject or ban a visitor and lift a ban, without access to the server console. A ban set from the page only applies to that room.
-  >
+  > 
   > **3. Radio**
-  >
+  > 
   > - Each stream of a radio zone can have its own **cover**, **link**, **description** and **volume** (`poster`, `link`, `frame`, `desc`, `gain`); the cover can be folded away; the chosen stream is remembered; the streams are numbered; the tooltip gives the stream's name and the level actually sent.
   > - `python verif_radios.py` checks the `--radios` file of the presence server.
-  >
+  > 
   > **4. Pictures and screens**
-  >
+  > 
   > - An image zone can be a **slideshow** (`imageFolder`, `tracks`, `every`, `fade`, `shuffle`). Transparent PNG pictures no longer show a coloured fringe. Picture and video panels can be up to 100 m wide and high.
   > - Video screens show their first image, and a click starts one that is out of range (without sound).
-  >
+  > 
   > **5. Languages**
-  >
+  > 
   > - The page, the viewer and the map are now also in **Italian, German and Spanish**. The messages of the Python tools stay in English for these three languages.
-  >
+  > 
   > **6. Tools and editor**
-  >
+  > 
   > - The viewer's zone editor has a displayed name per language and a link title; the model of a `model` zone is read from the region's folder; `glb2html.py` keeps a `.bak` of the zones and the configuration and never rewrites a region's zones file by itself; `--scan-sites` warns when two configs share a room; a script exported with `--model-lazy` no longer crashes.
-  >
+  > 
   > **7. A third ready-made package**
-  >
+  > 
   > - `salle-concert.zip`: a 3D concert hall with a stage, a DJ console that plays 53 radios, and six large pictures. Replace the pictures in `site/medias/` and edit the radios in `concert.zones.json`; the readme explains how.
-  >
+  > 
   > **8. Behind the scenes**
-  >
+  > 
   > - Automatic tests run on GitHub at every push. Documents brought up to date, in English and French.
-
+  
   > **Web_3d 1.14.0 : voix entre visiteurs, pochettes par flux de radio, diaporamas, trois nouvelles langues et un paquet salle de concert**
-  >
+  > 
   > **Ne pas dézipper par-dessus un paquet existant** : copier `index.html`, `carte.html` (et `favicon.ico`) dans votre dossier. **Hébergeurs du serveur de présence** : remplacer `presence_server.py` (maintenant 1.13.67) pour avoir la voix, la modération depuis la page et le muet de DJ en direct.
-  >
+  > 
   > ### Nouveautés
-  >
+  > 
   > **1. Voix entre visiteurs**
-  >
+  > 
   > - Un bouton et une fenêtre **Voix** : tenir la touche **X** pour parler (ou cocher « Micro ouvert »), et entendre les visiteurs proches, avec un son qui suit leur position. La voix est active par défaut ; `--no-voice` la coupe sur le serveur de présence.
   > - **Mode orateur** : un visiteur s'adresse à tous, peut donner la parole et couper les micros du public.
   > - **Voix privée** : une conversation vocale entre deux visiteurs, à n'importe quelle distance, après une invitation que l'autre accepte.
   > - **DJ en direct** : quand le créateur déclare un flux en direct (`--live`), les micros des visiteurs proches de cette zone radio sont coupés pendant le direct, et la liste des flux de la zone se verrouille sur le flux du DJ.
   > - De petites parenthèses qui palpitent montrent qui parle, et quelle zone radio ou musique on entend (`--pulse`, actif par défaut).
-  >
+  > 
   > **2. Modération depuis la page**
-  >
+  > 
   > - Une fenêtre « Modération » (avec la clé du salon) permet aux créateurs d'une région d'éjecter ou de bannir un visiteur et de lever un bannissement, sans accès à la console du serveur. Un bannissement posé depuis la page ne vaut que pour ce salon.
-  >
+  > 
   > **3. Radio**
-  >
+  > 
   > - Chaque flux d'une zone radio peut avoir sa **pochette**, son **lien**, sa **description** et son **volume** (`poster`, `link`, `frame`, `desc`, `gain`) ; la pochette se replie ; le flux choisi est retenu ; les flux sont numérotés ; l'info-bulle donne le nom du flux et le niveau réellement envoyé.
   > - `python tools\verif_radios.py` contrôle que le fichier `--radios` du serveur de présence liste les flux de vos zones (sans cela, pas de titre de morceau).
-  >
+  > 
   > **4. Images et écrans**
-  >
+  > 
   > - Une zone image peut être un **diaporama** (`imageFolder`, `tracks`, `every`, `fade`, `shuffle`). Les images PNG transparentes n'ont plus de liseré coloré. Les panneaux d'image et de vidéo peuvent faire jusqu'à 100 m de large et de haut.
   > - Les écrans vidéo montrent leur première image, et un clic lance un écran hors de portée (sans son).
-  >
+  > 
   > **5. Langues**
-  >
+  > 
   > - La page, le viewer et la carte existent aussi en **italien, allemand et espagnol**. Les messages des outils Python restent en anglais pour ces trois langues.
-  >
+  > 
   > **6. Outils et éditeur**
-  >
+  > 
   > - L'éditeur de zones du viewer a un nom affiché par langue et un titre de lien ; le modèle d'une zone `model` se lit dans le dossier de la région ; `glb2html.py` garde une sauvegarde `.bak` des zones et de la configuration et ne réécrit jamais de lui-même le fichier de zones d'une région ; `--scan-sites` signale deux configs de même salon ; un script exporté avec `--model-lazy` ne plante plus.
-  >
+  > 
   > **7. Un troisième paquet prêt à l'emploi**
-  >
+  > 
   > - `salle-concert.zip` : une salle de concert en 3D avec une scène, une console DJ qui joue 53 radios et six grands tableaux. On remplace les images de `site/medias/` et on modifie les radios dans `concert.zones.json` ; le readme explique comment.
-  >
+  > 
   > **8. Dans les coulisses**
-  >
+  > 
   > - Des tests automatiques tournent sur GitHub à chaque envoi. Documents mis à jour, en français et en anglais.
 
 ### 02/12/2026 : salle de concert : « Country Radio » retirée, 53 radios (lot 1.13.77)
@@ -1704,7 +1867,6 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Diagnostic** : le lien suit bien le flux dans tous les essais (liste de la fenêtre Son, flux à adresse audio identique, 6 flux, nouvel onglet) : `posterTick` relit flux, pochette et lien ensemble. La cause n'est donc pas trouvée dans la page ; hypothèse à vérifier : le site visé mémorise la dernière radio ouverte. L'infobulle de la pochette donne maintenant l'adresse qui sera ouverte.
 - **Tests** : `lien_image` et les tests au même filtre ignorent le message externe « Permissions policy violation » de l'iframe YouTube ; l'aide `bulle()` de `bulle_radio`, `radio_memoire` et `zone_labels` n'accepte plus que la bulle de la zone survolée (`dataset.zone`), au lieu de la première bulle affichée.
 - **Fichiers** : `src/template.html`, `tests/radio_pochette.py`, `tests/bulle_radio.py`, `tests/radio_memoire.py`, `tests/zone_labels.py`, `tests/lien_image.py`, `tests/double_face.py`, `tests/image_zone.py`, `tests/zone_model.py`.
-
 
 ### 01/12/2026 : une pochette et un lien par flux d'une radio, lien en fenêtre flottante (lot 1.13.46)
 
@@ -2081,84 +2243,88 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ### 21/11/2026 : publication 1.13.0 : écrans vidéo, messages privés, un seul son à la fois, zones unifiées et modèles posés
 
 - **Publication** : la 1.13.0 (21/11/2026), décidée par Klaatou, réunit les lots 1.12.1 à 1.12.45 (décrits plus bas, sous cette même rubrique). Le numéro mineur monte : des fonctions ont été ajoutées depuis la 1.12.0. Ce lot ne change que `VERSION` et les documents (titre du manuel, vue d'ensemble, historiques, ce journal) ; `dist\` et `VERSIONS.json` sont inchangés.
-- **Numéros par fichier fabriqué** : `index.html`, `glb-viewer.html`, `glb2html.py` 1.12.42 ; `carte.html` 1.12.39 ; `oar2glb.py` 1.12.27 ; `presence_server.py` 1.12.30 ; inchangés : `glb2tiles.py` 1.11.12, `oars2site.py` 1.10.25, `web3d_gui.py` 1.10.31, `diag_carte.py` 1.10.2, `extraire_batiments.py` 1.6.3, `iar2oar.py` 1.6.4. **`presence_server.py` change** (1.10.37 vers 1.12.30) : les hébergeurs doivent le remplacer pour avoir les messages privés.
-- **Essayé par Klaatou** : les messages privés (21/11/2026, « ça marche ») ; le clic sur le modèle de la radio (1.12.40, « impec ») ; les tests vidéo passent chez lui (21/11/2026). **Non essayé ici** (bac à sable Linux) : Windows, Edge, Firefox, Safari, un vrai écran tactile ; à l'écran chez lui : le cône faux sur ses propres zones, un `.glb` lourd en `modelLazy` sur un vrai réseau, `solid` sur un vrai bâtiment, un écran vidéo avec `link` ou `portal` / `ha`.
-- **Dette de documentation connue** : aucune ; les couples de documents français / anglais donnent 0 erreur à `verif_trad` (21/11/2026).
-- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.13.0), anglais puis français :
 
+- **Numéros par fichier fabriqué** : `index.html`, `glb-viewer.html`, `glb2html.py` 1.12.42 ; `carte.html` 1.12.39 ; `oar2glb.py` 1.12.27 ; `presence_server.py` 1.12.30 ; inchangés : `glb2tiles.py` 1.11.12, `oars2site.py` 1.10.25, `web3d_gui.py` 1.10.31, `diag_carte.py` 1.10.2, `extraire_batiments.py` 1.6.3, `iar2oar.py` 1.6.4. **`presence_server.py` change** (1.10.37 vers 1.12.30) : les hébergeurs doivent le remplacer pour avoir les messages privés.
+
+- **Essayé par Klaatou** : les messages privés (21/11/2026, « ça marche ») ; le clic sur le modèle de la radio (1.12.40, « impec ») ; les tests vidéo passent chez lui (21/11/2026). **Non essayé ici** (bac à sable Linux) : Windows, Edge, Firefox, Safari, un vrai écran tactile ; à l'écran chez lui : le cône faux sur ses propres zones, un `.glb` lourd en `modelLazy` sur un vrai réseau, `solid` sur un vrai bâtiment, un écran vidéo avec `link` ou `portal` / `ha`.
+
+- **Dette de documentation connue** : aucune ; les couples de documents français / anglais donnent 0 erreur à `verif_trad` (21/11/2026).
+
+- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.13.0), anglais puis français :
+  
   > **Web_3d 1.13.0: mini player, video screens, one sound at a time, private messages**
-  >
+  > 
   > **Do not unzip over an existing package**: copy `index.html`, `carte.html` (and `favicon.ico`) into your folder instead. **Presence server hosts**: replace `presence_server.py` (now 1.12.30) to get private messages.
-  >
+  > 
   > ### What's new
-  >
+  > 
   > **1. Mini player (floating window)**
-  >
+  > 
   > - A link zone, or an image zone that has a link, can now open its page, or a YouTube video or playlist, in a small floating window on top of the page. You can move it, resize it and close it; you never leave the region.
   > - It is not a video screen: the mini player floats over the page, while a video screen (next item) is part of the 3D scene, on a wall.
-  >
+  > 
   > **2. Video screens (inside the 3D scene)**
-  >
+  > 
   > - New zone type `video`: a screen on a wall of the region. The video starts when you walk up to it, a click pauses it, and only the nearest screen talks.
   > - A screen can play a list of videos (previous / next buttons), and can also be a link, a portal or a Home Assistant command.
-  >
+  > 
   > **3. One sound at a time**
-  >
+  > 
   > - The radio, the music, the video screens and the YouTube mini player no longer play over each other: you hear the nearest source. New mute button and **N** key (for No sound).
-  >
+  > 
   > **4. Private messages**
-  >
+  > 
   > - Click a visitor's avatar, or his name in the chat, to write to him, or type `/dm name message` (`/mp` and `/pm` work too). Each conversation has its own window: you can move it, shrink it or close it without losing the text, and a new message makes it blink. Buttons Ignore and Save the chat. Hosts can turn private messages off.
-  >
+  > 
   > **5. Zones**
-  >
+  > 
   > - An image zone can now also be a portal, a radio, a music player or a Home Assistant command: the picture itself is the door, the radio, and so on.
   > - New zone type `model`: place your own 3D model (a `.glb` file) in the region. On its own it is just decoration; give it a link, a portal, a command, a radio or a music and it becomes clickable.
   > - Radio and music zones also work in the overview of the region (outside walk mode).
   > - A radio or music zone can show an illustration (an image) in the Sound window, with an optional link that opens a web page in a new tab.
   > - Creators who have their own zone files in the old format can convert them using this script: `python glb2html.py --convert-zones FILE`; the original is preserved as a `.bak` file.
-  >
+  > 
   > **6. Other changes**
-  >
+  > 
   > - Effect proposals: when a region has shiny materials, the page used to pop up a message offering to turn on Reflections (and Light rendering). It now shows a blinking ✦ icon next to Settings; click it to see the question. Settings > "Effect proposals" brings the message back.
   > - The **B** key, which hides the chat panel, works again after a chat message is sent.
   > - The OAR conversion process (`oar2glb`, used by `oars2site`) no longer halts when `convoar` writes an object name ending in a backslash, and it now clearly indicates when an OAR file is corrupted.
   > - Documents and examples brought up to date, in English and French.
-
+  
   > **Web_3d 1.13.0 : mini lecteur, écrans vidéo, un seul son à la fois, messages privés**
-  >
+  > 
   > **Ne pas dézipper par-dessus un paquet existant** : copier `index.html`, `carte.html` (et `favicon.ico`) dans votre dossier. **Hébergeurs du serveur de présence** : remplacer `presence_server.py` (maintenant 1.12.30) pour avoir les messages privés.
-  >
+  > 
   > ### Nouveautés
-  >
+  > 
   > **1. Mini lecteur (fenêtre flottante)**
-  >
+  > 
   > - Une zone lien, ou une zone image qui a un lien, peut maintenant ouvrir sa page, ou une vidéo ou une liste YouTube, dans une petite fenêtre flottante par-dessus la page. On peut la déplacer, la redimensionner et la fermer ; on ne quitte jamais la région.
   > - Ce n'est pas un écran vidéo : le mini lecteur flotte au-dessus de la page, alors qu'un écran vidéo (point suivant) fait partie de la scène 3D, sur un mur.
-  >
+  > 
   > **2. Écrans vidéo (dans la scène 3D)**
-  >
+  > 
   > - Nouveau type de zone `video` : un écran sur un mur de la région. La vidéo démarre quand on s'en approche, un clic la met en pause, et seul l'écran le plus proche parle.
   > - Un écran peut jouer une liste de vidéos (boutons précédent / suivant), et servir aussi de lien, de portail ou de commande Home Assistant.
-  >
+  > 
   > **3. Un seul son à la fois**
-  >
+  > 
   > - La radio, la musique, les écrans vidéo et le mini lecteur YouTube ne se superposent pas : on entend la source la plus proche. Nouveau bouton muet et touche **N** (comme No sound).
-  >
+  > 
   > **4. Messages privés**
-  >
+  > 
   > - Un clic sur l'avatar d'un visiteur, ou sur son nom dans le chat, pour lui écrire, ou taper `/mp pseudo message`. Chaque conversation a sa fenêtre : on peut la déplacer, la réduire ou la fermer sans perdre le texte, et un nouveau message la fait clignoter. Boutons Ignorer et Enregistrer le dialogue. Les hébergeurs peuvent couper les messages privés (ils passent aussi par le serveur de présence).
-  >
+  > 
   > **5. Zones**
-  >
+  > 
   > - Une zone image peut maintenant être aussi un portail, une radio, une musique ou une commande Home Assistant : l'image elle-même est la porte, la radio, etc.
   > - Nouveau type de zone `model` : on pose son propre modèle 3D (un fichier `.glb`) dans la région. Seul, c'est un décor ; avec un lien, un portail, une commande, une radio ou une musique, il devient cliquable.
   > - Les zones radio et musique marchent aussi en vue d'ensemble de la région (hors Promenade).
   > - Une zone radio ou musique peut afficher une illustration (une image) dans la fenêtre Son, avec un lien facultatif qui ouvre une page web dans un nouvel onglet.
   > - Les Créateurs qui ont leurs propres fichiers de zones selon l'ancien format peuvent les convertir avec ce script : `python glb2html.py --convert-zones FICHIER` ; l'original est gardé en `.bak`.
-  >
+  > 
   > **6. Autres changements**
-  >
+  > 
   > - Propositions d'effets : quand une région a des matériaux brillants, la page affichait un message pour proposer d'activer les Reflets (et le Rendu léger). Elle affiche maintenant une icône ✦ qui clignote à côté de Réglages ; un clic affiche la question. Dans Réglages la case « Propositions d'effets » remet le message.
   > - La touche **B** qui masque le pavé du chat marche de nouveau après l'envoi d'un message du chat.
   > - La conversion des OAR (`oar2glb`, utilisé par `oars2site`) ne s'arrête plus quand `convoar` écrit un nom d'objet qui finit par une barre oblique inverse, et dit clairement quand un fichier OAR est abîmé.
@@ -2424,31 +2590,51 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ### 18/11/2026 : manuel § 5.19 à 5.21 : puces denses découpées en sous-listes ; essai radio sur téléphone
 
 - **Demande de Klaatou** : les puces très denses des zones radio, musique et vidéo du manuel sont découpées en sous-listes.
+
 - **`MANUEL.md` et `MANUAL.md`** (§ 5.19, 5.20, 5.21) : chaque puce de plus de 420 caractères garde sa première phrase (le titre en gras) et passe ses phrases suivantes en sous-puces ; les « trois cas » de la radio qui ne joue pas et les deux façons de refaire `playlist.json` (**(1)**, **(2)**) deviennent des sous-puces de second niveau. Le texte n'est pas changé, il est seulement découpé.
+
 - **Essayé** (§ 5.19) : un testeur a essayé, sur un téléphone, la région avec la radio à plusieurs flux, changement de flux compris : tout passe (modèle et navigateur non relevés).
+
 - Aucun code touché : `dist\` ne change pas. `VERSION` : `1.12.18`.
-### 18/11/2026 : listes plus lisibles dans les documents
+  
+  ### 18/11/2026 : listes plus lisibles dans les documents
 
 - **Demande de Klaatou** : la cellule du `README` des exemples qui énumère les zones était illisible (et une virgule manquait avant « radio » depuis le lot 1.12.16).
+
 - **`docs/samples/README.fr.md` et `README.md`** : la cellule de `region.zones.sample.json` est courte ; une section « Les zones de l'exemple » donne la liste, une ligne par sorte, avec les `id`.
+
 - **Annexe du manuel** (§ 13, `MANUEL.md` et `MANUAL.md`) : le tableau « Version / Ce qu'elle a apporté » (cellules de 10 à 18 éléments séparés par des points-virgules) devient, par version, un titre en gras suivi d'une liste. Même contenu, mêmes renvois ; la phrase d'introduction dit « la liste » au lieu de « le tableau ».
+
 - **Pas touché** : les cellules longues qui décrivent une seule option (`--reencode`, `--update`, touche F) : ce sont des explications, pas des énumérations.
+
 - Aucun code touché : `dist\` ne change pas. `VERSION` : `1.12.17`.
-### 18/11/2026 : exemples de zones multimédias (JSON) et fichier d'exemple remis à jour
+  
+  ### 18/11/2026 : exemples de zones multimédias (JSON) et fichier d'exemple remis à jour
 
 - **Demande de Klaatou** : des exemples de blocs JSON avec tous les paramètres des zones multimédias.
+
 - **`REFERENCE_JSON.md`** (FR et EN, § 11.4) : huit exemples complets (écran vidéo avec un fichier et du son, avec une liste lue dans un dossier, avec `tracks` ; musique avec un dossier, avec `tracks` ; radio à plusieurs `streams` ; tableau avec `link` ; lien avec `frame`), chacun sous un titre (un JSON n'a pas de commentaires : le titre et l'`id` disent ce qu'il montre). Le tableau de l'exemple passe à quatorze zones.
+
 - **`docs/samples/region.zones.sample.json`** : 14 zones. **Remis à jour** : la radio `dance-floor` utilise `streams` (elle gardait l'ancienne clé `target`) ; **ajoutés** : `ambiance` (`audio`), `screen-clip` et `screen-list` (`video`), `video-page` (`url` avec `frame`). Le fichier est écrit par `clean_zones`, donc identique à ce que la page écrit. `tests/samples.py` : 13 zones publiques au lieu de 9.
+
 - **Constat** : sur `main`, trois contrôles de `tests/samples.py` échouaient déjà (zones « déjà propres », « une zone de chaque sorte », profil `perso`) parce que l'exemple était resté à l'état de la 1.10.35 ; ils passent avec ce lot.
+
 - Aucun code touché : `dist\` ne change pas. `VERSION` : `1.12.16`.
-### 18/11/2026 : documents des lots 1.12.3 à 1.12.14 (zones lien en fenêtre flottante, écrans vidéo)
+  
+  ### 18/11/2026 : documents des lots 1.12.3 à 1.12.14 (zones lien en fenêtre flottante, écrans vidéo)
 
 - **Demande de Klaatou** : mettre à jour d'un coup les documents en retard depuis le lot 1.12.3.
+
 - **`REFERENCE_JSON.md`** (FR et EN, § 11.4) : huit sortes de zones ; type `"video"` ; `radius`, `w`, `h`, `target` pour l'écran vidéo ; `folder` et `tracks` valables pour `video` ; nouvelles clés `sound` et `frame` ; `cone` sans effet sur un écran vidéo.
+
 - **Manuel** (`MANUEL.md`, `MANUAL.md`) : § 5.7.1 (fenêtre flottante, clé `frame`, YouTube et listes, cas sans cadre, **limite connue : Edge sans accélération matérielle peut laisser un rectangle fantôme**) ; nouveau § 5.21 (zone `video` : fichier, lecture, clic, son, listes, `--video-list`, barre de pistes, radio et musique en vue d'ensemble, diagnostic, essayé et non essayé) ; annexe (§ 13) : ligne des lots 1.12.3 à 1.12.15.
+
 - **`PROCEDURES_SIMPLES.md`** (FR et EN) : nouveau § 17 « Mettre un écran vidéo dans une région » ; § 16 étape 3 : renvoi au § 17. `VUE_ENSEMBLE.md` et `OVERVIEW.md` : la vidéo sur un écran n'est plus une idée.
+
 - **Historiques** (`HISTORIQUE.md`, `HISTORY.md`) : une ligne par lot, 1.12.3 à 1.12.15.
+
 - Aucun code touché : `dist\` ne change pas. `VERSION` : `1.12.15`.
+
 - **Reste à mettre à jour** : `REPRISE.md` (à la demande de Klaatou, règle 23).
 
 ### 18/11/2026 : écrans vidéo : le son ne retombe plus en muet au changement de piste
@@ -2579,61 +2765,73 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ### 17/11/2026 : publication 1.12.0 : zones audio, radio à plusieurs flux, fenêtre Son et volume
 
 - **Publication** : la 1.12.0 (17/11/2026), décidée par Klaatou, réunit les lots 1.11.1 à 1.11.35 (décrits plus bas, sous cette même rubrique). Le numéro mineur monte : des fonctions ont été ajoutées depuis la 1.11.0. Ce lot ne change que `VERSION` et les documents (titre du manuel, vue d'ensemble, historiques, ce journal) ; `dist\` et `VERSIONS.json` sont inchangés.
-- **Numéros par fichier fabriqué** : `index.html`, `glb-viewer.html`, `glb2html.py` 1.11.34 ; `carte.html` 1.11.29 ; `glb2tiles.py` 1.11.12 ; `oar2glb.py` 1.11.11 ; inchangés : `presence_server.py` 1.10.37, `oars2site.py` 1.10.25, `web3d_gui.py` 1.10.31, `diag_carte.py` 1.10.2, `extraire_batiments.py` 1.6.3, `iar2oar.py` 1.6.4. Rien à refaire sur la VM : `presence_server.py` ne change pas.
-- **Essayé par Klaatou** (17/11/2026) : la fenêtre Son et les curseurs de volume, la mise à jour de la démo. **Non essayé ici** (bac à sable Linux) : Windows, Edge, Firefox, Safari, l'écran tactile réel, un vrai flux mp3 dans la page, la mesure du volume de la musique (même formule que la radio, seule la radio est mesurée).
-- **Dette de documentation connue** : l'annexe du manuel (§ 13) n'a pas de ligne pour les lots 1.11.13 à 1.11.23 ; le « terrain en double » (`oar2glb` 1.11.11, `glb2tiles` 1.11.12) n'a pas été relu dans le manuel § 3.
-- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.12.0), anglais puis français :
 
+- **Numéros par fichier fabriqué** : `index.html`, `glb-viewer.html`, `glb2html.py` 1.11.34 ; `carte.html` 1.11.29 ; `glb2tiles.py` 1.11.12 ; `oar2glb.py` 1.11.11 ; inchangés : `presence_server.py` 1.10.37, `oars2site.py` 1.10.25, `web3d_gui.py` 1.10.31, `diag_carte.py` 1.10.2, `extraire_batiments.py` 1.6.3, `iar2oar.py` 1.6.4. Rien à refaire sur la VM : `presence_server.py` ne change pas.
+
+- **Essayé par Klaatou** (17/11/2026) : la fenêtre Son et les curseurs de volume, la mise à jour de la démo. **Non essayé ici** (bac à sable Linux) : Windows, Edge, Firefox, Safari, l'écran tactile réel, un vrai flux mp3 dans la page, la mesure du volume de la musique (même formule que la radio, seule la radio est mesurée).
+
+- **Dette de documentation connue** : l'annexe du manuel (§ 13) n'a pas de ligne pour les lots 1.11.13 à 1.11.23 ; le « terrain en double » (`oar2glb` 1.11.11, `glb2tiles` 1.11.12) n'a pas été relu dans le manuel § 3.
+
+- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.12.0), anglais puis français :
+  
   > **Web_3d 1.12.0: audio zones, radio with several streams, Sound window and volume**
-  >
+  > 
   > **Do not unzip over an existing package**: copy `index.html`, `carte.html` (and `favicon.ico`) into your folder instead.
-  >
+  > 
   > ### What's new
-  >
+  > 
   > **1. Audio zones** (manual § 5.20)
+  > 
   > - New zone type `audio`: the sound files of a folder play in a loop within range while walking; `playlist.json`, ⏮ / ⏭ buttons and a track counter; remote sounds through `tracks`.
-  >
+  > 
   > **2. Radio zones** (manual § 5.19)
+  > 
   > - A radio zone can offer several streams (`streams`, `[["name", "address"], ...]`), chosen from a list in the State block; the old keys `urls`, `labels` and `target` are still read.
   > - The Radio and Music lines show the distance and stay displayed (blinking distance) up to twice the range; tooltip with the zone and the stream name.
   > - A box on the line cuts the radio or the music.
-  >
+  > 
   > **3. Sound window and volume** (manual § 7.66)
+  > 
   > - A small **Sound** window follows the radio and the music (▲ arrow on the State lines, click on the zone cone); it is part of the window layout.
   > - Its own **volume** for the radio and the music (50 % by default), independent of the Settings "Sounds" volume (beeps).
   > - The arrow pad can be moved (§ 7.33).
-  >
+  > 
   > **4. Other changes**
+  > 
   > - The chat block folds with the **B** key and unfolds by itself on a message, an arrival or a departure; the help shows keys and titles in bold.
   > - New project icon; `oar2glb.py` never leaves two overlapping terrains in the GLB; `glb2tiles.py` no longer tiles the convoar "Terrain" when the "Terrain i,j" patches are there; the world map grid follows the page width.
   > - Documents: manual, overview, procedures, `CREATORS.md` (radio streams and the `--radios` list).
-  >
+  > 
   > **Presence server hosts**: nothing to do, `presence_server.py` is unchanged (1.10.37).
-
+  
   > **Web_3d 1.12.0 : zones audio, radio à plusieurs flux, fenêtre Son et volume**
-  >
+  > 
   > **Ne pas dézipper par-dessus un paquet existant** : copier `index.html`, `carte.html` (et `favicon.ico`) dans votre dossier.
-  >
+  > 
   > ### Nouveautés
-  >
+  > 
   > **1. Zones audio** (manuel § 5.20)
+  > 
   > - Nouveau type de zone `audio` : les fichiers son d'un dossier jouent en boucle à portée en promenade ; `playlist.json`, boutons ⏮ / ⏭ et compteur de pistes ; sons distants par `tracks`.
-  >
+  > 
   > **2. Zones radio** (manuel § 5.19)
+  > 
   > - Une zone radio peut proposer plusieurs flux (`streams`, `[["nom", "adresse"], ...]`), au choix dans une liste du bloc État ; les anciennes clés `urls`, `labels` et `target` sont toujours lues.
   > - Les lignes Radio et Musique donnent la distance et restent affichées (distance qui clignote) jusqu'à 2 fois la portée ; bulle avec le nom de la zone et du flux.
   > - Une case sur la ligne coupe la radio ou la musique.
-  >
+  > 
   > **3. Fenêtre Son et volume** (manuel § 7.66)
+  > 
   > - Une petite fenêtre **Son** suit la radio et la musique (flèche ▲ sur les lignes de l'État, clic sur le cône de la zone) ; elle fait partie de la disposition des fenêtres.
   > - Un **volume** propre à la radio et à la musique (50 % au départ), indépendant du volume des « Sons » de Réglages (les bips).
   > - Le pavé de flèches est déplaçable (§ 7.33).
-  >
+  > 
   > **4. Autres changements**
+  > 
   > - Le bloc de chat se replie avec la touche **B** et se déplie seul à un message, une arrivée ou un départ ; l'aide met les touches et les titres en gras.
   > - Nouvelle icône du projet ; `oar2glb.py` ne laisse jamais deux terrains superposés dans le GLB ; `glb2tiles.py` ne tuile plus le « Terrain » de convoar quand les patches « Terrain i,j » sont là ; la grille de la carte des mondes suit la largeur de la page.
   > - Documents : manuel, vue d'ensemble, procédures, `CREATEURS.md` (flux radio et liste `--radios`).
-  >
+  > 
   > **Hébergeurs d'un serveur de présence** : rien à faire, `presence_server.py` ne change pas (1.10.37).
 
 ### 17/11/2026 : `CREATEURS.md` : les flux radio et la liste `--radios`
@@ -2864,86 +3062,100 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ### 15/11/2026 : publication 1.11.0 : zones radio, reflets métalliques, textures allégées, mer automatique, `oars2site.py`
 
 - **Publication** : la 1.11.0 (15/11/2026), décidée par Klaatou, réunit les lots 1.10.1 à 1.10.38 (décrits plus bas, sous cette même rubrique). Le numéro mineur monte : des fonctions ont été ajoutées depuis la 1.10.0. Ce lot ne change que `VERSION` et les documents (titre du manuel, lignes du § 13, vue d'ensemble, historiques, ce journal) ; `dist\` et `VERSIONS.json` sont inchangés.
-- **Numéros par fichier fabriqué** : `index.html`, `carte.html`, `glb-viewer.html`, `glb2html.py` 1.10.36 ; `presence_server.py` 1.10.37 ; `oar2glb.py`, `glb2tiles.py` 1.10.26 ; `oars2site.py` 1.10.25 ; `web3d_gui.py` 1.10.31 ; `diag_carte.py` 1.10.2 ; inchangés : `extraire_batiments.py` 1.6.3, `iar2oar.py` 1.6.4. À faire sur la VM : `presence_server.py` 1.10.37 (`scp`, relance ; `--idle-walk 0` dans `lance_presence.sh`, décision de Klaatou).
-- **Essayé par Klaatou** (Windows, Edge, démo) : les zones radio et leurs titres, les reflets, la mer automatique, le lanceur, `--tex-only`, la suite complète au 12/11 (93 tests sur 95, `websockets` 16.0). **Non essayé** : un vrai onglet en arrière-plan pour le promeneur muet ; `oars2site.py` avec le vrai convoar ; macOS ; Safari.
-- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.11.0 pour qu'ils contiennent les pages 1.10.36), anglais puis français :
 
+- **Numéros par fichier fabriqué** : `index.html`, `carte.html`, `glb-viewer.html`, `glb2html.py` 1.10.36 ; `presence_server.py` 1.10.37 ; `oar2glb.py`, `glb2tiles.py` 1.10.26 ; `oars2site.py` 1.10.25 ; `web3d_gui.py` 1.10.31 ; `diag_carte.py` 1.10.2 ; inchangés : `extraire_batiments.py` 1.6.3, `iar2oar.py` 1.6.4. À faire sur la VM : `presence_server.py` 1.10.37 (`scp`, relance ; `--idle-walk 0` dans `lance_presence.sh`, décision de Klaatou).
+
+- **Essayé par Klaatou** (Windows, Edge, démo) : les zones radio et leurs titres, les reflets, la mer automatique, le lanceur, `--tex-only`, la suite complète au 12/11 (93 tests sur 95, `websockets` 16.0). **Non essayé** : un vrai onglet en arrière-plan pour le promeneur muet ; `oars2site.py` avec le vrai convoar ; macOS ; Safari.
+
+- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, refaits par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.11.0 pour qu'ils contiennent les pages 1.10.36), anglais puis français :
+  
   > **Web_3d 1.11.0: radio zones, metallic reflections, lighter textures, automatic sea, `oars2site.py`**
-  >
+  > 
   > ### What's new
-  >
+  > 
   > **1. Radio zones** (manual § 5.19)
+  > 
   > - A new zone type `cast` plays an Icecast / SHOUTcast stream while walking within range, louder when closer; one radio at a time, stopped out of range and in the global view.
   > - The track title is shown when the presence server reads it in the stream (`--radios FILE`, manual § 10.25).
   > - The "Radio" line of the State block says why a stream does not play (mixed content, refused or unreadable stream).
-  >
+  > 
   > **2. Web page**
+  > 
   > - Metallic reflections: new "Metallic reflections" slider in Settings (0 % by default; the page offers 60 % when the region has metals; § 7.65); diagnostic shown in a resizable window (§ 7.53).
   > - Automatic sea: `oar2glb.py` reads the region's water height from the OAR and the page starts at it (`seaM`; `--sea-m`, `--water-from` to fix a region already converted; § 3.13).
   > - `url` zones open on entering (`trigger` `enter` / `both`, `hop://` in the same tab); `cone` key per zone (§ 5.7.1).
   > - `--no-credit` removes the "Made with Web_3d" icon; the world map remembers the nicknames key (§ 9.16).
-  >
+  > 
   > **3. Conversion tools**
+  > 
   > - Lighter textures: `oar2glb.py --tex-size`, `--tex-quality`, `--tex-only GLB` (on a GLB already made), table of texture sizes, `glb-stats.py` (§ 3.12).
   > - New `oars2site.py`: a folder of OARs becomes a complete site, one region after another, with the world map (`CONVERT_OARS.md`).
   > - Python 3.14: `glb2html.py` opens again. Tools no longer stop on a redirected output on Windows.
-  >
+  > 
   > **4. Graphical launcher** (§ 3.9)
+  > 
   > - Project icon, `glb-stats.py` in the list, "Function" line, File / Folder buttons for `OAR` and `GLB` parameters, no "press Enter" after `--help`.
-  >
+  > 
   > **5. Presence server** (§ 10)
+  > 
   > - Bounded nickname registry (`--max-names`), last address of the relay header, no more `KeyError` on simultaneous disconnections, visits log with the nicknames of visitors in the global view (`--visits-names`).
   > - Silent walker: a walker whose page is in the background is no longer counted nor shown after `--idle-walk` minutes (3 by default, `0` = never; § 10.26).
   > - Security review of the pages and the server (no page flaw found).
-  >
+  > 
   > **6. Documentation**
+  > 
   > - Manual § 3.12, § 3.13, § 5.19, § 7.65, § 10.25, § 10.26; `CONVERT_OARS.md`; simple procedures § 12 to § 14; `REFERENCE_JSON.md` (`cast` zones, `seaM`, `credit`).
-  >
+  > 
   > ### Updating
-  >
+  > 
   > - If you already have one of the packages, copy only `index.html` and `carte.html` into your folder.
   > - Do not unzip the new zip over it: that would overwrite your configuration, zones and images.
   > - Presence server hosts: replace `presence_server.py` and restart it; the new options are optional.
-
+  
   > ---
-  >
+  > 
   > **Web_3d 1.11.0 : zones radio, reflets métalliques, textures allégées, mer automatique, `oars2site.py`**
-  >
+  > 
   > ### Nouveautés
-  >
+  > 
   > **1. Zones radio** (manuel § 5.19)
+  > 
   > - Un nouveau type de zone `cast` joue un flux Icecast / SHOUTcast en promenade à portée, plus fort quand on s'approche ; une radio à la fois, arrêtée hors de portée et en vue globale.
   > - Le titre du morceau s'affiche quand le serveur de présence le lit dans le flux (`--radios FICHIER`, manuel § 10.25).
   > - La ligne « Radio » du bloc État dit pourquoi un flux ne joue pas (contenu mixte, flux refusé ou illisible).
-  >
+  > 
   > **2. Page web**
+  > 
   > - Reflets métalliques : nouveau curseur « Reflets métalliques » dans Réglages (0 % par défaut ; la page propose 60 % quand la région a des métaux ; § 7.65) ; diagnostic affiché dans une fenêtre redimensionnable (§ 7.53).
   > - Mer automatique : `oar2glb.py` lit le niveau d'eau de la région dans l'OAR et la page démarre à ce niveau (`seaM` ; `--sea-m`, `--water-from` pour corriger une région déjà convertie ; § 3.13).
   > - Les zones `url` s'ouvrent en entrant (`trigger` `enter` / `both`, `hop://` dans le même onglet) ; clé `cone` par zone (§ 5.7.1).
   > - `--no-credit` retire l'icône « Réalisé avec Web_3d » ; la carte des mondes mémorise la clé des pseudos (§ 9.16).
-  >
+  > 
   > **3. Outils de conversion**
+  > 
   > - Textures allégées : `oar2glb.py --tex-size`, `--tex-quality`, `--tex-only GLB` (sur un GLB déjà fait), tableau des tailles de textures, `glb-stats.py` (§ 3.12).
   > - Nouvel outil `oars2site.py` : un dossier d'OAR devient un site complet, une région après l'autre, avec la carte des mondes (`CONVERTIR_OARS.md`).
   > - Python 3.14 : `glb2html.py` s'ouvre de nouveau. Les outils ne s'arrêtent plus sur une sortie redirigée sous Windows.
-  >
+  > 
   > **4. Lanceur graphique** (§ 3.9)
+  > 
   > - Icône du projet, `glb-stats.py` dans la liste, ligne « Fonction », boutons Fichier / Dossier pour les paramètres `OAR` et `GLB`, plus de « Entrée » après `--help`.
-  >
+  > 
   > **5. Serveur de présence** (§ 10)
+  > 
   > - Registre des pseudos borné (`--max-names`), dernière adresse de l'en-tête du relais, plus de `KeyError` à des déconnexions simultanées, journal des visites avec les pseudos des visiteurs en vue globale (`--visits-names`).
   > - Promeneur muet : un promeneur dont la page est en arrière-plan n'est plus compté ni montré après `--idle-walk` minutes (3 par défaut, `0` = jamais ; § 10.26).
   > - Audit de sécurité des pages et du serveur (aucune faille trouvée dans les pages).
-  >
+  > 
   > **6. Documentation**
+  > 
   > - Manuel § 3.12, § 3.13, § 5.19, § 7.65, § 10.25, § 10.26 ; `CONVERTIR_OARS.md` ; procédures simples § 12 à § 14 ; `REFERENCE_JSON.md` (zones `cast`, `seaM`, `credit`).
-  >
+  > 
   > ### Mise à jour
-  >
+  > 
   > - Si vous avez déjà un des paquets, copiez seulement `index.html` et `carte.html` dans votre dossier.
   > - Ne dézippez pas le nouveau zip par-dessus : cela écraserait votre configuration, vos zones et vos images.
   > - Hébergeurs d'un serveur de présence : remplacez `presence_server.py` et relancez-le ; les nouvelles options sont facultatives.
-
 
 ### 15/11/2026 : documents du lot 1.10.37 : promeneur muet (lot 1.10.38)
 
@@ -3301,82 +3513,98 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ### 12/11/2026 : publication 1.10.0 : matériaux PBR, Linux avec Mono, hauteur de la mer
 
 - **Publication** : la 1.10.0 (12/11/2026), décidée par Klaatou, réunit les lots 1.9.1 à 1.9.23 (décrits plus bas, sous cette même rubrique). Le numéro mineur monte : des fonctions ont été ajoutées depuis la 1.9.0.
+
 - **Nouveautés depuis la 1.9.0** :
+  
   - **(1)** matériaux PBR d'OpenSim 0.9.3 : `oar2glb.py` les lit dans l'OAR et les applique au GLB (manuel § 3.10 ; `--no-pbr`, `--pbr-size N` ; Pillow nécessaire pour les textures).
   - **(2)** conversion sous Linux : `oar2glb.py` lance convoar avec Mono (manuel § 3.11).
   - **(3)** curseur « Hauteur de la mer » dans les Réglages de la page (manuel § 9.19).
   - **(4)** le lanceur graphique ouvre de nouveau `oar2glb` depuis ses raccourcis (il ne s'ouvrait pas sans console) ; exemple PBR dans sa liste.
   - **(5)** `tests/tout.py` : toute la suite de tests en une commande (`DEVELOPPEMENT.md`) ; `CHANGELOG.fr.md` créé et `CHANGELOG.md` devient la version anglaise ; image PBR et crédit dans le README ; documents à jour.
-- **Numéros par fichier fabriqué** : `index.html`, `glb2html.py`, `glb-viewer.html`, `carte.html` 1.9.15 ; `oar2glb.py` 1.9.21 ; `web3d_gui.py` 1.9.17 ; inchangés : `glb2tiles.py` 1.4.10, `extraire_batiments.py` 1.6.3, `iar2oar.py` 1.6.4, `diag_carte.py` 1.7.7, `presence_server.py` 1.6.19 (pas de `scp` vers la VM).
-- **Essayé par Klaatou sous Windows** : la conversion d'un vrai OAR de sandbox de 1,45 Go avec PBR (`--pbr-size 256`), le résultat dans Blender et dans le viewer, le curseur de la mer, le lanceur, toute la suite de tests (93 tests sur 95 ; `v51_vides` et `v52_http` échouent avec websockets 16.0, qui ajoute seulement du bruit au journal du serveur de présence). **Essayé** : Linux avec Mono, sur Debian 13 (Klaatou) et Ubuntu 24 (bac à sable), petites régions. **Non essayé** : Edge, macOS, une grande région sous Linux, le curseur de la mer en mode tuiles.
-- **Points connus** (à corriger plus tard, probablement en 1.10.1) : `glb2html.py` s'arrête sur `→` quand sa sortie va dans un tube ou un fichier Windows en cp1252 ; sans `--pbr-size`, une région qui a beaucoup de matériaux PBR donne un GLB lourd ; sous Mono, convoar n'a pas écrit son `.buf` sur un extrait de 20 objets.
-- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, fabriqués par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.10.0), anglais puis français :
 
+- **Numéros par fichier fabriqué** : `index.html`, `glb2html.py`, `glb-viewer.html`, `carte.html` 1.9.15 ; `oar2glb.py` 1.9.21 ; `web3d_gui.py` 1.9.17 ; inchangés : `glb2tiles.py` 1.4.10, `extraire_batiments.py` 1.6.3, `iar2oar.py` 1.6.4, `diag_carte.py` 1.7.7, `presence_server.py` 1.6.19 (pas de `scp` vers la VM).
+
+- **Essayé par Klaatou sous Windows** : la conversion d'un vrai OAR de sandbox de 1,45 Go avec PBR (`--pbr-size 256`), le résultat dans Blender et dans le viewer, le curseur de la mer, le lanceur, toute la suite de tests (93 tests sur 95 ; `v51_vides` et `v52_http` échouent avec websockets 16.0, qui ajoute seulement du bruit au journal du serveur de présence). **Essayé** : Linux avec Mono, sur Debian 13 (Klaatou) et Ubuntu 24 (bac à sable), petites régions. **Non essayé** : Edge, macOS, une grande région sous Linux, le curseur de la mer en mode tuiles.
+
+- **Points connus** (à corriger plus tard, probablement en 1.10.1) : `glb2html.py` s'arrête sur `→` quand sa sortie va dans un tube ou un fichier Windows en cp1252 ; sans `--pbr-size`, une région qui a beaucoup de matériaux PBR donne un GLB lourd ; sous Mono, convoar n'a pas écrit son `.buf` sur un extrait de 20 objets.
+
+- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, fabriqués par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.10.0), anglais puis français :
+  
   > **Web_3d 1.10.0: PBR materials, Linux, sea height**
-  >
+  > 
   > ### What's new
-  >
+  > 
   > **1. OpenSim 0.9.3 PBR materials**
+  > 
   > - OARs that contain PBR materials are converted with their real materials: colour, metallic and roughness, relief (normal), occlusion, emissive, and each object's own settings.
   > - It is automatic. `--no-pbr` to skip it; `--pbr-size 256` for smaller textures (lighter GLB).
   > - Pillow is needed for the textures: `pip install pillow`.
   > - Tried on the BloodMoon Pack grid's sandbox (1.45 GB). Thanks to its owner, Vlad.
-  >
+  > 
   > **2. Conversion on Linux**
+  > 
   > - `oar2glb.py` runs convoar with Mono. The packages to install are in the manual, § 3.11.
   > - Tried on Debian 13 and Ubuntu 24. **Your feedback is welcome** (other distributions, large regions) to validate it completely.
-  >
+  > 
   > **3. Web page: sea height**
+  > 
   > - New "Sea height" slider in Settings.
   > - It fixes the case where the sea hid the lower part of buildings on some large regions.
   > - Existing pages do not change.
-  >
+  > 
   > **4. Graphical launcher**
+  > 
   > - `oar2glb` opens again from the launcher and its shortcuts (it did not open without a console).
   > - New PBR example in the list.
-  >
+  > 
   > **5. Documentation**
+  > 
   > - Manual: § 3.10 (PBR), § 3.11 (Linux), § 9.19 (sea).
   > - README with a PBR picture.
   > - Changelog in French (`CHANGELOG.fr.md`) and in English (`CHANGELOG.md`).
-  >
+  > 
   > ### Updating
-  >
+  > 
   > - If you already have one of the packages, copy only `index.html` and `carte.html` into your folder.
   > - Do not unzip the new zip over it: that would overwrite your configuration, zones and images.
-  >
+  > 
   > ---
-  >
+  > 
   > **Web_3d 1.10.0 : matériaux PBR, Linux, hauteur de la mer**
-  >
+  > 
   > ### Nouveautés
-  >
+  > 
   > **1. Matériaux PBR d'OpenSim 0.9.3**
+  > 
   > - Les OAR qui contiennent des matériaux PBR sont convertis avec leurs vrais matériaux : couleur, métal et rugosité, relief (normale), occlusion, émissif, et les réglages propres à chaque objet.
   > - C'est automatique. `--no-pbr` pour s'en passer ; `--pbr-size 256` pour des textures plus petites (GLB plus léger).
   > - Pillow est nécessaire pour les textures : `pip install pillow`.
   > - Essayé sur la sandbox de la grille BloodMoon Pack (1,45 Go). Merci à son propriétaire, Vlad.
-  >
+  > 
   > **2. Conversion sous Linux**
+  > 
   > - `oar2glb.py` lance convoar avec Mono. Les paquets à installer sont dans le manuel, § 3.11.
   > - Essayé sur Debian 13 et Ubuntu 24. **Vos retours sont les bienvenus** (autres distributions, grandes régions) pour le valider complètement.
-  >
+  > 
   > **3. Page web : hauteur de la mer**
+  > 
   > - Nouveau curseur « Hauteur de la mer » dans Réglages.
   > - Il règle le cas où la mer cachait le bas des bâtiments sur certaines grandes régions.
   > - Les pages existantes ne changent pas.
-  >
+  > 
   > **4. Lanceur graphique**
+  > 
   > - `oar2glb` s'ouvre de nouveau depuis le lanceur et ses raccourcis (il ne s'ouvrait pas sans console).
   > - Nouvel exemple PBR dans la liste.
-  >
+  > 
   > **5. Documentation**
+  > 
   > - Manuel : § 3.10 (PBR), § 3.11 (Linux), § 9.19 (mer).
   > - README avec une image PBR.
   > - Journal des modifications en français (`CHANGELOG.fr.md`) et en anglais (`CHANGELOG.md`).
-  >
+  > 
   > ### Mise à jour
-  >
+  > 
   > - Si vous avez déjà un des paquets, copiez seulement `index.html` et `carte.html` dans votre dossier.
   > - Ne dézippez pas le nouveau zip par-dessus : cela écraserait votre configuration, vos zones et vos images.
 
@@ -3574,11 +3802,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ### 10/11/2026 : publication 1.9.0 : bouton Promenade qui clignote, lien Discord dans l'Aide, plus d'écran noir sur tuiles, convoar fourni, liste d'exemples du lanceur
 
 - **Publication** : la 1.9.0 (10/11/2026) réunit les lots 1.8.1 à 1.8.18 (décrits plus bas, sous cette même rubrique). Nouveautés depuis la 1.8.0 : **(1)** en vue globale, le bouton « Promenade (P) » clignote après 8 s sans action (noir et blanc, jamais la couleur seule ; il s'arrête à la moindre action, et pour de bon après une première promenade) ; **(2)** lien vers le serveur Discord dans la fenêtre Aide ; **(3)** ouverture par un lien `#spawn=` ou `#pos=` sur une région en tuiles : plus d'écran noir, la vue globale reste visible pendant le chargement du sol ; **(4)** convoar fourni dans `dist\convoar\` (Windows seulement ; copie du dossier `dist` de son dépôt, sans les `*.pdb` ni `NLog.xml`, licences comprises), trouvé tout seul par `oar2glb.py` ; adresse de convoar corrigée dans les README, les manuels et l'outil ; **(5)** `web3d_gui.py` : une liste d'exemples d'usages de base pour chaque outil (elle remplit les champs) ; **(6)** `python build.py` refait `docs/REFERENCE_OPTIONS.md` ; ménage de la racine (dossier `deploy\`) ; tests corrigés sous Windows. Documents à jour (manuel § 3.9, § 7.63, § 7.64, procédures simples § 11, `DEVELOPPEMENT.md`). **Numéros par fichier fabriqué** : `index.html`, `glb2html.py`, `glb-viewer.html` 1.8.6 ; `carte.html` 1.8.5 ; `oar2glb.py` 1.8.11 ; `web3d_gui.py` 1.8.17 ; inchangés : `glb2tiles.py` 1.4.10, `extraire_batiments.py` 1.6.3, `iar2oar.py` 1.6.4, `diag_carte.py` 1.7.7, `presence_server.py` 1.6.19 (pas de `scp` vers la VM). **Essayé par Klaatou sous Windows** : le lanceur et sa liste d'exemples, une petite conversion avec le convoar allégé. **Non essayé** : Edge, Safari, le lanceur sous macOS et Linux avec un vrai écran, la région « Houses » avec le chargement sans écran noir.
-- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, fabriqués par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.9.0), anglais puis français :
 
+- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, fabriqués par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.9.0), anglais puis français :
+  
   > The two packages contain the new `index.html` and `carte.html` (and the `region-simple` readme has the corrected convoar address). If you already have one, copy only `index.html` and `carte.html` into your folder: do not unzip over it, that would overwrite your config, zones and images. See docs/en/SIMPLE_PROCEDURES.md section 10.
-  >
+  > 
   > **Release** 1.9.0. New:
+  > 
   > - in the global view, the "Walk (P)" button blinks after a few seconds without action (it stops at the first action, and for good after a first walk);
   > - the Help window links to the Discord server;
   > - opening a tiled region with a `#spawn=` or `#pos=` link no longer shows a black screen: the global view stays visible while the ground loads;
@@ -3586,14 +3816,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
   > - `web3d_gui.py` (graphical launcher): a list of basic-use examples for every tool; choosing one fills the fields;
   > - `python build.py` regenerates `docs/REFERENCE_OPTIONS.md`; the repository root is tidied (`deploy/` folder); tests fixed under Windows;
   > - documentation: manual sections 3.9, 7.63 and 7.64, simple procedures section 11, `DEVELOPMENT.md`.
-  >
+  > 
   > Tested on Windows by Klaatou: the graphical launcher and its examples list, a small conversion with the supplied convoar. The page changes were tested in Chromium under Linux. Not tried: Edge, Safari, the graphical launcher on macOS and on Linux with a real display.
-  >
+  > 
   > ---
-  >
+  > 
   > Les deux paquets contiennent le nouvel `index.html` et le nouveau `carte.html` (et le `readme.html` de `region-simple` donne la bonne adresse de convoar). Si vous en avez déjà un, copiez seulement `index.html` et `carte.html` dans votre dossier : ne décompressez pas le contenu par-dessus, cela écraserait vos fichiers de configuration, vos zones et vos images. Consultez la section 10 du fichier `docs/fr/PROCEDURES_SIMPLES.md`.
-  >
+  > 
   > Version 1.9.0. Nouveautés :
+  > 
   > - en vue globale, le bouton « Promenade (P) » clignote après quelques secondes sans action (il s'arrête à la moindre action, et pour de bon après une première promenade) ;
   > - la fenêtre Aide renvoie vers le serveur Discord ;
   > - l'ouverture d'une région en tuiles par un lien `#spawn=` ou `#pos=` n'affiche plus d'écran noir : la vue globale reste visible pendant le chargement du sol ;
@@ -3601,7 +3832,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
   > - `web3d_gui.py` (lanceur graphique) : une liste d'exemples d'usages de base pour chaque outil ; en choisir un remplit les champs ;
   > - `python build.py` refait `docs/REFERENCE_OPTIONS.md` ; ménage de la racine du dépôt (dossier `deploy/`) ; tests corrigés sous Windows ;
   > - documentation : sections 3.9, 7.63 et 7.64 du manuel, section 11 des procédures simples, `DEVELOPPEMENT.md`.
-  >
+  > 
   > Testé sous Windows par Klaatou : le lanceur graphique et sa liste d'exemples, une petite conversion avec le convoar fourni. Les changements de la page ont été testés dans Chromium sous Linux. Non testés : Edge, Safari, le lanceur graphique sous macOS et sous Linux avec un vrai écran.
 
 ### 10/11/2026 : documents : la liste d'exemples du lanceur (lot 1.8.18)
@@ -3725,32 +3956,35 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ### 08/11/2026 : publication 1.8.0 : lanceur graphique et raccourcis Windows, `diag_carte.py`, README et documents refaits
 
 - **Publication** : la 1.8.0 (08/11/2026) réunit les lots 1.7.1 à 1.7.22 (décrits plus bas, sous cette même rubrique). Nouveautés depuis la 1.7.0 : **(1)** `web3d_gui.py`, lanceur graphique des six outils (`glb2html`, `glb2tiles`, `oar2glb`, `extraire_batiments`, `iar2oar`, `diag_carte`) : liste d'outils, une ligne par option lue dans l'outil lui-même, aide de chaque option, ligne de commande, lancement et sortie, options répétables, `--tool`, boutons Fichier et Dossier ; **(2)** `--shortcuts` crée des raccourcis Windows sur le bureau (un pour la fenêtre, un par outil) avec l'icône du projet ; `--dry-run`, `--remove-shortcuts`, `--shortcuts-folder` ; **(3)** `diag_carte.py` entre dans `tools` et `dist` : il dit pourquoi la carte n'affiche pas les pseudos ; **(4)** README refaits (présentation, glossaire, schémas SVG, fonctions) avec un lien vers le serveur Discord ; **(5)** documents : manuel § 3.9 et § 9.22, procédures simples § 11, `DEVELOPPEMENT.md` § 6, `INDEX.md`, historiques, image des raccourcis ; **(6)** tests : `gui.py`, `diag_carte.py` et `readme_liens.py` nouveaux ; `v32`, `v37`, `textes_outils` et `tools_lang` corrigés (attentes de condition, entrée fermée, langue de Windows) ; **(7)** le nom du testeur macOS (NightshadeCeres, avec son accord) dans les documents. **Inchangés depuis la 1.7.0** : la page, le viewer, `glb2html.py`, `glb2tiles.py`, `oar2glb.py`, `extraire_batiments.py`, `iar2oar.py`, le serveur de présence (1.6.19) et les deux paquets (leurs zips écrivent seulement « Web_3d 1.8.0 » dans `VERSION.txt`).
-- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, fabriqués par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.8.0), anglais puis français :
 
+- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, fabriqués par `python fabriquer_paquets.py` après le passage de `VERSION` à 1.8.0), anglais puis français :
+  
   > The two packages are unchanged since 1.7.0 (only the version written in their `VERSION.txt` changes): if you already have one, there is nothing to update. If you do update, do not unzip over your folder: it would overwrite your config, zones and images. See docs/en/SIMPLE_PROCEDURES.md section 10.
-  >
+  > 
   > **Release** 1.8.0. New:
+  > 
   > - `web3d_gui.py`: a graphical launcher for the tools (`glb2html`, `glb2tiles`, `oar2glb`, `extraire_batiments`, `iar2oar`, `diag_carte`): choose the tool in a list, fill in the options (the help of each option shows under the pointer), see the resulting command, run it and read its output; `--tool NAME` opens it on one tool;
   > - `python web3d_gui.py --shortcuts` creates Windows shortcuts on the desktop (one for the window, one per tool) with the Web_3d icon; `--dry-run` shows what would be done, `--remove-shortcuts` removes them;
   > - `diag_carte.py`: tells you why the world map shows no nicknames (it queries the presence server with and without the key);
   > - the READMEs are rewritten (introduction, glossary, diagrams, features) and link to the Discord server;
   > - documentation: manual sections 3.9 (graphical launcher) and 9.22 (map nicknames), simple procedures section 11, `INDEX.md`;
   > - the page, the viewer, the other tools, the presence server and the packages are unchanged since 1.7.0.
-  >
+  > 
   > Tested on Windows by Klaatou: the graphical launcher, the tool list, the file and folder pickers and the shortcuts. Reported earlier by NightshadeCeres: the macOS launcher and the region display work on macOS Ventura 13.7.8 with Firefox 159.0.1. Not tried: the graphical launcher on macOS and Linux, Safari.
-  >
+  > 
   > ---
-  >
+  > 
   > Les deux paquets n'ont pas changé depuis la 1.7.0 (seule la version écrite dans leur `VERSION.txt` change) : si vous en avez déjà un, il n'y a rien à mettre à jour. Si vous le faites, ne décompressez pas le contenu par-dessus votre dossier existant : cela écraserait vos fichiers de configuration, vos zones et vos images. Consultez la section 10 du fichier `docs/fr/PROCEDURES_SIMPLES.md`.
-  >
+  > 
   > Version 1.8.0. Nouveautés :
+  > 
   > - `web3d_gui.py` : un lanceur graphique des outils (`glb2html`, `glb2tiles`, `oar2glb`, `extraire_batiments`, `iar2oar`, `diag_carte`) : on choisit l'outil dans une liste, on remplit les options (l'aide de chaque option s'affiche sous le curseur), on voit la commande obtenue, on la lance et on lit sa sortie ; `--tool NOM` l'ouvre sur un outil ;
   > - `python web3d_gui.py --shortcuts` crée des raccourcis Windows sur le bureau (un pour la fenêtre, un par outil) avec l'icône Web_3d ; `--dry-run` montre ce qui serait fait, `--remove-shortcuts` les supprime ;
   > - `diag_carte.py` : dit pourquoi la carte des mondes n'affiche pas les pseudos (il interroge le serveur de présence avec et sans la clé) ;
   > - les README sont refaits (présentation, glossaire, schémas, fonctions) et renvoient vers le serveur Discord ;
   > - documentation : sections 3.9 (lanceur graphique) et 9.22 (pseudos de la carte) du manuel, section 11 des procédures simples, `INDEX.md` ;
   > - la page, le viewer, les autres outils, le serveur de présence et les paquets n'ont pas changé depuis la 1.7.0.
-  >
+  > 
   > Testé sous Windows par Klaatou : le lanceur graphique, la liste des outils, les sélecteurs de fichier et de dossier, les raccourcis. Signalé plus tôt par NightshadeCeres : le lanceur macOS et l'affichage de la région fonctionnent sous macOS Ventura 13.7.8 avec Firefox 159.0.1. Non testés : le lanceur graphique sous macOS et Linux, Safari.
 
 ### 08/11/2026 : `web3d_gui.py` : boutons Fichier et Dossier sur les champs de sortie (lot 1.7.22)
@@ -3889,11 +4123,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ### 07/11/2026 : publication 1.7.0 : scripts dans le dépôt, icône et logo, GIF animés, documentation réorganisée
 
 - **Publication** : la 1.7.0 (07/11/2026) réunit les lots 1.6.1 à 1.6.19 (décrits plus bas, sous cette même rubrique). Nouveautés depuis la 1.6.0 : **(1)** `extraire_batiments.py` et `iar2oar.py` entrent dans le dépôt (messages français et anglais, `--lang`, noms d'options anglais avec les anciens noms français acceptés, cache dans le dossier courant) ; **(2)** documentation : `INDEX.md`, référence des fichiers JSON à part (`REFERENCE_JSON.md`), procédure de mise à jour d'un paquet déjà publié, avertissements « ne pas dézipper par-dessus » ; **(3)** icône « Réalisé avec Web_3d » en bas à droite de la page et de la carte, et le logo comme icône d'onglet par défaut (`favicon.ico` d'exemple remplacé) ; **(4)** GIF animés sur les zones image (décodeur dans la page) ; **(5)** fenêtre État : « Version : page … · configuration … », et « Copier le diagnostic » : ligne « Animations GIF » ; **(6)** paquets : cibles d'image sans extension (toute image), les `README.txt` des paquets disent que `carte.html` se publie avec le site (elle y est depuis la 1.5.0) ; **(7)** `REFERENCE_OPTIONS.md` régénéré, `--map-names` décrite. Retour d'un testeur : lanceur macOS et affichage de la région sous macOS Ventura 13.7.8 avec Firefox 159.0.1. **Mise à jour d'un paquet déjà publié** : copier `index.html` et `carte.html` (et `favicon.ico` si l'on n'a pas le sien), ne jamais dézipper par-dessus (`PROCEDURES_SIMPLES.md` § 10). `VERSION` passe de `1.6.19` à `1.7.0` ; aucun fichier fabriqué ne change à la publication (chacun garde le numéro de son dernier lot).
-- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, fabriqués par `python fabriquer_paquets.py`), telles que Klaatou les a publiées le 07/11/2026 (anglais, puis français), sauf la puce sur `carte.html`, reformulée ici parce que la carte est dans les paquets depuis la 1.5.0 :
 
+- **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, fabriqués par `python fabriquer_paquets.py`), telles que Klaatou les a publiées le 07/11/2026 (anglais, puis français), sauf la puce sur `carte.html`, reformulée ici parce que la carte est dans les paquets depuis la 1.5.0 :
+  
   > Already have one of these packages? Do not unzip over your folder: it would overwrite your config, zones and images. See docs/en/SIMPLE_PROCEDURES.md section 10.
-  >
+  > 
   > **Release** 1.7.0. New:
+  > 
   > - animated GIFs on image zones (the page decodes the GIF itself, animates only the planes you can see, and keeps the first frame when the system asks for less motion);
   > - the Status window shows "Version: page … · configuration …" and "Copy diagnostics" gives an "Animated GIFs" line;
   > - the packages' image zones now use targets without extension, so any image type (jpg, jpeg, png, webp, gif, avif <- note that this is the order in which the image is searched for; if the target exists as both a .jpg and a .gif, the .jpg version will be displayed!) can be dropped in `medias/` under the same number;
@@ -3901,16 +4137,17 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
   > - `extraire_batiments.py` (one GLB per object group of an OAR) and `iar2oar.py` (OpenSim inventory archive to a minimal OAR) join the repository, with French and English messages, `--lang`, English option names (the old French names are still accepted);
   > - documentation: `INDEX.md`, the JSON reference as a separate document, the procedure to update a package that is already published, `REFERENCE_OPTIONS.md` regenerated;
   > - a small "Made with Web_3d" icon (the Web_3d logo) at the bottom right of the page and of the map, with a bubble linking to the repository; the logo is also the default tab icon (sample `favicon.ico` replaced).
-  >
+  > 
   > **Upgrading a package**: copy `index.html` and `carte.html` and `aide.html` (be careful if you have customized your aide.html file!) from the new zip (and `favicon.ico` if you have not placed your own); do not unzip over your folder.
-  >
+  > 
   > Reported by a tester: the macOS launcher and the region display work on macOS Ventura 13.7.8 with Firefox 159.0.1. Not tried: Safari, Firefox on Windows, GIF animation outside Chromium.
-  >
+  > 
   > ---
-  >
+  > 
   > Vous possédez déjà l'un de ces paquets ? Ne décompressez pas le contenu par-dessus votre dossier existant : cela écraserait vos fichiers de configuration, vos zones et vos images. Consultez la section 10 du fichier `docs/fr/PROCEDURES_SIMPLES.md`.
-  >
+  > 
   > Version 1.7.0. Nouveautés :
+  > 
   > - Les zones d'image prennent désormais en charge les GIF animés (la page décode elle-même le GIF, n'anime que les plans visibles et conserve la première image si le système demande une réduction des mouvements) ;
   > - La fenêtre « État » affiche désormais « Version : page … · configuration … », et la fonction « Copier le diagnostic » inclut une ligne « Animations GIF » ;
   > - Les zones d'image des paquets utilisent désormais des cibles sans extension, ce qui permet d'y placer n'importe quel type d'image (jpg, jpeg, png, webp, gif, avif <- attention : c'est l'ordre de recherche de l'image ; si la cible existe en .jpg ET en .gif, c'est le .jpg qui sera affiché !) dans le répertoire `medias/` en conservant le même numéro ;
@@ -3918,9 +4155,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
   > - Les scripts `extraire_batiments.py` (un fichier GLB par groupe d'objets d'un fichier OAR) et `iar2oar.py` (une archive d'inventaire OpenSim en un fichier OAR minimal) ont été ajoutés au dépôt ; ils proposent des messages en français et en anglais, une option `--lang`, ainsi que des noms d'options en anglais (les anciens noms en français restent toutefois acceptés) ;
   > - Côté documentation : ajout de `INDEX.md`, la référence JSON est désormais traitée dans un document séparé, une procédure de mise à jour pour les paquets déjà publiés a été ajoutée, et `REFERENCE_OPTIONS.md` a été régénéré ;
   > - Une petite icône « Made with Web_3d » (le logo Web_3d) apparaît en bas à droite de la page et de la carte, avec une bulle renvoyant vers le dépôt ; ce logo sert aussi d'icône par défaut pour l'onglet du navigateur (il remplace l'ancien `favicon.ico` de démonstration).
-  >
+  > 
   > Mise à jour d'un paquet : copiez les fichiers `index.html` et `carte.html` et `aide.html` (attention si vous avez personnalisé votre aide.html !) depuis la nouvelle archive (ainsi que `favicon.ico`, si vous n'avez pas défini le vôtre) ; ne décompressez pas l'archive directement par-dessus votre dossier existant.
-  >
+  > 
   > Signalé par un testeur : le lanceur macOS et l'affichage de la région fonctionnent sous macOS Ventura 13.7.8 avec Firefox 159.0.1. Non testés : Safari, Firefox sous Windows, ainsi que l'animation des GIF en dehors de l'environnement Chromium.
 
 ### 07/11/2026 : `--map-names` décrite ; `REFERENCE_OPTIONS.md` régénéré
@@ -4154,6 +4391,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## 1.3.0 (02/11/2026)
 
 ### 02/11/2026 : publication 1.3.0 : lanceurs Linux et macOS pour les paquets
+
 - **Publication** : la 1.3.0 (02/11/2026) réunit les lots 1.2.1 à 1.2.4 décrits plus bas ; la 1.2.3 avait déjà été publiée sur GitHub (les étiquettes 1.2.0 à 1.2.2 n'ont jamais existé). `VERSION` passe de `1.2.4` à `1.3.0` (le numéro mineur monte : des fonctions ont été ajoutées). Aucun fichier fabriqué ne change par rapport à la 1.2.3 : seuls les paquets, les tests et les documents changent.
 - **Nouveautés de la 1.3.0** : lanceurs et renommage pour Linux et macOS dans les deux paquets (`.sh`, `.command`), qui s'ajoutent aux scripts Windows ; les zips marquent ces fichiers exécutables ; documentation des trois systèmes. **Non essayé sous macOS.**
 - **Notes de la release GitHub** : les deux puces ci-dessous, en anglais puis en français. À joindre à la release : `galerie-photos.zip` et `region-simple.zip` (fabriqués par `python fabriquer_paquets.py`).
@@ -4184,42 +4422,51 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## 1.2.0 (01/11/2026)
 
 ### 01/11/2026 : publication 1.2.0 : zones image cliquables, numéros, `dist/` et paquets prêts à l'emploi
+
 - **Publication** : la 1.2.0 (01/11/2026) réunit les lots 1.1.1 à 1.1.8 décrits plus bas. `VERSION` passe de `1.1.8` à `1.2.0` (le numéro mineur monte : des fonctions ont été ajoutées). Aucun fichier fabriqué ne change par rapport à la 1.1.8.
 - **Nouveautés de la 1.2.0** : clé `link` d'une zone `image` (le clic ou E ouvre une page) ; numéros des zones image (case des Réglages, à plat) ; le clic de pose d'une zone marche aussi en promenade (viewer) ; `dist/` est suivi par git (test `tests/dist_a_jour.py`) ; `build.py` écrit du LF partout ; paquets prêts à l'emploi `galerie-photos.zip` et `region-simple.zip` (sources dans `paquets/`, script `fabriquer_paquets.py`).
 - **Documents** : manuel (ligne `link` du § 27.3, § 37.1), `PROCEDURES` (§§ 6 et 12), README, exemple de zones et README des exemples, vue d'ensemble, historiques, FR et EN.
 - **Notes de la release GitHub** : les trois puces anglaises ci-dessous. À joindre à la release : `galerie-photos.zip` et `region-simple.zip` (fabriqués par `python fabriquer_paquets.py`).
 
 ### 01/11/2026 : version 1.1.8 : paquets prêts à l'emploi dans le dépôt
+
 - **Nouveau** : les sources de deux paquets sont dans `paquets/` : `galerie-photos` (galerie de 30 photos : zones, images génériques, enseigne, panneau d'aide, page `galerie.html`) et `region-simple` (une région à partir d'un GLB nommé `region.glb` : GLB d'exemple, config modèle, documentation `lisezmoi.html`, zone d'aide sur la maison d'exemple). Chacun a une aide des visiteurs (`aide.html`, ouverte par un panneau « ? »), sa documentation de créateur (`galerie.html`, `lisezmoi.html`), un script de renommage (`renommer-*.bat`), un lanceur Windows (`lancer-*.bat`, mini-serveur PowerShell sur `localhost`, ports 8000 à 8020) et un dossier `presence/`.
 - **`fabriquer_paquets.py`** (racine) assemble les zips dans `paquets-zip/` : sources + `index.html`, `favicon.ico` et `presence_server.py` de `dist/`, `lib/three-X/` écrit par `glb2html.write_modular_lib`, `VERSION.txt`, version du serveur de présence dans les notices, `.bat` et `.ps1` en CRLF, dates des zips = date de la version : deux fabrications donnent des zips identiques.
 - **Test** `tests/paquets.py` (nouveau) : fabrication, structure, JSON, zones et région cohérentes avec leurs fichiers, présence éteinte, aucun `file://` ni nom d'hôte réel dans les textes, lanceurs en ASCII et CRLF, copie fidèle de `presence_server.py`, ouverture dans Chromium (clic sur le panneau d'aide de la galerie, promenade sur la région).
 - **Documents** : section « Paquets prêts à l'emploi » du `README` FR/EN, `PROCEDURES` § 12, vue d'ensemble, historiques (lots 1.1.6 à 1.1.8). `.gitignore` : exception `!paquets/**` et `paquets-zip/` ; `.gitattributes` : `.bat` et `.ps1` en CRLF.
 
 ### 01/11/2026 : version 1.1.7 : `build.py` écrit du LF partout
+
 - **Correction** : `build.py` écrivait les `.py` de `dist/` et `glb-viewer.html` avec `write_text`, donc en CRLF sous Windows, alors que `.gitattributes` impose LF dans git : chaque `git add` affichait « CRLF will be replaced by LF » pour six fichiers de `dist/`. Tous les fichiers fabriqués (et `VERSIONS.json`, le fichier d'empreintes) sont maintenant écrits en octets, LF partout. Les octets de `dist/` ne changent pas sous Linux ; sous Windows, plus d'avertissement.
 
 ### 01/11/2026 : version 1.1.6 : `dist/` dans le dépôt
+
 - **Change** : le dossier `dist/` (fichiers fabriqués : viewer, générateur, serveur de présence, outils) est maintenant suivi par git (retiré de `.gitignore`) : un créateur qui télécharge le dépôt a tout, sans `python build.py`. Décision de Klaatou : le serveur de présence n'était pas facile à repérer pour un novice (la source `src/presence_server.py` se lance bien, mais la doc renvoyait à `dist\`, qui n'existait pas sans fabrication).
 - **Test** : `tests/dist_a_jour.py` (nouveau) fabrique dans un dossier temporaire et compare octet par octet avec `dist/` : échoue si `dist/` est périmé par rapport à `src/`. À lancer avant chaque commit ; après chaque lot, `python build.py` puis `git add -A dist`.
 - **Documents** : `README` FR/EN (les fichiers prêts à l'emploi sont dans `dist/`), `PROCEDURES` § 6 étape 1 FR/EN (où trouver `presence_server.py`).
 
 ### 31/10/2026 : version 1.1.5 : historiques, procédures, vue d'ensemble, tests d'images
+
 - **Documents** : `HISTORIQUE`/`HISTORY` (lots 1.1.1 à 1.1.5), `PROCEDURES` (étapes 5 et 6 : lien, numéros), `VUE_ENSEMBLE`/`OVERVIEW` (zones image : lien et numéros), FR et EN, `verif_trad.py` OK.
 - **Tests** : `image_zone.py` et `image_dossier.py` : les images de test s'appelaient `reg-only.png`, `dossier-only.png`, `dossier-only2.png` ; depuis la légende tirée du nom de fichier, le texte après le tiret (« only ») crée une bande de légende (1024 px de large, `core.js` `W2`) que le test lisait à la place de l'image. Noms sans tiret : `image_dossier` passe en entier, `image_zone` ne garde que l'erreur de console connue en `file://` (requête `HEAD` refusée, sans effet visible).
 
 ### 31/10/2026 : version 1.1.4 : numéros des zones image à plat
+
 - **Correction** : les numéros des zones image sont des plans « à plat » dans le plan de l'image (même sens que l'image), et non plus des étiquettes tournées vers la caméra : de biais, celles-ci s'enfonçaient dans l'image et le mur et les dizaines (19, 20, 21) étaient coupées (constat de Klaatou). `core.js` : `makeNumber`. Test `zones_numeros.py` : contrôle l'orientation.
 
 ### 31/10/2026 : version 1.1.3 : numéros des zones image, pose par clic en promenade
+
 - **Nouveau** : case **« Numéros des zones image (repérage) »** dans les Réglages de la page exportée (décochée à chaque ouverture, jamais mémorisée ; absente si la région n'a aucune zone image) : un gros numéro devant chaque zone image, même si son image manque, pour repérer les emplacements 1, 2, 3... sans le viewer. Numéro = celui du nom de fichier visé, sinon le nom affiché, sinon l'`id`. Masqué par le décor (`depthTest`), non cliquable (`core.js` : `zoneNumText`, `makeNumber`, `setZoneNumbers` ; `template.html`).
 - **Correction** (viewer) : le clic de pose d'une zone était ignoré en promenade alors que le bouton restait sur « Pose ACTIVE ». Il pose maintenant aussi en promenade (rayon au centre de l'écran quand la souris est capturée). `viewer_tpl.html`.
 - **Tests** : `tests/zones_numeros.py`, `tests/pose_promenade.py` (nouveaux). **Non essayé** : Edge, Windows, vraie capture de souris (simulée), carte graphique.
 
 ### 31/10/2026 : version 1.1.2 : documents du lien d'un tableau
+
 - **Documents** : manuel FR/EN (tableau des champs : ligne `link` ; § 37.1 : le lien, ses règles d'adresse, la pose en vue globale ou en promenade, le test `lien_image.py`) ; `docs/samples/region.zones.sample.json` (la zone `painting-1` porte un `link`) ; README des samples FR/EN. `HISTORIQUE`/`HISTORY` : encore à faire.
 - **Constat documenté, non corrigé** : le clic de pose d'une zone est ignoré en promenade (`viewer_tpl.html`, `viewer.walking`) alors que le bouton reste sur « Pose ACTIVE » ; seule la touche P pose. Correction du bouton ou clic de pose en promenade : décision de Klaatou en attente.
 
 ### 31/10/2026 : version 1.1.1 : lien d'un tableau (zone `image`)
+
 - **Nouveau** : une zone `image` accepte une clé facultative `link` (adresse `http(s)` ou page relative à la page, par exemple `galerie.html`). Le clic sur le tableau, ou la touche E devant lui, ouvre le lien dans un nouvel onglet, comme une zone `url` ; infobulle et curseur main au survol. Éditeur : champ « Lien (page ouverte au clic ou à E, facultatif) ». `link` n'est écrit dans les zones que lorsqu'il est rempli (`core.js` `cleanZone`, `gen_tpl.py` `clean_zones`) : les fichiers de zones existants ne changent pas. Une page plus ancienne ignore `link` (le tableau s'affiche sans action). **Attention** : un ancien éditeur (`glb-viewer.html`) qui enregistre des zones perd les `link` : garder le viewer et la page à la même version.
 - **Correction** : un tableau sans lien n'est plus une « zone proche » : plus d'invite « clic ou E : Image 8 » devant lui (E n'avait aucune action, `zoneTick` dans `core.js`). Un tableau dont l'image est introuvable n'est pas cliquable.
 - **Sécurité** : seules les adresses `http(s)` passent (`okUrl`) ; `javascript:` est refusé (message « Lien invalide »).
@@ -4228,12 +4475,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 ## 1.1.0 (31/10/2026)
 
 ### 31/10/2026 : publication 1.1.0 : documents bilingues à jour
+
 - **Publication** : la 1.1.0 (31/10/2026) réunit les lots 1.0.1 à 1.0.4 et ceux du 30/10/2026 décrits plus bas. `VERSION` passe de `1.0.4` à `1.1.0` (le numéro mineur monte : des fonctions ont été ajoutées). Aucun fichier fabriqué ne change : `VERSIONS.json` reste tel quel (`glb2html.py` et `glb-viewer.html` 1.0.4, `index.html` 1.0.3, `carte.html`, `presence_server.py`, `oar2glb.py`, `glb2tiles.py` 1.0.1).
 - **Nouveautés de la 1.1.0** : zone `image` (tableau sur un mur, posé par clic ; sous-dossier `medias` ; nom souple, mode « numéro seul » et `imageExts` ; légende dans le nom du fichier ou dans `12.txt` ; images, légendes et `.glb` toujours revalidés) ; éditeur : dossier de la région et aperçu des images ; `--solid-materials` (clé `solidMaterials`) ; pointeur : nom du bâtiment (objet racine) ; message clair quand WebGL est indisponible ; un numéro de version par fichier (`VERSIONS.json`) et marque de chaque fichier ; serveur de présence : console (séquences du terminal, commande `version`) et lignes « requête http » derrière un relais ; note pour les créateurs.
 - **Documents** : manuel § 37 (nouveau) et §§ 3, 27.3, 27.4, 34.4, 36.5 ; `PROCEDURES` §§ 4, 5, 9, 11 (la commande `version` se compare à la liste de `build.py`, plus au fichier `REVISION`) ; historiques ; README ; `docs/samples/README` ; vue d'ensemble ; `CLAUDE.md` ; `REPRISE.md` ; tout en français et en anglais. `REFERENCE_OPTIONS.md` n'a pas changé (la ligne `--solid-materials` y est déjà).
 - **Notes de la release GitHub** (à joindre : `galerie-photos.zip` et `region-simple.zip`, fabriqués par `python fabriquer_paquets.py`) : les trois puces anglaises (Release, What is new, Documents) ci-dessous.
 
 ### 31/10/2026 : version 1.0.4 : un numéro de version par fichier
+
 - **Changement** : chaque fichier fabriqué qui porte un numéro (`glb2html.py`, `index.html`, `carte.html`, `glb-viewer.html`, `presence_server.py`, `oar2glb.py`, `glb2tiles.py`) affiche **son propre** numéro, qui ne change que lorsque le contenu de CE fichier change. `VERSION` reste le compteur de lots. Avant, `build.py` écrivait le numéro du lot dans tous ces fichiers, même quand leur code n'avait pas bougé.
 - **Mécanisme** : `build.py` fabrique tout avec un numéro neutre, calcule l'empreinte de chaque fichier et la compare à celle de `VERSIONS.json` (nouveau fichier du dépôt : dernière empreinte et numéro du lot qui a modifié le fichier). Seul un fichier dont l'empreinte a changé prend le numéro du lot courant ; puis tout est refabriqué avec les vrais numéros. `python build.py` affiche le numéro de chaque fichier et marque ceux modifiés dans le lot ; il met `VERSIONS.json` à jour (à commiter avec le lot, sauf avec `--out`). Option `--empreintes FICHIER` : écrit les empreintes neutres et s'arrête (sert à reconstituer l'historique).
 - **Numéros reconstitués depuis l'historique** (chaque lot 1.0.0 à 1.0.3 fabriqué avec un numéro neutre) : `glb2html.py` 1.0.3, `glb-viewer.html` 1.0.3, `index.html` 1.0.3, `carte.html` 1.0.1, `presence_server.py` 1.0.1, `oar2glb.py` 1.0.1, `glb2tiles.py` 1.0.1. Dans ce lot, `glb2html.py` et `glb-viewer.html` passent à 1.0.4 (le code de fabrication a changé) ; `index.html` est identique octet pour octet à celui de la 1.0.3.
@@ -4241,146 +4490,191 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Test** : `glb2tiles`, `oar2glb`, `v34`, `v36_viewer_lang`, `v37`, `v39` et `image_diag` lisent le numéro du bon fichier dans `VERSIONS.json` au lieu du fichier `VERSION`.
 
 ### 31/10/2026 : version 1.0.3 : images, légendes et `.glb` à jour aussi quand le fichier remplacé est plus vieux
+
 - **Correction** : la 1.0.2 revalidait avec `cache: 'no-cache'`, ce qui ne détecte qu'un fichier **plus récent** : un serveur (`http.server`, mesuré) répond « inchangé » à un fichier plus vieux que la copie du navigateur, par exemple un dossier précédent remis en place avec ses anciennes dates. Maintenant, avant chaque image, légende ou `.glb`, la page envoie une requête `HEAD` sans cache, compose une empreinte (`ETag` ou `Last-Modified`, plus la taille) et lit le fichier à l'adresse `fichier?v=empreinte` : dans le cache si l'empreinte est connue (aucun retéléchargement d'un fichier inchangé), sur le réseau sinon. Un fichier remplacé, plus vieux ou plus récent, change d'empreinte donc d'adresse. Sans empreinte possible (ni `ETag` ni `Last-Modified`, `HEAD` refusé) : `cache: 'reload'`, toujours juste mais avec téléchargement complet à chaque ouverture. Un fichier absent (404) est détecté par le `HEAD`, sans téléchargement.
 - **Inchangé** : les tuiles, `index.html`, `lib/` et `favicon.ico` gardent le cache normal du navigateur.
 - **Test** : `tests/image_cache_vieux.py` (fichier plus vieux, fichier inchangé non retéléchargé, serveur sans `Last-Modified`) ; `tests/image_zone.py` attend aussi que la zone sans image soit masquée avant de la lire.
 
 ### 31/10/2026 : version 1.0.2 : images, légendes et `.glb` toujours revalidés (plus de cache périmé)
+
 - **Correction** : une image remplacée sous le même nom (une copie garde l'ancienne date du fichier) restait affichée tant que le cache du navigateur n'était pas vidé, même après Ctrl+F5 : une balise `img` n'offre aucun réglage de cache. La page demande maintenant chaque image par `fetch` avec `cache: 'no-cache'` (le navigateur revalide auprès du serveur : fichier inchangé = réponse « inchangé », sans retéléchargement), puis la charge depuis une adresse `blob:`. Même réglage pour les fichiers texte des légendes et pour le `.glb` entier de la page modulaire. Une erreur HTTP reste un échec (candidat suivant) ; si `fetch` est impossible (autre site sans CORS, `file://`), le chargement direct d'avant sert de repli ; adresses `data:` et `blob:` inchangées.
 - **Inchangé** : les tuiles (régions en tuiles), `index.html`, `lib/` et `favicon.ico` gardent le cache normal du navigateur.
 - **Test** : `tests/image_cache.py` ; `tests/image_medias.py` et `tests/image_numero.py` lisent maintenant le fichier lu dans le diagnostic des images (`imageDiag`), l'adresse de l'image étant devenue `blob:` ; `tests/image_diag.py` lit le numéro dans `VERSION` au lieu de le coder en dur ; `tests/image_zone.py` attend toutes les images avant de les lire.
 
 ### 31/10/2026 : version 1.0.1 (numéro de lot) et diagnostic des images
+
 - **Changement** : à partir de ce lot, `VERSION` prend un numéro de correctif à chaque patch livré (`1.0.1`, `1.0.2`…), pour voir d'un coup d'œil si le générateur, la page et le viewer sont à jour : la version s'affiche dans la ligne `[OK]` du générateur, dans l'aide de la page, dans le titre du viewer et dans « Copier le diagnostic » ; `config.json` la reçoit (`--update` signale le changement). Décision de Klaatou du 31/10/2026 (elle remplace la règle 15 « jamais de mon initiative » pour ces numéros de correctif). La publication (étiquette, `1.1.0` puisque des fonctions ont été ajoutées) reste à décider par lui.
 - **Ajout** : « Copier le diagnostic » liste une ligne par zone image : zone, cible, fichier effectivement lu (dossier `medias` ou dossier de la région) et légende avec sa source (nom du fichier ou fichier texte), ou masquée.
 - **Test** : `tests/image_diag.py`.
 
 ### 31/10/2026 : sous-dossier `medias` de la région
+
 - **Ajout** : les images des zones `image` et leurs fichiers texte (`12.txt`) se rangent dans un sous-dossier **`medias`** de la région (à côté du `.glb`). La page, l'éditeur et le générateur cherchent d'abord dans `medias/`, puis dans le dossier de la région : les images déjà en place continuent de marcher. Le nom dans la zone reste le nom du fichier (`12`, `12-Titre.jpg`), sans `medias/`. Clé facultative `mediaDir` de la config (`"mediaDir": ""` : aucun sous-dossier ; un autre nom, par exemple `"medias2"`, pour la page et l'éditeur ; le générateur cherche toujours `medias`). Ordre de recherche d'un numéro seul : toutes les extensions dans `medias/`, puis toutes dans le dossier de la région.
 - **Test** : `tests/image_medias.py`.
 
 ### 31/10/2026 : mode « numéro seul » : la page cherche elle-même l'image et son titre
+
 - **Ajout** : une zone `image` dont le nom n'a pas d'extension (`12`) n'a plus besoin d'être complétée : la page essaie `12.jpg`, `12.jpeg`, `12.png`, `12.webp`, `12.gif`, `12.avif` dans cet ordre et garde le premier fichier trouvé (clé facultative `imageExts` de la config, par exemple `"imageExts": "png,jpg"` ; absente : l'ordre ci-dessus). Les extensions absentes donnent des réponses 404 dans la console du navigateur : c'est normal. Ne marche qu'en `http`, comme toutes les images.
 - **Ajout** : titre dans un fichier texte voisin : la première ligne non vide de `12.txt` (UTF-8, 200 caractères au plus) devient la légende sous l'image ; sans `12.txt`, la légende vient du nom du fichier après le premier tiret (`12-Titre.jpg`). Le fichier texte se lit à chaque chargement de la page : modifier `12.txt` suffit, sans relancer le générateur. Dans l'éditeur, les deux se lisent dans le dossier de la région choisi.
 - **Changement** : quand `12.jpg` (ou une autre extension) existe, l'éditeur et le générateur **laissent** le nom `12` (ils l'annoncent) ; ils ne complètent plus que les noms du type `12-Titre.jpg`, que la page ne peut pas deviner.
 - **Test** : `tests/image_numero.py`.
 
 ### 30/10/2026 : le générateur complète les noms d'image sans extension
+
 - **Ajout** : `glb2html.py` complète lui-même le nom d'une zone `image` écrit sans extension (`12`) d'après les fichiers du dossier de la page (celui du `-o`, à côté du `.glb`) : `12-Cezanne - Apples and Oranges.jpg`. Même règle que dans l'éditeur (jpg, jpeg, png, webp, gif, avif, bmp ; `12.ext` ou `12-…` ; `12` ne prend pas `120-…` ; premier par ordre alphabétique, signalé). Valable à la génération, avec `--update`, `--zones-only` et pour les zones modulaires ; une page hébergée ne peut pas lister un dossier, c'est donc le générateur qui écrit le vrai nom. Il affiche chaque nom complété, les doublons et les noms sans fichier (laissés tels quels). Un nom avec extension, un chemin ou une adresse ne sont jamais modifiés. Après avoir **ajouté** une image dans le dossier, il faut relancer le générateur.
 - **Test** : `tests/image_noms_gen.py`.
 
 ### 30/10/2026 : image souple : les noms sans extension sont complétés après le choix du dossier
+
 - **Correction** : avec `patch_image`, un nom tapé sans extension (`12`) restait tel quel quand le dossier de la région n'était pas encore autorisé dans la session de l'éditeur (cause lue : `regionDirQuiet`, `viewer_tpl.html`, ne rend le dossier que s'il est déjà autorisé), et rien ne réessayait ensuite. Maintenant : (1) après « Choisir le dossier de la région », tous les noms d'image sans extension sont complétés d'un coup ; (2) en ouvrant une zone dont le nom n'a pas d'extension, il est complété si le dossier est déjà autorisé ; (3) tant qu'il n'est pas complété, la ligne sous le champ « Image » le dit en clair.
 
 ### 30/10/2026 : champ image souple et légende (`1` → `1.jpg` ou `1-Titre.png`)
+
 - **Ajout** : dans la zone `image` de l'éditeur, tu peux taper juste `1`. Avec le dossier de la région choisi, l'éditeur cherche `1.jpg`, `1.png`, `1.webp`… (jpg, jpeg, png, webp, gif, avif, bmp, casse ignorée) ou `1-Nom.jpg` (`1` ne prend pas `10-…`), et **écrit le vrai nom de fichier** dans la zone : la page exportée n'a aucune liste à lire. Plusieurs fichiers correspondent : le premier par ordre alphabétique est pris et l'éditeur le signale. Aucun fichier, ou aucun dossier choisi : l'éditeur le dit et laisse le texte tel quel. Un nom avec extension, un chemin ou une adresse ne sont jamais modifiés.
 - **Ajout** : légende en petit sous l'image, dans l'éditeur et dans la page exportée : le texte entre le premier `-` du nom de fichier et l'extension (`1-Soleil_couchant.jpg` : « Soleil couchant », `_` devient espace). Pas de tiret : pas de légende. Image introuvable dans la page exportée : la légende disparaît avec elle.
 - **Test** : `tests/image_legende.py`.
 
 ### 30/10/2026 : matériaux rendus opaques (`--solid-materials`) : fin du « voir à travers » les murs en BLEND
+
 - **Correction** : un mur dont le matériau glTF est en `BLEND` laissait voir à travers lui le comptoir, le socle et l'éclairage (constaté et reproduit sur `Mesh_Store.glb`, matériau `pbrmat-229153941891471516`). Cause lue : `GLTFLoader.js:3514-3517` (three 0.160.0) met `depthWrite = false` sur tout matériau `BLEND`, et `core.js` ne le remettait à `true` que pour le feuillage : le mur ne remplit pas le tampon de profondeur et les objets transparents derrière lui sont dessinés par-dessus. Ce n'était ni l'alpha (essai `OPAQUE` du fichier), ni des faces à l'envers (`doubleSided: true` ne change rien au rendu).
 - **Ajout** : option `--solid-materials TEXTES` (clé `solidMaterials` de la config, vide par défaut : rien ne change). Les matériaux dont le nom contient un des textes (séparés par des virgules, casse ignorée ; `=nom` : nom exact) passent en pleins : `transparent = false`, `depthWrite = true`, `alphaTest = 0.5` (les texels à moitié transparents ou plus sont retirés, le reste est plein ; sans ce seuil, les texels à alpha nul, noirs en dessous, formaient une plaque noire). S'applique à la page exportée, à l'éditeur et aux tuiles ; modifiable à chaud par `setCfg` (retour à l'état d'origine si le matériau sort de la liste). Le feuillage garde son traitement. `--update` conserve la clé. Dans l'éditeur, le champ « Matériaux rendus pleins » des réglages (section rendu, sous le seuil des feuillages) la règle à chaud ; elle est enregistrée avec les réglages et exportée en `--solid-materials`.
 - **Test** : `tests/solid_materiaux.py`.
 
 ### 30/10/2026 : le pointeur donne le nom de l'objet racine ; guide du trou décoché par défaut
+
 - **Ajout** : l'étiquette du pointeur (page exportée, option `--names`) et le panneau « Visé » de l'éditeur donnent en gras le nom de l'**objet racine** (le plus haut ancêtre nommé, c'est-à-dire le nom du bâtiment tel que `extraire_batiments.py --list` le donne), et le sous-élément en petit (« élément : prim0-mesh »). Avant : le sous-élément en gras et seulement le parent le plus proche. Les enveloppes techniques (modèle, tuiles) sont ignorées. Les noms utilisés par les zones (champ `mesh`) ne changent pas. Clé `page.pick.parent` remplacée par `page.pick.part`. Test : `tests/pointeur_objet.py`.
 - **Modification** : la case « Afficher le guide du trou (non exporté) » du viewer est décochée par défaut (`guide: false`). Une valeur déjà enregistrée dans un fichier de réglages garde la priorité.
 
 ### 30/10/2026 : zone « image », aperçu depuis le dossier de la région (éditeur)
+
 - **Ajout** : dans l'éditeur (`glb-viewer.html`), le bouton « Choisir le dossier de la région (aperçu des images) », sous le champ « Image » d'une zone `image`, fait lire les images dans le dossier de la région, à côté du `.glb` (sous-dossiers acceptés, `..` refusé), au lieu de les chercher à côté de la page. Le dossier est en lecture seule et mémorisé par région avec celui de l'enregistrement des zones (Edge et Chrome seulement) ; sans lui, ou si l'image n'y est pas, rien ne change. Les pages exportées ne changent pas. Test : `tests/image_dossier.py` (dossier de remplacement OPFS ; la vraie fenêtre de choix n'est pas essayée).
 
 ### 30/10/2026 : zone « image », étiquette de l'éditeur
+
 - **Correctif** : dans l'éditeur, l'étiquette d'une zone `image` n'est plus coupée quand le mur a des reliefs devant elle (test de profondeur coupé pour cette étiquette). Test : `tests/image_zone.py`.
 
 ### 30/10/2026 : zone « image », dossier de la région
+
 - **Correctif** : dans une page qui charge une région par la coquille (`index.html?region=dossier/NOM`), les images des zones `image` se cherchent dans le dossier de la région, à côté du `.glb`, et non à côté de la page ; une page du dossier de la région ou un fichier autonome ne changent pas. L'éditeur affiche sous le champ « Image » l'adresse exacte où l'image est cherchée. Test : `tests/image_zone.py` (région en sous-dossier, coquille à la racine).
 
 ### 30/10/2026 : marque (empreinte) de chaque fichier fabriqué
+
 - **Ajout** : `build.py` calcule pour chaque fichier de `dist\` une marque, les 8 premiers caractères de son SHA-256, et la liste à la fin du build. `presence_server.py`, `oar2glb.py` et `glb2tiles.py` l'affichent (`--version`, « version » de la console, première ligne du journal, ligne de démarrage) : elle change si et seulement si le fichier change. Le fichier `REVISION` et sa règle disparaissent. Test : `tests/marque.py`.
 
 ### 30/10/2026 : message clair quand WebGL est indisponible
+
 - **Correctif** : quand le navigateur refuse de créer le contexte WebGL (accélération matérielle coupée : les navigateurs Chromium récents ne se replient plus sur le rendu logiciel), la page de région et le viewer affichent un message avec les pistes (autre navigateur, option `--enable-unsafe-swiftshader`, accélération réactivée) au lieu de rester sur « Chargement… » ou de ne rien faire (`core.js`, `webglMissing`). Test : `tests/webgl_absent.py`.
 
 ### 30/10/2026 : zone « image »
+
 - **Ajout** : type de zone `image`, un tableau plaqué contre un mur. Posé par clic sur un mur dans l'éditeur (orienté d'après la face touchée, 2 cm devant ; sol et plafond refusés), largeur et hauteur réglables (hauteur 0 = d'après l'image), fichier relatif à la page ou adresse http(s) ou `data:`. Image introuvable : rien dans la page exportée, un panneau dans l'éditeur. Ouverte du disque, la page ne peut pas charger l'image (le navigateur la refuse) : rien n'est affiché. Test : `tests/image_zone.py`. Documents pas encore mis à jour (voir `REPRISE.md`).
 
 ### 30/10/2026 : console de modération, version et révision
+
 - **Correctif** : les séquences que le terminal envoie dans la console du serveur (réponses à tmux, flèches, molette, couleur du texte) sont retirées de la ligne avant l'exécution ; avant, elles faisaient répondre « commande inconnue » aux premières commandes (`presence_server.py`, `clean_console_line`).
 - **Ajout** : commande `version` de la console, et première ligne de `aide` : la version suivie de la **révision**, tirée du nouveau fichier `REVISION` à la racine (date jj/mm/aaaa et lettre, `30/10/2026a`) et remplacée par `build.py` dans le fichier de `dist\`. La révision change à chaque patch qui modifie le code livré ; `VERSION` et l'étiquette ne changent toujours qu'à une publication. Elle s'affiche aussi sur la ligne de démarrage et avec `--version`. Test : `tests/console.py`.
 
 ### 30/10/2026 : adresse des lignes « requête http » derrière un relais
+
 - **Correctif** : derrière un relais (`--proxy-header`, par exemple Tailscale Funnel), les lignes « requête http » donnaient l'adresse du relais (`127.0.0.1`) au lieu de celle du visiteur, et le compte « depuis la dernière ligne de cette adresse » mélangeait tous les visiteurs. Elles donnent maintenant la première adresse de l'en-tête, comme les connexions WebSocket (`presence_server.py`, `empty_conn_ip`). Les lignes « connexion vide » et « requête illisible » n'ont aucun en-tête lu : elles gardent l'adresse du relais. Visible seulement avec `websockets` 14 et 15. Test : `tests/http_proxy.py`. `VERSION` ne change pas.
 
 ### 30/10/2026 : VM, écran noir
+
 - **Documents** : `PROCEDURES` § 11, point 8 : l'écran noir de la console de la VM est constaté deux fois, ce qui est écarté (extinction de l'écran, console texte), ce qui l'a ramené (Ctrl+Alt+Suppr depuis VMware) et les deux commandes à lancer avant de le faire. Cause toujours non établie. Aucun changement de code ni de numéro de version.
 
 ### 29/10/2026 : note pour les créateurs
+
 - **Documents** : nouvelle note `docs/fr/CREATEURS.md` (et `docs/en/CREATORS.md`) à remettre à un créateur accueilli sur un serveur de présence : origine à donner, préfixe de salon et `room`, `--presence-url`, refus affichés par la page, journal des visites, ce que le serveur enregistre (valeurs par défaut du code, puis choix du serveur de démonstration de Klaatou), ce que le créateur ne contrôle pas, ce qui a été essayé. Renvoi depuis le manuel § 34.5. Aucun changement de code ni de numéro de version.
 
 ### 29/10/2026 : alignement du fichier de service
+
 - **Documents** : `web3d-presence.service` (racine du dépôt) : `NOM_USER` devient `UTILISATEUR`, comme dans `PROCEDURES` § 11 et `REPRISE.md`. Aucun changement de code ni de numéro de version.
 
 ## 1.0.0 (29/10/2026)
+
 ### 29/10/2026 : numérotation 1.0.0, documents revus
+
 - **Numérotation** : la v52 devient la **1.0.0** (les étiquettes `v14` à `v52` restent). Schéma `X.Y.Z` (majeur.mineur.correctif) : une publication qui ajoute une fonction donne `1.1.0`, `1.2.0`... ; une publication de correctifs seuls donne `1.0.1` ; un changement qui casse l'existant (renommage sans alias, format de fichier incompatible) donne `2.0.0`. `VERSION` s'écrit `1.0.0 (29/10/2026)`, l'étiquette `v1.0.0`. `VERSION` et l'étiquette ne changent que lorsque Klaatou décide une publication ; les lots intermédiaires restent des entrées « Non publié ». Les noms de `patch_vNNx.py` et de `tests/vNN.py` ne changent pas. Manuel § 36.5.
 - **Documents** : `PROCEDURES` (FR et EN) revues : en-tête, commande d'étiquette, exemple de version, touches G / V / M / R, bannissement (IPv4 exacte, IPv6 par `/64`), nouveau paragraphe « VM Debian 13 : service permanent avec console de modération » (essayé le 29/10/2026 : `reboot`, `tmux kill-server`) ; vue d'ensemble, titres du manuel, `CLAUDE.md` mis à jour ; nouveaux `docs/samples/README.fr.md` et `docs/samples/README.md` (présentation des 13 fichiers d'exemple, `tests/samples.py` les vérifie).
 - **Documents** : `PROCEDURES` § 11 (FR et EN) : textes de `lance_presence.sh` et de l'unité `web3d-presence.service` de la VM Debian 13 (utilisateur et dossier remplacés par `UTILISATEUR`), `tmux` ajouté aux paquets `apt`.
-### 29/10/2026 : commande `pseudos`
+  
+  ### 29/10/2026 : commande `pseudos`
 - **Serveur de présence** : la commande de console `pseudos [filtre]` (alias `names`, `noms`) liste les pseudos réservés : pseudo tel qu'écrit, code `#XXXX` du propriétaire, dernière venue, date de libération automatique, « (connecté) » si le propriétaire est en ligne ; le filtre garde les pseudos qui contiennent un morceau de texte. Complète `oublier <pseudo>`. `tests/oublier.py` étendu. Manuel § 36.2. **Relancer le serveur de présence.** Demande de Klaatou.
-### 29/10/2026 : IPv6 par `/64`, commande `oublier`, arrêt des essais de connexion
+  
+  ### 29/10/2026 : IPv6 par `/64`, commande `oublier`, arrêt des essais de connexion
 - **Serveur de présence, IPv6** : `--max-per-ip` et les bannissements (`bannir`) comptent maintenant l'IPv6 par préfixe `/64` (`ip_group`) : un abonné qui change la fin de son adresse ne les contourne plus. IPv4 inchangée ; une IPv4 écrite en IPv6 compte comme l'IPv4 ; un ancien bannissement garde son adresse exacte. La console et le journal gardent l'adresse complète. `tests/ipv6.py` (nouveau). Manuel § 36.3. **Relancer le serveur de présence.**
 - **Serveur de présence, commande `oublier <pseudo>`** : libère un pseudo réservé sans arrêter le serveur ni toucher à `presence_identities.json` (écrit au journal ; signale un propriétaire connecté). `tests/oublier.py` (nouveau). Manuel § 36.2.
 - **Page, essais de connexion** : après **5 essais** sans jamais s'être connectée (12 si la connexion avait été ouverte puis perdue), la page s'arrête au lieu de réessayer sans fin (`core.js`, constantes `PRES_TRIES_NEVER` et `PRES_TRIES_LOST`) ; la cartouche du pseudo dit « essais arrêtés : recharge la page pour réessayer ». `tests/essais_presence.py` (nouveau, une minute). Manuel § 36.4. Demandes de Klaatou.
-### 29/10/2026 : `carte.html`, adresses sélectionnables
+  
+  ### 29/10/2026 : `carte.html`, adresses sélectionnables
 - **`carte.html`** : l'adresse affichée par la case « Afficher les adresses » se trouvait **dans le lien** de la vignette : dans un lien, un clic-glissé ne sélectionne pas le texte (ce n'était pas le zoom, essai sans zoom identique). Elle s'affiche maintenant **sous la vignette, hors du lien** : sélectionnable et copiable ; le zoom au survol reste sur la vignette. Chaque tuile est entourée d'une cellule (`.cell`). **Un redessin de la grille effaçait aussi la sélection** (à chaque relevé du serveur de présence) : la grille n'est plus redessinée que si les données ont changé (signature `lastSig`), et jamais tant qu'un texte de la grille est sélectionné (`drawLater`). Le zoom ne disparaît donc plus à chaque relevé. `tests/v52.py` (section 10), `tests/v47.py` adapté. Demande de Klaatou.
-### 29/10/2026 : icône « 3D » des pages, remplaçable par un fichier `favicon.ico`
+  
+  ### 29/10/2026 : icône « 3D » des pages, remplaçable par un fichier `favicon.ico`
 - **Toutes les pages** (coquille `index.html`, page autonome, `carte.html`, `glb-viewer.html`) : une icône « 3D » (texte blanc sur fond bleu foncé) est incorporée par défaut (petit SVG dans la balise `<link rel="icon">`) ; **si un fichier `favicon.ico` se trouve à côté de la page, elle l'adopte** : pour changer l'icône d'un site, il suffit de remplacer ce fichier, sans refaire aucune page. `python build.py` écrit un `favicon.ico` d'exemple dans `dist\` (16, 32, 48 et 64 px, à partir de `src/favicon.ico`) ; à copier avec `index.html`. Sans ce fichier, la page garde l'icône incorporée mais le serveur web voit une demande `favicon.ico` sans réponse (comme avant). Safari n'a pas été essayé. `tests/icone.py` (nouveau). Manuel § 36.1. **Pour la démo en ligne** : recopier `index.html`, `carte.html` et `favicon.ico` de `dist\`, relancer `ajout_og.py` (voir `REPRISE.md`, point 11).
-### 28/10/2026 : la touche G devient une bascule
+  
+  ### 28/10/2026 : la touche G devient une bascule
 - **Page et viewer (`core.js`)** : en promenade, **G** capture la souris si elle est libre et la **libère** si elle est capturée (`toggleMouse`). Le bouton « Capturer la souris » ne fait que capturer : un pointeur capturé ne peut pas cliquer, donc l'étiquette ne change pas. Textes de l'état et de l'aide, manuel (touches, § 19.4, pavé de flèches), `CLAUDE.md` et `tests/v34.py` adaptés. Demande de Klaatou.
-### 28/10/2026 : la souris ne se capture plus qu'à la demande
+  
+  ### 28/10/2026 : la souris ne se capture plus qu'à la demande
 - **Page et viewer (`core.js`)** : un clic dans la vue, en promenade, ne capture plus la souris (le premier clic la capturait). La capture est volontaire : touche **G** ou bouton « Capturer la souris ». Sans capture, un clic, un double-clic (téléportation) et un clic sur une zone fonctionnent à l'endroit du curseur, et glisser avec le bouton enfoncé tourne la vue (comme après un Échap). Textes de l'aide, de l'état et de la barre du viewer, manuel (touches, § 19.4, § 29), `CLAUDE.md` et `tests/v34.py` adaptés. Demande de Klaatou.
-### 28/10/2026 : serveur de présence, requêtes illisibles
+  
+  ### 28/10/2026 : serveur de présence, requêtes illisibles
 - **Serveur de présence** : une requête qui n'est pas du HTTP (sondage du Bureau à distance Windows `mstshash`, début d'une connexion TLS, octets quelconques) écrivait une trace complète (`InvalidMessage`, « did not receive a valid HTTP request »). Une ligne « requête illisible » la remplace : sorte reconnue et début de la requête, au plus une par minute, par adresse et par sorte. Constaté sur le serveur de Klaatou (sondages d'Internet). `tests/v51_vides.py` et `tests/v52_http.py` adaptés. Manuel § 35.5. **Relancer le serveur de présence.**
-### 28/10/2026 : `carte.html` sans serveur de présence
+  
+  ### 28/10/2026 : `carte.html` sans serveur de présence
 - **`carte.html`** : la case « Surveillance des arrivées (son et repère) » n'apparaît que si au moins une région a un serveur de présence (c'est le cas de la démo en ligne, qui n'en a pas). `tests/v52.py` (section 9) ; manuel § 35.2.
-### 28/10/2026 : démo en ligne
+  
+  ### 28/10/2026 : démo en ligne
 - **Démo** : dépôt séparé `Klaatou/Web_3d_demo` publié avec GitHub Pages (`https://klaatou.github.io/Web_3d_demo/`) : régions PalmIsland et Hobbit reliées par des portails à cible relative, carte des mondes, sans serveur de présence. **README FR et EN** : lien « Essayer la démo en ligne », GIF cliquable.
-### 27/10/2026 : lien vers la source du GIF
+  
+  ### 27/10/2026 : lien vers la source du GIF
 - **README FR et EN** : dans la légende du GIF, « Outworldz » renvoie à la page des OAR du site.
-### 27/10/2026 : GIF de démonstration dans les README
+  
+  ### 27/10/2026 : GIF de démonstration dans les README
 - **README FR et EN** : GIF de la région PalmIsland (`docs/images/PalmIsland_demo.gif`) sous le titre, avec texte alternatif et légende (source : site Outworldz).
-### 27/10/2026 : oar2glb, convoar introuvable
+  
+  ### 27/10/2026 : oar2glb, convoar introuvable
 - **`oar2glb.py`** : le chemin par défaut de `convoar.exe` n'est plus écrit dans le code (c'était un chemin personnel) : variable `CONVOAR`, sinon `convoar` du PATH, sinon `convoar.exe` à côté de `oar2glb.py`. Quand il est introuvable, le message dit à quoi il sert, donne l'adresse de téléchargement et l'option `--convoar CHEMIN`. Aide, manuel et README à jour ; `tests/correctifs_v52.py`.
-### 27/10/2026 : historique (tableau) et README
+  
+  ### 27/10/2026 : historique (tableau) et README
 - **Documents** : dans `docs/fr/HISTORIQUE.md` et `docs/en/HISTORY.md`, les lignes de la v49 à la v52 se trouvaient sous le titre « Commandes utiles », hors du tableau (qui s'arrêtait à la v48) : elles sont remises dans le tableau, avec les lignes « après v52 ». README FR et EN : `--convoar CHEMIN` dans la note du prérequis convoar.
-### 27/10/2026 : historique à jour
+  
+  ### 27/10/2026 : historique à jour
 - **Documents** : `docs/fr/HISTORIQUE.md` et `docs/en/HISTORY.md` : lignes « après v52 » (vue d'ensemble, crédits, prérequis convoar, fins de ligne, lot correctif).
-### 27/10/2026 : lot correctif après l'audit
+  
+  ### 27/10/2026 : lot correctif après l'audit
 - **Serveur de présence** : plus aucun caractère de contrôle dans le journal (échappement de terminal, sonnerie) ; une requête HTTP pouvait les y faire entrer par son chemin depuis la ligne « requête http » de la v52. Créateurs : une origine `null` écrite sans guillemets est signalée et ignorée.
 - **`.gitignore`** : ajoute `*.zones.json` (les fichiers de zones réels, avec d'éventuelles adresses Home Assistant ; `zones*.json` ne les couvrait pas) et `*.jsonl` (historique du chat, journal des visites), sauf `docs/samples/*.jsonl`.
 - **Documents** : README FR et EN (Python 3.9 ou plus, fichiers à ne jamais committer, note convoar sur trois lignes) ; manuel § 20.8 (option inexistante retirée), § 34 (`null` entre guillemets), § 35.5 (journal sans caractère de contrôle).
 - **Tests** : `tests/portail_interne.py` et `tests/v24.py` écartent la proposition de rendu léger, le pavé de commandes et la fenêtre Informations, qui couvraient leur cible (v41, v42, v46) ; `tests/v33.py` vérifie la reconstruction des grilles à vitesse normale et attend le texte d'aide de la v40 ; nouveau `tests/correctifs_v52.py`. Code : imports en double et variables inutilisées retirés (`gen_tpl.py`, `oar2glb.py`, `glb-stats.py`).
 
 ### 25/10/2026 : crédits dans les README
+
 - **README** : section « Crédits » (français et anglais).
 
 ### 25/10/2026 : vue d'ensemble en une page
+
 - **Documents** : `docs/fr/VUE_ENSEMBLE.md` et `docs/en/OVERVIEW.md` : ce qui marche, ce qui a été essayé ou non, ce qui reste à faire (essai depuis la VM, note pour les créateurs, souris, démo publique, numérotation, release), où lire quoi. Aucun changement de code ni de numéro de version.
 
 ## v52 (25/10/2026)
+
 ### 25/10/2026 : région en tuiles renommée, vue d'ensemble reliée aux tuiles
+
 - **Page et viewer (`core.js`, `loadOverview`)** : le fichier `X.overview.glb` porte dans chaque nœud le chemin de sa tuile tel qu'il était au découpage (`extras.tile`, « X.tiles/T_3_0_0.glb »). Après un renommage des dossiers et des chemins de l'index (le binaire restant intact), plus aucune cellule n'était reliée à sa tuile : la vue d'ensemble restait visible sous les tuiles détaillées et les surfaces se recouvraient (moirures, plaques sombres, surtout sur le terrain et les rochers). La cellule est maintenant retrouvée par le nom du fichier de la tuile quand le chemin complet ne correspond pas (nom unique dans une région ; sinon la cellule reste visible, jamais de trou). On peut renommer une région à la main sans régénérer la vue d'ensemble. `tests/v52_renom.py`.
 - **Page and viewer (`core.js`, `loadOverview`)**: the `X.overview.glb` file carries in each node the path of its tile as it was when the region was split (`extras.tile`, "X.tiles/T_3_0_0.glb"). After renaming the folders and the index paths (the binary being untouched), no cell was linked to its tile any more: the overview stayed visible under the detailed tiles and the surfaces overlapped (moire, dark patches, mostly on terrain and rocks). The cell is now found by the tile's file name when the full path does not match (unique in a region; otherwise the cell stays visible, never a hole). A region can be renamed by hand without regenerating the overview. `tests/v52_renom.py`.
 
 ### 25/10/2026 : serveur de présence, requêtes HTTP ordinaires sur le port
+
 - **Serveur de présence** : avec `websockets` 14 et 15, une requête HTTP ordinaire sur le port du serveur (navigateur qui ouvre son adresse, robot, test) écrivait une trace complète (« opening handshake failed », `InvalidUpgrade`, « invalid Connection header: keep-alive ») alors que le client reçoit bien « 426 Upgrade Required ». Une ligne `requête http` la remplace : adresse, chemin, hôte, agent et raison, au plus une par minute et par adresse. Les requêtes mal formées et les autres erreurs restent affichées en entier. `tests/v52_http.py` (variables `WS_OLD`, `WS_OLD2`). **Relancer le serveur de présence.**
 - **Presence server**: with `websockets` 14 and 15, an ordinary HTTP request on the server port (a browser opening its address, a robot, a test) wrote a full trace ("opening handshake failed", `InvalidUpgrade`, "invalid Connection header: keep-alive") although the client does get "426 Upgrade Required". An `http request` line replaces it: address, path, host, agent and reason, at most one per minute and per address. Malformed requests and other errors are still shown in full. `tests/v52_http.py` (variables `WS_OLD`, `WS_OLD2`). **Restart the presence server.**
 
 ### 25/10/2026 : repère visuel des arrivées, agrandissement des vignettes à 400 px
+
 - **`carte.html`** : quand la surveillance est cochée, la tuile de la région où quelqu'un vient d'arriver est marquée : contour en pointillés qui clignote, fond jaune et le texte « ● arrivée hh:mm » (jamais la couleur seule ; sans clignotement si le système demande de réduire les animations). Le repère reste jusqu'au survol de la tuile ; décocher la case l'efface. La case devient « Surveillance des arrivées (son et repère) ». Agrandissement des vignettes porté de 320 à 400 px au plus (`carte.html` et carte ouverte par M). **Décompte des régions** (« 12 régions · Total : … ») au-dessus de la grille. **Français : visiteurs et promeneurs sur deux lignes** dans les tuiles (cle `map.sep` / `page.map.sep`, « \n » en français, « · » en anglais ; `white-space: pre-line`), le total reste sur une ligne.
 - **`carte.html`**: when the alert is checked, the tile of the region where someone just arrived is marked: dashed outline that blinks, yellow background and the text "● arrival hh:mm" (never colour alone; no blinking if the system asks for reduced motion). The marker stays until the tile is hovered; unchecking the box clears it. The checkbox becomes "Arrival alert (sound and marker)". Thumbnail enlargement raised from 320 to 400 px at most (`carte.html` and the map opened with M). **Region count** ("12 regions · Total: …") above the grid. **French: visitors and walkers on two lines** in the tiles (key `map.sep` / `page.map.sep`, line break in French, " · " in English; `white-space: pre-line`), the total stays on one line.
 
 ### 25/10/2026 : carte.html (total, surveillance sonore, agrandissement), « promeneur », case « Afficher la mer »
+
 - **`carte.html` et carte autonome `--map-page`** : ligne « Total : N visiteurs · N promeneurs » au-dessus de la grille (chaque salon compté une fois ; avec un ancien serveur sans `visitors`, promeneurs seulement) ; case « Surveillance sonore » (mémorisée, clé `glb2html_map_alert`) : une hausse du nombre de visiteurs d'un salon de la carte entre deux relevés joue les deux notes montantes de l'arrivée d'un promeneur et note « dernière arrivée : région, hh:mm » ; le premier relevé d'un serveur ne sonne jamais ; le son démarre au premier clic dans la page (règle du navigateur, dite en texte). Délais d'interrogation en tête du script de la page : `POLL_MS` (10 000 ms) et `POLL_ALERT_MS` (5 000 ms, surveillance cochée). Agrandissement de la vignette au survol (souris seulement, 320 px au plus), aussi dans la carte ouverte par M.
 - **Texte** : « 1 promeneur », « N promeneurs » à la place de « en promenade » (français) ; « walker » / « walkers » à la place de « walking » (anglais) ; `tests/v47.py` adapté.
 - **Réglages de la page** : case « Afficher la mer » avant « Mer animée » (seulement si la page a une mer) ; mer masquée : « Mer animée » et « Vagues » grisés ; choix retenu avec les autres réglages (`glb2html_opts_SALON`), « Valeurs d'origine » la remet. Une page faite avec `--no-sea` ignore un ancien choix retenu.
@@ -4389,82 +4683,106 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Page settings**: "Show the sea" checkbox before "Animated sea" (only if the page has a sea); sea hidden: "Animated sea" and "Waves" greyed out; choice kept with the other settings (`glb2html_opts_ROOM`), "Default values" restores it. A page made with `--no-sea` ignores an old remembered choice.
 
 ## v51 (25/10/2026)
+
 ### 25/10/2026 : adresse de présence « même nom que la page »
+
 - **Page, fenêtre Carte, `carte.html`, journal des visites, viewer** : une adresse de présence peut s'écrire `ws://*:PORT` ; l'étoile est remplacée par le nom avec lequel la page a été ouverte (`presUrl` dans `core.js`, `template.html` et la page de carte de `gen_tpl.py` ; disque et viewer : `127.0.0.1` ; `ws://0.0.0.0` toujours corrigé). Corrige les connexions vides et les compteurs absents quand `carte.html` ouverte par un nom public visait une adresse du réseau local. Message d'erreur de présence avec l'adresse résolue. Aide de `--presence-url` et message de démarrage du serveur (`py.presence.star_hint`), `REFERENCE_OPTIONS.md`. Manuel § 34.10 (FR, EN), procédures § 6 point 4, historique, `tests/v51_etoile.py`.
 - **Page, Map window, `carte.html`, visit log, viewer**: a presence address can be written `ws://*:PORT`; the star is replaced with the name the page was opened with (`presUrl` in `core.js`, `template.html` and the map page of `gen_tpl.py`; disk and viewer: `127.0.0.1`; `ws://0.0.0.0` still corrected). Fixes the empty connections and missing counters when `carte.html` opened through a public name targeted a local network address. Presence error message with the resolved address. `--presence-url` help and server start-up message (`py.presence.star_hint`), `REFERENCE_OPTIONS.md`. Manual § 34.10 (FR, EN), procedures § 6 item 4, history, `tests/v51_etoile.py`.
 
 ### 25/10/2026 : connexions vides du serveur de présence
+
 - **Serveur de présence** : avec `websockets` 14 et 15, chaque connexion TCP fermée sans requête (préconnexion d'un navigateur, test de port, robot) écrivait une trace complète « opening handshake failed » (EOFError) dans la console. Un filtre sur le journal `websockets.server` la remplace par une ligne « vide » (console et `presence.log`) avec l'adresse de l'appelant, masquée selon `--log-ip`, au plus une par minute et par adresse ; les autres erreurs restent affichées. Livré d'abord en v52, rattaché à la v51 le 25/10/2026 (étiquette `v52` supprimée). Manuel § 34.9 (FR, EN), historique, README, `tests/v51_vides.py` (variable `WS_OLD` pour une ancienne version de `websockets`).
 - **Presence server**: with `websockets` 14 and 15, each TCP connection closed without a request (browser preconnection, port test, robot) wrote a full "opening handshake failed" trace (EOFError) to the console. A filter on the `websockets.server` log replaces it with an "empty" line (console and `presence.log`) with the caller's address, masked according to `--log-ip`, at most one per minute and per address; other errors are still shown. First delivered as v52, attached to v51 on 25/10/2026 (`v52` tag removed). Manual § 34.9 (FR, EN), history, README, `tests/v51_vides.py` (`WS_OLD` variable for an old `websockets` version).
 
 ### 25/10/2026 : documents des créateurs
+
 - **Manuel** (FR et EN) : § 34 (créateurs sur le serveur de présence : fichier, origine, préfixe, limites, ce que voit le visiteur, console, limites de la méthode), § 27.1 et § 27.10 (`presence_creators.json` champ par champ), titre et résumé (v51). **Procédures** § 6, point 7 : accueillir un créateur. **Historique** et **README** (FR et EN) : v51, commande `creators`, `presence_creators.json` à ne jamais committer.
 - **Manual** (FR and EN): § 34 (creators on the presence server: file, origin, prefix, limits, what the visitor sees, console, limits of the method), § 27.1 and § 27.10 (`presence_creators.json` field by field), title and summary (v51). **Procedures** § 6, item 7: welcoming a creator. **History** and **README** (FR and EN): v51, `creators` command, `presence_creators.json` never to be committed.
 
 ### 25/10/2026 : créateurs sur le serveur de présence
+
 - **Serveur de présence** : option `--creators FICHIER` (`presence_creators.json`, relu à chaud, sans relancer le serveur). Chaque créateur déclare les origines de ses pages, un préfixe de salon (`alice.` ; l'hôte n'en a pas et garde tous les autres salons), `maxWalkers`, `maxRooms`, `off`. Une page d'une origine non déclarée, d'un créateur suspendu, un salon hors du préfixe ou un salon de trop sont refusés (message `refused`, code 4003, ligne « refus » au journal) ; promeneurs au plus par créateur à l'arrivée et au passage en promenade. Commande de console `creators`. Sans `--creators`, rien ne change. Correction : un refus (bannissement, salon complet) ne laisse plus de salon vide. **Page et viewer** : le refus est affiché avec sa raison, sans nouvelle tentative. `.gitignore` : `presence_creators.json`. Exemple `docs/samples/presence_creators.sample.json`, `tests/v51.py`, `tests/samples.py`.
 - **Presence server**: `--creators FILE` option (`presence_creators.json`, re-read on change, no server restart). Each creator declares the origins of his pages, a room prefix (`alice.`; the host has none and keeps all other rooms), `maxWalkers`, `maxRooms`, `off`. A page from an undeclared origin, from a suspended creator, a room outside the prefix or one room too many are refused (`refused` message, code 4003, "refusal" log line); walkers at most per creator on arrival and when switching to walking. Console command `creators`. Without `--creators`, nothing changes. Fix: a refusal (ban, full room) no longer leaves an empty room. **Page and viewer**: the refusal is shown with its reason, without retrying. `.gitignore`: `presence_creators.json`. Sample `docs/samples/presence_creators.sample.json`, `tests/v51.py`, `tests/samples.py`.
 
 ## v50 (25/10/2026)
+
 ### 25/10/2026 : textes et documents à jour
+
 - **README** (FR et EN, même plan) : à jour jusqu'à la v50 (fichiers `index.html` et `carte.html`, organisation d'un site, `--scan-sites`, carte des mondes, résumé de la page, tableau des touches complet avec K, L, O, serveur de présence, tests) au lieu des nouveautés v33 à v37. **Manuel** (FR et EN) : titre et résumé (v50), touche K au § 2. **Procédures** (FR et EN) : § 4 (patch, copie de `index.html` et `carte.html` dans `Sites\`, `--update` avec la coquille de la racine, serveur relancé à chaque version), § 7 (carte par `--scan-sites` et `carte.html`), § 8. **Serveur de présence** : le message de démarrage cite `rooms` et `visits-key`. **`CLAUDE.md`** : renvoie à `REPRISE.md` et aux règles de travail, feuille de route et liste des tests périmées retirées (`git show v49:CLAUDE.md`). **`.gitignore`** : `presence_visits_keys.json` exclu.
 - **README** (FR and EN, same outline): up to date to v50 (`index.html` and `carte.html` files, site layout, `--scan-sites`, world map, page summary, full key table with K, L, O, presence server, tests) instead of the v33 to v37 news. **Manual** (FR and EN): title and summary (v50), K key in § 2. **Procedures** (FR and EN): § 4 (patch, copy of `index.html` and `carte.html` into `Sites\`, `--update` with the root shell, server restarted at each version), § 7 (map through `--scan-sites` and `carte.html`), § 8. **Presence server**: the start-up message lists `rooms` and `visits-key`. **`CLAUDE.md`**: points to `REPRISE.md` and the working rules, outdated roadmap and test list removed (`git show v49:CLAUDE.md`). **`.gitignore`**: `presence_visits_keys.json` excluded.
 
 ### 25/10/2026 : carte des mondes du viewer (import, export, ajout)
+
 - **Viewer, section Carte des mondes** : « Importer regions.json » accepte la forme objet avec en-tête (v47, celle que crée `--scan-sites`) au lieu de répondre « tableau attendu » ; « Exporter regions.json » rend la forme importée avec son en-tête (retenu par le navigateur) ; chaque fiche garde tous ses champs (`presence` était perdu) ; « Ajouter / mettre à jour cette région » met à jour sur place la fiche du même salon sans effacer un champ par un vide, comme `--register`. `tests/v50.py`, manuel § 27.6 et § 33.
 - **Viewer, World map section**: "Import regions.json" accepts the object shape with a header (v47, the one `--scan-sites` creates) instead of answering "array expected"; "Export regions.json" gives back the imported shape with its header (remembered by the browser); every card keeps all its fields (`presence` was lost); "Add / update this region" updates the card of the same room in place without erasing a field with an empty one, like `--register`. `tests/v50.py`, manual § 27.6 and § 33.
 
 ## v49 (25/10/2026)
+
 ### 25/10/2026 : documents de la v49
+
 - **Manuel § 32** (FR et EN) : `--scan-sites`, vignettes (320 x 320 conseillé), `REPRISE.md` (créateurs sur le serveur de Klaatou : conception notée, à faire).
 - **Manual § 32** (FR and EN): `--scan-sites`, thumbnails (320 x 320 recommended), `REPRISE.md` (creators on Klaatou's server: design noted, to do).
 
 ### 25/10/2026 : mise à jour de regions.json depuis le dossier des sites
+
 - **`glb2html.py --scan-sites DOSSIER`** (et `--dry-run`) : une fiche par `NOM.config.json` (adresse `index.html?region=dossier/NOM`, salon, serveur), vignette `NOM.jpg`, `.png` ou `.webp` à côté ; fiche reconnue par son salon puis son adresse ; nom, place, arrivée, en-tête et fiches externes gardés ; nouvelle région sur une case libre ; rien n'est supprimé (orphelines signalées). `tests/v49.py`, `REFERENCE_OPTIONS.md`.
 - **`glb2html.py --scan-sites FOLDER`** (and `--dry-run`): one card per `NOM.config.json` (address `index.html?region=folder/NAME`, room, server), thumbnail `NAME.jpg`, `.png` or `.webp` next to it; card recognised by its room then its address; name, place, arrival, header and external cards kept; new region on a free cell; nothing is deleted (orphans reported). `tests/v49.py`, `REFERENCE_OPTIONS.md`.
 
 ## v48 (25/10/2026)
+
 ### 25/10/2026 : bouton « Journal des visites… »
+
 - **Page** : bouton « Journal des visites… » dans la fenêtre Informations (I), à côté de « Copier le diagnostic », seulement si la page a un serveur de présence ; il ouvre la même fenêtre que `#visits` (fermée puis rouverte, le résumé reste). `tests/v48.py`, manuel § 31.3.
 - **Page**: "Visit log…" button in the Information window (I), next to "Copy diagnostics", only when the page has a presence server; it opens the same window as `#visits` (closed then reopened, the summary stays). `tests/v48.py`, manual § 31.3.
 
 ### 25/10/2026 : commande rooms
+
 - **Console du serveur de présence** : `rooms` (alias `salons`) liste les salons connus avec leur casse exacte : connectés (dont promeneurs), visites (reconnexions fusionnées) et date de la dernière, clé ou non. `tests/v48.py`, manuel § 31.2, procédures § 6.
 - **Presence server console**: `rooms` (alias `salons`) lists the known rooms with their exact case: connected (walkers among them), visits (reconnections merged) and date of the last one, key or not. `tests/v48.py`, manual § 31.2, procedures § 6.
 
 ### 25/10/2026 : visits-key et la casse du salon
+
 - **`visits-key ROOM`** : la casse du nom du salon compte partout dans le serveur ; si le nom tapé n'existe qu'avec une autre casse (salons connectés et fichier des visites), la console le signale (la clé est quand même créée). `tests/v48.py`, manuel § 31.2.
 - **`visits-key ROOM`**: case matters in the room name throughout the server; if the typed name only exists with a different case (connected rooms and visit file), the console says so (the key is still created). `tests/v48.py`, manual § 31.2.
 
 ### 25/10/2026 : documents de la v48
+
 - **Manuel § 31** (FR et EN) : journal des visites, côté hôte et côté créateur, ce qui est compté, données personnelles ; § 27.1 et § 27.10 (fichier des visites, `presence_visits_keys.json`) ; procédures § 6 ; exemples `docs/samples/visits.sample.jsonl` et `docs/samples/presence_visits_keys.sample.json` (lus par `tests/samples.py`) ; `REFERENCE_OPTIONS.md` régénéré ; historique (la ligne v47 était sous « Commandes utiles » : remise dans le tableau) ; `REPRISE.md`.
 - **Manual § 31** (FR and EN): visit log, host side and creator side, what is counted, personal data; § 27.1 and § 27.10 (visit file, `presence_visits_keys.json`); procedures § 6; samples `docs/samples/visits.sample.jsonl` and `docs/samples/presence_visits_keys.sample.json` (read by `tests/samples.py`); `REFERENCE_OPTIONS.md` regenerated; history (the v47 line was under "Useful commands": moved back into the table); `REPRISE.md`.
 
 ### 25/10/2026 : journal des visites (code)
+
 - **Serveur de présence** : `--visits FICHIER` note chaque visite à sa fin, une ligne JSON (`room`, `start`, `dur`, `walk`, `v` empreinte du navigateur ; `name` seulement avec `--visits-names`), jamais d'adresse IP ; `--visits-days N` (365, 0 = tout garder) purge au démarrage et toutes les 6 h ; arrêt propre : les visites en cours sont écrites. Commande de console `visits-key ROOM` (clé affichée une seule fois, seule son empreinte gardée dans `--visits-keys`, par défaut `presence_visits_keys.json`), `visits-key ROOM off`, `visits-key` seul. Message `visits` (avant `hello`) : résumé par jour et visites des 30 derniers jours, reconnexions de moins de 2 min fusionnées, 5 clés refusées par minute et par IP au plus. `presence.log` inchangé.
 - **Page** : l'adresse suivie de `#visits` ouvre la fenêtre « Journal des visites » (clé, Afficher, Oublier la clé, Télécharger (CSV), Fermer (Échap)) ; clé acceptée retenue par le navigateur ; messages clé refusée, trop d'essais, serveur sans `--visits`, serveur trop ancien, serveur absent, page sans présence. Textes dans `src/i18n`. `tests/v48.py`.
 - **Presence server**: `--visits FILE` records each visit when it ends, one JSON line (`room`, `start`, `dur`, `walk`, `v` browser fingerprint; `name` only with `--visits-names`), never an IP address; `--visits-days N` (365, 0 = keep everything) purges at startup and every 6 h; clean stop: visits in progress are written. Console command `visits-key ROOM` (key shown only once, only its fingerprint kept in `--visits-keys`, `presence_visits_keys.json` by default), `visits-key ROOM off`, `visits-key` alone. `visits` message (before `hello`): summary per day and visits of the last 30 days, reconnections within 2 min merged, at most 5 refused keys per minute and per IP. `presence.log` unchanged.
 - **Page**: the address followed by `#visits` opens the "Visit log" window (key, Show, Forget the key, Download (CSV), Close (Esc)); accepted key kept by the browser; messages key refused, too many attempts, server without `--visits`, server too old, missing server, page without presence. Texts in `src/i18n`. `tests/v48.py`.
 
 ## v47 (25/10/2026)
+
 ### 25/10/2026 : documents de la v47
+
 - **Manuel § 30** (FR et EN) : tuile de la carte, adresse facultative, `regions.json` avec en-tête (§ 27.6), deux façons de faire la carte, serveur de présence ; procédures § 4 ; exemple `docs/samples/regions.sample.json` en forme objet ; `REPRISE.md`.
 - **Manual § 30** (FR and EN): map tile, optional address, `regions.json` with a header (§ 27.6), two ways to make the map, presence server; procedures § 4; sample `docs/samples/regions.sample.json` in object form; `REPRISE.md`.
 
 ### 25/10/2026 : carte des mondes (visiteurs, adresse facultative, carte.html universelle)
+
 - **Tuile** (page carte et carte ouverte par M) : « N visiteurs · N en promenade » ou « aucun visiteur » à la place de « visiter → », bulle au survol. **Adresse** masquée par défaut : `showUrl` dans l'en-tête de `regions.json` et case « Afficher les adresses » (choix du visiteur mémorisé, prioritaire). **`regions.json`** en liste ou en objet `{"showUrl", "regions"}` ; `--register` garde l'en-tête et la forme (il effaçait un fichier qui n'était pas une liste). **Serveur** : `rooms` reçoit `visitors` par salon. **`build.py`** écrit `dist/carte.html`, la page de carte universelle (lit `regions.json` à côté d'elle ; messages distincts si le fichier manque ou si elle est ouverte depuis le disque). `tests/v47.py` ; `tests/v36_lang.py`, `tests/modulaire.py`, `tests/samples.py` adaptés.
 - **Map tile** (map page and map opened with M): "N visitors · N walking" or "no visitors" instead of "visit →", tooltip on hover. **Address** hidden by default: `showUrl` in the `regions.json` header and an "Show addresses" checkbox (visitor's choice kept, takes priority). **`regions.json`** as a list or an object `{"showUrl", "regions"}`; `--register` keeps the header and the shape (it used to wipe a file that was not a list). **Server**: `rooms` gets `visitors` per room. **`build.py`** writes `dist/carte.html`, the universal map page (reads the `regions.json` next to it; distinct messages when the file is missing or when it is opened from disk). `tests/v47.py`; `tests/v36_lang.py`, `tests/modulaire.py`, `tests/samples.py` adapted.
 
 ## v46 (25/10/2026)
+
 ### 25/10/2026 : documents de la v46
+
 - **Manuel § 29** (FR et EN) : ligne d'état, flèches (promenade et vue globale, déplacer et rapprocher), K, écran tactile, bulles, compteur du chat (remise à zéro à l'ouverture, comportement voulu), diagnostic, une coquille pour tout un site (`--update -o … --shared-shell CHEMIN_DE_LA_COQUILLE`). Tableau des touches (§ 20.2), procédures §§ 4 et 10, historique.
 - **Manual § 29** (FR and EN): status line, arrows (walking and overview, move and zoom), K, touch screen, tooltips, chat counter (reset when opened, intended behaviour), diagnostics, one shell for a whole site (`--update -o … --shared-shell SHELL_PATH`). Key table (§ 20.2), procedures §§ 4 and 10, history.
 
 ### 25/10/2026 : pas de côté sur le pavé de promenade
+
 - **Flèches de promenade** : pas de côté à gauche et à droite (Q et D en AZERTY, A et D en QWERTY) au milieu du pavé ; tourner passe aux coins du haut, monter et descendre (en vol) aux coins du bas, comme le pavé de la vue globale. `tests/v46.py` complété.
 - **Walking arrows**: step left and right (Q and D on AZERTY, A and D on QWERTY) in the middle of the pad; turning moves to the top corners, up and down (while flying) to the bottom corners, like the overview pad. `tests/v46.py` extended.
 
 ### 25/10/2026 : commandes à l'écran (code)
+
 - **Ligne d'état** toujours visible (en bas au centre ; en haut sous la boussole sur un écran étroit ou tactile) : mode en toutes lettres (Promenade, Vue globale), allure, vue, position ou cible.
 - **Flèches à l'écran** (pavé 3 x 3) : en promenade avancer, reculer, tourner, Courir (un clic l'allume, un clic l'éteint), et en vol monter, descendre ; en vue globale déplacer, tourner, rapprocher, éloigner, et Recentrer au centre (le bouton « Recentrer la vue » ne revient que si les flèches sont cachées). Appui maintenu = touche tenue. Escamotables : touche K, bouton « Flèches (K) », case de Réglages (retenu par le navigateur).
 - **Mode tactile** (écran tactile détecté, ou réglage « Commandes tactiles » Auto / Oui / Non) : colonne de boutons (Promenade ou Sortir, Sauter, Voler, Vue, Chat, Flèches, Menu), menu (Aide, Informations, Arrivées, Carte, Retour à l'arrivée, Recentrer, Plein écran si le navigateur le permet), fenêtres réduites à l'ouverture avec un ✕, glisser du doigt pour regarder en promenade, vrai champ de chat avec Envoyer et Fermer, bulle par appui long ; écran tourné à l'horizontale pris en charge. « Capturer la souris » caché.
@@ -4479,19 +4797,23 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - `src/core.js`: `lookBy` (mouse and finger), `padKey`, `padJump`, `runLatch`, `globalMove`, `globalTurn`, `globalZoom`. `tests/v46.py`; `tests/v34.py` and `tests/v40.py` adapted.
 
 ## v45 (24/10/2026)
+
 ### 24/10/2026 : la page dit pourquoi la connexion de présence s'est fermée
+
 - **Présence** : la ligne de présence (page et viewer) donne la cause au lieu de toujours « serveur injoignable » : connexion jamais établie, ouverte puis fermée (code et raison du serveur), ou refusée par le navigateur (`SecurityError`). Le navigateur ne donne jamais la cause d'une connexion qui ne s'ouvre pas (code 1006) : la page ne distingue donc pas un nom introuvable, un port fermé ou un blocage.
 - **Diagnostic** : nouvelle ligne « Connexion de présence » (s'est ouverte, dernier code, dernière raison). `getPresence()` expose `opened`, `closeCode`, `closeReason`. `tests/v45.py`, manuel § 28.
 - **Presence**: the presence line (page and viewer) gives the cause instead of always "server unreachable": connection never established, opened then closed (server code and reason), or refused by the browser (`SecurityError`). The browser never gives the cause of a connection that does not open (code 1006): the page cannot tell an unknown name, a closed port or a block apart.
 - **Diagnostics**: new "Presence connection" line (was opened, last code, last reason). `getPresence()` exposes `opened`, `closeCode`, `closeReason`. `tests/v45.py`, manual § 28.
 
 ### 24/10/2026 : procédures § 11 complétées
+
 - **Procédures § 11** (français et anglais) : Tailscale Funnel essayé le 24/10/2026 (WebSocket en 101, vraie IP avec `--proxy-header X-Forwarded-For`, visiteur extérieur connecté) ; règle « la présence au même endroit que la page » (blocage sur les appareils où Tailscale est actif quand la page vient d'une autre adresse) ; avertissement : `tailscale funnel` prend la racine du port et remplace ce que `tailscale serve` y publiait ; nouvelle voie D « VM Linux + Tailscale Funnel + Apache » (Apache sur `127.0.0.1` avec `mod_remoteip`, présence en service système, funnel `/` et `/presence`, essayée sauf Tailscale et le démarrage par systemd) ; cas « un autre service est déjà publié » (port 8443, commandes non essayées).
 - **Procedures § 11** (French and English): Tailscale Funnel tried on 24/10/2026 (WebSocket 101, real IP with `--proxy-header X-Forwarded-For`, outside visitor connected); rule "the presence in the same place as the page" (blocked on devices where Tailscale is active when the page comes from another address); warning: `tailscale funnel` takes the root of the port and replaces what `tailscale serve` was publishing there; new way D "Linux VM + Tailscale Funnel + Apache" (Apache on `127.0.0.1` with `mod_remoteip`, presence as a system service, funnel `/` and `/presence`, tried except Tailscale and the start by systemd); case "another service is already published" (port 8443, commands not tried).
 - **Documents** : `REPRISE.md` remis à jour (demandes du 24/10/2026 au § 6) ; lignes v45 de l'historique (français et anglais).
 - **Documents**: `REPRISE.md` updated (requests of 24/10/2026 in § 6); v45 lines of the history (French and English).
 
 ### 24/10/2026 : le dossier `lib` de la coquille se règle par une seule ligne
+
 - **Coquille** : elle commence par `const LIB = './lib';`, seule ligne à modifier pour mettre `lib` ailleurs ; la table d'import de three.js et le chemin Draco sont construits à partir de cette ligne par un script classique, avant tout module (`SHELL_IMPORTMAP_NEW` dans `src/gen_tpl.py`). La page autonome ne change pas.
 - **`--update`** garde la ligne modifiée à la main : ordre `--lib-url` donné, ligne `const LIB` de la coquille si elle n'est pas `./lib`, `libUrl` de la config, `./lib` (`lib_from_shell`, `effective_lib_url`) ; `libUrl` est aligné, message `[update]` ; une nouvelle région créée dans un tel dossier garde le même `lib` ; les fins de ligne CRLF sont reconnues identiques (`same_shell`).
 - **`build.py`** écrit `dist/index.html` : la coquille prête, identique octet pour octet à celle de `glb2html.py`, à copier à la place de `--update`.
@@ -4502,7 +4824,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Documents and tests**: manual § 28 (and § 22.8, § 27), procedures § 4, `REFERENCE_OPTIONS.md` regenerated, `tests/v45_lib.py`, `tests/essai_importmap.html` (Firefox and Safari: not tried here), `tests/v37_region.py` followed.
 
 ## v44 (24/10/2026)
+
 ### 24/10/2026 : derniers noms en anglais, historique complété
+
 - **Noms en anglais (suite de la v43)** : `gen_reference.py` `--tools`, `--output`, `--check` (anciens `--outils`, `--sortie`, `--verifier` acceptés) ; `verif_trad.py` `--glossary` (ancien `--glossaire` accepté) ; messages de `--update` en français commencent par `[update]` (et non plus `[maj]`) ; noms d'exemple des textes d'aide alignés sur l'aide (`FILE`, `FOLDER`, `SHELL.html`, `NAME`) ; menu du viewer « Point (dot) » et « Portée (range) » en français, « Dot » en anglais ; `CLAUDE.md`, `README.fr.md` et les procédures citaient encore `discret` / `portee` : corrigés. Manuel § 27.11 complété.
 - **Contrôle** : `tests/samples.py` cherche les anciens noms dans les textes d'aide et les messages (`src/i18n`), `REFERENCE_OPTIONS.md`, les README, `CLAUDE.md`, le manuel et les procédures ; un ancien nom n'y est permis que présenté comme ancien.
 - **Historique** : `docs/fr/HISTORIQUE.md` et `docs/en/HISTORY.md` complétés de la v38 à la v44.
@@ -4511,7 +4835,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **History**: `docs/fr/HISTORIQUE.md` and `docs/en/HISTORY.md` completed from v38 to v44.
 
 ## v43 (24/10/2026)
+
 ### 24/10/2026 : référence des fichiers JSON, fichiers d'exemple, noms en anglais
+
 - **Fichiers JSON** : manuel § 27 « Référence des fichiers JSON » (français et anglais) : chaque fichier (`NOM.config.json`, `NOM.zones.json`, `default.json`, `regions.json`, `NOM.tiles.json`, `NOM.reglages.json`, `disposition.json`, `presence_identities.json`, `presence_bans.json`, historique du chat), chaque champ avec son type, sa valeur par défaut, son rôle et l'option qui le règle ; le § 16 y renvoie. Dossier `docs/samples/` : un exemple complet et valide de chaque fichier (zones : deux arrivées, portail dans la région, portail vers une autre région, lien, commande privée, zone liée à un objet, nom affiché). `tests/samples.py` vérifie que chaque exemple est accepté par le vrai code (outils, page, viewer, serveur de présence).
 - **Noms en anglais** : options `--update` (`--maj`), `--tile-max-mb`, `--tile-max-triangles`, options de `glb2tiles.py` (`--threshold`, `--exclude`, `--no-overview`, `--overview-only`, `--output`...), de `oar2glb.py` (`--markers`, `--terrain-only`, `--terrain yes|no`) et de `glb-stats.py` (`--block`, `--output`) ; valeurs `zoneMarker` `dot`, `range`, `none` et profil `private` ; clés `tileMaxMB`, `tileMaxTriangles`, `budgetMB`, `wholeWeightMB`, `thresholdMB` ; adresses `?radius=` et `?tiles=` ; noms d'exemple de l'aide (`FILE`, `PATH`, `NAME`...). Les anciens noms restent acceptés (tableau au § 27.11). La valeur traduite « none » de `--zone-marker` en anglais n'était pas comprise par la page (repère discret affiché) : corrigé.
 - **gen_reference.py** : `oar2glb.py` ne demande plus « Entrée pour fermer » (`--nopause`).
@@ -4520,29 +4846,39 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **gen_reference.py**: `oar2glb.py` no longer asks "Press Enter to close" (`--nopause`).
 
 ## v42 (24/10/2026)
+
 ### 24/10/2026 : rendu léger, fenêtre Réglages plus étroite
+
 - **Rendu léger** : case « Rendu léger » dans Réglages (sous « Haute résolution ») et sous-fenêtre « Réglages fins… » à gauche de Réglages, réglages appliqués en direct et retenus par le navigateur : résolution du rendu (50 % préconisé), images par seconde au plus (15), vue d'ensemble seule en vue globale (aucune tuile détaillée hors promenade), rayon des tuiles détaillées (80 m), anticrénelage (non, au prochain chargement) ; bouton « Valeurs préconisées » ; « Valeurs d'origine » remet aussi le rendu léger. Rendu sans carte graphique détecté (Basic Render Driver, SwiftShader, llvmpipe) : la page propose le rendu léger une fois. Option `--light` / `--no-light` de `glb2html.py` (reprise par `--maj`), case et réglages dans le viewer. Diagnostic : réglages du rendu léger, images rendues par seconde sur 5 s et causes du rendu continu. Réglages : 420 px de large au plus, défilement au-delà de la hauteur de l'écran, note de couleur de l'avatar sur deux lignes, section « Disposition des fenêtres » mise en forme, note sur Échap tout en bas. Manuel § 26, `tests/v42.py`.
 - **Light rendering**: "Light rendering" box in Settings (below "High resolution") and "Fine settings…" sub-window to the left of Settings, settings applied live and remembered by the browser: render resolution (50% recommended), frames per second at most (15), overview only in global view (no detailed tile outside walk mode), detailed tile radius (80 m), antialiasing (no, on next load); "Recommended values" button; "Default values" also resets light rendering. Rendering without a graphics card detected (Basic Render Driver, SwiftShader, llvmpipe): the page offers light rendering once. `--light` / `--no-light` option of `glb2html.py` (carried over by `--maj`), box and settings in the viewer. Diagnostics: light rendering settings, frames rendered per second over 5 s and causes of continuous rendering. Settings: at most 420 px wide, scrolls beyond the screen height, avatar color note on two lines, "Window layout" section laid out, Esc note at the very bottom. Manual § 26, `tests/v42.py`.
 
 ## v41 (24/10/2026)
+
 ### 24/10/2026 : bulles des fenêtres, fenêtres déplaçables, fichier de disposition
+
 - **Fenêtres** : bulle sur les titres H, I, L et sur Réglages (rôle, touche, déplacement). Aide, Informations / État et Arrivées se glissent par le titre : pile de gauche (origine), pile de droite sous Réglages (poussée quand Réglages s'ouvre), ou libres ; double-clic sur le titre : retour à la dernière pile ; clic de souris sur le titre retardé de 250 ms (un double-clic ne replie pas) ; fenêtre libre gardée dans l'écran. Disposition retenue par le navigateur ; Réglages : enregistrer dans `disposition.json`, charger, disposition d'origine. Manuel § 25, `tests/v41.py` ; `tests/v35.py` et `tests/v36.py` attendent 300 ms après un clic de souris sur un titre.
 - **Procédures** : § 11 « Rendre le serveur de présence public sans montrer son adresse IP » (Tailscale Funnel, Caddy, Cloudflare Tunnel ; `--host 127.0.0.1`, `--origins`, `--proxy-header`, contrôle en 4G), rédigé dans une session cloud, repris dans `docs/fr/PROCEDURES.md` et traduit dans `docs/en/PROCEDURES.md`. Non testé.
 - **Windows**: tooltip on the H, I, L titles and on Settings (role, key, moving). Help, Information / Status and Arrivals are dragged by their title: left stack (original), right stack below Settings (pushed when Settings opens), or free; double-click on the title: back to the last stack; mouse click on the title delayed by 250 ms (a double-click does not collapse); free window kept on screen. Layout remembered by the browser; Settings: save to `disposition.json`, load, original layout. Manual § 25, `tests/v41.py`; `tests/v35.py` and `tests/v36.py` wait 300 ms after a mouse click on a title.
 - **Procedures**: § 11 "Making the presence server public without showing your IP address" (Tailscale Funnel, Caddy, Cloudflare Tunnel; `--host 127.0.0.1`, `--origins`, `--proxy-header`, 4G check), written in a cloud session, brought into `docs/fr/PROCEDURES.md` and translated into `docs/en/PROCEDURES.md`. Not tested.
 
 ## v40 (24/10/2026)
+
 ### 24/10/2026 : fenêtre Arrivées, Recentrer la vue, lien Manuel, bulle du diagnostic
+
 - **Arrivées** : fenêtre « Arrivées » (touche **L**, même cycle que H et I, bulle « Liste des points de téléportation disponibles (TP) ») sous la fenêtre Informations / État ; un clic sur un nom téléporte (promenade) ou entre en promenade (vue globale) ; absente sans arrivée. **Recentrer la vue** : bouton hors promenade, rend le cadrage d'ouverture. **Manuel** : lien « Manuel complet (en ligne) » vers GitHub dans l'aide de la page et dans le viewer, selon la langue. **Diagnostic** : bulle sur le bouton (page et viewer). Aide : L, bouton Recentrer, « R : centrer sur l'arrivée » en vue globale. Manuel § 24 et tableau des touches, `tests/v40.py`.
 - **Arrivals**: "Arrivals" window (**L** key, same cycle as H and I, tooltip "List of available teleport points (TP)") below the Information / Status window; clicking a name teleports (walk mode) or enters walk mode (global view); absent without arrival points. **Recenter the view**: button outside walk mode, restores the opening framing. **Manual**: "Full manual (online)" link to GitHub in the page help and in the viewer, by language. **Diagnostics**: tooltip on the button (page and viewer). Help: L, Recenter button, "R: center on the arrival point" in global view. Manual § 24 and key table, `tests/v40.py`.
 
 ## v39 (23/10/2026)
+
 ### 23/10/2026 : bouton « Copier le diagnostic »
+
 - **Diagnostic** : bouton « Copier le diagnostic » en bas de la fenêtre Informations / État de la page et en haut du panneau du viewer ; il copie la version, la date, la page (hôte masqué), la langue, le clavier, le navigateur, la fenêtre, la carte graphique, le rendu, la mémoire, les tuiles et leurs durées, les lignes d'état, la présence et les 10 dernières erreurs et avertissements (adresses remplacées par `ADRESSE`, partie `#` de l'adresse jamais copiée) ; copie refusée : texte affiché sélectionné. Code commun dans `src/core.js` (`DIAG`, `diagText`), textes `core.diag.*` en français et en anglais, manuel § 23, `tests/v39.py`.
 - **Diagnostics**: "Copy diagnostics" button at the bottom of the page's Information / Status window and at the top of the viewer panel; it copies the version, date, page (host masked), language, keyboard, browser, window, graphics card, rendering, memory, tiles and their timings, status lines, presence and the last 10 errors and warnings (addresses replaced by `ADRESSE`, `#` part of the address never copied); copy refused: text shown selected. Shared code in `src/core.js` (`DIAG`, `diagText`), `core.diag.*` texts in French and English, manual § 23, `tests/v39.py`.
 
 ## v38 (23/10/2026)
+
 ### 23/10/2026 : traductions
+
 - **Traductions** : `verif_trad.py` compare un document français et sa traduction (titres, tableaux, listes, code, liens, glossaire de l'interface) ; code de sortie 1 en cas d'erreur. `docs/en/PROCEDURES.md` et `docs/en/HISTORY.md` : traductions de `PROCEDURES.md` et `HISTORIQUE.md`, contrôlées par ce script.
 - **Translations**: `verif_trad.py` compares a French document with its translation (headings, tables, lists, code, links, UI glossary); exit code 1 on error. `docs/en/PROCEDURES.md` and `docs/en/HISTORY.md`: translations of `PROCEDURES.md` and `HISTORIQUE.md`, checked by this script.
 - **Manuel** : `docs/en/MANUAL.md`, traduction de `MODE_EMPLOI.md` (1 066 lignes), contrôlée par `verif_trad.py` ; détection du français dans le code affinée (mots propres au français, espace avant le deux-points, virgule décimale).
@@ -4551,7 +4887,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Documents**: `MODE_EMPLOI.md` becomes `docs/fr/MANUEL.md`, `PROCEDURES.md` and `HISTORIQUE.md` move to `docs/fr/`; `README.md` is now in English (GitHub home page), `README.fr.md` in French, with an `English | Français` line; references updated (documents, code comments, `CLAUDE.md`); `verif_trad.py` treats `MANUAL.md` as equivalent to `MANUEL.md`.
 
 ## v37 (23/10/2026)
+
 ### Lot 1 : corrections et ajouts de la page
+
 - **Course** : la ligne « Mode » affiche « à pied · course » / « en vol · course » tant que la course est active.
 - **Cône de portail** : taille apparente constante (échelle = distance / 12 entre 1 et 12, pointe immobile), visible jusqu'à `zoneInfoDist` (**150 m par défaut**, plage 5 à 500), infobulle avec la distance (« Portail → château · 120 m »).
 - **Arrivée occupée** : le point libre le plus proche de l'occupant (anneaux 1,5 / 2,0 / 3,0 m autour de lui, 16 candidats), l'arrivant est tourné vers l'occupant, ligne console « arrivée occupée : décalé de X m (anneau R m) ».
@@ -4561,17 +4899,21 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **`--help`** des quatre outils : première ligne « NOM vNN (jj/mm/aaaa) : fonction ».
 - **Fenêtres Aide et Informations** : largeur réglable (bord droit, 260 px à 70 %), mémorisée, hauteur qui suit le contenu, empilées et collées.
 - **Touche O** : ouvre / ferme la fenêtre Réglages (demande de Klaatou en cours de session ; R est déjà pris).
-### Lot 2 : historique du chat
+  
+  ### Lot 2 : historique du chat
 - Serveur : `--history` 200 par défaut, `--history-file`, `--history-days` (30 ; 0 = tout), message `history` (`before`, `n`, réponse `msgs`, `more`), numéros `n` et heures `t` sur les messages (anciens clients inchangés).
 - Page : panneau défilable, réglage « Messages d'historique affichés » (200, 20 à 2000), bouton « Messages plus anciens », non lus dans le titre de l'onglet, « N messages vous citent ».
-### Lot 3 : région par défaut, dossier lib, sous-dossiers
+  
+  ### Lot 3 : région par défaut, dossier lib, sous-dossiers
 - Sans `?region=` : `X.config.json` de la page, puis `default.json`, puis `regions.json` (première adresse relative valide), sinon un message. `glb2html.py` écrit `default.json` la première fois ; `--default` ; `--maj` ne l'écrase pas sans `--default`.
 - `--lib-url CHEMIN` (relatif ou `http(s)`), inscrit dans la table d'import de la coquille et retenu dans la config (`libUrl`) pour `--maj`.
 - `?region=a/b/nom` (sous-dossiers) ; `--shared-shell DOSSIER/index.html` accepte un chemin ; les chemins de la config sont relatifs au dossier de la région.
 - Tests : `tests/v37.py`, `tests/v37_chat.py`, `tests/v37_region.py`, `tests/h37.py` ; attentes adaptées dans `v33.py`, `v35.py`, `v36.py` (voir `CLAUDE.md`).
 
 ## v36 (23/10/2026)
+
 ### Lot A : touches, fenêtres, arrivées, repères, sons, copie de position
+
 - **Touches (décisions de Klaatou).** **F** et **P** entrent en promenade et en sortent (en vue globale comme en promenade) ; dans le viewer, P pose une zone en promenade, **F**, **Maj+P** ou le bouton sortent. **F ne fait plus basculer le vol** : voler / atterrir = **Début** ou le bouton « Voler / Atterrir », ou **Page Haut** maintenu plus de 0,4 s au sol. Monter en vol : **Page Haut** ou **Espace** maintenu ; descendre : **Page Bas** ou **C** (atterrissage automatique au sol) ; sauter au sol : **Espace** ou **Page Haut** en appui bref. **E redevient la touche d'action des zones** (déclenchement « clic » ou « both »), invite « clic ou E : … » ; E ne saute plus, ne monte plus et ne fait rien d'autre.
 - **Disposition du clavier (AZERTY / QWERTY).** La marche garde les codes physiques ; l'aide et la fenêtre Informations / État affichent les **lettres réelles** (Z Q S D ou W A S D, jamais les deux). Détection : `navigator.keyboard.getLayoutMap()` si présent (Chrome, Edge), sinon la langue du navigateur (fr, fr-FR, fr-BE : AZERTY ; le reste : QWERTY). Réglage visiteur « Disposition du clavier : Auto / AZERTY / QWERTY », mémorisé ; même règle dans le viewer. **M** est reconnue par la lettre imprimée (`e.key` = « m »), plus par le code physique : sur AZERTY c'était la touche « , ».
 - **Aide et informations en trois temps.** La fenêtre « État » s'appelle **Informations / État**. **H** (aide) et **I** (informations) : masquée → déployée ; réduite → déployée ; déployée → masquée. Réduit / déployé et masqué sont mémorisés.
@@ -4582,15 +4924,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : nouveau `tests/v36.py` ; attentes adaptées là où une règle de la v36 l'impose (voir `CLAUDE.md`, décisions de la v36).
 
 ### Lot B : langue de la page (français et anglais)
+
 - **Un fichier de textes par langue** : `src/i18n/fr.json` et `src/i18n/en.json` (clés stables, texte pur, `{0}` `{1}` pour les valeurs, `.one` / `.other` pour les pluriels, `_name` = nom de la langue). `build.py` les intègre (`src/i18n.js` pour l'exécution) dans la coquille, la page autonome, la page « carte » et le viewer ; `build.py --i18n DOSSIER` choisit un autre dossier de langues. **Ajouter une langue = ajouter un fichier** (MODE_EMPLOI § 21.9). Texte absent : anglais, puis français, puis la clé.
 - **Réglage « Langue / Language »** dans les Réglages visiteur : Auto (première langue de `navigator.languages` disponible, sinon l'anglais) puis chaque langue présente ; changer recharge la page. `#lang=en` (ou `fr`, `auto`) dans l'adresse est prioritaire et mémorisé. Tout texte visible est traduit : aide et groupes de touches, réglages, informations / état, invites de zones, chargement et erreurs (coquille comprise), chat, présence, carte des mondes, page `carte.html`. Les textes saisis par le propriétaire (noms de zones, panneaux) ne le sont pas.
 - Tests : les autres tests fixent la locale française des contextes de navigateur (`new_context(locale="fr-FR", ...)`) ; nouveaux `tests/i18n.py` (mêmes clés, mêmes marqueurs, clés citées existantes et utilisées, aucun accent français en anglais) et `tests/v36_lang.py` (Auto, aucune lettre accentuée française dans l'interface en anglais, réglage, `#lang=`, repli, langue ajoutée par un fichier).
 
 ### Lot C : langue du viewer (`glb-viewer.html`)
+
 - Même mécanisme que la page (lot B) : tous les textes du viewer (réglages, boutons, messages, aide, section « Clavier », commandes fabriquées) viennent de `src/i18n/*.json` (clés `viewer.*`), liste « **Langue / Language** » (Auto par défaut), `#lang=`, repli anglais, français, clé. Les noms de zones saisis ne sont jamais traduits. Le viewer ne reçoit pas les clés `py.*` (outils Python) ; les pages n'ont pas les clés `viewer.*`.
 - Nouveau `tests/v36_viewer_lang.py` (Auto, aucune lettre accentuée française dans le viewer en anglais, réglage, `#lang=`, repli).
 
 ### Lot D : langue des outils Python, documentation
+
 - **`--lang fr|en|auto`** (défaut `auto`) sur `glb2html.py`, `glb2tiles.py`, `oar2glb.py`, `presence_server.py` : messages, avertissements, erreurs et `--help`. Sans `--lang` : variable d'environnement `WEB3D_LANG`, puis langue du système, puis anglais. Les textes (clés `py.*`) sont intégrés dans chaque outil de `dist\` à la fabrication (fichiers autonomes) ; depuis `tools\` et `src\`, `i18n_py.py` et `i18n\` sont lus à côté ou dans `src\`. Options et commandes de modération du serveur (`liste`, `ejecter`, `bannir`, `bans`, `debannir`, `aide`) inchangées.
 - Aide ajoutée aux options qui n'en avaient pas : `--host`, `--port`, `--max-total` (serveur), `--convoar` (oar2glb), `--sea`, `--anim`, l'argument `oar`.
 - **`REFERENCE_OPTIONS.md` bilingue** : `gen_reference.py` lit chaque outil en français puis en anglais, écrit les deux textes dans chaque case « Effet » séparés par `<br>`, et échoue si une description manque dans une langue ; le mécanisme des descriptions de secours (« * ») est supprimé.
@@ -4598,6 +4943,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : nouveaux `tests/tools_lang.py` (aide anglaise sans lettre accentuée française pour chaque outil, `WEB3D_LANG`, priorité de `--lang`, langue du système, messages d'erreur) et `tests/doc_options.py` (toutes les options dans la référence, description non vide dans les deux langues, fichier à jour). Les autres tests fixent `WEB3D_LANG=fr`, et ceux qui copient un outil des sources copient aussi `i18n_py.py` et `i18n\` (`tests/glb2tiles.py`, `tests/terrain.py`).
 
 ## v35 (22/10/2026)
+
 - **Aide en groupes courts** (Déplacement, Vol, Vue, Souris, Chat, Zones, Page), sans phrases ; plus de « Ctrl+C copie » ni d'explication de la sélection (le texte reste sélectionnable). **L'aide et le bloc d'état ont une barre de titre cliquable** qui les replie / déplie (état mémorisé : `glb2html_helpFold`, `glb2html_stateFold`) ; H et I masquent toujours tout. Bouton « Quitter la promenade (F) » supprimé ; en vue globale « Promenade (P) ».
 - **Commandes à la Firestorm.** **F** ou **Début** : bascule le vol (en vue globale, F entre encore en promenade) ; **P** entre et sort de la promenade ; **E** / **Page Haut** : appui bref au sol = saut, maintenu plus de 0,4 s au sol = décollage (puis montée), maintenu en vol = monter ; **C** / **Page Bas** : descendre (atterrissage automatique) ; **course** : Maj ou double appui (moins de 300 ms) sur W, S, ↑, ↓ ; **M** : bascule vue subjective / troisième personne en promenade (carte des mondes hors promenade), **Ctrl+M** : carte des mondes partout ; **Fin** et **Alt + clic** : caméra derrière l'avatar ; Alt + glisser : orbiter. **E ne déclenche plus les zones** (clic, ou entrée dans le rayon d'un portail « en marchant dedans »). Tableau « Touches Firestorm / touches de cette page » : `MODE_EMPLOI.md` § 20.2.
 - **Troisième personne** : la souris fait orbiter la caméra (lacet et tangage propres) sans tourner l'avatar ; l'avatar se tourne, de façon lissée, vers sa direction de déplacement quand une touche de marche est pressée ; la marche avant suit la caméra ; à l'arrêt on voit le devant de l'avatar. La présence transmet l'orientation de l'avatar, pas celle de la caméra.
@@ -4609,6 +4955,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : nouveau `tests/v35.py` ; attentes adaptées là où une règle de la v35 l'impose (voir `CLAUDE.md`, décisions de la v35) ; `MODE_EMPLOI.md` § 2 et nouveau § 20 (dont « Créer la carte des mondes »).
 
 ## v34 (22/10/2026)
+
 - **Panneau d'aide sélectionnable.** Il reçoit de nouveau la souris (en v33 il la laissait passer au canvas) : son texte se sélectionne et se copie avec Ctrl+C (Ctrl+C n'est plus intercepté par la promenade ; C seule descend toujours). Le survol des marqueurs marche partout **sauf sous le panneau** ; son encombrement est borné (440 px / 45 % de la largeur, 42 % de la hauteur avec défilement).
 - **Bloc d'état** distinct de l'aide (texte sélectionnable) : `Vue : …`, `Mode : à pied` / `Mode : en vol`, `Souris : …`, position, lignes des tuiles et de la vue d'ensemble. L'aide ne garde que les touches et réglages. **H** masque l'aide seule, **I** masque / affiche l'état. L'étiquette « Vue : … · au sol » disparaît.
 - **Marqueurs** : avec `--zone-marker portee`, la zone de survol et de clic prend le rayon de l'anneau visible (l'infobulle apparaît sur l'anneau et dedans) ; avec `discret`, entre 0,6 m (comme avant) et 1 m.
@@ -4620,6 +4967,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : nouveau `tests/v34.py` ; `tests/v33.py` et `tests/v24.py` : attentes adaptées là où une règle de la v34 l'impose (aide qui ne contient plus « Vue : … », atterrissage automatique en descendant, aide masquée pour survoler les marqueurs ; voir `CLAUDE.md`, décisions de la v34). Docs : `MODE_EMPLOI.md` § 2, § 16 et nouveau § 19, `README.md`, `CLAUDE.md`.
 
 ## v33 (22/10/2026)
+
 - **Démarrage avec une arrivée (`#spawn=`), région en tuiles : cause mesurée et corrigée.** Sur une région synthétique de 16 tuiles dont deux de plus d'un million de triangles (23 Mo, `tests/glbfab.py region_lourde`), avec le processeur ralenti 10 fois : écran noir de **121,6 s** (promenade à 125,7 s). Cause : le chargeur ne prenait l'arrivée pour référence que 4 s, puis revenait à la cible de caméra ; la tuile de l'arrivée, hors du rayon de la cible, était **déchargée et son téléchargement abandonné** (`TL.forcedUntil`), puis `loadTiles` attendait 120 s. Ce n'était pas la grille de collision (142 ms de calcul pour 1 million de triangles à vitesse normale, 2 s à x10). v33 : promenade à **7,1 s** (x10), 1,6 s à vitesse normale (2,6 s avant).
   - L'arrivée demandée est la **référence du chargeur** (`TL.anchor`) jusqu'au début de la promenade ; ses tuiles démarrent **avant la vue d'ensemble** et **aucune autre tuile ne démarre** avant qu'elles soient prêtes. Leur grille passe en premier (budget 40 ms par image contre 6) ; en promenade, la grille de la tuile de l'avatar passe toujours avant les autres.
   - **Jamais d'écran noir sans texte** : « Chargement du sol… n/m tuiles prêtes · N s », texte blanc sur fond noir encadré. Après 15 s l'écran noir est retiré (vue d'ensemble visible) et la promenade démarre dès que la tuile est prête (`TL.pending`) ; le délai de 120 s a disparu (après 60 s : « attente longue »). Une erreur de chargement n'est plus cachée par le fondu.
@@ -4636,6 +4984,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Docs : `MODE_EMPLOI.md` § 2 et nouveau § 18, `README.md`, `CLAUDE.md` (décisions v33).
 
 ## v32 (22/10/2026)
+
 - **Le viewer ouvre une région en tuiles.** Bouton « Ouvrir une région en tuiles (dossier) » (dossier qui contient `X.tiles.json`, choix ou glisser-déposer ; fichiers lus sur place, un par un, à la demande : jamais 1,3 Go en mémoire), ou `glb-viewer.html?tuiles=chemin/X.tiles.json` quand le viewer est servi en http (chemin relatif à la page, mêmes règles de sécurité que la coquille). Il utilise le chargeur de la coquille (`loadTiles` de `core.js`, source de fichiers abstraite : adresses http ou dossier choisi), donc mêmes rayon, marge, budgets et vue d'ensemble. **Repère du modèle d'origine, aucun recentrage** : zones, arrivées, cible et trou de la mer produits sont ceux de `glb2html.py --tiles`. Cible initiale = centre de l'étendue (même règle que `--tiles`). Toutes les fonctions d'édition de zones fonctionnent (créer, déplacer, rayon et hauteur, portails, arrivées, panneaux, Home Assistant, P en promenade). Le placement par clic se fait sur les tuiles détaillées chargées ; un clic hors tuile chargée dit en texte « Pas de tuile détaillée chargée à cet endroit… » et charge la tuile. Export `X.zones.json` (nom de la région), import d'un `X.zones.json` existant pour le compléter, récapitulatif de commande `glb2html.py --shared-shell -o X.html --tiles X.tiles.json --zones X.zones.json …` (hauteur de mer par défaut 20 m comme `--tiles`, cible écrite seulement si elle diffère). Export HTML autonome et `.zip` désactivés (pas de GLB unique), rotation non proposée, trou de la mer relatif au centre de la région. Ouvrir ensuite un `.glb` ferme le mode tuiles (tuiles et vue d'ensemble libérées, caméra, brouillard et distance maximale d'origine : `closeTiles`). Testé : dossier choisi, glisser-déposer (entrées de dossier simulées, sous-dossier), `?tuiles=`, refus de `..`.
 - **Coordonnées.** Nouvelle section « Coordonnées (m) » du viewer : point visé (clic simple) et cible en texte (x, y, z, une décimale), boutons « Copier le point visé » et « Copier la cible ». La coquille affiche dans le panneau d'aide la position de la cible en vue globale ou de l'avatar en promenade (« Position cible (vue globale) : x 123.5 · y 15.0 · z -77.7 m »).
 - **Zones liées à un objet en mode tuiles.** `glb2tiles.py` écrit dans les `extras` de chaque nœud copié `ref` (référence stable dans le GLB entier : le nom s'il est unique, sinon `nom#index`, rang dans l'ordre de parcours) et `box` (boîte monde de l'objet ENTIER, identique dans chaque morceau d'un objet réparti sur plusieurs tuiles) ; `X.tiles.json` porte `nodeRefs: 1`. Coût mesuré (GLB synthétique de 40 000 nœuds) : +0,5 s sur 8 s, +3 Mo sur 230 Mo. La coquille et le viewer indexent les nœuds des tuiles chargées par `ref` et résolvent les zones liées : la zone **apparaît quand la tuile de l'objet est chargée** (boîte de l'objet entier, même si un seul morceau est chargé) et disparaît au déchargement (absente de la scène, de la détection de proximité et des portails ; reconstruction des seules zones quand la résolution change). Le viewer lie une zone à l'objet cliqué (référence lue dans `extras.ref` en remontant les parents). Les références sont celles des noms du GLB, pas celles du chargeur de three.js (qui renomme les doublons) : une zone liée écrite en mode tuiles s'utilise en mode tuiles. **Anciennes tuiles** (sans `nodeRefs`) : zones liées ignorées avec « …redécouper avec glb2tiles v32 » en console ; `glb2html.py --tiles` avertit quand des zones sont liées ; `glb2tiles.py --analyse` et `--vue-ensemble-seule` signalent des tuiles existantes sans références. `--sans-references` écrit l'ancien format.
@@ -4644,6 +4993,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Docs : `MODE_EMPLOI.md` § 17, 17 bis et nouveau § 17 ter (pas à pas), `README.md`, `CLAUDE.md`.
 
 ## v31 (22/10/2026)
+
 - **Images vides ou invalides (`glb2tiles.py`).** Sur la région « Free House Gallery 4X4 », 778 images sur 19 799 avaient un `bufferView` de 0 octet et faisaient échouer leur tuile (« THREE.GLTFLoader: Couldn't load texture »). Toute image embarquée de 0 octet, d'un autre format que PNG/JPEG/WebP ou **tronquée** (mesuré dans Chromium : un PNG, un JPEG ou un WebP coupé échoue comme une image vide, d'où la vérification de la fin du fichier) est remplacée à l'écriture par un PNG gris de 4 x 4 pixels (gris 128, celui de `oar2glb.py`), écrit une seule fois par tuile et partagé par toutes les références de la tuile. Matériaux, textures et coordonnées de texture inchangés. Vérification par en-tête, fin de fichier et en-têtes de blocs (l'image n'est pas lue en entier). `--analyse` et le rapport donnent le nombre d'images remplacées (distinctes et occurrences) ; `X.tiles.json` reçoit `replacedImages` (et un nombre par tuile).
 - **Sortie de promenade (F).** `walkStop()` ne remet plus la caméra exactement où elle était : la cible de la vue globale (cercle d'atterrissage) est posée **au sol sous la dernière position de l'avatar** ; la caméra garde **le même décalage** (distance et direction) qu'avant l'entrée en promenade. En mode tuiles le chargeur suit cette cible : les tuiles autour de l'avatar restent chargées (avec l'ancien comportement elles partaient, testé). Valable aussi pour un GLB unique.
 - **Vue d'ensemble légère `X.overview.glb`.** Produite par `glb2tiles.py` avec le découpage (`--sans-vue-ensemble` pour s'en passer) ou seule (`--vue-ensemble-seule`, mêmes options de découpage ; le découpage recalculé doit retrouver exactement les tuiles de `X.tiles.json`, sinon erreur claire). Un nœud par fichier de tuile (nom et `extras.tile` = clé de la tuile), un seul matériau, **aucune image**, couleurs de sommets : couleur moyenne de la texture de chaque matériau avec Pillow (facultatif), sinon couleur de base ; couleurs de sommets du terrain conservées. Chaque primitive **unique** est simplifiée une seule fois (regroupement de sommets sur une grille proportionnelle à sa boîte, Python standard) puis recopiée avec la matrice de chaque instance (testé : 25 simplifications pour 64 instances). Le terrain (pièces `extras.terrain`) est rééchantillonné à part sur un réseau régulier commun de 4 m : aucune fente entre patches (testé sur les arêtes ouvertes), hauteurs à moins de 5 cm. Omis : objets de plus grande dimension sous `--ov-seuil` (3 m), primitives translucides (BLEND), objets à squelette. Budgets `--ov-budget` 25 Mo et `--ov-budget-tri` 1 500 000 : le terrain prend au plus la moitié (son pas grossit sinon), puis les plus grands objets d'abord ; le seuil effectif monte, et la résolution baisse si le budget oblige à omettre des objets de plus de `--ov-seuil-max` (24 m). Rapport : poids, triangles, objets gardés et omis (par cause), couleurs, temps. `--analyse` imprime en plus la répartition des instances par étendue (1 à 64 m) pour choisir le seuil. Lecture du GLB par morceaux de 4 Mo au plus (testé), progression affichée.
@@ -4657,6 +5007,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Docs : `MODE_EMPLOI.md` § 2, 17 et 17 bis, `README.md`, `CLAUDE.md`.
 
 ## v30 (22/10/2026)
+
 - **La coquille charge une région découpée en tuiles par `glb2tiles.py`.** Champ `tiles` dans `X.config.json` (chemin relatif de `X.tiles.json`) ; sans lui, rien ne change (aucune clé de tuiles n'est écrite, les tests v23, v24, v27, portail_interne, modulaire et smoke passent sans modification). La page charge les tuiles dont la boîte est à moins de `tileRadius` m de l'avatar (en vue globale : de la cible), les plus proches d'abord, `tileConcurrency` téléchargements à la fois ; elle décharge au-delà de `tileRadius + tileMargin` (hystérésis), puis, si `tileMaxMo` ou `tileMaxTri` sont dépassés, les plus lointaines d'abord. Distance mesurée à la boîte réelle de la tuile (`min` / `max` de `X.tiles.json`), en plan X,Z. `?rayon=NNN` dans l'adresse remplace `tileRadius` (essais).
 - Chargement par le chargeur existant (GLTFLoader, Draco, Meshopt) à partir d'un `ArrayBuffer`, analyse asynchrone, ajout à la scène seulement quand la tuile est prête, un groupe nommé `tile:<fichier>` par tuile. Déchargement complet : `disposeObject` (géométries, matériaux, textures) plus fermeture des images décodées ; `renderer.info.memory` revient au niveau de base (testé). Échec (404, GLB corrompu) : message dans la page, ligne d'information, nouvelle tentative plus tard (3 s, puis 6, 12… jusqu'à 30 s), sans bloquer les autres tuiles.
 - **Promenade et collisions par tuile.** `buildCollisionGrid` devient un générateur (`collisionGridSteps`) : la promenade ordinaire l'exécute d'une traite (résultat identique) ; en mode tuiles, une grille par tuile est construite par tranches de 6 ms au plus par image, dès le chargement de la tuile, et supprimée au déchargement. Sol et murs viennent des seules tuiles prêtes (grille composite). L'avatar n'avance jamais vers un point dont une tuile n'est pas prête : déplacement bloqué, indicateur texte « Chargement du sol… », reprise dès que la tuile est prête ; ni chute ni saut. La touche F attend la tuile sous l'avatar (F de nouveau : annuler) ; une téléportation (portail interne) vers une zone non chargée attend de même. Les sols des patches de terrain, qui ont des bords communs, se prolongent d'une tuile à l'autre sans saut (testé sur 8 frontières).
@@ -4669,6 +5020,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Docs : `MODE_EMPLOI.md` § 17 bis, `README.md`, `CLAUDE.md` (décisions v30, limites, feuille de route).
 
 ## v29 (22/10/2026)
+
 - **`tools/oar2glb.py` : terrain complet des régions de plus de 256 m.** convoar ne produit qu'un nœud « Terrain » plafonné (257 x 267 m sur une région de 1 024 m). La carte de hauteurs de l'OAR (`terrains/*.r32`) sert maintenant à construire des patches de `--terrain-patch` m (défaut 64), un mesh de (P+1)² sommets chacun, nommés « Terrain i,j », objets racine de la scène. Bords partagés identiques (hauteurs, normales, couleurs), dernier patch plus petit si n-1 n'est pas multiple de P, normales par différences centrées sur toute la carte, un seul matériau « terrain » simple face, indices 16 bits, pas de coordonnées de texture, couleur par sommet (`COLOR_0`) : sable humide sous l'eau, sable sec puis herbe en dégradé léger selon l'altitude, roche grise au-delà d'environ 35 degrés (palette dans `MODE_EMPLOI.md` § 15). Niveau d'eau : `WaterHeight` de `settings/*.xml`, sinon 20 m ; journalisé.
 - `--terrain auto|oui|non` (défaut `auto`) : en `auto`, le nœud « Terrain » de convoar est remplacé seulement s'il couvre moins de 95 % de la carte ; région de 256 m ou terrain complet : GLB identique octet pour octet à celui de `--terrain non`. Le filtre des objets hors région épargne les patches.
 - `--terrain-seul GLB OAR` (sans convoar, GLB de plusieurs Go) : le GLB n'est pas chargé en entier (JSON réécrit, chunk binaire recopié par morceaux de 8 Mo, nouveaux tampons ajoutés à la fin) ; sortie `X-terrain.glb` ou `--sortie`, l'original n'est jamais écrasé, aucune pause. OAR sans carte de hauteurs : message clair, code 0, rien d'écrit.
@@ -4679,6 +5031,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Docs : `MODE_EMPLOI.md` § 15 et § 17, `README.md`, `CLAUDE.md` (décisions v29, feuille de route).
 
 ## v28 (21/10/2026)
+
 - **Nouvel outil `tools/glb2tiles.py`** (fabriqué dans `dist/glb2tiles.py`) : découpe un GLB énorme en tuiles autonomes `X.tiles/T_<niveau>_<i>_<j>.glb` + `X.tiles.json`. Ni le viewer ni la coquille ne sont modifiés : le chargement des tuiles viendra dans un autre lot.
 - **Lecture par morceaux** : le GLB n'est jamais chargé en entier (en-tête JSON, puis indices, positions et images par seek/read). Avancement dans le journal toutes les 5 % ou 10 s. GLB compressé (Draco, meshopt) et accessors `sparse` : refus avec message.
 - **Découpage** : quadtree adaptatif sur X,Z, cellules non vides seulement, budget en Mo **et** en triangles (`--budget`, `--budget-tri`, `--min`). Objet racine gardé entier si poids autonome ≤ `--entier-poids` ET étendue ≤ `--entier-etendue`, sinon réparti instance par instance (parents recopiés avec leurs transformations). Objet avec skin : jamais réparti (joints hors de l'objet, `inverseBindMatrices` recopiés). Mesh unique plus lourd que le budget : avertissement. Meshes partagés dupliqués dans chaque tuile.
@@ -4690,11 +5043,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Docs : `MODE_EMPLOI.md` § 17, `README.md`, `CLAUDE.md` (décisions v28, feuille de route).
 
 ## v27 (21/10/2026)
+
 - **Repère des avatars visiteurs : la bulle de chat n'est plus recouverte.** Les repères sont empilés de bas en haut : nom, bulle (si elle existe), losange, avec une marge entre chacun, calculée sur les tailles réelles des sprites (`scale.y`). Le nom et la bulle suivent le même facteur d'éloignement k (la bulle grossit avec la distance comme le nom, donc le nom ne la recouvre plus de loin) ; le bas du losange est toujours au-dessus du haut de la bulle, de 1 à 4 lignes, de près comme de loin. Sans bulle, le losange est exactement à sa hauteur d'avant ; à l'apparition ou à la disparition d'une bulle il glisse (environ 0,2 s) au lieu de sauter. Ni couleur ni forme modifiées, protocole de présence inchangé.
 - `getPresence()` expose en plus, par visiteur, `stack` (hauteurs bas / haut du nom, de la bulle et du losange, distance à la caméra), pour les tests.
 - Tests : nouveau `tests/v27.py` (faux WebSocket injecté, sans serveur ni réseau) : nom < bulle < losange pour 1 et 4 lignes, à 8 m et à 120 m ; sans bulle, hauteur inchangée ; retour à la hauteur d'origine quand la bulle expire.
 
 ## v26 (21/10/2026)
+
 - **Coquille unique en mode modulaire.** Une seule coquille (par défaut `index.html`) et un seul `lib/three-0.160.0/` servent plusieurs régions d'un même dossier ; chaque région n'ajoute que `NOM.glb`, `NOM.config.json` et `NOM.zones.json`. Adresse : `index.html?region=NOM` (`NOM.html` accepté : l'extension est retirée).
 - La coquille reste identique, octet pour octet, pour toutes les régions (elle lit `?region=` à l'exécution). **Sans paramètre `region`, comportement inchangé** (fichiers déduits du nom de la page) : les pages déjà publiées et leurs coquilles continuent de marcher. Sans paramètre ni fichier correspondant : « Erreur : … introuvable (HTTP …) ».
 - **Sécurité.** NOM doit être un seul nom de fichier : un nom vide, contenant `/` `\` `:` `?` `#` ou `..`, des caractères de contrôle, ou commençant par un point est refusé avec un message dans la page et **aucune requête réseau** (sinon `?region=https://autre-site/x` ferait charger config, zones et modèle depuis un site étranger). Contrôle fait avant toute requête ; le script `glb2html.py` applique la même règle à `-o`.
@@ -4706,7 +5061,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Docs : `MODE_EMPLOI.md` § 16 (coquille unique), § 6 et § 15 ; `README.md` ; `CLAUDE.md` (décisions v26 ; feuille de route : régions énormes, notes seulement, rien d'implémenté).
 
 ## v25 (20/10/2026)
+
 `tools/oar2glb.py` : correction des animaux riggés (animesh) et des prims invisibles, validée sur un vrai OAR (Jungle_Isle : 771 parties, 34 meshes riggés). Cette version regroupe les itérations de mise au point du 20/10/2026.
+
 - **Meshes riggés reconstruits depuis l'OAR.** Pour tout mesh riggé, le `.llmesh` de l'OAR (`assets/*_mesh.llmesh`) est décodé (positions, normales, UV, triangles, domaine de position, bloc skin zlib + LLSD binaire) et `bind_shape_matrix` est appliquée ; l'échelle du prim est ignorée. Raison : la géométrie que convoar écrit pour ces meshes est inutilisable (étendues de sommets identiques pour des animaux différents, échelle cuite inconnue de l'OAR). Aucune règle propre à un animal. Matériaux et textures repris du nœud GLB (face i = primitive i), sens des UV détecté. Si le `.llmesh` est illisible, le mesh reste tel que convoar l'a produit.
 - **Placement.** Les morceaux d'un même animal (un cheval = 6 meshes de même nom, chacun avec sa `bind_shape_matrix`) sont déplacés ensemble : centrés à l'horizontale sur la racine, rotation = racine x rotation du premier morceau, pieds sous la boîte racine (z moins la moitié de son échelle) ou à l'altitude de la racine si elle est elle-même riggée. Le terrain de l'OAR n'est pas utilisé. Garde-fou : une taille hors de 0,1 à 12 m laisse le mesh tel quel.
 - **Prims invisibles retirés** (`--keep-invisible` pour les garder) : toutes les faces à alpha 0, ou texture invisible standard (`8dcd4a48-…`, `3a367d1c-…` ; `e97cf410-…` est le dégradé alpha, visible), nœuds dont tous les matériaux sont à alpha 0, et boîte racine d'animesh (prim simple, racine d'un objet dont toutes les autres parties sont des meshes riggés). Les enfants d'une racine retirée restent.
@@ -4719,6 +5076,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - `MODE_EMPLOI.md` : section 15 complète (commandes de `oar2glb.py`).
 
 ## v24 (19/10/2026)
+
 - Page exportée (autonome et modulaire) : plus aucun cylindre pour les zones lien web, commande HA et portail. Zone liée à un élément : aucun objet ajouté ; au survol, curseur main, léger contour de l'élément et infobulle (nom + destination : adresse web, « Région : … », « Commande : … » ; jamais le webhook). Zone non liée : marqueur discret au sol (disque plat de 0,4 m + anneau fin, semi-transparent) avec le même survol ; la surface de visée est plus large que le marqueur et masquée par le relief. Clic = suivre le lien. Plus de panneau de texte permanent : le nom ne s'affiche qu'au survol ou à portée (« E : … »).
 - Nouvelle option par zone « Toujours afficher le nom » (champ `showName`, décochée par défaut ; viewer, `clean_zones`, `.zones.json`, `.reglages.json`) : nom permanent au-dessus de l'élément ou du marqueur ; panneau complet pour une zone non liée de forme « panneau ».
 - Viewer (édition) : cylindres conservés et toujours visibles pour toutes les zones non liées, panneaux compris (portée), contour pour les zones liées. Pas d'infobulle en édition.
@@ -4728,6 +5086,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - `MODE_EMPLOI.md` : nouvelle section 2 bis.
 
 ## v23 (19/10/2026)
+
 - Viewer, clic : un clic simple sur le modèle n'a plus d'effet sur la cible caméra ni sur le cercle d'atterrissage, dans aucun mode. Il affiche le nom de l'élément ET les coordonnées du point touché (x, y, z, 2 décimales) dans « picked » et la barre d'état. Seul le double-clic choisit la cible / l'atterrissage, comme la page exportée.
 - Viewer, zone : bouton « Placer ici (dernier point cliqué) » (copie x, y, z du dernier clic simple).
 - Liaison à un élément : on lie le morceau réellement cliqué. Si son nom est partagé par plusieurs objets (OAR : prims répétés), la zone stocke `nom#index` (rang de l'objet parmi ceux de ce nom, ordre de parcours three.js). Nom unique : le nom seul, comme avant (zones existantes inchangées). Règle commune : `resolveMeshRef` (core.js) et `resolve_mesh_ref` (glb2html.py). glb2html.py n'ouvre pas le GLB : il ne fait que transporter la référence.
@@ -4739,6 +5098,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : nouveau `tests/v23.py` (clic simple sans effet, double-clic, « Placer ici », deux meshes de même nom à 100 m, mesh de 30 m refusé, rotation 180 avec zone sur le mesh nord, mémorisation, page générée `--rotate 180` aux mêmes positions que le viewer, « Oublier »). Pour obtenir de vrais doublons de nom, le modèle de test instancie un mesh à deux primitives : three.js rend uniques les noms de nœuds (`_instance_N`), mais les enfants des clones gardent leur nom.
 
 ## v22 (19/10/2026)
+
 - Portail interne : un portail dont la « Page de destination » est vide, ou désigne la page elle-même, pose le visiteur sur le point d'arrivée indiqué de la même région (fondu, sans rechargement : présence et chat conservés). Avant, la page restait sur un écran noir. Arrivée absente : message « Point d'arrivée … introuvable dans cette région ».
 - Noyau : `teleportTo(pos, yaw)` (hors promenade : `walkStart`). Les portails « en marchant dedans » sous les pieds à l'arrivée ne se déclenchent pas tout de suite (pas de ping-pong).
 - Viewer : libellé « Page de destination (adresse ou fichier .html ; vide = cette région) » ; l'aperçu applique le portail interne en promenade.
@@ -4746,6 +5106,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : nouveau `tests/portail_interne.py` ; `tests/modulaire.py` attend le chargement réel des pages exportées au lieu d'un délai fixe (échouait sur une machine lente).
 
 ## v21 (19/10/2026)
+
 - Correctif viewer, « Lier à un élément » sur un gros modèle (Atoll) : le contour affiché était un énorme cube noir ou un petit cube sous la région, et le cercle d'atterrissage pouvait se déplacer.
 - Mode liaison exclusif : le noyau ignore clics, double-clics et survol pendant la liaison (le double-clic déclenchait l'atterrissage) ; il reste verrouillé 600 ms après une liaison réussie. Le mode se quitte en cliquant sur le bouton, en posant une zone ou en plaçant le trou.
 - On lie le mesh nommé touché (éléments traversables ignorés), non un parent. Boîte englobante calculée en coordonnées monde après mise à jour des matrices depuis la racine (`boxOfMeshes`). Boîte vide ou non finie : élément refusé.
@@ -4754,6 +5115,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Test : modèle à racine décalée et mise à l'échelle ×2 avec voile traversable et sol géant (`tests/modulaire.py`, `test_liaison`).
 
 ## v20 (18/10/2026)
+
 - Mode modulaire universel : la coquille `<page>.html` est la même, octet pour octet, pour toutes les régions (~85 Ko). Elle déduit ses fichiers de son propre nom (`X.html` charge `X.config.json`, `X.glb` et `X.zones.json` du même dossier) : aucun nom écrit en dur, elle se copie sous un autre nom avec ses trois fichiers frères renommés. Titre de l'onglet = champ `room` de la config, fond = `skyColor`. `lib/three-0.160.0/` contient toujours Draco et Meshopt (la coquille ne dépend plus du contenu du `.glb`).
 - Zones relues à chaque rechargement : `X.zones.json`, sinon `zones.json` du même dossier, sinon aucune zone, sans erreur. Corrige la v19, où modifier `zones.json` dans le dossier du site n'avait aucun effet (les zones étaient figées dans la config). Le mode modulaire écrit les zones dans `X.zones.json`, jamais dans `config.json` (`zones: []`).
 - `--config-only` ne touche pas `X.zones.json`, sauf si `--zones` est donné. `--zones-only` marche sur une page modulaire (`-o X.html --zones z.json`). Régénérer avec `--modular` sans source de zones n'écrase pas un `X.zones.json` existant.
@@ -4764,6 +5126,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - Tests : nouveau `tests/modulaire.py` (coquille identique, copie renommée, rechargement des zones, secours `zones.json`, `--config-only` / `--zones-only`, zones liées, voile traversable, touche E, portail à l'approche, deux exports du viewer, zip) ; `tests/smoke.py` inchangé.
 
 ## v19 (18/10/2026)
+
 - Mode modulaire : `--modular` écrit une coquille légère `<page>.html` (~80 Ko), `<page>.glb` (octets bruts, non encodés), `<page>.config.json` (le même `cfg` que la page autonome, zones et carte comprises) et `lib/three-0.160.0/` partagé par toutes les pages du dossier (modules à plat, décodeurs Draco/Meshopt ajoutés au besoin). La page se charge par `fetch` : elle exige http(s) (message explicatif si ouverte depuis le disque). Le mode autonome reste le défaut.
 - `--config-only -o page.html` : réécrit seulement `<page>.config.json` (et `regions.json` / la page carte avec `--register` / `--map-page`), sans toucher au `.glb` ni à la coquille. Le salon (`room`) existant est conservé si `--room` n'est pas donné. Les visiteurs rechargent la page pour voir le changement.
 - `build_html` est scindé : `build_cfg` fabrique le dictionnaire de réglages (commun aux deux modes) ; `build_html` accepte `modular=True`.
@@ -4771,6 +5134,7 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - `tests/smoke.py` : teste le mode modulaire sous `python -m http.server` (chargement des 3 GLB, cfg identique au mode autonome, modification de `config.json` puis rechargement, `--config-only`, config absente, ouverture depuis le disque).
 
 ## v18 (18/10/2026)
+
 - `--settings [FICHIER]` : le script relit tous les réglages enregistrés par le viewer (trou, vagues, caméra, zones, fiche de région, vignette). La ligne de commande l'emporte sur le fichier.
 - Viewer : case « Commande courte » (utilise `--settings`).
 - `--register` sans `.glb` : ajoute ou met à jour une région dans `regions.json` sans rien régénérer (région d'un collègue, par exemple).
@@ -4780,13 +5144,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - `--map-page` n'écrase plus la page carte par une page vide.
 
 ## v17 (18/10/2026)
+
 - Carte : `--register`, `--region-name`, `--region-url`, `--region-xy`, `--region-spawn`, `--thumb`.
 - Page web « carte des mondes » : `--map-page` (liens réels vers chaque région, compteurs de visiteurs).
 - Viewer : bouton « Enregistrer la vignette (.jpg) », champ « page carte », ligne de commande avec `--register`.
 - Placement compact de la carte : les grands vides entre régions sont compressés.
 
 ## v16 (18/10/2026)
+
 - Mémorisation des réglages par fichier, carte des mondes (touche M), zones/portails, présence, chat, modération.
 
 ## v1 à v15
+
 - Développement initial (viewer, export HTML autonome, promenade, présence). Les décisions sont dans CLAUDE.md.
