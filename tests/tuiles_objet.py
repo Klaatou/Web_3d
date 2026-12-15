@@ -153,6 +153,20 @@ def serveur(dossier):
     sys.exit("[ECHEC] http.server ne demarre pas")
 
 
+def oeuf_glb(chemin):
+    """1.15.184 : petit bloc de 3 x 4 x 3 m a importer (un noeud, un mesh)"""
+    v = [(sx * 1.5, sy * 2, sz * 1.5) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    idx = [i for a, b, c, d in f for i in (a, b, c, a, c, d)]
+    pos = b"".join(struct.pack("<3f", *p) for p in v); ib = struct.pack("<%dH" % len(idx), *idx); ib += bytes(-len(ib) % 4)
+    g = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(pos) + len(ib)}],
+         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(pos)}, {"buffer": 0, "byteOffset": len(pos), "byteLength": len(idx) * 2}],
+         "accessors": [{"bufferView": 0, "componentType": 5126, "count": 8, "type": "VEC3", "min": [-1.5, -2, -1.5], "max": [1.5, 2, 1.5]}, {"bufferView": 1, "componentType": 5123, "count": len(idx), "type": "SCALAR"}],
+         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}], "nodes": [{"mesh": 0, "name": "oeuf"}], "scenes": [{"nodes": [0]}], "scene": 0}
+    js = json.dumps(g).encode(); js += b" " * (-len(js) % 4); blob = pos + ib
+    chemin.write_bytes(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(js) + 8 + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+
+
 def region(nom, refs):
     src = tmp / nom
     src.mkdir()
@@ -160,6 +174,7 @@ def region(nom, refs):
     run(DIST / "glb2tiles.py", src / "Tuilee.glb", "--forcer", "--budget-tri", "700", "--min", "64", "--whole-extent", "50", "--nopause", *([] if refs else ["--sans-references"]))
     site = src / "site"
     site.mkdir()
+    oeuf_glb(site / "oeuf.glb")   # 1.15.184 : GLB a importer
     (site / "Tuilee.zones.json").write_text(json.dumps([{"id": "default", "type": "spawn", "x": 130, "y": 12, "z": -100, "yaw": -math.pi / 2}]), encoding="utf-8")
     run(DIST / "glb2html.py", "-o", site / "Tuilee.html", "--shared-shell", "--tiles", src / "Tuilee.tiles.json", "--rotate", "0", "--tile-radius", "100", "--tile-margin", "30",
         "--zones", site / "Tuilee.zones.json", *vend)
@@ -236,6 +251,35 @@ async def avec_refs(br, site, errs):
         await aller(pg, 131.5, -94)
         p = await marcher(pg, 1500)
         rapport(p[0] < 133.8, "la caisse posee arrete l'avatar", p)
+        # 2b. 1.15.184 : Rendre fantome en tuiles : traversable ; Rendre solide : arrete de nouveau l'avatar ; Effacer garde la grille des tuiles
+        await aller(pg, 131.5, -94)
+        b = await cliquer(pg, (CAISSE[0], CAISSE[1], CAISSE[2] + 6))
+        await bouton(pg, "ghost")
+        await aller(pg, 131.5, -94)
+        p = await marcher(pg, 1500)
+        rapport(p[0] > 136, "tuiles : caisse fantome, l'avatar la traverse", p)
+        await aller(pg, 131.5, -94)
+        b = await cliquer(pg, (CAISSE[0], CAISSE[1], CAISSE[2] + 6))
+        rapport("Rendre solide" in b["txt"], "tuiles : bulle de la caisse fantome, Rendre solide", b)
+        await bouton(pg, "ghost")
+        await aller(pg, 131.5, -94)
+        p = await marcher(pg, 1500)
+        rapport(p[0] < 133.8, "tuiles : caisse solide de nouveau, elle arrete l'avatar", p)
+        # 2c. 1.15.184 : GLB importe en tuiles : pose, il est solide ; il reste quand sa tuile se decharge (avant : enfant de la tuile, perdu avec elle)
+        await aller(pg, 300, -100)   # endroit libre : rien d'autre ne peut arreter l'avatar
+        await pg.wait_for_function("window.__viewer.tilesState().gridQueue === 0 && window.__viewer.tilesState().loading === 0", timeout=60000); await pg.wait_for_timeout(1500)   # grilles des tuiles deja faites, comme en visite normale
+        r = await pg.evaluate("""async () => { window.__CREATOR__ = true; const b = await (await fetch('oeuf.glb')).arrayBuffer(); return await window.__viewer.importGLBFromFile(new File([b], 'oeuf.glb')); }""")
+        rapport(bool(r and r.get("ok")), "tuiles : import d'un GLB", r)
+        await pg.wait_for_timeout(400)
+        await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(500)
+        bx = await pg.evaluate("""(() => { const b = { x0: 1e9, z0: 1e9, z1: -1e9, y1: -1e9 }; window.__viewer.scene.traverse(o => { let q = o; while (q && !(q.userData && q.userData.imported)) q = q.parent; if (!q || !o.isMesh) return; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); b.x0 = Math.min(b.x0, bb.min.x); b.z0 = Math.min(b.z0, bb.min.z); b.z1 = Math.max(b.z1, bb.max.z); b.y1 = Math.max(b.y1, bb.max.y); }); return b; })()""")
+        zc = (bx["z0"] + bx["z1"]) / 2
+        await aller(pg, bx["x0"] - 3, zc)
+        p = await marcher(pg, 2500)
+        rapport(await pg.evaluate("window.__viewer.carrying") is None and p[0] < bx["x0"] + 0.1, "tuiles : le GLB importe pose arrete l'avatar", (p, bx))
+        await aller(pg, 900, 400); await aller(pg, 300, -100)   # sa tuile se decharge puis se recharge
+        n = await pg.evaluate("(() => { let n = 0; window.__viewer.scene.traverse(o => { if (o.isMesh) { let q = o; while (q && !(q.userData && q.userData.imported)) q = q.parent; if (q) n++; } }); return n; })()")
+        rapport(n == 1, "tuiles : le GLB importe reste apres le dechargement et le rechargement de sa tuile (avant : perdu avec elle)", n)
         # 3. tuile de la caisse dechargee puis rechargee
         await aller(pg, 560, 150)
         st = await pg.evaluate("window.__viewer.tilesState()")

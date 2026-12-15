@@ -144,8 +144,8 @@ async def aller(pg, x, y, z):
 ECRAN = """(p => { const v = window.__v; v.camera.updateMatrixWorld(true); const q = v.camera.position.clone().set(p[0], p[1], p[2]).project(v.camera);
   const r = v.renderer ? v.renderer.domElement.getBoundingClientRect() : document.querySelector('canvas').getBoundingClientRect();
   return [r.left + (q.x + 1) / 2 * r.width, r.top + (1 - q.y) / 2 * r.height]; })"""
-OK_ACTS = ["take", "drive", "delete", "fine", "export"]   # 1.15.181 : bulle de 1.15.128 a 1.15.181 (Effacer, Element, Exporter)
-HELD_ACTS = ["drop", "drive", "delete", "fine", "export"]
+OK_ACTS = ["take", "drive", "delete", "ghost", "fine", "export"]   # 1.15.184 : bulle (Effacer, Rendre fantome, Element, Exporter)
+HELD_ACTS = ["drop", "drive", "delete", "ghost", "fine", "export"]
 BULLE = """(() => { const t = document.getElementById('nameTag'); return { vis: !t.hidden, txt: t.textContent, acts: [...t.querySelectorAll('button[data-act]')].map(b => b.dataset.act) }; })()"""
 
 
@@ -181,7 +181,7 @@ async def scenario(br, url, errs, titre, noms):
     # loin : S'approcher seulement
     await aller(pg, C[0], base, C[2] + 12)
     b = await cliquer(pg, C)
-    rapport(b["vis"] and "caisse" in b["txt"] and "Taille" in b["txt"] and b["acts"] == ["near", "fine"], T("caisse a 12 m : nom, taille, S'approcher seul"), b)
+    rapport(b["vis"] and "caisse" in b["txt"] and "Taille" in b["txt"] and b["acts"] == ["near", "ghost", "fine"], T("caisse a 12 m : nom, taille, S'approcher seul"), b)
     b = await bouton(pg, "near")
     w = await pg.evaluate("window.__v.getWalk()")
     d = ((w["pos"][0] - C[0]) ** 2 + (w["pos"][2] - C[2]) ** 2) ** 0.5
@@ -207,6 +207,22 @@ async def scenario(br, url, errs, titre, noms):
     rapport(b["acts"] == ["leave", "export"], T("au volant, clic sur la caisse : Descendre"), b)
     await bouton(pg, "leave")
     rapport(await attendre(pg, "window.__v.driving === false && window.__v.carrying === null"), T("Descendre depuis le menu : plus au volant, plus rien en main"))
+    # 1.15.184 : Rendre fantome : traversable, aspect inchange ; Rendre solide : de nouveau solide
+    cp = await pos(pg, "caisse")
+    await aller(pg, cp[0], base, cp[2] + 4)
+    b = await cliquer(pg, cp)
+    b = await bouton(pg, "ghost")
+    op = await pg.evaluate("(() => { const o = window.__v.scene.getObjectByName('caisse'); let m = null; o.traverse(q => { if (q.isMesh && !m) m = q.material; }); m = Array.isArray(m) ? m[0] : m; return [m.transparent, m.opacity]; })()")
+    rapport(await toast_contient(pg, "Fantôme") and "Rendre solide" in b["txt"] and not op[0] and op[1] == 1, T("Rendre fantome : message, bouton Rendre solide, aspect inchange (materiau opaque)"), (b, op))
+    p = await aller(pg, cp[0], base + 5, cp[2])
+    rapport(abs(p[1] - base) < 0.1, T("fantome : on traverse la caisse (au sol, pas dessus)"), (p[1], base))
+    await aller(pg, cp[0], base, cp[2] + 4)
+    b = await cliquer(pg, cp)
+    b = await bouton(pg, "ghost")
+    op = await pg.evaluate("(() => { const o = window.__v.scene.getObjectByName('caisse'); let m = null; o.traverse(q => { if (q.isMesh && !m) m = q.material; }); m = Array.isArray(m) ? m[0] : m; return [m.transparent, m.opacity]; })()")
+    rapport("Rendre fantôme" in b["txt"] and not op[0], T("Rendre solide : bouton Rendre fantome, materiau d'origine"), (b, op))
+    p = await aller(pg, cp[0], base + 5, cp[2])
+    rapport(abs(p[1] - (base + 3)) < 0.1, T("solide de nouveau : on reste sur la caisse"), (p[1], base + 3))
     # mur de 120 m : se prend au clic, refuse par U
     await aller(pg, M[0], base, M[2] + 4)
     await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(300)
@@ -235,6 +251,40 @@ async def scenario(br, url, errs, titre, noms):
     await pg.close()
 
 
+async def exporter(br, url, errs):
+    """1.15.185 : Exporter (objet seul) : l'objet garde la rotation et l'echelle qu'il a dans le monde, il est centre, le bas a y = 0 ; normales de longueur 1"""
+    import math
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[exporter] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    C = await pos(pg, "caisse"); base = C[1] - 1.5
+    await pg.evaluate("(() => { const o = window.__v.scene.getObjectByName('caisse'); o.rotation.set(0, 0.5, 0); o.scale.set(2, 1, 1); o.updateMatrix(); o.updateMatrixWorld(true);   /* matrixAutoUpdate coupe sur la region */ const m = o.isMesh ? o : o.getObjectByProperty('isMesh', true); const P = m.geometry.attributes.position; m.geometry.setAttribute('normal', new P.constructor(new Float32Array(P.count * 3).map((v, i) => i % 3 === 1 ? 0.5 : 0), 3));   /* normales de longueur 0,5, comme l'oeuf */ })()")
+    await aller(pg, C[0], base, C[2] + 5)
+    b = await cliquer(pg, C)
+    rapport(b["vis"] and "export" in b["acts"], T("bulle de la caisse avec Exporter"), b)
+    raw = await pg.evaluate("(async () => { const r = await window.__v.pickExport(); return r && r.data ? Array.from(new Uint8Array(r.data)) : null; })()")
+    rapport(raw is not None, T("export : un GLB"))
+    if raw is None:
+        await pg.close(); return
+    data = bytes(raw)
+    jl = struct.unpack("<I", data[12:16])[0]; g = json.loads(data[20:20 + jl]); bo = 20 + jl + 8
+    n = g["nodes"][0]
+    t, q, s = n.get("translation", [0, 0, 0]), n.get("rotation", [0, 0, 0, 1]), n.get("scale", [1, 1, 1])
+    qy = [0, math.sin(0.25), 0, math.cos(0.25)]
+    rapport(min(sum(abs(q[k] - qy[k]) for k in range(4)), sum(abs(q[k] + qy[k]) for k in range(4))) < 1e-3, T("rotation du monde gardee (0,5 rad autour de la verticale)"), q)
+    rapport(all(abs(s[k] - (2, 1, 1)[k]) < 1e-3 for k in range(3)), T("echelle du monde gardee (2, 1, 1)"), s)
+    rapport(abs(t[0]) < 0.01 and abs(t[2]) < 0.01 and abs(t[1] - 1.5) < 0.01, T("objet centre, le bas a y = 0 (pivot au centre de la caisse, 1,5 m au-dessus du bas)"), t)
+    a = g["accessors"][g["meshes"][0]["primitives"][0]["attributes"].get("NORMAL", -1)] if "NORMAL" in g["meshes"][0]["primitives"][0]["attributes"] else None
+    if a:
+        v = g["bufferViews"][a["bufferView"]]; o = bo + v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        L = [math.sqrt(sum(x * x for x in struct.unpack_from("<3f", data, o + 12 * k))) for k in range(a["count"])]
+        rapport(all(abs(x - 1) < 1e-3 for x in L), T("normales de longueur 1 (0,5 dans la scene)"), (min(L), max(L)))
+    else:
+        rapport(False, T("normales exportees"), g["meshes"][0])
+    await pg.close()
+
+
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir()
@@ -254,6 +304,7 @@ async def main():
             await scenario(br, f"http://127.0.0.1:{port}/sans.html", errs, "sans --names", False)
             await scenario(br, f"http://127.0.0.1:{port}/fusion.html", errs, "avec fusion", False)
             await scenario(br, f"http://127.0.0.1:{port}/noms.html", errs, "avec --names", True)
+            await exporter(br, f"http://127.0.0.1:{port}/sans.html", errs)
             await br.close()
     finally:
         proc.kill()

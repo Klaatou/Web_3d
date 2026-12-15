@@ -226,6 +226,7 @@ function* collisionGridSteps(root, cell = 3, tokens = []) {
   root.traverseVisible(o => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
     if (tokens.length) for (let p = o; p; p = p.parent) if (nameHas(p.name, tokens)) return;
+    for (let p = o; p; p = p.parent) if (p.userData && p.userData.ghost) return;   // 1.15.184 : objet rendu fantome : traversable
     const g = o.geometry, cnt = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3);
     const isArr = Array.isArray(o.material), mats = isArr ? o.material : [o.material];
     const skipMat = m => !m || isFoliageName(m.name) || nameHas(m.name, tokens);
@@ -1026,7 +1027,7 @@ function createViewer(container, cfg0, loader) {
       const grp = gltf.scene;
       grp.name = 'tile:' + t.file; grp.userData.wrapper = true;
       fixMaterials(grp, true); fixSharedBounds(grp);
-      TL.root.add(grp); grp.updateMatrixWorld(true); applyDeletedTo(grp);   // 1.15.128 : effaces
+      TL.root.add(grp); grp.updateMatrixWorld(true); applyDeletedTo(grp); applyGhostTo(grp);   // 1.15.128 : effaces
       grp.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
       const adopted = tileAbsorbMoved(t, grp);   // 1.15.113 : copie d'un objet deplace retiree, morceau d'un objet reparti rattache a lui
       t.grp = grp; t.state = 'building';
@@ -4596,12 +4597,39 @@ function createViewer(container, cfg0, loader) {
   // 1.15.112 : prise d'un objet deja choisi (visee de U, ou menu du clic) ; limit : refus au-dela de CARRY_MAX (U seulement : le menu montre la taille avant)
   // 1.15.128 : effacement temporaire, visite seule, comme U : l'objet revient au rechargement / depart
   function isDeletedRef(ref) { return ref && DELETED.has(ref); }
+  // 1.15.184 : Rendre fantome / Rendre solide (visite seule, comme Effacer) : l'objet devient traversable, sans changer d'aspect ; ses copies chargees aussi (tuiles)
+  const GHOST = new Set();
+  function setGhost(node, on) { node.userData.ghost = on; }   // aspect inchange : seule la collision change (grille de collision, userData.ghost)
+  function ghostNodes(ref) {   // noeuds les plus hauts portant cette reference (GLB unique : la region ; tuiles : tuiles chargees et objets deplaces)
+    const found = [], root = TL.on ? TL.root : model; if (!root) return found;
+    root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; if (objRef(o) === ref) { for (let q = o.parent; q; q = q.parent) if (found.includes(q)) return; found.push(o); } });
+    return found;
+  }
+  function applyGhostTo(root) { if (!root || !GHOST.size) return; root.traverse(o => { if (o === root || (o.userData && (o.userData.wrapper || o.userData.ghost))) return; const r = objRef(o); if (r && GHOST.has(r)) { for (let q = o.parent; q && q !== root; q = q.parent) if (q.userData && q.userData.ghost) return; setGhost(o, true); } }); }
+  // grilles de collision apres un changement d'un objet (effacer, restaurer, fantome) : GLB unique : toute la grille ; tuiles : les tuiles qui le contiennent et les objets deplaces
+  // (1.15.184 : avant, Effacer et Restaurer refaisaient en tuiles une grille non tuilee de « model » a la place de celle des tuiles)
+  function regridRef(ref) {
+    if (!TL.on) { if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); dirty = true; return; }
+    for (const t of TL.tiles) { if (!t.grp) continue; let hit = false; t.grp.traverse(o => { if (!hit && objRef(o) === ref) hit = true; }); if (hit) tileRegrid(t); }
+    if (TL.moved && TL.movedRefs.has(ref)) mgridBuild();
+    landKey = ''; dirty = true;
+  }
+  function ghostToggle(n) {
+    const ref = objRef(n); if (!ref) return false;
+    const on = !GHOST.has(ref);
+    if (on) GHOST.add(ref); else GHOST.delete(ref);
+    const ns = ghostNodes(ref); if (!ns.includes(n) && !ns.some(q => { for (let p = n; p; p = p.parent) if (p === q) return true; return false; })) ns.push(n);
+    for (const o of ns) setGhost(o, on);
+    if (CARRY.node) { const h = CARRY.node; h.visible = false; regridRef(ref); h.visible = true; } else regridRef(ref);
+    if (onCarry) onCarry(on ? 'ghost' : 'solid', carryName(n));
+    return true;
+  }
   function applyDeletedTo(root) { if (!root || !DELETED.size) return; root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRef(o); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
-  function deleteNode(node) { const ref = objRef(node); if (!ref) return false; if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); if (onCarry) onCarry('delete', carryName(node)); dirty = true; return true; }
+  function deleteNode(node) { const ref = objRef(node); if (!ref) return false; if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; regridRef(ref); if (onCarry) onCarry('delete', carryName(node)); dirty = true; return true; }
   function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref) { try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
   if (model) model.traverse(o => { if (objRef(o) === ref) o.visible = true; });
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
-  if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); dirty = true; return true; }
+  regridRef(ref); dirty = true; return true; }   // 1.15.184 : tuiles comprises
   function isCreator168() { try { if (typeof window !== 'undefined' && window.__CREATOR) return true; } catch(e){} try { if (typeof C !== 'undefined' && (C.creator || C.Creator)) return true; } catch(e){} try { if (typeof cfg !== 'undefined' && (cfg.Creator || cfg.creator)) return true; } catch(e){} try { if (typeof isCreator === 'function' && isCreator()) return true; } catch(e){} try { if (typeof isCreator === 'boolean' && isCreator) return true; } catch(e){} try { if (typeof isCreatorDev === 'function' && isCreatorDev()) return true; } catch(e){} return false; } /* 1.15.168 : Createur robuste */
   const carryDisplayName = node => { try { return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
   function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit) {
@@ -4761,7 +4789,7 @@ function createViewer(container, cfg0, loader) {
   // etat du menu : ok (Prendre, Conduire), far (S'approcher), held (Poser, Conduire), driving (Descendre), busy, tiles, terrain, taken, none ; size = boîte de l'objet entier
   function carryState(n, terr) {
     if (!n || !model) return null;
-    const s = { state: 'none', size: null, dist: 0, fine: FINE };   // 1.15.129 : Element
+    const s = { state: 'none', size: null, dist: 0, fine: FINE, ghost: GHOST.has(objRef(n)) };   // 1.15.184 : fantome   // 1.15.129 : Element
     nodeBox(n, pickBox);
     if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; }
     if (DELETED.has(objRef(n))) { s.state = 'deleted'; if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; } return s; }   // 1.15.128 : efface
@@ -4802,6 +4830,7 @@ function createViewer(container, cfg0, loader) {
     else if (act === 'tilt') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI / 2); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Basculer 90 X monde, redresse oeuf */
     else if (act === 'roll') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(0,0,1), Math.PI / 2); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Rouler 90 Z monde */
     else if (act === 'straight') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; const _pq = new THREE.Quaternion(); if (_t.parent) _t.parent.getWorldQuaternion(_pq); _t.quaternion.copy(_pq.invert()); _t.updateMatrix(); _t.updateMatrixWorld(true); if (W.grid && typeof buildCollisionGrid === 'function') { try { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } catch(e){} } dirty = true; } } /* 1.15.161 Redresser Y-up monde en 1 clic */
+    else if (act === 'ghost' && (s.state === 'ok' || s.state === 'held' || s.state === 'far')) ghostToggle(n);   // 1.15.184
     else if (act === 'leave') { if (s.state === 'driving') driveStop(); }
     else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
     else if (act === 'delete' && (s.state === 'ok' || s.state === 'held')) { if (deleteNode(n)) s.state = 'deleted'; }   // 1.15.178 : menu Restaurer seulement après succès
@@ -4850,7 +4879,7 @@ function createViewer(container, cfg0, loader) {
         if (!order.length) continue;
         const ncnt = order.length;
         const pos = new Float32Array(ncnt * 3); const nor = new Float32Array(ncnt * 3);
-        for (let j = 0; j < ncnt; j++) { const i = order[j]; pos[j * 3] = posA.getX(i); pos[j * 3 + 1] = posA.getY(i); pos[j * 3 + 2] = posA.getZ(i); if (norA) { nor[j * 3] = norA.getX(i); nor[j * 3 + 1] = norA.getY(i); nor[j * 3 + 2] = norA.getZ(i); } }
+        for (let j = 0; j < ncnt; j++) { const i = order[j]; pos[j * 3] = posA.getX(i); pos[j * 3 + 1] = posA.getY(i); pos[j * 3 + 2] = posA.getZ(i); if (norA) { const nx = norA.getX(i), ny = norA.getY(i), nz = norA.getZ(i), nl = Math.hypot(nx, ny, nz) || 1; nor[j * 3] = nx / nl; nor[j * 3 + 1] = ny / nl; nor[j * 3 + 2] = nz / nl; } }   // 1.15.185 : normales de longueur 1 (glTF ; l'œuf exporte avait 0,5)
         let uv = null; if (uvA) { uv = new Float32Array(ncnt * 2); for (let j = 0; j < ncnt; j++) { const i = order[j]; uv[j * 2] = uvA.getX(i); uv[j * 2 + 1] = uvA.getY(i); } }
         let idx = null; if (idxSrc) { idx = new Uint32Array(count); for (let i = 0; i < count; i++) idx[i] = used.get(idxSrc.getX(start + i)); } else { idx = new Uint32Array(ncnt); for (let i = 0; i < ncnt; i++) idx[i] = i; }
         let col = [1, 1, 1, 1]; let metallic = 0; let roughness = 0.9;
@@ -5000,7 +5029,8 @@ function createViewer(container, cfg0, loader) {
       const box = usedBox(clone);
       if (box.isEmpty()) return null;
       const ctr = box.getCenter(new THREE.Vector3());
-      const data = await writeGLB(clone, ctr.x, box.min.y, ctr.z);
+      const wrap = new THREE.Group(); wrap.add(clone); wrap.updateMatrixWorld(true);   // 1.15.185 : racine neutre : writeGLB annule le repere de sa racine (rootInv, 1.15.133) ; sur le clone lui-meme, l'objet perdait rotation et echelle du monde et sortait decale de moins le centre
+      const data = await writeGLB(wrap, ctr.x, box.min.y, ctr.z);
       let raw = String(building || n.name || '').trim();
       let clean = '';
       for (const ch of raw) { const c = ch.charCodeAt(0); if (c === 92 || c === 47 || c === 58 || c === 42 || c === 63 || c === 34 || c === 60 || c === 62 || c === 124) continue; if (c === 9 || c === 10 || c === 13) { clean += ' '; continue; } clean += ch; }
@@ -5114,7 +5144,7 @@ function createViewer(container, cfg0, loader) {
       try {
         if (TL && TL.on && TL.tiles) {
           const here = TL.tiles.filter(t => { try { return inTile(t, W.pos.x, W.pos.z, TILE_M); } catch (e) { return false; } });
-          if (here.length && here[0].grp) { parent = here[0].grp; tileFile = here[0].file; }
+          if (here.length && here[0].grp) { tileFile = here[0].file; if (!TL.moved.parent) TL.root.add(TL.moved); parent = TL.moved; }   // 1.15.184 : objets deplaces (avant : la tuile : l'objet disparaissait quand elle se dechargeait)
         }
       } catch (e) {}
       if (!parent) { try { parent = model; } catch (e) { parent = null; } }

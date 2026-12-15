@@ -6,6 +6,22 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 15/12/2026: 1.15.185 - Export (single object): world orientation and scale kept, object centred; unit-length normals
+- Report from Klaatou, on `City-Egg.glb` exported with the Export button from another region: the imported egg behaves badly (size, placement, collision). Measured in the file: a single node, `translation [-227.6, -22.08, 240.74]`, no rotation, scale 1, and all 6,654 normals of length 0.5 (`ACCESSOR_VECTOR3_NON_UNIT` errors from the glTF validator).
+- Cause (`src/core.js`): `pickExport` gives the clone the object's world position, rotation and scale, then `writeGLB` cancels its root's frame (`premultiply(rootInv)`, 1.15.133 deduplication) before removing the centre: the object lost its world rotation and scale (an upright object came out lying down) and came out shifted by minus the centre instead of centred. Normals were copied as is.
+- `src/core.js`: `pickExport` passes `writeGLB` a neutral group holding the clone: rotation and scale kept, object centred, bottom at y = 0 (behaviour intended in 1.15.119). `writeGLB` writes unit-length normals (object, tile and full export). Export all and Export tile do not change otherwise (their root is already neutral).
+- `tests/menu_objet.py`: export of a crate turned (0.5 rad) and stretched (2, 1, 1): rotation and scale kept, centred, bottom at y = 0, unit-length normals (failing on 1.15.184).
+- **Export the egg again** from its original region: the current file has already lost its orientation.
+
+### 15/12/2026: 1.15.184 - Make ghost / Make solid button; in tiles, an imported GLB is no longer lost with its tile; Delete and Restore keep the tile grid
+- Request from Klaatou: a "Make ghost" button in the bubble (walk-through doors, same look); imported objects seemed walk-through and must be solid by default; all of this also in tiles.
+- Imported objects: since 1.15.181, importing opens the pad and putting down rebuilds the collision grid; measured here on 1.15.183, the imported object put down is already solid, in a single GLB as in tiles (Klaatou's finding dates from before 1.15.181). Flaw found while checking tiles (`src/core.js`, `importGLBFromFile`): the GLB was added to the tile where the avatar stands; when that tile unloads then reloads, the imported object disappears (measured on 1.15.183: 0 imported mesh after a 600 m round trip).
+- `src/core.js`: a GLB imported in tiles goes into the moved objects group (`TL.moved`, never unloaded, `mgrid` grid): it stays after its tile unloads. Make ghost (`ghostToggle`, `GHOST` set, this visit only like Delete): the object is ignored by the collision grid (`userData.ghost`), without changing its look (Klaatou's request), all loaded copies of the same reference, ghosts re-applied when a tile loads (`applyGhostTo`). `regridRef` rebuilds the affected grids: single GLB, the whole grid; tiles, the tiles holding the object and the moved objects. Same class: Delete and Restore (1.15.128, 1.15.166) rebuilt in tiles a non-tiled grid of the whole scene instead of the tile grid; they go through `regridRef`.
+- `src/template.html`: Make ghost / Make solid button in the bubble (near, carried, far); Delete and Restore messages translated (hard-coded French since 1.15.172), cannot-delete message translated.
+- Texts (fr, en, it, de, es): `page.pick.ghost`, `page.pick.solid`, `page.carry.ghost`, `page.carry.solid`, `page.carry.delete`, `page.carry.restore`, `page.carry.deletefail`.
+- Tests: `tests/menu_objet.py` (ghost: walk-through, same look, Make solid button; solid again); `tests/tuiles_objet.py` (ghost then solid in tiles; imported GLB put down that stops the avatar and stays after its tile unloads, failing on 1.15.183); `tests/prendre_objet.py` (imported GLB put down is solid).
+- Limit: like Delete, the ghost lasts for this visit only and is not shared with other visitors.
+
 ### 15/12/2026: 1.15.183 - pad: roll (15° or 1° in precise mode), the third rotation axis
 - Request from Klaatou: a rotation axis was missing. The pad had yaw (turn, Pivot) and pitch (Tilt, Flip); roll was missing.
 - `src/core.js`: `moveFlip(angle, fwd)` turns around the camera's forward axis when `fwd` is true (roll), around the right axis otherwise (pitch), centre in place; `moveRoll`: 15 degrees or 1 in precise mode.

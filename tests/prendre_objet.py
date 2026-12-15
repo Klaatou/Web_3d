@@ -409,6 +409,10 @@ async def importe(br, url, errs, titre):
     rapport(bas < base - 0.8, T("Page Bas : l'objet importe s'enfonce sous le sol (rien ne le bloque)"), (bas, base))
     await pg.keyboard.press("KeyU")
     rapport(await attendre(pg, "window.__v.carrying === null") and await attendre(pg, "document.getElementById('movePad').hidden"), T("U pose l'objet importe, pave ferme"))
+    # 1.15.184 : l'objet importe pose est solide (on reste dessus)
+    bx = await pg.evaluate("""(() => { const b = { x0: 1e9, x1: -1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; window.__v.scene.traverse(o => { let q = o; while (q && !(q.userData && q.userData.imported)) q = q.parent; if (!q || !o.isMesh) return; o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); b.x0 = Math.min(b.x0, bb.min.x); b.x1 = Math.max(b.x1, bb.max.x); b.y1 = Math.max(b.y1, bb.max.y); b.z0 = Math.min(b.z0, bb.min.z); b.z1 = Math.max(b.z1, bb.max.z); }); return b; })()""")
+    p = await aller(pg, (bx["x0"] + bx["x1"]) / 2, bx["y1"] + 3, (bx["z0"] + bx["z1"]) / 2)
+    rapport(abs(p[1] - bx["y1"]) < 0.15, T("l'objet importe pose est solide (on reste dessus)"), (p[1], bx["y1"]))
     await pg.close()
 
 
