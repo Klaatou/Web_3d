@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 15/12/2026: 1.15.187 - Export tile works again when the tile holds an imported GLB; Export all hidden in tiles
+- Report from Klaatou (Green Valley, tiles): Export tile always says "Export tile failed", modified or not; the Export all button is shown although it cannot work in tiles.
+- Cause (console of Klaatou): `TypeError: Converting circular structure to JSON` in `pickExportTile`, at `tile.grp.clone(true)`. `importGLBFromFile` (`src/core.js`, 1.15.160) sets `userData.importedRoot = grp` on every node of the imported group, **including the group itself**: `grp.userData.importedRoot` is `grp`. `Object3D.copy` copies `userData` through `JSON.stringify`, which fails on that loop. Any clone of a tree that contains an imported object failed (export of a tile, of an object, of the whole region).
+- `src/core.js`: `importedRoot` is now a non-enumerable property (`Object.defineProperty`), invisible to `JSON.stringify`; reading it is unchanged. Clones do not keep it, which an export does not need.
+- `src/template.html`: the Export all button is hidden in tiles (`pickExportFull` already refused with `tiles`).
+- `tests/tuiles_objet.py`: Export tile with an imported GLB in the tile (fails before, passes after).
+
 ### 15/12/2026: 1.15.186 - in tiles, an imported GLB is solid where it is put down; Make ghost / solid acts on it
 - Report from Klaatou (1.15.185, egg exported again then imported into another region, in tiles): the imported object stays walk-through, and Make ghost then Make solid changes nothing.
 - Cause (`src/core.js`, `importGLBFromFile`, line from 1.15.143): after the import, `W.grid` was replaced by a **frozen** collision grid of the whole scene (`buildCollisionGrid(model)`; in tiles, `model` is the tiles root). Tiles, moved objects and ghosts only go through the tile grid: after an import nothing restored it. The imported object, moved with the pad then put down, was only solid where it had been imported, and making an object ghost or solid no longer changed collision. The 1.15.184 test did not move the imported object before putting it down: it missed this.

@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 15/12/2026 : 1.15.187 - Exporter tuile remarche quand la tuile contient un GLB importé ; Exporter tout masqué en tuiles
+- Constat de Klaatou (Green Valley, tuiles) : Exporter tuile répond toujours « Export tuile impossible », modifiée ou non ; le bouton Exporter tout est affiché alors qu'il ne peut pas marcher en tuiles.
+- Cause (console de Klaatou) : `TypeError: Converting circular structure to JSON` dans `pickExportTile`, à `tile.grp.clone(true)`. `importGLBFromFile` (`src/core.js`, 1.15.160) pose `userData.importedRoot = grp` sur chaque nœud du groupe importé, **y compris le groupe lui-même** : `grp.userData.importedRoot` vaut `grp`. `Object3D.copy` copie `userData` par `JSON.stringify`, qui échoue sur cette boucle. Tout clone d'un arbre contenant un objet importé échouait (export de tuile, d'objet, de région complète).
+- `src/core.js` : `importedRoot` devient une propriété non énumérable (`Object.defineProperty`), invisible pour `JSON.stringify` ; la lecture ne change pas. Les clones ne la gardent pas, ce dont un export n'a pas besoin.
+- `src/template.html` : le bouton Exporter tout est masqué en tuiles (`pickExportFull` refusait déjà avec `tiles`).
+- `tests/tuiles_objet.py` : Exporter tuile avec un GLB importé dans la tuile (échoue avant, passe après).
+
 ### 15/12/2026 : 1.15.186 - en tuiles, un GLB importé est solide là où on le pose ; Rendre fantôme / solide agit sur lui
 - Constat de Klaatou (1.15.185, œuf réexporté puis importé dans une autre région, en tuiles) : l'objet importé reste traversable, et Rendre fantôme puis Rendre solide ne change rien.
 - Cause (`src/core.js`, `importGLBFromFile`, ligne de 1.15.143) : après l'import, `W.grid` était remplacée par une grille de collision **figée** de toute la scène (`buildCollisionGrid(model)` ; en tuiles, `model` est la racine des tuiles). Les tuiles, les objets déplacés et les fantômes ne passent que par la grille des tuiles : après un import, plus rien ne la remettait en place. L'objet importé, déplacé avec le pavé puis posé, n'était solide qu'à l'endroit de l'import, et un objet rendu fantôme ou solide ne changeait plus la collision. Le test de 1.15.184 ne déplaçait pas l'objet importé avant de le poser : il ne l'a pas vu.

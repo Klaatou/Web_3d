@@ -299,6 +299,10 @@ async def avec_refs(br, site, errs):
         await aller(pg, 900, 400); await aller(pg, 300, -100)   # sa tuile se decharge puis se recharge
         n = await pg.evaluate("(() => { let n = 0; window.__viewer.scene.traverse(o => { if (o.isMesh) { let q = o; while (q && !(q.userData && q.userData.imported)) q = q.parent; if (q) n++; } }); return n; })()")
         rapport(n == 1, "tuiles : le GLB importe reste apres le dechargement et le rechargement de sa tuile (avant : perdu avec elle)", n)
+        # 2d. 1.15.187 : Exporter tuile avec un GLB importe dans la tuile (avant : clone(true) sur userData.importedRoot circulaire, « Export tuile impossible »)
+        await aller(pg, bx["x0"] - 3, zc)
+        r = await pg.evaluate("""async () => { try { const r = await window.__viewer.pickExportTile(); return r ? { error: r.error || null, n: r.data ? r.data.byteLength : 0 } : null; } catch (e) { return { thrown: String(e) }; } }""")
+        rapport(bool(r and not r.get("error") and not r.get("thrown") and r.get("n", 0) > 100), "tuiles : Exporter tuile avec un GLB importe dans la tuile (avant : clone circulaire, « Export tuile impossible »)", r)
         # 3. tuile de la caisse dechargee puis rechargee
         await aller(pg, 560, 150)
         st = await pg.evaluate("window.__viewer.tilesState()")

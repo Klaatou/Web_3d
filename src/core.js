@@ -5135,7 +5135,7 @@ function createViewer(container, cfg0, loader) {
       const baseName = String(file.name || 'import').replace(/\.(glb|gltf)$/i, '').replace(/[^A-Za-z0-9_\- ]/g, '_');
       grp.name = 'import_' + baseName + '_' + _importSeq;
       grp.userData.imported = true;
-      grp.traverse(function(o) { o.userData.importedRoot = grp; }); // 1.15.160 : chaque sous-element connait son groupe, meme detache par fusion
+      grp.traverse(function(o) { Object.defineProperty(o.userData, 'importedRoot', { value: grp, writable: true, configurable: true, enumerable: false }); }); /* 1.15.187 : non enumerable, sinon clone(true) (JSON.stringify de userData) echoue sur la boucle grp.userData.importedRoot === grp */ // 1.15.160 : chaque sous-element connait son groupe, meme detache par fusion
       grp.userData.importName = baseName;
       grp.userData.ref = 'import:' + grp.name; // 1.15.141 : ref propre pour objRef / DELETED / movedRefs
       grp.visible = true;

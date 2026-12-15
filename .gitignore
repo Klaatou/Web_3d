@@ -48,6 +48,8 @@ dist/convoar/convoar_inv.*
 
 Patch-*.py
 patch-*.py
+Patch-*.zip
+patch-*.zip
 bak/
 diag_fusion.py
 

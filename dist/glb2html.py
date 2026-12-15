@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.186 (15/12/2026)"
-SHELL_VERSION = "1.15.186 (15/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.187 (15/12/2026)"
+SHELL_VERSION = "1.15.187 (15/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.185 (15/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -7339,7 +7339,7 @@ function createViewer(container, cfg0, loader) {
       const baseName = String(file.name || 'import').replace(/\.(glb|gltf)$/i, '').replace(/[^A-Za-z0-9_\- ]/g, '_');
       grp.name = 'import_' + baseName + '_' + _importSeq;
       grp.userData.imported = true;
-      grp.traverse(function(o) { o.userData.importedRoot = grp; }); // 1.15.160 : chaque sous-element connait son groupe, meme detache par fusion
+      grp.traverse(function(o) { Object.defineProperty(o.userData, 'importedRoot', { value: grp, writable: true, configurable: true, enumerable: false }); }); /* 1.15.187 : non enumerable, sinon clone(true) (JSON.stringify de userData) echoue sur la boucle grp.userData.importedRoot === grp */ // 1.15.160 : chaque sous-element connait son groupe, meme detache par fusion
       grp.userData.importName = baseName;
       grp.userData.ref = 'import:' + grp.name; // 1.15.141 : ref propre pour objRef / DELETED / movedRefs
       grp.visible = true;
@@ -9637,7 +9637,7 @@ if (C.walk) {
   viewer.onCones = on2 => toast(on2 ? tr('page.cones.on') : tr('page.cones.off'));
   viewer.onLanding = () => toast(tr('page.landing.chosen'));
   viewer.onCarry = (st, name) => { const n = name || '?'; toast({ take: tr(flyOk() ? 'page.carry.take' : 'page.carry.take.nofly', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), taken: tr('page.carry.taken'), big: tr('page.carry.big'), norefs: tr('page.carry.norefs'), mount: tr(flyOk() ? 'page.drive.mount' : 'page.drive.mount.nofly', n), unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip'), delete: tr('page.carry.delete', n), restore: tr('page.carry.restore', n), ghost: tr('page.carry.ghost', n), solid: tr('page.carry.solid', n) }[st] || ''); };
-  viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = !on2; { const efb2 = document.getElementById('exportFullBtn'); if (efb2) { try { efb2.hidden = !(on2 && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); { const ifb2 = document.getElementById('importGLBBtn'); if (ifb2) { try { ifb2.hidden = !(on2 && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { ifb2.hidden = true; } } } /* 1.15.139 : bouton import createur seul, tuiles + mono */ { const etb2 = document.getElementById('exportTileBtn'); if (etb2) { try { const _st = (viewer && viewer.tileStatus) ? viewer.tileStatus() : null; const _isTile = !!(_st && _st.current && _st.current.file); etb2.hidden = !(on2 && _isTile && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { etb2.hidden = true; } } } /* 1.15.132 : bouton tuile createur seul, tuiles seulement */ } catch (e) { efb2.hidden = true; } } } wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
+  viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = !on2; { const efb2 = document.getElementById('exportFullBtn'); if (efb2) { try { efb2.hidden = !(on2 && !(viewer.tileStatus && viewer.tileStatus()) && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); { const ifb2 = document.getElementById('importGLBBtn'); if (ifb2) { try { ifb2.hidden = !(on2 && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { ifb2.hidden = true; } } } /* 1.15.139 : bouton import createur seul, tuiles + mono */ { const etb2 = document.getElementById('exportTileBtn'); if (etb2) { try { const _st = (viewer && viewer.tileStatus) ? viewer.tileStatus() : null; const _isTile = !!(_st && _st.current && _st.current.file); etb2.hidden = !(on2 && _isTile && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { etb2.hidden = true; } } } /* 1.15.132 : bouton tuile createur seul, tuiles seulement */ } catch (e) { efb2.hidden = true; } } } wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
   // v46 : commandes à l'écran. Ligne d'état (mode, allure, vue, position) toujours visible ; pavé de flèches 3 x 3 (promenade : avancer, reculer,
   // tourner, courir, et en vol monter, descendre ; vue globale : déplacer, tourner, rapprocher, éloigner, recentrer au centre), escamotable
   // (K, bouton « Flèches (K) », Réglages) ; appui maintenu = touche tenue. Mode tactile (écran tactile détecté, ou réglage) : colonne de boutons,
