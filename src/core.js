@@ -602,6 +602,8 @@ function createViewer(container, cfg0, loader) {
   const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0, precise: false, free: false, fx: 0, fy: 0, fz: 0, cyOff: 0 };   // 1.15.182 : cyOff = hauteur du centre au-dessus du pivot (orbite de la camera libre)   // 1.15.181 : free = deplacement libre (U) : centre (fx, fz) et hauteur du pivot (fy) dans le monde
   const DELETED = new Set();
   const DELETED_NODES = new Map();   // 1.15.177 : noeuds masqués repiquables à leur ancienne position
+  const MONO = { orig: null, edited: false, cb: null };   /* 1.15.189 : edited = le createur a modifie la region (deplace, efface, fantome, importe) */
+  function markEdited() { if (!MONO.edited) { MONO.edited = true; } try { if (MONO.cb) MONO.cb(); } catch (e) { /* bouton seulement */ } }   // 1.15.189 : GLB d'origine de la page (octets) et etat des noeuds au chargement, createur seul, pour l'export complet
   const IMPORTED = new Set(); // 1.15.139 : refs des objets importes par GLB, visite seule
   const SAVED_TILE_MODS = new Map();   // 1.15.132 : tuile -> snapshot {deleted,moved} au moment de son export, pour dire si elle est encore modifiee   // 1.15.128 : effacement temporaire, visite seule, comme U   // 1.15.126 : precis
   // 1.15.19 : conduite (touche J) : l'objet pris est « monte », l'avatar est a son centre (voir driveToggle)
@@ -720,6 +722,7 @@ function createViewer(container, cfg0, loader) {
 
   function setModel(root) {
     if (walking) walkStop();
+    MONO.orig = null; MONO.edited = false;
     landY = null; landKey = ''; CARRY.node = null; DELETED.clear();   // 1.15.128 : visite seule DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
     if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); }
     model = root; root.userData.wrapper = true;
@@ -767,6 +770,16 @@ function createViewer(container, cfg0, loader) {
   async function loadBuffer(buf) {
     const gltf = await loader.parseAsync(buf, '');
     setModel(gltf.scene);
+    try {   // 1.15.189 : le createur garde le GLB d'origine et l'etat (position, rotation, echelle) de chaque noeud, pour que l'export complet corrige le fichier au lieu de le reconstruire
+      const cr = (cfg && cfg.Creator) || (typeof window !== 'undefined' && window.__CREATOR__) || !!localStorage.getItem('glb2html_visits_' + String((cfg && cfg.room) || ''));
+      const A = gltf.parser && gltf.parser.associations;
+      if (cr && A && !TL.on) {
+        const snap = new Map();
+        gltf.scene.traverse(o => { const a = A.get(o); if (o === gltf.scene || !a || a.nodes === undefined) return; snap.set(o, { i: a.nodes, t: [o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w, o.scale.x, o.scale.y, o.scale.z] }); });
+        MONO.orig = { buf: buf, snap: snap };
+      }
+    } catch (e) { MONO.orig = null; }
+    try { ghostFromFile(model); } catch (e) {}   // 1.15.189 : fantomes ecrits dans le fichier
     return gltf;
   }
 
@@ -1027,7 +1040,7 @@ function createViewer(container, cfg0, loader) {
       const grp = gltf.scene;
       grp.name = 'tile:' + t.file; grp.userData.wrapper = true;
       fixMaterials(grp, true); fixSharedBounds(grp);
-      TL.root.add(grp); grp.updateMatrixWorld(true); applyDeletedTo(grp); applyGhostTo(grp);   // 1.15.128 : effaces
+      TL.root.add(grp); grp.updateMatrixWorld(true); applyDeletedTo(grp); ghostFromFile(grp); applyGhostTo(grp);   // 1.15.128 : effaces
       grp.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
       const adopted = tileAbsorbMoved(t, grp);   // 1.15.113 : copie d'un objet deplace retiree, morceau d'un objet reparti rattache a lui
       t.grp = grp; t.state = 'building';
@@ -4605,6 +4618,8 @@ function createViewer(container, cfg0, loader) {
     root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; if (objRef(o) === ref) { for (let q = o.parent; q; q = q.parent) if (found.includes(q)) return; found.push(o); } });
     return found;
   }
+  // 1.15.189 : un noeud ecrit avec extras.ghost (export) se recharge fantome : sa reference rejoint GHOST, Rendre solide le retrouve
+  function ghostFromFile(root) { if (!root) return; root.traverse(o => { if (o === root || !o.userData || o.userData.wrapper || o.userData.ghost !== true) return; let r = ''; try { r = objRef(o); } catch (e) { r = ''; } if (r) GHOST.add(r); }); }
   function applyGhostTo(root) { if (!root || !GHOST.size) return; root.traverse(o => { if (o === root || (o.userData && (o.userData.wrapper || o.userData.ghost))) return; const r = objRef(o); if (r && GHOST.has(r)) { for (let q = o.parent; q && q !== root; q = q.parent) if (q.userData && q.userData.ghost) return; setGhost(o, true); } }); }
   // grilles de collision apres un changement d'un objet (effacer, restaurer, fantome) : GLB unique : toute la grille ; tuiles : les tuiles qui le contiennent et les objets deplaces
   // (1.15.184 : avant, Effacer et Restaurer refaisaient en tuiles une grille non tuilee de « model » a la place de celle des tuiles)
@@ -4616,6 +4631,7 @@ function createViewer(container, cfg0, loader) {
   }
   function ghostToggle(n) {
     const ref = objRef(n); if (!ref) return false;
+    markEdited();
     const on = !GHOST.has(ref);
     if (on) GHOST.add(ref); else GHOST.delete(ref);
     const ns = ghostNodes(ref); if (!ns.includes(n) && !ns.some(q => { for (let p = n; p; p = p.parent) if (p === q) return true; return false; })) ns.push(n);
@@ -4625,8 +4641,8 @@ function createViewer(container, cfg0, loader) {
     return true;
   }
   function applyDeletedTo(root) { if (!root || !DELETED.size) return; root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRef(o); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
-  function deleteNode(node) { const ref = objRef(node); if (!ref) return false; if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; regridRef(ref); if (onCarry) onCarry('delete', carryName(node)); dirty = true; return true; }
-  function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref) { try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
+  function deleteNode(node) { const ref = objRef(node); if (!ref) return false; markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; regridRef(ref); if (onCarry) onCarry('delete', carryName(node)); dirty = true; return true; }
+  function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref) { try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; markEdited(); DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
   if (model) model.traverse(o => { if (objRef(o) === ref) o.visible = true; });
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
   regridRef(ref); dirty = true; return true; }   // 1.15.184 : tuiles comprises
@@ -4666,7 +4682,7 @@ function createViewer(container, cfg0, loader) {
   }
   function carryDrop(stopping, noSend) {
     const n = CARRY.node; if (!n) return;
-    CARRY.node = null;
+    CARRY.node = null; markEdited();
     if (OBJ_MINE && !noSend && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdrop', ref: OBJ_MINE }));
     OBJ_MINE = '';
     if (TL.on) mgridBuild();   // 1.15.113 : objets deplaces, meme a l'arret de la promenade (la grille sert a la suivante)
@@ -5189,7 +5205,7 @@ function createViewer(container, cfg0, loader) {
       try {
         let ref = null; try { ref = objRef(grp); } catch (e) { ref = null; }
         if (!ref) ref = 'imported:' + grp.name;
-        IMPORTED.add(ref);
+        IMPORTED.add(ref); markEdited();
         grp.userData.importRef = ref;
         if (TL && TL.movedRefs && tileFile && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
           grp.userData.movedTiles = new Set([tileFile]);
@@ -5252,6 +5268,32 @@ function createViewer(container, cfg0, loader) {
     J.buffers[0].byteLength = nb.length; delete J.buffers[0].uri;
     return nb;
   }
+  // ajoute un objet importe (groupe g, reference ref) a J / B sous un noeud englobant : transformation locale, extras.ref et extras.box ; rend le nouveau binaire (null : rien a ajouter)
+  async function glbAddImported(J, B, g, ref) {
+    const part = await writeGLB(g, 0, 0, 0);
+    if (!part) return null;
+    const sp2 = glbSplit(part);
+    g.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(g);
+    const w = { name: g.name || ref, translation: [g.position.x, g.position.y, g.position.z], rotation: [g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w], scale: [g.scale.x, g.scale.y, g.scale.z], extras: { ref: ref } };
+    if (g.userData && g.userData.ghost) w.extras.ghost = true;
+    if (!bb.isEmpty()) w.extras.box = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z];
+    return glbMerge(J, B, sp2.json, sp2.bin, w);
+  }
+  // fin d'export : noeuds sortis de la scene retires du tableau (indices refaits), tableaux vides retires
+  function glbFinish(J, deleted) {
+    if (deleted && !J.skins && !J.animations) {
+      // les noeuds retires de la scene sont retires du tableau (indices des enfants et de la scene refaits) ; les maillages orphelins restent dans le binaire
+      const seen = new Set(); const stack = J.scenes.reduce((a, q) => a.concat(q.nodes || []), []);
+      while (stack.length) { const i = stack.pop(); if (seen.has(i)) continue; seen.add(i); for (const c of J.nodes[i].children || []) stack.push(c); }
+      const remap = new Map(); const nn = [];
+      J.nodes.forEach((n, i) => { if (seen.has(i)) { remap.set(i, nn.length); nn.push(n); } });
+      for (const n of nn) if (n.children) n.children = n.children.map(c => remap.get(c));
+      for (const q of J.scenes) if (q.nodes) q.nodes = q.nodes.map(c => remap.get(c));
+      J.nodes = nn;
+    }
+    for (const k of ['bufferViews', 'accessors', 'images', 'textures', 'samplers', 'materials', 'meshes']) if (J[k] && !J[k].length) delete J[k];
+  }
   async function tilePatchedGLB(buf, file) {
     const sp = glbSplit(buf); const J = sp.json; let B = sp.bin;
     if (!J.nodes) J.nodes = [];
@@ -5260,7 +5302,7 @@ function createViewer(container, cfg0, loader) {
     const refOf = n => (n && n.extras && typeof n.extras.ref === 'string') ? n.extras.ref : '';
     const parentOf = new Map();
     J.nodes.forEach((n, i) => { for (const c of n.children || []) parentOf.set(c, i); });
-    const stat = { deleted: 0, moved: 0, imported: 0 };
+    const stat = { deleted: 0, moved: 0, imported: 0, ghost: 0 };
     J.nodes.forEach((n, i) => {
       const r = refOf(n);
       if (!r || !DELETED.has(r)) return;
@@ -5274,16 +5316,8 @@ function createViewer(container, cfg0, loader) {
       if (!prim || !prim.userData || !prim.userData.movedTiles || !prim.userData.movedTiles.has(file)) continue;
       if (DELETED.has(ref)) continue;
       if (IMPORTED.has(ref)) {
-        const g = prim;
-        const part = await writeGLB(g, 0, 0, 0);
-        if (!part) continue;
-        const sp2 = glbSplit(part);
-        g.updateMatrixWorld(true);
-        const bb = new THREE.Box3().setFromObject(g);
-        const w = { name: g.name || ref, translation: [g.position.x, g.position.y, g.position.z], rotation: [g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w], scale: [g.scale.x, g.scale.y, g.scale.z], extras: { ref: ref } };
-        if (!bb.isEmpty()) w.extras.box = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z];
-        B = glbMerge(J, B, sp2.json, sp2.bin, w);
-        stat.imported++;
+        const nb = await glbAddImported(J, B, prim, ref);
+        if (nb) { B = nb; stat.imported++; }
         continue;
       }
       for (const i of sc.nodes) {
@@ -5296,18 +5330,20 @@ function createViewer(container, cfg0, loader) {
         stat.moved++;
       }
     }
-    if (stat.deleted && !J.skins && !J.animations) {
-      // les noeuds retires de la scene sont retires du tableau (indices des enfants et de la scene refaits) ; les maillages orphelins restent dans le binaire
-      const seen = new Set(); const stack = J.scenes.reduce((a, q) => a.concat(q.nodes || []), []);
-      while (stack.length) { const i = stack.pop(); if (seen.has(i)) continue; seen.add(i); for (const c of J.nodes[i].children || []) stack.push(c); }
-      const remap = new Map(); const nn = [];
-      J.nodes.forEach((n, i) => { if (seen.has(i)) { remap.set(i, nn.length); nn.push(n); } });
-      for (const n of nn) if (n.children) n.children = n.children.map(c => remap.get(c));
-      for (const q of J.scenes) if (q.nodes) q.nodes = q.nodes.map(c => remap.get(c));
-      J.nodes = nn;
+    {   // 1.15.189 : fantomes : extras.ghost ecrit ou retire selon l'etat vivant du noeud de meme reference (tuile chargee, objets deplaces)
+      const live = new Map();
+      const tl = TL.tiles.find(t => t.file === file);
+      if (tl && tl.grp) tl.grp.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') live.set(r, !!o.userData.ghost); });
+      if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const q = entry[1]; if (q && q.userData && q.userData.movedTiles && q.userData.movedTiles.has(file) && !IMPORTED.has(entry[0])) live.set(entry[0], !!q.userData.ghost); }
+      for (const n of J.nodes) {
+        const r = refOf(n);
+        if (!r || !live.has(r)) continue;
+        if (live.get(r)) { n.extras.ghost = true; stat.ghost++; }
+        else if (n.extras.ghost) { delete n.extras.ghost; }
+      }
     }
-    for (const k of ['bufferViews', 'accessors', 'images', 'textures', 'samplers', 'materials', 'meshes']) if (J[k] && !J[k].length) delete J[k];
-    console.log('[exportTile] ' + file + ' : ' + stat.deleted + ' efface(s) retire(s), ' + stat.moved + ' deplace(s) remis, ' + stat.imported + ' importe(s) ajoute(s)');
+    glbFinish(J, stat.deleted);
+    console.log('[exportTile] ' + file + ' : ' + stat.deleted + ' efface(s) retire(s), ' + stat.moved + ' deplace(s) remis, ' + stat.imported + ' importe(s) ajoute(s), ' + stat.ghost + ' fantome(s)');
     return glbJoin(J, B);
   }
   async function pickExportTile() {
@@ -5334,28 +5370,58 @@ function createViewer(container, cfg0, loader) {
       return { name: name, data: data, file: file, base: base, others: st2 ? st2.others : [] };
     } finally { _exportTileBusy = false; }
   }
+  // 1.15.189 : export complet d'un GLB unique = le GLB d'origine corrige (comme l'export de tuile) : noeuds effaces retires, transformations des noeuds deplaces,
+  // fantomes (extras.ghost), objets importes ajoutes ; le reste (hierarchie, noms, extras, images) reste tel quel
+  async function monoPatchedGLB() {
+    const O = MONO.orig;
+    const sp = glbSplit(O.buf); const J = sp.json; let B = sp.bin;
+    if (!J.nodes) J.nodes = [];
+    if (!J.scenes || !J.scenes.length) J.scenes = [{ nodes: J.nodes.map((n, i) => i) }];
+    const sc = J.scenes[J.scene || 0];
+    const parentOf = new Map();
+    J.nodes.forEach((n, i) => { for (const c of J.nodes[i].children || []) parentOf.set(c, i); });
+    const stat = { deleted: 0, moved: 0, imported: 0, ghost: 0 };
+    const near = o => { for (let q = o; q; q = q.parent) { const e = O.snap.get(q); if (e) return e; } return null; };
+    const gone = new Set();
+    for (const ref of DELETED) {
+      if (IMPORTED.has(ref)) continue;
+      let o = DELETED_NODES.get(ref); const e = o ? near(o) : null;
+      if (!e) continue;
+      const i = e.i; if (gone.has(i)) continue; gone.add(i);
+      const p = parentOf.get(i); const list = p === undefined ? sc.nodes : J.nodes[p].children; const k = list.indexOf(i);
+      if (k >= 0) { list.splice(k, 1); stat.deleted++; }
+    }
+    for (const entry of O.snap.entries()) {
+      const o = entry[0], e = entry[1], n = J.nodes[e.i];
+      if (!n || gone.has(e.i)) continue;
+      const t = [o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w, o.scale.x, o.scale.y, o.scale.z];
+      if (t.some((v, k) => Math.abs(v - e.t[k]) > 1e-6)) {
+        delete n.matrix; n.translation = t.slice(0, 3); n.rotation = t.slice(3, 7); n.scale = t.slice(7, 10); stat.moved++;
+      }
+      const g = !!(o.userData && o.userData.ghost === true);
+      if (g) { if (!n.extras) n.extras = {}; n.extras.ghost = true; stat.ghost++; }
+      else if (n.extras && n.extras.ghost) { delete n.extras.ghost; }
+    }
+    for (const g of model.children) {
+      const ref = g.userData && g.userData.importRef;
+      if (!ref || !IMPORTED.has(ref) || DELETED.has(ref)) continue;
+      const nb = await glbAddImported(J, B, g, ref);
+      if (nb) { B = nb; stat.imported++; }
+    }
+    glbFinish(J, stat.deleted);
+    console.log('[exportFull] ' + stat.deleted + ' efface(s) retire(s), ' + stat.moved + ' deplace(s) remis, ' + stat.imported + ' importe(s) ajoute(s), ' + stat.ghost + ' fantome(s)');
+    return glbJoin(J, B);
+  }
   async function pickExportFull() {
     if (!walking || zoneEditor || !model) return null;
-    { const _isCr = (() => { try { if (cfg && cfg.Creator) return true; if (typeof window !== 'undefined' && window.__CREATOR__) return true; const _k = 'glb2html_visits_' + String((cfg && cfg.room) || ''); return !!localStorage.getItem(_k); } catch (e) { return false; } })(); if (!_isCr) return null; }   // 1.15.131 : Creator=True ou clef salon
+    { const _isCr = (() => { try { if (cfg && cfg.Creator) return true; if (typeof window !== 'undefined' && window.__CREATOR__) return true; const _k = 'glb2html_visits_' + String((cfg && cfg.room) || ''); return !!localStorage.getItem(_k); } catch (e) { return false; } })(); if (!_isCr) return null; }   // 1.15.131 : Creator=True
     if (TL.on) return { error: 'tiles' };
+    if (!MONO.orig) return { error: 'noorig' };
     if (CARRY.node) carryDrop(false);
     const undone = MERGE.on;
     if (undone) mergeUndo();
     try {
-      const clone = model.clone(true);
-      clone.position.set(0, 0, 0); clone.quaternion.identity(); clone.scale.set(1, 1, 1); clone.updateMatrix(); clone.updateMatrixWorld(true);
-      const prune = (orig, cl) => {
-        for (let i = orig.children.length - 1; i >= 0; i--) {
-          const oc = orig.children[i]; const cc = cl.children[i]; if (!cc) continue;
-          const r = objRef(oc);
-          if ((r && DELETED.has(r)) || !oc.visible) { cl.remove(cc); continue; }
-          prune(oc, cc);
-        }
-      };
-      prune(model, clone);
-      clone.updateMatrixWorld(true);
-      const data = await writeGLB(clone, 0, 0, 0);
-      if (!data) return null;
+      const data = await monoPatchedGLB();
       let raw = String((cfg && cfg.room) || 'region').trim();
       let clean = '';
       for (const ch of raw) { const c = ch.charCodeAt(0); if (c === 92 || c === 47 || c === 58 || c === 42 || c === 63 || c === 34 || c === 60 || c === 62 || c === 124) continue; if (c === 9 || c === 10 || c === 13) { clean += ' '; continue; } clean += ch; }
@@ -5620,7 +5686,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, set onWalk(f) { onWalk = f; }, set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },

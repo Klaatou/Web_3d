@@ -62,7 +62,7 @@ def ecrire_glb(path, objets):
         accs.append({"bufferView": len(views) - 2, "componentType": 5126, "count": len(v), "type": "VEC3", "min": mn, "max": mx})
         accs.append({"bufferView": len(views) - 1, "componentType": 5123, "count": len(idx), "type": "SCALAR"})
         meshes.append({"primitives": [{"attributes": {"POSITION": len(accs) - 2}, "indices": len(accs) - 1}]})
-        nodes.append({"mesh": len(meshes) - 1, "name": nom, "translation": list(tr), **({"extras": {"terrain": True}} if nom.startswith("Terrain ") else {})})
+        nodes.append({"mesh": len(meshes) - 1, "name": nom, "translation": list(tr), **({"extras": {"terrain": True}} if nom.startswith("Terrain ") else {"extras": {"ghost": True}} if nom.endswith("_fantome") else {})})
     g = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accs,
          "meshes": meshes, "nodes": nodes, "scenes": [{"nodes": list(range(len(nodes)))}], "scene": 0}
     js = json.dumps(g).encode(); js += b" " * (-len(js) % 4)
@@ -94,8 +94,10 @@ def serveur(dossier):
     sys.exit("[ECHEC] serveur http")
 
 
-async def ouvrir(br, url, errs):
+async def ouvrir(br, url, errs, createur=False):
     pg = await br.new_page(locale="fr-FR", viewport={"width": 900, "height": 600})
+    if createur:
+        await pg.add_init_script("window.__CREATOR__ = true")
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("console", lambda m: errs.append("console.error " + m.text) if m.type == "error" and "Failed to load resource" not in m.text and "Permissions policy" not in m.text and "404" not in m.text else None)
     await pg.goto(url)
@@ -285,6 +287,80 @@ async def exporter(br, url, errs):
     await pg.close()
 
 
+async def export_complet(br, url, errs, site):
+    """1.15.189 : Exporter tout (GLB unique) = le GLB d'origine corrige : objet deplace, efface, fantome, importe ; hierarchie, noms et reste du fichier inchanges ; fichier valide"""
+    import base64
+    pg = await ouvrir(br, url, errs, True)
+    T = lambda s: f"[export complet] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    C = await pos(pg, "caisse"); base = C[1] - 1.5
+    BTN = "(() => { const b = document.getElementById('exportFullBtn'); return { hidden: b.hidden, txt: b.textContent, dis: b.disabled }; })()"
+    b0 = await pg.evaluate(BTN)
+    rapport(b0["hidden"] and b0["txt"] == "Exporter région", T("bouton Exporter région caché tant que rien n'est modifié, libellé sans « modifié »"), b0)
+    await aller(pg, C[0], base, C[2] + 5)
+    await cliquer(pg, C)
+    await bouton(pg, "ghost")
+    b1 = await pg.evaluate(BTN)
+    rapport(not b1["hidden"], T("bouton Exporter région visible après une modification"), b1)
+    await aller(pg, C[0], base, C[2] + 5)
+    await cliquer(pg, C)
+    await bouton(pg, "take")
+    await pg.evaluate("window.__v.moveBy(0, 0, 6)")
+    await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(500)
+    c2 = await pos(pg, "caisse")
+    rapport(abs(c2[2] - C[2] - 6) < 0.3, T("caisse deplacee de 6 m"), (C, c2))
+    M = await pos(pg, "mur")
+    await aller(pg, M[0], base, M[2] + 5)
+    await cliquer(pg, M)
+    await bouton(pg, "delete")
+    r = await pg.evaluate("""async () => { window.__CREATOR__ = true; const b = await (await fetch('oeuf.glb')).arrayBuffer(); return await window.__v.importGLBFromFile(new File([b], 'oeuf.glb')); }""")
+    rapport(bool(r and r.get("ok")), T("import d'un GLB"), r)
+    await pg.evaluate("(() => { window.__occ = []; const b = document.getElementById('exportFullBtn'); new MutationObserver(() => window.__occ.push({ t: b.textContent, d: b.disabled })).observe(b, { childList: true, characterData: true, subtree: true, attributes: true }); b.onclick && b.click(); })()")
+    await pg.wait_for_timeout(4000)
+    occ = await pg.evaluate("window.__occ")
+    rapport(any(o["d"] and "cours" in o["t"] for o in occ) and not (await pg.evaluate(BTN))["dis"], T("bouton : « Export en cours... » et désactivé pendant l'export, rétabli après"), occ)
+    raw = await pg.evaluate("(async () => { const r = await window.__v.pickExportFull(); if (!r || !r.data) return r; const u = new Uint8Array(r.data); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return { b64: btoa(s), name: r.name }; })()")
+    rapport(bool(raw and raw.get("b64")), T("export complet : un GLB"), {k: v for k, v in (raw or {}).items() if k != "b64"})
+    if not (raw and raw.get("b64")):
+        await pg.close(); return
+    sortie = base64.b64decode(raw["b64"])
+    def lire(octets):
+        jl = struct.unpack("<I", octets[12:16])[0]
+        return json.loads(octets[20:20 + jl])
+    jo = lire((tmp / "region.glb").read_bytes()); je = lire(sortie)
+    no = {n["name"]: n for n in jo["nodes"]}; ne = {n["name"]: n for n in je["nodes"] if "name" in n}
+    rapport("mur" not in ne and "caisse" in ne and "Terrain 0,0" in ne, T("l'objet efface n'est plus dans le fichier, les autres sont la"), sorted(ne))
+    rapport(abs(ne["caisse"]["translation"][2] - no["caisse"]["translation"][2] - 6) < 0.3 and abs(ne["caisse"]["translation"][0] - no["caisse"]["translation"][0]) < 0.05, T("la caisse deplacee a sa nouvelle transformation dans son noeud d'origine"), (no["caisse"]["translation"], ne["caisse"]["translation"]))
+    rapport(ne["caisse"].get("extras", {}).get("ghost") is True and "ghost" not in ne["Terrain 0,0"].get("extras", {}), T("la caisse rendue fantome porte extras.ghost, le terrain non"), (ne["caisse"].get("extras"), ne["Terrain 0,0"].get("extras")))
+    imp = [n for n in je["nodes"] if n.get("extras", {}).get("ref", "").startswith("import")]
+    rapport(len(imp) == 1 and imp[0].get("children"), T("l'objet importe est ajoute sous un noeud englobant avec sa reference"), imp)
+    gv = os.environ.get("GLTF_VALIDATOR")
+    if gv:
+        f = tmp / "export_complet.glb"; f.write_bytes(sortie)
+        res = subprocess.run(["node", str(pathlib.Path(gv) / "validate.js"), str(f)], capture_output=True, text=True, cwd=gv)
+        rapport('"errors":0' in res.stdout, T("valide selon gltf-validator"), res.stdout + res.stderr)
+    # le fantome se recharge : une page chargee avec ce fichier laisse traverser la caisse
+    (site / "reload.glb").write_bytes(sortie)
+    await pg.close()
+
+
+async def rechargement_fantome(br, url, errs):
+    """1.15.189 : un GLB dont un noeud porte extras.ghost se recharge en fantome : la bulle propose Rendre solide, l'avatar le traverse"""
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[fantome recharge] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    C = await pos(pg, "boite_fantome"); base = C[1] - 1.5
+    await aller(pg, C[0], base, C[2] + 5)
+    b = await cliquer(pg, C)
+    rapport(b["vis"] and "Rendre solide" in b["txt"], T("la bulle de l'objet fantome du fichier propose Rendre solide"), b)
+    await bouton(pg, "ghost")
+    b = await cliquer(pg, C)
+    rapport("Rendre fant" in b["txt"], T("Rendre solide : l'objet redevient solide"), b)
+    await pg.close()
+
+
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir()
@@ -295,6 +371,12 @@ async def main():
         if r.returncode:
             sys.exit(f"[ECHEC] generation {nom}\n{r.stdout}{r.stderr}")
         out.write_text(out.read_text(encoding="utf-8").replace("const viewer = createViewer(", "const viewer = window.__v = createViewer(", 1), encoding="utf-8")
+    ecrire_glb(tmp / "fant.glb", [("Terrain 0,0", (0, 0, 0), [(-30, 0, -30), (30, 0, -30), (30, 0, 30), (-30, 0, 30)], [0, 2, 1, 0, 3, 2]), ("boite_fantome", (4, 1.5, 0), *boite(0.5, 1.5, 0.5))])
+    r = subprocess.run([sys.executable, str(DIST / "glb2html.py"), str(tmp / "fant.glb"), "-o", str(site / "fant.html"), "--no-sea", *vend], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        sys.exit(f"[ECHEC] generation fant.html\n{r.stdout}{r.stderr}")
+    (site / "fant.html").write_text((site / "fant.html").read_text(encoding="utf-8").replace("const viewer = createViewer(", "const viewer = window.__v = createViewer(", 1), encoding="utf-8")
+    ecrire_glb(site / "oeuf.glb", [("oeuf", (0, 0, 0), *boite(1.5, 2, 1.5))])
     proc, port = serveur(site)
     errs = []
     try:
@@ -305,6 +387,8 @@ async def main():
             await scenario(br, f"http://127.0.0.1:{port}/fusion.html", errs, "avec fusion", False)
             await scenario(br, f"http://127.0.0.1:{port}/noms.html", errs, "avec --names", True)
             await exporter(br, f"http://127.0.0.1:{port}/sans.html", errs)
+            await rechargement_fantome(br, f"http://127.0.0.1:{port}/fant.html", errs)
+            await export_complet(br, f"http://127.0.0.1:{port}/sans.html", errs, site)
             await br.close()
     finally:
         proc.kill()

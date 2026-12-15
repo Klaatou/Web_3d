@@ -170,6 +170,23 @@ def oeuf_glb(chemin):
 EXPORT_JS = """async () => { try { const r = await window.__viewer.pickExportTile(); if (!r) return null; if (r.error) return { error: r.error }; const u = new Uint8Array(r.data); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return { n: u.length, file: r.file, b64: btoa(s) }; } catch (e) { return { thrown: String(e) }; } }"""
 
 
+OEUF_JS = """(() => { let n = null; window.__viewer.scene.traverse(o => { if (o.name === 'import_oeuf_1') n = o; }); if (!n) return null; n.updateWorldMatrix(true, true);
+  const V = n.position.constructor, Q = n.quaternion.constructor; const q = n.getWorldQuaternion(new Q()); const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; let vis = 0;
+  n.traverse(o => { if (!o.isMesh) return; let seen = true; for (let q = o; q; q = q.parent) if (!q.visible) seen = false; if (seen) vis++; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (let k = 0; k < 8; k++) { const v = new V(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld); for (let i = 0; i < 3; i++) { const c = i === 0 ? v.x : i === 1 ? v.y : v.z; if (c < mn[i]) mn[i] = c; if (c > mx[i]) mx[i] = c; } } });
+  return { q: q.toArray(), c: [0, 1, 2].map(i => (mn[i] + mx[i]) / 2), vis: vis, lq: n.quaternion.toArray() }; })()"""
+
+
+def rot_entre(q0, q1):
+    """angle (degres) et axe de la rotation qui amene q0 sur q1 (quaternions x, y, z, w)"""
+    def mul(a, b):
+        return (a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1], a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0], a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3], a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2])
+    r = mul(q1, (-q0[0], -q0[1], -q0[2], q0[3]))
+    if r[3] < 0:
+        r = tuple(-c for c in r)
+    n = math.sqrt(r[0]**2 + r[1]**2 + r[2]**2)
+    return math.degrees(2 * math.atan2(n, r[3])), ((r[0]/n, r[1]/n, r[2]/n) if n > 1e-9 else (0, 0, 0))
+
+
 def transl(n):
     return n.get("translation") or (n["matrix"][12:15] if "matrix" in n else [0, 0, 0])
 
@@ -271,6 +288,7 @@ async def ouvrir(br, site, errs):
 
 
 async def avec_refs(br, site, errs):
+    import base64
     pg, proc = await ouvrir(br, site, errs)
     try:
         # 1. caisse : prise depuis le menu, deplacee de 6 m vers +z, posee
@@ -298,6 +316,15 @@ async def avec_refs(br, site, errs):
         await aller(pg, 131.5, -94)
         p = await marcher(pg, 1500)
         rapport(p[0] > 136, "tuiles : caisse fantome, l'avatar la traverse", p)
+        await pg.evaluate('window.__CREATOR__ = true')
+        await aller(pg, 131.5, -94)
+        r = await pg.evaluate(EXPORT_JS)   # 1.15.189 : l'etat fantome est ecrit dans le GLB (extras.ghost)
+        if r and r.get("b64"):
+            je, _ = glb_lire(base64.b64decode(r["b64"]))
+            fan = [n for n in je["nodes"] if n.get("extras", {}).get("ghost") is True]
+            rapport(len(fan) == 1 and fan[0].get("name") == "caisse", "tuiles : l'export de la tuile porte extras.ghost sur la caisse fantome, et seulement elle", [(n.get("name"), n.get("extras")) for n in fan])
+        else:
+            rapport(False, "tuiles : export de la tuile avec une caisse fantome", r)
         await aller(pg, 131.5, -94)
         b = await cliquer(pg, (CAISSE[0], CAISSE[1], CAISSE[2] + 6))
         rapport("Rendre solide" in b["txt"], "tuiles : bulle de la caisse fantome, Rendre solide", b)
@@ -305,6 +332,11 @@ async def avec_refs(br, site, errs):
         await aller(pg, 131.5, -94)
         p = await marcher(pg, 1500)
         rapport(p[0] < 133.8, "tuiles : caisse solide de nouveau, elle arrete l'avatar", p)
+        await aller(pg, 131.5, -94)
+        r = await pg.evaluate(EXPORT_JS)
+        if r and r.get("b64"):
+            je, _ = glb_lire(base64.b64decode(r["b64"]))
+            rapport(not [n for n in je["nodes"] if n.get("extras", {}).get("ghost")], "tuiles : caisse solide de nouveau : plus d'extras.ghost dans l'export", None)
         # 2c. 1.15.184 : GLB importe en tuiles : pose, il est solide ; il reste quand sa tuile se decharge (avant : enfant de la tuile, perdu avec elle)
         await aller(pg, 300, -100)   # endroit libre : rien d'autre ne peut arreter l'avatar
         await pg.wait_for_function("window.__viewer.tilesState().gridQueue === 0 && window.__viewer.tilesState().loading === 0", timeout=60000); await pg.wait_for_timeout(1500)   # grilles des tuiles deja faites, comme en visite normale
@@ -389,7 +421,6 @@ async def avec_refs(br, site, errs):
         await pg.keyboard.press("KeyJ"); await pg.wait_for_timeout(500)
         rapport(await pg.evaluate("window.__viewer.driving === false && window.__viewer.carrying === null"), "J : descendre")
         # 6. 1.15.188 : export tuile avec des objets deplaces (caisse posee 6 m plus loin, auto conduite) : leur transformation est remise dans le noeud d'origine ; puis un objet efface disparait
-        import base64
         await aller(pg, 130, -100)
         r = await pg.evaluate(EXPORT_JS)
         ok = bool(r and r.get("b64"))
@@ -416,6 +447,89 @@ async def avec_refs(br, site, errs):
                 f = tmp / "export_tuile_efface.glb"; f.write_bytes(base64.b64decode(r["b64"]))
                 res = subprocess.run(["node", str(pathlib.Path(gv) / "validate.js"), str(f)], capture_output=True, text=True, cwd=gv)
                 rapport('"errors":0' in res.stdout, "export tuile apres Effacer : valide selon gltf-validator (indices des noeuds refaits)", res.stdout + res.stderr)
+        # 7. 1.15.189 : l'objet importe (oeuf) en tuiles : export de l'objet seul, pave de rotation, camera libre, Effacer / Restaurer
+        o = await pos(pg, "import_oeuf_1")
+        ok = bool(o)
+        rapport(ok, "tuiles : l'oeuf importe est encore la", o)
+        if ok:
+            ox, oy, oz = o[0][0], o[0][1], o[0][2]
+            await aller(pg, ox - 6, oz)
+            await cliquer(pg, (ox, oy + 1.5, oz))
+            raw = await pg.evaluate("(async () => { const r = await window.__viewer.pickExport(); return r && r.data ? Array.from(new Uint8Array(r.data)) : null; })()")
+            if raw:
+                jx, bx_ = glb_lire(bytes(raw))
+                a = jx["accessors"][jx["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+                taille = sorted(round(hi - lo, 2) for lo, hi in zip(a["min"], a["max"]))
+                nd = [n for n in jx["nodes"] if "mesh" in n][0]
+                rapport(taille == [3.0, 3.0, 4.0] and abs(a["min"][1] + transl(nd)[1]) < 0.05, "tuiles : export de l'objet seul (oeuf importe) : 3 x 4 x 3 m, bas a y = 0", (a["min"], a["max"], transl(nd)))
+            else:
+                rapport(False, "tuiles : export de l'objet seul : aucune donnee")
+            await bouton(pg, "take")
+            rapport(await pg.evaluate("window.__viewer.carrying") is not None, "tuiles : oeuf pris")
+            e0 = await pg.evaluate(OEUF_JS)
+            rapport(bool(await pg.evaluate("window.__viewer.moving")), "tuiles : pave : oeuf en deplacement libre", e0)
+            for nom, appel, axe in (("lacet (tourner)", "moveTurn(1)", "vertical"), ("tangage (basculer)", "moveTilt(1)", "horizontal"), ("roulis", "moveRoll(1)", "horizontal")):
+                a0 = await pg.evaluate(OEUF_JS)
+                await pg.evaluate("window.__viewer." + appel)
+                a1 = await pg.evaluate(OEUF_JS)
+                ang, ax = rot_entre(a0["q"], a1["q"])
+                dc = max(abs(a1["c"][i] - a0["c"][i]) for i in range(3))
+                bon = abs(ang - 15) < 0.6 and ((abs(ax[1]) > 0.99) if axe == "vertical" else (abs(ax[1]) < 0.05)) and dc < 0.05
+                rapport(bon, "tuiles : pave " + nom + " : 15 degres, axe " + axe + ", centre inchange", (round(ang, 2), [round(c, 3) for c in ax], round(dc, 3)))
+            a0 = await pg.evaluate(OEUF_JS)
+            await pg.evaluate("window.__viewer.movePrecise = true; window.__viewer.moveTurn(1); window.__viewer.movePrecise = false")
+            a1 = await pg.evaluate(OEUF_JS)
+            ang, ax = rot_entre(a0["q"], a1["q"])
+            rapport(abs(ang - 1) < 0.1, "tuiles : pave en mode precis : 1 degre", ang)
+            # camera libre : Alt + glisser tourne autour du centre de l'objet, a distance constante
+            await pg.keyboard.press("KeyV"); await pg.keyboard.press("KeyV"); await pg.wait_for_timeout(300)
+            rapport(await pg.evaluate("window.__viewer.view") == "free", "tuiles : vue libre")
+            c0 = await pg.evaluate(OEUF_JS); cam0 = await pg.evaluate("window.__viewer.camPos")
+            box = await pg.evaluate("(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+            await pg.keyboard.down("Alt"); await pg.mouse.move(box[0], box[1]); await pg.mouse.down()
+            for k in range(1, 9):
+                await pg.mouse.move(box[0] + 20 * k, box[1] + 5 * k)
+            await pg.mouse.up(); await pg.keyboard.up("Alt"); await pg.wait_for_timeout(300)
+            c1 = await pg.evaluate(OEUF_JS); cam1 = await pg.evaluate("window.__viewer.camPos")
+            d0 = math.dist(cam0, c0["c"]); d1 = math.dist(cam1, c1["c"])
+            rapport(math.dist(cam0, cam1) > 0.3 and abs(d1 - d0) < 0.2 and max(abs(c1["c"][i] - c0["c"][i]) for i in range(3)) < 0.02, "tuiles : Alt + glisser : la camera tourne autour de l'oeuf, meme distance, oeuf immobile", (cam0, cam1, round(d0, 2), round(d1, 2)))
+            await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(500)
+            rapport(await pg.evaluate("window.__viewer.carrying") is None, "tuiles : oeuf pose")
+            await pg.keyboard.press("KeyV"); await pg.wait_for_timeout(300)   # de la vue libre a la vue subjective : les fleches deplacent de nouveau l'avatar
+            # l'export de la tuile porte la rotation finale dans le noeud englobant
+            e = await pg.evaluate(OEUF_JS)
+            await aller(pg, ox - 6, oz)
+            r = await pg.evaluate(EXPORT_JS)
+            if r and r.get("b64"):
+                je, _ = glb_lire(base64.b64decode(r["b64"]))
+                w = [n for n in je["nodes"] if n.get("extras", {}).get("ref", "").startswith("import")]
+                qq = w[0].get("rotation") if w else None
+                rapport(bool(qq) and rot_entre(qq, e["lq"])[0] < 0.1, "tuiles : export de la tuile : l'oeuf tourne par le pave a sa rotation finale", (qq, e["lq"]))
+            else:
+                rapport(False, "tuiles : export de la tuile apres rotation", r)
+            # Effacer / Restaurer
+            await aller(pg, ox - 6, oz)
+            await cliquer(pg, (e["c"][0], e["c"][1], e["c"][2]))
+            await bouton(pg, "delete")
+            await pg.wait_for_timeout(300)
+            e1 = await pg.evaluate(OEUF_JS)
+            rapport(e1["vis"] == 0, "tuiles : oeuf efface : plus aucun maillage visible", e1["vis"])
+            await aller(pg, ox - 6, oz)
+            p = await marcher(pg, 2500)
+            rapport(p[0] > ox + 1, "tuiles : oeuf efface : plus de collision", (p, ox))
+            r = await pg.evaluate(EXPORT_JS)
+            if r and r.get("b64"):
+                je, _ = glb_lire(base64.b64decode(r["b64"]))
+                rapport(not [n for n in je["nodes"] if n.get("extras", {}).get("ref", "").startswith("import")], "tuiles : export de la tuile : l'oeuf efface n'y est pas")
+            await aller(pg, ox - 6, oz)
+            b = await cliquer(pg, (e["c"][0], e["c"][1], e["c"][2]))   # un objet efface se clique encore a sa place : le menu propose Restaurer
+            rapport("restore" in b["acts"], "tuiles : oeuf efface : le menu propose Restaurer", b)
+            await bouton(pg, "restore"); await pg.wait_for_timeout(300)
+            e2 = await pg.evaluate(OEUF_JS)
+            rapport(e2["vis"] > 0, "tuiles : oeuf restaure : maillages visibles de nouveau", e2["vis"])
+            await aller(pg, ox - 6, oz)
+            p = await marcher(pg, 2500)
+            rapport(p[0] < ox, "tuiles : oeuf restaure : il arrete de nouveau l'avatar", (p, ox))
     finally:
         await pg.close(); proc.terminate()
 
