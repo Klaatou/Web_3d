@@ -17,6 +17,8 @@ Verifie, en page exportee (GLB unique) :
  - aucune erreur JavaScript.
 
 Non teste ici : mode tuiles (tests/tuiles_objet.py), Windows, Edge.
+1.15.181 : U = deplacement libre (pave) : l'objet bouge seul, sans collision ni sol, l'avatar reste sur place ; Ctrl / Precis : 1 cm et 1 degre ;
+Retourner, Pivoter, camera libre, Poser ; un GLB importe s'ouvre dans le pave et peut s'enfoncer sous le sol.
 Prerequis : pip install playwright pillow ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/prendre_objet.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
@@ -162,24 +164,26 @@ async def scenario(br, url, errs, titre, fusion):
     rapport(max(abs(cj[k] - c0[k]) for k in range(3)) < 0.05, T("a la prise la caisse ne bouge pas (pas de saut)"), (cj, c0))
     p = await aller(pg, c0[0], base + 5, c0[2])
     rapport(abs(p[1] - base) < 0.1, T("pendant le port, l'ancienne place n'est plus solide (pas de mur fantome)"), p[1] - base)
-    # porter : suit l'avatar en gardant sa place relative, pied au niveau du sol
-    p = await aller(pg, c0[0] + 10, base, c0[2] + 4)
-    try:
-        await pg.wait_for_function(f"{POS}('caisse')[0] > {c0[0] + 9}", timeout=6000)
-    except Exception:
-        pass
+    # 1.15.181 : deplacement libre : le pave s'ouvre, la fleche haut avance la caisse dans le regard (-z), l'avatar ne bouge pas
+    rapport(await attendre(pg, PAVE_VISIBLE), T("le pave de deplacement s'ouvre a la prise"))
+    w0 = await pg.evaluate("window.__v.getWalk().pos")
+    await pg.keyboard.down("ArrowUp"); await pg.wait_for_timeout(1500); await pg.keyboard.up("ArrowUp"); await pg.wait_for_timeout(200)
+    c1 = await pos(pg, "caisse"); w1 = await pg.evaluate("window.__v.getWalk().pos")
+    rapport(c1[2] < c0[2] - 1.1 and abs(c1[0] - c0[0]) < 0.05, T("fleche haut : la caisse avance seule dans le sens du regard (plus de 1,1 m)"), (c0, c1))
+    rapport(max(abs(w1[k] - w0[k]) for k in range(3)) < 0.01, T("pendant le deplacement l'avatar reste sur place"), (w0, w1))
+    await pg.keyboard.down("PageDown"); await pg.wait_for_timeout(800); await pg.keyboard.up("PageDown"); await pg.wait_for_timeout(200)
     c1 = await pos(pg, "caisse")
-    rapport(abs((c1[0] - p[0]) - (c0[0] - pt[0])) < 0.2 and abs((c1[2] - p[2]) - (c0[2] - pt[2])) < 0.2, T("la caisse suit l'avatar en gardant sa place relative (4 m devant)"), (c1, p, c0, pt))
-    rapport(abs((c1[1] - 1.5) - base) < 0.05, T("le pied de la caisse reste au niveau du sol"), (c1[1] - 1.5, base))
+    rapport(c1[1] - 1.5 < base - 0.4, T("Page Bas : la caisse s'enfonce sous le sol (placement libre, pas de sol)"), (c1[1] - 1.5, base))
     # poser
     await pg.keyboard.press("KeyU")
     rapport(await toast_contient(pg, "posé") and await pg.evaluate("window.__v.carrying") is None, T("U la pose (message, plus rien en main)"), await toast(pg))
+    rapport(await attendre(pg, "document.getElementById('movePad').hidden"), T("apres la pose le pave se ferme"))
     c2 = await pos(pg, "caisse")
-    rapport(abs(c2[0] - c1[0]) < 0.01 and abs(c2[2] - c1[2]) < 0.01, T("posee la ou elle etait portee"), (c1, c2))
+    rapport(max(abs(c2[k] - c1[k]) for k in range(3)) < 0.01, T("posee la ou elle etait deplacee"), (c1, c2))
     rapport(await pg.evaluate("window.__v.mergeStats() !== null") == fusion, T("apres la pose la fusion est dans son etat d'origine"))
-    # collision : solide a la nouvelle place, plus a l'ancienne
+    # collision : solide a la nouvelle place (enfoncee : le dessus est plus bas), plus a l'ancienne
     p = await aller(pg, c2[0], base + 5, c2[2])
-    rapport(abs(p[1] - (base + 3)) < 0.1, T("la caisse est solide a sa nouvelle place (on monte dessus)"), p[1] - base)
+    rapport(abs(p[1] - (c2[1] + 1.5)) < 0.1, T("la caisse est solide a sa nouvelle place (on monte dessus)"), (p[1], c2[1] + 1.5))
     p = await aller(pg, c0[0], base + 5, c0[2])
     rapport(abs(p[1] - base) < 0.1, T("la caisse n'est plus solide a l'ancienne place"), p[1] - base)
     # reprendre puis quitter la promenade : l'objet est pose
@@ -195,6 +199,15 @@ async def scenario(br, url, errs, titre, fusion):
 
 CEN = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); return [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]; })"
 YAW = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.atan2(e[8], e[0]) * 180 / Math.PI; })"
+
+
+PAVE_VISIBLE = "!document.getElementById('movePad').hidden"
+BTN = "(a => { const b = document.querySelector('#movePad button[data-act=\"' + a + '\"]'); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })"
+
+
+async def clic_pave(pg, act):
+    x, y = await pg.evaluate(f"{BTN}('{act}')")
+    await pg.mouse.click(x, y); await pg.wait_for_timeout(150)
 
 
 async def attendre(pg, expr, delai=6000):
@@ -246,51 +259,87 @@ async def rotation(br, url, errs, titre):
 
 
 
-async def vol(br, url, errs, titre):
-    """1.15.28 : vol en U : monter (nez en haut), descendre (nez en bas), se poser (nez droit)"""
-    pitch_js = "(n => { const o = window.__v.scene.getObjectByName(n); o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return Math.atan2(e[6], e[5]) * 180 / Math.PI; })"
+async def precis(br, url, errs, titre):
+    """1.15.181 : Precis (bouton du pave) et Ctrl : 1 cm par appui, 1 degre par cran ; boutons du pave : tourner, monter, retourner, pivoter, camera libre, poser"""
     pg = await ouvrir(br, url, errs)
     T = lambda s: f"[{titre}] {s}"
     await pg.evaluate("window.__v.toggleWalk()")
     await pg.wait_for_function("window.__v.walking", timeout=10000)
-    c0 = await pos(pg, "caisse"); base = c0[1] - 1.5
-    await aller(pg, c0[0], base, c0[2] + 4)
+    c = await pg.evaluate(f"{CEN}('poteau')"); base = c[1] - 1.5
+    await aller(pg, c[0], base, c[2] + 4)
+    await pg.mouse.move(450, 300)
     await pg.keyboard.press("KeyU")
-    rapport(await attendre(pg, "window.__v.carrying === 'caisse'"), T("U : caisse prise pour le vol"))
-    await pg.keyboard.press("Home")
-    rapport(await attendre(pg, "window.__v.getWalk().flying === true"), T("Home : l'avatar vole"), await pg.evaluate("window.__v.getWalk().flying"))
-    # 1.15.118 : tangage et position lus touche ENCORE enfoncee : des qu'elle est relachee, le nez revient a plat (src/core.js, pitchT = 0,
-    # constante de temps 1/8 s) ; une image lente en rendu logiciel entre le relachement et la mesure donnait -10 degres (CI #213).
-    # Descente de 0,6 s et non 1 s : 1 s de descente apres 1 s de montee pouvait poser la caisse avant la mesure (meme raison qu'en 1.15.40 pour conduire_objet).
-    await pg.keyboard.down("PageUp"); await pg.wait_for_timeout(1000)
-    c1 = await pos(pg, "caisse")
-    p1 = await pg.evaluate(f"{pitch_js}('caisse')")
-    await pg.keyboard.up("PageUp")
-    rapport(c1[1] - c0[1] > 1.0, T("Page Haut en vol U : la caisse monte"), (c0[1], c1[1]))
-    rapport(p1 > 15, T("en montee le nez est en haut (tangage > 15 degres)"), p1)
-    await pg.keyboard.down("PageDown"); await pg.wait_for_timeout(600)
-    c2 = await pos(pg, "caisse")
-    p2 = await pg.evaluate(f"{pitch_js}('caisse')")
-    await pg.keyboard.up("PageDown")
-    rapport(c2[1] < c1[1] - 0.5, T("Page Bas en vol U : la caisse descend"), (c1[1], c2[1]))
-    rapport(p2 < -15, T("en descente le nez est en bas (tangage < -15 degres)"), p2)
-    await pg.keyboard.down("PageDown")
-    ok = await attendre(pg, "window.__v.getWalk().flying === false", 6000)
-    await pg.keyboard.up("PageDown")
-    rapport(ok, T("Page Bas jusqu'au sol : l'avatar atterrit"), await pg.evaluate("window.__v.getWalk().flying"))
-    c3 = await pos(pg, "caisse")
-    rapport(abs((c3[1] - 1.5) - base) < 0.2, T("apres l'atterrissage la caisse est posee au sol"), (c3[1] - 1.5, base))
-    okp = await attendre(pg, f"Math.abs({pitch_js}('caisse')) < 3", 2000)
-    p3 = await pg.evaluate(f"{pitch_js}('caisse')")
-    rapport(okp, T("apres l'atterrissage le nez est droit (tangage ~ 0, retour en douceur)"), p3)
-    await pg.keyboard.press("KeyU")
-    rapport(await attendre(pg, "window.__v.carrying === null"), T("U pose la caisse apres le vol"))
+    rapport(await attendre(pg, "window.__v.carrying === 'poteau'") and await attendre(pg, PAVE_VISIBLE), T("poteau pris, pave ouvert"))
+    await clic_pave(pg, "precis")
+    rapport(await pg.evaluate("window.__v.movePrecise") is True, T("bouton Precis : allume"))
+    for _ in range(3):
+        await pg.keyboard.press("ArrowUp")
+    await pg.wait_for_timeout(200)
+    c1 = await pg.evaluate(f"{CEN}('poteau')")
+    rapport(abs((c[2] - c1[2]) - 0.03) < 0.002 and abs(c1[0] - c[0]) < 0.002, T("Precis : 3 appuis sur la fleche haut = 3 cm vers l'avant"), (c, c1))
+    for _ in range(2):
+        await pg.keyboard.press("PageDown")
+    await pg.wait_for_timeout(200)
+    c2 = await pg.evaluate(f"{CEN}('poteau')")
+    rapport(abs((c1[1] - c2[1]) - 0.02) < 0.002, T("Precis : 2 appuis sur Page Bas = 2 cm plus bas"), (c1, c2))
+    await pg.mouse.move(450, 300)   # la molette agit sur la scene, pas sur le pave (le dernier clic y a laisse la souris)
+    for _ in range(3):
+        await pg.mouse.wheel(0, -100)
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 3) < 0.3")
+    rapport(ok, T("Precis : 3 crans de molette = 3 degres"), await pg.evaluate(f"{YAW}('poteau')"))
+    await clic_pave(pg, "turnl")
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 2) < 0.3")
+    rapport(ok, T("Precis : bouton tourner a gauche = 1 degre"), await pg.evaluate(f"{YAW}('poteau')"))
+    await clic_pave(pg, "precis")
+    rapport(await pg.evaluate("window.__v.movePrecise") is False, T("bouton Precis : eteint"))
+    await clic_pave(pg, "turnr")
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 17) < 0.3")
+    rapport(ok, T("bouton tourner a droite = 15 degres"), await pg.evaluate(f"{YAW}('poteau')"))
+    # Ctrl seul (Precis eteint) : 1 cm par appui, 1 degre par cran
+    c3 = await pg.evaluate(f"{CEN}('poteau')")
+    for _ in range(2):
+        await pg.keyboard.press("Control+ArrowLeft")
+    await pg.wait_for_timeout(200)
+    c4 = await pg.evaluate(f"{CEN}('poteau')")
+    rapport(abs((c3[0] - c4[0]) - 0.02) < 0.002 and abs(c4[2] - c3[2]) < 0.002, T("Ctrl + fleche gauche, 2 appuis = 2 cm a gauche"), (c3, c4))
+    await pg.mouse.move(450, 300)
+    await pg.keyboard.down("Control"); await pg.mouse.wheel(0, 100); await pg.keyboard.up("Control")
+    ok = await attendre(pg, f"Math.abs({YAW}('poteau') + 16) < 0.3")
+    rapport(ok, T("Ctrl + molette : 1 degre par cran"), await pg.evaluate(f"{YAW}('poteau')"))
+    # monter (bouton, 10 cm), retourner (tete en bas, centre en place), pivoter (+90 degres)
+    c5 = await pg.evaluate(f"{CEN}('poteau')")
+    await clic_pave(pg, "up"); await pg.wait_for_timeout(100)
+    c6 = await pg.evaluate(f"{CEN}('poteau')")
+    rapport(abs((c6[1] - c5[1]) - 0.1) < 0.005, T("bouton Monter : 10 cm"), (c5, c6))
+    await clic_pave(pg, "flip")
+    up = await pg.evaluate("(() => { const o = window.__v.scene.getObjectByName('poteau'); o.updateWorldMatrix(true, false); return o.matrixWorld.elements[5]; })()")
+    c7 = await pg.evaluate(f"{CEN}('poteau')")
+    rapport(up < -0.99 and max(abs(c7[k] - c6[k]) for k in range(3)) < 0.01, T("bouton Retourner : tete en bas, centre en place"), (up, c6, c7))
+    await clic_pave(pg, "flip")
+    y0 = await pg.evaluate(f"{YAW}('poteau')")
+    await clic_pave(pg, "pivot")
+    y1 = await pg.evaluate(f"{YAW}('poteau')")
+    d = (y1 - y0 + 180) % 360 - 180
+    rapport(abs(d - 90) < 0.5, T("bouton Pivoter : +90 degres"), (y0, y1))
+    # camera libre : les touches bougent la camera, plus l'objet ; un second clic revient a la vue d'avant
+    await clic_pave(pg, "cam")
+    rapport(await pg.evaluate("window.__v.getWalk().view") == "free", T("bouton Camera libre : vue libre"))
+    c8 = await pg.evaluate(f"{CEN}('poteau')")
+    await pg.keyboard.down("ArrowUp"); await pg.wait_for_timeout(400); await pg.keyboard.up("ArrowUp"); await pg.wait_for_timeout(200)
+    c9 = await pg.evaluate(f"{CEN}('poteau')")
+    rapport(max(abs(c9[k] - c8[k]) for k in range(3)) < 0.001, T("camera libre : la fleche ne bouge plus l'objet"), (c8, c9))
+    await clic_pave(pg, "cam")
+    rapport(await pg.evaluate("window.__v.getWalk().view") == "fps", T("second clic : retour a la vue subjective"))
+    # Poser (bouton) : rien en main, pave ferme, objet a sa place
+    await clic_pave(pg, "drop")
+    rapport(await attendre(pg, "window.__v.carrying === null") and await attendre(pg, "document.getElementById('movePad').hidden"), T("bouton Poser : pose, pave ferme"))
+    c10 = await pg.evaluate(f"{CEN}('poteau')")
+    rapport(max(abs(c10[k] - c9[k]) for k in range(3)) < 0.01, T("pose la ou il etait"), (c9, c10))
     await pg.close()
 
 
 async def troisieme(br, url, errs, titre):
-    """1.15.114 : a la troisieme personne, l'objet porte garde sa place devant la camera quand l'avatar recule ou se decale (il se tourne vers sa
-    direction de marche) ; il tourne autour de l'avatar avec la camera (fleches gauche / droite)"""
+    """1.15.181 : a la troisieme personne, la fleche haut avance l'objet dans le regard de la camera ; l'avatar ne bouge pas"""
     pg = await ouvrir(br, url, errs)
     T = lambda s: f"[{titre}] {s}"
     await pg.evaluate("window.__v.toggleWalk()")
@@ -300,23 +349,34 @@ async def troisieme(br, url, errs, titre):
     await aller(pg, c0[0], base, c0[2] + 4)
     await pg.keyboard.press("KeyU")
     rapport(await attendre(pg, "window.__v.carrying === 'caisse'"), T("troisieme personne : caisse prise"))
-
-    async def rel():
-        c = await pos(pg, "caisse"); w = await pg.evaluate("window.__v.getWalk()")
-        return c[0] - w["pos"][0], c[2] - w["pos"][2], w
-
-    r0x, r0z, _ = await rel()
-    for touche, ms, nom in (("ArrowDown", 800, "recul (fleche bas)"), ("KeyA", 700, "pas de cote (A)")):
-        await pg.keyboard.down(touche); await pg.wait_for_timeout(ms); await pg.keyboard.up(touche); await pg.wait_for_timeout(400)
-        rx, rz, w = await rel()
-        rapport(abs(rx - r0x) < 0.3 and abs(rz - r0z) < 0.3, T(f"{nom} : la caisse reste devant la camera, a la meme place par rapport a l'avatar"), ((round(rx, 2), round(rz, 2)), (round(r0x, 2), round(r0z, 2)), round(w["yaw"], 2)))
-    await pg.keyboard.down("ArrowLeft"); await pg.wait_for_timeout(500); await pg.keyboard.up("ArrowLeft"); await pg.wait_for_timeout(400)
-    rx, rz, w = await rel()
-    d0, d1 = math.hypot(r0x, r0z), math.hypot(rx, rz)
-    fx, fz = -math.sin(w["camYaw"]), -math.cos(w["camYaw"])
-    rapport(abs(d1 - d0) < 0.3 and (rx * fx + rz * fz) / max(d1, 1e-6) > 0.97, T("fleche gauche : la caisse tourne avec la camera, toujours devant elle"), ((round(rx, 2), round(rz, 2)), round(w["camYaw"], 2)))
+    w0 = await pg.evaluate("window.__v.getWalk()")
+    await pg.keyboard.down("ArrowUp"); await pg.wait_for_timeout(800); await pg.keyboard.up("ArrowUp"); await pg.wait_for_timeout(200)
+    c1 = await pos(pg, "caisse"); w1 = await pg.evaluate("window.__v.getWalk()")
+    fx, fz = -math.sin(w0["camYaw"]), -math.cos(w0["camYaw"])
+    dx, dz = c1[0] - c0[0], c1[2] - c0[2]; d = math.hypot(dx, dz)
+    rapport(d > 0.5 and (dx * fx + dz * fz) / d > 0.97, T("fleche haut : la caisse avance dans le regard de la camera"), ((round(dx, 2), round(dz, 2)), round(w0["camYaw"], 2)))
+    rapport(max(abs(w1["pos"][k] - w0["pos"][k]) for k in range(3)) < 0.01, T("l'avatar reste sur place"), (w0["pos"], w1["pos"]))
     await pg.keyboard.press("KeyU")
     rapport(await attendre(pg, "window.__v.carrying === null"), T("U pose la caisse"))
+    await pg.close()
+
+
+async def importe(br, url, errs, titre):
+    """1.15.181 : un GLB importe (createur) s'ouvre dans le pave ; il peut s'enfoncer sous le sol"""
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[{titre}] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    c0 = await pos(pg, "caisse"); base = c0[1] - 1.5
+    await aller(pg, c0[0] - 8, base, c0[2] + 8)
+    r = await pg.evaluate("""async () => { window.__CREATOR__ = true; const b = await (await fetch('oeuf.glb')).arrayBuffer(); return await window.__v.importGLBFromFile(new File([b], 'oeuf.glb')); }""")
+    rapport(bool(r and r.get("ok")), T("import d'un GLB (createur)"), r)
+    rapport(await attendre(pg, "window.__v.moving === true") and await attendre(pg, PAVE_VISIBLE), T("apres l'import, le pave de deplacement est ouvert sur l'objet importe"))
+    await pg.keyboard.down("PageDown"); await pg.wait_for_timeout(1500); await pg.keyboard.up("PageDown"); await pg.wait_for_timeout(200)
+    bas = await pg.evaluate("""(() => { let m = Infinity; window.__v.scene.traverse(o => { let q = o; while (q && !(q.userData && q.userData.imported)) q = q.parent; if (!q || !o.isMesh) return; o.updateWorldMatrix(true, false); o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); if (b.min.y < m) m = b.min.y; }); return m; })()""")
+    rapport(bas < base - 0.8, T("Page Bas : l'objet importe s'enfonce sous le sol (rien ne le bloque)"), (bas, base))
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === null") and await attendre(pg, "document.getElementById('movePad').hidden"), T("U pose l'objet importe, pave ferme"))
     await pg.close()
 
 
@@ -330,6 +390,7 @@ async def main():
         if r.returncode:
             sys.exit(f"[ECHEC] generation {nom}\n{r.stdout}{r.stderr}")
         out.write_text(out.read_text(encoding="utf-8").replace("const viewer = createViewer(", "const viewer = window.__v = createViewer(", 1), encoding="utf-8")
+    ecrire_glb(site / "oeuf.glb", [("oeuf", (0, 0, 0), *boite(1.5, 2, 1.5))])   # 1.15.181 : GLB a importer
     proc, port = serveur(site)
     errs = []
     try:
@@ -340,8 +401,9 @@ async def main():
             await scenario(br, f"http://127.0.0.1:{port}/fusion.html", errs, "avec fusion", True)
             await rotation(br, f"http://127.0.0.1:{port}/sans.html", errs, "rotation sans fusion")
             await rotation(br, f"http://127.0.0.1:{port}/fusion.html", errs, "rotation avec fusion")
-            await vol(br, f"http://127.0.0.1:{port}/sans.html", errs, "vol sans fusion")
-            await vol(br, f"http://127.0.0.1:{port}/fusion.html", errs, "vol avec fusion")
+            await precis(br, f"http://127.0.0.1:{port}/sans.html", errs, "precis sans fusion")
+            await precis(br, f"http://127.0.0.1:{port}/fusion.html", errs, "precis avec fusion")
+            await importe(br, f"http://127.0.0.1:{port}/sans.html", errs, "import")
             await troisieme(br, f"http://127.0.0.1:{port}/sans.html", errs, "troisieme personne sans fusion")
             await troisieme(br, f"http://127.0.0.1:{port}/fusion.html", errs, "troisieme personne avec fusion")
             await br.close()

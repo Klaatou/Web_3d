@@ -189,6 +189,13 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #nameTag .pickActs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #nameTag .pickActs button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
 #nameTag .pickActs button:hover{background:#000;color:#fff}
+#movePad{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:25;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:8px;display:grid;grid-template-columns:repeat(3,auto);gap:5px;user-select:none;-webkit-user-select:none}
+#movePad[hidden]{display:none}
+#movePad .mpT{grid-column:1/-1;font-weight:bold;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#movePad button{font:inherit;font-size:12px;min-width:44px;padding:4px 8px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer;touch-action:none}
+#movePad button.w{grid-column:span 3}#movePad button.h{grid-column:span 2}
+#movePad button:hover{background:#000;color:#fff}
+#movePad button[aria-pressed=true]{border-width:3px;font-weight:bold}
 #hudL{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 #walkHint,#stateInfo,#spawnInfo,#soundInfo{box-sizing:border-box;max-width:min(440px,45vw);position:relative;border-right:5px double #000}   /* v37 : largeurs par défaut ; le bord droit se tire (voir mkResize), la hauteur suit le contenu */
 #walkHint{max-height:calc(100vh - 24px - var(--dockRest, calc(206px + var(--spawnH, 0px))));overflow:auto}   /* v40 : moins la hauteur de la fenêtre Arrivées, pour que la colonne tienne dans l'écran */
@@ -325,6 +332,7 @@ __I18N__
 <div id="mapOverlay" hidden><div id="mapBox"><h2 data-i18n="page.map.title">Carte des mondes</h2><div id="mapGrid"></div><button id="mapClose" data-i18n="page.map.close">Fermer (Échap)</button></div></div>
 <div id="visitsOverlay" hidden><div id="visitsBox" role="dialog" aria-labelledby="visitsTitle"><h2 id="visitsTitle" data-i18n="page.visits.title">Journal des visites</h2><p data-i18n="page.visits.intro">Résumé des visites de cette région, pour son créateur. Entre la clé que l'hôte du serveur de présence t'a donnée.</p><div id="visitsForm"><label for="visitsKey" data-i18n="page.visits.key">Clé : </label><input id="visitsKey" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"> <button id="visitsGo" type="button" data-i18n="page.visits.show">Afficher</button><button id="visitsForget" type="button" hidden data-i18n="page.visits.forget">Oublier la clé</button></div><div id="visitsStatus" role="status" aria-live="polite"></div><div id="visitsOut"></div><button id="visitsCsv" type="button" hidden data-i18n="page.visits.csv">Télécharger (CSV)</button><button id="visitsClose" type="button" data-i18n="page.visits.close">Fermer (Échap)</button></div></div>
 <div id="nameTag" hidden></div>
+<div id="movePad" hidden></div>
 <div id="toast" hidden></div>
 <div id="compass" role="status" hidden></div>
 <div id="statusLine" role="status" aria-live="off" hidden><b id="statusMode"></b> <span id="statusRest"></span></div><div id="pad" role="group" hidden></div><div id="tcol" role="group" hidden></div><div id="tmenu" role="menu" hidden></div><div id="tipBox" role="tooltip" hidden></div>
@@ -2323,7 +2331,7 @@ if (viewer.tiled) {
 if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvre aussi son menu (Prendre, Conduire, S'approcher), meme sans --names
   const tag = document.getElementById('nameTag'); let tm = 0;
   viewer.pickOrbit = !!C.names;
-  const ACTS = { ok: ['take', 'drive', 'delete', 'fine', 'flip', 'pivot'], held: ['drop', 'drive', 'precis', 'delete', 'fine', 'flip', 'pivot'], driving: ['leave'], far: ['near', 'fine', 'flip', 'pivot'], deleted: ['restore'] };   // 1.15.129 : Element   // 1.15.128 : efface   // 1.15.126 : precis
+  const ACTS = { ok: ['take', 'drive', 'delete', 'fine'], held: ['drop', 'drive', 'delete', 'fine'], driving: ['leave'], far: ['near', 'fine'], deleted: ['restore'] };   // 1.15.181 : Retourner, Pivoter et Precis sont dans le pave de deplacement (U)   // 1.15.129 : Element   // 1.15.128 : efface   // 1.15.126 : precis
   const NOTE = { terrain: 'page.pick.terrain', norefs: 'page.carry.norefs', taken: 'page.carry.taken' };
   const m = v => i18nNum(v, v < 10 ? 1 : 0);
   const show = (info, cx, cy) => {
@@ -2364,6 +2372,47 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     const _hideOutside = ev => { try { if (tag.hidden) return; if (tag.contains(ev.target)) { document.addEventListener('pointerdown', _hideOutside, { once: true }); return; } tag.hidden = true; tag.style.pointerEvents = ''; } catch(e){} }; document.addEventListener('pointerdown', _hideOutside, { once: true });   // 1.15.174 REVERT 173 : click seul tuait le menu suivant, retour pointerdown seul 172 : clic ailleurs ferme la bulle
   };
   viewer.onPick = show;
+}
+if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) : panneau a part, jamais dans la bulle ; ses boutons gardent leurs clics
+  const mp = document.getElementById('movePad'); let camPrev = null, mpName = null;
+  const mpBtn = (label, cls, fn, rep) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls;
+    let t1 = 0, t2 = 0; const stop = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = 0; };
+    b.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (x) {} fn(); mpSync(); if (rep) { stop(); t1 = setTimeout(() => { t2 = setInterval(() => { fn(); mpSync(); }, rep); }, 400); } });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, stop);
+    b.addEventListener('click', e => e.stopPropagation());
+    return b;
+  };
+  const deg = () => viewer.movePrecise ? '1\u00b0' : '15\u00b0';
+  let bTl, bTr, bPr, bCam, title;
+  const mpBuild = () => {
+    mp.textContent = ''; title = document.createElement('div'); title.className = 'mpT'; mp.append(title);
+    mp.title = tr('page.move.tip');
+    bTl = mpBtn('', '', () => viewer.moveTurn(1), 250);
+    mp.append(bTl, mpBtn('\u2191', '', () => viewer.moveStep(1, 0, 0), 60));
+    bTr = mpBtn('', '', () => viewer.moveTurn(-1), 250); mp.append(bTr);
+    mp.append(mpBtn('\u2190', '', () => viewer.moveStep(0, -1, 0), 60), mpBtn('\u2193', '', () => viewer.moveStep(-1, 0, 0), 60), mpBtn('\u2192', '', () => viewer.moveStep(0, 1, 0), 60));
+    const up = mpBtn(tr('page.move.up'), '', () => viewer.moveStep(0, 0, 1), 60), dn = mpBtn(tr('page.move.down'), 'h', () => viewer.moveStep(0, 0, -1), 60); up.dataset.act = 'up'; dn.dataset.act = 'down'; mp.append(up, dn);
+    const fl = mpBtn(tr('page.pick.flip'), '', () => viewer.moveFlip()); fl.dataset.act = 'flip';
+    const pv = mpBtn(tr('page.pick.pivot'), 'h', () => viewer.movePivot()); pv.dataset.act = 'pivot'; mp.append(fl, pv);
+    bPr = mpBtn(tr('page.move.precis'), 'w', () => { viewer.movePrecise = !viewer.movePrecise; }); bPr.dataset.act = 'precis';
+    bCam = mpBtn(tr('page.move.cam'), 'w', () => { const v = viewer.getWalk().view; if (v === 'free') { viewer.setView(camPrev || 'fps'); camPrev = null; } else { camPrev = v; viewer.setView('free'); } }); bCam.dataset.act = 'cam';
+    const dr = mpBtn(tr('page.pick.drop'), 'w', () => { if (viewer.moving) viewer.carryToggle(); }); dr.dataset.act = 'drop';
+    mp.append(bPr, bCam, dr);
+    bTl.dataset.act = 'turnl'; bTr.dataset.act = 'turnr';
+  };
+  const mpSync = () => {
+    const on = !!viewer.moving;
+    if (!on) { if (!mp.hidden) { mp.hidden = true; if (camPrev && viewer.walking && viewer.getWalk().view === 'free') viewer.setView(camPrev); camPrev = null; } return; }
+    if (!bTl) mpBuild();
+    const nm = viewer.carrying || '?';
+    if (mp.hidden) { document.getElementById('nameTag').hidden = true; mp.hidden = false; }
+    if (nm !== mpName) { mpName = nm; title.textContent = tr('page.move.title', nm); }
+    bTl.textContent = '\u27f2 ' + deg(); bTr.textContent = '\u27f3 ' + deg();
+    bPr.setAttribute('aria-pressed', viewer.movePrecise ? 'true' : 'false');
+    bCam.setAttribute('aria-pressed', viewer.getWalk().view === 'free' ? 'true' : 'false');
+  };
+  setInterval(mpSync, 250);
 }
 const WHO_DM = { open: null, ign: () => false, unign: () => {} };   // 1.15.92 : messages prives pour la fenetre « Visiteurs » (remplis par le bloc du chat quand il existe)
 if (C.presenceUrl && C.walk && C.chat) {

@@ -221,11 +221,11 @@ async def avec_refs(br, site, errs):
         # 1. caisse : prise depuis le menu, deplacee de 6 m vers +z, posee
         await aller(pg, 130, -100)
         b = await cliquer(pg, CAISSE)
-        rapport(b["acts"] == ["take", "drive"], "tuiles : menu de la caisse, Prendre et Conduire", b)
+        rapport(b["acts"][:2] == ["take", "drive"], "tuiles : menu de la caisse, Prendre et Conduire", b)
         await bouton(pg, "take")
         rapport(await pg.evaluate("window.__viewer.carrying") == "caisse", "tuiles : caisse en main")
         rapport([p[3] for p in await pos(pg, "caisse")] == [True], "la caisse est sortie de sa tuile (objets deplaces)", await pos(pg, "caisse"))
-        await aller(pg, 130, -94)
+        await pg.evaluate("window.__viewer.moveBy(0, 0, 6)")   # 1.15.181 : deplacement libre (l'objet ne suit plus l'avatar)
         await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(500)
         c = await pos(pg, "caisse")
         rapport(await pg.evaluate("window.__viewer.carrying") is None and len(c) == 1 and abs(c[0][2] - 6) < 0.3, "caisse posee 6 m plus loin (noeud deplace de 6 m)", c)
@@ -249,10 +249,10 @@ async def avec_refs(br, site, errs):
         await aller(pg, 122, -111, 0)
         await pg.evaluate("window.__viewer.teleportTo([126, 12, -108], 0)"); await pg.wait_for_timeout(600)   # face a l'aile (-z)
         b = await cliquer(pg, [GRAND[0], GRAND[1] + 1, GRAND[2]])
-        rapport(b["acts"] == ["take", "drive"], "menu de l'aile proche : Prendre", b)
+        rapport(b["acts"][:2] == ["take", "drive"], "menu de l'aile proche : Prendre", b)
         await bouton(pg, "take")
         rapport(await pg.evaluate("window.__viewer.carrying") == "grand", "objet reparti pris (« grand »)")
-        await pg.evaluate("window.__viewer.teleportTo([126, 12, -98], 0)"); await pg.wait_for_timeout(800)
+        await pg.evaluate("window.__viewer.moveBy(0, 0, 10)"); await pg.wait_for_timeout(300)   # 1.15.181 : deplacement libre
         await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(500)
         a1 = await pos(pg, "aile_a")
         dz = a1[0][2] - a0[0][2] if a1 and a0 else None
@@ -264,7 +264,7 @@ async def avec_refs(br, site, errs):
         # 5. conduire en tuiles
         await aller(pg, 130, -80, 0)
         b = await cliquer(pg, AUTO)
-        rapport(b["acts"] == ["take", "drive"], "menu de l'auto : Conduire", b)
+        rapport(b["acts"][:2] == ["take", "drive"], "menu de l'auto : Conduire", b)
         await bouton(pg, "drive")
         ok = True
         try:

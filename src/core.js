@@ -598,7 +598,7 @@ function createViewer(container, cfg0, loader) {
   const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
   // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
   const PICK = { node: null, terr: false, x: 0, z: 0 };   // 1.15.112 : menu du clic sur un objet
-  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0, precise: false };
+  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0, precise: false, free: false, fx: 0, fy: 0, fz: 0 };   // 1.15.181 : free = deplacement libre (U) : centre (fx, fz) et hauteur du pivot (fy) dans le monde
   const DELETED = new Set();
   const DELETED_NODES = new Map();   // 1.15.177 : noeuds masqués repiquables à leur ancienne position
   const IMPORTED = new Set(); // 1.15.139 : refs des objets importes par GLB, visite seule
@@ -1345,16 +1345,15 @@ function createViewer(container, cfg0, loader) {
     for (const c of W.run) if (!k.has(c)) W.run.delete(c);   // v35 : course par double appui (W, S, ↑, ↓) : tant que la touche reste enfoncée
     const run = k.has('ShiftLeft') || k.has('ShiftRight') || W.run.size > 0 || !!W.runLatch;   // v46 : bouton « Courir » des flèches à l'écran (un clic l'allume, un clic l'éteint)
     if (run !== !!W.runOn) { W.runOn = run; if (onView) onView(); }   // v37 : la ligne « Mode » de l'état affiche la course
-    // 1.15.127 : precis : objet porte, Ctrl tenu ou bouton Precis : fleches / lettres = pas de 0,1 m/s (1 cm par appui bref), Page Haut / Bas = vertical, avatar immobile
-    if (CARRY.node && !DRIVE.on && W.view !== 'free' && (CARRY.precise || W.preciseCtrl)) {
-      const fP = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
-      const sP = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
-      const upP = (k.has('PageUp') ? 1 : 0) - (k.has('PageDown') ? 1 : 0);
-      if ((fP || sP || upP) && dt > 0) {
-        const st = 0.1 * dt;   // 1.15.127 : 1 cm
-        CARRY.rx += sP * st; CARRY.rz -= fP * st;
-        if (upP) { if (W.fly || DRIVE.fly) CARRY.dyFly += upP * st; else CARRY.yOff += upP * st; }
-        carryTick();
+    // 1.15.181 : U = deplacement libre : fleches / ZQSD et Page Haut / Bas (ou Espace / C) bougent l'objet seul, dans le sens du regard, 1 m/s (Maj : 3 m/s),
+    // sans collision ni sol (il peut s'enfoncer dans le decor) ; l'avatar reste sur place. Ctrl ou Precis : 1 cm par appui (keydown), rien en continu.
+    // Camera libre (V ou bouton du pave) : les touches bougent la camera comme d'habitude, l'objet reste ou il est.
+    if (CARRY.node && CARRY.free && !DRIVE.on && W.view !== 'free') {
+      if (!(CARRY.precise || W.preciseCtrl)) {
+        const fP = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
+        const sP = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+        const upP = (k.has('PageUp') || k.has('Space') ? 1 : 0) - (k.has('PageDown') || k.has('KeyC') ? 1 : 0);
+        if ((fP || sP || upP) && dt > 0) moveStep(fP, sP, upP, (run ? 3 : 1) * dt);
       }
       const Gp = W.grid, hasGp = Gp && (Gp.count > 0 || Gp.tiled);
       placeCamera(Gp, hasGp); updateSelf();
@@ -1715,6 +1714,11 @@ function createViewer(container, cfg0, loader) {
   window.addEventListener('keydown', e => { if (!walking || typing(e) || !MOVE_KEYS.has(e.code) || e.metaKey || e.altKey || (e.ctrlKey && e.code === 'KeyC')) return;   // 1.15.180 : Ctrl+C toujours libre (copie), C ne sert pas au precis   // 1.15.126 : Ctrl + fleches / lettres = precis   // v34 : Ctrl+C copie (le texte de l'aide est sélectionnable)
     const c = e.code;
     if (e.ctrlKey) W.preciseCtrl = true;
+    if (CARRY.node && CARRY.free && !DRIVE.on && W.view !== 'free') {   // 1.15.181 : deplacement libre (U)
+      if (e.ctrlKey || CARRY.precise) { const d = MOVE_DIR[c]; if (d) moveStep(d[0], d[1], d[2], 0.01); }   // 1 cm par appui (repetition du clavier comprise)
+      else W.keys.add(c);
+      e.preventDefault(); return;
+    }
     if (c === 'Space' && !W.fly && !e.ctrlKey) W.jumpReq = true;
     if (!e.repeat) {
       const now = performance.now();
@@ -1783,7 +1787,7 @@ function createViewer(container, cfg0, loader) {
     const sgn = Math.sign(e.deltaY); if (!sgn) return;
     if (CARRY.node && !DRIVE.on) {   // 1.15.17 : un objet est en main : la molette le tourne (15 degres par cran de 100 px, cumules pour les pave tactiles) au lieu de regler la camera
       CARRY.wh += e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
-      while (Math.abs(CARRY.wh) >= 100) { const s = Math.sign(CARRY.wh); CARRY.ang += s * Math.PI / 12; CARRY.wh -= s * 100; }
+      while (Math.abs(CARRY.wh) >= 100) { const s = Math.sign(CARRY.wh); CARRY.ang += s * ((e.ctrlKey || CARRY.precise) ? Math.PI / 180 : Math.PI / 12); CARRY.wh -= s * 100; }   // 1.15.181 : Ctrl ou Precis : 1 degre par cran
       dirty = true; return;
     }
     if (DRIVE.on && W.view === 'fps') {   // 1.15.23 : vue avant : molette vers soi = la camera recule le long de l'objet, vers l'avant = elle avance (au plus 3 m devant le nez)
@@ -4630,6 +4634,7 @@ function createViewer(container, cfg0, loader) {
     const g = floorAt(W.grid, carryC.x, carryC.z, W.pos.y + 0.5);   // meme sondage du sol que carryTick : pas de saut vertical a la prise
     CARRY.yOff = g === null ? 0 : carryBox.min.y - g; CARRY.lastG = g === null ? carryBox.min.y : g;
     CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion); CARRY.dyFly = carryP.y - W.pos.y; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN; CARRY.prevT = performance.now();
+    CARRY.free = true; CARRY.fx = carryC.x; CARRY.fz = carryC.z; CARRY.fy = carryP.y;   // 1.15.181 : U = deplacement libre (J repasse en mode accroche : carryRebase)
     if (onCarry) onCarry('take', carryDisplayName(node));
     OBJ_MINE = ref; if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objtake', ref: OBJ_MINE }));
     return true;
@@ -4647,9 +4652,58 @@ function createViewer(container, cfg0, loader) {
     if (!stopping && onCarry) onCarry('drop', carryDisplayName(n));
   }
   // chaque image, apres le pas de marche : l'objet pris suit l'avatar en gardant sa place relative (distance et direction de la prise), pose sur le sol
+  // 1.15.181 : deplacement libre (U). Direction : regard de la camera a plat ; f avant, s droite, u haut ; d en metres.
+  const MOVE_DIR = { KeyW: [1, 0, 0], ArrowUp: [1, 0, 0], KeyS: [-1, 0, 0], ArrowDown: [-1, 0, 0], KeyD: [0, 1, 0], ArrowRight: [0, 1, 0], KeyA: [0, -1, 0], ArrowLeft: [0, -1, 0], PageUp: [0, 0, 1], Space: [0, 0, 1], PageDown: [0, 0, -1], KeyC: [0, 0, -1] };
+  const moveV = new THREE.Vector3(), moveQ = new THREE.Quaternion(), moveQy = new THREE.Quaternion(), moveC0 = new THREE.Vector3(), moveC1 = new THREE.Vector3();
+  function moveStep(f, s, u, d) {
+    if (!CARRY.node || !CARRY.free || DRIVE.on) return false;
+    camera.getWorldDirection(moveV); moveV.y = 0;
+    if (moveV.lengthSq() < 1e-8) moveV.set(-Math.sin(W.yaw), 0, -Math.cos(W.yaw));
+    moveV.normalize();
+    CARRY.fx += (moveV.x * f - moveV.z * s) * d; CARRY.fz += (moveV.z * f + moveV.x * s) * d; CARRY.fy += u * d;
+    carryTick(); dirty = true; return true;
+  }
+  function moveBy(dx, dy, dz) { if (!CARRY.node || !CARRY.free || DRIVE.on) return false; CARRY.fx += dx; CARRY.fy += dy; CARRY.fz += dz; carryTick(); dirty = true; return true; }   // deplacement en coordonnees du monde (tests, outils)
+  function moveYaw(a) { if (!CARRY.node || !CARRY.free || DRIVE.on) return false; CARRY.ang += a; carryTick(); dirty = true; return true; }   // autour du centre (dx, dz)
+  // retourner : demi-tour autour de l'axe horizontal droite de la camera, autour du centre de l'objet ; puis nouvelle base (q0, ang = 0)
+  function moveFlip(angle) {
+    const n = CARRY.node; if (!n || !CARRY.free || DRIVE.on) return false;
+    n.updateWorldMatrix(true, true); carryBox.setFromObject(n); carryBox.getCenter(moveC0);
+    camera.getWorldDirection(moveV); moveV.y = 0; if (moveV.lengthSq() < 1e-8) moveV.set(-Math.sin(W.yaw), 0, -Math.cos(W.yaw)); moveV.normalize();
+    carryW.set(-moveV.z, 0, moveV.x);   // droite de la camera
+    moveQ.setFromAxisAngle(carryW, angle === undefined ? Math.PI : angle);
+    n.getWorldQuaternion(carryQ2); carryQ2.premultiply(moveQ);
+    if (n.parent) { n.parent.getWorldQuaternion(carryQp); carryQ2.premultiply(carryQp.invert()); }
+    n.quaternion.copy(carryQ2); n.updateMatrix(); n.updateMatrixWorld(true);
+    carryBox.setFromObject(n); carryBox.getCenter(moveC1);
+    n.getWorldPosition(carryP); carryP.add(moveC0).sub(moveC1);
+    if (n.parent) n.parent.worldToLocal(carryP);
+    n.position.copy(carryP); n.updateMatrix(); n.updateMatrixWorld(true);
+    carryRebase(); CARRY.free = true;
+    dirty = true; return true;
+  }
+  // nouvelle base de l'objet en main, a sa place actuelle : orientation (q0, ang = 0), centre, pied, place par rapport a l'avatar (J), position libre (U)
+  function carryRebase() {
+    const n = CARRY.node; if (!n) return;
+    n.updateWorldMatrix(true, true); carryBox.setFromObject(n); if (carryBox.isEmpty()) return;
+    carryBox.getCenter(carryC); n.getWorldPosition(carryP);
+    CARRY.q0.copy(n.quaternion); CARRY.ang = 0; CARRY.wh = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN; CARRY.px = NaN; CARRY.pa = NaN;
+    CARRY.dx = carryP.x - carryC.x; CARRY.dz = carryP.z - carryC.z; CARRY.dyNode = carryP.y - carryBox.min.y;
+    { const wx = carryC.x - W.pos.x, wz = carryC.z - W.pos.z, y = carryYaw(), cy = Math.cos(y), sy = Math.sin(y); CARRY.rx = wx * cy - wz * sy; CARRY.rz = wx * sy + wz * cy; }
+    const g = W.grid ? floorAt(W.grid, carryC.x, carryC.z, W.pos.y + 0.5) : null;
+    CARRY.yOff = g === null ? 0 : carryBox.min.y - g; CARRY.lastG = g === null ? carryBox.min.y : g;
+    CARRY.dyFly = carryP.y - W.pos.y;
+    CARRY.fx = carryC.x; CARRY.fz = carryC.z; CARRY.fy = carryP.y;
+  }
   function carryTick() {
     const c = CARRY, n = c.node;
     if (!n || !walking) return;
+    if (c.free && !DRIVE.on) {   // 1.15.181 : deplacement libre : l'objet est ou on l'a mis (pas de sol, pas d'avatar, pas de tangage)
+      c.pitch = 0; c.pitchT = 0; c.prevT = performance.now();
+      const ca = Math.cos(c.ang), sa = Math.sin(c.ang), x = c.fx + c.dx * ca + c.dz * sa, z = c.fz - c.dx * sa + c.dz * ca, y = c.fy;
+      if (!(Math.abs(x - c.px) + Math.abs(y - c.py) + Math.abs(z - c.pz) <= 1e-4 && c.pa === c.ang && Math.abs(c.pitch - c.pp) <= 1e-4)) carryPlace(x, y, z);
+      return;
+    }
     const ry = carryYaw(), cy = Math.cos(ry), sy = Math.sin(ry), tx = W.pos.x + c.rx * cy + c.rz * sy, tz = W.pos.z - c.rx * sy + c.rz * cy;
     let g = W.grid ? floorAt(W.grid, tx, tz, W.pos.y + 0.5) : null;
     if (g === null) g = c.lastG; else c.lastG = g;
@@ -5115,6 +5169,7 @@ function createViewer(container, cfg0, loader) {
           TL.movedRefs.set(ref, grp);
         }
       } catch (e) {}
+      try { if (CARRY.node) carryDrop(false); carryTake(grp, false); } catch (e) { console.log('[importGLB] take', e); }   // 1.15.181 : l'objet importe s'ouvre en deplacement libre (pave)
       return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist };
     } catch (err) { console.log('[importGLB] fail', err); return { error: 'fail', detail: String(err && err.message ? err.message : err) }; }
   }
@@ -5213,7 +5268,8 @@ function createViewer(container, cfg0, loader) {
   function driveToggle() {
     if (!walking || zoneEditor || !model) return false;
     if (DRIVE.on) { driveStop(); return true; }
-    if (!CARRY.node && !carryToggle()) return false;   // vise et prend l'objet (les messages « rien a prendre », « trop grand », « tuiles » sont deja envoyes)
+    if (!CARRY.node && !carryToggle()) return false;   // 1.15.181 : (suite) un objet en deplacement libre repart de sa place actuelle
+    if (CARRY.free) { carryRebase(); CARRY.free = false; }   // vise et prend l'objet (les messages « rien a prendre », « trop grand », « tuiles » sont deja envoyes)
     const c = CARRY, n = c.node, D = DRIVE;
     const wasFly = W.fly;
     if (W.fly) { W.fly = false; W.vy = 0; }
@@ -5552,6 +5608,8 @@ function createViewer(container, cfg0, loader) {
     // v33 : touches fléchées tenues depuis la saisie du chat (les lettres vont dans le texte, les flèches déplacent l'avatar)
     holdKey(code, on) { if (!walking || !code.startsWith('Arrow')) return; if (on) W.keys.add(code); else W.keys.delete(code); },
     // v46 : flèches à l'écran : touche tenue (avancer, reculer, tourner, monter, descendre), saut, course allumée par un clic, vue globale pas à pas
+    get moving() { return !!(CARRY.node && CARRY.free && !DRIVE.on); }, get movePrecise() { return !!CARRY.precise; }, set movePrecise(v) { CARRY.precise = !!v; },   // 1.15.181 : pave de deplacement
+    moveStep(f, s, u) { return moveStep(f, s, u, CARRY.precise ? 0.01 : 0.1); }, moveTurn(sg) { return moveYaw(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, moveFlip() { return moveFlip(); }, movePivot() { return moveYaw(Math.PI / 2); }, moveBy,
     padKey(code, on) { if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'PageUp', 'PageDown'].includes(code)) return false; if (!walking) { W.keys.delete(code); return false; } if (on) W.keys.add(code); else W.keys.delete(code); return true; },
     padJump() { if (!walking || W.fly || W.view === 'free') return false; W.jumpReq = true; return true; },
     get runLatch() { return !!W.runLatch && walking; }, set runLatch(v) { W.runLatch = !!v && walking; if (onView) onView(); },
