@@ -167,6 +167,46 @@ def oeuf_glb(chemin):
     chemin.write_bytes(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(js) + 8 + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
 
 
+EXPORT_JS = """async () => { try { const r = await window.__viewer.pickExportTile(); if (!r) return null; if (r.error) return { error: r.error }; const u = new Uint8Array(r.data); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return { n: u.length, file: r.file, b64: btoa(s) }; } catch (e) { return { thrown: String(e) }; } }"""
+
+
+def transl(n):
+    return n.get("translation") or (n["matrix"][12:15] if "matrix" in n else [0, 0, 0])
+
+
+def glb_lire(octets):
+    jl, = struct.unpack("<I", octets[12:16])
+    j = json.loads(octets[20:20 + jl])
+    off = 20 + jl
+    bl, = struct.unpack("<I", octets[off:off + 4])
+    return j, octets[off + 8:off + 8 + bl]
+
+
+def verifier_export_tuile(site, r):
+    """1.15.188 : l'export d'une tuile est le GLB d'origine corrige : hierarchie, noms, extras.ref et images d'origine intacts, objet importe ajoute, fichier valide"""
+    import base64
+    sortie = base64.b64decode(r["b64"]); orig = (site / r["file"]).read_bytes()
+    jo, bo = glb_lire(orig); je, be = glb_lire(sortie)
+    refs_o = {n["extras"]["ref"] for n in jo["nodes"] if "ref" in n.get("extras", {})}
+    refs_e = {n["extras"]["ref"] for n in je["nodes"] if "ref" in n.get("extras", {})}
+    rapport(refs_o <= refs_e, "export tuile : tous les extras.ref d'origine sont conserves (aucun objet n'a ete efface ici)", sorted(refs_o - refs_e)[:5])
+    rapport(any(x.startswith("import") for x in refs_e - refs_o), "export tuile : l'objet importe est ajoute avec sa reference", sorted(refs_e - refs_o)[:5])
+    rapport([n.get("name") for n in je["nodes"][:len(jo["nodes"])]] == [n.get("name") for n in jo["nodes"]] and [n.get("children") for n in je["nodes"][:len(jo["nodes"])]] == [n.get("children") for n in jo["nodes"]], "export tuile : noms et hierarchie d'origine inchanges (pas d'aplatissement)")
+    def image(j, b, i):
+        v = j["bufferViews"][j["images"][i]["bufferView"]]; return b[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]
+    n_img = len(jo.get("images", []))
+    rapport(all(image(jo, bo, i) == image(je, be, i) for i in range(n_img)), "export tuile : images d'origine identiques octet pour octet (pas de reencodage)", n_img)
+    ok = je["buffers"][0]["byteLength"] == len(be) and all(v["byteOffset"] + v["byteLength"] <= len(be) for v in je["bufferViews"]) and all(a["bufferView"] < len(je["bufferViews"]) for a in je["accessors"]) and all(0 <= c < len(je["nodes"]) for n in je["nodes"] for c in n.get("children", [])) and all(n["mesh"] < len(je["meshes"]) for n in je["nodes"] if "mesh" in n)
+    rapport(ok, "export tuile : indices et tailles coherents")
+    gv = os.environ.get("GLTF_VALIDATOR")
+    if gv:
+        f = tmp / "export_tuile.glb"; f.write_bytes(sortie)
+        res = subprocess.run(["node", str(pathlib.Path(gv) / "validate.js"), str(f)], capture_output=True, text=True, cwd=gv)
+        rapport('"errors":0' in res.stdout, "export tuile : valide selon gltf-validator", res.stdout + res.stderr)
+    else:
+        print("[INFO]  GLTF_VALIDATOR non defini : validation externe sautee")
+
+
 def region(nom, refs):
     src = tmp / nom
     src.mkdir()
@@ -299,10 +339,13 @@ async def avec_refs(br, site, errs):
         await aller(pg, 900, 400); await aller(pg, 300, -100)   # sa tuile se decharge puis se recharge
         n = await pg.evaluate("(() => { let n = 0; window.__viewer.scene.traverse(o => { if (o.isMesh) { let q = o; while (q && !(q.userData && q.userData.imported)) q = q.parent; if (q) n++; } }); return n; })()")
         rapport(n == 1, "tuiles : le GLB importe reste apres le dechargement et le rechargement de sa tuile (avant : perdu avec elle)", n)
-        # 2d. 1.15.187 : Exporter tuile avec un GLB importe dans la tuile (avant : clone(true) sur userData.importedRoot circulaire, « Export tuile impossible »)
+        # 2d. 1.15.187 / 1.15.188 : Exporter tuile = le GLB d'origine de la tuile, corrige (avant : clone circulaire, « Export tuile impossible », puis reconstruction a plat)
         await aller(pg, bx["x0"] - 3, zc)
-        r = await pg.evaluate("""async () => { try { const r = await window.__viewer.pickExportTile(); return r ? { error: r.error || null, n: r.data ? r.data.byteLength : 0 } : null; } catch (e) { return { thrown: String(e) }; } }""")
-        rapport(bool(r and not r.get("error") and not r.get("thrown") and r.get("n", 0) > 100), "tuiles : Exporter tuile avec un GLB importe dans la tuile (avant : clone circulaire, « Export tuile impossible »)", r)
+        r = await pg.evaluate(EXPORT_JS)
+        ok = bool(r and not r.get("error") and not r.get("thrown") and r.get("n", 0) > 100)
+        rapport(ok, "tuiles : Exporter tuile avec un GLB importe dans la tuile", {k: v for k, v in (r or {}).items() if k != "b64"})
+        if ok:
+            verifier_export_tuile(site, r)
         # 3. tuile de la caisse dechargee puis rechargee
         await aller(pg, 560, 150)
         st = await pg.evaluate("window.__viewer.tilesState()")
@@ -345,6 +388,34 @@ async def avec_refs(br, site, errs):
         rapport(a and a2 and math.hypot(a2[0][0] - a[0][0], a2[0][2] - a[0][2]) > 1, "l'auto avance", (a, a2))
         await pg.keyboard.press("KeyJ"); await pg.wait_for_timeout(500)
         rapport(await pg.evaluate("window.__viewer.driving === false && window.__viewer.carrying === null"), "J : descendre")
+        # 6. 1.15.188 : export tuile avec des objets deplaces (caisse posee 6 m plus loin, auto conduite) : leur transformation est remise dans le noeud d'origine ; puis un objet efface disparait
+        import base64
+        await aller(pg, 130, -100)
+        r = await pg.evaluate(EXPORT_JS)
+        ok = bool(r and r.get("b64"))
+        rapport(ok, "export tuile : objets deplaces", {k: v for k, v in (r or {}).items() if k != "b64"})
+        if ok:
+            jo, _ = glb_lire((site / r["file"]).read_bytes()); je, _ = glb_lire(base64.b64decode(r["b64"]))
+            no = {n.get("name"): n for n in jo["nodes"]}; ne = {n.get("name"): n for n in je["nodes"]}
+            c0, c1 = transl(no["caisse"]), transl(ne["caisse"])
+            rapport(abs(c1[2] - c0[2] - 6) < 0.3 and abs(c1[0] - c0[0]) < 0.05, "export tuile : la caisse deplacee de 6 m a sa nouvelle transformation dans son noeud d'origine", (c0, c1))
+            a = await pos(pg, "auto")
+            rapport(bool(a) and math.hypot(transl(ne["auto"])[0] - a[0][0], transl(ne["auto"])[2] - a[0][2]) < 0.3, "export tuile : l'auto conduite a sa nouvelle place dans son noeud d'origine", (transl(ne["auto"]), a))
+            rapport(len(je["nodes"]) == len(jo["nodes"]), "export tuile : meme nombre de noeuds (rien d'efface, rien d'importe dans cette tuile)", (len(jo["nodes"]), len(je["nodes"])))
+        await aller(pg, 131.5, -94)
+        await cliquer(pg, (CAISSE[0], CAISSE[1], CAISSE[2] + 6))
+        await bouton(pg, "delete")
+        r = await pg.evaluate(EXPORT_JS)
+        ok = bool(r and r.get("b64"))
+        rapport(ok, "export tuile : apres Effacer", {k: v for k, v in (r or {}).items() if k != "b64"})
+        if ok:
+            jo, _ = glb_lire((site / r["file"]).read_bytes()); je, _ = glb_lire(base64.b64decode(r["b64"]))
+            rapport("caisse" not in [n.get("name") for n in je["nodes"]] and len(je["nodes"]) == len(jo["nodes"]) - 1, "export tuile : la caisse effacee n'est plus dans le fichier, le reste est la", (len(jo["nodes"]), len(je["nodes"])))
+            gv = os.environ.get("GLTF_VALIDATOR")
+            if gv:
+                f = tmp / "export_tuile_efface.glb"; f.write_bytes(base64.b64decode(r["b64"]))
+                res = subprocess.run(["node", str(pathlib.Path(gv) / "validate.js"), str(f)], capture_output=True, text=True, cwd=gv)
+                rapport('"errors":0' in res.stdout, "export tuile apres Effacer : valide selon gltf-validator (indices des noeuds refaits)", res.stdout + res.stderr)
     finally:
         await pg.close(); proc.terminate()
 

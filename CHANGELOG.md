@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 15/12/2026: 1.15.188 - Export tile edits the tile's original GLB instead of rebuilding it
+- Report from Klaatou (Green Valley, tiles): the exported tile (36 MB) is meant to replace the original `T_1_0_0.glb` (21 MB), but it was rebuilt flat by `writeGLB`: no hierarchy, no original names, no `extras.ref` / `box`, every texture re-encoded as PNG (about 250 encodings, several minutes in software rendering). Measured on his two files: all meshes were at the same place, only the structure and the size differed.
+- `src/core.js`: `pickExportTile` now reads the tile file again (`TL.src.buf`) and edits it (`tilePatchedGLB`): nodes whose `extras.ref` was deleted are removed from the scene (and from the node array); moved objects get their current transformation written into their original node (also objects split over several tiles: each tile has its own copy of the node); imported objects are added under a wrapper node carrying their `ref`, `box` and transformation, the only part that goes through `writeGLB` (new `glbSplit`, `glbJoin`, `glbMerge`). Hierarchy, names, extras and the original images stay byte for byte; empty arrays are dropped.
+- Known limit: meshes left without a node after Effacer stay in the binary, the file does not shrink.
+- `tests/tuiles_objet.py`: export with an imported GLB, with moved objects (crate, car), after Effacer; original refs, names, hierarchy and images identical, wrapper with `ref`, consistent indices, and gltf-validator when `GLTF_VALIDATOR` points to a folder with `validate.js` (0 errors).
+
 ### 15/12/2026: 1.15.187 - Export tile works again when the tile holds an imported GLB; Export all hidden in tiles
 - Report from Klaatou (Green Valley, tiles): Export tile always says "Export tile failed", modified or not; the Export all button is shown although it cannot work in tiles.
 - Cause (console of Klaatou): `TypeError: Converting circular structure to JSON` in `pickExportTile`, at `tile.grp.clone(true)`. `importGLBFromFile` (`src/core.js`, 1.15.160) sets `userData.importedRoot = grp` on every node of the imported group, **including the group itself**: `grp.userData.importedRoot` is `grp`. `Object3D.copy` copies `userData` through `JSON.stringify`, which fails on that loop. Any clone of a tree that contains an imported object failed (export of a tile, of an object, of the whole region).

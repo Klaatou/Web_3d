@@ -5200,6 +5200,116 @@ function createViewer(container, cfg0, loader) {
       return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist };
     } catch (err) { console.log('[importGLB] fail', err); return { error: 'fail', detail: String(err && err.message ? err.message : err) }; }
   }
+  // 1.15.188 : export d'une tuile = le GLB d'origine de la tuile, corrige. Hierarchie, noms, extras.ref / box et images d'origine restent tels quels ;
+  // on retire les noeuds effaces, on remet la transformation des objets deplaces, et on ajoute les objets importes (seuls a passer par writeGLB).
+  function glbSplit(ab) {
+    const dv = new DataView(ab);
+    if (ab.byteLength < 20 || dv.getUint32(0, true) !== 0x46546C67) throw new Error('not a GLB');
+    let off = 12, json = null, bin = null;
+    while (off + 8 <= ab.byteLength) {
+      const len = dv.getUint32(off, true), typ = dv.getUint32(off + 4, true);
+      const body = new Uint8Array(ab, off + 8, len);
+      if (typ === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(body));
+      else if (typ === 0x004E4942 && !bin) bin = body;
+      off += 8 + len;
+    }
+    if (!json) throw new Error('GLB without JSON chunk');
+    return { json: json, bin: bin || new Uint8Array(0) };
+  }
+  function glbJoin(json, bin) {
+    const jb = new TextEncoder().encode(JSON.stringify(json));
+    const jlen = (jb.length + 3) & ~3, blen = (bin.length + 3) & ~3;
+    const out = new Uint8Array(20 + jlen + 8 + blen); const dv = new DataView(out.buffer);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+    dv.setUint32(12, jlen, true); dv.setUint32(16, 0x4E4F534A, true);
+    out.set(jb, 20); for (let i = jb.length; i < jlen; i++) out[20 + i] = 0x20;
+    dv.setUint32(20 + jlen, blen, true); dv.setUint32(24 + jlen, 0x004E4942, true);
+    out.set(bin, 28 + jlen);
+    return out.buffer;
+  }
+  // ajoute le contenu de aJ / aB (un GLB ecrit par writeGLB) a J / B sous un noeud englobant ; rend le nouveau binaire
+  function glbMerge(J, B, aJ, aB, wrapper) {
+    const pad = (B.length + 3) & ~3;
+    const nb = new Uint8Array(pad + aB.length); nb.set(B, 0); nb.set(aB, pad);
+    for (const k of ['bufferViews', 'accessors', 'images', 'textures', 'samplers', 'materials', 'meshes', 'nodes']) if (!J[k]) J[k] = [];
+    const bv0 = J.bufferViews.length, ac0 = J.accessors.length, im0 = J.images.length, tx0 = J.textures.length, sm0 = J.samplers.length, mt0 = J.materials.length, ms0 = J.meshes.length, nd0 = J.nodes.length;
+    for (const v of aJ.bufferViews || []) { const c = Object.assign({}, v); c.buffer = 0; c.byteOffset = (c.byteOffset || 0) + pad; J.bufferViews.push(c); }
+    for (const a of aJ.accessors || []) { const c = Object.assign({}, a); if (c.bufferView !== undefined) c.bufferView += bv0; J.accessors.push(c); }
+    for (const s of aJ.samplers || []) J.samplers.push(Object.assign({}, s));
+    for (const i of aJ.images || []) { const c = Object.assign({}, i); if (c.bufferView !== undefined) c.bufferView += bv0; J.images.push(c); }
+    for (const t of aJ.textures || []) { const c = Object.assign({}, t); if (c.source !== undefined) c.source += im0; if (c.sampler !== undefined) c.sampler += sm0; J.textures.push(c); }
+    const tix = o => { if (o && o.index !== undefined) o.index += tx0; };
+    for (const m of aJ.materials || []) { const c = JSON.parse(JSON.stringify(m)); const p = c.pbrMetallicRoughness; if (p) { tix(p.baseColorTexture); tix(p.metallicRoughnessTexture); } tix(c.normalTexture); tix(c.occlusionTexture); tix(c.emissiveTexture); J.materials.push(c); }
+    for (const m of aJ.meshes || []) { const c = JSON.parse(JSON.stringify(m)); for (const p of c.primitives) { for (const k in p.attributes) p.attributes[k] += ac0; if (p.indices !== undefined) p.indices += ac0; if (p.material !== undefined) p.material += mt0; } J.meshes.push(c); }
+    const sc = aJ.scenes && aJ.scenes[aJ.scene || 0];
+    const roots = (sc && sc.nodes) || [];
+    for (const n of aJ.nodes || []) { const c = Object.assign({}, n); if (c.mesh !== undefined) c.mesh += ms0; if (c.children) c.children = c.children.map(i => i + nd0); J.nodes.push(c); }
+    const w = Object.assign({}, wrapper); w.children = roots.map(i => i + nd0);
+    J.nodes.push(w);
+    J.scenes[J.scene || 0].nodes.push(J.nodes.length - 1);
+    if (aJ.extensionsUsed) J.extensionsUsed = Array.from(new Set((J.extensionsUsed || []).concat(aJ.extensionsUsed)));
+    if (!J.buffers || !J.buffers.length) J.buffers = [{ byteLength: nb.length }];
+    J.buffers[0].byteLength = nb.length; delete J.buffers[0].uri;
+    return nb;
+  }
+  async function tilePatchedGLB(buf, file) {
+    const sp = glbSplit(buf); const J = sp.json; let B = sp.bin;
+    if (!J.nodes) J.nodes = [];
+    if (!J.scenes || !J.scenes.length) J.scenes = [{ nodes: J.nodes.map((n, i) => i) }];
+    const sc = J.scenes[J.scene || 0];
+    const refOf = n => (n && n.extras && typeof n.extras.ref === 'string') ? n.extras.ref : '';
+    const parentOf = new Map();
+    J.nodes.forEach((n, i) => { for (const c of n.children || []) parentOf.set(c, i); });
+    const stat = { deleted: 0, moved: 0, imported: 0 };
+    J.nodes.forEach((n, i) => {
+      const r = refOf(n);
+      if (!r || !DELETED.has(r)) return;
+      const p = parentOf.get(i);
+      const list = p === undefined ? sc.nodes : J.nodes[p].children;
+      const k = list.indexOf(i);
+      if (k >= 0) { list.splice(k, 1); stat.deleted++; }
+    });
+    if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) {
+      const ref = entry[0], prim = entry[1];
+      if (!prim || !prim.userData || !prim.userData.movedTiles || !prim.userData.movedTiles.has(file)) continue;
+      if (DELETED.has(ref)) continue;
+      if (IMPORTED.has(ref)) {
+        const g = prim;
+        const part = await writeGLB(g, 0, 0, 0);
+        if (!part) continue;
+        const sp2 = glbSplit(part);
+        g.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(g);
+        const w = { name: g.name || ref, translation: [g.position.x, g.position.y, g.position.z], rotation: [g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w], scale: [g.scale.x, g.scale.y, g.scale.z], extras: { ref: ref } };
+        if (!bb.isEmpty()) w.extras.box = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z];
+        B = glbMerge(J, B, sp2.json, sp2.bin, w);
+        stat.imported++;
+        continue;
+      }
+      for (const i of sc.nodes) {
+        const n = J.nodes[i];
+        if (refOf(n) !== ref) continue;
+        delete n.matrix;
+        n.translation = [prim.position.x, prim.position.y, prim.position.z];
+        n.rotation = [prim.quaternion.x, prim.quaternion.y, prim.quaternion.z, prim.quaternion.w];
+        n.scale = [prim.scale.x, prim.scale.y, prim.scale.z];
+        stat.moved++;
+      }
+    }
+    if (stat.deleted && !J.skins && !J.animations) {
+      // les noeuds retires de la scene sont retires du tableau (indices des enfants et de la scene refaits) ; les maillages orphelins restent dans le binaire
+      const seen = new Set(); const stack = J.scenes.reduce((a, q) => a.concat(q.nodes || []), []);
+      while (stack.length) { const i = stack.pop(); if (seen.has(i)) continue; seen.add(i); for (const c of J.nodes[i].children || []) stack.push(c); }
+      const remap = new Map(); const nn = [];
+      J.nodes.forEach((n, i) => { if (seen.has(i)) { remap.set(i, nn.length); nn.push(n); } });
+      for (const n of nn) if (n.children) n.children = n.children.map(c => remap.get(c));
+      for (const q of J.scenes) if (q.nodes) q.nodes = q.nodes.map(c => remap.get(c));
+      J.nodes = nn;
+    }
+    for (const k of ['bufferViews', 'accessors', 'images', 'textures', 'samplers', 'materials', 'meshes']) if (J[k] && !J[k].length) delete J[k];
+    console.log('[exportTile] ' + file + ' : ' + stat.deleted + ' efface(s) retire(s), ' + stat.moved + ' deplace(s) remis, ' + stat.imported + ' importe(s) ajoute(s)');
+    return glbJoin(J, B);
+  }
   async function pickExportTile() {
     if (_exportTileBusy) return null;
     if (!walking || zoneEditor || !model) return null;
@@ -5210,44 +5320,19 @@ function createViewer(container, cfg0, loader) {
     if (!st || !st.current.file) return null;
     const file = st.current.file;
     const tile = TL.tiles.find(t => t.file === file);
-    if (!tile || !tile.grp) return null;
+    if (!tile) return null;
     _exportTileBusy = true;
-    const mods = tileMods();
-    const curMods = mods.get(file);
-    const clone = tile.grp.clone(true);
-    const prune = (orig, cl) => {
-      for (let i = orig.children.length - 1; i >= 0; i--) {
-        const oc = orig.children[i]; const cc = cl.children[i]; if (!cc) continue;
-        let r = null; try { r = objRef(oc); } catch (e) { r = null; }
-        if ((r && DELETED.has(r)) || !oc.visible) { cl.remove(cc); continue; }
-        prune(oc, cc);
-      }
-    };
-    prune(tile.grp, clone);
-    const cloneRefs = new Set();
-    clone.traverse(o => { let r = null; try { r = objRef(o); } catch (e) {} if (r) cloneRefs.add(r); });
-    if (TL.movedRefs && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
-      for (const entry of TL.movedRefs.entries()) {
-        const ref = entry[0]; const prim = entry[1];
-        const tiles = prim && prim.userData && prim.userData.movedTiles ? [...prim.userData.movedTiles] : [];
-        if (tiles.indexOf(file) < 0) continue;
-        if (cloneRefs.has(ref)) continue;
-        const pc = prim.clone(true);
-        clone.add(pc);
-      }
-    }
-    console.log('[exportTile] clone meshes', (() => { let n = 0; clone.traverse(o => { if (o.isMesh) n++; }); return n; })(), 'movedRefs', TL.movedRefs ? TL.movedRefs.size : 0);
-    if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const pr = entry[1]; console.log('[exportTile] moved', entry[0], 'isMesh', !!pr.isMesh, 'children', pr.children ? pr.children.length : 0); if (pr.traverse) pr.traverse(o => { if (o.isMesh) console.log('[exportTile] moved mesh', o.name, 'mat', Array.isArray(o.material) ? o.material.map(m => m.name + ' ' + (m.color ? m.color.getHexString() : '?') + ' map ' + !!(m.map)).join(' | ') : (o.material ? o.material.name + ' ' + (o.material.color ? o.material.color.getHexString() : '?') + ' map ' + !!(o.material.map) : 'none'), 'groups', o.geometry && o.geometry.groups ? o.geometry.groups.length : 0); }); }
-    // 1.15.135 debug tuile
-    clone.updateMatrixWorld(true);
-    const data = await writeGLB(clone, 0, 0, 0);
-    if (!data) { _exportTileBusy = false; return null; }
-    const base = String(file).split('/').pop().replace(/\.glb$/i, '');
-    const name = base + '-modifie.glb';
-    SAVED_TILE_MODS.set(file, { deleted: curMods ? [...curMods.deleted].sort().join(',') : '', moved: curMods ? [...curMods.moved].sort().join(',') : '' });
-    const st2 = tileStatus();
-    _exportTileBusy = false;
-    return { name: name, data: data, file: file, base: base, others: st2 ? st2.others : [] };
+    try {
+      const mods = tileMods();
+      const curMods = mods.get(file);
+      const buf = await TL.src.buf(tile.path);
+      const data = await tilePatchedGLB(buf, file);
+      const base = String(file).split('/').pop().replace(/\.glb$/i, '');
+      const name = base + '-modifie.glb';
+      SAVED_TILE_MODS.set(file, { deleted: curMods ? [...curMods.deleted].sort().join(',') : '', moved: curMods ? [...curMods.moved].sort().join(',') : '' });
+      const st2 = tileStatus();
+      return { name: name, data: data, file: file, base: base, others: st2 ? st2.others : [] };
+    } finally { _exportTileBusy = false; }
   }
   async function pickExportFull() {
     if (!walking || zoneEditor || !model) return null;
