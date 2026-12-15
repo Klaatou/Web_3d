@@ -803,7 +803,12 @@ function createViewer(container, cfg0, loader) {
   // source des fichiers d'une région en tuiles : http relatif à la page (coquille, viewer avec ?tiles=) ; le viewer en fournit une autre pour un dossier choisi
   const urlSource = () => ({
     async json(rel) { const r = await fetch(relUrl(rel, location.href).href, { cache: 'no-store' }); if (!r.ok) throw new Error(rel + ' : HTTP ' + r.status); return r.json(); },
-    async buf(rel, signal) { const r = await fetch(relUrl(rel, location.href).href, signal ? { signal } : {}); if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }
+    async buf(rel, signal) {   // 1.15.192 : empreinte (HEAD sans cache) puis fichier lu a ?v=empreinte, comme les images de zone : une tuile remplacee sur le serveur n'est plus servie depuis l'ancienne copie du navigateur ; HEAD impossible (autre site sans CORS) : lecture simple, comme avant
+      const u = relUrl(rel, location.href).href;
+      let r;
+      try { r = await freshFetch(u, signal); } catch (e) { if (signal && signal.aborted) throw e; r = await fetch(u, signal ? { signal } : {}); }
+      if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer();
+    }
   });
   // références d'objets (extras.ref écrit par glb2tiles v32) : index des nœuds des tuiles chargées, pour les zones liées à un objet
   const refPieces = ref => (TL.refIndex.get(ref) || []).length;
@@ -3344,12 +3349,13 @@ function createViewer(container, cfg0, loader) {
   // dans le cache s'il y est (aucun retelechargement si le fichier n'a pas change), sinon sur le reseau : un fichier remplace, plus vieux ou plus recent, change d'adresse.
   // cache: 'no-cache' seul ne suffit pas : un serveur repond inchange a un fichier plus vieux que la copie du navigateur. Sans empreinte (ni ETag ni Last-Modified, HEAD refuse) : cache: 'reload'
   // (toujours juste, mais telechargement complet). Comme fetch : renvoie la reponse (404 comprise) ; rejette si la requete est impossible (autre site sans CORS, file://)
-  async function freshFetch(u) {
-    const h = await fetch(u, { method: 'HEAD', cache: 'no-store' });
+  async function freshFetch(u, signal) {   // 1.15.192 : signal d'abandon facultatif (chargement des tuiles), passe aux deux requetes
+    const o = x => signal ? Object.assign({ signal }, x) : x;
+    const h = await fetch(u, o({ method: 'HEAD', cache: 'no-store' }));
     if (h.status === 404 || h.status === 410) return h;
     const sig = h.ok ? (h.headers.get('etag') || h.headers.get('last-modified')) : '';
-    if (!sig) return fetch(u, { cache: 'reload' });
-    return fetch(u + (u.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(sig + '|' + (h.headers.get('content-length') || '')), { cache: 'force-cache' });
+    if (!sig) return fetch(u, o({ cache: 'reload' }));
+    return fetch(u + (u.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(sig + '|' + (h.headers.get('content-length') || '')), o({ cache: 'force-cache' }));
   }
   // adresse complete d'une image de zone : http(s):, data:, ou /chemin tels quels ; sinon relative au dossier de la region (cfg.imageBase, pose par la coquille), sinon a la page
   function imageUrl(t) {

@@ -6,7 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
-### 15/12/2026: 1.15.191 - documents: file names identical in French and English
+### 15/12/2026: 1.15.192 - tiles: a replaced tile file is no longer served from the browser's old copy
+- `urlSource().buf()` (`src/core.js`) read the tiles and the overview with a plain `fetch`: a tile file replaced on the server (same name, older or newer date) could still come from the browser cache after a reload, so a corrected tile looked unchanged. It now goes through `freshFetch`, like the zone images: a HEAD request without cache gives the fingerprint (ETag or Last-Modified, and size), then the file is read at `?v=fingerprint`, from the cache if it is there (no new download while the file is unchanged). `freshFetch` takes an optional abort signal, passed on by the tile loading. When the HEAD request is impossible (another site without CORS), plain `fetch` as before.
+- New test `tests/tuiles_cache.py`: a tile replaced under the same name with an old date, then with the current date, then left alone; the page must show the new content, and must not download an unchanged tile again.
+
 - `verif_trad.py` on the manual and on the procedures failed after 1.15.190 ("inline code translated"): the example file names of § 7.73 and § 14 were translated (object name, room name). They are now `OBJET.glb` and `SALON-modifie.glb` in both languages, like `NOM` elsewhere.
 - No code change. The 4 errors of the CHANGELOG pair were already there before 1.15.190.
 

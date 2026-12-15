@@ -6,7 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
-### 15/12/2026 : 1.15.191 - documents : noms de fichiers identiques en français et en anglais
+### 15/12/2026 : 1.15.192 - tuiles : une tuile remplacée n'est plus servie depuis l'ancienne copie du navigateur
+- `urlSource().buf()` (`src/core.js`) lisait les tuiles et la vue d'ensemble par un simple `fetch` : un fichier de tuile remplacé sur le serveur (même nom, date plus ancienne ou plus récente) pouvait encore venir du cache du navigateur après un rechargement, et une tuile corrigée semblait inchangée. La lecture passe maintenant par `freshFetch`, comme les images de zone : une requête HEAD sans cache donne l'empreinte (ETag ou Last-Modified, et taille), puis le fichier est lu à `?v=empreinte`, dans le cache s'il y est (aucun nouveau téléchargement tant que le fichier n'a pas changé). `freshFetch` accepte un signal d'abandon facultatif, transmis par le chargement des tuiles. Quand la requête HEAD est impossible (autre site sans CORS), `fetch` simple comme avant.
+- Nouveau test `tests/tuiles_cache.py` : une tuile remplacée sous le même nom avec une date ancienne, puis avec la date du jour, puis laissée telle quelle ; la page doit montrer le nouveau contenu et ne pas retélécharger une tuile inchangée.
+
 - `verif_trad.py` sur le manuel et sur les procédures échouait après 1.15.190 (« code en ligne traduit ») : les noms de fichiers d'exemple du § 7.73 et du § 14 étaient traduits (nom de l'objet, nom du salon). Ils sont maintenant `OBJET.glb` et `SALON-modifie.glb` dans les deux langues, comme `NOM` ailleurs.
 - Aucun changement de code. Les 4 erreurs du couple CHANGELOG existaient déjà avant la 1.15.190.
 
