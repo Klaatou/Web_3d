@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 15/12/2026: 1.15.180 - Ctrl+C copies the help text again
+- Finding (full suite on 1.15.179, here): `v34` test red, "Ctrl+C is not intercepted (copy possible)"; green on 1.15.118.
+- Cause: 1.15.126 (precise move with Ctrl) removed `e.ctrlKey` from the guard of the movement key listener (`src/core.js`); C (go down) being a movement key, Ctrl+C got `preventDefault` and copying no longer worked.
+- `src/core.js`: the guard lets Ctrl+C through only; Ctrl + arrows and Ctrl + WASD keep the precise move (in precise mode, up and down are Page Up / Page Down, C is not used).
+
 ### 15/12/2026: 1.15.179 - `carryName` restored: no more "carryName is not defined" (Taken, Dropped, Delete, J, Flip)
 - Finding (`menu_objet` tests run on `main` 1.15.178): `ReferenceError: carryName is not defined` as soon as an object is taken; `eslint` (`no-undef`) finds 6 calls without a definition: `deleteNode` (Delete), `carryDisplayName`, J mount, Flip, getting off (`driveStop`), and the page's `carrying` getter.
 - Cause: the only definition, `const carryName = n => (n.userData && n.userData.name) || n.name || '?';` (1.15.16), disappeared in commit 1.15.172 (`f87544b`), along with the rewrite of the `carryNodeOf` line just above. 1.15.173 removed another line, a local `const carryName = …` from 1.15.151 (a string, not a function), believing it shadowed a function that no longer existed. Consequences reported by Klaatou since then: no Taken / Dropped message, Delete hides the object then crashes before returning the state (no Restore button), J crashes when mounting.

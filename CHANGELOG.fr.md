@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 15/12/2026 : 1.15.180 - Ctrl+C copie de nouveau le texte de l'aide
+- Constat (suite complète sur 1.15.179, ici) : test `v34` rouge, « Ctrl+C n'est pas intercepté (copie possible) » ; vert sur 1.15.118.
+- Cause : 1.15.126 (déplacement précis avec Ctrl) a retiré `e.ctrlKey` de la garde de l'écouteur des touches de déplacement (`src/core.js`) ; C (descendre) étant une touche de déplacement, Ctrl+C recevait `preventDefault` et la copie ne marchait plus.
+- `src/core.js` : la garde laisse passer Ctrl+C seulement ; Ctrl + flèches et Ctrl + ZQSD gardent le déplacement précis (en précis, monter et descendre se font avec Page Haut / Page Bas, C n'y sert pas).
+
 ### 15/12/2026 : 1.15.179 - `carryName` rétablie : plus de « carryName is not defined » (Pris, Posé, Effacer, J, Retourner)
 - Constat (tests `menu_objet` lancés sur `main` 1.15.178) : `ReferenceError: carryName is not defined` dès qu'un objet est pris ; `eslint` (`no-undef`) trouve 6 appels sans définition : `deleteNode` (Effacer), `carryDisplayName`, montage J, Retourner, descente (`driveStop`), et le getter `carrying` de la page.
 - Cause : la seule définition, `const carryName = n => (n.userData && n.userData.name) || n.name || '?';` (1.15.16), a disparu dans le commit 1.15.172 (`f87544b`), avec la réécriture de la ligne `carryNodeOf` juste au-dessus. 1.15.173 a retiré une autre ligne, `const carryName = …` locale de 1.15.151 (une chaîne, pas une fonction), en croyant qu'elle masquait une fonction qui n'existait plus. Conséquences constatées par Klaatou depuis : pas de message Pris / Posé, Effacer cache l'objet puis plante avant de renvoyer l'état (pas de bouton Restaurer), J plante au montage.
