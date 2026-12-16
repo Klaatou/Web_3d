@@ -590,6 +590,19 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 15/12/2026 |            | 1.15.188 | Lot 1.15.188 : Exporter tuile corrige le GLB d'origine (21,4 Mo au lieu de 36 Mo, hiérarchie et images gardées) |
 | 15/12/2026 |            | 1.15.189 | Lot 1.15.189 : Exporter région corrige le GLB d'origine (12 Mo au lieu de 31,7 Mo), état fantôme conservé à l'export, bouton « Exporter région » affiché après une modification, « Export en cours... » |
 | 15/12/2026 |            | 1.15.190 | Lot 1.15.190 : documents des lots 1.15.116 à 1.15.189 (manuel § 3.4, § 7.70, § 7.72, § 7.73 et annexe, procédures § 10 et § 14, `INDEX.md`, vue d'ensemble, `REFERENCE_JSON.md`) |
+| 15/12/2026 |            | 1.15.191 | Lot 1.15.191 : documents, noms de fichiers d'exemple identiques en FR et EN |
+| 15/12/2026 |            | 1.15.192 | Lot 1.15.192 : tuiles : une tuile remplacée n'est plus servie depuis l'ancienne copie du navigateur |
+| 15/12/2026 |            | 1.15.193 | Lot 1.15.193 : oar2glb : plantes de sculpts recalées sur leur texture |
+| 16/12/2026 |            | 1.15.194 | Lot 1.15.194 : une tuile reconvertie de même taille est recopiée dans le site |
+| 16/12/2026 |            | 1.15.195 | Lot 1.15.195 : objets effacés : le clic traverse, plus d'Exporter, liste « Effacés (n) » |
+| 16/12/2026 |            | 1.15.196 | Lot 1.15.196 : liste « Effacés (n) » : S'approcher par ligne |
+| 16/12/2026 |            | 1.15.197 | Lot 1.15.197 : oars2site : option `--tiles-arg` (par exemple `--exclude` pour écarter les boîtes de livraison) |
+| 16/12/2026 |            | 1.15.198 | Lot 1.15.198 : oar2glb : plantes des sculpts « repeat 0 » recalées aussi |
+| 16/12/2026 |            | 1.15.199 | Lot 1.15.199 : documents : plantes des sculpts, S'approcher des effacés, entrée 1.15.198 corrigée |
+| 16/12/2026 |            | 1.15.200 | Lot 1.15.200 : `--no-export` / `--allow-export` : bouton Exporter caché aux visiteurs |
+| 16/12/2026 |            | 1.15.201 | Lot 1.15.201 : `tools/renommer_region.py` : renommer une région ou un groupe de régions d'un arbre Sites |
+| 16/12/2026 |            | 1.15.202 | Lot 1.15.202 : textes en dur en français passés par les fichiers de langue ; couple CHANGELOG remis d'équerre |
+| 16/12/2026 |            | 1.15.203 | Lot 1.15.203 : historiques à jour : lots 1.15.191 à 1.15.202 |
 
 ## Commandes utiles
 

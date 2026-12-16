@@ -590,6 +590,19 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 15/12/2026 |            | 1.15.188 | Batch 1.15.188: Export tile corrects the original GLB (21.4 MB instead of 36 MB, hierarchy and images kept) |
 | 15/12/2026 |            | 1.15.189 | Batch 1.15.189: Export region corrects the original GLB (12 MB instead of 31.7 MB), ghost state kept in the export, "Export region" button shown after a change, "Export in progress..." |
 | 15/12/2026 |            | 1.15.190 | Batch 1.15.190: documents of batches 1.15.116 to 1.15.189 (manual § 3.4, § 7.70, § 7.72, § 7.73 and appendix, procedures § 10 and § 14, `INDEX.md`, overview, `REFERENCE_JSON.md`) |
+| 15/12/2026 |            | 1.15.191 | Batch 1.15.191 : documents, example file names identical in FR and EN |
+| 15/12/2026 |            | 1.15.192 | Batch 1.15.192 : tiles: a replaced tile file is no longer served from the browser's old copy |
+| 15/12/2026 |            | 1.15.193 | Batch 1.15.193 : oar2glb: sculpt plants snapped onto their texture |
+| 16/12/2026 |            | 1.15.194 | Batch 1.15.194 : a reconverted tile of the same size is copied into the site |
+| 16/12/2026 |            | 1.15.195 | Batch 1.15.195 : deleted objects: the click goes through, no Export, "Deleted (n)" list |
+| 16/12/2026 |            | 1.15.196 | Batch 1.15.196 : "Deleted (n)" list: Go closer per row |
+| 16/12/2026 |            | 1.15.197 | Batch 1.15.197 : oars2site: `--tiles-arg` option (for example `--exclude` to leave out delivery boxes) |
+| 16/12/2026 |            | 1.15.198 | Batch 1.15.198 : oar2glb: plants of "repeat 0" sculpts are snapped too |
+| 16/12/2026 |            | 1.15.199 | Batch 1.15.199 : documents: sculpt plants, Go closer from the deleted list, 1.15.198 entry corrected |
+| 16/12/2026 |            | 1.15.200 | Batch 1.15.200 : `--no-export` / `--allow-export`: Export button hidden from visitors |
+| 16/12/2026 |            | 1.15.201 | Batch 1.15.201 : `tools/renommer_region.py`: rename a region or a group of regions of a Sites tree |
+| 16/12/2026 |            | 1.15.202 | Batch 1.15.202 : hard-coded French texts moved to the language files; CHANGELOG pair put right |
+| 16/12/2026 |            | 1.15.203 | Batch 1.15.203 : histories up to date: batches 1.15.191 to 1.15.202 |
 
 ## Useful commands
 

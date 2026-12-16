@@ -6,6 +6,9 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.203 - histories up to date
+- `HISTORIQUE.md` and `HISTORY.md`: one line per batch from 1.15.191 to 1.15.203 (they stopped at 1.15.190).
+
 ### 16/12/2026: 1.15.202 - hard-coded French texts moved to the language files; CHANGELOG pair put right
 - `src/template.html`: the tile status line (`refreshTileStatus`, `#tileStatus`), the "Import..." label of the button during an import and the tooltip of the creator's red dot (`#creatorDot`) now go through `tr()` / `data-i18n-title`; the "Elsewhere not saved" list of the tile export uses the same key for each tile. New keys `page.tileStatus.modified`, `.saved`, `.clean`, `.item`, `page.import.busy`, `page.creatorDot.tip` (fr and en; the other languages fall back to English).
 - `src/i18n/fr.json`: `page.pick.fine` becomes "Élément" (accents); `page.exportTile.others`: "Ailleurs non enregistrées :".

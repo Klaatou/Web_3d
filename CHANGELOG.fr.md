@@ -6,6 +6,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.203 - historiques à jour
+- `HISTORIQUE.md` et `HISTORY.md` : une ligne par lot de 1.15.191 à 1.15.203 (ils s'arrêtaient à 1.15.190).
+
 ### 16/12/2026 : 1.15.202 - textes en dur en français passés par les fichiers de langue ; couple CHANGELOG remis d'équerre
 - `src/template.html` : la ligne d'état de la tuile (`refreshTileStatus`, `#tileStatus`), le libellé « Import... » du bouton pendant l'import et l'info-bulle du point rouge du créateur (`#creatorDot`) passent par `tr()` / `data-i18n-title` ; la liste « Ailleurs non enregistrées » de l'export de tuile utilise la même clé pour chaque tuile. Nouvelles clés `page.tileStatus.modified`, `.saved`, `.clean`, `.item`, `page.import.busy`, `page.creatorDot.tip` (fr et en ; les autres langues retombent sur l'anglais).
 - `src/i18n/fr.json` : `page.pick.fine` devient « Élément » (accents) ; `page.exportTile.others` : « Ailleurs non enregistrées : ».
