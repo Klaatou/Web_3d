@@ -150,3 +150,19 @@ Deux OAR du même nom dans deux sous-dossiers écrivent dans la même région du
 Pas de commande non plus (1.15.82) si `oar2glb.py` du dossier des outils est plus ancien que 1.15.82, ou s'il ne trouve pas convoar : le rapport dit pourquoi.
 
 Ce que le rapport ne voit pas : une région convertie sans `oars2site.py` et rangée ailleurs que dans le dossier du site.
+
+## 10. Renommer une région ou un groupe de régions : `renommer_region.py`
+
+`tools\renommer_region.py` (1.15.201) renomme un dossier d'un arbre Sites et tout ce qui en dépend. Sans argument, il ouvre une fenêtre : tu parcours jusqu'au dossier d'une région (ou d'un groupe de régions), tu donnes le nouveau nom, **Aperçu** liste tout ce qui changera et ne touche à rien, **Renommer** applique.
+
+Ce qui est renommé :
+- le dossier, et dedans les fichiers `NOM.*` (`NOM.glb`, `NOM.config.json`, `NOM.zones.json`, `NOM.lights.json`, `NOM.jpg`, `NOM.tiles.json`, `NOM.overview.glb`, le dossier `NOM.tiles`, leurs `.bak`) ;
+- dans `NOM.tiles.json` : `source`, `file` des tuiles et de la vue d'ensemble ; dans `NOM.config.json` : la clé `tiles` et la carte (`map`) ;
+- dans tout l'arbre : les adresses `index.html?region=ANCIEN/ANCIEN` (portails des `NOM.zones.json` des autres régions, `regions.json`, `default.json`, cartes), en gardant la forme écrite (`%20` ou espace) ;
+- dans `regions.json` : `url`, vignette (`thumb`) et, si la case est cochée, `name` ; la case « mettre à jour la fiche de la région dans regions.json » (`--no-regions-json` pour la décocher) laisse ce fichier entièrement intact.
+
+Ce qui ne bouge pas par défaut : le **salon** (`room`, `id`). Sa clé de créateur est rangée sur le serveur de présence sous ce nom, et les visites sous `glb2html_visits_SALON` dans le navigateur : le renommer fait perdre le statut de créateur. La case « Renommer aussi le salon » le fait quand même.
+
+Chaque JSON modifié garde son ancienne version en `.bak` à côté, avec sa mise en forme (indentation, fin de ligne). Si un renommage échoue en route (dossier tenu ouvert par un autre programme), tout est remis comme avant. Les adresses complètes (`https://…`) sont suivies aussi et signalées dans l'aperçu : vérifie qu'elles pointent bien vers ton site.
+
+En ligne de commande : `python renommer_region.py DOSSIER NOUVEAU_NOM` montre l'aperçu ; `--apply` applique ; `--rename-room` renomme aussi le salon ; `--keep-name` garde `name` ; `--root DOSSIER` donne la racine de l'arbre si elle n'est pas reconnue (le parent qui a `index.html` et `default.json`, `regions.json` ou `lib\`).

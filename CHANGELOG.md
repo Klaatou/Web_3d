@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.201 - `tools/renommer_region.py`: rename a region or a group of regions of a Sites tree
+- New tool with a window (Tk) and a command line: pick the folder, give the new name, the preview lists everything, then it renames the folder, the `NOM.*` files (tiles and `.bak` included) and follows the `region=` addresses in `regions.json`, `default.json`, the portals of the other regions and the maps.
+- The room (`room`, `id`) is not renamed by default (its creator key depends on it): tick the box or `--rename-room`. Each modified JSON keeps a `.bak` and its layout; if it fails halfway, everything is put back as it was.
+- French text only, like `tools/config_regions.py`. `CONVERT_OARS.md` section 10 (FR and EN).
+- New test `tests/renommer_region.py` (round trip identical to the byte, tiles, spaces, group, failure halfway, command line, window under Xvfb, a real region reopened in Chromium under its new name).
+
 ### 16/12/2026: 1.15.200 - --no-export / --allow-export: Export button hidden from visitors
 - `glb2html.py`: `--no-export` writes `noExport: true` into the configuration (key present only in that case); `--allow-export` removes it; without an option nothing changes (the last of the two options wins). With `--update`, the existing configuration is kept as it is unless one of the two options is given. `noExport` only hides the **Export** button of an object from visitors (the creator keeps it): **it is not a protection**, the `.glb` files of the tiles stay public.
 - `oars2site.py`: `--no-export` is the **default for a new region** (passed on to `glb2html.py`); `--allow-export` is the opposite; with `--html-arg=--update` (or `--html-arg=--no-export` / `--allow-export`) the default is not added and the existing configuration is kept. Regions already converted keep their configuration: `tools/config_regions.py` sets `noExport` for several regions at once.

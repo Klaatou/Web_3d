@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.201 - `tools/renommer_region.py` : renommer une région ou un groupe de régions d'un arbre Sites
+- Nouvel outil à fenêtre (Tk) et en ligne de commande : on choisit le dossier, on donne le nouveau nom, l'aperçu liste tout, puis il renomme le dossier, les fichiers `NOM.*` (tuiles et `.bak` compris) et suit les adresses `region=` dans `regions.json`, `default.json`, les portails des autres régions et les cartes.
+- Le salon (`room`, `id`) n'est pas renommé par défaut (sa clé de créateur en dépend) : case ou `--rename-room`. Chaque JSON modifié garde un `.bak` et sa mise en forme ; en cas d'échec en route, tout est remis comme avant.
+- Texte en français seulement, comme `tools/config_regions.py`. `CONVERTIR_OARS.md` § 10 (FR et EN).
+- Nouveau test `tests/renommer_region.py` (aller-retour identique à l'octet, tuiles, espaces, groupe, échec en route, ligne de commande, fenêtre sous Xvfb, vraie région rouverte dans Chromium sous son nouveau nom).
+
 ### 16/12/2026 : 1.15.200 - --no-export / --allow-export : bouton Exporter caché aux visiteurs
 - `glb2html.py` : `--no-export` écrit `noExport: true` dans la configuration (clé présente seulement dans ce cas) ; `--allow-export` la retire ; sans option, rien ne change (la dernière des deux options l'emporte). Avec `--update`, la configuration existante est gardée telle quelle, sauf si l'une des deux options est donnée. `noExport` ne fait que cacher aux visiteurs le bouton **Exporter** d'un objet (le créateur le garde) : **ce n'est pas une protection**, les `.glb` des tuiles restent publics.
 - `oars2site.py` : `--no-export` est le **défaut d'une région neuve** (transmis à `glb2html.py`) ; `--allow-export` l'inverse ; avec `--html-arg=--update` (ou `--html-arg=--no-export` / `--allow-export`) le défaut n'est pas ajouté, la configuration existante est gardée. Les régions déjà converties gardent leur configuration : `tools/config_regions.py` règle `noExport` de plusieurs régions à la fois.

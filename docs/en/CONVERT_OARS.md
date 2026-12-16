@@ -150,3 +150,19 @@ Two OARs with the same name in two subfolders write into the same region of the 
 No command either (1.15.82) if `oar2glb.py` of the tools folder is older than 1.15.82, or if it cannot find convoar: the report says why.
 
 What the report does not see: a region converted without `oars2site.py` and stored elsewhere than in the site folder.
+
+## 10. Renaming a region or a group of regions: `renommer_region.py`
+
+`tools\renommer_region.py` (1.15.201) renames a folder of a Sites tree and everything that depends on it. With no argument it opens a window: browse to the folder of a region (or of a group of regions), type the new name, **Preview** lists everything that will change and touches nothing, **Rename** applies.
+
+What is renamed:
+- the folder, and inside it the `NOM.*` files (`NOM.glb`, `NOM.config.json`, `NOM.zones.json`, `NOM.lights.json`, `NOM.jpg`, `NOM.tiles.json`, `NOM.overview.glb`, the `NOM.tiles` folder, their `.bak`);
+- in `NOM.tiles.json`: `source`, `file` of the tiles and of the overview; in `NOM.config.json`: the `tiles` key and the map (`map`);
+- across the tree: the addresses `index.html?region=ANCIEN/ANCIEN` (portals of the `NOM.zones.json` of the other regions, `regions.json`, `default.json`, maps), keeping the written form (`%20` or space);
+- in `regions.json`: `url`, thumbnail (`thumb`) and, if the box is ticked, `name`; the box "update the region entry in regions.json" (`--no-regions-json` to untick it) leaves that file entirely untouched.
+
+What does not move by default: the **room** (`room`, `id`). Its creator key is stored on the presence server under that name, and the visits under `glb2html_visits_SALON` in the browser: renaming it loses the creator status. The "Rename the room too" box does it anyway.
+
+Each modified JSON keeps its old version as `.bak` next to it, with its layout (indentation, line ending). If a rename fails halfway (folder held open by another program), everything is put back as it was. Full addresses (`https://…`) are followed too and flagged in the preview: check that they point to your site.
+
+On the command line: `python renommer_region.py FOLDER NEW_NAME` shows the preview; `--apply` applies; `--rename-room` renames the room too; `--keep-name` keeps `name`; `--root FOLDER` gives the tree root if it is not recognised (the parent that has `index.html` and `default.json`, `regions.json` or `lib\`).
