@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.217 - le lanceur graphique propose cinq outils de plus
+- `web3d_gui` (le lanceur) propose maintenant `oars2site`, `renommer_region`, `ou_est`, `verif_radios` et `config_regions`, avec leurs options lues dans l'outil lui-même, une ligne « Fonction » et des exemples (3, 3, 2, 2 et 3). `renommer_region` et `config_regions` ouvrent leur propre fenêtre quand on les lance sans argument.
+- Non ajoutés : `glb-images-check`, `glb-terrain-alt` et `regions_a_refaire` (diagnostics sans option) et `regie` (tourne en continu).
+- Correctif : la description de `renommer_region` contenait des deux-points, ce qui faussait la ligne « Fonction » du lanceur ; reformulée (fr/en).
+- Documentation : liste des outils du lanceur et des outils bilingues dans le manuel (fr/en).
+- Test : `tests/gui.py` (chaque option et chaque exemple des 12 outils, fenêtre comprise).
+
 ### 16/12/2026 : 1.15.216 - correctif des tests : sortie des outils lue en UTF-8 sous Windows
 - Symptôme : `tests/petits_outils.py` (1.15.215) s'arrêtait sous Windows sur une erreur de décodage (octet 0xe9) : une sortie redirigée d'un outil Python y est en cp1252, pas en UTF-8. `tests/verif_radios.py` avait le même risque, car les messages de `verif_radios` ont maintenant des accents.
 - Les deux tests demandent la sortie en UTF-8 aux outils qu'ils lancent. Aucun outil n'est modifié.

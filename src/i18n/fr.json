@@ -2583,7 +2583,7 @@
   "py.renommer.ap.renamed": "renommé : {0} -> {1}",
   "py.renommer.cli.done": "Fait. Pour revenir en arrière : renomme « {0} » en « {1} ».",
   "py.renommer.cli.previewonly": "Aperçu seulement : ajoute --apply pour écrire.",
-  "py.renommer.desc": "Renomme un dossier d'un arbre Sites et tout ce qui en dépend (sans argument : fenêtre).",
+  "py.renommer.desc": "Renomme un dossier d'un arbre Sites et tout ce qui en dépend (sans argument, ouvre une fenêtre).",
   "py.renommer.err.args": "donne le dossier et le nouveau nom (ou rien pour la fenêtre)",
   "py.renommer.err.empty": "Ce dossier ne contient ni fichiers {0}.* ni région : rien à renommer.",
   "py.renommer.err.exists": "« {0} » existe déjà dans {1} : abandon, rien n'est modifié.",
@@ -2723,5 +2723,18 @@
   "py.radios.to_add": "Lignes à ajouter dans la liste (virgule après chaque ligne sauf la dernière de la liste) :",
   "py.radios.unreadable": "[ERREUR] {0} illisible : {1}",
   "py.radios.zones_form": "liste de zones attendue (ou { \"zones\": [...] })",
-  "py.radios.zones_help": "un ou plusieurs NOM.zones.json"
+  "py.radios.zones_help": "un ou plusieurs NOM.zones.json",
+  "py.gui.ex.config_regions.1": "Voir les réglages à changer pour toutes les régions : serveur de présence (aperçu)",
+  "py.gui.ex.config_regions.2": "Écrire le serveur de présence, seulement pour certaines régions",
+  "py.gui.ex.config_regions.3": "Cacher « Exporter » aux visiteurs dans toutes les régions",
+  "py.gui.ex.oars2site.1": "Transformer un dossier de sauvegardes (OAR) en site, une région après l'autre",
+  "py.gui.ex.oars2site.2": "Voir ce qui serait fait pour une seule région (rien n'est écrit)",
+  "py.gui.ex.oars2site.3": "Refaire une région déjà faite, sans le bouton « Exporter »",
+  "py.gui.ex.ou_est.1": "Où est un objet ? (position et adresse pour s'y poser)",
+  "py.gui.ex.ou_est.2": "Chercher les objets dont le nom contient un mot",
+  "py.gui.ex.renommer_region.1": "Voir ce que donnerait le renommage d'une région (rien n'est écrit)",
+  "py.gui.ex.renommer_region.2": "Renommer une région : dossier, fichiers et adresses",
+  "py.gui.ex.renommer_region.3": "Renommer aussi le salon de présence et l'identifiant de la fiche de la carte",
+  "py.gui.ex.verif_radios.1": "Vérifier que le fichier des radios contient les flux d'une région",
+  "py.gui.ex.verif_radios.2": "Ajouter au fichier des radios les flux qui manquent (copie .bak)"
 }

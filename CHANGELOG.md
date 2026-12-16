@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.217 - the graphical launcher offers five more tools
+- `web3d_gui` (the launcher) now offers `oars2site`, `renommer_region`, `ou_est`, `verif_radios` and `config_regions`, with their options read from the tool itself, a "Function" line and examples (3, 3, 2, 2 and 3). `renommer_region` and `config_regions` open their own window when launched without arguments.
+- Not added: `glb-images-check`, `glb-terrain-alt` and `regions_a_refaire` (diagnostics without options) and `regie` (runs continuously).
+- Fix: the description of `renommer_region` contained a colon, which broke the launcher's "Function" line; reworded (fr/en).
+- Documentation: list of the launcher's tools and of the bilingual tools in the manual (fr/en).
+- Test: `tests/gui.py` (every option and every example of the 12 tools, window included).
+
 ### 16/12/2026: 1.15.216 - test fix: tool output read as UTF-8 on Windows
 - Symptom: `tests/petits_outils.py` (1.15.215) stopped on Windows with a decoding error (byte 0xe9): redirected output of a Python tool is cp1252 there, not UTF-8. `tests/verif_radios.py` had the same risk, since the `verif_radios` messages now have accents.
 - Both tests ask the tools they launch for UTF-8 output. No tool is changed.

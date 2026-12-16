@@ -30,7 +30,8 @@ VERSION = "__VERSION__"      # remplacé par build.py (fichier VERSION) dans dis
 MARK = "__MARK__"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 OUTILS = (("glb2html", "glb2html.py"), ("glb2tiles", "glb2tiles.py"), ("oar2glb", "oar2glb.py"), ("extraire_batiments", "extraire_batiments.py"),
-          ("iar2oar", "iar2oar.py"), ("diag_carte", "diag_carte.py"), ("glb-stats", "glb-stats.py"))      # (nom, fichier) ; un outil de plus : une ligne ici
+          ("iar2oar", "iar2oar.py"), ("diag_carte", "diag_carte.py"), ("glb-stats", "glb-stats.py"),
+          ("oars2site", "oars2site.py"), ("renommer_region", "renommer_region.py"), ("ou_est", "ou_est.py"), ("verif_radios", "verif_radios.py"), ("config_regions", "config_regions.py"))      # (nom, fichier) ; un outil de plus : une ligne ici
 MOTS_CHEMIN = ("FILE", "FOLDER", "DIR")      # un métavar qui contient l'un de ces mots, ou qui finit par .html / .json : un fichier ou un dossier
 DEST_CHEMIN = ("input", "o", "output", "sortie", "convoar", "register", "thumb", "oar", "glb", "iar")      # arguments sans métavar qui sont des chemins
 MV_CHEMIN = ("OAR", "GLB", "IAR")      # 1.10.30 : métavars exacts qui désignent un fichier (--water-from OAR, --terrain-only GLB, --tex-only GLB) ; « PATH » reste un champ texte (--lib-url accepte aussi une adresse web)
@@ -95,6 +96,29 @@ EXEMPLES = {
     "glb-stats": (
         ("py.gui.ex.glb_stats.1", ["Region.glb"]),
         ("py.gui.ex.glb_stats.2", ["Region.glb", "--block", "128", "--output", "mesures.txt"]),
+    ),
+    "oars2site": (
+        ("py.gui.ex.oars2site.1", ["OARs", "Sites"]),
+        ("py.gui.ex.oars2site.2", ["OARs", "Sites", "--only", "Atoll", "--dry-run"]),
+        ("py.gui.ex.oars2site.3", ["OARs", "Sites", "--only", "Atoll", "--force", "--no-export"]),
+    ),
+    "renommer_region": (
+        ("py.gui.ex.renommer_region.1", ["Sites/Atoll", "Atoll_2"]),
+        ("py.gui.ex.renommer_region.2", ["Sites/Atoll", "Atoll_2", "--apply"]),
+        ("py.gui.ex.renommer_region.3", ["Sites/Atoll", "Atoll_2", "--apply", "--rename-room"]),
+    ),
+    "ou_est": (
+        ("py.gui.ex.ou_est.1", ["Tuiles", "--nom", "fireplace flames"]),
+        ("py.gui.ex.ou_est.2", ["Tuiles", "--nom", "lamp"]),
+    ),
+    "verif_radios": (
+        ("py.gui.ex.verif_radios.1", ["presence_radios.json", "Atoll.zones.json"]),
+        ("py.gui.ex.verif_radios.2", ["presence_radios.json", "Atoll.zones.json", "--ajouter"]),
+    ),
+    "config_regions": (
+        ("py.gui.ex.config_regions.1", ["Sites", "--presence-url", "ws://ADRESSE:8765"]),
+        ("py.gui.ex.config_regions.2", ["Sites", "--presence-url", "wss://ADRESSE", "--only", "^(Atoll|Palm)", "--apply"]),
+        ("py.gui.ex.config_regions.3", ["Sites", "--no-export", "--apply"]),
     ),
 }
 

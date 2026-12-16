@@ -2583,7 +2583,7 @@
   "py.renommer.ap.renamed": "renamed: {0} -> {1}",
   "py.renommer.cli.done": "Done. To go back: rename \"{0}\" to \"{1}\".",
   "py.renommer.cli.previewonly": "Preview only: add --apply to write.",
-  "py.renommer.desc": "Renames a folder of a Sites tree and everything that depends on it (no argument: window).",
+  "py.renommer.desc": "Renames a folder of a Sites tree and everything that depends on it (with no argument, opens a window).",
   "py.renommer.err.args": "give the folder and the new name (or nothing for the window)",
   "py.renommer.err.empty": "This folder contains neither {0}.* files nor a region: nothing to rename.",
   "py.renommer.err.exists": "\"{0}\" already exists in {1}: aborted, nothing is changed.",
@@ -2723,5 +2723,18 @@
   "py.radios.to_add": "Lines to add to the list (a comma after each line except the last of the list):",
   "py.radios.unreadable": "[ERROR] {0} unreadable: {1}",
   "py.radios.zones_form": "a list of zones is expected (or { \"zones\": [...] })",
-  "py.radios.zones_help": "one or more NAME.zones.json"
+  "py.radios.zones_help": "one or more NAME.zones.json",
+  "py.gui.ex.config_regions.1": "See the settings to change for all regions: presence server (preview)",
+  "py.gui.ex.config_regions.2": "Write the presence server, for some regions only",
+  "py.gui.ex.config_regions.3": "Hide \"Export\" from visitors in all regions",
+  "py.gui.ex.oars2site.1": "Turn a folder of region backups (OAR) into a site, one region after the other",
+  "py.gui.ex.oars2site.2": "See what would be done for a single region (nothing is written)",
+  "py.gui.ex.oars2site.3": "Redo a region already made, without the \"Export\" button",
+  "py.gui.ex.ou_est.1": "Where is an object? (position and address to land there)",
+  "py.gui.ex.ou_est.2": "Find the objects whose name contains a word",
+  "py.gui.ex.renommer_region.1": "See what renaming a region would do (nothing is written)",
+  "py.gui.ex.renommer_region.2": "Rename a region: folder, files and addresses",
+  "py.gui.ex.renommer_region.3": "Also rename the presence room and the map entry's identifier",
+  "py.gui.ex.verif_radios.1": "Check that the radios file holds the streams of a region",
+  "py.gui.ex.verif_radios.2": "Add the missing streams to the radios file (.bak copy)"
 }
