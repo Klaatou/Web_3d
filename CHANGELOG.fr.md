@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.220 - correctif : les scripts de renommage des paquets d'exemple renomment aussi le texte « À propos »
+- Symptôme : après un renommage par le script d'un paquet (galerie-photos, salle-concert), le texte « À propos de la région » disparaissait : la page le cherche sous le nom de la région (NOM.about.LANGUE.txt, à côté de NOM.config.json) et le script le laissait sous l'ancien nom.
+- Les six scripts concernés (un `.sh` et un `.ps1` par paquet ; les `.bat` et `.command` ne font que les lancer) renomment maintenant aussi ces textes, et refusent, sans rien changer, si l'un des nouveaux noms existe déjà. Le paquet region-simple n'a pas de texte « À propos » : rien ne change pour lui.
+- Test : `tests/paquets.py` (les textes suivent, reviennent au nom d'origine, conflit refusé sans rien changer), avec le script `.sh` de chaque paquet. Les scripts `.ps1` (Windows) ne sont pas essayés ici : à vérifier une fois sous Windows.
+- Les paquets publiés (zips) ne changent que si on les refabrique avec `fabriquer_paquets.py`.
+
 ### 16/12/2026 : 1.15.219 - `renommer_region` renomme aussi le dossier `site` d'un paquet d'exemple
 - Un paquet d'exemple range sa région « à plat » : `index.html`, `default.json` et les fichiers `NOM.*` dans le même dossier `site`, sans dossier à part. L'outil refusait cette racine (« c'est la racine de l'arbre »). Il la reconnaît maintenant quand elle contient `index.html` et un `default.json` qui donne le nom de la région, avec NOM.config.json, NOM.glb ou NOM.tiles.json à côté.
 - Le dossier garde son nom ; les fichiers `NOM.*` sont renommés, `default.json` et la fiche de `regions.json` suivent (adresse ?region=NOM, sans dossier). Même règle que pour l'arbre Sites : le salon (`room`, `id`) ne change que sur demande (`--rename-room`).

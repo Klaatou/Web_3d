@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.220 - fix: the example packages' rename scripts also rename the "About" text
+- Symptom: after renaming with a package's script (galerie-photos, salle-concert), the "About the region" text disappeared: the page looks for it under the region's name (NAME.about.LANGUAGE.txt, next to NAME.config.json) and the script left it under the old name.
+- The six scripts concerned (one `.sh` and one `.ps1` per package; the `.bat` and `.command` only launch them) now rename these texts too, and refuse, changing nothing, if one of the new names already exists. The region-simple package has no "About" text: nothing changes for it.
+- Test: `tests/paquets.py` (the texts follow, come back to the original name, conflict refused changing nothing), with each package's `.sh` script. The `.ps1` scripts (Windows) are not tried here: to check once under Windows.
+- Published packages (zips) only change when they are rebuilt with `fabriquer_paquets.py`.
+
 ### 16/12/2026: 1.15.219 - `renommer_region` also renames the `site` folder of an example package
 - An example package keeps its region "flat": `index.html`, `default.json` and the `NAME.*` files in the same `site` folder, with no separate folder. The tool refused that root ("this is the root of the tree"). It now recognises it when it holds `index.html` and a `default.json` giving the region's name, with NAME.config.json, NAME.glb or NAME.tiles.json next to it.
 - The folder keeps its name; the `NAME.*` files are renamed, `default.json` and the `regions.json` card follow (address ?region=NAME, without folder). Same rule as for the Sites tree: the room (`room`, `id`) only changes on request (`--rename-room`).

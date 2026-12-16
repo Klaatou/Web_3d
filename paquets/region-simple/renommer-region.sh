@@ -35,12 +35,20 @@ if nouveau == ancien:
 for ext in ('.glb', '.config.json', '.zones.json'):
     if os.path.exists(os.path.join(site, nouveau + ext)):
         print("Un fichier " + nouveau + ext + " existe deja dans site : abandon, rien n'a ete modifie."); sys.exit(1)
+textes = sorted(f for f in os.listdir(site) if f.startswith(ancien + '.about.') and f.endswith('.txt'))   # texte "A propos" : NOM.about.LANGUE.txt, cherche par la page a cote de NOM.config.json
+for f in textes:
+    cible = nouveau + f[len(ancien):]
+    if os.path.exists(os.path.join(site, cible)):
+        print("Un fichier " + cible + " existe deja dans site : abandon, rien n'a ete modifie."); sys.exit(1)
 for ext in ('.glb', '.config.json', '.zones.json'):
     src = os.path.join(site, ancien + ext)
     if os.path.exists(src):
         os.rename(src, os.path.join(site, nouveau + ext)); print("  renomme : " + ancien + ext + " -> " + nouveau + ext)
     elif ext == '.glb':
         print("  ATTENTION : " + ancien + ".glb est introuvable dans site : mettez votre GLB sous le nom " + nouveau + ".glb")
+for f in textes:
+    cible = nouveau + f[len(ancien):]
+    os.rename(os.path.join(site, f), os.path.join(site, cible)); print("  renomme : " + f + " -> " + cible)
 ecrire(defaut, re.sub(r'"region"\s*:\s*"' + re.escape(ancien) + '"', lambda _: '"region": "' + nouveau + '"', texte))
 print("  default.json mis a jour")
 config = os.path.join(site, nouveau + '.config.json')

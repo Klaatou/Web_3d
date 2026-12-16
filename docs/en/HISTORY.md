@@ -619,6 +619,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 16/12/2026 |            | 1.15.217 | Batch 1.15.217 : the graphical launcher offers five more tools |
 | 16/12/2026 |            | 1.15.218 | Batch 1.15.218 : `SIMPLE_PROCEDURES` § 3 rewritten for the repository tool; histories and `REPRISE.md` up to date |
 | 16/12/2026 |            | 1.15.219 | Batch 1.15.219 : `renommer_region` also renames the `site` folder of an example package (flat site); `tests/renommer_plat.py` |
+| 16/12/2026 |            | 1.15.220 | Batch 1.15.220 : fix: the example packages' rename scripts also rename the "About" text (NAME.about.*.txt) |
 
 ## Useful commands
 

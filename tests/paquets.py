@@ -273,12 +273,22 @@ def essai_lanceurs_unix():
         fr1 = json.loads((site / "regions.json").read_text(encoding="utf-8"))["regions"][0] if (site / "regions.json").is_file() else {}
         rapport(fr1.get("id") == "Essai_1" and fr1.get("room") == "Essai_1" and fr1.get("url") == "index.html?region=Essai_1" and fr1.get("thumb") == "vignette.jpg" and (site / "vignette.jpg").is_file(),
                 f"{nom} : renommage : la fiche de regions.json suit (id, salon, adresse), la vignette garde son nom", fr1)
+        orig = sorted(x.name[len(court):] for x in p.glob("site/" + court + ".about.*.txt"))
+        suite = sorted(x.name[len("Essai_1"):] for x in site.glob("Essai_1.about.*.txt"))
+        rapport(suite == orig and (orig or court == "region") and not list(site.glob(court + ".about.*.txt")),
+                f"{nom} : renommage : les textes « A propos » (NOM.about.LANGUE.txt) suivent, aucun ne reste sous l'ancien nom", (orig, suite))   # 1.15.220
         (site / "Autre.glb").write_bytes(b"x")
         r = lancer("Autre"); rapport(r.returncode == 1 and (site / "Essai_1.glb").is_file(), f"{nom} : renommage : un fichier du nouveau nom existe deja, abandon sans rien changer", r.stdout[-200:])
         (site / "Autre.glb").unlink()
+        if orig:       # region-simple n'a pas de texte « A propos » : un Autre.about.fr.txt n'y gene rien
+            (site / ("Autre.about." + orig[0].split(".about.", 1)[1])).write_text("x", encoding="utf-8")
+            avant2 = sorted(x.name for x in site.iterdir())
+            r = lancer("Autre"); rapport(r.returncode == 1 and sorted(x.name for x in site.iterdir()) == avant2, f"{nom} : renommage : un texte « A propos » du nouveau nom existe deja, abandon sans rien changer", r.stdout[-200:])
+            (site / ("Autre.about." + orig[0].split(".about.", 1)[1])).unlink()
         r = lancer(entree=f"{court}\n")
         rapport(r.returncode == 0 and (site / f"{court}.glb").is_file() and f'"room": "{court}"' in (site / f"{court}.config.json").read_text(encoding="utf-8")
                 and json.loads((site / "default.json").read_text(encoding="utf-8")) == {"region": court}, f"{nom} : renommage : sans argument le nom est demande ; retour au nom d'origine", r.stdout[-300:])
+        rapport(sorted(x.name for x in site.glob(court + ".about.*.txt")) == sorted(x.name for x in p.glob("site/" + court + ".about.*.txt")) and not list(site.glob("Essai_1.about.*")), f"{nom} : renommage : les textes « A propos » reviennent au nom d'origine", sorted(x.name for x in site.iterdir()))
         fr2 = json.loads((site / "regions.json").read_text(encoding="utf-8"))["regions"][0]
         rapport(fr2.get("id") == court and fr2.get("room") == court and fr2.get("url") == f"index.html?region={court}", f"{nom} : renommage : la fiche revient au nom d'origine", fr2)
 
