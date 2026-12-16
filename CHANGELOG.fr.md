@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.197 - oars2site : option `--tiles-arg`
+- `oars2site.py` transmet maintenant des arguments à `glb2tiles.py` (`--tiles-arg`, répétable, comme `--oar2glb-arg` et `--html-arg`). Cas d'usage : écarter les « boîtes de livraison » d'une région convertie par lot, `--tiles-arg=--exclude --tiles-arg="Freebies 20"` (jusqu'ici, seul un lancement à la main de `glb2tiles.py` le permettait).
+- `tests/oars2site.py` : une option refusée par `glb2tiles` fait échouer la région avec le message de `glb2tiles`.
+
 ### 16/12/2026 : 1.15.196 - liste « Effacés (n) » : S'approcher par ligne
 - Chaque ligne de la liste des objets effacés a un bouton **S'approcher** : l'avatar est posé devant l'objet (comme S'approcher de la bulle), la liste reste ouverte pour **Restaurer** ensuite.
 

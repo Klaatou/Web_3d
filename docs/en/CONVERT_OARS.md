@@ -54,7 +54,7 @@ The region name comes from the file name, reduced to letters, digits, `_` and `-
 | `--timeout-min` | stops one step after this many minutes |
 | `--vendor` | local three.js folder, to work offline |
 | `--tools` | folder of the three tools (default: beside the script, then `dist`) |
-| `--oar2glb-arg`, `--html-arg` | extra argument passed to `oar2glb.py` or to `glb2html.py` (repeatable) |
+| `--oar2glb-arg`, `--tiles-arg`, `--html-arg` | extra argument passed to `oar2glb.py`, to `glb2tiles.py` (1.15.197; for example `--tiles-arg=--exclude --tiles-arg="Freebies 20"` drops the delivery boxes) or to `glb2html.py` (repeatable) |
 | `--lang` | language of the messages: `fr`, `en` or `auto` |
 
 Every option, with its default value: `docs/REFERENCE_OPTIONS.md`.

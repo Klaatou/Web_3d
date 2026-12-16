@@ -155,7 +155,7 @@ def convertir(oar, a, outils, site, travail, journal):
     mode = "glb"
     entree = [str(glb)]
     if a.split != "never":
-        cmd = [py, str(outils / "glb2tiles.py"), str(glb), "--nopause"] + (["--force"] if a.split == "always" else [])
+        cmd = [py, str(outils / "glb2tiles.py"), str(glb), "--nopause"] + (["--force"] if a.split == "always" else []) + a.tiles_arg   # 1.15.197 : --tiles-arg
         code, _ = lancer(cmd, journal, tr)
         tuiles = w / (nom + ".tiles.json")
         if code:
@@ -228,6 +228,7 @@ def main(argv=None):
     ap.add_argument("--keep-work", action="store_true", help=_tr("py.oars2site.help.keep_work"))
     ap.add_argument("--oar2glb-arg", action="append", default=[], metavar="ARG", help=_tr("py.oars2site.help.oar2glb_arg"))
     ap.add_argument("--html-arg", action="append", default=[], metavar="ARG", help=_tr("py.oars2site.help.html_arg"))
+    ap.add_argument("--tiles-arg", action="append", default=[], metavar="ARG", help=_tr("py.oars2site.help.tiles_arg"))   # 1.15.197
     ap.add_argument("--dry-run", action="store_true", help=_tr("py.oars2site.help.dry_run"))
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
 

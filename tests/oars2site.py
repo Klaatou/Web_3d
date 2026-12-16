@@ -207,6 +207,9 @@ r = lancer("--only", "^Alpha$", "--force", "--lang", "en", "--html-arg=--option-
 apres = {n: sha(site / "Alpha" / n) for n in ("Alpha.glb", "Alpha.config.json", "Alpha.zones.json") if (site / "Alpha" / n).exists()}
 rapport(r.returncode == 1 and apres == avant, "glb2html echoue sur une region deja la : ses fichiers restent tels quels (rien supprime avant la reussite)", (r.returncode, avant, apres))
 
+r = lancer("--only", "^Alpha$", "--force", "--lang", "en", "--tiles-arg=--option-inexistante")      # 1.15.197 : --tiles-arg arrive a glb2tiles, qui refuse l'option
+rapport(r.returncode == 1 and "glb2tiles failed" in r.stdout, "--tiles-arg : l'option est transmise a glb2tiles (qui la refuse ici)", (r.returncode, r.stdout[-300:]))
+
 # ---------- vignettes, textures ----------
 miniatures = tmp / "vignettes"; miniatures.mkdir()
 (miniatures / "Alpha.jpg").write_bytes(octets(photo(40, 30), "JPEG"))

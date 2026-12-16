@@ -54,7 +54,7 @@ Le nom de la région vient du nom du fichier, réduit aux lettres, chiffres, `_`
 | `--timeout-min`               | arrête une étape après ce nombre de minutes                                             |
 | `--vendor`                    | dossier local de three.js, pour travailler hors ligne                                   |
 | `--tools`                     | dossier des trois outils (défaut : à côté du script, puis `dist`)                       |
-| `--oar2glb-arg`, `--html-arg` | argument supplémentaire transmis à `oar2glb.py` ou à `glb2html.py` (répétable)          |
+| `--oar2glb-arg`, `--tiles-arg`, `--html-arg` | argument supplémentaire transmis à `oar2glb.py`, à `glb2tiles.py` (1.15.197 ; par exemple `--tiles-arg=--exclude --tiles-arg="Freebies 20"` écarte les boîtes de livraison) ou à `glb2html.py` (répétable) |
 | `--lang`                      | langue des messages : `fr`, `en` ou `auto`                                              |
 
 Toutes les options, avec leurs valeurs par défaut : `docs/REFERENCE_OPTIONS.md`.

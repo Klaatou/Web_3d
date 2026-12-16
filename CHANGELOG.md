@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.197 - oars2site: `--tiles-arg` option
+- `oars2site.py` now passes arguments to `glb2tiles.py` (`--tiles-arg`, repeatable, like `--oar2glb-arg` and `--html-arg`). Use case: dropping the "delivery boxes" of a batch-converted region, `--tiles-arg=--exclude --tiles-arg="Freebies 20"` (until now only a manual run of `glb2tiles.py` could do it).
+- `tests/oars2site.py`: an option refused by `glb2tiles` makes the region fail with the `glb2tiles` message.
+
 ### 16/12/2026: 1.15.196 - "Deleted (n)" list: Go closer per row
 - Each row of the deleted objects list has a **Go closer** button: the avatar lands in front of the object (like Go closer in the bubble), the list stays open for **Restore** afterwards.
 

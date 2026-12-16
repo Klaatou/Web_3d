@@ -1372,6 +1372,7 @@
   "py.oars2site.help.html_arg": "argument supplémentaire pour glb2html.py (répétable), par exemple --html-arg=--no-credit",
   "py.oars2site.help.keep_work": "garde les fichiers de travail de chaque région (GLB, tuiles)",
   "py.oars2site.help.oar2glb_arg": "argument supplémentaire pour oar2glb.py (répétable), par exemple --oar2glb-arg=--no-pbr",
+  "py.oars2site.help.tiles_arg": "argument supplémentaire pour glb2tiles.py (répétable), par exemple --tiles-arg=--exclude --tiles-arg=\"Freebies 20\"",
   "py.oars2site.help.oars": "dossier qui contient les fichiers .oar ou .tgz à convertir",
   "py.oars2site.help.only": "expression régulière : seulement les OAR dont le nom correspond (casse ignorée)",
   "py.oars2site.help.pbr_size": "côté maximal, en pixels, des textures PBR (défaut 512, comme oar2glb.py ; 0 = taille d'origine)",
