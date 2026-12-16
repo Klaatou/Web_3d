@@ -661,6 +661,7 @@
   "page.move.down": "Descendre",
   "page.move.precis": "Précis (1 cm, 1°)",
   "page.move.cam": "Caméra libre",
+  "page.move.grip": "Glisser pour déplacer la fenêtre. Double-clic : la remettre à sa place.",
   "page.move.tip": "Flèches ou ZQSD : déplacer · Page Haut / Page Bas : monter, descendre · Ctrl ou Précis : 1 cm et 1° · caméra libre : Alt + glisser tourne autour de l'objet, molette pour avancer · Agrandir / Réduire : taille de l'objet (10 %, 1 % en Précis) · U : poser",
   "page.move.tiltf": "Tangage vers l'avant",
   "page.move.tiltb": "Tangage vers l'arrière",

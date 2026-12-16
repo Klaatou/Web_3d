@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.208 - la fenêtre « Placer » se déplace
+- La fenêtre « Placer : nom » (pavé de U / Prendre / import GLB) se déplace en glissant son titre, à la souris ou au doigt ; double-clic sur le titre : retour à la place d'origine.
+- La fenêtre reste dans l'écran ; sa position est gardée par le navigateur (clé `glb2html_movePos`) et par le fichier de disposition ; « Disposition d'origine » la remet aussi à sa place.
+- Glisser le titre ne touche pas à l'objet ni à la caméra.
+- Nouvelle phrase d'aide `page.move.grip` (fr, en).
+- Test : `tests/prendre_objet.py` (déplacement, bords de l'écran, boutons après déplacement, position gardée après rechargement, double-clic).
+
 ### 16/12/2026 : 1.15.207 - correctif : les boutons de la page ne suivaient plus l'entrée en promenade (depuis la 1.15.195)
 - Symptôme : plus de bouton « Importer GLB » (créateur) en promenade, « Capturer la souris », « Voler / Atterrir » et « Exporter » jamais affichés, « Recentrer la vue » jamais caché, le bouton « Promenade (P) » toujours affiché.
 - Cause : la liste « Effacés (n) » (1.15.195) enveloppe le gestionnaire de la promenade (`const ow = viewer.onWalk; viewer.onWalk = …`), mais `onWalk` n'avait pas de lecteur dans `core.js` : `ow` valait `undefined` et le gestionnaire principal de la page (boutons, aide, voler, import, export) était remplacé, donc plus jamais appelé. Un seul autre gestionnaire est enveloppé de cette façon (`onVoice`) et il a son lecteur.

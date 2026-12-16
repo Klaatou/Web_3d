@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.208 - the "Place" window can be moved
+- The "Place: name" window (pad of U / Take / GLB import) moves by dragging its title, with the mouse or a finger; double-click on the title: back to the original place.
+- The window stays on screen; its position is kept by the browser (key `glb2html_movePos`) and by the layout file; "Original layout" also puts it back.
+- Dragging the title does not touch the object or the camera.
+- New help sentence `page.move.grip` (fr, en).
+- Test: `tests/prendre_objet.py` (move, screen edges, buttons after the move, position kept after reload, double-click).
+
 ### 16/12/2026: 1.15.207 - fix: the page buttons no longer followed the start of the walk (since 1.15.195)
 - Symptom: no "Import GLB" button (creator) while walking, "Capture the mouse", "Fly / Land" and "Export" never shown, "Recenter the view" never hidden, the "Walk (P)" button always shown.
 - Cause: the "Deleted (n)" list (1.15.195) wraps the walk handler (`const ow = viewer.onWalk; viewer.onWalk = …`), but `onWalk` had no reader in `core.js`: `ow` was `undefined` and the main handler of the page (buttons, help, fly, import, export) was replaced, so never called again. Only one other handler is wrapped this way (`onVoice`) and it has its reader.

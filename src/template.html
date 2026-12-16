@@ -194,6 +194,8 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #nameTag .pickActs button:hover{background:#000;color:#fff}
 #movePad{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:25;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:8px;display:grid;grid-template-columns:repeat(3,auto);gap:5px;user-select:none;-webkit-user-select:none}
 #movePad[hidden]{display:none}
+#movePad.mpFree{right:auto;transform:none}   /* 1.15.208 : fenetre deplacee par son titre : left/top en pixels */
+#movePad .mpT{cursor:move;touch-action:none}
 #movePad .mpT{grid-column:1/-1;font-weight:bold;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #movePad button{font:inherit;font-size:12px;min-width:44px;padding:4px 8px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer;touch-action:none}
 #movePad button.w{grid-column:span 3}#movePad button.h{grid-column:span 2}
@@ -1912,7 +1914,7 @@ if (C.walk) {
   const hudL = document.getElementById('hudL'), hudR = document.getElementById('hudR');
   const WINS = { H: [wh, hhead, 'page.win.h.tip', rzH, 'glb2html_helpW'], I: [sb, shead, 'page.win.i.tip', rzI, 'glb2html_stateW'], L: [spi, sph, 'page.win.l.tip', rzL, 'glb2html_spawnW'], S: [sni, snh, 'page.win.s.tip', rzS, 'glb2html_soundW'] };
   const ORDER = ['H', 'I', 'L', 'S'];
-  const LKEYS = ['glb2html_help', 'glb2html_helpFold', 'glb2html_state', 'glb2html_stateFold', 'glb2html_spawn', 'glb2html_spawnFold', 'glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_sound', 'glb2html_soundFold', 'glb2html_soundW', 'glb2html_padPos'];
+  const LKEYS = ['glb2html_help', 'glb2html_helpFold', 'glb2html_state', 'glb2html_stateFold', 'glb2html_spawn', 'glb2html_spawnFold', 'glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_sound', 'glb2html_soundFold', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos'];
   const layDefault = () => ({ wins: { H: { pile: 'L', home: 'L' }, I: { pile: 'L', home: 'L' }, L: { pile: 'L', home: 'L' }, S: { pile: 'L', home: 'L' } }, order: { L: ORDER.slice(), R: [] } });
   const layNorm = o => {   // disposition lue (navigateur ou fichier) : remise en forme, ou null si elle n'en est pas une
     if (!o || typeof o !== 'object' || !o.wins || typeof o.wins !== 'object') return null;
@@ -2039,7 +2041,7 @@ if (C.walk) {
       lay = nl; laySave(); applyAll(); toast(tr('page.layout.loaded'));
     };
     bR.onclick = () => {
-      for (const key of ['glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_soundW', 'glb2html_padPos']) try { localStorage.removeItem(key); } catch (e) {}
+      for (const key of ['glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos']) try { localStorage.removeItem(key); } catch (e) {}
       lay = layDefault(); laySave(); applyAll(); toast(tr('page.layout.reset.done'));
     };
     for (const b of [bS, bL, bR]) b.onmousedown = e => e.preventDefault();
@@ -2405,10 +2407,42 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     b.addEventListener('click', e => e.stopPropagation());
     return b;
   };
+  // 1.15.208 : la fenetre se deplace par son titre (souris ou doigt) ; double-clic : retour a la place d'origine ; position gardee par le navigateur (glb2html_movePos) et par le fichier de disposition, recadree dans l'ecran
+  const MPKEY = 'glb2html_movePos';
+  let mpPos = (() => { try { const o = JSON.parse(localStorage.getItem(MPKEY) || 'null'); if (o && Number.isFinite(o.x) && Number.isFinite(o.y)) return { x: o.x, y: o.y }; } catch (e) {} return null; })();
+  const mpPlace = () => {
+    if (!mpPos) { mp.classList.remove('mpFree'); mp.style.left = mp.style.top = ''; return; }
+    if (mp.hidden) return;
+    const w = mp.offsetWidth || 160, h = mp.offsetHeight || 200;
+    mp.classList.add('mpFree');
+    mp.style.left = Math.max(0, Math.min(innerWidth - w, mpPos.x)) + 'px'; mp.style.top = Math.max(0, Math.min(innerHeight - h, mpPos.y)) + 'px';
+  };
+  const mpDrag = g => {
+    let gd = null;
+    g.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return; e.preventDefault(); e.stopPropagation();
+      const r = mp.getBoundingClientRect(); gd = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, id: e.pointerId, moved: false };
+      try { g.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    g.addEventListener('pointermove', e => {
+      if (!gd || e.pointerId !== gd.id) return;
+      if (!gd.moved && Math.hypot(e.clientX - gd.x, e.clientY - gd.y) < 4) return;
+      gd.moved = true; mpPos = { x: Math.round(gd.l + e.clientX - gd.x), y: Math.round(gd.t + e.clientY - gd.y) }; mpPlace();
+    });
+    const end = e => {
+      if (!gd || e.pointerId !== gd.id) return;
+      const moved = gd.moved; gd = null;
+      if (moved) { mpPos = { x: parseInt(mp.style.left, 10) || 0, y: parseInt(mp.style.top, 10) || 0 }; try { localStorage.setItem(MPKEY, JSON.stringify(mpPos)); } catch (x) {} }
+    };
+    g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+    g.addEventListener('dblclick', e => { e.preventDefault(); mpPos = null; try { localStorage.removeItem(MPKEY); } catch (x) {} mpPlace(); });
+  };
+  addEventListener('resize', mpPlace); if (window.ResizeObserver) new ResizeObserver(mpPlace).observe(mp);
   const deg = () => viewer.movePrecise ? '1\u00b0' : '15\u00b0';
   let bTl, bTr, bTf, bTb, bRl, bRr, bPr, bCam, title;
   const mpBuild = () => {
-    mp.textContent = ''; title = document.createElement('div'); title.className = 'mpT'; mp.append(title);
+    mp.textContent = ''; title = document.createElement('div'); title.className = 'mpT'; title.title = tr('page.move.grip'); mp.append(title);
+    mpDrag(title);
     mp.title = tr('page.move.tip');
     bTl = mpBtn('', '', () => viewer.moveTurn(1), 250);
     mp.append(bTl, mpBtn('\u2191', '', () => viewer.moveStep(1, 0, 0), 60));
@@ -2433,7 +2467,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     if (!on) { if (!mp.hidden) { mp.hidden = true; if (camPrev && viewer.walking && viewer.getWalk().view === 'free') viewer.setView(camPrev); camPrev = null; } return; }
     if (!bTl) mpBuild();
     const nm = viewer.carrying || '?';
-    if (mp.hidden) { document.getElementById('nameTag').hidden = true; mp.hidden = false; }
+    if (mp.hidden) { document.getElementById('nameTag').hidden = true; mp.hidden = false; mpPlace(); }
     if (nm !== mpName) { mpName = nm; title.textContent = tr('page.move.title', nm); }
     bTl.textContent = '\u27f2 ' + deg(); bTr.textContent = '\u27f3 ' + deg(); bTf.textContent = '\u2935 ' + deg(); bTb.textContent = '\u2934 ' + deg(); bRl.textContent = '\u21b6 ' + deg(); bRr.textContent = '\u21b7 ' + deg();
     bPr.setAttribute('aria-pressed', viewer.movePrecise ? 'true' : 'false');

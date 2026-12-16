@@ -661,6 +661,7 @@
   "page.move.down": "Down",
   "page.move.precis": "Precise (1 cm, 1°)",
   "page.move.cam": "Free camera",
+  "page.move.grip": "Drag to move the window. Double-click: put it back in place.",
   "page.move.tip": "Arrows or WASD: move · Page Up / Page Down: up, down · Ctrl or Precise: 1 cm and 1° · free camera: Alt + drag orbits the object, mouse wheel to move forward · Bigger / Smaller: size of the object (10%, 1% in Precise) · U: put down",
   "page.move.tiltf": "Pitch forward",
   "page.move.tiltb": "Pitch backward",

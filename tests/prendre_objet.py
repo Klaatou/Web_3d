@@ -416,6 +416,53 @@ async def importe(br, url, errs, titre):
     await pg.close()
 
 
+async def fenetre_deplacable(br, url, errs, titre):
+    """1.15.208 : la fenetre Placer se deplace par son titre, reste dans l'ecran, double-clic = retour a la place d'origine, position gardee"""
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[{titre}] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    c = await pg.evaluate(f"{CEN}('poteau')"); base = c[1] - 1.5
+    await aller(pg, c[0], base, c[2] + 4)
+    await pg.mouse.move(450, 300)
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === 'poteau'") and await attendre(pg, PAVE_VISIBLE), T("poteau pris, fenetre ouverte"))
+    R = "(() => { const r = document.getElementById('movePad').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })()"
+    r0 = await pg.evaluate(R)
+    yaw0 = await pg.evaluate(f"{YAW}('poteau')")
+    tx, ty = r0[0] + 30, r0[1] + 16   # le titre est la premiere ligne de la fenetre
+    await pg.mouse.move(tx, ty); await pg.mouse.down(); await pg.mouse.move(tx - 250, ty + 40, steps=8); await pg.mouse.up(); await pg.wait_for_timeout(200)
+    r1 = await pg.evaluate(R)
+    rapport(abs((r1[0] - r0[0]) + 250) <= 2 and abs((r1[1] - r0[1]) - 40) <= 2, T("glisser le titre deplace la fenetre"), (r0, r1))
+    rapport(abs(await pg.evaluate(f"{YAW}('poteau')") - yaw0) < 0.5 and await pg.evaluate("window.__v.carrying") == 'poteau', T("glisser le titre ne touche pas a l'objet"))
+    await pg.mouse.move(r1[0] + 30, r1[1] + 16); await pg.mouse.down(); await pg.mouse.move(-500, -500, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(200)
+    r2 = await pg.evaluate(R)
+    rapport(r2[0] == 0 and r2[1] == 0, T("la fenetre ne sort pas de l'ecran (haut gauche)"), r2)
+    await pg.mouse.move(r2[0] + 30, r2[1] + 16); await pg.mouse.down(); await pg.mouse.move(2000, 2000, steps=6); await pg.mouse.up(); await pg.wait_for_timeout(200)
+    r3 = await pg.evaluate(R)
+    rapport(abs(r3[0] + r3[2] - 900) <= 1 and abs(r3[1] + r3[3] - 600) <= 1, T("la fenetre ne sort pas de l'ecran (bas droite)"), r3)
+    await clic_pave(pg, "turnr")
+    rapport(await attendre(pg, f"Math.abs({YAW}('poteau') - {yaw0}) > 10"), T("les boutons marchent apres le deplacement"))
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === null") and await attendre(pg, "document.getElementById('movePad').hidden"), T("U pose l'objet, fenetre fermee"))
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === 'poteau'") and await attendre(pg, PAVE_VISIBLE), T("reprise du poteau, fenetre rouverte"))
+    r4 = await pg.evaluate(R)
+    rapport(abs(r4[0] - r3[0]) <= 2 and abs(r4[1] - r3[1]) <= 2, T("la fenetre rouverte reste ou on l'a laissee"), (r3, r4))
+    await pg.reload(); await pg.wait_for_function("window.__v && window.__v.model", timeout=60000)
+    rapport(await pg.evaluate("localStorage.getItem('glb2html_movePos')") is not None, T("la position est gardee par le navigateur"))
+    await pg.evaluate("window.__v.toggleWalk()"); await pg.wait_for_function("window.__v.walking", timeout=10000)
+    await aller(pg, c[0], base, c[2] + 4); await pg.mouse.move(450, 300); await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === 'poteau'") and await attendre(pg, PAVE_VISIBLE), T("apres rechargement, poteau repris"))
+    r5 = await pg.evaluate(R)
+    rapport(abs(r5[0] - r3[0]) <= 2 and abs(r5[1] - r3[1]) <= 2, T("apres rechargement la fenetre est a la place gardee"), (r3, r5))
+    await pg.mouse.dblclick(r5[0] + 30, r5[1] + 16); await pg.wait_for_timeout(200)
+    r6 = await pg.evaluate(R)
+    rapport(abs(r6[0] - r0[0]) <= 2 and abs(r6[1] - r0[1]) <= 2 and await pg.evaluate("localStorage.getItem('glb2html_movePos')") is None, T("double-clic sur le titre : retour a la place d'origine, position oubliee"), (r0, r6))
+    await pg.keyboard.press("KeyU")
+    await pg.close()
+
+
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir()
@@ -440,6 +487,7 @@ async def main():
             await precis(br, f"http://127.0.0.1:{port}/sans.html", errs, "precis sans fusion")
             await precis(br, f"http://127.0.0.1:{port}/fusion.html", errs, "precis avec fusion")
             await importe(br, f"http://127.0.0.1:{port}/sans.html", errs, "import")
+            await fenetre_deplacable(br, f"http://127.0.0.1:{port}/sans.html", errs, "fenetre Placer")
             await troisieme(br, f"http://127.0.0.1:{port}/sans.html", errs, "troisieme personne sans fusion")
             await troisieme(br, f"http://127.0.0.1:{port}/fusion.html", errs, "troisieme personne avec fusion")
             await br.close()
