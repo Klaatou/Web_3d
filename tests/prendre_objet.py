@@ -483,6 +483,53 @@ async def createur_cle_salon(br, url, errs, titre):
     await pg.close()
 
 
+async def remise_origine(br, url, errs, titre):
+    """1.15.211 : « Remettre a l'origine » : l'objet en main retrouve position, orientation et taille d'avant sa premiere prise, meme apres une pose et une reprise"""
+    pg = await ouvrir(br, url, errs)
+    T = lambda s: f"[{titre}] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    c = await pg.evaluate(f"{CEN}('poteau')"); base = c[1] - 1.5
+    await aller(pg, c[0], base, c[2] + 4)
+    await pg.mouse.move(450, 300)
+    SC = "window.__v.scene.getObjectByName('poteau').scale.x"
+    e0 = (await pos(pg, "poteau"), await pg.evaluate(f"{YAW}('poteau')"), await pg.evaluate(SC), await pg.evaluate(f"{ROLL}"), await pg.evaluate(f"{TILT}"))
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === 'poteau'") and await attendre(pg, PAVE_VISIBLE), T("poteau pris, fenetre ouverte"))
+    rapport(await pg.evaluate("!!document.querySelector('#movePad button[data-act=\"reset\"]')"), T("le bouton « Remettre a l'origine » est dans la fenetre"))
+    async def deplacer():
+        for act in ("turnr", "turnr", "bigger", "bigger", "tiltf", "rolll"):
+            await clic_pave(pg, act)
+        await pg.keyboard.down("ArrowRight"); await pg.wait_for_timeout(600); await pg.keyboard.up("ArrowRight")
+        await pg.keyboard.down("PageUp"); await pg.wait_for_timeout(600); await pg.keyboard.up("PageUp"); await pg.wait_for_timeout(200)
+    await deplacer()
+    e1 = (await pos(pg, "poteau"), await pg.evaluate(f"{YAW}('poteau')"), await pg.evaluate(SC))
+    rapport(abs(e1[1] - e0[1]) > 20 and e1[2] > e0[2] * 1.15 and max(abs(a - b) for a, b in zip(e1[0], e0[0])) > 0.3, T("l'objet a ete deplace, tourne et agrandi"), (e0, e1))
+    await clic_pave(pg, "reset")
+    await pg.wait_for_timeout(300)
+    e2 = (await pos(pg, "poteau"), await pg.evaluate(f"{YAW}('poteau')"), await pg.evaluate(SC), await pg.evaluate(f"{ROLL}"), await pg.evaluate(f"{TILT}"))
+    rapport(max(abs(a - b) for a, b in zip(e2[0], e0[0])) < 0.02 and abs(e2[1] - e0[1]) < 0.5 and abs(e2[2] - e0[2]) < 1e-6 and abs(e2[3] - e0[3]) < 0.5 and abs(e2[4] - e0[4]) < 0.5, T("Remettre a l'origine : position, orientation, bascule, roulis et taille d'avant la prise"), (e0, e2))
+    rapport(await pg.evaluate("window.__v.carrying") == 'poteau' and await pg.evaluate("!document.getElementById('movePad').hidden"), T("l'objet reste en main, fenetre ouverte"))
+    rapport(await toast_contient(pg, "remis à l'origine"), T("message de confirmation"), await toast(pg))
+    await clic_pave(pg, "turnr")
+    rapport(await attendre(pg, f"Math.abs({YAW}('poteau') - {e0[1]} + 15) < 1 || Math.abs({YAW}('poteau') - {e0[1]} - 15) < 1"), T("apres la remise, les boutons continuent de marcher (rotation de 15 degres)"), await pg.evaluate(f"{YAW}('poteau')"))
+    await clic_pave(pg, "reset")
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === null"), T("poteau pose"))
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === 'poteau'") and await attendre(pg, PAVE_VISIBLE), T("poteau repris"))
+    await deplacer()
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === null"), T("poteau repose a une autre place"))
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === 'poteau'") and await attendre(pg, PAVE_VISIBLE), T("poteau repris une troisieme fois"))
+    await clic_pave(pg, "reset"); await pg.wait_for_timeout(300)
+    e3 = (await pos(pg, "poteau"), await pg.evaluate(f"{YAW}('poteau')"), await pg.evaluate(SC))
+    rapport(max(abs(a - b) for a, b in zip(e3[0], e0[0])) < 0.02 and abs(e3[1] - e0[1]) < 0.5 and abs(e3[2] - e0[2]) < 1e-6, T("apres plusieurs poses et reprises, la remise va a l'ORIGINE (pas a l'etat de la derniere prise)"), (e0, e3))
+    await pg.keyboard.press("KeyU")
+    await pg.close()
+
+
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir()
@@ -509,6 +556,8 @@ async def main():
             await importe(br, f"http://127.0.0.1:{port}/sans.html", errs, "import")
             await fenetre_deplacable(br, f"http://127.0.0.1:{port}/sans.html", errs, "fenetre Placer")
             await createur_cle_salon(br, f"http://127.0.0.1:{port}/sans.html", errs, "createur par cle")
+            await remise_origine(br, f"http://127.0.0.1:{port}/sans.html", errs, "remise a l'origine sans fusion")
+            await remise_origine(br, f"http://127.0.0.1:{port}/fusion.html", errs, "remise a l'origine avec fusion")
             await troisieme(br, f"http://127.0.0.1:{port}/sans.html", errs, "troisieme personne sans fusion")
             await troisieme(br, f"http://127.0.0.1:{port}/fusion.html", errs, "troisieme personne avec fusion")
             await br.close()

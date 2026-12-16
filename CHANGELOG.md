@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.211 - "Place" window: "Back to origin" button
+- New button in the "Place" window (before "Drop"): it puts the object in your hand back to its position, orientation (rotation, tilt, roll) and size from before its first take of the visit, whatever moves, drops and re-takes were done since. The object stays in your hand and the window stays open; a message confirms.
+- The original state is noted at the first take of the object in the visit; for an imported object, it is the place where it was put at import. Nothing is saved: when the page is closed, everything goes back as before anyway (except export).
+- New keys `page.move.reset`, `page.move.reset.tip` and `page.carry.reset` (fr, en).
+- Test: `tests/prendre_objet.py` (without and with element merging: move, rotation, size, tilt and roll undone; buttons still active afterwards; after several drops and re-takes the reset goes to the origin, not to the state of the last take).
+
 ### 16/12/2026: 1.15.210 - fix: the bubble of the red "Creator" dot is finally shown
 - Cause: the red dot sits inside the `#dock` block, which does not receive the mouse (`pointer-events: none`); the dot was therefore never hovered and its bubble (`title`) could not appear.
 - The dot now receives the mouse (and the keyboard: Tab) and shows a page bubble that explains the setting: creator mode on (`Creator: true` in `config.json`), what it unlocks (GLB import, export of the changes, taking objects over 100 m, imports placed in the air) and that it must be removed in production. The dot stops blinking while hovered.

@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.211 - fenêtre « Placer » : bouton « Remettre à l'origine »
+- Nouveau bouton dans la fenêtre « Placer » (avant « Poser ») : il remet l'objet en main à sa position, son orientation (rotation, bascule, roulis) et sa taille d'avant sa première prise de la visite, quels que soient les déplacements, poses et reprises faits depuis. L'objet reste en main et la fenêtre reste ouverte ; un message confirme.
+- L'état d'origine est noté à la première prise de l'objet dans la visite ; pour un objet importé, c'est l'endroit où il a été posé à l'import. Rien n'est enregistré : à la fermeture de la page, tout revient comme avant de toute façon (sauf export).
+- Nouvelles clés `page.move.reset`, `page.move.reset.tip` et `page.carry.reset` (fr, en).
+- Test : `tests/prendre_objet.py` (sans et avec fusion des éléments : déplacement, rotation, taille, bascule, roulis annulés ; boutons toujours actifs ensuite ; après plusieurs poses et reprises la remise va à l'origine, pas à l'état de la dernière prise).
+
 ### 16/12/2026 : 1.15.210 - correctif : la bulle du point rouge « Creator » s'affiche enfin
 - Cause : le point rouge est rangé dans le bloc `#dock`, qui ne reçoit pas la souris (`pointer-events: none`) ; le point n'était donc jamais survolé et sa bulle (`title`) ne pouvait pas apparaître.
 - Le point reçoit maintenant la souris (et le clavier : Tab) et affiche une bulle de la page, qui explique le paramètre : mode créateur actif (`Creator: true` dans le `config.json`), ce qu'il débloque (import de GLB, export des modifications, prise d'objets de plus de 100 m, import posé en vol) et qu'il faut l'enlever en production. Le point cesse de clignoter pendant le survol.

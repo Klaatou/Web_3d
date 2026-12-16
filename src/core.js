@@ -4667,6 +4667,7 @@ function createViewer(container, cfg0, loader) {
     if (OBJ_HELD.has(ref)) return fail('taken');
     if (TL.on) { node = tilesAdopt(ref, node, true); if (!node) return fail('none'); }
     node.updateWorldMatrix(true, true);
+    if (!CARRY_ORIG.has(node)) CARRY_ORIG.set(node, { p: node.position.clone(), q: node.quaternion.clone(), s: node.scale.clone() });   // 1.15.211 : etat d'origine (premiere prise de la visite) : bouton « Remettre a l'origine » du pave
     carryBox.setFromObject(node);
     if (carryBox.isEmpty()) return fail('none');
     carryBox.getSize(carrySz);
@@ -4732,6 +4733,16 @@ function createViewer(container, cfg0, loader) {
     dirty = true; return true;
   }
   // 1.15.206 : taille de l'objet en main (U) : uniforme, par le facteur k ; le pied (y le plus bas) et le centre horizontal ne bougent pas, l'objet grandit vers le haut
+  const CARRY_ORIG = new WeakMap();
+  // 1.15.211 : remet l'objet en main a sa position, son orientation et sa taille d'origine (celles d'avant sa premiere prise de la visite) ; il reste en main, en deplacement libre
+  function moveReset() {
+    const n = CARRY.node; if (!n || !CARRY.free || DRIVE.on) return false;
+    const o = CARRY_ORIG.get(n); if (!o) return false;
+    n.position.copy(o.p); n.quaternion.copy(o.q); n.scale.copy(o.s); n.updateMatrix(); n.updateWorldMatrix(true, true);
+    carryRebase(); carryTick(); dirty = true;
+    if (onCarry) onCarry('reset', carryDisplayName(n));
+    return true;
+  }
   function moveScale(k) {
     const n = CARRY.node; if (!n || !CARRY.free || DRIVE.on) return false;
     const s = n.scale.x * k; if (!(s >= 0.01 && s <= 100)) return false;
@@ -5810,7 +5821,7 @@ function createViewer(container, cfg0, loader) {
     // v46 : flèches à l'écran : touche tenue (avancer, reculer, tourner, monter, descendre), saut, course allumée par un clic, vue globale pas à pas
     get moving() { return !!(CARRY.node && CARRY.free && !DRIVE.on); }, get movePrecise() { return !!CARRY.precise; }, set movePrecise(v) { CARRY.precise = !!v; },   // 1.15.181 : pave de deplacement
     moveStep(f, s, u) { return moveStep(f, s, u, CARRY.precise ? 0.01 : 0.1); }, moveTurn(sg) { return moveYaw(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, moveFlip() { return moveFlip(); }, moveTilt(sg) { return moveFlip(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, moveRoll(sg) { return moveFlip(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12), true); }, /* 1.15.183 : roulis */ get camPos() { return camera.position.toArray(); },   // 1.15.182 : basculer autour de l'axe droite de la camera
-    movePivot() { return moveYaw(Math.PI / 2); }, moveSize(sg) { return moveScale(Math.pow(CARRY.precise ? 1.01 : 1.1, sg)); }, moveBy,
+    movePivot() { return moveYaw(Math.PI / 2); }, moveSize(sg) { return moveScale(Math.pow(CARRY.precise ? 1.01 : 1.1, sg)); }, moveReset, moveBy,
     padKey(code, on) { if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'PageUp', 'PageDown'].includes(code)) return false; if (!walking) { W.keys.delete(code); return false; } if (on) W.keys.add(code); else W.keys.delete(code); return true; },
     padJump() { if (!walking || W.fly || W.view === 'free') return false; W.jumpReq = true; return true; },
     get runLatch() { return !!W.runLatch && walking; }, set runLatch(v) { W.runLatch = !!v && walking; if (onView) onView(); },
