@@ -166,3 +166,5 @@ What does not move by default: the **room** (`room`, `id`). Its creator key is s
 Each modified JSON keeps its old version as `.bak` next to it, with its layout (indentation, line ending). If a rename fails halfway (folder held open by another program), everything is put back as it was. Full addresses (`https://…`) are followed too and flagged in the preview: check that they point to your site.
 
 On the command line: `python renommer_region.py FOLDER NEW_NAME` shows the preview; `--apply` applies; `--rename-room` renames the room too; `--keep-name` keeps `name`; `--root FOLDER` gives the tree root if it is not recognised (the parent that has `index.html` and `default.json`, `regions.json` or `lib\`).
+
+Since 1.15.212, the window, the messages and the help exist in French and in English: `--lang fr` or `--lang en`, otherwise the `WEB3D_LANG` environment variable, otherwise the system language. `python build.py` also writes a standalone copy in `dist\renommer_region.py`.

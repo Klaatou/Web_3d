@@ -166,3 +166,5 @@ Ce qui ne bouge pas par défaut : le **salon** (`room`, `id`). Sa clé de créat
 Chaque JSON modifié garde son ancienne version en `.bak` à côté, avec sa mise en forme (indentation, fin de ligne). Si un renommage échoue en route (dossier tenu ouvert par un autre programme), tout est remis comme avant. Les adresses complètes (`https://…`) sont suivies aussi et signalées dans l'aperçu : vérifie qu'elles pointent bien vers ton site.
 
 En ligne de commande : `python renommer_region.py DOSSIER NOUVEAU_NOM` montre l'aperçu ; `--apply` applique ; `--rename-room` renomme aussi le salon ; `--keep-name` garde `name` ; `--root DOSSIER` donne la racine de l'arbre si elle n'est pas reconnue (le parent qui a `index.html` et `default.json`, `regions.json` ou `lib\`).
+
+Depuis 1.15.212, la fenêtre, les messages et l'aide existent en français et en anglais : `--lang fr` ou `--lang en`, sinon la variable d'environnement `WEB3D_LANG`, sinon la langue du système. `python build.py` en écrit aussi une copie autonome dans `dist\renommer_region.py`.

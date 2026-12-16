@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.212 - `renommer_region.py` en français et en anglais
+- La fenêtre, les aperçus, les refus, le compte rendu, les messages de la ligne de commande et l'aide de `tools\renommer_region.py` passent par le système de langues des outils (clés `py.renommer.*`, fr et en) : `--lang fr` ou `--lang en`, sinon `WEB3D_LANG`, sinon la langue du système.
+- `python build.py` écrit aussi `dist\renommer_region.py`, copie autonome (textes intégrés, comme `glb-stats.py`).
+- Documents : le guide de conversion des OAR, § 10 (FR et EN).
+- Tests : `tests/renommer_region.py` (messages français fixés par `WEB3D_LANG=fr` ; nouveaux essais en anglais : aperçu, refus, écriture, `--lang` qui l'emporte sur `WEB3D_LANG`, aide, aucune clé brute `py.`) ; `tests/textes_outils.py` contrôle aussi cet outil (aucun texte d'un autre outil, chaque clé citée existe en fr et en, `--help` sans clé brute).
+- `REPRISE.md` mis à jour (état 1.15.211, décisions, leçons, idée « gel serveur » gardée en réserve).
+
 ### 16/12/2026 : 1.15.211 - fenêtre « Placer » : bouton « Remettre à l'origine »
 - Nouveau bouton dans la fenêtre « Placer » (avant « Poser ») : il remet l'objet en main à sa position, son orientation (rotation, bascule, roulis) et sa taille d'avant sa première prise de la visite, quels que soient les déplacements, poses et reprises faits depuis. L'objet reste en main et la fenêtre reste ouverte ; un message confirme.
 - L'état d'origine est noté à la première prise de l'objet dans la visite ; pour un objet importé, c'est l'endroit où il a été posé à l'import. Rien n'est enregistré : à la fermeture de la page, tout revient comme avant de toute façon (sauf export).

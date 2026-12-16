@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.212 - `renommer_region.py` in French and in English
+- The window, the previews, the refusals, the report, the command-line messages and the help of `tools\renommer_region.py` go through the language system of the tools (keys `py.renommer.*`, fr and en): `--lang fr` or `--lang en`, otherwise `WEB3D_LANG`, otherwise the system language.
+- `python build.py` also writes `dist\renommer_region.py`, a standalone copy (texts built in, like `glb-stats.py`).
+- Documents: the OAR conversion guide, § 10 (FR and EN).
+- Tests: `tests/renommer_region.py` (French messages fixed by `WEB3D_LANG=fr`; new English tests: preview, refusal, write, `--lang` winning over `WEB3D_LANG`, help, no raw `py.` key); `tests/textes_outils.py` also checks this tool (no text of another tool, every quoted key exists in fr and en, `--help` without raw key).
+- `REPRISE.md` updated (state 1.15.211, decisions, lessons, "server freeze" idea kept in reserve).
+
 ### 16/12/2026: 1.15.211 - "Place" window: "Back to origin" button
 - New button in the "Place" window (before "Drop"): it puts the object in your hand back to its position, orientation (rotation, tilt, roll) and size from before its first take of the visit, whatever moves, drops and re-takes were done since. The object stays in your hand and the window stays open; a message confirms.
 - The original state is noted at the first take of the object in the visit; for an imported object, it is the place where it was put at import. Nothing is saved: when the page is closed, everything goes back as before anyway (except export).

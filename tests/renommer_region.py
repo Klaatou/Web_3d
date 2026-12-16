@@ -12,6 +12,7 @@ Non teste ici : Windows (dossier tenu ouvert par l'explorateur, casse seule), Ed
 Prerequis : python build.py avant (partie navigateur). Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/renommer_region.py
 """
 import importlib.util, json, os, pathlib, shutil, socket, struct, subprocess, sys, tempfile, time
+os.environ["WEB3D_LANG"] = "fr"      # 1.15.212 : l'outil est traduit ; le test lit les textes francais (la langue anglaise est verifiee plus bas)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="renommer_region_"))
@@ -291,6 +292,20 @@ rapport(r.returncode == 0 and instantane(S)["regions.json"] == avant_regs, "CLI 
 r = subprocess.run(cmd + [str(S / "Alpha"), "Omega", "--apply", "--root", str(S / "Beta")], capture_output=True, text=True, encoding="utf-8", env=env)
 rapport(r.returncode == 1 and "REFUSÉ" in r.stderr, "CLI : --root qui n'est pas la racine -> refuse", r.stderr[-200:])
 shutil.rmtree(str(tmp / "t8"))
+# 1.15.212 : en anglais (WEB3D_LANG=en ou --lang en) : apercu, refus, ecriture, aide, aucune cle brute « py. »
+S = faire_arbre(tmp / "t8en"); orig = instantane(S)
+env_en = dict(env, WEB3D_LANG="en")
+r = subprocess.run(cmd + [str(S / "Alpha"), "Omega"], capture_output=True, text=True, encoding="utf-8", env=env_en)
+rapport(r.returncode == 0 and "Preview only" in r.stdout and "Renames:" in r.stdout and "JSON files changed" in r.stdout and "py." not in r.stdout and instantane(S) == orig, "CLI en anglais : apercu", r.stdout[-300:] + r.stderr[-200:])
+r = subprocess.run(cmd + [str(S / "Alpha"), "Beta", "--apply"], capture_output=True, text=True, encoding="utf-8", env=env_en)
+rapport(r.returncode == 1 and "REFUSED" in r.stderr and "already exists" in r.stderr and instantane(S) == orig, "CLI en anglais : nom deja pris -> refus", r.stderr[-200:])
+r = subprocess.run(cmd + [str(S / "Alpha"), "Omega", "--apply", "--lang", "en"], capture_output=True, text=True, encoding="utf-8", env=dict(env, WEB3D_LANG="fr"))
+rapport(r.returncode == 0 and "To go back" in r.stdout and "renamed:" in r.stdout and (S / "Omega" / "Omega.glb").is_file(), "CLI : --lang en l'emporte sur WEB3D_LANG=fr", r.stdout[-300:])
+r = subprocess.run(cmd + ["--help", "--lang", "en"], capture_output=True, text=True, encoding="utf-8", env=env)
+rapport(r.returncode == 0 and "Renames a folder" in r.stdout and "py." not in r.stdout and "--no-regions-json" in r.stdout, "aide en anglais, aucune cle brute", r.stdout[-200:])
+r = subprocess.run(cmd + ["--help", "--lang", "fr"], capture_output=True, text=True, encoding="utf-8", env=env)
+rapport(r.returncode == 0 and "Renomme un dossier" in r.stdout and "py." not in r.stdout, "aide en francais, aucune cle brute", r.stdout[-200:])
+shutil.rmtree(str(tmp / "t8en"))
 
 # ---------------------------------------------------------------------------------------------- fenetre (tkinter + Xvfb)
 GUI = r'''

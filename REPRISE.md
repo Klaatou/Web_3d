@@ -1,6 +1,42 @@
 # Reprise du projet Web 3d
 
-## ÉTAT AU 16/12/2026 (fin de conversation, lots 1.15.192 à 1.15.198) — À LIRE EN PREMIER
+## ÉTAT AU 16/12/2026 (soir, lots 1.15.199 à 1.15.211) — À LIRE EN PREMIER
+
+**`main` = commit `83c86ce` (16/12/2026, « 1.15.211 - fenetre Placer : bouton Remettre a l'origine »), VERSION = 1.15.211 (16/12/2026)**, relevé par `git log` ; Klaatou a poussé les lots 1.15.199 à 1.15.211 sur `main` et le 1.15.211 aussi sur la **démo**. Dernière **publication 1.15.0** (inchangée). Tous les lots ci-dessous ont été testés ici (Chromium logiciel ; patch essayé sur copies neuves en Python 3.11 et 3.13, deuxième passage refusé, `build.py` puis `cmp` de tous les fichiers et de `dist\`) avant livraison.
+
+**Lots 1.15.199 à 1.15.211 (16/12/2026)**
+- **1.15.199** : documents (plantes des sculpts, S'approcher de la liste des effacés), entrée CHANGELOG 1.15.198 corrigée.
+- **1.15.200** : `--no-export` / `--allow-export` (`noExport: true` dans `NOM.config.json`, bouton Exporter caché aux visiteurs). **Décision de Klaatou : la valeur par défaut « sans export » reste seulement dans `oars2site`** (pas dans `glb2html`).
+- **1.15.201** : `tools/renommer_region.py` (fenêtre Tk : renomme une région ou un groupe d'un arbre `Sites`, partout où il faut ; garde les fins de ligne CRLF ; case à cocher pour `regions.json`, `--no-regions-json`). Klaatou : « le rename marche ».
+- **1.15.202** : textes en dur en français passés par `tr()` ; couple CHANGELOG FR / EN à 0 erreur `verif_trad`.
+- **1.15.203** : `HISTORIQUE.md` / `HISTORY.md` jusqu'à 1.15.203.
+- **1.15.204** : code mort gardé par `typeof` retiré. **1.15.205** : `carryMoveBy` retirée. **1.15.206** : fenêtre de U / Prendre / import renommée « Placer : nom » ; boutons **Agrandir / Réduire** (10 %, 1 % en Précis, taille de 0,01 à 100).
+- **1.15.207** : **régression de la 1.15.195 corrigée** : le bloc de la liste « Effacés (n) » enveloppait `viewer.onWalk`, qui n'avait **pas de lecteur** (`get onWalk()` ajouté, `core.js`) : le gestionnaire principal de la page était écrasé (plus de bouton Importer GLB pour le créateur, Recentrer toujours affiché, Voler / Capturer / Exporter jamais affichés). Test `tests/boutons_promenade.py`.
+- **1.15.208** : la fenêtre Placer **se déplace** par son titre (double-clic : retour ; clé `glb2html_movePos`, aussi dans le fichier de disposition).
+- **1.15.209** : le test « créateur » de la prise d'objet (`isCreator168`) utilise le test commun `isCreator162` (config, drapeau de la page, **clé du salon**) ; la **limite de 100 m n'était jamais levée** pour un créateur (`limit = 1e9` restait vrai, le seuil étant `CARRY_MAX`) : corrigé (`limit = false`).
+- **1.15.210** : bulle du **point rouge « Creator »** : le point était dans `#dock` (`pointer-events: none`), donc jamais survolé ; il reçoit la souris et affiche une bulle de la page qui explique le paramètre.
+- **1.15.211** : bouton **Remettre à l'origine** dans la fenêtre Placer (position, orientation, taille d'avant la première prise de la visite ; pour un objet importé : l'endroit de l'import).
+
+**Décisions de Klaatou (16/12/2026) à garder** : `--no-export` par défaut seulement dans `oars2site` ; essai tactile (iPad) déjà fait sur plusieurs régions ; fleurs de Green Valley correctes ; import dans Blender d'un GLB exporté vérifié ; bouton d'annulation **dans la fenêtre Placer et pour l'objet saisi seulement**.
+
+**Noté, laissé de côté pour le moment (Klaatou, 16/12/2026)** : **le menu du clic (U / J) et la touche U ne marchent pas sur un GLB posé par une zone `model`.** Raisons relevées dans le code : (1) un clic sur une zone qui porte une action (radio, lien…) lance l'action et s'arrête (`core.js`, gestionnaire `click`, `zoneFromClick` puis `fireZone`) ; (2) même sans action, `pickNdc` et `carryAimAt` ne visent que `model` (la scène principale), pas les GLB de zone (`mdlState`, fichiers à part, chargés à distance). Un clic modifié (Maj + clic) ne suffirait donc pas : il faudrait faire de ces GLB de vrais objets déplaçables (leur position est un champ de la zone : le déplacement devrait la modifier et l'export l'écrire). **Chantier à chiffrer si Klaatou le redemande.**
+
+**À faire / ouvert**
+1. **Outils dans le lanceur graphique `web3d_gui` (décidé par Klaatou le 16/12/2026, « go »)**, en trois lots : **1.15.212** `renommer_region` traduit (fr, en ; `--lang`, `WEB3D_LANG` ; copie dans `dist\`) ; **1.15.213** `ou_est`, `verif_radios` et `config_regions` traduits ; **1.15.214** branchés dans le lanceur avec `oars2site` (oublié jusqu'ici ; déjà traduit) et `renommer_region`. **Laissés dehors** : `glb-images-check`, `glb-terrain-alt`, `regions_a_refaire` (diagnostics sans options) et `regie` (tourne en continu).
+2. `PROCEDURES_SIMPLES` § 3 (FR et EN) décrit encore un ancien `renommer_region.py` « hors dépôt » (arguments `ANCIEN NOUVEAU`, `--dry-run`, `--remplacer`) qui n'est pas celui de `tools\` : à réécrire avec l'outil du dépôt.
+3. Le nom `--tiles-arg` est **classé** (Klaatou a répondu dès le 15/12/2026 : il convient).
+4. `window.__CREATOR` (un tiret bas) : réglé en 1.15.209 (plus aucun test ne l'utilise).
+5. **Gel serveur des déplacements : idée gardée « sous le coude » par Klaatou, pas demandée.** Aujourd'hui le serveur de présence relaie en direct la position d'un objet porté et pose un verrou « déjà pris », mais ne retient rien : après la pose, les autres visiteurs (et ceux qui arrivent plus tard) voient l'objet à sa place d'origine. Le gel serait que le serveur mémorise les positions finales. Klaatou y repensera, **peut-être limité à certains objets (des voitures) dans certaines régions**.
+
+**Leçons du 16/12/2026 (soir)**
+- **Une enveloppe `const ow = viewer.onX; viewer.onX = ...` exige un lecteur (`get onX`) dans `core.js`** ; sans lui `ow` vaut `undefined` et l'ancien gestionnaire est perdu sans erreur. Chercher ce motif avant d'ajouter une enveloppe (`onVoice` en a un, `onWalk` n'en avait pas).
+- **Un défaut qui « revient » se cherche par dichotomie sur les versions** (`git worktree` par version + un script qui ouvre la page et lit l'état du bouton) : trouvé en 6 essais (1.15.195).
+- **`pointer-events: none` est hérité** : un élément rangé dans `#dock`, `#hudL` ou `#bar` ne reçoit rien tant qu'on ne met pas `pointer-events: auto`.
+- **Un indicateur booléen mis à `1e9` reste vrai** : vérifier l'usage réel d'un paramètre (`limit`) avant de croire qu'une dérogation marche ; un test qui ne tient pas compte du bon nom de salon (`cfg.room`, ici `region`) échoue pour la mauvaise raison.
+- **Mon clone de travail peut garder l'ancien numéro** si `VERSIONS.json` a été produit avant le changement de `VERSION` : remettre `VERSIONS.json` de la base, relancer `build.py`, puis `cmp`.
+- **Parler clairement à Klaatou, sans noms de fonctions** (« parle moi clairement, pas avec des noms de fonctions »).
+
+### (ancien) État au 16/12/2026 matin (lots 1.15.192 à 1.15.198)
 
 **`main` = commit `30fd5a3` (16/12/2026, « 1.15.198 : oar2glb, plantes des sculpts repeat 0 recalees (feux, creches) »), VERSION = 1.15.198 (16/12/2026)**, relevé par `git log` ; dernière **publication 1.15.0** (inchangée). Tous les lots ci-dessous sont appliqués, buildés et poussés par Klaatou. **`VERSIONS.json` modifié par le build 1.15.198 (versions de 1.15.196 à 1.15.198) : Klaatou devait le commiter seul en fin de conversation** (`git add VERSIONS.json`) ; lire `git log` avant de dire quoi que ce soit.
 

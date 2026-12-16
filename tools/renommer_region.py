@@ -30,6 +30,23 @@ import time
 import urllib.parse
 from pathlib import Path
 
+# <<I18N_PY>>
+def _i18n_boot():   # depuis les sources : charge src/i18n_py.py ; fabriqué par build.py (dist\\) : ce bloc est remplacé par le texte de i18n_py.py avec les langues intégrées
+    import importlib.util, pathlib
+    here = pathlib.Path(__file__).resolve().parent
+    for p in (here / "i18n_py.py", here.parent / "src" / "i18n_py.py"):
+        if p.is_file():
+            spec = importlib.util.spec_from_file_location("i18n_py", p)
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+            return m
+    raise SystemExit("i18n_py.py not found / introuvable")
+
+
+_I18N = _i18n_boot()
+_tr, i18n_add_common = _I18N._tr, _I18N.i18n_add_common
+# <</I18N_PY>>
+
 RESERVES = {"CON", "PRN", "AUX", "NUL"} | {"COM%d" % i for i in range(1, 10)} | {"LPT%d" % i for i in range(1, 10)}
 SAUTER = {"lib", "_bak", "node_modules"}     # dossiers qu'on ne parcourt pas
 ABREGE = 110
@@ -47,13 +64,13 @@ def _slug(s):
 def nom_refuse(nom):
     """texte du refus, ou '' si le nom convient (un seul nom de dossier : lettres, chiffres, _, -, espace, parenthèses)"""
     if not nom or nom != nom.strip():
-        return "Le nom est vide ou commence ou finit par une espace."
+        return _tr("py.renommer.name.empty")
     if len(nom) > 100:
-        return "Le nom est trop long (100 caractères au plus)."
+        return _tr("py.renommer.name.long")
     if not re.fullmatch(r"[\w()\- ]+", nom):
-        return "Le nom ne peut contenir que des lettres, des chiffres, _, -, des espaces et des parenthèses (ni point, ni barre oblique, ni caractère interdit par Windows)."
+        return _tr("py.renommer.name.chars")
     if nom.upper() in RESERVES:
-        return "Nom réservé par Windows."
+        return _tr("py.renommer.name.reserved")
     return ""
 
 
@@ -144,7 +161,7 @@ class Plan:
             if cle == "thumb" and not nv.startswith("data:"):
                 nv = self.nouvelle_vignette(nv)
             if nv != noeud:
-                journal.append("%s : %s -> %s%s" % (chemin or "(texte)", court(noeud), court(nv), "   [adresse complète : vérifie que c'est bien ton site]" if re.match(r"https?://", noeud) else ""))
+                journal.append("%s : %s -> %s%s" % (chemin or _tr("py.renommer.log.text"), court(noeud), court(nv), _tr("py.renommer.log.fullurl") if re.match(r"https?://", noeud) else ""))
             return nv
         if isinstance(noeud, list):
             return [self.visiter(v, ctx, journal, "%s[%d]" % (chemin, i), cle) for i, v in enumerate(noeud)]
@@ -183,26 +200,25 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
     p = Plan()
     dossier = Path(dossier)
     if not dossier.is_dir():
-        raise Erreur("Dossier introuvable : %s" % dossier)
+        raise Erreur(_tr("py.renommer.err.nodir", dossier))
     p.dossier = dossier.resolve()
     p.racine = Path(racine).resolve() if racine else trouver_racine(p.dossier)
     if p.racine is None:
-        raise Erreur("Ce dossier n'est pas dans un arbre Sites : aucun dossier parent ne contient index.html avec default.json, regions.json ou lib\\. "
-                     "Choisis un dossier à l'intérieur de l'arbre, ou donne la racine (--root).")
+        raise Erreur(_tr("py.renommer.err.noroot"))
     try:
         rel = p.dossier.relative_to(p.racine)
     except ValueError:
-        raise Erreur("Le dossier n'est pas dans la racine %s." % p.racine)
+        raise Erreur(_tr("py.renommer.err.notinroot", p.racine))
     if not rel.parts:
-        raise Erreur("C'est la racine de l'arbre : choisis le dossier d'une région ou d'un groupe de régions.")
+        raise Erreur(_tr("py.renommer.err.isroot"))
     if rel.parts[0] in SAUTER or p.dossier.name in SAUTER:
-        raise Erreur("« %s » n'est pas une région." % p.dossier.name)
+        raise Erreur(_tr("py.renommer.err.notregion", p.dossier.name))
     p.ancien, p.nouveau = p.dossier.name, nouveau
     msg = nom_refuse(nouveau)
     if msg:
         raise Erreur(msg)
     if nouveau == p.ancien:
-        raise Erreur("C'est déjà le nom actuel.")
+        raise Erreur(_tr("py.renommer.err.same"))
     p.renommer_nom, p.renommer_salon = bool(renommer_nom), bool(renommer_salon)
     parent_rel = "/".join(rel.parts[:-1])
     p.rel_ancien = "/".join(rel.parts)
@@ -214,7 +230,7 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
         except OSError:
             meme = False
         if not meme:
-            raise Erreur("« %s » existe déjà dans %s : abandon, rien n'est modifié." % (nouveau, p.dossier.parent))
+            raise Erreur(_tr("py.renommer.err.exists", nouveau, p.dossier.parent))
     marques = [p.ancien + s for s in (".config.json", ".glb", ".tiles.json", ".html")]
     if any((p.dossier / m).is_file() for m in marques):
         p.genre = "region"
@@ -225,15 +241,15 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
             if nv is not None:
                 p.renommages.append((e, nv))
         if (p.dossier / (p.ancien + ".html")).is_file():
-            p.avertissements.append("%s.html est renommé, mais son contenu (salon, adresses) n'est pas modifié ; une page de la coquille commune n'en a pas besoin." % p.ancien)
+            p.avertissements.append(_tr("py.renommer.warn.html", p.ancien))
         if nom_refuse(nouveau) == "" and " " in nouveau:
-            p.avertissements.append("Le nom contient une espace : dans une adresse elle s'écrit %20 (oars2site écrit des _).")
+            p.avertissements.append(_tr("py.renommer.warn.space"))
     else:
         for chemin, dirs, files in os.walk(str(p.dossier)):
             dirs[:] = [d for d in dirs if d not in SAUTER and not d.endswith(".tiles")]
             p.regions_dedans += sum(1 for f in files if f.endswith(".config.json"))
         if not p.regions_dedans:
-            raise Erreur("Ce dossier ne contient ni fichiers %s.* ni région : rien à renommer." % p.ancien)
+            raise Erreur(_tr("py.renommer.err.empty", p.ancien))
         p.genre = "groupe"
     # ---- fichiers JSON à relire
     candidats = []
@@ -250,7 +266,7 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
             if f.endswith(".json") and q.is_file() and q not in candidats:
                 candidats.append(q)
     if not maj_regions:
-        p.avertissements.append("regions.json n'est pas modifié (case décochée) : la fiche de la carte garde l'ancienne adresse, à corriger à la main.")
+        p.avertissements.append(_tr("py.renommer.warn.noregions"))
     for q in sorted(candidats):
         try:
             brut = q.read_bytes()
@@ -258,7 +274,7 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
             obj = json.loads(texte)
         except (OSError, ValueError) as e:
             if any(s in q.name for s in (".config.json", "regions.json", "default.json")) and (q.parent == p.dossier or q.name in ("regions.json", "default.json")):
-                p.avertissements.append("%s illisible, non modifié : %s" % (q.relative_to(p.racine).as_posix(), e))
+                p.avertissements.append(_tr("py.renommer.warn.unreadable", q.relative_to(p.racine).as_posix(), e))
             continue
         dedans = p.genre == "region" and q.parent == p.dossier
         ctx = {"dedans": dedans, "defaut": q.parent == p.racine and q.name == "default.json",
@@ -268,36 +284,36 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
         if journal:
             p.modifs.append((q, brut, serialiser(nouvel, texte), journal))
             if serialiser(obj, texte) != brut.lstrip(b"\xef\xbb\xbf"):
-                p.avertissements.append("%s : mise en forme normalisée à l'écriture (comme glb2html)." % q.relative_to(p.racine).as_posix())
+                p.avertissements.append(_tr("py.renommer.warn.format", q.relative_to(p.racine).as_posix()))
     if p.genre == "region" and not p.renommer_salon:
         try:
             salon = json.loads((p.dossier / (p.ancien + ".config.json")).read_text(encoding="utf-8-sig")).get("room")
         except (OSError, ValueError, AttributeError):
             salon = None
         if salon == p.ancien:
-            p.avertissements.append("Salon de présence « %s » gardé (sa clé est liée à ce nom) ; coche « renommer aussi le salon » pour le changer." % salon)
+            p.avertissements.append(_tr("py.renommer.warn.room", salon))
     return p
 
 
 def apercu(p):
-    L = ["Arbre : %s" % p.racine,
-         "%s : %s  ->  %s" % ("Région" if p.genre == "region" else "Groupe de %d région(s)" % p.regions_dedans, p.rel_ancien, p.rel_nouveau)]
+    L = [_tr("py.renommer.pv.tree", p.racine),
+         "%s : %s  ->  %s" % (_tr("py.renommer.pv.region") if p.genre == "region" else _tr("py.renommer.pv.group", p.regions_dedans), p.rel_ancien, p.rel_nouveau)]
     if p.genre == "region":
-        L.append("Adresse : ?region=%s  ->  ?region=%s" % (p.region_ancienne, p.region_nouvelle))
-    L += ["", "Renommages :", "  %s\\  ->  %s\\" % (p.ancien, p.nouveau)]
+        L.append(_tr("py.renommer.pv.address", p.region_ancienne, p.region_nouvelle))
+    L += ["", _tr("py.renommer.pv.renames"), "  %s\\  ->  %s\\" % (p.ancien, p.nouveau)]
     for a, b in p.renommages:
         L.append("    %s  ->  %s" % (a, b))
     if not p.renommages and p.genre == "groupe":
-        L.append("    (le contenu du dossier garde ses noms)")
-    L += ["", "Fichiers JSON modifiés (%d) :" % len(p.modifs)]
+        L.append(_tr("py.renommer.pv.contentkept"))
+    L += ["", _tr("py.renommer.pv.json", len(p.modifs))]
     for q, _, _, journal in p.modifs:
         L.append("  %s" % q.relative_to(p.racine).as_posix())
         for lig in journal:
             L.append("      " + lig)
     if not p.modifs:
-        L.append("  (aucun)")
+        L.append(_tr("py.renommer.pv.none"))
     if p.avertissements:
-        L += ["", "À savoir :"] + ["  - " + a for a in p.avertissements]
+        L += ["", _tr("py.renommer.pv.notes")] + ["  - " + a for a in p.avertissements]
     return "\n".join(L)
 
 
@@ -325,15 +341,15 @@ def appliquer(p):
             tmp.write_bytes(nouveau)
             os.replace(str(tmp), str(q))
             ecrits.append((q, brut))
-            log.append("modifié : %s (ancien : %s)" % (q.relative_to(p.racine).as_posix(), bak.name))
+            log.append(_tr("py.renommer.ap.modified", q.relative_to(p.racine).as_posix(), bak.name))
         if p.genre == "region":
             for e in sorted(os.listdir(str(p.dossier))):       # relu : les .bak qu'on vient d'écrire suivent aussi
                 nv = p.nouveau_nom_fichier(e)
                 if nv is not None:
                     _renommer(p.dossier / e, p.dossier / nv, fait)
-                    log.append("renommé : %s -> %s" % (e, nv))
+                    log.append(_tr("py.renommer.ap.renamed", e, nv))
         _renommer(p.dossier, p.dossier.parent / p.nouveau, fait)
-        log.append("renommé : %s -> %s" % (p.rel_ancien, p.rel_nouveau))
+        log.append(_tr("py.renommer.ap.renamed", p.rel_ancien, p.rel_nouveau))
     except OSError as e:
         for src, dst in reversed(fait):
             try:
@@ -345,7 +361,7 @@ def appliquer(p):
                 q.write_bytes(brut)
             except OSError:
                 pass
-        raise Erreur("Échec, tout est remis comme avant (un programme tient peut-être un fichier du dossier ouvert : explorateur, serveur, Blender) : %s" % e)
+        raise Erreur(_tr("py.renommer.ap.fail", e))
     return log
 
 
@@ -373,7 +389,7 @@ class Fenetre:
         from tkinter import ttk
         self.tk, self.ttk = tk, ttk
         self.fen = tk_racine
-        self.fen.title("Renommer une région (arbre Sites)")
+        self.fen.title(_tr("py.renommer.win.title"))
         self.fen.geometry("980x700")
         self.v_dossier = tk.StringVar(value=dossier)
         self.v_nouveau = tk.StringVar()
@@ -382,19 +398,19 @@ class Fenetre:
         self.v_regions = tk.BooleanVar(value=True)
         self.plan = None
         l1 = ttk.Frame(self.fen, padding=6); l1.pack(fill="x")
-        ttk.Label(l1, text="Dossier à renommer :").pack(side="left")
+        ttk.Label(l1, text=_tr("py.renommer.win.folder")).pack(side="left")
         ttk.Entry(l1, textvariable=self.v_dossier).pack(side="left", fill="x", expand=True, padx=6)
-        ttk.Button(l1, text="Parcourir…", command=self.parcourir).pack(side="left")
+        ttk.Button(l1, text=_tr("py.renommer.win.browse"), command=self.parcourir).pack(side="left")
         l2 = ttk.Frame(self.fen, padding=(6, 0)); l2.pack(fill="x")
-        ttk.Label(l2, text="Nouveau nom :").pack(side="left")
+        ttk.Label(l2, text=_tr("py.renommer.win.newname")).pack(side="left")
         self.entree = ttk.Entry(l2, textvariable=self.v_nouveau, width=40); self.entree.pack(side="left", padx=6)
-        ttk.Button(l2, text="Aperçu", command=self.apercu).pack(side="left")
-        self.bouton = ttk.Button(l2, text="Renommer", command=self.renommer); self.bouton.pack(side="left", padx=6)
+        ttk.Button(l2, text=_tr("py.renommer.win.preview"), command=self.apercu).pack(side="left")
+        self.bouton = ttk.Button(l2, text=_tr("py.renommer.win.rename"), command=self.renommer); self.bouton.pack(side="left", padx=6)
         self.bouton.state(["disabled"])
         l3 = ttk.Frame(self.fen, padding=(6, 4)); l3.pack(fill="x")
-        ttk.Checkbutton(l3, text="mettre à jour la fiche de la région dans regions.json (adresse, vignette, nom)", variable=self.v_regions, command=self.invalider).pack(anchor="w")
-        ttk.Checkbutton(l3, text="changer aussi le nom affiché sur la carte (« name » de regions.json, s'il vaut l'ancien nom)", variable=self.v_nom, command=self.invalider).pack(anchor="w")
-        ttk.Checkbutton(l3, text="renommer aussi le salon de présence (« room ») : sa clé, côté serveur et dans les navigateurs, est liée à l'ancien nom", variable=self.v_salon, command=self.invalider).pack(anchor="w")
+        ttk.Checkbutton(l3, text=_tr("py.renommer.win.cb.regions"), variable=self.v_regions, command=self.invalider).pack(anchor="w")
+        ttk.Checkbutton(l3, text=_tr("py.renommer.win.cb.name"), variable=self.v_nom, command=self.invalider).pack(anchor="w")
+        ttk.Checkbutton(l3, text=_tr("py.renommer.win.cb.room"), variable=self.v_salon, command=self.invalider).pack(anchor="w")
         self.etat = ttk.Label(self.fen, text="", padding=(6, 2)); self.etat.pack(fill="x")
         cadre = ttk.Frame(self.fen, padding=6); cadre.pack(fill="both", expand=True)
         self.sortie = tk.Text(cadre, wrap="none")
@@ -403,7 +419,7 @@ class Fenetre:
         self.sortie.pack(side="left", fill="both", expand=True); asc.pack(side="left", fill="y")
         self.v_nouveau.trace_add("write", lambda *a: self.invalider())
         self.v_dossier.trace_add("write", lambda *a: self.invalider())
-        self.afficher("Choisis le dossier à renommer (Parcourir…), tape le nouveau nom, puis Aperçu.")
+        self.afficher(_tr("py.renommer.win.hint"))
 
     def afficher(self, texte):
         self.sortie.delete("1.0", "end")
@@ -417,7 +433,7 @@ class Fenetre:
         from tkinter import filedialog
         d = self.v_dossier.get().strip() or memo_lire()
         init = d if d and Path(d).exists() else (str(Path(d).parent) if d and Path(d).parent.exists() else str(Path.home()))
-        ch = filedialog.askdirectory(initialdir=init, title="Dossier à renommer (une région, ou un groupe de régions)", mustexist=True)
+        ch = filedialog.askdirectory(initialdir=init, title=_tr("py.renommer.win.dialog"), mustexist=True)
         if ch:
             self.v_dossier.set(os.path.normpath(ch))
             memo_ecrire(Path(ch).parent)
@@ -429,10 +445,10 @@ class Fenetre:
         try:
             self.plan = preparer(self.v_dossier.get().strip(), self.v_nouveau.get(), self.v_nom.get(), self.v_salon.get(), maj_regions=self.v_regions.get())
         except Erreur as e:
-            self.etat.configure(text="Refusé.")
-            self.afficher("REFUSÉ : %s" % e)
+            self.etat.configure(text=_tr("py.renommer.win.refused"))
+            self.afficher(_tr("py.renommer.refused", e))
             return None
-        self.etat.configure(text="Aperçu prêt : %d renommage(s), %d fichier(s) JSON modifié(s)." % (len(self.plan.renommages) + 1, len(self.plan.modifs)))
+        self.etat.configure(text=_tr("py.renommer.win.ready", len(self.plan.renommages) + 1, len(self.plan.modifs)))
         self.afficher(apercu(self.plan))
         self.bouton.state(["!disabled"])
         return self.plan
@@ -442,20 +458,20 @@ class Fenetre:
             return
         from tkinter import messagebox
         p = self.plan
-        if confirmer and not messagebox.askyesno("Renommer", "Renommer « %s » en « %s » ?\n%d fichier(s) JSON seront modifiés (ancienne version en .bak)." % (p.ancien, p.nouveau, len(p.modifs))):
+        if confirmer and not messagebox.askyesno(_tr("py.renommer.win.rename"), _tr("py.renommer.win.confirm", p.ancien, p.nouveau, len(p.modifs))):
             return
         try:
             log = appliquer(p)
         except Erreur as e:
-            self.etat.configure(text="Échec.")
-            self.afficher("ÉCHEC : %s" % e)
+            self.etat.configure(text=_tr("py.renommer.win.failed"))
+            self.afficher(_tr("py.renommer.failed", e))
             return
         memo_ecrire(p.dossier.parent)
         self.plan = None
         self.bouton.state(["disabled"])
         self.v_dossier.set(str(p.dossier.parent / p.nouveau))
-        self.etat.configure(text="Fait.")
-        self.afficher("FAIT.\n\n" + "\n".join(log) + "\n\nPour revenir en arrière : renomme « %s » en « %s »." % (p.nouveau, p.ancien))
+        self.etat.configure(text=_tr("py.renommer.win.done"))
+        self.afficher(_tr("py.renommer.win.report", "\n".join(log), p.nouveau, p.ancien))
 
 
 def gui(dossier=""):
@@ -467,32 +483,33 @@ def gui(dossier=""):
 
 
 def cli(argv):
-    ap = argparse.ArgumentParser(description="Renomme un dossier d'un arbre Sites et tout ce qui en dépend (sans argument : fenêtre).")
-    ap.add_argument("dossier", nargs="?", help="dossier à renommer (une région, ou un groupe de régions)")
-    ap.add_argument("nouveau", nargs="?", help="nouveau nom du dossier")
-    ap.add_argument("--apply", action="store_true", help="écrit (sinon : aperçu)")
-    ap.add_argument("--rename-room", action="store_true", help="renomme aussi le salon de présence (room) et l'id de la fiche de la carte")
-    ap.add_argument("--keep-name", action="store_true", help="ne change pas le nom affiché de la fiche de la carte")
-    ap.add_argument("--no-regions-json", action="store_true", help="ne touche pas à regions.json (la fiche de la carte garde l'ancienne adresse)")
-    ap.add_argument("--root", help="racine de l'arbre Sites (sinon : le parent qui a index.html et default.json ou regions.json)")
+    ap = argparse.ArgumentParser(description=_tr("py.renommer.desc"), add_help=False)
+    i18n_add_common(ap)
+    ap.add_argument("dossier", nargs="?", help=_tr("py.renommer.help.folder"))
+    ap.add_argument("nouveau", nargs="?", help=_tr("py.renommer.help.new"))
+    ap.add_argument("--apply", action="store_true", help=_tr("py.renommer.help.apply"))
+    ap.add_argument("--rename-room", action="store_true", help=_tr("py.renommer.help.room"))
+    ap.add_argument("--keep-name", action="store_true", help=_tr("py.renommer.help.keepname"))
+    ap.add_argument("--no-regions-json", action="store_true", help=_tr("py.renommer.help.noregions"))
+    ap.add_argument("--root", help=_tr("py.renommer.help.root"))
     a = ap.parse_args(argv)
     if not a.dossier and not a.nouveau:
         return gui()
     if not a.dossier or not a.nouveau:
-        ap.error("donne le dossier et le nouveau nom (ou rien pour la fenêtre)")
+        ap.error(_tr("py.renommer.err.args"))
     try:
         p = preparer(a.dossier, a.nouveau, not a.keep_name, a.rename_room, a.root, maj_regions=not a.no_regions_json)
         print(apercu(p))
         if not a.apply:
-            print("\nAperçu seulement : ajoute --apply pour écrire.")
+            print("\n" + _tr("py.renommer.cli.previewonly"))
             return 0
         print()
         for lig in appliquer(p):
             print(lig)
-        print("\nFait. Pour revenir en arrière : renomme « %s » en « %s »." % (p.nouveau, p.ancien))
+        print("\n" + _tr("py.renommer.cli.done", p.nouveau, p.ancien))
         return 0
     except Erreur as e:
-        print("REFUSÉ : %s" % e, file=sys.stderr)
+        print(_tr("py.renommer.refused", e), file=sys.stderr)
         return 1
 
 

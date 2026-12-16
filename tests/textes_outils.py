@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test 1.4.10 : chaque outil Python de dist/ n'embarque que ses propres textes (py.<outil>.*), les textes communs (py.common.*) et _name.
 
-Verifie, pour glb2html.py, glb2tiles.py, oar2glb.py, presence_server.py et glb-stats.py : aucun texte d'un autre outil ; chaque texte que la source de
+Verifie, pour glb2html.py, glb2tiles.py, oar2glb.py, presence_server.py, glb-stats.py et renommer_region.py (1.15.212) : aucun texte d'un autre outil ; chaque texte que la source de
 l'outil cite existe en francais et en anglais ; --help marche en francais et en anglais sans afficher de cle brute (« py. ») ; glb2tiles.py --analyse
 (qui charge glb-stats.py a cote de lui) marche sans cle brute.
 
@@ -24,7 +24,7 @@ def rapport(ok, nom, detail=""):
 
 OUTILS = {"glb2html.py": ("glb2html", ROOT / "src" / "gen_tpl.py"), "glb2tiles.py": ("glb2tiles", ROOT / "tools" / "glb2tiles.py"),
           "oar2glb.py": ("oar2glb", ROOT / "tools" / "oar2glb.py"), "presence_server.py": ("presence", ROOT / "src" / "presence_server.py"),
-          "glb-stats.py": ("stats", ROOT / "tools" / "glb-stats.py"), "extraire_batiments.py": ("extraire", ROOT / "tools" / "extraire_batiments.py"), "iar2oar.py": ("iar2oar", ROOT / "tools" / "iar2oar.py"), "oars2site.py": ("oars2site", ROOT / "tools" / "oars2site.py"), "diag_carte.py": ("diag", ROOT / "tools" / "diag_carte.py"), "web3d_gui.py": ("gui", ROOT / "tools" / "web3d_gui.py")}
+          "glb-stats.py": ("stats", ROOT / "tools" / "glb-stats.py"), "extraire_batiments.py": ("extraire", ROOT / "tools" / "extraire_batiments.py"), "iar2oar.py": ("iar2oar", ROOT / "tools" / "iar2oar.py"), "oars2site.py": ("oars2site", ROOT / "tools" / "oars2site.py"), "diag_carte.py": ("diag", ROOT / "tools" / "diag_carte.py"), "web3d_gui.py": ("gui", ROOT / "tools" / "web3d_gui.py"), "renommer_region.py": ("renommer", ROOT / "tools" / "renommer_region.py")}
 RX_DATA = re.compile(r"I18N_DATA = _json\.loads\(r'''(.*?)'''\)", re.S)
 RX_CLE = re.compile(r"""["'](py\.[A-Za-z0-9_]+\.[A-Za-z0-9_.]*)""")
 

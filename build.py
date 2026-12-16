@@ -142,6 +142,7 @@ def fabrique(ver):
     for nom, chemin, outil in (("presence_server.py", SRC / "presence_server.py", "presence"), ("oar2glb.py", ROOT / "tools" / "oar2glb.py", "oar2glb"), ("glb2tiles.py", ROOT / "tools" / "glb2tiles.py", "glb2tiles"), ("extraire_batiments.py", ROOT / "tools" / "extraire_batiments.py", "extraire"), ("iar2oar.py", ROOT / "tools" / "iar2oar.py", "iar2oar"), ("oars2site.py", ROOT / "tools" / "oars2site.py", "oars2site"), ("diag_carte.py", ROOT / "tools" / "diag_carte.py", "diag"), ("web3d_gui.py", ROOT / "tools" / "web3d_gui.py", "gui")):
         sortie[nom] = inline_i18n_py(chemin.read_text(encoding="utf-8"), outil).replace("__VERSION__", ver[nom])   # glb2tiles.py : fonctions communes avec glb-stats.py, doit rester à côté
     sortie["glb-stats.py"] = inline_i18n_py((ROOT / "tools" / "glb-stats.py").read_text(encoding="utf-8"), "stats")   # fonctions communes de glb2tiles.py : doit rester à côté
+    sortie["renommer_region.py"] = inline_i18n_py((ROOT / "tools" / "renommer_region.py").read_text(encoding="utf-8"), "renommer")   # 1.15.212 : outil autonome (fenêtre Tk ou ligne de commande), textes py.renommer.*
     vv = ver["glb-viewer.html"]
     v = (SRC / "viewer_tpl.html").read_text(encoding="utf-8")
     v = v.replace("__CORE__", core).replace("__I18N__", I18N_RT_VIEWER).replace("__CREDIT_ICON__", CREDIT_ICON).replace("__CORE_VERSION__", vv)  # core avant le reste : pas de placeholder dedans
