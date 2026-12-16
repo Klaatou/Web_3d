@@ -2587,7 +2587,7 @@
   "py.renommer.err.args": "give the folder and the new name (or nothing for the window)",
   "py.renommer.err.empty": "This folder contains neither {0}.* files nor a region: nothing to rename.",
   "py.renommer.err.exists": "\"{0}\" already exists in {1}: aborted, nothing is changed.",
-  "py.renommer.err.isroot": "This is the root of the tree: choose the folder of a region or of a group of regions.",
+  "py.renommer.err.isroot": "This is the root of the tree: choose the folder of a region or of a group of regions. (For a flat site, the one of an example package, the root must contain index.html, default.json with the region's name, and NAME.config.json or NAME.glb.)",
   "py.renommer.err.nodir": "Folder not found: {0}",
   "py.renommer.err.noroot": "This folder is not inside a Sites tree: no parent folder contains index.html with default.json, regions.json or lib\\. Choose a folder inside the tree, or give the root (--root).",
   "py.renommer.err.notinroot": "The folder is not inside the root {0}.",
@@ -2736,5 +2736,7 @@
   "py.gui.ex.renommer_region.2": "Rename a region: folder, files and addresses",
   "py.gui.ex.renommer_region.3": "Also rename the presence room and the map entry's identifier",
   "py.gui.ex.verif_radios.1": "Check that the radios file holds the streams of a region",
-  "py.gui.ex.verif_radios.2": "Add the missing streams to the radios file (.bak copy)"
+  "py.gui.ex.verif_radios.2": "Add the missing streams to the radios file (.bak copy)",
+  "py.renommer.pv.flat": "Flat site",
+  "py.renommer.pv.renames_flat": "Renames (inside the site folder, which keeps its name):"
 }

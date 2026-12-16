@@ -36,7 +36,7 @@ Puis le renommage (`--apply`) ; ajouter `--rename-room` pour renommer aussi le s
 python .\tools\renommer_region.py "P:\_OpenSim\SL&OS\Web_3d\Sites\houses\ANCIEN" NOUVEAU --apply
 ```
 
-L'outil refuse si le nouveau nom existe déjà (rien n'est modifié) ; chaque fichier JSON modifié garde son ancienne version en `.bak` ; pour revenir en arrière, renommer dans l'autre sens. Finir par la mise à jour de la carte (§ 4). Les paquets d'exemple ont leur propre script, sans Python (`renommer-region`, `renommer-galerie`, `renommer-concert`).
+L'outil refuse si le nouveau nom existe déjà (rien n'est modifié) ; chaque fichier JSON modifié garde son ancienne version en `.bak` ; pour revenir en arrière, renommer dans l'autre sens. Finir par la mise à jour de la carte (§ 4). Pour un paquet d'exemple : l'outil accepte aussi son dossier `site` (choisir ce dossier lui-même) ; sinon, le script du paquet (`renommer-region`, `renommer-galerie`, `renommer-concert`) se lance par double-clic, sans Python sous Windows.
 
 ## 4. Mettre à jour la carte des mondes
 

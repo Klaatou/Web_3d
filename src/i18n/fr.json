@@ -2587,7 +2587,7 @@
   "py.renommer.err.args": "donne le dossier et le nouveau nom (ou rien pour la fenêtre)",
   "py.renommer.err.empty": "Ce dossier ne contient ni fichiers {0}.* ni région : rien à renommer.",
   "py.renommer.err.exists": "« {0} » existe déjà dans {1} : abandon, rien n'est modifié.",
-  "py.renommer.err.isroot": "C'est la racine de l'arbre : choisis le dossier d'une région ou d'un groupe de régions.",
+  "py.renommer.err.isroot": "C'est la racine de l'arbre : choisis le dossier d'une région ou d'un groupe de régions. (Pour un site à plat, celui d'un paquet d'exemple, la racine doit contenir index.html, default.json avec le nom de la région, et NOM.config.json ou NOM.glb.)",
   "py.renommer.err.nodir": "Dossier introuvable : {0}",
   "py.renommer.err.noroot": "Ce dossier n'est pas dans un arbre Sites : aucun dossier parent ne contient index.html avec default.json, regions.json ou lib\\. Choisis un dossier à l'intérieur de l'arbre, ou donne la racine (--root).",
   "py.renommer.err.notinroot": "Le dossier n'est pas dans la racine {0}.",
@@ -2736,5 +2736,7 @@
   "py.gui.ex.renommer_region.2": "Renommer une région : dossier, fichiers et adresses",
   "py.gui.ex.renommer_region.3": "Renommer aussi le salon de présence et l'identifiant de la fiche de la carte",
   "py.gui.ex.verif_radios.1": "Vérifier que le fichier des radios contient les flux d'une région",
-  "py.gui.ex.verif_radios.2": "Ajouter au fichier des radios les flux qui manquent (copie .bak)"
+  "py.gui.ex.verif_radios.2": "Ajouter au fichier des radios les flux qui manquent (copie .bak)",
+  "py.renommer.pv.flat": "Site à plat",
+  "py.renommer.pv.renames_flat": "Renommages (dans le dossier du site, qui garde son nom) :"
 }

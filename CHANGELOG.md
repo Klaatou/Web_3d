@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.219 - `renommer_region` also renames the `site` folder of an example package
+- An example package keeps its region "flat": `index.html`, `default.json` and the `NAME.*` files in the same `site` folder, with no separate folder. The tool refused that root ("this is the root of the tree"). It now recognises it when it holds `index.html` and a `default.json` giving the region's name, with NAME.config.json, NAME.glb or NAME.tiles.json next to it.
+- The folder keeps its name; the `NAME.*` files are renamed, `default.json` and the `regions.json` card follow (address ?region=NAME, without folder). Same rule as for the Sites tree: the room (`room`, `id`) only changes on request (`--rename-room`).
+- Compared with the packages' rename script (`renommer-region`), with the room: same result, apart from three intended differences. The tool also renames the "About" texts NAME.about.*.txt (the package script leaves them under the old name, and the page no longer finds them), lowercases the card's `id` like `glb2html`, and may change the layout of a JSON it rewrites.
+- Test: `tests/renommer_plat.py` (new: `region-simple` and `salle-concert` packages, preview, renaming, round trip, name taken, comparison with the package script, command line).
+- Documentation: OAR conversion guide § 10 and simple procedures § 3 (fr/en).
+
 ### 16/12/2026: 1.15.218 - documents: simple procedures § 3 rewritten, histories, hand-over file
 - The simple procedures, § 3 (fr/en), described an old script "outside the repository" (with `--dry-run` and `--remplacer`): they now describe `tools\renommer_region.py` (window, preview, `--apply`, `--rename-room`, `.bak`) and recalls that the example packages have their own script without Python. § 11: twelve tools in the window.
 - Histories (fr/en): batches 1.15.204 to 1.15.218.

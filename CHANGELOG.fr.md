@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.219 - `renommer_region` renomme aussi le dossier `site` d'un paquet d'exemple
+- Un paquet d'exemple range sa région « à plat » : `index.html`, `default.json` et les fichiers `NOM.*` dans le même dossier `site`, sans dossier à part. L'outil refusait cette racine (« c'est la racine de l'arbre »). Il la reconnaît maintenant quand elle contient `index.html` et un `default.json` qui donne le nom de la région, avec NOM.config.json, NOM.glb ou NOM.tiles.json à côté.
+- Le dossier garde son nom ; les fichiers `NOM.*` sont renommés, `default.json` et la fiche de `regions.json` suivent (adresse ?region=NOM, sans dossier). Même règle que pour l'arbre Sites : le salon (`room`, `id`) ne change que sur demande (`--rename-room`).
+- Comparé au script de renommage des paquets (`renommer-region`), avec le salon : même résultat, aux trois différences voulues près. L'outil renomme aussi les textes « À propos » NOM.about.*.txt (le script du paquet les laisse sous l'ancien nom, et la page ne les trouve plus), met l'`id` de la fiche en minuscules comme `glb2html`, et peut changer la mise en page d'un JSON qu'il réécrit.
+- Test : `tests/renommer_plat.py` (nouveau : paquets `region-simple` et `salle-concert`, aperçu, renommage, aller-retour, nom pris, comparaison avec le script du paquet, ligne de commande).
+- Documentation : guide de conversion des OAR § 10 et procédures simples § 3 (fr/en).
+
 ### 16/12/2026 : 1.15.218 - documents : procédures simples § 3 réécrit, historiques, état de reprise
 - Les procédures simples, § 3 (fr/en), décrivaient un ancien script « hors dépôt » (avec `--dry-run` et `--remplacer`) : elles décrivent maintenant `tools\renommer_region.py` (fenêtre, aperçu, `--apply`, `--rename-room`, `.bak`) et rappelle que les paquets d'exemple ont leur propre script sans Python. § 11 : douze outils dans la fenêtre.
 - Historiques (fr/en) : lots 1.15.204 à 1.15.218.

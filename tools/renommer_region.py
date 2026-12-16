@@ -110,7 +110,7 @@ class Plan:
     def __init__(self):
         self.racine = self.dossier = None
         self.ancien = self.nouveau = ""
-        self.genre = ""                 # "region" ou "groupe"
+        self.genre = ""                 # "region", "groupe" ou "plat" (site à plat d'un paquet d'exemple : la région est dans la racine, sans dossier à elle)
         self.rel_ancien = self.rel_nouveau = ""
         self.region_ancienne = self.region_nouvelle = ""
         self.renommages = []            # (ancien nom, nouveau nom) des entrées du dossier
@@ -122,7 +122,7 @@ class Plan:
 
     # ---- adresses ?region=
     def nouvelle_region(self, chemin):
-        if self.genre == "region":
+        if self.genre in ("region", "plat"):
             return self.region_nouvelle if chemin == self.region_ancienne else None
         pre = self.rel_ancien + "/"
         return self.rel_nouveau + "/" + chemin[len(pre):] if chemin.startswith(pre) else None
@@ -138,6 +138,8 @@ class Plan:
         return re.sub(r"(region=)([^#&]*)", rempl, s)
 
     def nouvelle_vignette(self, s):
+        if self.genre == "plat":          # NOM.jpg (même nom que les fichiers de la région) suit ; vignette.jpg et les autres restent
+            return self.nouveau + s[len(self.ancien):] if s.startswith(self.ancien + ".") else s
         pre = self.rel_ancien + "/"
         if not s.startswith(pre):
             return s
@@ -156,7 +158,7 @@ class Plan:
     def visiter(self, noeud, ctx, journal, chemin="", cle=None):
         if isinstance(noeud, str):
             nv = self.texte_region(noeud)
-            if ctx["dedans"] and self.genre == "region" and nv.startswith(self.ancien + "."):     # Alpha.tiles/T_0.glb, Alpha.glb... (jamais « Alpha » seul : c'est un nom, pas un fichier)
+            if ctx["dedans"] and self.genre in ("region", "plat") and nv.startswith(self.ancien + "."):     # Alpha.tiles/T_0.glb, Alpha.glb... (jamais « Alpha » seul : c'est un nom, pas un fichier)
                 nv = self.nouveau + nv[len(self.ancien):]
             if cle == "thumb" and not nv.startswith("data:"):
                 nv = self.nouvelle_vignette(nv)
@@ -167,12 +169,12 @@ class Plan:
             return [self.visiter(v, ctx, journal, "%s[%d]" % (chemin, i), cle) for i, v in enumerate(noeud)]
         if isinstance(noeud, dict):
             notre = False
-            if self.genre == "region" and isinstance(noeud.get("url"), str):
+            if self.genre in ("region", "plat") and isinstance(noeud.get("url"), str):
                 notre = self.texte_region(noeud["url"]) != noeud["url"]
             sortie = {}
             for k, v in noeud.items():
                 sous = (chemin + "." + k) if chemin else k
-                if isinstance(v, str) and self.genre == "region" and (notre or (ctx["config_propre"] and chemin == "")):
+                if isinstance(v, str) and self.genre in ("region", "plat") and (notre or (ctx["config_propre"] and chemin == "")):
                     nv = v
                     if k == "name" and notre and self.renommer_nom and v == self.ancien:
                         nv = self.nouveau
@@ -195,6 +197,20 @@ class Plan:
         return noeud
 
 
+def site_a_plat(dossier):
+    """nom de la région d'un site à plat (paquet d'exemple : index.html, default.json {"region": "NOM"}, NOM.glb ou NOM.config.json dans le même dossier), sinon None"""
+    d = Path(dossier)
+    if not (d / "index.html").is_file() or not (d / "default.json").is_file():
+        return None
+    try:
+        nom = json.loads((d / "default.json").read_text(encoding="utf-8-sig")).get("region")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(nom, str) or not nom or "/" in nom or "\\" in nom:
+        return None
+    return nom if any((d / (nom + e)).is_file() for e in (".config.json", ".glb", ".tiles.json")) else None
+
+
 def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=None, maj_regions=True):
     """analyse sans rien écrire ; lève Erreur si le renommage est refusé"""
     p = Plan()
@@ -202,18 +218,21 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
     if not dossier.is_dir():
         raise Erreur(_tr("py.renommer.err.nodir", dossier))
     p.dossier = dossier.resolve()
-    p.racine = Path(racine).resolve() if racine else trouver_racine(p.dossier)
+    p.racine = Path(racine).resolve() if racine else (trouver_racine(p.dossier) or (p.dossier if site_a_plat(p.dossier) else None))
     if p.racine is None:
         raise Erreur(_tr("py.renommer.err.noroot"))
     try:
         rel = p.dossier.relative_to(p.racine)
     except ValueError:
         raise Erreur(_tr("py.renommer.err.notinroot", p.racine))
+    plat = None
     if not rel.parts:
-        raise Erreur(_tr("py.renommer.err.isroot"))
-    if rel.parts[0] in SAUTER or p.dossier.name in SAUTER:
+        plat = site_a_plat(p.dossier)
+        if plat is None:
+            raise Erreur(_tr("py.renommer.err.isroot"))
+    elif rel.parts[0] in SAUTER or p.dossier.name in SAUTER:
         raise Erreur(_tr("py.renommer.err.notregion", p.dossier.name))
-    p.ancien, p.nouveau = p.dossier.name, nouveau
+    p.ancien, p.nouveau = (plat or p.dossier.name), nouveau
     msg = nom_refuse(nouveau)
     if msg:
         raise Erreur(msg)
@@ -221,10 +240,14 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
         raise Erreur(_tr("py.renommer.err.same"))
     p.renommer_nom, p.renommer_salon = bool(renommer_nom), bool(renommer_salon)
     parent_rel = "/".join(rel.parts[:-1])
-    p.rel_ancien = "/".join(rel.parts)
-    p.rel_nouveau = (parent_rel + "/" if parent_rel else "") + nouveau
+    p.rel_ancien = "/".join(rel.parts) if not plat else p.ancien
+    p.rel_nouveau = ((parent_rel + "/" if parent_rel else "") + nouveau) if not plat else nouveau
     cible = p.dossier.parent / nouveau
-    if cible.exists():
+    if plat:
+        deja = [e for e in sorted(os.listdir(str(p.dossier))) if (e == nouveau or e.startswith(nouveau + ".")) and p.nouveau_nom_fichier(e) is None]
+        if deja:
+            raise Erreur(_tr("py.renommer.err.exists", deja[0], p.dossier))
+    elif cible.exists():
         try:
             meme = cible.samefile(p.dossier)       # Windows : Alpha -> alpha est le même dossier (changement de casse seul)
         except OSError:
@@ -232,10 +255,10 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
         if not meme:
             raise Erreur(_tr("py.renommer.err.exists", nouveau, p.dossier.parent))
     marques = [p.ancien + s for s in (".config.json", ".glb", ".tiles.json", ".html")]
-    if any((p.dossier / m).is_file() for m in marques):
-        p.genre = "region"
-        p.region_ancienne = p.rel_ancien + "/" + p.ancien
-        p.region_nouvelle = p.rel_nouveau + "/" + nouveau
+    if plat or any((p.dossier / m).is_file() for m in marques):
+        p.genre = "plat" if plat else "region"
+        p.region_ancienne = p.ancien if plat else p.rel_ancien + "/" + p.ancien
+        p.region_nouvelle = nouveau if plat else p.rel_nouveau + "/" + nouveau
         for e in sorted(os.listdir(str(p.dossier))):
             nv = p.nouveau_nom_fichier(e)
             if nv is not None:
@@ -260,9 +283,11 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
                 continue
             if f in ("regions.json", "default.json") or f.endswith(".config.json") or f.endswith(".zones.json"):
                 candidats.append(Path(chemin) / f)
-    if p.genre == "region":
+    if p.genre in ("region", "plat"):
         for f in os.listdir(str(p.dossier)):
             q = p.dossier / f
+            if p.genre == "plat" and not f.startswith(p.ancien + "."):
+                continue
             if f.endswith(".json") and q.is_file() and q not in candidats:
                 candidats.append(q)
     if not maj_regions:
@@ -276,7 +301,7 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
             if any(s in q.name for s in (".config.json", "regions.json", "default.json")) and (q.parent == p.dossier or q.name in ("regions.json", "default.json")):
                 p.avertissements.append(_tr("py.renommer.warn.unreadable", q.relative_to(p.racine).as_posix(), e))
             continue
-        dedans = p.genre == "region" and q.parent == p.dossier
+        dedans = (p.genre == "region" and q.parent == p.dossier) or (p.genre == "plat" and q.parent == p.dossier and q.name.startswith(p.ancien + "."))
         ctx = {"dedans": dedans, "defaut": q.parent == p.racine and q.name == "default.json",
                "config_propre": dedans and q.name == p.ancien + ".config.json"}
         journal = []
@@ -285,7 +310,7 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
             p.modifs.append((q, brut, serialiser(nouvel, texte), journal))
             if serialiser(obj, texte) != brut.lstrip(b"\xef\xbb\xbf"):
                 p.avertissements.append(_tr("py.renommer.warn.format", q.relative_to(p.racine).as_posix()))
-    if p.genre == "region" and not p.renommer_salon:
+    if p.genre in ("region", "plat") and not p.renommer_salon:
         try:
             salon = json.loads((p.dossier / (p.ancien + ".config.json")).read_text(encoding="utf-8-sig")).get("room")
         except (OSError, ValueError, AttributeError):
@@ -297,10 +322,12 @@ def preparer(dossier, nouveau, renommer_nom=True, renommer_salon=False, racine=N
 
 def apercu(p):
     L = [_tr("py.renommer.pv.tree", p.racine),
-         "%s : %s  ->  %s" % (_tr("py.renommer.pv.region") if p.genre == "region" else _tr("py.renommer.pv.group", p.regions_dedans), p.rel_ancien, p.rel_nouveau)]
-    if p.genre == "region":
+         "%s : %s  ->  %s" % (_tr("py.renommer.pv.region") if p.genre == "region" else _tr("py.renommer.pv.flat") if p.genre == "plat" else _tr("py.renommer.pv.group", p.regions_dedans), p.rel_ancien, p.rel_nouveau)]
+    if p.genre in ("region", "plat"):
         L.append(_tr("py.renommer.pv.address", p.region_ancienne, p.region_nouvelle))
-    L += ["", _tr("py.renommer.pv.renames"), "  %s\\  ->  %s\\" % (p.ancien, p.nouveau)]
+    L += ["", _tr("py.renommer.pv.renames_flat" if p.genre == "plat" else "py.renommer.pv.renames")]
+    if p.genre != "plat":
+        L.append("  %s\\  ->  %s\\" % (p.ancien, p.nouveau))
     for a, b in p.renommages:
         L.append("    %s  ->  %s" % (a, b))
     if not p.renommages and p.genre == "groupe":
@@ -342,14 +369,15 @@ def appliquer(p):
             os.replace(str(tmp), str(q))
             ecrits.append((q, brut))
             log.append(_tr("py.renommer.ap.modified", q.relative_to(p.racine).as_posix(), bak.name))
-        if p.genre == "region":
+        if p.genre in ("region", "plat"):
             for e in sorted(os.listdir(str(p.dossier))):       # relu : les .bak qu'on vient d'écrire suivent aussi
                 nv = p.nouveau_nom_fichier(e)
                 if nv is not None:
                     _renommer(p.dossier / e, p.dossier / nv, fait)
                     log.append(_tr("py.renommer.ap.renamed", e, nv))
-        _renommer(p.dossier, p.dossier.parent / p.nouveau, fait)
-        log.append(_tr("py.renommer.ap.renamed", p.rel_ancien, p.rel_nouveau))
+        if p.genre != "plat":          # un site à plat garde son dossier : seuls les fichiers NOM.* changent
+            _renommer(p.dossier, p.dossier.parent / p.nouveau, fait)
+            log.append(_tr("py.renommer.ap.renamed", p.rel_ancien, p.rel_nouveau))
     except OSError as e:
         for src, dst in reversed(fait):
             try:
@@ -469,7 +497,7 @@ class Fenetre:
         memo_ecrire(p.dossier.parent)
         self.plan = None
         self.bouton.state(["disabled"])
-        self.v_dossier.set(str(p.dossier.parent / p.nouveau))
+        self.v_dossier.set(str(p.dossier if p.genre == "plat" else p.dossier.parent / p.nouveau))
         self.etat.configure(text=_tr("py.renommer.win.done"))
         self.afficher(_tr("py.renommer.win.report", "\n".join(log), p.nouveau, p.ancien))
 

@@ -618,6 +618,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 16/12/2026 |            | 1.15.216 | Lot 1.15.216 : correctif des tests : sortie des outils lue en UTF-8 sous Windows |
 | 16/12/2026 |            | 1.15.217 | Lot 1.15.217 : le lanceur graphique propose cinq outils de plus |
 | 16/12/2026 |            | 1.15.218 | Lot 1.15.218 : `PROCEDURES_SIMPLES` § 3 réécrit pour l'outil du dépôt ; historiques et `REPRISE.md` à jour |
+| 16/12/2026 |            | 1.15.219 | Lot 1.15.219 : `renommer_region` renomme aussi le dossier `site` d'un paquet d'exemple (site à plat) ; `tests/renommer_plat.py` |
 
 ## Commandes utiles
 

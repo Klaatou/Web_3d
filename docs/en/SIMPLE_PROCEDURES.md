@@ -36,7 +36,7 @@ Then the renaming (`--apply`); add `--rename-room` to rename the presence room t
 python .\tools\renommer_region.py "P:\_OpenSim\SL&OS\Web_3d\Sites\houses\OLD" NEW --apply
 ```
 
-The tool refuses if the new name already exists (nothing is modified); every JSON file it modifies keeps its old version as `.bak`; to go back, rename the other way round. Finish with the map update (§ 4). The example packages have their own script, without Python (`renommer-region`, `renommer-galerie`, `renommer-concert`).
+The tool refuses if the new name already exists (nothing is modified); every JSON file it modifies keeps its old version as `.bak`; to go back, rename the other way round. Finish with the map update (§ 4). For an example package: the tool also accepts its `site` folder (choose that folder itself); otherwise the package's script (`renommer-region`, `renommer-galerie`, `renommer-concert`) runs by double-click, without Python on Windows.
 
 ## 4. Update the world map
 
