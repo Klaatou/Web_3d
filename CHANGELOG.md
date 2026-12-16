@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.204 - dead code: conditions guarded by `typeof` on names that do not exist
+- Found by `eslint --no-undef` on `core.js` and on the scripts of `template.html` and `viewer_tpl.html` (the names injected at build time and those of `core.js` are declared as globals: no real alert left).
+- `src/template.html` (4 places: `hop:` links of the zones and of the paste, tag of the click) and `src/viewer_tpl.html` (click without a reference): the term `!((typeof n !== 'undefined' && …) || (typeof PICK !== 'undefined' && …))` copied from `core.js` in 1.15.149 tested `n` and `PICK`, which do not exist in these scripts: always true, removed. Behaviour unchanged.
+- `src/core.js`: same term in two places (tiles zones without a reference, `carryTake`): the `n` branch (never defined there) is removed, the `PICK` branch (defined in `createViewer`) is kept. `isCreator168()`: the tests on `C`, `isCreator` and `isCreatorDev` (never defined) are removed. Last line of the file: the exposure of `restoreDeleted`, `carryMoveBy`, `carryTake`, `carryDrop` on `window`, placed outside `createViewer` where these names do not exist, so never run and with no reader: removed (`restoreDeleted` stays exposed by the `viewer` object).
+- Behaviour unchanged; `menu_objet`, `prendre_objet`, `tuiles_objet` and the rest of the browser family identical before / after.
+
 ### 16/12/2026: 1.15.203 - histories up to date
 - `HISTORIQUE.md` and `HISTORY.md`: one line per batch from 1.15.191 to 1.15.203 (they stopped at 1.15.190).
 

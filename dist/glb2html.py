@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.202 (16/12/2026)"
-SHELL_VERSION = "1.15.202 (16/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.204 (16/12/2026)"
+SHELL_VERSION = "1.15.204 (16/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.202 (16/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -3425,7 +3425,7 @@ function createViewer(container, cfg0, loader) {
     TL.root = root; model = root; TL.extent = ext; scene.add(root); TL.log = []; TL.anchor = null;
     if (!TL.refs && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {   // tuiles sans références d'objets : les zones liées déjà posées sont retirées (avertissement), les libres restent
       const bad = zones.filter(z => z.mesh && z.type !== 'spawn');
-      if (bad.length && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) { for (const z of bad) console.warn(tilesNoRefs(z)); zones = zones.filter(z => !bad.includes(z)); resolveLinks(); buildZones(); }
+      if (bad.length && !(PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported) /* 1.15.149 : importe bypass sans-refs */ ) { for (const z of bad) console.warn(tilesNoRefs(z)); zones = zones.filter(z => !bad.includes(z)); resolveLinks(); buildZones(); }
     }
     // v33 : arrivée demandée (lien #spawn=, #pos=, arrivée « default » à l'ouverture) : point de référence du chargeur jusqu'à la promenade ;
     // les tuiles qui la contiennent démarrent AVANT la vue d'ensemble et avant toute autre tuile
@@ -6866,7 +6866,7 @@ function createViewer(container, cfg0, loader) {
   if (model) model.traverse(o => { if (objRef(o) === ref) o.visible = true; });
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
   regridRef(ref); dirty = true; deletedChanged(); return true; }   // 1.15.184 : tuiles comprises
-  function isCreator168() { try { if (typeof window !== 'undefined' && window.__CREATOR) return true; } catch(e){} try { if (typeof C !== 'undefined' && (C.creator || C.Creator)) return true; } catch(e){} try { if (typeof cfg !== 'undefined' && (cfg.Creator || cfg.creator)) return true; } catch(e){} try { if (typeof isCreator === 'function' && isCreator()) return true; } catch(e){} try { if (typeof isCreator === 'boolean' && isCreator) return true; } catch(e){} try { if (typeof isCreatorDev === 'function' && isCreatorDev()) return true; } catch(e){} return false; } /* 1.15.168 : Createur robuste */
+  function isCreator168() { try { if (typeof window !== 'undefined' && window.__CREATOR) return true; } catch(e){} try { if (typeof cfg !== 'undefined' && (cfg.Creator || cfg.creator)) return true; } catch(e){} return false; } /* 1.15.168 : Createur robuste */
   const carryDisplayName = node => { try { return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
   function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit) {
   if (isCreator168()) limit = 1e9; /* 1.15.167 SECOURS : Createur passe partout, oeuf trop large bypass */
@@ -6874,7 +6874,7 @@ function createViewer(container, cfg0, loader) {
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
     const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
     const ref = objRef(node);
-    if (TL.on && (!TL.refs || !ref) && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
+    if (TL.on && (!TL.refs || !ref) && !(PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
     // 1.15.173 FIX : supprime shadowing carryName (1.15.151) : sinon carryName(node) ligne suivante plantait, pas de Pris
     if (OBJ_HELD.has(ref)) return fail('taken');
     if (TL.on) { node = tilesAdopt(ref, node, true); if (!node) return fail('none'); }
@@ -8085,7 +8085,7 @@ function createViewer(container, cfg0, loader) {
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };
 }
-try { if (typeof window !== 'undefined') { if (typeof restoreDeleted === 'function') window.restoreDeleted = restoreDeleted; if (typeof carryMoveBy === 'function') window.carryMoveBy = carryMoveBy; if (typeof carryTake === 'function') window.carryTake = carryTake; if (typeof carryDrop === 'function') window.carryDrop = carryDrop; } } catch(e){} /* 1.15.167 SECOURS : expose pour boutons flottants */
+
 
 async function b64ToBuffer(b64) {
   try { return await (await fetch('data:application/octet-stream;base64,' + b64)).arrayBuffer(); }
@@ -8346,7 +8346,7 @@ if ((C.zones || []).length || C.zonesLive) {
     } else if (z.type === 'url' || z.type === 'image') {   // tableau avec lien (zone image) : comme une zone url
       const u = okLink(z.type === 'image' ? z.link : z.target); if (!u) return toast(tr('page.zone.badlink', label));
       if (z.frame && frameOpen(z, u, how, label)) return;   // 1.12.3 : fenetre flottante ; sinon (hop:, contenu mixte, meme origine) : comme avant
-      if (u.protocol === 'hop:' && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) window.open(u.href, '_self'); else window.open(u.href, '_blank', 'noopener,noreferrer');   // hop: navigation directe (le navigateur propose d'ouvrir le viewer), pas d'onglet vide
+      if (u.protocol === 'hop:') window.open(u.href, '_self'); else window.open(u.href, '_blank', 'noopener,noreferrer');   // hop: navigation directe (le navigateur propose d'ouvrir le viewer), pas d'onglet vide
       toast(tr('page.zone.opening', label));
     } else if (z.type === 'ha') {
       if (!okUrl(z.target)) return toast(tr('page.zone.badcmd', label));
@@ -9520,7 +9520,7 @@ if (C.walk) {
   const pstGo = () => {
     if (!pstU) return;
     if (pstU.protocol !== 'hop:' && pstF && zoneFrame({ id: (pstZ ? pstZ.id : '') + '#' + pstU.href }, pstU, 'click', pstN)) return;   // 1.13.46 : fenetre flottante (une par lien) ; sinon (hop:, contenu mixte, meme origine) : nouvel onglet, comme avant
-    if (pstU.protocol === 'hop:' && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) window.open(pstU.href, '_self'); else window.open(pstU.href, '_blank', 'noopener,noreferrer');
+    if (pstU.protocol === 'hop:') window.open(pstU.href, '_self'); else window.open(pstU.href, '_blank', 'noopener,noreferrer');
     toast(tr('page.zone.opening', (pstZ && (viewer.zoneLabel(pstZ) || pstZ.id)) || ''));
   };
   pstB.onmousedown = e => e.preventDefault(); pstB.onclick = pstGo;
@@ -9530,7 +9530,7 @@ if (C.walk) {
     if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // clic du milieu, Ctrl, Maj : le navigateur ouvre l'onglet lui-meme
     e.preventDefault();
     if (u.protocol !== 'hop:' && zoneFrame({ id: (pstZ ? pstZ.id : '') + '#stream#' + u.href }, u, 'click', pstSn)) { const f = document.querySelector('#frameWin iframe'); if (f) { f.dataset.stream = '1'; srcRefresh(); } return; }
-    if (u.protocol === 'hop:' && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) window.open(u.href, '_self'); else window.open(u.href, '_blank', 'noopener,noreferrer');
+    if (u.protocol === 'hop:') window.open(u.href, '_self'); else window.open(u.href, '_blank', 'noopener,noreferrer');
   };
   // 1.13.50 : bouton qui replie la pochette (la fenetre Son reste avec le nom du flux et ses titres) ; retenu entre les sessions (VIS.posterFold) ; present seulement quand une pochette est chargee
   const pstFd = document.createElement('button'); pstFd.type = 'button'; pstFd.id = 'soundPosterFold'; pstFd.className = 'srcNext'; pstFd.hidden = true;
@@ -10064,7 +10064,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     clearTimeout(tm);
     const k = info && info.carry, acts = (k && ACTS[k.state]) || null;
     // sans --names, la bulle ne sert qu'au menu : rien pour le sol, le terrain, les tuiles
-    if (!info || (!C.names && !acts && !(k && (k.state === 'taken' || k.state === 'norefs'))) && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) { tag.hidden = true; tag.style.pointerEvents = ''; return; }
+    if (!info || (!C.names && !acts && !(k && (k.state === 'taken' || k.state === 'norefs')))) { tag.hidden = true; tag.style.pointerEvents = ''; return; }
     tag.textContent = '';
     const b = document.createElement('b'); b.textContent = info.building || info.name || tr('page.pick.noname'); tag.appendChild(b);
     const line = s => { const d = document.createElement('div'); d.textContent = s; tag.appendChild(d); };

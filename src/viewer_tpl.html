@@ -1039,7 +1039,7 @@ coordInfo();
       while (obj && obj !== viewer.model && !obj.name) obj = obj.parent;
       if (!obj || obj === viewer.model) { setStatus(tr('viewer.click.nonamel')); return; }
       const name = viewer.meshRef(obj);
-      if (!name && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) { setStatus(tr('viewer.click.noref')); return; }
+      if (!name) { setStatus(tr('viewer.click.noref')); return; }
       const info = viewer.meshInfo(name), r2 = v => Math.round(v * 100) / 100;
       if (!info) { setStatus(tr('viewer.click.nogeom', name)); return; }
       const sz = info.size.map(r2), dims = [sz[0], sz[2], sz[1]].join(' × ') + ' m';   // L × l × h

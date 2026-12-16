@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.204 - code mort : conditions gardées par `typeof` sur des noms qui n'existent pas
+- Relevé par `eslint --no-undef` sur `core.js` et sur les scripts de `template.html` et `viewer_tpl.html` (les noms injectés à la fabrication et ceux de `core.js` sont déclarés comme globaux : plus aucune alerte réelle).
+- `src/template.html` (4 endroits : liens `hop:` des zones et du collage, étiquette du clic) et `src/viewer_tpl.html` (clic sans référence) : le terme `!((typeof n !== 'undefined' && …) || (typeof PICK !== 'undefined' && …))` copié de `core.js` en 1.15.149 portait sur `n` et `PICK`, qui n'existent pas dans ces scripts : toujours vrai, retiré. Comportement inchangé.
+- `src/core.js` : même terme à deux endroits (zones sans référence en tuiles, `carryTake`) : la branche `n` (jamais définie là) est retirée, la branche `PICK` (définie dans `createViewer`) est gardée. `isCreator168()` : les tests sur `C`, `isCreator` et `isCreatorDev` (jamais définis) sont retirés. Dernière ligne du fichier : l'exposition de `restoreDeleted`, `carryMoveBy`, `carryTake`, `carryDrop` sur `window`, placée hors de `createViewer` où ces noms n'existent pas, donc jamais exécutée et sans lecteur : retirée (`restoreDeleted` reste exposé par l'objet `viewer`).
+- Comportement inchangé ; tests `menu_objet`, `prendre_objet`, `tuiles_objet` et le reste de la famille navigateur identiques avant / après.
+
 ### 16/12/2026 : 1.15.203 - historiques à jour
 - `HISTORIQUE.md` et `HISTORY.md` : une ligne par lot de 1.15.191 à 1.15.203 (ils s'arrêtaient à 1.15.190).
 

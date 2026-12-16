@@ -1218,7 +1218,7 @@ function createViewer(container, cfg0, loader) {
     TL.root = root; model = root; TL.extent = ext; scene.add(root); TL.log = []; TL.anchor = null;
     if (!TL.refs && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {   // tuiles sans références d'objets : les zones liées déjà posées sont retirées (avertissement), les libres restent
       const bad = zones.filter(z => z.mesh && z.type !== 'spawn');
-      if (bad.length && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) { for (const z of bad) console.warn(tilesNoRefs(z)); zones = zones.filter(z => !bad.includes(z)); resolveLinks(); buildZones(); }
+      if (bad.length && !(PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported) /* 1.15.149 : importe bypass sans-refs */ ) { for (const z of bad) console.warn(tilesNoRefs(z)); zones = zones.filter(z => !bad.includes(z)); resolveLinks(); buildZones(); }
     }
     // v33 : arrivée demandée (lien #spawn=, #pos=, arrivée « default » à l'ouverture) : point de référence du chargeur jusqu'à la promenade ;
     // les tuiles qui la contiennent démarrent AVANT la vue d'ensemble et avant toute autre tuile
@@ -4659,7 +4659,7 @@ function createViewer(container, cfg0, loader) {
   if (model) model.traverse(o => { if (objRef(o) === ref) o.visible = true; });
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
   regridRef(ref); dirty = true; deletedChanged(); return true; }   // 1.15.184 : tuiles comprises
-  function isCreator168() { try { if (typeof window !== 'undefined' && window.__CREATOR) return true; } catch(e){} try { if (typeof C !== 'undefined' && (C.creator || C.Creator)) return true; } catch(e){} try { if (typeof cfg !== 'undefined' && (cfg.Creator || cfg.creator)) return true; } catch(e){} try { if (typeof isCreator === 'function' && isCreator()) return true; } catch(e){} try { if (typeof isCreator === 'boolean' && isCreator) return true; } catch(e){} try { if (typeof isCreatorDev === 'function' && isCreatorDev()) return true; } catch(e){} return false; } /* 1.15.168 : Createur robuste */
+  function isCreator168() { try { if (typeof window !== 'undefined' && window.__CREATOR) return true; } catch(e){} try { if (typeof cfg !== 'undefined' && (cfg.Creator || cfg.creator)) return true; } catch(e){} return false; } /* 1.15.168 : Createur robuste */
   const carryDisplayName = node => { try { return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
   function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit) {
   if (isCreator168()) limit = 1e9; /* 1.15.167 SECOURS : Createur passe partout, oeuf trop large bypass */
@@ -4667,7 +4667,7 @@ function createViewer(container, cfg0, loader) {
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
     const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
     const ref = objRef(node);
-    if (TL.on && (!TL.refs || !ref) && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
+    if (TL.on && (!TL.refs || !ref) && !(PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
     // 1.15.173 FIX : supprime shadowing carryName (1.15.151) : sinon carryName(node) ligne suivante plantait, pas de Pris
     if (OBJ_HELD.has(ref)) return fail('taken');
     if (TL.on) { node = tilesAdopt(ref, node, true); if (!node) return fail('none'); }
@@ -5878,4 +5878,3 @@ function createViewer(container, cfg0, loader) {
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };
 }
-try { if (typeof window !== 'undefined') { if (typeof restoreDeleted === 'function') window.restoreDeleted = restoreDeleted; if (typeof carryMoveBy === 'function') window.carryMoveBy = carryMoveBy; if (typeof carryTake === 'function') window.carryTake = carryTake; if (typeof carryDrop === 'function') window.carryDrop = carryDrop; } } catch(e){} /* 1.15.167 SECOURS : expose pour boutons flottants */

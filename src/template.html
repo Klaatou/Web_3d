@@ -624,7 +624,7 @@ if ((C.zones || []).length || C.zonesLive) {
     } else if (z.type === 'url' || z.type === 'image') {   // tableau avec lien (zone image) : comme une zone url
       const u = okLink(z.type === 'image' ? z.link : z.target); if (!u) return toast(tr('page.zone.badlink', label));
       if (z.frame && frameOpen(z, u, how, label)) return;   // 1.12.3 : fenetre flottante ; sinon (hop:, contenu mixte, meme origine) : comme avant
-      if (u.protocol === 'hop:' && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) window.open(u.href, '_self'); else window.open(u.href, '_blank', 'noopener,noreferrer');   // hop: navigation directe (le navigateur propose d'ouvrir le viewer), pas d'onglet vide
+      if (u.protocol === 'hop:') window.open(u.href, '_self'); else window.open(u.href, '_blank', 'noopener,noreferrer');   // hop: navigation directe (le navigateur propose d'ouvrir le viewer), pas d'onglet vide
       toast(tr('page.zone.opening', label));
     } else if (z.type === 'ha') {
       if (!okUrl(z.target)) return toast(tr('page.zone.badcmd', label));
@@ -1798,7 +1798,7 @@ if (C.walk) {
   const pstGo = () => {
     if (!pstU) return;
     if (pstU.protocol !== 'hop:' && pstF && zoneFrame({ id: (pstZ ? pstZ.id : '') + '#' + pstU.href }, pstU, 'click', pstN)) return;   // 1.13.46 : fenetre flottante (une par lien) ; sinon (hop:, contenu mixte, meme origine) : nouvel onglet, comme avant
-    if (pstU.protocol === 'hop:' && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) window.open(pstU.href, '_self'); else window.open(pstU.href, '_blank', 'noopener,noreferrer');
+    if (pstU.protocol === 'hop:') window.open(pstU.href, '_self'); else window.open(pstU.href, '_blank', 'noopener,noreferrer');
     toast(tr('page.zone.opening', (pstZ && (viewer.zoneLabel(pstZ) || pstZ.id)) || ''));
   };
   pstB.onmousedown = e => e.preventDefault(); pstB.onclick = pstGo;
@@ -1808,7 +1808,7 @@ if (C.walk) {
     if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // clic du milieu, Ctrl, Maj : le navigateur ouvre l'onglet lui-meme
     e.preventDefault();
     if (u.protocol !== 'hop:' && zoneFrame({ id: (pstZ ? pstZ.id : '') + '#stream#' + u.href }, u, 'click', pstSn)) { const f = document.querySelector('#frameWin iframe'); if (f) { f.dataset.stream = '1'; srcRefresh(); } return; }
-    if (u.protocol === 'hop:' && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) window.open(u.href, '_self'); else window.open(u.href, '_blank', 'noopener,noreferrer');
+    if (u.protocol === 'hop:') window.open(u.href, '_self'); else window.open(u.href, '_blank', 'noopener,noreferrer');
   };
   // 1.13.50 : bouton qui replie la pochette (la fenetre Son reste avec le nom du flux et ses titres) ; retenu entre les sessions (VIS.posterFold) ; present seulement quand une pochette est chargee
   const pstFd = document.createElement('button'); pstFd.type = 'button'; pstFd.id = 'soundPosterFold'; pstFd.className = 'srcNext'; pstFd.hidden = true;
@@ -2342,7 +2342,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     clearTimeout(tm);
     const k = info && info.carry, acts = (k && ACTS[k.state]) || null;
     // sans --names, la bulle ne sert qu'au menu : rien pour le sol, le terrain, les tuiles
-    if (!info || (!C.names && !acts && !(k && (k.state === 'taken' || k.state === 'norefs'))) && !((typeof n !== 'undefined' && n && n.userData && n.userData.imported) || (typeof PICK !== 'undefined' && PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported)) /* 1.15.149 : importe bypass sans-refs */ ) { tag.hidden = true; tag.style.pointerEvents = ''; return; }
+    if (!info || (!C.names && !acts && !(k && (k.state === 'taken' || k.state === 'norefs')))) { tag.hidden = true; tag.style.pointerEvents = ''; return; }
     tag.textContent = '';
     const b = document.createElement('b'); b.textContent = info.building || info.name || tr('page.pick.noname'); tag.appendChild(b);
     const line = s => { const d = document.createElement('div'); d.textContent = s; tag.appendChild(d); };
