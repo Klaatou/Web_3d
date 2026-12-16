@@ -6,8 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.199 - documents: sculpt plants, Go closer from the deleted list, 1.15.198 entry corrected
+- Manual § 3.4 (FR and EN): snapping of sculpt plants onto their texture (1.15.193, 1.15.198) and the `--no-plant-snap` option.
+- Manual § 7.72 (FR and EN): the **Go closer** button on each row of the "Deleted (n)" list (1.15.196).
+- `CHANGELOG.md` and `CHANGELOG.fr.md`, 1.15.198 entry: the effect on the fireplace fires and nativity scenes was not demonstrated, text corrected; `CHANGELOG.fr.md`, 1.15.193 entry: a typo ("s'chaque").
+
 ### 16/12/2026: 1.15.198 - oar2glb: plants of "repeat 0" sculpts are snapped too
-- A sculpt face with a zero texture repeat (`repeat 0`) has a singular transform: `flip_sculpt_v` left the mesh as is, so the plant snapping (1.15.193) did not apply either. That was the case of the fireplace fires of Free House Gallery II and Dragonfyre, the nativity scenes of Santa_s_Village, etc. (`mesh N left as is: repeat 0` lines in the log). These meshes are still not flipped (v unchanged), but the snapping rule is applied to their UVs; if it changes nothing, the mesh stays untouched and the message is shown as before.
+- A sculpt face with a zero texture repeat (`repeat 0`) has a singular transform: `flip_sculpt_v` left the mesh as is, so the plant snapping (1.15.193) did not apply either. These meshes are still not flipped (v unchanged), but the snapping rule is applied to their UVs; if it changes nothing, the mesh stays untouched and the message is shown as before.
+- **Correction (1.15.199): the effect of this batch is not demonstrated.** The original entry said that the fireplace fires of Free House Gallery II and Dragonfyre and the nativity scenes of Santa_s_Village were `repeat 0` meshes: that is not demonstrated. Measured on 16/12/2026 after this batch: the same meshes are still "left as is" in the logs (Dragonfyre, Santa_s_Village, Swamp, Uptown), and a diagnostic run on Swamp gave a degenerate transform (zero v repeat, 90° rotation) with no plant grid. The batch is harmless (test passed) but probably has no visible effect.
 - `tests/plantes_phase.py`: `repeat 0` case (snapped without flip, `sculptUV` mark, unchanged with `--no-plant-snap`).
 
 ### 16/12/2026: 1.15.197 - oars2site: `--tiles-arg` option
