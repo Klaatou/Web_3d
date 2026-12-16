@@ -16,7 +16,7 @@ Non teste : presence (autre visiteur), vue d'ensemble, lumieres d'un objet depla
 Prerequis : pip install playwright ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/tuiles_objet.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
-import asyncio, json, math, os, pathlib, socket, struct, subprocess, sys, tempfile, time
+import asyncio, json, math, os, pathlib, re, socket, struct, subprocess, sys, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
@@ -302,6 +302,10 @@ async def avec_refs(br, site, errs):
         await pg.keyboard.press("KeyU"); await pg.wait_for_timeout(500)
         c = await pos(pg, "caisse")
         rapport(await pg.evaluate("window.__viewer.carrying") is None and len(c) == 1 and abs(c[0][2] - 6) < 0.3, "caisse posee 6 m plus loin (noeud deplace de 6 m)", c)
+        await pg.wait_for_timeout(1200)   # 1.15.202 : la ligne d'etat de la tuile passe par tr() (plus de francais en dur)
+        st = await pg.evaluate("(document.getElementById('tileStatus') || {}).textContent || ''")
+        rapport(re.match(r"^Tuile \S+ - modifiée, non enregistrée \(\d+ effacés, \d+ déplacés\)$", st) is not None, "tuiles : la ligne d'etat de la tuile modifiee vient des textes de langue (accents compris)", st)
+        rapport(await pg.evaluate("tr('page.tileStatus.item', 'T', 1, 2)") == "T (1 effacés, 2 déplacés)" and await pg.evaluate("document.getElementById('creatorDot').getAttribute('title')") == "Creator=True - DEV - à enlever en production", "tuiles : clés page.tileStatus.item et info-bulle du point rouge présentes")
         # 2. plus de mur fantome ; la caisse posee arrete l'avatar
         await aller(pg, 131.5, -100)
         p = await marcher(pg, 1500)

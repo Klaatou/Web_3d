@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.202 - textes en dur en français passés par les fichiers de langue ; couple CHANGELOG remis d'équerre
+- `src/template.html` : la ligne d'état de la tuile (`refreshTileStatus`, `#tileStatus`), le libellé « Import... » du bouton pendant l'import et l'info-bulle du point rouge du créateur (`#creatorDot`) passent par `tr()` / `data-i18n-title` ; la liste « Ailleurs non enregistrées » de l'export de tuile utilise la même clé pour chaque tuile. Nouvelles clés `page.tileStatus.modified`, `.saved`, `.clean`, `.item`, `page.import.busy`, `page.creatorDot.tip` (fr et en ; les autres langues retombent sur l'anglais).
+- `src/i18n/fr.json` : `page.pick.fine` devient « Élément » (accents) ; `page.exportTile.others` : « Ailleurs non enregistrées : ».
+- `CHANGELOG.fr.md` : 20 titres (27, 28 et 29/10/2026, 18/11/2026, « Lot 2 », « Lot 3 ») étaient indentés de deux espaces, donc pris pour du texte ; remis en titres. `CHANGELOG.md` : le code en ligne qui reproduit un texte de l'écran ou un exemple reste celui du français (`?v=empreinte`, `Chargement...`, `Exporter tout (modifie)`, `[export] mat <nom> ... <LxH>`). `verif_trad` sur le couple : 0 erreur (5 avant).
+- `tests/tuiles_objet.py` : contrôle de la ligne d'état de la tuile modifiée (accents compris) et des nouvelles clés.
+
 ### 16/12/2026 : 1.15.201 - `tools/renommer_region.py` : renommer une région ou un groupe de régions d'un arbre Sites
 - Nouvel outil à fenêtre (Tk) et en ligne de commande : on choisit le dossier, on donne le nouveau nom, l'aperçu liste tout, puis il renomme le dossier, les fichiers `NOM.*` (tuiles et `.bak` compris) et suit les adresses `region=` dans `regions.json`, `default.json`, les portails des autres régions et les cartes.
 - Le salon (`room`, `id`) n'est pas renommé par défaut (sa clé de créateur en dépend) : case ou `--rename-room`. Chaque JSON modifié garde un `.bak` et sa mise en forme ; en cas d'échec en route, tout est remis comme avant.
@@ -2725,8 +2731,8 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Essayé** (§ 5.19) : un testeur a essayé, sur un téléphone, la région avec la radio à plusieurs flux, changement de flux compris : tout passe (modèle et navigateur non relevés).
 
 - Aucun code touché : `dist\` ne change pas. `VERSION` : `1.12.18`.
-  
-  ### 18/11/2026 : listes plus lisibles dans les documents
+
+### 18/11/2026 : listes plus lisibles dans les documents
 
 - **Demande de Klaatou** : la cellule du `README` des exemples qui énumère les zones était illisible (et une virgule manquait avant « radio » depuis le lot 1.12.16).
 
@@ -2737,8 +2743,8 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Pas touché** : les cellules longues qui décrivent une seule option (`--reencode`, `--update`, touche F) : ce sont des explications, pas des énumérations.
 
 - Aucun code touché : `dist\` ne change pas. `VERSION` : `1.12.17`.
-  
-  ### 18/11/2026 : exemples de zones multimédias (JSON) et fichier d'exemple remis à jour
+
+### 18/11/2026 : exemples de zones multimédias (JSON) et fichier d'exemple remis à jour
 
 - **Demande de Klaatou** : des exemples de blocs JSON avec tous les paramètres des zones multimédias.
 
@@ -2749,8 +2755,8 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Constat** : sur `main`, trois contrôles de `tests/samples.py` échouaient déjà (zones « déjà propres », « une zone de chaque sorte », profil `perso`) parce que l'exemple était resté à l'état de la 1.10.35 ; ils passent avec ce lot.
 
 - Aucun code touché : `dist\` ne change pas. `VERSION` : `1.12.16`.
-  
-  ### 18/11/2026 : documents des lots 1.12.3 à 1.12.14 (zones lien en fenêtre flottante, écrans vidéo)
+
+### 18/11/2026 : documents des lots 1.12.3 à 1.12.14 (zones lien en fenêtre flottante, écrans vidéo)
 
 - **Demande de Klaatou** : mettre à jour d'un coup les documents en retard depuis le lot 1.12.3.
 
@@ -4726,52 +4732,52 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Numérotation** : la v52 devient la **1.0.0** (les étiquettes `v14` à `v52` restent). Schéma `X.Y.Z` (majeur.mineur.correctif) : une publication qui ajoute une fonction donne `1.1.0`, `1.2.0`... ; une publication de correctifs seuls donne `1.0.1` ; un changement qui casse l'existant (renommage sans alias, format de fichier incompatible) donne `2.0.0`. `VERSION` s'écrit `1.0.0 (29/10/2026)`, l'étiquette `v1.0.0`. `VERSION` et l'étiquette ne changent que lorsque Klaatou décide une publication ; les lots intermédiaires restent des entrées « Non publié ». Les noms de `patch_vNNx.py` et de `tests/vNN.py` ne changent pas. Manuel § 36.5.
 - **Documents** : `PROCEDURES` (FR et EN) revues : en-tête, commande d'étiquette, exemple de version, touches G / V / M / R, bannissement (IPv4 exacte, IPv6 par `/64`), nouveau paragraphe « VM Debian 13 : service permanent avec console de modération » (essayé le 29/10/2026 : `reboot`, `tmux kill-server`) ; vue d'ensemble, titres du manuel, `CLAUDE.md` mis à jour ; nouveaux `docs/samples/README.fr.md` et `docs/samples/README.md` (présentation des 13 fichiers d'exemple, `tests/samples.py` les vérifie).
 - **Documents** : `PROCEDURES` § 11 (FR et EN) : textes de `lance_presence.sh` et de l'unité `web3d-presence.service` de la VM Debian 13 (utilisateur et dossier remplacés par `UTILISATEUR`), `tmux` ajouté aux paquets `apt`.
-  
-  ### 29/10/2026 : commande `pseudos`
+
+### 29/10/2026 : commande `pseudos`
 - **Serveur de présence** : la commande de console `pseudos [filtre]` (alias `names`, `noms`) liste les pseudos réservés : pseudo tel qu'écrit, code `#XXXX` du propriétaire, dernière venue, date de libération automatique, « (connecté) » si le propriétaire est en ligne ; le filtre garde les pseudos qui contiennent un morceau de texte. Complète `oublier <pseudo>`. `tests/oublier.py` étendu. Manuel § 36.2. **Relancer le serveur de présence.** Demande de Klaatou.
-  
-  ### 29/10/2026 : IPv6 par `/64`, commande `oublier`, arrêt des essais de connexion
+
+### 29/10/2026 : IPv6 par `/64`, commande `oublier`, arrêt des essais de connexion
 - **Serveur de présence, IPv6** : `--max-per-ip` et les bannissements (`bannir`) comptent maintenant l'IPv6 par préfixe `/64` (`ip_group`) : un abonné qui change la fin de son adresse ne les contourne plus. IPv4 inchangée ; une IPv4 écrite en IPv6 compte comme l'IPv4 ; un ancien bannissement garde son adresse exacte. La console et le journal gardent l'adresse complète. `tests/ipv6.py` (nouveau). Manuel § 36.3. **Relancer le serveur de présence.**
 - **Serveur de présence, commande `oublier <pseudo>`** : libère un pseudo réservé sans arrêter le serveur ni toucher à `presence_identities.json` (écrit au journal ; signale un propriétaire connecté). `tests/oublier.py` (nouveau). Manuel § 36.2.
 - **Page, essais de connexion** : après **5 essais** sans jamais s'être connectée (12 si la connexion avait été ouverte puis perdue), la page s'arrête au lieu de réessayer sans fin (`core.js`, constantes `PRES_TRIES_NEVER` et `PRES_TRIES_LOST`) ; la cartouche du pseudo dit « essais arrêtés : recharge la page pour réessayer ». `tests/essais_presence.py` (nouveau, une minute). Manuel § 36.4. Demandes de Klaatou.
-  
-  ### 29/10/2026 : `carte.html`, adresses sélectionnables
+
+### 29/10/2026 : `carte.html`, adresses sélectionnables
 - **`carte.html`** : l'adresse affichée par la case « Afficher les adresses » se trouvait **dans le lien** de la vignette : dans un lien, un clic-glissé ne sélectionne pas le texte (ce n'était pas le zoom, essai sans zoom identique). Elle s'affiche maintenant **sous la vignette, hors du lien** : sélectionnable et copiable ; le zoom au survol reste sur la vignette. Chaque tuile est entourée d'une cellule (`.cell`). **Un redessin de la grille effaçait aussi la sélection** (à chaque relevé du serveur de présence) : la grille n'est plus redessinée que si les données ont changé (signature `lastSig`), et jamais tant qu'un texte de la grille est sélectionné (`drawLater`). Le zoom ne disparaît donc plus à chaque relevé. `tests/v52.py` (section 10), `tests/v47.py` adapté. Demande de Klaatou.
-  
-  ### 29/10/2026 : icône « 3D » des pages, remplaçable par un fichier `favicon.ico`
+
+### 29/10/2026 : icône « 3D » des pages, remplaçable par un fichier `favicon.ico`
 - **Toutes les pages** (coquille `index.html`, page autonome, `carte.html`, `glb-viewer.html`) : une icône « 3D » (texte blanc sur fond bleu foncé) est incorporée par défaut (petit SVG dans la balise `<link rel="icon">`) ; **si un fichier `favicon.ico` se trouve à côté de la page, elle l'adopte** : pour changer l'icône d'un site, il suffit de remplacer ce fichier, sans refaire aucune page. `python build.py` écrit un `favicon.ico` d'exemple dans `dist\` (16, 32, 48 et 64 px, à partir de `src/favicon.ico`) ; à copier avec `index.html`. Sans ce fichier, la page garde l'icône incorporée mais le serveur web voit une demande `favicon.ico` sans réponse (comme avant). Safari n'a pas été essayé. `tests/icone.py` (nouveau). Manuel § 36.1. **Pour la démo en ligne** : recopier `index.html`, `carte.html` et `favicon.ico` de `dist\`, relancer `ajout_og.py` (voir `REPRISE.md`, point 11).
-  
-  ### 28/10/2026 : la touche G devient une bascule
+
+### 28/10/2026 : la touche G devient une bascule
 - **Page et viewer (`core.js`)** : en promenade, **G** capture la souris si elle est libre et la **libère** si elle est capturée (`toggleMouse`). Le bouton « Capturer la souris » ne fait que capturer : un pointeur capturé ne peut pas cliquer, donc l'étiquette ne change pas. Textes de l'état et de l'aide, manuel (touches, § 19.4, pavé de flèches), `CLAUDE.md` et `tests/v34.py` adaptés. Demande de Klaatou.
-  
-  ### 28/10/2026 : la souris ne se capture plus qu'à la demande
+
+### 28/10/2026 : la souris ne se capture plus qu'à la demande
 - **Page et viewer (`core.js`)** : un clic dans la vue, en promenade, ne capture plus la souris (le premier clic la capturait). La capture est volontaire : touche **G** ou bouton « Capturer la souris ». Sans capture, un clic, un double-clic (téléportation) et un clic sur une zone fonctionnent à l'endroit du curseur, et glisser avec le bouton enfoncé tourne la vue (comme après un Échap). Textes de l'aide, de l'état et de la barre du viewer, manuel (touches, § 19.4, § 29), `CLAUDE.md` et `tests/v34.py` adaptés. Demande de Klaatou.
-  
-  ### 28/10/2026 : serveur de présence, requêtes illisibles
+
+### 28/10/2026 : serveur de présence, requêtes illisibles
 - **Serveur de présence** : une requête qui n'est pas du HTTP (sondage du Bureau à distance Windows `mstshash`, début d'une connexion TLS, octets quelconques) écrivait une trace complète (`InvalidMessage`, « did not receive a valid HTTP request »). Une ligne « requête illisible » la remplace : sorte reconnue et début de la requête, au plus une par minute, par adresse et par sorte. Constaté sur le serveur de Klaatou (sondages d'Internet). `tests/v51_vides.py` et `tests/v52_http.py` adaptés. Manuel § 35.5. **Relancer le serveur de présence.**
-  
-  ### 28/10/2026 : `carte.html` sans serveur de présence
+
+### 28/10/2026 : `carte.html` sans serveur de présence
 - **`carte.html`** : la case « Surveillance des arrivées (son et repère) » n'apparaît que si au moins une région a un serveur de présence (c'est le cas de la démo en ligne, qui n'en a pas). `tests/v52.py` (section 9) ; manuel § 35.2.
-  
-  ### 28/10/2026 : démo en ligne
+
+### 28/10/2026 : démo en ligne
 - **Démo** : dépôt séparé `Klaatou/Web_3d_demo` publié avec GitHub Pages (`https://klaatou.github.io/Web_3d_demo/`) : régions PalmIsland et Hobbit reliées par des portails à cible relative, carte des mondes, sans serveur de présence. **README FR et EN** : lien « Essayer la démo en ligne », GIF cliquable.
-  
-  ### 27/10/2026 : lien vers la source du GIF
+
+### 27/10/2026 : lien vers la source du GIF
 - **README FR et EN** : dans la légende du GIF, « Outworldz » renvoie à la page des OAR du site.
-  
-  ### 27/10/2026 : GIF de démonstration dans les README
+
+### 27/10/2026 : GIF de démonstration dans les README
 - **README FR et EN** : GIF de la région PalmIsland (`docs/images/PalmIsland_demo.gif`) sous le titre, avec texte alternatif et légende (source : site Outworldz).
-  
-  ### 27/10/2026 : oar2glb, convoar introuvable
+
+### 27/10/2026 : oar2glb, convoar introuvable
 - **`oar2glb.py`** : le chemin par défaut de `convoar.exe` n'est plus écrit dans le code (c'était un chemin personnel) : variable `CONVOAR`, sinon `convoar` du PATH, sinon `convoar.exe` à côté de `oar2glb.py`. Quand il est introuvable, le message dit à quoi il sert, donne l'adresse de téléchargement et l'option `--convoar CHEMIN`. Aide, manuel et README à jour ; `tests/correctifs_v52.py`.
-  
-  ### 27/10/2026 : historique (tableau) et README
+
+### 27/10/2026 : historique (tableau) et README
 - **Documents** : dans `docs/fr/HISTORIQUE.md` et `docs/en/HISTORY.md`, les lignes de la v49 à la v52 se trouvaient sous le titre « Commandes utiles », hors du tableau (qui s'arrêtait à la v48) : elles sont remises dans le tableau, avec les lignes « après v52 ». README FR et EN : `--convoar CHEMIN` dans la note du prérequis convoar.
-  
-  ### 27/10/2026 : historique à jour
+
+### 27/10/2026 : historique à jour
 - **Documents** : `docs/fr/HISTORIQUE.md` et `docs/en/HISTORY.md` : lignes « après v52 » (vue d'ensemble, crédits, prérequis convoar, fins de ligne, lot correctif).
-  
-  ### 27/10/2026 : lot correctif après l'audit
+
+### 27/10/2026 : lot correctif après l'audit
 - **Serveur de présence** : plus aucun caractère de contrôle dans le journal (échappement de terminal, sonnerie) ; une requête HTTP pouvait les y faire entrer par son chemin depuis la ligne « requête http » de la v52. Créateurs : une origine `null` écrite sans guillemets est signalée et ignorée.
 - **`.gitignore`** : ajoute `*.zones.json` (les fichiers de zones réels, avec d'éventuelles adresses Home Assistant ; `zones*.json` ne les couvrait pas) et `*.jsonl` (historique du chat, journal des visites), sauf `docs/samples/*.jsonl`.
 - **Documents** : README FR et EN (Python 3.9 ou plus, fichiers à ne jamais committer, note convoar sur trois lignes) ; manuel § 20.8 (option inexistante retirée), § 34 (`null` entre guillemets), § 35.5 (journal sans caractère de contrôle).
@@ -5028,12 +5034,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **`--help`** des quatre outils : première ligne « NOM vNN (jj/mm/aaaa) : fonction ».
 - **Fenêtres Aide et Informations** : largeur réglable (bord droit, 260 px à 70 %), mémorisée, hauteur qui suit le contenu, empilées et collées.
 - **Touche O** : ouvre / ferme la fenêtre Réglages (demande de Klaatou en cours de session ; R est déjà pris).
-  
-  ### Lot 2 : historique du chat
+
+### Lot 2 : historique du chat
 - Serveur : `--history` 200 par défaut, `--history-file`, `--history-days` (30 ; 0 = tout), message `history` (`before`, `n`, réponse `msgs`, `more`), numéros `n` et heures `t` sur les messages (anciens clients inchangés).
 - Page : panneau défilable, réglage « Messages d'historique affichés » (200, 20 à 2000), bouton « Messages plus anciens », non lus dans le titre de l'onglet, « N messages vous citent ».
-  
-  ### Lot 3 : région par défaut, dossier lib, sous-dossiers
+
+### Lot 3 : région par défaut, dossier lib, sous-dossiers
 - Sans `?region=` : `X.config.json` de la page, puis `default.json`, puis `regions.json` (première adresse relative valide), sinon un message. `glb2html.py` écrit `default.json` la première fois ; `--default` ; `--maj` ne l'écrase pas sans `--default`.
 - `--lib-url CHEMIN` (relatif ou `http(s)`), inscrit dans la table d'import de la coquille et retenu dans la config (`libUrl`) pour `--maj`.
 - `?region=a/b/nom` (sous-dossiers) ; `--shared-shell DOSSIER/index.html` accepte un chemin ; les chemins de la config sont relatifs au dossier de la région.

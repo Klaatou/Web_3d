@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.202 - hard-coded French texts moved to the language files; CHANGELOG pair put right
+- `src/template.html`: the tile status line (`refreshTileStatus`, `#tileStatus`), the "Import..." label of the button during an import and the tooltip of the creator's red dot (`#creatorDot`) now go through `tr()` / `data-i18n-title`; the "Elsewhere not saved" list of the tile export uses the same key for each tile. New keys `page.tileStatus.modified`, `.saved`, `.clean`, `.item`, `page.import.busy`, `page.creatorDot.tip` (fr and en; the other languages fall back to English).
+- `src/i18n/fr.json`: `page.pick.fine` becomes "Élément" (accents); `page.exportTile.others`: "Ailleurs non enregistrées :".
+- `CHANGELOG.fr.md`: 20 headings (27, 28 and 29/10/2026, 18/11/2026, "Lot 2", "Lot 3") were indented by two spaces, so they were taken for text; restored as headings. `CHANGELOG.md`: inline code that reproduces an on-screen text or an example stays the French one (`?v=empreinte`, `Chargement...`, `Exporter tout (modifie)`, `[export] mat <nom> ... <LxH>`). `verif_trad` on the pair: 0 errors (5 before).
+- `tests/tuiles_objet.py`: check of the status line of the modified tile (accents included) and of the new keys.
+
 ### 16/12/2026: 1.15.201 - `tools/renommer_region.py`: rename a region or a group of regions of a Sites tree
 - New tool with a window (Tk) and a command line: pick the folder, give the new name, the preview lists everything, then it renames the folder, the `NOM.*` files (tiles and `.bak` included) and follows the `region=` addresses in `regions.json`, `default.json`, the portals of the other regions and the maps.
 - The room (`room`, `id`) is not renamed by default (its creator key depends on it): tick the box or `--rename-room`. Each modified JSON keeps a `.bak` and its layout; if it fails halfway, everything is put back as it was.
@@ -50,7 +56,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 - New test `tests/plantes_phase.py`: a 24-plant field with drifting phase, plants of exactly one period, texture without margins, rotated texture, a single plant (snapped too).
 
 ### 15/12/2026: 1.15.192 - tiles: a replaced tile file is no longer served from the browser's old copy
-- `urlSource().buf()` (`src/core.js`) read the tiles and the overview with a plain `fetch`: a tile file replaced on the server (same name, older or newer date) could still come from the browser cache after a reload, so a corrected tile looked unchanged. It now goes through `freshFetch`, like the zone images: a HEAD request without cache gives the fingerprint (ETag or Last-Modified, and size), then the file is read at `?v=fingerprint`, from the cache if it is there (no new download while the file is unchanged). `freshFetch` takes an optional abort signal, passed on by the tile loading. When the HEAD request is impossible (another site without CORS), plain `fetch` as before.
+- `urlSource().buf()` (`src/core.js`) read the tiles and the overview with a plain `fetch`: a tile file replaced on the server (same name, older or newer date) could still come from the browser cache after a reload, so a corrected tile looked unchanged. It now goes through `freshFetch`, like the zone images: a HEAD request without cache gives the fingerprint (ETag or Last-Modified, and size), then the file is read at `?v=empreinte`, from the cache if it is there (no new download while the file is unchanged). `freshFetch` takes an optional abort signal, passed on by the tile loading. When the HEAD request is impossible (another site without CORS), plain `fetch` as before.
 - New test `tests/tuiles_cache.py`: a tile replaced under the same name with an old date, then with the current date, then left alone; the page must show the new content, and must not download an unchanged tile again.
 
 - `verif_trad.py` on the manual and on the procedures failed after 1.15.190 ("inline code translated"): the example file names of § 7.73 and § 14 were translated (object name, room name). They are now `OBJET.glb` and `SALON-modifie.glb` in both languages, like `NOM` elsewhere.
@@ -312,7 +318,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 - Verified by Klaatou: tile export OK with all textures, button does switch to `Export en cours...`.
 
 ### 13/12/2026: 1.15.135 - tile / object export: debug logs
-- Fix, in `src/core.js`, `writeGLB`: F12 log per material group, `[export] mat <name> color <col> map true/false img <WxH> groups <n> matIdx <i>`, plus `no-map` variant. If a texture is present, `col` is forced to white `[1,1,1,opacity]` so a black `baseColor` does not darken the texture.
+- Fix, in `src/core.js`, `writeGLB`: F12 log per material group, `[export] mat <nom> color <col> map true/false img <LxH> groups <n> matIdx <i>`, plus `no-map` variant. If a texture is present, `col` is forced to white `[1,1,1,opacity]` so a black `baseColor` does not darken the texture.
 - Goal: see, for each mesh, if it has a texture, its size, and if it is split by groups, to diagnose the missing-texture bug (see 1.15.134 / 1.15.136 / 1.15.138).
 
 ### 13/12/2026: 1.15.134 - writeGLB multi-material by groups
@@ -364,17 +370,17 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 - Request from Klaatou: in tiles, know when standing on a modified unsaved tile, and walk to neighbouring tiles to check them, with a warning if the edits touch other tiles and would not be saved.
 - Fix: `tileMods()` / `tileStatus()` in `src/core.js` (deleted = nodes `visible = false` in their tile with `ref` in `DELETED`, moved = `TL.movedRefs` + `movedTiles`), `#tileStatus` banner in `#bar` refreshed every 800 ms: "Tile tile_0_0 - modified, not saved (2 deleted, 1 moved)" in orange, "saved" in green after export, "nothing to save" otherwise, plus "Elsewhere not saved: tile_0_1 (1 deleted)".
 - `Export tile` button: creator only, tiles only, visible when walking. It clones the tile where you stand as-is, already in world coords (`grp = gltf.scene`, added as-is under `TL.root`), prunes the `DELETED`, adds back the prims from `TL.moved` that have this tile in `movedTiles`, `writeGLB(clone, 0,0,0)`, file `tile_0_0-modifie.glb` to replace. It keeps a `SAVED_TILE_MODS` snapshot to say if the tile is still modified after.
-- Fix in the patch: `//` in the middle of the `onWalk` line + `await` in a non-`async` function would have re-commented the `};` and stuck the page on `Loading...` as in 1.15.130. Changed to `/* ... */` + sync call.
+- Fix in the patch: `//` in the middle of the `onWalk` line + `await` in a non-`async` function would have re-commented the `};` and stuck the page on `Chargement...` as in 1.15.130. Changed to `/* ... */` + sync call.
 
 ### 13/12/2026: 1.15.131 - Creator=True in NOM.config.json unlocks creator without salon key
 - Request from Klaatou: `Creator=True` in `NOM.config.json` must unlock creator without a presence server, with a blinking red dot top-left and a hover bubble warning to remove it in production.
-- Fix: `pickExportFull` checks `cfg.Creator` or `window.__CREATOR__` or the kept salon key; `template.html`: `#creatorDot` blinking red div + bubble "Creator mode - remove Creator=True in production", `Export all (modified)` button visible creator only.
+- Fix: `pickExportFull` checks `cfg.Creator` or `window.__CREATOR__` or the kept salon key; `template.html`: `#creatorDot` blinking red div + bubble "Creator mode - remove Creator=True in production", `Exporter tout (modifie)` button visible creator only.
 - Do not commit `NOM.config.json`: it is a site config, local, not a file of the `Web_3D` repo. The 1.15.131 patch had created one at the root by mistake, removed from tracking by `git rm --cached NOM.config.json` + added to `.gitignore`, removal commit. The real site config is the one in the site folder, not this one.
 
 ### 13/12/2026: 1.15.130 - Full GLB export with edits, creator only
 - Request from Klaatou: full GLB export with U moves and deletions, creator only, single GLB only, tiles blocked.
-- Fix: `pickExportFull()` in `src/core.js`: clone reset to position 0 / identity quaternion to get back to origin coords, otherwise `cfg.rotate` would be baked twice. U moves are already in local positions. `DELETED` are pruned from the clone in parallel with the original, otherwise `writeGLB` would re-export the children of a deleted group. `Export all (modified)` button in `#bar`, creator only.
-- `onWalk` fix: a `//` in the middle of the `onWalk` line commented the `};` and stuck the page on `Loading...`. Changed to `/* ... */`.
+- Fix: `pickExportFull()` in `src/core.js`: clone reset to position 0 / identity quaternion to get back to origin coords, otherwise `cfg.rotate` would be baked twice. U moves are already in local positions. `DELETED` are pruned from the clone in parallel with the original, otherwise `writeGLB` would re-export the children of a deleted group. `Exporter tout (modifie)` button in `#bar`, creator only.
+- `onWalk` fix: a `//` in the middle of the `onWalk` line commented the `};` and stuck the page on `Chargement...`. Changed to `/* ... */`.
 
 ### 13/12/2026: 1.15.129 - Generic sub-element selection, everywhere
 - Request from Klaatou: generic sub-element selection everywhere it is possible, not only `Club_House`, and for U move, not only for deletion.

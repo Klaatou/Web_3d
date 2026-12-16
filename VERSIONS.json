@@ -1,7 +1,7 @@
 {
  "carte.html": {
-  "hash": "ce027962d450ac7c4284197165e1fb254f606a14afeaf34af1bf7dc81d4767ca",
-  "version": "1.15.196 (16/12/2026)"
+  "hash": "0f8933979eaba2b6f7b4c3f5854297c273972b9adde82323f0856c3624f29237",
+  "version": "1.15.202 (16/12/2026)"
  },
  "diag_carte.py": {
   "hash": "b778a632d4db014bf1096df439336a6a7797d70e6c223b6c565d11e8cd1a1967",
@@ -12,12 +12,12 @@
   "version": "1.14.3 (02/12/2026)"
  },
  "glb-viewer.html": {
-  "hash": "1558b499822e9275ea1a024c13a764dc1a256a7a522ce85cbafbbabc3091425e",
-  "version": "1.15.200 (16/12/2026)"
+  "hash": "42b1e1d18b036338c23ffb0f20f7649e6bc5e07d026cac0154b3cef9a4141bd8",
+  "version": "1.15.202 (16/12/2026)"
  },
  "glb2html.py": {
-  "hash": "e030fa03e87ccbf6b1dcfbe9aeaa594cfecfcc83c13b67e86e97370914fb0f29",
-  "version": "1.15.200 (16/12/2026)"
+  "hash": "c5488ee711e9eed1083dc4eb15b597440781ca89e2dd1d06961069a918cac095",
+  "version": "1.15.202 (16/12/2026)"
  },
  "glb2tiles.py": {
   "hash": "3abd47fac6c28d3d517e1df261f442261b9adce14659f0f85cee214edaade57b",
@@ -28,8 +28,8 @@
   "version": "1.15.94 (10/12/2026)"
  },
  "index.html": {
-  "hash": "600aab355e1bf86a429a1d3db8b4b72c8fd2afb17c9b71395da73b795fe5d0c3",
-  "version": "1.15.196 (16/12/2026)"
+  "hash": "979ed2129be1ad8eeae8abf4c229a49559e44fd553846fba007cb7f0f4deedb7",
+  "version": "1.15.202 (16/12/2026)"
  },
  "oar2glb.py": {
   "hash": "cbde16d33937e95eda4130901d01b562326305e8c4d14564652da32a15e9aef2",
