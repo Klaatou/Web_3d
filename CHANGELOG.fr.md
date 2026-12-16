@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.216 - correctif des tests : sortie des outils lue en UTF-8 sous Windows
+- Symptôme : `tests/petits_outils.py` (1.15.215) s'arrêtait sous Windows sur une erreur de décodage (octet 0xe9) : une sortie redirigée d'un outil Python y est en cp1252, pas en UTF-8. `tests/verif_radios.py` avait le même risque, car les messages de `verif_radios` ont maintenant des accents.
+- Les deux tests demandent la sortie en UTF-8 aux outils qu'ils lancent. Aucun outil n'est modifié.
+
+### 16/12/2026 : 1.15.215 - `ou_est`, `verif_radios` et `config_regions` en français et en anglais
+- Ces trois outils de `tools\` n'existaient qu'en français. Leurs messages, leur aide (`--help`) et la fenêtre de `config_regions` suivent maintenant la langue : option `--lang fr|en|auto`, variable `WEB3D_LANG`, sinon la langue du système, comme les autres outils.
+- Chacun a sa copie autonome dans `dist\` (`ou_est.py`, `verif_radios.py`, `config_regions.py`), fabriquée par `build.py` avec les textes embarqués ; les sources de `tools\` restent les fichiers à modifier.
+- Les options de `config_regions` et celles de `ou_est` ont maintenant un texte d'aide (utile au lanceur graphique, qui les affiche).
+- Tests : `tests/petits_outils.py` (nouveau : aide, position donnée par `ou_est`, rapport de `verif_radios`, aperçu et écriture de `config_regions`, fenêtre, en français et en anglais), `tests/textes_outils.py` et `tests/python_recent.py` couvrent les trois outils ; `tests/verif_radios.py` force le français.
+
 ### 16/12/2026 : 1.15.214 - correctif : lanceur graphique, une ligne par option même quand deux options posent la même variable
 - Symptôme : après la 1.15.213, `tests/gui.py` montrait 3 échecs (86 lignes pour 87 options, filtre vide, retour à `glb2html`). `--no-export` et `--allow-export` posent la même variable : la fenêtre n'en affichait qu'une.
 - `tools/web3d_gui.py` : chaque option garde sa propre clé, même si une autre pose la même variable.

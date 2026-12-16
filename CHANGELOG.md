@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.216 - test fix: tool output read as UTF-8 on Windows
+- Symptom: `tests/petits_outils.py` (1.15.215) stopped on Windows with a decoding error (byte 0xe9): redirected output of a Python tool is cp1252 there, not UTF-8. `tests/verif_radios.py` had the same risk, since the `verif_radios` messages now have accents.
+- Both tests ask the tools they launch for UTF-8 output. No tool is changed.
+
+### 16/12/2026: 1.15.215 - `ou_est`, `verif_radios` and `config_regions` in French and English
+- These three tools in `tools\` only existed in French. Their messages, their help (`--help`) and the `config_regions` window now follow the language: option `--lang fr|en|auto`, variable `WEB3D_LANG`, otherwise the system language, like the other tools.
+- Each has its own standalone copy in `dist\` (`ou_est.py`, `verif_radios.py`, `config_regions.py`), built by `build.py` with the texts embedded; the sources in `tools\` remain the files to edit.
+- The options of `config_regions` and `ou_est` now have a help text (useful to the graphical launcher, which shows them).
+- Tests: `tests/petits_outils.py` (new: help, position given by `ou_est`, `verif_radios` report, `config_regions` preview and write, window, in French and English), `tests/textes_outils.py` and `tests/python_recent.py` cover the three tools; `tests/verif_radios.py` forces French.
+
 ### 16/12/2026: 1.15.214 - fix: graphical launcher, one row per option even when two options set the same variable
 - Symptom: after 1.15.213, `tests/gui.py` showed 3 failures (86 rows for 87 options, empty filter, return to `glb2html`). `--no-export` and `--allow-export` set the same variable: the window showed only one of them.
 - `tools/web3d_gui.py`: each option keeps its own key, even when another option sets the same variable.

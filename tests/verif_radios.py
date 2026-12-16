@@ -7,6 +7,7 @@ Lancer : python tests/verif_radios.py (sans navigateur ni build). Le script est 
 """
 import json, os, pathlib, subprocess, sys, tempfile
 
+os.environ["WEB3D_LANG"] = "fr"   # 1.15.215 : les textes verifies ici sont les francais
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "tools" / "verif_radios.py"
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="verif_radios_"))
@@ -20,7 +21,7 @@ def rapport(ok, titre, detail=""):
 
 
 def lance(*args):
-    r = subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], capture_output=True, text=True, encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], capture_output=True, text=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"))   # 1.15.215 : sous Windows, une sortie redirigee est en cp1252 par defaut
     return r.returncode, r.stdout, r.stderr
 
 

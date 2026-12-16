@@ -14,6 +14,23 @@ import os
 import struct
 import sys
 
+# <<I18N_PY>>
+def _i18n_boot():   # depuis les sources : charge src/i18n_py.py ; fabriqué par build.py (dist\\) : ce bloc est remplacé par le texte de i18n_py.py avec les langues intégrées
+    import importlib.util, pathlib
+    here = pathlib.Path(__file__).resolve().parent
+    for p in (here / "i18n_py.py", here.parent / "src" / "i18n_py.py"):
+        if p.is_file():
+            spec = importlib.util.spec_from_file_location("i18n_py", p)
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+            return m
+    raise SystemExit("i18n_py.py not found / introuvable")
+
+
+_I18N = _i18n_boot()
+_tr, i18n_add_common = _I18N._tr, _I18N.i18n_add_common
+# <</I18N_PY>>
+
 
 def lire(chemin):
     with open(chemin, "rb") as f:
@@ -47,9 +64,10 @@ def produit(a, b):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Position d'un objet nomme dans les tuiles (lecture seule).")
-    ap.add_argument("dossier")
-    ap.add_argument("--nom", required=True)
+    ap = argparse.ArgumentParser(description=_tr("py.ouest.desc"), add_help=False)
+    ap.add_argument("dossier", help=_tr("py.ouest.dossier_help"))
+    ap.add_argument("--nom", required=True, help=_tr("py.ouest.nom_help"))
+    i18n_add_common(ap)
     a = ap.parse_args()
     nom = a.nom.lower()
     n = 0
@@ -77,7 +95,7 @@ def main():
             if n >= 6:
                 return 0
     if not n:
-        print("Aucun noeud nomme ainsi dans ces tuiles.")
+        print(_tr("py.ouest.none"))
         return 1
     return 0
 
