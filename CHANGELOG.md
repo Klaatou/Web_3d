@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.210 - fix: the bubble of the red "Creator" dot is finally shown
+- Cause: the red dot sits inside the `#dock` block, which does not receive the mouse (`pointer-events: none`); the dot was therefore never hovered and its bubble (`title`) could not appear.
+- The dot now receives the mouse (and the keyboard: Tab) and shows a page bubble that explains the setting: creator mode on (`Creator: true` in `config.json`), what it unlocks (GLB import, export of the changes, taking objects over 100 m, imports placed in the air) and that it must be removed in production. The dot stops blinking while hovered.
+- The text of `page.creatorDot.tip` (fr, en) is rewritten; the old `title` of the dot is removed (the page bubble replaces it).
+- Test: `tests/boutons_promenade.py` (bubble hidden without hover, visible and explanatory on hover); `tests/tuiles_objet.py` follows the new text.
+
 ### 16/12/2026: 1.15.209 - fix: creator recognised by the room key
 - The "creator" test of the take-object feature (100 m limit lifted, import placed in the air) only looked at `Creator` of `config.json` and a misspelt flag (`__CREATOR` instead of `__CREATOR__`): a creator recognised only by the room key (Visits window) saw the import and export but was still blocked by "Object too big", and their imports were placed on the terrain.
 - Same family: the 100 m limit was never lifted for a creator anyway, even with `Creator: true` (the flag was set to 1e9, so still true, while the threshold is a constant); it is now set to false.

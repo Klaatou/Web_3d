@@ -308,7 +308,7 @@ async def avec_refs(br, site, errs):
         await pg.wait_for_timeout(1200)   # 1.15.202 : la ligne d'etat de la tuile passe par tr() (plus de francais en dur)
         st = await pg.evaluate("(document.getElementById('tileStatus') || {}).textContent || ''")
         rapport(re.match(r"^Tuile \S+ - modifiée, non enregistrée \(\d+ effacés, \d+ déplacés\)$", st) is not None, "tuiles : la ligne d'etat de la tuile modifiee vient des textes de langue (accents compris)", st)
-        rapport(await pg.evaluate("tr('page.tileStatus.item', 'T', 1, 2)") == "T (1 effacés, 2 déplacés)" and await pg.evaluate("document.getElementById('creatorDot').getAttribute('title')") == "Creator=True - DEV - à enlever en production", "tuiles : clés page.tileStatus.item et info-bulle du point rouge présentes")
+        rapport(await pg.evaluate("tr('page.tileStatus.item', 'T', 1, 2)") == "T (1 effacés, 2 déplacés)" and "Mode créateur actif" in await pg.evaluate("document.getElementById('creatorTip').textContent"), "tuiles : clés page.tileStatus.item et info-bulle du point rouge présentes")
         # 2. plus de mur fantome ; la caisse posee arrete l'avatar
         await aller(pg, 131.5, -100)
         p = await marcher(pg, 1500)

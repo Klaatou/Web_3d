@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.210 - correctif : la bulle du point rouge « Creator » s'affiche enfin
+- Cause : le point rouge est rangé dans le bloc `#dock`, qui ne reçoit pas la souris (`pointer-events: none`) ; le point n'était donc jamais survolé et sa bulle (`title`) ne pouvait pas apparaître.
+- Le point reçoit maintenant la souris (et le clavier : Tab) et affiche une bulle de la page, qui explique le paramètre : mode créateur actif (`Creator: true` dans le `config.json`), ce qu'il débloque (import de GLB, export des modifications, prise d'objets de plus de 100 m, import posé en vol) et qu'il faut l'enlever en production. Le point cesse de clignoter pendant le survol.
+- Le texte de `page.creatorDot.tip` (fr, en) est réécrit ; l'ancien `title` du point est supprimé (la bulle de la page le remplace).
+- Test : `tests/boutons_promenade.py` (bulle cachée sans survol, visible et explicative au survol) ; `tests/tuiles_objet.py` suit le nouveau texte.
+
 ### 16/12/2026 : 1.15.209 - correctif : créateur reconnu par la clé du salon
 - Le test « créateur » de la prise d'objet (limite de 100 m levée, import posé en vol) ne regardait que `Creator` du `config.json` et un drapeau mal écrit (`__CREATOR` au lieu de `__CREATOR__`) : un créateur reconnu seulement par la clé du salon (fenêtre Visites) voyait l'import et l'export, mais restait bloqué par « Objet trop grand » et ses imports se posaient sur le relief.
 - Même famille : la limite de 100 m n'était de toute façon jamais levée pour un créateur, même avec `Creator: true` (l'indicateur était mis à 1e9, donc toujours vrai, alors que le seuil est une constante) ; il est maintenant mis à faux.

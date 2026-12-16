@@ -694,7 +694,7 @@
   "page.tileStatus.clean": "Tuile {0} - rien \u00e0 enregistrer",
   "page.tileStatus.item": "{0} ({1} effac\u00e9s, {2} d\u00e9plac\u00e9s)",
   "page.import.busy": "Import...",
-  "page.creatorDot.tip": "Creator=True - DEV - \u00e0 enlever en production",
+  "page.creatorDot.tip": "Mode créateur actif (Creator: true dans le config.json de la région).\nIl débloque : import de GLB, export des modifications (objets déplacés, effacés, importés), prise d'objets de plus de 100 m et import posé en vol.\nÀ retirer en production : ce point rouge disparaît avec le paramètre.",
   "page.exportFull.fail": "Export complet impossible",
   "page.exportFull.tiles": "Export complet : tuiles non support\u00e9es",
   "page.exportFull.ok": "GLB complet t\u00e9l\u00e9charg\u00e9",

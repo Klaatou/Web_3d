@@ -694,7 +694,7 @@
   "page.tileStatus.clean": "Tile {0} - nothing to save",
   "page.tileStatus.item": "{0} ({1} deleted, {2} moved)",
   "page.import.busy": "Import...",
-  "page.creatorDot.tip": "Creator=True - DEV - remove in production",
+  "page.creatorDot.tip": "Creator mode on (Creator: true in the region's config.json).\nIt unlocks: GLB import, export of the changes (moved, deleted and imported objects), taking objects over 100 m, and imports placed in the air.\nRemove it in production: this red dot goes away with the setting.",
   "page.exportFull.fail": "Full export failed",
   "page.exportFull.tiles": "Full export: tiles not supported",
   "page.exportFull.ok": "Full GLB downloaded",
