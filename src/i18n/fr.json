@@ -185,6 +185,8 @@
   "page.btn.deleted": "Effacés ({0})",
   "page.deleted.title": "Objets effacés ({0})",
   "page.deleted.restore": "Restaurer",
+  "page.deleted.goto": "S'approcher",
+  "page.deleted.gofail": "Impossible de s'approcher de cet objet (tuile non chargée ?)",
   "page.deleted.all": "Tout restaurer",
   "page.deleted.dist": "{0} m",
   "page.btn.voice": "Voix",

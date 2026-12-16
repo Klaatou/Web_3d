@@ -4621,6 +4621,7 @@ function createViewer(container, cfg0, loader) {
   // 1.15.195 : recap des objets effaces (bouton « Effaces (n) » de la page) ; le nombre change -> evenement glb2html-deleted
   function deletedChanged() { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('glb2html-deleted')); } catch (e) {} }
   function deletedList() { const out = []; for (const [ref, n] of DELETED_NODES) { if (!DELETED.has(ref) || !n) continue; const p = new THREE.Vector3(); try { n.getWorldPosition(p); } catch (e) {} out.push({ ref, name: carryName(n) || ref, pos: p.toArray() }); } return out; }
+  function deletedNear(ref) { const n = DELETED_NODES.get(ref); return !!n && carryNear(n); }   // 1.15.196 : S'approcher d'un objet efface (liste « Effaces »)
   function restoreAllDeleted() { let k = 0; for (const ref of [...DELETED]) if (restoreDeleted(ref)) k++; return k; }
   // 1.15.184 : Rendre fantome / Rendre solide (visite seule, comme Effacer) : l'objet devient traversable, sans changer d'aspect ; ses copies chargees aussi (tuiles)
   const GHOST = new Set();
@@ -5873,7 +5874,7 @@ function createViewer(container, cfg0, loader) {
     refreshCollision() { if (TL.on) { mgridBuild(); for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
     toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
-    deletedList, restoreDeleted, restoreAllDeleted,   // 1.15.195
+    deletedList, restoreDeleted, restoreAllDeleted, deletedNear,   // 1.15.195
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };
 }

@@ -6,6 +6,9 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.196 - "Deleted (n)" list: Go closer per row
+- Each row of the deleted objects list has a **Go closer** button: the avatar lands in front of the object (like Go closer in the bubble), the list stays open for **Restore** afterwards.
+
 ### 16/12/2026: 1.15.195 - deleted objects: the click goes through, no Export, "Deleted (n)" list
 - Picking and click-to-teleport only tested the visibility of the mesh itself: the children of a deleted object (a group) still caught the click, and what was left behind became unreachable (the Restore bubble kept coming back). A mesh with a hidden ancestor is now ignored (`visibleUp`, `src/core.js`).
 - The bubble of a deleted object no longer offers **Export** (Restore only).

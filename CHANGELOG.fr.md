@@ -6,6 +6,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.196 - liste « Effacés (n) » : S'approcher par ligne
+- Chaque ligne de la liste des objets effacés a un bouton **S'approcher** : l'avatar est posé devant l'objet (comme S'approcher de la bulle), la liste reste ouverte pour **Restaurer** ensuite.
+
 ### 16/12/2026 : 1.15.195 - objets effacés : le clic traverse, plus d'Exporter, liste « Effacés (n) »
 - Le pointage et la téléportation au clic testaient la visibilité du mesh seul : les enfants d'un objet effacé (groupe) interceptaient encore le clic, et ce qui restait derrière devenait inaccessible (la bulle Restaurer revenait toujours). Un mesh dont un ancêtre est caché est maintenant ignoré (`visibleUp`, `src/core.js`).
 - La bulle d'un objet effacé ne propose plus **Exporter** (Restaurer seul).

@@ -185,6 +185,8 @@
   "page.btn.deleted": "Deleted ({0})",
   "page.deleted.title": "Deleted objects ({0})",
   "page.deleted.restore": "Restore",
+  "page.deleted.goto": "Go closer",
+  "page.deleted.gofail": "Cannot go closer to this object (tile not loaded?)",
   "page.deleted.all": "Restore all",
   "page.deleted.dist": "{0} m",
   "page.btn.voice": "Voice",

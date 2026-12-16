@@ -161,6 +161,17 @@ async def forme(br, url, errs, nom, x):
     await pg.click("#delBtn")
     lignes = await pg.evaluate("[...document.querySelectorAll('#delPanel .dn')].map(e => e.textContent)")
     rapport(len(lignes) == 3 and nom + "_devant" in " ".join(lignes[1:]) and nom + "_derriere" in " ".join(lignes[1:]), T("la liste montre les deux objets effaces"), lignes)
+    y0 = (await pg.evaluate("window.__v.getWalk().pos"))[1]
+    await pg.evaluate("window.__v.teleportTo([" + str(x) + ", 0, 12], 0)")   # 1.15.196 : loin des objets, puis S'approcher depuis la liste
+    await pg.wait_for_timeout(300)
+    await pg.click(f"#delPanel button[data-act='gotolist'][data-ref*='{nom}_derriere']")
+    await pg.wait_for_timeout(400)
+    w = await pg.evaluate("window.__v.getWalk().pos")
+    dd = ((w[0] - derriere[0]) ** 2 + (w[2] - derriere[2]) ** 2) ** 0.5
+    rapport(1.8 < dd < 2.6 and abs(w[1] - y0) < 0.2, T("S'approcher depuis la liste : l'avatar est au sol devant l'objet efface"), (w, dd))
+    rapport(await pg.evaluate("!!document.getElementById('delPanel')"), T("la liste reste ouverte apres S'approcher"))
+    await pg.evaluate("window.__v.teleportTo([" + str(x) + ", 0, 3], 0)")   # retour au point de depart pour viser la caisse de devant
+    await pg.wait_for_timeout(300)
     await pg.click("#delPanel button[data-act='restorelist']")
     await pg.wait_for_timeout(300)
     bt = await pg.evaluate("document.getElementById('delBtn').textContent")
