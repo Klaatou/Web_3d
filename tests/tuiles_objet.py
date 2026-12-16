@@ -170,10 +170,13 @@ def oeuf_glb(chemin):
 EXPORT_JS = """async () => { try { const r = await window.__viewer.pickExportTile(); if (!r) return null; if (r.error) return { error: r.error }; const u = new Uint8Array(r.data); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return { n: u.length, file: r.file, b64: btoa(s) }; } catch (e) { return { thrown: String(e) }; } }"""
 
 
+OEUF_BOX_JS = None   # defini apres OEUF_JS
 OEUF_JS = """(() => { let n = null; window.__viewer.scene.traverse(o => { if (o.name === 'import_oeuf_1') n = o; }); if (!n) return null; n.updateWorldMatrix(true, true);
   const V = n.position.constructor, Q = n.quaternion.constructor; const q = n.getWorldQuaternion(new Q()); const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; let vis = 0;
   n.traverse(o => { if (!o.isMesh) return; let seen = true; for (let q = o; q; q = q.parent) if (!q.visible) seen = false; if (seen) vis++; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (let k = 0; k < 8; k++) { const v = new V(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld); for (let i = 0; i < 3; i++) { const c = i === 0 ? v.x : i === 1 ? v.y : v.z; if (c < mn[i]) mn[i] = c; if (c > mx[i]) mx[i] = c; } } });
   return { q: q.toArray(), c: [0, 1, 2].map(i => (mn[i] + mx[i]) / 2), vis: vis, lq: n.quaternion.toArray() }; })()"""
+
+OEUF_BOX_JS = OEUF_JS.replace("return { q: q.toArray()", "return { mn: mn, mx: mx, s: n.scale.x, q: q.toArray()")
 
 
 def rot_entre(q0, q1):
@@ -485,6 +488,27 @@ async def avec_refs(br, site, errs):
             a1 = await pg.evaluate(OEUF_JS)
             ang, ax = rot_entre(a0["q"], a1["q"])
             rapport(abs(ang - 1) < 0.1, "tuiles : pave en mode precis : 1 degre", ang)
+            # 1.15.206 : taille : x 1,1 (x 1,01 en precis), pied et centre horizontal inchanges, et retour a la taille d'origine
+            b0 = await pg.evaluate(OEUF_BOX_JS)
+            await pg.evaluate("window.__viewer.moveSize(1)")
+            b1 = await pg.evaluate(OEUF_BOX_JS)
+            h0 = b0["mx"][1] - b0["mn"][1]; h1 = b1["mx"][1] - b1["mn"][1]
+            rapport(abs(b1["s"] / b0["s"] - 1.1) < 1e-6 and abs(h1 / h0 - 1.1) < 1e-3 and abs(b1["mn"][1] - b0["mn"][1]) < 0.01 and abs((b1["mn"][0] + b1["mx"][0]) - (b0["mn"][0] + b0["mx"][0])) < 0.02 and abs((b1["mn"][2] + b1["mx"][2]) - (b0["mn"][2] + b0["mx"][2])) < 0.02, "tuiles : pave Agrandir : taille x 1,1, pied et centre horizontal inchanges", (round(b1["s"] / b0["s"], 4), round(h1 / h0, 4), round(b1["mn"][1] - b0["mn"][1], 3)))
+            await pg.evaluate("window.__viewer.moveSize(-1)")
+            b2 = await pg.evaluate(OEUF_BOX_JS)
+            rapport(abs(b2["s"] / b0["s"] - 1) < 1e-6 and abs(b2["mn"][1] - b0["mn"][1]) < 0.01, "tuiles : pave Reduire : retour a la taille d'origine", (round(b2["s"] / b0["s"], 6), round(b2["mn"][1] - b0["mn"][1], 3)))
+            await pg.evaluate("window.__viewer.movePrecise = true; window.__viewer.moveSize(1); window.__viewer.movePrecise = false")
+            b3 = await pg.evaluate(OEUF_BOX_JS)
+            rapport(abs(b3["s"] / b0["s"] - 1.01) < 1e-6, "tuiles : pave en mode precis : taille x 1,01", round(b3["s"] / b0["s"], 6))
+            nb = 0
+            while nb < 200 and await pg.evaluate("window.__viewer.moveSize(1)"):
+                nb += 1
+            b4 = await pg.evaluate(OEUF_BOX_JS)
+            rapport(0 < nb < 200 and b4["s"] <= 100.0001, "tuiles : la taille s'arrete a un maximum de 100", (nb, round(b4["s"], 3)))
+            for _ in range(nb):
+                await pg.evaluate("window.__viewer.moveSize(-1)")
+            b5 = await pg.evaluate(OEUF_BOX_JS)
+            rapport(abs(b5["s"] / b3["s"] - 1) < 1e-6 and abs(b5["mn"][1] - b3["mn"][1]) < 0.01, "tuiles : retour a la taille d'avant le maximum (rien ne derive) ; l'oeuf reste agrandi de 1 %", (round(b5["s"] / b3["s"], 6), round(b5["mn"][1] - b3["mn"][1], 3)))
             # camera libre : Alt + glisser tourne autour du centre de l'objet, a distance constante
             await pg.keyboard.press("KeyV"); await pg.keyboard.press("KeyV"); await pg.wait_for_timeout(300)
             rapport(await pg.evaluate("window.__viewer.view") == "free", "tuiles : vue libre")
@@ -509,6 +533,9 @@ async def avec_refs(br, site, errs):
                 w = [n for n in je["nodes"] if n.get("extras", {}).get("ref", "").startswith("import")]
                 qq = w[0].get("rotation") if w else None
                 rapport(bool(qq) and rot_entre(qq, e["lq"])[0] < 0.1, "tuiles : export de la tuile : l'oeuf tourne par le pave a sa rotation finale", (qq, e["lq"]))
+                sc = (w[0].get("scale") or [1, 1, 1]) if w else None
+                live = (await pg.evaluate(OEUF_BOX_JS))["s"]
+                rapport(bool(sc) and abs(sc[0] - live) < 1e-5 and abs(live / b0["s"] - 1.01) < 1e-5, "tuiles : export de la tuile : la taille donnee par le pave (x 1,01) est ecrite dans le noeud", (sc, live, b0["s"]))
             else:
                 rapport(False, "tuiles : export de la tuile apres rotation", r)
             # Effacer / Restaurer

@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.206 - pavé de déplacement : Agrandir / Réduire, titre « Placer »
+- `src/core.js` : `moveScale(k)` et `viewer.moveSize(sg)` : taille de l'objet en main (U, Prendre, import) multipliée par 1,1 (par 1,01 en **Précis**) ; le pied de l'objet et son centre horizontal ne bougent pas, il grandit vers le haut ; limites de 0,01 à 100 pour l'échelle du nœud ; Réduire annule exactement Agrandir.
+- `src/template.html` : deux boutons **Agrandir** et **Réduire** dans le pavé ; titre du pavé « Placer : nom » (au lieu de « Déplacer : nom », le pavé ne fait pas que déplacer) ; info-bulle complétée. Clés `page.move.bigger`, `page.move.smaller` ; `page.move.title` et `page.move.tip` modifiées (fr et en).
+- La taille est écrite à l'export comme la position et la rotation (objet seul, tuile, région) : vérifié sur l'export de tuile.
+- Manuel § 7.70 (FR et EN) et annexe ; `tests/tuiles_objet.py` : taille ×1,1, pied et centre inchangés, retour exact, ×1,01 en précis, maximum, taille écrite dans l'export de la tuile.
+
+### 16/12/2026 : 1.15.205 - `carryMoveBy` retirée
+- `src/core.js` : la fonction `carryMoveBy` (déplacer l'objet pris de dx, dy, dz) et son exposition `window.carryMoveBy` : aucun appelant dans le code, le pavé de flèches qui l'appelait ayant été retiré en 1.15.170. Comportement inchangé.
+
 ### 16/12/2026 : 1.15.204 - code mort : conditions gardées par `typeof` sur des noms qui n'existent pas
 - Relevé par `eslint --no-undef` sur `core.js` et sur les scripts de `template.html` et `viewer_tpl.html` (les noms injectés à la fabrication et ceux de `core.js` sont déclarés comme globaux : plus aucune alerte réelle).
 - `src/template.html` (4 endroits : liens `hop:` des zones et du collage, étiquette du clic) et `src/viewer_tpl.html` (clic sans référence) : le terme `!((typeof n !== 'undefined' && …) || (typeof PICK !== 'undefined' && …))` copié de `core.js` en 1.15.149 portait sur `n` et `PICK`, qui n'existent pas dans ces scripts : toujours vrai, retiré. Comportement inchangé.

@@ -2421,6 +2421,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     bRl = mpBtn('', '', () => viewer.moveRoll(-1), 250); bRl.dataset.act = 'rolll'; bRl.title = tr('page.move.rolll');   // 1.15.183 : roulis (axe avant de la camera)
     bRr = mpBtn('', '', () => viewer.moveRoll(1), 250); bRr.dataset.act = 'rollr'; bRr.title = tr('page.move.rollr');
     const pv = mpBtn(tr('page.pick.pivot'), '', () => viewer.movePivot()); pv.dataset.act = 'pivot'; mp.append(bRl, bRr, pv);
+    const bg = mpBtn(tr('page.move.bigger'), '', () => viewer.moveSize(1), 120), sm = mpBtn(tr('page.move.smaller'), 'h', () => viewer.moveSize(-1), 120); bg.dataset.act = 'bigger'; sm.dataset.act = 'smaller'; mp.append(bg, sm);   // 1.15.206 : taille (10 %, 1 % en precis)
     bPr = mpBtn(tr('page.move.precis'), 'w', () => { viewer.movePrecise = !viewer.movePrecise; }); bPr.dataset.act = 'precis';
     bCam = mpBtn(tr('page.move.cam'), 'w', () => { const v = viewer.getWalk().view; if (v === 'free') { viewer.setView(camPrev || 'fps'); camPrev = null; } else { camPrev = v; viewer.setView('free'); } }); bCam.dataset.act = 'cam';
     const dr = mpBtn(tr('page.pick.drop'), 'w', () => { if (viewer.moving) viewer.carryToggle(); }); dr.dataset.act = 'drop';

@@ -4571,11 +4571,6 @@ function createViewer(container, cfg0, loader) {
   // 1.15.114 : cap de reference de l'objet porte. A la troisieme personne, celui de la camera (W.tyaw) : l'avatar se tourne vers sa direction de marche
   // (recul, pas de cote), l'objet ne doit pas tourner autour de lui pour autant. Premiere personne, vue libre et volant : le cap de l'avatar (W.yaw).
   const carryYaw = () => (!DRIVE.on && W.view === 'tps') ? W.tyaw : W.yaw;
-  function carryMoveBy(dx, dy, dz) { if (!CARRY.node) return false; const _p = new THREE.Vector3(); CARRY.node.getWorldPosition(_p); /* 1.15.164 : pave fleches */
-    try { if (typeof carryPlace === 'function') { carryPlace(_p.x + (dx||0), _p.y + (dy||0), _p.z + (dz||0)); } else { CARRY.node.position.x += (dx||0); CARRY.node.position.y += (dy||0); CARRY.node.position.z += (dz||0); } } catch(e){ try { CARRY.node.position.x += (dx||0); CARRY.node.position.y += (dy||0); CARRY.node.position.z += (dz||0); } catch(e2){} }
-    try { if (typeof window !== 'undefined') window.__carryPos164 = [_p.x + (dx||0), _p.y + (dy||0), _p.z + (dz||0)]; } catch(e){}
-    if (typeof dirty !== 'undefined') dirty = true; return true; } /* 1.15.164 : deplace l'objet pris de dx,dy,dz, meme sous le sol en Createur via carryPlace */
-  try { if (typeof window !== 'undefined') window.carryMoveBy = carryMoveBy; } catch(e){} /* 1.15.164 : pave fleches appelle window.carryMoveBy */
   function carryPlace(x, y, z) {
   /* 1.15.178 : tous les déplacements passent par la conversion monde -> parent ci-dessous */
     const n = CARRY.node; carryP.set(x, y, z);
@@ -4731,6 +4726,20 @@ function createViewer(container, cfg0, loader) {
     n.quaternion.copy(carryQ2); n.updateMatrix(); n.updateMatrixWorld(true);
     carryBox.setFromObject(n); carryBox.getCenter(moveC1);
     n.getWorldPosition(carryP); carryP.add(moveC0).sub(moveC1);
+    if (n.parent) n.parent.worldToLocal(carryP);
+    n.position.copy(carryP); n.updateMatrix(); n.updateMatrixWorld(true);
+    carryRebase(); CARRY.free = true;
+    dirty = true; return true;
+  }
+  // 1.15.206 : taille de l'objet en main (U) : uniforme, par le facteur k ; le pied (y le plus bas) et le centre horizontal ne bougent pas, l'objet grandit vers le haut
+  function moveScale(k) {
+    const n = CARRY.node; if (!n || !CARRY.free || DRIVE.on) return false;
+    const s = n.scale.x * k; if (!(s >= 0.01 && s <= 100)) return false;
+    n.updateWorldMatrix(true, true); carryBox.setFromObject(n); if (carryBox.isEmpty()) return false;
+    carryBox.getCenter(moveC0); const y0 = carryBox.min.y;
+    n.scale.multiplyScalar(k); n.updateMatrix(); n.updateMatrixWorld(true);
+    carryBox.setFromObject(n); carryBox.getCenter(moveC1);
+    n.getWorldPosition(carryP); carryP.x += moveC0.x - moveC1.x; carryP.z += moveC0.z - moveC1.z; carryP.y += y0 - carryBox.min.y;
     if (n.parent) n.parent.worldToLocal(carryP);
     n.position.copy(carryP); n.updateMatrix(); n.updateMatrixWorld(true);
     carryRebase(); CARRY.free = true;
@@ -5801,7 +5810,7 @@ function createViewer(container, cfg0, loader) {
     // v46 : flèches à l'écran : touche tenue (avancer, reculer, tourner, monter, descendre), saut, course allumée par un clic, vue globale pas à pas
     get moving() { return !!(CARRY.node && CARRY.free && !DRIVE.on); }, get movePrecise() { return !!CARRY.precise; }, set movePrecise(v) { CARRY.precise = !!v; },   // 1.15.181 : pave de deplacement
     moveStep(f, s, u) { return moveStep(f, s, u, CARRY.precise ? 0.01 : 0.1); }, moveTurn(sg) { return moveYaw(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, moveFlip() { return moveFlip(); }, moveTilt(sg) { return moveFlip(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, moveRoll(sg) { return moveFlip(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12), true); }, /* 1.15.183 : roulis */ get camPos() { return camera.position.toArray(); },   // 1.15.182 : basculer autour de l'axe droite de la camera
-    movePivot() { return moveYaw(Math.PI / 2); }, moveBy,
+    movePivot() { return moveYaw(Math.PI / 2); }, moveSize(sg) { return moveScale(Math.pow(CARRY.precise ? 1.01 : 1.1, sg)); }, moveBy,
     padKey(code, on) { if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'PageUp', 'PageDown'].includes(code)) return false; if (!walking) { W.keys.delete(code); return false; } if (on) W.keys.add(code); else W.keys.delete(code); return true; },
     padJump() { if (!walking || W.fly || W.view === 'free') return false; W.jumpReq = true; return true; },
     get runLatch() { return !!W.runLatch && walking; }, set runLatch(v) { W.runLatch = !!v && walking; if (onView) onView(); },

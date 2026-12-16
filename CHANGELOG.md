@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.206 - move pad: Bigger / Smaller, title "Place"
+- `src/core.js`: `moveScale(k)` and `viewer.moveSize(sg)`: the size of the object in hand (U, Take, import) is multiplied by 1.1 (by 1.01 in **Precise**); the foot of the object and its horizontal centre do not move, it grows upward; limits of 0.01 to 100 for the node scale; Smaller exactly undoes Bigger.
+- `src/template.html`: two buttons **Bigger** and **Smaller** in the pad; pad title "Place: name" (instead of "Move: name", the pad does more than move); tooltip completed. Keys `page.move.bigger`, `page.move.smaller`; `page.move.title` and `page.move.tip` changed (fr and en).
+- The size is written in the export like the position and the rotation (object alone, tile, region): checked on the tile export.
+- Manual § 7.70 (FR and EN) and appendix; `tests/tuiles_objet.py`: size × 1.1, foot and centre unchanged, exact return, × 1.01 in precise mode, maximum, size written in the tile export.
+
+### 16/12/2026: 1.15.205 - `carryMoveBy` removed
+- `src/core.js`: the `carryMoveBy` function (move the carried object by dx, dy, dz) and its `window.carryMoveBy` exposure: no caller in the code, the arrow pad that called it having been removed in 1.15.170. Behaviour unchanged.
+
 ### 16/12/2026: 1.15.204 - dead code: conditions guarded by `typeof` on names that do not exist
 - Found by `eslint --no-undef` on `core.js` and on the scripts of `template.html` and `viewer_tpl.html` (the names injected at build time and those of `core.js` are declared as globals: no real alert left).
 - `src/template.html` (4 places: `hop:` links of the zones and of the paste, tag of the click) and `src/viewer_tpl.html` (click without a reference): the term `!((typeof n !== 'undefined' && …) || (typeof PICK !== 'undefined' && …))` copied from `core.js` in 1.15.149 tested `n` and `PICK`, which do not exist in these scripts: always true, removed. Behaviour unchanged.
