@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.195 - objets effacés : le clic traverse, plus d'Exporter, liste « Effacés (n) »
+- Le pointage et la téléportation au clic testaient la visibilité du mesh seul : les enfants d'un objet effacé (groupe) interceptaient encore le clic, et ce qui restait derrière devenait inaccessible (la bulle Restaurer revenait toujours). Un mesh dont un ancêtre est caché est maintenant ignoré (`visibleUp`, `src/core.js`).
+- La bulle d'un objet effacé ne propose plus **Exporter** (Restaurer seul).
+- Nouveau bouton **Effacés (n)** dans la barre (en promenade, seulement s'il y a des objets effacés) : liste du plus proche au plus loin, **Restaurer** par ligne, **Tout restaurer**. La liste est oubliée au rechargement (visite seule), comme avant.
+- Nouveau test `tests/efface_derriere.py` (Chromium) : clic derrière un objet effacé, objet seul et groupe, Restaurer.
+
 ### 16/12/2026 : 1.15.194 - une tuile reconvertie de même taille est recopiée dans le site
 - `place_tiles` (`src/gen_tpl.py`) laissait en place toute tuile déjà présente de même taille (« ni vérifiées ni recopiées ») : une reconversion qui ne change que des valeurs (UV des plantes recalées par 1.15.193, par exemple) laissait les anciennes tuiles dans le site, et `oars2site --force` semblait réussir sans rien changer. Une tuile est maintenant recopiée si sa taille diffère OU si la source est plus récente que la copie du site (à 2 s près) ; une tuile inchangée n'est toujours pas relue ni recopiée.
 - Nouveau test `tests/tuiles_place.py` : tuile absente, inchangée, de même taille mais plus récente, de taille différente, deuxième passage.

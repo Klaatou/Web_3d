@@ -187,6 +187,9 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #modal button.ok{background:#000;color:#fff}
 #nameTag div{font-size:11px}
 #nameTag .pickActs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#delPanel{position:fixed;right:10px;bottom:56px;z-index:30;max-width:340px;max-height:50vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
+#delPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#delPanel .dn{flex:1;word-break:break-word}
+#delPanel button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
 #nameTag .pickActs button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
 #nameTag .pickActs button:hover{background:#000;color:#fff}
 #movePad{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:25;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:8px;display:grid;grid-template-columns:repeat(3,auto);gap:5px;user-select:none;-webkit-user-select:none}
@@ -346,7 +349,7 @@ __I18N__
 <a id="credit" href="https://github.com/Klaatou/Web_3d" target="_blank" rel="noopener" data-i18n-aria="common.credit.tip"><img src="__CREDIT_ICON__" alt="" width="32" height="32"><span id="creditTip" role="tooltip" data-i18n="common.credit.tip">Réalisé avec Web_3d : voir le projet sur GitHub</span></a>
 <div id="dock"><div id="hudL"><div id="walkHint" hidden><button type="button" id="helpHead" class="fold" aria-expanded="true">▾ Aide</button><div id="helpBody"></div></div><div id="stateInfo" hidden><button type="button" id="stateHead" class="fold" aria-expanded="true">▾ État</button><div id="stateBody"></div></div><div id="spawnInfo" hidden><button type="button" id="spawnHead" class="fold" aria-expanded="true">▾ Arrivées</button><div id="spawnBody"></div></div><div id="soundInfo" hidden><button type="button" id="soundHead" class="fold" aria-expanded="true">&#9662; Son</button><div id="soundBody"></div></div></div>
 <div id="creatorDot" title="Creator=True - DEV - a enlever en production" style="position:fixed;top:8px;left:8px;width:16px;height:16px;border-radius:50%;background:#f00;z-index:9999;display:none;box-shadow:0 0 10px #f00;"></div>
-<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
+<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
 <script type="application/json" id="cfg">__CONFIG__</script>
 <script type="application/octet-stream" id="glb">__GLB_B64__</script>
 <script type="module">
@@ -2356,7 +2359,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
         row.appendChild(bt);
       }
       // 1.15.119 : Exporter a cote de U / J, seulement si pres (pas far), sauf noExport sauf createur
-      if (k.state !== 'far' && (C.noExport !== true || (() => { try { return !!localStorage.getItem('glb2html_visits_' + String(C.room || '')); } catch (e) { return false; } })())) {
+      if (k.state !== 'far' && k.state !== 'deleted' && (C.noExport !== true || (() => { try { return !!localStorage.getItem('glb2html_visits_' + String(C.room || '')); } catch (e) { return false; } })())) {
         const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = 'export';
         bt.textContent = tr('page.pick.export');
         bt.onmousedown = e => e.preventDefault();
@@ -2373,6 +2376,23 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     const _hideOutside = ev => { try { if (tag.hidden) return; if (tag.contains(ev.target)) { document.addEventListener('pointerdown', _hideOutside, { once: true }); return; } tag.hidden = true; tag.style.pointerEvents = ''; } catch(e){} }; document.addEventListener('pointerdown', _hideOutside, { once: true });   // 1.15.174 REVERT 173 : click seul tuait le menu suivant, retour pointerdown seul 172 : clic ailleurs ferme la bulle
   };
   viewer.onPick = show;
+  // 1.15.195 : recap des objets effaces (visite) : Restaurer par ligne, Tout restaurer
+  { const bt = document.getElementById('delBtn'); let pn = null;
+    const dist = p => { const w = viewer.getWalk().pos; return Math.hypot(p[0] - w[0], p[2] - w[2]); };
+    const fermer = () => { if (pn) { pn.remove(); pn = null; } };
+    const maj = () => { const l = viewer.deletedList(); bt.hidden = !(viewer.walking && l.length); bt.textContent = tr('page.btn.deleted', l.length); if (!l.length) fermer(); else if (pn) ouvrir(); };
+    const ouvrir = () => { fermer(); const l = viewer.deletedList().sort((a, b) => dist(a.pos) - dist(b.pos));
+      pn = document.createElement('div'); pn.id = 'delPanel';
+      const h = document.createElement('div'); h.className = 'dr'; const t = document.createElement('b'); t.className = 'dn'; t.textContent = tr('page.deleted.title', l.length); h.appendChild(t);
+      const all = document.createElement('button'); all.type = 'button'; all.dataset.act = 'restoreall'; all.textContent = tr('page.deleted.all'); all.onmousedown = e => e.preventDefault(); all.onclick = () => { viewer.restoreAllDeleted(); }; h.appendChild(all);
+      const x = document.createElement('button'); x.type = 'button'; x.dataset.act = 'closelist'; x.textContent = '×'; x.onmousedown = e => e.preventDefault(); x.onclick = fermer; h.appendChild(x); pn.appendChild(h);
+      for (const o of l) { const r = document.createElement('div'); r.className = 'dr'; const n = document.createElement('span'); n.className = 'dn'; n.textContent = o.name + ' · ' + tr('page.deleted.dist', i18nNum(dist(o.pos), 0)); r.appendChild(n);
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.act = 'restorelist'; b.dataset.ref = o.ref; b.textContent = tr('page.deleted.restore'); b.onmousedown = e => e.preventDefault(); b.onclick = () => { viewer.restoreDeleted(o.ref); }; r.appendChild(b); pn.appendChild(r); }
+      document.body.appendChild(pn); };
+    bt.onmousedown = e => e.preventDefault(); bt.onclick = () => { if (pn) fermer(); else ouvrir(); };
+    window.addEventListener('glb2html-deleted', maj);
+    const ow = viewer.onWalk; viewer.onWalk = on2 => { if (ow) ow(on2); if (!on2) fermer(); maj(); };
+    maj(); }
 }
 if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) : panneau a part, jamais dans la bulle ; ses boutons gardent leurs clics
   const mp = document.getElementById('movePad'); let camPrev = null, mpName = null;

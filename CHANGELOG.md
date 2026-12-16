@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.195 - deleted objects: the click goes through, no Export, "Deleted (n)" list
+- Picking and click-to-teleport only tested the visibility of the mesh itself: the children of a deleted object (a group) still caught the click, and what was left behind became unreachable (the Restore bubble kept coming back). A mesh with a hidden ancestor is now ignored (`visibleUp`, `src/core.js`).
+- The bubble of a deleted object no longer offers **Export** (Restore only).
+- New **Deleted (n)** button in the bar (walking only, and only when something is deleted): list from nearest to farthest, **Restore** per row, **Restore all**. The list is forgotten on reload (visit only), as before.
+- New test `tests/efface_derriere.py` (Chromium): click behind a deleted object, single object and group, Restore.
+
 ### 16/12/2026: 1.15.194 - a reconverted tile of the same size is copied into the site
 - `place_tiles` (`src/gen_tpl.py`) kept every tile already present with the same size ("not checked nor copied"): a reconversion that only changes values (the plant UVs snapped by 1.15.193, for instance) left the old tiles in the site, and `oars2site --force` looked successful while changing nothing. A tile is now copied when its size differs OR when the source is newer than the site copy (within 2 s); an unchanged tile is still neither read nor copied.
 - New test `tests/tuiles_place.py`: missing tile, unchanged, same size but newer, different size, second pass.

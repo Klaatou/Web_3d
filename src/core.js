@@ -723,7 +723,7 @@ function createViewer(container, cfg0, loader) {
   function setModel(root) {
     if (walking) walkStop();
     MONO.orig = null; MONO.edited = false;
-    landY = null; landKey = ''; CARRY.node = null; DELETED.clear();   // 1.15.128 : visite seule DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
+    landY = null; landKey = ''; CARRY.node = null; DELETED.clear(); DELETED_NODES.clear(); deletedChanged();   // 1.15.128 : visite seule DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
     if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); }
     model = root; root.userData.wrapper = true;
     fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boîte
@@ -1834,7 +1834,7 @@ function createViewer(container, cfg0, loader) {
     const tokens = parseIgnore(cfg.walkIgnore);
     for (const h of tpRay.intersectObjects(rayModels(), true)) {   // 1.12.39 : + les modeles solid des zones
       const o = h.object;
-      if (!o.isMesh || !o.visible) continue;
+      if (!o.isMesh || !o.visible || !visibleUp(o)) continue;   // 1.15.195 : + ancetres caches
       const m = Array.isArray(o.material) ? o.material[h.face ? h.face.materialIndex : 0] : o.material;
       if (m && (isFoliageName(m.name) || nameHas(m.name, tokens))) continue;
       let skip = false;
@@ -1854,13 +1854,15 @@ function createViewer(container, cfg0, loader) {
     }
     return false;
   }
+  // 1.15.195 : un mesh dont un ancetre est cache (objet efface, groupe) n'est pas pointable : le raycaster ignore la visibilite, et seul le mesh etait teste
+  function visibleUp(o) { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; }
   // nom de l'élément visé (clic simple)
   function pickNdc(nx, ny) {
     if (!model) return null;
     camera.updateMatrixWorld(true);
     tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera);
     PICK.node = null;
-    for (const h of tpRay.intersectObject(model, true)) if (h.object.isMesh && h.object.visible) {
+    for (const h of tpRay.intersectObject(model, true)) if (h.object.isMesh && h.object.visible && visibleUp(h.object)) {
       const d = describePick(h.object, h.point.toArray(), h.faceIndex);
       if (walking && !zoneEditor) {   // 1.15.112 : menu de l'objet clique (Prendre, Conduire, S'approcher), taille de l'objet entier
         const part = mergedPart(h.object, h.faceIndex), src = part ? part.node : h.object, n = (typeof carryNodeFine === 'function' ? carryNodeFine(src) : carryNodeOf(src));   // 1.15.129 : Element
@@ -4616,6 +4618,10 @@ function createViewer(container, cfg0, loader) {
   // 1.15.112 : prise d'un objet deja choisi (visee de U, ou menu du clic) ; limit : refus au-dela de CARRY_MAX (U seulement : le menu montre la taille avant)
   // 1.15.128 : effacement temporaire, visite seule, comme U : l'objet revient au rechargement / depart
   function isDeletedRef(ref) { return ref && DELETED.has(ref); }
+  // 1.15.195 : recap des objets effaces (bouton « Effaces (n) » de la page) ; le nombre change -> evenement glb2html-deleted
+  function deletedChanged() { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('glb2html-deleted')); } catch (e) {} }
+  function deletedList() { const out = []; for (const [ref, n] of DELETED_NODES) { if (!DELETED.has(ref) || !n) continue; const p = new THREE.Vector3(); try { n.getWorldPosition(p); } catch (e) {} out.push({ ref, name: carryName(n) || ref, pos: p.toArray() }); } return out; }
+  function restoreAllDeleted() { let k = 0; for (const ref of [...DELETED]) if (restoreDeleted(ref)) k++; return k; }
   // 1.15.184 : Rendre fantome / Rendre solide (visite seule, comme Effacer) : l'objet devient traversable, sans changer d'aspect ; ses copies chargees aussi (tuiles)
   const GHOST = new Set();
   function setGhost(node, on) { node.userData.ghost = on; }   // aspect inchange : seule la collision change (grille de collision, userData.ghost)
@@ -4647,11 +4653,11 @@ function createViewer(container, cfg0, loader) {
     return true;
   }
   function applyDeletedTo(root) { if (!root || !DELETED.size) return; root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRef(o); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
-  function deleteNode(node) { const ref = objRef(node); if (!ref) return false; markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; regridRef(ref); if (onCarry) onCarry('delete', carryName(node)); dirty = true; return true; }
+  function deleteNode(node) { const ref = objRef(node); if (!ref) return false; markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; regridRef(ref); if (onCarry) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); return true; }
   function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref) { try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; markEdited(); DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
   if (model) model.traverse(o => { if (objRef(o) === ref) o.visible = true; });
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
-  regridRef(ref); dirty = true; return true; }   // 1.15.184 : tuiles comprises
+  regridRef(ref); dirty = true; deletedChanged(); return true; }   // 1.15.184 : tuiles comprises
   function isCreator168() { try { if (typeof window !== 'undefined' && window.__CREATOR) return true; } catch(e){} try { if (typeof C !== 'undefined' && (C.creator || C.Creator)) return true; } catch(e){} try { if (typeof cfg !== 'undefined' && (cfg.Creator || cfg.creator)) return true; } catch(e){} try { if (typeof isCreator === 'function' && isCreator()) return true; } catch(e){} try { if (typeof isCreator === 'boolean' && isCreator) return true; } catch(e){} try { if (typeof isCreatorDev === 'function' && isCreatorDev()) return true; } catch(e){} return false; } /* 1.15.168 : Createur robuste */
   const carryDisplayName = node => { try { return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
   function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit) {
@@ -5867,6 +5873,7 @@ function createViewer(container, cfg0, loader) {
     refreshCollision() { if (TL.on) { mgridBuild(); for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
     toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
+    deletedList, restoreDeleted, restoreAllDeleted,   // 1.15.195
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };
 }
