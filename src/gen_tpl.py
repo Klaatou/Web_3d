@@ -2239,7 +2239,7 @@ def place_tiles(tiles_path: pathlib.Path, doc, page_dir: pathlib.Path):
         a, b = src / f, dst / f
         if not a.is_file():
             continue
-        if b.is_file() and b.stat().st_size == a.stat().st_size:
+        if b.is_file() and b.stat().st_size == a.stat().st_size and a.stat().st_mtime <= b.stat().st_mtime + 2:   # 1.15.194 : meme taille ne suffit plus, la source doit aussi ne pas etre plus recente
             same += 1 if f != ov_file else 0
             continue
         b.parent.mkdir(parents=True, exist_ok=True)

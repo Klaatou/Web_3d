@@ -1774,7 +1774,124 @@ def sculpt_uv_matrice(t):
     return a, (0.5 + ou, 0.5 + ov)
 
 
-def flip_sculpt_v(g, base, scan):
+# ---------- 1.15.193 : plantes de sculpt recalees sur la texture ----------
+PLANTES_SEUIL_BORD_RECALE = 0.03     # part de pixels opaques sur la ligne de bord de carte quand la premiere rangee tombe sur un entier : texture a marges transparentes
+PLANTES_SEUIL_BORD_ACTUEL = 0.10     # idem a la phase actuelle : au-dessous, le defaut serait invisible, on ne touche a rien
+
+
+def plantes_analyse(uv, pos):
+    # Grille reguliere (nu x nv sommets) dont certaines rangees sont ecrasees en un point (separateurs de touffes) : une plante = suite de rangees
+    # non ecrasees. Rend {"dec": decalage de v par sommet, "ph": phase de la premiere plante, "tex": periodes couvertes par sa premiere plante,
+    # "nb": nombre de plantes} ou None. Le decalage d'une plante ramene sa premiere rangee sur l'entier le plus proche ; les rangees ecrasees
+    # suivent la plante voisine (premiere moitie de la suite : la precedente, seconde moitie : la suivante).
+    n = len(uv)
+    rangs = {}
+    for k, p in enumerate(uv):
+        rangs.setdefault(round(p[1], 4), []).append(k)
+    vs = sorted(rangs)
+    us = {round(p[0], 4) for p in uv}
+    if n < 20 or len(vs) < 3 or len(us) * len(vs) != n:
+        return None
+    pas = (vs[-1] - vs[0]) / (len(vs) - 1)
+    if pas <= 0 or any(abs((vs[k + 1] - vs[k]) - pas) > 0.02 * pas + 2e-4 for k in range(len(vs) - 1)):
+        return None
+    ecrasee = []
+    for v in vs:
+        ids = rangs[v]
+        ecrasee.append(max(max(pos[i][a] for i in ids) - min(pos[i][a] for i in ids) for a in range(3)) < 1e-4)
+    segs, k = [], 0
+    while k < len(vs):
+        if ecrasee[k]:
+            k += 1
+            continue
+        j = k
+        while j + 1 < len(vs) and not ecrasee[j + 1]:
+            j += 1
+        segs.append((k, j))
+        k = j + 1
+    if not segs:
+        return None
+    delta = [round(vs[s[0]]) - vs[s[0]] for s in segs]
+    dec = [0.0] * len(vs)
+    for si, (k0, k1) in enumerate(segs):
+        for r in range(k0, k1 + 1):
+            dec[r] = delta[si]
+    for si in range(len(segs) + 1):
+        a = segs[si - 1][1] + 1 if si > 0 else 0
+        z = segs[si][0] - 1 if si < len(segs) else len(vs) - 1
+        m = z - a + 1
+        if m <= 0:
+            continue
+        moitie = 0 if si == 0 else (m if si == len(segs) else (m + 1) // 2)
+        for r in range(a, z + 1):
+            dec[r] = delta[si - 1] if r - a < moitie else delta[si]
+    par_v = {v: dec[i] for i, v in enumerate(vs)}
+    k0, k1 = segs[0]
+    return {"dec": [par_v[round(p[1], 4)] for p in uv], "ph": vs[k0] - round(vs[k0]), "tex": (k1 - k0) * pas, "nb": len(segs)}
+
+
+def plantes_bord(im, y):
+    # part de pixels opaques (alpha > 40) dans la bande de 3 lignes qui finit a la ligne y (modulo la hauteur) : 0 = marge transparente, 1 = pleine
+    al = im.getchannel("A")
+    w, h = im.size
+    tot = 0
+    for k in (-2, -1, 0):
+        ligne = al.crop((0, (y + k) % h, w, (y + k) % h + 1)).tobytes()
+        tot += sum(1 for p in ligne if p > 40)
+    return tot / float(3 * w)
+
+
+def plantes_image(g, base, pr, cache):
+    # texture de couleur de la primitive, ouverte par Pillow en RGBA ; None si absente, illisible ou sans Pillow
+    pil = pbr_pillow()
+    if pil is None:
+        return None
+    try:
+        m = g["materials"][pr["material"]]
+        bc = (m.get("pbrMetallicRoughness") or {}).get("baseColorTexture")
+        uri = g["images"][g["textures"][bc["index"]]["source"]]["uri"]
+        if uri not in cache:
+            cache[uri] = None
+            if uri.startswith("data:"):
+                data = base64.b64decode(uri.split(",", 1)[1])
+            else:
+                from urllib.parse import unquote
+                hit = find_file(Path(base), unquote(uri))
+                data = hit.read_bytes() if hit else None
+            if data:
+                im = pil.open(io.BytesIO(data))
+                im.load()
+                cache[uri] = im.convert("RGBA")
+        return cache[uri]
+    except Exception:
+        return None
+
+
+def plantes_recaler(uv, pos, g, base, pr, uvt, cache):
+    # Touffes de plantes (sculpts en grille a rangees ecrasees) : la carte de chaque plante couvre un nombre entier de periodes de texture, mais sa
+    # premiere rangee tombe a une phase quelconque ; une texture a sujet unique et marges transparentes est alors coupee au bord de la carte
+    # (le morceau manquant reapparait a l'autre bout). On ramene la premiere rangee de chaque plante sur un entier (derive de phase d'une plante
+    # a l'autre comprise : champs de fleurs). Seulement si : texture non tournee, plante = nombre entier de periodes, et la
+    # texture a des marges transparentes (bord opaque < 3 % une fois recalee, >= 10 % a la phase actuelle) ; sinon (herbe, ecorce, texture
+    # sans marges, Pillow absent) rien ne change. Rend (uv, nombre de plantes recalees ou 0).
+    try:
+        if abs(uvt[4]) > 1e-6:
+            return uv, 0
+        r = plantes_analyse(uv, pos)
+        if r is None or round(r["tex"]) < 1 or abs(r["tex"] - round(r["tex"])) > 0.02 or abs(r["ph"]) <= 0.02:
+            return uv, 0
+        im = plantes_image(g, base, pr, cache)
+        if im is None or im.size[1] < 4:
+            return uv, 0
+        h = im.size[1]
+        if plantes_bord(im, 0) >= PLANTES_SEUIL_BORD_RECALE or plantes_bord(im, int(round((r["ph"] % 1.0) * h)) % h) < PLANTES_SEUIL_BORD_ACTUEL:
+            return uv, 0
+        return [(u, v + d) for (u, v), d in zip(uv, r["dec"])], r["nb"]
+    except Exception:
+        return uv, 0
+
+
+def flip_sculpt_v(g, base, scan, recaler=True):
     # convoar ecrit les UV des prims sculptees avec v a l'envers (arbres, palmes, herbes et fleurs a l'envers : constate sur plusieurs OAR ;
     # les prims ordinaires et les meshes sont corrects). Chaque mesh sculpte recoit ses propres sommets : le tampon de sommets de convoar
     # est partage entre tous les meshes, on ne le modifie pas. Un mesh partage avec une prim non sculptee n'est pas touche.
@@ -1808,9 +1925,11 @@ def flip_sculpt_v(g, base, scan):
     if not meshes:
         return 0
     tampons, extra, n = _Tampons(g, base), ExtraBuffer(g), 0
+    images, recales = {}, 0      # 1.15.193 : textures deja ouvertes ; meshes dont les plantes ont ete recalees
     try:
         for mi in sorted(meshes):
             nouveaux = []
+            rec_mi = 0
             try:
                 for pr in g["meshes"][mi].get("primitives", []):
                     at = pr.get("attributes", {})
@@ -1827,6 +1946,9 @@ def flip_sculpt_v(g, base, scan):
                     a, c = sculpt_uv_matrice(next(iter(uvt[mi])))
                     uv = [(a[0][0] * (u - c[0]) + a[0][1] * (v - c[1]) + c[0], a[1][0] * (u - c[0]) + a[1][1] * (v - c[1]) + c[1])
                           for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
+                    if recaler:      # 1.15.193 : plantes recalees sur leur texture (uv est dans le repere final : v deja transforme)
+                        uv, np_ = plantes_recaler(uv, pos, g, base, pr, next(iter(uvt[mi])), images)
+                        rec_mi += bool(np_)
                     nor = tampons.lire(at["NORMAL"], "<3f", used) if "NORMAL" in at else None
                     nouveaux.append((pr, pos, nor, uv, [rang[o] for o in idx]))
             except (ValueError, struct.error, KeyError, IndexError, OSError) as e:
@@ -1839,12 +1961,15 @@ def flip_sculpt_v(g, base, scan):
                 pr["attributes"]["TEXCOORD_0"] = extra.add_vec2(uv)
                 pr["indices"] = extra.add_indices(idx)
             n += 1
+            recales += 1 if rec_mi else 0
     finally:
         tampons.fermer()
     extra.finish()
     if n:
         g.setdefault("asset", {}).setdefault("extras", {})["sculptUV"] = n      # 1.15.77 : nouvelle marque (sculptV = retournement de la 1.15.15)
         print(_tr("py.oar2glb.sculpt_v_0_mesh_es", n))
+        if recales:
+            print(_tr("py.oar2glb.sculpt_plantes_0", recales))
     return n
 
 
@@ -2933,6 +3058,7 @@ def main():
     ap.add_argument("--keep-invisible", action="store_true", help=_tr("py.oar2glb.garder_les_prims_entierement_transparents_re"))
     ap.add_argument("--markers", dest="reperes", action="store_true", help=_tr("py.oar2glb.ajouter_un_mat_rouge_de_15"))
     ap.add_argument("--no-pbr", dest="sans_pbr", action="store_true", help=_tr("py.oar2glb.help.no_pbr"))
+    ap.add_argument("--no-plant-snap", dest="sans_plantes", action="store_true", help=_tr("py.oar2glb.help.no_plant_snap"))
     ap.add_argument("--pbr-size", type=int, default=PBR_TEX_MAX, metavar="N", help=_tr("py.oar2glb.help.pbr_size", PBR_TEX_MAX))
     ap.add_argument("--tex-size", type=int, default=0, metavar="N", help=_tr("py.oar2glb.help.tex_size"))
     ap.add_argument("--copyright", metavar="TEXT", default="", help=_tr("py.oar2glb.help.copyright"))   # 1.14.8 : asset.copyright
@@ -3071,7 +3197,7 @@ def main():
     if objs and any(not (0 <= o["pos"][0] <= 256 and 0 <= o["pos"][1] <= 256) for o in objs):
         fix_positions(g, objs)
     repair(g, outdir, scan, a.keep_invisible, a.reperes)
-    flip_sculpt_v(g, outdir, scan)
+    flip_sculpt_v(g, outdir, scan, not a.sans_plantes)
     if not a.sans_pbr:
         pbr_appliquer(g, scan, oar, a.pbr_size)
     n = drop_far(g, a.max, size)
