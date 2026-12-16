@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.207 - fix: the page buttons no longer followed the start of the walk (since 1.15.195)
+- Symptom: no "Import GLB" button (creator) while walking, "Capture the mouse", "Fly / Land" and "Export" never shown, "Recenter the view" never hidden, the "Walk (P)" button always shown.
+- Cause: the "Deleted (n)" list (1.15.195) wraps the walk handler (`const ow = viewer.onWalk; viewer.onWalk = …`), but `onWalk` had no reader in `core.js`: `ow` was `undefined` and the main handler of the page (buttons, help, fly, import, export) was replaced, so never called again. Only one other handler is wrapped this way (`onVoice`) and it has its reader.
+- `src/core.js`: `onWalk` now has a reader (`get onWalk()`).
+- New test `tests/boutons_promenade.py` (region with and without `Creator: true`): while walking, Recenter hidden, Capture the mouse shown, Import GLB shown for the creator only; back in the global view: walk buttons hidden; "Recenter the view" brings the camera back to the opening framing. It fails on 1.15.206 and passes with this batch.
+
 ### 16/12/2026: 1.15.206 - move pad: Bigger / Smaller, title "Place"
 - `src/core.js`: `moveScale(k)` and `viewer.moveSize(sg)`: the size of the object in hand (U, Take, import) is multiplied by 1.1 (by 1.01 in **Precise**); the foot of the object and its horizontal centre do not move, it grows upward; limits of 0.01 to 100 for the node scale; Smaller exactly undoes Bigger.
 - `src/template.html`: two buttons **Bigger** and **Smaller** in the pad; pad title "Place: name" (instead of "Move: name", the pad does more than move); tooltip completed. Keys `page.move.bigger`, `page.move.smaller`; `page.move.title` and `page.move.tip` changed (fr and en).

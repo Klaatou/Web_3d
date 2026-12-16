@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.207 - correctif : les boutons de la page ne suivaient plus l'entrée en promenade (depuis la 1.15.195)
+- Symptôme : plus de bouton « Importer GLB » (créateur) en promenade, « Capturer la souris », « Voler / Atterrir » et « Exporter » jamais affichés, « Recentrer la vue » jamais caché, le bouton « Promenade (P) » toujours affiché.
+- Cause : la liste « Effacés (n) » (1.15.195) enveloppe le gestionnaire de la promenade (`const ow = viewer.onWalk; viewer.onWalk = …`), mais `onWalk` n'avait pas de lecteur dans `core.js` : `ow` valait `undefined` et le gestionnaire principal de la page (boutons, aide, voler, import, export) était remplacé, donc plus jamais appelé. Un seul autre gestionnaire est enveloppé de cette façon (`onVoice`) et il a son lecteur.
+- `src/core.js` : `onWalk` a maintenant un lecteur (`get onWalk()`).
+- Nouveau test `tests/boutons_promenade.py` (région avec et sans `Creator: true`) : en promenade, Recentrer caché, Capturer la souris affiché, Importer GLB affiché pour le créateur seulement ; retour en vue globale : boutons de promenade cachés ; « Recentrer la vue » ramène la caméra au cadrage d'ouverture. Il échoue sur la 1.15.206 et passe avec ce lot.
+
 ### 16/12/2026 : 1.15.206 - pavé de déplacement : Agrandir / Réduire, titre « Placer »
 - `src/core.js` : `moveScale(k)` et `viewer.moveSize(sg)` : taille de l'objet en main (U, Prendre, import) multipliée par 1,1 (par 1,01 en **Précis**) ; le pied de l'objet et son centre horizontal ne bougent pas, il grandit vers le haut ; limites de 0,01 à 100 pour l'échelle du nœud ; Réduire annule exactement Agrandir.
 - `src/template.html` : deux boutons **Agrandir** et **Réduire** dans le pavé ; titre du pavé « Placer : nom » (au lieu de « Déplacer : nom », le pavé ne fait pas que déplacer) ; info-bulle complétée. Clés `page.move.bigger`, `page.move.smaller` ; `page.move.title` et `page.move.tip` modifiées (fr et en).
