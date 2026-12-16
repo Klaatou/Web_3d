@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.218 - documents: simple procedures § 3 rewritten, histories, hand-over file
+- The simple procedures, § 3 (fr/en), described an old script "outside the repository" (with `--dry-run` and `--remplacer`): they now describe `tools\renommer_region.py` (window, preview, `--apply`, `--rename-room`, `.bak`) and recalls that the example packages have their own script without Python. § 11: twelve tools in the window.
+- Histories (fr/en): batches 1.15.204 to 1.15.218.
+- Hand-over file: state on 16/12/2026 up to batch 1.15.218, next steps and lessons.
+
 ### 16/12/2026: 1.15.217 - the graphical launcher offers five more tools
 - `web3d_gui` (the launcher) now offers `oars2site`, `renommer_region`, `ou_est`, `verif_radios` and `config_regions`, with their options read from the tool itself, a "Function" line and examples (3, 3, 2, 2 and 3). `renommer_region` and `config_regions` open their own window when launched without arguments.
 - Not added: `glb-images-check`, `glb-terrain-alt` and `regions_a_refaire` (diagnostics without options) and `regie` (runs continuously).

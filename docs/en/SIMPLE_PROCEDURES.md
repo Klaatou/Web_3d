@@ -16,19 +16,27 @@ The same command with `--title "Houses"`, or by hand the line `"title": "Houses"
 
 ## 3. Rename a region split into tiles
 
-The script `renommer_region.py` (outside the repository, in `P:\_OpenSim\SL&OS\Web_3d`) renames the files and the tiles folder, and fixes the index, the configuration, `default.json`, the zone links and the card in `regions.json`. Every old file it modifies is copied to `_avant_renommage\` (one dated folder per run). The simulation first:
+The tool in the repository `tools\renommer_region.py` (standalone copy: `dist\renommer_region.py`; also in the tools window, § 11) renames a region's folder and everything that depends on it: the `OLD.*` files become `NEW.*`, the names written inside (tiles index, configuration), `default.json`, the `?region=OLD/OLD` addresses of the other regions and the card in `regions.json`. Details: OAR conversion guide, § 10.
+
+**Easiest: the window.** Launch the tool with no argument, browse to the region's folder, type the new name, click **Preview** (nothing is written), then **Rename**:
 
 ```powershell
-python "P:\_OpenSim\SL&OS\Web_3d\renommer_region.py" "P:\_OpenSim\SL&OS\Web_3d\Sites\houses" ANCIEN NOUVEAU --dry-run
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d"; python .\tools\renommer_region.py
 ```
 
-Then the renaming (add `--remplacer` if the new name already exists: the old file is set aside, never deleted):
+**On the command line**, the preview first (nothing is written):
 
 ```powershell
-python "P:\_OpenSim\SL&OS\Web_3d\renommer_region.py" "P:\_OpenSim\SL&OS\Web_3d\Sites\houses" ANCIEN NOUVEAU
+python .\tools\renommer_region.py "P:\_OpenSim\SL&OS\Web_3d\Sites\houses\OLD" NEW
 ```
 
-Finish with the map update (§ 4). The script can be run again: if the region is already renamed, it only makes the corrections.
+Then the renaming (`--apply`); add `--rename-room` to rename the presence room too (otherwise it keeps the old name: its key, on the presence server and in browsers, is tied to it):
+
+```powershell
+python .\tools\renommer_region.py "P:\_OpenSim\SL&OS\Web_3d\Sites\houses\OLD" NEW --apply
+```
+
+The tool refuses if the new name already exists (nothing is modified); every JSON file it modifies keeps its old version as `.bak`; to go back, rename the other way round. Finish with the map update (§ 4). The example packages have their own script, without Python (`renommer-region`, `renommer-galerie`, `renommer-concert`).
 
 ## 4. Update the world map
 
@@ -172,7 +180,7 @@ Tried (07/11/2026, Chromium on Linux): the current `index.html` opens without er
 
 ## 11. Open the tools in a window, with shortcuts on the desktop
 
-To avoid typing a command: a window offers the seven tools, with the help of every option (`MANUAL.md` § 3.9). From the root of the repository:
+To avoid typing a command: a window offers the twelve tools, with the help of every option (`MANUAL.md` § 3.9). From the root of the repository:
 
 ```powershell
 python .\dist\web3d_gui.py

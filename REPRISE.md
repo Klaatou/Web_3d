@@ -1,8 +1,8 @@
 # Reprise du projet Web 3d
 
-## ÉTAT AU 16/12/2026 (soir, lots 1.15.199 à 1.15.211) — À LIRE EN PREMIER
+## ÉTAT AU 16/12/2026 (soir, lots 1.15.199 à 1.15.218) — À LIRE EN PREMIER
 
-**`main` = commit `83c86ce` (16/12/2026, « 1.15.211 - fenetre Placer : bouton Remettre a l'origine »), VERSION = 1.15.211 (16/12/2026)**, relevé par `git log` ; Klaatou a poussé les lots 1.15.199 à 1.15.211 sur `main` et le 1.15.211 aussi sur la **démo**. Dernière **publication 1.15.0** (inchangée). Tous les lots ci-dessous ont été testés ici (Chromium logiciel ; patch essayé sur copies neuves en Python 3.11 et 3.13, deuxième passage refusé, `build.py` puis `cmp` de tous les fichiers et de `dist\`) avant livraison.
+**`main` = lot 1.15.217 poussé par Klaatou le 16/12/2026 (commit à relever par `git log`), VERSION = 1.15.217 (16/12/2026) ; le lot 1.15.218 (documents, ce fichier) est livré, pas encore confirmé.** Dernière **publication 1.15.0** (inchangée). Tous les lots ci-dessous ont été testés ici (Chromium logiciel ; patch essayé sur copies neuves en Python 3.11 et 3.13, deuxième passage refusé, `build.py` puis `cmp` de tous les fichiers changés, `VERSIONS.json` et `dist\`).
 
 **Lots 1.15.199 à 1.15.211 (16/12/2026)**
 - **1.15.199** : documents (plantes des sculpts, S'approcher de la liste des effacés), entrée CHANGELOG 1.15.198 corrigée.
@@ -15,6 +15,7 @@
 - **1.15.208** : la fenêtre Placer **se déplace** par son titre (double-clic : retour ; clé `glb2html_movePos`, aussi dans le fichier de disposition).
 - **1.15.209** : le test « créateur » de la prise d'objet (`isCreator168`) utilise le test commun `isCreator162` (config, drapeau de la page, **clé du salon**) ; la **limite de 100 m n'était jamais levée** pour un créateur (`limit = 1e9` restait vrai, le seuil étant `CARRY_MAX`) : corrigé (`limit = false`).
 - **1.15.210** : bulle du **point rouge « Creator »** : le point était dans `#dock` (`pointer-events: none`), donc jamais survolé ; il reçoit la souris et affiche une bulle de la page qui explique le paramètre.
+- **1.15.212** : `renommer_region.py` en français et en anglais (`--lang`, `WEB3D_LANG`, copie dans `dist\`). **1.15.213 et 1.15.214** : lanceur graphique : `--no-export` / `--allow-export` (déclarés `store_const`, avec la **même variable**) lus comme cases à cocher, **une clé par option** (la fenêtre rangeait ses lignes par variable : 86 lignes pour 87 options). **1.15.215** : `ou_est`, `verif_radios` et `config_regions` traduits (copies dans `dist\`, test `tests/petits_outils.py`). **1.15.216** : tests : sortie des outils lue en UTF-8 (sous Windows, une sortie redirigée est en cp1252). **1.15.217** : le lanceur propose **douze outils** (ajout de `oars2site`, `renommer_region`, `ou_est`, `verif_radios`, `config_regions`). **1.15.218** : `PROCEDURES_SIMPLES` § 3 réécrit, historiques, ce fichier.
 - **1.15.211** : bouton **Remettre à l'origine** dans la fenêtre Placer (position, orientation, taille d'avant la première prise de la visite ; pour un objet importé : l'endroit de l'import).
 
 **Décisions de Klaatou (16/12/2026) à garder** : `--no-export` par défaut seulement dans `oars2site` ; essai tactile (iPad) déjà fait sur plusieurs régions ; fleurs de Green Valley correctes ; import dans Blender d'un GLB exporté vérifié ; bouton d'annulation **dans la fenêtre Placer et pour l'objet saisi seulement**.
@@ -22,8 +23,8 @@
 **Noté, laissé de côté pour le moment (Klaatou, 16/12/2026)** : **le menu du clic (U / J) et la touche U ne marchent pas sur un GLB posé par une zone `model`.** Raisons relevées dans le code : (1) un clic sur une zone qui porte une action (radio, lien…) lance l'action et s'arrête (`core.js`, gestionnaire `click`, `zoneFromClick` puis `fireZone`) ; (2) même sans action, `pickNdc` et `carryAimAt` ne visent que `model` (la scène principale), pas les GLB de zone (`mdlState`, fichiers à part, chargés à distance). Un clic modifié (Maj + clic) ne suffirait donc pas : il faudrait faire de ces GLB de vrais objets déplaçables (leur position est un champ de la zone : le déplacement devrait la modifier et l'export l'écrire). **Chantier à chiffrer si Klaatou le redemande.**
 
 **À faire / ouvert**
-1. **Outils dans le lanceur graphique `web3d_gui` (décidé par Klaatou le 16/12/2026, « go »)**, en trois lots : **1.15.212** `renommer_region` traduit (fr, en ; `--lang`, `WEB3D_LANG` ; copie dans `dist\`) ; **1.15.213** `ou_est`, `verif_radios` et `config_regions` traduits ; **1.15.214** branchés dans le lanceur avec `oars2site` (oublié jusqu'ici ; déjà traduit) et `renommer_region`. **Laissés dehors** : `glb-images-check`, `glb-terrain-alt`, `regions_a_refaire` (diagnostics sans options) et `regie` (tourne en continu).
-2. `PROCEDURES_SIMPLES` § 3 (FR et EN) décrit encore un ancien `renommer_region.py` « hors dépôt » (arguments `ANCIEN NOUVEAU`, `--dry-run`, `--remplacer`) qui n'est pas celui de `tools\` : à réécrire avec l'outil du dépôt.
+1. **Fait** : outils dans le lanceur graphique (lots 1.15.212 à 1.15.217). **Laissés dehors** : `glb-images-check`, `glb-terrain-alt`, `regions_a_refaire` (diagnostics sans options) et `regie` (tourne en continu).
+2. **À faire, accord de Klaatou reçu (16/12/2026) : `renommer_region.py` doit aussi savoir travailler sur la disposition « à plat » des paquets d'exemple** (`site\default.json`, `site\NOM.glb`, région nommée `NOM`, sans sous-dossier `NOM\`), pour que les mêmes règles servent aux deux. Les scripts des paquets (`paquets\region-simple\renommer-region.*`, `galerie-photos\renommer-galerie.*`, `salle-concert\renommer-concert.*`, en `.bat`, `.ps1`, `.sh`, `.command`) restent : sans Python, ils renomment toujours aussi le salon. **Ne pas fusionner le code** (public et disposition des fichiers différents) ; l'outil pourrait être proposé en plus dans les paquets (lot à part, à confirmer avec Klaatou).
 3. Le nom `--tiles-arg` est **classé** (Klaatou a répondu dès le 15/12/2026 : il convient).
 4. `window.__CREATOR` (un tiret bas) : réglé en 1.15.209 (plus aucun test ne l'utilise).
 5. **Gel serveur des déplacements : idée gardée « sous le coude » par Klaatou, pas demandée.** Aujourd'hui le serveur de présence relaie en direct la position d'un objet porté et pose un verrou « déjà pris », mais ne retient rien : après la pose, les autres visiteurs (et ceux qui arrivent plus tard) voient l'objet à sa place d'origine. Le gel serait que le serveur mémorise les positions finales. Klaatou y repensera, **peut-être limité à certains objets (des voitures) dans certaines régions**.
@@ -34,6 +35,9 @@
 - **`pointer-events: none` est hérité** : un élément rangé dans `#dock`, `#hudL` ou `#bar` ne reçoit rien tant qu'on ne met pas `pointer-events: auto`.
 - **Un indicateur booléen mis à `1e9` reste vrai** : vérifier l'usage réel d'un paramètre (`limit`) avant de croire qu'une dérogation marche ; un test qui ne tient pas compte du bon nom de salon (`cfg.room`, ici `region`) échoue pour la mauvaise raison.
 - **Mon clone de travail peut garder l'ancien numéro** si `VERSIONS.json` a été produit avant le changement de `VERSION` : remettre `VERSIONS.json` de la base, relancer `build.py`, puis `cmp`.
+- **Les tests de fenêtre Tk (`tests/gui.py`, `tests/petits_outils.py`) ne tournent que sous un Python qui a `tkinter` et un écran** : ici `xvfb-run -a /usr/bin/python3.12 tests/gui.py` (les autres Python de l'environnement n'ont pas `tkinter`) ; sans cela la partie fenêtre est ignorée et un défaut comme les « 86 lignes » passe inaperçu.
+- **Sous Windows, une sortie d'outil redirigée est en cp1252** : un test qui décode en UTF-8 doit passer `PYTHONIOENCODING=utf-8` à l'outil.
+- **Une description de parseur ne doit pas contenir de deux-points** avant la fin de la première phrase (la ligne « Fonction » du lanceur la coupe là).
 - **Parler clairement à Klaatou, sans noms de fonctions** (« parle moi clairement, pas avec des noms de fonctions »).
 
 ### (ancien) État au 16/12/2026 matin (lots 1.15.192 à 1.15.198)
@@ -412,7 +416,7 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 
 - **Jamais deux terrains superposés** : les patches `Terrain i,j` restent, le « Terrain » de convoar est retiré (`oar2glb` 1.11.11) et non tuilé (`glb2tiles` 1.11.12) ; tuiles et overviews déjà faits à **retuiler**.
 
-- **`oars2site.py`** : un dossier d'OAR devient un site ; messages FR/EN ; `carte.html` copiée au début si elle manque ; **pas dans le lanceur graphique**.
+- **`oars2site.py`** : un dossier d'OAR devient un site ; messages FR/EN ; `carte.html` copiée au début si elle manque ; dans le lanceur graphique depuis la 1.15.217.
 
 - **Lanceur `web3d_gui.py`** : tkinter seulement, outils non modifiés (options lues par `runpy`), boutons Fichier / Dossier, `EXEMPLES` à revoir si un outil change, raccourcis `--shortcuts` ; `presence_server.py` n'y est pas.
 

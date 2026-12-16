@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.218 - documents : procédures simples § 3 réécrit, historiques, état de reprise
+- Les procédures simples, § 3 (fr/en), décrivaient un ancien script « hors dépôt » (avec `--dry-run` et `--remplacer`) : elles décrivent maintenant `tools\renommer_region.py` (fenêtre, aperçu, `--apply`, `--rename-room`, `.bak`) et rappelle que les paquets d'exemple ont leur propre script sans Python. § 11 : douze outils dans la fenêtre.
+- Historiques (fr/en) : lots 1.15.204 à 1.15.218.
+- Fichier de reprise : état au 16/12/2026 jusqu'au lot 1.15.218, suite du travail et leçons.
+
 ### 16/12/2026 : 1.15.217 - le lanceur graphique propose cinq outils de plus
 - `web3d_gui` (le lanceur) propose maintenant `oars2site`, `renommer_region`, `ou_est`, `verif_radios` et `config_regions`, avec leurs options lues dans l'outil lui-même, une ligne « Fonction » et des exemples (3, 3, 2, 2 et 3). `renommer_region` et `config_regions` ouvrent leur propre fenêtre quand on les lance sans argument.
 - Non ajoutés : `glb-images-check`, `glb-terrain-alt` et `regions_a_refaire` (diagnostics sans option) et `regie` (tourne en continu).

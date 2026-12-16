@@ -603,6 +603,21 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 16/12/2026 |            | 1.15.201 | Batch 1.15.201 : `tools/renommer_region.py`: rename a region or a group of regions of a Sites tree |
 | 16/12/2026 |            | 1.15.202 | Batch 1.15.202 : hard-coded French texts moved to the language files; CHANGELOG pair put right |
 | 16/12/2026 |            | 1.15.203 | Batch 1.15.203 : histories up to date: batches 1.15.191 to 1.15.202 |
+| 16/12/2026 |            | 1.15.204 | Batch 1.15.204 : dead code: conditions guarded by `typeof` on names that do not exist |
+| 16/12/2026 |            | 1.15.205 | Batch 1.15.205 : `carryMoveBy` removed |
+| 16/12/2026 |            | 1.15.206 | Batch 1.15.206 : move pad: Enlarge / Shrink buttons, title "Place" |
+| 16/12/2026 |            | 1.15.207 | Batch 1.15.207 : fix: the page buttons no longer followed entering walk mode (since 1.15.195) |
+| 16/12/2026 |            | 1.15.208 | Batch 1.15.208 : the "Place" window can be moved |
+| 16/12/2026 |            | 1.15.209 | Batch 1.15.209 : fix: creator recognised by the room key, 100 m limit lifted |
+| 16/12/2026 |            | 1.15.210 | Batch 1.15.210 : fix: the tooltip of the red "Creator" dot is shown |
+| 16/12/2026 |            | 1.15.211 | Batch 1.15.211 : "Place" window: "Reset to origin" button |
+| 16/12/2026 |            | 1.15.212 | Batch 1.15.212 : `renommer_region.py` in French and English |
+| 16/12/2026 |            | 1.15.213 | Batch 1.15.213 : fix: the graphical launcher treats `--no-export` and `--allow-export` as tick boxes |
+| 16/12/2026 |            | 1.15.214 | Batch 1.15.214 : fix: graphical launcher, one row per option even when two options set the same variable |
+| 16/12/2026 |            | 1.15.215 | Batch 1.15.215 : `ou_est`, `verif_radios` and `config_regions` in French and English |
+| 16/12/2026 |            | 1.15.216 | Batch 1.15.216 : test fix: tool output read as UTF-8 on Windows |
+| 16/12/2026 |            | 1.15.217 | Batch 1.15.217 : the graphical launcher offers five more tools |
+| 16/12/2026 |            | 1.15.218 | Batch 1.15.218 : `SIMPLE_PROCEDURES` § 3 rewritten for the repository tool; histories and `REPRISE.md` up to date |
 
 ## Useful commands
 

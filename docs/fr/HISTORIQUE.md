@@ -603,6 +603,21 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 16/12/2026 |            | 1.15.201 | Lot 1.15.201 : `tools/renommer_region.py` : renommer une région ou un groupe de régions d'un arbre Sites |
 | 16/12/2026 |            | 1.15.202 | Lot 1.15.202 : textes en dur en français passés par les fichiers de langue ; couple CHANGELOG remis d'équerre |
 | 16/12/2026 |            | 1.15.203 | Lot 1.15.203 : historiques à jour : lots 1.15.191 à 1.15.202 |
+| 16/12/2026 |            | 1.15.204 | Lot 1.15.204 : code mort : conditions gardées par `typeof` sur des noms qui n'existent pas |
+| 16/12/2026 |            | 1.15.205 | Lot 1.15.205 : `carryMoveBy` retirée |
+| 16/12/2026 |            | 1.15.206 | Lot 1.15.206 : pavé de déplacement : Agrandir / Réduire, titre « Placer » |
+| 16/12/2026 |            | 1.15.207 | Lot 1.15.207 : correctif : les boutons de la page ne suivaient plus l'entrée en promenade (depuis la 1.15.195) |
+| 16/12/2026 |            | 1.15.208 | Lot 1.15.208 : la fenêtre « Placer » se déplace |
+| 16/12/2026 |            | 1.15.209 | Lot 1.15.209 : correctif : créateur reconnu par la clé du salon, limite de 100 m levée |
+| 16/12/2026 |            | 1.15.210 | Lot 1.15.210 : correctif : la bulle du point rouge « Creator » s'affiche |
+| 16/12/2026 |            | 1.15.211 | Lot 1.15.211 : fenêtre « Placer » : bouton « Remettre à l'origine » |
+| 16/12/2026 |            | 1.15.212 | Lot 1.15.212 : `renommer_region.py` en français et en anglais |
+| 16/12/2026 |            | 1.15.213 | Lot 1.15.213 : correctif : le lanceur graphique traite `--no-export` et `--allow-export` comme des cases à cocher |
+| 16/12/2026 |            | 1.15.214 | Lot 1.15.214 : correctif : lanceur graphique, une ligne par option même quand deux options posent la même variable |
+| 16/12/2026 |            | 1.15.215 | Lot 1.15.215 : `ou_est`, `verif_radios` et `config_regions` en français et en anglais |
+| 16/12/2026 |            | 1.15.216 | Lot 1.15.216 : correctif des tests : sortie des outils lue en UTF-8 sous Windows |
+| 16/12/2026 |            | 1.15.217 | Lot 1.15.217 : le lanceur graphique propose cinq outils de plus |
+| 16/12/2026 |            | 1.15.218 | Lot 1.15.218 : `PROCEDURES_SIMPLES` § 3 réécrit pour l'outil du dépôt ; historiques et `REPRISE.md` à jour |
 
 ## Commandes utiles
 

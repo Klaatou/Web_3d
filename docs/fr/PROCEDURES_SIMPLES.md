@@ -16,19 +16,27 @@ La même commande avec `--title "Houses"`, ou à la main la ligne `"title": "Hou
 
 ## 3. Renommer une région en tuiles
 
-Le script `renommer_region.py` (hors dépôt, dans `P:\_OpenSim\SL&OS\Web_3d`) renomme les fichiers et le dossier des tuiles, corrige l'index, la configuration, `default.json`, les liens des zones et la fiche de `regions.json`. Chaque ancien fichier modifié est copié dans `_avant_renommage\` (un dossier daté par lancement). D'abord la simulation :
+L'outil du dépôt `tools\renommer_region.py` (copie autonome : `dist\renommer_region.py` ; aussi dans la fenêtre des outils, § 11) renomme le dossier d'une région et tout ce qui en dépend : les fichiers `ANCIEN.*` deviennent `NOUVEAU.*`, les noms écrits à l'intérieur (index des tuiles, configuration), `default.json`, les adresses `?region=ANCIEN/ANCIEN` des autres régions et la fiche de `regions.json`. Détail : guide de conversion des OAR, § 10.
+
+**Le plus simple : la fenêtre.** Lancer l'outil sans argument, parcourir jusqu'au dossier de la région, taper le nouveau nom, cliquer **Aperçu** (rien n'est écrit), puis **Renommer** :
 
 ```powershell
-python "P:\_OpenSim\SL&OS\Web_3d\renommer_region.py" "P:\_OpenSim\SL&OS\Web_3d\Sites\houses" ANCIEN NOUVEAU --dry-run
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d"; python .\tools\renommer_region.py
 ```
 
-Puis le renommage (ajouter `--remplacer` si le nouveau nom existe déjà : l'ancien fichier est mis de côté, jamais supprimé) :
+**En ligne de commande**, d'abord l'aperçu (rien n'est écrit) :
 
 ```powershell
-python "P:\_OpenSim\SL&OS\Web_3d\renommer_region.py" "P:\_OpenSim\SL&OS\Web_3d\Sites\houses" ANCIEN NOUVEAU
+python .\tools\renommer_region.py "P:\_OpenSim\SL&OS\Web_3d\Sites\houses\ANCIEN" NOUVEAU
 ```
 
-Finir par la mise à jour de la carte (§ 4). Le script peut être relancé : si la région est déjà renommée, il ne fait que les corrections.
+Puis le renommage (`--apply`) ; ajouter `--rename-room` pour renommer aussi le salon de présence (sinon il garde l'ancien nom : sa clé, côté serveur de présence et dans les navigateurs, y est liée) :
+
+```powershell
+python .\tools\renommer_region.py "P:\_OpenSim\SL&OS\Web_3d\Sites\houses\ANCIEN" NOUVEAU --apply
+```
+
+L'outil refuse si le nouveau nom existe déjà (rien n'est modifié) ; chaque fichier JSON modifié garde son ancienne version en `.bak` ; pour revenir en arrière, renommer dans l'autre sens. Finir par la mise à jour de la carte (§ 4). Les paquets d'exemple ont leur propre script, sans Python (`renommer-region`, `renommer-galerie`, `renommer-concert`).
 
 ## 4. Mettre à jour la carte des mondes
 
@@ -172,7 +180,7 @@ Essayé (07/11/2026, Chromium sous Linux) : l'`index.html` actuel ouvre sans err
 
 ## 11. Ouvrir les outils dans une fenêtre, avec des raccourcis sur le bureau
 
-Pour ne pas taper de commande : une fenêtre propose les sept outils, avec l'aide de chaque option (`MANUEL.md` § 3.9). Depuis la racine du dépôt :
+Pour ne pas taper de commande : une fenêtre propose les douze outils, avec l'aide de chaque option (`MANUEL.md` § 3.9). Depuis la racine du dépôt :
 
 ```powershell
 python .\dist\web3d_gui.py
