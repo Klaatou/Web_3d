@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.198 - oar2glb: plants of "repeat 0" sculpts are snapped too
+- A sculpt face with a zero texture repeat (`repeat 0`) has a singular transform: `flip_sculpt_v` left the mesh as is, so the plant snapping (1.15.193) did not apply either. That was the case of the fireplace fires of Free House Gallery II and Dragonfyre, the nativity scenes of Santa_s_Village, etc. (`mesh N left as is: repeat 0` lines in the log). These meshes are still not flipped (v unchanged), but the snapping rule is applied to their UVs; if it changes nothing, the mesh stays untouched and the message is shown as before.
+- `tests/plantes_phase.py`: `repeat 0` case (snapped without flip, `sculptUV` mark, unchanged with `--no-plant-snap`).
+
 ### 16/12/2026: 1.15.197 - oars2site: `--tiles-arg` option
 - `oars2site.py` now passes arguments to `glb2tiles.py` (`--tiles-arg`, repeatable, like `--oar2glb-arg` and `--html-arg`). Use case: dropping the "delivery boxes" of a batch-converted region, `--tiles-arg=--exclude --tiles-arg="Freebies 20"` (until now only a manual run of `glb2tiles.py` could do it).
 - `tests/oars2site.py`: an option refused by `glb2tiles` makes the region fail with the `glb2tiles` message.

@@ -157,5 +157,28 @@ if Image:
                 ecart = max(abs(uvs[k][1] - uvf[k][1]) for k in range(len(uvs)))
                 ok = ecart < 1e-5
             rapport(nfl == 1 and ok, "flip_sculpt_v (recaler=%s) : %s" % (recaler, "premieres rangees sur des entiers" if att else "UV identiques a l'original (comme avant)"), (nfl, ecart))
+        # ---- 1.15.198 : repetition nulle (repeat 0) : pas de retournement de v, les plantes sont recalees quand meme (UV ecrits tels quels : v_ecrit = v_final)
+        raw = base64.b64decode(g["buffers"][0]["uri"].split(",")[1])
+        raw0 = raw[:12 * n] + b"".join(struct.pack("<2f", u, v) for u, v in uvf) + raw[20 * n:]
+        scan0 = {"groups": [{"parts": [{"uuid": "u1", "sculpt": True, "uvt": (0.0, 0.0, 0.0, 0.0, 0.0)}]}]}
+        for recaler, att in ((True, True), (False, False)):
+            g2 = copy.deepcopy(g)
+            g2["buffers"][0]["uri"] = "data:application/octet-stream;base64," + base64.b64encode(raw0).decode()
+            nfl = M.flip_sculpt_v(g2, d, scan0, recaler)
+            T = M._Tampons(g2, d)
+            try:
+                pr = g2["meshes"][0]["primitives"][0]
+                uvs = [u for u in T.lire(pr["attributes"]["TEXCOORD_0"], "<2f")]
+            finally:
+                T.fermer()
+            premieres = [k for k in range(len(uvs)) if not motif[k // nu] and motif[k // nu - 1]]
+            marque = (g2.get("asset", {}).get("extras") or {}).get("sculptUV")
+            if att:
+                ecart = max(abs(uvs[k][1] - round(uvs[k][1])) for k in premieres)
+                ok = ecart < 2e-3 and marque == 1
+            else:
+                ecart = max(abs(uvs[k][1] - uvf[k][1]) for k in range(len(uvs)))
+                ok = ecart < 1e-5 and marque is None
+            rapport(nfl == 0 and ok, "repeat 0 (recaler=%s) : %s" % (recaler, "plantes recalees, v non retourne" if att else "mesh intact"), (nfl, ecart, marque))
 print("\nRESULTAT : " + ("tout est passe" if not NB else "%d echec(s)" % NB))
 sys.exit(1 if NB else 0)

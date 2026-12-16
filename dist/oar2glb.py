@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.15.193 (15/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
-MARK = "6acfe593"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.15.198 (16/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
+MARK = "b25593e2"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -2009,11 +2009,12 @@ def flip_sculpt_v(g, base, scan, recaler=True):
     if not meshes:
         return 0
     tampons, extra, n = _Tampons(g, base), ExtraBuffer(g), 0
-    images, recales = {}, 0      # 1.15.193 : textures deja ouvertes ; meshes dont les plantes ont ete recalees
+    images, recales, r0 = {}, 0, 0      # 1.15.193 : textures deja ouvertes ; meshes dont les plantes ont ete recalees ; 1.15.198 : r0 = meshes repeat 0 recales sans retournement
     try:
         for mi in sorted(meshes):
             nouveaux = []
             rec_mi = 0
+            rep0 = False
             try:
                 for pr in g["meshes"][mi].get("primitives", []):
                     at = pr.get("attributes", {})
@@ -2027,12 +2028,24 @@ def flip_sculpt_v(g, base, scan, recaler=True):
                     used = sorted(set(idx))
                     rang = {o: k for k, o in enumerate(used)}
                     pos = tampons.lire(at["POSITION"], "<3f", used)
-                    a, c = sculpt_uv_matrice(next(iter(uvt[mi])))
-                    uv = [(a[0][0] * (u - c[0]) + a[0][1] * (v - c[1]) + c[0], a[1][0] * (u - c[0]) + a[1][1] * (v - c[1]) + c[1])
-                          for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
+                    np_ = 0
+                    try:
+                        a, c = sculpt_uv_matrice(next(iter(uvt[mi])))
+                    except ValueError as e0:
+                        if str(e0) != "repeat 0":
+                            raise
+                        a = None      # 1.15.198 : repetition nulle : pas de retournement de v, mais les plantes peuvent etre recalees
+                        rep0 = True
+                    if a is None:
+                        uv = [(u, v) for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
+                    else:
+                        uv = [(a[0][0] * (u - c[0]) + a[0][1] * (v - c[1]) + c[0], a[1][0] * (u - c[0]) + a[1][1] * (v - c[1]) + c[1])
+                              for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
                     if recaler:      # 1.15.193 : plantes recalees sur leur texture (uv est dans le repere final : v deja transforme)
                         uv, np_ = plantes_recaler(uv, pos, g, base, pr, next(iter(uvt[mi])), images)
                         rec_mi += bool(np_)
+                    if a is None and not np_:
+                        raise ValueError("repeat 0")      # rien a recaler : le mesh reste tel quel (message comme avant)
                     nor = tampons.lire(at["NORMAL"], "<3f", used) if "NORMAL" in at else None
                     nouveaux.append((pr, pos, nor, uv, [rang[o] for o in idx]))
             except (ValueError, struct.error, KeyError, IndexError, OSError) as e:
@@ -2044,14 +2057,18 @@ def flip_sculpt_v(g, base, scan, recaler=True):
                     pr["attributes"]["NORMAL"] = extra.add_vec3(nor)
                 pr["attributes"]["TEXCOORD_0"] = extra.add_vec2(uv)
                 pr["indices"] = extra.add_indices(idx)
-            n += 1
+            if rep0:
+                r0 += 1
+            else:
+                n += 1
             recales += 1 if rec_mi else 0
     finally:
         tampons.fermer()
     extra.finish()
-    if n:
-        g.setdefault("asset", {}).setdefault("extras", {})["sculptUV"] = n      # 1.15.77 : nouvelle marque (sculptV = retournement de la 1.15.15)
-        print(_tr("py.oar2glb.sculpt_v_0_mesh_es", n))
+    if n or r0:
+        g.setdefault("asset", {}).setdefault("extras", {})["sculptUV"] = n + r0      # 1.15.77 : nouvelle marque (sculptV = retournement de la 1.15.15) ; 1.15.198 : + meshes repeat 0 recales
+        if n:
+            print(_tr("py.oar2glb.sculpt_v_0_mesh_es", n))
         if recales:
             print(_tr("py.oar2glb.sculpt_plantes_0", recales))
     return n

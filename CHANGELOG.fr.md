@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.198 - oar2glb : plantes des sculpts « repeat 0 » recalées aussi
+- Une face de sculpt dont la répétition de texture est nulle (`repeat 0`) avait une transformation singulière : `flip_sculpt_v` laissait le mesh tel quel, donc le recalage des plantes (1.15.193) ne s'y appliquait pas non plus. C'était le cas des feux de cheminée de Free House Gallery II et de Dragonfyre, des crèches de Santa_s_Village, etc. (lignes `mesh N laissé tel quel : repeat 0` du journal). Ces meshes ne sont toujours pas retournés (v inchangé), mais la règle de recalage est appliquée à leurs UV ; si elle ne change rien, le mesh reste intact et le message est affiché comme avant.
+- `tests/plantes_phase.py` : cas `repeat 0` (recalé sans retournement, marque `sculptUV`, inchangé avec `--no-plant-snap`).
+
 ### 16/12/2026 : 1.15.197 - oars2site : option `--tiles-arg`
 - `oars2site.py` transmet maintenant des arguments à `glb2tiles.py` (`--tiles-arg`, répétable, comme `--oar2glb-arg` et `--html-arg`). Cas d'usage : écarter les « boîtes de livraison » d'une région convertie par lot, `--tiles-arg=--exclude --tiles-arg="Freebies 20"` (jusqu'ici, seul un lancement à la main de `glb2tiles.py` le permettait).
 - `tests/oars2site.py` : une option refusée par `glb2tiles` fait échouer la région avec le message de `glb2tiles`.
