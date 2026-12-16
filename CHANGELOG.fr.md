@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.209 - correctif : créateur reconnu par la clé du salon
+- Le test « créateur » de la prise d'objet (limite de 100 m levée, import posé en vol) ne regardait que `Creator` du `config.json` et un drapeau mal écrit (`__CREATOR` au lieu de `__CREATOR__`) : un créateur reconnu seulement par la clé du salon (fenêtre Visites) voyait l'import et l'export, mais restait bloqué par « Objet trop grand » et ses imports se posaient sur le relief.
+- Même famille : la limite de 100 m n'était de toute façon jamais levée pour un créateur, même avec `Creator: true` (l'indicateur était mis à 1e9, donc toujours vrai, alors que le seuil est une constante) ; il est maintenant mis à faux.
+- `src/core.js` : ce test utilise maintenant le test commun déjà présent (`isCreator162` : `Creator` de la config, drapeau de la page, clé du salon), comme tous les autres endroits ; l'option `creator` en minuscules, qui n'existait nulle part dans la documentation, disparaît.
+- Test : `tests/prendre_objet.py` (créateur par la clé du salon prend le mur de 120 m ; il échoue sur la 1.15.208).
+
 ### 16/12/2026 : 1.15.208 - la fenêtre « Placer » se déplace
 - La fenêtre « Placer : nom » (pavé de U / Prendre / import GLB) se déplace en glissant son titre, à la souris ou au doigt ; double-clic sur le titre : retour à la place d'origine.
 - La fenêtre reste dans l'écran ; sa position est gardée par le navigateur (clé `glb2html_movePos`) et par le fichier de disposition ; « Disposition d'origine » la remet aussi à sa place.

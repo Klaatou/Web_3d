@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.209 - fix: creator recognised by the room key
+- The "creator" test of the take-object feature (100 m limit lifted, import placed in the air) only looked at `Creator` of `config.json` and a misspelt flag (`__CREATOR` instead of `__CREATOR__`): a creator recognised only by the room key (Visits window) saw the import and export but was still blocked by "Object too big", and their imports were placed on the terrain.
+- Same family: the 100 m limit was never lifted for a creator anyway, even with `Creator: true` (the flag was set to 1e9, so still true, while the threshold is a constant); it is now set to false.
+- `src/core.js`: this test now uses the common test already present (`isCreator162`: `Creator` of the config, page flag, room key), like every other place; the lowercase `creator` option, which was documented nowhere, goes away.
+- Test: `tests/prendre_objet.py` (creator by room key takes the 120 m wall; it fails on 1.15.208).
+
 ### 16/12/2026: 1.15.208 - the "Place" window can be moved
 - The "Place: name" window (pad of U / Take / GLB import) moves by dragging its title, with the mouse or a finger; double-click on the title: back to the original place.
 - The window stays on screen; its position is kept by the browser (key `glb2html_movePos`) and by the layout file; "Original layout" also puts it back.

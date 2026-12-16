@@ -463,6 +463,26 @@ async def fenetre_deplacable(br, url, errs, titre):
     await pg.close()
 
 
+async def createur_cle_salon(br, url, errs, titre):
+    """1.15.209 : un createur reconnu seulement par la cle du salon (sans Creator dans la config) prend aussi un objet de plus de 100 m"""
+    pg = await br.new_page(locale="fr-FR", viewport={"width": 900, "height": 600})
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    await pg.add_init_script("try { localStorage.setItem('glb2html_visits_region', 'cle'); } catch (e) {}")
+    await pg.goto(url)
+    await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
+    await pg.wait_for_function("window.__v && window.__v.model", timeout=60000)
+    T = lambda s: f"[{titre}] {s}"
+    await pg.evaluate("window.__v.toggleWalk()")
+    await pg.wait_for_function("window.__v.walking", timeout=10000)
+    c0 = await pos(pg, "caisse"); base = c0[1] - 1.5
+    m0 = await pos(pg, "mur")
+    await aller(pg, m0[0], base, m0[2] + 4)
+    await pg.keyboard.press("KeyU")
+    rapport(await attendre(pg, "window.__v.carrying === 'mur'"), T("mur de 120 m : pris par le createur reconnu par la cle du salon"), (await toast(pg), await pg.evaluate("window.__v.carrying")))
+    await pg.keyboard.press("KeyU")
+    await pg.close()
+
+
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir()
@@ -488,6 +508,7 @@ async def main():
             await precis(br, f"http://127.0.0.1:{port}/fusion.html", errs, "precis avec fusion")
             await importe(br, f"http://127.0.0.1:{port}/sans.html", errs, "import")
             await fenetre_deplacable(br, f"http://127.0.0.1:{port}/sans.html", errs, "fenetre Placer")
+            await createur_cle_salon(br, f"http://127.0.0.1:{port}/sans.html", errs, "createur par cle")
             await troisieme(br, f"http://127.0.0.1:{port}/sans.html", errs, "troisieme personne sans fusion")
             await troisieme(br, f"http://127.0.0.1:{port}/fusion.html", errs, "troisieme personne avec fusion")
             await br.close()

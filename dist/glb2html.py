@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.208 (16/12/2026)"
-SHELL_VERSION = "1.15.208 (16/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.209 (16/12/2026)"
+SHELL_VERSION = "1.15.209 (16/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.208 (16/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -6863,10 +6863,10 @@ function createViewer(container, cfg0, loader) {
   if (model) model.traverse(o => { if (objRef(o) === ref) o.visible = true; });
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
   regridRef(ref); dirty = true; deletedChanged(); return true; }   // 1.15.184 : tuiles comprises
-  function isCreator168() { try { if (typeof window !== 'undefined' && window.__CREATOR) return true; } catch(e){} try { if (typeof cfg !== 'undefined' && (cfg.Creator || cfg.creator)) return true; } catch(e){} return false; } /* 1.15.168 : Createur robuste */
+  function isCreator168() { return isCreator162(); } /* 1.15.209 : meme test que partout (Creator de la config, drapeau de la page, cle du salon) ; avant : drapeau mal ecrit (__CREATOR) et cle du salon ignoree */
   const carryDisplayName = node => { try { return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
   function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit) {
-  if (isCreator168()) limit = 1e9; /* 1.15.167 SECOURS : Createur passe partout, oeuf trop large bypass */
+  if (isCreator168()) limit = false; /* 1.15.209 : limit est un indicateur (le seuil est CARRY_MAX) : 1e9 restait vrai et la limite n'etait jamais levee */ /* 1.15.167 SECOURS : Createur passe partout, oeuf trop large bypass */
     const tokens = parseIgnore(cfg.walkIgnore);
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
     const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
