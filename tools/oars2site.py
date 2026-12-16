@@ -170,6 +170,12 @@ def convertir(oar, a, outils, site, travail, journal):
     if a.vendor:
         cmd += ["--vendor", a.vendor]
     cmd += a.html_arg
+    if a.no_export is True:               # 1.15.200 : --no-export / --allow-export de oars2site (aussi pour une mise a jour)
+        cmd.append("--no-export")
+    elif a.no_export is False:
+        cmd.append("--allow-export")
+    elif not ({"--update", "--maj", "--no-export", "--allow-export"} & set(a.html_arg)):
+        cmd.append("--no-export")         # defaut d'une region neuve ; une mise a jour (--html-arg=--update) garde la config existante
     code, _ = lancer(cmd, journal, tr)
     if code or not config.exists():
         if not existait:                 # région nouvelle : pas de dossier à moitié fait dans le site (une région déjà là reste telle quelle)
@@ -229,6 +235,8 @@ def main(argv=None):
     ap.add_argument("--oar2glb-arg", action="append", default=[], metavar="ARG", help=_tr("py.oars2site.help.oar2glb_arg"))
     ap.add_argument("--html-arg", action="append", default=[], metavar="ARG", help=_tr("py.oars2site.help.html_arg"))
     ap.add_argument("--tiles-arg", action="append", default=[], metavar="ARG", help=_tr("py.oars2site.help.tiles_arg"))   # 1.15.197
+    ap.add_argument("--no-export", dest="no_export", action="store_const", const=True, default=None, help=_tr("py.oars2site.help.no_export"))   # 1.15.200
+    ap.add_argument("--allow-export", dest="no_export", action="store_const", const=False, default=None, help=_tr("py.oars2site.help.allow_export"))
     ap.add_argument("--dry-run", action="store_true", help=_tr("py.oars2site.help.dry_run"))
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
 

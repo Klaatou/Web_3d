@@ -209,6 +209,20 @@ rapport(r.returncode == 1 and apres == avant, "glb2html echoue sur une region de
 
 r = lancer("--only", "^Alpha$", "--force", "--lang", "en", "--tiles-arg=--option-inexistante")      # 1.15.197 : --tiles-arg arrive a glb2tiles, qui refuse l'option
 rapport(r.returncode == 1 and "glb2tiles failed" in r.stdout, "--tiles-arg : l'option est transmise a glb2tiles (qui la refuse ici)", (r.returncode, r.stdout[-300:]))
+# 1.15.200 : noExport (bouton Exporter cache aux visiteurs) : defaut d'une region neuve, pas d'une mise a jour
+cfg_alpha = site / "Alpha" / "Alpha.config.json"
+cle_export = lambda: json.loads(cfg_alpha.read_text(encoding="utf-8")).get("noExport", "absent")
+rapport(cle_export() is True, "1.15.200 : region convertie : noExport: true par defaut", cle_export())
+r = lancer("--only", "^Alpha$", "--force", "--allow-export", "--lang", "en")
+rapport(r.returncode == 0 and cle_export() == "absent", "1.15.200 : --allow-export : pas de cle noExport", (r.returncode, cle_export(), r.stdout[-200:]))
+r = lancer("--only", "^Alpha$", "--force", "--html-arg=--update", "--lang", "en")
+rapport(r.returncode == 0 and cle_export() == "absent", "1.15.200 : --html-arg=--update : la configuration existante est gardee (pas de noExport ajoute)", (r.returncode, cle_export(), r.stdout[-200:]))
+r = lancer("--only", "^Alpha$", "--force", "--html-arg=--update", "--no-export", "--lang", "en")
+rapport(r.returncode == 0 and cle_export() is True, "1.15.200 : --no-export donne avec --html-arg=--update : noExport: true", (r.returncode, cle_export(), r.stdout[-200:]))
+r = lancer("--only", "^Alpha$", "--force", "--html-arg=--update", "--lang", "en")
+rapport(r.returncode == 0 and cle_export() is True, "1.15.200 : --html-arg=--update sans option : noExport: true est garde", (r.returncode, cle_export(), r.stdout[-200:]))
+r = lancer("--only", "^Alpha$", "--force", "--lang", "en")
+rapport(r.returncode == 0 and cle_export() is True, "1.15.200 : region reconvertie sans --update : noExport: true de nouveau (defaut)", (r.returncode, cle_export(), r.stdout[-200:]))
 
 # ---------- vignettes, textures ----------
 miniatures = tmp / "vignettes"; miniatures.mkdir()

@@ -132,7 +132,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `oarLight`     | nombre    | `1`        | 1.15.104 : force de départ des lumières de l'OAR (`NOM.lights.json`, § 11.13), de 0 à 3 : `1` = l'intensité de l'OAR ; le curseur « Lumières OpenSim » de Réglages part de cette valeur × 100 % ; le choix du visiteur reste prioritaire (`MANUEL.md` § 5.26) | `--oar-light`                       |
 | `night`        | oui / non | `false`    | 1.15.87 : la région s'ouvre de nuit (éclairage de base à 15 %, ciel bleu nuit) ; le visiteur peut décocher la case Nuit de Réglages (`MANUEL.md` § 5.27) | `--night`, `--no-night`             |
 | `Creator`      | oui / non | `false`    | 1.15.131 : `true` débloque les outils du créateur (Importer GLB, Exporter tuile, Exporter région) sans clé du salon retenue ; un point rouge clignote en haut à gauche : **à retirer en production** (`MANUEL.md` § 7.72) | à la main                           |
-| `noExport`     | oui / non | `false`    | 1.15.119 : `true` retire le bouton **Exporter** (objet seul) de la bulle du clic pour les visiteurs ; le créateur le garde (`MANUEL.md` § 7.73) | à la main                           |
+| `noExport`     | oui / non | `false`    | 1.15.119 : `true` retire le bouton **Exporter** (objet seul) de la bulle du clic pour les visiteurs ; le créateur le garde (`MANUEL.md` § 7.73) ; écrit par `--no-export` de `glb2html.py` (1.15.200 ; `--allow-export` retire la clé) et par défaut par `oars2site.py` pour une région neuve | `--no-export`, à la main, `tools/config_regions.py` |
 
 **Carte des mondes**
 

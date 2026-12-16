@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.200 - --no-export / --allow-export: Export button hidden from visitors
+- `glb2html.py`: `--no-export` writes `noExport: true` into the configuration (key present only in that case); `--allow-export` removes it; without an option nothing changes (the last of the two options wins). With `--update`, the existing configuration is kept as it is unless one of the two options is given. `noExport` only hides the **Export** button of an object from visitors (the creator keeps it): **it is not a protection**, the `.glb` files of the tiles stay public.
+- `oars2site.py`: `--no-export` is the **default for a new region** (passed on to `glb2html.py`); `--allow-export` is the opposite; with `--html-arg=--update` (or `--html-arg=--no-export` / `--allow-export`) the default is not added and the existing configuration is kept. Regions already converted keep their configuration: `tools/config_regions.py` sets `noExport` for several regions at once.
+- Help texts FR and EN; `docs/REFERENCE_OPTIONS.md` regenerated; `CONVERT_OARS.md`, `REFERENCE_JSON.md` and `MANUAL.md` § 7.73 (FR and EN).
+- New test `tests/sans_export.py` (key written or absent, `--update`, bubble of a visitor and of the creator in Chromium); `tests/oars2site.py`: default for a new region, `--allow-export`, `--update` with and without the option.
+
 ### 16/12/2026: 1.15.199 - documents: sculpt plants, Go closer from the deleted list, 1.15.198 entry corrected
 - Manual § 3.4 (FR and EN): snapping of sculpt plants onto their texture (1.15.193, 1.15.198) and the `--no-plant-snap` option.
 - Manual § 7.72 (FR and EN): the **Go closer** button on each row of the "Deleted (n)" list (1.15.196).

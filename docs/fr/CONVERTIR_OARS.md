@@ -55,6 +55,7 @@ Le nom de la région vient du nom du fichier, réduit aux lettres, chiffres, `_`
 | `--vendor`                    | dossier local de three.js, pour travailler hors ligne                                   |
 | `--tools`                     | dossier des trois outils (défaut : à côté du script, puis `dist`)                       |
 | `--oar2glb-arg`, `--tiles-arg`, `--html-arg` | argument supplémentaire transmis à `oar2glb.py`, à `glb2tiles.py` (1.15.197 ; par exemple `--tiles-arg=--exclude --tiles-arg="Freebies 20"` écarte les boîtes de livraison) ou à `glb2html.py` (répétable) |
+| `--no-export`, `--allow-export` | 1.15.200 : **`--no-export` est le défaut d'une région neuve** : `noExport: true` dans `NOM.config.json`, le bouton **Exporter** d'un objet est caché aux visiteurs (le créateur le garde ; ce n'est pas une protection, les fichiers `.glb` restent publics, `MANUEL.md` § 7.73). `--allow-export` laisse le bouton. Avec `--html-arg=--update` la configuration existante est gardée telle quelle, sauf si l'une des deux options est donnée |
 | `--lang`                      | langue des messages : `fr`, `en` ou `auto`                                              |
 
 Toutes les options, avec leurs valeurs par défaut : `docs/REFERENCE_OPTIONS.md`.

@@ -132,7 +132,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `oarLight`     | number   | `1`        | 1.15.104: starting strength of the OAR's lights (`NOM.lights.json`, § 11.13), from 0 to 3: `1` = the OAR's intensity; the "OpenSim lights" slider in Settings starts at this value × 100 %; the visitor's choice still comes first (`MANUAL.md` § 5.26) | `--oar-light`                       |
 | `night`        | yes / no | `false`    | 1.15.87: the region opens at night (base lighting at 15 %, night-blue sky); the visitor can untick the Night box in Settings (`MANUAL.md` § 5.27) | `--night`, `--no-night`             |
 | `Creator`      | yes / no | `false`    | 1.15.131: `true` unlocks the creator's tools (Import GLB, Export tile, Export region) without a remembered room key; a red dot blinks at the top left: **remove in production** (`MANUAL.md` § 7.72) | by hand                             |
-| `noExport`     | yes / no | `false`    | 1.15.119: `true` removes the **Export** button (object alone) from the click bubble for visitors; the creator keeps it (`MANUAL.md` § 7.73) | by hand                             |
+| `noExport`     | yes / no | `false`    | 1.15.119: `true` removes the **Export** button (object alone) from the click bubble for visitors; the creator keeps it (`MANUAL.md` § 7.73); written by `--no-export` of `glb2html.py` (1.15.200; `--allow-export` removes the key) and by default by `oars2site.py` for a new region | `--no-export`, by hand, `tools/config_regions.py` |
 
 **World map**
 

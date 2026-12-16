@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.200 - --no-export / --allow-export : bouton Exporter caché aux visiteurs
+- `glb2html.py` : `--no-export` écrit `noExport: true` dans la configuration (clé présente seulement dans ce cas) ; `--allow-export` la retire ; sans option, rien ne change (la dernière des deux options l'emporte). Avec `--update`, la configuration existante est gardée telle quelle, sauf si l'une des deux options est donnée. `noExport` ne fait que cacher aux visiteurs le bouton **Exporter** d'un objet (le créateur le garde) : **ce n'est pas une protection**, les `.glb` des tuiles restent publics.
+- `oars2site.py` : `--no-export` est le **défaut d'une région neuve** (transmis à `glb2html.py`) ; `--allow-export` l'inverse ; avec `--html-arg=--update` (ou `--html-arg=--no-export` / `--allow-export`) le défaut n'est pas ajouté, la configuration existante est gardée. Les régions déjà converties gardent leur configuration : `tools/config_regions.py` règle `noExport` de plusieurs régions à la fois.
+- Textes d'aide FR et EN ; `docs/REFERENCE_OPTIONS.md` régénéré ; `CONVERTIR_OARS.md`, `REFERENCE_JSON.md` et `MANUEL.md` § 7.73 (FR et EN).
+- Nouveau test `tests/sans_export.py` (clé écrite ou absente, `--update`, bulle d'un visiteur et du créateur dans Chromium) ; `tests/oars2site.py` : défaut d'une région neuve, `--allow-export`, `--update` avec et sans option.
+
 ### 16/12/2026 : 1.15.199 - documents : plantes des sculpts, S'approcher des effacés, entrée 1.15.198 corrigée
 - Manuel § 3.4 (FR et EN) : recalage des plantes de sculpts sur leur texture (1.15.193, 1.15.198) et option `--no-plant-snap`.
 - Manuel § 7.72 (FR et EN) : bouton **S'approcher** de chaque ligne de la liste « Effacés (n) » (1.15.196).
