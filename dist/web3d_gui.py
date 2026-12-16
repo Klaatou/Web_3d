@@ -110,8 +110,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.15.102 (10/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/web3d_gui.py
-MARK = "6622a13a"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.15.214 (16/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/web3d_gui.py
+MARK = "6face20a"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 OUTILS = (("glb2html", "glb2html.py"), ("glb2tiles", "glb2tiles.py"), ("oar2glb", "oar2glb.py"), ("extraire_batiments", "extraire_batiments.py"),
           ("iar2oar", "iar2oar.py"), ("diag_carte", "diag_carte.py"), ("glb-stats", "glb-stats.py"))      # (nom, fichier) ; un outil de plus : une ligne ici
@@ -270,7 +270,7 @@ def aide_lisible(parser, a):
 
 def champs_depuis(parser):
     """un champ (dictionnaire) par argument du parser, dans l'ordre de l'outil, sauf l'aide, la version et --lang"""
-    res, vus = [], set()
+    res, vus, dests = [], set(), set()
     for a in parser._actions:
         if isinstance(a, (argparse._HelpAction, argparse._VersionAction)) or a.dest in ("help", "lang") or id(a) in vus:
             continue
@@ -281,7 +281,7 @@ def champs_depuis(parser):
             genre = "multiple"
         elif isinstance(a, argparse.BooleanOptionalAction):
             genre = "tri"
-        elif isinstance(a, (argparse._StoreTrueAction, argparse._StoreFalseAction)):
+        elif isinstance(a, argparse._StoreConstAction):   # 1.15.213 : store_true et store_false en sont des sous-classes ; --no-export / --allow-export de glb2html (store_const) etaient lus comme des champs texte
             genre = "flag"
         elif a.choices:
             genre = "choix"
@@ -293,7 +293,11 @@ def champs_depuis(parser):
             genre = "texte"
         if genre in ("texte", "chemin", "nombre", "choix") and opts and a.nargs == "?":
             genre = "facultatif" if genre != "choix" else genre
-        res.append({"dest": a.dest, "options": opts, "genre": genre, "metavar": mv, "aide": aide_lisible(parser, a),
+        d = a.dest
+        while d in dests:   # 1.15.213 : deux options peuvent poser la meme variable (--no-export / --allow-export) : chaque champ garde sa propre cle
+            d += "#"
+        dests.add(d)
+        res.append({"dest": d, "options": opts, "genre": genre, "metavar": mv, "aide": aide_lisible(parser, a),
                     "defaut": texte_defaut(a), "choix": [str(c) for c in a.choices] if a.choices else [], "positionnel": not opts,
                     "obligatoire": bool(getattr(a, "required", False)) or (not opts and a.nargs is None),
                     "nombre": "int" if a.type is int else "float" if a.type is float else "", "ptype": a.type is Path})

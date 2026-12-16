@@ -6,6 +6,17 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 16/12/2026 : 1.15.214 - correctif : lanceur graphique, une ligne par option même quand deux options posent la même variable
+- Symptôme : après la 1.15.213, `tests/gui.py` montrait 3 échecs (86 lignes pour 87 options, filtre vide, retour à `glb2html`). `--no-export` et `--allow-export` posent la même variable : la fenêtre n'en affichait qu'une.
+- `tools/web3d_gui.py` : chaque option garde sa propre clé, même si une autre pose la même variable.
+- Test : `tests/gui.py` (partie fenêtre) repasse à 0 échec.
+
+### 16/12/2026 : 1.15.213 - correctif : le lanceur graphique traite `--no-export` et `--allow-export` comme des cases à cocher
+- Symptôme : dans `web3d_gui`, pour `glb2html`, les options `--no-export` et `--allow-export` (1.15.200) étaient lues comme des champs texte qui attendent une valeur : la ligne de commande construite était refusée par l'outil. `tests/gui.py` échouait depuis la 1.15.200 (« les 87 options, une par une »).
+- Cause : ces deux options sont déclarées en `store_const` (elles posent la même variable à vrai ou à faux), alors que le lanceur ne reconnaissait comme cases à cocher que `store_true` et `store_false`.
+- `tools/web3d_gui.py` : toute option sans valeur de type `store_const` (dont `store_true` et `store_false` sont des cas particuliers) devient une case à cocher.
+- Test : `tests/gui.py` (déjà écrit : il repasse à 0 échec).
+
 ### 16/12/2026 : 1.15.212 - `renommer_region.py` en français et en anglais
 - La fenêtre, les aperçus, les refus, le compte rendu, les messages de la ligne de commande et l'aide de `tools\renommer_region.py` passent par le système de langues des outils (clés `py.renommer.*`, fr et en) : `--lang fr` ou `--lang en`, sinon `WEB3D_LANG`, sinon la langue du système.
 - `python build.py` écrit aussi `dist\renommer_region.py`, copie autonome (textes intégrés, comme `glb-stats.py`).

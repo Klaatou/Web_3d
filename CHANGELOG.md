@@ -6,6 +6,17 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 16/12/2026: 1.15.214 - fix: graphical launcher, one row per option even when two options set the same variable
+- Symptom: after 1.15.213, `tests/gui.py` showed 3 failures (86 rows for 87 options, empty filter, return to `glb2html`). `--no-export` and `--allow-export` set the same variable: the window showed only one of them.
+- `tools/web3d_gui.py`: each option keeps its own key, even when another option sets the same variable.
+- Test: `tests/gui.py` (window part) is back to 0 failures.
+
+### 16/12/2026: 1.15.213 - fix: the graphical launcher treats `--no-export` and `--allow-export` as tick boxes
+- Symptom: in `web3d_gui`, for `glb2html`, the options `--no-export` and `--allow-export` (1.15.200) were read as text fields expecting a value: the command line built was refused by the tool. `tests/gui.py` had been failing since 1.15.200 ("the 87 options, one by one").
+- Cause: these two options are declared as `store_const` (they set the same variable to true or false), whereas the launcher only recognised `store_true` and `store_false` as tick boxes.
+- `tools/web3d_gui.py`: any option without a value of type `store_const` (of which `store_true` and `store_false` are special cases) becomes a tick box.
+- Test: `tests/gui.py` (already written: it is back to 0 failures).
+
 ### 16/12/2026: 1.15.212 - `renommer_region.py` in French and in English
 - The window, the previews, the refusals, the report, the command-line messages and the help of `tools\renommer_region.py` go through the language system of the tools (keys `py.renommer.*`, fr and en): `--lang fr` or `--lang en`, otherwise `WEB3D_LANG`, otherwise the system language.
 - `python build.py` also writes `dist\renommer_region.py`, a standalone copy (texts built in, like `glb-stats.py`).
