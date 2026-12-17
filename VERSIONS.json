@@ -36,8 +36,8 @@
   "version": "1.15.228 (17/12/2026)"
  },
  "oars2site.py": {
-  "hash": "7b3dfa5bbc9256b5620e9ea34c06181158c0cd851efdef12bb12362028a7dc50",
-  "version": "1.15.200 (16/12/2026)"
+  "hash": "083fec01f1693b17a207aa24d880cb1254176aee71151035302072c77abfa292",
+  "version": "1.15.230 (17/12/2026)"
  },
  "presence_server.py": {
   "hash": "068c6e7c7b46d30b6cd6e176fb6847160c6adf33df1a4cb013ec37ccbc771c1b",

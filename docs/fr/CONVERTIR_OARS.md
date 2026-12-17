@@ -37,6 +37,8 @@ Dans le dossier du site :
 
 Le nom de la région vient du nom du fichier, réduit aux lettres, chiffres, `_` et `-` : `Plage Sud.oar` donne `Plage_Sud`. Deux OAR qui donnent le même nom arrêtent l'outil avant tout travail.
 
+Le nom montré dans la carte des mondes et dans l'onglet (1.15.230) est celui de l'OAR, sans son extension et avec les `_` lus comme des espaces : `Anawigi's Garden.oar` donne le dossier `Anawigi_s_Garden` et le nom « Anawigi's Garden », `Green_Valley.oar` le nom « Green Valley ». Il est écrit comme titre (`title`) dans la config d'une région neuve ; une mise à jour (`--html-arg=--update`) garde le titre de la config. Pour un `regions.json` fait avant la 1.15.230 : `python .\noms_regions.py "DOSSIER Sites" "DOSSIER OARs"` (avec `--dry-run` : montre sans écrire) remet le nom de l'OAR dans chaque fiche qui porte encore le nom du dossier ; un nom choisi à la main reste tel quel, une copie `regions.json.bak-AAAAMMJJ-HHMMSS` est gardée.
+
 ## 4. Les options principales
 
 | Option                        | Effet                                                                                   |

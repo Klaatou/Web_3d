@@ -326,5 +326,44 @@ faire_oar(oars / "Alpha.oar")
 r = lancer("--only", "^Alpha$", "--force", "--lang", "en")
 rapport(r.returncode == 0 and (site / "Alpha" / "Alpha.config.json").exists() and not lj.exists(), "1.15.81 : reconversion sans lumiere : Alpha.lights.json retire du site", (r.returncode, r.stdout[-300:]))
 
+# ---------- 1.15.230 : vrai nom de l'OAR dans la carte (titre de la config) ; une mise a jour ne le donne pas ; noms_regions.py corrige un regions.json deja fait ----------
+sn = tmp / "site_noms"
+r = lancer("--only", "^Beta Beach$", "--lang", "en", cible=sn)
+lire_j = lambda p: json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+cb = lire_j(sn / "Beta_Beach" / "Beta_Beach.config.json")
+carte = {x.get("url"): x.get("name") for x in lire_j(sn / "regions.json").get("regions", [])}
+rapport(r.returncode == 0 and cb.get("title") == "Beta Beach" and carte.get("index.html?region=Beta_Beach/Beta_Beach") == "Beta Beach",
+        "1.15.230 : Beta Beach.oar : dossier Beta_Beach, titre et nom dans la carte « Beta Beach »", (r.returncode, cb.get("title"), carte))
+cfa = lire_j(site / "Alpha" / "Alpha.config.json")
+rapport("title" not in cfa, "1.15.230 : Alpha.oar : nom identique au dossier, pas de titre ajoute", cfa.get("title"))
+cb["title"] = "Titre choisi"; (sn / "Beta_Beach" / "Beta_Beach.config.json").write_text(json.dumps(cb), encoding="utf-8")
+r = lancer("--only", "^Beta Beach$", "--force", "--lang", "en", "--html-arg=--update", cible=sn)
+lb = (tmp / "site_noms_work" / "logs" / "Beta_Beach.log").read_text(encoding="utf-8") if (tmp / "site_noms_work" / "logs" / "Beta_Beach.log").exists() else ""
+appels = [l for l in lb.splitlines() if l.startswith("$ ") and "glb2html.py" in l and "--shared-shell" in l]
+rapport(r.returncode == 0 and appels and "--title" not in appels[-1] and lire_j(sn / "Beta_Beach" / "Beta_Beach.config.json").get("title") == "Titre choisi",
+        "1.15.230 : mise a jour (--html-arg=--update) : pas de --title, le titre de la config est garde", (r.returncode, appels[-1:] if appels else lb[-300:]))
+NR = ROOT / "noms_regions.py"
+rs = tmp / "noms_site"; rs.mkdir()
+for n in ("Anawigi's Garden", "Green_Valley", "Manuel Nom"):
+    faire_oar(rs / (n + ".oar"))
+avant = {"showUrl": False, "regions": [{"id": "a", "name": "Anawigi_s_Garden", "url": "index.html?region=Anawigi_s_Garden/Anawigi_s_Garden"},
+                                        {"id": "g", "name": "Green_Valley", "url": "index.html?region=Green_Valley/Green_Valley"},
+                                        {"id": "m", "name": "Mon nom", "url": "index.html?region=Manuel_Nom/Manuel_Nom"},
+                                        {"id": "s", "name": "Sans_Oar", "url": "index.html?region=Sans_Oar/Sans_Oar"},
+                                        {"id": "x", "name": "Externe", "url": "https://exemple.invalid/index.html?region=Green_Valley/Green_Valley"}]}
+brut = json.dumps(avant, ensure_ascii=False, indent=1).replace("\n", "\r\n").encode("utf-8")
+(rs / "regions.json").write_bytes(brut)
+r = executer([sys.executable, str(NR), str(rs), str(rs), "--dry-run"])
+rapport(r.returncode == 0 and "Anawigi's Garden" in r.stdout and (rs / "regions.json").read_bytes() == brut and not list(rs.glob("regions.json.bak-*")),
+        "noms_regions --dry-run : montre les noms, n'ecrit rien", r.stdout + r.stderr)
+r = executer([sys.executable, str(NR), str(rs), str(rs)])
+apres = (rs / "regions.json").read_bytes()
+nm = {x["id"]: x["name"] for x in json.loads(apres.decode("utf-8"))["regions"]}
+rapport(r.returncode == 0 and nm == {"a": "Anawigi's Garden", "g": "Green Valley", "m": "Mon nom", "s": "Sans_Oar", "x": "Externe"} and b"\r\n" in apres and apres.count(b"\n") == apres.count(b"\r\n")
+        and len(list(rs.glob("regions.json.bak-*"))) == 1 and "Sans_Oar" in r.stdout,
+        "noms_regions : noms d'OAR remis (apostrophe, _ en espaces) ; nom choisi, fiche sans OAR et fiche externe intacts ; fins de ligne CRLF gardees ; une copie", (nm, r.stdout + r.stderr))
+r = executer([sys.executable, str(NR), str(rs), str(rs)])
+rapport(r.returncode == 0 and "Rien a ecrire" in r.stdout and len(list(rs.glob("regions.json.bak-*"))) == 1, "noms_regions une seconde fois : rien a ecrire", r.stdout)
+
 print("\nRÉSULTAT : " + ("tout est passé" if not bad else f"ÉCHEC ({bad})"))
 sys.exit(1 if bad else 0)

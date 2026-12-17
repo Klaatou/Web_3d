@@ -53,6 +53,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def handle(self):   # la page abandonne un son en cours de chargement (piste suivante) : sans importance, pas de trace
+        try:
+            super().handle()
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            pass
+
 
 def norm(v):
     if isinstance(v, float) and v == int(v):

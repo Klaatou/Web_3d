@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 17/12/2026: 1.15.230 - real region names in the world map (spaces, apostrophes)
+- `oars2site` (`nom_affiche`): the OAR's name (without extension, `_` read as spaces, 60 characters at most) is given to `glb2html` with `--title` for a new region; `--scan-sites` takes it into `regions.json` (`Anawigi's Garden` instead of `Anawigi_s_Garden`). The folder and the address keep `nom_region`. No `--title` with `--html-arg=--update` (the config's title is kept), nor when `--html-arg` gives one, nor when the name is the folder's.
+- New tool `noms_regions.py` (repository root): fixes a `regions.json` already made (entries that still carry the folder name; a chosen name, an external entry or one without an OAR stay intact; `--dry-run`; dated copy; line endings kept). Document: `CONVERT_OARS` § 3 (FR and EN).
+- Tests: `tests/oars2site.py` (title, update, `noms_regions.py`); `tests/zone_audio_hasard.py`: the test server no longer prints a trace for sounds dropped by the page (`ConnectionAbortedError` under Windows, no effect on the result).
+
 ### 17/12/2026: 1.15.229 - music zones in random order, with silences, by day or by night (ambient sounds)
 - Three optional keys of a `music` zone: `shuffle` (track drawn at random, never the same twice in a row, first track too), `gap` (silence of 0 to `gap` seconds drawn at random between two tracks, 0 to 3600) and `when` (`"day"` or `"night"`: the zone plays by day only or at night only, from the visitor's Night box or the imposed night). Made to replace the scripted sound boxes of OARs (Green Valley: birds by day, owl, wolf, crickets at night). No effect on a shared list (`sync`, `live`).
 - `src/core.js`: `ZONE_KEYS`, `zoneIn`, `zoneOut`, `cleanZone` (mirror in `src/gen_tpl.py`: `ZONE_KEYS`, `zone_in`, `zone_out`, `clean_zones`); `zoneTick` skips an audio zone whose `when` does not match `nightOn()` (two zones at the same place: only one plays). `src/template.html`, `MUSIC` player: random draw (`rndIdx`), silence (`gapT`, line "silence before the next sound", key `page.music.gap`), a single track no longer loops when `gap` is set. `src/viewer_tpl.html`: "Random order", "Silence between two tracks" and "Plays" fields. Documents: `REFERENCE_JSON` and manual § 5.20 (FR and EN).

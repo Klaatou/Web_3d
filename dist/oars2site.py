@@ -112,8 +112,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.15.200 (16/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oars2site.py
-MARK = "3b4379ea"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.15.230 (17/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oars2site.py
+MARK = "64748b26"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -144,6 +144,12 @@ def nom_region(oar):
     """nom de fichier -> nom de région : lettres, chiffres, _ et - seulement (c'est un nom de dossier et une partie de l'adresse web)"""
     n = re.sub(r"[^A-Za-z0-9_-]+", "_", oar.name.split(".")[0]).strip("_")
     return n or "region"
+
+
+def nom_affiche(oar):
+    """1.15.230 : nom montre dans la carte des mondes et l'onglet (titre de la config) : le nom de l'OAR sans son extension, les _ lus comme des espaces,
+    60 caractères au plus (Anawigi's Garden.oar -> Anawigi's Garden, Green_Valley.oar -> Green Valley) ; le dossier et l'adresse gardent nom_region"""
+    return " ".join(Path(oar.name).stem.replace("_", " ").split())[:60]
 
 
 def lister_oars(dossier, only):
@@ -254,6 +260,9 @@ def convertir(oar, a, outils, site, travail, journal):
     if a.vendor:
         cmd += ["--vendor", a.vendor]
     cmd += a.html_arg
+    titre = nom_affiche(oar)
+    if titre and titre != nom and not ({"--update", "--maj"} & set(a.html_arg)) and not any(x == "--title" or x.startswith("--title=") for x in a.html_arg):
+        cmd += ["--title", titre]         # 1.15.230 : vrai nom de l'OAR pour la carte et l'onglet ; une mise a jour (--html-arg=--update) garde le titre de la config
     if a.no_export is True:               # 1.15.200 : --no-export / --allow-export de oars2site (aussi pour une mise a jour)
         cmd.append("--no-export")
     elif a.no_export is False:

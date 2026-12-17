@@ -37,6 +37,8 @@ In the site folder:
 
 The region name comes from the file name, reduced to letters, digits, `_` and `-`: `Plage Sud.oar` gives `Plage_Sud`. Two OARs that give the same name stop the tool before any work.
 
+The name shown in the world map and in the tab (1.15.230) is the OAR's, without its extension and with the `_` read as spaces: `Anawigi's Garden.oar` gives the folder `Anawigi_s_Garden` and the name "Anawigi's Garden", `Green_Valley.oar` the name "Green Valley". It is written as the title (`title`) in the config of a new region; an update (`--html-arg=--update`) keeps the config's title. For a `regions.json` made before 1.15.230: `python .\noms_regions.py "DOSSIER Sites" "DOSSIER OARs"` (with `--dry-run`: shows without writing) puts back the OAR's name in every entry that still carries the folder name; a name chosen by hand stays as it is, a copy `regions.json.bak-AAAAMMJJ-HHMMSS` is kept.
+
 ## 4. The main options
 
 | Option | Effect |

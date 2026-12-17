@@ -62,6 +62,12 @@ def nom_region(oar):
     return n or "region"
 
 
+def nom_affiche(oar):
+    """1.15.230 : nom montre dans la carte des mondes et l'onglet (titre de la config) : le nom de l'OAR sans son extension, les _ lus comme des espaces,
+    60 caractères au plus (Anawigi's Garden.oar -> Anawigi's Garden, Green_Valley.oar -> Green Valley) ; le dossier et l'adresse gardent nom_region"""
+    return " ".join(Path(oar.name).stem.replace("_", " ").split())[:60]
+
+
 def lister_oars(dossier, only):
     rx = re.compile(only, re.IGNORECASE) if only else None
     out = []
@@ -170,6 +176,9 @@ def convertir(oar, a, outils, site, travail, journal):
     if a.vendor:
         cmd += ["--vendor", a.vendor]
     cmd += a.html_arg
+    titre = nom_affiche(oar)
+    if titre and titre != nom and not ({"--update", "--maj"} & set(a.html_arg)) and not any(x == "--title" or x.startswith("--title=") for x in a.html_arg):
+        cmd += ["--title", titre]         # 1.15.230 : vrai nom de l'OAR pour la carte et l'onglet ; une mise a jour (--html-arg=--update) garde le titre de la config
     if a.no_export is True:               # 1.15.200 : --no-export / --allow-export de oars2site (aussi pour une mise a jour)
         cmd.append("--no-export")
     elif a.no_export is False:
