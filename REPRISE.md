@@ -19,7 +19,8 @@
 1. **Lots de sons 1 puis 2** ci-dessus, chacun livré après accord de Klaatou, avec tests intégrés au patch.
 2. Noms de régions avec espaces : remis à plus tard (voir plus haut).
 3. **Documents en retard** : CHANGELOG et historiques à jour jusqu'à 1.15.228 (CHANGELOG seulement) ; `--anim-play` et la vignette unique d'animation de texture à décrire dans `CONVERTIR_OARS` FR et EN (non fait) ; `dist\index.html` a changé depuis la 1.15.223 : **à recopier dans la démo si Klaatou le demande**.
-4. Reste ouvert de la liste du 16/12/2026 : essai sous Windows des trois `.ps1` de renommage des paquets ; menu du clic sur un GLB posé par une zone `model` (chantier à chiffrer sur demande) ; gel serveur des déplacements (idée gardée, pas demandée).
+4. **Lumières des flammes (question de Klaatou, 17/12/2026, 10:16 : « ces feux devraient être des lumières »)** : l'OAR définit 32 lumières dont les 5 « Fire Prim w LITE Smoke » ; `Green_Valley.lights.json` est réécrit à chaque conversion ; **Klaatou n'a pas confirmé qu'elles s'affichent** (fichier du site et bouton « Lumières » de la page) : à lui redemander, puis regarder si besoin.
+5. Reste ouvert de la liste du 16/12/2026 : essai sous Windows des trois `.ps1` de renommage des paquets ; menu du clic sur un GLB posé par une zone `model` (chantier à chiffrer sur demande) ; gel serveur des déplacements (idée gardée, pas demandée).
 
 **Versions par fichier de `dist\` (VERSIONS.json de `main` au commit `b9aec06`, d'après le build de Klaatou)** : `oar2glb.py` **1.15.228** ; `glb-viewer.html`, `glb2html.py`, `index.html` **1.15.225** ; `web3d_gui.py` **1.15.217** ; `carte.html` **1.15.211** ; `oars2site.py` **1.15.200** ; `iar2oar.py` 1.15.94 ; `glb2tiles.py` 1.15.78 ; `presence_server.py` 1.15.70 ; `diag_carte.py` et `extraire_batiments.py` 1.14.3. (Les autres outils de `dist\` ne sont pas dans `VERSIONS.json` : relire le build de Klaatou.)
 
@@ -29,6 +30,7 @@
 - **Ne rien ranger de neuf dans `material.userData`** : les tuiles copient les matériaux par JSON (structure circulaire). Utiliser une `WeakMap`.
 - **Un diagnostic en lecture seule livré à Klaatou (`diag_uv_anim.py`) vaut mieux qu'une hypothèse** : il a trouvé la cause (UV hors de 0..1) en un passage. Fichiers d'outils et de patch : **ASCII seulement** (`\uXXXX`), sinon l'écriture peut être tronquée.
 - **Donner la commande de conversion qui garde `config.json`** (`--html-arg=--update`) ; ne jamais en proposer une qui l'écrase.
+- **Un patch installe ses tests dans `tests\`** (Klaatou s'est fâché quand ils atterrissaient à la racine) ; le `config.json` de Klaatou ne se touche jamais, et il n'a pas aimé qu'une commande ou un patch fasse perdre du temps : essai à blanc, application, deuxième passage refusé, avant livraison.
 - **Ne jamais deviner un nom de dossier** : « Green Valley.oar » donne le dossier `Green_Valley` et le journal `Sites_work\logs\Green_Valley.log`.
 
 ### (ancien) État au 16/12/2026 (soir, lots 1.15.199 à 1.15.220)
