@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 17/12/2026: 1.15.233 - light rendering: answer and settings for the whole site
+- Page (`src/template.html`, `LIGHT`): the answer to the light rendering suggestion and its settings are remembered for the whole site (key `glb2html_light`); before, per region, and the suggestion came back for every region on a computer without a graphics card. The tile radius and the merging are only remembered when they differ from the default of the region where they are set. The old per-region settings are ignored (the suggestion comes back one last time).
+- Test: `tests/v42.py`.
+
 ### 17/12/2026: 1.15.232 - radio / music / video choice per region, metallic reflections for the whole site, sound folders without duplicates
 - Page (`src/template.html`): the "Zone radio", "Zone music" and "Zone videos" boxes are remembered per region (key `glb2html_src_ROOM`); before, they were for the whole site, and a radio ticked in one region muted the music of all the others. The old choices (key `glb2html_visitor`) are ignored: every region starts again with the three boxes ticked.
 - Metallic reflections: the answer to the suggestion and the chosen value (slider, "Yes") apply to the whole site (`glb2html_metal_asked`, `glb2html_metal`); the question no longer comes back for every region. "Original values" clears both.

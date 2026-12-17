@@ -97,7 +97,7 @@ async def main():
         s1 = await o.ev(ST)
         rapport(s1["pr"] == 0.5 and s1["fps"] == 15 and s1["ov"] is True, "Oui : valeurs préconisées appliquées aussitôt", s1)
         rapport(await o.ev("!document.getElementById('lightAsk')"), "la proposition disparaît")
-        ls = json.loads(await o.ev("localStorage.getItem('glb2html_light_t42')"))
+        ls = json.loads(await o.ev("localStorage.getItem('glb2html_light')"))   # 1.15.233 : pour tout le site
         rapport(ls["asked"] and ls["on"] and ls["aa"] is False, "choix retenu par le navigateur", ls)
 
         print("--- 2. rechargement : pas de nouvelle proposition, anticrénelage coupé")
@@ -165,7 +165,7 @@ async def main():
         await o.ev("(() => { const b = [...document.querySelectorAll('#optsPanel button')].find(b => b.textContent === 'Valeurs d\\'origine'); b.click(); })()")
         s6 = await o.ev(ST)
         rapport(s6["pr"] == 1 and s6["fps"] == 0 and not await o.ev("document.getElementById('lightOn').checked"), "« Valeurs d'origine » : rendu normal (page sans --light)", s6)
-        rapport(json.loads(await o.ev("localStorage.getItem('glb2html_light_t42')")) == {"asked": True}, "réglages fins effacés, réponse gardée")
+        rapport(json.loads(await o.ev("localStorage.getItem('glb2html_light')")) == {"asked": True}, "réglages fins effacés, réponse gardée")
 
         print("--- 7. page --light")
         o2 = await Onglet(br).ouvrir(BASE + "?region=Leg", ctx=ctx)
@@ -177,6 +177,10 @@ async def main():
         print("--- 8. région en tuiles : vue d'ensemble seule en vue globale")
         o3 = await Onglet(br).ouvrir(BASE + "?region=Damier", ctx=ctx)
         await o3.attendre("window.__viewer.tilesState().loaded > 0", 30)
+        await o3.ev("document.getElementById('fxHint') && !document.getElementById('fxHint').hidden && document.getElementById('fxHint').click()")
+        await o3.pg.wait_for_timeout(800)
+        rapport(await o3.ev("!document.getElementById('lightAsk')"), "1.15.233 : autre region du site : reponse deja donnee (Sol), pas de nouvelle proposition")
+        await o3.ev("localStorage.removeItem('glb2html_light')"); await o3.pg.reload(); await o3.attendre("window.__viewer && window.__viewer.tilesState().loaded > 0", 30)
         await o3.ev("document.getElementById('fxHint') && !document.getElementById('fxHint').hidden && document.getElementById('fxHint').click()")
         await o3.ev("document.getElementById('lightAskYes') && document.getElementById('lightAskYes').click()")
         await o3.attendre("window.__viewer.tilesState().loaded === 0", 10)

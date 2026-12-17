@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 17/12/2026 : 1.15.233 - rendu léger : réponse et réglages pour tout le site
+- Page (`src/template.html`, `LIGHT`) : la réponse à la proposition du rendu léger et ses réglages sont retenus pour tout le site (clé `glb2html_light`) ; avant, par région, et la proposition revenait à chaque région sur un ordinateur sans carte graphique. Le rayon des tuiles et la fusion ne sont retenus que s'ils diffèrent du défaut de la région où ils sont réglés. Les anciens réglages par région sont ignorés (la proposition revient une dernière fois).
+- Test : `tests/v42.py`.
+
 ### 17/12/2026 : 1.15.232 - choix radio / musique / vidéo par région, reflets métalliques pour tout le site, dossiers de sons sans doublons
 - Page (`src/template.html`) : les cases « Radio des zones », « Musique des zones » et « Vidéos des zones » sont retenues par région (clé `glb2html_src_SALON`) ; avant, elles l'étaient pour tout le site, et une radio cochée dans une région coupait la musique de toutes les autres. Les anciens choix (clé `glb2html_visitor`) sont ignorés : chaque région repart avec les trois cases cochées.
 - Reflets métalliques : la réponse à la proposition et la valeur choisie (curseur, « Oui ») valent pour tout le site (`glb2html_metal_asked`, `glb2html_metal`) ; la question ne revient plus à chaque région. « Valeurs d'origine » efface les deux.

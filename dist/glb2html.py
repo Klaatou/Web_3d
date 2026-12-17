@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.232 (17/12/2026)"
-SHELL_VERSION = "1.15.232 (17/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.233 (17/12/2026)"
+SHELL_VERSION = "1.15.233 (17/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.229 (17/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -8253,7 +8253,7 @@ if (KEYH && !uidStored) { try { localStorage.setItem('glb2html_uid', KEYH); uidS
 // v42 : rendu léger. Réglages fins du visiteur, retenus par ce navigateur ; « normal » = valeurs de la page, « préconisé » = mode léger ;
 // --light : la page s'ouvre en mode léger tant que le visiteur n'a rien choisi. L'anticrénelage est fixé à la création du contexte WebGL.
 const LIGHT = (() => {
-  const key = 'glb2html_light_' + (C.room || 'x'), radius = Number(C.tileRadius) > 0 ? Number(C.tileRadius) : 150;
+  const key = 'glb2html_light', radius = Number(C.tileRadius) > 0 ? Number(C.tileRadius) : 150;
   const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true, merge: !!C.mergeStatic, spots: true };
   const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false, merge: true, spots: false };   // 1.15.9 : spots : projecteurs (zones light) ; eteints par defaut en rendu leger, mais le visiteur peut les rallumer (cartouche Qualite)
   const base = () => Object.assign({}, C.light ? preset : normal), st = base();
@@ -8274,7 +8274,9 @@ const LIGHT = (() => {
   } catch (e) {}
   const store = v => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} };
   return { key, normal, preset, base, st, store, get asked() { return asked; }, set asked(v) { asked = !!v; },
-    save() { asked = true; store(Object.assign({ asked: true }, st)); },
+    // 1.15.233 : reponse et reglages du rendu leger retenus pour tout le site (avant : par region, la proposition revenait a chaque region) ;
+    // rayon des tuiles et fusion ne sont retenus que s'ils different du defaut de cette region (ils viennent de son config.json)
+    save() { asked = true; const o = Object.assign({ asked: true }, st), b = base(); for (const k of ['radius', 'merge']) if (o[k] === b[k]) delete o[k]; store(o); },
     cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: st.spots }; } };   // 1.15.8 : spots : projecteurs (zones light) ; 1.15.9 : reglage propre (case du cartouche Qualite), eteint par defaut en rendu leger
 })();
 Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
