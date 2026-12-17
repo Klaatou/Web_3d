@@ -2526,6 +2526,7 @@
  "py.glb2html.oar_light_help": "Stärke der aus dem OAR übernommenen Lichter (NOM.lights.json), von 0 bis 3 (Standard 1 = wie im OAR); Startwert des Schiebereglers OpenSim-Lichter in den Einstellungen, den der Besucher ändern kann",
  "py.oar2glb.sculpt_v_0_mesh_es": "[Sculpts] {0} Sculpt-Mesh(es): v-Koordinate im Bezugssystem ihrer Textur gespiegelt (convoar schreibt sie verkehrt herum; Bäume, Palmwedel und Gras stehen jetzt richtig)",
  "py.oar2glb.sculpt_v_ignore_0_1": "[Sculpts] Mesh {0} unverändert gelassen: {1}",
+ "py.oar2glb.sculpt_rangees_0": "[Sculpts] {0} Sculpt-Mesh(es): Zeilen wie im Viewer aus ihrer Karte gelesen (Textur genau an ihrem Platz)",
  "py.oar2glb.sculpt_v_partage_0": "[Sculpts] Mesh {0} mit einem Nicht-Sculpt-Prim geteilt: unverändert gelassen",
  "py.oar2glb.sculpt_v_mixte_0": "[Sculpts] Mesh {0} unverändert gelassen: Texturtransformation nicht lesbar oder zwischen den Prims, die es teilen, verschieden",
  "viewer.kind.light": "Scheinwerfer",

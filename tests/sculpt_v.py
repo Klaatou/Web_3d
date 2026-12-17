@@ -222,7 +222,8 @@ rapport(n6 == 1 and all(abs(x[2][0] - (1.0 - y[2][0])) < 1e-6 and abs(x[2][1] - 
         "texture tournee de 90 degres : u retourne, v inchange", [(x[2], y[2]) for x, y in zip(ap6, avant[0])][:2])
 g7 = gltf()
 n7 = lancer(g7, scan_de(partie("arbre", 5, 4, 3, True, (1, 1, 0, 0.2, 0))))
-rapport(n7 == 1 and all(abs(x[2][1] - (1.4 - y[2][1])) < 1e-4 for x, y in zip(sommets(g7, 0), avant[0])), "decalage V 0,2 : v -> 1,4 - v (retournement autour du centre de la texture)")
+rapport(n7 == 1 and all(abs(x[2][1] - (0.6 - y[2][1])) < 1e-4 for x, y in zip(sommets(g7, 0), avant[0])),
+        "decalage V 0,2 : v -> 0,6 - v (1.15.236 : convoar ecrit V = 1 - v apres la transformation, le decalage compte dans l'autre sens ; avant : 1,4 - v)")
 g8 = gltf()
 n8 = lancer(g8, scan_de(partie("melange_s", 80, 4, 3, True), partie("melange_o", 90, 4, 3, True, (1, 1, 0, 0, math.pi / 2))))
 rapport(n8 == 0 and sommets(g8, 2) == avant[2] and "transformation de texture" in sortie.getvalue(), "mesh partage par deux sculpts de transformations differentes : laisse tel quel, message",

@@ -2526,6 +2526,7 @@
  "py.glb2html.oar_light_help": "intensità delle luci riprese dall'OAR (NOM.lights.json), da 0 a 3 (predefinito 1 = come nell'OAR); valore iniziale del cursore Luci OpenSim nelle Impostazioni, che il visitatore può cambiare",
  "py.oar2glb.sculpt_v_0_mesh_es": "[sculpt] {0} mesh sculpt: coordinata v invertita nel riferimento della loro texture (convoar la scrive al contrario; alberi, palme ed erba ora dritti)",
  "py.oar2glb.sculpt_v_ignore_0_1": "[sculpt] mesh {0} lasciata invariata: {1}",
+ "py.oar2glb.sculpt_rangees_0": "[sculpt] {0} mesh scolpita/e: righe lette nella loro mappa come il viewer (texture esattamente al suo posto)",
  "py.oar2glb.sculpt_v_partage_0": "[sculpt] mesh {0} condivisa con un prim non sculpt: lasciata invariata",
  "py.oar2glb.sculpt_v_mixte_0": "[sculpt] mesh {0} lasciata invariata: trasformazione della texture illeggibile, o diversa tra i prim che la condividono",
  "viewer.kind.light": "Proiettore",

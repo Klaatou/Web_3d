@@ -1025,6 +1025,8 @@ def parse_object(xml_bytes):
             "gpos": _vec(el, "GroupPosition"), "off": _vec(el, "OffsetPosition"),
             "rot": _vec(el, "RotationOffset", "XYZW"), "scale": _vec(el, "Scale"),
             "mesh": mesh, "sculpt": sculpt, "uvt": (te_uv_face0(te) if te else UVT_NEUTRE) if sculpt else None, "invisible": part_invisible(tex_e), "tex": tex_summary(tex_e),
+            "smap": (_txt(sh, "SculptTexture/UUID") or _txt(sh, "SculptTexture/Guid") or _txt(sh, "SculptTexture")).lower() or None if sculpt else None,   # 1.15.236 : carte du sculpt (rangees, sculpt_rangees)
+            "sflags": int(float(_txt(sh, "SculptType") or 0)) & 0xC0 if sculpt else 0,   # 1.15.236 : invert (64) et mirror (128)
             "pbr": pbr_partie(sh) if sh is not None else None,
             "light": lumiere_partie(sh) if sh is not None else None,
             "glowfaces": te_faces_lumineuses(te) if te else None,   # 1.15.88 : faces fullbright ou glow (X.lights.json, cle faces)
@@ -1116,7 +1118,7 @@ def oar_scan_lire(oar, terrain_seul=False):
                       o[2] + q[3] * tq[2] + (q[0] * tq[1] - q[1] * tq[0])]
                 p["wpos"] = [gp[k] + rv[k] for k in range(3)]
             p["gpos"] = gp
-    return {"size": size, "groups": groups, "skins": skins, "terrain": terrain, "water": water, "pbr_mats": pbr_mats, "sons": sons, "scripts": scripts}
+    return {"size": size, "groups": groups, "skins": skins, "terrain": terrain, "water": water, "pbr_mats": pbr_mats, "sons": sons, "scripts": scripts, "oar": str(oar)}
 
 
 def oar_info(scan):
@@ -2165,6 +2167,87 @@ def plantes_recaler(uv, pos, g, base, pr, uvt, cache):
         return uv, 0
 
 
+# ---------- 1.15.236 : UV des sculpts comme la visionneuse ----------
+# convoar ecrit, pour un sommet de coordonnees de sculpt (u, v) : U = M (u - 0,5, v - 0,5) + (0,5 + decalageU), puis V = 1 - (meme chose en v) (glTF ; meme
+# constat que uv_te_inverse, 1.15.228) ; M = repetitions x rotation (TransformTexCoords). sculpt_brut retrouve (u, v), sculpt_uv refait l'UV.
+# La visionneuse lit la carte du sculpt de bas en haut (images de bas en haut) : sa rangee s prend la ligne H - 1 - y(s) de la carte, y(s) = min(s H / R, H - 1) ;
+# convoar la lit de haut en bas : sa rangee r prend la ligne min(r H / R, H - 1). Le retournement de v (1.15.15, 1.15.77) compensait le sens, a une rangee
+# pres : sur une carte 64 x 64 (R = 32) aux lignes doublees, la rangee r de convoar a la geometrie de la rangee s = 31 - r de la visionneuse, pas 32 - r
+# (couronne de palmier, texture repetee 8 fois : un quart d'image de decalage). sculpt_rangees donne, pour chaque r, la rangee s de la visionneuse
+# qui lit les memes pixels (la plus proche de l'ideal), ou l'ideal (H - 1 - ligne) R / H s'il n'y en a pas.
+SCULPT_R = 32       # rangees d'une carte de 64 x 64 chez convoar et dans la visionneuse (33 sommets)
+
+
+def sculpt_te(t):
+    ru, rv, ou, ov, rot = t
+    co, si = math.cos(rot), math.sin(rot)
+    m = [[co * ru, si * ru], [-si * rv, co * rv]]
+    det = m[0][0] * m[1][1] - m[0][1] * m[1][0]
+    if abs(det) < 1e-12:
+        raise ValueError("repeat 0")
+    return m, [[m[1][1] / det, -m[0][1] / det], [-m[1][0] / det, m[0][0] / det]], (0.5 + ou, 0.5 + ov)
+
+
+def sculpt_brut(te, U, V):
+    m, mi, c = te
+    x, y = U - c[0], (1.0 - V) - c[1]
+    return mi[0][0] * x + mi[0][1] * y + 0.5, mi[1][0] * x + mi[1][1] * y + 0.5
+
+
+def sculpt_uv(te, u, v):
+    m, mi, c = te
+    x, y = u - 0.5, v - 0.5
+    return m[0][0] * x + m[0][1] * y + c[0], 1.0 - (m[1][0] * x + m[1][1] * y + c[1])
+
+
+def sculpt_rangees(im, R=SCULPT_R):
+    # im : carte du sculpt (Pillow, RGB) de H lignes ; rend s(r) pour r = 0..R (rangee de la visionneuse, nombre, entier quand elle lit les memes pixels)
+    w, h = im.size
+    col = [min(int(t * w / R), w - 1) for t in range(R + 1)]
+    px = im.load()
+    ligne = {}
+
+    def lig(y):
+        if y not in ligne:
+            ligne[y] = tuple(px[x, y] for x in col)
+        return ligne[y]
+    vis = [h - 1 - min(int(s * h / R), h - 1) for s in range(R + 1)]     # ligne (de haut en bas) lue par la rangee s de la visionneuse
+    out = []
+    for r in range(R + 1):
+        yc = min(int(r * h / R), h - 1)
+        ideal = (h - 1 - yc) * R / float(h)
+        cand = [s for s in range(R + 1) if abs(s - ideal) <= 1.0 and lig(vis[s]) == lig(yc)]
+        out.append(min(cand, key=lambda s: (abs(s - ideal), s)) if cand else ideal)
+    return out
+
+
+def sculpt_cartes(scan, uuids):
+    # cartes des sculpts (uuid -> image RGB de 64 x 64, ou None : absente, illisible, autre taille, Pillow sans JPEG 2000) ; lues une fois dans l'OAR
+    cache = scan.setdefault("_cartes", {})
+    manque = {u for u in uuids if u and u not in cache}
+    if manque and scan.get("oar"):
+        for u in manque:
+            cache[u] = None
+        pil = pbr_pillow()
+        if pil is not None:
+            try:
+                with tarfile.open(scan["oar"], "r:*") as t:
+                    for mb in t:
+                        if mb.isfile() and mb.name.startswith("assets/") and mb.name[7:43].lower() in manque and mb.size <= 1048576:
+                            try:
+                                im = pil.open(io.BytesIO(t.extractfile(mb).read()))
+                                im.load()
+                                if im.size == (64, 64):
+                                    cache[mb.name[7:43].lower()] = im.convert("RGB")
+                            except Exception:
+                                pass
+            except (OSError, tarfile.TarError, zlib.error, EOFError):
+                pass
+    for u in manque:
+        cache.setdefault(u, None)
+    return {u: cache.get(u) for u in uuids}
+
+
 def flip_sculpt_v(g, base, scan, recaler=True):
     # convoar ecrit les UV des prims sculptees avec v a l'envers (arbres, palmes, herbes et fleurs a l'envers : constate sur plusieurs OAR ;
     # les prims ordinaires et les meshes sont corrects). Chaque mesh sculpte recoit ses propres sommets : le tampon de sommets de convoar
@@ -2179,7 +2262,7 @@ def flip_sculpt_v(g, base, scan, recaler=True):
     match = match_nodes(g, scan)
     sculpt, autre = set(), set()
     nodes = g.get("nodes", [])
-    uvt = {}
+    uvt, carte = {}, {}
     for grp in scan["groups"]:
         for p in grp["parts"]:
             if p["uuid"] in match:
@@ -2187,6 +2270,7 @@ def flip_sculpt_v(g, base, scan, recaler=True):
                 (sculpt if p.get("sculpt") else autre).add(ni)
                 if p.get("sculpt") and "mesh" in nodes[ni]:
                     uvt.setdefault(nodes[ni]["mesh"], set()).add(p.get("uvt", UVT_NEUTRE))
+                    carte.setdefault(nodes[ni]["mesh"], set()).add(None if p.get("sflags") else p.get("smap"))   # 1.15.236 : invert / mirror : pas de rangees
     meshes = {nodes[i]["mesh"] for i in sculpt if "mesh" in nodes[i]}
     for i in autre:
         if "mesh" in nodes[i] and nodes[i]["mesh"] in meshes:
@@ -2200,6 +2284,8 @@ def flip_sculpt_v(g, base, scan, recaler=True):
         return 0
     tampons, extra, n = _Tampons(g, base), ExtraBuffer(g), 0
     images, recales, r0 = {}, 0, 0      # 1.15.193 : textures deja ouvertes ; meshes dont les plantes ont ete recalees ; 1.15.198 : r0 = meshes repeat 0 recales sans retournement
+    cartes = sculpt_cartes(scan, {next(iter(carte[mi])) for mi in meshes if len(carte.get(mi, ())) == 1} - {None})   # 1.15.236
+    rangees_n = 0
     try:
         for mi in sorted(meshes):
             nouveaux = []
@@ -2220,21 +2306,29 @@ def flip_sculpt_v(g, base, scan, recaler=True):
                     pos = tampons.lire(at["POSITION"], "<3f", used)
                     np_ = 0
                     try:
-                        a, c = sculpt_uv_matrice(next(iter(uvt[mi])))
+                        te_ = sculpt_te(next(iter(uvt[mi])))
                     except ValueError as e0:
                         if str(e0) != "repeat 0":
                             raise
-                        a = None      # 1.15.198 : repetition nulle : pas de retournement de v, mais les plantes peuvent etre recalees
+                        te_ = None      # 1.15.198 : repetition nulle : pas de retournement de v, mais les plantes peuvent etre recalees
                         rep0 = True
-                    if a is None:
+                    if te_ is None:
                         uv = [(u, v) for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
                     else:
-                        uv = [(a[0][0] * (u - c[0]) + a[0][1] * (v - c[1]) + c[0], a[1][0] * (u - c[0]) + a[1][1] * (v - c[1]) + c[1])
-                              for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
+                        # 1.15.236 : coordonnees de sculpt retrouvees (decalage V dans le bon sens), v de la visionneuse : rangee lue dans la carte
+                        # (64 x 64, rangees entieres de convoar), sinon 1 - v comme avant ; puis meme transformation de texture
+                        brut = [sculpt_brut(te_, u, v) for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
+                        im = cartes.get(next(iter(carte[mi]))) if len(carte.get(mi, ())) == 1 else None
+                        rg = sculpt_rangees(im) if im is not None and all(abs(v * SCULPT_R - round(v * SCULPT_R)) < 0.01 and -0.01 <= v <= 1.01 for _, v in brut) else None
+                        if rg is not None:
+                            rangees_n += 1
+                            uv = [sculpt_uv(te_, u, rg[int(round(v * SCULPT_R))] / float(SCULPT_R)) for u, v in brut]
+                        else:
+                            uv = [sculpt_uv(te_, u, 1.0 - v) for u, v in brut]
                     if recaler:      # 1.15.193 : plantes recalees sur leur texture (uv est dans le repere final : v deja transforme)
                         uv, np_ = plantes_recaler(uv, pos, g, base, pr, next(iter(uvt[mi])), images)
                         rec_mi += bool(np_)
-                    if a is None and not np_:
+                    if te_ is None and not np_:
                         raise ValueError("repeat 0")      # rien a recaler : le mesh reste tel quel (message comme avant)
                     nor = tampons.lire(at["NORMAL"], "<3f", used) if "NORMAL" in at else None
                     nouveaux.append((pr, pos, nor, uv, [rang[o] for o in idx]))
@@ -2261,6 +2355,8 @@ def flip_sculpt_v(g, base, scan, recaler=True):
             print(_tr("py.oar2glb.sculpt_v_0_mesh_es", n))
         if recales:
             print(_tr("py.oar2glb.sculpt_plantes_0", recales))
+        if rangees_n:
+            print(_tr("py.oar2glb.sculpt_rangees_0", rangees_n))   # 1.15.236
     return n
 
 

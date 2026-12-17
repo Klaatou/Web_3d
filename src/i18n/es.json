@@ -2526,6 +2526,7 @@
  "py.glb2html.oar_light_help": "intensidad de las luces tomadas del OAR (NOM.lights.json), de 0 a 3 (por defecto 1 = como en el OAR); valor inicial del control Luces de OpenSim de Ajustes, que el visitante puede cambiar",
  "py.oar2glb.sculpt_v_0_mesh_es": "[sculpts] {0} malla(s) sculpt: coordenada v invertida en el sistema de su textura (convoar la escribe al revés; árboles, palmas y hierbas ahora derechos)",
  "py.oar2glb.sculpt_v_ignore_0_1": "[sculpts] malla {0} dejada tal cual: {1}",
+ "py.oar2glb.sculpt_rangees_0": "[sculpts] {0} malla(s) esculpida(s): filas leídas en su mapa como el visor (textura exactamente en su sitio)",
  "py.oar2glb.sculpt_v_partage_0": "[sculpts] malla {0} compartida con un prim no sculpt: dejada tal cual",
  "py.oar2glb.sculpt_v_mixte_0": "[sculpts] malla {0} dejada tal cual: transformación de textura ilegible, o distinta entre los prims que la comparten",
  "viewer.kind.light": "Foco",
