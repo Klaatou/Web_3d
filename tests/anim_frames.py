@@ -52,9 +52,14 @@ def avant(t, uv):
     ru, rv, ou, ov, rot = t
     co, si = math.cos(rot), math.sin(rot)
     x, y = uv[0] - 0.5, uv[1] - 0.5
-    return ((co * ru * x + si * ru * y) + 0.5 + ou, (-si * rv * x + co * rv * y) + 0.5 + ov)
+    # repere glTF (V = 1 - v ecrit par convoar apres la transformation d'OpenSim) : decalage vertical et rotation de sens contraire (1.15.228)
+    return ((co * ru * x - si * ru * y) + 0.5 + ou, (si * rv * x + co * rv * y) + 0.5 - ov)
 
 
+# releve sur une region reelle (Green Valley, convoar) : bougie, repetition 0,36, decalage (-0,125, 0,125) : les UV de sortie occupaient V -0,694..0,306 avant la correction
+A, c = M.uv_te_inverse((0.36, 0.36, -0.125, 0.125, 0.0))
+vc = 0.5 - 0.125            # centre V que convoar ecrit pour cette face (loi relevee : 0,5 - decalage vertical)
+rapport(abs((vc - c[1]) * A[1][1] + 0.5 - 0.5) < 1e-9, "bougie reelle (decalage vertical 0,125) : le centre V d'une face retombe au centre 0,5 (avant : -0,194)")
 for t in [(0.5, 0.2, 0.0, 0.0, 0.0), (2.15, 2.6, -0.575, -0.8, 0.0), (0.1587, 0.1587, 0.375, 0.125, 0.0), (1.7, 0.85, 0.3, -0.2, 0.7)]:
     A, c = M.uv_te_inverse(t)
     pire = 0

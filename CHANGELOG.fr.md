@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 17/12/2026 : 1.15.228 - correctif : flammes à décalage de texture vertical (foyer, bougie) : UV hors de la vignette, traînées étirées
+- `oar2glb` (`uv_te_inverse`) : convoar écrit V = 1 - v (repère glTF) APRÈS la transformation de texture d'OpenSim ; dans ce repère le décalage vertical (`offsetV`) et la rotation changent de sens, et l'inversion appliquée aux faces animées (1.15.221) ne le faisait pas. Les flammes dont `offsetV` n'est pas nul (foyer « Fire PIt » : 0,125 ; bougie : 0,125) sortaient avec des UV décalés (V de -1,576 à -0,576 au lieu de 0 à 1) : texture étirée en traînées (bord de texture répété). Le feu de camp déjà validé n'avait que des décalages nuls, ce qui cachait le défaut. Relevé avec `diag_uv_anim.py` sur les tuiles d'une région réelle : la loi prédit exactement le centre V observé (bougie : -0,194).
+- Test : `tests/anim_frames.py` (modèle de convoar corrigé ; bougie réelle : le centre V retombe à 0,5).
+
 ### 17/12/2026 : 1.15.227 - correctif : les « Fire Prim » des torches sont retrouvées (convoar garde l'espace finale du nom)
 - `oar2glb` (`match_nodes`, `nom_cle`) : convoar nomme le nœud de la prim « Fire Prim » `'Fire Prim '`, avec une espace à la fin, et la correspondance par nom comparait le nom exact : les 5 flammes simples des torches de Green Valley restaient sans nœud, leur planche de 16 vignettes entière à côté de la flamme animée. Les noms sont comparés sans espace aux bouts, espaces multiples réduits et sans casse. Cela vaut pour tous les usages de `match_nodes` (matériaux PBR, prims invisibles, animations), pas seulement les flammes.
 - Rattrapage (`match_secours`) : plus de test de dimensions (convoar écrit dans les accesseurs le min / max du tampon de sommets commun : tous les nœuds avaient les mêmes dimensions, 12,55 x 14,77 x 14,82 pour Green Valley). Il cherche, à moins de 0,6 m, un nœud libre dont le nom commence par celui de la prim (ou l'inverse).

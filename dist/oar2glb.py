@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.15.227 (17/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
-MARK = "35376bf3"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.15.228 (17/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
+MARK = "2d4f9e5e"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -2447,8 +2447,11 @@ def anim_te_neutre(t):
 
 def uv_te_inverse(t):
     # (A, c) tels que uv de la face avant sa transformation de texture = A (UV - c) + 0,5 ; t = (repeatU, repeatV, offsetU, offsetV, rotation).
-    # Meme formule que sculpt_uv_matrice (TransformTexCoords de libopenmetaverse : UV = M (uv - 0,5) + c). Repetition nulle : ValueError.
+    # Formule de sculpt_uv_matrice (TransformTexCoords de libopenmetaverse : UV = M (uv - 0,5) + c) dans le repere OpenSim ; voir 1.15.228 ci-dessous. Repetition nulle : ValueError.
     ru, rv, ou, ov, rot = t
+    # 1.15.228 : convoar ecrit V = 1 - v (glTF) APRES la transformation : dans le repere glTF, le decalage vertical et la rotation changent de sens
+    # (F M F, F = diag(1, -1)). Releve sur les UV d'une region reelle (bougie : decalage 0,125 donnait un centre V de -0,194 = 0,5 - 2 x 0,125 / 0,36).
+    ov, rot = -ov, -rot
     co, si = math.cos(rot), math.sin(rot)
     m = [[co * ru, si * ru], [-si * rv, co * rv]]
     det = m[0][0] * m[1][1] - m[0][1] * m[1][0]

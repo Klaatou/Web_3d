@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 17/12/2026: 1.15.228 - fix: flames with a vertical texture offset (fire pit, candle): UVs outside the frame, stretched streaks
+- `oar2glb` (`uv_te_inverse`): convoar writes V = 1 - v (glTF frame) AFTER OpenSim's texture transform; in that frame the vertical offset (`offsetV`) and the rotation change sign, and the inversion applied to animated faces (1.15.221) did not account for it. Flames whose `offsetV` is not zero (the "Fire PIt": 0.125; the candle: 0.125) came out with shifted UVs (V from -1.576 to -0.576 instead of 0 to 1): texture stretched into streaks (clamped edge). The campfire validated earlier only had zero offsets, which hid the defect. Found with `diag_uv_anim.py` on the tiles of a real region: the law predicts the observed V centre exactly (candle: -0.194).
+- Test: `tests/anim_frames.py` (convoar model fixed; real candle: the V centre falls back to 0.5).
+
 ### 17/12/2026: 1.15.227 - fix: the torches' "Fire Prim" are found (convoar keeps the trailing space of the name)
 - `oar2glb` (`match_nodes`, `nom_cle`): convoar names the node of the prim "Fire Prim" `'Fire Prim '`, with a trailing space, and the name match compared the exact name: the 5 plain flames of the Green Valley torches stayed without a node, their whole 16-frame sheet next to the animated flame. Names are now compared without leading/trailing spaces, with repeated spaces collapsed and case-insensitively. This applies to every use of `match_nodes` (PBR materials, invisible prims, animations), not only flames.
 - Fallback (`match_secours`): no more size test (convoar writes in the accessors the min / max of the shared vertex buffer: every node had the same size, 12.55 x 14.77 x 14.82 for Green Valley). It looks, within 0.6 m, for a free node whose name starts with the prim's (or the reverse).
