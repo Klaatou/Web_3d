@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 17/12/2026 : 1.15.229 - zones musique au hasard, avec silences, de jour ou de nuit (sons d'ambiance)
+- Trois clés facultatives d'une zone `music` : `shuffle` (piste tirée au sort, jamais deux fois de suite la même, première piste aussi), `gap` (silence de 0 à `gap` secondes tiré au hasard entre deux pistes, 0 à 3600) et `when` (`"day"` ou `"night"` : la zone ne joue que de jour ou que de nuit, d'après la case Nuit du visiteur ou la nuit imposée). Faites pour remplacer les boîtes à sons scriptées des OAR (Green Valley : oiseaux le jour, hibou, loup, grillons la nuit). Sans effet sur une liste commune (`sync`, `live`).
+- `src/core.js` : `ZONE_KEYS`, `zoneIn`, `zoneOut`, `cleanZone` (miroir dans `src/gen_tpl.py` : `ZONE_KEYS`, `zone_in`, `zone_out`, `clean_zones`) ; `zoneTick` ignore une zone audio dont `when` ne correspond pas à `nightOn()` (deux zones au même endroit : une seule joue). `src/template.html`, lecteur `MUSIC` : tirage au sort (`rndIdx`), silence (`gapT`, ligne « silence avant le son suivant », clé `page.music.gap`), une piste seule ne boucle plus quand `gap` est réglé. `src/viewer_tpl.html` : champs « Ordre au hasard », « Silence entre deux pistes » et « Joue ». Documents : `REFERENCE_JSON` et manuel § 5.20 (FR et EN).
+- Test : `tests/zone_audio_hasard.py` (Python et JavaScript identiques, jour et nuit, hasard, silence).
+
 ### 17/12/2026 : 1.15.228 - correctif : flammes à décalage de texture vertical (foyer, bougie) : UV hors de la vignette, traînées étirées
 - `oar2glb` (`uv_te_inverse`) : convoar écrit V = 1 - v (repère glTF) APRÈS la transformation de texture d'OpenSim ; dans ce repère le décalage vertical (`offsetV`) et la rotation changent de sens, et l'inversion appliquée aux faces animées (1.15.221) ne le faisait pas. Les flammes dont `offsetV` n'est pas nul (foyer « Fire PIt » : 0,125 ; bougie : 0,125) sortaient avec des UV décalés (V de -1,576 à -0,576 au lieu de 0 à 1) : texture étirée en traînées (bord de texture répété). Le feu de camp déjà validé n'avait que des décalages nuls, ce qui cachait le défaut. Relevé avec `diag_uv_anim.py` sur les tuiles d'une région réelle : la loi prédit exactement le centre V observé (bougie : -0,194).
 - Test : `tests/anim_frames.py` (modèle de convoar corrigé ; bougie réelle : le centre V retombe à 0,5).

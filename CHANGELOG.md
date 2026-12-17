@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 17/12/2026: 1.15.229 - music zones in random order, with silences, by day or by night (ambient sounds)
+- Three optional keys of a `music` zone: `shuffle` (track drawn at random, never the same twice in a row, first track too), `gap` (silence of 0 to `gap` seconds drawn at random between two tracks, 0 to 3600) and `when` (`"day"` or `"night"`: the zone plays by day only or at night only, from the visitor's Night box or the imposed night). Made to replace the scripted sound boxes of OARs (Green Valley: birds by day, owl, wolf, crickets at night). No effect on a shared list (`sync`, `live`).
+- `src/core.js`: `ZONE_KEYS`, `zoneIn`, `zoneOut`, `cleanZone` (mirror in `src/gen_tpl.py`: `ZONE_KEYS`, `zone_in`, `zone_out`, `clean_zones`); `zoneTick` skips an audio zone whose `when` does not match `nightOn()` (two zones at the same place: only one plays). `src/template.html`, `MUSIC` player: random draw (`rndIdx`), silence (`gapT`, line "silence before the next sound", key `page.music.gap`), a single track no longer loops when `gap` is set. `src/viewer_tpl.html`: "Random order", "Silence between two tracks" and "Plays" fields. Documents: `REFERENCE_JSON` and manual § 5.20 (FR and EN).
+- Test: `tests/zone_audio_hasard.py` (Python and JavaScript identical, day and night, random, silence).
+
 ### 17/12/2026: 1.15.228 - fix: flames with a vertical texture offset (fire pit, candle): UVs outside the frame, stretched streaks
 - `oar2glb` (`uv_te_inverse`): convoar writes V = 1 - v (glTF frame) AFTER OpenSim's texture transform; in that frame the vertical offset (`offsetV`) and the rotation change sign, and the inversion applied to animated faces (1.15.221) did not account for it. Flames whose `offsetV` is not zero (the "Fire PIt": 0.125; the candle: 0.125) came out with shifted UVs (V from -1.576 to -0.576 instead of 0 to 1): texture stretched into streaks (clamped edge). The campfire validated earlier only had zero offsets, which hid the defect. Found with `diag_uv_anim.py` on the tiles of a real region: the law predicts the observed V centre exactly (candle: -0.194).
 - Test: `tests/anim_frames.py` (convoar model fixed; real candle: the V centre falls back to 0.5).

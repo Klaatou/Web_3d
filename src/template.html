@@ -1018,7 +1018,7 @@ const RADIO = (() => {
 // memes regles que la radio (la zone la plus proche, volume = (1 - distance / portee) x volume radio / musique de la fenetre Son, arret hors portee et en vue globale, son seulement apres une premiere action du visiteur) ;
 // une piste illisible est sautee (toutes illisibles : la ligne « Musique » le dit) ; en quittant la zone puis en revenant, la lecture reprend a la piste ou elle en etait
 const MUSIC = (() => {
-  let a = null, cur = null, gain = 0, dist = 0, out = false, lost = false, tracks = [], idx = 0, loaded = '', loading = '', shown = '', fails = 0, curList = 'perm', seekTo = 0, lastGet = 0, retryT = 0, waitT = 0;
+  let a = null, cur = null, gain = 0, dist = 0, out = false, lost = false, tracks = [], idx = 0, loaded = '', loading = '', shown = '', fails = 0, curList = 'perm', seekTo = 0, lastGet = 0, retryT = 0, waitT = 0, gapT = 0;
   const lists = new Map(), bad = new Map(), pos = new Map(), liveLists = new Map(), warned = new Set();   // zone id -> pistes [{ name, dur, url }] ; zone id -> { key, cause } ; zone id -> piste en cours ; 1.14.14 : zone id -> pistes du live (ou null) ; zones dont les durees manquent (deja dit)
   const ERR = { 1: 'MEDIA_ERR_ABORTED', 2: 'MEDIA_ERR_NETWORK', 3: 'MEDIA_ERR_DECODE', 4: 'MEDIA_ERR_SRC_NOT_SUPPORTED' };
   const cause = () => a && a.error ? (ERR[a.error.code] || 'MEDIA_ERR_' + a.error.code) + (a.error.message ? ' : ' + a.error.message : '') : '?';
@@ -1031,7 +1031,7 @@ const MUSIC = (() => {
     L.push(tr(n > 1 ? 'page.tip.music.cmd.multi' : 'page.tip.music.cmd'));
     return L.join('\n');
   };
-  const show = (key, extra) => { shown = key; musicTxt(key ? tr(key === 'page.music.playing' && curList === 'live' && isSynced() ? 'page.music.live' : key, label(), extra !== undefined ? extra : (tracks[idx] ? tracks[idx].name : '')) : '', (key === 'page.music.playing' || key === 'page.music.waiting' || key === 'page.music.far' || key === 'page.music.lost' || key === 'page.music.muted') && cur ? distTxt(cur, dist, Math.round(gain * 100)) : '', key === 'page.music.far', cur ? tr('page.tip.dist.span.mus', Math.round(lvl() * 100), Math.round(gain * 100), VIS.srcVolume) : ''); musicTip(tip()); };   // la ligne « Musique »
+  const show = (key, extra) => { shown = key; musicTxt(key ? tr(key === 'page.music.playing' && curList === 'live' && isSynced() ? 'page.music.live' : key, label(), extra !== undefined ? extra : (tracks[idx] ? tracks[idx].name : '')) : '', (key === 'page.music.playing' || key === 'page.music.waiting' || key === 'page.music.gap' || key === 'page.music.far' || key === 'page.music.lost' || key === 'page.music.muted') && cur ? distTxt(cur, dist, Math.round(gain * 100)) : '', key === 'page.music.far', cur ? tr('page.tip.dist.span.mus', Math.round(lvl() * 100), Math.round(gain * 100), VIS.srcVolume) : ''); musicTip(tip()); };   // la ligne « Musique »
   let duck = false;   // 1.14.15 : l'orateur parle : la musique descend a 30 %
   const lvl = () => VIS.sounds && VIS.music && !lost && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, gain * VIS.srcVolume / 100 * (duck ? 0.3 : 1))) : 0;
   // 1.14.14 : playlist commune (zone avec sync ou live) : la position se calcule d'apres l'heure du serveur et l'heure de depart de la liste (presence_server.py, message sync) ;
@@ -1059,12 +1059,24 @@ const MUSIC = (() => {
     return pick('perm', L, Math.max(0, now - pm.t0) % L.reduce((s, t) => s + t.dur, 0));
   };
   const stop = () => { if (!a) return; loaded = ''; a.pause(); a.removeAttribute('src'); a.load(); };
-  const next = () => { if (!tracks.length) return; idx = (idx + 1) % tracks.length; if (cur) pos.set(cur.id, idx); play(); };
-  const prev = () => { if (!tracks.length) return; idx = (idx - 1 + tracks.length) % tracks.length; if (cur) pos.set(cur.id, idx); play(); };
+  // 1.15.229 : zone au hasard (shuffle) : piste tiree au sort, jamais deux fois de suite la meme ; silence (gap) : de 0 a gap secondes entre deux pistes ; ni l'un ni l'autre sur une liste commune (horloge du serveur)
+  const shuf = () => !!(cur && cur.shuffle && !isSynced());
+  const gapOf = () => cur && cur.gap > 0 && !isSynced() ? cur.gap : 0;
+  const gapClear = () => { if (gapT) { clearTimeout(gapT); gapT = 0; } };
+  const rndIdx = () => tracks.length > 1 ? (idx + 1 + Math.floor(Math.random() * (tracks.length - 1))) % tracks.length : 0;
+  const after = () => shuf() ? rndIdx() : (idx + 1) % tracks.length;
+  const next = () => { if (!tracks.length) return; gapClear(); idx = after(); if (cur) pos.set(cur.id, idx); play(); };
+  const prev = () => { if (!tracks.length) return; gapClear(); idx = (idx - 1 + tracks.length) % tracks.length; if (cur) pos.set(cur.id, idx); play(); };
   const ensure = () => {
     if (a) return a;
     a = new Audio(); a.preload = 'none';
-    a.addEventListener('ended', () => { if (cur && loaded) { if (isSynced()) refresh(); else next(); } });
+    a.addEventListener('ended', () => {
+      if (!cur || !loaded) return;
+      if (isSynced()) { refresh(); return; }
+      const g = gapOf(); if (!g) { next(); return; }
+      const id = cur.id, nx = after(); gapClear(); stop(); show('page.music.gap', '');   // 1.15.229 : silence au hasard, puis la piste suivante (ou tiree au sort)
+      gapT = setTimeout(() => { gapT = 0; if (!cur || cur.id !== id) return; idx = nx; pos.set(id, idx); refresh(); }, Math.random() * g * 1000);
+    });
     a.addEventListener('loadedmetadata', () => { if (!seekTo || !cur || !isSynced()) { seekTo = 0; return; } seekTo = 0; const w = place(); if (w && w.L[w.i].url === loaded) { try { a.currentTime = w.off; } catch (_) {} } });   // 1.14.14 : la piste est chargee : on se cale sur l'horloge d'a present (le chargement a pris du temps)
     a.addEventListener('error', () => {
       if (!cur || !loaded) return;
@@ -1078,7 +1090,7 @@ const MUSIC = (() => {
   };
   const play = () => {
     const t = tracks[idx]; if (!t || !cur) return;
-    const el = ensure(); el.volume = lvl(); el.loop = tracks.length === 1;
+    const el = ensure(); el.volume = lvl(); el.loop = tracks.length === 1 && !gapOf();
     if (loaded !== t.url) { stop(); loaded = t.url; el.src = t.url; }
     if (!el.paused) { show('page.music.playing'); return; }
     if (!SND.acted()) { show('page.music.click'); return; }
@@ -1117,6 +1129,7 @@ const MUSIC = (() => {
     if (lost) { stop(); show('page.music.lost', ''); return; }   // 1.12.22 : une autre source parle : la ligne et ⏮ ⏭ restent   // 1.11.18 : hors de portee : rien ne joue, la ligne reste avec la distance
     const b = bad.get(cur.id); if (b) { stop(); show(b.key, b.cause); return; }
     if (lvl() <= 0) { stop(); show(SRC.mute || srcFrameOn() ? 'page.music.muted' : 'page.music.off', ''); return; }
+    if (gapT) { show('page.music.gap', ''); return; }   // 1.15.229 : silence entre deux pistes en cours : rien ne repart avant la fin
     const L = lists.get(cur.id);
     if (!L) { load(cur); return; }
     const sm = syncMode();
@@ -1126,11 +1139,11 @@ const MUSIC = (() => {
       if (!durOk(L)) { if (!warned.has(cur.id)) { warned.add(cur.id); toast(tr('page.music.nodur', label())); } }
       else { syncGo(); return; }
     }
-    if (tracks !== L) { tracks = L; idx = Math.min(pos.get(cur.id) || 0, L.length - 1); fails = 0; stop(); }
+    if (tracks !== L) { tracks = L; idx = pos.has(cur.id) ? Math.min(pos.get(cur.id), L.length - 1) : (cur.shuffle ? Math.floor(Math.random() * L.length) : 0); fails = 0; stop(); }   // 1.15.229 : zone au hasard : premiere piste tiree au sort
     play();
   };
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { if (cur && (!a || a.paused)) refresh(); }, true);   // apres la première action : la piste démarre
-  return { set(z, g, d, o, l) { const ch = !cur !== !z || (z && cur && z.id !== cur.id), back = !ch && out && !o; if ((ch || back) && cur) bad.delete(cur.id); cur = z; gain = g; dist = d || 0; const oc = out !== !!o, lc = lost !== !!l; out = !!o; lost = !!l; if (ch) { tracks = []; fails = 0; waitT = 0; lastGet = 0; refresh(); } else if (oc || lc) refresh(); else { if (a && loaded && !a.paused) a.volume = lvl(); if (shown === 'page.music.playing' || shown === 'page.music.waiting' || shown === 'page.music.far') show(shown); musicTip(tip()); } },
+  return { set(z, g, d, o, l) { const ch = !cur !== !z || (z && cur && z.id !== cur.id), back = !ch && out && !o; if ((ch || back) && cur) bad.delete(cur.id); cur = z; gain = g; dist = d || 0; const oc = out !== !!o, lc = lost !== !!l; out = !!o; lost = !!l; if (ch) { gapClear(); tracks = []; fails = 0; waitT = 0; lastGet = 0; refresh(); } else if (oc || lc) refresh(); else { if (a && loaded && !a.paused) a.volume = lvl(); if (shown === 'page.music.playing' || shown === 'page.music.waiting' || shown === 'page.music.gap' || shown === 'page.music.far') show(shown); musicTip(tip()); } },
     refresh, next, prev, duck: on => { duck = !!on; if (a && loaded && !a.paused) a.volume = lvl(); }, synced: isSynced, time: () => (a && loaded ? a.currentTime : 0), liveOn: () => !!(cur && cur.live && viewer.syncMode() === 'on' && (() => { const w = place(); return !!w && w.list === 'live'; })()), playing: () => !!(a && loaded && !a.paused), level: () => (a && loaded ? a.volume : 0), track: () => (tracks[idx] ? tracks[idx].name : ''), trackIndex: () => idx, count: () => tracks.length };   // 1.11.14 : next exposé (arrête le morceau courant et passe à l'index suivant de la playlist) ; count (nombre de pistes, pour le bouton « ⏭ »)
 })();
 // une seule source a la fois (1.12.21 : radio, musique et ecran video) : cocher l'une decoche les autres ; la source choisie par le visiteur (SRC.pref : flux, piste, clic sur un ecran) passe devant tant que sa zone est a portee ;
