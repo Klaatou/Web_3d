@@ -1286,13 +1286,18 @@ def node_uuids(g):
     return out
 
 
+def nom_cle(s):
+    # 1.15.227 : nom de prim comparable : sans espace aux bouts (convoar garde celle de « Fire Prim »), espaces multiples réduits, sans casse
+    return " ".join(str(s or "").split()).casefold()
+
+
 def match_nodes(g, scan):
     # {uuid de la partie: (nœud, méthode)} ; méthodes : « UUID du prim », « UUID du mesh », « nom + position »
     tree, uu = Tree(g), node_uuids(g)
     names = {}
     for i, n in enumerate(g.get("nodes", [])):
         if n.get("name"):
-            names.setdefault(n["name"], []).append(i)
+            names.setdefault(nom_cle(n["name"]), []).append(i)
     res, used = {}, set()
     for grp in scan["groups"]:
         for p in grp["parts"]:
@@ -1301,8 +1306,8 @@ def match_nodes(g, scan):
                 cand, how, par_prim = uu[p["uuid"]], _tr("py.oar2glb.uuid_du_prim"), True
             elif p["mesh"] and p["mesh"] in uu:
                 cand, how = uu[p["mesh"]], _tr("py.oar2glb.uuid_du_mesh")
-            elif p["name"] in names:
-                cand, how = names[p["name"]], "nom + position"
+            elif nom_cle(p["name"]) in names:
+                cand, how = names[nom_cle(p["name"])], "nom + position"
             if not cand:
                 continue
             if par_prim and len(cand) == 1:      # 1.15.222 : ne plus comparer au texte traduit (en anglais, le raccourci ne partait jamais)
@@ -1318,6 +1323,46 @@ def match_nodes(g, scan):
                 res[p["uuid"]] = (best, how)
                 used.add(best)
     return res
+
+
+def match_secours(g, scan, parts, match):
+    # 1.15.224 / 1.15.227 : prims animees que match_nodes n'a pas retrouvees. Rattrapage : parmi les nœuds a maillage pas encore pris, a moins de 0,6 m,
+    # celui dont le nom ressemble (l'un commence par l'autre, apres nom_cle), le plus proche. Complete match (en place). Rend les prims toujours sans nœud.
+    # Pas de test de dimensions : convoar ecrit dans les accesseurs le min / max du tampon de sommets commun, pas celui du maillage.
+    manque = [p for p in parts if p["uuid"] not in match]
+    if not manque:
+        return []
+    tree, nodes = Tree(g), g.get("nodes", [])
+    pris = {v[0] for v in match.values()}
+    reste = []
+    for p in manque:
+        voulu, meilleur = nom_cle(p["name"]), None
+        for i in range(len(nodes)):
+            if i in pris or "mesh" not in nodes[i]:
+                continue
+            nm = nom_cle(nodes[i].get("name"))
+            if not voulu or not nm or not (nm.startswith(voulu) or voulu.startswith(nm)):
+                continue
+            d = math.dist(tree.pos_os(i), p["wpos"])
+            if d <= 0.6 and (meilleur is None or d < meilleur[0]):
+                meilleur = (d, i)
+        if meilleur is None:
+            reste.append(p)
+        else:
+            match[p["uuid"]] = (meilleur[1], "nom proche + position")
+            pris.add(meilleur[1])
+    return reste
+
+
+def voisins_texte(g, scan, match, p, n=4):
+    # 1.15.225 : diagnostic d'une prim sans nœud : les n nœuds a maillage les plus proches (nom, distance, dimensions, partie qui l'a deja pris)
+    tree, nodes = Tree(g), g.get("nodes", [])
+    pris = {v[0]: q["name"] for grp in scan["groups"] for q in grp["parts"] for v in [match.get(q["uuid"])] if v}
+    liste = sorted((math.dist(tree.pos_os(i), p["wpos"]), i) for i in range(len(nodes)) if "mesh" in nodes[i])[:n]
+    out = []
+    for d, i in liste:
+        out.append("#%d '%s' d=%.2f%s" % (i, nodes[i].get("name", ""), d, " pris par '%s'" % pris[i] if i in pris else " libre"))
+    return " | ".join(out)
 
 
 # ---------- matériaux invisibles ----------
@@ -2308,7 +2353,8 @@ def texanim_partie(el):
     n = sx * sy
     nb = 1 if cadence == 0 else (int(longueur) if longueur >= 1 else n)
     premiere = int(round(debut))
-    return {"mode": "frames", "face": face, "sx": sx, "sy": sy, "frames": sorted({(premiere + k) % n for k in range(min(max(nb, 1), n))})}
+    seq = [(premiere + k) % n for k in range(min(max(nb, 1), n))]
+    return {"mode": "frames", "face": face, "sx": sx, "sy": sy, "frames": sorted(set(seq)), "seq": seq, "rate": abs(cadence), "flags": flags}
 
 
 def anim_te_neutre(t):
@@ -2367,10 +2413,12 @@ def anim_encoder(img):
     return out.getvalue(), "image/jpeg"
 
 
-def anim_frames(g, base, scan, oar, textures=None):
+def anim_frames(g, base, scan, oar, textures=None, jouer=False):
     # remplace, face par face, la planche de vignettes d'une prim animee par une seule vignette de la texture d'origine ; la primitive glTF j est la face j
     # (comme pbr_appliquer). La transformation de texture de la face (repetition, decalage, rotation), ignoree par le jeu quand l'animation tourne, est
     # annulee dans les UV : la vignette couvre toute la face. Un maillage partage est copie. Rend le nombre de prims traitees.
+    # jouer (1.15.223, --anim-play) : la face garde la planche entiere (cote de vignette 256 au plus) et le materiau porte extras.texAnim (grille, suite de
+    # vignettes, cadence, boucle, vignette de repos) : la page joue l'animation comme OpenSim ; un autre lecteur de GLB voit la planche en entier.
     if "animFrame" in ((g.get("asset") or {}).get("extras") or {}):
         return 0
     parts = [p for grp in scan["groups"] for p in grp["parts"] if p.get("texanim") and p.get("texfaces")]
@@ -2388,16 +2436,24 @@ def anim_frames(g, base, scan, oar, textures=None):
         print(_tr("py.oar2glb.anim_pillow_absent"))
         return 0
     match = match_nodes(g, scan)
+    n_avant = len(match)
+    manquent = match_secours(g, scan, parts, match)
+    if len(match) > n_avant:
+        print(_tr("py.oar2glb.anim_secours_0", len(match) - n_avant))
+    if manquent:
+        print(_tr("py.oar2glb.anim_sans_noeud_liste_0", "; ".join("%s (%.1f, %.1f, %.1f)" % ((p["name"],) + tuple(p["wpos"])) for p in manquent[:8])))
+        for p in manquent[:3]:
+            print(_tr("py.oar2glb.anim_voisins_0", p["name"], "%.1f, %.1f, %.1f" % tuple(p["wpos"]), "%.3f x %.3f x %.3f" % tuple(p.get("scale") or (0, 0, 0)), voisins_texte(g, scan, match, p)))
     if textures is None:
         textures = pbr_lire_textures(oar, set(feuilles))
     nodes = g.get("nodes", [])
     extra, tampons = ExtraBuffer(g), _Tampons(g, base)
-    vignettes, mats, clones, par_mesh, sampler = {}, {}, {}, {}, []
+    vignettes, mats, clones, par_mesh, sampler, repos = {}, {}, {}, {}, [], {}
     sans_noeud, absentes, partages, ignorees, traitees, n_faces = 0, set(), 0, 0, 0, 0
 
-    def vignette(u, an):
-        # indice glTF de la texture de la vignette retenue de la planche u, None si elle manque dans l'OAR ou ne se lit pas
-        cle = (u, an["sx"], an["sy"], tuple(an["frames"]))
+    def vignette(u, an, planche=False):
+        # indice glTF de la texture de la vignette retenue de la planche u (planche entiere si planche), None si elle manque dans l'OAR ou ne se lit pas
+        cle = (u, an["sx"], an["sy"], tuple(an["frames"]), planche)
         if cle not in vignettes:
             res, data = None, textures.get(u)
             if data is None:
@@ -2406,8 +2462,13 @@ def anim_frames(g, base, scan, oar, textures=None):
                 try:
                     im = anim_ouvrir(data, an["sx"], an["sy"])
                     if min(im.size[0] // an["sx"], im.size[1] // an["sy"]) >= ANIM_CELLULE_MIN:
-                        img = anim_choisir(im, an["sx"], an["sy"], an["frames"])[0]
-                        if max(img.size) > ANIM_CELLULE_MAX:
+                        img, repos[cle] = anim_choisir(im, an["sx"], an["sy"], an["frames"])
+                        if planche:
+                            img = im
+                            cmax = min(ANIM_CELLULE_MAX, 256)
+                            if max(im.size[0] // an["sx"], im.size[1] // an["sy"]) > cmax:
+                                img = im.resize((cmax * an["sx"], cmax * an["sy"]), getattr(pbr_pillow(), "Resampling", pbr_pillow()).LANCZOS)
+                        elif max(img.size) > ANIM_CELLULE_MAX:
                             img.thumbnail((ANIM_CELLULE_MAX, ANIM_CELLULE_MAX), getattr(pbr_pillow(), "Resampling", pbr_pillow()).LANCZOS)
                         blob, mime = anim_encoder(img)
                         if not sampler:
@@ -2421,21 +2482,24 @@ def anim_frames(g, base, scan, oar, textures=None):
             vignettes[cle] = res
         return vignettes[cle]
 
-    def materiau(mi, tex):
-        # copie du materiau mi dont la texture de couleur (et la texture d'emission si c'est la meme) devient tex ; None sans texture de couleur
-        if (mi, tex) not in mats:
+    def materiau(mi, tex, ta=None):
+        # copie du materiau mi dont la texture de couleur (et la texture d'emission si c'est la meme) devient tex ; None sans texture de couleur ;
+        # ta : texte JSON de extras.texAnim a poser sur la copie (mode jouer)
+        if (mi, tex, ta) not in mats:
             m = json.loads(json.dumps(g["materials"][mi]))
             bc = (m.get("pbrMetallicRoughness") or {}).get("baseColorTexture")
             if bc is None:
-                mats[(mi, tex)] = None
+                mats[(mi, tex, ta)] = None
             else:
                 ancienne = bc.get("index")
                 bc["index"] = tex
                 if (m.get("emissiveTexture") or {}).get("index") == ancienne:
                     m["emissiveTexture"]["index"] = tex
+                if ta:
+                    m["extras"] = dict(m.get("extras") or {}, texAnim=json.loads(ta))
                 g["materials"].append(m)
-                mats[(mi, tex)] = len(g["materials"]) - 1
-        return mats[(mi, tex)]
+                mats[(mi, tex, ta)] = len(g["materials"]) - 1
+        return mats[(mi, tex, ta)]
 
     def reecrire(pr, t):
         # (positions, normales, UV, indices) compacts de la primitive, UV remis dans le repere de la face ; ValueError si la primitive ne se lit pas
@@ -2474,10 +2538,16 @@ def anim_frames(g, base, scan, oar, textures=None):
                 u = tf.get(f, tf.get(None))
                 fa = (an if u in feuilles else None) if an["mode"] == "frames" else feuilles.get(u)         # un defilement sur une planche : la vignette de la planche
                 if fa and an["face"] in (255, f) and "material" in pr and u:
-                    tex = vignette(u, fa)
+                    jou = bool(jouer and len(fa["seq"]) > 1 and fa["rate"] > 0)          # une suite de vignettes qui avance : la page la joue
+                    tex = vignette(u, fa, jou)
                     t = (te_uv_face(p["te64"], f) if p["te64"] else UVT_NEUTRE) if tex is not None else None
                     if t is not None:
-                        it = (tex, None if anim_te_neutre(t) else tuple(t))
+                        ta = None
+                        if jou:
+                            ta = json.dumps({"sx": fa["sx"], "sy": fa["sy"], "seq": fa["seq"], "rate": round(fa["rate"], 3), "loop": bool(fa["flags"] & 2),
+                                             "pingpong": bool(fa["flags"] & 8), "reverse": bool(fa["flags"] & 4),
+                                             "rest": repos[(u, fa["sx"], fa["sy"], tuple(fa["frames"]), True)]}, sort_keys=True)
+                        it = (tex, None if anim_te_neutre(t) else tuple(t), ta)
                 plan.append(it)
             if not any(plan):
                 continue
@@ -2488,7 +2558,7 @@ def anim_frames(g, base, scan, oar, textures=None):
             if sig not in clones:
                 neuves, faits = [], 0
                 for pr, it in zip(prs, plan):
-                    m = materiau(pr["material"], it[0]) if it else None
+                    m = materiau(pr["material"], it[0], it[2]) if it else None
                     if m is None:
                         neuves.append(pr)
                         continue
@@ -2518,6 +2588,8 @@ def anim_frames(g, base, scan, oar, textures=None):
     extra.finish()
     if traitees:
         g.setdefault("asset", {}).setdefault("extras", {})["animFrame"] = traitees
+        if jouer and any(k[4] for k in vignettes):
+            g["asset"]["extras"]["animPlay"] = 1
         print(_tr("py.oar2glb.anim_resume_0_1_2", n_faces, traitees, sum(1 for v in vignettes.values() if v is not None)))
     if sans_noeud:
         print(_tr("py.oar2glb.anim_sans_noeud_0", sans_noeud))
@@ -3343,6 +3415,7 @@ def main():
     ap.add_argument("--no-pbr", dest="sans_pbr", action="store_true", help=_tr("py.oar2glb.help.no_pbr"))
     ap.add_argument("--no-plant-snap", dest="sans_plantes", action="store_true", help=_tr("py.oar2glb.help.no_plant_snap"))
     ap.add_argument("--no-anim-frame", dest="sans_anim", action="store_true", help=_tr("py.oar2glb.help.no_anim_frame"))
+    ap.add_argument("--anim-play", dest="anim_jouer", action="store_true", help=_tr("py.oar2glb.help.anim_play"))
     ap.add_argument("--pbr-size", type=int, default=PBR_TEX_MAX, metavar="N", help=_tr("py.oar2glb.help.pbr_size", PBR_TEX_MAX))
     ap.add_argument("--tex-size", type=int, default=0, metavar="N", help=_tr("py.oar2glb.help.tex_size"))
     ap.add_argument("--copyright", metavar="TEXT", default="", help=_tr("py.oar2glb.help.copyright"))   # 1.14.8 : asset.copyright
@@ -3483,7 +3556,7 @@ def main():
     repair(g, outdir, scan, a.keep_invisible, a.reperes)
     flip_sculpt_v(g, outdir, scan, not a.sans_plantes)
     if not a.sans_anim:
-        anim_frames(g, outdir, scan, oar)      # 1.15.221 : planches de vignettes (flammes) : une seule vignette, a la taille d'origine
+        anim_frames(g, outdir, scan, oar, jouer=a.anim_jouer)      # 1.15.221 : planches de vignettes (flammes) : une seule vignette, a la taille d'origine
     if not a.sans_pbr:
         pbr_appliquer(g, scan, oar, a.pbr_size)
     n = drop_far(g, a.max, size)

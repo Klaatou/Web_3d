@@ -32,11 +32,13 @@ def ta(flags, face, sx, sy, debut, longueur, cadence):
 
 # ---- lecture de <TextureAnimation>
 a = ta(3, 255, 4, 4, 0, 0, 20)
-rapport(a == {"mode": "frames", "face": 255, "sx": 4, "sy": 4, "frames": list(range(16))}, "4x4, longueur 0 : les 16 vignettes", a)
+rapport(a == {"mode": "frames", "face": 255, "sx": 4, "sy": 4, "frames": list(range(16)), "seq": list(range(16)), "rate": 20.0, "flags": 3}, "4x4, longueur 0 : les 16 vignettes", a)
 a = ta(3, 0, 4, 4, 0, 15, 8)
 rapport(a is not None and a["frames"] == list(range(15)) and a["face"] == 0, "longueur 15 : 15 vignettes, face 0", a)
 a = ta(3, 255, 4, 4, 5, 3, 8)
-rapport(a is not None and a["frames"] == [5, 6, 7], "debut 5, longueur 3", a)
+rapport(a is not None and a["frames"] == [5, 6, 7] and a["seq"] == [5, 6, 7], "debut 5, longueur 3", a)
+a = ta(3, 255, 4, 4, 14, 4, 8)
+rapport(a is not None and a["seq"] == [14, 15, 0, 1] and a["frames"] == [0, 1, 14, 15], "debut 14, longueur 4 : la suite repart a 0", a)
 a = ta(3, 255, 4, 4, 6, 0, 0)
 rapport(a is not None and a["frames"] == [6], "cadence 0 : la vignette de depart seule", a)
 rapport(ta(0, 255, 4, 4, 0, 0, 20) is None, "animation eteinte : rien")
@@ -126,6 +128,7 @@ def fabrique(deux_noeuds=False):
     prims = []
     for f in range(2):
         p = ajoute(b"".join(struct.pack("<3f", *v) for v in QUAD), 34962, 5126, "VEC3", 4)
+        acc[p].update(min=[min(v[k] for v in QUAD) for k in range(3)], max=[max(v[k] for v in QUAD) for k in range(3)])       # exige par la spec glTF
         t = ajoute(b"".join(struct.pack("<2f", *v) for v in UV_FACE), 34962, 5126, "VEC2", 4)
         i = ajoute(struct.pack("<6H", 0, 1, 2, 0, 2, 3), 34963, 5123, "SCALAR", 6)
         prims.append({"attributes": {"POSITION": p, "TEXCOORD_0": t}, "indices": i, "material": f})
@@ -160,7 +163,7 @@ def uvs(g, pr):
 
 tfaces = {0: UINV, 1: UT}
 tex = {UT: jp2(planche())}
-anim = {"mode": "frames", "face": 255, "sx": SX, "sy": SY, "frames": list(range(16))}
+anim = {"mode": "frames", "face": 255, "sx": SX, "sy": SY, "frames": list(range(16)), "seq": list(range(16)), "rate": 20.0, "flags": 3}
 orig = M.te_uv_face
 
 # 1. transformation neutre : materiau et texture changent, UV intacts
@@ -226,9 +229,49 @@ g = fabrique()
 r = M.anim_frames(g, ".", scan_de(anim, tfaces), "inutile.oar", textures={})
 rapport(r == 0 and len(g["materials"]) == 2 and "animFrame" not in (g["asset"].get("extras") or {}), "texture absente de l'OAR : GLB intact", r)
 
-# 6. option : --no-anim-frame existe et l'aide est traduite
+# 6. mode jouer (--anim-play) : la planche entiere et extras.texAnim ; une seule vignette ou cadence 0 : reste fixe
+g = fabrique()
+M.te_uv_face = lambda b64, face=0: (0.5, 0.2, 0.0, 0.0, 0.0)
+try:
+    r = M.anim_frames(g, ".", scan_de(dict(anim, flags=7), tfaces, te64="AAAA"), "inutile.oar", textures=tex, jouer=True)
+finally:
+    M.te_uv_face = orig
+pr = g["meshes"][g["nodes"][0]["mesh"]]["primitives"]
+mat1 = g["materials"][pr[1]["material"]]
+ta_ = (mat1.get("extras") or {}).get("texAnim")
+ti = mat1["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+img = g["images"][g["textures"][ti]["source"]]
+bvw = g["bufferViews"][img["bufferView"]]
+png = Image.open(io.BytesIO(base64.b64decode(g["buffers"][bvw["buffer"]]["uri"].split(",", 1)[1])[bvw["byteOffset"]:bvw["byteOffset"] + bvw["byteLength"]]))
+rapport(r == 1 and png.size == (SX * CEL, SY * CEL), "jouer : la planche entiere est gardee", (r, png.size))
+rapport(ta_ is not None and ta_["sx"] == 4 and ta_["sy"] == 4 and ta_["seq"] == list(range(16)) and ta_["rate"] == 20.0 and ta_["rest"] == 9, "jouer : extras.texAnim (grille, suite, cadence, vignette de repos 9)", ta_)
+rapport(ta_ is not None and ta_["loop"] is True and ta_["reverse"] is True and ta_["pingpong"] is False, "jouer : drapeaux boucle / inverse / aller-retour", ta_)
+rapport(g["asset"]["extras"].get("animPlay") == 1 and "extras" not in g["materials"][pr[0]["material"]], "jouer : marque animPlay, face invisible sans extras")
+u1 = uvs(g, pr[1])
+rapport(max(abs(a - b) for p, q in zip(u1, [(0, 0), (1, 0), (1, 1), (0, 1)]) for a, b in zip(p, q)) < 1e-5, "jouer : UV remis a 0..1")
+g = fabrique()
+r = M.anim_frames(g, ".", scan_de(dict(anim, rate=0.0, seq=[3], frames=[3]), tfaces), "inutile.oar", textures=tex, jouer=True)
+mat1 = g["materials"][g["meshes"][g["nodes"][0]["mesh"]]["primitives"][1]["material"]]
+rapport(r == 1 and "extras" not in mat1, "jouer, cadence 0 : vignette fixe, sans extras", mat1.get("extras"))
+
+# 8. nom de noeud qui ne colle pas exactement (convoar garde l'espace finale de « Fire Prim ») : retrouve ; nom sans rapport ou noeud trop loin : pas de fausse correspondance
+def avec_nom(nom, translation=None):
+    g = fabrique()
+    g["nodes"][0]["name"] = nom
+    if translation:
+        g["nodes"][0]["translation"] = translation
+    return M.anim_frames(g, ".", scan_de(anim, tfaces), "inutile.oar", textures=tex)
+
+
+rapport(avec_nom("Primitive ") == 1, "nom avec une espace finale : retrouve")
+rapport(avec_nom("  PRIMITIVE  ") == 1, "casse et espaces : retrouve")
+rapport(avec_nom("Primitive w LITE Smoke") == 1, "nom plus long qui commence par celui de la prim, a la meme place : retrouve (rattrapage)")
+rapport(avec_nom("autre chose") == 0, "nom sans rapport : pas de fausse correspondance")
+rapport(avec_nom("Primitive", [30.0, 2.0, -3.0]) == 0, "meme nom mais trop loin : pas de rattrapage")
+
+# 7. option : --no-anim-frame existe et l'aide est traduite
 src = (ROOT / "tools" / "oar2glb.py").read_text(encoding="utf-8")
-rapport('"--no-anim-frame"' in src and "if not a.sans_anim:" in src, "option --no-anim-frame branchee dans main()")
+rapport('"--no-anim-frame"' in src and "if not a.sans_anim:" in src and "jouer=a.anim_jouer" in src, "options --no-anim-frame et --anim-play branchees dans main()")
 
 print("\nRESULTAT : " + ("tout est passe" if not NB else "%d echec(s)" % NB))
 sys.exit(1 if NB else 0)

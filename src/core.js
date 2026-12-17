@@ -540,6 +540,7 @@ function createViewer(container, cfg0, loader) {
         if (m.isMeshStandardMaterial && !m.roughness) m.roughness = 0.75;
         metalApply(m);
         m.needsUpdate = true;
+        if (m.userData && m.userData.texAnim) texAnimAdd(o, m);   // 1.15.223
       }
       o.castShadow = o.receiveShadow = false;
       o.renderOrder = foliageMesh ? 2 : 0;
@@ -3476,6 +3477,74 @@ function createViewer(container, cfg0, loader) {
       if (pl.visible && animFrustum.intersectsObject(pl)) S.tick();
     }
   }
+  // 1.15.223 : animations de texture par vignettes (flammes). oar2glb --anim-play garde la planche dans le GLB et ecrit material.extras.texAnim
+  // {sx, sy, seq (vignettes dans l'ordre), rate (vignettes par seconde), loop, pingpong, reverse, rest (vignette fixe)} ; comme dans OpenSim, la page decale
+  // la texture d'une vignette a la fois (repeat / offset), vignette = colonne c = n mod sx, rangee r = n div sx, rangee 0 en haut. Chaque materiau a sa propre
+  // copie de texture (meme image) : deux prims de meme planche ne se genent pas. Rendu a la demande : l'image n'est redemandee que si une vignette change
+  // et que la prim est dans le champ, a moins de 150 m.
+  const TA = { list: [], last: 0, m: new THREE.Matrix4(), fr: new THREE.Frustum(), p: new THREE.Vector3(), sp: new THREE.Sphere(), byMat: new WeakMap() };
+  function texAnimFrame(a, step) {
+    const n = a.seq.length; let k = step;
+    if (a.pingpong && n > 1) { const per = 2 * (n - 1); k %= per; if (k >= n) k = per - k; }
+    else if (a.loop === false) k = Math.min(k, n - 1);
+    else k %= n;
+    if (a.reverse) k = n - 1 - k;
+    return a.seq[k];
+  }
+  function texAnimSet(e, f) {
+    const a = e.a, w = (e.t.image && e.t.image.width) || 256, h = (e.t.image && e.t.image.height) || 256, ex = 0.5 / w, ey = 0.5 / h;   // demi-pixel de retrait : pas de bavure de la vignette voisine
+    e.t.repeat.set(1 / a.sx - 2 * ex, 1 / a.sy - 2 * ey);
+    e.t.offset.set((f % a.sx) / a.sx + ex, (Math.floor(f / a.sx) % a.sy) / a.sy + ey);
+    e.f = f;
+  }
+  function texAnimAdd(mesh, m) {
+    const a = m.userData.texAnim;
+    if (!a || !m.map || !(a.sx >= 1) || !(a.sy >= 1) || !Array.isArray(a.seq) || !a.seq.length) return;
+    // 1.15.224 : un materiau est partage par toutes les prims de meme planche (deux flammes d'une torche, cinq torches) : UNE entree par materiau, avec tous
+    // ses maillages (avant, seul le premier comptait : sorti du champ, il figeait toutes les autres). La sphere englobante est prise ici : en fusion
+    // (MERGE) la geometrie d'origine est videe ensuite.
+    const g = mesh.geometry; let c = null, r = 0;
+    if (g && g.attributes && g.attributes.position && g.attributes.position.count) { if (!g.boundingSphere) g.computeBoundingSphere(); c = g.boundingSphere.center.clone(); r = g.boundingSphere.radius; }
+    const it = { mesh, c, r };
+    // l'entree n'est PAS rangee dans m.userData (elle reference les maillages : structure circulaire, et les materiaux sont recopies en JSON, par les tuiles)
+    const deja = TA.byMat.get(m);
+    if (deja) { if (!deja.items.some(x => x.mesh === mesh)) deja.items.push(it); return; }
+    const t = m.map.clone(); t.matrixAutoUpdate = true; t.needsUpdate = true;
+    if (m.emissiveMap === m.map) m.emissiveMap = t;
+    m.map = t;
+    const e = { items: [it], a, t, f: -1, t0: performance.now() - Math.random() * 1000 };     // depart decale : deux flammes ne sont pas en phase
+    TA.byMat.set(m, e);
+    texAnimSet(e, Number.isFinite(a.rest) ? a.rest : a.seq[0]);
+    TA.list.push(e);
+  }
+  function texAnimVu(e) {
+    // vrai si l'un des maillages du materiau est affiche, a moins de 150 m et dans le champ
+    for (let k = e.items.length - 1; k >= 0; k--) {
+      const it = e.items[k]; let o = it.mesh; while (o.parent) o = o.parent;
+      if (o !== scene) { e.items.splice(k, 1); continue; }                    // tuile dechargee, zone refaite
+      if (!it.mesh.visible) continue;
+      it.mesh.updateWorldMatrix(true, false);
+      if (it.c) TA.p.copy(it.c).applyMatrix4(it.mesh.matrixWorld); else it.mesh.getWorldPosition(TA.p);
+      const rr = it.r * it.mesh.matrixWorld.getMaxScaleOnAxis();
+      if (TA.p.distanceTo(camera.position) - rr > 150) continue;
+      if (rr > 0 ? TA.fr.intersectsSphere(TA.sp.set(TA.p, rr)) : TA.fr.containsPoint(TA.p)) return true;
+    }
+    return false;
+  }
+  function texAnimTick(now) {
+    if (!TA.list.length || now - TA.last < 40) return;
+    TA.last = now;
+    const reduit = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    camera.updateMatrixWorld(); TA.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); TA.fr.setFromProjectionMatrix(TA.m);
+    for (let i = TA.list.length - 1; i >= 0; i--) {
+      const e = TA.list[i], a = e.a;
+      if (!e.items.length) { TA.list.splice(i, 1); continue; }
+      const f = reduit || !(a.rate > 0) ? (Number.isFinite(a.rest) ? a.rest : a.seq[0]) : texAnimFrame(a, Math.floor((now - e.t0) * a.rate / 1000));
+      if (f === e.f) continue;
+      if (!texAnimVu(e)) continue;
+      texAnimSet(e, f); dirty = true;
+    }
+  }
   function animTick(now) {
     if (!animPlanes.size || now - animLast < 66) return;
     animLast = now;
@@ -5702,6 +5771,7 @@ function createViewer(container, cfg0, loader) {
     pulseTick(performance.now());
     landingTick(performance.now());
     animTick(performance.now());
+    texAnimTick(performance.now());
     slideTick(performance.now());
     videoTick(performance.now());
     mediaTick(performance.now());
