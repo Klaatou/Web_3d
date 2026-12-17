@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.15.232 (17/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
-MARK = "9eb4f5aa"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.15.234 (17/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
+MARK = "6295d4f2"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -1039,7 +1039,7 @@ def sons_zones(sources):
             zid, i = base_id + "-" + str(i), i + 1
         vus.add(zid)
         g = [round(p[0], 3) + 0.0, round(p[2], 3) + 0.0, round(-p[1], 3) + 0.0]
-        z = {"id": zid, "label": s["label"] or zid, "x": g[0], "y": g[1], "z": g[2], "oar": g, "music": d, "radius": s["radius"]}
+        z = {"id": zid, "label": s["label"] or zid, "x": g[0], "y": g[1], "z": g[2], "oar": g, "music": d, "radius": s["radius"], "ambient": True}   # 1.15.234 : ambiance (se melange, ne coupe rien)
         if s["mode"] == "random":
             z["shuffle"] = True
         if s["gap"]:

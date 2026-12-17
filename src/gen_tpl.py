@@ -210,7 +210,7 @@ def audio_name(s):
 # et messages [code, id, a, b] ; zone_out : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zoneIn / zoneOut (core.js).
 # L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
 ZONE_KEYS = ("id", "label", "x", "y", "z", "yaw", "radius", "trigger", "showName", "private", "cone", "shape", "w", "h", "image", "video", "videoFolder", "tracks", "sound", "mesh",
-             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "gap", "when", "oar", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop", "group")
+             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "gap", "when", "oar", "ambient", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop", "group")
 ZONE_VIS = ("image", "video", "mesh", "model", "light")
 ZONE_ACT = ("link", "portal", "ha", "radio", "music")
 
@@ -269,7 +269,7 @@ def zone_in(z):
     wh = v in ("image", "video") or (not v and z.get("shape") == "board")
     deco = v in ("model", "light") and not a   # 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom) ; 1.15.8 : un projecteur (light) aussi
     sl = v == "image" and (not a or a == "link")   # 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
-    ok = {"imageFolder": sl, "every": sl, "fade": sl, "shuffle": sl or a == "music", "gap": a == "music", "when": a == "music", "radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
+    ok = {"imageFolder": sl, "every": sl, "fade": sl, "shuffle": sl or a == "music", "gap": a == "music", "when": a == "music", "ambient": a == "music", "radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
           "scale": v == "model", "pitch": v == "model", "roll": v == "model", "solid": v == "model",
           "color": v == "light", "intensity": v == "light", "range": v == "light", "angle": v == "light", "aim": v == "light", "sweep": v == "light", "speed": v == "light", "loop": v == "light", "group": v == "light",
           "videoFolder": v == "video", "sound": v == "video", "tracks": v == "video" or a == "music" or sl, "frame": a == "link", "spawn": a == "portal", "confirm": a == "ha",
@@ -332,6 +332,7 @@ def zone_in(z):
         o["shuffle"] = z.get("shuffle")
         o["gap"] = z.get("gap")
         o["when"] = z.get("when")
+        o["ambient"] = z.get("ambient")   # 1.15.234
     if sound:
         o["poster"] = z.get("poster")
         o["link"] = z.get("posterLink")
@@ -599,6 +600,8 @@ def zone_out(o):
             r["gap"] = o["gap"]
         if o.get("when"):
             r["when"] = o["when"]
+        if o.get("ambient"):   # 1.15.234
+            r["ambient"] = True
     if t in ("url", "video", "image") and o.get("ltitle") and (t != "image" or o.get("link")):
         r["linkTitle"] = o["ltitle"]
     if t in ("cast", "audio"):
@@ -802,6 +805,8 @@ def clean_zones(zones, profile, msgs=None):
                 d["gap"] = gp
             if z.get("when") in ("day", "night"):
                 d["when"] = z["when"]
+            if z.get("ambient") is True:   # 1.15.234 : son d'ambiance, comme core.js
+                d["ambient"] = True
         if t == "image" and (d.get("folder") or d.get("tracks")):   # 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme core.js
             ev, fd2 = num(z.get("every"), 8, 1, 3600), num(z.get("fade"), 1, 0, 30)
             if ev != 8:

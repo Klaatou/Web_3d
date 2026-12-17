@@ -107,7 +107,7 @@ zs, dos = o2g.sons_zones(src)
 zi = {z["id"]: z for z in zs}
 rapport(sorted(zi) == ["son-010-020-025", "son-071-076-028-jour", "son-071-076-028-nuit", "son-100-100-022", "son-200-010-020"]
         and zi["son-010-020-025"]["oar"] == [10.0, 25.0, -20.0] and zi["son-071-076-028-nuit"]["when"] == "night" and zi["son-071-076-028-jour"]["shuffle"] is True
-        and "shuffle" not in zi["son-010-020-025"] and all(z["music"].startswith("sons/") for z in zs),
+        and "shuffle" not in zi["son-010-020-025"] and all(z["music"].startswith("sons/") and z.get("ambient") is True for z in zs),
         "zones : identifiants stables (position OpenSim), repere oar = GLB brut (X, Z, -Y), shuffle / gap / when", zi)
 out_j, out_d = tmp / "x.sounds.json", tmp / "x.sounds"
 o2g.sons_ecrire(oar, scan, src, rej, out_j, out_d)

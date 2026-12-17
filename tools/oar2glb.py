@@ -955,7 +955,7 @@ def sons_zones(sources):
             zid, i = base_id + "-" + str(i), i + 1
         vus.add(zid)
         g = [round(p[0], 3) + 0.0, round(p[2], 3) + 0.0, round(-p[1], 3) + 0.0]
-        z = {"id": zid, "label": s["label"] or zid, "x": g[0], "y": g[1], "z": g[2], "oar": g, "music": d, "radius": s["radius"]}
+        z = {"id": zid, "label": s["label"] or zid, "x": g[0], "y": g[1], "z": g[2], "oar": g, "music": d, "radius": s["radius"], "ambient": True}   # 1.15.234 : ambiance (se melange, ne coupe rien)
         if s["mode"] == "random":
             z["shuffle"] = True
         if s["gap"]:

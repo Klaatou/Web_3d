@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 17/12/2026 : 1.15.234 - sons d'ambiance : jusqu'à 3 à la fois, sous la musique sans la couper
+- Clé de zone `ambient` (zone `music`) : `src/core.js` (`ZONE_KEYS`, `zoneIn`, `zoneOut`, `cleanZone` ; `zoneTick` : les `AMB_MAX` = 3 zones d'ambiance les plus proches à portée, à part du choix de la musique, rappel `onAmbient`), miroir `src/gen_tpl.py`.
+- Page (`src/template.html`) : lecteur `AMB` (un canal par zone : liste, hasard, silences, gain de distance × volume d'ambiance), mélangé sous la radio, la musique et la vidéo ; Réglages : case « Sons d'ambiance » (par région) et « Volume de l'ambiance » (pour tout le site) ; ligne « ♪ Ambiance » du bloc État. Viewer : case « Son d'ambiance ».
+- `oar2glb` : toutes les zones de sons créées depuis un OAR sont des zones d'ambiance. Documents : `REFERENCE_JSON`, manuel § 5.20, `CONVERTIR_OARS` (FR et EN).
+- Test : `tests/zone_ambiance.py` ; `tests/sons_oar.py`.
+
 ### 17/12/2026 : 1.15.233 - rendu léger : réponse et réglages pour tout le site
 - Page (`src/template.html`, `LIGHT`) : la réponse à la proposition du rendu léger et ses réglages sont retenus pour tout le site (clé `glb2html_light`) ; avant, par région, et la proposition revenait à chaque région sur un ordinateur sans carte graphique. Le rayon des tuiles et la fusion ne sont retenus que s'ils diffèrent du défaut de la région où ils sont réglés. Les anciens réglages par région sont ignorés (la proposition revient une dernière fois).
 - Test : `tests/v42.py`.

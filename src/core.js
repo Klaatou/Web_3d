@@ -2964,7 +2964,9 @@ function createViewer(container, cfg0, loader) {
   }
   function castReset() { const was = castCur; castCur = null; castGain = 0; castM = -1; castO = false; if (was && onCast) onCast(null, 0, 0, false); liveSet(); }
   let audCur = null, audGain = 0, onAudio = null;   // 1.11.4 : zone audio (type audio) la plus proche a portee et son gain, comme la radio ; onAudio(zone|null, gain) a chaque changement
-  function audioReset() { const was = audCur; audCur = null; audGain = 0; audM = -1; audO = false; if (was && onAudio) onAudio(null, 0, 0, false); }
+  // 1.15.234 : sons d'ambiance (zones audio ambient) : les AMB_MAX plus proches a portee jouent ensemble, a part (onAmbient([{ z, d, g }])) ; elles n'entrent pas dans le choix de la musique
+  const AMB_MAX = 3; let ambSig = '', onAmbient = null;
+  function audioReset() { const was = audCur; audCur = null; audGain = 0; audM = -1; audO = false; if (was && onAudio) onAudio(null, 0, 0, false); if (ambSig && onAmbient) onAmbient([]); ambSig = ''; }
   const imgH = new Map();   // 1.12.35 : hauteur reelle de chaque tableau (m), connue au chargement de l'image ; sert a boardReach
   // 1.12.35 : un tableau se touche si les pieds sont entre 4 m sous son bord bas et 0,5 m au-dessus de son bord haut (avant : 3,5 m autour de son centre ; un tableau accroche haut etait intouchable)
   const boardReach = (z, dy) => { const hh = imgH.get(z.id) || (z.h > 0 ? z.h : z.w * 0.75); return dy >= -hh / 2 - 4 && dy <= hh / 2 + 0.5; };
@@ -3085,7 +3087,7 @@ function createViewer(container, cfg0, loader) {
   // et messages [code, id, a, b] ; zoneOut : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zone_in / zone_out (gen_tpl.py).
   // L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
   const ZONE_KEYS = ['id', 'label', 'x', 'y', 'z', 'yaw', 'radius', 'trigger', 'showName', 'private', 'cone', 'shape', 'w', 'h', 'image', 'video', 'videoFolder', 'tracks', 'sound', 'mesh',
-    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'gap', 'when', 'oar', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim', 'sweep', 'speed', 'loop', 'group'];
+    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'gap', 'when', 'oar', 'ambient', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim', 'sweep', 'speed', 'loop', 'group'];
   const ZONE_VIS = ['image', 'video', 'mesh', 'model', 'light'], ZONE_ACT = ['link', 'portal', 'ha', 'radio', 'music'];
   function zoneLegacy(z) { return !!z && typeof z === 'object' && ('type' in z || 'target' in z); }
   function zoneIn(z) {
@@ -3117,7 +3119,7 @@ function createViewer(container, cfg0, loader) {
     if (!a && v !== 'image' && v !== 'video' && v !== 'model' && v !== 'light') { msgs.push(['empty', id]); return { z: null, msgs }; }
     const sound = a === 'radio' || a === 'music', wh = v === 'image' || v === 'video' || (!v && z.shape === 'board'), deco = (v === 'model' || v === 'light') && !a;   // 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom) ; 1.15.8 : un projecteur (light) aussi
     const sl = v === 'image' && (!a || a === 'link');   // 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
-    const ok = { imageFolder: sl, every: sl, fade: sl, shuffle: sl || a === 'music', gap: a === 'music', when: a === 'music', radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
+    const ok = { imageFolder: sl, every: sl, fade: sl, shuffle: sl || a === 'music', gap: a === 'music', when: a === 'music', ambient: a === 'music', radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
       color: v === 'light', intensity: v === 'light', range: v === 'light', angle: v === 'light', aim: v === 'light', sweep: v === 'light', speed: v === 'light', loop: v === 'light', group: v === 'light',
       videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, posterFrame: sound, sync: a === 'music' || v === 'video', live: a === 'music', actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
     for (const k of Object.keys(ok)) if (!ok[k] && set(k)) msgs.push(['ignored', id, k]);
@@ -3138,7 +3140,7 @@ function createViewer(container, cfg0, loader) {
     else if (a === 'radio') { t = 'cast'; o.streams = Array.isArray(z.radio) ? z.radio : [z.radio]; }
     else { t = 'audio'; o.folder = str(z.music); }
     if (ok.tracks) o.tracks = z.tracks;
-    if (a === 'music') { o.sync = z.sync; o.live = z.live; o.shuffle = z.shuffle; o.gap = z.gap; o.when = z.when; }   // 1.14.14 : playlist commune (sync) et dossier du live du DJ (live) ; 1.15.229 : au hasard (shuffle), silence entre deux pistes (gap), jour ou nuit (when)
+    if (a === 'music') { o.sync = z.sync; o.live = z.live; o.shuffle = z.shuffle; o.gap = z.gap; o.when = z.when; o.ambient = z.ambient; }   // 1.14.14 : playlist commune (sync) et dossier du live du DJ (live) ; 1.15.229 : au hasard (shuffle), silence entre deux pistes (gap), jour ou nuit (when)
     if (sound) { o.poster = z.poster; o.link = z.posterLink; o.pframe = z.posterFrame; }
     if (v === 'mesh') o.mesh = z.mesh;
     if (a === 'link' && str(z.linkTitle)) o.ltitle = z.linkTitle;   // 1.13.5 : titre de la page du lien (ex. d'une video YouTube), montre dans la bulle a la place de l'adresse
@@ -3184,7 +3186,7 @@ function createViewer(container, cfg0, loader) {
     else if (t === 'portal') { r.portal = o.target; if (o.spawn) r.spawn = o.spawn; }
     else if (t === 'ha') { r.ha = o.target; if (o.confirm) r.confirm = true; }
     else if (t === 'cast') r.radio = o.streams || [];
-    else if (t === 'audio') { r.music = o.folder || ''; if (o.tracks) r.tracks = o.tracks; if (o.sync) r.sync = o.sync === 'dj' ? 'dj' : true; if (o.live) r.live = o.live === true ? true : o.live; if (o.shuffle) r.shuffle = true; if (o.gap) r.gap = o.gap; if (o.when) r.when = o.when; }   // 1.15.229 : shuffle, gap, when
+    else if (t === 'audio') { r.music = o.folder || ''; if (o.tracks) r.tracks = o.tracks; if (o.sync) r.sync = o.sync === 'dj' ? 'dj' : true; if (o.live) r.live = o.live === true ? true : o.live; if (o.shuffle) r.shuffle = true; if (o.gap) r.gap = o.gap; if (o.when) r.when = o.when; if (o.ambient) r.ambient = true; }   // 1.15.229 : shuffle, gap, when
     if ((t === 'url' || t === 'video' || (t === 'image' && o.link)) && o.ltitle) r.linkTitle = o.ltitle;
     if (t === 'cast' || t === 'audio') { if (o.poster) r.poster = o.poster; if (o.link) r.posterLink = o.link; if (o.pframe) r.posterFrame = true; }   // 1.13.46 : posterFrame : le lien de la pochette s'ouvre dans la fenetre flottante
     if (t !== 'model' && t !== 'light' && (o.cone === true || (typeof o.cone !== 'boolean' && coneAuto(o)))) r.cone = true;   // 1.12.41 : ecrit seulement quand il est vrai (faux = defaut)
@@ -3280,6 +3282,7 @@ function createViewer(container, cfg0, loader) {
       if (z.shuffle === true) o.shuffle = true;   // 1.15.229 : piste tiree au hasard (jamais deux fois de suite la meme) ; silence de 0 a gap secondes entre deux pistes (0 a 3600) ; when : 'day' ou 'night' (mode nuit du visiteur) ; ecrits seulement s'ils servent, comme gen_tpl.py
       const gp = num(z.gap, 0, 0, 3600); if (gp > 0) o.gap = gp;
       if (z.when === 'day' || z.when === 'night') o.when = z.when;
+      if (z.ambient === true) o.ambient = true;   // 1.15.234 : son d'ambiance (voir zoneTick : jusqu'a AMB_MAX a la fois, ne coupe aucune autre source)
     }
     if (img && (o.folder || o.tracks)) {   // 1.13.42 : diaporama : duree d'une image (s), fondu (s), ordre melange ; ecrits seulement s'ils different des valeurs par defaut, comme gen_tpl.py
       const ev = num(z.every, 8, 1, 3600), fd2 = num(z.fade, 1, 0, 30); if (ev !== 8) o.every = ev; if (fd2 !== 1) o.fade = fd2; if (z.shuffle === true) o.shuffle = true;
@@ -4613,11 +4616,13 @@ function createViewer(container, cfg0, loader) {
   function mediaTick(now) { if (walking || zoneEditor || !zones.length || now - mediaLast < 100) return; mediaLast = now; camera.updateMatrixWorld(); zoneTick(); }   // hors promenade : seules la radio et la musique des zones sont suivies (pas d'invite, pas d'entree)
   function zoneTick() {
     if (!zones.length) return;
+    const amb = [];   // 1.15.234
     let best = null, bd = 1e9, cast = null, cd = 1e9, aud = null, ad = 1e9, audLv = 2, castF = null, cdF = 1e9, audF = null, adF = 1e9;   // castF / audF : zone la plus proche hors de portee (jusqu'a 2 fois la portee)
     for (const z of zones) {
       if (z.type === 'audio') {   // 1.11.4 : musique : comme la radio, la plus proche dont on est a portee
         if (z.when && (z.when === 'night') !== nightOn()) continue;   // 1.15.229 : zone de jour la nuit, ou de nuit le jour : comme absente (deux zones au meme endroit, une seule joue)
         const { d, dy } = mediaDist(z);
+        if (z.ambient) { if (d <= z.radius && dy > -4 && dy < 8) amb.push({ z, d, g: Math.max(0.05, 1 - d / z.radius) }); continue; }   // 1.15.234 : ambiance, a part
         const lv = z.live && SY.map.has(syKey(z.id, 'live')) ? 0 : 1;   // 1.14.14 : un live en cours dans la zone passe devant les autres zones audio a portee
         if (d <= z.radius && dy > -4 && dy < 8) { if (lv < audLv || (lv === audLv && d < ad)) { aud = z; ad = d; audLv = lv; } } else if (d <= 2 * z.radius && dy > -4 && dy < 8 && d < adF) { audF = z; adF = d; }
         continue;
@@ -4647,6 +4652,9 @@ function createViewer(container, cfg0, loader) {
     const ag = aud ? Math.max(0.05, 1 - ad / aud.radius) : 0;
     const as = aud || audF, ao = !aud && !!audF, add = aud ? ad : adF, am = as ? Math.round(add) : -1;
     if (as !== audCur || Math.abs(ag - audGain) > 0.01 || am !== audM || ao !== audO) { audCur = as; audGain = ag; audM = am; audO = ao; if (onAudio) onAudio(as, ag, as ? add : 0, ao); }
+    amb.sort((x, y) => x.d - y.d); if (amb.length > AMB_MAX) amb.length = AMB_MAX;
+    const asig = amb.map(e => e.z.id + ':' + Math.round(e.g * 50)).join('|');   // rappel quand la liste ou un gain (par pas de 2 %) change
+    if (asig !== ambSig) { ambSig = asig; if (onAmbient) onAmbient(amb); }
   }
   // v36 : E déclenche la zone proche (déclenchement « clic » ou « both »), comme avant la v35 ; E ne fait rien d'autre
   window.addEventListener('keydown', e => {
@@ -5847,7 +5855,7 @@ function createViewer(container, cfg0, loader) {
     // boîte (monde) de l'élément de ce nom : { min, max, center, count } ou null
     meshInfo(name) { const m = findMeshes(name); const b = m.length ? refBox(name, m) : null; if (!b) return null; return { min: b.min.toArray(), max: b.max.toArray(), center: b.getCenter(new THREE.Vector3()).toArray(), size: b.getSize(new THREE.Vector3()).toArray(), count: m.length }; },
     set linkMode(v) { linkLock = !!v; },
-    isTraversable(o) { return isIgnoredMesh(o, parseIgnore(cfg.walkIgnore)); }, getZones() { return zones.map(z => Object.assign({}, z)); }, setHeard(id) { PULSE.heard = id ? String(id) : ''; dirty = true; }, pulseInfo() { const pv = o => !!(o && o.userData.pulse && o.userData.pulse.visible); return { on: cfg.pulse !== false, self: pv(selfAv), peers: [...P.peers.values()].filter(q => pv(q.g)).map(q => q.id), zones: zoneGroup.children.filter(pv).map(g => g.userData.zoneId), heard: PULSE.heard, equipped: [...P.peers.values()].every(q => !!q.g.userData.pulse) }; }, zoneLabel: zlabel, zoneMessages() { return zoneMsgs.slice(); }, zoneIn, zoneOut, set onZone(f) { onZone = f; }, set videoSound(f) { videoSound = typeof f === 'function' ? f : null; }, set onVideoTalk(f) { onVideoTalk = typeof f === 'function' ? f : null; }, set onVideoAct(f) { onVideoAct = typeof f === 'function' ? f : null; }, set onNear(f) { onNear = f; }, set onCast(f) { onCast = f; }, set onAudio(f) { onAudio = f; }, audioTracks, set onRadio(f) { onRadio = f; }, set castTipIdx(f) { castTipIdx = typeof f === 'function' ? f : null; }, radioAsk(url) { radioWant = String(url || ''); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'radio', url: radioWant })); },
+    isTraversable(o) { return isIgnoredMesh(o, parseIgnore(cfg.walkIgnore)); }, getZones() { return zones.map(z => Object.assign({}, z)); }, setHeard(id) { PULSE.heard = id ? String(id) : ''; dirty = true; }, pulseInfo() { const pv = o => !!(o && o.userData.pulse && o.userData.pulse.visible); return { on: cfg.pulse !== false, self: pv(selfAv), peers: [...P.peers.values()].filter(q => pv(q.g)).map(q => q.id), zones: zoneGroup.children.filter(pv).map(g => g.userData.zoneId), heard: PULSE.heard, equipped: [...P.peers.values()].every(q => !!q.g.userData.pulse) }; }, zoneLabel: zlabel, zoneMessages() { return zoneMsgs.slice(); }, zoneIn, zoneOut, set onZone(f) { onZone = f; }, set videoSound(f) { videoSound = typeof f === 'function' ? f : null; }, set onVideoTalk(f) { onVideoTalk = typeof f === 'function' ? f : null; }, set onVideoAct(f) { onVideoAct = typeof f === 'function' ? f : null; }, set onNear(f) { onNear = f; }, set onCast(f) { onCast = f; }, set onAudio(f) { onAudio = f; }, set onAmbient(f) { onAmbient = typeof f === 'function' ? f : null; }, audioTracks, set onRadio(f) { onRadio = f; }, set castTipIdx(f) { castTipIdx = typeof f === 'function' ? f : null; }, radioAsk(url) { radioWant = String(url || ''); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'radio', url: radioWant })); },
     captureTop(size = 320, hide = []) {
       if (!model) return null;
       const box = new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());

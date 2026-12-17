@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 17/12/2026: 1.15.234 - ambient sounds: up to 3 at once, under the music without cutting it
+- `ambient` zone key (`music` zone): `src/core.js` (`ZONE_KEYS`, `zoneIn`, `zoneOut`, `cleanZone`; `zoneTick`: the `AMB_MAX` = 3 nearest ambient zones in range, apart from the choice of the music, `onAmbient` callback), mirror `src/gen_tpl.py`.
+- Page (`src/template.html`): `AMB` player (one channel per zone: list, random order, silences, distance gain × ambient volume), mixed under the radio, the music and the video; Settings: "Ambient sounds" box (per region) and "Ambient volume" (for the whole site); "♪ Ambience" line of the State block. Viewer: "Ambient sound" box.
+- `oar2glb`: every sound zone created from an OAR is an ambient zone. Documents: `REFERENCE_JSON`, manual § 5.20, `CONVERT_OARS` (FR and EN).
+- Test: `tests/zone_ambiance.py`; `tests/sons_oar.py`.
+
 ### 17/12/2026: 1.15.233 - light rendering: answer and settings for the whole site
 - Page (`src/template.html`, `LIGHT`): the answer to the light rendering suggestion and its settings are remembered for the whole site (key `glb2html_light`); before, per region, and the suggestion came back for every region on a computer without a graphics card. The tile radius and the merging are only remembered when they differ from the default of the region where they are set. The old per-region settings are ignored (the suggestion comes back one last time).
 - Test: `tests/v42.py`.

@@ -826,7 +826,7 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
 const SRC_KEY = 'glb2html_src_' + (C.room || 'x');   // 1.15.232
 const VIS = (() => {
-  const d = { color: null, avType: 0, avSex: 0, compass: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
+  const d = { color: null, avType: 0, avSex: 0, compass: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
     const s = JSON.parse(localStorage.getItem('glb2html_visitor') || '{}');
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
@@ -834,18 +834,19 @@ const VIS = (() => {
     if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 2) d.avSex = s.avSex;
     for (const k of ['compass', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
     const r = JSON.parse(localStorage.getItem(SRC_KEY) || '{}');   // 1.15.232 : radio, musique et video des zones : choix retenu par region (avant : pour tout le site, un choix fait au concert coupait les sons des autres regions)
-    for (const k of ['radio', 'music', 'video']) if (r && typeof r[k] === 'boolean') d[k] = r[k];
+    for (const k of ['radio', 'music', 'video', 'ambient']) if (r && typeof r[k] === 'boolean') d[k] = r[k];   // 1.15.234 : ambient aussi, par region
     if (['icon', 'box'].includes(s.fxAsk)) d.fxAsk = s.fxAsk;   // 1.12.28 : propositions d'effets (reflets, rendu leger) : icone clignotante (defaut) ou message
     if (['auto', 'on', 'off'].includes(s.touch)) d.touch = s.touch;   // v46 : commandes tactiles (auto = écran tactile détecté)
     if (Number.isFinite(s.histMax)) d.histMax = Math.max(20, Math.min(2000, Math.round(s.histMax)));
     if (Number.isFinite(s.volume)) d.volume = Math.max(0, Math.min(100, Math.round(s.volume)));
+    if (Number.isFinite(s.ambVolume)) d.ambVolume = Math.max(0, Math.min(100, Math.round(s.ambVolume)));   // 1.15.234 : volume des sons d'ambiance (pour tout le site)
     d.srcVolume = Number.isFinite(s.srcVolume) ? Math.max(1, Math.min(100, Math.round(s.srcVolume))) : Math.max(1, d.volume);   // 1.11.29 : volume de la radio et de la musique (fenetre Son), independant du volume des Sons ; sans valeur retenue : celle des Sons (ancien comportement)
     if (['auto', 'azerty', 'qwerty'].includes(s.layout)) d.layout = s.layout;
   } catch (e) {}
   return d;
 })();
 let chatTrim = () => {};   // v37 : rempli par le chat (réduit la liste quand le réglage « Messages d'historique affichés » baisse)
-const visSave = () => { try { localStorage.setItem('glb2html_visitor', JSON.stringify(VIS)); localStorage.setItem(SRC_KEY, JSON.stringify({ radio: VIS.radio, music: VIS.music, video: VIS.video })); } catch (e) {} };
+const visSave = () => { try { localStorage.setItem('glb2html_visitor', JSON.stringify(VIS)); localStorage.setItem(SRC_KEY, JSON.stringify({ radio: VIS.radio, music: VIS.music, video: VIS.video, ambient: VIS.ambient })); } catch (e) {} };
 // 1.12.28 : les propositions d'effets (rendu leger, reflets metalliques) ne s'imposent plus : une icone clignote en haut a droite ; un clic montre la ou les questions (Oui / Non, comme avant).
 // Reglages > « Propositions d'effets » : icone (defaut) ou message tout de suite.
 const FXQ = { list: [], btn: null };
@@ -1154,6 +1155,57 @@ const MUSIC = (() => {
 // une seule source a la fois (1.12.21 : radio, musique et ecran video) : cocher l'une decoche les autres ; la source choisie par le visiteur (SRC.pref : flux, piste, clic sur un ecran) passe devant tant que sa zone est a portee ;
 // sinon, parmi les sources cochees a portee (toutes si aucune ou toutes sont cochees), la plus proche EN METRES parle (1.12.25 : le gain comparait des portees differentes), la radio puis la musique puis la video en cas d'egalite ;
 // toutes hors de portee (vue d'ensemble) : la plus proche s'affiche
+// 1.15.234 : sons d'ambiance (zones ambient, posees par la conversion des OAR) : jusqu'a 3 a la fois (les plus proches, choisies par core.js), melanges sous la radio,
+// la musique et la video sans en couper aucune ; chacune sa liste, son hasard (shuffle), ses silences (gap) ; volume = gain de distance x volume d'ambiance ; case « Sons d'ambiance »
+let ambSync = () => {};   // ligne « Ambiance » du bloc d'etat (definie avec le bloc)
+const AMB = (() => {
+  const ch = new Map(), lists = new Map(), bad = new Set(), loading = new Set();   // zone id -> canal { z, g, d, el, L, idx, gapT, loaded, fails }
+  const lvl = g => VIS.sounds && VIS.ambient && !SRC.mute && !srcFrameOn() ? Math.max(0, Math.min(1, g * VIS.ambVolume / 100)) : 0;
+  const nextIdx = c => c.L.length < 2 ? 0 : c.z.shuffle ? (c.idx + 1 + Math.floor(Math.random() * (c.L.length - 1))) % c.L.length : (c.idx + 1) % c.L.length;
+  const stopC = c => { if (c.gapT) { clearTimeout(c.gapT); c.gapT = 0; } if (c.el) { c.el.pause(); c.el.removeAttribute('src'); c.el.load(); } c.loaded = ''; };
+  const ended = c => {
+    if (ch.get(c.z.id) !== c) return;
+    const nx = nextIdx(c);
+    if (c.z.gap > 0) { c.gapT = setTimeout(() => { c.gapT = 0; c.idx = nx; play(c); ambSync(); }, Math.random() * c.z.gap * 1000); ambSync(); }
+    else { c.idx = nx; play(c); }
+  };
+  const play = c => {
+    if (!c.L || !c.L.length || c.gapT) return;
+    const v = lvl(c.g);
+    if (v <= 0 || !SND.acted()) { if (c.el && !c.el.paused) c.el.pause(); return; }
+    if (c.idx < 0) c.idx = c.z.shuffle ? Math.floor(Math.random() * c.L.length) : 0;
+    if (!c.el) {
+      c.el = new Audio(); c.el.preload = 'auto';
+      c.el.addEventListener('ended', () => ended(c));
+      c.el.addEventListener('playing', () => { c.fails = 0; ambSync(); });
+      c.el.addEventListener('error', () => { if (!c.loaded) return; c.fails = (c.fails || 0) + 1; if (c.fails >= c.L.length) { bad.add(c.z.id); stopC(c); ch.delete(c.z.id); ambSync(); return; } c.idx = nextIdx(c); play(c); });
+    }
+    const t = c.L[c.idx]; c.el.volume = v; c.el.loop = c.L.length === 1 && !(c.z.gap > 0);
+    if (c.loaded !== t.url) { c.loaded = t.url; c.el.src = t.url; }
+    if (c.el.paused) c.el.play().catch(() => {});
+  };
+  const set = list => {   // [{ z, d, g }] : les plus proches a portee (core.js, zoneTick)
+    const keep = new Set(list.map(e => e.z.id));
+    for (const [id, c] of ch) if (!keep.has(id)) { stopC(c); ch.delete(id); }
+    for (const e of list) {
+      if (bad.has(e.z.id)) continue;
+      let c = ch.get(e.z.id);
+      if (!c) { c = { z: e.z, el: null, L: null, idx: -1, gapT: 0, loaded: '', fails: 0 }; ch.set(e.z.id, c); }
+      c.z = e.z; c.g = e.g; c.d = e.d;
+      const L = lists.get(e.z.id);
+      if (L) { c.L = L; if (c.el && c.loaded) c.el.volume = lvl(c.g); play(c); }
+      else if (!loading.has(e.z.id)) {
+        loading.add(e.z.id);
+        viewer.audioTracks(e.z).then(L2 => { lists.set(e.z.id, L2); }, er => { bad.add(e.z.id); console.warn('ambiance ' + e.z.id + ' : ' + String(er && er.message || er)); })
+          .then(() => { loading.delete(e.z.id); const c2 = ch.get(e.z.id); if (c2 && lists.has(e.z.id)) { c2.L = lists.get(e.z.id); play(c2); } ambSync(); });
+      }
+    }
+    ambSync();
+  };
+  const refresh = () => { for (const c of ch.values()) { if (lvl(c.g) <= 0) { if (c.el && !c.el.paused) c.el.pause(); } else { if (c.el && c.loaded) c.el.volume = lvl(c.g); play(c); } } ambSync(); };
+  for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { if (ch.size) refresh(); }, true);   // apres la premiere action, comme la musique
+  return { set, refresh, state: () => [...ch.values()].map(c => ({ id: c.z.id, label: viewer.zoneLabel(c.z) || c.z.id, d: c.d || 0, gap: !!c.gapT, on: !!(c.el && !c.el.paused), track: c.L && c.L[c.idx] ? c.L[c.idx].name : '', vol: c.el ? c.el.volume : 0 })) };
+})();
 let rZ = null, rG = 0, rD = 0, rO = false, mZ = null, mG = 0, mD = 0, mO = false, vZ = null, vG = 0, vD = 0;
 let posterTick = () => {};   // 1.12.26 : pochette de la zone radio / musique qui parle (definie avec la fenetre Son)
 let videoTxt = () => {};   // ligne « Video : … » de la fenetre Son (definie avec la fenetre)
@@ -1177,8 +1229,8 @@ const audioArbitre = () => {
   posterTick(win === 'radio' ? rZ : win === 'music' ? mZ : null);
 };
 const srcPref = k => { const y = srcFrameOn(); if (y && document.querySelector('#frameWin iframe[data-stream]')) zoneFrameClose();   /* 1.13.59 : un geste sur une source ferme la fenetre qui joue un flux (elle ne peut pas etre arretee : elle jouerait avec la page) */ SRC.yt = false; SRC.pref = k; if (!VIS[k]) { srcSetFlag(k, true); visSave(); } audioArbitre(); if (y) srcRefresh(); };   // 1.12.22 : un geste sur une source reprend la main sur la fenetre YouTube (la page ne peut pas arreter le lecteur : il continue)   // un geste du visiteur sur une source (choix d'un flux, piste suivante, clic sur un ecran) la rend prioritaire
-srcRefresh = () => { RADIO.refresh(); MUSIC.refresh(); };
-if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onSyncErr = e => toast(tr('page.vc.live.err.' + (['key', 'rate', 'full', 'none', 'url', 'len'].includes(e.why) ? e.why : 'off'))); viewer.onLight = () => { if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onLightErr = e => toast(tr('page.vc.light.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onRadioCut = () => { if (CTL.vcDraw) CTL.vcDraw(); RADIO.refresh(); }; viewer.onRadioCutErr = e => toast(tr('page.vc.radio.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
+srcRefresh = () => { RADIO.refresh(); MUSIC.refresh(); AMB.refresh(); };
+if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onAmbient = L => AMB.set(L); viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onSyncErr = e => toast(tr('page.vc.live.err.' + (['key', 'rate', 'full', 'none', 'url', 'len'].includes(e.why) ? e.why : 'off'))); viewer.onLight = () => { if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onLightErr = e => toast(tr('page.vc.light.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onRadioCut = () => { if (CTL.vcDraw) CTL.vcDraw(); RADIO.refresh(); }; viewer.onRadioCutErr = e => toast(tr('page.vc.radio.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
 viewer.onVideoTalk = (z, g, d) => { if (z && (!vZ || vZ.id !== z.id)) SRC.pref = null; vZ = z; vG = g; vD = d || 0; audioArbitre(); };   // 1.12.21 : l'ecran a son le plus proche (core.js) entre dans l'arbitrage
 // 1.13.68 : petites parentheses au-dessus de la zone dont on entend reellement la source (flux ou piste qui joue, volume > 0) ; --no-pulse les retire
 if (C.walk && C.pulse !== false) { let heard = ''; setInterval(() => { const w = SRC.win, z = w === 'radio' && RADIO.playing() && RADIO.level() > 0 ? rZ : w === 'music' && MUSIC.playing() && MUSIC.level() > 0 ? mZ : null, id = z ? z.id : ''; if (id !== heard) { heard = id; viewer.setHeard(id); } }, 300); }
@@ -1398,7 +1450,7 @@ if (C.panel !== false) {
     const cbS = mk('input', { type: 'checkbox', id: 'visSounds' }), rgV = mk('input', { type: 'range', min: 0, max: 100, step: 1, id: 'visVolume' }), vV = mk('span');
     const subs = [];
     const syncS = () => { cbS.checked = VIS.sounds; rgV.value = VIS.volume; vV.textContent = String(VIS.volume); rgV.disabled = !VIS.sounds; for (const c of subs) c.disabled = !VIS.sounds; };
-    cbS.onchange = () => { VIS.sounds = cbS.checked; visSave(); syncS(); RADIO.refresh(); MUSIC.refresh(); };
+    cbS.onchange = () => { VIS.sounds = cbS.checked; visSave(); syncS(); RADIO.refresh(); MUSIC.refresh(); AMB.refresh(); };
     rgV.oninput = () => { VIS.volume = parseInt(rgV.value, 10); vV.textContent = String(VIS.volume); visSave(); RADIO.refresh(); MUSIC.refresh(); };
     rgV.onchange = () => { SND.sample(); };
     op.append(lab(tr('page.opt.sounds'), cbS));
@@ -1410,6 +1462,14 @@ if (C.panel !== false) {
         if (cb.checked && (k === 'radio' || k === 'music' || k === 'video')) { srcOnly(k); srcPref(k); }   // 1.11.4 : une seule source (radio, musique ou video des zones ; 1.12.21 : la video aussi)
         visSave(); if (k === 'radio' || k === 'music' || k === 'video') { audioArbitre(); RADIO.refresh(); MUSIC.refresh(); }
       }; subs.push(cb); op.append(lab(t, cb));
+    }
+    if (C.walk) {   // 1.15.234 : sons d'ambiance : case (par region) et volume (pour tout le site)
+      const cbA = mk('input', { type: 'checkbox', id: 'visAmbient' }), rgA = mk('input', { type: 'range', min: 0, max: 100, step: 1, id: 'visAmbVolume' }), vA = mk('span');
+      cbA.checked = VIS.ambient; rgA.value = VIS.ambVolume; vA.textContent = String(VIS.ambVolume);
+      cbA.onchange = () => { VIS.ambient = cbA.checked; visSave(); AMB.refresh(); };
+      rgA.oninput = () => { VIS.ambVolume = parseInt(rgA.value, 10); vA.textContent = String(VIS.ambVolume); visSave(); AMB.refresh(); };
+      subs.push(cbA, rgA); op.append(lab(tr('page.opt.sound.ambient'), cbA));
+      const wa = mk('label'); wa.append(rgA, mk('span', { textContent: tr('page.opt.sound.ambvol') }), vA); op.append(wa);
     }
     syncS();
   }
@@ -1564,7 +1624,13 @@ if (C.walk) {
   // v34 : bloc d'état (texte sélectionnable, distinct de l'aide) : vue, mode (à pied / en vol), souris, position, tuiles
   const sb = document.getElementById('stateInfo'), sbody = document.getElementById('stateBody'), shead = document.getElementById('stateHead');
   const mkLine = id => { const d = document.createElement('div'); d.id = id; sbody.append(d); return d; };
-  const lv = mkLine('viewInfo'), lm = mkLine('modeInfo'), lmo = mkLine('mouseInfo'), lp = mkLine('posInfo'), lkb = mkLine('kbInfo'), lrd = mkLine('radioInfo'), lmu = mkLine('musicInfo');
+  const lv = mkLine('viewInfo'), lm = mkLine('modeInfo'), lmo = mkLine('mouseInfo'), lp = mkLine('posInfo'), lkb = mkLine('kbInfo'), lrd = mkLine('radioInfo'), lmu = mkLine('musicInfo'), lam = mkLine('ambInfo');
+  lam.hidden = true;
+  ambSync = () => {   // 1.15.234 : ligne « Ambiance » : les sons d'ambiance en cours, leur distance, et ceux qui sont dans un silence
+    const s = VIS.sounds && VIS.ambient ? AMB.state() : [];
+    lam.hidden = !s.length;
+    lam.textContent = s.length ? tr('page.amb.line', s.map(x => x.label + ' (' + Math.round(x.d) + ' m' + (x.gap ? ', ' + tr('page.amb.gap') : '') + ')').join(', ')) : '';
+  };
    // 1.11.13 : case à côté de la ligne « Radio : … » / « Musique : … », même action que la case Réglages correspondante (une seule source à la fois, visSave, arbitre, refresh) ;
   // son état suit VIS.radio / VIS.music à chaque passage de RADIO.show() / MUSIC.show(), donc à chaque décision de RADIO.refresh0() / MUSIC.refresh()
   const setSrcTx = (s, base, dist, far, tp) => {   // 1.11.18 : texte de la ligne + distance dans un <span> (qui clignote hors de portee) ; 1.13.64 : tp = info-bulle de ce span
