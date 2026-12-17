@@ -207,6 +207,13 @@ function isIgnoredMesh(o, tokens) {
   return mats.length > 0 && mats.every(m => !m || nameHas(m.name, tokens));
 }
 
+// 1.15.241 : partie fantome d'OpenSim (drapeau Phantom ; oar2glb pose extras.phantom sur le noeud de chaque partie de l'objet : true ou false). Le noeud le plus
+// proche qui porte la clef decide, ancetres compris : une partie solide sous une racine fantome reste solide. Une partie fantome ne collisionne pas : on la traverse.
+function isPhantomNode(o) {
+  for (let p = o; p; p = p.parent) if (p.userData && typeof p.userData.phantom === 'boolean') return p.userData.phantom;
+  return false;
+}
+
 function isFoliageName(n) {
   n = (n || '').toLowerCase();
   return !TRUNK_KEYS.some(k => n.includes(k)) && FOLIAGE_KEYS.some(k => n.includes(k));
@@ -227,6 +234,7 @@ function* collisionGridSteps(root, cell = 3, tokens = []) {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
     if (tokens.length) for (let p = o; p; p = p.parent) if (nameHas(p.name, tokens)) return;
     for (let p = o; p; p = p.parent) if (p.userData && p.userData.ghost) return;   // 1.15.184 : objet rendu fantome : traversable
+    if (isPhantomNode(o)) return;   // 1.15.241 : partie fantome de l'OAR (drapeau Phantom) : traversable
     const g = o.geometry, cnt = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3);
     const isArr = Array.isArray(o.material), mats = isArr ? o.material : [o.material];
     const skipMat = m => !m || isFoliageName(m.name) || nameHas(m.name, tokens);
@@ -636,6 +644,7 @@ function createViewer(container, cfg0, loader) {
       if (m.transparent) { st.skipped.transparent++; return; }
       if (CARRY.node) { let c = false; for (let q = o; q; q = q.parent) if (q === CARRY.node) { c = true; break; } if (c) { st.skipped.other++; return; } }   // l'objet porte ne se fusionne pas
       if (o.userData.spinning) { st.skipped.other++; return; }   // 1.15.238 : partie d'un objet qui tourne (extras.spin)
+      if (isPhantomNode(o)) { st.skipped.other++; return; }   // 1.15.241 : partie fantome : jamais dans une piece fusionnee (la grille de collision la saute, la fusion la ferait entrer)
       if (linked.has(o) || o.userData.oarGlow) { st.skipped.linked++; return; }   // 1.15.88 : objet source d'une lumiere de l'OAR (il brille quand elle est allumee)
       if (tokens.length) for (let q = o; q; q = q.parent) if (nameHas(q.name, tokens)) { st.skipped.ignored++; return; }
       if (g.attributes.tangent || (g.morphAttributes && Object.keys(g.morphAttributes).length) || (o.userData && (o.userData.zone || o.userData.ref))) { st.skipped.other++; return; }
@@ -2394,8 +2403,9 @@ function createViewer(container, cfg0, loader) {
     if (m.off === true || !Number.isFinite(m.t0)) SY.map.delete(syKey(m.zone, m.list)); else SY.map.set(syKey(m.zone, m.list), syState(m));
     syEmit(m.zone, m.list);
   }
-  function syGet(zone, list) { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'sync', zone: String(zone).slice(0, 64), list, op: 'get', c: Date.now() })); }
-  function syCmd(zone, list, op, key, extra) { if (!(P.ws && P.ws.readyState === 1 && P.id) || typeof key !== 'string' || (!key && V.djId !== P.id) || !['start', 'stop', 'pause', 'resume'].includes(op) || (list !== 'perm' && list !== 'live')) return false; P.ws.send(JSON.stringify(Object.assign({ t: 'sync', zone: String(zone).slice(0, 64), list, op, key }, extra && typeof extra === 'object' ? { len: extra.len, url: extra.url } : {}))); return true; }   // 1.14.15 : ordres du DJ (cle du salon) : start (url, len), stop, pause, resume
+  const crF = () => (cfg && cfg.Creator) ? true : undefined;   // 1.15.241 : Creator du config.json : declare au serveur (le serveur l'accepte par defaut, sauf --no-trust-creator)
+  function syGet(zone, list) { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'sync', cr: crF(), zone: String(zone).slice(0, 64), list, op: 'get', c: Date.now() })); }
+  function syCmd(zone, list, op, key, extra) { if (!(P.ws && P.ws.readyState === 1 && P.id) || typeof key !== 'string' || (!key && V.djId !== P.id && !crF()) || !['start', 'stop', 'pause', 'resume'].includes(op) || (list !== 'perm' && list !== 'live')) return false; P.ws.send(JSON.stringify(Object.assign({ t: 'sync', cr: crF(), zone: String(zone).slice(0, 64), list, op, key }, extra && typeof extra === 'object' ? { len: extra.len, url: extra.url } : {}))); return true; }   // 1.14.15 : ordres du DJ (cle du salon) : start (url, len), stop, pause, resume
   function syMode() { return P.ws && P.ws.readyState === 1 && P.id ? 'on' : (cfg.presenceUrl && !P.stopped && P.state !== 'refused' && P.state !== 'full' && (P.state === 'connecting' || P.state === 'off' || (P.state === 'error' && P.retry < 3)) ? 'wait' : 'off'); }
   // 1.15.34 : projecteurs par le DJ (message light) : LIGHT.off = zones eteintes (absent = allume, defaut) ; le balayage reste sur l'horloge serveur (1.15.33), eteint puis rallume, le projecteur rejoint le balayage commun sans repartir du debut.
   const LIGHT = { off: new Set() };
@@ -2405,9 +2415,13 @@ function createViewer(container, cfg0, loader) {
   function lightWelcome(m) { LIGHT.off.clear(); for (const e of (Array.isArray(m.light) ? m.light : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) LIGHT.off.add(e.zone); for (const z of [...LIGHT.off]) lightEmit(z); lightLast = 0; dirty = true; ambientApply(); }   // 1.15.87 : nuit imposee (NIGHT_ID)
   function lightMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) LIGHT.off.add(m.zone); else LIGHT.off.delete(m.zone); lightLast = 0; dirty = true; if (m.zone === NIGHT_ID) ambientApply(); lightEmit(m.zone); }
   function lightCmd(zone, op, key) {   // 1.15.70 : zone = un identifiant, ou une liste (groupe : allumes / eteints d'un seul message, jamais get)
-    if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id))) return false;
-    if (Array.isArray(zone)) { const zs = [...new Set(zone.map(z => String(z).slice(0, 64)).filter(Boolean))].slice(0, 64); if (!zs.length || op === 'get') return false; P.ws.send(JSON.stringify({ t: 'light', zones: zs, op, key })); return true; }
-    P.ws.send(JSON.stringify({ t: 'light', zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true;
+    if (crF() && (op === 'on' || op === 'off')) {   // 1.15.242 : createur (Creator du config.json) : appliquee ici d'abord, sans serveur de presence ; le serveur, s'il est la, la diffuse aux autres (avec --trust-creator ou la clef du salon)
+      for (const z of (Array.isArray(zone) ? zone : [zone]).map(z => String(z).slice(0, 64)).filter(Boolean).slice(0, 64)) lightMsg({ zone: z, off: op === 'off' ? true : undefined });
+      if (!(P.ws && P.ws.readyState === 1 && P.id)) return true;
+    }
+    if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id && !crF()))) return false;
+    if (Array.isArray(zone)) { const zs = [...new Set(zone.map(z => String(z).slice(0, 64)).filter(Boolean))].slice(0, 64); if (!zs.length || op === 'get') return false; P.ws.send(JSON.stringify({ t: 'light', cr: crF(), zones: zs, op, key })); return true; }
+    P.ws.send(JSON.stringify({ t: 'light', cr: crF(), zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true;
   }
   // 1.15.36 : radios par le DJ, sans stream ni live (message radiocut) : RADIOCUT.off = zones coupees (absent = joue, defaut) ; la regie enverra les memes messages, avec ou sans playlist
   const RADIOCUT = { off: new Set() };
@@ -2416,7 +2430,7 @@ function createViewer(container, cfg0, loader) {
   function radioCutReset() { const old = [...RADIOCUT.off]; RADIOCUT.off.clear(); for (const z of old) radioCutEmit(z); }
   function radioCutWelcome(m) { RADIOCUT.off.clear(); for (const e of (Array.isArray(m.radiocut) ? m.radiocut : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) RADIOCUT.off.add(e.zone); for (const z of [...RADIOCUT.off]) radioCutEmit(z); }
   function radioCutMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) RADIOCUT.off.add(m.zone); else RADIOCUT.off.delete(m.zone); radioCutEmit(m.zone); }
-  function radioCutCmd(zone, op, key) { if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id))) return false; P.ws.send(JSON.stringify({ t: 'radiocut', zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true; }
+  function radioCutCmd(zone, op, key) { if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id && !crF()))) return false; P.ws.send(JSON.stringify({ t: 'radiocut', cr: crF(), zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true; }
   function clearPeers() { markClear('off'); for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); lightReset(); radioCutReset(); OBJ_HELD.clear(); }   // 1.15.40 : les objets tenus par les autres sont oublies a la deconnexion (le serveur les a liberes)
   // ===== 1.13.15 : voix. WebRTC de navigateur a navigateur : l'audio ne passe PAS par le serveur de presence, qui ne fait que relayer la signalisation (messages 'rtc' {to, d}).
   // d.k : 'hi' (ma voix est active), 'bye' (je coupe ma voix), 'o' offre, 'a' reponse, 'c' candidat ICE, 'x' (je ferme ce lien). Un lien par visiteur proche (au plus VOICE_MAX, a moins de
@@ -2614,7 +2628,7 @@ function createViewer(container, cfg0, loader) {
     vPvEnd(true, 'ended', 'off');
     for (const id of V.hiSent) vSend(id, { k: 'bye' });
     for (const id of [...V.links.keys()]) vClose(id, false);
-    if (V.speaker && V.speaker === P.id && P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'speaker', off: true }));
+    if (V.speaker && V.speaker === P.id && P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'speaker', cr: crF(), off: true }));
     V.hi.clear(); V.hiSent.clear(); V.fail.clear();
     if (V.stream) V.stream.getTracks().forEach(t => t.stop());
     if (V.ctx) { try { V.ctx.close(); } catch (e) {} }
@@ -3514,9 +3528,44 @@ function createViewer(container, cfg0, loader) {
     e.t.offset.set((f % a.sx) / a.sx + ex, (Math.floor(f / a.sx) % a.sy) / a.sy + ey);
     e.f = f;
   }
+  // 1.15.241 : animations de texture CONTINUES (defilement, rotation, zoom, aller-retour : SMOOTH, ROTATE, SCALE de llSetTextureAnim). oar2glb --anim-play pose
+  // material.extras.texAnim = {cont: 1, flags, sx, sy, start, length, rate} (les valeurs du <TextureAnimation>) ; texContCalc rejoue LLViewerTextureAnim::animateTextures
+  // (llviewertextureanim.cpp) : t en secondes, rend le decalage (os, ot), l'echelle (ss, st) et la rotation (rot) du repere de la visionneuse (v vers le haut). texContSet
+  // les met dans la texture (repere glTF, v vers le bas : decalage v et rotation changent de signe, centre 0,5 comme la matrice de texture de la visionneuse).
+  // Les UV du GLB gardent la transformation de texture de la face : le decalage s'y AJOUTE (celui de la visionneuse le remplace ; identique quand la face n'en a pas).
+  function texContCalc(a, t) {
+    const F = a.flags | 0, LOOP = 2, REV = 4, PING = 8, SMOOTH = 16, ROT = 32, SCALE = 64;
+    const sx = a.sx | 0, sy = a.sy | 0, n = a.length ? a.length : Math.max(1, sx * sy);
+    let full = n;
+    if (F & PING) full = (F & SMOOTH) ? 2 * n : Math.max(1, (F & LOOP) ? 2 * n - 2 : 2 * n - 1);
+    let fc = t * a.rate;
+    fc = (F & LOOP) ? fc % full : Math.min(full - 1, fc);
+    if (!(F & SMOOTH)) fc = Math.min(full - 1, Math.floor(fc + 0.01));
+    if ((F & PING) && fc >= n) fc = (F & SMOOTH) ? n - (fc - n) : (n - 1.99) - (fc - n);
+    if (F & REV) fc = (F & SMOOTH) ? n - fc : (n - 0.99) - fc;
+    fc += a.start;
+    if (!(F & SMOOTH)) fc = Math.floor(fc + 0.5);
+    const r = { os: 0, ot: 0, ss: 1, st: 1, rot: 0 };
+    if (F & ROT) r.rot = fc;
+    else if (F & SCALE) r.ss = r.st = fc;
+    else if (sx && sy) {
+      r.ss = 1 / sx; r.st = 1 / sy;
+      r.os = (-0.5 + 0.5 * r.ss) + (fc % sx) * r.ss;
+      r.ot = (0.5 - 0.5 * r.st) - Math.trunc(fc / sx) * r.st;
+    } else r.os = fc;
+    return r;
+  }
+  function texContSet(e, t, repos) {
+    const r = repos ? { os: 0, ot: 0, ss: 1, st: 1, rot: 0 } : texContCalc(e.a, t), x = e.t, b = e.b;
+    x.center.set(0.5, 0.5);
+    x.repeat.set(b.rx * r.ss, b.ry * r.st);
+    x.rotation = b.rot - r.rot;
+    x.offset.set(b.ox + r.os, b.oy - r.ot);
+    e.f = repos ? -1 : t;
+  }
   function texAnimAdd(mesh, m) {
-    const a = m.userData.texAnim;
-    if (!a || !m.map || !(a.sx >= 1) || !(a.sy >= 1) || !Array.isArray(a.seq) || !a.seq.length) return;
+    const a = m.userData.texAnim, cont = !!(a && a.cont);
+    if (cont ? (!a || !m.map || !Number.isFinite(a.rate) || !Number.isFinite(a.start) || !Number.isFinite(a.length)) : (!a || !m.map || !(a.sx >= 1) || !(a.sy >= 1) || !Array.isArray(a.seq) || !a.seq.length)) return;
     // 1.15.224 : un materiau est partage par toutes les prims de meme planche (deux flammes d'une torche, cinq torches) : UNE entree par materiau, avec tous
     // ses maillages (avant, seul le premier comptait : sorti du champ, il figeait toutes les autres). La sphere englobante est prise ici : en fusion
     // (MERGE) la geometrie d'origine est videe ensuite.
@@ -3531,7 +3580,11 @@ function createViewer(container, cfg0, loader) {
     m.map = t;
     const e = { items: [it], a, t, f: -1, t0: performance.now() - Math.random() * 1000 };     // depart decale : deux flammes ne sont pas en phase
     TA.byMat.set(m, e);
-    texAnimSet(e, Number.isFinite(a.rest) ? a.rest : a.seq[0]);
+    if (cont) {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      e.cont = true; e.b = { ox: t.offset.x, oy: t.offset.y, rx: t.repeat.x, ry: t.repeat.y, rot: t.rotation };
+      texContSet(e, 0);
+    } else texAnimSet(e, Number.isFinite(a.rest) ? a.rest : a.seq[0]);
     TA.list.push(e);
   }
   function texAnimVu(e) {
@@ -3550,7 +3603,7 @@ function createViewer(container, cfg0, loader) {
   }
   // 1.15.239 : case « Textures animées » decochee (cfg.oarAnimTex === false) : chaque planche revient a sa vignette de repos, plus rien ne change
   function texAnimReset() {
-    for (const e of TA.list) { const a = e.a, f = Number.isFinite(a.rest) ? a.rest : a.seq[0]; if (f !== e.f) texAnimSet(e, f); }
+    for (const e of TA.list) { if (e.cont) { texContSet(e, 0, true); continue; } const a = e.a, f = Number.isFinite(a.rest) ? a.rest : a.seq[0]; if (f !== e.f) texAnimSet(e, f); }
     dirty = true;
   }
   function texAnimTick(now) {
@@ -3561,6 +3614,10 @@ function createViewer(container, cfg0, loader) {
     for (let i = TA.list.length - 1; i >= 0; i--) {
       const e = TA.list[i], a = e.a;
       if (!e.items.length) { TA.list.splice(i, 1); continue; }
+      if (e.cont) {      // 1.15.241 : defilement, rotation, zoom continus : l'horloge de la page (t en secondes), seulement si visible
+        if (!texAnimVu(e)) continue;
+        texContSet(e, reduit ? 0 : now / 1000); dirty = true; continue;
+      }
       const f = reduit || !(a.rate > 0) ? (Number.isFinite(a.rest) ? a.rest : a.seq[0]) : texAnimFrame(a, Math.floor((now - e.t0) * a.rate / 1000));
       if (f === e.f) continue;
       if (!texAnimVu(e)) continue;
@@ -5980,20 +6037,20 @@ function createViewer(container, cfg0, loader) {
     voiceStart(mic) { return vStart(mic !== false); }, voiceStop() { vStop(); }, voiceTalk(b) { vTalk(b); }, voiceVolume(v) { vVol(v); }, voiceInfo() { return vInfo(); }, voiceStats() { return vStats(); },
     voiceSpeaker(key, to) {
       if (!vOK()) return false;
-      const m = { t: 'speaker', key: String(key || '').slice(0, 40) }; if (Number.isInteger(to)) m.to = to;
+      const m = { t: 'speaker', cr: crF(), key: String(key || '').slice(0, 40) }; if (Number.isInteger(to)) m.to = to;
       P.ws.send(JSON.stringify(m)); return true;
     },
-    voiceSpeakerOff(key) { if (!vOK()) return false; const m = { t: 'speaker', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
-     voiceDJ(key, to) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', key: String(key || '').slice(0, 40) }; if (Number.isInteger(to)) m.to = to; P.ws.send(JSON.stringify(m)); return true; },
-     voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
-    voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
+    voiceSpeakerOff(key) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
+     voiceDJ(key, to) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), key: String(key || '').slice(0, 40) }; if (Number.isInteger(to)) m.to = to; P.ws.send(JSON.stringify(m)); return true; },
+     voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
+    voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, flicker: oarFlickN }),   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, flicker: oarFlickN }),   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {
       if (!P.ws || P.ws.readyState !== 1 || !P.id) return false;
-      const m = { t: 'mod', key: String(key || '').slice(0, 40), act: String(act) }; o = o || {};
+      const m = { t: 'mod', cr: crF(), key: String(key || '').slice(0, 40), act: String(act) }; o = o || {};
       if (Number.isInteger(o.to)) m.to = o.to;
       if (Number.isFinite(o.minutes)) m.minutes = o.minutes;
       if (o.reason) m.reason = String(o.reason).slice(0, 80);

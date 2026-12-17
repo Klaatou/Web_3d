@@ -1072,9 +1072,11 @@ def visits_summary(room):
             "recent": recent[:VISIT_RECENT_MAX], "recentAll": len(recent)}
 
 
-def vkey_check(ip, room, key):
+def vkey_check(ip, room, key, cr=False):
     """1.13.14 : "" si la clé du salon est juste ; "rate" (5 essais refusés par minute et par IP, la clé n'est alors pas regardée) ou "key" sinon ;
     le journal est écrit par l'appelant. Commun au journal des visites et au mode orateur : une seule limite d'essais"""
+    if cr is True and not getattr(OPTS, "no_trust_creator", False):
+        return ""      # 1.15.242 : la page declare Creator (config.json de la region) : comme si elle avait la cle du salon ; --no-trust-creator : la cle reste exigee
     now = time.time()
     ipk = ip_group(ip)
     tries = [x for x in VTRY.get(ipk, []) if now - x < 60]
@@ -1093,7 +1095,7 @@ def visits_answer(ip, msg):
     room = clean_room(msg.get("room"))
     if not OPTS.visits:
         return {"t": "visits", "ok": False, "why": "off"}
-    why = vkey_check(ip, room, msg.get("key"))
+    why = vkey_check(ip, room, msg.get("key"), msg.get("cr"))
     if why == "rate":
         log(_tr("py.presence.ev.visits"), room, f"ip {ip_for_log(ip)}", _tr("py.presence.visits.rate"))
         return {"t": "visits", "ok": False, "why": "rate"}
@@ -1344,7 +1346,7 @@ async def mod_request(peer, room, m):
     key, act = m.get("key"), m.get("act")
     if not isinstance(key, str) or act not in ("list", "kick", "ban", "unban"):
         return
-    why = vkey_check(peer.ip, room, key)
+    why = vkey_check(peer.ip, room, key, m.get("cr"))
     if why:
         log(_tr("py.presence.ev.mod"), room, peer.who(), _tr("py.presence.mod.rate") if why == "rate" else _tr("py.presence.mod.badkey"))
         await err(why)
@@ -1647,7 +1649,7 @@ async def light_request(peer, room, m):
     if DJS.get(room) == peer.id:
         why = ""      # 1.15.39 : le DJ designe fait sync (playlists / live) sans cle
     else:
-        why = vkey_check(peer.ip, room, key)
+        why = vkey_check(peer.ip, room, key, m.get("cr"))
     if why:
         await send_safe(ws, json.dumps({"t": "lighterr", "zone": zone, "why": why}))
         return
@@ -1696,7 +1698,7 @@ async def radiocut_request(peer, room, m):
     if DJS.get(room) == peer.id:
         why = ""      # 1.15.39 : le DJ designe fait sync (playlists / live) sans cle
     else:
-        why = vkey_check(peer.ip, room, key)
+        why = vkey_check(peer.ip, room, key, m.get("cr"))
     if why:
         await send_safe(ws, json.dumps({"t": "radiocuterr", "zone": zone, "why": why}))
         return
@@ -1759,7 +1761,7 @@ async def sync_request(peer, room, m):
     if DJS.get(room) == peer.id:
         why = ""      # 1.15.39 : le DJ designe fait sync (playlists / live) sans cle
     else:
-        why = vkey_check(peer.ip, room, key)
+        why = vkey_check(peer.ip, room, key, m.get("cr"))
     if why == "rate":
         log(_tr("py.presence.ev.sync"), room, peer.who(), _tr("py.presence.speaker.rate"))
     elif why:
@@ -2282,7 +2284,7 @@ async def handler(ws):
                     continue
                 if not isinstance(key, str) or isinstance(to, bool) or not (to is None or isinstance(to, int)):
                     continue
-                why = vkey_check(peer.ip, room, key)
+                why = vkey_check(peer.ip, room, key, m.get("cr"))
                 if why == "rate":
                     log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.rate"))
                 elif why:
@@ -2323,7 +2325,7 @@ async def handler(ws):
                 to, key = m.get("to"), m.get("key")
                 if not isinstance(key, str) or isinstance(to, bool) or not (to is None or isinstance(to, int)):
                     continue
-                why = vkey_check(peer.ip, room, key)
+                why = vkey_check(peer.ip, room, key, m.get("cr"))
                 if why == "rate":
                     log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.rate"))
                 elif why:
@@ -2465,6 +2467,7 @@ async def main():
     ap.add_argument("--map-names", action="store_true", help=_tr("py.presence.help.map_names"))   # ancienne option (1.3.1) : sans effet, un avertissement le dit
     ap.add_argument("--visits-keys", default="presence_visits_keys.json", metavar="FILE", help=_tr("py.presence.help.visits_keys"))
     ap.add_argument("--visits-keys-note", default="", metavar="FILE", help=_tr("py.presence.help.visits_keys_note"))
+    ap.add_argument("--no-trust-creator", action="store_true", help=_tr("py.presence.help.no_trust_creator"))   # 1.15.242
     ap.add_argument("--creators", default="", metavar="FILE", help=_tr("py.presence.help.creators"))
     ap.add_argument("--radios", default="", metavar="FILE", help=_tr("py.presence.help.radios"))
     ap.add_argument("--radios-every", type=int, default=30, metavar="N", help=_tr("py.presence.help.radios_every"))

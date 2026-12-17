@@ -1222,6 +1222,12 @@ def rotation_partie(el):
     return {"w": w}
 
 
+def phantom_partie(el):
+    """1.15.241 : vrai si la partie est fantome (drapeau Phantom de ses Flags, ecrits en noms : « Phantom », « Scripted Phantom »). OpenSim ne la fait
+    pas collisionner : on la traverse. Seuls les Flags propres de la partie comptent (ceux de l'inventaire sont dans TaskInventory, plus bas)."""
+    return bool(re.search(r"\bPhantom\b", _txt(el, "Flags")))
+
+
 def parse_object(xml_bytes):
     # un fichier objects/*.xml -> liste de parties (la première est la racine)
     import xml.etree.ElementTree as ET
@@ -1251,7 +1257,7 @@ def parse_object(xml_bytes):
             "fbfaces": te_faces_lumineuses(te, True) if te else None,   # 1.15.100 : faces fullbright (X.lights.json, cle bright, objets sans lumiere)
             "snd": son_inscrit(el), "inv": inventaire_partie(el),   # 1.15.231 : son en boucle inscrit, inventaire (sons et scripts)
             "texanim": texanim_partie(el),   # 1.15.221 : animation de texture par vignettes (flammes, fumee) ou None
-            "spin": rotation_partie(el),
+            "spin": rotation_partie(el), "phantom": phantom_partie(el),   # 1.15.241 : partie fantome (traversable)
             "ps": particules_partie(el),   # 1.15.240 : systeme de particules (bloc PSBlock decode) ou None   # 1.15.238 : rotation continue (AngularVelocity, repere du parent) ou None
             "texfaces": tex_e[0] if tex_e else None, "te64": te or "", "nfaces": pbr_nb_faces(sh) if sh is not None else None,
         })
@@ -2947,7 +2953,10 @@ def texanim_partie(el):
     if not flags & 1:
         return None
     if flags & (16 | 32 | 64):
-        return {"mode": "scroll", "face": face}
+        # 1.15.241 : les parametres complets (anim_continue les ecrit dans le materiau : la page rejoue la formule de la visionneuse)
+        ok = all(math.isfinite(x) for x in (debut, longueur, cadence))
+        return {"mode": "scroll", "face": face, "flags": flags, "sx": sx, "sy": sy, "debut": debut if ok else 0.0, "longueur": longueur if ok else 0.0,
+                "cadence": cadence if ok else 0.0}
     if sx < 1 or sy < 1 or sx * sy < 2 or not all(math.isfinite(x) for x in (debut, longueur, cadence)):
         return None
     n = sx * sy
@@ -3186,6 +3195,7 @@ def anim_frames(g, base, scan, oar, textures=None, jouer=False):
             node["mesh"] = clones[sig][0]
             traitees += 1
             n_faces += clones[sig][1]
+            scan.setdefault("anim_faites", set()).add(p["uuid"])      # 1.15.241 : anim_continue ne la retraite pas
     finally:
         tampons.fermer()
     extra.finish()
@@ -3203,6 +3213,96 @@ def anim_frames(g, base, scan, oar, textures=None, jouer=False):
     if absentes:
         print(_tr("py.oar2glb.anim_texture_absente_0", len(absentes)))
     return traitees
+
+
+def anim_continue(g, scan):
+    """1.15.241 : animations de texture CONTINUES (defilement, rotation, zoom, aller-retour : drapeaux SMOOTH, ROTATE, SCALE de llSetTextureAnim) : le
+    materiau de chaque face animee est copie (un materiau est partage par toutes les prims de meme texture) et porte extras.texAnim = {cont: 1, flags, sx, sy,
+    start, length, rate}, les valeurs du <TextureAnimation> ; la page rejoue la formule de la visionneuse (llviewertextureanim.cpp, animateTextures). Les UV du
+    GLB gardent la transformation de texture de la face (decalage de la face approche : celui de la visionneuse est remplace par l'animation). Les prims
+    deja traitees par anim_frames (defilement sur une planche de vignettes) sont laissees. Rend (parties ecrites, faces, sans noeud, faces a transformation propre)."""
+    faites = scan.get("anim_faites") or ()
+    parts = [p for grp in scan["groups"] for p in grp["parts"]
+             if (p.get("texanim") or {}).get("mode") == "scroll" and "flags" in p["texanim"] and p["uuid"] not in faites]
+    if not parts:
+        return 0, 0, 0, 0
+    match = match_nodes(g, scan)
+    match_secours(g, scan, parts, match)
+    nodes, mats, clones = g.get("nodes", []), {}, {}
+    n = faces = sans = propres = 0
+    for p in parts:
+        mt = match.get(p["uuid"])
+        if mt is None:
+            sans += 1
+            continue
+        node = nodes[mt[0]]
+        if "mesh" not in node:
+            continue
+        mi = node["mesh"]
+        prs = g["meshes"][mi].get("primitives", [])
+        an, nf = p["texanim"], p.get("nfaces")
+        ta = json.dumps({"cont": 1, "flags": an["flags"], "sx": an["sx"], "sy": an["sy"], "start": round(an["debut"], 6),
+                         "length": round(an["longueur"], 6), "rate": round(an["cadence"], 6)}, sort_keys=True)
+        plan = []
+        for j, pr in enumerate(prs):
+            f = j if nf is None or j < nf else 0           # primitive en plus des faces d'OpenSim (calotte de sphere) : face 0
+            m = None
+            if an["face"] in (255, f) and "material" in pr:
+                if (g["materials"][pr["material"]].get("pbrMetallicRoughness") or {}).get("baseColorTexture") is not None:
+                    m = pr["material"]
+                    if p.get("te64") and not anim_te_neutre(te_uv_face(p["te64"], f)):
+                        propres += 1
+            plan.append(m)
+        if all(m is None for m in plan):
+            continue
+        sig = (mi, tuple(plan), ta)
+        if sig not in clones:
+            neuves = []
+            for pr, m in zip(prs, plan):
+                if m is None:
+                    neuves.append(pr)
+                    continue
+                if (m, ta) not in mats:
+                    c = json.loads(json.dumps(g["materials"][m]))
+                    c["extras"] = dict(c.get("extras") or {}, texAnim=json.loads(ta))
+                    g["materials"].append(c)
+                    mats[(m, ta)] = len(g["materials"]) - 1
+                neuves.append(dict(pr, material=mats[(m, ta)]))
+            me = dict(g["meshes"][mi])
+            me["primitives"] = neuves
+            g["meshes"].append(me)
+            clones[sig] = len(g["meshes"]) - 1
+        node["mesh"] = clones[sig]
+        n += 1
+        faces += sum(1 for m in plan if m is not None)
+    if n:
+        g.setdefault("asset", {}).setdefault("extras", {})["texCont"] = n
+    return n, faces, sans, propres
+
+
+def fantomes_ecrire(g, scan):
+    """1.15.241 : parties fantomes (drapeau Phantom) : extras.phantom = true sur le noeud de chaque partie fantome, false sur celui des autres parties du
+    meme objet (le noeud d'une partie liee est imbrique sous celui de la racine : la page lit la valeur du noeud le plus proche, une partie solide sous une
+    racine fantome reste solide). La page ne les met pas dans la grille de collision : on les traverse, on les voit toujours. Rend (ecrites, sans noeud)."""
+    groupes = [grp for grp in scan["groups"] if any(p.get("phantom") for p in grp["parts"])]
+    if not groupes:
+        return 0, 0
+    match, nodes = match_nodes(g, scan), g.get("nodes", [])
+    n = sans = 0
+    for grp in groupes:
+        for p in grp["parts"]:
+            m = match.get(p["uuid"])
+            if not m:
+                sans += 1 if p.get("phantom") else 0
+                continue
+            nd = nodes[m[0]]
+            ex = nd.get("extras") if isinstance(nd.get("extras"), dict) else {}
+            ex["phantom"] = bool(p.get("phantom"))
+            nd["extras"] = ex
+            n += 1 if p.get("phantom") else 0
+    if n:
+        g.setdefault("asset", {}).setdefault("extras", {})["phantom"] = n
+    return n, sans
 
 
 def rotations_ecrire(g, scan):
@@ -4232,6 +4332,13 @@ def main():
     flip_sculpt_v(g, outdir, scan, not a.sans_plantes)
     if not a.sans_anim:
         anim_frames(g, outdir, scan, oar, jouer=a.anim_jouer)      # 1.15.221 : planches de vignettes (flammes) : une seule vignette, a la taille d'origine
+    if a.anim_jouer and not a.sans_anim:
+        ac = anim_continue(g, scan)      # 1.15.241 : defilements, rotations, zooms de texture : extras.texAnim continu, la page les joue (comme les vignettes : --anim-play)
+        if ac[0] or ac[2]:
+            print(_tr("py.oar2glb.anim_cont", *ac))
+    fan = fantomes_ecrire(g, scan)      # 1.15.241 : parties fantomes : extras.phantom, la page les traverse
+    if any(fan):
+        print(_tr("py.oar2glb.fantomes", *fan))
     if not a.sans_rotation:
         rot = rotations_ecrire(g, scan)      # 1.15.238 : rotations continues (AngularVelocity) : extras.spin des noeuds, la page les fait tourner
         if any(rot):

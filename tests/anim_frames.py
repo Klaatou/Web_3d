@@ -43,8 +43,12 @@ a = ta(3, 255, 4, 4, 6, 0, 0)
 rapport(a is not None and a["frames"] == [6], "cadence 0 : la vignette de depart seule", a)
 rapport(ta(0, 255, 4, 4, 0, 0, 20) is None, "animation eteinte : rien")
 rapport(ta(3, 255, 1, 1, 0, 0, 20) is None, "1x1 : rien")
-rapport(ta(19, 255, 1, 1, 0, 0, 10) == {"mode": "scroll", "face": 255}, "SMOOTH : defilement")
-rapport(ta(35, 255, 1, 1, 0, 0, 10) == {"mode": "scroll", "face": 255}, "ROTATE : defilement")
+def _defile(r, flags):      # 1.15.241 : un defilement garde aussi ses parametres complets (anim_continue)
+    return bool(r) and r["mode"] == "scroll" and r["face"] == 255 and r["flags"] == flags and (r["sx"], r["sy"]) == (1, 1) and r["cadence"] == 10
+
+
+rapport(_defile(ta(19, 255, 1, 1, 0, 0, 10), 19), "SMOOTH : defilement")
+rapport(_defile(ta(35, 255, 1, 1, 0, 0, 10), 35), "ROTATE : defilement")
 rapport(M.texanim_partie(ET.Element("SceneObjectPart")) is None, "sans animation : rien")
 
 # ---- transformation de texture : l'inverse annule la transformation de la face
