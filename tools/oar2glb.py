@@ -389,7 +389,12 @@ UVT_NEUTRE = (1.0, 1.0, 0.0, 0.0, 0.0)     # 1.15.77 : prim sans TextureEntry : 
 
 
 def te_uv_face0(b64):
+    return te_uv_face(b64, 0)
+
+
+def te_uv_face(b64, face=0):
     # 1.15.77 : transformation de texture de la face 0 (une prim sculptee n'a qu'une face) : (repeatU, repeatV, offsetU, offsetV, rotation en radians),
+    # 1.15.221 : face au choix (animations de texture : toutes les faces d'une prim),
     # ou None si le TextureEntry ne se lit pas. Sections et formats de libopenmetaverse (TextureEntry.FromBytes, Helpers.TEOffsetFloat et TERotationFloat) :
     # texture (16 octets), couleur (4), repeatU (float), repeatV (float), offsetU et offsetV (int16 / 32767), rotation (uint16 / 32768 x 2 pi) ;
     # chaque section : valeur par defaut puis surcharges par groupe de faces (champ de bits de 7 bits par octet).
@@ -424,7 +429,7 @@ def te_uv_face0(b64):
                 break
             if p + size > len(d):
                 raise ValueError
-            if fs & 1:
+            if fs >> face & 1:
                 v = conv(d[p:p + size])
             p += size
         return v
@@ -813,6 +818,8 @@ def parse_object(xml_bytes):
             "light": lumiere_partie(sh) if sh is not None else None,
             "glowfaces": te_faces_lumineuses(te) if te else None,   # 1.15.88 : faces fullbright ou glow (X.lights.json, cle faces)
             "fbfaces": te_faces_lumineuses(te, True) if te else None,   # 1.15.100 : faces fullbright (X.lights.json, cle bright, objets sans lumiere)
+            "texanim": texanim_partie(el),   # 1.15.221 : animation de texture par vignettes (flammes, fumee) ou None
+            "texfaces": tex_e[0] if tex_e else None, "te64": te or "", "nfaces": pbr_nb_faces(sh) if sh is not None else None,
         })
     return parts
 
@@ -2264,6 +2271,265 @@ class Pbr:
         return self.mat_idx[cle]
 
 
+# ---------- 1.15.221 : animations de texture par vignettes (flammes, fumee, etincelles) ----------
+# Un script OpenSim (llSetTextureAnim) fait defiler les vignettes d'une planche de textures sur une face ; le GLB n'a pas d'animation : la planche
+# entiere s'affichait d'un coup (16 flammes sur un plan). On garde UNE vignette, decoupee dans la texture d'ORIGINE de l'OAR (convoar ramene toute
+# texture a 256 pixels : une vignette de 64 pixels, floue), et on la pose sur la face avec des UV de 0 a 1.
+# Formats lus dans le code d'OpenSim (SceneObjectPart.AddTextureAnimation : 16 octets = drapeaux, face, tailleX, tailleY, debut, longueur, cadence ;
+# SceneObjectSerializer : element <TextureAnimation>, base64) et du viewer Second Life (llviewertextureanim.cpp, llvovolume.cpp) : en mode vignettes (ni SMOOTH
+# ni ROTATE ni SCALE), la repetition et le decalage de la face sont REMPLACES par ceux de la vignette ; colonne = vignette modulo tailleX, rangee =
+# vignette div tailleX, rangee 0 en haut ; longueur 0 = toutes les vignettes. Les defilements (SMOOTH), rotations et zooms (eau, papillons) ne sont pas
+# touches : la texture entiere est deja le bon rendu fixe, SAUF quand leur texture est une planche de vignettes (meme texture qu'une animation par
+# vignettes de la region : un plan de flamme qui defile sur la planche) : il recoit alors la meme vignette.
+ANIM_CELLULE_MAX = 512        # cote maximal (pixels) de la vignette gardee ; une vignette d'une planche de 1024 pixels (4 x 4) fait 256 pixels
+ANIM_CELLULE_MIN = 16         # plus petite vignette retenue : au-dessous, la planche n'est pas une vraie planche (texture invisible de 32 pixels...)
+
+
+def texanim_partie(el):
+    # <TextureAnimation> d'une partie -> {"mode": "frames", "face": 255 (toutes) ou numero, "sx", "sy", "frames": vignettes jouees} pour une animation par vignettes ;
+    # {"mode": "scroll", "face"} pour un defilement, une rotation ou un zoom (SMOOTH, ROTATE, SCALE : utile seulement si la texture est une planche, voir anim_frames) ; None sinon
+    s = _txt(el, "TextureAnimation")
+    if not s:
+        return None
+    try:
+        d = base64.b64decode(s)
+        if len(d) < 16:
+            return None
+        flags, face, sx, sy = d[0], d[1], d[2], d[3]
+        debut, longueur, cadence = struct.unpack("<3f", d[4:16])
+    except Exception:
+        return None
+    if not flags & 1:
+        return None
+    if flags & (16 | 32 | 64):
+        return {"mode": "scroll", "face": face}
+    if sx < 1 or sy < 1 or sx * sy < 2 or not all(math.isfinite(x) for x in (debut, longueur, cadence)):
+        return None
+    n = sx * sy
+    nb = 1 if cadence == 0 else (int(longueur) if longueur >= 1 else n)
+    premiere = int(round(debut))
+    return {"mode": "frames", "face": face, "sx": sx, "sy": sy, "frames": sorted({(premiere + k) % n for k in range(min(max(nb, 1), n))})}
+
+
+def anim_te_neutre(t):
+    return all(abs(a - b) < 1e-4 for a, b in zip(t, UVT_NEUTRE))
+
+
+def uv_te_inverse(t):
+    # (A, c) tels que uv de la face avant sa transformation de texture = A (UV - c) + 0,5 ; t = (repeatU, repeatV, offsetU, offsetV, rotation).
+    # Meme formule que sculpt_uv_matrice (TransformTexCoords de libopenmetaverse : UV = M (uv - 0,5) + c). Repetition nulle : ValueError.
+    ru, rv, ou, ov, rot = t
+    co, si = math.cos(rot), math.sin(rot)
+    m = [[co * ru, si * ru], [-si * rv, co * rv]]
+    det = m[0][0] * m[1][1] - m[0][1] * m[1][0]
+    if abs(det) < 1e-12:
+        raise ValueError("repeat 0")
+    return [[m[1][1] / det, -m[0][1] / det], [-m[1][0] / det, m[0][0] / det]], (0.5 + ou, 0.5 + ov)
+
+
+def anim_ouvrir(data, sx, sy):
+    # planche JPEG 2000 -> image Pillow ; une planche tres grande est decodee reduite (le decodeur sort directement l'image reduite), jamais sous ANIM_CELLULE_MAX par vignette
+    Image = pbr_pillow()
+    im = Image.open(io.BytesIO(data))
+    if im.format == "JPEG2000":
+        k = 0
+        while k < 5 and max(im.size) >> (k + 1) >= ANIM_CELLULE_MAX * max(sx, sy):
+            k += 1
+        if k:
+            im.reduce = k
+    im.load()
+    return im
+
+
+def anim_choisir(im, sx, sy, frames):
+    # (image de la vignette retenue, son numero) : la plus remplie quand la planche a de la transparence (une flamme pleine), sinon la plus proche de la moyenne des vignettes
+    W, H = im.size
+
+    def cadre(f):
+        return (f % sx * W // sx, f // sx * H // sy, (f % sx + 1) * W // sx, (f // sx + 1) * H // sy)
+    rgba = im.convert("RGBA")
+    alpha = rgba.getchannel("A")
+    if alpha.getextrema()[0] < 255:
+        best = max(frames, key=lambda f: (alpha.crop(cadre(f)).point(lambda a: 255 if a > 24 else 0).histogram()[255], -f))
+    else:
+        mini = {f: rgba.crop(cadre(f)).convert("L").resize((16, 16)).tobytes() for f in frames}
+        moy = [sum(m[k] for m in mini.values()) / len(mini) for k in range(256)]
+        best = min(frames, key=lambda f: (sum(abs(mini[f][k] - moy[k]) for k in range(256)), f))
+    return rgba.crop(cadre(best)), best
+
+
+def anim_encoder(img):
+    out = io.BytesIO()
+    if img.getchannel("A").getextrema()[0] < 255:
+        img.save(out, "PNG")
+        return out.getvalue(), "image/png"
+    img.convert("RGB").save(out, "JPEG", quality=90)
+    return out.getvalue(), "image/jpeg"
+
+
+def anim_frames(g, base, scan, oar, textures=None):
+    # remplace, face par face, la planche de vignettes d'une prim animee par une seule vignette de la texture d'origine ; la primitive glTF j est la face j
+    # (comme pbr_appliquer). La transformation de texture de la face (repetition, decalage, rotation), ignoree par le jeu quand l'animation tourne, est
+    # annulee dans les UV : la vignette couvre toute la face. Un maillage partage est copie. Rend le nombre de prims traitees.
+    if "animFrame" in ((g.get("asset") or {}).get("extras") or {}):
+        return 0
+    parts = [p for grp in scan["groups"] for p in grp["parts"] if p.get("texanim") and p.get("texfaces")]
+    feuilles = {}          # {UUID de texture: animation par vignettes qui la joue} : les planches de la region
+    for p in parts:
+        an = p["texanim"]
+        if an["mode"] == "frames":
+            for f, u in p["texfaces"].items():
+                if (an["face"] == 255 or f is None or f == an["face"]) and not u.startswith("00000000") and u.lower() not in INVISIBLE_TEX:
+                    feuilles.setdefault(u, an)         # les textures invisibles (face sans image) ne sont pas des planches
+    parts = [p for p in parts if p["texanim"]["mode"] == "frames" or any(u in feuilles for u in p["texfaces"].values())]
+    if not parts:
+        return 0
+    if pbr_pillow() is None:
+        print(_tr("py.oar2glb.anim_pillow_absent"))
+        return 0
+    match = match_nodes(g, scan)
+    if textures is None:
+        textures = pbr_lire_textures(oar, set(feuilles))
+    nodes = g.get("nodes", [])
+    extra, tampons = ExtraBuffer(g), _Tampons(g, base)
+    vignettes, mats, clones, par_mesh, sampler = {}, {}, {}, {}, []
+    sans_noeud, absentes, partages, ignorees, traitees, n_faces = 0, set(), 0, 0, 0, 0
+
+    def vignette(u, an):
+        # indice glTF de la texture de la vignette retenue de la planche u, None si elle manque dans l'OAR ou ne se lit pas
+        cle = (u, an["sx"], an["sy"], tuple(an["frames"]))
+        if cle not in vignettes:
+            res, data = None, textures.get(u)
+            if data is None:
+                absentes.add(u)
+            else:
+                try:
+                    im = anim_ouvrir(data, an["sx"], an["sy"])
+                    if min(im.size[0] // an["sx"], im.size[1] // an["sy"]) >= ANIM_CELLULE_MIN:
+                        img = anim_choisir(im, an["sx"], an["sy"], an["frames"])[0]
+                        if max(img.size) > ANIM_CELLULE_MAX:
+                            img.thumbnail((ANIM_CELLULE_MAX, ANIM_CELLULE_MAX), getattr(pbr_pillow(), "Resampling", pbr_pillow()).LANCZOS)
+                        blob, mime = anim_encoder(img)
+                        if not sampler:
+                            g.setdefault("samplers", []).append({"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071})
+                            sampler.append(len(g["samplers"]) - 1)
+                        g.setdefault("images", []).append({"bufferView": extra.add_blob(blob), "mimeType": mime})
+                        g.setdefault("textures", []).append({"sampler": sampler[0], "source": len(g["images"]) - 1})
+                        res = len(g["textures"]) - 1
+                except Exception:
+                    res = None
+            vignettes[cle] = res
+        return vignettes[cle]
+
+    def materiau(mi, tex):
+        # copie du materiau mi dont la texture de couleur (et la texture d'emission si c'est la meme) devient tex ; None sans texture de couleur
+        if (mi, tex) not in mats:
+            m = json.loads(json.dumps(g["materials"][mi]))
+            bc = (m.get("pbrMetallicRoughness") or {}).get("baseColorTexture")
+            if bc is None:
+                mats[(mi, tex)] = None
+            else:
+                ancienne = bc.get("index")
+                bc["index"] = tex
+                if (m.get("emissiveTexture") or {}).get("index") == ancienne:
+                    m["emissiveTexture"]["index"] = tex
+                g["materials"].append(m)
+                mats[(mi, tex)] = len(g["materials"]) - 1
+        return mats[(mi, tex)]
+
+    def reecrire(pr, t):
+        # (positions, normales, UV, indices) compacts de la primitive, UV remis dans le repere de la face ; ValueError si la primitive ne se lit pas
+        a, c = uv_te_inverse(t)
+        at = pr.get("attributes", {})
+        if pr.get("mode", 4) != 4 or "indices" not in pr or "POSITION" not in at or "TEXCOORD_0" not in at or set(at) - {"POSITION", "NORMAL", "TEXCOORD_0"}:
+            raise ValueError("primitive")
+        ia = g["accessors"][pr["indices"]]
+        fmt = {5121: "<B", 5123: "<H", 5125: "<I"}.get(ia.get("componentType"))
+        if fmt is None or ia.get("type") != "SCALAR":
+            raise ValueError("indices")
+        idx = [v[0] for v in tampons.lire(pr["indices"], fmt)]
+        used = sorted(set(idx))
+        rang = {o: k for k, o in enumerate(used)}
+        pos = tampons.lire(at["POSITION"], "<3f", used)
+        uv = [(a[0][0] * (u - c[0]) + a[0][1] * (v - c[1]) + 0.5, a[1][0] * (u - c[0]) + a[1][1] * (v - c[1]) + 0.5)
+              for u, v in tampons.lire(at["TEXCOORD_0"], "<2f", used)]
+        nor = tampons.lire(at["NORMAL"], "<3f", used) if "NORMAL" in at else None
+        return pos, nor, uv, [rang[o] for o in idx]
+    try:
+        for p in parts:
+            mt = match.get(p["uuid"])
+            if mt is None:
+                sans_noeud += 1
+                continue
+            node = nodes[mt[0]]
+            if "mesh" not in node:
+                continue
+            mi = node["mesh"]
+            prs = g["meshes"][mi].get("primitives", [])
+            an, nf, tf = p["texanim"], p.get("nfaces"), p["texfaces"]
+            plan = []
+            for j, pr in enumerate(prs):
+                f = j if nf is None or j < nf else 0           # primitive en plus des faces d'OpenSim (calotte de sphere) : face 0
+                it = None
+                u = tf.get(f, tf.get(None))
+                fa = (an if u in feuilles else None) if an["mode"] == "frames" else feuilles.get(u)         # un defilement sur une planche : la vignette de la planche
+                if fa and an["face"] in (255, f) and "material" in pr and u:
+                    tex = vignette(u, fa)
+                    t = (te_uv_face(p["te64"], f) if p["te64"] else UVT_NEUTRE) if tex is not None else None
+                    if t is not None:
+                        it = (tex, None if anim_te_neutre(t) else tuple(t))
+                plan.append(it)
+            if not any(plan):
+                continue
+            if par_mesh.setdefault(mi, tuple(plan)) != tuple(plan):
+                partages += 1                  # meme maillage, transformations de texture differentes : les UV de l'un ne sont pas ceux de l'autre
+                continue
+            sig = (mi, tuple(plan), tuple(pr.get("material") for pr in prs))
+            if sig not in clones:
+                neuves, faits = [], 0
+                for pr, it in zip(prs, plan):
+                    m = materiau(pr["material"], it[0]) if it else None
+                    if m is None:
+                        neuves.append(pr)
+                        continue
+                    npr = dict(pr, material=m)
+                    if it[1] is not None:
+                        try:
+                            pos, nor, uv, idx = reecrire(pr, it[1])
+                        except (ValueError, struct.error, KeyError, IndexError, OSError):
+                            ignorees += 1
+                            neuves.append(pr)
+                            continue
+                        npr["attributes"] = dict(pr["attributes"], POSITION=extra.add_vec3(pos), TEXCOORD_0=extra.add_vec2(uv))
+                        if nor is not None:
+                            npr["attributes"]["NORMAL"] = extra.add_vec3(nor)
+                        npr["indices"] = extra.add_indices(idx)
+                    neuves.append(npr)
+                    faits += 1
+                me = dict(g["meshes"][mi])
+                me["primitives"] = neuves
+                g["meshes"].append(me)
+                clones[sig] = (len(g["meshes"]) - 1, faits)
+            node["mesh"] = clones[sig][0]
+            traitees += 1
+            n_faces += clones[sig][1]
+    finally:
+        tampons.fermer()
+    extra.finish()
+    if traitees:
+        g.setdefault("asset", {}).setdefault("extras", {})["animFrame"] = traitees
+        print(_tr("py.oar2glb.anim_resume_0_1_2", n_faces, traitees, sum(1 for v in vignettes.values() if v is not None)))
+    if sans_noeud:
+        print(_tr("py.oar2glb.anim_sans_noeud_0", sans_noeud))
+    if partages:
+        print(_tr("py.oar2glb.anim_mesh_partage_0", partages))
+    if ignorees:
+        print(_tr("py.oar2glb.anim_face_ignoree_0", ignorees))
+    if absentes:
+        print(_tr("py.oar2glb.anim_texture_absente_0", len(absentes)))
+    return traitees
+
+
 def pbr_appliquer(g, scan, oar, taille_max, textures=None):
     # remplace, face par face, le matériau convoar des prims PBR : la primitive glTF j reçoit le matériau de la face j (convoar sort
     # une primitive par face qui a de la géométrie, dans l'ordre des faces ; une primitive au-delà du nombre de faces d'OpenSim reçoit
@@ -3076,6 +3342,7 @@ def main():
     ap.add_argument("--markers", dest="reperes", action="store_true", help=_tr("py.oar2glb.ajouter_un_mat_rouge_de_15"))
     ap.add_argument("--no-pbr", dest="sans_pbr", action="store_true", help=_tr("py.oar2glb.help.no_pbr"))
     ap.add_argument("--no-plant-snap", dest="sans_plantes", action="store_true", help=_tr("py.oar2glb.help.no_plant_snap"))
+    ap.add_argument("--no-anim-frame", dest="sans_anim", action="store_true", help=_tr("py.oar2glb.help.no_anim_frame"))
     ap.add_argument("--pbr-size", type=int, default=PBR_TEX_MAX, metavar="N", help=_tr("py.oar2glb.help.pbr_size", PBR_TEX_MAX))
     ap.add_argument("--tex-size", type=int, default=0, metavar="N", help=_tr("py.oar2glb.help.tex_size"))
     ap.add_argument("--copyright", metavar="TEXT", default="", help=_tr("py.oar2glb.help.copyright"))   # 1.14.8 : asset.copyright
@@ -3215,6 +3482,8 @@ def main():
         fix_positions(g, objs)
     repair(g, outdir, scan, a.keep_invisible, a.reperes)
     flip_sculpt_v(g, outdir, scan, not a.sans_plantes)
+    if not a.sans_anim:
+        anim_frames(g, outdir, scan, oar)      # 1.15.221 : planches de vignettes (flammes) : une seule vignette, a la taille d'origine
     if not a.sans_pbr:
         pbr_appliquer(g, scan, oar, a.pbr_size)
     n = drop_far(g, a.max, size)
