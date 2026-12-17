@@ -822,6 +822,7 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 })();
 // réglages visiteur mémorisés dans ce navigateur : couleur de l'avatar (null = tirée au hasard par le serveur), pseudo cité (gras, clignotement),
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
+const SRC_KEY = 'glb2html_src_' + (C.room || 'x');   // 1.15.232
 const VIS = (() => {
   const d = { color: null, avType: 0, avSex: 0, compass: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
@@ -829,7 +830,9 @@ const VIS = (() => {
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
     if (Number.isInteger(s.avType) && s.avType >= 0 && s.avType < 4) d.avType = s.avType;   // 1.14.34 : forme de l'avatar (quille, humanoide, robot, animal doux) et variante (masculin, feminin)
     if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 2) d.avSex = s.avSex;
-    for (const k of ['compass', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'radio', 'music', 'video', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
+    for (const k of ['compass', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
+    const r = JSON.parse(localStorage.getItem(SRC_KEY) || '{}');   // 1.15.232 : radio, musique et video des zones : choix retenu par region (avant : pour tout le site, un choix fait au concert coupait les sons des autres regions)
+    for (const k of ['radio', 'music', 'video']) if (r && typeof r[k] === 'boolean') d[k] = r[k];
     if (['icon', 'box'].includes(s.fxAsk)) d.fxAsk = s.fxAsk;   // 1.12.28 : propositions d'effets (reflets, rendu leger) : icone clignotante (defaut) ou message
     if (['auto', 'on', 'off'].includes(s.touch)) d.touch = s.touch;   // v46 : commandes tactiles (auto = écran tactile détecté)
     if (Number.isFinite(s.histMax)) d.histMax = Math.max(20, Math.min(2000, Math.round(s.histMax)));
@@ -840,7 +843,7 @@ const VIS = (() => {
   return d;
 })();
 let chatTrim = () => {};   // v37 : rempli par le chat (réduit la liste quand le réglage « Messages d'historique affichés » baisse)
-const visSave = () => { try { localStorage.setItem('glb2html_visitor', JSON.stringify(VIS)); } catch (e) {} };
+const visSave = () => { try { localStorage.setItem('glb2html_visitor', JSON.stringify(VIS)); localStorage.setItem(SRC_KEY, JSON.stringify({ radio: VIS.radio, music: VIS.music, video: VIS.video })); } catch (e) {} };
 // 1.12.28 : les propositions d'effets (rendu leger, reflets metalliques) ne s'imposent plus : une icone clignote en haut a droite ; un clic montre la ou les questions (Oui / Non, comme avant).
 // Reglages > « Propositions d'effets » : icone (defaut) ou message tout de suite.
 const FXQ = { list: [], btn: null };
@@ -1192,7 +1195,7 @@ function compassTick() {
   compassEl.hidden = false;
 }
 if (C.compass !== false) setInterval(compassTick, 100);
-const METAL_ASKED = 'glb2html_metal_asked_' + (C.room || 'x'), METAL_SUGGEST = 60;   // 1.10.10 : la page propose les reflets metalliques ; la reponse est retenue par region
+const METAL_ASKED = 'glb2html_metal_asked', METAL_KEY = 'glb2html_metal', METAL_SUGGEST = 60;   // 1.15.232 : la reponse et la valeur choisie valent pour tout le site (avant : par region, la question revenait a chaque region)   // 1.10.10 : la page propose les reflets metalliques ; la reponse est retenue par region
 let metalAskApply = p => viewer.setCfg({ metalEnv: p });      // le panneau Reglages le remplace : il retient aussi le choix
 let metalAskAgain = () => {};      // 1.10.11 : « Valeurs d'origine » efface la reponse et la page repropose les reflets (defini plus bas)
 if (C.panel !== false) {
@@ -1202,6 +1205,7 @@ if (C.panel !== false) {
   const base = { retina: !!C.retina, sea: !!C.sea, anim: !!C.anim, wave: Number(C.wave), seaM: Number.isFinite(C.seaM) ? C.seaM : null, metal: viewer.cfg.metalEnv, oarLight: (k => typeof k === 'number' && Number.isFinite(k) ? Math.round(Math.min(3, Math.max(0, k)) * 100) : 100)(viewer.cfg.oarLight) };   // 1.15.99 : oarLight : dosage des lumières de l'OAR en % ; 1.15.104 : départ = clé oarLight de NOM.config.json (--oar-light, facteur 0 à 3)   // seaM : hauteur de la mer choisie dans Réglages (repère de la région), null = celle de la page
   const st = Object.assign({}, base);
   try { const s = JSON.parse(localStorage.getItem(key) || '{}'); if (typeof s.retina === 'boolean') st.retina = s.retina; if (C.sea && typeof s.sea === 'boolean') st.sea = s.sea; if (typeof s.anim === 'boolean') st.anim = s.anim; if (Number.isFinite(s.wave)) st.wave = Math.min(10, Math.max(0, s.wave)); if (Number.isFinite(s.seaM)) st.seaM = Math.min(250, Math.max(-50, s.seaM)); if (Number.isFinite(s.metal)) st.metal = Math.min(200, Math.max(0, s.metal)); if (Number.isFinite(s.oarLight)) st.oarLight = Math.min(300, Math.max(0, s.oarLight)); } catch (e) {}
+  try { const g = parseFloat(localStorage.getItem(METAL_KEY)); if (Number.isFinite(g)) st.metal = Math.min(200, Math.max(0, g)); } catch (e) {}   // 1.15.232 : reflets choisis par le visiteur : pour tout le site
   const mk = (tag, props) => Object.assign(document.createElement(tag), props || {});
   const lab = (text, input) => { const l = mk('label'); l.append(input, mk('span', { textContent: text })); return l; };
   const cbRetina = mk('input', { type: 'checkbox' }), cbAnim = mk('input', { type: 'checkbox' }), cbSea = mk('input', { type: 'checkbox' });
@@ -1218,9 +1222,9 @@ if (C.panel !== false) {
   cbAnim.onchange = () => { st.anim = cbAnim.checked; apply(); };
   rgWave.oninput = () => { st.wave = parseFloat(rgWave.value); apply(); };
   rgSea.oninput = () => { st.seaM = parseFloat(rgSea.value); apply(); };
-  rgMetal.oninput = () => { st.metal = parseFloat(rgMetal.value); apply(); try { localStorage.setItem(METAL_ASKED, '1'); } catch (e) {} const ma = document.getElementById('metalAsk'); if (ma) ma.remove(); fxCancel('metalAsk'); };   // toucher au curseur vaut reponse
+  rgMetal.oninput = () => { st.metal = parseFloat(rgMetal.value); apply(); try { localStorage.setItem(METAL_ASKED, '1'); localStorage.setItem(METAL_KEY, String(st.metal)); } catch (e) {} const ma = document.getElementById('metalAsk'); if (ma) ma.remove(); fxCancel('metalAsk'); };   // toucher au curseur vaut reponse
   rgOar.oninput = () => { st.oarLight = parseFloat(rgOar.value); apply(); };
-  metalAskApply = p => { st.metal = p; apply(); };
+  metalAskApply = p => { st.metal = p; apply(); try { localStorage.setItem(METAL_KEY, String(p)); } catch (e) {} };
   op.append(lab(tr('page.opt.retina'), cbRetina));
   {
     // v42 : case « Rendu léger » (préréglage) et ses réglages fins, dans une sous-fenêtre à gauche de Réglages, modifiables en direct
@@ -1438,7 +1442,7 @@ if (C.panel !== false) {
     const ll = mk('label'); ll.append(mk('span', { textContent: tr('page.opt.lang') }), selL); op.append(ll);
   }
   const rst = mk('button', { textContent: tr('page.opt.reset') });
-  rst.onclick = () => { Object.assign(st, base); apply(); lightReset(); try { localStorage.removeItem(METAL_ASKED); } catch (e) {} metalAskAgain(); };   // v42 : le rendu léger revient aussi aux valeurs de la page ; 1.10.11 : les reflets aussi (la page les repropose)
+  rst.onclick = () => { Object.assign(st, base); apply(); lightReset(); try { localStorage.removeItem(METAL_ASKED); localStorage.removeItem(METAL_KEY); } catch (e) {} metalAskAgain(); };   // v42 : le rendu léger revient aussi aux valeurs de la page ; 1.10.11 : les reflets aussi (la page les repropose)
   op.append(rst, mk('small', { id: 'optsNote', textContent: tr('page.opt.note') }));   // v42 : la note reste tout en bas (la section Disposition s'insère avant)
   sync(); ob.hidden = false;
   ob.onclick = () => { op.hidden = !op.hidden; if (!op.hidden) { sync(); spotBodySync(); } };

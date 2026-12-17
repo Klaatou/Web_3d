@@ -174,7 +174,7 @@ async def main():
             n = len(DEMANDES_META)
             pg2 = await br.new_page(locale="fr-FR"); errs2 = []
             pg2.on("pageerror", lambda e: errs2.append(str(e)))
-            await pg2.add_init_script("try { localStorage.setItem('glb2html_visitor', JSON.stringify({ radio: false })); } catch (e) {}")
+            await pg2.add_init_script("try { localStorage.setItem('glb2html_src_t', JSON.stringify({ radio: false })); } catch (e) {}")   # 1.15.232 : choix retenu par region (salon t)
             await pg2.goto(f"http://127.0.0.1:{wport}/page.html")
             await pg2.wait_for_function("document.getElementById('msg') === null", timeout=60000)
             await pg2.evaluate("document.getElementById('lightAskNo') && document.getElementById('lightAskNo').click()")

@@ -793,6 +793,217 @@ def xml_caracteres_valides(octets):
     return octets if r == octets else r
 
 
+# ---------- 1.15.231 : sons d'ambiance de l'OAR -> zones musique (X.sounds.json + dossier X.sounds) ----------
+# Trois sources, par partie : (1) boites de Grey (script « Environmental Effects ») : une zone de jour et une de nuit, la boite est retiree du GLB ;
+# (2) son en boucle inscrit dans la partie (SoundID, SoundFlags & 1) ; (3) script sans toucher ni capteur ni deplacement : llLoopSound au demarrage
+# (boucle), ou llPlaySound / llTriggerSound sur minuterie (au hasard si le script tire au sort, silence estime d'apres llSetTimerEvent).
+# Le reste (sons au toucher, portes, vehicules, poses) n'est pas converti : compte par nom de script dans le journal.
+SONS_FORMAT = 1
+SON_PORTEE_DEF = 20.0         # portee d'un son sans rayon inscrit (0 dans l'OAR)
+SON_PORTEE_MAX = 30.0         # plafond : une seule zone musique joue a la fois, la plus proche ; au-dela, un feu couperait la musique d'une salle voisine
+GREY_JOUR = {"americanoriole", "cardinal", "redtailedhawk", "robin", "songsparrow", "treeswallow", "locust"}
+GREY_NUIT = {"greathornedowl", "wolfhowl", "cowcalf", "wildcat", "cricket"}
+SON_INTERACTIF = re.compile(r"\b(?:touch_start|touch_end|touch|collision_start|collision|collision_end|land_collision_start|land_collision|sensor|no_sensor|money|control|run_time_permissions)\s*\(")
+SON_MOUVEMENT = re.compile(r"\b(?:llSetPos|llSetRegionPos|llMoveToTarget|llApplyImpulse|llSetForce|llSetVehicleType|llSetKeyframedMotion|llSetStatus|llSitTarget|llLinkSitTarget|llStartAnimation|llRequestPermissions|llRezObject|llRezAtRoot|llSensorRepeat|llSensor|llVolumeDetect|osNpcCreate)\s*\(")
+SON_BOUCLE = re.compile(r"\b(?:llLoopSound|llLoopSoundMaster|osLoopSound)\s*\(\s*(\"(?:[^\"\\\n]|\\.)*\"|[^,)]*)")
+SON_JOUE = re.compile(r"\b(?:llPlaySound|llTriggerSound|llTriggerSoundLimited|osPlaySound|osTriggerSound)\s*\(")
+SON_MINUTERIE = re.compile(r"\bllSetTimerEvent\s*\(\s*([0-9]+(?:\.[0-9]*)?)")
+SON_CHAINE = re.compile(r"\"((?:[^\"\\\n]|\\.){1,120})\"")
+SON_COMMENTAIRE = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+
+
+def son_inscrit(el):
+    # son en boucle inscrit dans la partie par un script (llLoopSound) : {"asset", "gain", "radius", "flags"} ou None
+    u = (_txt(el, "SoundID/UUID") or _txt(el, "SoundID/Guid") or _txt(el, "SoundID")).lower()
+    if not u or u == "00000000-0000-0000-0000-000000000000":
+        return None
+    def f(k):
+        try:
+            return float(_txt(el, k).replace(",", ".") or 0)
+        except ValueError:
+            return 0.0
+    return {"asset": u, "gain": f("SoundGain"), "radius": f("SoundRadius"), "flags": int(f("SoundFlags"))}
+
+
+def inventaire_partie(el):
+    # inventaire de la partie : [(nom, asset, type)] (type OpenSim : 1 son, 10 script)
+    out = []
+    for it in el.iter("TaskInventoryItem"):
+        a = (_txt(it, "AssetID/UUID") or _txt(it, "AssetID/Guid") or _txt(it, "AssetID")).lower()
+        try:
+            ty = int(float(_txt(it, "Type") or -1))
+        except ValueError:
+            ty = -1
+        out.append((_txt(it, "Name"), a, ty))
+    return out
+
+
+def _son_cle(s):
+    return re.sub(r"[^a-z0-9]+", "", (s or "").lower())
+
+
+def son_fichier(nom):
+    # nom de fichier sur : lettres, chiffres, espaces, - et _ (le reste devient _), 60 caracteres au plus
+    n = re.sub(r"[^\w \-]+", "_", nom or "", flags=re.UNICODE).strip(" ._")[:60]
+    return n or "son"
+
+
+def sons_sources(scan, size, vmax):
+    """sources sonores de l'OAR -> (sources, rejets) ; une source : {"pos" (OpenSim), "label", "radius", "tracks" [(nom, asset)], "mode" ("loop" | "random"),
+    "gap", "when", "estimate"} ; rejets : {nom du script: nombre}. Marque les boites de Grey a retirer du GLB (partie["son_retirer"])."""
+    sons, scripts = scan.get("sons", {}), scan.get("scripts", {})
+    sx, sy = size
+    out, rejets = [], {}
+    def portee(p):
+        r = (p.get("snd") or {}).get("radius") or 0
+        return round(min(SON_PORTEE_MAX, max(2.0, r if r > 0 else SON_PORTEE_DEF)), 1)
+    for grp in scan["groups"]:
+        racine = grp["parts"][0]
+        gp = racine.get("gpos") or [0, 0, 0]
+        if not (-10 <= gp[0] <= sx + 10 and -10 <= gp[1] <= sy + 10 and abs(gp[2]) <= vmax):
+            continue
+        for p in grp["parts"]:
+            inv = p.get("inv") or []
+            inv_sons = [(n, a) for n, a, ty in inv if ty == 1 and a in sons]
+            par_nom = {n: a for n, a in inv_sons}
+            scr = [(n, scripts.get(a)) for n, a, ty in inv if ty == 10]
+            base = {"pos": p.get("wpos") or gp, "label": (p.get("name") or racine.get("name") or "").strip()[:60], "radius": portee(p)}
+            # (1) boite de Grey
+            grey = [t for n, t in scr if _son_cle(n) == "environmentaleffects" and t and "llGetSunDirection" in t]
+            if grey and inv_sons:
+                jour = [(n, a) for n, a in inv_sons if _son_cle(n) in GREY_JOUR]
+                nuit = [(n, a) for n, a in inv_sons if _son_cle(n) in GREY_NUIT]
+                if jour:
+                    out.append(dict(base, tracks=jour, mode="random", gap=40.0, when="day", estimate=False, radius=20.0))
+                if nuit:
+                    out.append(dict(base, tracks=nuit, mode="random", gap=20.0, when="night", estimate=True, radius=20.0))
+                if jour or nuit:
+                    p["son_retirer"] = True
+                    continue
+            # (2) son en boucle inscrit
+            s = p.get("snd")
+            if s and s["flags"] & 1 and s["asset"] in sons:
+                nom = next((n for n, a in inv_sons if a == s["asset"]), "") or base["label"] or "son"
+                out.append(dict(base, tracks=[(nom, s["asset"])], mode="loop", gap=0, when="", estimate=False))
+                continue
+            # (3) scripts
+            for nom_s, texte in scr:
+                if texte is None:
+                    continue
+                code = SON_COMMENTAIRE.sub(" ", texte)
+                boucle, joue = SON_BOUCLE.findall(code), SON_JOUE.search(code)
+                if not boucle and not joue:
+                    continue
+                if SON_INTERACTIF.search(code) or SON_MOUVEMENT.search(code):
+                    rejets[nom_s or "?"] = rejets.get(nom_s or "?", 0) + 1
+                    continue
+                pistes = []
+                for c in SON_CHAINE.findall(code):
+                    if c in par_nom and (c, par_nom[c]) not in pistes:
+                        pistes.append((c, par_nom[c]))
+                    elif c.lower() in sons and (c, c.lower()) not in pistes and re.fullmatch(r"[0-9a-f-]{36}", c.lower()):
+                        pistes.append((c, c.lower()))
+                if boucle:
+                    arg = boucle[0].strip()
+                    t = []
+                    if arg.startswith('"'):
+                        v = arg[1:-1]
+                        t = [(v, par_nom[v])] if v in par_nom else ([(v, v.lower())] if v.lower() in sons else [])
+                    elif len(inv_sons) == 1:
+                        t = [inv_sons[0]]
+                    if t:
+                        out.append(dict(base, tracks=t, mode="loop", gap=0, when="", estimate=False))
+                        break
+                if joue and re.search(r"\btimer\s*\(\s*\)", code):
+                    t = pistes or list(inv_sons)
+                    if not t:
+                        rejets[nom_s or "?"] = rejets.get(nom_s or "?", 0) + 1
+                        continue
+                    ns = [float(x) for x in SON_MINUTERIE.findall(code) if float(x) > 0]
+                    hasard = "llFrand" in code
+                    n = max(ns) if ns else 10.0
+                    gap = round(min(3600.0, max(2.0, 2 * (max(n, 10.0) if hasard else n))), 1)
+                    out.append(dict(base, tracks=t, mode="random" if hasard or len(t) > 1 else "loop", gap=gap, when="", estimate=hasard or not ns))
+                    break
+                rejets[nom_s or "?"] = rejets.get(nom_s or "?", 0) + 1
+    return out, rejets
+
+
+def sons_zones(sources):
+    """sources -> (zones au format unifie, {dossier: [(fichier, asset)]}) ; identifiant stable d'apres la position OpenSim (son-X-Y-Z, -jour / -nuit) ;
+    dossier partage par les sources qui ont exactement les memes sons (sons/NOM-empreinte) ; repere oar : GLB brut (X, Z, -Y), comme X.lights.json"""
+    import hashlib
+    zones, dossiers, vus = [], {}, set()
+    for s in sources:
+        cle = sorted(a for _, a in s["tracks"])
+        t0 = min(s["tracks"], key=lambda t: (t[1], t[0]))   # 1.15.232 : nom du dossier d'apres le premier son par asset (pas l'ordre de l'inventaire) : memes sons = meme dossier
+        d = "sons/" + (son_fichier(t0[0]).replace(" ", "_").lower()[:30] or "son") + "-" + hashlib.sha1("|".join(cle).encode()).hexdigest()[:6]
+        if d not in dossiers:
+            fichiers, pris = [], set()
+            for n, a in s["tracks"]:
+                f = son_fichier(n)
+                k = 2
+                while f.lower() in pris:
+                    f, k = son_fichier(n) + "-" + str(k), k + 1
+                pris.add(f.lower())
+                fichiers.append((f, a))
+            dossiers[d] = fichiers
+        p = s["pos"]
+        zid = "son-%03d-%03d-%03d" % (round(p[0]), round(p[1]), round(p[2])) + {"day": "-jour", "night": "-nuit"}.get(s["when"], "")
+        i, base_id = 2, zid
+        while zid in vus:
+            zid, i = base_id + "-" + str(i), i + 1
+        vus.add(zid)
+        g = [round(p[0], 3) + 0.0, round(p[2], 3) + 0.0, round(-p[1], 3) + 0.0]
+        z = {"id": zid, "label": s["label"] or zid, "x": g[0], "y": g[1], "z": g[2], "oar": g, "music": d, "radius": s["radius"]}
+        if s["mode"] == "random":
+            z["shuffle"] = True
+        if s["gap"]:
+            z["gap"] = s["gap"]
+        if s["when"]:
+            z["when"] = s["when"]
+        zones.append(z)
+    return zones, dossiers
+
+
+def sons_ecrire(oar, scan, sources, rejets, out_json, out_dir):
+    # X.sounds.json (zones) et X.sounds/sons/<dossier>/ (fichiers + playlist.json) ; les fichiers sont relus dans l'OAR (second passage, sons seulement)
+    if rejets:
+        print(_tr("py.oar2glb.sons_rejets", sum(rejets.values()), ", ".join("%s x%d" % kv for kv in sorted(rejets.items(), key=lambda kv: -kv[1])[:12])))
+    if not sources:
+        return
+    zones, dossiers = sons_zones(sources)
+    voulus = {}
+    for d, fs in dossiers.items():
+        for f, a in fs:
+            voulus.setdefault(a, []).append((d, f))
+    membres = {scan["sons"][a][0]: a for a in voulus}
+    n = 0
+    with tarfile.open(oar, "r:*") as t:
+        for m in t:
+            a = membres.get(m.name)
+            if a is None or not m.isfile():
+                continue
+            data = t.extractfile(m).read()
+            ext = ".wav" if m.name.endswith(".wav") else ".ogg"
+            for d, f in voulus[a]:
+                (out_dir / d).mkdir(parents=True, exist_ok=True)
+                (out_dir / d / (f + ext)).write_bytes(data)
+                n += 1
+    for d, fs in dossiers.items():
+        if (out_dir / d).is_dir():
+            noms = [f + (".wav" if scan["sons"][a][0].endswith(".wav") else ".ogg") for f, a in fs]
+            with open(out_dir / d / "playlist.json", "w", encoding="utf-8", newline="\n") as fh:
+                json.dump({"tracks": noms}, fh, ensure_ascii=False, indent=1)
+                fh.write("\n")
+    j = {"version": SONS_FORMAT, "generator": "oar2glb " + VERSION, "frame": "gltf", "zones": zones}
+    with open(out_json, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(j, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+    print(_tr("py.oar2glb.sons_ecrits", len(zones), sum(1 for z in zones if not z.get("shuffle")), sum(1 for z in zones if z.get("shuffle")),
+              sum(1 for s in sources if s["estimate"]), n, out_json.name))
+
+
 def parse_object(xml_bytes):
     # un fichier objects/*.xml -> liste de parties (la première est la racine)
     import xml.etree.ElementTree as ET
@@ -818,6 +1029,7 @@ def parse_object(xml_bytes):
             "light": lumiere_partie(sh) if sh is not None else None,
             "glowfaces": te_faces_lumineuses(te) if te else None,   # 1.15.88 : faces fullbright ou glow (X.lights.json, cle faces)
             "fbfaces": te_faces_lumineuses(te, True) if te else None,   # 1.15.100 : faces fullbright (X.lights.json, cle bright, objets sans lumiere)
+            "snd": son_inscrit(el), "inv": inventaire_partie(el),   # 1.15.231 : son en boucle inscrit, inventaire (sons et scripts)
             "texanim": texanim_partie(el),   # 1.15.221 : animation de texture par vignettes (flammes, fumee) ou None
             "texfaces": tex_e[0] if tex_e else None, "te64": te or "", "nfaces": pbr_nb_faces(sh) if sh is not None else None,
         })
@@ -836,6 +1048,7 @@ def oar_scan_lire(oar, terrain_seul=False):
     # terrain_seul : ne lit que archive.xml, settings/ et terrains/ (ni objets ni meshes)
     size, groups, skins, terrain, water = (256.0, 256.0), [], {}, None, None
     pbr_mats, nettoyes = {}, 0
+    sons, scripts = {}, {}   # 1.15.231 : assets son (uuid -> (membre, taille)) et textes des scripts (uuid -> texte)
     with tarfile.open(oar, "r:*") as t:
         for m in t:
             if not m.isfile():
@@ -869,6 +1082,10 @@ def oar_scan_lire(oar, terrain_seul=False):
                 mat = pbr_materiau(t.extractfile(m).read())
                 if mat:
                     pbr_mats[m.name[7:43].lower()] = mat
+            elif m.name.startswith("assets/") and (m.name.endswith("_sound.ogg") or m.name.endswith("_sound.wav")):
+                sons[m.name[7:43].lower()] = (m.name, m.size)          # 1.15.231 : lus seulement s'ils servent (sons_ecrire, second passage)
+            elif m.name.startswith("assets/") and m.name.endswith("_script.lsl") and m.size <= 524288:
+                scripts[m.name[7:43].lower()] = t.extractfile(m).read().decode("utf-8", "replace")
             elif m.name.startswith("assets/") and m.name.endswith("_mesh.llmesh"):
                 raw = t.extractfile(m).read()
                 skin, err = llmesh_skin(raw)
@@ -899,7 +1116,7 @@ def oar_scan_lire(oar, terrain_seul=False):
                       o[2] + q[3] * tq[2] + (q[0] * tq[1] - q[1] * tq[0])]
                 p["wpos"] = [gp[k] + rv[k] for k in range(3)]
             p["gpos"] = gp
-    return {"size": size, "groups": groups, "skins": skins, "terrain": terrain, "water": water, "pbr_mats": pbr_mats}
+    return {"size": size, "groups": groups, "skins": skins, "terrain": terrain, "water": water, "pbr_mats": pbr_mats, "sons": sons, "scripts": scripts}
 
 
 def oar_info(scan):
@@ -1754,6 +1971,11 @@ def repair(g, base, scan, keep_invisible, reperes=False):
     extra.finish()
     if not keep_invisible:
         n_inv = remove_invisible(g, scan, match)
+    for grp in scan["groups"]:        # 1.15.231 : boites a sons (Grey) remplacees par des zones musique (sons_sources)
+        for p in grp["parts"]:
+            if p.get("son_retirer") and p["uuid"] in match:
+                print(_tr("py.oar2glb.son_boite_retiree", match[p["uuid"]][0], p["name"]))
+                remove_node(g, match[p["uuid"]][0])
     if PLACED:
         report_buried(g)
     print(_tr("py.oar2glb.correctif_0_mesh_es_rigge_s", n_rig, n_inv))
@@ -3419,6 +3641,7 @@ def main():
     ap.add_argument("--no-plant-snap", dest="sans_plantes", action="store_true", help=_tr("py.oar2glb.help.no_plant_snap"))
     ap.add_argument("--no-anim-frame", dest="sans_anim", action="store_true", help=_tr("py.oar2glb.help.no_anim_frame"))
     ap.add_argument("--anim-play", dest="anim_jouer", action="store_true", help=_tr("py.oar2glb.help.anim_play"))
+    ap.add_argument("--no-sounds", dest="sans_sons", action="store_true", help=_tr("py.oar2glb.help.no_sounds"))   # 1.15.231
     ap.add_argument("--pbr-size", type=int, default=PBR_TEX_MAX, metavar="N", help=_tr("py.oar2glb.help.pbr_size", PBR_TEX_MAX))
     ap.add_argument("--tex-size", type=int, default=0, metavar="N", help=_tr("py.oar2glb.help.tex_size"))
     ap.add_argument("--copyright", metavar="TEXT", default="", help=_tr("py.oar2glb.help.copyright"))   # 1.14.8 : asset.copyright
@@ -3510,6 +3733,11 @@ def main():
     scan = oar_scan(oar)
     size, objs = oar_info(scan)
     size_region = size          # 1.15.81 : size est réutilisé plus bas pour la taille du GLB écrit
+    snd_out, snd_dir = oar.with_name(oar.stem + ".sounds.json"), oar.with_name(oar.stem + ".sounds")   # 1.15.231 : sons d'ambiance, a cote du GLB
+    if snd_out.exists():
+        snd_out.unlink()   # pas d'anciens sons d'une conversion precedente
+    shutil.rmtree(snd_dir, ignore_errors=True)
+    sons = None if a.sans_sons else sons_sources(scan, size_region, a.max)   # avant repair : les boites de Grey y sont retirees du GLB
     src, tmp_oar = oar, None
     if a.reencode:
         tmp_oar = oar.with_name(oar.stem + "-reenc.oar")
@@ -3596,6 +3824,8 @@ def main():
             print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out.name))
         if lum.get("bright"):
             print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out.name))   # 1.15.100
+    if sons is not None:
+        sons_ecrire(oar, scan, sons[0], sons[1], snd_out, snd_dir)   # 1.15.231
     print(_tr("py.oar2glb.ok_0_1_1f_mo_2", out, size/1048576, len(g.get('meshes', [])), len(g.get('images', [])), n))
     if not a.keep:
         shutil.rmtree(outdir, ignore_errors=True)

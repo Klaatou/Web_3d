@@ -68,6 +68,35 @@ def nom_affiche(oar):
     return " ".join(Path(oar.name).stem.replace("_", " ").split())[:60]
 
 
+def sons_site(fj, fd, dest, nom):
+    """1.15.231 : zones de son ecrites par oar2glb (X.sounds.json) ajoutees a NOM.zones.json (seulement les identifiants absents : rien n'est retire ni remplace,
+    une zone que tu as changee reste telle quelle), fichiers copies dans le dossier de la region (sons/...) ; rend (ajoutees, deja la, fichier des zones) ou None"""
+    if not fj.exists():
+        return None
+    try:
+        nouv = json.loads(fj.read_text(encoding="utf-8")).get("zones") or []
+    except (OSError, ValueError, AttributeError):
+        return None
+    if fd.is_dir():
+        shutil.copytree(str(fd), str(dest), dirs_exist_ok=True)
+    zf = dest / (nom + ".zones.json")
+    try:
+        brut = zf.read_bytes() if zf.exists() else b""
+        cur = json.loads(brut.decode("utf-8-sig")) if brut.strip() else []
+    except (OSError, ValueError):
+        return 0, len(nouv), zf      # fichier des zones illisible : on n'y touche pas
+    if not isinstance(cur, list):
+        return 0, len(nouv), zf
+    ids = {str(z.get("id")) for z in cur if isinstance(z, dict)}
+    plus = [z for z in nouv if isinstance(z, dict) and str(z.get("id")) not in ids]
+    if plus:
+        if brut:
+            (dest / (nom + ".zones.json.bak")).write_bytes(brut)
+        txt = json.dumps(cur + plus, ensure_ascii=False, indent=1).encode("utf-8")
+        zf.write_bytes(txt.replace(b"\n", b"\r\n") if b"\r\n" in brut else txt)
+    return len(plus), len(nouv) - len(plus), zf
+
+
 def lister_oars(dossier, only):
     rx = re.compile(only, re.IGNORECASE) if only else None
     out = []
@@ -132,6 +161,7 @@ def convertir(oar, a, outils, site, travail, journal):
     tr = a.timeout_min
     glb_voisin = oar.with_suffix(".glb")
     lum_voisin = oar.with_name(oar.stem + ".lights.json")         # 1.15.81 : lumières écrites par oar2glb à côté de l'OAR (seulement si l'OAR en a)
+    snd_voisin, snd_voisin_d = oar.with_name(oar.stem + ".sounds.json"), oar.with_name(oar.stem + ".sounds")   # 1.15.231 : sons d'ambiance (oar2glb)
     if glb_voisin.exists() and not a.reuse_glb:
         rep["message"] = _tr("py.oars2site.msg_glb_voisin", glb_voisin.name)
         return rep
@@ -141,10 +171,15 @@ def convertir(oar, a, outils, site, travail, journal):
     w.mkdir(parents=True)
     glb = w / (nom + ".glb")
     lum = w / (nom + ".lights.json")
+    snd, snd_d = w / (nom + ".sounds.json"), w / (nom + ".sounds")
     if a.reuse_glb and glb_voisin.exists():
         shutil.copy2(glb_voisin, glb)
         if lum_voisin.exists():
             shutil.copy2(lum_voisin, lum)
+        if snd_voisin.exists():
+            shutil.copy2(snd_voisin, snd)
+            if snd_voisin_d.is_dir():
+                shutil.copytree(str(snd_voisin_d), str(snd_d))
         journal.ecrire("\n" + _tr("py.oars2site.journal_reutilise", glb_voisin) + "\n")
     else:
         cmd = [py, str(outils / "oar2glb.py"), str(oar), "--nopause", "--pbr-size", str(a.pbr_size)]
@@ -156,6 +191,10 @@ def convertir(oar, a, outils, site, travail, journal):
         shutil.move(str(glb_voisin), str(glb))                      # oar2glb écrit son GLB à côté de l'OAR : on le déplace dans le dossier de travail
         if lum_voisin.exists():
             shutil.move(str(lum_voisin), str(lum))                  # 1.15.81 : ses lumières aussi
+        if snd_voisin.exists():
+            shutil.move(str(snd_voisin), str(snd))                  # 1.15.231 : ses sons aussi
+        if snd_voisin_d.is_dir():
+            shutil.move(str(snd_voisin_d), str(snd_d))
         if code:
             journal.ecrire("\n" + _tr("py.oars2site.journal_code_garde", code) + "\n")
     mode = "glb"
@@ -203,6 +242,11 @@ def convertir(oar, a, outils, site, travail, journal):
         shutil.copy2(lum, lum_site)
     elif lum_site.exists():
         lum_site.unlink()
+    rs = sons_site(snd, snd_d, dest, nom)                         # 1.15.231 : zones de son ajoutees a NOM.zones.json, fichiers dans NOM/sons/
+    if rs:
+        m = _tr("py.oars2site.sons_zones", rs[0], rs[1], rs[2].name)
+        print("  " + m)
+        journal.ecrire("\n" + m + "\n")
     if a.thumbs:
         for ext in (".jpg", ".png", ".webp"):
             v = Path(a.thumbs) / (nom + ext)

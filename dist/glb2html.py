@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.229 (17/12/2026)"
-SHELL_VERSION = "1.15.229 (17/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.232 (17/12/2026)"
+SHELL_VERSION = "1.15.232 (17/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.229 (17/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -294,7 +294,7 @@ def audio_name(s):
 # et messages [code, id, a, b] ; zone_out : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zoneIn / zoneOut (core.js).
 # L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
 ZONE_KEYS = ("id", "label", "x", "y", "z", "yaw", "radius", "trigger", "showName", "private", "cone", "shape", "w", "h", "image", "video", "videoFolder", "tracks", "sound", "mesh",
-             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "gap", "when", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop", "group")
+             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "gap", "when", "oar", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop", "group")
 ZONE_VIS = ("image", "video", "mesh", "model", "light")
 ZONE_ACT = ("link", "portal", "ha", "radio", "music")
 
@@ -322,6 +322,8 @@ def zone_in(z):
         else:
             msgs.append(["posbad", zid])
     o = {"id": z.get("id"), "label": z.get("label"), "x": px, "y": py, "z": pz, "yaw": z.get("yaw"), "private": z.get("private")}
+    if z.get("oar") is not None:   # 1.15.231 : position dans le repere du GLB brut (zone posee par la conversion d'un OAR), comme core.js
+        o["oar"] = z.get("oar")
     if z.get("labels") is not None:   # 1.13.5 : labels { fr, en } = nom de la zone selon la langue de la page (cle interne labs, comme core.js)
         o["labs"] = z.get("labels")
     if on("arrival"):
@@ -556,6 +558,8 @@ def zone_out(o):
     if o.get("labs"):
         r["labels"] = o["labs"]
     r["x"], r["y"], r["z"] = o.get("x"), o.get("y"), o.get("z")
+    if o.get("oar"):   # 1.15.231 : comme core.js (la page la retire d'une zone deplacee)
+        r["oar"] = o["oar"]
     if o.get("yaw"):
         r["yaw"] = o["yaw"]
     if t == "spawn":
@@ -848,6 +852,9 @@ def clean_zones(zones, profile, msgs=None):
                 ss.append(st)
             if ss:
                 d["streams"] = ss
+        oa = z.get("oar")   # 1.15.231 : oar [x, y, z] (repere du GLB brut), trois nombres, comme core.js
+        if isinstance(oa, list) and len(oa) == 3 and all(isinstance(n, (int, float)) and not isinstance(n, bool) and math.isfinite(n) for n in oa):
+            d["oar"] = [num(n, 0, -1e5, 1e5) for n in oa]
         if t in ("audio", "video", "image"):   # 1.13.42 : image : diaporama ; 1.11.4 : dossier des pistes et liste facultative (video : 1.12.12) ; ecrits seulement s'ils sont remplis, comme core.js
             fd = re.sub(r"[\x00-\x1f]", "", str(z.get("folder") or "")).replace("\\", "/").strip("/").strip()[:200]
             if fd and ".." not in fd.split("/"):
@@ -2977,7 +2984,7 @@ function createViewer(container, cfg0, loader) {
     mergeApply(); applyDeletedTo(root);   // 1.15.128 : effaces de la visite + APRES le recentrage : les meshes fusionnes (origine 0,0,0) fausseraient la moyenne des origines
     scene.add(root);
     if (sea) sea.position.y = seaYNow();
-    if (zones.length) { resolveLinks(); buildZones(); }
+    if (zones.length) { zonesOarPlace(); resolveLinks(); buildZones(); }
     const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
     fit = Math.max(size.x, size.y, size.z) / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * 1.35 || 1;
     frame();
@@ -2995,7 +3002,7 @@ function createViewer(container, cfg0, loader) {
     modelRot = rotDeg();
     model.updateMatrixWorld(true);
     model.traverse(o => { if (o.isMesh) o.updateMatrix(); });
-    if (zones.length) { resolveLinks(); buildZones(); }
+    if (zones.length) { zonesOarPlace(); resolveLinks(); buildZones(); }
     if (walking) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore)));
     landKey = ''; dirty = true;
   }
@@ -3449,6 +3456,7 @@ function createViewer(container, cfg0, loader) {
     }
     TL.moved = new THREE.Group(); TL.moved.name = 'moved'; TL.moved.userData.wrapper = true; TL.movedRefs.clear(); TL.mgrid = null;   // 1.15.113 : ajoute sous root au premier objet pris (tilesAdopt), meme repere que les tuiles
     TL.root = root; model = root; TL.extent = ext; scene.add(root); TL.log = []; TL.anchor = null;
+    if (zonesOarPlace()) { resolveLinks(); buildZones(); }   // 1.15.231 : zones posees par la conversion d'un OAR (repere des tuiles = GLB d'origine)
     if (!TL.refs && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {   // tuiles sans références d'objets : les zones liées déjà posées sont retirées (avertissement), les libres restent
       const bad = zones.filter(z => z.mesh && z.type !== 'spawn');
       if (bad.length && !(PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported) /* 1.15.149 : importe bypass sans-refs */ ) { for (const z of bad) console.warn(tilesNoRefs(z)); zones = zones.filter(z => !bad.includes(z)); resolveLinks(); buildZones(); }
@@ -5316,7 +5324,7 @@ function createViewer(container, cfg0, loader) {
   // et messages [code, id, a, b] ; zoneOut : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zone_in / zone_out (gen_tpl.py).
   // L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
   const ZONE_KEYS = ['id', 'label', 'x', 'y', 'z', 'yaw', 'radius', 'trigger', 'showName', 'private', 'cone', 'shape', 'w', 'h', 'image', 'video', 'videoFolder', 'tracks', 'sound', 'mesh',
-    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'gap', 'when', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim', 'sweep', 'speed', 'loop', 'group'];
+    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'gap', 'when', 'oar', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim', 'sweep', 'speed', 'loop', 'group'];
   const ZONE_VIS = ['image', 'video', 'mesh', 'model', 'light'], ZONE_ACT = ['link', 'portal', 'ha', 'radio', 'music'];
   function zoneLegacy(z) { return !!z && typeof z === 'object' && ('type' in z || 'target' in z); }
   function zoneIn(z) {
@@ -5333,6 +5341,7 @@ function createViewer(container, cfg0, loader) {
       } else msgs.push(['posbad', id]);
     }
     const o = { id: z.id, label: z.label, x: px, y: py, z: pz, yaw: z.yaw, private: z.private };
+    if (z.oar !== undefined && z.oar !== null) o.oar = z.oar;   // 1.15.231 : position dans le repere du GLB brut (zone posee par la conversion d'un OAR), voir zonesOarPlace
     if (z.labels !== undefined && z.labels !== null) o.labs = z.labels;   // 1.13.5 : labels { fr, en } = nom de la zone selon la langue de la page (cle interne labs : labels est deja la liste des noms de flux de l'ancienne radio)
     if (on('arrival')) {
       for (const k of ZONE_KEYS) if (!['id', 'label', 'labels', 'x', 'y', 'z', 'pos', 'yaw', 'private', 'arrival'].includes(k) && set(k)) msgs.push(['ignored', id, k]);
@@ -5387,6 +5396,7 @@ function createViewer(container, cfg0, loader) {
     if (o.label) r.label = o.label;
     if (o.labs && Object.keys(o.labs).length) r.labels = o.labs;
     r.x = o.x; r.y = o.y; r.z = o.z;
+    if (o.oar && (!o.oarAt || (o.oarAt[0] === o.x && o.oarAt[1] === o.y && o.oarAt[2] === o.z))) r.oar = o.oar;   // 1.15.231 : gardee tant que la zone n'a pas ete deplacee
     if (o.yaw) r.yaw = o.yaw;
     if (t === 'spawn') { r.arrival = true; if (o.private) r.private = true; return r; }
     const rng = t === 'cast' || t === 'audio' || t === 'video';
@@ -5493,6 +5503,8 @@ function createViewer(container, cfg0, loader) {
       }
       if (ss.length) o.streams = ss;
     }
+    const oa = v => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && isFinite(n));   // 1.15.231 : oar [x, y, z] (repere du GLB brut) ; oarAt : derniere position calculee (interne, jamais ecrite)
+    if (oa(z.oar)) { o.oar = z.oar.map(n => num(n, 0, -1e5, 1e5)); if (oa(z.oarAt)) o.oarAt = z.oarAt.slice(); }
     if (type === 'audio' || vid || img) {   // 1.13.42 : image : diaporama ; 1.11.4 : dossier des pistes (video : 1.12.12, liste a la place du fichier) (sous-dossier de la region) et liste facultative ecrite dans la zone ; ecrits seulement s'ils sont remplis
       const fd = String(z.folder || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200);
       if (fd && !fd.split('/').includes('..')) o.folder = fd;
@@ -6701,6 +6713,22 @@ function createViewer(container, cfg0, loader) {
     }
     dirty = true;
   }
+  // 1.15.231 : zones posees par la conversion d'un OAR (cle oar : position dans le repere du GLB brut, comme NOM.lights.json) : x, y, z = matrice du modele x oar,
+  // recalcules a chaque chargement du modele et a chaque setZones ; une zone deplacee depuis (x, y, z differents de oarAt, la derniere position calculee) perd oar et garde sa place
+  function zonesOarPlace() {
+    if (!model) return false;
+    model.updateMatrixWorld(true);
+    const v = new THREE.Vector3(), r3 = n => Math.round(n * 1000) / 1000; let ch = false;
+    for (const z of zones) {
+      if (!z || !z.oar) continue;
+      if (z.oarAt && (z.oarAt[0] !== z.x || z.oarAt[1] !== z.y || z.oarAt[2] !== z.z)) { delete z.oar; delete z.oarAt; continue; }
+      v.set(z.oar[0], z.oar[1], z.oar[2]).applyMatrix4(model.matrixWorld);
+      const p = [r3(v.x), r3(v.y), r3(v.z)];
+      if (p[0] !== z.x || p[1] !== z.y || p[2] !== z.z) ch = true;
+      z.x = p[0]; z.y = p[1]; z.z = p[2]; z.oarAt = p;
+    }
+    return ch;
+  }
   const tilesNoRefs = z => tr('core.zone.norefs', z.id, z.mesh);
   let zoneMsgs = [];   // 1.12.35 : messages du dernier setZones (cles ignorees, zones refusees), voir zoneIn
   function setZones(list, opts) {
@@ -6717,6 +6745,7 @@ function createViewer(container, cfg0, loader) {
     });
     for (const m of zoneMsgs) console.warn(tr('core.zmsg.' + m[0], ...m.slice(1)));
     nearZone = null; zoneInside.clear(); castReset(); audioReset();
+    zonesOarPlace();
     resolveLinks();
     mergeRefresh();
     buildZones();
@@ -8654,6 +8683,7 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 })();
 // réglages visiteur mémorisés dans ce navigateur : couleur de l'avatar (null = tirée au hasard par le serveur), pseudo cité (gras, clignotement),
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
+const SRC_KEY = 'glb2html_src_' + (C.room || 'x');   // 1.15.232
 const VIS = (() => {
   const d = { color: null, avType: 0, avSex: 0, compass: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
@@ -8661,7 +8691,9 @@ const VIS = (() => {
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
     if (Number.isInteger(s.avType) && s.avType >= 0 && s.avType < 4) d.avType = s.avType;   // 1.14.34 : forme de l'avatar (quille, humanoide, robot, animal doux) et variante (masculin, feminin)
     if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 2) d.avSex = s.avSex;
-    for (const k of ['compass', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'radio', 'music', 'video', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
+    for (const k of ['compass', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
+    const r = JSON.parse(localStorage.getItem(SRC_KEY) || '{}');   // 1.15.232 : radio, musique et video des zones : choix retenu par region (avant : pour tout le site, un choix fait au concert coupait les sons des autres regions)
+    for (const k of ['radio', 'music', 'video']) if (r && typeof r[k] === 'boolean') d[k] = r[k];
     if (['icon', 'box'].includes(s.fxAsk)) d.fxAsk = s.fxAsk;   // 1.12.28 : propositions d'effets (reflets, rendu leger) : icone clignotante (defaut) ou message
     if (['auto', 'on', 'off'].includes(s.touch)) d.touch = s.touch;   // v46 : commandes tactiles (auto = écran tactile détecté)
     if (Number.isFinite(s.histMax)) d.histMax = Math.max(20, Math.min(2000, Math.round(s.histMax)));
@@ -8672,7 +8704,7 @@ const VIS = (() => {
   return d;
 })();
 let chatTrim = () => {};   // v37 : rempli par le chat (réduit la liste quand le réglage « Messages d'historique affichés » baisse)
-const visSave = () => { try { localStorage.setItem('glb2html_visitor', JSON.stringify(VIS)); } catch (e) {} };
+const visSave = () => { try { localStorage.setItem('glb2html_visitor', JSON.stringify(VIS)); localStorage.setItem(SRC_KEY, JSON.stringify({ radio: VIS.radio, music: VIS.music, video: VIS.video })); } catch (e) {} };
 // 1.12.28 : les propositions d'effets (rendu leger, reflets metalliques) ne s'imposent plus : une icone clignote en haut a droite ; un clic montre la ou les questions (Oui / Non, comme avant).
 // Reglages > « Propositions d'effets » : icone (defaut) ou message tout de suite.
 const FXQ = { list: [], btn: null };
@@ -9024,7 +9056,7 @@ function compassTick() {
   compassEl.hidden = false;
 }
 if (C.compass !== false) setInterval(compassTick, 100);
-const METAL_ASKED = 'glb2html_metal_asked_' + (C.room || 'x'), METAL_SUGGEST = 60;   // 1.10.10 : la page propose les reflets metalliques ; la reponse est retenue par region
+const METAL_ASKED = 'glb2html_metal_asked', METAL_KEY = 'glb2html_metal', METAL_SUGGEST = 60;   // 1.15.232 : la reponse et la valeur choisie valent pour tout le site (avant : par region, la question revenait a chaque region)   // 1.10.10 : la page propose les reflets metalliques ; la reponse est retenue par region
 let metalAskApply = p => viewer.setCfg({ metalEnv: p });      // le panneau Reglages le remplace : il retient aussi le choix
 let metalAskAgain = () => {};      // 1.10.11 : « Valeurs d'origine » efface la reponse et la page repropose les reflets (defini plus bas)
 if (C.panel !== false) {
@@ -9034,6 +9066,7 @@ if (C.panel !== false) {
   const base = { retina: !!C.retina, sea: !!C.sea, anim: !!C.anim, wave: Number(C.wave), seaM: Number.isFinite(C.seaM) ? C.seaM : null, metal: viewer.cfg.metalEnv, oarLight: (k => typeof k === 'number' && Number.isFinite(k) ? Math.round(Math.min(3, Math.max(0, k)) * 100) : 100)(viewer.cfg.oarLight) };   // 1.15.99 : oarLight : dosage des lumières de l'OAR en % ; 1.15.104 : départ = clé oarLight de NOM.config.json (--oar-light, facteur 0 à 3)   // seaM : hauteur de la mer choisie dans Réglages (repère de la région), null = celle de la page
   const st = Object.assign({}, base);
   try { const s = JSON.parse(localStorage.getItem(key) || '{}'); if (typeof s.retina === 'boolean') st.retina = s.retina; if (C.sea && typeof s.sea === 'boolean') st.sea = s.sea; if (typeof s.anim === 'boolean') st.anim = s.anim; if (Number.isFinite(s.wave)) st.wave = Math.min(10, Math.max(0, s.wave)); if (Number.isFinite(s.seaM)) st.seaM = Math.min(250, Math.max(-50, s.seaM)); if (Number.isFinite(s.metal)) st.metal = Math.min(200, Math.max(0, s.metal)); if (Number.isFinite(s.oarLight)) st.oarLight = Math.min(300, Math.max(0, s.oarLight)); } catch (e) {}
+  try { const g = parseFloat(localStorage.getItem(METAL_KEY)); if (Number.isFinite(g)) st.metal = Math.min(200, Math.max(0, g)); } catch (e) {}   // 1.15.232 : reflets choisis par le visiteur : pour tout le site
   const mk = (tag, props) => Object.assign(document.createElement(tag), props || {});
   const lab = (text, input) => { const l = mk('label'); l.append(input, mk('span', { textContent: text })); return l; };
   const cbRetina = mk('input', { type: 'checkbox' }), cbAnim = mk('input', { type: 'checkbox' }), cbSea = mk('input', { type: 'checkbox' });
@@ -9050,9 +9083,9 @@ if (C.panel !== false) {
   cbAnim.onchange = () => { st.anim = cbAnim.checked; apply(); };
   rgWave.oninput = () => { st.wave = parseFloat(rgWave.value); apply(); };
   rgSea.oninput = () => { st.seaM = parseFloat(rgSea.value); apply(); };
-  rgMetal.oninput = () => { st.metal = parseFloat(rgMetal.value); apply(); try { localStorage.setItem(METAL_ASKED, '1'); } catch (e) {} const ma = document.getElementById('metalAsk'); if (ma) ma.remove(); fxCancel('metalAsk'); };   // toucher au curseur vaut reponse
+  rgMetal.oninput = () => { st.metal = parseFloat(rgMetal.value); apply(); try { localStorage.setItem(METAL_ASKED, '1'); localStorage.setItem(METAL_KEY, String(st.metal)); } catch (e) {} const ma = document.getElementById('metalAsk'); if (ma) ma.remove(); fxCancel('metalAsk'); };   // toucher au curseur vaut reponse
   rgOar.oninput = () => { st.oarLight = parseFloat(rgOar.value); apply(); };
-  metalAskApply = p => { st.metal = p; apply(); };
+  metalAskApply = p => { st.metal = p; apply(); try { localStorage.setItem(METAL_KEY, String(p)); } catch (e) {} };
   op.append(lab(tr('page.opt.retina'), cbRetina));
   {
     // v42 : case « Rendu léger » (préréglage) et ses réglages fins, dans une sous-fenêtre à gauche de Réglages, modifiables en direct
@@ -9270,7 +9303,7 @@ if (C.panel !== false) {
     const ll = mk('label'); ll.append(mk('span', { textContent: tr('page.opt.lang') }), selL); op.append(ll);
   }
   const rst = mk('button', { textContent: tr('page.opt.reset') });
-  rst.onclick = () => { Object.assign(st, base); apply(); lightReset(); try { localStorage.removeItem(METAL_ASKED); } catch (e) {} metalAskAgain(); };   // v42 : le rendu léger revient aussi aux valeurs de la page ; 1.10.11 : les reflets aussi (la page les repropose)
+  rst.onclick = () => { Object.assign(st, base); apply(); lightReset(); try { localStorage.removeItem(METAL_ASKED); localStorage.removeItem(METAL_KEY); } catch (e) {} metalAskAgain(); };   // v42 : le rendu léger revient aussi aux valeurs de la page ; 1.10.11 : les reflets aussi (la page les repropose)
   op.append(rst, mk('small', { id: 'optsNote', textContent: tr('page.opt.note') }));   // v42 : la note reste tout en bas (la section Disposition s'insère avant)
   sync(); ob.hidden = false;
   ob.onclick = () => { op.hidden = !op.hidden; if (!op.hidden) { sync(); spotBodySync(); } };

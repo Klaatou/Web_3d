@@ -745,7 +745,7 @@ function createViewer(container, cfg0, loader) {
     mergeApply(); applyDeletedTo(root);   // 1.15.128 : effaces de la visite + APRES le recentrage : les meshes fusionnes (origine 0,0,0) fausseraient la moyenne des origines
     scene.add(root);
     if (sea) sea.position.y = seaYNow();
-    if (zones.length) { resolveLinks(); buildZones(); }
+    if (zones.length) { zonesOarPlace(); resolveLinks(); buildZones(); }
     const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
     fit = Math.max(size.x, size.y, size.z) / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * 1.35 || 1;
     frame();
@@ -763,7 +763,7 @@ function createViewer(container, cfg0, loader) {
     modelRot = rotDeg();
     model.updateMatrixWorld(true);
     model.traverse(o => { if (o.isMesh) o.updateMatrix(); });
-    if (zones.length) { resolveLinks(); buildZones(); }
+    if (zones.length) { zonesOarPlace(); resolveLinks(); buildZones(); }
     if (walking) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore)));
     landKey = ''; dirty = true;
   }
@@ -1217,6 +1217,7 @@ function createViewer(container, cfg0, loader) {
     }
     TL.moved = new THREE.Group(); TL.moved.name = 'moved'; TL.moved.userData.wrapper = true; TL.movedRefs.clear(); TL.mgrid = null;   // 1.15.113 : ajoute sous root au premier objet pris (tilesAdopt), meme repere que les tuiles
     TL.root = root; model = root; TL.extent = ext; scene.add(root); TL.log = []; TL.anchor = null;
+    if (zonesOarPlace()) { resolveLinks(); buildZones(); }   // 1.15.231 : zones posees par la conversion d'un OAR (repere des tuiles = GLB d'origine)
     if (!TL.refs && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {   // tuiles sans références d'objets : les zones liées déjà posées sont retirées (avertissement), les libres restent
       const bad = zones.filter(z => z.mesh && z.type !== 'spawn');
       if (bad.length && !(PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported) /* 1.15.149 : importe bypass sans-refs */ ) { for (const z of bad) console.warn(tilesNoRefs(z)); zones = zones.filter(z => !bad.includes(z)); resolveLinks(); buildZones(); }
@@ -3084,7 +3085,7 @@ function createViewer(container, cfg0, loader) {
   // et messages [code, id, a, b] ; zoneOut : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zone_in / zone_out (gen_tpl.py).
   // L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
   const ZONE_KEYS = ['id', 'label', 'x', 'y', 'z', 'yaw', 'radius', 'trigger', 'showName', 'private', 'cone', 'shape', 'w', 'h', 'image', 'video', 'videoFolder', 'tracks', 'sound', 'mesh',
-    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'gap', 'when', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim', 'sweep', 'speed', 'loop', 'group'];
+    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'gap', 'when', 'oar', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim', 'sweep', 'speed', 'loop', 'group'];
   const ZONE_VIS = ['image', 'video', 'mesh', 'model', 'light'], ZONE_ACT = ['link', 'portal', 'ha', 'radio', 'music'];
   function zoneLegacy(z) { return !!z && typeof z === 'object' && ('type' in z || 'target' in z); }
   function zoneIn(z) {
@@ -3101,6 +3102,7 @@ function createViewer(container, cfg0, loader) {
       } else msgs.push(['posbad', id]);
     }
     const o = { id: z.id, label: z.label, x: px, y: py, z: pz, yaw: z.yaw, private: z.private };
+    if (z.oar !== undefined && z.oar !== null) o.oar = z.oar;   // 1.15.231 : position dans le repere du GLB brut (zone posee par la conversion d'un OAR), voir zonesOarPlace
     if (z.labels !== undefined && z.labels !== null) o.labs = z.labels;   // 1.13.5 : labels { fr, en } = nom de la zone selon la langue de la page (cle interne labs : labels est deja la liste des noms de flux de l'ancienne radio)
     if (on('arrival')) {
       for (const k of ZONE_KEYS) if (!['id', 'label', 'labels', 'x', 'y', 'z', 'pos', 'yaw', 'private', 'arrival'].includes(k) && set(k)) msgs.push(['ignored', id, k]);
@@ -3155,6 +3157,7 @@ function createViewer(container, cfg0, loader) {
     if (o.label) r.label = o.label;
     if (o.labs && Object.keys(o.labs).length) r.labels = o.labs;
     r.x = o.x; r.y = o.y; r.z = o.z;
+    if (o.oar && (!o.oarAt || (o.oarAt[0] === o.x && o.oarAt[1] === o.y && o.oarAt[2] === o.z))) r.oar = o.oar;   // 1.15.231 : gardee tant que la zone n'a pas ete deplacee
     if (o.yaw) r.yaw = o.yaw;
     if (t === 'spawn') { r.arrival = true; if (o.private) r.private = true; return r; }
     const rng = t === 'cast' || t === 'audio' || t === 'video';
@@ -3261,6 +3264,8 @@ function createViewer(container, cfg0, loader) {
       }
       if (ss.length) o.streams = ss;
     }
+    const oa = v => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && isFinite(n));   // 1.15.231 : oar [x, y, z] (repere du GLB brut) ; oarAt : derniere position calculee (interne, jamais ecrite)
+    if (oa(z.oar)) { o.oar = z.oar.map(n => num(n, 0, -1e5, 1e5)); if (oa(z.oarAt)) o.oarAt = z.oarAt.slice(); }
     if (type === 'audio' || vid || img) {   // 1.13.42 : image : diaporama ; 1.11.4 : dossier des pistes (video : 1.12.12, liste a la place du fichier) (sous-dossier de la region) et liste facultative ecrite dans la zone ; ecrits seulement s'ils sont remplis
       const fd = String(z.folder || '').replace(/[\u0000-\u001f]/g, '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').trim().slice(0, 200);
       if (fd && !fd.split('/').includes('..')) o.folder = fd;
@@ -4469,6 +4474,22 @@ function createViewer(container, cfg0, loader) {
     }
     dirty = true;
   }
+  // 1.15.231 : zones posees par la conversion d'un OAR (cle oar : position dans le repere du GLB brut, comme NOM.lights.json) : x, y, z = matrice du modele x oar,
+  // recalcules a chaque chargement du modele et a chaque setZones ; une zone deplacee depuis (x, y, z differents de oarAt, la derniere position calculee) perd oar et garde sa place
+  function zonesOarPlace() {
+    if (!model) return false;
+    model.updateMatrixWorld(true);
+    const v = new THREE.Vector3(), r3 = n => Math.round(n * 1000) / 1000; let ch = false;
+    for (const z of zones) {
+      if (!z || !z.oar) continue;
+      if (z.oarAt && (z.oarAt[0] !== z.x || z.oarAt[1] !== z.y || z.oarAt[2] !== z.z)) { delete z.oar; delete z.oarAt; continue; }
+      v.set(z.oar[0], z.oar[1], z.oar[2]).applyMatrix4(model.matrixWorld);
+      const p = [r3(v.x), r3(v.y), r3(v.z)];
+      if (p[0] !== z.x || p[1] !== z.y || p[2] !== z.z) ch = true;
+      z.x = p[0]; z.y = p[1]; z.z = p[2]; z.oarAt = p;
+    }
+    return ch;
+  }
   const tilesNoRefs = z => tr('core.zone.norefs', z.id, z.mesh);
   let zoneMsgs = [];   // 1.12.35 : messages du dernier setZones (cles ignorees, zones refusees), voir zoneIn
   function setZones(list, opts) {
@@ -4485,6 +4506,7 @@ function createViewer(container, cfg0, loader) {
     });
     for (const m of zoneMsgs) console.warn(tr('core.zmsg.' + m[0], ...m.slice(1)));
     nearZone = null; zoneInside.clear(); castReset(); audioReset();
+    zonesOarPlace();
     resolveLinks();
     mergeRefresh();
     buildZones();

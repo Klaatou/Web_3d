@@ -120,6 +120,7 @@ async def main():
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         sys.exit(f"[ECHEC] generation\n{r.stdout}{r.stderr}")
+    subprocess.run([sys.executable, str(DIST / "glb2html.py"), str(tmp / "sol.glb"), "-o", str(tmp / "q.html"), "--zones", str(tmp / "z.json"), "--no-sea", "--room", "q", *vend], capture_output=True)   # 1.15.232 : seconde region (salon q ; p.html a le salon sol, nom du .glb)
     h = out.read_text(encoding="utf-8")
     for a, b in (("const viewer = createViewer(", "const viewer = window.__v = createViewer("), ("const MUSIC = (() => {", "const MUSIC = window.__m = (() => {")):
         if a not in h:
@@ -199,6 +200,13 @@ async def main():
                 pass
             ok.append(await piste() == "t.wav")
         rapport(ok == [True, True], "zone sans when : joue de jour comme de nuit", ok)
+        await pg.evaluate("(() => { const c = document.getElementById('visMusic'); c.checked = false; c.dispatchEvent(new Event('change')); })()")
+        mem = await pg.evaluate("JSON.parse(localStorage.getItem('glb2html_src_sol') || '{}')")
+        await pg.goto(f"http://127.0.0.1:{port}/q.html"); await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
+        q_music = await pg.evaluate("document.getElementById('visMusic').checked")
+        await pg.goto(f"http://127.0.0.1:{port}/p.html"); await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
+        p_music = await pg.evaluate("document.getElementById('visMusic').checked")
+        rapport(mem.get("music") is False and q_music is True and p_music is False, "1.15.232 : « Musique des zones » retenue par region : decochee ici, cochee dans une autre region du site", (mem, q_music, p_music))
         rapport(not errs, "aucune erreur JavaScript", errs[:3])
         await br.close()
     srv.shutdown()

@@ -6,6 +6,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 17/12/2026 : 1.15.232 - choix radio / musique / vidéo par région, reflets métalliques pour tout le site, dossiers de sons sans doublons
+- Page (`src/template.html`) : les cases « Radio des zones », « Musique des zones » et « Vidéos des zones » sont retenues par région (clé `glb2html_src_SALON`) ; avant, elles l'étaient pour tout le site, et une radio cochée dans une région coupait la musique de toutes les autres. Les anciens choix (clé `glb2html_visitor`) sont ignorés : chaque région repart avec les trois cases cochées.
+- Reflets métalliques : la réponse à la proposition et la valeur choisie (curseur, « Oui ») valent pour tout le site (`glb2html_metal_asked`, `glb2html_metal`) ; la question ne revient plus à chaque région. « Valeurs d'origine » efface les deux.
+- `oar2glb` (`sons_zones`) : le nom du dossier de sons ne dépend plus de l'ordre de l'inventaire : les mêmes sons donnent un seul dossier (Green Valley : trois dossiers identiques).
+- Tests : `tests/sons_oar.py`, `tests/radio_titre.py`, `tests/reflets_metal.py`.
+
+### 17/12/2026 : 1.15.231 - sons d'ambiance des OAR convertis en zones musique
+- `oar2glb` : `sons_sources` trouve, par partie, les sons en boucle inscrits (`SoundID`, `SoundFlags`), les boîtes de Grey (script « Environmental Effects » : zone de jour, zone de nuit, boîte retirée du GLB), les scripts `llLoopSound` au démarrage et les lecteurs sur minuterie (au hasard si le script tire au sort, silence estimé d'après `llSetTimerEvent`) ; les scripts au toucher, capteur, déplacement ou poses sont comptés, non convertis. `sons_zones` / `sons_ecrire` : `X.sounds.json` (zones au format unifié, identifiant `son-X-Y-Z`, portée plafonnée à 30 m) et `X.sounds/sons/<dossier>/` (un dossier par liste de sons identique, `playlist.json`). Option `--no-sounds`.
+- `oars2site` (`sons_site`) : zones ajoutées à `NOM.zones.json` (identifiants absents seulement, copie `.bak`), fichiers dans `NOM/sons/`.
+- Page et `glb2html` : clé de zone `oar` (position dans le repère du GLB brut) : `zonesOarPlace` (`src/core.js`) place la zone sur l'objet avec la matrice du modèle (GLB seul ou tuiles), à chaque chargement et à chaque `setZones` ; une zone déplacée perd `oar`. Miroir `clean_zones` / `zone_in` / `zone_out`. Documents : `REFERENCE_JSON`, `CONVERTIR_OARS` (FR et EN).
+- Test : `tests/sons_oar.py`. Non essayé : région en tuiles avec des zones `oar`, vrai convoar.
+
 ### 17/12/2026 : 1.15.230 - vrai nom des régions dans la carte des mondes (espaces, apostrophes)
 - `oars2site` (`nom_affiche`) : le nom de l'OAR (sans extension, `_` lus comme des espaces, 60 caractères au plus) est donné à `glb2html` par `--title` pour une région neuve ; `--scan-sites` le reprend dans `regions.json` (`Anawigi's Garden` au lieu de `Anawigi_s_Garden`). Le dossier et l'adresse gardent `nom_region`. Pas de `--title` avec `--html-arg=--update` (le titre de la config est gardé), ni quand `--html-arg` en donne un, ni quand le nom est celui du dossier.
 - Nouvel outil `noms_regions.py` (racine du dépôt) : corrige un `regions.json` déjà fait (fiches qui portent encore le nom du dossier ; nom choisi, fiche externe ou sans OAR intacts ; `--dry-run` ; copie datée ; fins de ligne gardées). Document : `CONVERTIR_OARS` § 3 (FR et EN).

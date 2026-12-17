@@ -210,7 +210,7 @@ def audio_name(s):
 # et messages [code, id, a, b] ; zone_out : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zoneIn / zoneOut (core.js).
 # L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
 ZONE_KEYS = ("id", "label", "x", "y", "z", "yaw", "radius", "trigger", "showName", "private", "cone", "shape", "w", "h", "image", "video", "videoFolder", "tracks", "sound", "mesh",
-             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "gap", "when", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop", "group")
+             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "gap", "when", "oar", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop", "group")
 ZONE_VIS = ("image", "video", "mesh", "model", "light")
 ZONE_ACT = ("link", "portal", "ha", "radio", "music")
 
@@ -238,6 +238,8 @@ def zone_in(z):
         else:
             msgs.append(["posbad", zid])
     o = {"id": z.get("id"), "label": z.get("label"), "x": px, "y": py, "z": pz, "yaw": z.get("yaw"), "private": z.get("private")}
+    if z.get("oar") is not None:   # 1.15.231 : position dans le repere du GLB brut (zone posee par la conversion d'un OAR), comme core.js
+        o["oar"] = z.get("oar")
     if z.get("labels") is not None:   # 1.13.5 : labels { fr, en } = nom de la zone selon la langue de la page (cle interne labs, comme core.js)
         o["labs"] = z.get("labels")
     if on("arrival"):
@@ -472,6 +474,8 @@ def zone_out(o):
     if o.get("labs"):
         r["labels"] = o["labs"]
     r["x"], r["y"], r["z"] = o.get("x"), o.get("y"), o.get("z")
+    if o.get("oar"):   # 1.15.231 : comme core.js (la page la retire d'une zone deplacee)
+        r["oar"] = o["oar"]
     if o.get("yaw"):
         r["yaw"] = o["yaw"]
     if t == "spawn":
@@ -764,6 +768,9 @@ def clean_zones(zones, profile, msgs=None):
                 ss.append(st)
             if ss:
                 d["streams"] = ss
+        oa = z.get("oar")   # 1.15.231 : oar [x, y, z] (repere du GLB brut), trois nombres, comme core.js
+        if isinstance(oa, list) and len(oa) == 3 and all(isinstance(n, (int, float)) and not isinstance(n, bool) and math.isfinite(n) for n in oa):
+            d["oar"] = [num(n, 0, -1e5, 1e5) for n in oa]
         if t in ("audio", "video", "image"):   # 1.13.42 : image : diaporama ; 1.11.4 : dossier des pistes et liste facultative (video : 1.12.12) ; ecrits seulement s'ils sont remplis, comme core.js
             fd = re.sub(r"[\x00-\x1f]", "", str(z.get("folder") or "")).replace("\\", "/").strip("/").strip()[:200]
             if fd and ".." not in fd.split("/"):

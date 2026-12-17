@@ -235,6 +235,8 @@ async def main():
                 "« Oui » : la barre disparait, reflets a 60 % sur les metaux, choix memorise avec les reglages", (m, st))
         await o.pg.reload(); await o.attendre(PRET, 40); await o.pg.wait_for_timeout(2500)
         rapport(not await o.ev("!!document.getElementById('metalAsk')") and abs(await o.ev("window.__viewer.cfg.metalEnv") - 60) < 1e-9, "apres rechargement : pas de nouvelle question, reflets toujours a 60 %")
+        await o.pg.goto(BASE + "Plat.html"); await o.attendre(PRET, 40)
+        rapport(abs(await o.ev("window.__viewer.cfg.metalEnv") - 60) < 1e-9, "1.15.232 : autre region du site : les reflets choisis (60 %) s'y appliquent aussi", await o.ev("window.__viewer.cfg.metalEnv"))
         rapport(not o.errs, "aucune erreur de page", o.errs)
         await o.ctx.close()
 
@@ -255,7 +257,7 @@ async def main():
         await o.ev("document.getElementById('optsBtn').click()")
         await o.ev("[...document.querySelectorAll('#optsPanel button')].find(x => x.textContent.includes(\"Valeurs d'origine\")).click()")
         await o.attendre("!!document.getElementById('metalAsk')", 10)
-        rapport(await o.ev("window.__viewer.cfg.metalEnv") == 0 and await o.ev("!!document.getElementById('metalAsk')") and await o.ev("Object.keys(localStorage).filter(k => k.startsWith('glb2html_metal_asked_')).length") == 0,
+        rapport(await o.ev("window.__viewer.cfg.metalEnv") == 0 and await o.ev("!!document.getElementById('metalAsk')") and await o.ev("localStorage.getItem('glb2html_metal_asked') === null && localStorage.getItem('glb2html_metal') === null"),
                 "« Valeurs d'origine » : reflets a 0 %, la reponse retenue est effacee et la proposition revient")
         await o.ev("document.getElementById('metalAskNo').click()")
         await o.ctx.close()

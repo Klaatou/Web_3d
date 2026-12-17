@@ -6,6 +6,18 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 17/12/2026: 1.15.232 - radio / music / video choice per region, metallic reflections for the whole site, sound folders without duplicates
+- Page (`src/template.html`): the "Zone radio", "Zone music" and "Zone videos" boxes are remembered per region (key `glb2html_src_ROOM`); before, they were for the whole site, and a radio ticked in one region muted the music of all the others. The old choices (key `glb2html_visitor`) are ignored: every region starts again with the three boxes ticked.
+- Metallic reflections: the answer to the suggestion and the chosen value (slider, "Yes") apply to the whole site (`glb2html_metal_asked`, `glb2html_metal`); the question no longer comes back for every region. "Original values" clears both.
+- `oar2glb` (`sons_zones`): the name of a sound folder no longer depends on the order of the inventory: the same sounds give a single folder (Green Valley: three identical folders).
+- Tests: `tests/sons_oar.py`, `tests/radio_titre.py`, `tests/reflets_metal.py`.
+
+### 17/12/2026: 1.15.231 - ambient sounds of OARs converted into music zones
+- `oar2glb`: `sons_sources` finds, per part, the stored looped sounds (`SoundID`, `SoundFlags`), Grey's boxes ("Environmental Effects" script: day zone, night zone, box removed from the GLB), the `llLoopSound` scripts at start and the players on a timer (random if the script draws lots, silence estimated from `llSetTimerEvent`); scripts on touch, sensor, movement or poses are counted, not converted. `sons_zones` / `sons_ecrire`: `X.sounds.json` (zones in the unified format, id `son-X-Y-Z`, range capped at 30 m) and `X.sounds/sons/<folder>/` (one folder per identical list of sounds, `playlist.json`). `--no-sounds` option.
+- `oars2site` (`sons_site`): zones added to `NOM.zones.json` (missing ids only, `.bak` copy), files in `NOM/sons/`.
+- Page and `glb2html`: `oar` zone key (position in the raw GLB frame): `zonesOarPlace` (`src/core.js`) puts the zone on the object with the model matrix (single GLB or tiles), at each loading and each `setZones`; a moved zone loses `oar`. Mirror `clean_zones` / `zone_in` / `zone_out`. Documents: `REFERENCE_JSON`, `CONVERT_OARS` (FR and EN).
+- Test: `tests/sons_oar.py`. Not tried: a tiled region with `oar` zones, a real convoar.
+
 ### 17/12/2026: 1.15.230 - real region names in the world map (spaces, apostrophes)
 - `oars2site` (`nom_affiche`): the OAR's name (without extension, `_` read as spaces, 60 characters at most) is given to `glb2html` with `--title` for a new region; `--scan-sites` takes it into `regions.json` (`Anawigi's Garden` instead of `Anawigi_s_Garden`). The folder and the address keep `nom_region`. No `--title` with `--html-arg=--update` (the config's title is kept), nor when `--html-arg` gives one, nor when the name is the folder's.
 - New tool `noms_regions.py` (repository root): fixes a `regions.json` already made (entries that still carry the folder name; a chosen name, an external entry or one without an OAR stay intact; `--dry-run`; dated copy; line endings kept). Document: `CONVERT_OARS` § 3 (FR and EN).
