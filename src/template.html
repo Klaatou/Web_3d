@@ -393,8 +393,8 @@ if (KEYH && !uidStored) { try { localStorage.setItem('glb2html_uid', KEYH); uidS
 // --light : la page s'ouvre en mode léger tant que le visiteur n'a rien choisi. L'anticrénelage est fixé à la création du contexte WebGL.
 const LIGHT = (() => {
   const key = 'glb2html_light', radius = Number(C.tileRadius) > 0 ? Number(C.tileRadius) : 150;
-  const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true, merge: !!C.mergeStatic, spots: true };
-  const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false, merge: true, spots: false };   // 1.15.9 : spots : projecteurs (zones light) ; eteints par defaut en rendu leger, mais le visiteur peut les rallumer (cartouche Qualite)
+  const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true, merge: !!C.mergeStatic, spots: true, animTex: true, spin: true, flicker: true };
+  const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false, merge: true, spots: false, animTex: false, spin: false, flicker: false };   // 1.15.239 : animTex, spin, flicker : animations OpenSim (textures, objets qui tournent, flammes), coupees en rendu leger   // 1.15.9 : spots : projecteurs (zones light) ; eteints par defaut en rendu leger, mais le visiteur peut les rallumer (cartouche Qualite)
   const base = () => Object.assign({}, C.light ? preset : normal), st = base();
   let asked = false;
   try {
@@ -408,6 +408,7 @@ const LIGHT = (() => {
       if (typeof s.aa === 'boolean') st.aa = s.aa;
       if (typeof s.merge === 'boolean') st.merge = s.merge;
       if (typeof s.spots === 'boolean') st.spots = s.spots;
+      for (const k of ['animTex', 'spin', 'flicker']) if (typeof s[k] === 'boolean') st[k] = s[k];   // 1.15.239
       asked = !!s.asked;
     }
   } catch (e) {}
@@ -416,7 +417,7 @@ const LIGHT = (() => {
     // 1.15.233 : reponse et reglages du rendu leger retenus pour tout le site (avant : par region, la proposition revenait a chaque region) ;
     // rayon des tuiles et fusion ne sont retenus que s'ils different du defaut de cette region (ils viennent de son config.json)
     save() { asked = true; const o = Object.assign({ asked: true }, st), b = base(); for (const k of ['radius', 'merge']) if (o[k] === b[k]) delete o[k]; store(o); },
-    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: st.spots }; } };   // 1.15.8 : spots : projecteurs (zones light) ; 1.15.9 : reglage propre (case du cartouche Qualite), eteint par defaut en rendu leger
+    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: st.spots, oarAnimTex: st.animTex, oarSpin: st.spin, oarFlicker: st.flicker }; } };   // 1.15.239 : animations OpenSim   // 1.15.8 : spots : projecteurs (zones light) ; 1.15.9 : reglage propre (case du cartouche Qualite), eteint par defaut en rendu leger
 })();
 Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
 // 1.15.87 : nuit : choix du visiteur gardé par région (case Nuit de Réglages) ; sans choix : défaut du créateur (night du config.json, --night)
@@ -426,6 +427,7 @@ let nightSync = null;
 const viewer = createViewer(document.getElementById('view'), C, loader);
 if (C.lightsUrl) fetch(C.lightsUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) viewer.oarLights(j); });   // 1.15.85 : lumieres de l'OAR (NOM.lights.json a cote du GLB, mode coquille) ; absent : rien
 let qualSync = null;   // 1.14.22 : remet les cases du cartouche « Qualite » aux valeurs en cours
+let oarFxSync = null;   // 1.15.239 : cases « Animations OpenSim » de Reglages (etat et visibilite)
 let lightSync = null;   // v42 : remet les commandes de la sous-fenêtre aux valeurs en cours (Réglages)
 function lightApply(v) { Object.assign(LIGHT.st, v || {}); LIGHT.save(); viewer.setCfg(LIGHT.cfg()); if (lightSync) lightSync(); }
 function lightToggle(on) { const v = Object.assign({}, on ? LIGHT.preset : LIGHT.normal); if (!on) delete v.merge; lightApply(v); }   // 1.14.24 : decocher le rendu leger laisse la fusion telle qu'elle est (le cocher l'active, comme le dit la bulle)
@@ -1269,7 +1271,7 @@ if (C.panel !== false) {
   const rgSea = mk('input', { type: 'range', min: -50, max: 250, step: 0.5 }), vSea = mk('span');   // v1.9.15 : hauteur de la mer (repère de la région)
   const save = () => { try { localStorage.setItem(key, JSON.stringify(st)); } catch (e) {} };
   const sync = () => { cbRetina.checked = st.retina; cbSea.checked = st.sea; cbAnim.checked = st.anim; cbAnim.disabled = !st.sea; rgWave.value = st.wave; vWave.textContent = Number(st.wave).toFixed(1); rgWave.disabled = !st.anim || !st.sea;
-    const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); rgOar.value = st.oarLight; vOar.textContent = tr('page.opt.metal.pct', st.oarLight); wOar.hidden = !viewer.oarLightCount(); if (qualSync) qualSync(); };
+    const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); rgOar.value = st.oarLight; vOar.textContent = tr('page.opt.metal.pct', st.oarLight); wOar.hidden = !viewer.oarLightCount(); if (qualSync) qualSync(); if (oarFxSync) oarFxSync(); };
   const apply = () => { viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100 }); sync(); save(); };
   cbRetina.onchange = () => { st.retina = cbRetina.checked; apply(); };
   cbSea.onchange = () => { st.sea = cbSea.checked; apply(); };   // v52 : afficher / masquer la mer
@@ -1285,6 +1287,24 @@ if (C.panel !== false) {
     const cbL = mk('input', { type: 'checkbox', id: 'lightOn' }), bFine = mk('button', { type: 'button', id: 'lightFineBtn', textContent: tr('page.opt.light.fine') });
     const row = mk('div', { className: 'lrow' }); row.append(lab(tr('page.opt.light'), cbL), bFine); op.append(row);
     cbL.onchange = () => lightToggle(cbL.checked);
+    {
+      // 1.15.239 : animations OpenSim (textures animees 1.15.223, objets qui tournent 1.15.238, flammes qui vacillent 1.15.235) : une case chacune, retenue pour tout
+      // le site avec le rendu leger (qui les decoche) ; une case n'apparait que si la region a de quoi l'utiliser (tuiles : a mesure qu'elles arrivent)
+      const box = mk('div', { id: 'oarFx' }), head = mk('div', { textContent: tr('page.opt.oarfx') });
+      box.append(head);
+      const fx = [['animTex', 'page.opt.oarfx.tex', 'optOarTex', 'tex'], ['spin', 'page.opt.oarfx.spin', 'optOarSpin', 'spin'], ['flicker', 'page.opt.oarfx.flicker', 'optOarFlicker', 'flicker']].map(([k, t, id, n]) => {
+        const cb = mk('input', { type: 'checkbox', id }), l = lab(tr(t), cb);
+        cb.onchange = () => lightApply({ [k]: cb.checked });
+        box.append(l); return { k, cb, l, n };
+      });
+      op.append(box);
+      oarFxSync = () => {
+        const c = viewer.oarFxCount();
+        for (const f of fx) { f.cb.checked = LIGHT.st[f.k] !== false; f.l.hidden = !c[f.n]; }
+        box.hidden = fx.every(f => f.l.hidden);
+      };
+      oarFxSync();
+    }
     const lp = document.getElementById('lightPanel'), head = mk('div', { id: 'lightHead' });
     const bX = mk('button', { type: 'button', id: 'lightClose', textContent: '\u00d7', title: tr('page.light.close') });
     bX.setAttribute('aria-label', tr('page.light.close'));
@@ -1315,6 +1335,7 @@ if (C.panel !== false) {
       rgF.value = s.fps > 0 ? s.fps : 65; vF.textContent = s.fps > 0 ? String(s.fps) : tr('page.light.nolimit');
       cbO.checked = s.ovOnly; rgR.value = s.radius; vR.textContent = tr('page.light.m', Math.round(s.radius)); cbA.checked = s.aa;
       if (qualSync) qualSync();
+      if (oarFxSync) oarFxSync();
     };
     lightSync();
   }

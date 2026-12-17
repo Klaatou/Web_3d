@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 17/12/2026 : 1.15.239 - cases « Animations OpenSim » dans Réglages
+- Demande de Klaatou : pouvoir couper chacune des animations reprises des OAR, qui alourdissent le rendu.
+- Page (`src/template.html`) : groupe « Animations OpenSim » de Réglages, sous « Rendu léger » : cases « Textures animées (flammes, eau…) » (`optOarTex`), « Objets qui tournent » (`optOarSpin`), « Flammes qui vacillent » (`optOarFlicker`) ; une case n'est montrée que si la région en a l'usage (`oarFxSync`, à chaque ouverture de Réglages), le groupe est caché sinon. État dans `LIGHT` (clés `animTex`, `spin`, `flicker` : `true` en normal, `false` dans le préréglage léger) : retenu pour tout le site dans `glb2html_light`, décoché par le rendu léger, recoché en le décochant. Bulle du rendu léger du cartouche Qualité (FR, EN) : « animations OpenSim arrêtées ».
+- `src/core.js` : réglages `oarAnimTex`, `oarSpin`, `oarFlicker` (absent = actif) : `texAnimTick`, `spinTick` et `oarFlickerTick` ne font plus rien quand ils sont à `false` ; en les coupant, `texAnimReset` (vignette de repos), `spinReset` (pose du fichier, gardée par `spinBind`) et `oarFlickReset` (intensité, teinte et éclat de base). `oarFxCount` (nombre de textures animées, d'objets qui tournent, de flammes).
+- Messages `page.opt.oarfx`, `page.opt.oarfx.tex`, `page.opt.oarfx.spin`, `page.opt.oarfx.flicker` (cinq langues).
+- Documents : manuel § 7.45 (FR et EN).
+- Test : `tests/animations_oar_cases.py` (nouveau). Tournés aussi : `rotation_oar`, `anim_texture_page`, `lumieres_flammes`, `lumieres_page`, `zone_light`, `v42`, `fusion`, `reflets_metal`, `i18n`, `smoke`. Non testé ici : Windows, Edge, vraie carte graphique, région en tuiles.
+
 ### 17/12/2026 : 1.15.238 - objets qui tournent (llTargetOmega)
 - Diagnostic des 262 OAR de Klaatou (`diag_rotation.py`, hors dépôt) : 3 226 parties avec `AngularVelocity` ; là où le script se lit, la valeur est la même (à 2 % près) ; les 21 désaccords venaient de la lecture des scripts (vitesse écrite `TWO_PI`, variables), pas du XML. `AngularVelocity` est la valeur calculée qu'OpenSim envoie à la visionneuse (axe déjà tourné par `llGetRot`) ; les « script seul » (XML à zéro) ne tournent pas au chargement.
 - `oar2glb` : `rotation_partie` (lue par `parse_object`, clé `spin`) : vitesse angulaire de la partie ; écartée si la partie est physique (drapeau `Physics`) ou en mouvement (`Velocity` au-delà de `SPIN_VMAX` = 0,01 m/s), ignorée sous `SPIN_MIN` = 0,00316 rad/s (seuil de la visionneuse). `rotations_ecrire` : `extras.spin` = [x, y, z] (rad/s) sur le nœud de la partie, axe ramené du repère d'OpenSim (région pour une racine, racine pour une partie liée) au repère monde glTF puis au repère du nœud parent ; marque `asset.extras.spin` (nombre de nœuds). Option `--no-spin`. Message `py.oar2glb.rot_ecrites` (cinq langues), aide `py.oar2glb.help.no_spin` (FR, EN).

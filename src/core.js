@@ -1281,6 +1281,9 @@ function createViewer(container, cfg0, loader) {
     if ('zoneMarker' in p) cfg.zoneMarker = zmNorm(cfg.zoneMarker);
     if ('retina' in p || 'pixelScale' in p) resize();
     if ('mergeStatic' in p) mergeApply();
+    if ('oarSpin' in p && cfg.oarSpin === false) spinReset();   // 1.15.239 : cases « Animations OpenSim » de Reglages
+    if ('oarAnimTex' in p && cfg.oarAnimTex === false) texAnimReset();
+    if ('oarFlicker' in p && cfg.oarFlicker === false) oarFlickReset();
     if ('ambient' in p || 'skyColor' in p || 'night' in p) ambientApply();   // 1.15.87 : la couleur du ciel passe aussi par ambientApply (nuit)
     // v42 : rayon des tuiles et vue d'ensemble seule, pris en compte au prochain tour de choix des tuiles (250 ms au plus)
     if ('tileRadius' in p && TL.on && Number(cfg.tileRadius) > 0) { TL.radius = Math.min(5000, Math.max(10, Number(cfg.tileRadius))); TL.lastUpd = 0; }
@@ -3545,8 +3548,13 @@ function createViewer(container, cfg0, loader) {
     }
     return false;
   }
+  // 1.15.239 : case « Textures animées » decochee (cfg.oarAnimTex === false) : chaque planche revient a sa vignette de repos, plus rien ne change
+  function texAnimReset() {
+    for (const e of TA.list) { const a = e.a, f = Number.isFinite(a.rest) ? a.rest : a.seq[0]; if (f !== e.f) texAnimSet(e, f); }
+    dirty = true;
+  }
   function texAnimTick(now) {
-    if (!TA.list.length || now - TA.last < 40) return;
+    if (!TA.list.length || cfg.oarAnimTex === false || now - TA.last < 40) return;
     TA.last = now;
     const reduit = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     camera.updateMatrixWorld(); TA.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); TA.fr.setFromProjectionMatrix(TA.m);
@@ -3581,11 +3589,16 @@ function createViewer(container, cfg0, loader) {
       o.traverse(c => { c.userData.spinning = true; });
       o.getWorldPosition(SPIN.p); SPIN.b.setFromObject(o);
       const r = SPIN.b.isEmpty() ? 0 : SPIN.b.getBoundingSphere(SPIN.sp).radius + SPIN.sp.center.distanceTo(SPIN.p);   // tout l'objet, quelle que soit sa pose autour de l'origine
-      SPIN.list.push({ o, ax: new THREE.Vector3(s[0] / w, s[1] / w, s[2] / w), w, r, a: 0 });
+      SPIN.list.push({ o, ax: new THREE.Vector3(s[0] / w, s[1] / w, s[2] / w), w, r, a: 0, q0: o.quaternion.clone() });   // 1.15.239 : q0 : pose du fichier (case decochee)
     }
   }
+  // 1.15.239 : case « Objets qui tournent » decochee (cfg.oarSpin === false) : chaque objet revient a la pose du fichier, plus rien ne tourne ni ne redessine
+  function spinReset() {
+    for (const e of SPIN.list) { e.o.quaternion.copy(e.q0); e.o.updateMatrix(); e.a = 0; }
+    dirty = true;
+  }
   function spinTick(now) {
-    if (!SPIN.list.length || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (!SPIN.list.length || cfg.oarSpin === false || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     camera.updateMatrixWorld(); SPIN.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); SPIN.fr.setFromProjectionMatrix(SPIN.m);
     const t = now / 1000;
     for (let i = SPIN.list.length - 1; i >= 0; i--) {
@@ -4307,8 +4320,14 @@ function createViewer(container, cfg0, loader) {
   const OAR_FLICK_HZ = 20;
   let oarFlickN = 0, oarFlickLast = 0;
   const oarFlick = (i, t) => 1 + 0.12 * Math.sin(t * 8.17 + i * 1.7) + 0.06 * Math.sin(t * 23.3 + i * 4.1) + 0.04 * Math.sin(t * 41.9 + i * 2.3);
+  // 1.15.239 : case « Flammes qui vacillent » decochee (cfg.oarFlicker === false) : intensite, teinte et eclat de base
+  function oarFlickReset() {
+    for (const q of oarPool) if (q.fl && q.l.intensity > 0) { const o = oarLights[q.i]; q.l.intensity = q.b; q.l.color.setRGB(o.c[0], o.c[1], o.c[2], THREE.SRGBColorSpace); }
+    if (oarGlowSig === '1') for (const e of oarGlow) { const l = oarLights[e.i]; if (l.fl) e.m.emissiveIntensity = l.it; }
+    dirty = true;
+  }
   function oarFlickerTick(now) {
-    if (!oarFlickN || now - oarFlickLast < 1000 / OAR_FLICK_HZ) return;
+    if (!oarFlickN || cfg.oarFlicker === false || now - oarFlickLast < 1000 / OAR_FLICK_HZ) return;
     oarFlickLast = now;
     const t = now / 1000, near = new Set();
     for (const q of oarPool) {
@@ -5969,7 +5988,7 @@ function createViewer(container, cfg0, loader) {
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, flicker: oarFlickN }),   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {
