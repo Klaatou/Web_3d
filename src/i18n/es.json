@@ -1847,6 +1847,7 @@
  "py.oar2glb.lum_ecrites": "[luces] {0} luz/luces, de ellas {1} proyector(es), escritas en {2} (sistema del GLB)",
  "py.oar2glb.lum_eclat": "[luces] {0} objeto(s) fullbright sin luz (brillo) escrito(s) en {1}",
  "py.oar2glb.lum_flammes": "[luces] {0} llama(s): su luz parpadea en la página",
+ "py.oar2glb.rot_ecrites": "[rotaciones] {0} parte(s) giran en la página (AngularVelocity); {1} descartada(s) (física o en movimiento), {2} sin nodo en el GLB",
  "py.oar2glb.lum_aucune": "[luces] ninguna prim ilumina en este OAR: no se escribe nada ({0} eliminado si existía)",
  "py.oar2glb.ne_rien_modifier_lister_les_objets": "no modificar nada: listar los objetos del OAR, su skin y el nodo GLB correspondiente, luego las prims que iluminan (luces y proyectores)",
  "py.oar2glb.node_0_nom_1_r_extras": "       node {0}: nombre={1!r} extras={2} claves={3}",

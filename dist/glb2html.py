@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.235 (17/12/2026)"
-SHELL_VERSION = "1.15.235 (17/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.238 (17/12/2026)"
+SHELL_VERSION = "1.15.238 (17/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.234 (17/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -2879,6 +2879,7 @@ function createViewer(container, cfg0, loader) {
       if (!g || !m || Array.isArray(m) || !g.attributes.position) { st.skipped.other++; return; }
       if (m.transparent) { st.skipped.transparent++; return; }
       if (CARRY.node) { let c = false; for (let q = o; q; q = q.parent) if (q === CARRY.node) { c = true; break; } if (c) { st.skipped.other++; return; } }   // l'objet porte ne se fusionne pas
+      if (o.userData.spinning) { st.skipped.other++; return; }   // 1.15.238 : partie d'un objet qui tourne (extras.spin)
       if (linked.has(o) || o.userData.oarGlow) { st.skipped.linked++; return; }   // 1.15.88 : objet source d'une lumiere de l'OAR (il brille quand elle est allumee)
       if (tokens.length) for (let q = o; q; q = q.parent) if (nameHas(q.name, tokens)) { st.skipped.ignored++; return; }
       if (g.attributes.tangent || (g.morphAttributes && Object.keys(g.morphAttributes).length) || (o.userData && (o.userData.zone || o.userData.ref))) { st.skipped.other++; return; }
@@ -2985,6 +2986,7 @@ function createViewer(container, cfg0, loader) {
     modelShiftY = root.position.y;
     root.updateMatrixWorld(true);
     root.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+    spinBind(root);   // 1.15.238 : rotations continues de l'OAR, AVANT la fusion (elles n'y entrent pas)
     oarGlowBind(false);   // 1.15.88 : objets sources des lumieres de l'OAR, AVANT la fusion (ils n'y entrent pas)
     mergeApply(); applyDeletedTo(root);   // 1.15.128 : effaces de la visite + APRES le recentrage : les meshes fusionnes (origine 0,0,0) fausseraient la moyenne des origines
     scene.add(root);
@@ -3292,6 +3294,7 @@ function createViewer(container, cfg0, loader) {
       fixMaterials(grp, true); fixSharedBounds(grp);
       TL.root.add(grp); grp.updateMatrixWorld(true); applyDeletedTo(grp); ghostFromFile(grp); applyGhostTo(grp);   // 1.15.128 : effaces
       grp.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+      spinBind(grp);   // 1.15.238 : rotations continues de l'OAR dans cette tuile
       const adopted = tileAbsorbMoved(t, grp);   // 1.15.113 : copie d'un objet deplace retiree, morceau d'un objet reparti rattache a lui
       t.grp = grp; t.state = 'building';
       refsAdd(t);
@@ -5800,6 +5803,52 @@ function createViewer(container, cfg0, loader) {
       texAnimSet(e, f); dirty = true;
     }
   }
+  // 1.15.238 : rotations continues des OAR (llTargetOmega). oar2glb pose extras.spin = [x, y, z] (rad/s) sur le noeud de la partie, axe dans le repere du
+  // PARENT du noeud. Comme la visionneuse (llviewerobject.cpp, applyAngularVelocity : setRotation(getRotation() * dQ)) : q <- dQ . q, autour de l'origine du
+  // noeud, ses enfants avec lui. L'angle suit l'horloge de la page (vitesse x temps, pas des increments d'image) : deux copies d'un meme noeud (objet reparti
+  // sur deux tuiles) restent en phase. Seulement pour un objet affiche, dans le champ et a moins de SPIN_DIST : sinon rien ne bouge ni n'est redessine, et il
+  // rattrape son angle au retour. Rien quand le visiteur demande moins d'animations (prefers-reduced-motion). Hors fusion (mergeBuild) ; la grille de
+  // collision garde la pose qu'elle a lue.
+  const SPIN_DIST = 150, SPIN_MIN = 0.00316;   // SPIN_MIN : seuil de la visionneuse (omega^2 > 0,00001)
+  const SPIN = { list: [], m: new THREE.Matrix4(), fr: new THREE.Frustum(), p: new THREE.Vector3(), sp: new THREE.Sphere(), q: new THREE.Quaternion(), b: new THREE.Box3() };
+  function spinBind(root) {
+    const found = [];
+    root.traverse(o => {
+      const s = o.userData && o.userData.spin;
+      if (!Array.isArray(s) || s.length !== 3 || !s.every(Number.isFinite)) return;
+      const w = Math.hypot(s[0], s[1], s[2]);
+      if (w > SPIN_MIN) found.push([o, s, w]);
+    });
+    if (!found.length) return;
+    root.updateMatrixWorld(true);
+    for (const [o, s, w] of found) {
+      o.traverse(c => { c.userData.spinning = true; });
+      o.getWorldPosition(SPIN.p); SPIN.b.setFromObject(o);
+      const r = SPIN.b.isEmpty() ? 0 : SPIN.b.getBoundingSphere(SPIN.sp).radius + SPIN.sp.center.distanceTo(SPIN.p);   // tout l'objet, quelle que soit sa pose autour de l'origine
+      SPIN.list.push({ o, ax: new THREE.Vector3(s[0] / w, s[1] / w, s[2] / w), w, r, a: 0 });
+    }
+  }
+  function spinTick(now) {
+    if (!SPIN.list.length || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    camera.updateMatrixWorld(); SPIN.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); SPIN.fr.setFromProjectionMatrix(SPIN.m);
+    const t = now / 1000;
+    for (let i = SPIN.list.length - 1; i >= 0; i--) {
+      const e = SPIN.list[i];
+      let o = e.o, vis = true;
+      for (; o.parent; o = o.parent) if (!o.visible) vis = false;
+      if (!e.o.visible) vis = false;
+      if (o !== scene) { SPIN.list.splice(i, 1); continue; }   // modele remplace, tuile dechargee
+      if (!vis) continue;
+      e.o.getWorldPosition(SPIN.p);
+      if (SPIN.p.distanceTo(camera.position) - e.r > SPIN_DIST) continue;
+      if (e.r > 0 ? !SPIN.fr.intersectsSphere(SPIN.sp.set(SPIN.p, e.r)) : !SPIN.fr.containsPoint(SPIN.p)) continue;
+      const a = e.w * t, d = (a - e.a) % (2 * Math.PI);
+      e.a = a;
+      if (!d) continue;
+      e.o.quaternion.premultiply(SPIN.q.setFromAxisAngle(e.ax, d)).normalize();
+      e.o.updateMatrix(); dirty = true;
+    }
+  }
   function animTick(now) {
     if (!animPlanes.size || now - animLast < 66) return;
     animLast = now;
@@ -8077,6 +8126,7 @@ function createViewer(container, cfg0, loader) {
     landingTick(performance.now());
     animTick(performance.now());
     texAnimTick(performance.now());
+    spinTick(performance.now());   // 1.15.238
     slideTick(performance.now());
     videoTick(performance.now());
     mediaTick(performance.now());
@@ -8163,7 +8213,7 @@ function createViewer(container, cfg0, loader) {
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {

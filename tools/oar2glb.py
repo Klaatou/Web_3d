@@ -1004,6 +1004,24 @@ def sons_ecrire(oar, scan, sources, rejets, out_json, out_dir):
               sum(1 for s in sources if s["estimate"]), n, out_json.name))
 
 
+SPIN_MIN = 0.00316          # 1.15.238 : vitesse angulaire (rad/s) en dessous de laquelle la visionneuse ne tourne pas (omega^2 > 0,00001, llviewerobject.cpp, applyAngularVelocity)
+SPIN_VMAX = 0.01           # 1.15.238 : vitesse (m/s) au-dela de laquelle la partie est un objet en mouvement (chute, projectile) : sa rotation est un instantane, pas une rotation continue
+
+
+def rotation_partie(el):
+    """1.15.238 : rotation continue d'une partie : sa vitesse angulaire (AngularVelocity, rad/s, repere du parent : la region pour une racine, la racine
+    pour une partie liee), ou None. C'est la valeur qu'OpenSim envoie a la visionneuse (llTargetOmega deja calcule, axe deja tourne par llGetRot).
+    Ecartees : partie physique (drapeau Physics : instantane du moteur physique) ou en mouvement (Velocity non nulle), vitesse trop faible pour la visionneuse."""
+    w = _vec(el, "AngularVelocity")
+    if not w or math.sqrt(sum(c * c for c in w)) <= SPIN_MIN:
+        return None
+    v = _vec(el, "Velocity")
+    phys = bool(re.search(r"\bPhysics\b", _txt(el, "Flags")))
+    if phys or (v and math.sqrt(sum(c * c for c in v)) > SPIN_VMAX):
+        return {"w": w, "rejet": True}
+    return {"w": w}
+
+
 def parse_object(xml_bytes):
     # un fichier objects/*.xml -> liste de parties (la première est la racine)
     import xml.etree.ElementTree as ET
@@ -1033,6 +1051,7 @@ def parse_object(xml_bytes):
             "fbfaces": te_faces_lumineuses(te, True) if te else None,   # 1.15.100 : faces fullbright (X.lights.json, cle bright, objets sans lumiere)
             "snd": son_inscrit(el), "inv": inventaire_partie(el),   # 1.15.231 : son en boucle inscrit, inventaire (sons et scripts)
             "texanim": texanim_partie(el),   # 1.15.221 : animation de texture par vignettes (flammes, fumee) ou None
+            "spin": rotation_partie(el),   # 1.15.238 : rotation continue (AngularVelocity, repere du parent) ou None
             "texfaces": tex_e[0] if tex_e else None, "te64": te or "", "nfaces": pbr_nb_faces(sh) if sh is not None else None,
         })
     return parts
@@ -2985,6 +3004,50 @@ def anim_frames(g, base, scan, oar, textures=None, jouer=False):
     return traitees
 
 
+def rotations_ecrire(g, scan):
+    """1.15.238 : rotations continues : extras.spin = [x, y, z] (rad/s) sur le noeud de chaque partie qui tourne, axe exprime dans le repere du PARENT du
+    noeud (la page fait q <- dQ(angle) . q, comme la visionneuse : setRotation(getRotation() * dQ)). L'axe d'OpenSim (repere du parent de la partie :
+    region pour une racine, racine pour une partie liee) est mis dans le repere monde d'OpenSim, puis glTF (X, Z, -Y), puis ramene dans le repere monde
+    du parent du noeud : la structure du GLB de convoar (racine tournee vers Y en haut, parties imbriquees) n'importe pas.
+    Rend (ecrites, ecartees : physiques ou en mouvement, sans noeud)."""
+    parts = [(grp, i, p) for grp in scan["groups"] for i, p in enumerate(grp["parts"]) if p.get("spin")]
+    rejets = sum(1 for _, _, p in parts if p["spin"].get("rejet"))
+    parts = [x for x in parts if not x[2]["spin"].get("rejet")]
+    if not parts:
+        return 0, rejets, 0
+    match, tree, nodes = match_nodes(g, scan), Tree(g), g.get("nodes", [])
+    n = sans = 0
+    for grp, i, p in parts:
+        m = match.get(p["uuid"])
+        if not m:
+            sans += 1
+            continue
+        w = p["spin"]["w"]
+        a = w if i == 0 else rot_vec(grp["parts"][0]["rot"] or [0, 0, 0, 1], w)      # repere monde d'OpenSim
+        a = [a[0], a[2], -a[1]]                                                    # glTF
+        par = tree.parent.get(m[0])
+        if par is not None:
+            mw = tree.world(par)
+            cols = []
+            for c in range(3):
+                col = mw[c * 4:c * 4 + 3]
+                l = math.sqrt(sum(x * x for x in col)) or 1.0
+                cols.append([x / l for x in col])
+            a = [sum(cols[c][k] * a[k] for k in range(3)) for c in range(3)]      # transposee de la rotation du parent
+        l = math.sqrt(sum(x * x for x in a))
+        if l <= 0:
+            continue
+        k = math.sqrt(sum(x * x for x in w)) / l
+        nd = nodes[m[0]]
+        ex = nd.get("extras") if isinstance(nd.get("extras"), dict) else {}
+        ex["spin"] = [round(x * k, 6) for x in a]
+        nd["extras"] = ex
+        n += 1
+    if n:
+        g.setdefault("asset", {}).setdefault("extras", {})["spin"] = n
+    return n, rejets, sans
+
+
 def pbr_appliquer(g, scan, oar, taille_max, textures=None):
     # remplace, face par face, le matériau convoar des prims PBR : la primitive glTF j reçoit le matériau de la face j (convoar sort
     # une primitive par face qui a de la géométrie, dans l'ordre des faces ; une primitive au-delà du nombre de faces d'OpenSim reçoit
@@ -3804,6 +3867,7 @@ def main():
     ap.add_argument("--no-anim-frame", dest="sans_anim", action="store_true", help=_tr("py.oar2glb.help.no_anim_frame"))
     ap.add_argument("--anim-play", dest="anim_jouer", action="store_true", help=_tr("py.oar2glb.help.anim_play"))
     ap.add_argument("--no-sounds", dest="sans_sons", action="store_true", help=_tr("py.oar2glb.help.no_sounds"))   # 1.15.231
+    ap.add_argument("--no-spin", dest="sans_rotation", action="store_true", help=_tr("py.oar2glb.help.no_spin"))   # 1.15.238
     ap.add_argument("--pbr-size", type=int, default=PBR_TEX_MAX, metavar="N", help=_tr("py.oar2glb.help.pbr_size", PBR_TEX_MAX))
     ap.add_argument("--tex-size", type=int, default=0, metavar="N", help=_tr("py.oar2glb.help.tex_size"))
     ap.add_argument("--copyright", metavar="TEXT", default="", help=_tr("py.oar2glb.help.copyright"))   # 1.14.8 : asset.copyright
@@ -3952,6 +4016,10 @@ def main():
     flip_sculpt_v(g, outdir, scan, not a.sans_plantes)
     if not a.sans_anim:
         anim_frames(g, outdir, scan, oar, jouer=a.anim_jouer)      # 1.15.221 : planches de vignettes (flammes) : une seule vignette, a la taille d'origine
+    if not a.sans_rotation:
+        rot = rotations_ecrire(g, scan)      # 1.15.238 : rotations continues (AngularVelocity) : extras.spin des noeuds, la page les fait tourner
+        if any(rot):
+            print(_tr("py.oar2glb.rot_ecrites", *rot))
     if not a.sans_pbr:
         pbr_appliquer(g, scan, oar, a.pbr_size)
     n = drop_far(g, a.max, size)
