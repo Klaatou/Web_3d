@@ -24,6 +24,7 @@ A JSON file does not accept comments. The explanations are therefore here, and t
 | `presence_radios.json`                           | `presence_radios.sample.json`      | by hand (§ 10.25)                              | `presence_server.py` (`--radios`)                   |
 | `NOM.scenes.json`                                | `region.scenes.sample.json`        | by hand (§ 11.12.5)                         | the page (DJ window)                                |
 | `NOM.lights.json`                                | no sample                          | `oar2glb.py`, copied by `oars2site.py` (§ 11.13) | the page with a shared shell (1.15.85)         |
+| `NOM.particles.json`                             | no sample                          | `oar2glb.py`, copied by `oars2site.py` (§ 11.14) | not read yet (page: next batch)                |
 
 Two other files have **exactly the format** of `NOM.zones.json`:
 
@@ -934,3 +935,54 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
 | `bright`    | list                  | 1.15.100, optional: one entry per visible fullbright prim that carries no light: `name`, `uuid`, `position` (as for a light) and `faces` (fullbright faces only; glow alone does not count); the page draws these faces unlit, by day as by night (`MANUAL.md` § 5.26); missing: no such object |
 
 Read from the OAR (OpenSim's code): the light in the prim's XML (`LightEntry` and its values), otherwise in extra parameter 0x20; the projector only in extra parameter 0x40. A projector whose light is not switched on gives no light: it is not written.
+
+## 11.14 `NOM.particles.json`: the OAR's particles (1.15.240)
+
+`oar2glb.py` writes it next to the GLB (same name as the OAR), with the `NOM.particles/` folder of textures, **only if the OAR has particle systems**; otherwise it removes the old ones. `oars2site.py` copies them into the region's folder in the site and removes them if the converted region no longer has any. `oar2glb.py --particles-only` rewrites them without converting again; `--no-particles` does not write them. **The page does not read it yet** (next batch). Fixed format: `version` 1.
+
+The `<ParticleSystem>` block of each prim is decoded the way the Second Life viewer does it (`indra/llmessage/llpartdata.cpp`): these are the values OpenSim sends to the viewer, not those of the script.
+
+```json
+{
+ "version": 1,
+ "generator": "oar2glb 1.15.240 (17/12/2026)",
+ "frame": "gltf",
+ "sources": [
+  { "name": "Feu de camp", "uuid": "…", "position": [120.5, 22.1, -80.3], "rotation": [0.0, 0.0, 0.0, 1.0],
+    "pattern": "explode", "burstRate": 0.0781, "burstCount": 2, "burstRadius": 0.0, "speed": [0.2, 0.0117], "angle": [0.0, 0.0],
+    "newAngle": false, "objectRelative": false, "srcMaxAge": 0.0, "startAge": 0.0, "omega": [0.0, 0.0, 0.0], "accel": [0.0, 0.2, 0.0],
+    "maxAge": 6.8984, "startColor": [0.2, 0.0, 0.0, 0.0], "endColor": [1.0, 1.0, 1.0, 0.0], "startScale": [0.0, 0.0], "endScale": [2.1875, 2.1875],
+    "flags": ["interpColor", "interpScale", "wind", "emissive"], "texture": "8a3e…-….png" }
+ ]
+}
+```
+
+| Key              | Type                 | What it holds                                                                                                                                  |
+| ---------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`        | integer              | format version (1)                                                                                                                             |
+| `generator`      | text                 | tool and version that wrote the file                                                                                                           |
+| `frame`          | text                 | `gltf`: the GLB's frame (X, Z, -Y of OpenSim, in metres; Y is the height)                                                                      |
+| `sources`        | list                 | one entry per prim that emits particles; objects outside the region (same rule as for the GLB) and unreadable systems are not in it          |
+| `name`, `uuid`   | text                 | the prim's name and UUID                                                                                                                       |
+| `position`       | list of 3 numbers    | the prim's position, GLB frame                                                                                                                 |
+| `rotation`       | list of 4 numbers    | the prim's rotation in the world (root × local for a linked part), quaternion x, y, z, w of the GLB frame; OpenSim's local Z axis (direction of the `angle` and `cone` patterns) becomes the local Y axis |
+| `pattern`        | text                 | `drop` (no speed), `explode` (in all directions), `angle` (in a plane), `cone`, `cone_empty`, `none`                                          |
+| `burstRate`      | number               | seconds between two bursts (0.01 at least)                                                                                                     |
+| `burstCount`     | integer              | particles per burst                                                                                                                            |
+| `burstRadius`    | number               | starting distance from the source, in metres                                                                                                   |
+| `speed`          | list of 2 numbers    | starting speed, minimum and maximum (m/s)                                                                                                      |
+| `angle`          | list of 2 numbers    | inner and outer angles of the `angle` and `cone` patterns (radians)                                                                           |
+| `newAngle`       | yes / no             | angles in the viewer's "new" sense; no: the old computation (one more rotation by the outer angle)                                           |
+| `objectRelative` | yes / no             | speed and acceleration in the prim's frame (source flag)                                                                                       |
+| `srcMaxAge`      | number               | the source's lifetime in seconds; 0: endless                                                                                                  |
+| `startAge`       | number               | the source's age at the start (seconds)                                                                                                        |
+| `omega`          | list of 3 numbers    | rotation of the system (rad/s), GLB frame                                                                                                      |
+| `accel`          | list of 3 numbers    | acceleration of the particles (m/s²), GLB frame                                                                                               |
+| `maxAge`         | number               | lifetime of a particle (seconds)                                                                                                               |
+| `startColor`, `endColor` | lists of 4 numbers | red, green, blue, opacity from 0 to 1, at the start and at the end of life                                                             |
+| `startScale`, `endScale` | lists of 2 numbers | width and height in metres, at the start and at the end                                                                                |
+| `flags`          | list of texts        | `interpColor`, `interpScale`, `bounce`, `wind`, `followSrc`, `followVelocity`, `targetPos`, `targetLinear`, `emissive`, `beam`, `ribbon`       |
+| `glow`           | list of 2 numbers    | optional: glow at the start and at the end (0 to 1)                                                                                            |
+| `blend`          | list of 2 numbers    | optional: source and destination blending (viewer codes; without the key: normal alpha)                                                       |
+| `texture`        | text or `null`       | PNG file in `NOM.particles/` (256 pixels on a side at most, transparency kept); `null`: no texture, or texture missing from the OAR or unreadable (the page will take its default texture, like the viewer) |
+| `target`         | list of 3 numbers    | optional: position of the target object when it is another object of the OAR; without the key: the target is the source itself (target missing or equal to the prim, as in the viewer) |

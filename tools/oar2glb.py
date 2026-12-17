@@ -1004,6 +1004,206 @@ def sons_ecrire(oar, scan, sources, rejets, out_json, out_dir):
               sum(1 for s in sources if s["estimate"]), n, out_json.name))
 
 
+# ---------- particules (1.15.240) ----------
+# Bloc <ParticleSystem> (base64) decode comme la visionneuse Second Life : indra/llmessage/llpartdata.cpp (unpackBlock, unpack, unpackSystem, unpackLegacy),
+# lldatapacker.cpp (unpackFixed : entier non signe / 2^frac, moins 2^int s'il est signe ; petit-boutiste). Ancien format : 86 octets (68 + 18) ;
+# nouveau : taille du systeme (68), systeme, taille des particules, 18 octets + eclat (2) et melange (2) selon les drapeaux. crc 0 : systeme nul.
+PS_LEGACY = 68 + 18
+PS_MAXI = 4 + 68 + 4 + 18 + 2 + 2 + 8
+PS_MOTIFS = {1: "drop", 2: "explode", 4: "angle", 8: "cone", 16: "cone_empty"}
+PS_DRAPEAUX = [(0x01, "interpColor"), (0x02, "interpScale"), (0x04, "bounce"), (0x08, "wind"), (0x10, "followSrc"), (0x20, "followVelocity"),
+               (0x40, "targetPos"), (0x80, "targetLinear"), (0x100, "emissive"), (0x200, "beam"), (0x400, "ribbon")]
+PARTICULES_FORMAT = 1       # version du format de X.particles.json
+PS_TEX_MAX = 256            # cote maximal des textures de particules (PNG), en pixels
+
+
+class _PsLecteur:
+    def __init__(self, b):
+        self.b, self.i = b, 0
+
+    def n(self, f):
+        v = struct.unpack_from(f, self.b, self.i)[0]
+        self.i += struct.calcsize(f)
+        return v
+
+    def fixe(self, signe, ib, fb):
+        tot = ib + fb + (1 if signe else 0)
+        v = float(self.n("<B" if tot <= 8 else "<H" if tot <= 16 else "<I")) / (1 << fb)
+        return v - (1 << ib) if signe else v
+
+    def uuid(self):
+        h = self.b[self.i:self.i + 16].hex()
+        self.i += 16
+        return "%s-%s-%s-%s-%s" % (h[:8], h[8:12], h[12:16], h[16:20], h[20:])
+
+
+def particules_decoder(b):
+    """1.15.240 : bloc PSBlock -> dict (valeurs de la visionneuse, repere d'OpenSim), {} si systeme nul, None si illisible."""
+    if not b:
+        return {}
+    if len(b) > PS_MAXI:
+        return None
+    r = _PsLecteur(b)
+    d = {}
+    try:
+        if len(b) != PS_LEGACY and r.n("<i") != 68:
+            return None
+        d["crc"], d["sflags"], d["pattern"] = r.n("<I"), r.n("<I"), r.n("<B")
+        d["srcMaxAge"], d["startAge"] = r.fixe(False, 8, 8), r.fixe(False, 8, 8)
+        d["innerAngle"], d["outerAngle"] = r.fixe(False, 3, 5), r.fixe(False, 3, 5)
+        d["burstRate"] = max(0.01, r.fixe(False, 8, 8))
+        d["burstRadius"], d["speedMin"], d["speedMax"] = r.fixe(False, 8, 8), r.fixe(False, 8, 8), r.fixe(False, 8, 8)
+        d["burstCount"] = r.n("<B")
+        d["omega"] = [r.fixe(True, 8, 7) for _ in range(3)]
+        d["accel"] = [r.fixe(True, 8, 7) for _ in range(3)]
+        d["texture"], d["target"] = r.uuid(), r.uuid()
+        reste = r.n("<i") - 18 if len(b) != PS_LEGACY else 0
+        d["pflags"], d["maxAge"] = r.n("<I"), r.fixe(False, 8, 8)
+        d["startColor"] = [r.n("<B") for _ in range(4)]
+        d["endColor"] = [r.n("<B") for _ in range(4)]
+        d["startScale"] = [r.fixe(False, 3, 5), r.fixe(False, 3, 5)]
+        d["endScale"] = [r.fixe(False, 3, 5), r.fixe(False, 3, 5)]
+        if len(b) != PS_LEGACY:
+            if d["pflags"] & 0x10000:
+                if reste < 2:
+                    return None
+                d["glow"] = [r.n("<B") / 255.0, r.n("<B") / 255.0]
+                reste -= 2
+            if d["pflags"] & 0x20000:
+                if reste < 2:
+                    return None
+                d["blend"] = [r.n("<B"), r.n("<B")]
+                reste -= 2
+            if reste > 0:
+                return None   # octets inconnus : la visionneuse n'affiche rien (LLPartData::unpack)
+    except (struct.error, IndexError):
+        return None
+    return {} if d["crc"] == 0 else d
+
+
+def particules_partie(el):
+    t = _txt(el, "ParticleSystem")
+    if not t:
+        return None
+    try:
+        d = particules_decoder(base64.b64decode(t))
+    except (ValueError, TypeError):
+        return {"illisible": True}
+    if d is None:
+        return {"illisible": True}
+    return d or None
+
+
+def _q_mul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return [aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz]
+
+
+def _gltf(v, n=4):
+    return [round(v[0], n) + 0.0, round(v[2], n) + 0.0, round(-v[1], n) + 0.0]
+
+
+def particules_json(scan, size, vmax):
+    """1.15.240 : contenu de X.particles.json : (dict ou None, {uuid de texture}, illisibles). Repere du GLB (glTF : X, Z, -Y d'OpenSim) ; rotation de la prim
+    dans le monde (racine x locale pour une partie liee) en quaternion glTF ; omega et accel en glTF ; target : position de l'objet cible si c'est un autre
+    objet de l'OAR (la visionneuse prend la source elle-meme quand la cible est absente ou est la prim). Directions des motifs angle / cone : axe Z local
+    d'OpenSim (glTF : Y local), comme LLViewerPartSourceScript::update. Objets hors region : ignores (regle de lumieres_json)."""
+    sx, sy = size
+    pos = {p["uuid"]: (p.get("wpos") or grp["parts"][0].get("gpos")) for grp in scan["groups"] for p in grp["parts"]}
+    out, tex, illisibles = [], set(), 0
+    for grp in scan["groups"]:
+        racine = grp["parts"][0]
+        gp = racine.get("gpos") or [0, 0, 0]
+        if not (-10 <= gp[0] <= sx + 10 and -10 <= gp[1] <= sy + 10 and abs(gp[2]) <= vmax):
+            continue
+        qr = racine.get("rot") or [0, 0, 0, 1]
+        for i, p in enumerate(grp["parts"]):
+            d = p.get("ps")
+            if not d:
+                continue
+            if d.get("illisible"):
+                illisibles += 1
+                continue
+            w = p.get("wpos") or gp
+            q = qr if i == 0 else _q_mul(qr, p.get("rot") or [0, 0, 0, 1])
+            e = {"name": p["name"] or "", "uuid": p["uuid"], "position": _gltf(w, 3), "rotation": [round(q[0], 5) + 0.0, round(q[2], 5) + 0.0, round(-q[1], 5) + 0.0, round(q[3], 5) + 0.0],
+                 "pattern": PS_MOTIFS.get(d["pattern"], "none"), "burstRate": round(d["burstRate"], 4), "burstCount": d["burstCount"], "burstRadius": round(d["burstRadius"], 4),
+                 "speed": [round(d["speedMin"], 4), round(d["speedMax"], 4)], "angle": [round(d["innerAngle"], 4), round(d["outerAngle"], 4)],
+                 "newAngle": bool(d["sflags"] & 2), "objectRelative": bool(d["sflags"] & 1), "srcMaxAge": round(d["srcMaxAge"], 4), "startAge": round(d["startAge"], 4),
+                 "omega": _gltf(d["omega"]), "accel": _gltf(d["accel"]), "maxAge": round(d["maxAge"], 4),
+                 "startColor": [round(c / 255.0, 4) for c in d["startColor"]], "endColor": [round(c / 255.0, 4) for c in d["endColor"]],
+                 "startScale": [round(c, 4) for c in d["startScale"]], "endScale": [round(c, 4) for c in d["endScale"]],
+                 "flags": [n for b, n in PS_DRAPEAUX if d["pflags"] & b], "texture": None}
+            if "glow" in d:
+                e["glow"] = [round(c, 4) for c in d["glow"]]
+            if "blend" in d:
+                e["blend"] = d["blend"]
+            if d["texture"] != PBR_NUL:
+                e["texture"] = d["texture"] + ".png"
+                tex.add(d["texture"])
+            t = d["target"]
+            if t != PBR_NUL and t != p["uuid"] and pos.get(t):
+                e["target"] = _gltf(pos[t], 3)
+            out.append(e)
+    if not out:
+        return None, set(), illisibles
+    return {"version": PARTICULES_FORMAT, "generator": "oar2glb " + VERSION, "frame": "gltf", "sources": out}, tex, illisibles
+
+
+def particules_ecrire(scan, oar, size, vmax, out_json):
+    """1.15.240 : ecrit X.particles.json et le dossier X.particles (textures en PNG, cote PS_TEX_MAX au plus, transparence gardee), ou retire les anciens.
+    Texture absente de l'OAR ou illisible (ou Pillow absent) : la cle texture de la source passe a null (la page prend sa texture par defaut, comme la
+    visionneuse). Rend (sources, textures ecrites, textures manquantes, illisibles)."""
+    out_dir = out_json.with_name(out_json.name[:-5]) if out_json.name.endswith(".json") else out_json.with_name(out_json.name + ".d")
+    if out_json.exists():
+        out_json.unlink()
+    shutil.rmtree(out_dir, ignore_errors=True)
+    j, voulues, illisibles = particules_json(scan, size, vmax)
+    if not j:
+        return 0, 0, 0, illisibles
+    ecrites = set()
+    pil = pbr_pillow()
+    if voulues and pil is not None:
+        try:
+            with tarfile.open(str(oar), "r:*") as t:
+                for m in t:
+                    u = m.name[7:43].lower()
+                    if m.isfile() and m.name.startswith("assets/") and u in voulues and u not in ecrites and m.size <= 4194304:
+                        try:
+                            im = pil.open(io.BytesIO(t.extractfile(m).read()))
+                            im.load()
+                            im = im.convert("RGBA")
+                            if max(im.size) > PS_TEX_MAX:
+                                k = PS_TEX_MAX / float(max(im.size))
+                                im = im.resize((max(1, int(round(im.size[0] * k))), max(1, int(round(im.size[1] * k)))), getattr(pil, "LANCZOS", 1))
+                            out_dir.mkdir(parents=True, exist_ok=True)
+                            im.save(str(out_dir / (u + ".png")))
+                            ecrites.add(u)
+                        except Exception:
+                            pass
+        except (OSError, tarfile.TarError, zlib.error, EOFError):
+            pass
+    for e in j["sources"]:
+        if e["texture"] and e["texture"][:-4] not in ecrites:
+            e["texture"] = None
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_json, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(j, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    return len(j["sources"]), len(ecrites), len(voulues - ecrites), illisibles
+
+
+def particules_message(res, nom):
+    n, t, m, ill = res
+    if n:
+        print(_tr("py.oar2glb.ps_ecrites", n, t, m, nom))
+    if ill:
+        print(_tr("py.oar2glb.ps_illisibles", ill))
+    if not n and not ill:
+        print(_tr("py.oar2glb.ps_aucune"))
+
+
 SPIN_MIN = 0.00316          # 1.15.238 : vitesse angulaire (rad/s) en dessous de laquelle la visionneuse ne tourne pas (omega^2 > 0,00001, llviewerobject.cpp, applyAngularVelocity)
 SPIN_VMAX = 0.01           # 1.15.238 : vitesse (m/s) au-dela de laquelle la partie est un objet en mouvement (chute, projectile) : sa rotation est un instantane, pas une rotation continue
 
@@ -1051,7 +1251,8 @@ def parse_object(xml_bytes):
             "fbfaces": te_faces_lumineuses(te, True) if te else None,   # 1.15.100 : faces fullbright (X.lights.json, cle bright, objets sans lumiere)
             "snd": son_inscrit(el), "inv": inventaire_partie(el),   # 1.15.231 : son en boucle inscrit, inventaire (sons et scripts)
             "texanim": texanim_partie(el),   # 1.15.221 : animation de texture par vignettes (flammes, fumee) ou None
-            "spin": rotation_partie(el),   # 1.15.238 : rotation continue (AngularVelocity, repere du parent) ou None
+            "spin": rotation_partie(el),
+            "ps": particules_partie(el),   # 1.15.240 : systeme de particules (bloc PSBlock decode) ou None   # 1.15.238 : rotation continue (AngularVelocity, repere du parent) ou None
             "texfaces": tex_e[0] if tex_e else None, "te64": te or "", "nfaces": pbr_nb_faces(sh) if sh is not None else None,
         })
     return parts
@@ -3867,6 +4068,7 @@ def main():
     ap.add_argument("--no-anim-frame", dest="sans_anim", action="store_true", help=_tr("py.oar2glb.help.no_anim_frame"))
     ap.add_argument("--anim-play", dest="anim_jouer", action="store_true", help=_tr("py.oar2glb.help.anim_play"))
     ap.add_argument("--no-sounds", dest="sans_sons", action="store_true", help=_tr("py.oar2glb.help.no_sounds"))   # 1.15.231
+    ap.add_argument("--no-particles", dest="sans_particules", action="store_true", help=_tr("py.oar2glb.help.no_particles"))   # 1.15.240
     ap.add_argument("--no-spin", dest="sans_rotation", action="store_true", help=_tr("py.oar2glb.help.no_spin"))   # 1.15.238
     ap.add_argument("--pbr-size", type=int, default=PBR_TEX_MAX, metavar="N", help=_tr("py.oar2glb.help.pbr_size", PBR_TEX_MAX))
     ap.add_argument("--tex-size", type=int, default=0, metavar="N", help=_tr("py.oar2glb.help.tex_size"))
@@ -3882,6 +4084,7 @@ def main():
     ap.add_argument("--output", metavar="OUTPUT", dest="sortie", help=_tr("py.oar2glb.avec_terrain_seul_fichier_glb_de"))
     ap.add_argument("--tex-only", dest="tex_seul", metavar="GLB", help=_tr("py.oar2glb.help.tex_only"))
     ap.add_argument("--lights-only", dest="lum_seul", action="store_true", help=_tr("py.oar2glb.help.lights_only"))   # 1.15.90
+    ap.add_argument("--particles-only", dest="ps_seul", action="store_true", help=_tr("py.oar2glb.help.particles_only"))   # 1.15.240
     a = ap.parse_args()
     a.convoar = a.convoar or default_convoar()
     if not 2 <= a.terrain_patch <= 255:
@@ -3893,6 +4096,10 @@ def main():
 
     if a.lum_seul and (a.tex_seul or a.terrain_seul or a.diag):   # 1.15.90
         sys.exit(_tr("py.oar2glb.erreur_lights_only_seul"))
+    if a.ps_seul and (a.tex_seul or a.terrain_seul or a.diag):   # 1.15.240 : --particles-only, seul ou avec --lights-only
+        sys.exit(_tr("py.oar2glb.erreur_particles_only_seul"))
+    if a.lum_seul and a.ps_seul and a.sortie:
+        sys.exit(_tr("py.oar2glb.erreur_ps_lights_output"))
     if a.tex_seul:
         if a.terrain_seul:
             sys.exit(_tr("py.oar2glb.erreur_tex_only_et_terrain_only"))
@@ -3925,6 +4132,12 @@ def main():
         r = terrain_seul(glb, oar_scan(oar, terrain_seul=True), out, a.terrain, a.terrain_patch)
         print(f"[OK] {out}" if r else _tr("py.oar2glb.terrain_aucun_fichier_ecrit"))
         return
+    if a.ps_seul and not a.lum_seul:
+        # 1.15.240 : seulement les particules (relecture de l'OAR, sans convoar ; le GLB n'est pas touche) : X.particles.json et X.particles a cote de l'OAR
+        scan = oar_scan(oar)
+        ps_out = Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".particles.json")
+        particules_message(particules_ecrire(scan, oar, oar_info(scan)[0], a.max, ps_out), ps_out)
+        return
     if a.lum_seul:
         # 1.15.90 : seulement les lumieres (relecture de l'OAR, sans convoar ; le GLB n'est pas touche) : meme contenu que la conversion complete
         # (positions lues dans l'OAR, pas dans le GLB) ; aucune lumiere : l'ancien fichier est retire, comme a la conversion
@@ -3946,6 +4159,9 @@ def main():
             if lum_out.exists():
                 lum_out.unlink()
             print(_tr("py.oar2glb.lum_aucune", lum_out.name))
+        if a.ps_seul:   # 1.15.240 : --lights-only --particles-only : les deux, a cote de l'OAR
+            ps_out = oar.with_name(oar.stem + ".particles.json")
+            particules_message(particules_ecrire(scan, oar, oar_info(scan)[0], a.max, ps_out), ps_out)
         return
     if a.diag:
         scan = oar_scan(oar)
@@ -4060,6 +4276,13 @@ def main():
             print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out.name))   # 1.15.100
     if sons is not None:
         sons_ecrire(oar, scan, sons[0], sons[1], snd_out, snd_dir)   # 1.15.231
+    ps_out = oar.with_name(oar.stem + ".particles.json")      # 1.15.240 : particules, a cote du GLB
+    if a.sans_particules:
+        if ps_out.exists():
+            ps_out.unlink()
+        shutil.rmtree(oar.with_name(oar.stem + ".particles"), ignore_errors=True)
+    else:
+        particules_message(particules_ecrire(scan, oar, size_region, a.max, ps_out), ps_out.name)
     print(_tr("py.oar2glb.ok_0_1_1f_mo_2", out, size/1048576, len(g.get('meshes', [])), len(g.get('images', [])), n))
     if not a.keep:
         shutil.rmtree(outdir, ignore_errors=True)

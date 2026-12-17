@@ -10,7 +10,7 @@ dossier a moitie fait (une region deja la reste intacte) ; 1.15.81 : NOM.lights.
 Prerequis : pip install pillow ; python build.py ; variable THREE_DIR hors ligne. Lancer : python tests/oars2site.py
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"
-import hashlib, io, json, os, pathlib, random, shutil, struct, subprocess, sys, tarfile, tempfile
+import base64, hashlib, io, json, os, pathlib, random, shutil, struct, subprocess, sys, tarfile, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
@@ -108,7 +108,13 @@ LAMPE = (b"<SceneObjectGroup><RootPart><SceneObjectPart><UUID><Guid>11111111-222
          b"<GroupPosition><X>10</X><Y>20</Y><Z>30</Z></GroupPosition><OffsetPosition><X>0</X><Y>0</Y><Z>0</Z></OffsetPosition>"
          b"<RotationOffset><X>0</X><Y>0</Y><Z>0</Z><W>1</W></RotationOffset><Scale><X>1</X><Y>1</Y><Z>1</Z></Scale><Shape>"
          b"<LightColorR>1</LightColorR><LightColorG>1</LightColorG><LightColorB>1</LightColorB><LightRadius>10</LightRadius><LightCutoff>0</LightCutoff>"
-         b"<LightFalloff>0.75</LightFalloff><LightIntensity>1</LightIntensity><LightEntry>true</LightEntry></Shape></SceneObjectPart></RootPart><OtherParts/></SceneObjectGroup>")
+         b"<LightFalloff>0.75</LightFalloff><LightIntensity>1</LightIntensity><LightEntry>true</LightEntry></Shape>"
+         # 1.15.240 : systeme de particules (ancien format, 86 octets ; texture PS_TEX ci-dessous) -> NOM.particles.json et NOM.particles/
+         b"<ParticleSystem>" + base64.b64encode(struct.pack("<IIB", 1, 2, 8) + bytes(6) + struct.pack("<H", 26) + bytes(6) + bytes([10]) + bytes(12)
+                                                  + bytes.fromhex("11111111222233334444555555555555") + bytes(16)
+                                                  + struct.pack("<IH", 0x103, 512) + bytes([255] * 8) + bytes([16] * 4)) + b"</ParticleSystem>"
+         b"</SceneObjectPart></RootPart><OtherParts/></SceneObjectGroup>")
+PS_TEX = "11111111-2222-3333-4444-555555555555"
 
 
 def faire_oar(chemin, lampe=False):
@@ -119,6 +125,9 @@ def faire_oar(chemin, lampe=False):
         if lampe:                       # 1.15.81 : une prim qui eclaire -> NOM.lights.json
             ti = tarfile.TarInfo("objects/Lampe.xml"); ti.size = len(LAMPE)
             t.addfile(ti, io.BytesIO(LAMPE))
+            tx = octets(disque(64, 64), "PNG")   # 1.15.240 : texture des particules (PNG sous un nom de JPEG 2000 : Pillow lit le contenu)
+            ti = tarfile.TarInfo("assets/%s_texture.jp2" % PS_TEX); ti.size = len(tx)
+            t.addfile(ti, io.BytesIO(tx))
 
 
 oars = tmp / "oars"; oars.mkdir()
@@ -170,6 +179,11 @@ lj = site / "Alpha" / "Alpha.lights.json"
 rapport(lj.exists() and json.loads(lj.read_text(encoding="utf-8")).get("lights", [{}])[0].get("position") == [10.0, 30.0, -20.0]
         and not (site / "Beta_Beach" / "Beta_Beach.lights.json").exists() and not (oars / "Alpha.lights.json").exists() and not (travail / "Alpha").exists(),
         "1.15.81 : Alpha.lights.json dans le site (pas a cote de l'OAR), aucun pour une region sans lumiere", sorted(p.name for p in (site / "Alpha").iterdir()) if (site / "Alpha").exists() else None)
+
+pj = site / "Alpha" / "Alpha.particles.json"
+rapport(pj.exists() and json.loads(pj.read_text(encoding="utf-8")).get("sources", [{}])[0].get("texture") == PS_TEX + ".png" and (site / "Alpha" / "Alpha.particles" / (PS_TEX + ".png")).exists()
+        and not (site / "Beta_Beach" / "Beta_Beach.particles.json").exists() and not (oars / "Alpha.particles.json").exists() and not (oars / "Alpha.particles").exists(),
+        "1.15.240 : Alpha.particles.json et Alpha.particles/ dans le site (pas a cote de l'OAR), aucun pour une region sans particules", sorted(p.name for p in (site / "Alpha").iterdir()) if (site / "Alpha").exists() else None)
 
 # ---------- second passage ----------
 r = lancer("--lang", "en")
@@ -325,6 +339,7 @@ rapport(r1.returncode == 0 and str(fake) in r1.stdout and r2.returncode == 1 and
 faire_oar(oars / "Alpha.oar")
 r = lancer("--only", "^Alpha$", "--force", "--lang", "en")
 rapport(r.returncode == 0 and (site / "Alpha" / "Alpha.config.json").exists() and not lj.exists(), "1.15.81 : reconversion sans lumiere : Alpha.lights.json retire du site", (r.returncode, r.stdout[-300:]))
+rapport(not pj.exists() and not (site / "Alpha" / "Alpha.particles").exists(), "1.15.240 : reconversion sans particules : Alpha.particles.json et Alpha.particles/ retires du site")
 
 # ---------- 1.15.230 : vrai nom de l'OAR dans la carte (titre de la config) ; une mise a jour ne le donne pas ; noms_regions.py corrige un regions.json deja fait ----------
 sn = tmp / "site_noms"

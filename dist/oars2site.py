@@ -112,8 +112,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.15.231 (17/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oars2site.py
-MARK = "df26cafe"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.15.240 (17/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oars2site.py
+MARK = "86d2d6af"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -246,6 +246,7 @@ def convertir(oar, a, outils, site, travail, journal):
     glb_voisin = oar.with_suffix(".glb")
     lum_voisin = oar.with_name(oar.stem + ".lights.json")         # 1.15.81 : lumières écrites par oar2glb à côté de l'OAR (seulement si l'OAR en a)
     snd_voisin, snd_voisin_d = oar.with_name(oar.stem + ".sounds.json"), oar.with_name(oar.stem + ".sounds")   # 1.15.231 : sons d'ambiance (oar2glb)
+    ps_voisin, ps_voisin_d = oar.with_name(oar.stem + ".particles.json"), oar.with_name(oar.stem + ".particles")   # 1.15.240 : particules (oar2glb)
     if glb_voisin.exists() and not a.reuse_glb:
         rep["message"] = _tr("py.oars2site.msg_glb_voisin", glb_voisin.name)
         return rep
@@ -256,6 +257,7 @@ def convertir(oar, a, outils, site, travail, journal):
     glb = w / (nom + ".glb")
     lum = w / (nom + ".lights.json")
     snd, snd_d = w / (nom + ".sounds.json"), w / (nom + ".sounds")
+    ps, ps_d = w / (nom + ".particles.json"), w / (nom + ".particles")
     if a.reuse_glb and glb_voisin.exists():
         shutil.copy2(glb_voisin, glb)
         if lum_voisin.exists():
@@ -264,6 +266,10 @@ def convertir(oar, a, outils, site, travail, journal):
             shutil.copy2(snd_voisin, snd)
             if snd_voisin_d.is_dir():
                 shutil.copytree(str(snd_voisin_d), str(snd_d))
+        if ps_voisin.exists():
+            shutil.copy2(ps_voisin, ps)
+            if ps_voisin_d.is_dir():
+                shutil.copytree(str(ps_voisin_d), str(ps_d))
         journal.ecrire("\n" + _tr("py.oars2site.journal_reutilise", glb_voisin) + "\n")
     else:
         cmd = [py, str(outils / "oar2glb.py"), str(oar), "--nopause", "--pbr-size", str(a.pbr_size)]
@@ -279,6 +285,10 @@ def convertir(oar, a, outils, site, travail, journal):
             shutil.move(str(snd_voisin), str(snd))                  # 1.15.231 : ses sons aussi
         if snd_voisin_d.is_dir():
             shutil.move(str(snd_voisin_d), str(snd_d))
+        if ps_voisin.exists():
+            shutil.move(str(ps_voisin), str(ps))                    # 1.15.240 : ses particules aussi
+        if ps_voisin_d.is_dir():
+            shutil.move(str(ps_voisin_d), str(ps_d))
         if code:
             journal.ecrire("\n" + _tr("py.oars2site.journal_code_garde", code) + "\n")
     mode = "glb"
@@ -326,6 +336,14 @@ def convertir(oar, a, outils, site, travail, journal):
         shutil.copy2(lum, lum_site)
     elif lum_site.exists():
         lum_site.unlink()
+    ps_site, ps_site_d = dest / (nom + ".particles.json"), dest / (nom + ".particles")   # 1.15.240 : NOM.particles.json et NOM.particles/ suivent la region ; plus de particules : retires
+    shutil.rmtree(ps_site_d, ignore_errors=True)
+    if ps.exists():
+        shutil.copy2(ps, ps_site)
+        if ps_d.is_dir():
+            shutil.copytree(str(ps_d), str(ps_site_d))
+    elif ps_site.exists():
+        ps_site.unlink()
     rs = sons_site(snd, snd_d, dest, nom)                         # 1.15.231 : zones de son ajoutees a NOM.zones.json, fichiers dans NOM/sons/
     if rs:
         m = _tr("py.oars2site.sons_zones", rs[0], rs[1], rs[2].name)
