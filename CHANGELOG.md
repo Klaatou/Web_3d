@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 17/12/2026: 1.15.222 - fix: the "prim UUID" match shortcut of `oar2glb` no longer depends on the language
+- `match_nodes` (`tools/oar2glb.py`) compared the match method to the French text "UUID du prim" while the method is the translated text: with `--lang en` (or an English system) the shortcut "a node named after the prim's UUID, only candidate" never fired and the node was only accepted if it was within 2 m of the OAR's position. A flag replaces the comparison (the only comparison of this kind in the tool).
+- Test: `tests/match_langue.py` (node far from the OAR position, fr and en; fails on 1.15.221 in English).
+
 ### 17/12/2026: 1.15.221 - flames and other frame animations: one single frame at the texture's native size
 - Symptom: in a converted region, the flame planes (torches, campfires: thin boxes) show all the cells of their sprite sheet at once, a grid of tiny flames, and the stretched strips of the campfire. In OpenSim a script (`llSetTextureAnim`) shows one cell at a time; a GLB has no animation, and convoar shrinks every texture to 256 pixels (`--textureMaxSize`), so a 1024 x 1024 sheet of 4 x 4 cells gives cells of 64 pixels.
 - `oar2glb` now reads the `<TextureAnimation>` of each prim in the OAR (frame mode: ANIM_ON, without SMOOTH, ROTATE or SCALE), cuts ONE cell out of the ORIGINAL sheet of the OAR at its native size (256 pixels in the Green_Valley case, 512 at most), and gives the animated faces that texture, in a copy of their material (emission included; the other faces and the shared materials do not change). The cell kept is the fullest one when the sheet is transparent (a full flame), else the one closest to the average of the cells. The face's texture transformation (repeat, offset, rotation), which the viewer ignores while the animation plays, is cancelled in the UVs, which go back to 0..1 (checked against the UVs convoar wrote for the campfire: the transformation computed from the OAR gives exactly the same ranges).

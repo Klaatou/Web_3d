@@ -1296,16 +1296,16 @@ def match_nodes(g, scan):
     res, used = {}, set()
     for grp in scan["groups"]:
         for p in grp["parts"]:
-            cand, how = [], None
+            cand, how, par_prim = [], None, False
             if p["uuid"] in uu:
-                cand, how = uu[p["uuid"]], _tr("py.oar2glb.uuid_du_prim")
+                cand, how, par_prim = uu[p["uuid"]], _tr("py.oar2glb.uuid_du_prim"), True
             elif p["mesh"] and p["mesh"] in uu:
                 cand, how = uu[p["mesh"]], _tr("py.oar2glb.uuid_du_mesh")
             elif p["name"] in names:
                 cand, how = names[p["name"]], "nom + position"
             if not cand:
                 continue
-            if how == "UUID du prim" and len(cand) == 1:
+            if par_prim and len(cand) == 1:      # 1.15.222 : ne plus comparer au texte traduit (en anglais, le raccourci ne partait jamais)
                 res[p["uuid"]] = (cand[0], how)
                 used.add(cand[0])
                 continue
