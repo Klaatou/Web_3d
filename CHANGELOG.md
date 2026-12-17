@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 17/12/2026: 1.15.235 - flickering flame lights
+- `oar2glb` (`lumieres_json`): optional `flicker` key on a light whose linked object has a part animated frame by frame ("frames" texture animation) `FLAMME_DIST` = 1.5 m away at most (the same part or a neighbour); a scrolling animation, a part more than 1.5 m away or another linked object do not count. Format 1 unchanged. "[lights] N flame(s)" message at conversion and with `--lights-only` (`py.oar2glb.lum_flammes`, five languages).
+- Page (`src/core.js`): `oarFlickerTick` (called every frame, computed 20 times a second at most): PointLight intensity × `oarFlick` (three sines, about 0.78 to 1.22, phase-shifted per light; to be judged by eye), hue a little redder when it drops, object glow (`emissiveIntensity`) modulated the same way; only for a lit flame whose visitor is within twice its range, otherwise back to the base; Lights box, `@os` and strength unchanged. `oarLightInfo` gives `flicker` and `base`.
+- Documents: `REFERENCE_JSON` (`flicker` key), manual § 5.26 (FR and EN).
+- Test: `tests/lumieres_flammes.py` (fails on 1.15.234); also run: `lumieres_oar`, `lumieres_page`, `lumieres_tuiles`, `zone_light`, `i18n`, `smoke`. Not tested here: Windows, Edge, real graphics card, real OAR (Green Valley: to be checked with `--lights-only`).
+
 ### 17/12/2026: 1.15.234 - ambient sounds: up to 3 at once, under the music without cutting it
 - `ambient` zone key (`music` zone): `src/core.js` (`ZONE_KEYS`, `zoneIn`, `zoneOut`, `cleanZone`; `zoneTick`: the `AMB_MAX` = 3 nearest ambient zones in range, apart from the choice of the music, `onAmbient` callback), mirror `src/gen_tpl.py`.
 - Page (`src/template.html`): `AMB` player (one channel per zone: list, random order, silences, distance gain × ambient volume), mixed under the radio, the music and the video; Settings: "Ambient sounds" box (per region) and "Ambient volume" (for the whole site); "♪ Ambience" line of the State block. Viewer: "Ambient sound" box.

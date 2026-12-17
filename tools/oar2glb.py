@@ -2993,6 +2993,7 @@ def axe_projecteur(p, racine, i):
 
 
 LUMIERES_FORMAT = 1         # 1.15.81 : version du format de X.lights.json (figé : les pages le liront sans nouvelle conversion)
+FLAMME_DIST = 1.5           # 1.15.235 : distance (m) au plus entre une lumiere et une partie animee par vignettes du meme objet lie pour la dire flamme (cle flicker, facultative : format 1 inchange)
 
 
 def lumieres_json(scan, size, vmax):
@@ -3005,6 +3006,7 @@ def lumieres_json(scan, size, vmax):
         gp = racine.get("gpos") or [0, 0, 0]
         if not (-10 <= gp[0] <= sx + 10 and -10 <= gp[1] <= sy + 10 and abs(gp[2]) <= vmax):
             continue
+        flammes = [q.get("wpos") or gp for q in grp["parts"] if (q.get("texanim") or {}).get("mode") == "frames"]   # 1.15.235 : parties qui jouent une planche de vignettes (flammes)
         for i, p in enumerate(grp["parts"]):
             li = p.get("light")
             w = p.get("wpos") or gp
@@ -3015,6 +3017,8 @@ def lumieres_json(scan, size, vmax):
             e = {"name": p["name"] or "", "uuid": p["uuid"], "position": [round(w[0], 3) + 0.0, round(w[2], 3) + 0.0, round(-w[1], 3) + 0.0],
                  "color": [round(min(1.0, max(0.0, c)), 4) for c in li["color"]], "intensity": round(li["intensity"], 4), "radius": round(li["radius"], 3),
                  "falloff": round(li["falloff"], 4), "cutoff": round(li["cutoff"], 4), "invisible": bool(p["invisible"])}
+            if any(math.dist(w, f) <= FLAMME_DIST for f in flammes):   # 1.15.235 : lumiere d'une flamme (vignettes animees a FLAMME_DIST au plus, meme objet lie) : la page la fait vaciller
+                e["flicker"] = True
             if p.get("glowfaces") is not None:   # 1.15.88 : faces fullbright ou glow de la prim (0 a 8 ; la page n'allume que celles-la) ; absente : TextureEntry illisible
                 e["faces"] = p["glowfaces"]
             pr = li["proj"]
@@ -3712,6 +3716,8 @@ def main():
                 f.write("\n")
             if lum["lights"]:
                 print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out))
+                if any(e.get("flicker") for e in lum["lights"]):
+                    print(_tr("py.oar2glb.lum_flammes", sum(1 for e in lum["lights"] if e.get("flicker"))))   # 1.15.235
             if lum.get("bright"):
                 print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out))   # 1.15.100
         else:
@@ -3822,6 +3828,8 @@ def main():
             f.write("\n")
         if lum["lights"]:
             print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out.name))
+            if any(e.get("flicker") for e in lum["lights"]):
+                print(_tr("py.oar2glb.lum_flammes", sum(1 for e in lum["lights"] if e.get("flicker"))))   # 1.15.235
         if lum.get("bright"):
             print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out.name))   # 1.15.100
     if sons is not None:

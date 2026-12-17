@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 17/12/2026 : 1.15.235 - lumières des flammes qui vacillent
+- `oar2glb` (`lumieres_json`) : clé facultative `flicker` sur une lumière dont l'objet lié a une partie animée par vignettes (animation de texture « frames ») à `FLAMME_DIST` = 1,5 m au plus (la même partie ou une voisine) ; un défilement, une partie à plus de 1,5 m ou un autre objet lié ne comptent pas. Format 1 inchangé. Message « [lumières] N flamme(s) » à la conversion et avec `--lights-only` (`py.oar2glb.lum_flammes`, cinq langues).
+- Page (`src/core.js`) : `oarFlickerTick` (appelé à chaque image, calcul 20 fois par seconde au plus) : intensité de la PointLight × `oarFlick` (trois sinus, environ 0,78 à 1,22, déphasés par lumière ; réglage à juger à l'œil), teinte un peu plus rouge quand elle baisse, éclat de l'objet (`emissiveIntensity`) modulé de même ; seulement pour une flamme allumée dont le visiteur est à moins de deux fois la portée, sinon retour à la base ; case Lumières, `@os` et dosage inchangés. `oarLightInfo` donne `flicker` et `base`.
+- Documents : `REFERENCE_JSON` (clé `flicker`), manuel § 5.26 (FR et EN).
+- Test : `tests/lumieres_flammes.py` (échoue sur la 1.15.234) ; tournés aussi : `lumieres_oar`, `lumieres_page`, `lumieres_tuiles`, `zone_light`, `i18n`, `smoke`. Non testé ici : Windows, Edge, vraie carte graphique, vrai OAR (Green Valley : à relever avec `--lights-only`).
+
 ### 17/12/2026 : 1.15.234 - sons d'ambiance : jusqu'à 3 à la fois, sous la musique sans la couper
 - Clé de zone `ambient` (zone `music`) : `src/core.js` (`ZONE_KEYS`, `zoneIn`, `zoneOut`, `cleanZone` ; `zoneTick` : les `AMB_MAX` = 3 zones d'ambiance les plus proches à portée, à part du choix de la musique, rappel `onAmbient`), miroir `src/gen_tpl.py`.
 - Page (`src/template.html`) : lecteur `AMB` (un canal par zone : liste, hasard, silences, gain de distance × volume d'ambiance), mélangé sous la radio, la musique et la vidéo ; Réglages : case « Sons d'ambiance » (par région) et « Volume de l'ambiance » (pour tout le site) ; ligne « ♪ Ambiance » du bloc État. Viewer : case « Son d'ambiance ».

@@ -1292,6 +1292,7 @@
   "py.oar2glb.sons_rejets": "[sons] {0} script(s) de son non converti(s) (au toucher, capteur, déplacement, poses...) : {1}",
   "py.oar2glb.son_boite_retiree": "[sons] boîte à sons retirée du GLB (remplacée par des zones musique) : nœud {0} ({1})",
   "py.oar2glb.lum_eclat": "[lumières] {0} objet(s) fullbright sans lumière (éclat) écrit(s) dans {1}",
+  "py.oar2glb.lum_flammes": "[lumières] {0} flamme(s) : leur lumière vacille dans la page",
   "py.oar2glb.lum_aucune": "[lumières] aucune prim n'éclaire dans cet OAR : rien n'est écrit ({0} retiré s'il existait)",
   "py.oar2glb.ne_rien_modifier_lister_les_objets": "ne rien modifier : lister les objets de l'OAR, leur skin et le nœud GLB correspondant, puis les prims qui éclairent (lumières et projecteurs)",
   "py.oar2glb.node_0_nom_1_r_extras": "       node {0} : nom={1!r} extras={2} clés={3}",
