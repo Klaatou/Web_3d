@@ -182,6 +182,24 @@ async def main():
             except Exception:
                 ok = False
             rapport(ok, "D, arrive apres, ne voit pas la caisse")
+            # 1.15.249 : au toucher, la barre est masquee : « Effaces (n) » est dans le menu et ouvre la liste
+            tm = await D.ev("""(() => { const s = document.getElementById('visTouch'); if (!s) return 'nosel'; s.value = 'on'; s.onchange(); return 'ok'; })()""")
+            await D.pg.wait_for_timeout(500)
+            try:
+                await D.pg.click("#tMenu", timeout=3000, force=True); await D.pg.wait_for_timeout(300)
+                vis = await D.ev("(() => { const b = document.getElementById('mDeleted'); return !!b && !b.hidden && /1/.test(b.textContent); })()")
+                rapport(tm == 'ok' and vis, "tactile : le menu a « Effaces (1) »", (tm, vis))
+                await D.pg.click("#mDeleted", timeout=3000, force=True); await D.pg.wait_for_timeout(400)
+                rapport(await D.ev("!!document.querySelector('#delPanel button[data-act=restorelist]')"), "tactile : la liste des effaces s'ouvre")
+                await D.pg.click("#delPanel button[data-act=restorelist]", timeout=3000, force=True); await D.pg.wait_for_timeout(500)
+                rapport((await pos(D, "caisse"))[4], "tactile : Restaurer remet la caisse")
+                try:
+                    await B.pg.wait_for_function(f"({POS}('caisse'))[4]", timeout=5000); ok = True
+                except Exception:
+                    ok = False
+                rapport(ok, "tactile : la restauration est suivie par B")
+            except Exception as e:
+                rapport(False, "tactile : menu Effaces", str(e)[:100])
             await A.ev("window.__viewer.restoreAllDeleted()")
             try:
                 await B.pg.wait_for_function(f"({POS}('caisse'))[4]", timeout=5000); ok = True

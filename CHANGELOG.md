@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026 : 1.15.249 - "Deleted (n)" button in the phone menu
+- On touch screens the button bar is hidden, so the "Deleted (n)" button (list of deleted objects, "Go closer", "Restore") could not be reached. It is now in the touch menu, shown only when objects are deleted, while walking and when editing is allowed. The panel opens in the centre of the screen.
+- Reminder: since 1.15.246 the presence server keeps deleted objects and sends them to arriving visitors; a deleted object therefore stays deleted after a reload until it is restored.
+
 ### 18/12/2026: 1.15.248 - documents up to date: histories, `CONVERTIR_OARS`, manual
 - Histories (`docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`): lines 1.15.221 to 1.15.248.
 - `CONVERTIR_OARS` (FR and EN): § 3, particles (`NOM.particles.json`, `NOM.particles/`); new § 11, updating regions already converted after batches 1.15.221 to 1.15.247 (what changes, the `--force --html-arg=--update --oar2glb-arg=--anim-play` line, what is kept).

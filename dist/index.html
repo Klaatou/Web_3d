@@ -188,6 +188,7 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #nameTag div{font-size:11px}
 #nameTag .pickActs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #delPanel{position:fixed;right:10px;bottom:56px;z-index:30;max-width:340px;max-height:50vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
+body.touch #delPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:min(340px,92vw);max-height:70vh;font-size:14px}body.touch #delPanel button{min-height:40px;font-size:14px}   /* 1.15.249 */
 #delPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#delPanel .dn{flex:1;word-break:break-word}
 #delPanel button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
 #nameTag .pickActs button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
@@ -622,7 +623,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.15.247 (18/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.247 (18/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.15.249 (18/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.249 (18/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -8260,7 +8261,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.15.247 (18/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.15.249 (18/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {
@@ -8905,6 +8906,7 @@ if (C.walk) {
       ['mSpawn', () => tr('page.menu.spawn'), () => spawnCount > 0, () => { spawnP.cycle(); applySpawn(); }],
       ['mMap', () => tr('page.menu.map'), () => !mbn.hidden, () => mbn.click()],
       ['mHome', () => tr('page.menu.home'), () => viewer.walking && !hm.hidden, () => hm.click()],
+      ['mDeleted', () => tr('page.btn.deleted', viewer.deletedList().length), () => viewer.walking && viewer.editAllowed && viewer.deletedList().length > 0, () => document.getElementById('delBtn').click()],   // 1.15.249 : la barre est masquee au toucher
       ['mCenter', () => tr('page.menu.center'), () => !viewer.walking && !VIS.pad, () => cbn.click()],
       ['mFull', () => (fsEl() ? tr('page.menu.fullexit') : tr('page.menu.full')), () => fsOK, fsToggle]
     ].map(([id, label, when, act]) => { const b = mkB(id); b.setAttribute('role', 'menuitem'); b.onclick = () => { closeMenu(); act(); }; tmenu.append(b); return { b, label, when }; });

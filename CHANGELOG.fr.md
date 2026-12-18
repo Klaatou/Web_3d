@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.249 - Bouton « Effacés (n) » dans le menu du téléphone
+- Sur écran tactile la barre de boutons est masquée : le bouton « Effacés (n) » (liste des objets effacés, « Aller près », « Restaurer ») n'était donc pas atteignable. Il est maintenant dans le menu tactile, visible seulement s'il y a des objets effacés, en promenade et si la modification est permise. Le panneau s'ouvre au centre de l'écran.
+- Rappel : depuis 1.15.246 le serveur de présence garde les objets effacés et les renvoie aux arrivants ; un objet effacé reste donc effacé après rechargement tant qu'il n'est pas restauré.
+
 ### 18/12/2026 : 1.15.248 - documents à jour : historiques, `CONVERTIR_OARS`, manuel
 - Historiques (`docs/fr/HISTORIQUE.md`, `docs/en/HISTORY.md`) : lignes 1.15.221 à 1.15.248.
 - `CONVERTIR_OARS` (FR et EN) : § 3, particules (`NOM.particles.json`, `NOM.particles/`) ; nouveau § 11, mettre à jour les régions déjà converties après les lots 1.15.221 à 1.15.247 (ce qui change, ligne `--force --html-arg=--update --oar2glb-arg=--anim-play`, ce qui est gardé).
