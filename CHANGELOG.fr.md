@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.244 - Particules : sources proches hors champ, salves jusqu'à 256
+- Une source de particules hors du champ de la caméra mais à moins de 30 m continue d'émettre (avant : elle s'arrêtait et paraissait éteinte, 0,6 s environ, quand on se retournait vers elle : impossible de voir cinq bougies allumées en même temps).
+- Salves de 256 particules au plus par émission (avant : 64, ce qui appauvrissait les jets d'eau de 244 particules par salve).
+- Test : `tests/particules_page.py` (sources hors champ à moins et à plus de 30 m, salve de 244).
+
 ### 17/12/2026 : 1.15.243 - Particules des OAR affichées dans la page
 - La page lit `NOM.particles.json` (écrit par `oar2glb.py`, copié par `oars2site.py`) et dessine les particules : plans face à la caméra, sans éclairage, un lot par texture et par fusion (additive si « émissive » ou `blend[1] = 0`), textures de `NOM.particles/`. Motifs drop, explode, angle, cone, accélération, rebond, `followSrc`, `targetLinear`, `targetPos`, interpolation linéaire de la couleur et de la taille, durée de vie de la source (`srcMaxAge`), salves comme `llviewerpartsource.cpp`.
 - Plafonds : 2000 particules en tout, 400 par source ; une source n'émet qu'à moins de 140 m (clairsemée au-delà de 60 m) et dans le champ de la caméra. Pas de vent, de rubans, de faisceaux ni de halo ; alpha linéaire (estimation) ; texture par défaut : disque doux généré.

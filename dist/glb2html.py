@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.243 (17/12/2026)"
-SHELL_VERSION = "1.15.243 (17/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.244 (18/12/2026)"
+SHELL_VERSION = "1.15.244 (18/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.243 (17/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -5898,10 +5898,10 @@ function createViewer(container, cfg0, loader) {
   // 1.15.243 : particules des OAR (NOM.particles.json ecrit par oar2glb 1.15.240, repere du GLB brut). Regles reprises de la visionneuse (llviewerpartsource.cpp, llviewerpartsim.cpp) :
   // salves (burstRate, burstCount) tant que la source vit (srcMaxAge), motifs drop / explode / angle / cone, vitesse min-max, rayon, acceleration, vie maxAge, couleur et taille
   // interpolees (interpColor, interpScale), emissive ou fusion additive = additif, suivi de la source (followSrc), cible (targetLinear / targetPos), rebond (bounce).
-  // Limites de la visionneuse : plafond global (PS_MAX, amorti a partir de 90 %), plafond par source (PS_SRC_MAX), emission seulement pres (PS_NEAR, eclaircie jusqu'a PS_FAR) et dans le champ.
+  // Limites de la visionneuse : plafond global (PS_MAX, amorti a partir de 90 %), plafond par source (PS_SRC_MAX), emission seulement pres (PS_NEAR, eclaircie jusqu'a PS_FAR) et dans le champ, ou a moins de PS_BACK.
   // Estimations (a juger a l'oeil) : pas de vent, pas de rubans (ribbon), pas de faisceau (beam), lueur (glow) ignoree, alpha interpole lineairement, ni le LOD adaptatif ni la reduction par fps.
   // Rendu : plans face camera instancies (un lot par texture et mode de fusion), sans eclairage, sans ecriture de profondeur. cfg.oarParticles === false : tout est retire, plus rien n'est emis.
-  const PS_MAX = 2000, PS_SRC_MAX = 400, PS_NEAR = 60, PS_FAR = 140, PS_LIST_MAX = 512, PS_TEX_URL_MAX = 200;
+  const PS_MAX = 2000, PS_SRC_MAX = 400, PS_NEAR = 60, PS_FAR = 140, PS_BACK = 30, PS_LIST_MAX = 512, PS_TEX_URL_MAX = 200;
   const PS = { src: [], base: '', groups: new Map(), tex: new Map(), def: null, count: 0, last: 0, m: new THREE.Matrix4(), fr: new THREE.Frustum(), sp: new THREE.Sphere(), v: new THREE.Vector3(), w: new THREE.Vector3(),
     q: new THREE.Quaternion(), q2: new THREE.Quaternion(), qm: new THREE.Quaternion(), sc: 1, M: null, rnd: Math.random, frames: 0 };
   const psNum = v => typeof v === 'number' && Number.isFinite(v);
@@ -5955,7 +5955,7 @@ function createViewer(container, cfg0, loader) {
       if (!psNum(e.burstRate) || !psNum(e.burstCount) || !psNum(e.burstRadius) || !psNum(e.maxAge) || e.maxAge <= 0) continue;
       const fl = new Set(Array.isArray(e.flags) ? e.flags.filter(f => typeof f === 'string') : []);
       const bl = Array.isArray(e.blend) && e.blend.length === 2 ? e.blend : null;
-      PS.src.push({ name: typeof e.name === 'string' ? e.name : '', p: e.position.slice(), q: e.rotation.slice(), pat: typeof e.pattern === 'string' ? e.pattern : 'none', rate: Math.max(0.01, e.burstRate), count: Math.min(64, Math.max(0, Math.round(e.burstCount))),
+      PS.src.push({ name: typeof e.name === 'string' ? e.name : '', p: e.position.slice(), q: e.rotation.slice(), pat: typeof e.pattern === 'string' ? e.pattern : 'none', rate: Math.max(0.01, e.burstRate), count: Math.min(256, Math.max(0, Math.round(e.burstCount))),
         radius: Math.max(0, e.burstRadius), speed: [Math.max(0, Math.min(e.speed[0], e.speed[1])), Math.max(0, Math.max(e.speed[0], e.speed[1]))], angle: e.angle.slice(), newAngle: e.newAngle === true,
         srcMax: psNum(e.srcMaxAge) ? Math.max(0, e.srcMaxAge) : 0, startAge: psNum(e.startAge) ? Math.max(0, e.startAge) : 0, omega: e.omega.slice(), accel: e.accel.slice(), maxAge: Math.min(60, e.maxAge),
         c0: e.startColor.map(v => Math.min(1, Math.max(0, v))), c1: e.endColor.map(v => Math.min(1, Math.max(0, v))), s0: e.startScale.map(v => Math.min(8, Math.max(0, v))), s1: e.endScale.map(v => Math.min(8, Math.max(0, v))),
@@ -6021,7 +6021,7 @@ function createViewer(container, cfg0, loader) {
       s.dist = s.w.distanceTo(camera.position);
       if (s.dead || still) continue;
       const rr = Math.min(12, s.speed[1] * s.maxAge * PS.sc + s.radius * PS.sc + 1);
-      if (s.dist > PS_FAR || !PS.fr.intersectsSphere(PS.sp.set(s.w, rr))) { s.lp = s.t > 0 ? s.t : 0; continue; }   // hors champ ou trop loin : pas de salve (pas de rattrapage au retour)
+      if (s.dist > PS_FAR || (s.dist > PS_BACK && !PS.fr.intersectsSphere(PS.sp.set(s.w, rr)))) { s.lp = s.t > 0 ? s.t : 0; continue; }   // trop loin, ou hors champ au-dela de PS_BACK : pas de salve (pas de rattrapage au retour) ; 1.15.244 : en dessous de PS_BACK une source hors champ continue, sinon elle paraissait eteinte quand on se retourne
       psEmit(s, dt, now);
     }
     for (const g of PS.groups.values()) {

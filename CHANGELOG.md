@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026: 1.15.244 - Particles: nearby sources out of view, bursts up to 256
+- A particle source outside the camera's view but within 30 m keeps emitting (before: it stopped and looked off, for about 0.6 s, when you turned back to it: five candles could never be seen lit at the same time).
+- Bursts of at most 256 particles per emission (before: 64, which thinned out water sprays of 244 particles per burst).
+- Test: `tests/particules_page.py` (sources out of view closer and farther than 30 m, a burst of 244).
+
 ### 17/12/2026: 1.15.243 - OAR particles displayed in the page
 - The page reads `NOM.particles.json` (written by `oar2glb.py`, copied by `oars2site.py`) and draws the particles: camera-facing quads, unlit, one batch per texture and blend mode (additive if "emissive" or `blend[1] = 0`), textures from `NOM.particles/`. Patterns drop, explode, angle, cone, acceleration, bounce, `followSrc`, `targetLinear`, `targetPos`, linear colour and size interpolation, source lifetime (`srcMaxAge`), bursts as in `llviewerpartsource.cpp`.
 - Caps: 2000 particles in all, 400 per source; a source only emits within 140 m (thinned beyond 60 m) and in the camera's view. No wind, ribbons, beams or glow; linear alpha (an estimate); default texture: a generated soft disc.
