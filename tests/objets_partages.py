@@ -235,6 +235,7 @@ async def main():
                 await E.pg.wait_for_timeout(300); t += 300
             rapport(bool(pe) and all(abs(pe[k] - pa[k]) < 0.1 for k in range(3)), "l'arrivant E recoit aussi le GLB importe, au meme endroit", (pa, pe))
             rapport(any(f.suffix == ".glb" for f in objdir.glob("*")), "le GLB importe est dans le dossier du serveur", [f.name for f in objdir.glob("*")])
+            rapport(any(f.suffix == ".glb" and "oeuf" in f.name for f in objdir.glob("*")), "le fichier du GLB importe garde le nom d'origine", [f.name for f in objdir.glob("*")])
             # ---- 5. objets non modifiables
             V = await ouvrir(br, U("ferme")); K = await ouvrir(br, U("ferme"), creator=True); onglets += [V, K]
             await aller(V, 4, 0, 4)

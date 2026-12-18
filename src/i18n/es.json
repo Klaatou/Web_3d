@@ -1301,6 +1301,8 @@
  "page.diag.radio.v": "{0} % enviado al navegador (deslizador Sonido {1} % × distancia {2} % × flujo {3} %; sonidos activos: {4}; silenciado: {5})",
  "page.diag.touch": "Controles táctiles",
  "page.diag.touch.v": "{0} (ajuste: {1}; pantalla táctil detectada: {2}; puntos táctiles: {3})",
+ "page.diag.deleted": "Objetos borrados",
+ "page.diag.deleted.v": "{0} en la lista; edición permitida: {1}; a pie: {2}",
  "page.visits.title": "Registro de visitas",
  "page.visits.intro": "Resumen de las visitas a esta región, para su creador. Introduce la clave que te dio el anfitrión del servidor de presencia.",
  "page.visits.key": "Clave: ",

@@ -2776,7 +2776,7 @@ function createViewer(container, cfg0, loader) {
         if (OBJ_MINE === m.ref && CARRY.node) { carryDrop(true, true); if (onCarry) onCarry('taken', ''); }
       }
     }
-    else if (m.t === 'objdrop') { if (typeof m.ref === 'string') OBJ_HELD.delete(m.ref); }
+    else if (m.t === 'objdrop') { if (typeof m.ref === 'string') { OBJ_HELD.delete(m.ref); try { regridRef(m.ref); } catch (e) {} } }   // 1.15.251 : objet pose par un autre : mes collisions refaites a sa place
     else if (m.t === 'objtakeerr') {
       if (typeof m.ref === 'string' && OBJ_MINE === m.ref && CARRY.node) { carryDrop(true, true); if (onCarry) onCarry('taken', ''); }
     }
@@ -2989,7 +2989,7 @@ function createViewer(container, cfg0, loader) {
     const ref = m.ref; IMP_WANT.delete(ref);
     const file = new File(w.parts, w.name + '.glb', { type: 'model/gltf-binary' });
     const nm = w.name;
-    importGLBFromFile(file, { remoteRef: ref }).then(r => { if (r && r.ok) IMP_WANT.set(ref, { done: true }); else { IMP_WANT.delete(ref); objLater('i:' + ref, () => { impWant(ref, nm); return true; }); } });   // echec (modele pas pret) : une nouvelle demande dans une seconde
+    importGLBFromFile(file, { remoteRef: ref }).then(r => { if (r && r.ok) { IMP_WANT.set(ref, { done: true }); for (const d of [0, 1500, 5000]) setTimeout(() => { try { regridRef(ref); } catch (e) {} }, d); /* 1.15.253 : collisions refaites apres l'arrivee de l'import (effacer puis restaurer le faisait a la main) */ } else { IMP_WANT.delete(ref); const t0 = performance.now(); objLater('i:' + ref, () => { if (performance.now() - t0 < 1500) return false; impWant(ref, nm); return true; }); } });   // 1.15.252 : le serveur ignore une demande a moins de 0,3 s de la precedente   // echec (modele pas pret) : une nouvelle demande dans une seconde
   }
   function presenceTick(dt, now) {
     blinkTick(now);
@@ -5689,6 +5689,7 @@ function createViewer(container, cfg0, loader) {
           if (here.length && here[0].grp) { tileFile = here[0].file; if (!TL.moved.parent) TL.root.add(TL.moved); parent = TL.moved; }   // 1.15.184 : objets deplaces (avant : la tuile : l'objet disparaissait quand elle se dechargeait)
         }
       } catch (e) {}
+      if (!parent && remoteRef && TL && TL.on && TL.moved) { if (!TL.moved.parent) TL.root.add(TL.moved); parent = TL.moved; }   // 1.15.253 : import distant sans tuile chargee sous l'avatar : groupe des objets deplaces (sinon visible mais sans collision)
       if (!parent) { try { parent = model; } catch (e) { parent = null; } }
       if (!parent) { try { parent = TL.root; } catch (e) {} }
       if (!parent) return { error: 'noparent' };
@@ -5734,8 +5735,8 @@ function createViewer(container, cfg0, loader) {
         if (!ref) ref = 'imported:' + grp.name;
         IMPORTED.add(ref); if (!remoteRef) markEdited();
         grp.userData.importRef = ref; IMP_NODES.set(ref, grp);
-        if (TL && TL.movedRefs && tileFile && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
-          grp.userData.movedTiles = new Set([tileFile]);
+        if (TL && TL.movedRefs && (tileFile || (remoteRef && parent === TL.moved)) && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
+          grp.userData.movedTiles = new Set(tileFile ? [tileFile] : []);
           TL.movedRefs.set(ref, grp);
         }
       } catch (e) {}

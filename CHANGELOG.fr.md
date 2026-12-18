@@ -6,6 +6,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.253 - Imports distants solides en mode tuiles, diagnostic « Objets effacés »
+- Région en tuiles : un GLB importé par un autre visiteur, reçu avant que l'avatar soit sur une tuile chargée, était posé hors de la grille des objets déplacés : visible mais **sans collision**. Il rejoint maintenant toujours le groupe des objets déplacés et sa grille est refaite.
+- Après réception d'un import, la grille de collisions de l'objet est refaite tout de suite, puis à 1,5 s et à 5 s (comme le faisait, à la main, « Effacer » puis « Restaurer »).
+- « Copier le diagnostic » indique le nombre d'objets effacés de la liste, si la modification est permise et si l'on est à pied (pour comprendre une entrée « Effacés » absente du menu tactile).
+
+### 18/12/2026 : 1.15.252 - Un arrivant reçoit enfin les GLB importés
+- Quand on arrive dans un salon où un GLB a été importé, la page le demande au serveur dès l'accueil ; si le modèle de la région n'est pas encore prêt, l'import échoue et la page redemandait aussitôt, **moins de 0,3 s après** : le serveur ignore ces demandes trop rapprochées et la page restait à attendre pour toujours. L'objet n'apparaissait pas du tout (donc ni vu ni collision) pour qui arrive après l'import ; seul qui était présent le voyait. La nouvelle demande attend maintenant 1,5 s et se répète jusqu'à réussir.
+
+### 18/12/2026 : 1.15.251 - Collisions des objets déplacés ou importés chez les autres visiteurs, nom d'origine des imports
+- Quand un visiteur posait un objet (déplacé ou importé), les **autres** visiteurs le voyaient à sa nouvelle place mais leur grille de collisions restait à l'ancienne : on le traversait (seul celui qui l'avait posé le sentait). La grille est maintenant refaite chez eux dès que l'objet est posé (`objdrop`).
+- Serveur : le fichier d'un GLB importé garde le nom d'origine : `SALON_hash.identifiant.NOM.glb` (au lieu de `SALON_hash.identifiant.glb`). Les anciens fichiers restent lus tels quels.
+
 ### 18/12/2026 : 1.15.250 - La liste « Effacés » voit les objets effacés à l'arrivée
 - Un objet effacé par un autre visiteur (ou avant le rechargement) restait caché mais **absent de la liste « Effacés »** : à l'arrivée sa tuile n'est pas encore chargée, le nœud n'était jamais retenu, donc ni bouton ni menu, et aucun moyen de le restaurer. `deletedList` cherche maintenant le nœud au moment de l'affichage ; s'il n'est pas chargé, l'objet figure quand même dans la liste (sans distance) et se restaure.
 

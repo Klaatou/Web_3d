@@ -1301,6 +1301,8 @@
  "page.diag.radio.v": "{0} % an den Browser gesendet (Tonregler {1} % × Entfernung {2} % × Stream {3} %; Töne aktiv: {4}; stummgeschaltet: {5})",
  "page.diag.touch": "Touch-Bedienung",
  "page.diag.touch.v": "{0} (Einstellung: {1}; Touchscreen erkannt: {2}; Berührungspunkte: {3})",
+ "page.diag.deleted": "Gelöschte Objekte",
+ "page.diag.deleted.v": "{0} in der Liste; Bearbeiten erlaubt: {1}; zu Fuß: {2}",
  "page.visits.title": "Besuchsprotokoll",
  "page.visits.intro": "Zusammenfassung der Besuche dieser Region, für ihren Ersteller. Gib den Schlüssel ein, den dir der Betreiber des Präsenzservers gegeben hat.",
  "page.visits.key": "Schlüssel: ",

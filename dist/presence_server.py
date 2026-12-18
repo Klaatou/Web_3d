@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.15.247 (18/12/2026)"
-MARK = "de9e8e15"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.15.251 (18/12/2026)"
+MARK = "10fd6c82"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -1677,8 +1677,15 @@ def objs_safe(room):
     return re.sub(r"[^A-Za-z0-9_-]", "_", room)[:40] + "_" + hashlib.sha1(room.encode("utf-8")).hexdigest()[:8]
 
 
-def objs_path(room, ident=None):
-    return os.path.join(OPTS.objects_dir, objs_safe(room) + (".json" if ident is None else "." + ident + ".glb"))
+def objs_path(room, ident=None, name=None):
+    nm = ("." + re.sub(r"[^A-Za-z0-9_-]", "_", str(name))[:40]) if (ident is not None and name) else ""
+    return os.path.join(OPTS.objects_dir, objs_safe(room) + (".json" if ident is None else "." + ident + nm + ".glb"))
+
+
+def imp_path(room, e):
+    """1.15.251 : le GLB importe porte le nom d'origine dans son nom de fichier ; l'ancien nom (sans) reste lu"""
+    p = objs_path(room, e["id"], e.get("name"))
+    return p if os.path.isfile(p) else objs_path(room, e["id"])
 
 
 def objs_load(room):
@@ -1702,7 +1709,7 @@ def objs_load(room):
                 ROOM_NODRIVE[room] = True
             dl = {r for r in (j.get("del") or []) if isinstance(r, str) and len(r) <= 300}
             for ref, e in (j.get("imp") or {}).items():
-                if isinstance(ref, str) and isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{12}", str(e.get("id", ""))) and os.path.isfile(objs_path(room, e["id"])):
+                if isinstance(ref, str) and isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{12}", str(e.get("id", ""))) and os.path.isfile(imp_path(room, e)):
                     im[ref] = {"name": str(e.get("name", ""))[:60], "size": int(e.get("size", 0)), "id": e["id"]}
         except (OSError, ValueError, AttributeError, TypeError):
             pass
@@ -1773,7 +1780,7 @@ def objs_import_drop(room, ref):
     e = OBJ_IMP.get(room, {}).pop(ref, None)
     if e:
         try:
-            os.remove(objs_path(room, e["id"]))
+            os.remove(imp_path(room, e))
         except OSError:
             pass
 
@@ -2706,7 +2713,7 @@ async def import_chunk(peer, room, m):
     ident = hashlib.sha1((room + "\0" + ref).encode("utf-8")).hexdigest()[:12]
     try:
         os.makedirs(OPTS.objects_dir, exist_ok=True)
-        with open(objs_path(room, ident), "wb") as f:
+        with open(objs_path(room, ident, u["name"]), "wb") as f:
             f.write(data)
     except OSError as e:
         LOG.warning(_tr("py.presence.objs.write", room, e))
@@ -2722,7 +2729,7 @@ async def import_send(peer, room, ref):
     if not e:
         return
     try:
-        with open(objs_path(room, e["id"]), "rb") as f:
+        with open(imp_path(room, e), "rb") as f:
             data = f.read()
     except OSError:
         return

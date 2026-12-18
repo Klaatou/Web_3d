@@ -1301,6 +1301,8 @@
  "page.diag.radio.v": "{0}% inviato al browser (cursore Suono {1}% × distanza {2}% × flusso {3}%; suoni attivi: {4}; disattivato: {5})",
  "page.diag.touch": "Comandi touch",
  "page.diag.touch.v": "{0} (impostazione: {1}; schermo touch rilevato: {2}; punti di contatto: {3})",
+ "page.diag.deleted": "Oggetti eliminati",
+ "page.diag.deleted.v": "{0} nell'elenco; modifica consentita: {1}; a piedi: {2}",
  "page.visits.title": "Registro delle visite",
  "page.visits.intro": "Riepilogo delle visite a questa regione, per il suo creatore. Inserisci la chiave che ti ha dato chi gestisce il server di presenza.",
  "page.visits.key": "Chiave: ",

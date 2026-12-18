@@ -6,6 +6,18 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026 : 1.15.253 - Remote imports solid in tile mode, "Deleted objects" diagnostic
+- Tiled region: a GLB imported by another visitor and received before the avatar stood on a loaded tile was placed outside the moved-objects grid: visible but **without collision**. It now always joins the moved-objects group and its grid is rebuilt.
+- After an import is received, the object's collision grid is rebuilt at once, then at 1.5 s and 5 s (what "Delete" then "Restore" did by hand).
+- "Copy diagnostic" shows the number of deleted objects in the list, whether editing is allowed and whether you are walking (to understand a missing "Deleted" entry in the touch menu).
+
+### 18/12/2026 : 1.15.252 - A visitor arriving later now receives imported GLBs
+- When arriving in a room where a GLB was imported, the page asks the server for it at once; if the region model is not ready yet the import fails and the page asked again immediately, **less than 0.3 s later**: the server ignores requests that close and the page waited forever. The object did not appear at all (so neither seen nor solid) for anyone arriving after the import; only those present at the time saw it. The new request now waits 1.5 s and repeats until it succeeds.
+
+### 18/12/2026 : 1.15.251 - Collisions of moved or imported objects for other visitors, original name of imports
+- When a visitor dropped an object (moved or imported), **other** visitors saw it at its new place but their collision grid stayed at the old one: they walked through it (only the one who dropped it felt it). The grid is now rebuilt for them as soon as the object is dropped (`objdrop`).
+- Server: the file of an imported GLB keeps the original name: `ROOM_hash.identifier.NAME.glb` (instead of `ROOM_hash.identifier.glb`). Old files are still read as they are.
+
 ### 18/12/2026 : 1.15.250 - The "Deleted" list sees objects deleted before arrival
 - An object deleted by another visitor (or before a reload) stayed hidden but was **missing from the "Deleted" list**: on arrival its tile is not loaded yet, the node was never kept, so there was no button, no menu entry and no way to restore it. `deletedList` now looks the node up when the list is shown; if it is not loaded, the object is still listed (without distance) and can be restored.
 

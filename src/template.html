@@ -1721,6 +1721,8 @@ if (C.walk) {
       { const lv = RADIO.levels(); if (lv) lines.push(tr('core.diag.line', tr('page.diag.radio'), tr('page.diag.radio.v', Math.round(lv.level * 100), VIS.srcVolume, Math.round(lv.dist * 100), Math.round(lv.stream * 100), VIS.sounds ? tr('common.yes') : tr('common.no'), SRC.mute ? tr('common.yes') : tr('common.no')))); }   // 1.13.51 : niveau de la radio decompose (curseur, distance, flux)
       { const co = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // v46 : commandes tactiles
         lines.push(tr('core.diag.line', tr('page.diag.touch'), tr('page.diag.touch.v', CTL.touch ? tr('common.yes') : tr('common.no'), VIS.touch, co ? tr('common.yes') : tr('common.no'), navigator.maxTouchPoints || 0))); }
+      { let nd = -1; try { nd = viewer.deletedList().length; } catch (e) {}   // 1.15.253
+        lines.push(tr('core.diag.line', tr('page.diag.deleted'), tr('page.diag.deleted.v', nd, viewer.editAllowed ? tr('common.yes') : tr('common.no'), viewer.walking ? tr('common.yes') : tr('common.no')))); }
       const t = diagText(viewer, { cfgVersion: C.version, lines });
       diagShow(t, '', false);      // 1.10.9 : le texte s'affiche tout de suite dans la fenetre du diagnostic, puis le message de copie la complete
       const ok = await copyText(t, null), msg = ok ? tr('core.diag.copied') : tr('page.toast.copyfail');
