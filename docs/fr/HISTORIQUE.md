@@ -620,6 +620,34 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 16/12/2026 |            | 1.15.218 | Lot 1.15.218 : `PROCEDURES_SIMPLES` § 3 réécrit pour l'outil du dépôt ; historiques et `REPRISE.md` à jour |
 | 16/12/2026 |            | 1.15.219 | Lot 1.15.219 : `renommer_region` renomme aussi le dossier `site` d'un paquet d'exemple (site à plat) ; `tests/renommer_plat.py` |
 | 16/12/2026 |            | 1.15.220 | Lot 1.15.220 : correctif : les scripts de renommage des paquets d'exemple renomment aussi le texte « À propos » (NOM.about.*.txt) |
+| 17/12/2026 |            | 1.15.221 | Lot 1.15.221 : flammes et autres animations par vignettes : une seule vignette, à la taille native de la texture |
+| 17/12/2026 |            | 1.15.222 | Lot 1.15.222 : correctif : le raccourci « UUID du prim » d'`oar2glb` ne dépend plus de la langue |
+| 17/12/2026 |            | 1.15.223 | Lot 1.15.223 : flammes jouées par la page : `--anim-play` garde la planche et la page l'anime comme OpenSim |
+| 17/12/2026 |            | 1.15.224 | Lot 1.15.224 : flammes : prims animées retrouvées par position, une animation par matériau partagé |
+| 17/12/2026 |            | 1.15.225 | Lot 1.15.225 : correctif de la 1.15.224 : la région ne s'affichait plus |
+| 17/12/2026 |            | 1.15.226 | Lot 1.15.226 : diagnostic : le journal montre les nœuds voisins d'une prim animée sans nœud |
+| 17/12/2026 |            | 1.15.227 | Lot 1.15.227 : correctif : les « Fire Prim » des torches sont retrouvées (espace finale du nom) |
+| 17/12/2026 |            | 1.15.228 | Lot 1.15.228 : correctif : flammes à décalage de texture vertical (foyer, bougie) |
+| 17/12/2026 |            | 1.15.229 | Lot 1.15.229 : zones musique au hasard, avec silences, de jour ou de nuit (`shuffle`, `gap`, `when`) |
+| 17/12/2026 |            | 1.15.230 | Lot 1.15.230 : vrai nom des régions dans la carte des mondes ; outil `noms_regions.py` |
+| 17/12/2026 |            | 1.15.231 | Lot 1.15.231 : sons d'ambiance des OAR convertis en zones musique |
+| 17/12/2026 |            | 1.15.232 | Lot 1.15.232 : choix radio / musique / vidéo par région, reflets métalliques pour tout le site |
+| 17/12/2026 |            | 1.15.233 | Lot 1.15.233 : rendu léger : réponse et réglages pour tout le site |
+| 17/12/2026 |            | 1.15.234 | Lot 1.15.234 : sons d'ambiance : jusqu'à 3 à la fois, sous la musique sans la couper |
+| 17/12/2026 |            | 1.15.235 | Lot 1.15.235 : lumières des flammes qui vacillent |
+| 17/12/2026 |            | 1.15.236 | Lot 1.15.236 : sculpts : texture placée comme la visionneuse |
+| 17/12/2026 |            | 1.15.237 | Lot 1.15.237 : sculpts refaits comme la visionneuse (forme et texture) |
+| 17/12/2026 |            | 1.15.238 | Lot 1.15.238 : objets qui tournent (`AngularVelocity`, clé `extras.spin`) |
+| 17/12/2026 |            | 1.15.239 | Lot 1.15.239 : cases « Animations OpenSim » dans Réglages |
+| 17/12/2026 |            | 1.15.240 | Lot 1.15.240 : particules des OAR : conversion (`NOM.particles.json`) |
+| 17/12/2026 |            | 1.15.241 | Lot 1.15.241 : parties fantômes et animations de texture continues des OAR |
+| 17/12/2026 |            | 1.15.242 | Lot 1.15.242 : `Creator` vaut la clé du salon, avec ou sans serveur de présence |
+| 17/12/2026 |            | 1.15.243 | Lot 1.15.243 : particules des OAR affichées dans la page |
+| 18/12/2026 |            | 1.15.244 | Lot 1.15.244 : particules : sources proches hors champ, salves jusqu'à 256 |
+| 18/12/2026 |            | 1.15.245 | Lot 1.15.245 : lumières de l'OAR : nombre réglable (`oarMaxLights`) |
+| 18/12/2026 |            | 1.15.246 | Lot 1.15.246 : objets partagés entre visiteurs, `--no-edit-objects` |
+| 18/12/2026 |            | 1.15.247 | Lot 1.15.247 : conduire a son drapeau (`noDrive`), limites d'import relevées |
+| 18/12/2026 |            | 1.15.248 | Lot 1.15.248 : documents : historiques, `CONVERTIR_OARS` § 3 et § 11, manuel § 3.4, § 7.70 et annexe à jour |
 
 ## Commandes utiles
 

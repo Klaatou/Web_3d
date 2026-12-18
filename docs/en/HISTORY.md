@@ -617,9 +617,37 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 16/12/2026 |            | 1.15.215 | Batch 1.15.215 : `ou_est`, `verif_radios` and `config_regions` in French and English |
 | 16/12/2026 |            | 1.15.216 | Batch 1.15.216 : test fix: tool output read as UTF-8 on Windows |
 | 16/12/2026 |            | 1.15.217 | Batch 1.15.217 : the graphical launcher offers five more tools |
-| 16/12/2026 |            | 1.15.218 | Batch 1.15.218 : `SIMPLE_PROCEDURES` § 3 rewritten for the repository tool; histories and `REPRISE.md` up to date |
+| 16/12/2026 |            | 1.15.218 | Batch 1.15.218 : `PROCEDURES_SIMPLES` § 3 rewritten for the repository tool; histories and `REPRISE.md` up to date |
 | 16/12/2026 |            | 1.15.219 | Batch 1.15.219 : `renommer_region` also renames the `site` folder of an example package (flat site); `tests/renommer_plat.py` |
 | 16/12/2026 |            | 1.15.220 | Batch 1.15.220 : fix: the example packages' rename scripts also rename the "About" text (NAME.about.*.txt) |
+| 17/12/2026 |            | 1.15.221 | Batch 1.15.221 : flames and other frame animations: one single frame at the texture's native size |
+| 17/12/2026 |            | 1.15.222 | Batch 1.15.222 : fix: the "prim UUID" shortcut of `oar2glb` no longer depends on the language |
+| 17/12/2026 |            | 1.15.223 | Batch 1.15.223 : flames played by the page: `--anim-play` keeps the sheet and the page animates it like OpenSim |
+| 17/12/2026 |            | 1.15.224 | Batch 1.15.224 : flames: animated prims found by position, one animation per shared material |
+| 17/12/2026 |            | 1.15.225 | Batch 1.15.225 : fix for 1.15.224: the region no longer displayed |
+| 17/12/2026 |            | 1.15.226 | Batch 1.15.226 : diagnostics: the log shows the neighbouring nodes of an animated prim without a node |
+| 17/12/2026 |            | 1.15.227 | Batch 1.15.227 : fix: the torches' "Fire Prim" are found (trailing space of the name) |
+| 17/12/2026 |            | 1.15.228 | Batch 1.15.228 : fix: flames with a vertical texture offset (fire pit, candle) |
+| 17/12/2026 |            | 1.15.229 | Batch 1.15.229 : music zones in random order, with silences, by day or by night (`shuffle`, `gap`, `when`) |
+| 17/12/2026 |            | 1.15.230 | Batch 1.15.230 : real region names in the world map; `noms_regions.py` tool |
+| 17/12/2026 |            | 1.15.231 | Batch 1.15.231 : ambient sounds of OARs converted into music zones |
+| 17/12/2026 |            | 1.15.232 | Batch 1.15.232 : radio / music / video choice per region, metallic reflections for the whole site |
+| 17/12/2026 |            | 1.15.233 | Batch 1.15.233 : light rendering: answer and settings for the whole site |
+| 17/12/2026 |            | 1.15.234 | Batch 1.15.234 : ambient sounds: up to 3 at once, under the music without cutting it |
+| 17/12/2026 |            | 1.15.235 | Batch 1.15.235 : flickering flame lights |
+| 17/12/2026 |            | 1.15.236 | Batch 1.15.236 : sculpts: texture placed like the viewer |
+| 17/12/2026 |            | 1.15.237 | Batch 1.15.237 : sculpts rebuilt like the viewer (shape and texture) |
+| 17/12/2026 |            | 1.15.238 | Batch 1.15.238 : spinning objects (`AngularVelocity`, `extras.spin` key) |
+| 17/12/2026 |            | 1.15.239 | Batch 1.15.239 : "OpenSim animations" boxes in Settings |
+| 17/12/2026 |            | 1.15.240 | Batch 1.15.240 : OAR particles: conversion (`NOM.particles.json`) |
+| 17/12/2026 |            | 1.15.241 | Batch 1.15.241 : phantom parts and continuous texture animations from OARs |
+| 17/12/2026 |            | 1.15.242 | Batch 1.15.242 : `Creator` is worth the room key, with or without a presence server |
+| 17/12/2026 |            | 1.15.243 | Batch 1.15.243 : OAR particles displayed in the page |
+| 18/12/2026 |            | 1.15.244 | Batch 1.15.244 : particles: nearby sources out of view, bursts up to 256 |
+| 18/12/2026 |            | 1.15.245 | Batch 1.15.245 : OAR lights: adjustable number (`oarMaxLights`) |
+| 18/12/2026 |            | 1.15.246 | Batch 1.15.246 : objects shared between visitors, `--no-edit-objects` |
+| 18/12/2026 |            | 1.15.247 | Batch 1.15.247 : driving has its own flag (`noDrive`), higher import limits |
+| 18/12/2026 |            | 1.15.248 | Batch 1.15.248 : documents: histories, `CONVERTIR_OARS` § 3 and § 11, manual § 3.4, § 7.70 and appendix up to date |
 
 ## Useful commands
 

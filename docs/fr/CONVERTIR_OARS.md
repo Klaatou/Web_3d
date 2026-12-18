@@ -34,6 +34,7 @@ Dans le dossier du site :
 - la mer de chaque région vient du niveau d'eau de l'OAR (clé `seaM` de `NOM.config.json`, manuel § 3.13) ; un OAR sans `WaterHeight` garde 20 m, avec un avertissement dans le journal ;
 - un dossier par région, `NOM/`, avec `NOM.config.json`, `NOM.zones.json` et le GLB : `NOM.glb`, ou `NOM.tiles.json`, `NOM.tiles/` et `NOM.overview.glb` quand `glb2tiles.py` décide qu'il faut des tuiles (régions lourdes) ; et, si l'OAR a des prims qui éclairent, `NOM.lights.json` (1.15.81 ; la page ne s'en sert pas encore, `REFERENCE_JSON.md` § 11.13) ;
 - et, si l'OAR a des sons d'ambiance (1.15.231), des **zones musique** ajoutées à `NOM.zones.json` et leurs fichiers dans `NOM/sons/` ; ce sont des zones d'ambiance (`ambient`, 1.15.234 : jusqu'à 3 à la fois, sous la musique sans la couper). Sont convertis : les sons en boucle inscrits dans un objet (feux, fontaines, vagues), les scripts qui lancent un son en boucle au démarrage, les lecteurs d'ambiance sur minuterie sans toucher ni déplacement (au hasard, silence estimé d'après la minuterie), et les boîtes de Grey (une zone de jour, une de nuit ; ce sont les seules boîtes retirées du GLB). Portée : celle de l'objet, plafonnée à 30 m (0 devient 20 m). Les sons au toucher, portes, véhicules et poses ne sont pas convertis : le journal les compte par nom de script. Les zones gardent un identifiant stable (`son-X-Y-Z`) : une reconversion n'ajoute que celles qui manquent et ne change jamais une zone déjà là (une copie `NOM.zones.json.bak` est gardée). Une zone retirée à la main revient à la reconversion suivante. `--oar2glb-arg=--no-sounds` désactive le tout. Une région déjà convertie reçoit ses sons avec `--force --html-arg=--update` ;
+- et, si l'OAR a des systèmes de particules (1.15.240), `NOM.particles.json` et le dossier `NOM.particles/` (leurs textures) ; la page les affiche depuis la 1.15.243 (`MANUEL.md` § 3.4). Comme `NOM.lights.json`, ils sont remplacés à chaque conversion et retirés si l'OAR n'en a plus ;
 - une région est ensuite à l'adresse `index.html?region=NOM/NOM`, servie par n'importe quel serveur web statique.
 
 Le nom de la région vient du nom du fichier, réduit aux lettres, chiffres, `_` et `-` : `Plage Sud.oar` donne `Plage_Sud`. Deux OAR qui donnent le même nom arrêtent l'outil avant tout travail.
@@ -173,3 +174,30 @@ En ligne de commande : `python renommer_region.py DOSSIER NOUVEAU_NOM` montre l'
 Depuis 1.15.212, la fenêtre, les messages et l'aide existent en français et en anglais : `--lang fr` ou `--lang en`, sinon la variable d'environnement `WEB3D_LANG`, sinon la langue du système. `python build.py` en écrit aussi une copie autonome dans `dist\renommer_region.py`.
 
 Depuis 1.15.219, l'outil sait aussi renommer le dossier `site` d'un **paquet d'exemple** (région « à plat » : `index.html`, `default.json` avec le nom de la région et les fichiers `NOM.*` dans le même dossier, sans dossier à part pour la région). Il faut choisir ce dossier lui-même : le dossier ne change pas de nom, seuls les fichiers `NOM.*` sont renommés, et `default.json` et `regions.json` suivent (adresse `?region=NOM`). Mêmes règles que pour un arbre Sites, donc le salon (`room`, `id`) ne change que si on le demande. Les scripts de renommage des paquets (`renommer-region` et leurs équivalents) restent utilisables sans l'outil ; contrairement à eux, l'outil renomme aussi les textes « À propos » `NOM.about.*.txt`.
+
+## 11. Mettre à jour les régions déjà converties (lots 1.15.221 à 1.15.247)
+
+Ces lots ont changé ce que `oar2glb.py` tire de l'OAR. Une région convertie avant n'en profite qu'après une nouvelle conversion :
+
+| Ce qui change                                                                    | Lots                 | Où                                     |
+| -------------------------------------------------------------------------------- | -------------------- | -------------------------------------- |
+| flammes et autres animations par vignettes : une case fixe, ou jouées par la page | 1.15.221 à 1.15.228  | GLB                                    |
+| sons d'ambiance en zones musique                                                  | 1.15.231, 1.15.234   | `NOM.zones.json`, `NOM/sons/`          |
+| lumières des flammes qui vacillent                                                | 1.15.235             | `NOM.lights.json`                      |
+| sculpts refaits comme la visionneuse                                              | 1.15.236, 1.15.237   | GLB                                    |
+| objets qui tournent                                                               | 1.15.238             | GLB                                    |
+| particules                                                                        | 1.15.240             | `NOM.particles.json`, `NOM.particles/` |
+| parties fantômes, textures qui défilent, tournent ou zooment                      | 1.15.241             | GLB                                    |
+
+La ligne qui refait tout en gardant la configuration de chaque région :
+
+```powershell
+python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --force --html-arg=--update --oar2glb-arg=--anim-play
+```
+
+- `--force` refait les régions déjà converties ; `--html-arg=--update` garde `NOM.config.json` (titre, réglages, clés écrites à la main comme `Creator` ou `oarMaxLights`) et `NOM.zones.json`. Sans lui, la configuration et les zones sont écrasées (§ 4).
+- `--oar2glb-arg=--anim-play` fait jouer les animations de texture par la page (flammes, textures continues). Sans lui, une case fixe est posée et les textures continues ne bougent pas (`MANUEL.md` § 3.4).
+- Les zones déjà dans `NOM.zones.json` ne changent pas ; seules les zones de sons qui manquent sont ajoutées (§ 3).
+- `NOM.lights.json`, `NOM.particles.json` et `NOM.particles/` sont réécrits à chaque conversion.
+- Une seule région : `--only "^NOM$"`. Des objets à écarter (boîtes de livraison) : `--tiles-arg=--exclude --tiles-arg="NOM D'OBJET"` (§ 4).
+- `regions_a_refaire.py` (§ 9) ne repère pas les régions converties avant ces lots.
