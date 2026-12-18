@@ -56,7 +56,7 @@ def serveur(dossier):
 
 def lancer_presence(*extra):
     port = port_libre()
-    proc = subprocess.Popen([sys.executable, str(DIST / "presence_server.py"), "--host", "127.0.0.1", "--port", str(port), "--identities", "", *extra],
+    proc = subprocess.Popen([sys.executable, str(DIST / "presence_server.py"), "--host", "127.0.0.1", "--port", str(port), "--identities", "", "--objects-dir", str(tmp / "presence_objets"), *extra],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=tmp)
     vider(proc)      # Windows : un tube non lu se remplit (4 Ko) et bloque le serveur
     attendre_port(port, proc, "presence_server")

@@ -2713,7 +2713,7 @@ function createViewer(container, cfg0, loader) {
   function presenceMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'welcome') {
-      P.id = m.id; P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m);
+      P.id = m.id; P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); objWelcome(m);
       P.serverColor = Number.isInteger(m.color) && m.color >= 0 && m.color <= 0xFFFFFF ? m.color : null;
       if (m.name) setMyName(m.name);
       if (m.role === 'spectator' && walking && P.ws) P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.name }));
@@ -2766,6 +2766,10 @@ function createViewer(container, cfg0, loader) {
       }
     }
     else if (m.t === 'obj') { objApply(m); }
+    else if (m.t === 'objdel') { objDelApply(m.ref, m.del === true); }   // 1.15.246
+    else if (m.t === 'objimp') { impWant(m.ref, m.name); }
+    else if (m.t === 'impdata') { impRecv(m); }
+    else if (m.t === 'imperr') { if (onCarry) onCarry('impfail', ''); }
     else if (m.t === 'objtake') {
       if (typeof m.ref === 'string' && m.ref) {
         OBJ_HELD.set(m.ref, m.id);
@@ -2812,7 +2816,7 @@ function createViewer(container, cfg0, loader) {
     let ws;
     try { ws = new WebSocket(presUrl(cfg.presenceUrl)); } catch (e) { pStatus('error', e && e.name === 'SecurityError' ? tr('core.pres.secerr') : tr('core.pres.never')); return; }
     P.ws = ws;
-    ws.onopen = () => { P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; ws.send(JSON.stringify(h)); } };
+    ws.onopen = () => { P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (isCreator162()) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; ws.send(JSON.stringify(h)); } };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } presenceMsg(m); };
     ws.onerror = () => {};
     ws.onclose = ev => {
@@ -2891,25 +2895,39 @@ function createViewer(container, cfg0, loader) {
     const ref = objRef(n);
     n.getWorldPosition(OBJ_V);
     n.getWorldQuaternion(OBJ_Q);
-    const cur = [r2(OBJ_V.x), r2(OBJ_V.y), r2(OBJ_V.z), r2(OBJ_Q.x), r2(OBJ_Q.y), r2(OBJ_Q.z), r2(OBJ_Q.w)];
+    const o0 = CARRY_ORIG.get(n), k = o0 && o0.s.x > 0 ? Math.round(n.scale.x / o0.s.x * 1000) / 1000 : 1;   // 1.15.246 : taille relative a l'origine
+    const cur = [r2(OBJ_V.x), r2(OBJ_V.y), r2(OBJ_V.z), r2(OBJ_Q.x), r2(OBJ_Q.y), r2(OBJ_Q.z), r2(OBJ_Q.w), k];
     if (OBJ_SENT && OBJ_REF === ref && now - OBJ_LAST < 1000) {
       let moved = false;
-      for (let i = 0; i < 7; i++) if (Math.abs(cur[i] - OBJ_SENT[i]) > 0.004) { moved = true; break; }
+      for (let i = 0; i < 8; i++) if (Math.abs(cur[i] - OBJ_SENT[i]) > 0.004) { moved = true; break; }
       if (!moved) return;
     }
     OBJ_LAST = now; OBJ_SENT = cur; OBJ_REF = ref;
-    P.ws.send(JSON.stringify({ t: 'obj', ref, p: cur.slice(0, 3), q: cur.slice(3, 7) }));
+    P.ws.send(JSON.stringify({ t: 'obj', ref, p: cur.slice(0, 3), q: cur.slice(3, 7), s: cur[7] }));
   }
-  function objApply(m) {
-    if (!model || !m || typeof m.ref !== 'string' || !Array.isArray(m.p) || !Array.isArray(m.q)) return;
-    if (!m.p.every(Number.isFinite) || !m.q.every(Number.isFinite)) return;
-    let n;
-    if (TL.on) {   // 1.15.113 : objet deja deplace, sinon copie de premier niveau d'une tuile chargee (sortie de sa tuile, grilles non refaites comme en GLB unique)
-      n = TL.movedRefs.get(m.ref) || (TL.refIndex.get(m.ref) || []).find(o => tileOfTop(o));
-      if (n && n !== CARRY.node && !TL.movedRefs.has(m.ref)) n = tilesAdopt(m.ref, n, false);
-    } else n = resolveMeshRef(model, m.ref)[0];
-    if (!n || n === CARRY.node) return;
+  // 1.15.246 : objets partages : un objet pas encore trouve (tuile non chargee, GLB importe en route) est retente une fois par seconde, 3 minutes au plus
+  const OBJ_TODO = new Map(), IMP_NODES = new Map(), IMP_WANT = new Map();
+  let OBJ_TODO_T = 0;
+  function objLater(key, fn) { if (!OBJ_TODO.has(key)) OBJ_TODO.set(key, { fn, t: performance.now() }); }
+  function objTodoTick(now) {
+    if (!OBJ_TODO.size || now - OBJ_TODO_T < 1000) return;
+    OBJ_TODO_T = now;
+    for (const [k, e] of [...OBJ_TODO]) { let ok = false; try { ok = e.fn(true); } catch (err) { ok = true; } if (ok || now - e.t > 180000) OBJ_TODO.delete(k); }
+  }
+  function objFind(ref) {
+    const g = IMP_NODES.get(ref); if (g) return g;
+    if (TL.on) return TL.movedRefs.get(ref) || (TL.refIndex.get(ref) || []).find(o => tileOfTop(o)) || null;
+    return model ? (resolveMeshRef(model, ref)[0] || null) : null;
+  }
+  function objApply(m, retry) {
+    if (!m || typeof m.ref !== 'string' || !Array.isArray(m.p) || !Array.isArray(m.q)) return true;
+    if (!m.p.every(Number.isFinite) || !m.q.every(Number.isFinite)) return true;
+    let n = model ? objFind(m.ref) : null;
+    if (!n) { if (!retry) { const mm = m; OBJ_TODO.delete('o:' + m.ref); objLater('o:' + m.ref, r => objApply(mm, r)); } return false; }
+    if (TL.on && !IMP_NODES.has(m.ref) && n !== CARRY.node && !TL.movedRefs.has(m.ref)) n = tilesAdopt(m.ref, n, false);   // 1.15.113 : objet deja deplace, sinon copie de premier niveau d'une tuile chargee (sortie de sa tuile, grilles non refaites comme en GLB unique)
+    if (!n || n === CARRY.node) return true;
     if (MERGE.on) mergeUndo();
+    if (!CARRY_ORIG.has(n)) CARRY_ORIG.set(n, { p: n.position.clone(), q: n.quaternion.clone(), s: n.scale.clone() });   // l'etat d'origine avant la premiere modification, la mienne ou celle d'un autre
     if (n.parent) n.parent.updateWorldMatrix(true, false);
     OBJ_V.set(m.p[0], m.p[1], m.p[2]);
     if (n.parent) n.parent.worldToLocal(OBJ_V);
@@ -2917,9 +2935,60 @@ function createViewer(container, cfg0, loader) {
     OBJ_Q.set(m.q[0], m.q[1], m.q[2], m.q[3]).normalize();
     if (n.parent) { n.parent.getWorldQuaternion(OBJ_QP); n.quaternion.copy(OBJ_QP).invert().multiply(OBJ_Q); }
     else n.quaternion.copy(OBJ_Q);
+    if (Number.isFinite(m.s) && m.s >= 0.01 && m.s <= 100) n.scale.copy(CARRY_ORIG.get(n).s).multiplyScalar(m.s);
     n.updateMatrix();
     n.updateMatrixWorld(true);
+    if (retry) { try { regridRef(m.ref); } catch (e) {} }   // objet retrouve apres coup (arrivee, import distant) : collisions refaites
     dirty = true;
+    return true;
+  }
+  // arrivee dans le salon : places, objets effaces et GLB importes gardes par le serveur
+  function objWelcome(m) {
+    if (m.objs && typeof m.objs === 'object') for (const ref of Object.keys(m.objs)) { const v = m.objs[ref]; if (Array.isArray(v) && v.length >= 7) objApply({ ref, p: v.slice(0, 3), q: v.slice(3, 7), s: v[7] }); }
+    if (Array.isArray(m.objdel)) for (const ref of m.objdel) objDelApply(ref, true);
+    if (Array.isArray(m.objimp)) for (const e of m.objimp) if (e && typeof e.ref === 'string') impWant(e.ref, e.name);
+  }
+  function objDelApply(ref, del) {
+    if (typeof ref !== 'string' || !ref || ref.length > 300) return;
+    if (del) {
+      if (DELETED.has(ref)) return;
+      const f = r => { const n = objFind(ref); if (n) { deleteNode(n, true); return true; } if (TL.on) { DELETED.add(ref); deletedChanged(); return true; } return false; };
+      if (!f()) objLater('d:' + ref, f);
+    } else { OBJ_TODO.delete('d:' + ref); restoreDeleted(ref, true); }
+  }
+  function objDelSend(ref, del) { if (ref && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdel', ref, del })); }
+  // GLB importe : le createur l'envoie au serveur en morceaux, les autres le demandent et l'importent a la place gardee par le serveur
+  const IMP_CHUNK = 40000;
+  function impSend(ref, name, ab) {
+    if (!P.ws || P.ws.readyState !== 1 || !P.id || !ab || !ab.byteLength) return;
+    const u8 = new Uint8Array(ab), n = Math.max(1, Math.ceil(u8.length / IMP_CHUNK));
+    let i = 0;
+    const next = () => {
+      if (!P.ws || P.ws.readyState !== 1) return;
+      if (P.ws.bufferedAmount > 400000) { setTimeout(next, 100); return; }
+      let bin = ''; const part = u8.subarray(i * IMP_CHUNK, (i + 1) * IMP_CHUNK);
+      for (let k = 0; k < part.length; k += 8192) bin += String.fromCharCode.apply(null, part.subarray(k, k + 8192));
+      P.ws.send(JSON.stringify({ t: 'impup', ref, name: String(name || '').slice(0, 60), size: u8.length, i, n, d: btoa(bin) }));
+      if (++i < n) setTimeout(next, 0);
+    };
+    next();
+  }
+  function impWant(ref, name) {
+    if (typeof ref !== 'string' || !ref || IMP_NODES.has(ref) || IMP_WANT.has(ref)) return;
+    IMP_WANT.set(ref, { name: String(name || 'import'), parts: [], n: 0, t: performance.now() });
+    if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'impget', ref }));
+  }
+  function impRecv(m) {
+    const w = m && IMP_WANT.get(m.ref);
+    if (!w || w.done || !Number.isInteger(m.i) || !Number.isInteger(m.n) || typeof m.d !== 'string' || m.n < 1 || m.n > 2000) return;
+    if (m.i === 0) { w.parts = []; w.n = m.n; }
+    if (m.n !== w.n || m.i !== w.parts.length) return;
+    try { const bin = atob(m.d), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); w.parts.push(u); } catch (e) { IMP_WANT.delete(m.ref); return; }
+    if (w.parts.length < w.n) return;
+    const ref = m.ref; IMP_WANT.delete(ref);
+    const file = new File(w.parts, w.name + '.glb', { type: 'model/gltf-binary' });
+    const nm = w.name;
+    importGLBFromFile(file, { remoteRef: ref }).then(r => { if (r && r.ok) IMP_WANT.set(ref, { done: true }); else { IMP_WANT.delete(ref); objLater('i:' + ref, () => { impWant(ref, nm); return true; }); } });   // echec (modele pas pret) : une nouvelle demande dans une seconde
   }
   function presenceTick(dt, now) {
     blinkTick(now);
@@ -2962,6 +3031,7 @@ function createViewer(container, cfg0, loader) {
       }
     }
     objSend(now);
+    objTodoTick(now);
   }
 
   // ---- zones : panneaux, portails, liens, commandes
@@ -5065,14 +5135,16 @@ function createViewer(container, cfg0, loader) {
     return true;
   }
   function applyDeletedTo(root) { if (!root || !DELETED.size) return; root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRef(o); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
-  function deleteNode(node) { const ref = objRef(node); if (!ref) return false; markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; regridRef(ref); if (onCarry) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); return true; }
-  function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref) { try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; markEdited(); DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
+  function deleteNode(node, remote) { if (!remote && !editOK()) return false; const ref = objRef(node); if (!ref) return false; if (!remote) markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; regridRef(ref); if (onCarry && !remote) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, true); return true; }
+  function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref, remote) { if (!remote && !editOK()) return false; try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; if (!remote) markEdited(); DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
   if (model) model.traverse(o => { if (objRef(o) === ref) o.visible = true; });
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
-  regridRef(ref); dirty = true; deletedChanged(); return true; }   // 1.15.184 : tuiles comprises
+  regridRef(ref); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, false); return true; }   // 1.15.184 : tuiles comprises
+  function editOK() { return cfg.noEdit !== true || isCreator162(); }   // 1.15.246 : --no-edit-objects : seul le createur modifie les objets
   function isCreator168() { return isCreator162(); } /* 1.15.209 : meme test que partout (Creator de la config, drapeau de la page, cle du salon) ; avant : drapeau mal ecrit (__CREATOR) et cle du salon ignoree */
   const carryDisplayName = node => { try { return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
   function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit) {
+  if (!editOK()) { if (onCarry) onCarry('noedit', ''); return false; }   // 1.15.246
   if (isCreator168()) limit = false; /* 1.15.209 : limit est un indicateur (le seuil est CARRY_MAX) : 1e9 restait vrai et la limite n'etait jamais levee */ /* 1.15.167 SECOURS : Createur passe partout, oeuf trop large bypass */
     const tokens = parseIgnore(cfg.walkIgnore);
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
@@ -5289,6 +5361,7 @@ function createViewer(container, cfg0, loader) {
     if (!walking || zoneEditor || !model || !n) return null;
     const s = carryState(n, PICK.terr);
     if (!s) return null;
+    if (!editOK() && ['take', 'drive', 'delete', 'restore', 'flip', 'pivot', 'tilt', 'roll', 'straight'].includes(act)) { if (onCarry) onCarry('noedit', ''); return s; }   // 1.15.246
     if (act === 'fine') { FINE = !FINE; if (PICK.hit && !CARRY.node) { PICK.node = carryNodeFine(PICK.src || PICK.hit); n = PICK.node; PICK.terr = isTerrainObj(PICK.src || PICK.hit, n); } }   // 1.15.129 : bascule Element, sans changer l'objet porte
     else if (act === 'flip') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI) : PICK.node.rotateX(Math.PI)); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.145 : Retourner importe 180 X, pour City-Egg a l'envers */ /* 1.15.160 flip monde pour importe */
     else if (act === 'pivot') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(0,1,0), Math.PI / 2) : PICK.node.rotateY(Math.PI / 2)); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.145 : Pivoter importe 90 Y */ /* 1.15.160 pivot monde pour importe */
@@ -5583,11 +5656,12 @@ function createViewer(container, cfg0, loader) {
   let _importSeq = 0;
   function isImportedNode(o) { for (let q = o; q; q = q.parent) if (q.userData && (q.userData.imported || q.userData.importedRoot)) return true; return false; } // 1.15.141 : bypass sans-refs pour importes // 1.15.160 : importedRoot meme detache par fusion
   // 1.15.140 : fix import invisible - recentre sur le centre de la bbox, bas au sol, distance selon taille, worldToLocal parent, logs F12
-  async function importGLBFromFile(file) {
+  async function importGLBFromFile(file, opts) {
     try {
-      if (!walking || zoneEditor || !model) return { error: 'nowalk' };
+      const remoteRef = opts && typeof opts.remoteRef === 'string' ? opts.remoteRef : '';   // 1.15.246 : GLB importe par un createur, recu du serveur
+      if ((!walking && !remoteRef) || zoneEditor || !model) return { error: 'nowalk' };   // 1.15.246 : un GLB distant s'importe aussi pour un visiteur qui regarde seulement
       const _isCr = (() => { try { if (cfg && cfg.Creator) return true; if (typeof window !== 'undefined' && window.__CREATOR__) return true; const _k = 'glb2html_visits_' + String((cfg && cfg.room) || ''); return !!localStorage.getItem(_k); } catch (e) { return false; } })();
-      if (!_isCr) return { error: 'nocreator' };
+      if (!_isCr && !remoteRef) return { error: 'nocreator' };
       if (!file) return { error: 'nofile' };
       if (file.size && file.size > 50 * 1024 * 1024) return { error: 'toolarge' };
       const ab = await file.arrayBuffer();
@@ -5598,7 +5672,7 @@ function createViewer(container, cfg0, loader) {
       if (!grp) return { error: 'empty' };
       _importSeq++;
       const baseName = String(file.name || 'import').replace(/\.(glb|gltf)$/i, '').replace(/[^A-Za-z0-9_\- ]/g, '_');
-      grp.name = 'import_' + baseName + '_' + _importSeq;
+      grp.name = 'import_' + baseName + '_' + _importSeq + (remoteRef ? '_r' : (P.ws && P.ws.readyState === 1 && P.id) ? '_' + Math.random().toString(36).slice(2, 8) : '');   // 1.15.246 : connecte au salon, le suffixe aleatoire rend la ref unique entre createurs (hors ligne le nom reste import_NOM_N)
       grp.userData.imported = true;
       grp.traverse(function(o) { Object.defineProperty(o.userData, 'importedRoot', { value: grp, writable: true, configurable: true, enumerable: false }); }); /* 1.15.187 : non enumerable, sinon clone(true) (JSON.stringify de userData) echoue sur la boucle grp.userData.importedRoot === grp */ // 1.15.160 : chaque sous-element connait son groupe, meme detache par fusion
       grp.userData.importName = baseName;
@@ -5653,14 +5727,17 @@ function createViewer(container, cfg0, loader) {
       }
       try {
         let ref = null; try { ref = objRef(grp); } catch (e) { ref = null; }
+        if (remoteRef) ref = remoteRef;
         if (!ref) ref = 'imported:' + grp.name;
-        IMPORTED.add(ref); markEdited();
-        grp.userData.importRef = ref;
+        IMPORTED.add(ref); if (!remoteRef) markEdited();
+        grp.userData.importRef = ref; IMP_NODES.set(ref, grp);
         if (TL && TL.movedRefs && tileFile && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
           grp.userData.movedTiles = new Set([tileFile]);
           TL.movedRefs.set(ref, grp);
         }
       } catch (e) {}
+      if (remoteRef) { grp.userData.remote = true; dirty = true; return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, remote: true }; }   // 1.15.246 : copie d'un import distant : pas de prise, la place vient du serveur
+      try { impSend(grp.userData.importRef, baseName, ab); } catch (e) { console.log('[importGLB] envoi', e); }
       try { if (CARRY.node) carryDrop(false); carryTake(grp, false); } catch (e) { console.log('[importGLB] take', e); }   // 1.15.181 : l'objet importe s'ouvre en deplacement libre (pave)
       return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist };
     } catch (err) { console.log('[importGLB] fail', err); return { error: 'fail', detail: String(err && err.message ? err.message : err) }; }
@@ -6138,7 +6215,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, get editAllowed() { return editOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },

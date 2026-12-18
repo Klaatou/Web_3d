@@ -135,6 +135,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `night`        | oui / non | `false`    | 1.15.87 : la région s'ouvre de nuit (éclairage de base à 15 %, ciel bleu nuit) ; le visiteur peut décocher la case Nuit de Réglages (`MANUEL.md` § 5.27) | `--night`, `--no-night`             |
 | `Creator`      | oui / non | `false`    | 1.15.131 : `true` débloque les outils du créateur (Importer GLB, Exporter tuile, Exporter région) sans clé du salon retenue ; un point rouge clignote en haut à gauche : **à retirer en production** (`MANUEL.md` § 7.72) | à la main                           |
 | `noExport`     | oui / non | `false`    | 1.15.119 : `true` retire le bouton **Exporter** (objet seul) de la bulle du clic pour les visiteurs ; le créateur le garde (`MANUEL.md` § 7.73) ; écrit par `--no-export` de `glb2html.py` (1.15.200 ; `--allow-export` retire la clé) et par défaut par `oars2site.py` pour une région neuve | `--no-export`, à la main, `tools/config_regions.py` |
+| `noEdit`       | oui / non | `false`    | 1.15.246 : `true` interdit aux visiteurs de prendre, conduire, déplacer, effacer, restaurer et importer des objets ; le créateur garde tout, le serveur de présence refuse aussi ces messages (`MANUEL.md` § 7.74) ; écrit par `--no-edit-objects` | `--no-edit-objects` / `--allow-edit-objects` |
 
 **Carte des mondes**
 

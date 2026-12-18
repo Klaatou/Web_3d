@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.246 - Objets partagés entre visiteurs, `--no-edit-objects`
+- Ce qu'un visiteur fait avec un objet est vu des autres et **gardé par le serveur de présence**, par salon : déplacement, rotation, tangage, roulis, **taille** (nouveau : elle n'était pas envoyée), remise à l'origine, **Effacer / Restaurer** et **Importer GLB** (le GLB passe par le serveur, en morceaux). Un arrivant retrouve les objets à leur place ; l'état est écrit dans `--objects-dir` (défaut `presence_objets`) et relu au démarrage. Nouvelle option `--import-max-mb` (8 par défaut).
+- Nouvelle option `--no-edit-objects` / `--allow-edit-objects` de `glb2html.py` (clé `noEdit`, comme `--no-export`) : les visiteurs ne prennent, conduisent, déplacent, effacent ni importent plus ; le créateur garde tout ; le serveur refuse aussi ces messages.
+- Déclaration du salon : la page dit dans son `hello` si elle est celle d'un créateur et si le salon est fermé ; `cr: true` n'est plus accepté que dans un salon où une page s'est déclarée créateur.
+- Le serveur accepte des messages de 64 Ko (4 Ko avant). **Redémarrer le serveur de présence une fois.**
+- Test : `tests/objets_partages.py`.
+
 ### 18/12/2026 : 1.15.245 - Lumières de l'OAR : nombre réglable (`oarMaxLights`)
 - Constat : la page n'allumait que 4 lumières d'OpenSim à la fois (limite fixe) : sur cinq bougies, une restait sans halo, toujours la plus éloignée.
 - Nouvelle clé `oarMaxLights` de `NOM.config.json`, écrite à la main (comme `Creator`) : de 1 à 8, 4 par défaut (valeur absente, 0 ou illisible : 4). `glb2html.py --update` la garde.

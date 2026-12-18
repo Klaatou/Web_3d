@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026: 1.15.246 - Objects shared between visitors, `--no-edit-objects`
+- What a visitor does with an object is seen by the others and **kept by the presence server**, per room: move, rotation, tilt, roll, **size** (new: it was not sent), reset to origin, **Delete / Restore** and **Import GLB** (the GLB goes through the server, in pieces). A newcomer finds the objects in place; the state is written in `--objects-dir` (default `presence_objets`) and read again at start. New `--import-max-mb` option (8 by default).
+- New `--no-edit-objects` / `--allow-edit-objects` option of `glb2html.py` (`noEdit` key, like `--no-export`): visitors can no longer take, drive, move, delete or import; the creator keeps everything; the server also refuses these messages.
+- Room declaration: the page says in its `hello` whether it is a creator's and whether the room is closed; `cr: true` is now accepted only in a room where a page declared itself creator.
+- The server accepts 64 KB messages (4 KB before). **Restart the presence server once.**
+- Test: `tests/objets_partages.py`.
+
 ### 18/12/2026: 1.15.245 - OAR lights: adjustable number (`oarMaxLights`)
 - Finding: the page only lit 4 OpenSim lights at a time (fixed limit): with five candles, one stayed without its halo, always the farthest.
 - New `oarMaxLights` key in `NOM.config.json`, written by hand (like `Creator`): 1 to 8, 4 by default (missing, 0 or unreadable: 4). `glb2html.py --update` keeps it.

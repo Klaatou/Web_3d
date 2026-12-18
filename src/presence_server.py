@@ -399,13 +399,14 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "creator", "imp_t")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
         self.spectator, self.uidh, self.room = spectator, uidh, room
         self.p, self.yaw, self.last, self.zone_t, self.color_t, self.hist_t, self.name_t = None, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         self.av, self.av_t = 0, 0.0      # 1.14.34 : type d'avatar (0 = quille)
+        self.creator, self.imp_t = False, 0.0      # 1.15.246 : la page a declare Creator (hello) ; heure de la derniere demande de GLB importe
         self.obj_t = 0.0      # 1.15.30 : heure du dernier message obj (cadence propre, separee de pos)
         self.chat_times = []
         self.dm_times = []      # 1.12.29 : heures des derniers messages prives (cadence propre)
@@ -1075,8 +1076,8 @@ def visits_summary(room):
 def vkey_check(ip, room, key, cr=False):
     """1.13.14 : "" si la clé du salon est juste ; "rate" (5 essais refusés par minute et par IP, la clé n'est alors pas regardée) ou "key" sinon ;
     le journal est écrit par l'appelant. Commun au journal des visites et au mode orateur : une seule limite d'essais"""
-    if cr is True and not getattr(OPTS, "no_trust_creator", False):
-        return ""      # 1.15.242 : la page declare Creator (config.json de la region) : comme si elle avait la cle du salon ; --no-trust-creator : la cle reste exigee
+    if cr is True and not getattr(OPTS, "no_trust_creator", False) and (objs_load(room) or room in ROOM_CR):
+        return ""      # 1.15.246 : seulement pour un salon dont une page a declare Creator (hello) ; # 1.15.242 : la page declare Creator (config.json de la region) : comme si elle avait la cle du salon ; --no-trust-creator : la cle reste exigee
     now = time.time()
     ipk = ip_group(ip)
     tries = [x for x in VTRY.get(ipk, []) if now - x < 60]
@@ -1574,6 +1575,119 @@ def walkers(room, idle=False):
     return [p for p in ROOMS.get(room, {}).values() if not p.spectator and (idle or not p.idle)]
 
 
+# ----------------------------------------------------------------- 1.15.246 : objets partages d'un salon (place, taille, effaces, GLB importes)
+OBJ_STATE: dict = {}     # salon -> {ref: [x, y, z, qx, qy, qz, qw, k] (k : taille relative a l'origine)} : derniere place de chaque objet deplace
+OBJ_DEL: dict = {}       # salon -> {ref} : objets effaces
+OBJ_IMP: dict = {}       # salon -> {ref: {"name", "size", "id"}} : GLB importes (le fichier est dans --objects-dir)
+OBJ_UP: dict = {}        # (salon, ref) -> envoi en cours {"n", "got", "size", "pid", "name"}
+OBJ_LOADED: set = set()
+OBJ_DIRTY: set = set()
+ROOM_CR: set = set()     # salons dont une page a declare « Creator » (hello) : seuls ceux-la peuvent employer cr: true
+ROOM_NOEDIT: dict = {}   # salon -> True : les visiteurs ne modifient pas les objets (option --no-edit-objects de la page)
+OBJ_MAX_REFS = 3000      # objets deplaces gardes par salon
+OBJ_MAX_IMP = 20         # GLB importes gardes par salon
+OBJ_CHUNK = 40000        # octets de GLB par message (en base64 : environ 54 Ko, sous max_size)
+OBJ_MAX_SALON = 64 * 1024 * 1024      # octets d'import gardes par salon
+
+
+def objs_safe(room):
+    return re.sub(r"[^A-Za-z0-9_-]", "_", room)[:40] + "_" + hashlib.sha1(room.encode("utf-8")).hexdigest()[:8]
+
+
+def objs_path(room, ident=None):
+    return os.path.join(OPTS.objects_dir, objs_safe(room) + (".json" if ident is None else "." + ident + ".glb"))
+
+
+def objs_load(room):
+    """lit le fichier du salon, une seule fois ; un fichier absent ou abime donne un salon vide"""
+    if room in OBJ_LOADED:
+        return
+    OBJ_LOADED.add(room)
+    st, dl, im = {}, set(), {}
+    if OPTS.objects_dir:
+        try:
+            with open(objs_path(room), encoding="utf-8") as f:
+                j = json.load(f)
+            for ref, v in (j.get("objs") or {}).items():
+                if isinstance(ref, str) and len(ref) <= 300 and isinstance(v, list) and len(v) == 8 and all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in v):
+                    st[ref] = [float(x) for x in v]
+            if j.get("cr") is True:
+                ROOM_CR.add(room)
+            if j.get("noedit") is True:
+                ROOM_NOEDIT[room] = True
+            dl = {r for r in (j.get("del") or []) if isinstance(r, str) and len(r) <= 300}
+            for ref, e in (j.get("imp") or {}).items():
+                if isinstance(ref, str) and isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{12}", str(e.get("id", ""))) and os.path.isfile(objs_path(room, e["id"])):
+                    im[ref] = {"name": str(e.get("name", ""))[:60], "size": int(e.get("size", 0)), "id": e["id"]}
+        except (OSError, ValueError, AttributeError, TypeError):
+            pass
+    OBJ_STATE[room], OBJ_DEL[room], OBJ_IMP[room] = st, dl, im
+
+
+def objs_touch(room):
+    """note la modification ; l'ecriture disque suit 2 s plus tard (regroupe les deplacements en rafale)"""
+    if not OPTS.objects_dir:
+        return
+    if not OBJ_DIRTY:
+        try:
+            asyncio.get_running_loop().call_later(2.0, objs_flush)
+        except RuntimeError:
+            pass
+    OBJ_DIRTY.add(room)
+
+
+def objs_flush():
+    if not OPTS.objects_dir:
+        OBJ_DIRTY.clear()
+        return
+    for room in list(OBJ_DIRTY):
+        OBJ_DIRTY.discard(room)
+        try:
+            os.makedirs(OPTS.objects_dir, exist_ok=True)
+            path = objs_path(room)
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "objs": OBJ_STATE.get(room, {}), "del": sorted(OBJ_DEL.get(room, ())), "imp": OBJ_IMP.get(room, {})}, f, separators=(",", ":"))
+            os.replace(tmp, path)
+        except OSError as e:
+            LOG.warning(_tr("py.presence.objs.write", room, e))
+
+
+def objs_welcome(room):
+    """ce que la page d'un arrivant recoit : places, objets effaces, GLB importes"""
+    objs_load(room)
+    return {"objs": {r: [round(x, 3) for x in v] for r, v in OBJ_STATE[room].items()}, "objdel": sorted(OBJ_DEL[room]),
+            "objimp": [{"ref": r, "name": e["name"], "size": e["size"]} for r, e in OBJ_IMP[room].items()]}
+
+
+def may_edit(peer, room):
+    """vrai si ce visiteur peut modifier les objets du salon : tous, sauf salon en mode « objets non modifiables » (le createur garde la main)"""
+    return not ROOM_NOEDIT.get(room) or peer.creator
+
+
+def objs_clean_ref(m):
+    ref = m.get("ref")
+    return ref if isinstance(ref, str) and ref and len(ref) <= 300 else None
+
+
+def objs_store(room, ref, p, q, sc):
+    objs_load(room)
+    st = OBJ_STATE[room]
+    if ref not in st and len(st) >= OBJ_MAX_REFS:
+        return
+    st[ref] = list(p) + list(q) + [sc if sc else 1.0]
+    objs_touch(room)
+
+
+def objs_import_drop(room, ref):
+    e = OBJ_IMP.get(room, {}).pop(ref, None)
+    if e:
+        try:
+            os.remove(objs_path(room, e["id"]))
+        except OSError:
+            pass
+
+
 RTC_MAX = 3000           # 1.13.14 : taille maximale (JSON) de la donnée d'un message rtc ; le serveur n'accepte que 4096 octets par message (max_size)
 RTC_BURST = 200          # 1.13.14 : messages rtc par fenêtre de 10 s et par visiteur (une connexion de voix en envoie une dizaine)
 
@@ -2059,10 +2173,20 @@ async def handler(ws):
         existing = [p.public() for p in walkers(room)]
         peers = ROOMS.setdefault(room, {})      # v51 : créé ici seulement (un refus plus haut ne laisse plus de salon vide)
         peers[pid] = peer
+        objs_load(room)
+        peer.creator = msg.get("creator") is True      # 1.15.246 : la page declare Creator (config.json) : le salon est note, cr: true y est accepte
+        if peer.creator and room not in ROOM_CR:
+            ROOM_CR.add(room)
+            objs_touch(room)
+        if peer.creator or room not in ROOM_CR:      # l'etat « objets non modifiables » vient du createur ; tant qu'aucun ne s'est declare, de la derniere page arrivee
+            ne = msg.get("noEdit") is True
+            if bool(ROOM_NOEDIT.get(room)) != ne:
+                ROOM_NOEDIT[room] = ne
+                objs_touch(room)
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm,
                                   "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), "mute": bool(MUTED.get(room)),
-                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room)},
+                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room), **objs_welcome(room)},
                                  separators=(",", ":")))
         log(_tr("py.presence.ev.connect"), room, peer.who(), "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
         if not spectator:
@@ -2131,6 +2255,14 @@ async def handler(ws):
                 await light_request(peer, room, m)
             elif t == "radiocut":  # 1.15.36 : radios par le DJ, sans stream (permis aux spectateurs : ils ecoutent aussi)
                 await radiocut_request(peer, room, m)
+            elif t == "impget":
+                # 1.15.246 (permis aux spectateurs : ils voient aussi) : un visiteur demande le GLB importe de l'objet ref : il le recoit en morceaux (impdata)
+                ref = objs_clean_ref(m)
+                now = time.monotonic()
+                if ref is None or now - peer.imp_t < 0.3:
+                    continue
+                peer.imp_t = now
+                await import_send(peer, room, ref)
             elif t == "mod":      # 1.13.24 : moderation depuis la page (cle du salon) ; permise aux spectateurs (un createur regarde souvent en vue globale)
                 await mod_request(peer, room, m)
             elif peer.spectator and not (t == "speaker" and isinstance(m.get("key"), str) and isinstance(m.get("mute"), bool)):      # 1.15.45 : la regie (spectateur) coupe / rend les micros avec la cle du salon ; rien d'autre
@@ -2162,21 +2294,26 @@ async def handler(ws):
                 held = OBJ_HOLD.get(room, {}).get(ref)
                 if held is not None and held != pid:
                     continue
+                if not may_edit(peer, room):
+                    continue
                 p = finite_list(m.get("p"), 3)
                 q = finite_list(m.get("q"), 4)
                 if p is None or q is None:
                     continue
+                k = m.get("s")      # 1.15.246 : taille relative a l'origine (facultative)
+                k = round(float(k), 3) if isinstance(k, (int, float)) and not isinstance(k, bool) and math.isfinite(k) and 0.01 <= k <= 100 else None
                 peer.obj_t = now
+                objs_store(room, ref, p, q, k)
                 if peer.idle:
                     peer.idle = False
                     peer.walk_mark(True)
                     await broadcast(room, dict(peer.public(), t="join"), exclude=peer)
                     continue
-                await broadcast(room, {"t": "obj", "id": pid, "ref": ref, "p": p, "q": q}, exclude=peer)
+                await broadcast(room, {"t": "obj", "id": pid, "ref": ref, "p": p, "q": q, **({"s": k} if k else {})}, exclude=peer)
             elif t == "objtake":
                 # 1.15.32 : verrou : {t:'objtake', ref} : si libre, on note le porteur et on diffuse, sinon erreur taken
                 ref = m.get("ref")
-                if not isinstance(ref, str) or not ref or len(ref) > 300:
+                if not isinstance(ref, str) or not ref or len(ref) > 300 or not may_edit(peer, room):
                     continue
                 held = OBJ_HOLD.setdefault(room, {})
                 cur = held.get(ref)
@@ -2197,6 +2334,24 @@ async def handler(ws):
                     continue
                 held.pop(ref, None)
                 await broadcast(room, {"t": "objdrop", "id": pid, "ref": ref}, exclude=peer)
+            elif t == "objdel":
+                # 1.15.246 : effacer / restaurer un objet : {t:'objdel', ref, del:bool} : note pour les arrivants, diffuse aux autres
+                ref = objs_clean_ref(m)
+                if ref is None or not isinstance(m.get("del"), bool) or not may_edit(peer, room):
+                    continue
+                objs_load(room)
+                dl = OBJ_DEL[room]
+                if m["del"]:
+                    if ref not in dl and len(dl) >= OBJ_MAX_REFS:
+                        continue
+                    dl.add(ref)
+                else:
+                    dl.discard(ref)
+                objs_touch(room)
+                await broadcast(room, {"t": "objdel", "id": pid, "ref": ref, "del": m["del"]}, exclude=peer)
+            elif t == "impup":
+                # 1.15.246 : GLB importe par un createur, envoye en morceaux : {t:'impup', ref, name, size, i, n, d (base64)}
+                await import_chunk(peer, room, m)
             elif t == "chat":
                 text = clean_text(m.get("text"), OPTS.max_chat)
                 if not text:
@@ -2395,6 +2550,8 @@ async def handler(ws):
             for ref in [r for r, h in list(held.items()) if h == peer.id]:
                 held.pop(ref, None)
                 await broadcast(room, {"t": "objdrop", "id": peer.id, "ref": ref})
+            for k in [k for k, u in OBJ_UP.items() if u["pid"] == peer.id]:      # 1.15.246 : envoi d'import interrompu : abandonne
+                OBJ_UP.pop(k, None)
             await speaker_clear(room, peer.id)      # 1.13.14 : l'orateur part : plus d'orateur
             await dj_clear(room, peer.id)      # 1.15.39 : le DJ part : plus de DJ
             if not peer.spectator and not peer.idle:      # 1.10.37 : un muet a deja ete annonce parti
@@ -2413,6 +2570,76 @@ async def handler(ws):
             PER_IP[ipk] -= 1
             if PER_IP[ipk] <= 0:
                 del PER_IP[ipk]
+
+
+async def import_chunk(peer, room, m):
+    """un morceau de GLB importe ; le fichier est ecrit quand tous les morceaux sont la, puis les autres visiteurs sont prevenus"""
+    ref = objs_clean_ref(m)
+    if ref is None or not peer.creator or not may_edit(peer, room) or not OPTS.objects_dir:
+        return
+    mx = int(OPTS.import_max_mb * 1048576)
+    i, n, size, d, name = m.get("i"), m.get("n"), m.get("size"), m.get("d"), clean_text(m.get("name"), 60)
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in (i, n, size)) or not isinstance(d, str) or len(d) > 60000:
+        return
+    if not (0 < size <= mx) or not (0 <= i < n <= size // OBJ_CHUNK + 2):
+        return
+    objs_load(room)
+    key = (room, ref)
+    if i == 0:
+        im = OBJ_IMP[room]
+        if (ref not in im and len(im) >= OBJ_MAX_IMP) or sum(e["size"] for r, e in im.items() if r != ref) + size > OBJ_MAX_SALON:
+            await send_safe(peer.ws, json.dumps({"t": "imperr", "ref": ref, "why": "full"}))
+            return
+        OBJ_UP[key] = {"n": n, "got": {}, "size": size, "pid": peer.id, "name": name, "have": 0}
+    u = OBJ_UP.get(key)
+    if u is None or u["pid"] != peer.id or u["n"] != n or u["size"] != size:
+        return
+    try:
+        raw = base64.b64decode(d, validate=True)
+    except (ValueError, TypeError):
+        OBJ_UP.pop(key, None)
+        return
+    if i in u["got"]:
+        return
+    u["got"][i] = raw
+    u["have"] += len(raw)
+    if u["have"] > size:
+        OBJ_UP.pop(key, None)
+        return
+    if len(u["got"]) < n:
+        return
+    OBJ_UP.pop(key, None)
+    data = b"".join(u["got"][k] for k in range(n))
+    if len(data) != size or data[:4] != b"glTF":
+        await send_safe(peer.ws, json.dumps({"t": "imperr", "ref": ref, "why": "bad"}))
+        return
+    ident = hashlib.sha1((room + "\0" + ref).encode("utf-8")).hexdigest()[:12]
+    try:
+        os.makedirs(OPTS.objects_dir, exist_ok=True)
+        with open(objs_path(room, ident), "wb") as f:
+            f.write(data)
+    except OSError as e:
+        LOG.warning(_tr("py.presence.objs.write", room, e))
+        return
+    OBJ_IMP[room][ref] = {"name": u["name"], "size": size, "id": ident}
+    objs_touch(room)
+    await broadcast(room, {"t": "objimp", "id": peer.id, "ref": ref, "name": u["name"], "size": size}, exclude=peer)
+
+
+async def import_send(peer, room, ref):
+    objs_load(room)
+    e = OBJ_IMP[room].get(ref)
+    if not e:
+        return
+    try:
+        with open(objs_path(room, e["id"]), "rb") as f:
+            data = f.read()
+    except OSError:
+        return
+    n = max(1, -(-len(data) // OBJ_CHUNK))
+    for i in range(n):
+        d = base64.b64encode(data[i * OBJ_CHUNK:(i + 1) * OBJ_CHUNK]).decode("ascii")
+        await peer.ws.send(json.dumps({"t": "impdata", "ref": ref, "name": e["name"], "size": len(data), "i": i, "n": n, "d": d}, separators=(",", ":")))
 
 
 async def flush_loop():
@@ -2443,6 +2670,8 @@ async def main():
     ap.add_argument("--chat-gap", type=float, default=0.7, help=_tr("py.presence.delai_mini_entre_deux_messages_d"))
     ap.add_argument("--chat-burst", type=int, default=5, help=_tr("py.presence.messages_max_par_fenetre_de_10"))
     ap.add_argument("--history", type=int, default=200, help=_tr("py.presence.derniers_messages_rejoues_aux_nouveaux_arriv"))
+    ap.add_argument("--objects-dir", default="presence_objets", metavar="DIR", help=_tr("py.presence.help.objects_dir"))      # 1.15.246
+    ap.add_argument("--import-max-mb", type=float, default=8.0, metavar="MB", help=_tr("py.presence.help.import_max_mb"))
     ap.add_argument("--no-dm", action="store_true", help=_tr("py.presence.help.no_dm"))
     ap.add_argument("--no-voice", action="store_true", help=_tr("py.presence.help.no_voice"))
     ap.add_argument("--no-mod", action="store_true", help=_tr("py.presence.help.no_mod"))      # 1.13.24
@@ -2493,6 +2722,8 @@ async def main():
     OPTS.visits_keys = here(OPTS.visits_keys) if OPTS.visits_keys else ""
     OPTS.visits_keys_note = here(OPTS.visits_keys_note) if OPTS.visits_keys_note else ""
     OPTS.creators = here(OPTS.creators) if OPTS.creators else ""
+    OPTS.objects_dir = here(OPTS.objects_dir) if OPTS.objects_dir else ""
+    OPTS.import_max_mb = min(50.0, max(0.1, OPTS.import_max_mb)) if math.isfinite(OPTS.import_max_mb) else 8.0
     OPTS.radios = here(OPTS.radios) if OPTS.radios else ""
     OPTS.radios_every = max(5, OPTS.radios_every)
     OPTS.live = here(OPTS.live) if OPTS.live else ""
@@ -2525,7 +2756,7 @@ async def main():
     except (NotImplementedError, AttributeError, RuntimeError):
         pass
     try:
-        async with websockets.serve(handler, OPTS.host, OPTS.port, max_size=4096, origins=origins, ssl=ctx):
+        async with websockets.serve(handler, OPTS.host, OPTS.port, max_size=65536, origins=origins, ssl=ctx):
             scheme = "wss" if ctx else "ws"
             LOG.info(_tr("py.presence.serveur_presence_server_0_ecoute_sur", version_tag(), OPTS.host, OPTS.port))
             if OPTS.host in ("0.0.0.0", "::", ""):
@@ -2552,6 +2783,7 @@ async def main():
     finally:
         flusher.cancel()
         console.cancel()
+        objs_flush()
         if idler:
             idler.cancel()
         REG.save()
