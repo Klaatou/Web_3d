@@ -657,6 +657,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 18/12/2026 |            | 1.15.255 | Batch 1.15.255 : "Keep" box and "Modified (n)" button, shared ghosts |
 | 18/12/2026 |            | 1.15.256 | Batch 1.15.256 : "Export modified tiles" (one zip), counts in the tile export message |
 | 18/12/2026 |            | 1.15.257 | Batch 1.15.257 : documents: manual § 7.35, § 7.72 to § 7.74, § 10.31 and appendix, procedures § 10 and § 14, histories |
+| 18/12/2026 |            | 1.15.258 | Batch 1.15.258 : "Delete" button (without "(visit)"), help of `--objects-dir` up to date |
 
 ## Useful commands
 

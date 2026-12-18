@@ -657,6 +657,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 18/12/2026 |            | 1.15.255 | Lot 1.15.255 : case « Garder » et bouton « Modifiés (n) », fantômes partagés |
 | 18/12/2026 |            | 1.15.256 | Lot 1.15.256 : « Exporter les tuiles modifiées » (un zip), décompte dans le message d'export de tuile |
 | 18/12/2026 |            | 1.15.257 | Lot 1.15.257 : documents : manuel § 7.35, § 7.72 à § 7.74, § 10.31 et annexe, procédures § 10 et § 14, historiques |
+| 18/12/2026 |            | 1.15.258 | Lot 1.15.258 : bouton « Effacer » (sans « (visite) »), aide de `--objects-dir` à jour |
 
 ## Commandes utiles
 

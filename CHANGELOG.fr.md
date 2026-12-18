@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.258 - bouton « Effacer », aide de `--objects-dir` à jour
+- Bulle du clic : « Effacer (visite) » devient **« Effacer »** (`page.pick.delete`, cinq langues) : depuis la 1.15.246 un effacement n'est plus limité à la visite (gardé pour le créateur, partagé avec les autres visiteurs).
+- Aide de `--objects-dir` (`py.presence.help.objects_dir`, cinq langues) : le serveur n'écrit que les objets gardés par le créateur ; les modifications des visiteurs restent en mémoire et sont oubliées quand le salon se vide (1.15.255). `REFERENCE_OPTIONS.md` refait par le build.
+- Manuel § 7.70 et § 7.72, procédures § 10 et § 14 (FR et EN) : nouveau libellé ; historiques : ligne 1.15.258. Aucune logique touchée.
+
 ### 18/12/2026 : 1.15.257 - documents à jour pour les objets partagés (1.15.249 à 1.15.256)
 - Manuel (FR et EN) : § 7.35, entrées « Effacés (n) » et « Modifiés (n) » du menu tactile ; § 7.72, liste des effacés gardée au rechargement et complétée à l'arrivée, ligne « Objets effacés » du diagnostic, fantôme partagé, import rangé par position à l'export ; § 7.73, décompte du message d'export et bouton « Exporter les tuiles modifiées (n) » ; § 7.74 réécrit : fantômes partagés, collisions chez les autres, arrivants, case « Garder » et bouton « Modifiés (n) », fichiers du serveur (`SALON_hash.json`, `SALON_hash.identifiant.NOM.glb`), remise à zéro d'un salon, redémarrage du serveur ; § 10.31, messages `objdel`, `objghost`, `objkeep`, `impup`, `impget`, `impdata` ; annexe § 13 jusqu'à 1.15.256.
 - Procédures (FR et EN) : § 10, deux lignes (« pour cette visite seulement » était faux depuis la 1.15.246) ; § 14, introduction, export de toutes les tuiles modifiées, nouvelle étape 8 (remettre le salon à zéro).

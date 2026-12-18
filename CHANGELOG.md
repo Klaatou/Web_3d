@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026 : 1.15.258 - "Delete" button, help of `--objects-dir` up to date
+- Click bubble: "Delete (visit)" becomes **"Delete"** (`page.pick.delete`, five languages): since 1.15.246 a deletion is no longer limited to the visit (kept for the creator, shared with the other visitors).
+- Help of `--objects-dir` (`py.presence.help.objects_dir`, five languages): the server only writes the objects kept by the creator; visitors' changes stay in memory and are forgotten when the room empties (1.15.255). `REFERENCE_OPTIONS.md` rebuilt by the build.
+- Manual § 7.70 and § 7.72, procedures § 10 and § 14 (FR and EN): new label; histories: line 1.15.258. No logic touched.
+
 ### 18/12/2026 : 1.15.257 - documents up to date for shared objects (1.15.249 to 1.15.256)
 - Manual (FR and EN): § 7.35, "Deleted (n)" and "Modified (n)" entries of the touch menu; § 7.72, deleted list kept on reload and completed on arrival, "Deleted objects" line of the diagnostic, shared ghost, import placed by position at export; § 7.73, counts in the export message and "Export modified tiles (n)" button; § 7.74 rewritten: shared ghosts, collisions for the others, newcomers, "Keep" box and "Modified (n)" button, server files (`SALON_hash.json`, `SALON_hash.identifiant.NOM.glb`), resetting a room, server restart; § 10.31, messages `objdel`, `objghost`, `objkeep`, `impup`, `impget`, `impdata`; appendix § 13 up to 1.15.256.
 - Procedures (FR and EN): § 10, two lines ("for this visit only" was wrong since 1.15.246); § 14, introduction, export of all modified tiles, new step 8 (reset the room).
