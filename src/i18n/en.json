@@ -501,6 +501,7 @@
   "page.opt.oarfx.tex": "Animated textures (flames, water…)",
   "page.opt.oarfx.spin": "Spinning objects",
   "page.opt.oarfx.flicker": "Flickering flames",
+  "page.opt.oarfx.part": "Particles (smoke, fire, sparks…)",
   "page.q.title": "Quality",
   "page.q.retina": "High resolution",
   "page.q.retina.tip": "Sharper image, but at least four times heavier to draw. Useful on a large screen; untick it if the page is slow.",

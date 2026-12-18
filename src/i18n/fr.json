@@ -501,6 +501,7 @@
   "page.opt.oarfx.tex": "Textures animées (flammes, eau…)",
   "page.opt.oarfx.spin": "Objets qui tournent",
   "page.opt.oarfx.flicker": "Flammes qui vacillent",
+  "page.opt.oarfx.part": "Particules (fumée, feu, étincelles…)",
   "page.q.title": "Qualité",
   "page.q.retina": "Haute résolution",
   "page.q.retina.tip": "Image plus nette, mais au moins quatre fois plus lourde à calculer. Utile sur un grand écran ; à décocher si la page est lente.",

@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 17/12/2026: 1.15.243 - OAR particles displayed in the page
+- The page reads `NOM.particles.json` (written by `oar2glb.py`, copied by `oars2site.py`) and draws the particles: camera-facing quads, unlit, one batch per texture and blend mode (additive if "emissive" or `blend[1] = 0`), textures from `NOM.particles/`. Patterns drop, explode, angle, cone, acceleration, bounce, `followSrc`, `targetLinear`, `targetPos`, linear colour and size interpolation, source lifetime (`srcMaxAge`), bursts as in `llviewerpartsource.cpp`.
+- Caps: 2000 particles in all, 400 per source; a source only emits within 140 m (thinned beyond 60 m) and in the camera's view. No wind, ribbons, beams or glow; linear alpha (an estimate); default texture: a generated soft disc.
+- Settings > OpenSim animations: **"Particles (smoke, fire, sparks…)"** box, checked by default, unchecked by light rendering; unchecked, everything disappears and nothing is emitted.
+- Tests: `tests/particules_page.py` (patterns, interpolation, caps, out of view, box, invalid files, real rendering). It exposed two defects fixed before delivery: a shader compile error and an unbounded loop in the "explode" draw.
+
 ### 17/12/2026: 1.15.242 - `Creator` is worth the room key, with or without a presence server
 - Finding: with `"Creator": true`, the DJ, Visits and Moderation windows opened but the server refused ("room key refused"), because it checks the key hash (`vkey_check`) and did not know `Creator`; without a presence server the "Night" row did not exist and `lightCmd` refused.
 - `presence_server.py`: a message carrying `cr: true` is accepted without a key (sync, light, radiocut, speaker, dj, mod, visits: the 7 check points); new `--no-trust-creator` option to make the key mandatory again.

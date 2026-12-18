@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 17/12/2026 : 1.15.243 - Particules des OAR affichées dans la page
+- La page lit `NOM.particles.json` (écrit par `oar2glb.py`, copié par `oars2site.py`) et dessine les particules : plans face à la caméra, sans éclairage, un lot par texture et par fusion (additive si « émissive » ou `blend[1] = 0`), textures de `NOM.particles/`. Motifs drop, explode, angle, cone, accélération, rebond, `followSrc`, `targetLinear`, `targetPos`, interpolation linéaire de la couleur et de la taille, durée de vie de la source (`srcMaxAge`), salves comme `llviewerpartsource.cpp`.
+- Plafonds : 2000 particules en tout, 400 par source ; une source n'émet qu'à moins de 140 m (clairsemée au-delà de 60 m) et dans le champ de la caméra. Pas de vent, de rubans, de faisceaux ni de halo ; alpha linéaire (estimation) ; texture par défaut : disque doux généré.
+- Réglages > Animations OpenSim : case **« Particules (fumée, feu, étincelles…) »**, cochée par défaut, décochée par le rendu léger ; décochée, tout disparaît et plus rien n'est émis.
+- Tests : `tests/particules_page.py` (motifs, interpolation, plafonds, hors champ, case, fichiers invalides, rendu réel). Il a révélé deux défauts corrigés avant livraison : une erreur de compilation du shader et une boucle sans borne du tirage « explode ».
+
 ### 17/12/2026 : 1.15.242 - `Creator` vaut la clef du salon, avec ou sans serveur de présence
 - Constat : avec `"Creator": true`, les fenêtres DJ, Visites et Modération s'ouvraient mais le serveur refusait (« clef du salon refusée »), car il vérifie l'empreinte de la clef (`vkey_check`) et ne connaissait pas `Creator` ; sans serveur de présence, la ligne « Nuit » n'existait pas et `lightCmd` refusait.
 - `presence_server.py` : un message portant `cr: true` est accepté sans clef (sync, light, radiocut, speaker, dj, mod, visits : les 7 points de contrôle) ; nouvelle option `--no-trust-creator` pour remettre la clef obligatoire.
