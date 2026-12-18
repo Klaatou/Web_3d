@@ -236,6 +236,17 @@ async def main():
             rapport(bool(pe) and all(abs(pe[k] - pa[k]) < 0.1 for k in range(3)), "l'arrivant E recoit aussi le GLB importe, au meme endroit", (pa, pe))
             rapport(any(f.suffix == ".glb" for f in objdir.glob("*")), "le GLB importe est dans le dossier du serveur", [f.name for f in objdir.glob("*")])
             rapport(any(f.suffix == ".glb" and "oeuf" in f.name for f in objdir.glob("*")), "le fichier du GLB importe garde le nom d'origine", [f.name for f in objdir.glob("*")])
+            ml = await AC.ev("window.__viewer.modsList()")
+            rapport(any(e["ref"] == ref and e["keep"] and "imp" in e["kinds"] for e in ml) and await AC.ev("window.__viewer.isCreator") is True, "createur : Modifies liste l'import, case Garder cochee d'office", ml)
+            pan = await AC.ev("""(() => { const b = document.getElementById('modsBtn'); if (!b || b.hidden) return 'bouton cache'; b.click(); const r = [...document.querySelectorAll('#modPanel input[data-act=keepmod]')].map(c => [c.dataset.ref, c.checked]); const p = document.getElementById('modPanel'); if (p) p.remove(); return r; })()""")
+            rapport(isinstance(pan, list) and [ref, True] in pan, "createur : le bouton Modifies ouvre le panneau, case Garder cochee pour l'import", pan)
+            await brut(port, "libre", creator=True, msgs=[{"t": "objghost", "ref": "poteau", "ghost": True}], attente=1.2)
+            try:
+                await B.pg.wait_for_function("(() => { const o = window.__viewer.scene.getObjectByName('poteau'); return !!o && o.userData.ghost === true; })()", timeout=5000); ok = True
+            except Exception:
+                ok = False
+            rapport(ok, "fantome : B voit le poteau devenir fantome (message d'un autre)")
+            await brut(port, "libre", creator=True, msgs=[{"t": "objghost", "ref": "poteau", "ghost": False}], attente=0.8)
             # ---- 5. objets non modifiables
             V = await ouvrir(br, U("ferme")); K = await ouvrir(br, U("ferme"), creator=True); onglets += [V, K]
             await aller(V, 4, 0, 4)
@@ -287,12 +298,25 @@ async def main():
             r2 = await brut(port, "declare", creator=True, msgs=[q])
             w1 = [m for m in r1 if m.get("t") == "mod"]; w2 = [m for m in r2 if m.get("t") == "mod"]
             rapport([m for m in r1 if m.get("t") == "moderr"] and w2 and w2[0].get("ok") is not False, "cr: true : refuse dans un salon sans Creator declare, accepte dans un salon declare", (w1, w2))
+            # ---- 6b. Garder : seul ce que le createur modifie est garde ; la region vide, le reste est oublie
+            ms_v = [{"t": "obj", "ref": "v1", "p": [1, 2, 3], "q": [0, 0, 0, 1]}, {"t": "objdel", "ref": "v2", "del": True}, {"t": "objghost", "ref": "v3", "ghost": True}]
+            ms_c = [{"t": "obj", "ref": "c1", "p": [4, 5, 6], "q": [0, 0, 0, 1]}, {"t": "objdel", "ref": "c2", "del": True}, {"t": "objghost", "ref": "c3", "ghost": True}]
+            rv, rc = await asyncio.gather(brut(port, "gardes", msgs=ms_v, attente=1.8), brut(port, "gardes", creator=True, msgs=ms_c, attente=1.8))
+            rapport(any(m.get("t") == "objghost" and m.get("ref") == "c3" for m in rv) and any(m.get("t") == "objghost" and m.get("ref") == "v3" for m in rc), "fantome : chaque visiteur recoit le fantome de l'autre", ([m for m in rv if m.get("t") == "objghost"], [m for m in rc if m.get("t") == "objghost"]))
+            rapport(any(m.get("t") == "objkeep" and m.get("ref") == "c2" and m.get("keep") is True for m in rv) and not any(m.get("t") == "objkeep" and m.get("ref", "").startswith("v") for m in rv + rc), "Garder : les pages sont prevenues de ce que le createur garde d'office, rien pour le visiteur", [m for m in rv if m.get("t") == "objkeep"])
+            wg = [m for m in await brut(port, "gardes") if m.get("t") == "welcome"][0]
+            rapport(set(wg["objs"]) == {"c1"} and wg["objdel"] == ["c2"] and wg["objghost"] == ["c3"] and set(wg["objkeep"]) == {"c1", "c2", "c3"}, "Garder : region vide, seul ce que le createur a modifie est garde", wg)
+            await brut(port, "gardes", creator=True, msgs=[{"t": "objkeep", "ref": "c1", "keep": False}])
+            wg = [m for m in await brut(port, "gardes") if m.get("t") == "welcome"][0]
+            rapport(set(wg["objs"]) == set() and wg["objdel"] == ["c2"] and wg["objkeep"] == ["c2", "c3"], "Garder : case decochee, l'objet est oublie quand la region se vide", wg)
             # ---- 7. redemarrage du serveur
             await asyncio.sleep(2.5)      # l'ecriture disque suit de 2 s
             p1.terminate(); p1.wait(10)
             p2, port2 = lancer_presence("--objects-dir", str(objdir))
             w = [m for m in await brut(port2, "libre") if m.get("t") == "welcome"][0]
-            rapport("caisse" in w["objs"] and len(w["objs"]["caisse"]) == 8 and w["objs"]["caisse"][7] > 1.2, "serveur redemarre : l'arrivant recoit la place et la taille de la caisse", w["objs"].get("caisse"))
+            rapport("caisse" not in w["objs"], "serveur redemarre : la caisse deplacee par un visiteur n'est pas gardee (1.15.255)", w["objs"].get("caisse"))
+            wg2 = [m for m in await brut(port2, "gardes") if m.get("t") == "welcome"][0]
+            rapport(wg2["objdel"] == ["c2"] and wg2["objghost"] == ["c3"] and set(wg2["objs"]) == set() and wg2["objkeep"] == ["c2", "c3"], "serveur redemarre : seul ce que le createur a garde est relu du disque (Garder)", wg2)
             rapport(len(w["objimp"]) == 1 and w["objimp"][0]["ref"] == ref, "serveur redemarre : le GLB importe est toujours la", w["objimp"])
             wf = [m for m in await brut(port2, "ferme") if m.get("t") == "welcome"][0]
             rapport("poteau" not in wf["objdel"], "serveur redemarre : l'objet que le client brut voulait effacer ne l'est pas", wf["objdel"])

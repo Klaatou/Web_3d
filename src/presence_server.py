@@ -1579,6 +1579,8 @@ def walkers(room, idle=False):
 OBJ_STATE: dict = {}     # salon -> {ref: [x, y, z, qx, qy, qz, qw, k] (k : taille relative a l'origine)} : derniere place de chaque objet deplace
 OBJ_DEL: dict = {}       # salon -> {ref} : objets effaces
 OBJ_IMP: dict = {}       # salon -> {ref: {"name", "size", "id"}} : GLB importes (le fichier est dans --objects-dir)
+OBJ_GHOST: dict = {}     # salon -> {ref} : objets rendus fantomes (traversables), partages (1.15.255)
+OBJ_KEEP: dict = {}      # salon -> {ref} : objets dont le createur garde la modification (disque, et region vide) ; les autres sont oublies quand le salon se vide (1.15.255)
 OBJ_UP: dict = {}        # (salon, ref) -> envoi en cours {"n", "got", "size", "pid", "name"}
 OBJ_LOADED: set = set()
 OBJ_DIRTY: set = set()
@@ -1609,7 +1611,7 @@ def objs_load(room):
     if room in OBJ_LOADED:
         return
     OBJ_LOADED.add(room)
-    st, dl, im = {}, set(), {}
+    st, dl, im, gh = {}, set(), {}, set()
     if OPTS.objects_dir:
         try:
             with open(objs_path(room), encoding="utf-8") as f:
@@ -1624,12 +1626,14 @@ def objs_load(room):
             if j.get("nodrive") is True:
                 ROOM_NODRIVE[room] = True
             dl = {r for r in (j.get("del") or []) if isinstance(r, str) and len(r) <= 300}
+            gh = {r for r in (j.get("ghost") or []) if isinstance(r, str) and len(r) <= 300}
             for ref, e in (j.get("imp") or {}).items():
                 if isinstance(ref, str) and isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{12}", str(e.get("id", ""))) and os.path.isfile(imp_path(room, e)):
                     im[ref] = {"name": str(e.get("name", ""))[:60], "size": int(e.get("size", 0)), "id": e["id"]}
         except (OSError, ValueError, AttributeError, TypeError):
             pass
-    OBJ_STATE[room], OBJ_DEL[room], OBJ_IMP[room] = st, dl, im
+    OBJ_STATE[room], OBJ_DEL[room], OBJ_IMP[room], OBJ_GHOST[room] = st, dl, im, gh
+    OBJ_KEEP[room] = set(st) | set(dl) | set(gh) | set(im)      # 1.15.255 : ce qui vient du disque est garde
 
 
 def objs_touch(room):
@@ -1655,7 +1659,8 @@ def objs_flush():
             path = objs_path(room)
             tmp = path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "nodrive": bool(ROOM_NODRIVE.get(room)), "objs": OBJ_STATE.get(room, {}), "del": sorted(OBJ_DEL.get(room, ())), "imp": OBJ_IMP.get(room, {})}, f, separators=(",", ":"))
+                kp = OBJ_KEEP.get(room, set())      # 1.15.255 : seuls les objets gardes sont ecrits
+                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "nodrive": bool(ROOM_NODRIVE.get(room)), "objs": {r: v for r, v in OBJ_STATE.get(room, {}).items() if r in kp}, "del": sorted(r for r in OBJ_DEL.get(room, ()) if r in kp), "ghost": sorted(r for r in OBJ_GHOST.get(room, ()) if r in kp), "imp": {r: e for r, e in OBJ_IMP.get(room, {}).items() if r in kp}}, f, separators=(",", ":"))
             os.replace(tmp, path)
         except OSError as e:
             LOG.warning(_tr("py.presence.objs.write", room, e))
@@ -1665,7 +1670,35 @@ def objs_welcome(room):
     """ce que la page d'un arrivant recoit : places, objets effaces, GLB importes"""
     objs_load(room)
     return {"objs": {r: [round(x, 3) for x in v] for r, v in OBJ_STATE[room].items()}, "objdel": sorted(OBJ_DEL[room]),
-            "objimp": [{"ref": r, "name": e["name"], "size": e["size"]} for r, e in OBJ_IMP[room].items()]}
+            "objimp": [{"ref": r, "name": e["name"], "size": e["size"]} for r, e in OBJ_IMP[room].items()],
+            "objghost": sorted(OBJ_GHOST[room]), "objkeep": sorted(OBJ_KEEP.setdefault(room, set()))}
+
+
+async def keep_auto(room, peer, ref):
+    """1.15.255 : une modification du createur est gardee d'office ; les pages en sont prevenues (case Garder cochee)"""
+    if not peer.creator:
+        return
+    kp = OBJ_KEEP.setdefault(room, set())
+    if ref in kp:
+        return
+    kp.add(ref)
+    await broadcast(room, {"t": "objkeep", "ref": ref, "keep": True})
+
+
+def objs_purge(room):
+    """1.15.255 : salon vide : ce que le createur n'a pas garde est oublie (places, effaces, fantomes, GLB importes et leur fichier)"""
+    if room not in OBJ_LOADED:
+        return
+    kp = OBJ_KEEP.get(room, set())
+    st = OBJ_STATE.get(room, {})
+    for r in [r for r in st if r not in kp]:
+        st.pop(r, None)
+    for s in (OBJ_DEL.get(room), OBJ_GHOST.get(room)):
+        if s:
+            s.difference_update([r for r in s if r not in kp])
+    for r in [r for r in OBJ_IMP.get(room, {}) if r not in kp]:
+        objs_import_drop(room, r)
+    objs_touch(room)
 
 
 def may_edit(peer, room, m=None):
@@ -2317,6 +2350,7 @@ async def handler(ws):
                 k = round(float(k), 3) if isinstance(k, (int, float)) and not isinstance(k, bool) and math.isfinite(k) and 0.01 <= k <= 100 else None
                 peer.obj_t = now
                 objs_store(room, ref, p, q, k)
+                await keep_auto(room, peer, ref)
                 if peer.idle:
                     peer.idle = False
                     peer.walk_mark(True)
@@ -2360,8 +2394,41 @@ async def handler(ws):
                     dl.add(ref)
                 else:
                     dl.discard(ref)
+                if m["del"]:
+                    await keep_auto(room, peer, ref)
                 objs_touch(room)
                 await broadcast(room, {"t": "objdel", "id": pid, "ref": ref, "del": m["del"]}, exclude=peer)
+            elif t == "objghost":
+                # 1.15.255 : fantome partage : {t:'objghost', ref, ghost:bool} : note pour les arrivants, diffuse aux autres
+                ref = objs_clean_ref(m)
+                if ref is None or not isinstance(m.get("ghost"), bool) or not may_edit(peer, room):
+                    continue
+                objs_load(room)
+                gs = OBJ_GHOST[room]
+                if m["ghost"]:
+                    if ref not in gs and len(gs) >= OBJ_MAX_REFS:
+                        continue
+                    gs.add(ref)
+                    await keep_auto(room, peer, ref)
+                else:
+                    gs.discard(ref)
+                objs_touch(room)
+                await broadcast(room, {"t": "objghost", "id": pid, "ref": ref, "ghost": m["ghost"]}, exclude=peer)
+            elif t == "objkeep":
+                # 1.15.255 : case Garder (createur seulement) : {t:'objkeep', ref, keep:bool}
+                ref = objs_clean_ref(m)
+                if ref is None or not isinstance(m.get("keep"), bool) or not peer.creator or not may_edit(peer, room):
+                    continue
+                objs_load(room)
+                if not (ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_IMP[room]):
+                    continue
+                kp = OBJ_KEEP.setdefault(room, set())
+                if m["keep"]:
+                    kp.add(ref)
+                else:
+                    kp.discard(ref)
+                objs_touch(room)
+                await broadcast(room, {"t": "objkeep", "id": pid, "ref": ref, "keep": m["keep"]}, exclude=peer)
             elif t == "impup":
                 # 1.15.246 : GLB importe par un createur, envoye en morceaux : {t:'impup', ref, name, size, i, n, d (base64)}
                 await import_chunk(peer, room, m)
@@ -2577,6 +2644,7 @@ async def handler(ws):
                 LIGHT.pop(room, None)      # 1.15.34 : salon vide : les projecteurs eteints sont oublies (defaut allume au prochain salon)
                 RADIOCUT.pop(room, None)   # 1.15.36 : salon vide : les radios coupees sont oubliees (defaut joue au prochain salon)
                 OBJ_HOLD.pop(room, None)
+                objs_purge(room)      # 1.15.255 : salon vide : les modifications non gardees par le createur sont oubliees
                 if not OPTS.history_file:
                     HISTORY.pop(room, None)
         if counted and PER_IP.get(ipk):
@@ -2635,6 +2703,7 @@ async def import_chunk(peer, room, m):
         LOG.warning(_tr("py.presence.objs.write", room, e))
         return
     OBJ_IMP[room][ref] = {"name": u["name"], "size": size, "id": ident}
+    await keep_auto(room, peer, ref)
     objs_touch(room)
     await broadcast(room, {"t": "objimp", "id": peer.id, "ref": ref, "name": u["name"], "size": size}, exclude=peer)
 

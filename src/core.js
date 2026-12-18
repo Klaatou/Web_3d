@@ -2767,6 +2767,8 @@ function createViewer(container, cfg0, loader) {
     }
     else if (m.t === 'obj') { objApply(m); }
     else if (m.t === 'objdel') { objDelApply(m.ref, m.del === true); }   // 1.15.246
+    else if (m.t === 'objghost') { objGhostApply(m.ref, m.ghost === true); }   // 1.15.255
+    else if (m.t === 'objkeep') { if (typeof m.ref === 'string' && m.ref) { if (m.keep === true) OBJ_KEEP.add(m.ref); else OBJ_KEEP.delete(m.ref); modsChanged(); } }   // 1.15.255
     else if (m.t === 'objimp') { impWant(m.ref, m.name); }
     else if (m.t === 'impdata') { impRecv(m); }
     else if (m.t === 'imperr') { if (onCarry) onCarry('impfail', ''); }
@@ -2903,7 +2905,7 @@ function createViewer(container, cfg0, loader) {
       for (let i = 0; i < 8; i++) if (Math.abs(cur[i] - OBJ_SENT[i]) > 0.004) { moved = true; break; }
       if (!moved) return;
     }
-    OBJ_LAST = now; OBJ_SENT = cur; OBJ_REF = ref;
+    OBJ_LAST = now; OBJ_SENT = cur; OBJ_REF = ref; movedAdd(ref);
     P.ws.send(JSON.stringify({ t: 'obj', ref, p: cur.slice(0, 3), q: cur.slice(3, 7), s: cur[7], drv: OBJ_DRV || undefined }));
   }
   // 1.15.246 : objets partages : un objet pas encore trouve (tuile non chargee, GLB importe en route) est retente une fois par seconde, 3 minutes au plus
@@ -2923,6 +2925,7 @@ function createViewer(container, cfg0, loader) {
   function objApply(m, retry) {
     if (!m || typeof m.ref !== 'string' || !Array.isArray(m.p) || !Array.isArray(m.q)) return true;
     if (!m.p.every(Number.isFinite) || !m.q.every(Number.isFinite)) return true;
+    movedAdd(m.ref);   // 1.15.255
     let n = model ? objFind(m.ref) : null;
     if (!n) { if (!retry) { const mm = m; OBJ_TODO.delete('o:' + m.ref); objLater('o:' + m.ref, r => objApply(mm, r)); } return false; }
     if (TL.on && !IMP_NODES.has(m.ref) && n !== CARRY.node && !TL.movedRefs.has(m.ref)) n = tilesAdopt(m.ref, n, false);   // 1.15.113 : objet deja deplace, sinon copie de premier niveau d'une tuile chargee (sortie de sa tuile, grilles non refaites comme en GLB unique)
@@ -2947,6 +2950,9 @@ function createViewer(container, cfg0, loader) {
   function objWelcome(m) {
     if (m.objs && typeof m.objs === 'object') for (const ref of Object.keys(m.objs)) { const v = m.objs[ref]; if (Array.isArray(v) && v.length >= 7) objApply({ ref, p: v.slice(0, 3), q: v.slice(3, 7), s: v[7] }); }
     if (Array.isArray(m.objdel)) for (const ref of m.objdel) objDelApply(ref, true);
+    if (Array.isArray(m.objghost)) for (const ref of m.objghost) objGhostApply(ref, true);   // 1.15.255
+    OBJ_KEEP.clear(); if (Array.isArray(m.objkeep)) for (const ref of m.objkeep) if (typeof ref === 'string') OBJ_KEEP.add(ref);
+    modsChanged();
     if (Array.isArray(m.objimp)) for (const e of m.objimp) if (e && typeof e.ref === 'string') impWant(e.ref, e.name);
   }
   function objDelApply(ref, del) {
@@ -2956,6 +2962,33 @@ function createViewer(container, cfg0, loader) {
       const f = r => { const n = objFind(ref); if (n) { deleteNode(n, true); return true; } if (TL.on) { DELETED.add(ref); deletedChanged(); return true; } return false; };
       if (!f()) objLater('d:' + ref, f);
     } else { OBJ_TODO.delete('d:' + ref); restoreDeleted(ref, true); }
+  }
+  // 1.15.255 : fantomes partages ; « Garder » par objet (decide par le createur, le serveur applique)
+  const OBJ_MOVED = new Set(), OBJ_KEEP = new Set();
+  function modsChanged() { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('glb2html-mods')); } catch (e) {} }
+  function movedAdd(ref) { if (!OBJ_MOVED.has(ref)) { OBJ_MOVED.add(ref); modsChanged(); } }
+  function objGhostSend(ref, on) { if (ref && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objghost', ref, ghost: on })); }
+  function objGhostApply(ref, on) {
+    if (typeof ref !== 'string' || !ref || ref.length > 300 || GHOST.has(ref) === on) return;
+    if (on) GHOST.add(ref); else GHOST.delete(ref);
+    const ns = ghostNodes(ref);
+    for (const o of ns) setGhost(o, on);
+    if (ns.length || TL.on) { try { regridRef(ref); } catch (e) {} }
+    else objLater('g:' + ref, r => { const ms = ghostNodes(ref); if (!ms.length) return false; for (const o of ms) setGhost(o, GHOST.has(ref)); try { regridRef(ref); } catch (e) {} return true; });
+    modsChanged();
+  }
+  function modsList() {
+    const m = new Map(); const add = (ref, k) => { if (!m.has(ref)) m.set(ref, []); m.get(ref).push(k); };
+    for (const r of DELETED) add(r, 'del'); for (const r of GHOST) add(r, 'ghost'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
+    const out = [];
+    for (const [ref, kinds] of m) { let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
+    return out;
+  }
+  function modsKeep(ref, on) {
+    if (!isCreator162() || typeof ref !== 'string' || !ref) return false;
+    if (on) OBJ_KEEP.add(ref); else OBJ_KEEP.delete(ref);
+    if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objkeep', ref, keep: on }));
+    modsChanged(); return true;
   }
   function objDelSend(ref, del) { if (ref && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdel', ref, del })); }
   // GLB importe : le createur l'envoie au serveur en morceaux, les autres le demandent et l'importent a la place gardee par le serveur
@@ -5132,6 +5165,7 @@ function createViewer(container, cfg0, loader) {
     const ns = ghostNodes(ref); if (!ns.includes(n) && !ns.some(q => { for (let p = n; p; p = p.parent) if (p === q) return true; return false; })) ns.push(n);
     for (const o of ns) setGhost(o, on);
     if (CARRY.node) { const h = CARRY.node; h.visible = false; regridRef(ref); h.visible = true; } else regridRef(ref);
+    objGhostSend(ref, on); modsChanged();   // 1.15.255 : fantome partage
     if (onCarry) onCarry(on ? 'ghost' : 'solid', carryName(n));
     return true;
   }
@@ -5843,7 +5877,13 @@ function createViewer(container, cfg0, loader) {
     });
     if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) {
       const ref = entry[0], prim = entry[1];
-      if (!prim || !prim.userData || !prim.userData.movedTiles || !prim.userData.movedTiles.has(file)) continue;
+      if (!prim || !prim.userData || !prim.userData.movedTiles) continue;
+      if (!prim.userData.movedTiles.has(file)) {   // 1.15.254 : import recu sans tuile memorisee : tuile qui contient sa position
+        if (prim.userData.movedTiles.size || !IMPORTED.has(ref)) continue;
+        const tt = TL.tiles.find(t => t.file === file); const wp = new THREE.Vector3(); let inn = false;
+        try { prim.getWorldPosition(wp); inn = !!tt && inTile(tt, wp.x, wp.z, TILE_M); } catch (e) {}
+        if (!inn) continue;
+      }
       if (DELETED.has(ref)) continue;
       if (IMPORTED.has(ref)) {
         const nb = await glbAddImported(J, B, prim, ref);
@@ -6395,6 +6435,7 @@ function createViewer(container, cfg0, loader) {
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
     toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     deletedList, restoreDeleted, restoreAllDeleted, deletedNear,   // 1.15.195
+    modsList, modsKeep, get isCreator() { return isCreator162(); },   // 1.15.255
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };
 }

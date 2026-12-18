@@ -188,6 +188,8 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #nameTag div{font-size:11px}
 #nameTag .pickActs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #delPanel{position:fixed;right:10px;bottom:56px;z-index:30;max-width:340px;max-height:50vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
+#modPanel{position:fixed;right:10px;bottom:56px;z-index:30;max-width:360px;max-height:50vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}#modPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#modPanel .dn{flex:1;word-break:break-word}#modPanel button,#modPanel label{font:inherit;font-size:12px;cursor:pointer}#modPanel button{padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000}   /* 1.15.255 */
+body.touch #modPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:min(360px,92vw);max-height:70vh;font-size:14px}body.touch #modPanel button,body.touch #modPanel label{min-height:40px;font-size:14px}
 body.touch #delPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:min(340px,92vw);max-height:70vh;font-size:14px}body.touch #delPanel button{min-height:40px;font-size:14px}   /* 1.15.249 */
 #delPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#delPanel .dn{flex:1;word-break:break-word}
 #delPanel button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
@@ -359,7 +361,7 @@ __I18N__
 <div id="creatorDot" tabindex="0" role="note" style="position:fixed;top:8px;left:8px;width:16px;height:16px;border-radius:50%;background:#f00;z-index:9999;display:none;box-shadow:0 0 10px #f00;"><span id="creatorTip" role="tooltip" data-i18n="page.creatorDot.tip">Mode créateur actif (Creator: true dans le config.json de la région).
 Il débloque : import de GLB, export des modifications (objets déplacés, effacés, importés), prise d'objets de plus de 100 m et import posé en vol.
 À retirer en production : ce point rouge disparaît avec le paramètre.</span></div>
-<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
+<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="modsBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
 <script type="application/json" id="cfg">__CONFIG__</script>
 <script type="application/octet-stream" id="glb">__GLB_B64__</script>
 <script type="module">
@@ -2354,6 +2356,7 @@ if (C.walk) {
       ['mMap', () => tr('page.menu.map'), () => !mbn.hidden, () => mbn.click()],
       ['mHome', () => tr('page.menu.home'), () => viewer.walking && !hm.hidden, () => hm.click()],
       ['mDeleted', () => tr('page.btn.deleted', viewer.deletedList().length), () => viewer.walking && viewer.editAllowed && viewer.deletedList().length > 0, () => document.getElementById('delBtn').click()],   // 1.15.249 : la barre est masquee au toucher
+      ['mMods', () => tr('page.btn.mods', viewer.modsList().length), () => viewer.walking && viewer.isCreator && viewer.modsList().length > 0, () => document.getElementById('modsBtn').click()],   // 1.15.255
       ['mCenter', () => tr('page.menu.center'), () => !viewer.walking && !VIS.pad, () => cbn.click()],
       ['mFull', () => (fsEl() ? tr('page.menu.fullexit') : tr('page.menu.full')), () => fsOK, fsToggle]
     ].map(([id, label, when, act]) => { const b = mkB(id); b.setAttribute('role', 'menuitem'); b.onclick = () => { closeMenu(); act(); }; tmenu.append(b); return { b, label, when }; });
@@ -2499,6 +2502,20 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   };
   viewer.onPick = show;
   // 1.15.195 : recap des objets effaces (visite) : Restaurer par ligne, Tout restaurer
+  { const bt = document.getElementById('modsBtn'); let pn = null;   // 1.15.255 : « Modifiés (n) » : le createur choisit ce que le serveur garde
+    const fermer = () => { if (pn) { pn.remove(); pn = null; } };
+    const maj = () => { const l = viewer.modsList(); bt.hidden = !(viewer.walking && l.length && viewer.isCreator); bt.textContent = tr('page.btn.mods', l.length); if (!l.length) fermer(); else if (pn) ouvrir(); };
+    const ouvrir = () => { fermer(); const l = viewer.modsList();
+      pn = document.createElement('div'); pn.id = 'modPanel';
+      const h = document.createElement('div'); h.className = 'dr'; const t = document.createElement('b'); t.className = 'dn'; t.textContent = tr('page.mods.title', l.length); h.appendChild(t);
+      const x = document.createElement('button'); x.type = 'button'; x.dataset.act = 'closemods'; x.textContent = '×'; x.onmousedown = e => e.preventDefault(); x.onclick = fermer; h.appendChild(x); pn.appendChild(h);
+      for (const o of l) { const r = document.createElement('div'); r.className = 'dr'; const n = document.createElement('span'); n.className = 'dn'; n.textContent = o.name + ' · ' + o.kinds.map(k => tr('page.mods.k.' + k)).join(', '); r.appendChild(n);
+        const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!o.keep; cb.dataset.ref = o.ref; cb.dataset.act = 'keepmod'; cb.onchange = () => { viewer.modsKeep(o.ref, cb.checked); }; lb.appendChild(cb); lb.appendChild(document.createTextNode(' ' + tr('page.mods.keep'))); r.appendChild(lb); pn.appendChild(r); }
+      document.body.appendChild(pn); };
+    bt.onmousedown = e => e.preventDefault(); bt.onclick = () => { if (pn) fermer(); else ouvrir(); };
+    window.addEventListener('glb2html-mods', maj); window.addEventListener('glb2html-deleted', maj);
+    const ow = viewer.onWalk; viewer.onWalk = on2 => { if (ow) ow(on2); if (!on2) fermer(); maj(); };
+    maj(); }
   { const bt = document.getElementById('delBtn'); let pn = null;
     const dist = p => { if (!p) return 1e9; const w = viewer.getWalk().pos; return Math.hypot(p[0] - w[0], p[2] - w[2]); };   /* 1.15.250 : position inconnue (tuile non chargee) */
     const fermer = () => { if (pn) { pn.remove(); pn = null; } };

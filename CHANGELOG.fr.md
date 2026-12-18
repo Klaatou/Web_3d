@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.255 - « Garder » : le créateur choisit les modifications d'objets que le serveur conserve
+- Le serveur ne garde plus tout : une modification (déplacé, effacé, fantôme, importé) **faite par le créateur est gardée** ; celle d'un visiteur est vue en direct mais **oubliée quand la région se vide** et jamais écrite sur disque. Le fichier du serveur ne contient que les objets gardés.
+- Nouveau bouton **« Modifiés (n) »** (créateur seulement, aussi dans le menu du téléphone) : liste des objets modifiés avec une case **Garder** par objet. Cocher garde l'objet (aussi après un redémarrage du serveur), décocher le fait oublier quand la région se vide.
+- **Fantômes partagés** : « Rendre fantôme / Rendre solide » est maintenant vu par tous les visiteurs et envoyé aux arrivants (avant : visite seule).
+- Messages ajoutés au serveur de présence : `objghost`, `objkeep`. Le serveur de présence est à redémarrer. Test : `tests/objets_partages.py`.
+
+### 18/12/2026 : 1.15.254 - Export de tuile : les imports reçus sans tuile mémorisée sont exportés
+- Un GLB importé par un autre visiteur et reçu sans tuile chargée sous l'avatar n'avait aucune tuile mémorisée (1.15.253) : l'export de tuile ne l'écrivait nulle part. Il va maintenant dans la tuile qui contient sa position.
+
 ### 18/12/2026 : 1.15.253 - Imports distants solides en mode tuiles, diagnostic « Objets effacés »
 - Région en tuiles : un GLB importé par un autre visiteur, reçu avant que l'avatar soit sur une tuile chargée, était posé hors de la grille des objets déplacés : visible mais **sans collision**. Il rejoint maintenant toujours le groupe des objets déplacés et sa grille est refaite.
 - Après réception d'un import, la grille de collisions de l'objet est refaite tout de suite, puis à 1,5 s et à 5 s (comme le faisait, à la main, « Effacer » puis « Restaurer »).

@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026 : 1.15.255 - "Keep": the creator chooses which object changes the server keeps
+- The server no longer keeps everything: a change (moved, deleted, ghost, imported) **made by the creator is kept**; a visitor's change is seen live but **forgotten when the region empties** and never written to disk. The server file only holds kept objects.
+- New **"Modified (n)"** button (creator only, also in the phone menu): list of modified objects with a **Keep** checkbox per object. Ticking keeps the object (also after a server restart), unticking makes it forgotten when the region empties.
+- **Shared ghosts**: "Make ghost / Make solid" is now seen by all visitors and sent to arriving visitors (before: this visit only).
+- Messages added to the presence server: `objghost`, `objkeep`. The presence server must be restarted. Test: `tests/objets_partages.py`.
+
+### 18/12/2026 : 1.15.254 - Tile export: received imports without a remembered tile are exported
+- A GLB imported by another visitor and received with no loaded tile under the avatar had no remembered tile (1.15.253): the tile export wrote it nowhere. It now goes into the tile that contains its position.
+
 ### 18/12/2026 : 1.15.253 - Remote imports solid in tile mode, "Deleted objects" diagnostic
 - Tiled region: a GLB imported by another visitor and received before the avatar stood on a loaded tile was placed outside the moved-objects grid: visible but **without collision**. It now always joins the moved-objects group and its grid is rebuilt.
 - After an import is received, the object's collision grid is rebuilt at once, then at 1.5 s and 5 s (what "Delete" then "Restore" did by hand).
