@@ -1584,10 +1584,9 @@ OBJ_LOADED: set = set()
 OBJ_DIRTY: set = set()
 ROOM_CR: set = set()     # salons dont une page a declare « Creator » (hello) : seuls ceux-la peuvent employer cr: true
 ROOM_NOEDIT: dict = {}   # salon -> True : les visiteurs ne modifient pas les objets (option --no-edit-objects de la page)
+ROOM_NODRIVE: dict = {}  # salon -> True : les visiteurs ne conduisent pas les objets (option --no-drive-objects de la page)
 OBJ_MAX_REFS = 3000      # objets deplaces gardes par salon
-OBJ_MAX_IMP = 20         # GLB importes gardes par salon
 OBJ_CHUNK = 40000        # octets de GLB par message (en base64 : environ 54 Ko, sous max_size)
-OBJ_MAX_SALON = 64 * 1024 * 1024      # octets d'import gardes par salon
 
 
 def objs_safe(room):
@@ -1615,6 +1614,8 @@ def objs_load(room):
                 ROOM_CR.add(room)
             if j.get("noedit") is True:
                 ROOM_NOEDIT[room] = True
+            if j.get("nodrive") is True:
+                ROOM_NODRIVE[room] = True
             dl = {r for r in (j.get("del") or []) if isinstance(r, str) and len(r) <= 300}
             for ref, e in (j.get("imp") or {}).items():
                 if isinstance(ref, str) and isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{12}", str(e.get("id", ""))) and os.path.isfile(objs_path(room, e["id"])):
@@ -1647,7 +1648,7 @@ def objs_flush():
             path = objs_path(room)
             tmp = path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "objs": OBJ_STATE.get(room, {}), "del": sorted(OBJ_DEL.get(room, ())), "imp": OBJ_IMP.get(room, {})}, f, separators=(",", ":"))
+                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "nodrive": bool(ROOM_NODRIVE.get(room)), "objs": OBJ_STATE.get(room, {}), "del": sorted(OBJ_DEL.get(room, ())), "imp": OBJ_IMP.get(room, {})}, f, separators=(",", ":"))
             os.replace(tmp, path)
         except OSError as e:
             LOG.warning(_tr("py.presence.objs.write", room, e))
@@ -1660,9 +1661,14 @@ def objs_welcome(room):
             "objimp": [{"ref": r, "name": e["name"], "size": e["size"]} for r, e in OBJ_IMP[room].items()]}
 
 
-def may_edit(peer, room):
-    """vrai si ce visiteur peut modifier les objets du salon : tous, sauf salon en mode « objets non modifiables » (le createur garde la main)"""
-    return not ROOM_NOEDIT.get(room) or peer.creator
+def may_edit(peer, room, m=None):
+    """vrai si ce visiteur peut modifier les objets du salon : tous, sauf salon en mode « objets non modifiables » (le createur garde la main) ;
+    un objet conduit (drv: true) suit son propre drapeau : permis meme si les objets sont non modifiables, sauf salon « objets non conduisibles »"""
+    if peer.creator:
+        return True
+    if isinstance(m, dict) and m.get("drv") is True:
+        return not ROOM_NODRIVE.get(room)
+    return not ROOM_NOEDIT.get(room)
 
 
 def objs_clean_ref(m):
@@ -2179,9 +2185,9 @@ async def handler(ws):
             ROOM_CR.add(room)
             objs_touch(room)
         if peer.creator or room not in ROOM_CR:      # l'etat « objets non modifiables » vient du createur ; tant qu'aucun ne s'est declare, de la derniere page arrivee
-            ne = msg.get("noEdit") is True
-            if bool(ROOM_NOEDIT.get(room)) != ne:
-                ROOM_NOEDIT[room] = ne
+            ne, nd = msg.get("noEdit") is True, msg.get("noDrive") is True
+            if bool(ROOM_NOEDIT.get(room)) != ne or bool(ROOM_NODRIVE.get(room)) != nd:
+                ROOM_NOEDIT[room], ROOM_NODRIVE[room] = ne, nd
                 objs_touch(room)
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm,
@@ -2294,7 +2300,7 @@ async def handler(ws):
                 held = OBJ_HOLD.get(room, {}).get(ref)
                 if held is not None and held != pid:
                     continue
-                if not may_edit(peer, room):
+                if not may_edit(peer, room, m):
                     continue
                 p = finite_list(m.get("p"), 3)
                 q = finite_list(m.get("q"), 4)
@@ -2313,7 +2319,7 @@ async def handler(ws):
             elif t == "objtake":
                 # 1.15.32 : verrou : {t:'objtake', ref} : si libre, on note le porteur et on diffuse, sinon erreur taken
                 ref = m.get("ref")
-                if not isinstance(ref, str) or not ref or len(ref) > 300 or not may_edit(peer, room):
+                if not isinstance(ref, str) or not ref or len(ref) > 300 or not may_edit(peer, room, m):
                     continue
                 held = OBJ_HOLD.setdefault(room, {})
                 cur = held.get(ref)
@@ -2587,7 +2593,7 @@ async def import_chunk(peer, room, m):
     key = (room, ref)
     if i == 0:
         im = OBJ_IMP[room]
-        if (ref not in im and len(im) >= OBJ_MAX_IMP) or sum(e["size"] for r, e in im.items() if r != ref) + size > OBJ_MAX_SALON:
+        if (ref not in im and len(im) >= OPTS.import_max_count) or sum(e["size"] for r, e in im.items() if r != ref) + size > int(OPTS.import_room_mb * 1048576):
             await send_safe(peer.ws, json.dumps({"t": "imperr", "ref": ref, "why": "full"}))
             return
         OBJ_UP[key] = {"n": n, "got": {}, "size": size, "pid": peer.id, "name": name, "have": 0}
@@ -2671,7 +2677,9 @@ async def main():
     ap.add_argument("--chat-burst", type=int, default=5, help=_tr("py.presence.messages_max_par_fenetre_de_10"))
     ap.add_argument("--history", type=int, default=200, help=_tr("py.presence.derniers_messages_rejoues_aux_nouveaux_arriv"))
     ap.add_argument("--objects-dir", default="presence_objets", metavar="DIR", help=_tr("py.presence.help.objects_dir"))      # 1.15.246
-    ap.add_argument("--import-max-mb", type=float, default=8.0, metavar="MB", help=_tr("py.presence.help.import_max_mb"))
+    ap.add_argument("--import-room-mb", type=float, default=2048.0, metavar="MB", help=_tr("py.presence.help.import_room_mb"))
+    ap.add_argument("--import-max-count", type=int, default=500, metavar="N", help=_tr("py.presence.help.import_max_count"))
+    ap.add_argument("--import-max-mb", type=float, default=50.0, metavar="MB", help=_tr("py.presence.help.import_max_mb"))
     ap.add_argument("--no-dm", action="store_true", help=_tr("py.presence.help.no_dm"))
     ap.add_argument("--no-voice", action="store_true", help=_tr("py.presence.help.no_voice"))
     ap.add_argument("--no-mod", action="store_true", help=_tr("py.presence.help.no_mod"))      # 1.13.24
@@ -2723,7 +2731,9 @@ async def main():
     OPTS.visits_keys_note = here(OPTS.visits_keys_note) if OPTS.visits_keys_note else ""
     OPTS.creators = here(OPTS.creators) if OPTS.creators else ""
     OPTS.objects_dir = here(OPTS.objects_dir) if OPTS.objects_dir else ""
-    OPTS.import_max_mb = min(50.0, max(0.1, OPTS.import_max_mb)) if math.isfinite(OPTS.import_max_mb) else 8.0
+    OPTS.import_max_mb = min(50.0, max(0.1, OPTS.import_max_mb)) if math.isfinite(OPTS.import_max_mb) else 50.0
+    OPTS.import_room_mb = max(1.0, OPTS.import_room_mb) if math.isfinite(OPTS.import_room_mb) else 2048.0
+    OPTS.import_max_count = max(1, OPTS.import_max_count)
     OPTS.radios = here(OPTS.radios) if OPTS.radios else ""
     OPTS.radios_every = max(5, OPTS.radios_every)
     OPTS.live = here(OPTS.live) if OPTS.live else ""

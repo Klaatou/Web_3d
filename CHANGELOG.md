@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026: 1.15.247 - Driving has its own flag (`noDrive`), higher import limits
+- `noEdit` does not forbid driving: driving has its own flag (`--no-drive-objects` / `--allow-drive-objects`, `noDrive` key).
+- Import limits: 50 MB per file (`--import-max-mb`), 500 files and 2 GB per room (`--import-max-count`, `--import-room-mb`); never deleted by themselves.
+- Restart the presence server with the new version. Test: `tests/objets_partages.py`.
+
 ### 18/12/2026: 1.15.246 - Objects shared between visitors, `--no-edit-objects`
 - What a visitor does with an object is seen by the others and **kept by the presence server**, per room: move, rotation, tilt, roll, **size** (new: it was not sent), reset to origin, **Delete / Restore** and **Import GLB** (the GLB goes through the server, in pieces). A newcomer finds the objects in place; the state is written in `--objects-dir` (default `presence_objets`) and read again at start. New `--import-max-mb` option (8 by default).
 - New `--no-edit-objects` / `--allow-edit-objects` option of `glb2html.py` (`noEdit` key, like `--no-export`): visitors can no longer take, drive, move, delete or import; the creator keeps everything; the server also refuses these messages.

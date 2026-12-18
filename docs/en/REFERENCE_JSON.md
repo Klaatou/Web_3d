@@ -135,7 +135,8 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `night`        | yes / no | `false`    | 1.15.87: the region opens at night (base lighting at 15 %, night-blue sky); the visitor can untick the Night box in Settings (`MANUAL.md` § 5.27) | `--night`, `--no-night`             |
 | `Creator`      | yes / no | `false`    | 1.15.131: `true` unlocks the creator's tools (Import GLB, Export tile, Export region) without a remembered room key; a red dot blinks at the top left: **remove in production** (`MANUAL.md` § 7.72) | by hand                             |
 | `noExport`     | yes / no | `false`    | 1.15.119: `true` removes the **Export** button (object alone) from the click bubble for visitors; the creator keeps it (`MANUAL.md` § 7.73); written by `--no-export` of `glb2html.py` (1.15.200; `--allow-export` removes the key) and by default by `oars2site.py` for a new region | `--no-export`, by hand, `tools/config_regions.py` |
-| `noEdit`       | yes / no | `false`    | 1.15.246: `true` forbids visitors to take, drive, move, delete, restore and import objects; the creator keeps everything, the presence server also refuses these messages (`MANUAL.md` § 7.74); written by `--no-edit-objects` | `--no-edit-objects` / `--allow-edit-objects` |
+| `noEdit`       | yes / no | `false`    | 1.15.246: `true` forbids visitors to take, move, delete, restore and import objects; the creator keeps everything, the presence server also refuses these messages (`MANUAL.md` § 7.74); written by `--no-edit-objects` | `--no-edit-objects` / `--allow-edit-objects` |
+| `noDrive`      | yes / no | `false`    | 1.15.247: `true` forbids visitors to **drive** an object (independent of `noEdit`); the creator keeps everything, the presence server also refuses (`MANUAL.md` § 7.74); written by `--no-drive-objects` | `--no-drive-objects` / `--allow-drive-objects` |
 
 **World map**
 

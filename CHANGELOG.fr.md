@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.247 - Conduire a son drapeau (`noDrive`), limites d'import relevées
+- `noEdit` n'interdit pas Conduire : la conduite a son drapeau (`--no-drive-objects` / `--allow-drive-objects`, clé `noDrive`).
+- Limites des imports : 50 Mo par fichier (`--import-max-mb`), 500 fichiers et 2 Go par salon (`--import-max-count`, `--import-room-mb`) ; jamais supprimés tout seuls.
+- Le serveur de présence est à redémarrer avec la nouvelle version. Test : `tests/objets_partages.py`.
+
 ### 18/12/2026 : 1.15.246 - Objets partagés entre visiteurs, `--no-edit-objects`
 - Ce qu'un visiteur fait avec un objet est vu des autres et **gardé par le serveur de présence**, par salon : déplacement, rotation, tangage, roulis, **taille** (nouveau : elle n'était pas envoyée), remise à l'origine, **Effacer / Restaurer** et **Importer GLB** (le GLB passe par le serveur, en morceaux). Un arrivant retrouve les objets à leur place ; l'état est écrit dans `--objects-dir` (défaut `presence_objets`) et relu au démarrage. Nouvelle option `--import-max-mb` (8 par défaut).
 - Nouvelle option `--no-edit-objects` / `--allow-edit-objects` de `glb2html.py` (clé `noEdit`, comme `--no-export`) : les visiteurs ne prennent, conduisent, déplacent, effacent ni importent plus ; le créateur garde tout ; le serveur refuse aussi ces messages.

@@ -2816,7 +2816,7 @@ function createViewer(container, cfg0, loader) {
     let ws;
     try { ws = new WebSocket(presUrl(cfg.presenceUrl)); } catch (e) { pStatus('error', e && e.name === 'SecurityError' ? tr('core.pres.secerr') : tr('core.pres.never')); return; }
     P.ws = ws;
-    ws.onopen = () => { P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (isCreator162()) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; ws.send(JSON.stringify(h)); } };
+    ws.onopen = () => { P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (isCreator162()) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; if (cfg.noDrive === true) h.noDrive = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; ws.send(JSON.stringify(h)); } };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } presenceMsg(m); };
     ws.onerror = () => {};
     ws.onclose = ev => {
@@ -2884,6 +2884,7 @@ function createViewer(container, cfg0, loader) {
   for (const ev of ['keydown', 'pointerdown']) window.addEventListener(ev, e => { if (BL.on) blinkStop(); }, true);
   // 1.15.31 : presence objets : envoi de l'objet porte, reception d'un objet distant
   let OBJ_LAST = 0, OBJ_SENT = null, OBJ_REF = '';
+  let OBJ_DRV = false, CARRY_FOR_DRIVE = false;   // 1.15.246 : l'objet en main sert a conduire (autorise meme avec noEdit)
   let OBJ_MINE = ''; const OBJ_HELD = new Map();   // 1.15.32 : ref que je tiens, refs tenues par les autres
   const objRef = n => { for (let q = n; q; q = q.parent) if (q.userData && typeof q.userData.importRef === 'string' && q.userData.importRef) return q.userData.importRef; return TL.on ? ((n && n.userData && typeof n.userData.ref === 'string') ? n.userData.ref : '') : meshRefOf(model, n); };   // 1.15.176 : ref stable des imports mono et tuiles
   const OBJ_V = new THREE.Vector3(), OBJ_Q = new THREE.Quaternion(), OBJ_QP = new THREE.Quaternion();
@@ -2903,7 +2904,7 @@ function createViewer(container, cfg0, loader) {
       if (!moved) return;
     }
     OBJ_LAST = now; OBJ_SENT = cur; OBJ_REF = ref;
-    P.ws.send(JSON.stringify({ t: 'obj', ref, p: cur.slice(0, 3), q: cur.slice(3, 7), s: cur[7] }));
+    P.ws.send(JSON.stringify({ t: 'obj', ref, p: cur.slice(0, 3), q: cur.slice(3, 7), s: cur[7], drv: OBJ_DRV || undefined }));
   }
   // 1.15.246 : objets partages : un objet pas encore trouve (tuile non chargee, GLB importe en route) est retente une fois par seconde, 3 minutes au plus
   const OBJ_TODO = new Map(), IMP_NODES = new Map(), IMP_WANT = new Map();
@@ -5140,11 +5141,12 @@ function createViewer(container, cfg0, loader) {
   if (model) model.traverse(o => { if (objRef(o) === ref) o.visible = true; });
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
   regridRef(ref); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, false); return true; }   // 1.15.184 : tuiles comprises
+  function driveOK() { return cfg.noDrive !== true || isCreator162(); }   // 1.15.246 : --no-drive-objects
   function editOK() { return cfg.noEdit !== true || isCreator162(); }   // 1.15.246 : --no-edit-objects : seul le createur modifie les objets
   function isCreator168() { return isCreator162(); } /* 1.15.209 : meme test que partout (Creator de la config, drapeau de la page, cle du salon) ; avant : drapeau mal ecrit (__CREATOR) et cle du salon ignoree */
   const carryDisplayName = node => { try { return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
   function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit) {
-  if (!editOK()) { if (onCarry) onCarry('noedit', ''); return false; }   // 1.15.246
+  if (CARRY_FOR_DRIVE ? !driveOK() : !editOK()) { if (onCarry) onCarry(CARRY_FOR_DRIVE ? 'nodrive' : 'noedit', ''); return false; }   // 1.15.246 : Conduire a son propre drapeau (noDrive) ; Prendre et deplacer dependent de noEdit
   if (isCreator168()) limit = false; /* 1.15.209 : limit est un indicateur (le seuil est CARRY_MAX) : 1e9 restait vrai et la limite n'etait jamais levee */ /* 1.15.167 SECOURS : Createur passe partout, oeuf trop large bypass */
     const tokens = parseIgnore(cfg.walkIgnore);
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
@@ -5174,14 +5176,14 @@ function createViewer(container, cfg0, loader) {
     CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion); CARRY.dyFly = carryP.y - W.pos.y; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN; CARRY.prevT = performance.now();
     CARRY.free = true; CARRY.fx = carryC.x; CARRY.fz = carryC.z; CARRY.fy = carryP.y; CARRY.cyOff = carryC.y - carryP.y;   // 1.15.181 : U = deplacement libre (J repasse en mode accroche : carryRebase)
     if (onCarry) onCarry('take', carryDisplayName(node));
-    OBJ_MINE = ref; if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objtake', ref: OBJ_MINE }));
+    OBJ_MINE = ref; OBJ_DRV = CARRY_FOR_DRIVE; if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objtake', ref: OBJ_MINE, drv: OBJ_DRV || undefined }));
     return true;
   }
   function carryDrop(stopping, noSend) {
     const n = CARRY.node; if (!n) return;
     CARRY.node = null; markEdited();
     if (OBJ_MINE && !noSend && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdrop', ref: OBJ_MINE }));
-    OBJ_MINE = '';
+    OBJ_MINE = ''; OBJ_DRV = false;
     if (TL.on) mgridBuild();   // 1.15.113 : objets deplaces, meme a l'arret de la promenade (la grille sert a la suivante)
     else if (!stopping && W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore)));   // l'objet est solide a sa nouvelle place
     if (MERGE.on) mergeUndo();
@@ -5361,7 +5363,8 @@ function createViewer(container, cfg0, loader) {
     if (!walking || zoneEditor || !model || !n) return null;
     const s = carryState(n, PICK.terr);
     if (!s) return null;
-    if (!editOK() && ['take', 'drive', 'delete', 'restore', 'flip', 'pivot', 'tilt', 'roll', 'straight'].includes(act)) { if (onCarry) onCarry('noedit', ''); return s; }   // 1.15.246
+    if (!editOK() && ['take', 'delete', 'restore', 'flip', 'pivot', 'tilt', 'roll', 'straight'].includes(act)) { if (onCarry) onCarry('noedit', ''); return s; }
+    if (!driveOK() && act === 'drive') { if (onCarry) onCarry('nodrive', ''); return s; }   // 1.15.246
     if (act === 'fine') { FINE = !FINE; if (PICK.hit && !CARRY.node) { PICK.node = carryNodeFine(PICK.src || PICK.hit); n = PICK.node; PICK.terr = isTerrainObj(PICK.src || PICK.hit, n); } }   // 1.15.129 : bascule Element, sans changer l'objet porte
     else if (act === 'flip') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI) : PICK.node.rotateX(Math.PI)); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.145 : Retourner importe 180 X, pour City-Egg a l'envers */ /* 1.15.160 flip monde pour importe */
     else if (act === 'pivot') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(0,1,0), Math.PI / 2) : PICK.node.rotateY(Math.PI / 2)); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.145 : Pivoter importe 90 Y */ /* 1.15.160 pivot monde pour importe */
@@ -5375,7 +5378,7 @@ function createViewer(container, cfg0, loader) {
     else if (act === 'restore' && s.state === 'deleted') { restoreDeleted(objRef(n)); }   // 1.15.128 : restaure
     else if (act === 'drop') { if (s.state === 'held') carryDrop(false); }
     else if (act === 'drive' && s.state === 'held') driveToggle();
-    else if ((act === 'take' || act === 'drive') && s.state === 'ok') { if (CARRY.node) carryDrop(false); if (carryTake(n, false) && act === 'drive') driveToggle(); }
+    else if ((act === 'take' || act === 'drive') && s.state === 'ok') { if (CARRY.node) carryDrop(false); CARRY_FOR_DRIVE = act === 'drive'; let _ok = false; try { _ok = carryTake(n, false); } finally { CARRY_FOR_DRIVE = false; } if (_ok && act === 'drive') driveToggle(); }
     else if (act === 'near' && s.state === 'far') carryNear(n);
     PICK.x = W.pos.x; PICK.z = W.pos.z;
     return carryState(n, PICK.terr);
@@ -5972,7 +5975,7 @@ function createViewer(container, cfg0, loader) {
   function driveToggle() {
     if (!walking || zoneEditor || !model) return false;
     if (DRIVE.on) { driveStop(); return true; }
-    if (!CARRY.node && !carryToggle()) return false;   // 1.15.181 : (suite) un objet en deplacement libre repart de sa place actuelle
+    if (!CARRY.node) { CARRY_FOR_DRIVE = true; let _ok = false; try { _ok = carryToggle(); } finally { CARRY_FOR_DRIVE = false; } if (!_ok) return false; }   // 1.15.181 : (suite) un objet en deplacement libre repart de sa place actuelle
     if (CARRY.free) { carryRebase(); CARRY.free = false; }   // vise et prend l'objet (les messages « rien a prendre », « trop grand », « tuiles » sont deja envoyes)
     const c = CARRY, n = c.node, D = DRIVE;
     const wasFly = W.fly;
@@ -6215,7 +6218,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, get editAllowed() { return editOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },

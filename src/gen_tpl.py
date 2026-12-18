@@ -1678,7 +1678,7 @@ MESHOPT_JS = r"""__MESHOPT_JS__"""
 def build_cfg(name: str, *, title="", rotate=ROTATE, hole=HOLE_RADIUS, hole_fade=HOLE_FADE, hole_x=HOLE_X, hole_z=HOLE_Z, wave=WAVE_AMP,
                sea_y=SEA_Y, sea_m=None, zoom=ZOOM_RATIO, cam_dir=CAM_DIR, target=TARGET, sea_enabled=SEA_ENABLED,
                anim_enabled=ANIM_ENABLED, retina=RETINA_ENABLED, light=LIGHT_ENABLED, merge_static=MERGE_STATIC_ENABLED, foliage_cutout=FOLIAGE_CUTOUT,
-               sea_color=SEA_COLOR, sky_color=SKY_COLOR, sea_segments=SEA_SEGMENTS, walk=WALK_ENABLED, eye_height=EYE_HEIGHT, walk_speed=WALK_SPEED, walk_ignore=WALK_IGNORE, solid_materials=SOLID_MATERIALS, names=NAMES_ENABLED, presence_url=PRESENCE_URL, room=ROOM, chat=CHAT_ENABLED, chat_fade=CHAT_FADE, zones=None, profile=PROFILE, spectate=SPECTATE, panel=PANEL, zones_live=ZONES_LIVE, map_entries=None, map_url=MAP_URL, modular=False, zone_marker=ZONE_MARKER, show_spawns=SHOW_SPAWNS, zone_cone=ZONE_CONE, fly=FLY_ENABLED, zone_info_dist=ZONE_INFO_DIST, model_lazy=MODEL_LAZY, ambient=AMBIENT, oar_light=OAR_LIGHT, compass=COMPASS, night=NIGHT, pulse=PULSE, north=NORTH_DEG, lib_url="", make_default=False, target_explicit=TARGET_EXPLICIT, tiles=None, tile_radius=TILE_RADIUS, tile_margin=TILE_MARGIN, tile_max_mo=TILE_MAX_MO, tile_max_tri=TILE_MAX_TRI, tile_concurrency=TILE_CONCURRENCY, credit=True, no_export=False, no_edit=False) -> dict:
+               sea_color=SEA_COLOR, sky_color=SKY_COLOR, sea_segments=SEA_SEGMENTS, walk=WALK_ENABLED, eye_height=EYE_HEIGHT, walk_speed=WALK_SPEED, walk_ignore=WALK_IGNORE, solid_materials=SOLID_MATERIALS, names=NAMES_ENABLED, presence_url=PRESENCE_URL, room=ROOM, chat=CHAT_ENABLED, chat_fade=CHAT_FADE, zones=None, profile=PROFILE, spectate=SPECTATE, panel=PANEL, zones_live=ZONES_LIVE, map_entries=None, map_url=MAP_URL, modular=False, zone_marker=ZONE_MARKER, show_spawns=SHOW_SPAWNS, zone_cone=ZONE_CONE, fly=FLY_ENABLED, zone_info_dist=ZONE_INFO_DIST, model_lazy=MODEL_LAZY, ambient=AMBIENT, oar_light=OAR_LIGHT, compass=COMPASS, night=NIGHT, pulse=PULSE, north=NORTH_DEG, lib_url="", make_default=False, target_explicit=TARGET_EXPLICIT, tiles=None, tile_radius=TILE_RADIUS, tile_margin=TILE_MARGIN, tile_max_mo=TILE_MAX_MO, tile_max_tri=TILE_MAX_TRI, tile_concurrency=TILE_CONCURRENCY, credit=True, no_export=False, no_edit=False, no_drive=False) -> dict:
     """Le dictionnaire de réglages `cfg` : identique dans la page autonome et dans <page>.config.json (mode modulaire),
     sauf que le mode modulaire garde les zones hors de la config (fichier <page>.zones.json, relu à chaque ouverture)."""
     presence_url = fix_presence_url(presence_url)
@@ -1706,6 +1706,8 @@ def build_cfg(name: str, *, title="", rotate=ROTATE, hole=HOLE_RADIUS, hole_fade
         cfg["noExport"] = True
     if no_edit:      # 1.15.246 : --no-edit-objects : seul le créateur déplace, redimensionne, efface et importe des objets ; clé présente seulement dans ce cas
         cfg["noEdit"] = True
+    if no_drive:     # 1.15.246 : --no-drive-objects : seul le créateur conduit un objet ; clé présente seulement dans ce cas
+        cfg["noDrive"] = True
     if tiles:
         # mode tuiles : clés présentes seulement dans ce cas (sans « tiles », la config est celle d'avant)
         cfg.update({"tiles": str(tiles), "tileRadius": float(tile_radius), "tileMargin": float(tile_margin), "tileMaxMB": float(tile_max_mo),
@@ -2340,7 +2342,7 @@ MAJ_KEYS = {
     "spectate": ("spectate",), "panel": ("panel",), "map_url": ("mapUrl",), "room": ("room",), "title": ("title",), "sea_enabled": ("sea",), "anim_enabled": ("anim",), "retina": ("retina",), "light": ("light",), "merge_static": ("mergeStatic",),
     "zone_marker": ("zoneMarker",), "show_spawns": ("showSpawns",), "zone_cone": ("zoneCone",), "fly": ("fly",), "zone_info_dist": ("zoneInfoDist",), "model_lazy": ("modelLazy",), "ambient": ("ambient",), "oar_light": ("oarLight",), "compass": ("compass",), "night": ("night",), "pulse": ("pulse",), "north": ("northDeg",), "lib_url": ("libUrl",), "tile_radius": ("tileRadius",), "tile_margin": ("tileMargin",),
     "tile_max_mo": ("tileMaxMB",), "tile_max_tri": ("tileMaxTriangles",), "tile_concurrency": ("tileConcurrency",), "tiles": ("tiles",),
-    "map": ("map",), "register": ("map",), "credit": ("credit",), "no_export": ("noExport",), "no_edit": ("noEdit",),
+    "map": ("map",), "register": ("map",), "credit": ("credit",), "no_export": ("noExport",), "no_edit": ("noEdit",), "no_drive": ("noDrive",),
 }
 
 
@@ -2384,6 +2386,9 @@ def merge_maj_cfg(old: dict, new: dict, explicit) -> tuple:
     if "noEdit" in keys and "noEdit" not in new and "noEdit" in old:     # 1.15.246 : --allow-edit-objects explicite : la clé disparaît
         changes.append(("noEdit", old["noEdit"], None))
         out.pop("noEdit", None)
+    if "noDrive" in keys and "noDrive" not in new and "noDrive" in old:     # 1.15.246 : --allow-drive-objects explicite : la clé disparaît
+        changes.append(("noDrive", old["noDrive"], None))
+        out.pop("noDrive", None)
     if old.get("version") != VERSION:
         changes.append(("version", old.get("version"), VERSION))
     out["version"] = VERSION
@@ -2667,6 +2672,8 @@ def main():
     ap.add_argument("--allow-export", dest="no_export", action="store_const", const=False, default=False, help=_tr("py.glb2html.help.allow_export"))
     ap.add_argument("--no-edit-objects", dest="no_edit", action="store_const", const=True, default=False, help=_tr("py.glb2html.help.no_edit_objects"))   # 1.15.246
     ap.add_argument("--allow-edit-objects", dest="no_edit", action="store_const", const=False, default=False, help=_tr("py.glb2html.help.allow_edit_objects"))
+    ap.add_argument("--no-drive-objects", dest="no_drive", action="store_const", const=True, default=False, help=_tr("py.glb2html.help.no_drive_objects"))   # 1.15.246
+    ap.add_argument("--allow-drive-objects", dest="no_drive", action="store_const", const=False, default=False, help=_tr("py.glb2html.help.allow_drive_objects"))
     ap.add_argument("--title", help=_tr("py.glb2html.titre_de_la_page"))
     ap.add_argument("--link-titles", metavar="FILE", help=_tr("py.glb2html.link_titles"))
     ap.add_argument("--vendor", type=pathlib.Path, help=_tr("py.glb2html.racine_d_un_paquet_npm_three"))
@@ -2773,7 +2780,7 @@ def main():
     kw = dict(rotate=a.rotate, hole=clamp(a.hole, 30, 600), hole_fade=max(0.0, a.hole_fade), hole_x=a.hole_x, hole_z=a.hole_z, wave=clamp(a.wave, 0, 10),
               sea_y=clamp(a.sea_y, -150, 60), sea_m=sea_m_val, zoom=clamp(a.zoom, 0.05, 100), cam_dir=a.cam_dir, target=a.target,
               foliage_cutout=clamp(a.foliage_cutout, 0, 0.5), sea_color=a.sea_color, sky_color=a.sky_color, sea_segments=int(clamp(a.sea_segments, 8, 1000)), walk=a.walk, walk_ignore=a.walk_ignore, solid_materials=a.solid_materials, zones_live=a.zones_live or "", map_entries=map_arg, map_url=a.map_url, names=a.names, presence_url=a.presence_url, room=a.room, chat=a.chat, chat_fade=clamp(a.chat_fade, 0, 3600), zones=zones_arg, profile=a.profile, spectate=a.spectate, panel=a.panel, eye_height=clamp(a.eye_height, 0.3, 5), walk_speed=clamp(a.walk_speed, 0.5, 30),
-              sea_enabled=a.sea_enabled, anim_enabled=a.anim_enabled, retina=a.retina, light=a.light, merge_static=a.merge_static, credit=a.credit, no_export=a.no_export, no_edit=a.no_edit, title=a.title,
+              sea_enabled=a.sea_enabled, anim_enabled=a.anim_enabled, retina=a.retina, light=a.light, merge_static=a.merge_static, credit=a.credit, no_export=a.no_export, no_edit=a.no_edit, no_drive=a.no_drive, title=a.title,
               zone_marker=a.zone_marker, show_spawns=a.show_spawns, zone_cone=a.zone_cone, fly=a.fly, zone_info_dist=clamp(a.zone_info_dist, 5, 500), model_lazy=clamp(a.model_lazy, 0, 500), ambient=clamp(a.ambient, 0, 1), oar_light=clamp(a.oar_light, 0, 3), compass=a.compass, night=a.night, pulse=a.pulse, north=a.north, lib_url=clean_lib_url(a.lib_url)[0], make_default=a.default,
               target_explicit=bool(tuple(a.target) != tuple(TARGET) or TARGET_EXPLICIT or getattr(a, "target_explicit", False)))
 
