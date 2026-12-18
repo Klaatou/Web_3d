@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.256 - « Exporter les tuiles modifiées » (un zip), décompte dans le message d'export de tuile
+- Nouveau bouton **« Exporter les tuiles modifiées (n) »** (créateur, région en tuiles, visible dès 2 tuiles modifiées) : un seul fichier `tuiles-modifiees.zip` avec une tuile `T_x_y_z-modifie.glb` par tuile ayant des objets effacés, déplacés, importés ou fantômes. Un import reçu sans tuile mémorisée va dans la tuile qui contient sa position.
+- Le message de « Exporter tuile » indique maintenant le décompte (effacés, déplacés, importés, fantômes) au lieu de le laisser dans la console.
+
 ### 18/12/2026 : 1.15.255 - « Garder » : le créateur choisit les modifications d'objets que le serveur conserve
 - Le serveur ne garde plus tout : une modification (déplacé, effacé, fantôme, importé) **faite par le créateur est gardée** ; celle d'un visiteur est vue en direct mais **oubliée quand la région se vide** et jamais écrite sur disque. Le fichier du serveur ne contient que les objets gardés.
 - Nouveau bouton **« Modifiés (n) »** (créateur seulement, aussi dans le menu du téléphone) : liste des objets modifiés avec une case **Garder** par objet. Cocher garde l'objet (aussi après un redémarrage du serveur), décocher le fait oublier quand la région se vide.

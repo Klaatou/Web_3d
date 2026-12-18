@@ -5913,8 +5913,67 @@ function createViewer(container, cfg0, loader) {
       }
     }
     glbFinish(J, stat.deleted);
+    TILE_STAT.last = stat;   // 1.15.256
     console.log('[exportTile] ' + file + ' : ' + stat.deleted + ' efface(s) retire(s), ' + stat.moved + ' deplace(s) remis, ' + stat.imported + ' importe(s) ajoute(s), ' + stat.ghost + ' fantome(s)');
     return glbJoin(J, B);
+  }
+  // 1.15.256 : toutes les tuiles modifiees d'un coup : un zip (sans compression) de tuiles T_x_y_z-modifie.glb
+  const TILE_STAT = { last: null };
+  function modifiedTileFiles() {
+    if (!TL.on || !TL.root) return [];
+    const out = new Set();
+    for (const f of tileMods().keys()) out.add(f);
+    for (const t of TL.tiles) { if (!t.grp) continue; let g = false; t.grp.traverse(o => { if (!g && o.userData && o.userData.ghost === true && !o.userData.wrapper) g = true; }); if (g) out.add(t.file); }
+    if (TL.movedRefs) for (const [ref, prim] of TL.movedRefs) {
+      const mt = prim && prim.userData && prim.userData.movedTiles; if (!mt) continue;
+      if (mt.size) { for (const f of mt) out.add(f); }
+      else if (IMPORTED.has(ref)) { const wp = new THREE.Vector3(); try { prim.getWorldPosition(wp); } catch (e) {} const tt = TL.tiles.find(t => { try { return inTile(t, wp.x, wp.z, TILE_M); } catch (e) { return false; } }); if (tt) out.add(tt.file); }
+    }
+    return [...out].sort();
+  }
+  function crc32(u8) {
+    if (!crc32.t) { crc32.t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); crc32.t[n] = c >>> 0; } }
+    let crc = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) crc = crc32.t[(crc ^ u8[i]) & 255] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipStore(files) {   // files : [{ name, data: Uint8Array }] -> Blob zip, fichiers stockes sans compression
+    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    for (const f of files) {
+      const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+      const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nm.length, true);
+      parts.push(new Uint8Array(lh.buffer), nm, f.data);
+      const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+      cen.push(new Uint8Array(ch.buffer), nm);
+      off += 30 + nm.length + sz;
+    }
+    let cs = 0; for (const p of cen) cs += p.length;
+    const end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cs, true); end.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: 'application/zip' });
+  }
+  async function exportModifiedTiles() {
+    if (_exportTileBusy) return null;
+    if (!walking || zoneEditor || !model) return null;
+    if (!TL.on) return { error: 'notiles' };
+    if (!isCreator162()) return null;
+    if (CARRY.node) carryDrop(false);
+    const files = modifiedTileFiles();
+    if (!files.length) return { error: 'none' };
+    _exportTileBusy = true;
+    try {
+      const out = [], tot = { deleted: 0, moved: 0, imported: 0, ghost: 0 };
+      for (const file of files) {
+        const tile = TL.tiles.find(t => t.file === file); if (!tile) continue;
+        const buf = await TL.src.buf(tile.path);
+        const data = await tilePatchedGLB(buf, file);
+        const s = TILE_STAT.last; if (s) for (const k of Object.keys(tot)) tot[k] += s[k] || 0;
+        const base = String(file).split('/').pop().replace(/\.glb$/i, '');
+        out.push({ name: base + '-modifie.glb', data: new Uint8Array(data) });
+        const mods = tileMods().get(file);
+        SAVED_TILE_MODS.set(file, { deleted: mods ? [...mods.deleted].sort().join(',') : '', moved: mods ? [...mods.moved].sort().join(',') : '' });
+      }
+      if (!out.length) return null;
+      return { name: 'tuiles-modifiees.zip', blob: zipStore(out), count: out.length, stat: tot };
+    } finally { _exportTileBusy = false; }
   }
   async function pickExportTile() {
     if (_exportTileBusy) return null;
@@ -6259,7 +6318,7 @@ function createViewer(container, cfg0, loader) {
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },

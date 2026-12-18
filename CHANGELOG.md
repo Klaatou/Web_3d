@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026 : 1.15.256 - "Export modified tiles" (one zip), counts in the tile export message
+- New **"Export modified tiles (n)"** button (creator, tiled region, shown once 2 tiles are modified): a single `tuiles-modifiees.zip` file with one `T_x_y_z-modifie.glb` per tile that has deleted, moved, imported or ghost objects. An import received with no remembered tile goes into the tile that contains its position.
+- The "Export tile" message now shows the counts (deleted, moved, imported, ghosts) instead of leaving them in the console.
+
 ### 18/12/2026 : 1.15.255 - "Keep": the creator chooses which object changes the server keeps
 - The server no longer keeps everything: a change (moved, deleted, ghost, imported) **made by the creator is kept**; a visitor's change is seen live but **forgotten when the region empties** and never written to disk. The server file only holds kept objects.
 - New **"Modified (n)"** button (creator only, also in the phone menu): list of modified objects with a **Keep** checkbox per object. Ticking keeps the object (also after a server restart), unticking makes it forgotten when the region empties.
