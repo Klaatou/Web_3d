@@ -6,6 +6,9 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026 : 1.15.250 - The "Deleted" list sees objects deleted before arrival
+- An object deleted by another visitor (or before a reload) stayed hidden but was **missing from the "Deleted" list**: on arrival its tile is not loaded yet, the node was never kept, so there was no button, no menu entry and no way to restore it. `deletedList` now looks the node up when the list is shown; if it is not loaded, the object is still listed (without distance) and can be restored.
+
 ### 18/12/2026 : 1.15.249 - "Deleted (n)" button in the phone menu
 - On touch screens the button bar is hidden, so the "Deleted (n)" button (list of deleted objects, "Go closer", "Restore") could not be reached. It is now in the touch menu, shown only when objects are deleted, while walking and when editing is allowed. The panel opens in the centre of the screen.
 - Reminder: since 1.15.246 the presence server keeps deleted objects and sends them to arriving visitors; a deleted object therefore stays deleted after a reload until it is restored.

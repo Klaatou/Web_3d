@@ -6,6 +6,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.250 - La liste « Effacés » voit les objets effacés à l'arrivée
+- Un objet effacé par un autre visiteur (ou avant le rechargement) restait caché mais **absent de la liste « Effacés »** : à l'arrivée sa tuile n'est pas encore chargée, le nœud n'était jamais retenu, donc ni bouton ni menu, et aucun moyen de le restaurer. `deletedList` cherche maintenant le nœud au moment de l'affichage ; s'il n'est pas chargé, l'objet figure quand même dans la liste (sans distance) et se restaure.
+
 ### 18/12/2026 : 1.15.249 - Bouton « Effacés (n) » dans le menu du téléphone
 - Sur écran tactile la barre de boutons est masquée : le bouton « Effacés (n) » (liste des objets effacés, « Aller près », « Restaurer ») n'était donc pas atteignable. Il est maintenant dans le menu tactile, visible seulement s'il y a des objets effacés, en promenade et si la modification est permise. Le panneau s'ouvre au centre de l'écran.
 - Rappel : depuis 1.15.246 le serveur de présence garde les objets effacés et les renvoie aux arrivants ; un objet effacé reste donc effacé après rechargement tant qu'il n'est pas restauré.

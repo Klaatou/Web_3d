@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.249 (18/12/2026)"
-SHELL_VERSION = "1.15.249 (18/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.250 (18/12/2026)"
+SHELL_VERSION = "1.15.250 (18/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.247 (18/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -7347,7 +7347,7 @@ function createViewer(container, cfg0, loader) {
   function isDeletedRef(ref) { return ref && DELETED.has(ref); }
   // 1.15.195 : recap des objets effaces (bouton « Effaces (n) » de la page) ; le nombre change -> evenement glb2html-deleted
   function deletedChanged() { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('glb2html-deleted')); } catch (e) {} }
-  function deletedList() { const out = []; for (const [ref, n] of DELETED_NODES) { if (!DELETED.has(ref) || !n) continue; const p = new THREE.Vector3(); try { n.getWorldPosition(p); } catch (e) {} out.push({ ref, name: carryName(n) || ref, pos: p.toArray() }); } return out; }
+  function deletedList() { const out = []; for (const ref of DELETED) { let n = DELETED_NODES.get(ref); if (!n) { try { n = objFind(ref); } catch (e) { n = null; } if (n) DELETED_NODES.set(ref, n); } if (!n) { out.push({ ref, name: ref.length > 40 ? '...' + ref.slice(-37) : ref, pos: null }); continue; } /* 1.15.250 : effaces a l'arrivee (tuile pas encore chargee) : listes quand meme */ const p = new THREE.Vector3(); try { n.getWorldPosition(p); } catch (e) {} out.push({ ref, name: carryName(n) || ref, pos: p.toArray() }); } return out; }
   function deletedNear(ref) { const n = DELETED_NODES.get(ref); return !!n && carryNear(n); }   // 1.15.196 : S'approcher d'un objet efface (liste « Effaces »)
   function restoreAllDeleted() { let k = 0; for (const ref of [...DELETED]) if (restoreDeleted(ref)) k++; return k; }
   // 1.15.184 : Rendre fantome / Rendre solide (visite seule, comme Effacer) : l'objet devient traversable, sans changer d'aspect ; ses copies chargees aussi (tuiles)
@@ -10767,7 +10767,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   viewer.onPick = show;
   // 1.15.195 : recap des objets effaces (visite) : Restaurer par ligne, Tout restaurer
   { const bt = document.getElementById('delBtn'); let pn = null;
-    const dist = p => { const w = viewer.getWalk().pos; return Math.hypot(p[0] - w[0], p[2] - w[2]); };
+    const dist = p => { if (!p) return 1e9; const w = viewer.getWalk().pos; return Math.hypot(p[0] - w[0], p[2] - w[2]); };   /* 1.15.250 : position inconnue (tuile non chargee) */
     const fermer = () => { if (pn) { pn.remove(); pn = null; } };
     const maj = () => { const l = viewer.deletedList(); bt.hidden = !(viewer.walking && l.length && viewer.editAllowed); bt.textContent = tr('page.btn.deleted', l.length); if (!l.length) fermer(); else if (pn) ouvrir(); };
     const ouvrir = () => { fermer(); const l = viewer.deletedList().sort((a, b) => dist(a.pos) - dist(b.pos));
@@ -10775,7 +10775,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
       const h = document.createElement('div'); h.className = 'dr'; const t = document.createElement('b'); t.className = 'dn'; t.textContent = tr('page.deleted.title', l.length); h.appendChild(t);
       const all = document.createElement('button'); all.type = 'button'; all.dataset.act = 'restoreall'; all.textContent = tr('page.deleted.all'); all.onmousedown = e => e.preventDefault(); all.onclick = () => { viewer.restoreAllDeleted(); }; h.appendChild(all);
       const x = document.createElement('button'); x.type = 'button'; x.dataset.act = 'closelist'; x.textContent = '×'; x.onmousedown = e => e.preventDefault(); x.onclick = fermer; h.appendChild(x); pn.appendChild(h);
-      for (const o of l) { const r = document.createElement('div'); r.className = 'dr'; const n = document.createElement('span'); n.className = 'dn'; n.textContent = o.name + ' · ' + tr('page.deleted.dist', i18nNum(dist(o.pos), 0)); r.appendChild(n);
+      for (const o of l) { const r = document.createElement('div'); r.className = 'dr'; const n = document.createElement('span'); n.className = 'dn'; n.textContent = o.pos ? o.name + ' · ' + tr('page.deleted.dist', i18nNum(dist(o.pos), 0)) : o.name; r.appendChild(n);
         const g = document.createElement('button'); g.type = 'button'; g.dataset.act = 'gotolist'; g.dataset.ref = o.ref; g.textContent = tr('page.deleted.goto'); g.onmousedown = e => e.preventDefault(); g.onclick = () => { if (!viewer.deletedNear(o.ref)) toast(tr('page.deleted.gofail')); }; r.appendChild(g);   // 1.15.196
         const b = document.createElement('button'); b.type = 'button'; b.dataset.act = 'restorelist'; b.dataset.ref = o.ref; b.textContent = tr('page.deleted.restore'); b.onmousedown = e => e.preventDefault(); b.onclick = () => { viewer.restoreDeleted(o.ref); }; r.appendChild(b); pn.appendChild(r); }
       document.body.appendChild(pn); };

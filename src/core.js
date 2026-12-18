@@ -5102,7 +5102,7 @@ function createViewer(container, cfg0, loader) {
   function isDeletedRef(ref) { return ref && DELETED.has(ref); }
   // 1.15.195 : recap des objets effaces (bouton « Effaces (n) » de la page) ; le nombre change -> evenement glb2html-deleted
   function deletedChanged() { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('glb2html-deleted')); } catch (e) {} }
-  function deletedList() { const out = []; for (const [ref, n] of DELETED_NODES) { if (!DELETED.has(ref) || !n) continue; const p = new THREE.Vector3(); try { n.getWorldPosition(p); } catch (e) {} out.push({ ref, name: carryName(n) || ref, pos: p.toArray() }); } return out; }
+  function deletedList() { const out = []; for (const ref of DELETED) { let n = DELETED_NODES.get(ref); if (!n) { try { n = objFind(ref); } catch (e) { n = null; } if (n) DELETED_NODES.set(ref, n); } if (!n) { out.push({ ref, name: ref.length > 40 ? '...' + ref.slice(-37) : ref, pos: null }); continue; } /* 1.15.250 : effaces a l'arrivee (tuile pas encore chargee) : listes quand meme */ const p = new THREE.Vector3(); try { n.getWorldPosition(p); } catch (e) {} out.push({ ref, name: carryName(n) || ref, pos: p.toArray() }); } return out; }
   function deletedNear(ref) { const n = DELETED_NODES.get(ref); return !!n && carryNear(n); }   // 1.15.196 : S'approcher d'un objet efface (liste « Effaces »)
   function restoreAllDeleted() { let k = 0; for (const ref of [...DELETED]) if (restoreDeleted(ref)) k++; return k; }
   // 1.15.184 : Rendre fantome / Rendre solide (visite seule, comme Effacer) : l'objet devient traversable, sans changer d'aspect ; ses copies chargees aussi (tuiles)
