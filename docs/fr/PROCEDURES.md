@@ -176,9 +176,9 @@ Pour tout rapport de bug, colle le texte du panneau d'état et d'aide, et les me
 | Déclencher une zone proche | clic sur elle, ou **E** (portail « en marchant dedans » : à l'entrée de son rayon) |
 | Voler | **Début**, le bouton de vol, ou **Page Haut** maintenu plus de 0,4 s ; monter : **Page Haut** ou **Espace** maintenu ; descendre : **Page Bas** ou **C** ; sauter : **Espace** ou appui bref sur **Page Haut** |
 | Choisir un objet à prendre ou conduire | clic dessus : bulle avec **Prendre** et **Conduire** (6 m au plus) ou **S'approcher** |
-| Prendre / déplacer un objet | **U** ; flèches ou pavé pour le bouger, boutons du pavé pour le tourner et le basculer, **Ctrl** : 1 cm et 1° ; **U** de nouveau le pose (pour cette visite seulement) |
+| Prendre / déplacer un objet | **U** ; flèches ou pavé pour le bouger, boutons du pavé pour le tourner et le basculer, **Ctrl** : 1 cm et 1° ; **U** de nouveau le pose (vu des autres visiteurs ; gardé si c'est le créateur, sinon oublié quand le salon se vide : `MANUEL.md` § 7.74) |
 | Tourner la caméra autour d'un objet pris | caméra libre (**V**), puis **Alt** + glisser (la molette règle la caméra, pas l'objet) |
-| Effacer, rendre fantôme, restaurer | boutons de la bulle du clic : **Effacer (visite)**, **Restaurer** (clic à la place de l'objet effacé), **Rendre fantôme** / **Rendre solide** |
+| Effacer, rendre fantôme, restaurer | boutons de la bulle du clic : **Effacer (visite)**, **Restaurer** (clic à la place de l'objet effacé), **Rendre fantôme** / **Rendre solide** ; liste des objets effacés : **Effacés (n)**, et pour le créateur **Modifiés (n)** avec la case **Garder** (barre de boutons, ou **Menu** sur écran tactile) |
 | Conduire un objet | **J** (arrêter : **J** de nouveau) ; **Z / S** ou flèches pour avancer, **Q / D** ou flèches pour tourner |
 | Tourner un objet conduit | **Y**, 90 degrés vers la gauche par appui (au volant seulement) |
 | Faire voler un objet conduit | **Page Haut** maintenu pour monter, **Page Bas** maintenu pour descendre et poser ; l'objet tangue dans le sens du déplacement |
@@ -399,14 +399,15 @@ Pour annuler : supprimer la clé `HKEY_CURRENT_USER\Software\Classes\hop` dans `
 
 ## 14. Modifier une région depuis la page, puis remplacer le GLB (créateur)
 
-À faire quand tu as déplacé, effacé, rendu fantôme ou importé des objets dans la page et que tu veux **garder** ces changements. Rien de cela n'est enregistré tout seul : les changements durent la visite (`MANUEL.md` § 7.72).
+À faire quand tu as déplacé, effacé, rendu fantôme ou importé des objets dans la page et que tu veux **garder** ces changements. Le fichier de la région ne change jamais tout seul. Avec un serveur de présence, les changements du créateur sont gardés par ce serveur (case **Garder** du bouton **Modifiés (n)**) et vus des visiteurs, mais pas écrits dans le fichier ; pour les garder pour de bon, exporter et remplacer le fichier (`MANUEL.md` § 7.72 à § 7.74).
 
 1. **Être reconnu créateur.** Ouvrir la page avec la clé du salon retenue dans le navigateur, ou mettre `"Creator": true` dans `NOM.config.json` (un point rouge clignote en haut à gauche ; le retirer en production).
 2. **Entrer en promenade** (**F** ou **P**), puis faire les changements : clic sur un objet, puis **Prendre**, **Effacer (visite)**, **Rendre fantôme**, ou **Importer GLB** (50 Mo au plus) et le pavé de déplacement.
-3. **Région en tuiles** : se tenir sur la tuile modifiée (la ligne d'état, à la fin de la barre de boutons, la nomme et dit « modifiee, non enregistree »), cliquer **Exporter tuile**. Le fichier `T_x_y-modifie.glb` est téléchargé. Recommencer pour chaque tuile modifiée de la liste « Ailleurs non enregistrées ».
+3. **Région en tuiles** : se tenir sur la tuile modifiée (la ligne d'état, à la fin de la barre de boutons, la nomme et dit « modifiee, non enregistree »), cliquer **Exporter tuile**. Le fichier `T_x_y-modifie.glb` est téléchargé. Recommencer pour chaque tuile modifiée de la liste « Ailleurs non enregistrées ». Plusieurs tuiles modifiées : **Exporter les tuiles modifiées (n)** télécharge `tuiles-modifiees.zip`, avec un `T_x_y-modifie.glb` par tuile ; sortir les fichiers du zip.
 4. **Région en un seul GLB** : cliquer **Exporter région** (il n'apparaît qu'après une première modification). Le fichier `SALON-modifie.glb` est téléchargé.
 5. Pendant l'export, le bouton affiche « Export en cours... » : attendre qu'il redevienne normal.
 6. **Remplacer** : donner au fichier le nom d'origine (`T_x_y.glb` dans `NOM.tiles`, ou `NOM.glb`) et le copier dans le dossier du site ; pour une page autonome, refabriquer la page avec `glb2html.py` à partir du fichier exporté. Garder l'ancien fichier à côté jusqu'à vérification.
 7. **Vérifier** : recharger la page. Les objets effacés ont disparu, les objets déplacés et importés sont à leur place, les objets fantômes se traversent.
+8. **Remettre le salon à zéro** sur le serveur de présence, une fois le fichier remplacé : arrêter le serveur, supprimer dans le dossier `--objects-dir` le fichier `SALON_hash.json` du salon et ses `SALON_hash.*.glb`, relancer le serveur (`MANUEL.md` § 7.74). Sinon le serveur continue d'envoyer ses modifications en plus de celles du fichier, et un GLB importé apparaît deux fois.
 
 Le fichier exporté a la taille de l'original (à l'objet importé près) : il est corrigé, pas reconstruit (`MANUEL.md` § 7.73). Après **Effacer**, le fichier ne rétrécit pas.

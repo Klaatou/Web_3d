@@ -648,6 +648,15 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 18/12/2026 |            | 1.15.246 | Lot 1.15.246 : objets partagés entre visiteurs, `--no-edit-objects` |
 | 18/12/2026 |            | 1.15.247 | Lot 1.15.247 : conduire a son drapeau (`noDrive`), limites d'import relevées |
 | 18/12/2026 |            | 1.15.248 | Lot 1.15.248 : documents : historiques, `CONVERTIR_OARS` § 3 et § 11, manuel § 3.4, § 7.70 et annexe à jour |
+| 18/12/2026 |            | 1.15.249 | Lot 1.15.249 : bouton « Effacés (n) » dans le menu du téléphone |
+| 18/12/2026 |            | 1.15.250 | Lot 1.15.250 : la liste « Effacés » voit les objets effacés avant l'arrivée |
+| 18/12/2026 |            | 1.15.251 | Lot 1.15.251 : collisions des objets posés ou importés chez les autres visiteurs, nom d'origine des imports |
+| 18/12/2026 |            | 1.15.252 | Lot 1.15.252 : un arrivant reçoit les GLB importés |
+| 18/12/2026 |            | 1.15.253 | Lot 1.15.253 : imports reçus solides en mode tuiles, ligne « Objets effacés » du diagnostic |
+| 18/12/2026 |            | 1.15.254 | Lot 1.15.254 : export de tuile : imports reçus sans tuile mémorisée rangés par position |
+| 18/12/2026 |            | 1.15.255 | Lot 1.15.255 : case « Garder » et bouton « Modifiés (n) », fantômes partagés |
+| 18/12/2026 |            | 1.15.256 | Lot 1.15.256 : « Exporter les tuiles modifiées » (un zip), décompte dans le message d'export de tuile |
+| 18/12/2026 |            | 1.15.257 | Lot 1.15.257 : documents : manuel § 7.35, § 7.72 à § 7.74, § 10.31 et annexe, procédures § 10 et § 14, historiques |
 
 ## Commandes utiles
 

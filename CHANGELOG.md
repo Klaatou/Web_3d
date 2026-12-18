@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026 : 1.15.257 - documents up to date for shared objects (1.15.249 to 1.15.256)
+- Manual (FR and EN): § 7.35, "Deleted (n)" and "Modified (n)" entries of the touch menu; § 7.72, deleted list kept on reload and completed on arrival, "Deleted objects" line of the diagnostic, shared ghost, import placed by position at export; § 7.73, counts in the export message and "Export modified tiles (n)" button; § 7.74 rewritten: shared ghosts, collisions for the others, newcomers, "Keep" box and "Modified (n)" button, server files (`SALON_hash.json`, `SALON_hash.identifiant.NOM.glb`), resetting a room, server restart; § 10.31, messages `objdel`, `objghost`, `objkeep`, `impup`, `impget`, `impdata`; appendix § 13 up to 1.15.256.
+- Procedures (FR and EN): § 10, two lines ("for this visit only" was wrong since 1.15.246); § 14, introduction, export of all modified tiles, new step 8 (reset the room).
+- Histories (FR and EN): lines 1.15.249 to 1.15.257.
+- English CHANGELOG, entry 1.15.251: file names written as in French (`SALON_hash.identifiant.NOM.glb`), `verif_trad` error.
+- `REFERENCE_OPTIONS.md` regenerated: identical, nothing to change. Still inaccurate, in the interface (`src/i18n`, outside this batch): the "Delete (visit)" label and the help of `--objects-dir` (the server no longer keeps everything visitors do). No code touched.
+
 ### 18/12/2026 : 1.15.256 - "Export modified tiles" (one zip), counts in the tile export message
 - New **"Export modified tiles (n)"** button (creator, tiled region, shown once 2 tiles are modified): a single `tuiles-modifiees.zip` file with one `T_x_y_z-modifie.glb` per tile that has deleted, moved, imported or ghost objects. An import received with no remembered tile goes into the tile that contains its position.
 - The "Export tile" message now shows the counts (deleted, moved, imported, ghosts) instead of leaving them in the console.
@@ -29,7 +36,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ### 18/12/2026 : 1.15.251 - Collisions of moved or imported objects for other visitors, original name of imports
 - When a visitor dropped an object (moved or imported), **other** visitors saw it at its new place but their collision grid stayed at the old one: they walked through it (only the one who dropped it felt it). The grid is now rebuilt for them as soon as the object is dropped (`objdrop`).
-- Server: the file of an imported GLB keeps the original name: `ROOM_hash.identifier.NAME.glb` (instead of `ROOM_hash.identifier.glb`). Old files are still read as they are.
+- Server: the file of an imported GLB keeps the original name: `SALON_hash.identifiant.NOM.glb` (instead of `SALON_hash.identifiant.glb`). Old files are still read as they are.
 
 ### 18/12/2026 : 1.15.250 - The "Deleted" list sees objects deleted before arrival
 - An object deleted by another visitor (or before a reload) stayed hidden but was **missing from the "Deleted" list**: on arrival its tile is not loaded yet, the node was never kept, so there was no button, no menu entry and no way to restore it. `deletedList` now looks the node up when the list is shown; if it is not loaded, the object is still listed (without distance) and can be restored.

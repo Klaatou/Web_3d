@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.257 - documents à jour pour les objets partagés (1.15.249 à 1.15.256)
+- Manuel (FR et EN) : § 7.35, entrées « Effacés (n) » et « Modifiés (n) » du menu tactile ; § 7.72, liste des effacés gardée au rechargement et complétée à l'arrivée, ligne « Objets effacés » du diagnostic, fantôme partagé, import rangé par position à l'export ; § 7.73, décompte du message d'export et bouton « Exporter les tuiles modifiées (n) » ; § 7.74 réécrit : fantômes partagés, collisions chez les autres, arrivants, case « Garder » et bouton « Modifiés (n) », fichiers du serveur (`SALON_hash.json`, `SALON_hash.identifiant.NOM.glb`), remise à zéro d'un salon, redémarrage du serveur ; § 10.31, messages `objdel`, `objghost`, `objkeep`, `impup`, `impget`, `impdata` ; annexe § 13 jusqu'à 1.15.256.
+- Procédures (FR et EN) : § 10, deux lignes (« pour cette visite seulement » était faux depuis la 1.15.246) ; § 14, introduction, export de toutes les tuiles modifiées, nouvelle étape 8 (remettre le salon à zéro).
+- Historiques (FR et EN) : lignes 1.15.249 à 1.15.257.
+- CHANGELOG anglais, entrée 1.15.251 : noms de fichiers écrits comme en français (`SALON_hash.identifiant.NOM.glb`), erreur de `verif_trad`.
+- `REFERENCE_OPTIONS.md` régénéré : identique, rien à changer. Restent inexacts, dans l'interface (`src/i18n`, hors de ce lot) : le libellé « Effacer (visite) » et l'aide de `--objects-dir` (le serveur ne garde plus tout ce que font les visiteurs). Aucun code touché.
+
 ### 18/12/2026 : 1.15.256 - « Exporter les tuiles modifiées » (un zip), décompte dans le message d'export de tuile
 - Nouveau bouton **« Exporter les tuiles modifiées (n) »** (créateur, région en tuiles, visible dès 2 tuiles modifiées) : un seul fichier `tuiles-modifiees.zip` avec une tuile `T_x_y_z-modifie.glb` par tuile ayant des objets effacés, déplacés, importés ou fantômes. Un import reçu sans tuile mémorisée va dans la tuile qui contient sa position.
 - Le message de « Exporter tuile » indique maintenant le décompte (effacés, déplacés, importés, fantômes) au lieu de le laisser dans la console.

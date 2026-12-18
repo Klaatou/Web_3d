@@ -648,6 +648,15 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 18/12/2026 |            | 1.15.246 | Batch 1.15.246 : objects shared between visitors, `--no-edit-objects` |
 | 18/12/2026 |            | 1.15.247 | Batch 1.15.247 : driving has its own flag (`noDrive`), higher import limits |
 | 18/12/2026 |            | 1.15.248 | Batch 1.15.248 : documents: histories, `CONVERTIR_OARS` § 3 and § 11, manual § 3.4, § 7.70 and appendix up to date |
+| 18/12/2026 |            | 1.15.249 | Batch 1.15.249 : "Deleted (n)" button in the phone menu |
+| 18/12/2026 |            | 1.15.250 | Batch 1.15.250 : the "Deleted" list sees objects deleted before arrival |
+| 18/12/2026 |            | 1.15.251 | Batch 1.15.251 : collisions of objects dropped or imported for other visitors, original name of imports |
+| 18/12/2026 |            | 1.15.252 | Batch 1.15.252 : a newcomer gets the imported GLBs |
+| 18/12/2026 |            | 1.15.253 | Batch 1.15.253 : received imports solid in tiles mode, "Deleted objects" line of the diagnostic |
+| 18/12/2026 |            | 1.15.254 | Batch 1.15.254 : tile export: imports received with no remembered tile placed by position |
+| 18/12/2026 |            | 1.15.255 | Batch 1.15.255 : "Keep" box and "Modified (n)" button, shared ghosts |
+| 18/12/2026 |            | 1.15.256 | Batch 1.15.256 : "Export modified tiles" (one zip), counts in the tile export message |
+| 18/12/2026 |            | 1.15.257 | Batch 1.15.257 : documents: manual § 7.35, § 7.72 to § 7.74, § 10.31 and appendix, procedures § 10 and § 14, histories |
 
 ## Useful commands
 
