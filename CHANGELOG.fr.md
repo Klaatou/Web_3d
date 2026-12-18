@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 18/12/2026 : 1.15.245 - Lumières de l'OAR : nombre réglable (`oarMaxLights`)
+- Constat : la page n'allumait que 4 lumières d'OpenSim à la fois (limite fixe) : sur cinq bougies, une restait sans halo, toujours la plus éloignée.
+- Nouvelle clé `oarMaxLights` de `NOM.config.json`, écrite à la main (comme `Creator`) : de 1 à 8, 4 par défaut (valeur absente, 0 ou illisible : 4). `glb2html.py --update` la garde.
+- Test : `tests/lumieres_max.py`.
+
 ### 18/12/2026 : 1.15.244 - Particules : sources proches hors champ, salves jusqu'à 256
 - Une source de particules hors du champ de la caméra mais à moins de 30 m continue d'émettre (avant : elle s'arrêtait et paraissait éteinte, 0,6 s environ, quand on se retournait vers elle : impossible de voir cinq bougies allumées en même temps).
 - Salves de 256 particules au plus par émission (avant : 64, ce qui appauvrissait les jets d'eau de 244 particules par salve).

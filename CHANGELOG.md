@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 18/12/2026: 1.15.245 - OAR lights: adjustable number (`oarMaxLights`)
+- Finding: the page only lit 4 OpenSim lights at a time (fixed limit): with five candles, one stayed without its halo, always the farthest.
+- New `oarMaxLights` key in `NOM.config.json`, written by hand (like `Creator`): 1 to 8, 4 by default (missing, 0 or unreadable: 4). `glb2html.py --update` keeps it.
+- Test: `tests/lumieres_max.py`.
+
 ### 18/12/2026: 1.15.244 - Particles: nearby sources out of view, bursts up to 256
 - A particle source outside the camera's view but within 30 m keeps emitting (before: it stopped and looked off, for about 0.6 s, when you turned back to it: five candles could never be seen lit at the same time).
 - Bursts of at most 256 particles per emission (before: 64, which thinned out water sprays of 244 particles per burst).

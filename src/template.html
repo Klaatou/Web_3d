@@ -426,7 +426,7 @@ const NIGHT_KEY = 'glb2html_night_' + (C.room || 'x');
 let nightSync = null;
 const viewer = createViewer(document.getElementById('view'), C, loader);
 if (C.particlesUrl) fetch(C.particlesUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) { viewer.oarParticles(j, String(C.particlesUrl).replace(/\.json(\?.*)?$/, '') + '/'); if (oarFxSync) oarFxSync(); } });   // 1.15.243 : particules de l'OAR (NOM.particles.json et NOM.particles/ a cote du GLB) ; absent : rien
-if (C.lightsUrl) fetch(C.lightsUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) viewer.oarLights(j); });   // 1.15.85 : lumieres de l'OAR (NOM.lights.json a cote du GLB, mode coquille) ; absent : rien
+if (C.lightsUrl) fetch(C.lightsUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) viewer.oarLights(j, Number(C.oarMaxLights)); });   // 1.15.85 : lumieres de l'OAR (NOM.lights.json a cote du GLB, mode coquille) ; absent : rien
 let qualSync = null;   // 1.14.22 : remet les cases du cartouche « Qualite » aux valeurs en cours
 let oarFxSync = null;   // 1.15.239 : cases « Animations OpenSim » de Reglages (etat et visibilite)
 let lightSync = null;   // v42 : remet les commandes de la sous-fenêtre aux valeurs en cours (Réglages)

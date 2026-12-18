@@ -4361,7 +4361,7 @@ function createViewer(container, cfg0, loader) {
   const oarDose = () => { const k = Number(cfg.oarLight); return Number.isFinite(k) ? Math.min(3, Math.max(0, k)) : 1; };
   let oarLights = [], oarBright = [];   // 1.15.100 : oarBright : objets fullbright sans lumiere (cle bright de NOM.lights.json), dessines sans eclairage
   const OAR_BRIGHT_MAX = 4096;
-  function oarLightsSet(j) {
+  function oarLightsSet(j, mx) {   // 1.15.245 : mx = cle oarMaxLights de NOM.config.json (1 a 8, defaut OAR_MAX = 4) : nombre de lumieres OpenSim allumees en meme temps
     const out = [], num = v => typeof v === 'number' && Number.isFinite(v);
     for (const e of (j && j.version === 1 && Array.isArray(j.lights) ? j.lights : []).slice(0, OAR_LIST_MAX)) {
       if (!e || !Array.isArray(e.position) || e.position.length !== 3 || !e.position.every(num)) continue;
@@ -4377,7 +4377,8 @@ function createViewer(container, cfg0, loader) {
     }
     for (const q of oarPool) { scene.remove(q.l); q.l.dispose(); }
     oarPool.length = 0; oarLights = out; oarBright = br;
-    for (let i = 0; i < Math.min(OAR_MAX, out.length); i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); scene.add(l); oarPool.push({ l, sig: null, fl: false }); }
+    const nMax = Number.isFinite(mx) && mx >= 1 ? Math.min(8, Math.floor(mx)) : OAR_MAX;
+    for (let i = 0; i < Math.min(nMax, out.length); i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); scene.add(l); oarPool.push({ l, sig: null, fl: false }); }
     oarFlickN = out.filter(o => o.fl).length;   // 1.15.235
     lightLast = 0; dirty = true;
     oarGlowBind();   // 1.15.88 : le fichier peut arriver apres le modele

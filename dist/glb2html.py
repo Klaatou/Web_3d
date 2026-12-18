@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le 
 """
 from __future__ import annotations
 
-VERSION = "1.15.244 (18/12/2026)"
-SHELL_VERSION = "1.15.244 (18/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.245 (18/12/2026)"
+SHELL_VERSION = "1.15.245 (18/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.243 (17/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -6605,7 +6605,7 @@ function createViewer(container, cfg0, loader) {
   const oarDose = () => { const k = Number(cfg.oarLight); return Number.isFinite(k) ? Math.min(3, Math.max(0, k)) : 1; };
   let oarLights = [], oarBright = [];   // 1.15.100 : oarBright : objets fullbright sans lumiere (cle bright de NOM.lights.json), dessines sans eclairage
   const OAR_BRIGHT_MAX = 4096;
-  function oarLightsSet(j) {
+  function oarLightsSet(j, mx) {   // 1.15.245 : mx = cle oarMaxLights de NOM.config.json (1 a 8, defaut OAR_MAX = 4) : nombre de lumieres OpenSim allumees en meme temps
     const out = [], num = v => typeof v === 'number' && Number.isFinite(v);
     for (const e of (j && j.version === 1 && Array.isArray(j.lights) ? j.lights : []).slice(0, OAR_LIST_MAX)) {
       if (!e || !Array.isArray(e.position) || e.position.length !== 3 || !e.position.every(num)) continue;
@@ -6621,7 +6621,8 @@ function createViewer(container, cfg0, loader) {
     }
     for (const q of oarPool) { scene.remove(q.l); q.l.dispose(); }
     oarPool.length = 0; oarLights = out; oarBright = br;
-    for (let i = 0; i < Math.min(OAR_MAX, out.length); i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); scene.add(l); oarPool.push({ l, sig: null, fl: false }); }
+    const nMax = Number.isFinite(mx) && mx >= 1 ? Math.min(8, Math.floor(mx)) : OAR_MAX;
+    for (let i = 0; i < Math.min(nMax, out.length); i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); scene.add(l); oarPool.push({ l, sig: null, fl: false }); }
     oarFlickN = out.filter(o => o.fl).length;   // 1.15.235
     lightLast = 0; dirty = true;
     oarGlowBind();   // 1.15.88 : le fichier peut arriver apres le modele
@@ -8614,7 +8615,7 @@ const NIGHT_KEY = 'glb2html_night_' + (C.room || 'x');
 let nightSync = null;
 const viewer = createViewer(document.getElementById('view'), C, loader);
 if (C.particlesUrl) fetch(C.particlesUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) { viewer.oarParticles(j, String(C.particlesUrl).replace(/\.json(\?.*)?$/, '') + '/'); if (oarFxSync) oarFxSync(); } });   // 1.15.243 : particules de l'OAR (NOM.particles.json et NOM.particles/ a cote du GLB) ; absent : rien
-if (C.lightsUrl) fetch(C.lightsUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) viewer.oarLights(j); });   // 1.15.85 : lumieres de l'OAR (NOM.lights.json a cote du GLB, mode coquille) ; absent : rien
+if (C.lightsUrl) fetch(C.lightsUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) viewer.oarLights(j, Number(C.oarMaxLights)); });   // 1.15.85 : lumieres de l'OAR (NOM.lights.json a cote du GLB, mode coquille) ; absent : rien
 let qualSync = null;   // 1.14.22 : remet les cases du cartouche « Qualite » aux valeurs en cours
 let oarFxSync = null;   // 1.15.239 : cases « Animations OpenSim » de Reglages (etat et visibilite)
 let lightSync = null;   // v42 : remet les commandes de la sous-fenêtre aux valeurs en cours (Réglages)
