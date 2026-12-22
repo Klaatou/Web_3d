@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.270 - objets à mouvement programmé : le solide suit le mouvement
+- **Constat** (Klaatou, The Oil Fields) : on passe à travers la partie mobile des pompes alors que le bouton dit « Rendre fantôme » (donc solide). **Cause** : la collision gardait la pose enregistrée dans l'OAR ; la tige du bas, qui balance de plus d'un mètre, n'y était presque jamais.
+- Chaque objet à mouvement programmé a sa propre grille de collision, refaite à la pose affichée quand on est à côté de lui. Une tige de 10 cm arrête l'avatar, qui la contourne comme un poteau. Un objet qui passe sur l'avatar ne l'enferme pas. **Rendre solide** marche aussi sur un objet qui voyage (drone, navette) : il est solide là où il se trouve. Page seule : rien à reconvertir. Test : `tests/mouvements_oar.py`.
+
 ### 22/12/2026 : 1.15.269 - mouvements programmés des OAR
 - `oar2glb.py` : le mouvement programmé d'un objet (`KeyframeMotion` de l'OAR, posé par `llSetKeyframedMotion`) est écrit dans `extras.kfm` de son nœud, message `[mouvements]`. Les deux écritures d'OpenSim sont lues : bloc .NET, et « KFM » version 1 des OpenSim récents. Règles de `KeyframeMotion.cs` : déplacement en ligne droite et rotation interpolée d'une étape à l'autre, boucle ou aller-retour. Laissés immobiles : objet arrêté dans l'OAR, aller simple, boucle qui ne revient pas à son départ.
 - Page : le mouvement est rejoué à moins de 300 m et dans le champ, réglé sur l'heure, donc à peu près au même endroit chez tous les visiteurs. Un objet qui se déplace de plus de 50 cm se traverse ; un objet qui se balance sur place reste solide. Pris en main ou conduit, l'objet revient d'abord à sa place de départ, puis reprend son mouvement là où on le pose. Exports : pose de départ, mouvement gardé. Tuiles comprises.

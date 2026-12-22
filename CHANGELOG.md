@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026: 1.15.270 - objects with a programmed movement: solidity follows the movement
+- **Observation** (Klaatou, The Oil Fields): the moving part of the pumps can be walked through although the button says "Make phantom" (so it is solid). **Cause**: the collision kept the pose saved in the OAR; the rod at the bottom, which swings by more than one metre, was almost never there.
+- Each object with a programmed movement has its own collision grid, rebuilt at the displayed pose when someone is next to it. A 10 cm rod stops the avatar, who goes round it like a post. An object that passes over the avatar does not trap him. **Make solid** also works on an object that travels (drone, shuttle): it is solid where it is. Page only: nothing to convert again. Test: `tests/mouvements_oar.py`.
+
 ### 22/12/2026: 1.15.269 - programmed movements of the OARs
 - `oar2glb.py`: the programmed movement of an object (`KeyframeMotion` of the OAR, set by `llSetKeyframedMotion`) is written in `extras.kfm` of its node, `[mouvements]` message. Both OpenSim encodings are read: the .NET block, and "KFM" version 1 of recent OpenSim versions. Rules of `KeyframeMotion.cs`: straight-line move and interpolated rotation from one step to the next, loop or back and forth. Left still: object stopped in the OAR, one-way trip, loop that does not come back to its start.
 - Page: the movement is replayed within 300 m and in view, set by the clock, so at about the same place for all visitors. An object that travels more than 50 cm can be walked through; an object that rocks in place stays solid. Taken in hand or driven, the object first goes back to its start, then resumes its movement where it is put down. Exports: start pose, movement kept. Tiles included.

@@ -625,7 +625,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.15.269 (22/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.269 (22/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.15.270 (22/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.270 (22/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -769,6 +769,7 @@ function* collisionGridSteps(root, cell = 3, tokens = []) {
   const meshes = []; let total = 0;
   root.traverseVisible(o => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
+    for (let p = o; p && p !== root; p = p.parent) if (p.userData && p.userData.kfmLoin !== undefined) return;   // 1.15.270 : objet a mouvement programme : grille a part, a sa pose du moment (kfmGrid)
     if (meshCrossable(o, tokens)) return;   // 1.15.184 : rendu fantome ; 1.15.241 : partie fantome de l'OAR ; feuillage ; walkIgnore ; 1.15.262 : sauf solide de force
     const force = forceState(o) === 'solid';
     const g = o.geometry, cnt = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3);
@@ -4492,9 +4493,11 @@ function createViewer(container, cfg0, loader) {
   // ligne droite et rotation en slerp d'une etape a l'autre, en boucle. Horloge du monde (Date.now) : tous les visiteurs voient l'objet a peu pres au meme endroit.
   // b : pose de base (celle du fichier, ou la derniere donnee par un visiteur, une remise a l'origine ou le reseau) ; l : derniere pose posee ici. Une pose qui n'est
   // plus l vient d'ailleurs : elle devient la base, et le mouvement reprend a partir de la. En main ou conduit : l'objet revient a sa base et ne bouge plus seul.
-  // Exports et objets partages : toujours la base (kfmPose, kfmRest). Un objet dont le trajet depasse KFM_SOLIDE m se traverse (kfmLoin, meshCrossable).
+  // Exports et objets partages : toujours la base (kfmPose, kfmRest). Un objet dont le trajet depasse KFM_SOLIDE m se traverse (kfmLoin, meshCrossable), sauf Rendre solide.
+  // 1.15.270 : collisions : jamais dans la grille de la region (elle garderait la pose du fichier) ; une petite grille par objet, refaite a sa pose affichee, seulement quand on
+  // la consulte pres de lui (kfmGrid). Sept rayons serres pour les murs (une tige de 10 cm ne passe pas entre deux) ; une face vue de dos est ignoree : on sort toujours d'un objet passe sur soi.
   const KFM_DIST = 300, KFM_SOLIDE = 0.5, KFM_MAX = 4096;
-  const KFM = { list: [], by: new WeakMap(), m: new THREE.Matrix4(), fr: new THREE.Frustum(), sp: new THREE.Sphere(), bx: new THREE.Box3(), v: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion() };
+  const KFM = { list: [], ver: 0, by: new WeakMap(), m: new THREE.Matrix4(), fr: new THREE.Frustum(), sp: new THREE.Sphere(), bx: new THREE.Box3(), v: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion() };
   function kfmBind(root) {
     const found = [];
     root.traverse(o => {
@@ -4513,9 +4516,30 @@ function createViewer(container, cfg0, loader) {
       o.traverse(c => { c.userData.spinning = true; });   // hors fusion, comme un objet qui tourne
       o.userData.kfmLoin = Math.hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]) > KFM_SOLIDE;
       const c = Array.isArray(e.c) && e.c.length === 3 && e.c.every(Number.isFinite) ? new THREE.Vector3(e.c[0], e.c[1], e.c[2]) : null;
-      const s = { o, d: e.d, k: e.k, c, r, bp: o.position.clone(), bq: o.quaternion.clone(), lp: o.position.clone(), lq: o.quaternion.clone(), i: 0 };
+      const s = { o, d: e.d, k: e.k, c, r, bp: o.position.clone(), bq: o.quaternion.clone(), lp: o.position.clone(), lq: o.quaternion.clone(), i: 0, s0: o.scale.x || 1, gm: new THREE.Matrix4(), ver: -1, grid: null };
       KFM.list.push(s); KFM.by.set(o, s);
     }
+  }
+  const KFM_RAYONS = [0, -0.08, 0.08, -0.16, 0.16, -0.25, 0.25];   // demi-largeur de l'avatar, sans trou plus large que 9 cm
+  function kfmGrid(e, x, z) {   // grille de l'objet a sa pose du moment, ou null s'il est loin, cache, ou en main
+    const n = e.o;
+    for (let o = n; ; o = o.parent) { if (!o.visible || o === CARRY.node) return null; if (!o.parent) { if (o !== scene) return null; break; } }
+    n.updateWorldMatrix(true, false);
+    const M = n.matrixWorld.elements; if (Math.hypot(M[12] - x, M[14] - z) > e.r * Math.max(1, n.scale.x / e.s0) + 3) return null;
+    if (e.grid && e.ver === KFM.ver && e.gm.equals(n.matrixWorld)) return e.grid;
+    n.updateMatrixWorld(true); e.gm.copy(n.matrixWorld); e.ver = KFM.ver;
+    return e.grid = buildCollisionGrid(n, 1, parseIgnore(cfg.walkIgnore));
+  }
+  function kfmGround(x, z, y0, b) {
+    for (const e of KFM.list) { const G = kfmGrid(e, x, z); if (!G || !G.count) continue; const g = G.ground(x, z, y0); if (g !== null && (b === null || g > b)) b = g; }
+    return b;
+  }
+  function kfmWall(x, y, z, dx, dz, dist, b) {
+    for (const e of KFM.list) {
+      const G = kfmGrid(e, x, z); if (!G || !G.count) continue;
+      for (const k of KFM_RAYONS) { const h = G.wall(x - dz * k, y, z + dx * k, dx, dz, dist); if (h && h.nx * dx + h.nz * dz < 0 && (!b || h.t < b.t)) b = h; }
+    }
+    return b;
   }
   function kfmSync(e) {   // pose changee par quelqu'un d'autre que kfmTick : nouvelle base
     if (e.o.position.equals(e.lp) && e.o.quaternion.equals(e.lq)) return;
@@ -5294,10 +5318,10 @@ function createViewer(container, cfg0, loader) {
   function withSolids(base) {
     if (!base) return base;
     return {
-      get tiled() { return base.tiled; }, get count() { let n = base.count; for (const q of solidGrids) n += q.count; return n; },
+      get tiled() { return base.tiled; }, get count() { let n = base.count; for (const q of solidGrids) n += q.count; return n + KFM.list.length; },
       pending: base.pending ? (x, z) => base.pending(x, z) : undefined,
-      ground(x, z, y0) { let b = base.ground(x, z, y0); for (const q of solidGrids) { const g = q.ground(x, z, y0); if (g !== null && (b === null || g > b)) b = g; } return b; },
-      wall(x, y, z, dx, dz, dist) { let b = base.wall(x, y, z, dx, dz, dist); for (const q of solidGrids) { const h = q.wall(x, y, z, dx, dz, dist); if (h && (!b || h.t < b.t)) b = h; } return b; }
+      ground(x, z, y0) { let b = base.ground(x, z, y0); for (const q of solidGrids) { const g = q.ground(x, z, y0); if (g !== null && (b === null || g > b)) b = g; } return kfmGround(x, z, y0, b); },
+      wall(x, y, z, dx, dz, dist) { let b = base.wall(x, y, z, dx, dz, dist); for (const q of solidGrids) { const h = q.wall(x, y, z, dx, dz, dist); if (h && (!b || h.t < b.t)) b = h; } return kfmWall(x, y, z, dx, dz, dist, b); }
     };
   }
   function rayModels() { const a = [model]; for (const e of mdlState.values()) if (e.st === 'ready' && e.z.solid) a.push(e.hold); return a; }
@@ -6102,6 +6126,7 @@ function createViewer(container, cfg0, loader) {
   // grilles de collision apres un changement d'un objet (effacer, restaurer, fantome) : GLB unique : toute la grille ; tuiles : les tuiles qui le contiennent et les objets deplaces
   // (1.15.184 : avant, Effacer et Restaurer refaisaient en tuiles une grille non tuilee de « model » a la place de celle des tuiles)
   function regridRef(ref) {
+    KFM.ver++;   // 1.15.270 : grilles des objets a mouvement programme refaites aussi (fantome, solide, efface)
     if (!TL.on) { if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); dirty = true; return; }
     for (const t of TL.tiles) { if (!t.grp) continue; let hit = false; t.grp.traverse(o => { if (!hit && objRef(o) === ref) hit = true; }); if (hit) tileRegrid(t); }
     if (TL.moved && TL.movedRefs.has(ref)) mgridBuild();
@@ -7454,7 +7479,7 @@ function createViewer(container, cfg0, loader) {
     setName(n) { P.name = cleanName(n); if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'name', name: P.name })); },
     getPresence() { return { state: P.state, id: P.id, opened: P.opened, stopped: P.stopped, tries: P.retry, closeCode: P.closeCode, closeReason: P.closeReason, dm: P.dm, peers: [...P.peers.values()].map(q => ({ id: q.id, name: q.name, k: q.k, screen: peerScreen(q), pos: q.g.position.toArray(), visible: q.g.visible, bubble: !!q.bubble, bubbleVisible: !!q.bubble && q.bubble.visible, labelVisible: (q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse) || { visible: null }).visible, blinking: !!q.blink, blinkHidden: q.blinkHidden || 0, color: q.color, av: q.av, stack: avatarStack(q) })) }; }, get walking() { return walking; },
     walkTick(dt) { if (walking) walkStep(dt); },
-    refreshCollision() { if (TL.on) { mgridBuild(); for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
+    refreshCollision() { KFM.ver++; if (TL.on) { mgridBuild(); for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
     toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     deletedList, restoreDeleted, restoreAllDeleted, deletedNear,   // 1.15.195
@@ -8807,7 +8832,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.15.269 (22/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.15.270 (22/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {
