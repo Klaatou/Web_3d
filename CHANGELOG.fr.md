@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.267 - lampadaires noirs devenus blancs avec la case Lumières
+- **Constat** (« Classic Street Light - Duel Globes », HOME SAILS) : dans l'OAR, tout le lampadaire est fullbright ; la page remplaçait sa texture noire par la couleur unie de la lumière, donc du blanc.
+- Une face lumineuse garde sa texture et sa couleur, comme dans OpenSim ; une face blanche prend toujours la couleur de la lumière. **Page seule : rien à reconvertir.** Test : `tests/lampadaire_noir.py`.
+
 ### 22/12/2026 : 1.15.266 - liste des objets modifiés : tout garder, déplacer, redimensionner
 - Boutons **Tout garder** et **Ne rien garder** dans la liste « Modifiés (n) ».
 - La liste se déplace par son titre et se redimensionne par son coin ; place et taille retenues par le navigateur ; double-clic sur le titre : retour à l'origine. Cocher une case ne fait plus remonter la liste en haut. Test : `tests/panneau_modifies.py`.

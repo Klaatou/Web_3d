@@ -666,6 +666,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 22/12/2026 |            | 1.15.264 | Batch 1.15.264 : faster OAR conversion (search of the nodes) |
 | 22/12/2026 |            | 1.15.265 | Batch 1.15.265 : room key typed after arriving: the server is told, changes kept |
 | 22/12/2026 |            | 1.15.266 | Batch 1.15.266 : "Modified" list: Keep all / Keep none, movable and resizable |
+| 22/12/2026 |            | 1.15.267 | Batch 1.15.267 : a luminous face keeps its texture (black street lamps turned white) |
 
 ## Useful commands
 

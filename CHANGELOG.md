@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026 : 1.15.267 - black street lamps turned white by the Lights box
+- **Finding** ("Classic Street Light - Duel Globes", HOME SAILS): in the OAR the whole lamp is fullbright; the page replaced its black texture with the plain color of the light, hence white.
+- A luminous face keeps its texture and color, as in OpenSim; a white face still takes the color of the light. **Page only: nothing to convert again.** Test: `tests/lampadaire_noir.py`.
+
 ### 22/12/2026 : 1.15.266 - list of modified objects: keep all, move, resize
 - **Keep all** and **Keep none** buttons in the "Modified (n)" list.
 - The list moves by its title and is resized by its corner; place and size remembered by the browser; double-click on the title: back to the original. Ticking a box no longer scrolls the list back to the top. Test: `tests/panneau_modifies.py`.

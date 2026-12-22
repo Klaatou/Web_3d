@@ -4798,7 +4798,7 @@ function createViewer(container, cfg0, loader) {
   const OAR_GLOW_TOL = 0.01, oarGlow = [], oarBrightM = [];
   let oarGlowSig = null, oarBrightSig = null;
   function oarGlowBind(remerge = true) {
-    for (const e of oarGlow) e.m.emissive.copy(e.e0), e.m.emissiveIntensity = e.i0;
+    for (const e of oarGlow) oarGlowOff(e);
     for (const e of oarBrightM) { e.m.color.copy(e.c0); e.m.emissive.copy(e.e0); e.m.emissiveIntensity = e.i0; e.m.emissiveMap = e.em0; e.m.needsUpdate = true; }   // 1.15.100
     oarGlow.length = 0; oarBrightM.length = 0; oarGlowSig = null;
     if (!model || (!oarLights.length && !oarBright.length)) { oarOvBuild(); return; }
@@ -4841,7 +4841,7 @@ function createViewer(container, cfg0, loader) {
       }
       return ms.filter(o => o.material && !Array.isArray(o.material) && o.material.emissive).map(o => { if (!o.userData.oarGlow) { o.material = o.material.clone(); o.userData.oarGlow = true; } return o.material; });
     };
-    oarLights.forEach((l, i) => { for (const m of meshes(l)) oarGlow.push({ i, m, t, e0: m.emissive.clone(), i0: m.emissiveIntensity }); });
+    oarLights.forEach((l, i) => { for (const m of meshes(l)) oarGlow.push({ i, m, t, c0: m.color.clone(), e0: m.emissive.clone(), i0: m.emissiveIntensity, em0: m.emissiveMap }); });
     // 1.15.100 : face fullbright d'un objet sans lumiere : dessinee sans eclairage, comme dans OpenSim (meme aspect de jour et de nuit ; interrupteur @os et case Projecteurs sans effet) :
     // couleur de base -> emissive, texture -> emissiveMap, couleur diffuse a 0 ; region en tuiles : tuile par tuile, comme l'eclat des lumieres (1.15.105)
     oarBright.forEach(l => { for (const m of meshes(l)) { if (oarBrightM.some(e => e.m === m)) continue; oarBrightM.push({ name: l.name, m, t, c0: m.color.clone(), e0: m.emissive.clone(), i0: m.emissiveIntensity, em0: m.emissiveMap }); } });
@@ -4897,13 +4897,24 @@ function createViewer(container, cfg0, loader) {
     oarOv.off = off; oarOv.n = idx.length;
     oarOv.pts.geometry.setIndex(idx); oarOv.pts.visible = idx.length > 0; dirty = true;
   }
+  // 1.15.267 : une face lumineuse garde sa texture et sa couleur, comme le fullbright d'OpenSim. Avant, elle prenait la couleur unie de la lumiere : un lampadaire
+  // entierement fullbright a texture noire (« Classic Street Light - Duel Globes ») devenait tout blanc. Face blanche : couleur de la lumiere, comme avant ; face
+  // texturee : dessinee sans eclairage (diffuse a 0) avec sa texture
+  function oarGlowOff(e) { const m = e.m, n = m.emissiveMap !== e.em0; m.color.copy(e.c0); m.emissive.copy(e.e0); m.emissiveIntensity = e.i0; m.emissiveMap = e.em0; if (n) m.needsUpdate = true; }
+  function oarGlowOn(e, l) {
+    const m = e.m, c = e.c0, n = m.emissiveMap !== m.map;
+    if (Math.min(c.r, c.g, c.b) > 0.95) m.emissive.setRGB(l.c[0], l.c[1], l.c[2], THREE.SRGBColorSpace); else m.emissive.copy(c);
+    m.emissiveMap = m.map; m.emissiveIntensity = l.it;
+    if (m.map) { m.color.setRGB(0, 0, 0); if (!l.fl) m.emissiveIntensity = 1; }
+    if (n) m.needsUpdate = true;
+  }
   function oarGlowTick(off) {
     const sig = off ? '0' : '1';
     if (sig === oarGlowSig || !oarGlow.length) return;
     oarGlowSig = sig; dirty = true;
     for (const e of oarGlow) {
       const l = oarLights[e.i];
-      if (off) { e.m.emissive.copy(e.e0); e.m.emissiveIntensity = e.i0; } else { e.m.emissive.setRGB(l.c[0], l.c[1], l.c[2], THREE.SRGBColorSpace); e.m.emissiveIntensity = l.it; }
+      if (off) oarGlowOff(e); else oarGlowOn(e, l);
     }
   }
   // 1.15.101 : fullbright sans lumiere eteint avec la case Lumieres (cfg.spots) et l'interrupteur @os : matiere d'origine, eclairee par la scene ; allume : sans eclairage
