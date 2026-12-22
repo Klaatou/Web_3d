@@ -1,6 +1,53 @@
 # Reprise du projet Web 3d
 
-## ÉTAT AU 22/12/2026 (lots 1.15.257 à 1.15.268) — À LIRE EN PREMIER
+## ÉTAT AU 22/12/2026 (soir, lots 1.15.269 à 1.15.273) — À LIRE EN PREMIER
+
+**Dernier commit de code de `main` relevé : `5a328c9` (« 1.15.273 : portes des OAR, une ligne par region, scripts joues plus vite », 22/12/2026 19:54). `VERSION` = 1.15.273.** 1.15.272 et 1.15.273 sont dans ce même commit. Tout est poussé par Klaatou, aucun patch en attente ; `main` comparé ici à la version testée : identique, `dist_a_jour` passe. Serveur de présence de la VM : fichier en **1.15.272, empreinte `ebfdfaa2`** (donné par Klaatou, identique à `dist\` de `main`). `--version` lit le fichier, pas le programme en marche : si les portes ouvertes ne se voient pas d'un visiteur à l'autre, vérifier d'abord que la session a été relancée.
+
+**Lots du 22/12/2026, soir : « scripts des OAR »** (détail dans `CHANGELOG.fr.md`)
+- **1.15.269, 1.15.270** : mouvements programmés (`KeyframeMotion`, `extras.kfm` dans le GLB : pompes, drones, navettes) ; leur solide suit le mouvement (une grille de collision par objet).
+- **1.15.271** : lampes de nuit (`night`, `nightColor`, `dayColor` dans `NOM.lights.json`, `--lights-only` suffit) ; toutes les faces comptent dans la collision des objets mobiles.
+- **1.15.272** : portes et tiroirs. `oar2glb.py` **joue le script** dans un petit interprète LSL et écrit le mouvement dans `NOM.doors.json` (`--doors-only`, `--no-doors`). Page : clic simple = ouvrir ou fermer, clic long (0,5 s) = bulle, contact, approche, zones invisibles, fermeture automatique, partage par le salon (message `door`).
+- **1.15.273** : `oars2site.py --doors-only` (compteur `[x/N]`, bilan, journal `Sites_work\logs\NOM.doors.log`) ; minuteries qui ne changent rien endormies (112 s → 0,2 s sur un essai de 50 portes) ; limite de calcul par objet appliquée ; avancement toutes les 5 s.
+
+**Résultat chez Klaatou** : fichiers de portes faits pour toute la collection (**2 185 portes dans 132 régions**, avec la 1.15.272, sans erreur). Portes confirmées (« ça marche ! ya même des portes de frigos ») ; Hang Gliding (171 portes) essayée. **Confirmés aussi par Klaatou le 22/12/2026 (20:08)** : pompes de The Oil Fields, portes d'A Dreamers Reality, lampes de nuit.
+
+**Décisions de Klaatou (22/12/2026, soir)**
+- Une porte dont le script est reconnu est solide, même si son nom contient « door » ou « porte » ; une porte sans script d'ouverture reste traversable.
+- Clic simple = la porte, clic long = la bulle ; `U` et `J` inchangés ; un visiteur peut ouvrir les portes même si les objets ne sont pas modifiables.
+- Les séries d'OAR affichent un compteur `[x/N]`, une ligne par région : jamais une boucle PowerShell bavarde.
+- Ordre voulu : finir les scripts, puis mettre à jour la démo et faire la nouvelle version publique.
+
+**À faire / ouvert (22/12/2026, soir)** — remplace la liste de l'état précédent
+1. **Question posée, sans réponse : page autonome (un seul `.html`).** Elle ne lit **ni les portes, ni les lumières de l'OAR, ni les particules** : `doorsUrl`, `lightsUrl` et `particlesUrl` ne sont remplis que par la coquille (`src/gen_tpl.py`, `BOOT`). Mouvements programmés, rotations et textures animées sont dans le GLB, donc présents. Proposé comme prochain lot : les embarquer (`glb2html.py` et le bouton « Exporter HTML autonome ») ; de 0,2 à 2 Mo sur Gravity, The Oil Fields et Winx, particules comprises.
+2. **Klaatou, grande reconversion** (pas lancée au 22/12/2026 20:08 ; commande redonnée à ce moment, « à faire maintenant ») : nécessaire pour les mouvements programmés (1.15.269), les souples et les textes ; elle refait aussi lumières et portes. **`HOME_SAILS` en est exclue** (ses modifications seraient écrasées) ; « Free House Gallery II » à part, avec `--tiles-arg=--exclude --tiles-arg="Freebies 20"`. La ligne saute les régions refaites depuis la 1.15.269 : elle peut être arrêtée et relancée ; une ligne `[x/N]` par région ; `--update` seulement si la région a déjà une config. Essayée ici sous PowerShell 7.4 (Linux) avec un faux `oars2site.py`, pas sous Windows :
+
+   ```powershell
+   $o="P:\_OpenSim\SL&OS\Web_3d\Archives Sites\OARs"; $s="P:\_OpenSim\SL&OS\Web_3d\Archives Sites\Sites"; $w="P:\_OpenSim\SL&OS\Web_3d\Archives Sites\Sites_work"; $l=@(Get-ChildItem $o -File | Where-Object { $_.Extension -in '.oar','.tgz' } | Sort-Object Name); $i=0; $ko=@(); foreach ($f in $l) { $i++; $n=($f.Name.Split('.')[0] -replace '[^A-Za-z0-9_-]+','_').Trim('_'); $c="[$i/$($l.Count)] $n"; if ($n -in 'HOME_SAILS','Free_House_Gallery_II') { Write-Host "$c : mise a part"; continue }; $g=Get-Item "$s\$n\$n.tiles.json","$s\$n\$n.glb" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge [datetime]'2026-12-22 17:15' }; if ($g) { Write-Host "$c : deja faite"; continue }; Write-Host "$c : " -NoNewline; $t=Get-Date; $m=@(); if (Test-Path "$s\$n\$n.config.json") { $m=@('--html-arg=--update') }; python .\dist\oars2site.py $o $s --tools ".\dist" --work $w --only ('^'+[regex]::Escape($f.BaseName)+'$') --force $m --oar2glb-arg=--anim-play | Out-Null; if ($LASTEXITCODE -eq 0) { Write-Host "OK ($([int]((Get-Date)-$t).TotalSeconds) s)" } else { Write-Host "ECHEC, journal $w\logs\$n.log"; $ko+=$n } }; Write-Host "Termine. En echec : $($ko.Count) $($ko -join ', ')"
+   ```
+
+3. **Klaatou, HOME SAILS** : finir ses modifications, exporter la région, remplacer `HOME_SAILS.glb`, puis, **serveur arrêté**, renommer le `.json` du salon en `.bak` et relancer (`PROCEDURES.md` § 14, étape 8). Ne plus la reconvertir avec `--force`.
+4. **Documents des lots 1.15.269 à 1.15.273** (§ 6.4), puis **mise à jour de la démo**, puis **version publique** : 1.16.0 suggéré, rien de décidé ; thèmes au point 8 de l'état précédent, plus mouvements programmés, lampes de nuit et portes.
+5. **Lampes de nuit** : les autres régions les auront avec la grande reconversion ; pour les deux mises à part, `HOME_SAILS` et Free House Gallery II, `--lights-only` suffit (la conversion à part de la seconde les refait aussi).
+6. **Scripts, plus tard, sur demande** : portes par changement de taille, de forme ou de transparence ; portes à liste d'accès ou à menu ; sons de porte ; couleur et transparence par script ; ClickAction (s'asseoir, etc.).
+7. Points 4 à 7 de l'état précédent toujours valables (remplacement de `convoar`, limite de 50 Mo, exports d'avant la 1.15.262, avertissement de serveur ancien, vent et sol clair à juger à l'œil).
+
+**Outils locaux de Klaatou, ignorés par git** (`diag_*`, `maj_particules.py`, `regions_*.txt`) : `diag_ou_portes.py DOSSIER` (22/12) donne, pour chaque porte, si la page la retrouve dans le GLB et le texte à coller dans « Aller à » (recentrage d'un GLB unique calculé, coordonnées comparées à la page sur Gravity) ; `diag_portes.py` et `diag_scripts.py` relèvent les scripts de la collection.
+
+**Leçons (22/12/2026, soir)**
+- **Ne pas annoncer une protection sans l'avoir vue s'exécuter** : j'ai dit que chaque objet avait une limite de calcul ; la constante existait, rien ne l'utilisait. Même chose pour « quelques secondes par OAR », mesuré sur trois OAR seulement.
+- **Un outil silencieux paraît bloqué** : tout calcul qui peut durer affiche son avancement.
+- `oar2glb.log` ne garde que le dernier OAR (réécrit à chaque lancement) ; `oars2site.py` tient un journal par région.
+- Région en tuiles : un objet qui voyage (drone, navette) disparaît quand sa tuile de départ est déchargée (limite connue de la 1.15.269).
+- Un test qui clique la bulle d'un objet doit tenir compte du pavé de flèches : chez Klaatou il recouvrait « Prendre » (échec sous Windows, pas ici).
+- `convoar` écrit une partie des faces à l'envers : une collision qui ignore les faces vues de dos laisse passer.
+- `llSetRot` dans une partie liée : OpenSim multiplie par la rotation de la racine ; l'interprète fait pareil.
+- Une limite de débit du serveur doit accepter les rafales : plusieurs portes s'ouvrent dans la même image à l'approche.
+- J'ai encore donné des `Move-Item` et tutoyé Klaatou : relire la règle 28 et la leçon du 02/12 (vouvoiement).
+
+### (ancien) État au 22/12/2026 (après-midi, lots 1.15.257 à 1.15.268)
+
+*Sa liste « À faire » est remplacée par celle du soir ci-dessus, sauf ses points 4 à 8.*
 
 **Dernier commit de `main` relevé : `c75a3a0` (« 1.15.268 : globes et ampoules allumes, dix lumieres OpenSim, curseur dans Reglages », 22/12/2026 16:04). `VERSION` = 1.15.268. Tous les lots 1.15.248 à 1.15.268 sont appliqués et poussés par Klaatou ; aucun patch en attente.** Serveur de présence de la VM : fichier en 1.15.266, empreinte `41611030` (donné par Klaatou le 22/12/2026) ; les lots 1.15.267 et 1.15.268 ne changent que la page.
 
@@ -536,6 +583,7 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 
 ### 2.1 Dépôt et versions
 
+- **Relevé dans `VERSIONS.json` de `main` au commit `5a328c9` (1.15.273, 22/12/2026, build de Klaatou)** : `oar2glb.py`, `oars2site.py` 1.15.273 ; `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html`, `presence_server.py` 1.15.272 ; `glb2tiles.py` 1.15.263 ; `web3d_gui.py` 1.15.217 ; `iar2oar.py` 1.15.94 ; `diag_carte.py`, `extraire_batiments.py` 1.14.3.
 - **Relevé dans `VERSIONS.json` de `main` au commit `c75a3a0` (1.15.268, 22/12/2026, build de Klaatou)** : `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html` 1.15.268 ; `oar2glb.py`, `presence_server.py` 1.15.266 ; `glb2tiles.py` 1.15.263 ; `oars2site.py` 1.15.240 ; `web3d_gui.py` 1.15.217 ; `iar2oar.py` 1.15.94 ; `diag_carte.py`, `extraire_batiments.py` 1.14.3.
 - **Relevé dans le bac à sable après le lot 1.15.256 (build d'ici, non confirmé par le build de Klaatou : le sien fait foi)** : `carte.html` 1.15.256, `glb-viewer.html` 1.15.256, `glb2html.py` 1.15.256, `index.html` 1.15.256, `presence_server.py` 1.15.255, `oar2glb.py` 1.15.241, `oars2site.py` 1.15.240, `web3d_gui.py` 1.15.217, `iar2oar.py` 1.15.94, `glb2tiles.py` 1.15.78, `diag_carte.py` et `extraire_batiments.py` 1.14.3.
 - **Relevé dans `VERSIONS.json` de `main` au commit `0716f9a` (1.15.247, 18/12/2026, build de Klaatou)** : `carte.html` 1.15.247, `diag_carte.py` 1.14.3, `extraire_batiments.py` 1.14.3, `glb-viewer.html` 1.15.247, `glb2html.py` 1.15.247, `glb2tiles.py` 1.15.78, `iar2oar.py` 1.15.94, `index.html` 1.15.247, `oar2glb.py` 1.15.241, `oars2site.py` 1.15.240, `presence_server.py` 1.15.247, `web3d_gui.py` 1.15.217.
@@ -579,6 +627,7 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 - **Bac à sable** : voir § 7.
 
 ## 5. Décisions de conception arrêtées (ne pas rediscuter sans demande de Klaatou)
+- **Décisions de Klaatou du 22/12/2026 (soir, lots 1.15.269 à 1.15.273)** : voir l'en-tête : porte à script reconnu solide même nommée « door » ou « porte », clic simple pour la porte et clic long pour la bulle, portes ouvrables par tous les visiteurs, une ligne `[x/N]` par région dans les séries.
 - **Décisions de Klaatou du 22/12/2026 (lots 1.15.257 à 1.15.268)** : voir l'en-tête du 22/12 : souples traversables, Rendre solide de force gardé et exporté, textes flottants affichés tels quels, globes et ampoules allumés partout, 10 lumières par défaut avec curseur, `DragonFyre 2023 update` abandonné.
 - **Décisions de Klaatou du 18/12/2026 (soir, lots 1.15.248 à 1.15.256)** : voir l'en-tête du 18/12 (soir) : « Garder » par objet réservé au créateur, pas de réglage général de persistance, modifications d'un visiteur jamais écrites sur disque, tout exporté avec la tuile, bouton d'export de toutes les tuiles modifiées.
 - **Décisions de Klaatou du 17/12/2026 (soir, lots 1.15.229 à 1.15.234)** : sons d'OAR convertis **pour toutes les boîtes à son d'ambiance**, pas seulement celles de Grey ; boîtes de Grey : deux zones (jour, nuit), retirées du GLB ; **un dossier de sons par liste de sons identique** (partagé) ; portée plafonnée à 30 m ; zones ajoutées à `NOM.zones.json` sans jamais changer une zone existante ; **sons d'OAR = ambiance** (3 à la fois, sous la musique, sans la couper) ; **par région** : cases radio / musique / vidéo / ambiance ; **pour tout le site** : reflets métalliques, rendu léger, volumes ; nom affiché d'une région = nom de l'OAR, `_` lus comme des espaces.
@@ -767,7 +816,7 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 
 ### 6.1 Décisions ou retours attendus
 
-- **À faire (22/12/2026, lots 1.15.257 à 1.15.268)** : voir la liste « À faire / ouvert » de l'en-tête du 22/12.
+- **À faire (22/12/2026, soir, état 1.15.273)** : voir la liste « À faire / ouvert » de l'en-tête.
 
 - **À faire (18/12/2026 soir, lots 1.15.248 à 1.15.256)** : voir la liste « À faire / ouvert » de l'en-tête du 18/12 (soir).
 
@@ -825,6 +874,8 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 
 ### 6.2 Essais restant à faire par Klaatou (non testés ici : Windows, Edge, tactile)
 
+**Lots 1.15.269 à 1.15.273** : essayés ici dans Chromium sans tête (Gravity, The Oil Fields, Winx réelles) ; par Klaatou : pompes, lampes de nuit, portes dans la page, série des portes de toute la collection. **Restent** : portes partagées entre deux visiteurs par la VM, clic long au doigt sur écran tactile, `oars2site.py --doors-only` chez lui (sa série a tourné avec la boucle PowerShell de la 1.15.272).
+
 **Lots 1.15.257 à 1.15.268** : essayés ici dans Chromium sans tête, dont HOME SAILS réelle ; par Klaatou : cheveux souples, Restaurer, Rendre solide gardé par le serveur, lampadaires. **Restent** : clé saisie après l'arrivée sans recharger (1.15.265), fenêtre « Modifiés » sur écran tactile (1.15.266), textes et souples dans une région en tuiles, durée d'une conversion complète depuis la 1.15.264.
 
 **Lots 1.15.212 à 1.15.220** : essayés ici (`gui` fenêtre comprise sous Python 3.12 + Xvfb, `petits_outils`, `renommer_plat`, `renommer_region`, `textes_outils`, `i18n`, `dist_a_jour`, `paquets` avec les scripts `.sh`, `verif_trad` à 0 erreur) ; par Klaatou : patchs appliqués et poussés ; `petits_outils` et `verif_radios` passés chez lui (Python 3.10, Windows). **Restent** : les trois `.ps1` des paquets (lot 1.15.220, jamais exécutés ici) ; la fenêtre de `renommer_region` sur un dossier `site` de paquet sous Windows ; le lanceur graphique à douze outils sous Windows (raccourcis `--shortcuts` compris).
@@ -881,6 +932,7 @@ Relais de flux `http` par un serveur à soi ; écran vidéo de scène ; lecture 
 
 ### 6.4 Documents en retard (règle 16)
 
+- **Au 22/12/2026, soir (1.15.273)** : seuls les deux CHANGELOG (`verif_trad` : 0 erreur) et `REFERENCE_OPTIONS.md` (build) sont à jour. **En retard, FR et EN, pour 1.15.269 à 1.15.273** : manuel (mouvements programmés, lampes de nuit, portes et clic long, cases de Réglages, limites de la page autonome), `CONVERTIR_OARS` (`--doors-only`), `PROCEDURES.md` si besoin, historiques, `REFERENCE_JSON.md` (`NOM.doors.json`, champs `night` de `NOM.lights.json`, `extras.kfm`).
 - **Au 22/12/2026 (1.15.268)** : CHANGELOG, historiques et manuel (§ 5.26, § 7.72, § 7.74, § 10.31) à jour, `REFERENCE_JSON.md` aussi (`oarMaxLights`) ; `verif_trad` à 0 erreur. **En retard** : annexe § 13 du manuel et titre du § 5.26 pour 1.15.264 à 1.15.268 (FR et EN) ; curseur « Lumières OpenSim allumées ensemble » absent de la liste de Réglages du manuel hors § 5.26 ; `CHANGELOG.fr.md`, entrée 1.15.262 : un `\n` écrit en toutes lettres avant « - Corrigé au passage ».
 - **Au 16/12/2026 (lots 1.15.192 à 1.15.198)** : documents à jour pour 1.15.195 (manuel § 7.72, procédures) et 1.15.197 (`CONVERTIR_OARS`) ; `REFERENCE_OPTIONS.md` régénéré par le build (`--no-plant-snap`). **En retard** : S'approcher par ligne de la liste des effacés (1.15.196) dans le manuel § 7.72 FR et EN ; recalage des plantes (1.15.193) hors CHANGELOG ; **entrée CHANGELOG 1.15.198 à corriger** (voir l'en-tête du 16/12). `verif_trad` non lancé (aucun document touché dans cette conversation).
 - *Relevé précédent, au 15/12/2026 (lots 1.15.187 à 1.15.191)* : documents **à jour jusqu'à 1.15.190** (manuel § 3.4, § 7.70, § 7.72, § 7.73, annexe 13 ; `PROCEDURES.md` § 10 et § 14 ; `INDEX.md` ; vue d'ensemble ; historiques ; `REFERENCE_JSON.md` § 11.3 ; CHANGELOG), `verif_trad` à 0 erreur partout sauf le couple CHANGELOG (4 erreurs antérieures à 1.15.190). **En retard** : rien des lots 1.15.187 à 1.15.189 au-delà de ce qui est décrit § 7.73 ; la ligne d'état des tuiles reste en français dans toutes les langues (noté dans le CHANGELOG 1.15.190).
@@ -936,7 +988,7 @@ Toute modification du manuel, des procédures ou de l'historique se fait dans le
 
 ## 7. Limites connues et pièges
 
-**Leçons du 22/12/2026 (lots 1.15.257 à 1.15.268)** : voir l'en-tête du 22/12.
+**Leçons du 22/12/2026 (lots 1.15.257 à 1.15.273)** : voir les deux états du 22/12 en tête.
 
 **Leçons du 18/12/2026 (soir, lots 1.15.248 à 1.15.256)** : voir l'en-tête du 18/12 (soir).
 
