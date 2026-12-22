@@ -24,7 +24,8 @@ A JSON file does not accept comments. The explanations are therefore here, and t
 | `presence_radios.json`                           | `presence_radios.sample.json`      | by hand (§ 10.25)                              | `presence_server.py` (`--radios`)                   |
 | `NOM.scenes.json`                                | `region.scenes.sample.json`        | by hand (§ 11.12.5)                         | the page (DJ window)                                |
 | `NOM.lights.json`                                | no sample                          | `oar2glb.py`, copied by `oars2site.py` (§ 11.13) | the page with a shared shell (1.15.85)         |
-| `NOM.particles.json`                             | no sample                          | `oar2glb.py`, copied by `oars2site.py` (§ 11.14) | not read yet (page: next batch)                |
+| `NOM.particles.json`                             | no sample                          | `oar2glb.py`, copied by `oars2site.py` (§ 11.14) | the page (1.15.243)                            |
+| `NOM.doors.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.15) | the page (1.15.272) |
 
 Two other files have **exactly the format** of `NOM.zones.json`:
 
@@ -897,7 +898,7 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
 
 ## 11.13 `NOM.lights.json`: the OAR's lights (1.15.81)
 
-`oar2glb.py` writes it next to the GLB (same name as the OAR), **only if the OAR has prims that give light or fullbright objects** (1.15.100); it removes the old one at the start of each conversion. `oars2site.py` copies it into the region's folder in the site (`NOM/NOM.lights.json`), for a single GLB as for tiles, and removes it if the region converted again has none. `oar2glb.py --lights-only` (1.15.90) rewrites it without doing the conversion again. **The page with a shared shell reads it** (1.15.85, `MANUAL.md` § 5.26): the four lights nearest to the visitor are turned on, and the prim that carries each one glows; the objects of `bright` are drawn unlit. In tiles too (1.15.105): an object glows as soon as its tile is loaded. It can be edited by hand (colour, intensity, range, removing an entry); a new conversion or `--lights-only` overwrites it. Frozen format: `version` 1, new keys are added without changing the old ones.
+`oar2glb.py` writes it next to the GLB (same name as the OAR), **only if the OAR has prims that give light or fullbright objects** (1.15.100); it removes the old one at the start of each conversion. `oars2site.py` copies it into the region's folder in the site (`NOM/NOM.lights.json`), for a single GLB as for tiles, and removes it if the region converted again has none. `oar2glb.py --lights-only` (1.15.90) rewrites it without doing the conversion again. **The page with a shared shell reads it** (1.15.85, `MANUAL.md` § 5.26): the lights nearest the visitor are turned on (ten by default, `oarMaxLights` key), and the prim that carries each one glows; the objects of `bright` are drawn unlit. In tiles too (1.15.105): an object glows as soon as its tile is loaded. It can be edited by hand (colour, intensity, range, removing an entry); a new conversion or `--lights-only` overwrites it. Frozen format: `version` 1, new keys are added without changing the old ones.
 
 ```json
 {
@@ -935,13 +936,15 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
 | `projector` | object                | only for a projector: `fov` (angle in radians), `focus`, `ambiance`, `texture` (UUID of the projected image), `direction` (prim -Z axis, GLB frame; the real beam direction is still to be checked on a real OAR) |
 | `faces`     | list of numbers       | 1.15.88: faces of the prim (0 to 8) that are fullbright or glow in the OAR, those that glow in the page when the light is on; `[]`: none (nothing glows); missing (older file, or unreadable faces): the page makes the face turned downward glow |
 | `flicker`   | yes                   | 1.15.235, optional: light of a flame (a part of the same linked object, 1.5 m away at most, plays a frame-by-frame texture animation); the page makes it flicker (`MANUAL.md` § 5.26); missing: steady light |
+| `night` | yes | 1.15.271, optional: lamp that a script drives by the sun; the page turns it on at night and off by day (`MANUAL.md` § 5.26); absent: permanent light |
+| `nightColor`, `dayColor` | lists of 3 numbers | 1.15.271, optional, with `night`: colour the script gives to the lamp when on and when off (red, green, blue from 0 to 1) |
 | `bright`    | list                  | 1.15.100, optional: one entry per visible fullbright prim that carries no light: `name`, `uuid`, `position` (as for a light) and `faces` (fullbright faces only; glow alone does not count); the page draws these faces unlit, by day as by night (`MANUAL.md` § 5.26); missing: no such object |
 
 Read from the OAR (OpenSim's code): the light in the prim's XML (`LightEntry` and its values), otherwise in extra parameter 0x20; the projector only in extra parameter 0x40. A projector whose light is not switched on gives no light: it is not written.
 
 ## 11.14 `NOM.particles.json`: the OAR's particles (1.15.240)
 
-`oar2glb.py` writes it next to the GLB (same name as the OAR), with the `NOM.particles/` folder of textures, **only if the OAR has particle systems**; otherwise it removes the old ones. `oars2site.py` copies them into the region's folder in the site and removes them if the converted region no longer has any. `oar2glb.py --particles-only` rewrites them without converting again; `--no-particles` does not write them. **The page does not read it yet** (next batch). Fixed format: `version` 1.
+`oar2glb.py` writes it next to the GLB (same name as the OAR), with the `NOM.particles/` folder of textures, **only if the OAR has particle systems**; otherwise it removes the old ones. `oars2site.py` copies them into the region's folder in the site and removes them if the converted region no longer has any. `oar2glb.py --particles-only` rewrites them without converting again; `--no-particles` does not write them. **The page reads it** since 1.15.243 (`MANUAL.md` § 3.4). Fixed format: `version` 1.
 
 The `<ParticleSystem>` block of each prim is decoded the way the Second Life viewer does it (`indra/llmessage/llpartdata.cpp`): these are the values OpenSim sends to the viewer, not those of the script.
 
@@ -989,3 +992,44 @@ The `<ParticleSystem>` block of each prim is decoded the way the Second Life vie
 | `blend`          | list of 2 numbers    | optional: source and destination blending (viewer codes; without the key: normal alpha)                                                       |
 | `texture`        | text or `null`       | PNG file in `NOM.particles/` (256 pixels on a side at most, transparency kept); `null`: no texture, or texture missing from the OAR or unreadable (the page will take its default texture, like the viewer) |
 | `target`         | list of 3 numbers    | optional: position of the target object when it is another object of the OAR; without the key: the target is the source itself (target missing or equal to the prim, as in the viewer) |
+
+## 11.15 `NOM.doors.json`: the OAR's doors and drawers (1.15.272)
+
+`oar2glb.py` writes it next to the GLB (same name as the OAR), **only if a script of the OAR opens something**; otherwise it removes the old one. `oars2site.py` copies it into the region's folder in the site and removes it if the region converted again has none. `oar2glb.py --doors-only` and `oars2site.py --doors-only` rewrite it without redoing the conversion; `--no-doors` does not write it. The page reads it next to the GLB (`MANUAL.md` § 5.28). Frozen format: `version` 1.
+
+```json
+{"version": 1, "generator": "oar2glb 1.15.273 (22/12/2026)", "frame": "gltf", "doors": [
+{"d":0.5,"moves":[{"parts":[{"n":"Porte","p":[10,30,-20]}],"c":[10,30,-20],"k":[[0,0,0,0,0,0,0,1],[0.5,0,0,0,0,-0.707107,0,0.707107]]}],"touch":[{"n":"Porte","p":[10,30,-20]}],"close":3}
+]}
+```
+
+| Key | Type | What it contains |
+| --- | --- | --- |
+| `version` | integer | format version (1) |
+| `generator` | text | tool and version that wrote the file |
+| `frame` | text | `gltf`: the GLB frame (X, Z, -Y of OpenSim, in metres; Y is the height) |
+| `doors` | list | one entry per door or drawer; objects outside the region are not in it |
+| `d` | number | duration of the opening, in seconds |
+| `moves` | list | one movement per leaf: `parts` (the parts moved, each with its name `n` and its position `p`), `c` (the pivot) and `k` (the steps) |
+| `k` | list of lists | steps of 8 numbers: time in seconds, displacement x, y, z in metres, rotation x, y, z, w (quaternion) around the pivot; world axes, from the closed door |
+| `touch` | list | optional: parts to click (`n`, `p`) |
+| `bump` | yes | optional: opens on contact |
+| `near` | list | optional: opens on approach; each point has its position `p` and its radius `r` in metres |
+| `zones` | list | optional: invisible boxes that open it when crossed: centre `p`, rotation `q`, half-sizes `h` |
+| `close` | number | optional: seconds before it closes by itself; absent: the door stays open |
+
+A part is found in the GLB by its name and its position, within 1 cm.
+
+## 11.16 `extras.kfm` in the GLB: programmed movements (1.15.269)
+
+This is not a file: `oar2glb.py` writes it in the object's node, inside the GLB, and `glb2tiles.py` keeps it in the tiles. The page replays the movement (`MANUAL.md` § 3.4); another GLB reader ignores it.
+
+```json
+{ "name": "Pompe", "extras": { "kfm": { "d": 4.0, "k": [[0, 0, 0, 0, 0, 0, 0, 1], [2, 0, 0.5, 0, 0, 0, 0, 1], [4, 0, 0, 0, 0, 0, 0, 1]] } } }
+```
+
+| Key | Type | What it contains |
+| --- | --- | --- |
+| `d` | number | duration of a cycle, in seconds |
+| `k` | list of lists | steps of 8 numbers: time in seconds, displacement x, y, z, rotation x, y, z, w (quaternion), in the node's frame, from its pose in the file |
+| `c` | list of 3 numbers | optional: centre of rotation, when it is not the node's origin |

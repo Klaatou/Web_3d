@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026: 1.15.274 - documents of batches 1.15.264 to 1.15.273
+- Manual: doors and drawers (§ 5.28, new), programmed movements, doors and their log lines (§ 3.1 to § 3.5), night lamps (§ 5.26), Settings boxes (§ 7.45), long click (§ 7.70), `door` message (§ 10.31), appendix up to date.
+- `REFERENCE_JSON.md`: `NOM.doors.json` (§ 11.15), `extras.kfm` (§ 11.16), `night`, `nightColor` and `dayColor` keys. `CONVERT_OARS.md`: `--doors-only`, table of batches. Index and histories up to date.
+- Corrected along the way: two passages still said that the page reads neither the lights nor the particles of OARs. No code change.
+
 ### 22/12/2026: 1.15.273 - doors: one line per region, and much faster
 - `oars2site.py --doors-only`: redoes the doors of all the regions already in the site, without touching the GLBs or the configs. One line per region (`[12/266] Name: 14 door(s) (3 s)`), a summary, one log per region (`NOM.doors.log`). A region whose file is newer than the OAR is skipped, unless `--force`.
 - **Fix** (Klaatou): `oar2glb.py` seemed stuck on some OARs. **Cause**: the scripts whose timer runs without changing anything were replayed hundreds of times, without displaying anything. Such a timer now sleeps until something changes (trial of 50 doors: from 112 s to less than one second; same doors found on Gravity, The Oil Fields and Winx). The computing limit per object, planned but never applied, now is; the object that was stopped is named. Progress is displayed every 5 seconds. Test: `tests/portes_oar.py`.
@@ -63,7 +68,8 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 - **Finding** (Klaatou): some objects can be walked through when they should not, and Make ghost then Make solid changes nothing. **Cause**: the collision grid also leaves out the `Phantom` parts of the OAR, flexible prims, materials with a foliage name and the names of `--walk-ignore`; Make solid only cancelled the choice made in the page.
 - The button follows what the object really does (`forceCollide`): **Make solid** on any walk-through object, **Make ghost** on a solid one, both when only one part is walk-through. Solid by force (`userData.solid`) comes before all other reasons; the nearest choice decides (a solid element in a ghost object).
 - Shared with visitors and newcomers (`objghost` with `solid`, `objsolid` in `welcome`), kept by the server like ghosts (Keep box, "Modified" list: "solid"), written in the imported object, tile and region exports (`extras.solid`), read back when opening. **Presence server to be replaced.**
-- **Region export fixed**: when several objects use the same mesh, a deletion or a move was written on the last of them instead of the right one (trial: Mur1 deleted, Mur2 missing from the file). Regions exported before as a single GLB are to be checked; the tile export was not affected.\n- Fixed along the way: with "Merge elements", a merged object made ghost stayed solid (it now leaves the merge); a choice already written in the file no longer counts as a change ("Modified", modified tiles). Messages: no more "(this visit)".
+- **Region export fixed**: when several objects use the same mesh, a deletion or a move was written on the last of them instead of the right one (trial: Mur1 deleted, Mur2 missing from the file). Regions exported before as a single GLB are to be checked; the tile export was not affected.
+- Fixed along the way: with "Merge elements", a merged object made ghost stayed solid (it now leaves the merge); a choice already written in the file no longer counts as a change ("Modified", modified tiles). Messages: no more "(this visit)".
 - New test `tests/solide_force.py`.
 
 ### 22/12/2026 : 1.15.261 - flexible prims bent by the page

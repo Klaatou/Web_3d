@@ -668,6 +668,12 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 22/12/2026 |            | 1.15.266 | Batch 1.15.266 : "Modified" list: Keep all / Keep none, movable and resizable |
 | 22/12/2026 |            | 1.15.267 | Batch 1.15.267 : a luminous face keeps its texture (black street lamps turned white) |
 | 22/12/2026 |            | 1.15.268 | Batch 1.15.268 : globes and bulbs lit; ten OpenSim lights by default, slider in Settings (1 to 20) |
+| 22/12/2026 |            | 1.15.269 | Batch 1.15.269 : programmed movements of OARs (`llSetKeyframedMotion`, `extras.kfm` key): pumps, drones, shuttles |
+| 22/12/2026 |            | 1.15.270 | Batch 1.15.270 : objects with a programmed movement: the solid follows the movement |
+| 22/12/2026 |            | 1.15.271 | Batch 1.15.271 : night lamps of OARs (`night` key of `NOM.lights.json`); head of the pumps solid from the side |
+| 22/12/2026 |            | 1.15.272 | Batch 1.15.272 : doors and drawers of OARs that open (`NOM.doors.json`), seen by all visitors |
+| 22/12/2026 |            | 1.15.273 | Batch 1.15.273 : `oars2site.py --doors-only`, one line per region; door scripts played faster |
+| 22/12/2026 |            | 1.15.274 | Batch 1.15.274 : documents of batches 1.15.264 to 1.15.273 |
 
 ## Useful commands
 

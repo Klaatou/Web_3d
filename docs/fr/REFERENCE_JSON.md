@@ -24,7 +24,8 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `presence_radios.json`                                 | `presence_radios.sample.json`      | à la main (§ 10.25)                             | `presence_server.py` (`--radios`)                    |
 | `NOM.scenes.json`                                      | `region.scenes.sample.json`        | à la main (§ 11.12.5)                        | la page (fenêtre DJ)                                 |
 | `NOM.lights.json`                                      | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.13) | la page avec coquille commune (1.15.85)              |
-| `NOM.particles.json`                                   | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.14) | pas encore lu (page : lot suivant)                   |
+| `NOM.particles.json`                                   | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.14) | la page (1.15.243)                                   |
+| `NOM.doors.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.15) | la page (1.15.272) |
 
 Deux autres fichiers ont **exactement le format** de `NOM.zones.json` :
 
@@ -897,7 +898,7 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 
 ## 11.13 `NOM.lights.json` : les lumières de l'OAR (1.15.81)
 
-`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), **seulement si l'OAR a des prims qui éclairent ou des objets en fullbright** (1.15.100) ; il retire l'ancien au début de chaque conversion. `oars2site.py` le copie dans le dossier de la région du site (`NOM/NOM.lights.json`), en GLB seul comme en tuiles, et le retire si la région reconvertie n'en a plus. `oar2glb.py --lights-only` (1.15.90) le réécrit sans refaire la conversion. **La page avec coquille commune le lit** (1.15.85, `MANUEL.md` § 5.26) : les quatre lumières les plus proches du visiteur sont allumées, et la prim qui porte chacune brille ; les objets de `bright` sont dessinés sans éclairage. En tuiles aussi (1.15.105) : un objet brille dès que sa tuile est chargée. Il peut se retoucher à la main (couleur, intensité, portée, retirer une fiche) ; une nouvelle conversion ou `--lights-only` l'écrase. Format figé : `version` 1, les clés nouvelles s'ajoutent sans changer les anciennes.
+`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), **seulement si l'OAR a des prims qui éclairent ou des objets en fullbright** (1.15.100) ; il retire l'ancien au début de chaque conversion. `oars2site.py` le copie dans le dossier de la région du site (`NOM/NOM.lights.json`), en GLB seul comme en tuiles, et le retire si la région reconvertie n'en a plus. `oar2glb.py --lights-only` (1.15.90) le réécrit sans refaire la conversion. **La page avec coquille commune le lit** (1.15.85, `MANUEL.md` § 5.26) : les lumières les plus proches du visiteur sont allumées (dix par défaut, clé `oarMaxLights`), et la prim qui porte chacune brille ; les objets de `bright` sont dessinés sans éclairage. En tuiles aussi (1.15.105) : un objet brille dès que sa tuile est chargée. Il peut se retoucher à la main (couleur, intensité, portée, retirer une fiche) ; une nouvelle conversion ou `--lights-only` l'écrase. Format figé : `version` 1, les clés nouvelles s'ajoutent sans changer les anciennes.
 
 ```json
 {
@@ -935,13 +936,15 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 | `projector` | objet                 | seulement pour un projecteur : `fov` (angle en radians), `focus`, `ambiance`, `texture` (UUID de l'image projetée), `direction` (axe -Z de la prim, repère du GLB ; le sens réel du faisceau reste à vérifier sur un vrai OAR) |
 | `faces`     | liste de nombres      | 1.15.88 : faces de la prim (0 à 8) en fullbright ou en glow dans l'OAR, celles qui brillent dans la page quand la lumière est allumée ; `[]` : aucune (rien ne brille) ; absente (fichier plus ancien, ou faces illisibles) : la page fait briller la face tournée vers le bas |
 | `flicker`   | oui                   | 1.15.235, facultative : lumière d'une flamme (une partie du même objet lié, à 1,5 m au plus, joue une animation de texture par vignettes) ; la page la fait vaciller (`MANUEL.md` § 5.26) ; absente : lumière fixe |
+| `night` | oui | 1.15.271, facultative : lampe qu'un script commande selon le soleil ; la page l'allume la nuit et l'éteint le jour (`MANUEL.md` § 5.26) ; absente : lumière permanente |
+| `nightColor`, `dayColor` | listes de 3 nombres | 1.15.271, facultatives, avec `night` : couleur que le script donne à la lampe allumée et à la lampe éteinte (rouge, vert, bleu de 0 à 1) |
 | `bright`    | liste                 | 1.15.100, facultative : une fiche par prim visible en fullbright qui ne porte pas de lumière : `name`, `uuid`, `position` (comme pour une lumière) et `faces` (faces en fullbright seulement ; un glow seul ne compte pas) ; la page dessine ces faces sans éclairage, de jour comme de nuit (`MANUEL.md` § 5.26) ; absente : aucun objet de ce genre |
 
 Lu dans l'OAR (code d'OpenSim) : la lumière dans le XML de la prim (`LightEntry` et ses valeurs), sinon dans le paramètre supplémentaire 0x20 ; le projecteur seulement dans le paramètre 0x40. Un projecteur sans lumière allumée n'éclaire pas : il n'est pas écrit.
 
 ## 11.14 `NOM.particles.json` : les particules de l'OAR (1.15.240)
 
-`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), avec le dossier `NOM.particles/` des textures, **seulement si l'OAR a des systèmes de particules** ; sinon il retire les anciens. `oars2site.py` les copie dans le dossier de la région du site et les retire si la région reconvertie n'en a plus. `oar2glb.py --particles-only` les réécrit sans refaire la conversion ; `--no-particles` ne les écrit pas. **La page ne le lit pas encore** (lot suivant). Format figé : `version` 1.
+`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), avec le dossier `NOM.particles/` des textures, **seulement si l'OAR a des systèmes de particules** ; sinon il retire les anciens. `oars2site.py` les copie dans le dossier de la région du site et les retire si la région reconvertie n'en a plus. `oar2glb.py --particles-only` les réécrit sans refaire la conversion ; `--no-particles` ne les écrit pas. **La page le lit** depuis la 1.15.243 (`MANUEL.md` § 3.4). Format figé : `version` 1.
 
 Le bloc `<ParticleSystem>` de chaque prim est décodé comme le fait la visionneuse Second Life (`indra/llmessage/llpartdata.cpp`) : ce sont les valeurs qu'OpenSim envoie à la visionneuse, pas celles du script.
 
@@ -989,3 +992,44 @@ Le bloc `<ParticleSystem>` de chaque prim est décodé comme le fait la visionne
 | `blend`          | liste de 2 nombres   | facultative : mélange source et destination (codes de la visionneuse ; sans la clé : alpha normal)                                            |
 | `texture`        | texte ou `null`      | fichier PNG dans `NOM.particles/` (côté 256 pixels au plus, transparence gardée) ; `null` : pas de texture, ou texture absente de l'OAR ou illisible (la page prendra sa texture par défaut, comme la visionneuse) |
 | `target`         | liste de 3 nombres   | facultative : position de l'objet cible quand c'est un autre objet de l'OAR ; sans la clé : la cible est la source elle-même (cible absente ou égale à la prim, comme dans la visionneuse) |
+
+## 11.15 `NOM.doors.json` : les portes et tiroirs de l'OAR (1.15.272)
+
+`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), **seulement si un script de l'OAR ouvre quelque chose** ; sinon il retire l'ancien. `oars2site.py` le copie dans le dossier de la région du site et le retire si la région reconvertie n'en a plus. `oar2glb.py --doors-only` et `oars2site.py --doors-only` le réécrivent sans refaire la conversion ; `--no-doors` ne l'écrit pas. La page le lit à côté du GLB (`MANUEL.md` § 5.28). Format figé : `version` 1.
+
+```json
+{"version": 1, "generator": "oar2glb 1.15.273 (22/12/2026)", "frame": "gltf", "doors": [
+{"d":0.5,"moves":[{"parts":[{"n":"Porte","p":[10,30,-20]}],"c":[10,30,-20],"k":[[0,0,0,0,0,0,0,1],[0.5,0,0,0,0,-0.707107,0,0.707107]]}],"touch":[{"n":"Porte","p":[10,30,-20]}],"close":3}
+]}
+```
+
+| Clé | Type | Ce qu'elle contient |
+| --- | --- | --- |
+| `version` | nombre entier | version du format (1) |
+| `generator` | texte | outil et version qui ont écrit le fichier |
+| `frame` | texte | `gltf` : le repère du GLB (X, Z, -Y d'OpenSim, en mètres ; Y est la hauteur) |
+| `doors` | liste | une fiche par porte ou tiroir ; les objets hors région n'y sont pas |
+| `d` | nombre | durée de l'ouverture, en secondes |
+| `moves` | liste | un mouvement par battant : `parts` (les parties déplacées, chacune avec son nom `n` et sa position `p`), `c` (le pivot) et `k` (les étapes) |
+| `k` | liste de listes | étapes de 8 nombres : temps en secondes, déplacement x, y, z en mètres, rotation x, y, z, w (quaternion) autour du pivot ; axes du monde, à partir de la porte fermée |
+| `touch` | liste | facultative : parties à cliquer (`n`, `p`) |
+| `bump` | oui | facultative : s'ouvre au contact |
+| `near` | liste | facultative : s'ouvre à l'approche ; chaque point a sa position `p` et son rayon `r` en mètres |
+| `zones` | liste | facultative : boîtes invisibles qui l'ouvrent quand on les traverse : centre `p`, rotation `q`, demi-tailles `h` |
+| `close` | nombre | facultative : secondes avant la fermeture automatique ; absente : la porte reste ouverte |
+
+Une partie est retrouvée dans le GLB par son nom et sa position, à 1 cm près.
+
+## 11.16 `extras.kfm` dans le GLB : les mouvements programmés (1.15.269)
+
+Ce n'est pas un fichier : `oar2glb.py` l'écrit dans le nœud de l'objet, à l'intérieur du GLB, et `glb2tiles.py` le garde dans les tuiles. La page rejoue le mouvement (`MANUEL.md` § 3.4) ; un autre lecteur de GLB l'ignore.
+
+```json
+{ "name": "Pompe", "extras": { "kfm": { "d": 4.0, "k": [[0, 0, 0, 0, 0, 0, 0, 1], [2, 0, 0.5, 0, 0, 0, 0, 1], [4, 0, 0, 0, 0, 0, 0, 1]] } } }
+```
+
+| Clé | Type | Ce qu'elle contient |
+| --- | --- | --- |
+| `d` | nombre | durée d'un cycle, en secondes |
+| `k` | liste de listes | étapes de 8 nombres : temps en secondes, déplacement x, y, z, rotation x, y, z, w (quaternion), dans le repère du nœud, à partir de sa pose dans le fichier |
+| `c` | liste de 3 nombres | facultative : centre de rotation, quand ce n'est pas l'origine du nœud |

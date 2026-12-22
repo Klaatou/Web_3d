@@ -32,9 +32,10 @@ In the site folder:
 - `index.html`, `lib/`, `default.json` and `regions.json` at the root: the shared shell, created once then kept up to date; `regions.json` feeds the world map;
 - `carte.html` at the root: the world map page, copied at the start if it does not exist (a map already there is never overwritten);
 - each region's sea comes from the OAR's water level (key `seaM` of `NOM.config.json`, manual § 3.13); an OAR without `WaterHeight` keeps 20 m, with a warning in the log;
-- one folder per region, `NOM/`, with `NOM.config.json`, `NOM.zones.json` and the GLB: `NOM.glb`, or `NOM.tiles.json`, `NOM.tiles/` and `NOM.overview.glb` when `glb2tiles.py` decides that tiles are needed (heavy regions); and, if the OAR has prims that give light, `NOM.lights.json` (1.15.81; the page does not use it yet, `REFERENCE_JSON.md` § 11.13);
+- one folder per region, `NOM/`, with `NOM.config.json`, `NOM.zones.json` and the GLB: `NOM.glb`, or `NOM.tiles.json`, `NOM.tiles/` and `NOM.overview.glb` when `glb2tiles.py` decides that tiles are needed (heavy regions); and, if the OAR has prims that give light, `NOM.lights.json` (1.15.81; the page turns them on, `MANUAL.md` § 5.26);
 - and, if the OAR has ambient sounds (1.15.231), **music zones** added to `NOM.zones.json` and their files in `NOM/sons/`; they are ambient zones (`ambient`, 1.15.234: up to 3 at once, under the music without cutting it). Converted: the looped sounds stored in an object (fires, fountains, waves), the scripts that start a looped sound when they start, the ambient players on a timer without touch nor movement (random, silence estimated from the timer), and Grey's boxes (one zone for the day, one for the night; they are the only boxes removed from the GLB). Range: the object's, capped at 30 m (0 becomes 20 m). Sounds on touch, doors, vehicles and poses are not converted: the log counts them by script name. The zones keep a stable id (`son-X-Y-Z`): a new conversion only adds the missing ones and never changes a zone already there (a copy `NOM.zones.json.bak` is kept). A zone removed by hand comes back at the next conversion. `--oar2glb-arg=--no-sounds` turns it all off. A region already converted gets its sounds with `--force --html-arg=--update`;
 - and, if the OAR has particle systems (1.15.240), `NOM.particles.json` and the `NOM.particles/` folder (their textures); the page displays them since 1.15.243 (`MANUAL.md` § 3.4). Like `NOM.lights.json`, they are replaced at each conversion and removed if the OAR no longer has any;
+- and, if the OAR has scripted doors or drawers (1.15.272), `NOM.doors.json`: the page opens them (`MANUAL.md` § 5.28). Replaced at each conversion and removed if the OAR no longer has any;
 - a region is then at the address `index.html?region=NOM/NOM`, served by any static web server.
 
 The region name comes from the file name, reduced to letters, digits, `_` and `-`: `Plage Sud.oar` gives `Plage_Sud`. Two OARs that give the same name stop the tool before any work.
@@ -52,6 +53,7 @@ The name shown in the world map and in the tab (1.15.230) is the OAR's, without 
 | `--split` | `auto` (default: `glb2tiles.py` decides), `never` (a single GLB) or `always` (tiles) |
 | `--thumbs` | folder of thumbnails `NOM.jpg`, `NOM.png` or `NOM.webp` for the world map |
 | `--force` | redoes the regions already converted (overwrites their config and zones) |
+| `--doors-only` | redoes only `NOM.doors.json` of the regions already in the site, without convoar; neither GLB nor config touched (1.15.273, § 11) |
 | `--reuse-glb` | uses a `NOM.glb` already beside the OAR instead of running `oar2glb.py` |
 | `--keep-work` | keeps the work files of each region |
 | `--work` | work and log folder (default: beside the site) |
@@ -175,7 +177,7 @@ Since 1.15.212, the window, the messages and the help exist in French and in Eng
 
 Since 1.15.219, the tool can also rename the `site` folder of an **example package** (a "flat" region: `index.html`, `default.json` with the region's name and the `NOM.*` files in the same folder, with no separate folder for the region). Choose that folder itself: the folder keeps its name, only the `NOM.*` files are renamed, and `default.json` and `regions.json` follow (address `?region=NOM`). Same rules as for a Sites tree, so the room (`room`, `id`) only changes when asked. The packages' rename scripts (`renommer-region` and their equivalents) remain usable without the tool; unlike them, the tool also renames the "About" texts `NOM.about.*.txt`.
 
-## 11. Updating regions already converted (batches 1.15.221 to 1.15.247)
+## 11. Updating regions already converted (batches 1.15.221 to 1.15.273)
 
 These batches changed what `oar2glb.py` takes from the OAR. A region converted before only benefits after a new conversion:
 
@@ -190,6 +192,9 @@ These batches changed what `oar2glb.py` takes from the OAR. A region converted b
 | phantom parts, textures that scroll, rotate or zoom                            | 1.15.241             | GLB                                    |
 | flexible prims: walk-through, bent by the page                                 | 1.15.259, 1.15.261   | GLB                                    |
 | floating texts (`llSetText`)                                                   | 1.15.263             | GLB                                    |
+| programmed movements (pumps, drones, shuttles) | 1.15.269 | GLB |
+| night lamps | 1.15.271 | `NOM.lights.json` |
+| doors and drawers | 1.15.272, 1.15.273 | `NOM.doors.json` |
 
 The line that redoes everything while keeping each region's configuration:
 
@@ -200,6 +205,16 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --force --html-arg=--upda
 - `--force` redoes the regions already converted; `--html-arg=--update` keeps `NOM.config.json` (title, settings, keys written by hand such as `Creator` or `oarMaxLights`) and `NOM.zones.json`. Without it, the configuration and the zones are overwritten (§ 4).
 - `--oar2glb-arg=--anim-play` makes the page play the texture animations (flames, continuous textures). Without it, one fixed frame is put and the continuous textures do not move (`MANUAL.md` § 3.4).
 - The zones already in `NOM.zones.json` do not change; only the missing sound zones are added (§ 3).
-- `NOM.lights.json`, `NOM.particles.json` and `NOM.particles/` are rewritten at each conversion.
+- `NOM.lights.json`, `NOM.doors.json`, `NOM.particles.json` and `NOM.particles/` are rewritten at each conversion.
 - A single region: `--only "^NOM$"`. Objects to leave out (delivery boxes): `--tiles-arg=--exclude --tiles-arg="NOM D'OBJET"` (§ 4).
 - `regions_a_refaire.py` (§ 9) does not spot the regions converted before these batches.
+
+**The doors alone** (1.15.273), without redoing the GLBs:
+
+```powershell
+python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
+```
+
+- One line per region (`[12/266] Nom : 14 porte(s) (3 s)`), then a summary; one log per region, `logs/NOM.doors.log`, in the work folder (§ 6).
+- A region whose `NOM.doors.json` is newer than the OAR is skipped, unless `--force`. An OAR with no region in the site is counted, not converted.
+- The night lamps are also redone without convoar, OAR by OAR: `oar2glb.py --lights-only` (`MANUAL.md` § 3.4). The programmed movements need the full conversion.

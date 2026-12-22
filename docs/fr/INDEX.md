@@ -32,6 +32,8 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | poser un projecteur (zone `light`, `--ambient`, balayage du point visé) | `MANUEL.md` § 5.25 ; `REFERENCE_JSON.md` § 11.4 |
 | allumer les lumières de l'OAR dans la page (aussi en tuiles), les doser, choisir leur force de départ (`--oar-light`), faire briller les objets fullbright, les relire sans convoar (`--lights-only`) | `MANUEL.md` § 5.26 et § 3.4 ; `REFERENCE_JSON.md` § 11.3 et § 11.13 ; `CONVERTIR_OARS.md` § 9 |
 | voir une région de nuit, imposer la nuit à tous (`--night`, `night on`) | `MANUEL.md` § 5.27 ; `REFERENCE_JSON.md` § 11.3 |
+| ouvrir les portes et les tiroirs d'un OAR (clic, clic long, `--doors-only`) | `MANUEL.md` § 5.28 et § 3.4 ; `CONVERTIR_OARS.md` § 11 ; `REFERENCE_JSON.md` § 11.15 |
+| faire bouger les pompes, drones et navettes d'un OAR (mouvements programmés) | `MANUEL.md` § 3.4 ; `REFERENCE_JSON.md` § 11.16 |
 | ouvrir un lien dans une fenêtre flottante, YouTube compris (clé `frame`) | `MANUEL.md` § 5.7.1 |
 | comprendre quelle source sonore parle, couper le son (fenêtre Son, touche N) | `MANUEL.md` § 5.22 et § 7.66 |
 | mettre à jour les zones d'une région déjà en ligne (exporter, remplacer `NOM.zones.json`, publier) | `PROCEDURES_SIMPLES.md` § 16 ; `MANUEL.md` § 5.15 |

@@ -668,6 +668,12 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 22/12/2026 |            | 1.15.266 | Lot 1.15.266 : liste « Modifiés » : Tout garder / Ne rien garder, déplaçable et redimensionnable |
 | 22/12/2026 |            | 1.15.267 | Lot 1.15.267 : une face lumineuse garde sa texture (lampadaires noirs devenus blancs) |
 | 22/12/2026 |            | 1.15.268 | Lot 1.15.268 : globes et ampoules allumés ; dix lumières OpenSim par défaut, curseur dans Réglages (1 à 20) |
+| 22/12/2026 |            | 1.15.269 | Lot 1.15.269 : mouvements programmés des OAR (`llSetKeyframedMotion`, clé `extras.kfm`) : pompes, drones, navettes |
+| 22/12/2026 |            | 1.15.270 | Lot 1.15.270 : objets à mouvement programmé : le solide suit le mouvement |
+| 22/12/2026 |            | 1.15.271 | Lot 1.15.271 : lampes de nuit des OAR (clé `night` de `NOM.lights.json`) ; tête des pompes solide de côté |
+| 22/12/2026 |            | 1.15.272 | Lot 1.15.272 : portes et tiroirs des OAR qui s'ouvrent (`NOM.doors.json`), vus de tous les visiteurs |
+| 22/12/2026 |            | 1.15.273 | Lot 1.15.273 : `oars2site.py --doors-only`, une ligne par région ; scripts de porte joués plus vite |
+| 22/12/2026 |            | 1.15.274 | Lot 1.15.274 : documents des lots 1.15.264 à 1.15.273 |
 
 ## Commandes utiles
 

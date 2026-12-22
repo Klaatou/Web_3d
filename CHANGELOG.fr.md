@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.274 - documents des lots 1.15.264 à 1.15.273
+- Manuel : portes et tiroirs (§ 5.28, nouveau), mouvements programmés, portes et leurs lignes de journal (§ 3.1 à § 3.5), lampes de nuit (§ 5.26), cases de Réglages (§ 7.45), clic long (§ 7.70), message `door` (§ 10.31), annexe à jour.
+- `REFERENCE_JSON.md` : `NOM.doors.json` (§ 11.15), `extras.kfm` (§ 11.16), clés `night`, `nightColor` et `dayColor`. `CONVERTIR_OARS.md` : `--doors-only`, tableau des lots. Index et historiques à jour.
+- Corrigé au passage : deux passages disaient encore que la page ne lit ni les lumières ni les particules des OAR. Aucun changement de code.
+
 ### 22/12/2026 : 1.15.273 - portes : une ligne par région, et bien plus rapide
 - `oars2site.py --doors-only` : refait les portes de toutes les régions déjà dans le site, sans toucher aux GLB ni aux configs. Une ligne par région (`[12/266] Nom : 14 porte(s) (3 s)`), un bilan, un journal par région (`NOM.doors.log`). Une région dont le fichier est plus récent que l'OAR est sautée, sauf `--force`.
 - **Correctif** (Klaatou) : `oar2glb.py` semblait bloqué sur certains OAR. **Cause** : les scripts dont la minuterie tourne sans rien changer étaient rejoués des centaines de fois, sans rien afficher. Une telle minuterie dort maintenant jusqu'à ce que quelque chose change (essai de 50 portes : de 112 s à moins d'une seconde ; mêmes portes trouvées sur Gravity, The Oil Fields et Winx). La limite de calcul par objet, prévue mais jamais appliquée, l'est ; l'objet arrêté est nommé. L'avancement s'affiche toutes les 5 secondes. Test : `tests/portes_oar.py`.
@@ -63,7 +68,8 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 - **Constat** (Klaatou) : des objets se traversent alors qu'ils ne le devraient pas, et Rendre fantôme puis Rendre solide n'y change rien. **Cause** : la grille de collision écarte aussi les parties `Phantom` de l'OAR, les prims souples, les matières au nom de feuillage et les noms de `--walk-ignore` ; Rendre solide n'annulait que le choix fait dans la page.
 - Le bouton suit ce que l'objet fait vraiment (`forceCollide`) : **Rendre solide** sur tout objet traversable, **Rendre fantôme** sur un objet solide, les deux quand une partie seulement se traverse. Solide de force (`userData.solid`) passe avant toutes les autres raisons ; le choix le plus proche décide (un élément solide dans un objet fantôme).
 - Partagé avec les visiteurs et les arrivants (`objghost` avec `solid`, `objsolid` dans `welcome`), gardé par le serveur comme les fantômes (case Garder, liste « Modifiés » : « solide »), écrit dans les exports d'objet importé, de tuile et de région (`extras.solid`), relu à l'ouverture. **Serveur de présence à remplacer.**
-- **Export de région corrigé** : quand plusieurs objets emploient le même maillage, un effacement ou un déplacement était écrit sur le dernier d'entre eux au lieu du bon (essai : Mur1 effacé, Mur2 absent du fichier). Les régions exportées avant en une seule GLB sont à vérifier ; l'export de tuile n'était pas touché.\n- Corrigé au passage : avec « Fusion des éléments », un objet fusionné rendu fantôme restait solide (il sort maintenant de la fusion) ; un choix déjà écrit dans le fichier ne compte plus comme une modification (« Modifiés », tuiles modifiées). Messages : plus de « (cette visite) ».
+- **Export de région corrigé** : quand plusieurs objets emploient le même maillage, un effacement ou un déplacement était écrit sur le dernier d'entre eux au lieu du bon (essai : Mur1 effacé, Mur2 absent du fichier). Les régions exportées avant en une seule GLB sont à vérifier ; l'export de tuile n'était pas touché.
+- Corrigé au passage : avec « Fusion des éléments », un objet fusionné rendu fantôme restait solide (il sort maintenant de la fusion) ; un choix déjà écrit dans le fichier ne compte plus comme une modification (« Modifiés », tuiles modifiées). Messages : plus de « (cette visite) ».
 - Test nouveau `tests/solide_force.py`.
 
 ### 22/12/2026 : 1.15.261 - prims souples pliées par la page
