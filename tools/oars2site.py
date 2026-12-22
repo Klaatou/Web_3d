@@ -162,6 +162,7 @@ def convertir(oar, a, outils, site, travail, journal):
     glb_voisin = oar.with_suffix(".glb")
     lum_voisin = oar.with_name(oar.stem + ".lights.json")         # 1.15.81 : lumières écrites par oar2glb à côté de l'OAR (seulement si l'OAR en a)
     snd_voisin, snd_voisin_d = oar.with_name(oar.stem + ".sounds.json"), oar.with_name(oar.stem + ".sounds")   # 1.15.231 : sons d'ambiance (oar2glb)
+    portes_voisin = oar.with_name(oar.stem + ".doors.json")      # 1.15.272 : portes (oar2glb)
     ps_voisin, ps_voisin_d = oar.with_name(oar.stem + ".particles.json"), oar.with_name(oar.stem + ".particles")   # 1.15.240 : particules (oar2glb)
     if glb_voisin.exists() and not a.reuse_glb:
         rep["message"] = _tr("py.oars2site.msg_glb_voisin", glb_voisin.name)
@@ -173,11 +174,14 @@ def convertir(oar, a, outils, site, travail, journal):
     glb = w / (nom + ".glb")
     lum = w / (nom + ".lights.json")
     snd, snd_d = w / (nom + ".sounds.json"), w / (nom + ".sounds")
+    portes = w / (nom + ".doors.json")
     ps, ps_d = w / (nom + ".particles.json"), w / (nom + ".particles")
     if a.reuse_glb and glb_voisin.exists():
         shutil.copy2(glb_voisin, glb)
         if lum_voisin.exists():
             shutil.copy2(lum_voisin, lum)
+        if portes_voisin.exists():
+            shutil.copy2(portes_voisin, portes)
         if snd_voisin.exists():
             shutil.copy2(snd_voisin, snd)
             if snd_voisin_d.is_dir():
@@ -197,6 +201,8 @@ def convertir(oar, a, outils, site, travail, journal):
         shutil.move(str(glb_voisin), str(glb))                      # oar2glb écrit son GLB à côté de l'OAR : on le déplace dans le dossier de travail
         if lum_voisin.exists():
             shutil.move(str(lum_voisin), str(lum))                  # 1.15.81 : ses lumières aussi
+        if portes_voisin.exists():
+            shutil.move(str(portes_voisin), str(portes))            # 1.15.272 : ses portes aussi
         if snd_voisin.exists():
             shutil.move(str(snd_voisin), str(snd))                  # 1.15.231 : ses sons aussi
         if snd_voisin_d.is_dir():
@@ -252,6 +258,11 @@ def convertir(oar, a, outils, site, travail, journal):
         shutil.copy2(lum, lum_site)
     elif lum_site.exists():
         lum_site.unlink()
+    portes_site = dest / (nom + ".doors.json")                     # 1.15.272 : NOM.doors.json suit la région, comme les lumières
+    if portes.exists():
+        shutil.copy2(portes, portes_site)
+    elif portes_site.exists():
+        portes_site.unlink()
     ps_site, ps_site_d = dest / (nom + ".particles.json"), dest / (nom + ".particles")   # 1.15.240 : NOM.particles.json et NOM.particles/ suivent la region ; plus de particules : retires
     shutil.rmtree(ps_site_d, ignore_errors=True)
     if ps.exists():
@@ -274,6 +285,47 @@ def convertir(oar, a, outils, site, travail, journal):
     rep.update(status="ok", message="")
     rep["seconds"] = round(time.time() - t0, 1)
     return rep
+
+
+def portes_seules(oars, a, outils, site, travail):
+    """1.15.273 : --doors-only : refait seulement NOM.doors.json des regions deja dans le site (ni convoar, ni GLB, ni config) ; une ligne par region"""
+    faits = [o for o in oars if (site / nom_region(o) / (nom_region(o) + ".config.json")).exists()]
+    if len(faits) < len(oars):
+        print(_tr("py.oars2site.portes_hors_site", len(oars) - len(faits)))
+    (travail / "logs").mkdir(parents=True, exist_ok=True)
+    avec = total = sans = saute = ko = 0
+    for k, o in enumerate(faits, 1):
+        nom = nom_region(o)
+        f = site / nom / (nom + ".doors.json")
+        print("[%*d/%d] %s : " % (len(str(len(faits))), k, len(faits), o.stem), end="", flush=True)
+        if f.exists() and not a.force and f.stat().st_mtime >= o.stat().st_mtime:
+            saute += 1
+            print(_tr("py.oars2site.portes_deja"), flush=True)
+            continue
+        if a.dry_run:
+            print(_tr("py.oars2site.portes_a_faire"), flush=True)
+            continue
+        journal = Journal(travail / "logs" / (nom + ".doors.log"))
+        code, s = lancer([sys.executable, str(outils / "oar2glb.py"), str(o), "--doors-only", "--nopause", "--output", str(f)], journal, a.timeout_min)
+        journal.fermer()
+        n = 0
+        if not code and f.exists():
+            try:
+                n = len(json.loads(f.read_text(encoding="utf-8"))["doors"])
+            except (ValueError, KeyError, TypeError):
+                code = 1
+        if code:
+            ko += 1
+            print(_tr("py.oars2site.portes_echec", code, travail / "logs" / (nom + ".doors.log")), flush=True)
+        elif n:
+            avec, total = avec + 1, total + n
+            print(_tr("py.oars2site.portes_nb", n, "%.0f" % s), flush=True)
+        else:
+            sans += 1
+            print(_tr("py.oars2site.portes_zero", "%.0f" % s), flush=True)
+    if not a.dry_run:
+        print(_tr("py.oars2site.portes_bilan", total, avec, sans, saute, ko))
+    return 1 if ko else 0
 
 
 def version_outil(outils, nom):
@@ -308,6 +360,7 @@ def main(argv=None):
     ap.add_argument("--tiles-arg", action="append", default=[], metavar="ARG", help=_tr("py.oars2site.help.tiles_arg"))   # 1.15.197
     ap.add_argument("--no-export", dest="no_export", action="store_const", const=True, default=None, help=_tr("py.oars2site.help.no_export"))   # 1.15.200
     ap.add_argument("--allow-export", dest="no_export", action="store_const", const=False, default=None, help=_tr("py.oars2site.help.allow_export"))
+    ap.add_argument("--doors-only", action="store_true", help=_tr("py.oars2site.help.doors_only"))   # 1.15.273
     ap.add_argument("--dry-run", action="store_true", help=_tr("py.oars2site.help.dry_run"))
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
 
@@ -322,7 +375,11 @@ def main(argv=None):
         if version is None or version < besoin:
             sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"),
                          "--tex-quality" if a.tex_quality is not None else "--tex-size", ".".join(str(x) for x in besoin)))
-    if not a.reuse_glb:                  # 1.15.82 : convoar introuvable : arrêt avant le premier OAR (au lieu d'un échec par région)
+    if a.doors_only:                     # 1.15.273
+        version = version_outil(outils, "oar2glb.py")
+        if version is None or version < (1, 15, 272):
+            sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"), "--doors-only", "1.15.272"))
+    elif not a.reuse_glb:                # 1.15.82 : convoar introuvable : arrêt avant le premier OAR (au lieu d'un échec par région)
         version = version_outil(outils, "oar2glb.py")
         if version and version >= VERSION_CHECK_CONVOAR:
             r = subprocess.run([sys.executable, str(outils / "oar2glb.py"), "--check-convoar"] + a.oar2glb_arg, stdin=subprocess.DEVNULL,
@@ -344,6 +401,8 @@ def main(argv=None):
     if dup:
         sys.exit(_tr("py.oars2site.erreur_noms_en_double", "; ".join("%s <- %s" % (n, ", ".join(f)) for n, f in dup.items())))
     print(_tr("py.oars2site.banniere", outils, site, travail, len(oars)))
+    if a.doors_only:
+        return portes_seules(oars, a, outils, site, travail)
     if a.dry_run:
         for o in oars:
             fait = (site / nom_region(o) / (nom_region(o) + ".config.json")).exists() and not a.force

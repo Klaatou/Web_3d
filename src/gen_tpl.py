@@ -1738,7 +1738,7 @@ const BOOT = await (async () => {
   // fichiers de la région NOM (ou a/b/NOM) : tous relatifs au dossier de la région (dir) ; les zones se cherchent aussi dans zones.json de ce dossier
   const mk = nom => {
     const i = nom.lastIndexOf('/'), dir = i < 0 ? '' : nom.slice(0, i).split('/').map(encodeURIComponent).join('/') + '/', e = dir + encodeURIComponent(nom.slice(i + 1));
-    return { dir, name: nom, config: e + '.config.json', glb: e + '.glb', zones: [e + '.zones.json', dir + 'zones.json'], about: e + '.about', scenes: e + '.scenes.json', lights: e + '.lights.json', particles: e + '.particles.json' };   // 1.4.5 : about = base de NOM.about.<langue>.txt et NOM.about.txt
+    return { dir, name: nom, config: e + '.config.json', glb: e + '.glb', zones: [e + '.zones.json', dir + 'zones.json'], about: e + '.about', scenes: e + '.scenes.json', lights: e + '.lights.json', doors: e + '.doors.json', particles: e + '.particles.json' };   // 1.4.5 : about = base de NOM.about.<langue>.txt et NOM.about.txt
   };
   const q = new URLSearchParams(location.search);
   if (q.has('region')) {
@@ -1793,6 +1793,7 @@ const C = await (async () => {
   }
   cfg.scenesUrl = BOOT.scenes || '';   // 1.15.72 : scenes du DJ (X.scenes.json), lues par la fenetre DJ seulement quand elle s'ouvre (pas de requete pour les visiteurs)
   cfg.particlesUrl = BOOT.particles || '';   // 1.15.243 : particules de l'OAR (X.particles.json, ecrit par oar2glb.py)
+  cfg.doorsUrl = BOOT.doors || '';   // 1.15.272 : portes de l'OAR (X.doors.json, ecrit par oar2glb.py)
   cfg.lightsUrl = BOOT.lights || '';   // 1.15.85 : lumieres de l'OAR (X.lights.json, ecrit par oar2glb.py), lues par la page apres sa creation
   return cfg;
 })();

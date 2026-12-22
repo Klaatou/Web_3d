@@ -1560,7 +1560,7 @@ def parse_object(xml_bytes):
         tex_e = parse_texture_entry(te) if te else None
         parts.append({
             "uuid": (_txt(el, "UUID/Guid") or _txt(el, "UUID/UUID") or _txt(el, "UUID")).lower(),
-            "name": _txt(el, "Name"),
+            "name": _txt(el, "Name"), "desc": _txt(el, "Description"),
             "gpos": _vec(el, "GroupPosition"), "off": _vec(el, "OffsetPosition"),
             "rot": _vec(el, "RotationOffset", "XYZW"), "scale": _vec(el, "Scale"),
             "mesh": mesh, "sculpt": sculpt, "uvt": (te_uv_face0(te) if te else UVT_NEUTRE) if sculpt else None, "invisible": part_invisible(tex_e), "tex": tex_summary(tex_e),
@@ -1593,7 +1593,7 @@ def oar_scan_lire(oar, terrain_seul=False):
     # terrain_seul : ne lit que archive.xml, settings/ et terrains/ (ni objets ni meshes)
     size, groups, skins, terrain, water = (256.0, 256.0), [], {}, None, None
     pbr_mats, nettoyes = {}, 0
-    sons, scripts = {}, {}   # 1.15.231 : assets son (uuid -> (membre, taille)) et textes des scripts (uuid -> texte)
+    sons, scripts, notes = {}, {}, {}   # 1.15.231 : assets son (uuid -> (membre, taille)) et textes des scripts (uuid -> texte)
     with tarfile.open(oar, "r:*") as t:
         for m in t:
             if not m.isfile():
@@ -1631,6 +1631,10 @@ def oar_scan_lire(oar, terrain_seul=False):
                 sons[m.name[7:43].lower()] = (m.name, m.size)          # 1.15.231 : lus seulement s'ils servent (sons_ecrire, second passage)
             elif m.name.startswith("assets/") and m.name.endswith("_script.lsl") and m.size <= 524288:
                 scripts[m.name[7:43].lower()] = t.extractfile(m).read().decode("utf-8", "replace")
+            elif m.name.startswith("assets/") and m.name.endswith("_notecard.txt") and m.size <= 65536:      # 1.15.272 : reglages d'une porte ecrits dans une carte
+                carte = re.search(r"Text length \d+\r?\n(.*)\}\s*\0?$", t.extractfile(m).read().decode("utf-8", "replace"), re.S)
+                if carte:
+                    notes[m.name[7:43].lower()] = carte.group(1)
             elif m.name.startswith("assets/") and m.name.endswith("_mesh.llmesh"):
                 raw = t.extractfile(m).read()
                 skin, err = llmesh_skin(raw)
@@ -1661,7 +1665,7 @@ def oar_scan_lire(oar, terrain_seul=False):
                       o[2] + q[3] * tq[2] + (q[0] * tq[1] - q[1] * tq[0])]
                 p["wpos"] = [gp[k] + rv[k] for k in range(3)]
             p["gpos"] = gp
-    return {"size": size, "groups": groups, "skins": skins, "terrain": terrain, "water": water, "pbr_mats": pbr_mats, "sons": sons, "scripts": scripts, "oar": str(oar)}
+    return {"size": size, "groups": groups, "skins": skins, "terrain": terrain, "water": water, "pbr_mats": pbr_mats, "sons": sons, "scripts": scripts, "notes": notes, "oar": str(oar)}
 
 
 def oar_info(scan):
@@ -4228,6 +4232,1601 @@ def diag_lumieres(scan):
             print(_tr("py.oar2glb.lum_proj", pr["fov"], math.degrees(pr["fov"]), pr["focus"], pr["amb"], pr["tex"], fmt3([round(c, 3) + 0.0 for c in axe])))
 
 
+# ---------- 1.15.272 : portes et tiroirs des OAR : le script LSL est joue pendant la conversion ----------
+# Un petit interprete LSL (types, etats, evenements, minuteries, messages) joue le script d'une porte dans un monde reduit : ses prims, leurs positions, une horloge simulee.
+# On simule le clic, le contact ou l'approche d'un avatar et on note ou vont les prims ; la page rejoue ce mouvement. Rien d'autre du script n'est repris.
+LSL_JETON = re.compile(r'\s+|//[^\n]*|/\*.*?(?:\*/|\Z)|(?P<s>"(?:[^"\\]|\\.)*")|(?P<f>(?:\d+\.\d*|\.\d+)(?:[eE][-+]?\d+)?[fF]?|\d+[eE][-+]?\d+[fF]?|\d+[fF])|(?P<h>0[xX][0-9a-fA-F]+)|(?P<i>\d+)|(?P<n>[A-Za-z_]\w*)'
+                       r'|(?P<o><<=|>>=|\+\+|--|\+=|-=|\*=|/=|%=|==|!=|<=|>=|&&|\|\||<<|>>|[-+*/%=<>!&|^~(){}\[\],;.@])', re.S)
+LSL_TYPES = {"integer", "float", "string", "key", "vector", "rotation", "quaternion", "list"}
+LSL_NUL = "00000000-0000-0000-0000-000000000000"
+LSL_AVATAR = "a0a0a0a0-0000-4000-8000-000000000001"      # avatar simule, proprietaire de tout : les portes a acces reserve s'ouvrent pour lui
+LSL_PAS = 60000                  # operations au plus par evenement
+LSL_PAS_TOTAL = 20000000         # et par objet (1.15.273 : appliquee ; une dizaine de secondes)
+LSL_CHANGE = {"llGetTime", "llGetAndResetTime", "llGetUnixTime", "llGetTimestamp", "llGetWallclock", "llGetDate", "llGetGMTclock", "llGetTimeOfDay", "llGetSunDirection", "llFrand", "llGenerateKey",
+              "llGetRegionTimeDilation", "llGetRegionFPS", "llGetFreeMemory", "llGetUsedMemory"}      # leur resultat change sans que rien ne bouge : la minuterie d'un tel script ne dort jamais
+
+
+class LslErreur(Exception):
+    pass
+
+
+class _Etat(Exception):
+    pass
+
+
+class _Saut(Exception):
+    pass
+
+
+class _Retour(Exception):
+    pass
+
+
+class _Vec(tuple):
+    pass
+
+
+class _Rot(tuple):
+    pass
+
+
+def _rm(a, b):      # produit de Hamilton a x b
+    return _Rot((a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+                 a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]))
+
+
+def _rc(a):
+    return _Rot((-a[0], -a[1], -a[2], a[3]))
+
+
+def _rn(a):
+    n = math.sqrt(sum(v * v for v in a))
+    return _Rot(v / n for v in a) if n > 1e-9 else _Rot((0.0, 0.0, 0.0, 1.0))
+
+
+def _rv(q, v):      # vecteur v tourne par q
+    t = _rm(_rm(q, (v[0], v[1], v[2], 0.0)), _rc(q))
+    return _Vec(t[:3])
+
+
+def _euler_rot(v):
+    s1, c1, s2, c2, s3, c3 = math.sin(v[0] / 2), math.cos(v[0] / 2), math.sin(v[1] / 2), math.cos(v[1] / 2), math.sin(v[2] / 2), math.cos(v[2] / 2)
+    return _Rot((s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, s1 * s2 * c3 + c1 * c2 * s3, c1 * c2 * c3 - s1 * s2 * s3))
+
+
+def _rot_euler(q):      # llRot2Euler d'OpenSim (LSL_Api.cs)
+    x, y, z, s = q
+    n = x * x + y * y + z * z + s * s
+    t = x * z + y * s
+    if t > 0.49999 * n:
+        return _Vec((0.0, math.pi / 2, 2 * math.atan2(x, s)))
+    if t < -0.49999 * n:
+        return _Vec((0.0, -math.pi / 2, -2 * math.atan2(x, s)))
+    return _Vec((math.atan2(2 * x * s - 2 * z * y, -x * x + z * z - y * y + s * s), math.asin(max(-1.0, min(1.0, 2 * t / (n or 1)))), math.atan2(2 * z * s - 2 * x * y, x * x - z * z - y * y + s * s)))
+
+
+class LslScript:
+    """arbre d'un script : globales, fonctions, etats {nom: {evenement: (parametres, corps)}}. Leve LslErreur si le texte n'est pas du LSL lisible."""
+
+    def __init__(self, texte):
+        self.j, p, texte = [], 0, texte.replace("\0", "")
+        while p < len(texte):
+            m = LSL_JETON.match(texte, p)
+            if not m:
+                raise LslErreur("caractere %r" % texte[p])
+            p = m.end()
+            if m.lastgroup:
+                self.j.append((m.lastgroup, m.group(m.lastgroup)))
+        self.j.append(("o", ""))
+        self.p, self.glob, self.fonc, self.etats = 0, [], {}, {}
+        while self.v() != "":
+            if self.v() in ("default", "state"):
+                if self.pr() == "state":
+                    nom = self.pr()
+                else:
+                    nom = "default"
+                self.att("{")
+                ev = self.etats[nom] = {}
+                while not self.si("}"):
+                    e = self.pr()
+                    ev[e] = (self.params(), self.bloc())
+            else:
+                ty = self.pr() if self.v() in LSL_TYPES else None
+                nom = self.pr()
+                if self.v() == "(":
+                    self.fonc[nom] = (self.params(), self.bloc(), ty)
+                else:
+                    self.glob.append((ty, nom, self.expr() if self.si("=") else None))
+                    self.att(";")
+        self.noms = {x for k, x in self.j if k == "n"}
+        if "default" not in self.etats:
+            raise LslErreur("pas d'etat default")
+
+    def v(self):
+        return self.j[self.p][1] if self.j[self.p][0] != "s" else "\0"
+
+    def pr(self):
+        t = self.j[self.p]
+        if t[1] == "" and t[0] == "o":
+            raise LslErreur("fin inattendue")
+        self.p += 1
+        return t[1]
+
+    def si(self, s):
+        if self.v() == s:
+            self.p += 1
+            return True
+        return False
+
+    def att(self, s):
+        if not self.si(s):
+            raise LslErreur("%s attendu, %s lu" % (s, self.v()))
+
+    def params(self):
+        self.att("(")
+        out = []
+        while not self.si(")"):
+            ty = self.pr()
+            out.append((ty, self.pr()))
+            self.si(",")
+        return out
+
+    def bloc(self):
+        self.att("{")
+        out = []
+        while not self.si("}"):
+            out.append(self.instr())
+        return ("bloc", out)
+
+    def instr(self):
+        t = self.v()
+        if t == "{":
+            return self.bloc()
+        if self.si(";"):
+            return ("rien",)
+        if t == "if":
+            self.pr()
+            self.att("(")
+            c = self.expr()
+            self.att(")")
+            a = self.instr()
+            return ("if", c, a, self.instr() if self.si("else") else None)
+        if t == "while":
+            self.pr()
+            self.att("(")
+            c = self.expr()
+            self.att(")")
+            return ("for", [], c, [], self.instr())
+        if t == "do":
+            self.pr()
+            a = self.instr()
+            self.att("while")
+            self.att("(")
+            c = self.expr()
+            self.att(")")
+            self.att(";")
+            return ("do", c, a)
+        if t == "for":
+            self.pr()
+            self.att("(")
+            a = self.liste(";")
+            c = None if self.v() == ";" else self.expr()
+            self.att(";")
+            b = self.liste(")")
+            return ("for", a, c, b, self.instr())
+        if t == "return":
+            self.pr()
+            e = None if self.v() == ";" else self.expr()
+            self.att(";")
+            return ("return", e)
+        if t == "state":
+            self.pr()
+            n = self.pr()
+            self.att(";")
+            return ("state", n)
+        if t == "jump":
+            self.pr()
+            n = self.pr()
+            self.att(";")
+            return ("jump", n)
+        if t == "@":
+            self.pr()
+            n = self.pr()
+            self.att(";")
+            return ("label", n)
+        if t in LSL_TYPES and self.j[self.p + 1][0] == "n":
+            ty, nom = self.pr(), self.pr()
+            e = self.expr() if self.si("=") else None
+            self.att(";")
+            return ("decl", ty, nom, e)
+        e = self.expr()
+        self.att(";")
+        return ("expr", e)
+
+    def liste(self, fin):
+        out = []
+        while not self.si(fin):
+            out.append(self.expr())
+            self.si(",")
+        return out
+
+    PRI = [("||", "&&"), ("|",), ("^",), ("&",), ("==", "!="), ("<", ">", "<=", ">="), ("<<", ">>"), ("+", "-"), ("*", "/", "%")]
+
+    def expr(self, n=-1):
+        if n == -1:
+            g = self.expr(0)
+            if self.v() in ("=", "+=", "-=", "*=", "/=", "%="):
+                o = self.pr()
+                if g[0] not in ("var", "comp"):
+                    raise LslErreur("affectation")
+                d = self.expr()
+                return ("aff", g, d if o == "=" else ("bin", o[0], g, d))
+            return g
+        if n == len(self.PRI):
+            return self.unaire()
+        g = self.expr(n + 1)
+        while self.v() in self.PRI[n] and self.j[self.p][0] == "o":
+            if self.v() == ">" and self.vecp and n == 5:      # fin d'un vecteur
+                break
+            o = self.pr()
+            g = ("bin", o, g, self.expr(n + 1))
+        return g
+
+    vecp = 0
+
+    def unaire(self):
+        t = self.v()
+        if t in ("-", "!", "~"):
+            self.pr()
+            return ("un", t, self.unaire())
+        if t in ("++", "--"):
+            self.pr()
+            g = self.unaire()
+            return ("aff", g, ("bin", t[0], g, ("cst", 1)))
+        if t == "(" and self.j[self.p + 1][1] in LSL_TYPES and self.j[self.p + 2][1] == ")":
+            self.pr()
+            ty = self.pr()
+            self.pr()
+            return ("cast", ty, self.unaire())
+        return self.postfixe()
+
+    def postfixe(self):
+        k, t = self.j[self.p]
+        if k == "o" and t == "":
+            raise LslErreur("fin inattendue")
+        self.p += 1
+        if k == "s":
+            return ("cst", re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "    "}.get(m.group(1), m.group(1)), t[1:-1], flags=re.S))
+        if k == "f":
+            return ("cst", float(t.rstrip("fF")))
+        if k in "ih":
+            return ("cst", int(t, 16 if k == "h" else 10))
+        if t == "(":
+            w, self.vecp = self.vecp, 0
+            e = self.expr()
+            self.vecp = w
+            self.att(")")
+        elif t == "[":
+            w, self.vecp = self.vecp, 0
+            e = ("list", self.liste("]"))
+            self.vecp = w
+        elif t == "<":
+            w, self.vecp = self.vecp, 1
+            c = [self.expr(0)]
+            while self.si(","):
+                c.append(self.expr(0))
+            self.vecp = w
+            self.att(">")
+            if len(c) not in (3, 4):
+                raise LslErreur("vecteur")
+            return ("vec", c)
+        elif k == "n":
+            if self.si("("):
+                w, self.vecp = self.vecp, 0
+                e = ("appel", t, self.liste(")"))
+                self.vecp = w
+            else:
+                e = ("var", t)
+                if self.v() == "." and self.j[self.p + 1][1] in ("x", "y", "z", "s"):
+                    self.pr()
+                    e = ("comp", t, "xyzs".index(self.pr()))
+        else:
+            raise LslErreur("%s inattendu" % t)
+        if self.v() in ("++", "--"):
+            if e[0] not in ("var", "comp"):
+                raise LslErreur("++")
+            o = self.pr()
+            return ("post", e, ("bin", o[0], e, ("cst", 1)))
+        return e
+
+
+def _lsl_f(x):
+    return "%.6f" % (x + 0.0)
+
+
+def lsl_texte(v):
+    if isinstance(v, float):
+        return _lsl_f(v)
+    if isinstance(v, (_Vec, _Rot)):
+        return "<" + ", ".join("%.5f" % (x + 0.0) for x in v) + ">"
+    if isinstance(v, list):
+        return "".join(lsl_texte(x) for x in v)
+    return str(v)
+
+
+def lsl_cast(ty, v):
+    if ty == "integer":
+        if isinstance(v, str):
+            m = re.match(r"\s*(0[xX][0-9a-fA-F]+|[-+]?\d+)", v)
+            return int(m.group(1), 0 if "x" in m.group(1).lower() else 10) if m else 0
+        return int(v) if isinstance(v, (int, float)) and math.isfinite(v) else 0
+    if ty == "float":
+        if isinstance(v, str):
+            m = re.match(r"\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", v)
+            return float(m.group(0)) if m else 0.0
+        return float(v) if isinstance(v, (int, float)) else 0.0
+    if ty in ("string", "key"):
+        return lsl_texte(v)
+    if ty in ("vector", "rotation", "quaternion"):
+        n = 3 if ty == "vector" else 4
+        if isinstance(v, tuple):
+            return v
+        c = re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", v) if isinstance(v, str) and v.strip().startswith("<") else []
+        if len(c) != n:
+            c = [0.0] * 3 + [1.0] * (n - 3)
+        return (_Vec if n == 3 else _Rot)(float(x) for x in c)
+    if ty == "list":
+        return v if isinstance(v, list) else [v]
+    return v
+
+
+LSL_DEFAUT = {"integer": 0, "float": 0.0, "string": "", "key": "", "vector": _Vec((0.0, 0.0, 0.0)), "rotation": _Rot((0.0, 0.0, 0.0, 1.0)), "quaternion": _Rot((0.0, 0.0, 0.0, 1.0)), "list": []}
+LSL_CONST = {"TRUE": 1, "FALSE": 0, "PI": math.pi, "TWO_PI": 2 * math.pi, "PI_BY_TWO": math.pi / 2, "DEG_TO_RAD": math.pi / 180, "RAD_TO_DEG": 180 / math.pi, "SQRT2": math.sqrt(2),
+             "NULL_KEY": LSL_NUL, "EOF": "\n\n\n", "ZERO_VECTOR": _Vec((0.0, 0.0, 0.0)), "ZERO_ROTATION": _Rot((0.0, 0.0, 0.0, 1.0)), "ALL_SIDES": -1, "LINK_SET": -1, "LINK_ALL_OTHERS": -2,
+             "LINK_ALL_CHILDREN": -3, "LINK_THIS": -4, "LINK_ROOT": 1, "AGENT": 1, "AGENT_BY_LEGACY_NAME": 1, "AGENT_BY_USERNAME": 16, "ACTIVE": 2, "PASSIVE": 4, "SCRIPTED": 8, "STATUS_PHYSICS": 1,
+             "STATUS_PHANTOM": 16, "INVENTORY_ALL": -1, "INVENTORY_NONE": -1, "INVENTORY_TEXTURE": 0, "INVENTORY_SOUND": 1, "INVENTORY_LANDMARK": 3, "INVENTORY_CLOTHING": 5, "INVENTORY_OBJECT": 6,
+             "INVENTORY_NOTECARD": 7, "INVENTORY_SCRIPT": 10, "INVENTORY_BODYPART": 13, "INVENTORY_ANIMATION": 20, "INVENTORY_GESTURE": 21, "TYPE_INTEGER": 1, "TYPE_FLOAT": 2, "TYPE_STRING": 3,
+             "TYPE_KEY": 4, "TYPE_VECTOR": 5, "TYPE_ROTATION": 6, "TYPE_INVALID": 0, "STRING_TRIM": 3, "STRING_TRIM_HEAD": 1, "STRING_TRIM_TAIL": 2, "CHANGED_INVENTORY": 1, "CHANGED_COLOR": 2,
+             "CHANGED_SHAPE": 4, "CHANGED_SCALE": 8, "CHANGED_TEXTURE": 16, "CHANGED_LINK": 32, "CHANGED_ALLOWED_DROP": 64, "CHANGED_OWNER": 128, "CHANGED_REGION": 256, "CHANGED_TELEPORT": 512,
+             "CHANGED_REGION_START": 1024, "CHANGED_REGION_RESTART": 1024, "PRIM_TYPE": 9, "PRIM_MATERIAL": 2, "PRIM_PHYSICS": 3, "PRIM_TEMP_ON_REZ": 4, "PRIM_PHANTOM": 5, "PRIM_POSITION": 6,
+             "PRIM_SIZE": 7, "PRIM_ROTATION": 8, "PRIM_TEXTURE": 17, "PRIM_COLOR": 18, "PRIM_BUMP_SHINY": 19, "PRIM_FULLBRIGHT": 20, "PRIM_FLEXIBLE": 21, "PRIM_TEXGEN": 22, "PRIM_POINT_LIGHT": 23,
+             "PRIM_GLOW": 25, "PRIM_TEXT": 26, "PRIM_NAME": 27, "PRIM_DESC": 28, "PRIM_ROT_LOCAL": 29, "PRIM_PHYSICS_SHAPE_TYPE": 30, "PRIM_OMEGA": 32, "PRIM_POS_LOCAL": 33, "PRIM_LINK_TARGET": 34,
+             "PRIM_SLICE": 35, "PRIM_SPECULAR": 36, "PRIM_NORMAL": 37, "PRIM_ALPHA_MODE": 38, "PRIM_PHYSICS_SHAPE_PRIM": 0, "PRIM_PHYSICS_SHAPE_NONE": 1, "PRIM_PHYSICS_SHAPE_CONVEX": 2,
+             "KFM_COMMAND": 0, "KFM_MODE": 1, "KFM_DATA": 2, "KFM_FORWARD": 0, "KFM_LOOP": 1, "KFM_PING_PONG": 2, "KFM_REVERSE": 3, "KFM_ROTATION": 1, "KFM_TRANSLATION": 2, "KFM_CMD_PLAY": 0,
+             "KFM_CMD_STOP": 1, "KFM_CMD_PAUSE": 2, "PASS_IF_NOT_HANDLED": 0, "PASS_ALWAYS": 1, "PASS_NEVER": 2, "DEBUG_CHANNEL": 2147483647, "PUBLIC_CHANNEL": 0, "TOUCH_INVALID_FACE": -1}
+# nombre d'arguments apres chaque regle de llSetPrimitiveParams (PRIM_TYPE : selon la forme)
+LSL_PRIM_N = {2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 17: 5, 18: 3, 19: 3, 20: 2, 21: 7, 22: 2, 23: 5, 25: 2, 26: 3, 27: 1, 28: 1, 29: 1, 30: 1, 32: 3, 33: 1, 34: 1, 35: 1, 36: 7, 37: 5, 38: 3}
+LSL_FORME_N = {0: 6, 1: 6, 2: 6, 3: 5, 4: 11, 5: 11, 6: 11, 7: 2}
+
+
+class LslPrim:
+    __slots__ = ("uuid", "nom", "desc", "pos", "rot", "ech", "inv", "lien", "obj", "alpha", "vd")
+
+    def __init__(self, uuid, nom, desc, pos, rot, ech, inv, lien, obj):
+        self.uuid, self.nom, self.desc, self.pos, self.rot, self.ech, self.inv, self.lien, self.obj = uuid, nom, desc, _Vec(pos), _rn(rot), _Vec(ech), inv, lien, obj
+        self.alpha, self.vd = 1.0, False
+
+    def monde(self):
+        r = self.obj.prims[0]
+        if self is r:
+            return self.pos, self.rot
+        d = _rv(r.rot, self.pos)
+        return _Vec(a + b for a, b in zip(r.pos, d)), _rm(r.rot, self.rot)
+
+
+class LslObjet:
+    def __init__(self):
+        self.prims, self.scripts, self.pas = [], [], 0
+
+
+class LslMonde:
+    """horloge, file d'evenements, objets ; notes : [(temps, prim)] a chaque changement de place"""
+
+    def __init__(self, notes_cartes=None):
+        self.t, self.file, self.n, self.objets, self.notes, self.ecoute = 0.0, [], 0, [], None, {}
+        self.cartes, self.det, self.dits, self.total = notes_cartes or {}, None, [], 0
+
+    def ev(self, dt, script, nom, args, det=None):
+        self.n += 1
+        self.file.append((self.t + dt, self.n, script, nom, args, det))
+
+    def jouer(self, fin, maxi=3000):
+        """joue les evenements jusqu'a l'instant fin ; la minuterie d'un script est un evenement comme un autre.
+        1.15.273 : une minuterie (ou un capteur) dont le passage n'a rien change dort jusqu'a ce que quelque chose change : la rejouer donnerait la meme chose"""
+        dort = {}                                      # (script, "mt" ou "sr") -> sa minuterie
+        ns = 10 + sum(len(o.scripts) for o in self.objets)
+
+        def reveille(s=None):
+            for c in [c for c in dort if s is None or c[0] is s]:
+                q = dort.pop(c)
+                p = max(q[0], 0.05)
+                if q[1] <= self.t:
+                    q[1] += p * (int((self.t - q[1]) / p) + 1)
+        while maxi and self.total < LSL_PAS_TOTAL:
+            maxi -= 1
+            self.total += ns
+            c = min(((max(e[0], e[2].libre), e[1], e) for e in self.file), key=lambda e: e[:2], default=None)      # libre : fin du llSleep en cours de ce script
+            m = None
+            for o in self.objets:
+                for s in o.scripts:
+                    for k in ("mt", "sr"):
+                        q = getattr(s, k)
+                        if q and not s.mort and dort.get((s, k)) is not q and (m is None or max(q[1], s.libre) < m[0]):
+                            m = (max(q[1], s.libre), s, k)
+            if c and (not m or c[0] <= m[0]):
+                if c[0] > fin:
+                    break
+                e = c[2]
+                self.file.remove(e)
+                self.t = max(self.t, c[0])
+                self.det = e[5]
+                g = self.empreinte()
+                e[2].joue(e[3], e[4])
+                reveille(e[2] if self.empreinte() == g else None)
+            elif m:
+                if m[0] > fin:
+                    break
+                self.t = max(self.t, m[0])
+                q = getattr(m[1], m[2])
+                q[1] = self.t + max(q[0], 0.05)
+                g, h = self.empreinte(), m[1].empreinte()
+                if m[2] == "mt":
+                    m[1].joue("timer", [])
+                elif m[1].proche:
+                    self.det = m[1].prim
+                    m[1].joue("sensor", [1])
+                else:
+                    m[1].joue("no_sensor", [])
+                if self.empreinte() != g:
+                    reveille()
+                elif m[1].empreinte() != h:
+                    reveille(m[1])
+                elif getattr(m[1], m[2]) and not LSL_CHANGE & set(m[1].a.noms):
+                    dort[(m[1], m[2])] = getattr(m[1], m[2])
+            else:
+                break
+        self.t = max(self.t, fin)
+        reveille()
+
+    def empreinte(self):
+        """ce que les scripts voient les uns des autres"""
+        return self.n, len(self.file), len(self.dits), {k: tuple(v) for k, v in self.ecoute.items()}, [(p.pos, p.rot, p.ech, p.nom, p.desc, p.alpha, p.vd) for o in self.objets for p in o.prims]
+
+    def photo(self):
+        return (self.t, list(self.file), {k: list(v) for k, v in self.ecoute.items()},
+                [(p, p.pos, p.rot, p.ech, p.nom, p.desc, p.alpha) for o in self.objets for p in o.prims],
+                [(s, dict(s.g), s.etat, s.mt and list(s.mt), s.sr and list(s.sr), s.mort, s.libre) for o in self.objets for s in o.scripts])
+
+    def remettre(self, f):
+        self.t, self.file, self.ecoute = f[0], list(f[1]), {k: list(v) for k, v in f[2].items()}
+        for p, a, b, c, d, e, g in f[3]:
+            p.pos, p.rot, p.ech, p.nom, p.desc, p.alpha = a, b, c, d, e, g
+        for s, g, e, mt, sr, mort, libre in f[4]:
+            s.g, s.etat, s.mt, s.sr, s.mort, s.proche, s.libre = dict(g), e, mt and list(mt), sr and list(sr), mort, False, libre
+
+
+class LslMarche:
+    """un script dans une prim"""
+
+    def __init__(self, monde, prim, arbre, nom):
+        self.m, self.prim, self.a, self.nom, self.mort, self.proche = monde, prim, arbre, nom, False, False
+        self.g, self.etat, self.mt, self.sr = {}, "default", None, None
+        self.pas, self.libre = 0, 0.0
+
+    def demarrer(self):
+        self.mt = self.sr = None
+        self.g, self.etat = {}, "default"
+        self.m.ecoute.pop(id(self), None)
+        try:
+            for ty, n, e in self.a.glob:
+                self.g[n] = LSL_DEFAUT.get(ty, 0) if e is None else self.conv(ty, self.e(e, self.g))
+        except (LslErreur, ArithmeticError, ValueError, TypeError, IndexError, RecursionError):
+            self.mort = True
+            return
+        self.m.ev(0.0, self, "state_entry", [])
+
+    @staticmethod
+    def conv(ty, v):
+        if ty == "float" and isinstance(v, int):
+            return float(v)
+        if ty == "list" and not isinstance(v, list):
+            return [v]
+        return v
+
+    def empreinte(self):
+        return dict(self.g), self.etat, self.mt and self.mt[0], self.sr and (self.sr[0], self.sr[2:]), self.mort
+
+    def a_ev(self, nom):
+        return nom in self.a.etats.get(self.etat, {})
+
+    def joue(self, nom, args):
+        """un evenement a l'heure du monde ; les scripts tournent en meme temps : llSleep n'arrete que celui-ci"""
+        t = self.m.t
+        self.evenement(nom, args)
+        self.libre, self.m.t = self.m.t, t
+
+    def evenement(self, nom, args):
+        if self.mort:
+            return
+        for _ in range(12):
+            h = self.a.etats.get(self.etat, {}).get(nom)
+            if not h:
+                return
+            self.m.total += self.pas
+            self.pas = 0
+            loc = {n: a for (_, n), a in zip(h[0], args)}
+            try:
+                self.x(h[1], loc)
+                return
+            except _Retour:
+                return
+            except _Etat as e:
+                if e.args[0] is None:                    # llResetScript
+                    self.m.file = [q for q in self.m.file if q[2] is not self]
+                    self.demarrer()
+                    return
+                if e.args[0] not in self.a.etats:
+                    self.mort = True
+                    return
+                self.etat, self.sr = e.args[0], None      # la minuterie survit au changement d'etat, l'ecoute et le capteur non
+                self.m.ecoute.pop(id(self), None)
+                self.m.file = [q for q in self.m.file if q[2] is not self]
+                nom, args = "state_entry", []
+            except (LslErreur, _Saut, ArithmeticError, ValueError, TypeError, IndexError, KeyError, AttributeError, RecursionError):
+                self.mort = True
+                return
+        self.mort = True
+
+    # ---- instructions
+    def x(self, i, loc):
+        self.pas += 1
+        if self.pas > LSL_PAS:
+            raise LslErreur("boucle")
+        k = i[0]
+        if k == "expr":
+            self.e(i[1], loc)
+        elif k == "bloc":
+            loc2, n, l = _Portee(loc), 0, i[1]
+            while n < len(l):
+                try:
+                    self.x(l[n], loc2)
+                    n += 1
+                except _Saut as s:
+                    n = next((q for q, z in enumerate(l) if z[0] == "label" and z[1] == s.args[0]), -1)
+                    if n < 0:
+                        raise
+        elif k == "if":
+            if self.vrai(self.e(i[1], loc)):
+                self.x(i[2], loc)
+            elif i[3]:
+                self.x(i[3], loc)
+        elif k == "for":
+            for e in i[1]:
+                self.e(e, loc)
+            while i[2] is None or self.vrai(self.e(i[2], loc)):
+                self.x(i[4], loc)
+                for e in i[3]:
+                    self.e(e, loc)
+        elif k == "do":
+            while True:
+                self.x(i[2], loc)
+                if not self.vrai(self.e(i[1], loc)):
+                    break
+        elif k == "decl":
+            v = LSL_DEFAUT.get(i[1], 0) if i[3] is None else self.conv(i[1], self.e(i[3], loc))
+            if isinstance(loc, _Portee):
+                loc.ici[i[2]] = v
+            else:
+                loc[i[2]] = v
+        elif k == "return":
+            raise _Retour(None if i[1] is None else self.e(i[1], loc))
+        elif k == "state":
+            raise _Etat(i[1])
+        elif k == "jump":
+            raise _Saut(i[1])
+
+    @staticmethod
+    def vrai(v):
+        if isinstance(v, str):
+            return v not in ("", LSL_NUL)
+        if isinstance(v, _Vec):
+            return any(v)
+        if isinstance(v, _Rot):
+            return tuple(v) != (0, 0, 0, 1)
+        return bool(v)
+
+    # ---- expressions
+    def e(self, n, loc):
+        self.pas += 1
+        if self.pas > LSL_PAS:
+            raise LslErreur("boucle")
+        k = n[0]
+        if k == "cst":
+            return n[1]
+        if k == "var":
+            return self.lire(n[1], loc)
+        if k == "appel":
+            return self.appel(n[1], n[2], loc)
+        if k == "bin":
+            d = self.e(n[3], loc)                         # LSL evalue l'operande de droite d'abord
+            return self.bin(n[1], self.e(n[2], loc), d)
+        if k == "aff":
+            v = self.e(n[2], loc)
+            self.ecrire(n[1], v, loc)
+            return v
+        if k == "post":
+            v = self.e(n[1], loc)
+            self.ecrire(n[1], self.e(n[2], loc), loc)
+            return v
+        if k == "vec":
+            c = [float(self.e(x, loc)) for x in n[1]]
+            return _Vec(c) if len(c) == 3 else _Rot(c)
+        if k == "comp":
+            return self.lire(n[1], loc)[n[2]]
+        if k == "un":
+            v = self.e(n[2], loc)
+            if n[1] == "!":
+                return int(not self.vrai(v))
+            if n[1] == "~":
+                return ~v
+            return type(v)(-c for c in v) if isinstance(v, tuple) else -v
+        if k == "cast":
+            return lsl_cast(n[1], self.e(n[2], loc))
+        if k == "list":
+            out = []
+            for q in n[1]:
+                v = self.e(q, loc)
+                out.extend(v if isinstance(v, list) else [v])
+            return out
+        raise LslErreur(k)
+
+    def lire(self, nom, loc):
+        if nom in loc:
+            return loc[nom]
+        if nom in self.g:
+            return self.g[nom]
+        if nom in LSL_CONST:
+            return LSL_CONST[nom]
+        if nom.isupper() or re.fullmatch(r"[A-Z][A-Z0-9_]+", nom):
+            return 0                                      # constante d'une fonction que la page ne reprend pas
+        raise LslErreur("inconnu : " + nom)
+
+    def ecrire(self, c, v, loc):
+        nom = c[1]
+        d = loc if nom in loc else self.g
+        if nom not in d:
+            raise LslErreur("inconnu : " + nom)
+        a = d[nom]
+        if c[0] == "comp":
+            q = list(a)
+            q[c[2]] = float(v)
+            v = type(a)(q)
+        elif isinstance(a, float) and isinstance(v, int):
+            v = float(v)
+        elif isinstance(a, list) and not isinstance(v, list):
+            v = [v]
+        d[nom] = v
+
+    def bin(self, o, a, b):
+        if isinstance(a, list) or isinstance(b, list):
+            if o == "+":
+                return (a if isinstance(a, list) else [a]) + (b if isinstance(b, list) else [b])
+            if o in ("==", "!="):
+                return int(len(a) == len(b)) if o == "==" else len(a) - len(b)
+            raise LslErreur("liste")
+        if o == "&&":
+            return int(self.vrai(a) and self.vrai(b))
+        if o == "||":
+            return int(self.vrai(a) or self.vrai(b))
+        if o in ("==", "!="):
+            return int((a == b) == (o == "=="))
+        if isinstance(a, str) or isinstance(b, str):
+            if o == "+":
+                return lsl_texte(a) + lsl_texte(b)
+            raise LslErreur("texte")
+        ta, tb = isinstance(a, tuple), isinstance(b, tuple)
+        if ta or tb:
+            if isinstance(a, _Rot) and isinstance(b, _Rot):
+                if o == "*":
+                    return _rm(b, a)                      # ordre de LSL : a puis b
+                if o == "/":
+                    return _rm(_rc(b), a)
+                if o in "+-":
+                    return _Rot(x + y if o == "+" else x - y for x, y in zip(a, b))
+            elif isinstance(a, _Vec) and isinstance(b, _Rot):
+                if o in "*/":
+                    return _rv(b if o == "*" else _rc(b), a)
+            elif isinstance(a, _Vec) and isinstance(b, _Vec):
+                if o in "+-":
+                    return _Vec(x + y if o == "+" else x - y for x, y in zip(a, b))
+                if o == "*":
+                    return sum(x * y for x, y in zip(a, b))
+                if o == "%":
+                    return _Vec((a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]))
+            elif isinstance(a, _Vec) and not tb and o in "*/":
+                return _Vec(x * b if o == "*" else x / b for x in a)
+            elif isinstance(b, _Vec) and not ta and o == "*":
+                return _Vec(x * a for x in b)
+            raise LslErreur("types")
+        ent = isinstance(a, int) and isinstance(b, int)
+        if o == "+":
+            r = a + b
+        elif o == "-":
+            r = a - b
+        elif o == "*":
+            r = a * b
+        elif o == "/":
+            r = int(a / b) if ent else a / b
+        elif o == "%":
+            r = int(math.fmod(a, b)) if ent else math.fmod(a, b)
+        elif o == "<":
+            r = int(a < b)
+        elif o == ">":
+            r = int(a > b)
+        elif o == "<=":
+            r = int(a <= b)
+        elif o == ">=":
+            r = int(a >= b)
+        elif o == "&":
+            r = a & b
+        elif o == "|":
+            r = a | b
+        elif o == "^":
+            r = a ^ b
+        elif o == "<<":
+            r = a << (b & 31)
+        else:
+            r = a >> (b & 31)
+        return ((r + 2147483648) & 0xFFFFFFFF) - 2147483648 if ent and isinstance(r, int) else r
+
+    def appel(self, nom, args, loc):
+        f = self.a.fonc.get(nom)
+        v = [self.e(x, loc) for x in args]
+        if f:
+            if len(v) != len(f[0]):
+                raise LslErreur("arguments")
+            try:
+                self.x(f[1], {n: self.conv(ty, a) for (ty, n), a in zip(f[0], v)})
+            except _Retour as r:
+                return self.conv(f[2], r.args[0]) if f[2] else 0
+            return LSL_DEFAUT.get(f[2], 0)
+        h = getattr(self, "f_" + nom, None)
+        if h:
+            return h(*v)
+        if re.match(r"(?:ll|os)[A-Z]", nom):
+            return "" if re.search(r"Name|String|Key|Texture$|Escape|Desc|Date", nom) else _Vec((0.0, 0.0, 0.0)) if re.search(r"Pos$|Vel$|Color$|Wind$|Scale$", nom) else 0
+        raise LslErreur("fonction " + nom)
+
+    # ---- prims
+    def cible(self, n):
+        o = self.prim.obj.prims
+        if n == -4:
+            return [self.prim]
+        if n == -1:
+            return list(o)
+        if n == -2:
+            return [p for p in o if p is not self.prim]
+        if n == -3:
+            return o[1:]
+        if n in (0, 1):
+            return o[:1]
+        return [o[n - 1]] if 0 < n <= len(o) else []
+
+    def bouge(self, p, pos=None, rot=None, ech=None):
+        avant = (p.pos, p.rot, p.ech)
+        if pos is not None:
+            if not all(math.isfinite(v) for v in pos):
+                raise LslErreur("position")
+            p.pos = _Vec(float(v) for v in pos)
+        if rot is not None:
+            p.rot = _rn(rot)
+        if ech is not None:
+            p.ech = _Vec(float(v) for v in ech)
+        if self.m.notes is not None and any(abs(a - b) > 1e-5 for x, y in zip(avant, (p.pos, p.rot, p.ech)) for a, b in zip(x, y)):
+            self.m.notes.append((self.m.t, p, p.pos, p.rot, p.ech))
+
+    def rot_params(self, p, q):      # PRIM_ROTATION et llSetRot : dans une partie liee, OpenSim multiplie par la rotation de la racine
+        r = p.obj.prims[0]
+        return q if p is r else _rm(r.rot, q)
+
+    def params(self, ps, l):
+        i = 0
+        while i < len(l):
+            r = l[i]
+            if not isinstance(r, int):
+                raise LslErreur("regle")
+            n = LSL_FORME_N.get(l[i + 1], 6) + 1 if r == 9 and i + 1 < len(l) else LSL_PRIM_N.get(r)
+            if n is None or i + n >= len(l) + 0 and i + n > len(l) - 1:
+                return
+            a = l[i + 1:i + 1 + n]
+            if r == 34:
+                ps = self.cible(a[0])
+            for p in ps:
+                if r in (6, 33):
+                    self.bouge(p, pos=a[0])
+                elif r == 8:
+                    self.bouge(p, rot=self.rot_params(p, a[0]))
+                elif r == 29:
+                    self.bouge(p, rot=a[0])
+                elif r == 7:
+                    self.bouge(p, ech=a[0])
+                elif r == 27:
+                    p.nom = lsl_texte(a[0])
+                elif r == 28:
+                    p.desc = lsl_texte(a[0])[:127]
+            i += n + 1
+
+    def lire_params(self, p, l):
+        out, i = [], 0
+        while i < len(l):
+            r = l[i]
+            i += 1
+            if r in (17, 18, 19, 20, 22, 25, 36, 37, 38):
+                f = l[i] if i < len(l) else 0
+                i += 1
+                out += {18: [_Vec((1.0, 1.0, 1.0)), p.alpha], 20: [0], 25: [0.0], 22: [0], 19: [0, 0]}.get(r, ["", _Vec((1.0, 1.0, 0.0)), _Vec((0.0, 0.0, 0.0)), 0.0])
+            else:
+                w = p.monde()
+                out += {6: [w[0]], 33: [p.pos], 8: [w[1]], 29: [p.rot], 7: [p.ech], 27: [p.nom], 28: [p.desc], 5: [0], 3: [0], 30: [0], 35: [_Vec((0.0, 1.0, 0.0))],
+                        9: [0, 0, _Vec((0.0, 1.0, 0.0)), 0.0, _Vec((0.0, 0.0, 0.0)), _Vec((1.0, 1.0, 0.0)), _Vec((0.0, 0.0, 0.0))]}.get(r, [0])
+        return out
+
+    def f_llSetPos(self, v):
+        self.bouge(self.prim, pos=v)
+
+    f_llSetRegionPos = f_llSetPos
+
+    def f_llSetRot(self, q):
+        self.bouge(self.prim, rot=self.rot_params(self.prim, q))
+
+    def f_llSetLocalRot(self, q):
+        self.bouge(self.prim, rot=q)
+
+    def f_llSetScale(self, v):
+        self.bouge(self.prim, ech=v)
+
+    def f_llSetPrimitiveParams(self, l):
+        self.params([self.prim], l)
+
+    f_llSetPrimitiveParamsFast = f_osSetPrimitiveParams = f_llSetPrimitiveParams
+
+    def f_llSetLinkPrimitiveParams(self, n, l):
+        self.params(self.cible(n), l)
+
+    f_llSetLinkPrimitiveParamsFast = f_llSetLinkPrimitiveParams
+
+    def f_llGetPrimitiveParams(self, l):
+        return self.lire_params(self.prim, l)
+
+    def f_llGetLinkPrimitiveParams(self, n, l):
+        return [v for p in self.cible(n) for v in self.lire_params(p, l)]
+
+    def f_llSetKeyframedMotion(self, l, opt):
+        if not l:
+            return
+        dat = opt[opt.index(2, 0) + 1] if 2 in opt[::2] else 3
+        mode = opt[opt[::2].index(1) * 2 + 1] if 1 in opt[::2] else 0
+        dat = opt[opt[::2].index(2) * 2 + 1] if 2 in opt[::2] else 3
+        if mode in (1, 2):
+            raise LslErreur("mouvement en boucle")
+        r, t0, i = self.prim.obj.prims[0], self.m.t, 0
+        while i < len(l):
+            p = q = None
+            if dat & 2:
+                p = _Vec(a + b for a, b in zip(r.pos, l[i]))
+                i += 1
+            if dat & 1:
+                q = _rm(r.rot, l[i])
+                i += 1
+            self.m.t += float(l[i])
+            i += 1
+            self.bouge(r, p, q)
+        self.m.t = t0
+
+    def f_llGetPos(self):
+        return self.prim.monde()[0]
+
+    def f_llGetRot(self):
+        return self.prim.monde()[1]
+
+    def f_llGetLocalPos(self):
+        return self.prim.pos
+
+    def f_llGetLocalRot(self):
+        return self.prim.rot
+
+    def f_llGetRootPosition(self):
+        return self.prim.obj.prims[0].pos
+
+    def f_llGetRootRotation(self):
+        return self.prim.obj.prims[0].rot
+
+    def f_llGetScale(self):
+        return self.prim.ech
+
+    def f_llGetLinkNumber(self):
+        return self.prim.lien
+
+    def f_llGetNumberOfPrims(self):
+        return len(self.prim.obj.prims)
+
+    def f_llGetLinkName(self, n):
+        c = self.cible(n)
+        return c[0].nom if c else LSL_NUL
+
+    def f_llGetLinkKey(self, n):
+        c = self.cible(n)
+        return c[0].uuid if c else LSL_NUL
+
+    def f_llGetKey(self):
+        return self.prim.uuid
+
+    def f_llGetObjectName(self):
+        return self.prim.nom
+
+    def f_llSetObjectName(self, s):
+        self.prim.nom = s
+
+    def f_llGetObjectDesc(self):
+        return self.prim.desc
+
+    def f_llSetObjectDesc(self, s):
+        self.prim.desc = s[:127]
+
+    def f_llSetAlpha(self, a, f):
+        self.prim.alpha = float(a)
+
+    def f_llGetAlpha(self, f):
+        return self.prim.alpha
+
+    def f_llVolumeDetect(self, v):
+        self.prim.vd = bool(v)
+
+    # ---- temps, messages, evenements
+    def f_llSetTimerEvent(self, s):
+        self.mt = [float(s), self.m.t + float(s)] if s > 0 else None
+
+    def f_llSleep(self, s):
+        self.m.t += max(0.0, min(60.0, float(s)))
+
+    def f_llResetScript(self):
+        raise _Etat(None)
+
+    def f_llGetTime(self):
+        return self.m.t
+
+    def f_llGetUnixTime(self):
+        return 1700000000 + int(self.m.t)
+
+    def f_llSensorRepeat(self, n, k, ty, d, arc, freq):
+        self.sr = [max(0.2, float(freq)), self.m.t + max(0.2, float(freq)), min(96.0, float(d)), n, k, ty]
+
+    def f_llSensorRemove(self):
+        self.sr = None
+
+    def f_llMessageLinked(self, n, num, txt, k):
+        c = self.cible(n)
+        for s in self.prim.obj.scripts:
+            if s.prim in c and s.a_ev("link_message"):
+                self.m.ev(0.0, s, "link_message", [self.prim.lien, num, lsl_texte(txt), lsl_texte(k)])
+
+    def f_llListen(self, ch, n, k, t):
+        self.m.ecoute.setdefault(id(self), []).append((self, ch, n, k, t))
+        return len(self.m.ecoute[id(self)])
+
+    def f_llListenRemove(self, h):
+        pass
+
+    def dire(self, ch, txt, portee):
+        if ch in (0, 2147483647):
+            return
+        a = self.prim.monde()[0]
+        if len(self.m.dits) < 200:
+            self.m.dits.append((self.m.t, ch, txt, a, portee, self.prim.nom, self.prim.uuid))
+        for l in list(self.m.ecoute.values()):
+            for s, c, n, k, t in l:
+                if c == ch and s.prim is not self.prim and (not t or t == txt) and (not n or n == self.prim.nom) and k in ("", LSL_NUL, self.prim.uuid) and math.dist(a, s.prim.monde()[0]) <= portee:
+                    self.m.ev(0.0, s, "listen", [ch, self.prim.nom, self.prim.uuid, txt])
+
+    def f_llSay(self, ch, t):
+        self.dire(ch, lsl_texte(t), 20)
+
+    def f_llWhisper(self, ch, t):
+        self.dire(ch, lsl_texte(t), 10)
+
+    def f_llShout(self, ch, t):
+        self.dire(ch, lsl_texte(t), 100)
+
+    def f_llRegionSay(self, ch, t):
+        self.dire(ch, lsl_texte(t), 1e9)
+
+    # ---- avatar simule : le proprietaire, seul, pres de la prim
+    def f_llGetOwner(self):
+        return LSL_AVATAR
+
+    def f_llGetCreator(self):
+        return LSL_AVATAR
+
+    def f_llDetectedKey(self, n):
+        return LSL_AVATAR
+
+    f_llDetectedOwner = f_llDetectedKey
+
+    def f_llGetOwnerKey(self, k):
+        return LSL_AVATAR
+
+    def f_llDetectedName(self, n):
+        return "Avatar Simule"
+
+    def f_llKey2Name(self, k):
+        return "Avatar Simule"
+
+    def f_llDetectedGroup(self, n):
+        return 1
+
+    def f_llSameGroup(self, k):
+        return 1
+
+    def f_llOverMyLand(self, k):
+        return 1
+
+    def f_llDetectedType(self, n):
+        return 1
+
+    def f_llDetectedLinkNumber(self, n):
+        return self.m.det.lien if self.m.det else self.prim.lien
+
+    def f_llDetectedPos(self, n):
+        p, q = (self.m.det or self.prim).monde()
+        d = _rv(q, (1.0, 0.0, 0.0) if self.prim.ech[0] < self.prim.ech[1] else (0.0, 1.0, 0.0))      # devant la porte, du cote de sa face
+        return _Vec(a + b for a, b in zip(p, d))
+
+    def f_llDetectedVel(self, n):
+        return _Vec((0.0, 0.0, 0.0))
+
+    def f_llDetectedRot(self, n):
+        return _Rot((0.0, 0.0, 0.0, 1.0))
+
+    def f_llDetectedTouchFace(self, n):
+        return 0
+
+    # ---- contenu de la prim
+    def contenu(self, ty):
+        return [e for e in self.prim.inv if ty == -1 or e[2] == ty]
+
+    def f_llGetInventoryNumber(self, ty):
+        return len(self.contenu(ty))
+
+    def f_llGetInventoryName(self, ty, n):
+        c = sorted(e[0] for e in self.contenu(ty))
+        return c[n] if 0 <= n < len(c) else ""
+
+    def f_llGetInventoryType(self, nom):
+        return next((e[2] for e in self.prim.inv if e[0] == nom), -1)
+
+    def f_llGetInventoryKey(self, nom):
+        return next((e[1] for e in self.prim.inv if e[0] == nom), LSL_NUL)
+
+    def f_llGetScriptName(self):
+        return self.nom
+
+    def f_llGetNotecardLine(self, nom, n):
+        a = next((e[1] for e in self.prim.inv if e[0] == nom and e[2] == 7), None)
+        l = (self.m.cartes.get(a) or "").split("\n") if a else []
+        k = "q%d" % self.m.n
+        self.m.ev(0.1, self, "dataserver", [k, l[n] if n < len(l) else "\n\n\n"])
+        return k
+
+    def f_llGetNumberOfNotecardLines(self, nom):
+        a = next((e[1] for e in self.prim.inv if e[0] == nom and e[2] == 7), None)
+        k = "q%d" % self.m.n
+        self.m.ev(0.1, self, "dataserver", [k, str(len((self.m.cartes.get(a) or "").split("\n")))])
+        return k
+
+    def f_llGenerateKey(self):
+        self.m.n += 1
+        return "00000000-0000-4000-8000-%012d" % self.m.n
+
+    # ---- calcul
+    def f_llEuler2Rot(self, v):
+        return _euler_rot(v)
+
+    def f_llRot2Euler(self, q):
+        return _rot_euler(q)
+
+    def f_llAxisAngle2Rot(self, v, a):
+        n = math.sqrt(sum(x * x for x in v))
+        return _Rot([x / n * math.sin(a / 2) for x in v] + [math.cos(a / 2)]) if n > 1e-9 else _Rot((0.0, 0.0, 0.0, 1.0))
+
+    def f_llRot2Axis(self, q):
+        q = _rn(q)
+        if q[3] < 0:
+            q = _Rot(-x for x in q)
+        n = math.sqrt(sum(x * x for x in q[:3]))
+        return _Vec(x / n for x in q[:3]) if n > 1e-6 else _Vec((1.0, 0.0, 0.0))
+
+    def f_llRot2Angle(self, q):
+        q = _rn(q)
+        return 2 * math.atan2(math.sqrt(sum(x * x for x in q[:3])), abs(q[3]))
+
+    def f_llAngleBetween(self, a, b):
+        return self.f_llRot2Angle(_rm(_rc(a), b))
+
+    def f_llRot2Fwd(self, q):
+        return _rv(_rn(q), (1.0, 0.0, 0.0))
+
+    def f_llRot2Left(self, q):
+        return _rv(_rn(q), (0.0, 1.0, 0.0))
+
+    def f_llRot2Up(self, q):
+        return _rv(_rn(q), (0.0, 0.0, 1.0))
+
+    def f_llRotBetween(self, a, b):
+        c, d = _Vec((a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])), sum(x * y for x, y in zip(a, b))
+        return _rn((c[0], c[1], c[2], math.sqrt(sum(x * x for x in a) * sum(x * x for x in b)) + d))
+
+    def f_llVecMag(self, v):
+        return math.sqrt(sum(x * x for x in v))
+
+    def f_llVecNorm(self, v):
+        n = self.f_llVecMag(v)
+        return _Vec(x / n for x in v) if n else v
+
+    def f_llVecDist(self, a, b):
+        return math.dist(a, b)
+
+    f_llSin, f_llCos, f_llTan = (staticmethod(lambda x, f=f: f(x)) for f in (math.sin, math.cos, math.tan))
+    f_llAsin, f_llAcos, f_llAtan2 = staticmethod(lambda x: math.asin(x)), staticmethod(lambda x: math.acos(x)), staticmethod(lambda y, x: math.atan2(y, x))
+    f_llSqrt, f_llPow, f_llFabs = staticmethod(lambda x: math.sqrt(x)), staticmethod(lambda x, y: float(x) ** y), staticmethod(lambda x: abs(float(x)))
+    f_llAbs, f_llRound = staticmethod(lambda x: abs(int(x))), staticmethod(lambda x: math.floor(x + 0.5))
+    f_llFloor, f_llCeil = staticmethod(lambda x: math.floor(x)), staticmethod(lambda x: math.ceil(x))
+    f_llFrand = staticmethod(lambda x: float(x) / 2)
+
+    # ---- textes et listes
+    def f_llListSort(self, l, pas, croit):
+        pas = max(1, pas)
+        if len(l) % pas:
+            return l
+        g = [l[i:i + pas] for i in range(0, len(l), pas)]
+        g.sort(key=lambda x: (self.f_llGetListEntryType(x, 0), x[0]), reverse=not croit)
+        return [v for x in g for v in x]
+
+    def f_llList2ListStrided(self, l, a, b, pas):
+        return [l[i] for i in self.borne(l, a, b) if i % max(1, pas) == 0]
+
+    @staticmethod
+    def borne(l, a, b):
+        """indices gardes par une plage de LSL (fin comprise, negatifs depuis la fin ; a > b : tout sauf la plage)"""
+        n = len(l)
+        a, b = (x + n if x < 0 else x for x in (a, b))
+        return [i for i in range(n) if (a <= i <= b if a <= b else i <= b or i >= a)]
+
+    def f_llStringLength(self, s):
+        return len(s)
+
+    def f_llGetSubString(self, s, a, b):
+        return "".join(s[i] for i in self.borne(s, a, b))
+
+    def f_llDeleteSubString(self, s, a, b):
+        k = set(self.borne(s, a, b))
+        return "".join(c for i, c in enumerate(s) if i not in k)
+
+    def f_llInsertString(self, s, n, t):
+        return s[:n] + t + s[n:]
+
+    f_llSubStringIndex, f_llToLower, f_llToUpper = staticmethod(lambda s, t: s.find(t)), staticmethod(lambda s: s.lower()), staticmethod(lambda s: s.upper())
+
+    def f_llStringTrim(self, s, t):
+        return s.strip() if t == 3 else s.lstrip() if t == 1 else s.rstrip()
+
+    def f_llParseString2List(self, s, sep, garde, vides=False):
+        sep, garde = [x for x in map(lsl_texte, sep) if x], [x for x in map(lsl_texte, garde) if x]
+        if not sep and not garde:
+            return [s]
+        r = re.split("(" + "|".join(re.escape(x) for x in sorted(garde + sep, key=len, reverse=True)) + ")", s)
+        return [x for i, x in enumerate(r) if (i % 2 == 0 and (x or vides)) or (i % 2 and x in garde)]
+
+    def f_llParseStringKeepNulls(self, s, sep, garde):
+        return self.f_llParseString2List(s, sep, garde, True)
+
+    def f_llCSV2List(self, s):
+        return [x.strip() for x in s.split(",")]
+
+    def f_llList2CSV(self, l):
+        return ", ".join(lsl_texte(x) for x in l)
+
+    def f_llDumpList2String(self, l, s):
+        return s.join(lsl_texte(x) for x in l)
+
+    def f_llGetListLength(self, l):
+        return len(l)
+
+    @staticmethod
+    def elt(l, i):
+        i = i + len(l) if i < 0 else i
+        return l[i] if 0 <= i < len(l) else None
+
+    def f_llList2String(self, l, i):
+        v = self.elt(l, i)
+        return "" if v is None else lsl_texte(v)
+
+    f_llList2Key = f_llList2String
+
+    def f_llList2Integer(self, l, i):
+        v = self.elt(l, i)
+        return lsl_cast("integer", v) if v is not None else 0
+
+    def f_llList2Float(self, l, i):
+        v = self.elt(l, i)
+        return lsl_cast("float", v) if v is not None else 0.0
+
+    def f_llList2Vector(self, l, i):
+        v = self.elt(l, i)
+        return v if isinstance(v, _Vec) else _Vec((0.0, 0.0, 0.0))
+
+    def f_llList2Rot(self, l, i):
+        v = self.elt(l, i)
+        return v if isinstance(v, _Rot) else _Rot((0.0, 0.0, 0.0, 1.0))
+
+    def f_llList2List(self, l, a, b):
+        return [l[i] for i in self.borne(l, a, b)]
+
+    def f_llDeleteSubList(self, l, a, b):
+        k = set(self.borne(l, a, b))
+        return [v for i, v in enumerate(l) if i not in k]
+
+    def f_llListReplaceList(self, l, n, a, b):
+        a, b = (x + len(l) if x < 0 else x for x in (a, b))
+        return l[:a] + n + l[b + 1:]
+
+    def f_llListInsertList(self, l, n, a):
+        return l[:a] + n + l[a:]
+
+    def f_llListFindList(self, l, c):
+        return next((i for i in range(len(l) - len(c) + 1) if all(type(x) is type(y) and x == y for x, y in zip(l[i:i + len(c)], c))), -1)
+
+    def f_llGetListEntryType(self, l, i):
+        v = self.elt(l, i)
+        return 0 if v is None else 5 if isinstance(v, _Vec) else 6 if isinstance(v, _Rot) else 1 if isinstance(v, int) else 2 if isinstance(v, float) else 3
+
+
+class _Portee(dict):
+    """variables locales d'un bloc : lues et ecrites aussi dans les blocs qui le contiennent"""
+
+    def __init__(self, dehors):
+        super().__init__()
+        self.ici, self.dehors = {}, dehors
+
+    def __contains__(self, k):
+        return k in self.ici or k in self.dehors
+
+    def __getitem__(self, k):
+        return self.ici[k] if k in self.ici else self.dehors[k]
+
+    def __setitem__(self, k, v):
+        if k in self.ici:
+            self.ici[k] = v
+        else:
+            self.dehors[k] = v
+
+
+PORTES_FORMAT = 1
+PORTE_DECL = re.compile(r"\b(?:touch_start|touch_end|touch|collision_start|collision|sensor|listen|link_message)\s*\(")
+PORTE_BOUGE = re.compile(r"\b(?:llSetRot|llSetLocalRot|llSetPos|llSetRegionPos|llSetKeyframedMotion|PRIM_ROTATION|PRIM_ROT_LOCAL|PRIM_POSITION|PRIM_POS_LOCAL)\b")
+PORTE_DIT = re.compile(r"\b(?:llSay|llWhisper|llShout|llRegionSay|llMessageLinked)\s*\(")
+PORTE_MOT = re.compile(r"door|gate|hinge|porte|portail|shutter|curtain|drawer|hood|trunk|\blid\b|hatch|window|tiroir|puerta|\bt(?:ue|u)r\b|open|close", re.I)
+PORTE_EXCLU = re.compile(r"\b(?:llSitTarget|llLinkSitTarget|osSitTarget|llSetVehicleType|llAttachToAvatar|llStartAnimation|llTeleportAgent\w*|osTeleportAgent|llApplyImpulse|llSetForce|osNpc\w+|llTakeControls|llMoveToTarget)\b")
+PORTE_ATTENTE = 120.0            # secondes simulees apres un geste (fermeture automatique comprise)
+PORTE_LOIN = 20.0                # deplacement au plus (m) : au-dela, un ascenseur ou un vehicule, pas une porte
+PORTE_CLES = 40
+
+
+def _porte_genre(texte, nom, objet, cache, u):
+    """(arbre ou None, bouge) d'un script : garde s'il reagit a un geste ou a un message ; bouge : il deplace ou tourne des prims et parle de porte"""
+    if u not in cache:
+        t = SON_COMMENTAIRE.sub(" ", texte or "")
+        r = None
+        if t and PORTE_DECL.search(t) and not PORTE_EXCLU.search(t) and (PORTE_BOUGE.search(t) or PORTE_DIT.search(t)):
+            try:
+                r = LslScript(texte)
+            except (LslErreur, RecursionError, IndexError, ValueError):
+                r = False
+        cache[u] = (r, bool(PORTE_BOUGE.search(t)), bool(PORTE_MOT.search(texte or "")))
+    r, b, mot = cache[u]
+    return r, b and (mot or bool(PORTE_MOT.search(nom + " " + objet)))
+
+
+def _ecart(a, b):      # (position, rotation) -> metres + radians
+    d = abs(sum(x * y for x, y in zip(a[1], b[1])))
+    return math.dist(a[0], b[0]) + 2 * math.acos(min(1.0, d))
+
+
+class _PorteObjet:
+    """un objet de l'OAR et ses scripts de porte, dans son monde a lui"""
+
+    def __init__(self, grp, scripts, cartes):
+        self.grp, self.m = grp, LslMonde(cartes)
+        o = self.o = LslObjet()
+        self.m.objets.append(o)
+        for i, p in enumerate(grp["parts"]):
+            o.prims.append(LslPrim(p["uuid"], p["name"] or "", p.get("desc") or "", (p["gpos"] if i == 0 else p["off"]) or (0.0, 0.0, 0.0), p["rot"] or (0.0, 0.0, 0.0, 1.0),
+                                   p["scale"] or (0.5, 0.5, 0.5), p.get("inv") or [], 0 if len(grp["parts"]) == 1 else i + 1, o))
+        o.scripts = [LslMarche(self.m, o.prims[i], a, n) for i, a, n in scripts]
+        self.oar = {p: (p.pos, p.rot) for p in o.prims}
+        for s in o.scripts:
+            s.demarrer()
+        self.m.dits = []
+        self.m.jouer(45.0, 400)
+        self.m.notes = []
+        self.m.jouer(100.0, 400)
+        self.seul = bool(self.m.notes)                 # bouge sans qu'on y touche : ni porte ni tiroir
+        self.m.notes = None
+        self.init = {p: (p.pos, p.rot) for p in o.prims}
+        self.decale = any(_ecart(self.init[p], self.oar[p]) > 0.01 for p in o.prims)
+        self.f_init = self.m.photo()
+        for p in o.prims:
+            p.pos, p.rot = self.oar[p]
+        self.f_oar = self.m.photo()
+
+    def essai(self, geste, decale):
+        """joue geste(monde) depuis le repos : [(t, prim, pose)] ; decale : depuis la pose que le script s'est donnee a son demarrage"""
+        self.m.remettre(self.f_init if decale else self.f_oar)
+        for s in self.o.scripts:
+            s.proche = False
+        self.m.notes, self.m.dits, t0 = [], [], self.m.t
+        geste(self.m)
+        self.m.jouer(self.m.t + PORTE_ATTENTE, 1200)
+        n, self.m.notes = sorted(self.m.notes, key=lambda x: x[0]), None
+        return [(t - t0, p, (a, r)) for t, p, a, r, _ in n], [(d[0] - t0,) + d[1:] for d in self.m.dits]
+
+    def mouvement(self, geste):
+        """({prim: [(t, pose)]}, duree, delai de fermeture ou None) d'un geste, depuis la pose de l'OAR ; ou None ; et ce que l'objet a dit"""
+        dits = None
+        for decale in ((True, False) if self.decale else (False,)):
+            n, d = self.essai(geste, decale)
+            dits = dits or d
+            base = self.init if decale else self.oar
+            r = self.lire(n, base)
+            if not r:
+                continue
+            if decale:                                 # le script s'est ouvert en demarrant : la porte de l'OAR est l'autre position
+                fin = {p: (c[-1][1] if (c := r[0].get(p)) else base[p]) for p in self.o.prims}
+                if any(_ecart(fin[p], self.oar[p]) > 0.02 for p in self.o.prims):
+                    continue
+                return ({p: [(0.0, self.oar[p])] + [(r[1] - t, a) for t, a in reversed(c[:-1])] for p, c in r[0].items()}, r[1], None), dits
+            return r, dits
+        return None, dits
+
+    def lire(self, notes, base):
+        if not notes:
+            return None
+        pose, suite = dict(base), []                   # suite : (t, ecart total) apres chaque note
+        for t, p, a in notes:
+            pose[p] = a
+            suite.append((t, sum(_ecart(pose[q], base[q]) for q in {x[1] for x in notes})))
+        haut = max(e for _, e in suite)
+        if haut < 0.03:
+            return None
+        k = next(i for i, (_, e) in enumerate(suite) if e >= 0.97 * haut)
+        apres = next((t for t, e in suite[k + 1:] if e < 0.9 * haut), None)
+        if apres is not None and min(e for t, e in suite[k + 1:]) > 0.1 * haut + 0.02:
+            return None                                # ne revient pas a sa place : autre chose qu'une porte
+        cles = {}
+        for (t, p, a) in notes[:k + 1]:
+            cles.setdefault(p, []).append((t, a))
+        cles = {p: c for p, c in cles.items() if max(_ecart(a, base[p]) for _, a in c) > 0.01}
+        if not cles or any(math.dist(a[0], base[p][0]) > PORTE_LOIN for p, c in cles.items() for _, a in c):
+            return None
+        t1, t2 = min(c[0][0] for c in cles.values()), max(c[-1][0] for c in cles.values())
+        n = max(len(c) for c in cles.values())
+        out, d = {}, max(0.6, min(8.0, (t2 - t1) * n / max(1, n - 1)))
+        for p, c in cles.items():                      # pas espaces regulierement si le script les fait d'un coup, sinon a leur heure
+            m = len(c)
+            f = [(i + 1) / m for i in range(m)] if t2 - t1 < 0.4 else [(t - t1 + (d - (t2 - t1))) / d for t, _ in c]
+            l = [(0.0, base[p])]
+            for x, (_, a) in zip(f, c):
+                x = min(1.0, max(0.0, x)) * d
+                if x <= l[-1][0] + 1e-6 and len(l) > 1:
+                    l[-1] = (l[-1][0], a)
+                else:
+                    l.append((max(x, 1e-3), a))
+            if len(l) > PORTE_CLES:
+                l = [l[round(i * (len(l) - 1) / (PORTE_CLES - 1))] for i in range(PORTE_CLES)]
+            out[p] = l
+        return out, d, None if apres is None else max(0.5, apres - suite[k][0])
+
+    def gestes(self):
+        """[(sorte, prim touchee, geste, details)] que l'objet comprend au repos"""
+        out, o = [], self.o
+        par = {}
+        for s in o.scripts:
+            if not s.mort:
+                par.setdefault(s.prim, []).append(s)
+
+        def envoie(ss, evs, prim):
+            def g(m):
+                for s in ss:
+                    for dt, e in evs:
+                        if s.a_ev(e):
+                            m.ev(dt, s, e, [1], prim)
+            return g
+        T = [(0.0, "touch_start"), (0.0, "touch"), (0.1, "touch_end")]
+        touche = lambda p: any(s.a_ev(e) for s in par.get(p, []) for _, e in T)
+        self.sourdes = [p for p in o.prims[1:] if not touche(p)]      # leur clic remonte a la racine
+        for p, ss in par.items():
+            if touche(p):
+                if p is o.prims[0] and any("llDetectedLinkNumber" in s.a.noms for s in ss):
+                    out += [("clic", q, envoie(ss, T, q), None) for q in [p] + self.sourdes[:80]]
+                else:
+                    out.append(("clic", p, envoie(ss, T, p), "tout" if p is o.prims[0] else None))
+            if any(s.a_ev(e) for s in ss for e in ("collision_start", "collision")):
+                out.append(("zone" if p.vd else "contact", p, envoie(ss, [(0.0, "collision_start"), (0.0, "collision")], p), None))
+            for s in ss:
+                if s.sr and s.a_ev("sensor") and not s.sr[3] and s.sr[4] in ("", LSL_NUL) and int(s.sr[5]) & 17:
+                    def pres(m, s=s):
+                        m.det = s.prim
+                        s.proche = True
+                        m.jouer(m.t + s.sr[0] * 2 + 0.1, 200)
+                        s.proche = False
+                    out.append(("pres", p, pres, s.sr[2]))
+        return out
+
+
+def portes_json(scan, size, vmax):
+    """1.15.272 : contenu de X.doors.json, ou None. Repere du GLB brut (glTF : X, Z, -Y d'OpenSim), comme X.lights.json. Rend (dict ou None, bilan).
+    doors : [{"d": duree (s), "close": delai de fermeture automatique (s, absent : reste ouverte), "moves": [{"parts": [{"n", "p"}], "c": pivot, "k": [[t, x, y, z, qx, qy, qz, qw]...]}],
+    "touch": [{"n", "p"}], "bump": true (s'ouvre au contact), "near": [{"p", "r"}] (a l'approche), "zones": [{"p", "q", "h"}] (boites invisibles que l'avatar traverse)}]
+    k : du repos (t = 0) a la position ouverte (t = d) ; deplacement du pivot et rotation autour de lui, axes du monde. Une partie se retrouve par son nom et sa place."""
+    scripts, cache, objs, bilan = scan.get("scripts") or {}, {}, [], {"scripts": 0, "illisibles": 0, "sans": 0, "limite": []}
+    cands, vu = [], [time.time()]
+
+    def avance(i, n, nom):                             # 1.15.273 : un signe de vie toutes les 5 s
+        if time.time() - vu[0] >= 5:
+            vu[0] = time.time()
+            print(_tr("py.oar2glb.portes_avance", int(100 * i / max(1, n)), nom), flush=True)
+    sx, sy = size
+
+    def gl(v):
+        return [round(v[0], 3) + 0.0, round(v[2], 3) + 0.0, round(-v[1], 3) + 0.0]
+
+    def glq(q):
+        return [round(q[0], 6) + 0.0, round(q[2], 6) + 0.0, round(-q[1], 6) + 0.0, round(q[3], 6) + 0.0]
+    for grp in scan["groups"]:
+        gp = grp["parts"][0].get("gpos") or [0, 0, 0]
+        if not (-10 <= gp[0] <= sx + 10 and -10 <= gp[1] <= sy + 10 and abs(gp[2]) <= vmax):
+            continue
+        l, bouge, rac = [], False, grp["parts"][0]["name"] or ""
+        for i, p in enumerate(grp["parts"]):
+            for n, a, ty in p.get("inv") or []:
+                if ty != 10 or not scripts.get(a):
+                    continue
+                r, b = _porte_genre(scripts[a], n, rac + " " + (p["name"] or ""), cache, a)
+                if r is False:
+                    bilan["illisibles"] += bool(b)
+                elif r:
+                    l.append((i, r, n))
+                    bouge = bouge or b
+                    bilan["scripts"] += bool(b)
+        if l and (bouge or any("llSay" in r.noms or "llWhisper" in r.noms or "llShout" in r.noms or "llRegionSay" in r.noms for _, r, _ in l)):
+            cands.append((grp, l, bouge, rac))
+    for i, (grp, l, bouge, rac) in enumerate(cands):
+        avance(i, 2 * len(cands), rac)
+        objs.append((_PorteObjet(grp, l, scan.get("notes")), bouge))
+    portes, ecoutent = {}, [q for q, b in objs if b and any(c for l in q.m.ecoute.values() for _, c, _, _, _ in l)]
+
+    def ajoute(q, r):
+        cles, d, ferme = r
+        prims, mv = q.o.prims, []
+        rac = prims[0]
+        for p in prims:
+            c = cles.get(p)
+            if not c:
+                continue
+            m0 = _monde_de(p, q.oar[p], q.oar[rac])
+            ks = []
+            for t, a in c:
+                w = _monde_de(p, a, q.oar[rac])
+                dq = _rn(_rm(w[1], _rc(m0[1])))
+                if ks and sum(x * y for x, y in zip(ks[-1][1], dq)) < 0:
+                    dq = _Rot(-x for x in dq)
+                ks.append((t, dq, [x - y for x, y in zip(w[0], m0[0])]))
+            vus = [x for x, z in zip(q.grp["parts"], prims) if (z is p or p is rac) and not x["invisible"]]
+            if p is rac and vus and vus[0] is q.grp["parts"][0]:
+                vus = vus[:1]                          # la racine se voit : ses parties la suivent dans le GLB
+            if vus:
+                mv.append({"parts": [_repere(x) for x in vus[:400]], "c": gl(m0[0]), "k": [[round(t, 3)] + gl(v) + glq(dq) for t, dq, v in ks]})
+        if not mv:
+            return None
+        cle = (id(q), tuple((m["parts"][0]["n"], tuple(m["parts"][0]["p"]), tuple(round(v, 1) for v in m["k"][-1][1:4]), tuple(round(abs(v), 1) for v in m["k"][-1][4:])) for m in mv))
+        e = portes.setdefault(cle, {"d": round(d, 3), "moves": mv})
+        if ferme and "close" not in e:
+            e["close"] = round(ferme, 2)
+        return e
+
+    def _repere(x):
+        return {"n": x["name"] or "", "p": gl(x.get("wpos") or gp0(x))}
+
+    def gp0(x):
+        return x.get("gpos") or [0, 0, 0]
+
+    def declencheur(e, q, sorte, p, det):
+        i = q.o.prims.index(p)
+        x = q.grp["parts"][i]
+        w = p.monde() if sorte in ("zone", "pres") else None
+        if sorte == "clic":
+            ps = [x] if not x["invisible"] else []
+            if det == "tout" and not ps:
+                ps = [q.grp["parts"][q.o.prims.index(z)] for z in q.sourdes if not q.grp["parts"][q.o.prims.index(z)]["invisible"]][:200]
+            t = e.setdefault("touch", [])
+            t += [r for r in map(_repere, ps) if r not in t]
+        elif sorte == "contact":
+            e["bump"] = True
+        elif sorte == "zone":
+            e.setdefault("zones", []).append({"p": gl(w[0]), "q": glq(w[1]), "h": [round(p.ech[0] / 2, 3), round(p.ech[2] / 2, 3), round(p.ech[1] / 2, 3)]})
+        else:
+            e.setdefault("near", []).append({"p": gl(w[0]), "r": round(det, 2)})
+    for i, (q, b) in enumerate(objs):
+        avance(len(objs) + i, 2 * len(objs), cands[i][3])
+        if q.seul:
+            continue
+        trouve = False
+        for sorte, p, g, det in q.gestes():
+            r, dits = q.mouvement(g)
+            if r:
+                e = ajoute(q, r)
+                if e:
+                    trouve = True
+                    q.m.remettre(q.f_oar)
+                    declencheur(e, q, sorte, p, det)
+            for t, ch, txt, pos, portee, nom, u in {d[1:3]: d for d in dits or []}.values():      # il parle a une porte d'un autre objet
+                for y in ecoutent:
+                    ls = [(s) for l in y.m.ecoute.values() for s, c, n, k, z in l if c == ch and (not z or z == txt) and (not n or n == nom) and k in ("", LSL_NUL, u)]
+                    ls = [s for s in ls if y is not q and math.dist(pos, s.prim.monde()[0]) <= portee]
+                    if not ls:
+                        continue
+
+                    def ecoute(m, ls=ls):
+                        for s in ls:
+                            m.ev(0.0, s, "listen", [ch, nom, u, txt])
+                    r2, _ = y.mouvement(ecoute)
+                    e = ajoute(y, r2) if r2 else None
+                    if e:
+                        q.m.remettre(q.f_oar)
+                        declencheur(e, q, sorte, p, det)
+        if b and not trouve:
+            bilan["sans"] += 1
+        if q.m.total >= LSL_PAS_TOTAL:
+            bilan["limite"].append(cands[i][3])
+    out = [e for e in portes.values() if any(k in e for k in ("touch", "bump", "zones", "near"))]
+    if not out:
+        return None, bilan
+    return {"version": PORTES_FORMAT, "generator": "oar2glb " + VERSION, "frame": "gltf", "doors": out}, bilan
+
+
+def _monde_de(p, a, r):      # pose dans la region d'une prim a la pose a, sa racine etant a la pose r
+    if p is p.obj.prims[0]:
+        return a
+    d = _rv(r[1], a[0])
+    return _Vec(x + y for x, y in zip(r[0], d)), _rm(r[1], a[1])
+
+def portes_ecrire(scan, size, vmax, out):
+    """1.15.272 : ecrit X.doors.json, ou retire l'ancien s'il n'y a plus de porte ; affiche le bilan"""
+    j, b = portes_json(scan, size, vmax)
+    if b["limite"]:
+        print(_tr("py.oar2glb.portes_limite", len(b["limite"]), ", ".join(sorted(set(b["limite"]))[:5])))
+    if j:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with open(out, "w", encoding="utf-8", newline="\n") as f:
+            f.write('{"version": %d, "generator": %s, "frame": "gltf", "doors": [\n' % (j["version"], json.dumps(j["generator"])))
+            f.write(",\n".join(json.dumps(d, ensure_ascii=False, separators=(",", ":")) for d in j["doors"]) + "\n]}\n")
+        print(_tr("py.oar2glb.portes_ecrites", len(j["doors"]), out.name, b["sans"], b["illisibles"]))
+    else:
+        if out.exists():
+            out.unlink()
+        if b["scripts"]:
+            print(_tr("py.oar2glb.portes_aucune", b["scripts"]))
+
+
 # ---------- 4. hors région ----------
 def drop_far(g, vmax, size):
     # hors région : au-delà de la taille de la région (+10 m) en horizontal, ou de --max en hauteur
@@ -4832,6 +6431,8 @@ def main():
     ap.add_argument("--output", metavar="OUTPUT", dest="sortie", help=_tr("py.oar2glb.avec_terrain_seul_fichier_glb_de"))
     ap.add_argument("--tex-only", dest="tex_seul", metavar="GLB", help=_tr("py.oar2glb.help.tex_only"))
     ap.add_argument("--lights-only", dest="lum_seul", action="store_true", help=_tr("py.oar2glb.help.lights_only"))   # 1.15.90
+    ap.add_argument("--doors-only", dest="portes_seul", action="store_true", help=_tr("py.oar2glb.help.doors_only"))   # 1.15.272
+    ap.add_argument("--no-doors", dest="sans_portes", action="store_true", help=_tr("py.oar2glb.help.no_doors"))   # 1.15.272
     ap.add_argument("--particles-only", dest="ps_seul", action="store_true", help=_tr("py.oar2glb.help.particles_only"))   # 1.15.240
     a = ap.parse_args()
     a.convoar = a.convoar or default_convoar()
@@ -4846,6 +6447,8 @@ def main():
         sys.exit(_tr("py.oar2glb.erreur_lights_only_seul"))
     if a.ps_seul and (a.tex_seul or a.terrain_seul or a.diag):   # 1.15.240 : --particles-only, seul ou avec --lights-only
         sys.exit(_tr("py.oar2glb.erreur_particles_only_seul"))
+    if a.portes_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul):   # 1.15.272
+        sys.exit(_tr("py.oar2glb.erreur_doors_only_seul"))
     if a.lum_seul and a.ps_seul and a.sortie:
         sys.exit(_tr("py.oar2glb.erreur_ps_lights_output"))
     if a.tex_seul:
@@ -4879,6 +6482,10 @@ def main():
             sys.exit(_tr("py.oar2glb.erreur_la_sortie_ne_peut_pas"))
         r = terrain_seul(glb, oar_scan(oar, terrain_seul=True), out, a.terrain, a.terrain_patch)
         print(f"[OK] {out}" if r else _tr("py.oar2glb.terrain_aucun_fichier_ecrit"))
+        return
+    if a.portes_seul:      # 1.15.272 : seulement les portes (relecture de l'OAR, sans convoar ; le GLB n'est pas touche)
+        scan = oar_scan(oar)
+        portes_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".doors.json"))
         return
     if a.ps_seul and not a.lum_seul:
         # 1.15.240 : seulement les particules (relecture de l'OAR, sans convoar ; le GLB n'est pas touche) : X.particles.json et X.particles a cote de l'OAR
@@ -5045,6 +6652,12 @@ def main():
             print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out.name))   # 1.15.100
     if sons is not None:
         sons_ecrire(oar, scan, sons[0], sons[1], snd_out, snd_dir)   # 1.15.231
+    portes_out = oar.with_name(oar.stem + ".doors.json")      # 1.15.272 : portes, a cote du GLB
+    if a.sans_portes:
+        if portes_out.exists():
+            portes_out.unlink()
+    else:
+        portes_ecrire(scan, size_region, a.max, portes_out)
     ps_out = oar.with_name(oar.stem + ".particles.json")      # 1.15.240 : particules, a cote du GLB
     if a.sans_particules:
         if ps_out.exists():

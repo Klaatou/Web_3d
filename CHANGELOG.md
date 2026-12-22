@@ -6,6 +6,17 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026: 1.15.273 - doors: one line per region, and much faster
+- `oars2site.py --doors-only`: redoes the doors of all the regions already in the site, without touching the GLBs or the configs. One line per region (`[12/266] Name: 14 door(s) (3 s)`), a summary, one log per region (`NOM.doors.log`). A region whose file is newer than the OAR is skipped, unless `--force`.
+- **Fix** (Klaatou): `oar2glb.py` seemed stuck on some OARs. **Cause**: the scripts whose timer runs without changing anything were replayed hundreds of times, without displaying anything. Such a timer now sleeps until something changes (trial of 50 doors: from 112 s to less than one second; same doors found on Gravity, The Oil Fields and Winx). The computing limit per object, planned but never applied, now is; the object that was stopped is named. Progress is displayed every 5 seconds. Test: `tests/portes_oar.py`.
+
+### 22/12/2026: 1.15.272 - doors and drawers of the OARs that open
+- `oar2glb.py`: the door scripts are played during the conversion and the resulting movement (hinged, sliding, double door, drawer) is written in `NOM.doors.json`, `[portes]` message. No script model is assumed. Opening on click, on contact, on approach or through an invisible zone, automatic closing: what the script provides for. `--doors-only` redoes this file alone (a few seconds, without convoar or GLB), `--no-doors` does without it. `oars2site.py` copies the file with the region.
+- Page: **single click** on a door to open or close it; **long click** (half a second) for the usual bubble (Pick up, Delete...); double-click and U and J keys unchanged. Closed or open, the door is solid where it is seen, even if its name contains "door" or "porte"; while it moves, it can be walked through. A door without an opening script can still be walked through as before. Exports: door closed. Tiles included.
+- Open doors are seen by all the visitors of the room, even with `--no-edit-objects`. **`presence_server.py` must be replaced on the server**; with the old one, each visitor only sees his own openings.
+- Settings, "OpenSim animations" group: **"Doors that open"** box (five languages).
+- Left still, and counted in the message: doors that open by a change of size, shape or transparency, scripts with an access list or a menu. Checked on Gravity (31 doors), The Oil Fields and Winx (1 each). New test `tests/portes_oar.py`.
+
 ### 22/12/2026: 1.15.271 - night lamps of the OARs; pump head that could be walked through fixed
 - `oar2glb.py`: a lamp driven by a script according to the sun (`llGetSunDirection` or the sun hour, with `PRIM_POINT_LIGHT`) is marked `night` in `NOM.lights.json`, with its lit and unlit colors (`nightColor`, `dayColor`) read in the script. A lamp that is off in the OAR (saved by day) is written too. The script may act on another part of the object. Message: "lamp(s) driven by the sun".
 - Page: these lamps light up when it is night (Night box, or imposed night) and go off by day; dots of the overview included. The other lights do not change.

@@ -396,8 +396,8 @@ if (KEYH && !uidStored) { try { localStorage.setItem('glb2html_uid', KEYH); uidS
 // --light : la page s'ouvre en mode léger tant que le visiteur n'a rien choisi. L'anticrénelage est fixé à la création du contexte WebGL.
 const LIGHT = (() => {
   const key = 'glb2html_light', radius = Number(C.tileRadius) > 0 ? Number(C.tileRadius) : 150;
-  const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true, merge: !!C.mergeStatic, spots: true, animTex: true, spin: true, kfm: true, flicker: true, part: true, flex: true, text: true };
-  const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false, merge: true, spots: false, animTex: false, spin: false, kfm: false, flicker: false, part: false, flex: false, text: true };   // 1.15.239 : animTex, spin, flicker : animations OpenSim (textures, objets qui tournent, flammes), coupees en rendu leger   // 1.15.9 : spots : projecteurs (zones light) ; eteints par defaut en rendu leger, mais le visiteur peut les rallumer (cartouche Qualite)
+  const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true, merge: !!C.mergeStatic, spots: true, animTex: true, spin: true, kfm: true, doors: true, flicker: true, part: true, flex: true, text: true };
+  const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false, merge: true, spots: false, animTex: false, spin: false, kfm: false, doors: true, flicker: false, part: false, flex: false, text: true };   // 1.15.239 : animTex, spin, flicker : animations OpenSim (textures, objets qui tournent, flammes), coupees en rendu leger   // 1.15.9 : spots : projecteurs (zones light) ; eteints par defaut en rendu leger, mais le visiteur peut les rallumer (cartouche Qualite)
   const base = () => Object.assign({}, C.light ? preset : normal), st = base();
   let asked = false;
   try {
@@ -411,7 +411,7 @@ const LIGHT = (() => {
       if (typeof s.aa === 'boolean') st.aa = s.aa;
       if (typeof s.merge === 'boolean') st.merge = s.merge;
       if (typeof s.spots === 'boolean') st.spots = s.spots;
-      for (const k of ['animTex', 'spin', 'kfm', 'flicker', 'part', 'flex', 'text']) if (typeof s[k] === 'boolean') st[k] = s[k];   // 1.15.239
+      for (const k of ['animTex', 'spin', 'kfm', 'doors', 'flicker', 'part', 'flex', 'text']) if (typeof s[k] === 'boolean') st[k] = s[k];   // 1.15.239
       asked = !!s.asked;
     }
   } catch (e) {}
@@ -420,7 +420,7 @@ const LIGHT = (() => {
     // 1.15.233 : reponse et reglages du rendu leger retenus pour tout le site (avant : par region, la proposition revenait a chaque region) ;
     // rayon des tuiles et fusion ne sont retenus que s'ils different du defaut de cette region (ils viennent de son config.json)
     save() { asked = true; const o = Object.assign({ asked: true }, st), b = base(); for (const k of ['radius', 'merge']) if (o[k] === b[k]) delete o[k]; store(o); },
-    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: st.spots, oarAnimTex: st.animTex, oarSpin: st.spin, oarKfm: st.kfm, oarFlicker: st.flicker, oarParticles: st.part, oarFlex: st.flex, oarText: st.text }; } };   // 1.15.239 : animations OpenSim   // 1.15.8 : spots : projecteurs (zones light) ; 1.15.9 : reglage propre (case du cartouche Qualite), eteint par defaut en rendu leger
+    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: st.spots, oarAnimTex: st.animTex, oarSpin: st.spin, oarKfm: st.kfm, oarDoors: st.doors, oarFlicker: st.flicker, oarParticles: st.part, oarFlex: st.flex, oarText: st.text }; } };   // 1.15.239 : animations OpenSim   // 1.15.8 : spots : projecteurs (zones light) ; 1.15.9 : reglage propre (case du cartouche Qualite), eteint par defaut en rendu leger
 })();
 Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
 // 1.15.87 : nuit : choix du visiteur gardé par région (case Nuit de Réglages) ; sans choix : défaut du créateur (night du config.json, --night)
@@ -430,6 +430,7 @@ let nightSync = null;
 const viewer = createViewer(document.getElementById('view'), C, loader);
 if (C.particlesUrl) fetch(C.particlesUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) { viewer.oarParticles(j, String(C.particlesUrl).replace(/\.json(\?.*)?$/, '') + '/'); if (oarFxSync) oarFxSync(); } });   // 1.15.243 : particules de l'OAR (NOM.particles.json et NOM.particles/ a cote du GLB) ; absent : rien
 viewer.oarLightMax(C.oarMaxLights);   // 1.15.268 : nombre de lumieres OpenSim allumees ensemble (absent ou faux : 10) ; le choix du visiteur (Reglages) passe apres
+if (C.doorsUrl) fetch(C.doorsUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) viewer.oarDoors(j); });   // 1.15.272 : portes de l'OAR (NOM.doors.json a cote du GLB)
 if (C.lightsUrl) fetch(C.lightsUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if (j) viewer.oarLights(j); });   // 1.15.85 : lumieres de l'OAR (NOM.lights.json a cote du GLB, mode coquille) ; absent : rien
 let qualSync = null;   // 1.14.22 : remet les cases du cartouche « Qualite » aux valeurs en cours
 let oarFxSync = null;   // 1.15.239 : cases « Animations OpenSim » de Reglages (etat et visibilite)
@@ -1300,7 +1301,7 @@ if (C.panel !== false) {
       // le site avec le rendu leger (qui les decoche) ; une case n'apparait que si la region a de quoi l'utiliser (tuiles : a mesure qu'elles arrivent)
       const box = mk('div', { id: 'oarFx' }), head = mk('div', { textContent: tr('page.opt.oarfx') });
       box.append(head);
-      const fx = [['animTex', 'page.opt.oarfx.tex', 'optOarTex', 'tex'], ['spin', 'page.opt.oarfx.spin', 'optOarSpin', 'spin'], ['kfm', 'page.opt.oarfx.kfm', 'optOarKfm', 'kfm'], ['flicker', 'page.opt.oarfx.flicker', 'optOarFlicker', 'flicker'], ['part', 'page.opt.oarfx.part', 'optOarPart', 'part'], ['flex', 'page.opt.oarfx.flex', 'optOarFlex', 'flex'], ['text', 'page.opt.oarfx.text', 'optOarText', 'text']].map(([k, t, id, n]) => {
+      const fx = [['animTex', 'page.opt.oarfx.tex', 'optOarTex', 'tex'], ['spin', 'page.opt.oarfx.spin', 'optOarSpin', 'spin'], ['kfm', 'page.opt.oarfx.kfm', 'optOarKfm', 'kfm'], ['doors', 'page.opt.oarfx.doors', 'optOarDoors', 'doors'], ['flicker', 'page.opt.oarfx.flicker', 'optOarFlicker', 'flicker'], ['part', 'page.opt.oarfx.part', 'optOarPart', 'part'], ['flex', 'page.opt.oarfx.flex', 'optOarFlex', 'flex'], ['text', 'page.opt.oarfx.text', 'optOarText', 'text']].map(([k, t, id, n]) => {
         const cb = mk('input', { type: 'checkbox', id }), l = lab(tr(t), cb);
         cb.onchange = () => lightApply({ [k]: cb.checked });
         box.append(l); return { k, cb, l, n };
@@ -1607,7 +1608,7 @@ if (C.walk) {
   const walkGroups = () => { const K = keyLabels(); return [
     grp(tr('page.help.g.move'), [tr('page.help.move', K.fwd + K.left + K.back + K.right), tr('page.help.run', K.fwd, K.back), tr('page.help.jump'), tr('page.help.tp'), tr('page.help.home')]),
     flyOk() ? grp(tr('page.help.g.fly'), [tr('page.help.fly'), tr('page.help.up'), tr('page.help.takeoff'), tr('page.help.down')]) : null,
-    grp(tr('page.help.g.objects'), [tr('page.help.pick'), tr(flyOk() ? 'page.help.take' : 'page.help.take.nofly'), tr(flyOk() ? 'page.help.drive' : 'page.help.drive.nofly')]),   // 1.15.112 : menu du clic   // 1.15.41 : sans vol (--no-fly), l'aide ne parle pas de voler
+    grp(tr('page.help.g.objects'), [tr('page.help.pick'), ...(C.doorsUrl ? [tr('page.help.door')] : []), tr(flyOk() ? 'page.help.take' : 'page.help.take.nofly'), tr(flyOk() ? 'page.help.drive' : 'page.help.drive.nofly')]),   // 1.15.112 : menu du clic   // 1.15.41 : sans vol (--no-fly), l'aide ne parle pas de voler
     grp(tr('page.help.g.view'), [tr('page.help.view'), tr('page.help.m'), tr('page.help.wheel'), tr('page.help.end'), tr('page.help.alt')]),
     grp(tr('page.help.g.mouse'), [tr('page.help.mouse'), tr('page.help.esc'), tr('page.help.grab')]),
     (C.chat && on) ? grp(tr('page.help.g.chat'), [tr('page.help.chat.enter'), tr('page.help.chat.esc'), tr('page.help.chat.arrows'), tr('page.help.chat.fold'), tr('page.help.chat.cmds')]) : null,   // 1.15.108 : /mp, /ignore, /unignore

@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.15.266 (22/12/2026)"
-MARK = "41611030"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.15.272 (22/12/2026)"
+MARK = "ebfdfaa2"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -483,7 +483,7 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "creator", "imp_t", "touched")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "creator", "imp_t", "touched")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
@@ -492,6 +492,7 @@ class Peer:
         self.av, self.av_t = 0, 0.0      # 1.14.34 : type d'avatar (0 = quille)
         self.creator, self.imp_t = False, 0.0      # 1.15.246 : la page a declare Creator (hello) ; heure de la derniere demande de GLB importe
         self.touched = set()      # 1.15.265 : objets modifies par cette page avant qu'elle se declare createur
+        self.door_t = 0.0     # 1.15.272 : heure du dernier message door
         self.obj_t = 0.0      # 1.15.30 : heure du dernier message obj (cadence propre, separee de pos)
         self.chat_times = []
         self.dm_times = []      # 1.12.29 : heures des derniers messages prives (cadence propre)
@@ -1667,6 +1668,8 @@ OBJ_IMP: dict = {}       # salon -> {ref: {"name", "size", "id"}} : GLB importes
 OBJ_GHOST: dict = {}     # salon -> {ref} : objets rendus fantomes (traversables), partages (1.15.255)
 OBJ_SOLID: dict = {}     # salon -> {ref} : objets rendus solides de force, partages (1.15.262)
 OBJ_KEEP: dict = {}      # salon -> {ref} : objets dont le createur garde la modification (disque, et region vide) ; les autres sont oublies quand le salon se vide (1.15.255)
+DOORS: dict = {}         # 1.15.272 : salon -> {porte: heure de fermeture ou None} : portes ouvertes, pour les arrivants ; oubliees quand le salon se vide
+DOORS_MAX = 512
 OBJ_UP: dict = {}        # (salon, ref) -> envoi en cours {"n", "got", "size", "pid", "name"}
 OBJ_LOADED: set = set()
 OBJ_DIRTY: set = set()
@@ -1751,6 +1754,15 @@ def objs_flush():
             os.replace(tmp, path)
         except OSError as e:
             LOG.warning(_tr("py.presence.objs.write", room, e))
+
+
+def doors_welcome(room):
+    """1.15.272 : portes ouvertes du salon : [{k, c?}] (c : secondes avant la fermeture)"""
+    now = time.monotonic()
+    d = DOORS.get(room, {})
+    for k in [k for k, e in d.items() if e is not None and e <= now]:
+        del d[k]
+    return [{"k": k, **({} if e is None else {"c": round(e - now, 1)})} for k, e in d.items()]
 
 
 def objs_welcome(room):
@@ -2339,7 +2351,7 @@ async def handler(ws):
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm,
                                   "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), "mute": bool(MUTED.get(room)),
-                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room), **objs_welcome(room)},
+                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room), "doors": doors_welcome(room), **objs_welcome(room)},
                                  separators=(",", ":")))
         log(_tr("py.presence.ev.connect"), room, peer.who(), "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
         if not spectator:
@@ -2508,6 +2520,20 @@ async def handler(ws):
                     await keep_auto(room, peer, ref)
                 objs_touch(room)
                 await broadcast(room, {"t": "objdel", "id": pid, "ref": ref, "del": m["del"]}, exclude=peer)
+            elif t == "door":
+                # 1.15.272 : porte ouverte ou fermee : {t:'door', k, open:bool, c?: secondes avant la fermeture} : notee pour les arrivants, diffusee aux autres. Ouvrir une porte n'est
+                # pas modifier la region : permis meme avec --no-edit-objects ; pas de verrou, la derniere action gagne
+                k, c, now = m.get("k"), m.get("c"), time.monotonic()
+                if peer.spectator or not isinstance(k, str) or not 0 < len(k) <= 160 or not isinstance(m.get("open"), bool) or peer.door_t > now + 1.0:
+                    continue
+                peer.door_t = max(peer.door_t, now) + 0.03      # une trentaine d'un coup (plusieurs portes s'ouvrent a l'approche), puis 33 par seconde
+                c = float(c) if isinstance(c, (int, float)) and not isinstance(c, bool) and 0 < c <= 600 else None
+                d = DOORS.setdefault(room, {})
+                if not m["open"]:
+                    d.pop(k, None)
+                elif k in d or len(d) < DOORS_MAX or len(doors_welcome(room)) < DOORS_MAX:
+                    d[k] = None if c is None else now + c + 1.0
+                await broadcast(room, {"t": "door", "id": pid, "k": k, "open": m["open"], **({"c": c} if c else {})}, exclude=peer)
             elif t == "objghost":
                 # 1.15.255 : fantome partage : {t:'objghost', ref, ghost:bool, solid:bool} : note pour les arrivants, diffuse aux autres ; 1.15.262 : solid : solide de force
                 ref = objs_clean_ref(m)
@@ -2756,6 +2782,7 @@ async def handler(ws):
                 LIGHT.pop(room, None)      # 1.15.34 : salon vide : les projecteurs eteints sont oublies (defaut allume au prochain salon)
                 RADIOCUT.pop(room, None)   # 1.15.36 : salon vide : les radios coupees sont oubliees (defaut joue au prochain salon)
                 OBJ_HOLD.pop(room, None)
+                DOORS.pop(room, None)      # 1.15.272
                 objs_purge(room)      # 1.15.255 : salon vide : les modifications non gardees par le createur sont oubliees
                 if not OPTS.history_file:
                     HISTORY.pop(room, None)

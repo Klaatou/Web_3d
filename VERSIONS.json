@@ -1,7 +1,7 @@
 {
  "carte.html": {
-  "hash": "89bc7ee4fb5ef9521c191cbebc65f2b7d825ec796c35923596b7701134cc462f",
-  "version": "1.15.269 (22/12/2026)"
+  "hash": "10addb95b13d05627d0ceb67443669c55bb39a06885797032cb71081295a3319",
+  "version": "1.15.272 (22/12/2026)"
  },
  "diag_carte.py": {
   "hash": "b778a632d4db014bf1096df439336a6a7797d70e6c223b6c565d11e8cd1a1967",
@@ -12,12 +12,12 @@
   "version": "1.14.3 (02/12/2026)"
  },
  "glb-viewer.html": {
-  "hash": "ee2b849be7aef3237a831c9a5306fabe8120235f0f0bf86b6dfe256ed4d941d3",
-  "version": "1.15.271 (22/12/2026)"
+  "hash": "f18eaef5b5fd5578f40b6beda3868834e18eb2899e31df0481b127086194769e",
+  "version": "1.15.272 (22/12/2026)"
  },
  "glb2html.py": {
-  "hash": "39d27eb3a992f07f3c1851c8872f9a88f26a215bfce2e55e20382d01e9c06a1e",
-  "version": "1.15.271 (22/12/2026)"
+  "hash": "61a0826a3776f20fe52b9541ef14d87b9359610b00f1006345fb4146608ff1bc",
+  "version": "1.15.272 (22/12/2026)"
  },
  "glb2tiles.py": {
   "hash": "556eaff526f4d3f82819de675393681bea33c336a88b520fcadc8fd816f28613",
@@ -28,20 +28,20 @@
   "version": "1.15.94 (10/12/2026)"
  },
  "index.html": {
-  "hash": "8785ea3a55f70f6c9ad5189883d0a3cb565ee152f18f48c5de4351c932319af2",
-  "version": "1.15.271 (22/12/2026)"
+  "hash": "70b10eed14c4e4fe7e73671d8d81ddfc75e5596a65bbeb6bce66f73c4c129465",
+  "version": "1.15.272 (22/12/2026)"
  },
  "oar2glb.py": {
-  "hash": "634c845644100f1e182800ff22e12f11e2dd3d6e7189e5905dcccba6d94b3207",
-  "version": "1.15.271 (22/12/2026)"
+  "hash": "cc1d5b87b2ddc810312e214c625b7b31ee5134dc4747c70c7b503d657ad59900",
+  "version": "1.15.273 (22/12/2026)"
  },
  "oars2site.py": {
-  "hash": "0ad14de16dac6f70e257b52690d8c8771d4054374aa81ee82430fbb69c4ca5b4",
-  "version": "1.15.240 (17/12/2026)"
+  "hash": "cd5725f9f51fd93627949e0cd0b2b7bed56b086c395942a0030913eea2fd206e",
+  "version": "1.15.273 (22/12/2026)"
  },
  "presence_server.py": {
-  "hash": "b2a519cd28c264efb598b0620d914bdb77d77729650844a6ccfe684e4a5251d7",
-  "version": "1.15.266 (22/12/2026)"
+  "hash": "d2d947914e8463f880c1dd18eb500546d87790a6923644381f4ae188a35b3d8f",
+  "version": "1.15.272 (22/12/2026)"
  },
  "web3d_gui.py": {
   "hash": "ea1f16c96b8bb9f55db6adb3150972646d11256e78caa6ae9d39898682ea4a40",

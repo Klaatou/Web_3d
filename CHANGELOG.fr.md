@@ -6,6 +6,17 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.273 - portes : une ligne par région, et bien plus rapide
+- `oars2site.py --doors-only` : refait les portes de toutes les régions déjà dans le site, sans toucher aux GLB ni aux configs. Une ligne par région (`[12/266] Nom : 14 porte(s) (3 s)`), un bilan, un journal par région (`NOM.doors.log`). Une région dont le fichier est plus récent que l'OAR est sautée, sauf `--force`.
+- **Correctif** (Klaatou) : `oar2glb.py` semblait bloqué sur certains OAR. **Cause** : les scripts dont la minuterie tourne sans rien changer étaient rejoués des centaines de fois, sans rien afficher. Une telle minuterie dort maintenant jusqu'à ce que quelque chose change (essai de 50 portes : de 112 s à moins d'une seconde ; mêmes portes trouvées sur Gravity, The Oil Fields et Winx). La limite de calcul par objet, prévue mais jamais appliquée, l'est ; l'objet arrêté est nommé. L'avancement s'affiche toutes les 5 secondes. Test : `tests/portes_oar.py`.
+
+### 22/12/2026 : 1.15.272 - portes et tiroirs des OAR qui s'ouvrent
+- `oar2glb.py` : les scripts de porte sont joués pendant la conversion et le mouvement obtenu (battant, coulissant, double porte, tiroir) est écrit dans `NOM.doors.json`, message `[portes]`. Aucun modèle de script n'est supposé. Ouverture au clic, au contact, à l'approche ou par une zone invisible, fermeture automatique : ce que le script prévoit. `--doors-only` refait ce fichier seul (quelques secondes, sans convoar ni GLB), `--no-doors` s'en passe. `oars2site.py` copie le fichier avec la région.
+- Page : **clic simple** sur une porte pour l'ouvrir ou la fermer ; **clic long** (une demi-seconde) pour la bulle habituelle (Prendre, Effacer...) ; double-clic et touches U et J inchangés. Fermée ou ouverte, la porte est solide là où on la voit, même si son nom contient « door » ou « porte » ; pendant le mouvement, on la traverse. Une porte sans script d'ouverture reste traversable comme avant. Exports : porte fermée. Tuiles comprises.
+- Les portes ouvertes sont vues par tous les visiteurs du salon, même avec `--no-edit-objects`. **`presence_server.py` est à remplacer sur le serveur** ; avec l'ancien, chacun ne voit que ses propres ouvertures.
+- Réglages, groupe « Animations OpenSim » : case **« Portes qui s'ouvrent »** (cinq langues).
+- Restent immobiles, et comptées dans le message : portes qui s'ouvrent par changement de taille, de forme ou de transparence, scripts à liste d'accès ou à menu. Vérifié sur Gravity (31 portes), The Oil Fields et Winx (1 chacun). Test nouveau `tests/portes_oar.py`.
+
 ### 22/12/2026 : 1.15.271 - lampes de nuit des OAR ; tête des pompes traversable corrigée
 - `oar2glb.py` : une lampe qu'un script commande selon le soleil (`llGetSunDirection` ou l'heure du soleil, avec `PRIM_POINT_LIGHT`) est marquée `night` dans `NOM.lights.json`, avec ses couleurs allumée et éteinte (`nightColor`, `dayColor`) lues dans le script. Une lampe éteinte dans l'OAR (sauvegarde de jour) est écrite aussi. Le script peut agir sur une autre partie de l'objet. Message : « lampe(s) commandée(s) par le soleil ».
 - Page : ces lampes s'allument quand il fait nuit (case Nuit, ou nuit imposée) et s'éteignent le jour ; points de la vue d'ensemble compris. Les autres lumières ne changent pas.
