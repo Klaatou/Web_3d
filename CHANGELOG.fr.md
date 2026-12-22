@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.275 - page autonome : portes, lumières et particules des OAR
+- **Constat** : dans une page autonome (un seul `.html`), les portes d'un OAR ne s'ouvraient pas, ses lumières restaient éteintes et ses particules manquaient. **Cause** : la page ne lisait `NOM.doors.json`, `NOM.lights.json` et `NOM.particles.json` qu'à côté de `index.html` (coquille commune).
+- `glb2html.py` : ces trois fichiers et les images de `NOM.particles` sont mis dans la page quand ils sont à côté du GLB (c'est là que `oar2glb.py` les écrit). Message `[OAR] dans la page : ...`. Un fichier abîmé est signalé et ignoré. Rien à ajouter à la commande ; la page s'ouvre toujours depuis le disque, sans aucune requête pour eux.
+- Viewer : ouvrir le **dossier** de la région (« Ouvrir dossier glTF », ou le glisser dans la fenêtre) et non le `.glb` seul, qu'un navigateur ne peut pas compléter. « Exporter HTML autonome » et la structure modulaire (`.zip`) les contiennent alors. Le viewer les garde pour l'export mais ne les joue pas lui-même.
+- La coquille `index.html` se comporte comme avant. Non concernés : pages `--modular` et `--shared-shell` faites directement par `glb2html.py`, qui ne copient toujours pas ces fichiers (`oars2site.py` le fait), et les sons. Test nouveau : `tests/page_autonome_oar.py`.
+- Documents : manuel § 6.18 (nouveau), § 5.26, § 5.28 et § 7.73, `REFERENCE_JSON.md`, procédures, index et historiques.
+
 ### 22/12/2026 : 1.15.274 - documents des lots 1.15.264 à 1.15.273
 - Manuel : portes et tiroirs (§ 5.28, nouveau), mouvements programmés, portes et leurs lignes de journal (§ 3.1 à § 3.5), lampes de nuit (§ 5.26), cases de Réglages (§ 7.45), clic long (§ 7.70), message `door` (§ 10.31), annexe à jour.
 - `REFERENCE_JSON.md` : `NOM.doors.json` (§ 11.15), `extras.kfm` (§ 11.16), clés `night`, `nightColor` et `dayColor`. `CONVERTIR_OARS.md` : `--doors-only`, tableau des lots. Index et historiques à jour.

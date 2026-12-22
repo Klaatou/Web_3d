@@ -944,7 +944,7 @@ Lu dans l'OAR (code d'OpenSim) : la lumière dans le XML de la prim (`LightEntry
 
 ## 11.14 `NOM.particles.json` : les particules de l'OAR (1.15.240)
 
-`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), avec le dossier `NOM.particles/` des textures, **seulement si l'OAR a des systèmes de particules** ; sinon il retire les anciens. `oars2site.py` les copie dans le dossier de la région du site et les retire si la région reconvertie n'en a plus. `oar2glb.py --particles-only` les réécrit sans refaire la conversion ; `--no-particles` ne les écrit pas. **La page le lit** depuis la 1.15.243 (`MANUEL.md` § 3.4). Format figé : `version` 1.
+`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), avec le dossier `NOM.particles/` des textures, **seulement si l'OAR a des systèmes de particules** ; sinon il retire les anciens. `oars2site.py` les copie dans le dossier de la région du site et les retire si la région reconvertie n'en a plus. `oar2glb.py --particles-only` les réécrit sans refaire la conversion ; `--no-particles` ne les écrit pas. **La page le lit** depuis la 1.15.243 (`MANUEL.md` § 3.4) ; une page autonome le contient, avec ses images (1.15.275, `MANUEL.md` § 6.18). Format figé : `version` 1.
 
 Le bloc `<ParticleSystem>` de chaque prim est décodé comme le fait la visionneuse Second Life (`indra/llmessage/llpartdata.cpp`) : ce sont les valeurs qu'OpenSim envoie à la visionneuse, pas celles du script.
 
@@ -995,7 +995,7 @@ Le bloc `<ParticleSystem>` de chaque prim est décodé comme le fait la visionne
 
 ## 11.15 `NOM.doors.json` : les portes et tiroirs de l'OAR (1.15.272)
 
-`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), **seulement si un script de l'OAR ouvre quelque chose** ; sinon il retire l'ancien. `oars2site.py` le copie dans le dossier de la région du site et le retire si la région reconvertie n'en a plus. `oar2glb.py --doors-only` et `oars2site.py --doors-only` le réécrivent sans refaire la conversion ; `--no-doors` ne l'écrit pas. La page le lit à côté du GLB (`MANUEL.md` § 5.28). Format figé : `version` 1.
+`oar2glb.py` l'écrit à côté du GLB (même nom que l'OAR), **seulement si un script de l'OAR ouvre quelque chose** ; sinon il retire l'ancien. `oars2site.py` le copie dans le dossier de la région du site et le retire si la région reconvertie n'en a plus. `oar2glb.py --doors-only` et `oars2site.py --doors-only` le réécrivent sans refaire la conversion ; `--no-doors` ne l'écrit pas. La page le lit à côté du GLB (`MANUEL.md` § 5.28) ; une page autonome le contient (1.15.275). Format figé : `version` 1.
 
 ```json
 {"version": 1, "generator": "oar2glb 1.15.273 (22/12/2026)", "frame": "gltf", "doors": [

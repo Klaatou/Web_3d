@@ -1041,7 +1041,7 @@ A `light` zone places a **spotlight** in the region: a cone of light that starts
 - **Limits**: simple physical lights (no cast shadows); the scripts of an OAR are not carried over; its lights are read separately, from `NOM.lights.json` (§ 5.26).
 - **Tried**: `tests/zone_light.py` (Python / JavaScript mirror of the keys and limits, four spotlights at most and the nearest ones, ambient, light rendering and the Lights box, body (size, orientation, Settings box), sweep (given instants back and forth and in a loop, movement in the page), viewer placement and card).
   - **Not tried**: Edge, Windows, a real graphics card, the frame-rate cost on a small laptop, really shifted clocks.
-### 5.26 The OAR's lights in the page (`NOM.lights.json`, 1.15.85 to 1.15.271)
+### 5.26 The OAR's lights in the page (`NOM.lights.json`, 1.15.85 to 1.15.275)
 
 The prims that give light in OpenSim (point light, projector) are listed by `oar2glb.py` in `NOM.lights.json` (§ 3.4, format: `REFERENCE_JSON.md` § 11.13). The page with a shared shell reads this file next to the GLB and turns these lights on; nothing is to be placed in the viewer.
 
@@ -1057,7 +1057,7 @@ The prims that give light in OpenSim (point light, projector) are listed by `oar
 - **Tiled region** (1.15.105): the lights are there, and the objects glow there too (object that carries a light, fullbright objects): an object is found as soon as its tile is loaded and forgotten when it is unloaded; the "Lights" box and `@os` also apply to the tiles loaded later. The overview (distant tiles, "Global view: overview only" setting, § 7.46) does not contain the objects smaller than 3 m: in their place, a **glowing dot** of fixed size on screen marks each light (in its colour) and each fullbright object (in white) as long as its detailed tile is not loaded (1.15.107); it follows the "Lights" box and `@os`. Against a clear daytime sky these dots look white.
 - **Switch**: the **"Lights"** box of the Quality panel ("Spotlights" before 1.15.101) turns them on or off with the spotlights (§ 5.25); unticked, it also gives the fullbright objects back their original material, lit by the scene (1.15.101). It also appears for a region that only has fullbright objects. With a presence server, the creator and the DJ turn it all off or on again for everyone, fullbright objects included, with one button ("OpenSim lights", DJ window, § 5.20), through the control desk or a scene (`light @os on|off`).
 - **Editing**: the file can be changed by hand (colour, intensity, range, removing a light); a new conversion or `oar2glb.py --lights-only` overwrites it.
-- **Standalone page** (a single `.html`): no OAR lights.
+- **Standalone page** (a single `.html`): the lights are in it since 1.15.275 (§ 6.18).
 - **Tried**: `tests/lumieres_page.py` (four nearest, centring and rotation of the model, colour, intensity, falloff, glowing faces, shared switch, DJ window, scenes, control desk, starting strength `--oar-light`); `tests/lumieres_tuiles.py` (region of two tiles, 90° rotation, glow and fullbright, Lights box, tile unloaded then loaded again, overview dots with the Lights box and `@os`). **Not tried**: Edge, Windows, a real graphics card, a real tiled region from the shop.
 
 ### 5.27 Night (1.15.87)
@@ -1067,7 +1067,7 @@ The prims that give light in OpenSim (point light, projector) are listed by `oar
 - **Night imposed on everyone** (with a presence server): the creator or the DJ clicks **Impose night** (DJ window, § 5.20), or sends `night on` through the control desk or a scene. For each visitor, the Night box is ticked and greyed out, with a message; **Give back the day** (`night off`) gives each one his own setting back. As for spotlights turned off, the room forgets the imposed night when the last visitor leaves.
 - **Tried**: `tests/nuit.py` (box, browser memory, `--night`, night imposed and given back, page without a presence server, standalone page). **Not tried**: Edge, Windows.
 
-### 5.28 Doors and drawers of the OAR (`NOM.doors.json`, 1.15.272 and 1.15.273)
+### 5.28 Doors and drawers of the OAR (`NOM.doors.json`, 1.15.272 to 1.15.275)
 
 The doors and drawers that a script opens in OpenSim also open in the page, in walk mode. Nothing has to be placed in the viewer: `oar2glb.py` writes `NOM.doors.json` (§ 3.4), the page reads it next to the GLB.
 
@@ -1077,7 +1077,7 @@ The doors and drawers that a script opens in OpenSim also open in the page, in w
 - **For everyone**: an open door is seen by the other visitors of the room and by newcomers, even with `--no-edit-objects`. A `presence_server.py` 1.15.272 or newer is needed; with an older one, or without a server, each visitor only sees his own openings.
 - **Settings**: **"Doors that open (click, touch, approach)"** box of the "OpenSim animations" group (§ 7.45). Unchecked, the doors close, no longer open and can be walked through as before.
 - **Exports** (§ 7.73): the door is written closed.
-- **Tiled region**: the doors work there too. **Standalone page** (a single `.html`): no doors.
+- **Tiled region** and **standalone page** (1.15.275, § 6.18): the doors work there too.
 - **Left still**: doors that open by a change of size, shape or transparency, scripts with an access list or a menu.
 - **Tested**: `tests/portes_oar.py` (script interpreter, click, long click, contact, approach, closing by itself, two visitors and a newcomer, tiles); by Klaatou on 22/12/2026: doors of houses and fridges. **Not tested**: touch screen.
 
@@ -1201,6 +1201,18 @@ Zones can also be saved and reloaded with **Export zones (.json)** / **Import zo
 
 - **Tried**: automatic tests in Chromium for each point above (`tuile_ici`, `apropos`, `compress`, `titre`). By Klaatou: the tile name and the three lines, the about panel and the `?` key, the title "Houses" in the tab, the renaming of the Houses region, the manual compression of its 106 tiles (1,434 MB before, about 650 MB after).
 - **Not tried**: `--compress` on a real region, `gltfpack` under Windows (`npx.cmd`), Edge for the detail, the `?` key on a real AZERTY keyboard for the automatic tests (simulated).
+
+### 6.18 Standalone page of an OpenSim region: doors, lights, particles (1.15.275)
+
+A **standalone** page (a single `.html`) contains the doors, the lights and the particles of the OAR, with the images of the particles. Before 1.15.275, only the page with a shared shell had them.
+
+- **With `glb2html.py`**: nothing to add to the command. The script takes `NOM.doors.json`, `NOM.lights.json`, `NOM.particles.json` and the `NOM.particles/` folder if they are **next to the GLB and carry the same name**; that is where `oar2glb.py` and `oars2site.py` write them. It prints `[OAR] in the page: ...` with the counts. A damaged file is reported and ignored.
+- **With the viewer**: open the region **folder** ("Open glTF folder" button, or drag the folder into the window), not the `.glb` alone: a browser cannot fetch the neighbours of a chosen file. The status line gives the counts. "Export standalone HTML" and the `.zip` of the modular structure then contain them. The viewer keeps them for the export but does not play them itself.
+- **Weight**: 0.2 to 2 MB more on three measured regions (Gravity, The Oil Fields, Winx).
+- **Already in the GLB**, so present with nothing to do: programmed movements, spinning objects, flexible prims, floating texts, animated textures.
+- **Not in the page**: the ambient sounds (separate files) and the DJ's scenes.
+- `--modular` and `--shared-shell` do not copy these files: `oars2site.py` puts them in the site, or a copy by hand into the region's folder.
+- **Tested**: `tests/page_autonome_oar.py` (page opened from the disk, viewer, `.zip`). **Not tested**: Edge, Windows.
 
 ## 7. The page, from the visitor's side
 
@@ -1811,7 +1823,7 @@ Then:
 - **Export modified tiles (n)** (1.15.256, creator, tiled region): the button appears as soon as at least **two tiles** are modified. It downloads a single file, `tuiles-modifiees.zip`, with one `T_x_y-modifie.glb` per tile that has deleted, moved, imported or ghost objects; the message gives the number of tiles and the total counts. Take the files out of the zip and replace each tile like a tile exported alone (below). **Not tried** by hand in a tiled region.
 - **Export region** (1.15.130, redone in 1.15.189, creator, **single-GLB** region): the whole corrected file, `SALON-modifie.glb`. The button **appears only after a first change** by the creator (move, delete, restore, ghost, import) and stays hidden in a tiled region. The creator must be recognised when the page opens (room key remembered, or `Creator`): the page then keeps the original GLB in memory; otherwise the message "Full export: original file not kept, reload the page" is shown.
 - **Ghost** (1.15.189): a ghost object is written with `extras.ghost = true` (by the tile export and by the region export); the extra is removed when the object is solid again. When opening, the page reads this extra back: the reloaded file keeps its walk-through objects, with nothing for the visitors to do. Likewise, an object made solid by force is written with `extras.solid = true` (1.15.262).
-- **Replacing the file.** Copy the exported file into the site folder and give it back its original name: `T_x_y.glb` in the `NOM.tiles` folder for a tile (the `NOM.tiles.json` index is not touched); `NOM.glb` for a modular page; for a standalone page (a single `.html`), build the page again with `glb2html.py` from the exported file. Keep the original beside it until the result is checked in the page.
+- **Replacing the file.** Copy the exported file into the site folder and give it back its original name: `T_x_y.glb` in the `NOM.tiles` folder for a tile (the `NOM.tiles.json` index is not touched); `NOM.glb` for a modular page; for a standalone page (a single `.html`), build the page again with `glb2html.py` from the exported file, given back its original name in the region's folder: the doors, lights and particles are found by that name (§ 6.18). Keep the original beside it until the result is checked in the page.
 - **Known limits**: after **Delete**, meshes left without a node stay in the file: it does not shrink. In a single-GLB region, an object's reference is its name, with its rank when several nodes share the same name; very repeated names therefore make locating less reliable. The original of a single-GLB region is kept in memory for the creator only.
 - **Tried**: `tests/menu_objet.py` (export of the object alone, region export: deleted, moved, ghost, imported, button, glTF validator with no error), `tests/tuiles_objet.py` (tile export: references, names, hierarchy and images identical, glTF validator with no error, ghost), and by Klaatou on 15/12/2026 (Green Valley: a 21.4 MB tile; `2Worlds_City.glb`: 12 MB for 11.5 MB). **Not tried**: opening the exported file in Blender for a single-GLB region after several changes.
 
@@ -2372,7 +2384,7 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
 
-**Additions 1.15.259 to 1.15.273 (22/12/2026)**
+**Additions 1.15.259 to 1.15.275 (22/12/2026)**
 
 - Room key typed after arriving: the server is told, the changes are kept (1.15.265, § 10.31)
 - **Modified** list: Keep all, Keep none, window that can be moved and resized (1.15.266, § 7.74)
@@ -2380,6 +2392,7 @@ The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md
 - Programmed movements of OARs, the solid follows the movement (1.15.269, 1.15.270, § 3.4)
 - Night lamps of OARs (1.15.271, § 5.26)
 - Doors and drawers of OARs (1.15.272, § 5.28); `oars2site.py --doors-only` (1.15.273, `CONVERT_OARS.md` § 11)
+- Standalone page with the doors, lights and particles of the OAR (1.15.275, § 6.18)
 
 **Additions 1.15.191 to 1.15.256 (15/12/2026 to 18/12/2026)**
 

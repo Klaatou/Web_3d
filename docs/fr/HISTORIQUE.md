@@ -674,6 +674,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 22/12/2026 |            | 1.15.272 | Lot 1.15.272 : portes et tiroirs des OAR qui s'ouvrent (`NOM.doors.json`), vus de tous les visiteurs |
 | 22/12/2026 |            | 1.15.273 | Lot 1.15.273 : `oars2site.py --doors-only`, une ligne par région ; scripts de porte joués plus vite |
 | 22/12/2026 |            | 1.15.274 | Lot 1.15.274 : documents des lots 1.15.264 à 1.15.273 |
+| 22/12/2026 |            | 1.15.275 | Lot 1.15.275 : page autonome avec les portes, les lumières et les particules des OAR |
 
 ## Commandes utiles
 

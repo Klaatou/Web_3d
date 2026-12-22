@@ -674,6 +674,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 22/12/2026 |            | 1.15.272 | Batch 1.15.272 : doors and drawers of OARs that open (`NOM.doors.json`), seen by all visitors |
 | 22/12/2026 |            | 1.15.273 | Batch 1.15.273 : `oars2site.py --doors-only`, one line per region; door scripts played faster |
 | 22/12/2026 |            | 1.15.274 | Batch 1.15.274 : documents of batches 1.15.264 to 1.15.273 |
+| 22/12/2026 |            | 1.15.275 | Batch 1.15.275 : standalone page with the doors, lights and particles of OARs |
 
 ## Useful commands
 

@@ -1041,7 +1041,7 @@ Une zone `light` pose un **projecteur** dans la région : une lumière en cône,
 - **Limites** : lumières physiques simples (pas d'ombres portées) ; les scripts d'un OAR ne sont pas repris ; ses lumières sont lues à part, dans `NOM.lights.json` (§ 5.26).
 - **Essayé** : `tests/zone_light.py` (miroir Python / JavaScript des clés et des bornes, quatre projecteurs au plus et les plus proches, ambiante, rendu léger et case Lumières, corps (taille, orientation, case de Réglages), balayage (instants donnés en aller-retour et en boucle, mouvement dans la page), pose et fiche du viewer).
   - **Non essayé** : Edge, Windows, une vraie carte graphique, le coût en images par seconde sur un petit portable, des horloges réellement décalées.
-### 5.26 Lumières de l'OAR dans la page (`NOM.lights.json`, 1.15.85 à 1.15.271)
+### 5.26 Lumières de l'OAR dans la page (`NOM.lights.json`, 1.15.85 à 1.15.275)
 
 Les prims qui éclairent dans OpenSim (lumière ponctuelle, projecteur) sont relevées par `oar2glb.py` dans `NOM.lights.json` (§ 3.4, format : `REFERENCE_JSON.md` § 11.13). La page avec coquille commune lit ce fichier à côté du GLB et allume ces lumières ; rien n'est à poser dans le viewer.
 
@@ -1057,7 +1057,7 @@ Les prims qui éclairent dans OpenSim (lumière ponctuelle, projecteur) sont rel
 - **Région en tuiles** (1.15.105) : les lumières y sont, et les objets y brillent aussi (objet qui porte une lumière, objets fullbright) : un objet est retrouvé dès que sa tuile est chargée et oublié quand elle est déchargée ; la case « Lumières » et `@os` valent aussi pour les tuiles chargées ensuite. La vue d'ensemble (tuiles lointaines, réglage « Vue globale : vue d'ensemble seule », § 7.46) ne contient pas les objets de moins de 3 m : à leur place, un **point lumineux** de taille fixe à l'écran marque chaque lumière (de sa couleur) et chaque objet fullbright (en blanc) tant que sa tuile détaillée n'est pas chargée (1.15.107) ; il suit la case « Lumières » et `@os`. Sur un ciel clair de jour, ces points paraissent blancs.
 - **Interrupteur** : la case **« Lumières »** du cartouche Qualité (« Projecteurs » avant la 1.15.101) les allume ou les éteint avec les projecteurs (§ 5.25) ; décochée, elle rend aussi aux objets fullbright leur matière d'origine, éclairée par la scène (1.15.101). Elle apparaît aussi pour une région qui n'a que des objets fullbright. Avec un serveur de présence, le créateur et le DJ éteignent ou rallument le tout pour tous, objets fullbright compris, d'un seul bouton (« Lumières OpenSim », fenêtre DJ, § 5.20), par la régie ou par une scène (`light @os on|off`).
 - **Retoucher** : le fichier peut se modifier à la main (couleur, intensité, portée, retirer une lumière) ; une nouvelle conversion ou `oar2glb.py --lights-only` l'écrase.
-- **Page autonome** (un seul `.html`) : pas de lumières de l'OAR.
+- **Page autonome** (un seul `.html`) : les lumières y sont depuis la 1.15.275 (§ 6.18).
 - **Essayé** : `tests/lumieres_page.py` (quatre plus proches, recentrage et rotation du modèle, couleur, intensité, atténuation, faces qui brillent, interrupteur commun, fenêtre DJ, scènes, régie, force de départ `--oar-light`) ; `tests/lumieres_tuiles.py` (région de deux tuiles, rotation de 90°, éclat et fullbright, case Lumières, tuile déchargée puis rechargée, points de la vue d'ensemble avec la case Lumières et `@os`). **Non essayé** : Edge, Windows, une vraie carte graphique, une vraie région de la boutique en tuiles.
 
 ### 5.27 Nuit (1.15.87)
@@ -1067,7 +1067,7 @@ Les prims qui éclairent dans OpenSim (lumière ponctuelle, projecteur) sont rel
 - **Nuit imposée à tous** (avec un serveur de présence) : le créateur ou le DJ clique **Imposer la nuit** (fenêtre DJ, § 5.20), ou envoie `night on` par la régie ou une scène. Chez chaque visiteur, la case Nuit est cochée et grisée, avec un message ; **Rendre le jour** (`night off`) rend à chacun son propre réglage. Comme pour les projecteurs éteints, le salon oublie la nuit imposée quand le dernier visiteur part.
 - **Essayé** : `tests/nuit.py` (case, mémoire du navigateur, `--night`, nuit imposée et rendue, page sans serveur de présence, page autonome). **Non essayé** : Edge, Windows.
 
-### 5.28 Portes et tiroirs de l'OAR (`NOM.doors.json`, 1.15.272 et 1.15.273)
+### 5.28 Portes et tiroirs de l'OAR (`NOM.doors.json`, 1.15.272 à 1.15.275)
 
 Les portes et les tiroirs qu'un script ouvre dans OpenSim s'ouvrent aussi dans la page, en promenade. Rien n'est à poser dans le viewer : `oar2glb.py` écrit `NOM.doors.json` (§ 3.4), la page le lit à côté du GLB.
 
@@ -1077,7 +1077,7 @@ Les portes et les tiroirs qu'un script ouvre dans OpenSim s'ouvrent aussi dans l
 - **Pour tous** : une porte ouverte est vue des autres visiteurs du salon et des arrivants, même avec `--no-edit-objects`. Il faut un `presence_server.py` 1.15.272 ou plus récent ; avec un plus ancien, ou sans serveur, chacun ne voit que ses propres ouvertures.
 - **Réglages** : case **« Portes qui s'ouvrent (clic, contact, approche) »** du groupe « Animations OpenSim » (§ 7.45). Décochée, les portes se ferment, ne s'ouvrent plus et se traversent comme avant.
 - **Exports** (§ 7.73) : la porte est écrite fermée.
-- **Région en tuiles** : les portes y marchent aussi. **Page autonome** (un seul `.html`) : pas de portes.
+- **Région en tuiles** et **page autonome** (1.15.275, § 6.18) : les portes y marchent aussi.
 - **Restent immobiles** : portes qui s'ouvrent par changement de taille, de forme ou de transparence, scripts à liste d'accès ou à menu.
 - **Essayé** : `tests/portes_oar.py` (interprète des scripts, clic, clic long, contact, approche, fermeture seule, deux visiteurs et un arrivant, tuiles) ; par Klaatou le 22/12/2026 : des portes de maisons et de frigos. **Non essayé** : l'écran tactile.
 
@@ -1201,6 +1201,18 @@ Les zones peuvent aussi être sauvées et rechargées avec **Exporter zones (.js
 
 - **Essayé** : tests automatiques en Chromium pour chaque point ci-dessus (`tuile_ici`, `apropos`, `compress`, `titre`). Par Klaatou : le nom de la tuile et les trois lignes, le panneau à propos et la touche `?`, le titre « Houses » dans l'onglet, le renommage de la région Houses, la compression à la main de ses 106 tuiles (1 434 Mo avant, environ 650 Mo après).
 - **Non essayé** : `--compress` sur une vraie région, `gltfpack` sous Windows (`npx.cmd`), Edge pour le détail, la touche `?` sur un clavier AZERTY réel pour les tests automatiques (simulée).
+
+### 6.18 Page autonome d'une région OpenSim : portes, lumières, particules (1.15.275)
+
+Une page **autonome** (un seul `.html`) contient les portes, les lumières et les particules de l'OAR, avec les images des particules. Avant la 1.15.275, seule la page avec coquille commune les avait.
+
+- **Avec `glb2html.py`** : rien à ajouter à la commande. Le script prend `NOM.doors.json`, `NOM.lights.json`, `NOM.particles.json` et le dossier `NOM.particles/` s'ils sont **à côté du GLB et portent le même nom que lui** ; c'est là que `oar2glb.py` et `oars2site.py` les écrivent. Il affiche `[OAR] dans la page : ...` avec les comptes. Un fichier abîmé est signalé et ignoré.
+- **Avec le viewer** : ouvrir le **dossier** de la région (bouton « Ouvrir dossier glTF », ou glisser le dossier dans la fenêtre), pas le `.glb` seul : un navigateur ne peut pas aller chercher les fichiers voisins d'un fichier choisi. La ligne d'état donne les comptes. « Exporter HTML autonome » et le `.zip` de la structure modulaire les contiennent alors. Le viewer les garde pour l'export mais ne les joue pas lui-même.
+- **Poids** : de 0,2 à 2 Mo de plus sur trois régions mesurées (Gravity, The Oil Fields, Winx).
+- **Déjà dans le GLB**, donc présents sans rien faire : mouvements programmés, objets qui tournent, prims souples, textes flottants, textures animées.
+- **Pas dans la page** : les sons d'ambiance (fichiers à part) et les scènes du DJ.
+- `--modular` et `--shared-shell` ne copient pas ces fichiers : c'est `oars2site.py` qui les met dans le site, ou une copie à la main dans le dossier de la région.
+- **Essayé** : `tests/page_autonome_oar.py` (page ouverte depuis le disque, viewer, `.zip`). **Non essayé** : Edge, Windows.
 
 ## 7. La page côté visiteur
 
@@ -1811,7 +1823,7 @@ Ensuite :
 - **Exporter les tuiles modifiées (n)** (1.15.256, créateur, région en tuiles) : le bouton apparaît dès que **deux tuiles** au moins sont modifiées. Il télécharge un seul fichier, `tuiles-modifiees.zip`, avec un `T_x_y-modifie.glb` par tuile qui a des objets effacés, déplacés, importés ou fantômes ; le message donne le nombre de tuiles et le décompte total. Sortir les fichiers du zip et remplacer chaque tuile comme une tuile exportée seule (plus bas). **Non essayé** à la main dans une région en tuiles.
 - **Exporter région** (1.15.130, refait en 1.15.189, créateur, région en **un seul GLB**) : tout le fichier corrigé, `SALON-modifie.glb`. Le bouton **n'apparaît qu'après une première modification** du créateur (déplacement, effacement, restauration, fantôme, import) et reste caché dans une région en tuiles. Le créateur doit être reconnu dès l'ouverture de la page (clé du salon retenue, ou `Creator`) : la page garde alors le GLB d'origine en mémoire ; sinon le message « Export complet : fichier d'origine non conservé, recharge la page » s'affiche.
 - **Fantôme** (1.15.189) : un objet fantôme est écrit avec `extras.ghost = true` (par l'export de tuile et par l'export de région) ; l'extra est retiré quand l'objet est redevenu solide. À l'ouverture, la page relit cet extra : le fichier rechargé garde ses objets traversables, sans que les visiteurs aient à faire quoi que ce soit. De même, un objet rendu solide de force est écrit avec `extras.solid = true` (1.15.262).
-- **Remplacer le fichier.** Copier le fichier exporté dans le dossier du site et lui rendre le nom d'origine : `T_x_y.glb` dans le dossier `NOM.tiles` pour une tuile (l'index `NOM.tiles.json` n'est pas touché) ; `NOM.glb` pour une page modulaire ; pour une page autonome (un seul `.html`), refabriquer la page avec `glb2html.py` à partir du fichier exporté. Garder l'original à côté tant que le résultat n'est pas vérifié dans la page.
+- **Remplacer le fichier.** Copier le fichier exporté dans le dossier du site et lui rendre le nom d'origine : `T_x_y.glb` dans le dossier `NOM.tiles` pour une tuile (l'index `NOM.tiles.json` n'est pas touché) ; `NOM.glb` pour une page modulaire ; pour une page autonome (un seul `.html`), refabriquer la page avec `glb2html.py` à partir du fichier exporté, remis au nom d'origine dans le dossier de la région : c'est par ce nom que les portes, les lumières et les particules sont retrouvées (§ 6.18). Garder l'original à côté tant que le résultat n'est pas vérifié dans la page.
 - **Limites connues** : après **Effacer**, les maillages restés sans nœud demeurent dans le fichier : il ne rétrécit pas. Dans une région en un seul GLB, la référence d'un objet est son nom, avec son rang quand plusieurs nœuds portent le même nom ; des noms très répétés rendent donc le repérage moins sûr. L'original d'une région en un seul GLB reste en mémoire pour le créateur seulement.
 - **Essayé** : `tests/menu_objet.py` (export de l'objet seul, export de région : effacé, déplacé, fantôme, importé, bouton, validateur glTF sans erreur), `tests/tuiles_objet.py` (export de tuile : références, noms, hiérarchie et images identiques, validateur glTF sans erreur, fantôme), et par Klaatou le 15/12/2026 (Green Valley : tuile de 21,4 Mo ; `2Worlds_City.glb` : 12 Mo pour 11,5 Mo). **Non essayé** : l'ouverture du fichier exporté dans Blender pour une région en un seul GLB après plusieurs modifications.
 
@@ -2372,7 +2384,7 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
 
-**Ajouts 1.15.259 à 1.15.273 (22/12/2026)**
+**Ajouts 1.15.259 à 1.15.275 (22/12/2026)**
 
 - Clé du salon saisie après l'arrivée : le serveur est prévenu, les modifications sont gardées (1.15.265, § 10.31)
 - Liste **Modifiés** : Tout garder, Ne rien garder, fenêtre déplaçable et redimensionnable (1.15.266, § 7.74)
@@ -2380,6 +2392,7 @@ Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG
 - Mouvements programmés des OAR, le solide suit le mouvement (1.15.269, 1.15.270, § 3.4)
 - Lampes de nuit des OAR (1.15.271, § 5.26)
 - Portes et tiroirs des OAR (1.15.272, § 5.28) ; `oars2site.py --doors-only` (1.15.273, `CONVERTIR_OARS.md` § 11)
+- Page autonome avec les portes, les lumières et les particules de l'OAR (1.15.275, § 6.18)
 
 **Ajouts 1.15.191 à 1.15.256 (15/12/2026 au 18/12/2026)**
 

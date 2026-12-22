@@ -774,21 +774,40 @@ function leaveTiles() {
   $('tilesSelRow').hidden = true; $('tilesInfoV').hidden = true; $('cmdGlbLabel').textContent = tr('viewer.cmd.glb'); $('cmdGlb').placeholder = tr('viewer.cmd.glb.ph');
   buildRows(); refreshEnabled();
 }
-async function openGlb(file) {
+// 1.15.275 : portes, lumieres et particules de l'OAR : lues dans le dossier ouvert (NOM.doors.json, NOM.lights.json, NOM.particles.json et NOM.particles/), gardees pour les exports
+let oarPack = {}, oarFiles = [];
+async function readOar(stem, files) {
+  const pack = {}, keep = [], find = n => files.find(f => f.name === n);
+  for (const [k, l] of [['doors', 'doors'], ['lights', 'lights'], ['particles', 'sources']]) {
+    const f = find(stem + '.' + k + '.json'); if (!f) continue;
+    try { const j = JSON.parse(await f.text()); if (j && Array.isArray(j[l])) { pack[k] = j; keep.push([f.name, f]); } } catch (e) { console.error(f.name, e); }
+  }
+  const tex = {};
+  for (const s of pack.particles ? pack.particles.sources : []) {
+    const n = s && s.texture; if (typeof n !== 'string' || tex[n] || !/^[\w-]+\.png$/.test(n)) continue;
+    const f = find(n); if (f) { tex[n] = 'data:image/png;base64,' + b64(new Uint8Array(await f.arrayBuffer())); keep.push([stem + '.particles/' + n, f]); }
+  }
+  if (Object.keys(tex).length) pack.textures = tex;
+  return [pack, keep];
+}
+async function openGlb(file, files) {
   try {
-    leaveTiles();
+    leaveTiles(); oarPack = {}; oarFiles = [];
     setStatus(tr('viewer.reading', file.name));
     const buf = await file.arrayBuffer();
     inspectGlb(buf, file.name);
     glbBytes = new Uint8Array(buf.slice(0));
     await viewer.loadBuffer(buf);
+    const [pack, keep] = await readOar(file.name.replace(/\.glb$/i, ''), files || []);
+    oarPack = pack; oarFiles = keep;
     await afterLoad(file.name, file.size);
+    if (keep.length) setStatus(tr('viewer.oar.with', $('stat').textContent, pack.doors ? pack.doors.doors.length : 0, pack.lights ? pack.lights.lights.length : 0, pack.particles ? pack.particles.sources.length : 0));
   } catch (e) { console.error(e); setStatus(tr('viewer.error', e.message || e)); }
 }
 async function openGltf(gltfFile, files) {
   const urls = new Map(), created = [];
   try {
-    leaveTiles();
+    leaveTiles(); oarPack = {}; oarFiles = [];
     setStatus(tr('viewer.reading.gltf', gltfFile.name, files.length - 1));
     for (const f of files) {
       if (f === gltfFile) continue;
@@ -814,7 +833,7 @@ async function openGltf(gltfFile, files) {
 async function openFiles(list) {
   const files = [...list];
   const gltf = files.find(f => /\.gltf$/i.test(f.name)), glb = files.find(f => /\.glb$/i.test(f.name));
-  if (glb && !gltf) return openGlb(glb);
+  if (glb && !gltf) return openGlb(glb, files);
   if (gltf) return openGltf(gltf, files);
   setStatus(tr('viewer.nogltf'));
 }
@@ -872,6 +891,7 @@ function openTilesIndex(rel) {
 function openTilesFiles(items) {
   const map = new Map(items.map(x => [x.path, x.file]));
   const idx = items.map(x => x.path).filter(p => /\.tiles\.json$/i.test(p)).sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
+  if (!idx.length && items.some(x => /\.glb$/i.test(x.path))) return openFiles(items.map(x => x.file));   // 1.15.275 : dossier d'une region en un seul GLB
   if (!idx.length) return setStatus(tr('viewer.tiles.nofile'));
   tilesDir = { map, idx };
   const sel = $('tilesSel'); sel.textContent = '';
@@ -1570,6 +1590,7 @@ $('bHtml').onclick = () => {
     out = rep(out, '__IMPORTMAP__', JSON.stringify({ imports }, null, 1));
     out = rep(out, '__CONFIG__', JSON.stringify(c).replace(/<\//g, '<\\/'));
     out = rep(out, '__DECODERS__', dec.join('\n'));
+    out = rep(out, '__OAR__', JSON.stringify(oarPack).replace(/</g, '\\u003c').replace(/__/g, '\\u005f\\u005f'));   // 1.15.275
     out = rep(out, '__GLB_B64__', b64(glbBytes));
     download(baseName + ($('profileSel').value === 'private' ? ' - Offline private.html' : ' - Offline.html'), new Blob([out], { type: 'text/html' }));
     setStatus(tr('viewer.export.htmlok', (out.length / 2 ** 20).toFixed(2)));
@@ -1600,7 +1621,7 @@ function makeZip(files) {
   return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
 }
 const fromDataUrl = u => { const bin = atob(u.slice(u.indexOf(',') + 1)), o = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i); return o; };
-$('bZip').onclick = () => {
+$('bZip').onclick = async () => {
   try {
     if (!glbBytes) return setStatus(tr('viewer.export.nomodel'));
     inspectGlb(glbBytes.buffer, baseName);
@@ -1614,6 +1635,7 @@ $('bZip').onclick = () => {
       [baseName + '.config.json', enc.encode(JSON.stringify(Object.assign(c, { zones: [], zonesLive: '' }), null, 1))],
       [baseName + '.zones.json', enc.encode(JSON.stringify(zones.map(viewer.zoneOut), null, 1))]
     ];
+    for (const [n, f] of oarFiles) files.push([n, new Uint8Array(await f.arrayBuffer())]);   // 1.15.275 : portes, lumieres et particules de l'OAR
     for (const [spec, f] of Object.entries(SHELL_LIB.modules)) files.push([SHELL_LIB.dir + '/' + f, fromDataUrl(IMPORTS[spec])]);
     for (const f of SHELL_LIB.draco) files.push([SHELL_LIB.dir + '/draco/' + f, fromDataUrl(LIBS[f])]);
     const blob = makeZip(files);

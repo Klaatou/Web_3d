@@ -34,6 +34,7 @@ This page says **which document to read for what**. The French documents carry t
 | see a region at night, impose night on everyone (`--night`, `night on`) | `MANUAL.md` § 5.27; `REFERENCE_JSON.md` § 11.3 |
 | open the doors and drawers of an OAR (click, long click, `--doors-only`) | `MANUAL.md` § 5.28 and § 3.4; `CONVERT_OARS.md` § 11; `REFERENCE_JSON.md` § 11.15 |
 | make the pumps, drones and shuttles of an OAR move (programmed movements) | `MANUAL.md` § 3.4; `REFERENCE_JSON.md` § 11.16 |
+| make a single `.html` with the doors, lights and particles of the OAR | `MANUAL.md` § 6.18 |
 | open a link in a floating window, YouTube included (`frame` key) | `MANUAL.md` § 5.7.1 |
 | understand which sound source speaks, mute the sound (Sound window, N key) | `MANUAL.md` § 5.22 and § 7.66 |
 | update the zones of a region already online (export, replace `NOM.zones.json`, publish) | `SIMPLE_PROCEDURES.md` § 16; `MANUAL.md` § 5.15 |

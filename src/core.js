@@ -3829,7 +3829,7 @@ function createViewer(container, cfg0, loader) {
   // Estimations (a juger a l'oeil) : pas de vent, pas de rubans (ribbon), pas de faisceau (beam), lueur (glow) ignoree, alpha interpole lineairement, ni le LOD adaptatif ni la reduction par fps.
   // Rendu : plans face camera instancies (un lot par texture et mode de fusion), sans eclairage, sans ecriture de profondeur. cfg.oarParticles === false : tout est retire, plus rien n'est emis.
   const PS_MAX = 2000, PS_SRC_MAX = 400, PS_NEAR = 60, PS_FAR = 140, PS_BACK = 30, PS_LIST_MAX = 512, PS_TEX_URL_MAX = 200;
-  const PS = { src: [], base: '', groups: new Map(), tex: new Map(), def: null, count: 0, last: 0, m: new THREE.Matrix4(), fr: new THREE.Frustum(), sp: new THREE.Sphere(), v: new THREE.Vector3(), w: new THREE.Vector3(),
+  const PS = { src: [], base: '', data: null, groups: new Map(), tex: new Map(), def: null, count: 0, last: 0, m: new THREE.Matrix4(), fr: new THREE.Frustum(), sp: new THREE.Sphere(), v: new THREE.Vector3(), w: new THREE.Vector3(),
     q: new THREE.Quaternion(), q2: new THREE.Quaternion(), qm: new THREE.Quaternion(), sc: 1, M: null, rnd: Math.random, frames: 0 };
   const psNum = v => typeof v === 'number' && Number.isFinite(v);
   const psVec = (a, n) => Array.isArray(a) && a.length === n && a.every(psNum);
@@ -3845,8 +3845,10 @@ function createViewer(container, cfg0, loader) {
     let t = PS.tex.get(name);
     if (t) return t.ready ? t.tex : psDefTex();
     t = { tex: null, ready: false }; PS.tex.set(name, t);
+    const url = PS.data ? (Object.prototype.hasOwnProperty.call(PS.data, name) && /^data:image\//.test(PS.data[name]) ? PS.data[name] : '') : PS.base + name;   // 1.15.275 : page autonome : images dans la page, aucune requete
+    if (!url) return psDefTex();
     try {
-      new THREE.TextureLoader().load(PS.base + name, tx => { tx.colorSpace = THREE.SRGBColorSpace; t.tex = tx; t.ready = true; for (const g of PS.groups.values()) if (g.name === name) g.mat.uniforms.map.value = tx; dirty = true; }, undefined, () => { t.tex = null; });
+      new THREE.TextureLoader().load(url, tx => { tx.colorSpace = THREE.SRGBColorSpace; t.tex = tx; t.ready = true; for (const g of PS.groups.values()) if (g.name === name) g.mat.uniforms.map.value = tx; dirty = true; }, undefined, () => { t.tex = null; });
     } catch (e) {}
     return psDefTex();
   }
@@ -3874,8 +3876,8 @@ function createViewer(container, cfg0, loader) {
     for (const g of PS.groups.values()) { g.list.length = 0; g.geo.instanceCount = 0; g.mesh.visible = false; }
     PS.count = 0; for (const s of PS.src) { s.n = 0; s.t = 0; s.lp = 0; s.dead = false; s.rot.identity(); } dirty = true;
   }
-  function psSet(j, base) {
-    psClear(); PS.src = []; PS.tex.clear();
+  function psSet(j, base, data) {
+    psClear(); PS.src = []; PS.tex.clear(); PS.data = data && typeof data === 'object' ? data : null;
     if (typeof base === 'string') PS.base = base;
     for (const e of (j && j.version === 1 && Array.isArray(j.sources) ? j.sources : []).slice(0, PS_LIST_MAX)) {
       if (!e || !psVec(e.position, 3) || !psVec(e.rotation, 4) || !psVec(e.omega, 3) || !psVec(e.accel, 3) || !psVec(e.speed, 2) || !psVec(e.angle, 2) || !psVec(e.startColor, 4) || !psVec(e.endColor, 4) || !psVec(e.startScale, 2) || !psVec(e.endScale, 2)) continue;

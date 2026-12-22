@@ -347,10 +347,11 @@ async def test_serveur():
         pres.kill()
 
 
-test_lsl()
-test_json()
-test_vitesse()
-test_serie()
-asyncio.run(test_page())
-asyncio.run(test_serveur())
-sys.exit(1 if h37.bad else 0)
+if __name__ == "__main__":
+    test_lsl()
+    test_json()
+    test_vitesse()
+    test_serie()
+    asyncio.run(test_page())
+    asyncio.run(test_serveur())
+    sys.exit(1 if h37.bad else 0)

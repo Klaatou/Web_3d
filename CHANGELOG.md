@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026: 1.15.275 - standalone page: doors, lights and particles of OARs
+- **Finding**: in a standalone page (a single `.html`), the doors of an OAR did not open, its lights stayed off and its particles were missing. **Cause**: the page only read `NOM.doors.json`, `NOM.lights.json` and `NOM.particles.json` next to `index.html` (shared shell).
+- `glb2html.py`: these three files and the images of `NOM.particles` are put into the page when they are next to the GLB (where `oar2glb.py` writes them). Message `[OAR] in the page: ...`. A damaged file is reported and ignored. Nothing to add to the command; the page still opens from the disk, without any request for them.
+- Viewer: open the region **folder** (“Open glTF folder”, or drag it into the window), not the `.glb` alone, which a browser cannot complete. “Export standalone HTML” and the modular structure (`.zip`) then contain them. The viewer keeps them for the export but does not play them itself.
+- The `index.html` shell behaves as before. Not concerned: `--modular` and `--shared-shell` pages made directly by `glb2html.py`, which still do not copy these files (`oars2site.py` does), and sounds. New test: `tests/page_autonome_oar.py`.
+- Documents: manual § 6.18 (new), § 5.26, § 5.28 and § 7.73, `REFERENCE_JSON.md`, procedures, index and histories.
+
 ### 22/12/2026: 1.15.274 - documents of batches 1.15.264 to 1.15.273
 - Manual: doors and drawers (§ 5.28, new), programmed movements, doors and their log lines (§ 3.1 to § 3.5), night lamps (§ 5.26), Settings boxes (§ 7.45), long click (§ 7.70), `door` message (§ 10.31), appendix up to date.
 - `REFERENCE_JSON.md`: `NOM.doors.json` (§ 11.15), `extras.kfm` (§ 11.16), `night`, `nightColor` and `dayColor` keys. `CONVERT_OARS.md`: `--doors-only`, table of batches. Index and histories up to date.
