@@ -186,6 +186,8 @@
   "page.btn.mods": "Modifiés ({0})",
   "page.mods.title": "Objets modifiés ({0})",
   "page.mods.keep": "Garder",
+  "page.mods.all": "Tout garder",
+  "page.mods.none": "Ne rien garder",
   "page.mods.k.del": "effacé",
   "page.mods.k.ghost": "fantôme",
   "page.mods.k.solid": "solide",

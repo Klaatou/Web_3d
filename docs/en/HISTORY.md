@@ -663,6 +663,9 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 22/12/2026 |            | 1.15.261 | Batch 1.15.261 : flexible prims bent by the page (hair, leaves, flags), box in Settings |
 | 22/12/2026 |            | 1.15.262 | Batch 1.15.262 : Make solid, even an object that is walk-through from the start; choice shared, kept and written in the exports (`extras.solid`); region export: right object deleted or moved |
 | 22/12/2026 |            | 1.15.263 | Batch 1.15.263 : floating texts of OARs (`llSetText`, key `extras.texts`), box in Settings |
+| 22/12/2026 |            | 1.15.264 | Batch 1.15.264 : faster OAR conversion (search of the nodes) |
+| 22/12/2026 |            | 1.15.265 | Batch 1.15.265 : room key typed after arriving: the server is told, changes kept |
+| 22/12/2026 |            | 1.15.266 | Batch 1.15.266 : "Modified" list: Keep all / Keep none, movable and resizable |
 
 ## Useful commands
 

@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.15.262 (22/12/2026)"
-MARK = "49aa7b26"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.15.266 (22/12/2026)"
+MARK = "41611030"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -483,7 +483,7 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "creator", "imp_t")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "creator", "imp_t", "touched")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
@@ -491,6 +491,7 @@ class Peer:
         self.p, self.yaw, self.last, self.zone_t, self.color_t, self.hist_t, self.name_t = None, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         self.av, self.av_t = 0, 0.0      # 1.14.34 : type d'avatar (0 = quille)
         self.creator, self.imp_t = False, 0.0      # 1.15.246 : la page a declare Creator (hello) ; heure de la derniere demande de GLB importe
+        self.touched = set()      # 1.15.265 : objets modifies par cette page avant qu'elle se declare createur
         self.obj_t = 0.0      # 1.15.30 : heure du dernier message obj (cadence propre, separee de pos)
         self.chat_times = []
         self.dm_times = []      # 1.12.29 : heures des derniers messages prives (cadence propre)
@@ -1763,12 +1764,40 @@ def objs_welcome(room):
 async def keep_auto(room, peer, ref):
     """1.15.255 : une modification du createur est gardee d'office ; les pages en sont prevenues (case Garder cochee)"""
     if not peer.creator:
+        if len(peer.touched) < OBJ_MAX_REFS:
+            peer.touched.add(ref)
         return
     kp = OBJ_KEEP.setdefault(room, set())
     if ref in kp:
         return
     kp.add(ref)
     await broadcast(room, {"t": "objkeep", "ref": ref, "keep": True})
+
+
+def creator_declare(peer, room, m):
+    """la page dit si elle est au createur (hello, ou message creator de la 1.15.265 quand la cle du salon est saisie ou effacee apres l'arrivee)"""
+    peer.creator = m.get("creator") is True      # 1.15.246 : la page declare Creator (config.json) : le salon est note, cr: true y est accepte
+    if peer.creator and room not in ROOM_CR:
+        ROOM_CR.add(room)
+        objs_touch(room)
+    if peer.creator or room not in ROOM_CR:      # l'etat « objets non modifiables » vient du createur ; tant qu'aucun ne s'est declare, de la derniere page arrivee
+        ne, nd = m.get("noEdit") is True, m.get("noDrive") is True
+        if bool(ROOM_NOEDIT.get(room)) != ne or bool(ROOM_NODRIVE.get(room)) != nd:
+            ROOM_NOEDIT[room], ROOM_NODRIVE[room] = ne, nd
+            objs_touch(room)
+
+
+async def creator_late(peer, room, m):
+    """1.15.265 : page devenue createur apres l'arrivee : ce qu'elle a deja modifie depuis sa connexion est garde, comme pour un createur declare des l'arrivee"""
+    objs_load(room)
+    creator_declare(peer, room, m)
+    if not peer.creator:
+        return
+    refs, peer.touched = peer.touched, set()
+    for ref in sorted(refs):
+        if ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_SOLID[room] or ref in OBJ_IMP[room]:
+            await keep_auto(room, peer, ref)
+            objs_touch(room)
 
 
 def objs_purge(room):
@@ -2306,15 +2335,7 @@ async def handler(ws):
         peers = ROOMS.setdefault(room, {})      # v51 : créé ici seulement (un refus plus haut ne laisse plus de salon vide)
         peers[pid] = peer
         objs_load(room)
-        peer.creator = msg.get("creator") is True      # 1.15.246 : la page declare Creator (config.json) : le salon est note, cr: true y est accepte
-        if peer.creator and room not in ROOM_CR:
-            ROOM_CR.add(room)
-            objs_touch(room)
-        if peer.creator or room not in ROOM_CR:      # l'etat « objets non modifiables » vient du createur ; tant qu'aucun ne s'est declare, de la derniere page arrivee
-            ne, nd = msg.get("noEdit") is True, msg.get("noDrive") is True
-            if bool(ROOM_NOEDIT.get(room)) != ne or bool(ROOM_NODRIVE.get(room)) != nd:
-                ROOM_NOEDIT[room], ROOM_NODRIVE[room] = ne, nd
-                objs_touch(room)
+        creator_declare(peer, room, msg)
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm,
                                   "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), "mute": bool(MUTED.get(room)),
@@ -2387,6 +2408,9 @@ async def handler(ws):
                 await light_request(peer, room, m)
             elif t == "radiocut":  # 1.15.36 : radios par le DJ, sans stream (permis aux spectateurs : ils ecoutent aussi)
                 await radiocut_request(peer, room, m)
+            elif t == "creator":      # 1.15.265 : {t:'creator', creator:bool, noEdit, noDrive} : cle du salon saisie ou effacee apres l'arrivee (permis aux spectateurs)
+                if (m.get("creator") is True) != peer.creator:
+                    await creator_late(peer, room, m)
             elif t == "impget":
                 # 1.15.246 (permis aux spectateurs : ils voient aussi) : un visiteur demande le GLB importe de l'objet ref : il le recoit en morceaux (impdata)
                 ref = objs_clean_ref(m)

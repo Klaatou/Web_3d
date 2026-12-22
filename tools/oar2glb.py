@@ -1782,6 +1782,30 @@ def match_nodes(g, scan):
     for i, n in enumerate(g.get("nodes", [])):
         if n.get("name"):
             names.setdefault(nom_cle(n["name"]), []).append(i)
+    # 1.15.264 : noeuds de meme nom ranges par cases de 2,1 m : seuls ceux qui sont a portee (2 m) de la partie sont compares. Avant, chaque partie etait
+    # comparee a tous les noeuds de son nom : 40 s par appel dans une region de 12 000 parties souvent nommees « Primitive », une dizaine d'appels par conversion
+    cases, pas, posn = {}, 2.1, {}
+
+    def proches(cand, p, gp):
+        k = id(cand)
+        if k not in cases:
+            c = cases[k] = {}
+            for i in cand:
+                q = posn.get(i)
+                if q is None:
+                    q = posn[i] = tree.pos_os(i)
+                if all(math.isfinite(v) for v in q):
+                    c.setdefault(tuple(int(v // pas) for v in q), []).append(i)
+        out = set()
+        for s in (p, gp):
+            if not all(math.isfinite(v) for v in s):
+                continue
+            x, y, z = (int(v // pas) for v in s)
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        out.update(cases[k].get((x + dx, y + dy, z + dz), ()))
+        return out
     res, used = {}, set()
     for grp in scan["groups"]:
         for p in grp["parts"]:
@@ -1799,9 +1823,14 @@ def match_nodes(g, scan):
                 used.add(cand[0])
                 continue
             def dist(i):
-                q = tree.pos_os(i)
+                q = posn[i]
                 return min(math.dist(q, p["wpos"]), math.dist(q, grp["parts"][0]["gpos"]))
-            free = [i for i in cand if i not in used] or cand
+            pr = proches(cand, p["wpos"], grp["parts"][0]["gpos"])
+            free = [i for i in pr if i not in used]
+            if not free and all(i in used for i in cand):      # tous deja pris : on accepte un noeud deja pris (comme avant)
+                free = list(pr)
+            if not free:
+                continue
             best = min(free, key=lambda i: (round(dist(i), 2), i))      # à égalité : ordre des nœuds = ordre de l'OAR
             if dist(best) <= 2.0:
                 res[p["uuid"]] = (best, how)

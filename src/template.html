@@ -188,8 +188,8 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #nameTag div{font-size:11px}
 #nameTag .pickActs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #delPanel{position:fixed;right:10px;bottom:56px;z-index:30;max-width:340px;max-height:50vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
-#modPanel{position:fixed;right:10px;bottom:56px;z-index:30;max-width:360px;max-height:50vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}#modPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#modPanel .dn{flex:1;word-break:break-word}#modPanel button,#modPanel label{font:inherit;font-size:12px;cursor:pointer}#modPanel button{padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000}   /* 1.15.255 */
-body.touch #modPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:min(360px,92vw);max-height:70vh;font-size:14px}body.touch #modPanel button,body.touch #modPanel label{min-height:40px;font-size:14px}
+#modPanel{position:fixed;right:10px;bottom:56px;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;width:360px;min-width:230px;min-height:120px;max-width:98vw;max-height:92vh;overflow:hidden;resize:both;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}#modPanel:not([style*=height]){max-height:50vh}#modPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#modPanel .mh{margin-top:0;cursor:move;touch-action:none;user-select:none}#modPanel .ma{flex-wrap:wrap}#modPanel .ml{flex:1 1 auto;min-height:0;overflow:auto;margin-top:5px;border-top:1px solid #000}#modPanel .dn{flex:1;word-break:break-word}#modPanel button,#modPanel label{font:inherit;font-size:12px;cursor:pointer}#modPanel button{padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000}   /* 1.15.255 ; 1.15.266 : fenetre deplacable et redimensionnable */
+body.touch #modPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:92vw;max-height:70vh;font-size:14px}body.touch #modPanel button,body.touch #modPanel label{min-height:40px;font-size:14px}
 body.touch #delPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:min(340px,92vw);max-height:70vh;font-size:14px}body.touch #delPanel button{min-height:40px;font-size:14px}   /* 1.15.249 */
 #delPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#delPanel .dn{flex:1;word-break:break-word}
 #delPanel button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
@@ -2170,7 +2170,7 @@ if (C.walk) {
       lay = nl; laySave(); applyAll(); toast(tr('page.layout.loaded'));
     };
     bR.onclick = () => {
-      for (const key of ['glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos']) try { localStorage.removeItem(key); } catch (e) {}
+      for (const key of ['glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_modsWin']) try { localStorage.removeItem(key); } catch (e) {}
       lay = layDefault(); laySave(); applyAll(); toast(tr('page.layout.reset.done'));
     };
     for (const b of [bS, bL, bR]) b.onmousedown = e => e.preventDefault();
@@ -2514,15 +2514,36 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   viewer.onPick = show;
   // 1.15.195 : recap des objets effaces (visite) : Restaurer par ligne, Tout restaurer
   { const bt = document.getElementById('modsBtn'); let pn = null;   // 1.15.255 : « Modifiés (n) » : le createur choisit ce que le serveur garde
-    const fermer = () => { if (pn) { pn.remove(); pn = null; } };
-    const maj = () => { const l = viewer.modsList(); bt.hidden = !(viewer.walking && l.length && viewer.isCreator); bt.textContent = tr('page.btn.mods', l.length); if (!l.length) fermer(); else if (pn) ouvrir(); };
-    const ouvrir = () => { fermer(); const l = viewer.modsList();
-      pn = document.createElement('div'); pn.id = 'modPanel';
-      const h = document.createElement('div'); h.className = 'dr'; const t = document.createElement('b'); t.className = 'dn'; t.textContent = tr('page.mods.title', l.length); h.appendChild(t);
-      const x = document.createElement('button'); x.type = 'button'; x.dataset.act = 'closemods'; x.textContent = '×'; x.onmousedown = e => e.preventDefault(); x.onclick = fermer; h.appendChild(x); pn.appendChild(h);
+    // 1.15.266 : fenetre deplacable par son titre et redimensionnable par son coin ; place et taille gardees par le navigateur (glb2html_modsWin) ; double-clic
+    // sur le titre : place et taille d'origine. Seule la liste est refaite quand un objet change : la fenetre et le defilement restent ou ils sont
+    const WK = 'glb2html_modsWin'; let ls = null, tt = null, ro = null;
+    const lire = () => { try { const o = JSON.parse(localStorage.getItem(WK) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+    const noter = () => { if (!pn) return; const px = v => { const n = parseFloat(v); return Number.isFinite(n) ? Math.round(n) : undefined; }, s = pn.style, o = { x: px(s.left), y: px(s.top), w: px(s.width), h: px(s.height) };
+      try { if (Object.values(o).some(v => v !== undefined)) localStorage.setItem(WK, JSON.stringify(o)); else localStorage.removeItem(WK); } catch (e) {} };
+    const poser = (x, y) => { const s = pn.style; s.left = Math.round(Math.max(0, Math.min(innerWidth - Math.min(pn.offsetWidth, innerWidth), x))) + 'px'; s.top = Math.round(Math.max(0, Math.min(innerHeight - 40, y))) + 'px'; s.right = s.bottom = 'auto'; s.transform = 'none'; };
+    const recadrer = () => { if (pn && pn.style.left) poser(parseFloat(pn.style.left), parseFloat(pn.style.top)); };
+    const fermer = () => { if (pn) { if (ro) ro.disconnect(); pn.remove(); pn = ls = tt = ro = null; } };
+    const maj = () => { const l = viewer.modsList(); bt.hidden = !(viewer.walking && l.length && viewer.isCreator); bt.textContent = tr('page.btn.mods', l.length); if (!l.length) fermer(); else if (pn) lister(l); };
+    const bouton = (act, txt, f) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.act = act; b.textContent = txt; b.onmousedown = e => e.preventDefault(); b.onclick = f; return b; };
+    const lister = l => { const y = ls.scrollTop; tt.textContent = tr('page.mods.title', l.length); ls.textContent = '';
       for (const o of l) { const r = document.createElement('div'); r.className = 'dr'; const n = document.createElement('span'); n.className = 'dn'; n.textContent = o.name + ' · ' + o.kinds.map(k => tr('page.mods.k.' + k)).join(', '); r.appendChild(n);
-        const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!o.keep; cb.dataset.ref = o.ref; cb.dataset.act = 'keepmod'; cb.onchange = () => { viewer.modsKeep(o.ref, cb.checked); }; lb.appendChild(cb); lb.appendChild(document.createTextNode(' ' + tr('page.mods.keep'))); r.appendChild(lb); pn.appendChild(r); }
-      document.body.appendChild(pn); };
+        const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!o.keep; cb.dataset.ref = o.ref; cb.dataset.act = 'keepmod'; cb.onchange = () => { viewer.modsKeep(o.ref, cb.checked); }; lb.appendChild(cb); lb.appendChild(document.createTextNode(' ' + tr('page.mods.keep'))); r.appendChild(lb); ls.appendChild(r); }
+      ls.scrollTop = y; };
+    const ouvrir = () => { fermer(); const g = lire();
+      pn = document.createElement('div'); pn.id = 'modPanel';
+      const h = document.createElement('div'); h.className = 'dr mh'; tt = document.createElement('b'); tt.className = 'dn'; h.append(tt, bouton('closemods', '×', fermer));
+      const a = document.createElement('div'); a.className = 'dr ma'; a.append(bouton('keepall', tr('page.mods.all'), () => viewer.modsKeepAll(true)), bouton('keepnone', tr('page.mods.none'), () => viewer.modsKeepAll(false)));
+      ls = document.createElement('div'); ls.className = 'ml'; pn.append(h, a, ls); document.body.appendChild(pn); lister(viewer.modsList());
+      if (g.w > 0) pn.style.width = g.w + 'px';
+      if (g.h > 0) pn.style.height = g.h + 'px';
+      if (Number.isFinite(g.x) && Number.isFinite(g.y)) poser(g.x, g.y);
+      let d = null;
+      h.onpointerdown = e => { if (e.button !== 0 || e.target.closest('button')) return; e.preventDefault(); const r = pn.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top, x0: e.clientX, y0: e.clientY, go: false }; try { h.setPointerCapture(e.pointerId); } catch (x) {} };
+      h.onpointermove = e => { if (!d) return; if (!d.go && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 4) return; d.go = true; poser(e.clientX - d.x, e.clientY - d.y); };
+      h.onpointerup = h.onpointercancel = () => { if (d && d.go) noter(); d = null; };
+      h.ondblclick = e => { if (e.target.closest('button')) return; pn.removeAttribute('style'); noter(); };
+      if (window.ResizeObserver) { let n = 0; ro = new ResizeObserver(() => { if (n++ && pn && pn.style.width) { const r = pn.getBoundingClientRect(); if (!pn.style.left) poser(r.left, r.top); noter(); } }); ro.observe(pn); } };
+    window.addEventListener('resize', recadrer);
     bt.onmousedown = e => e.preventDefault(); bt.onclick = () => { if (pn) fermer(); else ouvrir(); };
     window.addEventListener('glb2html-mods', maj); window.addEventListener('glb2html-deleted', maj);
     const ow = viewer.onWalk; viewer.onWalk = on2 => { if (ow) ow(on2); if (!on2) fermer(); maj(); };

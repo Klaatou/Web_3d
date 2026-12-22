@@ -186,6 +186,8 @@
   "page.btn.mods": "Modified ({0})",
   "page.mods.title": "Modified objects ({0})",
   "page.mods.keep": "Keep",
+  "page.mods.all": "Keep all",
+  "page.mods.none": "Keep none",
   "page.mods.k.del": "deleted",
   "page.mods.k.ghost": "ghost",
   "page.mods.k.solid": "solid",

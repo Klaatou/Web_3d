@@ -6,6 +6,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.266 - liste des objets modifiés : tout garder, déplacer, redimensionner
+- Boutons **Tout garder** et **Ne rien garder** dans la liste « Modifiés (n) ».
+- La liste se déplace par son titre et se redimensionne par son coin ; place et taille retenues par le navigateur ; double-clic sur le titre : retour à l'origine. Cocher une case ne fait plus remonter la liste en haut. Test : `tests/panneau_modifies.py`.
+
+### 22/12/2026 : 1.15.265 - clé du salon saisie après l'arrivée : modifications gardées
+- **Constat** (HOME SAILS) : la page ne se déclarait créateur qu'à la connexion. Clé saisie ensuite : « Modifiés (n) » s'affichait, mais le serveur ne gardait et n'écrivait rien avant un rechargement.
+- La page prévient le serveur dès que la clé est saisie ou effacée (message `creator`) ; ce qu'elle a déjà modifié depuis son arrivée est gardé. **Demande le nouveau `presence_server.py`** ; un ancien serveur ignore le message. Test : `tests/creator_tardif.py`.
+
+### 22/12/2026 : 1.15.264 - conversion d'un OAR plus rapide
+- **Constat** (HOME SAILS, 12 578 parties) : la recherche du nœud de chaque partie (`match_nodes`) prend 40 s et une conversion la refait une dizaine de fois ; les lots 1.15.259 et 1.15.263 en avaient ajouté trois.
+- `oar2glb.py` : les nœuds de même nom sont rangés par cases de 2,1 m et une partie n'est plus comparée qu'à ses voisins. Même résultat (comparé à l'ancienne recherche sur HOME SAILS et sur des régions tirées au hasard, `tests/match_rapide.py`).
+
 ### 22/12/2026 : 1.15.263 - textes flottants des OAR
 - `oar2glb.py` : le texte flottant d'une partie (`Text` et `Color` de l'OAR, posés par `llSetText`) est écrit dans `extras.texts` de son nœud, message `[textes]`. Prim invisible (retirée du GLB) : le texte passe sur une autre partie du même objet, avec son décalage ; objet entièrement invisible : `asset.extras.texts`, recopié par `glb2tiles.py` dans `X.tiles.json` (`texts`). Aucun nœud ajouté : la place des zones ne bouge pas. Texte transparent (alpha 0) : laissé de côté.
 - Page : textes affichés avec les règles de la visionneuse (`llviewerobject.cpp`, `llhudtext.cpp`) : 0,6 fois la hauteur de la prim au-dessus de son centre, taille fixe à l'écran, plein jusqu'à 8 m, effacé à 12 m, caché par le décor ; 60 au plus. Le texte suit un objet déplacé ou agrandi, disparaît avec un objet effacé. Tuiles comprises.

@@ -1,7 +1,7 @@
 {
  "carte.html": {
-  "hash": "4fab4faa4cb3f727d1fd7efb7077595fe39a939cb76a81ee5e6858a8e8dfba1b",
-  "version": "1.15.263 (22/12/2026)"
+  "hash": "2718b7e2db792cf2f7bbfa3a41b787b1ad65bf9a784be69748ab7b8233c9d37a",
+  "version": "1.15.266 (22/12/2026)"
  },
  "diag_carte.py": {
   "hash": "b778a632d4db014bf1096df439336a6a7797d70e6c223b6c565d11e8cd1a1967",
@@ -12,12 +12,12 @@
   "version": "1.14.3 (02/12/2026)"
  },
  "glb-viewer.html": {
-  "hash": "de2f41378100ae2a9fe59ae74c59b6c715e880650480607ff7543b8c94b3bc7e",
-  "version": "1.15.263 (22/12/2026)"
+  "hash": "01d9ee57a3cb4bc4b0bfc57008c3aff11f61efe0df9ef4179fb0392d7f1e92cc",
+  "version": "1.15.266 (22/12/2026)"
  },
  "glb2html.py": {
-  "hash": "a6a2f7df58df646714cb4e82b0aee6975fea163f9477be65432c51c088347a41",
-  "version": "1.15.263 (22/12/2026)"
+  "hash": "d4eaf7a9d924d8321c2f4effaa6ef4ead9dcc323e05d5233fe38aebdab6cd96b",
+  "version": "1.15.266 (22/12/2026)"
  },
  "glb2tiles.py": {
   "hash": "556eaff526f4d3f82819de675393681bea33c336a88b520fcadc8fd816f28613",
@@ -28,20 +28,20 @@
   "version": "1.15.94 (10/12/2026)"
  },
  "index.html": {
-  "hash": "0e09586a1c98388713a4c27003fb6b72f932b99d6a7e46a21d12d6b96945083b",
-  "version": "1.15.263 (22/12/2026)"
+  "hash": "82298005ee36bee1c2f31950ad764fb0ea8b9961f8eb07c02f29c76ba22c4c81",
+  "version": "1.15.266 (22/12/2026)"
  },
  "oar2glb.py": {
-  "hash": "cf803c434ae06f3a6017092809a4edb9f96297d9ddda267fc9e609464074667e",
-  "version": "1.15.263 (22/12/2026)"
+  "hash": "85859e254a08ca7702f23471efc6a97213738dd195240eb3f23a8d2cc10ed3f3",
+  "version": "1.15.266 (22/12/2026)"
  },
  "oars2site.py": {
   "hash": "0ad14de16dac6f70e257b52690d8c8771d4054374aa81ee82430fbb69c4ca5b4",
   "version": "1.15.240 (17/12/2026)"
  },
  "presence_server.py": {
-  "hash": "d4efa712785a311fc5af1e8d30166dc88935b6f2e547dce614a7c25756f1d44b",
-  "version": "1.15.262 (22/12/2026)"
+  "hash": "b2a519cd28c264efb598b0620d914bdb77d77729650844a6ccfe684e4a5251d7",
+  "version": "1.15.266 (22/12/2026)"
  },
  "web3d_gui.py": {
   "hash": "ea1f16c96b8bb9f55db6adb3150972646d11256e78caa6ae9d39898682ea4a40",

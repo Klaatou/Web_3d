@@ -663,6 +663,9 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 22/12/2026 |            | 1.15.261 | Lot 1.15.261 : prims souples pliées par la page (cheveux, feuilles, drapeaux), case dans Réglages |
 | 22/12/2026 |            | 1.15.262 | Lot 1.15.262 : Rendre solide, même un objet traversable d'origine ; choix partagé, gardé et écrit dans les exports (`extras.solid`) ; export de région : bon objet effacé ou déplacé |
 | 22/12/2026 |            | 1.15.263 | Lot 1.15.263 : textes flottants des OAR (`llSetText`, clé `extras.texts`), case dans Réglages |
+| 22/12/2026 |            | 1.15.264 | Lot 1.15.264 : conversion d'un OAR plus rapide (recherche des nœuds) |
+| 22/12/2026 |            | 1.15.265 | Lot 1.15.265 : clé du salon saisie après l'arrivée : le serveur est prévenu, modifications gardées |
+| 22/12/2026 |            | 1.15.266 | Lot 1.15.266 : liste « Modifiés » : Tout garder / Ne rien garder, déplaçable et redimensionnable |
 
 ## Commandes utiles
 

@@ -6,6 +6,18 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026 : 1.15.266 - list of modified objects: keep all, move, resize
+- **Keep all** and **Keep none** buttons in the "Modified (n)" list.
+- The list moves by its title and is resized by its corner; place and size remembered by the browser; double-click on the title: back to the original. Ticking a box no longer scrolls the list back to the top. Test: `tests/panneau_modifies.py`.
+
+### 22/12/2026 : 1.15.265 - room key typed after arriving: changes kept
+- **Finding** (HOME SAILS): the page only declared itself creator when connecting. With the key typed later, "Modified (n)" showed up, but the server kept and wrote nothing until a reload.
+- The page tells the server as soon as the key is typed or removed (`creator` message); what it has already changed since arriving is kept. **Needs the new `presence_server.py`**; an older server ignores the message. Test: `tests/creator_tardif.py`.
+
+### 22/12/2026 : 1.15.264 - faster OAR conversion
+- **Finding** (HOME SAILS, 12,578 parts): finding the node of each part (`match_nodes`) takes 40 s and one conversion does it about ten times; batches 1.15.259 and 1.15.263 had added three.
+- `oar2glb.py`: nodes of the same name are sorted into 2.1 m cells and a part is only compared to its neighbors. Same result (compared with the former search on HOME SAILS and on random regions, `tests/match_rapide.py`).
+
 ### 22/12/2026 : 1.15.263 - floating texts of OARs
 - `oar2glb.py`: the floating text of a part (`Text` and `Color` of the OAR, set by `llSetText`) is written in `extras.texts` of its node, `[textes]` message. Invisible prim (removed from the GLB): the text goes to another part of the same object, with its offset; wholly invisible object: `asset.extras.texts`, copied by `glb2tiles.py` into `X.tiles.json` (`texts`). No node added: the place of the zones does not move. Transparent text (alpha 0): left out.
 - Page: texts shown with the viewer's rules (`llviewerobject.cpp`, `llhudtext.cpp`): 0.6 times the height of the prim above its center, fixed size on screen, full up to 8 m, gone at 12 m, hidden by the scenery; 60 at most. The text follows a moved or resized object, disappears with a deleted one. Tiles included.

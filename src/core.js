@@ -2837,7 +2837,7 @@ function createViewer(container, cfg0, loader) {
     let ws;
     try { ws = new WebSocket(presUrl(cfg.presenceUrl)); } catch (e) { pStatus('error', e && e.name === 'SecurityError' ? tr('core.pres.secerr') : tr('core.pres.never')); return; }
     P.ws = ws;
-    ws.onopen = () => { P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (isCreator162()) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; if (cfg.noDrive === true) h.noDrive = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; ws.send(JSON.stringify(h)); } };
+    ws.onopen = () => { P.cr = isCreator162(); P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (P.cr) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; if (cfg.noDrive === true) h.noDrive = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; ws.send(JSON.stringify(h)); } };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } presenceMsg(m); };
     ws.onerror = () => {};
     ws.onclose = ev => {
@@ -3010,14 +3010,32 @@ function createViewer(container, cfg0, loader) {
   function modsKeep(ref, on) {
     if (!isCreator162() || typeof ref !== 'string' || !ref) return false;
     if (on) OBJ_KEEP.add(ref); else OBJ_KEEP.delete(ref);
-    if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objkeep', ref, keep: on }));
+    crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objkeep', ref, keep: on }));
+    modsChanged(); return true;
+  }
+  function modsKeepAll(on) {   // 1.15.266 : Tout garder / Ne rien garder : un seul redessin de la liste
+    if (!isCreator162()) return false;
+    crSync();
+    for (const o of modsList()) {
+      if (!!o.keep === !!on) continue;
+      if (on) OBJ_KEEP.add(o.ref); else OBJ_KEEP.delete(o.ref);
+      if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objkeep', ref: o.ref, keep: !!on }));
+    }
     modsChanged(); return true;
   }
   function objDelSend(ref, del) { if (ref && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdel', ref, del })); }
   // GLB importe : le createur l'envoie au serveur en morceaux, les autres le demandent et l'importent a la place gardee par le serveur
+  // 1.15.265 : cle du salon saisie (ou effacee) apres l'arrivee : le serveur en est prevenu. Avant, il ne le savait que par le hello : la page montrait
+  // « Modifies (n) » mais rien n'etait garde avant un rechargement
+  function crSync() {
+    if (!(P.ws && P.ws.readyState === 1 && P.id)) return;
+    const c = isCreator162(); if (c === P.cr) return;
+    P.cr = c; P.ws.send(JSON.stringify({ t: 'creator', creator: c, noEdit: cfg.noEdit === true, noDrive: cfg.noDrive === true }));
+  }
   const IMP_CHUNK = 40000;
   function impSend(ref, name, ab) {
     if (!P.ws || P.ws.readyState !== 1 || !P.id || !ab || !ab.byteLength) return;
+    crSync();
     const u8 = new Uint8Array(ab), n = Math.max(1, Math.ceil(u8.length / IMP_CHUNK));
     let i = 0;
     const next = () => {
@@ -3080,6 +3098,7 @@ function createViewer(container, cfg0, loader) {
       }
       dirty = true;
     }
+    if (now - (P.crT || 0) > 500) { P.crT = now; crSync(); }
     if (walking && P.ws && P.ws.readyState === 1 && P.id && now - P.last > 90) {
       const cur = [r2(W.pos.x), r2(W.pos.y), r2(W.pos.z), r2(W.yaw)], s = P.sent;
       if (now - P.last > 1000 || cur.some((v, i) => Math.abs(v - s[i]) > 0.004)) {
@@ -6803,7 +6822,7 @@ function createViewer(container, cfg0, loader) {
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
     toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     deletedList, restoreDeleted, restoreAllDeleted, deletedNear,   // 1.15.195
-    modsList, modsKeep, get isCreator() { return isCreator162(); },   // 1.15.255
+    modsList, modsKeep, modsKeepAll, get isCreator() { return isCreator162(); },   // 1.15.255
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };
 }
