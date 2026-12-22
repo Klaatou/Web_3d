@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026 : 1.15.260 - Restore no longer freezes the page in a large region
+- **Finding** (HOME SAILS, a single GLB): Delete is immediate, but Restore (bubble or "Deleted" list) freezes the page until "Page not responding"; a smaller region works.
+- **Cause**: outside tiles, an object's reference is its name and its rank among objects of the same name (`meshRefOf`), which needs a walk through the whole region. Restore computed it for every object of the region: n × n walks (about 80,000 objects in HOME SAILS). Same defect in Make ghost / Make solid (`ghostNodes`), on arrival with deleted or ghost objects received from the server (`applyDeletedTo`, `applyGhostTo`) and when reading the file's ghosts again (`ghostFromFile`).
+- **Fix** (`src/core.js`): `refTable()` computes in a single walk the same reference for each object (same walk order, hence same rank); these five loops read it (`objRefT`). Same result, one walk instead of n. Tiles mode unchanged (the reference is already direct there).
+- New test `tests/objref_table.py`.
+
 ### 22/12/2026 : 1.15.259 - flexible prims: walk-through, parameters written in the GLB
 - **Finding** (diagnostic `diag_souples.py` on 266 OARs): 68,286 flexible parts (`PathCurve` 128), 29,454 of them with wind (133 OARs). `convoar` draws them as straight rigid boxes, and the page made them solid.
 - **Checked in the code**: OpenSim never puts a `PathCurve` 128 part in the physics (`SceneObjectPart.cs`, `Extrusion.Flexible`); the viewer bends it as soon as `PathCurve` is 128 and takes the default values when `FlexiEntry` is false (`llvovolume.cpp`, `llprimitive.cpp`: sections 2, tension 1, friction 2, gravity 0.3, wind 0).

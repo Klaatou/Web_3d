@@ -625,7 +625,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.15.258 (18/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.258 (18/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.15.260 (22/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.15.260 (22/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -3413,6 +3413,11 @@ function createViewer(container, cfg0, loader) {
   let OBJ_LAST = 0, OBJ_SENT = null, OBJ_REF = '';
   let OBJ_DRV = false, CARRY_FOR_DRIVE = false;   // 1.15.246 : l'objet en main sert a conduire (autorise meme avec noEdit)
   let OBJ_MINE = ''; const OBJ_HELD = new Map();   // 1.15.32 : ref que je tiens, refs tenues par les autres
+  // 1.15.260 : GLB unique : objRef d'un noeud du modele parcourt toute la region (meshRefOf : nom + rang parmi les noeuds du meme nom). Dans une boucle sur
+  // la region, cela faisait n x n parcours (HOME SAILS, environ 80 000 objets : page figee a Restaurer). refTable() calcule en UN parcours la meme reference
+  // pour chaque noeud du modele (meme ordre de parcours que nodesNamed, donc meme rang) ; objRefT(n, table) la lit. Tuiles : null, objRef ordinaire (deja direct).
+  const refTable = () => { if (TL.on || !model) return null; const by = new Map(); model.traverse(o => { let a = by.get(o.name); if (!a) by.set(o.name, a = []); a.push(o); }); const m = new Map(); for (const [nm, a] of by) { if (a.length === 1) m.set(a[0], nm); else a.forEach((o, i) => m.set(o, nm + '#' + i)); } return m; };
+  const objRefT = (n, M) => { if (!M) return objRef(n); for (let q = n; q; q = q.parent) if (q.userData && typeof q.userData.importRef === 'string' && q.userData.importRef) return q.userData.importRef; return M.has(n) ? M.get(n) : meshRefOf(model, n); };
   const objRef = n => { for (let q = n; q; q = q.parent) if (q.userData && typeof q.userData.importRef === 'string' && q.userData.importRef) return q.userData.importRef; return TL.on ? ((n && n.userData && typeof n.userData.ref === 'string') ? n.userData.ref : '') : meshRefOf(model, n); };   // 1.15.176 : ref stable des imports mono et tuiles
   const OBJ_V = new THREE.Vector3(), OBJ_Q = new THREE.Quaternion(), OBJ_QP = new THREE.Quaternion();
   function objSend(now) {
@@ -5668,12 +5673,12 @@ function createViewer(container, cfg0, loader) {
   function setGhost(node, on) { node.userData.ghost = on; }   // aspect inchange : seule la collision change (grille de collision, userData.ghost)
   function ghostNodes(ref) {   // noeuds les plus hauts portant cette reference (GLB unique : la region ; tuiles : tuiles chargees et objets deplaces)
     const found = [], root = TL.on ? TL.root : model; if (!root) return found;
-    root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; if (objRef(o) === ref) { for (let q = o.parent; q; q = q.parent) if (found.includes(q)) return; found.push(o); } });
+    const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; if (objRefT(o, M) === ref) { for (let q = o.parent; q; q = q.parent) if (found.includes(q)) return; found.push(o); } });
     return found;
   }
   // 1.15.189 : un noeud ecrit avec extras.ghost (export) se recharge fantome : sa reference rejoint GHOST, Rendre solide le retrouve
-  function ghostFromFile(root) { if (!root) return; root.traverse(o => { if (o === root || !o.userData || o.userData.wrapper || o.userData.ghost !== true) return; let r = ''; try { r = objRef(o); } catch (e) { r = ''; } if (r) GHOST.add(r); }); }
-  function applyGhostTo(root) { if (!root || !GHOST.size) return; root.traverse(o => { if (o === root || (o.userData && (o.userData.wrapper || o.userData.ghost))) return; const r = objRef(o); if (r && GHOST.has(r)) { for (let q = o.parent; q && q !== root; q = q.parent) if (q.userData && q.userData.ghost) return; setGhost(o, true); } }); }
+  function ghostFromFile(root) { if (!root) return; const M = refTable(); root.traverse(o => { if (o === root || !o.userData || o.userData.wrapper || o.userData.ghost !== true) return; let r = ''; try { r = objRefT(o, M); } catch (e) { r = ''; } if (r) GHOST.add(r); }); }
+  function applyGhostTo(root) { if (!root || !GHOST.size) return; const M = refTable(); root.traverse(o => { if (o === root || (o.userData && (o.userData.wrapper || o.userData.ghost))) return; const r = objRefT(o, M); if (r && GHOST.has(r)) { for (let q = o.parent; q && q !== root; q = q.parent) if (q.userData && q.userData.ghost) return; setGhost(o, true); } }); }
   // grilles de collision apres un changement d'un objet (effacer, restaurer, fantome) : GLB unique : toute la grille ; tuiles : les tuiles qui le contiennent et les objets deplaces
   // (1.15.184 : avant, Effacer et Restaurer refaisaient en tuiles une grille non tuilee de « model » a la place de celle des tuiles)
   function regridRef(ref) {
@@ -5694,10 +5699,10 @@ function createViewer(container, cfg0, loader) {
     if (onCarry) onCarry(on ? 'ghost' : 'solid', carryName(n));
     return true;
   }
-  function applyDeletedTo(root) { if (!root || !DELETED.size) return; root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRef(o); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
+  function applyDeletedTo(root) { if (!root || !DELETED.size) return; const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRefT(o, M); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
   function deleteNode(node, remote) { if (!remote && !editOK()) return false; const ref = objRef(node); if (!ref) return false; if (!remote) markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; regridRef(ref); if (onCarry && !remote) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, true); return true; }
   function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref, remote) { if (!remote && !editOK()) return false; try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; if (!remote) markEdited(); DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
-  if (model) model.traverse(o => { if (objRef(o) === ref) o.visible = true; });
+  if (model) { const M = refTable(); model.traverse(o => { if (objRefT(o, M) === ref) o.visible = true; }); }   // 1.15.260 : une seule table (avant : n x n parcours, page figee)
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
   regridRef(ref); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, false); return true; }   // 1.15.184 : tuiles comprises
   function driveOK() { return cfg.noDrive !== true || isCreator162(); }   // 1.15.246 : --no-drive-objects
@@ -8364,7 +8369,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.15.258 (18/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.15.260 (22/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.260 - Restaurer ne fige plus la page dans une grande région
+- **Constat** (HOME SAILS, une seule GLB) : Effacer est immédiat, mais Restaurer (bulle ou liste « Effacés ») fige la page jusqu'à « Page ne répondant pas » ; une région plus petite marche.
+- **Cause** : hors tuiles, la référence d'un objet est son nom et son rang parmi les objets du même nom (`meshRefOf`), ce qui demande un parcours de toute la région. Restaurer la calculait pour chaque objet de la région : n × n parcours (environ 80 000 objets dans HOME SAILS). Même défaut dans Rendre fantôme / Rendre solide (`ghostNodes`), à l'arrivée avec des objets effacés ou fantômes reçus du serveur (`applyDeletedTo`, `applyGhostTo`) et à la relecture des fantômes du fichier (`ghostFromFile`).
+- **Correctif** (`src/core.js`) : `refTable()` calcule en un seul parcours la même référence pour chaque objet (même ordre de parcours, donc même rang) ; ces cinq boucles la lisent (`objRefT`). Résultat identique, un parcours au lieu de n. Mode tuiles inchangé (la référence y est déjà directe).
+- Test nouveau `tests/objref_table.py`.
+
 ### 22/12/2026 : 1.15.259 - prims souples : traversables, paramètres écrits dans le GLB
 - **Constat** (diagnostic `diag_souples.py` sur 266 OAR) : 68 286 parties souples (`PathCurve` 128), dont 29 454 avec du vent (133 OAR). `convoar` les dessine comme des boîtes droites et rigides, et la page les rendait solides.
 - **Vérifié dans le code** : OpenSim ne met jamais une partie `PathCurve` 128 dans la physique (`SceneObjectPart.cs`, `Extrusion.Flexible`) ; la visionneuse la plie dès que `PathCurve` vaut 128 et prend les valeurs par défaut quand `FlexiEntry` est faux (`llvovolume.cpp`, `llprimitive.cpp` : sections 2, tension 1, frottement 2, gravité 0,3, vent 0).
