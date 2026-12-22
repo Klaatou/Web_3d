@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.277 - map: descriptions not validated yet are named; modular test
+- `categories_carte.py`: the regions whose description is not validated yet are named, no longer only counted. `categories.json` does not change.
+- `tests/modulaire.py` had been failing since 1.15.273 (“no region name written in the shell”). **Cause**: false alarm, the test region is called “boite” and a comment in `src/core.js` contains this word. The test now looks for this name between quotes, in an address or followed by an extension. The page does not change.
+
 ### 22/12/2026: 1.15.276 - world map: search, categories, occupied regions, descriptions
 - **Finding** (Klaatou): `carte.html` showed “No region in the map.” for a few seconds. **Cause**: this message was shown before `regions.json` arrived. The page now says “Loading…”.
 - Total: number of occupied regions and their names (“2 walkers in 1 region: Atoll”). A click on the name goes to the thumbnail and frames it. **Occupied** button.

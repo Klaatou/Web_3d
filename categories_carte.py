@@ -155,7 +155,7 @@ def main(argv):
             proches.append("%s -> %s" % (nom, c[0]))
         else:
             sans.append(nom)
-    regions, notes, attente, cats, nb = {}, [], 0, {}, 0
+    regions, notes, attente, cats, nb = {}, [], [], {}, 0
     for d in sorted(trouve):
         l = trouve[d]
         cat = []
@@ -171,7 +171,7 @@ def main(argv):
         desc = {k: v for k, v in (("fr", val(l, c_fr)), ("en", val(l, c_en))) if v}
         if desc:
             if c_ok and not any(simple(val(l, c)).lower() in VALIDE for c in c_ok):
-                attente += 1
+                attente.append(val(l, c_nom))
             elif any(TRAVAIL.search(simple(v)) for v in desc.values()):
                 notes.append(val(l, c_nom))
             else:
@@ -180,7 +180,7 @@ def main(argv):
         regions[d] = e
     print("%d region(s) de la carte sur %d dans le tableau, %d description(s)" % (len(regions), len(dossiers), nb))
     print("Categories : " + ", ".join("%s %d" % (k, cats[k]) for k in sorted(cats, key=lambda k: (-cats[k], k))))
-    print("Descriptions pas encore validees : %d" % attente)
+    montre("Descriptions pas encore validees, non ecrites", attente)
     montre("Descriptions avec une note de travail, non ecrites", notes)
     montre("Rapprochees", proches)
     montre("Lignes du tableau sans region", sans)

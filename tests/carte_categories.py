@@ -51,7 +51,8 @@ r = outil()
 J = json.loads((site / "categories.json").read_text(encoding="utf-8"))["regions"]
 rapport(set(J) == {"zinnia", "elan_vert", "atoll", "2_lunes", "monde_0"} and "Absente" in r.stdout and "Monde_0_ancien_nom -> monde_0" in r.stdout, "outil : lignes rapprochees des dossiers, ligne sans region signalee", r.stdout + r.stderr)
 rapport(J["zinnia"] == {"cat": ["Nature", "Shop"], "by": "Klaatou", "desc": {"fr": "Un jardin <b>fleuri</b>", "en": "A flower garden"}} and "desc" in J["2_lunes"], "outil : categories, createur, description validee par l'une ou l'autre colonne", J)
-rapport("desc" not in J["elan_vert"] and "desc" not in J["atoll"] and "non ecrites (1) : Atoll" in r.stdout, "outil : ligne non validee ou note de travail : pas de description", r.stdout)
+rapport("desc" not in J["elan_vert"] and "desc" not in J["atoll"] and "note de travail, non ecrites (1) : Atoll" in r.stdout and "pas encore validees, non ecrites (1) : Elan Vert" in r.stdout,
+        "outil : ligne non validee ou note de travail : pas de description, et la region est nommee", r.stdout)
 r = outil()
 rapport("Rien a ecrire" in r.stdout and not list(site.glob("*.bak-*")), "outil, seconde fois : rien a ecrire", r.stdout)
 http, hport = serveur(site)

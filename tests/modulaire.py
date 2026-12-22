@@ -16,7 +16,7 @@ Prérequis : pip install playwright ; python build.py avant.
 Variables facultatives : THREE_DIR (paquet npm three, hors ligne), CHROMIUM (chemin de l'exécutable).
 """
 import os as _os_lang; _os_lang.environ["WEB3D_LANG"] = "fr"   # outils Python en français (v36)
-import asyncio, hashlib, importlib.util, json, os, pathlib, shutil, socket, struct, subprocess, sys, tempfile, time, zipfile
+import asyncio, hashlib, importlib.util, json, os, pathlib, re, shutil, socket, struct, subprocess, sys, tempfile, time, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIST, DATA = ROOT / "dist", ROOT / "tests" / "data"
@@ -93,7 +93,12 @@ run(tmp / "boite.glb", "-o", site / "boite.html", "--modular", "--zones", tmp / 
 coques = {nom: (site / f"{nom}.html").read_bytes() for nom in ("walk3", "draco", "meshopt", "boite")}
 rapport(len(set(coques.values())) == 1, "coquille identique pour toutes les régions (octet pour octet)", {k: len(v) for k, v in coques.items()})
 txt = coques["walk3"].decode("utf-8")
-rapport(all(n not in txt for n in ("walk3", "boite", "Atoll", "meshopt.glb", "draco.glb")) and "BOOT" in txt, "aucun nom de région écrit dans la coquille")
+# 1.15.277 : « boite » est aussi un mot des commentaires de src/ (fausse alerte à plusieurs reprises) : cherché seulement comme nom, c'est-à-dire entre guillemets, dans une adresse ou suivi d'une extension
+NOM_BOITE = re.compile(r"""["'`/=]boite["'`/&#]|\bboite\.(?:glb|html|zones|config|tiles|json)""")
+rapport(all(NOM_BOITE.search(s) for s in ('"boite"', "'boite'", "?region=boite&x", "boite.glb", "boite.config.json", "region=boite/boite")) and not NOM_BOITE.search("une boite invisible (zones)"),
+        "recherche du nom de région : trouve un nom, ignore un commentaire")
+vus = [n for n in ("walk3", "Atoll", "meshopt.glb", "draco.glb") if n in txt] + [m.group(0) for m in NOM_BOITE.finditer(txt)]
+rapport(not vus and "BOOT" in txt, "aucun nom de région écrit dans la coquille", vus)
 lib = site / "lib" / "three-0.160.0"
 rapport(all((lib / f).is_file() for f in ("DRACOLoader.js", "meshopt_decoder.module.js", "draco/draco_decoder.wasm", "draco/draco_wasm_wrapper.js", "three.module.js")), "lib/ contient toujours Draco et Meshopt (même pour un .glb brut)")
 for nom in ("walk3", "boite"):

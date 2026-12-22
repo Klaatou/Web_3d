@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.277 - carte : les descriptions non validées sont nommées ; test modulaire
+- `categories_carte.py` : les régions dont la description n'est pas encore validée sont nommées, et plus seulement comptées. `categories.json` ne change pas.
+- `tests/modulaire.py` échouait depuis la 1.15.273 (« aucun nom de région écrit dans la coquille »). **Cause** : fausse alerte, la région d'essai s'appelle « boite » et un commentaire de `src/core.js` contient ce mot. Le test cherche maintenant ce nom entre guillemets, dans une adresse ou suivi d'une extension. La page ne change pas.
+
 ### 22/12/2026 : 1.15.276 - carte des mondes : recherche, catégories, régions occupées, descriptions
 - **Constat** (Klaatou) : `carte.html` affichait « Aucune région dans la carte. » pendant quelques secondes. **Cause** : ce message était montré avant l'arrivée de `regions.json`. La page dit maintenant « Chargement… ».
 - Total : nombre de régions occupées et leur nom (« 2 promeneurs dans 1 région : Atoll »). Un clic sur le nom amène à la vignette et l'encadre. Bouton **Occupées**.
