@@ -26,6 +26,7 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `NOM.lights.json`                                      | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.13) | la page avec coquille commune (1.15.85)              |
 | `NOM.particles.json`                                   | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.14) | la page (1.15.243)                                   |
 | `NOM.doors.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.15) | la page (1.15.272) |
+| `categories.json` | pas d'exemple | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Deux autres fichiers ont **exactement le format** de `NOM.zones.json` :
 
@@ -1033,3 +1034,19 @@ Ce n'est pas un fichier : `oar2glb.py` l'écrit dans le nœud de l'objet, à l'i
 | `d` | nombre | durée d'un cycle, en secondes |
 | `k` | liste de listes | étapes de 8 nombres : temps en secondes, déplacement x, y, z, rotation x, y, z, w (quaternion), dans le repère du nœud, à partir de sa pose dans le fichier |
 | `c` | liste de 3 nombres | facultative : centre de rotation, quand ce n'est pas l'origine du nœud |
+
+## 11.17 `categories.json` : catégories et descriptions de la carte (1.15.276)
+
+Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis un tableau Excel (`MANUEL.md` § 9.23) ; `carte.html` le lit. Absent ou illisible : la carte marche sans catégories.
+
+```json
+{ "version": 1, "regions": { "atoll": { "cat": ["Island", "Nature"], "by": "Klaatou", "desc": { "fr": "Un lagon.", "en": "A lagoon." } } } }
+```
+
+| Clé | Type | Ce qu'elle contient |
+| --- | --- | --- |
+| `version` | nombre | 1 |
+| `regions` | objet | une entrée par région ; la clé est son dossier (`Region` dans `index.html?region=Region/Region`), en minuscules |
+| `cat` | liste de textes | catégories, en anglais ; la page traduit celles qu'elle connaît ; `To Check` devient « À classer » |
+| `by` | texte | facultatif : créateur, 80 caractères au plus |
+| `desc` | objet | facultatif : `fr` et `en`, 800 caractères au plus chacun, affichés comme du texte |

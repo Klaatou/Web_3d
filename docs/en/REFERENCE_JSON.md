@@ -26,6 +26,7 @@ A JSON file does not accept comments. The explanations are therefore here, and t
 | `NOM.lights.json`                                | no sample                          | `oar2glb.py`, copied by `oars2site.py` (§ 11.13) | the page with a shared shell (1.15.85)         |
 | `NOM.particles.json`                             | no sample                          | `oar2glb.py`, copied by `oars2site.py` (§ 11.14) | the page (1.15.243)                            |
 | `NOM.doors.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.15) | the page (1.15.272) |
+| `categories.json` | no sample | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Two other files have **exactly the format** of `NOM.zones.json`:
 
@@ -1033,3 +1034,19 @@ This is not a file: `oar2glb.py` writes it in the object's node, inside the GLB,
 | `d` | number | duration of a cycle, in seconds |
 | `k` | list of lists | steps of 8 numbers: time in seconds, displacement x, y, z, rotation x, y, z, w (quaternion), in the node's frame, from its pose in the file |
 | `c` | list of 3 numbers | optional: centre of rotation, when it is not the node's origin |
+
+## 11.17 `categories.json`: categories and descriptions of the map (1.15.276)
+
+Optional, next to `regions.json`. `categories_carte.py` writes it from an Excel table (`MANUAL.md` § 9.23); `carte.html` reads it. Missing or unreadable: the map works without categories.
+
+```json
+{ "version": 1, "regions": { "atoll": { "cat": ["Island", "Nature"], "by": "Klaatou", "desc": { "fr": "Un lagon.", "en": "A lagoon." } } } }
+```
+
+| Key | Type | What it contains |
+| --- | --- | --- |
+| `version` | number | 1 |
+| `regions` | object | one entry per region; the key is its folder (`Region` in `index.html?region=Region/Region`), in lower case |
+| `cat` | list of texts | categories, in English; the page translates those it knows; `To Check` becomes "To sort" |
+| `by` | text | optional: creator, 80 characters at most |
+| `desc` | object | optional: `fr` and `en`, 800 characters at most each, shown as text |

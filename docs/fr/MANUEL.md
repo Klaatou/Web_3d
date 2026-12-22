@@ -2089,6 +2089,33 @@ Le son réel (le test remplace `AudioContext`), Edge, Windows, un vrai télépho
 - **Langue et version** : `--lang` et `WEB3D_LANG` (§ 7.50), `--version`.
 - **Essayé** : tests automatiques avec un faux serveur de présence (six cas, `tests/diag_carte.py`) ; par Klaatou, contre un vrai serveur de présence (08/11/2026).
 
+### 9.23 Recherche, catégories et régions occupées (`carte.html`, 1.15.276)
+
+En haut de `carte.html` et de la carte autonome `--map-page` (pas dans la carte ouverte par M), une barre reste visible quand on descend. Sur un écran étroit (700 px au plus) ou très bas, elle défile avec la page.
+
+- **Régions occupées** : après le total, « dans 3 régions : » puis un bouton par région, la plus fréquentée d'abord, avec le nombre de visiteurs. Un clic amène à la vignette et l'encadre 2,5 secondes. Au-delà de cinq, « et 4 autres » déplie la suite. **Occupées** ne montre que ces régions.
+- **Chercher** : nom, créateur, catégories et description, sans tenir compte des accents ni des majuscules ; tous les mots doivent être présents.
+- **Catégories** : un bouton par catégorie, avec le nombre de régions ; un second clic l'annule. Une région qui a deux catégories apparaît dans les deux.
+- **Lettres** : un clic range les régions par ordre alphabétique et va à la lettre ; `#` regroupe les autres signes.
+- **Tout** efface la recherche et les filtres, et revient à l'ordre de `regions.json`.
+- **Bulle** : sous la vignette agrandie (§ 9.18), le nom, le créateur, les catégories et la description, en français sur une page en français, en anglais sinon. Au doigt, le bouton **i** de la vignette l'ouvre.
+
+La recherche et les lettres n'apparaissent qu'à partir de 12 régions, ou s'il y a des catégories. Pendant la lecture de `regions.json`, la page dit « Chargement… ».
+
+**Les catégories et les descriptions** viennent de `categories.json`, à côté de `regions.json` (format : `REFERENCE_JSON.md` § 11.17). Il est facultatif : sans lui, la carte n'a pas de catégories. `categories_carte.py` (racine du dépôt) l'écrit depuis un tableau Excel : `python .\categories_carte.py "TABLEAU.xlsx" "P:\site" --dry-run` montre le résultat, la même ligne sans `--dry-run` écrit le fichier. À relancer après chaque retouche du tableau, ou quand une région change de nom de dossier.
+
+| Colonne du tableau | Contenu |
+| --- | --- |
+| `NOM` | nom de l'OAR ou du dossier de la région |
+| `Creator` | créateur, facultatif |
+| `Labels_EN` | catégories en anglais, séparées par une barre verticale ; une catégorie inconnue de la page garde ce nom |
+| `Note_source_FR`, `Note_source_EN` | descriptions |
+| `Confidence`, `Ok ?` | une seule suffit : la description n'est écrite que si l'une contient `Sure`, `Ok`, `Oui`, `Yes` ou `x` |
+
+L'outil ne modifie jamais le tableau. Il affiche les lignes sans région, les régions sans ligne et les descriptions qu'il n'écrit pas parce qu'elles contiennent une note de travail (« à vérifier », « doublon »...). **`categories.json` est public**, comme `regions.json` : relis les noms et les descriptions avant de le copier sur un serveur.
+
+Non testé : Windows, Edge, un vrai téléphone. Test : `tests/carte_categories.py`.
+
 ## 10. Serveur de présence
 
 Le serveur de présence (`presence_server.py`) fait voir les autres visiteurs et porte le chat. Ce chapitre couvre le lancement, la modération, le journal des visites et l'accueil des créateurs ; l'installation du serveur public est décrite dans `PROCEDURES.md` § 11. Fichiers du serveur : `REFERENCE_JSON.md` § 11.10.
@@ -2384,7 +2411,7 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
 
-**Ajouts 1.15.259 à 1.15.275 (22/12/2026)**
+**Ajouts 1.15.259 à 1.15.276 (22/12/2026)**
 
 - Clé du salon saisie après l'arrivée : le serveur est prévenu, les modifications sont gardées (1.15.265, § 10.31)
 - Liste **Modifiés** : Tout garder, Ne rien garder, fenêtre déplaçable et redimensionnable (1.15.266, § 7.74)
@@ -2393,6 +2420,7 @@ Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG
 - Lampes de nuit des OAR (1.15.271, § 5.26)
 - Portes et tiroirs des OAR (1.15.272, § 5.28) ; `oars2site.py --doors-only` (1.15.273, `CONVERTIR_OARS.md` § 11)
 - Page autonome avec les portes, les lumières et les particules de l'OAR (1.15.275, § 6.18)
+- Carte des mondes : recherche, catégories, régions occupées, descriptions, `categories_carte.py` (1.15.276, § 9.23)
 
 **Ajouts 1.15.191 à 1.15.256 (15/12/2026 au 18/12/2026)**
 

@@ -970,6 +970,25 @@ footer{padding-right:44px}   /* 1.6.13 : le texte du pied de page ne passe pas s
 #zoom{position:fixed;z-index:60;pointer-events:none;box-sizing:border-box;padding:4px;border:2px solid #000;border-radius:6px;background:#fff;box-shadow:0 4px 16px #0007}
 #zoom img{display:block;max-width:min(400px,80vw);max-height:min(400px,80vh)}
 #zoom[hidden]{display:none}
+#zoom.info{max-width:min(412px,94vw)}   /* 1.15.276 : description sous la vignette agrandie */
+#zoom.info img{margin:0 auto;max-height:min(400px,55vh)}
+#zoom div p{margin:4px 2px 0;overflow-wrap:anywhere}
+#zoom div p:first-child{font-weight:bold}
+#totrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+#bar{position:sticky;top:0;z-index:10;background:#fff;padding:4px 0 8px;border-bottom:2px solid #000}
+#bar .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+#bar button{font:inherit;font-size:13px;border:2px solid #000;border-radius:6px;background:#fff;color:#000;padding:3px 8px;cursor:pointer;white-space:nowrap}
+#bar button:hover{background:#ddd}
+#bar button[aria-pressed="true"]{background:#000;color:#fff}
+#bar button:focus-visible,.ib:focus-visible{outline:3px solid #000;outline-offset:2px}
+#bar input{font:inherit;width:260px;max-width:60vw;border:2px solid #000;border-radius:6px;padding:3px 6px}
+#letters button{min-width:32px;padding:3px 6px}
+.cell{position:relative}
+.tile.ici{outline:5px solid #000;outline-offset:2px;background:#ffe9a8}
+.ib{display:none;position:absolute;top:10px;right:10px;width:36px;height:36px;border:2px solid #000;border-radius:50%;background:#fff;color:#000;font:bold 18px/1 ui-monospace,Consolas,monospace;padding:0}
+@media (hover:none){.ib{display:block}}
+@media (max-width:700px){#bar{position:static}#bar #cats,#bar #letters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#bar #cats button,#bar #letters button{flex:none}}
+@media (max-height:480px){#bar{position:static}}
 </style>
 </head>
 <body><script>
@@ -978,7 +997,10 @@ __I18N__
 <h1 __TITLE_ATTR__>__TITLE__</h1>
 <div id="who"><label><span data-i18n="map.pseudo">Mon pseudo : </span><input id="pseudo" maxlength="24" placeholder="Visiteur" data-i18n-ph="map.visitor" autocomplete="nickname"></label> <small data-i18n="map.pseudo.note">mémorisé dans ce navigateur ; transmis aux régions que tu visites</small> <label class="chk"><input type="checkbox" id="showurl"> <span data-i18n="map.showurl">Afficher les adresses</span></label></div>
 <div id="tools"><label class="chk"><input type="checkbox" id="alert"> <span data-i18n="map.alert">Surveillance des arrivées (son et repère)</span></label> <small id="alertState"></small></div>
-<div id="total"></div>
+<div id="bar"><div id="totrow"><div id="total"></div><span id="occin"></span><span id="occl" class="row" style="margin:0"></span></div>
+<div id="find" class="row" hidden><label><span data-i18n="map.search">Chercher : </span><input id="q" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="nom, créateur, description" data-i18n-ph="map.search.ph"></label><span id="modes" class="row" style="margin:0"></span><span id="shown" aria-live="polite"></span></div>
+<div id="cats" class="row" hidden></div>
+<div id="letters" class="row" hidden></div></div>
 <div id="grid"></div>
 <details id="keyrow"><summary data-i18n="map.key.title">Clé des pseudos</summary><div class="keybody"><label><span data-i18n="map.key">Clé des pseudos : </span><input id="mapkey" type="password" maxlength="200" autocomplete="off" spellcheck="false"></label> <label class="chk"><input type="checkbox" id="keyshow"> <span data-i18n="map.key.show">Afficher la clé</span></label> <small data-i18n="map.key.note">mémorisée dans ce navigateur ; champ vide : oubliée</small><small id="keyState"></small></div></details>
 <footer id="foot"><span id="footText">glb2html __MAP_VERSION__</span> · <a data-i18n="map.credit" href="https://github.com/Klaatou/Web_3d" target="_blank" rel="noopener">Réalisé avec Web_3d</a></footer>
@@ -1028,7 +1050,8 @@ __I18N__
   const su = document.getElementById('showurl'); su.checked = urlOn();
   su.addEventListener('change', () => { try { localStorage.setItem('glb2html_map_showurl', su.checked ? '1' : '0'); } catch (e) {} draw(); });
   const regionsOf = v => Array.isArray(v) ? v : (v && Array.isArray(v.regions) ? v.regions : null);
-  const emptyText = () => loadErr || (C.mapUrl && !/^https?:$/.test(location.protocol) ? tr('map.needserver') : tr('map.empty'));
+  let loading = !!C.mapUrl && /^https?:$/.test(location.protocol);   // 1.15.276 : tant que regions.json n'est pas arrivé, la page dit « Chargement… », pas « Aucune région »
+  const emptyText = () => loading ? tr('map.loading') : loadErr || (C.mapUrl && !/^https?:$/.test(location.protocol) ? tr('map.needserver') : tr('map.empty'));
   const okUrl = u => { try { const x = new URL(u, location.href); return (x.protocol === 'http:' || x.protocol === 'https:' || (location.protocol === 'file:' && x.protocol === 'file:')) ? x : null; } catch (e) { return null; } };
   const safeThumb = t => typeof t === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(t) || (!/^[a-z][a-z0-9+.-]*:/i.test(t) || /^https?:/i.test(t)));
   const remap = vals => { const u = [...new Set(vals)].sort((a, b) => a - b), m = new Map(); let pos = 0; u.forEach((v, i) => { if (i) pos += Math.min(v - u[i - 1], 2); m.set(v, pos); }); return m; };
@@ -1037,14 +1060,42 @@ __I18N__
   zoom.id = 'zoom'; zoom.hidden = true; zim.alt = ''; zoom.append(zim); document.body.append(zoom);
   const hideZoom = () => { zoom.hidden = true; };
   const placeZoom = () => { const w = zoom.offsetWidth, h = zoom.offsetHeight; let x = zpt.x + 16, y = zpt.y + 16; if (x + w > innerWidth - 4) x = zpt.x - w - 16; if (y + h > innerHeight - 4) y = innerHeight - h - 4; zoom.style.left = Math.max(4, x) + 'px'; zoom.style.top = Math.max(4, y) + 'px'; };
-  const showZoom = src => { if (zim.getAttribute('src') !== src) zim.src = src; zoom.hidden = false; placeZoom(); };
+  // 1.15.276 : categories.json (facultatif, à côté de regions.json, écrit par categories_carte.py) : créateur, catégories et description de chaque dossier de région
+  const INFO = [], CATKO = 'to check', ZT = document.createElement('div'); let infoN = 0, pinned = null; zoom.append(ZT);
+  const folder = url => { let m = /[?&]region=([^&#]+)/.exec(url), s = m ? m[1] : url.split(/[?#]/)[0].replace(/\.html?$/i, ''); try { s = decodeURIComponent(s); } catch (e) {} s = s.replace(/^\.?\//, '').split('/'); return (m ? s[0] : s[s.length - 1] || '').toLowerCase(); };
+  const infoOf = r => { const m = r.src === undefined ? null : INFO[r.src]; return (m && m.get(folder(r.url))) || null; };
+  const readInfo = j => {
+    const m = new Map(), s = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    if (j && j.regions && typeof j.regions === 'object') for (const [k, e] of Object.entries(j.regions)) { if (!e || typeof e !== 'object') continue; const d = e.desc && typeof e.desc === 'object' ? e.desc : {}; m.set(k.toLowerCase(), { by: s(e.by, 80), cat: (Array.isArray(e.cat) ? e.cat : []).map(c => s(c, 40)).filter(Boolean).slice(0, 8), fr: s(d.fr, 800), en: s(d.en, 800) }); }
+    return m;
+  };
+  const catName = c => { const k = 'map.cat.' + c.toLowerCase().replace(/[^a-z0-9]+/g, '_'), v = tr(k); return v === k ? c : v; };   // une catégorie sans traduction garde le nom du tableau
+  const descOf = i => (LANG === 'fr' ? i.fr || i.en : i.en || i.fr);
+  const hideAll = () => { pinned = null; hideZoom(); };
+  const showZoom = r => {
+    const src = r.thumb && safeThumb(r.thumb) ? r.thumb : '', i = infoOf(r);
+    if (!src && !i) return;
+    zim.hidden = !src; if (src && zim.getAttribute('src') !== src) zim.src = src;
+    ZT.textContent = ''; zoom.classList.toggle('info', !!i);
+    if (i) for (const x of [r.name, i.by ? tr('map.by', i.by) : '', i.cat.map(catName).join(', '), descOf(i)]) if (x) { const p = document.createElement('p'); p.textContent = x; ZT.append(p); }
+    zoom.hidden = false; placeZoom();
+  };
   zim.onload = () => { if (!zoom.hidden) placeZoom(); };
-  const zoomOn = (t, im) => {
-    t.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; zpt = { x: e.clientX, y: e.clientY }; showZoom(im.src); });
+  const zoomOn = (t, r) => {
+    t._r = r;
+    t.addEventListener('focus', () => { if (!t.matches(':focus-visible')) return; const b = t.getBoundingClientRect(); zpt = { x: b.right - 16, y: b.top }; showZoom(r); });   // au clavier : la bulle s'ouvre à côté de la vignette
+    t.addEventListener('blur', hideZoom);
+    t.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse') return; pinned = null; zpt = { x: e.clientX, y: e.clientY }; showZoom(r); });
     t.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || zoom.hidden) return; zpt = { x: e.clientX, y: e.clientY }; placeZoom(); });
     t.addEventListener('pointerleave', hideZoom);
   };
-  const reZoom = () => { const el = document.elementFromPoint(zpt.x, zpt.y), t = el && el.closest ? el.closest('.tile') : null, im = t && t.querySelector('img'); if (im) showZoom(im.src); };
+  const reZoom = () => { const el = document.elementFromPoint(zpt.x, zpt.y), t = el && el.closest ? el.closest('.tile') : null; if (pinned) showZoom(pinned); else if (t && t._r) showZoom(t._r); };
+  // écran tactile, sans survol : le bouton « i » de la vignette ouvre la bulle, un appui ailleurs (ou un défilement) la ferme
+  let closed = null;
+  document.addEventListener('pointerdown', () => { closed = pinned; if (pinned) hideAll(); }, true);
+  addEventListener('scroll', () => { if (pinned) hideAll(); }, { passive: true });
+  addEventListener('keydown', e => { if (e.key === 'Escape') hideAll(); });
+  const infoBtn = r => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib'; b.textContent = 'i'; b.setAttribute('aria-label', tr('map.info', r.name)); b.addEventListener('click', () => { if (closed === r) { closed = null; return; } const q = b.getBoundingClientRect(); zpt = { x: q.left, y: q.bottom - 8 }; pinned = r; showZoom(r); }); return b; };
   // v52 : total des visiteurs, surveillance sonore des arrivees
   const al = document.getElementById('alert'), alState = document.getElementById('alertState'), tot = document.getElementById('total');
   const AC = window.AudioContext || window.webkitAudioContext, watched = {}, arrMark = {}; let actx = null, acted = false, lastBeep = -1e9, lastArr = null;
@@ -1072,11 +1123,64 @@ __I18N__
   };
   const countText = (v, w) => v < 0 ? trn('map.walking', w) : !v ? tr('map.novisitor') : !w ? trn('map.visitors', v) : v === w ? trn('map.walking', w) : trn('map.mixed', v, w);   // un seul nombre : celui qui marche n'est pas compte deux fois
   const namesText = (k, w, v) => { const nm = nms[k]; if (!nm) return ''; const lst = (a, rest) => { const shown = a.slice(0, 5), extra = Math.max(rest - shown.length, 0); return shown.join(', ') + (extra ? tr('map.and') + trn('map.other', extra) : ''); }; const out = []; if (nm.w.length) out.push(lst(nm.w, w)); if (nm.v.length) out.push(tr('map.viewers', lst(nm.v, Math.max(v - w, 0)))); return out.join('\n'); };   // pseudos (serveur lance avec --map-names-key, carte ouverte avec #pseudos=CLE) : les promeneurs, le plus recent d'abord, puis les visiteurs en vue globale
+  // 1.15.276 : recherche, catégories, régions occupées, lettres
+  const $ = id => document.getElementById(id), bar = $('bar'), FIND_MIN = 12, OCC_MAX = 5;
+  let fCat = '', fOcc = false, fQ = '', az = false, occAll = false, ici = null, iciT = 0;
+  const plain = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const letterOf = r => { const c = plain(r.name).charAt(0); return c >= 'a' && c <= 'z' ? c.toUpperCase() : '#'; };
+  const visOf = r => { const s = srvOf(r); return r.room && answered[s] ? vcount(s, r.room) : 0; };
+  const match = r => {
+    if (fOcc && !visOf(r)) return false;
+    const i = infoOf(r);
+    if (fCat && !(i && i.cat.some(c => c.toLowerCase() === fCat))) return false;
+    if (!fQ) return true;
+    const h = plain([r.name].concat(i ? [i.by, i.fr, i.en, i.cat.join(' '), i.cat.map(catName).join(' ')] : []).join(' '));
+    return plain(fQ).split(/\s+/).every(w => h.includes(w));
+  };
+  const buttons = (box, L) => {   // une rangée de boutons, refaite seulement si elle change ; le bouton actif au clavier le reste
+    const s = JSON.stringify(L); if (box._s === s) return; box._s = s;
+    const a = document.activeElement, k = a && box.contains(a) ? a.dataset.k : null; box.textContent = '';
+    for (const x of L) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = x.k; b.textContent = x.t; if (x.on !== undefined) b.setAttribute('aria-pressed', String(x.on)); box.append(b); if (x.k === k) b.focus({ preventScroll: true }); }
+  };
+  const onBtn = (box, f) => box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(b.dataset.k); });
+  const redraw = () => { const s = window.getSelection(); if (s && !s.isCollapsed && grid.contains(s.anchorNode)) s.removeAllRanges(); draw(); };
+  const under = el => { el.style.scrollMarginTop = (getComputedStyle(bar).position === 'sticky' ? bar.offsetHeight : 0) + 12 + 'px'; el.scrollIntoView({ block: 'start' }); };   // juste sous la barre collante
+  const refilter = () => { redraw(); if (bar.getBoundingClientRect().top <= 0 && getComputedStyle(bar).position === 'sticky') under(grid); };
+  const clearFind = () => { fCat = ''; fOcc = false; fQ = ''; $('q').value = ''; };
+  const keyOf = r => r.url + '|' + (r.room || '');
+  const cellOf = r => [...grid.querySelectorAll('.cell')].find(c => c._k === keyOf(r));
+  const goTo = r => {   // amène à la vignette et l'encadre 2,5 s
+    if (!match(r)) clearFind();
+    ici = keyOf(r); redraw(); const c = cellOf(r); if (!c) return;
+    for (const x of grid.querySelectorAll('.ici')) x.classList.remove('ici');
+    const t = c.firstChild; t.classList.add('ici'); under(c); if (t.href) t.focus({ preventScroll: true });
+    clearTimeout(iciT); iciT = setTimeout(() => { ici = null; for (const x of grid.querySelectorAll('.ici')) x.classList.remove('ici'); }, 2500);
+  };
+  $('q').addEventListener('input', e => { fQ = e.target.value.trim(); refilter(); });
+  onBtn($('modes'), k => { if (k === 'all') { clearFind(); az = false; } else fOcc = !fOcc; refilter(); });
+  onBtn($('cats'), k => { fCat = fCat === k ? '' : k; refilter(); });
+  onBtn($('letters'), k => { az = true; redraw(); const c = [...grid.querySelectorAll('.cell')].find(x => x._l === k); if (c) under(c); });
+  onBtn($('occl'), k => { if (k === '+') { occAll = true; lastSig = ''; redraw(); return; } const r = MAP.find(x => x && x.name && keyOf(x) === k); if (r) goTo(r); });
+  const drawBar = (list, shown, totGot) => {
+    const seen = new Set(), occ = list.filter(r => { const k = srvOf(r) + '|' + (r.room || ''); if (!visOf(r) || seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => visOf(b) - visOf(a));
+    $('occin').textContent = occ.length ? trn('map.in', occ.length) : '';
+    if (occ.length <= OCC_MAX) occAll = false;
+    const head = occAll ? occ : occ.slice(0, OCC_MAX);
+    buttons($('occl'), head.map(r => ({ k: keyOf(r), t: occ.length > 1 ? r.name + ' (' + visOf(r) + ')' : r.name })).concat(occ.length > head.length ? [{ k: '+', t: (tr('map.and') + trn('map.other', occ.length - head.length)).trim() }] : []));
+    const n = new Map(); for (const r of list) { const i = infoOf(r); if (i) for (const c of new Set(i.cat.map(c => c.toLowerCase()))) { const e = n.get(c) || { n: 0, t: catName(i.cat.find(x => x.toLowerCase() === c)) }; e.n++; n.set(c, e); } }
+    const big = list.length >= FIND_MIN || n.size > 0;
+    $('find').hidden = $('letters').hidden = !big; $('cats').hidden = !n.size; bar.style.borderBottomWidth = big ? '' : '0';
+    if (!big) return;
+    buttons($('modes'), [{ k: 'all', t: tr('map.all', list.length), on: !fCat && !fOcc && !fQ && !az }].concat(totGot ? [{ k: 'occ', t: tr('map.occ', seen.size), on: fOcc }] : []));
+    buttons($('cats'), [...n].sort((a, b) => (a[0] === CATKO) - (b[0] === CATKO) || a[1].t.localeCompare(b[1].t, LANG)).map(([k, e]) => ({ k, t: e.t + ' ' + e.n, on: fCat === k })));
+    buttons($('letters'), [...new Set(shown.map(letterOf))].sort().map(c => ({ k: c, t: c })));
+    const s = fCat || fOcc || fQ ? trn('map.shown', shown.length) : ''; if ($('shown').textContent !== s) $('shown').textContent = s;
+  };
   let drawLater = false, lastSig = '';   // apres la v52 : on ne redessine que si les donnees ont change, et jamais tant qu'un texte de la grille est selectionne (sinon chaque releve efface la selection)
   const draw = () => {
     const sel = window.getSelection ? window.getSelection() : null;
     if (sel && !sel.isCollapsed && grid.contains(sel.anchorNode)) { drawLater = true; return; }
-    const sig = JSON.stringify([MAP.map(r => r && [r.name, r.url, r.x, r.y, r.spawn, r.room, r.presence, r.thumb ? r.thumb.length : 0]), counts, vis, nms, answered, hasVis, urlOn(), pseudo(), arrMark, al.checked, C.showUrl, emptyText()]);
+    const sig = JSON.stringify([MAP.map(r => r && [r.name, r.url, r.x, r.y, r.spawn, r.room, r.presence, r.thumb ? r.thumb.length : 0]), counts, vis, nms, answered, hasVis, urlOn(), pseudo(), arrMark, al.checked, C.showUrl, emptyText(), infoN, fCat, fOcc, fQ, az]);
     if (sig === lastSig && grid.firstChild) return;   // rien n'a change depuis le dernier dessin : le DOM n'est pas touche (selection et zoom restent)
     lastSig = sig;
     const zoomWas = !zoom.hidden; hideZoom();
@@ -1085,21 +1189,30 @@ __I18N__
     const list = MAP.filter(r => r && r.name);
     const mx = remap(list.map(r => r.x | 0)), my = remap(list.map(r => r.y | 0));
     const cols = list.length ? Math.max(...mx.values()) + 1 : 0, rows = list.length ? Math.max(...my.values()) + 1 : 0;
-    const placed = list.length > 0 && new Set(list.map(r => (r.x | 0) + ',' + (r.y | 0))).size === list.length && cols <= 14 && rows <= 14;
+    const narrow = !!(fCat || fOcc || fQ), shown = narrow ? list.filter(match) : list.slice();   // 1.15.276
+    if (az) shown.sort((a, b) => (letterOf(b) === '#') - (letterOf(a) === '#') || a.name.localeCompare(b.name, LANG, { numeric: true, sensitivity: 'base' }));
+    const placed = !narrow && !az && list.length > 0 && new Set(list.map(r => (r.x | 0) + ',' + (r.y | 0))).size === list.length && cols <= 14 && rows <= 14;
     grid.style.gridTemplateColumns = placed ? 'repeat(' + cols + ', 170px)' : 'repeat(auto-fill, 170px)';
-    for (const r of list) {
+    for (const r of list) {   // le total porte sur toutes les régions, pas seulement sur celles que la recherche montre
+      const srv = srvOf(r), k = srv + '|' + (r.room || '');
+      if (!answered[srv] || !r.room || totSeen.has(k)) continue;
+      const w = counts[k] || 0, v = hasVis[srv] ? Math.max(vis[k] || 0, w) : -1;
+      totSeen.add(k); totGot = true; totW += w; if (v < 0) totOld = true; else totV += v;
+    }
+    for (const r of shown) {
       const u = okUrl(r.url); if (u) u.hash = 'spawn=' + encodeURIComponent(r.spawn || 'default') + (pseudo() ? '&name=' + encodeURIComponent(pseudo()) : '');
-      const cell = document.createElement('div'); cell.className = 'cell'; const t = document.createElement(u ? 'a' : 'div'); t.className = 'tile'; t.title = u ? tr('map.tip', r.spawn || 'default') : tr('map.badurl');
+      const cell = document.createElement('div'); cell.className = 'cell'; const t = document.createElement(u ? 'a' : 'div'); t.className = 'tile'; const inf = infoOf(r); cell._k = keyOf(r); cell._l = letterOf(r); if (ici === cell._k) t.classList.add('ici');
+      if (!inf || !u) t.title = u ? tr('map.tip', r.spawn || 'default') : tr('map.badurl');   // avec une description, pas de seconde bulle du navigateur par-dessus
       if (u) { t.href = u.href; t.rel = 'noopener'; }
       if (placed) { cell.style.gridColumn = String(mx.get(r.x | 0) + 1); cell.style.gridRow = String(rows - my.get(r.y | 0)); }
-      if (r.thumb && safeThumb(r.thumb)) { const im = document.createElement('img'); im.src = r.thumb; im.alt = ''; im.referrerPolicy = 'no-referrer'; t.append(im); zoomOn(t, im); } else { const ph = document.createElement('div'); ph.className = 'ph'; t.append(ph); }
+      if (r.thumb && safeThumb(r.thumb)) { const im = document.createElement('img'); im.src = r.thumb; im.alt = ''; im.referrerPolicy = 'no-referrer'; t.append(im); } else { const ph = document.createElement('div'); ph.className = 'ph'; t.append(ph); }
+      if (t.querySelector('img') || inf) zoomOn(t, r);
       const b = document.createElement('b'); b.textContent = r.name; t.append(b);
       const srv = srvOf(r), k = srv + '|' + (r.room || '');
       if (answered[srv] && r.room) {   // v47 : visiteurs (promeneurs et spectateurs) et promeneurs, en texte ; un ancien serveur ne donne que les promeneurs
         const w = counts[k] || 0, v = hasVis[srv] ? Math.max(vis[k] || 0, w) : -1;
         const s = document.createElement('span');
         const nt = namesText(k, w, v); s.textContent = countText(v, w) + (nt ? '\n' + nt : '');
-        if (!totSeen.has(k)) { totSeen.add(k); totGot = true; totW += w; if (v < 0) totOld = true; else totV += v; }
         t.append(s);
       }
       if (al.checked && arrMark[k]) {   // v52 : repere de la region ou quelqu'un vient d'arriver (bordure clignotante ET texte), jusqu'au survol de la tuile
@@ -1107,12 +1220,13 @@ __I18N__
         t.addEventListener('pointerenter', () => { delete arrMark[k]; t.classList.remove('arr'); a.remove(); }, { once: true });
       }
       if (!u || urlOn()) { const l = document.createElement('small'); l.textContent = u ? u.href : tr('map.badurl'); cell.append(l); }   // apres la v52 : l'adresse est HORS du lien de la vignette (dans un lien, un clic-glisse ne selectionne pas le texte)
-      cell.prepend(t); grid.append(cell);
+      cell.prepend(t); if (inf) cell.append(infoBtn(r)); grid.append(cell);
     }
-    if (!list.length) grid.textContent = emptyText();
+    if (!list.length) grid.textContent = emptyText(); else if (!shown.length) grid.textContent = tr('map.none');
+    drawBar(list, shown, totGot);
     tot.textContent = list.length ? trn('map.regions', list.length) + (totGot ? ' · ' + tr('map.total', countText(totOld ? -1 : totV, totW)) : '') : '';   // decompte des regions, puis le total
     document.getElementById('tools').hidden = document.getElementById('keyrow').hidden = !MAP.some(r => r && srvOf(r));   // sans serveur de presence, la surveillance n'a rien a surveiller : la case disparait
-    if (zoomWas) reZoom();
+    if (zoomWas || pinned) reZoom();
   };
   document.addEventListener('selectionchange', () => { if (drawLater) { const s = window.getSelection(); if (!s || s.isCollapsed) { drawLater = false; draw(); } } });   // la selection est finie : on redessine
   // v51 : « * » à la place du nom = le même nom que la page (même règle que presUrl de core.js)
@@ -1136,11 +1250,12 @@ __I18N__
   if (C.mapUrl && /^https?:$/.test(location.protocol)) {
     const urls = String(C.mapUrl).split(',').map(s => s.trim()).filter(Boolean);
     Promise.allSettled(urls.map(u => fetch(new URL(u, location.href).href, { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(new Error('http ' + r.status))))).then(res => {
+      loading = false;
       const merged = [], seen = new Set(); let hdr = null, hdrC = null, got = false;
-      for (const x of res) { const arr = x.status === 'fulfilled' ? regionsOf(x.value) : null; if (!arr) continue; got = true; if (hdr === null && typeof x.value.showUrl === 'boolean') hdr = x.value.showUrl; if (hdrC === null && typeof x.value.credit === 'boolean') hdrC = x.value.credit;
+      for (const [src, x] of res.entries()) { const arr = x.status === 'fulfilled' ? regionsOf(x.value) : null; if (!arr) continue; got = true; if (hdr === null && typeof x.value.showUrl === 'boolean') hdr = x.value.showUrl; if (hdrC === null && typeof x.value.credit === 'boolean') hdrC = x.value.credit;
        for (const r of arr) {
         if (!r || typeof r.name !== 'string' || typeof r.url !== 'string') continue;
-        const e = { name: r.name.slice(0, 60), url: r.url.slice(0, 600), x: Number(r.x) | 0, y: Number(r.y) | 0, spawn: String(r.spawn || '').slice(0, 40), room: String(r.room || '').slice(0, 64), presence: /^wss?:\/\//i.test(String(r.presence || '')) ? String(r.presence).slice(0, 300) : '', thumb: safeThumb(r.thumb) ? String(r.thumb).slice(0, 200000) : '' };
+        const e = { name: r.name.slice(0, 60), url: r.url.slice(0, 600), x: Number(r.x) | 0, y: Number(r.y) | 0, spawn: String(r.spawn || '').slice(0, 40), room: String(r.room || '').slice(0, 64), presence: /^wss?:\/\//i.test(String(r.presence || '')) ? String(r.presence).slice(0, 300) : '', thumb: safeThumb(r.thumb) ? String(r.thumb).slice(0, 200000) : '', src };
         const k = e.url + '|' + e.room; if (!seen.has(k)) { seen.add(k); merged.push(e); }
        }
       }
@@ -1150,6 +1265,7 @@ __I18N__
       if (merged.length) { MAP = merged; loadErr = ''; } else if (!got) loadErr = tr('map.nofile', urls.join(', '));
       draw(); if (merged.length) fetchCounts();
     });
+    urls.forEach((u, i) => fetch(new URL('categories.json', new URL(u, location.href)).href, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { INFO[i] = readInfo(j); infoN++; draw(); } }).catch(() => {}));   // absent ou illisible : la carte reste sans catégories
   }
 })();
 </script>

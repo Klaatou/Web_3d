@@ -2089,6 +2089,33 @@ The real sound (the test replaces `AudioContext`), Edge, Windows, a real phone, 
 - **Language and version**: `--lang` and `WEB3D_LANG` (§ 7.50), `--version`.
 - **Tried**: automatic tests with a fake presence server (six cases, `tests/diag_carte.py`); by Klaatou, against a real presence server (08/11/2026).
 
+### 9.23 Search, categories and occupied regions (`carte.html`, 1.15.276)
+
+At the top of `carte.html` and of the standalone `--map-page` map (not in the map opened with M), a bar stays visible when scrolling down. On a narrow screen (700 px at most) or a very low one, it scrolls with the page.
+
+- **Occupied regions**: after the total, "in 3 regions:" then one button per region, the busiest first, with its number of visitors. A click goes to the thumbnail and frames it for 2.5 seconds. Beyond five, "and 4 others" unfolds the rest. **Occupied** shows only these regions.
+- **Search**: name, creator, categories and description, ignoring accents and capitals; all the words must be present.
+- **Categories**: one button per category, with the number of regions; a second click cancels it. A region with two categories appears in both.
+- **Letters**: a click sorts the regions alphabetically and goes to the letter; `#` groups the other signs.
+- **All** clears the search and the filters, and returns to the order of `regions.json`.
+- **Bubble**: under the enlarged thumbnail (§ 9.18), the name, the creator, the categories and the description, in French on a page in French, in English otherwise. With a finger, the **i** button of the thumbnail opens it.
+
+The search and the letters only appear from 12 regions up, or if there are categories. While `regions.json` is being read, the page says "Loading…".
+
+**The categories and the descriptions** come from `categories.json`, next to `regions.json` (format: `REFERENCE_JSON.md` § 11.17). It is optional: without it, the map has no categories. `categories_carte.py` (repository root) writes it from an Excel table: `python .\categories_carte.py "TABLEAU.xlsx" "P:\site" --dry-run` shows the result, the same line without `--dry-run` writes the file. Run it again after each change to the table, or when the folder of a region is renamed.
+
+| Table column | Contents |
+| --- | --- |
+| `NOM` | name of the OAR or of the region's folder |
+| `Creator` | creator, optional |
+| `Labels_EN` | categories in English, separated by a vertical bar; a category unknown to the page keeps this name |
+| `Note_source_FR`, `Note_source_EN` | descriptions |
+| `Confidence`, `Ok ?` | one is enough: the description is only written if one of them contains `Sure`, `Ok`, `Oui`, `Yes` or `x` |
+
+The tool never changes the table. It lists the rows without a region, the regions without a row and the descriptions it does not write because they contain a working note ("à vérifier", "doublon"...). **`categories.json` is public**, like `regions.json`: read the names and the descriptions again before copying it to a server.
+
+Not tested: Windows, Edge, a real phone. Test: `tests/carte_categories.py`.
+
 ## 10. Presence server
 
 The presence server (`presence_server.py`) shows the other visitors and carries the chat. This chapter covers starting it, moderation, the visit log and welcoming creators; setting up the public server is described in `PROCEDURES.md` § 11. Server files: `REFERENCE_JSON.md` § 11.10.
@@ -2384,7 +2411,7 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
 
-**Additions 1.15.259 to 1.15.275 (22/12/2026)**
+**Additions 1.15.259 to 1.15.276 (22/12/2026)**
 
 - Room key typed after arriving: the server is told, the changes are kept (1.15.265, § 10.31)
 - **Modified** list: Keep all, Keep none, window that can be moved and resized (1.15.266, § 7.74)
@@ -2393,6 +2420,7 @@ The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md
 - Night lamps of OARs (1.15.271, § 5.26)
 - Doors and drawers of OARs (1.15.272, § 5.28); `oars2site.py --doors-only` (1.15.273, `CONVERT_OARS.md` § 11)
 - Standalone page with the doors, lights and particles of the OAR (1.15.275, § 6.18)
+- World map: search, categories, occupied regions, descriptions, `categories_carte.py` (1.15.276, § 9.23)
 
 **Additions 1.15.191 to 1.15.256 (15/12/2026 to 18/12/2026)**
 

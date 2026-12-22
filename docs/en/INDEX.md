@@ -48,6 +48,7 @@ This page says **which document to read for what**. The French documents carry t
 | be recognised as creator (`Creator`, room key), remove the Export button (`noExport`) | `MANUAL.md` § 7.72; `REFERENCE_JSON.md` § 11.3 |
 | see a moved object, already taken | `MANUAL.md` § 10.31 |
 | link several regions with a world map | `MANUAL.md` § 9; `PROCEDURES.md` § 7; `SIMPLE_PROCEDURES.md` § 4 |
+| sort the regions of the map by categories, with their description (`categories_carte.py`) | `MANUAL.md` § 9.23; `REFERENCE_JSON.md` § 11.17 |
 | understand why the map shows no nicknames | `MANUAL.md` § 9.22; `PROCEDURES.md` § 7; `SIMPLE_PROCEDURES.md` § 4 |
 | open the tools in a window, create shortcuts on the desktop | `MANUAL.md` § 3.9; `SIMPLE_PROCEDURES.md` § 11 |
 | convert an OAR that contains PBR (OpenSim 0.9.3) | `MANUAL.md` § 3.10 |

@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026: 1.15.276 - world map: search, categories, occupied regions, descriptions
+- **Finding** (Klaatou): `carte.html` showed “No region in the map.” for a few seconds. **Cause**: this message was shown before `regions.json` arrived. The page now says “Loading…”.
+- Total: number of occupied regions and their names (“2 walkers in 1 region: Atoll”). A click on the name goes to the thumbnail and frames it. **Occupied** button.
+- Search (name, creator, categories, description), category buttons with their count, letters; **All** returns to the order of `regions.json`. The bar stays visible when scrolling down, except on a narrow screen.
+- Bubble on hover: creator, categories and description under the enlarged thumbnail; **i** button with a finger, and opening with the keyboard.
+- New tool `categories_carte.py` (repository root): writes `categories.json`, next to `regions.json`, from an Excel table. Without this file, the map stays without categories. The map opened with M does not change.
+- Five languages. New test: `tests/carte_categories.py`. Documents: manual § 9.23 (new), `REFERENCE_JSON.md` § 11.17 (new), index and histories.
+
 ### 22/12/2026: 1.15.275 - standalone page: doors, lights and particles of OARs
 - **Finding**: in a standalone page (a single `.html`), the doors of an OAR did not open, its lights stayed off and its particles were missing. **Cause**: the page only read `NOM.doors.json`, `NOM.lights.json` and `NOM.particles.json` next to `index.html` (shared shell).
 - `glb2html.py`: these three files and the images of `NOM.particles` are put into the page when they are next to the GLB (where `oar2glb.py` writes them). Message `[OAR] in the page: ...`. A damaged file is reported and ignored. Nothing to add to the command; the page still opens from the disk, without any request for them.

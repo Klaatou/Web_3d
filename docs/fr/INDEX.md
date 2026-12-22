@@ -48,6 +48,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | être reconnu créateur (`Creator`, clé du salon), retirer le bouton Exporter (`noExport`) | `MANUEL.md` § 7.72 ; `REFERENCE_JSON.md` § 11.3 |
 | voir un objet deplace, deja pris | `MANUEL.md` § 10.31 |
 | relier plusieurs régions par une carte des mondes | `MANUEL.md` § 9 ; `PROCEDURES.md` § 7 ; `PROCEDURES_SIMPLES.md` § 4 |
+| classer les régions de la carte par catégories, avec leur description (`categories_carte.py`) | `MANUEL.md` § 9.23 ; `REFERENCE_JSON.md` § 11.17 |
 | comprendre pourquoi la carte n'affiche pas les pseudos | `MANUEL.md` § 9.22 ; `PROCEDURES.md` § 7 ; `PROCEDURES_SIMPLES.md` § 4 |
 | ouvrir les outils dans une fenêtre, créer des raccourcis sur le bureau | `MANUEL.md` § 3.9 ; `PROCEDURES_SIMPLES.md` § 11 |
 | convertir un OAR qui contient du PBR (OpenSim 0.9.3) | `MANUEL.md` § 3.10 |

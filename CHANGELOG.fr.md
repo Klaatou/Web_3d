@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.276 - carte des mondes : recherche, catégories, régions occupées, descriptions
+- **Constat** (Klaatou) : `carte.html` affichait « Aucune région dans la carte. » pendant quelques secondes. **Cause** : ce message était montré avant l'arrivée de `regions.json`. La page dit maintenant « Chargement… ».
+- Total : nombre de régions occupées et leur nom (« 2 promeneurs dans 1 région : Atoll »). Un clic sur le nom amène à la vignette et l'encadre. Bouton **Occupées**.
+- Recherche (nom, créateur, catégories, description), boutons de catégories avec leur nombre, lettres ; **Tout** revient à l'ordre de `regions.json`. La barre reste visible quand on descend, sauf sur un écran étroit.
+- Bulle au survol : créateur, catégories et description sous la vignette agrandie ; bouton **i** au doigt, et ouverture au clavier.
+- Nouvel outil `categories_carte.py` (racine du dépôt) : écrit `categories.json`, à côté de `regions.json`, depuis un tableau Excel. Sans ce fichier, la carte reste sans catégories. La carte ouverte par M ne change pas.
+- Cinq langues. Test nouveau : `tests/carte_categories.py`. Documents : manuel § 9.23 (nouveau), `REFERENCE_JSON.md` § 11.17 (nouveau), index et historiques.
+
 ### 22/12/2026 : 1.15.275 - page autonome : portes, lumières et particules des OAR
 - **Constat** : dans une page autonome (un seul `.html`), les portes d'un OAR ne s'ouvraient pas, ses lumières restaient éteintes et ses particules manquaient. **Cause** : la page ne lisait `NOM.doors.json`, `NOM.lights.json` et `NOM.particles.json` qu'à côté de `index.html` (coquille commune).
 - `glb2html.py` : ces trois fichiers et les images de `NOM.particles` sont mis dans la page quand ils sont à côté du GLB (c'est là que `oar2glb.py` les écrit). Message `[OAR] dans la page : ...`. Un fichier abîmé est signalé et ignoré. Rien à ajouter à la commande ; la page s'ouvre toujours depuis le disque, sans aucune requête pour eux.
