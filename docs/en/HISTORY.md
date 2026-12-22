@@ -658,6 +658,9 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 18/12/2026 |            | 1.15.256 | Batch 1.15.256 : "Export modified tiles" (one zip), counts in the tile export message |
 | 18/12/2026 |            | 1.15.257 | Batch 1.15.257 : documents: manual § 7.35, § 7.72 to § 7.74, § 10.31 and appendix, procedures § 10 and § 14, histories |
 | 18/12/2026 |            | 1.15.258 | Batch 1.15.258 : "Delete" button (without "(visit)"), help of `--objects-dir` up to date |
+| 22/12/2026 |            | 1.15.259 | Batch 1.15.259 : flexible prims: walk-through, settings in the GLB (`extras.flexi`) |
+| 22/12/2026 |            | 1.15.260 | Batch 1.15.260 : Restore no longer freezes the page in a large region |
+| 22/12/2026 |            | 1.15.261 | Batch 1.15.261 : flexible prims bent by the page (hair, leaves, flags), box in Settings |
 
 ## Useful commands
 

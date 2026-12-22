@@ -489,6 +489,7 @@
  "page.opt.oarfx.spin": "Sich drehende Objekte",
  "page.opt.oarfx.flicker": "Flackernde Flammen",
  "page.opt.oarfx.part": "Partikel (Rauch, Feuer, Funken …)",
+ "page.opt.oarfx.flex": "Flexible Prims (Haare, Blätter, Fahnen…)",
  "page.q.title": "Qualität",
  "page.q.retina": "Hohe Auflösung",
  "page.q.retina.tip": "Schärferes Bild, aber mindestens viermal aufwendiger zu berechnen. Nützlich auf großen Bildschirmen; bei langsamer Seite abschalten.",

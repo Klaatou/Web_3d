@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.261 - prims souples pliées par la page
+- La page plie les prims souples des OAR (`extras.flexi`, écrit par `oar2glb.py` depuis la 1.15.259) avec le calcul de la visionneuse (`llflexibleobject.cpp` : gravité, vent, force propre, tension, frottement, angle limité). `convoar` les dessine d'un seul tenant : la page les redécoupe en 8 tranches, à moins de 60 m du visiteur.
+- Vent inventé par la page (doux, variable), pour les prims dont le vent n'est pas nul ; 250 au plus, les plus proches, dans le champ. Les autres prennent leur courbe de repos une fois, puis ne coûtent plus rien (sauf si on les déplace).
+- Réglages, groupe « Animations OpenSim » : case **« Prims souples »** (cinq langues), décochée par le rendu léger ; `prefers-reduced-motion` : courbe de repos, sans vent. Export d'un objet : la prim droite du fichier. Tuiles comprises.
+- Documents (FR et EN) : manuel § 3.4, Réglages et annexe, `CONVERTIR_OARS`, historiques 1.15.259 à 1.15.261. Test nouveau `tests/souples_page.py`.
+
 ### 22/12/2026 : 1.15.260 - Restaurer ne fige plus la page dans une grande région
 - **Constat** (HOME SAILS, une seule GLB) : Effacer est immédiat, mais Restaurer (bulle ou liste « Effacés ») fige la page jusqu'à « Page ne répondant pas » ; une région plus petite marche.
 - **Cause** : hors tuiles, la référence d'un objet est son nom et son rang parmi les objets du même nom (`meshRefOf`), ce qui demande un parcours de toute la région. Restaurer la calculait pour chaque objet de la région : n × n parcours (environ 80 000 objets dans HOME SAILS). Même défaut dans Rendre fantôme / Rendre solide (`ghostNodes`), à l'arrivée avec des objets effacés ou fantômes reçus du serveur (`applyDeletedTo`, `applyGhostTo`) et à la relecture des fantômes du fichier (`ghostFromFile`).

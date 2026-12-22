@@ -658,6 +658,9 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 18/12/2026 |            | 1.15.256 | Lot 1.15.256 : « Exporter les tuiles modifiées » (un zip), décompte dans le message d'export de tuile |
 | 18/12/2026 |            | 1.15.257 | Lot 1.15.257 : documents : manuel § 7.35, § 7.72 à § 7.74, § 10.31 et annexe, procédures § 10 et § 14, historiques |
 | 18/12/2026 |            | 1.15.258 | Lot 1.15.258 : bouton « Effacer » (sans « (visite) »), aide de `--objects-dir` à jour |
+| 22/12/2026 |            | 1.15.259 | Lot 1.15.259 : prims souples : traversables, réglages dans le GLB (`extras.flexi`) |
+| 22/12/2026 |            | 1.15.260 | Lot 1.15.260 : Restaurer ne fige plus la page dans une grande région |
+| 22/12/2026 |            | 1.15.261 | Lot 1.15.261 : prims souples pliées par la page (cheveux, feuilles, drapeaux), case dans Réglages |
 
 ## Commandes utiles
 

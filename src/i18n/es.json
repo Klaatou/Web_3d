@@ -489,6 +489,7 @@
  "page.opt.oarfx.spin": "Objetos que giran",
  "page.opt.oarfx.flicker": "Llamas que parpadean",
  "page.opt.oarfx.part": "Partículas (humo, fuego, chispas…)",
+ "page.opt.oarfx.flex": "Prims flexibles (pelo, hojas, banderas…)",
  "page.q.title": "Calidad",
  "page.q.retina": "Alta resolución",
  "page.q.retina.tip": "Imagen más nítida, pero al menos cuatro veces más pesada de calcular. Útil en una pantalla grande; desmárquela si la página va lenta.",

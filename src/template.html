@@ -396,8 +396,8 @@ if (KEYH && !uidStored) { try { localStorage.setItem('glb2html_uid', KEYH); uidS
 // --light : la page s'ouvre en mode léger tant que le visiteur n'a rien choisi. L'anticrénelage est fixé à la création du contexte WebGL.
 const LIGHT = (() => {
   const key = 'glb2html_light', radius = Number(C.tileRadius) > 0 ? Number(C.tileRadius) : 150;
-  const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true, merge: !!C.mergeStatic, spots: true, animTex: true, spin: true, flicker: true, part: true };
-  const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false, merge: true, spots: false, animTex: false, spin: false, flicker: false, part: false };   // 1.15.239 : animTex, spin, flicker : animations OpenSim (textures, objets qui tournent, flammes), coupees en rendu leger   // 1.15.9 : spots : projecteurs (zones light) ; eteints par defaut en rendu leger, mais le visiteur peut les rallumer (cartouche Qualite)
+  const normal = { on: false, scale: 1, fps: 0, ovOnly: false, radius, aa: true, merge: !!C.mergeStatic, spots: true, animTex: true, spin: true, flicker: true, part: true, flex: true };
+  const preset = { on: true, scale: 0.5, fps: 15, ovOnly: true, radius: Math.min(radius, 80), aa: false, merge: true, spots: false, animTex: false, spin: false, flicker: false, part: false, flex: false };   // 1.15.239 : animTex, spin, flicker : animations OpenSim (textures, objets qui tournent, flammes), coupees en rendu leger   // 1.15.9 : spots : projecteurs (zones light) ; eteints par defaut en rendu leger, mais le visiteur peut les rallumer (cartouche Qualite)
   const base = () => Object.assign({}, C.light ? preset : normal), st = base();
   let asked = false;
   try {
@@ -411,7 +411,7 @@ const LIGHT = (() => {
       if (typeof s.aa === 'boolean') st.aa = s.aa;
       if (typeof s.merge === 'boolean') st.merge = s.merge;
       if (typeof s.spots === 'boolean') st.spots = s.spots;
-      for (const k of ['animTex', 'spin', 'flicker', 'part']) if (typeof s[k] === 'boolean') st[k] = s[k];   // 1.15.239
+      for (const k of ['animTex', 'spin', 'flicker', 'part', 'flex']) if (typeof s[k] === 'boolean') st[k] = s[k];   // 1.15.239
       asked = !!s.asked;
     }
   } catch (e) {}
@@ -420,7 +420,7 @@ const LIGHT = (() => {
     // 1.15.233 : reponse et reglages du rendu leger retenus pour tout le site (avant : par region, la proposition revenait a chaque region) ;
     // rayon des tuiles et fusion ne sont retenus que s'ils different du defaut de cette region (ils viennent de son config.json)
     save() { asked = true; const o = Object.assign({ asked: true }, st), b = base(); for (const k of ['radius', 'merge']) if (o[k] === b[k]) delete o[k]; store(o); },
-    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: st.spots, oarAnimTex: st.animTex, oarSpin: st.spin, oarFlicker: st.flicker, oarParticles: st.part }; } };   // 1.15.239 : animations OpenSim   // 1.15.8 : spots : projecteurs (zones light) ; 1.15.9 : reglage propre (case du cartouche Qualite), eteint par defaut en rendu leger
+    cfg() { return { pixelScale: st.scale, fpsMax: st.fps, ovOnly: st.ovOnly, tileRadius: st.radius, mergeStatic: st.merge, spots: st.spots, oarAnimTex: st.animTex, oarSpin: st.spin, oarFlicker: st.flicker, oarParticles: st.part, oarFlex: st.flex }; } };   // 1.15.239 : animations OpenSim   // 1.15.8 : spots : projecteurs (zones light) ; 1.15.9 : reglage propre (case du cartouche Qualite), eteint par defaut en rendu leger
 })();
 Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
 // 1.15.87 : nuit : choix du visiteur gardé par région (case Nuit de Réglages) ; sans choix : défaut du créateur (night du config.json, --night)
@@ -1296,7 +1296,7 @@ if (C.panel !== false) {
       // le site avec le rendu leger (qui les decoche) ; une case n'apparait que si la region a de quoi l'utiliser (tuiles : a mesure qu'elles arrivent)
       const box = mk('div', { id: 'oarFx' }), head = mk('div', { textContent: tr('page.opt.oarfx') });
       box.append(head);
-      const fx = [['animTex', 'page.opt.oarfx.tex', 'optOarTex', 'tex'], ['spin', 'page.opt.oarfx.spin', 'optOarSpin', 'spin'], ['flicker', 'page.opt.oarfx.flicker', 'optOarFlicker', 'flicker'], ['part', 'page.opt.oarfx.part', 'optOarPart', 'part']].map(([k, t, id, n]) => {
+      const fx = [['animTex', 'page.opt.oarfx.tex', 'optOarTex', 'tex'], ['spin', 'page.opt.oarfx.spin', 'optOarSpin', 'spin'], ['flicker', 'page.opt.oarfx.flicker', 'optOarFlicker', 'flicker'], ['part', 'page.opt.oarfx.part', 'optOarPart', 'part'], ['flex', 'page.opt.oarfx.flex', 'optOarFlex', 'flex']].map(([k, t, id, n]) => {
         const cb = mk('input', { type: 'checkbox', id }), l = lab(tr(t), cb);
         cb.onchange = () => lightApply({ [k]: cb.checked });
         box.append(l); return { k, cb, l, n };

@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026 : 1.15.261 - flexible prims bent by the page
+- The page bends the flexible prims of OARs (`extras.flexi`, written by `oar2glb.py` since 1.15.259) with the viewer's calculation (`llflexibleobject.cpp`: gravity, wind, own force, tension, friction, limited angle). `convoar` draws them in one piece: the page cuts them into 8 slices, within 60 m of the visitor.
+- Wind made up by the page (gentle, changing), for prims whose wind is not zero; 250 at most, the nearest, in view. The others take their rest curve once, then cost nothing more (unless they are moved).
+- Settings, "OpenSim animations" group: **"Flexible prims"** box (five languages), unticked by light rendering; `prefers-reduced-motion`: rest curve, no wind. Exporting an object: the straight prim of the file. Tiles included.
+- Documents (FR and EN): manual § 3.4, Settings and appendix, `CONVERTIR_OARS`, histories 1.15.259 to 1.15.261. New test `tests/souples_page.py`.
+
 ### 22/12/2026 : 1.15.260 - Restore no longer freezes the page in a large region
 - **Finding** (HOME SAILS, a single GLB): Delete is immediate, but Restore (bubble or "Deleted" list) freezes the page until "Page not responding"; a smaller region works.
 - **Cause**: outside tiles, an object's reference is its name and its rank among objects of the same name (`meshRefOf`), which needs a walk through the whole region. Restore computed it for every object of the region: n × n walks (about 80,000 objects in HOME SAILS). Same defect in Make ghost / Make solid (`ghostNodes`), on arrival with deleted or ghost objects received from the server (`applyDeletedTo`, `applyGhostTo`) and when reading the file's ghosts again (`ghostFromFile`).
