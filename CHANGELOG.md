@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026 : 1.15.268 - globes and bulbs lit, ten OpenSim lights
+- Lights box ticked: the transparent faces of an object that gives light (globes) take the color of its light and small luminous objects (bulbs, 60 cm at most) glow brighter. The post keeps its texture.
+- **Ten** OpenSim lights on together by default (four before), and a slider in Settings, from 1 to 20; `oarMaxLights` also goes up to 20. Page only: nothing to convert again.
+
 ### 22/12/2026 : 1.15.267 - black street lamps turned white by the Lights box
 - **Finding** ("Classic Street Light - Duel Globes", HOME SAILS): in the OAR the whole lamp is fullbright; the page replaced its black texture with the plain color of the light, hence white.
 - A luminous face keeps its texture and color, as in OpenSim; a white face still takes the color of the light. **Page only: nothing to convert again.** Test: `tests/lampadaire_noir.py`.

@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.268 - globes et ampoules allumés, dix lumières OpenSim
+- Case Lumières cochée : les faces transparentes d'un objet qui éclaire (globes) prennent la couleur de sa lumière et les petits objets lumineux (ampoules, 60 cm au plus) brillent plus fort. Le poteau garde sa texture.
+- **Dix** lumières OpenSim allumées ensemble par défaut (quatre avant), et un curseur dans Réglages, de 1 à 20 ; `oarMaxLights` va aussi jusqu'à 20. Page seule : rien à reconvertir.
+
 ### 22/12/2026 : 1.15.267 - lampadaires noirs devenus blancs avec la case Lumières
 - **Constat** (« Classic Street Light - Duel Globes », HOME SAILS) : dans l'OAR, tout le lampadaire est fullbright ; la page remplaçait sa texture noire par la couleur unie de la lumière, donc du blanc.
 - Une face lumineuse garde sa texture et sa couleur, comme dans OpenSim ; une face blanche prend toujours la couleur de la lumière. **Page seule : rien à reconvertir.** Test : `tests/lampadaire_noir.py`.

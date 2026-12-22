@@ -460,6 +460,8 @@
  "page.opt.spotbody": "Scheinwerferkörper (kleiner Zylinder am Ursprung des Lichts)",
  "page.opt.oarlight": "OpenSim-Lichter: ",
  "page.opt.oarlight.tip": "Stärke der aus OpenSim übernommenen Lichter der Region (100 %: wie im OAR)",
+ "page.opt.oarmax": "OpenSim-Lichter gleichzeitig an: ",
+ "page.opt.oarmax.tip": "Anzahl der gleichzeitig leuchtenden Lichter der Region, die nächsten zu Ihnen (1 bis 20). Je mehr, desto schwerer die Anzeige.",
  "page.light.aa": "Kantenglättung (beim nächsten Laden)",
  "page.light.ask": "Rendering ohne erkannte Grafikkarte. Leichtes Rendering aktivieren?",
  "page.light.ask.slow": "Diese Seite wirkt auf Ihrem Computer langsam. Leichtes Rendering aktivieren?",

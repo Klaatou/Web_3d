@@ -486,6 +486,8 @@
   "page.opt.spotbody": "Spotlight bodies (small cylinder where the light starts)",
   "page.opt.oarlight": "OpenSim lights: ",
   "page.opt.oarlight.tip": "Strength of the region lights taken from OpenSim (100 %: as in the OAR)",
+  "page.opt.oarmax": "OpenSim lights on together: ",
+  "page.opt.oarmax.tip": "Number of the region's lights on at the same time, the nearest to you (1 to 20). The more there are, the heavier the display.",
   "page.light.aa": "Antialiasing (on next load)",
   "page.light.ask": "Rendering without a graphics card detected. Turn on light rendering?",
   "page.light.ask.slow": "This page looks slow on your computer. Turn on light rendering?",

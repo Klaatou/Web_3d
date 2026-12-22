@@ -460,6 +460,8 @@
  "page.opt.spotbody": "Cuerpo de los focos (pequeño cilindro en el origen de la luz)",
  "page.opt.oarlight": "Luces de OpenSim: ",
  "page.opt.oarlight.tip": "Intensidad de las luces de la región tomadas de OpenSim (100 %: como en el OAR)",
+ "page.opt.oarmax": "Luces de OpenSim encendidas a la vez: ",
+ "page.opt.oarmax.tip": "Número de luces de la región encendidas a la vez, las más cercanas a usted (1 a 20). Cuantas más, más pesada la visualización.",
  "page.light.aa": "Suavizado de bordes (en la próxima carga)",
  "page.light.ask": "Renderizado sin tarjeta gráfica detectado. ¿Activar el renderizado ligero?",
  "page.light.ask.slow": "Esta página parece lenta en su ordenador. ¿Activar el renderizado ligero?",

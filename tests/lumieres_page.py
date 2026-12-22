@@ -86,13 +86,15 @@ def fichier_cles():
     return str(p)
 
 
-def page(site, nom, pport, *extra, lumieres=True, scenes=False, contenu=None):
+def page(site, nom, pport, *extra, lumieres=True, scenes=False, contenu=None, maxi=4):
     out = site / (nom + ".html")
     html(site / "sol.glb", "-o", out, "--modular", "--zones", tmp / "z.json", "--no-sea", "--presence-url", f"ws://127.0.0.1:{pport}", "--room", SALON, *extra)
     t = out.read_text(encoding="utf-8")
     a = "const viewer = createViewer("
     assert a in t
     out.write_text(t.replace(a, "const viewer = window.__v = createViewer(", 1), encoding="utf-8")
+    if maxi:      # 1.15.268 : 10 lumieres par defaut ; ces essais verifient « les 4 plus proches »
+        c = site / (nom + ".config.json"); j = json.loads(c.read_text(encoding="utf-8")); j["oarMaxLights"] = maxi; c.write_text(json.dumps(j), encoding="utf-8")
     if lumieres:
         (site / (nom + ".lights.json")).write_text(json.dumps(contenu or LUM), encoding="utf-8")
     if scenes:

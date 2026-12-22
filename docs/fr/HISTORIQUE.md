@@ -667,6 +667,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 22/12/2026 |            | 1.15.265 | Lot 1.15.265 : clé du salon saisie après l'arrivée : le serveur est prévenu, modifications gardées |
 | 22/12/2026 |            | 1.15.266 | Lot 1.15.266 : liste « Modifiés » : Tout garder / Ne rien garder, déplaçable et redimensionnable |
 | 22/12/2026 |            | 1.15.267 | Lot 1.15.267 : une face lumineuse garde sa texture (lampadaires noirs devenus blancs) |
+| 22/12/2026 |            | 1.15.268 | Lot 1.15.268 : globes et ampoules allumés ; dix lumières OpenSim par défaut, curseur dans Réglages (1 à 20) |
 
 ## Commandes utiles
 
