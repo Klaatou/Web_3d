@@ -226,6 +226,7 @@ const skipMatName = (m, tokens) => !m || isFoliageName(m.name) || nameHas(m.name
 // vrai si ce mesh n'entre pas du tout dans la grille : on le traverse
 function meshCrossable(o, tokens) {
   const f = forceState(o); if (f) return f === 'ghost';
+  for (let p = o; p; p = p.parent) if (p.userData && p.userData.kfmLoin === true) return true;   // 1.15.269 : objet qui se deplace (mouvement programme) : pas de mur a sa place de depart
   if (tokens.length) for (let p = o; p; p = p.parent) if (nameHas(p.name, tokens)) return true;
   return isPhantomNode(o) || (Array.isArray(o.material) ? o.material : [o.material]).every(m => skipMatName(m, tokens));
 }
@@ -761,6 +762,7 @@ function createViewer(container, cfg0, loader) {
     modelShiftY = root.position.y;
     root.updateMatrixWorld(true);
     root.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+    kfmBind(root);   // 1.15.269 : mouvements programmes de l'OAR, avant la fusion eux aussi
     spinBind(root);   // 1.15.238 : rotations continues de l'OAR, AVANT la fusion (elles n'y entrent pas)
     flexBind(root);   // 1.15.261 : prims souples
     ftBind(root); ftAdd(root, asset && asset.extras && asset.extras.texts, true);   // 1.15.263 : textes flottants
@@ -1073,6 +1075,7 @@ function createViewer(container, cfg0, loader) {
       fixMaterials(grp, true); fixSharedBounds(grp);
       TL.root.add(grp); grp.updateMatrixWorld(true); applyDeletedTo(grp); ghostFromFile(grp); applyGhostTo(grp);   // 1.15.128 : effaces
       grp.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+      kfmBind(grp);   // 1.15.269 : mouvements programmes de l'OAR dans cette tuile
       spinBind(grp);   // 1.15.238 : rotations continues de l'OAR dans cette tuile
       flexBind(grp);   // 1.15.261 : prims souples de cette tuile
       ftBind(grp);   // 1.15.263 : textes flottants de cette tuile
@@ -1308,6 +1311,7 @@ function createViewer(container, cfg0, loader) {
     if ('retina' in p || 'pixelScale' in p) resize();
     if ('mergeStatic' in p) mergeApply();
     if ('oarSpin' in p && cfg.oarSpin === false) spinReset();   // 1.15.239 : cases « Animations OpenSim » de Reglages
+    if ('oarKfm' in p && cfg.oarKfm === false) kfmReset();   // 1.15.269
     if ('oarAnimTex' in p && cfg.oarAnimTex === false) texAnimReset();
     if ('oarFlicker' in p && cfg.oarFlicker === false) oarFlickReset();
     if ('oarParticles' in p && cfg.oarParticles === false) psReset();   // 1.15.243
@@ -2955,6 +2959,7 @@ function createViewer(container, cfg0, loader) {
     if (TL.on && !IMP_NODES.has(m.ref) && n !== CARRY.node && !TL.movedRefs.has(m.ref)) n = tilesAdopt(m.ref, n, false);   // 1.15.113 : objet deja deplace, sinon copie de premier niveau d'une tuile chargee (sortie de sa tuile, grilles non refaites comme en GLB unique)
     if (!n || n === CARRY.node) return true;
     if (MERGE.on) mergeUndo();
+    kfmRest(n);   // 1.15.269
     if (!CARRY_ORIG.has(n)) CARRY_ORIG.set(n, { p: n.position.clone(), q: n.quaternion.clone(), s: n.scale.clone() });   // l'etat d'origine avant la premiere modification, la mienne ou celle d'un autre
     if (n.parent) n.parent.updateWorldMatrix(true, false);
     OBJ_V.set(m.p[0], m.p[1], m.p[2]);
@@ -3783,6 +3788,7 @@ function createViewer(container, cfg0, loader) {
     const found = [];
     root.traverse(o => {
       const s = o.userData && o.userData.spin;
+      if (o.userData && o.userData.kfmLoin !== undefined) return;   // 1.15.269 : un mouvement programme decide seul de la pose de ce noeud (OpenSim met alors sa rotation continue a zero)
       if (!Array.isArray(s) || s.length !== 3 || !s.every(Number.isFinite)) return;
       const w = Math.hypot(s[0], s[1], s[2]);
       if (w > SPIN_MIN) found.push([o, s, w]);
@@ -3955,6 +3961,81 @@ function createViewer(container, cfg0, loader) {
     if (!PS.src.length) return;
     const dt = PS.last ? Math.min(0.1, (now - PS.last) / 1000) : 0; PS.last = now;
     if (dt > 0) psStep(dt, now);
+  }
+  // 1.15.269 : mouvements programmes des OAR (llSetKeyframedMotion). oar2glb pose extras.kfm = { d, k: [[t, x, y, z, qx, qy, qz, qw]...], c } sur le noeud du haut de
+  // l'objet : un cycle de d secondes, dans le repere du noeud tel qu'il est dans le fichier (translation et rotation). Comme OpenSim (KeyframeMotion.cs, DoOnTimer) : position en
+  // ligne droite et rotation en slerp d'une etape a l'autre, en boucle. Horloge du monde (Date.now) : tous les visiteurs voient l'objet a peu pres au meme endroit.
+  // b : pose de base (celle du fichier, ou la derniere donnee par un visiteur, une remise a l'origine ou le reseau) ; l : derniere pose posee ici. Une pose qui n'est
+  // plus l vient d'ailleurs : elle devient la base, et le mouvement reprend a partir de la. En main ou conduit : l'objet revient a sa base et ne bouge plus seul.
+  // Exports et objets partages : toujours la base (kfmPose, kfmRest). Un objet dont le trajet depasse KFM_SOLIDE m se traverse (kfmLoin, meshCrossable).
+  const KFM_DIST = 300, KFM_SOLIDE = 0.5, KFM_MAX = 4096;
+  const KFM = { list: [], by: new WeakMap(), m: new THREE.Matrix4(), fr: new THREE.Frustum(), sp: new THREE.Sphere(), bx: new THREE.Box3(), v: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion() };
+  function kfmBind(root) {
+    const found = [];
+    root.traverse(o => {
+      const e = o.userData && o.userData.kfm;
+      if (!e || !(e.d > 0) || !Array.isArray(e.k) || e.k.length < 2 || e.k.length > KFM_MAX || !e.k.every(a => Array.isArray(a) && a.length === 8 && a.every(Number.isFinite))) return;
+      for (let q = o.parent; q; q = q.parent) if (found.some(f => f[0] === q)) return;
+      found.push([o, e]);
+    });
+    if (!found.length) return;
+    root.updateMatrixWorld(true);
+    for (const [o, e] of found) {
+      o.getWorldPosition(KFM.v); KFM.bx.setFromObject(o);
+      const r = KFM.bx.isEmpty() ? 0 : KFM.bx.getBoundingSphere(KFM.sp).radius + KFM.sp.center.distanceTo(KFM.v);
+      let a = [Infinity, Infinity, Infinity], z = [-Infinity, -Infinity, -Infinity];
+      for (const k of e.k) for (let i = 0; i < 3; i++) { a[i] = Math.min(a[i], k[i + 1]); z[i] = Math.max(z[i], k[i + 1]); }
+      o.traverse(c => { c.userData.spinning = true; });   // hors fusion, comme un objet qui tourne
+      o.userData.kfmLoin = Math.hypot(z[0] - a[0], z[1] - a[1], z[2] - a[2]) > KFM_SOLIDE;
+      const c = Array.isArray(e.c) && e.c.length === 3 && e.c.every(Number.isFinite) ? new THREE.Vector3(e.c[0], e.c[1], e.c[2]) : null;
+      const s = { o, d: e.d, k: e.k, c, r, bp: o.position.clone(), bq: o.quaternion.clone(), lp: o.position.clone(), lq: o.quaternion.clone(), i: 0 };
+      KFM.list.push(s); KFM.by.set(o, s);
+    }
+  }
+  function kfmSync(e) {   // pose changee par quelqu'un d'autre que kfmTick : nouvelle base
+    if (e.o.position.equals(e.lp) && e.o.quaternion.equals(e.lq)) return;
+    e.bp.copy(e.o.position); e.bq.copy(e.o.quaternion); e.lp.copy(e.bp); e.lq.copy(e.bq);
+  }
+  function kfmRest(o) {   // l'objet revient a sa base (prise en main, pose recue du reseau)
+    const e = KFM.by.get(o); if (!e) return;
+    kfmSync(e); o.position.copy(e.bp); o.quaternion.copy(e.bq); e.lp.copy(o.position); e.lq.copy(o.quaternion); o.updateMatrix(); o.updateMatrixWorld(true);
+  }
+  function kfmPose(o) {   // pose a ecrire dans un export
+    const e = KFM.by.get(o); if (!e) return o;
+    kfmSync(e); return { position: e.bp, quaternion: e.bq };
+  }
+  function kfmReset() { for (const e of KFM.list) if (KFM.by.get(e.o) === e) kfmRest(e.o); dirty = true; }
+  function kfmAt(e, t) {   // t : secondes dans le cycle ; KFM.v, KFM.q : deplacement et rotation depuis la base, dans son repere
+    const K = e.k; let i = e.i;
+    if (!(i < K.length - 1) || t < K[i][0]) i = 0;
+    while (i < K.length - 2 && t >= K[i + 1][0]) i++;
+    e.i = i;
+    const a = K[i], b = K[i + 1], f = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 1;
+    KFM.v.set(a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, a[3] + (b[3] - a[3]) * f);
+    KFM.q.set(a[4], a[5], a[6], a[7]).slerp(KFM.q2.set(b[4], b[5], b[6], b[7]), f);
+    if (e.c) KFM.v.add(e.c).sub(KFM.w.copy(e.c).applyQuaternion(KFM.q));   // pivot ailleurs qu'a l'origine du noeud
+  }
+  function kfmTick() {
+    if (!KFM.list.length || cfg.oarKfm === false || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    camera.updateMatrixWorld(); KFM.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); KFM.fr.setFromProjectionMatrix(KFM.m);
+    const now = Date.now() / 1000;
+    for (let i = KFM.list.length - 1; i >= 0; i--) {
+      const e = KFM.list[i], n = e.o;
+      let o = n, vis = true, tenu = false, dans = false;
+      for (; ; o = o.parent) { if (!o.visible) vis = false; if (o === CARRY.node) tenu = true; if (o !== n && KFM.by.has(o)) dans = true; if (!o.parent) break; }
+      if (o !== scene || dans) { KFM.list.splice(i, 1); KFM.by.delete(n); continue; }   // modele remplace, tuile dechargee, morceau rattache a un objet qui bouge deja
+      if (!vis || tenu) continue;
+      kfmSync(e);
+      n.getWorldPosition(KFM.w); const vu0 = KFM.fr.intersectsSphere(KFM.sp.set(KFM.w, e.r));
+      kfmAt(e, now % e.d);
+      KFM.v.applyQuaternion(e.bq).add(e.bp); KFM.w.copy(KFM.v); if (n.parent) n.parent.localToWorld(KFM.w);
+      if (KFM.w.distanceTo(camera.position) - e.r > KFM_DIST && !vu0) continue;
+      if (KFM.w.distanceTo(camera.position) - e.r > KFM_DIST || (!vu0 && !KFM.fr.intersectsSphere(KFM.sp.set(KFM.w, e.r)))) continue;
+      KFM.q.premultiply(e.bq).normalize();
+      if (KFM.v.equals(n.position) && KFM.q.equals(n.quaternion)) continue;
+      n.position.copy(KFM.v); n.quaternion.copy(KFM.q); e.lp.copy(n.position); e.lq.copy(n.quaternion);
+      n.updateMatrix(); dirty = true;
+    }
   }
   function spinReset() {
     for (const e of SPIN.list) { e.o.quaternion.copy(e.q0); e.o.updateMatrix(); e.a = 0; }
@@ -5539,6 +5620,7 @@ function createViewer(container, cfg0, loader) {
     // 1.15.173 FIX : supprime shadowing carryName (1.15.151) : sinon carryName(node) ligne suivante plantait, pas de Pris
     if (OBJ_HELD.has(ref)) return fail('taken');
     if (TL.on) { node = tilesAdopt(ref, node, true); if (!node) return fail('none'); }
+    kfmRest(node);   // 1.15.269 : mouvement programme : pris a sa place de base, il y reprendra son mouvement une fois pose
     node.updateWorldMatrix(true, true);
     if (!CARRY_ORIG.has(node)) CARRY_ORIG.set(node, { p: node.position.clone(), q: node.quaternion.clone(), s: node.scale.clone() });   // 1.15.211 : etat d'origine (premiere prise de la visite) : bouton « Remettre a l'origine » du pave
     carryBox.setFromObject(node);
@@ -6244,8 +6326,9 @@ function createViewer(container, cfg0, loader) {
         const n = J.nodes[i];
         if (refOf(n) !== ref) continue;
         delete n.matrix;
-        n.translation = [prim.position.x, prim.position.y, prim.position.z];
-        n.rotation = [prim.quaternion.x, prim.quaternion.y, prim.quaternion.z, prim.quaternion.w];
+        const po = kfmPose(prim);   // 1.15.269 : base, pas la pose de l'instant
+        n.translation = [po.position.x, po.position.y, po.position.z];
+        n.rotation = [po.quaternion.x, po.quaternion.y, po.quaternion.z, po.quaternion.w];
         n.scale = [prim.scale.x, prim.scale.y, prim.scale.z];
         stat.moved++;
       }
@@ -6378,7 +6461,7 @@ function createViewer(container, cfg0, loader) {
     for (const entry of O.snap.entries()) {
       const o = entry[0], e = entry[1], n = J.nodes[e.i];
       if (!n || gone.has(e.i)) continue;
-      const t = [o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w, o.scale.x, o.scale.y, o.scale.z];
+      const po = kfmPose(o), t = [po.position.x, po.position.y, po.position.z, po.quaternion.x, po.quaternion.y, po.quaternion.z, po.quaternion.w, o.scale.x, o.scale.y, o.scale.z];
       if (t.some((v, k) => Math.abs(v - e.t[k]) > 1e-6)) {
         delete n.matrix; n.translation = t.slice(0, 3); n.rotation = t.slice(3, 7); n.scale = t.slice(7, 10); stat.moved++;
       }
@@ -6652,6 +6735,7 @@ function createViewer(container, cfg0, loader) {
     landingTick(performance.now());
     animTick(performance.now());
     texAnimTick(performance.now());
+    kfmTick();   // 1.15.269 : mouvements programmes
     spinTick(performance.now());   // 1.15.238
     flexTick(performance.now());   // 1.15.261 : prims souples
     ftTick(performance.now());   // 1.15.263 : textes flottants
@@ -6742,7 +6826,7 @@ function createViewer(container, cfg0, loader) {
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, flicker: oarFlickN, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, flicker: oarFlickN, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {

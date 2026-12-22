@@ -1222,6 +1222,282 @@ def rotation_partie(el):
     return {"w": w}
 
 
+class _Nrbf:
+    """1.15.269 : lecteur minimal du format binaire .NET (MS-NRBF, BinaryFormatter) des KeyframeMotion d'OpenSim : ne rend que des valeurs simples (dict, list,
+    nombres, textes), aucun type nomme dans les donnees n'est jamais cree. Donnees fausses ou tronquees : exception (l'appelant laisse l'objet immobile)."""
+    PRIM = {1: "?", 2: "B", 6: "d", 7: "h", 8: "i", 9: "q", 10: "b", 11: "f", 12: "q", 13: "q", 14: "H", 15: "I", 16: "Q"}
+
+    def __init__(self, b):
+        self.b, self.p, self.cls, self.obj, self.prof = b, 0, {}, {}, 0
+
+    def u(self, f):
+        v = struct.unpack_from("<" + f, self.b, self.p)[0]
+        self.p += struct.calcsize("<" + f)
+        return v
+
+    def texte(self):
+        n = k = 0
+        while True:
+            c = self.u("B")
+            n |= (c & 127) << k
+            k += 7
+            if c < 128:
+                break
+            if k > 28:
+                raise ValueError("NRBF")
+        if self.p + n > len(self.b):
+            raise ValueError("NRBF")
+        self.p += n
+        return self.b[self.p - n:self.p].decode("utf-8", "replace")
+
+    def prim(self, t):
+        return self.texte() if t in (5, 18) else self.u(self.PRIM[t])
+
+    def types(self, n):
+        out = []
+        for b in [self.u("B") for _ in range(n)]:
+            if b in (0, 7):
+                out.append((b, self.u("B")))
+            elif b == 3:
+                out.append((b, self.texte()))
+            elif b == 4:
+                out.append((b, (self.texte(), self.u("i"))))
+            else:
+                out.append((b, None))
+        return out
+
+    def nombre(self):
+        n = self.u("i")
+        if not 0 <= n <= len(self.b):
+            raise ValueError("NRBF")
+        return n
+
+    def objet(self, c, oid):
+        o = self.obj[oid] = {}
+        for nom, (b, x) in zip(*c):
+            o[nom] = self.prim(x) if b == 0 else self.lit()
+        return o
+
+    def tableau(self, oid, n):
+        v = self.obj[oid] = []
+        while len(v) < n:
+            x = self.lit()
+            if isinstance(x, tuple) and x[0] == "nuls":
+                v.extend([None] * min(x[1], n - len(v)) or [None])
+            else:
+                v.append(x)
+        return v
+
+    def lit(self):
+        self.prof += 1
+        if self.prof > 60:
+            raise ValueError("NRBF")
+        try:
+            return self._lit()
+        finally:
+            self.prof -= 1
+
+    def _lit(self):
+        t = self.u("B")
+        while t in (0, 12):                       # entete, bibliotheque : sans interet ici
+            if t == 0:
+                self.p += 16
+            else:
+                self.u("i")
+                self.texte()
+            t = self.u("B")
+        if t in (4, 5):
+            i = self.u("i")
+            self.texte()
+            n = self.nombre()
+            noms = [self.texte() for _ in range(n)]
+            ty = self.types(n)
+            if t == 5:
+                self.u("i")
+            self.cls[i] = (noms, ty)
+            return self.objet(self.cls[i], i)
+        if t == 1:
+            i, m = self.u("i"), self.u("i")
+            self.cls[i] = self.cls[m]
+            return self.objet(self.cls[m], i)
+        if t == 6:
+            i = self.u("i")
+            self.obj[i] = self.texte()
+            return self.obj[i]
+        if t == 8:
+            return self.prim(self.u("B"))
+        if t == 9:
+            return ("ref", self.u("i"))
+        if t == 10:
+            return None
+        if t == 13:
+            return ("nuls", self.u("B"))
+        if t == 14:
+            return ("nuls", self.nombre())
+        if t == 15:
+            i, n, ty = self.u("i"), self.nombre(), self.u("B")
+            self.obj[i] = [self.prim(ty) for _ in range(n)]
+            return self.obj[i]
+        if t in (16, 17):
+            i, n = self.u("i"), self.nombre()
+            return self.tableau(i, n)
+        if t == 7:                                # tableau de structures : une seule dimension
+            i, forme, rang = self.u("i"), self.u("B"), self.u("i")
+            if rang != 1 or forme not in (0, 3):
+                raise ValueError("NRBF")
+            n = self.nombre()
+            if forme == 3:
+                self.u("i")
+            b, x = self.types(1)[0]
+            if b == 0:
+                self.obj[i] = [self.prim(x) for _ in range(n)]
+                return self.obj[i]
+            return self.tableau(i, n)
+        if t == 11:
+            return ("fin", 0)
+        raise ValueError("NRBF")
+
+    def racine(self):
+        o = self.lit()
+        while self.p < len(self.b):
+            if self.lit() == ("fin", 0):
+                break
+        return o
+
+    def val(self, v):
+        k = 0
+        while isinstance(v, tuple) and v[0] == "ref" and k < 9:
+            v, k = self.obj.get(v[1]), k + 1
+        return v
+
+
+KFM_CLES = 2048            # 1.15.269 : etapes au plus pour un cycle (OpenSim n'en limite pas le nombre, un script en ecrit rarement plus de 50)
+
+
+def kfm_decode(b):
+    """1.15.269 : bloc KeyframeMotion d'un objet (llSetKeyframedMotion) : {"serpos", "pos", "rot", "cles": [(deplacement ou None, rotation ou None, ms)], "mode" (0 aller, 1 retour,
+    2 boucle, 3 aller-retour), "run", "it"}. Deux ecritures : « KFM » + version 1 (OpenSim recent, KeyframeMotion.cs, WriteFormat1), sinon .NET (avant)."""
+    if b[:3] == b"KFM":
+        if b[3] != 1:
+            raise ValueError("KFM")
+        p = [4]
+
+        def u(f):
+            v = struct.unpack_from("<" + f, b, p[0])
+            p[0] += struct.calcsize("<" + f)
+            return list(v) if len(v) > 1 else v[0]
+
+        def cle():
+            fl = u("B")
+            if fl & ~3:
+                raise ValueError("KFM")
+            dp = u("3f") if fl & 1 else None
+            dq = u("4f") if fl & 2 else None
+            u("4f")
+            ms = u("i")
+            u("i")
+            u("3f")
+            u("3f")
+            return dp, dq, ms
+
+        def suite():
+            n = u("i")
+            if n > len(b):
+                raise ValueError("KFM")
+            return [cle() for _ in range(max(0, n))]
+        o = {"serpos": u("3f"), "pos": u("3f"), "rot": u("4f")}
+        cle()
+        suite()
+        o["cles"] = suite()
+        o["mode"], _, o["run"], o["it"] = u("i"), u("i"), u("?"), u("i")
+        return o
+    r = _Nrbf(b)
+    d = r.racine()
+
+    def vec(v, axes):
+        v = r.val(v)
+        return [float(v[a]) for a in axes] if isinstance(v, dict) else None
+    mode = r.val(d["m_mode"])
+    cles = []
+    for k in r.val(d.get("m_keyframes")) or []:
+        k = r.val(k)
+        cles.append((vec(k.get("Position"), "XYZ"), vec(k.get("Rotation"), "XYZW"), int(k["TimeMS"])))
+    return {"serpos": vec(d["m_serializedPosition"], "XYZ"), "pos": vec(d["m_basePosition"], "XYZ"), "rot": vec(d["m_baseRotation"], "XYZW"), "cles": cles,
+            "mode": int(mode["value__"]), "run": bool(d["m_running"]), "it": int(d.get("m_iterations") or 0)}
+
+
+def mouvement_objet(racine):
+    """1.15.269 : mouvement programme d'un objet (element KeyframeMotion de son XML) : kfm_decode, {"illisible": True}, ou None s'il n'en a pas."""
+    t = next((e.text for e in racine.iter("KeyframeMotion") if (e.text or "").strip()), None)
+    if not t:
+        return None
+    try:
+        o = kfm_decode(base64.b64decode(t))
+        nb = [v for k in ("serpos", "pos", "rot") for v in o[k]] + [v for dp, dq, _ in o["cles"] for v in (dp or []) + (dq or [])]
+        if not all(math.isfinite(v) for v in nb):
+            raise ValueError("KFM")
+        return o
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, struct.error):
+        return {"illisible": True}
+
+
+def _qnorm(q):
+    n = math.sqrt(sum(v * v for v in q))
+    return [v / n for v in q] if n > 1e-9 else [0.0, 0.0, 0.0, 1.0]
+
+
+def _qmul(a, b):
+    return [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+            a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]]
+
+
+def _qconj(q):
+    return [-q[0], -q[1], -q[2], q[3]]
+
+
+def _qangle(q):
+    return 2 * math.atan2(math.sqrt(sum(v * v for v in q[:3])), abs(q[3]))
+
+
+def kfm_trajet(o):
+    """1.15.269 : un cycle du mouvement, repere d'OpenSim : [(ms depuis le debut, position, rotation)], premiere etape a 0 ms ; None si la page ne le rejoue pas :
+    objet arrete dans l'OAR, aller simple (modes 0 et 1 : joue une seule fois), duree nulle, ou boucle qui ne revient pas a son depart (l'objet s'en irait).
+    Regles de KeyframeMotion.cs (GetNextList) : chaque etape s'ajoute a la precedente, position + deplacement, rotation x rotation ; aller-retour : les memes
+    etapes a l'envers. Boucle qui ne fait que tourner d'une fraction de tour : repetee jusqu'a revenir a son orientation (36 fois au plus). Demi-tour en une
+    etape : coupe en deux quarts de tour (entre deux orientations opposees, le sens de rotation ne serait pas defini)."""
+    cles = [([float(v) for v in dp] if dp else [0.0] * 3, _qnorm(dq) if dq else [0.0, 0.0, 0.0, 1.0], ms) for dp, dq, ms in o["cles"] if ms > 0]
+    if not o["run"] or o["mode"] not in (2, 3) or not cles or len(cles) > KFM_CLES:
+        return None
+    net = [sum(c[0][k] for c in cles) for k in range(3)]
+    pos, rot = list(o["pos"]), _qnorm(o["rot"])
+    if o["mode"] == 3:
+        if o["it"] % 2:                           # OpenSim garde la place de FIN de la passe en cours : passe aller (compteur impair), le depart est un trajet plus tot
+            pos = [a - b for a, b in zip(pos, net)]
+            for c in reversed(cles):
+                rot = _qmul(rot, _qconj(c[1]))
+        cles = cles + [([-v for v in dp], _qconj(dq), ms) for dp, dq, ms in reversed(cles)]
+    elif math.sqrt(sum(v * v for v in net)) > 0.05:
+        return None
+    tour = [0.0, 0.0, 0.0, 1.0]
+    for c in cles:
+        tour = _qmul(tour, c[1])
+    rep, q = 1, tour
+    while _qangle(q) > 0.03 and rep < 36 and (rep + 1) * len(cles) <= KFM_CLES:
+        q, rep = _qmul(q, tour), rep + 1
+    if _qangle(q) > 0.03:
+        return None
+    out, t = [(0, pos, rot)], 0
+    for dp, dq, ms in cles * rep:
+        if _qangle(dq) > 3.1:
+            if dq[3] < 0:
+                dq = [-v for v in dq]
+            m = _qnorm([dq[0], dq[1], dq[2], dq[3] + 1.0])
+            out.append((t + ms / 2, [a + b / 2 for a, b in zip(pos, dp)], _qnorm(_qmul(rot, m))))
+        t, pos, rot = t + ms, [a + b for a, b in zip(pos, dp)], _qnorm(_qmul(rot, dq))
+        out.append((t, pos, rot))
+    return out
+
+
 def texte_partie(el):
     """1.15.263 : texte flottant de la partie (Text, Color ; llSetText) : {"t", "c": [r, g, b, a]}, ou None. a = 0 : OpenSim ne le montre pas (marque cache)."""
     t = el.find("Text")
@@ -1300,6 +1576,8 @@ def parse_object(xml_bytes):
             "ps": particules_partie(el),   # 1.15.240 : systeme de particules (bloc PSBlock decode) ou None   # 1.15.238 : rotation continue (AngularVelocity, repere du parent) ou None
             "texfaces": tex_e[0] if tex_e else None, "te64": te or "", "nfaces": pbr_nb_faces(sh) if sh is not None else None,
         })
+    if parts:
+        parts[0]["kfm"] = mouvement_objet(root)      # 1.15.269 : mouvement programme de l'objet entier (llSetKeyframedMotion), porte par sa racine
     return parts
 
 
@@ -3507,6 +3785,85 @@ def rotations_ecrire(g, scan):
     return n, rejets, sans
 
 
+def mouvements_ecrire(g, scan):
+    """1.15.269 : mouvements programmes (llSetKeyframedMotion, enregistres dans l'OAR) : extras.kfm = {"d": duree d'un cycle (s), "k": [[t, x, y, z, qx, qy, qz, qw]...],
+    "c": pivot} sur le noeud le plus haut de l'objet (sur chacun des plus hauts, si sa racine invisible a ete retiree). Tout est dans le repere du noeud tel
+    qu'il est dans le fichier (translation et rotation, sans echelle) : etape = deplacement du pivot et rotation autour de lui a partir de cette pose ; un objet deplace
+    ensuite (page, export) garde donc son mouvement. c : place de la racine de l'objet dans ce repere, absente quand c'est le noeud lui-meme.
+    Rend (objets ecrits, laisses immobiles : arretes, aller simple ou sans retour, illisibles, sans noeud)."""
+    objs = [grp for grp in scan["groups"] if grp["parts"] and grp["parts"][0].get("kfm")]
+    if not objs:
+        return 0, 0, 0, 0
+    illis = sum(1 for grp in objs if grp["parts"][0]["kfm"].get("illisible"))
+    objs = [(grp, kfm_trajet(grp["parts"][0]["kfm"])) for grp in objs if not grp["parts"][0]["kfm"].get("illisible")]
+    fixes = sum(1 for _, t in objs if not t)
+    objs = [x for x in objs if x[1]]
+    if not objs:
+        return 0, fixes, illis, 0
+    match, tree, nodes = match_nodes(g, scan), Tree(g), g.get("nodes", [])
+    n = sans = 0
+
+    def gl(v):
+        return [v[0], v[2], -v[1]]
+
+    def cadre(mw):                                # colonnes de rotation (sans echelle) d'une matrice
+        cols = []
+        for c in range(3):
+            col = mw[c * 4:c * 4 + 3]
+            l = math.sqrt(sum(x * x for x in col)) or 1.0
+            cols.append([x / l for x in col])
+        return cols
+
+    def dans(cols, v):
+        return [sum(cols[c][k] * v[k] for k in range(3)) for c in range(3)]
+    for grp, trajet in objs:
+        rac = grp["parts"][0]
+        ids = {match[p["uuid"]][0] for p in grp["parts"] if p["uuid"] in match}
+        hauts = []
+        for i in sorted(ids):
+            p = tree.parent.get(i)
+            while p is not None and p not in ids:
+                p = tree.parent.get(p)
+            if p is None:
+                hauts.append(i)
+        if not hauts:
+            sans += 1
+            continue
+        gpos, q0 = rac["gpos"] or [0, 0, 0], _qnorm(rac["rot"] or [0, 0, 0, 1])
+        dec = [a - b for a, b in zip(gpos, rac["kfm"]["serpos"])]      # objet deplace depuis l'enregistrement du mouvement (UpdateSceneObject)
+        m0 = match.get(rac["uuid"])
+        for i in hauts:
+            par = tree.parent.get(i)
+            ech = 1.0                             # unite du parent du noeud (la page ajoute le deplacement a sa translation)
+            if par is not None:
+                mp = tree.world(par)
+                ech = math.sqrt(sum(x * x for x in mp[0:3])) or 1.0
+            mw = tree.world(i)
+            cols = cadre(mw)
+            c = [0.0] * 3
+            if not m0 or m0[0] != i:
+                c = [v / ech for v in dans(cols, [a - b for a, b in zip(gl(gpos), mw[12:15])])]
+            cles, prec = [], None
+            for ms, pos, rot in trajet:
+                d = [v / ech for v in dans(cols, gl([a + b - e for a, b, e in zip(pos, dec, gpos)]))]
+                r = _qmul(rot, _qconj(q0))        # rotation du monde depuis la pose du fichier
+                r = _qnorm(dans(cols, gl(r[:3])) + [r[3]])
+                if prec and sum(a * b for a, b in zip(prec, r)) < 0:
+                    r = [-v for v in r]
+                prec = r
+                cles.append([round(ms / 1000, 4)] + [round(v, 4) + 0.0 for v in d] + [round(v, 6) + 0.0 for v in r])
+            e = {"d": cles[-1][0], "k": cles}
+            if any(abs(v) > 0.001 for v in c):
+                e["c"] = [round(v, 4) + 0.0 for v in c]
+            ex = nodes[i].get("extras") if isinstance(nodes[i].get("extras"), dict) else {}
+            ex["kfm"] = e
+            nodes[i]["extras"] = ex
+        n += 1
+    if n:
+        g.setdefault("asset", {}).setdefault("extras", {})["kfm"] = n
+    return n, fixes, illis, sans
+
+
 def pbr_appliquer(g, scan, oar, taille_max, textures=None):
     # remplace, face par face, le matériau convoar des prims PBR : la primitive glTF j reçoit le matériau de la face j (convoar sort
     # une primitive par face qui a de la géométrie, dans l'ordre des faces ; une primitive au-delà du nombre de faces d'OpenSim reçoit
@@ -4504,6 +4861,9 @@ def main():
     tx = textes_ecrire(g, scan, places, size, a.max)      # 1.15.263 : textes flottants (llSetText) : extras.texts, la page les affiche
     if any(tx):
         print(_tr("py.oar2glb.textes", *tx))
+    kf = mouvements_ecrire(g, scan)      # 1.15.269 : mouvements programmes (llSetKeyframedMotion) : extras.kfm, la page les rejoue
+    if any(kf):
+        print(_tr("py.oar2glb.kfm_ecrits", *kf))
     if not a.sans_rotation:
         rot = rotations_ecrire(g, scan)      # 1.15.238 : rotations continues (AngularVelocity) : extras.spin des noeuds, la page les fait tourner
         if any(rot):

@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.269 - mouvements programmés des OAR
+- `oar2glb.py` : le mouvement programmé d'un objet (`KeyframeMotion` de l'OAR, posé par `llSetKeyframedMotion`) est écrit dans `extras.kfm` de son nœud, message `[mouvements]`. Les deux écritures d'OpenSim sont lues : bloc .NET, et « KFM » version 1 des OpenSim récents. Règles de `KeyframeMotion.cs` : déplacement en ligne droite et rotation interpolée d'une étape à l'autre, boucle ou aller-retour. Laissés immobiles : objet arrêté dans l'OAR, aller simple, boucle qui ne revient pas à son départ.
+- Page : le mouvement est rejoué à moins de 300 m et dans le champ, réglé sur l'heure, donc à peu près au même endroit chez tous les visiteurs. Un objet qui se déplace de plus de 50 cm se traverse ; un objet qui se balance sur place reste solide. Pris en main ou conduit, l'objet revient d'abord à sa place de départ, puis reprend son mouvement là où on le pose. Exports : pose de départ, mouvement gardé. Tuiles comprises.
+- Réglages, groupe « Animations OpenSim » : case **« Mouvements programmés »** (cinq langues), décochée par le rendu léger.
+- Effet : seulement sur les régions reconverties. Vérifié sur The Oil Fields (23 pompes) et Gravity (6 drones), convertis ici. Limite : en tuiles, l'objet disparaît avec sa tuile de départ quand elle est déchargée. Test nouveau `tests/mouvements_oar.py`.
+
 ### 22/12/2026 : 1.15.268 - globes et ampoules allumés, dix lumières OpenSim
 - Case Lumières cochée : les faces transparentes d'un objet qui éclaire (globes) prennent la couleur de sa lumière et les petits objets lumineux (ampoules, 60 cm au plus) brillent plus fort. Le poteau garde sa texture.
 - **Dix** lumières OpenSim allumées ensemble par défaut (quatre avant), et un curseur dans Réglages, de 1 à 20 ; `oarMaxLights` va aussi jusqu'à 20. Page seule : rien à reconvertir.

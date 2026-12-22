@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026: 1.15.269 - programmed movements of the OARs
+- `oar2glb.py`: the programmed movement of an object (`KeyframeMotion` of the OAR, set by `llSetKeyframedMotion`) is written in `extras.kfm` of its node, `[mouvements]` message. Both OpenSim encodings are read: the .NET block, and "KFM" version 1 of recent OpenSim versions. Rules of `KeyframeMotion.cs`: straight-line move and interpolated rotation from one step to the next, loop or back and forth. Left still: object stopped in the OAR, one-way trip, loop that does not come back to its start.
+- Page: the movement is replayed within 300 m and in view, set by the clock, so at about the same place for all visitors. An object that travels more than 50 cm can be walked through; an object that rocks in place stays solid. Taken in hand or driven, the object first goes back to its start, then resumes its movement where it is put down. Exports: start pose, movement kept. Tiles included.
+- Settings, "OpenSim animations" group: **"Programmed movements"** box (five languages), unticked by light rendering.
+- Effect: only on regions converted again. Checked on The Oil Fields (23 pumps) and Gravity (6 drones), converted here. Limit: in tiles, the object disappears with its start tile when that tile is unloaded. New test `tests/mouvements_oar.py`.
+
 ### 22/12/2026 : 1.15.268 - globes and bulbs lit, ten OpenSim lights
 - Lights box ticked: the transparent faces of an object that gives light (globes) take the color of its light and small luminous objects (bulbs, 60 cm at most) glow brighter. The post keeps its texture.
 - **Ten** OpenSim lights on together by default (four before), and a slider in Settings, from 1 to 20; `oarMaxLights` also goes up to 20. Page only: nothing to convert again.
