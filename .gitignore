@@ -60,3 +60,8 @@ _dump*
 Dump-*.py
 
 presence_objets/
+
+# diagnostics et releves locaux (racine seulement)
+/diag_*
+/maj_particules.py
+/regions_*.txt
