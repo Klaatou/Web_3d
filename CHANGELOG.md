@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026 : 1.15.259 - flexible prims: walk-through, parameters written in the GLB
+- **Finding** (diagnostic `diag_souples.py` on 266 OARs): 68,286 flexible parts (`PathCurve` 128), 29,454 of them with wind (133 OARs). `convoar` draws them as straight rigid boxes, and the page made them solid.
+- **Checked in the code**: OpenSim never puts a `PathCurve` 128 part in the physics (`SceneObjectPart.cs`, `Extrusion.Flexible`); the viewer bends it as soon as `PathCurve` is 128 and takes the default values when `FlexiEntry` is false (`llvovolume.cpp`, `llprimitive.cpp`: sections 2, tension 1, friction 2, gravity 0.3, wind 0).
+- `oar2glb.py`: a flexible part is phantom (`phantom_partie`): the page walks through it. New `souple_partie` (parameters clamped like the viewer, own force in glTF frame) and `souples_ecrire`: `extras.flexi = {s, t, d, g, w, f}` on the node of each flexible part, number in `asset.extras.flexi`, `[souples]` message. The page does not bend them yet (next batch).
+- Effect: only on regions converted again with this `oar2glb.py`.
+- New test `tests/souples_oar.py`.
+
 ### 18/12/2026 : 1.15.258 - "Delete" button, help of `--objects-dir` up to date
 - Click bubble: "Delete (visit)" becomes **"Delete"** (`page.pick.delete`, five languages): since 1.15.246 a deletion is no longer limited to the visit (kept for the creator, shared with the other visitors).
 - Help of `--objects-dir` (`py.presence.help.objects_dir`, five languages): the server only writes the objects kept by the creator; visitors' changes stay in memory and are forgotten when the room empties (1.15.255). `REFERENCE_OPTIONS.md` rebuilt by the build.

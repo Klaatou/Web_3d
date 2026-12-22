@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.259 - prims souples : traversables, paramètres écrits dans le GLB
+- **Constat** (diagnostic `diag_souples.py` sur 266 OAR) : 68 286 parties souples (`PathCurve` 128), dont 29 454 avec du vent (133 OAR). `convoar` les dessine comme des boîtes droites et rigides, et la page les rendait solides.
+- **Vérifié dans le code** : OpenSim ne met jamais une partie `PathCurve` 128 dans la physique (`SceneObjectPart.cs`, `Extrusion.Flexible`) ; la visionneuse la plie dès que `PathCurve` vaut 128 et prend les valeurs par défaut quand `FlexiEntry` est faux (`llvovolume.cpp`, `llprimitive.cpp` : sections 2, tension 1, frottement 2, gravité 0,3, vent 0).
+- `oar2glb.py` : une partie souple est fantôme (`phantom_partie`) : la page la traverse. Nouvelle `souple_partie` (paramètres bornés comme la visionneuse, force propre en repère glTF) et `souples_ecrire` : `extras.flexi = {s, t, d, g, w, f}` sur le nœud de chaque partie souple, nombre dans `asset.extras.flexi`, message `[souples]`. La page ne les plie pas encore (lot suivant).
+- Effet : seulement sur les régions reconverties avec ce `oar2glb.py`.
+- Test nouveau `tests/souples_oar.py`.
+
 ### 18/12/2026 : 1.15.258 - bouton « Effacer », aide de `--objects-dir` à jour
 - Bulle du clic : « Effacer (visite) » devient **« Effacer »** (`page.pick.delete`, cinq langues) : depuis la 1.15.246 un effacement n'est plus limité à la visite (gardé pour le créateur, partagé avec les autres visiteurs).
 - Aide de `--objects-dir` (`py.presence.help.objects_dir`, cinq langues) : le serveur n'écrit que les objets gardés par le créateur ; les modifications des visiteurs restent en mémoire et sont oubliées quand le salon se vide (1.15.255). `REFERENCE_OPTIONS.md` refait par le build.

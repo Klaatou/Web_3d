@@ -1860,6 +1860,7 @@
  "py.oar2glb.rot_ecrites": "[rotazioni] {0} parte/i ruotano nella pagina (AngularVelocity); {1} escluse (fisiche o in movimento), {2} senza nodo nel GLB",
  "py.oar2glb.anim_cont": "[animazioni] {0} parte/i con animazione di texture continua (scorrimento, rotazione, zoom: {1} faccia/e) riprodotte dalla pagina; {2} senza nodo nel GLB; {3} faccia/e con trasformazione di texture propria (scostamento approssimato)",
  "py.oar2glb.fantomes": "[fantasma] {0} parte/i fantasma attraversabili nella pagina; {1} senza nodo nel GLB",
+ "py.oar2glb.souples": "[flessibili] {0} parte/i flessibile/i: parametri scritti sul loro nodo (attraversabili); {1} senza nodo nel GLB",
  "py.oar2glb.ps_ecrites": "[particelle] {0} sorgente/i, {1} texture in PNG, {2} texture assenti o illeggibili (texture predefinita): {3}",
  "py.oar2glb.ps_illisibles": "[particelle] {0} sistema/i illeggibile/i ignorato/i (nemmeno il viewer li mostra)",
  "py.oar2glb.ps_aucune": "[particelle] nessun sistema di particelle in questo OAR",

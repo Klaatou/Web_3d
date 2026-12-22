@@ -1319,6 +1319,7 @@
   "py.oar2glb.rot_ecrites": "[rotations] {0} part(s) spin in the page (AngularVelocity); {1} left out (physical or moving), {2} without a node in the GLB",
   "py.oar2glb.anim_cont": "[animations] {0} part(s) with a continuous texture animation (scroll, rotation, zoom: {1} face(s)) played by the page; {2} without a node in the GLB; {3} face(s) with their own texture transform (approximate offset)",
   "py.oar2glb.fantomes": "[phantoms] {0} phantom part(s) can be walked through in the page; {1} without a node in the GLB",
+  "py.oar2glb.souples": "[flexible] {0} flexible part(s): parameters written on their node (can be walked through); {1} without a node in the GLB",
   "py.oar2glb.ps_ecrites": "[particles] {0} source(s), {1} texture(s) as PNG, {2} texture(s) missing or unreadable (default texture): {3}",
   "py.oar2glb.ps_illisibles": "[particles] {0} unreadable system(s) ignored (the viewer does not show them either)",
   "py.oar2glb.ps_aucune": "[particles] no particle system in this OAR",

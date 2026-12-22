@@ -1224,8 +1224,32 @@ def rotation_partie(el):
 
 def phantom_partie(el):
     """1.15.241 : vrai si la partie est fantome (drapeau Phantom de ses Flags, ecrits en noms : « Phantom », « Scripted Phantom »). OpenSim ne la fait
-    pas collisionner : on la traverse. Seuls les Flags propres de la partie comptent (ceux de l'inventaire sont dans TaskInventory, plus bas)."""
-    return bool(re.search(r"\bPhantom\b", _txt(el, "Flags")))
+    pas collisionner : on la traverse. Seuls les Flags propres de la partie comptent (ceux de l'inventaire sont dans TaskInventory, plus bas).
+    1.15.259 : une partie souple (PathCurve 128) aussi : OpenSim ne la met jamais dans la physique (SceneObjectPart.cs, Extrusion.Flexible)."""
+    return bool(re.search(r"\bPhantom\b", _txt(el, "Flags"))) or _txt(el, "Shape/PathCurve") == "128"
+
+
+def souple_partie(el):
+    """1.15.259 : parametres d'une partie souple (PathCurve 128), ou None. La visionneuse la plie des que PathCurve vaut 128 ; sans FlexiEntry, elle prend
+    les valeurs par defaut (llprimitive.cpp : sections 2, tension 1, frottement 2, gravite 0,3, vent 0). Bornes de la visionneuse : sections 0 a 3,
+    tension, frottement et vent 0 a 10, gravite -10 a 10. s : sections (2^s troncons), t : tension, d : frottement (FlexiDrag), g : gravite (vers le bas du
+    monde, negative vers le haut), w : sensibilite au vent, f : force propre, repere glTF (X, Z, -Y d'OpenSim). La page s'en servira pour plier la partie."""
+    if _txt(el, "Shape/PathCurve") != "128":
+        return None
+    if _txt(el, "Shape/FlexiEntry").lower() != "true":
+        return {"s": 2, "t": 1.0, "d": 2.0, "g": 0.3, "w": 0.0, "f": [0.0, 0.0, 0.0]}
+
+    def lit(tag, defaut, bas, haut):
+        try:
+            v = float(_txt(el, "Shape/" + tag) or defaut)
+        except ValueError:
+            v = defaut
+        if v != v:      # NaN
+            v = defaut
+        return round(float(min(haut, max(bas, v))), 3)
+    fx, fy, fz = (lit("FlexiForce" + a, 0.0, -1e4, 1e4) for a in "XYZ")
+    return {"s": int(lit("FlexiSoftness", 2, 0, 3)), "t": lit("FlexiTension", 1.0, 0, 10), "d": lit("FlexiDrag", 2.0, 0, 10),
+            "g": lit("FlexiGravity", 0.3, -10, 10), "w": lit("FlexiWind", 0.0, 0, 10), "f": [fx + 0.0, fz + 0.0, 0.0 - fy]}
 
 
 def parse_object(xml_bytes):
@@ -1257,7 +1281,7 @@ def parse_object(xml_bytes):
             "fbfaces": te_faces_lumineuses(te, True) if te else None,   # 1.15.100 : faces fullbright (X.lights.json, cle bright, objets sans lumiere)
             "snd": son_inscrit(el), "inv": inventaire_partie(el),   # 1.15.231 : son en boucle inscrit, inventaire (sons et scripts)
             "texanim": texanim_partie(el),   # 1.15.221 : animation de texture par vignettes (flammes, fumee) ou None
-            "spin": rotation_partie(el), "phantom": phantom_partie(el),   # 1.15.241 : partie fantome (traversable)
+            "spin": rotation_partie(el), "phantom": phantom_partie(el), "flexi": souple_partie(el),   # 1.15.241 : partie fantome (traversable) ; 1.15.259 : partie souple (PathCurve 128)
             "ps": particules_partie(el),   # 1.15.240 : systeme de particules (bloc PSBlock decode) ou None   # 1.15.238 : rotation continue (AngularVelocity, repere du parent) ou None
             "texfaces": tex_e[0] if tex_e else None, "te64": te or "", "nfaces": pbr_nb_faces(sh) if sh is not None else None,
         })
@@ -3305,6 +3329,30 @@ def fantomes_ecrire(g, scan):
     return n, sans
 
 
+def souples_ecrire(g, scan):
+    """1.15.259 : parties souples (PathCurve 128) : extras.flexi = {s, t, d, g, w, f} (souple_partie) sur le noeud de chaque partie souple ; marque
+    asset.extras.flexi (nombre). Le noeud d'une partie souple a l'axe Z de la prim comme axe Z local (convoar) : la page la pliera le long de cet axe.
+    Rend (ecrites, sans noeud)."""
+    parts = [p for grp in scan["groups"] for p in grp["parts"] if p.get("flexi")]
+    if not parts:
+        return 0, 0
+    match, nodes = match_nodes(g, scan), g.get("nodes", [])
+    n = sans = 0
+    for p in parts:
+        m = match.get(p["uuid"])
+        if not m:
+            sans += 1
+            continue
+        nd = nodes[m[0]]
+        ex = nd.get("extras") if isinstance(nd.get("extras"), dict) else {}
+        ex["flexi"] = dict(p["flexi"])
+        nd["extras"] = ex
+        n += 1
+    if n:
+        g.setdefault("asset", {}).setdefault("extras", {})["flexi"] = n
+    return n, sans
+
+
 def rotations_ecrire(g, scan):
     """1.15.238 : rotations continues : extras.spin = [x, y, z] (rad/s) sur le noeud de chaque partie qui tourne, axe exprime dans le repere du PARENT du
     noeud (la page fait q <- dQ(angle) . q, comme la visionneuse : setRotation(getRotation() * dQ)). L'axe d'OpenSim (repere du parent de la partie :
@@ -4339,6 +4387,9 @@ def main():
     fan = fantomes_ecrire(g, scan)      # 1.15.241 : parties fantomes : extras.phantom, la page les traverse
     if any(fan):
         print(_tr("py.oar2glb.fantomes", *fan))
+    sou = souples_ecrire(g, scan)      # 1.15.259 : parties souples : extras.flexi (parametres de la visionneuse), la page les pliera
+    if any(sou):
+        print(_tr("py.oar2glb.souples", *sou))
     if not a.sans_rotation:
         rot = rotations_ecrire(g, scan)      # 1.15.238 : rotations continues (AngularVelocity) : extras.spin des noeuds, la page les fait tourner
         if any(rot):
