@@ -1324,6 +1324,7 @@
   "py.oar2glb.son_boite_retiree": "[sons] boîte à sons retirée du GLB (remplacée par des zones musique) : nœud {0} ({1})",
   "py.oar2glb.lum_eclat": "[lumières] {0} objet(s) fullbright sans lumière (éclat) écrit(s) dans {1}",
   "py.oar2glb.lum_flammes": "[lumières] {0} flamme(s) : leur lumière vacille dans la page",
+  "py.oar2glb.lum_nuit": "[lumières] {0} lampe(s) commandée(s) par le soleil dans l'OAR : la page ne les allume que la nuit",
   "py.oar2glb.rot_ecrites": "[rotations] {0} partie(s) tournent dans la page (AngularVelocity) ; {1} écartée(s) (physique ou en mouvement), {2} sans nœud dans le GLB",
   "py.oar2glb.anim_cont": "[animations] {0} partie(s) à texture continue (défilement, rotation, zoom : {1} face(s)) jouées par la page ; {2} sans nœud dans le GLB ; {3} face(s) avec leur propre transformation de texture (décalage approché)",
   "py.oar2glb.fantomes": "[fantômes] {0} partie(s) fantôme(s) traversables dans la page ; {1} sans nœud dans le GLB",

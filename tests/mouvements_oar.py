@@ -144,17 +144,17 @@ def glb(path):
     c = [(-0.5, -0.5, -0.5), (0.5, -0.5, -0.5), (0.5, 0.5, -0.5), (-0.5, 0.5, -0.5), (-0.5, -0.5, 0.5), (0.5, -0.5, 0.5), (0.5, 0.5, 0.5), (-0.5, 0.5, 0.5)]
     sol = [(-60, 0, -60), (60, 0, -60), (60, 0, 60), (-60, 0, 60)]
     pos = struct.pack("<%df" % 12, *[v for p in sol for v in p]) + struct.pack("<%df" % 24, *[v for p in c for v in p])
-    blob = pos + struct.pack("<6H", 0, 2, 1, 0, 3, 2) + struct.pack("<36H", 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 6, 2, 3, 7, 6, 0, 7, 3, 0, 4, 7, 1, 2, 6, 1, 6, 5)
+    blob = pos + struct.pack("<6H", 0, 2, 1, 0, 3, 2) + struct.pack("<36H", 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 6, 2, 3, 7, 6, 0, 7, 3, 0, 4, 7, 1, 2, 6, 1, 6, 5) + struct.pack("<36H", 2, 0, 1, 3, 0, 2, 5, 4, 6, 6, 4, 7, 1, 0, 5, 5, 0, 4, 6, 3, 2, 7, 3, 6, 7, 0, 3, 4, 0, 7, 2, 1, 6, 6, 1, 5)
     g = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}],
-         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 48}, {"buffer": 0, "byteOffset": 48, "byteLength": 96}, {"buffer": 0, "byteOffset": 144, "byteLength": 12}, {"buffer": 0, "byteOffset": 156, "byteLength": 72}],
+         "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 48}, {"buffer": 0, "byteOffset": 48, "byteLength": 96}, {"buffer": 0, "byteOffset": 144, "byteLength": 12}, {"buffer": 0, "byteOffset": 156, "byteLength": 72}, {"buffer": 0, "byteOffset": 228, "byteLength": 72}],
          "accessors": [{"bufferView": 0, "componentType": 5126, "count": 4, "type": "VEC3", "min": [-60, 0, -60], "max": [60, 0, 60]}, {"bufferView": 1, "componentType": 5126, "count": 8, "type": "VEC3", "min": [-0.5] * 3, "max": [0.5] * 3},
-                       {"bufferView": 2, "componentType": 5123, "count": 6, "type": "SCALAR"}, {"bufferView": 3, "componentType": 5123, "count": 36, "type": "SCALAR"}],
+                       {"bufferView": 2, "componentType": 5123, "count": 6, "type": "SCALAR"}, {"bufferView": 3, "componentType": 5123, "count": 36, "type": "SCALAR"}, {"bufferView": 4, "componentType": 5123, "count": 36, "type": "SCALAR"}],
          "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [0.5, 0.5, 0.5, 1]}}, {"pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.3, 0.3, 1]}}],
-         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 2, "material": 0}]}, {"primitives": [{"attributes": {"POSITION": 1}, "indices": 3, "material": 1}]}],
+         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 2, "material": 0}]}, {"primitives": [{"attributes": {"POSITION": 1}, "indices": 3, "material": 1}]}, {"primitives": [{"attributes": {"POSITION": 1}, "indices": 4, "material": 1}]}],
          "nodes": [{"mesh": 0, "name": "sol"}, {"mesh": 1, "name": "Navette", "translation": [-6, 1, -4], "scale": [1, 2, 1], "extras": {"kfm": NAV}, "children": [2]},
                    {"mesh": 1, "name": "Aile", "translation": [2, 0, 0]}, {"mesh": 1, "name": "Pompe", "translation": [4, 0.5, 2], "extras": {"kfm": BAL}},
                    {"mesh": 1, "name": "Fixe", "translation": [18, 0.5, 0]}, {"mesh": 1, "name": "Fixe", "translation": [19.5, 0.5, 0]},
-                   {"mesh": 1, "name": "Tete", "translation": [-30, 6, 0], "extras": {"kfm": BAL}, "children": [7]}, {"mesh": 1, "name": "Tige", "translation": [0, -3, 0], "scale": [0.1, 5.8, 0.1]}],
+                   {"mesh": 1, "name": "Tete", "translation": [-30, 6, 0], "extras": {"kfm": BAL}, "children": [7]}, {"mesh": 2, "name": "Tige", "translation": [0, -3, 0], "scale": [0.1, 5.8, 0.1]}],
          "scenes": [{"nodes": [0, 1, 3, 4, 5, 6]}], "scene": 0}
     js = json.dumps(g).encode(); js += b" " * (-len(js) % 4)
     path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
@@ -223,7 +223,7 @@ async def test_page():
             # 1.15.270 : tige de 10 cm sous une tete a 6 m, inclinee de 0,3 rad a 1 s : a hauteur d'avatar elle est a 1,6 m de sa place de repos
             await a_l_instant(o, 6001000); dx = (6 - 0.95) * math.tan(0.3)
             z3, z4, z5 = await avance(-30 + dx, 2.5), max([await avance(-30 + dx + e, 2.5) for e in (-0.2, -0.12, 0.1)], key=lambda v: -v), await avance(-30, 2.5)
-            rapport(z3 > 0.2 and z4 > 0.2, "tige qui se balance : solide la ou on la voit, meme prise 10, 12 ou 20 cm a cote", (z3, z4))
+            rapport(z3 > 0.2 and z4 > 0.2, "tige qui se balance (faces a l'envers, comme convoar en ecrit) : solide la ou on la voit, meme prise 10, 12 ou 20 cm a cote", (z3, z4))
             rapport(z5 < -2, "et plus rien a sa place de repos", z5)
             await a_l_instant(o, 6000000); z6 = await avance(-30, 2.5)
             rapport(z6 > 0.2, "revenue au repos : solide au repos", z6)

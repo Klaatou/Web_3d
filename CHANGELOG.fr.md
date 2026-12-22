@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.271 - lampes de nuit des OAR ; tête des pompes traversable corrigée
+- `oar2glb.py` : une lampe qu'un script commande selon le soleil (`llGetSunDirection` ou l'heure du soleil, avec `PRIM_POINT_LIGHT`) est marquée `night` dans `NOM.lights.json`, avec ses couleurs allumée et éteinte (`nightColor`, `dayColor`) lues dans le script. Une lampe éteinte dans l'OAR (sauvegarde de jour) est écrite aussi. Le script peut agir sur une autre partie de l'objet. Message : « lampe(s) commandée(s) par le soleil ».
+- Page : ces lampes s'allument quand il fait nuit (case Nuit, ou nuit imposée) et s'éteignent le jour ; points de la vue d'ensemble compris. Les autres lumières ne changent pas.
+- **Le GLB n'est pas concerné** : `oar2glb.py NOM.oar --lights-only` suffit. Vérifié sur Winx : 138 lampes. Test nouveau `tests/lampes_nuit.py`.
+- **Correctif** (Klaatou, The Oil Fields) : on passait encore à travers la tête des pompes de côté, alors qu'on pouvait monter dessus. **Cause** : la 1.15.270 ignorait les faces vues de dos, or convoar en écrit une partie à l'envers (environ 30 % des contacts sur une pompe). Toutes les faces comptent maintenant.
+
 ### 22/12/2026 : 1.15.270 - objets à mouvement programmé : le solide suit le mouvement
 - **Constat** (Klaatou, The Oil Fields) : on passe à travers la partie mobile des pompes alors que le bouton dit « Rendre fantôme » (donc solide). **Cause** : la collision gardait la pose enregistrée dans l'OAR ; la tige du bas, qui balance de plus d'un mètre, n'y était presque jamais.
 - Chaque objet à mouvement programmé a sa propre grille de collision, refaite à la pose affichée quand on est à côté de lui. Une tige de 10 cm arrête l'avatar, qui la contourne comme un poteau. Un objet qui passe sur l'avatar ne l'enferme pas. **Rendre solide** marche aussi sur un objet qui voyage (drone, navette) : il est solide là où il se trouve. Page seule : rien à reconvertir. Test : `tests/mouvements_oar.py`.

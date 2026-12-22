@@ -1862,6 +1862,7 @@
  "py.oar2glb.lum_ecrites": "[luci] {0} luce/i, di cui {1} proiettore/i, scritte in {2} (riferimento del GLB)",
  "py.oar2glb.lum_eclat": "[luci] {0} oggetto/i fullbright senza luce (bagliore) scritto/i in {1}",
  "py.oar2glb.lum_flammes": "[luci] {0} fiamma/e: la loro luce tremola nella pagina",
+ "py.oar2glb.lum_nuit": "[luci] {0} lampada/e comandate dal sole nell'OAR: la pagina le accende solo di notte",
  "py.oar2glb.rot_ecrites": "[rotazioni] {0} parte/i ruotano nella pagina (AngularVelocity); {1} escluse (fisiche o in movimento), {2} senza nodo nel GLB",
  "py.oar2glb.anim_cont": "[animazioni] {0} parte/i con animazione di texture continua (scorrimento, rotazione, zoom: {1} faccia/e) riprodotte dalla pagina; {2} senza nodo nel GLB; {3} faccia/e con trasformazione di texture propria (scostamento approssimato)",
  "py.oar2glb.fantomes": "[fantasma] {0} parte/i fantasma attraversabili nella pagina; {1} senza nodo nel GLB",

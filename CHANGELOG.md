@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026: 1.15.271 - night lamps of the OARs; pump head that could be walked through fixed
+- `oar2glb.py`: a lamp driven by a script according to the sun (`llGetSunDirection` or the sun hour, with `PRIM_POINT_LIGHT`) is marked `night` in `NOM.lights.json`, with its lit and unlit colors (`nightColor`, `dayColor`) read in the script. A lamp that is off in the OAR (saved by day) is written too. The script may act on another part of the object. Message: "lamp(s) driven by the sun".
+- Page: these lamps light up when it is night (Night box, or imposed night) and go off by day; dots of the overview included. The other lights do not change.
+- **The GLB is not concerned**: `oar2glb.py NOM.oar --lights-only` is enough. Checked on Winx: 138 lamps. New test `tests/lampes_nuit.py`.
+- **Fix** (Klaatou, The Oil Fields): the head of the pumps could still be walked through from the side, although one could stand on it. **Cause**: 1.15.270 ignored the faces seen from behind, but convoar writes some of them reversed (about 30 % of the contacts on a pump). All the faces count now.
+
 ### 22/12/2026: 1.15.270 - objects with a programmed movement: solidity follows the movement
 - **Observation** (Klaatou, The Oil Fields): the moving part of the pumps can be walked through although the button says "Make phantom" (so it is solid). **Cause**: the collision kept the pose saved in the OAR; the rod at the bottom, which swings by more than one metre, was almost never there.
 - Each object with a programmed movement has its own collision grid, rebuilt at the displayed pose when someone is next to it. A 10 cm rod stops the avatar, who goes round it like a post. An object that passes over the avatar does not trap him. **Make solid** also works on an object that travels (drone, shuttle): it is solid where it is. Page only: nothing to convert again. Test: `tests/mouvements_oar.py`.

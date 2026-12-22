@@ -1862,6 +1862,7 @@
  "py.oar2glb.lum_ecrites": "[Lichter] {0} Licht(er), davon {1} Projektor(en), in {2} geschrieben (Bezugssystem der GLB)",
  "py.oar2glb.lum_eclat": "[Lichter] {0} Fullbright-Objekt(e) ohne Licht (Leuchten) in {1} geschrieben",
  "py.oar2glb.lum_flammes": "[Lichter] {0} Flamme(n): ihr Licht flackert auf der Seite",
+ "py.oar2glb.lum_nuit": "[Lichter] {0} Lampe(n), in der OAR von der Sonne gesteuert: die Seite schaltet sie nur nachts ein",
  "py.oar2glb.rot_ecrites": "[Drehungen] {0} Teil(e) drehen sich auf der Seite (AngularVelocity); {1} ausgelassen (physisch oder in Bewegung), {2} ohne Knoten im GLB",
  "py.oar2glb.anim_cont": "[Animationen] {0} Teil(e) mit fortlaufender Texturanimation (Scrollen, Drehung, Zoom: {1} Fläche(n)) von der Seite abgespielt; {2} ohne Knoten im GLB; {3} Fläche(n) mit eigener Texturtransformation (Versatz angenähert)",
  "py.oar2glb.fantomes": "[Phantome] {0} Phantomteil(e) in der Seite durchschreitbar; {1} ohne Knoten im GLB",

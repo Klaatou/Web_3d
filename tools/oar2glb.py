@@ -4037,7 +4037,7 @@ def lumieres_json(scan, size, vmax):
     """1.15.81 : contenu de X.lights.json, ou None si aucune prim n'éclaire. Repère du GLB (glTF : X, Z, -Y d'OpenSim, en mètres).
     Objets hors région (même règle que drop_far, sur la position de la racine) : ignorés. Arrondis : 3 décimales (4 pour les grandeurs sans unité)."""
     sx, sy = size
-    out, bright = [], []
+    out, bright, nuit = [], [], lampes_nuit(scan)
     for grp in scan["groups"]:
         racine = grp["parts"][0]
         gp = racine.get("gpos") or [0, 0, 0]
@@ -4045,7 +4045,10 @@ def lumieres_json(scan, size, vmax):
             continue
         flammes = [q.get("wpos") or gp for q in grp["parts"] if (q.get("texanim") or {}).get("mode") == "frames"]   # 1.15.235 : parties qui jouent une planche de vignettes (flammes)
         for i, p in enumerate(grp["parts"]):
-            li = p.get("light")
+            li, ln = p.get("light"), nuit.get(p["uuid"])
+            eteinte = not li and ln and ln["li"]      # 1.15.271 : lampe de nuit eteinte dans l'OAR (sauvegarde de jour) : la lumiere que son script allume
+            if eteinte:
+                li = ln["li"]
             w = p.get("wpos") or gp
             if not li:
                 if p.get("fbfaces") and not p["invisible"]:   # 1.15.100 : objet fullbright sans lumiere : la page dessine ces faces sans eclairage (cle bright)
@@ -4058,6 +4061,13 @@ def lumieres_json(scan, size, vmax):
                 e["flicker"] = True
             if p.get("glowfaces") is not None:   # 1.15.88 : faces fullbright ou glow de la prim (0 a 8 ; la page n'allume que celles-la) ; absente : TextureEntry illisible
                 e["faces"] = p["glowfaces"]
+            if ln:                                    # 1.15.271 : allumee la nuit seulement ; couleurs de la lampe allumee et eteinte ecrites dans son script
+                e["night"] = True
+                if eteinte and ln["plein"]:
+                    e["faces"] = list(range(9))
+                for cle, c in (("nightColor", ln["nuit"]), ("dayColor", ln["jour"])):
+                    if c:
+                        e[cle] = [round(min(1.0, max(0.0, x)), 4) for x in c]
             pr = li["proj"]
             if pr:
                 a = axe_projecteur(p, racine, i)
@@ -4070,6 +4080,129 @@ def lumieres_json(scan, size, vmax):
     if bright:
         j["bright"] = bright      # 1.15.100 : cle facultative (format 1 inchange : une page plus ancienne l'ignore)
     return j
+
+
+# ---------- 1.15.271 : lampes qu'un script allume la nuit ----------
+NUIT_SOLEIL = re.compile(r"\b(?:llGetSunDirection|llGetRegionSunDirection|osGetCurrentSunHour|osGetApparentTime|osGetApparentRegionTime)\s*\(")
+NUIT_APPEL = re.compile(r"\b(llSet(?:Link)?PrimitiveParams(?:Fast)?)\s*\(")
+NUIT_CONST = re.compile(r"^\s*(?:vector|float|integer)\s+(\w+)\s*=\s*([^;]+);", re.M)
+
+
+def _lsl_args(s, i):
+    # s[i] = '(' ou '[' ou '<' : (elements separes par des virgules au premier niveau, index apres la fermeture), ou (None, i) si rien ne ferme
+    out, n, d, k = [], 0, i + 1, i
+    ferme = {"(": ")", "[": "]", "<": ">"}[s[i]]
+    while k < len(s):
+        c = s[k]
+        if c == '"':
+            k += 1
+            while k < len(s) and s[k] != '"':
+                k += 2 if s[k] == "\\" else 1
+        elif c in "([" or (c == "<" and re.match(r"<[^<>;=]*,[^<>;=]*,[^<>;=]*>", s[k:k + 200])):
+            n += 1
+        elif c in ")]" or (c == ">" and n and (ferme == ">" or "<" in s[d:k])):
+            n -= 1
+            if n == 0:
+                out.append(s[d:k].strip())
+                return out, k + 1
+        elif c == "," and n == 1:
+            out.append(s[d:k].strip())
+            d = k + 1
+        k += 1
+    return None, i
+
+
+def _lsl_val(v, cst, prof=0):
+    # nombre, vrai / faux ou vecteur d'une expression simple (constantes globales comprises), sinon None
+    v = v.strip()
+    if prof > 5:
+        return None
+    if v in ("TRUE", "FALSE"):
+        return 1.0 if v == "TRUE" else 0.0
+    if v in cst:
+        return _lsl_val(cst[v], cst, prof + 1)
+    m = re.fullmatch(r"<([^,<>]+),([^,<>]+),([^,<>]+)>", v)
+    if m:
+        c = [_lsl_val(x, cst, prof + 1) for x in m.groups()]
+        return c if all(isinstance(x, float) for x in c) else None
+    try:
+        return float(v.rstrip("fF")) if re.fullmatch(r"[-+]?[\d.]+(?:[eE][-+]?\d+)?[fF]?", v) else None
+    except ValueError:
+        return None
+
+
+def script_nuit(txt):
+    """1.15.271 : script qui allume une lampe selon le soleil d'OpenSim : {"lien": il agit sur d'autres parties de l'objet, "li": lumiere allumee (comme lumiere_partie) ou None,
+    "nuit", "jour": couleurs [r, g, b] de la lampe allumee et eteinte, ou None, "plein": il allume toutes ses faces en fullbright} ; None pour tout autre script.
+    Reconnu : il lit le soleil (llGetSunDirection ou l'heure du soleil) ET allume puis eteint une lumiere (PRIM_POINT_LIGHT). Les valeurs ecrites en clair ou en constantes
+    globales sont lues ; ce qui est calcule est laisse de cote."""
+    if not txt:
+        return None
+    s = SON_COMMENTAIRE.sub(" ", txt)
+    if not NUIT_SOLEIL.search(s) or "PRIM_POINT_LIGHT" not in s:
+        return None
+    cst = {m.group(1): m.group(2).strip() for m in NUIT_CONST.finditer(s.split("default", 1)[0])}
+    r = {"lien": False, "li": None, "nuit": None, "jour": None, "plein": False}
+    etat = None
+    for m in NUIT_APPEL.finditer(s):
+        args, _ = _lsl_args(s, m.end() - 1)
+        lien = "Link" in m.group(1)
+        k = 1 if lien else 0
+        if not args or len(args) <= k or not args[k].startswith("["):
+            continue
+        el, _ = _lsl_args(args[k], 0)
+        el, i, coul, plein = el or [], 0, None, None
+        while i < len(el):
+            e = el[i]
+            if e == "PRIM_POINT_LIGHT" and i + 5 < len(el):
+                on = _lsl_val(el[i + 1], cst)
+                etat = None if on is None else on > 0
+                r["lien"] = r["lien"] or lien
+                v = [_lsl_val(x, cst) for x in el[i + 2:i + 6]]
+                if etat and isinstance(v[0], list) and all(isinstance(x, float) for x in v[1:]) and not r["li"]:
+                    r["li"] = {"color": v[0], "intensity": v[1], "radius": v[2], "falloff": v[3], "cutoff": 0.0, "proj": None}
+                i += 6
+            elif e == "PRIM_COLOR" and i + 3 < len(el):
+                c = _lsl_val(el[i + 2], cst)
+                if el[i + 1] == "ALL_SIDES" and isinstance(c, list):
+                    coul = c
+                i += 4
+            elif e == "PRIM_FULLBRIGHT" and i + 2 < len(el):
+                f = _lsl_val(el[i + 2], cst)
+                if el[i + 1] == "ALL_SIDES" and f is not None:
+                    plein = f > 0
+                i += 3
+            else:
+                i += 1
+        on = plein if plein is not None else etat
+        if on:
+            r["plein"] = r["plein"] or bool(plein)
+        if coul and on is not None and not r["nuit" if on else "jour"]:
+            r["nuit" if on else "jour"] = coul
+    return r if etat is not None or r["li"] else None
+
+
+def lampes_nuit(scan):
+    """1.15.271 : {uuid de partie: script_nuit} des parties qu'un script allume la nuit : celle qui porte le script, et toutes les parties qui eclairent de son objet quand le
+    script agit sur les autres parties (llSetLinkPrimitiveParams)."""
+    scripts, lus, out = scan.get("scripts") or {}, {}, {}
+    for grp in scan["groups"]:
+        for p in grp["parts"]:
+            for _, a, ty in p.get("inv") or []:
+                if ty != 10:
+                    continue
+                if a not in lus:
+                    lus[a] = script_nuit(scripts.get(a))
+                r = lus[a]
+                if not r:
+                    continue
+                if r["lien"]:
+                    for q in grp["parts"]:
+                        if q.get("light"):
+                            out.setdefault(q["uuid"], dict(r, li=None, nuit=None, jour=None, plein=False))
+                else:
+                    out[p["uuid"]] = r
+    return out
 
 
 def diag_lumieres(scan):
@@ -4768,6 +4901,8 @@ def main():
                 print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out))
                 if any(e.get("flicker") for e in lum["lights"]):
                     print(_tr("py.oar2glb.lum_flammes", sum(1 for e in lum["lights"] if e.get("flicker"))))   # 1.15.235
+                if any(e.get("night") for e in lum["lights"]):
+                    print(_tr("py.oar2glb.lum_nuit", sum(1 for e in lum["lights"] if e.get("night"))))   # 1.15.271
             if lum.get("bright"):
                 print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out))   # 1.15.100
         else:
@@ -4904,6 +5039,8 @@ def main():
             print(_tr("py.oar2glb.lum_ecrites", len(lum["lights"]), sum(1 for e in lum["lights"] if "projector" in e), lum_out.name))
             if any(e.get("flicker") for e in lum["lights"]):
                 print(_tr("py.oar2glb.lum_flammes", sum(1 for e in lum["lights"] if e.get("flicker"))))   # 1.15.235
+            if any(e.get("night") for e in lum["lights"]):
+                print(_tr("py.oar2glb.lum_nuit", sum(1 for e in lum["lights"] if e.get("night"))))   # 1.15.271
         if lum.get("bright"):
             print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out.name))   # 1.15.100
     if sons is not None:
