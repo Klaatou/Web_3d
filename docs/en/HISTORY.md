@@ -661,6 +661,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 22/12/2026 |            | 1.15.259 | Batch 1.15.259 : flexible prims: walk-through, settings in the GLB (`extras.flexi`) |
 | 22/12/2026 |            | 1.15.260 | Batch 1.15.260 : Restore no longer freezes the page in a large region |
 | 22/12/2026 |            | 1.15.261 | Batch 1.15.261 : flexible prims bent by the page (hair, leaves, flags), box in Settings |
+| 22/12/2026 |            | 1.15.262 | Batch 1.15.262 : Make solid, even an object that is walk-through from the start; choice shared, kept and written in the exports (`extras.solid`); region export: right object deleted or moved |
 
 ## Useful commands
 

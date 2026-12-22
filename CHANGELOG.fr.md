@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.262 - Rendre solide, même un objet traversable d'origine
+- **Constat** (Klaatou) : des objets se traversent alors qu'ils ne le devraient pas, et Rendre fantôme puis Rendre solide n'y change rien. **Cause** : la grille de collision écarte aussi les parties `Phantom` de l'OAR, les prims souples, les matières au nom de feuillage et les noms de `--walk-ignore` ; Rendre solide n'annulait que le choix fait dans la page.
+- Le bouton suit ce que l'objet fait vraiment (`forceCollide`) : **Rendre solide** sur tout objet traversable, **Rendre fantôme** sur un objet solide, les deux quand une partie seulement se traverse. Solide de force (`userData.solid`) passe avant toutes les autres raisons ; le choix le plus proche décide (un élément solide dans un objet fantôme).
+- Partagé avec les visiteurs et les arrivants (`objghost` avec `solid`, `objsolid` dans `welcome`), gardé par le serveur comme les fantômes (case Garder, liste « Modifiés » : « solide »), écrit dans les exports d'objet importé, de tuile et de région (`extras.solid`), relu à l'ouverture. **Serveur de présence à remplacer.**
+- **Export de région corrigé** : quand plusieurs objets emploient le même maillage, un effacement ou un déplacement était écrit sur le dernier d'entre eux au lieu du bon (essai : Mur1 effacé, Mur2 absent du fichier). Les régions exportées avant en une seule GLB sont à vérifier ; l'export de tuile n'était pas touché.\n- Corrigé au passage : avec « Fusion des éléments », un objet fusionné rendu fantôme restait solide (il sort maintenant de la fusion) ; un choix déjà écrit dans le fichier ne compte plus comme une modification (« Modifiés », tuiles modifiées). Messages : plus de « (cette visite) ».
+- Test nouveau `tests/solide_force.py`.
+
 ### 22/12/2026 : 1.15.261 - prims souples pliées par la page
 - La page plie les prims souples des OAR (`extras.flexi`, écrit par `oar2glb.py` depuis la 1.15.259) avec le calcul de la visionneuse (`llflexibleobject.cpp` : gravité, vent, force propre, tension, frottement, angle limité). `convoar` les dessine d'un seul tenant : la page les redécoupe en 8 tranches, à moins de 60 m du visiteur.
 - Vent inventé par la page (doux, variable), pour les prims dont le vent n'est pas nul ; 250 au plus, les plus proches, dans le champ. Les autres prennent leur courbe de repos une fois, puis ne coûtent plus rien (sauf si on les déplace).

@@ -219,6 +219,17 @@ function isFoliageName(n) {
   return !TRUNK_KEYS.some(k => n.includes(k)) && FOLIAGE_KEYS.some(k => n.includes(k));
 }
 
+// 1.15.262 : choix du createur ou d'un visiteur (Rendre fantome / Rendre solide) : le noeud le plus proche qui en porte un decide. 'solid' passe avant tout ce
+// qui rend traversable : drapeau Phantom de l'OAR, matiere au nom de feuillage, noms de walkIgnore
+function forceState(o) { for (let p = o; p; p = p.parent) if (p.userData) { if (p.userData.ghost === true) return 'ghost'; if (p.userData.solid === true) return 'solid'; } return ''; }
+const skipMatName = (m, tokens) => !m || isFoliageName(m.name) || nameHas(m.name, tokens);
+// vrai si ce mesh n'entre pas du tout dans la grille : on le traverse
+function meshCrossable(o, tokens) {
+  const f = forceState(o); if (f) return f === 'ghost';
+  if (tokens.length) for (let p = o; p; p = p.parent) if (nameHas(p.name, tokens)) return true;
+  return isPhantomNode(o) || (Array.isArray(o.material) ? o.material : [o.material]).every(m => skipMatName(m, tokens));
+}
+
 // Grille XZ de triangles (monde) pour sol et murs : exclut le feuillage.
 // Générateur : rend la main toutes les quelques milliers de triangles (mode tuiles : construction par tranches, sans figer l'image) ;
 // buildCollisionGrid l'exécute d'une traite (promenade ordinaire, résultat identique).
@@ -232,13 +243,11 @@ function* collisionGridSteps(root, cell = 3, tokens = []) {
   const meshes = []; let total = 0;
   root.traverseVisible(o => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
-    if (tokens.length) for (let p = o; p; p = p.parent) if (nameHas(p.name, tokens)) return;
-    for (let p = o; p; p = p.parent) if (p.userData && p.userData.ghost) return;   // 1.15.184 : objet rendu fantome : traversable
-    if (isPhantomNode(o)) return;   // 1.15.241 : partie fantome de l'OAR (drapeau Phantom) : traversable
+    if (meshCrossable(o, tokens)) return;   // 1.15.184 : rendu fantome ; 1.15.241 : partie fantome de l'OAR ; feuillage ; walkIgnore ; 1.15.262 : sauf solide de force
+    const force = forceState(o) === 'solid';
     const g = o.geometry, cnt = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3);
     const isArr = Array.isArray(o.material), mats = isArr ? o.material : [o.material];
-    const skipMat = m => !m || isFoliageName(m.name) || nameHas(m.name, tokens);
-    if (mats.every(skipMat)) return;
+    const skipMat = m => !force && skipMatName(m, tokens);
     let ranges;
     if (isArr && g.groups.length) {
       ranges = [];
@@ -644,6 +653,7 @@ function createViewer(container, cfg0, loader) {
       if (m.transparent) { st.skipped.transparent++; return; }
       if (CARRY.node) { let c = false; for (let q = o; q; q = q.parent) if (q === CARRY.node) { c = true; break; } if (c) { st.skipped.other++; return; } }   // l'objet porte ne se fusionne pas
       if (o.userData.spinning) { st.skipped.other++; return; }   // 1.15.238 : partie d'un objet qui tourne (extras.spin)
+      if (forceState(o)) { st.skipped.other++; return; }   // 1.15.262 : rendu fantome ou solide : sa collision ne suit pas celle de sa matiere
       if (isPhantomNode(o)) { st.skipped.other++; return; }   // 1.15.241 : partie fantome : jamais dans une piece fusionnee (la grille de collision la saute, la fusion la ferait entrer)
       if (linked.has(o) || o.userData.oarGlow) { st.skipped.linked++; return; }   // 1.15.88 : objet source d'une lumiere de l'OAR (il brille quand elle est allumee)
       if (tokens.length) for (let q = o; q; q = q.parent) if (nameHas(q.name, tokens)) { st.skipped.ignored++; return; }
@@ -785,8 +795,10 @@ function createViewer(container, cfg0, loader) {
     setModel(gltf.scene);
     try {   // 1.15.189 : le createur garde le GLB d'origine et l'etat (position, rotation, echelle) de chaque noeud, pour que l'export complet corrige le fichier au lieu de le reconstruire
       const cr = (cfg && cfg.Creator) || (typeof window !== 'undefined' && window.__CREATOR__) || !!localStorage.getItem('glb2html_visits_' + String((cfg && cfg.room) || ''));
-      const A = gltf.parser && gltf.parser.associations;
-      if (cr && A && !TL.on) {
+      // 1.15.262 : noeud du fichier de chaque objet, demande au chargeur par numero. Avant : parser.associations, dont la fiche est partagee par les objets qui
+      // emploient le meme maillage : tous recevaient le numero du dernier, et l'export de region effacait, deplacait ou marquait un autre objet
+      const A = new Map(); if (cr && !TL.on && gltf.parser) (await gltf.parser.getDependencies('node')).forEach((o, i) => { if (o) A.set(o, { nodes: i }); });
+      if (cr && A.size && !TL.on) {
         const snap = new Map();
         gltf.scene.traverse(o => { const a = A.get(o); if (o === gltf.scene || !a || a.nodes === undefined) return; snap.set(o, { i: a.nodes, t: [o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w, o.scale.x, o.scale.y, o.scale.z] }); });
         MONO.orig = { buf: buf, snap: snap };
@@ -2770,7 +2782,7 @@ function createViewer(container, cfg0, loader) {
     }
     else if (m.t === 'obj') { objApply(m); }
     else if (m.t === 'objdel') { objDelApply(m.ref, m.del === true); }   // 1.15.246
-    else if (m.t === 'objghost') { objGhostApply(m.ref, m.ghost === true); }   // 1.15.255
+    else if (m.t === 'objghost') { objGhostApply(m.ref, m.ghost === true ? 'ghost' : m.solid === true ? 'solid' : ''); }   // 1.15.255 ; 1.15.262 : solide
     else if (m.t === 'objkeep') { if (typeof m.ref === 'string' && m.ref) { if (m.keep === true) OBJ_KEEP.add(m.ref); else OBJ_KEEP.delete(m.ref); modsChanged(); } }   // 1.15.255
     else if (m.t === 'objimp') { impWant(m.ref, m.name); }
     else if (m.t === 'impdata') { impRecv(m); }
@@ -2958,7 +2970,8 @@ function createViewer(container, cfg0, loader) {
   function objWelcome(m) {
     if (m.objs && typeof m.objs === 'object') for (const ref of Object.keys(m.objs)) { const v = m.objs[ref]; if (Array.isArray(v) && v.length >= 7) objApply({ ref, p: v.slice(0, 3), q: v.slice(3, 7), s: v[7] }); }
     if (Array.isArray(m.objdel)) for (const ref of m.objdel) objDelApply(ref, true);
-    if (Array.isArray(m.objghost)) for (const ref of m.objghost) objGhostApply(ref, true);   // 1.15.255
+    if (Array.isArray(m.objghost)) for (const ref of m.objghost) objGhostApply(ref, 'ghost');   // 1.15.255
+    if (Array.isArray(m.objsolid)) for (const ref of m.objsolid) objGhostApply(ref, 'solid');   // 1.15.262
     OBJ_KEEP.clear(); if (Array.isArray(m.objkeep)) for (const ref of m.objkeep) if (typeof ref === 'string') OBJ_KEEP.add(ref);
     modsChanged();
     if (Array.isArray(m.objimp)) for (const e of m.objimp) if (e && typeof e.ref === 'string') impWant(e.ref, e.name);
@@ -2975,19 +2988,17 @@ function createViewer(container, cfg0, loader) {
   const OBJ_MOVED = new Set(), OBJ_KEEP = new Set();
   function modsChanged() { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('glb2html-mods')); } catch (e) {} }
   function movedAdd(ref) { if (!OBJ_MOVED.has(ref)) { OBJ_MOVED.add(ref); modsChanged(); } }
-  function objGhostSend(ref, on) { if (ref && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objghost', ref, ghost: on })); }
-  function objGhostApply(ref, on) {
-    if (typeof ref !== 'string' || !ref || ref.length > 300 || GHOST.has(ref) === on) return;
-    if (on) GHOST.add(ref); else GHOST.delete(ref);
-    const ns = ghostNodes(ref);
-    for (const o of ns) setGhost(o, on);
-    if (ns.length || TL.on) { try { regridRef(ref); } catch (e) {} }
-    else objLater('g:' + ref, r => { const ms = ghostNodes(ref); if (!ms.length) return false; for (const o of ms) setGhost(o, GHOST.has(ref)); try { regridRef(ref); } catch (e) {} return true; });
+  function objGhostSend(ref, st) { if (ref && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objghost', ref, ghost: st === 'ghost', solid: st === 'solid' })); }
+  function objGhostApply(ref, st) {   // st : 'ghost', 'solid' ou '' (comme dans le fichier)
+    if (typeof ref !== 'string' || !ref || ref.length > 300 || forceOf(ref) === st) return;
+    let n = 0; forceMerge(() => { n = forceSet(ref, st).length; });
+    if (n || TL.on) { try { regridRef(ref); } catch (e) {} }
+    else objLater('g:' + ref, r => { let k = 0; forceMerge(() => { k = forceSet(ref, forceOf(ref)).length; }); if (!k) return false; try { regridRef(ref); } catch (e) {} return true; });
     modsChanged();
   }
   function modsList() {
     const m = new Map(); const add = (ref, k) => { if (!m.has(ref)) m.set(ref, []); m.get(ref).push(k); };
-    for (const r of DELETED) add(r, 'del'); for (const r of GHOST) add(r, 'ghost'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
+    for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
     const out = [];
     for (const [ref, kinds] of m) { let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
     return out;
@@ -5339,16 +5350,31 @@ function createViewer(container, cfg0, loader) {
   function deletedNear(ref) { const n = DELETED_NODES.get(ref); return !!n && carryNear(n); }   // 1.15.196 : S'approcher d'un objet efface (liste « Effaces »)
   function restoreAllDeleted() { let k = 0; for (const ref of [...DELETED]) if (restoreDeleted(ref)) k++; return k; }
   // 1.15.184 : Rendre fantome / Rendre solide (visite seule, comme Effacer) : l'objet devient traversable, sans changer d'aspect ; ses copies chargees aussi (tuiles)
-  const GHOST = new Set();
-  function setGhost(node, on) { node.userData.ghost = on; }   // aspect inchange : seule la collision change (grille de collision, userData.ghost)
+  // 1.15.262 : SOLID : objets rendus solides de force (userData.solid) ; FORCE_FILE : choix deja ecrit dans le fichier (extras.ghost ou extras.solid d'un export)
+  const GHOST = new Set(), SOLID = new Set(), FORCE_FILE = new Map();
+  const forceOf = ref => GHOST.has(ref) ? 'ghost' : SOLID.has(ref) ? 'solid' : '';
+  function setForce(node, st) { node.userData.ghost = st === 'ghost'; node.userData.solid = st === 'solid'; }   // aspect inchange : seule la collision change (forceState)
+  function forceSet(ref, st, n) {   // note le choix et le pose sur tous les noeuds de cette reference ; n : noeud clique, au cas ou la reference ne le retrouve pas
+    GHOST.delete(ref); SOLID.delete(ref); if (st === 'ghost') GHOST.add(ref); else if (st === 'solid') SOLID.add(ref);
+    const ns = ghostNodes(ref); if (n && !ns.includes(n) && !ns.some(q => { for (let p = n; p; p = p.parent) if (p === q) return true; return false; })) ns.push(n);
+    for (const o of ns) setForce(o, st);
+    return ns;
+  }
+  function forceMerge(fn) { const on = MERGE.on; if (on) mergeUndo(); try { fn(); } finally { if (on) mergeApply(); } }   // un objet fusionne sort de la fusion quand sa collision change
+  // ce que fait l'objet quand on marche dessus : 'all' (tout est solide), 'none' (tout se traverse) ou 'mix'
+  function forceCollide(n) {
+    const tk = parseIgnore(cfg.walkIgnore); let a = 0, b = 0;
+    n.traverseVisible(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes) return; if (meshCrossable(o, tk)) b++; else a++; });
+    return b === 0 ? 'all' : a === 0 ? 'none' : 'mix';
+  }
   function ghostNodes(ref) {   // noeuds les plus hauts portant cette reference (GLB unique : la region ; tuiles : tuiles chargees et objets deplaces)
     const found = [], root = TL.on ? TL.root : model; if (!root) return found;
     const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; if (objRefT(o, M) === ref) { for (let q = o.parent; q; q = q.parent) if (found.includes(q)) return; found.push(o); } });
     return found;
   }
-  // 1.15.189 : un noeud ecrit avec extras.ghost (export) se recharge fantome : sa reference rejoint GHOST, Rendre solide le retrouve
-  function ghostFromFile(root) { if (!root) return; const M = refTable(); root.traverse(o => { if (o === root || !o.userData || o.userData.wrapper || o.userData.ghost !== true) return; let r = ''; try { r = objRefT(o, M); } catch (e) { r = ''; } if (r) GHOST.add(r); }); }
-  function applyGhostTo(root) { if (!root || !GHOST.size) return; const M = refTable(); root.traverse(o => { if (o === root || (o.userData && (o.userData.wrapper || o.userData.ghost))) return; const r = objRefT(o, M); if (r && GHOST.has(r)) { for (let q = o.parent; q && q !== root; q = q.parent) if (q.userData && q.userData.ghost) return; setGhost(o, true); } }); }
+  // 1.15.189 : un noeud ecrit avec extras.ghost (export) se recharge fantome : sa reference rejoint GHOST, Rendre solide le retrouve ; 1.15.262 : extras.solid de meme
+  function ghostFromFile(root) { if (!root) return; const M = refTable(); root.traverse(o => { const u = o.userData; if (o === root || !u || u.wrapper || (u.ghost !== true && u.solid !== true)) return; let r = ''; try { r = objRefT(o, M); } catch (e) { r = ''; } if (!r) return; const st = u.ghost === true ? 'ghost' : 'solid'; FORCE_FILE.set(r, st); if (!forceOf(r)) (st === 'ghost' ? GHOST : SOLID).add(r); }); }
+  function applyGhostTo(root) { if (!root || !(GHOST.size + SOLID.size)) return; const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; const r = objRefT(o, M), st = r && forceOf(r); if (!st) return; for (let q = o.parent; q && q !== root; q = q.parent) if (objRefT(q, M) === r) return; setForce(o, st); }); }
   // grilles de collision apres un changement d'un objet (effacer, restaurer, fantome) : GLB unique : toute la grille ; tuiles : les tuiles qui le contiennent et les objets deplaces
   // (1.15.184 : avant, Effacer et Restaurer refaisaient en tuiles une grille non tuilee de « model » a la place de celle des tuiles)
   function regridRef(ref) {
@@ -5357,16 +5383,21 @@ function createViewer(container, cfg0, loader) {
     if (TL.moved && TL.movedRefs.has(ref)) mgridBuild();
     landKey = ''; dirty = true;
   }
-  function ghostToggle(n) {
+  // want : 'ghost' ou 'solid'. Annuler le choix contraire suffit quand l'objet redevient ce qu'on veut ; sinon (drapeau Phantom, feuillage...) le choix est force.
+  // Les choix faits avant sur ses elements sont oublies : l'objet entier suit.
+  function ghostToggle(n, want) {
     const ref = objRef(n); if (!ref) return false;
     markEdited();
-    const on = !GHOST.has(ref);
-    if (on) GHOST.add(ref); else GHOST.delete(ref);
-    const ns = ghostNodes(ref); if (!ns.includes(n) && !ns.some(q => { for (let p = n; p; p = p.parent) if (p === q) return true; return false; })) ns.push(n);
-    for (const o of ns) setGhost(o, on);
+    const had = forceOf(ref), sub = []; let st = had && had !== want && !FORCE_FILE.has(ref) ? '' : want;
+    forceMerge(() => {
+      n.traverse(o => { if (o !== n && o.userData && (o.userData.ghost === true || o.userData.solid === true)) sub.push([o, objRef(o)]); });
+      for (const [o, r] of sub) { if (r && r !== ref && forceOf(r)) { forceSet(r, ''); objGhostSend(r, ''); } setForce(o, ''); }
+      forceSet(ref, st, n);
+      if (!st) { const c = forceCollide(n); if (want === 'ghost' ? c !== 'none' : c === 'none') forceSet(ref, st = want, n); }
+    });
     if (CARRY.node) { const h = CARRY.node; h.visible = false; regridRef(ref); h.visible = true; } else regridRef(ref);
-    objGhostSend(ref, on); modsChanged();   // 1.15.255 : fantome partage
-    if (onCarry) onCarry(on ? 'ghost' : 'solid', carryName(n));
+    objGhostSend(ref, st); modsChanged();   // 1.15.255 : fantome partage
+    if (onCarry) onCarry(want, carryName(n));
     return true;
   }
   function applyDeletedTo(root) { if (!root || !DELETED.size) return; const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRefT(o, M); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
@@ -5562,7 +5593,8 @@ function createViewer(container, cfg0, loader) {
   // etat du menu : ok (Prendre, Conduire), far (S'approcher), held (Poser, Conduire), driving (Descendre), busy, tiles, terrain, taken, none ; size = boîte de l'objet entier
   function carryState(n, terr) {
     if (!n || !model) return null;
-    const s = { state: 'none', size: null, dist: 0, fine: FINE, ghost: GHOST.has(objRef(n)) };   // 1.15.184 : fantome   // 1.15.129 : Element
+    const s = { state: 'none', size: null, dist: 0, fine: FINE, ghost: false, mix: false };
+    { const c = forceCollide(n); s.ghost = c === 'none'; s.mix = c === 'mix'; }   // 1.15.262 : ce que l'objet fait vraiment : traversable (Rendre solide), solide (Rendre fantome), ou les deux (deux boutons)   // 1.15.129 : Element
     nodeBox(n, pickBox);
     if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; }
     if (DELETED.has(objRef(n))) { s.state = 'deleted'; if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; } return s; }   // 1.15.128 : efface
@@ -5605,7 +5637,7 @@ function createViewer(container, cfg0, loader) {
     else if (act === 'tilt') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI / 2); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Basculer 90 X monde, redresse oeuf */
     else if (act === 'roll') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(0,0,1), Math.PI / 2); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Rouler 90 Z monde */
     else if (act === 'straight') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; const _pq = new THREE.Quaternion(); if (_t.parent) _t.parent.getWorldQuaternion(_pq); _t.quaternion.copy(_pq.invert()); _t.updateMatrix(); _t.updateMatrixWorld(true); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Redresser Y-up monde en 1 clic */
-    else if (act === 'ghost' && (s.state === 'ok' || s.state === 'held' || s.state === 'far')) ghostToggle(n);   // 1.15.184
+    else if ((act === 'ghost' || act === 'solid') && (s.state === 'ok' || s.state === 'held' || s.state === 'far')) ghostToggle(n, act === 'solid' || s.ghost ? 'solid' : 'ghost');   // 1.15.184 ; 1.15.262
     else if (act === 'leave') { if (s.state === 'driving') driveStop(); }
     else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
     else if (act === 'delete' && (s.state === 'ok' || s.state === 'held')) { if (deleteNode(n)) s.state = 'deleted'; }   // 1.15.178 : menu Restaurer seulement après succès
@@ -6040,7 +6072,7 @@ function createViewer(container, cfg0, loader) {
     g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g);
     const w = { name: g.name || ref, translation: [g.position.x, g.position.y, g.position.z], rotation: [g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w], scale: [g.scale.x, g.scale.y, g.scale.z], extras: { ref: ref } };
-    if (g.userData && g.userData.ghost) w.extras.ghost = true;
+    forceExtras(w, forceState(g), null);
     if (!bb.isEmpty()) w.extras.box = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z];
     return glbMerge(J, B, sp2.json, sp2.bin, w);
   }
@@ -6066,7 +6098,7 @@ function createViewer(container, cfg0, loader) {
     const refOf = n => (n && n.extras && typeof n.extras.ref === 'string') ? n.extras.ref : '';
     const parentOf = new Map();
     J.nodes.forEach((n, i) => { for (const c of n.children || []) parentOf.set(c, i); });
-    const stat = { deleted: 0, moved: 0, imported: 0, ghost: 0 };
+    const stat = { deleted: 0, moved: 0, imported: 0, ghost: 0, solid: 0 };
     J.nodes.forEach((n, i) => {
       const r = refOf(n);
       if (!r || !DELETED.has(r)) return;
@@ -6103,13 +6135,12 @@ function createViewer(container, cfg0, loader) {
     {   // 1.15.189 : fantomes : extras.ghost ecrit ou retire selon l'etat vivant du noeud de meme reference (tuile chargee, objets deplaces)
       const live = new Map();
       const tl = TL.tiles.find(t => t.file === file);
-      if (tl && tl.grp) tl.grp.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') live.set(r, !!o.userData.ghost); });
-      if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const q = entry[1]; if (q && q.userData && q.userData.movedTiles && q.userData.movedTiles.has(file) && !IMPORTED.has(entry[0])) live.set(entry[0], !!q.userData.ghost); }
+      if (tl && tl.grp) tl.grp.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') live.set(r, forceOwn(o)); });
+      if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const q = entry[1]; if (q && q.userData && q.userData.movedTiles && q.userData.movedTiles.has(file) && !IMPORTED.has(entry[0])) live.set(entry[0], forceOwn(q)); }
       for (const n of J.nodes) {
         const r = refOf(n);
         if (!r || !live.has(r)) continue;
-        if (live.get(r)) { n.extras.ghost = true; stat.ghost++; }
-        else if (n.extras.ghost) { delete n.extras.ghost; }
+        forceExtras(n, live.get(r), stat);   // 1.15.262 : fantome ou solide
       }
     }
     glbFinish(J, stat.deleted);
@@ -6123,7 +6154,7 @@ function createViewer(container, cfg0, loader) {
     if (!TL.on || !TL.root) return [];
     const out = new Set();
     for (const f of tileMods().keys()) out.add(f);
-    for (const t of TL.tiles) { if (!t.grp) continue; let g = false; t.grp.traverse(o => { if (!g && o.userData && o.userData.ghost === true && !o.userData.wrapper) g = true; }); if (g) out.add(t.file); }
+    for (const t of TL.tiles) { if (!t.grp) continue; let g = false; t.grp.traverse(o => { if (g || !o.userData || o.userData.wrapper) return; const s = forceOwn(o); if (s && FORCE_FILE.get(objRef(o)) !== s) g = true; }); if (g) out.add(t.file); }   // 1.15.262 : choix deja dans le fichier : tuile non modifiee
     if (TL.movedRefs) for (const [ref, prim] of TL.movedRefs) {
       const mt = prim && prim.userData && prim.userData.movedTiles; if (!mt) continue;
       if (mt.size) { for (const f of mt) out.add(f); }
@@ -6160,7 +6191,7 @@ function createViewer(container, cfg0, loader) {
     if (!files.length) return { error: 'none' };
     _exportTileBusy = true;
     try {
-      const out = [], tot = { deleted: 0, moved: 0, imported: 0, ghost: 0 };
+      const out = [], tot = { deleted: 0, moved: 0, imported: 0, ghost: 0, solid: 0 };
       for (const file of files) {
         const tile = TL.tiles.find(t => t.file === file); if (!tile) continue;
         const buf = await TL.src.buf(tile.path);
@@ -6201,6 +6232,12 @@ function createViewer(container, cfg0, loader) {
   }
   // 1.15.189 : export complet d'un GLB unique = le GLB d'origine corrige (comme l'export de tuile) : noeuds effaces retires, transformations des noeuds deplaces,
   // fantomes (extras.ghost), objets importes ajoutes ; le reste (hierarchie, noms, extras, images) reste tel quel
+  // 1.15.262 : ecrit le choix dans les extras d'un noeud exporte (extras.ghost ou extras.solid), ou les retire
+  function forceExtras(n, st, stat) {
+    if (st) { if (!n.extras) n.extras = {}; n.extras[st] = true; if (stat) stat[st]++; }
+    for (const k of ['ghost', 'solid']) if (k !== st && n.extras && n.extras[k] !== undefined) delete n.extras[k];
+  }
+  const forceOwn = o => o.userData && o.userData.ghost === true ? 'ghost' : o.userData && o.userData.solid === true ? 'solid' : '';
   async function monoPatchedGLB() {
     const O = MONO.orig;
     const sp = glbSplit(O.buf); const J = sp.json; let B = sp.bin;
@@ -6209,7 +6246,7 @@ function createViewer(container, cfg0, loader) {
     const sc = J.scenes[J.scene || 0];
     const parentOf = new Map();
     J.nodes.forEach((n, i) => { for (const c of J.nodes[i].children || []) parentOf.set(c, i); });
-    const stat = { deleted: 0, moved: 0, imported: 0, ghost: 0 };
+    const stat = { deleted: 0, moved: 0, imported: 0, ghost: 0, solid: 0 };
     const near = o => { for (let q = o; q; q = q.parent) { const e = O.snap.get(q); if (e) return e; } return null; };
     const gone = new Set();
     for (const ref of DELETED) {
@@ -6227,9 +6264,7 @@ function createViewer(container, cfg0, loader) {
       if (t.some((v, k) => Math.abs(v - e.t[k]) > 1e-6)) {
         delete n.matrix; n.translation = t.slice(0, 3); n.rotation = t.slice(3, 7); n.scale = t.slice(7, 10); stat.moved++;
       }
-      const g = !!(o.userData && o.userData.ghost === true);
-      if (g) { if (!n.extras) n.extras = {}; n.extras.ghost = true; stat.ghost++; }
-      else if (n.extras && n.extras.ghost) { delete n.extras.ghost; }
+      forceExtras(n, forceOwn(o), stat);   // 1.15.262 : fantome ou solide
     }
     for (const g of model.children) {
       const ref = g.userData && g.userData.importRef;

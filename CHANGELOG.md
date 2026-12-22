@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026 : 1.15.262 - Make solid, even an object that is walk-through from the start
+- **Finding** (Klaatou): some objects can be walked through when they should not, and Make ghost then Make solid changes nothing. **Cause**: the collision grid also leaves out the `Phantom` parts of the OAR, flexible prims, materials with a foliage name and the names of `--walk-ignore`; Make solid only cancelled the choice made in the page.
+- The button follows what the object really does (`forceCollide`): **Make solid** on any walk-through object, **Make ghost** on a solid one, both when only one part is walk-through. Solid by force (`userData.solid`) comes before all other reasons; the nearest choice decides (a solid element in a ghost object).
+- Shared with visitors and newcomers (`objghost` with `solid`, `objsolid` in `welcome`), kept by the server like ghosts (Keep box, "Modified" list: "solid"), written in the imported object, tile and region exports (`extras.solid`), read back when opening. **Presence server to be replaced.**
+- **Region export fixed**: when several objects use the same mesh, a deletion or a move was written on the last of them instead of the right one (trial: Mur1 deleted, Mur2 missing from the file). Regions exported before as a single GLB are to be checked; the tile export was not affected.\n- Fixed along the way: with "Merge elements", a merged object made ghost stayed solid (it now leaves the merge); a choice already written in the file no longer counts as a change ("Modified", modified tiles). Messages: no more "(this visit)".
+- New test `tests/solide_force.py`.
+
 ### 22/12/2026 : 1.15.261 - flexible prims bent by the page
 - The page bends the flexible prims of OARs (`extras.flexi`, written by `oar2glb.py` since 1.15.259) with the viewer's calculation (`llflexibleobject.cpp`: gravity, wind, own force, tension, friction, limited angle). `convoar` draws them in one piece: the page cuts them into 8 slices, within 60 m of the visitor.
 - Wind made up by the page (gentle, changing), for prims whose wind is not zero; 250 at most, the nearest, in view. The others take their rest curve once, then cost nothing more (unless they are moved).
