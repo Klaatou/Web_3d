@@ -2063,6 +2063,9 @@ def main(argv=None, log_path=None):
         eau = ((plan.glb.g.get("asset") or {}).get("extras") or {}).get("waterHeight")      # 1.10.26 : niveau d'eau inscrit par oar2glb.py, repris pour la mer automatique des pages
         if isinstance(eau, (int, float)) and not isinstance(eau, bool) and math.isfinite(eau):
             doc["waterHeight"] = float(eau)
+        tx = ((plan.glb.g.get("asset") or {}).get("extras") or {}).get("texts")      # 1.15.263 : textes flottants des objets invisibles (aucune tuile ne les porte)
+        if isinstance(tx, list) and tx:
+            doc["texts"] = tx
         doc.update(getattr(plan, "marques", None) or {})        # 1.15.78 : X.tiles.json n'est pas compressé par gltfpack : la marque y est sûre
         if P.exclure:
             doc["excluded"] = {"patterns": P.exclure_motifs, "maxTriangles": P.exclure_max_tri, "maxMeshes": P.exclure_max_meshes,

@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 22/12/2026 : 1.15.263 - floating texts of OARs
+- `oar2glb.py`: the floating text of a part (`Text` and `Color` of the OAR, set by `llSetText`) is written in `extras.texts` of its node, `[textes]` message. Invisible prim (removed from the GLB): the text goes to another part of the same object, with its offset; wholly invisible object: `asset.extras.texts`, copied by `glb2tiles.py` into `X.tiles.json` (`texts`). No node added: the place of the zones does not move. Transparent text (alpha 0): left out.
+- Page: texts shown with the viewer's rules (`llviewerobject.cpp`, `llhudtext.cpp`): 0.6 times the height of the prim above its center, fixed size on screen, full up to 8 m, gone at 12 m, hidden by the scenery; 60 at most. The text follows a moved or resized object, disappears with a deleted one. Tiles included.
+- Settings, "OpenSim animations" group: **"Floating texts"** box (five languages), which light rendering leaves ticked.
+- Effect: only on regions converted again. New test `tests/textes_flottants.py`.
+
 ### 22/12/2026 : 1.15.262 - Make solid, even an object that is walk-through from the start
 - **Finding** (Klaatou): some objects can be walked through when they should not, and Make ghost then Make solid changes nothing. **Cause**: the collision grid also leaves out the `Phantom` parts of the OAR, flexible prims, materials with a foliage name and the names of `--walk-ignore`; Make solid only cancelled the choice made in the page.
 - The button follows what the object really does (`forceCollide`): **Make solid** on any walk-through object, **Make ghost** on a solid one, both when only one part is walk-through. Solid by force (`userData.solid`) comes before all other reasons; the nearest choice decides (a solid element in a ghost object).

@@ -189,6 +189,7 @@ These batches changed what `oar2glb.py` takes from the OAR. A region converted b
 | particles                                                                      | 1.15.240             | `NOM.particles.json`, `NOM.particles/` |
 | phantom parts, textures that scroll, rotate or zoom                            | 1.15.241             | GLB                                    |
 | flexible prims: walk-through, bent by the page                                 | 1.15.259, 1.15.261   | GLB                                    |
+| floating texts (`llSetText`)                                                   | 1.15.263             | GLB                                    |
 
 The line that redoes everything while keeping each region's configuration:
 

@@ -1222,6 +1222,21 @@ def rotation_partie(el):
     return {"w": w}
 
 
+def texte_partie(el):
+    """1.15.263 : texte flottant de la partie (Text, Color ; llSetText) : {"t", "c": [r, g, b, a]}, ou None. a = 0 : OpenSim ne le montre pas (marque cache)."""
+    t = el.find("Text")
+    t = re.sub(r"[\x00-\x09\x0b-\x1f]", "", ((t.text if t is not None else "") or "").replace("\r\n", "\n"))
+    if not t.strip():
+        return None
+
+    def comp(k, defaut):
+        try:
+            return int(min(255, max(0, float(_txt(el, "Color/" + k) or defaut))))
+        except (ValueError, OverflowError):
+            return defaut
+    return {"t": t[:1024], "c": [comp("R", 0), comp("G", 0), comp("B", 0), comp("A", 255)]}
+
+
 def phantom_partie(el):
     """1.15.241 : vrai si la partie est fantome (drapeau Phantom de ses Flags, ecrits en noms : « Phantom », « Scripted Phantom »). OpenSim ne la fait
     pas collisionner : on la traverse. Seuls les Flags propres de la partie comptent (ceux de l'inventaire sont dans TaskInventory, plus bas).
@@ -1281,7 +1296,7 @@ def parse_object(xml_bytes):
             "fbfaces": te_faces_lumineuses(te, True) if te else None,   # 1.15.100 : faces fullbright (X.lights.json, cle bright, objets sans lumiere)
             "snd": son_inscrit(el), "inv": inventaire_partie(el),   # 1.15.231 : son en boucle inscrit, inventaire (sons et scripts)
             "texanim": texanim_partie(el),   # 1.15.221 : animation de texture par vignettes (flammes, fumee) ou None
-            "spin": rotation_partie(el), "phantom": phantom_partie(el), "flexi": souple_partie(el),   # 1.15.241 : partie fantome (traversable) ; 1.15.259 : partie souple (PathCurve 128)
+            "spin": rotation_partie(el), "phantom": phantom_partie(el), "flexi": souple_partie(el), "text": texte_partie(el),   # 1.15.241 : partie fantome (traversable) ; 1.15.259 : partie souple (PathCurve 128)
             "ps": particules_partie(el),   # 1.15.240 : systeme de particules (bloc PSBlock decode) ou None   # 1.15.238 : rotation continue (AngularVelocity, repere du parent) ou None
             "texfaces": tex_e[0] if tex_e else None, "te64": te or "", "nfaces": pbr_nb_faces(sh) if sh is not None else None,
         })
@@ -3329,6 +3344,72 @@ def fantomes_ecrire(g, scan):
     return n, sans
 
 
+def textes_places(g, scan):
+    """1.15.263 : {uuid de la partie: (noeud ou None, place dans le repere du GLB)} des parties a texte flottant. A appeler AVANT repair : il retire les prims
+    invisibles, qui portent souvent un texte."""
+    parts = [p for grp in scan["groups"] for p in grp["parts"] if p.get("text")]
+    if not parts:
+        return {}
+    match, tree, out = match_nodes(g, scan), Tree(g), {}
+    for p in parts:
+        m = match.get(p["uuid"])
+        w = tree.world(m[0]) if m else None
+        out[p["uuid"]] = (m[0], [w[12], w[13], w[14]]) if m else (None, [p["wpos"][0], p["wpos"][2], -p["wpos"][1]])
+    return out
+
+
+def textes_ecrire(g, scan, places, size, vmax):
+    """1.15.263 : textes flottants : extras.texts = [{t, c, h, r, p}] sur le noeud de la partie s'il a une forme (lui ou ses enfants) ; prim invisible : sur une
+    autre partie du meme objet, avec p = decalage dans le repere de ce noeud ; objet entierement invisible : asset.extras.texts, p dans le repere du GLB (aucun
+    noeud ajoute : le centre de la region, donc la place des zones, ne change pas). h = 0,6 x la hauteur de la prim, r = son rayon (visionneuse).
+    Rend (ecrits, dont prims invisibles, textes transparents laisses)."""
+    if not places:
+        return 0, 0, 0
+    nodes, tree, forme, pile = g.get("nodes", []), Tree(g), {}, [i for sc in g.get("scenes", []) for i in sc.get("nodes", [])]
+    ordre = []
+    while pile:
+        i = pile.pop()
+        if i in forme:
+            continue
+        forme[i] = "mesh" in nodes[i]
+        ordre.append(i)
+        pile.extend(nodes[i].get("children", []))
+    for i in reversed(ordre):      # un noeud sans maillage garde sa place s'il a un enfant visible
+        forme[i] = forme[i] or any(forme.get(c) for c in nodes[i].get("children", []))
+    match, libres = match_nodes(g, scan), []
+    n = caches = transp = 0
+    for grp in scan["groups"]:
+        for p in grp["parts"]:
+            tx = p.get("text")
+            if not tx:
+                continue
+            if tx["c"][3] == 0:
+                transp += 1
+                continue
+            sc = p["scale"] or [0.5, 0.5, 0.5]
+            e = {"t": tx["t"], "c": tx["c"], "h": round(0.6 * sc[2], 3), "r": round(math.sqrt(sum(v * v for v in sc)) / 2, 3)}
+            i, pos = places[p["uuid"]]
+            if i is None or not forme.get(i):
+                caches += 1
+                i = next((match[q["uuid"]][0] for q in grp["parts"] if q["uuid"] in match and forme.get(match[q["uuid"]][0])), None)
+                if i is not None:
+                    m = mat_inv(tree.world(i))
+                    pos = [sum(m[c * 4 + r] * v for c, v in enumerate(pos + [1.0])) for r in range(3)]
+                elif not (-10 <= pos[0] <= size[0] + 10 and -10 <= -pos[2] <= size[1] + 10 and abs(pos[1]) <= vmax):
+                    continue
+                e["p"] = [round(v, 3) for v in pos]
+            n += 1
+            if i is None:
+                libres.append(e)
+                continue
+            ex = nodes[i].get("extras") if isinstance(nodes[i].get("extras"), dict) else {}
+            ex.setdefault("texts", []).append(e)
+            nodes[i]["extras"] = ex
+    if libres:
+        g.setdefault("asset", {}).setdefault("extras", {})["texts"] = libres
+    return n, caches, transp
+
+
 def souples_ecrire(g, scan):
     """1.15.259 : parties souples (PathCurve 128) : extras.flexi = {s, t, d, g, w, f} (souple_partie) sur le noeud de chaque partie souple ; marque
     asset.extras.flexi (nombre). Le noeud d'une partie souple a l'axe Z de la prim comme axe Z local (convoar) : la page la pliera le long de cet axe.
@@ -4376,6 +4457,7 @@ def main():
     drop_empty_meshes(g)                     # 1.15.116 : meshes vides de convoar (glTF invalide sinon)
     if objs and any(not (0 <= o["pos"][0] <= 256 and 0 <= o["pos"][1] <= 256) for o in objs):
         fix_positions(g, objs)
+    places = textes_places(g, scan)          # 1.15.263 : avant repair, qui retire les prims invisibles
     repair(g, outdir, scan, a.keep_invisible, a.reperes)
     flip_sculpt_v(g, outdir, scan, not a.sans_plantes)
     if not a.sans_anim:
@@ -4390,6 +4472,9 @@ def main():
     sou = souples_ecrire(g, scan)      # 1.15.259 : parties souples : extras.flexi (parametres de la visionneuse), la page les pliera
     if any(sou):
         print(_tr("py.oar2glb.souples", *sou))
+    tx = textes_ecrire(g, scan, places, size, a.max)      # 1.15.263 : textes flottants (llSetText) : extras.texts, la page les affiche
+    if any(tx):
+        print(_tr("py.oar2glb.textes", *tx))
     if not a.sans_rotation:
         rot = rotations_ecrire(g, scan)      # 1.15.238 : rotations continues (AngularVelocity) : extras.spin des noeuds, la page les fait tourner
         if any(rot):

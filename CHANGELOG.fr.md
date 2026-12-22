@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 22/12/2026 : 1.15.263 - textes flottants des OAR
+- `oar2glb.py` : le texte flottant d'une partie (`Text` et `Color` de l'OAR, posés par `llSetText`) est écrit dans `extras.texts` de son nœud, message `[textes]`. Prim invisible (retirée du GLB) : le texte passe sur une autre partie du même objet, avec son décalage ; objet entièrement invisible : `asset.extras.texts`, recopié par `glb2tiles.py` dans `X.tiles.json` (`texts`). Aucun nœud ajouté : la place des zones ne bouge pas. Texte transparent (alpha 0) : laissé de côté.
+- Page : textes affichés avec les règles de la visionneuse (`llviewerobject.cpp`, `llhudtext.cpp`) : 0,6 fois la hauteur de la prim au-dessus de son centre, taille fixe à l'écran, plein jusqu'à 8 m, effacé à 12 m, caché par le décor ; 60 au plus. Le texte suit un objet déplacé ou agrandi, disparaît avec un objet effacé. Tuiles comprises.
+- Réglages, groupe « Animations OpenSim » : case **« Textes flottants »** (cinq langues), que le rendu léger laisse cochée.
+- Effet : seulement sur les régions reconverties. Test nouveau `tests/textes_flottants.py`.
+
 ### 22/12/2026 : 1.15.262 - Rendre solide, même un objet traversable d'origine
 - **Constat** (Klaatou) : des objets se traversent alors qu'ils ne le devraient pas, et Rendre fantôme puis Rendre solide n'y change rien. **Cause** : la grille de collision écarte aussi les parties `Phantom` de l'OAR, les prims souples, les matières au nom de feuillage et les noms de `--walk-ignore` ; Rendre solide n'annulait que le choix fait dans la page.
 - Le bouton suit ce que l'objet fait vraiment (`forceCollide`) : **Rendre solide** sur tout objet traversable, **Rendre fantôme** sur un objet solide, les deux quand une partie seulement se traverse. Solide de force (`userData.solid`) passe avant toutes les autres raisons ; le choix le plus proche décide (un élément solide dans un objet fantôme).

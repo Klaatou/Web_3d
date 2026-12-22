@@ -806,7 +806,7 @@ async function openGltf(gltfFile, files) {
     setStatus(tr('viewer.converting'));
     const out = await new Promise((res, rej) => new GLTFExporter().parse(gltf.scene, res, rej, { binary: true }));
     glbBytes = new Uint8Array(out.slice(0));
-    viewer.setModel(gltf.scene);
+    viewer.setModel(gltf.scene, gltf.asset);
     await afterLoad(gltfFile.name, gltfFile.size);
   } catch (e) { console.error(e); setStatus(tr('viewer.error.gltf', e.message || e)); }
   finally { setTimeout(() => created.forEach(u => URL.revokeObjectURL(u)), 5000); }

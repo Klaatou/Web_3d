@@ -189,6 +189,7 @@ Ces lots ont changé ce que `oar2glb.py` tire de l'OAR. Une région convertie av
 | particules                                                                        | 1.15.240             | `NOM.particles.json`, `NOM.particles/` |
 | parties fantômes, textures qui défilent, tournent ou zooment                      | 1.15.241             | GLB                                    |
 | prims souples : traversables, pliées par la page                                  | 1.15.259, 1.15.261   | GLB                                    |
+| textes flottants (`llSetText`)                                                    | 1.15.263             | GLB                                    |
 
 La ligne qui refait tout en gardant la configuration de chaque région :
 
