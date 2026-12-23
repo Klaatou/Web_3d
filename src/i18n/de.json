@@ -553,6 +553,8 @@
  "page.opt.link.note": "Dieser Link ist ein Geheimnis: Wer ihn öffnet, übernimmt deine Identität (deinen reservierten Namen). Gib ihn nicht weiter.",
  "page.opt.note": "Beim Gehen gibt Esc die Maus frei, damit du dieses Fenster bedienen kannst. Deine Auswahl wird auf diesem Gerät gespeichert.",
  "page.opt.reset": "Standardwerte",
+ "page.opt.exportComp.tip": "Viel kleinere Datei, zum Wiedereinfügen in eine Web_3d-Seite. Für Blender und andere Programme abwählen, da nicht alle dieses Format lesen.",
+ "page.opt.exportComp": "Als komprimierte GLB exportieren",
  "page.opt.retina": "Hohe Auflösung (schärfer, aufwendiger)",
  "page.opt.sea": "Meer anzeigen",
  "page.opt.sound.cite": "Signalton, wenn eine Nachricht meinen Spitznamen erwähnt",

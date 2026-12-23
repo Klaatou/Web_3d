@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.283 - objets exportés en GLB compressé ; prims souples des régions compressées
+- **Exporter** (demande de Klaatou) : le GLB est compressé (`EXT_meshopt_compression`). Case **Exporter en GLB compressé** dans Réglages, cochée par défaut, retenue par le navigateur pour tout le site ; à décocher pour Blender et les autres logiciels, qui ne lisent pas tous ce format. L'encodeur (meshoptimizer, 24 Ko) est dans la page : rien à ajouter dans `lib/`.
+- Export compressé : les textures sans transparence sont écrites en JPEG (qualité 92) au lieu de PNG, si c'est plus léger. Mesuré sur huit objets de This_n_That : 1,6 à 5 fois plus léger.
+- Exporter une tuile ou une région : un objet importé y est compressé si le fichier d'origine l'est déjà.
+- **Importer GLB** lit les fichiers compressés (meshopt ; Draco si la page a ce décodeur). **Cause** : l'import n'avait pas les décodeurs de la page. Le décodeur meshopt est maintenant dans toutes les pages autonomes.
+- **Région compressée : les prims souples ne pliaient pas** (`a.getComponent is not a function`). **Cause** : normales entrelacées dans un fichier compressé. Corrigé dans la page ; les fichiers sont bons.
+- `glb2tiles.py` : trois régions avaient une **vue d'ensemble illisible** par le navigateur (`invalid JSON` à la compression). **Cause** : des sommets `NaN` dans le modèle, écrits tels quels. Ils sont maintenant écartés ; `--compress-site` répare aussi les vues déjà écrites.
+- Exporter un gros objet échouait (`Maximum call stack size exceeded`). Corrigé.
+- Test : `tests/export_vivant.py` passe chaque objet compressé puis ordinaire.
+
 ### 23/12/2026 : 1.15.282 - compression : Node qui plante en se fermant sous Windows
 - **Constat** (Klaatou) : sous Windows, une petite tuile n'était pas compressée (`Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)`). **Cause** : Node plante en se fermant, après que gltfpack a écrit son fichier ; ce fichier était jeté.
 - `glb2tiles.py` : après ce plantage, le fichier est vérifié (GLB complet, compressé) et gardé ; incomplet, trois essais, puis l'original reste. Une vraie erreur de gltfpack reste une erreur.

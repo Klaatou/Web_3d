@@ -5,6 +5,7 @@
   du dossier garde ; relance sans effet ; --only ; site absent, GLB et --compress-site ensemble : refus ; gltfpack qui ne marche pas : rien ne change ;
 - NOM.lights.json : les faces d'un objet dont une partie seulement brille restent separees et dans l'ordre, celles des autres objets sont reunies ;
 - images identiques octet pour octet dans une tuile : une seule reste ;
+- sommets NaN (1.15.283) : la vue d'ensemble est ecrite sans eux ; une vue deja ecrite avec min NaN est reparee puis compressee ;
 - Node qui plante en se fermant (Windows, 1.15.282) : fichier complet accepte, fichier incomplet refuse et original garde ;
 - glb2html.py --tiles : les tuiles d'une conversion precedente sont retirees du dossier de la region.
 
@@ -109,6 +110,33 @@ c2, t2 = tuiles("x.glb", "--compress-site", site)
 c3, t3 = tuiles()
 rapport(c1 and c2 and c3 and "introuvable" in t1 and etat(site) == avant, "site absent, GLB en plus, ni l'un ni l'autre : refus", (c1, c2, c3))
 
+# ---- 1 bis. sommets NaN dans le modele : vue d'ensemble lisible
+def stricte(p):
+    """JSON lu comme le navigateur : NaN et Infinity refuses"""
+    d = p.read_bytes()
+    n = struct.unpack("<I", d[12:16])[0]
+    try:
+        return json.loads(d[20:20 + n], parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))
+    except ValueError as e:
+        return str(e)
+
+
+N = tmp / "src_Nan"
+N.mkdir()
+glbfab.region(N / "Nan.glb", maisons=24, instances=40, petits=12)
+g, b = lire(N / "Nan.glb")
+b, vus = bytearray(b), 0
+for m in g["meshes"]:
+    a = g["accessors"][m["primitives"][0]["attributes"]["POSITION"]]
+    v = g["bufferViews"][a["bufferView"]]
+    if v.get("byteStride", 12) == 12:
+        struct.pack_into("<f", b, v.get("byteOffset", 0) + a.get("byteOffset", 0), float("nan"))
+        vus += 1
+ecrire(N / "Nan.glb", g, bytes(b))
+c, t = tuiles(N / "Nan.glb", "--force", "--budget-triangles", "3000", "--min", "64", "--output", N)
+o = stricte(N / "Nan.overview.glb")
+rapport(c == 0 and vus > 0 and isinstance(o, dict) and o.get("nodes"), "modele avec des sommets NaN : vue d'ensemble lisible par le navigateur", (c, vus, o if isinstance(o, str) else "", t[-300:]))
+
 # ---- 2. glb2html retire les tuiles d'une conversion precedente
 S2 = tmp / "s2" / "Beta"
 html("-o", S2 / "Beta.html", "--shared-shell", S2.parent / "index.html", "--tiles", B / "Beta.tiles.json")
@@ -148,6 +176,21 @@ else:
     rapport(c == 0 and etat(site) == fige and "déjà compressée" in t, "relance : rien ne change", (c, t[-300:]))
     c, t = tuiles(tmp / "src_Beta" / "Beta.glb", "--force", "--budget-triangles", "3000", "--min", "64", "--output", tmp / "src_Beta", "--compress")
     rapport(c == 0 and "EXT_meshopt_compression" in lire(next((tmp / "src_Beta" / "Beta.tiles").glob("T_*.glb")))[0]["extensionsUsed"], "--compress a la conversion", (c, t[-300:]))
+
+    # vue d'ensemble deja ecrite avec un min NaN (conversions d'avant la 1.15.283)
+    D = region(tmp / "s5", "Delta")
+    ov = D / "Delta.overview.glb"
+    g, b = lire(ov)
+    b, a = bytearray(b), g["accessors"][g["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+    struct.pack_into("<f", b, g["bufferViews"][a["bufferView"]].get("byteOffset", 0), float("nan"))
+    a["min"][0] = float("nan")
+    fin = a["max"]
+    ecrire(ov, g, bytes(b))
+    avant_nan = stricte(ov)
+    c, t = tuiles("--compress-site", tmp / "s5")
+    o = stricte(ov)
+    rapport(isinstance(avant_nan, str) and c == 0 and isinstance(o, dict) and "EXT_meshopt_compression" in o["extensionsUsed"] and len(o["nodes"]) >= len(g["nodes"]),
+            "vue d'ensemble avec un min NaN : reparee et compressee", (avant_nan if isinstance(avant_nan, str) else "", c, t[-300:]))
 
     # ---- 4. Node plante en se fermant (imite : un faux gltfpack lance le vrai, puis finit comme Node sous Windows)
     if os.name != "nt" and shutil.which("gltfpack"):

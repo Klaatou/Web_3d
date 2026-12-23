@@ -265,6 +265,7 @@ async def exporter(br, url, errs):
     await aller(pg, C[0], base, C[2] + 5)
     b = await cliquer(pg, C)
     rapport(b["vis"] and "export" in b["acts"], T("bulle de la caisse avec Exporter"), b)
+    await pg.evaluate("window.__v.setCfg({ exportCompress: false })")   # 1.15.283 : ce test lit les nombres dans le fichier ; le fichier compresse est essaye par export_vivant.py
     raw = await pg.evaluate("(async () => { const r = await window.__v.pickExport(); return r && r.data ? Array.from(new Uint8Array(r.data)) : null; })()")
     rapport(raw is not None, T("export : un GLB"))
     if raw is None:

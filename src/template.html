@@ -432,6 +432,8 @@ Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
 const NIGHT_KEY = 'glb2html_night_' + (C.room || 'x');
 { let s = null; try { s = localStorage.getItem(NIGHT_KEY); } catch (e) {} C.night = s === '1' ? true : s === '0' ? false : C.night === true; }
 let nightSync = null;
+const EXPC_KEY = 'glb2html_exportComp';   // 1.15.283 : exports compresses (case de Reglages, retenue pour tout le site) ; defaut : oui
+{ let s = null; try { s = localStorage.getItem(EXPC_KEY); } catch (e) {} C.exportCompress = s !== '0'; }
 const viewer = createViewer(document.getElementById('view'), C, loader);
 // 1.15.275 : portes, lumieres et particules de l'OAR : dans la page autonome (script « oar », ecrit par glb2html.py ou le viewer), sinon a cote du GLB (coquille) ; absents : rien
 const OAR = (() => { const e = document.getElementById('oar'); if (!e) return null; try { const j = JSON.parse(e.textContent); return j && typeof j === 'object' ? j : {}; } catch (x) { return {}; } })();
@@ -1405,6 +1407,12 @@ if (C.panel !== false) {
     const cbOM = mk('input', { type: 'checkbox', id: 'optMerge' }), cbOQ = mk('input', { type: 'checkbox', id: 'optQual' });
     if (!C.tiles) op.append(lab(tr('page.q.merge'), cbOM));
     op.append(lab(tr('page.opt.qual'), cbOQ));
+    {   // 1.15.283 : exports compresses ; cachee a qui n'a pas le bouton Exporter (noExport)
+      const cb = mk('input', { type: 'checkbox', id: 'optExportComp' }), l = lab(tr('page.opt.exportComp'), cb); l.title = tr('page.opt.exportComp.tip');
+      cb.checked = viewer.cfg.exportCompress !== false; l.hidden = C.noExport === true && !viewer.isCreator;
+      cb.onchange = () => { viewer.setCfg({ exportCompress: cb.checked }); try { localStorage.setItem(EXPC_KEY, cb.checked ? '1' : '0'); } catch (e) {} };
+      op.append(l);
+    }
     const bQx = mk('button', { type: 'button', id: 'qualClose', textContent: '\u00d7', title: tr('page.q.close') }); bQx.setAttribute('aria-label', tr('page.q.close'));
     const vis = on => { q.hidden = !on; cbOQ.checked = on; try { localStorage.setItem(QH, on ? '0' : '1'); } catch (e) {} };
     const show = open => { qp.hidden = !open; qb.setAttribute('aria-expanded', open ? 'true' : 'false'); qb.textContent = (open ? '\u25be ' : '\u25b8 ') + tr('page.q.title'); if (open) tick(); };

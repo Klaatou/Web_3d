@@ -4289,8 +4289,9 @@ function createViewer(container, cfg0, loader) {
     e.z0 = z0; e.L = L; e.r = L + Math.sqrt(r2); e.geo = [];
     for (const m of e.ms) {
       const g0 = flexGeo(m), ix = g0.index, cnt = ix ? ix.count : g0.attributes.position.count;
-      const names = Object.keys(g0.attributes), at = names.map(n => g0.attributes[n]), ip = 1 + at.slice(0, names.indexOf('position')).reduce((s, a) => s + a.itemSize, 0);
-      const rd = i => { const r = [0]; for (const a of at) for (let k = 0; k < a.itemSize; k++) r.push(a.getComponent(i, k)); r[0] = Math.min(FLEX_K, Math.max(0, (r[ip + 2] - z0) / L * FLEX_K)); return r; };
+      const names = Object.keys(g0.attributes), at = names.map(n => g0.attributes[n]), va = at.map(readAttr), ip = 1 + at.slice(0, names.indexOf('position')).reduce((s, a) => s + a.itemSize, 0);
+      // readAttr (1.15.283) : dans un GLB compresse, les normales sont entrelacees et n'ont pas getComponent : la prim souple plantait au moment de plier
+      const rd = i => { const r = [0]; at.forEach((a, q) => { for (let k = 0; k < a.itemSize; k++) r.push(va[q][i * a.itemSize + k]); }); r[0] = Math.min(FLEX_K, Math.max(0, (r[ip + 2] - z0) / L * FLEX_K)); return r; };
       const seen = new Map(), out = [], idx = [];
       const add = r => { const k = r.map(x => Math.round(x * 1e5)).join(); let i = seen.get(k); if (i === undefined) { i = out.length; seen.set(k, i); out.push(r); } idx.push(i); };
       for (let i = 0; i + 2 < cnt; i += 3) flexCut([0, 1, 2].map(k => rd(ix ? ix.getX(i + k) : i + k)), (a, b, c) => { add(a); add(b); add(c); });
@@ -6211,7 +6212,21 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     root.traverse(o => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.userData && m.userData.texAnim) texAnimAdd(o, m); });
     spinBind(root); flexBind(root); ftBind(root); dirty = true;
   }
-  async function writeGLB(root, ox, oy, oz) {
+  // 1.15.283 : comp : geometrie compressee (EXT_meshopt_compression, lue par toutes les pages), textures opaques en JPEG ; memes noeuds, noms, extras et matieres.
+  // Positions et UV gardent 15 bits de precision, normales 8 bits, comme les tuiles compressees par gltfpack. L'encodeur n'est lance qu'au premier export compresse.
+  let MENC = null;
+  async function meshEncoder() {
+    if (!MENC) MENC = (() => {
+/*__MESHOPT_ENCODER__*/
+      return MeshoptEncoder;
+    })();
+    if (!MENC.supported) return null;
+    await MENC.ready;
+    return MENC;
+  }
+  const exportComp = () => cfg.exportCompress !== false;
+  async function writeGLB(root, ox, oy, oz, comp) {
+    const enc3 = comp ? await meshEncoder().catch(e => { console.log('[export] encodeur', e); return null; }) : null;
     const items = [], dits = new Set();
     root.updateMatrixWorld(true);
     ox = ox || 0; oy = oy || 0; oz = oz || 0;
@@ -6281,10 +6296,16 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         const w = img.width || img.videoWidth || 1; const h = img.height || img.videoHeight || 1;
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
-        const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+        let blob = await new Promise(res => cv.toBlob(res, 'image/png'));
         if (!blob) continue;
+        if (enc3) {   // 1.15.283 : image sans aucun pixel transparent : JPEG s'il est plus leger
+          const px = ctx.getImageData(0, 0, w, h).data; let plein = true;
+          for (let k = 3; k < px.length; k += 4) if (px[k] !== 255) { plein = false; break; }
+          const jpg = plein ? await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92)) : null;
+          if (jpg && jpg.type === 'image/jpeg' && jpg.size < blob.size) blob = jpg;
+        }
         const ab = await blob.arrayBuffer();
-        imgBytes.set(img, new Uint8Array(ab));
+        imgBytes.set(img, { u8: new Uint8Array(ab), mime: blob.type || 'image/png' });
       } catch (e) { console.log('[export] texture skipped', e); } }
     }
     const matMap = new Map(); const materials = []; const texMap = new Map(); const images = []; const textures = []; const samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }];
@@ -6294,12 +6315,32 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (texMap.has(img)) return texMap.get(img);
       const idx = textures.length;
       texMap.set(img, idx);
-      textures.push({ sampler: 0, source: -1, _tb: imgBytes.get(img) });
+      textures.push({ sampler: 0, source: -1, _tb: imgBytes.get(img).u8, _mt: imgBytes.get(img).mime });
       return idx;
     }
     const binParts = []; let binLen = 0;
     function pushArr(u8) { while (binLen % 4) { binParts.push(new Uint8Array([0])); binLen += 1; } const off = binLen; binParts.push(u8); binLen += u8.byteLength; return off; }
     const bufferViews = []; const accessors = [];
+    let fall = 0;   // taille du tampon decompresse (buffers[1], sans donnees dans le fichier)
+    function addPack(u8, count, stride, mode, filter, target) {
+      const z = enc3.encodeGltfBuffer(u8, count, stride, mode, 0), off = pushArr(z), x = { buffer: 0, byteOffset: off, byteLength: z.byteLength, byteStride: stride, count: count, mode: mode };
+      if (filter) x.filter = filter;
+      const bv = { buffer: 1, byteOffset: fall, byteLength: count * stride, target: target, extensions: { EXT_meshopt_compression: x } };
+      if (mode === 'ATTRIBUTES') bv.byteStride = stride;
+      fall += (count * stride + 3) & ~3; bufferViews.push(bv); return bufferViews.length - 1;
+    }
+    function packGeo(it) {   // sommets et triangles ranges pour la compression, puis chaque attribut ; un nombre invalide (NaN) devient 0
+      const n = it.pos.length / 3, ix = it.idx.slice(), [remap, nu] = enc3.reorderMesh(ix, true, true), b8 = a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+      const ranger = (a, k, kk) => { const r = new Float32Array(nu * kk); for (let i = 0; i < n; i++) { const d = remap[i]; if (d === 0xFFFFFFFF || d >= nu) continue; for (let c = 0; c < k; c++) { const v = a[i * k + c]; r[d * kk + c] = Number.isFinite(v) ? v : 0; } } return r; };
+      const at = { count: nu };
+      at.pos = addPack(enc3.encodeFilterExp(b8(ranger(it.pos, 3, 3)), nu, 12, 15, 'SharedVector'), nu, 12, 'ATTRIBUTES', 'EXPONENTIAL', 34962);
+      if (it.nor) at.nor = addPack(enc3.encodeFilterOct(b8(ranger(it.nor, 3, 4)), nu, 4, 8), nu, 4, 'ATTRIBUTES', 'OCTAHEDRAL', 34962);
+      if (it.uv) at.uv = addPack(enc3.encodeFilterExp(b8(ranger(it.uv, 2, 2)), nu, 8, 15, 'Separate'), nu, 8, 'ATTRIBUTES', 'EXPONENTIAL', 34962);
+      if (it.colAttr) at.col = addPack(b8(ranger(it.colAttr, 3, 3)), nu, 12, 'ATTRIBUTES', '', 34962);
+      const petit = nu <= 65535, ii = petit ? new Uint16Array(ix) : ix;
+      at.idx = addPack(b8(ii), ix.length, petit ? 2 : 4, 'TRIANGLES', '', 34963); at.comp = petit ? 5123 : 5125;
+      return at;
+    }
     function addView(arr, target) { const off = pushArr(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength)); const bv = { buffer: 0, byteOffset: off, byteLength: arr.byteLength }; if (target) bv.target = target; bufferViews.push(bv); return bufferViews.length - 1; }
     function addAcc(view, comp, count, type, mn, mx) { accessors.push({ bufferView: view, componentType: comp, count: count, type: type, min: mn, max: mx }); return accessors.length - 1; }
     for (const it of items) {
@@ -6317,7 +6358,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       }
       it._matIdx = matMap.get(key);
     }
-    for (const tx of textures) { const iv2 = addView(tx._tb, null); images.push({ bufferView: iv2, mimeType: 'image/png' }); tx.source = images.length - 1; delete tx._tb; }
+    for (const tx of textures) { const iv2 = addView(tx._tb, null); images.push({ bufferView: iv2, mimeType: tx._mt }); delete tx._mt; tx.source = images.length - 1; delete tx._tb; }
     const geoMap = new Map(); const meshDefs = []; const nodes = [], haut = [], tours = new Map();
     for (const it of items) {
       let h = it.pos.length + '|' + it.idx.length + '|';
@@ -6330,12 +6371,22 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (!geoMap.has(h)) {
         let mn = [1e9, 1e9, 1e9]; let mx = [-1e9, -1e9, -1e9];
         for (let i = 0; i < it.pos.length; i += 3) { for (let k = 0; k < 3; k++) { if (it.pos[i + k] < mn[k]) mn[k] = it.pos[i + k]; if (it.pos[i + k] > mx[k]) mx[k] = it.pos[i + k]; } }
-        const pv = addView(it.pos, 34962); const pa = addAcc(pv, 5126, it.pos.length / 3, 'VEC3', mn, mx);
-        const attrs = { POSITION: pa };
-        if (it.nor) { const nv = addView(it.nor, 34962); const na = addAcc(nv, 5126, it.nor.length / 3, 'VEC3', [-1, -1, -1], [1, 1, 1]); attrs.NORMAL = na; }
-        if (it.uv) { const uvv = addView(it.uv, 34962); const uva = addAcc(uvv, 5126, it.uv.length / 2, 'VEC2', [0, 0], [1, 1]); attrs.TEXCOORD_0 = uva; }
-        if (it.colAttr) { const cv = addView(it.colAttr, 34962); const ca = addAcc(cv, 5126, it.colAttr.length / 3, 'VEC3', [0, 0, 0], [1, 1, 1]); attrs.COLOR_0 = ca; }
-        const iv = addView(it.idx, 34963); const ia = addAcc(iv, 5125, it.idx.length, 'SCALAR', [0], [it.idx.length ? Math.max.apply(null, it.idx) : 0]);
+        const attrs = {}; let ia;
+        if (enc3 && it.idx.length && it.idx.length % 3 === 0) {   // 1.15.283
+          const z = packGeo(it), n = z.count;
+          attrs.POSITION = addAcc(z.pos, 5126, n, 'VEC3', mn, mx);
+          if (it.nor) { attrs.NORMAL = addAcc(z.nor, 5120, n, 'VEC3'); accessors[attrs.NORMAL].normalized = true; }
+          if (it.uv) attrs.TEXCOORD_0 = addAcc(z.uv, 5126, n, 'VEC2');
+          if (it.colAttr) attrs.COLOR_0 = addAcc(z.col, 5126, n, 'VEC3');
+          ia = addAcc(z.idx, z.comp, it.idx.length, 'SCALAR');
+        } else {
+          const pv = addView(it.pos, 34962); const pa = addAcc(pv, 5126, it.pos.length / 3, 'VEC3', mn, mx);
+          attrs.POSITION = pa;
+          if (it.nor) { const nv = addView(it.nor, 34962); const na = addAcc(nv, 5126, it.nor.length / 3, 'VEC3', [-1, -1, -1], [1, 1, 1]); attrs.NORMAL = na; }
+          if (it.uv) { const uvv = addView(it.uv, 34962); const uva = addAcc(uvv, 5126, it.uv.length / 2, 'VEC2', [0, 0], [1, 1]); attrs.TEXCOORD_0 = uva; }
+          if (it.colAttr) { const cv = addView(it.colAttr, 34962); const ca = addAcc(cv, 5126, it.colAttr.length / 3, 'VEC3', [0, 0, 0], [1, 1, 1]); attrs.COLOR_0 = ca; }
+          const iv = addView(it.idx, 34963); ia = addAcc(iv, 5125, it.idx.length, 'SCALAR', [0], [it.idx.reduce((q, v) => v > q ? v : q, 0)]);
+        }
         geoMap.set(h, meshDefs.length);
         meshDefs.push({ name: it.name, primitives: [{ attributes: attrs, indices: ia, material: it._matIdx }] });
       }
@@ -6354,6 +6405,10 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       } else t.children.push(nodes.length - 1);
     }
     const json = { asset: { version: '2.0', generator: 'Web_3D export' }, scene: 0, scenes: [{ nodes: haut }], nodes: nodes, meshes: meshDefs, materials: materials, accessors: accessors, bufferViews: bufferViews, buffers: [{ byteLength: binLen }], images: images, textures: textures, samplers: samplers };
+    if (fall) {
+      json.buffers.push({ byteLength: fall, extensions: { EXT_meshopt_compression: { fallback: true } } });
+      json.extensionsUsed = ['EXT_meshopt_compression', 'KHR_mesh_quantization']; json.extensionsRequired = json.extensionsUsed.slice();
+    }
     const enc = new TextEncoder(); const jBytes = enc.encode(JSON.stringify(json));
     const jPad = (4 - (jBytes.length % 4)) % 4; const bPad = (4 - (binLen % 4)) % 4;
     const total = 12 + 8 + jBytes.length + jPad + 8 + binLen + bPad;
@@ -6415,7 +6470,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (box.isEmpty()) return null;
       const ctr = box.getCenter(new THREE.Vector3());
       const wrap = new THREE.Group(); wrap.userData.phantom = isPhantomNode(n); wrap.add(clone); wrap.updateMatrixWorld(true);   // 1.15.185 : racine neutre : writeGLB annule le repere de sa racine (rootInv, 1.15.133) ; sur le clone lui-meme, l'objet perdait rotation et echelle du monde et sortait decale de moins le centre
-      const data = await writeGLB(wrap, ctr.x, box.min.y, ctr.z);
+      const data = await writeGLB(wrap, ctr.x, box.min.y, ctr.z, exportComp());
       let raw = String(building || n.name || '').trim();
       let clean = '';
       for (const ch of raw) { const c = ch.charCodeAt(0); if (c === 92 || c === 47 || c === 58 || c === 42 || c === 63 || c === 34 || c === 60 || c === 62 || c === 124) continue; if (c === 9 || c === 10 || c === 13) { clean += ' '; continue; } clean += ch; }
@@ -6512,8 +6567,10 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (file.size && file.size > 50 * 1024 * 1024) return { error: 'toolarge' };
       const ab = await file.arrayBuffer();
       const mod = await import('three/addons/loaders/GLTFLoader.js');
-      const loader = new mod.GLTFLoader();
-      const gltf = await new Promise((res, rej) => { try { loader.parse(ab, '', res, rej); } catch (e) { rej(e); } });
+      const lire = new mod.GLTFLoader();
+      if (loader && loader.meshoptDecoder) lire.setMeshoptDecoder(loader.meshoptDecoder);   // 1.15.283 : sans les decodeurs de la page, un GLB compresse ne s'importait pas
+      if (loader && loader.dracoLoader) lire.setDRACOLoader(loader.dracoLoader);
+      const gltf = await new Promise((res, rej) => { try { lire.parse(ab, '', res, rej); } catch (e) { rej(e); } });
       const grp = gltf.scene || gltf.scenes[0];
       if (!grp) return { error: 'empty' };
       _importSeq++;
@@ -6623,7 +6680,16 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const nb = new Uint8Array(pad + aB.length); nb.set(B, 0); nb.set(aB, pad);
     for (const k of ['bufferViews', 'accessors', 'images', 'textures', 'samplers', 'materials', 'meshes', 'nodes']) if (!J[k]) J[k] = [];
     const bv0 = J.bufferViews.length, ac0 = J.accessors.length, im0 = J.images.length, tx0 = J.textures.length, sm0 = J.samplers.length, mt0 = J.materials.length, ms0 = J.meshes.length, nd0 = J.nodes.length;
-    for (const v of aJ.bufferViews || []) { const c = Object.assign({}, v); c.buffer = 0; c.byteOffset = (c.byteOffset || 0) + pad; J.bufferViews.push(c); }
+    if (!J.buffers || !J.buffers.length) J.buffers = [{ byteLength: nb.length }];
+    for (const v of aJ.bufferViews || []) {
+      const c = JSON.parse(JSON.stringify(v)), x = c.extensions && c.extensions.EXT_meshopt_compression;
+      if (x) {   // 1.15.283 : donnees compressees dans le tampon 0 ; la vue decompressee va au bout du tampon sans donnees
+        let k = J.buffers.findIndex(b => b.extensions && b.extensions.EXT_meshopt_compression && b.extensions.EXT_meshopt_compression.fallback);
+        if (k < 0) { k = J.buffers.length; J.buffers.push({ byteLength: 0, extensions: { EXT_meshopt_compression: { fallback: true } } }); }
+        x.byteOffset = (x.byteOffset || 0) + pad; c.buffer = k; c.byteOffset = (J.buffers[k].byteLength + 3) & ~3; J.buffers[k].byteLength = c.byteOffset + c.byteLength;
+      } else { c.buffer = 0; c.byteOffset = (c.byteOffset || 0) + pad; }
+      J.bufferViews.push(c);
+    }
     for (const a of aJ.accessors || []) { const c = Object.assign({}, a); if (c.bufferView !== undefined) c.bufferView += bv0; J.accessors.push(c); }
     for (const s of aJ.samplers || []) J.samplers.push(Object.assign({}, s));
     for (const i of aJ.images || []) { const c = Object.assign({}, i); if (c.bufferView !== undefined) c.bufferView += bv0; J.images.push(c); }
@@ -6637,14 +6703,13 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const w = Object.assign({}, wrapper); w.children = roots.map(i => i + nd0);
     J.nodes.push(w);
     J.scenes[J.scene || 0].nodes.push(J.nodes.length - 1);
-    if (aJ.extensionsUsed) J.extensionsUsed = Array.from(new Set((J.extensionsUsed || []).concat(aJ.extensionsUsed)));
-    if (!J.buffers || !J.buffers.length) J.buffers = [{ byteLength: nb.length }];
+    for (const k of ['extensionsUsed', 'extensionsRequired']) if (aJ[k]) J[k] = Array.from(new Set((J[k] || []).concat(aJ[k])));
     J.buffers[0].byteLength = nb.length; delete J.buffers[0].uri;
     return nb;
   }
   // ajoute un objet importe (groupe g, reference ref) a J / B sous un noeud englobant : transformation locale, extras.ref et extras.box ; rend le nouveau binaire (null : rien a ajouter)
   async function glbAddImported(J, B, g, ref) {
-    const part = await writeGLB(g, 0, 0, 0);
+    const part = await writeGLB(g, 0, 0, 0, exportComp() && (J.extensionsUsed || []).includes('EXT_meshopt_compression'));   // 1.15.283 : ajout compresse seulement dans un fichier qui l'est deja (sinon glb2tiles.py --compress-site le croirait fait)
     if (!part) return null;
     const sp2 = glbSplit(part);
     g.updateMatrixWorld(true);

@@ -582,6 +582,8 @@
   "page.opt.link.note": "Ce lien est un secret : quiconque l'ouvre prend ton identité (ton nom réservé). Ne le partage pas.",
   "page.opt.note": "En promenade, Échap libère la souris pour utiliser ce panneau. Tes choix sont mémorisés sur cet appareil.",
   "page.opt.reset": "Valeurs d'origine",
+  "page.opt.exportComp.tip": "Fichier bien plus léger, à réimporter dans une page Web_3d. À décocher pour Blender et les autres logiciels, qui ne lisent pas tous ce format.",
+  "page.opt.exportComp": "Exporter en GLB compressé",
   "page.opt.retina": "Haute résolution (plus net, plus lourd)",
   "page.opt.sea": "Afficher la mer",
   "page.opt.sound.cite": "Bip quand un message cite mon pseudo",

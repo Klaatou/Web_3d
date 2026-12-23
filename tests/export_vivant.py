@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test 1.15.280 : un objet exporte (Exporter) puis importe (Importer GLB) garde ce qui le fait vivre.
 
-Region : un buisson de deux prims souples (extras.flexi, une de six matieres) sur un pot ordinaire, une enseigne qui tourne (extras.spin) avec un enfant decale et un texte flottant, une flamme
+Chaque objet passe deux fois : export compresse (1.15.283, defaut) puis export ordinaire (case de Reglages decochee). Region : un buisson de deux prims souples (extras.flexi, une de six matieres) sur un pot ordinaire, une enseigne qui tourne (extras.spin) avec un enfant decale et un texte flottant, une flamme
 a vignettes (material.extras.texAnim). Chaque objet est exporte par la page puis reimporte dans la meme page : fichier (extras, noeud qui tourne) et comportement (plie et bouge au vent,
 tourne autour du meme axe, vignettes qui defilent, texte affiche, partie souple traversable, pot solide) ; un objet ordinaire n'a rien de plus. Non teste : Windows, Edge.
 Prerequis : python build.py ; pip install playwright pillow. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/export_vivant.py
@@ -26,14 +26,15 @@ def glb(path):
         views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)}); blob += data + bytes(-len(data) % 4); return len(views) - 1
 
     def prim(h, faces, mat):
-        p, uv, ix = [], [], []
+        p, uv, ix, no = [], [], [], []
         for f in faces:
-            k = len(p); p += [tuple(COINS[i][q] * h[q] for q in range(3)) for i in f]; uv += [(0, 0), (1, 0), (1, 1), (0, 1)]; ix += [k, k + 1, k + 2, k, k + 2, k + 3]
+            k = len(p); p += [tuple(COINS[i][q] * h[q] for q in range(3)) for i in f]; uv += [(0, 0), (1, 0), (1, 1), (0, 1)]; no += [tuple(sum(COINS[i][q] for i in f) / 4 for q in range(3))] * 4; ix += [k, k + 1, k + 2, k, k + 2, k + 3]
         P = lambda L: b"".join(struct.pack("<%df" % len(q), *q) for q in L)
         accs.append({"bufferView": view(P(p)), "componentType": 5126, "count": len(p), "type": "VEC3", "min": [min(q[i] for q in p) for i in range(3)], "max": [max(q[i] for q in p) for i in range(3)]})
         accs.append({"bufferView": view(P(uv)), "componentType": 5126, "count": len(uv), "type": "VEC2"})
-        accs.append({"bufferView": view(struct.pack("<%dH" % len(ix), *ix)), "componentType": 5123, "count": len(ix), "type": "SCALAR"}); n = len(accs)
-        return {"attributes": {"POSITION": n - 3, "TEXCOORD_0": n - 2}, "indices": n - 1, "material": mat}
+        accs.append({"bufferView": view(struct.pack("<%dH" % len(ix), *ix)), "componentType": 5123, "count": len(ix), "type": "SCALAR"})
+        accs.append({"bufferView": view(P(no)), "componentType": 5126, "count": len(no), "type": "VEC3"}); n = len(accs)   # normales : entrelacees dans un fichier compresse (1.15.283)
+        return {"attributes": {"POSITION": n - 4, "TEXCOORD_0": n - 3, "NORMAL": n - 1}, "indices": n - 2, "material": mat}
     im = Image.new("RGB", (64, 64)); [im.paste(c, (32 * (i % 2), 32 * (i // 2), 32 * (i % 2) + 32, 32 * (i // 2) + 32)) for i, c in enumerate(((255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)))]
     b = io.BytesIO(); im.save(b, "PNG"); iv = view(b.getvalue())
     S = (0.2, 0.02, 0.5)
@@ -72,10 +73,13 @@ async def main():
             kw["executable_path"] = os.environ["CHROMIUM"]
         br = await p.chromium.launch(**kw)
         try:
-            for nom in ("Buisson", "Enseigne", "Flamme"):
-                print("--- " + nom)
+            for nom, comp in [(n, c) for c in (True, False) for n in ("Buisson", "Enseigne", "Flamme")]:
+                print("--- " + nom + (", compresse" if comp else ", ordinaire"))
                 pg = await (await br.new_context(locale="fr-FR", viewport={"width": 1000, "height": 700})).new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
                 await pg.goto(f"http://127.0.0.1:{port}/r.html"); await pg.wait_for_function("document.getElementById('msg') === null && window.__v", timeout=60000)
+                rapport(await pg.evaluate("document.getElementById('optExportComp').checked && !document.getElementById('optExportComp').closest('label').hidden"), "case de Reglages : cochee par defaut")
+                if not comp:
+                    await pg.evaluate("document.getElementById('optExportComp').click()")
                 c = await pg.evaluate(CENTRE + f"('{nom}')"); sol = (await pg.evaluate(CENTRE + "('Sol')"))[1] + 0.1
                 await pg.evaluate(f"window.__v.walkStart({{ pos: [{c[0]}, {sol}, {c[2] + 4}], yaw: 0 }})"); await pg.wait_for_function("window.__v.walking", timeout=15000); await pg.wait_for_timeout(700)
                 await pg.evaluate("document.getElementById('padBtn').getAttribute('aria-pressed') === 'true' && document.getElementById('padBtn').click()"); await pg.wait_for_timeout(300)   # les fleches a l'ecran couvriraient le pot
@@ -84,6 +88,7 @@ async def main():
                 rapport(bool(r) and r["i"].get("ok") is True, "exporte puis importe", (r and r["i"], (x, y), await pg.evaluate("document.getElementById('nameTag').textContent")))
                 if not r or not r["i"].get("ok"):
                     continue
+                rapport(("EXT_meshopt_compression" in r["j"].get("extensionsRequired", [])) == comp and len(r["j"]["buffers"]) == (2 if comp else 1), "fichier compresse ou non, selon la case", r["j"].get("extensionsRequired"))
                 g, J = r["i"]["name"], r["j"]; await pg.wait_for_timeout(2500)
                 serie = []
                 for _ in range(8):

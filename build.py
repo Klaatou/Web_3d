@@ -78,6 +78,8 @@ def inline_i18n_py(text, outil):
 I18N_RT_VIEWER = I18N_SRC.replace("__I18N_DATA__", jsonjs(VIEWER_I18N))
 
 core = (SRC / "core.js").read_text(encoding="utf-8")
+assert core.count("/*__MESHOPT_ENCODER__*/") == 1
+core = core.replace("/*__MESHOPT_ENCODER__*/", (SRC / "meshopt_encoder.js.txt").read_text(encoding="utf-8").rstrip("\n"))   # 1.15.283 : exports compressés, dans toutes les pages (aucun fichier de lib/ en plus)
 CREDIT_ICON = "data:image/png;base64," + base64.b64encode((SRC / "credit.png").read_bytes()).decode("ascii")   # 1.6.13 : image de l'icône « Réalisé avec Web_3d » (src/credit.png), injectée dans la page et la carte
 template = (SRC / "template.html").read_text(encoding="utf-8").replace("__CORE__", core).replace("__I18N__", I18N_RT).replace("__CREDIT_ICON__", CREDIT_ICON)
 draco_js = (SRC / "draco.js.txt").read_text(encoding="utf-8").rstrip("\n")

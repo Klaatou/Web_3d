@@ -1511,6 +1511,16 @@ def lire_geometrie(plan, key):
     cols = [arr[k::se] for k in range(3)]
     if pa.comp != 5126 and pa.norm:
         cols = [[decode_norm(v, pa.comp, True) for v in c] for c in cols]
+    if pa.comp == 5126 and not all(math.isfinite(sum(c)) for c in cols):   # 1.15.283 : sommets NaN ou infinis : triangles écartés, sommets posés sur un sommet valable
+        mauvais = {i for i, v in enumerate(zip(*cols)) if not math.isfinite(sum(v))}
+        q = next((i for i in range(n) if i not in mauvais), None)
+        for c in cols:
+            v = 0.0 if q is None else c[q]
+            for i in mauvais:
+                if i < len(c):
+                    c[i] = v
+        t = idx[:len(idx) // 3 * 3]
+        idx = array.array(t.typecode, [i for k in range(0, len(t), 3) if not {t[k] - p.imin, t[k + 1] - p.imin, t[k + 2] - p.imin} & mauvais for i in t[k:k + 3]])
     return idx, p.imin, flags, cols
 
 
@@ -1611,6 +1621,15 @@ class AccTuile:
 
     def ajouter(self, pos, col, tris):
         nv = len(pos) // 3
+        if not math.isfinite(sum(pos)):            # 1.15.283 : sommets NaN ou infinis dans le modèle : leurs triangles sont écartés, sinon le navigateur ne lit pas la vue d'ensemble (min NaN)
+            bons = [math.isfinite(pos[3 * i] + pos[3 * i + 1] + pos[3 * i + 2]) for i in range(nv)]
+            tris = [i for k in range(0, len(tris) - 2, 3) if bons[tris[k]] and bons[tris[k + 1]] and bons[tris[k + 2]] for i in tris[k:k + 3]]
+            if not tris:
+                return
+            p0 = next(i for i in range(nv) if bons[i])
+            for i in range(nv):
+                if not bons[i]:
+                    pos[3 * i:3 * i + 3] = pos[3 * p0:3 * p0 + 3]
         if not self.morceaux or (self.morceaux[-1][0] and len(self.morceaux[-1][0]) // 3 + nv > 65535):
             self.morceaux.append([array.array("f"), bytearray(), array.array(U32)])
         m = self.morceaux[-1]
@@ -2204,16 +2223,58 @@ def faces_lumineuses(chemin):
     return out
 
 
+def reparer_nan(g, d, deb):
+    """1.15.283 : positions NaN ou infinies d'un GLB (min et max alors écrits NaN : JSON que ni le navigateur ni gltfpack ne lisent) : les sommets fautifs sont
+    posés sur un sommet valable et leurs triangles aplatis, min et max recalculés ; rien d'autre ne bouge. Rend (octets du GLB, vrai si réparé)."""
+    accs, vues = g.get("accessors", []), g.get("bufferViews", [])
+
+    def malade(a):
+        return a.get("componentType") == 5126 and a.get("type") == "VEC3" and not all(math.isfinite(v) for v in a.get("min", []) + a.get("max", []))
+    pris = [k for k, a in enumerate(accs) if malade(a) and "bufferView" in a and "byteStride" not in vues[a["bufferView"]]]
+    if not pris:
+        return d, False
+    d = bytearray(d)
+
+    def lire(a, t, n):
+        o = deb + vues[a["bufferView"]].get("byteOffset", 0) + a.get("byteOffset", 0)
+        return o, array.array(t, bytes(d[o:o + n * array.array(t).itemsize]))
+    faux = {}
+    for k in pris:
+        a = accs[k]
+        o, p = lire(a, "f", 3 * a["count"])
+        bons = [math.isfinite(p[i] + p[i + 1] + p[i + 2]) for i in range(0, len(p), 3)]
+        p0 = next((i for i, b in enumerate(bons) if b), None)
+        q = p[3 * p0:3 * p0 + 3] if p0 is not None else array.array("f", (0, 0, 0))
+        for i, b in enumerate(bons):
+            if not b:
+                p[3 * i:3 * i + 3] = q
+        d[o:o + len(p) * 4] = p.tobytes()
+        a["min"], a["max"] = [min(p[c::3]) for c in range(3)], [max(p[c::3]) for c in range(3)]
+        faux[k] = {i for i, b in enumerate(bons) if not b}
+    for m in g.get("meshes", []):
+        for pr in m["primitives"]:
+            f, ia = faux.get(pr["attributes"].get("POSITION")), pr.get("indices")
+            if not f or ia is None or pr.get("mode", 4) != 4 or accs[ia]["componentType"] not in (5123, 5125):
+                continue
+            o, ix = lire(accs[ia], "H" if accs[ia]["componentType"] == 5123 else U32, accs[ia]["count"])
+            for i in range(0, len(ix) - 2, 3):
+                if ix[i] in f or ix[i + 1] in f or ix[i + 2] in f:
+                    ix[i + 1] = ix[i + 2] = ix[i]
+            d[o:o + len(ix) * ix.itemsize] = ix.tobytes()
+    return bytes(d), True
+
+
 def preparer(ch, dest, lumineux):
     """1.15.281 : copie d'une tuile, prête pour gltfpack (les octets ne changent pas, seulement l'en-tête) ; rend faux si rien n'est à préparer.
     - gltfpack réunit les faces d'un mesh qui ont la même matière ; X.lights.json désigne les faces qui brillent par leur numéro : les faces d'un objet
       dont une partie seulement brille reçoivent un extras différent, gltfpack les laisse alors séparées, dans le même ordre ;
+    - positions NaN : réparées (reparer_nan) ;
     - images identiques octet pour octet : une seule est gardée, toutes les textures la montrent."""
     d = Path(ch).read_bytes()
     n = struct.unpack_from("<I", d, 12)[0]
     g = json.loads(d[20:20 + n].decode("utf-8"))
     deb = 28 + n                                   # début du bloc BIN
-    change = False
+    d, change = reparer_nan(g, d, deb)
     noeuds, meshes = g.get("nodes", []), g.get("meshes", [])
     parent = {c: k for k, x in enumerate(noeuds) for c in x.get("children", [])}
     if lumineux:

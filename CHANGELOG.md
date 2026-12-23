@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.283 - objects exported as compressed GLB; flexible prims of compressed regions
+- **Export** (asked by Klaatou): the GLB is compressed (`EXT_meshopt_compression`). **Export as compressed GLB** box in Settings, ticked by default, remembered by the browser for the whole site; to untick for Blender and other programs, which do not all read this format. The encoder (meshoptimizer, 24 KB) is in the page: nothing to add in `lib/`.
+- Compressed export: textures without transparency are written as JPEG (quality 92) instead of PNG, if lighter. Measured on eight objects of This_n_That: 1.6 to 5 times lighter.
+- Exporting a tile or a region: an imported object is compressed there if the original file already is.
+- **Import GLB** reads compressed files (meshopt; Draco if the page has this decoder). **Cause**: the import did not have the decoders of the page. The meshopt decoder is now in all standalone pages.
+- **Compressed region: flexible prims did not bend** (`a.getComponent is not a function`). **Cause**: interleaved normals in a compressed file. Fixed in the page; the files are good.
+- `glb2tiles.py`: three regions had an **overview the browser could not read** (`invalid JSON` at compression). **Cause**: `NaN` vertices in the model, written as they were. They are now left out; `--compress-site` also repairs the overviews already written.
+- Exporting a big object failed (`Maximum call stack size exceeded`). Fixed.
+- Test: `tests/export_vivant.py` runs each object compressed, then ordinary.
+
 ### 23/12/2026: 1.15.282 - compression: Node crashing while closing on Windows
 - **Finding** (Klaatou): on Windows, a small tile was not compressed (`Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)`). **Cause**: Node crashes while closing, after gltfpack has written its file; this file was thrown away.
 - `glb2tiles.py`: after this crash, the file is checked (complete, compressed GLB) and kept; if incomplete, three attempts, then the original stays. A real gltfpack error is still an error.

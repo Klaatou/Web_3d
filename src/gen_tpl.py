@@ -12,7 +12,7 @@ Usage :
 
 Au premier lancement, les fichiers three.js nécessaires sont téléchargés une fois
 dans ~/.cache/glb2html/three@VERSION, ensuite tout est local.
-Draco et Meshopt gérés automatiquement (décodeurs intégrés seulement si le GLB en a besoin).
+Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB en a besoin).
 """
 from __future__ import annotations
 
@@ -2195,7 +2195,7 @@ def build_html(glb: bytes, name: str, vendor_dir=None, oar=None, **kw) -> str:
     hole, wave, sea_y, zoom, sky_color = cfg["hole"], cfg["wave"], cfg["seaY"], cfg["zoom"], cfg["skyColor"]
     used = inspect_glb(glb, name)
     need_draco = "KHR_draco_mesh_compression" in used
-    need_meshopt = "EXT_meshopt_compression" in used
+    need_meshopt = True   # 1.15.283 : toujours, pour importer un objet exporté compressé (25 Ko)
 
     modules = dict(CORE_FILES)
     if need_draco:

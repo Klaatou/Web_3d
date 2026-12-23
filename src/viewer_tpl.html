@@ -1580,7 +1580,7 @@ $('bHtml').onclick = () => {
     const names = ['three', 'three/addons/controls/OrbitControls.js', 'three/addons/loaders/GLTFLoader.js', 'three/addons/utils/BufferGeometryUtils.js'];
     const dec = [];
     if (used.has('KHR_draco_mesh_compression')) { names.push('three/addons/loaders/DRACOLoader.js'); dec.push(rep(DRACO_JS, '__DRACO_LIBS__', JSON.stringify(LIBS))); }
-    if (used.has('EXT_meshopt_compression')) { names.push('three/addons/libs/meshopt_decoder.module.js'); dec.push(MESHOPT_JS); }
+    { names.push('three/addons/libs/meshopt_decoder.module.js'); dec.push(MESHOPT_JS); }
     const imports = {}; names.forEach(n => { imports[n] = IMPORTS[n]; });
     const c = liveConfig();
     const title = baseName + ' - trou ' + c.hole + ' amp ' + c.wave + ' y ' + c.seaY + ' zoom ' + c.zoom.toFixed(2);
