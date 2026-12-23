@@ -15,7 +15,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | obtenir une région en 3D sans rien installer | `GUIDE.md` § 1.1 ; `PROCEDURES.md` § 12 |
 | convertir mon OAR en GLB | `GUIDE.md` § 1.2 ; `MANUEL.md` § 3 ; `PROCEDURES.md` § 1 |
 | traiter une région lourde (tuiles) | `GUIDE.md` § 1.3 ; `MANUEL.md` § 4 et § 8 ; `PROCEDURES.md` § 2 |
-| compresser une région déjà découpée | `MANUEL.md` § 4.2 ; `PROCEDURES_SIMPLES.md` § 5 |
+| compresser les régions déjà converties, en tuiles ou en un seul GLB | `MANUEL.md` § 4.2 ; `PROCEDURES_SIMPLES.md` § 5 |
 | extraire des objets (bâtiments, meubles...) d'une région | `MANUEL.md` § 3.7 ; `PROCEDURES_SIMPLES.md` § 6 |
 | extraire des objets d'un inventaire (IAR) | `MANUEL.md` § 3.8 ; `PROCEDURES_SIMPLES.md` § 6 |
 | convertir un dossier d'OAR en site web, une région après l'autre | `CONVERTIR_OARS.md` |

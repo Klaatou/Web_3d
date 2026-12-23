@@ -15,7 +15,7 @@ This page says **which document to read for what**. The French documents carry t
 | get a region in 3D with nothing to install | `GUIDE.md` § 1.1; `PROCEDURES.md` § 12 |
 | convert my OAR to GLB | `GUIDE.md` § 1.2; `MANUAL.md` § 3; `PROCEDURES.md` § 1 |
 | handle a heavy region (tiles) | `GUIDE.md` § 1.3; `MANUAL.md` § 4 and § 8; `PROCEDURES.md` § 2 |
-| compress a region already cut up | `MANUAL.md` § 4.2; `SIMPLE_PROCEDURES.md` § 5 |
+| compress the regions already converted, in tiles or in a single GLB | `MANUAL.md` § 4.2; `SIMPLE_PROCEDURES.md` § 5 |
 | extract objects (buildings, furniture...) from a region | `MANUAL.md` § 3.7; `SIMPLE_PROCEDURES.md` § 6 |
 | extract objects from an inventory (IAR) | `MANUAL.md` § 3.8; `SIMPLE_PROCEDURES.md` § 6 |
 | turn a folder of OARs into a web site, one region after the other | `CONVERT_OARS.md` |

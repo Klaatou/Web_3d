@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.287 - documents of batches 1.15.277 to 1.15.286
+- Manual (French and English): compression of tiles and regions (§ 4.2), walls that stop the lights (§ 5.26), windows put back as on first launch (§ 7.44), OpenSim scripts and objects (§ 7.45), Settings window (§ 7.48, rewritten), exports compressed or not (§ 7.73), status line, personal link, sound alerts, appendix.
+- `CONVERTIR_OARS.md` § 11, `PROCEDURES_SIMPLES.md` § 5, `REFERENCE_JSON.md` (layout file), index and histories; visitors' help of the three packages.
+- `region-simple` package: the notice says to delete the line `"Creator": true` before putting the region online.
+- Corrected along the way: the names `ANCIEN` and `NOUVEAU` put back in the commands of the English version of `PROCEDURES_SIMPLES.md`. No change to the code.
+
 ### 23/12/2026: 1.15.286 - Settings window in sections, with tips and adjustable size
 - **Framed sections** (asked by Klaatou), in this order: Quality and files, Display, OpenSim scripts and objects, Sea, Sounds, Avatar, Chat, Controls and language, Window layout. Two columns if the window is wide enough, otherwise one. A section with nothing to show is hidden.
 - **"?" tip** at the end of every line (hover, click or finger), in the five languages; the details in brackets of the labels move there.
@@ -17,7 +23,7 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 - Tests: `tests/reglages_zones.py` (new); `v34`, `v36`, `v41`, `v42` and `v52` adapted to the new labels. Not tested: Windows, Edge, real touch screen. Manuals to be updated.
 
 ### 23/12/2026: 1.15.285 - compression of regions in a single GLB
-- `glb2tiles.py --compress-site SITE` also handles the regions in a single file (`NAME.glb`, without `NAME.tiles.json`); before, only the regions in tiles. `oars2site.py` compresses these regions by default, like the tiles (`--no-compress` to do without); the working GLB stays ordinary.
+- `glb2tiles.py --compress-site SITE` also handles the regions in a single file (`NOM.glb`, without `NOM.tiles.json`); before, only the regions in tiles. `oars2site.py` compresses these regions by default, like the tiles (`--no-compress` to do without); the working GLB stays ordinary.
 - **Faces stay separate**, unlike in tiles: the page centres a region in a single GLB on the average of the origins of its pieces. With the settings used for tiles, the concert hall moved by 50 cm relative to the zones, and zones linked to a piece lost their target.
 - **Compared with the original before replacing it** (`comparer_unique`): same nodes, names, extras, places and faces. A face without area, which gltfpack removes, is put back. At any other difference, or if the GLB has animations, the original stays and the region is reported.
 - Measured here on the concert hall: 9.1 MB -> 5.3 MB, centre within 0.02 mm, same 4,058 references of objects and pieces.

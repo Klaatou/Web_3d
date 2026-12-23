@@ -52,7 +52,7 @@ The name shown in the world map and in the tab (1.15.230) is the OAR's, without 
 | `--pbr-size` | maximum side of the PBR textures (default 512) |
 | `--split` | `auto` (default: `glb2tiles.py` decides), `never` (a single GLB) or `always` (tiles) |
 | `--thumbs` | folder of thumbnails `NOM.jpg`, `NOM.png` or `NOM.webp` for the world map |
-| `--no-compress` | does not compress the tiles; by default they are (1.15.281; gltfpack, or Node through `npx`; § 11) |
+| `--no-compress` | compresses neither the tiles nor the GLB of the region; by default they are compressed (1.15.281, 1.15.285; gltfpack, or Node through `npx`; § 11) |
 | `--force` | redoes the regions already converted (overwrites their config and zones) |
 | `--doors-only` | redoes only `NOM.doors.json` of the regions already in the site, without convoar; neither GLB nor config touched (1.15.273, § 11) |
 | `--reuse-glb` | uses a `NOM.glb` already beside the OAR instead of running `oar2glb.py` |
@@ -210,7 +210,7 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --force --html-arg=--upda
 - A single region: `--only "^NOM$"`. Objects to leave out (delivery boxes): `--tiles-arg=--exclude --tiles-arg="NOM D'OBJET"` (§ 4).
 - `regions_a_refaire.py` (§ 9) does not spot the regions converted before these batches.
 
-**The tiles alone** (1.15.281): compress the regions already converted, without converting them again. The first line shows, the second one does it:
+**Compression alone** (1.15.281, 1.15.285): compress the regions already converted, without converting them again. The first line shows, the second one does it:
 
 ```powershell
 python .\glb2tiles.py --compress-site "P:\chemin\site" --dry-run
@@ -220,8 +220,10 @@ python .\glb2tiles.py --compress-site "P:\chemin\site" --dry-run
 python .\glb2tiles.py --compress-site "P:\chemin\site"
 ```
 
-- One line per region (`110 MB -> 41 MB`), then a summary; a region already compressed does not change, the command can be stopped and started again. `--only "^NOM$"`: a single region.
-- Also removes the `T_*.glb` tiles of an earlier conversion that `NOM.tiles.json` no longer lists. A region in a single GLB is not concerned.
+- One line per region (size before and after), then a summary; a region already compressed does not change, the command can be stopped and started again. `--only "^NOM$"`: a single region.
+- Also removes the `T_*.glb` tiles of an earlier conversion that `NOM.tiles.json` no longer lists.
+- A region in a single GLB is compared with the original before replacing it; at the slightest difference, or if the GLB has animations, the original stays and the region is counted as an error (`MANUAL.md` § 4.2).
+- A GLB changed by hand (export of the page put in place of the original) keeps its changes; make a copy first if the ordinary version may be needed again. It is `--force` (converting the OAR again) that would overwrite them.
 - Node is needed (or `gltfpack` in the `PATH`). The uncompressed originals are not kept.
 
 **The doors alone** (1.15.273), without redoing the GLBs:

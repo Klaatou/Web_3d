@@ -676,6 +676,17 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 22/12/2026 |            | 1.15.274 | Batch 1.15.274 : documents of batches 1.15.264 to 1.15.273 |
 | 22/12/2026 |            | 1.15.275 | Batch 1.15.275 : standalone page with the doors, lights and particles of OARs |
 | 22/12/2026 |            | 1.15.276 | Batch 1.15.276 : world map: search, categories, occupied regions, descriptions; `categories_carte.py` tool |
+| 23/12/2026 |            | 1.15.277 | Batch 1.15.277 : map: descriptions not validated yet are named; modular test |
+| 23/12/2026 |            | 1.15.278 | Batch 1.15.278 : walls stop the lights of the OAR |
+| 23/12/2026 |            | 1.15.279 | Batch 1.15.279 : walls and lights: real cases from the This_n_That region |
+| 23/12/2026 |            | 1.15.280 | Batch 1.15.280 : importing a GLB allowed to everyone by default; movable Settings window; an exported object stays alive |
+| 23/12/2026 |            | 1.15.281 | Batch 1.15.281 : tiles compressed by default at conversion |
+| 23/12/2026 |            | 1.15.282 | Batch 1.15.282 : compression: Node crashing while closing on Windows |
+| 23/12/2026 |            | 1.15.283 | Batch 1.15.283 : objects exported as compressed GLB; flexible prims of compressed regions |
+| 23/12/2026 |            | 1.15.284 | Batch 1.15.284 : the "Export as compressed GLB" box also applies to tiles and to the region |
+| 23/12/2026 |            | 1.15.285 | Batch 1.15.285 : compression of regions in a single GLB |
+| 23/12/2026 |            | 1.15.286 | Batch 1.15.286 : Settings window in sections, with tips and adjustable size |
+| 23/12/2026 |            | 1.15.287 | Batch 1.15.287 : documents of batches 1.15.277 to 1.15.286 |
 
 ## Useful commands
 

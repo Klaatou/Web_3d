@@ -676,6 +676,17 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 22/12/2026 |            | 1.15.274 | Lot 1.15.274 : documents des lots 1.15.264 à 1.15.273 |
 | 22/12/2026 |            | 1.15.275 | Lot 1.15.275 : page autonome avec les portes, les lumières et les particules des OAR |
 | 22/12/2026 |            | 1.15.276 | Lot 1.15.276 : carte des mondes : recherche, catégories, régions occupées, descriptions ; outil `categories_carte.py` |
+| 23/12/2026 |            | 1.15.277 | Lot 1.15.277 : carte : les descriptions non validées sont nommées ; test modulaire |
+| 23/12/2026 |            | 1.15.278 | Lot 1.15.278 : les murs arrêtent les lumières de l'OAR |
+| 23/12/2026 |            | 1.15.279 | Lot 1.15.279 : murs et lumières : cas réels de la région This_n_That |
+| 23/12/2026 |            | 1.15.280 | Lot 1.15.280 : importer un GLB permis à tous par défaut ; fenêtre Réglages déplaçable ; un objet exporté reste vivant |
+| 23/12/2026 |            | 1.15.281 | Lot 1.15.281 : tuiles compressées d'office à la conversion |
+| 23/12/2026 |            | 1.15.282 | Lot 1.15.282 : compression : Node qui plante en se fermant sous Windows |
+| 23/12/2026 |            | 1.15.283 | Lot 1.15.283 : objets exportés en GLB compressé ; prims souples des régions compressées |
+| 23/12/2026 |            | 1.15.284 | Lot 1.15.284 : la case « Exporter en GLB compressé » vaut aussi pour les tuiles et la région |
+| 23/12/2026 |            | 1.15.285 | Lot 1.15.285 : compression des régions en un seul GLB |
+| 23/12/2026 |            | 1.15.286 | Lot 1.15.286 : fenêtre Réglages en zones, avec bulles et taille réglable |
+| 23/12/2026 |            | 1.15.287 | Lot 1.15.287 : documents des lots 1.15.277 à 1.15.286 |
 
 ## Commandes utiles
 

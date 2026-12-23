@@ -60,9 +60,9 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\diag_carte.py wss://ADRESSE 
 
 Codes de sortie : 0 serveur bon, 1 injoignable, 2 ancien serveur, 3 aucun pseudo avec la clé, 4 origine refusée (`MANUEL.md` § 9.22).
 
-## 5. Compresser une grosse région déjà découpée
+## 5. Compresser les régions déjà converties
 
-Pour une région neuve, `oars2site.py` le fait de lui-même. Pour les régions déjà converties d'un site (Node requis ; une région déjà compressée ne change pas) :
+Pour une région neuve, `oars2site.py` le fait de lui-même. Pour les régions déjà converties d'un site, en tuiles ou en un seul GLB (Node requis ; une région déjà compressée ne change pas) :
 
 ```powershell
 cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2tiles.py --compress-site "P:\_OpenSim\SL&OS\Web_3d\Sites"

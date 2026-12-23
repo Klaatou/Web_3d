@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.287 - documents des lots 1.15.277 à 1.15.286
+- Manuel (français et anglais) : compression des tuiles et des régions (§ 4.2), murs qui arrêtent les lumières (§ 5.26), remise des fenêtres comme au premier lancement (§ 7.44), scripts et objets OpenSim (§ 7.45), fenêtre Réglages (§ 7.48, refait), exports compressés ou non (§ 7.73), ligne d'état, lien personnel, avertissements sonores, annexe.
+- `CONVERTIR_OARS.md` § 11, `PROCEDURES_SIMPLES.md` § 5, `REFERENCE_JSON.md` (fichier de disposition), index et historiques ; aide des visiteurs des trois paquets.
+- Paquet `region-simple` : la notice dit de supprimer la ligne `"Creator": true` avant de mettre la région en ligne.
+- Corrigé au passage : noms `ANCIEN` et `NOUVEAU` remis dans les commandes de la version anglaise de `PROCEDURES_SIMPLES.md`. Aucun changement de code.
+
 ### 23/12/2026 : 1.15.286 - fenêtre Réglages en zones, avec bulles et taille réglable
 - **Zones encadrées** (demande de Klaatou), dans cet ordre : Qualité et fichiers, Affichages, Scripts et objets OpenSim, Mer, Sons, Avatar, Chat, Commandes et langue, Disposition des fenêtres. Deux colonnes si la fenêtre est assez large, sinon une. Une zone sans rien à montrer est cachée.
 - **Bulle « ? »** au bout de chaque ligne (survol, clic ou doigt), dans les cinq langues ; les détails entre parenthèses des libellés y passent.

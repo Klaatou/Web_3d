@@ -16,7 +16,7 @@ The same command with `--title "Houses"`, or by hand the line `"title": "Houses"
 
 ## 3. Rename a region split into tiles
 
-The tool in the repository `tools\renommer_region.py` (standalone copy: `dist\renommer_region.py`; also in the tools window, § 11) renames a region's folder and everything that depends on it: the `OLD.*` files become `NEW.*`, the names written inside (tiles index, configuration), `default.json`, the `?region=OLD/OLD` addresses of the other regions and the card in `regions.json`. Details: OAR conversion guide, § 10.
+The tool in the repository `tools\renommer_region.py` (standalone copy: `dist\renommer_region.py`; also in the tools window, § 11) renames a region's folder and everything that depends on it: the `ANCIEN.*` files become `NOUVEAU.*`, the names written inside (tiles index, configuration), `default.json`, the `?region=ANCIEN/ANCIEN` addresses of the other regions and the card in `regions.json`. Details: OAR conversion guide, § 10.
 
 **Easiest: the window.** Launch the tool with no argument, browse to the region's folder, type the new name, click **Preview** (nothing is written), then **Rename**:
 
@@ -27,13 +27,13 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d"; python .\tools\renommer_region.py
 **On the command line**, the preview first (nothing is written):
 
 ```powershell
-python .\tools\renommer_region.py "P:\_OpenSim\SL&OS\Web_3d\Sites\houses\OLD" NEW
+python .\tools\renommer_region.py "P:\_OpenSim\SL&OS\Web_3d\Sites\houses\ANCIEN" NOUVEAU
 ```
 
 Then the renaming (`--apply`); add `--rename-room` to rename the presence room too (otherwise it keeps the old name: its key, on the presence server and in browsers, is tied to it):
 
 ```powershell
-python .\tools\renommer_region.py "P:\_OpenSim\SL&OS\Web_3d\Sites\houses\OLD" NEW --apply
+python .\tools\renommer_region.py "P:\_OpenSim\SL&OS\Web_3d\Sites\houses\ANCIEN" NOUVEAU --apply
 ```
 
 The tool refuses if the new name already exists (nothing is modified); every JSON file it modifies keeps its old version as `.bak`; to go back, rename the other way round. Finish with the map update (§ 4). For an example package: the tool also accepts its `site` folder (choose that folder itself); otherwise the package's script (`renommer-region`, `renommer-galerie`, `renommer-concert`) runs by double-click, without Python on Windows.
@@ -60,9 +60,9 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\diag_carte.py wss://ADRESSE 
 
 Exit codes: 0 server fine, 1 unreachable, 2 old server, 3 no nickname with the key, 4 origin refused (`MANUAL.md` § 9.22).
 
-## 5. Compress a big region already split
+## 5. Compress the regions already converted
 
-For a new region, `oars2site.py` does it by itself. For the regions of a site already converted (Node required; a region already compressed does not change):
+For a new region, `oars2site.py` does it by itself. For the regions of a site already converted, in tiles or in a single GLB (Node required; a region already compressed does not change):
 
 ```powershell
 cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2tiles.py --compress-site "P:\_OpenSim\SL&OS\Web_3d\Sites"

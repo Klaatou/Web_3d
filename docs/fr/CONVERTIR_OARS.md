@@ -52,7 +52,7 @@ Le nom montré dans la carte des mondes et dans l'onglet (1.15.230) est celui de
 | `--pbr-size`                  | côté maximal des textures PBR (défaut 512)                                              |
 | `--split`                     | `auto` (défaut : `glb2tiles.py` décide), `never` (un seul GLB) ou `always` (des tuiles) |
 | `--thumbs`                    | dossier de vignettes `NOM.jpg`, `NOM.png` ou `NOM.webp` pour la carte des mondes        |
-| `--no-compress`               | ne compresse pas les tuiles ; par défaut elles le sont (1.15.281 ; gltfpack, ou Node par `npx` ; § 11) |
+| `--no-compress`               | ne compresse ni les tuiles ni le GLB de la région ; par défaut ils le sont (1.15.281, 1.15.285 ; gltfpack, ou Node par `npx` ; § 11) |
 | `--force`                     | refait les régions déjà converties (écrase leur config et leurs zones)                  |
 | `--doors-only` | refait seulement `NOM.doors.json` des régions déjà dans le site, sans convoar ; ni GLB ni config touchés (1.15.273, § 11) |
 | `--reuse-glb`                 | utilise un `NOM.glb` déjà présent à côté de l'OAR au lieu de lancer `oar2glb.py`        |
@@ -210,7 +210,7 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --force --html-arg=--upda
 - Une seule région : `--only "^NOM$"`. Des objets à écarter (boîtes de livraison) : `--tiles-arg=--exclude --tiles-arg="NOM D'OBJET"` (§ 4).
 - `regions_a_refaire.py` (§ 9) ne repère pas les régions converties avant ces lots.
 
-**Les tuiles seules** (1.15.281) : compresser les régions déjà converties, sans les reconvertir. La première ligne montre, la seconde fait :
+**La compression seule** (1.15.281, 1.15.285) : compresser les régions déjà converties, sans les reconvertir. La première ligne montre, la seconde fait :
 
 ```powershell
 python .\glb2tiles.py --compress-site "P:\chemin\site" --dry-run
@@ -220,8 +220,10 @@ python .\glb2tiles.py --compress-site "P:\chemin\site" --dry-run
 python .\glb2tiles.py --compress-site "P:\chemin\site"
 ```
 
-- Une ligne par région (`110 Mo -> 41 Mo`), puis un bilan ; une région déjà compressée ne change pas, la commande peut être arrêtée et relancée. `--only "^NOM$"` : une seule région.
-- Retire aussi les tuiles `T_*.glb` d'une conversion précédente que `NOM.tiles.json` ne cite plus. Une région en un seul GLB n'est pas concernée.
+- Une ligne par région (taille avant et après), puis un bilan ; une région déjà compressée ne change pas, la commande peut être arrêtée et relancée. `--only "^NOM$"` : une seule région.
+- Retire aussi les tuiles `T_*.glb` d'une conversion précédente que `NOM.tiles.json` ne cite plus.
+- Une région en un seul GLB est comparée à l'original avant de le remplacer ; au moindre écart, ou si le GLB a des animations, l'original reste et la région est comptée en erreur (`MANUEL.md` § 4.2).
+- Un GLB retouché à la main (export de la page mis à la place de l'original) garde ses modifications ; en faire une copie avant si la version ordinaire doit resservir. C'est `--force` (reconversion de l'OAR) qui les écraserait.
 - Node est nécessaire (ou `gltfpack` dans le `PATH`). Les originaux non compressés ne sont pas gardés.
 
 **Les portes seules** (1.15.273), sans refaire les GLB :
