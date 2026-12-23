@@ -6,6 +6,21 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.279 - walls and lights: real cases from the This_n_That region
+- **Finding** (Klaatou): with the box ticked, the halos remained in front of the white houses, a bright line remained at the foot of a wooden house, and a sofa received jagged shadows.
+- **Causes**: (1) the walls of these houses are fullbright in the OAR and were left out as if they were part of a lamp; (2) an obstacle less than 20 cm from the lamp was ignored (wall fireplaces 7 to 10 cm from the wall); (3) the fixed error margin was larger than the 12 cm gap between a floor and the terrain; (4) furniture counted as walls.
+- `src/core.js`: a fullbright wall stops the light; an obstacle counts from 2 cm; the margin depends on the slope of the surface; only walls, floors and roofs count (at least 4 m, or flat).
+- `src/core.js`: the texture of the walls is laid out four per row; with 17 to 20 lamps on together, it exceeded the size allowed in software rendering.
+- Test: `tests/lumieres_murs.py` includes these cases (it fails on 1.15.278).
+
+### 23/12/2026: 1.15.278 - walls stop the lights of the OAR
+- **Finding** (Klaatou): the fire of a fireplace and a lamp lit the grass outside, through the walls. **Cause**: the page computed no shadow; a light lit everything within its range.
+- `src/core.js`: for each light that is on, the distance of the first large obstacle is measured once in all directions; beyond it, the light no longer reaches. Done again only when something changes within its range (door, moved object, loaded tile).
+- Stop the light: opaque parts of at least 1.5 m by 0.4 m. Let it through: window panes, foliage, small objects, and the object under 4 m that contains the lamp (lampshade, lantern, fireplace).
+- “Walls that stop the light of lamps” box in Settings (five languages), ticked by default, unticked in light rendering.
+- A light out of reach of a point of the image is no longer computed for that point. Measured (software rendering, ten lamps): this gain roughly makes up for the cost of the walls.
+- The spotlights placed in zones (`light`) do not change. New test: `tests/lumieres_murs.py`.
+
 ### 23/12/2026: 1.15.277 - map: descriptions not validated yet are named; modular test
 - `categories_carte.py`: the regions whose description is not validated yet are named, no longer only counted. `categories.json` does not change.
 - `tests/modulaire.py` had been failing since 1.15.273 (“no region name written in the shell”). **Cause**: false alarm, the test region is called “boite” and a comment in `src/core.js` contains this word. The test now looks for this name between quotes, in an address or followed by an extension. The page does not change.

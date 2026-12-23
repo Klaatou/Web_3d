@@ -554,6 +554,7 @@
   "page.opt.oarfx.kfm": "Programmed movements (pumps, rides, shuttles…)",
   "page.opt.oarfx.doors": "Doors that open (click, touch, approach)",
   "page.opt.oarfx.flicker": "Flickering flames",
+  "page.opt.oarfx.walls": "Walls that stop the light of lamps",
   "page.opt.oarfx.part": "Particles (smoke, fire, sparks…)",
   "page.opt.oarfx.flex": "Flexible prims (hair, leaves, flags…)",
   "page.opt.oarfx.text": "Floating texts (signs, instructions…)",

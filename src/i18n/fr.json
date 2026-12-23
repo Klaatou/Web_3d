@@ -554,6 +554,7 @@
   "page.opt.oarfx.kfm": "Mouvements programmés (pompes, manèges, navettes…)",
   "page.opt.oarfx.doors": "Portes qui s'ouvrent (clic, contact, approche)",
   "page.opt.oarfx.flicker": "Flammes qui vacillent",
+  "page.opt.oarfx.walls": "Murs qui arrêtent la lumière des lampes",
   "page.opt.oarfx.part": "Particules (fumée, feu, étincelles…)",
   "page.opt.oarfx.flex": "Prims souples (cheveux, feuilles, drapeaux…)",
   "page.opt.oarfx.text": "Textes flottants (enseignes, consignes…)",

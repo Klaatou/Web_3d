@@ -527,6 +527,7 @@
  "page.opt.oarfx.kfm": "Programmierte Bewegungen (Pumpen, Karussells, Fähren…)",
  "page.opt.oarfx.doors": "Türen, die sich öffnen (Klick, Berührung, Annäherung)",
  "page.opt.oarfx.flicker": "Flackernde Flammen",
+ "page.opt.oarfx.walls": "Wände, die das Licht der Lampen aufhalten",
  "page.opt.oarfx.part": "Partikel (Rauch, Feuer, Funken …)",
  "page.opt.oarfx.flex": "Flexible Prims (Haare, Blätter, Fahnen…)",
  "page.opt.oarfx.text": "Schwebende Texte (Schilder, Hinweise…)",

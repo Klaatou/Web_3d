@@ -527,6 +527,7 @@
  "page.opt.oarfx.kfm": "Movimientos programados (bombas, atracciones, lanzaderas…)",
  "page.opt.oarfx.doors": "Puertas que se abren (clic, contacto, cercanía)",
  "page.opt.oarfx.flicker": "Llamas que parpadean",
+ "page.opt.oarfx.walls": "Paredes que detienen la luz de las lámparas",
  "page.opt.oarfx.part": "Partículas (humo, fuego, chispas…)",
  "page.opt.oarfx.flex": "Prims flexibles (pelo, hojas, banderas…)",
  "page.opt.oarfx.text": "Textos flotantes (rótulos, instrucciones…)",

@@ -6,6 +6,21 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.279 - murs et lumières : cas réels de la région This_n_That
+- **Constat** (Klaatou) : case cochée, les halos restaient devant les maisons blanches, un trait lumineux restait au pied d'une maison en bois, et un canapé recevait des ombres en dents de scie.
+- **Causes** : (1) les murs de ces maisons sont en pleine lumière (fullbright) dans l'OAR et étaient écartés comme s'ils faisaient partie d'une lampe ; (2) un obstacle à moins de 20 cm de la lampe était ignoré (foyers muraux à 7 à 10 cm du mur) ; (3) la marge d'erreur fixe dépassait l'espace de 12 cm entre un plancher et le terrain ; (4) les meubles comptaient comme des murs.
+- `src/core.js` : un mur en pleine lumière arrête la lumière ; obstacle pris dès 2 cm ; marge calculée selon l'inclinaison de la surface ; seuls les murs, planchers et toits comptent (au moins 4 m, ou plats).
+- `src/core.js` : la texture des murs est rangée par quatre ; avec 17 à 20 lampes allumées ensemble, elle dépassait la taille permise en rendu logiciel.
+- Test : `tests/lumieres_murs.py` reprend ces cas (il échoue sur la 1.15.278).
+
+### 23/12/2026 : 1.15.278 - les murs arrêtent les lumières de l'OAR
+- **Constat** (Klaatou) : le feu d'une cheminée et une lampe éclairaient l'herbe dehors, à travers les murs. **Cause** : la page ne calculait aucune ombre ; une lumière éclairait tout ce qui était à sa portée.
+- `src/core.js` : pour chaque lumière allumée, la distance du premier grand obstacle est relevée une fois dans toutes les directions ; au-delà, elle n'éclaire plus. Refait seulement quand quelque chose change à sa portée (porte, objet déplacé, tuile chargée).
+- Arrêtent la lumière : les parties opaques d'au moins 1,5 m sur 0,4 m. La laissent passer : vitres, feuillages, petits objets, et l'objet de moins de 4 m qui contient la lampe (abat-jour, lanterne, cheminée).
+- Case « Murs qui arrêtent la lumière des lampes » dans Réglages (cinq langues), cochée par défaut, décochée en rendu léger.
+- Une lumière hors de portée d'un point de l'image n'est plus calculée pour ce point. Mesure (rendu logiciel, dix lampes) : ce gain compense à peu près le coût des murs.
+- Les projecteurs posés dans les zones (`light`) ne changent pas. Test nouveau : `tests/lumieres_murs.py`.
+
 ### 23/12/2026 : 1.15.277 - carte : les descriptions non validées sont nommées ; test modulaire
 - `categories_carte.py` : les régions dont la description n'est pas encore validée sont nommées, et plus seulement comptées. `categories.json` ne change pas.
 - `tests/modulaire.py` échouait depuis la 1.15.273 (« aucun nom de région écrit dans la coquille »). **Cause** : fausse alerte, la région d'essai s'appelle « boite » et un commentaire de `src/core.js` contient ce mot. Le test cherche maintenant ce nom entre guillemets, dans une adresse ou suivi d'une extension. La page ne change pas.

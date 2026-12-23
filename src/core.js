@@ -1318,6 +1318,7 @@ function createViewer(container, cfg0, loader) {
     if ('oarKfm' in p && cfg.oarKfm === false) kfmReset();   // 1.15.269
     if ('oarAnimTex' in p && cfg.oarAnimTex === false) texAnimReset();
     if ('oarFlicker' in p && cfg.oarFlicker === false) oarFlickReset();
+    if ('oarWalls' in p) lightLast = OARW.last = 0;   // 1.15.278
     if ('oarParticles' in p && cfg.oarParticles === false) psReset();   // 1.15.243
     if ('oarFlex' in p && cfg.oarFlex === false) flexReset();   // 1.15.261
     if ('oarText' in p && cfg.oarText === false) ftReset();   // 1.15.263
@@ -5219,6 +5220,170 @@ function createViewer(container, cfg0, loader) {
       q.i = e.i; q.fl = o.fl; q.b = q.l.intensity;   // 1.15.235 : intensite de base du vacillement
     });
   }
+  // 1.15.278 : murs qui arretent les lumieres de l'OAR (cfg.oarWalls, case « Murs qui arretent la lumiere ») : pour chaque lumiere allumee, distance du premier grand obstacle opaque dans
+  // chaque direction, dessinee une fois (six vues de OARW_N pixels autour de la lampe, reportees dans un carre de OARW_O) dans une seule texture (un carre par lumiere) lue par toutes les matieres eclairees ; refaite seulement
+  // quand la lumiere ou un obstacle a sa portee change (porte, objet deplace, tuile chargee) : empreinte relevee tous les OARW_MS. Pas d'ombre three.js : une texture par lumiere, limite de 16.
+  // Obstacles : murs, planchers, toits opaques (oarWallGrand), pleine lumiere comprise (1.15.279 : les maisons de This_n_That sont en fullbright et etaient ecartees a tort) ; ni vitres
+  // (transparent), ni feuillages (alphaTest), ni meubles, ni la prim qui porte la lumiere, ni l'objet de moins de 4 m qui la contient. Faces de devant seulement : une lampe prise dans
+  // l'epaisseur d'un mur n'y voit que des dos et n'est pas enfermee ; une lampe posee a quelques centimetres d'un mur (foyer mural) est bien arretee par lui.
+  const OARW_N = 256, OARW_O = 512, OARW_MS = 500, OARW_PRES = 0.02, OARW_ROWS = 20;
+  const OARW = { rt: null, cube: null, oct: null, keys: [], sigs: [], last: 0, mat: null, sc: null, cam: null, prox: [], n: 0, ms: 0, tms: 0, geo: new Map(), out: null,
+    u: { oarwT: { value: null }, oarwP: { value: new THREE.Vector2(0, OARW_O) }, oarwL: { value: Array.from({ length: OARW_ROWS }, () => new THREE.Vector4(0, 0, 0, -1)) } } };
+  const OARW_F = [[1, 0, 0, 0, 1, 0], [-1, 0, 0, 0, 1, 0], [0, 0, 1, 0, 1, 0], [0, 0, -1, 0, 1, 0], [0, 1, 0, 0, 0, 1], [0, -1, 0, 0, 0, 1]].map(a => {   // axe vise, haut -> matrice de la camera
+    const f = new THREE.Vector3(a[0], a[1], a[2]), u = new THREE.Vector3(a[3], a[4], a[5]), r = new THREE.Vector3().crossVectors(f, u); return new THREE.Matrix4().makeBasis(r, u, f.negate()); });
+  {
+    const C = THREE.ShaderChunk, a = 'getPointLightInfo( pointLight, geometryPosition, directLight );';
+    if (!C.lights_pars_begin.includes('oarwVu') && C.lights_fragment_begin.includes(a)) {
+      C.lights_pars_begin += `
+#if NUM_POINT_LIGHTS > 0
+uniform sampler2D oarwT; uniform vec2 oarwP; uniform vec4 oarwL[ ${OARW_ROWS} ];
+float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float row ) {
+  vec3 a = abs( d ), b = abs( n ); d += n * ( 0.01 + 0.01 * max( a.x, max( a.y, a.z ) ) ); a = abs( d );
+  // marge : un point de la texture couvre un petit angle ; l'erreur de distance depend de l'inclinaison de la surface (nulle de face). Une marge fixe laissait passer la lumiere sous un plancher a 12 cm du terrain
+  float m = max( a.x, max( a.y, a.z ) ), g = b.x + b.y + b.z - ( m == a.x ? b.x : m == a.y ? b.y : b.z ), e = min( 0.3, 0.004 + 0.002 * g * m / max( 0.001, abs( dot( n, d ) ) ) );
+  vec2 q = d.xz / ( a.x + a.y + a.z ), s = vec2( q.x < 0.0 ? - 1.0 : 1.0, q.y < 0.0 ? - 1.0 : 1.0 );
+  if ( d.y < 0.0 ) q = ( 1.0 - abs( q.yx ) ) * s;
+  vec4 t = texelFetch( oarwT, ivec2( ( q * 0.5 + 0.5 ) * oarwP.y + oarwP.y * vec2( mod( row, 4.0 ), floor( row / 4.0 ) ) ), 0 );
+  return m * ( 1.0 - e ) - 0.01 <= ( t.r + t.g / 255.0 ) * range ? 1.0 : 0.0;
+}
+#endif
+`;
+      // une lumiere hors de portee, de dos ou cachee n'ajoute rien : son calcul est saute (rendu logiciel, dix lumieres : environ 15 % de temps d'image en moins, plus que le cout des murs)
+      const b = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+      C.lights_fragment_begin = C.lights_fragment_begin.replace(a, a + `
+		directLight.visible = directLight.visible && dot( geometryNormal, directLight.direction ) > 0.0;
+		#if UNROLLED_LOOP_INDEX < ${OARW_ROWS}
+		if ( oarwP.x > 0.5 && directLight.visible && oarwL[ i ].w >= 0.0 ) directLight.visible = oarwVu( oarwX - oarwL[ i ].xyz, oarwN, pointLight.distance, oarwL[ i ].w ) > 0.5;
+		#endif`).replace(b, 'if ( directLight.visible ) ' + b).replace('	PointLight pointLight;', '	PointLight pointLight; vec3 oarwX = cameraPosition + geometryPosition * mat3( viewMatrix ), oarwN = geometryNormal * mat3( viewMatrix );');
+    }
+    THREE.Material.prototype.onBeforeCompile = function (sh) { if (sh.uniforms) Object.assign(sh.uniforms, OARW.u); };   // memes objets d'uniformes pour toutes les matieres
+  }
+  renderer.domElement.addEventListener('webglcontextrestored', () => { OARW.keys.length = 0; OARW.sigs.length = 0; OARW.last = 0; });
+  function oarWallOff() { if (OARW.u.oarwP.value.x) { OARW.u.oarwP.value.x = 0; dirty = true; } }
+  function oarWallInit(rows) {
+    const W0 = OARW;
+    if (!W0.mat) {
+      W0.mat = new THREE.ShaderMaterial({ side: THREE.FrontSide, toneMapped: false, uniforms: { c: { value: new THREE.Vector3() }, r: { value: 1 } },
+        vertexShader: 'varying vec3 w; void main() { vec4 p = modelMatrix * vec4( position, 1.0 ); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+        fragmentShader: 'uniform vec3 c; uniform float r; varying vec3 w; void main() { vec3 a = abs( w - c ); float d = min( max( a.x, max( a.y, a.z ) ) / r, 1.0 ) * 255.0; gl_FragColor = d >= 255.0 ? vec4( 1.0 ) : vec4( floor( d ) / 255.0, fract( d ), 0.0, 1.0 ); }' });
+      W0.sc = new THREE.Scene(); W0.sc.matrixWorldAutoUpdate = false;
+      W0.cam = new THREE.PerspectiveCamera(90, 1, OARW_PRES, 20); W0.cam.matrixAutoUpdate = false; W0.cam.matrixWorldAutoUpdate = false;
+    }
+    if (!W0.cube) {   // les six vues, puis leur report dans un carre (projection octaedrique : une seule division par lecture)
+      W0.cube = new THREE.WebGLRenderTarget(6 * OARW_N, OARW_N, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+      const q = new THREE.Mesh(g, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { t: { value: W0.cube.texture } },
+        vertexShader: 'varying vec2 p; void main() { p = position.xy; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+        fragmentShader: `uniform sampler2D t; varying vec2 p; void main() {
+          vec3 d = vec3( p.x, 1.0 - abs( p.x ) - abs( p.y ), p.y ); if ( d.y < 0.0 ) d.xz = ( 1.0 - abs( p.yx ) ) * vec2( p.x < 0.0 ? - 1.0 : 1.0, p.y < 0.0 ? - 1.0 : 1.0 );
+          vec3 a = abs( d ); float m, f; vec2 q;
+          if ( a.x >= a.y && a.x >= a.z ) { m = a.x; f = d.x > 0.0 ? 0.0 : 1.0; q = vec2( d.x > 0.0 ? d.z : - d.z, d.y ); }
+          else if ( a.z >= a.y ) { m = a.z; f = d.z > 0.0 ? 2.0 : 3.0; q = vec2( d.z > 0.0 ? - d.x : d.x, d.y ); }
+          else { m = a.y; f = d.y > 0.0 ? 4.0 : 5.0; q = vec2( d.y > 0.0 ? d.x : - d.x, d.z ); }
+          gl_FragColor = texelFetch( t, ivec2( clamp( floor( ( q / m * 0.5 + 0.5 ) * ${OARW_N}.0 ), 0.0, ${OARW_N - 1}.0 ) + vec2( f * ${OARW_N}.0, 0.0 ) ), 0 ); }` }));
+      q.frustumCulled = false; W0.oct = new THREE.Scene(); W0.oct.add(q);
+    }
+    if (W0.rt && W0.n === rows) return;
+    if (W0.rt) W0.rt.dispose();
+    W0.rt = new THREE.WebGLRenderTarget(4 * OARW_O, Math.ceil(rows / 4) * OARW_O, {   // quatre carres par ligne : 20 lignes de 512 depasseraient 8192
+      depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+    W0.n = rows; W0.keys = new Array(rows).fill(null); W0.sigs = new Array(rows).fill(null);
+    W0.u.oarwT.value = W0.rt.texture;
+  }
+  const oarwS = new THREE.Sphere(), oarwV = new THREE.Vector3(), oarwB = new THREE.Box3();
+  // boite (repere de la partie) de toute la prim : les faces d'une meme prim sont des enfants sans nom d'origine (GLTFLoader)
+  function oarWallPrim(o, geoOf) {
+    const p = !(o.userData && o.userData.name) && o.parent && o.parent !== model && o.parent.userData && o.parent.userData.name ? o.parent : o, b = oarwB.makeEmpty();
+    for (const c of p === o ? [o] : p.children.concat(p.isMesh ? [p] : [])) if (c.isMesh && (c === o || c === p || !(c.userData && c.userData.name))) { const g = geoOf(c); if (g && g.attributes.position) { if (!g.boundingBox) g.computeBoundingBox(); b.union(g.boundingBox); } }
+    return b;
+  }
+  // mur, plancher ou toit, pas un meuble : au moins 4 m, ou plat (0,6 m d'epaisseur au plus) : dresse d'au moins 1,5 m sur 0,6 m, couche d'au moins 2,5 m sur 2,5 m ; une face seule : 1,5 m sur 0,4 m
+  function oarWallGrand(c, x, y, z, M, prim) {
+    const e = [[c.x * x, Math.abs(M[1]) / (x || 1)], [c.y * y, Math.abs(M[5]) / (y || 1)], [c.z * z, Math.abs(M[9]) / (z || 1)]].sort((p, q) => q[0] - p[0]), a = e[0][0], b = e[1][0];
+    if (a < 1.5 || b < 0.4) return false;
+    return !prim || a >= 4 || (e[2][0] <= 0.6 && b >= (e[2][1] > 0.7 ? 2.5 : 0.6));
+  }
+  function oarWallTick(now) {
+    const act = [];
+    if (cfg.oarWalls !== false && model) oarPool.forEach((q, k) => { if (k < OARW_ROWS && q.sig && q.l.intensity > 0) act.push({ k, q, key: q.i + ':' + q.l.position.toArray().map(v => v.toFixed(3)).join(), r: q.l.distance }); });
+    if (!act.length) { oarWallOff(); return; }
+    oarWallInit(Math.min(OARW_ROWS, oarPool.length));
+    const neuf = act.some(e => !OARW.keys.includes(e.key));
+    if (neuf || now - OARW.last >= OARW_MS) {
+      OARW.last = now; const t0 = performance.now(), garde = new Set(act.map(e => e.key));
+      for (const e of act) {
+        e.row = OARW.keys.indexOf(e.key);
+        if (e.row < 0) { e.row = OARW.keys.findIndex(x => !x || !garde.has(x)); OARW.keys[e.row] = e.key; OARW.sigs[e.row] = null; }
+        e.list = []; e.h = 0;
+      }
+      if (OARW.out !== MERGE.out) { OARW.out = MERGE.out; OARW.geo = new Map(); }
+      if (OARW.geo.size !== MERGE.orig.length) { OARW.geo.clear(); for (const r of MERGE.orig) OARW.geo.set(r.o, r.geo); }
+      const geoOf = o => OARW.geo.get(o) || o.geometry;
+      const voir = (m, o, g, t, n) => {   // m : maillage dessine ; o, g : partie d'origine et sa geometrie ; t, n : ses sommets dans m (n = 0 : tout)
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        oarwS.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+        let pr = null;
+        for (const e of act) {
+          const L = e.q.l.position, d = L.distanceTo(oarwS.center); if (d > e.r + oarwS.radius) continue;
+          if (!pr) {
+            if (!g.boundingBox) g.computeBoundingBox();
+            const M = o.matrixWorld.elements, x = Math.hypot(M[0], M[1], M[2]), y = Math.hypot(M[4], M[5], M[6]), z = Math.hypot(M[8], M[9], M[10]);
+            if (!oarWallGrand(g.boundingBox.getSize(oarwV), x, y, z, M, false)) return;
+            const b = oarWallPrim(o, geoOf).clone(); b.getSize(oarwV); const G = Math.max(oarwV.x * x, oarwV.y * y, oarwV.z * z);
+            if (!oarWallGrand(oarwV, x, y, z, M, true)) return;
+            pr = { b, petit: G < 4, s: Math.min(x, y, z) || 1, inv: null };
+          }
+          if (Math.hypot(o.matrixWorld.elements[12] - L.x, o.matrixWorld.elements[13] - L.y, o.matrixWorld.elements[14] - L.z) < 0.03) continue;   // la prim qui porte la lumiere (centre de la lumiere = centre de la prim)
+          if (pr.petit) { if (!pr.inv) pr.inv = new THREE.Matrix4().copy(o.matrixWorld).invert(); if (pr.b.distanceToPoint(oarwV.copy(L).applyMatrix4(pr.inv)) * pr.s < 0.3) continue; }
+          const M = o.matrixWorld.elements; let h = (o.id * 31 + t) | 0; for (const q of [0, 1, 2, 5, 10, 12, 13, 14]) h = Math.imul(h ^ Math.round(M[q] * 1000), 16777619);
+          e.h = (e.h + h) | 0; e.list.push([m, t, n]);
+        }
+      };
+      const passe = o => {
+        if (!o.visible) return;
+        if (o.isMesh && (o.layers.mask & 1) && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position && !(o.userData.spinning && !oarWallPorte(o))) {
+          const m = Array.isArray(o.material) ? o.material[0] : o.material;
+          if (m && m.visible && !m.transparent && (!(m.alphaTest > 0) || m.userData.solidOrig)) {
+            const P = o.userData.mergedParts;
+            if (P) { const g = o.geometry, tot = (g.index ? g.index.count : g.attributes.position.count) / 3; P.forEach((p, i) => voir(o, p.node, geoOf(p.node), p.t0 * 3, ((i + 1 < P.length ? P[i + 1].t0 : tot) - p.t0) * 3)); }
+            else voir(o, o, o.geometry, 0, 0);
+          }
+        }
+        for (const c of o.children) passe(c);
+      };
+      if (neuf) model.updateMatrixWorld(); passe(model);
+      let fait = 0;
+      for (const e of act) if (OARW.sigs[e.row] !== e.h) { oarWallDraw(e); OARW.sigs[e.row] = e.h; fait++; }
+      OARW.tms = performance.now() - t0; if (fait) { dirty = true; OARW.ms = OARW.tms; }
+    }
+    for (const v of OARW.u.oarwL.value) v.w = -1;
+    for (const e of act) { const p = e.q.l.position; OARW.u.oarwL.value[e.k].set(p.x, p.y, p.z, OARW.keys.indexOf(e.key)); }
+    if (!OARW.u.oarwP.value.x) { OARW.u.oarwP.value.x = 1; dirty = true; }
+  }
+  function oarWallPorte(o) { for (let p = o; p && p !== model; p = p.parent) if (p.userData && p.userData.porte === true) return true; return false; }
+  function oarWallDraw(e) {
+    const W0 = OARW, L = e.q.l.position, by = new Map(), rt0 = renderer.getRenderTarget(), ac = renderer.autoClear, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+    for (const [m, t, n] of e.list) { let a = by.get(m); if (!a) by.set(m, a = []); if (n) a.push({ start: t, count: n, materialIndex: 0 }); }
+    W0.sc.clear(); const rendu = []; let i = 0;
+    for (const [m, gr] of by) {
+      const p = W0.prox[i] || (W0.prox[i] = new THREE.Mesh()); i++; p.matrixAutoUpdate = false; p.geometry = m.geometry; p.matrixWorld.copy(m.matrixWorld); p.material = gr.length ? [W0.mat] : W0.mat; W0.sc.add(p);
+      if (gr.length) { rendu.push([m.geometry, m.geometry.groups]); m.geometry.groups = gr; }
+    }
+    W0.mat.uniforms.c.value.copy(L); W0.mat.uniforms.r.value = e.r; W0.cam.far = e.r * 1.05; W0.cam.near = Math.min(OARW_PRES, e.r / 4); W0.cam.updateProjectionMatrix();
+    try {
+      renderer.autoClear = true; renderer.setClearColor(0xffffff, 1); W0.cube.scissorTest = W0.rt.scissorTest = true;
+      for (let f = 0; f < 6; f++) {
+        W0.cube.viewport.set(f * OARW_N, 0, OARW_N, OARW_N); W0.cube.scissor.copy(W0.cube.viewport); renderer.setRenderTarget(W0.cube);
+        W0.cam.matrixWorld.copy(OARW_F[f]).setPosition(L); W0.cam.matrixWorldInverse.copy(W0.cam.matrixWorld).invert();
+        renderer.render(W0.sc, W0.cam);
+      }
+      W0.rt.viewport.set((e.row % 4) * OARW_O, Math.floor(e.row / 4) * OARW_O, OARW_O, OARW_O); W0.rt.scissor.copy(W0.rt.viewport); renderer.setRenderTarget(W0.rt); renderer.render(W0.oct, W0.cam);
+    } finally {
+      for (const [g, a] of rendu) g.groups = a;
+      renderer.setRenderTarget(rt0); renderer.autoClear = ac; renderer.setClearColor(cc, ca); W0.sc.clear();
+      for (const p of W0.prox) p.geometry = EMPTY_GEO;
+    }
+  }
   // 1.15.235 : lumieres des flammes (cle flicker de NOM.lights.json, posee par oar2glb sur une lumiere a 1,5 m au plus d'une partie animee par vignettes du meme objet) :
   // intensite de la PointLight et eclat de l'objet multiplies par oarFlick (trois sinus de frequences sans rapport simple, dephases par lumiere : environ 0,78 a 1,22 ; estimation
   // a juger a l'oeil), teinte un peu plus rouge quand la flamme baisse ; recalcule OAR_FLICK_HZ fois par seconde au plus, seulement pour une lumiere allumee dont le visiteur
@@ -5305,7 +5470,7 @@ function createViewer(container, cfg0, loader) {
     lightLast = now;
     const ref = walking ? W.pos : camera.position, off = cfg.spots === false;
     oarBrightTick(off || LIGHT.off.has(OAR_ID));   // 1.15.101 : fullbright sans lumiere (case Lumieres, @os)
-    if (oarPool.length) oarTick(ref, off);   // 1.15.85 : lumieres de l'OAR
+    if (oarPool.length) { oarTick(ref, off); oarWallTick(now); }   // 1.15.85 : lumieres de l'OAR ; 1.15.278 : murs
     const cand = lightZones.filter(z => !LIGHT.off.has(z.id)).map(z => ({ z, d: Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) })).sort((a, b) => a.d - b.d);   // 1.15.34 : un projecteur eteint libere sa place parmi les 4 plus proches
     lightPool.forEach((p, i) => {
       const z = off || !cand[i] ? null : cand[i].z, zid = z ? z.id : null;
@@ -6942,7 +7107,7 @@ function createViewer(container, cfg0, loader) {
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
-    setZones, setZoneNumbers, zoneSelect, zonePickAt, findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
+    setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
@@ -7010,7 +7175,7 @@ function createViewer(container, cfg0, loader) {
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {
