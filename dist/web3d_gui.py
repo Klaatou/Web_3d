@@ -110,8 +110,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.15.217 (16/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/web3d_gui.py
-MARK = "0e2c815e"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.15.292 (23/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/web3d_gui.py
+MARK = "e289f4d1"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 OUTILS = (("glb2html", "glb2html.py"), ("glb2tiles", "glb2tiles.py"), ("oar2glb", "oar2glb.py"), ("extraire_batiments", "extraire_batiments.py"),
           ("iar2oar", "iar2oar.py"), ("diag_carte", "diag_carte.py"), ("glb-stats", "glb-stats.py"),
@@ -273,7 +273,7 @@ def texte_defaut(a):
 
 def defaut_dans_aide(c):
     """vrai si l'option n'a pas de valeur par défaut chiffrée mais que son texte d'aide en parle (ex. --spectate : actif dès qu'une adresse de présence est donnée ; -o : « <nom> - Offline.html » à côté du .glb)"""
-    return c["defaut"] == "" and bool(re.search(r"d[ée]faut|default", c["aide"] or "", re.I))
+    return c["defaut"] == "" and bool(re.search(r"d[ée]faut|default|standard|por defecto|predeterminad|predefinit", c["aide"] or "", re.I))
 
 
 def aide_lisible(parser, a):

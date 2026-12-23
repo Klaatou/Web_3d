@@ -2069,7 +2069,6 @@
  "py.oar2glb.pbr_textures_absentes_0": "[PBR] {0} texture dei materiali assente/i dall'OAR o illeggibile/i: superfici senza questa texture",
  "py.oar2glb.reencoder_les_textures_j2k_avant_convoar": "ricodificare le texture J2K prima di convoar",
  "py.oar2glb.reperes_0_mat_s_rouge_s": "[segnalini] {0} palo/i rosso/i da 15 m aggiunto/i, uno per animale posato",
- "py.oar2glb.rien": "niente",
  "py.oar2glb.rigge_0_1_ignore": "[con rig] '{0}': {1}, ignorato",
  "py.oar2glb.rigge_0_1_morceau_x_echelle": "[con rig] '{0}': {1} pezzo/i, scala della prim {2}, {3:.2f} x {4:.2f} x {5:.2f} m (lung. x larg. x alt.), centrato in ({6:.1f}, {7:.1f}), piedi a {8:.2f} m ({9})",
  "py.oar2glb.rigge_0_1_non_corrige": "[con rig] '{0}': {1}, non corretto",

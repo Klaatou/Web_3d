@@ -122,6 +122,14 @@ par = {c["dest"]: c for c in champs}
 sp = par["spectate"]
 rapport(g.defaut_dans_aide(sp) and g.defaut_dans_aide(par["output"]) and not g.defaut_dans_aide(par["zones"]) and not g.defaut_dans_aide(par["walk"]),
         "defaut decrit dans l'aide (--spectate, -o) signale ; pas de faux signalement")
+# 1.15.292 : la decision lit l'aide traduite : elle doit etre la meme dans les cinq langues
+for nom_outil, fichier in g.OUTILS:
+    dits = {}
+    for lg in ("fr", "en", "de", "es", "it"):
+        p_o = g.lire_parser(DIST / fichier, lg)
+        dits[lg] = {c["dest"] for c in (g.champs_depuis(p_o) if p_o is not None else []) if g.defaut_dans_aide(c)}
+    ecarts = {lg: sorted(v ^ dits["fr"]) for lg, v in dits.items() if v != dits["fr"]}
+    rapport(not ecarts, f"{fichier} : defaut decrit dans l'aide : meme decision dans les cinq langues", ecarts)
 rapport("see the text above" in g.texte_aide(sp) and "no default" not in g.texte_aide(sp), "texte d'aide : « voir le texte ci-dessus » quand l'aide decrit le defaut", g.texte_aide(sp)[-120:])
 sel = [par[d] for d in ("input", "walk", "rotate", "sea_y", "zones_only", "settings", "zone_info_dist", "hole")]
 args = g.construire(sel, {"input": "a b.glb", "walk": "no", "rotate": "90", "sea_y": "-12,5", "zones_only": True, "settings": ("", True), "hole": "  "})

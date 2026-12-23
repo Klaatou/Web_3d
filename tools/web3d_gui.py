@@ -189,7 +189,7 @@ def texte_defaut(a):
 
 def defaut_dans_aide(c):
     """vrai si l'option n'a pas de valeur par défaut chiffrée mais que son texte d'aide en parle (ex. --spectate : actif dès qu'une adresse de présence est donnée ; -o : « <nom> - Offline.html » à côté du .glb)"""
-    return c["defaut"] == "" and bool(re.search(r"d[ée]faut|default", c["aide"] or "", re.I))
+    return c["defaut"] == "" and bool(re.search(r"d[ée]faut|default|standard|por defecto|predeterminad|predefinit", c["aide"] or "", re.I))
 
 
 def aide_lisible(parser, a):

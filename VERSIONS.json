@@ -32,8 +32,8 @@
   "version": "1.15.291 (23/12/2026)"
  },
  "oar2glb.py": {
-  "hash": "cc1d5b87b2ddc810312e214c625b7b31ee5134dc4747c70c7b503d657ad59900",
-  "version": "1.15.273 (22/12/2026)"
+  "hash": "b8f3f5c2310803b3c77f4fa9b2b22bf3b0fca67936ae8595ec6bb39872bd97a8",
+  "version": "1.15.292 (23/12/2026)"
  },
  "oars2site.py": {
   "hash": "fafe899f456349a92d09ab59eaa54f6548e4eed9b9ed80ba56006be694497d29",
@@ -44,7 +44,7 @@
   "version": "1.15.280 (23/12/2026)"
  },
  "web3d_gui.py": {
-  "hash": "ea1f16c96b8bb9f55db6adb3150972646d11256e78caa6ae9d39898682ea4a40",
-  "version": "1.15.217 (16/12/2026)"
+  "hash": "da8df442660a13e2f467b1a4906889d0b113cd74d5ebec7c4e4941c716238f2b",
+  "version": "1.15.292 (23/12/2026)"
  }
 }

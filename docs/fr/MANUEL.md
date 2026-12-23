@@ -2448,12 +2448,13 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
 
-**Ajouts 1.15.288 à 1.15.291 (23/12/2026)**
+**Ajouts 1.15.288 à 1.15.292 (23/12/2026)**
 
 - **Élément** prend une seule partie, en tuiles aussi, partie principale comprise ; la bulle dit ce qui sera pris (1.15.288, § 7.72)
 - Plusieurs parties à la fois : Maj + clic, **Ajouter une partie**, **Élargir**, contour (1.15.289, § 7.72)
 - Export d'une partie ou d'un groupe, partie principale changée seule (1.15.288, 1.15.289, § 7.73)
 - Aide de la page (**H**) sur **Élément** ; allemand, espagnol et italien relus, plus aucun texte de la page en anglais (1.15.291, § 7.70)
+- `oar2glb.py` : plus de terrain en double quand les messages ne sont pas en français (1.15.292)
 
 **Ajouts 1.15.277 à 1.15.286 (23/12/2026)**
 

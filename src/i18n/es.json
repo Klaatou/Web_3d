@@ -2069,7 +2069,6 @@
  "py.oar2glb.pbr_textures_absentes_0": "[PBR] {0} textura(s) de los materiales ausente(s) del OAR o ilegible(s): superficies sin esta textura",
  "py.oar2glb.reencoder_les_textures_j2k_avant_convoar": "recodificar las texturas J2K antes de convoar",
  "py.oar2glb.reperes_0_mat_s_rouge_s": "[marcadores] {0} mástil(es) rojo(s) de 15 m añadido(s), uno por animal colocado",
- "py.oar2glb.rien": "nada",
  "py.oar2glb.rigge_0_1_ignore": "[con rig] '{0}': {1}, ignorado",
  "py.oar2glb.rigge_0_1_morceau_x_echelle": "[con rig] '{0}': {1} pieza(s), escala de la prim {2}, {3:.2f} x {4:.2f} x {5:.2f} m (largo x ancho x alto), centrado en ({6:.1f}, {7:.1f}), pies a {8:.2f} m ({9})",
  "py.oar2glb.rigge_0_1_non_corrige": "[con rig] '{0}': {1}, no corregido",

@@ -6103,26 +6103,26 @@ def terrain_boite(g, tree, i):
 
 
 def terrain_decision(g, terrain, mode):
-    # (action, nœuds convoar à retirer, message) ; action : "ajouter" ou "rien"
+    # (action, nœuds convoar à retirer, message) ; action : "ajouter" ou "rien", mots fixes comparés par l'appelant, jamais traduits (1.15.292)
     n = terrain[0]
     if any(x.get("name", "").startswith("Terrain ") and x.get("extras", {}).get("terrain") for x in g.get("nodes", [])):
-        return _tr("py.oar2glb.rien"), [], _tr("py.oar2glb.les_patches_de_terrain_sont_deja")
+        return "rien", [], _tr("py.oar2glb.les_patches_de_terrain_sont_deja")
     tree = Tree(g)
     anciens = [i for i, x in enumerate(g.get("nodes", [])) if x.get("name") == "Terrain" and "mesh" in x]
     if mode == "yes":
         return "ajouter", anciens, _tr("py.oar2glb.force_terrain_oui")
     if not anciens:
-        return _tr("py.oar2glb.rien"), [], _tr("py.oar2glb.pas_de_nud_terrain_de_convoar")
+        return "rien", [], _tr("py.oar2glb.pas_de_nud_terrain_de_convoar")
     surf, couvert = (n - 1.0) ** 2, 0.0
     for i in anciens:
         b = terrain_boite(g, tree, i)
         if b is None:
-            return _tr("py.oar2glb.rien"), [], _tr("py.oar2glb.nud_terrain_sans_min_max_d")
+            return "rien", [], _tr("py.oar2glb.nud_terrain_sans_min_max_d")
         (x0, _, z0), (x1, _, z1) = b
         couvert += max(0.0, min(x1, n - 1.0) - max(x0, 0.0)) * max(0.0, min(z1, 0.0) - max(z0, -(n - 1.0)))
     part = couvert / surf
     if part >= TERRAIN_COUVERT_MIN:
-        return _tr("py.oar2glb.rien"), [], _tr("py.oar2glb.terrain_de_convoar_complet_couvre_0", part * 100)
+        return "rien", [], _tr("py.oar2glb.terrain_de_convoar_complet_couvre_0", part * 100)
     return "ajouter", anciens, _tr("py.oar2glb.terrain_de_convoar_incomplet_couvre_0", part * 100)
 
 

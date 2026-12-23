@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.292 - `oar2glb.py` : terrain en double quand les messages ne sont pas en français
+- **Terrain** : l'outil comparait un mot traduit (« rien ») au mot français. En anglais, allemand, espagnol et italien, un terrain de convoar déjà complet était refait pour rien, et `--terrain-only` ajoutait une seconde fois le terrain à un GLB qui l'avait déjà. Le mot comparé n'est plus traduit. En français, rien ne change.
+- **Lanceur** (`web3d_gui.py`) : la mention « défaut : voir l'aide » manquait en allemand, espagnol et italien.
+- Tous les outils Python et la page ont été relus pour ce type d'erreur : pas d'autre cas.
+- Tests : `tests/terrain.py` compare les GLB obtenus en anglais, italien et allemand à ceux du français ; `tests/gui.py` compare les cinq langues ; `tests/textes_outils.py` refuse un texte traduit comparé à un mot écrit dans le code.
+
 ### 23/12/2026 : 1.15.291 - aide sur « Élément » ; allemand, espagnol et italien relus et complétés
 - Aide de la page (**H**) : une ligne sur « Élément », Maj + clic, « Ajouter une partie » et « Élargir », dans les cinq langues.
 - **47 textes absents** en allemand, espagnol et italien s'affichaient en anglais : 40 dans la page (objets modifiés et effacés, sons d'ambiance, pavé de déplacement, état et export des tuiles, point rouge du créateur) et 7 dans le viewer. Ils sont traduits.

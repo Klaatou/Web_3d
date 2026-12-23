@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.292 - `oar2glb.py`: terrain doubled when the messages are not in French
+- **Terrain**: the tool compared a translated word ("nothing") with the French word. In English, German, Spanish and Italian, a complete convoar terrain was made again for nothing, and `--terrain-only` added the terrain a second time to a GLB that already had it. The compared word is no longer translated. Nothing changes in French.
+- **Launcher** (`web3d_gui.py`): the note "default: see the help" was missing in German, Spanish and Italian.
+- All the Python tools and the page were read again for this kind of error: no other case.
+- Tests: `tests/terrain.py` compares the GLBs made in English, Italian and German with the French ones; `tests/gui.py` compares the five languages; `tests/textes_outils.py` refuses a translated text compared with a word written in the code.
+
 ### 23/12/2026: 1.15.291 - help about "Element"; German, Spanish and Italian reviewed and completed
 - Help of the page (**H**): one line about "Element", Shift + click, "Add a part" and "Expand", in the five languages.
 - **47 missing texts** in German, Spanish and Italian were shown in English: 40 in the page (modified and deleted objects, ambient sounds, move pad, state and export of the tiles, red dot of the creator) and 7 in the viewer. They are translated.

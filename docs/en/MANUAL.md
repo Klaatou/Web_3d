@@ -2448,12 +2448,13 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
 
-**Additions 1.15.288 to 1.15.291 (23/12/2026)**
+**Additions 1.15.288 to 1.15.292 (23/12/2026)**
 
 - **Element** takes a single part, in tiles too, main part included; the bubble says what will be taken (1.15.288, § 7.72)
 - Several parts at once: Shift + click, **Add a part**, **Expand**, outline (1.15.289, § 7.72)
 - Export of a part or a group, main part changed alone (1.15.288, 1.15.289, § 7.73)
 - Help of the page (**H**) about **Element**; German, Spanish and Italian reviewed, no text of the page left in English (1.15.291, § 7.70)
+- `oar2glb.py`: no more doubled terrain when the messages are not in French (1.15.292)
 
 **Additions 1.15.277 to 1.15.286 (23/12/2026)**
 

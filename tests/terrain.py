@@ -370,6 +370,17 @@ glb_synthetique(complet, (512.0, 512.0))
 rs5 = lancer(copie / "oar2glb.py", oar, "--terrain-seul", complet, cwd=copie)
 rapport(rs5.returncode == 0 and "complet" in rs5.stdout and not (tmp / "Complet-terrain.glb").exists(), "terrain de convoar complet : aucun fichier écrit")
 
+# ---------- 1.15.292 : le résultat ne dépend pas de la langue des messages ----------
+print("--- autres langues")
+for lg in ("en", "it", "de"):
+    rl, sl = chaine("c256" + lg, 256, 256, (257.0, 257.0), "--lang", lg)
+    rapport(rl.returncode == 0 and sha(sl) == sha(sb), f"{lg} : terrain de convoar complet : gardé, GLB identique à celui du français", [l for l in rl.stdout.splitlines() if "[terrain]" in l])
+    rl = lancer(copie / "oar2glb.py", oar, "--terrain-seul", out, "--sortie", tmp / f"deux_{lg}.glb", "--lang", lg, cwd=copie)
+    dx = tmp / f"deux_{lg}.glb"
+    rapport(rl.returncode == 0 and not dx.exists(), f"{lg} : GLB déjà muni de patches : inchangé, aucun fichier", len([n for n in lire_glb(dx)[0]["nodes"] if n["name"].startswith("Terrain ")]) if dx.exists() else rl.stderr[-300:])
+    rl = lancer(copie / "oar2glb.py", oar, "--terrain-seul", orig, "--sortie", tmp / f"seul_{lg}.glb", "--lang", lg, cwd=copie)
+    rapport(rl.returncode == 0 and (tmp / f"seul_{lg}.glb").is_file() and sha(tmp / f"seul_{lg}.glb") == sha(out), f"{lg} : terrain incomplet : remplacé, même fichier qu'en français")
+
 # ---------- glb2tiles sur le résultat ----------
 print("--- glb2tiles sur le résultat")
 copie2 = tmp / "copie_tiles"

@@ -2069,7 +2069,6 @@
  "py.oar2glb.pbr_textures_absentes_0": "[PBR] {0} Textur(en) der Materialien fehlt/fehlen im OAR oder nicht lesbar: Flächen ohne diese Textur",
  "py.oar2glb.reencoder_les_textures_j2k_avant_convoar": "J2K-Texturen vor convoar neu kodieren",
  "py.oar2glb.reperes_0_mat_s_rouge_s": "[Markierungen] {0} roter Mast/rote Masten von 15 m hinzugefügt, einer pro platziertem Tier",
- "py.oar2glb.rien": "nichts",
  "py.oar2glb.rigge_0_1_ignore": "[gerigged] '{0}': {1}, ignoriert",
  "py.oar2glb.rigge_0_1_morceau_x_echelle": "[gerigged] '{0}': {1} Teil(e), Skalierung der Prim {2}, {3:.2f} x {4:.2f} x {5:.2f} m (L x B x H), zentriert bei ({6:.1f}, {7:.1f}), Füße bei {8:.2f} m ({9})",
  "py.oar2glb.rigge_0_1_non_corrige": "[gerigged] '{0}': {1}, nicht korrigiert",

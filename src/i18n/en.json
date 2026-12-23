@@ -1485,7 +1485,6 @@
   "py.oar2glb.pbr_textures_absentes_0": "[PBR] {0} material texture(s) missing from the OAR or unreadable: surfaces without that texture",
   "py.oar2glb.reencoder_les_textures_j2k_avant_convoar": "re-encode J2K textures before convoar",
   "py.oar2glb.reperes_0_mat_s_rouge_s": "[markers] {0} red 15 m pole(s) added, one per placed animal",
-  "py.oar2glb.rien": "nothing",
   "py.oar2glb.rigge_0_1_ignore": "[rigged] '{0}': {1}, ignored",
   "py.oar2glb.rigge_0_1_morceau_x_echelle": "[rigged] '{0}': {1} piece(s), prim scale {2}, {3:.2f} x {4:.2f} x {5:.2f} m (L x W x H), centered at ({6:.1f}, {7:.1f}), feet at {8:.2f} m ({9})",
   "py.oar2glb.rigge_0_1_non_corrige": "[rigged] '{0}': {1}, not corrected",
