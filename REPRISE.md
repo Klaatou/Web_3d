@@ -1,6 +1,51 @@
 # Reprise du projet Web 3d
 
-## ÉTAT AU 22/12/2026 (fin de soirée, lots 1.15.274 à 1.15.276) — À LIRE EN PREMIER
+## ÉTAT AU 23/12/2026 (lots 1.15.277 à 1.15.283) — À LIRE EN PREMIER
+
+**Dernier commit de `main` relevé : `74ab534` (« paquet region-simple : outils du createur ouverts (Creator) », 23/12/2026 15:36) ; dernier commit de code : `3f81001` (1.15.283, 14:01). `VERSION` = 1.15.283.** Tout est poussé par Klaatou, aucun patch en attente ; `main` comparé ici à la version testée : identique. 1.15.278 est dans le commit de la 1.15.279 ; 1.15.280 et 1.15.281 dans celui de la 1.15.282. Serveur de présence : **1.15.280, empreinte `e529fd21`** ; copie sur la VM faite d'après Klaatou (« c'est tout fait », 15:41), empreinte non relevée.
+
+**Lots** (détail dans `CHANGELOG.fr.md`)
+- **1.15.277** : `tests/modulaire.py` corrigé (fausse alerte) ; `categories_carte.py` nomme les descriptions non validées.
+- **1.15.278, 1.15.279** : les murs, planchers et toits arrêtent les lumières de l'OAR (case dans Réglages) ; les vitres les laissent passer, les meubles ne font pas d'ombre.
+- **1.15.280** : import de GLB offert à tous (`"noImport": true` ou `noEdit` le réserve au créateur, page et serveur) ; fenêtre Réglages déplaçable ; un objet exporté garde vent, rotation, textures animées, textes flottants et parties traversables.
+- **1.15.281, 1.15.282** : `oars2site.py` compresse les tuiles d'office (gltfpack, ou Node par `npx` ; `--no-compress`) ; `glb2tiles.py --compress-site SITE` (`--dry-run`, `--only`) compresse les régions déjà converties et retire les tuiles d'une conversion précédente ; plantage de Node à la fermeture sous Windows toléré si le fichier est complet.
+- **1.15.283** : objets exportés compressés (case « Exporter en GLB compressé » de Réglages, cochée par défaut, encodeur meshoptimizer embarqué dans la page) ; **Importer GLB** lit les fichiers compressés ; prims souples des régions compressées réparées dans la page ; export d'un gros objet réparé ; vues d'ensemble à sommets `NaN` réparées.
+
+**Résultats chez Klaatou** : grande reconversion finie (292/292 ; Winterland et Free House Gallery I ont échoué puis réussi à la relance, sans cause trouvée : à chaque échec de Winterland le `.buf` manquant était différent). Compression des **126 régions en tuiles : 26 515 Mo → 11 101 Mo en 16 min** ; Free House Gallery I : 1 757 → 702 Mo. Confirmés par lui : murs et lumière, buisson souple après export et import, lots 1.15.283 (« ça a l'air tout bon »), réécriture d'URL de la racine vers `accueil.html`, réparation des trois vues d'ensemble (Air_Force_Research_Lab, Free_Isle, Knowledge_Transfer_Center) et copies (« c'est tout fait »).
+
+**Mesuré ici sur This_n_That** (compression) : images identiques octet pour octet, aucun objet perdu, sommets déplacés de 2 mm au plus (0,006 mm en médiane), normales de 1,1° au plus, 0,4 % de triangles en moins. Un fichier compressé ne se décompresse pas : l'original vient de l'OAR.
+
+**Décisions de Klaatou (23/12/2026)**
+- L'import est permis par défaut ; on l'interdit, on ne l'autorise pas.
+- Compression des exports : **une case dans Réglages, pas un second bouton** (« on en a déjà assez »).
+- `"Creator": true` reste dans `paquets/region-simple/site/region.config.json`, pour le futur paquet. **À dire dans le LISEZMOI du paquet** : à retirer avant une mise en ligne (droits de créateur pour tous les visiteurs, point rouge).
+
+**À faire / ouvert** — remplace la liste de l'état précédent
+1. **Prochain lot, accepté : compresser aussi les régions en un seul GLB** (`--compress-site` et `oars2site.py` ne traitent que les tuiles). À vérifier avant d'écrire : ce que gltfpack garde de `asset.extras` (textes flottants, niveau d'eau, marques lues par `regions_a_refaire.py`) et le remettre sinon ; que les références d'objets (`ref`, déplacements, effacés, zones liées) restent les mêmes, une région en un seul GLB n'ayant peut-être pas de `ref` écrit dans le fichier ; « Exporter région » et `--tex-only` sur un GLB compressé ; les faces lumineuses (`preparer`, déjà fait pour les tuiles).
+2. **Démo : pas à jour sur GitHub.** Relevé ici le 23/12/2026 après son « c'est tout fait » : dernier commit de `Web_3d_demo` `cfde2e3` (18/12/2026), `index.html` 1.15.253, `houses` encore à 646 Mo, 862 Mo en tout. Avec les 702 Mo de la nouvelle Free House Gallery I : environ 920 Mo, sous la limite d'environ 1 Go de GitHub Pages. Le nom du dossier (`houses`) et ses liens (portails, `regions.json`) sont à garder. Procédure : § 2.2.
+3. **Outils du dossier parent** : les conversions de Klaatou partent de là (`--tools ".."`) ; tant que ceux de `dist\` n'y sont pas recopiés, elles ne compressent pas. Non confirmé.
+4. **`oar2glb.py` dans une autre langue que le français** : `terrain_decision` rend un mot traduit (`py.oar2glb.rien`) comparé à « rien » : le terrain est refait même quand il est complet. Vu ici, non corrigé.
+5. **`tests/v31.py`** échoue (« sans vue d'ensemble ») déjà avant ces lots : deux 404 comptés comme erreurs, sans doute les fichiers facultatifs `NOM.particles.json` et `NOM.doors.json`, comme dans `tests/compress.py` (corrigé en 1.15.281).
+6. **Documents en retard** (§ 6.4), puis **version publique** : 1.16.0 suggéré, rien de décidé. `notes_version_1.16.0.md` (chez Klaatou, hors dépôt) : y ajouter les lots 1.15.276 à 1.15.283.
+7. **Descriptions de la carte** : Klaatou les relit ; l'outil nomme maintenant les lignes non validées.
+8. Repris de l'état précédent, sans nouvelle : essai de `The_Oil_Fields_autonome.html` ; dernière version d'`accueil.html` (22/12, 22:44) en ligne ou non ; Epic Citadel (sol fantôme) ; tiroirs ; scripts sur demande.
+9. **DragonFyre_2023_update** : seul OAR sans région. Archive abîmée, **abandonné** : ne pas lui en reparler (je l'ai remis à tort dans une liste le 23/12).
+
+**Limites connues** : un objet importé compressé n'est vu que par les visiteurs dont la page est en 1.15.283 ou plus ; Blender : décocher la case (aucune preuve qu'il lise ce format sans module). Textures opaques d'un export compressé réécrites en JPEG (qualité 92). Les projecteurs posés (zones `light`) traversent toujours les murs, exprès. `extraire_batiments.py` ne compresse pas. Un mur à texture transparente laisse passer la lumière.
+
+**Leçons (23/12/2026)**
+- **Une option utile doit être le défaut de l'outil, ou figurer dans la commande donnée** : la grande reconversion a tourné sans `--compress`, trouvée et mesurée dès novembre.
+- **Après un changement de format des fichiers, essayer toute la page dessus** : la compression a été livrée et lancée sur toute la collection avant que je voie que les prims souples y plantaient (attributs entrelacés, sans `getComponent` : lire par `readAttr`).
+- **Mon essai fabriqué ne valait pas la vraie région** : les murs « réglés » en 1.15.278 ne l'étaient pas dans This_n_That (murs fullbright, lampe à moins de 20 cm). Demander ou prendre un vrai OAR avant de livrer un effet visuel.
+- **Le `cd` se remet devant une commande quand les étapes d'avant font changer de dossier** (copies, ouverture d'une région) : son commit est parti du dossier parent, d'où trois `fatal`.
+- **Relever `git log` avant de dire « c'est poussé » ou « il reste »** ; vaut aussi pour `Web_3d_demo`.
+- Un programme lancé par `npx` reçoit des noms de fichiers seuls, depuis leur dossier : `&` dans un chemin sans espace casse un `.cmd` sous Windows.
+- `min` ou `max` à `NaN` dans un GLB : Python le lit et l'écrit, le navigateur et gltfpack le refusent.
+- Bac à sable : gltfpack et meshoptimizer s'installent par npm ; la CI et les Actions ne sont pas lisibles d'ici.
+
+### (ancien) État au 22/12/2026 (fin de soirée, lots 1.15.274 à 1.15.276)
+
+*Sa liste « À faire » est remplacée par celle ci-dessus ; la commande de la grande reconversion est dans `REPRISE.md` du commit `07f7c0a`.*
 
 **Dernier commit de code de `main` relevé : `fe1155b` (« 1.15.276 : carte des mondes, recherche, categories, regions occupees, descriptions », 22/12/2026 23:24). `VERSION` = 1.15.276.** Tout est poussé par Klaatou, aucun patch en attente ; `main` comparé ici à la version testée : identique, et un build ici ne change rien. Serveur de présence : **inchangé** (1.15.272, empreinte `ebfdfaa2`), rien à remplacer sur la VM.
 
@@ -17,21 +62,6 @@
 - Carte : barre unique, bulle de survol (pas de cartouche fixe), « Tout » garde l'ordre de `regions.json`. `Shop` (objets ouverts) et `Shop box` (vendeurs OpenSim) restent **deux catégories** ; il y aura bien plus de `Shop box`. « À classer » pour `To Check`. Les colonnes `Confidence` et `Ok ?` deviendront sans doute une seule : l'outil accepte les deux formes.
 - Les noms de créateurs du tableau s'affichent tels quels sur son site. **Le tableau et `categories.json` contiennent des noms personnels : jamais dans le dépôt public** (règle 25), ni dans un test ou un exemple.
 - HOME SAILS est convertie : **ne plus lui en reparler** ; elle reste seulement exclue de la reconversion, pour garder ses modifications.
-
-**À faire / ouvert** — remplace la liste de l'état précédent
-1. **Grande reconversion en cours chez Klaatou** (relancée le 22/12/2026 vers 22:35 à Dragonfyre, [72/292]). Elle utilise les outils **copiés dans le dossier parent** (`--tools ".."`) : les builds sont donc possibles, mais **rien ne se recopie dans le dossier parent avant la fin**. Attendre sa dernière ligne (échecs, « sans région »). Attendu dans « sans région » : `DragonFyre_2023_update` seulement (OAR abîmé). La conversion avait déjà été arrêtée une première fois vers 22:20 sur une région que Klaatou n'a pas nommée : si une région paraît incomplète, penser à celle-là. Peut être arrêtée et relancée ; après un arrêt, effacer d'abord les `*.glb` et `*-GLTF*` restés dans le dossier des OAR :
-
-   ```powershell
-   cd "P:\_OpenSim\SL&OS\Web_3d\web_3d"; $o="P:\_OpenSim\SL&OS\Web_3d\Archives Sites\OARs"; $s="P:\_OpenSim\SL&OS\Web_3d\Archives Sites\Sites"; $w="P:\_OpenSim\SL&OS\Web_3d\Archives Sites\Sites_work"; $l=@(Get-ChildItem $o -File | Where-Object { $_.Extension -in '.oar','.tgz' } | Sort-Object Name); $i=0; $ko=@(); $nr=@(); foreach ($f in $l) { $i++; $n=($f.Name.Split('.')[0] -replace '[^A-Za-z0-9_-]+','_').Trim('_'); $c="[$i/$($l.Count)] $n"; if ($n -eq 'HOME_SAILS') { Write-Host "$c : mise a part"; continue }; if (-not (Test-Path "$s\$n\$n.config.json")) { Write-Host "$c : AUCUNE REGION DE CE NOM, sautee"; $nr+=$n; continue }; $g=Get-Item "$s\$n\$n.tiles.json","$s\$n\$n.glb" -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge [datetime]'2026-12-22 17:15' }; if ($g) { Write-Host "$c : deja faite"; continue }; Write-Host "$c : " -NoNewline; $t=Get-Date; $m=@('--html-arg=--update'); if ($n -match '^Free_Houses?_Gallery') { $m+='--tiles-arg=--exclude','--tiles-arg=Freebies 20' }; python ..\oars2site.py $o $s --tools ".." --work $w --only ('^'+[regex]::Escape($f.BaseName)+'$') --force $m --oar2glb-arg=--anim-play | Out-Null; if ($LASTEXITCODE -eq 0) { Write-Host "OK ($([int]((Get-Date)-$t).TotalSeconds) s)" } else { Write-Host "ECHEC, journal $w\logs\$n.log"; $ko+=$n } }; Write-Host "Termine. En echec : $($ko.Count) $($ko -join ', ') ; sans region : $($nr.Count) $($nr -join ', ')"
-   ```
-
-2. **Après la conversion** : copier `dist\index.html` dans le site (page 1.15.276), recopier les outils dans le dossier parent, publier les régions refaites. Essai demandé : `The_Oil_Fields_autonome.html` (commande donnée ; pompes, porte au clic).
-3. **Descriptions de la carte** : voir le retour ci-dessus. À proposer si besoin : faire nommer aussi les lignes non validées par l'outil, ou desserrer le tri des notes.
-4. **Domaine de Klaatou (Cloudflare ; le nom n'est pas écrit ici, règle 18)** : la racine doit donner `accueil.html` par une **réécriture d'URL** (`http.request.uri.path eq "/"` vers `/accueil.html`), l'ancienne règle vers `carte.html` désactivée. Non confirmé fait. Dernière version d'`accueil.html` livrée à 22:44 (second bouton, phrase française de Green Valley, dalles vides pendant le chargement) : mise en ligne non confirmée.
-5. **Mise à jour de la démo** (§ 2.2 ; `index.html`, `carte.html`, `favicon.ico`), puis **version publique** : 1.16.0 suggéré, rien de décidé. Brouillon `notes_version_1.16.0.md` (anglais puis français) livré à Klaatou, hors dépôt, à relire ; **y ajouter la 1.15.276** (écrit avant elle).
-6. **Epic Citadel** : Klaatou la revoit (OAR avec un sol fantôme) ; retirée des vedettes de l'accueil en attendant.
-7. **Tiroirs** : aucun exemple réel vérifié ; une commande de recherche dans les `.doors.json` a été donnée, résultat non reçu.
-8. **Scripts, plus tard, sur demande** : points 6 et 7 de l'état précédent toujours valables.
 
 **OAR et régions** : 297 régions dans la carte. Quatre n'ont pas d'OAR, c'est normal : `ForrestTheater` (extrait de Free House Gallery I), `galerie-photos`, `region-simple`, `ShowRoom3D`. Quatre OAR ont été renommés comme leur région (The Future is Now, The Ideal Community, Free House Gallery I, Military Metaverse). La reconversion remplace le GLB : une région retouchée à la main doit être sortie du dossier des OAR avant.
 
@@ -625,6 +655,7 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 
 ### 2.1 Dépôt et versions
 
+- **Relevé dans `VERSIONS.json` de `main` au commit `74ab534` (1.15.283, 23/12/2026, build de Klaatou)** : `carte.html`, `glb-viewer.html`, `glb2html.py`, `glb2tiles.py`, `index.html` 1.15.283 ; `oars2site.py` 1.15.281 ; `presence_server.py` 1.15.280 ; `oar2glb.py` 1.15.273 ; `web3d_gui.py` 1.15.217 ; `iar2oar.py` 1.15.94 ; `diag_carte.py`, `extraire_batiments.py` 1.14.3.
 - **Relevé dans `VERSIONS.json` de `main` au commit `fe1155b` (1.15.276, 22/12/2026, build de Klaatou)** : `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html` 1.15.276 ; `oar2glb.py`, `oars2site.py` 1.15.273 ; `presence_server.py` 1.15.272 ; `glb2tiles.py` 1.15.263 ; `web3d_gui.py` 1.15.217 ; `iar2oar.py` 1.15.94 ; `diag_carte.py`, `extraire_batiments.py` 1.14.3. `categories_carte.py` et `noms_regions.py` sont à la racine du dépôt, sans numéro.
 - **Relevé dans `VERSIONS.json` de `main` au commit `5a328c9` (1.15.273, 22/12/2026, build de Klaatou)** : `oar2glb.py`, `oars2site.py` 1.15.273 ; `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html`, `presence_server.py` 1.15.272 ; `glb2tiles.py` 1.15.263 ; `web3d_gui.py` 1.15.217 ; `iar2oar.py` 1.15.94 ; `diag_carte.py`, `extraire_batiments.py` 1.14.3.
 - **Relevé dans `VERSIONS.json` de `main` au commit `c75a3a0` (1.15.268, 22/12/2026, build de Klaatou)** : `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html` 1.15.268 ; `oar2glb.py`, `presence_server.py` 1.15.266 ; `glb2tiles.py` 1.15.263 ; `oars2site.py` 1.15.240 ; `web3d_gui.py` 1.15.217 ; `iar2oar.py` 1.15.94 ; `diag_carte.py`, `extraire_batiments.py` 1.14.3.
@@ -858,11 +889,13 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 
 - **Projecteurs : groupes et scènes (09/12/2026, 1.15.70 à 1.15.72, accord de Klaatou)** : (1) un **groupe** est une clé de la zone projecteur (`group`) et ne contient que des projecteurs ; (2) une **scène** n'appartient à aucune zone : c'est une suite de commandes de régie jouée d'un bouton, dans **`NOM.scenes.json`** (pas dans `NOM.zones.json`, qui reste une liste de zones) ; (3) **mêmes commandes et synonymes dans la régie et dans les scènes** (`analyser` de `tools/regie.py` et `scLine` de `template.html` sont des miroirs) ; dans les documents et les exemples, écrire **`attente` / `video ZONE lancer|arreter`**, jamais `perm` (accepté, non montré : Klaatou trouvait le nom obscur) ; (4) les scènes ne sont lues que par le DJ ou le créateur, à l'ouverture de la fenêtre DJ ; le serveur n'en sait rien.
 
+- **Import, exports et compression (23/12/2026, 1.15.280 à 1.15.283, décisions de Klaatou)** : import permis à tous sauf `noImport` ; exports compressés par une case de Réglages, cochée par défaut, jamais par un bouton de plus ; tuiles compressées d'office à la conversion.
+
 ## 6. À faire et en cours
 
 ### 6.1 Décisions ou retours attendus
 
-- **À faire (22/12/2026, fin de soirée, état 1.15.276)** : voir la liste « À faire / ouvert » de l'en-tête.
+- **À faire (23/12/2026, état 1.15.283)** : voir la liste « À faire / ouvert » de l'en-tête.
 
 - **À faire (18/12/2026 soir, lots 1.15.248 à 1.15.256)** : voir la liste « À faire / ouvert » de l'en-tête du 18/12 (soir).
 
@@ -919,6 +952,8 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 - **À faire sur demande (03/12/2026, lots 1.14.2 à 1.14.9)** : (1) *(fait en 1.14.20 : note d'origine du paquet `salle-concert`)* réponses attendues du propriétaire d'Outworldz et de l'ancien créateur du pack ; (2) essai de bout en bout de `oar2glb.py --copyright` sur un vrai OAR (convoar requis, non disponible ici ; la logique est testée par `tests/copyright_glb.py`) ; (3) essai des exemples nginx et Caddy du § 8 du modèle de menace sur la VM de Klaatou (écrits sans essai) ; (4) *(fait en 1.14.11 : le § 7 du modèle de menace cite le signalement privé de vulnérabilités, activé par Klaatou sur le dépôt, et l'invitation Discord permanente et illimitée, déjà dans les README)* ; (5) *(fait : `presence_radios.json` de la VM est déjà à jour, ne pas le redemander)* ; (6) relever le passage de la CI du lot 1.14.20 (jobs 76 et 79 verts avant) ; (7) **seulement si quelqu'un s'y intéresse** : option de filigrane, retrait de la clé `source` de `X.tiles.json` ; (8) retirer `cmp2.png` et `convoar-dist.zip` de la racine du dépôt si Klaatou le décide ; (9) **vérifier que `tools\verif_radios.py` est documenté** (Klaatou : « il faut seulement en parler dans la doc si ce n'est pas déjà fait ») ; (10) essais non faits : voix avec de vrais micros, DJ avec un vrai fichier `--live`, flux radio réels, Edge et Windows ; (11) **tests instables** `zone_cast`, `zone_audio`, `zone_frame` (pause fixe de 300 ms, à remplacer par une attente de condition) ; (12) mise à jour de la démo (`index.html`, `carte.html`, `glb-viewer.html`) ; (13) Klaatou regarde la config de Comet (bulles `title` sombres, dessinées par le navigateur, pas par la page : pistes non vérifiées, thème ou mode d'application de Windows).
 
 ### 6.2 Essais restant à faire par Klaatou (non testés ici : Windows, Edge, tactile)
+
+**Lots 1.15.277 à 1.15.283** : essayés ici dans Chromium sans tête et sur This_n_That réelle (murs, tuiles compressées, export et import, tuile réexportée) ; par Klaatou : murs, buisson, compression de toute la collection sous Windows, test `compress_site`. **Restent** : Edge avec carte graphique, un objet compressé importé et vu par un second visiteur par la VM, export d'une tuile ou d'une région compressée chez lui, un export non compressé ouvert dans Blender.
 
 **Lots 1.15.274 à 1.15.276** : essayés ici dans Chromium sans tête (page autonome sur une petite région fabriquée ; carte avec son vrai `regions.json`, son tableau et des visiteurs simulés) ; par Klaatou : la carte (« ça marche »). **Restent** : page autonome de The Oil Fields, export du viewer par dossier, bouton « i » sur un vrai téléphone, plusieurs régions occupées avec le vrai serveur.
 
@@ -980,6 +1015,7 @@ Relais de flux `http` par un serveur à soi ; écran vidéo de scène ; lecture 
 
 ### 6.4 Documents en retard (règle 16)
 
+- **Au 23/12/2026 (1.15.283)** : à jour : les deux CHANGELOG, `REFERENCE_JSON` (`noImport`), manuel (import, tuiles compressées, export compressé), `CONVERTIR_OARS` § 11, `PROCEDURES_SIMPLES` § 5. **En retard, FR et EN** : historiques et annexe du manuel pour 1.15.277 à 1.15.283 ; manuel : murs qui arrêtent la lumière et sa case, fenêtre Réglages déplaçable. `verif_trad` : 0 erreur pour le manuel, `REFERENCE_JSON` et les CHANGELOG ; **`CONVERTIR_OARS` : 1 erreur de ma faute** (`110 Mo -> 41 Mo` en code, écrit en `MB` dans l'anglais : l'enlever du code) ; `PROCEDURES_SIMPLES` : 5 erreurs, déjà là avant ces lots (`ANCIEN` / `NOUVEAU` traduits dans les commandes).
 - **Au 22/12/2026, fin de soirée (1.15.276)** : **rien en retard**. Lots 1.15.264 à 1.15.276 documentés en français et en anglais (manuel § 5.28, § 6.18, § 9.23 et annexe, `REFERENCE_JSON.md` § 11.15 à § 11.17, `CONVERTIR_OARS`, index, historiques, CHANGELOG) ; `verif_trad` à 0 erreur. Pas de procédure simple pour les catégories de la carte. Les deux relevés suivants du 22/12 sont soldés par la 1.15.274.
 - **Au 22/12/2026, soir (1.15.273)** : seuls les deux CHANGELOG (`verif_trad` : 0 erreur) et `REFERENCE_OPTIONS.md` (build) sont à jour. **En retard, FR et EN, pour 1.15.269 à 1.15.273** : manuel (mouvements programmés, lampes de nuit, portes et clic long, cases de Réglages, limites de la page autonome), `CONVERTIR_OARS` (`--doors-only`), `PROCEDURES.md` si besoin, historiques, `REFERENCE_JSON.md` (`NOM.doors.json`, champs `night` de `NOM.lights.json`, `extras.kfm`).
 - **Au 22/12/2026 (1.15.268)** : CHANGELOG, historiques et manuel (§ 5.26, § 7.72, § 7.74, § 10.31) à jour, `REFERENCE_JSON.md` aussi (`oarMaxLights`) ; `verif_trad` à 0 erreur. **En retard** : annexe § 13 du manuel et titre du § 5.26 pour 1.15.264 à 1.15.268 (FR et EN) ; curseur « Lumières OpenSim allumées ensemble » absent de la liste de Réglages du manuel hors § 5.26 ; `CHANGELOG.fr.md`, entrée 1.15.262 : un `\n` écrit en toutes lettres avant « - Corrigé au passage ».
@@ -1036,6 +1072,8 @@ Relais de flux `http` par un serveur à soi ; écran vidéo de scène ; lecture 
 Toute modification du manuel, des procédures ou de l'historique se fait dans les deux langues, puis `verif_trad.py` sur le couple (0 erreur exigée ; les avertissements de glossaire et de lignes « en français » sont connus) ; chaque lot ajoute sa ligne à `docs/fr/HISTORIQUE.md` et `docs/en/HISTORY.md` **et** une entrée dans les deux CHANGELOG ; le code en ligne est **identique** dans les deux langues. `REFERENCE_OPTIONS.md` est refait par `python build.py` (chez Klaatou : à commiter avec `git add -A`). **Historiques** : une ligne par lot, rangée **à la fin** du tableau (avant « Commandes utiles »), dans l'ordre des lots ; ne jamais insérer au même endroit à chaque lot (l'ordre inverse des lots 1.12.15 à 1.12.26, trouvé le 21/11/2026, venait de là). **Annexe du manuel (§ 13)** : un lot se range sous le bloc de **sa** version. **`verif_trad`** : un nom de document n'est pas du code en ligne (texte simple), et un exemple de commande (`/mp pseudo message`) s'écrit à l'identique dans les deux langues.
 
 ## 7. Limites connues et pièges
+
+**Leçons du 23/12/2026 (lots 1.15.277 à 1.15.283)** : voir l'état du 23/12 en tête.
 
 **Leçons du 22/12/2026 (lots 1.15.257 à 1.15.276)** : voir les trois états du 22/12 en tête.
 
