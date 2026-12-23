@@ -206,7 +206,7 @@ async def main():
         print("--- 7. case « Afficher la mer »")
         SEA = "() => window.__viewer.scene.children.some(o => o.userData && o.userData.isSea)"
         PANEL = """() => { const l = t => [...document.querySelectorAll('#optsPanel label')].find(x => x.textContent.includes(t)); const c = t => { const x = l(t); return x ? x.querySelector('input') : null; };
-          const s = c('Afficher la mer'), a = c('Mer animée'), w = document.querySelector('#optsPanel input[type=range]');
+          const s = c('Afficher la mer'), a = c('Mer animée'), w = c('Vagues');
           return { mer: s ? [s.checked, s.disabled] : null, anim: a ? [a.checked, a.disabled] : null, vagues: w ? w.disabled : null }; }"""
         o = await Onglet(br).ouvrir(BASE + "index.html?region=Mer", locale="fr-FR")
         await o.ev("document.getElementById('optsBtn').click()")

@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.286 - fenêtre Réglages en zones, avec bulles et taille réglable
+- **Zones encadrées** (demande de Klaatou), dans cet ordre : Qualité et fichiers, Affichages, Scripts et objets OpenSim, Mer, Sons, Avatar, Chat, Commandes et langue, Disposition des fenêtres. Deux colonnes si la fenêtre est assez large, sinon une. Une zone sans rien à montrer est cachée.
+- **Bulle « ? »** au bout de chaque ligne (survol, clic ou doigt), dans les cinq langues ; les détails entre parenthèses des libellés y passent.
+- **Taille réglable** en tirant le coin en bas à droite, avec ascenseurs ; taille et place gardées par le navigateur (`glb2html_optsSize`). Double-clic sur le titre : place et taille d'origine.
+- **Nouvelle case « Ligne d'état en bas de l'écran »**, à côté de Boussole et de Flèches à l'écran ; choix gardé.
+- **« Tout comme au premier lancement »** remplace « Disposition d'origine » : places et tailles comme avant, et les fenêtres fermées ou repliées sont rouvertes (aide, informations, Qualité, boussole, flèches, ligne d'état, à propos).
+- Avertissements sonores : « Chat : mon pseudo est cité », « Chat et messages privés : nouveau message » ; la bulle dit quand le bip sonne. Rien ne change dans leur déclenchement.
+- « Copier mon lien personnel (à garder SECRET !) » ; la bulle dit à quoi il sert, la phrase d'avertissement sous le bouton est retirée.
+- Tests : `tests/reglages_zones.py` (nouveau) ; `v34`, `v36`, `v41`, `v42` et `v52` adaptés aux nouveaux libellés. Non testé : Windows, Edge, vrai écran tactile. Manuels à mettre à jour.
+
 ### 23/12/2026 : 1.15.285 - compression des régions en un seul GLB
 - `glb2tiles.py --compress-site SITE` traite aussi les régions en un seul fichier (`NOM.glb`, sans `NOM.tiles.json`) ; avant, seulement les régions en tuiles. `oars2site.py` compresse ces régions d'office, comme les tuiles (`--no-compress` pour s'en passer) ; le GLB de travail reste ordinaire.
 - **Les faces restent séparées**, contrairement aux tuiles : la page recentre une région en un seul GLB sur la moyenne des origines de ses morceaux. Avec les réglages des tuiles, la salle de concert se décalait de 50 cm par rapport aux zones, et les zones liées à un morceau perdaient leur cible.

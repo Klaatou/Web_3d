@@ -433,8 +433,8 @@ async def main():
             await A.ev("document.getElementById('visLinkBtn').click()")
             lien = await A.ev("document.getElementById('visLinkOut').value")
             rapport(lien.endswith(f"#name=Lola&key={uidA}") and "?region=Discret" in lien, "« Copier mon lien personnel » : adresse de la page + #name=PSEUDO&key=CLE", lien)
-            panneau = await A.ev("document.getElementById('optsPanel').textContent")
-            rapport("secret" in panneau and "prend ton identité" in panneau, "le panneau dit que ce lien est un secret")
+            panneau = await A.ev("document.getElementById('visLinkBtn').textContent + ' ' + document.getElementById('visLinkBtn').parentNode.querySelector('.tipq').dataset.t")
+            rapport("SECRET" in panneau and "prend cette identité" in panneau, "le panneau dit que ce lien est un secret")
             # B : navigateur vierge qui ouvre le lien
             B = await Onglet(br).ouvrir(lien, init=None)
             uidB = await B.ev("localStorage.getItem('glb2html_uid')")

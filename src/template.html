@@ -95,17 +95,30 @@ body.touch #chatGrip{display:none}
 #optsPanel input[type=range]{width:150px}
 #optsPanel button{font:inherit;margin-top:4px;padding:4px 10px;border:1px solid #000;border-radius:6px;background:#fff;cursor:pointer}
 #optsPanel small{display:block;margin-top:6px;opacity:.8;contain:inline-size}
-#optsPanel small.two{white-space:pre-line}
-#optsPanel .sec{margin-top:10px;padding-top:8px;border-top:1px solid #000}
-#optsPanel .secT{font-weight:bold}
 #optsPanel .btnrow{display:flex;flex-wrap:wrap;gap:6px}
 #optsHead{position:sticky;top:-8px;z-index:1;margin:-8px -12px 4px;padding:6px 12px;background:#fff;border-bottom:1px solid #000;font-weight:bold;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:move;user-select:none;touch-action:none}
 #optsPanel #optsHead button{margin:0;padding:1px 8px;line-height:1.2}
 #optsPanel.optsFree{position:fixed;margin:0}
 #lightPanel.optsFree{position:fixed;right:auto;max-width:min(380px,calc(100vw - 16px))}
 #optsNote{border-top:1px solid #0006;padding-top:6px}
-#optsPanel{box-sizing:border-box;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow-y:auto;flex:0 1 auto;min-height:0}
-#hudR{flex:none}
+#optsPanel{box-sizing:border-box;width:430px;max-width:calc(100vw - 24px);max-height:calc(100vh - 60px);overflow:auto;resize:both;min-width:250px;flex:0 1 auto;min-height:0}
+#optsPanel.optsFree{min-height:120px}
+@media (min-width:1300px){#optsPanel{width:860px}}
+#hudR{flex:none;align-self:flex-end}
+#opts>#qual,#opts>#fxHint{align-self:flex-end}
+/* 1.15.286 : zones encadrees, sur deux colonnes si la fenetre est assez large ; bulles « ? » */
+#optsZones{columns:340px 2;column-gap:12px}
+#optsPanel .oz{break-inside:avoid;box-sizing:border-box;border:1px solid #000;border-radius:8px;margin:0 0 10px;padding:0 10px 6px;background:#fff}
+#optsPanel .ozT{margin:0 -10px 4px;padding:3px 10px;font-weight:bold;background:#e9eef2;border-bottom:1px solid #000;border-radius:7px 7px 0 0}
+#optsPanel .oz label{margin:5px 0}
+#optsPanel .oz input[type=range]{width:130px;flex:0 1 auto;min-width:50px}
+#optsPanel .ozS{border-top:1px dashed #0008;margin-top:6px;padding-top:4px;opacity:.8}
+#optsPanel .ozT + .ozS{border-top:0;margin-top:0}
+#optsPanel .tipq{margin:0 0 0 auto;padding:0;flex:none;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:bold;line-height:1;cursor:help}
+#optsPanel .tipq::before{content:'?'}
+#optsPanel .lrow{width:100%}
+#optTip{position:fixed;z-index:60;box-sizing:border-box;max-width:min(300px,calc(100vw - 16px));background:#ffffe8;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px;font:12px/1.4 ui-monospace,Consolas,monospace;box-shadow:0 2px 8px #0005;pointer-events:none;white-space:pre-line}
+#statusLine.off{display:none}
 #optsPanel .lrow{display:flex;gap:8px;align-items:center}
 #qual{flex:none;margin-top:6px;font:12px/1.4 ui-monospace,Consolas,monospace}
 #qual[hidden]{display:none}
@@ -844,13 +857,13 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
 const SRC_KEY = 'glb2html_src_' + (C.room || 'x');   // 1.15.232
 const VIS = (() => {
-  const d = { color: null, avType: 0, avSex: 0, compass: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
+  const d = { color: null, avType: 0, avSex: 0, compass: true, state: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
     const s = JSON.parse(localStorage.getItem('glb2html_visitor') || '{}');
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
     if (Number.isInteger(s.avType) && s.avType >= 0 && s.avType < 4) d.avType = s.avType;   // 1.14.34 : forme de l'avatar (quille, humanoide, robot, animal doux) et variante (masculin, feminin)
     if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 2) d.avSex = s.avSex;
-    for (const k of ['compass', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
+    for (const k of ['compass', 'state', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
     const r = JSON.parse(localStorage.getItem(SRC_KEY) || '{}');   // 1.15.232 : radio, musique et video des zones : choix retenu par region (avant : pour tout le site, un choix fait au concert coupait les sons des autres regions)
     for (const k of ['radio', 'music', 'video', 'ambient']) if (r && typeof r[k] === 'boolean') d[k] = r[k];   // 1.15.234 : ambient aussi, par region
     if (['icon', 'box'].includes(s.fxAsk)) d.fxAsk = s.fxAsk;   // 1.12.28 : propositions d'effets (reflets, rendu leger) : icone clignotante (defaut) ou message
@@ -1270,6 +1283,7 @@ if (C.compass !== false) setInterval(compassTick, 100);
 const METAL_ASKED = 'glb2html_metal_asked', METAL_KEY = 'glb2html_metal', METAL_SUGGEST = 60;   // 1.15.232 : la reponse et la valeur choisie valent pour tout le site (avant : par region, la question revenait a chaque region)   // 1.10.10 : la page propose les reflets metalliques ; la reponse est retenue par region
 let metalAskApply = p => viewer.setCfg({ metalEnv: p });      // le panneau Reglages le remplace : il retient aussi le choix
 let metalAskAgain = () => {};      // 1.10.11 : « Valeurs d'origine » efface la reponse et la page repropose les reflets (defini plus bas)
+let optsTipq = null;   // 1.15.286 : pose une bulle « ? » sur une ligne de Réglages ajoutée ailleurs (à propos)
 if (C.panel !== false) {
   const ob = document.getElementById('optsBtn'), op = document.getElementById('optsPanel');
   ob.title = tr('page.win.o.tip');   // v41 : bulle (rôle et touche)
@@ -1279,7 +1293,37 @@ if (C.panel !== false) {
   try { const s = JSON.parse(localStorage.getItem(key) || '{}'); if (typeof s.retina === 'boolean') st.retina = s.retina; if (C.sea && typeof s.sea === 'boolean') st.sea = s.sea; if (typeof s.anim === 'boolean') st.anim = s.anim; if (Number.isFinite(s.wave)) st.wave = Math.min(10, Math.max(0, s.wave)); if (Number.isFinite(s.seaM)) st.seaM = Math.min(250, Math.max(-50, s.seaM)); if (Number.isFinite(s.metal)) st.metal = Math.min(200, Math.max(0, s.metal)); if (Number.isFinite(s.oarLight)) st.oarLight = Math.min(300, Math.max(0, s.oarLight)); if (Number.isInteger(s.oarMax)) st.oarMax = Math.min(20, Math.max(1, s.oarMax)); } catch (e) {}
   try { const g = parseFloat(localStorage.getItem(METAL_KEY)); if (Number.isFinite(g)) st.metal = Math.min(200, Math.max(0, g)); } catch (e) {}   // 1.15.232 : reflets choisis par le visiteur : pour tout le site
   const mk = (tag, props) => Object.assign(document.createElement(tag), props || {});
-  const lab = (text, input) => { const l = mk('label'); l.append(input, mk('span', { textContent: text })); return l; };
+  // 1.15.286 : zones encadrees (Z.nom) ; un detail entre parentheses a la fin d'un libelle n'est plus affiche : il passe dans la bulle « ? » de la ligne (survol, clic ou doigt)
+  const court = t => t.replace(/\s*\([^()]{4,}\)$/, '');
+  const tipB = mk('div', { id: 'optTip', hidden: true }); tipB.setAttribute('role', 'tooltip'); document.body.append(tipB);
+  let tipQ = null;
+  const tipHide = () => { tipB.hidden = true; tipQ = null; };
+  const tipShow = q => {
+    tipQ = q; tipB.textContent = q.dataset.t; tipB.hidden = false;
+    const r = q.getBoundingClientRect(), w = tipB.offsetWidth, h = tipB.offsetHeight, x = r.left - w - 8;
+    tipB.style.left = (x >= 8 ? x : Math.min(innerWidth - w - 8, r.right + 8)) + 'px'; tipB.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.top - 6)) + 'px';
+    if (x < 8 && r.right + 8 + w > innerWidth) { tipB.style.left = Math.max(8, innerWidth - w - 8) + 'px'; tipB.style.top = (r.bottom + 6 + h <= innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px'; }   // petit ecran : dessous ou dessus
+  };
+  const tipq = (l, t) => {
+    const q = mk('button', { type: 'button', className: 'tipq' }); q.dataset.t = t; q.setAttribute('aria-label', t); q.onmousedown = e => e.preventDefault();
+    q.onpointerenter = e => { if (e.pointerType !== 'touch') tipShow(q); }; q.onpointerleave = e => { if (e.pointerType !== 'touch') tipHide(); };
+    q.onfocus = () => { if (q.matches(':focus-visible')) tipShow(q); }; q.onblur = tipHide;
+    q.onclick = e => { e.preventDefault(); e.stopPropagation(); if (tipQ === q && e.pointerType === 'touch') tipHide(); else tipShow(q); };
+    l.append(q); return q;
+  };
+  addEventListener('pointerdown', e => { if (tipQ && !tipQ.contains(e.target)) tipHide(); }, true); op.addEventListener('scroll', tipHide);
+  const lab = (text, input, t) => { const l = mk('label'); l.append(input, mk('span', { textContent: court(text) })); if (t) tipq(l, t); return l; };
+  const zg = mk('div', { id: 'optsZones' }), Z = {};
+  for (const k of ['qual', 'view', 'os', 'sea', 'snd', 'av', 'chat', 'cmd']) { Z[k] = mk('div', { className: 'oz', id: 'oz_' + k }); Z[k].append(mk('div', { className: 'ozT', textContent: tr('page.zone.' + k) })); zg.append(Z[k]); }
+  const sousT = (z, k) => { z.append(mk('div', { className: 'ozS', textContent: tr('page.zone.' + k) })); };
+  const zoneSync = () => {   // une zone (ou un sous-titre) sans aucune ligne visible est cachee
+    for (const z of Object.values(Z)) {
+      let s = null, vu = false, any = false;
+      for (const e of [...z.children].slice(1)) { if (e.className === 'ozS') { if (s) s.hidden = !vu; s = e; vu = false; } else if (!e.hidden) vu = any = true; }
+      if (s) s.hidden = !vu;
+      z.hidden = !any;
+    }
+  };
   const cbRetina = mk('input', { type: 'checkbox' }), cbAnim = mk('input', { type: 'checkbox' }), cbSea = mk('input', { type: 'checkbox' });
   const rgWave = mk('input', { type: 'range', min: 0, max: 10, step: 0.1 }), vWave = mk('span');
   const rgMetal = mk('input', { type: 'range', min: 0, max: 200, step: 5 }), vMetal = mk('span');   // v1.10.7 : reflets metalliques (en %)
@@ -1288,7 +1332,7 @@ if (C.panel !== false) {
   const rgSea = mk('input', { type: 'range', min: -50, max: 250, step: 0.5 }), vSea = mk('span');   // v1.9.15 : hauteur de la mer (repère de la région)
   const save = () => { try { localStorage.setItem(key, JSON.stringify(st)); } catch (e) {} };
   const sync = () => { cbRetina.checked = st.retina; cbSea.checked = st.sea; cbAnim.checked = st.anim; cbAnim.disabled = !st.sea; rgWave.value = st.wave; vWave.textContent = Number(st.wave).toFixed(1); rgWave.disabled = !st.anim || !st.sea;
-    const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); rgOar.value = st.oarLight; vOar.textContent = tr('page.opt.metal.pct', st.oarLight); wOarN.hidden = wOar.hidden = !viewer.oarLightCount(); rgOarN.value = st.oarMax; vOarN.textContent = st.oarMax; if (qualSync) qualSync(); if (oarFxSync) oarFxSync(); };
+    const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); rgOar.value = st.oarLight; vOar.textContent = tr('page.opt.metal.pct', st.oarLight); wOarN.hidden = wOar.hidden = !viewer.oarLightCount(); zoneSync(); rgOarN.value = st.oarMax; vOarN.textContent = st.oarMax; if (qualSync) qualSync(); if (oarFxSync) oarFxSync(); };
   const apply = () => { viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100 }); viewer.oarLightMax(st.oarMax); sync(); save(); };
   cbRetina.onchange = () => { st.retina = cbRetina.checked; apply(); };
   cbSea.onchange = () => { st.sea = cbSea.checked; apply(); };   // v52 : afficher / masquer la mer
@@ -1305,11 +1349,33 @@ if (C.panel !== false) {
     // et par le fichier de disposition. Les reglages fins du rendu leger suivent, a gauche s'il y a la place, sinon a droite
     const OK = 'glb2html_optsPos', head = mk('div', { id: 'optsHead', title: tr('page.win.o.move') }), bx = mk('button', { type: 'button', id: 'optsClose', textContent: '\u00d7', title: tr('page.light.close') });
     bx.setAttribute('aria-label', tr('page.light.close')); bx.onmousedown = e => e.preventDefault(); bx.onclick = () => { op.hidden = true; };
-    head.append(mk('span', { textContent: tr('page.opts') }), bx); op.append(head);
+    head.append(mk('span', { textContent: tr('page.opts') }), bx); op.append(head, zg);
     const lpn = document.getElementById('lightPanel');
     const lire = () => { try { const o = JSON.parse(localStorage.getItem(OK) || 'null'); if (o && Number.isFinite(o.x) && Number.isFinite(o.y)) return { x: o.x, y: o.y }; } catch (e) {} return null; };
-    let pos = lire(), d = null;
+    // 1.15.286 : taille choisie en tirant le coin en bas a droite (ascenseurs si besoin), gardee par le navigateur ; la fenetre se detache alors de son bouton
+    const OS = 'glb2html_optsSize', lireT = () => { try { const o = JSON.parse(localStorage.getItem(OS) || 'null'); if (o && o.w >= 100 && o.h >= 60) return { w: o.w, h: o.h }; } catch (e) {} return null; };
+    let pos = lire(), d = null, taille = lireT();
+    const tailler = () => { op.style.width = taille ? taille.w + 'px' : ''; op.style.height = taille ? taille.h + 'px' : ''; };
+    const garder = () => { try { localStorage.setItem(OK, JSON.stringify(pos)); } catch (x) {} };
+    // le coin est mene par la page, pas par le navigateur (resize: both ne sert qu'a dessiner la poignee) : celui-ci abandonne le geste quand la fenetre se detache
+    const coin = e => { const r = op.getBoundingClientRect(); return e.target === op && e.clientX >= r.right - 22 && e.clientY >= r.bottom - 22 ? r : null; };
+    op.addEventListener('mousedown', e => { if (coin(e)) e.preventDefault(); });
+    op.addEventListener('pointerdown', e => {
+      const r = e.button === 0 ? coin(e) : null; if (!r) return;
+      try { op.setPointerCapture(e.pointerId); } catch (x) {}
+      if (!pos) { pos = { x: Math.round(r.left), y: Math.round(r.top) }; poser(); garder(); }
+      const mv = v => { if (v.pointerId !== e.pointerId) return; op.style.width = Math.max(250, Math.round(r.width + v.clientX - e.clientX)) + 'px'; op.style.height = Math.max(120, Math.round(r.height + v.clientY - e.clientY)) + 'px'; };
+      const up = () => { op.removeEventListener('pointermove', mv); op.removeEventListener('pointerup', up); op.removeEventListener('pointercancel', up); };
+      op.addEventListener('pointermove', mv); op.addEventListener('pointerup', up); op.addEventListener('pointercancel', up);
+    });
+    new ResizeObserver(() => {
+      if (op.hidden) return;
+      const w = parseInt(op.style.width, 10), h = parseInt(op.style.height, 10) || op.offsetHeight;
+      if (!w || (taille && taille.w === w && taille.h === h)) return;
+      taille = { w: w, h: h }; try { localStorage.setItem(OS, JSON.stringify(taille)); } catch (x) {}
+    }).observe(op);
     const poser = () => {
+      if (op.hidden) tipHide();
       for (const e of [op, lpn]) e.classList.toggle('optsFree', !!pos);
       if (!pos) { for (const e of [op, lpn]) e.style.left = e.style.top = e.style.maxHeight = ''; return; }
       if (op.hidden) return;
@@ -1323,32 +1389,32 @@ if (C.panel !== false) {
     head.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; if (!d.go && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return; d.go = true; pos = { x: Math.round(d.l + e.clientX - d.x), y: Math.round(d.t + e.clientY - d.y) }; poser(); });
     const fin = e => { if (!d || e.pointerId !== d.id) return; const go = d.go; d = null; if (!go) return; pos = { x: parseInt(op.style.left, 10) || 0, y: parseInt(op.style.top, 10) || 0 }; try { localStorage.setItem(OK, JSON.stringify(pos)); } catch (x) {} };
     head.addEventListener('pointerup', fin); head.addEventListener('pointercancel', fin);
-    head.addEventListener('dblclick', e => { if (e.target.closest('button')) return; pos = null; try { localStorage.removeItem(OK); } catch (x) {} poser(); });
-    addEventListener('resize', poser); addEventListener('glb2html-optspos', () => { pos = lire(); poser(); });
+    head.addEventListener('dblclick', e => { if (e.target.closest('button')) return; pos = taille = null; try { localStorage.removeItem(OK); localStorage.removeItem(OS); } catch (x) {} tailler(); poser(); });
+    addEventListener('resize', poser); addEventListener('glb2html-optspos', () => { pos = lire(); taille = lireT(); tailler(); poser(); });
     new MutationObserver(poser).observe(op, { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(poser).observe(lpn, { attributes: true, attributeFilter: ['hidden'] });
-    poser();
+    tailler(); poser();
   }
-  op.append(lab(tr('page.opt.retina'), cbRetina));
+  let zExp = null, zQual = null;   // lignes creees avec le cartouche Qualite, rangees plus bas
+  Z.qual.append(lab(tr('page.opt.retina'), cbRetina, tr('page.q.retina.tip')));
   {
     // v42 : case « Rendu léger » (préréglage) et ses réglages fins, dans une sous-fenêtre à gauche de Réglages, modifiables en direct
     const cbL = mk('input', { type: 'checkbox', id: 'lightOn' }), bFine = mk('button', { type: 'button', id: 'lightFineBtn', textContent: tr('page.opt.light.fine') });
-    const row = mk('div', { className: 'lrow' }); row.append(lab(tr('page.opt.light'), cbL), bFine); op.append(row);
+    const row = mk('div', { className: 'lrow' }); row.append(lab(tr('page.opt.light'), cbL), bFine); tipq(row, tr('page.q.light.tip')); Z.qual.append(row);
     cbL.onchange = () => lightToggle(cbL.checked);
     {
       // 1.15.239 : animations OpenSim (textures animees 1.15.223, objets qui tournent 1.15.238, flammes qui vacillent 1.15.235) : une case chacune, retenue pour tout
       // le site avec le rendu leger (qui les decoche) ; une case n'apparait que si la region a de quoi l'utiliser (tuiles : a mesure qu'elles arrivent)
-      const box = mk('div', { id: 'oarFx' }), head = mk('div', { textContent: tr('page.opt.oarfx') });
-      box.append(head);
+      const box = mk('div', { id: 'oarFx' });
       const fx = [['animTex', 'page.opt.oarfx.tex', 'optOarTex', 'tex'], ['spin', 'page.opt.oarfx.spin', 'optOarSpin', 'spin'], ['kfm', 'page.opt.oarfx.kfm', 'optOarKfm', 'kfm'], ['doors', 'page.opt.oarfx.doors', 'optOarDoors', 'doors'], ['flicker', 'page.opt.oarfx.flicker', 'optOarFlicker', 'flicker'], ['walls', 'page.opt.oarfx.walls', 'optOarWalls', 'walls'], ['part', 'page.opt.oarfx.part', 'optOarPart', 'part'], ['flex', 'page.opt.oarfx.flex', 'optOarFlex', 'flex'], ['text', 'page.opt.oarfx.text', 'optOarText', 'text']].map(([k, t, id, n]) => {
-        const cb = mk('input', { type: 'checkbox', id }), l = lab(tr(t), cb);
+        const cb = mk('input', { type: 'checkbox', id }), l = lab(tr(t), cb, tr(t.replace('opt.oarfx', 'tip')));
         cb.onchange = () => lightApply({ [k]: cb.checked });
         box.append(l); return { k, cb, l, n };
       });
-      op.append(box);
+      Z.os.append(box);
       oarFxSync = () => {
         const c = viewer.oarFxCount();
         for (const f of fx) { f.cb.checked = LIGHT.st[f.k] !== false; f.l.hidden = !c[f.n]; }
-        box.hidden = fx.every(f => f.l.hidden);
+        box.hidden = fx.every(f => f.l.hidden); zoneSync();
       };
       oarFxSync();
     }
@@ -1405,15 +1471,16 @@ if (C.panel !== false) {
     // dans Réglages : la fusion (3e réglage du cartouche) et la case qui montre / cache le cartouche (état gardé par le navigateur du visiteur)
     const QH = 'glb2html_qualhide_' + (C.room || 'x');
     const cbOM = mk('input', { type: 'checkbox', id: 'optMerge' }), cbOQ = mk('input', { type: 'checkbox', id: 'optQual' });
-    if (!C.tiles) op.append(lab(tr('page.q.merge'), cbOM));
-    op.append(lab(tr('page.opt.qual'), cbOQ));
+    if (!C.tiles) Z.qual.append(lab(tr('page.q.merge'), cbOM, tr('page.q.merge.tip')));
+    const lQ = lab(tr('page.opt.qual'), cbOQ, tr('page.tip.qual'));
     {   // 1.15.283 : exports compresses ; cachee a qui n'a pas le bouton Exporter (noExport)
-      const cb = mk('input', { type: 'checkbox', id: 'optExportComp' }), l = lab(tr('page.opt.exportComp'), cb); l.title = tr('page.opt.exportComp.tip');
+      const cb = mk('input', { type: 'checkbox', id: 'optExportComp' }), l = lab(tr('page.opt.exportComp'), cb, tr('page.opt.exportComp.tip'));
       cb.checked = viewer.cfg.exportCompress !== false;
       const maj = () => { l.hidden = C.noExport === true && !viewer.isCreator; }; maj(); setInterval(maj, 1000);   // 1.15.284 : cle du salon saisie en cours de visite : la case apparait sans F5
       cb.onchange = () => { viewer.setCfg({ exportCompress: cb.checked }); try { localStorage.setItem(EXPC_KEY, cb.checked ? '1' : '0'); } catch (e) {} };
-      op.append(l);
+      zExp = l;
     }
+    zQual = lQ;
     const bQx = mk('button', { type: 'button', id: 'qualClose', textContent: '\u00d7', title: tr('page.q.close') }); bQx.setAttribute('aria-label', tr('page.q.close'));
     const vis = on => { q.hidden = !on; cbOQ.checked = on; try { localStorage.setItem(QH, on ? '0' : '1'); } catch (e) {} };
     const show = open => { qp.hidden = !open; qb.setAttribute('aria-expanded', open ? 'true' : 'false'); qb.textContent = (open ? '\u25be ' : '\u25b8 ') + tr('page.q.title'); if (open) tick(); };
@@ -1437,13 +1504,14 @@ if (C.panel !== false) {
     qualSync(); show(!seen); setInterval(tick, 1000);
   }
   if (C.sea) {
-    op.append(lab(tr('page.opt.sea'), cbSea));
-    op.append(lab(tr('page.opt.anim'), cbAnim));
-    const w = mk('label'); w.append(rgWave, mk('span', { textContent: tr('page.opt.wave') }), vWave); op.append(w);
-    const ws = mk('label'); ws.append(rgSea, mk('span', { textContent: tr('page.opt.seaY') }), vSea); op.append(ws);
+    Z.sea.append(lab(tr('page.opt.sea'), cbSea, tr('page.tip.sea')), lab(tr('page.opt.anim'), cbAnim, tr('page.tip.anim')));
+    const w = mk('label'); w.append(rgWave, mk('span', { textContent: tr('page.opt.wave') }), vWave); tipq(w, tr('page.tip.wave')); Z.sea.append(w);
+    const ws = mk('label'); ws.append(rgSea, mk('span', { textContent: tr('page.opt.seaY') }), vSea); tipq(ws, tr('page.tip.seaY')); Z.sea.append(ws);
   }
-  { const wm = mk('label'); wm.append(rgMetal, mk('span', { textContent: tr('page.opt.metal') }), vMetal); op.append(wm); }   // v1.10.7 : reflets metalliques
-  { wOar.title = tr('page.opt.oarlight.tip'); wOar.append(rgOar, mk('span', { textContent: tr('page.opt.oarlight') }), vOar); wOar.hidden = true; op.append(wOar); wOarN.title = tr('page.opt.oarmax.tip'); wOarN.append(rgOarN, mk('span', { textContent: tr('page.opt.oarmax') }), vOarN); wOarN.hidden = true; op.append(wOarN); }   // 1.15.99 : lumières de l'OAR (fichier lu après la page : visibilité revue par sync, à chaque ouverture)
+  { const wm = mk('label'); wm.append(rgMetal, mk('span', { textContent: tr('page.opt.metal') }), vMetal); tipq(wm, tr('page.tip.metal')); Z.qual.append(wm); }   // v1.10.7 : reflets metalliques
+  sousT(Z.os, 'os.light');
+  wOar.append(rgOar, mk('span', { textContent: tr('page.opt.oarlight') }), vOar); tipq(wOar, tr('page.opt.oarlight.tip')); wOar.hidden = true;   // 1.15.99 : lumières de l'OAR (fichier lu après la page : visibilité revue par sync, à chaque ouverture)
+  wOarN.append(rgOarN, mk('span', { textContent: tr('page.opt.oarmax') }), vOarN); tipq(wOarN, tr('page.opt.oarmax.tip')); wOarN.hidden = true; Z.os.append(wOar, wOarN);
   if (C.walk) {
     // 1.15.29 : couleur et forme visibles meme sans serveur : la page les dessine, le serveur ne sert qu'a les montrer aux autres
     // couleur de l'avatar : annoncée au serveur de présence à la connexion (le nom reste le repère principal)
@@ -1451,14 +1519,13 @@ if (C.panel !== false) {
     const showCol = () => { cbCol.checked = VIS.color !== null; inCol.disabled = VIS.color === null; inCol.value = '#' + (VIS.color === null ? 0x3366cc : VIS.color).toString(16).padStart(6, '0'); };
     const setCol = () => { VIS.color = cbCol.checked ? parseInt(inCol.value.slice(1), 16) : null; viewer.setMyColor(VIS.color); visSave(); showCol(); };
     cbCol.onchange = setCol; inCol.oninput = () => { if (cbCol.checked) setCol(); };
-    const lc = mk('label'); lc.append(cbCol, mk('span', { textContent: tr('page.opt.color') }), inCol); op.append(lc);
-    op.append(mk('small', { className: 'two', textContent: tr('page.opt.color.note') }));   // v42 : deux lignes courtes
+    const lc = mk('label'); lc.append(cbCol, mk('span', { textContent: tr('page.opt.color') }), inCol); tipq(lc, tr('page.opt.color.note')); Z.av.append(lc);
     // 1.14.34 : forme de l'avatar, annoncee au serveur comme la couleur ; la quille reste le defaut.
     // 1.14.36 : la variante (masculin / feminin) se choisit dans une liste, puis le type dans une rangee de quatre vignettes (celles de la variante choisie) ;
     // le type choisi est repere par un cadre epais et une etoile devant son nom (pas seulement par la couleur) ; le tout se refait a chaque changement de variante ou de couleur
     {
       const sSex = mk('select', { id: 'visAvSex' }), row = mk('div', { id: 'visAvRow' });
-      row.style.cssText = 'display:flex;gap:6px;margin:4px 0';
+      row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:4px 0';
       [tr('page.opt.avsex.0'), tr('page.opt.avsex.1')].forEach((x, i) => sSex.append(mk('option', { value: String(i), textContent: x })));
       sSex.value = String(VIS.avSex);
       const names = [tr('page.opt.avtype.0'), tr('page.opt.avtype.1'), tr('page.opt.avtype.2'), tr('page.opt.avtype.3')], bt = [];
@@ -1474,7 +1541,7 @@ if (C.panel !== false) {
       const draw = () => { clearTimeout(pvT); pvT = setTimeout(() => { const us = viewer.avatarPreviews([0, 1, 2, 3].map(i => i * 2 + VIS.avSex), viewer.myColorNow, 144, 180); bt.forEach((x, i) => { const u = us && us[i]; x.im.hidden = !u; if (u) x.im.src = u; }); }, 150); };
       const apply = () => { VIS.avSex = +sSex.value; viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex); visSave(); mark(); draw(); };
       sSex.onchange = apply; inCol.addEventListener('input', draw); cbCol.addEventListener('change', draw);
-      const la = mk('label'); la.append(mk('span', { textContent: tr('page.opt.avatar') }), sSex); op.append(la, row);
+      const la = mk('label'); la.append(mk('span', { textContent: tr('page.opt.avatar') }), sSex); tipq(la, tr('page.tip.avatar')); Z.av.append(la, row);
       mark(); draw();
     }
     showCol();
@@ -1488,36 +1555,41 @@ if (C.panel !== false) {
       lo.value = u.href; lo.hidden = false;
       toast((await copyText(u.href, lo)) ? tr('page.toast.copied') : tr('page.toast.copyfail'));
     };
-    op.append(bl, lo, mk('small', { textContent: tr('page.opt.link.note') }));
+    const rl = mk('div', { className: 'lrow' }); rl.append(bl); tipq(rl, tr('page.opt.link.note')); Z.av.append(rl, lo);
   }
+  let zNight = null;
   {   // 1.15.87 : case Nuit ; nuit imposée à tous par le créateur ou le DJ (@jour éteint) : cochée et grisée, un message à chaque changement
-    const cb = mk('input', { type: 'checkbox', id: 'visNight' }), l = lab(tr('page.opt.night'), cb);
+    const cb = mk('input', { type: 'checkbox', id: 'visNight' }), l = lab(tr('page.opt.night'), cb, tr('page.tip.night')), q = l.querySelector('.tipq');
     let imp0 = false;
     nightSync = () => {
       const imp = !!viewer.lightState('@jour');
-      cb.checked = imp || viewer.cfg.night === true; cb.disabled = imp; l.title = imp ? tr('page.opt.night.imposed') : '';
+      cb.checked = imp || viewer.cfg.night === true; cb.disabled = imp; q.dataset.t = tr(imp ? 'page.opt.night.imposed' : 'page.tip.night');
       if (imp !== imp0) { imp0 = imp; toast(tr(imp ? 'page.night.on' : 'page.night.off')); }
     };
     cb.onchange = () => { try { localStorage.setItem(NIGHT_KEY, cb.checked ? '1' : '0'); } catch (e) {} viewer.setCfg({ night: cb.checked }); nightSync(); };
-    op.append(l); nightSync(); setInterval(nightSync, 1000);
+    zNight = l; nightSync(); setInterval(nightSync, 1000);
   }
   if (C.compass !== false) {   // v37 : boussole (cap de l'avatar, de la caméra en vue globale)
-    const cb = mk('input', { type: 'checkbox', id: 'visCompass' }); cb.checked = VIS.compass; cb.onchange = () => { VIS.compass = cb.checked; visSave(); compassTick(); }; op.append(lab(tr('page.opt.compass'), cb));
+    const cb = mk('input', { type: 'checkbox', id: 'visCompass' }); cb.checked = VIS.compass; cb.onchange = () => { VIS.compass = cb.checked; visSave(); compassTick(); }; Z.view.append(lab(tr('page.opt.compass'), cb, tr('page.tip.compass')));
   }
+  const cbPad = mk('input', { type: 'checkbox', id: 'visPad' });
+  if (C.walk) Z.view.append(lab(tr('page.opt.pad'), cbPad, tr('page.tip.pad')));
+  if (C.walk) { const cb = mk('input', { type: 'checkbox', id: 'visState' }); cb.checked = VIS.state; cb.onchange = () => { VIS.state = cb.checked; visSave(); document.getElementById('statusLine').classList.toggle('off', !cb.checked); }; Z.view.append(lab(tr('page.opt.state'), cb, tr('page.tip.state'))); }   // 1.15.286
+  Z.view.append(zQual, zNight);
   let spotBodySync = () => {};   // 1.15.12 : case « Corps des projecteurs » : montree seulement si la region a des projecteurs (zones light, qui peuvent arriver apres la page : mise a jour a l'ouverture du panneau)
-  { const cb = mk('input', { type: 'checkbox', id: 'visSpotBody' }), l = lab(tr('page.opt.spotbody'), cb); cb.checked = VIS.spotBody; l.hidden = true; op.append(l);
+  { const cb = mk('input', { type: 'checkbox', id: 'visSpotBody' }), l = lab(tr('page.opt.spotbody'), cb, tr('page.tip.spotbody')); cb.checked = VIS.spotBody; l.hidden = true; Z.os.append(l);
     cb.onchange = () => { VIS.spotBody = cb.checked; visSave(); viewer.setLightBodies(cb.checked); };
-    spotBodySync = () => { l.hidden = !viewer.lightCount(); };
+    spotBodySync = () => { l.hidden = !viewer.lightCount(); zoneSync(); };
     viewer.setLightBodies(VIS.spotBody); }
   if (viewer.getZones().some(z => z.type === 'image') || C.zonesLive) {   // 1.12.35 : zones deja lues (format unifie ou ancien)   // reperage des zones image : numeros, jamais memorises (decoche a chaque ouverture)
-    const cb = mk('input', { type: 'checkbox', id: 'visZoneNums' }); cb.onchange = () => viewer.setZoneNumbers(cb.checked); op.append(lab(tr('page.opt.zonenums'), cb));
+    const cb = mk('input', { type: 'checkbox', id: 'visZoneNums' }); cb.onchange = () => viewer.setZoneNumbers(cb.checked); Z.view.append(lab(tr('page.opt.zonenums'), cb, tr('page.tip.zonenums')));
   }
   if (C.presenceUrl && C.walk && C.chat) {
     const nh = mk('input', { type: 'number', id: 'visHist', min: 20, max: 2000, step: 10, value: VIS.histMax });
     nh.onchange = () => { const v = Math.max(20, Math.min(2000, Math.round(Number(nh.value) || 200))); nh.value = v; VIS.histMax = v; visSave(); chatTrim(); };
-    op.append(lab(tr('page.opt.histmax'), nh));
+    Z.chat.append(lab(tr('page.opt.histmax'), nh, tr('page.tip.histmax')));
     for (const [k, t, id] of [['bold', tr('page.opt.bold'), 'visBold'], ['blink', tr('page.opt.blink'), 'visBlink']]) {
-      const cb = mk('input', { type: 'checkbox', id }); cb.checked = VIS[k]; cb.onchange = () => { VIS[k] = cb.checked; visSave(); }; op.append(lab(t, cb));
+      const cb = mk('input', { type: 'checkbox', id }); cb.checked = VIS[k]; cb.onchange = () => { VIS[k] = cb.checked; visSave(); }; Z.chat.append(lab(t, cb, tr('page.tip.' + k)));
     }
   }
   if (C.walk) {
@@ -1528,24 +1600,27 @@ if (C.panel !== false) {
     cbS.onchange = () => { VIS.sounds = cbS.checked; visSave(); syncS(); RADIO.refresh(); MUSIC.refresh(); AMB.refresh(); };
     rgV.oninput = () => { VIS.volume = parseInt(rgV.value, 10); vV.textContent = String(VIS.volume); visSave(); RADIO.refresh(); MUSIC.refresh(); };
     rgV.onchange = () => { SND.sample(); };
-    op.append(lab(tr('page.opt.sounds'), cbS));
-    const wv = mk('label'); wv.append(rgV, mk('span', { textContent: tr('page.opt.volume') }), vV); op.append(wv);
+    Z.snd.append(lab(tr('page.opt.sounds'), cbS, tr('page.tip.sounds')));
+    const wv = mk('label'); wv.append(rgV, mk('span', { textContent: tr('page.opt.volume') }), vV); tipq(wv, tr('page.tip.volume')); Z.snd.append(wv);
+    const avis = [];   // avertissements (chat, visiteurs) : sous les sources et l'ambiance
+    sousT(Z.snd, 'snd.src');
     for (const [k, t, id, need] of [['soundCite', tr('page.opt.sound.cite'), 'visSoundCite', C.chat && !!C.presenceUrl], ['soundMsg', tr('page.opt.sound.msg'), 'visSoundMsg', C.chat && !!C.presenceUrl], ['soundJoin', tr('page.opt.sound.join'), 'visSoundJoin', !!C.presenceUrl], ['soundLeave', tr('page.opt.sound.leave'), 'visSoundLeave', !!C.presenceUrl], ['radio', tr('page.opt.sound.radio'), 'visRadio', true], ['music', tr('page.opt.sound.music'), 'visMusic', true], ['video', tr('page.opt.sound.video'), 'visVideo', true]]) {
       if (!need) continue;
       const cb = mk('input', { type: 'checkbox', id }); cb.checked = VIS[k]; cb.onchange = () => {
         VIS[k] = cb.checked;
         if (cb.checked && (k === 'radio' || k === 'music' || k === 'video')) { srcOnly(k); srcPref(k); }   // 1.11.4 : une seule source (radio, musique ou video des zones ; 1.12.21 : la video aussi)
         visSave(); if (k === 'radio' || k === 'music' || k === 'video') { audioArbitre(); RADIO.refresh(); MUSIC.refresh(); }
-      }; subs.push(cb); op.append(lab(t, cb));
+      }; subs.push(cb); const l = lab(t, cb, tr('page.tip.' + k)); if (k.startsWith('sound')) avis.push(l); else Z.snd.append(l);
     }
     if (C.walk) {   // 1.15.234 : sons d'ambiance : case (par region) et volume (pour tout le site)
       const cbA = mk('input', { type: 'checkbox', id: 'visAmbient' }), rgA = mk('input', { type: 'range', min: 0, max: 100, step: 1, id: 'visAmbVolume' }), vA = mk('span');
       cbA.checked = VIS.ambient; rgA.value = VIS.ambVolume; vA.textContent = String(VIS.ambVolume);
       cbA.onchange = () => { VIS.ambient = cbA.checked; visSave(); AMB.refresh(); };
       rgA.oninput = () => { VIS.ambVolume = parseInt(rgA.value, 10); vA.textContent = String(VIS.ambVolume); visSave(); AMB.refresh(); };
-      subs.push(cbA, rgA); op.append(lab(tr('page.opt.sound.ambient'), cbA));
-      const wa = mk('label'); wa.append(rgA, mk('span', { textContent: tr('page.opt.sound.ambvol') }), vA); op.append(wa);
+      subs.push(cbA, rgA); sousT(Z.snd, 'snd.amb'); Z.snd.append(lab(tr('page.opt.sound.ambient'), cbA, tr('page.tip.ambient')));
+      const wa = mk('label'); wa.append(rgA, mk('span', { textContent: tr('page.opt.sound.ambvol') }), vA); tipq(wa, tr('page.tip.ambvol')); Z.snd.append(wa);
     }
+    if (avis.length) { sousT(Z.snd, 'snd.warn'); Z.snd.append(...avis); }
     syncS();
   }
   if (C.walk) {
@@ -1553,15 +1628,14 @@ if (C.panel !== false) {
     const sel = mk('select', { id: 'visLayout' });
     for (const [v, t] of [['auto', tr('common.auto')], ['azerty', 'AZERTY'], ['qwerty', 'QWERTY']]) sel.append(mk('option', { value: v, textContent: t }));
     sel.value = VIS.layout; sel.onchange = () => { VIS.layout = sel.value; visSave(); KB.setPref(VIS.layout); };
-    const l = mk('label'); l.append(mk('span', { textContent: tr('page.opt.layout') }), sel); op.append(l);
+    const l = mk('label'); l.append(mk('span', { textContent: tr('page.opt.layout') }), sel); tipq(l, tr('page.tip.layout')); Z.cmd.append(l);
     // v46 : flèches à l'écran (aussi : touche K, bouton « Flèches (K) ») et commandes tactiles (Auto : écran tactile détecté)
-    const cbPad = mk('input', { type: 'checkbox', id: 'visPad' }); cbPad.checked = VIS.pad;
+    cbPad.checked = VIS.pad;
     cbPad.onchange = () => { VIS.pad = cbPad.checked; visSave(); CTL.apply(); };
-    op.append(lab(tr('page.opt.pad'), cbPad));
     const selT = mk('select', { id: 'visTouch' });
     for (const [v, t] of [['auto', tr('common.auto')], ['on', tr('page.opt.touch.on')], ['off', tr('page.opt.touch.off')]]) selT.append(mk('option', { value: v, textContent: t }));
     selT.value = VIS.touch; selT.onchange = () => { VIS.touch = selT.value; visSave(); CTL.apply(); };
-    const lt = mk('label'); lt.append(mk('span', { textContent: tr('page.opt.touch') }), selT); op.append(lt);
+    const lt = mk('label'); lt.append(mk('span', { textContent: tr('page.opt.touch') }), selT); tipq(lt, tr('page.tip.touch')); Z.cmd.append(lt);
     CTL.sync = () => { cbPad.checked = VIS.pad; selT.value = VIS.touch; };
   }
   {
@@ -1569,14 +1643,14 @@ if (C.panel !== false) {
     const selF = mk('select', { id: 'visFxAsk' });
     for (const [v, t] of [['icon', tr('page.opt.fxask.icon')], ['box', tr('page.opt.fxask.box')]]) selF.append(mk('option', { value: v, textContent: t }));
     selF.value = VIS.fxAsk; selF.onchange = () => { VIS.fxAsk = selF.value; visSave(); if (VIS.fxAsk === 'box') fxShow(); };
-    const lf = mk('label'); lf.append(mk('span', { textContent: tr('page.opt.fxask') }), selF); op.append(lf);
+    const lf = mk('label'); lf.append(mk('span', { textContent: tr('page.opt.fxask') }), selF); tipq(lf, tr('page.tip.fxask')); Z.qual.append(lf, zExp);
   }
   {
     // v36 : langue de la page (Auto = première langue du navigateur disponible, sinon l'anglais) ; changer recharge la page
     const selL = mk('select', { id: 'visLang' });
     for (const [v, tt] of i18nChoices()) selL.append(mk('option', { value: v, textContent: tt }));
     selL.value = LANG_PREF; selL.onchange = () => setLangPref(selL.value);
-    const ll = mk('label'); ll.append(mk('span', { textContent: tr('page.opt.lang') }), selL); op.append(ll);
+    const ll = mk('label'); ll.append(mk('span', { textContent: tr('page.opt.lang') }), selL); tipq(ll, tr('page.tip.lang')); Z.cmd.append(ll);
   }
   const rst = mk('button', { textContent: tr('page.opt.reset') });
   rst.onclick = () => { Object.assign(st, base); apply(); lightReset(); try { localStorage.removeItem(METAL_ASKED); localStorage.removeItem(METAL_KEY); } catch (e) {} metalAskAgain(); };   // v42 : le rendu léger revient aussi aux valeurs de la page ; 1.10.11 : les reflets aussi (la page les repropose)
@@ -1585,6 +1659,7 @@ if (C.panel !== false) {
   ob.onclick = () => { op.hidden = !op.hidden; if (!op.hidden) { sync(); spotBodySync(); } };
   // v37 : O ouvre / ferme la fenêtre Réglages (bascule, comme H et I) ; R est déjà pris (retour à l'arrivée)
   addEventListener('keydown', e => { const n = e.target && e.target.tagName; if (e.code === 'KeyO' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && n !== 'INPUT' && n !== 'TEXTAREA' && n !== 'SELECT') { op.hidden = !op.hidden; if (!op.hidden) { sync(); spotBodySync(); } } });
+  optsTipq = tipq; zoneSync();
   if (st.retina !== base.retina || st.sea !== base.sea || st.anim !== base.anim || st.wave !== base.wave || st.seaM !== base.seaM || st.metal !== base.metal || st.oarLight !== base.oarLight) viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100 });
 }
 // v42 : rendu sans carte graphique : proposer le rendu léger, une seule fois (la réponse est retenue ; Réglages permet de changer d'avis)
@@ -2093,7 +2168,7 @@ if (C.walk) {
   const hudL = document.getElementById('hudL'), hudR = document.getElementById('hudR');
   const WINS = { H: [wh, hhead, 'page.win.h.tip', rzH, 'glb2html_helpW'], I: [sb, shead, 'page.win.i.tip', rzI, 'glb2html_stateW'], L: [spi, sph, 'page.win.l.tip', rzL, 'glb2html_spawnW'], S: [sni, snh, 'page.win.s.tip', rzS, 'glb2html_soundW'] };
   const ORDER = ['H', 'I', 'L', 'S'];
-  const LKEYS = ['glb2html_help', 'glb2html_helpFold', 'glb2html_state', 'glb2html_stateFold', 'glb2html_spawn', 'glb2html_spawnFold', 'glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_sound', 'glb2html_soundFold', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_optsPos'];
+  const LKEYS = ['glb2html_help', 'glb2html_helpFold', 'glb2html_state', 'glb2html_stateFold', 'glb2html_spawn', 'glb2html_spawnFold', 'glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_sound', 'glb2html_soundFold', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_optsPos', 'glb2html_optsSize'];
   const layDefault = () => ({ wins: { H: { pile: 'L', home: 'L' }, I: { pile: 'L', home: 'L' }, L: { pile: 'L', home: 'L' }, S: { pile: 'L', home: 'L' } }, order: { L: ORDER.slice(), R: [] } });
   const layNorm = o => {   // disposition lue (navigateur ou fichier) : remise en forme, ou null si elle n'en est pas une
     if (!o || typeof o !== 'object' || !o.wins || typeof o.wins !== 'object') return null;
@@ -2137,7 +2212,8 @@ if (C.walk) {
   const drop = (k, x, y, r) => {
     const oR = document.getElementById('opts').getBoundingClientRect(), hR = hudR.getBoundingClientRect();
     const lR = hudL.getBoundingClientRect(), barT = document.getElementById('bar').getBoundingClientRect().top;
-    const zR = { l: Math.min(oR.left, innerWidth - 320) - 40, r: innerWidth, t: 0, b: Math.max(oR.bottom, hR.bottom) + 60 };
+    // 1.15.286 : Réglages peut etre large (deux colonnes) : la zone de rangement a droite garde sa largeur d'avant
+    const zR = { l: Math.min(Math.max(oR.left, innerWidth - 442), innerWidth - 320) - 40, r: innerWidth, t: 0, b: Math.max(oR.bottom, hR.bottom) + 60 };
     const zL = { l: 0, r: Math.max(lR.right, 200) + 60, t: Math.min(lR.height ? lR.top : barT, barT - 40) - 60, b: innerHeight };
     if (inside(zR, x, y)) return toPile(k, 'R', y);
     if (inside(zL, x, y)) return toPile(k, 'L', y);
@@ -2194,7 +2270,7 @@ if (C.walk) {
   if (C.panel !== false && opn) {
     const mkb = (id, key) => Object.assign(document.createElement('button'), { id, type: 'button', textContent: tr(key) });
     const sec = document.createElement('div'), lt = document.createElement('div'), row = document.createElement('div');   // v42 : vraie section (titre, filet, boutons)
-    sec.className = 'sec'; sec.id = 'laySec'; lt.className = 'secT'; lt.textContent = tr('page.layout.title'); row.className = 'btnrow';
+    sec.className = 'oz'; sec.id = 'laySec'; lt.className = 'ozT'; lt.textContent = tr('page.layout.title'); row.className = 'btnrow';
     const bS = mkb('laySave', 'page.layout.save'), bL = mkb('layLoad', 'page.layout.load'), bR = mkb('layReset', 'page.layout.reset');
     const fi = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', hidden: true, id: 'layFile' });
     const applyAll = () => {   // relit états et largeurs (navigateur), puis replace les fenêtres
@@ -2220,12 +2296,18 @@ if (C.walk) {
       lay = nl; laySave(); applyAll(); toast(tr('page.layout.loaded'));
     };
     bR.onclick = () => {
-      for (const key of ['glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_modsWin', 'glb2html_optsPos']) try { localStorage.removeItem(key); } catch (e) {}
-      lay = layDefault(); laySave(); applyAll(); toast(tr('page.layout.reset.done'));
+      // 1.15.286 : comme au premier lancement : places, tailles, et fenetres fermees ou repliees rouvertes (aide, informations, arrivees, Qualite, boussole, fleches, ligne d'etat, a propos)
+      for (const key of [...LKEYS, 'glb2html_modsWin']) try { localStorage.removeItem(key); } catch (e) {}
+      lay = layDefault(); laySave(); applyAll();
+      const ferme = opn.hidden;
+      for (const id of ['visCompass', 'visPad', 'visState', 'optQual', 'aboutOpt']) { const c = document.getElementById(id); if (c && !c.checked) c.click(); }
+      { const q = document.getElementById('qualPanel'), b = document.getElementById('qualBtn'); if (q && q.hidden && b) b.click(); }
+      opn.hidden = ferme;   // remettre le cartouche Qualite ferme Réglages
+      toast(tr('page.layout.reset.done'));
     };
     for (const b of [bS, bL, bR]) b.onmousedown = e => e.preventDefault();
     row.append(bS, bL, bR); sec.append(lt, row, fi);
-    const note = document.getElementById('optsNote'); if (note && note.parentNode === opn) opn.insertBefore(sec, note); else opn.append(sec);
+    (document.getElementById('optsZones') || opn).append(sec);
   }
   const applyHelp = walking => { fillGroups(walking ? walkGroups() : orbitGroups()); viewTick(); stateP.apply(); soundP.apply(); applySpawn(); helpP.apply(); hb.hidden = false; hb.textContent = !helpP.open ? tr('page.btn.help') : (helpP.folded ? tr('page.btn.help.expand') : tr('page.btn.help.hide')); };
   const toggleHelp = () => { helpP.cycle(); applyHelp(viewer.walking); };
@@ -2433,6 +2515,7 @@ if (C.walk) {
     }
     // ligne d'état : mode en gras (mot écrit, jamais une couleur), puis allure, vue et position ; en vue globale, la cible
     const statusTick = () => {
+      stl.classList.toggle('off', !VIS.state);   // 1.15.286 : case « Ligne d'état » de Réglages
       const w = viewer.walking;
       if (w) {
         const g = viewer.getWalk().pos;
@@ -3609,7 +3692,7 @@ ABOUT.ready.then(() => {
     const cb = document.createElement('input'), lb = document.createElement('label'), sp = document.createElement('span');
     cb.type = 'checkbox'; cb.id = 'aboutOpt'; cb.checked = !aboutHidden(); sp.textContent = tr('page.about.opt'); lb.append(cb, sp);
     cb.onchange = () => aboutSetHidden(!cb.checked);
-    const note = document.getElementById('optsNote'); if (note && note.parentNode === opn) opn.insertBefore(lb, document.getElementById('laySec') || note); else opn.append(lb);
+    if (optsTipq) optsTipq(lb, tr('page.tip.about')); (document.getElementById('oz_view') || opn).append(lb);
     aboutOpt = cb;
   }
   for (const f of KB.listeners) { try { f(); } catch (e) {} }   // redessine l'aide : ligne de la touche ? et bouton

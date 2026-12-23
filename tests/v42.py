@@ -137,14 +137,14 @@ async def main():
         rapport(await o.ev(RECT, "lightPanel") is None, "bouton de fermeture")
 
         print("--- 4. note de couleur sur deux lignes, largeur de Réglages")
-        n = await o.ev("(() => { const s = document.querySelector('#optsPanel small.two'); const lh = parseFloat(getComputedStyle(s).lineHeight); return Math.round(s.getBoundingClientRect().height / lh); })()")
-        rapport(n == 2, "note de couleur : deux lignes", n)
+        n = await o.ev("(document.getElementById('visColorOn').closest('label').querySelector('.tipq') || { dataset: { t: '' } }).dataset.t.split('\\n').length")
+        rapport(n == 2, "note de couleur : dans la bulle, deux lignes", n)
         rr = await o.ev(RECT, "optsPanel")
-        rapport(rr[2] <= 420.5, "Réglages : 420 px de large au plus", rr)
+        rapport(rr[2] <= 860.5, "Réglages : 860 px de large au plus", rr)
         rapport(rr[1] + rr[3] <= 700, "Réglages tient dans la hauteur de l'écran (défilement au-delà)", rr)
         print(f"        (Réglages : {rr[2]:.0f} x {rr[3]:.0f} px)")
 
-        sec = await o.ev("(() => { const s = document.getElementById('laySec'), t = s && s.querySelector('.secT'); return s ? [t.textContent, getComputedStyle(t).fontWeight, s.querySelectorAll('button').length, getComputedStyle(s).borderTopStyle] : null; })()")
+        sec = await o.ev("(() => { const s = document.getElementById('laySec'), t = s && s.querySelector('.ozT'); return s ? [t.textContent, getComputedStyle(t).fontWeight, s.querySelectorAll('button').length, getComputedStyle(s).borderTopStyle] : null; })()")
         rapport(sec and sec[0] == "Disposition des fenêtres" and int(sec[1]) >= 600 and sec[2] == 3 and sec[3] == "solid", "Disposition des fenêtres : vraie section (titre en gras, filet, trois boutons)", sec)
         rapport(await o.ev("document.getElementById('optsPanel').lastElementChild.id === 'optsNote'"), "la note « En promenade, Échap… » est tout en bas de Réglages")
 

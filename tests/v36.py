@@ -562,7 +562,7 @@ async def main():
             et = await a.ev("({ sons: document.getElementById('visSounds').checked, vol: document.getElementById('visVolume').value, cite: document.getElementById('visSoundCite').checked, join: document.getElementById('visSoundJoin').checked, leave: document.getElementById('visSoundLeave').checked })")
             rapport(et == {"sons": True, "vol": "50", "cite": True, "join": True, "leave": True}, "réglages visiteur : Sons cochée, volume 50, trois cases cochées par défaut", et)
             lib = await a.ev("[...document.querySelectorAll('#optsPanel label')].map(l => l.textContent)")
-            rapport("Bip quand un message cite mon pseudo" in lib and "Son à l'arrivée d'un visiteur" in lib and "Son au départ d'un visiteur" in lib and not any("sonore" in l for l in lib), "libellés des cases (« sonore » disparu)", lib)
+            rapport("Chat : mon pseudo est cité" in lib and "Arrivée d'un visiteur" in lib and "Départ d'un visiteur" in lib and not any("sonore" in l for l in lib), "libellés des cases (« sonore » disparu)", lib)
             await a.ev("(() => { const r = document.getElementById('visVolume'); r.value = 100; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); })()")
             await asyncio.sleep(2.1)
             ws3 = await ws_client("Dora", "D" * 24)

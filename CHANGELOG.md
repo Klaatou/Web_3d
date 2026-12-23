@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.286 - Settings window in sections, with tips and adjustable size
+- **Framed sections** (asked by Klaatou), in this order: Quality and files, Display, OpenSim scripts and objects, Sea, Sounds, Avatar, Chat, Controls and language, Window layout. Two columns if the window is wide enough, otherwise one. A section with nothing to show is hidden.
+- **"?" tip** at the end of every line (hover, click or finger), in the five languages; the details in brackets of the labels move there.
+- **Adjustable size** by dragging the bottom right corner, with scrollbars; size and place remembered by the browser (`glb2html_optsSize`). Double-click on the title: original place and size.
+- **New box "Status line at the bottom of the screen"**, next to Compass and On-screen arrows; the choice is remembered.
+- **"Everything as on first launch"** replaces "Original layout": places and sizes as before, and closed or folded windows are opened again (help, information, Quality, compass, arrows, status line, about).
+- Sound alerts: "Chat: my nickname is mentioned", "Chat and private messages: new message"; the tip says when the beep sounds. What triggers them does not change.
+- "Copy my personal link (keep it SECRET!)"; the tip says what it is for, the warning sentence under the button is removed.
+- Tests: `tests/reglages_zones.py` (new); `v34`, `v36`, `v41`, `v42` and `v52` adapted to the new labels. Not tested: Windows, Edge, real touch screen. Manuals to be updated.
+
 ### 23/12/2026: 1.15.285 - compression of regions in a single GLB
 - `glb2tiles.py --compress-site SITE` also handles the regions in a single file (`NAME.glb`, without `NAME.tiles.json`); before, only the regions in tiles. `oars2site.py` compresses these regions by default, like the tiles (`--no-compress` to do without); the working GLB stays ordinary.
 - **Faces stay separate**, unlike in tiles: the page centres a region in a single GLB on the average of the origins of its pieces. With the settings used for tiles, the concert hall moved by 50 cm relative to the zones, and zones linked to a piece lost their target.
