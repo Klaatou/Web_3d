@@ -34,7 +34,7 @@ Les GLB compressés (Draco, meshopt) sont refusés en entrée.
 (-cc -kn -ke -km -vpf -vtf ; jamais -tc) ; gltfpack est cherché dans le PATH, sinon par npx. Un fichier déjà compressé est sauté ;
 X.tiles.json n'est pas modifié (ses « bytes » restent ceux d'avant la compression : le budget de chargement reste prudent).
 --compress-site SITE (1.15.281) : la même chose pour toutes les régions en tuiles d'un site, déjà converties ; retire aussi les tuiles
-d'une conversion précédente que X.tiles.json ne cite plus. --dry-run : montre sans rien changer. --only REGEX : certaines régions.
+d'une conversion précédente que X.tiles.json ne cite plus. 1.15.285 : et les régions en un seul GLB (NOM.glb sans NOM.tiles.json). --dry-run : montre sans rien changer. --only REGEX : certaines régions.
 
 Les fonctions communes de mesure (lecture de l'en-tête, matrices, instances) viennent de glb-stats.py, qui doit se
 trouver à côté de ce script (build.py le recopie dans dist/).
@@ -2264,12 +2264,14 @@ def reparer_nan(g, d, deb):
     return bytes(d), True
 
 
-def preparer(ch, dest, lumineux):
+def preparer(ch, dest, lumineux, unique=False):
     """1.15.281 : copie d'une tuile, prête pour gltfpack (les octets ne changent pas, seulement l'en-tête) ; rend faux si rien n'est à préparer.
     - gltfpack réunit les faces d'un mesh qui ont la même matière ; X.lights.json désigne les faces qui brillent par leur numéro : les faces d'un objet
       dont une partie seulement brille reçoivent un extras différent, gltfpack les laisse alors séparées, dans le même ordre ;
     - positions NaN : réparées (reparer_nan) ;
-    - images identiques octet pour octet : une seule est gardée, toutes les textures la montrent."""
+    - images identiques octet pour octet : une seule est gardée, toutes les textures la montrent ;
+    - unique (1.15.285, région en un seul GLB) : toutes les faces restent séparées. La page recentre la région sur la moyenne des origines de ses morceaux et nomme
+      un morceau d'après son rang : des faces réunies déplaceraient tout le décor par rapport aux zones."""
     d = Path(ch).read_bytes()
     n = struct.unpack_from("<I", d, 12)[0]
     g = json.loads(d[20:20 + n].decode("utf-8"))
@@ -2277,7 +2279,13 @@ def preparer(ch, dest, lumineux):
     d, change = reparer_nan(g, d, deb)
     noeuds, meshes = g.get("nodes", []), g.get("meshes", [])
     parent = {c: k for k, x in enumerate(noeuds) for c in x.get("children", [])}
-    if lumineux:
+    if unique:
+        for m in meshes:
+            if len(m["primitives"]) > 1:
+                change = True
+                for f, pr in enumerate(m["primitives"]):
+                    pr["extras"] = dict(pr.get("extras") or {}, face=f)
+    elif lumineux:
         S = stats()
         vus = set()
         for k, x in enumerate(noeuds):
@@ -2328,7 +2336,176 @@ def preparer(ch, dest, lumineux):
     return True
 
 
-def compresser_un(commande, ch, lumineux):
+def lire_glb(ch):
+    d = Path(ch).read_bytes()
+    n = struct.unpack_from("<I", d, 12)[0]
+    return json.loads(d[20:20 + n].decode("utf-8")), d[28 + n:]
+
+
+def arbre(g):
+    """nœuds de la scène dans l'ordre de la page : [(profondeur, nœud)] ; un nœud sans nom, sans mesh, sans extras et sans enfant ne compte pas (gltfpack le retire)"""
+    noeuds = g.get("nodes", [])
+    utile = {}
+    for k in ordre_enfants_dabord(g):
+        x = noeuds[k]
+        utile[k] = bool(x.get("name") or "mesh" in x or x.get("extras") or any(utile.get(c) for c in x.get("children", [])))
+    out, pile = [], [(0, k) for k in reversed(g["scenes"][g.get("scene", 0)].get("nodes", []))]
+    while pile:
+        p, k = pile.pop()
+        if utile.get(k):
+            out.append((p, noeuds[k]))
+            pile.extend((p + 1, c) for c in reversed(noeuds[k].get("children", [])))
+    return out
+
+
+def ordre_enfants_dabord(g):
+    noeuds, ordre, pile = g.get("nodes", []), [], list(g["scenes"][g.get("scene", 0)].get("nodes", []))
+    while pile:
+        k = pile.pop()
+        ordre.append(k)
+        pile.extend(noeuds[k].get("children", []))
+    return reversed(ordre)
+
+
+def face_vide(g, b, pr):
+    """vrai si aucun triangle de la face n'a de surface : deux sommets au même endroit dans chacun (gltfpack retire une telle face)"""
+    accs, vues = g["accessors"], g.get("bufferViews", [])
+    if pr.get("mode", 4) != 4:
+        return False
+    a = accs[pr["attributes"]["POSITION"]]
+    if "bufferView" not in a or a.get("componentType") != 5126:
+        return False
+    v = vues[a["bufferView"]]
+    o, pas = v.get("byteOffset", 0) + a.get("byteOffset", 0), v.get("byteStride", 12)
+    ix = range(a["count"])
+    if "indices" in pr:
+        i = accs[pr["indices"]]
+        t = {5121: "B", 5123: "H", 5125: "I"}[i["componentType"]]
+        ix = struct.unpack_from("<%d%s" % (i["count"], t), b, vues[i["bufferView"]].get("byteOffset", 0) + i.get("byteOffset", 0)) if i["count"] else ()
+    pt = [struct.unpack_from("<3f", b, o + k * pas) for k in ix]
+    return all(p == q or q == r or p == r or not math.isfinite(sum(p) + sum(q) + sum(r)) for p, q, r in zip(pt[::3], pt[1::3], pt[2::3]))
+
+
+def comparer_unique(ch, g, b, h, bh):
+    """1.15.285 : région en un seul GLB : le fichier compressé (h, bh) doit donner à la page la même région que l'original (g, b) : mêmes nœuds, noms, extras et places,
+    mêmes faces dans le même ordre. Une face sans surface, retirée par gltfpack, est remise (un triangle nul) : le nombre de morceaux fixe le centre de la région.
+    Au moindre autre écart, ErreurGlb : l'original reste. Rend le nouveau bloc binaire."""
+    def ecart(quoi):
+        raise ErreurGlb(_tr("py.glb2tiles.compress_ecart", quoi))
+    if g.get("skins") or g.get("animations"):
+        ecart("skins / animations")
+    S, A, B = stats(), arbre(g), arbre(h)
+    if len(A) != len(B):
+        ecart("%d / %d nodes" % (len(A), len(B)))
+    meshes, sortis = h.setdefault("meshes", []), h.setdefault("accessors", [])
+    finis, memes_mat = set(), len(g.get("materials", [])) == len(h.get("materials", []))
+    vus, faits, vides = {}, {}, []             # mesh d'origine -> mesh compressé, et l'inverse
+    for (p, x), (q, y) in zip(A, B):
+        nom = x.get("name") or "?"
+        if p != q or x.get("name") != y.get("name") or (x.get("extras") or None) != (y.get("extras") or None):
+            ecart(nom)
+        if max(abs(u - v) for u, v in zip(S.mat_noeud(x), S.mat_noeud(y))) > 0.001:
+            ecart(nom)
+        m = x.get("mesh")
+        if m is None:
+            if "mesh" in y:
+                ecart(nom)
+            continue
+        if m in vus and "mesh" not in y:           # mesh partagé dont toutes les faces sont sans surface
+            y["mesh"] = vus[m]
+        k = y.get("mesh")
+        if k is None:
+            k = y["mesh"] = len(meshes)
+            meshes.append({"primitives": []})
+        if faits.setdefault(k, m) != m:            # un mesh compressé pour deux meshes d'origine
+            ecart(nom)
+        if k in finis:
+            continue
+        finis.add(k)
+        pa, pb = g["meshes"][m]["primitives"], meshes[k]["primitives"]
+        rangs = [0] if len(pa) == 1 and len(pb) == 1 else [(r.get("extras") or {}).get("face", -1) for r in pb]
+        if rangs != sorted(set(rangs)) or any(not 0 <= r < len(pa) for r in rangs):
+            ecart(nom)
+        ici, neuf = dict(zip(rangs, pb)), []
+        for f, r in enumerate(pa):
+            s, a = ici.get(f), g["accessors"][r["attributes"]["POSITION"]]
+            lo, hi = a.get("min", []), a.get("max", [])
+            fini = len(lo) == 3 and len(hi) == 3 and all(math.isfinite(v) for v in lo + hi)
+            if s is None:
+                if not face_vide(g, b, r):
+                    ecart(nom)
+                s = {"attributes": {"POSITION": len(vides)}}
+                if "material" in r and memes_mat:
+                    s["material"] = r["material"]
+                elif pb and "material" in pb[0]:
+                    s["material"] = pb[0]["material"]
+                if r.get("extras"):
+                    s["extras"] = r["extras"]
+                vides.append((s, lo if fini else [0.0, 0.0, 0.0]))
+            else:
+                c = sortis[s["attributes"]["POSITION"]]
+                tol = 0.01 + 0.001 * max((v - u for u, v in zip(lo, hi)), default=0) if fini else 0
+                if fini and any(u < v - tol for u, v in zip(c["min"], lo)) or fini and any(u > v + tol for u, v in zip(c["max"], hi)):
+                    ecart(nom)
+                if len(pa) > 1:                    # numéro ajouté par preparer
+                    if r.get("extras"):
+                        s["extras"] = r["extras"]
+                    else:
+                        s.pop("extras", None)
+            neuf.append(s)
+        meshes[k]["primitives"] = neuf
+        if m not in vus:
+            vus[m] = k
+        nm = g["meshes"][m].get("name") or ("mesh_%d" % m if k != m else None)      # nom que la page donne à un morceau
+        if nm:
+            meshes[k]["name"] = nm
+    if vides:                                      # positions propres à chaque face ; normales, UV et triangle communs
+        bh = bytearray(bh)
+        bh += b"\0" * (-len(bh) % 4)
+        v0, a0, o = len(h.setdefault("bufferViews", [])), len(sortis), len(bh)
+        blocs = [b"".join(struct.pack("<3f", *lo) * 3 for _, lo in vides), struct.pack("<9f", *(0, 1, 0) * 3), bytes(24), struct.pack("<3H", 0, 1, 2) + bytes(2)]
+        for i, x in enumerate(blocs):
+            h["bufferViews"].append({"buffer": 0, "byteOffset": len(bh), "byteLength": 6 if i == 3 else len(x), "target": 34963 if i == 3 else 34962})
+            bh += x
+        sortis += [{"bufferView": v0 + 1, "componentType": 5126, "count": 3, "type": "VEC3"}, {"bufferView": v0 + 2, "componentType": 5126, "count": 3, "type": "VEC2"},
+                   {"bufferView": v0 + 3, "componentType": 5123, "count": 3, "type": "SCALAR"}]
+        for i, (s, lo) in enumerate(vides):
+            s["attributes"] = {"POSITION": len(sortis), "NORMAL": a0, "TEXCOORD_0": a0 + 1}
+            s["indices"] = a0 + 2
+            sortis.append({"bufferView": v0, "byteOffset": 36 * i, "componentType": 5126, "count": 3, "type": "VEC3", "min": lo, "max": lo})
+        h["buffers"][0]["byteLength"] = len(bh)
+    return bytes(bh)
+
+
+def finir(ch, tmp, unique):
+    """1.15.285 : après gltfpack : le copyright du GLB d'origine est remis (gltfpack le perd) ; région en un seul GLB : comparée à l'original (comparer_unique)"""
+    if unique:
+        g, b = lire_glb(ch)
+    else:
+        g, b = entete_json(ch), b""
+    droits = (g.get("asset") or {}).get("copyright")
+    if not (unique or droits):
+        return
+    h, bh = lire_glb(tmp)
+    if droits:
+        h["asset"]["copyright"] = droits
+    if unique:
+        bh = comparer_unique(ch, g, b, h, bh)
+    js = json.dumps(h, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    js += b" " * (-len(js) % 4)
+    bh += b"\0" * (-len(bh) % 4)
+    with open(tmp, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(bh)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(bh), b"BIN\0"))
+        f.write(bh)
+
+
+def entete_json(ch):
+    with open(ch, "rb") as f:
+        t = f.read(20)
+        return json.loads(f.read(struct.unpack_from("<I", t, 12)[0]).decode("utf-8"))
+
+
+def compresser_un(commande, ch, lumineux, unique=False):
     """Compresse un GLB (fichier temporaire puis remplacement atomique) ; rend (état, octets avant, octets après, avertissements, lignes du journal)."""
     ch = Path(ch)
     ext = extensions_glb(ch)
@@ -2339,7 +2516,7 @@ def compresser_un(commande, ch, lumineux):
         return "saute", 0, 0, 0, [_tr("py.glb2tiles.compress_saute", ch.name, ", ".join(comp))]
     pret, tmp = ch.with_name(ch.stem + ".gltfpack-in.glb"), ch.with_name(ch.stem + ".gltfpack-tmp.glb")
     try:
-        entree = pret if preparer(ch, pret, lumineux) else ch
+        entree = pret if preparer(ch, pret, lumineux, unique) else ch
         # noms de fichiers seuls, depuis leur dossier : sous Windows npx est un .cmd, un chemin avec « & » et sans espace y serait coupé
         for _ in range(3):
             if tmp.exists():
@@ -2354,6 +2531,7 @@ def compresser_un(commande, ch, lumineux):
             raise ErreurGlb(_tr("py.glb2tiles.compress_code", r.returncode, " ".join(sortie.split())[:300]))
         if not [e for e in (extensions_glb(tmp) or []) if e in COMPRESSIONS]:
             raise ErreurGlb(_tr("py.glb2tiles.compress_pas_compresse"))
+        finir(ch, tmp, unique)
         a, b = ch.stat().st_size, tmp.stat().st_size
         os.replace(tmp, ch)
         return "fait", a, b, len(w), [_tr("py.glb2tiles.compress_fait", ch.name, a / MO, b / MO, len(w))] + ["    " + x for x in w[:5]]
@@ -2367,12 +2545,12 @@ def compresser_un(commande, ch, lumineux):
                 pass
 
 
-def compresser_fichiers(commande, fichiers, lumineux=None, detail=log):
+def compresser_fichiers(commande, fichiers, lumineux=None, detail=log, unique=False):
     """Compresse chaque GLB de la liste, quelques-uns à la fois ; rend {fait, saute, erreur : nombres ; avant, apres : octets ; avert}."""
     t0 = time.time()
     b = {"fait": 0, "saute": 0, "erreur": 0, "avant": 0, "apres": 0, "avert": 0}
     with concurrent.futures.ThreadPoolExecutor(max(1, min(4, (os.cpu_count() or 2) // 2))) as ex:
-        for etat, av, ap, w, lignes in ex.map(lambda f: compresser_un(commande, f, lumineux), fichiers):
+        for etat, av, ap, w, lignes in ex.map(lambda f: compresser_un(commande, f, lumineux, unique), fichiers):
             b[etat] += 1
             b["avant"] += av
             b["apres"] += ap
@@ -2417,7 +2595,8 @@ def journal_seul(msg):
 
 
 def compresser_site(site, only, essai):
-    """1.15.281 : --compress-site : chaque région en tuiles du site : tuiles compressées, tuiles d'une conversion précédente retirées ; une ligne par région."""
+    """1.15.281 : --compress-site : chaque région en tuiles du site : tuiles compressées, tuiles d'une conversion précédente retirées ;
+    1.15.285 : et chaque région en un seul GLB (NOM.glb, sans NOM.tiles.json) ; une ligne par région."""
     site = Path(site)
     if not site.is_dir():
         raise ErreurGlb(_tr("py.glb2tiles.site_absent", site))
@@ -2427,20 +2606,21 @@ def compresser_site(site, only, essai):
     if not essai:
         essayer_gltfpack(commande)                 # avant tout changement
     rx = re.compile(only, re.I) if only else None
-    regions = [d for d in sorted(site.iterdir()) if d.is_dir() and (d / f"{d.name}.tiles.json").is_file() and (not rx or rx.search(d.name))]
+    regions = [d for d in sorted(site.iterdir()) if d.is_dir() and ((d / f"{d.name}.tiles.json").is_file() or (d / f"{d.name}.glb").is_file()) and (not rx or rx.search(d.name))]
     t0 = time.time()
     tot_av = tot_ap = erreurs = pretes = 0
     for k, d in enumerate(regions, 1):
         nom = d.name
-        fichiers = fichiers_region(d, nom)
+        unique = not (d / f"{nom}.tiles.json").is_file()
+        fichiers = [d / f"{nom}.glb"] if unique else fichiers_region(d, nom)
         utiles = {f.name for f in fichiers}
         tete = f"[{k}/{len(regions)}] {nom} : "
-        if not [f for f in fichiers if f.parent != d]:
+        if not unique and not [f for f in fichiers if f.parent != d]:
             erreurs += 1
             log(tete + _tr("py.glb2tiles.site_sans_tuile"))
             continue
         # anciennes : seulement les noms que ce programme écrit, dans NOM.tiles
-        vieux = [f for f in (d / f"{nom}.tiles").glob("T_*_*_*.glb") if f.name not in utiles]
+        vieux = [f for f in (d / f"{nom}.tiles").glob("T_*_*_*.glb") if f.name not in utiles and not unique]
         faire = [f for f in fichiers if not [e for e in (extensions_glb(f) or []) if e in COMPRESSIONS]]
         avant = sum(f.stat().st_size for f in fichiers + vieux)
         if not faire and not vieux:
@@ -2461,7 +2641,7 @@ def compresser_site(site, only, essai):
             except OSError as e:
                 erreurs += 1
                 log(f"  {f.name} : {e}")
-        b = compresser_fichiers(commande, faire, faces_lumineuses(d / f"{nom}.lights.json"), journal_seul)
+        b = compresser_fichiers(commande, faire, faces_lumineuses(d / f"{nom}.lights.json"), journal_seul, unique)
         erreurs += b["erreur"]
         apres = sum(f.stat().st_size for f in fichiers + vieux if f.is_file())
         tot_av += avant

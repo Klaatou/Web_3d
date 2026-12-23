@@ -257,10 +257,13 @@ rapport(r.returncode == 0 and tailles == [(512, 384), (512, 512), (64, 64)] and 
 # ---------- --keep-work, --reuse-glb ----------
 r = lancer("--only", "^Alpha$", "--force", "--keep-work", "--lang", "en")
 rapport(r.returncode == 0 and (travail / "Alpha" / "Alpha.glb").exists(), "--keep-work : le GLB de travail est garde", (r.returncode, list(travail.glob("*"))))
-shutil.copy(site / "Alpha" / "Alpha.glb", oars / "Gamma.glb")
+if shutil.which("gltfpack") or shutil.which("npx"):      # 1.15.285 : region en un seul GLB compressee d'office dans le site ; le GLB de travail reste ordinaire
+    x = lambda f: "EXT_meshopt_compression" in lire_glb(f)[0].get("extensionsUsed", [])
+    rapport(x(site / "Alpha" / "Alpha.glb") and not x(travail / "Alpha" / "Alpha.glb"), "GLB du site compresse, GLB de travail ordinaire")
+shutil.copy(travail / "Alpha" / "Alpha.glb", oars / "Gamma.glb")
 sha_g2 = sha(oars / "Gamma.glb")
-r = lancer("--only", "^Gamma$", "--reuse-glb", "--lang", "en")
-rapport(r.returncode == 0 and (site / "Gamma" / "Gamma.glb").exists() and sha(oars / "Gamma.glb") == sha_g2, "--reuse-glb : le GLB present a cote de l'OAR est utilise, et laisse en place (copie, pas deplacement)", (r.returncode, r.stdout[-400:]))
+r = lancer("--only", "^Gamma$", "--reuse-glb", "--no-compress", "--lang", "en")
+rapport(r.returncode == 0 and (site / "Gamma" / "Gamma.glb").exists() and sha(oars / "Gamma.glb") == sha_g2 == sha(site / "Gamma" / "Gamma.glb"), "--reuse-glb, --no-compress : le GLB present a cote de l'OAR est utilise, et laisse en place (copie, pas deplacement)", (r.returncode, r.stdout[-400:]))
 
 # ---------- langues ----------
 r = lancer("--only", "^Alpha$", "--force", "--lang", "fr")

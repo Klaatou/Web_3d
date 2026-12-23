@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.285 - compression des régions en un seul GLB
+- `glb2tiles.py --compress-site SITE` traite aussi les régions en un seul fichier (`NOM.glb`, sans `NOM.tiles.json`) ; avant, seulement les régions en tuiles. `oars2site.py` compresse ces régions d'office, comme les tuiles (`--no-compress` pour s'en passer) ; le GLB de travail reste ordinaire.
+- **Les faces restent séparées**, contrairement aux tuiles : la page recentre une région en un seul GLB sur la moyenne des origines de ses morceaux. Avec les réglages des tuiles, la salle de concert se décalait de 50 cm par rapport aux zones, et les zones liées à un morceau perdaient leur cible.
+- **Comparé à l'original avant de le remplacer** (`comparer_unique`) : mêmes nœuds, noms, extras, places et faces. Une face sans surface, que gltfpack retire, est remise. Au moindre autre écart, ou si le GLB a des animations, l'original reste et la région est signalée.
+- Mesuré ici sur la salle de concert : 9,1 Mo -> 5,3 Mo, centre à 0,02 mm, mêmes 4 058 références d'objets et de morceaux.
+- **Copyright** : gltfpack effaçait celui du GLB (`--copyright`), tuiles comprises ; il est remis. Les tuiles déjà compressées ne sont pas réparées.
+- Tests : `tests/compress_unique.py` (nouveau), `tests/oars2site.py`. Non testé : Windows, Edge.
+
 ### 23/12/2026 : 1.15.284 - la case « Exporter en GLB compressé » vaut aussi pour les tuiles et la région
 - **Exporter tuile, Exporter les tuiles modifiées, Exporter région** (demande de Klaatou) : le fichier est compressé ou ordinaire selon la case de Réglages, quel que soit le fichier de départ. **Avant** : la case ne valait que pour les objets ; une tuile ou une région sortait compressée seulement si elle l'était déjà.
 - Compressé : positions au millimètre, normales sur 8 bits, UV sur 15 bits, comme gltfpack ; données réunies par sorte (`glbRepack` dans `src/core.js`). Noeuds, noms, extras, matières, images et nombre de faces ne changent pas : les références d'objets et le centre de la région restent les mêmes. Décoché : positions, normales et UV en nombres ordinaires, aucune extension (Blender).

@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.285 - compression of regions in a single GLB
+- `glb2tiles.py --compress-site SITE` also handles the regions in a single file (`NAME.glb`, without `NAME.tiles.json`); before, only the regions in tiles. `oars2site.py` compresses these regions by default, like the tiles (`--no-compress` to do without); the working GLB stays ordinary.
+- **Faces stay separate**, unlike in tiles: the page centres a region in a single GLB on the average of the origins of its pieces. With the settings used for tiles, the concert hall moved by 50 cm relative to the zones, and zones linked to a piece lost their target.
+- **Compared with the original before replacing it** (`comparer_unique`): same nodes, names, extras, places and faces. A face without area, which gltfpack removes, is put back. At any other difference, or if the GLB has animations, the original stays and the region is reported.
+- Measured here on the concert hall: 9.1 MB -> 5.3 MB, centre within 0.02 mm, same 4,058 references of objects and pieces.
+- **Copyright**: gltfpack erased the one of the GLB (`--copyright`), tiles included; it is put back. Tiles already compressed are not repaired.
+- Tests: `tests/compress_unique.py` (new), `tests/oars2site.py`. Not tested: Windows, Edge.
+
 ### 23/12/2026: 1.15.284 - the "Export as compressed GLB" box also applies to tiles and to the region
 - **Export tile, Export modified tiles, Export region** (asked by Klaatou): the file is compressed or ordinary according to the box in Settings, whatever the original file is. **Before**: the box only applied to objects; a tile or a region came out compressed only if it already was.
 - Compressed: positions to the millimetre, 8-bit normals, 15-bit UVs, like gltfpack; data gathered by kind (`glbRepack` in `src/core.js`). Nodes, names, extras, materials, images and number of faces do not change: object references and the centre of the region stay the same. Unticked: positions, normals and UVs as ordinary numbers, no extension (Blender).

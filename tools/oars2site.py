@@ -287,6 +287,10 @@ def convertir(oar, a, outils, site, travail, journal):
             if v.exists():
                 shutil.copy2(v, site / nom / (nom + ext))
                 break
+    if mode == "glb" and a.compresser and (dest / (nom + ".glb")).exists():      # 1.15.285 : region en un seul GLB : compressee d'office, comme les tuiles ; un echec laisse l'original
+        code, _ = lancer([py, str(outils / "glb2tiles.py"), "--compress-site", str(site), "--only", "^" + re.escape(nom) + "$", "--nopause"], journal, tr)
+        if code:
+            note = _tr("py.oars2site.msg_compression")
     rep.update(status="ok", message=note)
     rep["seconds"] = round(time.time() - t0, 1)
     return rep
