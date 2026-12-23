@@ -42,7 +42,11 @@ def boite(h, c=(0, 0, 0)):
     return v, n, idx
 
 
-def region(chemin):
+FOYER = {"Buche 1": ((.3, .08, .08), (-.1, -1.22, .6)), "Buche 2": ((.3, .08, .08), (.1, -1.22, .8)), "Atre": ((.8, .1, .4), (0, -1.4, .7)),
+         "Pied G": ((.1, .8, .2), (-.9, -.7, .4)), "Pied D": ((.1, .8, .2), (.9, -.7, .4)), "Manteau": ((1, .1, .3), (0, .2, .5))}   # 1.15.289 : pour element_groupe.py
+
+
+def region(chemin, foyer=False):
     blob = bytearray(); j = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "accessors": [], "bufferViews": [],
                              "materials": [{"name": "platre", "pbrMetallicRoughness": {"baseColorFactor": [.8, .8, .7, 1]}}, {"name": "bois", "pbrMetallicRoughness": {"baseColorFactor": [.5, .3, .1, 1]}}]}
 
@@ -78,7 +82,8 @@ def region(chemin):
         mur = [boite((3, 1.5, .2))] if not deux else [boite((1.5, 1.5, .2), (-1.5, 0, 0)), boite((1.5, 1.5, .2), (1.5, 0, 0))]
         po = noeud("Battant", mesh(boite((1, 1.5, .1))), (4.2, 0, 0))
         to = noeud("Toit " + nom[-1], mesh(boite((2, .2, 1), (-2, 0, 0)), boite((2, .2, 1), (2, 0, 0))), (0, 2, 0))
-        noeud(nom, mesh(*mur), (x, 1.5, 0), (po, to), racine=True)
+        fo = [noeud(k, mesh(boite(h)), c) for k, (h, c) in FOYER.items()] if foyer and deux else []
+        noeud(nom, mesh(*mur), (x, 1.5, 0), (po, to, *fo), racine=True)
     while len(blob) % 4:
         blob.append(0)
     j["buffers"] = [{"byteLength": len(blob)}]; t = json.dumps(j).encode(); t += b" " * (-len(t) % 4)

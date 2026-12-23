@@ -2609,6 +2609,8 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     let acts; const k = info && info.carry, acts0 = (k && ACTS[k.state]) || null;
     acts = acts0 && !viewer.editAllowed ? acts0.filter(x => !['take', 'delete', 'restore'].includes(x)) : acts0;
     if (acts && k.mix && acts.includes('ghost')) acts = acts.flatMap(x => x === 'ghost' ? ['ghost', 'solid'] : [x]);   // 1.15.262 : une partie se traverse, l'autre non : les deux boutons
+    if (acts && k.part && ['ok', 'far'].includes(k.state)) acts = acts.concat(['add', 'grow']);   // 1.15.289 : plusieurs parties
+    if (acts && k.count > 1) acts = acts.filter(x => x !== 'drive');
     if (acts && !viewer.driveAllowed) acts = acts.filter(x => x !== 'drive');   // 1.15.246 : --no-edit-objects : ni Prendre, ni Conduire, ni Effacer pour un visiteur
     // sans --names, la bulle ne sert qu'au menu : rien pour le sol, le terrain, les tuiles
     if (!info || (!C.names && !acts && !(k && (k.state === 'taken' || k.state === 'norefs')))) { tag.hidden = true; tag.style.pointerEvents = ''; return; }
@@ -2616,16 +2618,16 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     const b = document.createElement('b'); b.textContent = info.building || info.name || tr('page.pick.noname'); tag.appendChild(b);
     const line = s => { const d = document.createElement('div'); d.textContent = s; tag.appendChild(d); };
     if (C.names) { const extra = [info.name && !info.isRoot && !(k && k.part) ? tr('page.pick.part', info.name) : '', info.materials.length ? tr('page.pick.material', info.materials.join(', ')) : ''].filter(Boolean).join(' · '); if (extra) line(extra); }
-    if (k && k.part && k.state !== 'terrain') line(tr(k.main ? 'page.pick.part.main' : k.whole ? 'page.pick.part.whole' : 'page.pick.part.one', k.part));   // 1.15.288 : bouton Element : ce qui sera pris, avec ou sans --names
+    if (k && k.part && k.state !== 'terrain') line(k.count > 1 ? tr('page.pick.part.one', tr('page.pick.part.n', k.count)) : tr(k.main ? 'page.pick.part.main' : k.whole ? 'page.pick.part.whole' : 'page.pick.part.one', k.part));   // 1.15.288 : bouton Element : ce qui sera pris, avec ou sans --names
     if (k && k.size) { const [sx, sy, sz] = k.size; line(tr('page.pick.size', m(Math.max(sx, sz)), m(Math.min(sx, sz)), m(sy))); }   // longueur x largeur x hauteur de l'objet entier
     if (k && NOTE[k.state]) line(tr(NOTE[k.state]));
     if (acts) {
       const row = document.createElement('div'); row.className = 'pickActs';
       for (const a of acts) {
         const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = a;
-        bt.textContent = a === 'near' ? tr('page.pick.near', i18nNum(k.dist, 0)) : a === 'precis' ? tr('page.pick.precis') + (k.precise ? ' (on)' : '') : a === 'flip' ? tr('page.pick.flip') : a === 'pivot' ? tr('page.pick.pivot') : a === 'fine' ? tr('page.pick.fine') + (k.fine ? ' (on)' : '') : a === 'ghost' ? tr(k.ghost ? 'page.pick.solid' : 'page.pick.ghost') : tr('page.pick.' + a);   // 1.15.129 : Element   // 1.15.126 : precis
+        bt.textContent = a === 'near' ? tr('page.pick.near', i18nNum(k.dist, 0)) : a === 'precis' ? tr('page.pick.precis') + (k.precise ? ' (on)' : '') : a === 'flip' ? tr('page.pick.flip') : a === 'pivot' ? tr('page.pick.pivot') : a === 'fine' ? tr('page.pick.fine') + (k.fine ? ' (on)' : '') : a === 'add' ? tr('page.pick.add') + (k.add ? ' (on)' : '') : a === 'ghost' ? tr(k.ghost ? 'page.pick.solid' : 'page.pick.ghost') : tr('page.pick.' + a);   // 1.15.129 : Element   // 1.15.126 : precis
         bt.onmousedown = e => e.preventDefault();   // le bouton ne prend pas le focus : U, J et les fleches restent actives
-        bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (a === 'delete' && r && r.state === 'deleted') { show(Object.assign({}, info, { carry: r }), cx, cy); } else if (a === 'delete') { tag.hidden = true; tag.style.pointerEvents = ''; toast(tr('page.carry.deletefail')); } else if ((a === 'near' || a === 'precis' || a === 'fine' || a === 'flip' || a === 'pivot' || a === 'ghost' || a === 'solid') && r) show(Object.assign({}, info, { carry: r }), cx, cy); else { tag.hidden = true; tag.style.pointerEvents = ''; } };
+        bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (a === 'delete' && r && r.state === 'deleted') { show(Object.assign({}, info, { carry: r }), cx, cy); } else if (a === 'delete') { tag.hidden = true; tag.style.pointerEvents = ''; toast(tr('page.carry.deletefail')); } else if ((a === 'near' || a === 'precis' || a === 'fine' || a === 'add' || a === 'grow' || a === 'flip' || a === 'pivot' || a === 'ghost' || a === 'solid') && r) show(Object.assign({}, info, { carry: r }), cx, cy); else { tag.hidden = true; tag.style.pointerEvents = ''; } };
         row.appendChild(bt);
       }
       // 1.15.119 : Exporter a cote de U / J, seulement si pres (pas far), sauf noExport sauf createur
@@ -2640,7 +2642,8 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     }
     tag.style.pointerEvents = acts ? 'auto' : '';
     tag.hidden = false;
-    tag.style.left = Math.max(8, Math.min(innerWidth - tag.offsetWidth - 8, cx + 12)) + 'px';
+    let bx = cx + 12; if (k && k.part) { const w = tag.offsetWidth, dr = innerWidth - 8 - w - cx, ga = cx - w - 8; bx = dr >= 170 || dr >= ga ? cx + Math.min(170, Math.max(12, dr)) : cx - w - Math.min(170, ga); }   // 1.15.289 : Element : a l'ecart, pour laisser voir et cliquer les parties voisines
+    tag.style.left = Math.max(8, Math.min(innerWidth - tag.offsetWidth - 8, bx)) + 'px';
     tag.style.top = Math.max(8, Math.min(innerHeight - tag.offsetHeight - 8, cy + 12)) + 'px';
     tm = setTimeout(() => { tag.hidden = true; tag.style.pointerEvents = ''; }, 7000);   // 1.15.172 FIX : auto-masquage meme avec boutons, sinon menu permanent
     const _hideOutside = ev => { try { if (tag.hidden) return; if (tag.contains(ev.target)) { document.addEventListener('pointerdown', _hideOutside, { once: true }); return; } tag.hidden = true; tag.style.pointerEvents = ''; } catch(e){} }; document.addEventListener('pointerdown', _hideOutside, { once: true });   // 1.15.174 REVERT 173 : click seul tuait le menu suivant, retour pointerdown seul 172 : clic ailleurs ferme la bulle

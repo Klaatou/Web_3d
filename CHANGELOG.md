@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.289 - "Element": several parts at once
+- Requested by Klaatou: a fireplace is made of several parts (logs, stones), and "Element" only took one. A linked OpenSim object is a flat list: nothing in the file says that these parts belong together.
+- **Shift + click** adds a part to the group, or removes it; the **"Add a part"** button does the same with a plain click or a finger, until it is turned off.
+- **"Expand"** takes the parts of the same object that touch those already chosen (within 3 cm, from their boxes), except those over 3 m (`GROW_MAX` in `src/core.js`).
+- Yellow and black outline around each chosen part; the bubble says "Element: 6 parts" with the size of the whole, and opens at a distance so as not to hide the parts nearby. A plain click on a chosen part gives the group back, elsewhere it starts again.
+- Take, move, turn, enlarge, back to the start, Delete, Restore, ghost, solid and Export (a single GLB) apply to the whole group. A group cannot be driven.
+- Presence: each part keeps its own reference, the server does not change. It accepts 25 positions per second and per visitor: during a move the others see the parts arrive one after the other, then all in place once dropped. On their side, collisions are rebuilt only once for a group.
+- Fixed along the way: U could aim at a deleted part.
+- Tests: `tests/element_groupe.py` (new: single GLB, merging, tiles, second visitor, late visitor, exports opened again). Not tested: Windows, Edge, touch screen, This_n_That. Manuals to be updated.
+
 ### 23/12/2026: 1.15.288 - "Element" button: a single part, everywhere
 - **Tiled regions** (reported by Klaatou): "Element" was shown but always gave the whole object (`carryNodeFine` stopped on `TL.on`). It now takes the part that was clicked, found by its `extras.ref` reference; no region to convert again.
 - **All regions**: a part with a single material also gave the whole object. On the theatre of the concert hall, 164 parts out of 726.

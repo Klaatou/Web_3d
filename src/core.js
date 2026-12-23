@@ -620,7 +620,7 @@ function createViewer(container, cfg0, loader) {
   const MERGE = { on: false, out: [], orig: [], set: new Set(), stats: null };
   // 1.15.16 : objet pris avec U (voir carryToggle) ; node = noeud place directement sous l'enveloppe du modele
   const PICK = { node: null, terr: false, x: 0, z: 0 };   // 1.15.112 : menu du clic sur un objet
-  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0, precise: false, free: false, fx: 0, fy: 0, fz: 0, cyOff: 0 };   // 1.15.182 : cyOff = hauteur du centre au-dessus du pivot (orbite de la camera libre)   // 1.15.181 : free = deplacement libre (U) : centre (fx, fz) et hauteur du pivot (fy) dans le monde
+  const CARRY = { node: null, rx: 0, rz: 0, dx: 0, dz: 0, dyNode: 0, yOff: 0, lastG: null, px: NaN, py: NaN, pz: NaN, pa: NaN, ang: 0, wh: 0, q0: new THREE.Quaternion(), dyFly: 0, pitch: 0, pitchT: 0, pp: NaN, prevT: 0, precise: false, free: false, follow: [], fx: 0, fy: 0, fz: 0, cyOff: 0 };   // 1.15.182 : cyOff = hauteur du centre au-dessus du pivot (orbite de la camera libre)   // 1.15.181 : free = deplacement libre (U) : centre (fx, fz) et hauteur du pivot (fy) dans le monde
   const DELETED = new Set();
   const DELETED_NODES = new Map();   // 1.15.177 : noeuds masqués repiquables à leur ancienne position
   const MONO = { orig: null, edited: false, cb: null };   /* 1.15.189 : edited = le createur a modifie la region (deplace, efface, fantome, importe) */
@@ -654,7 +654,7 @@ function createViewer(container, cfg0, loader) {
       if (o.isSkinnedMesh || o.isInstancedMesh) { st.skipped.skinned++; return; }
       if (!g || !m || Array.isArray(m) || !g.attributes.position || !g.attributes.position.count) { st.skipped.other++; return; }
       if (m.transparent) { st.skipped.transparent++; return; }
-      if (CARRY.node) { let c = false; for (let q = o; q; q = q.parent) if (q === CARRY.node) { c = true; break; } if (c) { st.skipped.other++; return; } }   // l'objet porte ne se fusionne pas
+      if (CARRY.node) { if (carryHas(o)) { st.skipped.other++; return; } }   // l'objet porte ne se fusionne pas
       if (o.userData.spinning) { st.skipped.other++; return; }   // 1.15.238 : partie d'un objet qui tourne (extras.spin)
       if (forceState(o)) { st.skipped.other++; return; }   // 1.15.262 : rendu fantome ou solide : sa collision ne suit pas celle de sa matiere
       if (isPhantomNode(o)) { st.skipped.other++; return; }   // 1.15.241 : partie fantome : jamais dans une piece fusionnee (la grille de collision la saute, la fusion la ferait entrer)
@@ -747,7 +747,7 @@ function createViewer(container, cfg0, loader) {
   function setModel(root, asset) {   // asset : en-tete du GLB (1.15.263 : textes flottants des objets invisibles)
     if (walking) walkStop();
     MONO.orig = null; MONO.edited = false;
-    landY = null; landKey = ''; CARRY.node = null; DELETED.clear(); DELETED_NODES.clear(); deletedChanged();   // 1.15.128 : visite seule DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
+    landY = null; landKey = ''; CARRY.node = null; CARRY.follow = []; grpClear(); DELETED.clear(); DELETED_NODES.clear(); deletedChanged();   // 1.15.128 : visite seule DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
     if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); }
     model = root; root.userData.wrapper = true;
     fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boîte
@@ -944,10 +944,10 @@ function createViewer(container, cfg0, loader) {
   }
   function mgridBuild() {
     if (!TL.moved) return;
-    const h = CARRY.node; if (h) h.visible = false;   // l'objet porte ou conduit n'est pas un obstacle pour lui-meme
+    const h = CARRY.node; if (h) carryVis(false);   // l'objet porte ou conduit n'est pas un obstacle pour lui-meme
     TL.moved.updateMatrixWorld(true);
     TL.mgrid = TL.moved.children.length ? buildCollisionGrid(TL.moved, 3, parseIgnore(cfg.walkIgnore)) : null;
-    if (h) h.visible = true;
+    if (h) carryVis(true);
     landKey = ''; dirty = true;
   }
   function tileRegrid(t) {   // l'objet est sorti de la tuile : sa grille est refaite (sinon un mur fantome reste a l'ancienne place)
@@ -1916,20 +1916,27 @@ function createViewer(container, cfg0, loader) {
   // 1.15.195 : un mesh dont un ancetre est cache (objet efface, groupe) n'est pas pointable : le raycaster ignore la visibilite, et seul le mesh etait teste
   function visibleUp(o) { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; }
   // nom de l'élément visé (clic simple)
-  function pickNdc(nx, ny) {
+  function pickNdc(nx, ny, add) {
     if (!model) return null;
     camera.updateMatrixWorld(true);
     tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera);
     PICK.node = null;
+    if (add) FINE = true;
     for (const h of tpRay.intersectObject(model, true)) if (h.object.isMesh && h.object.visible && visibleUp(h.object)) {
       const d = describePick(h.object, h.point.toArray(), h.faceIndex);
       if (walking && !zoneEditor) {   // 1.15.112 : menu de l'objet clique (Prendre, Conduire, S'approcher), taille de l'objet entier
         const part = mergedPart(h.object, h.faceIndex), src = part ? part.node : h.object, n = (typeof carryNodeFine === 'function' ? carryNodeFine(src) : carryNodeOf(src));   // 1.15.129 : Element
-        PICK.node = n; PICK.terr = isTerrainObj(src, n); PICK.x = W.pos.x; PICK.z = W.pos.z; PICK.hit = h.object; PICK.src = src;   // 1.15.129 : pour rebasculer Element
-        d.carry = carryState(n, PICK.terr);
+        PICK.terr = isTerrainObj(src, n); PICK.x = W.pos.x; PICK.z = W.pos.z; PICK.hit = h.object; PICK.src = src;   // 1.15.129 : pour rebasculer Element
+        grpClean();   // 1.15.289 : groupe : ajouter ou retirer ; clic simple sur une partie choisie : la bulle du groupe ; ailleurs : nouvelle selection
+        if (add && !CARRY.node) { if (PICK.terr) { selDraw(); return null; } grpToggle(n); }
+        else if (!(GROUP.length > 1 && GROUP.includes(n))) GROUP = FINE && !PICK.terr ? [n] : [];
+        selDraw(); if (add && !GROUP.length) return null;
+        PICK.node = GROUP.length && !PICK.terr ? GROUP[0] : n;
+        d.carry = carryState(PICK.node, PICK.terr);
       }
       return d;
     }
+    if (add) return null;
     if (walking && !zoneEditor && DELETED_NODES.size) {
       let best = null;
       const wasMerged = MERGE.on;
@@ -1948,18 +1955,20 @@ function createViewer(container, cfg0, loader) {
       } finally { if (wasMerged) mergeApply(); }
       if (best) {
         const h = best.hit, d = describePick(h.object, h.point.toArray(), h.faceIndex), n = best.root;
-        PICK.node = n; PICK.terr = false; PICK.x = W.pos.x; PICK.z = W.pos.z; PICK.hit = h.object; PICK.src = n;
-        d.carry = carryState(n, false) || { state: 'deleted' };
+        if (!GROUP.includes(n)) GROUP = [n]; selDraw();   // 1.15.289 : groupe efface : un clic a sa place le propose en entier
+        PICK.node = GROUP[0]; PICK.terr = false; PICK.x = W.pos.x; PICK.z = W.pos.z; PICK.hit = h.object; PICK.src = n;
+        d.carry = carryState(PICK.node, false) || { state: 'deleted' };
         d.carry.state = 'deleted';
         return d;
       }
     }
+    if (GROUP.length) { GROUP = []; selDraw(); }
     return null;
   }
-  function doPick(e, locked) {
+  function doPick(e, locked, add) {
     if (!onPick) return;
     const r = dom.getBoundingClientRect();
-    const info = pickNdc(locked ? 0 : (e.clientX - r.left) / r.width * 2 - 1, locked ? 0 : -((e.clientY - r.top) / r.height) * 2 + 1);
+    const info = pickNdc(locked ? 0 : (e.clientX - r.left) / r.width * 2 - 1, locked ? 0 : -((e.clientY - r.top) / r.height) * 2 + 1, add);
     onPick(info, locked ? r.left + r.width / 2 : e.clientX, locked ? r.top + r.height / 2 : e.clientY);
   }
   // 1.12.31 : visiteur sous le pointeur (avatar, etiquette de nom ou bulle) : le plus proche, s'il n'est pas cache derriere un element plein
@@ -1992,7 +2001,7 @@ function createViewer(container, cfg0, loader) {
   const doorNdc = e => { if (document.pointerLockElement === dom) return [0, 0]; const r = dom.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1]; };
   dom.addEventListener('pointerdown', e => {
     downPos = [e.clientX, e.clientY]; doorPressOff(); doorSwallow = 0;
-    if (!DOOR.list.length || !doorFree() || linkLock || e.altKey || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!DOOR.list.length || !doorFree() || linkLock || e.altKey || e.shiftKey || ADD || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const locked = document.pointerLockElement === dom, x = e.clientX, y = e.clientY, p = doorNdc(e);
     doorPress = { x, y, tm: setTimeout(() => { doorPress = null; if (!doorAt(p[0], p[1])) return; doorSwallow = performance.now() + 3000; doPick({ clientX: x, clientY: y }, locked); }, DOOR_LONG) };
   });
@@ -2003,6 +2012,7 @@ function createViewer(container, cfg0, loader) {
     if (doorSwallow > performance.now()) { doorSwallow = 0; return; }   // 1.15.272 : fin d'un clic long sur une porte
     if (walking && e.altKey) { if (!W.moved) recenterCam(); return; }   // v35 : Alt + clic = caméra derrière l'avatar (Alt + glisser : orbite, pas de recentrage)
     const locked = document.pointerLockElement === dom, now = e.timeStamp || performance.now();
+    if (walking && !zoneEditor && onPick && (e.shiftKey || ADD)) { if (locked || !W.moved) doPick(e, locked, true); return; }   // 1.15.289 : ajoute la partie au groupe, ou l'en retire ; ni zone, ni porte, ni teleportation
     {
       const rc = dom.getBoundingClientRect();
       const cnx = locked ? 0 : (e.clientX - rc.left) / rc.width * 2 - 1, cny = locked ? 0 : -((e.clientY - rc.top) / rc.height) * 2 + 1;
@@ -2831,12 +2841,12 @@ function createViewer(container, cfg0, loader) {
     else if (m.t === 'objtake') {
       if (typeof m.ref === 'string' && m.ref) {
         OBJ_HELD.set(m.ref, m.id);
-        if (OBJ_MINE === m.ref && CARRY.node) { carryDrop(true, true); if (onCarry) onCarry('taken', ''); }
+        if ((OBJ_MINE === m.ref || CARRY.follow.some(f => objRef(f.n) === m.ref)) && CARRY.node) { carryDrop(true, true); if (onCarry) onCarry('taken', ''); }
       }
     }
-    else if (m.t === 'objdrop') { if (typeof m.ref === 'string') { OBJ_HELD.delete(m.ref); try { regridRef(m.ref); } catch (e) {} } }   // 1.15.251 : objet pose par un autre : mes collisions refaites a sa place
+    else if (m.t === 'objdrop') { if (typeof m.ref === 'string') { OBJ_HELD.delete(m.ref); regridLater(m.ref); } }   // 1.15.251 : objet pose par un autre : mes collisions refaites a sa place
     else if (m.t === 'objtakeerr') {
-      if (typeof m.ref === 'string' && OBJ_MINE === m.ref && CARRY.node) { carryDrop(true, true); if (onCarry) onCarry('taken', ''); }
+      if (typeof m.ref === 'string' && (OBJ_MINE === m.ref || CARRY.follow.some(f => objRef(f.n) === m.ref)) && CARRY.node) { carryDrop(true, true); if (onCarry) onCarry('taken', ''); }
     }
     else if (m.t === 'name') {
       const q = P.peers.get(m.id);
@@ -2952,7 +2962,35 @@ function createViewer(container, cfg0, loader) {
   const objRefT = (n, M) => { if (!M || (n && n.userData && n.userData.ownPart)) return objRef(n); for (let q = n; q; q = q.parent) if (q.userData && typeof q.userData.importRef === 'string' && q.userData.importRef) return q.userData.importRef; return M.has(n) ? M.get(n) : meshRefOf(model, n); };
   const objRef = n => { for (let q = n; q; q = q.parent) if (q.userData && typeof q.userData.importRef === 'string' && q.userData.importRef) return q.userData.importRef; if (!TL.on && n && n.userData && n.userData.ownPart && n.parent) return meshRefOf(model, n.parent) + OWN; return TL.on ? ((n && n.userData && typeof n.userData.ref === 'string') ? n.userData.ref : '') : meshRefOf(model, n); };   // 1.15.176 : ref stable des imports mono et tuiles
   const OBJ_V = new THREE.Vector3(), OBJ_Q = new THREE.Quaternion(), OBJ_QP = new THREE.Quaternion();
+  // 1.15.289 : groupe en main : le serveur accepte 25 places par seconde et par visiteur : une partie a la fois, a tour de role, seulement celles qui ont bouge.
+  // A la pose, les places pas encore envoyees partent, puis les verrous sont rendus
+  const GS = { t: 0, i: 0, last: new Map() };
+  const wsOK = () => !!P.ws && P.ws.readyState === 1 && !!P.id;
+  function objCur(n) { n.updateWorldMatrix(true, true); n.getWorldPosition(OBJ_V); n.getWorldQuaternion(OBJ_Q); const o0 = CARRY_ORIG.get(n), k = o0 && o0.s.x > 0 ? Math.round(n.scale.x / o0.s.x * 1000) / 1000 : 1; return [r2(OBJ_V.x), r2(OBJ_V.y), r2(OBJ_V.z), r2(OBJ_Q.x), r2(OBJ_Q.y), r2(OBJ_Q.z), r2(OBJ_Q.w), k]; }
+  function grpSendOne(L) {
+    for (let j = 0; j < L.length; j++) {
+      const n = L[(GS.i + j) % L.length], ref = objRef(n), c = objCur(n), l = GS.last.get(ref);
+      if (l && c.every((v, i) => Math.abs(v - l[i]) <= 0.004)) continue;
+      GS.last.set(ref, c); GS.i = (GS.i + j + 1) % L.length; movedAdd(ref);
+      if (wsOK()) P.ws.send(JSON.stringify({ t: 'obj', ref, p: c.slice(0, 3), q: c.slice(3, 7), s: c[7] }));
+      return true;
+    }
+    return false;
+  }
+  function grpSent() {   // a la prise : verrous demandes, places de depart notees
+    GS.last.clear(); GS.i = 0; if (!CARRY.follow.length) return;
+    for (const n of [CARRY.node, ...CARRY.follow.map(f => f.n)]) { GS.last.set(objRef(n), objCur(n)); if (n !== CARRY.node && wsOK()) P.ws.send(JSON.stringify({ t: 'objtake', ref: objRef(n) })); }
+  }
+  function grpTail(L) {
+    const last = new Map(GS.last), step = () => {
+      const keep = GS.last, i = GS.i; GS.last = last; GS.i = 0; const more = grpSendOne(L); GS.last = keep; GS.i = i;
+      if (more && wsOK()) { setTimeout(step, 60); return; }
+      if (wsOK()) for (const n of L) if (!carryHas(n)) P.ws.send(JSON.stringify({ t: 'objdrop', ref: objRef(n) }));
+    };
+    setTimeout(step, 60);
+  }
   function objSend(now) {
+    if (CARRY.node && CARRY.follow.length) { if (walking && now - GS.t >= 60 && grpSendOne([CARRY.node, ...CARRY.follow.map(f => f.n)])) GS.t = now; return; }
     if (!walking || !CARRY.node || !model || !P.ws || P.ws.readyState !== 1 || !P.id) return;
     if (now - OBJ_LAST < 90) return;
     const n = CARRY.node;
@@ -2993,7 +3031,7 @@ function createViewer(container, cfg0, loader) {
     let n = model ? objFind(m.ref) : null;
     if (!n) { if (!retry) { const mm = m; OBJ_TODO.delete('o:' + m.ref); objLater('o:' + m.ref, r => objApply(mm, r)); } return false; }
     if (TL.on && !IMP_NODES.has(m.ref) && n !== CARRY.node && !TL.movedRefs.has(m.ref)) n = partAdopt(m.ref, n, false);   // 1.15.113 : objet deja deplace, sinon copie de premier niveau d'une tuile chargee (sortie de sa tuile, grilles non refaites comme en GLB unique)
-    if (!n || n === CARRY.node) return true;
+    if (!n || n === CARRY.node || CARRY.follow.some(f => f.n === n)) return true;
     if (MERGE.on) mergeUndo();
     kfmRest(n);   // 1.15.269
     if (!CARRY_ORIG.has(n)) CARRY_ORIG.set(n, { p: n.position.clone(), q: n.quaternion.clone(), s: n.scale.clone() });   // l'etat d'origine avant la premiere modification, la mienne ou celle d'un autre
@@ -3037,7 +3075,7 @@ function createViewer(container, cfg0, loader) {
   function objGhostApply(ref, st) {   // st : 'ghost', 'solid' ou '' (comme dans le fichier)
     if (typeof ref !== 'string' || !ref || ref.length > 300 || forceOf(ref) === st) return;
     let n = 0; forceMerge(() => { n = forceSet(ref, st).length; });
-    if (n || TL.on) { try { regridRef(ref); } catch (e) {} }
+    if (n || TL.on) regridLater(ref);
     else objLater('g:' + ref, r => { let k = 0; forceMerge(() => { k = forceSet(ref, forceOf(ref)).length; }); if (!k) return false; try { regridRef(ref); } catch (e) {} return true; });
     modsChanged();
   }
@@ -5868,6 +5906,68 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (!n) return top;
     return ownPart(n) || n;
   }
+  // 1.15.289 : plusieurs parties a la fois (Element) : Maj + clic ou « Ajouter une partie » ajoute ou retire, « Elargir » prend les voisines qui touchent.
+  // GROUP[0] est le meneur : c'est lui que tiennent PICK.node et CARRY.node ; les autres le suivent (CARRY.follow), chacun restant a sa place dans le fichier.
+  let GROUP = [], ADD = false, REG = null, QUIET = false;
+  const grpOf = n => (GROUP.length > 1 && n === GROUP[0] ? GROUP : [n]);
+  const grpName = k => tr('page.pick.part.n', k);
+  const under = (a, b) => { for (let q = a.parent; q; q = q.parent) if (q === b) return true; return false; };   // a est range sous b
+  function grpClean() { if (GROUP.length) GROUP = GROUP.filter(n => model && (n === model || under(n, model))); }   // parties d'une tuile dechargee
+  function grpAdd(n) { if (GROUP.some(q => q === n || under(n, q))) return false; GROUP = GROUP.filter(q => !under(q, n)); GROUP.push(n); return true; }
+  function grpToggle(n) { const i = GROUP.indexOf(n); if (i >= 0) GROUP.splice(i, 1); else grpAdd(n); }
+  function grpClear() { GROUP = []; ADD = false; selDraw(); }
+  // Elargir : les parties du meme objet dont la boite touche (3 cm) celle d'une partie choisie ; les grandes (murs, sol, toit : plus de 3 m, ou plus que la plus
+  // grande deja choisie) restent. Objet reparti sur plusieurs tuiles : tous ses morceaux charges sont regardes
+  const GROW_MAX = 3, GROW_GAP = 0.03;
+  function grpGrow() {
+    grpClean(); if (!GROUP.length) return 0;
+    const O = mergeOrig(), sz = new THREE.Vector3(), big = b => { b.getSize(sz); return Math.max(sz.x, sz.y, sz.z); }, tops = new Set();
+    const have = GROUP.map(n => nodeBox(n, new THREE.Box3(), O)).filter(b => !b.isEmpty()), max = Math.max(GROW_MAX, ...have.map(big));
+    for (const n of GROUP) { const t = carryNodeOf(n); if (!t || isImportedNode(t)) continue; tops.add(t); const r = TL.on && t.userData.ref; if (r) for (const c of TL.refIndex.get(r) || []) tops.add(c); }
+    const cand = new Set(); for (const t of tops) t.traverse(q => { if (q !== t && !isPart(q)) return; const own = ownPart(q); if (own) cand.add(own); else if (!q.userData.ownPart || q.parent) { let deep = false; q.traverse(c => { if (c !== q && isPart(c)) deep = true; }); if (!deep) cand.add(q); } });
+    const O2 = mergeOrig(); let k = 0; const add = [];
+    for (const n of cand) {
+      if (GROUP.includes(n) || !visibleUp(n) || isTerrainObj(n, carryNodeOf(n))) continue;
+      const b = nodeBox(n, new THREE.Box3(), O2); if (b.isEmpty() || big(b) > max) continue;
+      b.expandByScalar(GROW_GAP); if (have.some(h => h.intersectsBox(b))) add.push(n);
+    }
+    for (const n of add) if (grpAdd(n)) k++;
+    return k;
+  }
+  // contour des parties choisies : une boite dans le repere de chaque partie, en tirets noirs sur jaune, visible a travers les murs
+  const SEL = { o: null, a: null, b: null };
+  function selDraw() {
+    if (SEL.o) { scene.remove(SEL.o); SEL.a.geometry.dispose(); SEL.o = null; dirty = true; }
+    const L = FINE && walking ? GROUP.filter(n => visibleUp(n)) : []; if (!L.length) return;
+    const O = mergeOrig(), pos = [], inv = new THREE.Matrix4(), m = new THREE.Matrix4(), b = new THREE.Box3(), t = new THREE.Box3(), v = new THREE.Vector3();
+    for (const n of L) {
+      n.updateWorldMatrix(true, true); inv.copy(n.matrixWorld).invert(); b.makeEmpty();
+      n.traverseVisible(o => { if (!o.isMesh) return; const g = (O && O.get(o)) || o.geometry; if (!g || !g.attributes.position || !g.attributes.position.count) return; if (!g.boundingBox) g.computeBoundingBox(); b.union(t.copy(g.boundingBox).applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld))); });
+      if (b.isEmpty()) continue;
+      for (let i = 0; i < 8; i++) for (const k of [1, 2, 4]) if (!(i & k)) for (const j of [i, i | k]) { v.set(j & 1 ? b.max.x : b.min.x, j & 2 ? b.max.y : b.min.y, j & 4 ? b.max.z : b.min.z).applyMatrix4(n.matrixWorld); pos.push(v.x, v.y, v.z); }
+    }
+    if (!pos.length) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    if (!SEL.ma) { SEL.ma = new THREE.LineBasicMaterial({ color: 0xffe000, fog: false }); SEL.mb = new THREE.LineDashedMaterial({ color: 0x000000, fog: false, dashSize: 0.06, gapSize: 0.06 }); }
+    SEL.a = new THREE.LineSegments(g, SEL.ma); SEL.b = new THREE.LineSegments(g, SEL.mb); SEL.b.computeLineDistances(); SEL.b.renderOrder = 1;
+    SEL.o = new THREE.Group(); SEL.o.name = 'selection'; SEL.o.add(SEL.a, SEL.b); SEL.o.traverse(o => { o.frustumCulled = false; overTop(o); }); scene.add(SEL.o); dirty = true;
+  }
+  // les autres parties du groupe en main suivent le meneur : meme deplacement, meme rotation, meme changement de taille
+  const FOL = { inv: new THREE.Matrix4(), d: new THREE.Matrix4(), m: new THREE.Matrix4() };
+  function followBase(n) { n.updateWorldMatrix(true, true); FOL.inv.copy(n.matrixWorld).invert(); for (const f of CARRY.follow) { f.n.updateWorldMatrix(true, true); f.w = f.n.matrixWorld.clone(); } }
+  function followSync(n) {
+    if (CARRY.follow.length) {
+      FOL.d.multiplyMatrices(n.matrixWorld, FOL.inv);
+      for (const f of CARRY.follow) { FOL.m.multiplyMatrices(FOL.d, f.w); if (f.n.parent) FOL.m.premultiply(new THREE.Matrix4().copy(f.n.parent.matrixWorld).invert()); FOL.m.decompose(f.n.position, f.n.quaternion, f.n.scale); f.n.updateMatrix(); f.n.updateMatrixWorld(true); }
+    }
+    if (SEL.o) selDraw();
+  }
+  function carryVis(v) { if (CARRY.node) CARRY.node.visible = v; for (const f of CARRY.follow) f.n.visible = v; }
+  const carryHas = o => { for (let q = o; q; q = q.parent) if (q === CARRY.node || CARRY.follow.some(f => f.n === q)) return true; return false; };
+  const followTmp = new THREE.Box3();
+  function carryBoxOf(n) { carryBox.setFromObject(n); for (const f of CARRY.follow) carryBox.union(followTmp.setFromObject(f.n)); return carryBox; }
+  // plusieurs effets d'un coup : fusion defaite et grilles de collision refaites une seule fois
+  function regridBatch(fn) { if (REG) return fn(); REG = new Set(); try { forceMerge(fn); } finally { const l = [...REG]; REG = null; if (l.length) regridRefs(l); } }
   // 1.15.288 : partie principale seule. Les autres parties sont rangees sous son noeud : agir dessus emportait tout l'objet. Sa forme passe dans un noeud a part
   // (userData.ownPart), a la meme place, avec sa reference (celle du noeud + OWN). Fait a la demande : au clic, ou quand un choix deja fait la concerne (ownWake).
   // null : le noeud n'a pas d'autres parties sous lui (il se prend tel quel), pas de forme a lui, ou une forme animee (souple, squelette) qu'on ne separe pas
@@ -5916,7 +6016,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     { const y = carryYaw(); carryLat.set(Math.cos(y), 0, -Math.sin(y)); }   // 1.15.26 : lateral monde = cap croise haut, tangage dans l'axe de marche
     carryQ2.setFromAxisAngle(carryLat, CARRY.pitch);   // 1.15.26 : nez en haut si pitch > 0, nez en bas si pitch < 0
     n.quaternion.copy(carryQp).invert().multiply(carryQ2).multiply(carryQ).multiply(carryQp).multiply(CARRY.q0);
-    n.updateMatrix(); n.updateMatrixWorld(true);
+    n.updateMatrix(); n.updateMatrixWorld(true); followSync(n);
     CARRY.px = x; CARRY.py = y; CARRY.pz = z; CARRY.pa = CARRY.ang; CARRY.pp = CARRY.pitch; dirty = true;
   }
   const CARRY_CONE = [[0.06, 0], [-0.06, 0], [0, 0.06], [0, -0.06], [0.12, 0], [-0.12, 0], [0, 0.12], [0, -0.12], [0.12, 0.12], [-0.12, 0.12], [0.12, -0.12], [-0.12, -0.12]];
@@ -5926,7 +6026,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function carryAimAt(vx, vy, tokens, lenient) {
     carryRay.setFromCamera(new THREE.Vector2(vx, vy), camera);
     for (const h of carryRay.intersectObject(model, true)) {
-      if (!h.object.isMesh || !h.object.visible || isIgnoredMesh(h.object, tokens)) continue;
+      if (!h.object.isMesh || !visibleUp(h.object) || isIgnoredMesh(h.object, tokens)) continue;   // 1.15.289 : visibleUp : pas une partie effacee
       const part = mergedPart(h.object, h.faceIndex), n = carryNodeFine(part ? part.node : h.object);   // 1.15.129 : U sur Element   // fusion active : le mesh touche est un bloc, l'element d'origine est dans la table
       if (lenient && carryTooBig(n)) continue;
       return h.point.distanceTo(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)) <= CARRY_REACH ? n : null;
@@ -5944,6 +6044,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     // 1.15.21 : visee tolerante : si le centre de l'ecran ne tombe sur rien (ou sur un objet trop grand, le sol ou un mur derriere), on cherche dans un petit cone autour
     if (!node || carryTooBig(node)) { let alt = null; for (const [vx, vy] of CARRY_CONE) { alt = carryAimAt(vx, vy, tokens, true); if (alt) break; } if (alt) node = alt; }
     if (!node) { if (onCarry) onCarry('none', ''); return false; }
+    if (GROUP.length > 1 && GROUP.includes(node) && !CARRY_FOR_DRIVE) return carryTake(GROUP[0], true, GROUP);   // 1.15.289 : U sur une partie choisie : tout le groupe
     return carryTake(node, true);
   }
   // 1.15.112 : prise d'un objet deja choisi (visee de U, ou menu du clic) ; limit : refus au-dela de CARRY_MAX (U seulement : le menu montre la taille avant)
@@ -5982,11 +6083,16 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function applyGhostTo(root) { if (!root || !(GHOST.size + SOLID.size)) return; ownWakeAll(TL.on ? root : null); const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; const r = objRefT(o, M), st = r && forceOf(r); if (!st) return; for (let q = o.parent; q && q !== root; q = q.parent) if (objRefT(q, M) === r) return; setForce(o, st); }); }
   // grilles de collision apres un changement d'un objet (effacer, restaurer, fantome) : GLB unique : toute la grille ; tuiles : les tuiles qui le contiennent et les objets deplaces
   // (1.15.184 : avant, Effacer et Restaurer refaisaient en tuiles une grille non tuilee de « model » a la place de celle des tuiles)
-  function regridRef(ref) {
+  // 1.15.289 : changements venus des autres visiteurs : un groupe de parties arrive en plusieurs messages, les grilles ne sont refaites qu'une fois
+  const LATER = { s: new Set(), t: 0 };
+  function regridLater(ref) { LATER.s.add(ref); if (LATER.t) return; LATER.t = setTimeout(() => { const l = [...LATER.s]; LATER.s.clear(); LATER.t = 0; if (model) try { regridRefs(l); } catch (e) {} }, 150); }
+  function regridRef(ref) { if (REG) REG.add(ref); else regridRefs([ref]); }
+  function regridRefs(refs) {
+    const S = new Set(refs);
     KFM.ver++;   // 1.15.270 : grilles des objets a mouvement programme refaites aussi (fantome, solide, efface)
     if (!TL.on) { if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); dirty = true; return; }
-    for (const t of TL.tiles) { if (!t.grp) continue; let hit = false; t.grp.traverse(o => { if (!hit && objRef(o) === ref) hit = true; }); if (hit) tileRegrid(t); }
-    if (TL.moved && (TL.movedRefs.has(ref) || (TL.refIndex.get(ref) || []).some(o => partTile(o)))) mgridBuild();   // 1.15.288 : partie d'un objet sorti
+    for (const t of TL.tiles) { if (!t.grp) continue; let hit = false; t.grp.traverse(o => { if (!hit && S.has(objRef(o))) hit = true; }); if (hit) tileRegrid(t); }
+    if (TL.moved && refs.some(ref => TL.movedRefs.has(ref) || (TL.refIndex.get(ref) || []).some(o => partTile(o)))) mgridBuild();   // 1.15.288 : partie d'un objet sorti
     landKey = ''; dirty = true;
   }
   // want : 'ghost' ou 'solid'. Annuler le choix contraire suffit quand l'objet redevient ce qu'on veut ; sinon (drapeau Phantom, feuillage...) le choix est force.
@@ -6001,37 +6107,46 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       forceSet(ref, st, n);
       if (!st) { const c = forceCollide(n); if (want === 'ghost' ? c !== 'none' : c === 'none') forceSet(ref, st = want, n); }
     });
-    if (CARRY.node) { const h = CARRY.node; h.visible = false; regridRef(ref); h.visible = true; } else regridRef(ref);
+    if (CARRY.node && !REG) { carryVis(false); regridRef(ref); carryVis(true); } else regridRef(ref);
     objGhostSend(ref, st); modsChanged();   // 1.15.255 : fantome partage
-    if (onCarry) onCarry(want, carryName(n));
+    if (onCarry && !QUIET) onCarry(want, carryName(n));
     return true;
   }
   function applyDeletedTo(root) { if (!root || !DELETED.size) return; ownWakeAll(TL.on ? root : null); const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRefT(o, M); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
-  function deleteNode(node, remote) { if (!remote && !editOK()) return false; const ref = objRef(node); if (!ref) return false; if (!remote) markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ { let f = false; if (MERGE.on) node.traverse(o => { if (MERGE.set.has(o)) f = true; }); if (f) forceMerge(() => { node.visible = false; }); else node.visible = false; } /* 1.15.288 : fusion : l'objet efface sort des blocs fusionnes (avant : il restait visible) */ regridRef(ref); if (onCarry && !remote) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, true); return true; }
+  function deleteNode(node, remote) { if (!remote && !editOK()) return false; const ref = objRef(node); if (!ref) return false; if (!remote) markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ { let f = false; if (MERGE.on) node.traverse(o => { if (MERGE.set.has(o)) f = true; }); if (f) forceMerge(() => { node.visible = false; }); else node.visible = false; } /* 1.15.288 : fusion : l'objet efface sort des blocs fusionnes (avant : il restait visible) */ (remote ? regridLater : regridRef)(ref); if (onCarry && !remote && !QUIET) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, true); return true; }
   function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref, remote) { if (!remote && !editOK()) return false; try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; if (!remote) markEdited(); DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
   if (model) { const M = refTable(); model.traverse(o => { if (objRefT(o, M) === ref) o.visible = true; }); }   // 1.15.260 : une seule table (avant : n x n parcours, page figee)
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
-  regridRef(ref); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, false); return true; }   // 1.15.184 : tuiles comprises
+  (remote ? regridLater : regridRef)(ref); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, false); return true; }   // 1.15.184 : tuiles comprises
   function driveOK() { return cfg.noDrive !== true || isCreator162(); }   // 1.15.246 : --no-drive-objects
   function editOK() { return cfg.noEdit !== true || isCreator162(); }   // 1.15.246 : --no-edit-objects : seul le createur modifie les objets
   function importOK() { return (cfg.noImport !== true && cfg.noEdit !== true) || isCreator162(); }   // 1.15.280 : importer un GLB est permis a tous ; noImport: true (ou noEdit) le reserve au createur
   function isCreator168() { return isCreator162(); } /* 1.15.209 : meme test que partout (Creator de la config, drapeau de la page, cle du salon) ; avant : drapeau mal ecrit (__CREATOR) et cle du salon ignoree */
-  const carryDisplayName = node => { try { return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
-  function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit) {
+  const carryDisplayName = node => { try { if (CARRY.follow.length) return grpName(CARRY.follow.length + 1); return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
+  function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit, grp) {
   if (CARRY_FOR_DRIVE ? !driveOK() : !editOK()) { if (onCarry) onCarry(CARRY_FOR_DRIVE ? 'nodrive' : 'noedit', ''); return false; }   // 1.15.246 : Conduire a son propre drapeau (noDrive) ; Prendre et deplacer dependent de noEdit
   if (isCreator168()) limit = false; /* 1.15.209 : limit est un indicateur (le seuil est CARRY_MAX) : 1e9 restait vrai et la limite n'etait jamais levee */ /* 1.15.167 SECOURS : Createur passe partout, oeuf trop large bypass */
     const tokens = parseIgnore(cfg.walkIgnore);
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
-    const fail = k => { mergeApply(); if (onCarry) onCarry(k, ''); return false; };
+    const rest = (grp || []).filter(n => n !== node && !DELETED.has(objRef(n))); CARRY.follow = [];   // 1.15.289 : autres parties du groupe
+    const fail = k => { CARRY.follow = []; mergeApply(); if (onCarry) onCarry(k, ''); return false; };
     const ref = objRef(node);
     if (TL.on && (!TL.refs || !ref) && !(PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
     // 1.15.173 FIX : supprime shadowing carryName (1.15.151) : sinon carryName(node) ligne suivante plantait, pas de Pris
-    if (OBJ_HELD.has(ref)) return fail('taken');
+    if (OBJ_HELD.has(ref) || rest.some(n => OBJ_HELD.has(objRef(n)))) return fail('taken');
+    if (TL.on && rest.some(n => !objRef(n))) return fail('norefs');
     if (TL.on) { node = partAdopt(ref, node, true); if (!node) return fail('none'); }
     kfmRest(node);   // 1.15.269 : mouvement programme : pris a sa place de base, il y reprendra son mouvement une fois pose
     node.updateWorldMatrix(true, true);
     if (!CARRY_ORIG.has(node)) CARRY_ORIG.set(node, { p: node.position.clone(), q: node.quaternion.clone(), s: node.scale.clone() });   // 1.15.211 : etat d'origine (premiere prise de la visite) : bouton « Remettre a l'origine » du pave
-    carryBox.setFromObject(node);
+    for (const n0 of rest) {
+      const n = TL.on ? partAdopt(objRef(n0), n0, true) : n0; if (!n || n === node) continue;
+      kfmRest(n); n.updateWorldMatrix(true, true); if (!CARRY_ORIG.has(n)) CARRY_ORIG.set(n, { p: n.position.clone(), q: n.quaternion.clone(), s: n.scale.clone() });
+      CARRY.follow.push({ n, w: null });
+    }
+    if (grp) GROUP = [node, ...CARRY.follow.map(f => f.n)];
+    followBase(node);
+    carryBoxOf(node);
     if (carryBox.isEmpty()) return fail('none');
     carryBox.getSize(carrySz);
     if (limit && Math.max(carrySz.x, carrySz.z) > CARRY_MAX) return fail('big');
@@ -6041,28 +6156,30 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     // 1.15.18 : position du centre par rapport a l'avatar, dans le repere de son regard : l'objet ne bouge pas a la prise (avant : saut a 2,5 m devant l'avatar, ou plus pour un grand objet)
     { const wx = carryC.x - W.pos.x, wz = carryC.z - W.pos.z, y = carryYaw(), cy = Math.cos(y), sy = Math.sin(y); CARRY.rx = wx * cy - wz * sy; CARRY.rz = wx * sy + wz * cy; }
     // sol sous l'objet, l'objet masque : la grille ne le compte plus (sinon son propre dessus serait « le sol » et un mur fantome resterait a sa place)
-    node.visible = false;
+    node.visible = false; for (const f of CARRY.follow) f.n.visible = false;
     if (TL.on) mgridBuild(); else W.grid = withSolids(buildCollisionGrid(model, 3, tokens));   // 1.15.113 : en tuiles, grille des objets deplaces seulement (W.grid lit TG)
-    node.visible = true;
+    node.visible = true; for (const f of CARRY.follow) f.n.visible = true;
     const g = floorAt(W.grid, carryC.x, carryC.z, W.pos.y + 0.5);   // meme sondage du sol que carryTick : pas de saut vertical a la prise
     CARRY.yOff = g === null ? 0 : carryBox.min.y - g; CARRY.lastG = g === null ? carryBox.min.y : g;
     CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion); CARRY.dyFly = carryP.y - W.pos.y; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN; CARRY.prevT = performance.now();
     CARRY.free = true; CARRY.fx = carryC.x; CARRY.fz = carryC.z; CARRY.fy = carryP.y; CARRY.cyOff = carryC.y - carryP.y;   // 1.15.181 : U = deplacement libre (J repasse en mode accroche : carryRebase)
     if (onCarry) onCarry('take', carryDisplayName(node));
     OBJ_MINE = ref; OBJ_DRV = CARRY_FOR_DRIVE; if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objtake', ref: OBJ_MINE, drv: OBJ_DRV || undefined }));
+    grpSent();
     return true;
   }
   function carryDrop(stopping, noSend) {
     const n = CARRY.node; if (!n) return;
-    CARRY.node = null; markEdited();
-    if (OBJ_MINE && !noSend && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdrop', ref: OBJ_MINE }));
+    const nom = carryDisplayName(n), fol = CARRY.follow; CARRY.node = null; CARRY.follow = []; markEdited();
+    if (fol.length) grpTail([n, ...fol.map(f => f.n)]);
+    else if (OBJ_MINE && !noSend && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdrop', ref: OBJ_MINE }));
     OBJ_MINE = ''; OBJ_DRV = false;
     if (TL.on) mgridBuild();   // 1.15.113 : objets deplaces, meme a l'arret de la promenade (la grille sert a la suivante)
     else if (!stopping && W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore)));   // l'objet est solide a sa nouvelle place
     if (MERGE.on) mergeUndo();
     mergeApply();   // fusion refaite avec l'objet a sa nouvelle place
     dirty = true;
-    if (!stopping && onCarry) onCarry('drop', carryDisplayName(n));
+    if (!stopping && onCarry) onCarry('drop', nom);
   }
   // chaque image, apres le pas de marche : l'objet pris suit l'avatar en gardant sa place relative (distance et direction de la prise), pose sur le sol
   // 1.15.181 : deplacement libre (U). Direction : regard de la camera a plat ; f avant, s droite, u haut ; d en metres.
@@ -6081,17 +6198,17 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // retourner : demi-tour autour de l'axe horizontal droite de la camera, autour du centre de l'objet ; puis nouvelle base (q0, ang = 0)
   function moveFlip(angle, fwd) {   // 1.15.183 : fwd : axe avant de la camera (roulis) au lieu de l'axe droite (tangage)
     const n = CARRY.node; if (!n || !CARRY.free || DRIVE.on) return false;
-    n.updateWorldMatrix(true, true); carryBox.setFromObject(n); carryBox.getCenter(moveC0);
+    n.updateWorldMatrix(true, true); carryBoxOf(n); carryBox.getCenter(moveC0);
     camera.getWorldDirection(moveV); moveV.y = 0; if (moveV.lengthSq() < 1e-8) moveV.set(-Math.sin(W.yaw), 0, -Math.cos(W.yaw)); moveV.normalize();
     if (fwd) carryW.copy(moveV); else carryW.set(-moveV.z, 0, moveV.x);   // avant (roulis) ou droite (tangage) de la camera
     moveQ.setFromAxisAngle(carryW, angle === undefined ? Math.PI : angle);
     n.getWorldQuaternion(carryQ2); carryQ2.premultiply(moveQ);
     if (n.parent) { n.parent.getWorldQuaternion(carryQp); carryQ2.premultiply(carryQp.invert()); }
-    n.quaternion.copy(carryQ2); n.updateMatrix(); n.updateMatrixWorld(true);
-    carryBox.setFromObject(n); carryBox.getCenter(moveC1);
+    n.quaternion.copy(carryQ2); n.updateMatrix(); n.updateMatrixWorld(true); followSync(n);
+    carryBoxOf(n); carryBox.getCenter(moveC1);
     n.getWorldPosition(carryP); carryP.add(moveC0).sub(moveC1);
     if (n.parent) n.parent.worldToLocal(carryP);
-    n.position.copy(carryP); n.updateMatrix(); n.updateMatrixWorld(true);
+    n.position.copy(carryP); n.updateMatrix(); n.updateMatrixWorld(true); followSync(n);
     carryRebase(); CARRY.free = true;
     dirty = true; return true;
   }
@@ -6102,6 +6219,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const n = CARRY.node; if (!n || !CARRY.free || DRIVE.on) return false;
     const o = CARRY_ORIG.get(n); if (!o) return false;
     n.position.copy(o.p); n.quaternion.copy(o.q); n.scale.copy(o.s); n.updateMatrix(); n.updateWorldMatrix(true, true);
+    for (const f of CARRY.follow) { const c = CARRY_ORIG.get(f.n); if (c) { f.n.position.copy(c.p); f.n.quaternion.copy(c.q); f.n.scale.copy(c.s); f.n.updateMatrix(); f.n.updateWorldMatrix(true, true); } } followBase(n); if (SEL.o) selDraw();
     carryRebase(); carryTick(); dirty = true;
     if (onCarry) onCarry('reset', carryDisplayName(n));
     return true;
@@ -6109,20 +6227,20 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function moveScale(k) {
     const n = CARRY.node; if (!n || !CARRY.free || DRIVE.on) return false;
     const s = n.scale.x * k; if (!(s >= 0.01 && s <= 100)) return false;
-    n.updateWorldMatrix(true, true); carryBox.setFromObject(n); if (carryBox.isEmpty()) return false;
+    n.updateWorldMatrix(true, true); carryBoxOf(n); if (carryBox.isEmpty()) return false;
     carryBox.getCenter(moveC0); const y0 = carryBox.min.y;
-    n.scale.multiplyScalar(k); n.updateMatrix(); n.updateMatrixWorld(true);
-    carryBox.setFromObject(n); carryBox.getCenter(moveC1);
+    n.scale.multiplyScalar(k); n.updateMatrix(); n.updateMatrixWorld(true); followSync(n);
+    carryBoxOf(n); carryBox.getCenter(moveC1);
     n.getWorldPosition(carryP); carryP.x += moveC0.x - moveC1.x; carryP.z += moveC0.z - moveC1.z; carryP.y += y0 - carryBox.min.y;
     if (n.parent) n.parent.worldToLocal(carryP);
-    n.position.copy(carryP); n.updateMatrix(); n.updateMatrixWorld(true);
+    n.position.copy(carryP); n.updateMatrix(); n.updateMatrixWorld(true); followSync(n);
     carryRebase(); CARRY.free = true;
     dirty = true; return true;
   }
   // nouvelle base de l'objet en main, a sa place actuelle : orientation (q0, ang = 0), centre, pied, place par rapport a l'avatar (J), position libre (U)
   function carryRebase() {
     const n = CARRY.node; if (!n) return;
-    n.updateWorldMatrix(true, true); carryBox.setFromObject(n); if (carryBox.isEmpty()) return;
+    n.updateWorldMatrix(true, true); carryBoxOf(n); if (carryBox.isEmpty()) return;
     carryBox.getCenter(carryC); n.getWorldPosition(carryP);
     CARRY.q0.copy(n.quaternion); CARRY.ang = 0; CARRY.wh = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN; CARRY.px = NaN; CARRY.pa = NaN;
     CARRY.dx = carryP.x - carryC.x; CARRY.dz = carryP.z - carryC.z; CARRY.dyNode = carryP.y - carryBox.min.y;
@@ -6177,9 +6295,11 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // 1.15.112 : menu du clic sur un objet. PICK = dernier objet clique en promenade (unite de U), position de l'avatar au clic (la bulle se ferme apres 1 m)
   const pickBox = new THREE.Box3(), pickTmp = new THREE.Box3();
   // boîte monde de l'objet entier, fusion faite ou non (la fusion garde la geometrie d'origine dans MERGE.orig)
-  function nodeBox(n, box) {
+  const mergeOrig = () => { if (!MERGE.on) return null; const m = new Map(); for (const r of MERGE.orig) m.set(r.o, r.geo); return m; };
+  function selBoxTo(n, box) { const O = mergeOrig(); box.makeEmpty(); for (const q of grpOf(n)) box.union(nodeBox(q, new THREE.Box3(), O)); return box; }   // 1.15.289 : boite de tout le groupe
+  function nodeBox(n, box, orig) {
     box.makeEmpty(); n.updateWorldMatrix(true, true);
-    let orig = null; if (MERGE.on) { orig = new Map(); for (const r of MERGE.orig) orig.set(r.o, r.geo); }
+    if (orig === undefined) orig = mergeOrig();
     n.traverse(o => {
       if (!o.isMesh) return;
       const g = (orig && orig.get(o)) || o.geometry;
@@ -6202,8 +6322,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function carryState(n, terr) {
     if (!n || !model) return null;
     const s = { state: 'none', size: null, dist: 0, fine: FINE, ghost: false, mix: false, part: FINE && !isImportedNode(n) ? carryName(n) : '', main: !!(n.userData && n.userData.ownPart), whole: n === carryNodeOf(n) };   // 1.15.288 : part : nom de la partie prise ; main : partie principale ; whole : c'est l'objet entier
-    { const c = forceCollide(n); s.ghost = c === 'none'; s.mix = c === 'mix'; }   // 1.15.262 : ce que l'objet fait vraiment : traversable (Rendre solide), solide (Rendre fantome), ou les deux (deux boutons)   // 1.15.129 : Element
-    nodeBox(n, pickBox);
+    const g = grpOf(n); s.count = g.length; s.add = ADD;   // 1.15.289
+    { const c = new Set(g.map(forceCollide)); s.ghost = c.size === 1 && c.has('none'); s.mix = c.has('mix') || c.size > 1; }   // 1.15.262 : ce que l'objet fait vraiment : traversable (Rendre solide), solide (Rendre fantome), ou les deux (deux boutons)   // 1.15.129 : Element
+    selBoxTo(n, pickBox);
     if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; }
     if (DELETED.has(objRef(n))) { s.state = 'deleted'; if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; } return s; }   // 1.15.128 : efface
     if (DRIVE.on) { s.state = CARRY.node === n ? 'driving' : 'busy'; return s; }
@@ -6211,14 +6332,14 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (terr) { s.state = 'terrain'; return s; }
     if (pickBox.isEmpty()) return s;
     if (TL.on && (!TL.refs || !objRef(n)) && !isImportedNode(n)) /* 1.15.145 : importe bypass sans-refs, n pas PICK.node */ { s.state = 'norefs'; return s; }   // 1.15.113
-    if (OBJ_HELD.has(objRef(n))) { s.state = 'taken'; return s; }
+    if (g.some(q => OBJ_HELD.has(objRef(q)))) { s.state = 'taken'; return s; }
     s.dist = pickBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z));
     s.state = s.dist <= CARRY_REACH ? 'ok' : 'far';
     return s;
   }
   // S'approcher : au sol, 1,5 m devant le bord de la boîte de l'objet, du cote de l'avatar, tourne vers son centre ; l'arrivee (R) ne change pas
   function carryNear(n) {
-    nodeBox(n, pickBox); if (pickBox.isEmpty()) return false;
+    selBoxTo(n, pickBox); if (pickBox.isEmpty()) return false;
     pickBox.getCenter(carryC);
     let dx = W.pos.x - carryC.x, dz = W.pos.z - carryC.z; const l = Math.hypot(dx, dz);
     if (l < 1e-3) { dx = 0; dz = 1; } else { dx /= l; dz /= l; }
@@ -6239,22 +6360,25 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (!s) return null;
     if (!editOK() && ['take', 'delete', 'restore', 'flip', 'pivot', 'tilt', 'roll', 'straight'].includes(act)) { if (onCarry) onCarry('noedit', ''); return s; }
     if (!driveOK() && act === 'drive') { if (onCarry) onCarry('nodrive', ''); return s; }   // 1.15.246
-    if (act === 'fine') { FINE = !FINE; if (PICK.hit && !CARRY.node) { PICK.node = carryNodeFine(PICK.src || PICK.hit); n = PICK.node; PICK.terr = isTerrainObj(PICK.src || PICK.hit, n); } }   // 1.15.129 : bascule Element, sans changer l'objet porte
+    const g = grpOf(n), each = (nom, L, fn) => { if (L.length < 2) return L.length ? fn(L[0]) : false; QUIET = true; let ok = false; try { regridBatch(() => { for (const q of L) if (fn(q)) ok = true; }); } finally { QUIET = false; } if (ok && nom && onCarry) onCarry(nom, grpName(L.length)); return ok; };   // 1.15.289 : la meme action sur chaque partie du groupe
+    if (act === 'add') { ADD = !ADD; }
+    else if (act === 'grow') { if (!CARRY.node) { grpGrow(); n = PICK.node = GROUP[0] || n; } }
+    else if (act === 'fine') { FINE = !FINE; ADD = false; if (!CARRY.node) GROUP = []; if (PICK.hit && !CARRY.node) { PICK.node = carryNodeFine(PICK.src || PICK.hit); n = PICK.node; PICK.terr = isTerrainObj(PICK.src || PICK.hit, n); if (FINE && !PICK.terr) GROUP = [n]; } }   // 1.15.129 : bascule Element, sans changer l'objet porte
     else if (act === 'flip') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI) : PICK.node.rotateX(Math.PI)); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.145 : Retourner importe 180 X, pour City-Egg a l'envers */ /* 1.15.160 flip monde pour importe */
     else if (act === 'pivot') { if (PICK.node) { (isImportedNode(PICK.node) ? importedTop(PICK.node).rotateOnWorldAxis(new THREE.Vector3(0,1,0), Math.PI / 2) : PICK.node.rotateY(Math.PI / 2)); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.145 : Pivoter importe 90 Y */ /* 1.15.160 pivot monde pour importe */
     else if (act === 'tilt') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(1,0,0), Math.PI / 2); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Basculer 90 X monde, redresse oeuf */
     else if (act === 'roll') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(0,0,1), Math.PI / 2); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Rouler 90 Z monde */
     else if (act === 'straight') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; const _pq = new THREE.Quaternion(); if (_t.parent) _t.parent.getWorldQuaternion(_pq); _t.quaternion.copy(_pq.invert()); _t.updateMatrix(); _t.updateMatrixWorld(true); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Redresser Y-up monde en 1 clic */
-    else if ((act === 'ghost' || act === 'solid') && (s.state === 'ok' || s.state === 'held' || s.state === 'far')) ghostToggle(n, act === 'solid' || s.ghost ? 'solid' : 'ghost');   // 1.15.184 ; 1.15.262
+    else if ((act === 'ghost' || act === 'solid') && (s.state === 'ok' || s.state === 'held' || s.state === 'far')) { const w = act === 'solid' || s.ghost ? 'solid' : 'ghost'; if (g.length < 2) ghostToggle(n, w); else each(w, g, q => (forceCollide(q) === (w === 'ghost' ? 'none' : 'all') ? false : ghostToggle(q, w))); }   // 1.15.184 ; 1.15.262
     else if (act === 'leave') { if (s.state === 'driving') driveStop(); }
     else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
-    else if (act === 'delete' && (s.state === 'ok' || s.state === 'held')) { if (deleteNode(n)) s.state = 'deleted'; }   // 1.15.178 : menu Restaurer seulement après succès
-    else if (act === 'restore' && s.state === 'deleted') { restoreDeleted(objRef(n)); }   // 1.15.128 : restaure
+    else if (act === 'delete' && (s.state === 'ok' || s.state === 'held')) { if (g.length > 1 && CARRY.node) carryDrop(false); if (each('delete', g, q => deleteNode(q))) s.state = 'deleted'; }   // 1.15.178 : menu Restaurer seulement après succès
+    else if (act === 'restore' && s.state === 'deleted') { each('', g.filter(q => DELETED.has(objRef(q))), q => restoreDeleted(objRef(q))); }   // 1.15.128 : restaure
     else if (act === 'drop') { if (s.state === 'held') carryDrop(false); }
     else if (act === 'drive' && s.state === 'held') driveToggle();
-    else if ((act === 'take' || act === 'drive') && s.state === 'ok') { if (CARRY.node) carryDrop(false); CARRY_FOR_DRIVE = act === 'drive'; let _ok = false; try { _ok = carryTake(n, false); } finally { CARRY_FOR_DRIVE = false; } if (_ok && act === 'drive') driveToggle(); }
+    else if ((act === 'take' || act === 'drive') && s.state === 'ok') { if (CARRY.node) carryDrop(false); CARRY_FOR_DRIVE = act === 'drive'; let _ok = false; try { _ok = carryTake(n, false, g.length > 1 ? g : null); } finally { CARRY_FOR_DRIVE = false; } if (_ok && act === 'drive') driveToggle(); }
     else if (act === 'near' && s.state === 'far') carryNear(n);
-    PICK.x = W.pos.x; PICK.z = W.pos.z;
+    PICK.x = W.pos.x; PICK.z = W.pos.z; selDraw();
     return carryState(n, PICK.terr);
   }
   // 1.15.120 : ecrivain GLB minimal integre, sans GLTFExporter.js (pas de fichier a copier)
@@ -6515,15 +6639,22 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const undone = MERGE.on;
     if (undone) mergeUndo();
     try {
-      const clone = n.clone(true);
-      n.updateWorldMatrix(true, false);
-      const q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), p0 = new THREE.Vector3();
-      n.getWorldQuaternion(q0);
-      n.getWorldScale(s0);
-      n.getWorldPosition(p0);
-      clone.quaternion.copy(q0);
-      clone.scale.copy(s0);
-      clone.position.copy(p0);
+      const poser = n => {
+        const clone = n.clone(true); clone.visible = true;
+        n.updateWorldMatrix(true, false);
+        const q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), p0 = new THREE.Vector3();
+        n.getWorldQuaternion(q0);
+        n.getWorldScale(s0);
+        n.getWorldPosition(p0);
+        clone.quaternion.copy(q0);
+        clone.scale.copy(s0);
+        clone.position.copy(p0);
+        return clone;
+      };
+      // 1.15.289 : groupe : un seul GLB, chaque partie a sa place, chacune sous un noeud neutre qui garde son etat traversable
+      const g = grpOf(n).filter(q => !DELETED.has(objRef(q))); let clone;
+      if (g.length < 2) clone = poser(g[0] || n); else { clone = new THREE.Group(); for (const q of g) { const c = new THREE.Group(); c.userData.phantom = isPhantomNode(q); c.add(poser(q)); clone.add(c); } }
+      clone.updateMatrixWorld(true);
       const box = usedBox(clone);
       if (box.isEmpty()) return null;
       const ctr = box.getCenter(new THREE.Vector3());
@@ -7134,12 +7265,14 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     }
   }
   function pickTick() {
+    if (GROUP.length && !walking) grpClear(); else if (GROUP.length) { const k = GROUP.length; grpClean(); if (GROUP.length !== k) selDraw(); }   // 1.15.289
     if (!PICK.node) return;
-    if (!walking || Math.hypot(W.pos.x - PICK.x, W.pos.z - PICK.z) > 1) { PICK.node = null; if (onPick) onPick(null, 0, 0); }
+    if (!walking || Math.hypot(W.pos.x - PICK.x, W.pos.z - PICK.z) > 1) { PICK.node = null; if (GROUP.length === 1 && !ADD) grpClear(); if (onPick) onPick(null, 0, 0); }
   }
   function driveToggle() {
     if (!walking || zoneEditor || !model) return false;
     if (DRIVE.on) { driveStop(); return true; }
+    if (CARRY.follow.length) return false;   // 1.15.289 : un groupe de parties ne se conduit pas
     if (!CARRY.node) { CARRY_FOR_DRIVE = true; let _ok = false; try { _ok = carryToggle(); } finally { CARRY_FOR_DRIVE = false; } if (!_ok) return false; }   // 1.15.181 : (suite) un objet en deplacement libre repart de sa place actuelle
     if (CARRY.free) { carryRebase(); CARRY.free = false; }   // vise et prend l'objet (les messages « rien a prendre », « trop grand », « tuiles » sont deja envoyes)
     const c = CARRY, n = c.node, D = DRIVE;
@@ -7387,7 +7520,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
 
   return {
     scene, camera, renderer, controls, cfg, setCfg, mergeStats: () => (MERGE.on ? MERGE.stats : null), benchRender, seaShift, metalEnvReady: () => !!metalEnvTex, metalInfo, setModel, loadBuffer, imageUrl, freshFetch, videoDiag, setImageResolver, animInfo: () => ({ planes: animPlanes.size, ticks: animTicks }), frame, getCameraState, setZoom, renderStats,
-    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? carryName(CARRY.node) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
+    get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? (CARRY.follow.length ? grpName(CARRY.follow.length + 1) : carryName(CARRY.node)) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },

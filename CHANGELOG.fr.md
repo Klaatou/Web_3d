@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.289 - « Élément » : plusieurs parties à la fois
+- Demande de Klaatou : un foyer de cheminée est fait de plusieurs parties (bûches, pierres), et « Élément » n'en prenait qu'une. Un objet lié d'OpenSim est une liste à plat : rien dans le fichier ne dit que ces parties vont ensemble.
+- **Maj + clic** ajoute une partie au groupe, ou l'en retire ; le bouton **« Ajouter une partie »** fait pareil au clic simple ou au doigt, jusqu'à ce qu'on le coupe.
+- **« Élargir »** prend les parties du même objet qui touchent celles déjà choisies (à 3 cm près, d'après leurs boîtes), sauf celles de plus de 3 m (`GROW_MAX` dans `src/core.js`).
+- Contour jaune et noir autour de chaque partie choisie ; la bulle annonce « Élément : 6 parties » et la taille de l'ensemble, et s'ouvre à l'écart pour ne pas cacher les parties voisines. Un clic simple sur une partie choisie redonne le groupe, ailleurs il repart de zéro.
+- Prendre, déplacer, tourner, agrandir, remettre à l'origine, Effacer, Restaurer, fantôme, solide et Exporter (un seul GLB) valent pour tout le groupe. Un groupe ne se conduit pas.
+- Présence : chaque partie garde sa propre référence, le serveur ne change pas. Il accepte 25 places par seconde et par visiteur : pendant un déplacement, les autres voient les parties arriver l'une après l'autre, puis toutes à leur place à la pose. Chez eux, les collisions sont refaites une seule fois pour un groupe.
+- Corrigé au passage : U pouvait viser une partie effacée.
+- Tests : `tests/element_groupe.py` (nouveau : un seul GLB, fusion, tuiles, second visiteur, arrivant, exports rouverts). Non testé : Windows, Edge, écran tactile, This_n_That. Manuels à mettre à jour.
+
 ### 23/12/2026 : 1.15.288 - bouton « Élément » : une seule partie, partout
 - **Régions en tuiles** (signalé par Klaatou) : « Élément » s'affichait mais rendait toujours l'objet entier (`carryNodeFine` s'arrêtait sur `TL.on`). Il prend maintenant la partie touchée, retrouvée par sa référence `extras.ref` ; aucune région à reconvertir.
 - **Toutes les régions** : une partie à une seule matière rendait elle aussi l'objet entier. Sur le théâtre de la salle de concert, 164 parties sur 726.
