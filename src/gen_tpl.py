@@ -924,7 +924,7 @@ MAP_PAGE_TEMPLATE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<link rel="icon" id="siteIcon" type="image/png" href="__CREDIT_ICON__"/>
+<link rel="icon" id="siteIcon" type="image/png" href="__TAB_ICON__"/>
 <script>(function () { var i = new Image(); i.onload = function () { var l = document.getElementById("siteIcon"); l.type = "image/x-icon"; l.href = "favicon.ico"; }; i.src = "favicon.ico"; })();</script>
 <title>__TITLE__</title>
 <style>

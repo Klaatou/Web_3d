@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.293 - icône d'onglet des pages : le globe seul
+- L'icône incorporée de `index.html`, `carte.html`, des pages autonomes et du viewer est maintenant le globe seul, sans l'anneau, la même image que `favicon.ico`. Avant, sans `favicon.ico` posé à côté de la page, l'onglet montrait le globe avec son anneau, plus petit.
+- L'icône « Réalisé avec Web_3d » (en bas à droite) garde son anneau. Un `favicon.ico` à côté de la page reste préféré.
+- `build.py` prend l'image de 48 px de `src/favicon.ico`. Test : `tests/icone.py`.
+
 ### 23/12/2026 : 1.15.292 - `oar2glb.py` : terrain en double quand les messages ne sont pas en français
 - **Terrain** : l'outil comparait un mot traduit (« rien ») au mot français. En anglais, allemand, espagnol et italien, un terrain de convoar déjà complet était refait pour rien, et `--terrain-only` ajoutait une seconde fois le terrain à un GLB qui l'avait déjà. Le mot comparé n'est plus traduit. En français, rien ne change.
 - **Lanceur** (`web3d_gui.py`) : la mention « défaut : voir l'aide » manquait en allemand, espagnol et italien.

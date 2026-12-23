@@ -81,7 +81,21 @@ core = (SRC / "core.js").read_text(encoding="utf-8")
 assert core.count("/*__MESHOPT_ENCODER__*/") == 1
 core = core.replace("/*__MESHOPT_ENCODER__*/", (SRC / "meshopt_encoder.js.txt").read_text(encoding="utf-8").rstrip("\n"))   # 1.15.283 : exports compressés, dans toutes les pages (aucun fichier de lib/ en plus)
 CREDIT_ICON = "data:image/png;base64," + base64.b64encode((SRC / "credit.png").read_bytes()).decode("ascii")   # 1.6.13 : image de l'icône « Réalisé avec Web_3d » (src/credit.png), injectée dans la page et la carte
-template = (SRC / "template.html").read_text(encoding="utf-8").replace("__CORE__", core).replace("__I18N__", I18N_RT).replace("__CREDIT_ICON__", CREDIT_ICON)
+
+
+def tab_icon():
+    """1.15.293 : icône d'onglet par défaut des pages = image de 48 px de src/favicon.ico (le globe seul), sans attendre un favicon.ico posé à côté"""
+    ico = (SRC / "favicon.ico").read_bytes()
+    for i in range(int.from_bytes(ico[4:6], "little")):
+        n = 6 + 16 * i
+        taille, debut = int.from_bytes(ico[n + 8:n + 12], "little"), int.from_bytes(ico[n + 12:n + 16], "little")
+        if ico[n] == 48 and ico[debut:debut + 4] == b"\x89PNG":
+            return "data:image/png;base64," + base64.b64encode(ico[debut:debut + taille]).decode("ascii")
+    raise SystemExit("src/favicon.ico : image PNG de 48 px absente")
+
+
+TAB_ICON = tab_icon()
+template = (SRC / "template.html").read_text(encoding="utf-8").replace("__CORE__", core).replace("__I18N__", I18N_RT).replace("__CREDIT_ICON__", CREDIT_ICON).replace("__TAB_ICON__", TAB_ICON)
 draco_js = (SRC / "draco.js.txt").read_text(encoding="utf-8").rstrip("\n")
 meshopt_js = (SRC / "meshopt.js.txt").read_text(encoding="utf-8").rstrip("\n")
 for name, t in [("template", template), ("draco", draco_js), ("meshopt", meshopt_js)]:
@@ -129,7 +143,7 @@ def fabrique(ver):
     sortie = {}
     py = inline_i18n_py((SRC / "gen_tpl.py").read_text(encoding="utf-8"), "glb2html")
     py = py.replace("__HTML_TEMPLATE__", template).replace("__DRACO_JS__", draco_js).replace("__MESHOPT_JS__", meshopt_js)
-    py = py.replace("__I18N__", I18N_RT).replace("__CREDIT_ICON__", CREDIT_ICON)
+    py = py.replace("__I18N__", I18N_RT).replace("__CREDIT_ICON__", CREDIT_ICON).replace("__TAB_ICON__", TAB_ICON)
     py = py.replace("__VERSION__", ver["glb2html.py"]).replace("__SHELL_VERSION__", ver["index.html"]).replace("__MAP_VERSION__", ver["carte.html"])
     assert "__I18N" not in py
     sortie["glb2html.py"] = py
@@ -149,7 +163,7 @@ def fabrique(ver):
         sortie[_nom] = inline_i18n_py((ROOT / 'tools' / _nom).read_text(encoding='utf-8'), _outil)
     vv = ver["glb-viewer.html"]
     v = (SRC / "viewer_tpl.html").read_text(encoding="utf-8")
-    v = v.replace("__CORE__", core).replace("__I18N__", I18N_RT_VIEWER).replace("__CREDIT_ICON__", CREDIT_ICON).replace("__CORE_VERSION__", vv)  # core avant le reste : pas de placeholder dedans
+    v = v.replace("__CORE__", core).replace("__I18N__", I18N_RT_VIEWER).replace("__CREDIT_ICON__", CREDIT_ICON).replace("__TAB_ICON__", TAB_ICON).replace("__CORE_VERSION__", vv)  # core avant le reste : pas de placeholder dedans
     v = v.replace("__TEMPLATE_JSON__", jsq(template.replace("__CORE_VERSION__", vv))).replace("__PY_JSON__", jsq(py))   # glb2html.py intégré : identique à dist/glb2html.py (ses marqueurs restent)
     v = v.replace("__DRACO_JS_JSON__", jsq(draco_js)).replace("__MESHOPT_JS_JSON__", jsq(meshopt_js))
     v = v.replace("__LIBS_JSON__", json.dumps(libs)).replace("__IMPORTMAP_JSON__", json.dumps(importmap))

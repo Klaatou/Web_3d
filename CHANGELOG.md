@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.293 - tab icon of the pages: the globe alone
+- The embedded icon of `index.html`, `carte.html`, the standalone pages and the viewer is now the globe alone, without the ring, the same image as `favicon.ico`. Before, without a `favicon.ico` next to the page, the tab showed the globe with its ring, smaller.
+- The "Made with Web_3d" icon (bottom right) keeps its ring. A `favicon.ico` next to the page is still preferred.
+- `build.py` takes the 48 px image of `src/favicon.ico`. Test: `tests/icone.py`.
+
 ### 23/12/2026: 1.15.292 - `oar2glb.py`: terrain doubled when the messages are not in French
 - **Terrain**: the tool compared a translated word ("nothing") with the French word. In English, German, Spanish and Italian, a complete convoar terrain was made again for nothing, and `--terrain-only` added the terrain a second time to a GLB that already had it. The compared word is no longer translated. Nothing changes in French.
 - **Launcher** (`web3d_gui.py`): the note "default: see the help" was missing in German, Spanish and Italian.

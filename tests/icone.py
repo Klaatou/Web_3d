@@ -5,7 +5,7 @@ Verifie : dist/favicon.ico est un vrai fichier ICO (16, 32, 48, 64 px) ; chaque 
 quand un favicon.ico est place a cote de la page, la page l'adopte (l'icone devient ce fichier, il est servi et se decode), sans rien refaire.
 Prerequis : pip install playwright ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM. Lancer : python tests/icone.py
 """
-import asyncio, functools, http.server, os, shutil, struct, sys, threading
+import asyncio, base64, functools, http.server, os, shutil, struct, sys, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from h37 import *
 import h37
@@ -15,6 +15,10 @@ ico = (DIST / "favicon.ico").read_bytes()
 res, typ, n = struct.unpack("<HHH", ico[:6])
 tailles = sorted((ico[6 + 16 * i] or 256) for i in range(n))
 rapport(res == 0 and typ == 1 and tailles == [16, 32, 48, 64], f"dist/favicon.ico : vrai fichier ICO, tailles {tailles}", (res, typ, n))
+
+nums = [i for i in range(n) if ico[6 + 16 * i] == 48]
+nb, deb = struct.unpack("<II", ico[6 + 16 * nums[0] + 8:6 + 16 * nums[0] + 16])
+GLOBE = "data:image/png;base64," + base64.b64encode(ico[deb:deb + nb]).decode("ascii")      # 1.15.293 : le globe seul, comme favicon.ico
 
 print("--- 1. fabrication des pages")
 site = tmp / "site"; site.mkdir()
@@ -26,7 +30,8 @@ shutil.copy(DIST / "glb-viewer.html", site / "glb-viewer.html")
 (site / "regions.json").write_text("[]", encoding="utf-8")
 for nom in ("index.html", "Seule.html", "carte.html", "glb-viewer.html"):
     t = (site / nom).read_text(encoding="utf-8")
-    rapport('<link rel="icon" id="siteIcon" type="image/png" href="data:image/png;base64,' in t and "__CREDIT_ICON__" not in t and 'i.src = "favicon.ico"' in t, f"{nom} : icone incorporee et recherche d'un favicon.ico a cote")
+    rapport('<link rel="icon" id="siteIcon" type="image/png" href="data:image/png;base64,' in t and "__CREDIT_ICON__" not in t and "__TAB_ICON__" not in t and 'i.src = "favicon.ico"' in t, f"{nom} : icone incorporee et recherche d'un favicon.ico a cote")
+    rapport('id="siteIcon" type="image/png" href="' + GLOBE + '"' in t, f"{nom} : l'icone d'onglet incorporee est celle de favicon.ico (globe seul, sans anneau)")
 site2 = tmp / "site2"
 shutil.copytree(site, site2)
 shutil.copy(DIST / "favicon.ico", site2 / "favicon.ico")      # le seul geste : poser le fichier a cote des pages
