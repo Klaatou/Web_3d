@@ -1809,7 +1809,7 @@ Then:
 - **Flight** (object driven with **J**; carried with **U**, **Page Up** / **Page Down** raise and lower the object without pitch): held **Page Up** climbs, held **Page Down** descends and lands. The object pitches in the direction of travel: nose down on descent, nose up on climb, up to 30 degrees, vertical speed 5 m/s (x2 with **Shift**). On landing, the nose goes back straight.
 - **Third person** (1.15.114): at the time when the taken object followed the avatar, it kept its place relative to the camera, not relative to the avatar's body. Since 1.15.181 a taken object no longer follows the avatar; only driving (**J**) still attaches it to the avatar.
 - **Tiled region** (1.15.113): the bubble, **U** and **J** work; the taken object is no longer unloaded with its tile, and an object that the cutting spread over several tiles moves as a whole. The cutting must have references (`glb2tiles` v32 or later, without `--no-refs`); otherwise a message asks to cut the region again.
-- **Help**: **H** lists a **U** line (which gives the pad, **Ctrl** and **Alt** + drag), a **J** line (the **J** line gives **Y**) and a line for the click on an object, in the five languages of the page.
+- **Help**: **H** lists a **U** line (which gives the pad, **Ctrl** and **Alt** + drag), a **J** line (the **J** line gives **Y**), a line for the click on an object and a line about **Element** and **Shift** + click (1.15.291), in the five languages of the page.
 - **Tried**: `tests/prendre_objet.py` (take, free movement, pad, **Precise** and **Ctrl**, rotations, free camera, imported GLB), `tests/conduire_objet.py` (drive), `tests/menu_objet.py` (click bubble, ghost, exports), `tests/tuiles_objet.py` (tiled region: take, pad, delete and restore, ghost, imported GLB, exports), flight with **J**, **Y** in 90-degree steps. **Not tried**: the touch screen. Sharing displacements between visitors is tried by `tests/objets_partages.py` (§ 7.74).
 
 ### 7.71 Visitors: locate and join (1.15.92 to 1.15.95, 1.15.108)
@@ -1846,7 +1846,7 @@ Then:
   - With a presence server, each part keeps its own reference. During the move, the other visitors see the parts move one after the other; everything is in place once the group is put down. The server has not changed.
 - **Import GLB** (1.15.139 to 1.15.186; since 1.15.280 for any visitor in walk mode, unless `"noImport": true` or `"noEdit": true` in `NOM.config.json` keeps it for the creator): a GLB file of at most 50 MB is placed **in front of the avatar** (message "GLB imported, in front of you") and the move pad opens (§ 7.70) so you can put it where you want, even sunk into the scenery. The imported object is **a single object**: it can be taken, turned, deleted, made ghost like the others, and it is **solid** by default. In tiles it goes into the group of moved objects: it stays when its tile is unloaded (1.15.184) and it is written in the export of the tile where you stood to import it; an import received from another visitor with no remembered tile is written in the tile that contains its position (1.15.254).
 - **Limit**: in a tiled region without object references (`glb2tiles` before v32, or `--no-refs`), the objects of the tiles cannot be moved (a message asks to cut the region again); importing a GLB stays possible.
-- **Tried**: `tests/menu_objet.py`, `tests/tuiles_objet.py` and `tests/prendre_objet.py` (bubble, ghost, delete / restore, import, solid placement, in a single GLB as in tiles); `tests/element_partie.py` and `tests/element_groupe.py` (one part, the main part, a group: single GLB, merged elements, tiles, second visitor, exports opened again). Element and the group tried by Klaatou on 23/12/2026. Tried by hand by Klaatou on 15/12/2026: Green Valley (tiles) and a single-GLB region. **Not tried**: the touch screen.
+- **Tried**: `tests/menu_objet.py`, `tests/tuiles_objet.py` and `tests/prendre_objet.py` (bubble, ghost, delete / restore, import, solid placement, in a single GLB as in tiles); `tests/element_partie.py` and `tests/element_groupe.py` (one part, the main part, a group: single GLB, merged elements, tiles, second visitor, exports opened again). Element and the group tried by Klaatou on 23/12/2026 (This_n_That, and a single stained-glass window moved in a house of Free House Gallery II). Tried by hand by Klaatou on 15/12/2026: Green Valley (tiles) and a single-GLB region. **Not tried**: the touch screen.
 
 ### 7.73 Exporting: object, tile, region (1.15.119 to 1.15.289)
 
@@ -2448,11 +2448,12 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
 
-**Additions 1.15.288 and 1.15.289 (23/12/2026)**
+**Additions 1.15.288 to 1.15.291 (23/12/2026)**
 
 - **Element** takes a single part, in tiles too, main part included; the bubble says what will be taken (1.15.288, § 7.72)
 - Several parts at once: Shift + click, **Add a part**, **Expand**, outline (1.15.289, § 7.72)
 - Export of a part or a group, main part changed alone (1.15.288, 1.15.289, § 7.73)
+- Help of the page (**H**) about **Element**; German, Spanish and Italian reviewed, no text of the page left in English (1.15.291, § 7.70)
 
 **Additions 1.15.277 to 1.15.286 (23/12/2026)**
 

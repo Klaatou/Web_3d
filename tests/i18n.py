@@ -34,6 +34,9 @@ for code, d in langs.items():
         en_plus = [k for k in en_plus if not any(k.endswith(s) and k[:-len(s)] + ".other" in ref for s in PLUR)]
         rapport(not en_plus, f"{code} : aucune clé inconnue du français", en_plus[:10])
         fait = len(set(d) & ref)
+        if code in ("de", "es", "it"):   # 1.15.291 : langues tenues par le projet : tout ce que voit un visiteur ou un créateur dans la page, la carte et le viewer
+            m = [k for k in manque if not k.startswith("py.")]
+            rapport(not m, f"{code} : aucun texte de la page, de la carte ou du viewer ne manque", m[:10])
         print(f"[INFO]  {code} : {fait} clés sur {len(ref)} traduites ({100 * fait // len(ref)} %), le reste vient de l'anglais", flush=True)
     rapport(isinstance(d.get("_name"), str) and d["_name"].strip(), f"{code} : _name (nom de la langue dans sa langue)")
     vides = [k for k, v in d.items() if not isinstance(v, str) or not (v if k.endswith('.sep') else v.strip())]   # v52 : un separateur (cle en .sep) peut etre un saut de ligne

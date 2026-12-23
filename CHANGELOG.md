@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.291 - help about "Element"; German, Spanish and Italian reviewed and completed
+- Help of the page (**H**): one line about "Element", Shift + click, "Add a part" and "Expand", in the five languages.
+- **47 missing texts** in German, Spanish and Italian were shown in English: 40 in the page (modified and deleted objects, ambient sounds, move pad, state and export of the tiles, red dot of the creator) and 7 in the viewer. They are translated.
+- **Review** of all the texts of the page and of the map in these three languages, except the diagnostic; 82 corrected: German and Spanish switched between the familiar and the polite form; "YouTube window" instead of floating window; "tile" instead of the word of the language; tips of Light rendering and of the pad behind the French ones; overview named in two ways; "Undersea" that meant the vessel.
+- The messages of the Python tools still have lines in English in these three languages (192 texts).
+- Tests: `tests/i18n.py` now refuses a missing text of the page, of the map or of the viewer in these three languages. Review not done by native speakers.
+- Fixed: the key `page.pick.part.one` (1.15.288) made `tests/i18n.py` fail, which took it for a plural; it is now `page.pick.part.sel`.
+- Manual § 7.70, § 7.72 and appendix, histories.
+
 ### 23/12/2026: 1.15.290 - documents of batches 1.15.288 and 1.15.289
 - Manual (French and English): "Element", main part, several parts at once (§ 7.72), export of a part or a group (§ 7.73), appendix.
 - `PROCEDURES.md` § 10, index and histories. No change in the code.

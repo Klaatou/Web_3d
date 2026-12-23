@@ -690,6 +690,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 23/12/2026 |            | 1.15.288 | Lot 1.15.288 : bouton « Élément » : une seule partie, en tuiles aussi, partie principale comprise |
 | 23/12/2026 |            | 1.15.289 | Lot 1.15.289 : « Élément » : plusieurs parties à la fois (Maj + clic, Ajouter une partie, Élargir) |
 | 23/12/2026 |            | 1.15.290 | Lot 1.15.290 : documents des lots 1.15.288 et 1.15.289 |
+| 23/12/2026 |            | 1.15.291 | Lot 1.15.291 : aide de la page sur « Élément » ; allemand, espagnol et italien relus et complétés |
 
 ## Commandes utiles
 

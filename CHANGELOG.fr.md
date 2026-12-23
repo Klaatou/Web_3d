@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.291 - aide sur « Élément » ; allemand, espagnol et italien relus et complétés
+- Aide de la page (**H**) : une ligne sur « Élément », Maj + clic, « Ajouter une partie » et « Élargir », dans les cinq langues.
+- **47 textes absents** en allemand, espagnol et italien s'affichaient en anglais : 40 dans la page (objets modifiés et effacés, sons d'ambiance, pavé de déplacement, état et export des tuiles, point rouge du créateur) et 7 dans le viewer. Ils sont traduits.
+- **Relecture** de tous les textes de la page et de la carte dans ces trois langues, sauf le diagnostic ; 82 corrigés : allemand et espagnol passaient du tutoiement au vouvoiement ; « fenêtre YouTube » au lieu de fenêtre flottante ; « tile » au lieu du mot de la langue ; bulles de Rendu léger et du pavé en retard sur le français ; vue globale nommée de deux façons ; « Sous-marin » qui désignait l'engin.
+- Les messages des outils Python gardent des lignes en anglais dans ces trois langues (192 textes).
+- Tests : `tests/i18n.py` refuse maintenant un texte absent de la page, de la carte ou du viewer dans ces trois langues. Relecture non faite par des personnes dont c'est la langue.
+- Corrigé : la clé `page.pick.part.one` (1.15.288) faisait échouer `tests/i18n.py`, qui la prenait pour un pluriel ; elle s'appelle `page.pick.part.sel`.
+- Manuel § 7.70, § 7.72 et annexe, historiques.
+
 ### 23/12/2026 : 1.15.290 - documents des lots 1.15.288 et 1.15.289
 - Manuel (français et anglais) : « Élément », partie principale, plusieurs parties à la fois (§ 7.72), export d'une partie ou d'un groupe (§ 7.73), annexe.
 - `PROCEDURES.md` § 10, index et historiques. Aucun changement de code.

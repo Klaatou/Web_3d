@@ -1809,7 +1809,7 @@ Ensuite :
 - **Vol** (objet conduit avec **J** ; porté avec **U**, **Page Haut** / **Page Bas** montent et descendent l'objet sans tangage) : **Page Haut** maintenu monte, **Page Bas** maintenu descend et pose. L'objet tangue dans le sens du déplacement : nez en bas en descente, nez en haut en montée, jusqu'à 30 degrés, vitesse verticale 5 m/s (x2 avec **Maj**). À la pose, le nez revient droit.
 - **Troisième personne** (1.15.114) : à l'époque où l'objet pris suivait l'avatar, il gardait sa place par rapport à la caméra, et non par rapport au corps de l'avatar. Depuis la 1.15.181, l'objet pris ne suit plus l'avatar ; seule la conduite (**J**) l'accroche encore à lui.
 - **Région en tuiles** (1.15.113) : la bulle, **U** et **J** marchent ; l'objet pris n'est plus déchargé avec sa tuile, et un objet que le découpage a réparti sur plusieurs tuiles se déplace en entier. Il faut un découpage avec références (`glb2tiles` v32 ou plus, sans `--no-refs`) ; sinon un message demande de refaire le découpage.
-- **Aide** : **H** liste une ligne **U** (qui donne le pavé, **Ctrl** et **Alt** + glisser), une ligne **J** (celle de **J** donne **Y**) et une ligne pour le clic sur un objet, dans les cinq langues de la page.
+- **Aide** : **H** liste une ligne **U** (qui donne le pavé, **Ctrl** et **Alt** + glisser), une ligne **J** (celle de **J** donne **Y**), une ligne pour le clic sur un objet et une ligne sur **Élément** et **Maj** + clic (1.15.291), dans les cinq langues de la page.
 - **Essayé** : `tests/prendre_objet.py` (prendre, déplacement libre, pavé, **Précis** et **Ctrl**, rotations, caméra libre, GLB importé), `tests/conduire_objet.py` (conduire), `tests/menu_objet.py` (bulle du clic, fantôme, exports), `tests/tuiles_objet.py` (région en tuiles : prendre, pavé, effacer et restaurer, fantôme, GLB importé, exports), vol en **J**, **Y** par pas de 90 degrés. **Non essayé** : l'écran tactile. Le partage des déplacements entre visiteurs est essayé par `tests/objets_partages.py` (§ 7.74).
 
 ### 7.71 Visiteurs : repérer et rejoindre (1.15.92 à 1.15.95, 1.15.108)
@@ -1846,7 +1846,7 @@ Ensuite :
   - Avec un serveur de présence, chaque partie garde sa propre référence. Pendant le déplacement, les autres visiteurs voient les parties bouger l'une après l'autre ; tout est à sa place une fois le groupe posé. Le serveur n'a pas changé.
 - **Importer GLB** (1.15.139 à 1.15.186 ; depuis la 1.15.280 pour tout visiteur en promenade, sauf `"noImport": true` ou `"noEdit": true` dans `NOM.config.json`, qui le réservent au créateur) : un fichier GLB de 50 Mo au plus est placé **devant l'avatar** (message « GLB importé, devant toi ») et le pavé de déplacement s'ouvre (§ 7.70) pour le poser où l'on veut, même enfoncé dans le décor. L'objet importé est **un seul objet** : on peut le prendre, le tourner, l'effacer, le rendre fantôme, comme les autres, et il est **solide** par défaut. En tuiles, il va dans le groupe des objets déplacés : il reste quand sa tuile est déchargée (1.15.184) et il est écrit dans l'export de la tuile où l'on s'est tenu pour l'importer ; un import reçu d'un autre visiteur sans tuile mémorisée est écrit dans la tuile qui contient sa position (1.15.254).
 - **Limite** : dans une région en tuiles sans références d'objets (`glb2tiles` avant la v32, ou `--no-refs`), les objets des tuiles ne se déplacent pas (un message demande de refaire le découpage) ; l'import d'un GLB reste possible.
-- **Essayé** : `tests/menu_objet.py`, `tests/tuiles_objet.py` et `tests/prendre_objet.py` (bulle, fantôme, effacer / restaurer, import, pose solide, en un seul GLB comme en tuiles) ; `tests/element_partie.py` et `tests/element_groupe.py` (une partie, la partie principale, un groupe : un seul GLB, éléments fusionnés, tuiles, second visiteur, exports rouverts). Élément et le groupe essayés par Klaatou le 23/12/2026. Essayé à la main par Klaatou le 15/12/2026 : Green Valley (tuiles) et une région en un seul GLB. **Non essayé** : l'écran tactile.
+- **Essayé** : `tests/menu_objet.py`, `tests/tuiles_objet.py` et `tests/prendre_objet.py` (bulle, fantôme, effacer / restaurer, import, pose solide, en un seul GLB comme en tuiles) ; `tests/element_partie.py` et `tests/element_groupe.py` (une partie, la partie principale, un groupe : un seul GLB, éléments fusionnés, tuiles, second visiteur, exports rouverts). Élément et le groupe essayés par Klaatou le 23/12/2026 (This_n_That, et un seul vitrail déplacé dans une maison de Free House Gallery II). Essayé à la main par Klaatou le 15/12/2026 : Green Valley (tuiles) et une région en un seul GLB. **Non essayé** : l'écran tactile.
 
 ### 7.73 Exporter : objet, tuile, région (1.15.119 à 1.15.289)
 
@@ -2448,11 +2448,12 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
 
-**Ajouts 1.15.288 et 1.15.289 (23/12/2026)**
+**Ajouts 1.15.288 à 1.15.291 (23/12/2026)**
 
 - **Élément** prend une seule partie, en tuiles aussi, partie principale comprise ; la bulle dit ce qui sera pris (1.15.288, § 7.72)
 - Plusieurs parties à la fois : Maj + clic, **Ajouter une partie**, **Élargir**, contour (1.15.289, § 7.72)
 - Export d'une partie ou d'un groupe, partie principale changée seule (1.15.288, 1.15.289, § 7.73)
+- Aide de la page (**H**) sur **Élément** ; allemand, espagnol et italien relus, plus aucun texte de la page en anglais (1.15.291, § 7.70)
 
 **Ajouts 1.15.277 à 1.15.286 (23/12/2026)**
 
