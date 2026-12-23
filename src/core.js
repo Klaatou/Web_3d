@@ -652,7 +652,7 @@ function createViewer(container, cfg0, loader) {
       st.meshes++;
       const g = o.geometry, m = o.material;
       if (o.isSkinnedMesh || o.isInstancedMesh) { st.skipped.skinned++; return; }
-      if (!g || !m || Array.isArray(m) || !g.attributes.position) { st.skipped.other++; return; }
+      if (!g || !m || Array.isArray(m) || !g.attributes.position || !g.attributes.position.count) { st.skipped.other++; return; }
       if (m.transparent) { st.skipped.transparent++; return; }
       if (CARRY.node) { let c = false; for (let q = o; q; q = q.parent) if (q === CARRY.node) { c = true; break; } if (c) { st.skipped.other++; return; } }   // l'objet porte ne se fusionne pas
       if (o.userData.spinning) { st.skipped.other++; return; }   // 1.15.238 : partie d'un objet qui tourne (extras.spin)
@@ -939,7 +939,7 @@ function createViewer(container, cfg0, loader) {
   }
   function movedAttach(prim, c, t) {
     c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); c.updateMatrix();
-    prim.add(c); c.updateMatrixWorld(true);
+    prim.add(c); c.updateMatrixWorld(true); c.userData.fromTile = t.file;
     prim.userData.movedTiles.add(t.file);
   }
   function mgridBuild() {
@@ -968,7 +968,7 @@ function createViewer(container, cfg0, loader) {
     const touched = new Set([t0]);
     refsKeep(t0, n);
     TL.moved.add(n); n.updateMatrixWorld(true);   // tuile et groupe des objets deplaces : meme repere (identite sous TL.root)
-    n.userData.movedTiles = new Set([t0.file]);
+    n.userData.movedTiles = new Set([t0.file]); n.userData.fromTile = t0.file;
     for (const c of (TL.refIndex.get(ref) || []).slice()) {
       const t = c === n ? null : tileOfTop(c);
       if (!t || n.userData.movedTiles.has(t.file)) continue;
@@ -981,6 +981,19 @@ function createViewer(container, cfg0, loader) {
     dirty = true;
     return n;
   }
+  // 1.15.288 : prendre une PARTIE d'un objet en tuiles (Element) : l'objet entier sort de sa tuile, sans bouger, et la partie se deplace dedans : rien ne se perd
+  // quand la tuile se decharge. partTile : tuile dont vient ce noeud ; movedParts : parties deplacees d'un objet sorti, et l'objet lui-meme s'il a bouge.
+  function partAdopt(ref, n, regrid) {
+    const top = carryNodeOf(n);
+    if (!top || top === n) return tilesAdopt(ref, n, regrid);
+    const tr0 = top.userData && top.userData.ref;
+    if (typeof tr0 !== 'string' || !tilesAdopt(tr0, top, regrid)) return null;
+    for (let q = n; q; q = q.parent) if (q === TL.moved) return n;
+    return null;
+  }
+  function partTile(o) { for (let q = o; q && q !== TL.moved; q = q.parent) if (q.userData && q.userData.fromTile) return q.userData.fromTile; return null; }
+  const topMoved = p => isImportedNode(p) || CARRY_ORIG.has(p);
+  function movedParts(prim) { const out = []; prim.traverse(o => { if (o !== prim && o.userData && typeof o.userData.ref === 'string' && CARRY_ORIG.has(o)) out.push(o); }); return out; }
   // tuile qui arrive : copie d'un objet deplace deja rattachee (tuile rechargee) retiree ; morceau encore absent rattache. Rend true si un morceau a ete rattache.
   function tileAbsorbMoved(t, grp) {
     if (!TL.movedRefs.size) return false;
@@ -2934,9 +2947,10 @@ function createViewer(container, cfg0, loader) {
   // 1.15.260 : GLB unique : objRef d'un noeud du modele parcourt toute la region (meshRefOf : nom + rang parmi les noeuds du meme nom). Dans une boucle sur
   // la region, cela faisait n x n parcours (HOME SAILS, environ 80 000 objets : page figee a Restaurer). refTable() calcule en UN parcours la meme reference
   // pour chaque noeud du modele (meme ordre de parcours que nodesNamed, donc meme rang) ; objRefT(n, table) la lit. Tuiles : null, objRef ordinaire (deja direct).
+  const OWN = '::own';   // 1.15.288 : fin de la reference d'une partie principale prise seule (voir ownPart)
   const refTable = () => { if (TL.on || !model) return null; const by = new Map(); model.traverse(o => { let a = by.get(o.name); if (!a) by.set(o.name, a = []); a.push(o); }); const m = new Map(); for (const [nm, a] of by) { if (a.length === 1) m.set(a[0], nm); else a.forEach((o, i) => m.set(o, nm + '#' + i)); } return m; };
-  const objRefT = (n, M) => { if (!M) return objRef(n); for (let q = n; q; q = q.parent) if (q.userData && typeof q.userData.importRef === 'string' && q.userData.importRef) return q.userData.importRef; return M.has(n) ? M.get(n) : meshRefOf(model, n); };
-  const objRef = n => { for (let q = n; q; q = q.parent) if (q.userData && typeof q.userData.importRef === 'string' && q.userData.importRef) return q.userData.importRef; return TL.on ? ((n && n.userData && typeof n.userData.ref === 'string') ? n.userData.ref : '') : meshRefOf(model, n); };   // 1.15.176 : ref stable des imports mono et tuiles
+  const objRefT = (n, M) => { if (!M || (n && n.userData && n.userData.ownPart)) return objRef(n); for (let q = n; q; q = q.parent) if (q.userData && typeof q.userData.importRef === 'string' && q.userData.importRef) return q.userData.importRef; return M.has(n) ? M.get(n) : meshRefOf(model, n); };
+  const objRef = n => { for (let q = n; q; q = q.parent) if (q.userData && typeof q.userData.importRef === 'string' && q.userData.importRef) return q.userData.importRef; if (!TL.on && n && n.userData && n.userData.ownPart && n.parent) return meshRefOf(model, n.parent) + OWN; return TL.on ? ((n && n.userData && typeof n.userData.ref === 'string') ? n.userData.ref : '') : meshRefOf(model, n); };   // 1.15.176 : ref stable des imports mono et tuiles
   const OBJ_V = new THREE.Vector3(), OBJ_Q = new THREE.Quaternion(), OBJ_QP = new THREE.Quaternion();
   function objSend(now) {
     if (!walking || !CARRY.node || !model || !P.ws || P.ws.readyState !== 1 || !P.id) return;
@@ -2967,7 +2981,9 @@ function createViewer(container, cfg0, loader) {
   }
   function objFind(ref) {
     const g = IMP_NODES.get(ref); if (g) return g;
-    if (TL.on) return TL.movedRefs.get(ref) || (TL.refIndex.get(ref) || []).find(o => tileOfTop(o)) || null;
+    if (ref.endsWith(OWN)) ownWake(ref);
+    if (TL.on) { const l = TL.refIndex.get(ref) || []; return TL.movedRefs.get(ref) || l.find(o => tileOfTop(o)) || l.find(o => o.parent && o.parent !== TL.moved) || null; }   // 1.15.288 : une partie d'un objet aussi
+    if (ref.endsWith(OWN)) { const b = resolveMeshRef(model, ref.slice(0, -OWN.length))[0]; return (b && b.children.find(c => c.userData.ownPart)) || null; }
     return model ? (resolveMeshRef(model, ref)[0] || null) : null;
   }
   function objApply(m, retry) {
@@ -2976,7 +2992,7 @@ function createViewer(container, cfg0, loader) {
     movedAdd(m.ref);   // 1.15.255
     let n = model ? objFind(m.ref) : null;
     if (!n) { if (!retry) { const mm = m; OBJ_TODO.delete('o:' + m.ref); objLater('o:' + m.ref, r => objApply(mm, r)); } return false; }
-    if (TL.on && !IMP_NODES.has(m.ref) && n !== CARRY.node && !TL.movedRefs.has(m.ref)) n = tilesAdopt(m.ref, n, false);   // 1.15.113 : objet deja deplace, sinon copie de premier niveau d'une tuile chargee (sortie de sa tuile, grilles non refaites comme en GLB unique)
+    if (TL.on && !IMP_NODES.has(m.ref) && n !== CARRY.node && !TL.movedRefs.has(m.ref)) n = partAdopt(m.ref, n, false);   // 1.15.113 : objet deja deplace, sinon copie de premier niveau d'une tuile chargee (sortie de sa tuile, grilles non refaites comme en GLB unique)
     if (!n || n === CARRY.node) return true;
     if (MERGE.on) mergeUndo();
     kfmRest(n);   // 1.15.269
@@ -5840,9 +5856,51 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // En tuiles (1.15.113) : l'objet sort de sa tuile vers TL.moved (tilesAdopt). Les meshes ont matrixAutoUpdate = false : on recompose la matrice du seul noeud, puis le monde de son sous-arbre.
   const CARRY_REACH = 6, CARRY_MAX = 100, carryRay = new THREE.Raycaster(), carryV = new THREE.Vector2(0, 0), carryBox = new THREE.Box3(), carryP = new THREE.Vector3(), carryC = new THREE.Vector3(), carrySz = new THREE.Vector3(), carryW = new THREE.Vector3();
   const carryNodeOf = o => { if (o && o.userData && o.userData.importedRoot) return o.userData.importedRoot; for (let q = o; q; q = q.parent) if (q.userData && q.userData.imported) return q; let n = null; for (let q = o; q && !(q.userData && q.userData.wrapper); q = q.parent) n = q; return n; }; // 1.15.144 : importe = groupe entier // 1.15.160
-  const carryName = n => (n.userData && n.userData.name) || n.name || '?';   // 1.15.179 : retablie (ligne de 1.15.16, perdue en 1.15.172 avec la reecriture de carryNodeOf : ReferenceError a chaque appel)
+  const carryName = n => n.userData && n.userData.ownPart && n.parent ? carryName(n.parent) : (n.userData && n.userData.name) || n.name || '?';   // 1.15.179 : retablie (ligne de 1.15.16, perdue en 1.15.172 avec la reecriture de carryNodeOf : ReferenceError a chaque appel)
   let FINE = false; // 1.15.144 : restaure, 1.15.142 l'avait mange
-  function carryNodeFine(o) { if (isImportedNode(o)) return importedTop(o); /* 1.15.159 importe = 1 objet DANS la fonction */ const top = carryNodeOf(o); if (!top || !FINE || TL.on) return top; if (o && o.isMesh) { if (!o.parent || o.parent === top) return top; return o.parent; } if (o && o !== top) return o; return top; } // 1.15.144 : restaure
+  // 1.15.288 : Element : la partie touchee, en tuiles (extras.ref) comme en un seul GLB (nom du fichier). Avant : l'objet entier en tuiles, et partout pour une partie a une
+  // seule matiere (le mesh est alors le noeud lui-meme, et son parent l'objet)
+  const isPart = q => !!q.userData && !q.userData.floatText && (TL.on ? typeof q.userData.ref === 'string' : !!q.userData.name || !!q.userData.ownPart);
+  function carryNodeFine(o) {
+    if (isImportedNode(o)) return importedTop(o);   // 1.15.159 : importe = 1 objet
+    const top = carryNodeOf(o); if (!top || !FINE) return top;
+    let n = null; for (let q = o; q; q = q.parent) { if (isPart(q)) { n = q; break; } if (q === top) break; }
+    if (!n) return top;
+    return ownPart(n) || n;
+  }
+  // 1.15.288 : partie principale seule. Les autres parties sont rangees sous son noeud : agir dessus emportait tout l'objet. Sa forme passe dans un noeud a part
+  // (userData.ownPart), a la meme place, avec sa reference (celle du noeud + OWN). Fait a la demande : au clic, ou quand un choix deja fait la concerne (ownWake).
+  // null : le noeud n'a pas d'autres parties sous lui (il se prend tel quel), pas de forme a lui, ou une forme animee (souple, squelette) qu'on ne separe pas
+  function ownPart(n) {
+    if (!n || !n.userData || n.userData.ownPart || isImportedNode(n)) return null;
+    const had = n.children.find(c => c.userData.ownPart); if (had) return had;
+    const deep = c => { let r = false; c.traverse(q => { if (!r && isPart(q)) r = true; }); return r; }, mesh = c => { let r = false; c.traverse(q => { if (q.isMesh) r = true; }); return r; };
+    if (!n.children.some(deep) || n.userData.flexi || n.isSkinnedMesh || n.isInstancedMesh) return null;
+    const kids = n.children.filter(c => !deep(c) && mesh(c)), self = n.isMesh && n.geometry !== undefined && (MERGE.set.has(n) || n.geometry.attributes.position.count > 0);
+    if (!kids.length && !self) return null;
+    const own = new THREE.Group(); own.name = n.name + '__own'; own.userData.ownPart = true;
+    if (TL.on) { if (typeof n.userData.ref !== 'string') return null; own.userData.ref = n.userData.ref + OWN; }
+    const make = () => {
+      if (self) {
+        const m = new THREE.Mesh(n.geometry, n.material); m.name = n.name + '__mesh'; m.renderOrder = n.renderOrder; m.layers.mask = n.layers.mask; m.castShadow = n.castShadow; m.receiveShadow = n.receiveShadow; m.matrixAutoUpdate = false;
+        for (const k of ['spinning', 'oarGlow']) if (n.userData[k] !== undefined) m.userData[k] = n.userData[k];
+        n.geometry = EMPTY_GEO; own.add(m);
+      }
+      for (const c of kids) own.add(c);
+      own.updateMatrix(); own.matrixAutoUpdate = false; n.add(own); n.updateWorldMatrix(true, true);
+    };
+    if (self) forceMerge(make); else make();
+    if (TL.on) { let g = n; while (g.parent && !(g.userData && g.userData.wrapper)) g = g.parent; const t = TL.tiles.find(x => x.grp === g); if (t && t.refObjs) t.refObjs.push(own); if ((t && t.refObjs) || g === TL.moved) refsAddTree(own); }   // tuile en cours d'arrivee : refsAdd s'en charge
+    return own;
+  }
+  // separe les parties principales deja visees par un choix (effacee, fantome, solide, deplacee) ; root : tuile qui arrive
+  function ownWake(ref, root) {
+    const b = ref.slice(0, -OWN.length); if (!model) return;
+    if (!TL.on) { const n = resolveMeshRef(model, b)[0]; if (n) ownPart(n); return; }
+    if (!root) { for (const n of (TL.refIndex.get(b) || []).slice()) ownPart(n); return; }
+    const l = []; root.traverse(o => { if (o.userData && o.userData.ref === b) l.push(o); }); for (const n of l) ownPart(n);
+  }
+  function ownWakeAll(root) { for (const st of [DELETED, GHOST, SOLID]) for (const r of [...st]) if (r.endsWith(OWN)) ownWake(r, root); }
   const carryUp = new THREE.Vector3(0, 1, 0), carryQ = new THREE.Quaternion(), carryQp = new THREE.Quaternion();
   const carryX = new THREE.Vector3(1, 0, 0), carryQ2 = new THREE.Quaternion();   // 1.15.25 : tangage (axe corrige en 1.15.26)
   const carryLat = new THREE.Vector3(1, 0, 0);   // 1.15.26 : axe lateral monde, perpendiculaire au cap de reference (carryYaw)
@@ -5914,21 +5972,21 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     n.traverseVisible(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes) return; if (meshCrossable(o, tk)) b++; else a++; });
     return b === 0 ? 'all' : a === 0 ? 'none' : 'mix';
   }
-  function ghostNodes(ref) {   // noeuds les plus hauts portant cette reference (GLB unique : la region ; tuiles : tuiles chargees et objets deplaces)
+  function ghostNodes(ref) {   if (ref.endsWith(OWN)) ownWake(ref);   // noeuds les plus hauts portant cette reference (GLB unique : la region ; tuiles : tuiles chargees et objets deplaces)
     const found = [], root = TL.on ? TL.root : model; if (!root) return found;
     const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; if (objRefT(o, M) === ref) { for (let q = o.parent; q; q = q.parent) if (found.includes(q)) return; found.push(o); } });
     return found;
   }
   // 1.15.189 : un noeud ecrit avec extras.ghost (export) se recharge fantome : sa reference rejoint GHOST, Rendre solide le retrouve ; 1.15.262 : extras.solid de meme
   function ghostFromFile(root) { if (!root) return; const M = refTable(); root.traverse(o => { const u = o.userData; if (o === root || !u || u.wrapper || (u.ghost !== true && u.solid !== true)) return; let r = ''; try { r = objRefT(o, M); } catch (e) { r = ''; } if (!r) return; const st = u.ghost === true ? 'ghost' : 'solid'; FORCE_FILE.set(r, st); if (!forceOf(r)) (st === 'ghost' ? GHOST : SOLID).add(r); }); }
-  function applyGhostTo(root) { if (!root || !(GHOST.size + SOLID.size)) return; const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; const r = objRefT(o, M), st = r && forceOf(r); if (!st) return; for (let q = o.parent; q && q !== root; q = q.parent) if (objRefT(q, M) === r) return; setForce(o, st); }); }
+  function applyGhostTo(root) { if (!root || !(GHOST.size + SOLID.size)) return; ownWakeAll(TL.on ? root : null); const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; const r = objRefT(o, M), st = r && forceOf(r); if (!st) return; for (let q = o.parent; q && q !== root; q = q.parent) if (objRefT(q, M) === r) return; setForce(o, st); }); }
   // grilles de collision apres un changement d'un objet (effacer, restaurer, fantome) : GLB unique : toute la grille ; tuiles : les tuiles qui le contiennent et les objets deplaces
   // (1.15.184 : avant, Effacer et Restaurer refaisaient en tuiles une grille non tuilee de « model » a la place de celle des tuiles)
   function regridRef(ref) {
     KFM.ver++;   // 1.15.270 : grilles des objets a mouvement programme refaites aussi (fantome, solide, efface)
     if (!TL.on) { if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); dirty = true; return; }
     for (const t of TL.tiles) { if (!t.grp) continue; let hit = false; t.grp.traverse(o => { if (!hit && objRef(o) === ref) hit = true; }); if (hit) tileRegrid(t); }
-    if (TL.moved && TL.movedRefs.has(ref)) mgridBuild();
+    if (TL.moved && (TL.movedRefs.has(ref) || (TL.refIndex.get(ref) || []).some(o => partTile(o)))) mgridBuild();   // 1.15.288 : partie d'un objet sorti
     landKey = ''; dirty = true;
   }
   // want : 'ghost' ou 'solid'. Annuler le choix contraire suffit quand l'objet redevient ce qu'on veut ; sinon (drapeau Phantom, feuillage...) le choix est force.
@@ -5948,8 +6006,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (onCarry) onCarry(want, carryName(n));
     return true;
   }
-  function applyDeletedTo(root) { if (!root || !DELETED.size) return; const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRefT(o, M); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
-  function deleteNode(node, remote) { if (!remote && !editOK()) return false; const ref = objRef(node); if (!ref) return false; if (!remote) markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ node.visible = false; regridRef(ref); if (onCarry && !remote) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, true); return true; }
+  function applyDeletedTo(root) { if (!root || !DELETED.size) return; ownWakeAll(TL.on ? root : null); const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRefT(o, M); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
+  function deleteNode(node, remote) { if (!remote && !editOK()) return false; const ref = objRef(node); if (!ref) return false; if (!remote) markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ { let f = false; if (MERGE.on) node.traverse(o => { if (MERGE.set.has(o)) f = true; }); if (f) forceMerge(() => { node.visible = false; }); else node.visible = false; } /* 1.15.288 : fusion : l'objet efface sort des blocs fusionnes (avant : il restait visible) */ regridRef(ref); if (onCarry && !remote) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, true); return true; }
   function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref, remote) { if (!remote && !editOK()) return false; try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; if (!remote) markEdited(); DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
   if (model) { const M = refTable(); model.traverse(o => { if (objRefT(o, M) === ref) o.visible = true; }); }   // 1.15.260 : une seule table (avant : n x n parcours, page figee)
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
@@ -5969,7 +6027,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (TL.on && (!TL.refs || !ref) && !(PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
     // 1.15.173 FIX : supprime shadowing carryName (1.15.151) : sinon carryName(node) ligne suivante plantait, pas de Pris
     if (OBJ_HELD.has(ref)) return fail('taken');
-    if (TL.on) { node = tilesAdopt(ref, node, true); if (!node) return fail('none'); }
+    if (TL.on) { node = partAdopt(ref, node, true); if (!node) return fail('none'); }
     kfmRest(node);   // 1.15.269 : mouvement programme : pris a sa place de base, il y reprendra son mouvement une fois pose
     node.updateWorldMatrix(true, true);
     if (!CARRY_ORIG.has(node)) CARRY_ORIG.set(node, { p: node.position.clone(), q: node.quaternion.clone(), s: node.scale.clone() });   // 1.15.211 : etat d'origine (premiere prise de la visite) : bouton « Remettre a l'origine » du pave
@@ -6143,7 +6201,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // etat du menu : ok (Prendre, Conduire), far (S'approcher), held (Poser, Conduire), driving (Descendre), busy, tiles, terrain, taken, none ; size = boîte de l'objet entier
   function carryState(n, terr) {
     if (!n || !model) return null;
-    const s = { state: 'none', size: null, dist: 0, fine: FINE, ghost: false, mix: false };
+    const s = { state: 'none', size: null, dist: 0, fine: FINE, ghost: false, mix: false, part: FINE && !isImportedNode(n) ? carryName(n) : '', main: !!(n.userData && n.userData.ownPart), whole: n === carryNodeOf(n) };   // 1.15.288 : part : nom de la partie prise ; main : partie principale ; whole : c'est l'objet entier
     { const c = forceCollide(n); s.ghost = c === 'none'; s.mix = c === 'mix'; }   // 1.15.262 : ce que l'objet fait vraiment : traversable (Rendre solide), solide (Rendre fantome), ou les deux (deux boutons)   // 1.15.129 : Element
     nodeBox(n, pickBox);
     if (!pickBox.isEmpty()) { pickBox.getSize(carrySz); s.size = [carrySz.x, carrySz.y, carrySz.z]; }
@@ -6510,6 +6568,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         try { r = objRef(o); } catch (e) { r = null; }
         if (r && DELETED.has(r)) {
           let f = tileFileOfNode(o);
+          if (!f && !(o.userData && o.userData.movedTiles)) f = partTile(o);   // 1.15.288 : partie d'un objet sorti de sa tuile
           if (!f && o.userData && o.userData.movedTiles && o.userData.movedTiles.size) { const a = [...o.userData.movedTiles]; if (a.length) f = a[0]; }
           if (f) ensure(f).deleted.add(r);
         }
@@ -6518,7 +6577,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         for (const entry of TL.movedRefs.entries()) {
           const ref = entry[0]; const prim = entry[1];
           const tiles = prim && prim.userData && prim.userData.movedTiles ? [...prim.userData.movedTiles] : [];
-          for (const f of tiles) ensure(f).moved.add(ref);
+          if (topMoved(prim)) for (const f of tiles) ensure(f).moved.add(ref);
+          for (const o of movedParts(prim)) { const f = partTile(o); if (f) ensure(f).moved.add(o.userData.ref); }   // 1.15.288
         }
       }
     }
@@ -6838,12 +6898,28 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     }
     for (const k of ['bufferViews', 'accessors', 'images', 'textures', 'samplers', 'materials', 'meshes']) if (J[k] && !J[k].length) delete J[k];
   }
+  // 1.15.288 : dans le fichier exporte, la forme d'une partie principale prise seule passe elle aussi dans un noeud a part (meme regle que ownPart) ; rend son numero ou -1
+  function jsonOwn(J, i, ref) {
+    const n = J.nodes[i]; if (!n) return -1;
+    const kid = c => J.nodes[c], had = (n.children || []).find(c => kid(c).extras && kid(c).extras.ownPart); if (had !== undefined) return had;
+    const part = c => { const k = kid(c); return !!k.name || !!(k.extras && k.extras.ref) || (k.children || []).some(part); }, mesh = c => kid(c).mesh !== undefined || (kid(c).children || []).some(mesh);
+    if (n.skin !== undefined) return -1;
+    const mv = (n.children || []).filter(c => !part(c) && mesh(c)); if (n.mesh === undefined && !mv.length) return -1;
+    const o = { name: (n.name || '') + '__own', extras: { ownPart: true } }; if (ref) o.extras.ref = ref;
+    if (n.mesh !== undefined) { o.mesh = n.mesh; delete n.mesh; if (n.weights) { o.weights = n.weights; delete n.weights; } }
+    if (mv.length) o.children = mv;
+    J.nodes.push(o); n.children = (n.children || []).filter(c => !mv.includes(c)).concat(J.nodes.length - 1);
+    return J.nodes.length - 1;
+  }
+  const trsSet = (n, o) => { const po = kfmPose(o); delete n.matrix; n.translation = po.position.toArray(); n.rotation = po.quaternion.toArray().slice(0, 4); n.scale = o.scale.toArray(); };
   async function tilePatchedGLB(buf, file) {
     const sp = glbSplit(buf); const J = sp.json; let B = sp.bin;
     if (!J.nodes) J.nodes = [];
     if (!J.scenes || !J.scenes.length) J.scenes = [{ nodes: J.nodes.map((n, i) => i) }];
     const sc = J.scenes[J.scene || 0];
     const refOf = n => (n && n.extras && typeof n.extras.ref === 'string') ? n.extras.ref : '';
+    const mparts = new Map(); for (const [r, p] of TL.movedRefs) if (!IMPORTED.has(r)) for (const o of movedParts(p)) mparts.set(o.userData.ref, o);   // 1.15.288 : parties deplacees
+    for (const r of new Set([...DELETED, ...GHOST, ...SOLID, ...mparts.keys()])) if (r.endsWith(OWN)) { const i = J.nodes.findIndex(n => refOf(n) === r.slice(0, -OWN.length) && (n.mesh !== undefined || (n.children || []).some(c => J.nodes[c].mesh !== undefined && !refOf(J.nodes[c])))); if (i >= 0 && !J.nodes.some(n => refOf(n) === r)) jsonOwn(J, i, r); }
     const parentOf = new Map();
     J.nodes.forEach((n, i) => { for (const c of n.children || []) parentOf.set(c, i); });
     const stat = { deleted: 0, moved: 0, imported: 0, ghost: 0, solid: 0 };
@@ -6870,7 +6946,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         if (nb) { B = nb; stat.imported++; }
         continue;
       }
-      for (const i of sc.nodes) {
+      if (topMoved(prim)) for (const i of sc.nodes) {
         const n = J.nodes[i];
         if (refOf(n) !== ref) continue;
         delete n.matrix;
@@ -6881,11 +6957,12 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         stat.moved++;
       }
     }
+    for (const n of J.nodes) { const o = mparts.get(refOf(n)); if (o && !DELETED.has(refOf(n))) { trsSet(n, o); stat.moved++; } }   // 1.15.288
     {   // 1.15.189 : fantomes : extras.ghost ecrit ou retire selon l'etat vivant du noeud de meme reference (tuile chargee, objets deplaces)
       const live = new Map();
       const tl = TL.tiles.find(t => t.file === file);
       if (tl && tl.grp) tl.grp.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') live.set(r, forceOwn(o)); });
-      if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const q = entry[1]; if (q && q.userData && q.userData.movedTiles && q.userData.movedTiles.has(file) && !IMPORTED.has(entry[0])) live.set(entry[0], forceOwn(q)); }
+      if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const q = entry[1]; if (q && q.userData && q.userData.movedTiles && q.userData.movedTiles.has(file) && !IMPORTED.has(entry[0])) q.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') live.set(r, forceOwn(o)); }); }   // 1.15.288 : ses parties aussi
       for (const n of J.nodes) {
         const r = refOf(n);
         if (!r || !live.has(r)) continue;
@@ -6906,7 +6983,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     for (const t of TL.tiles) { if (!t.grp) continue; let g = false; t.grp.traverse(o => { if (g || !o.userData || o.userData.wrapper) return; const s = forceOwn(o); if (s && FORCE_FILE.get(objRef(o)) !== s) g = true; }); if (g) out.add(t.file); }   // 1.15.262 : choix deja dans le fichier : tuile non modifiee
     if (TL.movedRefs) for (const [ref, prim] of TL.movedRefs) {
       const mt = prim && prim.userData && prim.userData.movedTiles; if (!mt) continue;
-      if (mt.size) { for (const f of mt) out.add(f); }
+      if (!IMPORTED.has(ref)) prim.traverse(o => { const s = forceOwn(o); if (o !== prim && s && FORCE_FILE.get(objRef(o)) !== s) { const f = partTile(o); if (f) out.add(f); } });   // 1.15.288 : partie fantome ou solide d'un objet sorti
+      if (mt.size) { if (topMoved(prim) || (forceOwn(prim) && FORCE_FILE.get(ref) !== forceOwn(prim))) for (const f of mt) out.add(f); }
       else if (IMPORTED.has(ref)) { const wp = new THREE.Vector3(); try { prim.getWorldPosition(wp); } catch (e) {} const tt = TL.tiles.find(t => { try { return inTile(t, wp.x, wp.z, TILE_M); } catch (e) { return false; } }); if (tt) out.add(tt.file); }
     }
     return [...out].sort();
@@ -6993,6 +7071,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (!J.nodes) J.nodes = [];
     if (!J.scenes || !J.scenes.length) J.scenes = [{ nodes: J.nodes.map((n, i) => i) }];
     const sc = J.scenes[J.scene || 0];
+    const owns = []; for (const [o, e] of O.snap) for (const c of o.children) if (c.userData.ownPart && !O.snap.has(c) && (!c.visible || forceOwn(c) || CARRY_ORIG.has(c))) owns.push([c, e.i]);   // 1.15.288 : parties principales prises seules
+    const ownI = new Map(); for (const [c, i] of owns) { const k = jsonOwn(J, i); if (k >= 0) ownI.set(c, k); }
     const parentOf = new Map();
     J.nodes.forEach((n, i) => { for (const c of J.nodes[i].children || []) parentOf.set(c, i); });
     const stat = { deleted: 0, moved: 0, imported: 0, ghost: 0, solid: 0 };
@@ -7000,7 +7080,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const gone = new Set();
     for (const ref of DELETED) {
       if (IMPORTED.has(ref)) continue;
-      let o = DELETED_NODES.get(ref); const e = o ? near(o) : null;
+      let o = DELETED_NODES.get(ref); const e = !o ? null : ownI.has(o) ? { i: ownI.get(o) } : o.userData.ownPart && !O.snap.has(o) ? null : near(o);
       if (!e) continue;
       const i = e.i; if (gone.has(i)) continue; gone.add(i);
       const p = parentOf.get(i); const list = p === undefined ? sc.nodes : J.nodes[p].children; const k = list.indexOf(i);
@@ -7015,6 +7095,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       }
       forceExtras(n, forceOwn(o), stat);   // 1.15.262 : fantome ou solide
     }
+    for (const [o, i] of ownI) { if (gone.has(i)) continue; if (CARRY_ORIG.has(o)) { trsSet(J.nodes[i], o); stat.moved++; } forceExtras(J.nodes[i], forceOwn(o), stat); }   // 1.15.288
     for (const g of model.children) {
       const ref = g.userData && g.userData.importRef;
       if (!ref || !IMPORTED.has(ref) || DELETED.has(ref)) continue;

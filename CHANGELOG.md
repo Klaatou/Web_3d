@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.288 - "Element" button: a single part, everywhere
+- **Tiled regions** (reported by Klaatou): "Element" was shown but always gave the whole object (`carryNodeFine` stopped on `TL.on`). It now takes the part that was clicked, found by its `extras.ref` reference; no region to convert again.
+- **All regions**: a part with a single material also gave the whole object. On the theatre of the concert hall, 164 parts out of 726.
+- **Main part alone** (requested by Klaatou): the other parts are stored under its node, so acting on it took everything along. Its shape is moved on demand to a node of its own (`userData.ownPart`, reference of the node followed by `::own`), in the page as in the exported file. A flexible or skinned main part is still taken with the whole object.
+- Ghost, solid, Delete, Restore, Export, Take and Drive act on that single part. In tiles, taking a part takes the object out of its tile without moving it: nothing is lost when the tile is loaded again. Presence, tile export and region export follow; the presence server does not change.
+- **The bubble says what will be taken** when "Element" is on: "Element: Door", "main part of “X”" or "(whole object)", even without `"names": true`; five languages.
+- **Bubble above the chat**, which was covering its buttons.
+- **Fixed along the way**: with merging of elements on, a deleted object stayed visible.
+- Tests: `tests/element_partie.py` (new: single GLB, merging, tiles, second visitor, late visitor, exported files opened again); also tried with compressed tiles and with the compressed concert hall. Not tested: Windows, Edge, This_n_That, Free House Gallery II. Manuals to be updated.
+
 ### 23/12/2026: 1.15.287 - documents of batches 1.15.277 to 1.15.286
 - Manual (French and English): compression of tiles and regions (§ 4.2), walls that stop the lights (§ 5.26), windows put back as on first launch (§ 7.44), OpenSim scripts and objects (§ 7.45), Settings window (§ 7.48, rewritten), exports compressed or not (§ 7.73), status line, personal link, sound alerts, appendix.
 - `CONVERTIR_OARS.md` § 11, `PROCEDURES_SIMPLES.md` § 5, `REFERENCE_JSON.md` (layout file), index and histories; visitors' help of the three packages.

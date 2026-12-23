@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.288 - bouton « Élément » : une seule partie, partout
+- **Régions en tuiles** (signalé par Klaatou) : « Élément » s'affichait mais rendait toujours l'objet entier (`carryNodeFine` s'arrêtait sur `TL.on`). Il prend maintenant la partie touchée, retrouvée par sa référence `extras.ref` ; aucune région à reconvertir.
+- **Toutes les régions** : une partie à une seule matière rendait elle aussi l'objet entier. Sur le théâtre de la salle de concert, 164 parties sur 726.
+- **Partie principale seule** (demande de Klaatou) : les autres parties sont rangées sous son nœud, agir dessus emportait tout. Sa forme passe à la demande dans un nœud à part (`userData.ownPart`, référence du nœud suivie de `::own`), dans la page comme dans le fichier exporté. Une partie principale souple ou à squelette reste prise avec tout l'objet.
+- Fantôme, solide, Effacer, Restaurer, Exporter, Prendre et Conduire agissent sur cette seule partie. En tuiles, prendre une partie sort l'objet de sa tuile sans le bouger : rien ne se perd quand la tuile se recharge. Présence, exports de tuile et de région suivent ; le serveur de présence ne change pas.
+- **La bulle dit ce qui sera pris** quand « Élément » est activé : « Élément : Porte », « partie principale de « X » » ou « (objet entier) », même sans `"names": true` ; cinq langues.
+- **Bulle au-dessus du chat**, qui recouvrait ses boutons.
+- **Corrigé au passage** : avec la fusion des éléments, un objet effacé restait visible.
+- Tests : `tests/element_partie.py` (nouveau : un seul GLB, fusion, tuiles, second visiteur, arrivant, fichiers exportés rouverts) ; essayé aussi en tuiles compressées et sur la salle de concert compressée. Non testé : Windows, Edge, This_n_That, Free House Gallery II. Manuels à mettre à jour.
+
 ### 23/12/2026 : 1.15.287 - documents des lots 1.15.277 à 1.15.286
 - Manuel (français et anglais) : compression des tuiles et des régions (§ 4.2), murs qui arrêtent les lumières (§ 5.26), remise des fenêtres comme au premier lancement (§ 7.44), scripts et objets OpenSim (§ 7.45), fenêtre Réglages (§ 7.48, refait), exports compressés ou non (§ 7.73), ligne d'état, lien personnel, avertissements sonores, annexe.
 - `CONVERTIR_OARS.md` § 11, `PROCEDURES_SIMPLES.md` § 5, `REFERENCE_JSON.md` (fichier de disposition), index et historiques ; aide des visiteurs des trois paquets.
