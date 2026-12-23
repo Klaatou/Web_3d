@@ -6,6 +6,27 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.282 - compression : Node qui plante en se fermant sous Windows
+- **Constat** (Klaatou) : sous Windows, une petite tuile n'était pas compressée (`Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)`). **Cause** : Node plante en se fermant, après que gltfpack a écrit son fichier ; ce fichier était jeté.
+- `glb2tiles.py` : après ce plantage, le fichier est vérifié (GLB complet, compressé) et gardé ; incomplet, trois essais, puis l'original reste. Une vraie erreur de gltfpack reste une erreur.
+- Test : `tests/compress_site.py` imite ce plantage.
+
+### 23/12/2026 : 1.15.281 - tuiles compressées d'office à la conversion
+- **Constat** (Klaatou) : Free House Gallery I est passée de 678 à 1757 Mo après la reconversion. **Causes** : `oars2site.py` ne compressait pas les tuiles, il fallait `--tiles-arg=--compress` ; les tuiles d'une conversion précédente, absentes du nouveau découpage, restaient dans le dossier.
+- `oars2site.py` : tuiles compressées par défaut (gltfpack, ou Node par `npx`) ; `--no-compress` pour s'en passer. Sans l'un ni l'autre : avertissement au début, tuiles non compressées. Une compression en échec ne fait plus échouer la région.
+- `glb2tiles.py --compress-site SITE` : compresse les régions déjà converties, sans les reconvertir, et retire leurs anciennes tuiles ; `--dry-run`, `--only`.
+- `glb2html.py --tiles` retire les anciennes tuiles du dossier de la région (seulement des noms `T_*.glb`).
+- Compression : les faces d'un objet dont une partie seulement brille (`NOM.lights.json`) restent séparées, sinon ce n'était plus la bonne face qui brillait ; une image présente plusieurs fois dans une tuile n'y est gardée qu'une fois.
+- Mesuré sur This_n_That : 86 -> 40 Mo, 3 s. Nouveau test : `tests/compress_site.py` ; `tests/compress.py` prenait deux fichiers facultatifs absents pour des erreurs. Non essayé : Windows.
+
+### 23/12/2026 : 1.15.280 - importer un GLB permis à tous par défaut ; fenêtre Réglages déplaçable ; un objet exporté reste vivant
+- **Importer GLB** (demande de Klaatou) : le bouton est offert à tout visiteur en promenade. `"noImport": true` dans `NOM.config.json` le réserve au créateur ; `noEdit` aussi. Avant, il fallait la clé du salon ou `Creator`.
+- `presence_server.py` : accepte l'import d'un visiteur et le montre aux autres, sauf `noImport` ou `noEdit`. **À mettre à jour sur le serveur** : avec un serveur plus ancien, l'import d'un visiteur n'est vu que de lui. Comme ses autres modifications, il est oublié quand le salon se vide, sauf si le créateur coche « Garder ».
+- `tools/config_regions.py` : réglage `noImport` (`--no-import`, `--allow-import`).
+- **Réglages** : barre de titre avec croix ; la fenêtre se déplace par son titre, double-clic : retour sous son bouton. Place gardée par le navigateur et par le fichier de disposition ; les réglages fins du rendu léger la suivent.
+- **Exporter puis importer un objet** : il garde ce qui le fait vivre. **Constat** (Klaatou) : un buisson qui bougeait au vent revenait immobile. **Cause** : l'export n'écrivait que la forme et les matières, et l'import ne lisait rien d'autre. Sont gardés : prims souples, objets qui tournent, vignettes (flammes), textes flottants, parties traversables. Un fichier exporté avant cette version doit être exporté de nouveau. Non gardés : particules, lumières, sons, portes et mouvements programmés.
+- Tests : `tests/reglages_fenetre.py` et `tests/export_vivant.py` (nouveaux), `tests/boutons_promenade.py`, `tests/objets_partages.py`.
+
 ### 23/12/2026 : 1.15.279 - murs et lumières : cas réels de la région This_n_That
 - **Constat** (Klaatou) : case cochée, les halos restaient devant les maisons blanches, un trait lumineux restait au pied d'une maison en bois, et un canapé recevait des ombres en dents de scie.
 - **Causes** : (1) les murs de ces maisons sont en pleine lumière (fullbright) dans l'OAR et étaient écartés comme s'ils faisaient partie d'une lampe ; (2) un obstacle à moins de 20 cm de la lampe était ignoré (foyers muraux à 7 à 10 cm du mur) ; (3) la marge d'erreur fixe dépassait l'espace de 12 cm entre un plancher et le terrain ; (4) les meubles comptaient comme des murs.

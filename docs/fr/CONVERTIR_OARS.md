@@ -52,6 +52,7 @@ Le nom montré dans la carte des mondes et dans l'onglet (1.15.230) est celui de
 | `--pbr-size`                  | côté maximal des textures PBR (défaut 512)                                              |
 | `--split`                     | `auto` (défaut : `glb2tiles.py` décide), `never` (un seul GLB) ou `always` (des tuiles) |
 | `--thumbs`                    | dossier de vignettes `NOM.jpg`, `NOM.png` ou `NOM.webp` pour la carte des mondes        |
+| `--no-compress`               | ne compresse pas les tuiles ; par défaut elles le sont (1.15.281 ; gltfpack, ou Node par `npx` ; § 11) |
 | `--force`                     | refait les régions déjà converties (écrase leur config et leurs zones)                  |
 | `--doors-only` | refait seulement `NOM.doors.json` des régions déjà dans le site, sans convoar ; ni GLB ni config touchés (1.15.273, § 11) |
 | `--reuse-glb`                 | utilise un `NOM.glb` déjà présent à côté de l'OAR au lieu de lancer `oar2glb.py`        |
@@ -208,6 +209,20 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --force --html-arg=--upda
 - `NOM.lights.json`, `NOM.doors.json`, `NOM.particles.json` et `NOM.particles/` sont réécrits à chaque conversion.
 - Une seule région : `--only "^NOM$"`. Des objets à écarter (boîtes de livraison) : `--tiles-arg=--exclude --tiles-arg="NOM D'OBJET"` (§ 4).
 - `regions_a_refaire.py` (§ 9) ne repère pas les régions converties avant ces lots.
+
+**Les tuiles seules** (1.15.281) : compresser les régions déjà converties, sans les reconvertir. La première ligne montre, la seconde fait :
+
+```powershell
+python .\glb2tiles.py --compress-site "P:\chemin\site" --dry-run
+```
+
+```powershell
+python .\glb2tiles.py --compress-site "P:\chemin\site"
+```
+
+- Une ligne par région (`110 Mo -> 41 Mo`), puis un bilan ; une région déjà compressée ne change pas, la commande peut être arrêtée et relancée. `--only "^NOM$"` : une seule région.
+- Retire aussi les tuiles `T_*.glb` d'une conversion précédente que `NOM.tiles.json` ne cite plus. Une région en un seul GLB n'est pas concernée.
+- Node est nécessaire (ou `gltfpack` dans le `PATH`). Les originaux non compressés ne sont pas gardés.
 
 **Les portes seules** (1.15.273), sans refaire les GLB :
 

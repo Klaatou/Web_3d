@@ -6,6 +6,27 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.282 - compression: Node crashing while closing on Windows
+- **Finding** (Klaatou): on Windows, a small tile was not compressed (`Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)`). **Cause**: Node crashes while closing, after gltfpack has written its file; this file was thrown away.
+- `glb2tiles.py`: after this crash, the file is checked (complete, compressed GLB) and kept; if incomplete, three attempts, then the original stays. A real gltfpack error is still an error.
+- Test: `tests/compress_site.py` imitates this crash.
+
+### 23/12/2026: 1.15.281 - tiles compressed by default at conversion
+- **Finding** (Klaatou): Free House Gallery I went from 678 to 1757 MB after the reconversion. **Causes**: `oars2site.py` did not compress the tiles, `--tiles-arg=--compress` was needed; the tiles of an earlier conversion, absent from the new split, stayed in the folder.
+- `oars2site.py`: tiles compressed by default (gltfpack, or Node through `npx`); `--no-compress` to do without. With neither: warning at the start, tiles not compressed. A failed compression no longer makes the region fail.
+- `glb2tiles.py --compress-site SITE`: compresses the regions already converted, without converting them again, and removes their old tiles; `--dry-run`, `--only`.
+- `glb2html.py --tiles` removes the old tiles from the region folder (only names `T_*.glb`).
+- Compression: the faces of an object of which only a part glows (`NOM.lights.json`) stay separate, otherwise the wrong face glowed; an image present several times in a tile is kept there only once.
+- Measured on This_n_That: 86 -> 40 MB, 3 s. New test: `tests/compress_site.py`; `tests/compress.py` took two missing optional files for errors. Not tried: Windows.
+
+### 23/12/2026: 1.15.280 - importing a GLB allowed to everyone by default; movable Settings window; an exported object stays alive
+- **Import GLB** (request by Klaatou): the button is offered to any visitor in walk mode. `"noImport": true` in `NOM.config.json` keeps it for the creator; so does `noEdit`. Before, the room key or `Creator` was needed.
+- `presence_server.py`: accepts the import of a visitor and shows it to the others, unless `noImport` or `noEdit`. **To be updated on the server**: with an older server, only the visitor sees his import. Like his other changes, it is forgotten when the room empties, unless the creator ticks “Keep”.
+- `tools/config_regions.py`: `noImport` setting (`--no-import`, `--allow-import`).
+- **Settings**: title bar with a cross; the window moves by its title, double-click: back under its button. Place kept by the browser and by the layout file; the fine settings of light rendering follow it.
+- **Exporting then importing an object**: it keeps what makes it alive. **Finding** (Klaatou): a bush that moved in the wind came back still. **Cause**: the export only wrote the shape and the materials, and the import read nothing else. Kept: flexible prims, spinning objects, sprite sheets (flames), floating texts, parts you can walk through. A file exported before this version must be exported again. Not kept: particles, lights, sounds, doors and programmed movements.
+- Tests: `tests/reglages_fenetre.py` and `tests/export_vivant.py` (new), `tests/boutons_promenade.py`, `tests/objets_partages.py`.
+
 ### 23/12/2026: 1.15.279 - walls and lights: real cases from the This_n_That region
 - **Finding** (Klaatou): with the box ticked, the halos remained in front of the white houses, a bright line remained at the foot of a wooden house, and a sofa received jagged shadows.
 - **Causes**: (1) the walls of these houses are fullbright in the OAR and were left out as if they were part of a lamp; (2) an obstacle less than 20 cm from the lamp was ignored (wall fireplaces 7 to 10 cm from the wall); (3) the fixed error margin was larger than the 12 cm gap between a floor and the terrain; (4) furniture counted as walls.

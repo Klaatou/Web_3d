@@ -2861,7 +2861,7 @@ function createViewer(container, cfg0, loader) {
     let ws;
     try { ws = new WebSocket(presUrl(cfg.presenceUrl)); } catch (e) { pStatus('error', e && e.name === 'SecurityError' ? tr('core.pres.secerr') : tr('core.pres.never')); return; }
     P.ws = ws;
-    ws.onopen = () => { P.cr = isCreator162(); P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (P.cr) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; if (cfg.noDrive === true) h.noDrive = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; ws.send(JSON.stringify(h)); } };
+    ws.onopen = () => { P.cr = isCreator162(); P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (P.cr) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; if (cfg.noDrive === true) h.noDrive = true; if (cfg.noImport === true) h.noImport = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; ws.send(JSON.stringify(h)); } };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } presenceMsg(m); };
     ws.onerror = () => {};
     ws.onclose = ev => {
@@ -3055,7 +3055,7 @@ function createViewer(container, cfg0, loader) {
   function crSync() {
     if (!(P.ws && P.ws.readyState === 1 && P.id)) return;
     const c = isCreator162(); if (c === P.cr) return;
-    P.cr = c; P.ws.send(JSON.stringify({ t: 'creator', creator: c, noEdit: cfg.noEdit === true, noDrive: cfg.noDrive === true }));
+    P.cr = c; P.ws.send(JSON.stringify({ t: 'creator', creator: c, noEdit: cfg.noEdit === true, noDrive: cfg.noDrive === true, noImport: cfg.noImport === true }));
   }
   const IMP_CHUNK = 40000;
   function impSend(ref, name, ab) {
@@ -5955,6 +5955,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   regridRef(ref); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, false); return true; }   // 1.15.184 : tuiles comprises
   function driveOK() { return cfg.noDrive !== true || isCreator162(); }   // 1.15.246 : --no-drive-objects
   function editOK() { return cfg.noEdit !== true || isCreator162(); }   // 1.15.246 : --no-edit-objects : seul le createur modifie les objets
+  function importOK() { return (cfg.noImport !== true && cfg.noEdit !== true) || isCreator162(); }   // 1.15.280 : importer un GLB est permis a tous ; noImport: true (ou noEdit) le reserve au createur
   function isCreator168() { return isCreator162(); } /* 1.15.209 : meme test que partout (Creator de la config, drapeau de la page, cle du salon) ; avant : drapeau mal ecrit (__CREATOR) et cle du salon ignoree */
   const carryDisplayName = node => { try { return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
   function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit) {
@@ -6200,8 +6201,18 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // 1.15.120 : ecrivain GLB minimal integre, sans GLTFExporter.js (pas de fichier a copier)
   // 1.15.133 : writeGLB dedup - ne bake plus la matrice monde dans les sommets, exporte les noeuds avec TRS, partage geometrie / materiau / image par contenu. 24721 materiaux -> 78.
   // 1.15.134 : writeGLB multi-mat - un mesh a plusieurs materiaux sort avec chaque groupe / sa texture, pas seulement le premier. Sinon prim boîte 6 faces -> tout noir, lionne perdue.
+  // 1.15.280 : ce qui fait vivre une partie suit l'export (avant : perdu, un buisson souple devenait immobile et solide) : extras.flexi, phantom et texts du noeud de la partie,
+  // material.extras.texAnim, et le noeud des objets qui tournent (extras.spin, un noeud parent dans le fichier). importGLBFromFile les relit (animBind)
+  function partNode(o) {   // noeud de la partie : le mesh lui-meme, ou son parent s'il n'en est qu'une matiere (primitive : ni nom d'origine, ni transformation)
+    const p = o.parent, u = o.userData;
+    return p && !p.isMesh && !u.name && !u.flexi && !u.texts && typeof u.phantom !== 'boolean' && o.position.lengthSq() === 0 && Math.abs(o.quaternion.w) === 1 && p.userData ? p : o;
+  }
+  function animBind(root) {
+    root.traverse(o => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.userData && m.userData.texAnim) texAnimAdd(o, m); });
+    spinBind(root); flexBind(root); ftBind(root); dirty = true;
+  }
   async function writeGLB(root, ox, oy, oz) {
-    const items = [];
+    const items = [], dits = new Set();
     root.updateMatrixWorld(true);
     ox = ox || 0; oy = oy || 0; oz = oz || 0;
     const m4 = new THREE.Matrix4();
@@ -6222,8 +6233,15 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       else if (idxSrc) groups = [{ start: 0, count: idxSrc.count, materialIndex: 0 }];
       else groups = [{ start: 0, count: cnt, materialIndex: 0 }];
       m4.copy(o.matrixWorld).premultiply(rootInv);
+      const nd = partNode(o), ex = {};   // 1.15.280
+      if (nd.userData.flexi) ex.flexi = nd.userData.flexi;
+      if (isPhantomNode(o)) ex.phantom = true;
+      if (Array.isArray(nd.userData.texts) && !dits.has(nd)) { dits.add(nd); ex.texts = nd.userData.texts; }
+      let tour = null;
+      for (let q = o; q && q !== root; q = q.parent) if (Array.isArray(q.userData.spin) && q.userData.spin.length === 3) { tour = q; break; }
+      if (tour) m4.copy(o.matrixWorld).premultiply(new THREE.Matrix4().copy(tour.matrixWorld).invert());
       m4.decompose(p1, q1, s1);
-      p1.x -= ox; p1.y -= oy; p1.z -= oz;
+      if (!tour) { p1.x -= ox; p1.y -= oy; p1.z -= oz; }
       const trs = { p: [p1.x, p1.y, p1.z], q: [q1.x, q1.y, q1.z, q1.w], s: [s1.x, s1.y, s1.z] };
       for (const gr of groups) {
         const mat = _mats[gr.materialIndex] || _mats[0] || null;
@@ -6249,7 +6267,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         const _emiI2 = (mat && mat.emissiveIntensity !== undefined) ? mat.emissiveIntensity : 1;
       const _emiF = (mat && mat.emissive) ? [mat.emissive.r * _emiI2, mat.emissive.g * _emiI2, mat.emissive.b * _emiI2] : [0, 0, 0];
       const _emiMap = (mat && mat.emissiveMap) ? mat.emissiveMap : null;
-        items.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!mat.transparent : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? mat.alphaTest : 0, emissive: _emiF, emissiveMap: _emiMap, colAttr: colAttr, trs: trs });
+        items.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!mat.transparent : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? mat.alphaTest : 0, emissive: _emiF, emissiveMap: _emiMap, colAttr: colAttr, trs: trs, ex: ex, tour: tour, texAnim: mat && mat.userData ? mat.userData.texAnim : undefined });
       }
     });
 
@@ -6287,19 +6305,20 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     for (const it of items) {
       const ti = texIndexFor(it.map);
       const ei = texIndexFor(it.emissiveMap);
-      const key = it.col.join(',') + '|' + it.metallic + '|' + it.roughness + '|' + (it.transparent ? 1 : 0) + '|' + it.opacity + '|' + it.alphaTest + '|' + ti + '|' + (it.emissive ? it.emissive.join(',') : '0,0,0') + '|' + ei;
+      const key = it.col.join(',') + '|' + it.metallic + '|' + it.roughness + '|' + (it.transparent ? 1 : 0) + '|' + it.opacity + '|' + it.alphaTest + '|' + ti + '|' + (it.emissive ? it.emissive.join(',') : '0,0,0') + '|' + ei + (it.texAnim ? '|' + JSON.stringify(it.texAnim) : '');
       it._matKey = key; it._texIdx = ti;
       if (!matMap.has(key)) {
         const pbr = { baseColorFactor: it.col, metallicFactor: it.metallic, roughnessFactor: it.roughness };
         if (ti >= 0) pbr.baseColorTexture = { index: ti };
         const mDef = { name: it.name, pbrMetallicRoughness: pbr }; if (it.emissive && (it.emissive[0] > 0.001 || it.emissive[1] > 0.001 || it.emissive[2] > 0.001)) mDef.emissiveFactor = it.emissive; if (ei >= 0) mDef.emissiveTexture = { index: ei }; else if (it.emissiveMap && it.emissive) { mDef.emissiveFactor = [0, 0, 0]; }
         if (it.alphaTest > 0) { mDef.alphaMode = 'MASK'; mDef.alphaCutoff = it.alphaTest; } else if (it.transparent || it.opacity < 1) { mDef.alphaMode = 'BLEND'; }
+        if (it.texAnim) mDef.extras = { texAnim: it.texAnim };   // 1.15.280
         matMap.set(key, materials.length); materials.push(mDef);
       }
       it._matIdx = matMap.get(key);
     }
     for (const tx of textures) { const iv2 = addView(tx._tb, null); images.push({ bufferView: iv2, mimeType: 'image/png' }); tx.source = images.length - 1; delete tx._tb; }
-    const geoMap = new Map(); const meshDefs = []; const nodes = [];
+    const geoMap = new Map(); const meshDefs = []; const nodes = [], haut = [], tours = new Map();
     for (const it of items) {
       let h = it.pos.length + '|' + it.idx.length + '|';
       for (let k = 0; k < Math.min(it.pos.length, 60); k += 3) h += it.pos[k].toFixed(4) + ',' + it.pos[k + 1].toFixed(4) + ',' + it.pos[k + 2].toFixed(4) + ';';
@@ -6321,9 +6340,20 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         meshDefs.push({ name: it.name, primitives: [{ attributes: attrs, indices: ia, material: it._matIdx }] });
       }
       it._meshIdx = geoMap.get(h);
-      nodes.push({ mesh: it._meshIdx, name: it.name, translation: it.trs.p, rotation: it.trs.q, scale: it.trs.s });
+      const def = { mesh: it._meshIdx, name: it.name, translation: it.trs.p, rotation: it.trs.q, scale: it.trs.s };
+      if (Object.keys(it.ex).length) def.extras = it.ex;
+      nodes.push(def);
+      if (!it.tour) { haut.push(nodes.length - 1); continue; }
+      let t = tours.get(it.tour);
+      if (!t) {   // 1.15.280 : objet qui tourne : un noeud a son origine ; l'axe est dans le repere du parent, ici la racine du fichier
+        m4.copy(it.tour.matrixWorld).premultiply(rootInv).decompose(p1, q1, s1);
+        const ax = new THREE.Vector3().fromArray(it.tour.userData.spin), rq = new THREE.Quaternion();
+        if (it.tour.parent) ax.applyQuaternion(it.tour.parent.getWorldQuaternion(rq)); ax.applyQuaternion(root.getWorldQuaternion(rq).invert());
+        t = { name: it.tour.name || 'spin', translation: [p1.x - ox, p1.y - oy, p1.z - oz], rotation: [q1.x, q1.y, q1.z, q1.w], scale: [s1.x, s1.y, s1.z], extras: { spin: ax.toArray() }, children: [] };
+        tours.set(it.tour, t); t.children.push(nodes.length - 1); nodes.push(t); haut.push(nodes.length - 1);
+      } else t.children.push(nodes.length - 1);
     }
-    const json = { asset: { version: '2.0', generator: 'Web_3D export' }, scene: 0, scenes: [{ nodes: nodes.map((n, i) => i) }], nodes: nodes, meshes: meshDefs, materials: materials, accessors: accessors, bufferViews: bufferViews, buffers: [{ byteLength: binLen }], images: images, textures: textures, samplers: samplers };
+    const json = { asset: { version: '2.0', generator: 'Web_3D export' }, scene: 0, scenes: [{ nodes: haut }], nodes: nodes, meshes: meshDefs, materials: materials, accessors: accessors, bufferViews: bufferViews, buffers: [{ byteLength: binLen }], images: images, textures: textures, samplers: samplers };
     const enc = new TextEncoder(); const jBytes = enc.encode(JSON.stringify(json));
     const jPad = (4 - (jBytes.length % 4)) % 4; const bPad = (4 - (binLen % 4)) % 4;
     const total = 12 + 8 + jBytes.length + jPad + 8 + binLen + bPad;
@@ -6384,7 +6414,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       const box = usedBox(clone);
       if (box.isEmpty()) return null;
       const ctr = box.getCenter(new THREE.Vector3());
-      const wrap = new THREE.Group(); wrap.add(clone); wrap.updateMatrixWorld(true);   // 1.15.185 : racine neutre : writeGLB annule le repere de sa racine (rootInv, 1.15.133) ; sur le clone lui-meme, l'objet perdait rotation et echelle du monde et sortait decale de moins le centre
+      const wrap = new THREE.Group(); wrap.userData.phantom = isPhantomNode(n); wrap.add(clone); wrap.updateMatrixWorld(true);   // 1.15.185 : racine neutre : writeGLB annule le repere de sa racine (rootInv, 1.15.133) ; sur le clone lui-meme, l'objet perdait rotation et echelle du monde et sortait decale de moins le centre
       const data = await writeGLB(wrap, ctr.x, box.min.y, ctr.z);
       let raw = String(building || n.name || '').trim();
       let clean = '';
@@ -6477,8 +6507,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     try {
       const remoteRef = opts && typeof opts.remoteRef === 'string' ? opts.remoteRef : '';   // 1.15.246 : GLB importe par un createur, recu du serveur
       if ((!walking && !remoteRef) || zoneEditor || !model) return { error: 'nowalk' };   // 1.15.246 : un GLB distant s'importe aussi pour un visiteur qui regarde seulement
-      const _isCr = (() => { try { if (cfg && cfg.Creator) return true; if (typeof window !== 'undefined' && window.__CREATOR__) return true; const _k = 'glb2html_visits_' + String((cfg && cfg.room) || ''); return !!localStorage.getItem(_k); } catch (e) { return false; } })();
-      if (!_isCr && !remoteRef) return { error: 'nocreator' };
+      if (!remoteRef && !importOK()) return { error: 'noimport' };   // 1.15.280 : tout visiteur importe, sauf noImport (ou noEdit)
       if (!file) return { error: 'nofile' };
       if (file.size && file.size > 50 * 1024 * 1024) return { error: 'toolarge' };
       const ab = await file.arrayBuffer();
@@ -6554,6 +6583,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
           TL.movedRefs.set(ref, grp);
         }
       } catch (e) {}
+      animBind(grp);   // 1.15.280 : prims souples, objets qui tournent, vignettes et textes du fichier importe
       if (remoteRef) { grp.userData.remote = true; dirty = true; return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, remote: true }; }   // 1.15.246 : copie d'un import distant : pas de prise, la place vient du serveur
       try { impSend(grp.userData.importRef, baseName, ab); } catch (e) { console.log('[importGLB] envoi', e); }
       try { if (CARRY.node) carryDrop(false); carryTake(grp, false); } catch (e) { console.log('[importGLB] take', e); }   // 1.15.181 : l'objet importe s'ouvre en deplacement libre (pave)
@@ -7282,7 +7312,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
     toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     deletedList, restoreDeleted, restoreAllDeleted, deletedNear,   // 1.15.195
-    modsList, modsKeep, modsKeepAll, get isCreator() { return isCreator162(); },   // 1.15.255
+    modsList, modsKeep, modsKeepAll, get isCreator() { return isCreator162(); }, get importAllowed() { return importOK(); },   // 1.15.255
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };
 }

@@ -215,10 +215,15 @@ def convertir(oar, a, outils, site, travail, journal):
             journal.ecrire("\n" + _tr("py.oars2site.journal_code_garde", code) + "\n")
     mode = "glb"
     entree = [str(glb)]
+    note = ""
     if a.split != "never":
         cmd = [py, str(outils / "glb2tiles.py"), str(glb), "--nopause"] + (["--force"] if a.split == "always" else []) + a.tiles_arg   # 1.15.197 : --tiles-arg
+        if a.compresser and "--compress" not in a.tiles_arg:
+            cmd.append("--compress")                              # 1.15.281 : tuiles compressees d'office
         code, _ = lancer(cmd, journal, tr)
         tuiles = w / (nom + ".tiles.json")
+        if code == 3 and tuiles.exists():                         # tuiles ecrites, une partie non compressee : la region est bonne, seulement plus lourde
+            code, note = 0, _tr("py.oars2site.msg_compression")
         if code:
             rep["message"] = _tr("py.oars2site.msg_glb2tiles_echec", code)
             return rep
@@ -282,7 +287,7 @@ def convertir(oar, a, outils, site, travail, journal):
             if v.exists():
                 shutil.copy2(v, site / nom / (nom + ext))
                 break
-    rep.update(status="ok", message="")
+    rep.update(status="ok", message=note)
     rep["seconds"] = round(time.time() - t0, 1)
     return rep
 
@@ -358,6 +363,7 @@ def main(argv=None):
     ap.add_argument("--oar2glb-arg", action="append", default=[], metavar="ARG", help=_tr("py.oars2site.help.oar2glb_arg"))
     ap.add_argument("--html-arg", action="append", default=[], metavar="ARG", help=_tr("py.oars2site.help.html_arg"))
     ap.add_argument("--tiles-arg", action="append", default=[], metavar="ARG", help=_tr("py.oars2site.help.tiles_arg"))   # 1.15.197
+    ap.add_argument("--no-compress", dest="compresser", action="store_false", help=_tr("py.oars2site.help.no_compress"))   # 1.15.281
     ap.add_argument("--no-export", dest="no_export", action="store_const", const=True, default=None, help=_tr("py.oars2site.help.no_export"))   # 1.15.200
     ap.add_argument("--allow-export", dest="no_export", action="store_const", const=False, default=None, help=_tr("py.oars2site.help.allow_export"))
     ap.add_argument("--doors-only", action="store_true", help=_tr("py.oars2site.help.doors_only"))   # 1.15.273
@@ -410,6 +416,9 @@ def main(argv=None):
         if not (site / "carte.html").exists():
             print(_tr("py.oars2site.dry_carte", site))
         return 0
+    if a.compresser and a.split != "never" and not (shutil.which("gltfpack") or shutil.which("npx")):   # 1.15.281
+        a.compresser = False
+        print(_tr("py.oars2site.sans_gltfpack"))
     site.mkdir(parents=True, exist_ok=True)
     (travail / "logs").mkdir(parents=True, exist_ok=True)
     carte = site / "carte.html"

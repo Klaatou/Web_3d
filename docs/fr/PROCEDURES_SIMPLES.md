@@ -62,17 +62,13 @@ Codes de sortie : 0 serveur bon, 1 injoignable, 2 ancien serveur, 3 aucun pseudo
 
 ## 5. Compresser une grosse région déjà découpée
 
-Pour une région neuve, `--compress` de `glb2tiles.py` suffit (`GUIDE.md` § 1.3). Pour des tuiles déjà découpées et non compressées : à la main, depuis le dossier qui contient `NOM.tiles`, vers un dossier `sortie` (Node requis ; jamais recompresser un fichier déjà compressé) :
+Pour une région neuve, `oars2site.py` le fait de lui-même. Pour les régions déjà converties d'un site (Node requis ; une région déjà compressée ne change pas) :
 
 ```powershell
-New-Item -ItemType Directory -Force ".\sortie" | Out-Null; Get-ChildItem ".\NOM.tiles" -Filter *.glb | ForEach-Object { npx -y gltfpack -i $_.FullName -o ".\sortie\$($_.Name)" -cc -kn -ke -km -vpf -vtf }
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2tiles.py --compress-site "P:\_OpenSim\SL&OS\Web_3d\Sites"
 ```
 
-```powershell
-npx -y gltfpack -i ".\NOM.overview.glb" -o ".\sortie\NOM.overview.glb" -cc -kn -ke -km -vpf -vtf
-```
-
-Remplacer ensuite les fichiers par ceux de `sortie`. Garder une sauvegarde avant.
+Ajouter `--dry-run` pour voir sans rien changer, `--only "^NOM$"` pour une seule région. Les originaux non compressés ne sont pas gardés. Détails : `CONVERTIR_OARS.md` § 11.
 
 ## 6. Extraire des objets d'une région (bâtiments, meubles...)
 

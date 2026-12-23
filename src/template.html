@@ -99,6 +99,10 @@ body.touch #chatGrip{display:none}
 #optsPanel .sec{margin-top:10px;padding-top:8px;border-top:1px solid #000}
 #optsPanel .secT{font-weight:bold}
 #optsPanel .btnrow{display:flex;flex-wrap:wrap;gap:6px}
+#optsHead{position:sticky;top:-8px;z-index:1;margin:-8px -12px 4px;padding:6px 12px;background:#fff;border-bottom:1px solid #000;font-weight:bold;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:move;user-select:none;touch-action:none}
+#optsPanel #optsHead button{margin:0;padding:1px 8px;line-height:1.2}
+#optsPanel.optsFree{position:fixed;margin:0}
+#lightPanel.optsFree{position:fixed;right:auto;max-width:min(380px,calc(100vw - 16px))}
 #optsNote{border-top:1px solid #0006;padding-top:6px}
 #optsPanel{box-sizing:border-box;max-width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 60px);overflow-y:auto;flex:0 1 auto;min-height:0}
 #hudR{flex:none}
@@ -1294,6 +1298,34 @@ if (C.panel !== false) {
   rgOarN.oninput = () => { vOarN.textContent = rgOarN.value; }; rgOarN.onchange = () => { st.oarMax = parseInt(rgOarN.value, 10); apply(); };
   viewer.oarLightMax(st.oarMax);
   metalAskApply = p => { st.metal = p; apply(); try { localStorage.setItem(METAL_KEY, String(p)); } catch (e) {} };
+  {
+    // 1.15.280 : Reglages se deplace par sa barre de titre (souris ou doigt) ; double-clic : retour sous son bouton ; place gardee par le navigateur (glb2html_optsPos)
+    // et par le fichier de disposition. Les reglages fins du rendu leger suivent, a gauche s'il y a la place, sinon a droite
+    const OK = 'glb2html_optsPos', head = mk('div', { id: 'optsHead', title: tr('page.win.o.move') }), bx = mk('button', { type: 'button', id: 'optsClose', textContent: '\u00d7', title: tr('page.light.close') });
+    bx.setAttribute('aria-label', tr('page.light.close')); bx.onmousedown = e => e.preventDefault(); bx.onclick = () => { op.hidden = true; };
+    head.append(mk('span', { textContent: tr('page.opts') }), bx); op.append(head);
+    const lpn = document.getElementById('lightPanel');
+    const lire = () => { try { const o = JSON.parse(localStorage.getItem(OK) || 'null'); if (o && Number.isFinite(o.x) && Number.isFinite(o.y)) return { x: o.x, y: o.y }; } catch (e) {} return null; };
+    let pos = lire(), d = null;
+    const poser = () => {
+      for (const e of [op, lpn]) e.classList.toggle('optsFree', !!pos);
+      if (!pos) { for (const e of [op, lpn]) e.style.left = e.style.top = e.style.maxHeight = ''; return; }
+      if (op.hidden) return;
+      const x = Math.max(0, Math.min(innerWidth - op.offsetWidth, pos.x)), y = Math.max(0, Math.min(innerHeight - 40, pos.y));   // la barre de titre reste atteignable ; la place retenue ne change pas
+      op.style.left = x + 'px'; op.style.top = y + 'px'; op.style.maxHeight = Math.max(40, innerHeight - y - 8) + 'px';
+      if (lpn.hidden) return;
+      const w = lpn.offsetWidth, g = x - w - 8, r = x + op.offsetWidth + 8;
+      lpn.style.left = (g >= 0 ? g : Math.max(0, Math.min(innerWidth - w, r))) + 'px'; lpn.style.top = Math.max(0, Math.min(innerHeight - lpn.offsetHeight, y)) + 'px';
+    };
+    head.addEventListener('pointerdown', e => { if (e.button !== 0 || e.target.closest('button')) return; e.preventDefault(); const r = op.getBoundingClientRect(); d = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, id: e.pointerId, go: false }; try { head.setPointerCapture(e.pointerId); } catch (x) {} });
+    head.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; if (!d.go && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return; d.go = true; pos = { x: Math.round(d.l + e.clientX - d.x), y: Math.round(d.t + e.clientY - d.y) }; poser(); });
+    const fin = e => { if (!d || e.pointerId !== d.id) return; const go = d.go; d = null; if (!go) return; pos = { x: parseInt(op.style.left, 10) || 0, y: parseInt(op.style.top, 10) || 0 }; try { localStorage.setItem(OK, JSON.stringify(pos)); } catch (x) {} };
+    head.addEventListener('pointerup', fin); head.addEventListener('pointercancel', fin);
+    head.addEventListener('dblclick', e => { if (e.target.closest('button')) return; pos = null; try { localStorage.removeItem(OK); } catch (x) {} poser(); });
+    addEventListener('resize', poser); addEventListener('glb2html-optspos', () => { pos = lire(); poser(); });
+    new MutationObserver(poser).observe(op, { attributes: true, attributeFilter: ['hidden'] }); new MutationObserver(poser).observe(lpn, { attributes: true, attributeFilter: ['hidden'] });
+    poser();
+  }
   op.append(lab(tr('page.opt.retina'), cbRetina));
   {
     // v42 : case « Rendu léger » (préréglage) et ses réglages fins, dans une sous-fenêtre à gauche de Réglages, modifiables en direct
@@ -2052,7 +2084,7 @@ if (C.walk) {
   const hudL = document.getElementById('hudL'), hudR = document.getElementById('hudR');
   const WINS = { H: [wh, hhead, 'page.win.h.tip', rzH, 'glb2html_helpW'], I: [sb, shead, 'page.win.i.tip', rzI, 'glb2html_stateW'], L: [spi, sph, 'page.win.l.tip', rzL, 'glb2html_spawnW'], S: [sni, snh, 'page.win.s.tip', rzS, 'glb2html_soundW'] };
   const ORDER = ['H', 'I', 'L', 'S'];
-  const LKEYS = ['glb2html_help', 'glb2html_helpFold', 'glb2html_state', 'glb2html_stateFold', 'glb2html_spawn', 'glb2html_spawnFold', 'glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_sound', 'glb2html_soundFold', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos'];
+  const LKEYS = ['glb2html_help', 'glb2html_helpFold', 'glb2html_state', 'glb2html_stateFold', 'glb2html_spawn', 'glb2html_spawnFold', 'glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_sound', 'glb2html_soundFold', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_optsPos'];
   const layDefault = () => ({ wins: { H: { pile: 'L', home: 'L' }, I: { pile: 'L', home: 'L' }, L: { pile: 'L', home: 'L' }, S: { pile: 'L', home: 'L' } }, order: { L: ORDER.slice(), R: [] } });
   const layNorm = o => {   // disposition lue (navigateur ou fichier) : remise en forme, ou null si elle n'en est pas une
     if (!o || typeof o !== 'object' || !o.wins || typeof o.wins !== 'object') return null;
@@ -2158,7 +2190,7 @@ if (C.walk) {
     const fi = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', hidden: true, id: 'layFile' });
     const applyAll = () => {   // relit états et largeurs (navigateur), puis replace les fenêtres
       for (const k of ORDER) { const [el, , , rz, wk] = WINS[k]; const v = parseInt(lsGet(wk), 10); if (v > 0) rz(v); else { el.style.width = ''; el.style.maxWidth = ''; } }
-      helpP.reload(); stateP.reload(); spawnP.reload(); soundP.reload(); padReload(); applyHelp(viewer.walking); place();
+      helpP.reload(); stateP.reload(); spawnP.reload(); soundP.reload(); padReload(); applyHelp(viewer.walking); place(); dispatchEvent(new Event('glb2html-optspos'));
     };
     bS.onclick = () => {
       const ls = {}; for (const key of LKEYS) { const v = lsGet(key); if (v !== null) ls[key] = v; }
@@ -2179,7 +2211,7 @@ if (C.walk) {
       lay = nl; laySave(); applyAll(); toast(tr('page.layout.loaded'));
     };
     bR.onclick = () => {
-      for (const key of ['glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_modsWin']) try { localStorage.removeItem(key); } catch (e) {}
+      for (const key of ['glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_modsWin', 'glb2html_optsPos']) try { localStorage.removeItem(key); } catch (e) {}
       lay = layDefault(); laySave(); applyAll(); toast(tr('page.layout.reset.done'));
     };
     for (const b of [bS, bL, bR]) b.onmousedown = e => e.preventDefault();
@@ -2224,7 +2256,7 @@ if (C.walk) {
   viewer.onCones = on2 => toast(on2 ? tr('page.cones.on') : tr('page.cones.off'));
   viewer.onLanding = () => toast(tr('page.landing.chosen'));
   viewer.onCarry = (st, name) => { const n = name || '?'; toast({ take: tr(flyOk() ? 'page.carry.take' : 'page.carry.take.nofly', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), taken: tr('page.carry.taken'), big: tr('page.carry.big'), noedit: tr('page.carry.noedit'), nodrive: tr('page.carry.nodrive'), impfail: tr('page.carry.impfail'), norefs: tr('page.carry.norefs'), mount: tr(flyOk() ? 'page.drive.mount' : 'page.drive.mount.nofly', n), unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip'), delete: tr('page.carry.delete', n), restore: tr('page.carry.restore', n), ghost: tr('page.carry.ghost', n), solid: tr('page.carry.solid', n), reset: tr('page.carry.reset', n) }[st] || ''); };
-  viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = !on2; { const efb2 = document.getElementById('exportFullBtn'); if (efb2) { try { efb2.hidden = !(on2 && viewer.edited && !(viewer.tileStatus && viewer.tileStatus()) && !!(C.Creator || window.__CREATOR__ || localStorage.getItem('glb2html_visits_' + String(C.room || ''))));   /* 1.15.189 : seulement apres une modification du createur */ { const ifb2 = document.getElementById('importGLBBtn'); if (ifb2) { try { ifb2.hidden = !(on2 && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { ifb2.hidden = true; } } } /* 1.15.139 : bouton import createur seul, tuiles + mono */ { const etb2 = document.getElementById('exportTileBtn'); if (etb2) { try { const _st = (viewer && viewer.tileStatus) ? viewer.tileStatus() : null; const _isTile = !!(_st && _st.current && _st.current.file); etb2.hidden = !(on2 && _isTile && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { etb2.hidden = true; } } } /* 1.15.132 : bouton tuile createur seul, tuiles seulement */ } catch (e) { efb2.hidden = true; } } } wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
+  viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = !on2; { const efb2 = document.getElementById('exportFullBtn'); if (efb2) { try { efb2.hidden = !(on2 && viewer.edited && !(viewer.tileStatus && viewer.tileStatus()) && !!(C.Creator || window.__CREATOR__ || localStorage.getItem('glb2html_visits_' + String(C.room || ''))));   /* 1.15.189 : seulement apres une modification du createur */ { const ifb2 = document.getElementById('importGLBBtn'); if (ifb2) { try { ifb2.hidden = !(on2 && viewer.importAllowed); } catch (e) { ifb2.hidden = true; } } } /* 1.15.280 : bouton import pour tous, sauf noImport */ { const etb2 = document.getElementById('exportTileBtn'); if (etb2) { try { const _st = (viewer && viewer.tileStatus) ? viewer.tileStatus() : null; const _isTile = !!(_st && _st.current && _st.current.file); etb2.hidden = !(on2 && _isTile && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { etb2.hidden = true; } } } /* 1.15.132 : bouton tuile createur seul, tuiles seulement */ } catch (e) { efb2.hidden = true; } } } wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
   // v46 : commandes à l'écran. Ligne d'état (mode, allure, vue, position) toujours visible ; pavé de flèches 3 x 3 (promenade : avancer, reculer,
   // tourner, courir, et en vol monter, descendre ; vue globale : déplacer, tourner, rapprocher, éloigner, recentrer au centre), escamotable
   // (K, bouton « Flèches (K) », Réglages) ; appui maintenu = touche tenue. Mode tactile (écran tactile détecté, ou réglage) : colonne de boutons,

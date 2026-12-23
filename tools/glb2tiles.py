@@ -33,6 +33,8 @@ Les GLB compressés (Draco, meshopt) sont refusés en entrée.
 --compress (1.4.6) : après l'écriture des tuiles et de la vue d'ensemble, compresse chaque .glb produit avec gltfpack
 (-cc -kn -ke -km -vpf -vtf ; jamais -tc) ; gltfpack est cherché dans le PATH, sinon par npx. Un fichier déjà compressé est sauté ;
 X.tiles.json n'est pas modifié (ses « bytes » restent ceux d'avant la compression : le budget de chargement reste prudent).
+--compress-site SITE (1.15.281) : la même chose pour toutes les régions en tuiles d'un site, déjà converties ; retire aussi les tuiles
+d'une conversion précédente que X.tiles.json ne cite plus. --dry-run : montre sans rien changer. --only REGEX : certaines régions.
 
 Les fonctions communes de mesure (lecture de l'en-tête, matrices, instances) viennent de glb-stats.py, qui doit se
 trouver à côté de ce script (build.py le recopie dans dist/).
@@ -41,6 +43,8 @@ import argparse
 import array
 import base64
 import collections
+import concurrent.futures
+import hashlib
 import importlib.util
 import itertools
 import json
@@ -1971,7 +1975,7 @@ def main(argv=None, log_path=None):
     LOG_PATH = log_path
     ap = argparse.ArgumentParser(description=_tr("py.glb2tiles.desc", VERSION), epilog=_tr("py.glb2tiles.epilog"), formatter_class=argparse.RawDescriptionHelpFormatter, add_help=False)
     i18n_add_common(ap)
-    ap.add_argument("glb", help=_tr("py.glb2tiles.glb_d_entree"))
+    ap.add_argument("glb", nargs="?", help=_tr("py.glb2tiles.glb_d_entree"))
     ap.add_argument("--version", action="version", version=f"glb2tiles {version_tag()}", help=_tr("py.common.version"))
     ap.add_argument("--analyse", action="store_true", help=_tr("py.glb2tiles.lecture_seule_mesures_decoupage_prevu_recomm"))
     ap.add_argument("--budget", type=float, default=32.0, help=_tr("py.glb2tiles.mo_par_tuile_defaut_32"))
@@ -2000,8 +2004,17 @@ def main(argv=None, log_path=None):
     ap.add_argument("--force", dest="forcer", action="store_true", help=_tr("py.glb2tiles.decouper_meme_si_la_recommandation_est"))
     ap.add_argument("--output", metavar="OUTPUT", dest="sortie", help=_tr("py.glb2tiles.dossier_de_sortie_defaut_a_cote"))
     ap.add_argument("--compress", action="store_true", help=_tr("py.glb2tiles.compress_aide"))
+    ap.add_argument("--compress-site", metavar="SITE", dest="compress_site", help=_tr("py.glb2tiles.site_aide"))   # 1.15.281
+    ap.add_argument("--only", metavar="REGEX", help=_tr("py.glb2tiles.site_only"))
+    ap.add_argument("--dry-run", dest="dry_run", action="store_true", help=_tr("py.glb2tiles.site_dry"))
     ap.add_argument("--nopause", action="store_true", help=_tr("py.glb2tiles.ne_pas_attendre_entree_a_la"))
     a = ap.parse_args(old_options(sys.argv[1:] if argv is None else list(argv)))
+    if a.compress_site:
+        if a.glb:
+            ap.error(_tr("py.glb2tiles.site_seul"))
+        return compresser_site(a.compress_site, a.only, a.dry_run)
+    if not a.glb:
+        ap.error(_tr("py.glb2tiles.site_ou_glb"))
     P = Params(a.budget, a.budget_tri, a.cote_min, a.entier_poids, a.entier_etendue, a.seuil, a.seuil_tri, a.aberrant, a.bloc,
                a.exclure, a.exclure_max_tri, a.exclure_max_meshes, not a.sans_references)
     OP = ParamsOv(a.ov_budget, a.ov_budget_tri, a.ov_seuil, a.ov_seuil_max, a.ov_resolution, a.ov_terrain_pas)
@@ -2123,6 +2136,45 @@ def trouver_gltfpack():
     return [n, "-y", "gltfpack"] if n else None
 
 
+def plantage_node(r):
+    """1.15.282 : Node (gltfpack par npx) peut planter en se fermant sous Windows (« Assertion failed: !(handle->flags & UV_HANDLE_CLOSING) », code 0xC0000409),
+    après avoir fait son travail : gltfpack écrit son fichier avant de quitter. Le code de sortie ne dit alors rien, seul le fichier compte."""
+    return r.returncode != 0 and (r.returncode & 0xFFFFFFFF == 0xC0000409 or "UV_HANDLE_CLOSING" in (r.stdout or "") + (r.stderr or ""))
+
+
+def glb_entier(chemin):
+    """vrai si le GLB est complet : longueur annoncée égale à celle du fichier, blocs JSON et BIN qui la remplissent exactement"""
+    try:
+        t = os.path.getsize(chemin)
+        with open(chemin, "rb") as f:
+            en = f.read(12)
+            if len(en) < 12 or en[:4] != b"glTF" or struct.unpack("<I", en[8:12])[0] != t:
+                return False
+            o = 12
+            while o < t:
+                f.seek(o)
+                b = f.read(8)
+                if len(b) < 8:
+                    return False
+                o += 8 + struct.unpack("<I", b[:4])[0]
+            return o == t
+    except OSError:
+        return False
+
+
+def essayer_gltfpack(commande):
+    """1.15.281 : un premier lancement, avant de compresser à plusieurs : npx télécharge gltfpack une seule fois, et un gltfpack qui ne marche pas est vu tout de suite."""
+    try:
+        r = subprocess.run(commande + ["-v"], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if plantage_node(r):
+            return                                 # il s'est lancé ; seule sa fermeture a planté
+        code, txt = r.returncode, (r.stdout or "") + (r.stderr or "")
+    except OSError as e:
+        code, txt = -1, str(e)
+    if code or "gltfpack" not in txt.lower():
+        raise ErreurGlb(_tr("py.glb2tiles.compress_code", code, " ".join(txt.split())[:300]))
+
+
 def extensions_glb(chemin):
     """extensionsUsed d'un GLB (lit seulement l'en-tête et le premier bloc JSON) ; None si illisible."""
     try:
@@ -2138,71 +2190,227 @@ def extensions_glb(chemin):
         return None
 
 
-def compresser_fichiers(commande, fichiers):
-    """Compresse chaque GLB de la liste (fichier temporaire puis remplacement atomique) ; renvoie 0, ou 3 si un fichier a échoué."""
-    t0 = time.time()
-    faits = sautes = erreurs = avert = 0
-    avant = apres = 0
-    for ch in fichiers:
-        ch = Path(ch)
-        ext = extensions_glb(ch)
-        if ext is None:
-            erreurs += 1
-            log(_tr("py.glb2tiles.compress_illisible", ch.name))
+def faces_lumineuses(chemin):
+    """1.15.281 : objets de X.lights.json dont les faces qui brillent sont données par leur numéro : {nom: [(position, faces)]}"""
+    try:
+        doc = json.loads(Path(chemin).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for cle in ("lights", "bright"):
+        for l in (doc.get(cle) if isinstance(doc, dict) else None) or []:
+            if isinstance(l, dict) and isinstance(l.get("faces"), list) and isinstance(l.get("position"), list) and len(l["position"]) == 3:
+                out.setdefault(l.get("name"), []).append((l["position"], l["faces"]))
+    return out
+
+
+def preparer(ch, dest, lumineux):
+    """1.15.281 : copie d'une tuile, prête pour gltfpack (les octets ne changent pas, seulement l'en-tête) ; rend faux si rien n'est à préparer.
+    - gltfpack réunit les faces d'un mesh qui ont la même matière ; X.lights.json désigne les faces qui brillent par leur numéro : les faces d'un objet
+      dont une partie seulement brille reçoivent un extras différent, gltfpack les laisse alors séparées, dans le même ordre ;
+    - images identiques octet pour octet : une seule est gardée, toutes les textures la montrent."""
+    d = Path(ch).read_bytes()
+    n = struct.unpack_from("<I", d, 12)[0]
+    g = json.loads(d[20:20 + n].decode("utf-8"))
+    deb = 28 + n                                   # début du bloc BIN
+    change = False
+    noeuds, meshes = g.get("nodes", []), g.get("meshes", [])
+    parent = {c: k for k, x in enumerate(noeuds) for c in x.get("children", [])}
+    if lumineux:
+        S = stats()
+        vus = set()
+        for k, x in enumerate(noeuds):
+            m = x.get("mesh")
+            if m is None or m in vus:
+                continue
+            prims = meshes[m]["primitives"]
+            nom = (x.get("extras") or {}).get("name") or x.get("name")
+            cands = lumineux.get(nom) if len(prims) > 1 else None
+            if not cands:
+                continue
+            M, q = S.mat_noeud(x), parent.get(k)
+            while q is not None:
+                M, q = S.mat_mul(S.mat_noeud(noeuds[q]), M), parent.get(q)
+            for p, faces in cands:
+                nb = len({f for f in faces if isinstance(f, int) and 0 <= f < len(prims)})
+                if 0 < nb < len(prims) and max(abs(M[12 + c] - p[c]) for c in range(3)) <= 0.05:
+                    for f, pr in enumerate(prims):
+                        pr["extras"] = dict(pr.get("extras") or {}, face=f)
+                    vus.add(m)
+                    change = True
+                    break
+    images, vues, premier, rempl = g.get("images", []), g.get("bufferViews", []), {}, {}
+    for k, im in enumerate(images):
+        if "bufferView" not in im or im.get("extras"):
             continue
-        comp = [e for e in ext if e in COMPRESSIONS]
-        if comp:
-            sautes += 1
-            log(_tr("py.glb2tiles.compress_saute", ch.name, ", ".join(comp)))
-            continue
-        tmp = ch.with_name(ch.stem + ".gltfpack-tmp.glb")
-        try:
-            r = subprocess.run(commande + ["-i", str(ch), "-o", str(tmp)] + GLTFPACK_OPTIONS, capture_output=True, text=True, encoding="utf-8", errors="replace")
-            sortie = (r.stdout or "") + "\n" + (r.stderr or "")
-            w = [x.strip() for x in sortie.splitlines() if re.match(r"\s*warning", x, re.I)]
-            if r.returncode != 0 or not tmp.is_file() or tmp.stat().st_size == 0:
-                raise ErreurGlb(_tr("py.glb2tiles.compress_code", r.returncode, " ".join(sortie.split())[:300]))
-            if not [e for e in (extensions_glb(tmp) or []) if e in COMPRESSIONS]:
-                raise ErreurGlb(_tr("py.glb2tiles.compress_pas_compresse"))
-            a, b = ch.stat().st_size, tmp.stat().st_size
-            os.replace(tmp, ch)
-            faits += 1
-            avant += a
-            apres += b
-            avert += len(w)
-            log(_tr("py.glb2tiles.compress_fait", ch.name, a / MO, b / MO, len(w)))
-            for x in w[:5]:
-                log("    " + x)
-        except (ErreurGlb, OSError) as e:
-            erreurs += 1
-            log(_tr("py.glb2tiles.compress_erreur", ch.name, e))
-        finally:
+        v = vues[im["bufferView"]]
+        o = deb + v.get("byteOffset", 0)
+        e = (im.get("mimeType"), hashlib.sha256(d[o:o + v["byteLength"]]).digest())
+        if premier.setdefault(e, k) != k:
+            rempl[k] = premier[e]
+    if rempl:
+        change = True
+        garde = [k for k in range(len(images)) if k not in rempl]
+        num = {k: i for i, k in enumerate(garde)}
+        g["images"] = [images[k] for k in garde]
+        for t in g.get("textures", []):
+            if "source" in t:
+                t["source"] = num[rempl.get(t["source"], t["source"])]
+    if not change:
+        return False
+    js = json.dumps(g, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    js += b" " * (-len(js) % 4)
+    with open(dest, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 20 + len(js) + len(d) - 20 - n) + struct.pack("<I4s", len(js), b"JSON"))
+        f.write(js)
+        f.write(memoryview(d)[20 + n:])
+    return True
+
+
+def compresser_un(commande, ch, lumineux):
+    """Compresse un GLB (fichier temporaire puis remplacement atomique) ; rend (état, octets avant, octets après, avertissements, lignes du journal)."""
+    ch = Path(ch)
+    ext = extensions_glb(ch)
+    if ext is None:
+        return "erreur", 0, 0, 0, [_tr("py.glb2tiles.compress_illisible", ch.name)]
+    comp = [e for e in ext if e in COMPRESSIONS]
+    if comp:
+        return "saute", 0, 0, 0, [_tr("py.glb2tiles.compress_saute", ch.name, ", ".join(comp))]
+    pret, tmp = ch.with_name(ch.stem + ".gltfpack-in.glb"), ch.with_name(ch.stem + ".gltfpack-tmp.glb")
+    try:
+        entree = pret if preparer(ch, pret, lumineux) else ch
+        # noms de fichiers seuls, depuis leur dossier : sous Windows npx est un .cmd, un chemin avec « & » et sans espace y serait coupé
+        for _ in range(3):
+            if tmp.exists():
+                tmp.unlink()                       # reste d'un passage interrompu : ne doit pas passer pour le résultat
+            r = subprocess.run(commande + ["-i", entree.name, "-o", tmp.name] + GLTFPACK_OPTIONS, cwd=str(ch.parent), stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            plante = plantage_node(r)
+            if not plante or glb_entier(tmp):      # planté avec un fichier incomplet : nouvel essai
+                break
+        sortie = (r.stdout or "") + "\n" + (r.stderr or "")
+        w = [x.strip() for x in sortie.splitlines() if re.match(r"\s*warning", x, re.I)]
+        if (r.returncode != 0 and not plante) or not glb_entier(tmp):
+            raise ErreurGlb(_tr("py.glb2tiles.compress_code", r.returncode, " ".join(sortie.split())[:300]))
+        if not [e for e in (extensions_glb(tmp) or []) if e in COMPRESSIONS]:
+            raise ErreurGlb(_tr("py.glb2tiles.compress_pas_compresse"))
+        a, b = ch.stat().st_size, tmp.stat().st_size
+        os.replace(tmp, ch)
+        return "fait", a, b, len(w), [_tr("py.glb2tiles.compress_fait", ch.name, a / MO, b / MO, len(w))] + ["    " + x for x in w[:5]]
+    except (ErreurGlb, OSError, ValueError, KeyError, IndexError, TypeError, struct.error) as e:
+        return "erreur", 0, 0, 0, [_tr("py.glb2tiles.compress_erreur", ch.name, e)]
+    finally:
+        for t in (pret, tmp):
             try:
-                tmp.unlink()
+                t.unlink()
             except OSError:
                 pass
-    log(_tr("py.glb2tiles.compress_total", faits, sautes, erreurs, avert, avant / MO, apres / MO, time.time() - t0))
-    return 3 if erreurs else 0
 
 
-def compresser_sortie(sortie, nom):
-    """--compress : compresse les tuiles de X.tiles.json (qui n'est pas modifié) et X.overview.glb."""
-    commande = trouver_gltfpack()
-    if not commande:
-        raise ErreurGlb(_tr("py.glb2tiles.compress_absent"))
+def compresser_fichiers(commande, fichiers, lumineux=None, detail=log):
+    """Compresse chaque GLB de la liste, quelques-uns à la fois ; rend {fait, saute, erreur : nombres ; avant, apres : octets ; avert}."""
+    t0 = time.time()
+    b = {"fait": 0, "saute": 0, "erreur": 0, "avant": 0, "apres": 0, "avert": 0}
+    with concurrent.futures.ThreadPoolExecutor(max(1, min(4, (os.cpu_count() or 2) // 2))) as ex:
+        for etat, av, ap, w, lignes in ex.map(lambda f: compresser_un(commande, f, lumineux), fichiers):
+            b[etat] += 1
+            b["avant"] += av
+            b["apres"] += ap
+            b["avert"] += w
+            for x in lignes:
+                (log if etat == "erreur" else detail)(x)
+    detail(_tr("py.glb2tiles.compress_total", b["fait"], b["saute"], b["erreur"], b["avert"], b["avant"] / MO, b["apres"] / MO, time.time() - t0))
+    return b
+
+
+def fichiers_region(sortie, nom):
+    """tuiles citées par X.tiles.json et X.overview.glb, ceux qui existent"""
     fichiers = []
     try:
         doc = json.loads((Path(sortie) / f"{nom}.tiles.json").read_text(encoding="utf-8-sig"))
         fichiers = [Path(sortie) / f["file"] for f in doc.get("tiles", []) if isinstance(f, dict) and f.get("file")]
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError):
         pass
-    ov = Path(sortie) / f"{nom}.overview.glb"
-    if ov.is_file():
-        fichiers.append(ov)
-    fichiers = [f for f in fichiers if f.is_file()]
+    return [f for f in fichiers + [Path(sortie) / f"{nom}.overview.glb"] if f.is_file()]
+
+
+def compresser_sortie(sortie, nom):
+    """--compress : compresse les tuiles de X.tiles.json (qui n'est pas modifié) et X.overview.glb ; 0, ou 3 si un fichier a échoué (il reste non compressé)."""
+    commande = trouver_gltfpack()
+    if not commande:
+        raise ErreurGlb(_tr("py.glb2tiles.compress_absent"))
+    fichiers = fichiers_region(sortie, nom)
     log("")
     log(_tr("py.glb2tiles.compress_debut", len(fichiers), " ".join(commande[:3] if len(commande) > 1 else commande[:1])))
-    return compresser_fichiers(commande, fichiers)
+    try:
+        essayer_gltfpack(commande)
+    except ErreurGlb as e:                         # les tuiles sont écrites et bonnes, seulement non compressées
+        log(str(e))
+        return 3
+    return 3 if compresser_fichiers(commande, fichiers, faces_lumineuses(Path(sortie) / f"{nom}.lights.json"))["erreur"] else 0
+
+
+def journal_seul(msg):
+    if LOG_PATH:
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(str(msg) + "\n")
+
+
+def compresser_site(site, only, essai):
+    """1.15.281 : --compress-site : chaque région en tuiles du site : tuiles compressées, tuiles d'une conversion précédente retirées ; une ligne par région."""
+    site = Path(site)
+    if not site.is_dir():
+        raise ErreurGlb(_tr("py.glb2tiles.site_absent", site))
+    commande = trouver_gltfpack()
+    if not commande and not essai:
+        raise ErreurGlb(_tr("py.glb2tiles.compress_absent"))
+    if not essai:
+        essayer_gltfpack(commande)                 # avant tout changement
+    rx = re.compile(only, re.I) if only else None
+    regions = [d for d in sorted(site.iterdir()) if d.is_dir() and (d / f"{d.name}.tiles.json").is_file() and (not rx or rx.search(d.name))]
+    t0 = time.time()
+    tot_av = tot_ap = erreurs = pretes = 0
+    for k, d in enumerate(regions, 1):
+        nom = d.name
+        fichiers = fichiers_region(d, nom)
+        utiles = {f.name for f in fichiers}
+        tete = f"[{k}/{len(regions)}] {nom} : "
+        if not [f for f in fichiers if f.parent != d]:
+            erreurs += 1
+            log(tete + _tr("py.glb2tiles.site_sans_tuile"))
+            continue
+        # anciennes : seulement les noms que ce programme écrit, dans NOM.tiles
+        vieux = [f for f in (d / f"{nom}.tiles").glob("T_*_*_*.glb") if f.name not in utiles]
+        faire = [f for f in fichiers if not [e for e in (extensions_glb(f) or []) if e in COMPRESSIONS]]
+        avant = sum(f.stat().st_size for f in fichiers + vieux)
+        if not faire and not vieux:
+            pretes += 1
+            tot_av += avant
+            tot_ap += avant
+            log(tete + _tr("py.glb2tiles.site_deja", avant / MO))
+            continue
+        if essai:
+            tot_av += avant
+            log(tete + _tr("py.glb2tiles.site_essai", avant / MO, len(faire), len(vieux), sum(f.stat().st_size for f in vieux) / MO))
+            continue
+        nv = 0
+        for f in vieux:
+            try:
+                f.unlink()
+                nv += 1
+            except OSError as e:
+                erreurs += 1
+                log(f"  {f.name} : {e}")
+        b = compresser_fichiers(commande, faire, faces_lumineuses(d / f"{nom}.lights.json"), journal_seul)
+        erreurs += b["erreur"]
+        apres = sum(f.stat().st_size for f in fichiers + vieux if f.is_file())
+        tot_av += avant
+        tot_ap += apres
+        log(tete + _tr("py.glb2tiles.site_fait", avant / MO, apres / MO, b["fait"], nv, b["erreur"]))
+    if essai:
+        log(_tr("py.glb2tiles.site_bilan_essai", len(regions), pretes, tot_av / MO))
+    else:
+        log(_tr("py.glb2tiles.site_bilan", len(regions), pretes, erreurs, tot_av / MO, tot_ap / MO, (time.time() - t0) / 60))
+    return 3 if erreurs else 0
 
 
 def ecrire_index(chemin, doc):

@@ -247,6 +247,25 @@ async def main():
                 ok = False
             rapport(ok, "fantome : B voit le poteau devenir fantome (message d'un autre)")
             await brut(port, "libre", creator=True, msgs=[{"t": "objghost", "ref": "poteau", "ghost": False}], attente=0.8)
+            # 1.15.280 : un visiteur importe aussi ; les autres le voient ; refuse par le serveur dans un salon noImport (sauf createur) ou noEdit
+            await aller(BV, 0, 0, -8)
+            rv = await BV.ev("""async () => { const b = await (await fetch('oeuf.glb')).arrayBuffer(); return await window.__viewer.importGLBFromFile(new File([b], 'oeuf.glb')); }""")
+            rapport(bool(rv and rv.get("ok")) and await BV.ev("window.__viewer.isCreator") is False and await BV.ev("window.__viewer.importAllowed") is True, "visiteur sans cle : import d'un GLB", rv)
+            refv = await BV.ev("(() => { let r = ''; window.__viewer.scene.traverse(o => { if (o.userData && o.userData.importRef && o.userData.importRef !== %s) r = o.userData.importRef; }); return r; })()" % json.dumps(ref))
+            try:
+                await AC.pg.wait_for_function(f"!!{FIND}({json.dumps(refv)})", timeout=10000); ok = bool(refv)
+            except Exception:
+                ok = False
+            rapport(ok, "l'import du visiteur est vu par les autres", refv)
+            import base64, websockets
+            glb = (site / "oeuf.glb").read_bytes()
+            for salon, plus, attendu in (("imp-libre", {}, True), ("imp-non", {"noImport": True}, False), ("imp-ferme", {"noEdit": True}, False), ("imp-createur", {"noImport": True, "creator": True}, True)):
+                async with websockets.connect(f"ws://127.0.0.1:{port}") as w1:
+                    await w1.send(json.dumps({"t": "hello", "room": salon, "name": "brut", "uid": "v" * 24, "spectator": False, **plus})); await asyncio.sleep(0.2)
+                    await w1.send(json.dumps({"t": "impup", "ref": "import:x", "name": "oeuf", "size": len(glb), "i": 0, "n": 1, "d": base64.b64encode(glb).decode()})); await asyncio.sleep(0.4)
+                    rec = await brut(port, salon)
+                    vus = [o["ref"] for m in rec if m.get("t") == "welcome" for o in m.get("objimp", [])]
+                rapport((vus == ["import:x"]) is attendu, f"serveur, salon {salon} : import " + ("accepte" if attendu else "refuse"), vus)
             # ---- 5. objets non modifiables
             V = await ouvrir(br, U("ferme")); K = await ouvrir(br, U("ferme"), creator=True); onglets += [V, K]
             await aller(V, 4, 0, 4)

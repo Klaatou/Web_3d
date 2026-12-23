@@ -5,7 +5,7 @@ Regression de la 1.15.195 : le bloc de la liste « Effaces (n) » reprenait `vie
 le gestionnaire principal de la page (boutons Recentrer, Voler, Capturer la souris, Importer GLB, Exporter, aide) etait ecrase et plus jamais appele.
 
 Verifie, sur une region dont NOM.config.json a Creator: true, puis sur une region sans Creator : en promenade, « Recentrer la vue » est cache,
-« Capturer la souris » est affiche, « Importer GLB » est affiche (createur seulement) ; de retour en vue globale, « Recentrer la vue » est affiche (sauf si le pave de fleches est affiche, son centre le remplace) et
+« Capturer la souris » est affiche, « Importer GLB » est affiche (1.15.280 : pour tous ; avec noImport: true ou noEdit: true, pour le createur seulement) ; de retour en vue globale, « Recentrer la vue » est affiche (sauf si le pave de fleches est affiche, son centre le remplace) et
 les deux autres sont caches ; « Recentrer la vue » ramene la camera au cadrage d'ouverture ; aucune erreur JavaScript.
 
 Prerequis : pip install playwright ; python build.py avant. Variables facultatives : THREE_DIR, CHROMIUM.
@@ -21,12 +21,14 @@ src = tmp / "src"; src.mkdir()
 sol_glb(src / "Pulse.glb")
 
 
-def fabriquer(nom, creator):
+def fabriquer(nom, creator, **plus):
     site = tmp / nom; (site / "Pulse").mkdir(parents=True)
     html(src / "Pulse.glb", "-o", site / "Pulse" / "Pulse.html", "--shared-shell", site / "index.html", "--no-sea")
-    if creator:
+    if creator or plus:
         p = site / "Pulse" / "Pulse.config.json"
-        c = json.loads(p.read_text(encoding="utf-8")); c["Creator"] = True
+        c = json.loads(p.read_text(encoding="utf-8")); c.update(plus)
+        if creator:
+            c["Creator"] = True
         p.write_text(json.dumps(c, indent=1), encoding="utf-8")
     return site
 
@@ -34,14 +36,14 @@ def fabriquer(nom, creator):
 ETAT = "(() => { const h = id => document.getElementById(id).hidden; return { centre: h('centerBtn'), capture: h('grabBtn'), importer: h('importGLBBtn'), promenade: h('walkBtn'), pave: document.getElementById('padBtn').getAttribute('aria-pressed') === 'true' }; })()"
 
 
-async def essai(br, site, creator):
+async def essai(br, site, creator, importer=True):
     http, port = serveur(site)
     try:
         ctx = await br.new_context(locale="fr-FR", viewport={"width": 900, "height": 650}); pg = await ctx.new_page()
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(f"http://127.0.0.1:{port}/index.html?region=Pulse/Pulse")
         await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
-        et = "avec Creator" if creator else "sans Creator"
+        et = ("avec Creator" if creator else "sans Creator") + ("" if importer else ", noImport")
         if creator:   # « Recentrer la vue » : revient au cadrage d'ouverture apres un deplacement de la camera
             cam0 = await pg.evaluate("window.__viewer.camPos")
             await pg.mouse.move(450, 300); await pg.mouse.down(); await pg.mouse.move(600, 380, steps=8); await pg.mouse.up(); await pg.wait_for_timeout(500)
@@ -56,14 +58,14 @@ async def essai(br, site, creator):
             rapport(av["aff"] == "none", et + " : la bulle du point rouge est cachee sans survol", av)
             await pg.mouse.move(16, 16); await pg.wait_for_timeout(800)
             ap = await pg.evaluate(vis)
-            rapport(ap["aff"] == "block" and ap["w"] > 100 and "Mode créateur actif" in ap["texte"] and "import de GLB" in ap["texte"], et + " : au survol du point rouge, la bulle explique le parametre", ap)
+            rapport(ap["aff"] == "block" and ap["w"] > 100 and "Mode créateur actif" in ap["texte"] and "export des modifications" in ap["texte"], et + " : au survol du point rouge, la bulle explique le parametre", ap)
             await pg.mouse.move(450, 300)
         await pg.keyboard.press("p")
         await pg.wait_for_function("window.__viewer && window.__viewer.walking", timeout=30000)
         await pg.wait_for_timeout(500)
         e = await pg.evaluate(ETAT)
         rapport(e["centre"] is True and e["capture"] is False and e["promenade"] is True, et + " : en promenade, Recentrer cache, Capturer la souris affiche", e)
-        rapport(e["importer"] is (not creator), et + " : en promenade, « Importer GLB » " + ("affiche" if creator else "cache"), e)
+        rapport(e["importer"] is (not importer), et + " : en promenade, « Importer GLB » " + ("affiche" if importer else "cache"), e)
         await pg.keyboard.press("p")
         await pg.wait_for_function("window.__viewer && !window.__viewer.walking", timeout=30000)
         await pg.wait_for_timeout(500)
@@ -83,6 +85,9 @@ async def main():
         br = await p.chromium.launch(**kw)
         await essai(br, fabriquer("avec", True), True)
         await essai(br, fabriquer("sans", False), False)
+        await essai(br, fabriquer("interdit", False, noImport=True), False, False)
+        await essai(br, fabriquer("ferme", False, noEdit=True), False, False)
+        await essai(br, fabriquer("interdit_cr", True, noImport=True), True)
         await br.close()
 
 

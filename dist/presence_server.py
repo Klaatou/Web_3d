@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.15.272 (22/12/2026)"
-MARK = "ebfdfaa2"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.15.280 (23/12/2026)"
+MARK = "e529fd21"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -1674,6 +1674,7 @@ OBJ_UP: dict = {}        # (salon, ref) -> envoi en cours {"n", "got", "size", "
 OBJ_LOADED: set = set()
 OBJ_DIRTY: set = set()
 ROOM_CR: set = set()     # salons dont une page a declare « Creator » (hello) : seuls ceux-la peuvent employer cr: true
+ROOM_NOIMP: dict = {}    # 1.15.280 : salon -> True : seul le createur importe des GLB (noImport de la page)
 ROOM_NOEDIT: dict = {}   # salon -> True : les visiteurs ne modifient pas les objets (option --no-edit-objects de la page)
 ROOM_NODRIVE: dict = {}  # salon -> True : les visiteurs ne conduisent pas les objets (option --no-drive-objects de la page)
 OBJ_MAX_REFS = 3000      # objets deplaces gardes par salon
@@ -1712,6 +1713,8 @@ def objs_load(room):
                 ROOM_CR.add(room)
             if j.get("noedit") is True:
                 ROOM_NOEDIT[room] = True
+            if j.get("noimport") is True:
+                ROOM_NOIMP[room] = True
             if j.get("nodrive") is True:
                 ROOM_NODRIVE[room] = True
             dl = {r for r in (j.get("del") or []) if isinstance(r, str) and len(r) <= 300}
@@ -1750,7 +1753,7 @@ def objs_flush():
             tmp = path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 kp = OBJ_KEEP.get(room, set())      # 1.15.255 : seuls les objets gardes sont ecrits
-                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "nodrive": bool(ROOM_NODRIVE.get(room)), "objs": {r: v for r, v in OBJ_STATE.get(room, {}).items() if r in kp}, "del": sorted(r for r in OBJ_DEL.get(room, ()) if r in kp), "ghost": sorted(r for r in OBJ_GHOST.get(room, ()) if r in kp), "solid": sorted(r for r in OBJ_SOLID.get(room, ()) if r in kp), "imp": {r: e for r, e in OBJ_IMP.get(room, {}).items() if r in kp}}, f, separators=(",", ":"))
+                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "nodrive": bool(ROOM_NODRIVE.get(room)), "noimport": bool(ROOM_NOIMP.get(room)), "objs": {r: v for r, v in OBJ_STATE.get(room, {}).items() if r in kp}, "del": sorted(r for r in OBJ_DEL.get(room, ()) if r in kp), "ghost": sorted(r for r in OBJ_GHOST.get(room, ()) if r in kp), "solid": sorted(r for r in OBJ_SOLID.get(room, ()) if r in kp), "imp": {r: e for r, e in OBJ_IMP.get(room, {}).items() if r in kp}}, f, separators=(",", ":"))
             os.replace(tmp, path)
         except OSError as e:
             LOG.warning(_tr("py.presence.objs.write", room, e))
@@ -1793,9 +1796,9 @@ def creator_declare(peer, room, m):
         ROOM_CR.add(room)
         objs_touch(room)
     if peer.creator or room not in ROOM_CR:      # l'etat « objets non modifiables » vient du createur ; tant qu'aucun ne s'est declare, de la derniere page arrivee
-        ne, nd = m.get("noEdit") is True, m.get("noDrive") is True
-        if bool(ROOM_NOEDIT.get(room)) != ne or bool(ROOM_NODRIVE.get(room)) != nd:
-            ROOM_NOEDIT[room], ROOM_NODRIVE[room] = ne, nd
+        ne, nd, ni = m.get("noEdit") is True, m.get("noDrive") is True, m.get("noImport") is True
+        if bool(ROOM_NOEDIT.get(room)) != ne or bool(ROOM_NODRIVE.get(room)) != nd or bool(ROOM_NOIMP.get(room)) != ni:
+            ROOM_NOEDIT[room], ROOM_NODRIVE[room], ROOM_NOIMP[room] = ne, nd, ni
             objs_touch(room)
 
 
@@ -2568,7 +2571,7 @@ async def handler(ws):
                 objs_touch(room)
                 await broadcast(room, {"t": "objkeep", "id": pid, "ref": ref, "keep": m["keep"]}, exclude=peer)
             elif t == "impup":
-                # 1.15.246 : GLB importe par un createur, envoye en morceaux : {t:'impup', ref, name, size, i, n, d (base64)}
+                # 1.15.246 : GLB importe (1.15.280 : par tout visiteur, sauf noImport), envoye en morceaux : {t:'impup', ref, name, size, i, n, d (base64)}
                 await import_chunk(peer, room, m)
             elif t == "chat":
                 text = clean_text(m.get("text"), OPTS.max_chat)
@@ -2795,7 +2798,7 @@ async def handler(ws):
 async def import_chunk(peer, room, m):
     """un morceau de GLB importe ; le fichier est ecrit quand tous les morceaux sont la, puis les autres visiteurs sont prevenus"""
     ref = objs_clean_ref(m)
-    if ref is None or not peer.creator or not may_edit(peer, room) or not OPTS.objects_dir:
+    if ref is None or not may_edit(peer, room) or (ROOM_NOIMP.get(room) and not peer.creator) or not OPTS.objects_dir:      # 1.15.280 : tout visiteur importe, sauf noImport ou noEdit
         return
     mx = int(OPTS.import_max_mb * 1048576)
     i, n, size, d, name = m.get("i"), m.get("n"), m.get("size"), m.get("d"), clean_text(m.get("name"), 60)

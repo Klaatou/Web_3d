@@ -62,17 +62,13 @@ Exit codes: 0 server fine, 1 unreachable, 2 old server, 3 no nickname with the k
 
 ## 5. Compress a big region already split
 
-For a new region, `--compress` of `glb2tiles.py` is enough (`GUIDE.md` § 1.3). For tiles already split and not compressed: by hand, from the folder that contains `NOM.tiles`, into a `sortie` folder (Node required; never recompress a file that is already compressed):
+For a new region, `oars2site.py` does it by itself. For the regions of a site already converted (Node required; a region already compressed does not change):
 
 ```powershell
-New-Item -ItemType Directory -Force ".\sortie" | Out-Null; Get-ChildItem ".\NOM.tiles" -Filter *.glb | ForEach-Object { npx -y gltfpack -i $_.FullName -o ".\sortie\$($_.Name)" -cc -kn -ke -km -vpf -vtf }
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2tiles.py --compress-site "P:\_OpenSim\SL&OS\Web_3d\Sites"
 ```
 
-```powershell
-npx -y gltfpack -i ".\NOM.overview.glb" -o ".\sortie\NOM.overview.glb" -cc -kn -ke -km -vpf -vtf
-```
-
-Then replace the files with those in `sortie`. Keep a backup first.
+Add `--dry-run` to look without changing anything, `--only "^NOM$"` for a single region. The uncompressed originals are not kept. Details: `CONVERT_OARS.md` § 11.
 
 ## 6. Extract objects from a region (buildings, furniture...)
 

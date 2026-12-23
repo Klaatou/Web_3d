@@ -2443,6 +2443,17 @@ def place_tiles(tiles_path: pathlib.Path, doc, page_dir: pathlib.Path):
             copied += 1
         size += a.stat().st_size
     write_atomic(dst / tiles_path.name, tiles_path.read_bytes())
+    utiles, vieux = {(dst / f).resolve() for f in files}, 0      # 1.15.281 : tuiles d'une conversion precedente que l'index ne cite plus (noms ecrits par glb2tiles.py seulement)
+    for d in {(dst / f).parent for f in files} - {dst}:
+        for f in d.glob("T_*_*_*.glb"):
+            if f.resolve() not in utiles:
+                try:
+                    f.unlink()
+                    vieux += 1
+                except OSError as e:
+                    print(f"{f.name} : {e}", file=sys.stderr)
+    if vieux:
+        print(_tr("py.glb2html.tuiles_retirees", vieux))
     print(_tr("py.glb2html.tuiles_0_copie_dans_1_tuiles", tiles_path.name, dst, copied, size / 2**20, same, ov_txt))
     return tiles_path.name
 
