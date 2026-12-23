@@ -1409,7 +1409,8 @@ if (C.panel !== false) {
     op.append(lab(tr('page.opt.qual'), cbOQ));
     {   // 1.15.283 : exports compresses ; cachee a qui n'a pas le bouton Exporter (noExport)
       const cb = mk('input', { type: 'checkbox', id: 'optExportComp' }), l = lab(tr('page.opt.exportComp'), cb); l.title = tr('page.opt.exportComp.tip');
-      cb.checked = viewer.cfg.exportCompress !== false; l.hidden = C.noExport === true && !viewer.isCreator;
+      cb.checked = viewer.cfg.exportCompress !== false;
+      const maj = () => { l.hidden = C.noExport === true && !viewer.isCreator; }; maj(); setInterval(maj, 1000);   // 1.15.284 : cle du salon saisie en cours de visite : la case apparait sans F5
       cb.onchange = () => { viewer.setCfg({ exportCompress: cb.checked }); try { localStorage.setItem(EXPC_KEY, cb.checked ? '1' : '0'); } catch (e) {} };
       op.append(l);
     }

@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.284 - la case « Exporter en GLB compressé » vaut aussi pour les tuiles et la région
+- **Exporter tuile, Exporter les tuiles modifiées, Exporter région** (demande de Klaatou) : le fichier est compressé ou ordinaire selon la case de Réglages, quel que soit le fichier de départ. **Avant** : la case ne valait que pour les objets ; une tuile ou une région sortait compressée seulement si elle l'était déjà.
+- Compressé : positions au millimètre, normales sur 8 bits, UV sur 15 bits, comme gltfpack ; données réunies par sorte (`glbRepack` dans `src/core.js`). Noeuds, noms, extras, matières, images et nombre de faces ne changent pas : les références d'objets et le centre de la région restent les mêmes. Décoché : positions, normales et UV en nombres ordinaires, aucune extension (Blender).
+- Mesuré ici sur la salle de concert (région en un seul GLB) : 9,1 Mo ordinaire, 5,3 Mo compressé, sommets à 0,5 mm au plus. Un modèle d'essai de 349 Mo : 64 Mo en 67 s. Un fichier déjà compressé puis exporté décoché ne retrouve pas la précision de l'original.
+- **La case restait cachée** quand la clé du salon était saisie pendant la visite d'une région sans export (`noExport`). Corrigé : elle apparaît sans F5. Son nom dit maintenant ce qu'elle couvre (objet, tuile, région).
+- Tests : `tests/export_region.py` (nouveau) ; `tests/tuiles_objet.py` accepte une tuile exportée compressée. Non testé : Windows, Edge, Blender.
+
 ### 23/12/2026 : 1.15.283 - objets exportés en GLB compressé ; prims souples des régions compressées
 - **Exporter** (demande de Klaatou) : le GLB est compressé (`EXT_meshopt_compression`). Case **Exporter en GLB compressé** dans Réglages, cochée par défaut, retenue par le navigateur pour tout le site ; à décocher pour Blender et les autres logiciels, qui ne lisent pas tous ce format. L'encodeur (meshoptimizer, 24 Ko) est dans la page : rien à ajouter dans `lib/`.
 - Export compressé : les textures sans transparence sont écrites en JPEG (qualité 92) au lieu de PNG, si c'est plus léger. Mesuré sur huit objets de This_n_That : 1,6 à 5 fois plus léger.

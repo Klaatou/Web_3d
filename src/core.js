@@ -6674,6 +6674,111 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     out.set(bin, 28 + jlen);
     return out.buffer;
   }
+  // 1.15.284 : region ou tuile exportee : compressee (EXT_meshopt_compression) ou ordinaire selon la case de Reglages, quel que soit le fichier de depart. Noeuds, noms,
+  // extras, matieres, images, nombre et ordre des faces et des sommets ne changent pas : seules les donnees de geometrie sont reecrites, accesseur par accesseur.
+  // Compresser : positions au millimetre (plus de bits pour un grand maillage), UV 15 bits, normales 8 bits, le reste sans perte ; ce qui est deja compresse est recopie.
+  // Decompresser : positions, normales, tangentes et UV remises en flottants (aucune extension dans le fichier).
+  async function glbRepack(J, B) {
+    const X = 'EXT_meshopt_compression', comp = exportComp(), V = J.bufferViews || [], A = J.accessors || [], extV = v => v && v.extensions && v.extensions[X];
+    const has = V.some(extV), other = (J.extensionsUsed || []).some(e => e === 'KHR_draco_mesh_compression' || e === 'KHR_meshopt_compression');
+    if (other || (J.buffers || []).some(b => b.uri) || (!comp && !has)) return glbJoin(J, B);
+    const enc = comp ? await meshEncoder().catch(e => { console.log('[export] encodeur', e); return null; }) : null, dec = loader && loader.meshoptDecoder;
+    if (comp ? !enc : !dec) return glbJoin(J, B);
+    if (dec && dec.ready) await dec.ready;
+    const role = new Map();   // accesseur -> role : attribut, ou IDX (triangles)
+    for (const m of J.meshes || []) for (const p of m.primitives) {
+      for (const t of [p.attributes].concat(p.targets || [])) for (const k in t) if (!role.has(t[k])) role.set(t[k], t === p.attributes ? k : 'BRUT');
+      if (p.indices !== undefined) { const r = (p.mode === undefined || p.mode === 4) ? 'IDX' : 'BRUT'; if (role.get(p.indices) !== 'BRUT') role.set(p.indices, r); }
+    }
+    const NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 }, TA = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+    const NORM = { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 }, u8 = a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+    const raw = new Map(), views = [], parts = [], copied = new Map(); let len = 0, fall = 0, t0 = performance.now();
+    const push = a => { if (len & 3) { const z = 4 - (len & 3); parts.push(new Uint8Array(z)); len += z; } const o = len; parts.push(a); len += a.length; return o; };
+    function bytes(vi) {   // octets d'une vue, decompressee si besoin
+      const v = V[vi], x = extV(v);
+      if (!x) return B.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
+      if (!raw.has(vi)) { const o = x.byteOffset || 0, d = new Uint8Array(x.count * x.byteStride); dec.decodeGltfBuffer(d, x.count, x.byteStride, B.subarray(o, o + x.byteLength), x.mode, x.filter); raw.set(vi, d); }
+      return raw.get(vi);
+    }
+    function lire(a) {   // valeurs serrees d'un accesseur, dans son type
+      const n = NC[a.type], T = TA[a.componentType], v = V[a.bufferView], sz = n * T.BYTES_PER_ELEMENT, st = v.byteStride || sz, b = bytes(a.bufferView), o0 = a.byteOffset || 0, r = new Uint8Array(a.count * sz);
+      if (st === sz) r.set(b.subarray(o0, o0 + r.length)); else for (let i = 0; i < a.count; i++) for (let c = 0, o = o0 + i * st; c < sz; c++) r[i * sz + c] = b[o + c];
+      return new T(r.buffer);
+    }
+    // une seule vue par sorte de donnees (positions, normales, UV, triangles...) : une region a des milliers de petits morceaux, une vue chacun alourdirait le fichier
+    const pools = new Map();
+    function verser(p) {
+      if (!p.count) return;
+      const d = new Uint8Array(p.count * p.stride); let o = 0; for (const c of p.parts) { d.set(c, o); o += c.length; }
+      const v = { buffer: 0, byteLength: d.length, target: p.mode === 'TRIANGLES' ? 34963 : 34962 };
+      if (p.mode !== 'TRIANGLES') v.byteStride = p.stride;
+      if (comp) {
+        const z = enc.encodeGltfBuffer(d, p.count, p.stride, p.mode, 0), x = { buffer: 0, byteOffset: push(z), byteLength: z.byteLength, byteStride: p.stride, count: p.count, mode: p.mode };
+        if (p.filter) x.filter = p.filter;
+        v.buffer = 1; v.byteOffset = fall; v.extensions = { [X]: x }; fall += (d.length + 3) & ~3;
+      } else v.byteOffset = push(d);
+      views.push(v); for (const [a, off] of p.acc) { a.bufferView = views.length - 1; a.byteOffset = off; }
+      p.parts = []; p.acc = []; p.count = 0;
+    }
+    function ranger(a, d, count, stride, mode, filter, type) {
+      const k = mode + stride + filter; let p = pools.get(k); if (!p) pools.set(k, p = { stride: stride, mode: mode, filter: filter, parts: [], acc: [], count: 0 });
+      if ((p.count + count) * stride > 16e6) verser(p);
+      p.acc.push([a, p.count * stride]); p.parts.push(d); p.count += count;
+      if (type) { a.componentType = type; delete a.normalized; }
+    }
+    function copie(vi) {   // vue gardee : une image, un accesseur d'un autre usage, ou deja compressee
+      if (copied.has(vi)) return copied.get(vi);
+      const v = Object.assign({}, V[vi]), x = extV(v);
+      if (x && comp) { v.extensions = Object.assign({}, v.extensions, { [X]: Object.assign({}, x, { buffer: 0, byteOffset: push(B.subarray(x.byteOffset || 0, (x.byteOffset || 0) + x.byteLength)) }) }); v.buffer = 1; v.byteOffset = fall; fall += (v.byteLength + 3) & ~3; }
+      else { const b = bytes(vi); if (x) { v.extensions = Object.assign({}, v.extensions); delete v.extensions[X]; if (!Object.keys(v.extensions).length) delete v.extensions; } v.buffer = 0; v.byteOffset = push(b); v.byteLength = b.length; }
+      views.push(v); copied.set(vi, views.length - 1); return views.length - 1;
+    }
+    for (let i = 0; i < A.length; i++) {
+      const a = A[i], r = role.get(i);
+      if (performance.now() - t0 > 60) { await new Promise(f => setTimeout(f, 0)); t0 = performance.now(); }   // la page reste vivante sur une grosse region
+      if (a.sparse) { if (a.bufferView !== undefined) a.bufferView = copie(a.bufferView); for (const s of [a.sparse.indices, a.sparse.values]) s.bufferView = copie(s.bufferView); continue; }
+      if (a.bufferView === undefined) continue;
+      const fl = a.componentType === 5126, geo = /^(POSITION|NORMAL|TANGENT|TEXCOORD_\d+)$/.test(r || '');
+      if (!comp) {
+        if (!geo || fl) { a.bufferView = copie(a.bufferView); continue; }
+        const d = lire(a), f = new Float32Array(d.length), q = a.normalized ? NORM[a.componentType] : 1;
+        for (let k = 0; k < d.length; k++) f[k] = a.normalized ? Math.max(-1, d[k] / q) : d[k];
+        if (r === 'NORMAL') for (let k = 0; k < f.length; k += 3) { const l = Math.hypot(f[k], f[k + 1], f[k + 2]) || 1; f[k] /= l; f[k + 1] /= l; f[k + 2] /= l; }
+        ranger(a, u8(f), a.count, 4 * NC[a.type], 'ATTRIBUTES', r, 5126);
+        for (const w of ['min', 'max']) if (a[w]) { if (q !== 1) a[w] = a[w].map(v => Math.max(-1, v / q)); }
+        continue;
+      }
+      if (extV(V[a.bufferView]) || !r || r === 'BRUT' || !a.count) { a.bufferView = copie(a.bufferView); continue; }
+      if (r === 'IDX') {
+        if (a.count % 3) { a.bufferView = copie(a.bufferView); continue; }
+        let d = lire(a); if (a.componentType === 5121) { d = new Uint16Array(d); a.componentType = 5123; }
+        ranger(a, u8(d), a.count, d.BYTES_PER_ELEMENT, 'TRIANGLES', ''); continue;
+      }
+      const n = a.count, d = lire(a), k = NC[a.type];
+      if (fl && geo && r !== 'TANGENT') {
+        let g = 0; for (let j = 0; j < d.length; j++) { if (!Number.isFinite(d[j])) d[j] = 0; else if (Math.abs(d[j]) > g) g = Math.abs(d[j]); }
+        if (r === 'NORMAL') {
+          const f = new Float32Array(n * 4); for (let j = 0; j < n; j++) { const x = d[j * 3], y = d[j * 3 + 1], z = d[j * 3 + 2], l = Math.hypot(x, y, z) || 1; f[j * 4] = x / l; f[j * 4 + 1] = y / l; f[j * 4 + 2] = z / l; }
+          ranger(a, enc.encodeFilterOct(u8(f), n, 4, 8), n, 4, 'ATTRIBUTES', 'OCTAHEDRAL', 5120); a.normalized = true; delete a.min; delete a.max;
+        } else {
+          const bits = r === 'POSITION' ? Math.min(24, Math.max(15, 11 + Math.ceil(Math.log2(Math.max(1, g))))) : 15;
+          ranger(a, enc.encodeFilterExp(u8(d), n, k * 4, bits, r === 'POSITION' ? 'SharedVector' : 'Separate'), n, k * 4, 'ATTRIBUTES', 'EXPONENTIAL');
+        }
+        continue;
+      }
+      const sz = k * d.BYTES_PER_ELEMENT, st = (sz + 3) & ~3; let b = u8(d);   // couleurs, tangentes... : sans perte, pas multiple de 4
+      if (st !== sz) { const q = new Uint8Array(n * st); for (let j = 0; j < n; j++) q.set(b.subarray(j * sz, j * sz + sz), j * st); b = q; }
+      ranger(a, b, n, st, 'ATTRIBUTES', '');
+    }
+    for (const p of pools.values()) verser(p);
+    for (const im of J.images || []) if (im.bufferView !== undefined) im.bufferView = copie(im.bufferView);
+    J.bufferViews = views;
+    const bin = new Uint8Array((len + 3) & ~3); { let o = 0; for (const p of parts) { bin.set(p, o); o += p.length; } }
+    J.buffers = [{ byteLength: bin.length }]; if (fall) J.buffers.push({ byteLength: fall, extensions: { [X]: { fallback: true } } });
+    const Q = 'KHR_mesh_quantization';
+    for (const k of ['extensionsUsed', 'extensionsRequired']) { const s = new Set(J[k] || []); for (const e of [X, Q]) { if (fall) s.add(e); else s.delete(e); } if (s.size) J[k] = [...s]; else delete J[k]; }
+    return glbJoin(J, bin);
+  }
   // ajoute le contenu de aJ / aB (un GLB ecrit par writeGLB) a J / B sous un noeud englobant ; rend le nouveau binaire
   function glbMerge(J, B, aJ, aB, wrapper) {
     const pad = (B.length + 3) & ~3;
@@ -6709,7 +6814,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
   // ajoute un objet importe (groupe g, reference ref) a J / B sous un noeud englobant : transformation locale, extras.ref et extras.box ; rend le nouveau binaire (null : rien a ajouter)
   async function glbAddImported(J, B, g, ref) {
-    const part = await writeGLB(g, 0, 0, 0, exportComp() && (J.extensionsUsed || []).includes('EXT_meshopt_compression'));   // 1.15.283 : ajout compresse seulement dans un fichier qui l'est deja (sinon glb2tiles.py --compress-site le croirait fait)
+    const part = await writeGLB(g, 0, 0, 0, exportComp());   // 1.15.284 : comme le reste du fichier (glbRepack)
     if (!part) return null;
     const sp2 = glbSplit(part);
     g.updateMatrixWorld(true);
@@ -6790,7 +6895,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     glbFinish(J, stat.deleted);
     TILE_STAT.last = stat;   // 1.15.256
     console.log('[exportTile] ' + file + ' : ' + stat.deleted + ' efface(s) retire(s), ' + stat.moved + ' deplace(s) remis, ' + stat.imported + ' importe(s) ajoute(s), ' + stat.ghost + ' fantome(s)');
-    return glbJoin(J, B);
+    return glbRepack(J, B);
   }
   // 1.15.256 : toutes les tuiles modifiees d'un coup : un zip (sans compression) de tuiles T_x_y_z-modifie.glb
   const TILE_STAT = { last: null };
@@ -6918,7 +7023,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     }
     glbFinish(J, stat.deleted);
     console.log('[exportFull] ' + stat.deleted + ' efface(s) retire(s), ' + stat.moved + ' deplace(s) remis, ' + stat.imported + ' importe(s) ajoute(s), ' + stat.ghost + ' fantome(s)');
-    return glbJoin(J, B);
+    return glbRepack(J, B);
   }
   async function pickExportFull() {
     if (!walking || zoneEditor || !model) return null;

@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.284 - the "Export as compressed GLB" box also applies to tiles and to the region
+- **Export tile, Export modified tiles, Export region** (asked by Klaatou): the file is compressed or ordinary according to the box in Settings, whatever the original file is. **Before**: the box only applied to objects; a tile or a region came out compressed only if it already was.
+- Compressed: positions to the millimetre, 8-bit normals, 15-bit UVs, like gltfpack; data gathered by kind (`glbRepack` in `src/core.js`). Nodes, names, extras, materials, images and number of faces do not change: object references and the centre of the region stay the same. Unticked: positions, normals and UVs as ordinary numbers, no extension (Blender).
+- Measured here on the concert hall (region in a single GLB): 9.1 MB ordinary, 5.3 MB compressed, vertices within 0.5 mm. A 349 MB test model: 64 MB in 67 s. A file already compressed, then exported unticked, does not get back the precision of the original.
+- **The box stayed hidden** when the room key was typed during the visit of a region without export (`noExport`). Fixed: it appears without F5. Its name now says what it covers (object, tile, region).
+- Tests: `tests/export_region.py` (new); `tests/tuiles_objet.py` accepts a tile exported compressed. Not tested: Windows, Edge, Blender.
+
 ### 23/12/2026: 1.15.283 - objects exported as compressed GLB; flexible prims of compressed regions
 - **Export** (asked by Klaatou): the GLB is compressed (`EXT_meshopt_compression`). **Export as compressed GLB** box in Settings, ticked by default, remembered by the browser for the whole site; to untick for Blender and other programs, which do not all read this format. The encoder (meshoptimizer, 24 KB) is in the page: nothing to add in `lib/`.
 - Compressed export: textures without transparency are written as JPEG (quality 92) instead of PNG, if lighter. Measured on eight objects of This_n_That: 1.6 to 5 times lighter.

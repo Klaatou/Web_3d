@@ -216,7 +216,7 @@ def verifier_export_tuile(site, r):
         v = j["bufferViews"][j["images"][i]["bufferView"]]; return b[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]
     n_img = len(jo.get("images", []))
     rapport(all(image(jo, bo, i) == image(je, be, i) for i in range(n_img)), "export tuile : images d'origine identiques octet pour octet (pas de reencodage)", n_img)
-    ok = je["buffers"][0]["byteLength"] == len(be) and all(v["byteOffset"] + v["byteLength"] <= len(be) for v in je["bufferViews"]) and all(a["bufferView"] < len(je["bufferViews"]) for a in je["accessors"]) and all(0 <= c < len(je["nodes"]) for n in je["nodes"] for c in n.get("children", [])) and all(n["mesh"] < len(je["meshes"]) for n in je["nodes"] if "mesh" in n)
+    ok = je["buffers"][0]["byteLength"] == len(be) and all(v.get("byteOffset", 0) + v["byteLength"] <= je["buffers"][v["buffer"]]["byteLength"] and all(x["byteOffset"] + x["byteLength"] <= len(be) for x in v.get("extensions", {}).values()) for v in je["bufferViews"]) and all(a["bufferView"] < len(je["bufferViews"]) for a in je["accessors"]) and all(0 <= c < len(je["nodes"]) for n in je["nodes"] for c in n.get("children", [])) and all(n["mesh"] < len(je["meshes"]) for n in je["nodes"] if "mesh" in n)
     rapport(ok, "export tuile : indices et tailles coherents")
     gv = os.environ.get("GLTF_VALIDATOR")
     if gv:
