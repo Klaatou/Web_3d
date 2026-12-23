@@ -687,6 +687,9 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 23/12/2026 |            | 1.15.285 | Lot 1.15.285 : compression des régions en un seul GLB |
 | 23/12/2026 |            | 1.15.286 | Lot 1.15.286 : fenêtre Réglages en zones, avec bulles et taille réglable |
 | 23/12/2026 |            | 1.15.287 | Lot 1.15.287 : documents des lots 1.15.277 à 1.15.286 |
+| 23/12/2026 |            | 1.15.288 | Lot 1.15.288 : bouton « Élément » : une seule partie, en tuiles aussi, partie principale comprise |
+| 23/12/2026 |            | 1.15.289 | Lot 1.15.289 : « Élément » : plusieurs parties à la fois (Maj + clic, Ajouter une partie, Élargir) |
+| 23/12/2026 |            | 1.15.290 | Lot 1.15.290 : documents des lots 1.15.288 et 1.15.289 |
 
 ## Commandes utiles
 

@@ -687,6 +687,9 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 23/12/2026 |            | 1.15.285 | Batch 1.15.285 : compression of regions in a single GLB |
 | 23/12/2026 |            | 1.15.286 | Batch 1.15.286 : Settings window in sections, with tips and adjustable size |
 | 23/12/2026 |            | 1.15.287 | Batch 1.15.287 : documents of batches 1.15.277 to 1.15.286 |
+| 23/12/2026 |            | 1.15.288 | Batch 1.15.288 : "Element" button: a single part, in tiles too, main part included |
+| 23/12/2026 |            | 1.15.289 | Batch 1.15.289 : "Element": several parts at once (Shift + click, Add a part, Expand) |
+| 23/12/2026 |            | 1.15.290 | Batch 1.15.290 : documents of batches 1.15.288 and 1.15.289 |
 
 ## Useful commands
 

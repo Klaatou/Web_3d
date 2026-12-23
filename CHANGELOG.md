@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 23/12/2026: 1.15.290 - documents of batches 1.15.288 and 1.15.289
+- Manual (French and English): "Element", main part, several parts at once (§ 7.72), export of a part or a group (§ 7.73), appendix.
+- `PROCEDURES.md` § 10, index and histories. No change in the code.
+
 ### 23/12/2026: 1.15.289 - "Element": several parts at once
 - Requested by Klaatou: a fireplace is made of several parts (logs, stones), and "Element" only took one. A linked OpenSim object is a flat list: nothing in the file says that these parts belong together.
 - **Shift + click** adds a part to the group, or removes it; the **"Add a part"** button does the same with a plain click or a finger, until it is turned off.

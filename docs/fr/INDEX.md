@@ -43,6 +43,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | publier, mettre à jour la démo en ligne | `GUIDE.md` § 4 ; `PROCEDURES_SIMPLES.md` § 7 |
 | savoir ce que le visiteur peut faire (touches, vol, chat) | `MANUEL.md` § 7 ; `PROCEDURES.md` § 10 |
 | prendre / conduire un objet (clic sur l'objet, U, J, pavé de déplacement, Y, vol, tuiles) | `MANUEL.md` § 7.70 ; `PROCEDURES.md` § 10 |
+| choisir une ou plusieurs parties d'un objet (Élément, Maj + clic, Élargir) | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 10 |
 | effacer, rendre fantôme, restaurer un objet ; importer un GLB (créateur) | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 14 |
 | exporter un objet, une tuile ou la région corrigée, et remplacer le GLB | `MANUEL.md` § 7.73 ; `PROCEDURES.md` § 14 |
 | être reconnu créateur (`Creator`, clé du salon), retirer le bouton Exporter (`noExport`) | `MANUEL.md` § 7.72 ; `REFERENCE_JSON.md` § 11.3 |

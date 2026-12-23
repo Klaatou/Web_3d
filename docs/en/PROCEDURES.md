@@ -176,6 +176,8 @@ For any bug report, paste the text of the status and help panels, and the consol
 | Trigger a nearby zone | click on it, or **E** ("walk into it" portal: when entering its radius) |
 | Fly | **Home**, the fly button, or **Page Up** held more than 0.4 s; go up: **Page Up** or **Space** held; go down: **Page Down** or **C**; jump: **Space** or a short press on **Page Up** |
 | Choose an object to take or drive | click on it: bubble with **Pick up** and **Drive** (within 6 m) or **Go closer** |
+| Choose a single part of an object | click it, then **Element** in the bubble |
+| Choose several parts | **Element**, then **Shift + click** on each one, or **Expand** to take those that touch |
 | Take / move an object | **U**; arrows or the pad to move it, pad buttons to turn and tilt it, **Ctrl**: 1 cm and 1°; **U** again puts it down (seen by the other visitors; kept if it is the creator, otherwise forgotten when the room empties: `MANUAL.md` § 7.74) |
 | Turn the camera around a taken object | free camera (**V**), then **Alt** + drag (the wheel adjusts the camera, not the object) |
 | Delete, make ghost, restore | buttons of the click bubble: **Delete**, **Restore** (click where the deleted object was), **Make ghost** / **Make solid**; list of deleted objects: **Deleted (n)**, and for the creator **Modified (n)** with the **Keep** box (button bar, or **Menu** on a touch screen) |

@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 23/12/2026 : 1.15.290 - documents des lots 1.15.288 et 1.15.289
+- Manuel (français et anglais) : « Élément », partie principale, plusieurs parties à la fois (§ 7.72), export d'une partie ou d'un groupe (§ 7.73), annexe.
+- `PROCEDURES.md` § 10, index et historiques. Aucun changement de code.
+
 ### 23/12/2026 : 1.15.289 - « Élément » : plusieurs parties à la fois
 - Demande de Klaatou : un foyer de cheminée est fait de plusieurs parties (bûches, pierres), et « Élément » n'en prenait qu'une. Un objet lié d'OpenSim est une liste à plat : rien dans le fichier ne dit que ces parties vont ensemble.
 - **Maj + clic** ajoute une partie au groupe, ou l'en retire ; le bouton **« Ajouter une partie »** fait pareil au clic simple ou au doigt, jusqu'à ce qu'on le coupe.

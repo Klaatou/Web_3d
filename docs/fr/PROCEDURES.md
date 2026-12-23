@@ -176,6 +176,8 @@ Pour tout rapport de bug, colle le texte du panneau d'état et d'aide, et les me
 | Déclencher une zone proche | clic sur elle, ou **E** (portail « en marchant dedans » : à l'entrée de son rayon) |
 | Voler | **Début**, le bouton de vol, ou **Page Haut** maintenu plus de 0,4 s ; monter : **Page Haut** ou **Espace** maintenu ; descendre : **Page Bas** ou **C** ; sauter : **Espace** ou appui bref sur **Page Haut** |
 | Choisir un objet à prendre ou conduire | clic dessus : bulle avec **Prendre** et **Conduire** (6 m au plus) ou **S'approcher** |
+| Choisir une seule partie d'un objet | clic dessus, puis **Élément** dans la bulle |
+| Choisir plusieurs parties | **Élément**, puis **Maj + clic** sur chacune, ou **Élargir** pour prendre celles qui touchent |
 | Prendre / déplacer un objet | **U** ; flèches ou pavé pour le bouger, boutons du pavé pour le tourner et le basculer, **Ctrl** : 1 cm et 1° ; **U** de nouveau le pose (vu des autres visiteurs ; gardé si c'est le créateur, sinon oublié quand le salon se vide : `MANUEL.md` § 7.74) |
 | Tourner la caméra autour d'un objet pris | caméra libre (**V**), puis **Alt** + glisser (la molette règle la caméra, pas l'objet) |
 | Effacer, rendre fantôme, restaurer | boutons de la bulle du clic : **Effacer**, **Restaurer** (clic à la place de l'objet effacé), **Rendre fantôme** / **Rendre solide** ; liste des objets effacés : **Effacés (n)**, et pour le créateur **Modifiés (n)** avec la case **Garder** (barre de boutons, ou **Menu** sur écran tactile) |

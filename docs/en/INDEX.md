@@ -43,6 +43,7 @@ This page says **which document to read for what**. The French documents carry t
 | publish, update the online demo | `GUIDE.md` § 4; `SIMPLE_PROCEDURES.md` § 7 |
 | know what the visitor can do (keys, flight, chat) | `MANUAL.md` § 7; `PROCEDURES.md` § 10 |
 | take / drive an object (click on the object, U, J, move pad, Y, flight, tiles) | `MANUAL.md` § 7.70; `PROCEDURES.md` § 10 |
+| choose one or several parts of an object (Element, Shift + click, Expand) | `MANUAL.md` § 7.72; `PROCEDURES.md` § 10 |
 | delete, make ghost, restore an object; import a GLB (creator) | `MANUAL.md` § 7.72; `PROCEDURES.md` § 14 |
 | export an object, a tile or the corrected region, and replace the GLB | `MANUAL.md` § 7.73; `PROCEDURES.md` § 14 |
 | be recognised as creator (`Creator`, room key), remove the Export button (`noExport`) | `MANUAL.md` § 7.72; `REFERENCE_JSON.md` § 11.3 |
