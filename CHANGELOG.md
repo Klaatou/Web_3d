@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 24/12/2026: 1.16.4 - overview: the trees, the ground, more objects
+- Seen by Klaatou: the overview of tiled regions is poor, above all for trees. **Causes**: all transparent materials were left out, so all foliage; a ground made of a single piece had only one colour; objects under 3 m were left out even when there was room.
+- **Foliage** kept with its image, reduced and cut out. **Ground** made of a single piece coloured from its image. Finer when the region is small. Room reserved for foliage when it is short, without taking that of the buildings.
+- Measured, compressed overview: Nile Goddess, 517 then 1,012 objects, 0.13 then 1.8 MB; The Lost Woods (3,302 fir trees), 3,574 then 5,560 objects, 1.0 then 6.2 MB.
+- An object with nothing to show no longer distorts the count of objects removed by the budget.
+- The page does not change: only the overview has to be made again (conversion, or `glb2tiles.py --overview-only`).
+- Test: `tests/vue_feuillages.py` (new).
+
 ### 24/12/2026: 1.16.3 - fences covered with spikes
 - Seen by Klaatou (Building Supply and other regions): long triangles stick out of fences. **Cause**: the map of this sculpt (8 x 512) has two damaged rows that the viewer does not read, but that `convoar` reads. `oar2glb.py` rebuilt the right shape, then rejected it because its box differed from the one of `convoar`, enlarged by the spikes.
 - The rebuilt shape is now taken if it goes through the same points as the one of `convoar`, except for a few vertices.

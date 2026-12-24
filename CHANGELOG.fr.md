@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 24/12/2026 : 1.16.4 - vue d'ensemble : les arbres, le sol, plus d'objets
+- Constat de Klaatou : la vue d'ensemble des régions en tuiles est « minable surtout côté arbres ». **Causes** : tous les matériaux transparents étaient omis, donc tous les feuillages ; un sol d'un seul tenant n'avait qu'une couleur ; les objets de moins de 3 m étaient omis même quand il restait de la place.
+- **Feuillages** gardés avec leur image réduite et découpée. **Sol** d'un seul tenant coloré selon son image. **Finesse** plus grande quand la région est petite. Place réservée aux feuillages quand elle manque, sans prendre celle des bâtiments.
+- Mesuré, vue d'ensemble compressée : Nile Goddess, 517 puis 1 012 objets, 0,13 puis 1,8 Mo ; The Lost Woods (3 302 sapins), 3 574 puis 5 560 objets, 1,0 puis 6,2 Mo.
+- Un objet sans rien à montrer ne fausse plus le compte des objets retirés par le budget.
+- La page ne change pas : il suffit de refaire la vue d'ensemble (reconversion, ou `glb2tiles.py --overview-only`).
+- Test : `tests/vue_feuillages.py` (nouveau).
+
 ### 24/12/2026 : 1.16.3 - palissades hérissées de pointes
 - Constat de Klaatou (Building Supply et d'autres régions) : de longs triangles sortent de palissades. **Cause** : la carte de cette sculpture (8 x 512) a deux rangées abîmées que la visionneuse ne lit pas, mais que `convoar` lit. `oar2glb.py` refaisait la bonne forme, puis la rejetait parce que sa boîte différait de celle de `convoar`, agrandie par les pointes.
 - La forme refaite est maintenant prise si elle passe par les mêmes points que celle de `convoar`, à quelques sommets près.

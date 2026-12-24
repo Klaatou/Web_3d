@@ -158,6 +158,10 @@
   "resolution": 64,
   "effectiveTerrainStep": 4.0,
   "seconds": 41.7,
+  "foliage": {
+   "images": 82,
+   "resolution": 10
+  },
   "colors": {
    "textureAverages": 812,
    "unreadable": 3,
