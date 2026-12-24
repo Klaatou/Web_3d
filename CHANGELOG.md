@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 24/12/2026: 1.16.8 - the doors of the OARs in the GLB
+- Asked by Klaatou: the doors should end up in the GLB of the region. `oar2glb.py` now writes their movement, their trigger and their sounds on the nodes (`extras.oarDoor`, `asset.extras.doorSounds`); `glb2tiles.py` keeps them in the tiles.
+- **Defect fixed**: a door moved then exported no longer opened, because `NOM.doors.json` looked for it at its old place.
+- `NOM.doors.json` is still written and read: nothing to redo for the regions already converted. Their export puts the doors in the GLB.
+- Test: `tests/portes_glb.py` (new). Not tried: a full conversion with convoar.
+
 ### 24/12/2026: 1.16.7 - a real door noise
 - Klaatou: the ordinary noise of 1.16.6 is odd and does not sound much like a door. It was synthesised (a low note and some hiss); it is replaced by real CC0 recordings: opening, slam when the leaf arrives, sliding of a sliding door (`src/sons/`, origin in `THIRD-PARTY.md`).
 - 38 KB more per page. This recording comes last: first the sound of the script, then the sound of the same name elsewhere in the region, then the most common door sound of the region (`default` in `NOM.doors.json`). The "Make openable" doors also take the sounds of the region.

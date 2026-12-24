@@ -1026,6 +1026,8 @@ Le bloc `<ParticleSystem>` de chaque prim est décodé comme le fait la visionne
 
 Une partie est retrouvée dans le GLB par son nom et sa position, à 1 cm près.
 
+**Les mêmes portes dans le GLB** (1.16.8) : `extras.oarDoor` sur les nœuds, et `asset.extras.doorSounds` (mêmes sons que `sounds`) dans l'en-tête du GLB ou de la tuile. Clés de `extras.oarDoor` : `k` (nom de la porte pour le salon), `d` (durée), `m` (mouvement du nœud dans son propre repère : pivot `c`, étapes `s` de 8 nombres comme `k` ci-dessus), `t` (1 : partie à cliquer) ; le premier nœud qui bouge porte aussi `close`, `snd`, `bump`, `near` et `zones`, dans son repère.
+
 ## 11.16 `extras.kfm` dans le GLB : les mouvements programmés (1.15.269)
 
 Ce n'est pas un fichier : `oar2glb.py` l'écrit dans le nœud de l'objet, à l'intérieur du GLB, et `glb2tiles.py` le garde dans les tuiles. La page rejoue le mouvement (`MANUEL.md` § 3.4) ; un autre lecteur de GLB l'ignore.

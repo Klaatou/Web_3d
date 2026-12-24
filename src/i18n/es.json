@@ -2093,6 +2093,7 @@
  "py.oar2glb.portes_avance": "[puertas] {0} %: {1}",
  "py.oar2glb.portes_limite": "[puertas] {0} objeto(s) con un script demasiado largo, detenido(s) en el límite de cálculo: {1}",
  "py.oar2glb.portes_ecrites": "[puertas] {0} puerta(s), escrita(s) en {1}; {2} objeto(s) cuyo script no da un movimiento simple, {3} script(s) ilegible(s)",
+ "py.oar2glb.portes_glb": "[puertas] {0} puerta(s) de {1} escrita(s) también en el GLB",
  "py.oar2glb.portes_bruits": "[puertas] {0} puerta(s) con ruido; {1} sonido(s) del OAR escrito(s) en el mismo archivo ({2} KB); {3} puerta(s) cuyo sonido falta en el OAR: ruido corriente",
  "py.oar2glb.portes_aucune": "[puertas] {0} script(s) de puerta, ningún movimiento simple: no se escribe nada",
  "py.oar2glb.erreur_doors_only_seul": "[ERROR] --doors-only no se combina con --tex-only, --terrain-only, --diag, --lights-only ni --particles-only: uno cada vez",

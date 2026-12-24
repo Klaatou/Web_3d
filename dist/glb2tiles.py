@@ -162,8 +162,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.4 (24/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
-MARK = "5fb4d707"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.8 (24/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
+MARK = "10b183ef"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -1324,6 +1324,11 @@ def ecrire_tuile(plan, tuile, chemin):
         js["asset"]["copyright"] = plan.copyright
     if getattr(plan, "marques", None):
         js["asset"]["extras"] = dict(plan.marques)
+    sons = getattr(plan, "sons_portes", None)            # 1.16.8 : sons des portes de cette tuile (extras.oarDoor)
+    if sons:
+        cites = {x[0] for d in nodes_o for x in (((d.get("extras") or {}).get("oarDoor") or {}).get("snd") or {}).values()}
+        if cites & set(sons):
+            js["asset"].setdefault("extras", {})["doorSounds"] = {k: sons[k] for k in sorted(cites & set(sons))}
     for nom, lst in (("meshes", asm.meshes_o), ("materials", asm.mats_o), ("textures", asm.texs_o), ("samplers", asm.samps_o),
                      ("images", asm.imgs_o), ("skins", asm.skins_o), ("accessors", asm.accessors), ("bufferViews", asm.views)):
         if lst:
@@ -2487,6 +2492,7 @@ def main(argv=None, log_path=None):
         plan.copyright = (a.copyright or "").strip() or str(((glb.g.get("asset") or {}).get("copyright")) or "")   # 1.14.8 : option, sinon celle du GLB d'origine
         ex = (glb.g.get("asset") or {}).get("extras")
         plan.marques = {k: ex[k] for k in MARQUES_SOURCE if k in ex} if isinstance(ex, dict) else {}   # 1.15.78 : marques d'oar2glb.py (regions_a_refaire.py les lit)
+        plan.sons_portes = ex.get("doorSounds") if isinstance(ex, dict) and isinstance(ex.get("doorSounds"), dict) else None
         if not plan.insts:
             raise ErreurGlb(_tr("py.glb2tiles.aucun_mesh_positionnable_dans_la_scene"))
         tuiles = plan.decouper()

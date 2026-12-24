@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 24/12/2026 : 1.16.8 - les portes des OAR dans le GLB
+- Demande de Klaatou : les portes doivent finir dans le GLB de la région. `oar2glb.py` écrit maintenant leur mouvement, leur déclencheur et leurs sons sur les nœuds (`extras.oarDoor`, `asset.extras.doorSounds`) ; `glb2tiles.py` les garde dans les tuiles.
+- **Défaut corrigé** : une porte déplacée puis exportée ne s'ouvrait plus, car `NOM.doors.json` la cherchait à son ancienne place.
+- `NOM.doors.json` est toujours écrit et lu : rien à refaire pour les régions déjà converties. Leur export met les portes dans le GLB.
+- Test : `tests/portes_glb.py` (nouveau). Non essayé : une conversion complète avec convoar.
+
 ### 24/12/2026 : 1.16.7 - un vrai bruit de porte
 - Klaatou : le bruit ordinaire de la 1.16.6 « est bizarre, ça ne fait pas trop penser à une porte ». Il était fabriqué (une note grave et du souffle) ; il est remplacé par de vrais enregistrements CC0 : ouverture, claquement quand le battant arrive, glissement d'une porte coulissante (`src/sons/`, origine dans `THIRD-PARTY.md`).
 - 38 Ko de plus par page. Cet enregistrement vient en dernier : d'abord le son du script, puis le son du même nom ailleurs dans la région, puis le son de porte le plus courant de la région (`default` dans `NOM.doors.json`). Les portes « Rendre ouvrable » prennent aussi les sons de la région.

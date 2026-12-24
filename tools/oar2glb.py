@@ -5939,8 +5939,90 @@ def portes_sons(oar, scan, doors, defaut=()):
     return out
 
 
-def portes_ecrire(scan, size, vmax, out, oar=None):
-    """1.15.272 : ecrit X.doors.json, ou retire l'ancien s'il n'y a plus de porte ; affiche le bilan"""
+def _porte_quat(cols, q):
+    """rotation du monde q vue du repere dont les axes sont cols (quaternion x, y, z, w)"""
+    m = [[cols[c][l] for c in range(3)] for l in range(3)]      # colonnes -> matrice
+    t = m[0][0] + m[1][1] + m[2][2]
+    if t > 0:
+        s = math.sqrt(t + 1) * 2
+        p = [(m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s, s / 4]
+    else:
+        i = max(range(3), key=lambda x: m[x][x])
+        j, k = (i + 1) % 3, (i + 2) % 3
+        s = math.sqrt(max(1e-12, 1 + m[i][i] - m[j][j] - m[k][k])) * 2
+        p = [0.0] * 4
+        p[i], p[j], p[k], p[3] = s / 4, (m[j][i] + m[i][j]) / s, (m[k][i] + m[i][k]) / s, (m[k][j] - m[j][k]) / s
+    return [round(v, 6) + 0.0 for v in _qnorm(_qmul(_qconj(p), q))]
+
+
+def portes_glb(g, portes, sons=None):
+    """1.16.8 : portes de X.doors.json ecrites aussi dans le GLB, sur les noeuds : extras.oarDoor = {"k": porte, "d": duree, "m": {"c", "s"} (mouvement de ce noeud, dans son repere,
+    sans echelle : pivot et etapes, comme extras.kfm), "t": 1 (partie a cliquer)} ; le premier noeud qui bouge porte aussi close, snd, bump, near et zones (dans son repere). Un objet
+    deplace garde ainsi sa porte. asset.extras.doorSounds : les sons cites. Un noeud se retrouve comme dans la page : nom, et place a 1 cm pres. Rend le nombre de portes ecrites."""
+    tree, nodes, noms, vues, n = Tree(g), g.get("nodes", []), {}, set(), 0
+    for i, x in enumerate(nodes):
+        if x.get("name"):
+            noms.setdefault(x["name"], []).append(i)
+
+    def cherche(p):
+        b, bd = None, 0.01
+        for i in noms.get(p["n"], []):
+            d = math.dist(tree.world(i)[12:15], p["p"])
+            if d <= bd:
+                b, bd = i, d
+        return b
+
+    def note(i):
+        ex = nodes[i].get("extras")
+        if not isinstance(ex, dict):
+            ex = nodes[i]["extras"] = {}
+        return ex.setdefault("oarDoor", {})
+    prises = {i for i, x in enumerate(nodes) if isinstance(x.get("extras"), dict) and "kfm" in x["extras"]}
+    for rang, d in enumerate(portes):
+        p0 = d["moves"][0]["parts"][0]
+        cle = p0["n"][:60] + "@" + ",".join("%.2f" % v for v in p0["p"])      # comme la page (core.js, doorsSet)
+        if cle in vues:
+            cle += "#%d" % rang
+        vues.add(cle)
+        premier = None
+        for m in d["moves"]:
+            os_ = [i for i in map(cherche, m["parts"]) if i is not None and i not in prises]
+            for i in os_:
+                q = tree.parent.get(i)
+                while q is not None and q not in os_:
+                    q = tree.parent.get(q)
+                if q is not None or i in prises:
+                    continue                           # deja emmenee par un ancetre
+                prises.add(i)
+                mw, par, ech = tree.world(i), tree.parent.get(i), 1.0
+                if par is not None:
+                    ech = math.sqrt(sum(x * x for x in tree.world(par)[0:3])) or 1.0
+                cols = [[x / (math.sqrt(sum(y * y for y in mw[c * 4:c * 4 + 3])) or 1.0) for x in mw[c * 4:c * 4 + 3]] for c in range(3)]
+                dans = lambda v, k=1.0: [round(sum(cols[c][x] * v[x] for x in range(3)) / k, 5) + 0.0 for c in range(3)]
+                e = note(i)
+                e.update(k=cle, d=d["d"], m={"c": dans([a - b for a, b in zip(m["c"], mw[12:15])], ech), "s": [[r[0]] + dans(r[1:4], ech) + dans(r[4:7]) + [r[7]] for r in m["k"]]})
+                if premier is None:
+                    premier = i
+                    e.update({k: d[k] for k in ("close", "snd", "bump") if k in d})
+                    loc = lambda v: dans([a - b for a, b in zip(v, mw[12:15])])
+                    if d.get("near"):
+                        e["near"] = [{"p": loc(z["p"]), "r": z["r"]} for z in d["near"]]
+                    if d.get("zones"):
+                        e["zones"] = [{"p": loc(z["p"]), "q": _porte_quat(cols, z["q"]), "h": z["h"]} for z in d["zones"]]
+        if premier is None:
+            continue
+        n += 1
+        for p in d.get("touch") or []:
+            i = cherche(p)
+            if i is not None and note(i).get("k", cle) == cle:
+                note(i).update(k=cle, t=1)
+    if n and sons:
+        g.setdefault("asset", {}).setdefault("extras", {})["doorSounds"] = dict(sons)
+    return n
+
+
+def portes_ecrire(scan, size, vmax, out, oar=None, g=None):
+    """1.15.272 : ecrit X.doors.json, ou retire l'ancien s'il n'y a plus de porte ; affiche le bilan ; 1.16.8 : g : le glTF en cours, ou les portes sont ecrites aussi"""
     j, b = portes_json(scan, size, vmax)
     sons = portes_sons(oar, scan, j["doors"], (j.get("default") or {}).values()) if j and oar else {}
     defaut = {k: a[:8] for k, a in ((j or {}).get("default") or {}).items() if a[:8] in sons}
@@ -5952,6 +6034,8 @@ def portes_ecrire(scan, size, vmax, out, oar=None):
             f.write('{"version": %d, "generator": %s, "frame": "gltf", "doors": [\n' % (j["version"], json.dumps(j["generator"])))
             f.write(",\n".join(json.dumps(d, ensure_ascii=False, separators=(",", ":")) for d in j["doors"]) + "\n]" + (', "default": ' + json.dumps(defaut) if defaut else "") + (', "sounds": ' + json.dumps(sons, sort_keys=True) if sons else "") + "}\n")
         print(_tr("py.oar2glb.portes_ecrites", len(j["doors"]), out.name, b["sans"], b["illisibles"]))
+        if g is not None:
+            print(_tr("py.oar2glb.portes_glb", portes_glb(g, j["doors"], sons), len(j["doors"])))
         if any("snd" in d for d in j["doors"]):
             print(_tr("py.oar2glb.portes_bruits", sum(1 for d in j["doors"] if "snd" in d), len(sons), round(sum(len(x) for x in sons.values()) / 1024), sum(1 for d in j["doors"] if any(not x[0] for x in d.get("snd", {}).values()))))
     else:
@@ -6756,6 +6840,12 @@ def main():
         print(_tr("py.oar2glb.eau_attention_defaut"))
     if a.copyright.strip():      # 1.14.8 : mention de droits dans le GLB (champ asset.copyright de glTF)
         g.setdefault("asset", {})["copyright"] = a.copyright.strip()
+    portes_out = oar.with_name(oar.stem + ".doors.json")      # 1.15.272 : portes, a cote du GLB
+    if a.sans_portes:
+        if portes_out.exists():
+            portes_out.unlink()
+    else:
+        portes_ecrire(scan, size_region, a.max, portes_out, oar, g)      # 1.16.8 : avant l'ecriture du GLB, ou elles vont aussi
     tex = (a.tex_size, a.tex_quality) if (a.tex_size or a.tex_quality is not None) else None
     drop_empty_meshes(g)
     drop_empty_children(g)                   # 1.15.116 : jamais de liste children vide (glTF invalide)
@@ -6786,12 +6876,6 @@ def main():
             print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out.name))   # 1.15.100
     if sons is not None:
         sons_ecrire(oar, scan, sons[0], sons[1], snd_out, snd_dir)   # 1.15.231
-    portes_out = oar.with_name(oar.stem + ".doors.json")      # 1.15.272 : portes, a cote du GLB
-    if a.sans_portes:
-        if portes_out.exists():
-            portes_out.unlink()
-    else:
-        portes_ecrire(scan, size_region, a.max, portes_out, oar)
     ps_out = oar.with_name(oar.stem + ".particles.json")      # 1.15.240 : particules, a cote du GLB
     if a.sans_particules:
         if ps_out.exists():

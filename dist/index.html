@@ -651,7 +651,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.16.7 (24/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.7 (24/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.16.8 (24/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.8 (24/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -1368,7 +1368,7 @@ function createViewer(container, cfg0, loader) {
     root.updateMatrixWorld(true);
     root.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
     kfmBind(root);   // 1.15.269 : mouvements programmes de l'OAR, avant la fusion eux aussi
-    DOOR.nodes = []; for (const d of DOOR.list) d.nodes = []; doorsBind(root);   // 1.15.272 : portes de l'OAR, avant la fusion
+    DOOR.nodes = []; DOOR.sonsF = {}; DOOR.list = DOOR.list.filter(d => { if (d.file || d.ref) DOOR.byKey.delete(d.key); return !d.file && !d.ref; }); doorsSons(asset); for (const d of DOOR.list) d.nodes = []; doorsBind(root);   // 1.15.272 : portes de l'OAR, avant la fusion
     spinBind(root);   // 1.15.238 : rotations continues de l'OAR, AVANT la fusion (elles n'y entrent pas)
     flexBind(root);   // 1.15.261 : prims souples
     ftBind(root); ftAdd(root, asset && asset.extras && asset.extras.texts, true);   // 1.15.263 : textes flottants
@@ -1696,7 +1696,7 @@ function createViewer(container, cfg0, loader) {
       TL.root.add(grp); grp.updateMatrixWorld(true); applyDeletedTo(grp); ghostFromFile(grp); applyGhostTo(grp);   // 1.15.128 : effaces
       grp.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
       kfmBind(grp);   // 1.15.269 : mouvements programmes de l'OAR dans cette tuile
-      doorsBind(grp);   // 1.15.272 : portes de l'OAR dans cette tuile
+      doorsSons(gltf.asset); doorsBind(grp);   // 1.15.272 : portes de l'OAR dans cette tuile
       spinBind(grp);   // 1.15.238 : rotations continues de l'OAR dans cette tuile
       flexBind(grp);   // 1.15.261 : prims souples de cette tuile
       ftBind(grp);   // 1.15.263 : textes flottants de cette tuile
@@ -4752,13 +4752,15 @@ function createViewer(container, cfg0, loader) {
   // en mouvement : on la traverse. Ses noeuds partagent la mecanique des mouvements programmes : pose de base (exports, objets pris), grille de collision a part.
   // Le salon partage l'etat (message door) : k : porte (nom et place de sa premiere partie), c : secondes avant la fermeture.
   const DOOR_MAX = 4096, DOOR_CLIC = 15, DOOR_BUMP = 0.6, DOOR_TOL = 0.01, DOOR_HOLD = 8;
-  const DOOR = { list: [], byKey: new Map(), nodes: [], last: 0, t: 0, late: new Map(), v: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4() };
+  const DOOR = { list: [], byKey: new Map(), nodes: [], last: 0, t: 0, late: new Map(), sonsF: {}, sons: {}, sonDef: {}, v: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4() };
+  const PORTE_T = new WeakMap();   // noeud a cliquer -> porte (1.16.8 ; avant : son rang dans DOOR.list)
   const doorsOn = () => cfg.oarDoors !== false;
   function doorsSet(j) {
     const num = v => typeof v === 'number' && Number.isFinite(v), arr = (a, n) => Array.isArray(a) && a.length === n && a.every(num);
     const parts = a => (Array.isArray(a) ? a : []).filter(p => p && typeof p.n === 'string' && arr(p.p, 3)).slice(0, 400);
     for (const e of DOOR.nodes) { kfmRest(e.o); KFM.by.delete(e.o); delete e.o.userData.kfmLoin; delete e.o.userData.porte; }
-    DOOR.list = []; DOOR.byKey.clear(); DOOR.nodes = []; DOOR.sons = j && j.sounds && typeof j.sounds === 'object' ? j.sounds : {}; DOOR.sonDef = j && j.default && typeof j.default === 'object' ? j.default : {};   // 1.16.7 : sons de porte de la region
+    for (const d of DOOR.list) if (d.open && !d.ref) DOOR.late.set(d.key, d.end ? Math.max(0.5, (d.end - performance.now()) / 1000 - d.d) : 0);   // 1.16.8 : une porte du GLB peut deja etre ouverte quand doors.json arrive
+    DOOR.list = []; DOOR.byKey.clear(); DOOR.nodes = []; DOOR.sons = Object.assign({}, DOOR.sonsF, j && j.sounds && typeof j.sounds === 'object' ? j.sounds : {}); DOOR.sonDef = j && j.default && typeof j.default === 'object' ? j.default : {};   // 1.16.7 : sons de porte de la region
     for (const c of PORTES.values()) { if (c.d && c.d.open) DOOR.late.set(c.d.key, c.d.close); c.d = null; }   // 1.16.5 : reposees plus bas
     for (const d of (j && j.version === 1 && Array.isArray(j.doors) ? j.doors : []).slice(0, DOOR_MAX)) {
       if (!d || !num(d.d) || d.d <= 0) continue;
@@ -4770,7 +4772,7 @@ function createViewer(container, cfg0, loader) {
       const p0 = mv[0].parts[0]; e.key = (p0.n.slice(0, 60) + '@' + p0.p.map(v => v.toFixed(2)).join(',')); if (DOOR.byKey.has(e.key)) e.key += '#' + DOOR.list.length;
       DOOR.byKey.set(e.key, e); DOOR.list.push(e);
     }
-    if (DOOR.list.length && model) {
+    if (model) {   // 1.16.8 : meme sans porte dans doors.json : celles du GLB se reposent
       const redo = MERGE.on; if (redo) mergeUndo();
       if (TL.on) { for (const t of TL.tiles) if (t.grp) doorsBind(t.grp); } else doorsBind(model);
       if (redo) mergeBuild(model);
@@ -4782,13 +4784,13 @@ function createViewer(container, cfg0, loader) {
   }
   // cherche les parties des portes dans scope (la region, ou le groupe d'une tuile), avant la fusion et la grille de collision
   function doorsBind(scope) {
-    if (!DOOR.list.length || !model) return;
+    if (!model) return; doorsFile(scope); if (!DOOR.list.length) return;
     model.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), noms = new Map(), wp = new THREE.Vector3();
     scope.traverse(o => { const n = o.userData && o.userData.name; if (typeof n === 'string' && n) { let a = noms.get(n); if (!a) noms.set(n, a = []); a.push(o); } });
     const cherche = p => { let b = null, bd = DOOR_TOL; for (const o of noms.get(p.n) || []) { o.getWorldPosition(wp).applyMatrix4(inv); const d = Math.hypot(wp.x - p.p[0], wp.y - p.p[1], wp.z - p.p[2]); if (d <= bd) { bd = d; b = o; } } return b; };
-    DOOR.list.forEach((d, i) => {
-      for (const p of d.touch) { const o = cherche(p); if (o) o.userData.porteT = i; }
+    DOOR.list.forEach(d => {
+      for (const p of d.touch) { const o = cherche(p); if (o) PORTE_T.set(o, d); }
       for (const m of d.mv) {
         const os = m.parts.map(cherche).filter(o => o && !KFM.by.has(o)), lot = new Set(os);
         for (const o of os) {
@@ -4808,9 +4810,69 @@ function createViewer(container, cfg0, loader) {
     const c = new THREE.Vector3(m.c[0], m.c[1], m.c[2]).sub(p0).applyQuaternion(qi).divideScalar(ech);
     o.getWorldPosition(wp); KFM.bx.setFromObject(o); const r = KFM.bx.isEmpty() ? 0 : KFM.bx.getBoundingSphere(KFM.sp).radius + KFM.sp.center.distanceTo(wp);
     o.traverse(x => { x.userData.spinning = true; }); o.userData.kfmLoin = false; o.userData.porte = true;
+    if (!d.ref && !d.nodes.length) d.loc = doorLoc(d, p0, qi, false);   // pour l'ecrire dans un export
+    return doorEntry(o, k, c, d, r);
+  }
+  function doorEntry(o, k, c, d, r) {
     const e = { o, k, c, d: d.d, r, bp: o.position.clone(), bq: o.quaternion.clone(), lp: o.position.clone(), lq: o.quaternion.clone(), i: 0, s0: o.scale.x || 1, gm: new THREE.Matrix4(), ver: -1, grid: null, door: d };
     DOOR.nodes.push(e); KFM.by.set(o, e); d.nodes.push(e); if (d.s > 0) doorPose(e, d.s);
     return e;
+  }
+  // approche et zones d'une porte : du repere de la region vers celui de son premier noeud (p0, qi : inverse de sa rotation), ou l'inverse
+  function doorLoc(x, p0, q, sens) {
+    const pt = p => { const v = new THREE.Vector3(p[0], p[1], p[2]); return (sens ? v.applyQuaternion(q).add(p0) : v.sub(p0).applyQuaternion(q)).toArray(); };
+    return { near: x.near.map(n => ({ p: pt(n.p), r: n.r })), zones: x.zones.map(z => ({ p: pt(z.p), q: q.clone().multiply(new THREE.Quaternion(z.q[0], z.q[1], z.q[2], z.q[3])).normalize().toArray(), h: z.h })) };
+  }
+  // 1.16.8 : portes ecrites dans le GLB (extras.oarDoor sur les noeuds, par oar2glb.py ou par un export) : { k : porte, d : duree, m : { c, s } : mouvement du noeud dans son repere, t : a cliquer,
+  // et sur le premier noeud close, snd, bump, near, zones }. Elles passent devant celles de doors.json (meme cle) : un objet deplace, exporte ou mis en tuiles garde sa porte.
+  function doorsFile(scope) {
+    const L = []; scope.traverse(o => { const x = o.userData && o.userData.oarDoor; if (x && typeof x === 'object' && typeof x.k === 'string' && x.k && x.k.length <= 160 && !KFM.by.has(o)) L.push([o, x]); });
+    if (!L.length) return;
+    const num = v => typeof v === 'number' && Number.isFinite(v), arr = (a, n) => Array.isArray(a) && a.length === n && a.every(num);
+    model.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3();
+    for (const [o, x] of L) {
+      let d = DOOR.byKey.get(x.k);
+      if (!d) {
+        if (DOOR.list.length >= DOOR_MAX || !(x.d > 0)) continue;
+        d = { d: Math.min(30, x.d), mv: [], close: 0, touch: [], bump: false, near: [], zones: [], snd: null, open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false, key: x.k };
+        DOOR.byKey.set(x.k, d); DOOR.list.push(d);
+        if (DOOR.late.has(x.k)) { doorSet(d, true, DOOR.late.get(x.k), true); DOOR.late.delete(x.k); }
+      }
+      if (!d.file) { d.file = true; d.mv = []; d.touch = []; d.near = []; d.zones = []; }   // le GLB passe devant doors.json
+      if (x.t === 1) PORTE_T.set(o, d);
+      const m = x.m; if (!m || typeof m !== 'object' || !arr(m.c, 3) || !Array.isArray(m.s) || m.s.length < 2 || m.s.length > 256 || !m.s.every(r => arr(r, 8))) continue;
+      if (KFM.by.has(o)) continue;
+      if (x.close > 0) d.close = Math.min(600, Math.max(0.5, x.close)); if (x.bump === true) d.bump = true; if (x.snd) d.snd = doorSnd(x.snd) || d.snd;
+      const near = (Array.isArray(x.near) ? x.near : []).filter(n => n && arr(n.p, 3) && num(n.r)).map(n => ({ p: n.p, r: Math.min(96, n.r) })), zn = (Array.isArray(x.zones) ? x.zones : []).filter(z => z && arr(z.p, 3) && arr(z.q, 4) && arr(z.h, 3));
+      if (near.length || zn.length) { DOOR.m.multiplyMatrices(inv, o.matrixWorld); const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(); DOOR.m.decompose(p0, q0, new THREE.Vector3()); const l = doorLoc({ near, zones: zn }, p0, q0, true); d.near = l.near; d.zones = l.zones; }
+      o.getWorldPosition(wp); KFM.bx.setFromObject(o); const r = KFM.bx.isEmpty() ? 0 : KFM.bx.getBoundingSphere(KFM.sp).radius + KFM.sp.center.distanceTo(wp);
+      o.traverse(q => { q.userData.spinning = true; }); o.userData.kfmLoin = false; o.userData.porte = true;
+      doorEntry(o, m.s, new THREE.Vector3(m.c[0], m.c[1], m.c[2]), d, r);
+    }
+  }
+  // sons des portes ecrits dans l'en-tete du GLB ou d'une tuile (asset.extras.doorSounds)
+  function doorsSons(asset) { const s = asset && asset.extras && asset.extras.doorSounds; if (s && typeof s === 'object') { Object.assign(DOOR.sonsF, s); DOOR.sons = Object.assign({}, s, DOOR.sons); } }
+  // porte de doors.json (ou d'un export precedent) a ecrire sur un noeud exporte : extras.oarDoor, ou null si le noeud n'en porte pas
+  function doorOut(o) {
+    const e = KFM.by.get(o), d = e && e.door && !e.door.ref ? e.door : null, t = PORTE_T.get(o); if (!d && !t) return null;
+    const a = (v, n) => v.map(x => { const y = Number(x.toFixed(n)); return y === 0 ? 0 : y; }), q = d || t, x = { k: q.key, d: q.d };
+    if (d) {
+      x.m = { c: a(e.c ? e.c.toArray() : [0, 0, 0], 5), s: e.k.map(r => a(r, 6)) };
+      if (d.nodes[0] === e) {
+        if (d.close > 0) x.close = d.close; if (d.bump) x.bump = true; if (d.snd) { x.snd = {}; for (const k of ['open', 'close']) if (d.snd[k]) x.snd[k] = d.snd[k]; }
+        const f = o.userData.oarDoor, l = f && f.m ? { near: f.near || [], zones: f.zones || [] } : d.loc || { near: [], zones: [] };
+        if (l.near.length) x.near = l.near.map(n => ({ p: a(n.p, 4), r: n.r })); if (l.zones.length) x.zones = l.zones.map(z => ({ p: a(z.p, 4), q: a(z.q, 6), h: z.h }));
+      }
+    }
+    if (t === q) x.t = 1; return x;
+  }
+  function doorExtras(J, n, x) {   // ecrit x sur le noeud n du fichier J, et les sons qu'il cite dans son en-tete
+    if (!x) return; if (!n.extras) n.extras = {}; n.extras.oarDoor = x;
+    for (const k of ['open', 'close']) { const s = x.snd && x.snd[k] && x.snd[k][0]; if (!s || typeof DOOR.sons[s] !== 'string') continue; if (!J.asset) J.asset = { version: '2.0' }; if (!J.asset.extras) J.asset.extras = {}; if (!J.asset.extras.doorSounds) J.asset.extras.doorSounds = {}; J.asset.extras.doorSounds[s] = DOOR.sons[s]; }
+  }
+  function doorSonDef(k) {   // son des portes du createur : celui de la region, sinon le plus courant de ses portes
+    if (typeof DOOR.sonDef[k] === 'string') return DOOR.sonDef[k];
+    const n = new Map(); let b = ''; for (const d of DOOR.list) { const s = !d.ref && d.snd && d.snd[k] && d.snd[k][0]; if (s) { n.set(s, (n.get(s) || 0) + 1); if (!b || n.get(s) > n.get(b)) b = s; } } return b;
   }
   // 1.16.5 : portes du createur (« Rendre ouvrable ») : une partie sans script s'ouvre comme une porte de l'OAR. Reglage v = [genre (0 gonds, 1 coulissante), cote des gonds ou de la
   // glissade (-1, 1, le long de la largeur du battant), sens de rotation (-1, 1), angle en degres, secondes avant fermeture (0 : reste ouverte), numero commun (portes liees, 0 : seule),
@@ -4860,7 +4922,7 @@ function createViewer(container, cfg0, loader) {
       P0.d = { d: PORTE_S, mv: [], close: P0.v[4], touch: [], bump: false, near: [], zones: [], open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false, key, ref };
       if (DOOR.late.has(key)) { doorSet(P0.d, true, DOOR.late.get(key), true); DOOR.late.delete(key); }
     }
-    const d = P0.d; d.close = P0.v[4]; d.lien = P0.v[5]; d.slide = P0.v[0] === 1; { const q = k => [!d.slide && DOOR.sonDef && typeof DOOR.sonDef[k] === 'string' ? DOOR.sonDef[k] : '', 0.5]; d.snd = P0.v[6] ? { open: q('open'), close: q('close') } : null; }   /* 1.16.7 : comme les portes de la region */ DOOR.byKey.set(d.key, d); if (!DOOR.list.includes(d)) DOOR.list.push(d);
+    const d = P0.d; d.close = P0.v[4]; d.lien = P0.v[5]; d.slide = P0.v[0] === 1; { const q = k => [d.slide ? '' : doorSonDef(k), 0.5]; d.snd = P0.v[6] ? { open: q('open'), close: q('close') } : null; }   /* 1.16.7 : comme les portes de la region */ DOOR.byKey.set(d.key, d); if (!DOOR.list.includes(d)) DOOR.list.push(d);
     model.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), a = new THREE.Vector3(), b = new THREE.Vector3(); let k = 0;
     const suite = P0.p.map(r => I.get(r) || []);
@@ -4994,7 +5056,7 @@ function createViewer(container, cfg0, loader) {
     return d.open;
   }
   const doorFree = () => walking && doorsOn() && !zoneEditor && !CARRY.node && !DRIVE.on;
-  function doorOf(o) { for (let p = o; p && p !== model; p = p.parent) { const d = PORTE_DE.get(p); if (d) return d; if (p.userData && Number.isInteger(p.userData.porteT)) return DOOR.list[p.userData.porteT] || null; } return null; }
+  function doorOf(o) { for (let p = o; p && p !== model; p = p.parent) { const d = PORTE_DE.get(p); if (d) return d; const t = PORTE_T.get(p); if (t) return t; } return null; }
   // porte visee : premier element visible sous le pointeur, a DOOR_CLIC m au plus de l'avatar
   function doorAt(nx, ny) {
     if (!DOOR.list.length || !doorFree()) return null;
@@ -8101,7 +8163,7 @@ var MeshoptEncoder = (function () {
     }
     for (const n of J.nodes) { const o = mparts.get(refOf(n)); if (o && !DELETED.has(refOf(n))) { trsSet(n, o); stat.moved++; } }   // 1.15.288
     {   // 1.15.189 : fantomes : extras.ghost ecrit ou retire selon l'etat vivant du noeud de meme reference (tuile chargee, objets deplaces)
-      const live = new Map(), num = new Map(), pt = new Map(), note = (r, o) => { live.set(r, forceOwn(o)); pt.set(r, porteOut(o, num)); };
+      const live = new Map(), num = new Map(), pt = new Map(), dt = new Map(), note = (r, o) => { live.set(r, forceOwn(o)); pt.set(r, porteOut(o, num)); dt.set(r, doorOut(o)); };
       const tl = TL.tiles.find(t => t.file === file);
       if (tl && tl.grp) tl.grp.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') note(r, o); });
       if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const q = entry[1]; if (q && q.userData && q.userData.movedTiles && q.userData.movedTiles.has(file) && !IMPORTED.has(entry[0])) q.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') note(r, o); }); }   // 1.15.288 : ses parties aussi
@@ -8109,7 +8171,7 @@ var MeshoptEncoder = (function () {
         const r = refOf(n);
         if (!r || !live.has(r)) continue;
         forceExtras(n, live.get(r), stat);   // 1.15.262 : fantome ou solide
-        porteExtras(n, pt.get(r));   // 1.16.5
+        porteExtras(n, pt.get(r)); doorExtras(J, n, dt.get(r));   // 1.16.5 ; 1.16.8
       }
     }
     glbFinish(J, stat.deleted);
@@ -8238,9 +8300,9 @@ var MeshoptEncoder = (function () {
         delete n.matrix; n.translation = t.slice(0, 3); n.rotation = t.slice(3, 7); n.scale = t.slice(7, 10); stat.moved++;
       }
       forceExtras(n, forceOwn(o), stat);   // 1.15.262 : fantome ou solide
-      porteExtras(n, porteOut(o, num));   // 1.16.5
+      porteExtras(n, porteOut(o, num)); doorExtras(J, n, doorOut(o));   // 1.16.5 ; 1.16.8
     }
-    for (const [o, i] of ownI) { if (gone.has(i)) continue; if (CARRY_ORIG.has(o)) { trsSet(J.nodes[i], o); stat.moved++; } forceExtras(J.nodes[i], forceOwn(o), stat); porteExtras(J.nodes[i], porteOut(o, num)); }   // 1.15.288
+    for (const [o, i] of ownI) { if (gone.has(i)) continue; if (CARRY_ORIG.has(o)) { trsSet(J.nodes[i], o); stat.moved++; } forceExtras(J.nodes[i], forceOwn(o), stat); porteExtras(J.nodes[i], porteOut(o, num)); doorExtras(J, J.nodes[i], doorOut(o)); }   // 1.15.288
     for (const g of model.children) {
       const ref = g.userData && g.userData.importRef;
       if (!ref || !IMPORTED.has(ref) || DELETED.has(ref)) continue;
@@ -10360,7 +10422,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.16.7 (24/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.16.8 (24/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

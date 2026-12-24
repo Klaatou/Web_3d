@@ -1026,6 +1026,8 @@ The `<ParticleSystem>` block of each prim is decoded the way the Second Life vie
 
 A part is found in the GLB by its name and its position, within 1 cm.
 
+**The same doors in the GLB** (1.16.8): `extras.oarDoor` on the nodes, and `asset.extras.doorSounds` (same sounds as `sounds`) in the header of the GLB or of the tile. Keys of `extras.oarDoor`: `k` (name of the door for the room), `d` (duration), `m` (movement of the node in its own frame: pivot `c`, steps `s` of 8 numbers like `k` above), `t` (1: part to click); the first node that moves also has `close`, `snd`, `bump`, `near` and `zones`, in its frame.
+
 ## 11.16 `extras.kfm` in the GLB: programmed movements (1.15.269)
 
 This is not a file: `oar2glb.py` writes it in the object's node, inside the GLB, and `glb2tiles.py` keeps it in the tiles. The page replays the movement (`MANUAL.md` § 3.4); another GLB reader ignores it.

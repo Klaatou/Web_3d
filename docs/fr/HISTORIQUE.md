@@ -712,6 +712,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 24/12/2026 |            | 1.16.5 | Lot 1.16.5 : Rendre ouvrable : une porte sans script s'ouvre au clic et arrête l'avatar |
 | 24/12/2026 |            | 1.16.6 | Lot 1.16.6 : bruit des portes : sons des scripts de l'OAR, bruit ordinaire quand le son manque |
 | 24/12/2026 |            | 1.16.7 | Lot 1.16.7 : bruit de porte ordinaire : de vrais enregistrements |
+| 24/12/2026 |            | 1.16.8 | Lot 1.16.8 : portes des OAR écrites dans le GLB |
 
 ## Commandes utiles
 
