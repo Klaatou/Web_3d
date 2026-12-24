@@ -1,60 +1,58 @@
 # Reprise du projet Web 3d
 
-## ÉTAT AU 23/12/2026, 23:30 (lots 1.15.288 à 1.15.292) — À LIRE EN PREMIER
+## ÉTAT AU 25/12/2026, 01:00 (lots 1.15.293 à 1.16.11) — À LIRE EN PREMIER
 
-**Dernier commit de `main` relevé : `d421b2d` (1.15.292, 23/12/2026 23:18). `VERSION` = 1.15.292.** Tout est poussé par Klaatou, aucun patch en attente. Serveur de présence **inchangé** depuis la 1.15.280 (empreinte `e529fd21`), rien à remplacer sur la VM. Dernière publication : **1.15.0**.
+**Dernier commit de `main` relevé : `cae9d29` (1.16.10, 25/12/2026 00:39).** Tout est poussé par Klaatou, sauf le lot **1.16.11** (`patch_laisse_de_cote.py`), livré en même temps que ce fichier : vérifier avec `git log`. **Dernière publication : 1.16.0** (24/12/2026, étiquette `v1.16.0` sur `6527d05`, release GitHub faite). Suite GitHub complète au vert pour la 1.15.304 et la **1.16.4** ; résultat de la 1.16.8 et des suivantes pas encore connu (un passage : 1 h 15 à 1 h 25 ; un push annule celui en cours).
+
+**Serveur de présence changé** (1.16.5, 1.16.6, 1.16.10 ; empreinte `5f634ae1`) : **à remplacer et relancer une fois** sur la VM, qui a encore la 1.15.280. Sans cela, portes du créateur et avatars assis ne sont pas partagés.
 
 **Lots de cette conversation** (détail dans `CHANGELOG.fr.md`)
-- **1.15.288** : « Élément » prend une seule partie, en tuiles comme en un seul GLB, partie principale comprise (`ownPart`, référence suivie de `::own`) ; la bulle dit ce qui sera pris, même sans `"names": true`. Corrigés : chat par-dessus la bulle, objet effacé encore visible avec la fusion.
-- **1.15.289** : plusieurs parties à la fois : Maj + clic, « Ajouter une partie », « Élargir » (parties qui se touchent à 3 cm près, 3 m au plus : `GROW_GAP`, `GROW_MAX` dans `src/core.js`), contour, bulle à l'écart.
-- **1.15.290** : documents des deux lots.
-- **1.15.291** : aide H sur « Élément » ; allemand, espagnol et italien complétés (47 textes) et relus (82 corrigés) ; `tests/i18n.py` refuse un texte absent ; `dist_a_jour` accepte les fichiers du serveur de présence ; `openjpeg-dotnet.dll` a retrouvé son nom.
-- **1.15.292** : `oar2glb.py` ne double plus le terrain hors français ; mention du défaut dans le lanceur ; `tests/textes_outils.py` refuse un texte traduit comparé à un mot du code.
+- **1.15.293 à 1.15.304** : icône ; lampes plus nombreuses et de plus loin ; Revenir et Lieux ; croix sur les fenêtres ; rayures bleues ; zones recalées à la reconversion ; en-tête, heures d'arrivée et boîtes fermées sur la carte ; clignotement des tuiles.
+- **1.16.1** : transparences (ce qui est derrière ne passe plus devant). **1.16.2** : découpage en tuiles moins zélé. **1.16.3** : palissades sans pointes. **1.16.4** : vue d'ensemble avec les arbres.
+- **1.16.5** : « Rendre ouvrable » une porte sans script (créateur). **1.16.6, 1.16.7, 1.16.9** : bruit des portes. **1.16.8** : portes des OAR dans le GLB. **1.16.10** : s'asseoir. **1.16.11** : `tools/laisse_de_cote.py`, liste de ce que la conversion ne reprend pas.
 
-**Lots précédents du 23/12** (1.15.277 à 1.15.287, états complets dans `REPRISE_ARCHIVE.md`) : murs qui arrêtent les lumières, import de GLB pour tous (`noImport`), compression des tuiles, des régions en un seul GLB et des exports, fenêtre Réglages en zones.
+**Confirmé par Klaatou** : clignotement, transparences, palissades. Post OpenSimWorld publié (6 likes). Adresse de son site ajoutée au README par lui-même.
 
-**Confirmé par Klaatou** : foyer de This_n_That (« pas facile de choper toutes les bûches quand même ») ; dans Free House Gallery II, un seul vitrail déplacé, et la porte s'ouvre au clic par son script : plus besoin de la rendre fantôme. Collection : 292 régions converties et compressées, `Sites` passe de 33,5 à 13,7 Go.
+**EN COURS CHEZ LUI, à ne pas perturber** : reconversion de **tout le site**, lancée le 24/12/2026 vers 21:25 depuis `P:\_OpenSim\SL&OS\Web_3d\` (et non depuis `dist`, sa demande) : outils 1.16.3 et `glb2tiles.py` 1.16.4 copiés là, OAR dans `Archives Sites\OARs`, site `Sites`, travail `Sites_work`, copie des json dans `Sites_sauvegarde_json`. Deux passages : tout sauf les Free House Gallery, puis elles (`--split always`, boîtes « Freebies 20 » écartées). **Ne copier aucun `.py` dans `Web_3d` avant la fin.**
 
 **À faire / ouvert** — liste unique, remplace toutes les précédentes
 
-*Dans l'ordre voulu par Klaatou*
-1. **Démo** (`Web_3d_demo`) : dernier commit `cfde2e3` (18/12/2026), page 1.15.253, 863 Mo. Recopier `index.html` et `carte.html` (1.15.291) et remplacer `houses` par la nouvelle Free House Gallery I compressée (702 Mo) : environ 920 Mo (estimation), limite d'environ 1 Go de GitHub Pages. Garder le nom du dossier `houses` et ses liens (portails, `regions.json`). Procédure : § 2.2.
-2. **Version publique** : 1.16.0 suggéré, rien de décidé. `notes_version_1.16.0.md` (chez Klaatou, hors dépôt) : y ajouter les lots 1.15.276 à 1.15.292. Zips des paquets à refabriquer. Prévenir ensuite l'utilisateur italien, à qui Klaatou a demandé de relire les textes italiens.
-3. **Avatars personnels** : version **d'après**, pas avant (décision de Klaatou). Étudiés dans une autre conversation, rien d'écrit dans le code. *Retenu par lui* : pas de générateur dans Web 3D, le visiteur apporte son GLB, gardé sur son disque ; un avatar complet par tenue ; test du fichier au moment du choix ; avatars compressés aussi ; pas de limite figée, plutôt des réglages fins dans le rendu léger ; un lot d'avatars du genre du cosmonaute dans le choix de base. *Proposé par moi, sans réponse* : `gltfpack` sans simplifier ; refus seulement si le fichier est illisible ou sans squelette, simple avertissement s'il est lourd ; poids maximal en option du serveur de présence.
+*Dès que la conversion est finie, dans cet ordre*
+1. Lire `rapport_nuit.json` et `conversion_report.json` (`Sites_work`), qu'il enverra.
+2. Recopier dans `Web_3d` les outils de `dist\` (`oar2glb.py`, `glb2tiles.py`, `oars2site.py`, `glb2html.py`).
+3. Refaire la **vue d'ensemble** des seules régions en tuiles passées avant la copie de la 1.16.4 (`glb2tiles.py --overview-only`) ; dates à lire dans les rapports.
+4. **Bruit des portes** sans reconvertir : `oars2site.py … --doors-only --force`.
+5. Remplacer `index.html` et `carte.html` du site par ceux de `dist\` (la conversion les a réécrits en 1.16.3), et `presence_server.py` sur la VM.
+6. Mise en ligne, purge du cache Cloudflare.
+7. **Conversion d'une petite région en 1.16.10** : seule partie jamais essayée (convoar, Windows) des portes dans le GLB et des sièges. Lignes à lire : `[portes] N porte(s) sur M écrite(s) aussi dans le GLB` et `[sièges] …`.
+8. Liste `laisse_de_cote.py` sur toute la collection : voir avec lui ce qui mérite d'être repris (téléporteurs en portails, radios des parcelles, diaporamas).
+9. **Démo** (`Web_3d_demo`, commit `4dd44dc`, 1.16.0) à passer en 1.16.x une fois les tests au vert.
 
-*Proposé, sans réponse*
-4. **Petits exports** (buisson) : la compression n'y gagne presque rien, les images transparentes font l'essentiel du poids : les écrire en WebP (gain non mesuré, lecture par Blender non vérifiée).
-5. **Avertir dans la page quand le serveur de présence est trop ancien** pour ce qu'elle fait.
+*À développer, dans l'ordre convenu*
+10. **Exporter un objet seul** : garder sa porte et ses places assises (aujourd'hui perdues ; un GLB importé ne peut pas être rendu ouvrable).
+11. **Alléger les objets répétés vus de loin**, pour les machines modestes.
+12. Avertissement Node.js 20 des actions GitHub : `checkout@v4`, `setup-python@v5`, `cache@v4`, `upload-artifact@v4` à relever.
+13. **Avatars personnels** (`claude/AVATARS.md` dans le Projet), puis **Orbi** (`claude/ORBI.md`). Rien d'écrit dans le code.
 
-*À reproposer plus tard (demandé par lui)*
-6. **Relever la limite de 50 Mo** par GLB importé (page et serveur).
-7. **Remplacer `convoar`** par un code repris de la visionneuse, par étapes : prims, meshes, écriture du GLB ; question de la licence LGPL à régler d'abord (plan : `REPRISE_ARCHIVE.md`, état du 18/12 soir).
-8. **Extraire un bâtiment avec ses portes, lumières, particules et sons** : pas à commencer sans demande.
+*Proposé, sans réponse* : petits exports en WebP ; avertir dans la page quand le serveur de présence est trop ancien.
 
-*Petits points techniques, sans urgence*
-9. **Tests qui échouent à tort** : `v31` (deux 404 de fichiers facultatifs, sans doute) ; `v37` et `conduire_objet` ici seulement (vitesse de la machine).
-10. **Compression refusée** : une région synthétique en un seul GLB, terrain compris, est rejetée par `--compress-site` (« ne redonne pas la même région (Terrain 1,0) »), original intact. Non élucidé ; les vraies régions sont passées.
-11. **192 messages des outils Python** encore en anglais en allemand, espagnol et italien.
-12. **Outils du dossier parent** : une conversion lancée avec `--tools ".."` prend les outils recopiés là ; y recopier ceux de `dist\` avant la prochaine.
-13. Bouton « remettre à zéro » d'un salon ; parties `PhysicsShapeType` « none » non traitées par `oar2glb.py` ; une région en un seul GLB remplacée par un export d'avant la 1.15.262 peut avoir un mauvais objet effacé ou déplacé ; menu du clic sans effet sur un GLB posé par une zone `model` (laissé de côté par Klaatou le 16/12) ; scripts des OAR non repris (portes à menu ou à liste d'accès, couleur et transparence, s'asseoir) : sur demande.
+*À reproposer plus tard (demandé par lui)* : relever la limite de 50 Mo par GLB importé ; remplacer `convoar` par étapes (licence LGPL à régler d'abord) ; extraire un bâtiment avec ses portes, lumières et sons (pas sans demande) ; prévenir l'utilisateur italien à qui il a demandé de relire les textes.
+
+*Petits points techniques, sans urgence* : `v37` et `conduire_objet` échouent parfois ici (vitesse de la machine) ; une région synthétique refusée par `--compress-site` ; 192 messages des outils Python encore en anglais en allemand, espagnol et italien ; environ 1 300 petits sapins de The Lost Woods sans branches dans la vue d'ensemble ; vue d'ensemble 1.16.4 non essayée sur une région géante ; bouton « remettre à zéro » d'un salon ; parties `PhysicsShapeType` « none ».
 
 *Chez Klaatou, à son rythme : ne pas relancer* : descriptions de la carte ; fin de ses modifications de HOME SAILS.
 
-**Clos, ne plus en parler** : logo « Réalisé avec Web_3d » (déjà optionnel depuis la 1.10.13 : `"credit": false` ou `--no-credit`) ; DragonFyre 2023 update (abandonné) ; grande reconversion et compression (finies) ; règle Cloudflare et `accueil.html` (en place) ; sélection du foyer et de la porte.
+**Limites connues des derniers lots** : une porte d'un seul morceau avec son mur ne s'ouvre pas ; une seule pose assise, les animations de l'OAR (danses, couples) ne sont pas reprises ; objet entièrement invisible (boule de pose seule) : place assise laissée.
 
-**Limites connues** : une partie principale souple ou à squelette reste prise avec tout l'objet ; un groupe ne se conduit pas (J) ; pendant un déplacement, les autres visiteurs voient les parties du groupe arriver l'une après l'autre ; les visiteurs doivent avoir la page 1.15.288 pour voir une partie principale modifiée seule. **Astuce donnée pour les bûches** : cliquer la plus grosse pierre du foyer, puis « Élargir » ; s'il en manque, augmenter `GROW_GAP`.
-
-**Leçons (23/12/2026, lots 1.15.288 à 1.15.292)**
-- **Une vieille note n'est pas un état** : j'ai proposé une option pour le logo, présente depuis la 1.10.13. Vérifier dans le code chaque point d'une liste « à faire » avant de la lui redonner.
-- **« Impossible » se vérifie** : j'avais annoncé qu'une partie principale resterait impossible à prendre seule ; il a demandé pourquoi, et c'était faisable.
-- **Un contrôle qui se plaint d'un fichier recréé à chaque essai se corrige lui-même** : lui faire supprimer le fichier l'a fait tourner en rond.
-- **Un texte traduit ne sert jamais de valeur** : rendre un mot fixe, traduire seulement à l'affichage. Les tests forcés en français ne voient pas ces défauts.
-- **Expliquer un défaut par ce qu'il fait et qui il touche** : « `oar2glb` dans une autre langue » n'était pas compréhensible.
-- **`git log` juste avant de dire « pas poussé »** : il venait de le faire.
-- Un `REPRISE.md` livré peut ne pas avoir été commité : comparer son en-tête à `main` au début (celui de la 1.15.287 manquait).
-- Un nom de texte terminé par `.one` est pris pour un pluriel par `tests/i18n.py`.
-- Bac à sable : `textes_outils` et `tools_lang` demandent `websockets`, absent de Python 3.11 ici ; un essai qui lance le serveur de présence l'exécute depuis une copie, sinon il laisse des fichiers dans `dist\`.
-
+**Leçons (24 et 25/12/2026)**
+- **Le bruit ne se juge pas par la mesure** : deux essais choisis par moi ont été refusés ; une page d'écoute avec 15 sons numérotés a réglé la question en une réponse. Pareil pour tout ce que je ne peux ni entendre ni voir.
+- **Reprendre un script, c'est tout reprendre** : les portes avaient été faites sans leurs sons ; il l'a relevé. Avant de clore un lot tiré d'un script, lister ce que ce script fait d'autre.
+- **Croire ce qu'il voit** : j'annonçais 14 millions de triangles à l'écran, il en montrait 3,7 à 60 images par seconde.
+- **Un commentaire `//` inséré au milieu d'une ligne avale la suite** : une porte n'entrait plus dans la liste. Dans une ligne longue, `/* */`. Seul le test complet l'a vu.
+- **Un test qui importe un autre test l'exécute** s'il n'a pas de garde `__main__` ; un test qui finit par `resultat()` ne rend pas de code d'erreur : `sys.exit(1 if h37.bad else 0)`.
+- **Les flèches à l'écran couvrent le bas de l'image** : un clic de test sur un objet bas avance l'avatar. Cacher `#pad`.
+- **Une commande de reconversion se relit option par option** : `--anim-play` et les boîtes à écarter avaient été oubliés.
+- Bac à sable : ne pas effacer un clone pendant qu'un essai y tourne ; pas de session ni de dépôt ajouté pour récupérer un son : les paquets npm sous CC0 suffisent.
 
 ## 0. Au début d'une conversation
 
@@ -70,7 +68,7 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 
 ### 2.1 Dépôt et versions
 
-- **Relevé dans `VERSIONS.json` de `main` au commit `d421b2d` (1.15.292, 23/12/2026, build de Klaatou)** : `oar2glb.py`, `web3d_gui.py` 1.15.292 ; `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html` 1.15.291 ; `glb2tiles.py`, `oars2site.py` 1.15.285 ; `presence_server.py` 1.15.280 ; `iar2oar.py` 1.15.94 ; `diag_carte.py`, `extraire_batiments.py` 1.14.3. Les autres outils de `dist\` et ceux de la racine (`categories_carte.py`, `noms_regions.py`) n'ont pas de numéro. Relevés précédents : `REPRISE_ARCHIVE.md`.
+- **Relevé dans `VERSIONS.json` de `main` au commit `cae9d29` (1.16.10, 25/12/2026, build de Klaatou)** : `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html`, `oar2glb.py`, `presence_server.py` 1.16.10 ; `glb2tiles.py` 1.16.8 ; `oars2site.py` 1.16.3 ; `web3d_gui.py` 1.15.292 ; `iar2oar.py` 1.15.94 ; `diag_carte.py`, `extraire_batiments.py` 1.14.3. Le lot 1.16.11 ne change aucun fichier de `dist\`. Les autres outils de `dist\` et ceux de la racine (`categories_carte.py`, `noms_regions.py`) n'ont pas de numéro. Relevés précédents : `REPRISE_ARCHIVE.md`.
 - `dist\` est suivi par git (depuis la 1.1.6) : après `python build.py`, il se commite avec le lot ; `python .\tests\dist_a_jour.py` doit passer. **`VERSION` = compteur de lots** ; la publication (`X.Y.Z`, étiquette `vX.Y.Z`) n'est décidée que par Klaatou, jamais de mon initiative. **Numéro par fichier fabriqué** (`VERSIONS.json`, écrit par `build.py` : un fichier ne change de numéro que si son contenu change ; à relire après build ; **le build de Klaatou fait foi, relire `VERSIONS.json` de `main`**).
 - Versions v14 à v52 : décrites dans `CHANGELOG.md` et `docs/fr/HISTORIQUE.md`. `INDEX.md` (par intention) et `REFERENCE_JSON.md` (champ par champ) sont les portes d'entrée des documents.
 - **Intégration continue (1.13.28)** : `.github/workflows/ci.yml`, déclenché à chaque push sur `main`, chaque demande de fusion et à la demande (Python 3.11 ; cache de `.cache`, donc de three.js). **Job `rapide`** (bloquant, environ 6 min) : `python build.py`, `tests/dist_a_jour.py`, puis tous les tests qui n'utilisent pas `playwright` (hors `h37`, `glbfab`, `vider_tube`, `tout`, `ffmpeg_chemin`, `gui`). **Job `navigateur`** (**bloquant depuis la 1.13.55**, environ 45 min, 90 min au plus) : Chromium sans tête, ffmpeg, `tests/tout.py --sauf "^gui$" --delai 300`, journaux de `tests_logs\` en pièce jointe `tests_logs` du passage. **Premier passage (30/11/2026)** : 134 tests sur 140 réussis, 6 échecs (tous traités aux lots 1.13.29 et 1.13.30). **Passage nº 13 (01/12/2026)** : 139 sur 140, seul `chat_replie` en échec (corrigé en 1.13.42). **Depuis la 1.13.44 un bloc `concurrency`** (groupe `ci-${{ github.ref }}`, `cancel-in-progress: true`) annule le passage en cours quand un autre push arrive ; les passages nº 14 à 16, lancés avant, ont été annulés à la main par Klaatou ; **passages du 01/12/2026** (Klaatou joint le zip `tests_logs`) : nº 17 annulé ; nº 18 : `bulle_radio` en échec (→ 1.13.45) ; nº 19 annulé ; nº 20 : `lien_image` et `zone_labels` (→ 1.13.47) ; nº 21 : `voix_page` (→ 1.13.48) ; **nº 22 vert (144 sur 144), nº 23 vert (146 sur 146)** ; nº 24 annulé par le push suivant ; **nº 25 et nº 26 verts (146 sur 146), nº 27 vert (147 sur 147)**. **Le job est bloquant depuis la 1.13.55** (un échec rend le passage entier rouge ; aucune règle de protection de branche n'est connue : le push n'est pas empêché). Le délai du job navigateur est de 600 s par test. **À faire** : relire le passage du commit `1de8ad1` (149 tests attendus) et les suivants. Les avertissements « Node.js 20 is deprecated » des actions GitHub sont sans effet. Le bac à sable n'a **pas** accès à l'API GitHub (ni aux passages ni aux pièces jointes) : Klaatou joint le zip `tests_logs` ; lire `resume.txt` puis les journaux.
@@ -352,13 +350,18 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 
 - **Import, exports et compression (23/12/2026, 1.15.280 à 1.15.283, décisions de Klaatou)** : import permis à tous sauf `noImport` ; exports compressés par une case de Réglages, cochée par défaut, jamais par un bouton de plus ; tuiles compressées d'office à la conversion.
 
+- **Portes, bruit, sièges (24 et 25/12/2026, 1.16.5 à 1.16.10, décisions de Klaatou)** : une porte sans script se rend ouvrable depuis la page, par le créateur, pas dans la configuration ; les portes finissent **dans le GLB** (`extras.oarDoor`, `extras.door`), `NOM.doors.json` reste lu pour les régions déjà converties et passe après le GLB ; bruit d'une porte, dans l'ordre : son du script, son du même nom ailleurs dans la région, son de porte le plus courant de la région, enregistrement de la page (choisi par lui : ouverture A2, fermeture B2) ; script muet, porte silencieuse ; volume des sons d'ambiance. S'asseoir est permis à tous les visiteurs.
+- **Reconversions (24/12/2026)** : `--split auto` garde un seul GLB tant que la région tient (il préfère le GLB unique) ; conversions lancées depuis `P:\_OpenSim\SL&OS\Web_3d\`.
+
 ## 6. À faire et en cours
 
 ### 6.1 À faire et retours attendus
 
-La liste à jour est « À faire / ouvert » de l'en-tête. Celles d'avant le 23/12/2026, soldées ou reprises, sont dans `REPRISE_ARCHIVE.md` : ne pas les rouvrir.
+La liste à jour est « À faire / ouvert » de l'en-tête. Celles d'avant le 25/12/2026, soldées ou reprises, sont dans `REPRISE_ARCHIVE.md` : ne pas les rouvrir.
 
 ### 6.2 Essais restant à faire par Klaatou (non testés ici : Windows, Edge, tactile)
+
+**Lots 1.16.5 à 1.16.11** : essayés ici dans Chromium sans tête et Python 3.11, sur des régions fabriquées ; lecture seule de trois vrais OAR (The Lost Woods, Sacred Paradise, Building Supply). **Restent** : « Rendre ouvrable » sur une vraie porte de maison avec Élément et sa poignée ; le bruit dans la page ; s'asseoir sur de vrais sièges ; porte et avatar assis vus par un second visiteur par la VM ; écran tactile ; conversion complète en 1.16.10 ; `laisse_de_cote.py` sur la collection.
 
 **Lots 1.15.284 à 1.15.292** : essayés ici dans Chromium sans tête et Python 3.11 ; par Klaatou : compression de tout le site, fenêtre Réglages, « Élément » sur le foyer de This_n_That et sur un vitrail de Free House Gallery II (deux vraies régions en tuiles). **Restent** : écran tactile (« Ajouter une partie », coin de Réglages, bulles), groupe vu par un second visiteur sur le serveur public, Blender sur un export fait case décochée, fenêtre du lanceur après la 1.15.292.
 
@@ -380,7 +383,7 @@ Relais de flux `http` par un serveur à soi ; écran vidéo de scène ; lecture 
 
 ### 6.4 Documents en retard (règle 16)
 
-- **Au 23/12/2026 (1.15.292)** : **rien en retard**. Lots 1.15.277 à 1.15.292 documentés en français et en anglais (manuel, `PROCEDURES`, `PROCEDURES_SIMPLES`, `CONVERTIR_OARS`, `REFERENCE_JSON`, index, historiques, aide des paquets, les deux CHANGELOG). Les relevés précédents sont dans `REPRISE_ARCHIVE.md`.
+- **Au 25/12/2026 (1.16.11)** : lots 1.15.293 à 1.16.11 documentés en français et en anglais (manuel, `REFERENCE_JSON`, `CONVERTIR_OARS`, historiques, les deux CHANGELOG). **En retard** : `PROCEDURES_SIMPLES` et les index ne parlent pas encore de « Rendre ouvrable », de « S'asseoir » ni de `laisse_de_cote.py`. Les relevés précédents sont dans `REPRISE_ARCHIVE.md`.
 
 ### 6.5 Règles de documentation
 

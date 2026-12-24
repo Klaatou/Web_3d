@@ -1831,3 +1831,62 @@ Zone audio avec un vrai mp3 et un son distant en https ; icône d'onglet sous Ed
 **Rattrapé par les lots 1.12.15 à 1.12.19 (à relire avec `git log`)** : manuel § 5.7, `REFERENCE_JSON` FR/EN, zones vidéo, historiques des lots 1.12.3 à 1.12.14. **Lots 1.12.21 à 1.12.25 : manuel § 5.22, § 5.7.1, tableau des touches (N), historiques et deux CHANGELOG à jour dans chaque lot.** Reste : limite connue « Edge sans accélération matérielle : rectangle fantôme » (le poste de Klaatou est volontairement en SwiftShader : ne jamais lui demander de réactiver le GPU). Bug de la touche B (bloc de chat qui se replie) : attendre son journal console s'il revient.
 
 État à la fin du lot 1.12.2 : manuel, procédures, `REFERENCE_JSON`, index, vue d'ensemble, README et historiques à jour jusqu'au 1.11.9 et pour les lots 1.11.13 à 1.11.29 (lots 1.11.21, 1.11.27, 1.11.29) ; vue d'ensemble à jour au lot 1.11.33 ; `CREATEURS.md` et `CREATORS.md` à jour au lot 1.11.35 ; `verif_trad` à 0 erreur sur le manuel, `REFERENCE_JSON`, les procédures simples et les historiques (lot 1.11.32). `MODE_EMPLOI` est l'ancien nom du manuel (devenu `docs/fr/MANUEL.md` à la v38) : les mentions de `MODE_EMPLOI` dans les changelogs visent le manuel. **Fait au lot 1.12.2** : le terrain en double (`oar2glb` 1.11.11, `glb2tiles` 1.11.12) est décrit au manuel § 3.3, et l'annexe du manuel (§ 13) a ses lignes jusqu'au lot 1.11.35. **À vérifier** : avertissements `verif_trad` « lignes qui semblent en français » (manuel : 2 lignes ; historique : 8 lignes de 131 à 138) : **présents sur `main` avant le lot 1.11.21** (mesuré le 17/11/2026), sans erreur.
+
+---
+
+*Archivé le 25/12/2026 depuis `REPRISE.md`, tel quel :*
+
+## ÉTAT AU 23/12/2026, 23:30 (lots 1.15.288 à 1.15.292)
+
+**Dernier commit de `main` relevé : `d421b2d` (1.15.292, 23/12/2026 23:18). `VERSION` = 1.15.292.** Tout est poussé par Klaatou, aucun patch en attente. Serveur de présence **inchangé** depuis la 1.15.280 (empreinte `e529fd21`), rien à remplacer sur la VM. Dernière publication : **1.15.0**.
+
+**Lots de cette conversation** (détail dans `CHANGELOG.fr.md`)
+- **1.15.288** : « Élément » prend une seule partie, en tuiles comme en un seul GLB, partie principale comprise (`ownPart`, référence suivie de `::own`) ; la bulle dit ce qui sera pris, même sans `"names": true`. Corrigés : chat par-dessus la bulle, objet effacé encore visible avec la fusion.
+- **1.15.289** : plusieurs parties à la fois : Maj + clic, « Ajouter une partie », « Élargir » (parties qui se touchent à 3 cm près, 3 m au plus : `GROW_GAP`, `GROW_MAX` dans `src/core.js`), contour, bulle à l'écart.
+- **1.15.290** : documents des deux lots.
+- **1.15.291** : aide H sur « Élément » ; allemand, espagnol et italien complétés (47 textes) et relus (82 corrigés) ; `tests/i18n.py` refuse un texte absent ; `dist_a_jour` accepte les fichiers du serveur de présence ; `openjpeg-dotnet.dll` a retrouvé son nom.
+- **1.15.292** : `oar2glb.py` ne double plus le terrain hors français ; mention du défaut dans le lanceur ; `tests/textes_outils.py` refuse un texte traduit comparé à un mot du code.
+
+**Lots précédents du 23/12** (1.15.277 à 1.15.287, états complets dans `REPRISE_ARCHIVE.md`) : murs qui arrêtent les lumières, import de GLB pour tous (`noImport`), compression des tuiles, des régions en un seul GLB et des exports, fenêtre Réglages en zones.
+
+**Confirmé par Klaatou** : foyer de This_n_That (« pas facile de choper toutes les bûches quand même ») ; dans Free House Gallery II, un seul vitrail déplacé, et la porte s'ouvre au clic par son script : plus besoin de la rendre fantôme. Collection : 292 régions converties et compressées, `Sites` passe de 33,5 à 13,7 Go.
+
+**À faire / ouvert** — liste unique, remplace toutes les précédentes
+
+*Dans l'ordre voulu par Klaatou*
+1. **Démo** (`Web_3d_demo`) : dernier commit `cfde2e3` (18/12/2026), page 1.15.253, 863 Mo. Recopier `index.html` et `carte.html` (1.15.291) et remplacer `houses` par la nouvelle Free House Gallery I compressée (702 Mo) : environ 920 Mo (estimation), limite d'environ 1 Go de GitHub Pages. Garder le nom du dossier `houses` et ses liens (portails, `regions.json`). Procédure : § 2.2.
+2. **Version publique** : 1.16.0 suggéré, rien de décidé. `notes_version_1.16.0.md` (chez Klaatou, hors dépôt) : y ajouter les lots 1.15.276 à 1.15.292. Zips des paquets à refabriquer. Prévenir ensuite l'utilisateur italien, à qui Klaatou a demandé de relire les textes italiens.
+3. **Avatars personnels** : version **d'après**, pas avant (décision de Klaatou). Étudiés dans une autre conversation, rien d'écrit dans le code. *Retenu par lui* : pas de générateur dans Web 3D, le visiteur apporte son GLB, gardé sur son disque ; un avatar complet par tenue ; test du fichier au moment du choix ; avatars compressés aussi ; pas de limite figée, plutôt des réglages fins dans le rendu léger ; un lot d'avatars du genre du cosmonaute dans le choix de base. *Proposé par moi, sans réponse* : `gltfpack` sans simplifier ; refus seulement si le fichier est illisible ou sans squelette, simple avertissement s'il est lourd ; poids maximal en option du serveur de présence.
+
+*Proposé, sans réponse*
+4. **Petits exports** (buisson) : la compression n'y gagne presque rien, les images transparentes font l'essentiel du poids : les écrire en WebP (gain non mesuré, lecture par Blender non vérifiée).
+5. **Avertir dans la page quand le serveur de présence est trop ancien** pour ce qu'elle fait.
+
+*À reproposer plus tard (demandé par lui)*
+6. **Relever la limite de 50 Mo** par GLB importé (page et serveur).
+7. **Remplacer `convoar`** par un code repris de la visionneuse, par étapes : prims, meshes, écriture du GLB ; question de la licence LGPL à régler d'abord (plan : `REPRISE_ARCHIVE.md`, état du 18/12 soir).
+8. **Extraire un bâtiment avec ses portes, lumières, particules et sons** : pas à commencer sans demande.
+
+*Petits points techniques, sans urgence*
+9. **Tests qui échouent à tort** : `v31` (deux 404 de fichiers facultatifs, sans doute) ; `v37` et `conduire_objet` ici seulement (vitesse de la machine).
+10. **Compression refusée** : une région synthétique en un seul GLB, terrain compris, est rejetée par `--compress-site` (« ne redonne pas la même région (Terrain 1,0) »), original intact. Non élucidé ; les vraies régions sont passées.
+11. **192 messages des outils Python** encore en anglais en allemand, espagnol et italien.
+12. **Outils du dossier parent** : une conversion lancée avec `--tools ".."` prend les outils recopiés là ; y recopier ceux de `dist\` avant la prochaine.
+13. Bouton « remettre à zéro » d'un salon ; parties `PhysicsShapeType` « none » non traitées par `oar2glb.py` ; une région en un seul GLB remplacée par un export d'avant la 1.15.262 peut avoir un mauvais objet effacé ou déplacé ; menu du clic sans effet sur un GLB posé par une zone `model` (laissé de côté par Klaatou le 16/12) ; scripts des OAR non repris (portes à menu ou à liste d'accès, couleur et transparence, s'asseoir) : sur demande.
+
+*Chez Klaatou, à son rythme : ne pas relancer* : descriptions de la carte ; fin de ses modifications de HOME SAILS.
+
+**Clos, ne plus en parler** : logo « Réalisé avec Web_3d » (déjà optionnel depuis la 1.10.13 : `"credit": false` ou `--no-credit`) ; DragonFyre 2023 update (abandonné) ; grande reconversion et compression (finies) ; règle Cloudflare et `accueil.html` (en place) ; sélection du foyer et de la porte.
+
+**Limites connues** : une partie principale souple ou à squelette reste prise avec tout l'objet ; un groupe ne se conduit pas (J) ; pendant un déplacement, les autres visiteurs voient les parties du groupe arriver l'une après l'autre ; les visiteurs doivent avoir la page 1.15.288 pour voir une partie principale modifiée seule. **Astuce donnée pour les bûches** : cliquer la plus grosse pierre du foyer, puis « Élargir » ; s'il en manque, augmenter `GROW_GAP`.
+
+**Leçons (23/12/2026, lots 1.15.288 à 1.15.292)**
+- **Une vieille note n'est pas un état** : j'ai proposé une option pour le logo, présente depuis la 1.10.13. Vérifier dans le code chaque point d'une liste « à faire » avant de la lui redonner.
+- **« Impossible » se vérifie** : j'avais annoncé qu'une partie principale resterait impossible à prendre seule ; il a demandé pourquoi, et c'était faisable.
+- **Un contrôle qui se plaint d'un fichier recréé à chaque essai se corrige lui-même** : lui faire supprimer le fichier l'a fait tourner en rond.
+- **Un texte traduit ne sert jamais de valeur** : rendre un mot fixe, traduire seulement à l'affichage. Les tests forcés en français ne voient pas ces défauts.
+- **Expliquer un défaut par ce qu'il fait et qui il touche** : « `oar2glb` dans une autre langue » n'était pas compréhensible.
+- **`git log` juste avant de dire « pas poussé »** : il venait de le faire.
+- Un `REPRISE.md` livré peut ne pas avoir été commité : comparer son en-tête à `main` au début (celui de la 1.15.287 manquait).
+- Un nom de texte terminé par `.one` est pris pour un pluriel par `tests/i18n.py`.
+- Bac à sable : `textes_outils` et `tools_lang` demandent `websockets`, absent de Python 3.11 ici ; un essai qui lance le serveur de présence l'exécute depuis une copie, sinon il laisse des fichiers dans `dist\`.
