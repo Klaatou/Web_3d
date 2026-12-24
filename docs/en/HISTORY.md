@@ -704,6 +704,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 24/12/2026 |            | 1.15.302 | Batch 1.15.302 : world map: time of the last arrival in the tooltip of the occupied regions |
 | 24/12/2026 |            | 1.15.303 | Batch 1.15.303 : world map: the "Shop (closed boxes)" category is explained |
 | 24/12/2026 |            | 1.15.304 | Batch 1.15.304 : tiled regions: no more tiles unloaded and reloaded in a loop (flickering distant foliage) |
+| 24/12/2026 |            | 1.16.0 | Release 1.16.0: gathers batches 1.15.1 to 1.15.304 (life of OpenSim regions, shared objects, Back and Places, shows, compression, map) |
 
 ## Useful commands
 

@@ -704,6 +704,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 24/12/2026 |            | 1.15.302 | Lot 1.15.302 : carte des mondes : heure de la dernière arrivée dans la bulle des régions occupées |
 | 24/12/2026 |            | 1.15.303 | Lot 1.15.303 : carte des mondes : la catégorie « Boutique (boîtes fermées) » est expliquée |
 | 24/12/2026 |            | 1.15.304 | Lot 1.15.304 : régions en tuiles : plus de tuiles déchargées et rechargées en boucle (feuillages lointains qui clignotaient) |
+| 24/12/2026 |            | 1.16.0 | Publication 1.16.0 : réunit les lots 1.15.1 à 1.15.304 (vie des régions OpenSim, objets partagés, Retour et Lieux, spectacles, compression, carte) |
 
 ## Commandes utiles
 

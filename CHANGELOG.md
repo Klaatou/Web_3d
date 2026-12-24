@@ -4,7 +4,117 @@ Dates are in dd/mm/yyyy format.
 
 French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (v52 down to v1) are kept in French, as they were written; the complete history in French is in the file linked above.
 
-## Unreleased
+## Unreleased (after 1.16.0)
+
+## 1.16.0 (24/12/2026)
+
+### 24/12/2026: release 1.16.0: the life of OpenSim regions, shared objects, Back and Places, compressed regions
+
+- **Release**: 1.16.0 (24/12/2026), decided by Klaatou, gathers batches 1.15.1 to 1.15.304 (described below, under this same heading). The minor number goes up: features have been added since 1.15.0. This batch changes only `VERSION` and the documents; `dist\` and `VERSIONS.json` do not change.
+- **Numbers per built file**: `diag_carte.py`, `extraire_batiments.py` 1.14.3; `iar2oar.py` 1.15.94; `presence_server.py` 1.15.280; `glb2tiles.py` 1.15.285; `oar2glb.py`, `web3d_gui.py` 1.15.292; `oars2site.py` 1.15.300; `carte.html` 1.15.303; `glb-viewer.html`, `glb2html.py`, `index.html` 1.15.304.
+- **Notes of the GitHub release** (to attach: `galerie-photos.zip`, `region-simple.zip` and `salle-concert.zip`, rebuilt by `python fabriquer_paquets.py`), English then French:
+
+  > **Web_3d 1.16.0: OpenSim regions come alive (lights, night, doors, particles, sounds), objects to take, drive and share, Back and Places, lighter regions**
+  >
+  > **Do not unzip over an existing package**: copy `index.html`, `carte.html` (and `favicon.ico`) into your folder instead. **Presence server hosts**: replace `presence_server.py` (now 1.15.280) and restart it. **To get the lights, doors, particles and sounds of your OARs, convert them again**, see "Updating" below.
+  >
+  > ### What's new
+  >
+  > **1. The life of OpenSim regions**
+  >
+  > - **Lights** of the OAR, with their colour, range and falloff, stopped by walls; luminous faces and bulbs shine. Up to 200 lights at once depending on the graphics card, with strength and range sliders in Settings.
+  > - **Night**: a box in Settings, lamps that light up at nightfall; the creator or the DJ can impose night on everyone.
+  > - **Doors and drawers** open on click, and everyone in the room sees it. **Flames**, animated textures, **particles**, objects that **turn or move**, **ambient sounds**, floating texts, flexible prims in the wind.
+  > - The scripts themselves do not run: the page reproduces their most common effects. Each heavy animation can be turned off in Settings.
+  > - **Sculpted prims** are rebuilt like in the viewer: palm trees and trees are no longer upside down.
+  >
+  > **2. Objects**
+  >
+  > - A click on an object, when walking: its name, its size, and **Take (U)**, **Drive (J)**, delete, make ghost or solid, export as GLB. "Element" takes a single part, or several.
+  > - **Import a GLB** (50 MB at most) and place it to the centimetre.
+  > - The other visitors see the changes live. The creator chooses which ones the server keeps ("Keep" box), and can forbid them: `--no-edit-objects`, `--no-drive-objects`, `noImport`, `--no-export`.
+  > - A creator can export a tile or the whole region, corrected.
+  >
+  > **3. Back and Places**
+  >
+  > - **Backspace** returns to the place before the last jump, even in another region or on another site. The **Places** window keeps the places visited, with search, stars and names, in the browser or in one file on your PC shared by several sites.
+  >
+  > **4. Shows**
+  >
+  > - **Spotlights** to place in a region, still or sweeping, alone or in groups. A **DJ window** starts lights, radios, shared playlists and shared video screens; **scenes** play a series of commands with one button. A DJ tutorial explains it all.
+  >
+  > **5. Lighter regions**
+  >
+  > - Tiles and single-GLB regions are **compressed** at conversion (2.4 times lighter on a set of 292 regions). `glb2tiles.py --compress-site` compresses an existing site without converting it again.
+  > - Converting a large OAR is much faster.
+  >
+  > **6. World map**
+  >
+  > - Smaller header, search, **categories**, occupied regions with their name, descriptions on hover. "Visitors" window: locate and join another visitor.
+  >
+  > **7. Comfort**
+  >
+  > - Settings in sections, with "?" tips and an adjustable size. A cross closes each window. From afar, no more blue stripes on the ground. The graphical launcher offers twelve tools.
+  >
+  > ### Updating
+  >
+  > - Page only: copy `index.html` and `carte.html`.
+  > - Convert your OARs again, keeping your settings and your zones:
+  >   `python oars2site.py "OAR_FOLDER" "SITE_FOLDER" --force --html-arg=--update --oar2glb-arg=--anim-play`
+  >   The arrivals, portals and panels placed by hand are moved to match the new model.
+  > - By default, visitors can take, move and import objects. To forbid it, use the options above.
+  > - The Italian, German and Spanish texts were not reviewed by native speakers: corrections welcome.
+
+  > **Web_3d 1.16.0 : les régions OpenSim prennent vie (lumières, nuit, portes, particules, sons), objets à prendre, conduire et partager, Retour et Lieux, régions plus légères**
+  >
+  > **Ne pas dézipper par-dessus un paquet existant** : copier `index.html`, `carte.html` (et `favicon.ico`) dans votre dossier. **Hébergeurs du serveur de présence** : remplacer `presence_server.py` (maintenant 1.15.280) et le relancer. **Pour avoir les lumières, portes, particules et sons de vos OAR, il faut les reconvertir**, voir « Mettre à jour » plus bas.
+  >
+  > ### Nouveautés
+  >
+  > **1. La vie des régions OpenSim**
+  >
+  > - **Lumières** de l'OAR, avec leur couleur, leur portée et leur décroissance, arrêtées par les murs ; les faces lumineuses et les ampoules brillent. Jusqu'à 200 lumières à la fois selon la carte graphique, avec des curseurs de force et de portée dans Réglages.
+  > - **Nuit** : une case dans Réglages, des lampes qui s'allument à la tombée du jour ; le créateur ou le DJ peut imposer la nuit à tous.
+  > - **Portes et tiroirs** s'ouvrent au clic, et tout le salon le voit. **Flammes**, textures animées, **particules**, objets qui **tournent ou se déplacent**, **sons d'ambiance**, textes flottants, prims souples au vent.
+  > - Les scripts eux-mêmes ne tournent pas : la page reprend leurs effets les plus courants. Chaque animation lourde se coupe dans Réglages.
+  > - Les **prims sculptées** sont refaites comme dans la visionneuse : palmiers et arbres ne sont plus à l'envers.
+  >
+  > **2. Les objets**
+  >
+  > - Un clic sur un objet, en promenade : son nom, sa taille, et **Prendre (U)**, **Conduire (J)**, effacer, rendre fantôme ou solide, exporter en GLB. « Élément » prend une seule partie, ou plusieurs.
+  > - **Importer un GLB** (50 Mo au plus) et le poser au centimètre.
+  > - Les autres visiteurs voient les changements en direct. Le créateur choisit ceux que le serveur garde (case « Garder »), et peut les interdire : `--no-edit-objects`, `--no-drive-objects`, `noImport`, `--no-export`.
+  > - Un créateur peut exporter une tuile ou toute la région, corrigée.
+  >
+  > **3. Retour et Lieux**
+  >
+  > - **Retour arrière** ramène à l'endroit d'avant le dernier saut, même dans une autre région ou sur un autre site. La fenêtre **Lieux** garde les endroits visités, avec recherche, étoiles et noms, dans le navigateur ou dans un seul fichier du PC commun à plusieurs sites.
+  >
+  > **4. Les spectacles**
+  >
+  > - Des **projecteurs** à poser dans une région, fixes ou à balayage, seuls ou en groupes. Une **fenêtre DJ** lance lumières, radios, playlists communes et écrans vidéo communs ; des **scènes** jouent une suite de commandes d'un seul bouton. Un tutoriel du DJ explique tout.
+  >
+  > **5. Des régions plus légères**
+  >
+  > - Tuiles et régions en un seul GLB sont **compressées** à la conversion (2,4 fois moins lourd sur un ensemble de 292 régions). `glb2tiles.py --compress-site` compresse un site existant sans le reconvertir.
+  > - La conversion d'un gros OAR est bien plus rapide.
+  >
+  > **6. La carte des mondes**
+  >
+  > - En-tête réduit, recherche, **catégories**, régions occupées avec leur nom, descriptions au survol. Fenêtre « Visiteurs » : repérer et rejoindre un autre visiteur.
+  >
+  > **7. Confort**
+  >
+  > - Réglages rangés en zones, avec des bulles « ? » et une taille réglable. Une croix ferme chaque fenêtre. De loin, plus de rayures bleues sur le sol. Le lanceur graphique propose douze outils.
+  >
+  > ### Mettre à jour
+  >
+  > - La page seule : copier `index.html` et `carte.html`.
+  > - Reconvertir vos OAR en gardant vos réglages et vos zones :
+  >   `python oars2site.py "OAR_FOLDER" "SITE_FOLDER" --force --html-arg=--update --oar2glb-arg=--anim-play`
+  >   Les arrivées, portails et panneaux posés à la main sont recalés sur le nouveau modèle.
+  > - Par défaut, les visiteurs peuvent prendre, déplacer et importer des objets. Pour l'interdire, utiliser les options ci-dessus.
+  > - Les textes italiens, allemands et espagnols n'ont pas été relus par des locuteurs natifs : corrections bienvenues.
 
 ### 24/12/2026: 1.15.304 - tiled regions: flickering distant foliage
 - Seen by Klaatou: when walking, in the distance, foliage flickers on bare trunks. **Cause**: when the memory reserved for tiles is full, the page unloaded distant tiles to load a nearer one, even if the room gained was not enough, then loaded them again, in a loop. The overview, shown in between, does not have the transparent foliage.
