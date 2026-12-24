@@ -906,7 +906,7 @@ if ((C.map || []).length || C.mapUrl) {
       if (here(r)) parts.push(tr('page.map.here'));
       if (answered[srv] && r.room) {   // v47 : visiteurs (promeneurs et spectateurs) et promeneurs, en texte ; un ancien serveur ne donne que les promeneurs
         const w = counts[k] || 0, v = hasVis[srv] ? Math.max(vis[k] || 0, w) : -1;
-        parts.push(v < 0 ? trn('page.map.count', w) : !v ? tr('page.map.novisitor') : !w ? trn('page.map.visitors', v) : v === w ? trn('page.map.count', w) : trn('page.map.mixed', v, w));   // un seul nombre : celui qui marche n'est pas compté deux fois
+        if (v > 0 || w > 0) parts.push(v < 0 ? trn('page.map.count', w) : !w ? trn('page.map.visitors', v) : v === w ? trn('page.map.count', w) : trn('page.map.mixed', v, w));   // un seul nombre : celui qui marche n'est pas compté deux fois
         const nm = nms[k];   // pseudos (serveur lancé avec --map-names-key, carte ouverte avec #pseudos=CLE) : les promeneurs, le plus récent d'abord, puis les visiteurs en vue globale
         if (nm) {
           if (nm.w.length) { const shown = nm.w.slice(0, 5), extra = Math.max(w - shown.length, 0); parts.push(shown.join(', ') + (extra ? tr('page.map.and') + trn('page.map.other', extra) : '')); }

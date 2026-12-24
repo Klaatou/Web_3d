@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 24/12/2026 : 1.15.301 - carte des mondes : plus de place pour les régions
+- Demande de Klaatou : « aucun visiteur » n'est plus écrit sur chaque vignette ; une région n'affiche une ligne que s'il y a quelqu'un (`carte.html` et carte ouverte par M).
+- En-tête de `carte.html` réduit : titre, pseudo et cases sur une ligne ; total, recherche et boutons sur la suivante. Les rangées de catégories et de lettres sont repliées derrière **Catégories** et **A-Z** ; le navigateur retient le choix.
+- Tests : `carte_categories`, `carte_pseudos`, `v47`, `v52`.
+
 ### 24/12/2026 : 1.15.300 - reconversion : les zones posées à la main restent en place
 - **Constat** (démo, régions Hobbit et Sandbox_BMoG) : après une reconversion, portails, arrivées et panneaux étaient décalés, de quelques mètres à plus de 200 m. **Cause** : la page centre une région en un seul GLB sur la moyenne de ses morceaux ; leur nombre change avec les progrès de `oar2glb.py`, et une région en tuiles n'est pas centrée.
 - `oars2site.py`, avec `--html-arg=--update` : compare l'ancien et le nouveau modèle, puis déplace du même écart les zones posées à la main, la vue de départ et la mer. Une ligne du journal donne l'écart ; anciens fichiers en `.bak`. Modèles trop différents : rien n'est déplacé, avertissement.

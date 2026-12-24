@@ -2027,7 +2027,7 @@ Dans la section **Carte des mondes**, le champ **Point d'arrivée des visiteurs 
 
 ### 9.4 La tuile de la carte
 
-Sous le nom, une ligne de texte (jamais de couleur seule) : « 3 visiteurs » puis « 1 promeneur » sur deux lignes (v52 ; en anglais « 3 visitors · 1 walker » sur une ligne), ou « aucun visiteur ». Les visiteurs comptent les promeneurs **et** les spectateurs (pages ouvertes en vue globale) ; les promeneurs ne sont indiqués que s'il y en a. La ligne n'apparaît que si la fiche a un salon (`room`) et un serveur de présence (`presence`, ou celui de la page). Le mot « visiter → » a disparu : une **bulle** au survol dit ce que fait le clic (« Cliquer pour entrer dans la région (arrivée : default) »). La région où l'on se trouve garde « ● vous êtes ici ». Au doigt, il n'y a pas de survol, donc pas de bulle. Même affichage sur la page carte et dans la carte ouverte par M.
+Sous le nom, une ligne de texte (jamais de couleur seule) : « 3 visiteurs » puis « 1 promeneur » sur deux lignes (v52 ; en anglais « 3 visitors · 1 walker » sur une ligne). Depuis la 1.15.301, une région vide n'affiche rien. Les visiteurs comptent les promeneurs **et** les spectateurs (pages ouvertes en vue globale) ; les promeneurs ne sont indiqués que s'il y en a. La ligne n'apparaît que si la fiche a un salon (`room`) et un serveur de présence (`presence`, ou celui de la page). Le mot « visiter → » a disparu : une **bulle** au survol dit ce que fait le clic (« Cliquer pour entrer dans la région (arrivée : default) »). La région où l'on se trouve garde « ● vous êtes ici ». Au doigt, il n'y a pas de survol, donc pas de bulle. Même affichage sur la page carte et dans la carte ouverte par M.
 
 ### 9.5 Adresse facultative
 
@@ -2148,7 +2148,8 @@ En haut de `carte.html` et de la carte autonome `--map-page` (pas dans la carte 
 
 - **Régions occupées** : après le total, « dans 3 régions : » puis un bouton par région, la plus fréquentée d'abord, avec le nombre de visiteurs. Un clic amène à la vignette et l'encadre 2,5 secondes. Au-delà de cinq, « et 4 autres » déplie la suite. **Occupées** ne montre que ces régions.
 - **Chercher** : nom, créateur, catégories et description, sans tenir compte des accents ni des majuscules ; tous les mots doivent être présents.
-- **Catégories** : un bouton par catégorie, avec le nombre de régions ; un second clic l'annule. Une région qui a deux catégories apparaît dans les deux.
+- **Catégories** et **A-Z** (1.15.301) : ces deux boutons déplient les rangées de catégories et de lettres, repliées au départ pour laisser la place aux régions ; le navigateur retient le choix. Rangée repliée, le bouton dit la catégorie choisie.
+- **Catégories**, dépliées : un bouton par catégorie, avec le nombre de régions ; un second clic l'annule. Une région qui a deux catégories apparaît dans les deux.
 - **Lettres** : un clic range les régions par ordre alphabétique et va à la lettre ; `#` regroupe les autres signes.
 - **Tout** efface la recherche et les filtres, et revient à l'ordre de `regions.json`.
 - **Bulle** : sous la vignette agrandie (§ 9.18), le nom, le créateur, les catégories et la description, en français sur une page en français, en anglais sinon. Au doigt, le bouton **i** de la vignette l'ouvre.
@@ -2465,8 +2466,10 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
 
-**Ajouts 1.15.293 à 1.15.298 (23/12/2026 et 24/12/2026)**
+**Ajouts 1.15.293 à 1.15.301 (23/12/2026 et 24/12/2026)**
 
+- Carte des mondes : en-tête réduit, catégories et lettres repliées, rien d'écrit sur une région vide (1.15.301, § 9.4, § 9.23)
+- Reconversion : `oars2site.py` recale les zones posées à la main (1.15.300, § 12)
 - Plus de rayures bleues sur le sol vu de loin ; façades et routes nettes en vue globale (1.15.298, « Hauteur de la mer » dans Réglages)
 - Croix de fermeture sur toutes les fenêtres de consultation, sur ordinateur aussi (1.15.297, § 7.40)
 - Icône d'onglet des pages : le globe seul, incorporé (1.15.293, § 6.9)

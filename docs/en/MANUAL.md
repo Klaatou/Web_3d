@@ -2027,7 +2027,7 @@ In the **World map** section, the **Arrival point of the visitors (identifier)**
 
 ### 9.4 The map tile
 
-Under the name, one line of text (never colour alone): "3 visitors · 1 walker" on one line (v52; in French "3 visiteurs" then "1 promeneur" on two lines), or "no visitors". Visitors count the walkers **and** the spectators (pages open in the overview); walkers are only shown when there are some. The line only appears if the card has a room (`room`) and a presence server (`presence`, or the page's own). The word "visit →" is gone: a **tooltip** on hover says what the click does ("Click to enter the region (arrival: default)"). The region you are in keeps "● you are here". A finger has no hover, so no tooltip. Same display on the map page and in the map opened with M.
+Under the name, one line of text (never colour alone): "3 visitors · 1 walker" on one line (v52; in French "3 visiteurs" then "1 promeneur" on two lines). Since 1.15.301, an empty region shows nothing. Visitors count the walkers **and** the spectators (pages open in the overview); walkers are only shown when there are some. The line only appears if the card has a room (`room`) and a presence server (`presence`, or the page's own). The word "visit →" is gone: a **tooltip** on hover says what the click does ("Click to enter the region (arrival: default)"). The region you are in keeps "● you are here". A finger has no hover, so no tooltip. Same display on the map page and in the map opened with M.
 
 ### 9.5 Optional address
 
@@ -2148,7 +2148,8 @@ At the top of `carte.html` and of the standalone `--map-page` map (not in the ma
 
 - **Occupied regions**: after the total, "in 3 regions:" then one button per region, the busiest first, with its number of visitors. A click goes to the thumbnail and frames it for 2.5 seconds. Beyond five, "and 4 others" unfolds the rest. **Occupied** shows only these regions.
 - **Search**: name, creator, categories and description, ignoring accents and capitals; all the words must be present.
-- **Categories**: one button per category, with the number of regions; a second click cancels it. A region with two categories appears in both.
+- **Categories** and **A-Z** (1.15.301): these two buttons unfold the rows of categories and letters, folded at first to leave room for the regions; the browser remembers the choice. When the row is folded, the button gives the chosen category.
+- **Categories**, unfolded: one button per category, with the number of regions; a second click cancels it. A region with two categories appears in both.
 - **Letters**: a click sorts the regions alphabetically and goes to the letter; `#` groups the other signs.
 - **All** clears the search and the filters, and returns to the order of `regions.json`.
 - **Bubble**: under the enlarged thumbnail (§ 9.18), the name, the creator, the categories and the description, in French on a page in French, in English otherwise. With a finger, the **i** button of the thumbnail opens it.
@@ -2465,8 +2466,10 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
 
-**Additions 1.15.293 to 1.15.298 (23/12/2026 and 24/12/2026)**
+**Additions 1.15.293 to 1.15.301 (23/12/2026 and 24/12/2026)**
 
+- World map: smaller header, categories and letters folded, nothing written on an empty region (1.15.301, § 9.4, § 9.23)
+- New conversion: `oars2site.py` moves the zones placed by hand (1.15.300, § 12)
 - No more blue stripes on the ground seen from afar; clean façades and roads in global view (1.15.298, "Sea height" in Settings)
 - Closing cross on all the reading windows, on a computer too (1.15.297, § 7.40)
 - Tab icon of the pages: the globe alone, embedded (1.15.293, § 6.9)

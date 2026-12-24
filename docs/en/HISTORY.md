@@ -700,6 +700,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 24/12/2026 |            | 1.15.298 | Batch 1.15.298 : no more blue stripes on the ground seen from afar, sea at its real height |
 | 24/12/2026 |            | 1.15.299 | Batch 1.15.299 : documents: updating the demo, zones shifted after a new conversion |
 | 24/12/2026 |            | 1.15.300 | Batch 1.15.300 : `oars2site.py --html-arg=--update` moves the zones placed by hand to match the new model |
+| 24/12/2026 |            | 1.15.301 | Batch 1.15.301 : world map: smaller header, categories and letters folded, nothing written on an empty region |
 
 ## Useful commands
 

@@ -90,7 +90,7 @@ async def main():
         print("--- 1. carte.html : « promeneur » et total")
         o = await Onglet(br).ouvrir(BASE + "carte.html", init=INIT, locale="fr-FR", viewer=False)
         t = await tuiles(o)
-        rapport(t["Alpha"]["ligne"] == "2 visiteurs, dont 1 en promenade" and t["Beta"]["ligne"] == "aucun visiteur", "tuiles : « 2 visiteurs, dont 1 en promenade » sur une ligne, « aucun visiteur »", (t["Alpha"]["ligne"], t["Beta"]["ligne"]))
+        rapport(t["Alpha"]["ligne"] == "2 visiteurs, dont 1 en promenade" and t["Beta"]["ligne"] == "", "tuiles : « 2 visiteurs, dont 1 en promenade » sur une ligne, rien si personne (1.15.301)", (t["Alpha"]["ligne"], t["Beta"]["ligne"]))
         tot = lambda: o.ev("document.getElementById('total').textContent")
         rapport(await o.ev("getComputedStyle(document.querySelector('.tile span')).whiteSpace") == 'pre-line', "tuile : le saut de ligne du français est affiché (white-space: pre-line)")
         await o.attendre("document.getElementById('total').textContent.includes('Total')", 10)

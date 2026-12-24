@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 24/12/2026: 1.15.301 - world map: more room for the regions
+- Request from Klaatou: "no visitors" is no longer written on each thumbnail; a region shows a line only when someone is there (`carte.html` and the map opened with M).
+- Smaller header in `carte.html`: title, name and boxes on one line; total, search and buttons on the next. The rows of categories and letters are folded behind **Categories** and **A-Z**; the browser remembers the choice.
+- Tests: `carte_categories`, `carte_pseudos`, `v47`, `v52`.
+
 ### 24/12/2026: 1.15.300 - new conversion: the zones placed by hand stay in place
 - **Seen** (demo, Hobbit and Sandbox_BMoG regions): after a new conversion, portals, arrivals and panels had shifted, from a few metres to more than 200 m. **Cause**: the page centres a single-GLB region on the average of its pieces; their number changes as `oar2glb.py` improves, and a tiled region is not centred.
 - `oars2site.py`, with `--html-arg=--update`: compares the old and the new model, then moves by the same gap the zones placed by hand, the starting view and the sea. A line of the log gives the gap; old files kept as `.bak`. Models too different: nothing is moved, warning.

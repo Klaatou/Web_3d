@@ -930,9 +930,10 @@ MAP_PAGE_TEMPLATE = r"""<!DOCTYPE html>
 <style>
 [hidden]{display:none!important}
 body{margin:0;background:#fff;color:#000;font:14px/1.5 ui-monospace,Consolas,monospace}
-main{max-width:none;margin:0 auto;padding:20px}
-h1{font-size:20px;margin:0 0 4px}
-#grid{display:grid;gap:12px;justify-content:start;margin:16px 0}
+main{max-width:none;margin:0 auto;padding:10px 20px 20px}
+h1{font-size:20px;margin:0}
+#top{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;margin-bottom:4px}   /* 1.15.301 : titre, pseudo et cases sur une ligne */
+#grid{display:grid;gap:12px;justify-content:start;margin:10px 0 16px}
 .tile{box-sizing:border-box;display:flex;flex-direction:column;gap:4px;width:170px;padding:6px;border:2px solid #000;border-radius:8px;background:#fff;color:#000;text-decoration:none}
 a.tile:hover{background:#eee}
 .tile img,.tile .ph{width:100%;aspect-ratio:1;object-fit:cover;background:#ccc;border:1px solid #000;display:block}
@@ -947,12 +948,9 @@ footer{padding-right:44px}   /* 1.6.13 : le texte du pied de page ne passe pas s
 #credit:focus-visible{outline:3px solid #000;outline-offset:3px}
 #creditTip{display:none;position:absolute;right:0;bottom:calc(100% + 8px);width:max-content;max-width:min(300px,calc(100vw - 24px));box-sizing:border-box;padding:5px 9px;background:#000;color:#fff;border:1px solid #fff;border-radius:6px;font:12px/1.4 ui-monospace,Consolas,monospace;pointer-events:none}
 #credit:hover #creditTip,#credit:focus-visible #creditTip{display:block}
-#who{margin:8px 0}
-#who input{font:inherit;width:200px;border:2px solid #000;border-radius:6px;padding:4px 6px}
-#who label.chk{display:inline-block;margin-left:12px}
+#who input{font:inherit;width:200px;border:2px solid #000;border-radius:6px;padding:2px 6px}
 #who label.chk input{width:auto}
 .tile span{font-size:12px;white-space:pre-line}
-#tools{margin:8px 0}
 #tools small{margin-left:8px}
 #keyrow{margin:16px 0 8px;font-size:12px}
 #keyrow summary{cursor:pointer;opacity:.7;width:max-content}
@@ -962,7 +960,7 @@ footer{padding-right:44px}   /* 1.6.13 : le texte du pied de page ne passe pas s
 #keyrow label.chk input{width:auto}
 #keyrow small{margin-left:8px}
 #keyState{display:block;margin:2px 0 0 0!important}
-#total{font-weight:bold;margin:4px 0}
+#total{font-weight:bold}
 .tile.arr{outline:5px dashed #000;outline-offset:2px;background:#ffe9a8;animation:arrblink .9s steps(1,end) infinite}
 @keyframes arrblink{0%{outline-width:5px}50%{outline-width:0}}
 .tile .arrb{font-weight:bold}
@@ -974,14 +972,16 @@ footer{padding-right:44px}   /* 1.6.13 : le texte du pied de page ne passe pas s
 #zoom.info img{margin:0 auto;max-height:min(400px,55vh)}
 #zoom div p{margin:4px 2px 0;overflow-wrap:anywhere}
 #zoom div p:first-child{font-weight:bold}
+#line{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
 #totrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
-#bar{position:sticky;top:0;z-index:10;background:#fff;padding:4px 0 8px;border-bottom:2px solid #000}
+#bar{position:sticky;top:0;z-index:10;background:#fff;padding:4px 0 6px;border-bottom:2px solid #000}
 #bar .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
 #bar button{font:inherit;font-size:13px;border:2px solid #000;border-radius:6px;background:#fff;color:#000;padding:3px 8px;cursor:pointer;white-space:nowrap}
 #bar button:hover{background:#ddd}
 #bar button[aria-pressed="true"]{background:#000;color:#fff}
 #bar button:focus-visible,.ib:focus-visible{outline:3px solid #000;outline-offset:2px}
 #bar input{font:inherit;width:260px;max-width:60vw;border:2px solid #000;border-radius:6px;padding:3px 6px}
+#line .row{margin-top:0}
 #letters button{min-width:32px;padding:3px 6px}
 .cell{position:relative}
 .tile.ici{outline:5px solid #000;outline-offset:2px;background:#ffe9a8}
@@ -994,11 +994,12 @@ footer{padding-right:44px}   /* 1.6.13 : le texte du pied de page ne passe pas s
 <body><script>
 __I18N__
 </script><main>
-<h1 __TITLE_ATTR__>__TITLE__</h1>
-<div id="who"><label><span data-i18n="map.pseudo">Mon pseudo : </span><input id="pseudo" maxlength="24" placeholder="Visiteur" data-i18n-ph="map.visitor" autocomplete="nickname"></label> <small data-i18n="map.pseudo.note">mémorisé dans ce navigateur ; transmis aux régions que tu visites</small> <label class="chk"><input type="checkbox" id="showurl"> <span data-i18n="map.showurl">Afficher les adresses</span></label></div>
+<div id="top"><h1 __TITLE_ATTR__>__TITLE__</h1>
+<div id="who"><label data-i18n-title="map.pseudo.note" title="mémorisé dans ce navigateur ; transmis aux régions que tu visites"><span data-i18n="map.pseudo">Mon pseudo : </span><input id="pseudo" maxlength="24" placeholder="Visiteur" data-i18n-ph="map.visitor" autocomplete="nickname"></label></div>
 <div id="tools"><label class="chk"><input type="checkbox" id="alert"> <span data-i18n="map.alert">Surveillance des arrivées (son et repère)</span></label> <small id="alertState"></small></div>
-<div id="bar"><div id="totrow"><div id="total"></div><span id="occin"></span><span id="occl" class="row" style="margin:0"></span></div>
-<div id="find" class="row" hidden><label><span data-i18n="map.search">Chercher : </span><input id="q" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="nom, créateur, description" data-i18n-ph="map.search.ph"></label><span id="modes" class="row" style="margin:0"></span><span id="shown" aria-live="polite"></span></div>
+<label class="chk"><input type="checkbox" id="showurl"> <span data-i18n="map.showurl">Afficher les adresses</span></label></div>
+<div id="bar"><div id="line"><div id="totrow"><div id="total"></div><span id="occin"></span><span id="occl" class="row" style="margin:0"></span></div>
+<div id="find" class="row" hidden><label><span data-i18n="map.search">Chercher : </span><input id="q" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="nom, créateur, description" data-i18n-ph="map.search.ph"></label><span id="modes" class="row" style="margin:0"></span><span id="shown" aria-live="polite"></span></div></div>
 <div id="cats" class="row" hidden></div>
 <div id="letters" class="row" hidden></div></div>
 <div id="grid"></div>
@@ -1125,6 +1126,8 @@ __I18N__
   const namesText = (k, w, v) => { const nm = nms[k]; if (!nm) return ''; const lst = (a, rest) => { const shown = a.slice(0, 5), extra = Math.max(rest - shown.length, 0); return shown.join(', ') + (extra ? tr('map.and') + trn('map.other', extra) : ''); }; const out = []; if (nm.w.length) out.push(lst(nm.w, w)); if (nm.v.length) out.push(tr('map.viewers', lst(nm.v, Math.max(v - w, 0)))); return out.join('\n'); };   // pseudos (serveur lance avec --map-names-key, carte ouverte avec #pseudos=CLE) : les promeneurs, le plus recent d'abord, puis les visiteurs en vue globale
   // 1.15.276 : recherche, catégories, régions occupées, lettres
   const $ = id => document.getElementById(id), bar = $('bar'), FIND_MIN = 12, OCC_MAX = 5;
+  let open = '';   // 1.15.301 : rangees de categories (c) et de lettres (l) repliees au depart ; choix garde par le navigateur
+  try { open = (localStorage.getItem('glb2html_map_open') || '').replace(/[^cl]/g, ''); } catch (e) {}
   let fCat = '', fOcc = false, fQ = '', az = false, occAll = false, ici = null, iciT = 0;
   const plain = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const letterOf = r => { const c = plain(r.name).charAt(0); return c >= 'a' && c <= 'z' ? c.toUpperCase() : '#'; };
@@ -1140,7 +1143,7 @@ __I18N__
   const buttons = (box, L) => {   // une rangée de boutons, refaite seulement si elle change ; le bouton actif au clavier le reste
     const s = JSON.stringify(L); if (box._s === s) return; box._s = s;
     const a = document.activeElement, k = a && box.contains(a) ? a.dataset.k : null; box.textContent = '';
-    for (const x of L) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = x.k; b.textContent = x.t; if (x.on !== undefined) b.setAttribute('aria-pressed', String(x.on)); box.append(b); if (x.k === k) b.focus({ preventScroll: true }); }
+    for (const x of L) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = x.k; b.textContent = x.t; if (x.on !== undefined) b.setAttribute('aria-pressed', String(x.on)); if (x.ex !== undefined) b.setAttribute('aria-expanded', String(x.ex)); box.append(b); if (x.k === k) b.focus({ preventScroll: true }); }
   };
   const onBtn = (box, f) => box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(b.dataset.k); });
   const redraw = () => { const s = window.getSelection(); if (s && !s.isCollapsed && grid.contains(s.anchorNode)) s.removeAllRanges(); draw(); };
@@ -1157,7 +1160,7 @@ __I18N__
     clearTimeout(iciT); iciT = setTimeout(() => { ici = null; for (const x of grid.querySelectorAll('.ici')) x.classList.remove('ici'); }, 2500);
   };
   $('q').addEventListener('input', e => { fQ = e.target.value.trim(); refilter(); });
-  onBtn($('modes'), k => { if (k === 'all') { clearFind(); az = false; } else fOcc = !fOcc; refilter(); });
+  onBtn($('modes'), k => { if (k === 'c' || k === 'l') { open = open.includes(k) ? open.replace(k, '') : open + k; try { localStorage.setItem('glb2html_map_open', open); } catch (e) {} redraw(); return; } if (k === 'all') { clearFind(); az = false; } else fOcc = !fOcc; refilter(); });
   onBtn($('cats'), k => { fCat = fCat === k ? '' : k; refilter(); });
   onBtn($('letters'), k => { az = true; redraw(); const c = [...grid.querySelectorAll('.cell')].find(x => x._l === k); if (c) under(c); });
   onBtn($('occl'), k => { if (k === '+') { occAll = true; lastSig = ''; redraw(); return; } const r = MAP.find(x => x && x.name && keyOf(x) === k); if (r) goTo(r); });
@@ -1169,9 +1172,11 @@ __I18N__
     buttons($('occl'), head.map(r => ({ k: keyOf(r), t: occ.length > 1 ? r.name + ' (' + visOf(r) + ')' : r.name })).concat(occ.length > head.length ? [{ k: '+', t: (tr('map.and') + trn('map.other', occ.length - head.length)).trim() }] : []));
     const n = new Map(); for (const r of list) { const i = infoOf(r); if (i) for (const c of new Set(i.cat.map(c => c.toLowerCase()))) { const e = n.get(c) || { n: 0, t: catName(i.cat.find(x => x.toLowerCase() === c)) }; e.n++; n.set(c, e); } }
     const big = list.length >= FIND_MIN || n.size > 0;
-    $('find').hidden = $('letters').hidden = !big; $('cats').hidden = !n.size; bar.style.borderBottomWidth = big ? '' : '0';
+    $('find').hidden = !big; $('letters').hidden = !big || !open.includes('l'); $('cats').hidden = !n.size || !open.includes('c'); bar.style.borderBottomWidth = big ? '' : '0';
     if (!big) return;
-    buttons($('modes'), [{ k: 'all', t: tr('map.all', list.length), on: !fCat && !fOcc && !fQ && !az }].concat(totGot ? [{ k: 'occ', t: tr('map.occ', seen.size), on: fOcc }] : []));
+    buttons($('modes'), [{ k: 'all', t: tr('map.all', list.length), on: !fCat && !fOcc && !fQ && !az }].concat(totGot ? [{ k: 'occ', t: tr('map.occ', seen.size), on: fOcc }] : [])
+      .concat(n.size ? [{ k: 'c', t: (open.includes('c') ? '\u25be ' : '\u25b8 ') + (fCat && n.has(fCat) ? tr('map.cats.on', n.get(fCat).t) : tr('map.cats')), on: !!fCat, ex: open.includes('c') }] : [])
+      .concat([{ k: 'l', t: (open.includes('l') ? '\u25be ' : '\u25b8 ') + 'A-Z', on: az, ex: open.includes('l') }]));
     buttons($('cats'), [...n].sort((a, b) => (a[0] === CATKO) - (b[0] === CATKO) || a[1].t.localeCompare(b[1].t, LANG)).map(([k, e]) => ({ k, t: e.t + ' ' + e.n, on: fCat === k })));
     buttons($('letters'), [...new Set(shown.map(letterOf))].sort().map(c => ({ k: c, t: c })));
     const s = fCat || fOcc || fQ ? trn('map.shown', shown.length) : ''; if ($('shown').textContent !== s) $('shown').textContent = s;
@@ -1180,7 +1185,7 @@ __I18N__
   const draw = () => {
     const sel = window.getSelection ? window.getSelection() : null;
     if (sel && !sel.isCollapsed && grid.contains(sel.anchorNode)) { drawLater = true; return; }
-    const sig = JSON.stringify([MAP.map(r => r && [r.name, r.url, r.x, r.y, r.spawn, r.room, r.presence, r.thumb ? r.thumb.length : 0]), counts, vis, nms, answered, hasVis, urlOn(), pseudo(), arrMark, al.checked, C.showUrl, emptyText(), infoN, fCat, fOcc, fQ, az]);
+    const sig = JSON.stringify([MAP.map(r => r && [r.name, r.url, r.x, r.y, r.spawn, r.room, r.presence, r.thumb ? r.thumb.length : 0]), counts, vis, nms, answered, hasVis, urlOn(), pseudo(), arrMark, al.checked, C.showUrl, emptyText(), infoN, fCat, fOcc, fQ, az, open]);
     if (sig === lastSig && grid.firstChild) return;   // rien n'a change depuis le dernier dessin : le DOM n'est pas touche (selection et zoom restent)
     lastSig = sig;
     const zoomWas = !zoom.hidden; hideZoom();
@@ -1211,9 +1216,11 @@ __I18N__
       const srv = srvOf(r), k = srv + '|' + (r.room || '');
       if (answered[srv] && r.room) {   // v47 : visiteurs (promeneurs et spectateurs) et promeneurs, en texte ; un ancien serveur ne donne que les promeneurs
         const w = counts[k] || 0, v = hasVis[srv] ? Math.max(vis[k] || 0, w) : -1;
-        const s = document.createElement('span');
-        const nt = namesText(k, w, v); s.textContent = countText(v, w) + (nt ? '\n' + nt : '');
-        t.append(s);
+        if (v > 0 || w > 0) {   // 1.15.301 : personne : rien d'ecrit sur la vignette
+          const s = document.createElement('span');
+          const nt = namesText(k, w, v); s.textContent = countText(v, w) + (nt ? '\n' + nt : '');
+          t.append(s);
+        }
       }
       if (al.checked && arrMark[k]) {   // v52 : repere de la region ou quelqu'un vient d'arriver (bordure clignotante ET texte), jusqu'au survol de la tuile
         t.classList.add('arr'); const a = document.createElement('span'); a.className = 'arrb'; a.textContent = tr('map.arrived', arrMark[k]); t.append(a);

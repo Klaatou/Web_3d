@@ -6,7 +6,7 @@ Vérifie avec de vrais serveurs de présence et Chromium :
   (visiteurs en vue globale, y compris un promeneur qui y est repassé) ; 5 clés refusées par minute et par adresse ; clé de 8 caractères au moins ;
   l'ancienne option --map-names ne donne plus aucun pseudo (avertissement) ;
 - la carte : sans #pseudos= seulement les nombres ; avec la bonne clé les pseudos (français, anglais, carte ouverte par M) ; mauvaise clé : rien ;
-  « 1 promeneur » (tous les visiteurs marchent : un seul nombre), « 2 visiteurs, dont 1 en promenade », « 1 visiteur », « aucun visiteur » ;
+  « 1 promeneur » (tous les visiteurs marchent : un seul nombre), « 2 visiteurs, dont 1 en promenade », « 1 visiteur », rien si personne (1.15.301) ;
   cinq pseudos au plus puis « et 2 autres » ; le total suit la même règle ;
 - un pseudo piégé (« <b>x</b> ») venu d'un serveur quelconque reste du texte, jamais du HTML.
 
@@ -106,7 +106,7 @@ async def main():
         if os.environ.get("CHROMIUM"):
             kw["executable_path"] = os.environ["CHROMIUM"]
         br = await p.chromium.launch(**kw)
-        cond = "[...document.querySelectorAll('.tile')].filter(t => t.querySelector('span')).length === 8"
+        cond = "[...document.querySelectorAll('.tile')].filter(t => t.querySelector('span')).length === 7"
 
         async def pret(o):
             try:
@@ -122,7 +122,7 @@ async def main():
 
         print("--- 3. carte.html sans clé (visiteur ordinaire) : seulement les nombres")
         o, t = await lire(BASE + "carte.html")
-        attendu = {"Alpha": "1 promeneur", "Beta": "2 visiteurs, dont 1 en promenade", "Gamma": "1 visiteur", "Delta": "1 promeneur", "Epsilon": "7 promeneurs", "Zeta": "1 promeneur", "Eta": "aucun visiteur", "Phi": "1 visiteur"}
+        attendu = {"Alpha": "1 promeneur", "Beta": "2 visiteurs, dont 1 en promenade", "Gamma": "1 visiteur", "Delta": "1 promeneur", "Epsilon": "7 promeneurs", "Zeta": "1 promeneur", "Eta": "", "Phi": "1 visiteur"}
         rapport({k: v["ligne"] for k, v in t.items()} == attendu, "sans clé : un seul nombre par tuile, aucun pseudo", {k: v["ligne"] for k, v in t.items()})
         tot = await o.ev("document.getElementById('total').textContent")
         rapport(tot == "8 régions · Total : 14 visiteurs, dont 11 en promenade", "total sur la même règle", tot)
@@ -144,7 +144,7 @@ async def main():
         rapport(L["Delta"] == "1 promeneur\nBob", "un promeneur seul : « 1 promeneur » (pas de visiteur en double) puis son pseudo", L["Delta"])
         rapport(L["Epsilon"] == "7 promeneurs\nW7, W6, W5, W4, W3 et 2 autres", "sept promeneurs : cinq pseudos puis « et 2 autres »", L["Epsilon"])
         rapport(L["Phi"] == "1 visiteur\nen vue globale : Eva", "un promeneur repassé en vue globale garde son pseudo sur la carte", L["Phi"])
-        rapport(L["Eta"] == "aucun visiteur", "salon vide : « aucun visiteur »", L["Eta"])
+        rapport(L["Eta"] == "", "salon vide : rien d'ecrit (1.15.301)", L["Eta"])
         z = t["Zeta"]
         rapport(z["ligne"] == "1 promeneur\n<b>x</b>, A<img src=x>\nen vue globale : <i>y</i>" and z["nb"] == 1 and z["ni"] == 0 and z["imgs"] == 0, "pseudos pièges : du texte, ni <b>, ni <i>, ni <img> dans la tuile", z)
         rapport(not o.errs, "aucune erreur de page", o.errs)
@@ -170,7 +170,7 @@ async def main():
             o = await Onglet(br).ouvrir(BASE + "index.html?region=Page" + hash_)
             await o.ev("document.getElementById('mapBtn').click()")
             await o.attendre("document.querySelectorAll('#mapGrid .mapTile').length === 8", 20)
-            await o.attendre("[...document.querySelectorAll('#mapGrid .mapTile')].filter(b => b.querySelector('span')).length === 8", 25)
+            await o.attendre("[...document.querySelectorAll('#mapGrid .mapTile')].filter(b => b.querySelector('span')).length === 7", 25)
             if avec_pseudos:
                 await o.attendre("[...document.querySelectorAll('#mapGrid .mapTile')].some(b => b.textContent.includes('autres'))", 25)
             tl = {b["nom"]: b["ligne"] for b in await o.ev("() => [...document.querySelectorAll('#mapGrid .mapTile')].map(b => ({ nom: b.querySelector('b').textContent, ligne: (b.querySelector('span') || {}).textContent || '' }))")}

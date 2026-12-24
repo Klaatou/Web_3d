@@ -700,6 +700,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 24/12/2026 |            | 1.15.298 | Lot 1.15.298 : plus de rayures bleues sur le sol vu de loin, mer à sa vraie hauteur |
 | 24/12/2026 |            | 1.15.299 | Lot 1.15.299 : documents : mise à jour de la démo, zones décalées après une reconversion |
 | 24/12/2026 |            | 1.15.300 | Lot 1.15.300 : `oars2site.py --html-arg=--update` recale les zones posées à la main sur le nouveau modèle |
+| 24/12/2026 |            | 1.15.301 | Lot 1.15.301 : carte des mondes : en-tête réduit, catégories et lettres repliées, rien d'écrit sur une région vide |
 
 ## Commandes utiles
 
