@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.11 - ce que la conversion laisse de côté
+- Demande de Klaatou : savoir ce qui n'est pas repris. Nouvel outil `tools/laisse_de_cote.py` : lit un dossier d'OAR et écrit, région par région, les objets dont le script n'est pas rejoué (téléporteurs, liens, radio et vidéo, diaporamas, danses, personnages, vendeurs…), leur place, les destinations et les adresses trouvées, et la musique des parcelles. Page HTML avec recherche, et CSV.
+- Documents : `CONVERTIR_OARS.md` § 12. Test : `tests/laisse_de_cote.py` (nouveau). Essayé sur trois vrais OAR.
+
 ### 25/12/2026 : 1.16.10 - s'asseoir
 - Demande de Klaatou : pouvoir s'asseoir. Bouton **S'asseoir** dans la bulle de tout objet qui a une surface où se poser, pour tous les visiteurs ; dos au dossier. Avancer relève.
 - `oar2glb.py` lit les places réglées dans OpenSim (`llSitTarget`) et les écrit dans le GLB (`extras.sits`), boules de pose invisibles comprises. Sans elles (régions déjà converties), la page se sert du point cliqué.

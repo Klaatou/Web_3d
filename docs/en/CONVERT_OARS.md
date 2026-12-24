@@ -236,3 +236,17 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 - A region whose `NOM.doors.json` is newer than the OAR is skipped, unless `--force`. An OAR with no region in the site is counted, not converted.
 - **Noise of the doors** (1.16.6): to add it to regions already converted, run this command again with `--force`.
 - The night lamps are also redone without convoar, OAR by OAR: `oar2glb.py --lights-only` (`MANUAL.md` § 3.4). The programmed movements need the full conversion.
+
+## 12. What the conversion leaves out: `laisse_de_cote.py`
+
+An OAR contains scripts that the page does not replay: teleporters, links, radios, slideshows, dances, vendors… This tool (1.16.11, in `tools/`) reads the OARs, without convoar and without changing anything, and writes the list region by region (its texts are in French):
+
+```powershell
+python .\tools\laisse_de_cote.py "P:\chemin\OAR" --sortie "P:\chemin\laisse_de_cote.html"
+```
+
+- Two files: a page to open in the browser (summary, search, one part per region) and the same table as CSV.
+- For each object: what its script does, its place in OpenSim, the destinations, addresses, images or animations found, and what can be placed in the page instead (portal, link zone, radio zone, board as a slideshow).
+- The music and the media of the **parcels** are there too.
+- `--region MOT`: only the OARs whose name contains this word. The subfolders are read.
+- The scripts are read, not run: a script that contains a function without using it is listed anyway. The doors with no simple movement and the sounds left out are reported by `oar2glb.py` during the conversion.

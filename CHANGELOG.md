@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.11 - what the conversion leaves out
+- Asked by Klaatou: knowing what is not carried over. New tool `tools/laisse_de_cote.py`: reads a folder of OARs and writes, region by region, the objects whose script is not replayed (teleporters, links, radio and video, slideshows, dances, characters, vendors…), their place, the destinations and addresses found, and the music of the parcels. HTML page with a search, and CSV.
+- Documents: `CONVERT_OARS.md` § 12. Test: `tests/laisse_de_cote.py` (new). Tried on three real OARs.
+
 ### 25/12/2026: 1.16.10 - sitting
 - Asked by Klaatou: being able to sit. **Sit** button in the bubble of any object with a surface to sit on, for all visitors; back to the backrest. Moving forward makes you stand.
 - `oar2glb.py` reads the seats set in OpenSim (`llSitTarget`) and writes them in the GLB (`extras.sits`), invisible pose balls included. Without them (regions already converted), the page uses the clicked point.

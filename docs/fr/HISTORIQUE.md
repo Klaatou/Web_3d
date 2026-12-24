@@ -715,6 +715,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 24/12/2026 |            | 1.16.8 | Lot 1.16.8 : portes des OAR écrites dans le GLB |
 | 25/12/2026 |            | 1.16.9 | Lot 1.16.9 : bruit de porte ordinaire choisi à l'oreille |
 | 25/12/2026 |            | 1.16.10 | Lot 1.16.10 : s'asseoir, places assises des OAR |
+| 25/12/2026 |            | 1.16.11 | Lot 1.16.11 : liste de ce que la conversion laisse de côté |
 
 ## Commandes utiles
 

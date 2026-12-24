@@ -236,3 +236,17 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 - Une région dont `NOM.doors.json` est plus récent que l'OAR est sautée, sauf avec `--force`. Un OAR qui n'a pas de région dans le site est compté, pas converti.
 - **Bruit des portes** (1.16.6) : pour l'ajouter à des régions déjà converties, relancer cette commande avec `--force`.
 - Les lampes de nuit se refont de même sans convoar, OAR par OAR : `oar2glb.py --lights-only` (`MANUEL.md` § 3.4). Les mouvements programmés demandent la conversion complète.
+
+## 12. Ce que la conversion laisse de côté : `laisse_de_cote.py`
+
+Un OAR contient des scripts que la page ne rejoue pas : téléporteurs, liens, radios, diaporamas, danses, vendeurs… Cet outil (1.16.11, dans `tools/`) lit les OAR, sans convoar et sans rien modifier, et écrit la liste région par région :
+
+```powershell
+python .\tools\laisse_de_cote.py "P:\chemin\OAR" --sortie "P:\chemin\laisse_de_cote.html"
+```
+
+- Deux fichiers : une page à ouvrir dans le navigateur (bilan, recherche, une partie par région) et le même tableau en CSV.
+- Pour chaque objet : ce que fait son script, sa place dans OpenSim, les destinations, adresses, images ou animations trouvées, et ce qu'on peut poser dans la page à la place (portail, zone lien, zone radio, tableau en diaporama).
+- La musique et le média des **parcelles** y sont aussi.
+- `--region MOT` : seulement les OAR dont le nom contient ce mot. Les sous-dossiers sont lus.
+- Les scripts sont lus, pas exécutés : un script qui contient une fonction sans s'en servir est cité quand même. Les portes sans mouvement simple et les sons laissés sont dits par `oar2glb.py` pendant la conversion.
