@@ -55,7 +55,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 PTS = {"nord": (0, 0, -4), "sud": (0, 0, 4), "ouest": (-5.2, 0, 0), "fenetre": (10.5, 0, 0), "dedans": (-2.5, 0.05, 1), "dedans2": (2.8, 0.05, -2), "pied": (-4.27, -0.12, 0), "canape": (-1.1, 0.05, 2.8), "loin": (-14, 0, -14)}
 ANGLE = {f"angle{i}": (-3.85, 0.05, -2.8 + 0.15 * i) for i in range(38)}   # dedans, a 15 cm du mur ouest (au ras du mur, des points isoles de 1 a 2 cm restent possibles)
 PTS.update(ANGLE)
-PHOTO = """async pts => { const v = window.__v, c = v.camera, T = c.position.constructor, L = v.oarLightInfo()[0].pos, dx = L[0] - 1, dy = L[1] - 1.6, dz = L[2];
+PHOTO = """async pts => { const v = window.__v, c = v.camera, T = c.position.constructor, L = v.oarLightInfo().find(l => Math.abs(l.distance - 12) < 0.01).pos, dx = L[0] - 1, dy = L[1] - 1.6, dz = L[2];
   const cam = c.clone(); cam.aspect = 1; cam.fov = 40; cam.near = 44.7; cam.updateProjectionMatrix(); cam.position.set(dx, dy + 45, dz + 0.01); cam.lookAt(new T(dx, dy, dz)); cam.updateMatrixWorld(true);
   const r = v.renderer, W = r.domElement.width, H = r.domElement.height, gl = r.getContext(), out = {};
   r.render(v.scene, cam);
@@ -66,26 +66,32 @@ PHOTO = """async pts => { const v = window.__v, c = v.camera, T = c.position.con
 async def main():
     from playwright.async_api import async_playwright
     site = tmp / "site"; site.mkdir(); maison(site / "m.glb")
-    for nom in ("m1", "m0"):
+    PLUS = dict(LUM, lights=[{"name": f"p{i}", "position": [-6 + (i % 10) * 1.3, 25 + i // 10, 0], "color": [1, 1, 1], "intensity": 0.01, "radius": 0.2} for i in range(40)] + LUM["lights"])   # 1.15.294 : 40 lampes de plus : celles de la maison passent apres la vingtieme
+    for nom in ("m1", "m0", "m40"):
         html(site / "m.glb", "-o", site / (nom + ".html"), "--modular", "--no-sea")
         t = (site / (nom + ".html")).read_text(encoding="utf-8"); a = "const viewer = createViewer("; assert a in t
         (site / (nom + ".html")).write_text(t.replace(a, "const viewer = window.__v = createViewer(", 1), encoding="utf-8")
         c = site / (nom + ".config.json"); j = json.loads(c.read_text(encoding="utf-8")); j["night"] = True; j["mergeStatic"] = nom == "m1"; c.write_text(json.dumps(j), encoding="utf-8")
-        (site / (nom + ".lights.json")).write_text(json.dumps(LUM), encoding="utf-8")
+        (site / (nom + ".lights.json")).write_text(json.dumps(PLUS if nom == "m40" else LUM), encoding="utf-8")
+        if nom == "m40":
+            j["oarMaxLights"] = 60; c.write_text(json.dumps(j), encoding="utf-8")
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(site)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
         br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
         try:
-            for nom in ("m0", "m1"):
-                print("--- " + ("avec fusion" if nom == "m1" else "sans fusion"))
+            for nom in ("m0", "m1", "m40"):
+                print("--- " + {"m1": "avec fusion", "m0": "sans fusion", "m40": "sans fusion, 42 lampes"}[nom])
                 pg = await (await br.new_context(viewport={"width": 700, "height": 700}, locale="fr-FR")).new_page()
                 errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: errs.append(m.text) if m.type == "error" and "favicon" not in m.text and "404" not in m.text else None)
                 await pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/{nom}.html")
                 await pg.wait_for_function("document.getElementById('msg') === null && window.__v && window.__v.oarWallInfo().on", timeout=60000)
                 rapport(bool(await pg.evaluate("window.__v.mergeStats()")) == (nom == "m1"), "fusion : " + ("active" if nom == "m1" else "inactive"), await pg.evaluate("window.__v.mergeStats()"))
                 await pg.wait_for_timeout(1500)
+                if nom == "m40":
+                    rg = await pg.evaluate("window.__v.oarLightInfo().findIndex(l => Math.abs(l.distance - 12) < 0.01)")
+                    rapport(rg >= 20, "la lampe de la maison est au-dela de la vingtieme", rg)
                 avec = await pg.evaluate(PHOTO, PTS); s1 = await pg.evaluate("window.__v.oarWallInfo().ms")
                 await pg.wait_for_timeout(1500)
                 rapport(await pg.evaluate("window.__v.oarWallInfo().ms") == s1, "rien ne change : rien n'est redessine")

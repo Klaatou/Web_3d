@@ -6,6 +6,20 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 24/12/2026 : 1.15.295 - revenir en arrière et lieux visités
+- Demande de Klaatou : pouvoir retourner à un endroit déjà visité avant un saut. **Retour arrière**, ou le bouton **« Revenir »**, remonte saut par saut : double-clic, « Aller à », R, arrivée, portail, « Rejoindre », carte de la page ; aussi vers une autre région ou un autre site (l'endroit quitté passe dans l'adresse, `#from=`, aussitôt nettoyée).
+- Bouton **« Lieux »** : liste de tous les endroits quittés, recherche, étoile et nom, effacer, retour d'un clic. Environ 20 000 lieux par site dans le navigateur.
+- **Fichier du PC** (`lieux_web3d.json`) : choisi une fois sur chaque site, il tient un seul historique pour tous (Edge, Chrome ; page en `https`). Copie à enregistrer et à récupérer partout ailleurs.
+- Serveur de présence inchangé. Test : `tests/lieux.py` ; le choix du fichier par la fenêtre de Windows n'a pas pu être essayé.
+- Manuel § 7.75.
+
+### 24/12/2026 : 1.15.294 - lumières OpenSim : plus nombreuses et de plus loin
+- Demande de Klaatou : voir les lampes s'allumer de plus loin. La page n'en allumait que 20 à la fois au plus, les plus proches. **« Allumées ensemble »** monte maintenant jusqu'à ce que la carte graphique accepte : 20 au moins, 200 au plus. Le défaut reste 10. Même maximum pour la clé `oarMaxLights`.
+- **« Portée »** (nouveau curseur de Réglages, × 1 à × 5, et clé `oarRange` de `NOM.config.json`) multiplie la distance éclairée autour de chaque lampe.
+- Les murs arrêtent toutes les lampes allumées, plus seulement les vingt premières.
+- Le calcul des lumières reste une boucle dans la carte graphique (three.js la recopiait une fois par lampe), et une lampe hors de portée ou de dos est écartée d'emblée. Mesuré sans carte graphique : même temps par image qu'avant à 10 et 20 lampes ; 100 lampes, 105 ms ; 200 lampes, 172 ms.
+- Tests : `tests/lumieres_max.py`, `tests/lumieres_murs.py`. Non essayé : Windows, Edge, vraie carte graphique.
+
 ### 23/12/2026 : 1.15.293 - icône d'onglet des pages : le globe seul
 - L'icône incorporée de `index.html`, `carte.html`, des pages autonomes et du viewer est maintenant le globe seul, sans l'anneau, la même image que `favicon.ico`. Avant, sans `favicon.ico` posé à côté de la page, l'onglet montrait le globe avec son anneau, plus petit.
 - L'icône « Réalisé avec Web_3d » (en bas à droite) garde son anneau. Un `favicon.ico` à côté de la page reste préféré.

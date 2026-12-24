@@ -11,8 +11,8 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#__SKY_HEX__}
 #view{position:fixed;inset:0}
 canvas{display:block;touch-action:none}
-#walkBtn,#helpBtn,#mapBtn,#homeBtn,#centerBtn,#flyBtn,#grabBtn,#padBtn,#walkHint,#stateInfo,#spawnInfo,#soundInfo{font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
-#walkBtn,#helpBtn,#mapBtn,#homeBtn,#centerBtn,#flyBtn,#grabBtn,#padBtn{cursor:pointer}
+#walkBtn,#helpBtn,#mapBtn,#homeBtn,#backBtn,#placesBtn,#centerBtn,#flyBtn,#grabBtn,#padBtn,#walkHint,#stateInfo,#spawnInfo,#soundInfo{font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
+#walkBtn,#helpBtn,#mapBtn,#homeBtn,#backBtn,#placesBtn,#centerBtn,#flyBtn,#grabBtn,#padBtn{cursor:pointer}
 @keyframes walkPulse{0%,49%{background:#fffffff0;color:#000}50%,100%{background:#000;color:#fff}}   /* 1.8.5 : clignotement noir/blanc (pas de couleur), 1,2 s par cycle */
 #walkBtn.pulse{animation:walkPulse 1.2s infinite}
 #fxHint{font:inherit;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:6px 10px;margin-right:6px;cursor:pointer;animation:walkPulse 1.2s infinite}   /* 1.12.28 : icone qui propose les effets (reflets, rendu leger) a la place de la bulle */
@@ -207,6 +207,11 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #delPanel{position:fixed;right:10px;bottom:56px;z-index:30;max-width:340px;max-height:50vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
 #modPanel{position:fixed;right:10px;bottom:56px;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;width:360px;min-width:230px;min-height:120px;max-width:98vw;max-height:92vh;overflow:hidden;resize:both;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}#modPanel:not([style*=height]){max-height:50vh}#modPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#modPanel .mh{margin-top:0;cursor:move;touch-action:none;user-select:none}#modPanel .ma{flex-wrap:wrap}#modPanel .ml{flex:1 1 auto;min-height:0;overflow:auto;margin-top:5px;border-top:1px solid #000}#modPanel .dn{flex:1;word-break:break-word}#modPanel button,#modPanel label{font:inherit;font-size:12px;cursor:pointer}#modPanel button{padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000}   /* 1.15.255 ; 1.15.266 : fenetre deplacable et redimensionnable */
 body.touch #modPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:92vw;max-height:70vh;font-size:14px}body.touch #modPanel button,body.touch #modPanel label{min-height:40px;font-size:14px}
+#lieuxWin{position:fixed;right:10px;bottom:56px;z-index:31;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;width:460px;height:420px;min-width:260px;min-height:180px;max-width:98vw;max-height:92vh;overflow:hidden;resize:both;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff5;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
+#lieuxWin .lxT{display:flex;align-items:center;cursor:move;touch-action:none}#lieuxWin .lxT b{flex:1}#lieuxWin .lxR{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#lxFind{flex:1;min-width:90px;font:inherit}#lxFileRow>span{flex-basis:100%}
+#lieuxWin button{font:inherit;padding:3px 8px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}#lxList{flex:1;overflow:auto;border:1px solid #000;border-radius:4px;padding:4px}
+#lieuxWin .lxL{display:flex;gap:4px;margin-bottom:4px;align-items:stretch}#lieuxWin .lxL input{flex:1;min-width:0;font:inherit}#lieuxWin .lxGo{flex:1;min-width:0;text-align:left}#lieuxWin .lxGo b,#lieuxWin .lxGo span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.touch #lieuxWin{z-index:47;right:4vw;bottom:auto;top:6vh;width:92vw;height:75vh;font-size:14px}body.touch #lieuxWin button{min-height:40px;font-size:14px}
 body.touch #delPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:min(340px,92vw);max-height:70vh;font-size:14px}body.touch #delPanel button{min-height:40px;font-size:14px}   /* 1.15.249 */
 #delPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#delPanel .dn{flex:1;word-break:break-word}
 #delPanel button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
@@ -378,7 +383,7 @@ __I18N__
 <div id="creatorDot" tabindex="0" role="note" style="position:fixed;top:8px;left:8px;width:16px;height:16px;border-radius:50%;background:#f00;z-index:9999;display:none;box-shadow:0 0 10px #f00;"><span id="creatorTip" role="tooltip" data-i18n="page.creatorDot.tip">Mode créateur actif (Creator: true dans le config.json de la région).
 Il débloque : import de GLB, export des modifications (objets déplacés, effacés, importés), prise d'objets de plus de 100 m et import posé en vol.
 À retirer en production : ce point rouge disparaît avec le paramètre.</span></div>
-<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="modsBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="exportTilesBtn" type="button" hidden></button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
+<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="modsBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="backBtn" type="button" hidden data-i18n="page.btn.back" data-i18n-title="page.btn.back.tip">Revenir</button><button id="placesBtn" type="button" hidden data-i18n="page.btn.places" data-i18n-title="page.btn.places.tip">Lieux</button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="exportTilesBtn" type="button" hidden></button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
 <script type="application/json" id="cfg">__CONFIG__</script>
 <script type="application/json" id="oar">__OAR__</script>
 <script type="application/octet-stream" id="glb">__GLB_B64__</script>
@@ -452,6 +457,7 @@ const viewer = createViewer(document.getElementById('view'), C, loader);
 const OAR = (() => { const e = document.getElementById('oar'); if (!e) return null; try { const j = JSON.parse(e.textContent); return j && typeof j === 'object' ? j : {}; } catch (x) { return {}; } })();
 function oarLoad(cle, url, fn) { (OAR ? Promise.resolve(OAR[cle]) : url ? fetch(url, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)).then(j => { if (j) fn(j); }); }
 oarLoad('particles', C.particlesUrl, j => { viewer.oarParticles(j, String(C.particlesUrl || '').replace(/\.json(\?.*)?$/, '') + '/', OAR ? OAR.textures || {} : null); if (oarFxSync) oarFxSync(); });   // 1.15.243 : particules de l'OAR (NOM.particles.json et NOM.particles/)
+{ const k = Number(C.oarRange); if (Number.isFinite(k) && k > 0) viewer.setCfg({ oarRange: Math.min(5, Math.max(1, k)) }); }   // 1.15.294 : portee des lumieres OpenSim multipliee (absent : 1)
 viewer.oarLightMax(C.oarMaxLights);   // 1.15.268 : nombre de lumieres OpenSim allumees ensemble (absent ou faux : 10) ; le choix du visiteur (Reglages) passe apres
 oarLoad('doors', C.doorsUrl, j => viewer.oarDoors(j));   // 1.15.272 : portes de l'OAR (NOM.doors.json)
 oarLoad('lights', C.lightsUrl, j => viewer.oarLights(j));   // 1.15.85 : lumieres de l'OAR (NOM.lights.json)
@@ -569,6 +575,176 @@ async function copyText(text, field) {
   return false;
 }
 window.__viewer = viewer;
+// 1.15.295 : lieux visites. Avant chaque saut (double clic, Aller a, R, portail, arrivee, rejoindre, carte), l'endroit quitte est note. « Revenir » (Retour arriere) remonte saut par saut
+// (pile de cet onglet, sessionStorage) ; la fenetre « Lieux » montre tout (localStorage, commun aux regions d'un meme site). Chaque lieu garde l'adresse complete de sa page.
+// Un navigateur ne laisse pas un site lire ce qu'un autre a enregistre : un fichier du PC, choisi une fois par site, tient le meme historique pour tous (Edge, Chrome...) ;
+// ailleurs : enregistrer et recuperer une copie. Entre deux sites, le portail donne a la page suivante l'endroit quitte (#from=).
+// Un lieu : { u : adresse sans #, p : [x, y, z, cap], t : heure (ms), n : region, k : 1 garde (etoile), s : nom donne, m : derniere modification, d : 1 efface }
+const LX = (() => {
+  if (!C.walk) return null;
+  const LK = 'web3d_lieux', SK = 'web3d_retour', WK = 'glb2html_lieuxWin', CAP = 2.5e6;   // CAP : caracteres au plus (environ 20 000 lieux), pour laisser de la place aux reglages du site
+  const NOM = document.title, ici = location.href.replace(/#.*$/, '');
+  const r2 = v => Math.round(v * 100) / 100, num = v => typeof v === 'number' && Number.isFinite(v), pid = q => q.t + '|' + q.u;
+  const norm = u => u.replace(/\/index\.html(?=$|\?)/, '/'), meme = u => norm(u) === norm(ici);
+  const okU = u => { try { const x = new URL(u); return typeof u === 'string' && u.length < 2000 && (x.protocol === 'http:' || x.protocol === 'https:' || (x.protocol === 'file:' && location.protocol === 'file:')); } catch (e) { return false; } };
+  const propre = q => {   // un lieu lu (navigateur, fichier, adresse) : remis en forme, ou null
+    if (!q || typeof q !== 'object' || !num(q.t) || typeof q.u !== 'string' || q.u.length > 2000) return null;
+    if (q.d) return { u: q.u, t: q.t, m: num(q.m) ? q.m : q.t, d: 1 };
+    if (!Array.isArray(q.p) || q.p.length < 3 || !q.p.slice(0, 4).every(v => num(v) && Math.abs(v) <= 1e5)) return null;
+    const o = { u: q.u.replace(/#.*$/, ''), p: q.p.slice(0, 4).map(r2), t: q.t, n: String(q.n || '').slice(0, 120) };
+    if (q.k) o.k = 1; if (typeof q.s === 'string' && q.s) o.s = q.s.slice(0, 80); if (num(q.m)) o.m = q.m;
+    return o;
+  };
+  const fusion = (...ls) => {   // union : le meme lieu (heure et adresse) une fois, sa version la plus recente ; « Tout effacer » vaut pour les lieux sans etoile d'avant
+    let c = 0; const M = new Map();
+    for (const l of ls) { if (!l) continue; if (num(l.c) && l.c > c) c = l.c; for (const x of Array.isArray(l.l) ? l.l : []) { const q = propre(x); if (!q) continue; const a = M.get(pid(q)); if (!a || (q.m || q.t) > (a.m || a.t)) M.set(pid(q), q); } }
+    return { v: 1, c, l: [...M.values()].filter(q => q.k || q.t > c).sort((a, b) => a.t - b.t) };
+  };
+  const lire = () => { try { const o = JSON.parse(localStorage.getItem(LK) || 'null'); return o && Array.isArray(o.l) ? o : { v: 1, c: 0, l: [] }; } catch (e) { return { v: 1, c: 0, l: [] }; } };
+  const ecrire = o => {   // plus de place : les plus anciens sans etoile s'en vont
+    for (let i = 0; i < 60; i++) {
+      const s = JSON.stringify(o); if (s.length <= CAP) { try { localStorage.setItem(LK, s); return; } catch (e) {} }
+      let n = Math.max(1, Math.ceil(o.l.length / 10)); const r = o.l.filter(q => q.k || n-- <= 0); if (r.length === o.l.length) return; o.l = r;
+    }
+  };
+  const pile = () => { try { const a = JSON.parse(sessionStorage.getItem(SK) || '[]'); return Array.isArray(a) ? a.map(propre).filter(q => q && !q.d) : []; } catch (e) { return []; } };
+  const pileEcrire = a => { try { sessionStorage.setItem(SK, JSON.stringify(a.slice(-200))); } catch (e) {} boutons(); };
+  const pres = (a, b) => a && b && !a.d && norm(a.u) === norm(b.u) && Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]) < 2;
+  const lieu = o => { const w = o || (viewer.walking ? viewer.getWalk() : null); return w ? { u: ici, p: w.pos.concat([w.yaw || 0]).map(r2), t: Date.now(), n: NOM } : null; };
+  const noter = (q, retour) => {
+    if (!q || !okU(q.u)) return;
+    const o = lire(), z = o.l.length ? o.l[o.l.length - 1] : null;
+    if (!pres(z, q)) { o.l.push(q); ecrire(o); fichier.plusTard(); if (win) lister(); }
+    if (retour) { const a = pile(); if (!pres(a[a.length - 1], q)) { a.push(q); pileEcrire(a); } }
+  };
+  let muet = false;
+  viewer.onJump = (pos, yaw) => { if (!muet) noter(lieu({ pos, yaw }), true); };
+  const quitter = () => { const q = lieu(); if (!q) return ''; noter(q, true); return '&from=' + encodeURIComponent(JSON.stringify({ u: q.u, p: q.p, n: q.n })); };
+  const aller = (q, retour) => {   // retour : « Revenir » ; le saut n'est alors pas un nouveau pas de la pile
+    if (meme(q.u)) {
+      const p = q.p.slice(0, 3); muet = !!retour;
+      try { if (viewer.walking) viewer.goTo(p, q.p[3]); else viewer.walkStart({ pos: p, yaw: q.p[3] }); } finally { muet = false; }
+      return true;
+    }
+    if (!okU(q.u)) { toast(tr('page.places.bad')); return false; }
+    const f = retour ? (noter(lieu(), false), '') : quitter();
+    fade.classList.add('on'); setTimeout(() => { location.href = q.u + '#pos=' + q.p.join(',') + '&name=' + encodeURIComponent(viewer.getName() || tr('page.visitor')) + f; }, 480);
+    return true;
+  };
+  const revenir = () => {
+    const a = pile(), w = lieu(); let q = a.pop(); if (w && pres(q, w)) q = a.pop();   // deja sur place
+    pileEcrire(a); if (!q) return toast(tr('page.places.noback'));
+    if (aller(q, true)) toast(tr('page.places.back', q.s || q.n || q.u));
+  };
+  // --- fichier du PC : meme fichier choisi sur chaque site = meme historique partout
+  const fichier = (() => {
+    let h = null, etat = '', tm = 0, enCours = null;   // etat : '' aucun, ok, demande (autorisation a redonner), err
+    const peut = typeof window.showOpenFilePicker === 'function' && typeof window.showSaveFilePicker === 'function' && !!window.indexedDB;
+    const db = f => new Promise((ok, non) => { const r = indexedDB.open(LK, 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onerror = () => non(r.error); r.onsuccess = () => { const t = r.result.transaction('h', 'readwrite'), q = f(t.objectStore('h')); t.oncomplete = () => { r.result.close(); ok(q && q.result); }; t.onerror = () => { r.result.close(); non(t.error); }; }; });
+    const mettre = e => { etat = e; if (win) entete(); bLx.textContent = tr('page.btn.places') + (e === 'demande' ? ' (!)' : ''); };   // (!) : autorisation du fichier a redonner
+    const synchro = () => (enCours = (enCours || Promise.resolve()).then(async () => {
+      if (!h || etat === 'demande') return;
+      try {
+        let f = null; const t = await (await h.getFile()).text();
+        if (t.trim()) { try { f = JSON.parse(t); } catch (e) { f = null; } if (!f || !Array.isArray(f.l)) { h = null; await db(s => s.delete('h')).catch(() => {}); mettre('err'); toast(tr('page.places.file.bad')); return; } }   // pas un fichier de lieux : on n'y touche pas
+        const o = fusion(f, lire()), s = JSON.stringify(o); ecrire(Object.assign({}, o));
+        if (s !== t) { const w = await h.createWritable(); await w.write(s); await w.close(); }
+        mettre('ok'); if (win) lister();
+      } catch (e) { console.warn('[lieux]', e); mettre(e && e.name === 'NotAllowedError' ? 'demande' : 'err'); }
+    }));
+    const prendre = async nouveau => {
+      const T = [{ description: 'JSON', accept: { 'application/json': ['.json'] } }];
+      try {
+        const x = nouveau ? await window.showSaveFilePicker({ suggestedName: 'lieux_web3d.json', types: T }) : (await window.showOpenFilePicker({ types: T }))[0];
+        if (x.requestPermission && await x.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
+        h = x; await db(s => s.put(x, 'h')).catch(() => {}); mettre('ok'); await synchro();
+      } catch (e) { if (!e || e.name !== 'AbortError') { console.warn('[lieux]', e); mettre('err'); } }
+    };
+    const reprendre = async () => { try { if (h && await h.requestPermission({ mode: 'readwrite' }) === 'granted') { mettre('ok'); await synchro(); } } catch (e) { mettre('err'); } };
+    if (peut) db(s => s.get('h')).then(async x => { if (!x || h) return; h = x; const p = x.queryPermission ? await x.queryPermission({ mode: 'readwrite' }) : 'granted'; if (p === 'granted') { etat = 'ok'; synchro(); } else mettre('demande'); }).catch(() => {});
+    return { peut, prendre, reprendre, synchro, get etat() { return etat; }, get nom() { return h ? h.name : ''; },
+      async oublier() { h = null; await db(s => s.delete('h')).catch(() => {}); mettre(''); }, plusTard() { if (h && etat === 'ok') { clearTimeout(tm); tm = setTimeout(synchro, 1500); } } };
+  })();
+  const copie = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(lire())], { type: 'application/json' })); a.download = 'lieux_web3d.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  const reprise = f => f.text().then(t => { const o = JSON.parse(t); if (!o || !Array.isArray(o.l)) throw new Error('format'); const n = lire().l.length, x = fusion(lire(), o); ecrire(x); fichier.plusTard(); if (win) lister(); toast(tr('page.places.read', Math.max(0, x.l.length - n))); }).catch(() => toast(tr('page.places.file.bad')));
+  // --- fenetre
+  let win = null, liste = null, tete = null, cherche = '', garde = false, max = 200;
+  const el = (t, p, ...k) => { const e = Object.assign(document.createElement(t), p || {}); e.append(...k); return e; };
+  const bt = (id, txt, f, tip) => { const b = el('button', { type: 'button', textContent: txt }); if (id) b.id = id; if (tip) { b.title = tip; b.setAttribute('aria-label', tip); } b.onmousedown = e => e.preventDefault(); b.onclick = f; return b; };
+  const quand = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'), a = new Date(), h = z(d.getHours()) + ':' + z(d.getMinutes()); return d.toDateString() === a.toDateString() ? h : z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + h; };
+  const changer = (q, f) => { const o = lire(), x = o.l.find(y => pid(y) === pid(q)); if (!x) return; f(x, o); x.m = Date.now(); ecrire(o); fichier.plusTard(); lister(); };
+  const lister = () => {
+    if (!win || liste.querySelector('input')) return;
+    const y = liste.scrollTop, m = cherche.toLowerCase(), hote = location.host;
+    const l = lire().l.filter(q => !q.d && (!garde || q.k) && (!m || ((q.s || '') + ' ' + (q.n || '') + ' ' + q.u).toLowerCase().includes(m))).reverse();
+    liste.textContent = '';
+    for (const q of l.slice(0, max)) {
+      let h = ''; try { h = new URL(q.u).host; } catch (e) {}
+      const go = bt('', '', () => aller(q, false)); go.className = 'lxGo';
+      go.append(el('b', { textContent: q.s || q.n || q.u }), el('span', { textContent: (q.s ? q.n + ' · ' : '') + (h && h !== hote ? h + ' · ' : '') + quand(q.t) + ' · ' + q.p.slice(0, 3).map(v => Math.round(v)).join(', ') }));
+      const st = bt('', q.k ? '★' : '☆', () => { if (q.k) return changer(q, x => { delete x.k; delete x.s; }); changer(q, x => { x.k = 1; }); renommer(q); }, tr(q.k ? 'page.places.unkeep' : 'page.places.keep'));
+      st.setAttribute('aria-pressed', q.k ? 'true' : 'false');
+      const li = el('div', { className: 'lxL' }, st, go); li.dataset.p = pid(q);
+      if (q.k) li.append(bt('', '✎', () => renommer(q), tr('page.places.rename')));
+      li.append(bt('', '×', () => changer(q, (x, o) => { o.l[o.l.indexOf(x)] = x; x.d = 1; delete x.k; delete x.p; delete x.n; delete x.s; }), tr('page.places.del')));
+      liste.append(li);
+    }
+    if (!l.length) liste.append(el('div', { textContent: tr(cherche || garde ? 'page.places.none' : 'page.places.empty') }));
+    if (l.length > max) liste.append(bt('lxPlus', tr('page.places.more', l.length - max), () => { max += 500; lister(); }));
+    liste.scrollTop = y;
+  };
+  const renommer = q => {
+    const li = [...liste.children].find(e => e.dataset.p === pid(q)); if (!li) return;
+    const i = el('input', { type: 'text', maxLength: 80, value: q.s || q.n || '' }); i.setAttribute('aria-label', tr('page.places.rename')); let fini = false;
+    const fin = ok => { if (fini) return; fini = true; const v = i.value.trim(); i.remove(); if (ok) changer(q, x => { if (v && v !== x.n) x.s = v; else delete x.s; }); else lister(); };
+    i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); fin(true); } else if (e.key === 'Escape') { e.preventDefault(); fin(false); } }; i.onblur = () => fin(true);
+    li.querySelector('.lxGo').replaceWith(i); i.focus(); i.select();
+  };
+  const entete = () => {
+    tete.textContent = ''; const e = fichier.etat;
+    if (fichier.peut) {
+      tete.append(el('span', { textContent: e === 'ok' ? tr('page.places.file.ok', fichier.nom) : e === 'demande' ? tr('page.places.file.ask', fichier.nom) : e === 'err' ? tr('page.places.file.err') : tr('page.places.file.none') }));
+      if (e === 'demande') tete.append(bt('lxAllow', tr('page.places.file.allow'), fichier.reprendre));
+      if (e === 'ok' || e === 'demande') tete.append(bt('lxForget', tr('page.places.file.forget'), fichier.oublier));
+      else tete.append(bt('lxNew', tr('page.places.file.new'), () => fichier.prendre(true), tr('page.places.file.new.tip')), bt('lxOpen', tr('page.places.file.open'), () => fichier.prendre(false), tr('page.places.file.open.tip')));
+    }
+    const f = el('input', { type: 'file', accept: '.json,application/json', hidden: true, id: 'lxFile' }); f.onchange = () => { if (f.files[0]) reprise(f.files[0]); f.value = ''; };
+    tete.append(bt('lxSave', tr('page.places.save'), copie, tr('page.places.save.tip')), bt('lxLoad', tr('page.places.load'), () => f.click(), tr('page.places.load.tip')), f);
+  };
+  const fermer = () => { if (win) { win.remove(); win = liste = tete = null; max = 200; } };
+  const ouvrir = () => {
+    fermer(); let g = {}; try { g = JSON.parse(localStorage.getItem(WK) || '{}') || {}; } catch (e) {}
+    const ti = el('div', { className: 'lxT' }, el('b', { textContent: tr('page.places.title') }), bt('lxClose', '×', fermer, tr('page.places.close')));
+    const rec = el('input', { type: 'search', id: 'lxFind', placeholder: tr('page.places.find'), value: cherche }); rec.setAttribute('aria-label', tr('page.places.find')); rec.oninput = () => { cherche = rec.value.trim(); lister(); }; rec.onkeydown = e => { if (e.key !== 'Escape') e.stopPropagation(); };
+    const ga = el('input', { type: 'checkbox', id: 'lxKept', checked: garde }); ga.onchange = () => { garde = ga.checked; lister(); };
+    const ici2 = bt('lxHere', tr('page.places.here'), () => { const q = lieu(); if (!q) return toast(tr('page.places.walk')); q.k = 1; const o = lire(); o.l.push(q); ecrire(o); fichier.plusTard(); cherche = rec.value = ''; lister(); renommer(q); }, tr('page.places.here.tip'));
+    const vid = bt('lxClear', tr('page.places.clear'), () => { if (vid.dataset.sur !== '1') { vid.dataset.sur = '1'; vid.textContent = tr('page.places.clear.sure'); setTimeout(() => { if (vid.isConnected) { vid.dataset.sur = ''; vid.textContent = tr('page.places.clear'); } }, 4000); return; } const o = lire(); o.c = Date.now(); o.l = o.l.filter(q => q.k); ecrire(o); fichier.plusTard(); pileEcrire([]); vid.dataset.sur = ''; vid.textContent = tr('page.places.clear'); lister(); }, tr('page.places.clear.tip'));
+    liste = el('div', { id: 'lxList' }); tete = el('div', { id: 'lxFileRow', className: 'lxR' });
+    win = el('div', { id: 'lieuxWin' }, ti, el('div', { className: 'lxR' }, ici2, rec, el('label', {}, ga, ' ★'), vid), liste, tete); win.setAttribute('role', 'dialog'); win.setAttribute('aria-label', tr('page.places.title'));
+    document.body.append(win); entete(); lister();
+    const s = win.style, poser = (x, y) => { s.left = Math.max(0, Math.min(innerWidth - win.offsetWidth, x)) + 'px'; s.top = Math.max(0, Math.min(innerHeight - 40, y)) + 'px'; s.right = s.bottom = 'auto'; s.transform = 'none'; };
+    if (g.w > 0) s.width = g.w + 'px'; if (g.h > 0) s.height = g.h + 'px'; if (num(g.x) && num(g.y)) poser(g.x, g.y);
+    const retenir = () => { try { const r = win.getBoundingClientRect(); localStorage.setItem(WK, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top), w: s.width ? Math.round(r.width) : 0, h: s.height ? Math.round(r.height) : 0 })); } catch (e) {} };
+    let d = null; ti.onpointerdown = e => { if (e.button !== 0 || e.target.closest('button')) return; const r = win.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top }; try { ti.setPointerCapture(e.pointerId); } catch (x) {} };
+    ti.onpointermove = e => { if (d) poser(e.clientX - d.x, e.clientY - d.y); }; ti.onpointerup = ti.onpointercancel = () => { d = null; }; win.addEventListener('pointerup', () => { if (win) retenir(); });
+  };
+  const bRet = document.getElementById('backBtn'), bLx = document.getElementById('placesBtn');
+  const boutons = () => { bRet.hidden = !pile().length; };
+  bLx.hidden = false; for (const b of [bRet, bLx]) b.onmousedown = e => e.preventDefault();
+  bRet.onclick = revenir; bLx.onclick = () => { if (win) fermer(); else ouvrir(); };
+  addEventListener('keydown', e => {
+    const n = e.target && e.target.tagName; if (n === 'INPUT' || n === 'TEXTAREA' || n === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Backspace') { e.preventDefault(); if (!e.repeat) revenir(); } else if (e.key === 'Escape' && win) fermer();
+  });
+  addEventListener('storage', e => { if (e.key === LK && win) lister(); });   // autre onglet du meme site
+  addEventListener('pagehide', () => { if (viewer.walking) noter(lieu(), false); });   // on ferme ou on quitte la page : le dernier endroit est garde
+  if (H.has('from')) {   // arrivee par un portail ou la carte : l'endroit quitte, peut-etre sur un autre site
+    try { const q = propre(Object.assign(JSON.parse(H.get('from')), { t: Date.now() })); if (q && !q.d && !meme(q.u)) noter(q, true); } catch (e) {}
+    try { const hp = hashParams(); hp.delete('from'); const hs = hp.toString(); history.replaceState(null, '', location.pathname + location.search + (hs ? '#' + hs : '')); } catch (e) {}
+  }
+  boutons();
+  return { quitter, revenir, ouvrir: () => { if (win) fermer(); else ouvrir(); }, retour: () => pile().length > 0, fichier, lire };
+})();
 let zoneFrameClose = () => {};   // 1.13.59 : ferme la fenetre flottante (frameClose) ; srcPref s'en sert quand elle joue le flux de la radio
 let zoneFrame = () => false;   // 1.13.46 : fenetre flottante des zones (frameOpen, definie avec les zones) : la pochette de la fenetre Son s'en sert quand son lien a frame
 if ((C.zones || []).length || C.zonesLive) {
@@ -661,7 +837,7 @@ if ((C.zones || []).length || C.zonesLive) {
         return;
       }
       const u = okUrl(z.target); if (!u) return toast(tr('page.zone.noportal', label));
-      u.hash = 'spawn=' + encodeURIComponent(z.spawn || '') + '&name=' + encodeURIComponent(visitor());
+      u.hash = 'spawn=' + encodeURIComponent(z.spawn || '') + '&name=' + encodeURIComponent(visitor()) + (LX ? LX.quitter() : '');
       fade.classList.add('on'); setTimeout(() => { location.href = u.href; }, 480);
     } else if (z.type === 'url' || z.type === 'image') {   // tableau avec lien (zone image) : comme une zone url
       const u = okLink(z.type === 'image' ? z.link : z.target); if (!u) return toast(tr('page.zone.badlink', label));
@@ -692,7 +868,7 @@ if ((C.map || []).length || C.mapUrl) {
   const safeThumb = t => typeof t === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(t) || (!/^[a-z][a-z0-9+.-]*:/i.test(t) || /^https?:/i.test(t)));
   const go = r => {
     const u = okMapUrl(r.url); if (!u) return toast(tr('page.map.badurl', r.name));
-    u.hash = 'spawn=' + encodeURIComponent(r.spawn || 'default') + '&name=' + encodeURIComponent(viewer.getName() || tr('page.visitor'));
+    u.hash = 'spawn=' + encodeURIComponent(r.spawn || 'default') + '&name=' + encodeURIComponent(viewer.getName() || tr('page.visitor')) + (LX ? LX.quitter() : '');
     close(); fade.classList.add('on'); setTimeout(() => { location.href = u.href; }, 480);
   };
   // v52 : agrandissement de la vignette au survol (souris seulement ; une tuile sans vignette n'en a pas)
@@ -1288,9 +1464,9 @@ if (C.panel !== false) {
   const ob = document.getElementById('optsBtn'), op = document.getElementById('optsPanel');
   ob.title = tr('page.win.o.tip');   // v41 : bulle (rôle et touche)
   const key = 'glb2html_opts_' + (C.room || 'x');
-  const base = { retina: !!C.retina, sea: !!C.sea, anim: !!C.anim, wave: Number(C.wave), seaM: Number.isFinite(C.seaM) ? C.seaM : null, metal: viewer.cfg.metalEnv, oarLight: (k => typeof k === 'number' && Number.isFinite(k) ? Math.round(Math.min(3, Math.max(0, k)) * 100) : 100)(viewer.cfg.oarLight), oarMax: viewer.oarLightMax() };   // 1.15.99 : oarLight : dosage des lumières de l'OAR en % ; 1.15.104 : départ = clé oarLight de NOM.config.json (--oar-light, facteur 0 à 3)   // seaM : hauteur de la mer choisie dans Réglages (repère de la région), null = celle de la page
+  const base = { retina: !!C.retina, sea: !!C.sea, anim: !!C.anim, wave: Number(C.wave), seaM: Number.isFinite(C.seaM) ? C.seaM : null, metal: viewer.cfg.metalEnv, oarLight: (k => typeof k === 'number' && Number.isFinite(k) ? Math.round(Math.min(3, Math.max(0, k)) * 100) : 100)(viewer.cfg.oarLight), oarMax: viewer.oarLightMax(), oarRange: viewer.cfg.oarRange || 1 };   // 1.15.99 : oarLight : dosage des lumières de l'OAR en % ; 1.15.104 : départ = clé oarLight de NOM.config.json (--oar-light, facteur 0 à 3)   // seaM : hauteur de la mer choisie dans Réglages (repère de la région), null = celle de la page
   const st = Object.assign({}, base);
-  try { const s = JSON.parse(localStorage.getItem(key) || '{}'); if (typeof s.retina === 'boolean') st.retina = s.retina; if (C.sea && typeof s.sea === 'boolean') st.sea = s.sea; if (typeof s.anim === 'boolean') st.anim = s.anim; if (Number.isFinite(s.wave)) st.wave = Math.min(10, Math.max(0, s.wave)); if (Number.isFinite(s.seaM)) st.seaM = Math.min(250, Math.max(-50, s.seaM)); if (Number.isFinite(s.metal)) st.metal = Math.min(200, Math.max(0, s.metal)); if (Number.isFinite(s.oarLight)) st.oarLight = Math.min(300, Math.max(0, s.oarLight)); if (Number.isInteger(s.oarMax)) st.oarMax = Math.min(20, Math.max(1, s.oarMax)); } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(key) || '{}'); if (typeof s.retina === 'boolean') st.retina = s.retina; if (C.sea && typeof s.sea === 'boolean') st.sea = s.sea; if (typeof s.anim === 'boolean') st.anim = s.anim; if (Number.isFinite(s.wave)) st.wave = Math.min(10, Math.max(0, s.wave)); if (Number.isFinite(s.seaM)) st.seaM = Math.min(250, Math.max(-50, s.seaM)); if (Number.isFinite(s.metal)) st.metal = Math.min(200, Math.max(0, s.metal)); if (Number.isFinite(s.oarLight)) st.oarLight = Math.min(300, Math.max(0, s.oarLight)); if (Number.isInteger(s.oarMax)) st.oarMax = Math.min(viewer.oarLightCap, Math.max(1, s.oarMax)); if (Number.isFinite(s.oarRange)) st.oarRange = Math.min(5, Math.max(1, s.oarRange)); } catch (e) {}
   try { const g = parseFloat(localStorage.getItem(METAL_KEY)); if (Number.isFinite(g)) st.metal = Math.min(200, Math.max(0, g)); } catch (e) {}   // 1.15.232 : reflets choisis par le visiteur : pour tout le site
   const mk = (tag, props) => Object.assign(document.createElement(tag), props || {});
   // 1.15.286 : zones encadrees (Z.nom) ; un detail entre parentheses a la fin d'un libelle n'est plus affiche : il passe dans la bulle « ? » de la ligne (survol, clic ou doigt)
@@ -1328,12 +1504,13 @@ if (C.panel !== false) {
   const rgWave = mk('input', { type: 'range', min: 0, max: 10, step: 0.1 }), vWave = mk('span');
   const rgMetal = mk('input', { type: 'range', min: 0, max: 200, step: 5 }), vMetal = mk('span');   // v1.10.7 : reflets metalliques (en %)
   const rgOar = mk('input', { type: 'range', id: 'visOarLight', min: 0, max: 300, step: 10 }), vOar = mk('span'), wOar = mk('label');   // 1.15.99 : dosage des lumières de l'OAR (en %), ligne montrée seulement si la région en a
-  const rgOarN = mk('input', { type: 'range', id: 'visOarMax', min: 1, max: 20, step: 1 }), vOarN = mk('span'), wOarN = mk('label');   // 1.15.268 : nombre de lumières de l'OAR allumées ensemble
+  const rgOarN = mk('input', { type: 'range', id: 'visOarMax', min: 1, max: viewer.oarLightCap, step: 1 }), vOarN = mk('span'), wOarN = mk('label');   // 1.15.268 : nombre de lumières de l'OAR allumées ensemble
+  const rgOarR = mk('input', { type: 'range', id: 'visOarRange', min: 1, max: 5, step: 0.25 }), vOarR = mk('span'), wOarR = mk('label');   // 1.15.294 : portée des lumières de l'OAR, multipliée
   const rgSea = mk('input', { type: 'range', min: -50, max: 250, step: 0.5 }), vSea = mk('span');   // v1.9.15 : hauteur de la mer (repère de la région)
   const save = () => { try { localStorage.setItem(key, JSON.stringify(st)); } catch (e) {} };
   const sync = () => { cbRetina.checked = st.retina; cbSea.checked = st.sea; cbAnim.checked = st.anim; cbAnim.disabled = !st.sea; rgWave.value = st.wave; vWave.textContent = Number(st.wave).toFixed(1); rgWave.disabled = !st.anim || !st.sea;
-    const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); rgOar.value = st.oarLight; vOar.textContent = tr('page.opt.metal.pct', st.oarLight); wOarN.hidden = wOar.hidden = !viewer.oarLightCount(); zoneSync(); rgOarN.value = st.oarMax; vOarN.textContent = st.oarMax; if (qualSync) qualSync(); if (oarFxSync) oarFxSync(); };
-  const apply = () => { viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100 }); viewer.oarLightMax(st.oarMax); sync(); save(); };
+    const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); rgOar.value = st.oarLight; vOar.textContent = tr('page.opt.metal.pct', st.oarLight); wOarN.hidden = wOarR.hidden = wOar.hidden = !viewer.oarLightCount(); rgOarR.value = st.oarRange; vOarR.textContent = '× ' + st.oarRange; zoneSync(); rgOarN.value = st.oarMax; vOarN.textContent = st.oarMax; if (qualSync) qualSync(); if (oarFxSync) oarFxSync(); };
+  const apply = () => { viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100, oarRange: st.oarRange }); viewer.oarLightMax(st.oarMax); sync(); save(); };
   cbRetina.onchange = () => { st.retina = cbRetina.checked; apply(); };
   cbSea.onchange = () => { st.sea = cbSea.checked; apply(); };   // v52 : afficher / masquer la mer
   cbAnim.onchange = () => { st.anim = cbAnim.checked; apply(); };
@@ -1342,6 +1519,7 @@ if (C.panel !== false) {
   rgMetal.oninput = () => { st.metal = parseFloat(rgMetal.value); apply(); try { localStorage.setItem(METAL_ASKED, '1'); localStorage.setItem(METAL_KEY, String(st.metal)); } catch (e) {} const ma = document.getElementById('metalAsk'); if (ma) ma.remove(); fxCancel('metalAsk'); };   // toucher au curseur vaut reponse
   rgOar.oninput = () => { st.oarLight = parseFloat(rgOar.value); apply(); };
   rgOarN.oninput = () => { vOarN.textContent = rgOarN.value; }; rgOarN.onchange = () => { st.oarMax = parseInt(rgOarN.value, 10); apply(); };
+  rgOarR.oninput = () => { vOarR.textContent = '× ' + rgOarR.value; }; rgOarR.onchange = () => { st.oarRange = parseFloat(rgOarR.value); apply(); };
   viewer.oarLightMax(st.oarMax);
   metalAskApply = p => { st.metal = p; apply(); try { localStorage.setItem(METAL_KEY, String(p)); } catch (e) {} };
   {
@@ -1511,7 +1689,8 @@ if (C.panel !== false) {
   { const wm = mk('label'); wm.append(rgMetal, mk('span', { textContent: tr('page.opt.metal') }), vMetal); tipq(wm, tr('page.tip.metal')); Z.qual.append(wm); }   // v1.10.7 : reflets metalliques
   sousT(Z.os, 'os.light');
   wOar.append(rgOar, mk('span', { textContent: tr('page.opt.oarlight') }), vOar); tipq(wOar, tr('page.opt.oarlight.tip')); wOar.hidden = true;   // 1.15.99 : lumières de l'OAR (fichier lu après la page : visibilité revue par sync, à chaque ouverture)
-  wOarN.append(rgOarN, mk('span', { textContent: tr('page.opt.oarmax') }), vOarN); tipq(wOarN, tr('page.opt.oarmax.tip')); wOarN.hidden = true; Z.os.append(wOar, wOarN);
+  wOarN.append(rgOarN, mk('span', { textContent: tr('page.opt.oarmax') }), vOarN); tipq(wOarN, tr('page.opt.oarmax.tip')); wOarN.hidden = true;
+  wOarR.append(rgOarR, mk('span', { textContent: tr('page.opt.oarrange') }), vOarR); tipq(wOarR, tr('page.opt.oarrange.tip')); wOarR.hidden = true; Z.os.append(wOar, wOarR, wOarN);
   if (C.walk) {
     // 1.15.29 : couleur et forme visibles meme sans serveur : la page les dessine, le serveur ne sert qu'a les montrer aux autres
     // couleur de l'avatar : annoncée au serveur de présence à la connexion (le nom reste le repère principal)
@@ -1660,7 +1839,7 @@ if (C.panel !== false) {
   // v37 : O ouvre / ferme la fenêtre Réglages (bascule, comme H et I) ; R est déjà pris (retour à l'arrivée)
   addEventListener('keydown', e => { const n = e.target && e.target.tagName; if (e.code === 'KeyO' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && n !== 'INPUT' && n !== 'TEXTAREA' && n !== 'SELECT') { op.hidden = !op.hidden; if (!op.hidden) { sync(); spotBodySync(); } } });
   optsTipq = tipq; zoneSync();
-  if (st.retina !== base.retina || st.sea !== base.sea || st.anim !== base.anim || st.wave !== base.wave || st.seaM !== base.seaM || st.metal !== base.metal || st.oarLight !== base.oarLight) viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100 });
+  if (st.retina !== base.retina || st.sea !== base.sea || st.anim !== base.anim || st.wave !== base.wave || st.seaM !== base.seaM || st.metal !== base.metal || st.oarLight !== base.oarLight || st.oarRange !== base.oarRange) viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100, oarRange: st.oarRange });
 }
 // v42 : rendu sans carte graphique : proposer le rendu léger, une seule fois (la réponse est retenue ; Réglages permet de changer d'avis)
 if (!LIGHT.asked && !LIGHT.st.on && softGpu(viewer.renderer)) {
@@ -1726,7 +1905,7 @@ if (C.walk) {
   // v40 : arrivées de la région (« default » d'abord, puis par nom)
   const spawnList = () => viewer.getZones().filter(z => z.type === 'spawn').sort((a, b) => (b.id === 'default') - (a.id === 'default') || String(viewer.zoneLabel(a) || a.id).localeCompare(String(viewer.zoneLabel(b) || b.id), LANG));
   const walkGroups = () => { const K = keyLabels(); return [
-    grp(tr('page.help.g.move'), [tr('page.help.move', K.fwd + K.left + K.back + K.right), tr('page.help.run', K.fwd, K.back), tr('page.help.jump'), tr('page.help.tp'), tr('page.help.home')]),
+    grp(tr('page.help.g.move'), [tr('page.help.move', K.fwd + K.left + K.back + K.right), tr('page.help.run', K.fwd, K.back), tr('page.help.jump'), tr('page.help.tp'), tr('page.help.home'), LX ? tr('page.help.back') : '']),
     flyOk() ? grp(tr('page.help.g.fly'), [tr('page.help.fly'), tr('page.help.up'), tr('page.help.takeoff'), tr('page.help.down')]) : null,
     grp(tr('page.help.g.objects'), [tr('page.help.pick'), tr('page.help.part'), ...((OAR ? OAR.doors : C.doorsUrl) ? [tr('page.help.door')] : []), tr(flyOk() ? 'page.help.take' : 'page.help.take.nofly'), tr(flyOk() ? 'page.help.drive' : 'page.help.drive.nofly')]),   // 1.15.112 : menu du clic   // 1.15.41 : sans vol (--no-fly), l'aide ne parle pas de voler
     grp(tr('page.help.g.view'), [tr('page.help.view'), tr('page.help.m'), tr('page.help.wheel'), tr('page.help.end'), tr('page.help.alt')]),
@@ -2497,6 +2676,8 @@ if (C.walk) {
       ['mSpawn', () => tr('page.menu.spawn'), () => spawnCount > 0, () => { spawnP.cycle(); applySpawn(); }],
       ['mMap', () => tr('page.menu.map'), () => !mbn.hidden, () => mbn.click()],
       ['mHome', () => tr('page.menu.home'), () => viewer.walking && !hm.hidden, () => hm.click()],
+      ['mBack', () => tr('page.btn.back'), () => !!LX && LX.retour(), () => LX.revenir()],
+      ['mPlaces', () => tr('page.btn.places'), () => !!LX, () => LX.ouvrir()],
       ['mDeleted', () => tr('page.btn.deleted', viewer.deletedList().length), () => viewer.walking && viewer.editAllowed && viewer.deletedList().length > 0, () => document.getElementById('delBtn').click()],   // 1.15.249 : la barre est masquee au toucher
       ['mMods', () => tr('page.btn.mods', viewer.modsList().length), () => viewer.walking && viewer.isCreator && viewer.modsList().length > 0, () => document.getElementById('modsBtn').click()],   // 1.15.255
       ['mCenter', () => tr('page.menu.center'), () => !viewer.walking && !VIS.pad, () => cbn.click()],

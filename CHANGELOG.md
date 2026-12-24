@@ -6,6 +6,20 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 24/12/2026: 1.15.295 - go back and places visited
+- Request of Klaatou: go back to a place already visited before a jump. **Backspace**, or the **"Go back"** button, goes back jump by jump: double-click, "Go to", R, arrival, portal, "Join", map of the page; also to another region or another site (the place left goes through the address, `#from=`, cleaned at once).
+- **"Places"** button: list of all the places left, search, star and name, delete, return with a click. About 20,000 places per site in the browser.
+- **File on the PC** (`lieux_web3d.json`): chosen once on each site, it keeps one history for all (Edge, Chrome; page in `https`). A copy to save and load everywhere else.
+- Presence server unchanged. Test: `tests/lieux.py`; choosing the file in the Windows dialog could not be tried.
+- Manual § 7.75.
+
+### 24/12/2026: 1.15.294 - OpenSim lights: more of them, and from farther away
+- Request of Klaatou: see the lamps come on from farther away. The page lit 20 at most at the same time, the nearest. **"On together"** now goes up to what the graphics card accepts: 20 at least, 200 at most. The default is still 10. Same maximum for the `oarMaxLights` key.
+- **"Range"** (new slider in Settings, × 1 to × 5, and `oarRange` key of `NOM.config.json`) multiplies the distance lit around each lamp.
+- The walls stop all the lamps that are on, no longer only the first twenty.
+- The lights are now computed in a loop in the graphics card (three.js copied it once per lamp), and a lamp out of range or facing away is skipped at once. Measured without a graphics card: same time per frame as before with 10 and 20 lamps; 100 lamps, 105 ms; 200 lamps, 172 ms.
+- Tests: `tests/lumieres_max.py`, `tests/lumieres_murs.py`. Not tried: Windows, Edge, real graphics card.
+
 ### 23/12/2026: 1.15.293 - tab icon of the pages: the globe alone
 - The embedded icon of `index.html`, `carte.html`, the standalone pages and the viewer is now the globe alone, without the ring, the same image as `favicon.ico`. Before, without a `favicon.ico` next to the page, the tab showed the globe with its ring, smaller.
 - The "Made with Web_3d" icon (bottom right) keeps its ring. A `favicon.ico` next to the page is still preferred.

@@ -693,6 +693,8 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 23/12/2026 |            | 1.15.291 | Lot 1.15.291 : aide de la page sur « Élément » ; allemand, espagnol et italien relus et complétés |
 | 23/12/2026 |            | 1.15.292 | Lot 1.15.292 : terrain en double de `oar2glb.py` hors français ; contrôle automatique de ce type d'erreur |
 | 23/12/2026 |            | 1.15.293 | Lot 1.15.293 : icône d'onglet des pages : le globe seul, incorporé |
+| 24/12/2026 |            | 1.15.294 | Lot 1.15.294 : lumières OpenSim : plus de plafond à 20 ensemble (jusqu'à 200), curseur « Portée » |
+| 24/12/2026 |            | 1.15.295 | Lot 1.15.295 : « Revenir » (Retour arrière) et lieux visités, dans un fichier du PC commun à plusieurs sites |
 
 ## Commandes utiles
 

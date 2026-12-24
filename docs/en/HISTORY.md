@@ -693,6 +693,8 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 23/12/2026 |            | 1.15.291 | Batch 1.15.291 : help of the page about "Element"; German, Spanish and Italian reviewed and completed |
 | 23/12/2026 |            | 1.15.292 | Batch 1.15.292 : terrain doubled by `oar2glb.py` when not in French; automatic check for this kind of error |
 | 23/12/2026 |            | 1.15.293 | Batch 1.15.293 : tab icon of the pages: the globe alone, embedded |
+| 24/12/2026 |            | 1.15.294 | Batch 1.15.294 : OpenSim lights: no more limit of 20 together (up to 200), "Range" slider |
+| 24/12/2026 |            | 1.15.295 | Batch 1.15.295 : "Go back" (Backspace) and places visited, in a file on the PC shared by several sites |
 
 ## Useful commands
 
