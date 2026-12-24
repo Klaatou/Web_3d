@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 24/12/2026: 1.15.297 - a cross to close each window
+- Request from Klaatou: the **Help**, **Information** and **Arrivals** windows have a **✕** cross at the top right, on a computer too. The H, I and L keys open them again.
+- Same cross at the top of the **About**, **World map** and **Visit log** boxes, which only had a "Close" button at the very bottom.
+
 ### 24/12/2026: 1.15.296 - documents: front page of the repository and overview up to date
 - The front page of the repository and the overview (still at 1.15.190) present the life of the OARs (lights, flames, particles, movements, doors, sounds), "Go back" and "Places", the shared objects, the compression and the map by categories.
 - **Backspace** key in the key tables; index: lights and places visited. Two "left to do" lines already done are removed.

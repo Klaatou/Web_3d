@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB e
 """
 from __future__ import annotations
 
-VERSION = "1.15.295 (24/12/2026)"
-SHELL_VERSION = "1.15.295 (24/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.297 (24/12/2026)"
+SHELL_VERSION = "1.15.297 (24/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.295 (24/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -2251,10 +2251,13 @@ body.padOn:not(.touch) #zonePrompt{bottom:220px}
 #tmenu button{text-align:left;font-weight:normal;border-width:1px;min-height:44px}
 #tmenu button.close{font-weight:bold}
 #tipBox{position:fixed;z-index:60;pointer-events:none;max-width:min(300px,80vw);background:#000;color:#fff;border-radius:6px;padding:5px 9px;font:12px/1.3 ui-monospace,Consolas,monospace;white-space:pre-line}
-#walkHint .winX,#stateInfo .winX,#spawnInfo .winX{display:none;position:absolute;top:4px;right:14px;z-index:1;width:40px;height:40px;padding:0;font:bold 18px/1 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:2px solid #000;border-radius:6px;cursor:pointer}
+#walkHint .winX,#stateInfo .winX,#spawnInfo .winX{position:absolute;top:5px;right:9px;z-index:1;width:22px;height:20px;margin:0;padding:0;font:bold 12px/1 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:1px solid #000;border-radius:4px;cursor:pointer}   /* 1.15.297 : croix aussi sur ordinateur, comme la fenetre Son */
+body:not(.touch) #walkHint .fold,body:not(.touch) #stateInfo .fold,body:not(.touch) #spawnInfo .fold{width:calc(100% - 28px)}
+#aboutBox .boxX,#mapBox .boxX,#visitsBox .boxX{position:sticky;top:0;float:right;z-index:2;width:28px;height:26px;margin:0 0 4px 8px;padding:0;font:bold 14px/1 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:2px solid #000;border-radius:6px;cursor:pointer}   /* 1.15.297 : croix en haut des cadres A propos, Carte et Journal des visites */
+body.touch #aboutBox .boxX,body.touch #mapBox .boxX,body.touch #visitsBox .boxX{width:40px;height:40px;font-size:18px}
 #chatTouch{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
 #chatTouch button{font:bold 13px/1.2 ui-monospace,Consolas,monospace;min-height:44px;padding:4px 12px;background:#fff;color:#000;border:2px solid #000;border-radius:8px;cursor:pointer}
-body.touch #walkHint .winX,body.touch #stateInfo .winX,body.touch #spawnInfo .winX{display:block}
+body.touch #walkHint .winX,body.touch #stateInfo .winX,body.touch #spawnInfo .winX{top:4px;right:14px;width:40px;height:40px;font-size:18px;border-width:2px;border-radius:6px}
 body.touch .fold{min-width:200px}
 body.touch #presence{max-width:calc(50vw - 50px);box-sizing:border-box}
 body.touch #walkHint .fold,body.touch #stateInfo .fold,body.touch #spawnInfo .fold,body.touch #soundInfo .fold{min-height:44px;padding-right:56px}
@@ -2349,9 +2352,9 @@ function setLangPref(v) {
 <div id="view"></div>
 <div id="msg" data-i18n="page.loading">Chargement…</div>
 <div id="opts"><button id="optsBtn" hidden data-i18n="page.opts">Réglages</button><div id="optsPanel" hidden></div><div id="lightPanel" hidden></div><div id="hudR"></div></div>
-<div id="aboutOverlay" hidden><div id="aboutBox" role="dialog" aria-modal="false" aria-labelledby="aboutTitle" tabindex="-1"><h2 id="aboutTitle"></h2><div id="aboutText"></div><button type="button" id="aboutClose"></button><button type="button" id="aboutHide"></button><button type="button" id="aboutHelp" hidden></button></div></div>
-<div id="mapOverlay" hidden><div id="mapBox"><h2 data-i18n="page.map.title">Carte des mondes</h2><div id="mapGrid"></div><button id="mapClose" data-i18n="page.map.close">Fermer (Échap)</button></div></div>
-<div id="visitsOverlay" hidden><div id="visitsBox" role="dialog" aria-labelledby="visitsTitle"><h2 id="visitsTitle" data-i18n="page.visits.title">Journal des visites</h2><p data-i18n="page.visits.intro">Résumé des visites de cette région, pour son créateur. Entre la clé que l'hôte du serveur de présence t'a donnée.</p><div id="visitsForm"><label for="visitsKey" data-i18n="page.visits.key">Clé : </label><input id="visitsKey" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"> <button id="visitsGo" type="button" data-i18n="page.visits.show">Afficher</button><button id="visitsForget" type="button" hidden data-i18n="page.visits.forget">Oublier la clé</button></div><div id="visitsStatus" role="status" aria-live="polite"></div><div id="visitsOut"></div><button id="visitsCsv" type="button" hidden data-i18n="page.visits.csv">Télécharger (CSV)</button><button id="visitsClose" type="button" data-i18n="page.visits.close">Fermer (Échap)</button></div></div>
+<div id="aboutOverlay" hidden><div id="aboutBox" role="dialog" aria-modal="false" aria-labelledby="aboutTitle" tabindex="-1"><button type="button" class="boxX" data-close="aboutClose" data-i18n-title="page.win.close" data-i18n-aria="page.win.close" title="Fermer cette fenêtre">✕</button><h2 id="aboutTitle"></h2><div id="aboutText"></div><button type="button" id="aboutClose"></button><button type="button" id="aboutHide"></button><button type="button" id="aboutHelp" hidden></button></div></div>
+<div id="mapOverlay" hidden><div id="mapBox"><button type="button" class="boxX" data-close="mapClose" data-i18n-title="page.win.close" data-i18n-aria="page.win.close" title="Fermer cette fenêtre">✕</button><h2 data-i18n="page.map.title">Carte des mondes</h2><div id="mapGrid"></div><button id="mapClose" data-i18n="page.map.close">Fermer (Échap)</button></div></div>
+<div id="visitsOverlay" hidden><div id="visitsBox" role="dialog" aria-labelledby="visitsTitle"><button type="button" class="boxX" data-close="visitsClose" data-i18n-title="page.win.close" data-i18n-aria="page.win.close" title="Fermer cette fenêtre">✕</button><h2 id="visitsTitle" data-i18n="page.visits.title">Journal des visites</h2><p data-i18n="page.visits.intro">Résumé des visites de cette région, pour son créateur. Entre la clé que l'hôte du serveur de présence t'a donnée.</p><div id="visitsForm"><label for="visitsKey" data-i18n="page.visits.key">Clé : </label><input id="visitsKey" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"> <button id="visitsGo" type="button" data-i18n="page.visits.show">Afficher</button><button id="visitsForget" type="button" hidden data-i18n="page.visits.forget">Oublier la clé</button></div><div id="visitsStatus" role="status" aria-live="polite"></div><div id="visitsOut"></div><button id="visitsCsv" type="button" hidden data-i18n="page.visits.csv">Télécharger (CSV)</button><button id="visitsClose" type="button" data-i18n="page.visits.close">Fermer (Échap)</button></div></div>
 <div id="nameTag" hidden></div>
 <div id="movePad" hidden></div>
 <div id="toast" hidden></div>
@@ -12609,9 +12612,10 @@ if (C.walk) {
     const openMenu = () => { for (const m of menuItems) { m.b.hidden = !m.when(); m.b.textContent = m.label(); } tmenu.hidden = false; tMenu.setAttribute('aria-expanded', 'true'); };
     tMenu.onclick = () => (tmenu.hidden ? openMenu() : closeMenu());
     addEventListener('keydown', e => { if (e.key === 'Escape' && !tmenu.hidden) closeMenu(); });
-    // fenêtres H, I, L : bouton ✕ (visible en mode tactile seulement)
+    // fenêtres H, I, L : bouton ✕ (1.15.297 : aussi sur ordinateur)
     for (const [wrap, pn] of [[wh, helpP], [sb, stateP], [spi, spawnP]]) {
       const x = mkB('', 'winX'); x.textContent = '\u2715'; setTip(x, tr('page.win.close'));
+      x.onmousedown = e => e.preventDefault();   // pas de focus : Espace et Entrée restent à la promenade et au chat
       x.onclick = () => { pn.hide(); applySpawn(); applyHelp(viewer.walking); };
       wrap.append(x);
     }
@@ -13782,6 +13786,7 @@ function aboutLinkify(el, t) {
   }
   if (last < t.length) el.append(t.slice(last));
 }
+for (const x of document.querySelectorAll('.boxX')) x.onclick = () => document.getElementById(x.dataset.close).click();   // 1.15.297 : la croix fait ce que fait le bouton « Fermer » du cadre
 function aboutToggle() { if (aboutOv.hidden) aboutOpen(); else aboutClose(); }
 ABOUT.ready.then(() => {
   if (!ABOUT.found) return;

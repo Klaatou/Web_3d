@@ -696,6 +696,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 24/12/2026 |            | 1.15.294 | Lot 1.15.294 : lumières OpenSim : plus de plafond à 20 ensemble (jusqu'à 200), curseur « Portée » |
 | 24/12/2026 |            | 1.15.295 | Lot 1.15.295 : « Revenir » (Retour arrière) et lieux visités, dans un fichier du PC commun à plusieurs sites |
 | 24/12/2026 |            | 1.15.296 | Lot 1.15.296 : documents : README, vue d'ensemble, index et touches à jour des lots 1.15.191 à 1.15.295 |
+| 24/12/2026 |            | 1.15.297 | Lot 1.15.297 : croix de fermeture sur les fenêtres Aide, Informations, Arrivées, À propos, Carte et Journal des visites |
 
 ## Commandes utiles
 

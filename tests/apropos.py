@@ -123,7 +123,7 @@ async def main():
             await pg.evaluate("document.getElementById('essai').remove()")
             await pg.evaluate("document.getElementById('aboutBtn').click()")
             rapport(await ouvert(pg), "le bouton de l'aide ouvre le panneau")
-            await pg.evaluate("document.getElementById('aboutClose').click()")
+            await pg.click("#aboutOverlay .boxX", timeout=5000)   # 1.15.297 : croix en haut du cadre (elle appuie sur « Fermer »)
             rapport(not await ouvert(pg), "le bouton Fermer ferme")
 
             # 4. « Ne plus afficher » puis rechargement : absent ; case recochee : present ; « ? » ouvre quand meme

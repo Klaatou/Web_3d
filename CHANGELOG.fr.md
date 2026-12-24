@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 24/12/2026 : 1.15.297 - une croix pour fermer chaque fenêtre
+- Demande de Klaatou : les fenêtres **Aide**, **Informations** et **Arrivées** ont une croix **✕** en haut à droite, sur ordinateur aussi. Les touches H, I et L les rouvrent.
+- Même croix en haut des cadres **À propos**, **Carte des mondes** et **Journal des visites**, qui n'avaient qu'un bouton « Fermer » tout en bas.
+
 ### 24/12/2026 : 1.15.296 - documents : accueil du dépôt et vue d'ensemble à jour
 - La page d'accueil du dépôt et la vue d'ensemble (restée à la 1.15.190) présentent la vie des OAR (lumières, flammes, particules, mouvements, portes, sons), « Revenir » et « Lieux », les objets partagés, la compression et la carte par catégories.
 - Touche **Retour arrière** dans les tableaux de touches ; index : lumières et lieux visités. Deux lignes « reste à faire » déjà faites sont retirées.

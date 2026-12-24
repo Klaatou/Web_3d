@@ -1558,6 +1558,8 @@ Un vrai téléphone, une vraie tablette, iPhone et iPad, Edge, Windows, le plein
 
 La fenêtre « État » s'appelle **Informations / État**. **H** (aide) et **I** (informations) font tourner la fenêtre : **masquée → affichée déployée** ; **réduite → déployée** ; **déployée → masquée**. Le clic sur la barre de titre réduit / déploie ; l'état (masqué, réduit, déployé) est mémorisé dans le navigateur.
 
+**Croix de fermeture** (1.15.297) : les fenêtres Aide, Informations et Arrivées ont un bouton **✕** en haut à droite, sur ordinateur aussi ; avant, il n'était visible que sur écran tactile. La touche (**H**, **I**, **L**) rouvre la fenêtre. Les cadres À propos, Carte des mondes et Journal des visites ont la même croix en haut, en plus de leur bouton « Fermer ». Essayé : `tests/v46.py`, `tests/v35.py`, `tests/apropos.py`.
+
 ### 7.41 Lien « Manuel complet » et bulle du diagnostic
 
 La fenêtre d'aide (**H**) se termine par un lien **« Manuel complet (en ligne) »** vers ce manuel sur GitHub, en français si la page est en français, en anglais sinon (il faut une connexion Internet). Le viewer a le même lien sous le bouton « Copier le diagnostic ». Ce bouton a maintenant une bulle qui explique ce qu'il copie et ce qu'il ne copie jamais.
@@ -2460,8 +2462,9 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
 
-**Ajouts 1.15.293 à 1.15.295 (23/12/2026 et 24/12/2026)**
+**Ajouts 1.15.293 à 1.15.297 (23/12/2026 et 24/12/2026)**
 
+- Croix de fermeture sur toutes les fenêtres de consultation, sur ordinateur aussi (1.15.297, § 7.40)
 - Icône d'onglet des pages : le globe seul, incorporé (1.15.293, § 6.9)
 - Lumières de l'OAR : jusqu'à 200 ensemble selon la carte graphique, curseur **Portée**, clé `oarRange` (1.15.294, § 5.26)
 - **Revenir** (Retour arrière) et fenêtre **Lieux**, historique commun à plusieurs sites (1.15.295, § 7.75)

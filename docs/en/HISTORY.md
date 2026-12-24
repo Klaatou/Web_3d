@@ -696,6 +696,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 24/12/2026 |            | 1.15.294 | Batch 1.15.294 : OpenSim lights: no more limit of 20 together (up to 200), "Range" slider |
 | 24/12/2026 |            | 1.15.295 | Batch 1.15.295 : "Go back" (Backspace) and places visited, in a file on the PC shared by several sites |
 | 24/12/2026 |            | 1.15.296 | Batch 1.15.296 : documents: README, overview, index and keys up to date with batches 1.15.191 to 1.15.295 |
+| 24/12/2026 |            | 1.15.297 | Batch 1.15.297 : closing cross on the Help, Information, Arrivals, About, Map and Visit log windows |
 
 ## Useful commands
 

@@ -374,6 +374,9 @@ async def main():
             rapport(await o.ev("document.getElementById('mapOverlay').hidden"), "M la referme")
             await o.touche("KeyM", key="m", ctrlKey=True)
             rapport(not await o.ev("document.getElementById('mapOverlay').hidden"), "hors promenade, Ctrl+M ouvre aussi la carte")
+            await o.pg.click("#mapOverlay .boxX", timeout=5000)
+            rapport(await o.ev("document.getElementById('mapOverlay').hidden"), "1.15.297 : la croix en haut du cadre ferme la carte")
+            await o.ev("document.getElementById('mapBtn').click()")
             await o.touche("KeyM", key="m", ctrlKey=True)
             rapport(await o.ev("document.getElementById('mapBtn').textContent") == "Carte (M)", "bouton « Carte (M) » hors promenade")
             # v36 : E déclenche de nouveau la zone proche ; l'entrée dans un portail « enter » les déclenche toujours

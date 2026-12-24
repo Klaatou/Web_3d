@@ -166,6 +166,23 @@ async def main():
         await o.ev("(() => { const s = document.getElementById('visTouch'); s.value = 'on'; s.onchange(); })()")
         rapport(await o.ev("document.body.classList.contains('touch') && !document.getElementById('tcol').hidden"), "réglage « Commandes tactiles : Oui » : mode tactile à la souris")
         await o.ev("(() => { const s = document.getElementById('visTouch'); s.value = 'auto'; s.onchange(); })()")
+        # 1.15.297 : croix des fenetres aussi sur ordinateur, sans couvrir le titre ; croix des cadres A propos, Carte, Journal des visites
+        await o.ev("(() => { const d = document.getElementById('diagClose'); if (d) d.click(); if (document.activeElement) document.activeElement.blur(); })()")   # la fenetre du diagnostic couvre les autres
+        await o.ev("""(() => { for (const [i, h, k] of [['walkHint', 'helpHead', 'KeyH'], ['stateInfo', 'stateHead', 'KeyI']]) { if (document.getElementById(i).hidden) dispatchEvent(new KeyboardEvent('keydown', { code: k })); if (document.getElementById(h).getAttribute('aria-expanded') === 'false') document.getElementById(h).click(); } })()""")
+        for i, h in (("walkHint", "helpHead"), ("stateInfo", "stateHead")):
+            try:   # la colonne se replace a l'image suivante (--dockRest) : attendre que la croix soit a l'ecran
+                await o.pg.wait_for_function("i => { const r = document.querySelector('#' + i + ' .winX').getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && e.className === 'winX'; }", arg=i, timeout=8000)
+            except Exception:
+                pass
+            c = await o.ev("""([i, h]) => { const x = document.querySelector('#' + i + ' .winX').getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(document.getElementById(h)); const t = r.getBoundingClientRect(), w = document.getElementById(i).getBoundingClientRect();
+              return { w: x.width, dedans: x.right <= w.right && x.top >= w.top, titre: t.right <= x.left, dessus: (document.elementFromPoint(x.x + x.width / 2, x.y + x.height / 2) || {}).className || 'hors ecran', y: [w.top, w.bottom, innerHeight], reste: document.documentElement.style.getPropertyValue('--dockRest'), tip: document.querySelector('#' + i + ' .winX').title }; }""", [i, h])
+            rapport(c["w"] == 22 and c["dedans"] and c["titre"] and c["dessus"] == "winX", f"{i} : croix visible sur ordinateur, dans le cadre, a droite du titre", c)
+            await o.pg.click(f"#{i} .winX")
+            rapport(await o.ev("i => document.getElementById(i).hidden && document.activeElement === document.body", i), f"{i} : un clic sur la croix ferme la fenetre, sans prendre le focus")
+        for i in ("visitsOverlay",):
+            await o.ev("i => { document.getElementById(i).hidden = false; }", i)
+            await o.pg.click(f"#{i} .boxX", timeout=5000)
+            rapport(await o.ev("i => document.getElementById(i).hidden && document.querySelector('#' + i + ' .boxX').title === 'Fermer cette fenêtre'", i), f"{i} : croix en haut du cadre, un clic le ferme")
         rapport(not o.errs, "aucune erreur (ordinateur)", o.errs[:3])
         await o.ctx.close()
 

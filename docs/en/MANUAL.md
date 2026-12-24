@@ -1558,6 +1558,8 @@ A real phone, a real tablet, iPhone and iPad, Edge, Windows, real full screen.
 
 The "Status" window is called **Information / Status**. **H** (help) and **I** (information) cycle the window: **hidden → shown expanded**; **collapsed → expanded**; **expanded → hidden**. A click on the title bar collapses / expands; the state (hidden, collapsed, expanded) is remembered in the browser.
 
+**Closing cross** (1.15.297): the Help, Information and Arrivals windows have a **✕** button at the top right, on a computer too; before, it was visible only on a touch screen. The key (**H**, **I**, **L**) opens the window again. The About, World map and Visit log boxes have the same cross at the top, in addition to their "Close" button. Tested: `tests/v46.py`, `tests/v35.py`, `tests/apropos.py`.
+
 ### 7.41 "Full manual" link and diagnostics tooltip
 
 The help window (**H**) ends with a **"Full manual (online)"** link to this manual on GitHub, in French if the page is in French, in English otherwise (an Internet connection is needed). The viewer has the same link under the "Copy diagnostics" button. That button now has a tooltip explaining what it copies and what it never copies.
@@ -2460,8 +2462,9 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
 
-**Additions 1.15.293 to 1.15.295 (23/12/2026 and 24/12/2026)**
+**Additions 1.15.293 to 1.15.297 (23/12/2026 and 24/12/2026)**
 
+- Closing cross on all the reading windows, on a computer too (1.15.297, § 7.40)
 - Tab icon of the pages: the globe alone, embedded (1.15.293, § 6.9)
 - The OAR's lights: up to 200 together depending on the graphics card, **Range** slider, `oarRange` key (1.15.294, § 5.26)
 - **Go back** (Backspace) and **Places** window, one history for several sites (1.15.295, § 7.75)
