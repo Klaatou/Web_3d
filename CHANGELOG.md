@@ -6,6 +6,18 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 24/12/2026: 1.16.3 - fences covered with spikes
+- Seen by Klaatou (Building Supply and other regions): long triangles stick out of fences. **Cause**: the map of this sculpt (8 x 512) has two damaged rows that the viewer does not read, but that `convoar` reads. `oar2glb.py` rebuilt the right shape, then rejected it because its box differed from the one of `convoar`, enlarged by the spikes.
+- The rebuilt shape is now taken if it goes through the same points as the one of `convoar`, except for a few vertices.
+- Regions concerned: to convert again.
+- Test: `tests/sculpt_visionneuse.py` (two cases added).
+
+### 24/12/2026: 1.16.2 - less eager automatic split
+- Seen by Klaatou: when converted again, regions that worked well as a single GLB became tiles (Nile Goddess: 68 MB and 3.16 million triangles; The Lost Woods: 9 MB compressed, 3,302 fir trees).
+- **`oars2site.py`**: with `--split auto` (default), a region that is already a single GLB in the site stays so, and the report says it. `--split always` splits it.
+- **Thresholds of `glb2tiles.py`**: 350 MB before compression with `--compress` (about 150 MB once compressed), 150 MB without; 20 million triangles instead of 3. A tiled region under these thresholds goes back to a single GLB the next time it is converted; `--split always` avoids it.
+- Tests: `tests/oars2site.py` (three cases added), `tests/compress.py`.
+
 ### 24/12/2026: 1.16.1 - transparency: what is behind no longer shows in front
 - Seen by Klaatou: branches of the background drawn over the trees in front (The Lost Woods), indoor objects in front of the window panes (Sacred Paradise), windows visible through the opposite wall. **Cause**: everything whose image has a transparency layer is marked `BLEND` by the conversion; the page did not write its depth and drew these objects in the order of the file.
 - The page reads the image of each `BLEND` material: solid, it becomes opaque; with sharp holes, it is cut out; glazed in places, it hides what is behind; otherwise (pane, veil, shadow, smoke) nothing changes. Rules tuned on 318 images from three regions.

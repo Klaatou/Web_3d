@@ -197,6 +197,16 @@ r = lancer("--only", "^Alpha$", "--force", "--split", "never", "--lang", "en")
 reste = sorted(p.name for p in (site / "Alpha").iterdir())
 rapport(r.returncode == 0 and (site / "Alpha" / "Alpha.glb").exists() and not any("tiles" in n or "overview" in n for n in reste), "--force --split never : retour a un GLB seul, aucune ancienne tuile ni vue d'ensemble", reste)
 
+# ---------- 1.16.2 : --split auto garde un seul GLB, meme si les seuils disent tuiles ----------
+petit = ["--tiles-arg=--threshold", "--tiles-arg=0"]
+r = lancer("--only", "^Alpha$", "--force", "--lang", "en", *petit)
+rapport(r.returncode == 0 and rapport_json()["Alpha"]["mode"] == "glb" and "stays so" in rapport_json()["Alpha"]["message"] and not (site / "Alpha" / "Alpha.tiles.json").exists(), "region deja en un seul GLB, --split auto : elle le reste, et le rapport le dit", rapport_json()["Alpha"])
+lancer("--only", "^Alpha$", "--force", "--split", "always", "--lang", "en")
+r = lancer("--only", "^Alpha$", "--force", "--lang", "en", *petit)
+rapport(r.returncode == 0 and rapport_json()["Alpha"]["mode"] == "tiles", "region en tuiles, au-dessus des seuils : elle reste en tuiles", rapport_json()["Alpha"])
+r = lancer("--only", "^Alpha$", "--force", "--lang", "en")
+rapport(r.returncode == 0 and rapport_json()["Alpha"]["mode"] == "glb" and (site / "Alpha" / "Alpha.glb").exists() and not (site / "Alpha" / "Alpha.tiles.json").exists(), "region en tuiles, sous les seuils : elle revient en un seul GLB", rapport_json()["Alpha"])
+
 # ---------- carte.html ; echec de glb2html ----------
 carte_dist = DIST / "carte.html"
 rapport((site / "carte.html").exists() and sha(site / "carte.html") == sha(carte_dist), "carte.html : copiee a la racine du site (celle de dist)")
@@ -221,7 +231,7 @@ r = lancer("--only", "^Alpha$", "--force", "--lang", "en", "--html-arg=--option-
 apres = {n: sha(site / "Alpha" / n) for n in ("Alpha.glb", "Alpha.config.json", "Alpha.zones.json") if (site / "Alpha" / n).exists()}
 rapport(r.returncode == 1 and apres == avant, "glb2html echoue sur une region deja la : ses fichiers restent tels quels (rien supprime avant la reussite)", (r.returncode, avant, apres))
 
-r = lancer("--only", "^Alpha$", "--force", "--lang", "en", "--tiles-arg=--option-inexistante")      # 1.15.197 : --tiles-arg arrive a glb2tiles, qui refuse l'option
+r = lancer("--only", "^Alpha$", "--force", "--split", "always", "--lang", "en", "--tiles-arg=--option-inexistante")      # 1.15.197 : --tiles-arg arrive a glb2tiles, qui refuse l'option
 rapport(r.returncode == 1 and "glb2tiles failed" in r.stdout, "--tiles-arg : l'option est transmise a glb2tiles (qui la refuse ici)", (r.returncode, r.stdout[-300:]))
 # 1.15.200 : noExport (bouton Exporter cache aux visiteurs) : defaut d'une region neuve, pas d'une mise a jour
 cfg_alpha = site / "Alpha" / "Alpha.config.json"

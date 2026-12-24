@@ -706,6 +706,8 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 24/12/2026 |            | 1.15.304 | Lot 1.15.304 : régions en tuiles : plus de tuiles déchargées et rechargées en boucle (feuillages lointains qui clignotaient) |
 | 24/12/2026 |            | 1.16.0 | Publication 1.16.0 : réunit les lots 1.15.1 à 1.15.304 (vie des régions OpenSim, objets partagés, Retour et Lieux, spectacles, compression, carte) |
 | 24/12/2026 |            | 1.16.1 | Lot 1.16.1 : transparences : murs pleins et feuillages marqués transparents rendus comme il faut, vitres triées de la plus loin à la plus proche |
+| 24/12/2026 |            | 1.16.2 | Lot 1.16.2 : découpage automatique : une région en un seul GLB le reste, seuils relevés |
+| 24/12/2026 |            | 1.16.3 | Lot 1.16.3 : plus de pointes sur les palissades et autres sculptures à la carte abîmée |
 
 ## Commandes utiles
 

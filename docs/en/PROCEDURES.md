@@ -20,7 +20,7 @@
 
 ## 1. From an OAR to a web page, light region (a single GLB)
 
-Choose this when `glb2tiles --analyse` does not recommend splitting (roughly: GLB under 150 MB and under 3 million triangles).
+Choose this when `glb2tiles --analyse` does not recommend splitting (roughly: GLB under 150 MB, or 350 MB if it is compressed afterwards, and under 20 million triangles).
 
 1. **Convert the OAR.** The GLB is written next to the OAR (`MaRegion.oar` gives `MaRegion.glb`). The complete terrain is added automatically if convoar's is incomplete. convoar is supplied in `dist/convoar/`: `oar2glb.py` finds it by itself (Windows only; `--convoar CHEMIN` to use another one).
    `cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python oar2glb.py "J:\Download\Com\Chat\_Monde virtuel en ligne_\_OpenSim_\_Contenu_\OAR\MaRegion.oar"`

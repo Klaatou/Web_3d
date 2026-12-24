@@ -6,6 +6,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 24/12/2026 : 1.16.3 - palissades hérissées de pointes
+- Constat de Klaatou (Building Supply et d'autres régions) : de longs triangles sortent de palissades. **Cause** : la carte de cette sculpture (8 x 512) a deux rangées abîmées que la visionneuse ne lit pas, mais que `convoar` lit. `oar2glb.py` refaisait la bonne forme, puis la rejetait parce que sa boîte différait de celle de `convoar`, agrandie par les pointes.
+- La forme refaite est maintenant prise si elle passe par les mêmes points que celle de `convoar`, à quelques sommets près.
+- Régions concernées : à reconvertir.
+- Test : `tests/sculpt_visionneuse.py` (deux cas ajoutés).
+
+### 24/12/2026 : 1.16.2 - découpage automatique moins zélé
+- Constats de Klaatou : à la reconversion, des régions qui marchaient bien en un seul GLB passaient en tuiles (Nile Goddess : 68 Mo et 3,16 millions de triangles ; The Lost Woods : 9 Mo compressée, 3 302 sapins).
+- **`oars2site.py`** : avec `--split auto` (défaut), une région déjà en un seul GLB dans le site le reste, et le rapport le dit. `--split always` la découpe.
+- **Seuils de `glb2tiles.py`** : 350 Mo avant compression avec `--compress` (environ 150 Mo une fois compressée), 150 Mo sans ; 20 millions de triangles au lieu de 3. Une région en tuiles sous ces seuils revient en un seul GLB à sa prochaine reconversion ; `--split always` l'évite.
+- Tests : `tests/oars2site.py` (trois cas ajoutés), `tests/compress.py`.
+
 ### 24/12/2026 : 1.16.1 - transparences : ce qui est derrière ne passe plus devant
 - Constats de Klaatou : des branches du fond visibles par-dessus les arbres de devant (The Lost Woods), des objets de l'intérieur devant les vitres (Sacred Paradise), des fenêtres visibles à travers le mur d'en face. **Cause** : tout ce dont l'image a une couche de transparence est marqué `BLEND` à la conversion ; la page n'en écrivait pas la profondeur et dessinait ces objets dans l'ordre du fichier.
 - La page lit l'image de chaque matériau `BLEND` : pleine, elle devient opaque ; à trous francs, elle est découpée ; vitrée par endroits, elle cache ce qui est derrière ; sinon (vitre, voile, ombre, fumée) rien ne change. Règles mises au point sur 318 images de trois régions.

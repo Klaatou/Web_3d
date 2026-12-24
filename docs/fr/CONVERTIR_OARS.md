@@ -50,7 +50,7 @@ Le nom montré dans la carte des mondes et dans l'onglet (1.15.230) est celui de
 | `--tex-size`                  | réduit les textures ordinaires à N pixels de côté au plus (§ 5)                         |
 | `--tex-quality`               | compresse les textures ordinaires en JPEG de qualité Q (§ 5)                            |
 | `--pbr-size`                  | côté maximal des textures PBR (défaut 512)                                              |
-| `--split`                     | `auto` (défaut : `glb2tiles.py` décide), `never` (un seul GLB) ou `always` (des tuiles) |
+| `--split`                     | `auto` (défaut : une région déjà en un seul GLB dans le site le reste, 1.16.2 ; sinon `glb2tiles.py` décide : tuiles au-delà de 350 Mo avant compression ou de 20 millions de triangles), `never` (un seul GLB) ou `always` (des tuiles) |
 | `--thumbs`                    | dossier de vignettes `NOM.jpg`, `NOM.png` ou `NOM.webp` pour la carte des mondes        |
 | `--no-compress`               | ne compresse ni les tuiles ni le GLB de la région ; par défaut ils le sont (1.15.281, 1.15.285 ; gltfpack, ou Node par `npx` ; § 11) |
 | `--force`                     | refait les régions déjà converties (écrase leur config et leurs zones)                  |

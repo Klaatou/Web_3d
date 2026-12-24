@@ -706,6 +706,8 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 24/12/2026 |            | 1.15.304 | Batch 1.15.304 : tiled regions: no more tiles unloaded and reloaded in a loop (flickering distant foliage) |
 | 24/12/2026 |            | 1.16.0 | Release 1.16.0: gathers batches 1.15.1 to 1.15.304 (life of OpenSim regions, shared objects, Back and Places, shows, compression, map) |
 | 24/12/2026 |            | 1.16.1 | Batch 1.16.1 : transparency: solid walls and foliage marked transparent are drawn properly, panes sorted from the farthest to the nearest |
+| 24/12/2026 |            | 1.16.2 | Batch 1.16.2 : automatic split: a single-GLB region stays so, higher thresholds |
+| 24/12/2026 |            | 1.16.3 | Batch 1.16.3 : no more spikes on fences and other sculpts with a damaged map |
 
 ## Useful commands
 

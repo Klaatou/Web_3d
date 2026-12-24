@@ -460,11 +460,16 @@ def compiler_exclusions(motifs):
     return res
 
 
+# 1.16.2 : « pas de découpage » sous ces valeurs. Le poids est celui du GLB avant compression ; compressé, il est environ 2,4 fois moindre (292 régions) :
+# 350 Mo donnent environ 150 Mo à télécharger. Triangles : ceux de toute la région, dont la page ne dessine que ceux du champ (forêt de 16 M : 3,7 M dessinés, 60 images/s sur une GTX 1660)
+SEUIL_MO, SEUIL_MO_COMPRESSE, SEUIL_TRI = 150.0, 350.0, 20000000
+
+
 class Params:
     """Paramètres du découpage (les poids sont convertis en octets)."""
 
     def __init__(self, budget=32.0, budget_tri=1500000, cote_min=16.0, entier_poids=16.0, entier_etendue=256.0,
-                 seuil=150.0, seuil_tri=3000000, aberrant=1000.0, bloc=256.0, exclure=(), exclure_max_tri=24, exclure_max_meshes=1, references=True):
+                 seuil=SEUIL_MO, seuil_tri=SEUIL_TRI, aberrant=1000.0, bloc=256.0, exclure=(), exclure_max_tri=24, exclure_max_meshes=1, references=True):
         self.budget_mo, self.budget = budget, budget * MO
         self.budget_tri = budget_tri
         self.cote_min = max(cote_min, 1e-3)
@@ -2002,8 +2007,8 @@ def main(argv=None, log_path=None):
     ap.add_argument("--min", metavar="MIN", type=float, default=16.0, dest="cote_min", help=_tr("py.glb2tiles.cote_minimal_d_une_cellule_en"))
     ap.add_argument("--whole-weight", metavar="WHOLE_WEIGHT", dest="entier_poids", type=float, default=16.0, help=_tr("py.glb2tiles.mo_un_objet_racine_plus_leger"))
     ap.add_argument("--whole-extent", metavar="WHOLE_EXTENT", dest="entier_etendue", type=float, default=256.0, help=_tr("py.glb2tiles.m_etendue_maximale_d_un_objet"))
-    ap.add_argument("--threshold", metavar="THRESHOLD", dest="seuil", type=float, default=150.0, help=_tr("py.glb2tiles.mo_sous_ce_poids_et_sous"))
-    ap.add_argument("--threshold-triangles", metavar="THRESHOLD_TRIANGLES", dest="seuil_tri", type=int, default=3000000, help=_tr("py.glb2tiles.triangles_pour_la_recommandation_pas_de"))
+    ap.add_argument("--threshold", metavar="THRESHOLD", dest="seuil", type=float, default=None, help=_tr("py.glb2tiles.mo_sous_ce_poids_et_sous"))
+    ap.add_argument("--threshold-triangles", metavar="THRESHOLD_TRIANGLES", dest="seuil_tri", type=int, default=SEUIL_TRI, help=_tr("py.glb2tiles.triangles_pour_la_recommandation_pas_de"))
     ap.add_argument("--outlier", metavar="OUTLIER", dest="aberrant", type=float, default=1000.0, help=_tr("py.glb2tiles.m_distance_ou_etendue_au_dela"))
     ap.add_argument("--block", metavar="BLOCK", dest="bloc", type=float, default=256.0, help=_tr("py.glb2tiles.cote_des_blocs_de_la_section"))
     ap.add_argument("--exclude", dest="exclure", action="append", default=[], metavar="REGEX",
@@ -2034,6 +2039,8 @@ def main(argv=None, log_path=None):
         return compresser_site(a.compress_site, a.only, a.dry_run)
     if not a.glb:
         ap.error(_tr("py.glb2tiles.site_ou_glb"))
+    if a.seuil is None:
+        a.seuil = SEUIL_MO_COMPRESSE if a.compress else SEUIL_MO
     P = Params(a.budget, a.budget_tri, a.cote_min, a.entier_poids, a.entier_etendue, a.seuil, a.seuil_tri, a.aberrant, a.bloc,
                a.exclure, a.exclure_max_tri, a.exclure_max_meshes, not a.sans_references)
     OP = ParamsOv(a.ov_budget, a.ov_budget_tri, a.ov_seuil, a.ov_seuil_max, a.ov_resolution, a.ov_terrain_pas)

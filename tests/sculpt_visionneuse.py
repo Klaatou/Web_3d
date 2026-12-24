@@ -11,6 +11,7 @@ Verifie :
  - sculpt_refaire : carte plane (degrades) -> 33 x 33 sommets, positions = (pixel / 255 - 0,5) x taille, rangee s lue a la ligne 63 - 2s (de bas en haut),
    normales vers +z, coordonnees de texture ; mirror : colonnes lues a l'envers, x retourne, texture inversee ; cylindre : derniere colonne = premiere, normales egales a la couture ;
    tore : derniere rangee = premiere ; sphere : rangees du bout pincees au milieu de la carte ;
+ - sculpt_meme_forme (1.16.3) : forme de convoar herissee de pointes (sommets aberrants, boite plus grande) : remplacee par la forme refaite ;
  - flip_sculpt_v : carte 512 x 8 (touffes de palmes) : forme de convoar (6 x 257) remplacee par celle de la visionneuse (5 x 257), message ;
    taille de convoar differente (boite qui ne correspond pas) : forme de convoar gardee, message ; sans carte : forme de convoar gardee (sens oppose).
 Lancer : python tests/sculpt_visionneuse.py
@@ -97,7 +98,7 @@ def touffe():
 IM = touffe()
 
 
-def gltf_convoar(ech=ECH):
+def gltf_convoar(ech=ECH, pointes=False):
     nr, nc = 6, 257
     te = T.sculpt_te(TE)
     pxl = IM.load()
@@ -106,7 +107,7 @@ def gltf_convoar(ech=ECH):
         y = min(int(r * 8 / 5.0), 7)
         for c in range(nc):
             x = min(2 * c, 511)
-            q = pxl[x, y]
+            q = pxl[x, y] if not pointes or c % 40 != 7 else (253, 253, 253)     # 1.16.3 : pixels abimes que la visionneuse ne lit pas
             P_.append(tuple((q[k] / 255.0 - 0.5) * ech[k] for k in range(3)))
             UV.append(T.sculpt_uv(te, c / 256.0, r / 5.0))
     I = []
@@ -155,6 +156,14 @@ try:
     pr = g["meshes"][0]["primitives"][0]
     rapport(n == 1 and nb_sommets(g) == 5 * 257 and "NORMAL" in pr["attributes"] and "refait" in msg,
             "touffe 512 x 8 : forme de convoar (6 x 257) remplacee par celle de la visionneuse (5 x 257), normales, message", (n, nb_sommets(g), msg))
+    IM = touffe().point(lambda v: 40 + v // 2)       # 1.16.3 : une carte qui ne remplit pas la prim : les pointes agrandissent la boite de convoar
+    g = gltf_convoar(pointes=True)
+    n, msg = lancer(g, scan())
+    rapport(n == 1 and nb_sommets(g) == 5 * 257 and "boîte" not in msg, "1.16.3 : convoar herisse de pointes : forme refaite prise quand meme", (nb_sommets(g), msg))
+    g = gltf_convoar(ech=(1.5, 1.3, 1.6))
+    n, msg = lancer(g, scan())
+    rapport(n == 1 and nb_sommets(g) == 6 * 257 and "boîte" in msg, "1.16.3 : convoar deux fois plus petit : autre objet, sa forme est gardee", (nb_sommets(g), msg))
+    IM = touffe()
     g = gltf_convoar(ech=(3.0, 2.6, 6.4))
     n, msg = lancer(g, scan())
     rapport(n == 1 and nb_sommets(g) == 6 * 257 and "boîte" in msg, "taille differente de celle de convoar : forme de convoar gardee, message", (nb_sommets(g), msg))

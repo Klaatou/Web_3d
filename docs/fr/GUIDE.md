@@ -29,7 +29,7 @@ Pour l'essayer : copier le GLB dans `site\region.glb` du paquet `region-simple` 
 
 ### 1.3 Région lourde : la découper en tuiles
 
-Au-delà d'environ 150 Mo ou 3 millions de triangles, la page doit charger la région par morceaux. `--analyse` dit s'il faut découper, sans rien écrire :
+Au-delà d'environ 150 Mo (350 Mo avant compression) ou 20 millions de triangles, la page doit charger la région par morceaux. `--analyse` dit s'il faut découper, sans rien écrire :
 
 ```powershell
 python glb2tiles.py "CHEMIN\NOM.glb" --analyse

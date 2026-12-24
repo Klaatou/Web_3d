@@ -343,7 +343,12 @@ def convertir(oar, a, outils, site, travail, journal):
     mode = "glb"
     entree = [str(glb)]
     note = ""
-    if a.split != "never":
+    # 1.16.2 : « auto » : une région déjà en un seul GLB dans le site le reste (avant, une reconversion pouvait la passer en tuiles) ; --split always, ou --tiles-arg=--force, la découpe
+    garde = a.split == "auto" and (site / nom / (nom + ".glb")).exists() and not (site / nom / (nom + ".tiles.json")).exists() and not {"--force", "--forcer"} & set(a.tiles_arg)
+    if garde:
+        note = _tr("py.oars2site.msg_garde_glb")
+        journal.ecrire("\n" + note + "\n")
+    if a.split != "never" and not garde:
         cmd = [py, str(outils / "glb2tiles.py"), str(glb), "--nopause"] + (["--force"] if a.split == "always" else []) + a.tiles_arg   # 1.15.197 : --tiles-arg
         if a.compresser and "--compress" not in a.tiles_arg:
             cmd.append("--compress")                              # 1.15.281 : tuiles compressees d'office

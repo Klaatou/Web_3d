@@ -8,7 +8,7 @@ English | [Français](README.fr.md)
 
 **[Try the online demo](https://klaatou.github.io/Web_3d_demo/)**: six regions linked by portals, and the world map (With a presence server). Latest addition: **[Concert hall](https://klaatou.github.io/Web_3d_demo/index.html?region=concert/concert#spawn=default)**, the hall of the `salle-concert.zip` package: a stage, a DJ console that plays 53 radios (each with its cover, link and description) and six large pictures. Before it: **[Sandbox_BMoG](https://klaatou.github.io/Web_3d_demo/index.html?region=Sandbox_BMoG/Sandbox_BMoG#spawn=default)**, a region of the BloodMoon Pack OpenSim grid (thanks to Vlad, its owner), to show OpenSim 0.9.3 PBR materials and their new lighting; a circle in the middle opens a `hop://` link to the same region in the grid.
 
-**See it at full scale: [web3dgrid.com](https://web3dgrid.com/)**, the author's own site: his OpenSim regions from OAR available arround the web, to walk around from one [world map](https://web3dgrid.com/carte.html).
+**See it at full scale: [web3dgrid.com](https://web3dgrid.com/)**, the author's own site: his OpenSim regions from OAR files available around the web, to walk around from one [world map](https://web3dgrid.com/carte.html).
 
 **Questions, help, news: [join the Discord server](https://discord.gg/BDG9r5gXwr).**
 

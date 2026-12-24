@@ -88,7 +88,7 @@ idx_ref, idx_cmp = json.loads((ref / "Reg.tiles.json").read_text(encoding="utf-8
 fichiers = [f["file"] for f in idx_cmp["tiles"]] + ["Reg.overview.glb"]
 rapport(len(idx_cmp["tiles"]) >= 3, "la region est decoupee en plusieurs tuiles", len(idx_cmp["tiles"]))
 def _index(d):   # 1.13.74 : « seconds » (duree de la vue d'ensemble, arrondie a 0,1 s) change d'une execution a l'autre meme sans compression : seule mesure ignoree
-    return re.sub(r'"seconds":\s*[0-9.eE+-]+', '"seconds": 0', (d / "Reg.tiles.json").read_text(encoding="utf-8").replace(str(d), ""))
+    return re.sub(r'"seconds":\s*[0-9.eE+-]+', '"seconds": 0', re.sub(r'"thresholdMB":\s*[0-9.]+', '"thresholdMB": 0', (d / "Reg.tiles.json").read_text(encoding="utf-8").replace(str(d), "")))   # 1.16.2 : le seuil de poids depend de --compress
 
 
 rapport(_index(ref) == _index(cmp_),

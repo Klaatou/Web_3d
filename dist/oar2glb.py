@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.15.292 (23/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
-MARK = "e59230bf"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.3 (24/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
+MARK = "df4a3655"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -2932,6 +2932,22 @@ def sculpt_refaire(im, stype, echelle, te):
     return pos, out, uv, idx
 
 
+def sculpt_meme_forme(p2, pos, ech):
+    # 1.16.3 : la forme refaite (p2) est-elle celle de convoar (pos), aux sommets aberrants pres ? convoar lit parfois des pixels que la visionneuse ne lit pas (dernieres rangees
+    # abimees d'une carte 8 x 512 : palissade herissee de pointes) : sa boite est alors plus grande, et la comparer faisait garder les pointes. Meme repere et meme taille : la boite de
+    # convoar tient dans la prim, et 85 % au moins des sommets refaits ont un sommet de convoar tout pres (8 % de la taille de la prim)
+    if not p2 or not pos or any(max(abs(q[k]) for q in pos) > 0.51 * ech[k] + 0.005 for k in range(3)):
+        return False
+    pas = [max(0.08 * abs(e), 0.005) for e in ech]
+    cases = {tuple(int(math.floor(q[k] / pas[k])) for k in range(3)) for q in pos}
+    voisins = [(a, b, c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)]
+    pres = 0
+    for q in p2:
+        i, j, l = (int(math.floor(q[k] / pas[k])) for k in range(3))
+        pres += any((i + a, j + b, l + c) in cases for a, b, c in voisins)
+    return pres >= 0.85 * len(p2)
+
+
 def sculpt_cartes(scan, uuids):
     # cartes des sculpts (uuid -> image RGB, ou None : absente, illisible, plus de 1024 pixels de cote, Pillow sans JPEG 2000) ; lues une fois dans l'OAR
     cache = scan.setdefault("_cartes", {})
@@ -3033,7 +3049,7 @@ def flip_sculpt_v(g, base, scan, recaler=True):
                         p2, n2, uv2, i2 = sculpt_refaire(im, forme[1], forme[2], te_)
                         boite = all(abs(min(q[k] for q in p2) - min(q[k] for q in pos)) <= 0.02 * max(forme[2][k], 0.01) + 0.005 and
                                     abs(max(q[k] for q in p2) - max(q[k] for q in pos)) <= 0.02 * max(forme[2][k], 0.01) + 0.005 for k in range(3))
-                        if boite:
+                        if boite or sculpt_meme_forme(p2, pos, forme[2]):
                             pos, nor, uv, idx = p2, n2, uv2, i2
                             refaits += 1
                         else:

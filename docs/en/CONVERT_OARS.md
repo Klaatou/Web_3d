@@ -50,7 +50,7 @@ The name shown in the world map and in the tab (1.15.230) is the OAR's, without 
 | `--tex-size` | reduces the ordinary textures to N pixels on a side at most (§ 5) |
 | `--tex-quality` | compresses the ordinary textures as JPEG of quality Q (§ 5) |
 | `--pbr-size` | maximum side of the PBR textures (default 512) |
-| `--split` | `auto` (default: `glb2tiles.py` decides), `never` (a single GLB) or `always` (tiles) |
+| `--split` | `auto` (default: a region that is already a single GLB in the site stays so, 1.16.2; otherwise `glb2tiles.py` decides: tiles above 350 MB before compression or 20 million triangles), `never` (a single GLB) or `always` (tiles) |
 | `--thumbs` | folder of thumbnails `NOM.jpg`, `NOM.png` or `NOM.webp` for the world map |
 | `--no-compress` | compresses neither the tiles nor the GLB of the region; by default they are compressed (1.15.281, 1.15.285; gltfpack, or Node through `npx`; § 11) |
 | `--force` | redoes the regions already converted (overwrites their config and zones) |

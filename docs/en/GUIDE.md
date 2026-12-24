@@ -29,7 +29,7 @@ To try it: copy the GLB to `site\region.glb` of the `region-simple` package (§ 
 
 ### 1.3 Heavy region: split it into tiles
 
-Beyond about 150 MB or 3 million triangles, the page must load the region in pieces. `--analyse` says whether to split, without writing anything:
+Beyond about 150 MB (350 MB before compression) or 20 million triangles, the page must load the region in pieces. `--analyse` says whether to split, without writing anything:
 
 ```powershell
 python glb2tiles.py "CHEMIN\NOM.glb" --analyse
