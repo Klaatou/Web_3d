@@ -53,7 +53,7 @@ def page(name, target):
 
 
 async def essai(br, out, titre):
-    pg = await br.new_page(locale="fr-FR"); errs = []
+    pg = await br.new_page(locale="fr-FR", viewport={"width": 1400, "height": 720}); errs = []   # 1.15.295 : 1400 de large : la barre de boutons (Lieux) ne couvre pas le portail a cliquer
     pg.on("pageerror", lambda e: errs.append(str(e)))
     await pg.goto(out.as_uri())
     await pg.wait_for_function("document.getElementById('msg') === null", timeout=60000)
