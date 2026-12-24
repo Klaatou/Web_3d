@@ -1045,7 +1045,7 @@ A `light` zone places a **spotlight** in the region: a cone of light that starts
 - **Limits**: simple physical lights (no cast shadows); the scripts of an OAR are not carried over; its lights are read separately, from `NOM.lights.json` (§ 5.26).
 - **Tried**: `tests/zone_light.py` (Python / JavaScript mirror of the keys and limits, four spotlights at most and the nearest ones, ambient, light rendering and the Lights box, body (size, orientation, Settings box), sweep (given instants back and forth and in a loop, movement in the page), viewer placement and card).
   - **Not tried**: Edge, Windows, a real graphics card, the frame-rate cost on a small laptop, really shifted clocks.
-### 5.26 The OAR's lights in the page (`NOM.lights.json`, 1.15.85 to 1.15.279)
+### 5.26 The OAR's lights in the page (`NOM.lights.json`, 1.15.85 to 1.15.294)
 
 The prims that give light in OpenSim (point light, projector) are listed by `oar2glb.py` in `NOM.lights.json` (§ 3.4, format: `REFERENCE_JSON.md` § 11.13). The page with a shared shell reads this file next to the GLB and turns these lights on; nothing is to be placed in the viewer.
 
@@ -1242,6 +1242,7 @@ This chapter describes what the visitor sees and can do in the page: keys, walki
 | **double press** on W, S, ↑ or ↓ (v35) | **running** as long as the key stays down (two presses less than 300 ms apart); **Shift** still runs. No permanent running (Ctrl+R reloads the page)                                                                                                                                                                                                                                                                                                                                                                                                               |
 | **V** (v33)                            | change view: first person → third person → free camera → first person. The current view is written as text in the status block ("View: …", v34)                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **R** (v33)                            | **back to the arrival point**: in walk mode, teleports to the `default` arrival (failing that, to the starting target) while waiting for the tile; in the global view, reframes the target and the camera on this point. The "Back to the arrival point (R)" button does the same                                                                                                                                                                                                                                                                                  |
+| **Backspace** (1.15.295)               | **go back to the place before the last jump**, one jump at a time, also in another region or another site (§ 7.75) |
 | **Enter** (v33)                        | open the chat input; **Enter sends and keeps the input open**, **Esc** closes it. The arrows stay in the text while the input is open; after Esc they move the avatar again (§ 7.25)                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **B** (1.11.1)                         | folds / unfolds the **chat block** (nothing is left on screen when it is folded); a message, or another visitor arriving or leaving, unfolds it; **Enter** unfolds it too (§ 7.25)                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **Page Up** / **Page Down** (v34)      | in flight, go up / down (in addition to **Space** held / **C**, v36); the page does not scroll. **Going down to the ground lands the avatar**: flight stops by itself. "Fly / Land" button in the bottom bar for those who have no Home key (§ 7.8)                                                                                                                                                                                                                                                                                                               |
@@ -2458,6 +2459,12 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 ## 13. Appendix: what each version brought
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
+
+**Additions 1.15.293 to 1.15.295 (23/12/2026 and 24/12/2026)**
+
+- Tab icon of the pages: the globe alone, embedded (1.15.293, § 6.9)
+- The OAR's lights: up to 200 together depending on the graphics card, **Range** slider, `oarRange` key (1.15.294, § 5.26)
+- **Go back** (Backspace) and **Places** window, one history for several sites (1.15.295, § 7.75)
 
 **Additions 1.15.288 to 1.15.292 (23/12/2026)**
 

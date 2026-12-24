@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 24/12/2026 : 1.15.296 - documents : accueil du dépôt et vue d'ensemble à jour
+- La page d'accueil du dépôt et la vue d'ensemble (restée à la 1.15.190) présentent la vie des OAR (lumières, flammes, particules, mouvements, portes, sons), « Revenir » et « Lieux », les objets partagés, la compression et la carte par catégories.
+- Touche **Retour arrière** dans les tableaux de touches ; index : lumières et lieux visités. Deux lignes « reste à faire » déjà faites sont retirées.
+- Aucun fichier de `dist\` ne change.
+
 ### 24/12/2026 : 1.15.295 - revenir en arrière et lieux visités
 - Demande de Klaatou : pouvoir retourner à un endroit déjà visité avant un saut. **Retour arrière**, ou le bouton **« Revenir »**, remonte saut par saut : double-clic, « Aller à », R, arrivée, portail, « Rejoindre », carte de la page ; aussi vers une autre région ou un autre site (l'endroit quitté passe dans l'adresse, `#from=`, aussitôt nettoyée).
 - Bouton **« Lieux »** : liste de tous les endroits quittés, recherche, étoile et nom, effacer, retour d'un clic. Environ 20 000 lieux par site dans le navigateur.

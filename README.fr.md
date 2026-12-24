@@ -18,6 +18,9 @@
 
 - **Marcher, courir, sauter et voler** dans la région : vue à la première personne, à la troisième ou caméra libre, avec collisions ; commandes à l'écran et mode tactile pour téléphones et tablettes (voir « Touches principales »).
 - **Visiter une région énorme** : elle est découpée en tuiles qui se chargent autour de l'avatar (voir « Régions en tuiles »).
+- **Retrouver la vie d'OpenSim** : lumières (de nuit aussi), flammes et textures animées, particules, objets qui tournent ou se déplacent, sons d'ambiance, portes et tiroirs qui s'ouvrent, textes flottants, prims souples ; chaque animation lourde se coupe dans les Réglages.
+- **Revenir en arrière** : Retour arrière ramène à l'endroit d'avant le dernier saut, même dans une autre région ou sur un autre site ; la fenêtre **Lieux** garde tous les endroits visités.
+- **Déplacer, effacer, importer des objets** depuis la page, sous les yeux des autres visiteurs ; le créateur choisit ce qui est gardé et peut l'interdire.
 - **Placer des zones** dans le modèle : points d'arrivée, portails vers une autre région, panneaux, liens web, commandes Home Assistant, **images sur les murs** (JPEG, PNG, GIF animé, ou **diaporama** d'un dossier d'images ; une image peut aussi servir de portail, de radio, de musique ou de commande) **radio** (un ou plusieurs flux Icecast / SHOUTcast joués à portée en promenade, chacun avec sa pochette, son lien, sa description et son volume), **musique** (les fichiers son d'un dossier, joués en boucle à portée), **écrans vidéo** sur un mur (un fichier ou un dossier, son à portée) **liens en fenêtre flottante** (le mini lecteur : une page web ou YouTube, sans quitter la région) et **modèles 3D** posés à part (un fichier `.glb`, par exemple un poste de radio sur une zone radio).
 - **Être plusieurs** : voir les autres visiteurs, discuter par écrit ou **à la voix** (la touche X pour parler ; mode orateur, voix privée), avec le serveur de présence facultatif ; les créateurs d'une région peuvent éjecter ou bannir depuis la page (voir « Serveur de présence »).
 - **Relier plusieurs régions** par une carte des mondes (`carte.html`) : une fiche par région, qui y mène (voir « Carte des mondes »).
@@ -161,7 +164,7 @@ Pour un modèle énorme, `glb2tiles.py` écrit les tuiles, et `glb2html.py --til
 
 ## La page
 
-- **Promenade** : avatar, collisions, course, saut, vol, trois vues (subjective, troisième personne, caméra libre), boussole, arrivées et portails, téléportation par la fenêtre Arrivées (L) ou par double-clic.
+- **Promenade** : avatar, collisions, course, saut, vol, trois vues (subjective, troisième personne, caméra libre), boussole, arrivées et portails, téléportation par la fenêtre Arrivées (L) ou par double-clic, retour en arrière et lieux visités (manuel § 7.75).
 - **Zones** : arrivées, portails, liens web (y compris dans le **mini lecteur** flottant, page web ou YouTube, manuel § 5.7.1), commandes Home Assistant, **images sur les murs** (fichiers déposés dans le sous-dossier `medias` de la région, légende dans le nom du fichier ou dans un fichier `.txt` ; mode hébergé seulement ; une image peut aussi être un portail, une radio, une musique ou une commande, manuel § 5.11), **radio** (§ 5.19), **musique** (§ 5.20) , **écrans vidéo** (§ 5.21) et **modèles 3D** posés à part, décor ou porteurs d'une action (§ 5.23), **projecteurs** (lumière dirigée, avec balayage ; § 5.25) ; une seule source sonore parle à la fois, bouton muet et touche N (§ 5.22).
 - **Fenêtres** : Aide (H), Informations (I), Arrivées (L), Réglages (O) et Son (radio, musique, vidéo ; manuel § 7.66), déplaçables et retenues par le navigateur ; bouton « Copier le diagnostic » ; « Journal des visites… » quand la page a un serveur de présence.
 - **Commandes à l'écran** : ligne d'état, flèches 3 x 3 (touche K), mode tactile pour téléphone et tablette.
@@ -180,6 +183,7 @@ Pour un modèle énorme, `glb2tiles.py` écrit les tuiles, et `glb2html.py --til
 | **E** ou clic                                                 | déclencher la zone proche (panneaux et portails)                                                                              |
 | **V** / **M**                                                 | changer de vue / subjective ou troisième personne (hors promenade : carte des mondes) ; **Ctrl+M** : carte des mondes partout |
 | **R**                                                         | retour à l'arrivée (vue globale : centrer sur l'arrivée)                                                                      |
+| **Retour arrière**                                            | revenir à l'endroit d'avant le dernier saut (manuel § 7.75)                                                                   |
 | **H**, **I**, **L**, **O**                                    | fenêtres Aide, Informations, Arrivées, Réglages                                                                               |
 | **K**                                                         | flèches à l'écran                                                                                                             |
 | **T**                                                         | repères de portail (cônes)                                                                                                    |

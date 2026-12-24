@@ -1,6 +1,6 @@
 # Web 3d : vue d'ensemble en une page
 
-*État au 15/12/2026, version 1.15.190 (dernière publication : 1.15.0, le 05/12/2026).*
+*État au 24/12/2026, version 1.15.296 (dernière publication : 1.15.0, le 05/12/2026).*
 
 Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se promène, sans rien installer. Dépôt : `github.com/Klaatou/Web_3d` (licence MIT). Cette page dit où on en est ; le détail est dans le manuel, l'état technique dans `REPRISE.md`.
 
@@ -10,9 +10,12 @@ Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se 
 
 - **Fabriquer** : `tools/oar2glb.py` (OAR vers GLB), `tools/glb2tiles.py` (découpe les régions énormes en tuiles et vue d'ensemble), `glb2html.py` (la page) ; `extraire_batiments.py` et `iar2oar.py` (sortent d'un OAR ou d'un IAR un GLB par groupe d'objets) ; `oars2site.py` (un dossier d'OAR devient un site web) ; `web3d_gui.py` (ouvre tous ces outils dans une fenêtre, avec l'aide des options et des raccourcis Windows) ; `python build.py` assemble tout dans `dist\`.
 - **Se promener** : marche, course, saut, vol ; vue subjective, troisième personne, caméra libre ; collisions ; arrivées nommées, zones, portails vers une autre région ; commandes à l'écran et mode tactile ; prendre / déplacer / conduire un objet (clic sur l'objet ou **U** / **J**, pavé de déplacement, **Y**, vol, aussi en tuiles).
-- **Modifier une région depuis la page** (créateur, 1.15.119 à 1.15.189) : effacer (visite), restaurer, rendre fantôme (traversable), importer un GLB, déplacer et tourner un objet au degré et au centimètre ; **Exporter** un objet, **Exporter tuile** ou **Exporter région** donnent le fichier d'origine **corrigé** (même taille, noms et hiérarchie gardés, état fantôme écrit dans le fichier) à remettre à la place de l'ancien (manuel § 7.72 et § 7.73, procédures § 14).
+- **Revenir en arrière** (1.15.295) : Retour arrière remonte les sauts un par un, même vers une autre région ou un autre site ; la fenêtre **Lieux** garde les endroits visités, dans le navigateur ou dans un fichier du PC commun à plusieurs sites (manuel § 7.75).
+- **La vie des OAR** (1.15.221 à 1.15.294) : lumières et lampes de nuit, arrêtées par les murs ; flammes et textures animées ; particules ; objets qui tournent ou se déplacent ; sons d'ambiance ; portes et tiroirs au clic ; textes flottants ; prims souples. Les scripts eux-mêmes ne tournent pas : la page reprend leurs effets les plus courants. Réglages pour couper ce qui est lourd (manuel § 3.4, § 5.26 à § 5.28, § 6.18).
+- **Alléger** (1.15.281 à 1.15.285) : tuiles, régions en un seul GLB et exports compressés (manuel § 4.2).
+- **Modifier une région depuis la page** (1.15.119 à 1.15.289) : effacer, restaurer, rendre fantôme (traversable), importer un GLB, déplacer et tourner un objet au degré et au centimètre ; **Exporter** un objet, **Exporter tuile** ou **Exporter région** donnent le fichier d'origine **corrigé** (même taille, noms et hiérarchie gardés, état fantôme écrit dans le fichier) à remettre à la place de l'ancien (manuel § 7.72 et § 7.73, procédures § 14). Les autres visiteurs voient les modifications ; celles du créateur, et celles qu'il coche **Garder**, sont gardées par le serveur de présence ; `--no-edit-objects` les interdit aux visiteurs (§ 7.74).
 - **Être plusieurs** : le serveur de présence (`presence_server.py`) : avatars, chat, **messages privés** entre promeneurs (`--no-dm` les refuse), journal des visites, créateurs accueillis (`--creators`), modération en console ; objets déplacés, un porteur à la fois (« déjà pris »).
-- **Relier les mondes** : la carte des mondes (`regions.json`), la page `carte.html` avec les visiteurs en direct et la surveillance des arrivées (son et repère), `--scan-sites` pour construire la liste depuis le dossier des sites ; `diag_carte.py` dit pourquoi la carte n'affiche pas les pseudos.
+- **Relier les mondes** : la carte des mondes (`regions.json`), la page `carte.html` avec les visiteurs en direct et la surveillance des arrivées (son et repère), recherche, catégories et régions occupées (manuel § 9.23), `--scan-sites` pour construire la liste depuis le dossier des sites ; `diag_carte.py` dit pourquoi la carte n'affiche pas les pseudos.
 - **Régler** : la fenêtre Réglages (haute résolution, rendu léger, mer, sons, disposition des fenêtres) ; français, anglais, italien, allemand et espagnol.
 - **Images d'exposition** : une zone avec `image` plaque une image sur un mur ; on dépose les fichiers dans le sous-dossier `medias` de la région, sans refaire la conversion ni passer par OpenSim ; légende dans le nom du fichier ou dans un fichier `.txt` ; une zone image peut ouvrir une page au clic (`link`), et une case des Réglages affiche les numéros des zones pour repérer les emplacements.
 - **Radio** : une zone avec `radio` fait jouer un flux Icecast ou SHOUTcast (le même qu'une « music URL » de parcelle) aux visiteurs à portée en promenade, volume selon la distance ; le serveur de présence peut lire le titre du morceau dans le flux (`--radios`). Une zone peut proposer plusieurs flux (`streams`), au choix du visiteur ; une petite fenêtre **Son** suit la radio et la musique, avec leur propre volume.
@@ -36,11 +39,11 @@ Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se 
 
 ## 3. Ce qui reste à faire
 
-1. **Nom de domaine** : pour le site de présentation et pour un nom stable du serveur de présence.
-2. **Page de présentation** : GIF cliquable vers la démo, bouton pour l'essayer, contact, procédure de retrait, mentions légales.
+1. **Nom stable du serveur de présence** : le site a son nom de domaine, pas encore le serveur.
+2. **Page de présentation** : en ligne (français et anglais) ; à compléter : contact, procédure de retrait, mentions légales.
 3. **Idées** : zones média restantes (page en iframe de la page, hors fenêtre flottante ; faits : la musique, zones radio et audio, la vidéo sur un écran, zone `video`, et le lien en fenêtre flottante, clé `frame`), images en région en tuiles, livre d'or (facultatif, peut être externe) ; extraire chaque bâtiment d'un grand OAR en GLB séparé pour recomposer des régions (fait : `extraire_batiments.py`, la composition se fait dans Blender) ; méga-région (étude dans `docs/fr/ETUDE_MEGAREGION.md`, rien n'est codé) ; PNG et WebP animés.
 
-4. **Geler les objets déplacés pour tous les visiteurs** : un déplacement, un effacement ou un fantôme ne durent que la visite ; le créateur peut les garder en exportant le fichier corrigé (§ 7.73) et en le remettant sur le site, mais un visiteur ne peut pas les enregistrer sur le serveur. Pas encore codé.
+4. **Avatars personnels** : chaque visiteur apporte son propre avatar en GLB. Étudié, rien n'est codé ; prévu après la prochaine publication.
 
 ## 4. Où lire quoi
 

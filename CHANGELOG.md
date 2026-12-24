@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 24/12/2026: 1.15.296 - documents: front page of the repository and overview up to date
+- The front page of the repository and the overview (still at 1.15.190) present the life of the OARs (lights, flames, particles, movements, doors, sounds), "Go back" and "Places", the shared objects, the compression and the map by categories.
+- **Backspace** key in the key tables; index: lights and places visited. Two "left to do" lines already done are removed.
+- No file of `dist\` changes.
+
 ### 24/12/2026: 1.15.295 - go back and places visited
 - Request of Klaatou: go back to a place already visited before a jump. **Backspace**, or the **"Go back"** button, goes back jump by jump: double-click, "Go to", R, arrival, portal, "Join", map of the page; also to another region or another site (the place left goes through the address, `#from=`, cleaned at once).
 - **"Places"** button: list of all the places left, search, star and name, delete, return with a click. About 20,000 places per site in the browser.

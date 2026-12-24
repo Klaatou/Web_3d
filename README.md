@@ -18,6 +18,9 @@ English | [Français](README.fr.md)
 
 - **Walk, run, jump and fly** in the region: first person, third person or free camera, with collisions; on-screen controls and touch mode for phones and tablets (see "Main keys").
 - **Visit a huge region**: it is cut into tiles that load around the avatar (see "Tiled regions").
+- **Find the life of OpenSim again**: lights (at night too), flames and animated textures, particles, objects that turn or move, ambient sounds, doors and drawers that open, floating texts, flexible prims; each heavy animation can be turned off in the Settings.
+- **Go back**: Backspace returns to the place before the last jump, even in another region or on another site; the **Places** window keeps all the places visited.
+- **Move, delete, import objects** from the page, in front of the other visitors; the creator chooses what is kept and can forbid it.
 - **Place zones** in the model: arrival points, portals to another region, signs, web links, Home Assistant commands, **pictures on walls** (JPEG, PNG, animated GIF, or a **slideshow** of a folder of pictures; a picture can also be a portal, a radio, a music player or a command) **radio** (one or several Icecast / SHOUTcast streams played within range while walking, each with its own cover, link, description and volume), **music** (the sound files of a folder, played in a loop within range), **video screens** on a wall (a file or a folder, sound within range) **links in a floating window** (the mini player: a web page or YouTube, without leaving the region) and **3D models** placed separately (a `.glb` file, for example a radio set on a radio zone).
 - **Be several**: see the other visitors, chat in writing or **by voice** (the X key to talk; speaker mode, private voice), with the optional presence server; the creators of a region can eject or ban from the page (see "Presence server").
 - **Link several regions** with a world map (`carte.html`, *carte* is French for map): one card per region, each leading to it (see "World map").
@@ -161,7 +164,7 @@ For a huge model, `glb2tiles.py` writes the tiles, and `glb2html.py --tiles X.ti
 
 ## The page
 
-- **Walking**: avatar, collisions, running, jumping, flying, three views (first person, third person, free camera), compass, arrival points and portals, teleport through the Arrivals window (L) or by double-click.
+- **Walking**: avatar, collisions, running, jumping, flying, three views (first person, third person, free camera), compass, arrival points and portals, teleport through the Arrivals window (L) or by double-click, going back and places visited (manual § 7.75).
 - **Zones**: arrivals, portals, web links (including in the floating **mini player**, web page or YouTube, manual § 5.7.1), Home Assistant commands, **pictures on walls** (files put in the region's `medias` subfolder, caption in the file name or in a `.txt` file; hosted mode only; a picture can also be a portal, a radio, a music player or a command, manual § 5.11), **radio** (§ 5.19), **music** (§ 5.20) , **video screens** (§ 5.21) and **3D models** placed separately, decoration or carrying an action (§ 5.23), **spotlights** (a directed light, with a sweep; § 5.25); only one sound source speaks at a time, with a mute button and the N key (§ 5.22).
 - **Windows**: Help (H), Information (I), Arrivals (L), Settings (O) and Sound (radio, music, video; manual § 7.66), movable and remembered by the browser; "Copy diagnostics" button; "Visit log…" when the page has a presence server.
 - **On-screen controls**: status line, 3 x 3 arrows (K key), touch mode for phones and tablets.
@@ -180,6 +183,7 @@ For a huge model, `glb2tiles.py` writes the tiles, and `glb2html.py --tiles X.ti
 | **E** or click                                              | trigger the nearby zone (signs and portals)                                                         |
 | **V** / **M**                                               | change view / first or third person (outside the walk: world map); **Ctrl+M**: world map everywhere |
 | **R**                                                       | back to the arrival point (global view: center on the arrival point)                                |
+| **Backspace**                                               | go back to the place before the last jump (manual § 7.75)                                           |
 | **H**, **I**, **L**, **O**                                  | Help, Information, Arrivals, Settings windows                                                       |
 | **K**                                                       | on-screen arrows                                                                                    |
 | **T**                                                       | portal markers (cones)                                                                              |

@@ -30,7 +30,7 @@ This page says **which document to read for what**. The French documents carry t
 | cycle through the images of a folder on a picture, for everyone at the same time (`imageFolder`, `every`, `fade`, `shuffle` keys) | `MANUAL.md` § 5.24 |
 | place a small `.glb` model on its own (`model` key, solid, `--model-lazy`) | `SIMPLE_PROCEDURES.md` § 18; `MANUAL.md` § 5.23 |
 | place a spotlight (`light` zone, `--ambient`, aim point sweep) | `MANUAL.md` § 5.25; `REFERENCE_JSON.md` § 11.4 |
-| turn the OAR's lights on in the page (in tiles too), set their strength, choose their starting strength (`--oar-light`), make fullbright objects glow, read them again without convoar (`--lights-only`) | `MANUAL.md` § 5.26 and § 3.4; `REFERENCE_JSON.md` § 11.3 and § 11.13; `CONVERT_OARS.md` § 9 |
+| turn the OAR's lights on in the page (in tiles too), set their strength, light more of them at once, widen their range, choose their starting strength (`--oar-light`), make fullbright objects glow, read them again without convoar (`--lights-only`) | `MANUAL.md` § 5.26 and § 3.4; `REFERENCE_JSON.md` § 11.3 and § 11.13; `CONVERT_OARS.md` § 9 |
 | see a region at night, impose night on everyone (`--night`, `night on`) | `MANUAL.md` § 5.27; `REFERENCE_JSON.md` § 11.3 |
 | open the doors and drawers of an OAR (click, long click, `--doors-only`) | `MANUAL.md` § 5.28 and § 3.4; `CONVERT_OARS.md` § 11; `REFERENCE_JSON.md` § 11.15 |
 | make the pumps, drones and shuttles of an OAR move (programmed movements) | `MANUAL.md` § 3.4; `REFERENCE_JSON.md` § 11.16 |
@@ -62,6 +62,7 @@ This page says **which document to read for what**. The French documents carry t
 | see other visitors, chat, moderate | `GUIDE.md` § 5; `MANUAL.md` § 10; `PROCEDURES.md` § 6 |
 | write privately to a visitor, ignore someone or stop ignoring him; refuse private messages (`--no-dm`) | `MANUAL.md` § 7.25 and § 10.27 |
 | locate another visitor, join him ("Visitors" window) | `MANUAL.md` § 7.71 |
+| go back to the place before a jump, find a visited place again, keep the same history on several sites | `MANUAL.md` § 7.75 |
 | install the presence server on a VM | `SIMPLE_PROCEDURES.md` § 8; `PROCEDURES.md` § 11 |
 | make the presence server public without showing my IP address | `PROCEDURES.md` § 11 |
 | welcome a creator on my server | `SIMPLE_PROCEDURES.md` § 9; `MANUAL.md` § 10.10 |

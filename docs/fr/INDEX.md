@@ -30,7 +30,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | faire défiler les images d'un dossier sur un tableau, pour tous en même temps (clés `imageFolder`, `every`, `fade`, `shuffle`) | `MANUEL.md` § 5.24 |
 | poser un petit modèle `.glb` à part (clé `model`, solide, `--model-lazy`) | `PROCEDURES_SIMPLES.md` § 18 ; `MANUEL.md` § 5.23 |
 | poser un projecteur (zone `light`, `--ambient`, balayage du point visé) | `MANUEL.md` § 5.25 ; `REFERENCE_JSON.md` § 11.4 |
-| allumer les lumières de l'OAR dans la page (aussi en tuiles), les doser, choisir leur force de départ (`--oar-light`), faire briller les objets fullbright, les relire sans convoar (`--lights-only`) | `MANUEL.md` § 5.26 et § 3.4 ; `REFERENCE_JSON.md` § 11.3 et § 11.13 ; `CONVERTIR_OARS.md` § 9 |
+| allumer les lumières de l'OAR dans la page (aussi en tuiles), les doser, en allumer plus à la fois, élargir leur portée, choisir leur force de départ (`--oar-light`), faire briller les objets fullbright, les relire sans convoar (`--lights-only`) | `MANUEL.md` § 5.26 et § 3.4 ; `REFERENCE_JSON.md` § 11.3 et § 11.13 ; `CONVERTIR_OARS.md` § 9 |
 | voir une région de nuit, imposer la nuit à tous (`--night`, `night on`) | `MANUEL.md` § 5.27 ; `REFERENCE_JSON.md` § 11.3 |
 | ouvrir les portes et les tiroirs d'un OAR (clic, clic long, `--doors-only`) | `MANUEL.md` § 5.28 et § 3.4 ; `CONVERTIR_OARS.md` § 11 ; `REFERENCE_JSON.md` § 11.15 |
 | faire bouger les pompes, drones et navettes d'un OAR (mouvements programmés) | `MANUEL.md` § 3.4 ; `REFERENCE_JSON.md` § 11.16 |
@@ -62,6 +62,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | voir les autres visiteurs, chatter, modérer | `GUIDE.md` § 5 ; `MANUEL.md` § 10 ; `PROCEDURES.md` § 6 |
 | écrire en privé à un visiteur, ignorer quelqu'un ou ne plus l'ignorer ; refuser les messages privés (`--no-dm`) | `MANUEL.md` § 7.25 et § 10.27 |
 | repérer un autre visiteur, le rejoindre (fenêtre « Visiteurs ») | `MANUEL.md` § 7.71 |
+| revenir à l'endroit d'avant un saut, retrouver un lieu visité, garder le même historique sur plusieurs sites | `MANUEL.md` § 7.75 |
 | installer le serveur de présence sur une VM | `PROCEDURES_SIMPLES.md` § 8 ; `PROCEDURES.md` § 11 |
 | rendre le serveur de présence public sans montrer mon adresse IP | `PROCEDURES.md` § 11 |
 | accueillir un créateur sur mon serveur | `PROCEDURES_SIMPLES.md` § 9 ; `MANUEL.md` § 10.10 |
