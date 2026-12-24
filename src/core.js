@@ -4207,7 +4207,7 @@ function createViewer(container, cfg0, loader) {
     const num = v => typeof v === 'number' && Number.isFinite(v), arr = (a, n) => Array.isArray(a) && a.length === n && a.every(num);
     const parts = a => (Array.isArray(a) ? a : []).filter(p => p && typeof p.n === 'string' && arr(p.p, 3)).slice(0, 400);
     for (const e of DOOR.nodes) { kfmRest(e.o); KFM.by.delete(e.o); delete e.o.userData.kfmLoin; delete e.o.userData.porte; }
-    DOOR.list = []; DOOR.byKey.clear(); DOOR.nodes = []; DOOR.sons = j && j.sounds && typeof j.sounds === 'object' ? j.sounds : {};
+    DOOR.list = []; DOOR.byKey.clear(); DOOR.nodes = []; DOOR.sons = j && j.sounds && typeof j.sounds === 'object' ? j.sounds : {}; DOOR.sonDef = j && j.default && typeof j.default === 'object' ? j.default : {};   // 1.16.7 : sons de porte de la region
     for (const c of PORTES.values()) { if (c.d && c.d.open) DOOR.late.set(c.d.key, c.d.close); c.d = null; }   // 1.16.5 : reposees plus bas
     for (const d of (j && j.version === 1 && Array.isArray(j.doors) ? j.doors : []).slice(0, DOOR_MAX)) {
       if (!d || !num(d.d) || d.d <= 0) continue;
@@ -4309,7 +4309,7 @@ function createViewer(container, cfg0, loader) {
       P0.d = { d: PORTE_S, mv: [], close: P0.v[4], touch: [], bump: false, near: [], zones: [], open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false, key, ref };
       if (DOOR.late.has(key)) { doorSet(P0.d, true, DOOR.late.get(key), true); DOOR.late.delete(key); }
     }
-    const d = P0.d; d.close = P0.v[4]; d.lien = P0.v[5]; d.slide = P0.v[0] === 1; d.snd = P0.v[6] ? { open: ['', 0.5], close: ['', 0.5] } : null; DOOR.byKey.set(d.key, d); if (!DOOR.list.includes(d)) DOOR.list.push(d);
+    const d = P0.d; d.close = P0.v[4]; d.lien = P0.v[5]; d.slide = P0.v[0] === 1; { const q = k => [!d.slide && DOOR.sonDef && typeof DOOR.sonDef[k] === 'string' ? DOOR.sonDef[k] : '', 0.5]; d.snd = P0.v[6] ? { open: q('open'), close: q('close') } : null; }   /* 1.16.7 : comme les portes de la region */ DOOR.byKey.set(d.key, d); if (!DOOR.list.includes(d)) DOOR.list.push(d);
     model.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), a = new THREE.Vector3(), b = new THREE.Vector3(); let k = 0;
     const suite = P0.p.map(r => I.get(r) || []);

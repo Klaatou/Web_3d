@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 24/12/2026: 1.16.7 - a real door noise
+- Klaatou: the ordinary noise of 1.16.6 is odd and does not sound much like a door. It was synthesised (a low note and some hiss); it is replaced by real CC0 recordings: opening, slam when the leaf arrives, sliding of a sliding door (`src/sons/`, origin in `THIRD-PARTY.md`).
+- 38 KB more per page. This recording comes last: first the sound of the script, then the sound of the same name elsewhere in the region, then the most common door sound of the region (`default` in `NOM.doors.json`). The "Make openable" doors also take the sounds of the region.
+- For regions already converted: `oars2site.py ... --doors-only --force`.
+
 ### 24/12/2026: 1.16.6 - noise of the doors
 - Asked by Klaatou: the doors should make a noise. `oar2glb.py` notes the sound that the script plays when opening and when closing; the page plays it, fainter from afar, for all visitors.
 - **Sound missing from the OAR** (the three doors with a sound of The Lost Woods, for example): ordinary noise made by the page. Silent script: silent door.

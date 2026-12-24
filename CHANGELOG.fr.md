@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 24/12/2026 : 1.16.7 - un vrai bruit de porte
+- Klaatou : le bruit ordinaire de la 1.16.6 « est bizarre, ça ne fait pas trop penser à une porte ». Il était fabriqué (une note grave et du souffle) ; il est remplacé par de vrais enregistrements CC0 : ouverture, claquement quand le battant arrive, glissement d'une porte coulissante (`src/sons/`, origine dans `THIRD-PARTY.md`).
+- 38 Ko de plus par page. Cet enregistrement vient en dernier : d'abord le son du script, puis le son du même nom ailleurs dans la région, puis le son de porte le plus courant de la région (`default` dans `NOM.doors.json`). Les portes « Rendre ouvrable » prennent aussi les sons de la région.
+- Pour les régions déjà converties : `oars2site.py ... --doors-only --force`.
+
 ### 24/12/2026 : 1.16.6 - bruit des portes
 - Demande de Klaatou : les portes doivent faire du bruit. `oar2glb.py` relève le son que le script joue à l'ouverture et à la fermeture ; la page le joue, plus faible de loin, pour tous les visiteurs.
 - **Son absent de l'OAR** (les trois portes sonores de The Lost Woods, par exemple) : bruit ordinaire fabriqué par la page. Script muet : porte silencieuse.

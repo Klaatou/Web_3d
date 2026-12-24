@@ -5559,6 +5559,7 @@ PORTE_ATTENTE = 120.0            # secondes simulees apres un geste (fermeture a
 PORTE_LOIN = 20.0                # deplacement au plus (m) : au-dela, un ascenseur ou un vehicule, pas une porte
 PORTE_CLES = 40
 PORTE_SONS = {"llPlaySound", "llTriggerSound", "llTriggerSoundLimited", "llLinkPlaySound", "osPlaySound", "osTriggerSound"}
+PORTE_SON_NOM = re.compile(r"door|porte|portail|gate|hinge|t(?:ue|ü)r\b|puerta|cancello", re.I)      # 1.16.7 : nom d'un son de porte
 PORTE_SON_MAX, PORTE_SONS_MAX = 300 * 1024, 1536 * 1024      # octets : un son, tous les sons d'une region (ils sont ecrits dans X.doors.json)
 
 
@@ -5816,7 +5817,30 @@ def portes_json(scan, size, vmax):
             return None
         sons, nom = scan.get("sons") or {}, s[1]
         a = next((a for n, a, ty in s[0].inv if ty == 1 and n == nom and a in sons), nom.lower() if nom.lower() in sons else None)
-        return [a if a and sons[a][1] <= PORTE_SON_MAX else "", round(s[2], 2)]      # "" : le script fait un bruit dont le fichier manque : la page joue un bruit de porte ordinaire
+        if not a or sons[a][1] > PORTE_SON_MAX:
+            a = region.get(nom.lower(), "")            # 1.16.7 : absent de l'objet : le son du meme nom d'un autre objet de la region ; sinon _son_defaut ; sinon "" : un enregistrement de la page
+        return [a, round(s[2], 2)]
+    region = {}
+    for grp in scan["groups"]:
+        for x in grp["parts"]:
+            for n, a, ty in x.get("inv") or []:
+                if ty == 1 and a in (scan.get("sons") or {}) and scan["sons"][a][1] <= PORTE_SON_MAX:
+                    region.setdefault((n or "").lower(), a)
+
+    def _son_defaut(portes):
+        """1.16.7 : {"open", "close"} : les sons de porte de la region, les plus joues par ses portes, sinon d'apres leur nom ; {} s'il n'y en a pas"""
+        out, noms = {}, sorted(n for n in region if PORTE_SON_NOM.search(n))
+        for k, mot, autre in (("open", r"open|ouv|auf|abr", r"clos|shut|slam|ferm|lock|knock|bell"), ("close", r"clos|shut|slam|ferm|chiu|cierr", r"open|ouv|lock|knock|bell")):
+            nb = {}
+            for e in portes:
+                a = (e.get("snd") or {}).get(k, [""])[0]
+                if a:
+                    nb[a] = nb.get(a, 0) + 1
+            n = next((n for n in noms if re.search(mot, n)), None) or next((n for n in noms if not re.search(autre, n)), None)
+            a = min(nb, key=lambda a: (-nb[a], a)) if nb else region[n] if n else ""
+            if a:
+                out[k] = a
+        return out
 
     def _repere(x):
         return {"n": x["name"] or "", "p": gl(x.get("wpos") or gp0(x))}
@@ -5875,7 +5899,11 @@ def portes_json(scan, size, vmax):
     out = [e for e in portes.values() if any(k in e for k in ("touch", "bump", "zones", "near"))]
     if not out:
         return None, bilan
-    return {"version": PORTES_FORMAT, "generator": "oar2glb " + VERSION, "frame": "gltf", "doors": out}, bilan
+    defaut = _son_defaut(out)
+    for e in out:
+        for k, x in (e.get("snd") or {}).items():
+            x[0] = x[0] or defaut.get(k, "")
+    return {"version": PORTES_FORMAT, "generator": "oar2glb " + VERSION, "frame": "gltf", **({"default": defaut} if defaut else {}), "doors": out}, bilan
 
 
 def _monde_de(p, a, r):      # pose dans la region d'une prim a la pose a, sa racine etant a la pose r
@@ -5884,13 +5912,15 @@ def _monde_de(p, a, r):      # pose dans la region d'une prim a la pose a, sa ra
     d = _rv(r[1], a[0])
     return _Vec(x + y for x, y in zip(r[0], d)), _rm(r[1], a[1])
 
-def portes_sons(oar, scan, doors):
+def portes_sons(oar, scan, doors, defaut=()):
     """1.16.6 : sons cites par les portes : {identifiant: base64}, lus dans l'OAR (second passage) ; les identifiants sont ramenes a 8 caracteres ; au-dela de PORTE_SONS_MAX, les moins cites sont laisses"""
     nb = {}
     for d in doors:
         for x in (d.get("snd") or {}).values():
             if x[0]:
                 nb[x[0]] = nb.get(x[0], 0) + 1
+    for a in defaut:
+        nb[a] = nb.get(a, 0) + 1
     pris, tot = set(), 0
     for a in sorted(nb, key=lambda a: (-nb[a], a)):
         if tot + scan["sons"][a][1] <= PORTE_SONS_MAX:
@@ -5912,14 +5942,15 @@ def portes_sons(oar, scan, doors):
 def portes_ecrire(scan, size, vmax, out, oar=None):
     """1.15.272 : ecrit X.doors.json, ou retire l'ancien s'il n'y a plus de porte ; affiche le bilan"""
     j, b = portes_json(scan, size, vmax)
-    sons = portes_sons(oar, scan, j["doors"]) if j and oar else {}
+    sons = portes_sons(oar, scan, j["doors"], (j.get("default") or {}).values()) if j and oar else {}
+    defaut = {k: a[:8] for k, a in ((j or {}).get("default") or {}).items() if a[:8] in sons}
     if b["limite"]:
         print(_tr("py.oar2glb.portes_limite", len(b["limite"]), ", ".join(sorted(set(b["limite"]))[:5])))
     if j:
         out.parent.mkdir(parents=True, exist_ok=True)
         with open(out, "w", encoding="utf-8", newline="\n") as f:
             f.write('{"version": %d, "generator": %s, "frame": "gltf", "doors": [\n' % (j["version"], json.dumps(j["generator"])))
-            f.write(",\n".join(json.dumps(d, ensure_ascii=False, separators=(",", ":")) for d in j["doors"]) + "\n]" + (', "sounds": ' + json.dumps(sons, sort_keys=True) if sons else "") + "}\n")
+            f.write(",\n".join(json.dumps(d, ensure_ascii=False, separators=(",", ":")) for d in j["doors"]) + "\n]" + (', "default": ' + json.dumps(defaut) if defaut else "") + (', "sounds": ' + json.dumps(sons, sort_keys=True) if sons else "") + "}\n")
         print(_tr("py.oar2glb.portes_ecrites", len(j["doors"]), out.name, b["sans"], b["illisibles"]))
         if any("snd" in d for d in j["doors"]):
             print(_tr("py.oar2glb.portes_bruits", sum(1 for d in j["doors"] if "snd" in d), len(sons), round(sum(len(x) for x in sons.values()) / 1024), sum(1 for d in j["doors"] if any(not x[0] for x in d.get("snd", {}).values()))))
