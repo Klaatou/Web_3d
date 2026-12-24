@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 24/12/2026: 1.15.302 - world map: time of the last arrival
+- Request from Klaatou: the tooltip of each occupied region button gives the time of the last arrival, even without the watch. A region already occupied when the map opens says so: the arrival time is not known.
+- Test: `tests/carte_categories.py`.
+
 ### 24/12/2026: 1.15.301 - world map: more room for the regions
 - Request from Klaatou: "no visitors" is no longer written on each thumbnail; a region shows a line only when someone is there (`carte.html` and the map opened with M).
 - Smaller header in `carte.html`: title, name and boxes on one line; total, search and buttons on the next. The rows of categories and letters are folded behind **Categories** and **A-Z**; the browser remembers the choice.

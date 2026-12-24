@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 24/12/2026 : 1.15.302 - carte des mondes : heure de la dernière arrivée
+- Demande de Klaatou : la bulle de chaque bouton de région occupée donne l'heure de la dernière arrivée, même sans la surveillance. Une région déjà occupée à l'ouverture de la carte le dit : l'heure d'arrivée n'est pas connue.
+- Test : `tests/carte_categories.py`.
+
 ### 24/12/2026 : 1.15.301 - carte des mondes : plus de place pour les régions
 - Demande de Klaatou : « aucun visiteur » n'est plus écrit sur chaque vignette ; une région n'affiche une ligne que s'il y a quelqu'un (`carte.html` et carte ouverte par M).
 - En-tête de `carte.html` réduit : titre, pseudo et cases sur une ligne ; total, recherche et boutons sur la suivante. Les rangées de catégories et de lettres sont repliées derrière **Catégories** et **A-Z** ; le navigateur retient le choix.

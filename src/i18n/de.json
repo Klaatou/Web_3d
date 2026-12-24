@@ -176,6 +176,8 @@
  "map.shown.one": "{0} Region angezeigt",
  "map.shown.other": "{0} Regionen angezeigt",
  "map.none": "Keine Region passt. „Alle“ zeigt sie wieder an.",
+ "map.arr.at": "Letzte Ankunft: {0}",
+ "map.arr.before": "Schon besucht, als die Karte sie las, um {0}",
  "map.cats": "Kategorien",
  "map.cats.on": "Kategorie: {0}",
  "map.by": "von {0}",

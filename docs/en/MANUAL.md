@@ -2146,7 +2146,7 @@ The real sound (the test replaces `AudioContext`), Edge, Windows, a real phone, 
 
 At the top of `carte.html` and of the standalone `--map-page` map (not in the map opened with M), a bar stays visible when scrolling down. On a narrow screen (700 px at most) or a very low one, it scrolls with the page.
 
-- **Occupied regions**: after the total, "in 3 regions:" then one button per region, the busiest first, with its number of visitors. A click goes to the thumbnail and frames it for 2.5 seconds. Beyond five, "and 4 others" unfolds the rest. **Occupied** shows only these regions.
+- **Occupied regions**: after the total, "in 3 regions:" then one button per region, the busiest first, with its number of visitors. A click goes to the thumbnail and frames it for 2.5 seconds. Beyond five, "and 4 others" unfolds the rest. **Occupied** shows only these regions. The tooltip of the button (1.15.302) gives the time of the last arrival, whether the watch is ticked or not; "already occupied" if someone was there before the map was opened.
 - **Search**: name, creator, categories and description, ignoring accents and capitals; all the words must be present.
 - **Categories** and **A-Z** (1.15.301): these two buttons unfold the rows of categories and letters, folded at first to leave room for the regions; the browser remembers the choice. When the row is folded, the button gives the chosen category.
 - **Categories**, unfolded: one button per category, with the number of regions; a second click cancels it. A region with two categories appears in both.

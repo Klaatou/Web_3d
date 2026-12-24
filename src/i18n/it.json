@@ -176,6 +176,8 @@
  "map.shown.one": "{0} regione mostrata",
  "map.shown.other": "{0} regioni mostrate",
  "map.none": "Nessuna regione corrisponde. «Tutte» le mostra di nuovo.",
+ "map.arr.at": "Ultimo arrivo: {0}",
+ "map.arr.before": "Già occupata quando la mappa l'ha letta, alle {0}",
  "map.cats": "Categorie",
  "map.cats.on": "Categoria: {0}",
  "map.by": "di {0}",

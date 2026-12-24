@@ -2146,7 +2146,7 @@ Le son réel (le test remplace `AudioContext`), Edge, Windows, un vrai télépho
 
 En haut de `carte.html` et de la carte autonome `--map-page` (pas dans la carte ouverte par M), une barre reste visible quand on descend. Sur un écran étroit (700 px au plus) ou très bas, elle défile avec la page.
 
-- **Régions occupées** : après le total, « dans 3 régions : » puis un bouton par région, la plus fréquentée d'abord, avec le nombre de visiteurs. Un clic amène à la vignette et l'encadre 2,5 secondes. Au-delà de cinq, « et 4 autres » déplie la suite. **Occupées** ne montre que ces régions.
+- **Régions occupées** : après le total, « dans 3 régions : » puis un bouton par région, la plus fréquentée d'abord, avec le nombre de visiteurs. Un clic amène à la vignette et l'encadre 2,5 secondes. La bulle du bouton (1.15.302) donne l'heure de la dernière arrivée, surveillance cochée ou non ; « déjà occupée » si quelqu'un y était avant l'ouverture de la carte. Au-delà de cinq, « et 4 autres » déplie la suite. **Occupées** ne montre que ces régions.
 - **Chercher** : nom, créateur, catégories et description, sans tenir compte des accents ni des majuscules ; tous les mots doivent être présents.
 - **Catégories** et **A-Z** (1.15.301) : ces deux boutons déplient les rangées de catégories et de lettres, repliées au départ pour laisser la place aux régions ; le navigateur retient le choix. Rangée repliée, le bouton dit la catégorie choisie.
 - **Catégories**, dépliées : un bouton par catégorie, avec le nombre de régions ; un second clic l'annule. Une région qui a deux catégories apparaît dans les deux.

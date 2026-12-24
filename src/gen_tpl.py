@@ -1099,7 +1099,7 @@ __I18N__
   const infoBtn = r => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ib'; b.textContent = 'i'; b.setAttribute('aria-label', tr('map.info', r.name)); b.addEventListener('click', () => { if (closed === r) { closed = null; return; } const q = b.getBoundingClientRect(); zpt = { x: q.left, y: q.bottom - 8 }; pinned = r; showZoom(r); }); return b; };
   // v52 : total des visiteurs, surveillance sonore des arrivees
   const al = document.getElementById('alert'), alState = document.getElementById('alertState'), tot = document.getElementById('total');
-  const AC = window.AudioContext || window.webkitAudioContext, watched = {}, arrMark = {}; let actx = null, acted = false, lastBeep = -1e9, lastArr = null;
+  const AC = window.AudioContext || window.webkitAudioContext, watched = {}, arrMark = {}, arrT = {}; let actx = null, acted = false, lastBeep = -1e9, lastArr = null;
   try { al.checked = localStorage.getItem('glb2html_map_alert') === '1'; } catch (e) {}
   const ensure = () => { if (!acted || !AC) return null; try { if (!actx) actx = new AC(); if (actx.state === 'suspended' && actx.resume) actx.resume(); } catch (e) { return null; } return actx; };
   const beep = () => {   // les deux notes montantes de l'arrivee d'un promeneur dans la page, au plus un bip toutes les 2 s
@@ -1117,7 +1117,13 @@ __I18N__
   const vcount = (srv, room) => { const k = srv + '|' + room, w = counts[k] || 0; return hasVis[srv] ? Math.max(vis[k] || 0, w) : w; };
   const beforeOf = srv => { if (!watched[srv]) return null; const b = {}; for (const r of MAP) if (r && r.room && srvOf(r) === srv) b[r.room] = vcount(srv, r.room); return b; };
   const arrivals = (srv, before) => {   // une hausse du nombre de visiteurs d'un salon de la carte entre deux releves = une arrivee ; le premier releve d'un serveur sert de base
-    watched[srv] = true; if (!before) return;
+    watched[srv] = true;
+    for (const r of MAP) {   // 1.15.302 : heure de la derniere arrivee dans chaque region occupee, surveillance cochee ou non ; deja occupee au premier releve : l'heure d'arrivee n'est pas connue
+      if (!r || !r.room || srvOf(r) !== srv) continue;
+      const k = srv + '|' + r.room, n = vcount(srv, r.room), b0 = before ? before[r.room] : undefined;
+      if (!n) delete arrT[k]; else if (b0 !== undefined && n > b0) arrT[k] = tr('map.arr.at', hm(new Date())); else if (!arrT[k]) arrT[k] = tr('map.arr.before', hm(new Date()));
+    }
+    if (!before) return;
     const done = new Set();
     for (const r of MAP) { if (!r || !r.room || srvOf(r) !== srv || done.has(r.room)) continue; done.add(r.room); const b0 = before[r.room]; if (b0 !== undefined && vcount(srv, r.room) > b0) { lastArr = { name: r.name, t: hm(new Date()) }; if (al.checked) { beep(); arrMark[srv + '|' + r.room] = lastArr.t; } } }
     showAlert();
@@ -1143,7 +1149,7 @@ __I18N__
   const buttons = (box, L) => {   // une rangée de boutons, refaite seulement si elle change ; le bouton actif au clavier le reste
     const s = JSON.stringify(L); if (box._s === s) return; box._s = s;
     const a = document.activeElement, k = a && box.contains(a) ? a.dataset.k : null; box.textContent = '';
-    for (const x of L) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = x.k; b.textContent = x.t; if (x.on !== undefined) b.setAttribute('aria-pressed', String(x.on)); if (x.ex !== undefined) b.setAttribute('aria-expanded', String(x.ex)); box.append(b); if (x.k === k) b.focus({ preventScroll: true }); }
+    for (const x of L) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = x.k; b.textContent = x.t; if (x.tip) b.title = x.tip; if (x.on !== undefined) b.setAttribute('aria-pressed', String(x.on)); if (x.ex !== undefined) b.setAttribute('aria-expanded', String(x.ex)); box.append(b); if (x.k === k) b.focus({ preventScroll: true }); }
   };
   const onBtn = (box, f) => box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(b.dataset.k); });
   const redraw = () => { const s = window.getSelection(); if (s && !s.isCollapsed && grid.contains(s.anchorNode)) s.removeAllRanges(); draw(); };
@@ -1169,7 +1175,7 @@ __I18N__
     $('occin').textContent = occ.length ? trn('map.in', occ.length) : '';
     if (occ.length <= OCC_MAX) occAll = false;
     const head = occAll ? occ : occ.slice(0, OCC_MAX);
-    buttons($('occl'), head.map(r => ({ k: keyOf(r), t: occ.length > 1 ? r.name + ' (' + visOf(r) + ')' : r.name })).concat(occ.length > head.length ? [{ k: '+', t: (tr('map.and') + trn('map.other', occ.length - head.length)).trim() }] : []));
+    buttons($('occl'), head.map(r => ({ k: keyOf(r), t: occ.length > 1 ? r.name + ' (' + visOf(r) + ')' : r.name, tip: arrT[srvOf(r) + '|' + r.room] })).concat(occ.length > head.length ? [{ k: '+', t: (tr('map.and') + trn('map.other', occ.length - head.length)).trim() }] : []));
     const n = new Map(); for (const r of list) { const i = infoOf(r); if (i) for (const c of new Set(i.cat.map(c => c.toLowerCase()))) { const e = n.get(c) || { n: 0, t: catName(i.cat.find(x => x.toLowerCase() === c)) }; e.n++; n.set(c, e); } }
     const big = list.length >= FIND_MIN || n.size > 0;
     $('find').hidden = !big; $('letters').hidden = !big || !open.includes('l'); $('cats').hidden = !n.size || !open.includes('c'); bar.style.borderBottomWidth = big ? '' : '0';
@@ -1185,7 +1191,7 @@ __I18N__
   const draw = () => {
     const sel = window.getSelection ? window.getSelection() : null;
     if (sel && !sel.isCollapsed && grid.contains(sel.anchorNode)) { drawLater = true; return; }
-    const sig = JSON.stringify([MAP.map(r => r && [r.name, r.url, r.x, r.y, r.spawn, r.room, r.presence, r.thumb ? r.thumb.length : 0]), counts, vis, nms, answered, hasVis, urlOn(), pseudo(), arrMark, al.checked, C.showUrl, emptyText(), infoN, fCat, fOcc, fQ, az, open]);
+    const sig = JSON.stringify([MAP.map(r => r && [r.name, r.url, r.x, r.y, r.spawn, r.room, r.presence, r.thumb ? r.thumb.length : 0]), counts, vis, nms, answered, hasVis, urlOn(), pseudo(), arrMark, arrT, al.checked, C.showUrl, emptyText(), infoN, fCat, fOcc, fQ, az, open]);
     if (sig === lastSig && grid.firstChild) return;   // rien n'a change depuis le dernier dessin : le DOM n'est pas touche (selection et zoom restent)
     lastSig = sig;
     const zoomWas = !zoom.hidden; hideZoom();

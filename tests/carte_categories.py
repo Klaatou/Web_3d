@@ -142,6 +142,13 @@ async def main():
         await pg.wait_for_selector("#occl button")
         t = await pg.evaluate("document.getElementById('totrow').innerText.replace(/\\s+/g, ' ')")
         rapport(t.endswith("2 promeneurs dans 1 région : Zinnia"), "une seule region occupee : son nom", t)
+        # 1.15.302 : heure de la derniere arrivee dans la bulle du bouton
+        etat = {"rooms": {"Zinnia": 1}, "visitors": {"Zinnia": 1}}
+        pg = await page(etat); await pg.wait_for_selector("#occl button"); a = await pg.get_attribute("#occl button", "title")
+        etat["rooms"]["Atoll"] = 1; etat["visitors"]["Atoll"] = 1
+        await pg.wait_for_function("document.querySelectorAll('#occl button').length === 2", timeout=15000)
+        b = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#occl button')].map(b => [b.textContent, b.title]))")
+        rapport(a.startswith("Déjà occupée") and b["Atoll (1)"].startswith("Dernière arrivée : ") and b["Zinnia (1)"] == a and b["Atoll (1)"][-3] == ":", "bulle des regions occupees : heure de la derniere arrivee, ou deja occupee au premier releve", [a, b])
         # beaucoup de regions occupees
         o = {f"Monde_{i}": 1 for i in range(8)}
         pg = await page({"rooms": o, "visitors": o})
