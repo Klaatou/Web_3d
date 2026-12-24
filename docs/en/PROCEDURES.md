@@ -180,7 +180,7 @@ For any bug report, paste the text of the status and help panels, and the consol
 | Choose several parts | **Element**, then **Shift + click** on each one, or **Expand** to take those that touch |
 | Take / move an object | **U**; arrows or the pad to move it, pad buttons to turn and tilt it, **Ctrl**: 1 cm and 1°; **U** again puts it down (seen by the other visitors; kept if it is the creator, otherwise forgotten when the room empties: `MANUAL.md` § 7.74) |
 | Turn the camera around a taken object | free camera (**V**), then **Alt** + drag (the wheel adjusts the camera, not the object) |
-| Delete, make ghost, restore | buttons of the click bubble: **Delete**, **Restore** (click where the deleted object was), **Make ghost** / **Make solid**; list of deleted objects: **Deleted (n)**, and for the creator **Modified (n)** with the **Keep** box (button bar, or **Menu** on a touch screen) |
+| Delete, make ghost, restore | buttons of the click bubble: **Delete**, **Restore** (click where the deleted object was), **Make ghost** / **Make solid**, and for the creator **Make openable** (door without a script); list of deleted objects: **Deleted (n)**, and for the creator **Modified (n)** with the **Keep** box (button bar, or **Menu** on a touch screen) |
 | Drive an object | **J** (stop: **J** again); **W / S** or arrows to move, **A / D** or arrows to turn |
 | Turn a driven object | **Y**, 90 degrees to the left per press (at the wheel only) |
 | Fly a driven object | held **Page Up** to climb, held **Page Down** to descend and land; the object pitches in the direction of travel |

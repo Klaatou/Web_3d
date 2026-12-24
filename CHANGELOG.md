@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 24/12/2026: 1.16.5 - make a door without a script openable
+- Asked by Klaatou: doors without a script, which are walked through (made ghost or excluded by `--walk-ignore`), should be able to open.
+- **Make openable** in the bubble of the object, for the creator: hinges on the left, on the right, or sliding; the door moves at once. Then: Reverse, angle, automatic closing, trial, linked double doors, No longer openable. When closed, it stops the avatar.
+- With **Element**, the door of a house is adjusted alone; the handle added to the group follows the leaf.
+- Shared and kept by the server (`objdoor` message, creator only), written in the export of the region and of the tile (`extras.door`), read back when opening.
+- The bubble is in front of the move pad.
+- **Presence server to replace and restart.** An older server ignores these doors: they then stay with the creator only.
+- Test: `tests/portes_createur.py` (new).
+
 ### 24/12/2026: 1.16.4 - overview: the trees, the ground, more objects
 - Seen by Klaatou: the overview of tiled regions is poor, above all for trees. **Causes**: all transparent materials were left out, so all foliage; a ground made of a single piece had only one colour; objects under 3 m were left out even when there was room.
 - **Foliage** kept with its image, reduced and cut out. **Ground** made of a single piece coloured from its image. Finer when the region is small. Room reserved for foliage when it is short, without taking that of the buildings.

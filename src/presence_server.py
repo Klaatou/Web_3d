@@ -1583,6 +1583,7 @@ OBJ_DEL: dict = {}       # salon -> {ref} : objets effaces
 OBJ_IMP: dict = {}       # salon -> {ref: {"name", "size", "id"}} : GLB importes (le fichier est dans --objects-dir)
 OBJ_GHOST: dict = {}     # salon -> {ref} : objets rendus fantomes (traversables), partages (1.15.255)
 OBJ_SOLID: dict = {}     # salon -> {ref} : objets rendus solides de force, partages (1.15.262)
+OBJ_DOOR: dict = {}      # salon -> {ref: {"v": reglage ou None (porte du fichier retiree), "p": [refs]}} : parties rendues ouvrables par le createur (1.16.5)
 OBJ_KEEP: dict = {}      # salon -> {ref} : objets dont le createur garde la modification (disque, et region vide) ; les autres sont oublies quand le salon se vide (1.15.255)
 DOORS: dict = {}         # 1.15.272 : salon -> {porte: heure de fermeture ou None} : portes ouvertes, pour les arrivants ; oubliees quand le salon se vide
 DOORS_MAX = 512
@@ -1612,12 +1613,27 @@ def imp_path(room, e):
     return p if os.path.isfile(p) else objs_path(room, e["id"])
 
 
+def porte_ok(e):
+    """1.16.5 : porte du createur : {v: [genre 0/1, cote -1/1, sens -1/1, angle 10 a 180, fermeture 0 a 600 s, numero des portes liees] ou None, p: 30 references au plus} ; rend une copie sure ou None"""
+    if not isinstance(e, dict):
+        return None
+    v, p = e.get("v"), e.get("p")
+    p = [r for r in p if isinstance(r, str) and 0 < len(r) <= 300][:30] if isinstance(p, list) else []
+    if v is None:
+        return {"v": None, "p": []}
+    if not isinstance(v, list) or len(v) != 6 or not all(isinstance(x, int) and not isinstance(x, bool) for x in v):
+        return None
+    if v[0] not in (0, 1) or v[1] not in (-1, 1) or v[2] not in (-1, 1) or not 10 <= v[3] <= 180 or not 0 <= v[4] <= 600 or not 0 <= v[5] <= 4000000000:
+        return None
+    return {"v": list(v), "p": p}
+
+
 def objs_load(room):
     """lit le fichier du salon, une seule fois ; un fichier absent ou abime donne un salon vide"""
     if room in OBJ_LOADED:
         return
     OBJ_LOADED.add(room)
-    st, dl, im, gh, so = {}, set(), {}, set(), set()
+    st, dl, im, gh, so, pt = {}, set(), {}, set(), set(), {}
     if OPTS.objects_dir:
         try:
             with open(objs_path(room), encoding="utf-8") as f:
@@ -1636,13 +1652,17 @@ def objs_load(room):
             dl = {r for r in (j.get("del") or []) if isinstance(r, str) and len(r) <= 300}
             gh = {r for r in (j.get("ghost") or []) if isinstance(r, str) and len(r) <= 300}
             so = {r for r in (j.get("solid") or []) if isinstance(r, str) and len(r) <= 300} - gh
+            for ref, e in (j.get("door") or {}).items():
+                e = porte_ok(e)
+                if e is not None and len(ref) <= 300:
+                    pt[ref] = e
             for ref, e in (j.get("imp") or {}).items():
                 if isinstance(ref, str) and isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{12}", str(e.get("id", ""))) and os.path.isfile(imp_path(room, e)):
                     im[ref] = {"name": str(e.get("name", ""))[:60], "size": int(e.get("size", 0)), "id": e["id"]}
         except (OSError, ValueError, AttributeError, TypeError):
             pass
-    OBJ_STATE[room], OBJ_DEL[room], OBJ_IMP[room], OBJ_GHOST[room], OBJ_SOLID[room] = st, dl, im, gh, so
-    OBJ_KEEP[room] = set(st) | set(dl) | set(gh) | set(so) | set(im)      # 1.15.255 : ce qui vient du disque est garde
+    OBJ_STATE[room], OBJ_DEL[room], OBJ_IMP[room], OBJ_GHOST[room], OBJ_SOLID[room], OBJ_DOOR[room] = st, dl, im, gh, so, pt
+    OBJ_KEEP[room] = set(st) | set(dl) | set(gh) | set(so) | set(im) | set(pt)      # 1.15.255 : ce qui vient du disque est garde
 
 
 def objs_touch(room):
@@ -1669,7 +1689,7 @@ def objs_flush():
             tmp = path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 kp = OBJ_KEEP.get(room, set())      # 1.15.255 : seuls les objets gardes sont ecrits
-                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "nodrive": bool(ROOM_NODRIVE.get(room)), "noimport": bool(ROOM_NOIMP.get(room)), "objs": {r: v for r, v in OBJ_STATE.get(room, {}).items() if r in kp}, "del": sorted(r for r in OBJ_DEL.get(room, ()) if r in kp), "ghost": sorted(r for r in OBJ_GHOST.get(room, ()) if r in kp), "solid": sorted(r for r in OBJ_SOLID.get(room, ()) if r in kp), "imp": {r: e for r, e in OBJ_IMP.get(room, {}).items() if r in kp}}, f, separators=(",", ":"))
+                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "nodrive": bool(ROOM_NODRIVE.get(room)), "noimport": bool(ROOM_NOIMP.get(room)), "objs": {r: v for r, v in OBJ_STATE.get(room, {}).items() if r in kp}, "del": sorted(r for r in OBJ_DEL.get(room, ()) if r in kp), "ghost": sorted(r for r in OBJ_GHOST.get(room, ()) if r in kp), "solid": sorted(r for r in OBJ_SOLID.get(room, ()) if r in kp), "door": {r: e for r, e in OBJ_DOOR.get(room, {}).items() if r in kp}, "imp": {r: e for r, e in OBJ_IMP.get(room, {}).items() if r in kp}}, f, separators=(",", ":"))
             os.replace(tmp, path)
         except OSError as e:
             LOG.warning(_tr("py.presence.objs.write", room, e))
@@ -1689,7 +1709,7 @@ def objs_welcome(room):
     objs_load(room)
     return {"objs": {r: [round(x, 3) for x in v] for r, v in OBJ_STATE[room].items()}, "objdel": sorted(OBJ_DEL[room]),
             "objimp": [{"ref": r, "name": e["name"], "size": e["size"]} for r, e in OBJ_IMP[room].items()],
-            "objghost": sorted(OBJ_GHOST[room]), "objsolid": sorted(OBJ_SOLID[room]), "objkeep": sorted(OBJ_KEEP.setdefault(room, set()))}
+            "objghost": sorted(OBJ_GHOST[room]), "objsolid": sorted(OBJ_SOLID[room]), "objdoor": OBJ_DOOR[room], "objkeep": sorted(OBJ_KEEP.setdefault(room, set()))}
 
 
 async def keep_auto(room, peer, ref):
@@ -1726,7 +1746,7 @@ async def creator_late(peer, room, m):
         return
     refs, peer.touched = peer.touched, set()
     for ref in sorted(refs):
-        if ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_SOLID[room] or ref in OBJ_IMP[room]:
+        if ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_SOLID[room] or ref in OBJ_DOOR[room] or ref in OBJ_IMP[room]:
             await keep_auto(room, peer, ref)
             objs_touch(room)
 
@@ -1742,6 +1762,8 @@ def objs_purge(room):
     for s in (OBJ_DEL.get(room), OBJ_GHOST.get(room), OBJ_SOLID.get(room)):
         if s:
             s.difference_update([r for r in s if r not in kp])
+    for r in [r for r in OBJ_DOOR.get(room, {}) if r not in kp]:
+        OBJ_DOOR[room].pop(r, None)
     for r in [r for r in OBJ_IMP.get(room, {}) if r not in kp]:
         objs_import_drop(room, r)
     objs_touch(room)
@@ -2471,13 +2493,29 @@ async def handler(ws):
                     await keep_auto(room, peer, ref)
                 objs_touch(room)
                 await broadcast(room, {"t": "objghost", "id": pid, "ref": ref, "ghost": m["ghost"], "solid": solid}, exclude=peer)
+            elif t == "objdoor":
+                # 1.16.5 : partie rendue ouvrable (createur seulement) : {t:'objdoor', ref, v, p, file:bool} ; v null : redevient ordinaire (retenu si la porte est ecrite dans le fichier)
+                ref, e = objs_clean_ref(m), porte_ok(m)
+                if ref is None or e is None or not peer.creator:
+                    continue
+                objs_load(room)
+                pt = OBJ_DOOR[room]
+                if ref not in pt and len(pt) >= OBJ_MAX_REFS:
+                    continue
+                if e["v"] is None and m.get("file") is not True:
+                    pt.pop(ref, None)
+                else:
+                    pt[ref] = e
+                    await keep_auto(room, peer, ref)
+                objs_touch(room)
+                await broadcast(room, {"t": "objdoor", "id": pid, "ref": ref, "v": e["v"], "p": e["p"]}, exclude=peer)
             elif t == "objkeep":
                 # 1.15.255 : case Garder (createur seulement) : {t:'objkeep', ref, keep:bool}
                 ref = objs_clean_ref(m)
                 if ref is None or not isinstance(m.get("keep"), bool) or not peer.creator or not may_edit(peer, room):
                     continue
                 objs_load(room)
-                if not (ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_SOLID[room] or ref in OBJ_IMP[room]):
+                if not (ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_SOLID[room] or ref in OBJ_DOOR[room] or ref in OBJ_IMP[room]):
                     continue
                 kp = OBJ_KEEP.setdefault(room, set())
                 if m["keep"]:

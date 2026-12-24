@@ -226,7 +226,7 @@ const skipMatName = (m, tokens) => !m || isFoliageName(m.name) || nameHas(m.name
 // vrai si ce mesh n'entre pas du tout dans la grille : on le traverse
 function meshCrossable(o, tokens) {
   const f = forceState(o); if (f) return f === 'ghost';
-  for (let p = o; p; p = p.parent) if (p.userData && p.userData.porte === true) return isPhantomNode(o);   // 1.15.272 : porte qui s'ouvre : solide meme si elle s'appelle « door » ou « porte » (walkIgnore)
+  for (let p = o; p; p = p.parent) if (p.userData && p.userData.porte === true) return p.userData.porteC !== true && isPhantomNode(o);   // 1.15.272 : porte qui s'ouvre : solide meme si elle s'appelle « door » ou « porte » (walkIgnore)
   for (let p = o; p; p = p.parent) if (p.userData && p.userData.kfmLoin === true) return true;   // 1.15.269 : objet qui se deplace (mouvement programme) : pas de mur a sa place de depart
   if (tokens.length) for (let p = o; p; p = p.parent) if (nameHas(p.name, tokens)) return true;
   return isPhantomNode(o) || (Array.isArray(o.material) ? o.material : [o.material]).every(m => skipMatName(m, tokens));
@@ -800,7 +800,7 @@ function createViewer(container, cfg0, loader) {
     if (walking) walkStop();
     MONO.orig = null; MONO.edited = false;
     landY = null; landKey = ''; CARRY.node = null; CARRY.follow = []; grpClear(); DELETED.clear(); DELETED_NODES.clear(); deletedChanged();   // 1.15.128 : visite seule DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
-    if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); }
+    if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); PORTES.clear(); PORTE_OFF.clear(); PORTE_FILE.clear(); }   // 1.16.5
     model = root; root.userData.wrapper = true;
     fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boîte
     fixMaterials(root);
@@ -863,6 +863,7 @@ function createViewer(container, cfg0, loader) {
       }
     } catch (e) { MONO.orig = null; }
     try { ghostFromFile(model); } catch (e) {}   // 1.15.189 : fantomes ecrits dans le fichier
+    try { porteFromFile(model); if (porteBindAll()) { KFM.ver++; if (W.grid) regridRefs([...PORTES.keys()]); } } catch (e) { console.warn(e); }   // 1.16.5
     return gltf;
   }
 
@@ -1152,6 +1153,7 @@ function createViewer(container, cfg0, loader) {
       t.grp = grp; t.state = 'building';
       refsAdd(t);
       if (adopted) mgridBuild();
+      try { porteFromFile(grp); porteBindAll(grp); } catch (e) { console.warn(e); }   // 1.16.5 : portes du createur dans cette tuile, avant sa grille de collision
       oarTileBind(t);   // 1.15.105 : objets lumineux de NOM.lights.json dans cette tuile
       ovSync(t);   // même bloc synchrone que l'ajout du groupe : jamais d'image avec les deux, ni avec aucun des deux
       t.gen = collisionGridSteps(grp, 3, parseIgnore(cfg.walkIgnore));   // construite par tranches (tilesTick)
@@ -2885,6 +2887,7 @@ function createViewer(container, cfg0, loader) {
     }
     else if (m.t === 'obj') { objApply(m); }
     else if (m.t === 'objdel') { objDelApply(m.ref, m.del === true); }   // 1.15.246
+    else if (m.t === 'objdoor') { porteApply(m.ref, m.v === undefined ? null : m.v, m.p); }   // 1.16.5
     else if (m.t === 'objghost') { objGhostApply(m.ref, m.ghost === true ? 'ghost' : m.solid === true ? 'solid' : ''); }   // 1.15.255 ; 1.15.262 : solide
     else if (m.t === 'objkeep') { if (typeof m.ref === 'string' && m.ref) { if (m.keep === true) OBJ_KEEP.add(m.ref); else OBJ_KEEP.delete(m.ref); modsChanged(); } }   // 1.15.255
     else if (m.t === 'objimp') { impWant(m.ref, m.name); }
@@ -3107,6 +3110,7 @@ function createViewer(container, cfg0, loader) {
     if (Array.isArray(m.objdel)) for (const ref of m.objdel) objDelApply(ref, true);
     if (Array.isArray(m.objghost)) for (const ref of m.objghost) objGhostApply(ref, 'ghost');   // 1.15.255
     if (Array.isArray(m.objsolid)) for (const ref of m.objsolid) objGhostApply(ref, 'solid');   // 1.15.262
+    if (m.objdoor && typeof m.objdoor === 'object') for (const ref of Object.keys(m.objdoor)) { const e = m.objdoor[ref]; if (e && typeof e === 'object') porteApply(ref, e.v === undefined ? null : e.v, e.p); }   // 1.16.5
     OBJ_KEEP.clear(); if (Array.isArray(m.objkeep)) for (const ref of m.objkeep) if (typeof ref === 'string') OBJ_KEEP.add(ref);
     modsChanged();
     if (Array.isArray(m.objimp)) for (const e of m.objimp) if (e && typeof e.ref === 'string') impWant(e.ref, e.name);
@@ -3133,7 +3137,7 @@ function createViewer(container, cfg0, loader) {
   }
   function modsList() {
     const m = new Map(); const add = (ref, k) => { if (!m.has(ref)) m.set(ref, []); m.get(ref).push(k); };
-    for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
+    for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) add(r, 'door'); for (const r of PORTE_FILE.keys()) if (PORTE_OFF.has(r)) add(r, 'nodoor'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
     const out = [];
     for (const [ref, kinds] of m) { let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
     return out;
@@ -4204,6 +4208,7 @@ function createViewer(container, cfg0, loader) {
     const parts = a => (Array.isArray(a) ? a : []).filter(p => p && typeof p.n === 'string' && arr(p.p, 3)).slice(0, 400);
     for (const e of DOOR.nodes) { kfmRest(e.o); KFM.by.delete(e.o); delete e.o.userData.kfmLoin; delete e.o.userData.porte; }
     DOOR.list = []; DOOR.byKey.clear(); DOOR.nodes = [];
+    for (const c of PORTES.values()) { if (c.d && c.d.open) DOOR.late.set(c.d.key, c.d.close); c.d = null; }   // 1.16.5 : reposees plus bas
     for (const d of (j && j.version === 1 && Array.isArray(j.doors) ? j.doors : []).slice(0, DOOR_MAX)) {
       if (!d || !num(d.d) || d.d <= 0) continue;
       const mv = (Array.isArray(d.moves) ? d.moves : []).slice(0, 64).map(m => ({ parts: parts(m && m.parts), c: m && m.c, k: m && m.k })).filter(m => m.parts.length && arr(m.c, 3) && Array.isArray(m.k) && m.k.length > 1 && m.k.length <= 256 && m.k.every(r => arr(r, 8)));
@@ -4220,8 +4225,9 @@ function createViewer(container, cfg0, loader) {
       if (redo) mergeBuild(model);
       if (DOOR.nodes.length) { if (TL.on) { for (const t of TL.tiles) if (t.grp && DOOR.nodes.some(e => { let q = e.o; while (q.parent && q !== t.grp) q = q.parent; return q === t.grp; })) tileRegrid(t); } else if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); }
     }
+    const nOar = DOOR.list.length; if (porteBindAll()) KFM.ver++;
     for (const [k, c] of DOOR.late) doorFar(k, true, c);
-    dirty = true; return DOOR.list.length;
+    dirty = true; return nOar;
   }
   // cherche les parties des portes dans scope (la region, ou le groupe d'une tuile), avant la fusion et la grille de collision
   function doorsBind(scope) {
@@ -4236,19 +4242,175 @@ function createViewer(container, cfg0, loader) {
         const os = m.parts.map(cherche).filter(o => o && !KFM.by.has(o)), lot = new Set(os);
         for (const o of os) {
           let q = o.parent; while (q && !lot.has(q)) q = q.parent; if (q) continue;   // deja emmenee par un ancetre
-          // trajet dans le repere du noeud (translation, rotation), comme extras.kfm : pivot c, deplacement et rotation a chaque etape
-          o.updateWorldMatrix(true, false); DOOR.m.multiplyMatrices(inv, o.matrixWorld);
-          const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(); DOOR.m.decompose(p0, q0, s0); const qi = q0.clone().invert();
-          let ech = 1; if (o.parent) { DOOR.m.multiplyMatrices(inv, o.parent.matrixWorld); ech = Math.hypot(DOOR.m.elements[0], DOOR.m.elements[1], DOOR.m.elements[2]) || 1; }
-          const k = m.k.map(r => { const v = new THREE.Vector3(r[1], r[2], r[3]).applyQuaternion(qi).divideScalar(ech), a = new THREE.Vector3(r[4], r[5], r[6]).applyQuaternion(qi); return [r[0], v.x, v.y, v.z, a.x, a.y, a.z, r[7]]; });
-          const c = new THREE.Vector3(m.c[0], m.c[1], m.c[2]).sub(p0).applyQuaternion(qi).divideScalar(ech);
-          o.getWorldPosition(wp); KFM.bx.setFromObject(o); const r = KFM.bx.isEmpty() ? 0 : KFM.bx.getBoundingSphere(KFM.sp).radius + KFM.sp.center.distanceTo(wp);
-          o.traverse(x => { x.userData.spinning = true; }); o.userData.kfmLoin = false; o.userData.porte = true;
-          const e = { o, k, c, d: d.d, r, bp: o.position.clone(), bq: o.quaternion.clone(), lp: o.position.clone(), lq: o.quaternion.clone(), i: 0, s0: o.scale.x || 1, gm: new THREE.Matrix4(), ver: -1, grid: null, door: d };
-          DOOR.nodes.push(e); KFM.by.set(o, e); d.nodes.push(e); if (d.s > 0) doorPose(e, d.s);
+          doorNode(o, m, d, inv);
         }
       }
     });
+  }
+  function doorNode(o, m, d, inv) {   // o suit le mouvement m (pivot m.c, etapes m.k, repere de la region) de la porte d
+    // trajet dans le repere du noeud (translation, rotation), comme extras.kfm : pivot c, deplacement et rotation a chaque etape
+    const wp = new THREE.Vector3();
+    o.updateWorldMatrix(true, false); DOOR.m.multiplyMatrices(inv, o.matrixWorld);
+    const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(); DOOR.m.decompose(p0, q0, s0); const qi = q0.clone().invert();
+    let ech = 1; if (o.parent) { DOOR.m.multiplyMatrices(inv, o.parent.matrixWorld); ech = Math.hypot(DOOR.m.elements[0], DOOR.m.elements[1], DOOR.m.elements[2]) || 1; }
+    const k = m.k.map(r => { const v = new THREE.Vector3(r[1], r[2], r[3]).applyQuaternion(qi).divideScalar(ech), a = new THREE.Vector3(r[4], r[5], r[6]).applyQuaternion(qi); return [r[0], v.x, v.y, v.z, a.x, a.y, a.z, r[7]]; });
+    const c = new THREE.Vector3(m.c[0], m.c[1], m.c[2]).sub(p0).applyQuaternion(qi).divideScalar(ech);
+    o.getWorldPosition(wp); KFM.bx.setFromObject(o); const r = KFM.bx.isEmpty() ? 0 : KFM.bx.getBoundingSphere(KFM.sp).radius + KFM.sp.center.distanceTo(wp);
+    o.traverse(x => { x.userData.spinning = true; }); o.userData.kfmLoin = false; o.userData.porte = true;
+    const e = { o, k, c, d: d.d, r, bp: o.position.clone(), bq: o.quaternion.clone(), lp: o.position.clone(), lq: o.quaternion.clone(), i: 0, s0: o.scale.x || 1, gm: new THREE.Matrix4(), ver: -1, grid: null, door: d };
+    DOOR.nodes.push(e); KFM.by.set(o, e); d.nodes.push(e); if (d.s > 0) doorPose(e, d.s);
+    return e;
+  }
+  // 1.16.5 : portes du createur (« Rendre ouvrable ») : une partie sans script s'ouvre comme une porte de l'OAR. Reglage v = [genre (0 gonds, 1 coulissante), cote des gonds ou de la
+  // glissade (-1, 1, le long de la largeur du battant), sens de rotation (-1, 1), angle en degres, secondes avant fermeture (0 : reste ouverte), numero commun (portes liees, 0 : seule)] ;
+  // p : references des parties qui suivent le battant (poignee, vitre). La geometrie du battant donne la largeur, l'epaisseur et la verticale : le meme reglage donne le meme mouvement partout.
+  const PORTES = new Map(), PORTE_DE = new WeakMap(), PORTE_FILE = new Map(), PORTE_OFF = new Set();   // ref -> { v, p, d } ; noeud -> porte ; ref -> reglage lu dans le fichier (extras.door) ; portes retirees
+  const PORTE_MAX = 6, PORTE_EP = 1.2;   // m : largeur et epaisseur au plus d'un battant (hauteur : 12)
+  function porteV(v) {
+    if (!Array.isArray(v) || v.length !== 6 || !v.every(Number.isFinite)) return null;
+    const s = x => x < 0 ? -1 : 1; return [v[0] ? 1 : 0, s(v[1]), s(v[2]), Math.min(180, Math.max(10, Math.round(v[3]))), Math.min(600, Math.max(0, Math.round(v[4]))), Math.max(0, Math.round(v[5]))];
+  }
+  function porteBox(n) {   // boite de n dans son propre repere : axes de la verticale (u), de la largeur (w) et de l'epaisseur (e), tailles en metres ; null si vide
+    n.updateWorldMatrix(true, true);
+    const inv = new THREE.Matrix4().copy(n.matrixWorld).invert(), b = new THREE.Box3(), x = new THREE.Box3(), m = new THREE.Matrix4();
+    const O = mergeOrig();   // objet fusionne : sa geometrie d'origine
+    n.traverse(o => { const g = o.isMesh && ((O && O.get(o)) || o.geometry); if (!g || !g.attributes || !g.attributes.position || !g.attributes.position.count) return; if (!g.boundingBox) g.computeBoundingBox(); b.union(x.copy(g.boundingBox).applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld))); });
+    if (b.isEmpty()) return null;
+    const ax = [0, 1, 2].map(i => new THREE.Vector3().setFromMatrixColumn(n.matrixWorld, i)), lo = b.min.toArray(), hi = b.max.toArray(), t = ax.map((a, i) => a.length() * (hi[i] - lo[i]));
+    const dir = ax.map(a => a.clone().normalize()), u = [0, 1, 2].reduce((p, i) => Math.abs(dir[i].y) > Math.abs(dir[p].y) + 1e-6 ? i : p, 0), r = [0, 1, 2].filter(i => i !== u);
+    const w = t[r[0]] >= t[r[1]] ? r[0] : r[1], ep = w === r[0] ? r[1] : r[0];
+    return { lo, hi, dir, u, w, ep, t };
+  }
+  const porteOk = b => !!b && b.t[b.w] <= PORTE_MAX && b.t[b.ep] <= PORTE_EP && b.t[b.u] <= 12 && b.t[b.w] > 0.05 && b.t[b.u] > 0.2;
+  function porteMove(n, v, inv) {   // mouvement dans le repere de la region, battant a sa place fermee
+    const b = porteBox(n); if (!b) return null;
+    const m = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), c = [0, 1, 2].map(i => (b.lo[i] + b.hi[i]) / 2); c[b.w] = v[1] > 0 ? b.hi[b.w] : b.lo[b.w];
+    const col = i => new THREE.Vector3().setFromMatrixColumn(m, i), piv = new THREE.Vector3(c[0], c[1], c[2]).applyMatrix4(m);
+    if (v[0]) { const g = col(b.w).multiplyScalar(v[1] * (b.hi[b.w] - b.lo[b.w]) * 0.95); return { c: piv.toArray(), k: [[0, 0, 0, 0, 0, 0, 0, 1], [PORTE_S, g.x, g.y, g.z, 0, 0, 0, 1]] }; }
+    const up = col(b.u).normalize(); if (up.y < 0) up.negate();
+    const q = new THREE.Quaternion().setFromAxisAngle(up, v[2] * v[3] * Math.PI / 180);
+    return { c: piv.toArray(), k: [[0, 0, 0, 0, 0, 0, 0, 1], [PORTE_S, 0, 0, 0, q.x, q.y, q.z, q.w]] };
+  }
+  const PORTE_S = 0.9;   // duree de l'ouverture
+  // noeuds les plus hauts des references voulues (S), en un seul parcours de root
+  function porteIndex(root, S) {
+    const I = new Map(); if (!root) return I; for (const r of S) if (r.endsWith(OWN)) ownWake(r, TL.on ? root : null);
+    const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; const r = objRefT(o, M); if (!r || !S.has(r)) return; let l = I.get(r); if (!l) I.set(r, l = []); for (let q = o.parent; q; q = q.parent) if (l.includes(q)) return; l.push(o); });
+    return I;
+  }
+  const porteRefs = L => { const S = new Set(); for (const r of L) { S.add(r); const c = PORTES.get(r); if (c) for (const q of c.p) S.add(q); } return S; };
+  // pose la porte ref sur ses noeuds presents (copies comprises) ; rend le nombre de battants. A appeler hors fusion (forceMerge)
+  function porteBind(ref, I) {
+    const P0 = PORTES.get(ref); if (!P0 || !model) return 0;
+    const L0 = I.get(ref) || []; if (!L0.length) return 0;
+    if (!P0.d) {
+      const key = 'r:' + ref.slice(-150);
+      P0.d = { d: PORTE_S, mv: [], close: P0.v[4], touch: [], bump: false, near: [], zones: [], open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false, key, ref };
+      if (DOOR.late.has(key)) { doorSet(P0.d, true, DOOR.late.get(key)); DOOR.late.delete(key); }
+    }
+    const d = P0.d; d.close = P0.v[4]; d.lien = P0.v[5]; DOOR.byKey.set(d.key, d); if (!DOOR.list.includes(d)) DOOR.list.push(d);
+    model.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), a = new THREE.Vector3(), b = new THREE.Vector3(); let k = 0;
+    const suite = P0.p.map(r => I.get(r) || []);
+    for (const n of L0) {
+      if (KFM.by.has(n)) { if (PORTE_DE.get(n) === d) k++; continue; }
+      const m = porteMove(n, P0.v, inv); if (!m) continue;
+      n.getWorldPosition(a);
+      const L = [n]; for (const s of suite) { let q = null, qd = 12; for (const o of s) { if (KFM.by.has(o)) continue; const dd = o.getWorldPosition(b).distanceTo(a); if (dd < qd) { qd = dd; q = o; } } if (q) L.push(q); }   // la copie la plus proche
+      for (const o of L) { let q = o.parent; while (q && !L.includes(q)) q = q.parent; if (!q) { doorNode(o, m, d, inv); o.userData.porteC = true; } PORTE_DE.set(o, d); }
+      k++;
+    }
+    return k;
+  }
+  function porteUnbind(ref) {
+    const P0 = PORTES.get(ref), d = P0 && P0.d; if (!d) return;
+    d.open = false; d.s = 0;
+    for (const e of d.nodes) { kfmRest(e.o); KFM.by.delete(e.o); e.o.traverse(x => { if (!SPIN.list.some(z => z.o === x)) delete x.userData.spinning; }); delete e.o.userData.kfmLoin; delete e.o.userData.porte; delete e.o.userData.porteC; }
+    const I = porteIndex(TL.on ? TL.root : model, porteRefs([ref]));
+    DOOR.nodes = DOOR.nodes.filter(e => e.door !== d); d.nodes = []; DOOR.list = DOOR.list.filter(x => x !== d); DOOR.byKey.delete(d.key);
+    for (const l of I.values()) for (const n of l) if (PORTE_DE.get(n) === d) PORTE_DE.delete(n);
+    P0.d = null;
+  }
+  function porteSet(ref, v, p) {   // v null : la porte redevient une partie ordinaire
+    const old = PORTES.get(ref);
+    forceMerge(() => {
+      if (old) { porteUnbind(ref); PORTES.delete(ref); }
+      if (!v) { PORTE_OFF.add(ref); return; }
+      PORTE_OFF.delete(ref); for (const r of [ref, ...p]) if (forceOf(r) === 'ghost') forceSet(r, '');   // une porte arrete l'avatar
+      PORTES.set(ref, { v, p, d: null }); porteBind(ref, porteIndex(TL.on ? TL.root : model, porteRefs([ref])));
+    });
+    KFM.ver++; const R = old ? [...new Set([ref, ...p, ...old.p])] : [ref, ...p];
+    return R;
+  }
+  function porteApply(ref, v, p) {   // venue du serveur
+    if (typeof ref !== 'string' || !ref || ref.length > 300) return;
+    v = v === null ? null : porteV(v); p = (Array.isArray(p) ? p : []).filter(r => typeof r === 'string' && r && r.length <= 300).slice(0, 30);
+    const pose = () => { const R = porteSet(ref, v, p); for (const r of R) regridLater(r); const c = PORTES.get(ref); return !v || !!(c && c.d && c.d.nodes.length); };
+    if (!pose() && !TL.on) objLater('p:' + ref, () => { const c = PORTES.get(ref); if (!c) return true; let k = 0; forceMerge(() => { k = porteBind(ref, porteIndex(model, porteRefs([ref]))); }); if (k) regridRef(ref); return k > 0; });
+    modsChanged();
+  }
+  function porteSend(ref) { const c = PORTES.get(ref); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdoor', ref, v: c ? c.v : null, p: c ? c.p : [], file: PORTE_FILE.has(ref) })); }   // file : porte ecrite dans le fichier : son retrait doit etre retenu aussi
+  // extras.door ecrit par un export : { g : numero de la porte dans le fichier, v : reglage sur le battant seulement }
+  function porteFromFile(root) {
+    if (!root) return; const G = new Map();
+    root.traverse(o => { const x = o.userData && o.userData.door; if (!x || typeof x !== 'object' || !Number.isFinite(x.g)) return; if (!G.has(x.g)) G.set(x.g, { v: null, n: null, p: [] }); const e = G.get(x.g), v = porteV(x.v); if (v && !e.v) { e.v = v; e.n = o; } else e.p.push(o); });
+    if (!G.size) return; const M = refTable();
+    for (const e of G.values()) { const r = e.v && objRefT(e.n, M); if (!r) continue; const p = e.p.map(o => objRefT(o, M)).filter(Boolean); PORTE_FILE.set(r, JSON.stringify([e.v, p])); if (!PORTES.has(r) && !PORTE_OFF.has(r)) PORTES.set(r, { v: e.v, p, d: null }); }
+  }
+  function porteBindAll(root) {   // root : une tuile qui arrive, sinon toute la region
+    if (!PORTES.size || !model) return 0;
+    const I = porteIndex(root || (TL.on ? TL.root : model), porteRefs(PORTES.keys())); let k = 0;
+    if ([...I.keys()].some(r => PORTES.has(r))) forceMerge(() => { for (const r of PORTES.keys()) k += porteBind(r, I); });
+    return k;
+  }
+  // etat a ecrire dans un export : pour chaque noeud, null ou { g, v } ; num : numeros des portes dans ce fichier
+  function porteOut(o, num) { const d = PORTE_DE.get(o); if (!d || !PORTES.has(d.ref)) return null; if (!num.has(d)) num.set(d, num.size); const x = { g: num.get(d) }; if (objRef(o) === d.ref) x.v = PORTES.get(d.ref).v; return x; }
+  function porteExtras(n, x) { if (x) { if (!n.extras) n.extras = {}; n.extras.door = x; } else if (n.extras && n.extras.door !== undefined) delete n.extras.door; }
+  // reglage courant d'une partie, pour la bulle : null si elle ne peut pas etre une porte, sinon { on, v }
+  function porteRef(n) { const d = PORTE_DE.get(n); return d ? d.ref : ''; }
+  let PORTE_UI = null, PORTE_LAST = '', PORTE_PREV = '';
+  const porteAutre = r => { const x = r === PORTE_LAST ? PORTE_PREV : PORTE_LAST; return x !== r && PORTES.has(x) ? x : ''; };   // la porte reglee juste avant celle-ci (Relier)
+  function porteState(n, g) {
+    if (!isCreator162() || !n || isImportedNode(n)) return null;
+    const r = porteRef(n) || g.map(porteRef).find(Boolean) || '', c = r ? PORTES.get(r) : null;
+    if (c) return { on: true, ui: PORTE_UI === n, v: c.v.slice(), link: !!porteAutre(r) && (c.v[5] === 0 || c.v[5] !== PORTES.get(porteAutre(r)).v[5]), linked: c.v[5] > 0 };
+    if (KFM.by.has(n)) return null;   // porte ou mouvement de l'OAR
+    return { on: false, ui: PORTE_UI === n, ok: porteOk(porteBox(porteMain(g))), v: null };
+  }
+  function porteMain(L) { let m = L[0], s = -1; for (const n of L) { selBoxTo(n, PORTE_BX); const t = PORTE_BX.getSize(carrySz), a = Math.max(t.x, t.z) * t.y; if (a > s) { s = a; m = n; } } return m; }   // le battant : la plus grande surface verticale
+  const PORTE_BX = new THREE.Box3();
+  function porteAct(n, g, act) {
+    if (!isCreator162()) return false;
+    if (act === 'door') { PORTE_UI = PORTE_UI === n ? null : n; return true; }
+    let ref = porteRef(n) || g.map(porteRef).find(Boolean) || ''; const c = ref ? PORTES.get(ref) : null; let v = c ? c.v.slice() : null, p = c ? c.p : null;
+    if (act === 'door:try') { if (c && c.d) doorToggle(c.d); return true; }
+    if (act === 'door:off') { if (!c) return false; const L = porteSet(ref, null, []); markEdited(); regridRefs(L); PORTE_UI = null; porteSend(ref); modsChanged(); return true; }
+    if (!c) {
+      const L = g.length ? g : [n], m = porteMain(L); ref = objRef(m); if (!ref || KFM.by.has(m)) return false;
+      p = L.filter(q => q !== m).map(q => objRef(q)).filter(Boolean).slice(0, 30); v = [0, 1, 1, 90, 0, 0]; n = m;
+    } else if (c.d) { c.d.open = false; c.d.s = 0; for (const e of c.d.nodes) doorPose(e, 0); n = (c.d.nodes.find(e => objRef(e.o) === ref) || { o: n }).o; }
+    if (act === 'door:l' || act === 'door:r' || act === 'door:s') {
+      const b = porteBox(n); if (!b || (!porteOk(b) && !c)) return false;
+      camera.updateMatrixWorld(true);
+      const dr = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), g1 = b.dir[b.w].dot(dr) >= 0 ? 1 : -1;   // la droite de l'ecran le long de la largeur du battant
+      v[0] = act === 'door:s' ? 1 : 0; v[1] = act === 'door:l' ? -g1 : g1;
+      if (!v[0]) {   // la porte s'ouvre en s'eloignant de celui qui la regle
+        const bord = b.dir[b.w].clone().multiplyScalar(-v[1]), up = new THREE.Vector3(0, 1, 0), va = up.cross(bord), vu = new THREE.Vector3(); selBoxTo(n, PORTE_BX); PORTE_BX.getCenter(vu).sub(camera.position); vu.y = 0;
+        v[2] = va.dot(vu) >= 0 ? 1 : -1;
+      }
+    } else if (!c) return false;
+    else if (act === 'door:inv') { if (v[0]) v[1] = -v[1]; else v[2] = -v[2]; }
+    else if (act === 'door:ang') { const A = [60, 90, 110, 135, 180]; v[3] = A[(A.indexOf(v[3]) + 1) % A.length]; }
+    else if (act === 'door:close') { const A = [0, 3, 5, 10, 30]; v[4] = A[(A.indexOf(v[4]) + 1) % A.length]; }
+    else if (act === 'door:link') {
+      const l = porteAutre(ref), o = PORTES.get(l); if (!o) return false;
+      let k = o.v[5]; if (!k) { k = 1 + Math.floor(Math.random() * 2e9); const w = o.v.slice(); w[5] = k; regridRefs(porteSet(l, w, o.p)); porteSend(l); }
+      v[5] = k;
+    } else return false;
+    for (const r of [ref, ...p]) if (forceOf(r) === 'ghost') objGhostSend(r, '');
+    markEdited(); regridRefs(porteSet(ref, v, p)); porteSend(ref); modsChanged(); if (PORTE_LAST !== ref) { PORTE_PREV = PORTE_LAST; PORTE_LAST = ref; }
+    const nc = PORTES.get(ref); if (nc && nc.d && act !== 'door:close' && act !== 'door:link') doorToggle(nc.d);   // montre le mouvement tout de suite
+    return true;
   }
   function doorPose(e, s) {
     kfmSync(e); const o = e.o;
@@ -4263,9 +4425,13 @@ function createViewer(container, cfg0, loader) {
     DOOR.late.delete(k); doorSet(d, open, c);
   }
   function doorWelcome(m) { for (const e of (Array.isArray(m.doors) ? m.doors : []).slice(0, 512)) if (e && typeof e.k === 'string') doorFar(e.k, true, Number(e.c) > 0 ? Number(e.c) : 0); }
-  function doorToggle(d) { doorSet(d, !d.open, d.close); d.tient = false; doorSend(d, d.close); return d.open; }
+  function doorToggle(d) {
+    doorSet(d, !d.open, d.close); d.tient = false; doorSend(d, d.close);
+    if (d.lien) for (const q of DOOR.list) if (q !== d && q.lien === d.lien && q.open !== d.open) { doorSet(q, d.open, q.close); q.tient = false; doorSend(q, q.close); }   // 1.16.5 : portes liees
+    return d.open;
+  }
   const doorFree = () => walking && doorsOn() && !zoneEditor && !CARRY.node && !DRIVE.on;
-  function doorOf(o) { for (let p = o; p && p !== model; p = p.parent) if (p.userData && Number.isInteger(p.userData.porteT)) return DOOR.list[p.userData.porteT] || null; return null; }
+  function doorOf(o) { for (let p = o; p && p !== model; p = p.parent) { const d = PORTE_DE.get(p); if (d) return d; if (p.userData && Number.isInteger(p.userData.porteT)) return DOOR.list[p.userData.porteT] || null; } return null; }
   // porte visee : premier element visible sous le pointeur, a DOOR_CLIC m au plus de l'avatar
   function doorAt(nx, ny) {
     if (!DOOR.list.length || !doorFree()) return null;
@@ -6395,7 +6561,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (pickBox.isEmpty()) return s;
     if (TL.on && (!TL.refs || !objRef(n)) && !isImportedNode(n)) /* 1.15.145 : importe bypass sans-refs, n pas PICK.node */ { s.state = 'norefs'; return s; }   // 1.15.113
     if (g.some(q => OBJ_HELD.has(objRef(q)))) { s.state = 'taken'; return s; }
-    s.dist = pickBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z));
+    s.dist = pickBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)); s.door = porteState(n, g);   // 1.16.5
     s.state = s.dist <= CARRY_REACH ? 'ok' : 'far';
     return s;
   }
@@ -6432,6 +6598,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     else if (act === 'roll') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(0,0,1), Math.PI / 2); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Rouler 90 Z monde */
     else if (act === 'straight') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; const _pq = new THREE.Quaternion(); if (_t.parent) _t.parent.getWorldQuaternion(_pq); _t.quaternion.copy(_pq.invert()); _t.updateMatrix(); _t.updateMatrixWorld(true); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Redresser Y-up monde en 1 clic */
     else if ((act === 'ghost' || act === 'solid') && (s.state === 'ok' || s.state === 'held' || s.state === 'far')) { const w = act === 'solid' || s.ghost ? 'solid' : 'ghost'; if (g.length < 2) ghostToggle(n, w); else each(w, g, q => (forceCollide(q) === (w === 'ghost' ? 'none' : 'all') ? false : ghostToggle(q, w))); }   // 1.15.184 ; 1.15.262
+    else if ((act === 'door' || act.startsWith('door:')) && (s.state === 'ok' || s.state === 'far')) porteAct(n, g, act);   // 1.16.5
     else if (act === 'leave') { if (s.state === 'driving') driveStop(); }
     else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
     else if (act === 'delete' && (s.state === 'ok' || s.state === 'held')) { if (g.length > 1 && CARRY.node) carryDrop(false); if (each('delete', g, q => deleteNode(q))) s.state = 'deleted'; }   // 1.15.178 : menu Restaurer seulement après succès
@@ -7112,7 +7279,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const sc = J.scenes[J.scene || 0];
     const refOf = n => (n && n.extras && typeof n.extras.ref === 'string') ? n.extras.ref : '';
     const mparts = new Map(); for (const [r, p] of TL.movedRefs) if (!IMPORTED.has(r)) for (const o of movedParts(p)) mparts.set(o.userData.ref, o);   // 1.15.288 : parties deplacees
-    for (const r of new Set([...DELETED, ...GHOST, ...SOLID, ...mparts.keys()])) if (r.endsWith(OWN)) { const i = J.nodes.findIndex(n => refOf(n) === r.slice(0, -OWN.length) && (n.mesh !== undefined || (n.children || []).some(c => J.nodes[c].mesh !== undefined && !refOf(J.nodes[c])))); if (i >= 0 && !J.nodes.some(n => refOf(n) === r)) jsonOwn(J, i, r); }
+    for (const r of new Set([...DELETED, ...GHOST, ...SOLID, ...porteRefs(PORTES.keys()), ...mparts.keys()])) if (r.endsWith(OWN)) { const i = J.nodes.findIndex(n => refOf(n) === r.slice(0, -OWN.length) && (n.mesh !== undefined || (n.children || []).some(c => J.nodes[c].mesh !== undefined && !refOf(J.nodes[c])))); if (i >= 0 && !J.nodes.some(n => refOf(n) === r)) jsonOwn(J, i, r); }
     const parentOf = new Map();
     J.nodes.forEach((n, i) => { for (const c of n.children || []) parentOf.set(c, i); });
     const stat = { deleted: 0, moved: 0, imported: 0, ghost: 0, solid: 0 };
@@ -7152,14 +7319,15 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     }
     for (const n of J.nodes) { const o = mparts.get(refOf(n)); if (o && !DELETED.has(refOf(n))) { trsSet(n, o); stat.moved++; } }   // 1.15.288
     {   // 1.15.189 : fantomes : extras.ghost ecrit ou retire selon l'etat vivant du noeud de meme reference (tuile chargee, objets deplaces)
-      const live = new Map();
+      const live = new Map(), num = new Map(), pt = new Map(), note = (r, o) => { live.set(r, forceOwn(o)); pt.set(r, porteOut(o, num)); };
       const tl = TL.tiles.find(t => t.file === file);
-      if (tl && tl.grp) tl.grp.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') live.set(r, forceOwn(o)); });
-      if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const q = entry[1]; if (q && q.userData && q.userData.movedTiles && q.userData.movedTiles.has(file) && !IMPORTED.has(entry[0])) q.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') live.set(r, forceOwn(o)); }); }   // 1.15.288 : ses parties aussi
+      if (tl && tl.grp) tl.grp.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') note(r, o); });
+      if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const q = entry[1]; if (q && q.userData && q.userData.movedTiles && q.userData.movedTiles.has(file) && !IMPORTED.has(entry[0])) q.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') note(r, o); }); }   // 1.15.288 : ses parties aussi
       for (const n of J.nodes) {
         const r = refOf(n);
         if (!r || !live.has(r)) continue;
         forceExtras(n, live.get(r), stat);   // 1.15.262 : fantome ou solide
+        porteExtras(n, pt.get(r));   // 1.16.5
       }
     }
     glbFinish(J, stat.deleted);
@@ -7264,7 +7432,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (!J.nodes) J.nodes = [];
     if (!J.scenes || !J.scenes.length) J.scenes = [{ nodes: J.nodes.map((n, i) => i) }];
     const sc = J.scenes[J.scene || 0];
-    const owns = []; for (const [o, e] of O.snap) for (const c of o.children) if (c.userData.ownPart && !O.snap.has(c) && (!c.visible || forceOwn(c) || CARRY_ORIG.has(c))) owns.push([c, e.i]);   // 1.15.288 : parties principales prises seules
+    const owns = []; for (const [o, e] of O.snap) for (const c of o.children) if (c.userData.ownPart && !O.snap.has(c) && (!c.visible || forceOwn(c) || PORTE_DE.has(c) || CARRY_ORIG.has(c))) owns.push([c, e.i]);   // 1.15.288 : parties principales prises seules
     const ownI = new Map(); for (const [c, i] of owns) { const k = jsonOwn(J, i); if (k >= 0) ownI.set(c, k); }
     const parentOf = new Map();
     J.nodes.forEach((n, i) => { for (const c of J.nodes[i].children || []) parentOf.set(c, i); });
@@ -7279,6 +7447,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       const p = parentOf.get(i); const list = p === undefined ? sc.nodes : J.nodes[p].children; const k = list.indexOf(i);
       if (k >= 0) { list.splice(k, 1); stat.deleted++; }
     }
+    const num = new Map();
     for (const entry of O.snap.entries()) {
       const o = entry[0], e = entry[1], n = J.nodes[e.i];
       if (!n || gone.has(e.i)) continue;
@@ -7287,8 +7456,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         delete n.matrix; n.translation = t.slice(0, 3); n.rotation = t.slice(3, 7); n.scale = t.slice(7, 10); stat.moved++;
       }
       forceExtras(n, forceOwn(o), stat);   // 1.15.262 : fantome ou solide
+      porteExtras(n, porteOut(o, num));   // 1.16.5
     }
-    for (const [o, i] of ownI) { if (gone.has(i)) continue; if (CARRY_ORIG.has(o)) { trsSet(J.nodes[i], o); stat.moved++; } forceExtras(J.nodes[i], forceOwn(o), stat); }   // 1.15.288
+    for (const [o, i] of ownI) { if (gone.has(i)) continue; if (CARRY_ORIG.has(o)) { trsSet(J.nodes[i], o); stat.moved++; } forceExtras(J.nodes[i], forceOwn(o), stat); porteExtras(J.nodes[i], porteOut(o, num)); }   // 1.15.288
     for (const g of model.children) {
       const ref = g.userData && g.userData.importRef;
       if (!ref || !IMPORTED.has(ref) || DELETED.has(ref)) continue;

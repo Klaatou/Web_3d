@@ -180,7 +180,7 @@ Pour tout rapport de bug, colle le texte du panneau d'état et d'aide, et les me
 | Choisir plusieurs parties | **Élément**, puis **Maj + clic** sur chacune, ou **Élargir** pour prendre celles qui touchent |
 | Prendre / déplacer un objet | **U** ; flèches ou pavé pour le bouger, boutons du pavé pour le tourner et le basculer, **Ctrl** : 1 cm et 1° ; **U** de nouveau le pose (vu des autres visiteurs ; gardé si c'est le créateur, sinon oublié quand le salon se vide : `MANUEL.md` § 7.74) |
 | Tourner la caméra autour d'un objet pris | caméra libre (**V**), puis **Alt** + glisser (la molette règle la caméra, pas l'objet) |
-| Effacer, rendre fantôme, restaurer | boutons de la bulle du clic : **Effacer**, **Restaurer** (clic à la place de l'objet effacé), **Rendre fantôme** / **Rendre solide** ; liste des objets effacés : **Effacés (n)**, et pour le créateur **Modifiés (n)** avec la case **Garder** (barre de boutons, ou **Menu** sur écran tactile) |
+| Effacer, rendre fantôme, restaurer | boutons de la bulle du clic : **Effacer**, **Restaurer** (clic à la place de l'objet effacé), **Rendre fantôme** / **Rendre solide**, et pour le créateur **Rendre ouvrable** (porte sans script) ; liste des objets effacés : **Effacés (n)**, et pour le créateur **Modifiés (n)** avec la case **Garder** (barre de boutons, ou **Menu** sur écran tactile) |
 | Conduire un objet | **J** (arrêter : **J** de nouveau) ; **Z / S** ou flèches pour avancer, **Q / D** ou flèches pour tourner |
 | Tourner un objet conduit | **Y**, 90 degrés vers la gauche par appui (au volant seulement) |
 | Faire voler un objet conduit | **Page Haut** maintenu pour monter, **Page Bas** maintenu pour descendre et poser ; l'objet tangue dans le sens du déplacement |

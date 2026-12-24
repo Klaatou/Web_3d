@@ -709,6 +709,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 24/12/2026 |            | 1.16.2 | Batch 1.16.2 : automatic split: a single-GLB region stays so, higher thresholds |
 | 24/12/2026 |            | 1.16.3 | Batch 1.16.3 : no more spikes on fences and other sculpts with a damaged map |
 | 24/12/2026 |            | 1.16.4 | Batch 1.16.4 : overview of tiled regions: trees, coloured ground, more objects |
+| 24/12/2026 |            | 1.16.5 | Batch 1.16.5 : Make openable: a door without a script opens on a click and stops the avatar |
 
 ## Useful commands
 

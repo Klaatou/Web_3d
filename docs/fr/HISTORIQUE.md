@@ -709,6 +709,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 24/12/2026 |            | 1.16.2 | Lot 1.16.2 : découpage automatique : une région en un seul GLB le reste, seuils relevés |
 | 24/12/2026 |            | 1.16.3 | Lot 1.16.3 : plus de pointes sur les palissades et autres sculptures à la carte abîmée |
 | 24/12/2026 |            | 1.16.4 | Lot 1.16.4 : vue d'ensemble des régions en tuiles : arbres, sol en couleurs, plus d'objets |
+| 24/12/2026 |            | 1.16.5 | Lot 1.16.5 : Rendre ouvrable : une porte sans script s'ouvre au clic et arrête l'avatar |
 
 ## Commandes utiles
 

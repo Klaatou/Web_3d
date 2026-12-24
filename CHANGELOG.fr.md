@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 24/12/2026 : 1.16.5 - Rendre ouvrable une porte sans script
+- Demande de Klaatou : les portes sans script, qu'on traverse (rendues fantômes ou exclues par `--walk-ignore`), doivent pouvoir s'ouvrir.
+- **Rendre ouvrable** dans la bulle de l'objet, pour le créateur : gonds à gauche, à droite, ou coulissante ; la porte bouge aussitôt. Ensuite : Inverser, angle, fermeture automatique, essai, portes doubles reliées, Ne plus ouvrir. Fermée, elle arrête l'avatar.
+- Avec **Élément**, la porte d'une maison se règle seule ; la poignée ajoutée au groupe suit le battant.
+- Partagée et gardée par le serveur (message `objdoor`, créateur seulement), écrite dans l'export de la région et de la tuile (`extras.door`), relue à l'ouverture.
+- La bulle passe devant le pavé de déplacement.
+- **Serveur de présence à remplacer et relancer.** Un serveur plus ancien ignore ces portes : elles restent alors chez le créateur.
+- Test : `tests/portes_createur.py` (nouveau).
+
 ### 24/12/2026 : 1.16.4 - vue d'ensemble : les arbres, le sol, plus d'objets
 - Constat de Klaatou : la vue d'ensemble des régions en tuiles est « minable surtout côté arbres ». **Causes** : tous les matériaux transparents étaient omis, donc tous les feuillages ; un sol d'un seul tenant n'avait qu'une couleur ; les objets de moins de 3 m étaient omis même quand il restait de la place.
 - **Feuillages** gardés avec leur image réduite et découpée. **Sol** d'un seul tenant coloré selon son image. **Finesse** plus grande quand la région est petite. Place réservée aux feuillages quand elle manque, sans prendre celle des bâtiments.
