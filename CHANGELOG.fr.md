@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 24/12/2026 : 1.15.298 - plus de rayures bleues sur le sol
+- Constat de Klaatou : vue de loin, la région Houses est rayée de bleu. **Cause** : la mer était tirée vers la caméra pour l'affichage, et passait devant un sol pourtant plus haut de 1,5 m. Elle est maintenant dessinée à sa vraie hauteur : plus besoin de l'abaisser pour cacher les rayures.
+- En vue globale, les façades et les routes ne se rayent plus de loin non plus.
+
 ### 24/12/2026 : 1.15.297 - une croix pour fermer chaque fenêtre
 - Demande de Klaatou : les fenêtres **Aide**, **Informations** et **Arrivées** ont une croix **✕** en haut à droite, sur ordinateur aussi. Les touches H, I et L les rouvrent.
 - Même croix en haut des cadres **À propos**, **Carte des mondes** et **Journal des visites**, qui n'avaient qu'un bouton « Fermer » tout en bas.

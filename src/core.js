@@ -488,7 +488,9 @@ function createViewer(container, cfg0, loader) {
         seaMat = new THREE.MeshStandardMaterial({ color: cfg.seaColor, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide });
       }
       seaMat.fog = false;
-      seaMat.polygonOffset = true; seaMat.polygonOffsetFactor = -2; seaMat.polygonOffsetUnits = -2;
+      // 1.15.298 : la mer reste a sa vraie hauteur. Avant (-2, -2) elle etait tiree vers la camera, d'autant plus que la vue est loin et rasante : rayures bleues sur le sol, puis sol
+      // noye, meme 1,5 m plus haut qu'elle (region Houses). Un cheveu en arriere : un sol exactement a la hauteur de la mer passe devant, sans scintiller
+      seaMat.polygonOffset = true; seaMat.polygonOffsetFactor = 0; seaMat.polygonOffsetUnits = 4;
       sea = new THREE.Mesh(geo, seaMat);
       sea.rotation.x = -Math.PI / 2;
       sea.position.set(seaCx, seaYNow(), seaCz);
@@ -7501,6 +7503,14 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     dirty = true; ts.sort((a, b) => a - b); return ts[ts.length >> 1];
   }
   ambientApply();
+  // 1.15.298 : vue globale : le plan proche de la camera suit sa distance a la cible (un millieme, de 10 cm a 2 m). Avec 10 cm partout, la precision de profondeur tombait a plus d'un
+  // metre au-dela de 1 500 m : rayures entre faces voisines (facades, routes, mer). En promenade : 10 cm, comme avant
+  const NEAR0 = camera.near;
+  const nearTick = () => {
+    const n = walking ? NEAR0 : Math.min(2, Math.max(NEAR0, camera.position.distanceTo(controls.target) / 1000));
+    if (n === camera.near || (n > NEAR0 && Math.abs(n - camera.near) < camera.near * 0.1)) return;
+    camera.near = n; camera.updateProjectionMatrix();
+  };
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.1);
     let moved = false;
@@ -7528,7 +7538,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       const now = performance.now(), fm = Number(cfg.fpsMax);
       if (fm > 0 && now - RS.last < 1000 / fm - 2) { dirty = true; return; }   // plafond atteint : l'image attend le tour suivant
       RS.last = now; RS.times.push(now); if (RS.times.length > 400) RS.times.splice(0, RS.times.length - 400);
-      if (zoneLabs.length) coneScaleTick(); renderer.render(scene, camera); RS.calls = renderer.info.render.calls; RS.tri = renderer.info.render.triangles; overlayRender(); dirty = false;
+      nearTick(); if (zoneLabs.length) coneScaleTick(); renderer.render(scene, camera); RS.calls = renderer.info.render.calls; RS.tri = renderer.info.render.triangles; overlayRender(); dirty = false;
     }
   });
 

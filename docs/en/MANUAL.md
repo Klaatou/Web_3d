@@ -2118,6 +2118,8 @@ In Settings, before "Animated sea", only if the page has a sea (not made with `-
 
 **Sea height (1.9.15).** A line "Sea height: N m" (slider from -50 to 250 m) follows "Waves", with the checkbox. It is in metres in the region's own frame (OpenSim's water is at 20 m), applies live, is kept with the other settings (`seaM`, same key) and is greyed out when the sea is hidden; "Default values" restores the page's own. Why: the viewer recentres the loaded model (the mean of the mesh origins goes to y = 15) and both `--sea-y` and `seaY` are in that shifted frame; on a region where many objects are very high, the sea could end up above the terrain and hide the lower part of walls (seen on the BloodMoon Pack sandbox, 11/11/2026: terrain around -2.8 m, sea at 10 m). The slider shows the page's value converted into the region's frame. `--sea-y` and `seaY` keep their meaning. In tiles mode there is no recentring (shift 0): checked in Chromium (`tests/mer_auto.py`, 1.10.26). Since 1.10.26, the page's starting value is `seaM` when the config has one (§ 3.13).
 
+**Blue stripes on the ground, seen from afar (1.15.298).** Fixed: the sea is now drawn at its real height. Before, it was pulled towards the camera for display, and from afar it covered a ground placed 1 to 3 m higher. So there is no height to search for any more: set the real one, that of the OAR (20 m by default in OpenSim, § 3.13). In global view, façades and roads no longer show stripes either: the nearest plane drawn by the camera follows the distance (2 m at most); in walk mode it stays at 10 cm. Measured on the Houses region and in `tests/mer_hauteur.py`.
+
 ### 9.20 Not tested (v52)
 
 The real sound (the test replaces `AudioContext`), Edge, Windows, a real phone, a tab kept in the background for a long time (the browser may slow its timers: not measured), the server load at 5 s. The renaming of § 8.9 was confirmed by Klaatou on his Houses region (25/10/2026).
@@ -2462,8 +2464,9 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
 
-**Additions 1.15.293 to 1.15.297 (23/12/2026 and 24/12/2026)**
+**Additions 1.15.293 to 1.15.298 (23/12/2026 and 24/12/2026)**
 
+- No more blue stripes on the ground seen from afar; clean façades and roads in global view (1.15.298, "Sea height" in Settings)
 - Closing cross on all the reading windows, on a computer too (1.15.297, § 7.40)
 - Tab icon of the pages: the globe alone, embedded (1.15.293, § 6.9)
 - The OAR's lights: up to 200 together depending on the graphics card, **Range** slider, `oarRange` key (1.15.294, § 5.26)

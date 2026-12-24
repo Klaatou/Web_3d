@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 24/12/2026: 1.15.298 - no more blue stripes on the ground
+- Seen by Klaatou: from afar, the Houses region has blue stripes. **Cause**: the sea was pulled towards the camera for display, and went in front of a ground that is 1.5 m higher. It is now drawn at its real height: no need to lower it to hide the stripes.
+- In global view, façades and roads no longer show stripes from afar either.
+
 ### 24/12/2026: 1.15.297 - a cross to close each window
 - Request from Klaatou: the **Help**, **Information** and **Arrivals** windows have a **✕** cross at the top right, on a computer too. The H, I and L keys open them again.
 - Same cross at the top of the **About**, **World map** and **Visit log** boxes, which only had a "Close" button at the very bottom.

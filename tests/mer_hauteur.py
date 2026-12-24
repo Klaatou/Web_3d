@@ -20,6 +20,8 @@ site = tmp / "site"; site.mkdir()
 sol_glb(site / "sol.glb")                    # un seul mesh, origine (0, 0, 0) : le viewer le decale de +15 en hauteur
 html(site / "sol.glb", "-o", site / "Mer.html", "--sea-y", "10", "--target", "0,0,0")
 html(site / "sol.glb", "-o", site / "Sec.html", "--no-sea", "--target", "0,0,0")
+sol_glb(site / "grand.glb", 500.0)           # 1.15.298 : sol de 1 km a y = 15 dans la scene, mer 1 m plus bas
+html(site / "grand.glb", "-o", site / "Loin.html", "--sea-y", "14", "--target", "0,15,0")
 http, hport = serveur(site)
 BASE = f"http://127.0.0.1:{hport}/"
 
@@ -84,6 +86,25 @@ async def main():
         await o.pg.reload(); await o.attendre("window.__viewer && document.getElementById('msg') === null", 40)
         await o.ev("document.getElementById('optsBtn').click()")
         rapport(await o.ev(LIGNE, "Hauteur de la mer") is None and await o.ev("window.__viewer.sea") is None, "page --no-sea : ni curseur ni mer, meme avec un ancien choix memorise")
+        rapport(not o.errs, "aucune erreur de page", o.errs)
+        await o.ctx.close()
+        print("--- 6. 1.15.298 : vue de loin, sol 1 m au-dessus de la mer : ni rayures ni sol noye")
+        import io
+        from PIL import Image
+        o = await Onglet(br).ouvrir(BASE + "Loin.html", locale="fr-FR", viewport={"width": 1000, "height": 700})
+        await o.ev("(() => { const s = document.createElement('style'); s.textContent = 'body > *:not(#view) { visibility: hidden !important }'; document.head.append(s); })()")
+        SOL = "(([x, y, z]) => { const v = window.__viewer.controls.object.position.clone().set(x, y, z).project(window.__viewer.controls.object); return [(v.x + 1) * 500, (1 - v.y) * 350]; })"
+        for haut, cote, attendu in ((450, 1600, 1.0), (150, 1900, 1.0)):
+            await o.ev("([h, c]) => { const v = window.__viewer; v.controls.object.position.set(0, h, c); v.controls.update(); }", [haut, cote])
+            await o.pg.wait_for_timeout(900)
+            im = Image.open(io.BytesIO(await o.pg.screenshot(timeout=120000))).convert("RGB")
+            pts = [await o.ev(SOL, [x, 15, z]) for x in range(-400, 401, 50) for z in range(-450, 451, 25)]
+            bleus = sum(1 for x, y in pts if (lambda c: c[2] - c[0] > 60)(im.getpixel((int(x), int(y)))))
+            rapport(bleus == 0, f"camera a {haut} m de haut et {cote} m du centre : aucun point du sol couvert par la mer", f"{bleus} sur {len(pts)}")
+        n = await o.ev("window.__viewer.controls.object.near")
+        rapport(1.5 < n <= 2, "vue globale de loin : plan proche au millieme de la distance", n)
+        await o.ev("window.__viewer.walkStart({ pos: [0, 15, 0], yaw: 0 })"); await o.attendre("window.__viewer.walking", 10); await o.pg.wait_for_timeout(500)
+        rapport(abs(await o.ev("window.__viewer.controls.object.near") - 0.1) < 1e-9, "promenade : plan proche a 10 cm, comme avant")
         rapport(not o.errs, "aucune erreur de page", o.errs)
         await o.ctx.close()
         await br.close()

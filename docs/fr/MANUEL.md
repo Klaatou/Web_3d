@@ -2118,6 +2118,8 @@ Dans Réglages, avant « Mer animée », seulement si la page a une mer (pas fai
 
 **Hauteur de la mer (1.9.15).** Une ligne « Hauteur de la mer : N m » (curseur de -50 à 250 m) suit « Vagues », avec la case. Elle est en mètres dans le repère de la région (l'eau d'OpenSim est à 20 m), s'applique en direct, est retenue avec les autres réglages (`seaM`, même clé) et grisée quand la mer est masquée ; « Valeurs d'origine » remet celle de la page. Pourquoi : le viewer recentre le modèle chargé (la moyenne des origines de meshes passe à y = 15) et `--sea-y` comme `seaY` sont dans ce repère décalé ; sur une région dont beaucoup d'objets sont très hauts, la mer pouvait se retrouver au-dessus du terrain et cacher le bas des murs (constaté sur la sandbox BloodMoon Pack, 11/11/2026 : terrain vers -2,8 m, mer à 10 m). Le curseur affiche la valeur de la page convertie dans le repère de la région. `--sea-y` et `seaY` gardent leur sens. En mode tuiles il n'y a pas de recentrage (décalage 0) : vérifié dans Chromium (`tests/mer_auto.py`, 1.10.26). Depuis la 1.10.26, la valeur de départ de la page est `seaM` quand la config en a un (§ 3.13).
 
+**Rayures bleues sur le sol, vues de loin (1.15.298).** Corrigé : la mer est maintenant dessinée à sa vraie hauteur. Avant, elle était tirée vers la caméra pour l'affichage, et couvrait de loin un sol placé 1 à 3 m plus haut. Il n'y a donc plus de hauteur à chercher : mettre la vraie, celle de l'OAR (20 m par défaut dans OpenSim, § 3.13). En vue globale, les façades et les routes ne se rayent plus non plus : le plan le plus proche dessiné par la caméra suit la distance (2 m au plus) ; en promenade il reste à 10 cm. Mesuré sur la région Houses et dans `tests/mer_hauteur.py`.
+
 ### 9.20 Non testé (v52)
 
 Le son réel (le test remplace `AudioContext`), Edge, Windows, un vrai téléphone, un onglet gardé longtemps en arrière-plan (le navigateur peut ralentir ses minuteries : non mesuré), la charge du serveur à 5 s. Le renommage de § 8.9 a été confirmé par Klaatou sur sa région Houses (25/10/2026).
@@ -2462,8 +2464,9 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
 
-**Ajouts 1.15.293 à 1.15.297 (23/12/2026 et 24/12/2026)**
+**Ajouts 1.15.293 à 1.15.298 (23/12/2026 et 24/12/2026)**
 
+- Plus de rayures bleues sur le sol vu de loin ; façades et routes nettes en vue globale (1.15.298, « Hauteur de la mer » dans Réglages)
 - Croix de fermeture sur toutes les fenêtres de consultation, sur ordinateur aussi (1.15.297, § 7.40)
 - Icône d'onglet des pages : le globe seul, incorporé (1.15.293, § 6.9)
 - Lumières de l'OAR : jusqu'à 200 ensemble selon la carte graphique, curseur **Portée**, clé `oarRange` (1.15.294, § 5.26)
