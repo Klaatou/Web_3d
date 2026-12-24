@@ -234,4 +234,5 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 
 - Une ligne par région (`[12/266] Nom : 14 porte(s) (3 s)`), puis un bilan ; un journal par région, `logs/NOM.doors.log`, dans le dossier de travail (§ 6).
 - Une région dont `NOM.doors.json` est plus récent que l'OAR est sautée, sauf avec `--force`. Un OAR qui n'a pas de région dans le site est compté, pas converti.
+- **Bruit des portes** (1.16.6) : pour l'ajouter à des régions déjà converties, relancer cette commande avec `--force`.
 - Les lampes de nuit se refont de même sans convoar, OAR par OAR : `oar2glb.py --lights-only` (`MANUEL.md` § 3.4). Les mouvements programmés demandent la conversion complète.

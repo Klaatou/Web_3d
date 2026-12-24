@@ -2559,7 +2559,7 @@ function createViewer(container, cfg0, loader) {
   const VOICE_RANGE = 30, VOICE_DROP = 36, VOICE_MAX = 8, VOICE_SPEAKER_MAX = 20, VOICE_WAIT = 20000, VOICE_RETRY = 60000, VOICE_LOST = 6000;
   const V = { ok: false, ice: [], speaker: 0, djId: 0, mute: false, dj: false, on: false, mic: false, talk: false, vol: 1, stream: null, track: null, ctx: null, master: null, an: null, buf: null, level: 0, speaking: false,
     links: new Map(), hi: new Set(), hiSent: new Set(), fail: new Map(), near: new Set(), pv: { id: 0, st: '', t: 0 }, t1: 0, t2: 0, sig: '', tmp: new THREE.Vector3() };   // near : visiteurs a portee de voix (1.13.62)
-  let onVoice = null, onVoiceErr = null, onVoicePv = null, onLive = null, onMod = null, onModErr = null;
+  let onVoice = null, onVoiceErr = null, onVoicePv = null, onLive = null, onMod = null, onModErr = null, onDoorSound = null;
   const vOK = () => V.ok && walking && !!P.ws && P.ws.readyState === 1 && !!P.id;
   // 1.13.19 : muet du public : l'orateur a coupe les micros ; seul l'orateur parle (son micro reste libre) ; la page de chacun ferme son micro et ne joue que la voix de l'orateur
   const vMuted = () => V.dj || (V.mute && V.speaker !== 0 && V.speaker !== P.id);   // 1.13.21 : V.dj = un DJ est en direct dans la zone radio ou je me trouve (le serveur le dit) : micro coupe, meme pour l'orateur
@@ -4207,7 +4207,7 @@ function createViewer(container, cfg0, loader) {
     const num = v => typeof v === 'number' && Number.isFinite(v), arr = (a, n) => Array.isArray(a) && a.length === n && a.every(num);
     const parts = a => (Array.isArray(a) ? a : []).filter(p => p && typeof p.n === 'string' && arr(p.p, 3)).slice(0, 400);
     for (const e of DOOR.nodes) { kfmRest(e.o); KFM.by.delete(e.o); delete e.o.userData.kfmLoin; delete e.o.userData.porte; }
-    DOOR.list = []; DOOR.byKey.clear(); DOOR.nodes = [];
+    DOOR.list = []; DOOR.byKey.clear(); DOOR.nodes = []; DOOR.sons = j && j.sounds && typeof j.sounds === 'object' ? j.sounds : {};
     for (const c of PORTES.values()) { if (c.d && c.d.open) DOOR.late.set(c.d.key, c.d.close); c.d = null; }   // 1.16.5 : reposees plus bas
     for (const d of (j && j.version === 1 && Array.isArray(j.doors) ? j.doors : []).slice(0, DOOR_MAX)) {
       if (!d || !num(d.d) || d.d <= 0) continue;
@@ -4215,7 +4215,7 @@ function createViewer(container, cfg0, loader) {
       if (!mv.length) continue;
       const e = { d: Math.min(30, d.d), mv, close: num(d.close) ? Math.min(600, Math.max(0.5, d.close)) : 0, touch: parts(d.touch), bump: d.bump === true,
         near: (Array.isArray(d.near) ? d.near : []).filter(n => n && arr(n.p, 3) && num(n.r)).map(n => ({ p: n.p, r: Math.min(96, n.r) })), zones: (Array.isArray(d.zones) ? d.zones : []).filter(z => z && arr(z.p, 3) && arr(z.q, 4) && arr(z.h, 3)),
-        open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false };
+        snd: doorSnd(d.snd), open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false };
       const p0 = mv[0].parts[0]; e.key = (p0.n.slice(0, 60) + '@' + p0.p.map(v => v.toFixed(2)).join(',')); if (DOOR.byKey.has(e.key)) e.key += '#' + DOOR.list.length;
       DOOR.byKey.set(e.key, e); DOOR.list.push(e);
     }
@@ -4226,7 +4226,7 @@ function createViewer(container, cfg0, loader) {
       if (DOOR.nodes.length) { if (TL.on) { for (const t of TL.tiles) if (t.grp && DOOR.nodes.some(e => { let q = e.o; while (q.parent && q !== t.grp) q = q.parent; return q === t.grp; })) tileRegrid(t); } else if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); }
     }
     const nOar = DOOR.list.length; if (porteBindAll()) KFM.ver++;
-    for (const [k, c] of DOOR.late) doorFar(k, true, c);
+    for (const [k, c] of DOOR.late) doorFar(k, true, c, true);
     dirty = true; return nOar;
   }
   // cherche les parties des portes dans scope (la region, ou le groupe d'une tuile), avant la fusion et la grille de collision
@@ -4262,13 +4262,14 @@ function createViewer(container, cfg0, loader) {
     return e;
   }
   // 1.16.5 : portes du createur (« Rendre ouvrable ») : une partie sans script s'ouvre comme une porte de l'OAR. Reglage v = [genre (0 gonds, 1 coulissante), cote des gonds ou de la
-  // glissade (-1, 1, le long de la largeur du battant), sens de rotation (-1, 1), angle en degres, secondes avant fermeture (0 : reste ouverte), numero commun (portes liees, 0 : seule)] ;
+  // glissade (-1, 1, le long de la largeur du battant), sens de rotation (-1, 1), angle en degres, secondes avant fermeture (0 : reste ouverte), numero commun (portes liees, 0 : seule),
+  // bruit (0 ou 1 ; 1.16.6, absent : 1)] ;
   // p : references des parties qui suivent le battant (poignee, vitre). La geometrie du battant donne la largeur, l'epaisseur et la verticale : le meme reglage donne le meme mouvement partout.
   const PORTES = new Map(), PORTE_DE = new WeakMap(), PORTE_FILE = new Map(), PORTE_OFF = new Set();   // ref -> { v, p, d } ; noeud -> porte ; ref -> reglage lu dans le fichier (extras.door) ; portes retirees
   const PORTE_MAX = 6, PORTE_EP = 1.2;   // m : largeur et epaisseur au plus d'un battant (hauteur : 12)
   function porteV(v) {
-    if (!Array.isArray(v) || v.length !== 6 || !v.every(Number.isFinite)) return null;
-    const s = x => x < 0 ? -1 : 1; return [v[0] ? 1 : 0, s(v[1]), s(v[2]), Math.min(180, Math.max(10, Math.round(v[3]))), Math.min(600, Math.max(0, Math.round(v[4]))), Math.max(0, Math.round(v[5]))];
+    if (!Array.isArray(v) || (v.length !== 6 && v.length !== 7) || !v.every(Number.isFinite)) return null;
+    const s = x => x < 0 ? -1 : 1; return [v[0] ? 1 : 0, s(v[1]), s(v[2]), Math.min(180, Math.max(10, Math.round(v[3]))), Math.min(600, Math.max(0, Math.round(v[4]))), Math.max(0, Math.round(v[5])), v.length < 7 || v[6] ? 1 : 0];
   }
   function porteBox(n) {   // boite de n dans son propre repere : axes de la verticale (u), de la largeur (w) et de l'epaisseur (e), tailles en metres ; null si vide
     n.updateWorldMatrix(true, true);
@@ -4306,9 +4307,9 @@ function createViewer(container, cfg0, loader) {
     if (!P0.d) {
       const key = 'r:' + ref.slice(-150);
       P0.d = { d: PORTE_S, mv: [], close: P0.v[4], touch: [], bump: false, near: [], zones: [], open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false, key, ref };
-      if (DOOR.late.has(key)) { doorSet(P0.d, true, DOOR.late.get(key)); DOOR.late.delete(key); }
+      if (DOOR.late.has(key)) { doorSet(P0.d, true, DOOR.late.get(key), true); DOOR.late.delete(key); }
     }
-    const d = P0.d; d.close = P0.v[4]; d.lien = P0.v[5]; DOOR.byKey.set(d.key, d); if (!DOOR.list.includes(d)) DOOR.list.push(d);
+    const d = P0.d; d.close = P0.v[4]; d.lien = P0.v[5]; d.slide = P0.v[0] === 1; d.snd = P0.v[6] ? { open: ['', 0.5], close: ['', 0.5] } : null; DOOR.byKey.set(d.key, d); if (!DOOR.list.includes(d)) DOOR.list.push(d);
     model.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), a = new THREE.Vector3(), b = new THREE.Vector3(); let k = 0;
     const suite = P0.p.map(r => I.get(r) || []);
@@ -4387,7 +4388,7 @@ function createViewer(container, cfg0, loader) {
     if (act === 'door:off') { if (!c) return false; const L = porteSet(ref, null, []); markEdited(); regridRefs(L); PORTE_UI = null; porteSend(ref); modsChanged(); return true; }
     if (!c) {
       const L = g.length ? g : [n], m = porteMain(L); ref = objRef(m); if (!ref || KFM.by.has(m)) return false;
-      p = L.filter(q => q !== m).map(q => objRef(q)).filter(Boolean).slice(0, 30); v = [0, 1, 1, 90, 0, 0]; n = m;
+      p = L.filter(q => q !== m).map(q => objRef(q)).filter(Boolean).slice(0, 30); v = [0, 1, 1, 90, 0, 0, 1]; n = m;
     } else if (c.d) { c.d.open = false; c.d.s = 0; for (const e of c.d.nodes) doorPose(e, 0); n = (c.d.nodes.find(e => objRef(e.o) === ref) || { o: n }).o; }
     if (act === 'door:l' || act === 'door:r' || act === 'door:s') {
       const b = porteBox(n); if (!b || (!porteOk(b) && !c)) return false;
@@ -4402,6 +4403,7 @@ function createViewer(container, cfg0, loader) {
     else if (act === 'door:inv') { if (v[0]) v[1] = -v[1]; else v[2] = -v[2]; }
     else if (act === 'door:ang') { const A = [60, 90, 110, 135, 180]; v[3] = A[(A.indexOf(v[3]) + 1) % A.length]; }
     else if (act === 'door:close') { const A = [0, 3, 5, 10, 30]; v[4] = A[(A.indexOf(v[4]) + 1) % A.length]; }
+    else if (act === 'door:snd') v[6] = v[6] ? 0 : 1;
     else if (act === 'door:link') {
       const l = porteAutre(ref), o = PORTES.get(l); if (!o) return false;
       let k = o.v[5]; if (!k) { k = 1 + Math.floor(Math.random() * 2e9); const w = o.v.slice(); w[5] = k; regridRefs(porteSet(l, w, o.p)); porteSend(l); }
@@ -4418,13 +4420,23 @@ function createViewer(container, cfg0, loader) {
     else { kfmAt(e, s); o.position.copy(KFM.v.applyQuaternion(e.bq).add(e.bp)); o.quaternion.copy(KFM.q.premultiply(e.bq).normalize()); }
     e.lp.copy(o.position); e.lq.copy(o.quaternion); o.updateMatrix(); o.updateMatrixWorld(true); dirty = true;
   }
-  function doorSet(d, open, c) { d.open = open; d.end = open && c > 0 ? performance.now() + (c + d.d) * 1000 : 0; dirty = true; }
-  function doorSend(d, c) { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'door', k: d.key, open: d.open, c: d.open && c > 0 ? c : undefined })); }
-  function doorFar(k, open, c) {   // etat venu d'un autre visiteur, ou garde par le serveur a l'arrivee
-    const d = DOOR.byKey.get(k); if (!d) { if (open) { if (DOOR.late.size < 512) DOOR.late.set(k, c); } else DOOR.late.delete(k); return; }
-    DOOR.late.delete(k); doorSet(d, open, c);
+  // 1.16.6 : bruit des portes : { open, close } : [son, volume] ; son : identifiant dans sounds de doors.json, ou '' (bruit ordinaire, fabrique par la page)
+  const DOOR_ENTEND = 20;   // m
+  function doorSnd(x) { const f = a => Array.isArray(a) && typeof a[0] === 'string' && Number(a[1]) > 0 ? [a[0], Math.min(1, Number(a[1]))] : null, o = x && typeof x === 'object' ? { open: f(x.open), close: f(x.close) } : null; return o && (o.open || o.close) ? o : null; }
+  function doorNoise(d, open) {   // la porte commence a s'ouvrir ou a se fermer : la page joue le bruit, plus faible de loin
+    if (!onDoorSound || !d.nodes.length || !d.snd || !doorsOn()) return;
+    const x = open ? d.snd.open : d.snd.close; if (!x) return;
+    KFM.bx.setFromObject(d.nodes[0].o); if (KFM.bx.isEmpty()) return; const c = KFM.bx.getCenter(DOOR.w), k = 1 - c.distanceTo(camera.position) / DOOR_ENTEND; if (k <= 0) return;
+    camera.updateMatrixWorld(true); const v = DOOR.v.copy(c).applyMatrix4(DOOR.m.copy(camera.matrixWorld).invert());
+    onDoorSound({ id: x[0], data: x[0] && typeof DOOR.sons[x[0]] === 'string' ? DOOR.sons[x[0]] : '', gain: x[1] * k * k, pan: v.length() > 0.5 ? Math.max(-0.8, Math.min(0.8, v.x / v.length())) : 0, open, slide: d.slide === true, d: d.d });
   }
-  function doorWelcome(m) { for (const e of (Array.isArray(m.doors) ? m.doors : []).slice(0, 512)) if (e && typeof e.k === 'string') doorFar(e.k, true, Number(e.c) > 0 ? Number(e.c) : 0); }
+  function doorSet(d, open, c, muet) { if (open !== d.open && !muet) doorNoise(d, open); d.open = open; d.end = open && c > 0 ? performance.now() + (c + d.d) * 1000 : 0; dirty = true; }
+  function doorSend(d, c) { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'door', k: d.key, open: d.open, c: d.open && c > 0 ? c : undefined })); }
+  function doorFar(k, open, c, muet) {   // etat venu d'un autre visiteur, ou garde par le serveur a l'arrivee
+    const d = DOOR.byKey.get(k); if (!d) { if (open) { if (DOOR.late.size < 512) DOOR.late.set(k, c); } else DOOR.late.delete(k); return; }
+    DOOR.late.delete(k); doorSet(d, open, c, muet);
+  }
+  function doorWelcome(m) { for (const e of (Array.isArray(m.doors) ? m.doors : []).slice(0, 512)) if (e && typeof e.k === 'string') doorFar(e.k, true, Number(e.c) > 0 ? Number(e.c) : 0, true); }
   function doorToggle(d) {
     doorSet(d, !d.open, d.close); d.tient = false; doorSend(d, d.close);
     if (d.lien) for (const q of DOOR.list) if (q !== d && q.lien === d.lien && q.open !== d.open) { doorSet(q, d.open, q.close); q.tient = false; doorSend(q, q.close); }   // 1.16.5 : portes liees
@@ -4473,7 +4485,7 @@ function createViewer(container, cfg0, loader) {
       }
     }
     for (const d of DOOR.list) {
-      if (d.open && ((d.end && now > d.end) || !doorsOn())) { d.open = false; d.end = 0; d.tient = false; }
+      if (d.open && ((d.end && now > d.end) || !doorsOn())) { doorNoise(d, false); d.open = false; d.end = 0; d.tient = false; }
       if (CARRY.node && d.nodes.some(e => { for (let q = e.o; q; q = q.parent) if (q === CARRY.node) return e.o === CARRY.node; return false; })) { d.open = false; d.s = 0; continue; }   // porte en main : fermee (kfmRest)
       const but = d.open ? d.d : 0; if (d.s === but) continue;
       d.s = d.s < but ? Math.min(but, d.s + pas) : Math.max(but, d.s - pas); d.bxOk = false;
@@ -7829,7 +7841,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {

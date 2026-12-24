@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 24/12/2026: 1.16.6 - noise of the doors
+- Asked by Klaatou: the doors should make a noise. `oar2glb.py` notes the sound that the script plays when opening and when closing; the page plays it, fainter from afar, for all visitors.
+- **Sound missing from the OAR** (the three doors with a sound of The Lost Woods, for example): ordinary noise made by the page. Silent script: silent door.
+- Sounds written in `NOM.doors.json` (`snd`, `sounds`): nothing more to copy. Regions already converted: `oars2site.py ... --doors-only --force`.
+- Doors made openable by the creator: **With noise** / **Silent** button.
+- Volume: that of the ambient sounds.
+- Test: `tests/portes_bruit.py` (new).
+
 ### 24/12/2026: 1.16.5 - make a door without a script openable
 - Asked by Klaatou: doors without a script, which are walked through (made ghost or excluded by `--walk-ignore`), should be able to open.
 - **Make openable** in the bubble of the object, for the creator: hinges on the left, on the right, or sliding; the door moves at once. Then: Reverse, angle, automatic closing, trial, linked double doors, No longer openable. When closed, it stops the avatar.

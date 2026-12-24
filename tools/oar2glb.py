@@ -4641,6 +4641,7 @@ class LslMonde:
     def __init__(self, notes_cartes=None):
         self.t, self.file, self.n, self.objets, self.notes, self.ecoute = 0.0, [], 0, [], None, {}
         self.cartes, self.det, self.dits, self.total = notes_cartes or {}, None, [], 0
+        self.bruits = []                               # 1.16.6 : (temps, prim, son, volume) de chaque llPlaySound ou llTriggerSound
 
     def ev(self, dt, script, nom, args, det=None):
         self.n += 1
@@ -5244,6 +5245,28 @@ class LslMarche:
                 if c == ch and s.prim is not self.prim and (not t or t == txt) and (not n or n == self.prim.nom) and k in ("", LSL_NUL, self.prim.uuid) and math.dist(a, s.prim.monde()[0]) <= portee:
                     self.m.ev(0.0, s, "listen", [ch, self.prim.nom, self.prim.uuid, txt])
 
+    def bruit(self, son, vol):                         # 1.16.6 : bruit des portes
+        if len(self.m.bruits) < 200:
+            self.m.bruits.append((self.m.t, self.prim, lsl_texte(son), min(1.0, max(0.0, float(vol)))))
+
+    def f_llPlaySound(self, son, vol):
+        self.bruit(son, vol)
+
+    def f_llTriggerSound(self, son, vol):
+        self.bruit(son, vol)
+
+    def f_llTriggerSoundLimited(self, son, vol, haut, bas):
+        self.bruit(son, vol)
+
+    def f_llLinkPlaySound(self, n, son, vol, *_):
+        self.bruit(son, vol)
+
+    def f_osPlaySound(self, n, son, vol):
+        self.bruit(son, vol)
+
+    def f_osTriggerSound(self, n, son, vol):
+        self.bruit(son, vol)
+
     def f_llSay(self, ch, t):
         self.dire(ch, lsl_texte(t), 20)
 
@@ -5535,6 +5558,8 @@ PORTE_EXCLU = re.compile(r"\b(?:llSitTarget|llLinkSitTarget|osSitTarget|llSetVeh
 PORTE_ATTENTE = 120.0            # secondes simulees apres un geste (fermeture automatique comprise)
 PORTE_LOIN = 20.0                # deplacement au plus (m) : au-dela, un ascenseur ou un vehicule, pas une porte
 PORTE_CLES = 40
+PORTE_SONS = {"llPlaySound", "llTriggerSound", "llTriggerSoundLimited", "llLinkPlaySound", "osPlaySound", "osTriggerSound"}
+PORTE_SON_MAX, PORTE_SONS_MAX = 300 * 1024, 1536 * 1024      # octets : un son, tous les sons d'une region (ils sont ecrits dans X.doors.json)
 
 
 def _porte_genre(texte, nom, objet, cache, u):
@@ -5568,6 +5593,7 @@ class _PorteObjet:
             o.prims.append(LslPrim(p["uuid"], p["name"] or "", p.get("desc") or "", (p["gpos"] if i == 0 else p["off"]) or (0.0, 0.0, 0.0), p["rot"] or (0.0, 0.0, 0.0, 1.0),
                                    p["scale"] or (0.5, 0.5, 0.5), p.get("inv") or [], 0 if len(grp["parts"]) == 1 else i + 1, o))
         o.scripts = [LslMarche(self.m, o.prims[i], a, n) for i, a, n in scripts]
+        self.sonore = any(PORTE_SONS & set(s.a.noms) for s in o.scripts)
         self.oar = {p: (p.pos, p.rot) for p in o.prims}
         for s in o.scripts:
             s.demarrer()
@@ -5589,11 +5615,32 @@ class _PorteObjet:
         self.m.remettre(self.f_init if decale else self.f_oar)
         for s in self.o.scripts:
             s.proche = False
-        self.m.notes, self.m.dits, t0 = [], [], self.m.t
+        self.m.notes, self.m.dits, self.m.bruits, t0 = [], [], [], self.m.t
+        self.t0 = t0
         geste(self.m)
         self.m.jouer(self.m.t + PORTE_ATTENTE, 1200)
         n, self.m.notes = sorted(self.m.notes, key=lambda x: x[0]), None
         return [(t - t0, p, (a, r)) for t, p, a, r, _ in n], [(d[0] - t0,) + d[1:] for d in self.m.dits]
+
+    def bruits(self, geste, notes, r):
+        """1.16.6 : (bruit a l'aller, bruit au retour) d'un mouvement que essai vient de jouer ; un bruit : (prim, son, volume) ou None. Sans retour automatique, le meme geste est refait :
+        c'est lui qui referme"""
+        b = self.m.bruits
+        if not self.sonore or not r:
+            return None, None
+        un = lambda l: next(((p, s, v) for _, p, s, v in l if s and v > 0), None)
+        if r[2] is not None:                           # elle revient seule : ce qui sonne a partir du premier pas du retour est le bruit de la fermeture
+            haut = max(c[-1][0] for c in r[0].values())
+            pas = [t for t, _, _ in notes]
+            fin = min((t for t in pas if t > pas[0] + haut * 0.5 + r[2] * 0.5), default=None)
+            t0 = self.t0
+            return un([x for x in b if fin is None or x[0] - t0 < fin - 0.5]), None if fin is None else un([x for x in b if x[0] - t0 >= fin - 0.5])
+        aller, self.m.bruits = un(b), []
+        for s in self.o.scripts:
+            s.proche = False
+        geste(self.m)
+        self.m.jouer(self.m.t + 20.0, 400)
+        return aller, un(self.m.bruits)
 
     def mouvement(self, geste):
         """({prim: [(t, pose)]}, duree, delai de fermeture ou None) d'un geste, depuis la pose de l'OAR ; ou None ; et ce que l'objet a dit"""
@@ -5605,12 +5652,13 @@ class _PorteObjet:
             r = self.lire(n, base)
             if not r:
                 continue
+            aller, retour = self.bruits(geste, n, r)
             if decale:                                 # le script s'est ouvert en demarrant : la porte de l'OAR est l'autre position
                 fin = {p: (c[-1][1] if (c := r[0].get(p)) else base[p]) for p in self.o.prims}
                 if any(_ecart(fin[p], self.oar[p]) > 0.02 for p in self.o.prims):
                     continue
-                return ({p: [(0.0, self.oar[p])] + [(r[1] - t, a) for t, a in reversed(c[:-1])] for p, c in r[0].items()}, r[1], None), dits
-            return r, dits
+                return ({p: [(0.0, self.oar[p])] + [(r[1] - t, a) for t, a in reversed(c[:-1])] for p, c in r[0].items()}, r[1], None, retour, aller), dits
+            return r + (aller, retour), dits
         return None, dits
 
     def lire(self, notes, base):
@@ -5731,7 +5779,7 @@ def portes_json(scan, size, vmax):
     portes, ecoutent = {}, [q for q, b in objs if b and any(c for l in q.m.ecoute.values() for _, c, _, _, _ in l)]
 
     def ajoute(q, r):
-        cles, d, ferme = r
+        cles, d, ferme, s1, s2 = r
         prims, mv = q.o.prims, []
         rac = prims[0]
         for p in prims:
@@ -5757,7 +5805,18 @@ def portes_json(scan, size, vmax):
         e = portes.setdefault(cle, {"d": round(d, 3), "moves": mv})
         if ferme and "close" not in e:
             e["close"] = round(ferme, 2)
+        if "snd" not in e:                             # 1.16.6 : bruit a l'ouverture, a la fermeture : [identifiant, volume]
+            snd = {k: x for k, x in (("open", _son(q, s1)), ("close", _son(q, s2))) if x}
+            if snd:
+                e["snd"] = snd
         return e
+
+    def _son(q, s):                                    # son nomme (inventaire de la prim qui parle) ou donne par son identifiant, s'il est dans l'OAR
+        if not s:
+            return None
+        sons, nom = scan.get("sons") or {}, s[1]
+        a = next((a for n, a, ty in s[0].inv if ty == 1 and n == nom and a in sons), nom.lower() if nom.lower() in sons else None)
+        return [a if a and sons[a][1] <= PORTE_SON_MAX else "", round(s[2], 2)]      # "" : le script fait un bruit dont le fichier manque : la page joue un bruit de porte ordinaire
 
     def _repere(x):
         return {"n": x["name"] or "", "p": gl(x.get("wpos") or gp0(x))}
@@ -5825,17 +5884,45 @@ def _monde_de(p, a, r):      # pose dans la region d'une prim a la pose a, sa ra
     d = _rv(r[1], a[0])
     return _Vec(x + y for x, y in zip(r[0], d)), _rm(r[1], a[1])
 
-def portes_ecrire(scan, size, vmax, out):
+def portes_sons(oar, scan, doors):
+    """1.16.6 : sons cites par les portes : {identifiant: base64}, lus dans l'OAR (second passage) ; les identifiants sont ramenes a 8 caracteres ; au-dela de PORTE_SONS_MAX, les moins cites sont laisses"""
+    nb = {}
+    for d in doors:
+        for x in (d.get("snd") or {}).values():
+            if x[0]:
+                nb[x[0]] = nb.get(x[0], 0) + 1
+    pris, tot = set(), 0
+    for a in sorted(nb, key=lambda a: (-nb[a], a)):
+        if tot + scan["sons"][a][1] <= PORTE_SONS_MAX:
+            pris.add(a)
+            tot += scan["sons"][a][1]
+    membres, out = {scan["sons"][a][0]: a for a in pris}, {}
+    if membres:
+        with tarfile.open(oar, "r:*") as t:
+            for m in t:
+                a = membres.get(m.name)
+                if a and m.isfile():
+                    out[a[:8]] = base64.b64encode(t.extractfile(m).read()).decode("ascii")
+    for d in doors:
+        if "snd" in d:
+            d["snd"] = {k: [x[0][:8] if x[0][:8] in out else "", x[1]] for k, x in d["snd"].items()}
+    return out
+
+
+def portes_ecrire(scan, size, vmax, out, oar=None):
     """1.15.272 : ecrit X.doors.json, ou retire l'ancien s'il n'y a plus de porte ; affiche le bilan"""
     j, b = portes_json(scan, size, vmax)
+    sons = portes_sons(oar, scan, j["doors"]) if j and oar else {}
     if b["limite"]:
         print(_tr("py.oar2glb.portes_limite", len(b["limite"]), ", ".join(sorted(set(b["limite"]))[:5])))
     if j:
         out.parent.mkdir(parents=True, exist_ok=True)
         with open(out, "w", encoding="utf-8", newline="\n") as f:
             f.write('{"version": %d, "generator": %s, "frame": "gltf", "doors": [\n' % (j["version"], json.dumps(j["generator"])))
-            f.write(",\n".join(json.dumps(d, ensure_ascii=False, separators=(",", ":")) for d in j["doors"]) + "\n]}\n")
+            f.write(",\n".join(json.dumps(d, ensure_ascii=False, separators=(",", ":")) for d in j["doors"]) + "\n]" + (', "sounds": ' + json.dumps(sons, sort_keys=True) if sons else "") + "}\n")
         print(_tr("py.oar2glb.portes_ecrites", len(j["doors"]), out.name, b["sans"], b["illisibles"]))
+        if any("snd" in d for d in j["doors"]):
+            print(_tr("py.oar2glb.portes_bruits", sum(1 for d in j["doors"] if "snd" in d), len(sons), round(sum(len(x) for x in sons.values()) / 1024), sum(1 for d in j["doors"] if any(not x[0] for x in d.get("snd", {}).values()))))
     else:
         if out.exists():
             out.unlink()
@@ -6501,7 +6588,7 @@ def main():
         return
     if a.portes_seul:      # 1.15.272 : seulement les portes (relecture de l'OAR, sans convoar ; le GLB n'est pas touche)
         scan = oar_scan(oar)
-        portes_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".doors.json"))
+        portes_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".doors.json"), oar)
         return
     if a.ps_seul and not a.lum_seul:
         # 1.15.240 : seulement les particules (relecture de l'OAR, sans convoar ; le GLB n'est pas touche) : X.particles.json et X.particles a cote de l'OAR
@@ -6673,7 +6760,7 @@ def main():
         if portes_out.exists():
             portes_out.unlink()
     else:
-        portes_ecrire(scan, size_region, a.max, portes_out)
+        portes_ecrire(scan, size_region, a.max, portes_out, oar)
     ps_out = oar.with_name(oar.stem + ".particles.json")      # 1.15.240 : particules, a cote du GLB
     if a.sans_particules:
         if ps_out.exists():

@@ -234,4 +234,5 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 
 - One line per region (`[12/266] Nom : 14 porte(s) (3 s)`), then a summary; one log per region, `logs/NOM.doors.log`, in the work folder (§ 6).
 - A region whose `NOM.doors.json` is newer than the OAR is skipped, unless `--force`. An OAR with no region in the site is counted, not converted.
+- **Noise of the doors** (1.16.6): to add it to regions already converted, run this command again with `--force`.
 - The night lamps are also redone without convoar, OAR by OAR: `oar2glb.py --lights-only` (`MANUAL.md` § 3.4). The programmed movements need the full conversion.

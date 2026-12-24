@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.16.5 (24/12/2026)"
-MARK = "bba2bca0"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.16.6 (24/12/2026)"
+MARK = "ddfac8e9"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -1698,16 +1698,16 @@ def imp_path(room, e):
 
 
 def porte_ok(e):
-    """1.16.5 : porte du createur : {v: [genre 0/1, cote -1/1, sens -1/1, angle 10 a 180, fermeture 0 a 600 s, numero des portes liees] ou None, p: 30 references au plus} ; rend une copie sure ou None"""
+    """1.16.5 : porte du createur : {v: [genre 0/1, cote -1/1, sens -1/1, angle 10 a 180, fermeture 0 a 600 s, numero des portes liees, bruit 0/1 (1.16.6, peut manquer)] ou None, p: 30 references au plus} ; rend une copie sure ou None"""
     if not isinstance(e, dict):
         return None
     v, p = e.get("v"), e.get("p")
     p = [r for r in p if isinstance(r, str) and 0 < len(r) <= 300][:30] if isinstance(p, list) else []
     if v is None:
         return {"v": None, "p": []}
-    if not isinstance(v, list) or len(v) != 6 or not all(isinstance(x, int) and not isinstance(x, bool) for x in v):
+    if not isinstance(v, list) or len(v) not in (6, 7) or not all(isinstance(x, int) and not isinstance(x, bool) for x in v):
         return None
-    if v[0] not in (0, 1) or v[1] not in (-1, 1) or v[2] not in (-1, 1) or not 10 <= v[3] <= 180 or not 0 <= v[4] <= 600 or not 0 <= v[5] <= 4000000000:
+    if v[0] not in (0, 1) or v[1] not in (-1, 1) or v[2] not in (-1, 1) or not 10 <= v[3] <= 180 or not 0 <= v[4] <= 600 or not 0 <= v[5] <= 4000000000 or (len(v) == 7 and v[6] not in (0, 1)):
         return None
     return {"v": list(v), "p": p}
 

@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 24/12/2026 : 1.16.6 - bruit des portes
+- Demande de Klaatou : les portes doivent faire du bruit. `oar2glb.py` relève le son que le script joue à l'ouverture et à la fermeture ; la page le joue, plus faible de loin, pour tous les visiteurs.
+- **Son absent de l'OAR** (les trois portes sonores de The Lost Woods, par exemple) : bruit ordinaire fabriqué par la page. Script muet : porte silencieuse.
+- Sons écrits dans `NOM.doors.json` (`snd`, `sounds`) : rien à copier de plus. Régions déjà converties : `oars2site.py ... --doors-only --force`.
+- Portes rendues ouvrables par le créateur : bouton **Avec bruit** / **Sans bruit**.
+- Volume : celui des sons d'ambiance.
+- Test : `tests/portes_bruit.py` (nouveau).
+
 ### 24/12/2026 : 1.16.5 - Rendre ouvrable une porte sans script
 - Demande de Klaatou : les portes sans script, qu'on traverse (rendues fantômes ou exclues par `--walk-ignore`), doivent pouvoir s'ouvrir.
 - **Rendre ouvrable** dans la bulle de l'objet, pour le créateur : gonds à gauche, à droite, ou coulissante ; la porte bouge aussitôt. Ensuite : Inverser, angle, fermeture automatique, essai, portes doubles reliées, Ne plus ouvrir. Fermée, elle arrête l'avatar.

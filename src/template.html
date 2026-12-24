@@ -1108,7 +1108,30 @@ const SND = (() => {
     } catch (e) { return false; }
   };
   const limited = k => { const now = performance.now(); if (now - last[k] < 2000) return false; if (play(k === 'join' ? [[660, 0.08], [880, 0.08]] : k === 'msg' ? [[988, 0.12]] : [[880, 0.08], [660, 0.08]])) { last[k] = now; return true; } return false; };
-  return { cite: () => play([[880, 0.16]]), msg: () => limited('msg'), join: () => limited('join'), leave: () => limited('leave'), sample: () => play([[880, 0.16]]), acted: () => acted };
+  // 1.16.6 : bruit d'une porte : le son de l'OAR (base64), ou un bruit fabrique : declic et grincement sourd a l'ouverture, claquement a la fin de la fermeture, frottement si elle coulisse
+  const bufs = new Map(), sent = new Map(); let bruit = null;
+  const doorOut = (c, x, t) => { const g = c.createGain(); g.gain.value = x.vol; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = x.pan; g.connect(p); p.connect(c.destination); } else g.connect(c.destination); return g; };
+  const doorMade = (c, x) => {
+    if (!bruit) { bruit = c.createBuffer(1, c.sampleRate, c.sampleRate); const a = bruit.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+    const out = doorOut(c, x), t0 = c.currentTime + 0.01, fin = t0 + Math.max(0.1, Math.min(8, x.d) - 0.05);
+    const souffle = (t, dur, type, f0, f1, v) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = bruit; s.loop = true; b.type = type; b.Q.value = 1.2; b.frequency.setValueAtTime(f0, t); b.frequency.linearRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + Math.min(0.01, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(b); b.connect(g); g.connect(out); s.start(t); s.stop(t + dur + 0.02); };
+    const coup = (t, v) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.13); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.22); souffle(t, 0.07, 'lowpass', 900, 300, v * 0.8); };
+    if (x.slide) { souffle(t0, fin - t0, 'bandpass', 420, 620, 0.5); coup(fin, 0.5); }
+    else if (x.open) { souffle(t0, 0.03, 'bandpass', 2400, 1800, 1.6); souffle(t0 + 0.05, 0.04, 'bandpass', 1500, 1100, 1.2); souffle(t0 + 0.12, 0.35, 'lowpass', 260, 180, 0.8); }
+    else { coup(fin, 0.9); souffle(fin + 0.03, 0.03, 'bandpass', 2000, 1500, 0.5); }
+  };
+  const door = x => {   // x : { id, data, gain, pan, open, slide, d }
+    const v = VIS.sounds && VIS.ambient && !SRC.mute && !srcFrameOn() ? Math.min(1, x.gain * VIS.ambVolume / 100) : 0; if (v < 0.004) return false;
+    const k = x.id + x.open + x.slide, now = performance.now(); if (now - (sent.get(k) || -1e9) < 80) return false;   // porte double : un seul bruit
+    const c = ensure(); if (!c) return false; sent.set(k, now); x = Object.assign({ vol: v }, x);
+    const joue = b => { try { if (!b) return doorMade(c, x); const s = c.createBufferSource(); s.buffer = b; s.connect(doorOut(c, x)); s.start(); } catch (e) {} };
+    if (!x.data) { joue(null); return 'made'; }
+    let p = bufs.get(x.id);
+    if (!p) { p = (async () => { try { return await c.decodeAudioData(Uint8Array.from(atob(x.data), q => q.charCodeAt(0)).buffer); } catch (e) { return null; } })(); bufs.set(x.id, p); }
+    p.then(joue); return 'file';
+  };
+  return { door, cite: () => play([[880, 0.16]]), msg: () => limited('msg'), join: () => limited('join'), leave: () => limited('leave'), sample: () => play([[880, 0.16]]), acted: () => acted };
 })();
 // 1.10.32 : zones radio (type cast) : le flux (Icecast / SHOUTcast) de la zone a portée joue en promenade, volume = (1 - distance / portée) x volume radio / musique de la fenetre Son (VIS.srcVolume, 1.11.29) ;
 // une seule zone à la fois (core.js choisit la plus proche) ; hors portée ou en vue globale : le flux est arrêté (plus téléchargé) ; le navigateur n'autorise
@@ -1445,6 +1468,7 @@ viewer.onVideoTalk = (z, g, d) => { if (z && (!vZ || vZ.id !== z.id)) SRC.pref =
 // 1.13.68 : petites parentheses au-dessus de la zone dont on entend reellement la source (flux ou piste qui joue, volume > 0) ; --no-pulse les retire
 if (C.walk && C.pulse !== false) { let heard = ''; setInterval(() => { const w = SRC.win, z = w === 'radio' && RADIO.playing() && RADIO.level() > 0 ? rZ : w === 'music' && MUSIC.playing() && MUSIC.level() > 0 ? mZ : null, id = z ? z.id : ''; if (id !== heard) { heard = id; viewer.setHeard(id); } }, 300); }
 viewer.onVideoAct = z => { if (z && z.sound) srcPref('video'); };   // le visiteur lance un ecran (clic, piste suivante ou precedente)
+viewer.onDoorSound = x => SND.door(x);   // 1.16.6 : bruit des portes, au volume des sons d'ambiance
 viewer.videoSound = () => VIS.sounds && VIS.video && !SRC.mute && SRC.win === 'video' && !srcFrameOn() && SND.acted() ? Math.max(0, Math.min(1, VIS.srcVolume / 100)) : 0;   // 1.12.9 : son des ecrans video (zones avec sound: true) ; 1.12.21 : seulement si l'ecran gagne l'arbitrage, case Videos cochee, son des sources non coupe et aucune fenetre flottante chargee
 viewer.setMyColor(VIS.color);
 viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex);
@@ -2830,10 +2854,10 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
         if (!d.on && !d.ok) line(tr(k.part ? 'page.pick.door.big' : 'page.pick.door.part'));
         else {
           const r2 = document.createElement('div'); r2.className = 'pickActs';
-          const L = ['door:l', 'door:r', 'door:s']; if (d.on) L.push('door:inv', ...(d.v[0] ? [] : ['door:ang']), 'door:close', 'door:try', ...(d.link ? ['door:link'] : []), 'door:off');
+          const L = ['door:l', 'door:r', 'door:s']; if (d.on) L.push('door:inv', ...(d.v[0] ? [] : ['door:ang']), 'door:close', 'door:snd', 'door:try', ...(d.link ? ['door:link'] : []), 'door:off');
           for (const a of L) {
             const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = a; const c = 'page.pick.door.' + a.slice(5);
-            bt.textContent = a === 'door:ang' ? tr(c, d.v[3]) : a === 'door:close' ? (d.v[4] ? tr(c, d.v[4]) : tr('page.pick.door.stay')) : tr(c);
+            bt.textContent = a === 'door:ang' ? tr(c, d.v[3]) : a === 'door:snd' ? tr(d.v[6] ? 'page.pick.door.snd' : 'page.pick.door.mute') : a === 'door:close' ? (d.v[4] ? tr(c, d.v[4]) : tr('page.pick.door.stay')) : tr(c);
             bt.onmousedown = e => e.preventDefault();
             bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (r) show(Object.assign({}, info, { carry: r }), cx, cy); };
             r2.appendChild(bt);
