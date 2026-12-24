@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 24/12/2026: 1.15.303 - world map: category of the closed boxes
+- Request from Klaatou: "Shop (vendors)" becomes "Shop (closed boxes)". The tooltip of the button and the bubble of the region explain that these are unopened OpenSim boxes, whose objects cannot be exported out of OpenSim. The spreadsheet and `categories.json` do not change.
+- Test: `tests/carte_categories.py`.
+
 ### 24/12/2026: 1.15.302 - world map: time of the last arrival
 - Request from Klaatou: the tooltip of each occupied region button gives the time of the last arrival, even without the watch. A region already occupied when the map opens says so: the arrival time is not known.
 - Test: `tests/carte_categories.py`.

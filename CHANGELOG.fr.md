@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 24/12/2026 : 1.15.303 - carte des mondes : catégorie des boîtes fermées
+- Demande de Klaatou : « Boutique (vendeurs) » devient « Boutique (boîtes fermées) ». La bulle du bouton et celle de la région expliquent que ce sont des boîtes OpenSim non ouvertes, dont les objets ne s'exportent pas hors d'OpenSim. Le tableau et `categories.json` ne changent pas.
+- Test : `tests/carte_categories.py`.
+
 ### 24/12/2026 : 1.15.302 - carte des mondes : heure de la dernière arrivée
 - Demande de Klaatou : la bulle de chaque bouton de région occupée donne l'heure de la dernière arrivée, même sans la surveillance. Une région déjà occupée à l'ouverture de la carte le dit : l'heure d'arrivée n'est pas connue.
 - Test : `tests/carte_categories.py`.

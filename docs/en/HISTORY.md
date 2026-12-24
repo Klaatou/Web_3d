@@ -702,6 +702,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 24/12/2026 |            | 1.15.300 | Batch 1.15.300 : `oars2site.py --html-arg=--update` moves the zones placed by hand to match the new model |
 | 24/12/2026 |            | 1.15.301 | Batch 1.15.301 : world map: smaller header, categories and letters folded, nothing written on an empty region |
 | 24/12/2026 |            | 1.15.302 | Batch 1.15.302 : world map: time of the last arrival in the tooltip of the occupied regions |
+| 24/12/2026 |            | 1.15.303 | Batch 1.15.303 : world map: the "Shop (closed boxes)" category is explained |
 
 ## Useful commands
 

@@ -95,7 +95,9 @@ async def main():
         rapport("4 visiteurs, dont 2 en promenade" in t and "dans 2 régions : Zinnia (3) Monde 20 (1)" in t, "ligne du total : regions occupees, la plus frequentee d'abord", t)
         rapport((await pg.evaluate(VUS)) == NOMS, "« Tout » : ordre de regions.json", "")
         c = await pg.evaluate("[...document.querySelectorAll('#cats button')].map(b => b.textContent)")
-        rapport(c == ["Bidule 1", "Boutique 1", "Boutique (vendeurs) 1", "Nature 2", "Ville 1", "À classer 1"], "categories traduites, comptees, « A classer » en dernier, inconnue gardee", c)
+        rapport(c == ["Bidule 1", "Boutique 1", "Boutique (boîtes fermées) 1", "Nature 2", "Ville 1", "À classer 1"], "categories traduites, comptees, « A classer » en dernier, inconnue gardee", c)
+        t = await pg.evaluate("[...document.querySelectorAll('#cats button')].filter(b => b.title).map(b => [b.textContent, b.title])")
+        rapport(len(t) == 1 and t[0][0].startswith("Boutique (boîtes") and "exporter hors d'OpenSim" in t[0][1], "1.15.303 : la bulle explique la categorie des boites fermees, elle seule", t)
         # clic sur une region occupee
         await pg.click("#occl button:has-text('Monde 20')")
         s = await pg.evaluate("() => { const t = document.querySelector('.tile.ici'), b = t && t.getBoundingClientRect(); return t && [t.querySelector('b').textContent, b.top >= document.getElementById('bar').getBoundingClientRect().bottom, b.bottom <= innerHeight]; }")
@@ -115,9 +117,9 @@ async def main():
         rapport((await pg.evaluate(VUS)) == ["Zinnia", "Monde 20"], "bouton Occupees", await pg.evaluate(VUS))
         await pg.click("#modes button:has-text('Tout')")
         res = {}
-        for q in ("elan", "klaatou", "FLEURI jardin", "vendeurs", "zzz"):
+        for q in ("elan", "klaatou", "FLEURI jardin", "boites fermees", "zzz"):
             await pg.fill("#q", q); res[q] = await pg.evaluate(VUS)
-        rapport(res == {"elan": ["Élan Vert"], "klaatou": ["Zinnia", "Atoll"], "FLEURI jardin": ["Zinnia"], "vendeurs": ["Atoll"], "zzz": []}, "recherche : nom sans accent, createur, description, categorie", res)
+        rapport(res == {"elan": ["Élan Vert"], "klaatou": ["Zinnia", "Atoll"], "FLEURI jardin": ["Zinnia"], "boites fermees": ["Atoll"], "zzz": []}, "recherche : nom sans accent, createur, description, categorie", res)
         rapport("Aucune région ne correspond" in await pg.inner_text("#grid"), "recherche sans resultat : message", "")
         await pg.click("#modes button:has-text('Tout')")
         rapport(await pg.input_value("#q") == "" and len(await pg.evaluate(VUS)) == 30, "« Tout » vide la recherche", "")

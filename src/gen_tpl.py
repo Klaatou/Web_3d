@@ -1071,6 +1071,7 @@ __I18N__
     return m;
   };
   const catName = c => { const k = 'map.cat.' + c.toLowerCase().replace(/[^a-z0-9]+/g, '_'), v = tr(k); return v === k ? c : v; };   // une catégorie sans traduction garde le nom du tableau
+  const catTip = c => { const k = 'map.cat.' + c.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '.tip', v = tr(k); return v === k ? '' : v; };   // 1.15.303 : explication d'une catégorie, dans la bulle de son bouton
   const descOf = i => (LANG === 'fr' ? i.fr || i.en : i.en || i.fr);
   const hideAll = () => { pinned = null; hideZoom(); };
   const showZoom = r => {
@@ -1078,7 +1079,7 @@ __I18N__
     if (!src && !i) return;
     zim.hidden = !src; if (src && zim.getAttribute('src') !== src) zim.src = src;
     ZT.textContent = ''; zoom.classList.toggle('info', !!i);
-    if (i) for (const x of [r.name, i.by ? tr('map.by', i.by) : '', i.cat.map(catName).join(', '), descOf(i)]) if (x) { const p = document.createElement('p'); p.textContent = x; ZT.append(p); }
+    if (i) for (const x of [r.name, i.by ? tr('map.by', i.by) : '', i.cat.map(catName).join(', '), ...i.cat.map(catTip), descOf(i)]) if (x) { const p = document.createElement('p'); p.textContent = x; ZT.append(p); }
     zoom.hidden = false; placeZoom();
   };
   zim.onload = () => { if (!zoom.hidden) placeZoom(); };
@@ -1183,7 +1184,7 @@ __I18N__
     buttons($('modes'), [{ k: 'all', t: tr('map.all', list.length), on: !fCat && !fOcc && !fQ && !az }].concat(totGot ? [{ k: 'occ', t: tr('map.occ', seen.size), on: fOcc }] : [])
       .concat(n.size ? [{ k: 'c', t: (open.includes('c') ? '\u25be ' : '\u25b8 ') + (fCat && n.has(fCat) ? tr('map.cats.on', n.get(fCat).t) : tr('map.cats')), on: !!fCat, ex: open.includes('c') }] : [])
       .concat([{ k: 'l', t: (open.includes('l') ? '\u25be ' : '\u25b8 ') + 'A-Z', on: az, ex: open.includes('l') }]));
-    buttons($('cats'), [...n].sort((a, b) => (a[0] === CATKO) - (b[0] === CATKO) || a[1].t.localeCompare(b[1].t, LANG)).map(([k, e]) => ({ k, t: e.t + ' ' + e.n, on: fCat === k })));
+    buttons($('cats'), [...n].sort((a, b) => (a[0] === CATKO) - (b[0] === CATKO) || a[1].t.localeCompare(b[1].t, LANG)).map(([k, e]) => ({ k, t: e.t + ' ' + e.n, on: fCat === k, tip: catTip(k) })));
     buttons($('letters'), [...new Set(shown.map(letterOf))].sort().map(c => ({ k: c, t: c })));
     const s = fCat || fOcc || fQ ? trn('map.shown', shown.length) : ''; if ($('shown').textContent !== s) $('shown').textContent = s;
   };
