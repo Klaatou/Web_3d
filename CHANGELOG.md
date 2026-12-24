@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 24/12/2026: 1.16.1 - transparency: what is behind no longer shows in front
+- Seen by Klaatou: branches of the background drawn over the trees in front (The Lost Woods), indoor objects in front of the window panes (Sacred Paradise), windows visible through the opposite wall. **Cause**: everything whose image has a transparency layer is marked `BLEND` by the conversion; the page did not write its depth and drew these objects in the order of the file.
+- The page reads the image of each `BLEND` material: solid, it becomes opaque; with sharp holes, it is cut out; glazed in places, it hides what is behind; otherwise (pane, veil, shadow, smoke) nothing changes. Rules tuned on 318 images from three regions.
+- The remaining transparent things are sorted from the farthest to the nearest.
+- Page only: no region to convert again. Exports keep the original materials. A solid wall marked transparent now also stops the lights of the OAR.
+- Test: `tests/transparences.py` (new); `tests/solid_materiaux.py` now tries real panes.
+- README: link to the web3dgrid.com site.
+
 ## 1.16.0 (24/12/2026)
 
 ### 24/12/2026: release 1.16.0: the life of OpenSim regions, shared objects, Back and Places, compressed regions

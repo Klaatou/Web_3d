@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 24/12/2026 : 1.16.1 - transparences : ce qui est derrière ne passe plus devant
+- Constats de Klaatou : des branches du fond visibles par-dessus les arbres de devant (The Lost Woods), des objets de l'intérieur devant les vitres (Sacred Paradise), des fenêtres visibles à travers le mur d'en face. **Cause** : tout ce dont l'image a une couche de transparence est marqué `BLEND` à la conversion ; la page n'en écrivait pas la profondeur et dessinait ces objets dans l'ordre du fichier.
+- La page lit l'image de chaque matériau `BLEND` : pleine, elle devient opaque ; à trous francs, elle est découpée ; vitrée par endroits, elle cache ce qui est derrière ; sinon (vitre, voile, ombre, fumée) rien ne change. Règles mises au point sur 318 images de trois régions.
+- Les transparences restantes sont triées de la plus loin à la plus proche.
+- Page seule : aucune région à reconvertir. Les exports gardent les matériaux d'origine. Un mur plein marqué transparent arrête maintenant aussi les lumières de l'OAR.
+- Test : `tests/transparences.py` (nouveau) ; `tests/solid_materiaux.py` essaie maintenant de vraies vitres.
+- README : lien vers le site web3dgrid.com.
+
 ## 1.16.0 (24/12/2026)
 
 ### 24/12/2026 : publication 1.16.0 : la vie des régions OpenSim, objets partagés, Retour et Lieux, régions compressées

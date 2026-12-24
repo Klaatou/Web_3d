@@ -1174,7 +1174,20 @@ Le panneau s'ouvre à l'entrée dans la région. Le bouton « Ne plus afficher �
 
 `glb2html.py --merge-static` : la page fusionne au chargement les éléments opaques qui partagent une matière (moins d'appels de dessin, même image) ; `--no-merge-static` (par défaut) ne fait rien. L'option est reprise par `--update`. Voir le cartouche « Qualité » au § 7.45.
 
-### 6.13 Matériaux rendus pleins : `--solid-materials`
+### 6.13 Transparences, et matériaux rendus pleins : `--solid-materials`
+
+**Automatique depuis la 1.16.1.** OpenSim marque « transparent » tout ce dont l'image a une couche de transparence, même un mur plein. Au chargement, la page regarde l'image de chaque matériau `BLEND` et le range :
+
+| Ce que montre l'image | Ce que fait la page |
+| --- | --- |
+| Aucun trou (mur, meuble), ou pas d'image et une couleur pleine | opaque |
+| De vrais trous aux bords francs (feuillage, grille, frange) | découpé, opaque ailleurs : cache ce qui est derrière |
+| Du plein avec des parties vitrées (porte à carreaux) | reste transparent, mais cache les transparences placées derrière |
+| Vitre, voile, fumée, ombre floue, halo, eau, image animée | inchangé |
+
+Les transparences qui restent sont dessinées de la plus loin à la plus proche. Rien n'est à régler ni à reconvertir : la page suffit (GLB unique, tuiles, GLB importés, zones modèle). Les exports gardent le matériau d'origine. **Limite** : deux vitres qui se croisent, ou un grand objet transparent qui en entoure d'autres, peuvent encore se dessiner dans le mauvais ordre. Test : `tests/transparences.py`.
+
+**À la main**, pour ce que l'image ne dit pas :
 
 Un matériau glTF en mode `BLEND` n'écrit pas dans le tampon de profondeur (`depthWrite = false` dans le chargeur three.js) : un mur fait de ce matériau laisse voir à travers lui les objets transparents placés derrière (constaté sur un vrai modèle). L'option `--solid-materials TEXTES` (clé `solidMaterials` de la config, vide par défaut : rien ne change) rend pleins les matériaux dont le nom contient un des textes (séparés par des virgules, casse ignorée ; `=nom` : nom exact) : non transparents, profondeur écrite, et les texels à moitié transparents ou plus sont retirés (`alphaTest` à 0,5 ; sans ce seuil, les texels d'alpha nul, noirs en dessous, formeraient une plaque noire). Le réglage vaut pour la page exportée, l'éditeur et les tuiles ; `--update` garde la clé. Dans le viewer, le champ **« Matériaux rendus pleins »** des réglages (section du rendu, sous le seuil des feuillages) la règle à chaud, l'enregistre avec les réglages et l'exporte en `--solid-materials`. Le feuillage garde son traitement. Pour connaître le nom d'un matériau : clique sur le mur (§ 7.61, ligne « matériau : … »). Test : `tests/solid_materiaux.py`.
 

@@ -425,7 +425,9 @@ function createViewer(container, cfg0, loader) {
 
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: cfg.antialias !== false, powerPreference: 'high-performance' }); } catch (e) { webglMissing(container); throw e; }   // v42 : anticrénelage fixé à la création du contexte (rendu léger : pris au chargement)
-  renderer.sortObjects = false;
+  // 1.16.1 : les vraies transparences (vitres, voiles, eau) sont dessinees de la plus loin a la plus proche ; avant, dans l'ordre du fichier : un objet de l'interieur passait devant la vitre.
+  // Les objets opaques gardent l'ordre de la scene, sans tri (leur profondeur suffit)
+  renderer.sortObjects = true; renderer.setOpaqueSort(() => 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = false;
@@ -516,6 +518,52 @@ function createViewer(container, cfg0, loader) {
     }
   }
 
+  // 1.16.1 : OpenSim (et convoar) marque BLEND tout ce dont l'image a un canal alpha, meme un mur plein ou un feuillage decoupe. Un materiau BLEND n'ecrit pas sa profondeur : ce qui est derriere
+  // lui et transparent aussi se dessine par-dessus (branches du fond devant les arbres, meubles devant les vitres). L'image dit ce qu'il en est :
+  // 'plein' : aucun trou ; 'decoupe' : de vrais trous aux bords francs (feuillage, grille, frange) ; 'mixte' : du plein avec des parties vitrees (porte a carreaux) ;
+  // 'verre' : le reste (vitre, voile, fumee, ombre floue, halo), laisse tel quel. Lecture au plus proche en 128 x 128 : une reduction adoucie rendrait flous les bords francs
+  const ALPHA_N = 128, alphaKinds = new WeakMap();
+  let alphaCtx = null;
+  function alphaKind(im) {
+    if (!im || !(im.width || im.videoWidth)) return 'verre';
+    let k = alphaKinds.get(im);
+    if (k) return k;
+    k = 'verre';
+    try {
+      const N = ALPHA_N;
+      if (!alphaCtx) { const c = document.createElement('canvas'); c.width = c.height = N; alphaCtx = c.getContext('2d', { willReadFrequently: true }); alphaCtx.imageSmoothingEnabled = false; }
+      alphaCtx.clearRect(0, 0, N, N); alphaCtx.drawImage(im, 0, 0, N, N);
+      const d = alphaCtx.getImageData(0, 0, N, N).data, A = (x, y) => d[(y * N + x) * 4 + 3], n = N * N;
+      let vide = 0, plein = 0, fort = 0, net = 0, mi = 0, pas = 0;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const a = A(x, y);
+        if (a < 32) vide++; else { if (a >= 128) plein++; if (a >= 200) fort++; if (a >= 240) net++; }
+        if (a >= 32 && a < 224) {   // bord franc ou degrade : plus grand ecart avec les quatre voisins
+          mi++; pas += Math.max(x ? Math.abs(a - A(x - 1, y)) : 0, x < N - 1 ? Math.abs(a - A(x + 1, y)) : 0, y ? Math.abs(a - A(x, y - 1)) : 0, y < N - 1 ? Math.abs(a - A(x, y + 1)) : 0);
+        }
+      }
+      const reste = Math.max(1, n - vide), franc = mi > 20 ? pas / mi : 255;
+      if (net >= n * 0.995) k = 'plein';
+      else if (vide >= n * 0.02 && plein >= reste * 0.5 && fort >= reste * 0.2 && franc >= 40) k = 'decoupe';
+      else if (fort >= reste * 0.4 && plein >= reste * 0.9) k = 'mixte';
+    } catch (e) { }   // image illisible (format comprime, autre origine) : comme avant
+    alphaKinds.set(im, k);
+    return k;
+  }
+  // une seule fois par materiau, au chargement ; userData.blendOrig garde l'etat d'origine pour les exports
+  function blendApply(m, o) {
+    if (!m || !m.transparent || m.opacity < 0.99 || m.userData.solidOrig || m.userData.blendOrig || m.userData.texAnim || m.alphaMap) return;
+    const c = o && o.geometry && o.geometry.attributes.color; if (c && c.itemSize === 4) return;   // l'alpha est dans les sommets
+    const k = m.map ? alphaKind(m.map.image) : 'plein';
+    if (k === 'verre') return;
+    m.userData.blendOrig = { t: m.transparent, a: m.alphaTest };
+    m.depthWrite = true;
+    if (k === 'mixte') m.alphaTest = 0.05;   // reste transparent, mais cache ce qui est derriere ; les trous n'ecrivent rien
+    else { m.transparent = false; if (k === 'decoupe') { m.alphaTest = 0.4; m.alphaToCoverage = true; } }
+    m.needsUpdate = true;
+  }
+  function blendFix(root) { root.traverse(o => { if (o.isMesh && o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) blendApply(m, o); }); }
+
   // 1.15.23 : plusieurs primitives peuvent partager un seul tableau de sommets (meme accessor POSITION, cas de convoar : tout un objet lie sur un tableau),
   // chacune n'en indexant qu'une partie. GLTFLoader leur donne a toutes la boîte et la sphere du tableau entier (min / max de l'accessor) : Box3.setFromObject,
   // la prise et la conduite d'objet, la taille au clic, la fusion et le masquage hors champ voyaient chaque piece aussi grande que tout le tableau.
@@ -556,7 +604,7 @@ function createViewer(container, cfg0, loader) {
           m.alphaTest = cfg.foliageCutout; m.alphaToCoverage = true; m.fog = false;
         } else {
           if (trunk) m.side = THREE.FrontSide;
-          solidApply(m, solidTok);
+          solidApply(m, solidTok); blendApply(m, o);
           if (m.emissive && !m.emissiveMap && m.emissive.getHex() !== 0 && (trunk || !(n.includes('light') || n.includes('emit')))) {
             m.emissive.setHex(0); m.emissiveIntensity = 0;
           }
@@ -1358,7 +1406,7 @@ function createViewer(container, cfg0, loader) {
     if ('metalEnv' in p) { scene.traverse(o => { if (o.isMesh && o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) metalApply(m); }); dirty = true; }
     if ('solidMaterials' in p) {
       const tk = parseIgnore(cfg.solidMaterials);
-      scene.traverse(o => { if (o.isMesh && o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m && !foliageMats.includes(m)) solidApply(m, tk); });
+      scene.traverse(o => { if (o.isMesh && o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m && !foliageMats.includes(m)) { solidApply(m, tk); blendApply(m, o); } });
       dirty = true;
     }
     dirty = true;
@@ -5021,7 +5069,7 @@ function createViewer(container, cfg0, loader) {
       if (!buf) { const r = await freshFetch(imageUrl(e.z.mdl)); if (!r.ok) throw new Error('HTTP ' + r.status); buf = await r.arrayBuffer(); }
       const gltf = await loader.parseAsync(buf, '');
       if (gen !== mdlGen || mdlState.get(e.z.id) !== e) { disposeObject(gltf.scene); return; }
-      mdlReady(e, gltf.scene);
+      blendFix(gltf.scene); mdlReady(e, gltf.scene);
     } catch (err) {
       if (gen !== mdlGen) return;
       e.st = 'failed'; e.err = String(err && err.message || err); console.warn(tr('core.model.fail', e.z.id, e.z.mdl, e.err));
@@ -6478,7 +6526,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         const _emiI2 = (mat && mat.emissiveIntensity !== undefined) ? mat.emissiveIntensity : 1;
       const _emiF = (mat && mat.emissive) ? [mat.emissive.r * _emiI2, mat.emissive.g * _emiI2, mat.emissive.b * _emiI2] : [0, 0, 0];
       const _emiMap = (mat && mat.emissiveMap) ? mat.emissiveMap : null;
-        items.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!mat.transparent : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? mat.alphaTest : 0, emissive: _emiF, emissiveMap: _emiMap, colAttr: colAttr, trs: trs, ex: ex, tour: tour, texAnim: mat && mat.userData ? mat.userData.texAnim : undefined });
+        items.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!(mat.transparent || (mat.userData && mat.userData.blendOrig)) : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? (mat.userData && mat.userData.blendOrig ? mat.userData.blendOrig.a : mat.alphaTest) : 0, emissive: _emiF, emissiveMap: _emiMap, colAttr: colAttr, trs: trs, ex: ex, tour: tour, texAnim: mat && mat.userData ? mat.userData.texAnim : undefined });
       }
     });
 
@@ -6776,7 +6824,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (loader && loader.meshoptDecoder) lire.setMeshoptDecoder(loader.meshoptDecoder);   // 1.15.283 : sans les decodeurs de la page, un GLB compresse ne s'importait pas
       if (loader && loader.dracoLoader) lire.setDRACOLoader(loader.dracoLoader);
       const gltf = await new Promise((res, rej) => { try { lire.parse(ab, '', res, rej); } catch (e) { rej(e); } });
-      const grp = gltf.scene || gltf.scenes[0];
+      const grp = gltf.scene || gltf.scenes[0]; if (grp) blendFix(grp);
       if (!grp) return { error: 'empty' };
       _importSeq++;
       const baseName = String(file.name || 'import').replace(/\.(glb|gltf)$/i, '').replace(/[^A-Za-z0-9_\- ]/g, '_');

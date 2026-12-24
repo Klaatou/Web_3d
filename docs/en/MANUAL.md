@@ -1174,7 +1174,20 @@ The panel opens when entering the region. The "Don't show again" button and the 
 
 `glb2html.py --merge-static`: the page merges, at load, the opaque objects that share a material (fewer draw calls, same image); `--no-merge-static` (default) does nothing. The option is carried over by `--update`. See the "Quality" box in § 7.45.
 
-### 6.13 Solid materials: `--solid-materials`
+### 6.13 Transparency, and solid materials: `--solid-materials`
+
+**Automatic since 1.16.1.** OpenSim marks as "transparent" everything whose image has a transparency layer, even a plain wall. When loading, the page looks at the image of each `BLEND` material and sorts it:
+
+| What the image shows | What the page does |
+| --- | --- |
+| No hole (wall, furniture), or no image and a plain colour | opaque |
+| Real holes with sharp edges (foliage, grid, fringe) | cut out, opaque elsewhere: hides what is behind |
+| Solid parts with glazed parts (door with panes) | stays transparent, but hides the transparent things placed behind |
+| Glass, veil, smoke, blurred shadow, halo, water, animated image | unchanged |
+
+The transparent things that remain are drawn from the farthest to the nearest. Nothing to set or to convert again: the page is enough (single GLB, tiles, imported GLBs, model zones). Exports keep the original material. **Limit**: two panes that cross each other, or a large transparent object that surrounds others, can still be drawn in the wrong order. Test: `tests/transparences.py`.
+
+**By hand**, for what the image does not say:
 
 A glTF material in `BLEND` mode does not write to the depth buffer (`depthWrite = false` in the three.js loader): a wall made of such a material lets you see through it the transparent objects placed behind it (seen on a real model). The `--solid-materials TEXTES` option (config key `solidMaterials`, empty by default: nothing changes) makes solid the materials whose name contains one of the texts (comma-separated, case ignored; `=name`: exact name): not transparent, depth written, and texels that are half transparent or more are removed (`alphaTest` at 0.5; without this threshold, the texels of zero alpha, black underneath, would form a black plate). The setting applies to the exported page, the editor and the tiles; `--update` keeps the key. In the viewer, the **"Materials drawn solid"** field of the settings (rendering section, under the foliage threshold) sets it live, saves it with the settings and exports it as `--solid-materials`. Foliage keeps its own treatment. To find a material's name: click the wall (§ 7.61, "material: …" line). Test: `tests/solid_materiaux.py`.
 

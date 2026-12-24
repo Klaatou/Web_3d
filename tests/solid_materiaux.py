@@ -26,7 +26,7 @@ def mur_glb(path):
     pos = b"".join(struct.pack("<3f", *p) for p in v)
     idx = b"".join(struct.pack("<6H", 4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3) for i in range(3))
     blob = pos + idx
-    mat = lambda nom: {"name": nom, "pbrMetallicRoughness": {"baseColorFactor": [0.6, 0.6, 0.6, 1]}, "alphaMode": "BLEND", "doubleSided": True}
+    mat = lambda nom: {"name": nom, "pbrMetallicRoughness": {"baseColorFactor": [0.6, 0.6, 0.6, 0.9]}, "alphaMode": "BLEND", "doubleSided": True}
     g = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}],
          "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(pos)}] + [{"buffer": 0, "byteOffset": len(pos) + 12 * i, "byteLength": 12} for i in range(3)],
          "accessors": [{"bufferView": 0, "componentType": 5126, "count": 12, "type": "VEC3", "min": [-20, 0, -20], "max": [20, 4, 20]}] + [{"bufferView": 1 + i, "componentType": 5123, "count": 6, "type": "SCALAR"} for i in range(3)],

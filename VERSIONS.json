@@ -12,12 +12,12 @@
   "version": "1.14.3 (02/12/2026)"
  },
  "glb-viewer.html": {
-  "hash": "a45cdaf1a4d69fb9c68935a68536c487e9e0bb18ca6fd782d3a52112752c3a84",
-  "version": "1.15.304 (24/12/2026)"
+  "hash": "2734e9062a4e2b81eed9eeda61f6c986a045d597db27110e33ab2fc046c231db",
+  "version": "1.16.1 (24/12/2026)"
  },
  "glb2html.py": {
-  "hash": "3ae1979aec4599ef61cee699a74b7c2128988644edbfed8a3e7e11dfa77ddc49",
-  "version": "1.15.304 (24/12/2026)"
+  "hash": "f6c098fbd2a83a2ae907d31ae16328e75ce392ed727ddc7fd9f501b37366fd52",
+  "version": "1.16.1 (24/12/2026)"
  },
  "glb2tiles.py": {
   "hash": "869e3a33c1cd360752291dded077eb96af9b1b429323b7176530de4c749ef6d2",
@@ -28,8 +28,8 @@
   "version": "1.15.94 (10/12/2026)"
  },
  "index.html": {
-  "hash": "e9e55a1b12ac736cd3d31b39a7674a3fc27ce5f4b3812bd566f29bce86eb7d71",
-  "version": "1.15.304 (24/12/2026)"
+  "hash": "e4fb922ed9370f61a914db1f821fb3e3ecc3a1e9f6a07a896a907a7ef47756fd",
+  "version": "1.16.1 (24/12/2026)"
  },
  "oar2glb.py": {
   "hash": "b8f3f5c2310803b3c77f4fa9b2b22bf3b0fca67936ae8595ec6bb39872bd97a8",
