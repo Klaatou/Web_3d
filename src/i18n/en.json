@@ -1656,6 +1656,8 @@
   "py.oars2site.portes_zero": "no door ({0} s)",
   "py.oars2site.portes_bilan": "done: {0} door(s) in {1} region(s), {2} region(s) without doors, {3} already done, {4} failed",
   "py.oars2site.progres": "[{0}/{1}] {2} ...",
+  "py.oars2site.recale": "zones placed by hand: {0} moved to match the new model, with the view and the sea (x {1}, y {2}, z {3} m)",
+  "py.oars2site.recale_non": "WARNING: the new model is too different from the old one: zones placed by hand not moved, to be checked",
   "py.oars2site.scan_echec": "WARNING: --scan-sites failed (code {0}): see {1}",
   "py.oars2site.scan_ok": "regions.json updated",
   "py.oars2site.sons_zones": "sounds: {0} zone(s) added to {2}, {1} already present (kept as they are)",

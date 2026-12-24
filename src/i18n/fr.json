@@ -1656,6 +1656,8 @@
   "py.oars2site.portes_zero": "aucune porte ({0} s)",
   "py.oars2site.portes_bilan": "terminé : {0} porte(s) dans {1} région(s), {2} région(s) sans porte, {3} déjà faite(s), {4} en échec",
   "py.oars2site.progres": "[{0}/{1}] {2} ...",
+  "py.oars2site.recale": "zones posées à la main : {0} recalée(s) sur le nouveau modèle, avec la vue et la mer (x {1}, y {2}, z {3} m)",
+  "py.oars2site.recale_non": "ATTENTION : le nouveau modèle ressemble trop peu à l'ancien : zones posées à la main non recalées, à vérifier",
   "py.oars2site.scan_echec": "ATTENTION : --scan-sites a échoué (code {0}) : voir {1}",
   "py.oars2site.scan_ok": "regions.json mis à jour",
   "py.oars2site.sons_zones": "sons : {0} zone(s) ajoutée(s) à {2}, {1} déjà présente(s) (gardée(s) telle(s) quelle(s))",

@@ -203,7 +203,7 @@ The line that redoes everything while keeping each region's configuration:
 python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --force --html-arg=--update --oar2glb-arg=--anim-play
 ```
 
-- `--force` redoes the regions already converted; `--html-arg=--update` keeps `NOM.config.json` (title, settings, keys written by hand such as `Creator` or `oarMaxLights`) and `NOM.zones.json`. Without it, the configuration and the zones are overwritten (§ 4).
+- `--force` redoes the regions already converted; `--html-arg=--update` keeps `NOM.config.json` (title, settings, keys written by hand such as `Creator` or `oarMaxLights`) and `NOM.zones.json`. Without it, the configuration and the zones are overwritten (§ 4). Since 1.15.300, the zones placed by hand (arrivals, portals, panels, spotlights), the starting view and the sea are **moved to match** when the new model changes the frame of the page (different number of pieces, or change to tiles); a line of the log gives the gap, the old files stay as `.bak`.
 - `--oar2glb-arg=--anim-play` makes the page play the texture animations (flames, continuous textures). Without it, one fixed frame is put and the continuous textures do not move (`MANUAL.md` § 3.4).
 - The zones already in `NOM.zones.json` do not change; only the missing sound zones are added (§ 3).
 - `NOM.lights.json`, `NOM.doors.json`, `NOM.particles.json` and `NOM.particles/` are rewritten at each conversion.

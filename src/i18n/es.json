@@ -2216,6 +2216,8 @@
  "py.oars2site.portes_zero": "ninguna puerta ({0} s)",
  "py.oars2site.portes_bilan": "terminado: {0} puerta(s) en {1} región(es), {2} región(es) sin puertas, {3} ya hecha(s), {4} fallida(s)",
  "py.oars2site.progres": "[{0}/{1}] {2} ...",
+ "py.oars2site.recale": "zonas puestas a mano: {0} ajustadas al nuevo modelo, con la vista y el mar (x {1}, y {2}, z {3} m)",
+ "py.oars2site.recale_non": "ATENCIÓN: el nuevo modelo es demasiado distinto del antiguo: zonas puestas a mano no ajustadas, hay que comprobarlas",
  "py.oars2site.scan_echec": "ATENCIÓN: --scan-sites ha fallado (código {0}): véase {1}",
  "py.oars2site.scan_ok": "regions.json actualizado",
  "py.oars2site.statut_echec": "FALLO",

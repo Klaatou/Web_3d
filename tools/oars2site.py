@@ -148,6 +148,133 @@ def lancer(cmd, journal, timeout_min, cwd=None):
     return code, time.time() - t0
 
 
+def _mul(a, b):              # matrices 4 x 4 en colonnes, comme glTF
+    return [sum(a[k * 4 + l] * b[c * 4 + k] for k in range(4)) for c in range(4) for l in range(4)]
+
+
+def _locale(n):
+    if "matrix" in n:
+        return n["matrix"]
+    x, y, z, w = n.get("rotation", [0, 0, 0, 1])
+    sx, sy, sz = n.get("scale", [1, 1, 1])
+    t = n.get("translation", [0, 0, 0])
+    return [(1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
+            2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
+            2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0, t[0], t[1], t[2], 1]
+
+
+def mesurer_glb(p):
+    """1.15.300 : (centre, {nom: [positions]}) d'un GLB, lu dans son en-tete. centre = moyenne des origines des morceaux, un par primitive, comme setModel de la page
+    (core.js) : la page y met le milieu d'une region en un seul GLB, a 15 m de haut. Fichier illisible : None"""
+    try:
+        with open(p, "rb") as f:
+            t = f.read(20)
+            j = json.loads(f.read(int.from_bytes(t[12:16], "little")).decode("utf-8"))
+        ns, ms = j["nodes"], j.get("meshes", [])
+        pile = [(i, _locale(ns[i])) for i in j["scenes"][j.get("scene", 0)]["nodes"]]
+        som, nb, noms = [0.0, 0.0, 0.0], 0, {}
+        while pile:
+            i, m = pile.pop()
+            if ns[i].get("name"):
+                noms.setdefault(ns[i]["name"], []).append(m[12:15])
+            if "mesh" in ns[i]:
+                k = len(ms[ns[i]["mesh"]]["primitives"])
+                nb += k
+                som = [som[a] + m[12 + a] * k for a in range(3)]
+            pile += [(c, _mul(m, _locale(ns[c]))) for c in ns[i].get("children", [])]
+        return ([v / nb for v in som], noms) if nb else None
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        return None
+
+
+def meme_repere(a, b):
+    """les objets de l'ancien modele se retrouvent-ils aux memes places dans le nouveau ? (au moins 3, et 40 % d'entre eux, a 20 cm pres) : sinon l'OAR a trop change"""
+    vus = {(n, round(q[0] * 5) + i, round(q[1] * 5) + j, round(q[2] * 5) + k) for n in b for q in b[n] for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)}
+    tous = [(n, p) for n in a for p in a[n]]
+    pareils = sum((n, round(p[0] * 5), round(p[1] * 5), round(p[2] * 5)) in vus for n, p in tous)
+    return pareils >= 3 and pareils / len(tous) >= 0.4
+
+
+def ecart_repere(dest, nom, glb, mode):
+    """1.15.300 : de combien les positions de la region (repere de la page) doivent bouger quand son modele est remplace : [dx, dy, dz], None si rien a faire,
+    False si l'ancien et le nouveau modele ne se ressemblent pas assez. Avant la copie du nouveau modele dans le site. Tuiles : repere d'origine, sans centrage"""
+    try:
+        cfg = json.loads((dest / (nom + ".config.json")).read_text(encoding="utf-8-sig"))
+        tourne = round(float(cfg.get("rotate") or 0) / 90) % 4
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+    sans = [0.0, 15.0, 0.0]
+    ancien, nouveau = dest / (nom + ".glb"), None
+    if cfg.get("tiles") and (dest / str(cfg["tiles"])).is_file():
+        if mode == "tiles":
+            return None
+        ca = sans
+    else:
+        va, nouveau = mesurer_glb(ancien), mesurer_glb(glb)
+        if not va or not nouveau:
+            return None
+        if not meme_repere(va[1], nouveau[1]):
+            return False
+        ca = va[0]
+    if mode == "tiles":
+        cn = sans
+    else:
+        nouveau = nouveau or mesurer_glb(glb)
+        if not nouveau:
+            return None
+        cn = nouveau[0]
+    dx, dy, dz = (ca[k] - cn[k] for k in range(3))
+    for _ in range(tourne):          # region tournee : l'ecart tourne avec elle (quart de tour de three.js autour de la verticale)
+        dx, dz = dz, -dx
+    return [dx, dy, dz] if max(abs(dx), abs(dy), abs(dz)) >= 0.005 else None
+
+
+def recaler(dest, nom, d):
+    """1.15.300 : ajoute l'ecart d aux zones posees a la main (NOM.zones.json et zones de la config), a la vue de depart et a la mer ; les zones de la conversion
+    (cle oar) se placent seules. Anciens fichiers en .bak. Rend le nombre de zones deplacees"""
+    r = lambda v, k: round(v + d[k], 3)
+    nombre = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    point = lambda p: [r(p[k], k) for k in range(3)] + list(p[3:]) if isinstance(p, list) and len(p) >= 3 and all(nombre(v) for v in p[:3]) else p
+
+    def zones(liste):
+        nb = 0
+        for z in liste if isinstance(liste, list) else []:
+            if not isinstance(z, dict) or z.get("oar"):
+                continue
+            for k, c in enumerate("xyz"):
+                if nombre(z.get(c)):
+                    z[c] = r(z[c], k)
+            for c in ("pos", "aim", "laim"):
+                if c in z:
+                    z[c] = point(z[c])
+            for c in ("sweep", "lswp"):
+                if isinstance(z.get(c), list):
+                    z[c] = [point(p) for p in z[c]]
+            nb += 1
+        return nb
+
+    total = 0
+    for f in (dest / (nom + ".zones.json"), dest / (nom + ".config.json")):
+        try:
+            brut = f.read_bytes()
+            o = json.loads(brut.decode("utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(o, dict):
+            total += zones(o.get("zones"))
+            if "target" in o:
+                o["target"] = point(o["target"])
+            for c, k in (("holeX", 0), ("seaY", 1), ("holeZ", 2)):
+                if nombre(o.get(c)):
+                    o[c] = r(o[c], k)
+        else:
+            total += zones(o)
+        txt = json.dumps(o, ensure_ascii=False, indent=1).encode("utf-8")
+        f.with_name(f.name + ".bak").write_bytes(brut)
+        f.write_bytes(txt.replace(b"\n", b"\r\n") if b"\r\n" in brut else txt)
+    return total
+
+
 def convertir(oar, a, outils, site, travail, journal):
     """une région ; rend un dict pour le rapport"""
     nom = nom_region(oar)
@@ -232,6 +359,7 @@ def convertir(oar, a, outils, site, travail, journal):
     rep["mode"] = mode
     dest = site / nom
     existait = dest.exists()
+    ecart = ecart_repere(dest, nom, glb, mode) if existait and {"--update", "--maj"} & set(a.html_arg) else None      # 1.15.300 : avant que l'ancien modele soit remplace
     cmd = [py, str(outils / "glb2html.py")] + entree + ["--shared-shell", str(site / "index.html"), "-o", str(site / nom / (nom + ".html"))]
     if a.vendor:
         cmd += ["--vendor", a.vendor]
@@ -251,11 +379,23 @@ def convertir(oar, a, outils, site, travail, journal):
             shutil.rmtree(dest, ignore_errors=True)
         rep["message"] = _tr("py.oars2site.msg_glb2html_echec", code)
         return rep
+    if ecart is not None:                # 1.15.300 : config et zones gardees, modele change : les zones posees a la main suivent le nouveau repere
+        m = _tr("py.oars2site.recale_non") if ecart is False else _tr("py.oars2site.recale", recaler(dest, nom, ecart), *("%+.2f" % v for v in ecart))
+        print("  " + m)
+        journal.ecrire("\n" + m + "\n")
     if mode == "glb":                    # un passage précédent a pu utiliser l'autre mode : jamais d'ancien GLB complet (ni d'anciennes tuiles) dans le site
         for v in (dest / (nom + ".overview.glb"), dest / (nom + ".tiles.json")):
             if v.exists():
                 v.unlink()
         shutil.rmtree(dest / (nom + ".tiles"), ignore_errors=True)
+        try:                             # 1.15.300 : config gardee (--update) d'une region qui etait en tuiles : sans cette cle en moins, la page cherchait encore ses tuiles
+            brut = config.read_bytes()
+            c = json.loads(brut.decode("utf-8-sig"))
+            if c.pop("tiles", None):
+                txt = json.dumps(c, ensure_ascii=False, indent=1).encode("utf-8")
+                config.write_bytes(txt.replace(b"\n", b"\r\n") if b"\r\n" in brut else txt)
+        except (OSError, ValueError, AttributeError):
+            pass
     elif (dest / (nom + ".glb")).exists():
         (dest / (nom + ".glb")).unlink()
     lum_site = dest / (nom + ".lights.json")                       # 1.15.81 : NOM.lights.json suit la région ; plus de lumières : l'ancien fichier est retiré

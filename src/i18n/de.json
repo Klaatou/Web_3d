@@ -2216,6 +2216,8 @@
  "py.oars2site.portes_zero": "keine Tür ({0} s)",
  "py.oars2site.portes_bilan": "fertig: {0} Tür(en) in {1} Region(en), {2} Region(en) ohne Tür, {3} schon erledigt, {4} fehlgeschlagen",
  "py.oars2site.progres": "[{0}/{1}] {2} ...",
+ "py.oars2site.recale": "von Hand gesetzte Zonen: {0} an das neue Modell angepasst, mit Ansicht und Meer (x {1}, y {2}, z {3} m)",
+ "py.oars2site.recale_non": "ACHTUNG: Das neue Modell weicht zu stark vom alten ab: von Hand gesetzte Zonen nicht angepasst, bitte prüfen",
  "py.oars2site.scan_echec": "ACHTUNG: --scan-sites ist fehlgeschlagen (Code {0}): siehe {1}",
  "py.oars2site.scan_ok": "regions.json aktualisiert",
  "py.oars2site.statut_echec": "FEHLGESCHLAGEN",

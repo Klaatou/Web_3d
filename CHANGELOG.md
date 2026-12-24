@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 24/12/2026: 1.15.300 - new conversion: the zones placed by hand stay in place
+- **Seen** (demo, Hobbit and Sandbox_BMoG regions): after a new conversion, portals, arrivals and panels had shifted, from a few metres to more than 200 m. **Cause**: the page centres a single-GLB region on the average of its pieces; their number changes as `oar2glb.py` improves, and a tiled region is not centred.
+- `oars2site.py`, with `--html-arg=--update`: compares the old and the new model, then moves by the same gap the zones placed by hand, the starting view and the sea. A line of the log gives the gap; old files kept as `.bak`. Models too different: nothing is moved, warning.
+- **Fixed**: a tiled region that became a single GLB again (`--html-arg=--update`) kept the `tiles` key in its config; the page still looked for the tiles and did not open.
+- Test: `tests/recalage_zones.py`. `tests/v31.py`: the optional files of doors and particles, when absent, no longer count as errors.
+
 ### 24/12/2026: 1.15.299 - documents: updating the demo
 - `SIMPLE_PROCEDURES.md` § 7: the command also updates the version, and the text explains how to replace a region of the demo.
 - Manual, troubleshooting table: why the zones placed by hand shift after a new conversion, and what to do.

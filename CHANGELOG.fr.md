@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 24/12/2026 : 1.15.300 - reconversion : les zones posées à la main restent en place
+- **Constat** (démo, régions Hobbit et Sandbox_BMoG) : après une reconversion, portails, arrivées et panneaux étaient décalés, de quelques mètres à plus de 200 m. **Cause** : la page centre une région en un seul GLB sur la moyenne de ses morceaux ; leur nombre change avec les progrès de `oar2glb.py`, et une région en tuiles n'est pas centrée.
+- `oars2site.py`, avec `--html-arg=--update` : compare l'ancien et le nouveau modèle, puis déplace du même écart les zones posées à la main, la vue de départ et la mer. Une ligne du journal donne l'écart ; anciens fichiers en `.bak`. Modèles trop différents : rien n'est déplacé, avertissement.
+- **Corrigé** : une région en tuiles qui redevenait un seul GLB (`--html-arg=--update`) gardait la clé `tiles` dans sa config ; la page cherchait encore les tuiles et ne s'ouvrait pas.
+- Test : `tests/recalage_zones.py`. `tests/v31.py` : les fichiers facultatifs des portes et des particules, absents, ne comptent plus comme des erreurs.
+
 ### 24/12/2026 : 1.15.299 - documents : mise à jour de la démo
 - `PROCEDURES_SIMPLES.md` § 7 : la commande met aussi à jour la version, et explique comment remplacer une région de la démo.
 - Manuel, tableau de dépannage : pourquoi les zones posées à la main se décalent après une reconversion, et que faire.
