@@ -413,7 +413,7 @@ async def avec_refs(br, site, errs):
         # 5. conduire en tuiles
         await aller(pg, 130, -80, 0)
         b = await cliquer(pg, AUTO)
-        rapport(b["acts"][:2] == ["take", "drive"], "menu de l'auto : Conduire", b)
+        rapport(b["acts"][:3] == ["sit", "take", "drive"], "menu de l'auto : S'asseoir, Prendre, Conduire", b)
         await bouton(pg, "drive")
         ok = True
         try:

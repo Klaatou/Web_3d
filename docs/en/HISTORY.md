@@ -714,6 +714,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 24/12/2026 |            | 1.16.7 | Batch 1.16.7 : ordinary door noise: real recordings |
 | 24/12/2026 |            | 1.16.8 | Batch 1.16.8 : doors of the OARs written in the GLB |
 | 25/12/2026 |            | 1.16.9 | Batch 1.16.9 : ordinary door noise chosen by ear |
+| 25/12/2026 |            | 1.16.10 | Batch 1.16.10 : sitting, seats of the OARs |
 
 ## Useful commands
 

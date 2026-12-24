@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.10 - sitting
+- Asked by Klaatou: being able to sit. **Sit** button in the bubble of any object with a surface to sit on, for all visitors; back to the backrest. Moving forward makes you stand.
+- `oar2glb.py` reads the seats set in OpenSim (`llSitTarget`) and writes them in the GLB (`extras.sits`), invisible pose balls included. Without them (regions already converted), the page uses the clicked point.
+- The other visitors see you seated; a taken seat is refused; the avatar follows a moving seat.
+- Humanoid and robot now have knees; standing, their silhouette does not change.
+- **Presence server to replace and restart.** With an older one, the others see you standing.
+- Test: `tests/asseoir.py` (new). Read on a real OAR: 40 seats in Sacred Paradise, 32 of them from invisible parts. Not tried: a full conversion with convoar.
+
 ### 25/12/2026: 1.16.9 - door noise chosen by ear
 - Klaatou listened to 15 CC0 recordings and picked an opening and a closing: they are the new ordinary noises (`src/sons/`, origin in `THIRD-PARTY.md`). The slam falls when the leaf arrives.
 

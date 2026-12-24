@@ -1513,6 +1513,26 @@ def texte_partie(el):
     return {"t": t[:1024], "c": [comp("R", 0), comp("G", 0), comp("B", 0), comp("A", 255)]}
 
 
+def siege_partie(el):
+    """1.16.10 : place assise de la partie (llSitTarget, enregistree dans l'OAR) : {"p": place, "q": rotation} dans le repere de la prim, ou None. OpenSim tient pour absente une place
+    nulle (ZERO_VECTOR et ZERO_ROTATION, SceneObjectPart.IsSitTargetSet)."""
+    def lit(tag, comps):
+        try:
+            v = [float((_txt(el, tag + "/" + c) or "0").replace(",", ".")) for c in comps]
+        except ValueError:
+            return None
+        return v if all(math.isfinite(x) for x in v) else None
+    p, q = lit("SitTargetPosition", "XYZ") or [0.0] * 3, lit("SitTargetOrientation", "XYZW") or [0.0, 0.0, 0.0, 1.0]
+    if not any(p):
+        p = lit("SitTargetPositionLL", "XYZ") or p
+        q = lit("SitTargetOrientationLL", "XYZW") or q
+    n = math.sqrt(sum(x * x for x in q))
+    q = [x / n for x in q] if n > 1e-6 else [0.0, 0.0, 0.0, 1.0]
+    if not any(p) and abs(q[3]) > 0.99999 or math.sqrt(sum(x * x for x in p)) > 300:
+        return None
+    return {"p": p, "q": q}
+
+
 def phantom_partie(el):
     """1.15.241 : vrai si la partie est fantome (drapeau Phantom de ses Flags, ecrits en noms : « Phantom », « Scripted Phantom »). OpenSim ne la fait
     pas collisionner : on la traverse. Seuls les Flags propres de la partie comptent (ceux de l'inventaire sont dans TaskInventory, plus bas).
@@ -1572,7 +1592,7 @@ def parse_object(xml_bytes):
             "fbfaces": te_faces_lumineuses(te, True) if te else None,   # 1.15.100 : faces fullbright (X.lights.json, cle bright, objets sans lumiere)
             "snd": son_inscrit(el), "inv": inventaire_partie(el),   # 1.15.231 : son en boucle inscrit, inventaire (sons et scripts)
             "texanim": texanim_partie(el),   # 1.15.221 : animation de texture par vignettes (flammes, fumee) ou None
-            "spin": rotation_partie(el), "phantom": phantom_partie(el), "flexi": souple_partie(el), "text": texte_partie(el),   # 1.15.241 : partie fantome (traversable) ; 1.15.259 : partie souple (PathCurve 128)
+            "spin": rotation_partie(el), "phantom": phantom_partie(el), "flexi": souple_partie(el), "text": texte_partie(el), "sit": siege_partie(el),   # 1.15.241 : partie fantome (traversable) ; 1.15.259 : partie souple (PathCurve 128)
             "ps": particules_partie(el),   # 1.15.240 : systeme de particules (bloc PSBlock decode) ou None   # 1.15.238 : rotation continue (AngularVelocity, repere du parent) ou None
             "texfaces": tex_e[0] if tex_e else None, "te64": te or "", "nfaces": pbr_nb_faces(sh) if sh is not None else None,
         })
@@ -3669,6 +3689,51 @@ def fantomes_ecrire(g, scan):
     if n:
         g.setdefault("asset", {}).setdefault("extras", {})["phantom"] = n
     return n, sans
+
+
+def sieges_ecrire(g, scan):
+    """1.16.10 : places assises (llSitTarget) : extras.sits = [{"p": place, "f": direction du regard}] sur le noeud de la partie, dans son repere (translation et rotation, sans echelle) ;
+    partie sans noeud (boule de pose invisible) : sur une autre partie du meme objet. Rend (places ecrites, dont parties invisibles, objets entierement invisibles laisses)."""
+    groupes = [grp for grp in scan["groups"] if any(p.get("sit") for p in grp["parts"])]
+    if not groupes:
+        return 0, 0, 0
+    match, tree, nodes = match_nodes(g, scan), Tree(g), g.get("nodes", [])
+    n = inv = sans = 0
+
+    def tourne(q, v):
+        r = _qmul(_qmul(q, [v[0], v[1], v[2], 0.0]), _qconj(q))
+        return r[:3]
+    for grp in groupes:
+        rac = grp["parts"][0]
+        q0, g0 = _qnorm(rac["rot"] or [0, 0, 0, 1]), rac["gpos"] or [0, 0, 0]
+        relais = next((match[p["uuid"]][0] for p in grp["parts"] if p["uuid"] in match), None)
+        for i, p in enumerate(grp["parts"]):
+            s = p.get("sit")
+            if not s:
+                continue
+            m = match.get(p["uuid"])
+            k = m[0] if m else relais
+            if k is None:
+                sans += 1
+                continue
+            qw = q0 if i == 0 else _qmul(q0, _qnorm(p["rot"] or [0, 0, 0, 1]))
+            pw = g0 if i == 0 else [a + b for a, b in zip(g0, tourne(q0, p["off"] or [0, 0, 0]))]
+            place = [a + b for a, b in zip(pw, tourne(qw, s["p"]))]
+            vers = tourne(_qmul(qw, s["q"]), [1.0, 0.0, 0.0])
+            mw = tree.world(k)
+            cols = [[x / (math.sqrt(sum(y * y for y in mw[c * 4:c * 4 + 3])) or 1.0) for x in mw[c * 4:c * 4 + 3]] for c in range(3)]
+            dans = lambda v: [round(sum(cols[c][x] * v[x] for x in range(3)), 4) + 0.0 for c in range(3)]
+            gl = lambda v: [v[0], v[2], -v[1]]
+            ex = nodes[k].get("extras") if isinstance(nodes[k].get("extras"), dict) else {}
+            l = ex.setdefault("sits", [])
+            if len(l) < 32:
+                l.append({"p": dans([a - b for a, b in zip(gl(place), mw[12:15])]), "f": dans(gl(vers))})
+                n += 1
+                inv += 0 if m else 1
+            nodes[k]["extras"] = ex
+    if n:
+        g.setdefault("asset", {}).setdefault("extras", {})["sits"] = n
+    return n, inv, sans
 
 
 def textes_places(g, scan):
@@ -6815,6 +6880,9 @@ def main():
     fan = fantomes_ecrire(g, scan)      # 1.15.241 : parties fantomes : extras.phantom, la page les traverse
     if any(fan):
         print(_tr("py.oar2glb.fantomes", *fan))
+    si = sieges_ecrire(g, scan)      # 1.16.10 : places assises (llSitTarget) : extras.sits, la page y assoit l'avatar
+    if any(si):
+        print(_tr("py.oar2glb.sieges", *si))
     sou = souples_ecrire(g, scan)      # 1.15.259 : parties souples : extras.flexi (parametres de la visionneuse), la page les pliera
     if any(sou):
         print(_tr("py.oar2glb.souples", *sou))

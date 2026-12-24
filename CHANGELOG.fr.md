@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.10 - s'asseoir
+- Demande de Klaatou : pouvoir s'asseoir. Bouton **S'asseoir** dans la bulle de tout objet qui a une surface où se poser, pour tous les visiteurs ; dos au dossier. Avancer relève.
+- `oar2glb.py` lit les places réglées dans OpenSim (`llSitTarget`) et les écrit dans le GLB (`extras.sits`), boules de pose invisibles comprises. Sans elles (régions déjà converties), la page se sert du point cliqué.
+- Les autres visiteurs vous voient assis ; une place prise est refusée ; l'avatar suit un siège qui bouge.
+- Humanoïde et robot ont maintenant des genoux ; debout, leur silhouette ne change pas.
+- **Serveur de présence à remplacer et relancer.** Avec un plus ancien, les autres vous voient debout.
+- Test : `tests/asseoir.py` (nouveau). Lu sur un vrai OAR : 40 places dans Sacred Paradise, dont 32 de parties invisibles. Non essayé : une conversion complète avec convoar.
+
 ### 25/12/2026 : 1.16.9 - bruit de porte choisi à l'oreille
 - Klaatou a écouté 15 enregistrements CC0 et retenu une ouverture et une fermeture : ce sont les nouveaux bruits ordinaires (`src/sons/`, origine dans `THIRD-PARTY.md`). Le claquement tombe quand le battant arrive.
 

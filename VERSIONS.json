@@ -1,7 +1,7 @@
 {
  "carte.html": {
-  "hash": "9843f2bfaba632985c2d0f09abe1fdc7148b9d9e6779c9c65612b344aae5874f",
-  "version": "1.16.6 (24/12/2026)"
+  "hash": "f13bce47f3854d29783ce1ad430d65c78013306fee077d7d88df566c3f783277",
+  "version": "1.16.10 (25/12/2026)"
  },
  "diag_carte.py": {
   "hash": "b778a632d4db014bf1096df439336a6a7797d70e6c223b6c565d11e8cd1a1967",
@@ -12,12 +12,12 @@
   "version": "1.14.3 (02/12/2026)"
  },
  "glb-viewer.html": {
-  "hash": "a0394d394fe52a4aa04921b7365cbee939965341018c34e76aa2d07cd94105c3",
-  "version": "1.16.9 (25/12/2026)"
+  "hash": "3beccdade02db4b120e7e7ab06d4bdfc7bb608ddc137845411489a1ce910ca2f",
+  "version": "1.16.10 (25/12/2026)"
  },
  "glb2html.py": {
-  "hash": "6a419678e356e3ff5c2bdd9a9906817ee6c17cb1daa18da6e6c0cd0a6a0470c9",
-  "version": "1.16.9 (25/12/2026)"
+  "hash": "315a3f0f570084ef65ce9583abfcbf9d49864ce65342df11037a557f48fecfad",
+  "version": "1.16.10 (25/12/2026)"
  },
  "glb2tiles.py": {
   "hash": "2c858e75ce46d86467910fb7256183422b285a84991063c2f9af9960bd36b918",
@@ -28,20 +28,20 @@
   "version": "1.15.94 (10/12/2026)"
  },
  "index.html": {
-  "hash": "f17e5d83bfe4d647b3e64afc54ba736394323ecb30d4b073b9cc50925749d0b5",
-  "version": "1.16.9 (25/12/2026)"
+  "hash": "543848af14aca52703d06df752b83e8af8cac7fa0622ad6eb6bd12106ed2862d",
+  "version": "1.16.10 (25/12/2026)"
  },
  "oar2glb.py": {
-  "hash": "916ba3c37419eaf850fe7343b202a9472d9b945f94a8f2380a555801541c30a0",
-  "version": "1.16.8 (24/12/2026)"
+  "hash": "8401ce2090d9499df6ed9d5c151844c3d9022f8349d74995aff4ab2a534b1ec1",
+  "version": "1.16.10 (25/12/2026)"
  },
  "oars2site.py": {
   "hash": "8bf7153d5e72552e299035600c2ab77193284ec621e4910b9733b1a57430eaf0",
   "version": "1.16.3 (24/12/2026)"
  },
  "presence_server.py": {
-  "hash": "a250806090e082421b62ea718f2535dc91a094b4e0975f4043f71b95cbc6f30c",
-  "version": "1.16.6 (24/12/2026)"
+  "hash": "5a3d13bd1a961158ba97c96c9c4b708ea92aca1a321e50864dc59556d9f0d57a",
+  "version": "1.16.10 (25/12/2026)"
  },
  "web3d_gui.py": {
   "hash": "da8df442660a13e2f467b1a4906889d0b113cd74d5ebec7c4e4941c716238f2b",

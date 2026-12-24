@@ -399,7 +399,7 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "creator", "imp_t", "touched")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "creator", "imp_t", "touched")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
@@ -408,6 +408,7 @@ class Peer:
         self.av, self.av_t = 0, 0.0      # 1.14.34 : type d'avatar (0 = quille)
         self.creator, self.imp_t = False, 0.0      # 1.15.246 : la page a declare Creator (hello) ; heure de la derniere demande de GLB importe
         self.touched = set()      # 1.15.265 : objets modifies par cette page avant qu'elle se declare createur
+        self.sit = False      # 1.16.10 : assis (pos avec sit: true)
         self.door_t = 0.0     # 1.15.272 : heure du dernier message door
         self.obj_t = 0.0      # 1.15.30 : heure du dernier message obj (cadence propre, separee de pos)
         self.chat_times = []
@@ -441,6 +442,8 @@ class Peer:
             d["av"] = self.av      # 1.14.34 : type d'avatar, seulement s'il n'est pas la quille
         if self.p is not None:
             d["p"], d["yaw"] = self.p, self.yaw
+            if self.sit:
+                d["sit"] = True
         return d
 
     def who(self):
@@ -2384,14 +2387,14 @@ async def handler(ws):
                 yaw = m.get("yaw", 0)
                 if p is None or isinstance(yaw, bool) or not isinstance(yaw, (int, float)) or not math.isfinite(yaw):
                     continue
-                peer.last, peer.p, peer.yaw = now, p, round(float(yaw), 2)
+                peer.last, peer.p, peer.yaw, peer.sit = now, p, round(float(yaw), 2), m.get("sit") is True
                 if peer.idle:      # 1.10.37 : retour d'un promeneur muet : de nouveau compte et montre
                     peer.idle = False
                     peer.walk_mark(True)
                     await broadcast(room, dict(peer.public(), t="join"), exclude=peer)
                     log(_tr("py.presence.ev.walk"), room, peer.who(), _tr("py.presence.idle_back"))
                     continue
-                await broadcast(room, {"t": "pos", "id": pid, "p": p, "yaw": peer.yaw}, exclude=peer)
+                await broadcast(room, {"t": "pos", "id": pid, "p": p, "yaw": peer.yaw, **({"sit": True} if peer.sit else {})}, exclude=peer)
             elif t == "obj":
                 # 1.15.30 : presence objets : {t:'obj', ref, p:[x,y,z], q:[x,y,z,w]} : diffuse aux autres, comme pos
                 now = time.monotonic()
