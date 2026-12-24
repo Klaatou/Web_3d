@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased
 
+### 24/12/2026: 1.15.304 - tiled regions: flickering distant foliage
+- Seen by Klaatou: when walking, in the distance, foliage flickers on bare trunks. **Cause**: when the memory reserved for tiles is full, the page unloaded distant tiles to load a nearer one, even if the room gained was not enough, then loaded them again, in a loop. The overview, shown in between, does not have the transparent foliage.
+- The page now counts the room before unloading, and two tiles at about the same distance no longer push each other out.
+- Test: `tests/tuiles.py` (case added: full budget, avatar standing still). `tests/v51_etoile.py`, the only failure of the full suite, was waiting for a text removed in batch 1.15.301: it now opens a region before reading the map.
+
 ### 24/12/2026: 1.15.303 - world map: category of the closed boxes
 - Request from Klaatou: "Shop (vendors)" becomes "Shop (closed boxes)". The tooltip of the button and the bubble of the region explain that these are unopened OpenSim boxes, whose objects cannot be exported out of OpenSim. The spreadsheet and `categories.json` do not change.
 - Test: `tests/carte_categories.py`.

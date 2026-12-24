@@ -235,6 +235,14 @@ def boite_dist(t, x, z, rot=0):
     return math.hypot(max(lo[0] - x, 0, x - hi[0]), max(lo[1] - z, 0, z - hi[1]))
 
 
+# 1.15.304 : budget ou la 2e tuile la plus proche de l'arrivee ne tient jamais, meme si toutes les autres partent (triangles annonces : 600, 500, puis 100 ; budget 1000)
+VAR_BCL = variante("bcl", "--tile-radius", "120", "--tile-margin", "30", "--tile-max-tri", "1000", "--zones", site / "Tuilee.zones.json")
+_dt = json.loads((VAR_BCL / "Tuilee.tiles.json").read_text(encoding="utf-8"))
+for _i, _t in enumerate(sorted(_dt["tiles"], key=lambda t: boite_dist(t, 130, -100))):
+    _t["triangles"] = (600, 500)[_i] if _i < 2 else 100
+(VAR_BCL / "Tuilee.tiles.json").write_text(json.dumps(_dt), encoding="utf-8")
+
+
 async def main():
     from playwright.async_api import async_playwright
     async with async_playwright() as p:
@@ -563,6 +571,26 @@ async def main():
                 await o.pg.close()
             finally:
                 proc2.kill()
+
+            # ---------- I bis. budget plein, avatar immobile : aucune tuile dechargee puis rechargee en boucle (1.15.304) ----------
+            procb, portb = serveur(VAR_BCL)
+            try:
+                o = Onglet()
+                await o.ouvrir(f"http://127.0.0.1:{portb}/index.html?region=Tuilee#spawn=default&name=Test")
+                await o.charge()
+                await o.attendre("window.__viewer.walking", 30)
+                await o.pg.wait_for_timeout(3000)
+                dem = []
+                o.pg.on("request", lambda r: dem.append(r.url) if ".tiles/" in r.url else None)
+                jeux = set()
+                for _ in range(25):
+                    jeux.add(tuple(sorted((await o.etat())["ready"])))
+                    await o.pg.wait_for_timeout(200)
+                s = await o.etat()
+                rapport(not dem and len(jeux) == 1 and len(s["ready"]) >= 3, f"budget plein, avatar immobile 5 s : aucune tuile redemandee, jeu stable ({len(s['ready'])} tuiles)", (len(dem), len(jeux), s["ready"]))
+                await o.pg.close()
+            finally:
+                procb.kill()
 
             # ---------- J. rotation de la région (90°) ----------
             proc3, port3 = serveur(VAR_ROT)

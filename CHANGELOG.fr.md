@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 24/12/2026 : 1.15.304 - régions en tuiles : feuillages lointains qui clignotaient
+- Constat de Klaatou : en avançant, au loin, des feuillages clignotent sur des troncs vides. **Cause** : quand la mémoire réservée aux tuiles est pleine, la page déchargeait des tuiles lointaines pour en charger une plus proche, même si la place gagnée ne suffisait pas, puis les rechargeait, en boucle. La vue d'ensemble, montrée entre-temps, n'a pas les feuillages transparents.
+- La page compte maintenant la place avant de décharger, et deux tuiles à peu près aussi loin ne se chassent plus l'une l'autre.
+- Test : `tests/tuiles.py` (cas ajouté : budget plein, avatar immobile). `tests/v51_etoile.py`, seul échec de la suite complète, attendait un texte retiré au lot 1.15.301 : il ouvre maintenant une région avant de lire la carte.
+
 ### 24/12/2026 : 1.15.303 - carte des mondes : catégorie des boîtes fermées
 - Demande de Klaatou : « Boutique (vendeurs) » devient « Boutique (boîtes fermées) ». La bulle du bouton et celle de la région expliquent que ce sont des boîtes OpenSim non ouvertes, dont les objets ne s'exportent pas hors d'OpenSim. Le tableau et `categories.json` ne changent pas.
 - Test : `tests/carte_categories.py`.

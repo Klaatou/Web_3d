@@ -59,10 +59,12 @@ async def main():
         rapport(True, "journal des visites : serveur joint (clé refusée)")
         await o.ctx.close()
         print("--- carte.html")
+        z = await Onglet(br).ouvrir(f"http://localhost:{hp}/index.html?region=E#name=Zoe")   # 1.15.301 : la carte n'ecrit plus rien pour une region vide, il faut quelqu'un
+        await z.attendre("window.__viewer.getPresence().state === 'online'", 20)
         o = await Onglet(br).ouvrir(f"http://localhost:{hp}/carte.html", viewer=False)
         await o.attendre("document.getElementById('grid').textContent.includes('visiteur')", 20)
         rapport(True, "carte.html : compteur reçu pour une fiche en ws://*:PORT", await o.txt("grid"))
-        await o.ctx.close()
+        await o.ctx.close(); await z.ctx.close()
         print("--- 0.0.0.0 et message d'erreur")
         o = await Onglet(br).ouvrir(f"http://127.0.0.1:{hp}/index.html?region=Z#name=Zoe")
         await o.attendre("window.__viewer.getPresence().state === 'online'", 20)

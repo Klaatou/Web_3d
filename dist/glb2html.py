@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB e
 """
 from __future__ import annotations
 
-VERSION = "1.15.303 (24/12/2026)"
-SHELL_VERSION = "1.15.303 (24/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.15.304 (24/12/2026)"
+SHELL_VERSION = "1.15.304 (24/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.15.303 (24/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -3550,17 +3550,15 @@ function createViewer(container, cfg0, loader) {
     if (anchorOpen()) want = want.filter(t => TL.anchor.tiles.includes(t));
     for (const t of want) {
       if (TL.inflight >= TL.conc) break;
-      let u = tilesUsage();
-      while (u.bytes + t.bytes > TL.maxBytes || u.tri + t.tri > TL.maxTri) {
-        let v = null;
-        for (const q of TL.tiles) if ((q.state === 'loading' || q.state === 'building' || q.state === 'ready') && q.d > t.d + 1 && (!v || q.d > v.d)) v = q;
-        if (!v) break;
-        tileUnload(v); u = tilesUsage();
-      }
-      if (u.bytes + t.bytes > TL.maxBytes || u.tri + t.tri > TL.maxTri) {
-        if (t.d > 0 && u.n > 0) continue;   // plus de place : on attend qu'une tuile plus lointaine parte
-        console.warn(tr('core.tile.budget', t.file));
-      }
+      // 1.15.304 : on compte d'abord la place que rendraient les tuiles plus lointaines, et on ne les decharge que si celle-ci peut alors entrer. Avant, elles partaient meme quand
+      // la place restait trop petite, puis revenaient au releve suivant, en boucle : au loin, les feuillages (absents de la vue d'ensemble) clignotaient sur des troncs vides.
+      // Hors de la tuile qui contient l'avatar, il faut 30 m d'ecart pour prendre la place d'une autre : deux tuiles a peu pres aussi loin ne se chassent plus l'une l'autre
+      const u = tilesUsage(), far = TL.tiles.filter(q => (q.state === 'loading' || q.state === 'building' || q.state === 'ready') && q.d > t.d + (t.d > 0 ? 30 : 1)).sort((a, b) => b.d - a.d), out = [];
+      const full = () => u.bytes + t.bytes > TL.maxBytes || u.tri + t.tri > TL.maxTri;
+      while (full() && out.length < far.length) { const q = far[out.length]; out.push(q); u.bytes -= q.bytes; u.tri -= q.tri; u.n--; }
+      if (full() && t.d > 0 && tilesUsage().n > 0) continue;   // pas assez de place : rien ne part, on attend
+      for (const q of out) tileUnload(q);
+      if (full()) console.warn(tr('core.tile.budget', t.file));
       tileStart(t);
     }
     tilesInfo();
