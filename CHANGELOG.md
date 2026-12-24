@@ -6,6 +6,9 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.9 - door noise chosen by ear
+- Klaatou listened to 15 CC0 recordings and picked an opening and a closing: they are the new ordinary noises (`src/sons/`, origin in `THIRD-PARTY.md`). The slam falls when the leaf arrives.
+
 ### 24/12/2026: 1.16.8 - the doors of the OARs in the GLB
 - Asked by Klaatou: the doors should end up in the GLB of the region. `oar2glb.py` now writes their movement, their trigger and their sounds on the nodes (`extras.oarDoor`, `asset.extras.doorSounds`); `glb2tiles.py` keeps them in the tiles.
 - **Defect fixed**: a door moved then exported no longer opened, because `NOM.doors.json` looked for it at its old place.

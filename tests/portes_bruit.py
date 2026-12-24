@@ -108,7 +108,7 @@ async def test_page():
             s, pic = await vide(w); rapport(s == ["son250"], "l'autre visiteur l'entend aussi", s)
             u = await page(False); s, _ = await vide(u); ouv = (await u.porte(i))["open"]
             rapport(not s, "un arrivant n'entend pas une porte deja ouverte", (s, ouv)); await u.pg.close()
-            await v.attendre(False, i, 9000); await v.pg.wait_for_timeout(500); s, pic = await vide(v); rapport(len(s) == 1 and vrai(s[0], 601) and pic > 0.02, "fermeture seule : bruit de porte ordinaire, vraiment emis", (s, pic))
+            await v.attendre(False, i, 9000); await v.pg.wait_for_timeout(500); s, pic = await vide(v); rapport(len(s) == 1 and vrai(s[0], 705) and pic > 0.02, "fermeture seule : bruit de porte ordinaire, vraiment emis", (s, pic))
             await vide(w); await w.devant("Door", 25); await v.devant("Door"); await v.bulle("Door", long=False); await v.attendre(True, i); await w.attendre(True, i); s, _ = await vide(w); rapport(not s, "a 25 m : rien", s)
             await v.attendre(False, i, 9000); await v.pg.wait_for_timeout(400); await vide(v)
             await v.ev("(() => { document.getElementById('optsBtn').click(); const c = document.getElementById('visAmbient'); c.checked = false; c.onchange(); })()"); await v.devant("Door"); await v.bulle("Door", long=False); await v.attendre(True, i); s, _ = await vide(v); rapport(not s, "sons d'ambiance decoches : silence", s)

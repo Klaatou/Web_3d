@@ -6,6 +6,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.9 - bruit de porte choisi à l'oreille
+- Klaatou a écouté 15 enregistrements CC0 et retenu une ouverture et une fermeture : ce sont les nouveaux bruits ordinaires (`src/sons/`, origine dans `THIRD-PARTY.md`). Le claquement tombe quand le battant arrive.
+
 ### 24/12/2026 : 1.16.8 - les portes des OAR dans le GLB
 - Demande de Klaatou : les portes doivent finir dans le GLB de la région. `oar2glb.py` écrit maintenant leur mouvement, leur déclencheur et leurs sons sur les nœuds (`extras.oarDoor`, `asset.extras.doorSounds`) ; `glb2tiles.py` les garde dans les tuiles.
 - **Défaut corrigé** : une porte déplacée puis exportée ne s'ouvrait plus, car `NOM.doors.json` la cherchait à son ancienne place.

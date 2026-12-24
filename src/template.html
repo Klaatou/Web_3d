@@ -1118,7 +1118,7 @@ const SND = (() => {
     const c = ensure(); if (!c) return false; sent.set(k, now); x = Object.assign({ vol: v }, x);
     const lit = (cle, b64) => { let p = bufs.get(cle); if (!p) { p = (async () => { try { return await c.decodeAudioData(Uint8Array.from(atob(b64), q => q.charCodeAt(0)).buffer); } catch (e) { return null; } })(); bufs.set(cle, p); } return p; };
     const emet = (b, dans) => { try { const s = c.createBufferSource(); s.buffer = b; s.connect(doorOut(c, x)); s.start(dans > 0 ? c.currentTime + dans : 0); } catch (e) {} };
-    const usine = () => { const s = x.slide ? 'slide' : x.open ? 'open' : 'close'; return lit('page:' + s, PORTE_MP3[s]).then(b => { if (b) emet(b, s === 'close' ? Math.min(8, x.d) - 0.08 : 0); }); };   // le battant claque quand il arrive
+    const usine = () => { const s = x.slide ? 'slide' : x.open ? 'open' : 'close'; return lit('page:' + s, PORTE_MP3[s]).then(b => { if (b) emet(b, s === 'close' ? Math.min(8, x.d) - 0.2 : 0); }); };   // le battant claque quand il arrive
     if (!x.data) { usine(); return 'made'; }
     const p = lit(x.id, x.data), joue = b => b ? emet(b, 0) : usine();
     p.then(joue); return 'file';

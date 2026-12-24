@@ -8,7 +8,7 @@
 
 Ces fichiers sont téléchargés depuis jsDelivr (paquet npm `three@0.160.0`) à la fabrication ; ils ne sont pas stockés dans ce dépôt.
 
-**Bruit des portes** (1.16.7, `src/sons/`, embarqué dans toutes les pages) : `porte_ouvre.mp3` et `porte_ferme.mp3` viennent de « RPG Audio » de Kenney (https://kenney.nl/assets/rpg-audio, sons `doorOpen_1` et `doorClose_4`, pris dans le paquet npm `game-sound-effects` 0.2.5) ; `porte_glisse.mp3` vient de « SFX Kit » de Wyzowl (https://github.com/wyzowl/sfx-kit, son `mechanical-slider-heavy`, pris dans le paquet npm `@fastmotion/sfx` 0.7.0, converti en MP3). Tous sont sous licence CC0 1.0 (domaine public).
+**Bruit des portes** (1.16.7, `src/sons/`, embarqué dans toutes les pages) : `porte_ouvre.mp3` et `porte_ferme.mp3` viennent de « RPG Audio » de Kenney (https://kenney.nl/assets/rpg-audio, sons `doorOpen_2` et `doorClose_1`, volume égalisé, pris dans le paquet npm `game-sound-effects` 0.2.5) ; `porte_glisse.mp3` vient de « SFX Kit » de Wyzowl (https://github.com/wyzowl/sfx-kit, son `mechanical-slider-heavy`, pris dans le paquet npm `@fastmotion/sfx` 0.7.0, converti en MP3). Tous sont sous licence CC0 1.0 (domaine public).
 
 ## Outil externe fourni dans le dépôt (pas dans les pages générées)
 
