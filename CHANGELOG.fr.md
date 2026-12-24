@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié
 
+### 24/12/2026 : 1.15.299 - documents : mise à jour de la démo
+- `PROCEDURES_SIMPLES.md` § 7 : la commande met aussi à jour la version, et explique comment remplacer une région de la démo.
+- Manuel, tableau de dépannage : pourquoi les zones posées à la main se décalent après une reconversion, et que faire.
+- Aucun fichier de `dist\` ne change.
+
 ### 24/12/2026 : 1.15.298 - plus de rayures bleues sur le sol
 - Constat de Klaatou : vue de loin, la région Houses est rayée de bleu. **Cause** : la mer était tirée vers la caméra pour l'affichage, et passait devant un sol pourtant plus haut de 1,5 m. Elle est maintenant dessinée à sa vraie hauteur : plus besoin de l'abaisser pour cacher les rayures.
 - En vue globale, les façades et les routes ne se rayent plus de loin non plus.

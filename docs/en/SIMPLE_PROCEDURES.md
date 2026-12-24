@@ -117,8 +117,12 @@ On Linux, the command is the same with `python3` and `mono` installed (manual, ย
 To do when `index.html`, `carte.html` or the icon change. `ajout_og.py` (outside the repository) puts back into `index.html` the sharing preview tags (image and title shown when the link is shared); the path given is to be confirmed:
 
 ```powershell
-Copy-Item "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist\index.html", "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist\carte.html", "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist\favicon.ico" "P:\_OpenSim\SL&OS\Web_3d\Web_3d_demo"; cd "P:\_OpenSim\SL&OS\Web_3d\Web_3d_demo"; python "P:\_OpenSim\SL&OS\Web_3d\ajout_og.py"; git add index.html carte.html favicon.ico; git commit -m "mise a jour"; git push
+Copy-Item "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist\index.html", "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist\carte.html", "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist\favicon.ico", "P:\_OpenSim\SL&OS\Web_3d\web_3d\VERSION" "P:\_OpenSim\SL&OS\Web_3d\Web_3d_demo"; cd "P:\_OpenSim\SL&OS\Web_3d\Web_3d_demo"; python "P:\_OpenSim\SL&OS\Web_3d\ajout_og.py"; python .\patch_demo_configs.py; git add index.html carte.html favicon.ico VERSION *.config.json; git commit -m "mise a jour"; git push
 ```
+
+`patch_demo_configs.py` (outside the repository) writes the version into the config of each region.
+
+**Replacing a region of the demo** with its new conversion: keep the name of its folder and its config (`room`, links and map depend on them), take the GLB or the tiles, `NOM.lights.json`, `NOM.doors.json`, `NOM.particles.json` and the `sons` folder. The zones placed by hand shift when the number of pieces changes (`MANUAL.md` ยง 12): check them before publishing. GitHub Pages limits a site to about 1 GB.
 
 ## 8. The presence server on the VM
 
