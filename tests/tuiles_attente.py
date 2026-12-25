@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests 1.16.18 : region en tuiles, budget plein : la tuile devant l'avatar arrete doit quand meme se charger (constat de Klaatou sur la plate-forme d'Island of Peace : « Chargement du sol »
-sans fin, impossible d'avancer). Trois tuiles fabriquees a la main, cote a cote ; budget d'une seule. L'avatar marche de la premiere a la derniere ; sans marcher, rien ne se chasse en boucle.
+sans fin, impossible d'avancer). Trois tuiles fabriquees a la main, cote a cote ; budget d'une seule, depassable de moitie (1.16.20). L'avatar marche de la premiere a la derniere ; sans marcher, rien ne se chasse en boucle.
 Lancer : python tests/tuiles_attente.py (apres python build.py)"""
 import json, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -31,11 +31,17 @@ with sync_playwright() as p:
     kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
     br = p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw); pg = br.new_page(viewport={"width": 600, "height": 400}); err = []; pg.on("pageerror", lambda e: err.append(str(e)))
     pg.goto(f"http://127.0.0.1:{port}/index.html?region=reg/reg#pos=16,0,0,-1.5708"); pg.wait_for_function("window.__v && window.__v.walking", timeout=60000); pg.wait_for_timeout(2500)
-    S = "(() => { const s = window.__v.tilesState(); return [s.ready.length, s.log.length]; })()"; a = pg.evaluate(S); pg.wait_for_timeout(2500); b = pg.evaluate(S); rapport(a == [1, 1] and b == a, "arrete au milieu : une tuile, rien ne se recharge en boucle", (a, b))
+    S = "(() => { const s = window.__v.tilesState(); return [s.ready.length, s.log.length]; })()"; a = pg.evaluate(S); pg.wait_for_timeout(2500); b = pg.evaluate(S); rapport(a == [2, 2] and b == a, "arrete au milieu : la tuile voisine est chargee d'avance malgre le budget (1.16.20), rien ne se recharge en boucle", (a, b))
     pg.keyboard.down("ArrowUp"); ok = True
     try: pg.wait_for_function("window.__v.getWalk().pos[0] > 60", timeout=40000)
     except Exception: ok = False
     pg.keyboard.up("ArrowUp"); w = pg.evaluate("window.__v.getWalk().pos"); s = pg.evaluate(S); rapport(ok and abs(w[1]) < 0.1 and s[1] <= 8, "il marche jusqu'a la troisieme tuile, sur le sol", (w, s))
+    # 1.16.20 : en vol, une tuile qui tarde n'arrete pas l'avatar ; a pied, si
+    for vol in (False, True):
+        q = br.new_page(viewport={"width": 600, "height": 400}); q.on("pageerror", lambda e: err.append(str(e))); q.route("**/T1.glb*", lambda x: x.abort())
+        q.goto(f"http://127.0.0.1:{port}/index.html?region=reg/reg#pos=16,0,0,-1.5708"); q.wait_for_function("window.__v && window.__v.walking", timeout=60000); q.wait_for_timeout(800)
+        if vol: q.evaluate("window.__v.toggleFly()"); q.wait_for_timeout(300)
+        q.keyboard.down("ArrowUp"); q.wait_for_timeout(9000); q.keyboard.up("ArrowUp"); x = q.evaluate("window.__v.getWalk().pos[0]"); rapport(x > 30 if vol else 22 < x < 25, "tuile qui n'arrive pas, " + ("en vol : il continue" if vol else "a pied : il l'attend"), x); q.close()
     rapport(not err, "aucune erreur de page", err); br.close()
 http.kill()
 print("\nRÉSULTAT : " + ("tout est passé" if not h37.bad else f"ÉCHEC ({h37.bad})")); sys.exit(1 if h37.bad else 0)

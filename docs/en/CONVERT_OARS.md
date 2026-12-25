@@ -237,7 +237,6 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 - One line per region (`[12/266] Nom : 14 porte(s) (3 s)`), then a summary; one log per region, `logs/NOM.doors.log`, in the work folder (§ 6).
 - A region whose `NOM.doors.json` is newer than the OAR is skipped, unless `--force`. An OAR with no region in the site is counted, not converted.
 - **Noise of the doors** (1.16.6): to add it to regions already converted, run this command again with `--force`.
-- **Doors saved open** (1.16.19): `python .\tools\portes_ouvertes.py` lists them, with a link to each one; it takes the folders given to `scripts_oar.py` (§ 12) and changes nothing.
 - The lights (night lamps, clickable lamps) are redone the same way with `--lights-only`, or OAR by OAR: `oar2glb.py --lights-only` (`MANUAL.md` § 3.4). The programmed movements need the full conversion.
 
 **Objects at altitude or around the region** (1.16.15): `oar2glb.py` removed them above 600 m high or 10 m from the edge. To recover them in the regions already converted, with the complete conversion, keeping settings and zones:

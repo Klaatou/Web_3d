@@ -2,7 +2,7 @@
 """Tests 1.16.8 : portes des OAR ecrites dans le GLB (extras.oarDoor, asset.extras.doorSounds).
 
  1. oar2glb.portes_glb : chaque noeud a son mouvement, son declencheur et son bruit ; une porte de la region d'essai est rangee sous un noeud tourne et agrandi ;
- 2. page sans doors.json : memes portes, memes places ouvertes au millimetre qu'avec doors.json ; clic, contact, approche, fermeture seule, son du GLB ;
+ 2. page sans doors.json : memes portes, memes places ouvertes au millimetre qu'avec doors.json ; clic, contact (a chaque fois, 1.16.20), approche, fermeture seule, son du GLB ; doors.json refait a cote d'un GLB plus ancien ;
  3. porte deplacee puis exportee : elle s'ouvre a sa nouvelle place, meme avec l'ancien doors.json a cote ; export d'une region convertie avant (doors.json seul) : portes et sons passent dans le GLB ;
  4. region en tuiles sans doors.json, compressee si gltfpack est la : portes et sons dans les tuiles ; tuile exportee ;
 Non teste : une conversion complete (convoar, Windows). Lancer : python tests/portes_glb.py (apres python build.py)"""
@@ -88,7 +88,21 @@ async def main():
             i = await rang(w, "Door"); rapport(await w.attendre(False, i, 9000), "elle se referme seule")
             await w.devant("Door", 1.5); z = await w.avance("Door"); rapport(z > 0.2, "fermee : elle arrete l'avatar", z)
             i = await rang(w, "Battante"); await w.attendre(False, i, 9000); await w.devant("Battante", 3); await w.pg.keyboard.down("ArrowUp"); ok = await w.attendre(True, i, 4000); await w.pg.keyboard.up("ArrowUp"); rapport(ok, "contact : elle s'ouvre")
+            n = []                                     # 1.16.20 : arrete 1 ou 2 cm trop loin, il restait bloque environ une fois sur quatre
+            for t in range(8):
+                await w.attendre(False, i, 9000); await w.devant("Battante", 3 + t * 0.017); await w.pg.keyboard.down("ArrowUp"); n.append(await w.attendre(True, i, 3000)); await w.pg.keyboard.up("ArrowUp")
+            rapport(all(n), "contact : a chaque fois", n)
+            await w.attendre(False, i, 9000); await w.devant("Battante", 0.62); await w.attendre(True, i, 1500); f = await w.attendre(False, i, 12000); await w.pg.wait_for_timeout(500)
+            await w.pg.keyboard.down("ArrowUp"); ok = await w.attendre(True, i, 3000); await w.pg.keyboard.up("ArrowUp"); rapport(f and ok, "refermee devant lui : elle se rouvre s'il avance", (f, ok))
             i = await rang(w, "Rideau"); await w.devant("Rideau", 12); f = await w.attendre(False, i, 12000); await w.devant("Rideau", 3); rapport(f and await w.attendre(True, i, 3000), "approche : fermee a 12 m, ouverte a 3 m")
+            print("--- 2 bis. doors.json refait a cote d'un GLB plus ancien (1.16.20)")
+            for vs, neuf in (("1.16.19", False), ("1.16.20", True)):
+                k = site / ("refait" + vs[-2:]); k.mkdir(); (k / "reg.glb").write_bytes((site / "glb" / "reg.glb").read_bytes()); d = json.loads((site / "json" / "reg.doors.json").read_text(encoding="utf-8")); d["generator"] = "oar2glb " + vs
+                for x in d["doors"]:
+                    if x["moves"][0]["parts"][0]["n"] == "Door":
+                        x["snd"] = {"open": ["", 0.8], "close": ["", 0.8]}; g = math.radians(-22.5); x["moves"][0]["k"][-1][4:] = [0, math.sin(g), 0, math.cos(g)]
+                (k / "reg.doors.json").write_text(json.dumps(d), encoding="utf-8"); coquille(k, [k / "reg.glb"], k.name); x = await page(k.name); y = await ouvre(x, "Door"); await x.pg.wait_for_timeout(900); y = await x.ev(MONDE + "('Door')"); s = await x.ev("window.__sons")
+                rapport(y and abs(abs(y[0]) - (math.sqrt(0.5) if neuf else 0)) < 0.02 and ("son250" in s) != neuf and s and not x.o.errs, vs + (" : il corrige le bruit et le mouvement du GLB" if neuf else " : le GLB passe devant, comme avant"), (y and y[0], s, x.o.errs)); await x.pg.close()
             print("--- 3. export")
             async def deplace(v, nom, dx, dz):
                 await v.attendre(False, await rang(v, nom), 9000); await v.devant(nom, 3); await v.bulle(nom); await v.bouton("take"); await v.ev(f"window.__v.moveBy({dx}, 0, {dz})"); await v.pg.keyboard.press("KeyU"); await v.pg.wait_for_timeout(500)

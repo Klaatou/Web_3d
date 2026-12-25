@@ -592,11 +592,14 @@ async def main():
             fin = max(r["x"])
             limite = next(t for t in TILES if t["file"].endswith(suiv))["min"][0]
             etat = {"waiting": r["waiting"]}
-            rapport(fin <= limite + 0.05 and etat["waiting"], f"en vol vers une tuile pas prête : l'avatar s'arrête au bord (x {fin:.2f} ≤ {limite}), « Chargement du sol… »", (fin, limite, etat["waiting"]))
+            rapport(fin > limite + 1 and not etat["waiting"], f"en vol vers une tuile pas prête : l'avatar continue (1.16.20 ; x {fin:.2f} > {limite})", (fin, limite, etat["waiting"]))
+            y0 = (await o.walk())["pos"][1]; r = await o.ev("""() => { const v = window.__viewer, k = (t, c) => window.dispatchEvent(new KeyboardEvent(t, { code: c }));
+                k('keydown', 'KeyC'); for (let i = 0; i < 50; i++) v.walkTick(0.1); k('keyup', 'KeyC'); return v.getWalk().pos[1]; }""")
+            rapport(abs(r - y0) < 0.01, "au-dessus d'elle, il ne descend pas tant qu'elle n'est pas prête", (y0, r))
             o.garde[suiv].set()
             await o.attendre(f"window.__viewer.tilesState().ready.some(f => f.endsWith('{suiv}'))", 60)
             m = await o.tenir(["KeyW"], 40)
-            rapport(max(s["pos"][0] for s in m) > limite + 1, "tuile prête : l'avatar la traverse")
+            rapport(m, "tuile prête : l'avatar vole toujours")
             await o.fermer()
 
             print("--- 5 quater. --no-fly")

@@ -45,10 +45,7 @@ def test_json():
     d = une(CLIC.replace('"Ouvre"', '"%s"' % A.upper()), inv=()); rapport(d["snd"]["open"][0] == A, "son donne par son identifiant", d)
     d = une(CLIC, inv=()); rapport("snd" in d and d["snd"]["open"][0] == "", "region sans son de porte : rien d'invente", d)
     p, q = P.partie("a", "Porte", (10, 20, 30), ["p"]), P.partie("b", "Boite", (50, 20, 30)); s2 = lambda *i: (q.__setitem__("inv", list(i)), P.oar2glb.portes_json({"scripts": {"p": CLIC}, "sons": {A: ("x", 9), B: ("x", 9)}, "groups": [{"parts": [p]}, {"parts": [q]}]}, (256, 256), 500)[0])[1]
-    j = s2(("ouvre", A, 1), ("Ferme", B, 1)); rapport(j["doors"][0]["snd"] == {"open": [A, 0.4], "close": [B, 1.0]} and j["default"] == {"open": A, "close": B}, "son absent de la porte : celui du meme nom, ailleurs dans la region", j)
-    j = s2(("Door knock", "x", 1), ("Old door OPEN 2", A, 1), ("door_slam", B, 1)); rapport(j["doors"][0]["snd"] == {"open": [A, 0.4], "close": [B, 1.0]}, "sinon un son de porte de la region, d'apres son nom", j)
-    j = s2(("Door", A, 1), ("cheval", B, 1)); rapport(j["doors"][0]["snd"] == {"open": [A, 0.4], "close": [A, 1.0]}, "un seul son de porte : pour les deux", j)
-    j = s2(("cheval", A, 1)); rapport(j["doors"][0]["snd"]["open"][0] == "" and "default" not in j, "un cheval n'est pas une porte", j)
+    j = s2(("ouvre", A, 1), ("Ferme", B, 1)); rapport(j["doors"][0]["snd"] == {"open": ["", 0.4], "close": ["", 1.0]} and "default" not in j, "son absent de la porte, present dans un autre objet : bruit ordinaire, jamais emprunte", j)
     d = une(P.PIVOT); rapport("snd" not in d, "script muet : porte silencieuse", d)
     d = une(P.GLISSE.replace("depart + ", "depart + ")); rapport("snd" not in d, "coulissante muette : pareil", d)
 
@@ -69,7 +66,7 @@ def test_oar():
     out = tmp / "Bruit.doors.json"
     r = subprocess.run([sys.executable, str(DIST / "oar2glb.py"), str(dst), "--doors-only", "--nopause", "--lang", "fr", "--output", str(out)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
     j = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
-    rapport(j and j["doors"][0]["snd"] == {"open": [A[:8], 0.4], "close": ["", 1.0]} and j["default"] == {"open": A[:8]} and base64.b64decode(j["sounds"][A[:8]]) == wav(), "le son est ecrit dans NOM.doors.json, celui qui manque devient un bruit ordinaire", (r.stdout[-600:], str(j)[:300]))
+    rapport(j and j["doors"][0]["snd"] == {"open": [A[:8], 0.4], "close": ["", 1.0]} and "default" not in j and base64.b64decode(j["sounds"][A[:8]]) == wav(), "le son est ecrit dans NOM.doors.json, celui qui manque devient un bruit ordinaire", (r.stdout[-600:], str(j)[:300]))
     rapport("1 porte(s) avec bruit ; 1 son(s)" in r.stdout.decode("utf-8", "replace"), "le journal le dit", r.stdout[-400:])
 
 
@@ -81,7 +78,7 @@ async def test_page():
     from playwright.async_api import async_playwright
     print("--- 3. page")
     site = tmp / "site_bruit"; site.mkdir(); P.region(site / "reg.glb")
-    f = site / "reg.doors.json"; j = json.loads(f.read_text(encoding="utf-8")); j["default"] = {"open": "aaaaaaaa"}; j["sounds"] = {"aaaaaaaa": base64.b64encode(wav()).decode()}
+    f = site / "reg.doors.json"; j = json.loads(f.read_text(encoding="utf-8")); j["sounds"] = {"aaaaaaaa": base64.b64encode(wav()).decode()}
     for d in j["doors"]:
         n = d["moves"][0]["parts"][0]["n"]
         if n == "Door":
@@ -115,7 +112,7 @@ async def test_page():
             await v.ev("(() => { const c = document.getElementById('visAmbient'); c.checked = true; c.onchange(); document.getElementById('optsBtn').click(); })()")
             await v.attendre(False, i, 9000); await v.pg.wait_for_timeout(400); await vide(v)
             n = "Mur1"; await v.devant(n); await v.bulle(n); await v.bouton("door"); b = await v.bouton("door:l"); await v.pg.wait_for_timeout(600); s, pic = await vide(v)
-            rapport("Avec bruit" in b["txt"] and s == ["son250"] and pic > 0.01, "porte du createur : le son des portes de la region", (s, pic, b["txt"][-120:]))
+            rapport("Avec bruit" in b["txt"] and len(s) == 1 and s != ["son250"] and pic > 0.01, "porte du createur : bruit de porte ordinaire", (s, pic, b["txt"][-120:]))
             await v.bouton("door:s"); await v.pg.wait_for_timeout(700); s, _ = await vide(v); rapport(len(s) == 1 and vrai(s[0], 734), "porte coulissante : bruit de glissement", s)
             b = await v.bouton("door:snd"); await v.pg.wait_for_timeout(1200); s, _ = await vide(v); rapport("Sans bruit" in b["txt"] and not s, "Sans bruit : silence", (s, b["txt"][-120:]))
             rapport(not v.o.errs and not w.o.errs, "aucune erreur de page", (v.o.errs, w.o.errs))

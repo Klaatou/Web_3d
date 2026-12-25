@@ -123,6 +123,21 @@ def test_json():
     rapport(j is None and b["illisibles"] == 1, "porte verrouillee, objet qui bouge seul, script illisible, objet hors region : rien", (j, b))
 
 
+def test_gond():
+    print("--- gond (1.16.20)")
+    r2, b = math.sqrt(0.5), 1.0                        # battant de 2 m tourne de 90 degres autour de son bord : son milieu va de (0, 0) a (-1, -1)
+    for nom, code in (("un seul appel", "llSetPrimitiveParams([PRIM_POSITION, llGetPos() + <-1, -1, 0>, PRIM_ROTATION, llEuler2Rot(<0, 0, PI_BY_TWO>)]);"),
+                      ("rotation d'abord", "llSetPrimitiveParams([PRIM_ROTATION, llEuler2Rot(<0, 0, PI_BY_TWO>), PRIM_POSITION, llGetPos() + <-1, -1, 0>]);"),
+                      ("llSetPos puis llSetRot", "llSetPos(llGetPos() + <-1, -1, 0>); llSetRot(llEuler2Rot(<0, 0, PI_BY_TWO>));")):
+        j, _ = joue([[partie("a", "Porte", (10, 20, 30), ["p"], ech=(2, 0.1, 2))]], {"p": "default { touch_start(integer n) { " + code + " } } // door"})
+        m = j["doors"][0]["moves"][0] if j else {"k": [], "c": None}; k = m["k"]
+        rapport(len(k) == 2 and proche(k[-1][1:4], [0, 0, 0]) and memerot(k[-1][4:], [0, r2, 0, r2]), nom + " : une seule etape, sans quitter le gond", m)
+        w = oar2glb._rv(k[-1][4:], [a - c for a, c in zip([10, 30, -20], m["c"])]) if k else (0, 0, 0)
+        rapport(m["c"] and proche([a + c for a, c in zip(w, m["c"])], [9, 30, -19]), nom + " : arrive au meme endroit", (m, w))
+    j, _ = joue([[partie("a", "Porte", (10, 20, 30), ["p"])]], {"p": "default { touch_start(integer n) { llSetPos(llGetPos() + <1, 0, 0>); llSleep(1.0); llSetPos(llGetPos() + <0, 1, 0>); } } // door"})
+    rapport(j and len(j["doors"][0]["moves"][0]["k"]) == 3, "deux glissades de suite : toujours deux etapes", j)
+
+
 def test_vitesse():
     print("--- 2 bis. vitesse (1.15.273)")
     boucle = "default { state_entry() { llSetTimerEvent(0.1); } timer() { integer i; for (i = 0; i < 200; i++) llGetPos(); } touch_start(integer n) { llSetLocalRot(llEuler2Rot(<0, 0, 1>) * llGetLocalRot()); } } // door"
@@ -350,6 +365,7 @@ async def test_serveur():
 if __name__ == "__main__":
     test_lsl()
     test_json()
+    test_gond()
     test_vitesse()
     test_serie()
     asyncio.run(test_page())

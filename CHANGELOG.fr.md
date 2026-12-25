@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.20 - bruit et gond des portes
+- Constat de Klaatou dans Arcadia Slum : des portes chantent « alléluia » en se fermant. **Cause** : depuis la 1.16.7, une porte dont le son manque dans l'OAR empruntait celui d'un autre objet ; le son « Door open » de l'église allait ainsi à une cinquantaine de portes. Plus aucun emprunt : le son de la porte, sinon l'enregistrement de porte de la page. Les portes « Rendre ouvrable » prennent aussi cet enregistrement.
+- Même porte : le battant quittait son gond avant de tourner. **Cause** : la place et la rotation, données ensemble par le script, étaient jouées l'une après l'autre. Elles ne font plus qu'une étape, et le battant tourne autour de son gond.
+- **Porte au contact qui restait parfois fermée**, l'avatar bloqué devant : il était arrêté 1 ou 2 cm trop loin pour l'ouvrir, et de plus loin encore dans une région lente. La page tient compte de la distance où il est arrêté ; refermée devant lui, la porte se rouvre s'il avance.
+- Constat de Klaatou sur Island of Peace : l'avatar s'arrête un instant, « Chargement du sol », à chaque tuile. **Cause** : depuis la 1.16.15 la région garde ses plates-formes, elle est plus lourde et le budget de tuiles est plein ; les tuiles voisines ne se chargeaient plus d'avance. Celles à moins de 40 m se chargent maintenant quand même, jusqu'à une fois et demie le budget ; la tuile qui arrête l'avatar est construite avant les autres ; en vol, il ne s'arrête plus. Essai avec des tuiles de même taille : 8 s d'arrêt au lieu de 22 sur 60 s de course.
+- Portes des régions déjà converties : `oars2site.py ... --doors-only --force` suffit. Un `NOM.doors.json` refait corrige les portes écrites dans le GLB.
+- `tools/portes_ouvertes.py` (1.16.19) est retiré : il prenait des portes fermées pour des portes ouvertes (constat de Klaatou : 5 sur 5).
+- Tests : `tests/portes_oar.py`, `tests/portes_bruit.py`, `tests/portes_glb.py`.
+
 ### 25/12/2026 : 1.16.19 - liste des portes enregistrées ouvertes
 - **`tools/portes_ouvertes.py`** : compare chaque porte aux pièces voisines (encadrement, murs), dans sa position de l'OAR puis dans l'autre, et dit si elle est ouverte, fermée, douteuse ou inconnue, avec l'angle exact qui la ferme. Page HTML avec un lien vers chaque porte, et CSV. L'outil ne modifie rien.
 - Essayé sur le vrai moulin d'Island of Peace (constat de Klaatou) : ses 5 portes sont reconnues ouvertes, à 92,2° de leur encadrement.

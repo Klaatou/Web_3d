@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.20 - noise and hinge of the doors
+- Klaatou's finding in Arcadia Slum: doors sing "alleluia" when they close. **Cause**: since 1.16.7, a door whose sound is missing from the OAR borrowed the one of another object; the "Door open" sound of the church thus went to about fifty doors. No more borrowing: the sound of the door, otherwise the door recording of the page. The doors "Make openable" also take this recording.
+- Same door: the leaf left its hinge before turning. **Cause**: the place and the rotation, given together by the script, were played one after the other. They are now a single step, and the leaf turns around its hinge.
+- **Door opened by contact that sometimes stayed closed**, the avatar blocked in front of it: it was stopped 1 or 2 cm too far to open it, and even farther in a slow region. The page takes into account the distance at which it is stopped; closed in front of it, the door opens again if it moves forward.
+- Klaatou's finding on Island of Peace: the avatar stops for a moment, "Loading the ground", at each tile. **Cause**: since 1.16.15 the region keeps its platforms, it is heavier and the tile budget is full; the neighbouring tiles were no longer loaded ahead. Those closer than 40 m are now loaded anyway, up to one and a half times the budget; the tile that stops the avatar is built before the others; in flight, it no longer stops. Trial with tiles of the same size: 8 s stopped instead of 22 over 60 s of running.
+- Doors of the regions already converted: `oars2site.py ... --doors-only --force` is enough. A redone `NOM.doors.json` corrects the doors written in the GLB.
+- `tools/portes_ouvertes.py` (1.16.19) is removed: it took closed doors for open ones (Klaatou's finding: 5 out of 5).
+- Tests: `tests/portes_oar.py`, `tests/portes_bruit.py`, `tests/portes_glb.py`.
+
 ### 25/12/2026: 1.16.19 - list of the doors saved open
 - **`tools/portes_ouvertes.py`**: compares each door with the neighbouring parts (frame, walls), in its position of the OAR then in the other one, and says whether it is open, closed, doubtful or unknown, with the exact angle that closes it. HTML page with a link to each door, and CSV. The tool changes nothing.
 - Tried on the real watermill of Island of Peace (seen by Klaatou): its 5 doors are found open, at 92.2° from their frame.

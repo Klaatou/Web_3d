@@ -1025,7 +1025,6 @@ Le bloc `<ParticleSystem>` de chaque prim est décodé comme le fait la visionne
 | `close` | nombre | facultative : secondes avant la fermeture automatique ; absente : la porte reste ouverte |
 | `snd` | objet | facultative (1.16.6) : bruit à l'ouverture (`open`) et à la fermeture (`close`), chacun `[id, volume]` ; `id` : une clé de `sounds`, ou un texte vide pour un bruit de porte ordinaire, joué par la page |
 | `sounds` | objet | facultative (1.16.6), à la racine : les sons cités, clé de 8 caractères et contenu du fichier OGG ou WAV en base64 ; 300 Ko au plus par son, 1,5 Mo pour la région |
-| `default` | objet | facultative (1.16.7), à la racine : sons de porte de la région, `open` et `close` (clés de `sounds`), pour les portes rendues ouvrables par le créateur |
 
 Une partie est retrouvée dans le GLB par son nom et sa position, à 1 cm près.
 

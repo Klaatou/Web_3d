@@ -1025,7 +1025,6 @@ The `<ParticleSystem>` block of each prim is decoded the way the Second Life vie
 | `close` | number | optional: seconds before it closes by itself; absent: the door stays open |
 | `snd` | object | optional (1.16.6): noise when opening (`open`) and when closing (`close`), each `[id, volume]`; `id`: a key of `sounds`, or an empty text for an ordinary door noise, played by the page |
 | `sounds` | object | optional (1.16.6), at the root: the sounds named, 8-character key and content of the OGG or WAV file in base64; 300 KB at most per sound, 1.5 MB for the region |
-| `default` | object | optional (1.16.7), at the root: door sounds of the region, `open` and `close` (keys of `sounds`), for the doors made openable by the creator |
 
 A part is found in the GLB by its name and its position, within 1 cm.
 

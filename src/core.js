@@ -881,6 +881,7 @@ function createViewer(container, cfg0, loader) {
     waitT: -1e9, waitAt: null, waitSince: 0, anchor: null, log: [], lastUpd: 0, infoKey: '', onInfo: null, onError: null, lastError: '', radius: 150, margin: 60, maxBytes: 200 * 1048576, maxTri: 8e6, conc: 4,
     moved: null, movedRefs: new Map(), mgrid: null };   // 1.15.113 : objets pris ou deplaces (groupe jamais decharge), par reference, et leur grille de collision
   // v33 : budget de temps (ms par image) de la construction des grilles de collision : normal, et généreux pour la tuile que l'avatar (ou l'arrivée demandée) attend
+  const TILE_AVANCE = 40;   // m
   const GRID_MS = 6, GRID_MS_PRIO = 40;
   // vue d'ensemble (X.overview.glb, champ « overview » de X.tiles.json) : un nœud par fichier de tuile, masqué dès que la tuile détaillée est affichée
   // (groupe ajouté à la racine des tuiles) et réaffiché quand elle est déchargée. Jamais utilisée pour les collisions, le sol ni le budget des tuiles.
@@ -1205,6 +1206,8 @@ function createViewer(container, cfg0, loader) {
     // 1.16.18 : tuile du sol devant l'avatar arrete (markWait) : elle passe avant les autres et entre meme si le budget est plein, comme celle qui le contient. Avant, elle attendait que des tuiles
     // plus lointaines de 30 m partent : la ou de grands objets se chevauchent (plate-forme en altitude), il n'y en avait aucune, et l'avatar restait bloque
     const wa = walking && now - TL.waitT < 600 ? TL.waitAt : null, due = t => t.d === 0 || !!wa && inTile(t, wa.x, wa.z, TILE_M);
+    // 1.16.20 : une tuile a moins de TILE_AVANCE m de l'avatar se charge d'avance, meme si le budget est depasse (de moitie au plus) : sinon, dans une region lourde, l'avatar s'arretait un instant a chaque
+    // tuile. Pour faire de la place, seules partent d'abord les tuiles a plus de 30 m ; les plus proches ne partent qu'au-dela de cette moitie
     if (wa) want.sort((a, b) => due(b) - due(a) || a.d - b.d);
     for (const t of want) {
       if (TL.inflight >= TL.conc) break;
@@ -1213,8 +1216,9 @@ function createViewer(container, cfg0, loader) {
       // Hors de la tuile qui contient l'avatar, il faut 30 m d'ecart pour prendre la place d'une autre : deux tuiles a peu pres aussi loin ne se chassent plus l'une l'autre
       const u = tilesUsage(), far = TL.tiles.filter(q => (q.state === 'loading' || q.state === 'building' || q.state === 'ready') && (due(t) ? q.d > 1 && !due(q) : q.d > t.d + 30)).sort((a, b) => b.d - a.d), out = [];
       const full = () => u.bytes + t.bytes > TL.maxBytes || u.tri + t.tri > TL.maxTri;
-      while (full() && out.length < far.length) { const q = far[out.length]; out.push(q); u.bytes -= q.bytes; u.tri -= q.tri; u.n--; }
-      if (full() && !due(t) && tilesUsage().n > 0) continue;   // pas assez de place : rien ne part, on attend
+      const plein = () => u.bytes + t.bytes > TL.maxBytes * 1.5 || u.tri + t.tri > TL.maxTri * 1.5;
+      while (full() && out.length < far.length && (far[out.length].d > 30 || plein())) { const q = far[out.length]; out.push(q); u.bytes -= q.bytes; u.tri -= q.tri; u.n--; }
+      if (full() && !due(t) && tilesUsage().n > 0 && !(walking && t.d <= TILE_AVANCE && !plein())) continue;   // pas assez de place : rien ne part, on attend
       for (const q of out) tileUnload(q);
       if (full()) console.warn(tr('core.tile.budget', t.file));
       tileStart(t);
@@ -1240,11 +1244,9 @@ function createViewer(container, cfg0, loader) {
     if (!TL.root) return;
     const t0 = performance.now();
     // v33 : la grille de la tuile qui contient l'avatar (ou l'arrivée / le téléport attendus) passe avant les autres, avec un budget par image plus généreux
-    const foc = prioPoint();
+    const foc = prioPoint(), wa = walking && now - TL.waitT < 600 ? TL.waitAt : null, vite = q => (!!foc && inTile(q, foc.x, foc.z, TILE_M)) || (!!wa && inTile(q, wa.x, wa.z, TILE_M));   // 1.16.20 : et celle qui l'arrete
     while (TL.gridQ.length) {
-      let k = 0;
-      if (foc) { const i = TL.gridQ.findIndex(q => inTile(q, foc.x, foc.z, TILE_M)); if (i > 0) k = i; }
-      const t = TL.gridQ[k], prio = !!foc && inTile(t, foc.x, foc.z, TILE_M);
+      const k = Math.max(0, TL.gridQ.findIndex(vite)), t = TL.gridQ[k], prio = vite(t);
       if (performance.now() - t0 >= (prio ? GRID_MS_PRIO : GRID_MS)) break;
       const s0 = performance.now();
       if (t.qFirst) { t.qFirst = false; t.qWait = s0 - t.qAt; }
@@ -1544,12 +1546,13 @@ function createViewer(container, cfg0, loader) {
       if (hasGround) {
         const hit = G.wall(W.pos.x, W.pos.y + 0.9, W.pos.z, mx, mz, dist + 0.35);
         if (hit) {
+          W.choc = dist + 0.35; W.chocT = performance.now();   // 1.16.20 : distance ou il est arrete (elle grandit avec la vitesse et la duree d'une image) : portes au contact
           let nx = hit.nx, nz = hit.nz; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
           if (nx * mx + nz * mz > 0) { nx = -nx; nz = -nz; }
           const d = dx * nx + dz * nz; dx -= d * nx; dz -= d * nz;
         }
         // mode tuiles : jamais d'avancée vers une zone dont la tuile n'est pas prête (indicateur « Chargement du sol… »)
-        if (G.tiled && G.pending(W.pos.x + dx, W.pos.z + dz)) markWait(W.pos.x + dx, W.pos.z + dz);
+        if (G.tiled && !W.fly && G.pending(W.pos.x + dx, W.pos.z + dz)) markWait(W.pos.x + dx, W.pos.z + dz);   // 1.16.20 : en vol, il continue : rien a fouler
         else if (W.fly || G.ground(W.pos.x + dx, W.pos.z + dz, W.pos.y + STEP_UP) !== null) { W.pos.x += dx; W.pos.z += dz; }
       } else { W.pos.x += dx; W.pos.z += dz; }
     }
@@ -4254,7 +4257,7 @@ function createViewer(container, cfg0, loader) {
   // en mouvement : on la traverse. Ses noeuds partagent la mecanique des mouvements programmes : pose de base (exports, objets pris), grille de collision a part.
   // Le salon partage l'etat (message door) : k : porte (nom et place de sa premiere partie), c : secondes avant la fermeture.
   const DOOR_MAX = 4096, DOOR_CLIC = 15, DOOR_BUMP = 0.6, DOOR_TOL = 0.01, DOOR_HOLD = 8;
-  const DOOR = { list: [], byKey: new Map(), nodes: [], last: 0, t: 0, late: new Map(), sonsF: {}, sons: {}, sonDef: {}, v: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4() };
+  const DOOR = { list: [], byKey: new Map(), nodes: [], last: 0, t: 0, late: new Map(), sonsF: {}, sons: {}, v: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4() };
   const PORTE_T = new WeakMap();   // noeud a cliquer -> porte (1.16.8 ; avant : son rang dans DOOR.list)
   const doorsOn = () => cfg.oarDoors !== false;
   function doorsSet(j) {
@@ -4262,7 +4265,7 @@ function createViewer(container, cfg0, loader) {
     const parts = a => (Array.isArray(a) ? a : []).filter(p => p && typeof p.n === 'string' && arr(p.p, 3)).slice(0, 400);
     for (const e of DOOR.nodes) { kfmRest(e.o); KFM.by.delete(e.o); delete e.o.userData.kfmLoin; delete e.o.userData.porte; }
     for (const d of DOOR.list) if (d.open && !d.ref) DOOR.late.set(d.key, d.end ? Math.max(0.5, (d.end - performance.now()) / 1000 - d.d) : 0);   // 1.16.8 : une porte du GLB peut deja etre ouverte quand doors.json arrive
-    DOOR.list = []; DOOR.byKey.clear(); DOOR.nodes = []; DOOR.sons = Object.assign({}, DOOR.sonsF, j && j.sounds && typeof j.sounds === 'object' ? j.sounds : {}); DOOR.sonDef = j && j.default && typeof j.default === 'object' ? j.default : {};   // 1.16.7 : sons de porte de la region
+    DOOR.list = []; DOOR.byKey.clear(); DOOR.nodes = []; DOOR.sons = Object.assign({}, DOOR.sonsF, j && j.sounds && typeof j.sounds === 'object' ? j.sounds : {}); const vj = /(\d+)\.(\d+)\.(\d+)/.exec(String((j && j.generator) || '')), neuf = !!vj && (vj[1] - 1 || vj[2] - 16 || vj[3] - 20) >= 0;   // 1.16.20 : doors.json refait par --doors-only : voir doorsFile
     for (const c of PORTES.values()) { if (c.d && c.d.open) DOOR.late.set(c.d.key, c.d.close); c.d = null; }   // 1.16.5 : reposees plus bas
     for (const d of (j && j.version === 1 && Array.isArray(j.doors) ? j.doors : []).slice(0, DOOR_MAX)) {
       if (!d || !num(d.d) || d.d <= 0) continue;
@@ -4270,7 +4273,7 @@ function createViewer(container, cfg0, loader) {
       if (!mv.length) continue;
       const e = { d: Math.min(30, d.d), mv, close: num(d.close) ? Math.min(600, Math.max(0.5, d.close)) : 0, touch: parts(d.touch), bump: d.bump === true,
         near: (Array.isArray(d.near) ? d.near : []).filter(n => n && arr(n.p, 3) && num(n.r)).map(n => ({ p: n.p, r: Math.min(96, n.r) })), zones: (Array.isArray(d.zones) ? d.zones : []).filter(z => z && arr(z.p, 3) && arr(z.q, 4) && arr(z.h, 3)),
-        snd: doorSnd(d.snd), open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false };
+        snd: doorSnd(d.snd), neuf, json: neuf, open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false };
       const p0 = mv[0].parts[0]; e.key = (p0.n.slice(0, 60) + '@' + p0.p.map(v => v.toFixed(2)).join(',')); if (DOOR.byKey.has(e.key)) e.key += '#' + DOOR.list.length;
       DOOR.byKey.set(e.key, e); DOOR.list.push(e);
     }
@@ -4332,8 +4335,13 @@ function createViewer(container, cfg0, loader) {
     if (!L.length) return;
     const num = v => typeof v === 'number' && Number.isFinite(v), arr = (a, n) => Array.isArray(a) && a.length === n && a.every(num);
     model.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3();
+    // 1.16.20 : un doors.json d'une 1.16.20 ou plus recente (--doors-only) corrige les portes ecrites dans un GLB plus ancien : ses bruits, et son mouvement si la porte n'a pas ete deplacee
     for (const [o, x] of L) {
-      let d = DOOR.byKey.get(x.k);
+      const d = DOOR.byKey.get(x.k); if (!d || !d.json || !x.m) continue;
+      o.getWorldPosition(wp).applyMatrix4(inv); if (!d.mv.some(m => m.parts.some(p => p.n === o.userData.name && Math.hypot(wp.x - p.p[0], wp.y - p.p[1], wp.z - p.p[2]) <= DOOR_TOL))) d.json = false;
+    }
+    for (const [o, x] of L) {
+      let d = DOOR.byKey.get(x.k); if (d && d.json) continue;
       if (!d) {
         if (DOOR.list.length >= DOOR_MAX || !(x.d > 0)) continue;
         d = { d: Math.min(30, x.d), mv: [], close: 0, touch: [], bump: false, near: [], zones: [], snd: null, open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false, key: x.k };
@@ -4344,7 +4352,7 @@ function createViewer(container, cfg0, loader) {
       if (x.t === 1) PORTE_T.set(o, d);
       const m = x.m; if (!m || typeof m !== 'object' || !arr(m.c, 3) || !Array.isArray(m.s) || m.s.length < 2 || m.s.length > 256 || !m.s.every(r => arr(r, 8))) continue;
       if (KFM.by.has(o)) continue;
-      if (x.close > 0) d.close = Math.min(600, Math.max(0.5, x.close)); if (x.bump === true) d.bump = true; if (x.snd) d.snd = doorSnd(x.snd) || d.snd;
+      if (x.close > 0) d.close = Math.min(600, Math.max(0.5, x.close)); if (x.bump === true) d.bump = true; if (x.snd && !d.neuf) d.snd = doorSnd(x.snd) || d.snd;
       const near = (Array.isArray(x.near) ? x.near : []).filter(n => n && arr(n.p, 3) && num(n.r)).map(n => ({ p: n.p, r: Math.min(96, n.r) })), zn = (Array.isArray(x.zones) ? x.zones : []).filter(z => z && arr(z.p, 3) && arr(z.q, 4) && arr(z.h, 3));
       if (near.length || zn.length) { DOOR.m.multiplyMatrices(inv, o.matrixWorld); const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(); DOOR.m.decompose(p0, q0, new THREE.Vector3()); const l = doorLoc({ near, zones: zn }, p0, q0, true); d.near = l.near; d.zones = l.zones; }
       o.getWorldPosition(wp); KFM.bx.setFromObject(o); const r = KFM.bx.isEmpty() ? 0 : KFM.bx.getBoundingSphere(KFM.sp).radius + KFM.sp.center.distanceTo(wp);
@@ -4371,10 +4379,6 @@ function createViewer(container, cfg0, loader) {
   function doorExtras(J, n, x) {   // ecrit x sur le noeud n du fichier J, et les sons qu'il cite dans son en-tete
     if (!x) return; if (!n.extras) n.extras = {}; n.extras.oarDoor = x;
     for (const k of ['open', 'close']) { const s = x.snd && x.snd[k] && x.snd[k][0]; if (!s || typeof DOOR.sons[s] !== 'string') continue; if (!J.asset) J.asset = { version: '2.0' }; if (!J.asset.extras) J.asset.extras = {}; if (!J.asset.extras.doorSounds) J.asset.extras.doorSounds = {}; J.asset.extras.doorSounds[s] = DOOR.sons[s]; }
-  }
-  function doorSonDef(k) {   // son des portes du createur : celui de la region, sinon le plus courant de ses portes
-    if (typeof DOOR.sonDef[k] === 'string') return DOOR.sonDef[k];
-    const n = new Map(); let b = ''; for (const d of DOOR.list) { const s = !d.ref && d.snd && d.snd[k] && d.snd[k][0]; if (s) { n.set(s, (n.get(s) || 0) + 1); if (!b || n.get(s) > n.get(b)) b = s; } } return b;
   }
   // 1.16.5 : portes du createur (« Rendre ouvrable ») : une partie sans script s'ouvre comme une porte de l'OAR. Reglage v = [genre (0 gonds, 1 coulissante), cote des gonds ou de la
   // glissade (-1, 1, le long de la largeur du battant), sens de rotation (-1, 1), angle en degres, secondes avant fermeture (0 : reste ouverte), numero commun (portes liees, 0 : seule),
@@ -4424,7 +4428,7 @@ function createViewer(container, cfg0, loader) {
       P0.d = { d: PORTE_S, mv: [], close: P0.v[4], touch: [], bump: false, near: [], zones: [], open: false, s: 0, end: 0, dedans: false, tient: false, renouv: 0, nodes: [], bx: new THREE.Box3(), bxOk: false, key, ref };
       if (DOOR.late.has(key)) { doorSet(P0.d, true, DOOR.late.get(key), true); DOOR.late.delete(key); }
     }
-    const d = P0.d; d.close = P0.v[4]; d.lien = P0.v[5]; d.slide = P0.v[0] === 1; { const q = k => [d.slide ? '' : doorSonDef(k), 0.5]; d.snd = P0.v[6] ? { open: q('open'), close: q('close') } : null; }   /* 1.16.7 : comme les portes de la region */ DOOR.byKey.set(d.key, d); if (!DOOR.list.includes(d)) DOOR.list.push(d);
+    const d = P0.d; d.close = P0.v[4]; d.lien = P0.v[5]; d.slide = P0.v[0] === 1; d.snd = P0.v[6] ? { open: ['', 0.5], close: ['', 0.5] } : null; DOOR.byKey.set(d.key, d); if (!DOOR.list.includes(d)) DOOR.list.push(d);
     model.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), a = new THREE.Vector3(), b = new THREE.Vector3(); let k = 0;
     const suite = P0.p.map(r => I.get(r) || []);
@@ -4619,6 +4623,7 @@ function createViewer(container, cfg0, loader) {
     }
     return null;
   }
+  const doorPousse = () => performance.now() - (W.chocT || -1e9) < 300;   // l'avatar avance contre un obstacle
   function doorPres(d) {   // l'avatar est-il assez pres pour l'ouvrir ? rend 'near', 'pass' ou ''
     const M = model.matrixWorld, y = W.pos.y + 0.9;
     for (const n of d.near) if (DOOR.v.set(n.p[0], n.p[1], n.p[2]).applyMatrix4(M).distanceTo(DOOR.w.set(W.pos.x, y, W.pos.z)) <= n.r) return 'near';
@@ -4628,7 +4633,8 @@ function createViewer(container, cfg0, loader) {
     }
     if (d.bump && d.nodes.length) {
       if (!d.bxOk && d.s === 0) { d.bx.makeEmpty(); for (const e of d.nodes) d.bx.expandByObject(e.o); d.bxOk = true; }
-      const b = d.bx; if (d.bxOk && W.pos.x >= b.min.x - DOOR_BUMP && W.pos.x <= b.max.x + DOOR_BUMP && W.pos.z >= b.min.z - DOOR_BUMP && W.pos.z <= b.max.z + DOOR_BUMP && y >= b.min.y - 0.9 && y <= b.max.y + 0.9) return 'pass';
+      const b = d.bx, g = doorPousse() ? Math.max(DOOR_BUMP, W.choc + 0.05) : DOOR_BUMP;   // 1.16.20 : arrete par un obstacle, il touche la porte de plus loin que DOOR_BUMP quand les images sont lentes
+      if (d.bxOk && W.pos.x >= b.min.x - g && W.pos.x <= b.max.x + g && W.pos.z >= b.min.z - g && W.pos.z <= b.max.z + g && y >= b.min.y - 0.9 && y <= b.max.y + 0.9) return 'pass';
     }
     return '';
   }
@@ -4642,7 +4648,7 @@ function createViewer(container, cfg0, loader) {
       if (doorFree()) for (const d of DOOR.list) {
         if (!d.near.length && !d.zones.length && !d.bump) continue;
         const pr = doorPres(d);
-        if (pr && !d.dedans && !d.open) { doorSet(d, true, pr === 'near' ? DOOR_HOLD : d.close); d.tient = pr === 'near'; d.renouv = now; doorSend(d, pr === 'near' ? DOOR_HOLD : d.close); }
+        if (pr && !d.open && (!d.dedans || (pr === 'pass' && d.s === 0 && doorPousse()))) {    doorSet(d, true, pr === 'near' ? DOOR_HOLD : d.close); d.tient = pr === 'near'; d.renouv = now; doorSend(d, pr === 'near' ? DOOR_HOLD : d.close); }
         else if (pr === 'near' && d.tient && d.open && now - d.renouv > 4000) { d.renouv = now; doorSet(d, true, DOOR_HOLD); doorSend(d, DOOR_HOLD); }   // il est toujours la : la porte reste ouverte
         else if (!pr && d.dedans && d.tient && d.open) { d.tient = false; const c = d.close || 1; doorSet(d, true, c); doorSend(d, c); }
         d.dedans = !!pr;
