@@ -1,46 +1,46 @@
 # Reprise du projet Web 3d
 
-## ÉTAT AU 25/12/2026, 18:30 (lots 1.16.13 à 1.16.21) — À LIRE EN PREMIER
+## ÉTAT AU 25/12/2026, 23:15 (lots 1.16.22 à 1.16.28) — À LIRE EN PREMIER
 
-**Dernier commit de `main` relevé : `9d6a969` (1.16.21, 25/12/2026).** Tout est poussé par Klaatou. **Dernière publication : 1.16.0** (24/12/2026, étiquette `v1.16.0` sur `6527d05`). Résultat de la suite GitHub pour la 1.16.8 et les suivantes : pas connu.
+**Dernier commit de `main` relevé : `75309d0` (1.16.28, 25/12/2026 23:08).** Tout est poussé par Klaatou. **Dernière publication : 1.16.0** (24/12/2026, étiquette `v1.16.0` sur `6527d05`). Résultat de la suite GitHub pour la 1.16.8 et les suivantes : pas connu ; `v32` y échouait de la 1.16.21 à la 1.16.23, `v31` de la 1.16.25 à la 1.16.27 (défauts des tests, corrigés).
 
 **Serveur de présence** : 1.16.10, empreinte `5f634ae1`, en marche sur la VM depuis le 25/12/2026 01:03. Il n'a pas changé depuis : rien à remplacer, ne pas le redemander.
 
 **Lots de cette conversation** (détail dans `CHANGELOG.fr.md`)
-- **1.16.13** : `tools/scripts_oar.py`, page de tous les scripts (Repris, En partie, Non repris, Sans objet) avec un lien vers chaque objet ; remplace `laisse_de_cote.py`. Compression : 18 des 22 régions refusées passent. **1.16.14** : sièges à la bonne hauteur, liens qui montrent l'objet (flèche blanche 20 s), pièces partagées.
-- **1.16.15** : objets gardés jusqu'à 10 000 m de haut et 1 100 m du bord ; `oars2site.py --missing-objects` ; `scripts_oar.py` sans paramètre après la première fois. **1.16.16** : lampes et sièges-téléporteurs au clic simple ; `--lights-only`. **1.16.17** : téléporteurs vers les plates-formes en altitude (limite de 300 m portée à 12 000 m).
-- **1.16.18, 1.16.20** : « Chargement du sol » (voir Leçons). **1.16.20** : plus aucun son de porte emprunté à un autre objet (« alléluia » de l'église d'Arcadia Slum), battant qui tourne autour de son gond, porte au contact qui s'ouvre à chaque fois ; un `NOM.doors.json` refait en 1.16.20 ou après corrige les portes écrites dans un GLB plus ancien. **1.16.19** : liste des portes ouvertes, **retirée en 1.16.20**.
-- **1.16.21** : cartouche Qualité, **« Décor détaillé »** (Normal, Loin, Très loin) ; vue globale : le détail se charge aussi devant la caméra.
+- **Vue d'ensemble (aperçu)** : **1.16.22** fleurs et feuillages non étirés ; **1.16.23** chaque forme écrite une seule fois, posée partout par la page (Island of Peace : 16,9 Mo → 4,9 Mo ; dans Blender, les objets répétés ne sont plus à leur place : normal) ; **1.16.24** eau et flammes animées retirées de l'aperçu (écailles).
+- **Téléporteurs** : **1.16.25** `NOM.teleports.json`, panneaux de l'OAR dans la fenêtre Arrivées (touche L), téléporteurs à script au clic quand ils restent dans la région, `--teleports-only` ; **1.16.26** « Alpha Centauri n° 7 », fenêtres Aide, État, Arrivées et Son réglables par le coin, compteur « vue immobile » ; **1.16.27** plancher exigé sous l'arrivée, 286 fausses destinations de quatre régions de conférence retirées, panneaux inclinés, sièges mal réglés ; **1.16.28** la page retire elle-même, en promenade, les arrivées sans rien dessous (vrai décor).
 
-**Confirmé par Klaatou** : banc du moulin ; panneaux de téléportation d'Island of Peace (la plupart au premier essai, puis « j'avais déjà vu que ça marchait » après reconversion) ; plus de message de chargement des tuiles en se promenant avec la 1.16.20. **Pas encore de retour** : avatar sur la balançoire du bar de la plage ; « Décor détaillé » et vue globale de la 1.16.21 ; mémoire de sa carte graphique avec « Loin ».
+**Confirmé par Klaatou** : aperçu d'Island of Peace (« le rendu n'est pas mauvais même en mode normal »), eau réparée ; « Très loin » nettement mieux ; conversion des 66 régions sans échec (4 h 40), puis portes de tout le site refaites ; 35 à 37 images par seconde sur l'île en tournant la vue, lumières et haute résolution sans effet ; message « Rien sous cette arrivée » vu à Alpha Centauri. **Pas encore de retour** : liste d'Alpha Centauri Trek avec la 1.16.28 (une dizaine de lignes attendues, un seul « n° 5 ») ; « The City » de Lost City ; coin des fenêtres ; avatar sur la balançoire du bar de la plage ; mémoire de sa carte graphique avec « Loin ».
 
-**EN COURS CHEZ LUI** (25/12/2026 18:12), depuis `P:\_OpenSim\SL&OS\Web_3d\` :
-- la grande conversion `--missing-objects` : 66 régions, 46 finies, aucun échec. **Island of Peace n'y est pas** ;
-- à côté, Island of Peace avec un **aperçu plus fin, à titre d'essai** : `--tiles-arg=--ov-budget=75 --tiles-arg=--ov-budget-triangles=3000000 --tiles-arg=--ov-resolution=18`.
+**EN COURS CHEZ LUI** : reconversion des **13 autres régions en tuiles**, lancée le 25/12/2026 vers 21:15 (environ 3 h, estimation) : Auto Salone, Christmas Wonders, Christmas Wonders V2, Dragonfyre, DreamTrack, Hometown, Land of Giants, Plot 4096 16 x 16, Sample OAR, Santa's Village, Winterland, puis Free House Gallery I et II (`--split always --tiles-arg=--exclude --tiles-arg="Freebies 20"` : les boîtes doivent partir). Fin pas annoncée. Aucun outil `.py` à copier dans `P:\_OpenSim\SL&OS\Web_3d` tant qu'elle tourne.
 
 **À faire / ouvert** — liste unique, remplace toutes les précédentes
 
-*Dès que les conversions sont finies, dans cet ordre*
-1. **Portes de tout le site** : `python .\oars2site.py ".\Archives Sites\OARs" ".\Sites" --tools "." --work ".\Sites_work" --doors-only --force`. Indispensable : les régions passées avant la copie des outils 1.16.20 (vers la 29e, dont Arcadia Slum) ont encore les sons empruntés.
-2. **Lampes** : lister les régions à relire : `Get-ChildItem "P:\_OpenSim\SL&OS\Web_3d\Sites" -Recurse -Filter *.lights.json | Select-String -Pattern '"generator": "oar2glb (?!1\.16\.(1[6-9]|2))' | ForEach-Object { $_.Path }`. Rien ne s'affiche : tout est à jour ; sinon `--lights-only` sur ces régions.
-3. **Quatre régions à compresser** (castle-collection, Sierpinski Triangle, Universal Campus, Winx) : commande donnée avec la 1.16.14, résultat jamais reçu. Universal Campus a été reconvertie depuis, Winx est à la fin des 66. À vérifier avant de relancer.
-4. Purge du cache Cloudflare.
-5. **Processeur** : si le turbo a été coupé (`PROCTHROTTLEMAX 99`, conseil du 25/12 après la coupure du PC), le remettre à 100 : `powercfg /setacvalueindex scheme_current sub_processor PROCTHROTTLEMAX 100; powercfg /setactive scheme_current`.
-6. **Aperçu (vue d'ensemble) plus beau et plus léger.** Il enverra une capture de l'île au même endroit et le nouveau `Island_of_Peace.overview.glb`. Mesures : l'ancien pèse 6,4 Mo compressé (25 Mo avant, la limite s'applique avant compression), 1 040 000 triangles, dont 710 000 de feuillages, cellules de 10 (feuillages réduits à 4 : taches blanches étirées). **Il trouve 20 Mo d'aperçu déraisonnables** (TokyoU entière : 9,2 Mo). Piste retenue : **enregistrer chaque forme une seule fois** et la réutiliser (TokyoU : 220 000 triangles écrits, 5,4 millions affichés), au lieu de recopier chaque instance (`tools/glb2tiles.py`, `vue_ensemble`, `assembler`). Compter d'abord les formes répétées de l'île. Avant d'en faire le défaut : essayer une deuxième région lourde, très différente (une ville). Le GLB complet est effacé après conversion : refaire l'aperçu demande de reconvertir.
-7. **Sol absent de certaines méga-régions** (constat sur Plane mega region TokyoU : gare et rails au-dessus de l'eau). **Cause lue dans l'OAR** : il ne contient que 256 x 256 m de terrain, alors que ses objets couvrent environ 1 000 x 1 000 m (1 931 objets sur 1 987 hors du terrain) ; rails à 27 m, eau à 20 m, terrain à 25 m au plus. Rien n'est perdu par la conversion. À lui proposer : (a) lister les OAR dont le terrain est bien plus petit que l'étendue des objets ; (b) un sol plat facultatif sous ces objets. **Il craint que beaucoup d'OAR soient mal préparés** : (a) répondra.
-8. V4 Airport : supprimée, rendu raté ; il la remettra peut-être (`--only "^V4.Airport"`, sans `--missing-objects` ni `--update`).
+*Dès que la conversion est finie, dans cet ordre*
+1. **Boîtes des deux galeries** : `cd "P:\_OpenSim\SL&OS\Web_3d"; foreach ($n in "Free_House_Gallery_I","Free_House_Gallery_II") { $x = (Get-Content ".\Sites\$n\$n.tiles.json" -Raw -Encoding UTF8 | ConvertFrom-Json).excluded; "$n : $([int]$x.count) boite(s) retiree(s)" }`. 0 : refaire ces deux régions avec l'exclusion.
+2. **Outils et page à jour** : copier `oar2glb.py`, `oars2site.py`, `glb2html.py`, `glb2tiles.py` de `web_3d\dist` vers `P:\_OpenSim\SL&OS\Web_3d`, `index.html` et `carte.html` vers `Sites`. Déjà fait en 1.16.27 d'après sa capture d'Alpha Centauri ; la 1.16.28 ne change que `glb2html.py` et `index.html`.
+3. **Téléporteurs à jour partout ?** Il a refait le scan (noms numérotés vus), mais peut-être avant la fin des 13 régions, et sa dernière ligne n'est pas connue. Lister ceux d'avant la 1.16.27 : `Get-ChildItem "P:\_OpenSim\SL&OS\Web_3d\Sites" -Recurse -Filter *.teleports.json | Select-String -Pattern '"generator": "oar2glb (?!1\.16\.(2[7-9]|[3-9]\d))' | ForEach-Object { $_.Path }`. Rien ne s'affiche : tout est à jour ; sinon `oars2site.py ... --teleports-only --force` (tout le site : environ 20 min, estimation).
+4. **Lampes** : liste demandée trois fois, résultat jamais reçu : `Get-ChildItem "P:\_OpenSim\SL&OS\Web_3d\Sites" -Recurse -Filter *.lights.json | Select-String -Pattern '"generator": "oar2glb (?!1\.16\.(1[6-9]|2))' | ForEach-Object { $_.Path }`. Rien ne s'affiche : tout est à jour ; sinon `--lights-only` sur ces régions.
+5. **Trois régions à compresser, à vérifier avant de relancer** : castle-collection, Sierpinski Triangle, Universal Campus (Winx est réglée).
+6. Purge du cache Cloudflare.
+7. **Processeur** : si le turbo a été coupé (`PROCTHROTTLEMAX 99`, conseil du 25/12 après la coupure du PC), le remettre à 100 : `powercfg /setacvalueindex scheme_current sub_processor PROCTHROTTLEMAX 100; powercfg /setactive scheme_current`.
+8. **Juger l'aperçu sur une deuxième région lourde et très différente** parmi les 13 (Auto Salone, Free House Gallery). Elles sont refaites **sans** les options `--ov-*` de l'île : le réglage par défaut de la 1.16.23 choisit seul la finesse.
+9. **Sol absent de certaines méga-régions** (constat sur Plane mega region TokyoU : gare et rails au-dessus de l'eau). **Cause lue dans l'OAR** : il ne contient que 256 x 256 m de terrain, alors que ses objets couvrent environ 1 000 x 1 000 m (1 931 objets sur 1 987 hors du terrain) ; rails à 27 m, eau à 20 m, terrain à 25 m au plus. Rien n'est perdu par la conversion. À lui proposer : (a) lister les OAR dont le terrain est bien plus petit que l'étendue des objets ; (b) un sol plat facultatif sous ces objets. **Il craint que beaucoup d'OAR soient mal préparés** : (a) répondra.
+
+*Suite des téléporteurs, seulement s'il le demande (« c'est si chiant »)*
+10. Panneaux **à menu** ; téléporteurs vers une **autre région du site** (aujourd'hui laissés, comptés dans le journal) ; **nom dessiné dans l'image du bouton** : montrer l'image dans la liste (proposé, il n'a pas répondu). Une mauvaise ligne qu'il signale : d'abord lire le script de l'objet (`scripts_oar.py FICHIER.oar --textes "assises"` ou `"Téléporteurs"`, avec `--sortie`).
 
 *À développer, dans l'ordre convenu*
-9. **Téléporteurs à script** : 457 dans 91 régions ; d'abord ceux qui restent dans la même région. (Les sièges-téléporteurs, 132 dans 32 régions, sont faits.)
-10. **Véhicules** : 542 objets dans 49 régions, dont 134 dans Auto Salone. Lire dans le script le type, la vitesse, la direction, la place du conducteur, les bruits ; adapter la touche J, qui conduit aujourd'hui tout objet de la même façon. **Il a refusé qu'on les laisse de côté.** Puis les **diaporamas** (663 objets, à trier : torches, cheminées, champs de RB farm et tapis y sont classés à tort).
-11. **Cartouche « Affichage »**, à côté de Qualité (sa demande) : *repères* visibles à travers les murs, avec nom et distance, comme la touche T : portails, portes, lampes, véhicules, sièges ; *à l'écran* : les cases « Affichages » de Réglages, aux deux endroits et toujours d'accord ; *écran propre* : tout disparaît, les boutons reviennent après 30 s (réglable), par Échap ou un appui long.
-12. Lampes à menu, interrupteurs qui commandent un autre objet : pas repris (172 lampes sur 5 293).
-13. **Démo** (`Web_3d_demo`, 1.16.0) à passer en 1.16.x : page, carte et `VERSION` seulement. **Elle pèse environ 912 Mo pour une limite d'environ 1 Go.** `houses` y est Free House Gallery I, `concert` est ForrestTheater ; ses zones viennent de la démo, pas du site.
-14. **Réponses au post OpenSimWorld** (quel effet de script manque le plus) : pas de nouvelles.
-15. **Exporter un objet seul** en gardant sa porte et ses places assises ; un GLB importé ne peut pas être rendu ouvrable.
-16. **Alléger les objets répétés vus de loin**, pour les machines modestes.
-17. Avertissement Node.js 20 des actions GitHub : `checkout@v4`, `setup-python@v5`, `cache@v4`, `upload-artifact@v4` à relever.
-18. **Avatars personnels** (`claude/AVATARS.md` dans le Projet), puis **Orbi** (`claude/ORBI.md`). Rien d'écrit dans le code.
+11. **Véhicules** : 542 objets dans 49 régions, dont 134 dans Auto Salone. Lire dans le script le type, la vitesse, la direction, la place du conducteur, les bruits ; adapter la touche J, qui conduit aujourd'hui tout objet de la même façon. **Il a refusé qu'on les laisse de côté.** Puis les **diaporamas** (663 objets, à trier : torches, cheminées, champs de RB farm et tapis y sont classés à tort).
+12. **Cartouche « Affichage »**, à côté de Qualité (sa demande) : *repères* visibles à travers les murs, avec nom et distance, comme la touche T : portails, portes, lampes, véhicules, sièges ; *à l'écran* : les cases « Affichages » de Réglages, aux deux endroits et toujours d'accord ; *écran propre* : tout disparaît, les boutons reviennent après 30 s (réglable), par Échap ou un appui long.
+13. Lampes à menu, interrupteurs qui commandent un autre objet : pas repris (172 lampes sur 5 293).
+14. **Démo** (`Web_3d_demo`, 1.16.0) à passer en 1.16.x : page, carte et `VERSION` seulement. **Elle pèse environ 912 Mo pour une limite d'environ 1 Go.** `houses` y est Free House Gallery I, `concert` est ForrestTheater ; ses zones viennent de la démo, pas du site.
+15. **Réponses au post OpenSimWorld** (quel effet de script manque le plus) : pas de nouvelles.
+16. **Exporter un objet seul** en gardant sa porte et ses places assises ; un GLB importé ne peut pas être rendu ouvrable.
+17. **Alléger les objets répétés vus de loin**, pour les machines modestes.
+18. Avertissement Node.js 20 des actions GitHub : `checkout@v4`, `setup-python@v5`, `cache@v4`, `upload-artifact@v4` à relever.
+19. **Avatars personnels** (`claude/AVATARS.md` dans le Projet), puis **Orbi** (`claude/ORBI.md`). Rien d'écrit dans le code.
+20. **Vraies textures au lieu d'une couleur unie dans l'aperçu** (immeubles, arches, sols) : annoncé « à étudier », rien de commencé.
 
 *Proposé, sans réponse* : petits exports en WebP ; avertir dans la page quand le serveur de présence est trop ancien.
 
@@ -50,23 +50,21 @@
 
 *Chez Klaatou, à son rythme : ne pas relancer* : descriptions de la carte ; fin de ses modifications de HOME SAILS ; **portes enregistrées ouvertes ou décalées : il les corrige à la main avec U**.
 
-**Clos, ne plus en parler** : recherche automatique des portes ouvertes et bouton « Position fermée » (refusé : U suffit) ; lenteur de TokyoU (« ça peut aller ») et ses gris (l'auteur a peint 8 045 parties sans texture) ; Furniture Vault (6 Go, jamais convertie) ; DragonFyre 2023 update ; mer de Houses à 20 m ; portes qu'un script fait disparaître ; arrivées Ballon et Grue de la démo ; lampe sans lumière de This_n_That ; portée des lampes ; choix du nom `laisse_de_cote.py`, remplacé.
+**Clos, ne plus en parler** : recherche automatique des portes ouvertes et bouton « Position fermée » (refusé : U suffit) ; lenteur de TokyoU (« ça peut aller ») et ses gris (l'auteur a peint 8 045 parties sans texture) ; Furniture Vault (6 Go, jamais convertie) ; DragonFyre 2023 update ; mer de Houses à 20 m ; portes qu'un script fait disparaître ; arrivées Ballon et Grue de la démo ; lampe sans lumière de This_n_That ; portée des lampes ; choix du nom `laisse_de_cote.py`, remplacé. ; V4 Airport (supprimée, rendu raté ; il la remettra peut-être : `--only "^V4.Airport"`, sans `--missing-objects` ni `--update`) ; 290 régions traitées sur 294 (Chateau_de_la_Chapelle, ForrestTheater, Jungle_Isle et ShowRoom3D viennent de GLB, sans OAR) ; Undersea Observatory sans téléporteur (elle n'en a pas) ; images par seconde au repos.
 
 **Coupure du PC le 25/12/2026 vers 13:50** : écran noir net, code 0, aucun fichier d'erreur ; cause inconnue (alimentation d'un an, 1 000 W ; carte de calcul au repos et déjà bridée). Une seule fois. Après une coupure, son site répond 502 : relancer les deux `python -m http.server` et la VM.
 
-**Limites connues des derniers lots** : une seule pose assise, les animations de l'OAR ne sont pas reprises ; une porte d'un seul morceau avec son mur ne s'ouvre pas ; une porte déplacée puis exportée avant la 1.16.20 garde l'ancien mouvement en deux temps ; l'église d'Arcadia Slum garde son propre chant ; de courts arrêts restent possibles juste après l'arrivée dans une région très lourde (essai : 8 s sur 60 au lieu de 22) ; au-delà du décor détaillé, l'aperçu reste simplifié.
+**Limites connues des derniers lots** : une seule pose assise, les animations de l'OAR ne sont pas reprises ; une porte d'un seul morceau avec son mur ne s'ouvre pas ; une porte déplacée puis exportée avant la 1.16.20 garde l'ancien mouvement en deux temps ; l'église d'Arcadia Slum garde son propre chant ; de courts arrêts restent possibles juste après l'arrivée dans une région très lourde (essai : 8 s sur 60 au lieu de 22) ; au-delà du décor détaillé, l'aperçu reste simplifié. **Téléporteurs** : l'outil juge le plancher sur la boîte de chaque objet (un vaisseau creux passe) ; la page fait le vrai tri, mais seulement en promenade et dans les tuiles chargées ; deux panneaux d'Alpha Centauri ont des destinations décalées dans leur propre script, cassées aussi dans OpenSim. **Aperçu** : seule la page sait poser les objets répétés ; une page d'avant la 1.16.23 ne les montre pas : mettre à jour `index.html` en même temps que `glb2tiles.py`.
 
-**Leçons (25/12/2026)**
-- **Ne pas présenter une déduction comme son constat** : « TokyoU lente » venait d'une mesure faite pendant ses conversions ; il ne l'avait jamais dit.
-- **Vérifier une règle sur ce qu'il voit avant de bâtir dessus** : la recherche des portes ouvertes se trompait 5 fois sur 5 (une porte ouverte se plaque contre la paroi voisine, l'outil la prenait pour un encadrement). La liste sans correction a évité d'ouvrir 280 portes fermées.
-- **Un repli « utile » se propage** : prêter le son d'un autre objet (1.16.7) a fait chanter 52 portes. Un son manquant reçoit un son neutre.
-- **Une amélioration change les poids** : garder les plates-formes (1.16.15) a rempli le budget de tuiles, d'où les arrêts deux lots plus tard. Mesurer après avec les vraies tuiles : leur index se lit sur son site.
-- **Croire la première description** : « ça ne faisait pas ça avant » donnait la cause.
-- **Quand il dit « go » à une correction promise, la livrer tout de suite** : jamais « ce sera dans le prochain lot ».
-- **Une commande `oars2site.py` se donne avec son `cd`** vers `P:\_OpenSim\SL&OS\Web_3d` ; elle a échoué lancée depuis le dépôt.
-- **Ne pas redemander ce qui est déjà su** : version du serveur de présence, site déjà en ligne (il lit directement `Sites`).
-- **Avant de clore, relire toute la conversation** : cette fois, les quatre régions à compresser, le turbo coupé et le détail des repères manquaient à la liste.
-- Bac à sable : jamais deux suites de tests en même temps, ni deux essais qui écrivent dans le même journal (faux échec de `v33`) ; jamais de script nommé comme un module Python (`re.py`) ; `open(f, "w").write(open(f).read())` vide le fichier.
+**Leçons (25/12/2026, soir)**
+- **Trois lots de suite pour des téléporteurs faux** : l'outil devinait ce que la page sait (y a-t-il un plancher ?). Mettre le contrôle là où se trouve l'information. Et demander **les vrais fichiers de quelques régions avant** le premier lot, pas après.
+- **Une donnée enregistrée n'est pas une intention** : la place assise lointaine d'un OAR peut être un vieux reste copié avec l'objet. Indice : le même écart d'une copie à l'autre.
+- **Images par seconde** : la page ne redessine que ce qui bouge. Un chiffre relevé vue immobile (20, 3, « image fixe ») ne dit rien de la carte graphique ; faire tourner la vue.
+- **Donner la cause seulement après l'avoir vue sur son fichier** : les plaques blanches n'étaient pas une image répétée, mais des rondelles soudées.
+- **Juger une correction d'un défaut à l'endroit qu'il montre, et partout autour** : la 1.16.22 a réparé les fleurs et cassé l'eau.
+- **Une commande qui cherche un fichier par son nom filtre aussi l'extension** : la vignette `.jpg` porte le nom de l'OAR.
+- **Un nouveau fichier facultatif `NOM.x.json` donne un 404 normal** : l'ajouter à la liste tolérée de `tests/v31.py`.
+- **Avant de redonner une commande, lire `main`** : « vérifie avant de me redonner les commandes ».
 
 ## 0. Au début d'une conversation
 
@@ -82,7 +80,7 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 
 ### 2.1 Dépôt et versions
 
-- **Relevé dans `VERSIONS.json` de `main` au commit `9d6a969` (1.16.21, 25/12/2026, build de Klaatou)** : `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html` 1.16.21 ; `oar2glb.py` 1.16.20 ; `oars2site.py` 1.16.16 ; `glb2tiles.py` 1.16.15 ; `presence_server.py` 1.16.10 ; `web3d_gui.py` 1.15.292 ; `iar2oar.py` 1.15.94 ; `diag_carte.py`, `extraire_batiments.py` 1.14.3. `tools/scripts_oar.py` se lance depuis `tools\`, sans numéro. Relevés précédents : `REPRISE_ARCHIVE.md`.
+- **Relevé dans `VERSIONS.json` de `main` au commit `75309d0` (1.16.28, 25/12/2026, build de Klaatou)** : `glb-viewer.html`, `glb2html.py`, `index.html` 1.16.28 ; `carte.html`, `oar2glb.py` 1.16.27 ; `oars2site.py` 1.16.26 ; `glb2tiles.py` 1.16.24 ; `presence_server.py` 1.16.10 ; `web3d_gui.py` 1.15.292 ; `iar2oar.py` 1.15.94 ; `diag_carte.py`, `extraire_batiments.py` 1.14.3. `tools/scripts_oar.py` se lance depuis `tools\`, sans numéro. Relevés précédents : `REPRISE_ARCHIVE.md`.
 - `dist\` est suivi par git (depuis la 1.1.6) : après `python build.py`, il se commite avec le lot ; `python .\tests\dist_a_jour.py` doit passer. **`VERSION` = compteur de lots** ; la publication (`X.Y.Z`, étiquette `vX.Y.Z`) n'est décidée que par Klaatou, jamais de mon initiative. **Numéro par fichier fabriqué** (`VERSIONS.json`, écrit par `build.py` : un fichier ne change de numéro que si son contenu change ; à relire après build ; **le build de Klaatou fait foi, relire `VERSIONS.json` de `main`**).
 - Versions v14 à v52 : décrites dans `CHANGELOG.md` et `docs/fr/HISTORIQUE.md`. `INDEX.md` (par intention) et `REFERENCE_JSON.md` (champ par champ) sont les portes d'entrée des documents.
 - **Intégration continue (1.13.28)** : `.github/workflows/ci.yml`, déclenché à chaque push sur `main`, chaque demande de fusion et à la demande (Python 3.11 ; cache de `.cache`, donc de three.js). **Job `rapide`** (bloquant, environ 6 min) : `python build.py`, `tests/dist_a_jour.py`, puis tous les tests qui n'utilisent pas `playwright` (hors `h37`, `glbfab`, `vider_tube`, `tout`, `ffmpeg_chemin`, `gui`). **Job `navigateur`** (**bloquant depuis la 1.13.55**, environ 45 min, 90 min au plus) : Chromium sans tête, ffmpeg, `tests/tout.py --sauf "^gui$" --delai 300`, journaux de `tests_logs\` en pièce jointe `tests_logs` du passage. **Premier passage (30/11/2026)** : 134 tests sur 140 réussis, 6 échecs (tous traités aux lots 1.13.29 et 1.13.30). **Passage nº 13 (01/12/2026)** : 139 sur 140, seul `chat_replie` en échec (corrigé en 1.13.42). **Depuis la 1.13.44 un bloc `concurrency`** (groupe `ci-${{ github.ref }}`, `cancel-in-progress: true`) annule le passage en cours quand un autre push arrive ; les passages nº 14 à 16, lancés avant, ont été annulés à la main par Klaatou ; **passages du 01/12/2026** (Klaatou joint le zip `tests_logs`) : nº 17 annulé ; nº 18 : `bulle_radio` en échec (→ 1.13.45) ; nº 19 annulé ; nº 20 : `lien_image` et `zone_labels` (→ 1.13.47) ; nº 21 : `voix_page` (→ 1.13.48) ; **nº 22 vert (144 sur 144), nº 23 vert (146 sur 146)** ; nº 24 annulé par le push suivant ; **nº 25 et nº 26 verts (146 sur 146), nº 27 vert (147 sur 147)**. **Le job est bloquant depuis la 1.13.55** (un échec rend le passage entier rouge ; aucune règle de protection de branche n'est connue : le push n'est pas empêché). Le délai du job navigateur est de 600 s par test. **À faire** : relire le passage du commit `1de8ad1` (149 tests attendus) et les suivants. Les avertissements « Node.js 20 is deprecated » des actions GitHub sont sans effet. Le bac à sable n'a **pas** accès à l'API GitHub (ni aux passages ni aux pièces jointes) : Klaatou joint le zip `tests_logs` ; lire `resume.txt` puis les journaux.
@@ -124,6 +122,11 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 - **Bac à sable** : voir § 7.
 
 ## 5. Décisions de conception arrêtées (ne pas rediscuter sans demande de Klaatou)
+
+**Décisions de Klaatou et formats du 25/12/2026 (1.16.22 à 1.16.28)**
+- **Fenêtre Arrivées** : les panneaux de téléportation des OAR y sont, sous les arrivées posées, une ligne par destination ; une arrivée posée au même endroit remplace la ligne. Redimensionnable « comme les autres », ascenseur accepté.
+- **Aperçu** : léger d'abord (20 Mo jugés déraisonnables, 4,9 Mo validés), le mode Normal doit suffire. Format : nœud `web3d-formes` (`extras.formes: 1`), posé par `ovFormes` (`src/core.js`) ; formes reconnues même à des tailles différentes (rapport 2 au plus).
+- **`NOM.teleports.json`** : `version` 1, clés `n`, `no`, `at`, `to`, `f`, `tap`, `in`, et `not` à côté de `teleports` (`REFERENCE_JSON.md` § 11.18).
 
 *Repris des états archivés le 23/12/2026, tels quels (« ci-dessus » et « en-tête » renvoient à `REPRISE_ARCHIVE.md`) :*
 
@@ -385,6 +388,8 @@ La liste à jour est « À faire / ouvert » de l'en-tête. Celles d'avant le 25
 
 ### 6.2 Essais restant à faire par Klaatou (non testés ici : Windows, Edge, tactile)
 
+**Lots 1.16.22 à 1.16.28** : essayés ici dans Chromium sans tête et Python 3.11, sur une vraie tuile et l'aperçu d'Island of Peace, les 60 scripts de téléporteurs et les relevés de 43 régions ; par Klaatou : aperçu de l'île, scan des 290 régions, numéros dans la liste, message « Rien sous cette arrivée ». **Restent** : liste d'Alpha Centauri Trek en 1.16.28 ; « The City » de Lost City ; une région de conférence (Breakout Zone OSCC 2013, landing-zone oscc13) ; coin des quatre fenêtres sous Edge ; arrivées dans une région en tuiles ; aperçu des 13 régions reconverties.
+
 **Lots 1.16.13 à 1.16.21** : essayés ici dans Chromium sans tête et Python 3.11, sur des régions fabriquées et sur de vrais relevés (moulin, bar et portes d'Island of Peace, portes d'Arcadia Slum, Gravity, Castle, Tiki Summer, Freebie Mall 2, OAR de TokyoU) ; par Klaatou : conversions réelles sous Windows, bancs, panneaux de téléportation, promenade sur Island of Peace. **Restent** : balançoire du bar ; lampes au clic vues par un second visiteur ; « Décor détaillé » sur sa carte graphique (« Loin » est son défaut) et sur un téléphone ; premier plan en vue globale ; portes d'Arcadia Slum après `--doors-only` (son et gond).
 
 **Lots 1.16.5 à 1.16.11** : essayés ici dans Chromium sans tête et Python 3.11, sur des régions fabriquées ; lecture seule de trois vrais OAR (The Lost Woods, Sacred Paradise, Building Supply). **Restent** : « Rendre ouvrable » sur une vraie porte de maison avec Élément et sa poignée ; le bruit dans la page ; s'asseoir sur de vrais sièges ; porte et avatar assis vus par un second visiteur par la VM ; écran tactile ; choix du fichier commun `lieux_web3d.json` dans la fenêtre de Windows (Edge et Comet, 1.15.295).
@@ -409,13 +414,25 @@ Relais de flux `http` par un serveur à soi ; écran vidéo de scène ; lecture 
 
 ### 6.4 Documents en retard (règle 16)
 
-- **Au 25/12/2026 (1.16.21)** : lots 1.16.13 à 1.16.21 documentés en français et en anglais (manuel, `REFERENCE_JSON`, `CONVERTIR_OARS`, historiques, les deux CHANGELOG). **En retard** : `PROCEDURES_SIMPLES` et les index ne parlent pas encore de « Rendre ouvrable », de « S'asseoir », de `scripts_oar.py`, de `--missing-objects`, de `--lights-only` ni de « Décor détaillé ». Les relevés précédents sont dans `REPRISE_ARCHIVE.md`.
+- **Au 25/12/2026 (1.16.28)** : lots 1.16.13 à 1.16.28 documentés en français et en anglais (manuel, `REFERENCE_JSON`, `CONVERTIR_OARS`, historiques, les deux CHANGELOG). **En retard** : `PROCEDURES_SIMPLES` et les index ne parlent pas encore de « Rendre ouvrable », de « S'asseoir », de `scripts_oar.py`, de `--missing-objects`, de `--lights-only`, de `--teleports-only`, des panneaux de la fenêtre Arrivées, du coin des fenêtres ni de « Décor détaillé ». Les relevés précédents sont dans `REPRISE_ARCHIVE.md`.
 
 ### 6.5 Règles de documentation
 
 Toute modification du manuel, des procédures ou de l'historique se fait dans les deux langues, puis `verif_trad.py` sur le couple (0 erreur exigée ; les avertissements de glossaire et de lignes « en français » sont connus) ; chaque lot ajoute sa ligne à `docs/fr/HISTORIQUE.md` et `docs/en/HISTORY.md` **et** une entrée dans les deux CHANGELOG ; le code en ligne est **identique** dans les deux langues. `REFERENCE_OPTIONS.md` est refait par `python build.py` (chez Klaatou : à commiter avec le lot). **Historiques** : une ligne par lot, rangée **à la fin** du tableau (avant « Commandes utiles »), dans l'ordre des lots ; ne jamais insérer au même endroit à chaque lot (l'ordre inverse des lots 1.12.15 à 1.12.26, trouvé le 21/11/2026, venait de là). **Annexe du manuel (§ 13)** : un lot se range sous le bloc de **sa** version. **`verif_trad`** : un nom de document n'est pas du code en ligne (texte simple), et un exemple de commande (`/mp pseudo message`) s'écrit à l'identique dans les deux langues.
 
 ## 7. Limites connues et pièges
+
+**Leçons (25/12/2026, lots 1.16.13 à 1.16.21)**
+- **Ne pas présenter une déduction comme son constat** : « TokyoU lente » venait d'une mesure faite pendant ses conversions ; il ne l'avait jamais dit.
+- **Vérifier une règle sur ce qu'il voit avant de bâtir dessus** : la recherche des portes ouvertes se trompait 5 fois sur 5 (une porte ouverte se plaque contre la paroi voisine, l'outil la prenait pour un encadrement). La liste sans correction a évité d'ouvrir 280 portes fermées.
+- **Un repli « utile » se propage** : prêter le son d'un autre objet (1.16.7) a fait chanter 52 portes. Un son manquant reçoit un son neutre.
+- **Une amélioration change les poids** : garder les plates-formes (1.16.15) a rempli le budget de tuiles, d'où les arrêts deux lots plus tard. Mesurer après avec les vraies tuiles : leur index se lit sur son site.
+- **Croire la première description** : « ça ne faisait pas ça avant » donnait la cause.
+- **Quand il dit « go » à une correction promise, la livrer tout de suite** : jamais « ce sera dans le prochain lot ».
+- **Une commande `oars2site.py` se donne avec son `cd`** vers `P:\_OpenSim\SL&OS\Web_3d` ; elle a échoué lancée depuis le dépôt.
+- **Ne pas redemander ce qui est déjà su** : version du serveur de présence, site déjà en ligne (il lit directement `Sites`).
+- **Avant de clore, relire toute la conversation** : cette fois, les quatre régions à compresser, le turbo coupé et le détail des repères manquaient à la liste.
+- Bac à sable : jamais deux suites de tests en même temps, ni deux essais qui écrivent dans le même journal (faux échec de `v33`) ; jamais de script nommé comme un module Python (`re.py`) ; `open(f, "w").write(open(f).read())` vide le fichier.
 
 **Leçons (24 et 25/12/2026)**
 - **Le bruit ne se juge pas par la mesure** : deux essais choisis par moi ont été refusés ; une page d'écoute avec 15 sons numérotés a réglé la question en une réponse. Pareil pour tout ce que je ne peux ni entendre ni voir.
