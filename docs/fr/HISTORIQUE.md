@@ -723,6 +723,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 25/12/2026 |            | 1.16.16 | Lot 1.16.16 : lampes et sièges-téléporteurs au clic ; `--lights-only` |
 | 25/12/2026 |            | 1.16.17 | Lot 1.16.17 : téléporteurs vers les plates-formes en altitude |
 | 25/12/2026 |            | 1.16.18 | Lot 1.16.18 : la tuile devant l'avatar se charge même si le budget est plein |
+| 25/12/2026 |            | 1.16.19 | Lot 1.16.19 : `tools/portes_ouvertes.py`, liste des portes enregistrées ouvertes |
 
 ## Commandes utiles
 

@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.19 - list of the doors saved open
+- **`tools/portes_ouvertes.py`**: compares each door with the neighbouring parts (frame, walls), in its position of the OAR then in the other one, and says whether it is open, closed, doubtful or unknown, with the exact angle that closes it. HTML page with a link to each door, and CSV. The tool changes nothing.
+- Tried on the real watermill of Island of Peace (seen by Klaatou): its 5 doors are found open, at 92.2° from their frame.
+- Test: `tests/portes_ouvertes.py`.
+
 ### 25/12/2026: 1.16.18 - endless "Loading the ground"
 - Seen by Klaatou on the platform of Island of Peace: "Loading the ground... 11/12 tiles ready", impossible to walk on. **Cause**: tile budget full. The tile in front of the avatar waited for others, 30 m farther, to leave; where large objects overlap, there was none. It now goes before the others and loads even if the budget is full.
 - Seen by Klaatou at the beach bar: the avatar sits in the counter, in front of the swing. **Cause**: the script shifts the place to make up for its animation, which the page does not play. If no surface is at the right height under the place, and the part that carries it has the size of a seat, the avatar sits on it.

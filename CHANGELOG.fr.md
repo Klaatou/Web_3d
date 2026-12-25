@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.19 - liste des portes enregistrées ouvertes
+- **`tools/portes_ouvertes.py`** : compare chaque porte aux pièces voisines (encadrement, murs), dans sa position de l'OAR puis dans l'autre, et dit si elle est ouverte, fermée, douteuse ou inconnue, avec l'angle exact qui la ferme. Page HTML avec un lien vers chaque porte, et CSV. L'outil ne modifie rien.
+- Essayé sur le vrai moulin d'Island of Peace (constat de Klaatou) : ses 5 portes sont reconnues ouvertes, à 92,2° de leur encadrement.
+- Test : `tests/portes_ouvertes.py`.
+
 ### 25/12/2026 : 1.16.18 - « Chargement du sol » sans fin
 - Constat de Klaatou sur la plate-forme d'Island of Peace : « Chargement du sol... 11/12 tuiles prêtes », impossible d'avancer. **Cause** : budget de tuiles plein. La tuile devant l'avatar attendait que d'autres, plus lointaines de 30 m, partent ; là où de grands objets se chevauchent, il n'y en avait pas. Elle passe maintenant avant les autres et se charge même si le budget est plein.
 - Constat de Klaatou au bar de la plage : l'avatar assis dans le comptoir, devant la balançoire. **Cause** : le script décale la place pour rattraper son animation, que la page ne joue pas. Si aucune surface n'est à la bonne hauteur sous la place, et que la partie qui la porte a la taille d'un siège, l'avatar s'assoit sur elle.

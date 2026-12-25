@@ -723,6 +723,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 25/12/2026 |            | 1.16.16 | Batch 1.16.16 : lamps and teleporting seats on a click; `--lights-only` |
 | 25/12/2026 |            | 1.16.17 | Batch 1.16.17 : teleporters to the platforms at altitude |
 | 25/12/2026 |            | 1.16.18 | Batch 1.16.18 : the tile in front of the avatar loads even if the budget is full |
+| 25/12/2026 |            | 1.16.19 | Batch 1.16.19 : `tools/portes_ouvertes.py`, list of the doors saved open |
 
 ## Useful commands
 
