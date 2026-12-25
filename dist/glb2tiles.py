@@ -163,8 +163,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.15 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
-MARK = "d21ccf4d"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.22 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
+MARK = "46e37e44"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -1863,9 +1863,147 @@ def couper(poly, axe, lim, sens):
     return out
 
 
+OV_CARTES_MAX = 3.0          # 1.16.22 : une touffe gardée pour plusieurs n'est jamais agrandie plus que cela
+
+
+def composantes(lignes, sommet):
+    """1.16.22 : numéro de la pièce (rondelle de fleurs, touffe, feuille) de chaque triangle : deux triangles d'une même pièce partagent un sommet (même place, même point de l'image)."""
+    par = {}
+
+    def tete(a):
+        while par[a] != a:
+            par[a] = par[par[a]]
+            a = par[a]
+        return a
+    nom = [sommet(r) for r in lignes]
+    for c in nom:
+        par.setdefault(c, c)
+    for k in range(0, len(nom), 3):
+        a = tete(nom[k])
+        for c in nom[k + 1:k + 3]:
+            b = tete(c)
+            if a != b:
+                par[b] = a
+    num = {}
+    return [num.setdefault(tete(nom[k]), len(num)) for k in range(0, len(nom), 3)]
+
+
+def en_carre(pts, tris, grande=1e30):
+    """1.16.22 : une pièce presque plate et posée droit sur l'image (rondelle, feuille) devient un seul carré : 4 sommets et ses triangles ; None sinon.
+    Une pièce ronde de plus de `grande` mètres garde des angles coupés : un angle entier montrerait, en grand, le dessin voisin de l'image. pts : {ligne: (x, y, z, u, v)}."""
+    q = list(pts.values())
+    n = len(q)
+    mo = [sum(w[k] for w in q) / n for k in range(5)]
+    d = [[w[k] - mo[k] for k in range(5)] for w in q]
+    uu, vv, uv = sum(w[3] * w[3] for w in d), sum(w[4] * w[4] for w in d), sum(w[3] * w[4] for w in d)
+    det = uu * vv - uv * uv
+    if det <= 1e-6 * uu * vv or det <= 0:
+        return None
+    A, B = [], []                                # place = moyenne + A * u + B * v, au mieux
+    for k in range(3):
+        a, b = sum(w[k] * w[3] for w in d), sum(w[k] * w[4] for w in d)
+        A.append((a * vv - b * uv) / det)
+        B.append((b * uu - a * uv) / det)
+    ecart = sum((w[k] - A[k] * w[3] - B[k] * w[4]) ** 2 for w in d for k in range(3))
+    if ecart > 0.06 * sum(w[k] * w[k] for w in d for k in range(3)):
+        return None
+    u0, u1, v0, v1 = min(w[3] for w in d), max(w[3] for w in d), min(w[4] for w in d), max(w[4] for w in d)
+    plus = moins = 0.0
+    for t in tris:
+        a, b, c = (pts[r] for r in t)
+        s = ((b[3] - a[3]) * (c[4] - a[4]) - (c[3] - a[3]) * (b[4] - a[4])) / 2
+        plus, moins = plus + max(s, 0.0), moins + max(-s, 0.0)
+    if max(plus, moins) < 0.55 * (u1 - u0) * (v1 - v0):      # le carré montrerait trop de ce que la pièce ne montre pas
+        return None
+    tour = (u0, v0), (u1, v0), (u1, v1), (u0, v1)
+    if max(plus, moins) < 0.9 * (u1 - u0) * (v1 - v0) and max(max(w[k] for w in q) - min(w[k] for w in q) for k in range(3)) > grande:
+        a, b = 0.29 * (u1 - u0), 0.29 * (v1 - v0)
+        tour = (u0 + a, v0), (u1 - a, v0), (u1, v0 + b), (u1, v1 - b), (u1 - a, v1), (u0 + a, v1), (u0, v1 - b), (u0, v0 + b)
+    som = [tuple(mo[k] + A[k] * u + B[k] * v for k in range(3)) + (mo[3] + u, mo[4] + v) for u, v in tour]
+    out = [(0, k, k + 1) for k in range(1, len(tour) - 1)] if plus >= moins else []
+    if moins > plus or moins > 0.55 * (u1 - u0) * (v1 - v0):
+        out += [(0, k + 1, k) for k in range(1, len(tour) - 1)]
+    return som, out
+
+
+def eclaircir(pieces, cible, lo, hi):
+    """1.16.22 : trop de pièces : on en garde une partie, répartie partout, les grandes d'abord ; chacune est agrandie pour couvrir autant. Jamais deux pièces réunies : l'image reste entière."""
+    def aire(p):
+        t = 0.0
+        for a, b, c in ((p[0][i], p[0][j], p[0][k]) for i, j, k in p[1]):
+            x, y = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
+            t += math.sqrt((x[1] * y[2] - x[2] * y[1]) ** 2 + (x[2] * y[0] - x[0] * y[2]) ** 2 + (x[0] * y[1] - x[1] * y[0]) ** 2) / 2
+        return t
+    aires = [aire(p) for p in pieces]
+    poids = [24 * len(p[0]) + 6 * len(p[1]) for p in pieces]
+    total, tout = sum(aires), sum(poids)
+    if tout <= cible or total <= 0:
+        return pieces
+    et = max(hi[k] - lo[k] for k in range(3)) or 1.0
+
+    def rang(p):                                 # ordre qui garde les voisins ensemble : le choix régulier est alors réparti
+        c = [min(1023, max(0, int((sum(w[k] for w in p[0]) / len(p[0]) - lo[k]) / et * 1023))) for k in range(3)]
+        return sum((c[k] >> b & 1) << (3 * b + k) for b in range(10) for k in range(3))
+    utiles, cumul = [], 0.0                      # les miettes (fleur seule au bord d'un massif) partent d'abord : agrandies, elles feraient des taches
+    for i in sorted(range(len(pieces)), key=lambda i: -aires[i]):
+        if cumul > 0.95 * total:
+            break
+        utiles.append(i)
+        cumul += aires[i]
+    total, tout = cumul, sum(poids[i] for i in utiles)
+    ordre = sorted(utiles, key=lambda i: (rang(pieces[i]), i))
+    n = max(1, min(len(utiles), len(utiles) * cible // tout))
+    while True:
+        pas, cumul, seuil, gardes = total / n, 0.0, total / n / 2, []
+        for i in ordre:
+            cumul += aires[i]
+            if cumul > seuil:
+                gardes.append(i)
+                while seuil < cumul:
+                    seuil += pas
+        if n == 1 or sum(poids[i] for i in gardes) <= cible * 1.05:
+            break
+        n = max(1, int(n * 0.85))
+    ech = total / sum(aires[i] for i in gardes)
+    out = []
+    for i in gardes:
+        som, tris = pieces[i]
+        e = min(OV_CARTES_MAX, max(1.0, math.sqrt(min(ech, pas / aires[i]) if aires[i] else 1.0)))
+        c = [sum(w[k] for w in som) / len(som) for k in range(3)]
+        q = [[c[k] + (w[k] - c[k]) * e for k in range(3)] for w in som]
+        for k in range(3):                       # reste dans la boîte de l'objet : une fleur agrandie ne s'enfonce pas dans le sol
+            a, b = min(w[k] for w in q), max(w[k] for w in q)
+            d = (lo[k] + hi[k] - a - b) / 2 if b - a > hi[k] - lo[k] else max(0.0, lo[k] - a) - max(0.0, b - hi[k])
+            for w in q:
+                w[k] += d
+        out.append(([tuple(w) + tuple(z[3:]) for w, z in zip(q, som)], tris))
+    return out
+
+
+def etager(pieces, lo, hi):
+    """1.16.22 : massif plat : ses pièces, devenues toutes plates, se confondraient et scintilleraient ; les plus grandes restent dessous, les autres montent un peu (1 % de la largeur au plus)."""
+    d = [hi[k] - lo[k] for k in range(3)]
+    k = d.index(min(d))
+    if len(pieces) < 2 or d[k] > 0.1 * max(d):
+        return pieces
+    a, b = [q for q in range(3) if q != k]
+
+    def aire(p):                                 # surface vue de dessus, signée : le signe dit de quel côté le massif se voit
+        t = sum((p[0][j][a] - p[0][i][a]) * (p[0][m][b] - p[0][i][b]) - (p[0][m][a] - p[0][i][a]) * (p[0][j][b] - p[0][i][b]) for i, j, m in p[1]) / 2
+        return -t if k == 1 else t
+    aires = [aire(p) for p in pieces]
+    if abs(sum(aires)) < 0.5 * sum(abs(v) for v in aires):
+        return pieces
+    pas = math.copysign(0.01 * max(d) / (len(pieces) - 1), sum(aires))
+    out = list(pieces)
+    for n, i in enumerate(sorted(range(len(pieces)), key=lambda i: -abs(aires[i]))):
+        out[i] = [tuple(v + pas * n if q == k else v for q, v in enumerate(w)) for w in pieces[i][0]], pieces[i][1]
+    return out
+
+
 def feuillage_simple(plan, key, pr, f, res):
     """1.16.4 : triangles d'un feuillage : (sommets, UV dans la vignette de 0 à 1, indices). Regroupement comme regrouper(), mais deux sommets ne se réunissent que
-    s'ils sont aussi voisins dans l'image. Chaque triangle est ramené dans une seule période de l'image ; s'il en couvre plusieurs, l'image y est montrée une fois."""
+    s'ils sont aussi voisins dans l'image, et (1.16.22) dans la même pièce : avant, les rondelles d'un massif de fleurs étaient soudées entre elles et l'image s'étirait de l'une à l'autre. Chaque triangle est ramené dans une seule période de l'image ; s'il en couvre plusieurs, l'image y est montrée une fois."""
     uv = lire_uv(plan, pr, f[3], f[2])
     if uv is None:
         return None
@@ -1876,20 +2014,47 @@ def feuillage_simple(plan, key, pr, f, res):
     lignes = [i - imin for i in idx[:len(idx) // 3 * 3]]
     fin = 4 if res >= 7 else 2
     if p.tri > (200 if res > OV_RESOLUTION else 60) and et > 0:
-        inv, g, ou, somme = res / et, {}, {}, []
+        inv = res / et
         for r in set(lignes):
-            u, v = us[r], vs[r]
-            if not (math.isfinite(u) and math.isfinite(v)):
-                u = v = us[r] = vs[r] = 0.0
-            c = g.setdefault((int((xs[r] - p.lo[0]) * inv), int((ys[r] - p.lo[1]) * inv), int((zs[r] - p.lo[2]) * inv), math.floor(u * fin), math.floor(v * fin)), len(g))
-            if c == len(somme):
-                somme.append([0.0] * 6)
-            t = somme[c]
-            t[0] += xs[r]; t[1] += ys[r]; t[2] += zs[r]; t[3] += u; t[4] += v; t[5] += 1
-            us[r], vs[r] = u, v
-            ou[r] = c
-        xs, ys, zs, us, vs = [[t[k] / t[5] for t in somme] for k in range(5)]
-        lignes = [ou[r] for r in lignes]
+            if not (math.isfinite(us[r]) and math.isfinite(vs[r])):
+                us[r] = vs[r] = 0.0
+        case = {r: (int((xs[r] - p.lo[0]) * inv), int((ys[r] - p.lo[1]) * inv), int((zs[r] - p.lo[2]) * inv), math.floor(us[r] * fin), math.floor(vs[r] * fin)) for r in set(lignes)}
+        # poids voulu (octets, 24 par sommet et 2 par indice) : celui du regroupement par cases, toutes pièces confondues
+        vus = {min(t, t[1:] + t[:1], t[2:] + t[:2]) for t in zip(*[(case[r] for r in lignes)] * 3) if len(set(t)) == 3}
+        cible = 24 * len({c for t in vus for c in t}) + 6 * len(vus)
+        num = composantes(lignes, lambda r: (round(xs[r], 5), round(ys[r], 5), round(zs[r], 5), round(us[r], 4), round(vs[r], 4)))
+        parts = {}
+        for k, c in enumerate(num):
+            parts.setdefault(c, []).append(tuple(lignes[3 * k:3 * k + 3]))
+        pieces = []
+        for tris in parts.values():
+            pts = {r: (xs[r], ys[r], zs[r], us[r], vs[r]) for t in tris for r in t}
+            carre = en_carre(pts, tris, 0.6 * et) if len(tris) > 2 else None
+            if carre is None and len(tris) > 2:
+                g, ou, somme, vus = {}, {}, [], set()
+                for r, w in pts.items():
+                    c = ou[r] = g.setdefault(case[r], len(g))
+                    if c == len(somme):
+                        somme.append([0.0] * 6)
+                    for k in range(5):
+                        somme[c][k] += w[k]
+                    somme[c][5] += 1
+                for t in tris:
+                    t = tuple(ou[r] for r in t)
+                    if len(set(t)) == 3:
+                        vus.add(min(t, t[1:] + t[:1], t[2:] + t[:2]))
+                carre = [tuple(w[k] / w[5] for k in range(5)) for w in somme], sorted(vus)
+            elif carre is None:
+                g = {r: k for k, r in enumerate(pts)}
+                carre = list(pts.values()), [tuple(g[r] for r in t) for t in tris]
+            if carre[1]:
+                pieces.append(carre)
+        xs, ys, zs, us, vs, lignes = [], [], [], [], [], []
+        for som, tris in etager(eclaircir(pieces, max(cible, 900), p.lo, p.hi), p.lo, p.hi):
+            n = len(xs)
+            for liste, k in ((xs, 0), (ys, 1), (zs, 2), (us, 3), (vs, 4)):
+                liste.extend(w[k] for w in som)
+            lignes += [n + r for t in tris for r in t]
     sommets, out, verts, uvs, vus = {}, [], array.array("f"), array.array("f"), set()
 
     def poser(pt, bu, bv, eu, ev):
@@ -1911,6 +2076,11 @@ def feuillage_simple(plan, key, pr, f, res):
         poly = [(xs[i], ys[i], zs[i], us[i], vs[i]) for i in t]
         u0, v0 = math.floor(min(q[3] for q in poly) + 2e-2), math.floor(min(q[4] for q in poly) + 2e-2)
         nu, nv = max(1, math.ceil(max(q[3] for q in poly) - u0 - 2e-2)), max(1, math.ceil(max(q[4] for q in poly) - v0 - 2e-2))
+        if nu * nv > 16 and len(lignes) <= 180:  # 1.16.22 : grand tapis d'un ou deux triangles : au plus 4 x 4 images, moins étirées qu'une seule
+            ku, kv = min(1.0, 4 / nu), min(1.0, 4 / nv)
+            poly = [(q[0], q[1], q[2], (q[3] - u0) * ku, (q[4] - v0) * kv) for q in poly]
+            u0 = v0 = 0
+            nu, nv = min(nu, 4), min(nv, 4)
         if nu * nv == 1 or nu * nv > 16:         # une seule période, ou beaucoup trop : l'image est alors montrée une fois
             out.extend([poser(q, u0, v0, 1.0 / nu, 1.0 / nv) for q in poly])
             continue

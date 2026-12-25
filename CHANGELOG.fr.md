@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.22 - vue d'ensemble : fleurs et feuillages non étirés
+- Constat de Klaatou sur Island of Peace : les massifs de fleurs à plat sont de grandes plaques blanches dans la vue d'ensemble. **Cause** : un massif est fait de rondelles de fleurs séparées ; pour alléger, `glb2tiles.py` réunissait les sommets de rondelles voisines, et l'image s'étirait de l'une à l'autre (216 m par image mesurés sur ce massif). Les arbres faits de touffes séparées avaient le même défaut.
+- Deux pièces séparées ne sont plus jamais réunies. Une pièce plate devient un carré ; s'il y en a trop, une partie est gardée, répartie partout et un peu agrandie, avec son image entière.
+- Tapis de quelques triangles où l'image se répète plus de 16 fois : jusqu'à 4 x 4 images au lieu d'une seule étirée.
+- Mesuré sur la tuile du grand massif : 35 700 triangles au lieu de 79 700, 0,72 Mo compressé au lieu de 0,81.
+- Rien d'autre ne change : bâtiments, rochers et sols gardent leur traitement. À voir après reconversion des régions en tuiles.
+- Test : `tests/vue_feuillages.py`. Non essayé : une région entière.
+
 ### 25/12/2026 : 1.16.21 - décor détaillé plus loin
 - Constat de Klaatou sur Island of Peace : le décor reste un aperçu très simplifié jusqu'à une quinzaine de mètres de l'avatar. **Cause** : la limite de tuiles chargées (200 Mo). Le cartouche Qualité reçoit un réglage **« Décor détaillé »** : Normal, Loin (le double), Très loin (le triple), retenu par le navigateur. Loin par défaut sur un ordinateur d'au moins 8 Go de mémoire. Calcul avec les tuiles de cette île : détail jusqu'à 40 m environ au lieu de 11 à 20.
 - **Vue globale** : le premier plan restait en aperçu alors que le fond était détaillé, le détail ne se chargeant qu'autour de la cible. Il se charge aussi devant la caméra, une fois celle-ci immobile.

@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.22 - overview: flowers and foliage no longer stretched
+- Klaatou's finding on Island of Peace: the flat flower beds are large white plates in the overview. **Cause**: a bed is made of separate discs of flowers; to make it lighter, `glb2tiles.py` merged the vertices of neighbouring discs, and the image was stretched from one to the other (216 m per image measured on this bed). Trees made of separate tufts had the same defect.
+- Two separate pieces are never merged any more. A flat piece becomes a square; when there are too many, some are kept, spread everywhere and slightly enlarged, with their whole image.
+- Carpet of a few triangles where the image is repeated more than 16 times: up to 4 x 4 images instead of a single stretched one.
+- Measured on the tile of the large bed: 35,700 triangles instead of 79,700, 0.72 MB compressed instead of 0.81.
+- Nothing else changes: buildings, rocks and grounds keep their processing. To be seen after converting the tiled regions again.
+- Test: `tests/vue_feuillages.py`. Not tried: a whole region.
+
 ### 25/12/2026: 1.16.21 - detailed scenery farther away
 - Klaatou's finding on Island of Peace: the scenery stays a very simplified preview until about fifteen metres from the avatar. **Cause**: the limit of loaded tiles (200 MB). The Quality box gets a **"Detailed scenery"** setting: Normal, Far (double), Very far (triple), remembered by the browser. Far by default on a computer with at least 8 GB of memory. Computed with the tiles of this island: detail up to about 40 m instead of 11 to 20.
 - **Global view**: the foreground stayed a preview while the background was detailed, the detail being loaded only around the target. It is now also loaded in front of the camera, once the camera is still.

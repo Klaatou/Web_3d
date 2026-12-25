@@ -726,6 +726,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 25/12/2026 |            | 1.16.19 | Lot 1.16.19 : `tools/portes_ouvertes.py`, liste des portes enregistrées ouvertes |
 | 25/12/2026 |            | 1.16.20 | Lot 1.16.20 : bruit et gond des portes, tuiles chargées d'avance, porte au contact ; `tools/portes_ouvertes.py` retiré |
 | 25/12/2026 |            | 1.16.21 | Lot 1.16.21 : réglage « Décor détaillé », premier plan détaillé en vue globale |
+| 25/12/2026 |            | 1.16.22 | Lot 1.16.22 : vue d'ensemble : fleurs et feuillages non étirés |
 
 ## Commandes utiles
 

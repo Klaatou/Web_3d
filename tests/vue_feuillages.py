@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""1.16.4 : vue d'ensemble (glb2tiles.py) : feuillages en image découpée, sol d'un seul tenant coloré sommet par sommet, finesse selon la place, part réservée aux feuillages.
+"""1.16.4, 1.16.22 : vue d'ensemble (glb2tiles.py) : feuillages en image découpée, sol d'un seul tenant coloré sommet par sommet, finesse selon la place, part réservée aux feuillages.
 Prérequis : pip install pillow. Lancer : python tests/vue_feuillages.py
 """
 import os; os.environ["WEB3D_LANG"] = "fr"
-import array, io, json, pathlib, shutil, struct, subprocess, sys, tempfile
+import array, io, json, math, pathlib, shutil, struct, subprocess, sys, tempfile
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -44,6 +44,35 @@ def grille(n, sx, sy, uv=1.0, plat=False):
             k = j * (n + 1) + i
             I += (k, k + 1, k + n + 2, k, k + n + 2, k + n + 1)
     return P, U, I
+
+
+def pieces(n, cote, plat=True, r=0.35):
+    """1.16.22 : massif de n rondelles séparées de rayon r (12 triangles chacune), posées dans un carré ; chacune porte l'image entière"""
+    P, U, I = [], [], []
+    c = math.ceil(math.sqrt(n))
+    for m in range(n):
+        x, z, a, b = (m % c + 0.5) * cote / c, -(m // c + 0.5) * cote / c, m * 1.7, len(P) // 3
+        for k in range(13):
+            t = k * math.pi / 6; q = r if k < 12 else 0
+            h = 0.03 * (m % 3) + (0.05 if k == 12 else 0)
+            P += (x + q * math.cos(t + a), h, z - q * math.sin(t + a)) if plat else (x + q * math.cos(t + a), -z + q * math.sin(t + a), h)
+            U += (0.5 + q / r * 0.5 * math.cos(t), 0.5 - q / r * 0.5 * math.sin(t))
+        for k in range(12):
+            I += (b + 12, b + k, b + (k + 1) % 12)
+    return P, U, I
+
+
+def etirement(lire, prs):
+    """(part de la surface où l'image couvre plus de 4 fois sa vraie taille, surface totale) ; vraie taille : 0,7 m"""
+    mauvais = total = 0.0
+    for p in prs:
+        P, U, I = lire(p["attributes"]["POSITION"]), lire(p["attributes"]["TEXCOORD_0"]), [q[0] for q in lire(p["indices"])]
+        for a, b, c in zip(*[iter(I)] * 3):
+            x, y = [P[b][k] - P[a][k] for k in range(3)], [P[c][k] - P[a][k] for k in range(3)]
+            s = math.sqrt((x[1] * y[2] - x[2] * y[1]) ** 2 + (x[2] * y[0] - x[0] * y[2]) ** 2 + (x[0] * y[1] - x[1] * y[0]) ** 2) / 2
+            t = abs((U[b][0] - U[a][0]) * (U[c][1] - U[a][1]) - (U[c][0] - U[a][0]) * (U[b][1] - U[a][1])) / 2 / (112 / 128 * 65535) ** 2
+            total += s; mauvais += s * (math.sqrt(s / max(t, 1e-9)) > 4 * 0.7)
+    return mauvais / max(total, 1e-9), total
 
 
 def ecrire(path, meshes, noeuds):
@@ -119,14 +148,27 @@ try:
     rapport(tri > 2 and abs(aire - 80) < 0.1, "image répétée 3 x 3 : les triangles sont coupés à chaque répétition, même surface", (tri, aire))
     rapport(all(m - 2 <= v <= 65535 - m + 2 for q in uv for v in q), "coordonnées toujours dans la vignette", (min(uv), max(uv)))
 
+    print("--- 2 bis. pièces séparées (1.16.22)")
+    for nom, plat in (("massif de fleurs au sol", True), ("feuillage dressé", False)):
+        ov, j, lire = vue("pieces" + nom[0], [(pieces(900, 15, plat), "arbre"), (grille(8, 8, 8), "maison")], [("Massif", 0, [10, 0, -10]), ("Maison", 1, [40, 0, -10])], "--ov-resolution", "4", "--ov-threshold", "2.9")
+        f = prims(j, "vue-feuillages"); tri = sum(j["accessors"][p["indices"]]["count"] // 3 for p in f); e, s = etirement(lire, f)
+        rapport(f and e < 0.01, nom + " : l'image n'est jamais étirée d'une pièce à l'autre", (e, tri))
+        rapport(tri < 900 and s > 100, nom + " : bien moins de triangles (10 800 au départ), et il couvre encore le terrain", (tri, s))
+        x = [q for p in f for q in lire(p["attributes"]["POSITION"])]
+        rapport(all(9.89 <= q[0] <= 25.11 for q in x) and max(q[0] for q in x) > 22 and min(q[0] for q in x) < 13, nom + " : réparti partout, sans dépasser", (min(q[0] for q in x), max(q[0] for q in x)))
+    ov, j, lire = vue("tapis", [(grille(1, 30, 30, 30.0, True), "arbre"), (grille(8, 8, 8), "maison")], [("Tapis", 0, [10, 0, -10]), ("Maison", 1, [60, 0, -10])])
+    tri = sum(j["accessors"][p["indices"]]["count"] // 3 for p in prims(j, "vue-feuillages"))
+    rapport(16 <= tri <= 100, "grand tapis de deux triangles, image répétée 30 x 30 : plusieurs images au lieu d'une seule étirée", tri)
+
     print("--- 3. place comptée")
+    bombe = grille(20, 9, 12); bombe = ([v if k % 3 != 2 else 4 * math.sin(bombe[0][k - 2]) * math.sin(bombe[0][k - 1]) for k, v in enumerate(bombe[0])],) + bombe[1:]   # arbre d'un seul tenant, pas plat
     maisons = [(f"Maison {i}", 1, [20 * (i % 12), 0, -20 * (i // 12)]) for i in range(60)]
     arbres = [(f"Arbre {i}", 0, [7 * (i % 36), 0, -7 * (i // 36)]) for i in range(900)]
-    F = [(grille(20, 9, 12), "arbre"), (grille(8, 8, 8), "maison")]
-    ov, j, lire = vue("foret", F, maisons + arbres, "--ov-budget", "1.5")
+    F = [(bombe, "arbre"), (grille(8, 8, 8), "maison")]
+    ov, j, lire = vue("foret", F, maisons + arbres, "--ov-budget", "2")
     v = lambda nom: sum(j["accessors"][p["indices"]]["count"] // 3 for p in prims(j, nom))
     g = json.loads((tmp / "foret" / "R.tiles.json").read_text(encoding="utf-8"))["overview"]
-    rapport(ov["bytes"] <= 1.5 * 1048576 and v("vue-ensemble") >= 60 * 100, "forêt : toutes les maisons gardées malgré 900 arbres plus grands qu'elles", (ov, v("vue-ensemble")))
+    rapport(ov["bytes"] <= 2 * 1048576 and v("vue-ensemble") >= 60 * 100, "forêt : toutes les maisons gardées malgré 900 arbres plus grands qu'elles", (ov, v("vue-ensemble")))
     rapport(v("vue-feuillages") > 0 and ov["foliage"]["resolution"] < ov["resolution"], "forêt : feuillages moins fins que le reste, pour en garder plus", ov["foliage"])
     petit = [("Banc", 0, [5, 0, -5])] + maisons
     ov, j, _ = vue("fin", [(grille(2, 2, 2), "maison"), F[1]], petit)
