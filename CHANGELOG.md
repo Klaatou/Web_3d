@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.21 - detailed scenery farther away
+- Klaatou's finding on Island of Peace: the scenery stays a very simplified preview until about fifteen metres from the avatar. **Cause**: the limit of loaded tiles (200 MB). The Quality box gets a **"Detailed scenery"** setting: Normal, Far (double), Very far (triple), remembered by the browser. Far by default on a computer with at least 8 GB of memory. Computed with the tiles of this island: detail up to about 40 m instead of 11 to 20.
+- **Global view**: the foreground stayed a preview while the background was detailed, the detail being loaded only around the target. It is now also loaded in front of the camera, once the camera is still.
+- Only the page: no reconversion.
+- Test: `tests/decor_detaille.py` (new). Not tried: the memory of a real graphics card.
+
 ### 25/12/2026: 1.16.20 - noise and hinge of the doors
 - Klaatou's finding in Arcadia Slum: doors sing "alleluia" when they close. **Cause**: since 1.16.7, a door whose sound is missing from the OAR borrowed the one of another object; the "Door open" sound of the church thus went to about fifty doors. No more borrowing: the sound of the door, otherwise the door recording of the page. The doors "Make openable" also take this recording.
 - Same door: the leaf left its hinge before turning. **Cause**: the place and the rotation, given together by the script, were played one after the other. They are now a single step, and the leaf turns around its hinge.

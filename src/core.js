@@ -878,7 +878,7 @@ function createViewer(container, cfg0, loader) {
   // modèle d'origine (aucun recentrage) ; la rotation de la région est appliquée à la racine des tuiles. Une grille de collision par tuile.
   // Zones liées à un élément (champ mesh) : ignorées (la référence nom#index se calcule sur tout le modèle).
   const TL = { on: !!cfg.tiles, src: null, refs: false, refsKnown: false, refIndex: new Map(), linkDirty: false, linkSig: '', root: null, tiles: [], extent: null, inflight: 0, gridQ: [], pending: null, forced: null, forcedUntil: 0,
-    waitT: -1e9, waitAt: null, waitSince: 0, anchor: null, log: [], lastUpd: 0, infoKey: '', onInfo: null, onError: null, lastError: '', radius: 150, margin: 60, maxBytes: 200 * 1048576, maxTri: 8e6, conc: 4,
+    capB: 200 * 1048576, capT: 8e6, trim: false, vue: null, waitT: -1e9, waitAt: null, waitSince: 0, anchor: null, log: [], lastUpd: 0, infoKey: '', onInfo: null, onError: null, lastError: '', radius: 150, margin: 60, maxBytes: 200 * 1048576, maxTri: 8e6, conc: 4,
     moved: null, movedRefs: new Map(), mgrid: null };   // 1.15.113 : objets pris ou deplaces (groupe jamais decharge), par reference, et leur grille de collision
   // v33 : budget de temps (ms par image) de la construction des grilles de collision : normal, et généreux pour la tuile que l'avatar (ou l'arrivée demandée) attend
   const TILE_AVANCE = 40;   // m
@@ -1179,6 +1179,24 @@ function createViewer(container, cfg0, loader) {
     if (TL.forced && now < TL.forcedUntil) return TL.forced;
     return { x: controls.target.x, z: controls.target.z };
   }
+  // 1.16.21 : vue globale : le detail se charge aussi devant la camera (15 m devant elle, ou la cible si elle est plus pres) ; avant, seulement autour de la cible : le premier plan restait en vue
+  // d'ensemble, alors que le fond etait detaille. h : hauteur de la camera au-dessus de la cible, comptee comme une distance. Relu quand la camera est immobile depuis 0,4 s : tourner ne recharge pas tout
+  function tilesVue(now) {
+    if (walking || TL.pending || anchorOpen()) { TL.vue = null; return null; }
+    const V = TL.vue || (TL.vue = { c: camera.position.clone(), t: now, p: null }), c = camera.position, g = controls.target;
+    if (V.c.distanceTo(c) > 0.5) { V.c.copy(c); V.t = now; }
+    if (!V.p || now - V.t > 400) {
+      const dx = g.x - c.x, dz = g.z - c.z, l = Math.hypot(dx, dz), k = l > 15 ? 15 / l : 1;
+      V.p = { x: c.x + dx * k, z: c.z + dz * k, h: Math.max(0, c.y - g.y) };
+    }
+    return V.p;
+  }
+  // 1.16.21 : « Decor detaille » (cartouche Qualite) : multiplie la place des tuiles ; une region dont le createur a baisse la limite la garde
+  function tilesBudget() {
+    const k = TL.capB >= 200 * 1048576 && TL.capT >= 8e6 ? Math.min(3, Math.max(1, Number(cfg.tileDetail) || 1)) : 1;
+    if (TL.capB * k < TL.maxBytes) TL.trim = true;
+    TL.maxBytes = TL.capB * k; TL.maxTri = TL.capT * k; TL.lastUpd = 0;
+  }
   function tilesUsage() {
     let bytes = 0, tri = 0, n = 0;
     for (const t of TL.tiles) if (t.state === 'loading' || t.state === 'building' || t.state === 'ready') { bytes += t.bytes; tri += t.tri; n++; }
@@ -1197,8 +1215,13 @@ function createViewer(container, cfg0, loader) {
       tilesInfo(); return;
     }
     const f = tilesFocus(now);
-    for (const t of TL.tiles) t.d = tileDist(t, f);
+    const vue = tilesVue(now);
+    for (const t of TL.tiles) t.d = vue ? Math.min(tileDist(t, f), tileDist(t, vue) + vue.h) : tileDist(t, f);
     for (const t of TL.tiles) if (t.state !== 'idle' && t.state !== 'failed' && t.d > TL.radius + TL.margin) tileUnload(t);
+    if (TL.trim) {   // reglage baisse : les plus lointaines partent
+      TL.trim = false; const u = tilesUsage();
+      for (const t of TL.tiles.filter(q => q.state !== 'idle' && q.state !== 'failed' && q.d > 1).sort((a, b) => b.d - a.d)) { if (u.bytes <= TL.maxBytes && u.tri <= TL.maxTri) break; u.bytes -= t.bytes; u.tri -= t.tri; tileUnload(t); }
+    }
     let want = TL.tiles.filter(t => t.d <= TL.radius && (t.state === 'idle' || (t.state === 'failed' && now >= t.retryAt))).sort((a, b) => a.d - b.d);
     for (const t of want) if (t.tWant === undefined) t.tWant = now;
     // v33 : tant que les tuiles de l'arrivée demandée ne sont pas prêtes, aucune autre tuile ne démarre
@@ -1311,8 +1334,9 @@ function createViewer(container, cfg0, loader) {
     const num = (v, d, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
     TL.radius = num(opts.radius, num(cfg.tileRadius, 150, 10, 5000), 10, 5000);
     TL.margin = num(cfg.tileMargin, 60, 0, 5000);
-    TL.maxBytes = num(cfg.tileMaxMB !== undefined ? cfg.tileMaxMB : cfg.tileMaxMo, 200, 1, 1e5) * 1048576;
-    TL.maxTri = num(cfg.tileMaxTriangles !== undefined ? cfg.tileMaxTriangles : cfg.tileMaxTri, 8e6, 1e3, 1e9);
+    TL.capB = num(cfg.tileMaxMB !== undefined ? cfg.tileMaxMB : cfg.tileMaxMo, 200, 1, 1e5) * 1048576;
+    TL.capT = num(cfg.tileMaxTriangles !== undefined ? cfg.tileMaxTriangles : cfg.tileMaxTri, 8e6, 1e3, 1e9);
+    TL.maxBytes = 0; tilesBudget(); TL.trim = false;
     TL.conc = Math.round(num(cfg.tileConcurrency, 4, 1, 16));
     modelRot = rotDeg();
     const root = new THREE.Group(); root.name = 'tiles'; root.userData.wrapper = true;
@@ -1405,6 +1429,7 @@ function createViewer(container, cfg0, loader) {
     if ('ambient' in p || 'skyColor' in p || 'night' in p) ambientApply();   // 1.15.87 : la couleur du ciel passe aussi par ambientApply (nuit)
     // v42 : rayon des tuiles et vue d'ensemble seule, pris en compte au prochain tour de choix des tuiles (250 ms au plus)
     if ('tileRadius' in p && TL.on && Number(cfg.tileRadius) > 0) { TL.radius = Math.min(5000, Math.max(10, Number(cfg.tileRadius))); TL.lastUpd = 0; }
+    if ('tileDetail' in p && TL.on && TL.root) tilesBudget();
     if ('ovOnly' in p && TL.on) TL.lastUpd = 0;
     if ('rotate' in p) applyRotation();
     if ('sea' in p || 'anim' in p || 'seaSegments' in p) buildSea();

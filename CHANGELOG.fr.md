@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.21 - décor détaillé plus loin
+- Constat de Klaatou sur Island of Peace : le décor reste un aperçu très simplifié jusqu'à une quinzaine de mètres de l'avatar. **Cause** : la limite de tuiles chargées (200 Mo). Le cartouche Qualité reçoit un réglage **« Décor détaillé »** : Normal, Loin (le double), Très loin (le triple), retenu par le navigateur. Loin par défaut sur un ordinateur d'au moins 8 Go de mémoire. Calcul avec les tuiles de cette île : détail jusqu'à 40 m environ au lieu de 11 à 20.
+- **Vue globale** : le premier plan restait en aperçu alors que le fond était détaillé, le détail ne se chargeant qu'autour de la cible. Il se charge aussi devant la caméra, une fois celle-ci immobile.
+- Seulement la page : aucune reconversion.
+- Test : `tests/decor_detaille.py` (nouveau). Non essayé : la mémoire d'une vraie carte graphique.
+
 ### 25/12/2026 : 1.16.20 - bruit et gond des portes
 - Constat de Klaatou dans Arcadia Slum : des portes chantent « alléluia » en se fermant. **Cause** : depuis la 1.16.7, une porte dont le son manque dans l'OAR empruntait celui d'un autre objet ; le son « Door open » de l'église allait ainsi à une cinquantaine de portes. Plus aucun emprunt : le son de la porte, sinon l'enregistrement de porte de la page. Les portes « Rendre ouvrable » prennent aussi cet enregistrement.
 - Même porte : le battant quittait son gond avant de tourner. **Cause** : la place et la rotation, données ensemble par le script, étaient jouées l'une après l'autre. Elles ne font plus qu'une étape, et le battant tourne autour de son gond.
