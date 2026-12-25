@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.12 - liste de ce qui est laissé de côté : les clics
+- `tools/laisse_de_cote.py` ne citait ni les menus au clic, ni les objets qui font un bruit, changent de couleur, de taille ou de transparence, s'allument, fument ou répondent un message quand on clique. Il les cite, avec ce qui change. Les portes n'y sont pas : la conversion les reprend.
+- Test : `tests/laisse_de_cote.py`.
+
 ### 25/12/2026 : 1.16.11 - ce que la conversion laisse de côté
 - Demande de Klaatou : savoir ce qui n'est pas repris. Nouvel outil `tools/laisse_de_cote.py` : lit un dossier d'OAR et écrit, région par région, les objets dont le script n'est pas rejoué (téléporteurs, liens, radio et vidéo, diaporamas, danses, personnages, vendeurs…), leur place, les destinations et les adresses trouvées, et la musique des parcelles. Page HTML avec recherche, et CSV.
 - Documents : `CONVERTIR_OARS.md` § 12. Test : `tests/laisse_de_cote.py` (nouveau). Essayé sur trois vrais OAR.

@@ -239,7 +239,7 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 
 ## 12. What the conversion leaves out: `laisse_de_cote.py`
 
-An OAR contains scripts that the page does not replay: teleporters, links, radios, slideshows, dances, vendors… This tool (1.16.11, in `tools/`) reads the OARs, without convoar and without changing anything, and writes the list region by region (its texts are in French):
+An OAR contains scripts that the page does not replay: teleporters, links, radios, slideshows, dances, vendors, menus, objects that change or make a sound on a click… This tool (1.16.11, in `tools/`) reads the OARs, without convoar and without changing anything, and writes the list region by region (its texts are in French):
 
 ```powershell
 python .\tools\laisse_de_cote.py "P:\chemin\OAR" --sortie "P:\chemin\laisse_de_cote.html"

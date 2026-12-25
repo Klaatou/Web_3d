@@ -42,7 +42,13 @@ GENRES = [
     ("don", "Vendeurs et distributeurs", "zone lien vers une page, ou panneau", re.compile(r"\b(?:llGiveInventory|llGiveInventoryList|llGiveMoney|llSetPayPrice)\s*\(|\bmoney\s*\(\s*key"), "objets"),
     ("rez", "Objets qui en font apparaître d'autres", "rien pour l'instant ; ce qui apparaît n'est pas dans la région", re.compile(r"\b(?:llRezObject|llRezAtRoot)\s*\("), "objets"),
     ("accueil", "Messages d'accueil et détecteurs", "zone texte, ou message d'arrivée", None, "phrases"),
+    ("menu", "Menus au clic", "zone lien ou panneau, selon ce que faisait le menu", None, "phrases"),
+    ("clic", "Objets qui réagissent au clic", "rien pour l'instant", None, "effets"),
 ]
+TOUCHE = re.compile(r"\btouch(?:_start|_end)?\s*\(")
+EFFETS = [("bruit", re.compile(r"\b(?:ll|os)(?:Play|Trigger|Loop)Sound\w*\s*\(")), ("couleur", re.compile(r"\bllSet(?:Link)?Color\s*\(|\bPRIM_COLOR\b")), ("apparition ou disparition", re.compile(r"\bllSet(?:Link)?Alpha\s*\(")),
+          ("taille", re.compile(r"\bllSetScale\s*\(|\bPRIM_SIZE\b")), ("lumière allumée ou éteinte", re.compile(r"\bPRIM_(?:POINT_LIGHT|FULLBRIGHT|GLOW)\b")), ("particules (fumée, eau, feu)", re.compile(r"\bll(?:Link)?ParticleSystem\s*\(")),
+          ("message", re.compile(r"\bll(?:Say|Shout|Whisper)\s*\(\s*(?:0|PUBLIC_CHANNEL)\s*,|\bll(?:RegionSayTo|InstantMessage)\s*\("))]
 TITRES = {g[0]: g[1] for g in GENRES}
 TITRES["parcelle"] = "Musique et média des parcelles"
 FAIRE = {g[0]: g[2] for g in GENRES}
@@ -61,7 +67,17 @@ def genres(code, nb_images):
         out.append("images")
     if re.search(r"\b(?:llSensorRepeat|osGetAvatarList|llGetAgentList|collision_start)\b", code) and re.search(r"\b(?:llInstantMessage|llRegionSayTo|llSay\s*\(\s*(?:0|PUBLIC_CHANNEL)\s*,|llDialog)\b", code) and not out:
         out.append("accueil")
+    if not out and TOUCHE.search(code) and not oar2glb.PORTE_BOUGE.search(code):      # 1.16.12 : une porte est reprise par la conversion
+        if re.search(r"\bllDialog\s*\(", code):
+            out.append("menu")
+        elif effets(code):
+            out.append("clic")
     return out
+
+
+def effets(code):
+    """1.16.12 : ce qu'un clic change, en clair"""
+    return [nom for nom, r in EFFETS if r.search(code)]
 
 
 def details(sorte, code, part, notes):
@@ -79,6 +95,8 @@ def details(sorte, code, part, notes):
         l = noms(20)
     elif sorte == "objets":
         l = noms(6) + noms(7) + noms(3)
+    elif sorte == "effets":
+        l = effets(code) + [n for n in noms(1)]
     elif sorte == "phrases":
         l = [c for c in chaines if " " in c and len(c) > 11]
     else:

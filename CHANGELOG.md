@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.12 - list of what is left out: clicks
+- `tools/laisse_de_cote.py` mentioned neither the menus on a click, nor the objects that make a sound, change colour, size or transparency, light up, smoke or answer a message when clicked. It lists them, with what changes. Doors are not there: the conversion carries them over.
+- Test: `tests/laisse_de_cote.py`.
+
 ### 25/12/2026: 1.16.11 - what the conversion leaves out
 - Asked by Klaatou: knowing what is not carried over. New tool `tools/laisse_de_cote.py`: reads a folder of OARs and writes, region by region, the objects whose script is not replayed (teleporters, links, radio and video, slideshows, dances, characters, vendors…), their place, the destinations and addresses found, and the music of the parcels. HTML page with a search, and CSV.
 - Documents: `CONVERT_OARS.md` § 12. Test: `tests/laisse_de_cote.py` (new). Tried on three real OARs.

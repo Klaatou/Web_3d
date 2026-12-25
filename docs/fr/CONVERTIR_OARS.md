@@ -239,7 +239,7 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 
 ## 12. Ce que la conversion laisse de côté : `laisse_de_cote.py`
 
-Un OAR contient des scripts que la page ne rejoue pas : téléporteurs, liens, radios, diaporamas, danses, vendeurs… Cet outil (1.16.11, dans `tools/`) lit les OAR, sans convoar et sans rien modifier, et écrit la liste région par région :
+Un OAR contient des scripts que la page ne rejoue pas : téléporteurs, liens, radios, diaporamas, danses, vendeurs, menus, objets qui changent ou sonnent au clic… Cet outil (1.16.11, dans `tools/`) lit les OAR, sans convoar et sans rien modifier, et écrit la liste région par région :
 
 ```powershell
 python .\tools\laisse_de_cote.py "P:\chemin\OAR" --sortie "P:\chemin\laisse_de_cote.html"

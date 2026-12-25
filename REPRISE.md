@@ -1,19 +1,19 @@
 # Reprise du projet Web 3d
 
-## ÉTAT AU 25/12/2026, 01:00 (lots 1.15.293 à 1.16.11) — À LIRE EN PREMIER
+## ÉTAT AU 25/12/2026, 01:30 (lots 1.15.293 à 1.16.12) — À LIRE EN PREMIER
 
-**Dernier commit de `main` relevé : `cae9d29` (1.16.10, 25/12/2026 00:39).** Tout est poussé par Klaatou, sauf le lot **1.16.11** (`patch_laisse_de_cote.py`), livré en même temps que ce fichier : vérifier avec `git log`. **Dernière publication : 1.16.0** (24/12/2026, étiquette `v1.16.0` sur `6527d05`, release GitHub faite). Suite GitHub complète au vert pour la 1.15.304 et la **1.16.4** ; résultat de la 1.16.8 et des suivantes pas encore connu (un passage : 1 h 15 à 1 h 25 ; un push annule celui en cours).
+**Dernier commit de `main` relevé : `47230c0` (1.16.11 et `REPRISE.md`, 25/12/2026 00:59).** Tout est poussé par Klaatou, sauf le lot **1.16.12** (`patch_laisse_clics.py` : la liste cite aussi les menus et les objets qui réagissent au clic), livré à sa demande avec ce fichier : vérifier avec `git log`. **Dernière publication : 1.16.0** (24/12/2026, étiquette `v1.16.0` sur `6527d05`, release GitHub faite). Suite GitHub complète au vert pour la 1.15.304 et la **1.16.4** ; résultat de la 1.16.8 et des suivantes pas encore connu (un passage : 1 h 15 à 1 h 25 ; un push annule celui en cours).
 
 **Serveur de présence changé** (1.16.5, 1.16.6, 1.16.10 ; empreinte `5f634ae1`) : **à remplacer et relancer une fois** sur la VM, qui a encore la 1.15.280. Sans cela, portes du créateur et avatars assis ne sont pas partagés.
 
 **Lots de cette conversation** (détail dans `CHANGELOG.fr.md`)
 - **1.15.293 à 1.15.304** : icône ; lampes plus nombreuses et de plus loin ; Revenir et Lieux ; croix sur les fenêtres ; rayures bleues ; zones recalées à la reconversion ; en-tête, heures d'arrivée et boîtes fermées sur la carte ; clignotement des tuiles.
 - **1.16.1** : transparences (ce qui est derrière ne passe plus devant). **1.16.2** : découpage en tuiles moins zélé. **1.16.3** : palissades sans pointes. **1.16.4** : vue d'ensemble avec les arbres.
-- **1.16.5** : « Rendre ouvrable » une porte sans script (créateur). **1.16.6, 1.16.7, 1.16.9** : bruit des portes. **1.16.8** : portes des OAR dans le GLB. **1.16.10** : s'asseoir. **1.16.11** : `tools/laisse_de_cote.py`, liste de ce que la conversion ne reprend pas.
+- **1.16.5** : « Rendre ouvrable » une porte sans script (créateur). **1.16.6, 1.16.7, 1.16.9** : bruit des portes. **1.16.8** : portes des OAR dans le GLB. **1.16.10** : s'asseoir. **1.16.11, 1.16.12** : `tools/laisse_de_cote.py`, liste de ce que la conversion ne reprend pas.
 
 **Confirmé par Klaatou** : clignotement, transparences, palissades. Post OpenSimWorld publié (6 likes). Adresse de son site ajoutée au README par lui-même.
 
-**EN COURS CHEZ LUI, à ne pas perturber** : reconversion de **tout le site**, lancée le 24/12/2026 vers 21:25 depuis `P:\_OpenSim\SL&OS\Web_3d\` (et non depuis `dist`, sa demande) : outils 1.16.3 et `glb2tiles.py` 1.16.4 copiés là, OAR dans `Archives Sites\OARs`, site `Sites`, travail `Sites_work`, copie des json dans `Sites_sauvegarde_json`. Deux passages : tout sauf les Free House Gallery, puis elles (`--split always`, boîtes « Freebies 20 » écartées). **Ne copier aucun `.py` dans `Web_3d` avant la fin.**
+**EN COURS CHEZ LUI, à ne pas perturber** : reconversion de **tout le site**, lancée le 24/12/2026 vers 21:25 depuis `P:\_OpenSim\SL&OS\Web_3d\` (et non depuis `dist`, sa demande) : outils 1.16.3 et `glb2tiles.py` 1.16.4 copiés là, OAR dans `Archives Sites\OARs`, site `Sites`, travail `Sites_work`, copie des json dans `Sites_sauvegarde_json`. Deux passages : tout sauf les Free House Gallery, puis elles (`--split always`, boîtes « Freebies 20 » écartées). HOME SAILS est refaite avec les autres : il l'a voulu, elle ne contient pas encore ses modifications. `--anim-play` y est, alors qu'il manquait aux régions refaites en journée (Nile Goddess, The Lost Woods, Building Supply : flammes figées) : cette nuit les répare. **Ne copier aucun `.py` dans `Web_3d` avant la fin.**
 
 **À faire / ouvert** — liste unique, remplace toutes les précédentes
 
@@ -23,16 +23,17 @@
 3. Refaire la **vue d'ensemble** des seules régions en tuiles passées avant la copie de la 1.16.4 (`glb2tiles.py --overview-only`) ; dates à lire dans les rapports.
 4. **Bruit des portes** sans reconvertir : `oars2site.py … --doors-only --force`.
 5. Remplacer `index.html` et `carte.html` du site par ceux de `dist\` (la conversion les a réécrits en 1.16.3), et `presence_server.py` sur la VM.
-6. Mise en ligne, purge du cache Cloudflare.
+6. Mise en ligne, puis purge du cache Cloudflare (Caching, Configuration, Purge Everything, ou Custom Purge pour un seul fichier) : sans cela, l'ancienne page ou l'ancienne image reste affichée, aussi chez les visiteurs. Vérifier que `accueil.html`, `accueil_concert.jpg` et `accueil_green_valley.jpg`, posés dans `Archives Sites\Sites` le 24/12, sont bien dans le dossier publié (il a tout remis dans `Web_3d\Sites` ensuite).
 7. **Conversion d'une petite région en 1.16.10** : seule partie jamais essayée (convoar, Windows) des portes dans le GLB et des sièges. Lignes à lire : `[portes] N porte(s) sur M écrite(s) aussi dans le GLB` et `[sièges] …`.
-8. Liste `laisse_de_cote.py` sur toute la collection : voir avec lui ce qui mérite d'être repris (téléporteurs en portails, radios des parcelles, diaporamas).
-9. **Démo** (`Web_3d_demo`, commit `4dd44dc`, 1.16.0) à passer en 1.16.x une fois les tests au vert.
+8. Liste `laisse_de_cote.py` sur toute la collection : voir avec lui ce qui mérite d'être repris (téléporteurs en portails, radios des parcelles, diaporamas). Déjà vu : dans Sacred Paradise, **une centaine de lampes s'allument ou s'éteignent au clic** ; c'est le manque le plus fréquent des trois OAR lus, à lui proposer.
+9. **Démo** (`Web_3d_demo`, commit `4dd44dc`, 1.16.0) à passer en 1.16.x une fois les tests au vert : page, carte et `VERSION` seulement. **Elle pèse environ 912 Mo pour une limite d'environ 1 Go** : ne pas y remplacer de région sans compter. `houses` y est Free House Gallery I, `concert` est ForrestTheater ; ses zones viennent de la démo, pas du site.
+10. **Réponses au post OpenSimWorld** : il y demande quel effet de script manque le plus ; elles orientent la suite.
 
 *À développer, dans l'ordre convenu*
-10. **Exporter un objet seul** : garder sa porte et ses places assises (aujourd'hui perdues ; un GLB importé ne peut pas être rendu ouvrable).
-11. **Alléger les objets répétés vus de loin**, pour les machines modestes.
-12. Avertissement Node.js 20 des actions GitHub : `checkout@v4`, `setup-python@v5`, `cache@v4`, `upload-artifact@v4` à relever.
-13. **Avatars personnels** (`claude/AVATARS.md` dans le Projet), puis **Orbi** (`claude/ORBI.md`). Rien d'écrit dans le code.
+11. **Exporter un objet seul** : garder sa porte et ses places assises (aujourd'hui perdues ; un GLB importé ne peut pas être rendu ouvrable).
+12. **Alléger les objets répétés vus de loin**, pour les machines modestes.
+13. Avertissement Node.js 20 des actions GitHub : `checkout@v4`, `setup-python@v5`, `cache@v4`, `upload-artifact@v4` à relever.
+14. **Avatars personnels** (`claude/AVATARS.md` dans le Projet), puis **Orbi** (`claude/ORBI.md`). Rien d'écrit dans le code.
 
 *Proposé, sans réponse* : petits exports en WebP ; avertir dans la page quand le serveur de présence est trop ancien.
 
@@ -42,10 +43,13 @@
 
 *Chez Klaatou, à son rythme : ne pas relancer* : descriptions de la carte ; fin de ses modifications de HOME SAILS.
 
+**Clos, ne plus en parler** : mer de Houses mise à 20 m par lui, « ça passe » ; portes qu'un script fait disparaître (« je ne pense pas qu'il y ait de cas 1 ») ; arrivées Ballon et Grue de la démo, tombées au sol parce que ces objets bougent (laissées ainsi) ; lampe sans lumière de This_n_That (« l'ampoule est naze ») ; portée des lampes (gardée telle quelle).
+
 **Limites connues des derniers lots** : une porte d'un seul morceau avec son mur ne s'ouvre pas ; une seule pose assise, les animations de l'OAR (danses, couples) ne sont pas reprises ; objet entièrement invisible (boule de pose seule) : place assise laissée.
 
 **Leçons (24 et 25/12/2026)**
 - **Le bruit ne se juge pas par la mesure** : deux essais choisis par moi ont été refusés ; une page d'écoute avec 15 sons numérotés a réglé la question en une réponse. Pareil pour tout ce que je ne peux ni entendre ni voir.
+- **Avant de clore une conversation, relire celle-ci en entier** : la première version de ce fichier oubliait le poids de la démo, le dossier du site, le cache et les réactions au clic ; c'est lui qui a demandé de comparer.
 - **Reprendre un script, c'est tout reprendre** : les portes avaient été faites sans leurs sons ; il l'a relevé. Avant de clore un lot tiré d'un script, lister ce que ce script fait d'autre.
 - **Croire ce qu'il voit** : j'annonçais 14 millions de triangles à l'écran, il en montrait 3,7 à 60 images par seconde.
 - **Un commentaire `//` inséré au milieu d'une ligne avale la suite** : une porte n'entrait plus dans la liste. Dans une ligne longue, `/* */`. Seul le test complet l'a vu.
@@ -82,7 +86,7 @@ Une région OpenSim (`.oar`) devient une **page web 3D** où l'on se promène : 
 
 ### 2.3 Hors dépôt, chez Klaatou
 
-**Depuis le 22/12/2026** : `accueil.html` (présentation, racine du site ; vedettes et phrases en tête du fichier, `VEDETTES` et `PHRASES` ; nombre de régions et vignettes lus dans `regions.json` ; Gravity écartée, sa vignette montre un personnage qui paraît nu), le tableau Excel des catégories (source de `categories.json`), `notes_version_1.16.0.md`. **Deux dossiers de site** apparaissent dans ses commandes : la reconversion écrit dans `P:\_OpenSim\SL&OS\Web_3d\Archives Sites\Sites`, d'autres commandes visent `P:\_OpenSim\SL&OS\Web_3d\Sites` ; `categories.json` et `carte.html` ont été donnés pour le second. Vérifier lequel est publié avant de donner un chemin.
+**Depuis le 22/12/2026** : `accueil.html` (présentation, racine du site ; vedettes et phrases en tête du fichier, `VEDETTES` et `PHRASES` ; nombre de régions et vignettes lus dans `regions.json` ; Gravity écartée, sa vignette montre un personnage qui paraît nu), le tableau Excel des catégories (source de `categories.json`), `notes_version_1.16.0.md`. **Le dossier du site est `P:\_OpenSim\SL&OS\Web_3d\Sites`** depuis le 24/12/2026 au soir (« j'ai tout remis dans l'ancien dossier sites »), OAR dans `P:\_OpenSim\SL&OS\Web_3d\Archives Sites\OARs`, travail dans `P:\_OpenSim\SL&OS\Web_3d\Sites_work`. `Archives Sites\Sites`, employé dans la journée et cité plus bas dans ce fichier, est dépassé.
 
 `ajout_og.py`, `preview.jpg` (1200 x 630), `presence_creators.json` (jamais dans `Sites\` : servi publiquement), `lance_presence.sh` (avec la clé), les sites, le plan « page de présentation et services », `glb_depuis_page.py`, des outils de dépannage GLB (`glb_terrain_fix.py`, `glb_overview_fix.py`, scripts de lecture seule, dans `Promo\…`), `analyser_oar_pbr.py` et `inspecter_objets.py` (à intégrer seulement si le besoin revient). `convert_oars.py` et `OAR_SHOP_AUTOMATION.md` sont abandonnés au profit de `oars2site.py`.
 
@@ -361,7 +365,7 @@ La liste à jour est « À faire / ouvert » de l'en-tête. Celles d'avant le 25
 
 ### 6.2 Essais restant à faire par Klaatou (non testés ici : Windows, Edge, tactile)
 
-**Lots 1.16.5 à 1.16.11** : essayés ici dans Chromium sans tête et Python 3.11, sur des régions fabriquées ; lecture seule de trois vrais OAR (The Lost Woods, Sacred Paradise, Building Supply). **Restent** : « Rendre ouvrable » sur une vraie porte de maison avec Élément et sa poignée ; le bruit dans la page ; s'asseoir sur de vrais sièges ; porte et avatar assis vus par un second visiteur par la VM ; écran tactile ; conversion complète en 1.16.10 ; `laisse_de_cote.py` sur la collection.
+**Lots 1.16.5 à 1.16.11** : essayés ici dans Chromium sans tête et Python 3.11, sur des régions fabriquées ; lecture seule de trois vrais OAR (The Lost Woods, Sacred Paradise, Building Supply). **Restent** : « Rendre ouvrable » sur une vraie porte de maison avec Élément et sa poignée ; le bruit dans la page ; s'asseoir sur de vrais sièges ; porte et avatar assis vus par un second visiteur par la VM ; écran tactile ; conversion complète en 1.16.10 ; `laisse_de_cote.py` sur la collection ; choix du fichier commun `lieux_web3d.json` dans la fenêtre de Windows (Edge et Comet, 1.15.295).
 
 **Lots 1.15.284 à 1.15.292** : essayés ici dans Chromium sans tête et Python 3.11 ; par Klaatou : compression de tout le site, fenêtre Réglages, « Élément » sur le foyer de This_n_That et sur un vitrail de Free House Gallery II (deux vraies régions en tuiles). **Restent** : écran tactile (« Ajouter une partie », coin de Réglages, bulles), groupe vu par un second visiteur sur le serveur public, Blender sur un export fait case décochée, fenêtre du lanceur après la 1.15.292.
 
@@ -383,7 +387,7 @@ Relais de flux `http` par un serveur à soi ; écran vidéo de scène ; lecture 
 
 ### 6.4 Documents en retard (règle 16)
 
-- **Au 25/12/2026 (1.16.11)** : lots 1.15.293 à 1.16.11 documentés en français et en anglais (manuel, `REFERENCE_JSON`, `CONVERTIR_OARS`, historiques, les deux CHANGELOG). **En retard** : `PROCEDURES_SIMPLES` et les index ne parlent pas encore de « Rendre ouvrable », de « S'asseoir » ni de `laisse_de_cote.py`. Les relevés précédents sont dans `REPRISE_ARCHIVE.md`.
+- **Au 25/12/2026 (1.16.12)** : lots 1.15.293 à 1.16.12 documentés en français et en anglais (manuel, `REFERENCE_JSON`, `CONVERTIR_OARS`, historiques, les deux CHANGELOG). **En retard** : `PROCEDURES_SIMPLES` et les index ne parlent pas encore de « Rendre ouvrable », de « S'asseoir » ni de `laisse_de_cote.py`. Les relevés précédents sont dans `REPRISE_ARCHIVE.md`.
 
 ### 6.5 Règles de documentation
 

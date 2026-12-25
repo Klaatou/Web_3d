@@ -716,6 +716,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 25/12/2026 |            | 1.16.9 | Batch 1.16.9 : ordinary door noise chosen by ear |
 | 25/12/2026 |            | 1.16.10 | Batch 1.16.10 : sitting, seats of the OARs |
 | 25/12/2026 |            | 1.16.11 | Batch 1.16.11 : list of what the conversion leaves out |
+| 25/12/2026 |            | 1.16.12 | Batch 1.16.12 : list of what is left out: menus and objects that react to a click |
 
 ## Useful commands
 

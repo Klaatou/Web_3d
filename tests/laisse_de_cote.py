@@ -20,6 +20,11 @@ PORTE = 'default { touch_start(integer n) { llSetRot(ZERO_ROTATION); } }'
 COMM = '// llLoadURL(k, "x", "https://exemple.org/non");\n/* osNpcCreate( */ default { state_entry() { llSay(0, "http://pas-un-commentaire // ici"); } }'
 
 
+MENU = 'default { touch_start(integer n) { llDialog(llDetectedKey(0), "Choisir la couleur du mur", ["Rouge"], -5); } }'
+LAMPE = 'default { touch_start(integer n) { llPlaySound("Clic", 1.0); llSetPrimitiveParams([PRIM_POINT_LIGHT, TRUE, <1,1,1>, 1.0, 10.0, 0.5]); } }'
+PORTE2 = 'default { touch_start(integer n) { llPlaySound("Grince", 1.0); llSetRot(ZERO_ROTATION); } }'
+
+
 def oar(path):
     def met(nom, b):
         i = tarfile.TarInfo(nom); i.size = len(b); t.addfile(i, io.BytesIO(b))
@@ -37,7 +42,7 @@ def oar(path):
         met("assets/%s_notecard.txt" % c1, b"Linden text version 2\n{\nLLEmbeddedItems version 1\n{\ncount 0\n}\nText length 36\nautre.exemple.org:9000:Vallee\nbla bla\n}\n\0")
         objet("Portail", TP); objet("Portail a carte", CARTE, [("config", c1, 7)], "troisieme.exemple.org:8002:Lac")
         objet("Panneau &lt;b&gt;gras&lt;/b&gt;", LIEN); objet("Cadre", DIAPO, [("photo 1", n1, 0), ("photo 2", n2, 0)]); objet("Cadre vide", DIAPO)
-        objet("Boule", DANSE, [("danse 1", n1, 20)]); objet("Boule", DANSE, [("danse 1", n1, 20)]); objet("=Vendeur", VEND, [("Cadeau", n1, 6)]); objet("Porte", PORTE); objet("Muet", COMM)
+        objet("Boule", DANSE, [("danse 1", n1, 20)]); objet("Boule", DANSE, [("danse 1", n1, 20)]); objet("=Vendeur", VEND, [("Cadeau", n1, 6)]); objet("Porte", PORTE); objet("Muet", COMM); objet("Mur", MENU); objet("Lampe", LAMPE, [("Clic", n1, 1)]); objet("Porte sonore", PORTE2)
         met("objects/casse__x.xml", b"<SceneObjectGroup><TaskInventoryItem>"); met("landdata/a.xml", b"<LandData><Name>Plage</Name><MusicURL>http://radio.exemple.org:8000/</MusicURL><MediaURL></MediaURL></LandData>")
 
 
@@ -52,6 +57,8 @@ rapport(par.get("Cadre", [""] * 6)[4] == "photo 1 | photo 2" and "Cadre vide" no
 rapport(par.get("Boule", [""] * 6)[3].count("|") == 1, "deux objets pareils : une ligne, deux places", par.get("Boule"))
 rapport("'=Vendeur" in par, "un nom ne devient pas une formule de tableur", list(par))
 rapport("Porte" not in par and "Muet" not in par, "porte et fonctions en commentaire : pas citees", list(par))
+rapport(par.get("Mur", [""] * 6)[1] == "Menus au clic" and "Choisir la couleur du mur" in par["Mur"][4], "menu au clic", par.get("Mur"))
+rapport(par.get("Lampe", [""] * 6)[4] == "bruit | lumière allumée ou éteinte | Clic" and "Porte sonore" not in par, "objet qui reagit au clic : ce qui change ; une porte n'y est pas", par.get("Lampe"))
 rapport(par.get("Plage", [""] * 6)[4] == "musique : http://radio.exemple.org:8000/", "radio de la parcelle", par.get("Plage"))
 h = (tmp / "liste.html").read_text(encoding="utf-8")
 rapport("<b>gras" not in h and "&lt;b&gt;gras" in h and 'href="https://exemple.org/page?a=1&amp;b=2"' in h and "1 objet(s) illisible(s)" in h, "page : noms proteges, liens, objet illisible compte")
