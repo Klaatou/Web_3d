@@ -237,16 +237,17 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 - **Bruit des portes** (1.16.6) : pour l'ajouter à des régions déjà converties, relancer cette commande avec `--force`.
 - Les lampes de nuit se refont de même sans convoar, OAR par OAR : `oar2glb.py --lights-only` (`MANUEL.md` § 3.4). Les mouvements programmés demandent la conversion complète.
 
-## 12. Ce que la conversion laisse de côté : `laisse_de_cote.py`
+## 12. Tous les scripts des OAR, repris ou non : `scripts_oar.py`
 
-Un OAR contient des scripts que la page ne rejoue pas : téléporteurs, liens, radios, diaporamas, danses, vendeurs, menus, objets qui changent ou sonnent au clic… Cet outil (1.16.11, dans `tools/`) lit les OAR, sans convoar et sans rien modifier, et écrit la liste région par région :
+Cet outil (1.16.13, dans `tools/`) lit les OAR, sans convoar et sans rien modifier. Il liste **tous** les scripts, région par région, avec la place de l'objet et ce que la page en fait :
 
 ```powershell
-python .\tools\laisse_de_cote.py "P:\chemin\OAR" --sortie "P:\chemin\laisse_de_cote.html"
+python .\tools\scripts_oar.py "P:\chemin\OAR" --site "P:\chemin\site" --sortie "P:\chemin\scripts_oar.html"
 ```
 
-- Deux fichiers : une page à ouvrir dans le navigateur (bilan, recherche, une partie par région) et le même tableau en CSV.
-- Pour chaque objet : ce que fait son script, sa place dans OpenSim, les destinations, adresses, images ou animations trouvées, et ce qu'on peut poser dans la page à la place (portail, zone lien, zone radio, tableau en diaporama).
-- La musique et le média des **parcelles** y sont aussi.
-- `--region MOT` : seulement les OAR dont le nom contient ce mot. Les sous-dossiers sont lus.
-- Les scripts sont lus, pas exécutés : un script qui contient une fonction sans s'en servir est cité quand même. Les portes sans mouvement simple et les sons laissés sont dits par `oar2glb.py` pendant la conversion.
+- Quatre états : **Repris**, **En partie**, **Non repris**, **Sans objet** (rien à voir ni à entendre : réglages, messages entre scripts). Ils valent pour une région convertie avec la version de l'outil.
+- Deux fichiers : une page à ouvrir dans le navigateur (bilan, filtres par région, effet et état, recherche) et le même tableau en CSV. Pour ce qui n'est pas repris, la page dit ce qu'on peut poser à la place, avec les destinations, adresses, images ou animations trouvées.
+- `--site` : chaque place devient un lien qui ouvre la région devant l'objet, si elle est dans ce dossier. Le site doit être servi (`python -m http.server 8000` dans son dossier) ; `--adresse`, ou la case de la page, pour une autre adresse.
+- `--region MOT` : seulement les OAR dont le nom contient ce mot. Les sous-dossiers sont lus. `--max` : hauteur au-delà de laquelle la conversion retire les objets (600 m).
+- `--textes MOT` : écrit aussi, dans un `.txt`, le texte des scripts dont l'effet contient ce mot (`--textes "lampes"`), les plus répandus d'abord.
+- Les scripts sont lus, pas exécutés (sauf ceux des portes) : un script qui contient une fonction sans s'en servir est cité quand même. La musique et le média des **parcelles** y sont aussi.

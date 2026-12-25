@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.13 - tous les scripts des OAR, régions non compressées
+- Demande de Klaatou : une page qui liste **tous** les scripts, où ils sont, et si la page les reprend. `tools/scripts_oar.py` remplace `laisse_de_cote.py` (nom mal choisi). Quatre états : Repris, En partie, Non repris, Sans objet ; bilan, filtres par région, effet et état, recherche, CSV. L'état des portes, des sons et des lampes de nuit vient des fonctions de la conversion.
+- `--site` : chaque place devient un lien qui ouvre la région devant l'objet. `--textes MOT` : écrit le texte des scripts d'un effet.
+- **Défaut corrigé** (`glb2tiles.py`) : une région en un seul GLB restait non compressée quand deux objets identiques à une seule face avaient chacun leur maillage : `gltfpack` les réunit, le contrôle y voyait une autre région. Chacun retrouve le sien.
+- Un refus dit maintenant ce qui diffère ; quand `gltfpack` répond seulement « invalid GLTF », l'outil cherche et cite le défaut du fichier.
+- Régions concernées : `glb2tiles.py --compress-site`, sans reconvertir.
+- Tests : `tests/scripts_oar.py` (remplace `laisse_de_cote.py`), `tests/compress_unique.py`. Non essayé : un vrai OAR, une vraie région refusée.
+
 ### 25/12/2026 : 1.16.12 - liste de ce qui est laissé de côté : les clics
 - `tools/laisse_de_cote.py` ne citait ni les menus au clic, ni les objets qui font un bruit, changent de couleur, de taille ou de transparence, s'allument, fument ou répondent un message quand on clique. Il les cite, avec ce qui change. Les portes n'y sont pas : la conversion les reprend.
 - Test : `tests/laisse_de_cote.py`.

@@ -43,6 +43,7 @@ import argparse
 import array
 import base64
 import collections
+import copy
 import concurrent.futures
 import hashlib
 import importlib.util
@@ -2746,7 +2747,8 @@ def face_vide(g, b, pr):
 def comparer_unique(ch, g, b, h, bh):
     """1.15.285 : région en un seul GLB : le fichier compressé (h, bh) doit donner à la page la même région que l'original (g, b) : mêmes nœuds, noms, extras et places,
     mêmes faces dans le même ordre. Une face sans surface, retirée par gltfpack, est remise (un triangle nul) : le nombre de morceaux fixe le centre de la région.
-    Au moindre autre écart, ErreurGlb : l'original reste. Rend le nouveau bloc binaire."""
+    1.16.13 : gltfpack réunit deux objets identiques à une seule face écrits en deux maillages (deux chevaux, deux tables) : chacun retrouve le sien, sur les mêmes données.
+    Au moindre autre écart, ErreurGlb, avec ce qui diffère : l'original reste. Rend le nouveau bloc binaire."""
     def ecart(quoi):
         raise ErreurGlb(_tr("py.glb2tiles.compress_ecart", quoi))
     if g.get("skins") or g.get("animations"):
@@ -2756,17 +2758,17 @@ def comparer_unique(ch, g, b, h, bh):
         ecart("%d / %d nodes" % (len(A), len(B)))
     meshes, sortis = h.setdefault("meshes", []), h.setdefault("accessors", [])
     finis, memes_mat = set(), len(g.get("materials", [])) == len(h.get("materials", []))
-    vus, faits, vides = {}, {}, []             # mesh d'origine -> mesh compressé, et l'inverse
+    vus, faits, vides, brut = {}, {}, [], {}   # mesh d'origine -> mesh compressé, et l'inverse ; brut : faces écrites par gltfpack, avant retouche
     for (p, x), (q, y) in zip(A, B):
         nom = x.get("name") or "?"
         if p != q or x.get("name") != y.get("name") or (x.get("extras") or None) != (y.get("extras") or None):
-            ecart(nom)
+            ecart(nom + " : extras")
         if max(abs(u - v) for u, v in zip(S.mat_noeud(x), S.mat_noeud(y))) > 0.001:
-            ecart(nom)
+            ecart(nom + " : matrix")
         m = x.get("mesh")
         if m is None:
             if "mesh" in y:
-                ecart(nom)
+                ecart(nom + " : mesh")
             continue
         if m in vus and "mesh" not in y:           # mesh partagé dont toutes les faces sont sans surface
             y["mesh"] = vus[m]
@@ -2774,15 +2776,21 @@ def comparer_unique(ch, g, b, h, bh):
         if k is None:
             k = y["mesh"] = len(meshes)
             meshes.append({"primitives": []})
-        if faits.setdefault(k, m) != m:            # un mesh compressé pour deux meshes d'origine
-            ecart(nom)
+        if faits.setdefault(k, m) != m:            # un mesh compressé pour deux meshes d'origine : 1.16.13 : chacun le sien, sinon les noms et les numéros des morceaux changeraient
+            if m in vus:
+                y["mesh"] = vus[m]
+                continue
+            meshes.append({"primitives": copy.deepcopy(brut[k])})
+            k = y["mesh"] = len(meshes) - 1
+            faits[k] = m
         if k in finis:
             continue
         finis.add(k)
         pa, pb = g["meshes"][m]["primitives"], meshes[k]["primitives"]
+        brut[k] = copy.deepcopy(pb)
         rangs = [0] if len(pa) == 1 and len(pb) == 1 else [(r.get("extras") or {}).get("face", -1) for r in pb]
         if rangs != sorted(set(rangs)) or any(not 0 <= r < len(pa) for r in rangs):
-            ecart(nom)
+            ecart(nom + " : faces %s / %d" % (rangs[:9], len(pa)))
         ici, neuf = dict(zip(rangs, pb)), []
         for f, r in enumerate(pa):
             s, a = ici.get(f), g["accessors"][r["attributes"]["POSITION"]]
@@ -2790,7 +2798,7 @@ def comparer_unique(ch, g, b, h, bh):
             fini = len(lo) == 3 and len(hi) == 3 and all(math.isfinite(v) for v in lo + hi)
             if s is None:
                 if not face_vide(g, b, r):
-                    ecart(nom)
+                    ecart(nom + " : face %d" % f)
                 s = {"attributes": {"POSITION": len(vides)}}
                 if "material" in r and memes_mat:
                     s["material"] = r["material"]
@@ -2803,7 +2811,7 @@ def comparer_unique(ch, g, b, h, bh):
                 c = sortis[s["attributes"]["POSITION"]]
                 tol = 0.01 + 0.001 * max((v - u for u, v in zip(lo, hi)), default=0) if fini else 0
                 if fini and any(u < v - tol for u, v in zip(c["min"], lo)) or fini and any(u > v + tol for u, v in zip(c["max"], hi)):
-                    ecart(nom)
+                    ecart(nom + " : box %s %s / %s %s" % (lo, hi, c["min"], c["max"]))
                 if len(pa) > 1:                    # numéro ajouté par preparer
                     if r.get("extras"):
                         s["extras"] = r["extras"]
@@ -2862,6 +2870,44 @@ def entete_json(ch):
         return json.loads(f.read(struct.unpack_from("<I", t, 12)[0]).decode("utf-8"))
 
 
+def defaut_glb(ch):
+    """1.16.13 : gltfpack dit seulement « invalid GLTF » : les premiers défauts du fichier, à ajouter à son message ; vide si rien n'est trouvé"""
+    try:
+        g, _ = lire_glb(ch)
+        noeuds, meshes, accs, vues = g.get("nodes", []), g.get("meshes", []), g.get("accessors", []), g.get("bufferViews", [])
+        out, pere = [], {}
+        nom = lambda k: "%d %s" % (k, noeuds[k].get("name") or "?") if 0 <= k < len(noeuds) else str(k)
+        for s in g.get("scenes", []):
+            for k in s.get("nodes", []):
+                pere[k] = -1
+        for k, x in enumerate(noeuds):
+            for c in x.get("children", []):
+                if c in pere:
+                    out.append(_tr("py.glb2tiles.defaut_parents", nom(c), "scene" if pere[c] < 0 else nom(pere[c]), nom(k)))
+                pere[c] = k
+            if not 0 <= x.get("mesh", 0) < max(1, len(meshes)):
+                out.append(_tr("py.glb2tiles.defaut_renvoi", nom(k), "mesh %s" % x["mesh"]))
+            for c, n in (("translation", 3), ("rotation", 4), ("scale", 3), ("matrix", 16)):
+                if c in x and len(x[c]) != n:
+                    out.append(_tr("py.glb2tiles.defaut_renvoi", nom(k), "%s %s" % (c, x[c])))
+        porte = {x["mesh"]: k for k, x in enumerate(noeuds) if "mesh" in x}
+        for m, x in enumerate(meshes):
+            for f, pr in enumerate(x["primitives"]):
+                ou = "%s, face %d" % (nom(porte[m]) if m in porte else "mesh %d" % m, f)
+                at = pr.get("attributes") or {}
+                faux = [(c, i) for c, i in list(at.items()) + [("indices", pr.get("indices", 0)), ] if not 0 <= i < len(accs)] + [("material", pr["material"])] * (not 0 <= pr.get("material", 0) < max(1, len(g.get("materials", []))))
+                if faux or not at:
+                    out.append(_tr("py.glb2tiles.defaut_renvoi", ou, faux or "attributes"))
+                elif len({accs[i]["count"] for i in at.values()}) > 1:
+                    out.append(_tr("py.glb2tiles.defaut_sommets", ou, ", ".join("%s %d" % (c, accs[i]["count"]) for c, i in at.items())))
+        for i, a in enumerate(accs):
+            if not 0 <= a.get("bufferView", 0) < max(1, len(vues)):
+                out.append(_tr("py.glb2tiles.defaut_renvoi", "accessor %d" % i, "bufferView %s" % a["bufferView"]))
+        return "".join(" ; " + x for x in out[:3]) + (" ; +%d" % (len(out) - 3) if len(out) > 3 else "")
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, struct.error) as e:
+        return " ; %s : %s" % (type(e).__name__, e)
+
+
 def compresser_un(commande, ch, lumineux, unique=False):
     """Compresse un GLB (fichier temporaire puis remplacement atomique) ; rend (état, octets avant, octets après, avertissements, lignes du journal)."""
     ch = Path(ch)
@@ -2885,7 +2931,7 @@ def compresser_un(commande, ch, lumineux, unique=False):
         sortie = (r.stdout or "") + "\n" + (r.stderr or "")
         w = [x.strip() for x in sortie.splitlines() if re.match(r"\s*warning", x, re.I)]
         if (r.returncode != 0 and not plante) or not glb_entier(tmp):
-            raise ErreurGlb(_tr("py.glb2tiles.compress_code", r.returncode, " ".join(sortie.split())[:300]))
+            raise ErreurGlb(_tr("py.glb2tiles.compress_code", r.returncode, " ".join(sortie.split())[:300] + defaut_glb(entree)))
         if not [e for e in (extensions_glb(tmp) or []) if e in COMPRESSIONS]:
             raise ErreurGlb(_tr("py.glb2tiles.compress_pas_compresse"))
         finir(ch, tmp, unique)

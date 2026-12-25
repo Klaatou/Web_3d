@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.13 - all the scripts of the OARs, regions left uncompressed
+- Asked by Klaatou: a page that lists **all** the scripts, where they are, and whether the page carries them over. `tools/scripts_oar.py` replaces `laisse_de_cote.py` (badly chosen name). Four states: carried over, partly, not carried over, not applicable (written in French in the page); summary, filters by region, effect and state, search, CSV. The state of the doors, the sounds and the night lamps comes from the functions of the conversion.
+- `--site`: each place becomes a link that opens the region in front of the object. `--textes MOT`: writes the text of the scripts of one effect.
+- **Defect fixed** (`glb2tiles.py`): a region in a single GLB stayed uncompressed when two identical objects with a single face each had their own mesh: `gltfpack` merges them, and the check took it for another region. Each one gets its own back.
+- A refusal now says what differs; when `gltfpack` only answers "invalid GLTF", the tool looks for the fault of the file and names it.
+- Regions concerned: `glb2tiles.py --compress-site`, without converting again.
+- Tests: `tests/scripts_oar.py` (replaces `laisse_de_cote.py`), `tests/compress_unique.py`. Not tried: a real OAR, a real refused region.
+
 ### 25/12/2026: 1.16.12 - list of what is left out: clicks
 - `tools/laisse_de_cote.py` mentioned neither the menus on a click, nor the objects that make a sound, change colour, size or transparency, light up, smoke or answer a message when clicked. It lists them, with what changes. Doors are not there: the conversion carries them over.
 - Test: `tests/laisse_de_cote.py`.

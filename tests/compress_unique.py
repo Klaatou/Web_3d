@@ -85,6 +85,23 @@ def tordu(g, b):
         if "mesh" in n: n["mesh"] += 1
 
 
+def jumeaux(g, b):
+    """1.16.13 : objets identiques a une seule face, chacun dans son maillage (gltfpack les reunit), deux exemplaires de chaque"""
+    seul = next(i for i, m in enumerate(g["meshes"]) if len(m["primitives"]) == 1)
+    for k in range(3):
+        g["meshes"].append(copy.deepcopy(g["meshes"][seul]))
+        for j in range(2): poser(g, name=f"Jumeau {k}", mesh=len(g["meshes"]) - 1, translation=[k, 2 * j, 0])
+
+
+def double_parent(g, b):
+    g["nodes"].append({"name": "Second parent", "children": [0]}); g["scenes"][0]["nodes"].append(len(g["nodes"]) - 1)
+
+
+def normales_courtes(g, b):
+    p = g["meshes"][0]["primitives"][0]; a = copy.deepcopy(g["accessors"][p["attributes"]["NORMAL"]]); a["count"] -= 1
+    g["accessors"].append(a); p["attributes"]["NORMAL"] = len(g["accessors"]) - 1
+
+
 def anime(g, b):
     b += b"\0" * (-len(b) % 4); o = len(b); b += struct.pack("<2f6f", 0, 1, 0, 0, 0, 0, 1, 0)
     g["bufferViews"].append({"buffer": 0, "byteOffset": o, "byteLength": 32}); v = len(g["bufferViews"]) - 1; a = len(g["accessors"])
@@ -92,19 +109,22 @@ def anime(g, b):
     g["animations"] = [{"channels": [{"sampler": 0, "target": {"node": 0, "path": "translation"}}], "samplers": [{"input": a, "output": a + 1}]}]
 
 
-R = {n: region(n, f) for n, f in (("Entiere", None), ("Vides", vides), ("Tordue", tordu))}
+R = {n: region(n, f) for n, f in (("Entiere", None), ("Vides", vides), ("Tordue", tordu), ("Jumeaux", jumeaux))}
 shutil.copy2(SRC, site / "Entiere" / "poste.glb")
 orig = tmp / "orig"; orig.mkdir()
 for n, f in R.items(): shutil.copy2(f, orig / (n + ".glb"))
 av = etat(site); c, t = outil("--compress-site", site, "--dry-run")
-rapport(c == 0 and etat(site) == av and "3 région(s)" in t, "--dry-run : trois regions, rien ne change", t[-400:])
+rapport(c == 0 and etat(site) == av and "4 région(s)" in t, "--dry-run : quatre regions, rien ne change", t[-400:])
 c, t = outil("--compress-site", site); ap = etat(site)
-rapport(c == 0 and [k for k in av if av[k] != ap.get(k)] == sorted(str(f.relative_to(site)) for f in R.values()) and set(av) == set(ap), "les trois GLB compresses, aucun autre fichier touche", (c, t[-600:]))
-print("    " + "\n    ".join(l for l in t.splitlines() if l.startswith("[") and "/3]" in l))
-c, t = outil("--compress-site", site); rapport(c == 0 and etat(site) == ap and t.count("déjà compressée (") == 3, "relance : rien ne change", t[-300:])
+rapport(c == 0 and [k for k in av if av[k] != ap.get(k)] == sorted(str(f.relative_to(site)) for f in R.values()) and set(av) == set(ap), "les quatre GLB compresses, aucun autre fichier touche", (c, t[-600:]))
+print("    " + "\n    ".join(l for l in t.splitlines() if l.startswith("[") and "/4]" in l))
+c, t = outil("--compress-site", site); rapport(c == 0 and etat(site) == ap and t.count("déjà compressée (") == 4, "relance : rien ne change", t[-300:])
 
 A = region("Anime", anime, tmp / "s2"); av = etat(tmp / "s2"); c, t = outil("--compress-site", tmp / "s2")
 rapport(c == 3 and etat(tmp / "s2") == av and "animations" in t, "GLB anime : signale, original garde", (c, t[-300:]))
+for nom, f, mot in (("Double", double_parent, "deux parents"), ("Court", normales_courtes, "sommets")):
+    region(nom, f, tmp / nom); av = etat(tmp / nom); c, t = outil("--compress-site", tmp / nom)
+    rapport(c == 3 and etat(tmp / nom) == av and mot in t, "fichier refuse par gltfpack : la cause est dite, original garde", (c, t[-500:]))
 if os.name != "nt" and shutil.which("gltfpack"):
     F = region("Perd", None, tmp / "s3"); av = etat(tmp / "s3"); faux = tmp / "faux"; faux.mkdir()
     (faux / "g.py").write_text("import json,struct,subprocess,sys\na=sys.argv[1:]\nsubprocess.run([%r]+a)\nif '-o' in a:\n o=a[a.index('-o')+1];d=open(o,'rb').read();n=struct.unpack_from('<I',d,12)[0];g=json.loads(d[20:20+n]);k=next(x for x in g['nodes'] if x.get('children'));k['children'].pop();j=json.dumps(g).encode();j+=b' '*(-len(j)%%4);r=d[20+n:]\n open(o,'wb').write(struct.pack('<4sII',b'glTF',2,20+len(j)+len(r))+struct.pack('<I4s',len(j),b'JSON')+j+r)\n" % shutil.which("gltfpack"))
