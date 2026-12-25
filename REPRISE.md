@@ -1,8 +1,8 @@
 # Reprise du projet Web 3d
 
-## ÉTAT AU 25/12/2026, 01:30 (lots 1.15.293 à 1.16.12) — À LIRE EN PREMIER
+## ÉTAT AU 25/12/2026, 01:15 (lots 1.15.293 à 1.16.12) — À LIRE EN PREMIER
 
-**Dernier commit de `main` relevé : `47230c0` (1.16.11 et `REPRISE.md`, 25/12/2026 00:59).** Tout est poussé par Klaatou, sauf le lot **1.16.12** (`patch_laisse_clics.py` : la liste cite aussi les menus et les objets qui réagissent au clic), livré à sa demande avec ce fichier : vérifier avec `git log`. **Dernière publication : 1.16.0** (24/12/2026, étiquette `v1.16.0` sur `6527d05`, release GitHub faite). Suite GitHub complète au vert pour la 1.15.304 et la **1.16.4** ; résultat de la 1.16.8 et des suivantes pas encore connu (un passage : 1 h 15 à 1 h 25 ; un push annule celui en cours).
+**Dernier commit de `main` relevé : `9b6790c` (1.16.12, 25/12/2026 01:07).** Tout est poussé par Klaatou. **Dernière publication : 1.16.0** (24/12/2026, étiquette `v1.16.0` sur `6527d05`, release GitHub faite). Suite GitHub complète au vert pour la 1.15.304 et la **1.16.4** ; résultat de la 1.16.8 et des suivantes pas encore connu (un passage : 1 h 15 à 1 h 25 ; un push annule celui en cours).
 
 **Serveur de présence changé** (1.16.5, 1.16.6, 1.16.10 ; empreinte `5f634ae1`) : **à remplacer et relancer une fois** sur la VM, qui a encore la 1.15.280. Sans cela, portes du créateur et avatars assis ne sont pas partagés.
 
@@ -25,7 +25,8 @@
 5. Remplacer `index.html` et `carte.html` du site par ceux de `dist\` (la conversion les a réécrits en 1.16.3), et `presence_server.py` sur la VM.
 6. Mise en ligne, puis purge du cache Cloudflare (Caching, Configuration, Purge Everything, ou Custom Purge pour un seul fichier) : sans cela, l'ancienne page ou l'ancienne image reste affichée, aussi chez les visiteurs. Vérifier que `accueil.html`, `accueil_concert.jpg` et `accueil_green_valley.jpg`, posés dans `Archives Sites\Sites` le 24/12, sont bien dans le dossier publié (il a tout remis dans `Web_3d\Sites` ensuite).
 7. **Conversion d'une petite région en 1.16.10** : seule partie jamais essayée (convoar, Windows) des portes dans le GLB et des sièges. Lignes à lire : `[portes] N porte(s) sur M écrite(s) aussi dans le GLB` et `[sièges] …`.
-8. Liste `laisse_de_cote.py` sur toute la collection : voir avec lui ce qui mérite d'être repris (téléporteurs en portails, radios des parcelles, diaporamas). Déjà vu : dans Sacred Paradise, **une centaine de lampes s'allument ou s'éteignent au clic** ; c'est le manque le plus fréquent des trois OAR lus, à lui proposer.
+8. **Ce que la conversion laisse de côté** (`tools/laisse_de_cote.py`). Première liste reçue le 25/12/2026 (1.16.11, sans les clics) : 11 492 lignes, 250 régions. Objets : danses et poses 9 643 ; objets qui en créent d'autres 2 909 ; vendeurs 2 541 ; liens web 1 538 ; diaporamas 663 (94 régions, noms d'images tous connus) ; personnages 623 ; véhicules 542 ; téléporteurs 457 (destination lisible pour 83, souvent vers d'autres grilles) ; images dessinées 122 ; radios et vidéos 122 (adresses pour 113, souvent de vieilles radios) ; messages d'accueil 119. Il relance l'outil en 1.16.12 et **enverra le nouveau `.csv`** : y compter les objets qui réagissent au clic.
+   **Ordre qui lui a été proposé, son « ok » du 25/12** : (a) **lampes qui s'allument ou s'éteignent au clic** (une centaine dans Sacred Paradise), si le nouveau comptage le confirme ; (b) **diaporamas**, à trier : la liste y range aussi les champs de RB farm (images de pousse) et des tapis à motif au choix. Liens web à trier aussi : beaucoup semblent être l'adresse de l'auteur du script. Le reste : à laisser.
 9. **Démo** (`Web_3d_demo`, commit `4dd44dc`, 1.16.0) à passer en 1.16.x une fois les tests au vert : page, carte et `VERSION` seulement. **Elle pèse environ 912 Mo pour une limite d'environ 1 Go** : ne pas y remplacer de région sans compter. `houses` y est Free House Gallery I, `concert` est ForrestTheater ; ses zones viennent de la démo, pas du site.
 10. **Réponses au post OpenSimWorld** : il y demande quel effet de script manque le plus ; elles orientent la suite.
 
