@@ -163,8 +163,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.14 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
-MARK = "16526989"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.15 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
+MARK = "d21ccf4d"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -2534,6 +2534,9 @@ def main(argv=None, log_path=None):
                "extent": {"min": lo, "max": hi}, "params": P.dict(), "warnings": avert,
                "roots": {"whole": ent, "split": len(plan.racines) - ent},
                "duplication": round(dup, 3), "nodeRefs": 1 if P.references else 0, "replacedImages": {"distinct": img_dist, "occurrences": img_occ, "grey": GRIS_IMAGE}, "tiles": fiches}
+        bas = [i.hi[1] for r in plan.racines if (plan.nodes[r.id].get("extras") or {}).get("far") != 2 for i in r.insts]
+        if len(bas) < len(plan.insts) and bas:
+            doc["top"] = round(max(bas), 2)      # 1.16.15 : dessus de la region sans ses objets en altitude (extras.far = 2) : la page cadre la vue d'ensemble dessus
         eau = ((plan.glb.g.get("asset") or {}).get("extras") or {}).get("waterHeight")      # 1.10.26 : niveau d'eau inscrit par oar2glb.py, repris pour la mer automatique des pages
         if isinstance(eau, (int, float)) and not isinstance(eau, bool) and math.isfinite(eau):
             doc["waterHeight"] = float(eau)

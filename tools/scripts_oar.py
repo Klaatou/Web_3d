@@ -1,19 +1,25 @@
 # -*- coding: utf-8 -*-
 """Liste, region par region, de tous les scripts des OAR : ce que fait chaque objet, ou il est, et si la page le reprend (1.16.13 ; remplace laisse_de_cote.py). Ne modifie rien, ne lance pas convoar.
 
-Usage : python scripts_oar.py "dossier_des_oar" [--site "dossier_du_site"] [--sortie "scripts_oar.html"] [--region MOT] [--textes MOT]
+Usage : python scripts_oar.py          (les dossiers et l'adresse de la derniere fois ; seuls les OAR nouveaux ou changes sont lus)
+        python scripts_oar.py "dossier_des_oar" [--site "dossier_du_site"] [--sortie "scripts_oar.html"] [--region MOT] [--textes MOT]
 Un fichier .oar ou .tgz seul est accepte aussi. Les sous-dossiers sont lus ; les dossiers X-GLTF sont sautes.
 
 Quatre etats, en toutes lettres : Repris (la page le fait), En partie, Non repris, Sans objet (rien a voir ni a entendre : reglages, messages entre scripts).
 L'etat vient des fonctions de la conversion elle-meme (oar2glb.py : portes, lampes de nuit, sons, mouvements...), pas d'une devinette ; il vaut pour une region convertie avec cette version.
 --site : ajoute a chaque place un lien qui ouvre la region devant l'objet (regions deja converties dans ce dossier).
 --textes MOT : ecrit aussi, dans un .txt, le texte des scripts dont l'effet contient ce mot (exemple : --textes "lampes"), les plus repandus d'abord.
+1.16.15 : les dossiers et l'adresse donnes sont retenus (~/.scripts_oar.json), la liste de chaque OAR aussi (dossier SORTIE.cache) : un OAR inchange n'est pas relu, sauf avec --textes, --relire
+ou apres une mise a jour de l'outil. Plusieurs OAR sont lus en meme temps.
 Ecrit une page HTML (filtres et recherche) et le meme tableau en CSV (separateur point-virgule). Les scripts sont lus, pas executes, sauf ceux des portes : une fonction ecrite mais jamais
 appelee est citee quand meme.
 """
 import argparse
+import concurrent.futures
 import contextlib
 import csv
+import gzip
+import hashlib
 import io
 import json
 import os
@@ -34,6 +40,7 @@ URL = re.compile(r"https?://[^\s\"'<>\\]+", re.I)
 DEST = re.compile(r"^(?:hop://|https?://|secondlife://)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}:\d{2,5}(?:[:/ ].*)?$|^hop://", re.I)
 OUI, PARTIE, NON, RIEN = 0, 1, 2, 3
 ADRESSE = "http://localhost:8000/index.html"
+REGLAGES = os.environ.get("SCRIPTS_OAR_REGLAGES") or os.path.join(os.path.expanduser("~"), ".scripts_oar.json")      # derniers dossiers et adresse donnes
 ETATS = ["Repris", "En partie", "Non repris", "Sans objet"]
 
 
@@ -174,17 +181,17 @@ def effets_du_script(code, nom, p, parts, vrai):
     return out or [("Autres scripts", RIEN, "rien à voir ni à entendre", "")]
 
 
-def lire(chemin, haut=600.0):
+def lire(chemin, haut=10000.0):
     """[(titre, etat, objet, [places], [scripts], [details], explication)] d'un OAR, objets illisibles, {texte de script: (nom, effets, nombre)}"""
     dit = io.StringIO()
     with contextlib.redirect_stdout(dit):
         scan = oar2glb.oar_scan_lire(chemin)
-    scripts, notes, (sx, sy) = scan["scripts"], scan["notes"], scan["size"]
+    scripts, notes = scan["scripts"], scan["notes"]
     vrai, propre, par, textes = repris(scan, haut), {u: sans_commentaires(t) for u, t in scripts.items()}, {}, {}
     for grp in scan["groups"]:
         parts = grp["parts"]
         g, nom, trouve = parts[0]["gpos"], (parts[0].get("name") or "?").strip() or "?", {}
-        dehors = not (-10 <= g[0] <= sx + 10 and -10 <= g[1] <= sy + 10 and abs(g[2]) <= haut)
+        dehors = not oar2glb.dans_region(g[0], g[1], g[2], scan["size"], haut)
         for p in parts:
             for ns, u, ty in p.get("inv") or []:
                 if ty != 10:
@@ -198,7 +205,7 @@ def lire(chemin, haut=600.0):
                     x[2] += 1
                 for titre, etat, dit_, sorte in l:
                     if dehors:
-                        etat, dit_ = NON, "retiré à la conversion : hors de la région, ou à plus de %d m de haut" % haut
+                        etat, dit_ = NON, "retiré à la conversion : loin de la région, ou à plus de %d m de haut" % haut
                     d = trouve.setdefault(titre, [etat, dit_, [], []])
                     if etat < d[0]:                    # plusieurs scripts, un effet : le meilleur etat
                         d[0], d[1] = etat, dit_
@@ -208,26 +215,61 @@ def lire(chemin, haut=600.0):
         for titre, (etat, dit_, ns, d) in trouve.items():
             par.setdefault((titre, etat, nom, dit_, tuple(ns[:6]), tuple(d[:8])), []).append(tuple(round(v, 1) for v in g))
     lignes = [(t, e, nom, pl, list(ns), list(d), x) for (t, e, nom, x, ns, d), pl in par.items()]
-    lignes += parcelles(chemin)
+    lignes += parcelles(scan["parcelles"])
     lignes.sort(key=lambda x: (x[0].lower(), x[1], x[2].lower()))
     return lignes, dit.getvalue().count("objects/"), {u: (x[0], x[1], x[2], scripts[u]) for u, x in textes.items()}
 
 
-def parcelles(chemin):
+def parcelles(fiches):
     out = []
-    with tarfile.open(chemin, "r:*") as t:
-        for m in t:
-            if not (m.isfile() and m.name.startswith("landdata/") and m.name.endswith(".xml")):
-                continue
-            try:
-                r = ET.fromstring(oar2glb.xml_caracteres_valides(t.extractfile(m).read()))
-            except ET.ParseError:
-                continue
-            v = {e.tag: (e.text or "").strip() for e in r.iter()}
-            d = [quoi + v[tag] for tag, quoi in (("MusicURL", "musique : "), ("MediaURL", "média : ")) if URL.match(v.get(tag, ""))]
-            if d:
-                out.append(("Musique et média des parcelles", NON, v.get("Name") or "parcelle", [], [], d, "à poser : zone radio ou zone vidéo"))
+    for brut in fiches:
+        try:
+            r = ET.fromstring(oar2glb.xml_caracteres_valides(brut))
+        except ET.ParseError:
+            continue
+        v = {e.tag: (e.text or "").strip() for e in r.iter()}
+        d = [quoi + v[tag] for tag, quoi in (("MusicURL", "musique : "), ("MediaURL", "média : ")) if URL.match(v.get(tag, ""))]
+        if d:
+            out.append(("Musique et média des parcelles", NON, v.get("Name") or "parcelle", [], [], d, "à poser : zone radio ou zone vidéo"))
     return out
+
+
+def lire_un(t):
+    """un OAR, dans un autre processus : (lignes, illisibles, {texte: [nom, nombre]} de l'effet cherche, erreur, secondes)"""
+    chemin, haut, mot = t
+    t0 = time.time()
+    try:
+        r, ill, tx = lire(chemin, haut)
+    except ERR_ARCHIVE as x:
+        return [], 0, {}, "OAR illisible (%s)" % x, time.time() - t0
+    except Exception as x:                    # une region ne doit pas arreter la liste
+        return [], 0, {}, "erreur (%s : %s)" % (type(x).__name__, x), time.time() - t0
+    return r, ill, {x.strip(): [ns, n] for ns, ef, n, x in tx.values() if mot and any(mot.lower() in e.lower() for e in ef)}, "", time.time() - t0
+
+
+def empreinte():
+    """change avec les outils : une liste gardee par une autre version n'est pas reprise"""
+    h = hashlib.sha256()
+    for f in (os.path.abspath(__file__), oar2glb.__file__):
+        with open(f, "rb") as x:
+            h.update(x.read().replace(b"\r\n", b"\n"))
+    return h.hexdigest()[:16]
+
+
+def garde_lire(f, cle):
+    try:
+        with gzip.open(f, "rt", encoding="utf-8") as h:
+            d = json.load(h)
+        return (d["lignes"], d["illisibles"]) if d["cle"] == cle else None
+    except (OSError, EOFError, ValueError, KeyError, TypeError, zlib.error):
+        return None
+
+
+def garde_ecrire(f, cle, lignes, ill):
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    with gzip.open(f + ".tmp", "wt", encoding="utf-8") as h:
+        json.dump({"cle": cle, "lignes": lignes, "illisibles": ill}, h, ensure_ascii=False)
+    os.replace(f + ".tmp", f)
 
 
 def oars(chemin):
@@ -310,14 +352,31 @@ def main():
         if hasattr(f, "reconfigure"):
             f.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("oars", help="dossier des OAR, ou un seul fichier")
-    ap.add_argument("--sortie", default="scripts_oar.html", help="page a ecrire ; le CSV porte le meme nom (defaut : scripts_oar.html, dans le dossier courant)")
+    ap.add_argument("oars", nargs="?", help="dossier des OAR, ou un seul fichier (defaut : celui de la derniere fois)")
+    ap.add_argument("--sortie", help="page a ecrire ; le CSV porte le meme nom (defaut : la derniere fois, sinon scripts_oar.html dans le dossier courant)")
     ap.add_argument("--region", default="", help="seulement les OAR dont le nom contient ce mot")
-    ap.add_argument("--site", default="", help="dossier du site : un lien par place, qui ouvre la region devant l'objet")
-    ap.add_argument("--adresse", default=ADRESSE, help="adresse du site pour ces liens (modifiable aussi dans la page ; defaut : %(default)s)")
-    ap.add_argument("--max", type=float, default=600.0, help="hauteur au plus d'un objet garde par la conversion, en metres (comme oar2glb.py ; defaut : 600)")
-    ap.add_argument("--textes", default="", metavar="MOT", help="ecrit aussi le texte des scripts dont l'effet contient ce mot, 60 au plus, les plus repandus d'abord")
+    ap.add_argument("--site", help="dossier du site : un lien par place, qui ouvre la region devant l'objet (defaut : la derniere fois)")
+    ap.add_argument("--adresse", help="adresse du site pour ces liens (modifiable aussi dans la page ; defaut : la derniere fois, sinon " + ADRESSE + ")")
+    ap.add_argument("--max", type=float, default=10000.0, help="hauteur au plus d'un objet garde par la conversion, en metres (comme oar2glb.py ; defaut : 10000)")
+    ap.add_argument("--textes", default="", metavar="MOT", help="ecrit aussi le texte des scripts dont l'effet contient ce mot, 60 au plus, les plus repandus d'abord ; relit tous les OAR")
+    ap.add_argument("--relire", action="store_true", help="relit tous les OAR, meme inchanges")
     a = ap.parse_args()
+    try:
+        with open(REGLAGES, encoding="utf-8") as f:
+            avant = {k: v for k, v in json.load(f).items() if isinstance(v, str)}
+    except (OSError, ValueError, AttributeError):
+        avant = {}
+    if not a.oars and not avant.get("oars"):
+        sys.exit('[ERREUR] premiere fois : donner le dossier des OAR, par exemple python scripts_oar.py "P:\\chemin\\OAR" --site "P:\\chemin\\site"')
+    if a.oars is None or os.path.isdir(a.oars):      # un seul fichier : rien n'est retenu
+        for k in ("oars", "site", "sortie", "adresse"):
+            v = getattr(a, k)
+            setattr(a, k, avant.get(k) if v is None else os.path.abspath(v) if v and k != "adresse" else v)
+        retenir = {k: getattr(a, k) for k in ("oars", "site", "sortie", "adresse") if getattr(a, k)}
+        retenir["sortie"] = a.sortie = a.sortie or os.path.abspath("scripts_oar.html")
+    else:
+        retenir = None
+    a.sortie, a.site, a.adresse = a.sortie or "scripts_oar.html", a.site or "", a.adresse or ADRESSE
     if not os.path.exists(a.oars):
         sys.exit("[ERREUR] introuvable : " + a.oars)
     if a.site and not os.path.isdir(a.site):
@@ -325,30 +384,47 @@ def main():
     l = [f for f in oars(a.oars) if a.region.lower() in os.path.basename(f).lower()]
     if not l:
         sys.exit("[ERREUR] aucun OAR dans " + a.oars)
-    res, textes = [], {}
-    for i, f in enumerate(l, 1):
-        nom, t0 = re.sub(r"\.(?:oar|tgz|oar\.gz)$", "", os.path.basename(f), flags=re.I), time.time()
-        print("[%d/%d] %s : " % (i, len(l), nom), end="", flush=True)
-        try:
-            r, ill, tx = lire(f, a.max)
-        except ERR_ARCHIVE as x:
-            res.append((nom, [], "OAR illisible (%s)" % x, None))
-            print("ILLISIBLE (%s)" % x, flush=True)
-            continue
-        except Exception as x:                    # une region ne doit pas arreter la liste
-            res.append((nom, [], "erreur (%s : %s)" % (type(x).__name__, x), None))
-            print("ERREUR (%s : %s)" % (type(x).__name__, x), flush=True)
-            continue
-        res.append((nom, r, "%d objet(s) illisible(s)" % ill if ill else "", region_du_site(a.site, f) if a.site else None))
-        if a.textes:
-            for u, (ns, ef, n, t) in tx.items():
-                if any(a.textes.lower() in e.lower() for e in ef):
-                    x = textes.setdefault(t.strip(), [ns, 0, set()])
+    if retenir and retenir != avant:
+        with open(REGLAGES, "w", encoding="utf-8") as f:
+            json.dump(retenir, f, ensure_ascii=False, indent=1)
+    print("OAR : %s\nSite : %s\nAdresse : %s\nPage : %s" % (a.oars, a.site or "(aucun lien)", a.adresse, a.sortie), flush=True)
+    base = re.sub(r"\.html?$", "", os.path.abspath(a.sortie), flags=re.I)
+    marque, faits, a_lire, textes = empreinte(), {}, [], {}
+    nom_de = lambda f: re.sub(r"\.(?:oar|tgz|oar\.gz)$", "", os.path.basename(f), flags=re.I)
+    garde = lambda f: os.path.join(base + ".cache", hashlib.sha256(os.path.abspath(f).encode("utf-8", "replace")).hexdigest()[:24] + ".json.gz")
+    cles = {f: [os.path.basename(f), os.stat(f).st_size, os.stat(f).st_mtime_ns, marque, a.max] for f in l}
+    for f in l:
+        g = None if a.relire or a.textes else garde_lire(garde(f), cles[f])
+        if g:
+            faits[f] = (g[0], g[1], "")
+        else:
+            a_lire.append(f)
+    if faits:
+        print("%d OAR inchange(s), deja lu(s) ; %d a lire" % (len(faits), len(a_lire)), flush=True)
+    if a_lire:
+        with concurrent.futures.ProcessPoolExecutor(min(4, len(a_lire), max(1, (os.cpu_count() or 2) // 2))) as ex:
+            attente = {ex.submit(lire_un, (f, a.max, a.textes)): f for f in a_lire}
+            for i, q in enumerate(concurrent.futures.as_completed(attente), 1):
+                f = attente[q]
+                try:
+                    r, ill, tx, err, sec = q.result()
+                except Exception as x:            # processus arrete par le systeme (memoire)
+                    r, ill, tx, err, sec = [], 0, {}, "erreur (%s : %s)" % (type(x).__name__, x), 0
+                faits[f] = (r, ill, err)
+                if err:
+                    print("[%d/%d] %s : %s" % (i, len(a_lire), nom_de(f), err), flush=True)
+                    continue
+                garde_ecrire(garde(f), cles[f], r, ill)
+                for t, (ns, n) in tx.items():
+                    x = textes.setdefault(t, [ns, 0, set()])
                     x[1] += n
-                    x[2].add(nom)
-        n = [sum(max(1, len(x[3])) for x in r if x[1] == e) for e in range(4)]
-        print("repris %d, en partie %d, non repris %d, sans objet %d (%.0f s)" % (*n, time.time() - t0), flush=True)
-    base = re.sub(r"\.html?$", "", a.sortie, flags=re.I)
+                    x[2].add(nom_de(f))
+                n = [sum(max(1, len(x[3])) for x in r if x[1] == e) for e in range(4)]
+                print("[%d/%d] %s : repris %d, en partie %d, non repris %d, sans objet %d (%.0f s)" % (i, len(a_lire), nom_de(f), *n, sec), flush=True)
+    res = []
+    for f in l:
+        r, ill, err = faits[f]
+        res.append((nom_de(f), r, err or ("%d objet(s) illisible(s)" % ill if ill else ""), region_du_site(a.site, f) if a.site and not err else None))
     with open(base + ".html", "w", encoding="utf-8", newline="\n") as f:
         f.write(page(res, a.adresse))
     with open(base + ".csv", "w", encoding="utf-8-sig", newline="") as f:

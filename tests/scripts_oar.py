@@ -52,7 +52,7 @@ def oar(path):
         objet("Panneau &lt;b&gt;gras&lt;/b&gt;", LIEN); objet("Cadre", DIAPO, [("photo 1", n1, 0), ("photo 2", n2, 0)]); objet("Cadre vide", DIAPO)
         objet("Boule", DANSE, [("danse 1", n1, 20)]); objet("Boule", DANSE, [("danse 1", n1, 20)]); objet("=Vendeur", VEND, [("Cadeau", n1, 6)]); objet("Porte", PORTE); objet("Muet", COMM); objet("Mur", MENU); objet("Lampe", LAMPE, [("Clic", n1, 1)]); objet("Porte sonore", PORTE2)
         objet("Porte battante", PIVOT); objet("Voiture", VOITURE, (), "", v("SitTargetPosition", (0, 0, 1))); objet("Veilleuse", NUIT); objet("Pancarte", TEXTE, (), "", "<Text>Bonjour</Text>"); objet("Pancarte vide", TEXTE)
-        objet("Relais", MUET2); objet("Manege", PIVOT); objet("Perchee", LIEN, z=2800)
+        objet("Relais", MUET2); objet("Manege", PIVOT); objet("Perchee", LIEN, z=12800)
         met("objects/casse__x.xml", b"<SceneObjectGroup><TaskInventoryItem>"); met("landdata/a.xml", b"<LandData><Name>Plage</Name><MusicURL>http://radio.exemple.org:8000/</MusicURL><MediaURL></MediaURL></LandData>")
 
 
@@ -67,12 +67,18 @@ def glb(path, noeuds):
     path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(b)) + struct.pack("<I4s", len(j), b"JSON") + j + struct.pack("<I4s", len(b), b"BIN\0") + b)
 
 
+os.environ["SCRIPTS_OAR_REGLAGES"] = str(tmp / "reglages.json")
 src, site = tmp / "oars", tmp / "site"; (src / "sous").mkdir(parents=True); site.mkdir(); oar(src / "Atoll.oar"); (src / "sous" / "Abime.oar").write_bytes(b"pas une archive")
 glb(tmp / "Atoll.glb", [("Portail", [21, 25, -40]), ("Sol", [60, 22.5, -90]), ("Loin", [120, 3, -200]), ("Autre", [60, 8, -90]), ("Tronc", [19.4, 26, -40])])
 c = subprocess.run([sys.executable, str(DIST / "glb2html.py"), str(tmp / "Atoll.glb"), "--shared-shell", str(site / "index.html"), "-o", str(site / "Atoll" / "Atoll.html"), "--rotate", "90"] + vend, stdin=subprocess.DEVNULL, capture_output=True, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
 rapport(c.returncode == 0, "region d'essai fabriquee", (c.stdout + c.stderr).decode("utf-8", "replace")[-500:])
 r = subprocess.run([sys.executable, str(ROOT / "tools" / "scripts_oar.py"), str(src), "--site", str(site), "--textes", "lampes au clic", "--sortie", str(tmp / "liste.html")], stdin=subprocess.DEVNULL, capture_output=True, env=dict(os.environ, PYTHONIOENCODING="utf-8")); s = (r.stdout + r.stderr).decode("utf-8", "replace")
-rapport(r.returncode == 0 and "Abime : ILLISIBLE" in s, "OAR abime : dit, sans arreter la liste", s)
+rapport(r.returncode == 0 and "Abime : OAR illisible" in s, "OAR abime : dit, sans arreter la liste", s)
+deux = subprocess.run([sys.executable, str(ROOT / "tools" / "scripts_oar.py")], stdin=subprocess.DEVNULL, capture_output=True, cwd=str(tmp), env=dict(os.environ, PYTHONIOENCODING="utf-8")); s2 = (deux.stdout + deux.stderr).decode("utf-8", "replace")
+rapport(deux.returncode == 0 and "1 OAR inchange(s), deja lu(s) ; 1 a lire" in s2 and "Atoll :" not in s2 and str(tmp / "liste.html") in s2, "sans parametre : dossiers retenus, OAR inchange pas relu", s2)
+avant = (tmp / "liste.csv").read_bytes(); os.utime(src / "Atoll.oar", (1, 1))
+trois = subprocess.run([sys.executable, str(ROOT / "tools" / "scripts_oar.py")], stdin=subprocess.DEVNULL, capture_output=True, cwd=str(tmp), env=dict(os.environ, PYTHONIOENCODING="utf-8")); s2 = trois.stdout.decode("utf-8", "replace")
+rapport("Atoll : repris" in s2 and (tmp / "liste.csv").read_bytes() == avant, "OAR change : relu, meme liste", s2)
 L = list(csv.reader(open(tmp / "liste.csv", encoding="utf-8-sig", newline=""), delimiter=";"))[1:]; par = {}
 for x in L: par.setdefault(x[3], {})[x[1]] = x
 def est(objet, effet, etat, det=None):
@@ -84,7 +90,7 @@ for objet, effet, etat, det in [("Portail", "Téléporteurs", "Non repris", "gri
     rapport(est(objet, effet, etat, det), "%s : %s, %s" % (objet, effet, etat), par.get(objet))
 x = par.get("Panneau <b>gras</b>", {}).get("Liens vers une page web"); rapport(x and x[7] == "https://exemple.org/page?a=1&b=2" and x[5] == "s", "lien : adresse, sans celle de la licence ; nom du script", x)
 rapport("Portes et parties mobiles au clic" not in par["Voiture"] and "Lampes au clic" not in par["Veilleuse"], "une voiture n'est pas une porte, une lampe de nuit n'est pas une lampe au clic", (par["Voiture"], par["Veilleuse"]))
-rapport("600 m" in par["Perchee"]["Liens vers une page web"][6], "objet trop haut : retire a la conversion, c'est dit", par.get("Perchee"))
+rapport("10000 m" in par["Perchee"]["Liens vers une page web"][6], "objet trop haut : retire a la conversion, c'est dit", par.get("Perchee"))
 rapport(par["Boule"]["Danses, poses et animations"][4].count("|") == 1, "deux objets pareils : une ligne, deux places", par.get("Boule"))
 t = (tmp / "liste.txt").read_text(encoding="utf-8"); rapport(LAMPE in t and PIVOT not in t and t.startswith("===== s : 1 objet(s)"), "--textes : les scripts demandes seulement", t[:300])
 h = (tmp / "liste.html").read_text(encoding="utf-8"); rapport("<b>gras" not in h and "1 objet(s) illisible(s)" in h, "page : noms proteges, objet illisible compte")

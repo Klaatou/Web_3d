@@ -119,6 +119,33 @@ class Journal:
         self.f.close()
 
 
+LIGNE_RETIRE = re.compile(r"^\[[^\]]+\] node \d+ '.*' \D*\[([^\[\],]+), ([^\[\],]+), ([^\[\],]+)\]")      # py.oar2glb.hors_region_node_0_1_a, dans les 5 langues
+FIN_OK = "[end] ok"
+
+
+def objets_a_reprendre(journal, cote=1300.0, haut=10000.0):
+    """1.16.15 : d'apres le journal d'une region, objets retires par oar2glb.py avant la 1.16.15 (plus de 600 m de haut, plus de 10 m du bord) et qu'il garde maintenant.
+    0 si une conversion reussie a suivi. cote : large, la taille de la region n'est pas dans le journal ; au pire, une region est refaite pour rien, une seule fois"""
+    trouves = set()
+    try:
+        with open(journal, encoding="utf-8", errors="replace") as f:
+            for ligne in f:
+                if ligne.startswith(FIN_OK):
+                    trouves.clear()
+                    continue
+                m = LIGNE_RETIRE.match(ligne)
+                if m:
+                    try:
+                        x, y, z = (float(v) for v in m.groups())
+                    except ValueError:
+                        continue
+                    if -cote <= x <= 4096 + cote and -cote <= -z <= 4096 + cote and abs(y) <= haut:
+                        trouves.add(ligne)
+    except OSError:
+        pass
+    return len(trouves)
+
+
 def langue_courante():
     """code de la langue des messages (--lang) : dans dist\\ le texte de i18n_py.py est intégré à ce fichier (I18N_LANG est une de ses variables) ;
     depuis les sources, c'est celle du module chargé (_I18N)"""
@@ -175,6 +202,8 @@ def mesurer_glb(p):
         som, nb, noms = [0.0, 0.0, 0.0], 0, {}
         while pile:
             i, m = pile.pop()
+            if (ns[i].get("extras") or {}).get("far"):      # 1.16.15 : objet garde loin de la region (oar2glb.py) : la page ne le compte pas dans le centre
+                continue
             if ns[i].get("name"):
                 noms.setdefault(ns[i]["name"], []).append(m[12:15])
             if "mesh" in ns[i]:
@@ -516,6 +545,7 @@ def main(argv=None):
     ap.add_argument("--no-export", dest="no_export", action="store_const", const=True, default=None, help=_tr("py.oars2site.help.no_export"))   # 1.15.200
     ap.add_argument("--allow-export", dest="no_export", action="store_const", const=False, default=None, help=_tr("py.oars2site.help.allow_export"))
     ap.add_argument("--doors-only", action="store_true", help=_tr("py.oars2site.help.doors_only"))   # 1.15.273
+    ap.add_argument("--missing-objects", action="store_true", help=_tr("py.oars2site.help.missing_objects"))   # 1.16.15
     ap.add_argument("--dry-run", action="store_true", help=_tr("py.oars2site.help.dry_run"))
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
 
@@ -549,6 +579,18 @@ def main(argv=None):
     oars = lister_oars(oars_dir, a.only)
     if not oars:
         sys.exit(_tr("py.oars2site.erreur_aucun_oar", oars_dir))
+    if a.missing_objects:                # 1.16.15 : seules les regions du site dont le journal montre des objets retires que oar2glb.py garde maintenant ; reglages et zones gardes
+        version = version_outil(outils, "oar2glb.py")
+        if version is None or version < (1, 16, 15):
+            sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"), "--missing-objects", "1.16.15"))
+        n = {o: objets_a_reprendre(travail / "logs" / (nom_region(o) + ".log")) for o in oars if (site / nom_region(o) / (nom_region(o) + ".config.json")).exists()}
+        oars = [o for o in oars if n.get(o)]
+        print(_tr("py.oars2site.objets_a_reprendre", len(oars), sum(n.values())))
+        if not oars:
+            return 0
+        a.force = True
+        if "--update" not in a.html_arg:
+            a.html_arg.append("--update")
     noms = {}
     for o in oars:
         noms.setdefault(nom_region(o), []).append(o.name)
@@ -586,6 +628,7 @@ def main(argv=None):
             r = convertir(o, a, outils, site, travail, journal)
         except Exception as e:                       # une région ne doit jamais arrêter les autres
             r = {"oar": o.name, "region": nom_region(o), "status": "failed", "message": _tr("py.oars2site.msg_inattendue", e), "seconds": 0, "mode": None, "address": ""}
+        journal.ecrire("\n" + (FIN_OK if r["status"] == "ok" else "[end] " + r["status"]) + "\n")
         journal.fermer()
         if not a.keep_work:
             shutil.rmtree(travail / nom_region(o), ignore_errors=True)      # aussi après un échec (le journal suffit à comprendre, un GLB peut être énorme)

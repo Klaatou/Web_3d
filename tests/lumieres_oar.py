@@ -185,7 +185,7 @@ with tempfile.TemporaryDirectory() as tmp:
     rapport("faces" not in la and "faces" not in L.get("Veilleuse", {}), "lights.json : pas de clé faces quand les faces ne se lisent pas (pas de TextureEntry, ou incomplet)", (la, L.get("Veilleuse")))
     rapport(T.lumieres_json(T.oar_scan(oar2), (256, 256), 600) is None, "lights.json : OAR sans lumière -> rien")
     loin = tmp / "Loin.oar"
-    make_oar(loin, [("loin", [(U(), "Lointaine", [400, 20, 30], [0, 0, 0], I4, lum_xml("true"))]), GRP[0]])
+    make_oar(loin, [("loin", [(U(), "Lointaine", [4000, 20, 30], [0, 0, 0], I4, lum_xml("true"))]), GRP[0]])
     j2 = T.lumieres_json(T.oar_scan(loin), (256, 256), 600)
     rapport(j2 and [e["name"] for e in j2["lights"]] == ["Lampadaire"], "lights.json : objet hors région ignoré (règle de drop_far)", j2)
 

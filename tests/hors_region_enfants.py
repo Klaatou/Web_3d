@@ -66,5 +66,17 @@ with contextlib.redirect_stdout(io.StringIO()):
     n4 = T.drop_far(g4, 600.0, (256.0, 256.0))
 rapport(n4 == 1 and g4["nodes"][0]["children"] == [], "position infinie : partie retirée", (n4, g4["nodes"][0]))
 
+# 1.16.15 : en altitude et a cote : gardes et marques ; ancienne mega-region : rien de marque a cote
+def noeud(x, y, z): return {"name": "o", "translation": [float(x), float(y), float(z)]}
+g5 = {"scenes": [{"nodes": list(range(20))}], "nodes": [noeud(10 + k, 20, -10) for k in range(16)] + [noeud(300, 20, -10), noeud(100, 4000, -100), noeud(100, 10001, -100), noeud(1400, 20, -10)]}
+with contextlib.redirect_stdout(io.StringIO()):
+    n5 = T.drop_far(g5, 10000.0, (256.0, 256.0))
+far = [(k, x["extras"]["far"]) for k, x in enumerate(g5["nodes"]) if "extras" in x]
+rapport(n5 == 2 and far == [(16, 1), (17, 2)] and g5["scenes"][0]["nodes"] == list(range(18)), "altitude (4000 m) et cote (300 m) : gardes et marques ; 10001 m et 1400 m : retires", (n5, far))
+g6 = {"scenes": [{"nodes": list(range(12))}], "nodes": [noeud(10 + k, 20, -10) for k in range(8)] + [noeud(500 + k, 20, -10) for k in range(4)]}
+with contextlib.redirect_stdout(io.StringIO()):
+    n6 = T.drop_far(g6, 10000.0, (256.0, 256.0))
+rapport(n6 == 0 and not any("extras" in x for x in g6["nodes"]), "mega-region annoncee trop petite : tout est garde, rien n'est marque a cote", n6)
+
 print("RÉSULTAT : " + ("tout est passé" if not bad else f"{bad} échec(s)"))
 sys.exit(1 if bad else 0)

@@ -275,6 +275,16 @@ sha_g2 = sha(oars / "Gamma.glb")
 r = lancer("--only", "^Gamma$", "--reuse-glb", "--no-compress", "--lang", "en")
 rapport(r.returncode == 0 and (site / "Gamma" / "Gamma.glb").exists() and sha(oars / "Gamma.glb") == sha_g2 == sha(site / "Gamma" / "Gamma.glb"), "--reuse-glb, --no-compress : le GLB present a cote de l'OAR est utilise, et laisse en place (copie, pas deplacement)", (r.returncode, r.stdout[-400:]))
 
+# ---------- 1.16.15 : regions qui ont perdu des objets en altitude ou autour ----------
+r = lancer("--missing-objects", "--lang", "fr")
+rapport(r.returncode == 0 and "0 région(s) à refaire" in r.stdout, "--missing-objects : rien a reprendre", (r.returncode, r.stdout[-300:]))
+with open(travail / "logs" / "Alpha.log", "a", encoding="utf-8") as f:
+    f.write("[hors région] node 7 'Plate-forme' à [10.0, 2500.0, -20.0] retiré\n")
+r = lancer("--missing-objects", "--lang", "fr")
+rapport(r.returncode == 0 and "1 région(s) à refaire, 1 objet(s) à reprendre" in r.stdout and "[1/1] Alpha.oar" in r.stdout and "OK (" in r.stdout, "--missing-objects : la region concernee seulement", (r.returncode, r.stdout[-500:]))
+r = lancer("--missing-objects", "--lang", "fr")
+rapport(r.returncode == 0 and "0 région(s) à refaire" in r.stdout, "--missing-objects : une region refaite ne l'est pas de nouveau", (r.returncode, r.stdout[-300:]))
+
 # ---------- langues ----------
 r = lancer("--only", "^Alpha$", "--force", "--lang", "fr")
 log = (travail / "logs" / "Alpha.log").read_text(encoding="utf-8")

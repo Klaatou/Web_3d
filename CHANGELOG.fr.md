@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.15 - objets en altitude et autour de la région, liste des scripts plus rapide
+- Demande de Klaatou : ne plus retirer ce qui dépasse 600 m de haut. `oar2glb.py` garde maintenant les objets **jusqu'à 10 000 m** (`--max`) et **jusqu'à 1 100 m du bord** de la région (avant : 10 m). Plates-formes, décors d'horizon et anciennes méga-régions reviennent ; les positions cassées restent retirées.
+- Ces objets portent `extras.far` (1 : à côté, 2 : en altitude). La page ne les compte pas dans le centre de la région : les zones déjà posées ne bougent pas. La vue d'ensemble ne se cadre pas sur les objets en altitude (`top` dans `NOM.tiles.json`). Une région dont plus d'un objet sur dix est à plus de 100 m du bord annoncé est prise pour une ancienne méga-région : ce qui est à côté compte alors comme le reste.
+- L'arrivée au sol reste au sol sous une plate-forme.
+- **`oars2site.py --missing-objects`** : refait seulement les régions du site qui ont perdu de ces objets, d'après leur journal, en gardant réglages et zones. Interrompu, il reprend où il en était.
+- **`scripts_oar.py`** : sans paramètre, il reprend les dossiers et l'adresse de la dernière fois. Un OAR inchangé n'est plus relu, chaque OAR n'est lu qu'une fois au lieu de deux, et plusieurs sont lus en même temps.
+- Tests : `tests/loin.py`, `tests/hors_region_enfants.py`, `tests/scripts_oar.py`. Non essayé : une vraie conversion avec convoar.
+
 ### 25/12/2026 : 1.16.14 - sièges à la bonne hauteur, liens qui montrent l'objet
 - Constat de Klaatou : l'avatar est assis au-dessus du banc. **Cause** : `llSitTarget` donne à peu près le milieu du corps, et la page le prenait pour le dessus du siège quand celui-ci était à plus de 45 cm dessous ; elle pouvait aussi prendre le plateau d'une table. Elle cherche maintenant la surface de l'objet qui est sous cette place, sinon celle du meuble placé dessous (boule de pose sur un canapé).
 - **Sièges-téléporteurs** : une place assise à plus de 12 m de l'objet emmène l'avatar à l'arrivée, debout, s'il y a un sol.

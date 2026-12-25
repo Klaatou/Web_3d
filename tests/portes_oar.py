@@ -118,7 +118,7 @@ def test_json():
     j, b = joue([[partie("z", "Zone", (10, 18, 30), ["z"], ech=(4, 5, 1), inv=True)], [partie("p", "Porte", (10, 20, 30), ["e"])], [partie("q", "Loin", (90, 90, 30), ["e"])]], {"z": ZONE, "e": ECOUTE})
     d = j["doors"][0]
     rapport(len(j["doors"]) == 1 and d["moves"][0]["parts"][0]["n"] == "Porte" and d["zones"] == [{"p": [10, 30, -18], "q": [0, 0, 0, 1], "h": [2, 0.5, 2.5]}] and d["close"] == 6, "zone invisible qui parle a la porte voisine (pas a celle a 100 m)", d)
-    j, b = joue([[partie("a", "Porte", (10, 20, 30), ["v"], desc="Cle")], [partie("b", "Girouette", (20, 20, 30), ["s"])], [partie("c", "Porte", (30, 20, 30), ["x"])], [partie("d", "Porte", (900, 20, 30), ["p"])]],
+    j, b = joue([[partie("a", "Porte", (10, 20, 30), ["v"], desc="Cle")], [partie("b", "Girouette", (20, 20, 30), ["s"])], [partie("c", "Porte", (30, 20, 30), ["x"])], [partie("d", "Porte", (9000, 20, 30), ["p"])]],
                 {"v": VERROU, "s": SEUL, "p": PIVOT, "x": "default { touch_start(integer n) { llSetPos( door"})
     rapport(j is None and b["illisibles"] == 1, "porte verrouillee, objet qui bouge seul, script illisible, objet hors region : rien", (j, b))
 

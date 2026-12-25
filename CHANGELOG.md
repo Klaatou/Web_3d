@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.15 - objects at altitude and around the region, faster list of scripts
+- Asked by Klaatou: no longer remove what is above 600 m. `oar2glb.py` now keeps the objects **up to 10,000 m** (`--max`) and **up to 1,100 m from the edge** of the region (before: 10 m). Platforms, horizon sceneries and old mega-regions come back; broken positions are still removed.
+- These objects carry `extras.far` (1: beside, 2: at altitude). The page does not count them in the centre of the region: the zones already placed do not move. The overall view is not framed on the objects at altitude (`top` in `NOM.tiles.json`). A region with more than one object in ten over 100 m away from the announced edge is taken for an old mega-region: what is beside then counts like the rest.
+- An arrival on the ground stays on the ground under a platform.
+- **`oars2site.py --missing-objects`**: redoes only the regions of the site that lost such objects, according to their log, keeping settings and zones. If interrupted, it resumes where it was.
+- **`scripts_oar.py`**: without parameters, it takes the folders and the address of the last time. An unchanged OAR is no longer read again, each OAR is read once instead of twice, and several are read at the same time.
+- Tests: `tests/loin.py`, `tests/hors_region_enfants.py`, `tests/scripts_oar.py`. Not tried: a real conversion with convoar.
+
 ### 25/12/2026: 1.16.14 - seats at the right height, links that show the object
 - Seen by Klaatou: the avatar sits above the bench. **Cause**: `llSitTarget` gives roughly the middle of the body, and the page took it for the top of the seat when the seat was more than 45 cm below; it could also take the top of a table. It now looks for the surface of the object under this place, otherwise that of the piece of furniture below (pose ball on a sofa).
 - **Teleporting seats**: a seat more than 12 m away from the object takes the avatar to the destination, standing, if there is a ground.

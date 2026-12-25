@@ -796,6 +796,7 @@ function createViewer(container, cfg0, loader) {
     for (const z of zones) if (z.mesh && z.type !== 'spawn') for (const m of findMeshes(z.mesh)) if (MERGE.set.has(m)) { mergeUndo(); mergeBuild(model); dirty = true; return; }
   }
 
+  let regBox = null;   // 1.16.15 : boite de la region sans ses objets en altitude ; null : aucun
   function setModel(root, asset) {   // asset : en-tete du GLB (1.15.263 : textes flottants des objets invisibles)
     if (walking) walkStop();
     MONO.orig = null; MONO.edited = false;
@@ -810,12 +811,16 @@ function createViewer(container, cfg0, loader) {
     root.updateMatrixWorld(true);
     // centre = moyenne des origines de meshes, puis y+15
     const sum = new THREE.Vector3(), wp = new THREE.Vector3(); let cnt = 0;
-    root.traverse(o => { if (o.isMesh) { o.getWorldPosition(wp); sum.add(wp); cnt++; } });
+    // 1.16.15 : objets loin de la region (extras.far : 1 a cote, 2 en altitude) : ni dans le centre (les zones deja posees ne bougent pas), ni, en altitude, dans le cadrage
+    let loin = false;
+    const centrer = o => { if (o.userData.far) { loin = true; return; } if (o.isMesh) { o.getWorldPosition(wp); sum.add(wp); cnt++; } for (const c of o.children) centrer(c); };
+    centrer(root);
     const center = cnt ? sum.divideScalar(cnt) : new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
     root.position.sub(center); root.position.y += 15;
     modelShiftY = root.position.y;
     root.updateMatrixWorld(true);
     root.traverse(o => { if (o.isMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+    regBox = null; if (loin) { const b = new THREE.Box3(), q = new THREE.Box3(), boite = o => { if (o.userData.far === 2) return; if (o.isMesh && o.geometry) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.union(q.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } for (const c of o.children) boite(c); }; boite(root); if (!b.isEmpty()) regBox = b; }   // avant la fusion
     kfmBind(root);   // 1.15.269 : mouvements programmes de l'OAR, avant la fusion eux aussi
     DOOR.nodes = []; DOOR.sonsF = {}; DOOR.list = DOOR.list.filter(d => { if (d.file || d.ref) DOOR.byKey.delete(d.key); return !d.file && !d.ref; }); doorsSons(asset); for (const d of DOOR.list) d.nodes = []; doorsBind(root);   // 1.15.272 : portes de l'OAR, avant la fusion
     spinBind(root);   // 1.15.238 : rotations continues de l'OAR, AVANT la fusion (elles n'y entrent pas)
@@ -826,7 +831,7 @@ function createViewer(container, cfg0, loader) {
     scene.add(root);
     if (sea) sea.position.y = seaYNow();
     if (zones.length) { zonesOarPlace(); resolveLinks(); buildZones(); }
-    const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
+    const size = (regBox || new THREE.Box3().setFromObject(root)).getSize(new THREE.Vector3());
     fit = Math.max(size.x, size.y, size.z) / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * 1.35 || 1;
     frame();
   }
@@ -1316,6 +1321,7 @@ function createViewer(container, cfg0, loader) {
         box: [b.min.x, b.min.z, b.max.x, b.max.z], ymin: b.min.y, ymax: b.max.y, state: 'idle', d: 0, fails: 0, retryAt: 0, ac: null, grp: null, grid: null, gen: null });
     }
     TL.moved = new THREE.Group(); TL.moved.name = 'moved'; TL.moved.userData.wrapper = true; TL.movedRefs.clear(); TL.mgrid = null;   // 1.15.113 : ajoute sous root au premier objet pris (tilesAdopt), meme repere que les tuiles
+    regBox = Number.isFinite(doc.top) && doc.top < ext.max.y ? ext.clone() : null; if (regBox) regBox.max.y = Math.max(doc.top, regBox.min.y + 1);
     TL.root = root; model = root; TL.extent = ext; scene.add(root); TL.log = []; TL.anchor = null;
     ftAdd(root, doc.texts, true);   // 1.15.263 : textes flottants des objets invisibles
     if (zonesOarPlace()) { resolveLinks(); buildZones(); }   // 1.15.231 : zones posees par la conversion d'un OAR (repere des tuiles = GLB d'origine)
@@ -1342,7 +1348,8 @@ function createViewer(container, cfg0, loader) {
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     if (OV.state === 'ready' && !ext.isEmpty()) {
       // la vue d'ensemble montre toute la région : la caméra se cadre sur l'étendue entière (brouillard et plan lointain suivent)
-      fit = Math.max(ext.max.x - ext.min.x, ext.max.z - ext.min.z, ext.max.y - ext.min.y, 200) / 2 / tanH * 1.35;
+      const haut = Number.isFinite(doc.top) ? Math.min(doc.top, ext.max.y) : ext.max.y;   // 1.16.15 : dessus de la region sans ses objets en altitude
+      fit = Math.max(ext.max.x - ext.min.x, ext.max.z - ext.min.z, haut - ext.min.y, 200) / 2 / tanH * 1.35;
       const D = fit * Math.max(1, Number(cfg.zoom) || 1);
       controls.maxDistance = Math.max(controls.maxDistance, D * 1.5);
       scene.fog.near = Math.max(scene.fog.near, D * 1.1); scene.fog.far = Math.max(scene.fog.far, D * 3);
@@ -1706,7 +1713,7 @@ function createViewer(container, cfg0, loader) {
     W.yaw = (opts && Number.isFinite(opts.yaw)) ? opts.yaw : (Math.hypot(fx, fz) > 1e-3 ? Math.atan2(-fx, -fz) : 0);
     W.pitch = 0; W.tyaw = W.yaw; W.tpitch = 0; W.run.clear(); W.upT = 0; W.runOn = false;
     let g = W.grid.ground(t.x, t.z, t.y + 2);
-    if (g === null) g = W.grid.ground(t.x, t.z, 1e6);
+    if (g === null) g = solHaut(t.x, t.y, t.z);
     W.pos.set(t.x, g === null ? t.y : g, t.z); W.spawn.copy(W.pos);
     dodgeApply();
     W.vy = 0; W.grounded = true; W.keys.clear(); W.drag = false; W.fly = false; W.flyFloor = undefined; W.view = 'fps'; W.mouseFree = false;
@@ -1755,6 +1762,8 @@ function createViewer(container, cfg0, loader) {
     if (onWalk) onWalk(false);
   }
 
+  // 1.16.15 : rien sous le point demande : la surface la plus haute au-dessus, d'abord a moins de 300 m : une plate-forme en altitude ne prend pas l'arrivee du sol
+  const solHaut = (x, y, z) => { const g = W.grid.ground(x, z, y + 300); return g === null ? W.grid.ground(x, z, 1e6) : g; };
   // téléportation dans la même région (portail interne) : pose l'avatar en pos/yaw sans quitter la promenade
   function teleportTo(pos, yaw, suite) {   // suite : fin d'un saut qui attendait sa tuile (deja annonce)
     if (!model) return false;
@@ -1763,7 +1772,7 @@ function createViewer(container, cfg0, loader) {
     const x = pos[0], y = pos[1], z = pos[2];
     if (TL.on && TG.pending(x, z)) { TL.pending = { kind: 'tp', pos, yaw, at: { x, z }, t0: TL.pending ? TL.pending.t0 : performance.now() }; markWait(x, z); tilesUpdate(TL.waitT); return true; }
     let g = W.grid.ground(x, z, y + 2);
-    if (g === null) g = W.grid.ground(x, z, 1e6);
+    if (g === null) g = solHaut(x, y, z);
     W.pos.set(x, g === null ? y : g, z); W.spawn.copy(W.pos);
     dodgeApply();
     if (Number.isFinite(yaw)) { W.yaw = yaw; W.tyaw = yaw; }
@@ -7846,7 +7855,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function groundUnder(t) {
     if (!model) return null;
     const tokens = parseIgnore(cfg.walkIgnore);
-    for (const oy of [t.y + 2, 1e5]) {
+    for (const oy of [t.y + 2, t.y + 300, 1e5]) {
       downRay.set(new THREE.Vector3(t.x, oy, t.z), DOWN);
       for (const h of downRay.intersectObject(model, true)) if (solidHit(h, tokens)) { faceUp(h, landN); return h.point.y; }
     }
@@ -7982,10 +7991,10 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     isTraversable(o) { return isIgnoredMesh(o, parseIgnore(cfg.walkIgnore)); }, getZones() { return zones.map(z => Object.assign({}, z)); }, setHeard(id) { PULSE.heard = id ? String(id) : ''; dirty = true; }, pulseInfo() { const pv = o => !!(o && o.userData.pulse && o.userData.pulse.visible); return { on: cfg.pulse !== false, self: pv(selfAv), peers: [...P.peers.values()].filter(q => pv(q.g)).map(q => q.id), zones: zoneGroup.children.filter(pv).map(g => g.userData.zoneId), heard: PULSE.heard, equipped: [...P.peers.values()].every(q => !!q.g.userData.pulse) }; }, zoneLabel: zlabel, zoneMessages() { return zoneMsgs.slice(); }, zoneIn, zoneOut, set onZone(f) { onZone = f; }, set videoSound(f) { videoSound = typeof f === 'function' ? f : null; }, set onVideoTalk(f) { onVideoTalk = typeof f === 'function' ? f : null; }, set onVideoAct(f) { onVideoAct = typeof f === 'function' ? f : null; }, set onNear(f) { onNear = f; }, set onCast(f) { onCast = f; }, set onAudio(f) { onAudio = f; }, set onAmbient(f) { onAmbient = typeof f === 'function' ? f : null; }, audioTracks, set onRadio(f) { onRadio = f; }, set castTipIdx(f) { castTipIdx = typeof f === 'function' ? f : null; }, radioAsk(url) { radioWant = String(url || ''); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'radio', url: radioWant })); },
     captureTop(size = 320, hide = []) {
       if (!model) return null;
-      const box = new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+      const box = regBox || new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
       const h = (Math.max(sz.x, sz.z) * 0.53) || 50, cv = renderer.domElement, W = cv.width, H = cv.height, a = W / H;
       const cam = new THREE.OrthographicCamera(-h * a, h * a, h, -h, 1, (box.max.y - box.min.y) + 3000);
-      cam.position.set(c.x, box.max.y + 500, c.z); cam.up.set(0, 0, -1); cam.lookAt(c.x, 0, c.z);
+      cam.position.set(c.x, box.max.y + (regBox ? 2 : 500), c.z); cam.up.set(0, 0, -1); cam.lookAt(c.x, 0, c.z);
       cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
       const hidden = [];
       for (const o of [landing, zoneGroup, hoverG, selfAv, ...hide, ...[...P.peers.values()].map(q => q.g)]) if (o && o.visible) { o.visible = false; hidden.push(o); }

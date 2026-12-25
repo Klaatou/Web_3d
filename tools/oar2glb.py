@@ -3,7 +3,7 @@
 oar2glb.py - OAR OpenSim -> GLB unique (convoar + réparation + empaquetage)
 
 Usage :  python oar2glb.py --version
-         python oar2glb.py "P:\\chemin\\MaRegion.oar" [--reencode] [--max 600] [--convoar chemin\\convoar.exe] [--keep] [--keep-invisible] [--markers]
+         python oar2glb.py "P:\\chemin\\MaRegion.oar" [--reencode] [--max 10000] [--convoar chemin\\convoar.exe] [--keep] [--keep-invisible] [--markers]
          python oar2glb.py "P:\\chemin\\MaRegion.oar" --diag [--glb MaRegion.glb]     (ne modifie rien, ne lance pas convoar ; liste aussi les lumières)
 
 Étapes :
@@ -12,7 +12,7 @@ Usage :  python oar2glb.py --version
  2. convoar lancé via un petit lanceur convoar_inv.exe (compilé une fois avec le csc.exe de Windows)
     qui force la culture invariante : nombres en 0.5 et pas 0,5, sans toucher aux réglages Windows.
  3. Réparation du .gltf (backslashes orphelins) + contrôle de cohérence (tailles des vecteurs).
- 4. Retrait des objets hors région (skybox à 3000 m...) : |coordonnée| > --max mètres.
+ 4. Retrait des objets hors région : plus haut que --max mètres (10 000), ou à plus de 1 100 m du bord.
  5. Meshes riggés (animesh) : bloc skin lu dans assets/*_mesh.llmesh ; échelle du prim ignorée, bind_shape_matrix
     appliquée aux sommets, modèle posé au sol (terrain de l'OAR) à la position de la racine de l'objet.
     Prims entièrement transparents (faces alpha 0 ou texture invisible standard) retirés (--keep-invisible pour les garder).
@@ -848,11 +848,19 @@ def son_fichier(nom):
     return n or "son"
 
 
+COTE = 1100.0          # 1.16.15 : un objet pose jusqu'a cette distance (m) du bord de la region est garde (decor d'horizon, ancienne mega-region dont l'OAR annonce 256 m)
+BORD, HAUT = 10.0, 600.0      # au-dela : objet garde, mais marque (extras.far) : 1 a cote de la region, 2 en altitude ; la page ne le compte ni dans le centre ni dans le cadrage
+
+
+def dans_region(x, y, z, size, vmax, cote=COTE):
+    """place OpenSim (x, y, z) gardee par la conversion ? size : taille de la region ; vmax : hauteur au plus. Valeur non finie : non"""
+    return -cote <= x <= size[0] + cote and -cote <= y <= size[1] + cote and abs(z) <= vmax
+
+
 def sons_sources(scan, size, vmax):
     """sources sonores de l'OAR -> (sources, rejets) ; une source : {"pos" (OpenSim), "label", "radius", "tracks" [(nom, asset)], "mode" ("loop" | "random"),
     "gap", "when", "estimate"} ; rejets : {nom du script: nombre}. Marque les boites de Grey a retirer du GLB (partie["son_retirer"])."""
     sons, scripts = scan.get("sons", {}), scan.get("scripts", {})
-    sx, sy = size
     out, rejets = [], {}
     def portee(p):
         r = (p.get("snd") or {}).get("radius") or 0
@@ -860,7 +868,7 @@ def sons_sources(scan, size, vmax):
     for grp in scan["groups"]:
         racine = grp["parts"][0]
         gp = racine.get("gpos") or [0, 0, 0]
-        if not (-10 <= gp[0] <= sx + 10 and -10 <= gp[1] <= sy + 10 and abs(gp[2]) <= vmax):
+        if not dans_region(gp[0], gp[1], gp[2], size, vmax):
             continue
         for p in grp["parts"]:
             inv = p.get("inv") or []
@@ -1109,13 +1117,12 @@ def particules_json(scan, size, vmax):
     dans le monde (racine x locale pour une partie liee) en quaternion glTF ; omega et accel en glTF ; target : position de l'objet cible si c'est un autre
     objet de l'OAR (la visionneuse prend la source elle-meme quand la cible est absente ou est la prim). Directions des motifs angle / cone : axe Z local
     d'OpenSim (glTF : Y local), comme LLViewerPartSourceScript::update. Objets hors region : ignores (regle de lumieres_json)."""
-    sx, sy = size
     pos = {p["uuid"]: (p.get("wpos") or grp["parts"][0].get("gpos")) for grp in scan["groups"] for p in grp["parts"]}
     out, tex, illisibles = [], set(), 0
     for grp in scan["groups"]:
         racine = grp["parts"][0]
         gp = racine.get("gpos") or [0, 0, 0]
-        if not (-10 <= gp[0] <= sx + 10 and -10 <= gp[1] <= sy + 10 and abs(gp[2]) <= vmax):
+        if not dans_region(gp[0], gp[1], gp[2], size, vmax):
             continue
         qr = racine.get("rot") or [0, 0, 0, 1]
         for i, p in enumerate(grp["parts"]):
@@ -1613,6 +1620,7 @@ def oar_scan_lire(oar, terrain_seul=False):
     # terrain_seul : ne lit que archive.xml, settings/ et terrains/ (ni objets ni meshes)
     size, groups, skins, terrain, water = (256.0, 256.0), [], {}, None, None
     pbr_mats, nettoyes = {}, 0
+    parcelles = []      # 1.16.15 : fiches des parcelles (scripts_oar.py)
     sons, scripts, notes = {}, {}, {}   # 1.15.231 : assets son (uuid -> (membre, taille)) et textes des scripts (uuid -> texte)
     with tarfile.open(oar, "r:*") as t:
         for m in t:
@@ -1662,6 +1670,8 @@ def oar_scan_lire(oar, terrain_seul=False):
                     skins[m.name[7:43].lower()] = {"skin": skin, "err": err, "bsm": bind_shape(skin),
                                                    "dom": llmesh_domains(raw) if skin is not None else [],
                                                    "raw": raw if skin is not None else None}
+            elif m.name.startswith("landdata/") and m.name.endswith(".xml"):
+                parcelles.append(t.extractfile(m).read())
             elif m.name.startswith("terrains/") and m.name.endswith(".r32") and terrain is None:
                 raw = t.extractfile(m).read()
                 n = int(math.isqrt(len(raw) // 4))
@@ -1685,7 +1695,7 @@ def oar_scan_lire(oar, terrain_seul=False):
                       o[2] + q[3] * tq[2] + (q[0] * tq[1] - q[1] * tq[0])]
                 p["wpos"] = [gp[k] + rv[k] for k in range(3)]
             p["gpos"] = gp
-    return {"size": size, "groups": groups, "skins": skins, "terrain": terrain, "water": water, "pbr_mats": pbr_mats, "sons": sons, "scripts": scripts, "notes": notes, "oar": str(oar)}
+    return {"size": size, "groups": groups, "skins": skins, "terrain": terrain, "water": water, "pbr_mats": pbr_mats, "sons": sons, "scripts": scripts, "notes": notes, "parcelles": parcelles, "oar": str(oar)}
 
 
 def oar_info(scan):
@@ -3814,7 +3824,7 @@ def textes_ecrire(g, scan, places, size, vmax):
                 if i is not None:
                     m = mat_inv(tree.world(i))
                     pos = [sum(m[c * 4 + r] * v for c, v in enumerate(pos + [1.0])) for r in range(3)]
-                elif not (-10 <= pos[0] <= size[0] + 10 and -10 <= -pos[2] <= size[1] + 10 and abs(pos[1]) <= vmax):
+                elif not dans_region(pos[0], -pos[2], pos[1], size, vmax):
                     continue
                 e["p"] = [round(v, 3) for v in pos]
             n += 1
@@ -4148,12 +4158,11 @@ FLAMME_DIST = 1.5           # 1.15.235 : distance (m) au plus entre une lumiere 
 def lumieres_json(scan, size, vmax):
     """1.15.81 : contenu de X.lights.json, ou None si aucune prim n'éclaire. Repère du GLB (glTF : X, Z, -Y d'OpenSim, en mètres).
     Objets hors région (même règle que drop_far, sur la position de la racine) : ignorés. Arrondis : 3 décimales (4 pour les grandeurs sans unité)."""
-    sx, sy = size
     out, bright, nuit = [], [], lampes_nuit(scan)
     for grp in scan["groups"]:
         racine = grp["parts"][0]
         gp = racine.get("gpos") or [0, 0, 0]
-        if not (-10 <= gp[0] <= sx + 10 and -10 <= gp[1] <= sy + 10 and abs(gp[2]) <= vmax):
+        if not dans_region(gp[0], gp[1], gp[2], size, vmax):
             continue
         flammes = [q.get("wpos") or gp for q in grp["parts"] if (q.get("texanim") or {}).get("mode") == "frames"]   # 1.15.235 : parties qui jouent une planche de vignettes (flammes)
         for i, p in enumerate(grp["parts"]):
@@ -5841,7 +5850,6 @@ def portes_json(scan, size, vmax):
         if time.time() - vu[0] >= 5:
             vu[0] = time.time()
             print(_tr("py.oar2glb.portes_avance", int(100 * i / max(1, n)), nom), flush=True)
-    sx, sy = size
 
     def gl(v):
         return [round(v[0], 3) + 0.0, round(v[2], 3) + 0.0, round(-v[1], 3) + 0.0]
@@ -5850,7 +5858,7 @@ def portes_json(scan, size, vmax):
         return [round(q[0], 6) + 0.0, round(q[2], 6) + 0.0, round(-q[1], 6) + 0.0, round(q[3], 6) + 0.0]
     for grp in scan["groups"]:
         gp = grp["parts"][0].get("gpos") or [0, 0, 0]
-        if not (-10 <= gp[0] <= sx + 10 and -10 <= gp[1] <= sy + 10 and abs(gp[2]) <= vmax):
+        if not dans_region(gp[0], gp[1], gp[2], size, vmax):
             continue
         l, bouge, rac = [], False, grp["parts"][0]["name"] or ""
         for i, p in enumerate(grp["parts"]):
@@ -6139,25 +6147,27 @@ def portes_ecrire(scan, size, vmax, out, oar=None, g=None):
 
 # ---------- 4. hors région ----------
 def drop_far(g, vmax, size):
-    # hors région : au-delà de la taille de la région (+10 m) en horizontal, ou de --max en hauteur
-    sx, sy = size
-    n = 0
+    # hors région : à plus de COTE mètres du bord en horizontal, ou de --max en hauteur. 1.16.15 : avant, 10 m et 600 m : plates-formes en altitude, décors d'horizon et
+    # une grande partie des anciennes méga-régions manquaient. Rend (retirés, gardés à côté, gardés en altitude)
+    n, loins = 0, {1: [], 2: []}
+
+    def juge(i, p):
+        nonlocal n
+        if not dans_region(p[0], -p[2], p[1], size, vmax):
+            print(_tr("py.oar2glb.hors_region_node_0_1_a", i, g['nodes'][i].get('name', '?'), [round(c, 1) for c in p]))
+            n += 1
+            return False
+        if not dans_region(p[0], -p[2], p[1], size, HAUT, BORD):
+            loins[2 if abs(p[1]) > HAUT else 1].append(i)
+        return True
+
     for sc in g.get("scenes", []):
-        keep = []
-        for i in sc.get("nodes", []):
-            p = node_pos(g["nodes"][i])
-            if g["nodes"][i].get("extras", {}).get("terrain"):
-                keep.append(i)         # patches de terrain : jamais retirés
-            elif not (-10 <= p[0] <= sx + 10 and -10 <= -p[2] <= sy + 10 and abs(p[1]) <= vmax):
-                print(_tr("py.oar2glb.hors_region_node_0_1_a", i, g['nodes'][i].get('name', '?'), [round(c, 1) for c in p]))
-                n += 1
-            else:
-                keep.append(i)
-        sc["nodes"] = keep
+        sc["nodes"] = [i for i in sc.get("nodes", []) if g["nodes"][i].get("extras", {}).get("terrain") or juge(i, node_pos(g["nodes"][i]))]      # patches de terrain : jamais retirés
     # 1.15.117 : une partie de lien (noeud enfant) peut avoir une position aberrante dans l'OAR (9.8e31 m, Green Valley) : seules les
     # racines etaient controlees, l'emprise de la region devenait immense et la page ne montrait rien. Meme regle, en position monde ;
     # la partie part avec ses propres enfants (sous-arbre), le reste de l'objet reste ; les patches de terrain ne sont jamais retires.
-    tree, pile, vus = Tree(g), [i for sc in g.get("scenes", []) for i in sc["nodes"]], set()
+    tree, vus = Tree(g), set()
+    pile = [i for sc in g.get("scenes", []) for i in sc["nodes"]]
     while pile:
         i = pile.pop()
         if i in vus:
@@ -6169,14 +6179,20 @@ def drop_far(g, vmax, size):
         garde = []
         for c in nd["children"]:
             w = tree.world(c)
-            p = (w[12], w[13], w[14])
-            if not g["nodes"][c].get("extras", {}).get("terrain") and not (-10 <= p[0] <= sx + 10 and -10 <= -p[2] <= sy + 10 and abs(p[1]) <= vmax):
-                print(_tr("py.oar2glb.hors_region_node_0_1_a", c, g['nodes'][c].get('name', '?'), [round(v, 1) for v in p]))
-                n += 1
-            else:
+            if g["nodes"][c].get("extras", {}).get("terrain") or juge(c, (w[12], w[13], w[14])):
                 garde.append(c)
                 pile.append(c)
         nd["children"] = garde
+    # une ancienne méga-région : une bonne part des objets est loin du bord annoncé. Rien n'est marqué à côté, ces objets comptent dans le centre et le cadrage
+    racines = {i for sc in g.get("scenes", []) for i in sc["nodes"]}
+    vrai = [i for i in loins[1] if i in racines and not dans_region(node_pos(g["nodes"][i])[0], -node_pos(g["nodes"][i])[2], 0, size, vmax, 100.0)]
+    grande = len(vrai) * 10 > len(racines)
+    for k in (1, 2):
+        for i in loins[k]:
+            if k == 2 or not grande:
+                g["nodes"][i].setdefault("extras", {})["far"] = k
+    if loins[1] or loins[2]:
+        print(_tr("py.oar2glb.gardes_loin", len(loins[1]), len(loins[2])))
     pts = [node_pos(g["nodes"][i]) for sc in g.get("scenes", []) for i in sc["nodes"]]
     if pts:
         lo = [round(min(p[k] for p in pts), 1) for k in range(3)]
@@ -6714,7 +6730,7 @@ def main():
     ap.add_argument("--version", action="version", version=f"oar2glb {version_tag()}", help=_tr("py.common.version"))
     ap.add_argument("oar", nargs="?", help=_tr("py.oar2glb.help.oar"))
     ap.add_argument("--reencode", action="store_true", help=_tr("py.oar2glb.reencoder_les_textures_j2k_avant_convoar"))
-    ap.add_argument("--max", type=float, default=600.0, help=_tr("py.oar2glb.hauteur_max_m_d_un_objet"))
+    ap.add_argument("--max", type=float, default=10000.0, help=_tr("py.oar2glb.hauteur_max_m_d_un_objet"))
     ap.add_argument("--convoar", help=_tr("py.oar2glb.help.convoar"))
     ap.add_argument("--check-convoar", action="store_true", help=_tr("py.oar2glb.help.check_convoar"))   # traité avant le journal (bas du fichier)
     ap.add_argument("--keep", action="store_true", help=_tr("py.oar2glb.garder_les_fichiers_intermediaires"))

@@ -73,7 +73,7 @@ def test_json():
                    partie("enfant", "aaaaaaaa-0000-0000-0000-000000000002", (11, 20, 30), (s2, 0, 0, s2), b)]},
         {"parts": [partie("cible", "aaaaaaaa-0000-0000-0000-000000000009", (50, 60, 25))]},
         {"parts": [partie("absente", "aaaaaaaa-0000-0000-0000-000000000003", (5, 5, 5), ps=c)]},
-        {"parts": [partie("loin", "aaaaaaaa-0000-0000-0000-000000000004", (900, 5, 5), ps=a)]},
+        {"parts": [partie("loin", "aaaaaaaa-0000-0000-0000-000000000004", (9000, 5, 5), ps=a)]},
         {"parts": [partie("casse", "aaaaaaaa-0000-0000-0000-000000000005", (6, 6, 6), ps={"illisible": True})]}]}
     j, tex, ill = oar2glb.particules_json(scan, (256, 256), 4096)
     src = {e["name"]: e for e in j["sources"]} if j else {}

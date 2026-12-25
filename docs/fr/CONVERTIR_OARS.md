@@ -237,6 +237,14 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 - **Bruit des portes** (1.16.6) : pour l'ajouter à des régions déjà converties, relancer cette commande avec `--force`.
 - Les lampes de nuit se refont de même sans convoar, OAR par OAR : `oar2glb.py --lights-only` (`MANUEL.md` § 3.4). Les mouvements programmés demandent la conversion complète.
 
+**Objets en altitude ou autour de la région** (1.16.15) : `oar2glb.py` les retirait au-delà de 600 m de haut ou de 10 m du bord. Pour les reprendre dans les régions déjà converties, avec la conversion complète, en gardant réglages et zones :
+
+```powershell
+python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --missing-objects
+```
+
+Seules les régions dont le journal (`logs/NOM.log`) montre de tels objets sont refaites. `--dry-run` les liste sans rien faire. Si la commande est interrompue, la relancer : les régions déjà refaites ne le sont pas de nouveau.
+
 ## 12. Tous les scripts des OAR, repris ou non : `scripts_oar.py`
 
 Cet outil (1.16.13, dans `tools/`) lit les OAR, sans convoar et sans rien modifier. Il liste **tous** les scripts, région par région, avec la place de l'objet et ce que la page en fait :
@@ -248,6 +256,7 @@ python .\tools\scripts_oar.py "P:\chemin\OAR" --site "P:\chemin\site" --sortie "
 - Quatre états : **Repris**, **En partie**, **Non repris**, **Sans objet** (rien à voir ni à entendre : réglages, messages entre scripts). Ils valent pour une région convertie avec la version de l'outil.
 - Deux fichiers : une page à ouvrir dans le navigateur (bilan, filtres par région, effet et état, recherche) et le même tableau en CSV. Pour ce qui n'est pas repris, la page dit ce qu'on peut poser à la place, avec les destinations, adresses, images ou animations trouvées.
 - `--site` : chaque place devient un lien qui ouvre la région devant l'objet, si elle est dans ce dossier. Le site doit être servi (`python -m http.server 8000` dans son dossier) ; `--adresse`, ou la case de la page, pour une autre adresse.
-- `--region MOT` : seulement les OAR dont le nom contient ce mot. Les sous-dossiers sont lus. `--max` : hauteur au-delà de laquelle la conversion retire les objets (600 m).
-- `--textes MOT` : écrit aussi, dans un `.txt`, le texte des scripts dont l'effet contient ce mot (`--textes "lampes"`), les plus répandus d'abord.
+- `--region MOT` : seulement les OAR dont le nom contient ce mot. Les sous-dossiers sont lus. `--max` : hauteur au-delà de laquelle la conversion retire les objets (10 000 m).
+- **Les fois suivantes** (1.16.15) : `python .\tools\scripts_oar.py` suffit, l'outil reprend les dossiers et l'adresse (gardés dans `.scripts_oar.json`, dans le dossier personnel) et ne lit que les OAR nouveaux ou changés. Après une mise à jour de l'outil, il les relit tous ; `--relire` le force.
+- `--textes MOT` (relit tous les OAR) : écrit aussi, dans un `.txt`, le texte des scripts dont l'effet contient ce mot (`--textes "lampes"`), les plus répandus d'abord.
 - Les scripts sont lus, pas exécutés (sauf ceux des portes) : un script qui contient une fonction sans s'en servir est cité quand même. La musique et le média des **parcelles** y sont aussi.
