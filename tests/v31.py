@@ -187,11 +187,20 @@ ov = doc2["overview"]
 TUILES = [t["file"] for t in doc2["tiles"]]
 rapport(len(TUILES) >= 4 and ov["file"] == "Syn.overview.glb" and (d2 / ov["file"]).is_file(), f"vue d'ensemble écrite par le découpage, référencée dans X.tiles.json ({len(TUILES)} tuiles)", ov)
 js, bn = lire_glb(d2 / "Syn.overview.glb")
+formes = next((n for n in js["nodes"] if n["name"] == "web3d-formes"), None)      # 1.16.23 : formes répétées : un nœud à part, posé par la page
+js["nodes"] = [n for n in js["nodes"] if "tile" in n.get("extras", {})]
 noms = [n["name"] for n in js["nodes"]]
-rapport(set(noms) <= set(TUILES) and len(noms) == len(set(noms)) and len(noms) >= len(TUILES) - 1 and all(n["extras"]["tile"] == n["name"] for n in js["nodes"]), "un nœud par fichier de tuile, mêmes clés", (len(noms), len(TUILES)))
+if formes:
+    import base64, struct as _s
+    po = base64.b64decode(formes["extras"]["poses"]); po = [_s.unpack_from("<HH", po, k) for k in range(0, len(po), 38)]; tuiles_vues = set(noms) | {formes["extras"]["tuiles"][t] for _, t in po}
+else:
+    po, tuiles_vues = [], set(noms)
+rapport(set(noms) <= set(TUILES) and len(noms) == len(set(noms)) and len(tuiles_vues) >= len(TUILES) - 1 and tuiles_vues <= set(TUILES) and all(n["extras"]["tile"] == n["name"] for n in js["nodes"]), "un nœud par fichier de tuile, mêmes clés", (len(noms), len(TUILES)))
 rapport(not any(k in js for k in ("images", "textures", "samplers")) and len(js["materials"]) == 1, "aucune image, texture ni sampler ; un seul matériau")
 prims = lire_prims(js, bn)
 tri_total = sum(len(p[2]) for p in prims)
+nf = {m["name"]: sum(js["accessors"][q["indices"]]["count"] // 3 for q in m["primitives"]) for m in js["meshes"]}
+tri_total += sum(nf["f%d" % f] for f, _ in po) - sum(v for k, v in nf.items() if not k.startswith("vue:"))
 rapport(tri_total == ov["triangles"] and (d2 / "Syn.overview.glb").stat().st_size == ov["bytes"], "triangles et octets du rapport = ceux du fichier", (tri_total, ov["triangles"]))
 rapport(all(p[1] is not None for p in prims), "couleurs de sommets (COLOR_0) partout")
 rapport(ov["objects"] == 24 + 40 and ov["omitted"]["small"] == 12 and ov["omitted"]["skinned"] == 1 and ov["omitted"]["translucentPrimitives"] == 1 and ov["omitted"]["budget"] == 0,
@@ -301,7 +310,7 @@ try:
     tl = plan.decouper()
     ov_ = g2t.vue_ensemble(plan, tl, [f"Syn.tiles/{t.nom}.glb" for t in tl], g2t.ParamsOv(), tmp / "x.overview.glb")
     inst_gardees = ov_["objects"]
-    rapport(len(ap) == 25 and inst_gardees == 64, f"chaque primitive unique simplifiée une seule fois : {len(ap)} simplifications pour {inst_gardees} instances (24 maisons + 1 cube partagé)", (len(ap), inst_gardees))
+    rapport(len(ap) == 2 and inst_gardees == 64, f"chaque forme simplifiée une seule fois : {len(ap)} simplifications pour {inst_gardees} instances (24 maisons de même forme et 1 cube)", (len(ap), inst_gardees))
     rapport(glb.plus_grande_lecture <= g2t.BLOC_LECTURE and glb.nb_lectures > 0, f"lecture du GLB par morceaux de {g2t.BLOC_LECTURE} octets au plus (plus grande lecture {glb.plus_grande_lecture})")
 finally:
     glb.fermer()

@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.23 - vue d'ensemble : chaque forme écrite une seule fois
+- Constat de Klaatou : les plantes s'arrangent, mais les arches ne sont que des éclats, et l'aperçu est trop lourd (15,3 Mo pour Island of Peace). **Cause** : chaque objet était recopié en entier à chaque endroit où il se trouve ; faute de place, les formes étaient réduites à presque rien.
+- `glb2tiles.py` reconnaît les objets de même forme et de mêmes matières, même recopiés dans le GLB et à des tailles différentes, et n'écrit la forme qu'une fois, avec 38 octets par copie. La page les pose au chargement, sans appel de dessin de plus.
+- La place gagnée sert à la finesse : par défaut, l'aperçu est essayé jusqu'à 30 cellules par objet (avant 24) et 1 500 000 triangles (avant 500 000), toujours dans 16 Mo avant compression.
+- Mesuré sur la tuile du grand massif, à finesse égale : 0,57 Mo au lieu de 1,56. Sans aucune option : 0,75 Mo, avec deux fois plus de triangles.
+- **Couleurs des feuillages vus de loin** : un arbre vert sombre virait au violet. Les zones vides des images avaient toutes la même teinte, qui bavait sur les feuilles ; elles gardent maintenant la leur.
+- La page (`index.html`) est à mettre à jour avec l'outil : une page plus ancienne ne montre pas les objets répétés dans l'aperçu. Les régions en tuiles sont à reconvertir pour en profiter ; les anciens aperçus restent lus.
+- Dans Blender, le fichier `NOM.overview.glb` ne montre plus les objets répétés : leurs places ne sont connues que de la page.
+- Tests : `tests/vue_formes.py` (nouveau), `tests/vue_feuillages.py`, `tests/v31.py`. Non essayé : une région entière.
+
 ### 25/12/2026 : 1.16.22 - vue d'ensemble : fleurs et feuillages non étirés
 - Constat de Klaatou sur Island of Peace : les massifs de fleurs à plat sont de grandes plaques blanches dans la vue d'ensemble. **Cause** : un massif est fait de rondelles de fleurs séparées ; pour alléger, `glb2tiles.py` réunissait les sommets de rondelles voisines, et l'image s'étirait de l'une à l'autre (216 m par image mesurés sur ce massif). Les arbres faits de touffes séparées avaient le même défaut.
 - Deux pièces séparées ne sont plus jamais réunies. Une pièce plate devient un carré ; s'il y en a trop, une partie est gardée, répartie partout et un peu agrandie, avec son image entière.

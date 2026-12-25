@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB e
 """
 from __future__ import annotations
 
-VERSION = "1.16.21 (25/12/2026)"
-SHELL_VERSION = "1.16.21 (25/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.16.23 (25/12/2026)"
+SHELL_VERSION = "1.16.23 (25/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.16.21 (25/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -3686,6 +3686,47 @@ function createViewer(container, cfg0, loader) {
     if (now - TL.lastUpd > 250) tilesUpdate(now);
     if (TL.waitT > 0 || TL.pending || TL.anchor) tilesInfo();
   }
+  // 1.16.23 : formes repetees de la vue d'ensemble (nœud « web3d-formes » : une forme par enfant ; extras.poses : forme, tuile, place et orientation, voir table_poses de glb2tiles.py).
+  // Chaque tuile recoit ses copies en un ou deux maillages : le fichier est petit, et il n'y a pas plus d'appels de dessin qu'avant
+  function ovFormes(g) {
+    const F = g.children.find(c => c.userData && c.userData.formes === 1 && Array.isArray(c.userData.tuiles) && typeof c.userData.poses === 'string'); if (!F) return;
+    g.remove(F); F.updateMatrixWorld(true);
+    const inv = F.matrixWorld.clone().invert(), sh = [], mats = [], v = new THREE.Vector3();
+    for (const c of F.children) {
+      const n = /^f(\d+)$/.exec(c.name); if (!n) continue; const L = sh[+n[1]] = [];
+      c.traverse(o => {
+        if (!o.isMesh) return; const a = o.geometry.attributes, N = a.position.count, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), q = { p: new Float32Array(N * 3), c: null, u: null, i: null, m: mats.indexOf(o.material) };
+        if (q.m < 0) q.m = mats.push(o.material) - 1;
+        for (let i = 0; i < N; i++) v.fromBufferAttribute(a.position, i).applyMatrix4(M).toArray(q.p, i * 3);
+        q.c = new Uint8Array(N * 4).fill(255); if (a.color) for (let i = 0; i < N; i++) { q.c[i * 4] = a.color.getX(i) * 255 + 0.5; q.c[i * 4 + 1] = a.color.getY(i) * 255 + 0.5; q.c[i * 4 + 2] = a.color.getZ(i) * 255 + 0.5; }
+        if (a.uv) { q.u = new Float32Array(N * 2); for (let i = 0; i < N; i++) { q.u[i * 2] = a.uv.getX(i); q.u[i * 2 + 1] = a.uv.getY(i); } }
+        q.i = o.geometry.index ? Uint32Array.from(o.geometry.index.array) : Uint32Array.from({ length: N }, (_, i) => i); L.push(q);
+      });
+    }
+    const T = F.userData.tuiles, b = Uint8Array.from(atob(F.userData.poses), x => x.charCodeAt(0)), D = new DataView(b.buffer), par = new Map();
+    for (let o = 0; o + 38 <= b.length; o += 38) {   // d'abord compter : sommets et indices de chaque tuile, par matiere
+      const f = sh[D.getUint16(o, true)], t = D.getUint16(o + 2, true); if (!f || t >= T.length) continue;
+      for (const q of f) { const k = t + '/' + q.m; let e = par.get(k); if (!e) par.set(k, e = { t, m: q.m, u: false, n: 0, k: 0, L: [] }); e.n += q.p.length / 3; e.k += q.i.length; e.u = e.u || !!q.u; e.L.push(o, q); }
+    }
+    const by = new Map(g.children.map(c => [c.userData && c.userData.tile, c]));
+    for (const e of par.values()) {
+      const P = new Float32Array(e.n * 3), C = new Uint8Array(e.n * 4), U = e.u ? new Float32Array(e.n * 2) : null, I = e.n > 65535 ? new Uint32Array(e.k) : new Uint16Array(e.k); let n = 0, k = 0;
+      for (let j = 0; j < e.L.length; j += 2) {
+        const o = e.L[j], q = e.L[j + 1], s = D.getFloat32(o + 16, true) / 32767, m = [], x = D.getFloat32(o + 4, true), y = D.getFloat32(o + 8, true), z = D.getFloat32(o + 12, true), p = q.p;
+        for (let i = 0; i < 9; i++) m.push(D.getInt16(o + 20 + i * 2, true) * s);
+        for (let i = 0, w = n * 3; i < p.length; i += 3, w += 3) { const a = p[i], h = p[i + 1], d = p[i + 2]; P[w] = m[0] * a + m[3] * h + m[6] * d + x; P[w + 1] = m[1] * a + m[4] * h + m[7] * d + y; P[w + 2] = m[2] * a + m[5] * h + m[8] * d + z; }
+        C.set(q.c, n * 4); if (U && q.u) U.set(q.u, n * 2);
+        for (let i = 0; i < q.i.length; i++) I[k++] = q.i[i] + n;
+        n += p.length / 3;
+      }
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('color', new THREE.BufferAttribute(C, 4, true));
+      if (U) { G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); const N = new Int8Array(e.n * 4); for (let i = 1; i < N.length; i += 4) N[i] = 127; G.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true)); }   // feuillage : eclaire par le haut
+      G.setIndex(new THREE.BufferAttribute(I, 1));
+      let c = by.get(T[e.t]); if (!c) { c = new THREE.Group(); c.name = T[e.t]; c.userData.tile = T[e.t]; by.set(T[e.t], c); g.add(c); }
+      c.add(new THREE.Mesh(G, mats[e.m]));
+    }
+    F.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+  }
   // vue d'ensemble : chargée avant les tuiles ; un échec n'est pas fatal (la région fonctionne alors comme en v30)
   async function loadOverview(ov, dir) {
     OV.state = 'loading';
@@ -3693,6 +3734,7 @@ function createViewer(container, cfg0, loader) {
       const buf = await TL.src.buf(dir + ov.file);
       const gltf = await loader.parseAsync(buf, '');
       const g = gltf.scene; g.name = 'overview'; g.userData.wrapper = true;
+      ovFormes(g);   // 1.16.23
       g.quaternion.copy(TL.root.quaternion);
       const byFile = new Map(TL.tiles.map(t => [t.file, t]));
       // v52 : le chemin ecrit dans le .overview.glb (extras.tile) est celui du decoupage ; apres un renommage des dossiers et de l'index il ne correspond plus :

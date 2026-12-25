@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.23 - overview: each shape written only once
+- Klaatou's finding: the plants are getting better, but the arches are only splinters, and the overview is too heavy (15.3 MB for Island of Peace). **Cause**: each object was copied in full at each place where it stands; for lack of room, the shapes were reduced to almost nothing.
+- `glb2tiles.py` recognises the objects with the same shape and the same materials, even when copied in the GLB and at different sizes, and writes the shape only once, with 38 bytes per copy. The page places them when loading, with no more draw calls.
+- The room gained goes to the fineness: by default, the overview is tried up to 30 cells per object (24 before) and 1,500,000 triangles (500,000 before), still within 16 MB before compression.
+- Measured on the tile of the large bed, at equal fineness: 0.57 MB instead of 1.56. With no option at all: 0.75 MB, with twice as many triangles.
+- **Colours of the foliage seen from afar**: a dark green tree turned purple. The empty areas of the images all had the same tint, which bled onto the leaves; they now keep their own.
+- The page (`index.html`) has to be updated together with the tool: an older page does not show the repeated objects in the overview. The tiled regions have to be converted again to benefit from it; the older overviews are still read.
+- In Blender, the `NOM.overview.glb` file no longer shows the repeated objects: only the page knows their places.
+- Tests: `tests/vue_formes.py` (new), `tests/vue_feuillages.py`, `tests/v31.py`. Not tried: a whole region.
+
 ### 25/12/2026: 1.16.22 - overview: flowers and foliage no longer stretched
 - Klaatou's finding on Island of Peace: the flat flower beds are large white plates in the overview. **Cause**: a bed is made of separate discs of flowers; to make it lighter, `glb2tiles.py` merged the vertices of neighbouring discs, and the image was stretched from one to the other (216 m per image measured on this bed). Trees made of separate tufts had the same defect.
 - Two separate pieces are never merged any more. A flat piece becomes a square; when there are too many, some are kept, spread everywhere and slightly enlarged, with their whole image.

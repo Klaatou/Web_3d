@@ -3,7 +3,7 @@
 Prérequis : pip install pillow. Lancer : python tests/vue_feuillages.py
 """
 import os; os.environ["WEB3D_LANG"] = "fr"
-import array, io, json, math, pathlib, shutil, struct, subprocess, sys, tempfile
+import array, collections, io, json, math, pathlib, shutil, struct, subprocess, sys, tempfile
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -166,11 +166,18 @@ try:
     arbres = [(f"Arbre {i}", 0, [7 * (i % 36), 0, -7 * (i // 36)]) for i in range(900)]
     F = [(bombe, "arbre"), (grille(8, 8, 8), "maison")]
     ov, j, lire = vue("foret", F, maisons + arbres, "--ov-budget", "2")
+    rapport(ov["bytes"] < 200000 and ov["objects"] == 960 and ov["resolution"] == 30 and ov["shapes"]["instances"] == 960, "forêt d'un même arbre répété 900 fois : tout est là, finement, en moins de 0,2 Mo (1.16.23)", ov)
+    P, U, I = bombe; F = [((P, U, I[3 * i:] + I[:3 * i]), "arbre") for i in range(700)] + [F[1]]      # tous différents pour l'outil
+    arbres = [(n, i % 700, t) for i, (n, _, t) in enumerate(arbres)]; maisons = [(n, 700, t) for n, _, t in maisons]
+    ov, j, lire = vue("foret2", F, maisons + arbres, "--ov-budget", "1")
+    import base64
+    n = next((n for n in j["nodes"] if n["name"] == "web3d-formes"), {"children": []}); po = base64.b64decode(n["extras"]["poses"]); po = collections.Counter(struct.unpack_from("<H", po, k)[0] for k in range(0, len(po), 38))
+    n = max((po[k] for k, c in enumerate(n["children"]) if j["materials"][j["meshes"][j["nodes"][c]["mesh"]]["primitives"][0]["material"]]["name"] == "vue-ensemble"), default=0)
     v = lambda nom: sum(j["accessors"][p["indices"]]["count"] // 3 for p in prims(j, nom))
-    g = json.loads((tmp / "foret" / "R.tiles.json").read_text(encoding="utf-8"))["overview"]
-    rapport(ov["bytes"] <= 2 * 1048576 and v("vue-ensemble") >= 60 * 100, "forêt : toutes les maisons gardées malgré 900 arbres plus grands qu'elles", (ov, v("vue-ensemble")))
-    rapport(v("vue-feuillages") > 0 and ov["foliage"]["resolution"] < ov["resolution"], "forêt : feuillages moins fins que le reste, pour en garder plus", ov["foliage"])
-    petit = [("Banc", 0, [5, 0, -5])] + maisons
+    g = json.loads((tmp / "foret2" / "R.tiles.json").read_text(encoding="utf-8"))["overview"]
+    rapport(ov["bytes"] <= 1048576 and n == 60, "forêt d'arbres différents : toutes les maisons gardées malgré 900 arbres plus grands qu'elles", (n, ov))
+    rapport(ov["omitted"]["budget"] > 0 and v("vue-feuillages") > 0 and ov["foliage"]["resolution"] < ov["resolution"], "forêt : feuillages moins fins que le reste, pour en garder plus", ov["foliage"])
+    petit = [("Banc", 0, [5, 0, -5])] + [(n, 1, t) for n, _, t in maisons]; F = [None, F[-1]]
     ov, j, _ = vue("fin", [(grille(2, 2, 2), "maison"), F[1]], petit)
     rapport(ov["omitted"]["small"] == 0 and ov["resolution"] > 10, "petite région : plus fine, les objets de 2 m sont gardés", ov)
     ov, j, _ = vue("regle", [(grille(2, 2, 2), "maison"), F[1]], petit, "--ov-threshold", "4")

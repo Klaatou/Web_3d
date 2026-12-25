@@ -162,6 +162,10 @@
    "images": 82,
    "resolution": 10
   },
+  "shapes": {
+   "count": 540,
+   "instances": 6200
+  },
   "colors": {
    "textureAverages": 812,
    "unreadable": 3,

@@ -727,6 +727,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 25/12/2026 |            | 1.16.20 | Batch 1.16.20 : noise and hinge of the doors, tiles loaded ahead, door opened by contact ; `tools/portes_ouvertes.py` removed |
 | 25/12/2026 |            | 1.16.21 | Batch 1.16.21 : "Detailed scenery" setting, detailed foreground in the global view |
 | 25/12/2026 |            | 1.16.22 | Batch 1.16.22 : overview: flowers and foliage no longer stretched |
+| 25/12/2026 |            | 1.16.23 | Batch 1.16.23 : overview: each shape written only once, colours of the foliage from afar |
 
 ## Useful commands
 
