@@ -1080,6 +1080,7 @@ Optional, next to `regions.json`. `categories_carte.py` writes it from an Excel 
 | `frame` | text | `gltf`: the frame of the GLB (X, Z, -Y of OpenSim, in metres; Y is the height) |
 | `teleports` | list | one entry per panel, or per button |
 | `n` | text | optional: name shown in the Arrivals window; absent: "Panel" and the position |
+| `no` | integer | optional (1.16.26): number of the button, added to the name ("Alpha Centauri no. 7", or "Panel no. 7" without `n`) |
 | `at` | list of 3 numbers | place of the panel |
 | `to` | list of 3 numbers | arrival |
 | `f` | list of 3 numbers | optional: direction of the gaze on arrival |

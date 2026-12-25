@@ -6274,8 +6274,10 @@ TP_LOIN = 12.0              # m : une place assise plus loin que cela emmene ail
 TP_APPEL = re.compile(r"\b(?:osTeleportAgent|osTeleportOwner|llTeleportAgent|llMapDestination|llSitTarget)\s*\(")
 TP_AILLEURS = re.compile(r"\b(?:osTeleportAgent|osTeleportOwner|llTeleportAgent\w*|llMapDestination)\s*\(")
 TP_ENTRE = re.compile(r"\bcollision(?:_start)?\s*\(")      # on y entre au lieu de cliquer ; dans la page, un clic
-TP_BANAL = re.compile(r"(?:object|objet|primitive|prim0?[-_ ]?mesh|new script|(?:tele?port(?:er|ation|euse?)?|tp|sit|warp|go|click|touch|use|enter)(?: ?(?:me|here|now|tp|to|sign|pad|panel|board|down|up))*|[\W\d_]*)", re.I)
-TP_TETE = re.compile(r"^(?:(?:right[- ]?)?(?:click|touch|sit)\b[^\n]{0,30}?\bto\s+)?(?:tele?port(?:er|s)?|tp|warp|go)\s+(?:to|vers|a|à|nach|zu)\b[\s:\-]*", re.I)
+TP_VIDE = 12.0              # 1.16.26 : m : une arrivee sans sol ni objet plus pres que cela est dans le vide
+TP_BANAL = re.compile(r"(?:object|objet|primitive|prim0?[-_ ]?mesh|new script|\W*none\W*|okc tele?port\b.*|(?:tele?port(?:er|ation|euse?)?|tp|sit|warp|go|click|touch|use|enter)(?: ?(?:me|here|now|tp|to|sign|pad|panel|board|script))*|(?:[\w-]+ ){0,3}(?:button|switch|bouton|interrupteur)s?|[\W\d_]*)", re.I)
+TP_NUM = re.compile(r"\W*0*(\d{1,3})\W*")               # bouton qui ne porte qu'un numero : la page dit « nom du panneau n° 7 »
+TP_TETE = re.compile(r"^(?:tele?port(?:er)?\s*[-:>]+\s*|(?:(?:right[- ]?)?(?:click|touch|sit)\b[^\n]{0,30}?\bto\s+)?(?:tele?port(?:er|s)?|tp|warp|go)\s+(?:to|vers|a|à|nach|zu)\b[\s:\-]*)", re.I)
 
 
 def tp_nom(*candidats):
@@ -6293,23 +6295,52 @@ def teleports_json(scan, size, vmax):
     teleports : [{"n": nom ou absent, "at": place du panneau, "to": arrivee, "f": regard a l'arrivee (absent : inconnu), "tap": [{"n", "p"}] parties a cliquer (absent : siege-teleporteur,
     que la page reconnait dans le GLB), "in": vrai si l'on y entre au lieu de cliquer (jeux, passages : cliquable, hors de la liste de la page)}]. Les scripts sont joues, comme ceux des lampes : un clic sur chaque partie, et la teleportation demandee est retenue si elle reste dans la region."""
     gl = lambda v: [round(v[0], 3) + 0.0, round(v[2], 3) + 0.0, round(-v[1], 3) + 0.0]
-    scripts, arbres, out, bilan = scan.get("scripts") or {}, {}, [], {"sieges": 0, "scripts": 0, "ailleurs": 0, "objets": set()}
+    scripts, arbres, out, bilan = scan.get("scripts") or {}, {}, [], {"sieges": 0, "scripts": 0, "ailleurs": 0, "vide": 0, "objets": set()}
     dedans = lambda p: dans_region(p[0], p[1], p[2], size, vmax)
+    boites = []
+
+    def vide(v):
+        """1.16.26 : arrivee en 0, 0, 0 (bouton sans destination), ou sans sol ni objet a TP_VIDE metres : un panneau copie d'une autre region, qui a garde ses coordonnees"""
+        if math.hypot(*v) < 1:
+            return True
+        if 0 <= v[0] <= size[0] and 0 <= v[1] <= size[1]:
+            sol = scan.get("terrain")
+            if not sol or v[0] > sol[0] or v[1] > sol[0] or v[2] <= max(terrain_height(sol, v[0], v[1]), terrain_eau(scan)[0]) + TP_VIDE:
+                return False                       # sans carte du sol a cet endroit : on ne sait pas, elle est gardee
+        if not boites:
+            for grp in scan["groups"]:
+                q0 = _rn(grp["parts"][0]["rot"] or (0.0, 0.0, 0.0, 1.0))
+                for i, p in enumerate(grp["parts"]):
+                    c, e = p.get("wpos") or p["gpos"], p["scale"] or (0.5, 0.5, 0.5)
+                    if c:
+                        boites.append((c, [abs(x) / 2 for x in e], math.hypot(*e) / 2 + TP_VIDE, q0 if i == 0 else _rm(q0, _rn(p["rot"] or (0.0, 0.0, 0.0, 1.0)))))
+        for c, e, r, q in boites:
+            d = [a - b for a, b in zip(v, c)]
+            if math.hypot(*d) <= r and math.hypot(*(max(0.0, abs(x) - y) for x, y in zip(_rv(_rc(q), d), e))) <= TP_VIDE:
+                return False
+        return True
 
     def regard(v):
         n = math.hypot(v[0], v[1]) if v else 0
         return [round(v[0] / n, 4) + 0.0, 0.0, round(-v[1] / n, 4) + 0.0] if n > 1e-3 else None
 
-    def ajoute(p, vers, f, noms, tap=None):
-        e = {"n": tp_nom(*noms), "at": gl(p.get("wpos") or p["gpos"]), "to": gl(vers)}
+    def ajoute(p, vers, f, noms, tap=None, panneau=()):
+        if vide(vers):
+            bilan["vide"] += 1
+            return False
+        no = TP_NUM.fullmatch(p["name"] or "") if tap is not None else None
+        e = {"n": tp_nom(*noms) or (tp_nom(*panneau) if no else ""), "at": gl(p.get("wpos") or p["gpos"]), "to": gl(vers)}
         if not e["n"]:
             del e["n"]
+        if no and not tp_nom(*noms):
+            e["no"] = int(no.group(1))
         f = regard(f)
         if f:
             e["f"] = f
         if tap is not None:
             e["tap"] = tap
         out.append(e)
+        return True
 
     def arbre(u):
         if u not in arbres:
@@ -6381,12 +6412,12 @@ def teleports_json(scan, size, vmax):
         if len(clics) > 1:                           # un bouton par destination : la place assise n'en garde qu'une
             sieges = [s for s in sieges if not any(math.dist(c[2][1], s[1]) < 2 for c in clics)]
         for p, to, f in sieges:
-            ajoute(p, to, f, (texte(p), p.get("sitname"), p["name"], texte(rac), rac.get("sitname"), rac["name"], p.get("desc")))
-            bilan["sieges"] += 1
+            bilan["sieges"] += ajoute(p, to, f, (texte(p), p.get("sitname"), p["name"], texte(rac), rac.get("sitname"), rac["name"], p.get("desc")))
         for p, tap, (_, to, f), entre in clics:
             vis = [q for q in tap if not q["invisible"]] or [min((q for q in parts if not q["invisible"]), key=lambda q: math.dist(q.get("wpos") or rac["gpos"], p.get("wpos") or rac["gpos"]), default=None)]
             seul = len(clics) == 1
-            ajoute(p, to, f, (texte(p), p["name"], p.get("desc")) + ((texte(rac), rac["name"], rac.get("desc")) if seul else ()), [{"n": q["name"] or "", "p": gl(q.get("wpos") or rac["gpos"])} for q in vis[:200] if q])
+            if not ajoute(p, to, f, (texte(p), p["name"], p.get("desc")) + ((texte(rac), rac["name"], rac.get("desc")) if seul else ()), [{"n": q["name"] or "", "p": gl(q.get("wpos") or rac["gpos"])} for q in vis[:200] if q], (texte(rac), rac["name"], rac.get("desc"))):
+                continue
             if entre:
                 out[-1]["in"] = True
             bilan["scripts"] += 1
@@ -6408,6 +6439,8 @@ def teleports_ecrire(scan, size, vmax, out):
         out.unlink()
     if b["ailleurs"]:
         print(_tr("py.oar2glb.tp_ailleurs", b["ailleurs"]))
+    if b["vide"]:
+        print(_tr("py.oar2glb.tp_vide", b["vide"]))
 
 
 # ---------- 4. hors région ----------

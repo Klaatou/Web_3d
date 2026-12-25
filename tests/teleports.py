@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests 1.16.25 : panneaux de teleportation des OAR (NOM.teleports.json), au clic et dans la fenetre Arrivees (touche L).
+"""Tests 1.16.25, 1.16.26 : panneaux de teleportation des OAR (NOM.teleports.json), au clic et dans la fenetre Arrivees (touche L).
 
  1. oar2glb.teleports_json : siege-teleporteur, osTeleportAgent dans la region, vers ailleurs, un bouton par destination, passage ou l'on entre ; noms ;
  2. page : la liste montre les arrivees posees puis les panneaux, une ligne par destination ; un clic dans la liste ou sur le panneau emmene ; 3. region en tuiles : liste complete avant le chargement des tuiles.
@@ -42,15 +42,22 @@ def test_script():
     for x, d in (("a", "autre grille"), ("c", "autre region")): t, b = joue(part(0, x)); rapport(not t and b["ailleurs"] == 1, d + " : laisse, et compte", (t, b))
     t, _ = joue(part(0, "b"), part(1, "p", nom="1", off=(1, 0, 0)), part(2, "p", nom="2", off=(2, 0, 0)), part(3, "p", nom="3", off=(3, 0, 0)))
     rapport([e["to"] for e in t] == [[120.0, 41.0, -157.0], [120.0, 41.0, -227.0], [200.0, 30.0, -40.0]] and [e["tap"][0]["n"] for e in t] == ["1", "2", "3"], "un bouton par destination", t)
+    rapport([(e.get("n"), e.get("no")) for e in t] == [(None, 1), (None, 2), (None, 3)], "boutons numerotes, panneau sans nom : le numero seul", t)
+    t, _ = joue(part(0, "b", nom="Telport to Alpha Centauri"), part(1, "p", nom="01"), part(2, "p", nom="headlight switch"), part(3, "p", nom="9"))
+    rapport([(e.get("n"), e.get("no"), e["to"][0]) for e in t] == [("Alpha Centauri", 1, 120.0), (None, None, 200.0)], "nom du panneau et numero ; un interrupteur ne donne pas de nom ; un bouton hors de la liste (0, 0, 0) est ecarte", t)
+    haut = lambda z, *a, **k: oar2glb.teleports_json({"scripts": {"h": "default { touch_start(integer n) { osTeleportAgent(llDetectedKey(0), <150, 100, %s>, <1, 1, 0>); } }" % z}, "notes": {}, "terrain": (257, [21.0] * 257 * 257), "groups": [{"parts": [part(0, "h", nom="X")]}] + [{"parts": [q]} for q in a]}, (256.0, 256.0), 1e4)
+    sol = lambda z: dict(part(9), gpos=[150, 120, z], wpos=[150, 120, z], scale=[60, 60, 1])
+    r = [haut(25), haut(500), haut(500, sol(498)), haut(500, sol(400))]; rapport([bool(j) for j, _ in r] == [True, False, True, False] and [b["vide"] for _, b in r] == [0, 1, 0, 1], "dans le vide : ecartee et comptee ; au sol ou sur une plate-forme : gardee", r)
     t, _ = joue(part(0, "e", nom="Exit Boat")); rapport(len(t) == 1 and t[0]["in"] is True and t[0]["to"] == [176.0, 27.0, -135.0], "passage ou l'on entre : cliquable, marque", t)
     t, b = joue(part(0, "x")); rapport(not t, "script illisible : rien", (t, b))
-    rapport([oar2glb.tp_nom(x) for x in ("Right click to teleport to Skybox", "TP to: Beach", "Teleporter", "`", "12", "Second Floor", "GO UP")] == ["Skybox", "Beach", "", "", "", "Second Floor", ""], "noms", [oar2glb.tp_nom(x) for x in ("Right click to teleport to Skybox", "TP to: Beach", "Teleporter", "`", "12", "Second Floor", "GO UP")])
+    rapport([oar2glb.tp_nom(x) for x in ("Right click to teleport to Skybox", "TP to: Beach", "Teleporter", "`", "12", "Second Floor", "GO UP")] == ["Skybox", "Beach", "", "", "", "Second Floor", "GO UP"], "noms", [oar2glb.tp_nom(x) for x in ("Right click to teleport to Skybox", "TP to: Beach", "Teleporter", "`", "12", "Second Floor", "GO UP")])
 
 
 def teleports(path):
     a = lambda nom, x, y=10.5: {"at": [x, y, -100], "tap": [{"n": nom + "_forme", "p": [x, y, -100]}]}
-    path.write_text(json.dumps({"version": 1, "frame": "gltf", "teleports": [dict(a("Vide", 124), n="Jardin", to=[82, 10, -92], f=[0, 0, -1]), {"n": "Jardin", "at": [0, 0, 0], "to": [82.5, 10, -92]}, {"at": [0, 0, 0], "to": [92, 11, -90]},
-                                {"n": "Etage", "at": [0, 0, 0], "to": [120, 10, -110]}, {"n": "Etage", "at": [0, 0, 0], "to": [76, 10, -110]}, {"n": "Piege", "at": [0, 0, 0], "to": [70, 10, -95], "in": True}, {"n": "Pose", "at": [0, 0, 0], "to": [100.5, 10, -96]}, {"to": "faux"}]}), encoding="utf-8")
+    cache = dict(a("Vide", 124), n="Ailleurs", at=[124, 14, -100], to=[70, 10, -120], **{"in": True})   # 1.16.26 : bouton invisible, rattache a la meme partie visible, plus loin du point clique
+    path.write_text(json.dumps({"version": 1, "frame": "gltf", "teleports": [dict(a("Vide", 124), n="Jardin", to=[82, 10, -92], f=[0, 0, -1]), cache, {"n": "Jardin", "at": [0, 0, 0], "to": [82.5, 10, -92]}, {"at": [0, 0, 0], "to": [92, 11, -90]},
+                                {"n": "Etage", "at": [0, 0, 0], "to": [120, 10, -110]}, {"n": "Etage", "at": [0, 0, 0], "to": [76, 10, -110]}, {"n": "Piege", "at": [0, 0, 0], "to": [70, 10, -95], "in": True}, {"n": "Centre", "no": 7, "at": [0, 0, 0], "to": [110, 10, -80]}, {"n": "Centre", "no": 7, "at": [0, 0, 0], "to": [118, 10, -80]}, {"n": "Pose", "at": [0, 0, 0], "to": [100.5, 10, -96]}, {"to": "faux"}]}), encoding="utf-8")
 
 
 LISTE = "[...document.querySelectorAll('#spawnBody > *')].map(e => (e.tagName === 'BUTTON' ? '' : '# ') + e.textContent)"
@@ -58,12 +65,22 @@ LISTE = "[...document.querySelectorAll('#spawnBody > *')].map(e => (e.tagName ==
 
 async def scenario(v, T):
     await v.pg.wait_for_function("document.querySelector('.spGrp')", timeout=15000); l = await v.ev(LISTE)
-    rapport(l[0] == "Accueil" and l[1] == "# Panneaux de la région" and len(l) == 6 and l[2].startswith("Etage (") and l[3].startswith("Etage (") and l[4] == "Jardin" and l[5].startswith("Panneau ("), T("liste : l'arrivee, puis une ligne par destination ; ni passage ni destination deja posee"), l)
+    rapport(l[0] == "Accueil" and l[1] == "# Panneaux de la région" and len(l) == 7 and l[2] == "Centre n° 7" and l[3].startswith("Etage (") and l[4].startswith("Etage (") and l[5] == "Jardin" and l[6].startswith("Panneau ("), T("liste : l'arrivee, puis une ligne par destination ; ni passage ni destination deja posee"), l)
     c = await v.devant("Vide", 3); await v.pg.keyboard.press("l"); await v.pg.wait_for_timeout(200); vis = await v.ev("document.getElementById('spawnInfo').hidden")
     if vis: await v.pg.keyboard.press("l"); await v.pg.wait_for_timeout(200)
     await v.ev("[...document.querySelectorAll('#spawnBody button')].find(b => b.textContent === 'Jardin').click()"); await v.pg.wait_for_timeout(700); w = await v.ev("window.__v.getWalk()")
     rapport(abs(w["pos"][0] - c[0] + 42) < 1.6 and abs(w["pos"][2] - c[2] - 8) < 1.6 and abs(math.sin(w["yaw"])) < 0.05 and math.cos(w["yaw"]) > 0.9, T("un clic dans la liste emmene, tourne comme prevu"), (w, c))
-    await v.devant("Vide", 3); await v.bulle("Vide", dy=0.2, long=False); await v.pg.wait_for_timeout(600); w = await v.ev("window.__v.getWalk().pos"); rapport(abs(w[0] - c[0] + 42) < 1.6 and abs(w[2] - c[2] - 8) < 1.6, T("un clic sur le panneau aussi"), (w, c))
+    await v.devant("Vide", 3); await v.bulle("Vide", dy=0.2, long=False); await v.pg.wait_for_timeout(600); w = await v.ev("window.__v.getWalk().pos"); rapport(abs(w[0] - c[0] + 42) < 1.6 and abs(w[2] - c[2] - 8) < 1.6, T("un clic sur le panneau aussi, au bouton le plus proche"), (w, c))
+    R = "(() => { const e = document.getElementById('spawnInfo'), r = e.getBoundingClientRect(); return [r.right, r.bottom, r.width, r.height, r.left, r.top, e.parentElement === document.body, getComputedStyle(e).resize]; })()"
+    if await v.ev("document.getElementById('spawnInfo').hidden"): await v.pg.keyboard.press("l"); await v.pg.wait_for_timeout(200)
+    await v.ev("document.getElementById('dock').style.display = ''"); await v.pg.wait_for_timeout(200)
+    m = v.pg.mouse
+    async def tire(dx, dy): r = await v.ev(R); await m.move(r[0] - 8, r[1] - 8); await m.down(); await m.move(r[0] - 8 + dx, r[1] - 8 + dy, steps=4); await m.up(); await v.pg.wait_for_timeout(200); return r, await v.ev(R)
+    await tire(300, 0); a, b = await tire(-40, -60); rapport(a[2] > 300 and a[7] == "both" and abs(b[2] - a[2] + 40) < 3 and abs(b[3] - a[3] + 60) < 3 and not b[6], T("le coin regle la largeur et la hauteur, la fenetre reste dans sa pile"), (a, b))
+    _, c = await tire(0, 600); haut = await v.ev("document.getElementById('hudL').getBoundingClientRect().top"); rapport(c[3] > b[3] + 40 and haut >= 0, T("agrandie : toute la liste, et la pile reste dans l'ecran"), (c, haut)); a, b = await tire(0, -70)
+    if os.environ.get("CAPTURE"): await v.pg.screenshot(path=os.environ["CAPTURE"])
+    k = await v.ev("[localStorage.getItem('glb2html_spawnW'), localStorage.getItem('glb2html_spawnHt')].map(Number)"); rapport(abs(k[0] - b[2]) < 2 and abs(k[1] - b[3]) < 2, T("taille retenue"), (k, b))
+    await v.ev("document.getElementById('spawnHead').click()"); c = await v.ev(R); rapport(c[3] < 40 and c[7] == "none", T("repliee : la hauteur du titre seul"), c); await v.ev("document.getElementById('spawnHead').click()")
 
 
 async def main():

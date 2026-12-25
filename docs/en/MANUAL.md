@@ -1105,9 +1105,9 @@ The teleporters that stay in the region work in the page, while walking. Nothing
 
 - **Single click** on the panel, 15 m away at most: the avatar is taken there. A panel with several buttons has one destination per button.
 - **Arrivals window** (**L** key, § 7.24): under your arrivals, the group **Panels of the region** gives one line per destination, even those of the tiles not loaded yet.
-- **Name**: the floating text of the panel, otherwise the word that the script puts in place of "Sit", otherwise the name of the object. Without a useful name: "Panel" and the position. To choose a name, write the `n` key in the file, or place an arrival at the same spot: it replaces the line.
+- **Name**: the floating text of the panel, otherwise the word that the script puts in place of "Sit", otherwise the name of the object. A button that only has a number takes the name of its panel: "Alpha Centauri no. 7" (1.16.26). A name drawn in an image is not read. Without a useful name: "Panel" and the position. To choose a name, write the `n` key in the file, or place an arrival at the same spot: it replaces the line.
 - **Passages** that one enters instead of clicking (games): clickable, not in the list.
-- **Left out**: to another region or another grid (the log gives their number), and the panels with a menu.
+- **Left out**: to another region or another grid (the log gives their number), and the panels with a menu. Since 1.16.26, also the destinations at 0, 0, 0 or in the void (no ground or object within 12 m).
 - **Regions already converted**: `oars2site.py ... --teleports-only`, without converting again.
 
 ## 6. Building the page (`glb2html.py`)
@@ -1614,7 +1614,7 @@ The **Help**, **Information / Status** and **Arrivals** windows move by **draggi
 
 A window dropped on a stack docks to it, at the height where it is dropped. Dropped elsewhere, it stays **free**, exactly where it was put, above the view. A **double-click on the title** sends it back to the last stack it was docked to (the left one if it never knew another). If the browser window shrinks, a free window is brought back on screen; its remembered position does not change.
 
-A **click** on the title still collapses or expands the window, but **250 ms after the click** when made with the mouse: a double-click therefore does not collapse it. The right edge keeps its v37 role (drag to change the width); the width of the Arrivals window can be set too.
+A **click** on the title still collapses or expands the window, but **250 ms after the click** when made with the mouse: a double-click therefore does not collapse it. The right edge keeps its v37 role (drag to change the width); the width of the Arrivals window can be set too. The **bottom right corner** (1.16.26) sets the width and the height of the four windows Help, Information, Arrivals and Sound, remembered by the browser; a window with a shorter content keeps its height. In the left stack, anchored at the bottom, the window grows upwards.
 
 ### 7.44 Remembered layout and layout file
 

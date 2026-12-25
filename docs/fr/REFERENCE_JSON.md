@@ -1080,6 +1080,7 @@ Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis u
 | `frame` | texte | `gltf` : le repère du GLB (X, Z, -Y d'OpenSim, en mètres ; Y est la hauteur) |
 | `teleports` | liste | une fiche par panneau, ou par bouton |
 | `n` | texte | facultative : nom montré dans la fenêtre Arrivées ; absente : « Panneau » et la position |
+| `no` | nombre entier | facultative (1.16.26) : numéro du bouton, ajouté au nom (« Alpha Centauri n° 7 », ou « Panneau n° 7 » sans `n`) |
 | `at` | liste de 3 nombres | place du panneau |
 | `to` | liste de 3 nombres | arrivée |
 | `f` | liste de 3 nombres | facultative : direction du regard à l'arrivée |

@@ -228,7 +228,8 @@ body.touch #delPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate
 #movePad button:hover{background:#000;color:#fff}
 #movePad button[aria-pressed=true]{border-width:3px;font-weight:bold}
 #hudL{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-#walkHint,#stateInfo,#spawnInfo,#soundInfo{box-sizing:border-box;max-width:min(440px,45vw);position:relative;border-right:5px double #000}   /* v37 : largeurs par défaut ; le bord droit se tire (voir mkResize), la hauteur suit le contenu */
+#walkHint,#stateInfo,#spawnInfo,#soundInfo{box-sizing:border-box;max-width:min(440px,45vw);position:relative;border-right:5px double #000;overflow:auto;resize:both}
+#walkHint.winFold,#stateInfo.winFold,#spawnInfo.winFold,#soundInfo.winFold{resize:none}   /* v37 : largeurs par défaut ; le bord droit se tire (voir mkResize), la hauteur suit le contenu */
 #walkHint{max-height:calc(100vh - 24px - var(--dockRest, calc(206px + var(--spawnH, 0px))));overflow:auto}   /* v40 : moins la hauteur de la fenêtre Arrivées, pour que la colonne tienne dans l'écran */
 #walkHint,#stateInfo,#soundInfo{user-select:text;-webkit-user-select:text;cursor:text}
 #stateInfo{font-size:11px;padding:5px 9px}
@@ -1703,7 +1704,7 @@ if (C.panel !== false) {
       spotsSync();
       if (qp.hidden || document.hidden) return;
       const s = viewer.renderStats(), k = Math.round(s.tri / 1000);
-      const t = s.rate > 0 ? tr('page.q.live', s.calls, k, Math.round(s.rate * 10) / 10) : tr('page.q.live.idle', s.calls, k), j = t.lastIndexOf(' \u00b7 ');
+      const t = s.rate > 0 ? tr(s.still ? 'page.q.live.still' : 'page.q.live', s.calls, k, Math.round(s.rate * 10) / 10) : tr('page.q.live.idle', s.calls, k), j = t.lastIndexOf(' \u00b7 ');
       live.textContent = j < 0 ? t : t.slice(0, j) + '\n' + t.slice(j + 3);   // 1.14.27 : la mesure d'images par seconde passe a la ligne (le cartouche est moins large)
     };
     cbOM.onchange = () => { lightApply({ merge: cbOM.checked }); setTimeout(tick, 400); };
@@ -2097,15 +2098,25 @@ if (C.walk) {
   viewer.onView = viewTick; viewer.onFly = () => { viewTick(); refreshNear(); }; viewer.onMouse = viewTick;
   // v37 : largeur réglable (bord droit à tirer) pour l'aide et pour les informations : 260 px au moins, 70 % de la fenêtre au plus, mémorisée ; la hauteur suit le contenu.
   // Les deux fenêtres restent empilées en bas à gauche (l'aide au-dessus) : le bloc est ancré en bas, l'aide descend quand elle raccourcit.
+  // 1.16.26 : le coin en bas a droite regle aussi la hauteur, retenue ; c'est une hauteur au plus : une fenetre plus courte que cela garde celle de son contenu
   const mkResize = (el, lsKey) => {
+    const hKey = lsKey.replace(/W$/, 'Ht');
     const hi = () => Math.max(260, Math.floor(innerWidth * 0.7));
     const apply = w => { el.style.maxWidth = '70vw'; el.style.width = Math.max(260, Math.min(hi(), Math.round(w))) + 'px'; };
     const near = e => { const r = el.getBoundingClientRect(); return e.clientX >= r.right - 9 && e.clientX <= r.right + 2 && e.clientY >= r.top && e.clientY <= r.bottom; };
-    try { const v = parseInt(localStorage.getItem(lsKey), 10); if (v > 0) apply(v); } catch (e) {}
+    const coin = e => { const r = el.getBoundingClientRect(); return !el.classList.contains('winFold') && e.clientX >= r.right - 22 && e.clientX <= r.right + 2 && e.clientY >= r.bottom - 22 && e.clientY <= r.bottom + 2; };
+    apply.h = h => { el.style.maxHeight = h > 0 ? Math.max(70, Math.min(innerHeight - 24, Math.round(h))) + 'px' : ''; };
+    try { const v = parseInt(localStorage.getItem(lsKey), 10); if (v > 0) apply(v); apply.h(parseInt(localStorage.getItem(hKey), 10)); } catch (e) {}
     let drag = null;
-    el.addEventListener('pointermove', e => { if (drag) { apply(drag.w + e.clientX - drag.x); } else el.style.cursor = near(e) ? 'ew-resize' : ''; });
-    el.addEventListener('pointerdown', e => { if (e.button !== 0 || !near(e)) return; e.preventDefault(); drag = { x: e.clientX, w: el.getBoundingClientRect().width }; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
-    const end = () => { if (!drag) return; drag = null; try { localStorage.setItem(lsKey, String(Math.round(el.getBoundingClientRect().width))); } catch (e) {} };
+    el.addEventListener('mousedown', e => { if (coin(e)) e.preventDefault(); });   // resize: both ne sert qu'a dessiner la poignee, comme pour Reglages
+    el.addEventListener('pointermove', e => { if (drag) { apply(drag.w + e.clientX - drag.x); if (drag.h) apply.h(drag.h + e.clientY - drag.y); } else el.style.cursor = coin(e) ? 'nwse-resize' : near(e) ? 'ew-resize' : ''; });
+    el.addEventListener('pointerdown', e => { const c = coin(e); if (e.button !== 0 || !(c || near(e))) return; e.preventDefault(); const r = el.getBoundingClientRect(); drag = { x: e.clientX, y: e.clientY, w: r.width, h: c ? r.height : 0 }; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+    const end = () => { if (!drag) return; const h = drag.h; drag = null; try { localStorage.setItem(lsKey, String(Math.round(el.getBoundingClientRect().width))); } catch (e) {}
+      if (h) setTimeout(() => {   // pile de gauche, ancree en bas : la fenetre y grandit vers le haut et l'aide se tasse ; s'il manque encore de la place, elle rend le surplus
+        const p = el.parentElement, o = p && p.id === 'hudL' ? 8 - p.getBoundingClientRect().top : 0; if (o > 0) apply.h(el.getBoundingClientRect().height - o);
+        try { localStorage.setItem(hKey, String(parseInt(el.style.maxHeight, 10) || '')); } catch (e) {}
+      }, 100);
+    };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     return apply;
   };
@@ -2201,7 +2212,7 @@ if (C.walk) {
   const mkPanel = (wrap, head, body, title, openKey, foldKey, defOpen = true) => {   // 1.11.24 : defOpen false = fermee tant que l'utilisateur ne l'a pas ouverte (fenetre Son)
     const rdOpen = () => (defOpen ? lsGet(openKey) !== '0' : lsGet(openKey) === '1');
     let open = rdOpen(), folded = lsGet(foldKey) === '1';
-    const apply = () => { wrap.hidden = !open; body.hidden = folded; head.textContent = (folded ? '▸ ' : '▾ ') + (typeof title === 'function' ? title() : title); head.setAttribute('aria-expanded', folded ? 'false' : 'true'); };
+    const apply = () => { wrap.hidden = !open; body.hidden = folded; wrap.classList.toggle('winFold', folded); head.textContent = (folded ? '▸ ' : '▾ ') + (typeof title === 'function' ? title() : title); head.setAttribute('aria-expanded', folded ? 'false' : 'true'); };
     const save = () => { lsSet(openKey, open ? '1' : '0'); lsSet(foldKey, folded ? '1' : '0'); };
     head.onclick = () => { folded = !folded; save(); apply(); };
     head.onmousedown = e => e.preventDefault();
@@ -2390,7 +2401,7 @@ if (C.walk) {
   const hudL = document.getElementById('hudL'), hudR = document.getElementById('hudR');
   const WINS = { H: [wh, hhead, 'page.win.h.tip', rzH, 'glb2html_helpW'], I: [sb, shead, 'page.win.i.tip', rzI, 'glb2html_stateW'], L: [spi, sph, 'page.win.l.tip', rzL, 'glb2html_spawnW'], S: [sni, snh, 'page.win.s.tip', rzS, 'glb2html_soundW'] };
   const ORDER = ['H', 'I', 'L', 'S'];
-  const LKEYS = ['glb2html_help', 'glb2html_helpFold', 'glb2html_state', 'glb2html_stateFold', 'glb2html_spawn', 'glb2html_spawnFold', 'glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_sound', 'glb2html_soundFold', 'glb2html_soundW', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_optsPos', 'glb2html_optsSize'];
+  const LKEYS = ['glb2html_help', 'glb2html_helpFold', 'glb2html_state', 'glb2html_stateFold', 'glb2html_spawn', 'glb2html_spawnFold', 'glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_sound', 'glb2html_soundFold', 'glb2html_soundW', 'glb2html_helpHt', 'glb2html_stateHt', 'glb2html_spawnHt', 'glb2html_soundHt', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_optsPos', 'glb2html_optsSize'];
   const layDefault = () => ({ wins: { H: { pile: 'L', home: 'L' }, I: { pile: 'L', home: 'L' }, L: { pile: 'L', home: 'L' }, S: { pile: 'L', home: 'L' } }, order: { L: ORDER.slice(), R: [] } });
   const layNorm = o => {   // disposition lue (navigateur ou fichier) : remise en forme, ou null si elle n'en est pas une
     if (!o || typeof o !== 'object' || !o.wins || typeof o.wins !== 'object') return null;
@@ -2496,7 +2507,7 @@ if (C.walk) {
     const bS = mkb('laySave', 'page.layout.save'), bL = mkb('layLoad', 'page.layout.load'), bR = mkb('layReset', 'page.layout.reset');
     const fi = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json', hidden: true, id: 'layFile' });
     const applyAll = () => {   // relit états et largeurs (navigateur), puis replace les fenêtres
-      for (const k of ORDER) { const [el, , , rz, wk] = WINS[k]; const v = parseInt(lsGet(wk), 10); if (v > 0) rz(v); else { el.style.width = ''; el.style.maxWidth = ''; } }
+      for (const k of ORDER) { const [el, , , rz, wk] = WINS[k]; const v = parseInt(lsGet(wk), 10); if (v > 0) rz(v); else { el.style.width = ''; el.style.maxWidth = ''; } rz.h(parseInt(lsGet(wk.replace(/W$/, 'Ht')), 10)); }
       helpP.reload(); stateP.reload(); spawnP.reload(); soundP.reload(); padReload(); applyHelp(viewer.walking); place(); dispatchEvent(new Event('glb2html-optspos'));
     };
     bS.onclick = () => {

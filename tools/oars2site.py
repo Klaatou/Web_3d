@@ -562,6 +562,15 @@ def lumieres_seules(oars, a, outils, site, travail):
     return 1 if ko else 0
 
 
+def lieux_tp(fiches):
+    """1.16.26 : nombre de lieux ou menent les panneaux : deux arrivees a 3 m au plus ne font qu'une ligne dans la page"""
+    l = []
+    for e in fiches:
+        if not any(sum((a - b) ** 2 for a, b in zip(e["to"], q)) <= 9 for q in l):
+            l.append(e["to"])
+    return len(l)
+
+
 def teleports_seuls(oars, a, outils, site, travail):
     """1.16.25 : --teleports-only : refait seulement NOM.teleports.json des regions deja dans le site (ni convoar, ni GLB, ni config) ; une ligne par region"""
     faits = [o for o in oars if (site / nom_region(o) / (nom_region(o) + ".config.json")).exists()]
@@ -586,7 +595,7 @@ def teleports_seuls(oars, a, outils, site, travail):
         n = 0
         if not code and f.exists():
             try:
-                n = len(json.loads(f.read_text(encoding="utf-8"))["teleports"])
+                n = lieux_tp(json.loads(f.read_text(encoding="utf-8"))["teleports"])
             except (ValueError, KeyError, TypeError):
                 code = 1
         if not code:

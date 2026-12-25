@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.26 - arrivals: names, wrong destinations, window at the wanted size
+- Seen by Klaatou on Alpha Centauri Trek (291 buttons): too many lines without a name, or named "headlight switch". A numbered button takes the name of its panel and its number (**"Alpha Centauri no. 7"**); a switch no longer gives a name; "GO UP" and "Teleport DOWN" do.
+- **Destinations left out**: at 0, 0, 0 (button outside the list of the script), or without ground or object within 12 m (panel copied from another region, which kept its coordinates). The log gives their number.
+- **Visible button hijacked**: a neighbouring invisible button could take its place and lead elsewhere. The click now goes to the nearest button.
+- Two arrivals of the same name within 15 m: one line. `oars2site.py --teleports-only` counts the places, no longer the buttons.
+- **Help, Information, Arrivals and Sound windows**: the bottom right corner sets the width and the height, remembered by the browser.
+- **Quality**: "view at rest" next to the frames per second when the view does not move: the page then only redraws what is animated.
+- Regions already converted: `oars2site.py ... --teleports-only --force`, without converting again. Tests: `tests/teleports.py`. Not tried: a real region.
+
 ### 25/12/2026: 1.16.25 - teleport panels in the list of arrivals
 - Klaatou's request: the teleport panels of the OARs work, but are not in the Arrivals window (L key). It now shows, under the arrivals placed by hand, a group **Panels of the region**: one line per destination, even in the tiles not loaded yet.
 - **`NOM.teleports.json`**, written by `oar2glb.py` and copied by `oars2site.py`: destination, gaze and name of each panel. The name comes from the floating text, from the menu of the script ("unicorn temple" instead of "Object") or from the object.

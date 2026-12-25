@@ -4643,9 +4643,10 @@ function createViewer(container, cfg0, loader) {
   // 1.16.25 : panneaux de teleportation de l'OAR (NOM.teleports.json, repere du GLB brut) : destinations pour la fenetre Arrivees (touche L), et parties a cliquer de ceux qu'un script
   // commande (cle tap ; les sieges-teleporteurs se reconnaissent dans le GLB). Le fichier dit tout, meme les panneaux des tuiles pas encore chargees
   const TPS = { list: [], n: 0, de: new WeakMap() };
+  function tpsNom(e) { const n = typeof e.n === 'string' ? e.n.slice(0, 80) : ''; return !Number.isInteger(e.no) ? n : n ? tr('core.tp.num', n, e.no) : tr('core.tp.num0', e.no); }   // 1.16.26 : bouton numerote
   function tpsSet(j) {
     const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
-    TPS.list = (j && j.version === 1 && Array.isArray(j.teleports) ? j.teleports : []).slice(0, 4096).filter(e => e && v3(e.to)).map(e => ({ n: typeof e.n === 'string' ? e.n.slice(0, 80) : '', to: e.to.slice(), f: v3(e.f) ? e.f.slice() : null, tap: lampTap(e.tap), entre: e.in === true }));
+    TPS.list = (j && j.version === 1 && Array.isArray(j.teleports) ? j.teleports : []).slice(0, 4096).filter(e => e && v3(e.to)).map(e => ({ n: tpsNom(e), at: v3(e.at) ? e.at.slice() : null, to: e.to.slice(), f: v3(e.f) ? e.f.slice() : null, tap: lampTap(e.tap), entre: e.in === true }));
     TPS.n = TPS.list.filter(e => e.tap.length).length; TPS.de = new WeakMap();
     if (model) { if (TL.on) { for (const t of TL.tiles) if (t.grp) tpsBind(t.grp); } else tpsBind(model); }
     return TPS.list.length;
@@ -4655,18 +4656,23 @@ function createViewer(container, cfg0, loader) {
     model.updateMatrixWorld(true); scope.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3(), par = new Map();
     for (const e of TPS.list) for (const t of e.tap) { if (!par.has(t.n)) par.set(t.n, []); par.get(t.n).push([e, t.p]); }
-    scope.traverse(o => { const c = o.userData && par.get(o.userData.name); if (!c) return; o.getWorldPosition(wp).applyMatrix4(inv); for (const [e, p] of c) if (Math.hypot(wp.x - p[0], wp.y - p[1], wp.z - p[2]) <= OAR_GLOW_TOL) TPS.de.set(o, e); });
+    scope.traverse(o => { const c = o.userData && par.get(o.userData.name); if (!c) return; o.getWorldPosition(wp).applyMatrix4(inv); for (const [e, p] of c) if (Math.hypot(wp.x - p[0], wp.y - p[1], wp.z - p[2]) <= OAR_GLOW_TOL) { const l = TPS.de.get(o); if (!l) TPS.de.set(o, [e]); else if (!l.includes(e)) l.push(e); } });
+  }
+  function tpsPres(l, pt) {   // 1.16.26 : plusieurs boutons sur la meme partie visible (les autres sont invisibles) : le plus proche du point clique
+    if (l.length < 2 || !pt) return l[0];
+    const p = model.worldToLocal(pt.clone()), d = e => (e.at ? Math.hypot(p.x - e.at[0], p.y - e.at[1], p.z - e.at[2]) : 1e9);
+    return l.reduce((a, b) => (d(b) < d(a) ? b : a));
   }
   function tpsDest(e) {   // arrivee et regard dans la page
     const p = new THREE.Vector3(...e.to).applyMatrix4(model.matrixWorld), f = e.f && new THREE.Vector3(...e.f).transformDirection(model.matrixWorld);
     return { pos: p.toArray(), yaw: f && Math.hypot(f.x, f.z) > 0.05 ? Math.atan2(-f.x, -f.z) : undefined };
   }
-  function tpsList() {   // une ligne par destination (a 3 m pres), avec le nom que le plus de panneaux lui donnent
+  function tpsList() {   // une ligne par destination (a 3 m pres ; 15 m pour deux du meme nom, 1.16.26), avec le nom que le plus de panneaux lui donnent
     if (!model) return [];
     model.updateMatrixWorld(true); const out = [];
     for (const e of TPS.list) {
       if (e.entre) continue;
-      const d = tpsDest(e), g = out.find(q => Math.hypot(q.pos[0] - d.pos[0], q.pos[1] - d.pos[1], q.pos[2] - d.pos[2]) <= 3);
+      const d = tpsDest(e), g = out.find(q => Math.hypot(q.pos[0] - d.pos[0], q.pos[1] - d.pos[1], q.pos[2] - d.pos[2]) <= (e.n && q.noms.has(e.n) ? 15 : 3));
       if (g) { g.nb++; if (e.n) g.noms.set(e.n, (g.noms.get(e.n) || 0) + 1); } else out.push(Object.assign(d, { nb: 1, noms: new Map(e.n ? [[e.n, 1]] : []) }));
     }
     return out.map(g => ({ pos: g.pos, yaw: g.yaw, nb: g.nb, name: [...g.noms].sort((a, b) => b[1] - a[1])[0]?.[0] || '' }));
@@ -4696,7 +4702,7 @@ function createViewer(container, cfg0, loader) {
   function clicDo(c) {   // vrai : le clic a servi
     if (c.door) { doorToggle(c.door); return true; }
     if (c.lamp) { lampClick(c.lamp); return true; }
-    if (c.to) { const d = tpsDest(c.to); if (onPick) onPick(null, 0, 0); return teleportTo(d.pos, d.yaw); }   // 1.16.25
+    if (c.to) { const d = tpsDest(tpsPres(c.to, c.pt)); if (onPick) onPick(null, 0, 0); return teleportTo(d.pos, d.yaw); }   // 1.16.25
     PICK.pt = c.pt; const s = seatFind(c.tp); return !!(s && s.tp) && seatOn(c.tp);
   }
   function doorFar(k, open, c, muet) {   // etat venu d'un autre visiteur, ou garde par le serveur a l'arrivee
@@ -8079,14 +8085,14 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
 
   const clock = new THREE.Clock();
-  const RS = { times: [], last: 0, calls: 0, tri: 0 };   // v42 : instants des derniers rendus (diagnostic), plafond d'images par seconde (cfg.fpsMax, 0 = sans limite)
+  const RS = { times: [], last: 0, calls: 0, tri: 0, mv: -1e9 };   // v42 : instants des derniers rendus (diagnostic), plafond d'images par seconde (cfg.fpsMax, 0 = sans limite)
   function renderStats() {
     const now = performance.now(), causes = [];
     if (seaMat && seaMat.uniforms) causes.push('sea');
     if (P.peers.size) causes.push('peers');
     if (walking) causes.push('walk');
     if (TL.on && (TL.inflight > 0 || TL.gridQ.length)) causes.push('tiles');
-    return { rate: RS.times.filter(t => now - t <= 5000).length / 5, causes, calls: RS.calls, tri: RS.tri };   // calls, tri : passe principale du dernier rendu (la passe des reperes superposes ecraserait renderer.info)
+    return { rate: RS.times.filter(t => now - t <= 5000).length / 5, still: now - RS.mv > 5000, causes, calls: RS.calls, tri: RS.tri };   // calls, tri : passe principale du dernier rendu (la passe des reperes superposes ecraserait renderer.info)
   }
   // temps d'un rendu complet, GPU synchronise (lecture d'un pixel) : un rendu d'echauffement, puis n rendus ; mediane en ms (question « rendu leger » au premier lancement)
   function benchRender(n) {
@@ -8127,6 +8133,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     carryTick(); pickTick();
     lightTick(performance.now()); sweepTick(performance.now()); oarFlickerTick(performance.now());   // 1.15.235 : flammes
     if (seaMat && seaMat.uniforms) { seaMat.uniforms.uTime.value = clock.elapsedTime; dirty = true; }
+    if (moved) RS.mv = performance.now();   // 1.16.26 : vue immobile : la page ne redessine que ce qui bouge, ce rythme ne dit rien de la carte graphique
     if (dirty || moved) {
       const now = performance.now(), fm = Number(cfg.fpsMax);
       if (fm > 0 && now - RS.last < 1000 / fm - 2) { dirty = true; return; }   // plafond atteint : l'image attend le tour suivant

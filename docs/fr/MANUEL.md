@@ -1105,9 +1105,9 @@ Les téléporteurs qui restent dans la région marchent dans la page, en promena
 
 - **Clic simple** sur le panneau, à 15 m au plus : l'avatar est emmené. Un panneau à plusieurs boutons a une destination par bouton.
 - **Fenêtre Arrivées** (touche **L**, § 7.24) : sous vos arrivées, le groupe **Panneaux de la région** donne une ligne par destination, même celles des tuiles pas encore chargées.
-- **Nom** : le texte flottant du panneau, sinon le mot que le script met à la place de « S'asseoir », sinon le nom de l'objet. Sans nom utile : « Panneau » et la position. Pour choisir un nom, écrire la clé `n` dans le fichier, ou poser une arrivée au même endroit : elle remplace la ligne.
+- **Nom** : le texte flottant du panneau, sinon le mot que le script met à la place de « S'asseoir », sinon le nom de l'objet. Un bouton qui ne porte qu'un numéro prend le nom de son panneau : « Alpha Centauri n° 7 » (1.16.26). Un nom dessiné dans une image n'est pas lu. Sans nom utile : « Panneau » et la position. Pour choisir un nom, écrire la clé `n` dans le fichier, ou poser une arrivée au même endroit : elle remplace la ligne.
 - **Passages** où l'on entre au lieu de cliquer (jeux) : cliquables, pas dans la liste.
-- **Laissés** : vers une autre région ou une autre grille (le journal en donne le nombre), et les panneaux à menu.
+- **Laissés** : vers une autre région ou une autre grille (le journal en donne le nombre), et les panneaux à menu. Depuis la 1.16.26, aussi les destinations en 0, 0, 0 ou dans le vide (ni sol ni objet à 12 m).
 - **Régions déjà converties** : `oars2site.py ... --teleports-only`, sans reconvertir.
 
 ## 6. Fabriquer la page (`glb2html.py`)
@@ -1614,7 +1614,7 @@ Les fenêtres **Aide**, **Informations / État** et **Arrivées** se déplacent 
 
 Une fenêtre lâchée sur une pile s'y accroche, à la hauteur où on la lâche. Lâchée ailleurs, elle reste **libre**, exactement où on l'a posée, au-dessus de la vue. Un **double-clic sur le titre** la renvoie à la dernière pile où elle était accrochée (la gauche si elle n'en a jamais connu d'autre). Si la fenêtre du navigateur rétrécit, une fenêtre libre est ramenée dans l'écran ; sa position retenue ne change pas.
 
-Un **clic** sur le titre réduit ou déplie toujours la fenêtre, mais **250 ms après le clic** quand il est fait à la souris : un double-clic ne la replie donc pas. Le bord droit garde son rôle de la v37 (tirer pour changer la largeur) ; la largeur de la fenêtre Arrivées se règle aussi.
+Un **clic** sur le titre réduit ou déplie toujours la fenêtre, mais **250 ms après le clic** quand il est fait à la souris : un double-clic ne la replie donc pas. Le bord droit garde son rôle de la v37 (tirer pour changer la largeur) ; la largeur de la fenêtre Arrivées se règle aussi. Le **coin en bas à droite** (1.16.26) règle la largeur et la hauteur des quatre fenêtres Aide, Informations, Arrivées et Son, retenues par le navigateur ; une fenêtre dont le contenu est plus court garde sa hauteur. Dans la pile de gauche, ancrée en bas, la fenêtre grandit vers le haut.
 
 ### 7.44 Disposition retenue et fichier de disposition
 

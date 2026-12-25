@@ -195,7 +195,7 @@ For any bug report, paste the text of the status and help panels, and the consol
 | Go back to the arrival point | **R** |
 | Compass (heading at the top of the page) | "Compass" box in the Settings; `--no-compass` to remove it from the build, `--north DEGRES` for a GLB that does not come from OpenSim |
 | Pulsing parentheses (speaking avatar, zone whose source is heard) | "Parentheses" box of the editor; `--no-pulse` to remove them for the whole region |
-| Adjust the width of the help and information windows | drag their right edge (260 px to 70 % of the window), remembered |
+| Adjust the width of the help and information windows | drag their right edge (260 px to 70 % of the window), or their bottom right corner for the height too, remembered |
 | Chat: older messages, unread, mentions | "Older messages" button (chat open), tab title "(3) Region", "N messages mention you"; "History messages kept in the chat" setting |
 | Default region (address without `?region=`) | `default.json` written for the first region of a folder, `--default` to change it; otherwise the first relative entry of `regions.json` |
 | Put `lib/` elsewhere | `--lib-url ../lib` (or an `https://…/lib` address) when building the shell, or edit by hand the `const LIB = './lib';` line at the start of `index.html`; `--update` keeps it |
