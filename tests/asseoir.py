@@ -68,6 +68,7 @@ def test_conversion():
     s = lit(v("SitTargetPosition", (0.1, 0.2, 0.5)), v("SitTargetOrientation", (0, 0, 0.7071068, 0.7071068)))
     rapport(s and s["p"] == [0.1, 0.2, 0.5] and abs(s["q"][2] - 0.7071068) < 1e-6, "place lue dans l'OAR", s)
     rapport(lit() is None and lit(v("SitTargetPosition", (0, 0, 0)), v("SitTargetOrientation", (0, 0, 0, 1))) is None and lit(v("SitTargetPosition", (0, 0, 0)), v("SitTargetPositionLL", (0, 0, 0.4))) is not None, "place nulle : absente ; ancienne forme LL lue")
+    rapport(lit(v("SitTargetPosition", (71.5, -87.8, -986.8))) is not None and lit(v("SitTargetPosition", (0, 0, 1e20))) is None, "1.16.17 : siege-teleporteur vers une plate-forme a 1000 m : garde ; place absurde : ignoree")
     r = math.sqrt(0.5); part = lambda u, nom, **k: dict({"uuid": u, "name": nom, "gpos": [10, 20, 30], "off": [0, 0, 0], "rot": [0, 0, 0, 1], "scale": [1, 1, 1], "invisible": False, "sit": None}, **k)
     # racine tournee de 90 degres autour de la verticale ; partie liee a 2 m ; boule invisible
     grp = {"parts": [part("a", "Racine", rot=[0, 0, r, r]), part("b", "Fauteuil", off=[2, 0, 0], sit={"p": [0, 0, 0.5], "q": [0, 0, 0, 1]}), part("c", "Boule", off=[0, 1, 0], invisible=True, sit={"p": [0, 0, 0.2], "q": [0, 0, r, r]})]}

@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.17 - téléporteurs vers les plates-formes en altitude
+- Constat de Klaatou sur Island of Peace : aucun panneau de la plate-forme à 1 000 m ne marche, ni ceux du sol qui y montent. **Cause** : `oar2glb.py` écartait une place assise à plus de 300 m de son objet. La limite passe à 12 000 m. Les régions concernées sont à reconvertir ; `scripts_oar.py` les désigne (effet « Téléporteurs », état Repris).
+- Tests : `tests/asseoir.py`, `tests/scripts_oar.py`.
+
 ### 25/12/2026 : 1.16.16 - lampes et téléporteurs au clic
 - **Lampes** : un clic allume ou éteint une lampe de l'OAR, pour tous les visiteurs, avec un court message. `oar2glb.py` joue le script pendant la conversion, comme celui des portes, et écrit `click` et `tap` dans `NOM.lights.json`. À plusieurs intensités, la page prend la plus forte.
 - **Panneaux de téléportation** (demande de Klaatou) : un clic sur un siège-téléporteur emmène, sans passer par « S'asseoir ».

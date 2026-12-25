@@ -21,6 +21,7 @@ COMM = '// llLoadURL(k, "x", "https://exemple.org/non");\n/* osNpcCreate( */ def
 
 
 MENU = 'default { touch_start(integer n) { llDialog(llDetectedKey(0), "Choisir la couleur du mur", ["Rouge"], -5); } }'
+SIEGE = 'default { state_entry() { llSitTarget(<10,0,900>, ZERO_ROTATION); } }'
 LAMPE = 'default { touch_start(integer n) { llPlaySound("Clic", 1.0); llSetPrimitiveParams([PRIM_POINT_LIGHT, TRUE, <1,1,1>, 1.0, 10.0, 0.5]); } }'
 PORTE2 = 'default { touch_start(integer n) { llPlaySound("Grince", 1.0); llSetRot(ZERO_ROTATION); } }'
 
@@ -51,7 +52,7 @@ def oar(path):
         objet("Portail", TP); objet("Portail a carte", CARTE, [("config", c1, 7)], "troisieme.exemple.org:8002:Lac")
         objet("Panneau &lt;b&gt;gras&lt;/b&gt;", LIEN); objet("Cadre", DIAPO, [("photo 1", n1, 0), ("photo 2", n2, 0)]); objet("Cadre vide", DIAPO)
         objet("Boule", DANSE, [("danse 1", n1, 20)]); objet("Boule", DANSE, [("danse 1", n1, 20)]); objet("=Vendeur", VEND, [("Cadeau", n1, 6)]); objet("Porte", PORTE); objet("Muet", COMM); objet("Mur", MENU); objet("Lampe", LAMPE, [("Clic", n1, 1)]); objet("Porte sonore", PORTE2)
-        objet("Porte battante", PIVOT); objet("Voiture", VOITURE, (), "", v("SitTargetPosition", (0, 0, 1))); objet("Veilleuse", NUIT); objet("Pancarte", TEXTE, (), "", "<Text>Bonjour</Text>"); objet("Pancarte vide", TEXTE)
+        objet("Porte battante", PIVOT); objet("Voiture", VOITURE, (), "", v("SitTargetPosition", (0, 0, 1))); objet("Panneau TP", SIEGE, (), "", v("SitTargetPosition", (10, 0, 900))); objet("Veilleuse", NUIT); objet("Pancarte", TEXTE, (), "", "<Text>Bonjour</Text>"); objet("Pancarte vide", TEXTE)
         objet("Relais", MUET2); objet("Manege", PIVOT); objet("Perchee", LIEN, z=12800)
         met("objects/casse__x.xml", b"<SceneObjectGroup><TaskInventoryItem>"); met("landdata/a.xml", b"<LandData><Name>Plage</Name><MusicURL>http://radio.exemple.org:8000/</MusicURL><MediaURL></MediaURL></LandData>")
 
@@ -85,7 +86,7 @@ def est(objet, effet, etat, det=None):
     x = par.get(objet, {}).get(effet); return bool(x) and x[2] == etat and (det is None or det in x[7])
 for objet, effet, etat, det in [("Portail", "Téléporteurs", "Non repris", "grille.exemple.org:8002:Atoll"), ("Portail a carte", "Téléporteurs", "Non repris", "autre.exemple.org:9000:Vallee | troisieme.exemple.org:8002:Lac"), ("Cadre", "Diaporamas et panneaux qui changent", "Non repris", "photo 1 | photo 2"),
                                 ("Boule", "Danses, poses et animations", "En partie", "danse 1"), ("'=Vendeur", "Vendeurs et distributeurs", "Non repris", "Cadeau"), ("Mur", "Menus au clic", "Non repris", "Choisir la couleur du mur"), ("Lampe", "Lampes au clic", "Non repris", None),
-                                ("Porte battante", "Portes et parties mobiles au clic", "Repris", None), ("Porte", "Portes et parties mobiles au clic", "Non repris", None), ("Manege", "Objets qui bougent au clic ou à l'approche", "Non repris", None), ("Voiture", "Véhicules", "En partie", None), ("Voiture", "Places assises", "Repris", None), ("Veilleuse", "Lampes de nuit", "Repris", None),
+                                ("Porte battante", "Portes et parties mobiles au clic", "Repris", None), ("Porte", "Portes et parties mobiles au clic", "Non repris", None), ("Manege", "Objets qui bougent au clic ou à l'approche", "Non repris", None), ("Voiture", "Véhicules", "En partie", None), ("Voiture", "Places assises", "Repris", None), ("Panneau TP", "Téléporteurs", "Repris", None), ("Veilleuse", "Lampes de nuit", "Repris", None),
                                 ("Pancarte", "Textes flottants", "Repris", None), ("Pancarte vide", "Textes flottants", "Non repris", None), ("Relais", "Autres scripts", "Sans objet", None), ("Muet", "Autres scripts", "Sans objet", None), ("Plage", "Musique et média des parcelles", "Non repris", "musique : http://radio.exemple.org:8000/")]:
     rapport(est(objet, effet, etat, det), "%s : %s, %s" % (objet, effet, etat), par.get(objet))
 x = par.get("Panneau <b>gras</b>", {}).get("Liens vers une page web"); rapport(x and x[7] == "https://exemple.org/page?a=1&b=2" and x[5] == "s", "lien : adresse, sans celle de la licence ; nom du script", x)

@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.16 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
-MARK = "16891e9d"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.17 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
+MARK = "1b503e30"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -1619,7 +1619,7 @@ def siege_partie(el):
         q = lit("SitTargetOrientationLL", "XYZW") or q
     n = math.sqrt(sum(x * x for x in q))
     q = [x / n for x in q] if n > 1e-6 else [0.0, 0.0, 0.0, 1.0]
-    if not any(p) and abs(q[3]) > 0.99999 or math.sqrt(sum(x * x for x in p)) > 300:
+    if not any(p) and abs(q[3]) > 0.99999 or math.sqrt(sum(x * x for x in p)) > 12000:      # 1.16.17 : 300 avant : un siege-teleporteur vers une plate-forme en altitude, ou qui en vient, etait perdu
         return None
     return {"p": p, "q": q}
 

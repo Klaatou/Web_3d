@@ -22,6 +22,7 @@ import gzip
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -148,6 +149,9 @@ def effets_du_script(code, nom, p, parts, vrai):
     if re.search(r"\bllSetText\s*\(|\bPRIM_TEXT\b", code):
         out.append(("Textes flottants", PARTIE if vivant else OUI, "texte de la sauvegarde, il ne change plus" if vivant else "affiché", "") if a("text") else ("Textes flottants", NON, "vide dans la sauvegarde", ""))
     if re.search(r"\b(?:llSitTarget|llLinkSitTarget|osSitTarget|PRIM_SIT_TARGET)\b", code):
+        loin = p.get("sit") and math.hypot(*p["sit"]["p"])
+        if loin and loin > 12:                    # comme SIT_TP de la page
+            out.append(("Téléporteurs", OUI, "un clic emmène" + (", région à reconvertir si elle date d'avant la 1.16.17" if loin > 300 else ""), ""))
         out.append(("Places assises", OUI, "S'asseoir", "") if a("sit") else ("Places assises", PARTIE, "S'asseoir, à l'endroit cliqué", ""))
     # --- lampes
     if p["uuid"] in nuits or oar2glb.script_nuit(code):

@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.17 - teleporters to the platforms at altitude
+- Seen by Klaatou on Island of Peace: none of the panels of the platform at 1,000 m works, nor those of the ground that go up to it. **Cause**: `oar2glb.py` discarded a seat more than 300 m away from its object. The limit becomes 12,000 m. The regions concerned are to be converted again; `scripts_oar.py` points them out (effect "Téléporteurs", state Repris).
+- Tests: `tests/asseoir.py`, `tests/scripts_oar.py`.
+
 ### 25/12/2026: 1.16.16 - lamps and teleporters on a click
 - **Lamps**: a click turns a lamp of the OAR on or off, for all visitors, with a short message. `oar2glb.py` plays the script during the conversion, like that of the doors, and writes `click` and `tap` in `NOM.lights.json`. With several intensities, the page takes the strongest.
 - **Teleport panels** (asked by Klaatou): a click on a teleporting seat takes you there, without going through "Sit".

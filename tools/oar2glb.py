@@ -1535,7 +1535,7 @@ def siege_partie(el):
         q = lit("SitTargetOrientationLL", "XYZW") or q
     n = math.sqrt(sum(x * x for x in q))
     q = [x / n for x in q] if n > 1e-6 else [0.0, 0.0, 0.0, 1.0]
-    if not any(p) and abs(q[3]) > 0.99999 or math.sqrt(sum(x * x for x in p)) > 300:
+    if not any(p) and abs(q[3]) > 0.99999 or math.sqrt(sum(x * x for x in p)) > 12000:      # 1.16.17 : 300 avant : un siege-teleporteur vers une plate-forme en altitude, ou qui en vient, etait perdu
         return None
     return {"p": p, "q": q}
 
