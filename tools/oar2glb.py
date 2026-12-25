@@ -4158,7 +4158,7 @@ FLAMME_DIST = 1.5           # 1.15.235 : distance (m) au plus entre une lumiere 
 def lumieres_json(scan, size, vmax):
     """1.15.81 : contenu de X.lights.json, ou None si aucune prim n'éclaire. Repère du GLB (glTF : X, Z, -Y d'OpenSim, en mètres).
     Objets hors région (même règle que drop_far, sur la position de la racine) : ignorés. Arrondis : 3 décimales (4 pour les grandeurs sans unité)."""
-    out, bright, nuit = [], [], lampes_nuit(scan)
+    out, bright, nuit, clic = [], [], lampes_nuit(scan), lampes_clic(scan)
     for grp in scan["groups"]:
         racine = grp["parts"][0]
         gp = racine.get("gpos") or [0, 0, 0]
@@ -4170,6 +4170,10 @@ def lumieres_json(scan, size, vmax):
             eteinte = not li and ln and ln["li"]      # 1.15.271 : lampe de nuit eteinte dans l'OAR (sauvegarde de jour) : la lumiere que son script allume
             if eteinte:
                 li = ln["li"]
+            cl = None if ln else clic.get(p["uuid"])      # 1.16.16 : un clic l'allume et l'eteint
+            allumee = bool(li)
+            if cl and not li:
+                li = cl["li"]
             w = p.get("wpos") or gp
             if not li:
                 if p.get("fbfaces") and not p["invisible"]:   # 1.15.100 : objet fullbright sans lumiere : la page dessine ces faces sans eclairage (cle bright)
@@ -4189,6 +4193,12 @@ def lumieres_json(scan, size, vmax):
                 for cle, c in (("nightColor", ln["nuit"]), ("dayColor", ln["jour"])):
                     if c:
                         e[cle] = [round(min(1.0, max(0.0, x)), 4) for x in c]
+            if cl:
+                e["click"] = allumee      # allumee ou eteinte dans l'OAR
+                if cl["plein"]:
+                    e["faces"] = list(range(9))
+                vis = [q for q in cl["tap"] if not q["invisible"]] or [min((q for q in grp["parts"] if not q["invisible"]), key=lambda q: math.dist(q.get("wpos") or gp, w), default=None)]
+                e["tap"] = [{"n": q["name"] or "", "p": [round(z[0], 3) + 0.0, round(z[2], 3) + 0.0, round(-z[1], 3) + 0.0]} for q in vis[:200] if q for z in [q.get("wpos") or gp]]
             pr = li["proj"]
             if pr:
                 a = axe_projecteur(p, racine, i)
@@ -4323,6 +4333,82 @@ def lampes_nuit(scan):
                             out.setdefault(q["uuid"], dict(r, li=None, nuit=None, jour=None, plein=False))
                 else:
                     out[p["uuid"]] = r
+    return out
+
+
+# ---------- 1.16.16 : lampes qu'un clic allume ou eteint : le script est joue pendant la conversion, comme celui des portes ----------
+CLIC_DECL = re.compile(r"\b(?:touch_start|touch_end|touch)\s*\(")
+CLIC_MAX, CLIC_TOURS = 40, 8      # parties touchees au plus par objet ; clics joues au plus sur chacune
+
+
+def lampes_clic(scan):
+    """{uuid de la partie qui eclaire: {"li": lumiere allumee (comme lumiere_partie), "plein": toutes ses faces en fullbright, "tap": [parties a cliquer]}}. Une lampe est retenue si des clics
+    de suite l'allument ET l'eteignent ; a plusieurs intensites, la plus forte est gardee. Script illisible, menu (llDialog) ou ordre venu d'un autre objet : rien"""
+    scripts, arbres, out = scan.get("scripts") or {}, {}, {}
+
+    def arbre(u):
+        if u not in arbres:
+            t = SON_COMMENTAIRE.sub(" ", scripts.get(u) or "")
+            a = None
+            if "PRIM_POINT_LIGHT" in t or CLIC_DECL.search(t) and "llMessageLinked" in t:
+                try:
+                    a = LslScript(scripts[u])
+                except (LslErreur, RecursionError, IndexError, ValueError):
+                    pass
+            arbres[u] = (a, "PRIM_POINT_LIGHT" in t, bool(CLIC_DECL.search(t)))
+        return arbres[u]
+    for grp in scan["groups"]:
+        parts, l = grp["parts"], []
+        for i, p in enumerate(parts):
+            for n, u, ty in p.get("inv") or []:
+                if ty == 10 and arbre(u)[0]:
+                    l.append((i, n) + arbre(u))
+        if not any(x[3] for x in l) or not any(x[4] for x in l):
+            continue
+        m, o = LslMonde(scan.get("notes") or {}), LslObjet()
+        m.objets.append(o)
+        for i, p in enumerate(parts):
+            q = LslPrim(p["uuid"], p["name"] or "", p.get("desc") or "", (p["gpos"] if i == 0 else p["off"]) or (0.0, 0.0, 0.0), p["rot"] or (0.0, 0.0, 0.0, 1.0),
+                        p["scale"] or (0.5, 0.5, 0.5), p.get("inv") or [], 0 if len(parts) == 1 else i + 1, o)
+            li = p.get("light")
+            q.lum = (True, tuple(li["color"]), li["intensity"], li["radius"], li["falloff"]) if li else None
+            o.prims.append(q)
+        o.scripts = [LslMarche(m, o.prims[i], a, n) for i, n, a, _, _ in l]
+        for s in o.scripts:
+            s.demarrer()
+        m.jouer(3.0, 200)
+        depart = [(p.lum, p.plein) for p in o.prims]
+        photo, par = m.photo(), {}
+        for s in o.scripts:
+            if not s.mort and any(s.a_ev(e) for e in ("touch_start", "touch", "touch_end")):
+                par.setdefault(s.prim, []).append(s)
+        gestes = []
+        for p, ss in par.items():
+            sourdes = [q for q in o.prims[1:] if q not in par] if p is o.prims[0] else []      # leur clic remonte a la racine
+            if any("llDetectedLinkNumber" in s.a.noms for s in ss):
+                gestes += [(q, ss, [q]) for q in [p] + sourdes]
+            else:
+                gestes.append((p, ss, [p] + sourdes))
+        for touchee, ss, tap in gestes[:CLIC_MAX]:
+            m.remettre(photo)
+            for p, (a, b) in zip(o.prims, depart):
+                p.lum, p.plein = a, b
+            vus = [[(p.lum, p.plein)] for p in o.prims]
+            for _ in range(CLIC_TOURS):
+                for s in ss:
+                    for dt, e in ((0.0, "touch_start"), (0.0, "touch"), (0.1, "touch_end")):
+                        if s.a_ev(e):
+                            m.ev(dt, s, e, [1], touchee)
+                m.jouer(m.t + 1.5, 200)
+                for v, p in zip(vus, o.prims):
+                    v.append((p.lum, p.plein))
+            for p, v in zip(parts, vus):
+                feu = [x for x in v[1:] if x[0] and x[0][0] and x[0][2] > 0 and x[0][3] > 0]
+                if not feu or len(feu) == len(v) - 1:
+                    continue
+                f, plein = max(feu, key=lambda x: (x[0][2], x[0][3]))
+                r = out.setdefault(p["uuid"], {"li": {"color": list(f[1]), "intensity": min(1.0, f[2]), "radius": min(20.0, f[3]), "falloff": min(2.0, max(0.0, f[4])), "cutoff": 0.0, "proj": None}, "plein": plein, "tap": []})
+                r["tap"] += [parts[q.lien - 1 if q.lien else 0] for q in tap if parts[q.lien - 1 if q.lien else 0] not in r["tap"]]
     return out
 
 
@@ -4705,7 +4791,7 @@ LSL_CONST = {"TRUE": 1, "FALSE": 0, "PI": math.pi, "TWO_PI": 2 * math.pi, "PI_BY
              "INVENTORY_NOTECARD": 7, "INVENTORY_SCRIPT": 10, "INVENTORY_BODYPART": 13, "INVENTORY_ANIMATION": 20, "INVENTORY_GESTURE": 21, "TYPE_INTEGER": 1, "TYPE_FLOAT": 2, "TYPE_STRING": 3,
              "TYPE_KEY": 4, "TYPE_VECTOR": 5, "TYPE_ROTATION": 6, "TYPE_INVALID": 0, "STRING_TRIM": 3, "STRING_TRIM_HEAD": 1, "STRING_TRIM_TAIL": 2, "CHANGED_INVENTORY": 1, "CHANGED_COLOR": 2,
              "CHANGED_SHAPE": 4, "CHANGED_SCALE": 8, "CHANGED_TEXTURE": 16, "CHANGED_LINK": 32, "CHANGED_ALLOWED_DROP": 64, "CHANGED_OWNER": 128, "CHANGED_REGION": 256, "CHANGED_TELEPORT": 512,
-             "CHANGED_REGION_START": 1024, "CHANGED_REGION_RESTART": 1024, "PRIM_TYPE": 9, "PRIM_MATERIAL": 2, "PRIM_PHYSICS": 3, "PRIM_TEMP_ON_REZ": 4, "PRIM_PHANTOM": 5, "PRIM_POSITION": 6,
+             "CHANGED_REGION_START": 1024, "CHANGED_REGION_RESTART": 1024, "PRIM_TYPE": 9, "PRIM_TYPE_BOX": 0, "PRIM_TYPE_CYLINDER": 1, "PRIM_TYPE_PRISM": 2, "PRIM_TYPE_SPHERE": 3, "PRIM_TYPE_TORUS": 4, "PRIM_TYPE_TUBE": 5, "PRIM_TYPE_RING": 6, "PRIM_TYPE_SCULPT": 7, "PRIM_MATERIAL": 2, "PRIM_PHYSICS": 3, "PRIM_TEMP_ON_REZ": 4, "PRIM_PHANTOM": 5, "PRIM_POSITION": 6,
              "PRIM_SIZE": 7, "PRIM_ROTATION": 8, "PRIM_TEXTURE": 17, "PRIM_COLOR": 18, "PRIM_BUMP_SHINY": 19, "PRIM_FULLBRIGHT": 20, "PRIM_FLEXIBLE": 21, "PRIM_TEXGEN": 22, "PRIM_POINT_LIGHT": 23,
              "PRIM_GLOW": 25, "PRIM_TEXT": 26, "PRIM_NAME": 27, "PRIM_DESC": 28, "PRIM_ROT_LOCAL": 29, "PRIM_PHYSICS_SHAPE_TYPE": 30, "PRIM_OMEGA": 32, "PRIM_POS_LOCAL": 33, "PRIM_LINK_TARGET": 34,
              "PRIM_SLICE": 35, "PRIM_SPECULAR": 36, "PRIM_NORMAL": 37, "PRIM_ALPHA_MODE": 38, "PRIM_PHYSICS_SHAPE_PRIM": 0, "PRIM_PHYSICS_SHAPE_NONE": 1, "PRIM_PHYSICS_SHAPE_CONVEX": 2,
@@ -4717,11 +4803,12 @@ LSL_FORME_N = {0: 6, 1: 6, 2: 6, 3: 5, 4: 11, 5: 11, 6: 11, 7: 2}
 
 
 class LslPrim:
-    __slots__ = ("uuid", "nom", "desc", "pos", "rot", "ech", "inv", "lien", "obj", "alpha", "vd")
+    __slots__ = ("uuid", "nom", "desc", "pos", "rot", "ech", "inv", "lien", "obj", "alpha", "vd", "lum", "plein")
 
     def __init__(self, uuid, nom, desc, pos, rot, ech, inv, lien, obj):
         self.uuid, self.nom, self.desc, self.pos, self.rot, self.ech, self.inv, self.lien, self.obj = uuid, nom, desc, _Vec(pos), _rn(rot), _Vec(ech), inv, lien, obj
         self.alpha, self.vd = 1.0, False
+        self.lum, self.plein = None, False              # 1.16.16 : (allumee, couleur, intensite, portee, decroissance) et fullbright de toutes les faces, donnes par un script
 
     def monde(self):
         r = self.obj.prims[0]
@@ -5172,6 +5259,10 @@ class LslMarche:
                     p.nom = lsl_texte(a[0])
                 elif r == 28:
                     p.desc = lsl_texte(a[0])[:127]
+                elif r == 23:
+                    p.lum = (bool(self.vrai(a[0])), tuple(float(v) for v in a[1]), float(a[2]), float(a[3]), float(a[4]))
+                elif r == 20 and a[0] == -1:
+                    p.plein = bool(self.vrai(a[1]))
             i += n + 1
 
     def lire_params(self, p, l):
@@ -5185,7 +5276,8 @@ class LslMarche:
                 out += {18: [_Vec((1.0, 1.0, 1.0)), p.alpha], 20: [0], 25: [0.0], 22: [0], 19: [0, 0]}.get(r, ["", _Vec((1.0, 1.0, 0.0)), _Vec((0.0, 0.0, 0.0)), 0.0])
             else:
                 w = p.monde()
-                out += {6: [w[0]], 33: [p.pos], 8: [w[1]], 29: [p.rot], 7: [p.ech], 27: [p.nom], 28: [p.desc], 5: [0], 3: [0], 30: [0], 35: [_Vec((0.0, 1.0, 0.0))],
+                lu = p.lum or (False, (1.0, 1.0, 1.0), 1.0, 10.0, 0.75)
+                out += {23: [int(lu[0]), _Vec(lu[1])] + list(lu[2:]), 6: [w[0]], 33: [p.pos], 8: [w[1]], 29: [p.rot], 7: [p.ech], 27: [p.nom], 28: [p.desc], 5: [0], 3: [0], 30: [0], 35: [_Vec((0.0, 1.0, 0.0))],
                         9: [0, 0, _Vec((0.0, 1.0, 0.0)), 0.0, _Vec((0.0, 0.0, 0.0)), _Vec((1.0, 1.0, 0.0)), _Vec((0.0, 0.0, 0.0))]}.get(r, [0])
         return out
 
@@ -6836,6 +6928,8 @@ def main():
                     print(_tr("py.oar2glb.lum_flammes", sum(1 for e in lum["lights"] if e.get("flicker"))))   # 1.15.235
                 if any(e.get("night") for e in lum["lights"]):
                     print(_tr("py.oar2glb.lum_nuit", sum(1 for e in lum["lights"] if e.get("night"))))   # 1.15.271
+                if any("click" in e for e in lum["lights"]):
+                    print(_tr("py.oar2glb.lum_clic", sum(1 for e in lum["lights"] if "click" in e)))   # 1.16.16
             if lum.get("bright"):
                 print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out))   # 1.15.100
         else:
@@ -6986,6 +7080,8 @@ def main():
                 print(_tr("py.oar2glb.lum_flammes", sum(1 for e in lum["lights"] if e.get("flicker"))))   # 1.15.235
             if any(e.get("night") for e in lum["lights"]):
                 print(_tr("py.oar2glb.lum_nuit", sum(1 for e in lum["lights"] if e.get("night"))))   # 1.15.271
+            if any("click" in e for e in lum["lights"]):
+                print(_tr("py.oar2glb.lum_clic", sum(1 for e in lum["lights"] if "click" in e)))   # 1.16.16
         if lum.get("bright"):
             print(_tr("py.oar2glb.lum_eclat", len(lum["bright"]), lum_out.name))   # 1.15.100
     if sons is not None:

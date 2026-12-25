@@ -107,13 +107,14 @@ def repris(scan, haut):
     with contextlib.redirect_stdout(io.StringIO()):
         j, _ = oar2glb.portes_json(scan, scan["size"], haut)
         sons, _ = oar2glb.sons_sources(scan, scan["size"], haut)
+        lampes = oar2glb.lampes_clic(scan)
     portes = {(x["n"], *x["p"]) for d in (j or {}).get("doors", []) for x in [y for m in d["moves"] for y in m["parts"]] + d.get("touch", [])}
-    return portes, set(oar2glb.lampes_nuit(scan)), {tuple(s["pos"]) for s in sons}
+    return portes, set(oar2glb.lampes_nuit(scan)), {tuple(s["pos"]) for s in sons}, set(lampes) | {q["uuid"] for x in lampes.values() for q in x["tap"]}
 
 
 def effets_du_script(code, nom, p, parts, vrai):
     """[(titre, etat, explication, sorte de details)] d'un script (sans commentaires) de la partie p"""
-    portes, nuits, sons = vrai
+    portes, nuits, sons = vrai[:3]
     racine, out = parts[0], []
     a = lambda cle: any(q.get(cle) for q in parts)
     porte = any(repere(q) in portes for q in parts)
@@ -153,7 +154,7 @@ def effets_du_script(code, nom, p, parts, vrai):
         out.append(("Lampes de nuit", OUI, "s'allume quand il fait nuit", ""))
     elif LAMPE.search(code):
         if touche:
-            out.append(("Lampes au clic", PARTIE if a("light") else NON, "éclaire comme dans la sauvegarde, ne réagit pas au clic" if a("light") else "éteinte dans la sauvegarde, ne réagit pas au clic", ""))
+            out.append(("Lampes au clic", OUI, "un clic l'allume ou l'éteint", "") if p["uuid"] in vrai[3] else ("Lampes au clic", PARTIE if a("light") else NON, "éclaire comme dans la sauvegarde, ne réagit pas au clic" if a("light") else "éteinte dans la sauvegarde, ne réagit pas au clic", ""))
         elif a("light") or a("glowfaces"):
             out.append(("Lampes et objets lumineux", PARTIE if vivant else OUI, "comme dans la sauvegarde, sans changer" if vivant else "éclaire dans la page", ""))
         else:

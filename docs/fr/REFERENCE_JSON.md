@@ -942,6 +942,8 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 | `flicker`   | oui                   | 1.15.235, facultative : lumière d'une flamme (une partie du même objet lié, à 1,5 m au plus, joue une animation de texture par vignettes) ; la page la fait vaciller (`MANUEL.md` § 5.26) ; absente : lumière fixe |
 | `night` | oui | 1.15.271, facultative : lampe qu'un script commande selon le soleil ; la page l'allume la nuit et l'éteint le jour (`MANUEL.md` § 5.26) ; absente : lumière permanente |
 | `nightColor`, `dayColor` | listes de 3 nombres | 1.15.271, facultatives, avec `night` : couleur que le script donne à la lampe allumée et à la lampe éteinte (rouge, vert, bleu de 0 à 1) |
+| `click` | oui / non | 1.16.16, facultative : lampe qu'un clic allume et éteint ; `true` : allumée dans l'OAR, `false` : éteinte. Intensité, portée et couleur sont celles de la lampe allumée |
+| `tap` | liste de `{"n", "p"}` | 1.16.16, avec `click` : nom et place (repère du GLB) des parties à cliquer |
 | `bright`    | liste                 | 1.15.100, facultative : une fiche par prim visible en fullbright qui ne porte pas de lumière : `name`, `uuid`, `position` (comme pour une lumière) et `faces` (faces en fullbright seulement ; un glow seul ne compte pas) ; la page dessine ces faces sans éclairage, de jour comme de nuit (`MANUEL.md` § 5.26) ; absente : aucun objet de ce genre |
 
 Lu dans l'OAR (code d'OpenSim) : la lumière dans le XML de la prim (`LightEntry` et ses valeurs), sinon dans le paramètre supplémentaire 0x20 ; le projecteur seulement dans le paramètre 0x40. Un projecteur sans lumière allumée n'éclaire pas : il n'est pas écrit.

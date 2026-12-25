@@ -511,6 +511,48 @@ def portes_seules(oars, a, outils, site, travail):
     return 1 if ko else 0
 
 
+def lumieres_seules(oars, a, outils, site, travail):
+    """1.16.16 : --lights-only : refait seulement NOM.lights.json des regions deja dans le site (ni convoar, ni GLB, ni config) ; une ligne par region"""
+    faits = [o for o in oars if (site / nom_region(o) / (nom_region(o) + ".config.json")).exists()]
+    if len(faits) < len(oars):
+        print(_tr("py.oars2site.portes_hors_site", len(oars) - len(faits)))
+    (travail / "logs").mkdir(parents=True, exist_ok=True)
+    total = clics = refaites = saute = ko = 0
+    for k, o in enumerate(faits, 1):
+        nom = nom_region(o)
+        f, log = site / nom / (nom + ".lights.json"), travail / "logs" / (nom + ".lights.log")
+        print("[%*d/%d] %s : " % (len(str(len(faits))), k, len(faits), o.stem), end="", flush=True)
+        fini = log.exists() and log.read_text(encoding="utf-8", errors="replace").rstrip().endswith(FIN_OK)      # une region sans lumiere n'a pas de fichier : son journal dit qu'elle est faite
+        if fini and not a.force and log.stat().st_mtime >= o.stat().st_mtime:
+            saute += 1
+            print(_tr("py.oars2site.portes_deja"), flush=True)
+            continue
+        if a.dry_run:
+            print(_tr("py.oars2site.portes_a_faire"), flush=True)
+            continue
+        journal = Journal(log)
+        code, s = lancer([sys.executable, str(outils / "oar2glb.py"), str(o), "--lights-only", "--nopause", "--output", str(f)], journal, a.timeout_min)
+        l = []
+        if not code and f.exists():
+            try:
+                l = json.loads(f.read_text(encoding="utf-8"))["lights"]
+            except (ValueError, KeyError, TypeError):
+                code = 1
+        if not code:
+            journal.ecrire("\n" + FIN_OK + "\n")
+        journal.fermer()
+        if code:
+            ko += 1
+            print(_tr("py.oars2site.portes_echec", code, log), flush=True)
+            continue
+        c = sum("click" in e for e in l)
+        total, clics, refaites = total + len(l), clics + c, refaites + 1
+        print(_tr("py.oars2site.lum_nb", len(l), c, "%.0f" % s) if l else _tr("py.oars2site.lum_zero", "%.0f" % s), flush=True)
+    if not a.dry_run:
+        print(_tr("py.oars2site.lum_bilan", total, clics, refaites, saute, ko))
+    return 1 if ko else 0
+
+
 def version_outil(outils, nom):
     """(majeur, mineur, correctif) lu avec --version de l'outil, ou None"""
     r = subprocess.run([sys.executable, str(outils / nom), "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env_outils())
@@ -545,6 +587,7 @@ def main(argv=None):
     ap.add_argument("--no-export", dest="no_export", action="store_const", const=True, default=None, help=_tr("py.oars2site.help.no_export"))   # 1.15.200
     ap.add_argument("--allow-export", dest="no_export", action="store_const", const=False, default=None, help=_tr("py.oars2site.help.allow_export"))
     ap.add_argument("--doors-only", action="store_true", help=_tr("py.oars2site.help.doors_only"))   # 1.15.273
+    ap.add_argument("--lights-only", action="store_true", help=_tr("py.oars2site.help.lights_only"))   # 1.16.16
     ap.add_argument("--missing-objects", action="store_true", help=_tr("py.oars2site.help.missing_objects"))   # 1.16.15
     ap.add_argument("--dry-run", action="store_true", help=_tr("py.oars2site.help.dry_run"))
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
@@ -560,7 +603,11 @@ def main(argv=None):
         if version is None or version < besoin:
             sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"),
                          "--tex-quality" if a.tex_quality is not None else "--tex-size", ".".join(str(x) for x in besoin)))
-    if a.doors_only:                     # 1.15.273
+    if a.lights_only:                    # 1.16.16
+        version = version_outil(outils, "oar2glb.py")
+        if version is None or version < (1, 16, 16):
+            sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"), "--lights-only", "1.16.16"))
+    elif a.doors_only:                   # 1.15.273
         version = version_outil(outils, "oar2glb.py")
         if version is None or version < (1, 15, 272):
             sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"), "--doors-only", "1.15.272"))
@@ -598,6 +645,8 @@ def main(argv=None):
     if dup:
         sys.exit(_tr("py.oars2site.erreur_noms_en_double", "; ".join("%s <- %s" % (n, ", ".join(f)) for n, f in dup.items())))
     print(_tr("py.oars2site.banniere", outils, site, travail, len(oars)))
+    if a.lights_only:
+        return lumieres_seules(oars, a, outils, site, travail)
     if a.doors_only:
         return portes_seules(oars, a, outils, site, travail)
     if a.dry_run:

@@ -55,6 +55,8 @@ Le nom montré dans la carte des mondes et dans l'onglet (1.15.230) est celui de
 | `--no-compress`               | ne compresse ni les tuiles ni le GLB de la région ; par défaut ils le sont (1.15.281, 1.15.285 ; gltfpack, ou Node par `npx` ; § 11) |
 | `--force`                     | refait les régions déjà converties (écrase leur config et leurs zones)                  |
 | `--doors-only` | refait seulement `NOM.doors.json` des régions déjà dans le site, sans convoar ; ni GLB ni config touchés (1.15.273, § 11) |
+| `--lights-only` | refait seulement `NOM.lights.json` des régions déjà dans le site, lampes au clic comprises, sans convoar ; ni GLB ni config touchés (1.16.16) |
+| `--missing-objects` | refait les régions qui ont perdu des objets en altitude ou autour de la région (1.16.15, § 11) |
 | `--reuse-glb`                 | utilise un `NOM.glb` déjà présent à côté de l'OAR au lieu de lancer `oar2glb.py`        |
 | `--keep-work`                 | garde les fichiers de travail de chaque région                                          |
 | `--work`                      | dossier de travail et de journaux (défaut : à côté du site)                             |
@@ -235,7 +237,7 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 - Une ligne par région (`[12/266] Nom : 14 porte(s) (3 s)`), puis un bilan ; un journal par région, `logs/NOM.doors.log`, dans le dossier de travail (§ 6).
 - Une région dont `NOM.doors.json` est plus récent que l'OAR est sautée, sauf avec `--force`. Un OAR qui n'a pas de région dans le site est compté, pas converti.
 - **Bruit des portes** (1.16.6) : pour l'ajouter à des régions déjà converties, relancer cette commande avec `--force`.
-- Les lampes de nuit se refont de même sans convoar, OAR par OAR : `oar2glb.py --lights-only` (`MANUEL.md` § 3.4). Les mouvements programmés demandent la conversion complète.
+- Les lumières (lampes de nuit, lampes au clic) se refont de même avec `--lights-only`, ou OAR par OAR : `oar2glb.py --lights-only` (`MANUEL.md` § 3.4). Les mouvements programmés demandent la conversion complète.
 
 **Objets en altitude ou autour de la région** (1.16.15) : `oar2glb.py` les retirait au-delà de 600 m de haut ou de 10 m du bord. Pour les reprendre dans les régions déjà converties, avec la conversion complète, en gardant réglages et zones :
 

@@ -720,6 +720,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 25/12/2026 |            | 1.16.13 | Lot 1.16.13 : liste de tous les scripts et de ce que la page reprend ; régions refusées par la compression |
 | 25/12/2026 |            | 1.16.14 | Lot 1.16.14 : sièges à la bonne hauteur ; liens qui montrent un objet ; pièces partagées |
 | 25/12/2026 |            | 1.16.15 | Lot 1.16.15 : objets en altitude et autour de la région gardés ; `--missing-objects` ; liste des scripts sans paramètre |
+| 25/12/2026 |            | 1.16.16 | Lot 1.16.16 : lampes et sièges-téléporteurs au clic ; `--lights-only` |
 
 ## Commandes utiles
 

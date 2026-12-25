@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.16 - lampes et téléporteurs au clic
+- **Lampes** : un clic allume ou éteint une lampe de l'OAR, pour tous les visiteurs, avec un court message. `oar2glb.py` joue le script pendant la conversion, comme celui des portes, et écrit `click` et `tap` dans `NOM.lights.json`. À plusieurs intensités, la page prend la plus forte.
+- **Panneaux de téléportation** (demande de Klaatou) : un clic sur un siège-téléporteur emmène, sans passer par « S'asseoir ».
+- La souris devient une main sur ces objets, comme sur les portes ; le clic long ouvre toujours la bulle. Aucun changement du serveur de présence.
+- **`oars2site.py --lights-only`** : refait seulement les lumières des régions du site, sans convoar.
+- Pas encore repris : lampe à menu, interrupteur qui commande un autre objet, téléporteur à script vers une autre région.
+- Tests : `tests/clic.py`. Non essayé : les vraies lampes des OAR.
+
 ### 25/12/2026 : 1.16.15 - objets en altitude et autour de la région, liste des scripts plus rapide
 - Demande de Klaatou : ne plus retirer ce qui dépasse 600 m de haut. `oar2glb.py` garde maintenant les objets **jusqu'à 10 000 m** (`--max`) et **jusqu'à 1 100 m du bord** de la région (avant : 10 m). Plates-formes, décors d'horizon et anciennes méga-régions reviennent ; les positions cassées restent retirées.
 - Ces objets portent `extras.far` (1 : à côté, 2 : en altitude). La page ne les compte pas dans le centre de la région : les zones déjà posées ne bougent pas. La vue d'ensemble ne se cadre pas sur les objets en altitude (`top` dans `NOM.tiles.json`). Une région dont plus d'un objet sur dix est à plus de 100 m du bord annoncé est prise pour une ancienne méga-région : ce qui est à côté compte alors comme le reste.

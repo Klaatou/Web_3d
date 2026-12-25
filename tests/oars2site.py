@@ -285,6 +285,12 @@ rapport(r.returncode == 0 and "1 région(s) à refaire, 1 objet(s) à reprendre"
 r = lancer("--missing-objects", "--lang", "fr")
 rapport(r.returncode == 0 and "0 région(s) à refaire" in r.stdout, "--missing-objects : une region refaite ne l'est pas de nouveau", (r.returncode, r.stdout[-300:]))
 
+# ---------- 1.16.16 : lumieres seules ----------
+r = lancer("--lights-only", "--lang", "fr"); f = site / "Alpha" / "Alpha.lights.json"; avant = f.stat().st_mtime_ns
+rapport(r.returncode == 0 and "1 lumière(s), dont 0 au clic" in r.stdout and "0 en échec" in r.stdout, "--lights-only : lumieres refaites, regions du site seulement", (r.returncode, r.stdout[-500:]))
+r = lancer("--lights-only", "--lang", "fr")
+rapport(r.returncode == 0 and "0 région(s) refaite(s)" in r.stdout and f.stat().st_mtime_ns == avant, "--lights-only relance : deja fait", (r.returncode, r.stdout[-500:]))
+
 # ---------- langues ----------
 r = lancer("--only", "^Alpha$", "--force", "--lang", "fr")
 log = (travail / "logs" / "Alpha.log").read_text(encoding="utf-8")

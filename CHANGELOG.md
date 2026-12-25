@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.16 - lamps and teleporters on a click
+- **Lamps**: a click turns a lamp of the OAR on or off, for all visitors, with a short message. `oar2glb.py` plays the script during the conversion, like that of the doors, and writes `click` and `tap` in `NOM.lights.json`. With several intensities, the page takes the strongest.
+- **Teleport panels** (asked by Klaatou): a click on a teleporting seat takes you there, without going through "Sit".
+- The mouse becomes a hand on these objects, as on the doors; the long click still opens the bubble. No change of the presence server.
+- **`oars2site.py --lights-only`**: redoes only the lights of the regions of the site, without convoar.
+- Not carried over yet: lamp with a menu, switch that drives another object, scripted teleporter to another region.
+- Tests: `tests/clic.py`. Not tried: the real lamps of the OARs.
+
 ### 25/12/2026: 1.16.15 - objects at altitude and around the region, faster list of scripts
 - Asked by Klaatou: no longer remove what is above 600 m. `oar2glb.py` now keeps the objects **up to 10,000 m** (`--max`) and **up to 1,100 m from the edge** of the region (before: 10 m). Platforms, horizon sceneries and old mega-regions come back; broken positions are still removed.
 - These objects carry `extras.far` (1: beside, 2: at altitude). The page does not count them in the centre of the region: the zones already placed do not move. The overall view is not framed on the objects at altitude (`top` in `NOM.tiles.json`). A region with more than one object in ten over 100 m away from the announced edge is taken for an old mega-region: what is beside then counts like the rest.

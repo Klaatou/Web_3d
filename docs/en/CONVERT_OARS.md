@@ -55,6 +55,8 @@ The name shown in the world map and in the tab (1.15.230) is the OAR's, without 
 | `--no-compress` | compresses neither the tiles nor the GLB of the region; by default they are compressed (1.15.281, 1.15.285; gltfpack, or Node through `npx`; § 11) |
 | `--force` | redoes the regions already converted (overwrites their config and zones) |
 | `--doors-only` | redoes only `NOM.doors.json` of the regions already in the site, without convoar; neither GLB nor config touched (1.15.273, § 11) |
+| `--lights-only` | redoes only `NOM.lights.json` of the regions already in the site, clickable lamps included, without convoar; neither GLB nor config touched (1.16.16) |
+| `--missing-objects` | redoes the regions that lost objects at altitude or around the region (1.16.15, § 11) |
 | `--reuse-glb` | uses a `NOM.glb` already beside the OAR instead of running `oar2glb.py` |
 | `--keep-work` | keeps the work files of each region |
 | `--work` | work and log folder (default: beside the site) |
@@ -235,7 +237,7 @@ python .\oars2site.py "P:\chemin\OAR" "P:\chemin\site" --doors-only
 - One line per region (`[12/266] Nom : 14 porte(s) (3 s)`), then a summary; one log per region, `logs/NOM.doors.log`, in the work folder (§ 6).
 - A region whose `NOM.doors.json` is newer than the OAR is skipped, unless `--force`. An OAR with no region in the site is counted, not converted.
 - **Noise of the doors** (1.16.6): to add it to regions already converted, run this command again with `--force`.
-- The night lamps are also redone without convoar, OAR by OAR: `oar2glb.py --lights-only` (`MANUAL.md` § 3.4). The programmed movements need the full conversion.
+- The lights (night lamps, clickable lamps) are redone the same way with `--lights-only`, or OAR by OAR: `oar2glb.py --lights-only` (`MANUAL.md` § 3.4). The programmed movements need the full conversion.
 
 **Objects at altitude or around the region** (1.16.15): `oar2glb.py` removed them above 600 m high or 10 m from the edge. To recover them in the regions already converted, with the complete conversion, keeping settings and zones:
 
