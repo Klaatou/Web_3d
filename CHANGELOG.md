@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.28 - arrivals: the page itself removes those with nothing below
+- Seen by Klaatou on Alpha Centauri Trek: lines without a valid destination remain in the Arrivals window. The tool only knows the box of each object: a hollow ship passes for a floor.
+- **When entering the walk**, then at each loaded tile, the page checks the arrivals of the panels with the real scenery: with nothing below within 40 m, the line disappears. An arrival in a tile not loaded yet stays, and the jump is cancelled if the tile has nothing below.
+- Only the page changes: no new scan. Tests: `tests/teleports.py`. Not tried: a real region.
+
 ### 25/12/2026: 1.16.27 - teleporters: no more wrong destinations
 - Seen by Klaatou: on Alpha Centauri Trek, lines of the Arrivals window make one fall 1,380 m; on Undersea Observatory, an armchair leads to the roof.
 - **A floor under the arrival**: a destination is kept only if there is ground or an object below it, within 12 m; an object beside or above is no longer enough. In the page, an arrival with nothing below within 40 m no longer takes the avatar there: a message says so.

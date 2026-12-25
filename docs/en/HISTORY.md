@@ -732,6 +732,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 25/12/2026 |            | 1.16.25 | Batch 1.16.25 : teleport panels of the OARs in the Arrivals window, script teleporters |
 | 25/12/2026 |            | 1.16.26 | Batch 1.16.26 : arrivals: names of the numbered buttons, destinations into the void left out, windows adjustable in height |
 | 25/12/2026 |            | 1.16.27 | Batch 1.16.27 : teleporters: floor required under the arrival, old seats and chairs left out, tilted panels |
+| 25/12/2026 |            | 1.16.28 | Batch 1.16.28 : arrivals of the panels checked by the page, with the real scenery |
 
 ## Useful commands
 

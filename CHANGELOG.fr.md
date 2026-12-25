@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.28 - arrivées : la page retire elle-même celles qui n'ont rien dessous
+- Constat de Klaatou sur Alpha Centauri Trek : des lignes sans destination valable restent dans la fenêtre Arrivées. L'outil ne connaît que la boîte de chaque objet : un vaisseau creux passe pour un plancher.
+- **À l'entrée en promenade**, puis à chaque tuile chargée, la page vérifie les arrivées des panneaux avec le vrai décor : sans rien dessous à 40 m, la ligne disparaît. Une arrivée dans une tuile pas encore chargée reste, et le saut est annulé si la tuile n'a rien dessous.
+- Seule la page change : pas de nouveau scan. Tests : `tests/teleports.py`. Non essayé : une vraie région.
+
 ### 25/12/2026 : 1.16.27 - téléporteurs : plus de fausses destinations
 - Constats de Klaatou : à Alpha Centauri Trek, des lignes de la fenêtre Arrivées font tomber de 1 380 m ; à Undersea Observatory, un fauteuil emmène sur le toit.
 - **Un plancher sous l'arrivée** : une destination n'est gardée que s'il y a un sol ou un objet dessous, à 12 m au plus ; un objet à côté ou au-dessus ne suffit plus. Dans la page, une arrivée sans rien dessous à 40 m n'emmène plus : un message le dit.

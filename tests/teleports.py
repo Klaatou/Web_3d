@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests 1.16.25 a 1.16.27 : panneaux de teleportation des OAR (NOM.teleports.json), au clic et dans la fenetre Arrivees (touche L).
+"""Tests 1.16.25 a 1.16.28 : panneaux de teleportation des OAR (NOM.teleports.json), au clic et dans la fenetre Arrivees (touche L).
 
  1. oar2glb.teleports_json : siege-teleporteur, osTeleportAgent dans la region, vers ailleurs, un bouton par destination, passage ou l'on entre ; noms ;
  2. page : la liste montre les arrivees posees puis les panneaux, une ligne par destination ; un clic dans la liste ou sur le panneau emmene ; 3. region en tuiles : liste complete avant le chargement des tuiles.
@@ -76,13 +76,12 @@ LISTE = "[...document.querySelectorAll('#spawnBody > *')].map(e => (e.tagName ==
 
 async def scenario(v, T):
     await v.pg.wait_for_function("document.querySelector('.spGrp')", timeout=15000); l = await v.ev(LISTE)
-    rapport(l[0] == "Accueil" and l[1] == "# Panneaux de la région" and len(l) == 8 and l[2] == "Centre n° 7" and l[3] == "Chute" and l[4].startswith("Etage (") and l[5].startswith("Etage (") and l[6] == "Jardin" and l[7].startswith("Panneau ("), T("liste : l'arrivee, puis une ligne par destination ; ni passage ni destination deja posee"), l)
+    rapport(l[0] == "Accueil" and l[1] == "# Panneaux de la région" and len(l) == 7 and l[2] == "Centre n° 7" and l[3].startswith("Etage (") and l[4].startswith("Etage (") and l[5] == "Jardin" and l[6].startswith("Panneau ("), T("liste : l'arrivee, puis une ligne par destination ; ni passage ni destination deja posee"), l)
     c = await v.devant("Vide", 3); await v.pg.keyboard.press("l"); await v.pg.wait_for_timeout(200); vis = await v.ev("document.getElementById('spawnInfo').hidden")
     if vis: await v.pg.keyboard.press("l"); await v.pg.wait_for_timeout(200)
     await v.ev("[...document.querySelectorAll('#spawnBody button')].find(b => b.textContent === 'Jardin').click()"); await v.pg.wait_for_timeout(700); w = await v.ev("window.__v.getWalk()")
     rapport(abs(w["pos"][0] - c[0] + 42) < 1.6 and abs(w["pos"][2] - c[2] - 8) < 1.6 and abs(math.sin(w["yaw"])) < 0.05 and math.cos(w["yaw"]) > 0.9, T("un clic dans la liste emmene, tourne comme prevu"), (w, c))
-    await v.ev("[...document.querySelectorAll('#spawnBody button')].find(b => b.textContent === 'Chute').click()"); await v.pg.wait_for_timeout(500); w2 = await v.ev("window.__v.getWalk().pos"); m = await v.ev("document.getElementById('toast').textContent")
-    rapport(math.dist(w["pos"], w2) < 0.5 and m == "Rien sous cette arrivée : téléportation annulée", T("rien sous l'arrivee : on reste sur place, avec un message"), (w["pos"], w2, m))
+    await v.pg.wait_for_timeout(500); l = await v.ev(LISTE); p = w["pos"]; x = await v.ev(f"[window.__v.teleportVide([{p[0]}, {p[1] + 300}, {p[2]}]), window.__v.teleportVide([{p[0]}, {p[1] + 5}, {p[2]}])]"); rapport("Chute" not in l and "Jardin" in l and x == [True, False], T("1.16.28 : en promenade, l'arrivee sans rien dessous a quitte la liste"), (l, x))
     await v.devant("Vide", 3); await v.bulle("Vide", dy=0.2, long=False); await v.pg.wait_for_timeout(600); w = await v.ev("window.__v.getWalk().pos"); rapport(abs(w[0] - c[0] + 42) < 1.6 and abs(w[2] - c[2] - 8) < 1.6, T("un clic sur le panneau aussi, au bouton le plus proche"), (w, c))
     c = await v.devant("Borne", 3); w = await v.ev("window.__v.getWalk().pos"); await v.bulle("Borne", dy=0.2, long=False); await v.pg.wait_for_timeout(600); w2 = await v.ev("window.__v.getWalk().pos")
     rapport(math.dist(w, w2) < 0.5, T("place assise lointaine refusee par l'outil : le clic n'emmene pas"), (w, w2)); await v.ev("document.getElementById('dock').style.display = ''")

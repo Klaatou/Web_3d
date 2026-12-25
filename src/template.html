@@ -1472,6 +1472,7 @@ viewer.onVideoTalk = (z, g, d) => { if (z && (!vZ || vZ.id !== z.id)) SRC.pref =
 // 1.13.68 : petites parentheses au-dessus de la zone dont on entend reellement la source (flux ou piste qui joue, volume > 0) ; --no-pulse les retire
 if (C.walk && C.pulse !== false) { let heard = ''; setInterval(() => { const w = SRC.win, z = w === 'radio' && RADIO.playing() && RADIO.level() > 0 ? rZ : w === 'music' && MUSIC.playing() && MUSIC.level() > 0 ? mZ : null, id = z ? z.id : ''; if (id !== heard) { heard = id; viewer.setHeard(id); } }, 300); }
 viewer.onVideoAct = z => { if (z && z.sound) srcPref('video'); };   // le visiteur lance un ecran (clic, piste suivante ou precedente)
+viewer.onTps = () => refreshSpawns();   // 1.16.28 : arrivees sans rien dessous : sorties de la liste
 viewer.onLamp = on => toast(tr(on ? 'page.lamp.on' : 'page.lamp.off'));   // 1.16.16
 viewer.onDoorSound = x => SND.door(x);   // 1.16.6 : bruit des portes, au volume des sons d'ambiance
 viewer.videoSound = () => VIS.sounds && VIS.video && !SRC.mute && SRC.win === 'video' && !srcFrameOn() && SND.acted() ? Math.max(0, Math.min(1, VIS.srcVolume / 100)) : 0;   // 1.12.9 : son des ecrans video (zones avec sound: true) ; 1.12.21 : seulement si l'ecran gagne l'arbitrage, case Videos cochee, son des sources non coupe et aucune fenetre flottante chargee
@@ -2251,7 +2252,7 @@ if (C.walk) {
       b.onclick = () => {
         const p = [s.x, s.y, s.z];
         if (s.pan && viewer.teleportVide(p)) return toast(tr('page.spawn.void'));   // 1.16.27
-        if (viewer.walking) viewer.goTo(p, s.yaw); else viewer.walkStart({ pos: p, yaw: s.yaw });
+        if (viewer.walking) viewer.goTo(p, s.yaw); else { viewer.walkStart({ pos: p, yaw: s.yaw }); if (s.pan && viewer.teleportVide(p)) { viewer.returnHome(); return toast(tr('page.spawn.void')); } }   // 1.16.28 : depuis la vue globale, le decor n'est connu qu'ici
         toast(tr('page.spawn.done', name));
       };
       spb.append(b);
