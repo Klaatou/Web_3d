@@ -29,7 +29,7 @@ IMG = {"feuilles": png(lambda d: [d.rectangle((i * 32 + 4, k * 32 + 4, i * 32 + 
        "ombre": png(lambda d: d.rectangle((30, 30, 98, 98), fill=(0, 0, 0, 255)), flou=12), "plein": png(lambda d: None, (200, 100, 50, 255)),
        "sol": png(lambda d: d.rectangle((0, 0, 63, 127), fill=(0, 0, 255, 255)), (255, 0, 0, 255))}
 MATS = [("arbre", "feuilles", [1, 1, 1, 1], "BLEND"), ("ombre", "ombre", [1, 1, 1, 1], "BLEND"), ("mur", "plein", [1, 1, 1, 1], "BLEND"), ("vitre", None, [0, 0, 1, 0.4], "BLEND"),
-        ("sol", "sol", [1, 1, 1, 1], "OPAQUE"), ("maison", None, [0.5, 0.5, 0.5, 1], "OPAQUE")]
+        ("sol", "sol", [1, 1, 1, 1], "OPAQUE"), ("eau", "feuilles", [1, 1, 1, 1], "BLEND"), ("maison", None, [0.5, 0.5, 0.5, 1], "OPAQUE")]
 
 
 def grille(n, sx, sy, uv=1.0, plat=False):
@@ -93,6 +93,7 @@ def ecrire(path, meshes, noeuds):
     mats = []
     for nom, im, c, am in MATS:
         m = {"name": nom, "alphaMode": am, "pbrMetallicRoughness": {"baseColorFactor": c, "metallicFactor": 0}}
+        if nom == "eau": m["extras"] = {"texAnim": {"sx": 4, "sy": 4, "seq": list(range(16)), "rate": 10}}
         if im:
             m["pbrMetallicRoughness"]["baseColorTexture"] = {"index": imgs.index(im)}
         mats.append(m)
@@ -147,6 +148,9 @@ try:
     m = 8 / 128 * 65535
     rapport(tri > 2 and abs(aire - 80) < 0.1, "image répétée 3 x 3 : les triangles sont coupés à chaque répétition, même surface", (tri, aire))
     rapport(all(m - 2 <= v <= 65535 - m + 2 for q in uv for v in q), "coordonnées toujours dans la vignette", (min(uv), max(uv)))
+
+    ov, j, _ = vue("eau", [(grille(1, 30, 8, 30.0, True), "eau"), (grille(8, 8, 8), "maison")], [("Riviere", 0, [10, 0, -10]), ("Maison", 1, [60, 0, -10])])
+    rapport(not prims(j, "vue-feuillages") and ov["omitted"]["translucentPrimitives"] == 1, "eau animée (planche de vignettes) : omise, pas montrée en écailles (1.16.24)", ov)
 
     print("--- 2 bis. pièces séparées (1.16.22)")
     for nom, plat in (("massif de fleurs au sol", True), ("feuillage dressé", False)):

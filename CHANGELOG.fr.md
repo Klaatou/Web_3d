@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.24 - vue d'ensemble : l'eau animée n'est plus en écailles
+- Constat de Klaatou sur Island of Peace : la rivière et la cascade sont couvertes d'écailles dans la vue d'ensemble. **Cause** : leur surface est une planche de vignettes d'animation ; depuis la 1.16.22, elle était prise pour un feuillage et répétée. Ces surfaces ne sont plus dans la vue d'ensemble : on y voit l'eau unie de dessous, et l'eau animée dans les tuiles détaillées.
+- Régions converties en 1.16.22 ou 1.16.23 : à reconvertir si elles ont de l'eau ou des flammes animées.
+- Tests : `tests/vue_feuillages.py` ; `tests/v32.py`, qui échouait depuis la 1.16.21 : il ne déplaçait pas la caméra, et le détail se charge maintenant aussi devant elle.
+
 ### 25/12/2026 : 1.16.23 - vue d'ensemble : chaque forme écrite une seule fois
 - Constat de Klaatou : les plantes s'arrangent, mais les arches ne sont que des éclats, et l'aperçu est trop lourd (15,3 Mo pour Island of Peace). **Cause** : chaque objet était recopié en entier à chaque endroit où il se trouve ; faute de place, les formes étaient réduites à presque rien.
 - `glb2tiles.py` reconnaît les objets de même forme et de mêmes matières, même recopiés dans le GLB et à des tailles différentes, et n'écrit la forme qu'une fois, avec 38 octets par copie. La page les pose au chargement, sans appel de dessin de plus.

@@ -282,7 +282,7 @@ async def main():
         await pg.wait_for_function("window.__viewer.tiled && window.__viewer.tilesState().ready.length > 0", timeout=60000)
         f_st = tuile_de(sx, sz)
         await pg.wait_for_timeout(4300)   # fin du point de départ forcé
-        await pg.evaluate("window.__viewer.controls.target.set(150, 15, -280)")   # loin de la statue : sa tuile se décharge
+        await pg.evaluate("(() => { const v = window.__viewer; v.controls.target.set(150, 15, -280); v.camera.position.set(150, 120, -330); v.controls.update(); })()")   # loin de la statue : sa tuile se décharge ; la caméra aussi : depuis la 1.16.21 le détail se charge devant elle
         await pg.wait_for_function("f => !window.__viewer.tilesState().ready.includes(f) && !window.__viewer.tilesState().loadingFiles.includes(f)", arg=f_st, timeout=30000)
         (tmp / "export.zones.json").write_text(json.dumps(EXPORT["zones"]), encoding="utf-8")
         await pg.set_input_files("#fZones", str(tmp / "export.zones.json"))

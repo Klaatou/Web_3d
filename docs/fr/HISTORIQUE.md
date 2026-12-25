@@ -728,6 +728,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 25/12/2026 |            | 1.16.21 | Lot 1.16.21 : réglage « Décor détaillé », premier plan détaillé en vue globale |
 | 25/12/2026 |            | 1.16.22 | Lot 1.16.22 : vue d'ensemble : fleurs et feuillages non étirés |
 | 25/12/2026 |            | 1.16.23 | Lot 1.16.23 : vue d'ensemble : chaque forme écrite une seule fois, couleurs des feuillages de loin |
+| 25/12/2026 |            | 1.16.24 | Lot 1.16.24 : vue d'ensemble : l'eau animée n'est plus en écailles |
 
 ## Commandes utiles
 

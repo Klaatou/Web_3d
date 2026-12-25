@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.24 - overview: the animated water is no longer in scales
+- Klaatou's finding on Island of Peace: the river and the waterfall are covered with scales in the overview. **Cause**: their surface is a sheet of animation frames; since 1.16.22, it was taken for foliage and repeated. These surfaces are no longer in the overview: it shows the plain water underneath, and the animated water is in the detailed tiles.
+- Regions converted in 1.16.22 or 1.16.23: to be converted again if they have animated water or flames.
+- Tests: `tests/vue_feuillages.py`; `tests/v32.py`, which had been failing since 1.16.21: it did not move the camera, and the detail is now also loaded in front of it.
+
 ### 25/12/2026: 1.16.23 - overview: each shape written only once
 - Klaatou's finding: the plants are getting better, but the arches are only splinters, and the overview is too heavy (15.3 MB for Island of Peace). **Cause**: each object was copied in full at each place where it stands; for lack of room, the shapes were reduced to almost nothing.
 - `glb2tiles.py` recognises the objects with the same shape and the same materials, even when copied in the GLB and at different sizes, and writes the shape only once, with 38 bytes per copy. The page places them when loading, with no more draw calls.

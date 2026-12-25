@@ -163,8 +163,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.23 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
-MARK = "4368094d"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.24 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
+MARK = "16e95f44"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -1599,6 +1599,10 @@ class Couleurs:
         res = None
         if mi is not None and 0 <= mi < len(self.plan.mats):
             m = self.plan.mats[mi]
+            ta = (m.get("extras") or {}).get("texAnim")
+            if isinstance(ta, dict) and not ta.get("cont"):      # 1.16.24 : planche de vignettes (eau, flamme) : l'image entière montrerait toutes les vignettes à la fois, en écailles
+                self.feuilles[mi] = None
+                return None
             pbr = m.get("pbrMetallicRoughness", {})
             fac, tex = pbr.get("baseColorFactor", [1, 1, 1, 1]), pbr.get("baseColorTexture")
             sg = m.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness")
