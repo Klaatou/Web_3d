@@ -133,6 +133,7 @@ Before converting again, delete the old intermediate folder: `Remove-Item -Recur
 | `--tex-only GLB`          | does not run convoar: applies `--tex-size` and/or `--tex-quality` to this GLB and writes `NOM-tex1024.glb`, `NOM-q60.glb` or `NOM-tex1024-q60.glb` beside it (the original is never modified; no OAR needed) |
 | `--copyright TEXT`        | rights notice written in the GLB (glTF `asset.copyright` field, invisible to the visitor); it follows the file if it is copied and serves as proof of origin, without preventing anything; `glb2tiles.py` takes it over in every tile (`THREAT_MODEL.md` § 8) |
 | `--doors-only` | does not run convoar: only reads the OAR's doors again and rewrites `NOM.doors.json` (or the `--output` file); the GLB is not touched (1.15.272, § 3.4) |
+| `--teleports-only` | does not run convoar: only reads the teleport panels of the OAR again and rewrites `NOM.teleports.json` (or the `--output` file); the GLB is not touched (1.16.25, § 5.29) |
 | `--no-doors` | do not write `NOM.doors.json` (1.15.272) |
 
 ### 3.3 Complete terrain for regions larger than 256 m (v29)
@@ -1098,6 +1099,17 @@ The doors and drawers that a script opens in OpenSim also open in the page, in w
 - **Left still**: doors that open by a change of size, shape or transparency, scripts with an access list or a menu. The creator can make a door without a script openable (1.16.5, § 7.72).
 - **Tested**: `tests/portes_oar.py` (script interpreter, click, long click, contact, approach, closing by itself, two visitors and a newcomer, tiles); by Klaatou on 22/12/2026: doors of houses and fridges. **Not tested**: touch screen.
 
+### 5.29 Teleport panels of the OAR (`NOM.teleports.json`, 1.16.25)
+
+The teleporters that stay in the region work in the page, while walking. Nothing has to be placed in the viewer: `oar2glb.py` reads the scripts and writes `NOM.teleports.json` (`REFERENCE_JSON.md` § 11.18).
+
+- **Single click** on the panel, 15 m away at most: the avatar is taken there. A panel with several buttons has one destination per button.
+- **Arrivals window** (**L** key, § 7.24): under your arrivals, the group **Panels of the region** gives one line per destination, even those of the tiles not loaded yet.
+- **Name**: the floating text of the panel, otherwise the word that the script puts in place of "Sit", otherwise the name of the object. Without a useful name: "Panel" and the position. To choose a name, write the `n` key in the file, or place an arrival at the same spot: it replaces the line.
+- **Passages** that one enters instead of clicking (games): clickable, not in the list.
+- **Left out**: to another region or another grid (the log gives their number), and the panels with a menu.
+- **Regions already converted**: `oars2site.py ... --teleports-only`, without converting again.
+
 ## 6. Building the page (`glb2html.py`)
 
 `glb2html.py` builds the page from the `.glb`. Two forms (see the vocabulary, § 1.1): the **standalone** page, a single `.html` that contains everything; the page **with a shell** (`--shared-shell`), where a common `index.html` displays all the regions of the folder. All the options: `docs/REFERENCE_OPTIONS.md`.
@@ -1457,6 +1469,7 @@ Below the **Information / Status** window, the **Arrivals** window lists the reg
 
 - **In walk mode**, clicking a name teleports to that arrival point.
 - **In global view**, clicking a name enters walk mode at that arrival point.
+- Under the arrivals, the group **Panels of the region** (1.16.25) lists the destinations of the teleporters of the OAR (§ 5.29).
 - **L** cycles the window like **H** and **I**: hidden → expanded; collapsed → expanded; expanded → hidden. The "▾ Arrivals" title collapses or expands it. The states are remembered in the browser (keys `glb2html_spawn` and `glb2html_spawnFold`).
 - A region without an arrival point has no such window; **L** says so with a message, and the help does not mention **L**.
 

@@ -56,6 +56,7 @@ Le nom montré dans la carte des mondes et dans l'onglet (1.15.230) est celui de
 | `--force`                     | refait les régions déjà converties (écrase leur config et leurs zones)                  |
 | `--doors-only` | refait seulement `NOM.doors.json` des régions déjà dans le site, sans convoar ; ni GLB ni config touchés (1.15.273, § 11) |
 | `--lights-only` | refait seulement `NOM.lights.json` des régions déjà dans le site, lampes au clic comprises, sans convoar ; ni GLB ni config touchés (1.16.16) |
+| `--teleports-only` | refait seulement `NOM.teleports.json` des régions déjà dans le site (panneaux de téléportation), sans convoar ; ni GLB ni config touchés (1.16.25) |
 | `--missing-objects` | refait les régions qui ont perdu des objets en altitude ou autour de la région (1.16.15, § 11) |
 | `--reuse-glb`                 | utilise un `NOM.glb` déjà présent à côté de l'OAR au lieu de lancer `oar2glb.py`        |
 | `--keep-work`                 | garde les fichiers de travail de chaque région                                          |
@@ -198,6 +199,7 @@ Ces lots ont changé ce que `oar2glb.py` tire de l'OAR. Une région convertie av
 | mouvements programmés (pompes, drones, navettes) | 1.15.269 | GLB |
 | lampes de nuit | 1.15.271 | `NOM.lights.json` |
 | portes et tiroirs | 1.15.272, 1.15.273 | `NOM.doors.json` |
+| panneaux de téléportation | 1.16.14, 1.16.25 | GLB et `NOM.teleports.json` |
 
 La ligne qui refait tout en gardant la configuration de chaque région :
 

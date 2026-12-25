@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.25 - teleport panels in the list of arrivals
+- Klaatou's request: the teleport panels of the OARs work, but are not in the Arrivals window (L key). It now shows, under the arrivals placed by hand, a group **Panels of the region**: one line per destination, even in the tiles not loaded yet.
+- **`NOM.teleports.json`**, written by `oar2glb.py` and copied by `oars2site.py`: destination, gaze and name of each panel. The name comes from the floating text, from the menu of the script ("unicorn temple" instead of "Object") or from the object.
+- **Script teleporters**: those that stay in the region work with a click (`osTeleportAgent`, `llTeleportAgent`, `llMapDestination`), as well as the panels with several buttons, which had only one destination. To another region or another grid: left out, counted in the log. Panels with a menu: not yet.
+- Regions already converted: `oars2site.py ... --teleports-only`, without converting again. `scripts_oar.py` calls them Repris.
+- Tests: `tests/teleports.py` (new). Tried on the text of 60 real scripts. Not tried: a real region.
+
 ### 25/12/2026: 1.16.24 - overview: the animated water is no longer in scales
 - Klaatou's finding on Island of Peace: the river and the waterfall are covered with scales in the overview. **Cause**: their surface is a sheet of animation frames; since 1.16.22, it was taken for foliage and repeated. These surfaces are no longer in the overview: it shows the plain water underneath, and the animated water is in the detailed tiles.
 - Regions converted in 1.16.22 or 1.16.23: to be converted again if they have animated water or flames.

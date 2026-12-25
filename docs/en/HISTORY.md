@@ -729,6 +729,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 25/12/2026 |            | 1.16.22 | Batch 1.16.22 : overview: flowers and foliage no longer stretched |
 | 25/12/2026 |            | 1.16.23 | Batch 1.16.23 : overview: each shape written only once, colours of the foliage from afar |
 | 25/12/2026 |            | 1.16.24 | Batch 1.16.24 : overview: the animated water is no longer in scales |
+| 25/12/2026 |            | 1.16.25 | Batch 1.16.25 : teleport panels of the OARs in the Arrivals window, script teleporters |
 
 ## Useful commands
 

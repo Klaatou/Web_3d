@@ -109,8 +109,9 @@ def repris(scan, haut):
         j, _ = oar2glb.portes_json(scan, scan["size"], haut)
         sons, _ = oar2glb.sons_sources(scan, scan["size"], haut)
         lampes = oar2glb.lampes_clic(scan)
+        tps = oar2glb.teleports_json(scan, scan["size"], haut)[1]["objets"]
     portes = {(x["n"], *x["p"]) for d in (j or {}).get("doors", []) for x in [y for m in d["moves"] for y in m["parts"]] + d.get("touch", [])}
-    return portes, set(oar2glb.lampes_nuit(scan)), {tuple(s["pos"]) for s in sons}, set(lampes) | {q["uuid"] for x in lampes.values() for q in x["tap"]}
+    return portes, set(oar2glb.lampes_nuit(scan)), {tuple(s["pos"]) for s in sons}, set(lampes) | {q["uuid"] for x in lampes.values() for q in x["tap"]}, tps
 
 
 def effets_du_script(code, nom, p, parts, vrai):
@@ -123,6 +124,8 @@ def effets_du_script(code, nom, p, parts, vrai):
     images = sum(1 for _, _, ty in p.get("inv") or [] if ty == 0)
     for titre, rx, sorte, etat, dit in FIXES:
         if rx.search(code):
+            if titre == "Téléporteurs" and racine["uuid"] in vrai[4]:      # 1.16.25
+                etat, dit = OUI, "un clic emmène ; dans la liste des arrivées (touche L)"
             out.append((titre, etat, dit, sorte))
     if images > 1 and touche | bool(appel("timer").search(code)) and EFFETS[4][1].search(code):
         out.append(("Diaporamas et panneaux qui changent", NON, "la page montre la première image ; à poser : tableau (zone image) en diaporama", "images"))

@@ -26,6 +26,7 @@ A JSON file does not accept comments. The explanations are therefore here, and t
 | `NOM.lights.json`                                | no sample                          | `oar2glb.py`, copied by `oars2site.py` (§ 11.13) | the page with a shared shell (1.15.85)         |
 | `NOM.particles.json`                             | no sample                          | `oar2glb.py`, copied by `oars2site.py` (§ 11.14) | the page (1.15.243)                            |
 | `NOM.doors.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.15) | the page (1.15.272) |
+| `NOM.teleports.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.18) | the page (1.16.25) |
 | `categories.json` | no sample | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Two other files have **exactly the format** of `NOM.zones.json`:
@@ -1061,3 +1062,26 @@ Optional, next to `regions.json`. `categories_carte.py` writes it from an Excel 
 | `cat` | list of texts | categories, in English; the page translates those it knows; `To Check` becomes "To sort" |
 | `by` | text | optional: creator, 80 characters at most |
 | `desc` | object | optional: `fr` and `en`, 800 characters at most each, shown as text |
+
+## 11.18 `NOM.teleports.json`: the teleport panels of the OAR (1.16.25)
+
+`oar2glb.py` writes it next to the GLB, **only if a teleporter of the OAR stays in the region**; otherwise it removes the old one. `oars2site.py` copies it into the folder of the region in the site. `--teleports-only` (both tools) redoes this file alone. It can be edited by hand; a new conversion overwrites it.
+
+```json
+{"version": 1, "generator": "oar2glb 1.16.25 (25/12/2026)", "frame": "gltf", "teleports": [
+{"n":"Unicorn temple","at":[120,24,-88],"to":[181,22,-127],"f":[1,0,0]},
+{"n":"Central Plaza","at":[83,23,-114],"to":[150,23,-100],"f":[0.7071,0,-0.7071],"tap":[{"n":"Central Plaza","p":[83,23,-114]}]}
+]}
+```
+
+| Key | Type | What it contains |
+| --- | --- | --- |
+| `version` | integer | version of the format (1) |
+| `frame` | text | `gltf`: the frame of the GLB (X, Z, -Y of OpenSim, in metres; Y is the height) |
+| `teleports` | list | one entry per panel, or per button |
+| `n` | text | optional: name shown in the Arrivals window; absent: "Panel" and the position |
+| `at` | list of 3 numbers | place of the panel |
+| `to` | list of 3 numbers | arrival |
+| `f` | list of 3 numbers | optional: direction of the gaze on arrival |
+| `tap` | list | optional: parts to click (`n`, `p`); absent: seat teleporter, which the page recognises in the GLB |
+| `in` | yes | optional: passage that one enters instead of clicking; not in the list |

@@ -319,6 +319,7 @@ def convertir(oar, a, outils, site, travail, journal):
     lum_voisin = oar.with_name(oar.stem + ".lights.json")         # 1.15.81 : lumières écrites par oar2glb à côté de l'OAR (seulement si l'OAR en a)
     snd_voisin, snd_voisin_d = oar.with_name(oar.stem + ".sounds.json"), oar.with_name(oar.stem + ".sounds")   # 1.15.231 : sons d'ambiance (oar2glb)
     portes_voisin = oar.with_name(oar.stem + ".doors.json")      # 1.15.272 : portes (oar2glb)
+    tp_voisin = oar.with_name(oar.stem + ".teleports.json")      # 1.16.25 : panneaux de téléportation (oar2glb)
     ps_voisin, ps_voisin_d = oar.with_name(oar.stem + ".particles.json"), oar.with_name(oar.stem + ".particles")   # 1.15.240 : particules (oar2glb)
     if glb_voisin.exists() and not a.reuse_glb:
         rep["message"] = _tr("py.oars2site.msg_glb_voisin", glb_voisin.name)
@@ -331,6 +332,7 @@ def convertir(oar, a, outils, site, travail, journal):
     lum = w / (nom + ".lights.json")
     snd, snd_d = w / (nom + ".sounds.json"), w / (nom + ".sounds")
     portes = w / (nom + ".doors.json")
+    tp = w / (nom + ".teleports.json")
     ps, ps_d = w / (nom + ".particles.json"), w / (nom + ".particles")
     if a.reuse_glb and glb_voisin.exists():
         shutil.copy2(glb_voisin, glb)
@@ -338,6 +340,8 @@ def convertir(oar, a, outils, site, travail, journal):
             shutil.copy2(lum_voisin, lum)
         if portes_voisin.exists():
             shutil.copy2(portes_voisin, portes)
+        if tp_voisin.exists():
+            shutil.copy2(tp_voisin, tp)
         if snd_voisin.exists():
             shutil.copy2(snd_voisin, snd)
             if snd_voisin_d.is_dir():
@@ -442,6 +446,11 @@ def convertir(oar, a, outils, site, travail, journal):
         shutil.copy2(portes, portes_site)
     elif portes_site.exists():
         portes_site.unlink()
+    tp_site = dest / (nom + ".teleports.json")                     # 1.16.25 : NOM.teleports.json suit la région, comme les portes
+    if tp.exists():
+        shutil.copy2(tp, tp_site)
+    elif tp_site.exists():
+        tp_site.unlink()
     ps_site, ps_site_d = dest / (nom + ".particles.json"), dest / (nom + ".particles")   # 1.15.240 : NOM.particles.json et NOM.particles/ suivent la region ; plus de particules : retires
     shutil.rmtree(ps_site_d, ignore_errors=True)
     if ps.exists():
@@ -553,6 +562,47 @@ def lumieres_seules(oars, a, outils, site, travail):
     return 1 if ko else 0
 
 
+def teleports_seuls(oars, a, outils, site, travail):
+    """1.16.25 : --teleports-only : refait seulement NOM.teleports.json des regions deja dans le site (ni convoar, ni GLB, ni config) ; une ligne par region"""
+    faits = [o for o in oars if (site / nom_region(o) / (nom_region(o) + ".config.json")).exists()]
+    if len(faits) < len(oars):
+        print(_tr("py.oars2site.portes_hors_site", len(oars) - len(faits)))
+    (travail / "logs").mkdir(parents=True, exist_ok=True)
+    total = avec = sans = saute = ko = 0
+    for k, o in enumerate(faits, 1):
+        nom = nom_region(o)
+        f, log = site / nom / (nom + ".teleports.json"), travail / "logs" / (nom + ".teleports.log")
+        print("[%*d/%d] %s : " % (len(str(len(faits))), k, len(faits), o.stem), end="", flush=True)
+        fini = log.exists() and log.read_text(encoding="utf-8", errors="replace").rstrip().endswith(FIN_OK)
+        if fini and not a.force and log.stat().st_mtime >= o.stat().st_mtime:
+            saute += 1
+            print(_tr("py.oars2site.portes_deja"), flush=True)
+            continue
+        if a.dry_run:
+            print(_tr("py.oars2site.portes_a_faire"), flush=True)
+            continue
+        journal = Journal(log)
+        code, s = lancer([sys.executable, str(outils / "oar2glb.py"), str(o), "--teleports-only", "--nopause", "--output", str(f)], journal, a.timeout_min)
+        n = 0
+        if not code and f.exists():
+            try:
+                n = len(json.loads(f.read_text(encoding="utf-8"))["teleports"])
+            except (ValueError, KeyError, TypeError):
+                code = 1
+        if not code:
+            journal.ecrire("\n" + FIN_OK + "\n")
+        journal.fermer()
+        if code:
+            ko += 1
+            print(_tr("py.oars2site.portes_echec", code, log), flush=True)
+            continue
+        total, avec, sans = total + n, avec + (n > 0), sans + (n == 0)
+        print(_tr("py.oars2site.tp_nb", n, "%.0f" % s) if n else _tr("py.oars2site.tp_zero", "%.0f" % s), flush=True)
+    if not a.dry_run:
+        print(_tr("py.oars2site.tp_bilan", total, avec, sans, saute, ko))
+    return 1 if ko else 0
+
+
 def version_outil(outils, nom):
     """(majeur, mineur, correctif) lu avec --version de l'outil, ou None"""
     r = subprocess.run([sys.executable, str(outils / nom), "--version"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env_outils())
@@ -588,6 +638,7 @@ def main(argv=None):
     ap.add_argument("--allow-export", dest="no_export", action="store_const", const=False, default=None, help=_tr("py.oars2site.help.allow_export"))
     ap.add_argument("--doors-only", action="store_true", help=_tr("py.oars2site.help.doors_only"))   # 1.15.273
     ap.add_argument("--lights-only", action="store_true", help=_tr("py.oars2site.help.lights_only"))   # 1.16.16
+    ap.add_argument("--teleports-only", action="store_true", help=_tr("py.oars2site.help.teleports_only"))   # 1.16.25
     ap.add_argument("--missing-objects", action="store_true", help=_tr("py.oars2site.help.missing_objects"))   # 1.16.15
     ap.add_argument("--dry-run", action="store_true", help=_tr("py.oars2site.help.dry_run"))
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
@@ -603,7 +654,11 @@ def main(argv=None):
         if version is None or version < besoin:
             sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"),
                          "--tex-quality" if a.tex_quality is not None else "--tex-size", ".".join(str(x) for x in besoin)))
-    if a.lights_only:                    # 1.16.16
+    if a.teleports_only:                 # 1.16.25
+        version = version_outil(outils, "oar2glb.py")
+        if version is None or version < (1, 16, 25):
+            sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"), "--teleports-only", "1.16.25"))
+    elif a.lights_only:                  # 1.16.16
         version = version_outil(outils, "oar2glb.py")
         if version is None or version < (1, 16, 16):
             sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"), "--lights-only", "1.16.16"))
@@ -645,6 +700,8 @@ def main(argv=None):
     if dup:
         sys.exit(_tr("py.oars2site.erreur_noms_en_double", "; ".join("%s <- %s" % (n, ", ".join(f)) for n, f in dup.items())))
     print(_tr("py.oars2site.banniere", outils, site, travail, len(oars)))
+    if a.teleports_only:
+        return teleports_seuls(oars, a, outils, site, travail)
     if a.lights_only:
         return lumieres_seules(oars, a, outils, site, travail)
     if a.doors_only:

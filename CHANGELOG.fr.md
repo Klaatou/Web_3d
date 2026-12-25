@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.25 - panneaux de téléportation dans la liste des arrivées
+- Demande de Klaatou : les panneaux de téléportation des OAR marchent, mais ne sont pas dans la fenêtre Arrivées (touche L). Elle montre maintenant, sous les arrivées posées, un groupe **Panneaux de la région** : une ligne par destination, même dans les tuiles pas encore chargées.
+- **`NOM.teleports.json`**, écrit par `oar2glb.py` et copié par `oars2site.py` : destination, regard et nom de chaque panneau. Le nom vient du texte flottant, du menu du script (« unicorn temple » au lieu de « Object ») ou de l'objet.
+- **Téléporteurs à script** : ceux qui restent dans la région marchent au clic (`osTeleportAgent`, `llTeleportAgent`, `llMapDestination`), ainsi que les panneaux à plusieurs boutons, qui n'avaient qu'une destination. Vers une autre région ou une autre grille : laissés, comptés dans le journal. Panneaux à menu : pas encore.
+- Régions déjà converties : `oars2site.py ... --teleports-only`, sans reconvertir. `scripts_oar.py` les dit Repris.
+- Tests : `tests/teleports.py` (nouveau). Essayé sur le texte de 60 scripts réels. Non essayé : une vraie région.
+
 ### 25/12/2026 : 1.16.24 - vue d'ensemble : l'eau animée n'est plus en écailles
 - Constat de Klaatou sur Island of Peace : la rivière et la cascade sont couvertes d'écailles dans la vue d'ensemble. **Cause** : leur surface est une planche de vignettes d'animation ; depuis la 1.16.22, elle était prise pour un feuillage et répétée. Ces surfaces ne sont plus dans la vue d'ensemble : on y voit l'eau unie de dessous, et l'eau animée dans les tuiles détaillées.
 - Régions converties en 1.16.22 ou 1.16.23 : à reconvertir si elles ont de l'eau ou des flammes animées.

@@ -1591,6 +1591,7 @@ def parse_object(xml_bytes):
             "gpos": _vec(el, "GroupPosition"), "off": _vec(el, "OffsetPosition"),
             "rot": _vec(el, "RotationOffset", "XYZW"), "scale": _vec(el, "Scale"),
             "mesh": mesh, "sculpt": sculpt, "uvt": (te_uv_face0(te) if te else UVT_NEUTRE) if sculpt else None, "invisible": part_invisible(tex_e), "tex": tex_summary(tex_e),
+            "sitname": _txt(el, "SitName"),   # 1.16.25 : mot du menu a la place de « S'asseoir » (llSetSitText) : souvent le nom de la destination
             "smap": (_txt(sh, "SculptTexture/UUID") or _txt(sh, "SculptTexture/Guid") or _txt(sh, "SculptTexture")).lower() or None if sculpt else None,   # 1.15.236 : carte du sculpt (1.15.237 : forme refaite, sculpt_refaire)
             "stype": int(float(_txt(sh, "SculptType") or 0)) & 0xFF if sculpt else 0,   # 1.15.237 : type complet (couture et drapeaux), forme refaite
             "pbr": pbr_partie(sh) if sh is not None else None,
@@ -4829,6 +4830,7 @@ class LslMonde:
     def __init__(self, notes_cartes=None):
         self.t, self.file, self.n, self.objets, self.notes, self.ecoute = 0.0, [], 0, [], None, {}
         self.cartes, self.det, self.dits, self.total = notes_cartes or {}, None, [], 0
+        self.tps = []                                  # 1.16.25 : (region ou None, arrivee, regard ou None) de chaque teleportation demandee par un script
         self.bruits = []                               # 1.16.6 : (temps, prim, son, volume) de chaque llPlaySound ou llTriggerSound
 
     def ev(self, dt, script, nom, args, det=None):
@@ -5471,6 +5473,34 @@ class LslMarche:
 
     def f_llRegionSay(self, ch, t):
         self.dire(ch, lsl_texte(t), 1e9)
+
+    # ---- 1.16.25 : teleportation : region "" : celle-ci ; None : ailleurs, sans la dire
+    def tp(self, region, pos, vers=None):
+        if isinstance(pos, _Vec) and all(math.isfinite(v) for v in pos) and len(self.m.tps) < 200:
+            self.m.tps.append((region.strip() if isinstance(region, str) else region, tuple(float(v) for v in pos), tuple(float(v) for v in vers) if isinstance(vers, _Vec) else None))
+
+    def f_osTeleportAgent(self, *a):
+        if len(a) == 3:
+            self.tp("", a[1], a[2])
+        elif len(a) == 4:
+            self.tp(a[1], a[2], a[3])
+        elif len(a) == 5:
+            self.tp(None, a[3])
+
+    def f_osTeleportOwner(self, *a):
+        self.f_osTeleportAgent(LSL_AVATAR, *a)
+
+    def f_llTeleportAgent(self, k, repere, pos, vers):
+        self.tp(repere and None, pos)
+
+    def f_llMapDestination(self, region, pos, vers):
+        self.tp(region, pos)
+
+    def f_llSitTarget(self, pos, rot):
+        if isinstance(pos, _Vec) and math.hypot(*pos) > TP_LOIN:
+            a, q = self.prim.monde()
+            r = _rm(q, _rn(rot))
+            self.tp("", _Vec(x + y for x, y in zip(a, _rv(q, pos))), _rv(r, _Vec((1.0, 0.0, 0.0))))
 
     # ---- avatar simule : le proprietaire, seul, pres de la prim
     def f_llGetOwner(self):
@@ -6239,6 +6269,147 @@ def portes_ecrire(scan, size, vmax, out, oar=None, g=None):
             print(_tr("py.oar2glb.portes_aucune", b["scripts"]))
 
 
+# ---------- 1.16.25 : panneaux de teleportation (X.teleports.json) ----------
+TP_LOIN = 12.0              # m : une place assise plus loin que cela emmene ailleurs (SIT_TP de la page)
+TP_APPEL = re.compile(r"\b(?:osTeleportAgent|osTeleportOwner|llTeleportAgent|llMapDestination|llSitTarget)\s*\(")
+TP_AILLEURS = re.compile(r"\b(?:osTeleportAgent|osTeleportOwner|llTeleportAgent\w*|llMapDestination)\s*\(")
+TP_ENTRE = re.compile(r"\bcollision(?:_start)?\s*\(")      # on y entre au lieu de cliquer ; dans la page, un clic
+TP_BANAL = re.compile(r"(?:object|objet|primitive|prim0?[-_ ]?mesh|new script|(?:tele?port(?:er|ation|euse?)?|tp|sit|warp|go|click|touch|use|enter)(?: ?(?:me|here|now|tp|to|sign|pad|panel|board|down|up))*|[\W\d_]*)", re.I)
+TP_TETE = re.compile(r"^(?:(?:right[- ]?)?(?:click|touch|sit)\b[^\n]{0,30}?\bto\s+)?(?:tele?port(?:er|s)?|tp|warp|go)\s+(?:to|vers|a|à|nach|zu)\b[\s:\-]*", re.I)
+
+
+def tp_nom(*candidats):
+    """le premier nom qui dit quelque chose ; « Teleport to X » donne X ; "" si aucun"""
+    for t in candidats:
+        t = re.sub(r"\s+", " ", (t or "").strip())
+        x = TP_TETE.sub("", t).strip(" .:!-<>*=~`'\"") or t
+        if x and not TP_BANAL.fullmatch(x.strip(" .:!-<>*=~`'\"")):
+            return x[:60]
+    return ""
+
+
+def teleports_json(scan, size, vmax):
+    """1.16.25 : contenu de X.teleports.json, ou None. Repere du GLB brut (glTF : X, Z, -Y d'OpenSim), comme X.lights.json. Rend (dict ou None, bilan).
+    teleports : [{"n": nom ou absent, "at": place du panneau, "to": arrivee, "f": regard a l'arrivee (absent : inconnu), "tap": [{"n", "p"}] parties a cliquer (absent : siege-teleporteur,
+    que la page reconnait dans le GLB), "in": vrai si l'on y entre au lieu de cliquer (jeux, passages : cliquable, hors de la liste de la page)}]. Les scripts sont joues, comme ceux des lampes : un clic sur chaque partie, et la teleportation demandee est retenue si elle reste dans la region."""
+    gl = lambda v: [round(v[0], 3) + 0.0, round(v[2], 3) + 0.0, round(-v[1], 3) + 0.0]
+    scripts, arbres, out, bilan = scan.get("scripts") or {}, {}, [], {"sieges": 0, "scripts": 0, "ailleurs": 0, "objets": set()}
+    dedans = lambda p: dans_region(p[0], p[1], p[2], size, vmax)
+
+    def regard(v):
+        n = math.hypot(v[0], v[1]) if v else 0
+        return [round(v[0] / n, 4) + 0.0, 0.0, round(-v[1] / n, 4) + 0.0] if n > 1e-3 else None
+
+    def ajoute(p, vers, f, noms, tap=None):
+        e = {"n": tp_nom(*noms), "at": gl(p.get("wpos") or p["gpos"]), "to": gl(vers)}
+        if not e["n"]:
+            del e["n"]
+        f = regard(f)
+        if f:
+            e["f"] = f
+        if tap is not None:
+            e["tap"] = tap
+        out.append(e)
+
+    def arbre(u):
+        if u not in arbres:
+            t = SON_COMMENTAIRE.sub(" ", scripts.get(u) or "")
+            a = None
+            if len(t) < 60000 and (TP_APPEL.search(t) or CLIC_DECL.search(t) or TP_ENTRE.search(t) and "llMessageLinked" in t):
+                try:
+                    a = LslScript(scripts[u])
+                except (LslErreur, RecursionError, IndexError, ValueError):
+                    pass
+            arbres[u] = (a, bool(TP_APPEL.search(t)), bool(CLIC_DECL.search(t)), bool(TP_AILLEURS.search(t)), bool(TP_ENTRE.search(t)))
+        return arbres[u]
+    texte = lambda p: (p.get("text") or {}).get("t") if ((p.get("text") or {}).get("c") or [0])[-1] else ""
+    for grp in scan["groups"]:
+        parts = grp["parts"]
+        rac = parts[0]
+        if not dedans(rac["gpos"]):
+            continue
+        # --- sieges-teleporteurs, enregistres dans l'OAR
+        q0, sieges = _rn(rac["rot"] or (0.0, 0.0, 0.0, 1.0)), []
+        for i, p in enumerate(parts):
+            s = p.get("sit")
+            if not s or math.hypot(*s["p"]) <= TP_LOIN:
+                continue
+            q = q0 if i == 0 else _rm(q0, _rn(p["rot"] or (0.0, 0.0, 0.0, 1.0)))
+            to = [a + b for a, b in zip(p.get("wpos") or p["gpos"], _rv(q, s["p"]))]
+            if dedans(to):
+                sieges.append((p, to, _rv(_rm(q, _rn(s["q"])), (1.0, 0.0, 0.0))))
+        # --- scripts au clic
+        l = [(i, n) + arbre(u) for i, p in enumerate(parts) for n, u, ty in p.get("inv") or [] if ty == 10 and arbre(u)[0]]
+        clics, vu_ailleurs = [], False
+        if any(x[3] for x in l) and any(x[4] or x[6] for x in l) and len(parts) <= 300:
+            m, o = LslMonde(scan.get("notes") or {}), LslObjet()
+            m.objets.append(o)
+            for i, p in enumerate(parts):
+                o.prims.append(LslPrim(p["uuid"], p["name"] or "", p.get("desc") or "", (p["gpos"] if i == 0 else p["off"]) or (0.0, 0.0, 0.0), p["rot"] or (0.0, 0.0, 0.0, 1.0),
+                                       p["scale"] or (0.5, 0.5, 0.5), p.get("inv") or [], 0 if len(parts) == 1 else i + 1, o))
+            o.scripts = [LslMarche(m, o.prims[i], a, n) for i, n, a, *_ in l]
+            for s in o.scripts:
+                s.demarrer()
+            m.jouer(3.0, 200)
+            photo, par = m.photo(), {}
+            for s in o.scripts:
+                if not s.mort and any(s.a_ev(e) for e in ("touch_start", "touch", "touch_end")):
+                    par.setdefault(s.prim, []).append(s)
+            geste, gestes = ("touch_start", "touch", "touch_end"), []
+            if not par:
+                geste = ("collision_start", "collision", "collision_end")
+                for s in o.scripts:
+                    if not s.mort and any(s.a_ev(e) for e in geste):
+                        par.setdefault(s.prim, []).append(s)
+            for p, ss in par.items():
+                sourdes = [q for q in o.prims[1:] if q not in par] if p is o.prims[0] else []      # leur clic remonte a la racine
+                gestes += [(q, ss, [q]) for q in [p] + sourdes] if any("llDetectedLinkNumber" in s.a.noms for s in ss) else [(p, ss, [p] + sourdes)]
+            for touchee, ss, tap in gestes[:CLIC_MAX]:
+                m.remettre(photo)
+                m.tps = []
+                for s in ss:
+                    for dt, e in zip((0.0, 0.0, 0.1), geste):
+                        if s.a_ev(e):
+                            m.ev(dt, s, e, [1], touchee)
+                m.jouer(m.t + 3.0, 200)
+                ici = [x for x in m.tps if x[0] == "" and dedans(x[1])]
+                vu_ailleurs = vu_ailleurs or any(x[0] != "" for x in m.tps)
+                if ici and not any(x[0] != "" for x in m.tps):
+                    clics.append((parts[touchee.lien - 1 if touchee.lien else 0], [parts[q.lien - 1 if q.lien else 0] for q in tap], ici[-1], geste[0] != "touch_start"))
+        # un clic qui mene la ou mene deja la place assise de l'objet : c'est le meme panneau
+        clics = [c for c in clics if len(clics) > 1 or not any(math.dist(c[2][1], s[1]) < 2 for s in sieges)]
+        if len(clics) > 1:                           # un bouton par destination : la place assise n'en garde qu'une
+            sieges = [s for s in sieges if not any(math.dist(c[2][1], s[1]) < 2 for c in clics)]
+        for p, to, f in sieges:
+            ajoute(p, to, f, (texte(p), p.get("sitname"), p["name"], texte(rac), rac.get("sitname"), rac["name"], p.get("desc")))
+            bilan["sieges"] += 1
+        for p, tap, (_, to, f), entre in clics:
+            vis = [q for q in tap if not q["invisible"]] or [min((q for q in parts if not q["invisible"]), key=lambda q: math.dist(q.get("wpos") or rac["gpos"], p.get("wpos") or rac["gpos"]), default=None)]
+            seul = len(clics) == 1
+            ajoute(p, to, f, (texte(p), p["name"], p.get("desc")) + ((texte(rac), rac["name"], rac.get("desc")) if seul else ()), [{"n": q["name"] or "", "p": gl(q.get("wpos") or rac["gpos"])} for q in vis[:200] if q])
+            if entre:
+                out[-1]["in"] = True
+            bilan["scripts"] += 1
+            bilan["objets"].add(rac["uuid"])
+        if vu_ailleurs or (not clics and any(x[5] for x in l)):
+            bilan["ailleurs"] += 1
+    return ({"version": 1, "generator": "oar2glb " + VERSION, "frame": "gltf", "teleports": out} if out else None), bilan
+
+
+def teleports_ecrire(scan, size, vmax, out):
+    """1.16.25 : ecrit X.teleports.json, ou retire l'ancien ; affiche le bilan"""
+    j, b = teleports_json(scan, size, vmax)
+    if j:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with open(out, "w", encoding="utf-8", newline="\n") as f:
+            f.write('{"version": 1, "generator": %s, "frame": "gltf", "teleports": [\n' % json.dumps(j["generator"]) + ",\n".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for e in j["teleports"]) + "\n]}\n")
+        print(_tr("py.oar2glb.tp_ecrits", len(j["teleports"]), out.name, b["sieges"], b["scripts"], sum(1 for e in j["teleports"] if "n" not in e)))
+    elif out.exists():
+        out.unlink()
+    if b["ailleurs"]:
+        print(_tr("py.oar2glb.tp_ailleurs", b["ailleurs"]))
+
+
 # ---------- 4. hors région ----------
 def drop_far(g, vmax, size):
     # hors région : à plus de COTE mètres du bord en horizontal, ou de --max en hauteur. 1.16.15 : avant, 10 m et 600 m : plates-formes en altitude, décors d'horizon et
@@ -6852,6 +7023,7 @@ def main():
     ap.add_argument("--tex-only", dest="tex_seul", metavar="GLB", help=_tr("py.oar2glb.help.tex_only"))
     ap.add_argument("--lights-only", dest="lum_seul", action="store_true", help=_tr("py.oar2glb.help.lights_only"))   # 1.15.90
     ap.add_argument("--doors-only", dest="portes_seul", action="store_true", help=_tr("py.oar2glb.help.doors_only"))   # 1.15.272
+    ap.add_argument("--teleports-only", dest="tp_seul", action="store_true", help=_tr("py.oar2glb.help.teleports_only"))   # 1.16.25
     ap.add_argument("--no-doors", dest="sans_portes", action="store_true", help=_tr("py.oar2glb.help.no_doors"))   # 1.15.272
     ap.add_argument("--particles-only", dest="ps_seul", action="store_true", help=_tr("py.oar2glb.help.particles_only"))   # 1.15.240
     a = ap.parse_args()
@@ -6869,6 +7041,8 @@ def main():
         sys.exit(_tr("py.oar2glb.erreur_particles_only_seul"))
     if a.portes_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul):   # 1.15.272
         sys.exit(_tr("py.oar2glb.erreur_doors_only_seul"))
+    if a.tp_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul or a.portes_seul):   # 1.16.25
+        sys.exit(_tr("py.oar2glb.erreur_teleports_only_seul"))
     if a.lum_seul and a.ps_seul and a.sortie:
         sys.exit(_tr("py.oar2glb.erreur_ps_lights_output"))
     if a.tex_seul:
@@ -6906,6 +7080,10 @@ def main():
     if a.portes_seul:      # 1.15.272 : seulement les portes (relecture de l'OAR, sans convoar ; le GLB n'est pas touche)
         scan = oar_scan(oar)
         portes_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".doors.json"), oar)
+        return
+    if a.tp_seul:      # 1.16.25 : seulement les panneaux de teleportation (relecture de l'OAR, sans convoar)
+        scan = oar_scan(oar)
+        teleports_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".teleports.json"))
         return
     if a.ps_seul and not a.lum_seul:
         # 1.15.240 : seulement les particules (relecture de l'OAR, sans convoar ; le GLB n'est pas touche) : X.particles.json et X.particles a cote de l'OAR
@@ -7056,6 +7234,7 @@ def main():
             portes_out.unlink()
     else:
         portes_ecrire(scan, size_region, a.max, portes_out, oar, g)      # 1.16.8 : avant l'ecriture du GLB, ou elles vont aussi
+    teleports_ecrire(scan, size_region, a.max, oar.with_name(oar.stem + ".teleports.json"))      # 1.16.25 : panneaux de teleportation, a cote du GLB
     tex = (a.tex_size, a.tex_quality) if (a.tex_size or a.tex_quality is not None) else None
     drop_empty_meshes(g)
     drop_empty_children(g)                   # 1.15.116 : jamais de liste children vide (glTF invalide)

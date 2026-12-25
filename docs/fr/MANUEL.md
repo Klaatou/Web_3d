@@ -133,6 +133,7 @@ Avant de refaire une conversion, supprimer l'ancien dossier intermédiaire : `Re
 | `--tex-only GLB`          | ne lance pas convoar : applique `--tex-size` et/ou `--tex-quality` à ce GLB et écrit `NOM-tex1024.glb`, `NOM-q60.glb` ou `NOM-tex1024-q60.glb` à côté (l'original n'est jamais modifié ; aucun OAR nécessaire) |
 | `--copyright TEXT`        | mention de droits écrite dans le GLB (champ `asset.copyright` de glTF, invisible pour le visiteur) ; elle suit le fichier s'il est copié et sert de preuve d'origine, sans rien empêcher ; `glb2tiles.py` la reprend dans chaque tuile (`MODELE_DE_MENACE.md` § 8) |
 | `--doors-only` | ne lance pas convoar : relit seulement les portes de l'OAR et réécrit `NOM.doors.json` (ou le fichier de `--output`) ; le GLB n'est pas touché (1.15.272, § 3.4) |
+| `--teleports-only` | ne lance pas convoar : relit seulement les panneaux de téléportation de l'OAR et réécrit `NOM.teleports.json` (ou le fichier de `--output`) ; le GLB n'est pas touché (1.16.25, § 5.29) |
 | `--no-doors` | ne pas écrire `NOM.doors.json` (1.15.272) |
 
 ### 3.3 Terrain complet des régions de plus de 256 m (v29)
@@ -1098,6 +1099,17 @@ Les portes et les tiroirs qu'un script ouvre dans OpenSim s'ouvrent aussi dans l
 - **Restent immobiles** : portes qui s'ouvrent par changement de taille, de forme ou de transparence, scripts à liste d'accès ou à menu. Le créateur peut rendre ouvrable une porte sans script (1.16.5, § 7.72).
 - **Essayé** : `tests/portes_oar.py` (interprète des scripts, clic, clic long, contact, approche, fermeture seule, deux visiteurs et un arrivant, tuiles) ; par Klaatou le 22/12/2026 : des portes de maisons et de frigos. **Non essayé** : l'écran tactile.
 
+### 5.29 Panneaux de téléportation de l'OAR (`NOM.teleports.json`, 1.16.25)
+
+Les téléporteurs qui restent dans la région marchent dans la page, en promenade. Rien n'est à poser dans le viewer : `oar2glb.py` lit les scripts et écrit `NOM.teleports.json` (`REFERENCE_JSON.md` § 11.18).
+
+- **Clic simple** sur le panneau, à 15 m au plus : l'avatar est emmené. Un panneau à plusieurs boutons a une destination par bouton.
+- **Fenêtre Arrivées** (touche **L**, § 7.24) : sous vos arrivées, le groupe **Panneaux de la région** donne une ligne par destination, même celles des tuiles pas encore chargées.
+- **Nom** : le texte flottant du panneau, sinon le mot que le script met à la place de « S'asseoir », sinon le nom de l'objet. Sans nom utile : « Panneau » et la position. Pour choisir un nom, écrire la clé `n` dans le fichier, ou poser une arrivée au même endroit : elle remplace la ligne.
+- **Passages** où l'on entre au lieu de cliquer (jeux) : cliquables, pas dans la liste.
+- **Laissés** : vers une autre région ou une autre grille (le journal en donne le nombre), et les panneaux à menu.
+- **Régions déjà converties** : `oars2site.py ... --teleports-only`, sans reconvertir.
+
 ## 6. Fabriquer la page (`glb2html.py`)
 
 `glb2html.py` fabrique la page à partir du `.glb`. Deux formes (voir le vocabulaire, § 1.1) : la page **autonome**, un seul `.html` qui contient tout ; la page **avec coquille** (`--shared-shell`), où une `index.html` commune affiche toutes les régions du dossier. Toutes les options : `docs/REFERENCE_OPTIONS.md`.
@@ -1457,6 +1469,7 @@ Sous la fenêtre **Informations / État**, la fenêtre **Arrivées** liste les p
 
 - **En promenade**, un clic sur un nom téléporte à cette arrivée.
 - **En vue globale**, un clic sur un nom fait entrer en promenade à cette arrivée.
+- Sous les arrivées, le groupe **Panneaux de la région** (1.16.25) liste les destinations des téléporteurs de l'OAR (§ 5.29).
 - **L** fait tourner la fenêtre comme **H** et **I** : masquée → déployée ; réduite → déployée ; déployée → masquée. Le titre « ▾ Arrivées » la réduit ou la déplie. Les états sont mémorisés dans le navigateur (clés `glb2html_spawn` et `glb2html_spawnFold`).
 - Une région sans arrivée n'a pas cette fenêtre ; **L** le dit par un message, et l'aide ne cite pas **L**.
 

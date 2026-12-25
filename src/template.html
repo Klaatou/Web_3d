@@ -284,6 +284,7 @@ body.touch #soundVolRow input{height:32px}
 #pad #padGrip{position:absolute;left:0;right:0;top:-22px;width:auto;height:18px}
 body.touch #pad #padGrip{top:-36px;height:32px}
 #pad.padFree{bottom:auto!important;transform:none!important}
+.spGrp{font-weight:bold;margin:6px 0 2px;border-top:1px solid #000;padding-top:4px}
 #spawnBody button{display:block;width:100%;text-align:left;font:inherit;background:#fff;color:#000;border:1px solid #000;border-radius:4px;padding:1px 6px;margin:2px 0;cursor:pointer;text-decoration:underline}
 .fold{display:block;width:100%;text-align:left;font:inherit;font-weight:bold;background:#ececec;color:#000;border:1px solid #000;border-radius:4px;padding:1px 6px;margin:0 0 4px;cursor:pointer}
 .grp{margin:2px 0}.grp b{margin-right:8px}.grp b.gt{text-transform:uppercase}.grp .hk{font-weight:bold}
@@ -468,6 +469,7 @@ oarLoad('particles', C.particlesUrl, j => { viewer.oarParticles(j, String(C.part
 viewer.oarLightMax(C.oarMaxLights);   // 1.15.268 : nombre de lumieres OpenSim allumees ensemble (absent ou faux : 10) ; le choix du visiteur (Reglages) passe apres
 oarLoad('doors', C.doorsUrl, j => viewer.oarDoors(j));   // 1.15.272 : portes de l'OAR (NOM.doors.json)
 oarLoad('lights', C.lightsUrl, j => viewer.oarLights(j));   // 1.15.85 : lumieres de l'OAR (NOM.lights.json)
+oarLoad('teleports', C.teleportsUrl, j => { if (viewer.oarTeleports(j)) refreshSpawns(); });   // 1.16.25 : panneaux de teleportation de l'OAR (NOM.teleports.json), dans la fenetre Arrivees
 let qualSync = null;   // 1.14.22 : remet les cases du cartouche « Qualite » aux valeurs en cours
 let oarFxSync = null;   // 1.15.239 : cases « Animations OpenSim » de Reglages (etat et visibilite)
 let lightSync = null;   // v42 : remet les commandes de la sous-fenêtre aux valeurs en cours (Réglages)
@@ -1948,13 +1950,13 @@ if (C.walk) {
     (C.chat && on) ? grp(tr('page.help.g.chat'), [tr('page.help.chat.enter'), tr('page.help.chat.esc'), tr('page.help.chat.arrows'), tr('page.help.chat.fold'), tr('page.help.chat.cmds')]) : null,   // 1.15.108 : /mp, /ignore, /unignore
     (viewer.voiceOK || viewer.voiceOn) ? grp(tr('page.help.g.voice'), [tr('page.help.voice.btn'), tr('page.help.voice.x'), tr('page.help.voice.cut')]) : null,
     (hasZones || C.names) ? grp(tr('page.help.g.zones'), [hasZones ? tr('page.help.zone.click') : '', hasZones ? tr('page.help.zone.cone') : '', hasZones ? tr('page.help.zone.mute') : '', C.names ? tr('page.help.zone.name') : '']) : null,
-    grp(tr('page.help.g.page'), [tr('page.help.quit'), tr('page.help.h'), tr('page.help.i'), spawnList().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', hasMap ? tr('page.help.map.ctrl') : '', C.presenceUrl ? tr('page.help.who') : '', tr('page.help.k')])
+    grp(tr('page.help.g.page'), [tr('page.help.quit'), tr('page.help.h'), tr('page.help.i'), spawnList().length || viewer.teleports().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', hasMap ? tr('page.help.map.ctrl') : '', C.presenceUrl ? tr('page.help.who') : '', tr('page.help.k')])
   ].filter(Boolean); };
   const orbitGroups = () => [
     grp(tr('page.help.g.orbit'), [tr('page.help.orbit.drag'), tr('page.help.orbit.wheel'), tr('page.help.orbit.pan'), tr('page.help.orbit.reframe')]),
     grp(tr('page.help.g.walk'), [tr('page.help.enter'), tr('page.help.landing')]),
     (hasZones || C.names) ? grp(tr('page.help.g.zones'), [hasZones ? tr('page.help.zone.click.orbit') : '', hasZones ? tr('page.help.zone.cone') : '', hasZones ? tr('page.help.zone.mute') : '', C.names ? tr('page.help.zone.name') : '']) : null,
-    grp(tr('page.help.g.page'), [tr('page.help.h'), tr('page.help.i'), spawnList().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', hasMap ? tr('page.help.map') : '', tr('page.help.center'), C.presenceUrl ? tr('page.help.who') : '', tr('page.help.k')])
+    grp(tr('page.help.g.page'), [tr('page.help.h'), tr('page.help.i'), spawnList().length || viewer.teleports().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', hasMap ? tr('page.help.map') : '', tr('page.help.center'), C.presenceUrl ? tr('page.help.who') : '', tr('page.help.k')])
   ].filter(Boolean);
   const feat = tr('page.feat', C.panel !== false ? tr('page.feat.panel.yes') : tr('common.no'), on ? tr('page.feat.presence.yes', C.room) : tr('page.feat.presence.no'), on && C.chat ? tr('common.yes') : tr('common.no'),
     on && C.spectate ? tr('common.yes') : (on ? tr('page.feat.spectate.no') : tr('common.no')), C.names ? tr('common.yes') : tr('page.feat.names.no'));
@@ -2224,9 +2226,15 @@ if (C.walk) {
   let spawnCount = 0;
   const applySpawn = () => { spawnP.apply(); if (!spawnCount) spi.hidden = true; spawnH(); };
   refreshSpawns = () => {
-    const list = spawnList(); spawnCount = list.length; spb.textContent = '';
-    for (const s of list) {
-      const b = document.createElement('button'), name = viewer.zoneLabel(s) || s.id;
+    const list = spawnList(); spb.textContent = '';
+    // 1.16.25 : puis les panneaux de teleportation de l'OAR : une ligne par destination ; celles ou une arrivee est deja posee (a 3 m pres) ne sont pas repetees
+    const pans = viewer.teleports().filter(t => !list.some(s => Math.hypot(s.x - t.pos[0], s.y - t.pos[1], s.z - t.pos[2]) <= 3)), vus = new Map();
+    for (const t of pans) vus.set(t.name, (vus.get(t.name) || 0) + 1);
+    const sorte = pans.map(t => { const xyz = t.pos.map(v => Math.round(v)).join(', '); return { x: t.pos[0], y: t.pos[1], z: t.pos[2], yaw: t.yaw, pan: true, nom: !t.name ? tr('page.spawn.panel', xyz) : vus.get(t.name) > 1 ? t.name + ' (' + xyz + ')' : t.name, sans: !t.name }; }).sort((a, b) => a.sans - b.sans || a.nom.localeCompare(b.nom, LANG, { numeric: true }));
+    spawnCount = list.length + pans.length;
+    for (const s of list.concat(sorte)) {
+      if (s === sorte[0]) { const h = document.createElement('div'); h.className = 'spGrp'; h.textContent = tr('page.spawn.panels'); spb.append(h); }
+      const b = document.createElement('button'), name = s.pan ? s.nom : viewer.zoneLabel(s) || s.id;
       b.type = 'button'; b.textContent = name;
       b.onmousedown = e => e.preventDefault();   // pas de focus : Espace et Entrée restent à la promenade et au chat
       b.onclick = () => {

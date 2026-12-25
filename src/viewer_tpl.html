@@ -778,7 +778,7 @@ function leaveTiles() {
 let oarPack = {}, oarFiles = [];
 async function readOar(stem, files) {
   const pack = {}, keep = [], find = n => files.find(f => f.name === n);
-  for (const [k, l] of [['doors', 'doors'], ['lights', 'lights'], ['particles', 'sources']]) {
+  for (const [k, l] of [['doors', 'doors'], ['lights', 'lights'], ['teleports', 'teleports'], ['particles', 'sources']]) {
     const f = find(stem + '.' + k + '.json'); if (!f) continue;
     try { const j = JSON.parse(await f.text()); if (j && Array.isArray(j[l])) { pack[k] = j; keep.push([f.name, f]); } } catch (e) { console.error(f.name, e); }
   }

@@ -26,6 +26,7 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `NOM.lights.json`                                      | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.13) | la page avec coquille commune (1.15.85)              |
 | `NOM.particles.json`                                   | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.14) | la page (1.15.243)                                   |
 | `NOM.doors.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.15) | la page (1.15.272) |
+| `NOM.teleports.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.18) | la page (1.16.25) |
 | `categories.json` | pas d'exemple | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Deux autres fichiers ont **exactement le format** de `NOM.zones.json` :
@@ -1061,3 +1062,26 @@ Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis u
 | `cat` | liste de textes | catégories, en anglais ; la page traduit celles qu'elle connaît ; `To Check` devient « À classer » |
 | `by` | texte | facultatif : créateur, 80 caractères au plus |
 | `desc` | objet | facultatif : `fr` et `en`, 800 caractères au plus chacun, affichés comme du texte |
+
+## 11.18 `NOM.teleports.json` : les panneaux de téléportation de l'OAR (1.16.25)
+
+`oar2glb.py` l'écrit à côté du GLB, **seulement si un téléporteur de l'OAR reste dans la région** ; sinon il retire l'ancien. `oars2site.py` le copie dans le dossier de la région du site. `--teleports-only` (les deux outils) refait ce seul fichier. Il peut se modifier à la main ; une nouvelle conversion l'écrase.
+
+```json
+{"version": 1, "generator": "oar2glb 1.16.25 (25/12/2026)", "frame": "gltf", "teleports": [
+{"n":"Unicorn temple","at":[120,24,-88],"to":[181,22,-127],"f":[1,0,0]},
+{"n":"Central Plaza","at":[83,23,-114],"to":[150,23,-100],"f":[0.7071,0,-0.7071],"tap":[{"n":"Central Plaza","p":[83,23,-114]}]}
+]}
+```
+
+| Clé | Type | Ce qu'elle contient |
+| --- | --- | --- |
+| `version` | nombre entier | version du format (1) |
+| `frame` | texte | `gltf` : le repère du GLB (X, Z, -Y d'OpenSim, en mètres ; Y est la hauteur) |
+| `teleports` | liste | une fiche par panneau, ou par bouton |
+| `n` | texte | facultative : nom montré dans la fenêtre Arrivées ; absente : « Panneau » et la position |
+| `at` | liste de 3 nombres | place du panneau |
+| `to` | liste de 3 nombres | arrivée |
+| `f` | liste de 3 nombres | facultative : direction du regard à l'arrivée |
+| `tap` | liste | facultative : parties à cliquer (`n`, `p`) ; absente : siège-téléporteur, que la page reconnaît dans le GLB |
+| `in` | oui | facultative : passage où l'on entre au lieu de cliquer ; pas dans la liste |
