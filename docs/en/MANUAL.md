@@ -2002,6 +2002,8 @@ A region of several hundred MB or several GB does not fit in a browser: after `g
 
 **`#pos=x,y,z[,yaw]`** (numbers only, decimal point, values limited to ±100 000; anything else is ignored): anonymous arrival at this point, with the same loading rules. The frame is that of the original model in tiles mode, that of the page (recentred model) in single-GLB mode. The help panel offers **"Copy the link to my position"**: address of the page (with `?region=`) followed by `#pos=x,y,z,yaw` (2 decimals), readable when opening; without a clipboard, the link is written in a field of the panel.
 
+**`#look=x,y,z`** (1.16.14), to add after `#pos=`: once the avatar is placed, the page puts it where this point can be seen, facing it, and shows the point for 20 seconds with an arrow visible through the walls. Same frame as `#pos=`. The links of `scripts_oar.py` use it.
+
 **One line per tile in the console** (the browser's F12 key) when it becomes ready or fails, to paste into the diagnostic chat:
 
 ```

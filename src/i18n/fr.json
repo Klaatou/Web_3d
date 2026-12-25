@@ -1517,6 +1517,7 @@
   "py.oar2glb.portes_ecrites": "[portes] {0} porte(s), écrite(s) dans {1} ; {2} objet(s) dont le script ne donne pas de mouvement simple, {3} script(s) illisible(s)",
   "py.oar2glb.portes_glb": "[portes] {0} porte(s) sur {1} écrite(s) aussi dans le GLB",
   "py.oar2glb.sieges": "[sièges] {0} place(s) assise(s) écrite(s) dans le GLB, dont {1} venant de parties invisibles ; {2} laissée(s) (objet entièrement invisible)",
+  "py.oar2glb.partages": "[pièces] {0} pièce(s) que convoar donnait à deux objets à la fois : chacun a la sienne",
   "py.oar2glb.portes_bruits": "[portes] {0} porte(s) avec bruit ; {1} son(s) de l’OAR écrit(s) dans le même fichier ({2} Ko) ; {3} porte(s) dont le son manque dans l’OAR : bruit ordinaire",
   "py.oar2glb.portes_aucune": "[portes] {0} script(s) de porte, aucun mouvement simple : rien n'est écrit",
   "py.oar2glb.erreur_doors_only_seul": "[ERREUR] --doors-only ne se combine pas avec --tex-only, --terrain-only, --diag, --lights-only ni --particles-only : un seul à la fois",

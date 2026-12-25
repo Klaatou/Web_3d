@@ -2002,6 +2002,8 @@ Une région de plusieurs centaines de Mo ou de plusieurs Go ne tient pas dans un
 
 **`#pos=x,y,z[,yaw]`** (nombres seulement, point décimal, valeurs bornées à ±100 000 ; autre chose est ignoré) : arrivée anonyme à ce point, avec les mêmes règles de chargement. Le repère est celui du modèle d'origine en mode tuiles, celui de la page (modèle recentré) en mode GLB unique. Le panneau d'aide propose **« Copier le lien de ma position »** : adresse de la page (avec `?region=`) suivie de `#pos=x,y,z,yaw` (2 décimales), lisible à l'ouverture ; sans clipboard, le lien est écrit dans un champ du panneau.
 
+**`#look=x,y,z`** (1.16.14), à ajouter après `#pos=` : une fois l'avatar posé, la page le place là où l'on voit ce point, tourné vers lui, et montre le point pendant 20 secondes par une flèche visible à travers les murs. Même repère que `#pos=`. Les liens de `scripts_oar.py` s'en servent.
+
 **Une ligne par tuile dans la console** (touche F12 du navigateur) quand elle devient prête ou échoue, à coller dans le chat de diagnostic :
 
 ```

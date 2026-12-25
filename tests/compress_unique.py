@@ -122,7 +122,10 @@ c, t = outil("--compress-site", site); rapport(c == 0 and etat(site) == ap and t
 
 A = region("Anime", anime, tmp / "s2"); av = etat(tmp / "s2"); c, t = outil("--compress-site", tmp / "s2")
 rapport(c == 3 and etat(tmp / "s2") == av and "animations" in t, "GLB anime : signale, original garde", (c, t[-300:]))
-for nom, f, mot in (("Double", double_parent, "deux parents"), ("Court", normales_courtes, "sommets")):
+D2 = region("Double", double_parent, tmp / "Double"); enfant = lire(D2)[0]["nodes"][0].get("name"); c, t = outil("--compress-site", tmp / "Double"); g2 = lire(D2)[0]
+fils = [k for x in g2["nodes"] for k in x.get("children", [])] + g2["scenes"][0]["nodes"]
+rapport(c == 0 and X in g2["extensionsUsed"] and len(fils) == len(set(fils)) and sum(x.get("name") == enfant for x in g2["nodes"]) == sum(x.get("name") == enfant for x in lire(SRC)[0]["nodes"]) + 1, "piece donnee a deux objets : chacun la sienne, region compressee", (c, t[-500:]))
+for nom, f, mot in (("Court", normales_courtes, "sommets"),):
     region(nom, f, tmp / nom); av = etat(tmp / nom); c, t = outil("--compress-site", tmp / nom)
     rapport(c == 3 and etat(tmp / nom) == av and mot in t, "fichier refuse par gltfpack : la cause est dite, original garde", (c, t[-500:]))
 if os.name != "nt" and shutil.which("gltfpack"):

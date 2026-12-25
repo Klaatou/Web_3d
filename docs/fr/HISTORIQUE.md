@@ -718,6 +718,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 25/12/2026 |            | 1.16.11 | Lot 1.16.11 : liste de ce que la conversion laisse de côté |
 | 25/12/2026 |            | 1.16.12 | Lot 1.16.12 : liste de ce qui est laissé : menus et objets qui réagissent au clic |
 | 25/12/2026 |            | 1.16.13 | Lot 1.16.13 : liste de tous les scripts et de ce que la page reprend ; régions refusées par la compression |
+| 25/12/2026 |            | 1.16.14 | Lot 1.16.14 : sièges à la bonne hauteur ; liens qui montrent un objet ; pièces partagées |
 
 ## Commandes utiles
 

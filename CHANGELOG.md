@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.14 - seats at the right height, links that show the object
+- Seen by Klaatou: the avatar sits above the bench. **Cause**: `llSitTarget` gives roughly the middle of the body, and the page took it for the top of the seat when the seat was more than 45 cm below; it could also take the top of a table. It now looks for the surface of the object under this place, otherwise that of the piece of furniture below (pose ball on a sofa).
+- **Teleporting seats**: a seat more than 12 m away from the object takes the avatar to the destination, standing, if there is a ground.
+- **`#look=x,y,z`**, with `#pos=`: the avatar is placed where this point can be seen, facing it, and an arrow shows it for 20 seconds, through the walls. The links of `scripts_oar.py` use it (seen by Klaatou: a link had put him behind the trunk of a palm tree).
+- `scripts_oar.py`: the address of the site chosen in the page is kept; the effect of doors, drawers and shutters is renamed "doors and parts that move on a click".
+- **Part given to two objects** by `convoar`: file refused by `gltfpack`, and part visible in only one of the two objects. `oar2glb.py` gives each one its own; `glb2tiles.py --compress-site` repairs the regions already converted to a single GLB.
+- Tests: `tests/asseoir.py`, `tests/scripts_oar.py`, `tests/compress_unique.py`. Not tried: the real seats and the real regions concerned.
+
 ### 25/12/2026: 1.16.13 - all the scripts of the OARs, regions left uncompressed
 - Asked by Klaatou: a page that lists **all** the scripts, where they are, and whether the page carries them over. `tools/scripts_oar.py` replaces `laisse_de_cote.py` (badly chosen name). Four states: carried over, partly, not carried over, not applicable (written in French in the page); summary, filters by region, effect and state, search, CSV. The state of the doors, the sounds and the night lamps comes from the functions of the conversion.
 - `--site`: each place becomes a link that opens the region in front of the object. `--textes MOT`: writes the text of the scripts of one effect.

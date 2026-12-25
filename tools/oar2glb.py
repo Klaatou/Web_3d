@@ -19,7 +19,7 @@ Usage :  python oar2glb.py --version
  6. Empaquetage en un seul .glb (buffers + textures intégrés), pur Python.
 Sortie : MaRegion.glb à côté de l'OAR.
 """
-import argparse, base64, io, json, math, os, re, shutil, struct, subprocess, sys, tarfile, tempfile, time, traceback, uuid, zlib
+import argparse, base64, copy, io, json, math, os, re, shutil, struct, subprocess, sys, tarfile, tempfile, time, traceback, uuid, zlib
 from pathlib import Path
 
 # <<I18N_PY>>
@@ -2034,6 +2034,33 @@ def mat_trs(m):
 def rot_vec(q, v):
     m = quat_mat(q)
     return [sum(m[c * 4 + r] * v[c] for c in range(3)) for r in range(3)]
+
+
+def separer_partages(g):
+    """1.16.14 : convoar donne parfois une meme piece a deux objets (un noeud enfant de deux parents : glTF invalide, gltfpack le refuse et la page ne montre la piece que dans un des deux) :
+    chacun recoit la sienne. Rend le nombre de pieces recopiees."""
+    noeuds, vus, n = g.get("nodes", []), set(), 0
+
+    def copie(k, haut=()):
+        if k in haut:
+            raise ValueError("glTF : boucle")
+        x = copy.deepcopy(noeuds[k])
+        if x.get("children"):
+            x["children"] = [copie(c, haut + (k,)) for c in x["children"]]
+        noeuds.append(x)
+        return len(noeuds) - 1
+    pile = [s["nodes"] for s in g.get("scenes", [])[:1] if s.get("nodes")]
+    while pile:
+        fils = pile.pop()
+        for i, c in enumerate(fils):
+            if c in vus:
+                fils[i] = copie(c)
+                n += 1
+            else:
+                vus.add(c)
+                if noeuds[c].get("children"):
+                    pile.append(noeuds[c]["children"])
+    return n
 
 
 class Tree:
@@ -6864,6 +6891,9 @@ def main():
     if not gltfs:
         sys.exit(_tr("py.oar2glb.erreur_aucun_gltf_produit_dans_0", outdir))
     g = load_gltf(gltfs[-1])
+    n = separer_partages(g)                  # 1.16.14 : avant toute correspondance avec les objets de l'OAR
+    if n:
+        print(_tr("py.oar2glb.partages", n))
     check(g)
     drop_empty_meshes(g)                     # 1.15.116 : meshes vides de convoar (glTF invalide sinon)
     if objs and any(not (0 <= o["pos"][0] <= 256 and 0 <= o["pos"][1] <= 256) for o in objs):

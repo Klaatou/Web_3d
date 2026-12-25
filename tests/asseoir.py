@@ -40,6 +40,12 @@ def region(path):
     n("Sol", (100, 9.5, -100), (60, 1, 60), haut=True, mat=1)
     chaise("Chaise", (96, 10, -100), math.radians(180)); chaise("Oblique", (99, 10, -100), math.radians(150))
     n("Banc", (103, 10.25, -100), (2.4, 0.5, 0.5), haut=True, extras={"sits": [{"p": [-0.8, 0.3, 0], "f": [0, 0, 1]}, {"p": [0.8, 0.3, 0], "f": [0, 0, 1]}]})
+    # 1.16.14 : hauteur de l'assise : banc de 45 cm au bord d'une table de 80 cm, place du script a 95 cm ; tabouret, place 90 cm au-dessus ; boule sur un canape ; siege-teleporteur
+    n("Tablee", (108, 10, -100), haut=True, enfants=(n("Tablee_banc", (0, 0.225, 0.6), (2, 0.45, 0.4)), n("Tablee_plateau", (0, 0.77, -0.05), (2, 0.06, 1.2))), extras={"sits": [{"p": [0, 0.95, 0.5], "f": [0, 0, 1]}]})
+    n("Tabouret", (112, 10.2, -100), (0.4, 0.4, 0.4), haut=True, extras={"sits": [{"p": [0, 1.1, 0], "f": [0, 0, 1]}]})
+    n("Canape", (116, 10.25, -100.3), (2, 0.5, 0.6), haut=True); n("Boule", (116, 10.8, -100), (0.2, 0.2, 0.2), haut=True, extras={"sits": [{"p": [0, 0.15, -0.2], "f": [0, 0, 1]}]})
+    n("Borne", (120, 10.5, -100), (0.4, 1, 0.4), haut=True, extras={"sits": [{"p": [-28, 1, 10], "f": [1, 0, 0]}, {"p": [400, 1, 0], "f": [1, 0, 0]}]})
+    n("Vide", (124, 10.5, -100), (0.4, 1, 0.4), haut=True, extras={"sits": [{"p": [400, 1, 0], "f": [1, 0, 0]}]})
     n("Door", (90, 11, -100), (1, 2, 0.1), haut=True)      # attendue par Page.ouvrir (portes_createur.py)
     g = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}], "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 96}, {"buffer": 0, "byteOffset": 96, "byteLength": 72}],
          "accessors": [{"bufferView": 0, "componentType": 5126, "count": 8, "type": "VEC3", "min": [-0.5] * 3, "max": [0.5] * 3}, {"bufferView": 1, "componentType": 5123, "count": 36, "type": "SCALAR"}],
@@ -51,7 +57,7 @@ def region(path):
 
 class Page(portes_createur.Page):
     async def ouvrir(self, *a, **k):
-        await super().ouvrir(*a, **k); await self.ev("document.getElementById('pad').style.display = 'none'"); return self      # les fleches a l'ecran couvrent les sieges bas
+        await super().ouvrir(*a, **k); await self.ev("for (const i of ['pad', 'dock', 'chat', 'opts']) { const e = document.getElementById(i); if (e) e.style.display = 'none'; }"); return self      # les fleches a l'ecran couvrent les sieges bas
 
 
 def test_conversion():
@@ -129,6 +135,14 @@ async def main():
             await v.ev("(() => { const o = window.__v.scene.getObjectByName('Banc'); o.visible = true; o.position.x -= 2; o.position.y -= 1; o.rotation.y -= 0.5; o.updateMatrix(); o.updateMatrixWorld(true); })()")
             await v.devant("Banc", 3); await assieds(v, "Banc", dx=0.7, dy=0.2, dz=0.25); await v.devant("Chaise", 3); rapport(not (await v.ev(W))["sit"], "teleportation : debout")
             await v.devant("Banc", 3); await assieds(v, "Banc", dx=0.7, dy=0.2, dz=0.25); await v.pg.keyboard.press("Home"); await v.pg.wait_for_timeout(300); x = await v.ev("window.__v.getWalk()"); rapport(x["flying"] and not (await v.ev(W))["sit"], "vol : debout"); await v.pg.keyboard.press("Home")
+            for nom, h, dy, dz in (("Tablee", 0.45, 0.2, 0.8), ("Tabouret", 0.4, 0, 0.2), ("Boule", 0.5, 0, 0.1)):      # hauteurs au-dessus du sol (10 m dans le fichier)
+                c = await v.devant(nom, 3); s0 = c[1] - {"Tablee": 0, "Tabouret": 0.2, "Boule": 0.8}[nom]; b, w = await assieds(v, nom, dy=dy, dz=dz)
+                rapport(w and w["sit"] and abs(w["p"][1] + 0.5 - s0 - h) < 0.03, f"{nom} : assis sur la bonne surface ({h} m)", (w, s0, b))
+            c = await v.devant("Borne", 3); b = await v.bulle("Borne", dy=0.2); await v.bouton("sit"); await v.pg.wait_for_timeout(500); w = await v.ev(W)
+            rapport(not w["sit"] and math.hypot(w["p"][0] - c[0] + 28, w["p"][2] - c[2] - 10) < 1.6 and abs(w["p"][1] - c[1] + 0.5) < 0.05, "siege-teleporteur : emmene a l'arrivee, debout sur le sol", (w, c))
+            await v.devant("Vide", 3); a0 = await v.ev(W); b = await v.bulle("Vide", dy=0.2)
+            if "sit" in b["acts"]: await v.bouton("sit"); await v.pg.wait_for_timeout(400)
+            w = await v.ev(W); rapport(math.dist(w["p"], a0["p"]) < 5, "arrivee sans sol : on n'y va pas", (a0, w))
             print("--- 3. deux visiteurs")
             w = await Page().ouvrir(br, url, False); await v.devant("Banc", 3); _, m = await assieds(v, "Banc", dx=0.7, dy=0.2, dz=0.25); await w.pg.wait_for_timeout(800)
             q = await w.ev(AUTRE); rapport(len(q) == 1 and q[0][0] and math.dist(q[0][1], m["p"]) < 0.1, "l'autre me voit assis, a ma place", (q, m))

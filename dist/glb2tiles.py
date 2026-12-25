@@ -163,8 +163,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.13 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
-MARK = "eb38ef9d"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.14 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
+MARK = "16526989"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -2706,6 +2706,33 @@ def reparer_nan(g, d, deb):
     return bytes(d), True
 
 
+def separer_partages(g):
+    """1.16.14 : comme oar2glb.py : convoar donne parfois une meme piece a deux objets (un noeud enfant de deux parents : glTF invalide, gltfpack le refuse et la page ne montre la piece que dans un des deux) :
+    chacun recoit la sienne. Rend le nombre de pieces recopiees."""
+    noeuds, vus, n = g.get("nodes", []), set(), 0
+
+    def copie(k, haut=()):
+        if k in haut:
+            raise ValueError("glTF : boucle")
+        x = copy.deepcopy(noeuds[k])
+        if x.get("children"):
+            x["children"] = [copie(c, haut + (k,)) for c in x["children"]]
+        noeuds.append(x)
+        return len(noeuds) - 1
+    pile = [s["nodes"] for s in g.get("scenes", [])[:1] if s.get("nodes")]
+    while pile:
+        fils = pile.pop()
+        for i, c in enumerate(fils):
+            if c in vus:
+                fils[i] = copie(c)
+                n += 1
+            else:
+                vus.add(c)
+                if noeuds[c].get("children"):
+                    pile.append(noeuds[c]["children"])
+    return n
+
+
 def preparer(ch, dest, lumineux, unique=False):
     """1.15.281 : copie d'une tuile, prête pour gltfpack (les octets ne changent pas, seulement l'en-tête) ; rend faux si rien n'est à préparer.
     - gltfpack réunit les faces d'un mesh qui ont la même matière ; X.lights.json désigne les faces qui brillent par leur numéro : les faces d'un objet
@@ -2719,6 +2746,8 @@ def preparer(ch, dest, lumineux, unique=False):
     g = json.loads(d[20:20 + n].decode("utf-8"))
     deb = 28 + n                                   # début du bloc BIN
     d, change = reparer_nan(g, d, deb)
+    if unique and separer_partages(g):
+        change = True
     noeuds, meshes = g.get("nodes", []), g.get("meshes", [])
     parent = {c: k for k, x in enumerate(noeuds) for c in x.get("children", [])}
     if unique:
@@ -2930,6 +2959,7 @@ def finir(ch, tmp, unique):
     """1.15.285 : après gltfpack : le copyright du GLB d'origine est remis (gltfpack le perd) ; région en un seul GLB : comparée à l'original (comparer_unique)"""
     if unique:
         g, b = lire_glb(ch)
+        separer_partages(g)
     else:
         g, b = entete_json(ch), b""
     droits = (g.get("asset") or {}).get("copyright")

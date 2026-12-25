@@ -33,6 +33,7 @@ CHAINE = re.compile(r'"((?:[^"\\\n]|\\.){3,300})"')
 URL = re.compile(r"https?://[^\s\"'<>\\]+", re.I)
 DEST = re.compile(r"^(?:hop://|https?://|secondlife://)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}:\d{2,5}(?:[:/ ].*)?$|^hop://", re.I)
 OUI, PARTIE, NON, RIEN = 0, 1, 2, 3
+ADRESSE = "http://localhost:8000/index.html"
 ETATS = ["Repris", "En partie", "Non repris", "Sans objet"]
 
 
@@ -120,9 +121,9 @@ def effets_du_script(code, nom, p, parts, vrai):
     vehicule = FIXES[6][1].search(code)
     if oar2glb.PORTE_BOUGE.search(code) and not vehicule:
         if oar2glb.PORTE_DECL.search(code) and (oar2glb.PORTE_MOT.search(code) or oar2glb.PORTE_MOT.search(nom + " " + (racine["name"] or "") + " " + (p["name"] or ""))):
-            out.append(("Portes, tiroirs et volets", OUI, "s'ouvre dans la page", "") if porte else ("Portes, tiroirs et volets", NON, "mouvement non compris ; « Rendre ouvrable » dans la page", ""))
+            out.append(("Portes et parties mobiles au clic", OUI, "bouge dans la page", "") if porte else ("Portes et parties mobiles au clic", NON, "mouvement non compris ; « Rendre ouvrable » dans la page", ""))
         elif porte:
-            out.append(("Portes, tiroirs et volets", OUI, "s'ouvre dans la page", ""))
+            out.append(("Portes et parties mobiles au clic", OUI, "bouge dans la page", ""))
         elif oar2glb.PORTE_DECL.search(code):
             out.append(("Objets qui bougent au clic ou à l'approche", NON, "reste à sa place ; « Rendre ouvrable » dans la page si c'est un battant", ""))
         else:
@@ -155,14 +156,14 @@ def effets_du_script(code, nom, p, parts, vrai):
         if tuple(p.get("wpos") or racine["gpos"]) in sons:
             out.append(("Sons d'ambiance", OUI, "joué dans la page", "sons"))
         elif porte and oar2glb.PORTE_BOUGE.search(code):
-            out.append(("Bruit d'une porte", OUI, "joué avec la porte", "sons"))
+            out.append(("Bruit d'une porte ou d'une partie mobile", OUI, "joué quand elle bouge", "sons"))
         elif not touche:
             out.append(("Sons", NON, "", "sons"))
     # --- le reste
     fait = {x[0] for x in out}
     if touche and re.search(r"\bllDialog\s*\(", code):
         out.append(("Menus au clic", NON, "à poser : zone lien ou panneau, selon le menu", "phrases"))
-    elif touche and not fait & {"Portes, tiroirs et volets", "Téléporteurs", "Liens vers une page web", "Vendeurs et distributeurs", "Diaporamas et panneaux qui changent"}:
+    elif touche and not fait & {"Portes et parties mobiles au clic", "Téléporteurs", "Liens vers une page web", "Vendeurs et distributeurs", "Diaporamas et panneaux qui changent"}:
         e = [n for n, r in EFFETS if r.search(code)]
         if e:
             out.append(("Autres réactions au clic", NON, "change au clic : " + ", ".join(e), "sons"))
@@ -271,8 +272,9 @@ const D = JSON.parse(document.getElementById('d').textContent), $ = i => documen
 const ET = D.etats, SG = ['●', '◐', '○', '–'], nb = l => Math.max(1, l[4].length), opt = (s, v, t) => { const o = E('option', t); o.value = v; s.append(o); };
 opt($('r'), '', 'Toutes'); D.regions.forEach((r, i) => opt($('r'), i, r[0])); opt($('q'), '', 'Tous'); D.effets.forEach((q, i) => opt($('q'), i, q)); opt($('s'), '', 'Tous'); ET.forEach((s, i) => opt($('s'), i, SG[i] + ' ' + s));
 if (!D.regions.some(r => r[1])) $('al').hidden = true;
+try { const u = localStorage.getItem('scripts_oar_adresse'); if (u && $('a').value === D.defaut) $('a').value = u; } catch (_) {}   // l'adresse choisie dans la page est gardee
 const voir = (r, p) => { const v = D.regions[r][1]; if (!v) return null; let x = p[0], z = -p[1]; for (let i = 0; i < v[1]; i++) [x, z] = [z, -x]; let c = [v[2], v[4]]; for (let i = 0; i < v[1]; i++) c = [c[1], -c[0]];
-  return $('a').value.trim() + '?region=' + v[0] + '/' + v[0] + '#pos=' + [x - c[0], p[2] - v[3] + 1, z - c[1] + 3].map(q => q.toFixed(1)).join(',') + ',0'; };
+  return $('a').value.trim() + '?region=' + v[0] + '/' + v[0] + '#pos=' + [x - c[0], p[2] - v[3] + 1, z - c[1] + 3].map(q => q.toFixed(1)).join(',') + ',0&look=' + [x - c[0], p[2] - v[3], z - c[1]].map(q => q.toFixed(1)).join(','); };
 let L = [], vu = 0;
 function bilan() { const t = $('t'), T = D.effets.map(() => [0, 0, 0, 0, new Set()]), r = $('r').value; for (const l of D.lignes) if (r === '' || l[0] === +r) { T[l[1]][l[2]] += nb(l); T[l[1]][4].add(l[0]); }
   t.replaceChildren(E('tr', null, E('th', 'Effet'), ...ET.map((s, i) => E('th', SG[i] + ' ' + s)), E('th', 'Régions'))); const S = [0, 0, 0, 0];
@@ -286,7 +288,7 @@ function suite() { const f = document.createDocumentFragment(); for (const l of 
   $('b').append(f); vu = Math.min(L.length, vu + 200); $('p').hidden = vu >= L.length; $('c').textContent = L.reduce((a, l) => a + nb(l), 0) + ' objet(s), ' + L.length + ' ligne(s)' + (vu < L.length ? ' ; ' + vu + ' affichées' : ''); }
 function tri() { const r = $('r').value, q = $('q').value, s = $('s').value, m = $('m').value.trim().toLowerCase(); vu = 0; $('b').replaceChildren();
   L = D.lignes.filter(l => (r === '' || l[0] === +r) && (q === '' || l[1] === +q) && (s === '' || l[2] === +s) && (!m || [D.regions[l[0]][0], l[3], ...l[5], ...l[6]].join('\n').toLowerCase().includes(m))); suite(); }
-$('r').onchange = () => { bilan(); tri(); }; $('q').onchange = $('s').onchange = $('a').onchange = tri; let w; $('m').oninput = () => { clearTimeout(w); w = setTimeout(tri, 200); }; $('p').onclick = suite;
+$('r').onchange = () => { bilan(); tri(); }; $('q').onchange = $('s').onchange = tri; $('a').onchange = () => { try { localStorage.setItem('scripts_oar_adresse', $('a').value.trim()); } catch (_) {} tri(); }; let w; $('m').oninput = () => { clearTimeout(w); w = setTimeout(tri, 200); }; $('p').onclick = suite;
 $('z').onclick = () => { for (const i of 'rqs') $(i).value = ''; $('m').value = ''; bilan(); tri(); };
 $('n').textContent = D.regions.filter(r => r[2]).map(r => r[0] + ' : ' + r[2]).join(' ; '); bilan(); tri();
 </script></body></html>"""
@@ -298,7 +300,7 @@ def page(res, adresse):
     for k, (_, l, _, _) in enumerate(res):
         for t, e, objet, places, ns, d, dit in l:
             lignes.append([k, rang[t], e, objet, places, ns, d, dits.setdefault(dit, len(dits))])
-    j = json.dumps({"etats": ETATS, "regions": [[n, v, note] for n, _, note, v in res], "effets": effets, "dits": list(dits), "lignes": lignes}, ensure_ascii=False, separators=(",", ":"))
+    j = json.dumps({"etats": ETATS, "defaut": ADRESSE, "regions": [[n, v, note] for n, _, note, v in res], "effets": effets, "dits": list(dits), "lignes": lignes}, ensure_ascii=False, separators=(",", ":"))
     h = PAGE.replace("%DATE%", time.strftime("%d/%m/%Y à %H:%M")).replace("%ADRESSE%", adresse.replace("&", "&amp;").replace('"', "&quot;"))
     return h.replace("%DONNEES%", j.replace("<", "\\u003c"))
 
@@ -312,7 +314,7 @@ def main():
     ap.add_argument("--sortie", default="scripts_oar.html", help="page a ecrire ; le CSV porte le meme nom (defaut : scripts_oar.html, dans le dossier courant)")
     ap.add_argument("--region", default="", help="seulement les OAR dont le nom contient ce mot")
     ap.add_argument("--site", default="", help="dossier du site : un lien par place, qui ouvre la region devant l'objet")
-    ap.add_argument("--adresse", default="http://localhost:8000/index.html", help="adresse du site pour ces liens (modifiable aussi dans la page ; defaut : %(default)s)")
+    ap.add_argument("--adresse", default=ADRESSE, help="adresse du site pour ces liens (modifiable aussi dans la page ; defaut : %(default)s)")
     ap.add_argument("--max", type=float, default=600.0, help="hauteur au plus d'un objet garde par la conversion, en metres (comme oar2glb.py ; defaut : 600)")
     ap.add_argument("--textes", default="", metavar="MOT", help="ecrit aussi le texte des scripts dont l'effet contient ce mot, 60 au plus, les plus repandus d'abord")
     a = ap.parse_args()

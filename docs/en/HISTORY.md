@@ -718,6 +718,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 25/12/2026 |            | 1.16.11 | Batch 1.16.11 : list of what the conversion leaves out |
 | 25/12/2026 |            | 1.16.12 | Batch 1.16.12 : list of what is left out: menus and objects that react to a click |
 | 25/12/2026 |            | 1.16.13 | Batch 1.16.13 : list of all the scripts and of what the page carries over; regions refused by the compression |
+| 25/12/2026 |            | 1.16.14 | Batch 1.16.14 : seats at the right height; links that show an object; shared parts |
 
 ## Useful commands
 

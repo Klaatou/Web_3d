@@ -1773,6 +1773,28 @@ function createViewer(container, cfg0, loader) {
     walkStep(0); dirty = true;
     return true;
   }
+  // 1.16.14 : #look=x,y,z : pose l'avatar la ou l'on voit ce point, a quelques metres, tourne vers lui, et montre le point 20 s par une fleche visible a travers les murs. Rend faux tant que
+  // le sol d'autour n'est pas charge ; vrai une fois fait (sans place degagee : l'avatar reste ou le lien l'a mis, la fleche est montree quand meme)
+  let lookMark = null;
+  function lookAtPoint(t) {
+    const G = W.grid; if (!model || !walking || !G || !Array.isArray(t) || t.length !== 3 || !t.every(Number.isFinite)) return false;
+    if (G.pending && G.pending(t[0], t[2])) return false;
+    const T = new THREE.Vector3(t[0], t[1] + 0.3, t[2]), e = new THREE.Vector3(), r = new THREE.Raycaster(); let best = null;
+    for (const d of [3, 4.5, 2]) for (let i = 0; i < 12; i++) {
+      const a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, x = T.x + Math.sin(a) * d, z = T.z + Math.cos(a) * d, g = G.ground(x, z, T.y + 1.5); if (g === null || g < T.y - 5) continue;
+      let n = 0; for (let k = 0; k < 8; k++) if (G.wall(x, g + 1, z, Math.sin(k * Math.PI / 4), Math.cos(k * Math.PI / 4), 0.45)) n += 3;      // coince contre quelque chose
+      const der = G.wall(x, g + 1.6, z, Math.sin(a), Math.cos(a), 2.5); if (der) n += 1;                                            // pas de recul pour la camera
+      e.set(x, g + cfg.eyeHeight, z); const l = e.distanceTo(T); r.set(e, T.clone().sub(e).normalize()); r.near = 0.05; r.far = l;
+      const h = r.intersectObject(model, true).find(q => q.object.isMesh && visibleUp(q.object)); if (h && h.distance < l - 1) n += 10;   // quelque chose cache le point (l'objet lui-meme : a 1 m au plus)
+      n += Math.abs(g + 1 - T.y) * 0.3 + i * 0.02 + (d === 3 ? 0 : 0.5); if (!best || n < best.n) best = { n, x, g, z };
+    }
+    if (best && best.n < 10) { W.pos.set(best.x, best.g, best.z); W.spawn.copy(W.pos); W.yaw = W.tyaw = Math.atan2(best.x - T.x, best.z - T.z); W.pitch = 0; W.vy = 0; W.grounded = true; walkStep(0); }
+    if (lookMark) scene.remove(lookMark);
+    const m = lookMark = new THREE.Group(), c = (s, col, o) => { const q = new THREE.Mesh(new THREE.ConeGeometry(0.16 * s, 0.45 * s, 4), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, toneMapped: false, fog: false })); q.rotation.x = Math.PI; q.renderOrder = o; q.raycast = () => {}; m.add(q); };
+    c(1.35, 0x000000, 998); c(1, 0xffffff, 999); m.name = 'lookMark'; m.position.set(t[0], t[1] + 1.3, t[2]); scene.add(m); dirty = true;
+    setTimeout(() => { if (lookMark === m) { scene.remove(m); lookMark = null; dirty = true; } }, 20000);
+    return true;
+  }
   // v46 : vue globale pas à pas (flèches à l'écran) : fwd, side, dir dans [-1, 1], dt en secondes. Le pas suit la distance de la caméra à la cible
   // (60 % de cette distance par seconde, 2 m au moins) ; tourner : 1,2 rad/s autour de la cible (gauche = sens inverse des aiguilles vu d'en haut) ;
   // rapprocher / éloigner : facteur e^(1,2 dt), dans les bornes d'OrbitControls. Sans effet en promenade.
@@ -6673,7 +6695,24 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // point clique s'il est a plat, sinon le dessus de l'objet juste derriere lui. W.seat = { n : noeud suivi, l : place dans son repere, d : regard dans son repere, yaw, back : place d'avant }
   const SIT_LOIN = 15, SIT_PRIS = 0.45;
   const seatTaken = p => { for (const q of P.peers.values()) if (q.g.visible && q.g.userData.sit && Math.hypot(q.tx - p.x, q.ty + SIT_H - p.y, q.tz - p.z) < SIT_PRIS) return true; return false; };
-  function seatFind(n) {   // { p : point de l'assise, yaw, n, taken } ou null ; la place libre la plus proche du point clique
+  // 1.16.14 : hauteur de l'assise pour la place p d'un script. llSitTarget donne a peu pres le milieu du corps, pas le dessus du siege : on prend la surface a plat de l'objet la plus proche de
+  // 40 cm sous p (de 1,3 m dessous a 30 cm dessus) ; sinon celle d'un autre objet (boule de pose au-dessus d'un canape), de 70 cm dessous a 20 cm dessus ; sinon p. Avant : 45 cm dessous au
+  // plus, et jusqu'a 50 cm dessus : l'avatar restait en l'air, ou prenait le plateau de la table pour le banc.
+  const SIT_RAY = new THREE.Raycaster();
+  function seatHaut(top, p) {
+    let a = null, b = null; const but = p.y - 0.4;
+    SIT_RAY.set(new THREE.Vector3(p.x, p.y + 0.3, p.z), new THREE.Vector3(0, -1, 0)); SIT_RAY.near = 0; SIT_RAY.far = 1.6;
+    for (const h of SIT_RAY.intersectObject(model, true)) {
+      const o = h.object; if (!o.isMesh || !visibleUp(o) || !h.face || Math.abs(h.face.normal.clone().transformDirection(o.matrixWorld).y) < 0.5) continue;
+      const m = Array.isArray(o.material) ? o.material[h.face.materialIndex] : o.material; if (m && m.transparent && m.opacity === 0) continue;
+      const part = mergedPart(o, h.faceIndex), src = part ? part.node : o, y = h.point.y, lui = (isImportedNode(src) ? importedTop(src) : carryNodeOf(src)) === top;
+      if (lui) { if (a === null || Math.abs(y - but) < Math.abs(a - but)) a = y; }
+      else if (y > p.y - 0.7 && y < p.y + 0.2 && (b === null || Math.abs(y - but) < Math.abs(b - but))) b = y;
+    }
+    return a !== null ? a : b !== null ? b : p.y;
+  }
+  const SIT_TP = 12;   // m : une place assise plus loin que cela est un siege-teleporteur (on s'y assoit pour etre emmene ailleurs)
+  function seatFind(n) {   // { p : point de l'assise, yaw, n, taken } ou null ; la place libre la plus proche du point clique ; { tp : arrivee, yaw } pour un siege-teleporteur
     const G = W.grid, pt = PICK.pt; if (!G || !pt || !n) return null;
     const top = isImportedNode(n) ? importedTop(n) : carryNodeOf(n) || n, q = new THREE.Quaternion(), L = [];
     top.updateWorldMatrix(true, true);
@@ -6682,15 +6721,16 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       for (const x of a.slice(0, 32)) {
         if (!x || !Array.isArray(x.p) || !Array.isArray(x.f) || x.p.length !== 3 || x.f.length !== 3 || ![...x.p, ...x.f].every(Number.isFinite)) continue;
         o.getWorldQuaternion(q); const p = new THREE.Vector3(...x.p).applyQuaternion(q).add(o.getWorldPosition(new THREE.Vector3())), f = new THREE.Vector3(...x.f).applyQuaternion(q);
-        const g = G.ground(p.x, p.z, p.y + 0.5); if (g !== null && g > p.y - 0.45) p.y = g;   // l'assise que l'on voit, si elle est pres de la place dite par le script
-        L.push({ p, yaw: Math.hypot(f.x, f.z) > 0.05 ? Math.atan2(-f.x, -f.z) : W.yaw, n: o, taken: seatTaken(p) });
+        const yaw = Math.hypot(f.x, f.z) > 0.05 ? Math.atan2(-f.x, -f.z) : W.yaw;
+        if (p.distanceTo(pt) > SIT_TP) { const g = G.ground(p.x, p.z, p.y + 2); if (g !== null ? g > p.y - 8 : G.pending && G.pending(p.x, p.z)) L.push({ p, tp: p.toArray(), yaw, taken: false }); continue; }   // sans sol a l'arrivee : ignoree
+        p.y = seatHaut(top, p); L.push({ p, yaw, n: o, taken: seatTaken(p) });
       }
     });
-    if (L.length) { L.sort((a, b) => a.taken - b.taken || a.p.distanceTo(pt) - b.p.distanceTo(pt)); return L[0]; }
+    if (L.length) { L.sort((a, b) => !!a.tp - !!b.tp || a.taken - b.taken || a.p.distanceTo(pt) - b.p.distanceTo(pt)); return L[0]; }
     const p = pt.clone();
     if (PICK.up < 0.7) {   // clic sur le dossier ou un cote : une surface de l'objet juste devant ou juste derriere, la plus proche de 50 cm de haut
       const dx = pt.x - camera.position.x, dz = pt.z - camera.position.z, l = Math.hypot(dx, dz) || 1, b = nodeBox(top, new THREE.Box3()).expandByScalar(0.02); let ok = null, e = 9;
-      for (const d of [0.25, -0.25, 0.45, -0.45]) { const x = pt.x + dx / l * d, z = pt.z + dz / l * d, g = G.ground(x, z, pt.y + 0.4); if (g === null || g < b.min.y + 0.07 || !b.containsPoint(carryW.set(x, g, z))) continue; const q = Math.abs(g - W.pos.y - 0.5) + Math.abs(d) * 0.2; if (q < e) { e = q; ok = [x, g, z]; } }
+      for (const d of [0.25, -0.25, 0.45, -0.45]) { const x = pt.x + dx / l * d, z = pt.z + dz / l * d, g = G.ground(x, z, pt.y + 0.4); if (g === null || g < b.min.y + 0.07 || (g > pt.y + 0.25 && g > W.pos.y + 0.65) || !b.containsPoint(carryW.set(x, g, z))) continue; const q = Math.abs(g - W.pos.y - 0.5) + Math.abs(d) * 0.2; if (q < e) { e = q; ok = [x, g, z]; } }
       if (!ok) return null; p.set(ok[0], ok[1], ok[2]);
     }
     const h = p.y - W.pos.y; if (h < 0.12 || h > 3) return null;   // un sol, un tapis, un toit : pas un siege
@@ -6702,6 +6742,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function seatOn(n) {
     const s = seatFind(n); if (!s) return false;
     if (s.taken) { if (onCarry) onCarry('sittaken', ''); return false; }
+    if (s.tp) { if (CARRY.node) carryDrop(false); if (onPick) onPick(null, 0, 0); return teleportTo(s.tp, s.yaw); }   // 1.16.14
     if (CARRY.node) carryDrop(false); const back = W.seat ? W.seat.back : { p: W.pos.clone(), yaw: W.yaw };
     if (W.fly) { W.fly = false; if (onFly) onFly(false); }
     s.n.updateWorldMatrix(true, false); const inv = new THREE.Matrix4().copy(s.n.matrixWorld).invert(), q = s.n.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -8084,6 +8125,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     deletedList, restoreDeleted, restoreAllDeleted, deletedNear,   // 1.15.195
     modsList, modsKeep, modsKeepAll, get isCreator() { return isCreator162(); }, get importAllowed() { return importOK(); },   // 1.15.255
+    lookAtPoint,
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };
 }

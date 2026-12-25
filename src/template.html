@@ -479,6 +479,11 @@ const posArr = (() => {
   return v;
 })();
 const arrival = H.has('spawn') || !!posArr;
+// 1.16.14 : #look=x,y,z (avec #pos=) : une fois l'avatar pose, le mettre la ou l'on voit ce point, et montrer le point
+if (posArr && H.has('look')) {
+  const v = (H.get('look') || '').split(',').map(x => (x.trim() === '' ? NaN : Number(x)));
+  if (v.length === 3 && v.every(x => Number.isFinite(x) && Math.abs(x) <= 1e5)) { const t0 = Date.now(), t = setInterval(() => { if (viewer.lookAtPoint(v) || Date.now() - t0 > 120000) clearInterval(t); }, 300); }
+}
 const keepTarget = C.targetExplicit !== false;   // --target explicite (ou configuration sans cette clé, d'avant la v33) : le cadrage de départ reste la cible
 const fade = document.getElementById('fade');
 // 1.4.5 : « À propos de la région » : NOM.about.<langue>.txt, sinon NOM.about.txt, à côté de NOM.config.json (région chargée par la coquille ; absent d'une page autonome).

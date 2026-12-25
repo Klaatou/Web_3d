@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.14 - sièges à la bonne hauteur, liens qui montrent l'objet
+- Constat de Klaatou : l'avatar est assis au-dessus du banc. **Cause** : `llSitTarget` donne à peu près le milieu du corps, et la page le prenait pour le dessus du siège quand celui-ci était à plus de 45 cm dessous ; elle pouvait aussi prendre le plateau d'une table. Elle cherche maintenant la surface de l'objet qui est sous cette place, sinon celle du meuble placé dessous (boule de pose sur un canapé).
+- **Sièges-téléporteurs** : une place assise à plus de 12 m de l'objet emmène l'avatar à l'arrivée, debout, s'il y a un sol.
+- **`#look=x,y,z`**, avec `#pos=` : l'avatar est placé là où l'on voit ce point, tourné vers lui, et une flèche le montre pendant 20 secondes, à travers les murs. Les liens de `scripts_oar.py` s'en servent (constat de Klaatou : un lien l'avait mis derrière un tronc de palmier).
+- `scripts_oar.py` : l'adresse du site choisie dans la page est gardée ; « Portes, tiroirs et volets » devient « Portes et parties mobiles au clic ».
+- **Pièce donnée à deux objets** par `convoar` : fichier refusé par `gltfpack`, et pièce visible dans un seul des deux objets. `oar2glb.py` donne à chacun la sienne ; `glb2tiles.py --compress-site` répare les régions déjà converties en un seul GLB.
+- Tests : `tests/asseoir.py`, `tests/scripts_oar.py`, `tests/compress_unique.py`. Non essayé : les vrais sièges et les vraies régions concernées.
+
 ### 25/12/2026 : 1.16.13 - tous les scripts des OAR, régions non compressées
 - Demande de Klaatou : une page qui liste **tous** les scripts, où ils sont, et si la page les reprend. `tools/scripts_oar.py` remplace `laisse_de_cote.py` (nom mal choisi). Quatre états : Repris, En partie, Non repris, Sans objet ; bilan, filtres par région, effet et état, recherche, CSV. L'état des portes, des sons et des lampes de nuit vient des fonctions de la conversion.
 - `--site` : chaque place devient un lien qui ouvre la région devant l'objet. `--textes MOT` : écrit le texte des scripts d'un effet.
