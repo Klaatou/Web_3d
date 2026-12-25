@@ -651,7 +651,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.16.16 (25/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.16 (25/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.16.18 (25/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.18 (25/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -1753,15 +1753,19 @@ function createViewer(container, cfg0, loader) {
     for (const t of want) if (t.tWant === undefined) t.tWant = now;
     // v33 : tant que les tuiles de l'arrivée demandée ne sont pas prêtes, aucune autre tuile ne démarre
     if (anchorOpen()) want = want.filter(t => TL.anchor.tiles.includes(t));
+    // 1.16.18 : tuile du sol devant l'avatar arrete (markWait) : elle passe avant les autres et entre meme si le budget est plein, comme celle qui le contient. Avant, elle attendait que des tuiles
+    // plus lointaines de 30 m partent : la ou de grands objets se chevauchent (plate-forme en altitude), il n'y en avait aucune, et l'avatar restait bloque
+    const wa = walking && now - TL.waitT < 600 ? TL.waitAt : null, due = t => t.d === 0 || !!wa && inTile(t, wa.x, wa.z, TILE_M);
+    if (wa) want.sort((a, b) => due(b) - due(a) || a.d - b.d);
     for (const t of want) {
       if (TL.inflight >= TL.conc) break;
       // 1.15.304 : on compte d'abord la place que rendraient les tuiles plus lointaines, et on ne les decharge que si celle-ci peut alors entrer. Avant, elles partaient meme quand
       // la place restait trop petite, puis revenaient au releve suivant, en boucle : au loin, les feuillages (absents de la vue d'ensemble) clignotaient sur des troncs vides.
       // Hors de la tuile qui contient l'avatar, il faut 30 m d'ecart pour prendre la place d'une autre : deux tuiles a peu pres aussi loin ne se chassent plus l'une l'autre
-      const u = tilesUsage(), far = TL.tiles.filter(q => (q.state === 'loading' || q.state === 'building' || q.state === 'ready') && q.d > t.d + (t.d > 0 ? 30 : 1)).sort((a, b) => b.d - a.d), out = [];
+      const u = tilesUsage(), far = TL.tiles.filter(q => (q.state === 'loading' || q.state === 'building' || q.state === 'ready') && (due(t) ? q.d > 1 && !due(q) : q.d > t.d + 30)).sort((a, b) => b.d - a.d), out = [];
       const full = () => u.bytes + t.bytes > TL.maxBytes || u.tri + t.tri > TL.maxTri;
       while (full() && out.length < far.length) { const q = far[out.length]; out.push(q); u.bytes -= q.bytes; u.tri -= q.tri; u.n--; }
-      if (full() && t.d > 0 && tilesUsage().n > 0) continue;   // pas assez de place : rien ne part, on attend
+      if (full() && !due(t) && tilesUsage().n > 0) continue;   // pas assez de place : rien ne part, on attend
       for (const q of out) tileUnload(q);
       if (full()) console.warn(tr('core.tile.budget', t.file));
       tileStart(t);
@@ -7324,6 +7328,23 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     }
     return a !== null ? a : b !== null ? b : p.y;
   }
+  // 1.16.18 : rien a la bonne hauteur sous la place du script, et la place est a cote de la partie qui la porte : si celle-ci a la taille d'un siege, l'avatar s'assoit dessus. Certains scripts
+  // decalent la place pour rattraper leur animation, que la page ne joue pas : assis dans le comptoir, devant la balancoire du bar. Rend la place corrigee, ou null
+  function seatSur(o, p) {
+    const ms = o.isMesh ? [o] : []; for (const c of o.children) if (c.isMesh && !(c.userData && c.userData.name)) ms.push(c);
+    const b = new THREE.Box3(), inv = new THREE.Matrix4().copy(o.matrixWorld).invert(), m = new THREE.Matrix4();
+    for (const c of ms) if (c.geometry) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); if (!c.geometry.boundingBox.isEmpty()) b.union(new THREE.Box3().copy(c.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(inv, c.matrixWorld))); }
+    if (b.isEmpty()) return null;
+    const e = o.matrixWorld.elements, ax = [0, 1, 2].map(k => new THREE.Vector3(e[4 * k], e[4 * k + 1], e[4 * k + 2])), ech = ax.map(a => a.length()), up = ax.map((a, k) => Math.abs(a.y) / (ech[k] || 1)), h = up.indexOf(Math.max(...up));
+    if (up[h] < 0.9) return null;   // partie couchee de travers : on ne sait pas ou s'asseoir
+    const lo = b.min.toArray(), hi = b.max.toArray(), l = p.clone().applyMatrix4(inv).toArray(), t = [0, 1, 2].map(k => (hi[k] - lo[k]) * ech[k]), cotes = [0, 1, 2].filter(k => k !== h); let ecart = 0;
+    if (Math.min(...cotes.map(k => t[k])) < 0.2 || Math.max(...cotes.map(k => t[k])) < 0.35 || Math.max(...t) > 4) return null;   // boule de pose, poteau, sol
+    for (const k of cotes) { const c = (lo[k] + hi[k]) / 2, d = Math.max(0, (hi[k] - lo[k]) / 2 - 0.2 / (ech[k] || 1)), v = Math.min(c + d, Math.max(c - d, l[k])); ecart += Math.pow(Math.max(0, lo[k] - l[k], l[k] - hi[k]) * ech[k], 2); l[k] = v; }
+    ecart = Math.sqrt(ecart); if (ecart < 0.1 || ecart > 1) return null;
+    l[h] = ax[h].y > 0 ? hi[h] : lo[h]; const q = new THREE.Vector3(...l).applyMatrix4(o.matrixWorld); if (q.y > p.y + 0.2 || q.y < p.y - 1.1) return null;
+    SIT_RAY.set(new THREE.Vector3(q.x, q.y + 0.05, q.z), new THREE.Vector3(0, -1, 0)); SIT_RAY.near = 0; SIT_RAY.far = 0.5; const x = SIT_RAY.intersectObjects(ms, false)[0]; if (x) q.y = x.point.y;
+    return q;
+  }
   const SIT_TP = 12;   // m : une place assise plus loin que cela est un siege-teleporteur (on s'y assoit pour etre emmene ailleurs)
   function seatFind(n) {   // { p : point de l'assise, yaw, n, taken } ou null ; la place libre la plus proche du point clique ; { tp : arrivee, yaw } pour un siege-teleporteur
     const G = W.grid, pt = PICK.pt; if (!G || !pt || !n) return null;
@@ -7336,7 +7357,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         o.getWorldQuaternion(q); const p = new THREE.Vector3(...x.p).applyQuaternion(q).add(o.getWorldPosition(new THREE.Vector3())), f = new THREE.Vector3(...x.f).applyQuaternion(q);
         const yaw = Math.hypot(f.x, f.z) > 0.05 ? Math.atan2(-f.x, -f.z) : W.yaw;
         if (p.distanceTo(pt) > SIT_TP) { const g = G.ground(p.x, p.z, p.y + 2); if (g !== null ? g > p.y - 8 : G.pending && G.pending(p.x, p.z)) L.push({ p, tp: p.toArray(), yaw, taken: false }); continue; }   // sans sol a l'arrivee : ignoree
-        p.y = seatHaut(top, p); L.push({ p, yaw, n: o, taken: seatTaken(p) });
+        { const h = seatHaut(top, p), q = Math.abs(h - p.y + 0.4) > 0.2 ? seatSur(o, p) : null; if (q) p.copy(q); else p.y = h; }
+        L.push({ p, yaw, n: o, taken: seatTaken(p) });
       }
     });
     if (L.length) { L.sort((a, b) => !!a.tp - !!b.tp || a.taken - b.taken || a.p.distanceTo(pt) - b.p.distanceTo(pt)); return L[0]; }
@@ -10605,7 +10627,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.16.16 (25/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.16.18 (25/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

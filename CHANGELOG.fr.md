@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.18 - « Chargement du sol » sans fin
+- Constat de Klaatou sur la plate-forme d'Island of Peace : « Chargement du sol... 11/12 tuiles prêtes », impossible d'avancer. **Cause** : budget de tuiles plein. La tuile devant l'avatar attendait que d'autres, plus lointaines de 30 m, partent ; là où de grands objets se chevauchent, il n'y en avait pas. Elle passe maintenant avant les autres et se charge même si le budget est plein.
+- Constat de Klaatou au bar de la plage : l'avatar assis dans le comptoir, devant la balançoire. **Cause** : le script décale la place pour rattraper son animation, que la page ne joue pas. Si aucune surface n'est à la bonne hauteur sous la place, et que la partie qui la porte a la taille d'un siège, l'avatar s'assoit sur elle.
+- Tests : `tests/tuiles_attente.py` (échoue avant, passe après), `tests/asseoir.py`.
+
 ### 25/12/2026 : 1.16.17 - téléporteurs vers les plates-formes en altitude
 - Constat de Klaatou sur Island of Peace : aucun panneau de la plate-forme à 1 000 m ne marche, ni ceux du sol qui y montent. **Cause** : `oar2glb.py` écartait une place assise à plus de 300 m de son objet. La limite passe à 12 000 m. Les régions concernées sont à reconvertir ; `scripts_oar.py` les désigne (effet « Téléporteurs », état Repris).
 - Tests : `tests/asseoir.py`, `tests/scripts_oar.py`.

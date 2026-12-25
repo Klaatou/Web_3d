@@ -46,6 +46,9 @@ def region(path):
     n("Canape", (116, 10.25, -100.3), (2, 0.5, 0.6), haut=True); n("Boule", (116, 10.8, -100), (0.2, 0.2, 0.2), haut=True, extras={"sits": [{"p": [0, 0.15, -0.2], "f": [0, 0, 1]}]})
     n("Borne", (120, 10.5, -100), (0.4, 1, 0.4), haut=True, extras={"sits": [{"p": [-28, 1, 10], "f": [1, 0, 0]}, {"p": [400, 1, 0], "f": [1, 0, 0]}]})
     n("Vide", (124, 10.5, -100), (0.4, 1, 0.4), haut=True, extras={"sits": [{"p": [400, 1, 0], "f": [1, 0, 0]}]})
+    # 1.16.18 : balancoire de bar : la place du script tombe 58 cm devant elle, dans le comptoir, dont le dessus est a la mauvaise hauteur
+    nodes.append({"name": "Comptoir", "mesh": 0, "scale": [2, 0.9, 0.5], "translation": [80, 10.45, -100.65]}); tete.append(len(nodes) - 1)
+    nodes.append({"name": "Balancoire", "mesh": 0, "scale": [0.95, 0.15, 0.25], "translation": [80, 10.7, -100], "extras": {"sits": [{"p": [0.02, 0.3, -0.577], "f": [0, 0, -1]}]}}); tete.append(len(nodes) - 1)
     n("Door", (90, 11, -100), (1, 2, 0.1), haut=True)      # attendue par Page.ouvrir (portes_createur.py)
     g = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}], "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 96}, {"buffer": 0, "byteOffset": 96, "byteLength": 72}],
          "accessors": [{"bufferView": 0, "componentType": 5126, "count": 8, "type": "VEC3", "min": [-0.5] * 3, "max": [0.5] * 3}, {"bufferView": 1, "componentType": 5123, "count": 36, "type": "SCALAR"}],
@@ -139,6 +142,8 @@ async def main():
             for nom, h, dy, dz in (("Tablee", 0.45, 0.2, 0.8), ("Tabouret", 0.4, 0, 0.2), ("Boule", 0.5, 0, 0.1)):      # hauteurs au-dessus du sol (10 m dans le fichier)
                 c = await v.devant(nom, 3); s0 = c[1] - {"Tablee": 0, "Tabouret": 0.2, "Boule": 0.8}[nom]; b, w = await assieds(v, nom, dy=dy, dz=dz)
                 rapport(w and w["sit"] and abs(w["p"][1] + 0.5 - s0 - h) < 0.03, f"{nom} : assis sur la bonne surface ({h} m)", (w, s0, b))
+            c = await v.devant("Balancoire", 2); b, w = await assieds(v, "Balancoire", dx=0.2, dy=0, dz=0.12)
+            rapport(w and w["sit"] and abs(w["p"][1] + 0.5 - c[1] - 0.075) < 0.03 and abs(w["p"][2] - c[2]) < 0.05 and abs(w["p"][0] - c[0]) < 0.3, "balancoire de bar : assis dessus, pas dans le comptoir", (w, c, b))
             c = await v.devant("Borne", 3); b = await v.bulle("Borne", dy=0.2); await v.bouton("sit"); await v.pg.wait_for_timeout(500); w = await v.ev(W)
             rapport(not w["sit"] and math.hypot(w["p"][0] - c[0] + 28, w["p"][2] - c[2] - 10) < 1.6 and abs(w["p"][1] - c[1] + 0.5) < 0.05, "siege-teleporteur : emmene a l'arrivee, debout sur le sol", (w, c))
             await v.devant("Vide", 3); a0 = await v.ev(W); b = await v.bulle("Vide", dy=0.2)

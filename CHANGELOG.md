@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.18 - endless "Loading the ground"
+- Seen by Klaatou on the platform of Island of Peace: "Loading the ground... 11/12 tiles ready", impossible to walk on. **Cause**: tile budget full. The tile in front of the avatar waited for others, 30 m farther, to leave; where large objects overlap, there was none. It now goes before the others and loads even if the budget is full.
+- Seen by Klaatou at the beach bar: the avatar sits in the counter, in front of the swing. **Cause**: the script shifts the place to make up for its animation, which the page does not play. If no surface is at the right height under the place, and the part that carries it has the size of a seat, the avatar sits on it.
+- Tests: `tests/tuiles_attente.py` (fails before, passes after), `tests/asseoir.py`.
+
 ### 25/12/2026: 1.16.17 - teleporters to the platforms at altitude
 - Seen by Klaatou on Island of Peace: none of the panels of the platform at 1,000 m works, nor those of the ground that go up to it. **Cause**: `oar2glb.py` discarded a seat more than 300 m away from its object. The limit becomes 12,000 m. The regions concerned are to be converted again; `scripts_oar.py` points them out (effect "Téléporteurs", state Repris).
 - Tests: `tests/asseoir.py`, `tests/scripts_oar.py`.

@@ -722,6 +722,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 25/12/2026 |            | 1.16.15 | Batch 1.16.15 : objects at altitude and around the region kept; `--missing-objects`; list of scripts without parameters |
 | 25/12/2026 |            | 1.16.16 | Batch 1.16.16 : lamps and teleporting seats on a click; `--lights-only` |
 | 25/12/2026 |            | 1.16.17 | Batch 1.16.17 : teleporters to the platforms at altitude |
+| 25/12/2026 |            | 1.16.18 | Batch 1.16.18 : the tile in front of the avatar loads even if the budget is full |
 
 ## Useful commands
 
