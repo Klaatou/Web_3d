@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 25/12/2026 : 1.16.27 - téléporteurs : plus de fausses destinations
+- Constats de Klaatou : à Alpha Centauri Trek, des lignes de la fenêtre Arrivées font tomber de 1 380 m ; à Undersea Observatory, un fauteuil emmène sur le toit.
+- **Un plancher sous l'arrivée** : une destination n'est gardée que s'il y a un sol ou un objet dessous, à 12 m au plus ; un objet à côté ou au-dessus ne suffit plus. Dans la page, une arrivée sans rien dessous à 40 m n'emmène plus : un message le dit.
+- **Vieilles places assises** : 286 destinations fausses dans quatre régions de conférence. Leurs panneaux ouvrent un menu vers une autre région ; la place assise restée dans l'objet n'est plus prise pour une destination.
+- **Panneau incliné** dont le script oublie l'inclinaison (« The City » de Lost City) : si l'arrivée tombe dans le vide, le lieu écrit dans le script.
+- **Sièges** : une place assise posée au clic, sans rien qui relève l'avatar, n'est pas un téléporteur.
+- Clé `not` de `NOM.teleports.json` : ces places assises n'emmènent plus au clic non plus.
+- Régions déjà converties : `oars2site.py ... --teleports-only --force`. Tests : `tests/teleports.py`, avec les scripts réels de ces trois cas. Non essayé : une vraie région.
+
 ### 25/12/2026 : 1.16.26 - arrivées : noms, destinations fausses, fenêtre à la taille voulue
 - Constat de Klaatou sur Alpha Centauri Trek (291 boutons) : trop de lignes sans nom, ou nommées « headlight switch ». Un bouton numéroté prend le nom de son panneau et son numéro (**« Alpha Centauri n° 7 »**) ; un interrupteur ne donne plus de nom ; « GO UP » et « Teleport DOWN » en donnent un.
 - **Destinations écartées** : en 0, 0, 0 (bouton hors de la liste du script), ou sans sol ni objet à 12 m (panneau copié d'une autre région, qui a gardé ses coordonnées). Le journal en donne le nombre.

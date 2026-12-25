@@ -1086,3 +1086,4 @@ Optional, next to `regions.json`. `categories_carte.py` writes it from an Excel 
 | `f` | list of 3 numbers | optional: direction of the gaze on arrival |
 | `tap` | list | optional: parts to click (`n`, `p`); absent: seat teleporter, which the page recognises in the GLB |
 | `in` | yes | optional: passage that one enters instead of clicking; not in the list |
+| `not` | list | optional (1.16.27), next to `teleports`: distant seats of the GLB (`n`, `p`) that are not teleporters; the page does not lead there |

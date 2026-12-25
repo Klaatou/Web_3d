@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 25/12/2026: 1.16.27 - teleporters: no more wrong destinations
+- Seen by Klaatou: on Alpha Centauri Trek, lines of the Arrivals window make one fall 1,380 m; on Undersea Observatory, an armchair leads to the roof.
+- **A floor under the arrival**: a destination is kept only if there is ground or an object below it, within 12 m; an object beside or above is no longer enough. In the page, an arrival with nothing below within 40 m no longer takes the avatar there: a message says so.
+- **Old seats**: 286 wrong destinations in four conference regions. Their panels open a menu to another region; the seat left in the object is no longer taken for a destination.
+- **Tilted panel** whose script forgets the tilt ("The City" of Lost City): if the arrival is in the void, the place written in the script.
+- **Seats**: a seat set by a click, with nothing that makes the avatar stand up, is not a teleporter.
+- `not` key of `NOM.teleports.json`: these seats no longer lead anywhere with a click either.
+- Regions already converted: `oars2site.py ... --teleports-only --force`. Tests: `tests/teleports.py`, with the real scripts of these three cases. Not tried: a real region.
+
 ### 25/12/2026: 1.16.26 - arrivals: names, wrong destinations, window at the wanted size
 - Seen by Klaatou on Alpha Centauri Trek (291 buttons): too many lines without a name, or named "headlight switch". A numbered button takes the name of its panel and its number (**"Alpha Centauri no. 7"**); a switch no longer gives a name; "GO UP" and "Teleport DOWN" do.
 - **Destinations left out**: at 0, 0, 0 (button outside the list of the script), or without ground or object within 12 m (panel copied from another region, which kept its coordinates). The log gives their number.

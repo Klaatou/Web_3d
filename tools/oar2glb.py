@@ -5475,9 +5475,9 @@ class LslMarche:
         self.dire(ch, lsl_texte(t), 1e9)
 
     # ---- 1.16.25 : teleportation : region "" : celle-ci ; None : ailleurs, sans la dire
-    def tp(self, region, pos, vers=None):
+    def tp(self, region, pos, vers=None, autre=None):
         if isinstance(pos, _Vec) and all(math.isfinite(v) for v in pos) and len(self.m.tps) < 200:
-            self.m.tps.append((region.strip() if isinstance(region, str) else region, tuple(float(v) for v in pos), tuple(float(v) for v in vers) if isinstance(vers, _Vec) else None))
+            self.m.tps.append((region.strip() if isinstance(region, str) else region, tuple(float(v) for v in pos), tuple(float(v) for v in vers) if isinstance(vers, _Vec) else None, autre))
 
     def f_osTeleportAgent(self, *a):
         if len(a) == 3:
@@ -5500,7 +5500,7 @@ class LslMarche:
         if isinstance(pos, _Vec) and math.hypot(*pos) > TP_LOIN:
             a, q = self.prim.monde()
             r = _rm(q, _rn(rot))
-            self.tp("", _Vec(x + y for x, y in zip(a, _rv(q, pos))), _rv(r, _Vec((1.0, 0.0, 0.0))))
+            self.tp("", _Vec(x + y for x, y in zip(a, _rv(q, pos))), _rv(r, _Vec((1.0, 0.0, 0.0))), ([x + y for x, y in zip(a, pos)], _rv(_rn(rot), (1.0, 0.0, 0.0))))
 
     # ---- avatar simule : le proprietaire, seul, pres de la prim
     def f_llGetOwner(self):
@@ -6272,6 +6272,7 @@ def portes_ecrire(scan, size, vmax, out, oar=None, g=None):
 # ---------- 1.16.25 : panneaux de teleportation (X.teleports.json) ----------
 TP_LOIN = 12.0              # m : une place assise plus loin que cela emmene ailleurs (SIT_TP de la page)
 TP_APPEL = re.compile(r"\b(?:osTeleportAgent|osTeleportOwner|llTeleportAgent|llMapDestination|llSitTarget)\s*\(")
+TP_PLACE = re.compile(r"\bll(?:Link)?SitTarget\s*\(")
 TP_AILLEURS = re.compile(r"\b(?:osTeleportAgent|osTeleportOwner|llTeleportAgent\w*|llMapDestination)\s*\(")
 TP_ENTRE = re.compile(r"\bcollision(?:_start)?\s*\(")      # on y entre au lieu de cliquer ; dans la page, un clic
 TP_VIDE = 12.0              # 1.16.26 : m : une arrivee sans sol ni objet plus pres que cela est dans le vide
@@ -6295,30 +6296,60 @@ def teleports_json(scan, size, vmax):
     teleports : [{"n": nom ou absent, "at": place du panneau, "to": arrivee, "f": regard a l'arrivee (absent : inconnu), "tap": [{"n", "p"}] parties a cliquer (absent : siege-teleporteur,
     que la page reconnait dans le GLB), "in": vrai si l'on y entre au lieu de cliquer (jeux, passages : cliquable, hors de la liste de la page)}]. Les scripts sont joues, comme ceux des lampes : un clic sur chaque partie, et la teleportation demandee est retenue si elle reste dans la region."""
     gl = lambda v: [round(v[0], 3) + 0.0, round(v[2], 3) + 0.0, round(-v[1], 3) + 0.0]
-    scripts, arbres, out, bilan = scan.get("scripts") or {}, {}, [], {"sieges": 0, "scripts": 0, "ailleurs": 0, "vide": 0, "objets": set()}
+    scripts, arbres, out, bilan = scan.get("scripts") or {}, {}, [], {"sieges": 0, "scripts": 0, "ailleurs": 0, "vide": 0, "restes": 0, "objets": set()}
+    non = []
     dedans = lambda p: dans_region(p[0], p[1], p[2], size, vmax)
-    boites = []
+    boites, sol = [], scan.get("terrain")
+    bas = max([terrain_eau(scan)[0]] + (list(sol[1]) if sol else [60.0])) + TP_VIDE      # au-dessus : aucun sol de la region, meme la ou sa carte manque
+
+    vus = {}
 
     def vide(v):
-        """1.16.26 : arrivee en 0, 0, 0 (bouton sans destination), ou sans sol ni objet a TP_VIDE metres : un panneau copie d'une autre region, qui a garde ses coordonnees"""
+        k = tuple(round(x, 1) for x in v)
+        if k not in vus:
+            vus[k] = sans_sol(v)
+        return vus[k]
+
+    def sans_sol(v):
+        """1.16.26 : arrivee en 0, 0, 0 (bouton sans destination), ou, 1.16.27, sans sol ni plancher DESSOUS, a TP_VIDE metres au plus : un objet a cote ou au-dessus n'arrete pas la chute
+        (panneau copie d'une autre region, qui a garde ses coordonnees)"""
         if math.hypot(*v) < 1:
             return True
         if 0 <= v[0] <= size[0] and 0 <= v[1] <= size[1]:
-            sol = scan.get("terrain")
-            if not sol or v[0] > sol[0] or v[1] > sol[0] or v[2] <= max(terrain_height(sol, v[0], v[1]), terrain_eau(scan)[0]) + TP_VIDE:
-                return False                       # sans carte du sol a cet endroit : on ne sait pas, elle est gardee
+            connu = sol and v[0] <= sol[0] and v[1] <= sol[0]
+            if v[2] <= (max(terrain_height(sol, v[0], v[1]), terrain_eau(scan)[0]) + TP_VIDE if connu else bas):
+                return False
         if not boites:
             for grp in scan["groups"]:
                 q0 = _rn(grp["parts"][0]["rot"] or (0.0, 0.0, 0.0, 1.0))
                 for i, p in enumerate(grp["parts"]):
                     c, e = p.get("wpos") or p["gpos"], p["scale"] or (0.5, 0.5, 0.5)
-                    if c:
-                        boites.append((c, [abs(x) / 2 for x in e], math.hypot(*e) / 2 + TP_VIDE, q0 if i == 0 else _rm(q0, _rn(p["rot"] or (0.0, 0.0, 0.0, 1.0)))))
+                    if c and not p.get("phantom"):
+                        boites.append((c, [abs(x) / 2 + 0.75 for x in e], math.hypot(*e) / 2 + TP_VIDE + 2, q0 if i == 0 else _rm(q0, _rn(p["rot"] or (0.0, 0.0, 0.0, 1.0)))))
         for c, e, r, q in boites:
-            d = [a - b for a, b in zip(v, c)]
-            if math.hypot(*d) <= r and math.hypot(*(max(0.0, abs(x) - y) for x, y in zip(_rv(_rc(q), d), e))) <= TP_VIDE:
+            if math.dist(v, c) > r:
+                continue
+            a, d = _rv(_rc(q), (v[0] - c[0], v[1] - c[1], v[2] + 1.5 - c[2])), _rv(_rc(q), (0.0, 0.0, -TP_VIDE - 1.5))      # de la tete jusqu'a TP_VIDE sous les pieds, dans le repere de la boite
+            t0, t1 = 0.0, 1.0
+            for x, y, h in zip(a, d, e):
+                if abs(y) < 1e-9:
+                    if abs(x) > h:
+                        t1 = -1.0
+                    continue
+                u, w = sorted(((-h - x) / y, (h - x) / y))
+                t0, t1 = max(t0, u), min(t1, w)
+            if t0 <= t1:
                 return False
         return True
+
+    def droit(vers, f, autre):
+        """1.16.27 : le script vise un lieu sans tenir compte de l'inclinaison du panneau (dest - llGetPos()) : quand elle envoie dans le vide, le lieu ecrit dans le script"""
+        if autre and (not dedans(vers) or vide(vers)) and dedans(autre[0]) and not vide(autre[0]):
+            return autre[0], autre[1], True
+        return vers, f, False
+
+    def refuse(p):      # 1.16.27 : place assise lointaine qui n'est pas un teleporteur : la page, qui la lit aussi dans le GLB, n'y emmene plus
+        non.append({"n": p["name"] or "", "p": gl(p.get("wpos") or p["gpos"])})
 
     def regard(v):
         n = math.hypot(v[0], v[1]) if v else 0
@@ -6351,7 +6382,7 @@ def teleports_json(scan, size, vmax):
                     a = LslScript(scripts[u])
                 except (LslErreur, RecursionError, IndexError, ValueError):
                     pass
-            arbres[u] = (a, bool(TP_APPEL.search(t)), bool(CLIC_DECL.search(t)), bool(TP_AILLEURS.search(t)), bool(TP_ENTRE.search(t)))
+            arbres[u] = (a, bool(TP_APPEL.search(t)), bool(CLIC_DECL.search(t)), bool(TP_AILLEURS.search(t)), bool(TP_ENTRE.search(t)), bool(TP_PLACE.search(t)), "llUnSit" in t)
         return arbres[u]
     texte = lambda p: (p.get("text") or {}).get("t") if ((p.get("text") or {}).get("c") or [0])[-1] else ""
     for grp in scan["groups"]:
@@ -6361,14 +6392,20 @@ def teleports_json(scan, size, vmax):
             continue
         # --- sieges-teleporteurs, enregistres dans l'OAR
         q0, sieges = _rn(rac["rot"] or (0.0, 0.0, 0.0, 1.0)), []
+        tx = [arbre(u) for p in parts for _, u, ty in p.get("inv") or [] if ty == 10]
+        reste = any(x[3] for x in tx) and not any(x[5] for x in tx)      # 1.16.27 : un script mene ailleurs, aucun ne pose de place assise : celle de l'OAR est un reste, copie avec l'objet
         for i, p in enumerate(parts):
             s = p.get("sit")
             if not s or math.hypot(*s["p"]) <= TP_LOIN:
                 continue
             q = q0 if i == 0 else _rm(q0, _rn(p["rot"] or (0.0, 0.0, 0.0, 1.0)))
             to = [a + b for a, b in zip(p.get("wpos") or p["gpos"], _rv(q, s["p"]))]
-            if dedans(to):
-                sieges.append((p, to, _rv(_rm(q, _rn(s["q"])), (1.0, 0.0, 0.0))))
+            to, f, redresse = droit(to, _rv(_rm(q, _rn(s["q"])), (1.0, 0.0, 0.0)), ([a + b for a, b in zip(p.get("wpos") or p["gpos"], s["p"])], _rv(_rn(s["q"]), (1.0, 0.0, 0.0))))
+            if reste:
+                bilan["restes"] += 1
+                refuse(p)
+            elif dedans(to):
+                sieges.append((p, to, f, redresse))
         # --- scripts au clic
         l = [(i, n) + arbre(u) for i, p in enumerate(parts) for n, u, ty in p.get("inv") or [] if ty == 10 and arbre(u)[0]]
         clics, vu_ailleurs = [], False
@@ -6403,6 +6440,8 @@ def teleports_json(scan, size, vmax):
                         if s.a_ev(e):
                             m.ev(dt, s, e, [1], touchee)
                 m.jouer(m.t + 3.0, 200)
+                # 1.16.27 : un seul bouton, llSitTarget au clic sans rien qui releve l'avatar : une place assise (mal reglee, souvent), pas un teleporteur
+                m.tps = [(x[0],) + droit(x[1], x[2], x[3])[:2] for x in m.tps if not x[3] or len(gestes) > 1 or any(y[8] for y in l)]
                 ici = [x for x in m.tps if x[0] == "" and dedans(x[1])]
                 vu_ailleurs = vu_ailleurs or any(x[0] != "" for x in m.tps)
                 if ici and not any(x[0] != "" for x in m.tps):
@@ -6411,8 +6450,11 @@ def teleports_json(scan, size, vmax):
         clics = [c for c in clics if len(clics) > 1 or not any(math.dist(c[2][1], s[1]) < 2 for s in sieges)]
         if len(clics) > 1:                           # un bouton par destination : la place assise n'en garde qu'une
             sieges = [s for s in sieges if not any(math.dist(c[2][1], s[1]) < 2 for c in clics)]
-        for p, to, f in sieges:
-            bilan["sieges"] += ajoute(p, to, f, (texte(p), p.get("sitname"), p["name"], texte(rac), rac.get("sitname"), rac["name"], p.get("desc")))
+        for p, to, f, redresse in sieges:
+            if ajoute(p, to, f, (texte(p), p.get("sitname"), p["name"], texte(rac), rac.get("sitname"), rac["name"], p.get("desc")), [{"n": p["name"] or "", "p": gl(p.get("wpos") or p["gpos"])}] if redresse else None):
+                bilan["sieges"] += 1
+            else:
+                refuse(p)
         for p, tap, (_, to, f), entre in clics:
             vis = [q for q in tap if not q["invisible"]] or [min((q for q in parts if not q["invisible"]), key=lambda q: math.dist(q.get("wpos") or rac["gpos"], p.get("wpos") or rac["gpos"]), default=None)]
             seul = len(clics) == 1
@@ -6424,7 +6466,7 @@ def teleports_json(scan, size, vmax):
             bilan["objets"].add(rac["uuid"])
         if vu_ailleurs or (not clics and any(x[5] for x in l)):
             bilan["ailleurs"] += 1
-    return ({"version": 1, "generator": "oar2glb " + VERSION, "frame": "gltf", "teleports": out} if out else None), bilan
+    return ({"version": 1, "generator": "oar2glb " + VERSION, "frame": "gltf", "teleports": out, **({"not": non} if non else {})} if out or non else None), bilan
 
 
 def teleports_ecrire(scan, size, vmax, out):
@@ -6433,7 +6475,7 @@ def teleports_ecrire(scan, size, vmax, out):
     if j:
         out.parent.mkdir(parents=True, exist_ok=True)
         with open(out, "w", encoding="utf-8", newline="\n") as f:
-            f.write('{"version": 1, "generator": %s, "frame": "gltf", "teleports": [\n' % json.dumps(j["generator"]) + ",\n".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for e in j["teleports"]) + "\n]}\n")
+            f.write('{"version": 1, "generator": %s, "frame": "gltf", "teleports": [\n' % json.dumps(j["generator"]) + ",\n".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for e in j["teleports"]) + "\n]" + (', "not": ' + json.dumps(j["not"], ensure_ascii=False, separators=(",", ":")) if j.get("not") else "") + "}\n")
         print(_tr("py.oar2glb.tp_ecrits", len(j["teleports"]), out.name, b["sieges"], b["scripts"], sum(1 for e in j["teleports"] if "n" not in e)))
     elif out.exists():
         out.unlink()
@@ -6441,6 +6483,8 @@ def teleports_ecrire(scan, size, vmax, out):
         print(_tr("py.oar2glb.tp_ailleurs", b["ailleurs"]))
     if b["vide"]:
         print(_tr("py.oar2glb.tp_vide", b["vide"]))
+    if b["restes"]:
+        print(_tr("py.oar2glb.tp_restes", b["restes"]))
 
 
 # ---------- 4. hors région ----------

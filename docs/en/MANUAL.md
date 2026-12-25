@@ -1107,7 +1107,7 @@ The teleporters that stay in the region work in the page, while walking. Nothing
 - **Arrivals window** (**L** key, § 7.24): under your arrivals, the group **Panels of the region** gives one line per destination, even those of the tiles not loaded yet.
 - **Name**: the floating text of the panel, otherwise the word that the script puts in place of "Sit", otherwise the name of the object. A button that only has a number takes the name of its panel: "Alpha Centauri no. 7" (1.16.26). A name drawn in an image is not read. Without a useful name: "Panel" and the position. To choose a name, write the `n` key in the file, or place an arrival at the same spot: it replaces the line.
 - **Passages** that one enters instead of clicking (games): clickable, not in the list.
-- **Left out**: to another region or another grid (the log gives their number), and the panels with a menu. Since 1.16.26, also the destinations at 0, 0, 0 or in the void (no ground or object within 12 m).
+- **Left out**: to another region or another grid (the log gives their number), and the panels with a menu. Since 1.16.26, also the destinations at 0, 0, 0 or in the void (no ground or floor below within 12 m: 1.16.27), and the distant seats that are not teleporters (badly set chair, leftover of an old setting on a panel with a menu). In the page, an arrival with nothing below within 40 m shows a message and does not take the avatar there.
 - **Regions already converted**: `oars2site.py ... --teleports-only`, without converting again.
 
 ## 6. Building the page (`glb2html.py`)

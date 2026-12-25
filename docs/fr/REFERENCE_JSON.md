@@ -1086,3 +1086,4 @@ Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis u
 | `f` | liste de 3 nombres | facultative : direction du regard à l'arrivée |
 | `tap` | liste | facultative : parties à cliquer (`n`, `p`) ; absente : siège-téléporteur, que la page reconnaît dans le GLB |
 | `in` | oui | facultative : passage où l'on entre au lieu de cliquer ; pas dans la liste |
+| `not` | liste | facultative (1.16.27), à côté de `teleports` : places assises lointaines du GLB (`n`, `p`) qui ne sont pas des téléporteurs ; la page n'y emmène pas |

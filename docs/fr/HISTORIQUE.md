@@ -731,6 +731,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 25/12/2026 |            | 1.16.24 | Lot 1.16.24 : vue d'ensemble : l'eau animée n'est plus en écailles |
 | 25/12/2026 |            | 1.16.25 | Lot 1.16.25 : panneaux de téléportation des OAR dans la fenêtre Arrivées, téléporteurs à script |
 | 25/12/2026 |            | 1.16.26 | Lot 1.16.26 : arrivées : noms des boutons numérotés, destinations dans le vide écartées, fenêtres réglables en hauteur |
+| 25/12/2026 |            | 1.16.27 | Lot 1.16.27 : téléporteurs : plancher exigé sous l'arrivée, vieilles places assises et sièges écartés, panneaux inclinés |
 
 ## Commandes utiles
 
