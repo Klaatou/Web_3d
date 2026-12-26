@@ -6,6 +6,17 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.34 - lacs posés en objets
+- Constat de Klaatou dans Away from it All : l'avatar marche sur le lac, le sous-marin décolle et ne plonge pas. **Cause** : ce lac est une partie « water » d'un grand objet, à 26,8 m, alors que la mer de la région est à 19,9 m, sous le terrain. La page le prenait pour un sol. L'OAR règle pourtant cette partie sur « physique : aucune » (`PhysicsShapeType` 1), que la conversion ne lisait pas.
+- **Conversion** : `oar2glb.py` écrit ces parties comme traversables (eau, arbres, détails de décor). Il faut reconvertir une région pour en profiter.
+- **Page**, sans reconvertir : une partie nommée comme de l'eau, transparente et à plat, compte comme de l'eau. On y coule, les bateaux y flottent, les sous-marins y plongent. La berge du même objet reste solide. **Rendre solide** rend l'ancien comportement.
+- Tests : `tests/vehicules.py`, `tests/fantomes_texanim_oar.py` ; essayé aussi sur l'OAR et le GLB d'Away from it All.
+
+### 26/12/2026 : 1.16.33 - sous-marins, teinte gardée à l'export
+- Demande de Klaatou : un objet nommé « submarine » ou « sous-marin » plonge avec **Page Bas** et remonte avec **Page Haut** jusqu'à la surface. Il se pose sur le fond sans remonter d'un coup, et plonge aussi dans une page sans vol.
+- Constat de Klaatou : une Pontiac noire redevenait blanche à l'import. **Cause** : depuis la 1.15.135, **Exporter** remplaçait par du blanc la teinte de toute matière à texture. La teinte est gardée, y compris celle d'une lampe allumée, que la page met au noir. Les matières à deux faces le restent aussi. Un GLB exporté avant est à refaire.
+- Tests : `tests/vehicules.py`, `tests/export_vivant.py`. Non essayé : une vraie région.
+
 ### 26/12/2026 : 1.16.32 - un véhicule exporté reste un véhicule
 - Demande de Klaatou : **Exporter** écrit dans le GLB d'un véhicule ses vitesses, sa marche arrière, son siège, son avant et ses bruits. Importé dans une autre région, il se conduit comme l'original. Un GLB exporté avant est à refaire. **Exporter région** et **Exporter tuile** ne changent pas.
 - **Portière ouverte** : quand la racine d'une voiture est invisible, ses réglages sont rattachés à sa première partie visible, parfois une portière. Prendre le volant portière ouverte tournait l'avant et le siège avec elle. La place est maintenant comptée portière fermée.

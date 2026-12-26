@@ -46,7 +46,7 @@ def glb(path):
          {"mesh": 4, "name": "Boule", "translation": [1, 0, 0], "extras": {"phantom": False}},
          {"mesh": 5, "name": "Flamme", "translation": [5, 1, 0], "extras": {"phantom": False}}]
     g = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accs, "meshes": meshes, "nodes": N, "images": [{"bufferView": iv, "mimeType": "image/png"}], "textures": [{"source": 0}],
-         "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.5, 0.3, 1]}, "doubleSided": True}, {"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}, "extras": {"texAnim": ANIM}}], "scenes": [{"nodes": [0, 1, 4, 6]}], "scene": 0}
+         "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.5, 0.3, 1]}, "doubleSided": True}, {"pbrMetallicRoughness": {"baseColorFactor": [0.1, 0, 0.2, 1], "baseColorTexture": {"index": 0}}, "doubleSided": True, "extras": {"texAnim": ANIM}}], "scenes": [{"nodes": [0, 1, 4, 6]}], "scene": 0}
     js = json.dumps(g).encode(); js += b" " * (-len(js) % 4)
     path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
 
@@ -110,6 +110,7 @@ async def main():
                     rapport(await pg.evaluate("(g => { let n = 0; window.__v.scene.traverse(o => { if (o.userData.floatText) n++; }); return n; })()") >= 2, "importe : texte flottant affiche (l'original et la copie)")
                 if nom == "Flamme":
                     rapport([m.get("extras") for m in J["materials"]] == [{"texAnim": ANIM}], "fichier : vignettes de la matiere", J["materials"])
+                    m = J["materials"][0]; rapport(math.dist(m["pbrMetallicRoughness"]["baseColorFactor"], [0.1, 0, 0.2, 1]) < 1e-3 and "baseColorTexture" in m["pbrMetallicRoughness"] and m.get("doubleSided") is True, "fichier : teinte sur la texture et deux faces (1.16.33)", m)
                     rapport(len({tuple(s["cartes"][0]) for s in serie}) >= 2, "importe : les vignettes defilent", [s["cartes"] for s in serie])
                     rapport(all("extras" not in n for n in J["nodes"]), "partie ordinaire : rien de plus dans le fichier", J["nodes"])
                 rapport(not errs, "aucune erreur JavaScript", errs)

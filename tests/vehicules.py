@@ -4,6 +4,7 @@
  1. oar2glb.vehicules_json : le script est joue (l'avatar s'assoit, avance, passe les rapports, recule) : rapports, marche arriere, avant, place, bruits ; script illisible ; copies ; sons ecrits ;
  1 bis. 1.16.31 : place corrigee par l'animation de conduite (bassin) ;
  1 ter. 1.16.32 : portiere ouverte, export puis import ;
+ 1 quater. 1.16.33 : sous-marin : plonge, se pose, avance, remonte ;
  2. page : le vehicule part dans le sens du script, Maj + fleches passe les rapports sans braquer, vitesse du rapport, marche arriere ; Page Haut decolle ; bateau : sur l'eau, arrete par la rive ;
     avatar assis et visible, meme place pour l'autre visiteur ; objet sans script : place assise du GLB, sinon le plancher, touches d'avant ; bruit du moteur ;
  3. region en tuiles, avec la fusion, page autonome.
@@ -110,15 +111,15 @@ def region(path):
             tete.append(len(nodes) - 1)
         return len(nodes) - 1
     n("Sol", (60, 9.5, -100), (160, 1, 160), mat=1); n("Fond", (200, 3.5, -100), (120, 1, 160), mat=1)      # terre a 10 m jusqu'a x = 140 ; eau a 8 m, fond a 4 m
-    n("Auto", (100, 10.6, -100), (4, 1.2, 1.8)); n("Jet", (100, 10.5, -120), (3, 1, 1)); n("Fusee", (40, 10.5, -140), (3, 1, 1)); n("Mur", (75, 11.5, -140), (0.2, 3, 12)); n("Barque", (160, 8.2, -100), (3, 0.8, 1.2)); n("Kart", (70, 10.3, -112), (4, 0.6, 1.8)); n("Tableau", (68.6, 10.8, -112), (0.6, 0.4, 1.8)); n("Ponton", (160, 7.7, -96.9), (4, 1, 3), mat=1)
+    n("Auto", (100, 10.6, -100), (4, 1.2, 1.8)); n("Jet", (100, 10.5, -120), (3, 1, 1)); n("Fusee", (40, 10.5, -140), (3, 1, 1)); n("Mur", (75, 11.5, -140), (0.2, 3, 12)); n("Barque", (160, 8.2, -100), (3, 0.8, 1.2)); n("SubmarineX", (170, 7.8, -110), (4, 1.2, 1.4)); n("SubmarineVol", (134, 10.7, -140), (4, 1.2, 1.4)); n("SousMarinB", (130, 10.7, -130), (4, 1.2, 1.4)); n("water", (110, 14, -160), (40, 0.05, 30), mat=2); n("SubmarineLac", (110, 13.9, -160), (4, 1.2, 1.4)); n("QuaiLac", (110, 13.7, -156.9), (4, 1, 3), mat=1); n("Quai", (170, 7.7, -106.9), (4, 1, 3), mat=1); n("Bosse", (180, 4.3, -110), (4, 0.6, 6), mat=1); n("Kart", (70, 10.3, -112), (4, 0.6, 1.8)); n("Tableau", (68.6, 10.8, -112), (0.6, 0.4, 1.8)); n("Ponton", (160, 7.7, -96.9), (4, 1, 3), mat=1)
     n("Cabine", (60, 10, -100), enfants=(n("Plancher", (0, 0.3, 0), (4, 0.1, 2), haut=False), n("Toit", (0, 1.8, 0), (4, 0.1, 2), haut=False), n("Cote", (0, 0.8, 0.95), (4, 1, 0.1), haut=False)))
     n("Berline", (80, 10, -60), enfants=(n("Caisse", (0, 0.4, 0), (4, 0.6, 1.6), haut=False), n("Portiere", (0.2, 0.7, -0.85), (1.2, 1, 0.1), haut=False)))      # designee par sa portiere, comme une voiture a racine invisible
     n("Banquette", (60, 10.25, -80), (4, 0.5, 1), extras={"sits": [{"p": [-1, 0.6, 0], "f": [1, 0, 0]}, {"p": [1, 0.6, 0], "f": [1, 0, 0]}]})
     n("Door", (30, 11, -100), (1, 2, 0.1))      # attendue par Page.ouvrir (portes_createur.py)
     g = {"asset": {"version": "2.0", "extras": {"waterHeight": 8.0}}, "buffers": [{"byteLength": len(blob)}], "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 96}, {"buffer": 0, "byteOffset": 96, "byteLength": 72}],
          "accessors": [{"bufferView": 0, "componentType": 5126, "count": 8, "type": "VEC3", "min": [-0.5] * 3, "max": [0.5] * 3}, {"bufferView": 1, "componentType": 5123, "count": 36, "type": "SCALAR"}],
-         "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [0.7, 0.4, 0.3, 1]}}, {"pbrMetallicRoughness": {"baseColorFactor": [0.5, 0.6, 0.5, 1]}}],
-         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1, "material": i}]} for i in (0, 1)], "nodes": nodes, "scenes": [{"nodes": tete}], "scene": 0}
+         "materials": [{"pbrMetallicRoughness": {"baseColorFactor": [0.7, 0.4, 0.3, 1]}}, {"pbrMetallicRoughness": {"baseColorFactor": [0.5, 0.6, 0.5, 1]}}, {"pbrMetallicRoughness": {"baseColorFactor": [0.2, 0.5, 0.7, 0.6]}, "alphaMode": "BLEND"}],
+         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1, "material": i}]} for i in (0, 1, 2)], "nodes": nodes, "scenes": [{"nodes": tete}], "scene": 0}
     js = json.dumps(g).encode(); js += b" " * (-len(js) % 4)
     path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
 
@@ -130,7 +131,7 @@ def vehicules(path):
     b = base64.b64encode(w.getvalue()).decode()
     path.write_text(json.dumps({"version": 1, "generator": "test", "frame": "gltf", "sounds": {"aaaaaaaa": b, "bbbbbbbb": b, "cccccccc": b}, "vehicles": [
         {"n": "Auto", "p": [100, 10.6, -100], "t": "car", "f": [-1, 0, 0], "v": [2, 12, 24, 100], "r": 5, "a": 0.3, "s": [99.2, 11.6, -99.6], "d": [-1, 0, 0], "snd": {"start": ["aaaaaaaa", 1], "loops": [[0, "bbbbbbbb", 0.8], [15, "cccccccc", 1]]}},
-        {"n": "Fusee", "p": [40, 10.5, -140], "t": "car", "f": [1, 0, 0], "v": [100], "a": 0.3}, {"n": "Kart", "p": [70, 10.3, -112], "t": "car", "f": [-1, 0, 0], "v": [10], "s": [68.6, 11.4, -112], "seat": [69.8, 10.45, -112], "d": [-1, 0, 0]}, {"n": "Portiere", "p": [80.2, 10.7, -60.85], "t": "car", "f": [-1, 0, 0], "v": [10, 20], "r": 4, "a": 0.4, "s": [79.4, 11.2, -60.4], "seat": [79.9, 10.8, -60.4], "d": [-1, 0, 0], "snd": {"start": ["aaaaaaaa", 1], "loops": [[0, "bbbbbbbb", 0.8]]}}, {"n": "Jet", "p": [100, 10.5, -120], "t": "fly", "f": [1, 0, 0], "v": [10], "a": 0.3},
+        {"n": "Fusee", "p": [40, 10.5, -140], "t": "car", "f": [1, 0, 0], "v": [100], "a": 0.3}, {"n": "Kart", "p": [70, 10.3, -112], "t": "car", "f": [-1, 0, 0], "v": [10], "s": [68.6, 11.4, -112], "seat": [69.8, 10.45, -112], "d": [-1, 0, 0]}, {"n": "Portiere", "p": [80.2, 10.7, -60.85], "t": "car", "f": [-1, 0, 0], "v": [10, 20], "r": 4, "a": 0.4, "s": [79.4, 11.2, -60.4], "seat": [79.9, 10.8, -60.4], "d": [-1, 0, 0], "snd": {"start": ["aaaaaaaa", 1], "loops": [[0, "bbbbbbbb", 0.8]]}}, {"n": "SubmarineVol", "p": [134, 10.7, -140], "t": "car", "f": [1, 0, 0], "v": [10]}, {"n": "SousMarinB", "p": [130, 10.7, -130], "t": "car", "f": [1, 0, 0], "v": [10]}, {"n": "Jet", "p": [100, 10.5, -120], "t": "fly", "f": [1, 0, 0], "v": [10], "a": 0.3},
         {"n": "Barque", "p": [160, 8.2, -100], "t": "boat", "f": [-1, 0, 0], "v": [10], "r": 6, "a": 0.3, "s": [160.5, 9.0, -100]}, {"n": "Auto", "p": [0, 0, 0], "f": "x", "v": [1e9]}, None]}), encoding="utf-8")
 
 
@@ -154,6 +155,33 @@ async def tient(v, ms, *touches):
 
 async def lache(v, *touches):
     for t in touches: await v.pg.keyboard.up(t)
+
+
+async def sousmarin(v, T):
+    """1.16.33 : reconnu a son nom, sans script ; eau a 8 m, fond a 4 m, bosse a 4,6 m, terre a 10 m"""
+    N = "SubmarineX"; I = INF % N; _, a = await monte(v, N, dy=0.4); y0 = a["o"][1]; ec = y0 - 0.6      # ec : bas du sous-marin
+    fond = ec - 3.2      # 7,2 -> 4
+    rapport(a["i"] and a["i"]["sub"] and a["i"]["afloat"] and not a["i"]["fly"] and "Page Bas pour plonger" in a["t"] and "voler" not in a["t"], T("sous-marin : reconnu a son nom, message"), a)
+    await tient(v, 900, "PageUp"); x = await v.ev(I); await lache(v, "PageUp"); rapport(abs(x["o"][1] - y0) < 0.03 and not x["i"]["fly"], T("Page Haut en surface : il ne decolle pas"), x)
+    await tient(v, 700, "PageDown"); await lache(v, "PageDown"); await v.pg.wait_for_timeout(2000); x = await v.ev(I); await v.pg.wait_for_timeout(700); y = await v.ev(I)
+    rapport(-3.1 < x["o"][1] - y0 < -0.5 and abs(x["o"][1] - y["o"][1]) < 0.02 and not x["i"]["fly"], T("Page Bas : il plonge, puis garde sa profondeur"), (y0, x, y))
+    await tient(v, 2600, "PageDown"); await lache(v, "PageDown"); await v.pg.wait_for_timeout(900); x = await v.ev(I); rapport(abs(x["o"][1] - 0.6 - fond) < 0.05 and x["i"]["afloat"], T("il se pose sur le fond et y reste"), (fond, x))
+    await v.ev("window.__v.toggleFly && window.__v.toggleFly()"); await v.pg.wait_for_timeout(200); d0 = await v.ev(I); await tient(v, 900, "ArrowUp"); await lache(v, "ArrowUp"); await v.pg.wait_for_timeout(1500); x = await v.ev(I)
+    rapport(math.hypot(x["o"][0] - d0["o"][0], x["o"][2] - d0["o"][2]) > 1.5 and x["o"][1] < y0 - 1 and not x["i"]["fly"], T("il avance sous l'eau"), (d0, x))
+    await tient(v, 3000, "PageUp"); await lache(v, "PageUp"); await v.pg.wait_for_timeout(500); x = await v.ev(I); rapport(abs(x["o"][1] - y0) < 0.03 and not x["i"]["fly"], T("Page Haut : il remonte et s'arrete a la surface"), (y0, x))
+    await tient(v, 900, "PageDown"); await lache(v, "PageDown"); await v.pg.wait_for_timeout(400); x = await v.ev(I); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(700); y = await v.ev(I); rapport(abs(x["o"][1] - y["o"][1]) < 0.03 and x["o"][1] < y0 - 0.5, T("J : il reste a sa profondeur"), (x, y))
+    # sur la berge (terre a 10 m), avec un script : il roule jusqu'a l'eau, flotte a demi enfonce, plonge ; puis vole et rentre dans l'eau
+    N = "SousMarinB"; I = INF % N; _, a = await monte(v, N, dy=0.4); surf = v.base0[1] + 8 - 10.7
+    await tient(v, 2600, "ArrowUp"); await lache(v, "ArrowUp"); await v.pg.wait_for_timeout(1500); x = await v.ev(I); rapport(a["i"]["sub"] and not a["i"]["afloat"] and x["i"]["afloat"] and x["o"][0] - v.base0[0] > 12 and abs(x["o"][1] - surf) < 0.1, T("de la berge a l'eau : a demi enfonce"), (a, x, surf))
+    await tient(v, 900, "PageDown"); await lache(v, "PageDown"); await v.pg.wait_for_timeout(500); y = await v.ev(I); rapport(y["o"][1] < surf - 0.5 and y["i"]["afloat"], T("et il plonge"), (surf, y))
+    await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(600)
+    N = "SubmarineVol"; I = INF % N; _, a = await monte(v, N, dy=0.4); await tient(v, 1500, "PageUp"); await lache(v, "PageUp"); x = await v.ev(I); await tient(v, 1500, "ArrowUp"); await lache(v, "ArrowUp"); await v.pg.wait_for_timeout(1500); await tient(v, 4500, "PageDown"); await lache(v, "PageDown"); await v.pg.wait_for_timeout(500); y = await v.ev(I)
+    rapport(x["i"]["fly"] and y["i"]["afloat"] and not y["i"]["fly"] and y["o"][1] < surf - 0.3, T("du vol a l'eau : il plonge"), (a, x, y, surf)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(600)
+    # lac pose en objet, a 14 m, au-dessus d'une terre a 10 m, loin au-dessus de la mer
+    N = "SubmarineLac"; I = INF % N; _, a = await monte(v, N, dy=0.4); y0 = a["o"][1]; rapport(a["i"]["sub"] and a["i"]["afloat"], T("lac pose en objet : a flot"), a)
+    await tient(v, 900, "PageDown"); await lache(v, "PageDown"); await v.pg.wait_for_timeout(1500); x = await v.ev(I); await tient(v, 3500, "PageDown"); await lache(v, "PageDown"); await v.pg.wait_for_timeout(1500); y = await v.ev(I)
+    rapport(x["o"][1] < y0 - 0.8 and abs(y0 - y["o"][1] - 3.3) < 0.05, T("lac : il plonge jusqu'au fond"), (y0, x, y)); await tient(v, 3500, "PageUp"); await lache(v, "PageUp"); await v.pg.wait_for_timeout(800); x = await v.ev(I); rapport(abs(x["o"][1] - y0) < 0.03, T("lac : il remonte a sa surface"), (y0, x)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
+    c = await v.devant("QuaiLac", 2.5); await v.ev(f"window.__v.teleportTo([{c[0]}, {c[1] + 2}, {c[2] + 5}], 0)"); await v.pg.wait_for_timeout(2500); z = await v.ev("window.__v.getWalk().pos"); rapport(abs(z[1] - (c[1] - 3.7)) < 0.1, T("lac : l'avatar y coule, comme dans la mer"), (z, c))
 
 
 async def portiere(v, T):
@@ -209,12 +237,13 @@ async def scenario(v, T, w=None):
         await w.pg.wait_for_timeout(600); m = await w.ev("window.__mot[window.__mot.length - 1]"); rapport(m["id"] == "", T("l'autre n'entend plus rien"), m)
     b, a = await monte(v, "Kart", dy=0.25); c = v.base0; s = a["i"]["sit"]["p"]; rapport(abs(s[0] - c[0] + 0.2) < 0.03 and abs(s[1] + 0.5 - c[1] - 0.3) < 0.03, T("1.16.31 : assis sur le siege, pas sur le tableau de bord"), (a, c)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(400)
     await portiere(v, T)
+    await sousmarin(v, T)
     # 100 m/s : un mur de 20 cm a 34 m n'est pas saute entre deux images
     _, a = await monte(v, "Fusee"); c = v.base0; await tient(v, 2500, "ArrowUp"); x = await v.ev(INF % "Fusee"); await lache(v, "ArrowUp"); rapport(30 < x["o"][0] - c[0] < 34, T("360 km/h : arrete par un mur mince"), (x, c)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
     _, a = await monte(v, "Jet"); c = v.base0; await v.pg.keyboard.down("PageUp"); await v.pg.wait_for_timeout(250); x = await v.ev(INF % "Jet"); await v.pg.keyboard.up("PageUp")
     rapport(a["i"]["t"] == "fly" and not a["i"]["fly"] and x["i"]["fly"] and x["o"][1] > c[1] + 0.02 and abs(math.sin(a["yaw"]) + 1) < 0.02, T("engin volant : Page Haut decolle tout de suite"), (a, x))
     rapport("36 km/h" in a["t"] and "Maj" not in a["t"], T("une seule vitesse : le message ne parle pas de rapports"), a["t"]); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(400)
-    b, a = await monte(v, "Barque", dy=0.35); c = v.base0
+    b, a = await monte(v, "Barque", dy=0.35); c = v.base0; await tient(v, 700, "PageDown"); await lache(v, "PageDown"); x = await v.ev(INF % "Barque"); rapport(not a["i"]["sub"] and abs(x["o"][1] - c[1]) < 0.03, T("un bateau ordinaire ne plonge pas"), x)
     rapport(a["i"] and a["i"]["afloat"] and abs(a["o"][1] - c[1]) < 0.03, T("bateau : a flot, il ne descend pas au fond"), (a, c, b["acts"]))
     await tient(v, 1300, "ArrowUp"); x = await v.ev(INF % "Barque"); rapport(x["o"][0] < c[0] - 5 and abs(x["o"][1] - c[1]) < 0.03, T("il avance sur l'eau"), (x, c))
     await v.pg.wait_for_timeout(3500); await lache(v, "ArrowUp"); x = await v.ev(INF % "Barque"); bord = 140 + c[0] - 160; rapport(bord - 0.1 < x["o"][0] < bord + 3.5 and abs(x["o"][1] - c[1]) < 0.03, T("la rive l'arrete"), (x, bord))

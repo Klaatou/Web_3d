@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.31 (26/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
-MARK = "518d5625"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.34 (26/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
+MARK = "dd49b120"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -1684,7 +1684,7 @@ def parse_object(xml_bytes):
             "fbfaces": te_faces_lumineuses(te, True) if te else None,   # 1.15.100 : faces fullbright (X.lights.json, cle bright, objets sans lumiere)
             "snd": son_inscrit(el), "inv": inventaire_partie(el),   # 1.15.231 : son en boucle inscrit, inventaire (sons et scripts)
             "texanim": texanim_partie(el),   # 1.15.221 : animation de texture par vignettes (flammes, fumee) ou None
-            "spin": rotation_partie(el), "phantom": phantom_partie(el), "flexi": souple_partie(el), "text": texte_partie(el), "sit": siege_partie(el),   # 1.15.241 : partie fantome (traversable) ; 1.15.259 : partie souple (PathCurve 128)
+            "spin": rotation_partie(el), "phantom": phantom_partie(el) or bool(parts) and _txt(el, "PhysicsShapeType").lower() in ("1", "none"), "flexi": souple_partie(el), "text": texte_partie(el), "sit": siege_partie(el),   # 1.16.34 : physique « aucune » (PhysicsShapeType 1), jamais sur la racine : traversable aussi (eau, arbres, decors) ; 1.15.241 : partie fantome (traversable) ; 1.15.259 : partie souple (PathCurve 128)
             "ps": particules_partie(el),   # 1.15.240 : systeme de particules (bloc PSBlock decode) ou None   # 1.15.238 : rotation continue (AngularVelocity, repere du parent) ou None
             "texfaces": tex_e[0] if tex_e else None, "te64": te or "", "nfaces": pbr_nb_faces(sh) if sh is not None else None,
         })

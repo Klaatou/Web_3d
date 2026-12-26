@@ -6,6 +6,17 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 26/12/2026: 1.16.34 - lakes placed as objects
+- Seen by Klaatou in Away from it All: the avatar walks on the lake, the submarine takes off and does not dive. **Cause**: this lake is a "water" part of a large object, at 26.8 m, while the sea of the region is at 19.9 m, under the terrain. The page took it for a floor. The OAR does set this part to "physics: none" (`PhysicsShapeType` 1), which the conversion did not read.
+- **Conversion**: `oar2glb.py` writes these parts as walk-through (water, trees, scenery details). A region has to be converted again to benefit from it.
+- **Page**, without converting again: a part named like water, transparent and flat, counts as water. You sink in it, boats float on it, submarines dive in it. The bank of the same object stays solid. **Make solid** gives back the previous behaviour.
+- Tests: `tests/vehicules.py`, `tests/fantomes_texanim_oar.py`; also tried on the OAR and the GLB of Away from it All.
+
+### 26/12/2026: 1.16.33 - submarines, tint kept on export
+- Asked by Klaatou: an object named "submarine" or "sous-marin" dives with **Page Down** and comes up with **Page Up** to the surface. It settles on the bottom without jumping back up, and also dives in a page without flying.
+- Seen by Klaatou: a black Pontiac turned white again on import. **Cause**: since 1.15.135, **Export** replaced the tint of every textured material with white. The tint is kept, including that of a lit lamp, which the page turns black. Two-sided materials also stay so. A GLB exported before has to be exported again.
+- Tests: `tests/vehicules.py`, `tests/export_vivant.py`. Not tried: a real region.
+
 ### 26/12/2026: 1.16.32 - an exported vehicle stays a vehicle
 - Asked by Klaatou: **Export** writes in the GLB of a vehicle its speeds, its reverse, its seat, its front and its sounds. Imported into another region, it drives like the original. A GLB exported before has to be exported again. **Export region** and **Export tile** do not change.
 - **Door open**: when the root of a car is invisible, its settings are attached to its first visible part, sometimes a door. Taking the wheel with the door open turned the front and the seat with it. The place is now counted with the door closed.

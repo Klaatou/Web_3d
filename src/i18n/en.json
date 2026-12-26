@@ -406,6 +406,7 @@
   "page.drive.unmount": "Got off: {0}",
   "page.drive.mount.gears": "Driving: {0} (arrows to drive, Shift + right or left arrow for the gears: {1} of {2}, {3} km/h; V for the front view, J to get off)",
   "page.drive.mount.single": "Driving: {0} (arrows to drive, {3} km/h at most; V for the front view, J to get off)",
+  "page.drive.sub": "Submarine: Page Down to dive, Page Up to come up.",
   "page.drive.gear": "Gear {0} of {1}: {2} km/h",
   "page.chat.connecting": "Chat: connecting…",
   "page.chat.disabled": "Chat is not enabled on this page: regenerate it with --presence-url (and run presence_server.py)",

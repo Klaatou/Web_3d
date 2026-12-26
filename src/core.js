@@ -223,12 +223,22 @@ function isFoliageName(n) {
 // qui rend traversable : drapeau Phantom de l'OAR, matiere au nom de feuillage, noms de walkIgnore
 function forceState(o) { for (let p = o; p; p = p.parent) if (p.userData) { if (p.userData.ghost === true) return 'ghost'; if (p.userData.solid === true) return 'solid'; } return ''; }
 const skipMatName = (m, tokens) => !m || isFoliageName(m.name) || nameHas(m.name, tokens);
+// 1.16.34 : plan d'eau pose en objet (lac, etang) : partie nommee « water », « lake », « eau »..., transparente, a plat (1,5 m au plus) et d'au moins 3 m de cote. On le traverse comme la mer (sauf Rendre
+// solide), et les bateaux y flottent. Avant, l'avatar marchait dessus et un sous-marin s'y croyait a terre
+const EAU_NOM = /^(water|lake|pond|river|sea|ocean|eau|lac|etang|étang|riviere|rivière|mer)([ _-]?(surface|plane|mesh))?[ _#.\d-]*$/i, EAU_BOX = new THREE.Box3();
+function isWaterMesh(o) {
+  if (!o.isMesh || !o.geometry || ![o, o.parent].some(p => p && (EAU_NOM.test((p.userData && p.userData.name) || '') || EAU_NOM.test(p.name || '')))) return false;
+  if (!(Array.isArray(o.material) ? o.material : [o.material]).every(m => m && (m.transparent || m.opacity < 1))) return false;
+  if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+  const b = EAU_BOX.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); return b.max.y - b.min.y <= 1.5 && Math.min(b.max.x - b.min.x, b.max.z - b.min.z) >= 3;
+}
 // vrai si ce mesh n'entre pas du tout dans la grille : on le traverse
 function meshCrossable(o, tokens) {
   const f = forceState(o); if (f) return f === 'ghost';
   for (let p = o; p; p = p.parent) if (p.userData && p.userData.porte === true) return p.userData.porteC !== true && isPhantomNode(o);   // 1.15.272 : porte qui s'ouvre : solide meme si elle s'appelle « door » ou « porte » (walkIgnore)
   for (let p = o; p; p = p.parent) if (p.userData && p.userData.kfmLoin === true) return true;   // 1.15.269 : objet qui se deplace (mouvement programme) : pas de mur a sa place de depart
   if (tokens.length) for (let p = o; p; p = p.parent) if (nameHas(p.name, tokens)) return true;
+  if (isWaterMesh(o)) return true;   // 1.16.34
   return isPhantomNode(o) || (Array.isArray(o.material) ? o.material : [o.material]).every(m => skipMatName(m, tokens));
 }
 
@@ -682,6 +692,8 @@ function createViewer(container, cfg0, loader) {
   // 1.15.19 : conduite (touche J) : l'objet pris est « monte », l'avatar est a son centre (voir driveToggle)
   const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0, fly: false, vy: 0, upT: 0, flipRemain: 0, veh: null, g: 0, seat: null, sp: null, sy: 0, boat: null };
   const DRIVE_VMAX = 9, DRIVE_VREV = 3, DRIVE_ACC = 6, DRIVE_BRAKE = 10, DRIVE_FRIC = 4;   // m/s, m/s, m/s2, m/s2, m/s2 (provisoires)
+  const DRIVE_VSUB = 2.5, SUB_NOM = /sub-?marine|sous-?marin/i;   // 1.16.33 : sous-marin : plongee et remontee, m/s (x2 avec Maj)
+  const driveSub = () => !!(DRIVE.on && !DRIVE.fly && DRIVE.boat && DRIVE.boat.sub && DRIVE.boat.on);   // sous-marin dans l'eau
   const DRIVE_VZ = 5, DRIVE_PITCH_MAX = 0.52;   // 1.15.25 : vol objet : montee/descente 5 m/s (x2 avec Maj), tangage max 30 deg
   let onCarry = null;
   const EMPTY_GEO = new THREE.BufferGeometry(); EMPTY_GEO.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
@@ -1684,7 +1696,7 @@ function createViewer(container, cfg0, loader) {
   function canFly() { return cfg.fly !== false || !!(flyCheck && flyCheck()); }
   function startFly() {   // décollage par touche maintenue : les touches tenues restent actives (la montée continue)
     if (!walking || W.fly || !canFly()) return false;
-    if (DRIVE.on) { if (DRIVE.fly) return false; DRIVE.fly = true; DRIVE.vy = 0; DRIVE.upT = 0; if (onFly) onFly(true); dirty = true; return true; }
+    if (DRIVE.on) { if (DRIVE.fly || driveSub()) return false; DRIVE.fly = true; DRIVE.vy = 0; DRIVE.upT = 0; if (onFly) onFly(true); dirty = true; return true; }
     seatOff(true); W.fly = true; W.vy = 0; W.grounded = false; W.upT = 0;
     if (onFly) onFly(true);
     dirty = true;
@@ -1709,6 +1721,7 @@ function createViewer(container, cfg0, loader) {
   }
   function toggleFly() {
     if (!walking || (!canFly() && !W.fly && !DRIVE.fly)) return false;   // 1.15.41 : atterrir reste toujours possible
+    if (driveSub()) return false;   // 1.16.33
     if (DRIVE.on) { DRIVE.fly = !DRIVE.fly; DRIVE.vy = 0; DRIVE.upT = 0; if (onFly) onFly(DRIVE.fly); dirty = true; return DRIVE.fly; }
     seatOff(true); W.fly = !W.fly; W.vy = 0; W.keys.clear(); W.upT = 0;
     if (W.fly) W.grounded = false; else W.grounded = false;   // à l'atterrissage la gravité ramène l'avatar sur le sol des tuiles chargées
@@ -6861,6 +6874,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const now = performance.now(); let dt = (now - (c.prevT || now)) / 1000; c.prevT = now; if (!(dt > 0 && dt < 0.5)) dt = 0.016;
     if (DRIVE.on && DRIVE.fly) { const vh = Math.abs(DRIVE.v); let tt = Math.atan2(DRIVE.vy, Math.max(vh, 2)); c.pitchT = Math.max(-DRIVE_PITCH_MAX, Math.min(DRIVE_PITCH_MAX, tt)); }
     else if (W.fly && !DRIVE.on) { const up = (W.keys.has('PageUp') || W.keys.has('Space') ? 1 : 0) - (W.keys.has('KeyC') || W.keys.has('PageDown') ? 1 : 0); c.pitchT = up * DRIVE_PITCH_MAX; }
+    else if (driveSub()) c.pitchT = Math.max(-DRIVE_PITCH_MAX, Math.min(DRIVE_PITCH_MAX, Math.atan2(DRIVE.vy, Math.max(Math.abs(DRIVE.v), 5))));   // 1.16.33
     else c.pitchT = 0;
     const kk = 1 - Math.exp(-dt * 8); c.pitch += (c.pitchT - c.pitch) * kk; if (Math.abs(c.pitchT - c.pitch) < 0.001) c.pitch = c.pitchT;
     const ca = Math.cos(c.ang), sa = Math.sin(c.ang);
@@ -7104,6 +7118,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     return MENC;
   }
   const exportComp = () => cfg.exportCompress !== false;
+  // 1.16.33 : teinte du fichier d'une matiere : une lampe allumee ou un objet lumineux est mis au noir par la page, sa vraie couleur est gardee a cote. Avant, toute matiere a texture sortait en blanc :
+  // une carrosserie noire (texture claire, teinte noire) redevenait blanche a l'import
+  function matTeinte(m) { for (const l of [oarBrightM, oarGlow]) for (const e of l) if (e.m === m) return e.c0; return m.color || null; }
   async function writeGLB(root, ox, oy, oz, comp, plus) {   // plus : { scene, asset } : extras de la scene et de l'en-tete (1.16.32 : vehicule)
     const enc3 = comp ? await meshEncoder().catch(e => { console.log('[export] encodeur', e); return null; }) : null;
     const items = [], dits = new Set();
@@ -7150,18 +7167,18 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         let uv = null; if (uvA) { uv = new Float32Array(ncnt * 2); for (let j = 0; j < ncnt; j++) { const i = order[j]; uv[j * 2] = uvA.getX(i); uv[j * 2 + 1] = uvA.getY(i); } }
         let idx = null; if (idxSrc) { idx = new Uint32Array(count); for (let i = 0; i < count; i++) idx[i] = used.get(idxSrc.getX(start + i)); } else { idx = new Uint32Array(ncnt); for (let i = 0; i < ncnt; i++) idx[i] = i; }
         let col = [1, 1, 1, 1]; let metallic = 0; let roughness = 0.9;
-        if (mat) { if (mat.color) col = [mat.color.r, mat.color.g, mat.color.b, mat.opacity !== undefined ? mat.opacity : 1]; if (mat.metalness !== undefined) metallic = mat.metalness; if (mat.roughness !== undefined) roughness = mat.roughness; }
+        if (mat) { const c = matTeinte(mat); if (c) col = [c.r, c.g, c.b, mat.opacity !== undefined ? mat.opacity : 1]; if (mat.metalness !== undefined) metallic = mat.metalness; if (mat.roughness !== undefined) roughness = mat.roughness; }
         // 1.15.136 log lisible + emissive + COLOR_0
         const _hasColAttr = !!(g && g.attributes && g.attributes.color);
         const _hasEmiMap = !!(mat && mat.emissiveMap && mat.emissiveMap.image);
         const _emi = (mat && mat.emissive) ? mat.emissive.getHexString() : 'none';
         const _emiI = (mat && mat.emissiveIntensity !== undefined) ? mat.emissiveIntensity : 1;
-        if (mat && mat.map && mat.map.image) { if (_hasColAttr || _emi !== '000000') console.log('[export] mat', o.name, 'col', col.join(','), 'map', true, 'img', mat.map.image.width + 'x' + mat.map.image.height, 'emi', _emi, 'emiI', _emiI, 'emiMap', _hasEmiMap, 'metal', metallic, 'rough', roughness, 'COLOR_0', _hasColAttr); col = [1, 1, 1, mat.opacity !== undefined ? mat.opacity : 1]; } else if (mat) { console.log('[export] mat no-map', o.name, 'col', col.join(','), 'emi', _emi, 'emiI', _emiI, 'metal', metallic, 'rough', roughness, 'COLOR_0', _hasColAttr, 'op', mat.opacity, 'transp', !!mat.transparent); }
+        if (mat && mat.map && mat.map.image) { if (_hasColAttr || _emi !== '000000') console.log('[export] mat', o.name, 'col', col.join(','), 'map', true, 'img', mat.map.image.width + 'x' + mat.map.image.height, 'emi', _emi, 'emiI', _emiI, 'emiMap', _hasEmiMap, 'metal', metallic, 'rough', roughness, 'COLOR_0', _hasColAttr); if (mat.emissiveMap && Math.max(col[0], col[1], col[2]) < 0.001) col = [1, 1, 1, col[3]]; } else if (mat) { console.log('[export] mat no-map', o.name, 'col', col.join(','), 'emi', _emi, 'emiI', _emiI, 'metal', metallic, 'rough', roughness, 'COLOR_0', _hasColAttr, 'op', mat.opacity, 'transp', !!mat.transparent); }
         let colAttr = null; if (g.attributes.color) { colAttr = new Float32Array(ncnt * 3); for (let j = 0; j < ncnt; j++) { const i = order[j]; colAttr[j * 3] = g.attributes.color.getX(i); colAttr[j * 3 + 1] = g.attributes.color.getY(i); colAttr[j * 3 + 2] = g.attributes.color.getZ(i); } }
         const _emiI2 = (mat && mat.emissiveIntensity !== undefined) ? mat.emissiveIntensity : 1;
       const _emiF = (mat && mat.emissive) ? [mat.emissive.r * _emiI2, mat.emissive.g * _emiI2, mat.emissive.b * _emiI2] : [0, 0, 0];
       const _emiMap = (mat && mat.emissiveMap) ? mat.emissiveMap : null;
-        items.push({ pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!(mat.transparent || (mat.userData && mat.userData.blendOrig)) : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? (mat.userData && mat.userData.blendOrig ? mat.userData.blendOrig.a : mat.alphaTest) : 0, emissive: _emiF, emissiveMap: _emiMap, colAttr: colAttr, trs: trs, ex: ex, tour: tour, texAnim: mat && mat.userData ? mat.userData.texAnim : undefined });
+        items.push({ deux: !!mat && mat.side === THREE.DoubleSide, pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!(mat.transparent || (mat.userData && mat.userData.blendOrig)) : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? (mat.userData && mat.userData.blendOrig ? mat.userData.blendOrig.a : mat.alphaTest) : 0, emissive: _emiF, emissiveMap: _emiMap, colAttr: colAttr, trs: trs, ex: ex, tour: tour, texAnim: mat && mat.userData ? mat.userData.texAnim : undefined });
       }
     });
 
@@ -7225,13 +7242,14 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     for (const it of items) {
       const ti = texIndexFor(it.map);
       const ei = texIndexFor(it.emissiveMap);
-      const key = it.col.join(',') + '|' + it.metallic + '|' + it.roughness + '|' + (it.transparent ? 1 : 0) + '|' + it.opacity + '|' + it.alphaTest + '|' + ti + '|' + (it.emissive ? it.emissive.join(',') : '0,0,0') + '|' + ei + (it.texAnim ? '|' + JSON.stringify(it.texAnim) : '');
+      const key = it.col.join(',') + '|' + it.metallic + '|' + it.roughness + '|' + (it.transparent ? 1 : 0) + '|' + it.opacity + '|' + it.alphaTest + '|' + ti + '|' + (it.emissive ? it.emissive.join(',') : '0,0,0') + '|' + ei + (it.texAnim ? '|' + JSON.stringify(it.texAnim) : '') + (it.deux ? '|2' : '');
       it._matKey = key; it._texIdx = ti;
       if (!matMap.has(key)) {
         const pbr = { baseColorFactor: it.col, metallicFactor: it.metallic, roughnessFactor: it.roughness };
         if (ti >= 0) pbr.baseColorTexture = { index: ti };
         const mDef = { name: it.name, pbrMetallicRoughness: pbr }; if (it.emissive && (it.emissive[0] > 0.001 || it.emissive[1] > 0.001 || it.emissive[2] > 0.001)) mDef.emissiveFactor = it.emissive; if (ei >= 0) mDef.emissiveTexture = { index: ei }; else if (it.emissiveMap && it.emissive) { mDef.emissiveFactor = [0, 0, 0]; }
         if (it.alphaTest > 0) { mDef.alphaMode = 'MASK'; mDef.alphaCutoff = it.alphaTest; } else if (it.transparent || it.opacity < 1) { mDef.alphaMode = 'BLEND'; }
+        if (it.deux) mDef.doubleSided = true;   // 1.16.33
         if (it.texAnim) mDef.extras = { texAnim: it.texAnim };   // 1.15.280
         matMap.set(key, materials.length); materials.push(mDef);
       }
@@ -8012,9 +8030,14 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     D.v = 0; D.a0 = c.ang; D.yaw0 = W.yaw; D.prevView = W.view; D.tdist0 = W.tdist; D.pitch0 = W.pitch; D.look = 0; D.fwd = 0;
     setView('tps'); W.tyaw = W.yaw; W.tpitch = -0.35; W.tdist = D.camD;   // camera 20 degres au-dessus
     D.off = 0; D.yprev = W.yaw;
-    D.boat = null; { const eau = seaYNow(), bas = c.yOff + c.lastG;   // 1.16.30 : bateau : tirant d'eau (celui de l'OAR s'il flotte deja), et a flot ou non
-      if (D.veh && D.veh.t === 'boat' && Number.isFinite(eau) && !wasFly) { const g = W.grid ? W.grid.ground(tx, tz, bas + STEP_UP) : null, flotte = bas <= eau + 0.3 && bas + D.top > eau && (g === null || g < eau - 0.05); D.boat = { on: flotte, y: flotte ? Math.min(bas, eau) : eau - Math.min(0.5, D.top / 4) };
+    D.boat = null; LACS.t = -1e9; { const bas = c.yOff + c.lastG, eau = eauVers(tx, tz, W.grid ? W.grid.ground(tx, tz, bas + STEP_UP) : null, bas);   // 1.16.30 : bateau : tirant d'eau (celui de l'OAR s'il flotte deja), et a flot ou non
+      if (D.veh && D.veh.t === 'boat' && Number.isFinite(eau) && !wasFly) { const g = W.grid ? W.grid.ground(tx, tz, bas + STEP_UP) : null, flotte = bas <= eau + 0.3 && bas + D.top > eau && (g === null || g < eau - 0.05); D.boat = { on: flotte, y: flotte ? Math.min(bas, eau) : eau - Math.min(0.5, D.top / 4) }; D.boat.off = D.boat.y - eau;
         W.pos.y = bas; c.yOff = 0; c.lastG = bas; c.dyFly = nodeY - bas; } }
+    { const G = W.grid, eau = eauVers(tx, tz, G ? G.ground(tx, tz, c.yOff + c.lastG + STEP_UP) : null, c.yOff + c.lastG);   // 1.16.33 : sous-marin, reconnu a son nom : niveau de surface y (a flot : celui de l'OAR ; sinon a demi enfonce), profondeur z ; il part d'ou il est, meme si l'avatar volait
+      if (Number.isFinite(eau) && G && (G.count > 0 || G.tiled) && SUB_NOM.test([carryName(n), n.name, n.userData.importName || ''].join(' '))) {
+        const bas = c.yOff + c.lastG, g = G.ground(tx, tz, bas + STEP_UP), y = bas <= eau + 0.3 && bas + D.top > eau ? Math.min(bas, eau) : eau - D.top / 2, on = bas <= eau + 0.3 && (g === null || g < eau - 0.05);
+        D.boat = { sub: true, on, y, off: y - eau, z: Math.min(bas, y) }; W.pos.y = bas; c.yOff = 0; c.lastG = bas; c.dyFly = nodeY - bas; if (on && D.fly) { D.fly = false; if (onFly) onFly(false); }
+      } }
     D.on = true; D.seat = driveSeat(n, vh); driveSeatTick(); D.mk = ''; D.start = !!(D.veh && D.veh.start);
     walkStep(0); dirty = true;
     if (onCarry) onCarry('mount', carryName(n));
@@ -8059,11 +8082,30 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (onCarry) onCarry('unmount', nm);
     walkStep(0); dirty = true;
   }
+  // 1.16.34 : niveau de l'eau en (x, z) : la mer ou un plan d'eau pose en objet, au-dessus du sol g, le plus proche de ref (un bassin sur un toit n'attire pas le bateau qui passe dessous) ; NaN : pas d'eau
+  const LACS = { t: -1e9, l: [] }, LAC_RAY = new THREE.Raycaster();
+  function eauVers(x, z, g, ref) {
+    const now = performance.now(), L = [], s = seaYNow(); if (Number.isFinite(s)) L.push(s);
+    if (now - LACS.t > 2000) { LACS.t = now; LACS.l = []; scene.traverseVisible(o => { if (o.isMesh && isWaterMesh(o) && forceState(o) !== 'solid') LACS.l.push(o); }); }   // relu : les tuiles arrivent en chemin
+    if (LACS.l.length) {
+      LAC_RAY.set(new THREE.Vector3(x, 1e4, z), new THREE.Vector3(0, -1, 0));
+      const h = LAC_RAY.intersectObjects(LACS.l, false).filter(k => { const m = Array.isArray(k.object.material) ? k.object.material[k.face.materialIndex] : k.object.material; return m && m.opacity > 0.02; });
+      for (const k of h) if (!L.some(y => Math.abs(y - k.point.y) < 1 && y >= k.point.y)) L.push(k.point.y);   // de haut en bas : la surface, pas le dessous d'une plaque
+    }
+    const M = g === null ? L : L.filter(y => y > g + 0.05); return (M.length ? M : L).reduce((a, y) => (Number.isFinite(a) && Math.abs(a - ref) <= Math.abs(y - ref) ? a : y), NaN);
+  }
+  const boatY = (x, z, g) => { const B = DRIVE.boat, e = eauVers(x, z, g, B.on ? B.y - B.off : W.pos.y); return Number.isFinite(e) ? e + B.off : -1e9; };   // hauteur de flottaison
   // 1.16.30 : hauteur du sol sous l'objet conduit ; bateau : l'eau, ou la terre s'il y roule ; null : on ne passe pas (bord de la region, rive quand il est a flot)
   function driveSol(G, x, z, ici) {
     const g = G.ground(x, z, W.pos.y + STEP_UP), B = DRIVE.boat; if (!B || g === null) return g;
-    if (g <= B.y) { if (ici) B.on = true; return B.y; }
-    return B.on && !ici ? (g > B.y + 0.05 ? null : B.y) : B.on ? B.y : g;
+    const y = boatY(x, z, g); if (ici) B.y = y;
+    if (B.sub) {   // 1.16.33 : sous-marin : a sa profondeur, il suit le fond quand il remonte
+      if (!B.on) { if (g > y) return g; if (ici) { B.on = true; B.z = y; } return y; }
+      if (!ici) return g > y + 0.05 ? null : Math.max(Math.min(B.z, y), g);
+      return (B.z = Math.min(B.y, Math.max(B.z, g)));
+    }
+    if (g <= y) { if (ici) B.on = true; return y; }
+    return B.on && !ici ? (g > y + 0.05 ? null : y) : B.on ? y : g;
   }
   const DRIVE_DEPART = 8;   // m/s : on part sur le premier rapport qui va au moins a cette vitesse
   const driveGears = () => !!(DRIVE.veh && DRIVE.veh.v && DRIVE.veh.v.length);
@@ -8148,11 +8190,17 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     W.jumpReq = false; W.vy = 0; W.grounded = true;
     const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     const st = (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) - (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0);
-    const up = (k.has('PageUp') || (D.fly && k.has('Space')) ? 1 : 0) - (k.has('KeyC') || k.has('PageDown') ? 1 : 0);   // 1.15.25 : montee/descente en vol objet, comme l'avatar
+    const up = (k.has('PageUp') || ((D.fly || driveSub()) && k.has('Space')) ? 1 : 0) - (k.has('KeyC') || k.has('PageDown') ? 1 : 0);   // 1.15.25 : montee/descente en vol objet, comme l'avatar
     if (dt > 0) {
       if (D.flipRemain) { const step = Math.PI / 2, maxD = step * dt / 0.35; const dd = Math.abs(D.flipRemain) <= maxD ? D.flipRemain : Math.sign(D.flipRemain) * maxD; W.yaw += dd; D.yaw0 += dd; W.tyaw += dd; D.yprev += dd; D.flipRemain -= dd; }
-      if (!D.fly) { if (k.has('PageUp') && canFly()) { D.upT += dt; if (D.upT > (D.veh && D.veh.t === 'fly' ? 0 : 0.4)) { D.fly = true; D.vy = 0; D.upT = 0; if (onFly) onFly(true); } } else D.upT = 0; }
-      if (D.fly) { const vzT = up * (gears ? Math.max(DRIVE_VZ, 0.4 * Math.abs(D.v)) : DRIVE_VZ * (run ? 2 : 1)); const kv = 1 - Math.exp(-dt * 6); D.vy += (vzT - D.vy) * kv; if (Math.abs(vzT - D.vy) < 0.01) D.vy = vzT; let ny = W.pos.y + D.vy * dt; if (hasGround) { const gF = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); if (gF !== null && ny <= gF) { ny = gF; D.fly = false; D.vy = 0; D.upT = 0; if (onFly) onFly(false); } } W.pos.y = ny; }
+      if (hasGround && driveSub()) {   // 1.16.33 : Page Bas plonge, Page Haut remonte jusqu'a la surface ; pose sur le fond, il y reste
+        const B = D.boat, vt = up * DRIVE_VSUB * (run ? 2 : 1), g = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); D.vy += (vt - D.vy) * (1 - Math.exp(-dt * 6)); if (Math.abs(vt - D.vy) < 0.01) D.vy = vt;
+        const z = g === null ? B.z : Math.min(B.y, Math.max(g, B.z + D.vy * dt)); if (z !== B.z + D.vy * dt) D.vy = 0; B.z = z;
+      }
+      if (!D.fly) { if (k.has('PageUp') && canFly() && !driveSub()) { D.upT += dt; if (D.upT > (D.veh && D.veh.t === 'fly' ? 0 : 0.4)) { D.fly = true; D.vy = 0; D.upT = 0; if (onFly) onFly(true); } } else D.upT = 0; }
+      if (D.fly) { const vzT = up * (gears ? Math.max(DRIVE_VZ, 0.4 * Math.abs(D.v)) : DRIVE_VZ * (run ? 2 : 1)); const kv = 1 - Math.exp(-dt * 6); D.vy += (vzT - D.vy) * kv; if (Math.abs(vzT - D.vy) < 0.01) D.vy = vzT; let ny = W.pos.y + D.vy * dt; if (hasGround) { const gF = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); if (gF !== null && ny <= gF) { ny = gF; D.fly = false; D.vy = 0; D.upT = 0; if (onFly) onFly(false); } } W.pos.y = ny;
+        if (D.fly && D.boat && D.boat.sub) D.boat.y = boatY(W.pos.x, W.pos.z, hasGround ? G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP) : null);
+        if (D.fly && D.vy < 0 && D.boat && D.boat.sub && ny <= D.boat.y) { D.fly = false; D.boat.on = true; D.boat.z = ny; if (onFly) onFly(false); } }   // 1.16.33 : du vol a l'eau
       if (gears) {   // 1.16.30 : vitesses et temps de reponse du script
         const vb = f > 0 ? D.veh.v[D.g] : f < 0 ? -(D.veh.r || DRIVE_VREV) : 0, fr = Math.max(DRIVE_BRAKE, Math.abs(D.v));
         if (f && D.v * f >= 0) D.v += (vb - D.v) * (1 - Math.exp(-dt / Math.max(0.3, Math.min(3, D.veh.a || 1)))); else { const d = (f ? fr : fr / 2) * dt; D.v = Math.abs(D.v) <= d ? 0 : D.v - Math.sign(D.v) * d; }
@@ -8395,7 +8443,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), sub: !!(DRIVE.boat && DRIVE.boat.sub), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {

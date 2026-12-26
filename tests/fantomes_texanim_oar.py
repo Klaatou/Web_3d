@@ -47,6 +47,10 @@ def test_lecture():
     rapport(not oar2glb.phantom_partie(partie("Scripted")) and not oar2glb.phantom_partie(partie("None")) and not oar2glb.phantom_partie(partie("0"))
             and not oar2glb.phantom_partie(partie()) and not oar2glb.phantom_partie(partie("Scripted", inventaire=True)),
             "Scripted, None, 0, sans Flags, Phantom seulement dans l'inventaire : solides")
+    # 1.16.34 : physique « aucune » : partie liee traversable, jamais la racine
+    P = lambda n, t: "<SceneObjectPart><Name>%s</Name><Flags>None</Flags><PhysicsShapeType>%s</PhysicsShapeType></SceneObjectPart>" % (n, t)
+    x = ("<SceneObjectGroup><RootPart>%s</RootPart><OtherParts>%s</OtherParts></SceneObjectGroup>" % (P("racine", 1), P("water", 1) + P("hills", 0) + P("convexe", 2))).encode()
+    r = {p["name"]: bool(p["phantom"]) for p in oar2glb.parse_object(x)}; rapport(r == {"racine": False, "water": True, "hills": False, "convexe": False}, "physique « aucune » : traversable, sauf la racine", r)
     # celles de la region « A Great Start » : balancement (27 : ON LOOP PING_PONG SMOOTH) et defilement (19 : ON LOOP SMOOTH)
     d1 = oar2glb.texanim_partie(partie(ta=ta64(27, 1, 1, 1, 1.0, 0.06, 0.01)))
     d2 = oar2glb.texanim_partie(partie(ta=ta64(19, 255, 0, 1, 0.0, 1.0, -0.4)))

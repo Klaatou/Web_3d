@@ -404,6 +404,7 @@
  "page.drive.unmount": "Ausgestiegen: {0}",
  "page.drive.mount.gears": "Am Steuer: {0} (Pfeiltasten zum Fahren, Umschalt + Pfeil rechts oder links für die Gänge: {1} von {2}, {3} km/h; V für die Frontansicht, J zum Aussteigen)",
  "page.drive.mount.single": "Am Steuer: {0} (Pfeiltasten zum Fahren, höchstens {3} km/h; V für die Frontansicht, J zum Aussteigen)",
+ "page.drive.sub": "U-Boot: Bild ab zum Tauchen, Bild auf zum Auftauchen.",
  "page.drive.gear": "Gang {0} von {1}: {2} km/h",
  "page.chat.connecting": "Chat: verbinde…",
  "page.chat.disabled": "Der Chat ist auf dieser Seite nicht aktiviert: mit --presence-url neu erzeugen (und presence_server.py starten)",

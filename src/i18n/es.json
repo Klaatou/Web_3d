@@ -404,6 +404,7 @@
  "page.drive.unmount": "Has bajado: {0}",
  "page.drive.mount.gears": "Al volante: {0} (flechas para conducir, Mayús + flecha derecha o izquierda para las marchas: {1} de {2}, {3} km/h; V para la vista frontal, J para bajar)",
  "page.drive.mount.single": "Al volante: {0} (flechas para conducir, {3} km/h como máximo; V para la vista frontal, J para bajar)",
+ "page.drive.sub": "Submarino: Av Pág para sumergirse, Re Pág para subir.",
  "page.drive.gear": "Marcha {0} de {1}: {2} km/h",
  "page.chat.connecting": "Chat: conectando…",
  "page.chat.disabled": "El chat no está activado en esta página: vuelve a generarla con --presence-url (y ejecuta presence_server.py)",

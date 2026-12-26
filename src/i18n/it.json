@@ -404,6 +404,7 @@
  "page.drive.unmount": "Sceso: {0}",
  "page.drive.mount.gears": "Alla guida: {0} (frecce per guidare, Maiusc + freccia destra o sinistra per le marce: {1} di {2}, {3} km/h; V per la vista frontale, J per scendere)",
  "page.drive.mount.single": "Alla guida: {0} (frecce per guidare, al massimo {3} km/h; V per la vista frontale, J per scendere)",
+ "page.drive.sub": "Sottomarino: Pag giù per immergersi, Pag su per risalire.",
  "page.drive.gear": "Marcia {0} di {1}: {2} km/h",
  "page.chat.connecting": "Chat: connessione in corso…",
  "page.chat.disabled": "La chat non è attivata su questa pagina: rigenerala con --presence-url (e avvia presence_server.py)",
