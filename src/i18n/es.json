@@ -892,6 +892,8 @@
   "page.exportTiles.ok": "{0} tesela(s) exportada(s) en un zip",
   "page.exportTiles.fail": "No se pudieron exportar las teselas",
   "page.export.busy": "Exportaci\u00f3n en curso...",
+  "page.export.wait": "Exportación en curso… No salga de la región antes de que termine.",
+  "page.pick.export.ok": "Objeto exportado: {0}",
   "page.exportFull.noorig": "Exportaci\u00f3n completa: archivo original no conservado, recarga la p\u00e1gina",
   "page.exportTile.others": "Sin guardar en otros sitios:",
   "page.tileStatus.modified": "Tesela {0} - modificada, sin guardar ({1} borrados, {2} movidos)",

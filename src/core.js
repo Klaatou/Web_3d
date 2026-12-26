@@ -8210,7 +8210,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       else if (D.v !== 0) { const d = DRIVE_FRIC * dt; D.v = Math.abs(D.v) <= d ? 0 : D.v - Math.sign(D.v) * d; }
       if (!gears) D.v = Math.max(-DRIVE_VREV, Math.min(DRIVE_VMAX * (run ? 2 : 1), D.v));
       if (D.fly && Math.abs(D.v) < 0.5) W.yaw += st * 1.8 * dt; else W.yaw += st * 1.8 * dt * Math.min(1, Math.abs(D.v) / 3) * (D.v >= 0 ? 1 : -1) / (gears ? 1 + Math.abs(D.v) / 25 : 1);   // 1.15.25 : en vol stationnaire on tourne sur place
-      const sgn = D.v >= 0 ? 1 : -1, fx = -Math.sin(W.yaw) * sgn, fz = -Math.cos(W.yaw) * sgn, pas = gears || D.boat ? Math.min(40, Math.ceil(Math.abs(D.v) * dt / 0.5) || 1) : 1, dist = Math.abs(D.v) * dt / pas;   // 1.16.30 : a grande vitesse, par pas de 50 cm : le relief et les murs comptent
+      const sgn = D.v >= 0 ? 1 : -1, fx = -Math.sin(W.yaw) * sgn, fz = -Math.cos(W.yaw) * sgn, pas = gears || D.boat ? Math.min(40, Math.ceil(Math.abs(D.v) * dt / 0.5) || 1) : 1, dist = Math.abs(D.v) * dt / pas, x0 = W.pos.x, z0 = W.pos.z; let bute = false;   // 1.16.30 : a grande vitesse, par pas de 50 cm : le relief et les murs comptent
       for (let ip = 0; ip < pas && dist > 0 && D.v !== 0; ip++) {
         let dx = fx * dist, dz = fz * dist;
         if (hasGround) {
@@ -8223,7 +8223,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
             const h = G.wall(W.pos.x + rx * o, W.pos.y + 0.5, W.pos.z + rz * o, fx, fz, dist + reach);
             if (h && h.t < best) { best = h.t; hit = h; }
           }
-          if (hit) {   // on glisse le long du mur, la vitesse tombe
+          if (hit) { bute = true;   // on glisse le long du mur, la vitesse tombe
             let nx = hit.nx, nz = hit.nz; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
             if (nx * fx + nz * fz > 0) { nx = -nx; nz = -nz; }
             const q = dx * nx + dz * nz; dx -= q * nx; dz -= q * nz;
@@ -8231,9 +8231,11 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
           }
           const sol = D.fly ? 0 : driveSol(G, W.pos.x + dx, W.pos.z + dz);
           if (sol !== null) { W.pos.x += dx; W.pos.z += dz; if (pas > 1 && !D.fly) W.pos.y = sol; }
-          else { D.v = 0; if (G.tiled && G.pending(W.pos.x + dx, W.pos.z + dz)) markWait(W.pos.x + dx, W.pos.z + dz); }   // 1.15.113 : tuile pas encore prete devant : « Chargement du sol… »   // bord de la region : arret (en vol on passe au-dessus du vide)
+          else { D.v = 0; if (G.tiled && G.pending(W.pos.x + dx, W.pos.z + dz)) markWait(W.pos.x + dx, W.pos.z + dz); else bute = true; }   // 1.15.113 : tuile pas encore prete devant : « Chargement du sol… »   // bord de la region : arret (en vol on passe au-dessus du vide)
         } else { W.pos.x += dx; W.pos.z += dz; }
       }
+      // 1.16.35 : bloque (mur, bord de la region, rive) : retour au rapport 1. Juge sur le chemin fait : gaz tenus contre un mur, D.v garde plusieurs m/s ; un frottement (plus du tiers du chemin fait) ne change rien
+      if (bute && gears && D.g > 0 && Math.hypot(W.pos.x - x0, W.pos.z - z0) < 0.35 * dist * pas) driveGear(-D.g);
       W.tyaw = W.yaw + D.off;   // la camera garde son decalage par rapport au cap (derriere au depart ; la souris ou la touche Fin le changent)
     }
     if (hasGround && !D.fly) { const g = driveSol(G, W.pos.x, W.pos.z, true); if (g !== null) W.pos.y += (g - W.pos.y) * Math.min(1, Math.max(dt, 0) * 18); }   // 1.15.25 : en vol on ne recolle pas au sol

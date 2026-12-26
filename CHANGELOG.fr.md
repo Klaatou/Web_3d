@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.35 - véhicule bloqué, export en cours
+- Demande de Klaatou : un véhicule bloqué repart au rapport 1. **Cause** : un mur ou le bord de la région freinait le véhicule sans toucher au rapport (`driveStep`, `src/core.js`). Le blocage est jugé sur le chemin vraiment fait, car la vitesse comptée garde plusieurs m/s quand la flèche avant reste tenue contre un mur. Même règle à la rive pour un bateau, à la berge pour un sous-marin. Frotter un mur en roulant, ou attendre le sol d'une tuile, ne change pas le rapport.
+- Constat de Klaatou : rien ne disait qu'un export d'objet était en cours, et il a quitté la région avant la fin. Un bandeau reste affiché jusqu'au téléchargement, pour **Exporter**, **Exporter tuile**, **Exporter les tuiles modifiées** et **Exporter région**. Quitter la page pendant ce temps (onglet, portail, carte) fait demander confirmation par le navigateur. À la fin d'un export d'objet, un message donne le nom du fichier.
+- Tests : `tests/vehicules.py`, `tests/export_attente.py` (nouveau). Non essayé : Windows, Edge, une vraie région.
+
 ### 26/12/2026 : 1.16.34 - lacs posés en objets
 - Constat de Klaatou dans Away from it All : l'avatar marche sur le lac, le sous-marin décolle et ne plonge pas. **Cause** : ce lac est une partie « water » d'un grand objet, à 26,8 m, alors que la mer de la région est à 19,9 m, sous le terrain. La page le prenait pour un sol. L'OAR règle pourtant cette partie sur « physique : aucune » (`PhysicsShapeType` 1), que la conversion ne lisait pas.
 - **Conversion** : `oar2glb.py` écrit ces parties comme traversables (eau, arbres, détails de décor). Il faut reconvertir une région pour en profiter.

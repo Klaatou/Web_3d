@@ -892,6 +892,8 @@
   "page.exportTiles.ok": "{0} tessera/e esportata/e in uno zip",
   "page.exportTiles.fail": "Esportazione delle tessere non riuscita",
   "page.export.busy": "Esportazione in corso...",
+  "page.export.wait": "Esportazione in corso… Non lasciare la regione prima della fine.",
+  "page.pick.export.ok": "Oggetto esportato: {0}",
   "page.exportFull.noorig": "Esportazione completa: file originale non conservato, ricarica la pagina",
   "page.exportTile.others": "Non salvate altrove:",
   "page.tileStatus.modified": "Tessera {0} - modificata, non salvata ({1} eliminati, {2} spostati)",

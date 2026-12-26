@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 26/12/2026: 1.16.35 - blocked vehicle, export in progress
+- Asked by Klaatou: a blocked vehicle starts again in gear 1. **Cause**: a wall or the edge of the region slowed the vehicle down without touching the gear (`driveStep`, `src/core.js`). Blocking is judged on the distance really covered, because the counted speed keeps several m/s while the forward arrow is held against a wall. Same rule at the shore for a boat, at the bank for a submarine. Rubbing along a wall while moving, or waiting for the ground of a tile, does not change the gear.
+- Seen by Klaatou: nothing said that the export of an object was in progress, and he left the region before the end. A banner stays until the download, for **Export**, **Export tile**, **Export modified tiles** and **Export region**. Leaving the page meanwhile (tab, portal, map) makes the browser ask for confirmation. At the end of the export of an object, a message gives the name of the file.
+- Tests: `tests/vehicules.py`, `tests/export_attente.py` (new). Not tried: Windows, Edge, a real region.
+
 ### 26/12/2026: 1.16.34 - lakes placed as objects
 - Seen by Klaatou in Away from it All: the avatar walks on the lake, the submarine takes off and does not dive. **Cause**: this lake is a "water" part of a large object, at 26.8 m, while the sea of the region is at 19.9 m, under the terrain. The page took it for a floor. The OAR does set this part to "physics: none" (`PhysicsShapeType` 1), which the conversion did not read.
 - **Conversion**: `oar2glb.py` writes these parts as walk-through (water, trees, scenery details). A region has to be converted again to benefit from it.

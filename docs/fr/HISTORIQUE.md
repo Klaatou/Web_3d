@@ -739,6 +739,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 26/12/2026 |            | 1.16.32 | Lot 1.16.32 : un véhicule exporté garde ses réglages et ses bruits |
 | 26/12/2026 |            | 1.16.33 | Lot 1.16.33 : sous-marins, teinte des objets gardée à l'export |
 | 26/12/2026 |            | 1.16.34 | Lot 1.16.34 : lacs posés en objets comptés comme de l'eau |
+| 26/12/2026 |            | 1.16.35 | Lot 1.16.35 : véhicule bloqué remis au rapport 1, attente visible pendant un export |
 
 ## Commandes utiles
 

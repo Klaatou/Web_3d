@@ -905,6 +905,8 @@
   "page.exportTiles.ok": "{0} tuile(s) export\u00e9e(s) dans un zip",
   "page.exportTiles.fail": "Export des tuiles impossible",
   "page.export.busy": "Export en cours...",
+  "page.export.wait": "Export en cours… Ne pas quitter la région avant la fin.",
+  "page.pick.export.ok": "Objet exporté : {0}",
   "page.exportFull.noorig": "Export complet : fichier d'origine non conserv\u00e9, recharge la page",
   "page.exportTile.others": "Ailleurs non enregistr\u00e9es :",
   "page.tileStatus.modified": "Tuile {0} - modifi\u00e9e, non enregistr\u00e9e ({1} effac\u00e9s, {2} d\u00e9plac\u00e9s)",

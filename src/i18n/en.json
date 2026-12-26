@@ -905,6 +905,8 @@
   "page.exportTiles.ok": "{0} tile(s) exported in a zip",
   "page.exportTiles.fail": "Tile export failed",
   "page.export.busy": "Export in progress...",
+  "page.export.wait": "Export in progress… Do not leave the region before it ends.",
+  "page.pick.export.ok": "Object exported: {0}",
   "page.exportFull.noorig": "Full export: original file not kept, reload the page",
   "page.exportTile.others": "Elsewhere not saved:",
   "page.tileStatus.modified": "Tile {0} - modified, not saved ({1} deleted, {2} moved)",

@@ -5,6 +5,7 @@
  1 bis. 1.16.31 : place corrigee par l'animation de conduite (bassin) ;
  1 ter. 1.16.32 : portiere ouverte, export puis import ;
  1 quater. 1.16.33 : sous-marin : plonge, se pose, avance, remonte ;
+ 1 quinquies. 1.16.35 : bloque contre un mur ou par la rive : rapport 1 ; frottement : rapport garde ;
  2. page : le vehicule part dans le sens du script, Maj + fleches passe les rapports sans braquer, vitesse du rapport, marche arriere ; Page Haut decolle ; bateau : sur l'eau, arrete par la rive ;
     avatar assis et visible, meme place pour l'autre visiteur ; objet sans script : place assise du GLB, sinon le plancher, touches d'avant ; bruit du moteur ;
  3. region en tuiles, avec la fusion, page autonome.
@@ -111,7 +112,7 @@ def region(path):
             tete.append(len(nodes) - 1)
         return len(nodes) - 1
     n("Sol", (60, 9.5, -100), (160, 1, 160), mat=1); n("Fond", (200, 3.5, -100), (120, 1, 160), mat=1)      # terre a 10 m jusqu'a x = 140 ; eau a 8 m, fond a 4 m
-    n("Auto", (100, 10.6, -100), (4, 1.2, 1.8)); n("Jet", (100, 10.5, -120), (3, 1, 1)); n("Fusee", (40, 10.5, -140), (3, 1, 1)); n("Mur", (75, 11.5, -140), (0.2, 3, 12)); n("Barque", (160, 8.2, -100), (3, 0.8, 1.2)); n("SubmarineX", (170, 7.8, -110), (4, 1.2, 1.4)); n("SubmarineVol", (134, 10.7, -140), (4, 1.2, 1.4)); n("SousMarinB", (130, 10.7, -130), (4, 1.2, 1.4)); n("water", (110, 14, -160), (40, 0.05, 30), mat=2); n("SubmarineLac", (110, 13.9, -160), (4, 1.2, 1.4)); n("QuaiLac", (110, 13.7, -156.9), (4, 1, 3), mat=1); n("Quai", (170, 7.7, -106.9), (4, 1, 3), mat=1); n("Bosse", (180, 4.3, -110), (4, 0.6, 6), mat=1); n("Kart", (70, 10.3, -112), (4, 0.6, 1.8)); n("Tableau", (68.6, 10.8, -112), (0.6, 0.4, 1.8)); n("Ponton", (160, 7.7, -96.9), (4, 1, 3), mat=1)
+    n("Auto", (100, 10.6, -100), (4, 1.2, 1.8)); n("Jet", (100, 10.5, -120), (3, 1, 1)); n("Fusee", (40, 10.5, -140), (3, 1, 1)); n("Camion", (52, 10.5, -136), (3, 1, 1)); n("Frotteur", (30, 10.5, -167.5), (3, 1, 1)); n("MurLong", (60, 11.5, -170), (80, 3, 0.2)); n("Vedette", (165, 8.2, -135), (3, 0.8, 1.2)); n("Ponton2", (165, 7.7, -131.9), (4, 1, 3), mat=1); n("Mur", (75, 11.5, -140), (0.2, 3, 12)); n("Barque", (160, 8.2, -100), (3, 0.8, 1.2)); n("SubmarineX", (170, 7.8, -110), (4, 1.2, 1.4)); n("SubmarineVol", (134, 10.7, -140), (4, 1.2, 1.4)); n("SousMarinB", (130, 10.7, -130), (4, 1.2, 1.4)); n("water", (110, 14, -160), (40, 0.05, 30), mat=2); n("SubmarineLac", (110, 13.9, -160), (4, 1.2, 1.4)); n("QuaiLac", (110, 13.7, -156.9), (4, 1, 3), mat=1); n("Quai", (170, 7.7, -106.9), (4, 1, 3), mat=1); n("Bosse", (180, 4.3, -110), (4, 0.6, 6), mat=1); n("Kart", (70, 10.3, -112), (4, 0.6, 1.8)); n("Tableau", (68.6, 10.8, -112), (0.6, 0.4, 1.8)); n("Ponton", (160, 7.7, -96.9), (4, 1, 3), mat=1)
     n("Cabine", (60, 10, -100), enfants=(n("Plancher", (0, 0.3, 0), (4, 0.1, 2), haut=False), n("Toit", (0, 1.8, 0), (4, 0.1, 2), haut=False), n("Cote", (0, 0.8, 0.95), (4, 1, 0.1), haut=False)))
     n("Berline", (80, 10, -60), enfants=(n("Caisse", (0, 0.4, 0), (4, 0.6, 1.6), haut=False), n("Portiere", (0.2, 0.7, -0.85), (1.2, 1, 0.1), haut=False)))      # designee par sa portiere, comme une voiture a racine invisible
     n("Banquette", (60, 10.25, -80), (4, 0.5, 1), extras={"sits": [{"p": [-1, 0.6, 0], "f": [1, 0, 0]}, {"p": [1, 0.6, 0], "f": [1, 0, 0]}]})
@@ -131,7 +132,8 @@ def vehicules(path):
     b = base64.b64encode(w.getvalue()).decode()
     path.write_text(json.dumps({"version": 1, "generator": "test", "frame": "gltf", "sounds": {"aaaaaaaa": b, "bbbbbbbb": b, "cccccccc": b}, "vehicles": [
         {"n": "Auto", "p": [100, 10.6, -100], "t": "car", "f": [-1, 0, 0], "v": [2, 12, 24, 100], "r": 5, "a": 0.3, "s": [99.2, 11.6, -99.6], "d": [-1, 0, 0], "snd": {"start": ["aaaaaaaa", 1], "loops": [[0, "bbbbbbbb", 0.8], [15, "cccccccc", 1]]}},
-        {"n": "Fusee", "p": [40, 10.5, -140], "t": "car", "f": [1, 0, 0], "v": [100], "a": 0.3}, {"n": "Kart", "p": [70, 10.3, -112], "t": "car", "f": [-1, 0, 0], "v": [10], "s": [68.6, 11.4, -112], "seat": [69.8, 10.45, -112], "d": [-1, 0, 0]}, {"n": "Portiere", "p": [80.2, 10.7, -60.85], "t": "car", "f": [-1, 0, 0], "v": [10, 20], "r": 4, "a": 0.4, "s": [79.4, 11.2, -60.4], "seat": [79.9, 10.8, -60.4], "d": [-1, 0, 0], "snd": {"start": ["aaaaaaaa", 1], "loops": [[0, "bbbbbbbb", 0.8]]}}, {"n": "SubmarineVol", "p": [134, 10.7, -140], "t": "car", "f": [1, 0, 0], "v": [10]}, {"n": "SousMarinB", "p": [130, 10.7, -130], "t": "car", "f": [1, 0, 0], "v": [10]}, {"n": "Jet", "p": [100, 10.5, -120], "t": "fly", "f": [1, 0, 0], "v": [10], "a": 0.3},
+        {"n": "Camion", "p": [52, 10.5, -136], "t": "car", "f": [1, 0, 0], "v": [2, 12, 30, 60], "a": 0.5}, {"n": "Frotteur", "p": [30, 10.5, -167.5], "t": "car", "f": [0.966, 0, -0.259], "v": [2, 12, 24], "a": 0.3},
+        {"n": "Vedette", "p": [165, 8.2, -135], "t": "boat", "f": [-1, 0, 0], "v": [2, 12, 24], "a": 0.3}, {"n": "Fusee", "p": [40, 10.5, -140], "t": "car", "f": [1, 0, 0], "v": [100], "a": 0.3}, {"n": "Kart", "p": [70, 10.3, -112], "t": "car", "f": [-1, 0, 0], "v": [10], "s": [68.6, 11.4, -112], "seat": [69.8, 10.45, -112], "d": [-1, 0, 0]}, {"n": "Portiere", "p": [80.2, 10.7, -60.85], "t": "car", "f": [-1, 0, 0], "v": [10, 20], "r": 4, "a": 0.4, "s": [79.4, 11.2, -60.4], "seat": [79.9, 10.8, -60.4], "d": [-1, 0, 0], "snd": {"start": ["aaaaaaaa", 1], "loops": [[0, "bbbbbbbb", 0.8]]}}, {"n": "SubmarineVol", "p": [134, 10.7, -140], "t": "car", "f": [1, 0, 0], "v": [10]}, {"n": "SousMarinB", "p": [130, 10.7, -130], "t": "car", "f": [1, 0, 0], "v": [10]}, {"n": "Jet", "p": [100, 10.5, -120], "t": "fly", "f": [1, 0, 0], "v": [10], "a": 0.3},
         {"n": "Barque", "p": [160, 8.2, -100], "t": "boat", "f": [-1, 0, 0], "v": [10], "r": 6, "a": 0.3, "s": [160.5, 9.0, -100]}, {"n": "Auto", "p": [0, 0, 0], "f": "x", "v": [1e9]}, None]}), encoding="utf-8")
 
 
@@ -202,6 +204,21 @@ async def portiere(v, T):
     await v.pg.keyboard.press("u"); await v.pg.wait_for_timeout(500)
 
 
+async def bloque(v, T):
+    """1.16.35 : gaz tenus jusqu'a l'obstacle ; le rapport revient a 1, un frottement ne le change pas"""
+    async def essai(nom, g, ms, dy=0.2):
+        I = INF % nom; _, a = await monte(v, nom, dy=dy); await v.ev(f"window.__v.driveGear({g} - window.__v.driveInfo.g)"); await v.pg.keyboard.down("ArrowUp"); k = await v.ev(I)
+        for _ in range(ms // 250):      # la vitesse de la machine varie : on attend le retour au rapport 1, au plus ms
+            await v.pg.wait_for_timeout(250); x = await v.ev(I)
+            if x["i"]["g"] == 0: break
+        return a["o"], k, x
+    c, k, x = await essai("Camion", 3, 9000); rapport(k["i"]["g"] == 3 and x["i"]["g"] == 0 and x["o"][0] - c[0] > 15 and "Rapport 1 sur 4" in x["t"], T("bloque par un mur, gaz tenus : retour au rapport 1, message"), (c, k, x))
+    await lache(v, "ArrowUp"); await v.pg.wait_for_timeout(600); await tient(v, 900, "ArrowDown"); await lache(v, "ArrowDown"); y = await v.ev(INF % "Camion"); rapport(y["o"][0] < x["o"][0] - 0.3 and y["i"]["g"] == 0, T("il recule et repart en premier"), (x, y))
+    await v.ev("window.__v.driveGear(1)"); x = await v.ev(INF % "Camion"); rapport(x["i"]["g"] == 1, T("les rapports se passent de nouveau"), x); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
+    c, k, x = await essai("Frotteur", 1, 3500); await lache(v, "ArrowUp"); rapport(x["i"]["g"] == 1 and x["o"][0] - c[0] > 6 and x["i"]["v"] < 8, T("il frotte un mur en roulant : rapport garde"), (c, k, x)); await v.pg.wait_for_timeout(600); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
+    c, k, x = await essai("Vedette", 2, 9000, dy=0.35); await lache(v, "ArrowUp"); rapport(k["i"]["g"] == 2 and x["i"]["g"] == 0 and x["i"]["afloat"] and x["o"][0] < c[0] - 15, T("bateau arrete par la rive : rapport 1"), (c, k, x)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
+
+
 async def scenario(v, T, w=None):
     await v.ev("(() => { window.__mot = []; const f = window.__v; f.onMotor = x => { window.__mot.push(x ? x.id : null); if (x && x.start) window.__mot.push('start:' + x.start.id); }; })()")
     b, a = await monte(v, "Auto"); c = v.base0
@@ -237,6 +254,7 @@ async def scenario(v, T, w=None):
         await w.pg.wait_for_timeout(600); m = await w.ev("window.__mot[window.__mot.length - 1]"); rapport(m["id"] == "", T("l'autre n'entend plus rien"), m)
     b, a = await monte(v, "Kart", dy=0.25); c = v.base0; s = a["i"]["sit"]["p"]; rapport(abs(s[0] - c[0] + 0.2) < 0.03 and abs(s[1] + 0.5 - c[1] - 0.3) < 0.03, T("1.16.31 : assis sur le siege, pas sur le tableau de bord"), (a, c)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(400)
     await portiere(v, T)
+    await bloque(v, T)
     await sousmarin(v, T)
     # 100 m/s : un mur de 20 cm a 34 m n'est pas saute entre deux images
     _, a = await monte(v, "Fusee"); c = v.base0; await tient(v, 2500, "ArrowUp"); x = await v.ev(INF % "Fusee"); await lache(v, "ArrowUp"); rapport(30 < x["o"][0] - c[0] < 34, T("360 km/h : arrete par un mur mince"), (x, c)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
