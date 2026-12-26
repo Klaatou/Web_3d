@@ -1095,7 +1095,7 @@ Optional, next to `regions.json`. `categories_carte.py` writes it from an Excel 
 
 ```json
 {"version": 1, "generator": "oar2glb 1.16.30 (26/12/2026)", "frame": "gltf", "vehicles": [
-{"n":"Red bike","p":[120,24,-88],"t":"car","f":[1,0,0],"v":[2,15,30,60],"r":15,"a":0.9,"s":[120.2,24.7,-88],"d":[1,0,0],"snd":{"start":["1f2e3d4c",1],"loops":[[0,"5a6b7c8d",1],[15,"9e8f7a6b",1]]}}
+{"n":"Red bike","p":[120,24,-88],"t":"car","f":[1,0,0],"v":[2,15,30,60],"r":15,"a":0.9,"s":[120.2,24.7,-88],"seat":[119.55,24.15,-88],"d":[1,0,0],"snd":{"start":["1f2e3d4c",1],"loops":[[0,"5a6b7c8d",1],[15,"9e8f7a6b",1]]}}
 ], "sounds": {"1f2e3d4c": "T2dnUw..."}}
 ```
 
@@ -1110,6 +1110,7 @@ Optional, next to `regions.json`. `categories_carte.py` writes it from an Excel 
 | `v` | list of numbers | optional: speed of each gear, in m/s; absent: speeds of the page |
 | `r` | number | optional: reverse, in m/s |
 | `a` | number | optional: response time of the engine, in seconds |
-| `s`, `d` | lists of 3 numbers | optional: driver's seat and direction of his gaze |
+| `s`, `d` | lists of 3 numbers | optional: driver's place written in the script, and direction of his gaze |
+| `seat` | list of 3 numbers | optional (1.16.31): top of the seat, once the shift of the body by the driving animation is counted; comes before `s` |
 | `snd` | object | optional: `start` (sound and volume) and `loops` (from which speed, sound, volume) |
 | `sounds` | object | optional, beside `vehicles`: the sounds, in base64 (4 MB at most per region) |

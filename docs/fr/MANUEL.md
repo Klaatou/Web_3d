@@ -1117,11 +1117,12 @@ Un objet qui porte un script de véhicule se conduit avec **J** comme dans OpenS
 
 - **Monter** : **J**, ou **Conduire** dans la bulle (§ 7.70). Le véhicule part vers l'avant prévu par le script ; un message donne le rapport et la vitesse.
 - **Rapports** : **Maj + flèche droite** (supérieur) et **Maj + flèche gauche** (inférieur), ou **Maj + D** et **Maj + Q**. Au doigt : les deux boutons du pavé qui servent d'habitude au pas de côté. Départ sur le premier rapport d'au moins 8 m/s.
-- **Bruits du moteur** : ceux du script, au volume des sons d'ambiance ; seul le conducteur les entend.
+- **Place du conducteur** : l'assise du véhicule, d'après l'animation de conduite rangée dans l'OAR (1.16.31). Sans animation lisible : la place écrite dans le script.
+- **Bruits du moteur** : ceux du script, au volume des sons d'ambiance. Les autres visiteurs les entendent aussi, jusqu'à 60 m, de plus en plus faibles avec la distance et du bon côté ; les 4 véhicules les plus proches au plus (1.16.31). Un visiteur qui arrive n'entend un véhicule déjà conduit qu'à son prochain mouvement.
 - **Bateau** : il reste sur l'eau et la rive l'arrête. **J** à flot : l'avatar reste à bord.
 - **Engin volant** : **Page Haut** décolle tout de suite. Avec `--no-fly`, il roule.
 - **Script non compris** : le véhicule se conduit aux vitesses de la page, **Maj** comprise.
-- **Laissés** : klaxons, alarmes, fumée, menus, passagers, animation du conducteur.
+- **Laissés** : klaxons, alarmes, fumée, menus, passagers, gestes du conducteur.
 - **Régions déjà converties** : `oars2site.py ... --vehicles-only`, sans reconvertir.
 - **Essayé** : `tests/vehicules.py`, et 60 scripts réels au banc. **Non essayé** : l'écran tactile.
 

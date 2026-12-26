@@ -1137,19 +1137,21 @@ const SND = (() => {
     const p = lit(x.id, x.data), joue = b => b ? emet(b, 0) : usine();
     p.then(joue); return 'file';
   };
-  // 1.16.30 : moteur du vehicule conduit : une boucle a la fois, fondu d'un quart de seconde de l'une a l'autre ; x : { id, data, gain, start : bruit de demarrage } ; null ou id vide : silence
-  const MOT = { id: '', s: null, g: null };
-  const motCoupe = () => { const { s, g } = MOT; MOT.id = ''; MOT.s = MOT.g = null; if (s) try { g.gain.setTargetAtTime(0, ctx.currentTime, 0.08); s.stop(ctx.currentTime + 0.5); } catch (e) {} };
+  // 1.16.30 : moteurs : une boucle a la fois par vehicule, fondu d'un quart de seconde de l'une a l'autre ; x : { ch : vehicule (absent : le mien), id, data, gain, pan, start : bruit de
+  // demarrage } ; null ou id vide : silence. 1.16.31 : ceux des autres visiteurs aussi
+  const MOT = new Map();
+  const motCoupe = ch => { const m = MOT.get(ch); if (!m) return; MOT.delete(ch); if (m.s) try { m.g.gain.setTargetAtTime(0, ctx.currentTime, 0.08); m.s.stop(ctx.currentTime + 0.5); } catch (e) {} };
+  const motSortie = (c, v, pan) => { const g = c.createGain(); g.gain.value = v; let p = null; if (c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = pan || 0; g.connect(p); p.connect(c.destination); } else g.connect(c.destination); return { g, p }; };
   const motor = x => {
-    const vol = k => (VIS.sounds && VIS.ambient && !SRC.mute && !srcFrameOn() && !document.hidden ? Math.min(1, k * VIS.ambVolume / 100) : 0);
-    if (x && x.start && vol(x.start.gain) > 0) { const c = ensure(); if (c) decode(c, x.start.id, x.start.data).then(b => { if (b) try { const s = c.createBufferSource(), g = c.createGain(); g.gain.value = vol(x.start.gain); s.buffer = b; s.connect(g); g.connect(c.destination); s.start(); } catch (e) {} }); }
-    const v = x && x.id ? vol(x.gain) : 0; if (v < 0.004) { motCoupe(); return ''; }
-    if (MOT.id === x.id) { if (MOT.g) MOT.g.gain.setTargetAtTime(v, ctx.currentTime, 0.08); return MOT.id; }
-    const c = ensure(); if (!c) return ''; motCoupe(); MOT.id = x.id;
-    decode(c, x.id, x.data).then(b => { if (!b || MOT.id !== x.id || MOT.s) return; try { const s = c.createBufferSource(), g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(v, c.currentTime, 0.08); s.buffer = b; s.loop = true; s.connect(g); g.connect(c.destination); s.start(); MOT.s = s; MOT.g = g; } catch (e) {} });
-    return MOT.id;
+    const ch = (x && x.ch) || '', vol = k => (VIS.sounds && VIS.ambient && !SRC.mute && !srcFrameOn() && !document.hidden ? Math.min(1, k * VIS.ambVolume / 100) : 0);
+    if (x && x.start && vol(x.start.gain) > 0.004) { const c = ensure(); if (c) decode(c, x.start.id, x.start.data).then(b => { if (b) try { const s = c.createBufferSource(); s.buffer = b; s.connect(motSortie(c, vol(x.start.gain), x.pan).g); s.start(); } catch (e) {} }); }
+    const v = x && x.id ? vol(x.gain) : 0; if (v < 0.004) { motCoupe(ch); return ''; }
+    const m0 = MOT.get(ch); if (m0 && m0.id === x.id) { m0.v = v; m0.pan = x.pan || 0; if (m0.s) { m0.g.gain.setTargetAtTime(v, ctx.currentTime, 0.08); if (m0.p) m0.p.pan.setTargetAtTime(m0.pan, ctx.currentTime, 0.08); } return x.id; }
+    const c = ensure(); if (!c) return ''; motCoupe(ch); const m = { id: x.id, v, pan: x.pan || 0, s: null, g: null, p: null }; MOT.set(ch, m);
+    decode(c, x.id, x.data).then(b => { if (!b || MOT.get(ch) !== m) return; try { const s = c.createBufferSource(), o = motSortie(c, 0, m.pan); o.g.gain.setTargetAtTime(m.v, c.currentTime, 0.08); s.buffer = b; s.loop = true; s.connect(o.g); s.start(); m.s = s; m.g = o.g; m.p = o.p; } catch (e) {} });
+    return m.id;
   };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) motCoupe(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) for (const c of [...MOT.keys()]) motCoupe(c); });
   return { door, motor, cite: () => play([[880, 0.16]]), msg: () => limited('msg'), join: () => limited('join'), leave: () => limited('leave'), sample: () => play([[880, 0.16]]), acted: () => acted };
 })();
 // 1.10.32 : zones radio (type cast) : le flux (Icecast / SHOUTcast) de la zone a portée joue en promenade, volume = (1 - distance / portée) x volume radio / musique de la fenetre Son (VIS.srcVolume, 1.11.29) ;

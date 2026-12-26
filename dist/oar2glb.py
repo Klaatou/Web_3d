@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.30 (26/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
-MARK = "db42a229"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.31 (26/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
+MARK = "518d5625"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -1706,6 +1706,7 @@ def oar_scan_lire(oar, terrain_seul=False):
     size, groups, skins, terrain, water = (256.0, 256.0), [], {}, None, None
     pbr_mats, nettoyes = {}, 0
     parcelles = []      # 1.16.15 : fiches des parcelles (scripts_oar.py)
+    poses = {}
     sons, scripts, notes = {}, {}, {}   # 1.15.231 : assets son (uuid -> (membre, taille)) et textes des scripts (uuid -> texte)
     with tarfile.open(oar, "r:*") as t:
         for m in t:
@@ -1742,6 +1743,10 @@ def oar_scan_lire(oar, terrain_seul=False):
                     pbr_mats[m.name[7:43].lower()] = mat
             elif m.name.startswith("assets/") and (m.name.endswith("_sound.ogg") or m.name.endswith("_sound.wav")):
                 sons[m.name[7:43].lower()] = (m.name, m.size)          # 1.15.231 : lus seulement s'ils servent (sons_ecrire, second passage)
+            elif m.name.startswith("assets/") and "_animation." in m.name and m.size <= 1048576:      # 1.16.31 : ou une pose met le bassin
+                v = pose_bassin(t.extractfile(m).read())
+                if v:
+                    poses[m.name[7:43].lower()] = v
             elif m.name.startswith("assets/") and m.name.endswith("_script.lsl") and m.size <= 524288:
                 scripts[m.name[7:43].lower()] = t.extractfile(m).read().decode("utf-8", "replace")
             elif m.name.startswith("assets/") and m.name.endswith("_notecard.txt") and m.size <= 65536:      # 1.15.272 : reglages d'une porte ecrits dans une carte
@@ -1780,7 +1785,7 @@ def oar_scan_lire(oar, terrain_seul=False):
                       o[2] + q[3] * tq[2] + (q[0] * tq[1] - q[1] * tq[0])]
                 p["wpos"] = [gp[k] + rv[k] for k in range(3)]
             p["gpos"] = gp
-    return {"size": size, "groups": groups, "skins": skins, "terrain": terrain, "water": water, "pbr_mats": pbr_mats, "sons": sons, "scripts": scripts, "notes": notes, "parcelles": parcelles, "oar": str(oar)}
+    return {"size": size, "groups": groups, "skins": skins, "terrain": terrain, "water": water, "pbr_mats": pbr_mats, "sons": sons, "scripts": scripts, "notes": notes, "poses": poses, "parcelles": parcelles, "oar": str(oar)}
 
 
 def oar_info(scan):
@@ -6572,6 +6577,51 @@ def teleports_ecrire(scan, size, vmax, out):
 
 
 # ---------- 1.16.30 : vehicules (X.vehicles.json) ----------
+def pose_bassin(b):
+    """1.16.31 : deplacement du bassin (m, repere de l'avatar : avant, gauche, haut) au milieu de la boucle d'une animation au format de Second Life, ou None. Un script place l'avatar en
+    comptant dessus : « drive » recule le corps de 92 cm et le baisse de 83 ; sans lui, le conducteur est assis sur le tableau de bord"""
+    try:
+        o = [0]
+
+        def lit(f):
+            v = struct.unpack_from("<" + f, b, o[0])
+            o[0] += struct.calcsize("<" + f)
+            return v if len(v) > 1 else v[0]
+
+        def texte():
+            i = b.index(b"\0", o[0])
+            t, o[0] = b[o[0]:i].decode("latin-1"), i + 1
+            return t
+        if lit("HH") != (1, 0):
+            return None
+        lit("i")
+        duree = lit("f")
+        texte()
+        a, z = lit("ff")
+        boucle = lit("iffI")[0]
+        milieu = (a + z) / 2 if boucle and 0 < z <= duree + 0.01 and a <= z else duree / 2      # debut et fin de boucle au meme instant : la pose tenue apres un mouvement d'entree
+        for _ in range(min(lit("I"), 256)):
+            nom = texte()
+            lit("i")
+            n = lit("i")
+            o[0] += 8 * max(0, n)
+            cles = [lit("4H") for _ in range(min(max(0, lit("i")), 20000))]
+            if nom == "mPelvis":
+                if not cles:
+                    return None
+                t = [c[0] / 65535 * duree for c in cles]
+                k = next((i for i, x in enumerate(t) if x >= milieu), len(t) - 1)
+                p, q = cles[max(0, k - 1)], cles[k]
+                r = min(1.0, max(0.0, (milieu - t[max(0, k - 1)]) / (t[k] - t[max(0, k - 1)]))) if k and t[k] > t[k - 1] else 1.0
+                v = tuple(round((x + (y - x) * r) / 65535 * 10 - 5, 4) for x, y in zip(p[1:], q[1:]))
+                return v if math.hypot(*v) < 4 else None
+    except (struct.error, ValueError, IndexError):
+        pass
+    return None
+
+
+POSES_CONNUES = {"motorcycle_sit": (-0.65, 0.0, -0.75)}      # animation fournie par la visionneuse, absente des OAR ; valeur de ses copies trouvees dans l'OAR Auto Salone
+VEH_ASSISE = 0.2            # m : le dessus du siege est a peu pres la au-dessus de « place du script + bassin » (mesure sur une voiture : coussin a 0,47 m, place 1,10 m, bassin -0,83 m)
 VEH_APPEL = re.compile(r"\bllSetVehicleType\s*\(")
 VEH_CONST = {"CONTROL_FWD": 1, "CONTROL_BACK": 2, "CONTROL_LEFT": 4, "CONTROL_RIGHT": 8, "CONTROL_UP": 16, "CONTROL_DOWN": 32, "CONTROL_ROT_LEFT": 256, "CONTROL_ROT_RIGHT": 512, "CONTROL_LBUTTON": 268435456,
              "CONTROL_ML_LBUTTON": 1073741824, "PERMISSION_TAKE_CONTROLS": 4, "PERMISSION_TRIGGER_ANIMATION": 16, "PERMISSION_TRACK_CAMERA": 1024, "PERMISSION_CONTROL_CAMERA": 2048,
@@ -6656,6 +6706,14 @@ class LslVolant(LslMarche):
     def f_llReleaseControls(self, *_):
         self.m.volant.pop(id(self), None)
 
+    def f_llStartAnimation(self, a):                   # 1.16.31 : les poses en cours, la derniere demandee a la fin
+        a = lsl_texte(a)
+        self.m.poses[:] = [x for x in self.m.poses if x[1] != a] + [(self.prim, a)]
+
+    def f_llStopAnimation(self, a):
+        a = lsl_texte(a)
+        self.m.poses[:] = [x for x in self.m.poses if x[1] != a]
+
     def f_llUnSit(self, *_):
         self.m.debout = True
 
@@ -6707,7 +6765,7 @@ def vehicule_essai(grp, l, notes):
     rapports, marche arriere, temps de reponse, place, bruits), ou None si le script ne repond pas"""
     m, o = LslMonde(notes), LslObjet()
     m.objets.append(o)
-    m.veh, m.places, m.assis, m.perm, m.volant, m.vit, m.boucle, m.debout = {}, {}, None, {}, {}, 0.0, None, False
+    m.veh, m.places, m.assis, m.perm, m.volant, m.vit, m.boucle, m.debout, m.poses = {}, {}, None, {}, {}, 0.0, None, False, []
     for i, p in enumerate(grp["parts"]):
         o.prims.append(LslPrim(p["uuid"], p["name"] or "", p.get("desc") or "", (p["gpos"] if i == 0 else p["off"]) or (0.0, 0.0, 0.0), p["rot"] or (0.0, 0.0, 0.0, 1.0), p["scale"] or (0.5, 0.5, 0.5),
                                p.get("inv") or [], 0 if len(grp["parts"]) == 1 else i + 1, o))
@@ -6743,6 +6801,7 @@ def vehicule_essai(grp, l, notes):
     d = {"type": m.veh.get("type", 0), "depart": m.bruits[0][1:] if m.bruits else None}
     if m.assis in m.places:
         d["place"] = (o.prims.index(m.assis), m.places[m.assis])
+    d["poses"] = list(m.poses)
     repos, boucles = m.boucle or avant, []
     if not m.volant:
         if not d["type"]:
@@ -6762,6 +6821,7 @@ def vehicule_essai(grp, l, notes):
     def tout_droit(v):
         return math.hypot(v[0], v[1]) >= 0.3 or abs(v[2]) >= 0.3
     v0 = pousse(1)
+    d["poses"] = d["poses"] or list(m.poses)         # certains ne prennent la pose qu'en roulant
     rapports = [v0] if tout_droit(v0) else []
     change, debut = None, m.photo()
     for plus in (16, 8):                             # rapport superieur : Page Haut, ou Maj et fleche droite
@@ -6813,9 +6873,9 @@ def vehicule_essai(grp, l, notes):
 def vehicules_json(scan, size, vmax):
     """1.16.30 : contenu de X.vehicles.json, ou None. Repere du GLB brut (glTF : X, Z, -Y d'OpenSim), comme X.doors.json. Rend (dict ou None, bilan).
     vehicles : [{"n", "p" : partie qui le designe (nom et place), "t" : "car", "boat" ou "fly", "f" : avant (direction du monde, a plat), "v" : vitesses des rapports (m/s), "r" : marche arriere (m/s),
-    "a" : temps de reponse du moteur (s), "s" : place du conducteur, "d" : son regard, "snd" : {"start": [son, volume], "loops": [[vitesse, son, volume]...]}}]. Les scripts sont joues, comme ceux des portes."""
+    "a" : temps de reponse du moteur (s), "s" : place du conducteur dans le script, "seat" : le dessus du siege, une fois l'animation comptee (1.16.31), "d" : son regard, "snd" : {"start": [son, volume], "loops": [[vitesse, son, volume]...]}}]. Les scripts sont joues, comme ceux des portes."""
     scripts, arbres, out = scan.get("scripts") or {}, {}, []
-    bilan = {"vehicules": 0, "illisibles": 0, "sans_vitesse": 0, "sans_place": 0, "sons_absents": 0, "lus": set()}
+    bilan = {"vehicules": 0, "illisibles": 0, "sans_vitesse": 0, "sans_place": 0, "sons_absents": 0, "poses": 0, "lus": set()}
     gl = lambda v: [round(v[0], 3) + 0.0, round(v[2], 3) + 0.0, round(-v[1], 3) + 0.0]
     vu = [time.time()]
 
@@ -6830,6 +6890,14 @@ def vehicules_json(scan, size, vmax):
                     pass
             arbres[u] = (a, bool(VEH_APPEL.search(t)))
         return arbres[u]
+
+    def bassin(l):                                   # la derniere pose demandee qu'on sait lire
+        for prim, nom in reversed(l):
+            u = next((a for n, a, ty in prim.inv if ty == 20 and n == nom), None)
+            v = (scan.get("poses") or {}).get(u) if u else POSES_CONNUES.get(nom)
+            if v:
+                return v
+        return None
 
     def son(b):                                      # (partie, son, volume) -> [identifiant, volume], ou None s'il n'est pas dans l'OAR
         if not b or not b[1] or b[2] <= 0:
@@ -6892,6 +6960,11 @@ def vehicules_json(scan, size, vmax):
             p = parts[i]
             w = (p.get("wpos") or g0), (q0 if i == 0 else _rm(q0, _rn(p["rot"] or (0.0, 0.0, 0.0, 1.0))))
             e["s"] = gl([a + b for a, b in zip(w[0], _rv(w[1], sp))])
+            ba = bassin(d.get("poses") or [])
+            if ba:                                    # 1.16.31 : ou l'animation pose vraiment le corps : le dessus du siege
+                c = [x + y + z for x, y, z in zip(w[0], _rv(w[1], sp), _rv(_rm(w[1], sq), ba))]
+                e["seat"] = gl([c[0], c[1], c[2] + VEH_ASSISE])
+                bilan["poses"] += 1
             h = _rv(_rm(w[1], sq), (1.0, 0.0, 0.0))
             k = math.hypot(h[0], h[1])
             if k > 0.2:

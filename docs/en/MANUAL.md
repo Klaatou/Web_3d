@@ -1117,11 +1117,12 @@ An object that carries a vehicle script is driven with **J** as in OpenSim. Noth
 
 - **Getting on**: **J**, or **Drive** in the bubble (§ 7.70). The vehicle leaves towards the front given by the script; a message gives the gear and the speed.
 - **Gears**: **Shift + right arrow** (higher) and **Shift + left arrow** (lower), or **Shift + D** and **Shift + A**. With a finger: the two buttons of the pad that usually step aside. Start in the first gear of at least 8 m/s.
-- **Engine sounds**: those of the script, at the volume of the ambient sounds; only the driver hears them.
+- **Driver's seat**: the seat of the vehicle, from the driving animation stored in the OAR (1.16.31). Without a readable animation: the place written in the script.
+- **Engine sounds**: those of the script, at the volume of the ambient sounds. The other visitors hear them too, up to 60 m, fainter with distance and from the right side; at most the 4 nearest vehicles (1.16.31). A visitor who arrives hears a vehicle already driven only from its next movement.
 - **Boat**: it stays on the water and the shore stops it. **J** afloat: the avatar stays on board.
 - **Flying machine**: **Page Up** takes off at once. With `--no-fly`, it rolls.
 - **Script not understood**: the vehicle is driven at the speeds of the page, **Shift** included.
-- **Left out**: horns, alarms, smoke, menus, passengers, animation of the driver.
+- **Left out**: horns, alarms, smoke, menus, passengers, gestures of the driver.
 - **Regions already converted**: `oars2site.py ... --vehicles-only`, without converting again.
 - **Tried**: `tests/vehicules.py`, and 60 real scripts on the bench. **Not tried**: the touch screen.
 

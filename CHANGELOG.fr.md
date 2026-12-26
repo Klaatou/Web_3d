@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.31 - conducteur sur l'assise, moteurs entendus par tous
+- Constat de Klaatou : le conducteur est assis sur le tableau de bord. **Cause** : le script compte sur l'animation de conduite pour déplacer le corps (92 cm en arrière et 83 cm plus bas pour la plus courante des voitures), et la page n'en tenait pas compte. `oar2glb.py` lit maintenant ce déplacement dans l'animation et écrit l'assise (`seat`) dans `NOM.vehicles.json`. La page s'y pose, à 25 cm près sur la surface la plus proche.
+- **Moteurs entendus par tous** : les autres visiteurs entendent un véhicule conduit jusqu'à 60 m, selon sa vitesse, sa distance et son côté ; les 4 plus proches au plus. Le serveur de présence ne change pas. Un visiteur qui arrive n'entend un véhicule déjà conduit qu'à son prochain mouvement.
+- Régions déjà converties : `oars2site.py ... --vehicles-only --force`, sans reconvertir, pour la place ; les bruits n'ont besoin que de la nouvelle page.
+- Tests : `tests/vehicules.py`. Animations de 61 poses réelles lues. Non essayé : une vraie région, le son.
+
 ### 26/12/2026 : 1.16.30 - véhicules de l'OAR, conducteur visible au volant
 - **Véhicules** : `oar2glb.py` écrit `NOM.vehicles.json`, copié par `oars2site.py`. Le script de chaque véhicule est joué à blanc : l'avatar s'assoit, avance, passe tous les rapports, recule. Relevés : genre (voiture, bateau, engin volant), avant, vitesses, marche arrière, temps de réponse, place du conducteur, bruits.
 - **Avec J**, ces véhicules partent dans le bon sens, aux vitesses du script. **Maj + flèche droite ou gauche** passe les rapports (deux boutons du pavé à l'écran) ; Page Haut et Page Bas ne changent pas. Départ sur le premier rapport d'au moins 8 m/s (29 km/h).

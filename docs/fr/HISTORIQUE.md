@@ -735,6 +735,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 25/12/2026 |            | 1.16.28 | Lot 1.16.28 : arrivées des panneaux vérifiées par la page, avec le vrai décor |
 | 26/12/2026 |            | 1.16.29 | Lot 1.16.29 : panneaux de téléportation gardés à la conversion, images aux coordonnées invalides |
 | 26/12/2026 |            | 1.16.30 | Lot 1.16.30 : véhicules de l'OAR (vitesses, place, moteur), conducteur assis et visible |
+| 26/12/2026 |            | 1.16.31 | Lot 1.16.31 : conducteur sur l'assise du véhicule, moteurs entendus par tous |
 
 ## Commandes utiles
 

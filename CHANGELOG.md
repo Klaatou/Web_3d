@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 26/12/2026: 1.16.31 - driver on the seat, engines heard by everyone
+- Seen by Klaatou: the driver sits on the dashboard. **Cause**: the script relies on the driving animation to shift the body (92 cm back and 83 cm down for the most common one of the cars), and the page did not count it. `oar2glb.py` now reads this shift in the animation and writes the seat (`seat`) in `NOM.vehicles.json`. The page sits there, within 25 cm on the nearest surface.
+- **Engines heard by everyone**: the other visitors hear a driven vehicle up to 60 m, according to its speed, its distance and its side; at most the 4 nearest. The presence server does not change. A visitor who arrives hears a vehicle already driven only from its next movement.
+- Regions already converted: `oars2site.py ... --vehicles-only --force`, without converting again, for the seat; the sounds only need the new page.
+- Tests: `tests/vehicules.py`. Animations of 61 real poses read. Not tried: a real region, the sound.
+
 ### 26/12/2026: 1.16.30 - vehicles of the OAR, driver visible at the wheel
 - **Vehicles**: `oar2glb.py` writes `NOM.vehicles.json`, copied by `oars2site.py`. The script of each vehicle is run dry: the avatar sits, drives forward, goes through all the gears, reverses. Read: kind (car, boat, flying machine), front, speeds, reverse, response time, driver's seat, sounds.
 - **With J**, these vehicles leave in the right direction, at the speeds of the script. **Shift + right or left arrow** changes gear (two buttons of the on-screen pad); Page Up and Page Down do not change. Start in the first gear of at least 8 m/s (29 km/h).

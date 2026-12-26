@@ -735,6 +735,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 25/12/2026 |            | 1.16.28 | Batch 1.16.28 : arrivals of the panels checked by the page, with the real scenery |
 | 26/12/2026 |            | 1.16.29 | Batch 1.16.29 : teleport panels kept by the conversion, images with invalid coordinates |
 | 26/12/2026 |            | 1.16.30 | Batch 1.16.30 : vehicles of the OAR (speeds, seat, engine), driver sitting and visible |
+| 26/12/2026 |            | 1.16.31 | Batch 1.16.31 : driver on the seat of the vehicle, engines heard by everyone |
 
 ## Useful commands
 

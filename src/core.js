@@ -2677,7 +2677,7 @@ function createViewer(container, cfg0, loader) {
   function radioCutWelcome(m) { RADIOCUT.off.clear(); for (const e of (Array.isArray(m.radiocut) ? m.radiocut : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) RADIOCUT.off.add(e.zone); for (const z of [...RADIOCUT.off]) radioCutEmit(z); }
   function radioCutMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) RADIOCUT.off.add(m.zone); else RADIOCUT.off.delete(m.zone); radioCutEmit(m.zone); }
   function radioCutCmd(zone, op, key) { if (!(P.ws && P.ws.readyState === 1 && P.id) || !['on', 'off', 'get'].includes(op)) return false; if (op !== 'get' && (typeof key !== 'string' || (!key && V.djId !== P.id && !crF()))) return false; P.ws.send(JSON.stringify({ t: 'radiocut', cr: crF(), zone: String(zone).slice(0, 64), op, key: op === 'get' ? undefined : key })); return true; }
-  function clearPeers() { markClear('off'); for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); lightReset(); radioCutReset(); OBJ_HELD.clear(); }   // 1.15.40 : les objets tenus par les autres sont oublies a la deconnexion (le serveur les a liberes)
+  function clearPeers() { markClear('off'); for (const id of [...P.peers.keys()]) removePeer(id); vReset(); syReset(); lightReset(); radioCutReset(); OBJ_HELD.clear(); MOTS.m.clear(); }   // 1.15.40 : les objets tenus par les autres sont oublies a la deconnexion (le serveur les a liberes)
   // ===== 1.13.15 : voix. WebRTC de navigateur a navigateur : l'audio ne passe PAS par le serveur de presence, qui ne fait que relayer la signalisation (messages 'rtc' {to, d}).
   // d.k : 'hi' (ma voix est active), 'bye' (je coupe ma voix), 'o' offre, 'a' reponse, 'c' candidat ICE, 'x' (je ferme ce lien). Un lien par visiteur proche (au plus VOICE_MAX, a moins de
   // VOICE_RANGE m ; il se ferme au-dela de VOICE_DROP), le plus petit identifiant fait l'offre. Son spatialise (PannerNode). Mode orateur : sa voix est entendue de tout le salon,
@@ -3011,7 +3011,7 @@ function createViewer(container, cfg0, loader) {
         if (!q.g.visible) { q.g.position.set(q.tx, q.ty, q.tz); q.g.rotation.y = q.tyaw; q.g.visible = true; }
       }
     }
-    else if (m.t === 'obj') { objApply(m); }
+    else if (m.t === 'obj') { objApply(m); motNote(m, false); }
     else if (m.t === 'objdel') { objDelApply(m.ref, m.del === true); }   // 1.15.246
     else if (m.t === 'objdoor') { porteApply(m.ref, m.v === undefined ? null : m.v, m.p); }   // 1.16.5
     else if (m.t === 'objghost') { objGhostApply(m.ref, m.ghost === true ? 'ghost' : m.solid === true ? 'solid' : ''); }   // 1.15.255 ; 1.15.262 : solide
@@ -3021,11 +3021,11 @@ function createViewer(container, cfg0, loader) {
     else if (m.t === 'imperr') { if (onCarry) onCarry('impfail', ''); }
     else if (m.t === 'objtake') {
       if (typeof m.ref === 'string' && m.ref) {
-        OBJ_HELD.set(m.ref, m.id);
+        OBJ_HELD.set(m.ref, m.id); motNote(m, true);
         if ((OBJ_MINE === m.ref || CARRY.follow.some(f => objRef(f.n) === m.ref)) && CARRY.node) { carryDrop(true, true); if (onCarry) onCarry('taken', ''); }
       }
     }
-    else if (m.t === 'objdrop') { if (typeof m.ref === 'string') { OBJ_HELD.delete(m.ref); regridLater(m.ref); } }   // 1.15.251 : objet pose par un autre : mes collisions refaites a sa place
+    else if (m.t === 'objdrop') { if (typeof m.ref === 'string') { OBJ_HELD.delete(m.ref); MOTS.m.delete(m.ref); regridLater(m.ref); } }   // 1.15.251 : objet pose par un autre : mes collisions refaites a sa place
     else if (m.t === 'objtakeerr') {
       if (typeof m.ref === 'string' && (OBJ_MINE === m.ref || CARRY.follow.some(f => objRef(f.n) === m.ref)) && CARRY.node) { carryDrop(true, true); if (onCarry) onCarry('taken', ''); }
     }
@@ -4669,7 +4669,7 @@ function createViewer(container, cfg0, loader) {
     const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), num = (x, a, b) => (Number.isFinite(x) && x >= a && x <= b ? x : 0);
     const son = x => Array.isArray(x) && typeof x[0] === 'string' && num(x[1], 0, 1) ? [x[0], x[1]] : null, ok = j && j.version === 1 && Array.isArray(j.vehicles);
     VEH.sons = ok && j.sounds && typeof j.sounds === 'object' ? j.sounds : {};
-    VEH.list = (ok ? j.vehicles : []).slice(0, 4096).filter(e => e && typeof e.n === 'string' && v3(e.p)).map(e => ({ n: e.n, p: e.p.slice(), t: e.t === 'boat' || e.t === 'fly' ? e.t : 'car', f: v3(e.f) ? e.f : null, s: v3(e.s) ? e.s : null, d: v3(e.d) ? e.d : null,
+    VEH.list = (ok ? j.vehicles : []).slice(0, 4096).filter(e => e && typeof e.n === 'string' && v3(e.p)).map(e => ({ n: e.n, p: e.p.slice(), t: e.t === 'boat' || e.t === 'fly' ? e.t : 'car', f: v3(e.f) ? e.f : null, s: v3(e.s) ? e.s : null, z: v3(e.seat) ? e.seat : null, d: v3(e.d) ? e.d : null,
       v: (Array.isArray(e.v) ? e.v : []).filter(x => num(x, 0.1, 400)).slice(0, 32), r: num(e.r, 0.1, 100), a: num(e.a, 0.01, 20), start: e.snd ? son(e.snd.start) : null,
       loops: (e.snd && Array.isArray(e.snd.loops) ? e.snd.loops : []).slice(0, 8).map(x => Array.isArray(x) && Number.isFinite(x[0]) && son(x.slice(1)) ? [x[0], ...son(x.slice(1))] : null).filter(Boolean) }));
     if (model) { if (TL.on) { for (const t of TL.tiles) if (t.grp) vehBind(t.grp); if (TL.moved) vehBind(TL.moved); } else vehBind(model); }
@@ -4687,7 +4687,7 @@ function createViewer(container, cfg0, loader) {
       wp.setFromMatrixPosition(m).applyMatrix4(inv);
       const e = c.find(x => Math.hypot(wp.x - x.p[0], wp.y - x.p[1], wp.z - x.p[2]) <= OAR_GLOW_TOL); if (!e) return;
       m.decompose(z.clone(), q, z.clone()); q.invert(); const b = new THREE.Matrix4().copy(m).invert(), dir = a => a && new THREE.Vector3(...a).transformDirection(M).applyQuaternion(q).toArray();
-      o.userData.vehicle = { t: e.t, v: e.v, r: e.r, a: e.a, f: dir(e.f), d: dir(e.d), s: e.s && new THREE.Vector3(...e.s).applyMatrix4(M).applyMatrix4(b).toArray(), start: e.start, loops: e.loops };
+      o.userData.vehicle = { t: e.t, v: e.v, r: e.r, a: e.a, f: dir(e.f), d: dir(e.d), s: e.s && new THREE.Vector3(...e.s).applyMatrix4(M).applyMatrix4(b).toArray(), z: e.z && new THREE.Vector3(...e.z).applyMatrix4(M).applyMatrix4(b).toArray(), start: e.start, loops: e.loops };
     });
   }
   function vehOf(n) { let r = null; n.traverse(o => { if (!r && o.userData && o.userData.vehicle && typeof o.userData.vehicle === 'object') r = { o, V: o.userData.vehicle }; }); return r; }
@@ -8047,6 +8047,11 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const top = isImportedNode(n) ? importedTop(n) : n, q = new THREE.Quaternion(), pose = (o, p, d) => ({ n: o, l: p.clone().applyMatrix4(new THREE.Matrix4().copy(o.matrixWorld).invert()), d });
     const haut = (o, p) => { const h = seatHaut(top, p), s = Math.abs(h - p.y + 0.4) > 0.2 ? seatSur(o, p) : null; if (s) p.copy(s); else p.y = h; return p; };
     n.updateWorldMatrix(true, true);
+    if (vh && vh.V.z) {   // 1.16.31 : le dessus du siege, donne par l'animation de conduite : au plus 25 cm de correction, jusqu'a la surface de l'objet la plus proche
+      const p = new THREE.Vector3(...vh.V.z).applyMatrix4(vh.o.matrixWorld), y0 = p.y; let e = 0.25; SIT_RAY.set(new THREE.Vector3(p.x, y0 + 0.25, p.z), new THREE.Vector3(0, -1, 0)); SIT_RAY.near = 0; SIT_RAY.far = 0.5;
+      for (const x of SIT_RAY.intersectObject(n, true)) if (x.face && x.object.isMesh && visibleUp(x.object) && Math.abs(x.face.normal.clone().transformDirection(x.object.matrixWorld).y) > 0.5 && Math.abs(x.point.y - y0) < e) { e = Math.abs(x.point.y - y0); p.y = x.point.y; }
+      return pose(vh.o, p, vh.V.d ? new THREE.Vector3(...vh.V.d) : null);
+    }
     if (vh && vh.V.s) return pose(vh.o, haut(vh.o, new THREE.Vector3(...vh.V.s).applyMatrix4(vh.o.matrixWorld)), vh.V.d ? new THREE.Vector3(...vh.V.d) : null);
     let best = null, note = -9; const fx = -Math.sin(W.yaw), fz = -Math.cos(W.yaw);
     n.traverse(o => {
@@ -8075,6 +8080,34 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (k === D.mk && now - D.mt < 500) return; D.mk = k; D.mt = now;
     const st = D.start && typeof VEH.sons[D.veh.start[0]] === 'string' ? { id: D.veh.start[0], data: VEH.sons[D.veh.start[0]], gain: D.veh.start[1] } : null; D.start = false;
     onMotor(x || st ? { id: x ? x[1] : '', data: x ? VEH.sons[x[1]] : '', gain: x ? x[2] : 0, start: st } : { id: '' });
+  }
+  // 1.16.31 : moteurs des autres visiteurs : qui bouge quoi vient des messages d'objets (obj, objtake), et « assis » dit qu'il conduit au lieu de porter ; les 4 plus proches, a 60 m au plus
+  const MOTS = { m: new Map(), t: 0, on: new Set() }, MOTEUR_ENTEND = 60, MOTEURS_MAX = 4;
+  function motNote(m, pris) {
+    if (typeof m.ref !== 'string' || !m.ref || m.id === undefined || !VEH.list.length) return;
+    let e = MOTS.m.get(m.ref); if (!e || e.id !== m.id) { if (MOTS.m.size > 256) return; MOTS.m.set(m.ref, e = { id: m.id, p: null, t: 0, v: 0, start: pris, o: undefined, vu: 0 }); }
+    if (!Array.isArray(m.p)) return;
+    const now = performance.now(), dt = (now - e.t) / 1000; if (e.p && dt > 0.02) { const v = Math.hypot(m.p[0] - e.p[0], m.p[1] - e.p[1], m.p[2] - e.p[2]) / dt; e.v = dt > 1 ? v : e.v + (v - e.v) * 0.5; } e.p = m.p.slice(0, 3); e.t = now;
+  }
+  function motorsTick(now) {
+    if (!onMotor || (!MOTS.m.size && !MOTS.on.size) || now - MOTS.t < 200) return; MOTS.t = now;
+    const L = [], w = new THREE.Vector3(); camera.updateMatrixWorld(true);
+    for (const [ref, e] of MOTS.m) {
+      const q = P.peers.get(e.id); if (!q) { MOTS.m.delete(ref); continue; }
+      if (!q.g.userData.sit || !q.g.visible) continue;
+      let vieux = false; for (const [r, x] of MOTS.m) if (r !== ref && x.id === e.id && x.t > e.t + 1000) vieux = true; if (vieux) continue;   // un objet qu'il a quitte pour un autre
+      if (now - e.t > 350) e.v = 0;   // plus de message : il est arrete
+      if (e.o === undefined || (e.o && !e.o.o.parent) || (!e.o && now - e.vu > 2000)) { e.vu = now; const n = model ? objFind(ref) : null; e.o = n ? vehOf(n) : null; }
+      if (!e.o) continue;
+      e.o.o.getWorldPosition(w); const d = w.distanceTo(camera.position), k = 1 - d / MOTEUR_ENTEND; if (k <= 0) continue;
+      const l = (e.o.V.loops || []).filter(x => x[0] <= e.v).pop(), x = l && typeof VEH.sons[l[1]] === 'string' ? l : null, s = e.start && e.o.V.start && typeof VEH.sons[e.o.V.start[0]] === 'string' ? e.o.V.start : null; e.start = false;
+      if (!x && !s) continue;
+      w.applyMatrix4(camera.matrixWorldInverse); const pan = w.length() > 0.5 ? Math.max(-0.8, Math.min(0.8, w.x / w.length())) : 0;
+      L.push([d, { ch: ref, id: x ? x[1] : '', data: x ? VEH.sons[x[1]] : '', gain: x ? x[2] * k * k : 0, pan, start: s ? { id: s[0], data: VEH.sons[s[0]], gain: s[1] * k * k } : null }]);
+    }
+    L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, MOTEURS_MAX); const vus = new Set(L.map(x => x[1].ch));
+    for (const c of MOTS.on) if (!vus.has(c)) onMotor({ ch: c, id: '' });
+    MOTS.on = vus; for (const x of L) onMotor(x[1]);
   }
   // un pas de conduite : fleches / ZQSD (W S A D) ; accelerer, freiner (puis reculer), braquer (proportionnel a la vitesse, inverse en marche arriere)
   function driveStep(dt, G, hasGround, run) {
@@ -8247,7 +8280,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     videoTick(performance.now());
     mediaTick(performance.now());
     modelTick(performance.now());
-    carryTick(); pickTick();
+    carryTick(); pickTick(); motorsTick(performance.now());   // 1.16.31
     lightTick(performance.now()); sweepTick(performance.now()); oarFlickerTick(performance.now());   // 1.15.235 : flammes
     if (seaMat && seaMat.uniforms) { seaMat.uniforms.uTime.value = clock.elapsedTime; dirty = true; }
     if (moved) RS.mv = performance.now();   // 1.16.26 : vue immobile : la page ne redessine que ce qui bouge, ce rythme ne dit rien de la carte graphique

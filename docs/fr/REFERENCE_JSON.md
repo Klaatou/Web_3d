@@ -1095,7 +1095,7 @@ Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis u
 
 ```json
 {"version": 1, "generator": "oar2glb 1.16.30 (26/12/2026)", "frame": "gltf", "vehicles": [
-{"n":"Red bike","p":[120,24,-88],"t":"car","f":[1,0,0],"v":[2,15,30,60],"r":15,"a":0.9,"s":[120.2,24.7,-88],"d":[1,0,0],"snd":{"start":["1f2e3d4c",1],"loops":[[0,"5a6b7c8d",1],[15,"9e8f7a6b",1]]}}
+{"n":"Red bike","p":[120,24,-88],"t":"car","f":[1,0,0],"v":[2,15,30,60],"r":15,"a":0.9,"s":[120.2,24.7,-88],"seat":[119.55,24.15,-88],"d":[1,0,0],"snd":{"start":["1f2e3d4c",1],"loops":[[0,"5a6b7c8d",1],[15,"9e8f7a6b",1]]}}
 ], "sounds": {"1f2e3d4c": "T2dnUw..."}}
 ```
 
@@ -1110,6 +1110,7 @@ Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis u
 | `v` | liste de nombres | facultative : vitesse de chaque rapport, en m/s ; absente : vitesses de la page |
 | `r` | nombre | facultative : marche arrière, en m/s |
 | `a` | nombre | facultative : temps de réponse du moteur, en secondes |
-| `s`, `d` | listes de 3 nombres | facultatives : place du conducteur et direction de son regard |
+| `s`, `d` | listes de 3 nombres | facultatives : place du conducteur écrite dans le script, et direction de son regard |
+| `seat` | liste de 3 nombres | facultative (1.16.31) : dessus de l'assise, une fois compté le déplacement du corps par l'animation de conduite ; passe avant `s` |
 | `snd` | objet | facultative : `start` (son et volume) et `loops` (à partir de quelle vitesse, son, volume) |
 | `sounds` | objet | facultative, à côté de `vehicles` : les sons, en base64 (4 Mo au plus par région) |

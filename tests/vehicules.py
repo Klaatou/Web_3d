@@ -2,6 +2,7 @@
 """Tests 1.16.30 : vehicules de l'OAR (NOM.vehicles.json) et place de l'avatar au volant.
 
  1. oar2glb.vehicules_json : le script est joue (l'avatar s'assoit, avance, passe les rapports, recule) : rapports, marche arriere, avant, place, bruits ; script illisible ; copies ; sons ecrits ;
+ 1 bis. 1.16.31 : place corrigee par l'animation de conduite (bassin) ;
  2. page : le vehicule part dans le sens du script, Maj + fleches passe les rapports sans braquer, vitesse du rapport, marche arriere ; Page Haut decolle ; bateau : sur l'eau, arrete par la rive ;
     avatar assis et visible, meme place pour l'autre visiteur ; objet sans script : place assise du GLB, sinon le plancher, touches d'avant ; bruit du moteur ;
  3. region en tuiles, avec la fusion, page autonome.
@@ -70,6 +71,26 @@ def test_script():
     oar2glb.vehicules_ecrire(dict(scan, groups=[]), (256.0, 256.0), 1e4, f, oar); rapport(not f.exists(), "plus de vehicule : l'ancien fichier est retire")
 
 
+def anim(cles, duree=2.0, boucle=(1, 0.0, 2.0), autre=b""):
+    """animation au format de Second Life : cles du bassin [(instant, x, y, z)]"""
+    u = lambda v, a, b: int(round((v - a) / (b - a) * 65535)); joint = lambda nom, c: nom + b"\0" + struct.pack("<ii", 3, 1) + struct.pack("<4H", 0, 1, 2, 3) + struct.pack("<i", len(c)) + b"".join(struct.pack("<4H", u(t, 0, duree), *(u(v, -5, 5) for v in q)) for t, *q in c)
+    return struct.pack("<HHif", 1, 0, 3, duree) + b"\0" + struct.pack("<ffiffII", boucle[1], boucle[2], boucle[0], 0.3, 0.3, 0, 2) + joint(b"mTorso", [(0, 1, 1, 1)]) + joint(b"mPelvis", cles) + struct.pack("<i", 0)
+
+
+def test_pose():
+    print("--- 1 bis. place et animation"); pr = lambda a, b: a and all(abs(x - y) < 1e-3 for x, y in zip(a, b)); B = oar2glb.pose_bassin
+    rapport(pr(B(anim([(0, -0.92, 0, -0.83), (2, -0.92, 0, -0.83)])), (-0.92, 0, -0.83)), "bassin lu dans l'animation")
+    rapport(pr(B(anim([(0, 0, 1, 0), (1, 0, 0, -0.5), (2, 0, 0, -0.37)], boucle=(1, 2.0, 2.0))), (0, 0, -0.37)), "mouvement d'entree puis pose tenue : la pose, pas le mouvement")
+    rapport(B(b"BVH") is None and B(b"") is None and B(anim([])) is None and B(anim([(0, 5, 5, 5)])) is None, "fichier illisible, sans bassin ou absurde : ignore")
+    A = "99999999-0000-4000-8000-000000000000"
+    t = (BOITE % ("VEHICLE_TYPE_CAR", G + " | " + D, D, G, "1")).replace("TRUE, FALSE); run = 1;", 'TRUE, FALSE); run = 1; llStopAnimation("sit"); llStartAnimation("drive");')
+    r = math.sqrt(0.5); p = lambda **k: dict({"uuid": "u", "name": "Auto", "desc": "", "gpos": [100, 100, 22], "off": [0, 0, 0], "wpos": [100, 100, 22], "rot": None, "scale": [1, 1, 1], "inv": [("s", "s", 10), ("drive", A, 20)], "invisible": False, "sit": None}, **k)
+    joue = lambda q, poses, t=t: oar2glb.vehicules_json({"scripts": {"s": t}, "notes": {}, "sons": {}, "poses": poses, "groups": [{"parts": [q]}]}, (256.0, 256.0), 1e4)[0]["vehicles"][0]
+    e = joue(p(), {A: (-0.92, 0.0, -0.83)}); rapport(pr(e["seat"], [99.58, 22.37, -100.2]) and e["s"] == [100.5, 23.0, -100.2], "le corps recule et descend ; la place du script reste ecrite", e)
+    e = joue(p(rot=[0, 0, r, r]), {A: (-0.92, 0.0, -0.83)}); rapport(pr(e["seat"], [99.8, 22.37, -99.58]), "objet tourne : le recul suit", e)
+    rapport("seat" not in joue(p(), {}) and "seat" in joue(p(inv=[("s", "s", 10)]), {}, t.replace('"drive"', '"motorcycle_sit"')), "animation inconnue : place du script ; motorcycle_sit de la visionneuse : connue")
+
+
 def region(path):
     c = [(x, y, z) for z in (-0.5, 0.5) for x, y in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))]
     blob = struct.pack("<24f", *[v for p in c for v in p]) + struct.pack("<36H", 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 6, 2, 3, 7, 6, 0, 7, 3, 0, 4, 7, 1, 2, 6, 1, 6, 5)
@@ -88,7 +109,7 @@ def region(path):
             tete.append(len(nodes) - 1)
         return len(nodes) - 1
     n("Sol", (60, 9.5, -100), (160, 1, 160), mat=1); n("Fond", (200, 3.5, -100), (120, 1, 160), mat=1)      # terre a 10 m jusqu'a x = 140 ; eau a 8 m, fond a 4 m
-    n("Auto", (100, 10.6, -100), (4, 1.2, 1.8)); n("Jet", (100, 10.5, -120), (3, 1, 1)); n("Fusee", (40, 10.5, -140), (3, 1, 1)); n("Mur", (75, 11.5, -140), (0.2, 3, 12)); n("Barque", (160, 8.2, -100), (3, 0.8, 1.2)); n("Ponton", (160, 7.7, -96.9), (4, 1, 3), mat=1)
+    n("Auto", (100, 10.6, -100), (4, 1.2, 1.8)); n("Jet", (100, 10.5, -120), (3, 1, 1)); n("Fusee", (40, 10.5, -140), (3, 1, 1)); n("Mur", (75, 11.5, -140), (0.2, 3, 12)); n("Barque", (160, 8.2, -100), (3, 0.8, 1.2)); n("Kart", (70, 10.3, -112), (4, 0.6, 1.8)); n("Tableau", (68.6, 10.8, -112), (0.6, 0.4, 1.8)); n("Ponton", (160, 7.7, -96.9), (4, 1, 3), mat=1)
     n("Cabine", (60, 10, -100), enfants=(n("Plancher", (0, 0.3, 0), (4, 0.1, 2), haut=False), n("Toit", (0, 1.8, 0), (4, 0.1, 2), haut=False), n("Cote", (0, 0.8, 0.95), (4, 1, 0.1), haut=False)))
     n("Banquette", (60, 10.25, -80), (4, 0.5, 1), extras={"sits": [{"p": [-1, 0.6, 0], "f": [1, 0, 0]}, {"p": [1, 0.6, 0], "f": [1, 0, 0]}]})
     n("Door", (30, 11, -100), (1, 2, 0.1))      # attendue par Page.ouvrir (portes_createur.py)
@@ -107,7 +128,7 @@ def vehicules(path):
     b = base64.b64encode(w.getvalue()).decode()
     path.write_text(json.dumps({"version": 1, "generator": "test", "frame": "gltf", "sounds": {"aaaaaaaa": b, "bbbbbbbb": b, "cccccccc": b}, "vehicles": [
         {"n": "Auto", "p": [100, 10.6, -100], "t": "car", "f": [-1, 0, 0], "v": [2, 12, 24, 100], "r": 5, "a": 0.3, "s": [99.2, 11.6, -99.6], "d": [-1, 0, 0], "snd": {"start": ["aaaaaaaa", 1], "loops": [[0, "bbbbbbbb", 0.8], [15, "cccccccc", 1]]}},
-        {"n": "Fusee", "p": [40, 10.5, -140], "t": "car", "f": [1, 0, 0], "v": [100], "a": 0.3}, {"n": "Jet", "p": [100, 10.5, -120], "t": "fly", "f": [1, 0, 0], "v": [10], "a": 0.3},
+        {"n": "Fusee", "p": [40, 10.5, -140], "t": "car", "f": [1, 0, 0], "v": [100], "a": 0.3}, {"n": "Kart", "p": [70, 10.3, -112], "t": "car", "f": [-1, 0, 0], "v": [10], "s": [68.6, 11.4, -112], "seat": [69.8, 10.45, -112], "d": [-1, 0, 0]}, {"n": "Jet", "p": [100, 10.5, -120], "t": "fly", "f": [1, 0, 0], "v": [10], "a": 0.3},
         {"n": "Barque", "p": [160, 8.2, -100], "t": "boat", "f": [-1, 0, 0], "v": [10], "r": 6, "a": 0.3, "s": [160.5, 9.0, -100]}, {"n": "Auto", "p": [0, 0, 0], "f": "x", "v": [1e9]}, None]}), encoding="utf-8")
 
 
@@ -138,12 +159,18 @@ async def scenario(v, T, w=None):
     rapport(av and av[3] and math.dist(av[:3], s) < 0.05 and abs(s[0] - a["o"][0] + 0.8) < 0.03 and abs(s[2] - a["o"][2] - 0.4) < 0.03 and abs(s[1] + 0.5 - a["o"][1] - 0.6) < 0.03, T("le conducteur se voit assis, a la place du script"), (av, s, a["o"]))
     if os.environ.get("CAPTURE") and w:
         await v.ev("['dock', 'chat', 'opts', 'toast'].forEach(i => { const e = document.getElementById(i); if (e) e.style.display = 'none'; })"); await v.pg.screenshot(path=os.environ["CAPTURE"])
+    if w:      # 1.16.31 : le moteur est entendu par l'autre, plus fort de pres, et suit la vitesse
+        await w.ev("(() => { window.__mot = []; window.__v.onMotor = x => window.__mot.push(x); })()"); await w.pg.wait_for_timeout(700)
     if w:
         await v.pg.wait_for_timeout(500); q = await w.ev("window.__v.peerPoses()"); rapport(len(q) == 1 and q[0]["sit"] and math.dist(q[0]["p"], s) < 0.1, T("l'autre visiteur le voit assis a la meme place"), (q, s))
     await tient(v, 700, "ArrowUp"); x = await v.ev(INF % "Auto")
     rapport(x["o"][0] < c[0] - 1 and abs(x["o"][2] - c[2]) < 0.1 and 9 < x["i"]["v"] <= 12.01, T("il part vers son avant, a la vitesse du rapport"), x)
+    if w:
+        m = await w.ev("window.__mot.map(x => x && [x.ch, x.id, x.gain, x.pan])"); rapport(any(q[1] == "bbbbbbbb" and q[0] and 0 < q[2] < 0.8 for q in m), T("l'autre visiteur entend le moteur, plus faible de loin"), m[-6:])
     y0 = x["yaw"]; await v.pg.keyboard.down("Shift"); await v.pg.keyboard.press("ArrowRight"); await v.pg.keyboard.up("Shift"); await v.pg.wait_for_timeout(500); x = await v.ev(INF % "Auto")
     rapport(x["i"]["g"] == 2 and x["i"]["v"] > 14 and abs(x["yaw"] - y0) < 0.01 and "3 sur 4" in x["t"], T("Maj + fleche droite : rapport superieur, sans braquer"), x)
+    if w:
+        await v.pg.wait_for_timeout(400); m = await w.ev("window.__mot.map(x => x && x.id)"); rapport("cccccccc" in m, T("il l'entend accelerer"), m[-8:])
     await v.pg.keyboard.down("Shift"); await v.pg.keyboard.press("ArrowLeft"); await v.pg.keyboard.press("ArrowLeft"); await v.pg.keyboard.press("ArrowLeft"); await v.pg.keyboard.up("Shift"); x = await v.ev(INF % "Auto"); rapport(x["i"]["g"] == 0, T("Maj + fleche gauche : jusqu'au premier"), x)
     await lache(v, "ArrowUp"); await v.pg.wait_for_function("Math.abs(window.__v.driveInfo.v) < 0.1", timeout=15000); await v.ev("window.__v.driveGear(1)"); x = await v.ev(INF % "Auto"); s = x["i"]["sit"]["p"]
     rapport(abs(x["i"]["v"]) < 0.3 and math.hypot(s[0] - x["o"][0], s[2] - x["o"][2]) < 1.0, T("relache : il s'arrete, l'avatar est reste a sa place"), x)
@@ -154,6 +181,9 @@ async def scenario(v, T, w=None):
     x = await v.ev(INF % "Auto"); await lache(v, "ArrowDown"); rapport(-5.01 <= x["i"]["v"] < -4.5, T("marche arriere du script"), x)
     m = x["mot"]; rapport("start:aaaaaaaa" in m and m[0] == "bbbbbbbb" and "cccccccc" in m, T("bruits : demarrage, ralenti, puis en roulant"), m[:12])
     await v.pg.wait_for_timeout(800); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500); x = await v.ev(INF % "Auto"); av = await v.ev("window.__v.seated"); rapport(x["i"] is None and x["mot"][-1] is None and not av and abs(x["pos"][1] - c[1] + 0.6) < 0.1, T("J : descendu, debout au sol, moteur coupe"), x)
+    if w:
+        await w.pg.wait_for_timeout(600); m = await w.ev("window.__mot[window.__mot.length - 1]"); rapport(m["id"] == "", T("l'autre n'entend plus rien"), m)
+    b, a = await monte(v, "Kart", dy=0.25); c = v.base0; s = a["i"]["sit"]["p"]; rapport(abs(s[0] - c[0] + 0.2) < 0.03 and abs(s[1] + 0.5 - c[1] - 0.3) < 0.03, T("1.16.31 : assis sur le siege, pas sur le tableau de bord"), (a, c)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(400)
     # 100 m/s : un mur de 20 cm a 34 m n'est pas saute entre deux images
     _, a = await monte(v, "Fusee"); c = v.base0; await tient(v, 2500, "ArrowUp"); x = await v.ev(INF % "Fusee"); await lache(v, "ArrowUp"); rapport(30 < x["o"][0] - c[0] < 34, T("360 km/h : arrete par un mur mince"), (x, c)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
     _, a = await monte(v, "Jet"); c = v.base0; await v.pg.keyboard.down("PageUp"); await v.pg.wait_for_timeout(250); x = await v.ev(INF % "Jet"); await v.pg.keyboard.up("PageUp")
@@ -174,7 +204,7 @@ async def scenario(v, T, w=None):
 
 async def main():
     from playwright.async_api import async_playwright
-    test_script(); pres, port = lancer_presence("--max-per-ip", "50"); a = "const viewer = createViewer("
+    test_script(); test_pose(); pres, port = lancer_presence("--max-per-ip", "50"); a = "const viewer = createViewer("
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
         br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
