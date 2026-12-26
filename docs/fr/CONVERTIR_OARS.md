@@ -58,6 +58,7 @@ Le nom montré dans la carte des mondes et dans l'onglet (1.15.230) est celui de
 | `--lights-only` | refait seulement `NOM.lights.json` des régions déjà dans le site, lampes au clic comprises, sans convoar ; ni GLB ni config touchés (1.16.16) |
 | `--teleports-only` | refait seulement `NOM.teleports.json` des régions déjà dans le site (panneaux de téléportation), sans convoar ; ni GLB ni config touchés (1.16.25) |
 | `--vehicles-only` | refait seulement `NOM.vehicles.json` des régions déjà dans le site (véhicules), sans convoar ; ni GLB ni config touchés (1.16.30) |
+| `--slides-only` | refait seulement `NOM.slides.json` et `NOM.slides/` des régions déjà dans le site (objets qui changent d'image), sans convoar ; ni GLB ni config touchés (1.16.36) |
 | `--missing-objects` | refait les régions qui ont perdu des objets en altitude ou autour de la région (1.16.15, § 11) |
 | `--reuse-glb`                 | utilise un `NOM.glb` déjà présent à côté de l'OAR au lieu de lancer `oar2glb.py`        |
 | `--keep-work`                 | garde les fichiers de travail de chaque région                                          |
@@ -202,6 +203,7 @@ Ces lots ont changé ce que `oar2glb.py` tire de l'OAR. Une région convertie av
 | portes et tiroirs | 1.15.272, 1.15.273 | `NOM.doors.json` |
 | panneaux de téléportation | 1.16.14, 1.16.25 | GLB et `NOM.teleports.json` |
 | véhicules | 1.16.30 | `NOM.vehicles.json` |
+| objets qui changent d'image | 1.16.36 | `NOM.slides.json` et `NOM.slides/` |
 
 La ligne qui refait tout en gardant la configuration de chaque région :
 

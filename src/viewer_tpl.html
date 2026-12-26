@@ -778,7 +778,7 @@ function leaveTiles() {
 let oarPack = {}, oarFiles = [];
 async function readOar(stem, files) {
   const pack = {}, keep = [], find = n => files.find(f => f.name === n);
-  for (const [k, l] of [['doors', 'doors'], ['lights', 'lights'], ['teleports', 'teleports'], ['vehicles', 'vehicles'], ['particles', 'sources']]) {
+  for (const [k, l] of [['doors', 'doors'], ['lights', 'lights'], ['teleports', 'teleports'], ['vehicles', 'vehicles'], ['slides', 'slides'], ['particles', 'sources']]) {
     const f = find(stem + '.' + k + '.json'); if (!f) continue;
     try { const j = JSON.parse(await f.text()); if (j && Array.isArray(j[l])) { pack[k] = j; keep.push([f.name, f]); } } catch (e) { console.error(f.name, e); }
   }
@@ -786,6 +786,10 @@ async function readOar(stem, files) {
   for (const s of pack.particles ? pack.particles.sources : []) {
     const n = s && s.texture; if (typeof n !== 'string' || tex[n] || !/^[\w-]+\.png$/.test(n)) continue;
     const f = find(n); if (f) { tex[n] = 'data:image/png;base64,' + b64(new Uint8Array(await f.arrayBuffer())); keep.push([stem + '.particles/' + n, f]); }
+  }
+  for (const e of pack.slides ? pack.slides.slides : []) for (const x of (e && Array.isArray(e.on) ? e.on : [])) for (const n of (x && Array.isArray(x.img) ? x.img : [])) {   // 1.16.36 : images de NOM.slides/
+    if (typeof n !== 'string' || tex[n] || !/^[\w-]+\.(png|jpg)$/.test(n)) continue;
+    const f = find(n); if (f) { tex[n] = 'data:image/' + (n.endsWith('.png') ? 'png' : 'jpeg') + ';base64,' + b64(new Uint8Array(await f.arrayBuffer())); keep.push([stem + '.slides/' + n, f]); }
   }
   if (Object.keys(tex).length) pack.textures = tex;
   return [pack, keep];

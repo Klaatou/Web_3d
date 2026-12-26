@@ -6951,6 +6951,441 @@ def vehicules_ecrire(scan, size, vmax, out, oar=None):
         out.unlink()
 
 
+# ---------- 1.16.36 : objets dont un script change l'image (X.slides.json et X.slides/) ----------
+# Le script est joue pendant la conversion, comme celui des portes et des vehicules : seul (minuterie), puis sous des clics. On note quelle image il pose sur quelle face, dans quel ordre, a quel
+# rythme ; la page rejoue la suite. Rien d'autre du script n'est repris. Laisses : distributeurs, rangements de textures et jeux (ils donnent des objets ou ne se comprennent pas), sols a menu
+IMG_APPEL = re.compile(r"\bllSet(?:Link)?Texture\s*\(|\bPRIM_TEXTURE\b|\[\s*17\s*,")
+IMG_AUTRE = re.compile(r"\b(?:llGiveInventory|llGiveInventoryList|llGiveMoney|llSetPayPrice|llRezObject|llRezAtRoot|osSetDynamicTexture\w*|llAttachToAvatar|llDetectedTouchUV|llDetectedTouchST)\s*\(|\bmoney\s*\(\s*key")
+IMG_MAX, IMG_GESTES, IMG_MENU, IMG_COTE = 128, 40, 48, 1024      # images au plus dans une suite ; parties touchees et boutons de menu essayes par objet ; cote d'une image, en pixels
+IMG_UUID = re.compile(r"^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$", re.I)
+
+
+class LslImages(LslMarche):
+    """un script qui pose des images : m.vues : [(temps, script, prim, face, image)] ; m.menus : [(script, canal, boutons)]"""
+
+    def pose(self, p, face, nom):
+        nom = lsl_texte(nom)
+        u = next((a for n, a, ty in p.inv if ty == 0 and n == nom), None) or next((a for n, a, ty in self.prim.inv if ty == 0 and n == nom), None) or (nom if IMG_UUID.match(nom) else None)
+        if u and isinstance(face, int) and len(self.m.vues) < 20000:
+            self.m.vues.append((self.m.t, self, p, None if face < 0 else face, u.lower()))
+
+    def f_llSetTexture(self, nom, face):
+        self.pose(self.prim, face, nom)
+
+    def f_llSetLinkTexture(self, n, nom, face):
+        for p in self.cible(n):
+            self.pose(p, face, nom)
+
+    def images(self, prims, l):
+        i = 0
+        while i < len(l) - 2:
+            if isinstance(l[i], int) and l[i] == 34:                 # PRIM_LINK_TARGET
+                prims, i = self.cible(l[i + 1]), i + 2
+            elif isinstance(l[i], int) and l[i] == 17 and isinstance(l[i + 1], int) and isinstance(l[i + 2], str):
+                for p in prims:
+                    self.pose(p, l[i + 1], l[i + 2])
+                i += 6
+            else:
+                i += 1
+
+    def f_llSetPrimitiveParams(self, l):
+        self.images([self.prim], l)
+        LslMarche.f_llSetPrimitiveParams(self, l)
+
+    f_llSetPrimitiveParamsFast = f_osSetPrimitiveParams = f_llSetPrimitiveParams
+
+    def f_llSetLinkPrimitiveParams(self, n, l):
+        self.images(self.cible(n), l)
+        LslMarche.f_llSetLinkPrimitiveParams(self, n, l)
+
+    f_llSetLinkPrimitiveParamsFast = f_llSetLinkPrimitiveParams
+
+    def f_llDialog(self, k, txt, boutons, canal):
+        self.m.menus.append((self, canal, [lsl_texte(b) for b in boutons]))
+
+    def bruit(self, *_):
+        pass
+
+
+class LslMondeImages(LslMonde):
+    def __init__(self, notes):
+        LslMonde.__init__(self, notes)
+        self.vues, self.menus = [], []
+
+    def empreinte(self):                               # une image posee est un changement : la minuterie d'un diaporama ne s'endort pas
+        return LslMonde.empreinte(self), len(self.vues), len(self.menus)
+
+
+def _img_suite(etats):
+    """etats successifs -> la suite sans repetition immediate, arretee des qu'un etat revient"""
+    out = []
+    for e in etats:
+        if out and e == out[-1]:
+            continue
+        if e in out:
+            break
+        out.append(e)
+    return out[:IMG_MAX]
+
+
+def images_essai(grp, l, notes):
+    """1.16.36 : l : [(rang de la partie, arbre, nom)]. Rend [{"etats": [{(rang, face ou None): image}], "every": secondes ou None, "alea": bool, "tap": {rangs}, "back": {rangs}, "menu": bool}] ; le premier
+    etat d'une suite au clic est {} : l'image de l'OAR"""
+    parts, m, o = grp["parts"], LslMondeImages(notes), LslObjet()
+    m.objets.append(o)
+    for i, p in enumerate(parts):
+        o.prims.append(LslPrim(p["uuid"], p["name"] or "", p.get("desc") or "", (p["gpos"] if i == 0 else p["off"]) or (0.0, 0.0, 0.0), p["rot"] or (0.0, 0.0, 0.0, 1.0),
+                               p["scale"] or (0.5, 0.5, 0.5), p.get("inv") or [], 0 if len(parts) == 1 else i + 1, o))
+    rang = {p: i for i, p in enumerate(o.prims)}
+    o.scripts = [LslImages(m, o.prims[i], a, n) for i, a, n in l]
+    for s in o.scripts:
+        s.demarrer()
+
+    def etat(e, vues):                                 # etat apres ces images ; une image posee sur toutes les faces efface celles posees face par face
+        e = dict(e)
+        for _, _, p, f, u in vues:
+            if f is None:
+                for k in [k for k in e if k[0] == rang[p]]:
+                    del e[k]
+            e[(rang[p], f)] = u
+        return e
+
+    def hasard(s, vues):                               # tirage au sort : toutes les images de la prim, sur les memes faces
+        noms = sorted((n, a.lower()) for n, a, ty in s.prim.inv if ty == 0)[:IMG_MAX]
+        cles = {(rang[p], f) for _, _, p, f, _ in vues}
+        return [{k: u for k in cles} for _, u in noms]
+    m.jouer(3.0, 200)
+    photo = m.photo()
+    m.jouer(7200.0, 900)
+    out, pris = [], set()
+    for s in o.scripts:                                # --- seul
+        vues = [v for v in m.vues if v[1] is s]
+        t = sorted({round(v[0], 2) for v in vues})
+        if not s.mt or len(t) < 4:
+            continue
+        lots, e = [], {}
+        for v in vues:
+            if not lots or v[0] - lots[-1][0] > 0.05:
+                lots.append((v[0], []))
+            lots[-1][1].append(v)
+        et = []
+        for _, q in lots:
+            e = etat(e, q)
+            et.append(e)
+        ec = sorted(b[0] - a[0] for a, b in zip(lots[1:], lots[2:]))
+        d = {"every": round(max(0.1, ec[len(ec) // 2]), 2), "alea": False, "tap": set(), "back": set(), "menu": False}
+        et = et[1:] if len(et) > 4 else et
+        if len({tuple(sorted(x.items(), key=str)) for x in et}) < 2:
+            if "llFrand" not in s.a.noms:
+                continue
+            d["etats"], d["alea"] = hasard(s, vues), True
+        else:
+            per = next((p for p in range(2, len(et) // 2 + 1) if all(et[i] == et[i - p] for i in range(p, len(et)))), None)
+            d["etats"] = et[:per] if per and per <= IMG_MAX else _img_suite(et)
+        if len(d["etats"]) > 1:
+            out.append(d)
+            pris |= {k for x in d["etats"] for k in x}
+    # --- au clic : comme les lampes : la partie qui porte le script, et ses parties sourdes si c'est la racine
+    par, gestes = {}, []
+    m.remettre(photo)
+    for s in o.scripts:
+        if not s.mort and any(s.a_ev(e) for e in ("touch_start", "touch", "touch_end")):
+            par.setdefault(s.prim, []).append(s)
+    for p, ss in par.items():
+        sourdes = [q for q in o.prims[1:] if q not in par] if p is o.prims[0] else []
+        if any({"llDetectedLinkNumber", "llDetectedLinkName"} & set(s.a.noms) for s in ss):
+            gestes += [(q, ss, [q]) for q in [p] + sourdes]
+        else:
+            gestes.append((p, ss, [p] + sourdes))
+
+    def geste(touchee, ss, voie=()):                   # un clic, puis les boutons de menu de voie ; rend les images posees
+        n = len(m.vues)
+        del m.menus[:]
+        for s in ss:
+            for dt, e in ((0.0, "touch_start"), (0.0, "touch"), (0.1, "touch_end")):
+                if s.a_ev(e):
+                    m.ev(dt, s, e, [1], touchee)
+        m.jouer(m.t + 1.0, 200)
+        for b in voie:
+            if not m.menus:
+                break
+            s, canal, _ = m.menus[-1]
+            for q in o.scripts:
+                if any(x[1] == canal for x in m.ecoute.get(id(q), [])) and q.a_ev("listen"):
+                    m.ev(0.0, q, "listen", [canal, "Avatar Simule", LSL_AVATAR, b])
+            del m.menus[:]
+            m.jouer(m.t + 1.0, 200)
+        return m.vues[n:]
+
+    def tours(touchee, ss, voie=()):                   # le meme geste, encore et encore : les etats successifs, a partir de l'image de l'OAR
+        e, out_, vides, tout = {}, [{}], 0, []
+        for _ in range(IMG_MAX + 2):
+            v = geste(touchee, ss, voie)
+            tout += v
+            vides = 0 if v else vides + 1
+            if vides > 2:
+                break
+            e = etat(e, v)
+            if len(out_) > 2 and e in out_[1:] and e != out_[-1]:
+                break
+            if len(tout) >= 6 and all(x == out_[1] for x in out_[2:]) and len(out_) > 5:
+                break
+            out_.append(e)
+        s_ = _img_suite(out_)
+        if len(s_) == 2 and len(tout) >= 3 and "llFrand" in {n for s in ss for n in s.a.noms} and not voie:
+            h = [q for q in ss if any(v[1] is q for v in tout)]
+            if h and "llFrand" in h[0].a.noms:
+                return [{}] + hasard(h[0], tout)
+        return s_
+    trouves, muets = [], []
+    for touchee, ss, tap in gestes[:IMG_GESTES]:
+        suivant = None
+        m.remettre(photo)
+        v = geste(touchee, ss)
+        menu = bool(m.menus) and not v
+        if not menu:
+            if not v:                                  # rien au premier clic : au suivant peut-etre (compteur a remettre a zero)
+                v = geste(touchee, ss)
+            if not v:
+                muets.append((touchee, ss, tap))
+                continue
+            m.remettre(photo)
+            e = tours(touchee, ss)
+        else:
+            e, voies, vus, n = [{}], [()], set(), 0
+            while voies and n < IMG_MENU:
+                voie = voies.pop(0)
+                m.remettre(photo)
+                geste(touchee, ss, voie)
+                if not m.menus:
+                    continue
+                boutons = m.menus[-1][2]
+                if tuple(boutons) in vus:
+                    continue
+                vus.add(tuple(boutons))
+                for b in boutons:
+                    n += 1
+                    if n > IMG_MENU:
+                        break
+                    m.remettre(photo)
+                    x = geste(touchee, ss, voie + (b,))
+                    if not x:
+                        if m.menus and len(voie) < 2:
+                            voies.append(voie + (b,))
+                        continue
+                    a = etat({}, x)
+                    y = geste(touchee, ss, voie + (b,))
+                    if y and etat(a, y) != a:          # un bouton « suivant »
+                        suivant = voie + (b,)
+                        break
+                    if a not in e:
+                        e.append(a)
+                if suivant:
+                    m.remettre(photo)
+                    e = tours(touchee, ss, suivant)
+                    break
+        cles = frozenset(k for x in e for k in x)
+        if len(e) < 2 or cles & pris:
+            continue
+        trouves.append((cles, e, {rang[q] for q in tap}, menu, (touchee, ss, suivant or ())))
+    for cles, e, tap, menu, g in sorted(trouves, key=lambda x: (-len(x[1]), min(x[2]))):
+        d = next((d for d in out if not d["every"] and cles & d["cles"]), None)
+        if d is None:
+            out.append({"etats": e, "every": None, "alea": False, "tap": set(tap), "back": set(), "menu": menu, "cles": cles, "geste": g})
+        elif e[1] == d["etats"][1]:
+            d["tap"] |= tap
+        elif e[1] == d["etats"][-1] or len(e) == 2:    # l'autre bouton : image precedente
+            d["back"] |= tap - d["tap"]
+    for touchee, ss, tap in muets if len(muets) <= 12 else ():      # « precedente » ne fait rien sur la premiere image : essaye apres deux « suivante »
+        for d in out:
+            if d["every"] or len(d["etats"]) < 3 or d["menu"]:
+                continue
+            m.remettre(photo)
+            a = etat({}, geste(*d["geste"]))
+            b = etat(a, geste(*d["geste"]))
+            if b != a and etat(b, geste(touchee, ss)) == a:
+                d["back"] |= {rang[q] for q in tap} - d["tap"]
+                break
+    return out
+
+
+def _te_groupes(b64, nf):
+    """faces d'un meme aspect (texture, couleur, eclat) : numero de groupe de chaque face, dans l'ordre d'apparition ; la compression des tuiles les reunit en un seul morceau"""
+    try:
+        d, p, sec = base64.b64decode(b64), 0, []
+        for size in (16, 4, 4, 4, 2, 2, 2, 1, 1, 1):
+            s = {None: d[p:p + size]}
+            p += size
+            while p < len(d):
+                bits = 0
+                while True:
+                    b = d[p]
+                    bits, p = (bits << 7) | (b & 0x7F), p + 1
+                    if not b & 0x80 or p >= len(d):
+                        break
+                if not bits:
+                    break
+                v = d[p:p + size]
+                p += size
+                s.update({f: v for f in range(32) if bits >> f & 1})
+            sec.append(s)
+        sig = [tuple(s.get(f, s[None]) for k, s in enumerate(sec) if k in (0, 1, 7, 9)) for f in range(nf)]
+    except (ValueError, IndexError, TypeError):
+        return None
+    vus = []
+    for s in sig:
+        if s not in vus:
+            vus.append(s)
+    return [vus.index(s) for s in sig]
+
+
+def images_json(scan, size, vmax):
+    """1.16.36 : fiches de X.slides.json, avec l'identifiant des images. Rend (fiches, bilan). Repere du GLB brut, comme X.doors.json.
+    slides : [{"every" : secondes par image (absent : au clic), "random" : true si le script tire au sort, "tap", "back" : [{"n", "p"}] parties a cliquer (image suivante, precedente),
+    "on" : [{"n", "p" : partie, "f" : [faces] (absent : toutes), "nf" : nombre de faces, "g" : [nombre de groupes, groupes vises], "img" : [images, "" : celle du GLB]}]}]"""
+    scripts, arbres, out = scan.get("scripts") or {}, {}, []
+    bilan = {"objets": 0, "illisibles": 0, "sols": 0, "noms": [], "lus": set(), "rates": set(), "carres": set()}      # lus, rates, carres : racines (scripts_oar.py)
+    gl = lambda v: [round(v[0], 3) + 0.0, round(v[2], 3) + 0.0, round(-v[1], 3) + 0.0]
+    vu = [time.time()]
+
+    def arbre(u):
+        if u not in arbres:
+            t, a = SON_COMMENTAIRE.sub(" ", scripts.get(u) or ""), None
+            im = bool(IMG_APPEL.search(t))
+            if t and len(t) < 80000:
+                try:
+                    a = LslScript(scripts[u])
+                except (LslErreur, RecursionError, IndexError, ValueError):
+                    pass
+            arbres[u] = (a, im, bool(IMG_AUTRE.search(t)))
+        return arbres[u]
+    for grp in scan["groups"]:
+        parts, rac = grp["parts"], grp["parts"][0]
+        g0 = rac.get("gpos") or [0, 0, 0]
+        l = [(i, u, n) for i, p in enumerate(parts) for n, u, ty in p.get("inv") or [] if ty == 10]
+        im = [(i, u) for i, u, _ in l if IMG_APPEL.search(scripts.get(u) or "") and arbre(u)[1]]
+        if not im or not any(sum(1 for x in parts[i].get("inv") or [] if x[2] == 0) > 1 or len(re.findall(r'"[0-9a-fA-F]{8}-[0-9a-fA-F-]{27}"', scripts[u])) > 1 for i, u in im):
+            continue
+        if any(arbre(u)[2] for _, u in im) or len(parts) > 400 or not dans_region(g0[0], g0[1], g0[2], size, vmax):
+            continue
+        if time.time() - vu[0] >= 5:
+            vu[0] = time.time()
+            print(_tr("py.oar2glb.img_avance", rac["name"] or ""), flush=True)
+        lus = [(i, arbre(u)[0], n) for i, u, n in l if arbre(u)[0]]
+        essai = images_essai(grp, lus[:60], scan.get("notes") or {}) if any(arbre(u)[0] for _, u in im) else []
+        n0 = len(out)
+        for d in essai:
+            cles = sorted({k for e in d["etats"] for k in e}, key=lambda k: (k[0], -1 if k[1] is None else k[1]))
+            cles = [k for k in cles if not parts[k[0]]["invisible"]]
+            if not cles:
+                continue
+            ech = sorted(parts[cles[0][0]]["scale"] or (0, 0, 0))
+            if d["menu"] and ech[0] <= 1.5 and ech[1] >= 8:      # carre d'herbe ou sol a menu : un choix de createur, pas un objet a cliquer
+                bilan["sols"] += 1
+                bilan["carres"].add(rac["uuid"])
+                continue
+
+            def repos(k):
+                tf = parts[k[0]].get("texfaces") or {}
+                x = {tf.get(f, tf.get(None)) for f in range(parts[k[0]].get("nfaces") or 1)} if k[1] is None else {tf.get(k[1], tf.get(None))}
+                x = x.pop() if len(x) == 1 else None
+                return x.lower() if x else None
+            lignes = []
+            for e in d["etats"]:
+                lignes.append(tuple("" if u is None or u == repos(k) else u for k in cles for u in [e.get(k, e.get((k[0], None)))]))
+            vide = ("",) * len(cles)
+            if not d["every"]:
+                suite = [x for i, x in enumerate(lignes[1:]) if x not in lignes[1:][:i]]
+                if vide in suite:                      # l'image de l'OAR fait partie de la suite : elle passe en tete, sans changer l'ordre
+                    i = suite.index(vide)
+                    suite = suite[i:] + suite[:i]
+                else:
+                    suite = [vide] + suite
+            else:
+                suite = lignes
+            if len(set(suite)) < 2:
+                continue
+            fiche = {}
+            if d["every"]:
+                fiche["every"] = d["every"]
+            if d["alea"]:
+                fiche["random"] = True
+            for c in ("tap", "back"):
+                t = [parts[i] for i in sorted(d[c]) if not parts[i]["invisible"]]
+                if t:
+                    fiche[c] = [{"n": p["name"] or "", "p": gl(p.get("wpos") or g0)} for p in t[:200]]
+            if not d["every"] and "tap" not in fiche:
+                fiche["tap"] = [{"n": parts[i]["name"] or "", "p": gl(parts[i].get("wpos") or g0)} for i in sorted({k[0] for k in cles})]
+            fiche["on"] = []
+            for j, k in enumerate(cles):
+                p = parts[k[0]]
+                x = {"n": p["name"] or "", "p": gl(p.get("wpos") or g0)}
+                if k[1] is not None:
+                    x["f"] = [k[1]]
+                    if p.get("nfaces"):
+                        x["nf"] = p["nfaces"]
+                        g = _te_groupes(p.get("te64") or "", p["nfaces"])
+                        if g and k[1] < len(g) and g.count(g[k[1]]) == 1:
+                            x["g"] = [max(g) + 1, [g[k[1]]]]
+                x["img"] = [s[j] for s in suite]
+                fiche["on"].append(x)
+            out.append(fiche)
+        if len(out) > n0:
+            bilan["objets"] += 1
+            bilan["lus"].add(rac["uuid"])
+        elif not essai:
+            bilan["illisibles"] += 1
+            bilan["rates"].add(rac["uuid"])
+            if len(bilan["noms"]) < 12 and (rac["name"] or "") not in bilan["noms"]:
+                bilan["noms"].append(rac["name"] or "")
+    return out, bilan
+
+
+def images_ecrire(scan, size, vmax, out, oar):
+    """1.16.36 : ecrit X.slides.json et le dossier X.slides (images de 1 024 pixels de cote au plus), ou retire les anciens ; une image absente de l'OAR ou illisible sort de la suite"""
+    fiches, b = images_json(scan, size, vmax)
+    dos = out.with_name(out.name[:-5] if out.name.endswith(".json") else out.name + ".d")
+    if out.exists():
+        out.unlink()
+    shutil.rmtree(str(dos), ignore_errors=True)
+    voulus, noms, poids = {u for f in fiches for x in f["on"] for u in x["img"] if u}, {}, 0
+    if voulus and pbr_pillow() is None:
+        print(_tr("py.oar2glb.img_pillow"))
+        return
+    if voulus:
+        with tarfile.open(str(oar), "r:*") as t:
+            for m in t:
+                u = m.name[7:43].lower()
+                if u in voulus and u not in noms and m.isfile() and m.name.startswith("assets/") and m.name.endswith("_texture.jp2") and m.size <= 16777216:
+                    r = pbr_image(t.extractfile(m).read(), IMG_COTE)
+                    if r:
+                        dos.mkdir(parents=True, exist_ok=True)
+                        noms[u] = u + (".png" if r[1] == "image/png" else ".jpg")
+                        (dos / noms[u]).write_bytes(r[0])
+                        poids += len(r[0])
+    bons, sers = [], set()
+    for f in fiches:
+        n = len(f["on"][0]["img"])
+        ok = [i for i in range(n) if all(not x["img"][i] or x["img"][i] in noms for x in f["on"])]
+        for x in f["on"]:
+            x["img"] = [noms.get(x["img"][i], "") for i in ok]
+        if len({tuple(x["img"][i] for x in f["on"]) for i in range(len(ok))}) > 1:
+            bons.append(f)
+            sers |= {i for x in f["on"] for i in x["img"] if i}
+    for n in set(noms.values()) - sers:
+        poids -= (dos / n).stat().st_size
+        (dos / n).unlink()
+    if bons:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with open(out, "w", encoding="utf-8", newline="\n") as f:
+            f.write('{"version": 1, "generator": %s, "frame": "gltf", "slides": [\n' % json.dumps("oar2glb " + VERSION) + ",\n".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for e in bons) + "\n]}\n")
+        print(_tr("py.oar2glb.img_ecrits", len(bons), out.name, sum(1 for e in bons if "every" in e), sum(1 for e in bons if "every" not in e), len(sers), "%.1f" % (poids / 1048576)))
+    elif dos.is_dir():
+        shutil.rmtree(str(dos), ignore_errors=True)
+    if b["illisibles"]:
+        print(_tr("py.oar2glb.img_illisibles", b["illisibles"], ", ".join(b["noms"])))
+
+
 # ---------- 4. hors région ----------
 def drop_far(g, vmax, size):
     # hors région : à plus de COTE mètres du bord en horizontal, ou de --max en hauteur. 1.16.15 : avant, 10 m et 600 m : plates-formes en altitude, décors d'horizon et
@@ -7566,6 +8001,7 @@ def main():
     ap.add_argument("--doors-only", dest="portes_seul", action="store_true", help=_tr("py.oar2glb.help.doors_only"))   # 1.15.272
     ap.add_argument("--teleports-only", dest="tp_seul", action="store_true", help=_tr("py.oar2glb.help.teleports_only"))   # 1.16.25
     ap.add_argument("--vehicles-only", dest="veh_seul", action="store_true", help=_tr("py.oar2glb.help.vehicles_only"))   # 1.16.30
+    ap.add_argument("--slides-only", dest="img_seul", action="store_true", help=_tr("py.oar2glb.help.slides_only"))   # 1.16.36
     ap.add_argument("--no-doors", dest="sans_portes", action="store_true", help=_tr("py.oar2glb.help.no_doors"))   # 1.15.272
     ap.add_argument("--particles-only", dest="ps_seul", action="store_true", help=_tr("py.oar2glb.help.particles_only"))   # 1.15.240
     a = ap.parse_args()
@@ -7587,6 +8023,8 @@ def main():
         sys.exit(_tr("py.oar2glb.erreur_teleports_only_seul"))
     if a.veh_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul or a.portes_seul or a.tp_seul):   # 1.16.30
         sys.exit(_tr("py.oar2glb.erreur_vehicles_only_seul"))
+    if a.img_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul or a.portes_seul or a.tp_seul or a.veh_seul):   # 1.16.36
+        sys.exit(_tr("py.oar2glb.erreur_slides_only_seul"))
     if a.lum_seul and a.ps_seul and a.sortie:
         sys.exit(_tr("py.oar2glb.erreur_ps_lights_output"))
     if a.tex_seul:
@@ -7632,6 +8070,10 @@ def main():
     if a.veh_seul:      # 1.16.30 : seulement les vehicules (relecture de l'OAR, sans convoar)
         scan = oar_scan(oar)
         vehicules_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".vehicles.json"), oar)
+        return
+    if a.img_seul:      # 1.16.36 : seulement les objets qui changent d'image (relecture de l'OAR, sans convoar)
+        scan = oar_scan(oar)
+        images_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".slides.json"), oar)
         return
     if a.ps_seul and not a.lum_seul:
         # 1.15.240 : seulement les particules (relecture de l'OAR, sans convoar ; le GLB n'est pas touche) : X.particles.json et X.particles a cote de l'OAR
@@ -7784,6 +8226,7 @@ def main():
         portes_ecrire(scan, size_region, a.max, portes_out, oar, g)      # 1.16.8 : avant l'ecriture du GLB, ou elles vont aussi
     teleports_ecrire(scan, size_region, a.max, oar.with_name(oar.stem + ".teleports.json"))      # 1.16.25 : panneaux de teleportation, a cote du GLB
     vehicules_ecrire(scan, size_region, a.max, oar.with_name(oar.stem + ".vehicles.json"), oar)      # 1.16.30 : vehicules, a cote du GLB
+    images_ecrire(scan, size_region, a.max, oar.with_name(oar.stem + ".slides.json"), oar)      # 1.16.36 : objets qui changent d'image, a cote du GLB
     tex = (a.tex_size, a.tex_quality) if (a.tex_size or a.tex_quality is not None) else None
     drop_empty_meshes(g)
     drop_empty_children(g)                   # 1.15.116 : jamais de liste children vide (glTF invalide)

@@ -135,6 +135,7 @@ Avant de refaire une conversion, supprimer l'ancien dossier intermédiaire : `Re
 | `--doors-only` | ne lance pas convoar : relit seulement les portes de l'OAR et réécrit `NOM.doors.json` (ou le fichier de `--output`) ; le GLB n'est pas touché (1.15.272, § 3.4) |
 | `--teleports-only` | ne lance pas convoar : relit seulement les panneaux de téléportation de l'OAR et réécrit `NOM.teleports.json` (ou le fichier de `--output`) ; le GLB n'est pas touché (1.16.25, § 5.29) |
 | `--vehicles-only` | ne lance pas convoar : relit seulement les véhicules de l'OAR et réécrit `NOM.vehicles.json` (ou le fichier de `--output`) ; le GLB n'est pas touché (1.16.30, § 5.30) |
+| `--slides-only` | ne lance pas convoar : relit seulement les objets qui changent d'image et réécrit `NOM.slides.json` et le dossier `NOM.slides` (ou à côté du fichier de `--output`) ; le GLB n'est pas touché (1.16.36, § 5.31) |
 | `--no-doors` | ne pas écrire `NOM.doors.json` (1.15.272) |
 
 ### 3.3 Terrain complet des régions de plus de 256 m (v29)
@@ -1131,6 +1132,19 @@ Un objet qui porte un script de véhicule se conduit avec **J** comme dans OpenS
 - **Laissés** : klaxons, alarmes, fumée, menus, passagers, gestes du conducteur.
 - **Régions déjà converties** : `oars2site.py ... --vehicles-only`, sans reconvertir.
 - **Essayé** : `tests/vehicules.py`, et 60 scripts réels au banc. **Non essayé** : l'écran tactile.
+
+### 5.31 Objets qui changent d'image (`NOM.slides.json`, 1.16.36)
+
+Un objet dont le script change l'image (écran, tableau, store, tapis, panneau libre / occupé) la change aussi dans la page. Rien n'est à poser dans le viewer : `oar2glb.py` joue le script à blanc, note les images et leur ordre, et écrit `NOM.slides.json` et le dossier `NOM.slides` (`REFERENCE_JSON.md` § 11.20).
+
+- **Seul** : l'image change au rythme du script, d'après l'horloge ; tous les visiteurs voient la même en même temps. Pas de fondu, comme dans OpenSim.
+- **Clic simple**, à 15 m au plus : image suivante, vue par tous les visiteurs et par ceux qui arrivent. Après la dernière, l'image de l'OAR revient. Un objet qui ouvrait un menu d'images passe lui aussi à la suivante ; un bouton « précédente » marche s'il est une partie de l'objet.
+- **Pour tous** : même quand le script réservait le clic au propriétaire.
+- **Images** : 1 024 pixels de côté au plus, chargées à 60 m de l'objet.
+- **Réglages** : la case **Images qui changent** rend à chaque objet l'image de l'OAR. Le rendu léger la décoche.
+- **Laissés** : distributeurs, rangements de textures, jeux, plans à zones cliquables, sols à menu (carrés d'herbe). Un script non compris est compté et nommé dans le journal : l'objet garde son image ; un tableau (zone image) peut être posé à la place.
+- **Régions déjà converties** : `oars2site.py ... --slides-only`, sans reconvertir. Dans une tuile compressée avant la 1.16.36, une face réunie avec d'autres faces de même aspect garde son image.
+- **Essayé** : `tests/images_script.py`, et 60 scripts réels. **Non essayé** : une vraie région.
 
 ## 6. Fabriquer la page (`glb2html.py`)
 

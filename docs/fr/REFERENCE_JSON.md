@@ -28,6 +28,7 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `NOM.doors.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.15) | la page (1.15.272) |
 | `NOM.teleports.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.18) | la page (1.16.25) |
 | `NOM.vehicles.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.19) | la page (1.16.30) |
+| `NOM.slides.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.20) | la page (1.16.36) |
 | `categories.json` | pas d'exemple | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Deux autres fichiers ont **exactement le format** de `NOM.zones.json` :
@@ -1116,3 +1117,26 @@ Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis u
 | `sounds` | objet | facultative, à côté de `vehicles` : les sons, en base64 (4 Mo au plus par région) |
 
 **Dans un GLB exporté** (1.16.32) : la même fiche, sans `n`, `p` ni `sounds`, est dans `scenes[0].extras.vehicle`, avec `version` à 1 ; places et directions dans le repère du fichier. Les sons sont dans `asset.extras.vehicleSounds`. À l'import, la page garde au plus 6 millions de caractères de sons importés.
+
+## 11.20 `NOM.slides.json` et `NOM.slides/` : les objets qui changent d'image (1.16.36)
+
+`oar2glb.py` les écrit à côté du GLB, **seulement si l'OAR a un tel objet** ; sinon il retire les anciens. `oars2site.py` les copie dans le dossier de la région du site. `--slides-only` (les deux outils) les refait seuls. Le fichier peut se modifier à la main ; une nouvelle conversion le réécrit. Les places sont dans le repère du GLB.
+
+```json
+{"version": 1, "generator": "oar2glb 1.16.36 (26/12/2026)", "frame": "gltf", "slides": [
+{"tap": [{"n": "Tapis", "p": [100.0, 22.0, -90.0]}], "on": [{"n": "Tapis", "p": [100.0, 22.0, -90.0], "img": ["", "0a1b2c3d-0000-4000-8000-000000000001.jpg"]}]},
+{"every": 10.0, "on": [{"n": "Ecran", "p": [120.0, 25.0, -90.0], "f": [1], "nf": 6, "img": ["", "0a1b2c3d-0000-4000-8000-000000000002.jpg", "0a1b2c3d-0000-4000-8000-000000000003.png"]}]}
+]}
+```
+
+| Clé | Type | Rôle |
+| --- | ---- | ---- |
+| `every` | nombre | secondes par image : l'objet défile seul ; absente : au clic |
+| `random` | booléen | facultative : ordre mélangé, le même pour tous |
+| `tap` | liste | parties à cliquer (`n` : nom, `p` : place) : image suivante |
+| `back` | liste | facultative : parties à cliquer : image précédente |
+| `on` | liste | les parties qui changent, ensemble |
+| `on[].n`, `on[].p` | texte, `[x, y, z]` | nom et place de la partie |
+| `on[].f` | liste | facultative : numéros des faces ; absente : toutes |
+| `on[].nf`, `on[].g` | nombre, liste | facultatives : nombre de faces de la partie, et repère d'une face dans une tuile compressée |
+| `on[].img` | liste | fichiers de `NOM.slides/`, dans l'ordre ; `""` : l'image du GLB ; autant d'images pour chaque partie de `on` |

@@ -740,6 +740,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 26/12/2026 |            | 1.16.33 | Batch 1.16.33 : submarines, tint of the objects kept on export |
 | 26/12/2026 |            | 1.16.34 | Batch 1.16.34 : lakes placed as objects counted as water |
 | 26/12/2026 |            | 1.16.35 | Batch 1.16.35 : blocked vehicle back to gear 1, visible wait during an export |
+| 26/12/2026 |            | 1.16.36 | Batch 1.16.36 : objects whose picture is changed by a script (screens, rugs, paintings) |
 
 ## Useful commands
 

@@ -28,6 +28,7 @@ A JSON file does not accept comments. The explanations are therefore here, and t
 | `NOM.doors.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.15) | the page (1.15.272) |
 | `NOM.teleports.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.18) | the page (1.16.25) |
 | `NOM.vehicles.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.19) | the page (1.16.30) |
+| `NOM.slides.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.20) | the page (1.16.36) |
 | `categories.json` | no sample | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Two other files have **exactly the format** of `NOM.zones.json`:
@@ -1116,3 +1117,26 @@ Optional, next to `regions.json`. `categories_carte.py` writes it from an Excel 
 | `sounds` | object | optional, beside `vehicles`: the sounds, in base64 (4 MB at most per region) |
 
 **In an exported GLB** (1.16.32): the same entry, without `n`, `p` or `sounds`, is in `scenes[0].extras.vehicle`, with `version` at 1; places and directions in the frame of the file. The sounds are in `asset.extras.vehicleSounds`. On import, the page keeps at most 6 million characters of imported sounds.
+
+## 11.20 `NOM.slides.json` and `NOM.slides/`: the objects that change picture (1.16.36)
+
+`oar2glb.py` writes them next to the GLB, **only if the OAR has such an object**; otherwise it removes the old ones. `oars2site.py` copies them into the folder of the region in the site. `--slides-only` (both tools) redoes them alone. The file can be edited by hand; a new conversion rewrites it. The places are in the frame of the GLB.
+
+```json
+{"version": 1, "generator": "oar2glb 1.16.36 (26/12/2026)", "frame": "gltf", "slides": [
+{"tap": [{"n": "Tapis", "p": [100.0, 22.0, -90.0]}], "on": [{"n": "Tapis", "p": [100.0, 22.0, -90.0], "img": ["", "0a1b2c3d-0000-4000-8000-000000000001.jpg"]}]},
+{"every": 10.0, "on": [{"n": "Ecran", "p": [120.0, 25.0, -90.0], "f": [1], "nf": 6, "img": ["", "0a1b2c3d-0000-4000-8000-000000000002.jpg", "0a1b2c3d-0000-4000-8000-000000000003.png"]}]}
+]}
+```
+
+| Key | Type | Role |
+| --- | ---- | ---- |
+| `every` | number | seconds per picture: the object runs by itself; absent: on click |
+| `random` | boolean | optional: shuffled order, the same for everyone |
+| `tap` | list | parts to click (`n`: name, `p`: place): next picture |
+| `back` | list | optional: parts to click: previous picture |
+| `on` | list | the parts that change, together |
+| `on[].n`, `on[].p` | text, `[x, y, z]` | name and place of the part |
+| `on[].f` | list | optional: numbers of the faces; absent: all |
+| `on[].nf`, `on[].g` | number, list | optional: number of faces of the part, and mark of a face in a compressed tile |
+| `on[].img` | list | files of `NOM.slides/`, in order; `""`: the picture of the GLB; as many pictures for each part of `on` |

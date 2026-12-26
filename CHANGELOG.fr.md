@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.36 - objets qui changent d'image
+- **Diaporamas des OAR** : `oar2glb.py` joue à blanc le script des objets qui changent d'image (écrans, tableaux, stores, tapis, panneaux libre / occupé) et écrit `NOM.slides.json` et `NOM.slides/`, copiés par `oars2site.py`. La page rejoue la suite : seule, à l'horloge commune, ou au clic (image suivante, vue par tous). Un menu d'images devient « image suivante ». Le clic est ouvert à tous, même s'il était réservé au propriétaire.
+- **Réglages** : case **Images qui changent**, décochée en rendu léger. Le serveur de présence ne change pas.
+- Régions déjà converties : `oars2site.py ... --slides-only`, sans reconvertir. Tuiles compressées avant ce lot : une face réunie avec d'autres de même aspect garde son image.
+- Laissés : distributeurs, rangements de textures, jeux, plans à zones cliquables, sols à menu (carrés d'herbe). Script non compris : l'objet garde son image, le journal le nomme.
+- `scripts_oar.py` : les bougies, les plantes et les distributeurs ne passent plus pour des diaporamas ; les objets repris sont dits Repris.
+- Tests : `tests/images_script.py` (nouveau). Banc essayé sur 60 scripts réels. Non essayé : une vraie région, Windows, Edge.
+
 ### 26/12/2026 : 1.16.35 - véhicule bloqué, export en cours
 - Demande de Klaatou : un véhicule bloqué repart au rapport 1. **Cause** : un mur ou le bord de la région freinait le véhicule sans toucher au rapport (`driveStep`, `src/core.js`). Le blocage est jugé sur le chemin vraiment fait, car la vitesse comptée garde plusieurs m/s quand la flèche avant reste tenue contre un mur. Même règle à la rive pour un bateau, à la berge pour un sous-marin. Frotter un mur en roulant, ou attendre le sol d'une tuile, ne change pas le rapport.
 - Constat de Klaatou : rien ne disait qu'un export d'objet était en cours, et il a quitté la région avant la fin. Un bandeau reste affiché jusqu'au téléchargement, pour **Exporter**, **Exporter tuile**, **Exporter les tuiles modifiées** et **Exporter région**. Quitter la page pendant ce temps (onglet, portail, carte) fait demander confirmation par le navigateur. À la fin d'un export d'objet, un message donne le nom du fichier.

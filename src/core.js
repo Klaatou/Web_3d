@@ -722,7 +722,7 @@ function createViewer(container, cfg0, loader) {
       if (o.userData.spinning) { st.skipped.other++; return; }   // 1.15.238 : partie d'un objet qui tourne (extras.spin)
       if (forceState(o)) { st.skipped.other++; return; }   // 1.15.262 : rendu fantome ou solide : sa collision ne suit pas celle de sa matiere
       if (isPhantomNode(o)) { st.skipped.other++; return; }   // 1.15.241 : partie fantome : jamais dans une piece fusionnee (la grille de collision la saute, la fusion la ferait entrer)
-      if (linked.has(o) || o.userData.oarGlow) { st.skipped.linked++; return; }   // 1.15.88 : objet source d'une lumiere de l'OAR (il brille quand elle est allumee)
+      if (linked.has(o) || o.userData.oarGlow || o.userData.oarSlide) { st.skipped.linked++; return; }   // 1.15.88 : objet source d'une lumiere de l'OAR (il brille quand elle est allumee)
       if (tokens.length) for (let q = o; q; q = q.parent) if (nameHas(q.name, tokens)) { st.skipped.ignored++; return; }
       if (g.attributes.tangent || (g.morphAttributes && Object.keys(g.morphAttributes).length) || (o.userData && (o.userData.zone || o.userData.ref))) { st.skipped.other++; return; }
       const names = Object.keys(g.attributes).sort();
@@ -1475,6 +1475,7 @@ function createViewer(container, cfg0, loader) {
     if ('oarSpin' in p && cfg.oarSpin === false) spinReset();   // 1.15.239 : cases « Animations OpenSim » de Reglages
     if ('oarKfm' in p && cfg.oarKfm === false) kfmReset();   // 1.15.269
     if ('oarAnimTex' in p && cfg.oarAnimTex === false) texAnimReset();
+    if ('oarSlides' in p && cfg.oarSlides === false) slidesReset();   // 1.16.36
     if ('oarFlicker' in p && cfg.oarFlicker === false) oarFlickReset();
     if ('oarWalls' in p) lightLast = OARW.last = 0;   // 1.15.278
     if ('oarParticles' in p && cfg.oarParticles === false) psReset();   // 1.15.243
@@ -3853,6 +3854,13 @@ function createViewer(container, cfg0, loader) {
   // et animee a l'ecran), donc la page decode le GIF elle-meme (LZW, palettes, transparence, modes de disposition, entrelacement), garde les images composees et dessine l'image courante dans une
   // texture canvas. Un GIF d'une seule image, ou dont les images decodees depassent 64 Mo, suit le chemin ordinaire (image fixe). animTick (boucle de rendu) change d'image d'apres les durees du
   // fichier, au plus ~15 fois par seconde, pour les plans visibles (dans le champ, au moins 8 px de large, les 8 plus grands) ; rien si l'utilisateur demande moins d'animations (prefers-reduced-motion).
+  function melange(id, n) {   // ordre melange (Fisher-Yates), graine = identifiant et nombre d'images (mulberry32) : le meme chez tous les visiteurs
+    let s = 0; for (const ch of id + ':' + n) s = (Math.imul(s, 31) + ch.charCodeAt(0)) | 0;
+    const o = [], rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    for (let i = 0; i < n; i++) o.push(i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const q = o[i]; o[i] = o[j]; o[j] = q; }
+    return o;
+  }
   const slidePlanes = new Map(); let slideLast = 0;   // 1.13.42 : diaporamas (voir imagePlane)
   const animPlanes = new Map(), animFrustum = new THREE.Frustum(), animM = new THREE.Matrix4(), animP = new THREE.Vector3(); let animLast = 0, animTicks = 0;
   function gifLzw(buf, mcs, n) {   // decompression LZW des indices de palette d'une image GIF
@@ -4654,8 +4662,112 @@ function createViewer(container, cfg0, loader) {
     for (const l of L) { lampSet(l, l.cb !== on); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'door', k: l.key, open: l.inv })); }
     if (onLamp) onLamp(on);
   }
+  // 1.16.36 : objets de l'OAR dont un script change l'image (NOM.slides.json et NOM.slides/, ecrits par oar2glb.py qui a joue le script ; repere du GLB brut). Seule (every, en secondes) : l'image se
+  // deduit de l'horloge, comme le diaporama des zones image : la meme pour tous, sans serveur. Au clic (tap : suivante, back : precedente) : rang partage par le message door, cle « slide:nom:place:rang »
+  // (le serveur ne garde que les cles ouvertes : une par objet change). Une image '' est celle du GLB. Images chargees a SLI_LOIN m au plus, oubliees apres une minute sans servir. Pas de fondu : OpenSim n'en a pas
+  const SLI = { list: [], n: 0, vus: 0, byKey: new Map(), late: new Map(), de: new WeakMap(), base: '', data: null, tex: new Map(), last: 0, w: new THREE.Vector3() }, SLI_LOIN = 60;
+  const slidesOn = () => cfg.oarSlides !== false;
+  function slidesSet(j, base, data) {
+    const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), im = x => x === '' || (typeof x === 'string' && /^[\w-]+\.(png|jpg)$/.test(x));
+    slidesReset(); SLI.base = base || ''; SLI.data = data || null; SLI.byKey.clear(); SLI.de = new WeakMap(); SLI.list = [];
+    for (const e of (j && j.version === 1 && Array.isArray(j.slides) ? j.slides : []).slice(0, 4096)) {
+      if (!e || !Array.isArray(e.on)) continue;
+      const on = e.on.slice(0, 64).filter(x => x && typeof x.n === 'string' && v3(x.p) && Array.isArray(x.img) && x.img.length > 1 && x.img.length <= 256 && x.img.every(im)), n = on.length ? on[0].img.length : 0;
+      if (!on.length || on.some(x => x.img.length !== n)) continue;
+      const every = Number.isFinite(e.every) && e.every > 0 ? Math.max(0.1, e.every) : 0, tap = lampTap(e.tap), back = lampTap(e.back), p = on[0].p.map(v => v.toFixed(2)).join(',');
+      if (!every && !tap.length) continue;
+      const s = { key: 'slide:' + on[0].n.slice(0, 80) + ':' + p + ':' + (Array.isArray(on[0].f) ? on[0].f[0] : '*'), n, every, tap: every ? [] : tap, back: every ? [] : back, i: 0, vu: 0, faces: [], ordre: null,
+        on: on.map(x => ({ n: x.n, p: x.p.slice(), img: x.img.slice(), f: Array.isArray(x.f) ? x.f.filter(Number.isInteger) : null, nf: Number.isInteger(x.nf) ? x.nf : 0, g: Array.isArray(x.g) && Number.isInteger(x.g[0]) && Array.isArray(x.g[1]) ? x.g : null })) };
+      if (every && e.random === true) s.ordre = melange(s.key, n);
+      if (SLI.byKey.has(s.key)) continue;
+      SLI.byKey.set(s.key, s); SLI.list.push(s); if (SLI.late.has(s.key)) { s.i = SLI.late.get(s.key) % n; SLI.late.delete(s.key); }
+    }
+    SLI.n = SLI.list.filter(s => !s.every).length;
+    if (model && SLI.list.length) forceMerge(() => { if (TL.on) { for (const t of TL.tiles) if (t.grp) slidesBind(t.grp); if (TL.moved) slidesBind(TL.moved); } else slidesBind(model); });
+    dirty = true; return SLI.list.length;
+  }
+  function slidesBind(scope) {   // parties retrouvees par leur nom et leur place, faces par leur numero (n-ieme morceau du noeud), comme les objets qui eclairent
+    if (!SLI.list.length || !model) return;
+    model.updateMatrixWorld(true); scope.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3(), par = new Map(), add = (x, f) => { if (!par.has(x.n)) par.set(x.n, []); par.get(x.n).push([x.p, f]); };
+    for (const s of SLI.list) { for (const x of s.on) add(x, o => slideFaces(s, x, o)); for (const [l, d] of [[s.tap, 1], [s.back, -1]]) for (const x of l) add(x, o => { if (!SLI.de.has(o)) SLI.de.set(o, { s, d }); }); }
+    scope.traverse(o => {
+      const c = o.userData && par.get(o.userData.name || ''); if (!c || (o.userData.name === undefined && !o.isMesh)) return;
+      o.getWorldPosition(wp).applyMatrix4(inv); const w = CARRY_ORIG.get(o); if (w && o.parent) wp.copy(w.p).applyMatrix4(o.parent.matrixWorld).applyMatrix4(inv);   // deja deplace par quelqu'un : sa place d'origine
+      for (const [p, f] of c) if (Math.hypot(wp.x - p[0], wp.y - p[1], wp.z - p[2]) <= OAR_GLOW_TOL) f(o);
+    });
+  }
+  function slideFaces(s, x, o) {
+    const all = o.isMesh ? [o] : []; for (const c of o.children) if (c.isMesh && !(c.userData && c.userData.name)) all.push(c);
+    let l = all;
+    if (x.f && all.length > 1) {
+      if (!x.nf || all.length >= x.nf) l = x.f.filter(k => k < all.length).map(k => all[k]);
+      else if (x.g && x.g[0] === all.length) l = x.g[1].filter(k => k < all.length).map(k => all[k]);   // tuile compressee : faces de meme aspect reunies en un morceau
+      else return;
+    }
+    for (const h of l) {
+      const g = h.geometry; if (!h.material || Array.isArray(h.material) || !g || !g.attributes.uv || s.faces.some(q => q.h === h)) continue;
+      if (!h.userData.oarGlow && !h.userData.oarSlide) h.material = h.material.clone();   // une matiere partagee changerait d'autres objets
+      h.userData.oarSlide = true; const m = h.material;
+      s.faces.push({ h, x, m, i: x.img[0] ? -1 : 0, c: new Map(), o: { map: m.map, em: m.emissiveMap, tr: m.transparent, at: m.alphaTest, dw: m.depthWrite, ac: m.alphaToCoverage } });
+    }
+  }
+  function slideTex(nom) {   // { st, tex } d'une image, chargee une fois pour toutes les faces
+    let e = SLI.tex.get(nom); const now = performance.now(); if (e) { e.vu = now; return e; }
+    e = { st: 'load', tex: null, vu: now }; SLI.tex.set(nom, e);
+    const u = SLI.data ? (Object.prototype.hasOwnProperty.call(SLI.data, nom) ? SLI.data[nom] : '') : SLI.base + nom;
+    if (!u) { e.st = 'fail'; return e; }
+    new THREE.TextureLoader().load(u, t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; e.tex = t; e.st = 'ok'; dirty = true; }, undefined, () => { e.st = 'fail'; });
+    return e;
+  }
+  function slidePut(q, k) {   // image de rang k sur cette face ; faux : pas encore chargee
+    const nom = q.x.img[k], m = q.m, o = q.o; let t = o.map, e = null;
+    if (nom) { e = slideTex(nom); if (e.st === 'load') return false; if (e.st === 'fail') { q.i = k; return true; } }
+    if (e && q.c.has(nom)) t = q.c.get(nom);
+    else if (e) {
+      t = e.tex.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+      if (o.map) { t.wrapS = o.map.wrapS; t.wrapT = o.map.wrapT; t.channel = o.map.channel; t.offset.copy(o.map.offset); t.repeat.copy(o.map.repeat); t.center.copy(o.map.center); t.rotation = o.map.rotation; }   // UV quantifiees d'un GLB compresse : leur echelle est dans la texture
+      t.needsUpdate = true; q.c.set(nom, t);
+    }
+    if (e) {
+      const a = nom.endsWith('.png') ? alphaKind(e.tex.image) : 'plein', op = m.opacity < 0.99;
+      m.transparent = op || a === 'verre' || a === 'mixte'; m.depthWrite = !(op || a === 'verre'); m.alphaTest = a === 'mixte' ? 0.05 : a === 'decoupe' ? 0.4 : 0; m.alphaToCoverage = a === 'decoupe';
+    } else { m.transparent = o.tr; m.alphaTest = o.at; m.depthWrite = o.dw; m.alphaToCoverage = o.ac; }
+    const av = m.map; if (m.emissiveMap && m.emissiveMap === av) m.emissiveMap = t; else if (!e && !m.emissiveMap && o.em) m.emissiveMap = o.em;
+    m.map = t; m.needsUpdate = true; q.i = k;
+    if (q.x.img.length > 16) for (const [n, v] of q.c) if (v !== t) { v.dispose(); q.c.delete(n); }   // courte suite : textures gardees sur la carte graphique
+    dirty = true; return true;
+  }
+  function slidesReset() { for (const s of SLI.list) for (const q of s.faces) if (q.i || q.c.size) { const x = q.x; q.x = { img: [''] }; slidePut(q, 0); q.x = x; q.i = -1; for (const v of q.c.values()) v.dispose(); q.c.clear(); } }
+  function slideTick2(now) {
+    if (!SLI.list.length || !slidesOn() || now - SLI.last < 60) return; SLI.last = now;
+    const reduit = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), T = Date.now() / 1000, pret = (q, k) => !q.x.img[k] || slideTex(q.x.img[k]).st !== 'load';
+    for (const s of SLI.list) {
+      if (!s.faces.length) continue;
+      s.faces = s.faces.filter(q => { let o = q.h; while (o.parent) o = o.parent; if (o === scene) return true; for (const v of q.c.values()) v.dispose(); return false; });   // tuile dechargee
+      if (!s.faces.length || !s.faces.some(q => visibleUp(q.h))) continue;
+      if (now - s.vu > 500 || s.pres === undefined) { s.vu = now; s.pres = s.faces.some(q => { const g = q.h.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); q.h.updateWorldMatrix(true, false); SLI.w.copy(g.boundingSphere.center).applyMatrix4(q.h.matrixWorld); return SLI.w.distanceTo(camera.position) - g.boundingSphere.radius * q.h.matrixWorld.getMaxScaleOnAxis() < SLI_LOIN; }); }
+      if (!s.pres) continue;
+      let k = s.i, a = -1;
+      if (s.every) { if (reduit) continue; const c = Math.floor(T / s.every), r = z => (s.ordre ? s.ordre[z % s.n] : z % s.n); k = r(c); a = r(c + 1); }
+      else if (s.touche) a = (k + 1) % s.n;   // la suivante est prete avant le clic suivant
+      if (a >= 0) for (const q of s.faces) pret(q, a);
+      if (s.faces.every(q => q.i === k)) { for (const q of s.faces) if (q.x.img[k]) slideTex(q.x.img[k]); continue; }
+      if (s.faces.map(q => pret(q, k)).every(Boolean)) for (const q of s.faces) if (q.i !== k) slidePut(q, k);   // toutes les faces d'un coup
+    }
+    for (const [n, e] of SLI.tex) if (e.st !== 'load' && now - e.vu > 60000) { if (e.tex) e.tex.dispose(); SLI.tex.delete(n); }
+  }
+  function slideClick(c) {   // image suivante (d = 1) ou precedente
+    const s = c.s, av = s.i, envoi = (k, open) => { if (k && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'door', k: s.key + ':' + k, open })); };
+    s.i = (s.i + c.d + s.n) % s.n; s.touche = true; s.vu = SLI.last = 0; envoi(av, false); envoi(s.i, true); dirty = true;
+  }
+  function slideFar(k, open) {   // rang choisi par un autre visiteur, ou garde par le serveur
+    const m = /^(slide:.*):(\d+)$/.exec(k); if (!m) return; const s = SLI.byKey.get(m[1]), i = Number(m[2]);
+    if (!s) { if (open) { if (SLI.late.size < 512) SLI.late.set(m[1], i); } else if (SLI.late.get(m[1]) === i) SLI.late.delete(m[1]); return; }
+    if (open) s.i = i % s.n; else if (s.i === i) s.i = 0; else return; SLI.last = 0; dirty = true;
+  }
   const tpSits = o => { if (TPS.non.has(o)) return false; const a = o.userData && o.userData.sits; return Array.isArray(a) && a.some(x => x && Array.isArray(x.p) && x.p.length === 3 && Math.hypot(x.p[0], x.p[1], x.p[2]) > SIT_TP); };
-  function tpBind(root) { if (!LAMP.tp) root.traverse(o => { if (tpSits(o)) LAMP.tp++; }); tpsBind(root); vehBind(root); }
+  function tpBind(root) { if (!LAMP.tp) root.traverse(o => { if (tpSits(o)) LAMP.tp++; }); tpsBind(root); vehBind(root); slidesBind(root); }
   // 1.16.25 : panneaux de teleportation de l'OAR (NOM.teleports.json, repere du GLB brut) : destinations pour la fenetre Arrivees (touche L), et parties a cliquer de ceux qu'un script
   // commande (cle tap ; les sieges-teleporteurs se reconnaissent dans le GLB). Le fichier dit tout, meme les panneaux des tuiles pas encore chargees
   const TPS = { list: [], n: 0, de: new WeakMap(), sans: [], non: new WeakSet() };   // sans, non : places assises lointaines qui ne sont pas des teleporteurs (cle not, 1.16.27)
@@ -4772,10 +4884,11 @@ function createViewer(container, cfg0, loader) {
     if (!p || p === model) return null;
     const L = cfg.spots !== false && !LIGHT.off.has(OAR_ID) && LAMP.de.get(p); if (L) return { lamp: L };
     const T = TPS.n ? TPS.de.get(p) : null; if (T) return { to: T };   // 1.16.25
+    const S = SLI.n && slidesOn() ? SLI.de.get(p) : null; if (S) return { slide: S };   // 1.16.36
     if (LAMP.tp) for (let q = p, k = 0; q && q !== model && k < 8; q = q.parent, k++) if (tpSits(q)) { let n = 0; if (q !== p) q.traverse(x => { if (x.isMesh) n++; }); return n <= 20 ? { tp: q } : null; }
     return null;
   }
-  const clicNb = () => DOOR.list.length + LAMP.n + LAMP.tp + TPS.n;
+  const clicNb = () => DOOR.list.length + LAMP.n + LAMP.tp + TPS.n + SLI.n;
   function clicAt(nx, ny) {   // { door }, { lamp } ou { tp, pt } sous le pointeur, a portee de l'avatar ; null
     if (!clicNb() || !walking || zoneEditor || CARRY.node || DRIVE.on) return null;
     camera.updateMatrixWorld(true); tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera);
@@ -4791,10 +4904,12 @@ function createViewer(container, cfg0, loader) {
   function clicDo(c) {   // vrai : le clic a servi
     if (c.door) { doorToggle(c.door); return true; }
     if (c.lamp) { lampClick(c.lamp); return true; }
+    if (c.slide) { slideClick(c.slide); return true; }   // 1.16.36
     if (c.to) { const d = tpsDest(tpsPres(c.to, c.pt)); if (onPick) onPick(null, 0, 0); if (tpsVide(d.pos)) { if (onCarry) onCarry('tpvide', ''); return true; } return teleportTo(d.pos, d.yaw); }   // 1.16.25
     if (onPick) onPick(null, 0, 0); const s = tpOf(c.tp); if (!s) { if (onCarry) onCarry('tpvide', ''); return true; } return teleportTo(s.p.toArray(), s.yaw);   // 1.16.30 : la place de la partie cliquee, pas celles du batiment entier (fleches d'Hometown : un siege ordinaire du meme objet passait devant, et le clic ouvrait le menu)
   }
   function doorFar(k, open, c, muet) {   // etat venu d'un autre visiteur, ou garde par le serveur a l'arrivee
+    if (k.startsWith('slide:')) { slideFar(k, open); return; }   // 1.16.36
     if (k.startsWith('lamp:')) { const l = LAMP.byKey.get(k); if (l) lampSet(l, open); else if (open) { if (LAMP.late.size < 512) LAMP.late.add(k); } else LAMP.late.delete(k); return; }
     const d = DOOR.byKey.get(k); if (!d) { if (open) { if (DOOR.late.size < 512) DOOR.late.set(k, c); } else DOOR.late.delete(k); return; }
     DOOR.late.delete(k); doorSet(d, open, c, muet);
@@ -5555,12 +5670,7 @@ function createViewer(container, cfg0, loader) {
       };
       audioTracks(z, 'diaporama.json').then(l => {
         const n = l.length, o = l.map((_, i) => i); S.items = l;
-        if (z.shuffle) {   // melange de Fisher-Yates, graine = identifiant de la zone et nombre d'images (mulberry32) : meme ordre chez tous les visiteurs
-          let s = 0; for (const ch of String(z.id) + ':' + n) s = (Math.imul(s, 31) + ch.charCodeAt(0)) | 0;
-          const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-          for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const q = o[i]; o[i] = o[j]; o[j] = q; }
-        }
-        S.order = o; slidePlanes.set(pl, S); S.tick();
+        S.order = z.shuffle ? melange(String(z.id), n) : o; slidePlanes.set(pl, S); S.tick();
       }, e => { console.warn(String(e && e.message || e)); absent(); });
       return pl;
     }
@@ -5761,7 +5871,7 @@ function createViewer(container, cfg0, loader) {
       }
       const bx = new THREE.Box3(); for (const o of all) bx.expandByObject(o);
       const d = bx.getSize(new THREE.Vector3()), petit = Math.max(d.x, d.y, d.z) <= OAR_AMPOULE;
-      return ms.filter(o => o.material && !Array.isArray(o.material) && o.material.emissive).map(o => { if (!o.userData.oarGlow) { o.material = o.material.clone(); o.userData.oarGlow = true; } o.material.userData.oarPetit = petit; return o.material; });
+      return ms.filter(o => o.material && !Array.isArray(o.material) && o.material.emissive).map(o => { if (!o.userData.oarGlow) { if (!o.userData.oarSlide) o.material = o.material.clone(); o.userData.oarGlow = true; } o.material.userData.oarPetit = petit; return o.material; });
     };
     oarLights.forEach((l, i) => { for (const m of meshes(l)) oarGlow.push({ i, m, t, c0: m.color.clone(), e0: m.emissive.clone(), i0: m.emissiveIntensity, em0: m.emissiveMap, o0: m.opacity, k: 1, verre: !!l.fa && m.transparent && m.opacity < 0.999, petit: !!m.userData.oarPetit }); });
     // 1.15.100 : face fullbright d'un objet sans lumiere : dessinee sans eclairage, comme dans OpenSim (meme aspect de jour et de nuit ; interrupteur @os et case Projecteurs sans effet) :
@@ -8358,7 +8468,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     flexTick(performance.now());   // 1.15.261 : prims souples
     ftTick(performance.now());   // 1.15.263 : textes flottants
     psTick(performance.now());   // 1.15.243 : particules des OAR
-    slideTick(performance.now());
+    slideTick(performance.now()); slideTick2(performance.now());   // 1.16.36
     videoTick(performance.now());
     mediaTick(performance.now());
     modelTick(performance.now());
@@ -8445,7 +8555,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), sub: !!(DRIVE.boat && DRIVE.boat.sub), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), sub: !!(DRIVE.boat && DRIVE.boat.sub), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length, slides: SLI.list.length }), slideInfo: () => SLI.list.map(s => ({ key: s.key, i: s.i, n: s.n, every: s.every, faces: s.faces.map(q => ({ i: q.i, nom: q.x.img[q.i] || '', name: q.h.name })) })), oarSlides: slidesSet, textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {

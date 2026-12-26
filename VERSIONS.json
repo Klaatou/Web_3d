@@ -1,7 +1,7 @@
 {
  "carte.html": {
-  "hash": "131ebba26835b9201f94bc0cea091749b49a11b29a30c281ec705f736570af7a",
-  "version": "1.16.35 (26/12/2026)"
+  "hash": "2afe384fda600f3a4d1bfef21fcadfd30fac074cec5d724dc1daf355eb6a42d9",
+  "version": "1.16.36 (26/12/2026)"
  },
  "diag_carte.py": {
   "hash": "b778a632d4db014bf1096df439336a6a7797d70e6c223b6c565d11e8cd1a1967",
@@ -12,32 +12,32 @@
   "version": "1.14.3 (02/12/2026)"
  },
  "glb-viewer.html": {
-  "hash": "966331d093db00a072e1c845a38ebd2349b145c691b81baee908594637fc840f",
-  "version": "1.16.35 (26/12/2026)"
+  "hash": "246f783471af3d19378fd36ac4ce83fa07fb95e2548e93056804064efd536f8d",
+  "version": "1.16.36 (26/12/2026)"
  },
  "glb2html.py": {
-  "hash": "5509bd90945dd502cc7c37a546f3b630e8d750aa95d5cd396d0ee5f711521642",
-  "version": "1.16.35 (26/12/2026)"
+  "hash": "b669234de5ea046578f9d386f55ff5e8df4470ef6138bd6dee2db7bd865824c0",
+  "version": "1.16.36 (26/12/2026)"
  },
  "glb2tiles.py": {
-  "hash": "3c5cbda3322c3d46bdbbe9fab982ed9990d06a1a48185727a2343ecca17e4ad4",
-  "version": "1.16.29 (26/12/2026)"
+  "hash": "201de4e941c98d409eed39eab274f5b044274b922946f7a56a716b5e6e2cc0ca",
+  "version": "1.16.36 (26/12/2026)"
  },
  "iar2oar.py": {
   "hash": "bfa9cccd7b577d23f09230f8a6615ce9646c854b859906c7e019738a186d13b4",
   "version": "1.15.94 (10/12/2026)"
  },
  "index.html": {
-  "hash": "67a9a998d907fb765f38452720864c3c4f8c0ac0451f31f4114c12b14d8db82a",
-  "version": "1.16.35 (26/12/2026)"
+  "hash": "19a24e15c377568ccfbf1f08156988287ce1ebb7b42f5795934588a760edde93",
+  "version": "1.16.36 (26/12/2026)"
  },
  "oar2glb.py": {
-  "hash": "a6cf0be9197d768e16ad19a495e8ff83cd7da7b62cbd35f3ac1dfe41dee82e14",
-  "version": "1.16.34 (26/12/2026)"
+  "hash": "77a9faea6c8fc9049e1fb2161a56d67c09a65364f970dc1956cd165188346283",
+  "version": "1.16.36 (26/12/2026)"
  },
  "oars2site.py": {
-  "hash": "1081f6ad4ee8ff187d3e350eb9ccd245dbe0992857e7aa36efceb2e64f19b1fd",
-  "version": "1.16.30 (26/12/2026)"
+  "hash": "64954eabd5299a3ce96acaed886076f954aa5620093f6da0b67d9c169b945a5d",
+  "version": "1.16.36 (26/12/2026)"
  },
  "presence_server.py": {
   "hash": "5a3d13bd1a961158ba97c96c9c4b708ea92aca1a321e50864dc59556d9f0d57a",

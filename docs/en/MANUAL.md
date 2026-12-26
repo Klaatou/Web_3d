@@ -135,6 +135,7 @@ Before converting again, delete the old intermediate folder: `Remove-Item -Recur
 | `--doors-only` | does not run convoar: only reads the OAR's doors again and rewrites `NOM.doors.json` (or the `--output` file); the GLB is not touched (1.15.272, § 3.4) |
 | `--teleports-only` | does not run convoar: only reads the teleport panels of the OAR again and rewrites `NOM.teleports.json` (or the `--output` file); the GLB is not touched (1.16.25, § 5.29) |
 | `--vehicles-only` | does not run convoar: only reads the vehicles of the OAR again and rewrites `NOM.vehicles.json` (or the `--output` file); the GLB is not touched (1.16.30, § 5.30) |
+| `--slides-only` | does not run convoar: only reads the objects that change picture again and rewrites `NOM.slides.json` and the `NOM.slides` folder (or next to the `--output` file); the GLB is not touched (1.16.36, § 5.31) |
 | `--no-doors` | do not write `NOM.doors.json` (1.15.272) |
 
 ### 3.3 Complete terrain for regions larger than 256 m (v29)
@@ -1131,6 +1132,19 @@ An object that carries a vehicle script is driven with **J** as in OpenSim. Noth
 - **Left out**: horns, alarms, smoke, menus, passengers, gestures of the driver.
 - **Regions already converted**: `oars2site.py ... --vehicles-only`, without converting again.
 - **Tried**: `tests/vehicules.py`, and 60 real scripts on the bench. **Not tried**: the touch screen.
+
+### 5.31 Objects that change picture (`NOM.slides.json`, 1.16.36)
+
+An object whose script changes its picture (screen, painting, blind, rug, vacant / occupied sign) also changes it in the page. Nothing has to be placed in the viewer: `oar2glb.py` runs the script dry, notes the pictures and their order, and writes `NOM.slides.json` and the `NOM.slides` folder (`REFERENCE_JSON.md` § 11.20).
+
+- **By itself**: the picture changes at the pace of the script, from the clock; all visitors see the same one at the same time. No fade, as in OpenSim.
+- **Single click**, 15 m away at most: next picture, seen by all visitors and by those who arrive. After the last one, the picture of the OAR comes back. An object that opened a menu of pictures also goes to the next one; a "previous" button works if it is a part of the object.
+- **For everyone**: even when the script kept the click for the owner.
+- **Pictures**: 1,024 pixels on a side at most, loaded within 60 m of the object.
+- **Settings**: the **Changing pictures** box gives each object the picture of the OAR back. Light rendering unticks it.
+- **Left out**: vendors, texture organizers, games, maps with clickable areas, floors with a menu (grass squares). A script that is not understood is counted and named in the log: the object keeps its picture; a painting (image zone) can be placed instead.
+- **Regions already converted**: `oars2site.py ... --slides-only`, without converting again. In a tile compressed before 1.16.36, a face joined with other faces of the same look keeps its picture.
+- **Tried**: `tests/images_script.py`, and 60 real scripts. **Not tried**: a real region.
 
 ## 6. Building the page (`glb2html.py`)
 

@@ -111,8 +111,9 @@ def repris(scan, haut):
         lampes = oar2glb.lampes_clic(scan)
         tps = oar2glb.teleports_json(scan, scan["size"], haut)[1]["objets"]
         vehs = oar2glb.vehicules_json(scan, scan["size"], haut)[1]["lus"]
+        imgs = oar2glb.images_json(scan, scan["size"], haut)[1]
     portes = {(x["n"], *x["p"]) for d in (j or {}).get("doors", []) for x in [y for m in d["moves"] for y in m["parts"]] + d.get("touch", [])}
-    return portes, set(oar2glb.lampes_nuit(scan)), {tuple(s["pos"]) for s in sons}, set(lampes) | {q["uuid"] for x in lampes.values() for q in x["tap"]}, tps, vehs
+    return portes, set(oar2glb.lampes_nuit(scan)), {tuple(s["pos"]) for s in sons}, set(lampes) | {q["uuid"] for x in lampes.values() for q in x["tap"]}, tps, vehs, imgs
 
 
 def effets_du_script(code, nom, p, parts, vrai):
@@ -122,7 +123,6 @@ def effets_du_script(code, nom, p, parts, vrai):
     a = lambda cle: any(q.get(cle) for q in parts)
     porte = any(repere(q) in portes for q in parts)
     touche, vivant = bool(TOUCHE.search(code)), bool(VIVANT.search(code))
-    images = sum(1 for _, _, ty in p.get("inv") or [] if ty == 0)
     for titre, rx, sorte, etat, dit in FIXES:
         if rx.search(code):
             if titre == "Téléporteurs" and racine["uuid"] in vrai[4]:      # 1.16.25
@@ -130,8 +130,13 @@ def effets_du_script(code, nom, p, parts, vrai):
             if titre == "Véhicules" and racine["uuid"] in vrai[5]:         # 1.16.30
                 etat, dit = OUI, "J : vitesses, place du conducteur et moteur du script"
             out.append((titre, etat, dit, sorte))
-    if images > 1 and touche | bool(appel("timer").search(code)) and EFFETS[4][1].search(code):
-        out.append(("Diaporamas et panneaux qui changent", NON, "la page montre la première image ; à poser : tableau (zone image) en diaporama", "images"))
+    if EFFETS[4][1].search(code):      # 1.16.36 : les scripts sont joues : bougies, plantes et distributeurs ne passent plus pour des diaporamas
+        if racine["uuid"] in vrai[6]["lus"]:
+            out.append(("Diaporamas et panneaux qui changent", OUI, "les images changent dans la page, seules ou au clic", "images"))
+        elif racine["uuid"] in vrai[6]["carres"]:
+            out.append(("Diaporamas et panneaux qui changent", NON, "sol à menu (choix de l'herbe) : laissé, il garde son image", "images"))
+        elif racine["uuid"] in vrai[6]["rates"]:
+            out.append(("Diaporamas et panneaux qui changent", NON, "script pas compris : garde son image ; à poser : tableau (zone image) en diaporama", "images"))
     # --- ce que la conversion reprend
     vehicule = FIXES[6][1].search(code)
     if oar2glb.PORTE_BOUGE.search(code) and not vehicule:

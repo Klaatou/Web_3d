@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 26/12/2026: 1.16.36 - objects that change picture
+- **Slideshows of the OARs**: `oar2glb.py` runs dry the script of the objects that change picture (screens, paintings, blinds, rugs, vacant / occupied signs) and writes `NOM.slides.json` and `NOM.slides/`, copied by `oars2site.py`. The page plays the sequence again: by itself, on the common clock, or on click (next picture, seen by everyone). A menu of pictures becomes "next picture". The click is open to everyone, even if it was kept for the owner.
+- **Settings**: **Changing pictures** box, unticked in light rendering. The presence server does not change.
+- Regions already converted: `oars2site.py ... --slides-only`, without converting again. Tiles compressed before this batch: a face joined with others of the same look keeps its picture.
+- Left out: vendors, texture organizers, games, maps with clickable areas, floors with a menu (grass squares). Script not understood: the object keeps its picture, the log names it.
+- `scripts_oar.py`: candles, plants and vendors no longer pass for slideshows; the objects taken over are marked as such.
+- Tests: `tests/images_script.py` (new). Bench tried on 60 real scripts. Not tried: a real region, Windows, Edge.
+
 ### 26/12/2026: 1.16.35 - blocked vehicle, export in progress
 - Asked by Klaatou: a blocked vehicle starts again in gear 1. **Cause**: a wall or the edge of the region slowed the vehicle down without touching the gear (`driveStep`, `src/core.js`). Blocking is judged on the distance really covered, because the counted speed keeps several m/s while the forward arrow is held against a wall. Same rule at the shore for a boat, at the bank for a submarine. Rubbing along a wall while moving, or waiting for the ground of a tile, does not change the gear.
 - Seen by Klaatou: nothing said that the export of an object was in progress, and he left the region before the end. A banner stays until the download, for **Export**, **Export tile**, **Export modified tiles** and **Export region**. Leaving the page meanwhile (tab, portal, map) makes the browser ask for confirmation. At the end of the export of an object, a message gives the name of the file.

@@ -163,8 +163,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.29 (26/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
-MARK = "b1a3708f"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.36 (26/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
+MARK = "143ba12b"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -2962,12 +2962,19 @@ def extensions_glb(chemin):
 
 
 def faces_lumineuses(chemin):
-    """1.15.281 : objets de X.lights.json dont les faces qui brillent sont données par leur numéro : {nom: [(position, faces)]}"""
+    """1.15.281 : objets de X.lights.json dont les faces qui brillent sont données par leur numéro : {nom: [(position, faces)]}
+    1.16.36 : et ceux de X.slides.json (même dossier) dont une seule face change d'image"""
+    out = {}
+    try:
+        doc = json.loads(Path(str(chemin).replace(".lights.json", ".slides.json")).read_text(encoding="utf-8-sig"))
+        for x in [x for e in doc["slides"] for x in e["on"] if x.get("f")]:
+            out.setdefault(x["n"], []).append((x["p"], x["f"]))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
     try:
         doc = json.loads(Path(chemin).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
-        return {}
-    out = {}
+        return out
     for cle in ("lights", "bright"):
         for l in (doc.get(cle) if isinstance(doc, dict) else None) or []:
             if isinstance(l, dict) and isinstance(l.get("faces"), list) and isinstance(l.get("position"), list) and len(l["position"]) == 3:
