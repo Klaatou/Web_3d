@@ -743,6 +743,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 26/12/2026 |            | 1.16.36 | Batch 1.16.36 : objects whose picture is changed by a script (screens, rugs, paintings) |
 | 26/12/2026 |            | 1.16.37 | Batch 1.16.37 : white background of the rug photos made transparent |
 | 26/12/2026 |            | 1.16.38 | Batch 1.16.38 : white background also removed around the runner rugs |
+| 26/12/2026 |            | 1.16.39 | Batch 1.16.39 : "Display" box (marks through the walls, display boxes, clean screen); Quality and Display can be moved and resized |
 
 ## Useful commands
 

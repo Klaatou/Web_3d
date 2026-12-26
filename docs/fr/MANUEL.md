@@ -1661,7 +1661,7 @@ Dans **Réglages**, rubrique **Disposition des fenêtres** :
 
 - **« Enregistrer la disposition »** télécharge un fichier `disposition.json` (dossier Téléchargements, ou l'emplacement que le navigateur demande) ;
 - **« Charger une disposition »** ouvre le choix de fichier et applique le `.json` choisi aussitôt, sans recharger la page. Un fichier qui n'est pas une disposition est refusé et rien ne change ;
-- **« Tout comme au premier lancement »** (1.15.286 ; « Disposition d'origine » avant) remet les fenêtres (Aide, État, Arrivées et Son, § 7.66) dans la pile de gauche, le pavé de flèches et Réglages à leur place, efface les largeurs et les tailles, et **rouvre ce qui a été fermé ou replié** : aide, informations, cartouche Qualité, boussole, flèches, ligne d'état, à propos. Les autres réglages ne changent pas.
+- **« Tout comme au premier lancement »** (1.15.286 ; « Disposition d'origine » avant) remet les fenêtres (Aide, État, Arrivées et Son, § 7.66) dans la pile de gauche, le pavé de flèches, Réglages, Qualité et Affichage à leur place, efface les largeurs et les tailles, et **rouvre ce qui a été fermé ou replié** : aide, informations, cartouches Qualité et Affichage, boussole, flèches, ligne d'état, à propos. Les autres réglages ne changent pas.
 
 Une page web ne peut pas écrire d'elle-même dans un fichier choisi à l'avance : l'enregistrement passe donc par un téléchargement.
 
@@ -1678,6 +1678,16 @@ Sans carte graphique (rendu logiciel, par exemple « Microsoft Basic Render Driv
 **Précisions sur le cartouche (1.14.24 à 1.14.30)** : décocher « Rendu léger » (cartouche ou Réglages) remet la résolution, le plafond d'images, la vue d'ensemble seule et l'anticrénelage aux valeurs normales, mais **laisse la fusion telle qu'elle est** (la cocher l'active toujours, comme le dit la bulle). Les bulles du cartouche s'ouvrent au survol ou au focus clavier, jamais pour le focus laissé par un clic de souris. Dans la ligne de mesure, les images par seconde (ou « image fixe ») passent sur leur propre ligne. **Réglages ne dépasse plus de l'écran** : le bouton, le cartouche et le panneau forment une colonne limitée à la hauteur de la fenêtre, et le panneau défile à l'intérieur.
 
 **Lumières (1.15.9, 1.15.101)** : les projecteurs des zones `light` (§ 5.25), les lumières de l'OAR et l'éclat des objets fullbright (§ 5.26) sont éteints en rendu léger. Si la région en a, le cartouche gagne une case **« Lumières »** (« Projecteurs » avant la 1.15.101) qui les allume ou les éteint dans les deux modes (décochée en rendu léger, cochée sinon). Une région qui n'en a pas voit le même cartouche qu'avant.
+
+**Cartouche « Affichage » (1.16.39)** : sous le cartouche Qualité, replié au départ.
+
+- **Repères à travers les murs** : une case par genre (portails et téléporteurs, portes, lampes, véhicules, sièges), **toutes décochées au départ**. Une case n'est là que si la région a ce genre d'objet. Cochée, elle pose sur l'image le signe, le nom et la distance des **30 repères les plus proches**, tous genres confondus ; une étiquette qui en couvrirait une plus proche se réduit à son signe. Dans une région en tuiles, les sièges ne sont connus que dans les parties chargées ; les autres genres se voient de loin. Le choix est retenu par le navigateur, pour toutes les régions.
+- **Cônes des zones (T)** : rien ne change ; les zones dont la clé `cone` est vraie montrent le leur dès l'arrivée.
+- **Affichages** : les cases de la zone du même nom dans Réglages (§ 7.48), toujours d'accord avec elles.
+- **Écran propre** : tout disparaît sauf la région (cônes et repères compris), le clavier et la souris marchent toujours. **Échap** ramène les boutons, comme un **appui long** au doigt, ou la touche Entrée quand elle ouvre le chat ; sinon ils reviennent seuls après 30 s (réglable : 10 s, 30 s, 60 s, 300 s, jamais seuls).
+- La croix masque le cartouche ; Réglages > Affichages > **« Cartouche « Affichage » »** le rend.
+
+**Fenêtres Qualité et Affichage (1.16.39)** : les deux se déplacent en glissant leur titre, s'agrandissent ou se réduisent par le coin en bas à droite, et reviennent à leur place d'un double-clic sur le titre. Place et taille sont retenues par le navigateur et par le fichier de disposition (§ 7.44). **Non essayé** : Windows, Edge, écran tactile réel.
 **Scripts et objets OpenSim (1.15.239, zone de Réglages depuis la 1.15.286)** : une case par animation reprise de l'OAR : **« Textures animées »** (animations de texture par vignettes, `--anim-play`), **« Objets qui tournent »** (§ 3.4, 1.15.238), **« Flammes qui vacillent »** (§ 5.26), **« Particules »** (§ 3.4, 1.15.243), **« Prims souples »** (§ 3.4, 1.15.261), **« Mouvements programmés »** (§ 3.4, 1.15.269), **« Portes qui s'ouvrent »** (§ 5.28, 1.15.272) et **« Textes flottants »** (§ 3.4, 1.15.263). S'y ajoutent **« Murs qui arrêtent la lumière des lampes »**, la force et le nombre des lumières de la région, et le corps des projecteurs (§ 5.25, § 5.26). Une case n'apparaît que si la région a de quoi l'utiliser (en tuiles, à mesure qu'elles arrivent), et la zone est cachée quand il n'y en a aucune. Toutes sont cochées par défaut ; **le rendu léger les décoche** (sauf « Textes flottants » et « Portes qui s'ouvrent ») et le décocher les recoche. Décocher une case remet la texture sur sa vignette de repos, l'objet dans sa position du fichier, la flamme à son intensité de base ou la prim souple droite, et la page ne redessine plus pour elle. Le choix est retenu par le navigateur pour tout le site, avec les réglages du rendu léger. La case « Textures animées » commande aussi les défilements, rotations et zooms continus de texture (§ 3.4, 1.15.241).
 
 Dans **Réglages**, la case **« Rendu léger »** se trouve sous **« Haute résolution »**. La cocher applique les valeurs préconisées ; la décocher rend les valeurs normales de la page. Le choix est retenu par ce navigateur, pour cette région.
@@ -1707,7 +1717,7 @@ Quand la page voit un rendu sans carte graphique (« Basic Render Driver », « 
 Les réglages sont rangés en **zones encadrées** :
 
 - **Qualité et fichiers** : haute résolution, rendu léger et ses réglages fins, fusion, reflets métalliques, propositions d'effets, export compressé ;
-- **Affichages** : boussole, flèches à l'écran, ligne d'état, cartouche Qualité, nuit, numéros des zones image, à propos ;
+- **Affichages** : boussole, flèches à l'écran, ligne d'état, cartouches Qualité et Affichage, nuit, numéros des zones image, à propos ;
 - **Scripts et objets OpenSim** : animations reprises de l'OAR, murs et lumières de la région (§ 7.45) ;
 - **Mer** : visible, animée, vagues, hauteur ;
 - **Sons** : tous les sons et leur volume, sources (radio, musique, vidéos), ambiance, avertissements ;

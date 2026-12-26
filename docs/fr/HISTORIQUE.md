@@ -743,6 +743,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 26/12/2026 |            | 1.16.36 | Lot 1.16.36 : objets dont un script change l'image (écrans, tapis, tableaux) |
 | 26/12/2026 |            | 1.16.37 | Lot 1.16.37 : fond blanc des photos de tapis rendu transparent |
 | 26/12/2026 |            | 1.16.38 | Lot 1.16.38 : fond blanc retiré aussi autour des tapis de couloir |
+| 26/12/2026 |            | 1.16.39 | Lot 1.16.39 : cartouche « Affichage » (repères à travers les murs, cases d'affichage, écran propre) ; Qualité et Affichage déplaçables et redimensionnables |
 
 ## Commandes utiles
 

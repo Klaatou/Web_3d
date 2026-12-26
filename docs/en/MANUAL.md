@@ -1661,7 +1661,7 @@ In **Settings**, **Window layout** section:
 
 - **"Save the layout"** downloads a `disposition.json` file (Downloads folder, or the location the browser asks for);
 - **"Load a layout"** opens the file picker and applies the chosen `.json` at once, without reloading the page. A file that is not a layout is refused and nothing changes;
-- **"Everything as on first launch"** (1.15.286; "Original layout" before) puts the windows (Help, State, Arrivals and Sound, § 7.66) back in the left stack, the arrow pad and Settings back in place, clears the widths and the sizes, and **opens again what was closed or folded**: help, information, Quality box, compass, arrows, status line, about. The other settings do not change.
+- **"Everything as on first launch"** (1.15.286; "Original layout" before) puts the windows (Help, State, Arrivals and Sound, § 7.66) back in the left stack, the arrow pad, Settings, Quality and Display back in place, clears the widths and the sizes, and **opens again what was closed or folded**: help, information, Quality and Display boxes, compass, arrows, status line, about. The other settings do not change.
 
 A web page cannot write on its own into a file chosen in advance: saving therefore goes through a download.
 
@@ -1678,6 +1678,16 @@ Without a graphics card (software rendering, for example "Microsoft Basic Render
 **Details on the box (1.14.24 to 1.14.30)**: unchecking "Light rendering" (box or Settings) puts the resolution, the frame cap, the overview-only mode and the anti-aliasing back to normal, but **leaves merging as it is** (checking it always turns it on, as the tooltip says). The box's tooltips open on hover or keyboard focus, never for the focus left by a mouse click. In the measurement line, the frames per second (or "still image") go on their own line. **Settings no longer runs off the screen**: the button, the box and the panel form a column limited to the window height, and the panel scrolls inside it.
 
 **Lights (1.15.9, 1.15.101)**: the spotlights of `light` zones (§ 5.25), the OAR's lights and the glow of fullbright objects (§ 5.26) are off in light rendering. If the region has some, the Quality box gets a **"Lights"** box ("Spotlights" before 1.15.101) that turns them on or off in both modes (unticked in light rendering, ticked otherwise). A region that has none sees the same box as before.
+
+**"Display" box (1.16.39)**: below the Quality box, folded at first.
+
+- **Marks through the walls**: one box per kind (portals and teleporters, doors, lamps, vehicles, seats), **all unticked at first**. A box is there only if the region has that kind of object. Ticked, it puts on the picture the sign, the name and the distance of the **30 nearest marks**, all kinds together; a label that would cover a nearer one shrinks to its sign. In a region in tiles, the seats are known only in the loaded parts; the other kinds are seen from afar. The choice is kept by the browser, for all the regions.
+- **Cones of the zones (T)**: nothing changes; the zones whose `cone` key is true show theirs on arrival.
+- **Display**: the boxes of the section of the same name in Settings (§ 7.48), always in agreement with them.
+- **Clean screen**: everything disappears except the region (cones and marks included), the keyboard and the mouse still work. **Esc** brings the buttons back, like a **long press** with a finger, or the Enter key when it opens the chat; otherwise they come back by themselves after 30 s (adjustable: 10 s, 30 s, 60 s, 300 s, never by themselves).
+- The cross hides the box; Settings > Display > **"Display" panel** brings it back.
+
+**Quality and Display windows (1.16.39)**: both move by dragging their title, grow or shrink by the bottom right corner, and go back to their place with a double-click on the title. Place and size are kept by the browser and by the layout file (§ 7.44). **Not tried**: Windows, Edge, a real touch screen.
 **OpenSim scripts and objects (1.15.239, section of Settings since 1.15.286)**: one box per animation taken from the OAR: **"Animated textures"** (frame-by-frame texture animations, `--anim-play`), **"Spinning objects"** (§ 3.4, 1.15.238), **"Flickering flames"** (§ 5.26), **"Particles"** (§ 3.4, 1.15.243), **"Flexible prims"** (§ 3.4, 1.15.261), **"Programmed movements"** (§ 3.4, 1.15.269), **"Doors that open"** (§ 5.28, 1.15.272) and **"Floating texts"** (§ 3.4, 1.15.263). Also there: **"Walls that stop the light of lamps"**, the strength and the number of the region's lights, and the spotlight bodies (§ 5.25, § 5.26). A box only appears when the region has something to use it on (in tiles, as they arrive), and the section is hidden when there is none. All are checked by default; **light rendering unchecks them** (except "Floating texts" and "Doors that open") and unchecking it checks them again. Unchecking a box puts the texture back on its rest frame, the object in its position from the file or the flame at its base intensity, and the page no longer redraws for it. The choice is remembered by the browser for the whole site, with the light rendering settings. The "Animated textures" box also controls the continuous texture scrolls, rotations and zooms (§ 3.4, 1.15.241).
 
 In **Settings**, the **"Light rendering"** box sits below **"High resolution"**. Checking it applies the recommended values; unchecking it restores the page's normal values. The choice is remembered by this browser, for this region.
@@ -1707,7 +1717,7 @@ When the page sees rendering without a graphics card ("Basic Render Driver", "Sw
 The settings are arranged in **framed sections**:
 
 - **Quality and files**: high resolution, light rendering and its fine settings, merging, metal reflections, effect suggestions, compressed export;
-- **Display**: compass, on-screen arrows, status line, Quality box, night, image zone numbers, about;
+- **Display**: compass, on-screen arrows, status line, Quality and Display boxes, night, image zone numbers, about;
 - **OpenSim scripts and objects**: animations taken from the OAR, walls and lights of the region (§ 7.45);
 - **Sea**: shown, animated, waves, height;
 - **Sounds**: all sounds and their volume, sources (radio, music, videos), ambience, alerts;

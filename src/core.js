@@ -837,7 +837,7 @@ function createViewer(container, cfg0, loader) {
     DOOR.nodes = []; DOOR.sonsF = {}; DOOR.list = DOOR.list.filter(d => { if (d.file || d.ref) DOOR.byKey.delete(d.key); return !d.file && !d.ref; }); doorsSons(asset); for (const d of DOOR.list) d.nodes = []; doorsBind(root);   // 1.15.272 : portes de l'OAR, avant la fusion
     spinBind(root);   // 1.15.238 : rotations continues de l'OAR, AVANT la fusion (elles n'y entrent pas)
     flexBind(root);   // 1.15.261 : prims souples
-    LAMP.tp = 0; tpBind(root);   // 1.16.16
+    LAMP.tp = 0; REPE.sits = []; REPE.veh = []; tpBind(root);   // 1.16.16
     ftBind(root); ftAdd(root, asset && asset.extras && asset.extras.texts, true);   // 1.15.263 : textes flottants
     oarGlowBind(false);   // 1.15.88 : objets sources des lumieres de l'OAR, AVANT la fusion (ils n'y entrent pas)
     mergeApply(); applyDeletedTo(root);   // 1.15.128 : effaces de la visite + APRES le recentrage : les meshes fusionnes (origine 0,0,0) fausseraient la moyenne des origines
@@ -4767,7 +4767,44 @@ function createViewer(container, cfg0, loader) {
     if (open) s.i = i % s.n; else if (s.i === i) s.i = 0; else return; SLI.last = 0; dirty = true;
   }
   const tpSits = o => { if (TPS.non.has(o)) return false; const a = o.userData && o.userData.sits; return Array.isArray(a) && a.some(x => x && Array.isArray(x.p) && x.p.length === 3 && Math.hypot(x.p[0], x.p[1], x.p[2]) > SIT_TP); };
-  function tpBind(root) { if (!LAMP.tp) root.traverse(o => { if (tpSits(o)) LAMP.tp++; }); tpsBind(root); vehBind(root); slidesBind(root); }
+  // 1.16.39 : reperes du cartouche « Affichage » : { k : genre, n : nom, p : place dans la scene } des portails et teleporteurs, portes, lampes, vehicules et sieges. Les places viennent des fichiers de la
+  // region (elles valent donc aussi pour les tuiles pas chargees), ou du noeud s'il est la (il a pu bouger) ; les sieges, ecrits dans le GLB, ne se voient que dans les tuiles chargees
+  const REPE = { sits: [], veh: [], src: new WeakMap(), v: new THREE.Vector3(), b: new THREE.Box3() };
+  const markLa = o => { let q = o; while (q.parent) q = q.parent; return q === scene; };
+  function marksCount() {
+    const tp = zones.filter(z => z.type === 'portal' && !zoneOff(z)).length + TPS.list.filter(e => e.at && !e.v).length;
+    return { portal: tp, door: DOOR.list.length, lamp: oarLights.length + lightZones.length, vehicle: VEH.list.length + VEH.imp, seat: REPE.sits.length };
+  }
+  function marksList(genres, max) {   // les plus proches de l'avatar (de la camera en vue globale)
+    if (!model) return []; model.updateMatrixWorld(true);
+    const M = model.matrixWorld, out = [], ref = walking ? REPE.v.set(W.pos.x, W.pos.y + 1, W.pos.z).clone() : camera.position.clone(), brut = a => new THREE.Vector3(a[0], a[1], a[2]).applyMatrix4(M);
+    const add = (k, n, p) => { out.push({ k, n: String(n || '').trim().slice(0, 60), p: p.toArray(), d: p.distanceTo(ref) }); }, g = new Set(genres);
+    const noeud = o => { REPE.b.setFromObject(o); return REPE.b.isEmpty() ? o.getWorldPosition(new THREE.Vector3()) : REPE.b.getCenter(new THREE.Vector3()); };
+    if (g.has('portal')) {
+      for (const z of zones) if (z.type === 'portal' && !zoneOff(z)) { const l = zoneLink.get(z.id), c = zoneGroup.children.find(q => q.userData.zoneId === z.id); add('portal', z.label || z.id, l ? l.box.getCenter(new THREE.Vector3()) : c ? c.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(z.x, z.y, z.z)); }
+      for (const e of TPS.list) if (e.at && !e.v) add('portal', e.n, brut(e.at));
+    }
+    if (g.has('door')) for (const d of DOOR.list) { const e = d.nodes.find(q => markLa(q.o) && visibleUp(q.o)); if (e) add('door', d.mv && d.mv[0] ? d.mv[0].parts[0].n : e.o.userData.name, noeud(e.o)); else if (d.nodes.length === 0 && d.mv && d.mv[0]) add('door', d.mv[0].parts[0].n, brut(d.mv[0].parts[0].p)); }
+    if (g.has('lamp')) { for (const l of oarLights) add('lamp', l.name, brut(l.p)); for (const z of lightZones) add('lamp', z.label || z.id, new THREE.Vector3(z.x, z.y, z.z)); }
+    if (g.has('vehicle')) {
+      REPE.veh = REPE.veh.filter(markLa); const vus = new Set();
+      for (const o of REPE.veh) { const t = carryNodeOf(o) || o; if (vus.has(t) || !visibleUp(o)) continue; vus.add(t); add('vehicle', (t.userData && t.userData.name) || o.userData.name || t.name, noeud(t)); const f = REPE.src.get(o); if (f) vus.add(f); }
+      if (TL.on) for (const e of VEH.list) if (!vus.has(e) && !REPE.veh.some(o => REPE.src.get(o) === e)) add('vehicle', e.n, brut(e.p));
+    }
+    if (g.has('seat')) {   // une seule marque par objet : un canape a trois places n'en fait pas trois
+      REPE.sits = REPE.sits.filter(markLa); const vus = new Set();
+      for (const o of REPE.sits) { const t = carryNodeOf(o) || o; if (vus.has(t) || !visibleUp(o) || tpSits(o)) continue; vus.add(t); add('seat', (t.userData && t.userData.name) || o.userData.name, noeud(o)); }
+    }
+    return out.sort((a, b) => a.d - b.d).slice(0, max || 30);
+  }
+  function marksPlace(l) {   // place a l'ecran (pixels de la page) de chaque marque, ou null hors du champ ; distance a jour
+    camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), ref = walking ? [W.pos.x, W.pos.y + 1, W.pos.z] : camera.position.toArray();
+    return l.map(e => { const v = REPE.v.set(e.p[0], e.p[1], e.p[2]).applyMatrix4(camera.matrixWorldInverse); if (v.z > -0.2) return null; v.applyMatrix4(camera.projectionMatrix); if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return null;
+      return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, d: Math.hypot(e.p[0] - ref[0], e.p[1] - ref[1], e.p[2] - ref[2]) }; });
+  }
+  let vueNette = false;   // ecran propre : les cones se cachent aussi, sans changer le choix de la touche T
+  function cleanView(on) { vueNette = !!on; zoneLabelTick(); if (hoverZone) setHover(null); dirty = true; }
+  function tpBind(root) { root.traverse(o => { if (Array.isArray(o.userData.sits) && o.userData.sits.length && !tpSits(o)) REPE.sits.push(o); }); if (!LAMP.tp) root.traverse(o => { if (tpSits(o)) LAMP.tp++; }); tpsBind(root); vehBind(root); slidesBind(root); }
   // 1.16.25 : panneaux de teleportation de l'OAR (NOM.teleports.json, repere du GLB brut) : destinations pour la fenetre Arrivees (touche L), et parties a cliquer de ceux qu'un script
   // commande (cle tap ; les sieges-teleporteurs se reconnaissent dans le GLB). Le fichier dit tout, meme les panneaux des tuiles pas encore chargees
   const TPS = { list: [], n: 0, de: new WeakMap(), sans: [], non: new WeakSet() };   // sans, non : places assises lointaines qui ne sont pas des teleporteurs (cle not, 1.16.27)
@@ -4816,6 +4853,7 @@ function createViewer(container, cfg0, loader) {
       wp.setFromMatrixPosition(m).applyMatrix4(inv);
       const e = c.find(x => Math.hypot(wp.x - x.p[0], wp.y - x.p[1], wp.z - x.p[2]) <= OAR_GLOW_TOL); if (!e) return;
       m.decompose(z.clone(), q, z.clone()); q.invert(); const b = new THREE.Matrix4().copy(m).invert(), dir = a => a && new THREE.Vector3(...a).transformDirection(M).applyQuaternion(q).toArray();
+      if (!REPE.veh.includes(o)) REPE.veh.push(o); REPE.src.set(o, e);
       o.userData.vehicle = { t: e.t, v: e.v, r: e.r, a: e.a, f: dir(e.f), d: dir(e.d), s: e.s && new THREE.Vector3(...e.s).applyMatrix4(M).applyMatrix4(b).toArray(), z: e.z && new THREE.Vector3(...e.z).applyMatrix4(M).applyMatrix4(b).toArray(), start: e.start, loops: e.loops };
     });
   }
@@ -4840,7 +4878,7 @@ function createViewer(container, cfg0, loader) {
   function vehIn(grp, asset) {   // vehicule importe : reglages verifies, dans le repere du groupe importe
     const e = grp.userData.vehicle; grp.traverse(o => { if (o.userData && o.userData.vehicle) delete o.userData.vehicle; });
     if (!e || typeof e !== 'object' || e.version !== 1) return;
-    grp.userData.vehicle = vehLit(e); VEH.imp++;
+    grp.userData.vehicle = vehLit(e); VEH.imp++; REPE.veh.push(grp);
     const S = asset && asset.extras && asset.extras.vehicleSounds; if (!S || typeof S !== 'object') return;
     let n = 0; for (const k in VEH.sonsImp) n += VEH.sonsImp[k].length;
     for (const k of Object.keys(S).slice(0, 16)) { const b = S[k]; if (k.length > 64 || typeof b !== 'string' || b.length > 900000 || vehSon(k) || n + b.length > VEH_SONS_MAX) continue; VEH.sonsImp[k] = b; n += b.length; }
@@ -6480,7 +6518,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   const zoneInfoDist = () => Math.max(5, Math.min(500, Number(cfg.zoneInfoDist) || 150));
   let zoneLabs = [];
   function zoneLabelTick() {
-    for (const o of zoneLabs) { let v = !walking || !o.parent || Math.hypot(W.pos.x - (o.parent.position.x + o.position.x), W.pos.z - (o.parent.position.z + o.position.z)) <= zoneInfoDist(); if (o.userData.cone) v = v && coneOn; if (o.visible !== v) { o.visible = v; dirty = true; } }
+    for (const o of zoneLabs) { let v = !walking || !o.parent || Math.hypot(W.pos.x - (o.parent.position.x + o.position.x), W.pos.z - (o.parent.position.z + o.position.z)) <= zoneInfoDist(); if (o.userData.cone) v = v && coneOn && !vueNette; if (o.visible !== v) { o.visible = v; dirty = true; } }
   }
   let lastHitObj = null, tipObj = null, lastHitU = 0.5;   // lastHitU : abscisse (0 a 1) du point cliqué sur le plan touché
   function zoneFromClick(nx, ny, maxDist, forClick) {
@@ -8489,7 +8527,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? (CARRY.follow.length ? grpName(CARRY.follow.length + 1) : carryName(CARRY.node)) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
-    setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
+    marksCount, marksList, marksPlace, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
     closeTiles, releaseAnchor, get seaCenter() { return [seaCx, seaCz]; },

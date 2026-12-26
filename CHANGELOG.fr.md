@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.39 - cartouche « Affichage »
+- **Cartouche « Affichage »**, sous Qualité. **Repères à travers les murs** : portails et téléporteurs, portes, lampes, véhicules, sièges ; nom et distance des 30 plus proches. Tout est décoché au départ ; les cônes des zones (`cone: true`) s'affichent comme avant.
+- Les cases « Affichages » de Réglages y sont aussi, toujours d'accord des deux côtés.
+- **Écran propre** : tout disparaît sauf la région ; retour par Échap, par un appui long au doigt, ou tout seul après 30 s (réglable, ou jamais).
+- Demande de Klaatou : les cartouches **Qualité et Affichage se déplacent** par leur titre et **se redimensionnent** par le coin, comme les autres fenêtres ; double-clic sur le titre : retour à leur place. Le fichier de disposition les garde.
+- La page seule change (`src/core.js`, `src/template.html`) : rien à reconvertir, le serveur de présence non plus.
+- Tests : `tests/affichage.py` (nouveau : page simple, fusion, tuiles). Non essayé : Windows, Edge, écran tactile réel, souris capturée.
+
 ### 26/12/2026 : 1.16.38 - tapis de couloir
 - Constat de Klaatou dans Dragonfyre : le tapis le plus étroit garde son fond blanc. **Cause** : l'image a 72 % de blanc, et `oar2glb.py` ne touchait plus à rien au-delà de 70 %, pour épargner les tapis clairs. Au-delà, il regarde maintenant ce qui reste : un tapis d'un seul tenant, presque aussi long que l'image, est découpé ; des motifs épars sur fond clair, non.
 - Régions déjà faites : `oars2site.py ... --slides-only --force`. La page ne change pas.

@@ -105,7 +105,7 @@ body.touch #chatGrip{display:none}
 #optsPanel.optsFree{min-height:120px}
 @media (min-width:1300px){#optsPanel{width:860px}}
 #hudR{flex:none;align-self:flex-end}
-#opts>#qual,#opts>#fxHint{align-self:flex-end}
+#opts>#qual,#opts>#aff,#opts>#fxHint{align-self:flex-end}
 /* 1.15.286 : zones encadrees, sur deux colonnes si la fenetre est assez large ; bulles « ? » */
 #optsZones{columns:340px 2;column-gap:12px}
 #optsPanel .oz{break-inside:avoid;box-sizing:border-box;border:1px solid #000;border-radius:8px;margin:0 0 10px;padding:0 10px 6px;background:#fff}
@@ -123,16 +123,42 @@ body.touch #chatGrip{display:none}
 #qual{flex:none;margin-top:6px;font:12px/1.4 ui-monospace,Consolas,monospace}
 #qual[hidden]{display:none}
 #qualPanel{position:relative}
-#qualClose{position:absolute;top:4px;right:4px;font:inherit;line-height:1;background:#fff;border:1px solid #000;border-radius:6px;cursor:pointer;padding:2px 8px}
+#qualClose{position:sticky;top:0;float:right;z-index:1;margin:-2px -6px 0 8px;font:inherit;line-height:1;background:#fff;border:1px solid #000;border-radius:6px;cursor:pointer;padding:2px 8px}
 #qualBtn{font:inherit;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:3px 8px;cursor:pointer;opacity:.85}
 #qualPanel{margin-top:4px;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:6px 10px;text-align:left}
 #qualPanel .qrow{position:relative;display:flex;gap:8px;align-items:center;margin:4px 0;cursor:pointer}
-#qualPanel .qrow::after{position:absolute;right:calc(100% + 14px);top:-4px;width:260px;box-sizing:border-box;padding:6px 8px;background:#fff;color:#000;border:1px solid #000;border-radius:6px;z-index:30;white-space:normal;pointer-events:none}
+#qualPanel .qrow::after{position:fixed;left:var(--bx,8px);top:var(--by,8px);width:260px;box-sizing:border-box;padding:6px 8px;background:#fff;color:#000;border:1px solid #000;border-radius:6px;z-index:30;white-space:normal;pointer-events:none}
 #qualPanel .qrow:hover::after{content:attr(data-tip)}
 #qualPanel .qrow select{font:inherit}
 #qualPanel .qrow:has(:focus-visible)::after{content:attr(data-tip)}
 #qualPanel small{display:block;margin-top:6px;opacity:.85}
 #qualLive{white-space:pre-line}
+/* 1.16.39 : cartouche « Affichage », reperes, ecran propre */
+#aff{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;align-items:flex-end;margin-top:6px;font:12px/1.4 ui-monospace,Consolas,monospace}
+#aff[hidden],#affPanel[hidden],.mark[hidden]{display:none}
+#affBtn{font:inherit;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:3px 8px;cursor:pointer;opacity:.85}
+#affPanel{position:relative;margin-top:4px;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:6px 10px;text-align:left;max-width:min(330px,calc(100vw - 48px))}
+#affPanel .affT{font-weight:bold;margin:8px 0 2px;padding-top:6px;border-top:1px dashed #0008}
+#affPanel .affT:first-of-type{margin-top:0;padding-top:0;border-top:0}
+#affPanel .qrow{position:relative;display:flex;gap:8px;align-items:center;margin:4px 0;cursor:pointer}
+#affPanel .qrow[hidden]{display:none}
+#affPanel .qrow::after{position:fixed;left:var(--bx,8px);top:var(--by,8px);width:260px;box-sizing:border-box;padding:6px 8px;background:#fff;color:#000;border:1px solid #000;border-radius:6px;z-index:30;white-space:normal;pointer-events:none}
+#affPanel .qrow[data-tip]:hover::after,#affPanel .qrow[data-tip]:has(:focus-visible)::after{content:attr(data-tip)}
+#affPanel select{font:inherit}
+#affPanel{min-height:0}
+#qualPanel,#affPanel{box-sizing:border-box;overflow:auto;resize:both}
+.cartT{touch-action:none;user-select:none}
+#opts>.cartFree{position:fixed;margin:0;z-index:1;display:flex;flex-direction:column;align-items:flex-start}
+.cartFree #qualPanel,.cartFree #affPanel{max-width:none}
+#affClean{font:inherit;margin:4px 0;padding:4px 10px;border:1px solid #000;border-radius:6px;background:#fff;cursor:pointer}
+#affClose{position:sticky;top:0;float:right;z-index:1;margin:-2px -6px 0 8px;font:inherit;line-height:1;background:#fff;border:1px solid #000;border-radius:6px;cursor:pointer;padding:2px 8px}
+#marks{position:fixed;inset:0;z-index:11;overflow:hidden;pointer-events:none;font:12px/18px ui-monospace,Consolas,monospace}
+.mark{position:absolute;left:0;top:0;white-space:nowrap;background:#ffffffe0;color:#000;border:1px solid #000;border-radius:10px;padding:0 8px 0 0}
+.mark b{display:inline-block;width:20px;text-align:center}
+.mark.seul{padding:0}
+.mark.seul span{display:none}
+body.propre>:not(#view,#fade,#msg,#modal,#expWait,#groundWait,#mapOverlay,#mpAsk,#pvAsk),body.propre>:not(#view,#fade,#msg,#modal,#expWait,#groundWait,#mapOverlay,#mpAsk,#pvAsk) *{visibility:hidden!important}
+body.propre.propreMot>#toast{visibility:visible!important}
 #optsPanel .lrow button{margin-top:0}
 #lightPanel{position:absolute;right:calc(100% + 8px);top:34px;width:max-content;max-width:min(380px,calc(100vw - 100% - 32px));box-sizing:border-box;background:#fffffff0;border:1px solid #000;border-radius:6px;padding:8px 12px;text-align:left}
 #optsPanel[hidden]~#lightPanel{display:none}
@@ -1581,6 +1607,45 @@ if (C.panel !== false) {
   rgOarR.oninput = () => { vOarR.textContent = '× ' + rgOarR.value; }; rgOarR.onchange = () => { st.oarRange = parseFloat(rgOarR.value); apply(); };
   viewer.oarLightMax(st.oarMax);
   metalAskApply = p => { st.metal = p; apply(); try { localStorage.setItem(METAL_KEY, String(p)); } catch (e) {} };
+  // 1.16.39 : cartouches Qualite et Affichage : deplaces par leur bouton-titre (souris ou doigt), agrandis par le coin en bas a droite, double-clic : retour a leur place. Place et taille gardees par le
+  // navigateur (glb2html_NOMPos, glb2html_NOMSize) et par le fichier de disposition, comme Réglages. racine : le cartouche ; titre : son bouton ; pan : son panneau
+  const cartLibre = (racine, titre, pan, nom) => {
+    const KP = 'glb2html_' + nom + 'Pos', KS = 'glb2html_' + nom + 'Size', lit = (k, a, b, m) => { try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o[a] >= m && o[b] >= m) return { [a]: o[a], [b]: o[b] }; } catch (e) {} return null; };
+    const ecrit = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {} };
+    let pos = lit(KP, 'x', 'y', 0), tai = lit(KS, 'w', 'h', 60), d = null, fini = 0;
+    const poser = () => {
+      racine.classList.toggle('cartFree', !!pos); pan.style.width = tai ? tai.w + 'px' : ''; pan.style.height = tai ? tai.h + 'px' : ''; pan.style.maxHeight = '';
+      if (!pos) { racine.style.left = racine.style.top = ''; return; }
+      if (racine.hidden) return;
+      const x = Math.max(0, Math.min(innerWidth - racine.offsetWidth, pos.x)), y = Math.max(0, Math.min(innerHeight - 40, pos.y));   // le titre reste atteignable ; la place retenue ne change pas
+      racine.style.left = x + 'px'; racine.style.top = y + 'px'; pan.style.maxHeight = Math.max(60, innerHeight - y - titre.offsetHeight - 12) + 'px';
+    };
+    const suivre = (el, e, bouge, fin) => {   // le geste, jusqu'au lacher
+      const mv = v => { if (v.pointerId === e.pointerId) bouge(v.clientX - e.clientX, v.clientY - e.clientY); };
+      const up = v => { if (v.pointerId !== e.pointerId) return; el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); fin(); };
+      try { el.setPointerCapture(e.pointerId); } catch (x) {} el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    };
+    titre.title = tr('page.win.c.move'); titre.classList.add('cartT');
+    titre.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return; const t = titre.getBoundingClientRect(), r = racine.getBoundingClientRect(), dx = pan.hidden && !pos ? t.left - r.left : 0; let go = false;
+      suivre(titre, e, (x, y) => { if (!go && Math.hypot(x, y) < 4) return; go = true; pos = { x: Math.max(0, Math.round(r.left + dx + x)), y: Math.max(0, Math.round(t.top + y)) }; poser(); },
+        () => { if (!go) return; fini = performance.now(); pos = { x: parseInt(racine.style.left, 10) || 0, y: parseInt(racine.style.top, 10) || 0 }; ecrit(KP, pos); });
+    });
+    titre.addEventListener('click', e => { if (fini && performance.now() - fini < 300) { e.stopImmediatePropagation(); e.preventDefault(); } fini = 0; }, true);   // le clic qui termine un glisser ne replie pas
+    titre.addEventListener('dblclick', () => { pos = tai = null; ecrit(KP, null); ecrit(KS, null); poser(); });
+    const coin = e => { const r = pan.getBoundingClientRect(); return e.target === pan && e.clientX >= r.right - 22 && e.clientY >= r.bottom - 22 ? r : null; };
+    pan.addEventListener('mousedown', e => { if (coin(e)) e.preventDefault(); });   // le coin est mene par la page (resize ne sert qu'a dessiner la poignee), comme Réglages
+    pan.addEventListener('pointerdown', e => {
+      const r = e.button === 0 ? coin(e) : null; if (!r) return;
+      if (!pos) { const t = titre.getBoundingClientRect(); pos = { x: Math.round(r.left), y: Math.round(t.top) }; ecrit(KP, pos); }
+      suivre(pan, e, (x, y) => { tai = { w: Math.max(200, Math.round(r.width + x)), h: Math.max(80, Math.round(r.height + y)) }; poser(); }, () => ecrit(KS, tai));
+    });
+    // bulles : posees a l'ecran, hors du panneau (un panneau reduit a un ascenseur et les couperait) ; a gauche s'il y a la place, sinon a droite
+    const bulle = e => { const l = e.target.closest && e.target.closest('.qrow'); if (!l) return; const p = pan.getBoundingClientRect(), r = l.getBoundingClientRect(), g = p.left - 268; pan.style.setProperty('--bx', (g >= 4 ? g : Math.max(4, Math.min(innerWidth - 264, p.right + 8))) + 'px'); pan.style.setProperty('--by', Math.max(4, Math.min(innerHeight - 130, r.top - 4)) + 'px'); };
+    pan.addEventListener('pointerover', bulle); pan.addEventListener('focusin', bulle);
+    addEventListener('resize', poser); addEventListener('glb2html-optspos', () => { pos = lit(KP, 'x', 'y', 0); tai = lit(KS, 'w', 'h', 60); poser(); });
+    const vu = new MutationObserver(poser); vu.observe(racine, { attributes: true, attributeFilter: ['hidden'] }); vu.observe(pan, { attributes: true, attributeFilter: ['hidden'] }); poser();
+  };
   {
     // 1.15.280 : Reglages se deplace par sa barre de titre (souris ou doigt) ; double-clic : retour sous son bouton ; place gardee par le navigateur (glb2html_optsPos)
     // et par le fichier de disposition. Les reglages fins du rendu leger suivent, a gauche s'il y a la place, sinon a droite
@@ -1743,8 +1808,8 @@ if (C.panel !== false) {
     qM.onchange = () => { lightApply({ merge: qM.checked }); setTimeout(tick, 400); };
     qualSync = () => { qR.checked = st.retina; qL.checked = LIGHT.st.on; qM.checked = LIGHT.st.merge; cbOM.checked = LIGHT.st.merge; if (qD) qD.value = String(LIGHT.st.detail); spotsSync(); if (qS) qS.checked = LIGHT.st.spots; };
     let hid = false; try { hid = localStorage.getItem(QH) === '1'; } catch (e) {}
-    q.append(qb, qp); qp.append(bQx); q.hidden = hid; cbOQ.checked = !hid; document.getElementById('opts').insertBefore(q, document.getElementById('optsPanel'));
-    qualSync(); show(!seen); setInterval(tick, 1000);
+    q.append(qb, qp); qp.prepend(bQx); q.hidden = hid; cbOQ.checked = !hid; document.getElementById('opts').insertBefore(q, document.getElementById('optsPanel'));
+    qualSync(); show(!seen); setInterval(tick, 1000); cartLibre(q, qb, qp, 'qual');
   }
   if (C.sea) {
     Z.sea.append(lab(tr('page.opt.sea'), cbSea, tr('page.tip.sea')), lab(tr('page.opt.anim'), cbAnim, tr('page.tip.anim')));
@@ -1903,6 +1968,76 @@ if (C.panel !== false) {
   ob.onclick = () => { op.hidden = !op.hidden; if (!op.hidden) { sync(); spotBodySync(); } };
   // v37 : O ouvre / ferme la fenêtre Réglages (bascule, comme H et I) ; R est déjà pris (retour à l'arrivée)
   addEventListener('keydown', e => { const n = e.target && e.target.tagName; if (e.code === 'KeyO' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && n !== 'INPUT' && n !== 'TEXTAREA' && n !== 'SELECT') { op.hidden = !op.hidden; if (!op.hidden) { sync(); spotBodySync(); } } });
+  {
+    // 1.16.39 : cartouche « Affichage », sous Qualite : reperes a travers les murs (tous eteints au depart ; les cones des zones gardent leur reglage, touche T), cases « Affichages » de Réglages
+    // (les memes, toujours d'accord), et ecran propre
+    const AK = 'glb2html_aff', AH = 'glb2html_affhide', DUREES = [10, 30, 60, 300, 0]; let af = { marks: [], clean: 30 };
+    try { const o = JSON.parse(localStorage.getItem(AK) || 'null'); if (o) { if (Array.isArray(o.marks)) af.marks = o.marks.filter(k => typeof k === 'string'); if (DUREES.includes(o.clean)) af.clean = o.clean; } } catch (e) {}
+    const garde = () => { try { localStorage.setItem(AK, JSON.stringify(af)); } catch (e) {} };
+    const q = mk('div', { id: 'aff' }), qb = mk('button', { type: 'button', id: 'affBtn' }), qp = mk('div', { id: 'affPanel' }), titre = t => qp.append(mk('div', { className: 'affT', textContent: t }));
+    const ligne = (id, text, tip) => { const cb = mk('input', { type: 'checkbox', id }), l = mk('label', { className: 'qrow' }); if (tip) l.dataset.tip = tip; l.append(cb, mk('span', { textContent: text })); qp.append(l); return cb; };
+    titre(tr('page.aff.marks'));
+    const SIGNE = { portal: '\u25ce', door: '\u25af', lamp: '\u2600', vehicle: '\u25b2', seat: '\u25a0' }, GENRES = Object.keys(SIGNE).map(k => { const cb = ligne('affM_' + k, SIGNE[k] + ' ' + tr('page.aff.m.' + k), tr(k === 'seat' && C.tiles ? 'page.aff.m.seat.tip' : 'page.aff.m.tip')); cb.checked = af.marks.includes(k); cb.onchange = () => { af.marks = GENRES.filter(g => g.cb.checked).map(g => g.k); garde(); marques(); }; return { k, cb }; });
+    const cbC = ligne('affCones', tr('page.aff.cones'), tr('page.aff.cones.tip')); cbC.onchange = () => viewer.setCones(cbC.checked, true);
+    // les marques : des etiquettes de la page posees sur l'image, donc vues a travers les murs ; les 30 plus proches ; une etiquette qui en couvrirait une plus proche se reduit a son signe
+    const boite = mk('div', { id: 'marks' }); boite.setAttribute('aria-hidden', 'true'); document.body.append(boite);
+    let liste = [], relu = 0, boucle = 0; const pions = [], VIDE = /^(|object|objet|primitive|prim\d*(-mesh)?)$/i;
+    const actifs = () => GENRES.filter(g => g.cb.checked && !g.cb.parentNode.hidden).map(g => g.k);
+    const dessine = t => {
+      boucle = 0; const g = actifs(); if (!g.length) { boite.textContent = ''; pions.length = 0; return; }
+      boucle = requestAnimationFrame(dessine); if (document.body.classList.contains('propre')) return;
+      if (t - relu > 700) { relu = t; liste = viewer.marksList(g, 30); }
+      const l = viewer.marksPlace(liste), pris = [];
+      while (pions.length < l.length) { const e = mk('div', { className: 'mark' }); e.append(mk('b'), mk('span')); boite.append(e); pions.push(e); }
+      pions.forEach((e, i) => {
+        const p = l[i], m = liste[i]; if (!p) { e.hidden = true; return; }
+        const n = VIDE.test(m.n) ? tr('page.aff.1.' + m.k) : m.n.length > 28 ? m.n.slice(0, 27) + '\u2026' : m.n, txt = n + ' \u00b7 ' + Math.round(p.d) + ' m', w = txt.length * 7 + 26, r = [p.x - 10, p.y - 10, p.x - 10 + w, p.y + 10];
+        const libre = !pris.some(o => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1]); pris.push(libre ? r : [r[0], r[1], p.x + 10, r[3]]);
+        e.hidden = false; e.classList.toggle('seul', !libre); e.style.transform = 'translate(' + Math.round(p.x - 10) + 'px,' + Math.round(p.y - 10) + 'px)'; e.style.zIndex = String(l.length - i);
+        const b = e.firstChild, s = e.lastChild; if (b.textContent !== SIGNE[m.k]) b.textContent = SIGNE[m.k]; if (s.textContent !== txt) s.textContent = txt;
+      });
+    };
+    const marques = () => { relu = 0; if (!boucle) boucle = requestAnimationFrame(dessine); };
+    // les cases de Réglages, zone « Affichages » : la case d'origine agit, celle-ci la suit
+    titre(tr('page.zone.view')); const miroir = [], place = mk('div', { id: 'affView' }); qp.append(place);
+    const suivre = () => {
+      for (const l of Z.view.querySelectorAll('label')) {
+        const src = l.querySelector('input[type=checkbox]'); if (!src || src.id === 'optAff' || miroir.some(m => m.src === src)) continue;
+        const cb = mk('input', { type: 'checkbox', id: 'aff_' + (src.id || miroir.length) }), n = mk('label', { className: 'qrow' }); n.append(cb, mk('span', { textContent: l.querySelector('span').textContent })); place.append(n);
+        cb.onchange = () => { const op0 = op.hidden; src.checked = cb.checked; src.dispatchEvent(new Event('change')); op.hidden = op0; synchro(); }; miroir.push({ src, cb, l, n, t: l.querySelector('.tipq') });
+      }
+    };
+    const synchro = () => {
+      suivre();
+      for (const m of miroir) { m.cb.checked = m.src.checked; m.cb.disabled = m.src.disabled; m.n.hidden = m.l.hidden; if (m.t) m.n.dataset.tip = m.t.dataset.t; }
+      const c = viewer.marksCount(); let ch = false; for (const g of GENRES) { const h = !c[g.k]; if (g.cb.parentNode.hidden !== h) { g.cb.parentNode.hidden = h; ch = true; } } if (ch && actifs().length) marques();
+      cbC.checked = viewer.cones; cbC.parentNode.hidden = !viewer.getZones().length;
+    };
+    // ecran propre
+    const selD = mk('select', { id: 'affDur' }), bP = mk('button', { type: 'button', id: 'affClean', textContent: tr('page.aff.clean') }), ld = mk('label', { className: 'qrow' });
+    for (const n of DUREES) selD.append(mk('option', { value: String(n), textContent: n ? tr('page.aff.clean.s', n) : tr('page.aff.clean.never') }));
+    selD.value = String(af.clean); selD.onchange = () => { af.clean = Number(selD.value); garde(); };
+    titre(tr('page.aff.clean')); ld.append(mk('span', { textContent: tr('page.aff.clean.back') }), selD); ld.dataset.tip = tr('page.aff.clean.tip'); qp.append(bP, ld);
+    let fin = 0, mot = 0, appui = null; const B = document.body.classList;
+    const revenir = () => { if (!B.contains('propre')) return; clearTimeout(fin); clearTimeout(mot); B.remove('propre', 'propreMot'); toastEl.hidden = true; viewer.cleanView(false); };
+    const partir = () => { document.activeElement && document.activeElement.blur(); toast(tr(B.contains('touch') ? 'page.aff.clean.touch' : 'page.aff.clean.key')); B.add('propre', 'propreMot'); viewer.cleanView(true); clearTimeout(mot); mot = setTimeout(() => B.remove('propreMot'), 3000); clearTimeout(fin); if (af.clean) fin = setTimeout(revenir, af.clean * 1000); };
+    bP.onclick = partir; viewer.isClean = () => B.contains('propre');
+    addEventListener('keydown', e => { if (e.key === 'Escape' && B.contains('propre')) { e.preventDefault(); e.stopImmediatePropagation(); revenir(); } }, true);
+    document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) revenir(); });   // souris capturee : le navigateur garde Échap pour lui, et la rend
+    addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) revenir(); });   // Entree ouvre le chat : on doit le voir
+    const stop = () => { if (appui) clearTimeout(appui.t); appui = null; };
+    addEventListener('pointerdown', e => { stop(); if (e.pointerType === 'touch' && B.contains('propre')) appui = { x: e.clientX, y: e.clientY, t: setTimeout(() => { appui = null; revenir(); }, 800) }; }, true);
+    addEventListener('pointermove', e => { if (appui && Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 12) stop(); }, true); addEventListener('pointerup', stop, true); addEventListener('pointercancel', stop, true);
+    // place, croix et case de Réglages, comme Qualite
+    const cbA = mk('input', { type: 'checkbox', id: 'optAff' }), bX = mk('button', { type: 'button', id: 'affClose', textContent: '\u00d7', title: tr('page.aff.close') }); bX.setAttribute('aria-label', tr('page.aff.close')); qp.prepend(bX);
+    Z.view.append(lab(tr('page.opt.aff'), cbA, tr('page.tip.aff')));
+    const vis = on => { q.hidden = !on; cbA.checked = on; try { localStorage.setItem(AH, on ? '0' : '1'); } catch (e) {} };
+    const show = o => { qp.hidden = !o; qb.setAttribute('aria-expanded', o ? 'true' : 'false'); qb.textContent = (o ? '\u25be ' : '\u25b8 ') + tr('page.aff.title'); if (o) synchro(); };
+    let hid = false; try { hid = localStorage.getItem(AH) === '1'; } catch (e) {}
+    cbA.onchange = () => vis(cbA.checked); bX.onclick = () => vis(false); qb.onclick = () => show(qp.hidden); q.append(qb, qp); q.hidden = hid; cbA.checked = !hid; show(false);
+    op.parentNode.insertBefore(q, op); cartLibre(q, qb, qp, 'aff');   // sous Qualite
+    synchro(); setInterval(synchro, 500); if (af.marks.length) marques();
+  }
   optsTipq = tipq; zoneSync();
   if (st.retina !== base.retina || st.sea !== base.sea || st.anim !== base.anim || st.wave !== base.wave || st.seaM !== base.seaM || st.metal !== base.metal || st.oarLight !== base.oarLight || st.oarRange !== base.oarRange) viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100, oarRange: st.oarRange });
 }
@@ -2429,7 +2564,7 @@ if (C.walk) {
   const hudL = document.getElementById('hudL'), hudR = document.getElementById('hudR');
   const WINS = { H: [wh, hhead, 'page.win.h.tip', rzH, 'glb2html_helpW'], I: [sb, shead, 'page.win.i.tip', rzI, 'glb2html_stateW'], L: [spi, sph, 'page.win.l.tip', rzL, 'glb2html_spawnW'], S: [sni, snh, 'page.win.s.tip', rzS, 'glb2html_soundW'] };
   const ORDER = ['H', 'I', 'L', 'S'];
-  const LKEYS = ['glb2html_help', 'glb2html_helpFold', 'glb2html_state', 'glb2html_stateFold', 'glb2html_spawn', 'glb2html_spawnFold', 'glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_sound', 'glb2html_soundFold', 'glb2html_soundW', 'glb2html_helpHt', 'glb2html_stateHt', 'glb2html_spawnHt', 'glb2html_soundHt', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_optsPos', 'glb2html_optsSize'];
+  const LKEYS = ['glb2html_help', 'glb2html_helpFold', 'glb2html_state', 'glb2html_stateFold', 'glb2html_spawn', 'glb2html_spawnFold', 'glb2html_helpW', 'glb2html_stateW', 'glb2html_spawnW', 'glb2html_sound', 'glb2html_soundFold', 'glb2html_soundW', 'glb2html_helpHt', 'glb2html_stateHt', 'glb2html_spawnHt', 'glb2html_soundHt', 'glb2html_padPos', 'glb2html_movePos', 'glb2html_optsPos', 'glb2html_optsSize', 'glb2html_qualPos', 'glb2html_qualSize', 'glb2html_affPos', 'glb2html_affSize'];
   const layDefault = () => ({ wins: { H: { pile: 'L', home: 'L' }, I: { pile: 'L', home: 'L' }, L: { pile: 'L', home: 'L' }, S: { pile: 'L', home: 'L' } }, order: { L: ORDER.slice(), R: [] } });
   const layNorm = o => {   // disposition lue (navigateur ou fichier) : remise en forme, ou null si elle n'en est pas une
     if (!o || typeof o !== 'object' || !o.wins || typeof o.wins !== 'object') return null;
@@ -2561,7 +2696,7 @@ if (C.walk) {
       for (const key of [...LKEYS, 'glb2html_modsWin']) try { localStorage.removeItem(key); } catch (e) {}
       lay = layDefault(); laySave(); applyAll();
       const ferme = opn.hidden;
-      for (const id of ['visCompass', 'visPad', 'visState', 'optQual', 'aboutOpt']) { const c = document.getElementById(id); if (c && !c.checked) c.click(); }
+      for (const id of ['visCompass', 'visPad', 'visState', 'optQual', 'optAff', 'aboutOpt']) { const c = document.getElementById(id); if (c && !c.checked) c.click(); }
       { const q = document.getElementById('qualPanel'), b = document.getElementById('qualBtn'); if (q && q.hidden && b) b.click(); }
       opn.hidden = ferme;   // remettre le cartouche Qualite ferme Réglages
       toast(tr('page.layout.reset.done'));

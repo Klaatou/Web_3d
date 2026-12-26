@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 26/12/2026: 1.16.39 - "Display" box
+- **"Display" box**, below Quality. **Marks through the walls**: portals and teleporters, doors, lamps, vehicles, seats; name and distance of the 30 nearest. Everything is unticked at first; the cones of the zones (`cone: true`) show as before.
+- The "Display" boxes of Settings are there too, always in agreement on both sides.
+- **Clean screen**: everything disappears except the region; back with Esc, with a long press of a finger, or by itself after 30 s (adjustable, or never).
+- Asked by Klaatou: the **Quality and Display** boxes **move** by their title and **resize** by the corner, like the other windows; double-click the title: back to their place. The layout file keeps them.
+- Only the page changes (`src/core.js`, `src/template.html`): nothing to convert again, nor the presence server.
+- Tests: `tests/affichage.py` (new: single page, merging, tiles). Not tried: Windows, Edge, a real touch screen, captured mouse.
+
 ### 26/12/2026: 1.16.38 - runner rugs
 - Seen by Klaatou in Dragonfyre: the narrowest rug keeps its white background. **Cause**: the picture is 72 % white, and `oar2glb.py` left everything alone beyond 70 %, to spare the light rugs. Beyond that, it now looks at what remains: a rug in one piece, almost as long as the picture, is cut out; scattered patterns on a light background are not.
 - Regions already done: `oars2site.py ... --slides-only --force`. The page does not change.
