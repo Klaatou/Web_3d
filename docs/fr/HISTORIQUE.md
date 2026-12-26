@@ -733,6 +733,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 25/12/2026 |            | 1.16.26 | Lot 1.16.26 : arrivées : noms des boutons numérotés, destinations dans le vide écartées, fenêtres réglables en hauteur |
 | 25/12/2026 |            | 1.16.27 | Lot 1.16.27 : téléporteurs : plancher exigé sous l'arrivée, vieilles places assises et sièges écartés, panneaux inclinés |
 | 25/12/2026 |            | 1.16.28 | Lot 1.16.28 : arrivées des panneaux vérifiées par la page, avec le vrai décor |
+| 26/12/2026 |            | 1.16.29 | Lot 1.16.29 : panneaux de téléportation gardés à la conversion, images aux coordonnées invalides |
 
 ## Commandes utiles
 

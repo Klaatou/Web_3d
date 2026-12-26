@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 26/12/2026: 1.16.29 - conversion: teleport panels kept, images with invalid coordinates
+- **Lost teleport panels**: since 1.16.25, a full conversion left `NOM.teleports.json` beside the OAR and removed the one of the site; the Arrivals window had no panels any more. The file now follows the region, like the doors and the lights. Regions converted in the meantime: `oars2site.py ... --teleports-only --force`.
+- Seen by Klaatou on Santa's Village: "glb2tiles failed (code 1)". **Cause**: a foliage of 200 triangles at most whose image has invalid coordinates (NaN) stopped the overview; only the larger ones were protected. They are now set to 0 as soon as they are read, for everything that uses them.
+- The page does not change. Tests: `tests/oars2site.py`, `tests/vue_feuillages.py`. Not tried: the OAR of Santa's Village.
+
 ### 25/12/2026: 1.16.28 - arrivals: the page itself removes those with nothing below
 - Seen by Klaatou on Alpha Centauri Trek: lines without a valid destination remain in the Arrivals window. The tool only knows the box of each object: a hollow ship passes for a floor.
 - **When entering the walk**, then at each loaded tile, the page checks the arrivals of the panels with the real scenery: with nothing below within 40 m, the line disappears. An arrival in a tile not loaded yet stays, and the jump is cancelled if the tile has nothing below.

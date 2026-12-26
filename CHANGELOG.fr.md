@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.29 - conversion : panneaux de téléportation gardés, images aux coordonnées invalides
+- **Panneaux de téléportation perdus** : depuis la 1.16.25, une conversion complète laissait `NOM.teleports.json` à côté de l'OAR et retirait celui du site ; la fenêtre Arrivées n'avait plus de panneaux. Le fichier suit maintenant la région, comme les portes et les lumières. Régions converties entre-temps : `oars2site.py ... --teleports-only --force`.
+- Constat de Klaatou sur Santa's Village : « glb2tiles a échoué (code 1) ». **Cause** : un feuillage de 200 triangles au plus dont l'image a des coordonnées invalides (NaN) arrêtait la vue d'ensemble ; seuls les plus gros étaient protégés. Elles sont maintenant ramenées à 0 dès leur lecture, pour tout ce qui s'en sert.
+- La page ne change pas. Tests : `tests/oars2site.py`, `tests/vue_feuillages.py`. Non essayé : l'OAR de Santa's Village.
+
 ### 25/12/2026 : 1.16.28 - arrivées : la page retire elle-même celles qui n'ont rien dessous
 - Constat de Klaatou sur Alpha Centauri Trek : des lignes sans destination valable restent dans la fenêtre Arrivées. L'outil ne connaît que la boîte de chaque objet : un vaisseau creux passe pour un plancher.
 - **À l'entrée en promenade**, puis à chaque tuile chargée, la page vérifie les arrivées des panneaux avec le vrai décor : sans rien dessous à 40 m, la ligne disparaît. Une arrivée dans une tuile pas encore chargée reste, et le saut est annulé si la tuile n'a rien dessous.

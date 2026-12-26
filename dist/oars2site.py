@@ -112,8 +112,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.26 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oars2site.py
-MARK = "9ff68e6f"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.29 (26/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oars2site.py
+MARK = "27114162"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 for _s in (sys.stdout, sys.stderr):
     try:
@@ -447,6 +447,8 @@ def convertir(oar, a, outils, site, travail, journal):
             shutil.move(str(lum_voisin), str(lum))                  # 1.15.81 : ses lumières aussi
         if portes_voisin.exists():
             shutil.move(str(portes_voisin), str(portes))            # 1.15.272 : ses portes aussi
+        if tp_voisin.exists():
+            shutil.move(str(tp_voisin), str(tp))                    # 1.16.29 : ses panneaux de téléportation aussi (oublié en 1.16.25 : la conversion retirait ceux du site)
         if snd_voisin.exists():
             shutil.move(str(snd_voisin), str(snd))                  # 1.15.231 : ses sons aussi
         if snd_voisin_d.is_dir():

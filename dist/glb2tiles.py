@@ -163,8 +163,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.24 (25/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
-MARK = "16e95f44"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.29 (26/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/glb2tiles.py
+MARK = "b1a3708f"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -1873,6 +1873,9 @@ def lire_uv(plan, pr, jeu, tr):
     if (ox, oy, rot, sx, sy) != (0, 0, 0, 1, 1):
         co, si = math.cos(rot), math.sin(rot)
         us, vs = [ox + co * sx * u + si * sy * v for u, v in zip(us, vs)], [oy - si * sx * u + co * sy * v for u, v in zip(us, vs)]
+    for c in (us, vs):                           # 1.16.29 : UV NaN ou infinies dans le modèle : ramenées à 0, pour tous ceux qui les lisent
+        if not math.isfinite(sum(c)):
+            c[:] = [x if math.isfinite(x) else 0.0 for x in c]
     return us, vs
 
 
@@ -2041,9 +2044,6 @@ def feuillage_simple(plan, key, pr, f, res):
     fin = 4 if res >= 7 else 2
     if p.tri > (200 if res > OV_RESOLUTION else 60) and et > 0:
         inv = res / et
-        for r in set(lignes):
-            if not (math.isfinite(us[r]) and math.isfinite(vs[r])):
-                us[r] = vs[r] = 0.0
         case = {r: (int((xs[r] - p.lo[0]) * inv), int((ys[r] - p.lo[1]) * inv), int((zs[r] - p.lo[2]) * inv), math.floor(us[r] * fin), math.floor(vs[r] * fin)) for r in set(lignes)}
         # poids voulu (octets, 24 par sommet et 2 par indice) : celui du regroupement par cases, toutes pièces confondues
         vus = {min(t, t[1:] + t[:1], t[2:] + t[:2]) for t in zip(*[(case[r] for r in lignes)] * 3) if len(set(t)) == 3}

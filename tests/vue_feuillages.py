@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""1.16.4, 1.16.22 : vue d'ensemble (glb2tiles.py) : feuillages en image découpée, sol d'un seul tenant coloré sommet par sommet, finesse selon la place, part réservée aux feuillages.
+"""1.16.4, 1.16.22, 1.16.29 : vue d'ensemble (glb2tiles.py) : feuillages en image découpée, sol d'un seul tenant coloré sommet par sommet, finesse selon la place, part réservée aux feuillages.
 Prérequis : pip install pillow. Lancer : python tests/vue_feuillages.py
 """
 import os; os.environ["WEB3D_LANG"] = "fr"
@@ -163,6 +163,13 @@ try:
     ov, j, lire = vue("tapis", [(grille(1, 30, 30, 30.0, True), "arbre"), (grille(8, 8, 8), "maison")], [("Tapis", 0, [10, 0, -10]), ("Maison", 1, [60, 0, -10])])
     tri = sum(j["accessors"][p["indices"]]["count"] // 3 for p in prims(j, "vue-feuillages"))
     rapport(16 <= tri <= 100, "grand tapis de deux triangles, image répétée 30 x 30 : plusieurs images au lieu d'une seule étirée", tri)
+
+    print("--- 2 ter. coordonnées d'image invalides (1.16.29)")
+    for nom, n, mal in (("petit", 3, (0, 5, 9)), ("moyen", 9, (0, 5, 9)), ("grand", 20, (0, 5, 9)), ("tout", 9, range(200))):      # 18, 162 et 800 triangles : trois chemins différents
+        P, U, I = grille(n, 8, 10); U = [(math.nan if k % 2 else math.inf) if k in mal else q for k, q in enumerate(U)]
+        ov, j, lire = vue("nan" + nom, [((P, U, I), "arbre"), (grille(8, 8, 8), "maison")], [("Arbre", 0, [10, 0, -10]), ("Arbre bis", 0, [30, 0, -10]), ("Maison", 1, [60, 0, -10])])
+        f = prims(j, "vue-feuillages"); uv = [q for p in f for q in lire(p["attributes"]["TEXCOORD_0"])]
+        rapport(f and uv and ov["omitted"]["budget"] == 0 and ov["shapes"]["count"] < 3, f"feuillage ({nom}) aux coordonnées NaN ou infinies : la conversion va au bout, il est dans la vue d'ensemble", ov)
 
     print("--- 3. place comptée")
     bombe = grille(20, 9, 12); bombe = ([v if k % 3 != 2 else 4 * math.sin(bombe[0][k - 2]) * math.sin(bombe[0][k - 1]) for k, v in enumerate(bombe[0])],) + bombe[1:]   # arbre d'un seul tenant, pas plat

@@ -20,8 +20,8 @@
   "version": "1.16.28 (25/12/2026)"
  },
  "glb2tiles.py": {
-  "hash": "fd13b159d1b3e8daa2b54c6cbe39bb833304852b65b787800dc609d3e543ba13",
-  "version": "1.16.24 (25/12/2026)"
+  "hash": "3c5cbda3322c3d46bdbbe9fab982ed9990d06a1a48185727a2343ecca17e4ad4",
+  "version": "1.16.29 (26/12/2026)"
  },
  "iar2oar.py": {
   "hash": "bfa9cccd7b577d23f09230f8a6615ce9646c854b859906c7e019738a186d13b4",
@@ -36,8 +36,8 @@
   "version": "1.16.27 (25/12/2026)"
  },
  "oars2site.py": {
-  "hash": "8569b3671791323f4f2fef2f39e33a1428611d4fb529e44ee042442200453863",
-  "version": "1.16.26 (25/12/2026)"
+  "hash": "5776ff660d6872e3f44968e93a24e99f788b882b9d42b3c314829c9e00fd575d",
+  "version": "1.16.29 (26/12/2026)"
  },
  "presence_server.py": {
   "hash": "5a3d13bd1a961158ba97c96c9c4b708ea92aca1a321e50864dc59556d9f0d57a",

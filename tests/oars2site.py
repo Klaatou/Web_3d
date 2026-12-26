@@ -114,6 +114,12 @@ LAMPE = (b"<SceneObjectGroup><RootPart><SceneObjectPart><UUID><Guid>11111111-222
                                                   + bytes.fromhex("11111111222233334444555555555555") + bytes(16)
                                                   + struct.pack("<IH", 0x103, 512) + bytes([255] * 8) + bytes([16] * 4)) + b"</ParticleSystem>"
          b"</SceneObjectPart></RootPart><OtherParts/></SceneObjectGroup>")
+# 1.16.29 : un panneau de teleportation (place assise a 20 m) et le plancher ou il mene -> NOM.teleports.json
+OBJET = (b"<SceneObjectGroup><RootPart><SceneObjectPart><UUID><Guid>%s</Guid></UUID><Name>%s</Name><GroupPosition><X>50</X><Y>%d</Y><Z>%d</Z></GroupPosition>"
+         b"<OffsetPosition><X>0</X><Y>0</Y><Z>0</Z></OffsetPosition><RotationOffset><X>0</X><Y>0</Y><Z>0</Z><W>1</W></RotationOffset>"
+         b"<Scale><X>10</X><Y>10</Y><Z>1</Z></Scale>%s<Shape/></SceneObjectPart></RootPart><OtherParts/></SceneObjectGroup>")
+PANNEAU = OBJET % (b"22222222-2222-3333-4444-555555555555", b"Vers la tour", 50, 30, b"<SitTargetOrientation><X>0</X><Y>0</Y><Z>0</Z><W>1</W></SitTargetOrientation><SitTargetPosition><X>0</X><Y>20</Y><Z>0</Z></SitTargetPosition>")
+PLANCHER = OBJET % (b"33333333-2222-3333-4444-555555555555", b"Plancher", 70, 28, b"")
 PS_TEX = "11111111-2222-3333-4444-555555555555"
 
 
@@ -125,6 +131,9 @@ def faire_oar(chemin, lampe=False):
         if lampe:                       # 1.15.81 : une prim qui eclaire -> NOM.lights.json
             ti = tarfile.TarInfo("objects/Lampe.xml"); ti.size = len(LAMPE)
             t.addfile(ti, io.BytesIO(LAMPE))
+            for n, x in (("Panneau", PANNEAU), ("Plancher", PLANCHER)):
+                ti = tarfile.TarInfo("objects/%s.xml" % n); ti.size = len(x)
+                t.addfile(ti, io.BytesIO(x))
             tx = octets(disque(64, 64), "PNG")   # 1.15.240 : texture des particules (PNG sous un nom de JPEG 2000 : Pillow lit le contenu)
             ti = tarfile.TarInfo("assets/%s_texture.jp2" % PS_TEX); ti.size = len(tx)
             t.addfile(ti, io.BytesIO(tx))
@@ -180,6 +189,10 @@ rapport(lj.exists() and json.loads(lj.read_text(encoding="utf-8")).get("lights",
         and not (site / "Beta_Beach" / "Beta_Beach.lights.json").exists() and not (oars / "Alpha.lights.json").exists() and not (travail / "Alpha").exists(),
         "1.15.81 : Alpha.lights.json dans le site (pas a cote de l'OAR), aucun pour une region sans lumiere", sorted(p.name for p in (site / "Alpha").iterdir()) if (site / "Alpha").exists() else None)
 
+tj = site / "Alpha" / "Alpha.teleports.json"
+tp_la = lambda: tj.exists() and [e.get("n") for e in json.loads(tj.read_text(encoding="utf-8"))["teleports"]] == ["Vers la tour"] and not (oars / "Alpha.teleports.json").exists()
+rapport(tp_la() and not (site / "Beta_Beach" / "Beta_Beach.teleports.json").exists(), "1.16.29 : Alpha.teleports.json dans le site (pas a cote de l'OAR), aucun pour une region sans panneau", (tj.exists(), sorted(p.name for p in oars.iterdir())))
+
 pj = site / "Alpha" / "Alpha.particles.json"
 rapport(pj.exists() and json.loads(pj.read_text(encoding="utf-8")).get("sources", [{}])[0].get("texture") == PS_TEX + ".png" and (site / "Alpha" / "Alpha.particles" / (PS_TEX + ".png")).exists()
         and not (site / "Beta_Beach" / "Beta_Beach.particles.json").exists() and not (oars / "Alpha.particles.json").exists() and not (oars / "Alpha.particles").exists(),
@@ -193,6 +206,7 @@ rapport(r.returncode == 1 and r.stdout.count("SKIPPED") == 2 and "done: 0 conver
 r = lancer("--only", "^Alpha$", "--force", "--split", "always", "--lang", "en")
 rapport(r.returncode == 0 and (site / "Alpha" / "Alpha.tiles.json").exists() and (site / "Alpha" / "Alpha.overview.glb").exists() and not (site / "Alpha" / "Alpha.glb").exists() and rapport_json()["Alpha"]["mode"] == "tiles", "--force --split always : tuiles et vue d'ensemble, plus de GLB seul", (r.returncode, r.stdout[-400:], sorted(p.name for p in (site / "Alpha").iterdir())))
 rapport(lj.exists(), "1.15.81 : region en tuiles : Alpha.lights.json toujours dans le site")
+rapport(tp_la(), "1.16.29 : region reconvertie : ses panneaux de teleportation restent dans le site", sorted(p.name for p in oars.iterdir()))
 r = lancer("--only", "^Alpha$", "--force", "--split", "never", "--lang", "en")
 reste = sorted(p.name for p in (site / "Alpha").iterdir())
 rapport(r.returncode == 0 and (site / "Alpha" / "Alpha.glb").exists() and not any("tiles" in n or "overview" in n for n in reste), "--force --split never : retour a un GLB seul, aucune ancienne tuile ni vue d'ensemble", reste)
@@ -368,6 +382,7 @@ rapport(r1.returncode == 0 and str(fake) in r1.stdout and r2.returncode == 1 and
 faire_oar(oars / "Alpha.oar")
 r = lancer("--only", "^Alpha$", "--force", "--lang", "en")
 rapport(r.returncode == 0 and (site / "Alpha" / "Alpha.config.json").exists() and not lj.exists(), "1.15.81 : reconversion sans lumiere : Alpha.lights.json retire du site", (r.returncode, r.stdout[-300:]))
+rapport(not tj.exists(), "1.16.29 : reconversion sans panneau : Alpha.teleports.json retire du site")
 rapport(not pj.exists() and not (site / "Alpha" / "Alpha.particles").exists(), "1.15.240 : reconversion sans particules : Alpha.particles.json et Alpha.particles/ retires du site")
 
 # ---------- 1.15.230 : vrai nom de l'OAR dans la carte (titre de la config) ; une mise a jour ne le donne pas ; noms_regions.py corrige un regions.json deja fait ----------
