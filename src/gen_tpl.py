@@ -2196,9 +2196,9 @@ def oar_pack(glb_path: pathlib.Path) -> dict:
             pass                      # image absente : la page prend sa texture par defaut
     for x in [x for e in pack.get("slides", {}).get("slides", []) if isinstance(e, dict) for x in e.get("on") or [] if isinstance(x, dict)]:      # 1.16.36 : images de NOM.slides/
         for n in x.get("img") or []:
-            if isinstance(n, str) and n not in tex and re.fullmatch(r"[\w-]+\.(?:png|jpg)", n):
+            if isinstance(n, str) and n not in tex and re.fullmatch(r"[\w-]+\.(?:png|jpg|webp)", n):
                 try:
-                    tex[n] = bin_data_url(glb_path.with_name(glb_path.stem + ".slides").joinpath(n).read_bytes(), "image/png" if n.endswith(".png") else "image/jpeg")
+                    tex[n] = bin_data_url(glb_path.with_name(glb_path.stem + ".slides").joinpath(n).read_bytes(), "image/" + {"g": "png", "p": "webp"}[n[-1]] if not n.endswith(".jpg") else "image/jpeg")
                 except OSError:
                     pass
     if tex:

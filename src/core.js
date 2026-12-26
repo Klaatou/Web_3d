@@ -4668,7 +4668,7 @@ function createViewer(container, cfg0, loader) {
   const SLI = { list: [], n: 0, vus: 0, byKey: new Map(), late: new Map(), de: new WeakMap(), base: '', data: null, tex: new Map(), last: 0, w: new THREE.Vector3() }, SLI_LOIN = 60;
   const slidesOn = () => cfg.oarSlides !== false;
   function slidesSet(j, base, data) {
-    const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), im = x => x === '' || (typeof x === 'string' && /^[\w-]+\.(png|jpg)$/.test(x));
+    const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), im = x => x === '' || (typeof x === 'string' && /^[\w-]+\.(png|jpg|webp)$/.test(x));
     slidesReset(); SLI.base = base || ''; SLI.data = data || null; SLI.byKey.clear(); SLI.de = new WeakMap(); SLI.list = [];
     for (const e of (j && j.version === 1 && Array.isArray(j.slides) ? j.slides : []).slice(0, 4096)) {
       if (!e || !Array.isArray(e.on)) continue;
@@ -4730,7 +4730,7 @@ function createViewer(container, cfg0, loader) {
       t.needsUpdate = true; q.c.set(nom, t);
     }
     if (e) {
-      const a = nom.endsWith('.png') ? alphaKind(e.tex.image) : 'plein', op = m.opacity < 0.99;
+      const a = /\.(png|webp)$/.test(nom) ? alphaKind(e.tex.image) : 'plein', op = m.opacity < 0.99;
       m.transparent = op || a === 'verre' || a === 'mixte'; m.depthWrite = !(op || a === 'verre'); m.alphaTest = a === 'mixte' ? 0.05 : a === 'decoupe' ? 0.4 : 0; m.alphaToCoverage = a === 'decoupe';
     } else { m.transparent = o.tr; m.alphaTest = o.at; m.depthWrite = o.dw; m.alphaToCoverage = o.ac; }
     const av = m.map; if (m.emissiveMap && m.emissiveMap === av) m.emissiveMap = t; else if (!e && !m.emissiveMap && o.em) m.emissiveMap = o.em;

@@ -788,8 +788,8 @@ async function readOar(stem, files) {
     const f = find(n); if (f) { tex[n] = 'data:image/png;base64,' + b64(new Uint8Array(await f.arrayBuffer())); keep.push([stem + '.particles/' + n, f]); }
   }
   for (const e of pack.slides ? pack.slides.slides : []) for (const x of (e && Array.isArray(e.on) ? e.on : [])) for (const n of (x && Array.isArray(x.img) ? x.img : [])) {   // 1.16.36 : images de NOM.slides/
-    if (typeof n !== 'string' || tex[n] || !/^[\w-]+\.(png|jpg)$/.test(n)) continue;
-    const f = find(n); if (f) { tex[n] = 'data:image/' + (n.endsWith('.png') ? 'png' : 'jpeg') + ';base64,' + b64(new Uint8Array(await f.arrayBuffer())); keep.push([stem + '.slides/' + n, f]); }
+    if (typeof n !== 'string' || tex[n] || !/^[\w-]+\.(png|jpg|webp)$/.test(n)) continue;
+    const f = find(n); if (f) { tex[n] = 'data:image/' + (n.endsWith('.jpg') ? 'jpeg' : n.split('.').pop()) + ';base64,' + b64(new Uint8Array(await f.arrayBuffer())); keep.push([stem + '.slides/' + n, f]); }
   }
   if (Object.keys(tex).length) pack.textures = tex;
   return [pack, keep];

@@ -3,10 +3,11 @@
 
  1. oar2glb.images_json : minuterie, clic, tirage au sort, menu et ses pages, bouton « suivant », deux boutons (suivante, precedente), deux faces ; laisses : bougie, distributeur, sol a menu, script illisible ;
  2. OAR complet, --slides-only : fichier et images (JPEG, PNG si transparence, 1 024 pixels au plus), image absente sortie de la suite, anciens fichiers retires ;
+ 2 bis. 1.16.37 : tapis photographie sur fond blanc : marge transparente ; ecran, feuille, tapis clair et image sans marge : intacts ;
  3. page : image suivante au clic, precedente, partagee avec l'autre visiteur et l'arrivant ; defilement a l'horloge, le meme pour tous ; matiere d'un voisin intacte ; une seule face ; case de Reglages ;
  4. fusion, tuiles, tuiles compressees (si gltfpack est la), page autonome.
 Non teste : Windows, Edge, carte graphique, conversion complete par convoar. Lancer : python tests/images_script.py (apres python build.py)"""
-import asyncio, base64, functools, http.server, io, json, os, shutil, struct, subprocess, sys, tarfile, threading
+import asyncio, base64, functools, http.server, io, json, math, os, shutil, struct, subprocess, sys, tarfile, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from h37 import *
 import h37
@@ -15,7 +16,7 @@ from asseoir import Page
 from glbfab import png
 sys.path.insert(0, str(ROOT / "tools"))
 import oar2glb
-from PIL import Image
+from PIL import Image, ImageDraw
 
 S = {"clic": "integer i; default { touch_start(integer n) { if (llDetectedKey(0) == llGetOwner()) { i = i + 1; if (i >= llGetInventoryNumber(INVENTORY_TEXTURE)) i = 0; llSetTexture(llGetInventoryName(INVENTORY_TEXTURE, i), ALL_SIDES); } } }",
      "temps": "integer i; default { state_entry() { llSetTimerEvent(2.0); } timer() { i = (i + 1) % llGetInventoryNumber(INVENTORY_TEXTURE); llSetTexture(llGetInventoryName(INVENTORY_TEXTURE, i), 1); } }",
@@ -72,7 +73,7 @@ def uuid_te(faces):
     return base64.b64encode(o).decode()
 
 
-OBJ = [("Tapis", "clic", "abcd", (100, 100, 10.6), 1), ("Ecran", "temps", "abc", (106, 100, 10.6), 2), ("Voisin", None, "", (112, 100, 10.6), 1), ("Panneau", "clic", "ab", (118, 100, 10.6), 1)]
+OBJ = [("Tapis", "clic", "abcd", (100, 100, 10.6), 1), ("Ecran", "temps", "abc", (106, 100, 10.6), 2), ("Voisin", None, "", (112, 100, 10.6), 1), ("Panneau", "clic", "ab", (118, 100, 10.6), 1)]      # Panneau : boite, jamais decoupee
 
 
 def oar(path, objets=OBJ):
@@ -102,6 +103,27 @@ def test_oar():
     rapport([x.name for x in v.iterdir()] == ["reg.oar"], "plus d'objet : les anciens fichiers sont retires", [x.name for x in v.iterdir()]); return d
 
 
+def photo(marge=60, bord=False, tapis=(150, 20, 20), taille=256):
+    im = Image.new("RGB", (taille, taille), (253, 253, 252)); d = ImageDraw.Draw(im); d.rectangle((marge, 4 if marge else 0, taille - 1 - marge, taille - (5 if marge else 1)), fill=tapis); d.ellipse((100, 100, 156, 156), fill=(255, 255, 255))
+    if bord: d.rectangle((0, 0, taille - 1, taille - 1), outline=(150, 150, 160))
+    b = io.BytesIO(); im.save(b, "JPEG", quality=88); return b.getvalue()
+
+
+def test_marge():
+    print("--- 2 bis. marge blanche"); lu = lambda r: Image.open(io.BytesIO(r[0])).convert("RGBA")
+    for nom, b in (("photo de tapis", photo()), ("avec un filet au bord", photo(bord=True))):
+        r = oar2glb.img_marge(b); q = r and lu(r); rapport(r and [q.getpixel(p)[3] for p in ((0, 0), (20, 128), (250, 5), (128, 128), (70, 20), (180, 240))] == [0, 0, 0, 255, 255, 255], nom + " : marge transparente, motif blanc du milieu garde", q and [q.getpixel(p) for p in ((0, 0), (20, 128), (128, 128))])
+    rapport(oar2glb.img_marge(photo(0)) is None and oar2glb.img_marge(photo(tapis=(250, 250, 248))) is None, "tapis qui remplit l'image, tapis clair : intacts")
+    h = math.sqrt(0.5); plat = lambda **k: oar2glb._img_tapis({"parts": [part(0, **dict({"scale": (4, 4, 0.05)}, **k))]}, 0)
+    rapport(plat() and plat(rot=[0, 0, h, h]) and plat(scale=(0.05, 4, 4), rot=[0, h, 0, h]) and not plat(rot=[h, 0, 0, h]) and not plat(scale=(0.5, 0.4, 0.01)) and not plat(scale=(3, 3, 1)), "tapis : a plat, mince, 1 m au moins ; ecran debout, feuille et caisse : non")
+    d = tmp / "marge"; d.mkdir(); im = Image.open(io.BytesIO(photo())); S2 = {"scripts": S, "notes": {}, "groups": [{"parts": [part(0, "clic", imgs="ab", nom="Tapis", scale=(4, 4, 0.05))]}, {"parts": [part(1, "clic", imgs="ab", nom="Ecran", scale=(4, 0.05, 4))]}]}
+    with tarfile.open(d / "o.oar", "w:gz") as t:
+        for n in "ab":
+            b = io.BytesIO(); im.save(b, "JPEG2000"); ti = tarfile.TarInfo("assets/%s_texture.jp2" % IMG[n]); ti.size = len(b.getvalue()); t.addfile(ti, io.BytesIO(b.getvalue()))
+    oar2glb.images_ecrire(S2, (256.0, 256.0), 1e4, d / "o.slides.json", d / "o.oar"); j = {x["on"][0]["n"]: x["on"][0] for x in json.loads((d / "o.slides.json").read_text(encoding="utf-8"))["slides"]}; l = sorted(x.name for x in (d / "o.slides").iterdir())
+    rapport([x.rsplit(".", 1)[0] for x in j["Tapis"]["img"]] == [IMG["a"] + "-t", IMG["b"] + "-t"] and j["Ecran"]["img"] == ["", IMG["b"] + ".jpg"] and "tapis" not in j["Tapis"] and len(l) == 3, "meme image : decoupee pour le tapis (celle de l'OAR aussi), entiere pour l'ecran", (j, l))
+
+
 def region(path):
     """cubes textures ; Ecran : deux morceaux (faces 0 et 1) de meme matiere"""
     F = [(0, 2, 1, 0, 3, 2), (4, 5, 6, 4, 6, 7), (0, 1, 5, 0, 5, 4), (3, 6, 2, 3, 7, 6), (0, 7, 3, 0, 4, 7), (1, 2, 6, 1, 6, 5)]
@@ -120,6 +142,13 @@ def region(path):
          "images": [{"bufferView": 3, "mimeType": "image/png"}], "textures": [{"source": 0}], "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}}, {"pbrMetallicRoughness": {"baseColorFactor": [0.5, 0.6, 0.5, 1], "metallicFactor": 0}}],
          "meshes": [{"primitives": [pr(2, 0)]}, {"primitives": [pr(3, 0), pr(4, 0)]}, {"primitives": [pr(2, 1)]}], "nodes": nodes, "scenes": [{"nodes": list(range(len(nodes)))}], "scene": 0}
     js = json.dumps(g).encode(); js += b" " * (-len(js) % 4); path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+
+
+def marge(s):      # le Panneau montre une image decoupee
+    r = oar2glb.img_marge(photo()); f = s / "reg.slides.json"; j = json.loads(f.read_text(encoding="utf-8")); (s / "reg.slides" / ("tapis-t" + r[1])).write_bytes(r[0])
+    for x in j["slides"]:
+        if x["on"][0]["n"] == "Panneau": x["on"][0]["img"][1] = "tapis-t" + r[1]
+    f.write_text(json.dumps(j), encoding="utf-8")
 
 
 INF = "(() => { const o = {}; for (const s of window.__v.slideInfo()) o[s.key.split(':')[1]] = { i: s.i, f: s.faces.map(q => q.i), nom: s.faces.map(q => q.nom.slice(6, 8)), n: s.n }; return o; })()"
@@ -149,6 +178,8 @@ async def scenario(v, T, w=None, u=None):
     else:
         await clic(v, "Tapis"); await clic(v, "Tapis")
     x = await v.ev(INF); p = await v.ev(PIX % "Tapis"); rapport(x["Tapis"]["i"] == 0 and p == "r", T("fin de la suite : retour a l'image de l'OAR"), (x, p))
+    await v.devant("Panneau", 3); await clic(v, "Panneau"); await v.pg.wait_for_timeout(400); m = await v.ev("(() => { let r = null; window.__v.scene.getObjectByName('Panneau').traverse(o => { if (o.isMesh) r = [o.material.map.image.width, o.material.alphaTest, o.material.transparent]; }); return r; })()")
+    rapport(m == [256, 0.4, False], T("image decoupee (WebP) : le vide autour du tapis est ajoure"), m); await clic(v, "Panneau")
     await v.devant("Ecran", 3); vus = set()
     for _ in range(18):
         vus.add((await v.ev(INF))["Ecran"]["f"][0]); await v.pg.wait_for_timeout(400)
@@ -159,13 +190,13 @@ async def scenario(v, T, w=None, u=None):
 
 async def main():
     from playwright.async_api import async_playwright
-    test_script(); d = test_oar(); pres, port = lancer_presence("--max-per-ip", "50"); a = "const viewer = createViewer("; outil = shutil.which("gltfpack")
+    test_script(); d = test_oar(); test_marge(); pres, port = lancer_presence("--max-per-ip", "50"); a = "const viewer = createViewer("; outil = shutil.which("gltfpack")
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
         br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
         try:
             for mode in ("un", "fusion", "tuiles") + (("compresse",) if outil else ()):
-                print("--- page :", mode); s = tmp / ("img_" + mode); s.mkdir(); region(s / "reg.glb"); src = [s / "reg.glb"]; shutil.copy(d / "reg.slides.json", s); shutil.copytree(d / "reg.slides", s / "reg.slides")
+                print("--- page :", mode); s = tmp / ("img_" + mode); s.mkdir(); region(s / "reg.glb"); src = [s / "reg.glb"]; shutil.copy(d / "reg.slides.json", s); shutil.copytree(d / "reg.slides", s / "reg.slides"); marge(s)
                 if mode in ("tuiles", "compresse"):
                     r = subprocess.run([sys.executable, str(DIST / "glb2tiles.py"), str(s / "reg.glb"), "--output", str(s), "--force", "--nopause"] + (["--compress"] if mode == "compresse" else []), stdin=subprocess.DEVNULL, capture_output=True); assert r.returncode == 0, r.stdout[-900:]
                     (s / "reg.glb").unlink(); src = ["--tiles", s / "reg.tiles.json"]

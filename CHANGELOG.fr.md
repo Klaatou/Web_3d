@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.37 - tapis sans fond blanc
+- Constat de Klaatou dans Dragonfyre : en changeant de tapis, un fond blanc reste autour. **Cause** : ce blanc est dans l'image, une photo carrée d'un tapis plus étroit ; OpenSim le montre aussi.
+- `oar2glb.py` rend transparent le blanc qui part du bord de l'image, pour un objet posé à plat, mince et d'au moins 1 m de côté, image de l'OAR comprise. Les motifs blancs du tapis restent. Écrans, tableaux, panneaux et feuilles gardent leur fond ; un tapis presque tout blanc aussi.
+- Ces images sont écrites en WebP dans `NOM.slides/` : mettre à jour la page en même temps. Régions déjà faites : `oars2site.py ... --slides-only --force`.
+- Tests : `tests/images_script.py` ; essayé sur six vraies images de Dragonfyre. Non essayé : Windows, Edge.
+
 ### 26/12/2026 : 1.16.36 - objets qui changent d'image
 - **Diaporamas des OAR** : `oar2glb.py` joue à blanc le script des objets qui changent d'image (écrans, tableaux, stores, tapis, panneaux libre / occupé) et écrit `NOM.slides.json` et `NOM.slides/`, copiés par `oars2site.py`. La page rejoue la suite : seule, à l'horloge commune, ou au clic (image suivante, vue par tous). Un menu d'images devient « image suivante ». Le clic est ouvert à tous, même s'il était réservé au propriétaire.
 - **Réglages** : case **Images qui changent**, décochée en rendu léger. Le serveur de présence ne change pas.

@@ -660,7 +660,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.16.36 (26/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.36 (26/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.16.37 (26/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.37 (26/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -5228,7 +5228,7 @@ function createViewer(container, cfg0, loader) {
   const SLI = { list: [], n: 0, vus: 0, byKey: new Map(), late: new Map(), de: new WeakMap(), base: '', data: null, tex: new Map(), last: 0, w: new THREE.Vector3() }, SLI_LOIN = 60;
   const slidesOn = () => cfg.oarSlides !== false;
   function slidesSet(j, base, data) {
-    const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), im = x => x === '' || (typeof x === 'string' && /^[\w-]+\.(png|jpg)$/.test(x));
+    const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), im = x => x === '' || (typeof x === 'string' && /^[\w-]+\.(png|jpg|webp)$/.test(x));
     slidesReset(); SLI.base = base || ''; SLI.data = data || null; SLI.byKey.clear(); SLI.de = new WeakMap(); SLI.list = [];
     for (const e of (j && j.version === 1 && Array.isArray(j.slides) ? j.slides : []).slice(0, 4096)) {
       if (!e || !Array.isArray(e.on)) continue;
@@ -5290,7 +5290,7 @@ function createViewer(container, cfg0, loader) {
       t.needsUpdate = true; q.c.set(nom, t);
     }
     if (e) {
-      const a = nom.endsWith('.png') ? alphaKind(e.tex.image) : 'plein', op = m.opacity < 0.99;
+      const a = /\.(png|webp)$/.test(nom) ? alphaKind(e.tex.image) : 'plein', op = m.opacity < 0.99;
       m.transparent = op || a === 'verre' || a === 'mixte'; m.depthWrite = !(op || a === 'verre'); m.alphaTest = a === 'mixte' ? 0.05 : a === 'decoupe' ? 0.4 : 0; m.alphaToCoverage = a === 'decoupe';
     } else { m.transparent = o.tr; m.alphaTest = o.at; m.depthWrite = o.dw; m.alphaToCoverage = o.ac; }
     const av = m.map; if (m.emissiveMap && m.emissiveMap === av) m.emissiveMap = t; else if (!e && !m.emissiveMap && o.em) m.emissiveMap = o.em;
@@ -11125,7 +11125,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.16.36 (26/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.16.37 (26/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

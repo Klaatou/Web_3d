@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.36 (26/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
-MARK = "a372677f"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.37 (26/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
+MARK = "17420526"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -7323,6 +7323,72 @@ def _te_groupes(b64, nf):
     return [vus.index(s) for s in sig]
 
 
+def _img_tapis(grp, i):
+    """1.16.37 : la partie i est posee a plat (son axe mince est vertical, a 15 degres pres), mince et d'au moins 1 m de cote : un tapis, pas un ecran ni une feuille"""
+    p, q0 = grp["parts"][i], _rn(grp["parts"][0]["rot"] or (0.0, 0.0, 0.0, 1.0))
+    e = p["scale"] or (0.0, 0.0, 0.0)
+    k = min(range(3), key=lambda c: e[c])
+    if e[k] > 0.3 or sorted(e)[1] < 1.0:
+        return False
+    q = q0 if i == 0 else _rm(q0, _rn(p["rot"] or (0.0, 0.0, 0.0, 1.0)))
+    return abs(_rv(q, tuple(float(c == k) for c in range(3)))[2]) > 0.966
+
+
+def img_marge(blob):
+    """1.16.37 : photo de tapis sur fond blanc (octets JPEG ou PNG) : le blanc qui part du bord de l'image devient transparent. Rend (octets, extension), ou None si rien n'est a retirer : image deja
+    transparente, moins de 2,5 % de marge, ou plus de 70 % (un tapis clair). Le blanc est suivi en ligne droite depuis chaque bord : un motif blanc a l'interieur reste"""
+    from PIL import ImageChops, ImageFilter
+    Image = pbr_pillow()
+    im = Image.open(io.BytesIO(blob))
+    if im.mode != "RGB":
+        return None
+    r, v, b = im.split()
+    clair = ImageChops.darker(ImageChops.darker(r, v), b).point(lambda c: 255 if c >= 225 else 0).filter(ImageFilter.MedianFilter(5))      # le grain de la compression n'arrete pas la marge
+
+    def lignes(m):
+        w, d, out = m.size[0], m.tobytes(), bytearray()
+        for y in range(m.size[1]):
+            l = d[y * w:(y + 1) * w]
+            g = w - len(l.lstrip(b"\xff"))
+            k = 0 if g == w else w - len(l.rstrip(b"\xff"))
+            out += b"\xff" * g + b"\0" * (w - g - k) + b"\xff" * k
+        return Image.frombytes("L", m.size, bytes(out))
+    T = getattr(Image, "Transpose", Image).TRANSPOSE
+    w, h = im.size
+    f = max(2, min(w, h) // 100)                       # un filet au bord de la photo n'arrete pas la marge : on part de juste derriere, puis le bord suit son voisin
+    if min(w, h) < 32:
+        return None
+    tout, clair = clair, clair.crop((f, f, w - f, h - f))
+    q = ImageChops.lighter(lignes(clair), lignes(clair.transpose(T)).transpose(T))
+    marge = Image.new("L", (w, h))
+    a, b_ = w - 2 * f, h - 2 * f
+    for x in (0, w - f):
+        marge.paste(q.crop((0 if x == 0 else a - 1, 0, 1 if x == 0 else a, b_)).resize((f, b_), 0), (x, f))
+    marge.paste(q, (f, f))
+    for y in (0, h - f):
+        marge.paste(marge.crop((0, f if y == 0 else h - f - 1, w, f + 1 if y == 0 else h - f)).resize((w, f), 0), (0, y))
+    bande = tout.copy()                                # marge plus mince que le filet : le blanc de cette bande part aussi
+    bande.paste(0, (f, f, w - f, h - f))
+    marge = ImageChops.lighter(marge, ImageChops.lighter(bande, ImageChops.lighter(lignes(tout), lignes(tout.transpose(T)).transpose(T))))
+    part = marge.histogram()[255] / float(im.size[0] * im.size[1])
+    if not 0.025 <= part <= 0.7:
+        return None
+    marge = marge.filter(ImageFilter.MaxFilter(3))      # un pixel de plus : le lisere clair du bord
+    garde = ImageChops.invert(marge)
+    n = max(1, garde.histogram()[255])
+    moy = tuple(int(sum(c * k for c, k in enumerate(x.histogram(garde))) / n) for x in (r, v, b))      # sous le transparent, la couleur moyenne du tapis : pas de halo blanc de loin
+    im.paste(moy, (0, 0), marge)
+    im.putalpha(garde)
+    out = io.BytesIO()
+    try:
+        im.save(out, "WEBP", quality=88)
+        return out.getvalue(), ".webp"
+    except Exception:
+        out = io.BytesIO()
+        im.save(out, "PNG")
+        return out.getvalue(), ".png"
+
+
 def images_json(scan, size, vmax):
     """1.16.36 : fiches de X.slides.json, avec l'identifiant des images. Rend (fiches, bilan). Repere du GLB brut, comme X.doors.json.
     slides : [{"every" : secondes par image (absent : au clic), "random" : true si le script tire au sort, "tap", "back" : [{"n", "p"}] parties a cliquer (image suivante, precedente),
@@ -7412,6 +7478,8 @@ def images_json(scan, size, vmax):
                         if g and k[1] < len(g) and g.count(g[k[1]]) == 1:
                             x["g"] = [max(g) + 1, [g[k[1]]]]
                 x["img"] = [s[j] for s in suite]
+                if _img_tapis(grp, k[0]):
+                    x["tapis"] = repos(k) or ""        # interne, retire a l'ecriture : l'image de l'OAR a peut-etre aussi une marge
                 fiche["on"].append(x)
             out.append(fiche)
         if len(out) > n0:
@@ -7432,7 +7500,8 @@ def images_ecrire(scan, size, vmax, out, oar):
     if out.exists():
         out.unlink()
     shutil.rmtree(str(dos), ignore_errors=True)
-    voulus, noms, poids = {u for f in fiches for x in f["on"] for u in x["img"] if u}, {}, 0
+    voulus, noms, poids = {u for f in fiches for x in f["on"] for u in x["img"] + [x.get("tapis")] if u}, {}, 0
+    plats, coupes = {u for f in fiches for x in f["on"] if "tapis" in x for u in x["img"] + [x["tapis"]] if u}, {}
     if voulus and pbr_pillow() is None:
         print(_tr("py.oar2glb.img_pillow"))
         return
@@ -7447,16 +7516,22 @@ def images_ecrire(scan, size, vmax, out, oar):
                         noms[u] = u + (".png" if r[1] == "image/png" else ".jpg")
                         (dos / noms[u]).write_bytes(r[0])
                         poids += len(r[0])
+                        c = img_marge(r[0]) if u in plats and r[1] == "image/jpeg" else None      # 1.16.37 : tapis photographie sur fond blanc
+                        if c:
+                            coupes[u] = u + "-t" + c[1]
+                            (dos / coupes[u]).write_bytes(c[0])
+                            poids += len(c[0])
     bons, sers = [], set()
     for f in fiches:
         n = len(f["on"][0]["img"])
         ok = [i for i in range(n) if all(not x["img"][i] or x["img"][i] in noms for x in f["on"])]
         for x in f["on"]:
-            x["img"] = [noms.get(x["img"][i], "") for i in ok]
+            t = x.pop("tapis", None)
+            x["img"] = [noms.get(u, "") if t is None else coupes.get(u or t, noms.get(u, "")) for u in (x["img"][i] for i in ok)]
         if len({tuple(x["img"][i] for x in f["on"]) for i in range(len(ok))}) > 1:
             bons.append(f)
             sers |= {i for x in f["on"] for i in x["img"] if i}
-    for n in set(noms.values()) - sers:
+    for n in (set(noms.values()) | set(coupes.values())) - sers:
         poids -= (dos / n).stat().st_size
         (dos / n).unlink()
     if bons:

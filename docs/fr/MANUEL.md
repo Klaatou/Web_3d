@@ -1141,6 +1141,7 @@ Un objet dont le script change l'image (écran, tableau, store, tapis, panneau l
 - **Clic simple**, à 15 m au plus : image suivante, vue par tous les visiteurs et par ceux qui arrivent. Après la dernière, l'image de l'OAR revient. Un objet qui ouvrait un menu d'images passe lui aussi à la suivante ; un bouton « précédente » marche s'il est une partie de l'objet.
 - **Pour tous** : même quand le script réservait le clic au propriétaire.
 - **Images** : 1 024 pixels de côté au plus, chargées à 60 m de l'objet.
+- **Tapis photographiés sur fond blanc** (1.16.37) : pour un objet posé à plat, mince et d'au moins 1 m de côté, le blanc qui part du bord de l'image devient transparent : le sol se voit autour du tapis. OpenSim montre ce blanc. Écrans, tableaux, panneaux et feuilles gardent leur fond, comme un tapis presque tout blanc.
 - **Réglages** : la case **Images qui changent** rend à chaque objet l'image de l'OAR. Le rendu léger la décoche.
 - **Laissés** : distributeurs, rangements de textures, jeux, plans à zones cliquables, sols à menu (carrés d'herbe). Un script non compris est compté et nommé dans le journal : l'objet garde son image ; un tableau (zone image) peut être posé à la place.
 - **Régions déjà converties** : `oars2site.py ... --slides-only`, sans reconvertir. Dans une tuile compressée avant la 1.16.36, une face réunie avec d'autres faces de même aspect garde son image.

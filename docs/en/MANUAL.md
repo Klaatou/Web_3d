@@ -1141,6 +1141,7 @@ An object whose script changes its picture (screen, painting, blind, rug, vacant
 - **Single click**, 15 m away at most: next picture, seen by all visitors and by those who arrive. After the last one, the picture of the OAR comes back. An object that opened a menu of pictures also goes to the next one; a "previous" button works if it is a part of the object.
 - **For everyone**: even when the script kept the click for the owner.
 - **Pictures**: 1,024 pixels on a side at most, loaded within 60 m of the object.
+- **Rugs photographed on a white background** (1.16.37): for an object lying flat, thin and at least 1 m on each side, the white that starts from the edge of the picture becomes transparent: the floor shows around the rug. OpenSim shows this white. Screens, paintings, signs and sheets keep their background, like an almost white rug.
 - **Settings**: the **Changing pictures** box gives each object the picture of the OAR back. Light rendering unticks it.
 - **Left out**: vendors, texture organizers, games, maps with clickable areas, floors with a menu (grass squares). A script that is not understood is counted and named in the log: the object keeps its picture; a painting (image zone) can be placed instead.
 - **Regions already converted**: `oars2site.py ... --slides-only`, without converting again. In a tile compressed before 1.16.36, a face joined with other faces of the same look keeps its picture.
