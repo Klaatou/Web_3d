@@ -1114,3 +1114,5 @@ Optional, next to `regions.json`. `categories_carte.py` writes it from an Excel 
 | `seat` | list of 3 numbers | optional (1.16.31): top of the seat, once the shift of the body by the driving animation is counted; comes before `s` |
 | `snd` | object | optional: `start` (sound and volume) and `loops` (from which speed, sound, volume) |
 | `sounds` | object | optional, beside `vehicles`: the sounds, in base64 (4 MB at most per region) |
+
+**In an exported GLB** (1.16.32): the same entry, without `n`, `p` or `sounds`, is in `scenes[0].extras.vehicle`, with `version` at 1; places and directions in the frame of the file. The sounds are in `asset.extras.vehicleSounds`. On import, the page keeps at most 6 million characters of imported sounds.

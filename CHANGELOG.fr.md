@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.32 - un véhicule exporté reste un véhicule
+- Demande de Klaatou : **Exporter** écrit dans le GLB d'un véhicule ses vitesses, sa marche arrière, son siège, son avant et ses bruits. Importé dans une autre région, il se conduit comme l'original. Un GLB exporté avant est à refaire. **Exporter région** et **Exporter tuile** ne changent pas.
+- **Portière ouverte** : quand la racine d'une voiture est invisible, ses réglages sont rattachés à sa première partie visible, parfois une portière. Prendre le volant portière ouverte tournait l'avant et le siège avec elle. La place est maintenant comptée portière fermée.
+- Tests : `tests/vehicules.py`. Non essayé : une vraie région, le son.
+
 ### 26/12/2026 : 1.16.31 - conducteur sur l'assise, moteurs entendus par tous
 - Constat de Klaatou : le conducteur est assis sur le tableau de bord. **Cause** : le script compte sur l'animation de conduite pour déplacer le corps (92 cm en arrière et 83 cm plus bas pour la plus courante des voitures), et la page n'en tenait pas compte. `oar2glb.py` lit maintenant ce déplacement dans l'animation et écrit l'assise (`seat`) dans `NOM.vehicles.json`. La page s'y pose, à 25 cm près sur la surface la plus proche.
 - **Moteurs entendus par tous** : les autres visiteurs entendent un véhicule conduit jusqu'à 60 m, selon sa vitesse, sa distance et son côté ; les 4 plus proches au plus. Le serveur de présence ne change pas. Un visiteur qui arrive n'entend un véhicule déjà conduit qu'à son prochain mouvement.

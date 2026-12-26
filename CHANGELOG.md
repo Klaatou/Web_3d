@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 26/12/2026: 1.16.32 - an exported vehicle stays a vehicle
+- Asked by Klaatou: **Export** writes in the GLB of a vehicle its speeds, its reverse, its seat, its front and its sounds. Imported into another region, it drives like the original. A GLB exported before has to be exported again. **Export region** and **Export tile** do not change.
+- **Door open**: when the root of a car is invisible, its settings are attached to its first visible part, sometimes a door. Taking the wheel with the door open turned the front and the seat with it. The place is now counted with the door closed.
+- Tests: `tests/vehicules.py`. Not tried: a real region, the sound.
+
 ### 26/12/2026: 1.16.31 - driver on the seat, engines heard by everyone
 - Seen by Klaatou: the driver sits on the dashboard. **Cause**: the script relies on the driving animation to shift the body (92 cm back and 83 cm down for the most common one of the cars), and the page did not count it. `oar2glb.py` now reads this shift in the animation and writes the seat (`seat`) in `NOM.vehicles.json`. The page sits there, within 25 cm on the nearest surface.
 - **Engines heard by everyone**: the other visitors hear a driven vehicle up to 60 m, according to its speed, its distance and its side; at most the 4 nearest. The presence server does not change. A visitor who arrives hears a vehicle already driven only from its next movement.

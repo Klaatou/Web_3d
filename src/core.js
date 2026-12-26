@@ -4664,14 +4664,18 @@ function createViewer(container, cfg0, loader) {
   }
   // 1.16.30 : vehicules de l'OAR (NOM.vehicles.json, repere du GLB brut) : la partie qui porte le script est retrouvee par son nom et sa place ; userData.vehicle la suit dans les copies des
   // tuiles : f : avant, s : place du conducteur, d : son regard (repere du noeud), v : rapports (m/s), r : marche arriere, a : temps de reponse, snd : bruits du moteur
-  const VEH = { list: [], sons: {} };
-  function vehSet(j) {
-    const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), num = (x, a, b) => (Number.isFinite(x) && x >= a && x <= b ? x : 0);
-    const son = x => Array.isArray(x) && typeof x[0] === 'string' && num(x[1], 0, 1) ? [x[0], x[1]] : null, ok = j && j.version === 1 && Array.isArray(j.vehicles);
-    VEH.sons = ok && j.sounds && typeof j.sounds === 'object' ? j.sounds : {};
-    VEH.list = (ok ? j.vehicles : []).slice(0, 4096).filter(e => e && typeof e.n === 'string' && v3(e.p)).map(e => ({ n: e.n, p: e.p.slice(), t: e.t === 'boat' || e.t === 'fly' ? e.t : 'car', f: v3(e.f) ? e.f : null, s: v3(e.s) ? e.s : null, z: v3(e.seat) ? e.seat : null, d: v3(e.d) ? e.d : null,
+  const VEH = { list: [], sons: {}, sonsImp: {}, imp: 0 }, VEH_SONS_MAX = 6e6;   // 1.16.32 : sonsImp : bruits des vehicules importes (caracteres base64, au plus VEH_SONS_MAX)
+  const vehSon = id => { const x = Object.prototype.hasOwnProperty.call(VEH.sons, id) ? VEH.sons[id] : Object.prototype.hasOwnProperty.call(VEH.sonsImp, id) ? VEH.sonsImp[id] : null; return typeof x === 'string' ? x : null; };
+  function vehLit(e) {   // reglages d'une fiche (vehicles.json, ou GLB exporte), verifies ; places et directions laissees dans leur repere
+    const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), num = (x, a, b) => (Number.isFinite(x) && x >= a && x <= b ? x : 0), son = x => Array.isArray(x) && typeof x[0] === 'string' && num(x[1], 0, 1) ? [x[0], x[1]] : null;
+    return { t: e.t === 'boat' || e.t === 'fly' ? e.t : 'car', f: v3(e.f) ? e.f : null, s: v3(e.s) ? e.s : null, z: v3(e.seat) ? e.seat : null, d: v3(e.d) ? e.d : null,
       v: (Array.isArray(e.v) ? e.v : []).filter(x => num(x, 0.1, 400)).slice(0, 32), r: num(e.r, 0.1, 100), a: num(e.a, 0.01, 20), start: e.snd ? son(e.snd.start) : null,
-      loops: (e.snd && Array.isArray(e.snd.loops) ? e.snd.loops : []).slice(0, 8).map(x => Array.isArray(x) && Number.isFinite(x[0]) && son(x.slice(1)) ? [x[0], ...son(x.slice(1))] : null).filter(Boolean) }));
+      loops: (e.snd && Array.isArray(e.snd.loops) ? e.snd.loops : []).slice(0, 8).map(x => Array.isArray(x) && Number.isFinite(x[0]) && son(x.slice(1)) ? [x[0], ...son(x.slice(1))] : null).filter(Boolean) };
+  }
+  function vehSet(j) {
+    const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), ok = j && j.version === 1 && Array.isArray(j.vehicles);
+    VEH.sons = ok && j.sounds && typeof j.sounds === 'object' ? j.sounds : {};
+    VEH.list = (ok ? j.vehicles : []).slice(0, 4096).filter(e => e && typeof e.n === 'string' && v3(e.p)).map(e => ({ n: e.n, p: e.p.slice(), ...vehLit(e) }));
     if (model) { if (TL.on) { for (const t of TL.tiles) if (t.grp) vehBind(t.grp); if (TL.moved) vehBind(TL.moved); } else vehBind(model); }
     return VEH.list.length;
   }
@@ -4682,13 +4686,39 @@ function createViewer(container, cfg0, loader) {
     for (const e of VEH.list) { if (!par.has(e.n)) par.set(e.n, []); par.get(e.n).push(e); }
     scope.traverse(o => {
       const c = o.userData && par.get(o.userData.name || ''); if (!c || (o.userData.name === undefined && !o.isMesh)) return;
-      m.copy(o.matrixWorld); const top = carryNodeOf(o), w = top && CARRY_ORIG.get(top);
+      const top = carryNodeOf(o), w = top && CARRY_ORIG.get(top); m.copy(vehRepos(o, top));   // 1.16.32 : portiere fermee, roue a l'arret
       if (w) { const a = new THREE.Matrix4().compose(w.p, w.q, w.s); if (top.parent) a.premultiply(top.parent.matrixWorld); m.premultiply(new THREE.Matrix4().copy(top.matrixWorld).invert()).premultiply(a); }   // deja deplace par quelqu'un : sa place d'origine
       wp.setFromMatrixPosition(m).applyMatrix4(inv);
       const e = c.find(x => Math.hypot(wp.x - x.p[0], wp.y - x.p[1], wp.z - x.p[2]) <= OAR_GLOW_TOL); if (!e) return;
       m.decompose(z.clone(), q, z.clone()); q.invert(); const b = new THREE.Matrix4().copy(m).invert(), dir = a => a && new THREE.Vector3(...a).transformDirection(M).applyQuaternion(q).toArray();
       o.userData.vehicle = { t: e.t, v: e.v, r: e.r, a: e.a, f: dir(e.f), d: dir(e.d), s: e.s && new THREE.Vector3(...e.s).applyMatrix4(M).applyMatrix4(b).toArray(), z: e.z && new THREE.Vector3(...e.z).applyMatrix4(M).applyMatrix4(b).toArray(), start: e.start, loops: e.loops };
     });
+  }
+  // 1.16.32 : la partie qui porte la fiche peut etre une portiere (racine de l'objet invisible) ou tourner : sa place porte fermee, a l'arret, sous top. Avant, portiere ouverte, l'avant et le siege tournaient avec elle
+  function vehRepos(o, top) {
+    const L = []; let q = o; for (; q.parent && q !== top; q = q.parent) L.push(q);
+    const m = q.matrixWorld.clone(), l = new THREE.Matrix4();
+    for (const x of L.reverse()) { const k = KFM.by.get(x), t = SPIN.list.find(e => e.o === x); m.multiply(k ? l.compose(k.bp, k.bq, x.scale) : t ? l.compose(x.position, t.q0, x.scale) : l.compose(x.position, x.quaternion, x.scale)); }
+    return m;
+  }
+  // fiche a ecrire dans un objet exporte (repere du fichier : axes du monde, origine o) et ses bruits ; null : pas un vehicule, ou une partie seulement
+  function vehOut(n, o) {
+    if (carryNodeOf(n) !== n && !isImportedNode(n)) return null;
+    const vh = vehOf(n); if (!vh) return null; n.updateWorldMatrix(true, true);
+    const V = vh.V, m = vehRepos(vh.o, n), q = new THREE.Quaternion(), a = v => v.toArray().map(x => Math.round(x * 1e4) / 1e4 + 0); m.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+    const pt = p => a(new THREE.Vector3(...p).applyMatrix4(m).sub(o)), dir = d => a(new THREE.Vector3(...d).applyQuaternion(q)), x = { version: 1, t: V.t }, sons = {};
+    if (V.v && V.v.length) x.v = V.v; if (V.r) x.r = V.r; if (V.a) x.a = V.a; if (V.f) x.f = dir(V.f); if (V.d) x.d = dir(V.d); if (V.s) x.s = pt(V.s); if (V.z) x.seat = pt(V.z);
+    const la = e => { const b = vehSon(e); if (b) sons[e] = b; return !!b; }, st = V.start && la(V.start[0]) ? V.start : null, lo = (V.loops || []).filter(l => la(l[1]));
+    if (st || lo.length) { x.snd = {}; if (st) x.snd.start = st; if (lo.length) x.snd.loops = lo; }
+    return { scene: { vehicle: x }, asset: Object.keys(sons).length ? { vehicleSounds: sons } : null };
+  }
+  function vehIn(grp, asset) {   // vehicule importe : reglages verifies, dans le repere du groupe importe
+    const e = grp.userData.vehicle; grp.traverse(o => { if (o.userData && o.userData.vehicle) delete o.userData.vehicle; });
+    if (!e || typeof e !== 'object' || e.version !== 1) return;
+    grp.userData.vehicle = vehLit(e); VEH.imp++;
+    const S = asset && asset.extras && asset.extras.vehicleSounds; if (!S || typeof S !== 'object') return;
+    let n = 0; for (const k in VEH.sonsImp) n += VEH.sonsImp[k].length;
+    for (const k of Object.keys(S).slice(0, 16)) { const b = S[k]; if (k.length > 64 || typeof b !== 'string' || b.length > 900000 || vehSon(k) || n + b.length > VEH_SONS_MAX) continue; VEH.sonsImp[k] = b; n += b.length; }
   }
   function vehOf(n) { let r = null; n.traverse(o => { if (!r && o.userData && o.userData.vehicle && typeof o.userData.vehicle === 'object') r = { o, V: o.userData.vehicle }; }); return r; }
   function tpsPres(l, pt) {   // 1.16.26 : plusieurs boutons sur la meme partie visible (les autres sont invisibles) : le plus proche du point clique
@@ -7074,7 +7104,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     return MENC;
   }
   const exportComp = () => cfg.exportCompress !== false;
-  async function writeGLB(root, ox, oy, oz, comp) {
+  async function writeGLB(root, ox, oy, oz, comp, plus) {   // plus : { scene, asset } : extras de la scene et de l'en-tete (1.16.32 : vehicule)
     const enc3 = comp ? await meshEncoder().catch(e => { console.log('[export] encodeur', e); return null; }) : null;
     const items = [], dits = new Set();
     root.updateMatrixWorld(true);
@@ -7254,6 +7284,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       } else t.children.push(nodes.length - 1);
     }
     const json = { asset: { version: '2.0', generator: 'Web_3D export' }, scene: 0, scenes: [{ nodes: haut }], nodes: nodes, meshes: meshDefs, materials: materials, accessors: accessors, bufferViews: bufferViews, buffers: [{ byteLength: binLen }], images: images, textures: textures, samplers: samplers };
+    if (plus && plus.scene) json.scenes[0].extras = plus.scene; if (plus && plus.asset) json.asset.extras = plus.asset;
     if (fall) {
       json.buffers.push({ byteLength: fall, extensions: { EXT_meshopt_compression: { fallback: true } } });
       json.extensionsUsed = ['EXT_meshopt_compression', 'KHR_mesh_quantization']; json.extensionsRequired = json.extensionsUsed.slice();
@@ -7326,7 +7357,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (box.isEmpty()) return null;
       const ctr = box.getCenter(new THREE.Vector3());
       const wrap = new THREE.Group(); wrap.userData.phantom = isPhantomNode(n); wrap.add(clone); wrap.updateMatrixWorld(true);   // 1.15.185 : racine neutre : writeGLB annule le repere de sa racine (rootInv, 1.15.133) ; sur le clone lui-meme, l'objet perdait rotation et echelle du monde et sortait decale de moins le centre
-      const data = await writeGLB(wrap, ctr.x, box.min.y, ctr.z, exportComp());
+      const data = await writeGLB(wrap, ctr.x, box.min.y, ctr.z, exportComp(), g.length < 2 ? vehOut(g[0] || n, new THREE.Vector3(ctr.x, box.min.y, ctr.z)) : null);   // 1.16.32 : un vehicule garde ses vitesses, son siege et ses bruits
       let raw = String(building || n.name || '').trim();
       let clean = '';
       for (const ch of raw) { const c = ch.charCodeAt(0); if (c === 92 || c === 47 || c === 58 || c === 42 || c === 63 || c === 34 || c === 60 || c === 62 || c === 124) continue; if (c === 9 || c === 10 || c === 13) { clean += ' '; continue; } clean += ch; }
@@ -7429,7 +7460,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (loader && loader.meshoptDecoder) lire.setMeshoptDecoder(loader.meshoptDecoder);   // 1.15.283 : sans les decodeurs de la page, un GLB compresse ne s'importait pas
       if (loader && loader.dracoLoader) lire.setDRACOLoader(loader.dracoLoader);
       const gltf = await new Promise((res, rej) => { try { lire.parse(ab, '', res, rej); } catch (e) { rej(e); } });
-      const grp = gltf.scene || gltf.scenes[0]; if (grp) blendFix(grp);
+      const grp = gltf.scene || gltf.scenes[0]; if (grp) { blendFix(grp); vehIn(grp, gltf.asset); }   // 1.16.32
       if (!grp) return { error: 'empty' };
       _importSeq++;
       const baseName = String(file.name || 'import').replace(/\.(glb|gltf)$/i, '').replace(/[^A-Za-z0-9_\- ]/g, '_');
@@ -7967,8 +7998,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     { const gaze = W.view === 'tps' ? W.tyaw : W.yaw; let best = gaze, bd = 9;
       for (const [fx, fz] of cand) { const d = Math.atan2(Math.sin(Math.atan2(-fx, -fz) - gaze), Math.cos(Math.atan2(-fx, -fz) - gaze)); if (Math.abs(d) < bd) { bd = Math.abs(d); best = gaze + d; } }
       W.yaw = best; }
-    const vh = vehOf(n); D.veh = vh ? vh.V : null; D.g = 0;
-    if (vh && vh.V.f) { const q = vh.o.getWorldQuaternion(new THREE.Quaternion()), f = new THREE.Vector3(...vh.V.f).applyQuaternion(q); if (Math.hypot(f.x, f.z) > 0.05) W.yaw = Math.atan2(-f.x, -f.z); }   // 1.16.30 : l'avant est dit par le script
+    const vh = vehOf(n), vm = vh && vehRepos(vh.o, n), vq = new THREE.Quaternion(); if (vm) vm.decompose(new THREE.Vector3(), vq, new THREE.Vector3()); D.veh = vh ? vh.V : null; D.g = 0;
+    if (vh && vh.V.f) { const f = new THREE.Vector3(...vh.V.f).applyQuaternion(vq); if (Math.hypot(f.x, f.z) > 0.05) W.yaw = Math.atan2(-f.x, -f.z); }   // 1.16.30 : l'avant est dit par le script
     if (driveGears()) { const i = D.veh.v.findIndex(v => v >= DRIVE_DEPART); D.g = i < 0 ? D.veh.v.length - 1 : i; }
     // gabarit dans le repere du cap retenu, par rapport au centre (l'avatar) : devant, derriere, droite, gauche, hauteur au-dessus du sol
     const fx = -Math.sin(W.yaw), fz = -Math.cos(W.yaw);
@@ -8047,12 +8078,13 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const top = isImportedNode(n) ? importedTop(n) : n, q = new THREE.Quaternion(), pose = (o, p, d) => ({ n: o, l: p.clone().applyMatrix4(new THREE.Matrix4().copy(o.matrixWorld).invert()), d });
     const haut = (o, p) => { const h = seatHaut(top, p), s = Math.abs(h - p.y + 0.4) > 0.2 ? seatSur(o, p) : null; if (s) p.copy(s); else p.y = h; return p; };
     n.updateWorldMatrix(true, true);
+    const vm = vh && vehRepos(vh.o, n), vd = vh && vh.V.d ? new THREE.Vector3(...vh.V.d).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(vm))).applyQuaternion(n.getWorldQuaternion(new THREE.Quaternion()).invert()) : null;   // 1.16.32 : place et regard gardes dans le repere de l'objet, pas de sa portiere
     if (vh && vh.V.z) {   // 1.16.31 : le dessus du siege, donne par l'animation de conduite : au plus 25 cm de correction, jusqu'a la surface de l'objet la plus proche
-      const p = new THREE.Vector3(...vh.V.z).applyMatrix4(vh.o.matrixWorld), y0 = p.y; let e = 0.25; SIT_RAY.set(new THREE.Vector3(p.x, y0 + 0.25, p.z), new THREE.Vector3(0, -1, 0)); SIT_RAY.near = 0; SIT_RAY.far = 0.5;
+      const p = new THREE.Vector3(...vh.V.z).applyMatrix4(vm), y0 = p.y; let e = 0.25; SIT_RAY.set(new THREE.Vector3(p.x, y0 + 0.25, p.z), new THREE.Vector3(0, -1, 0)); SIT_RAY.near = 0; SIT_RAY.far = 0.5;
       for (const x of SIT_RAY.intersectObject(n, true)) if (x.face && x.object.isMesh && visibleUp(x.object) && Math.abs(x.face.normal.clone().transformDirection(x.object.matrixWorld).y) > 0.5 && Math.abs(x.point.y - y0) < e) { e = Math.abs(x.point.y - y0); p.y = x.point.y; }
-      return pose(vh.o, p, vh.V.d ? new THREE.Vector3(...vh.V.d) : null);
+      return pose(n, p, vd);
     }
-    if (vh && vh.V.s) return pose(vh.o, haut(vh.o, new THREE.Vector3(...vh.V.s).applyMatrix4(vh.o.matrixWorld)), vh.V.d ? new THREE.Vector3(...vh.V.d) : null);
+    if (vh && vh.V.s) return pose(n, haut(vh.o, new THREE.Vector3(...vh.V.s).applyMatrix4(vm)), vd);
     let best = null, note = -9; const fx = -Math.sin(W.yaw), fz = -Math.cos(W.yaw);
     n.traverse(o => {
       const a = o.userData && o.userData.sits; if (!Array.isArray(a) || !visibleUp(o)) return; o.getWorldQuaternion(q);
@@ -8076,15 +8108,15 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
   function motorTick() {   // bruit du moteur : la boucle du script pour cette vitesse ; redonnee deux fois par seconde (volume regle entre-temps)
     const D = DRIVE; if (!onMotor || !D.veh) return;
-    const now = performance.now(), av = Math.abs(D.v), l = (D.veh.loops || []).filter(x => x[0] <= av).pop(), x = l && typeof VEH.sons[l[1]] === 'string' ? l : null, k = x ? x[1] + x[2] : '-';
+    const now = performance.now(), av = Math.abs(D.v), l = (D.veh.loops || []).filter(x => x[0] <= av).pop(), x = l && vehSon(l[1]) ? l : null, k = x ? x[1] + x[2] : '-';
     if (k === D.mk && now - D.mt < 500) return; D.mk = k; D.mt = now;
-    const st = D.start && typeof VEH.sons[D.veh.start[0]] === 'string' ? { id: D.veh.start[0], data: VEH.sons[D.veh.start[0]], gain: D.veh.start[1] } : null; D.start = false;
-    onMotor(x || st ? { id: x ? x[1] : '', data: x ? VEH.sons[x[1]] : '', gain: x ? x[2] : 0, start: st } : { id: '' });
+    const st = D.start && vehSon(D.veh.start[0]) ? { id: D.veh.start[0], data: vehSon(D.veh.start[0]), gain: D.veh.start[1] } : null; D.start = false;
+    onMotor(x || st ? { id: x ? x[1] : '', data: x ? vehSon(x[1]) : '', gain: x ? x[2] : 0, start: st } : { id: '' });
   }
   // 1.16.31 : moteurs des autres visiteurs : qui bouge quoi vient des messages d'objets (obj, objtake), et « assis » dit qu'il conduit au lieu de porter ; les 4 plus proches, a 60 m au plus
   const MOTS = { m: new Map(), t: 0, on: new Set() }, MOTEUR_ENTEND = 60, MOTEURS_MAX = 4;
   function motNote(m, pris) {
-    if (typeof m.ref !== 'string' || !m.ref || m.id === undefined || !VEH.list.length) return;
+    if (typeof m.ref !== 'string' || !m.ref || m.id === undefined || (!VEH.list.length && !VEH.imp)) return;
     let e = MOTS.m.get(m.ref); if (!e || e.id !== m.id) { if (MOTS.m.size > 256) return; MOTS.m.set(m.ref, e = { id: m.id, p: null, t: 0, v: 0, start: pris, o: undefined, vu: 0 }); }
     if (!Array.isArray(m.p)) return;
     const now = performance.now(), dt = (now - e.t) / 1000; if (e.p && dt > 0.02) { const v = Math.hypot(m.p[0] - e.p[0], m.p[1] - e.p[1], m.p[2] - e.p[2]) / dt; e.v = dt > 1 ? v : e.v + (v - e.v) * 0.5; } e.p = m.p.slice(0, 3); e.t = now;
@@ -8100,10 +8132,10 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (e.o === undefined || (e.o && !e.o.o.parent) || (!e.o && now - e.vu > 2000)) { e.vu = now; const n = model ? objFind(ref) : null; e.o = n ? vehOf(n) : null; }
       if (!e.o) continue;
       e.o.o.getWorldPosition(w); const d = w.distanceTo(camera.position), k = 1 - d / MOTEUR_ENTEND; if (k <= 0) continue;
-      const l = (e.o.V.loops || []).filter(x => x[0] <= e.v).pop(), x = l && typeof VEH.sons[l[1]] === 'string' ? l : null, s = e.start && e.o.V.start && typeof VEH.sons[e.o.V.start[0]] === 'string' ? e.o.V.start : null; e.start = false;
+      const l = (e.o.V.loops || []).filter(x => x[0] <= e.v).pop(), x = l && vehSon(l[1]) ? l : null, s = e.start && e.o.V.start && vehSon(e.o.V.start[0]) ? e.o.V.start : null; e.start = false;
       if (!x && !s) continue;
       w.applyMatrix4(camera.matrixWorldInverse); const pan = w.length() > 0.5 ? Math.max(-0.8, Math.min(0.8, w.x / w.length())) : 0;
-      L.push([d, { ch: ref, id: x ? x[1] : '', data: x ? VEH.sons[x[1]] : '', gain: x ? x[2] * k * k : 0, pan, start: s ? { id: s[0], data: VEH.sons[s[0]], gain: s[1] * k * k } : null }]);
+      L.push([d, { ch: ref, id: x ? x[1] : '', data: x ? vehSon(x[1]) : '', gain: x ? x[2] * k * k : 0, pan, start: s ? { id: s[0], data: vehSon(s[0]), gain: s[1] * k * k } : null }]);
     }
     L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, MOTEURS_MAX); const vus = new Set(L.map(x => x[1].ch));
     for (const c of MOTS.on) if (!vus.has(c)) onMotor({ ch: c, id: '' });

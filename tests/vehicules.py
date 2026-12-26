@@ -3,6 +3,7 @@
 
  1. oar2glb.vehicules_json : le script est joue (l'avatar s'assoit, avance, passe les rapports, recule) : rapports, marche arriere, avant, place, bruits ; script illisible ; copies ; sons ecrits ;
  1 bis. 1.16.31 : place corrigee par l'animation de conduite (bassin) ;
+ 1 ter. 1.16.32 : portiere ouverte, export puis import ;
  2. page : le vehicule part dans le sens du script, Maj + fleches passe les rapports sans braquer, vitesse du rapport, marche arriere ; Page Haut decolle ; bateau : sur l'eau, arrete par la rive ;
     avatar assis et visible, meme place pour l'autre visiteur ; objet sans script : place assise du GLB, sinon le plancher, touches d'avant ; bruit du moteur ;
  3. region en tuiles, avec la fusion, page autonome.
@@ -111,6 +112,7 @@ def region(path):
     n("Sol", (60, 9.5, -100), (160, 1, 160), mat=1); n("Fond", (200, 3.5, -100), (120, 1, 160), mat=1)      # terre a 10 m jusqu'a x = 140 ; eau a 8 m, fond a 4 m
     n("Auto", (100, 10.6, -100), (4, 1.2, 1.8)); n("Jet", (100, 10.5, -120), (3, 1, 1)); n("Fusee", (40, 10.5, -140), (3, 1, 1)); n("Mur", (75, 11.5, -140), (0.2, 3, 12)); n("Barque", (160, 8.2, -100), (3, 0.8, 1.2)); n("Kart", (70, 10.3, -112), (4, 0.6, 1.8)); n("Tableau", (68.6, 10.8, -112), (0.6, 0.4, 1.8)); n("Ponton", (160, 7.7, -96.9), (4, 1, 3), mat=1)
     n("Cabine", (60, 10, -100), enfants=(n("Plancher", (0, 0.3, 0), (4, 0.1, 2), haut=False), n("Toit", (0, 1.8, 0), (4, 0.1, 2), haut=False), n("Cote", (0, 0.8, 0.95), (4, 1, 0.1), haut=False)))
+    n("Berline", (80, 10, -60), enfants=(n("Caisse", (0, 0.4, 0), (4, 0.6, 1.6), haut=False), n("Portiere", (0.2, 0.7, -0.85), (1.2, 1, 0.1), haut=False)))      # designee par sa portiere, comme une voiture a racine invisible
     n("Banquette", (60, 10.25, -80), (4, 0.5, 1), extras={"sits": [{"p": [-1, 0.6, 0], "f": [1, 0, 0]}, {"p": [1, 0.6, 0], "f": [1, 0, 0]}]})
     n("Door", (30, 11, -100), (1, 2, 0.1))      # attendue par Page.ouvrir (portes_createur.py)
     g = {"asset": {"version": "2.0", "extras": {"waterHeight": 8.0}}, "buffers": [{"byteLength": len(blob)}], "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 96}, {"buffer": 0, "byteOffset": 96, "byteLength": 72}],
@@ -128,10 +130,14 @@ def vehicules(path):
     b = base64.b64encode(w.getvalue()).decode()
     path.write_text(json.dumps({"version": 1, "generator": "test", "frame": "gltf", "sounds": {"aaaaaaaa": b, "bbbbbbbb": b, "cccccccc": b}, "vehicles": [
         {"n": "Auto", "p": [100, 10.6, -100], "t": "car", "f": [-1, 0, 0], "v": [2, 12, 24, 100], "r": 5, "a": 0.3, "s": [99.2, 11.6, -99.6], "d": [-1, 0, 0], "snd": {"start": ["aaaaaaaa", 1], "loops": [[0, "bbbbbbbb", 0.8], [15, "cccccccc", 1]]}},
-        {"n": "Fusee", "p": [40, 10.5, -140], "t": "car", "f": [1, 0, 0], "v": [100], "a": 0.3}, {"n": "Kart", "p": [70, 10.3, -112], "t": "car", "f": [-1, 0, 0], "v": [10], "s": [68.6, 11.4, -112], "seat": [69.8, 10.45, -112], "d": [-1, 0, 0]}, {"n": "Jet", "p": [100, 10.5, -120], "t": "fly", "f": [1, 0, 0], "v": [10], "a": 0.3},
+        {"n": "Fusee", "p": [40, 10.5, -140], "t": "car", "f": [1, 0, 0], "v": [100], "a": 0.3}, {"n": "Kart", "p": [70, 10.3, -112], "t": "car", "f": [-1, 0, 0], "v": [10], "s": [68.6, 11.4, -112], "seat": [69.8, 10.45, -112], "d": [-1, 0, 0]}, {"n": "Portiere", "p": [80.2, 10.7, -60.85], "t": "car", "f": [-1, 0, 0], "v": [10, 20], "r": 4, "a": 0.4, "s": [79.4, 11.2, -60.4], "seat": [79.9, 10.8, -60.4], "d": [-1, 0, 0], "snd": {"start": ["aaaaaaaa", 1], "loops": [[0, "bbbbbbbb", 0.8]]}}, {"n": "Jet", "p": [100, 10.5, -120], "t": "fly", "f": [1, 0, 0], "v": [10], "a": 0.3},
         {"n": "Barque", "p": [160, 8.2, -100], "t": "boat", "f": [-1, 0, 0], "v": [10], "r": 6, "a": 0.3, "s": [160.5, 9.0, -100]}, {"n": "Auto", "p": [0, 0, 0], "f": "x", "v": [1e9]}, None]}), encoding="utf-8")
 
 
+DOORS = {"version": 1, "generator": "oar2glb 1.16.31 (x)", "doors": [{"d": 0.3, "touch": [{"n": "Portiere", "p": [80.2, 10.7, -60.85]}], "moves": [{"parts": [{"n": "Portiere", "p": [80.2, 10.7, -60.85]}], "c": [79.6, 10.7, -60.85], "k": [[0, 0, 0, 0, 0, 1, 0, 0], [0.3, 0, 0, 0, 0, 1, 0, 1.2]]}]}]}
+# exporte l'objet clique, puis reimporte le fichier
+TOUR = """(async () => { const v = window.__v, r = await v.pickExport(); if (!r || !r.data) return null; const u = new Uint8Array(r.data), n = new DataView(r.data).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(u.subarray(20, 20 + n)));
+  const i = await v.importGLBFromFile(new File([r.data], r.name)); return { x: j.scenes[0].extras, sons: Object.keys((j.asset.extras || {}).vehicleSounds || {}), i }; })()"""
 INF = "(() => { const v = window.__v, i = v.driveInfo, o = v.scene.getObjectByName(%r), p = o.getWorldPosition(o.position.clone()); return { i, o: [p.x, p.y, p.z], yaw: v.getWalk().yaw, pos: v.getWalk().pos, t: document.getElementById('toast').textContent, mot: window.__mot }; })()"
 AVATAR = "(() => { let r = null; window.__v.scene.traverse(o => { if (o.userData && o.userData.bodyG && o.visible && o.parent === window.__v.scene) r = [o.position.x, o.position.y, o.position.z, !!o.userData.sit]; }); return r; })()"
 
@@ -148,6 +154,24 @@ async def tient(v, ms, *touches):
 
 async def lache(v, *touches):
     for t in touches: await v.pg.keyboard.up(t)
+
+
+async def portiere(v, T):
+    """1.16.32 : voiture designee par sa portiere ; portiere ouverte ; export puis import"""
+    bon = lambda a, c, sens=1: a["i"] and a["i"]["gears"] == [10, 20] and abs(math.sin(a["yaw"]) - 1) < 0.02 and abs(a["i"]["sit"]["p"][0] - c[0] + 0.1) < 0.03 and abs(a["i"]["sit"]["p"][2] - c[2] + 0.4) < 0.03
+    O = "(() => { let r = 0; window.__v.scene.traverse(o => { if (o.userData && o.userData.name === 'Portiere') r = o.rotation.y; }); return r; })()"
+    _, a = await monte(v, "Berline", dy=0.4); rapport(bon(a, a["o"]), T("designee par sa portiere : siege et avant"), a); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
+    await v.devant("Portiere", 2.5, math.pi); await v.bulle("Portiere", dy=0.1, long=False); await v.pg.wait_for_timeout(900); ang = await v.ev(O)
+    _, a = await monte(v, "Berline", dy=0.4); rapport(abs(ang) > 1 and bon(a, a["o"]), T("portiere ouverte : l'avant et le siege ne tournent pas avec elle"), (ang, a)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
+    c = await v.devant("Berline", 2.5); await v.ev(f"window.__v.teleportTo([{c[0]}, {c[1] + 1.5}, {c[2] + 2.5}], 0)"); await v.pg.wait_for_timeout(400); await v.bulle("Berline", dy=0.4); t = await v.ev(TOUR); x = (t or {}).get("x") or {}; e = x.get("vehicle") or {}
+    rapport(e.get("v") == [10, 20] and e.get("r") == 4 and e.get("f") == [-1, 0, 0] and "seat" in e and sorted(t["sons"]) == ["aaaaaaaa", "bbbbbbbb"], T("export : vitesses, siege, avant et bruits dans le fichier"), t)
+    nom = t["i"]["name"]; await v.pg.wait_for_timeout(400); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(400); a = await v.ev(INF % nom); m = await v.ev("window.__v.driveInfo && window.__v.driveInfo.sit")
+    k = await v.ev("(n => { const g = window.__v.scene.getObjectByName(n), V = g.userData.vehicle; g.updateWorldMatrix(true, true); const p = g.position.clone().set(...V.z).applyMatrix4(g.matrixWorld); return [p.x, p.y, p.z]; })", nom) if t["i"].get("ok") else None
+    rapport(a["i"] and a["i"]["gears"] == [10, 20] and abs(math.sin(a["yaw"]) - 1) < 0.02 and k and math.hypot(m["p"][0] - k[0], m["p"][2] - k[2]) < 0.02 and abs(m["p"][1] + 0.5 - k[1]) < 0.27, T("importe : il se conduit comme l'original"), (a, k))
+    await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
+    await v.ev("(async () => { const v = window.__v, h = v.scene; const J = JSON.stringify({ asset: { version: '2.0', extras: { vehicleSounds: { x: 5 } } }, scene: 0, scenes: [{ nodes: [0], extras: { vehicle: { version: 1, v: 'x', s: 4, f: [1], snd: { loops: 7 } } } }], nodes: [{ name: 'n', mesh: 0, extras: { vehicle: { s: 3 } } }], meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }], accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 1] }], bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 36 }], buffers: [{ byteLength: 36 }] }); const t = new TextEncoder().encode(J + ' '.repeat((4 - J.length % 4) % 4)), b = new ArrayBuffer(28 + t.length + 36), d = new DataView(b); d.setUint32(0, 0x46546C67, true); d.setUint32(4, 2, true); d.setUint32(8, b.byteLength, true); d.setUint32(12, t.length, true); d.setUint32(16, 0x4E4F534A, true); new Uint8Array(b).set(t, 20); d.setUint32(20 + t.length, 36, true); d.setUint32(24 + t.length, 0x004E4942, true); new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 1]).forEach((x, i) => d.setFloat32(28 + t.length + i * 4, x, true)); window.__faux = await v.importGLBFromFile(new File([b], 'faux.glb')); })()")
+    z = await v.ev("(() => { const g = window.__v.scene.getObjectByName((window.__faux || {}).name || '-'), V = g && g.userData.vehicle; let n = 0; if (g) g.traverse(o => { if (o.userData.vehicle) n++; }); return { ok: (window.__faux || {}).ok, V, n }; })()"); rapport(z["ok"] and z["n"] == 1 and z["V"]["v"] == [] and z["V"]["s"] is None and z["V"]["loops"] == [], T("fichier aux reglages faux : ignores, sans erreur"), z)
+    await v.pg.keyboard.press("u"); await v.pg.wait_for_timeout(500)
 
 
 async def scenario(v, T, w=None):
@@ -184,6 +208,7 @@ async def scenario(v, T, w=None):
     if w:
         await w.pg.wait_for_timeout(600); m = await w.ev("window.__mot[window.__mot.length - 1]"); rapport(m["id"] == "", T("l'autre n'entend plus rien"), m)
     b, a = await monte(v, "Kart", dy=0.25); c = v.base0; s = a["i"]["sit"]["p"]; rapport(abs(s[0] - c[0] + 0.2) < 0.03 and abs(s[1] + 0.5 - c[1] - 0.3) < 0.03, T("1.16.31 : assis sur le siege, pas sur le tableau de bord"), (a, c)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(400)
+    await portiere(v, T)
     # 100 m/s : un mur de 20 cm a 34 m n'est pas saute entre deux images
     _, a = await monte(v, "Fusee"); c = v.base0; await tient(v, 2500, "ArrowUp"); x = await v.ev(INF % "Fusee"); await lache(v, "ArrowUp"); rapport(30 < x["o"][0] - c[0] < 34, T("360 km/h : arrete par un mur mince"), (x, c)); await v.pg.keyboard.press("j"); await v.pg.wait_for_timeout(500)
     _, a = await monte(v, "Jet"); c = v.base0; await v.pg.keyboard.down("PageUp"); await v.pg.wait_for_timeout(250); x = await v.ev(INF % "Jet"); await v.pg.keyboard.up("PageUp")
@@ -210,7 +235,7 @@ async def main():
         br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
         try:
             for d in (os.environ.get("MODES") or "un,fusion,tuiles").split(","):
-                print("--- page :", d); s = tmp / ("veh_" + d); s.mkdir(); region(s / "reg.glb"); vehicules(s / "reg.vehicles.json"); src = [s / "reg.glb"]
+                print("--- page :", d); s = tmp / ("veh_" + d); s.mkdir(); region(s / "reg.glb"); vehicules(s / "reg.vehicles.json"); (s / "reg.doors.json").write_text(json.dumps(DOORS)); src = [s / "reg.glb"]
                 if d == "tuiles":
                     r = subprocess.run([sys.executable, str(DIST / "glb2tiles.py"), str(s / "reg.glb"), "--output", str(s), "--force", "--nopause"], stdin=subprocess.DEVNULL, capture_output=True); assert r.returncode == 0, r.stdout[-500:]
                     (s / "reg.glb").unlink(); src = ["--tiles", s / "reg.tiles.json"]

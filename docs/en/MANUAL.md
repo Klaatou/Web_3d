@@ -1122,6 +1122,8 @@ An object that carries a vehicle script is driven with **J** as in OpenSim. Noth
 - **Boat**: it stays on the water and the shore stops it. **J** afloat: the avatar stays on board.
 - **Flying machine**: **Page Up** takes off at once. With `--no-fly`, it rolls.
 - **Script not understood**: the vehicle is driven at the speeds of the page, **Shift** included.
+- **Export then import** (1.16.32): a vehicle exported alone (**Export**, § 7.73) takes along its speeds, its seat, its front and its sounds. Imported into another region, it drives the same, for all visitors. **Export region** and **Export tile** do not write them; a GLB exported before 1.16.32 does not have them.
+- **Object without a vehicle script**, even shaped like a car: seat at the centre and front guessed; **Y** corrects it.
 - **Left out**: horns, alarms, smoke, menus, passengers, gestures of the driver.
 - **Regions already converted**: `oars2site.py ... --vehicles-only`, without converting again.
 - **Tried**: `tests/vehicules.py`, and 60 real scripts on the bench. **Not tried**: the touch screen.

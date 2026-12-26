@@ -1122,6 +1122,8 @@ Un objet qui porte un script de véhicule se conduit avec **J** comme dans OpenS
 - **Bateau** : il reste sur l'eau et la rive l'arrête. **J** à flot : l'avatar reste à bord.
 - **Engin volant** : **Page Haut** décolle tout de suite. Avec `--no-fly`, il roule.
 - **Script non compris** : le véhicule se conduit aux vitesses de la page, **Maj** comprise.
+- **Exporter puis importer** (1.16.32) : un véhicule exporté seul (**Exporter**, § 7.73) emporte ses vitesses, son siège, son avant et ses bruits. Importé dans une autre région, il se conduit pareil, pour tous les visiteurs. **Exporter région** et **Exporter tuile** ne les écrivent pas ; un GLB exporté avant la 1.16.32 ne les a pas.
+- **Objet sans script de véhicule**, même s'il a la forme d'une voiture : place au centre et avant deviné ; **Y** le corrige.
 - **Laissés** : klaxons, alarmes, fumée, menus, passagers, gestes du conducteur.
 - **Régions déjà converties** : `oars2site.py ... --vehicles-only`, sans reconvertir.
 - **Essayé** : `tests/vehicules.py`, et 60 scripts réels au banc. **Non essayé** : l'écran tactile.

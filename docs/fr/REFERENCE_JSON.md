@@ -1114,3 +1114,5 @@ Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis u
 | `seat` | liste de 3 nombres | facultative (1.16.31) : dessus de l'assise, une fois compté le déplacement du corps par l'animation de conduite ; passe avant `s` |
 | `snd` | objet | facultative : `start` (son et volume) et `loops` (à partir de quelle vitesse, son, volume) |
 | `sounds` | objet | facultative, à côté de `vehicles` : les sons, en base64 (4 Mo au plus par région) |
+
+**Dans un GLB exporté** (1.16.32) : la même fiche, sans `n`, `p` ni `sounds`, est dans `scenes[0].extras.vehicle`, avec `version` à 1 ; places et directions dans le repère du fichier. Les sons sont dans `asset.extras.vehicleSounds`. À l'import, la page garde au plus 6 millions de caractères de sons importés.
