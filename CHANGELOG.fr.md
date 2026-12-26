@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.38 - tapis de couloir
+- Constat de Klaatou dans Dragonfyre : le tapis le plus étroit garde son fond blanc. **Cause** : l'image a 72 % de blanc, et `oar2glb.py` ne touchait plus à rien au-delà de 70 %, pour épargner les tapis clairs. Au-delà, il regarde maintenant ce qui reste : un tapis d'un seul tenant, presque aussi long que l'image, est découpé ; des motifs épars sur fond clair, non.
+- Régions déjà faites : `oars2site.py ... --slides-only --force`. La page ne change pas.
+- Tests : `tests/images_script.py` ; essayé sur les trois vraies images de Dragonfyre.
+
 ### 26/12/2026 : 1.16.37 - tapis sans fond blanc
 - Constat de Klaatou dans Dragonfyre : en changeant de tapis, un fond blanc reste autour. **Cause** : ce blanc est dans l'image, une photo carrée d'un tapis plus étroit ; OpenSim le montre aussi.
 - `oar2glb.py` rend transparent le blanc qui part du bord de l'image, pour un objet posé à plat, mince et d'au moins 1 m de côté, image de l'OAR comprise. Les motifs blancs du tapis restent. Écrans, tableaux, panneaux et feuilles gardent leur fond ; un tapis presque tout blanc aussi.

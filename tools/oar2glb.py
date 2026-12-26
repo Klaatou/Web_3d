@@ -7252,7 +7252,7 @@ def _img_tapis(grp, i):
 
 def img_marge(blob):
     """1.16.37 : photo de tapis sur fond blanc (octets JPEG ou PNG) : le blanc qui part du bord de l'image devient transparent. Rend (octets, extension), ou None si rien n'est a retirer : image deja
-    transparente, moins de 2,5 % de marge, ou plus de 70 % (un tapis clair). Le blanc est suivi en ligne droite depuis chaque bord : un motif blanc a l'interieur reste"""
+    transparente, moins de 2,5 % de marge, ou un tapis clair dont il ne resterait que des morceaux. Le blanc est suivi en ligne droite depuis chaque bord : un motif blanc a l'interieur reste"""
     from PIL import ImageChops, ImageFilter
     Image = pbr_pillow()
     im = Image.open(io.BytesIO(blob))
@@ -7287,8 +7287,12 @@ def img_marge(blob):
     bande.paste(0, (f, f, w - f, h - f))
     marge = ImageChops.lighter(marge, ImageChops.lighter(bande, ImageChops.lighter(lignes(tout), lignes(tout.transpose(T)).transpose(T))))
     part = marge.histogram()[255] / float(im.size[0] * im.size[1])
-    if not 0.025 <= part <= 0.7:
+    if part < 0.025:
         return None
+    if part > 0.7:                                     # 1.16.38 : tapis de couloir : beaucoup de blanc, mais ce qui reste est d'un seul tenant (il remplit son cadre) et presque aussi long que l'image
+        c = ImageChops.invert(marge).getbbox()
+        if not c or max((c[2] - c[0]) / float(w), (c[3] - c[1]) / float(h)) < 0.6 or (1 - part) * w * h < 0.75 * (c[2] - c[0]) * (c[3] - c[1]):
+            return None
     marge = marge.filter(ImageFilter.MaxFilter(3))      # un pixel de plus : le lisere clair du bord
     garde = ImageChops.invert(marge)
     n = max(1, garde.histogram()[255])

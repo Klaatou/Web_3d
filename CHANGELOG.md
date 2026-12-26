@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 26/12/2026: 1.16.38 - runner rugs
+- Seen by Klaatou in Dragonfyre: the narrowest rug keeps its white background. **Cause**: the picture is 72 % white, and `oar2glb.py` left everything alone beyond 70 %, to spare the light rugs. Beyond that, it now looks at what remains: a rug in one piece, almost as long as the picture, is cut out; scattered patterns on a light background are not.
+- Regions already done: `oars2site.py ... --slides-only --force`. The page does not change.
+- Tests: `tests/images_script.py`; tried on the three real pictures of Dragonfyre.
+
 ### 26/12/2026: 1.16.37 - rugs without a white background
 - Seen by Klaatou in Dragonfyre: when changing rugs, a white background stays around. **Cause**: this white is in the picture, a square photo of a narrower rug; OpenSim shows it too.
 - `oar2glb.py` makes transparent the white that starts from the edge of the picture, for an object lying flat, thin and at least 1 m on each side, picture of the OAR included. The white patterns of the rug stay. Screens, paintings, signs and sheets keep their background; an almost white rug too.

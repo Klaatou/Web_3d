@@ -113,6 +113,8 @@ def test_marge():
     print("--- 2 bis. marge blanche"); lu = lambda r: Image.open(io.BytesIO(r[0])).convert("RGBA")
     for nom, b in (("photo de tapis", photo()), ("avec un filet au bord", photo(bord=True))):
         r = oar2glb.img_marge(b); q = r and lu(r); rapport(r and [q.getpixel(p)[3] for p in ((0, 0), (20, 128), (250, 5), (128, 128), (70, 20), (180, 240))] == [0, 0, 0, 255, 255, 255], nom + " : marge transparente, motif blanc du milieu garde", q and [q.getpixel(p) for p in ((0, 0), (20, 128), (128, 128))])
+    r = oar2glb.img_marge(photo(95)); q = r and lu(r); rapport(r and [q.getpixel(p)[3] for p in ((20, 128), (240, 20), (105, 20), (128, 240))] == [0, 0, 255, 255], "tapis de couloir, trois quarts de blanc : decoupe", bool(r))
+    im = Image.new("RGB", (256, 256), (253, 253, 252)); e = ImageDraw.Draw(im); [e.ellipse((x, y, x + 24, y + 24), fill=(90, 90, 160)) for x in (30, 110, 200) for y in (30, 110, 200)]; b = io.BytesIO(); im.save(b, "JPEG", quality=88); rapport(oar2glb.img_marge(b.getvalue()) is None, "tapis clair a motifs : intact")
     rapport(oar2glb.img_marge(photo(0)) is None and oar2glb.img_marge(photo(tapis=(250, 250, 248))) is None, "tapis qui remplit l'image, tapis clair : intacts")
     h = math.sqrt(0.5); plat = lambda **k: oar2glb._img_tapis({"parts": [part(0, **dict({"scale": (4, 4, 0.05)}, **k))]}, 0)
     rapport(plat() and plat(rot=[0, 0, h, h]) and plat(scale=(0.05, 4, 4), rot=[0, h, 0, h]) and not plat(rot=[h, 0, 0, h]) and not plat(scale=(0.5, 0.4, 0.01)) and not plat(scale=(3, 3, 1)), "tapis : a plat, mince, 1 m au moins ; ecran debout, feuille et caisse : non")

@@ -742,6 +742,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 26/12/2026 |            | 1.16.35 | Batch 1.16.35 : blocked vehicle back to gear 1, visible wait during an export |
 | 26/12/2026 |            | 1.16.36 | Batch 1.16.36 : objects whose picture is changed by a script (screens, rugs, paintings) |
 | 26/12/2026 |            | 1.16.37 | Batch 1.16.37 : white background of the rug photos made transparent |
+| 26/12/2026 |            | 1.16.38 | Batch 1.16.38 : white background also removed around the runner rugs |
 
 ## Useful commands
 
