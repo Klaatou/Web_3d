@@ -134,6 +134,7 @@ Avant de refaire une conversion, supprimer l'ancien dossier intermédiaire : `Re
 | `--copyright TEXT`        | mention de droits écrite dans le GLB (champ `asset.copyright` de glTF, invisible pour le visiteur) ; elle suit le fichier s'il est copié et sert de preuve d'origine, sans rien empêcher ; `glb2tiles.py` la reprend dans chaque tuile (`MODELE_DE_MENACE.md` § 8) |
 | `--doors-only` | ne lance pas convoar : relit seulement les portes de l'OAR et réécrit `NOM.doors.json` (ou le fichier de `--output`) ; le GLB n'est pas touché (1.15.272, § 3.4) |
 | `--teleports-only` | ne lance pas convoar : relit seulement les panneaux de téléportation de l'OAR et réécrit `NOM.teleports.json` (ou le fichier de `--output`) ; le GLB n'est pas touché (1.16.25, § 5.29) |
+| `--vehicles-only` | ne lance pas convoar : relit seulement les véhicules de l'OAR et réécrit `NOM.vehicles.json` (ou le fichier de `--output`) ; le GLB n'est pas touché (1.16.30, § 5.30) |
 | `--no-doors` | ne pas écrire `NOM.doors.json` (1.15.272) |
 
 ### 3.3 Terrain complet des régions de plus de 256 m (v29)
@@ -1110,6 +1111,20 @@ Les téléporteurs qui restent dans la région marchent dans la page, en promena
 - **Laissés** : vers une autre région ou une autre grille (le journal en donne le nombre), et les panneaux à menu. Depuis la 1.16.26, aussi les destinations en 0, 0, 0 ou dans le vide (ni sol ni plancher dessous, à 12 m au plus : 1.16.27), et les places assises lointaines qui ne sont pas des téléporteurs (siège mal réglé, reste d'un ancien réglage sur un panneau à menu). Dans la page, une arrivée sans rien dessous à 40 m affiche un message et n'emmène pas ; depuis la 1.16.28, sa ligne disparaît de la liste dès l'entrée en promenade (région en tuiles : quand sa tuile est chargée).
 - **Régions déjà converties** : `oars2site.py ... --teleports-only`, sans reconvertir.
 
+### 5.30 Véhicules de l'OAR (`NOM.vehicles.json`, 1.16.30)
+
+Un objet qui porte un script de véhicule se conduit avec **J** comme dans OpenSim. Rien n'est à poser dans le viewer : `oar2glb.py` joue le script à blanc et écrit `NOM.vehicles.json` (`REFERENCE_JSON.md` § 11.19).
+
+- **Monter** : **J**, ou **Conduire** dans la bulle (§ 7.70). Le véhicule part vers l'avant prévu par le script ; un message donne le rapport et la vitesse.
+- **Rapports** : **Maj + flèche droite** (supérieur) et **Maj + flèche gauche** (inférieur), ou **Maj + D** et **Maj + Q**. Au doigt : les deux boutons du pavé qui servent d'habitude au pas de côté. Départ sur le premier rapport d'au moins 8 m/s.
+- **Bruits du moteur** : ceux du script, au volume des sons d'ambiance ; seul le conducteur les entend.
+- **Bateau** : il reste sur l'eau et la rive l'arrête. **J** à flot : l'avatar reste à bord.
+- **Engin volant** : **Page Haut** décolle tout de suite. Avec `--no-fly`, il roule.
+- **Script non compris** : le véhicule se conduit aux vitesses de la page, **Maj** comprise.
+- **Laissés** : klaxons, alarmes, fumée, menus, passagers, animation du conducteur.
+- **Régions déjà converties** : `oars2site.py ... --vehicles-only`, sans reconvertir.
+- **Essayé** : `tests/vehicules.py`, et 60 scripts réels au banc. **Non essayé** : l'écran tactile.
+
 ## 6. Fabriquer la page (`glb2html.py`)
 
 `glb2html.py` fabrique la page à partir du `.glb`. Deux formes (voir le vocabulaire, § 1.1) : la page **autonome**, un seul `.html` qui contient tout ; la page **avec coquille** (`--shared-shell`), où une `index.html` commune affiche toutes les régions du dossier. Toutes les options : `docs/REFERENCE_OPTIONS.md`.
@@ -1853,7 +1868,7 @@ Ensuite :
 - **U** (1.15.181) : prendre l'objet et le **déplacer librement** ; **U** de nouveau le pose où il est. L'objet ne suit plus l'avatar (l'accroche ne reste que pour la conduite avec **J**) : les **flèches** ou **Z / Q / S / D** le bougent seul, dans le regard de la caméra, à 1 m/s (**Maj** : 3 m/s) ; **Page Haut** / **Page Bas** (ou **Espace** / **C**) le montent et le descendent. Il n'y a ni collision ni sol : l'objet peut s'enfoncer dans le décor, et l'avatar reste sur place. **Ctrl** : 1 cm par appui et 1 degré. L'objet reste où il a été posé. Sans serveur de présence, c'est pour cette visite seulement : rien n'est enregistré (pour le garder, § 7.73) ; avec un serveur de présence, le déplacement est vu des autres visiteurs et gardé par le serveur (1.15.246, § 7.74).
 - **Pavé de déplacement** (1.15.181 à 1.15.206) : il s'ouvre à droite quand on prend un objet ou qu'on importe un GLB, avec le titre « Placer : nom ». Boutons : tourner autour de la verticale (15°, ou 1° en **Précis**), flèches, **Monter**, **Descendre**, basculer vers l'avant ou l'arrière (tangage, 15° ou 1°), rouler à gauche ou à droite (roulis, 15° ou 1°), **Retourner** (demi-tour autour de l'axe droite de la caméra), **Pivoter** (quart de tour), **Agrandir** et **Réduire** (taille de l'objet, 10 % par appui, 1 % en **Précis** ; 1.15.206), **Précis** (1 cm, 1° et 1 %), **Caméra libre** (la vue d'avant revient à la fermeture), **Remettre à l'origine** (1.15.211 : position, orientation et taille d'avant la première prise de la visite, ou la place de l'import pour un GLB importé ; l'objet reste en main) et **Poser**. Les rotations se font autour du centre de l'objet, dans le repère de la caméra ; un appui maintenu se répète. La fenêtre se déplace en glissant son titre (1.15.208) ; un double-clic sur le titre la remet à sa place, « Tout comme au premier lancement » aussi. Le changement de taille garde le pied de l'objet à la même hauteur et son centre au même endroit à l'horizontale : l'objet grandit vers le haut. La taille va de 1 % à 100 fois celle d'origine ; elle est conservée à l'export (objet, tuile ou région).
 - **Molette** : elle règle la caméra, jamais l'objet (depuis la 1.15.182). En caméra libre, **Alt** + glisser tourne la caméra autour de l'objet.
-- **J** : conduire l'objet. L'avatar prend la place du centre de l'objet ; l'objet avance avec **Z / S** ou **haut / bas**, tourne avec **Q / D** ou **gauche / droite**.
+- **J** : conduire l'objet. L'avatar est assis dans l'objet, visible pour lui et pour les autres au même endroit (1.16.30 ; avant, le conducteur ne se voyait pas). Un véhicule d'OpenSim a ses vitesses et ses rapports (§ 5.30). L'objet avance avec **Z / S** ou **haut / bas**, tourne avec **Q / D** ou **gauche / droite**.
 - **Y** (au volant seulement) : tourne le cap de l'objet conduit de 90 degrés vers la gauche par appui, progressivement (0,35 s) ; quatre appuis font un tour complet. Un objet pris se tourne avec le pavé, pas avec **Y**.
 - **Vol** (objet conduit avec **J** ; porté avec **U**, **Page Haut** / **Page Bas** montent et descendent l'objet sans tangage) : **Page Haut** maintenu monte, **Page Bas** maintenu descend et pose. L'objet tangue dans le sens du déplacement : nez en bas en descente, nez en haut en montée, jusqu'à 30 degrés, vitesse verticale 5 m/s (x2 avec **Maj**). À la pose, le nez revient droit.
 - **Troisième personne** (1.15.114) : à l'époque où l'objet pris suivait l'avatar, il gardait sa place par rapport à la caméra, et non par rapport au corps de l'avatar. Depuis la 1.15.181, l'objet pris ne suit plus l'avatar ; seule la conduite (**J**) l'accroche encore à lui.

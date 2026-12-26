@@ -6,6 +6,19 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.30 - véhicules de l'OAR, conducteur visible au volant
+- **Véhicules** : `oar2glb.py` écrit `NOM.vehicles.json`, copié par `oars2site.py`. Le script de chaque véhicule est joué à blanc : l'avatar s'assoit, avance, passe tous les rapports, recule. Relevés : genre (voiture, bateau, engin volant), avant, vitesses, marche arrière, temps de réponse, place du conducteur, bruits.
+- **Avec J**, ces véhicules partent dans le bon sens, aux vitesses du script. **Maj + flèche droite ou gauche** passe les rapports (deux boutons du pavé à l'écran) ; Page Haut et Page Bas ne changent pas. Départ sur le premier rapport d'au moins 8 m/s (29 km/h).
+- **Moteur** : bruits de démarrage, de ralenti et de marche, au volume des sons d'ambiance. Seul le conducteur les entend. Un son absent de l'OAR : véhicule muet.
+- **Bateaux** : sur l'eau, arrêtés par la rive ; à la descente, l'avatar reste à bord. **Engins volants** : Page Haut décolle tout de suite.
+- Constat de Klaatou : le conducteur ne voyait pas son avatar, alors que les autres le voyaient debout dans l'objet. Il est maintenant **assis, et visible pour tous au même endroit**, avec tout objet conduit : place du script, sinon une place assise de l'OAR, sinon le siège ou le plancher au centre de l'objet. Le serveur de présence ne change pas.
+- Un objet sans script de véhicule garde ses touches et ses vitesses, Maj comprise. À grande vitesse, un véhicule ne traverse plus un mur mince entre deux images.
+- Constat de Klaatou sur Hometown : une flèche de téléportation montre la main, mais le clic ouvre le menu. **Cause** : elle fait partie d'un bâtiment qui a aussi des sièges ordinaires, et la page prenait l'un d'eux. Le clic suit maintenant la flèche cliquée ; avec plusieurs flèches dans un même objet, chacune a son arrivée. Sans sol à l'arrivée : un message.
+- Régions déjà converties : `oars2site.py ... --vehicles-only`, sans reconvertir. `scripts_oar.py` les dit Repris.
+- Laissés : klaxons, alarmes, fumée, menus, passagers, animation du conducteur. Un script non compris : vitesses de la page. Un objet exporté en GLB ne garde pas ses réglages de véhicule.
+- `tests/compress.py` refusait l'absence de `NOM.teleports.json` depuis la 1.16.25.
+- Tests : `tests/vehicules.py` (nouveau), `tests/clic.py`. Banc essayé sur 60 scripts réels (280 véhicules) : vitesses lues pour 248. Non essayé : une vraie région, le son.
+
 ### 26/12/2026 : 1.16.29 - conversion : panneaux de téléportation gardés, images aux coordonnées invalides
 - **Panneaux de téléportation perdus** : depuis la 1.16.25, une conversion complète laissait `NOM.teleports.json` à côté de l'OAR et retirait celui du site ; la fenêtre Arrivées n'avait plus de panneaux. Le fichier suit maintenant la région, comme les portes et les lumières. Régions converties entre-temps : `oars2site.py ... --teleports-only --force`.
 - Constat de Klaatou sur Santa's Village : « glb2tiles a échoué (code 1) ». **Cause** : un feuillage de 200 triangles au plus dont l'image a des coordonnées invalides (NaN) arrêtait la vue d'ensemble ; seuls les plus gros étaient protégés. Elles sont maintenant ramenées à 0 dès leur lecture, pour tout ce qui s'en sert.

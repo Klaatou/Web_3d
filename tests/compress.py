@@ -192,7 +192,7 @@ async def page():
             rapport(bool(r["here"]) and r["here"] == exp and ("sous l'avatar : " + ", ".join(r["here"])) in r["ligne"], "la ligne « Tuile(s) sous l'avatar » est exacte", (r, exp))
             rapport("Mo" in r["ligne"], "la ligne donne un poids", r["ligne"])
             # les 404 de fichiers facultatifs absents (favicon.ico, NOM.about.*.txt, aide.html, NOM.lights.json, NOM.particles.json, NOM.doors.json) sont journalises par le navigateur : voulus
-            errs = [e for e in errs if not re.search(r"404.*(favicon\.ico|aide\.html|\.about(\.[a-z]{2,3})?\.txt|\.(lights|particles|doors)\.json)$", e)]
+            errs = [e for e in errs if not re.search(r"404.*(favicon\.ico|aide\.html|\.about(\.[a-z]{2,3})?\.txt|\.(lights|particles|doors|teleports|vehicles)\.json)$", e)]
             rapport(not errs, "aucune erreur JavaScript ni de console", errs[:3])
         finally:
             proc.kill()

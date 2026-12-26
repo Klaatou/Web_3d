@@ -6,6 +6,19 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 26/12/2026: 1.16.30 - vehicles of the OAR, driver visible at the wheel
+- **Vehicles**: `oar2glb.py` writes `NOM.vehicles.json`, copied by `oars2site.py`. The script of each vehicle is run dry: the avatar sits, drives forward, goes through all the gears, reverses. Read: kind (car, boat, flying machine), front, speeds, reverse, response time, driver's seat, sounds.
+- **With J**, these vehicles leave in the right direction, at the speeds of the script. **Shift + right or left arrow** changes gear (two buttons of the on-screen pad); Page Up and Page Down do not change. Start in the first gear of at least 8 m/s (29 km/h).
+- **Engine**: starting, idling and running sounds, at the volume of the ambient sounds. Only the driver hears them. A sound missing from the OAR: silent vehicle.
+- **Boats**: on the water, stopped by the shore; when getting off, the avatar stays on board. **Flying machines**: Page Up takes off at once.
+- Seen by Klaatou: the driver did not see his avatar, while the others saw it standing in the object. It is now **sitting, and visible to everyone at the same place**, with any driven object: seat of the script, otherwise a seat of the OAR, otherwise the seat or the floor at the centre of the object. The presence server does not change.
+- An object without a vehicle script keeps its keys and its speeds, Shift included. At high speed, a vehicle no longer goes through a thin wall between two images.
+- Seen by Klaatou on Hometown: a teleport arrow shows the hand, but the click opens the menu. **Cause**: it is part of a building that also has ordinary seats, and the page took one of them. The click now follows the clicked arrow; with several arrows in one object, each has its own arrival. Without ground at the arrival: a message.
+- Regions already converted: `oars2site.py ... --vehicles-only`, without converting again. `scripts_oar.py` says they are taken over.
+- Left out: horns, alarms, smoke, menus, passengers, animation of the driver. A script not understood: speeds of the page. An object exported as GLB does not keep its vehicle settings.
+- `tests/compress.py` refused the absence of `NOM.teleports.json` since 1.16.25.
+- Tests: `tests/vehicules.py` (new), `tests/clic.py`. Bench tried on 60 real scripts (280 vehicles): speeds read for 248. Not tried: a real region, the sound.
+
 ### 26/12/2026: 1.16.29 - conversion: teleport panels kept, images with invalid coordinates
 - **Lost teleport panels**: since 1.16.25, a full conversion left `NOM.teleports.json` beside the OAR and removed the one of the site; the Arrivals window had no panels any more. The file now follows the region, like the doors and the lights. Regions converted in the meantime: `oars2site.py ... --teleports-only --force`.
 - Seen by Klaatou on Santa's Village: "glb2tiles failed (code 1)". **Cause**: a foliage of 200 triangles at most whose image has invalid coordinates (NaN) stopped the overview; only the larger ones were protected. They are now set to 0 as soon as they are read, for everything that uses them.

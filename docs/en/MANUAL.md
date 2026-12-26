@@ -134,6 +134,7 @@ Before converting again, delete the old intermediate folder: `Remove-Item -Recur
 | `--copyright TEXT`        | rights notice written in the GLB (glTF `asset.copyright` field, invisible to the visitor); it follows the file if it is copied and serves as proof of origin, without preventing anything; `glb2tiles.py` takes it over in every tile (`THREAT_MODEL.md` § 8) |
 | `--doors-only` | does not run convoar: only reads the OAR's doors again and rewrites `NOM.doors.json` (or the `--output` file); the GLB is not touched (1.15.272, § 3.4) |
 | `--teleports-only` | does not run convoar: only reads the teleport panels of the OAR again and rewrites `NOM.teleports.json` (or the `--output` file); the GLB is not touched (1.16.25, § 5.29) |
+| `--vehicles-only` | does not run convoar: only reads the vehicles of the OAR again and rewrites `NOM.vehicles.json` (or the `--output` file); the GLB is not touched (1.16.30, § 5.30) |
 | `--no-doors` | do not write `NOM.doors.json` (1.15.272) |
 
 ### 3.3 Complete terrain for regions larger than 256 m (v29)
@@ -1110,6 +1111,20 @@ The teleporters that stay in the region work in the page, while walking. Nothing
 - **Left out**: to another region or another grid (the log gives their number), and the panels with a menu. Since 1.16.26, also the destinations at 0, 0, 0 or in the void (no ground or floor below within 12 m: 1.16.27), and the distant seats that are not teleporters (badly set chair, leftover of an old setting on a panel with a menu). In the page, an arrival with nothing below within 40 m shows a message and does not take the avatar there; since 1.16.28, its line disappears from the list when entering the walk (tiled region: when its tile is loaded).
 - **Regions already converted**: `oars2site.py ... --teleports-only`, without converting again.
 
+### 5.30 Vehicles of the OAR (`NOM.vehicles.json`, 1.16.30)
+
+An object that carries a vehicle script is driven with **J** as in OpenSim. Nothing has to be placed in the viewer: `oar2glb.py` runs the script dry and writes `NOM.vehicles.json` (`REFERENCE_JSON.md` § 11.19).
+
+- **Getting on**: **J**, or **Drive** in the bubble (§ 7.70). The vehicle leaves towards the front given by the script; a message gives the gear and the speed.
+- **Gears**: **Shift + right arrow** (higher) and **Shift + left arrow** (lower), or **Shift + D** and **Shift + A**. With a finger: the two buttons of the pad that usually step aside. Start in the first gear of at least 8 m/s.
+- **Engine sounds**: those of the script, at the volume of the ambient sounds; only the driver hears them.
+- **Boat**: it stays on the water and the shore stops it. **J** afloat: the avatar stays on board.
+- **Flying machine**: **Page Up** takes off at once. With `--no-fly`, it rolls.
+- **Script not understood**: the vehicle is driven at the speeds of the page, **Shift** included.
+- **Left out**: horns, alarms, smoke, menus, passengers, animation of the driver.
+- **Regions already converted**: `oars2site.py ... --vehicles-only`, without converting again.
+- **Tried**: `tests/vehicules.py`, and 60 real scripts on the bench. **Not tried**: the touch screen.
+
 ## 6. Building the page (`glb2html.py`)
 
 `glb2html.py` builds the page from the `.glb`. Two forms (see the vocabulary, § 1.1): the **standalone** page, a single `.html` that contains everything; the page **with a shell** (`--shared-shell`), where a common `index.html` displays all the regions of the folder. All the options: `docs/REFERENCE_OPTIONS.md`.
@@ -1853,7 +1868,7 @@ Then:
 - **U** (1.15.181): take the object and **move it freely**; **U** again puts it down where it is. The object no longer follows the avatar (the attachment stays only for driving with **J**): the **arrows** or **W / A / S / D** move it alone, in the direction the camera looks, at 1 m/s (**Shift**: 3 m/s); **Page Up** / **Page Down** (or **Space** / **C**) raise and lower it. There is no collision and no ground: the object can sink into the scenery, and the avatar stays where it is. **Ctrl**: 1 cm per press and 1 degree. The object stays where it was put down, for this visit only when there is no presence server: nothing is saved (to keep it, § 7.73); with a presence server, the displacement is seen by the other visitors and kept by the server (1.15.246, § 7.74).
 - **Move pad** (1.15.181 to 1.15.206): it opens on the right when you take an object or import a GLB, titled "Place: name". Buttons: turn around the vertical (15°, or 1° in **Precise**), arrows, **Up**, **Down**, pitch forward or backward (15° or 1°), roll left or right (15° or 1°), **Flip** (half-turn around the camera's right axis), **Rotate** (quarter turn), **Bigger** and **Smaller** (size of the object, 10% per press, 1% in **Precise**; 1.15.206), **Precise** (1 cm, 1° and 1%), **Free camera** (the previous view comes back when it closes), **Back to origin** (1.15.211: position, orientation and size from before the first take of the visit, or the import place for an imported GLB; the object stays in hand) and **Put down**. Rotations are made around the centre of the object, in the camera's frame; a held press repeats. The window moves by dragging its title (1.15.208); a double click on the title puts it back in its place, and so does "Everything as on first launch". Resizing keeps the foot of the object at the same height and its centre at the same horizontal spot: the object grows upward. The size goes from 1% to 100 times the original; it is kept in the export (object, tile or region).
 - **Wheel**: it adjusts the camera, never the object (since 1.15.182). In free camera, **Alt** + drag turns the camera around the object.
-- **J**: drive the object. The avatar takes the place of the centre of the object; the object moves with **W / S** or **up / down**, turns with **A / D** or **left / right**.
+- **J**: drive the object. The avatar sits in the object, visible to him and to the others at the same place (1.16.30; before, the driver did not see himself). An OpenSim vehicle has its own speeds and gears (§ 5.30). The object moves with **W / S** or **up / down**, turns with **A / D** or **left / right**.
 - **Y** (at the wheel only): turns the heading of the driven object by 90 degrees to the left per press, progressively (0.35 s); four presses make a full turn. A taken object is turned with the pad, not with **Y**.
 - **Flight** (object driven with **J**; carried with **U**, **Page Up** / **Page Down** raise and lower the object without pitch): held **Page Up** climbs, held **Page Down** descends and lands. The object pitches in the direction of travel: nose down on descent, nose up on climb, up to 30 degrees, vertical speed 5 m/s (x2 with **Shift**). On landing, the nose goes back straight.
 - **Third person** (1.15.114): at the time when the taken object followed the avatar, it kept its place relative to the camera, not relative to the avatar's body. Since 1.15.181 a taken object no longer follows the avatar; only driving (**J**) still attaches it to the avatar.

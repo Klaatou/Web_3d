@@ -27,6 +27,7 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `NOM.particles.json`                                   | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.14) | la page (1.15.243)                                   |
 | `NOM.doors.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.15) | la page (1.15.272) |
 | `NOM.teleports.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.18) | la page (1.16.25) |
+| `NOM.vehicles.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.19) | la page (1.16.30) |
 | `categories.json` | pas d'exemple | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Deux autres fichiers ont **exactement le format** de `NOM.zones.json` :
@@ -1087,3 +1088,28 @@ Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis u
 | `tap` | liste | facultative : parties à cliquer (`n`, `p`) ; absente : siège-téléporteur, que la page reconnaît dans le GLB |
 | `in` | oui | facultative : passage où l'on entre au lieu de cliquer ; pas dans la liste |
 | `not` | liste | facultative (1.16.27), à côté de `teleports` : places assises lointaines du GLB (`n`, `p`) qui ne sont pas des téléporteurs ; la page n'y emmène pas |
+
+## 11.19 `NOM.vehicles.json` : les véhicules de l'OAR (1.16.30)
+
+`oar2glb.py` l'écrit à côté du GLB, **seulement si l'OAR a un objet à script de véhicule** ; sinon il retire l'ancien. `oars2site.py` le copie dans le dossier de la région du site. `--vehicles-only` (les deux outils) refait ce seul fichier. Il peut se modifier à la main ; une nouvelle conversion l'écrase.
+
+```json
+{"version": 1, "generator": "oar2glb 1.16.30 (26/12/2026)", "frame": "gltf", "vehicles": [
+{"n":"Red bike","p":[120,24,-88],"t":"car","f":[1,0,0],"v":[2,15,30,60],"r":15,"a":0.9,"s":[120.2,24.7,-88],"d":[1,0,0],"snd":{"start":["1f2e3d4c",1],"loops":[[0,"5a6b7c8d",1],[15,"9e8f7a6b",1]]}}
+], "sounds": {"1f2e3d4c": "T2dnUw..."}}
+```
+
+| Clé | Type | Ce qu'elle contient |
+| --- | --- | --- |
+| `version` | nombre entier | version du format (1) |
+| `frame` | texte | `gltf` : le repère du GLB (X, Z, -Y d'OpenSim, en mètres ; Y est la hauteur) |
+| `vehicles` | liste | une fiche par véhicule |
+| `n`, `p` | texte, liste de 3 nombres | partie qui désigne le véhicule : son nom et sa place |
+| `t` | texte | `car`, `boat` ou `fly` |
+| `f` | liste de 3 nombres | facultative : avant du véhicule |
+| `v` | liste de nombres | facultative : vitesse de chaque rapport, en m/s ; absente : vitesses de la page |
+| `r` | nombre | facultative : marche arrière, en m/s |
+| `a` | nombre | facultative : temps de réponse du moteur, en secondes |
+| `s`, `d` | listes de 3 nombres | facultatives : place du conducteur et direction de son regard |
+| `snd` | objet | facultative : `start` (son et volume) et `loops` (à partir de quelle vitesse, son, volume) |
+| `sounds` | objet | facultative, à côté de `vehicles` : les sons, en base64 (4 Mo au plus par région) |

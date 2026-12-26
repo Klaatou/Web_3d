@@ -42,6 +42,10 @@ def region(path):
     asseoir.region(path); d = path.read_bytes(); n = struct.unpack_from("<I", d, 12)[0]; g = json.loads(d[20:20 + n]); b = d[28 + n:]
     for nom, x in (("Lampe", 93), ("Bougie", 95)):
         g["nodes"].append({"name": nom, "mesh": 0, "scale": [0.4, 1, 0.4], "translation": [x, 10.5, -103]}); g["scenes"][0]["nodes"].append(len(g["nodes"]) - 1)
+    # 1.16.30 : tour d'Hometown : deux fleches de teleportation et un siege ordinaire dans le meme objet ; l'arrivee de la fleche de droite est la plus proche des deux
+    k = len(g["nodes"]); g["nodes"] += [{"name": nom, "mesh": 0, "scale": t, "translation": p, "extras": {"sits": [{"p": s, "f": [1, 0, 0]}]}} for nom, p, t, s in (
+        ("Fleche", [-1, 1.2, 0], [0.5, 0.7, 0.1], [-20, -0.5, -30]), ("Fleche2", [1, 1.2, 0], [0.5, 0.7, 0.1], [8, -0.5, 11]), ("Fauteuil", [2.4, 0.25, 0], [0.5, 0.5, 0.5], [0, 0.5, 0]))]
+    g["nodes"].append({"name": "Tour", "translation": [100, 10, -84], "children": [k, k + 1, k + 2]}); g["scenes"][0]["nodes"].append(k + 3)
     js = json.dumps(g).encode(); js += b" " * (-len(js) % 4); path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(b)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(b), b"BIN\0") + b)
     e = lambda nom, x, on: {"name": nom, "position": [x, 10.5, -103], "color": [1, 1, 1], "intensity": 1.0, "radius": 10, "falloff": 1.0, "click": on, "faces": [0], "tap": [{"n": nom, "p": [x, 10.5, -103]}]}
     path.with_name(path.stem + ".lights.json").write_text(json.dumps({"version": 1, "lights": [e("Lampe", 93, False), e("Bougie", 95, True)]}), encoding="utf-8")
@@ -62,6 +66,9 @@ async def scenario(v, T):
     await clic(v, "Lampe"); x = await v.ev(L); rapport(not x["Lampe"] and x["Bougie"], T("un autre l'eteint"), x)
     b = await clic(v, "Lampe", long=True); x = await v.ev(L); rapport(b["acts"] and not x["Lampe"], T("clic long : la bulle, elle ne change pas"), (b, x))
     c = await v.devant("Borne", 3); await clic(v, "Borne", 0.2); await v.pg.wait_for_timeout(600); w = await v.ev(POS); rapport(abs(w[0] - c[0] + 28) < 1.6 and abs(w[2] - c[2] - 10) < 1.6, T("panneau : un clic emmene"), (w, c))
+    for dx, x, z in ((-1, -21, -30), (1, 9, 11)):      # 1.16.30 : deux fleches et un siege ordinaire dans le meme objet (Hometown)
+        c = await v.devant("Tour", 3); b = await v.bulle("Tour", dx=dx, dy=1.2, long=False); await v.pg.wait_for_timeout(600); w = await v.ev(POS)
+        rapport(abs(w[0] - c[0] - x) < 1.6 and abs(w[2] - c[2] - z) < 1.6 and not b["acts"], T("fleche d'un batiment qui a aussi un siege : un clic emmene, a l'arrivee de cette fleche"), (w, c, b))
 
 
 async def main():

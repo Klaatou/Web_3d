@@ -1868,7 +1868,7 @@ const BOOT = await (async () => {
   // fichiers de la région NOM (ou a/b/NOM) : tous relatifs au dossier de la région (dir) ; les zones se cherchent aussi dans zones.json de ce dossier
   const mk = nom => {
     const i = nom.lastIndexOf('/'), dir = i < 0 ? '' : nom.slice(0, i).split('/').map(encodeURIComponent).join('/') + '/', e = dir + encodeURIComponent(nom.slice(i + 1));
-    return { dir, name: nom, config: e + '.config.json', glb: e + '.glb', zones: [e + '.zones.json', dir + 'zones.json'], about: e + '.about', scenes: e + '.scenes.json', lights: e + '.lights.json', doors: e + '.doors.json', teleports: e + '.teleports.json', particles: e + '.particles.json' };   // 1.4.5 : about = base de NOM.about.<langue>.txt et NOM.about.txt
+    return { dir, name: nom, config: e + '.config.json', glb: e + '.glb', zones: [e + '.zones.json', dir + 'zones.json'], about: e + '.about', scenes: e + '.scenes.json', lights: e + '.lights.json', doors: e + '.doors.json', teleports: e + '.teleports.json', vehicles: e + '.vehicles.json', particles: e + '.particles.json' };   // 1.4.5 : about = base de NOM.about.<langue>.txt et NOM.about.txt
   };
   const q = new URLSearchParams(location.search);
   if (q.has('region')) {
@@ -1925,6 +1925,7 @@ const C = await (async () => {
   cfg.particlesUrl = BOOT.particles || '';   // 1.15.243 : particules de l'OAR (X.particles.json, ecrit par oar2glb.py)
   cfg.doorsUrl = BOOT.doors || '';   // 1.15.272 : portes de l'OAR (X.doors.json, ecrit par oar2glb.py)
   cfg.teleportsUrl = BOOT.teleports || '';   // 1.16.25 : panneaux de teleportation de l'OAR (X.teleports.json, ecrit par oar2glb.py)
+  cfg.vehiclesUrl = BOOT.vehicles || '';   // 1.16.30 : vehicules de l'OAR (X.vehicles.json, ecrit par oar2glb.py)
   cfg.lightsUrl = BOOT.lights || '';   // 1.15.85 : lumieres de l'OAR (X.lights.json, ecrit par oar2glb.py), lues par la page apres sa creation
   return cfg;
 })();
@@ -2171,7 +2172,7 @@ def oar_pack(glb_path: pathlib.Path) -> dict:
     """1.15.275 : portes, lumieres et particules de l'OAR (NOM.doors.json, NOM.lights.json, NOM.particles.json et les images de NOM.particles, ecrits par oar2glb.py
     a cote du GLB), pour la page autonome. Fichier absent : rien ; fichier illisible : signale et ignore."""
     pack = {}
-    for key, liste in (("doors", "doors"), ("lights", "lights"), ("teleports", "teleports"), ("particles", "sources")):
+    for key, liste in (("doors", "doors"), ("lights", "lights"), ("teleports", "teleports"), ("vehicles", "vehicles"), ("particles", "sources")):
         f = glb_path.with_name(glb_path.stem + "." + key + ".json")
         if not f.is_file():
             continue

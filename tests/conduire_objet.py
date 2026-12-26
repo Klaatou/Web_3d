@@ -4,7 +4,7 @@
 Region de test : un sol de 60 x 60 m, une caisse de 1 x 3 x 1 m, un mur de 120 m a 20 m devant, un poteau.
 Verifie, en page exportee (GLB unique), avec et sans fusion (--merge-static) :
  - J hors promenade : rien ; J vers rien (a plus de 6 m) : « Rien a prendre » ;
- - J vers la caisse : on monte (message), vue a la troisieme personne, avatar cache, la caisse ne bouge pas a la montee ;
+ - J vers la caisse : on monte (message), vue a la troisieme personne, avatar assis (1.16.30 : tests/vehicules.py), la caisse ne bouge pas a la montee ;
  - fleche haut maintenue : la caisse avance dans le sens du regard, au sol, sans depasser la vitesse prevue ; relachee : elle s'arrete ;
  - fleche gauche + haut : le cap tourne ; la camera suit derriere ; Maj : plus vite ;
  - fleche bas : marche arriere plus lente ;

@@ -734,6 +734,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 25/12/2026 |            | 1.16.27 | Batch 1.16.27 : teleporters: floor required under the arrival, old seats and chairs left out, tilted panels |
 | 25/12/2026 |            | 1.16.28 | Batch 1.16.28 : arrivals of the panels checked by the page, with the real scenery |
 | 26/12/2026 |            | 1.16.29 | Batch 1.16.29 : teleport panels kept by the conversion, images with invalid coordinates |
+| 26/12/2026 |            | 1.16.30 | Batch 1.16.30 : vehicles of the OAR (speeds, seat, engine), driver sitting and visible |
 
 ## Useful commands
 

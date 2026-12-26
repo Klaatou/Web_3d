@@ -64,7 +64,7 @@ FIXES = [
     ("Images dessinées par le script", appel(r"osSetDynamicTexture\w*"), "url", NON, "à poser : tableau (zone image) avec une image fixe"),
     ("Personnages (PNJ)", appel("osNpcCreate"), "", NON, ""),
     ("Danses, poses et animations", appel("llStartAnimation", "osAvatarPlayAnimation"), "anims", PARTIE, "on peut s'asseoir (S'asseoir) ; la pose et la danse ne sont pas jouées"),
-    ("Véhicules", appel("llSetVehicleType"), "", PARTIE, "se conduit avec J, comme tout objet ; vitesse, moteur et réglages du script pas lus"),
+    ("Véhicules", appel("llSetVehicleType"), "", PARTIE, "se conduit avec J, aux vitesses de la page : script pas compris"),
     ("Vendeurs et distributeurs", re.compile(r"\b(?:llGiveInventory|llGiveInventoryList|llGiveMoney|llSetPayPrice)\s*\(|\bmoney\s*\(\s*key"), "objets", NON, "à poser : zone lien ou panneau"),
     ("Objets qui en font apparaître d'autres", appel("llRezObject", "llRezAtRoot"), "objets", NON, "ce qui apparaît n'est pas dans la région"),
 ]
@@ -110,8 +110,9 @@ def repris(scan, haut):
         sons, _ = oar2glb.sons_sources(scan, scan["size"], haut)
         lampes = oar2glb.lampes_clic(scan)
         tps = oar2glb.teleports_json(scan, scan["size"], haut)[1]["objets"]
+        vehs = oar2glb.vehicules_json(scan, scan["size"], haut)[1]["lus"]
     portes = {(x["n"], *x["p"]) for d in (j or {}).get("doors", []) for x in [y for m in d["moves"] for y in m["parts"]] + d.get("touch", [])}
-    return portes, set(oar2glb.lampes_nuit(scan)), {tuple(s["pos"]) for s in sons}, set(lampes) | {q["uuid"] for x in lampes.values() for q in x["tap"]}, tps
+    return portes, set(oar2glb.lampes_nuit(scan)), {tuple(s["pos"]) for s in sons}, set(lampes) | {q["uuid"] for x in lampes.values() for q in x["tap"]}, tps, vehs
 
 
 def effets_du_script(code, nom, p, parts, vrai):
@@ -126,6 +127,8 @@ def effets_du_script(code, nom, p, parts, vrai):
         if rx.search(code):
             if titre == "Téléporteurs" and racine["uuid"] in vrai[4]:      # 1.16.25
                 etat, dit = OUI, "un clic emmène ; dans la liste des arrivées (touche L)"
+            if titre == "Véhicules" and racine["uuid"] in vrai[5]:         # 1.16.30
+                etat, dit = OUI, "J : vitesses, place du conducteur et moteur du script"
             out.append((titre, etat, dit, sorte))
     if images > 1 and touche | bool(appel("timer").search(code)) and EFFETS[4][1].search(code):
         out.append(("Diaporamas et panneaux qui changent", NON, "la page montre la première image ; à poser : tableau (zone image) en diaporama", "images"))

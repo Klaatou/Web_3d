@@ -680,7 +680,7 @@ function createViewer(container, cfg0, loader) {
   const IMPORTED = new Set(); // 1.15.139 : refs des objets importes par GLB, visite seule
   const SAVED_TILE_MODS = new Map();   // 1.15.132 : tuile -> snapshot {deleted,moved} au moment de son export, pour dire si elle est encore modifiee   // 1.15.128 : effacement temporaire, visite seule, comme U   // 1.15.126 : precis
   // 1.15.19 : conduite (touche J) : l'objet pris est « monte », l'avatar est a son centre (voir driveToggle)
-  const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0, fly: false, vy: 0, upT: 0, flipRemain: 0 };
+  const DRIVE = { on: false, v: 0, R: 1, a0: 0, yaw0: 0, prevView: 'fps', tdist0: 4, pitch0: 0, off: 0, yprev: 0, ef: 1, eb: 1, el: 1, er: 1, top: 2, camD: 4, look: 0, fwd: 0, fly: false, vy: 0, upT: 0, flipRemain: 0, veh: null, g: 0, seat: null, sp: null, sy: 0, boat: null };
   const DRIVE_VMAX = 9, DRIVE_VREV = 3, DRIVE_ACC = 6, DRIVE_BRAKE = 10, DRIVE_FRIC = 4;   // m/s, m/s, m/s2, m/s2, m/s2 (provisoires)
   const DRIVE_VZ = 5, DRIVE_PITCH_MAX = 0.52;   // 1.15.25 : vol objet : montee/descente 5 m/s (x2 avec Maj), tangage max 30 deg
   let onCarry = null;
@@ -1519,11 +1519,11 @@ function createViewer(container, cfg0, loader) {
   const VIEWS = ['fps', 'tps', 'free'], VIEW_NAMES = { fps: tr('core.view.fps'), tps: tr('core.view.tps'), free: tr('core.view.free') };
   let selfAv = null, selfKey = '';
   function updateSelf() {
-    const show = walking && W.view !== 'fps' && !DRIVE.on;   // 1.15.19 : au volant l'avatar est cache
+    const show = walking && W.view !== 'fps' && (!DRIVE.on || !!DRIVE.sp);   // 1.16.30 : au volant, l'avatar est assis dans l'objet, pour lui comme pour les autres (avant : cache pour lui seul)
     if (!show) { if (selfAv && selfAv.visible) { selfAv.visible = false; dirty = true; } return; }
     const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv;
     if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv); scene.add(selfAv); selfKey = key; }
-    selfAv.visible = true; selfAv.position.set(W.pos.x, W.pos.y, W.pos.z); selfAv.rotation.y = W.seat ? W.seat.yaw : W.yaw; selfAv.userData.sit = !!W.seat; avatarGait(selfAv); dirty = true;
+    const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D ? D.sy : W.seat ? W.seat.yaw : W.yaw; selfAv.userData.sit = !!(D || W.seat); avatarGait(selfAv); dirty = true;
   }
   // sol sous un point de caméra : la surface la plus haute à moins de 1 m au-dessus, sinon (point enfoui sous le relief) la plus haute à moins de 12 m au-dessus
   const eyeH = () => W.seat ? SIT_H + SIT_EYE : cfg.eyeHeight;   // 1.16.10 : hauteur des yeux au-dessus de W.pos
@@ -1556,7 +1556,7 @@ function createViewer(container, cfg0, loader) {
   function walkStep(dt) {
     const k = W.keys, free = W.view === 'free', tps = W.view === 'tps';
     for (const c of W.run) if (!k.has(c)) W.run.delete(c);   // v35 : course par double appui (W, S, ↑, ↓) : tant que la touche reste enfoncée
-    const run = k.has('ShiftLeft') || k.has('ShiftRight') || W.run.size > 0 || !!W.runLatch;   // v46 : bouton « Courir » des flèches à l'écran (un clic l'allume, un clic l'éteint)
+    const run = !(DRIVE.on && driveGears()) && (k.has('ShiftLeft') || k.has('ShiftRight') || W.run.size > 0 || !!W.runLatch);   // 1.16.30 : vehicule a rapports : Maj les passe   // v46 : bouton « Courir » des flèches à l'écran (un clic l'allume, un clic l'éteint)
     if (run !== !!W.runOn) { W.runOn = run; if (onView) onView(); }   // v37 : la ligne « Mode » de l'état affiche la course
     // 1.15.181 : U = deplacement libre : fleches / ZQSD et Page Haut / Bas (ou Espace / C) bougent l'objet seul, dans le sens du regard, 1 m/s (Maj : 3 m/s),
     // sans collision ni sol (il peut s'enfoncer dans le decor) ; l'avatar reste sur place. Ctrl ou Precis : 1 cm par appui (keydown), rien en continu.
@@ -1579,7 +1579,7 @@ function createViewer(container, cfg0, loader) {
     const s = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
     const up = (k.has('PageUp') || (W.fly && k.has('Space')) ? 1 : 0) - (k.has('KeyC') || k.has('PageDown') ? 1 : 0);   // v36 : monter = Page Haut ou Espace maintenu (en vol) ; E ne sert plus qu'aux zones
     const G = W.grid, hasGround = G && (G.count > 0 || G.tiled);
-    if (DRIVE.on) { driveStep(dt, G, hasGround, run); placeCamera(G, hasGround); updateSelf(); if (dt > 0) { zoneTick(); if (zoneLabs.length) zoneLabelTick(); } return; }   // 1.15.19 : au volant
+    if (DRIVE.on) { driveStep(dt, G, hasGround, run); carryTick(); driveSeatTick(); motorTick(); placeCamera(G, hasGround); updateSelf(); if (dt > 0) { zoneTick(); if (zoneLabs.length) zoneLabelTick(); } return; }   // 1.15.19 : au volant
     let speed = cfg.walkSpeed * (run ? 2.2 : 1); if (W.preciseCtrl && !CARRY.node) speed = Math.min(speed, 0.1);   // 1.15.127 : Ctrl sans objet porte : marche lente 1 cm
     if (free) {
       // v35 : la vitesse suit la distance caméra-avatar (au moins la marche, 0,5 x la distance par seconde, 60 m/s au plus) ; Maj la multiplie par 3
@@ -1815,7 +1815,7 @@ function createViewer(container, cfg0, loader) {
   function pressF() { return toggleWalk(); }
   function walkStop() {
     if (!walking) return;
-    if (DRIVE.on) { DRIVE.on = false; DRIVE.v = 0; W.tdist = DRIVE.tdist0; }   // 1.15.19
+    if (DRIVE.on) { DRIVE.on = false; DRIVE.v = 0; W.tdist = DRIVE.tdist0; driveOff(); }   // 1.15.19
     if (CARRY.node) carryDrop(true);   // 1.15.16 : quitter la promenade pose l'objet pris
     seatOff(false); walking = false; W.keys.clear(); W.drag = false; W.fly = false; W.view = 'fps'; W.runLatch = false; updateSelf();
     if (document.pointerLockElement === dom && document.exitPointerLock) document.exitPointerLock();
@@ -1966,6 +1966,7 @@ function createViewer(container, cfg0, loader) {
       else W.keys.add(c);
       e.preventDefault(); return;
     }
+    if (DRIVE.on && e.shiftKey && driveGears() && (c === 'ArrowRight' || c === 'ArrowLeft' || c === 'KeyD' || c === 'KeyA')) { if (!e.repeat) driveGear(c === 'ArrowRight' || c === 'KeyD' ? 1 : -1); e.preventDefault(); return; }   // 1.16.30 : rapports du vehicule, comme dans Second Life
     if (c === 'Space' && !W.fly && !e.ctrlKey) W.jumpReq = true;
     if (!e.repeat) {
       const now = performance.now();
@@ -2684,7 +2685,7 @@ function createViewer(container, cfg0, loader) {
   const VOICE_RANGE = 30, VOICE_DROP = 36, VOICE_MAX = 8, VOICE_SPEAKER_MAX = 20, VOICE_WAIT = 20000, VOICE_RETRY = 60000, VOICE_LOST = 6000;
   const V = { ok: false, ice: [], speaker: 0, djId: 0, mute: false, dj: false, on: false, mic: false, talk: false, vol: 1, stream: null, track: null, ctx: null, master: null, an: null, buf: null, level: 0, speaking: false,
     links: new Map(), hi: new Set(), hiSent: new Set(), fail: new Map(), near: new Set(), pv: { id: 0, st: '', t: 0 }, t1: 0, t2: 0, sig: '', tmp: new THREE.Vector3() };   // near : visiteurs a portee de voix (1.13.62)
-  let onVoice = null, onVoiceErr = null, onVoicePv = null, onLive = null, onMod = null, onModErr = null, onDoorSound = null, onLamp = null, onTps = null;
+  let onVoice = null, onVoiceErr = null, onVoicePv = null, onLive = null, onMod = null, onModErr = null, onDoorSound = null, onLamp = null, onTps = null, onGear = null, onMotor = null;
   const vOK = () => V.ok && walking && !!P.ws && P.ws.readyState === 1 && !!P.id;
   // 1.13.19 : muet du public : l'orateur a coupe les micros ; seul l'orateur parle (son micro reste libre) ; la page de chacun ferme son micro et ne joue que la voix de l'orateur
   const vMuted = () => V.dj || (V.mute && V.speaker !== 0 && V.speaker !== P.id);   // 1.13.21 : V.dj = un DJ est en direct dans la zone radio ou je me trouve (le serveur le dit) : micro coupe, meme pour l'orateur
@@ -3360,7 +3361,7 @@ function createViewer(container, cfg0, loader) {
     }
     if (now - (P.crT || 0) > 500) { P.crT = now; crSync(); }
     if (walking && P.ws && P.ws.readyState === 1 && P.id && now - P.last > 90) {
-      const cur = [r2(W.pos.x), r2(W.pos.y), r2(W.pos.z), r2(W.seat ? W.seat.yaw : W.yaw), W.seat ? 1 : 0], s = P.sent;
+      const D = DRIVE.on && DRIVE.sp ? DRIVE : null, q = D ? D.sp : W.pos, cur = [r2(q.x), r2(q.y), r2(q.z), r2(D ? D.sy : W.seat ? W.seat.yaw : W.yaw), D || W.seat ? 1 : 0], s = P.sent;   // 1.16.30 : au volant : assis
       if (now - P.last > 1000 || cur.some((v, i) => Math.abs(v - s[i]) > 0.004)) {
         P.last = now; P.sent = cur;
         P.ws.send(JSON.stringify({ t: 'pos', p: cur.slice(0, 3), yaw: cur[3], sit: cur[4] === 1 || undefined }));
@@ -4641,7 +4642,7 @@ function createViewer(container, cfg0, loader) {
     if (onLamp) onLamp(on);
   }
   const tpSits = o => { if (TPS.non.has(o)) return false; const a = o.userData && o.userData.sits; return Array.isArray(a) && a.some(x => x && Array.isArray(x.p) && x.p.length === 3 && Math.hypot(x.p[0], x.p[1], x.p[2]) > SIT_TP); };
-  function tpBind(root) { if (!LAMP.tp) root.traverse(o => { if (tpSits(o)) LAMP.tp++; }); tpsBind(root); }
+  function tpBind(root) { if (!LAMP.tp) root.traverse(o => { if (tpSits(o)) LAMP.tp++; }); tpsBind(root); vehBind(root); }
   // 1.16.25 : panneaux de teleportation de l'OAR (NOM.teleports.json, repere du GLB brut) : destinations pour la fenetre Arrivees (touche L), et parties a cliquer de ceux qu'un script
   // commande (cle tap ; les sieges-teleporteurs se reconnaissent dans le GLB). Le fichier dit tout, meme les panneaux des tuiles pas encore chargees
   const TPS = { list: [], n: 0, de: new WeakMap(), sans: [], non: new WeakSet() };   // sans, non : places assises lointaines qui ne sont pas des teleporteurs (cle not, 1.16.27)
@@ -4661,6 +4662,35 @@ function createViewer(container, cfg0, loader) {
     for (const t of TPS.sans) { if (!par.has(t.n)) par.set(t.n, []); par.get(t.n).push([null, t.p]); }
     scope.traverse(o => { const c = o.userData && par.get(o.userData.name); if (!c) return; o.getWorldPosition(wp).applyMatrix4(inv); for (const [e, p] of c) if (Math.hypot(wp.x - p[0], wp.y - p[1], wp.z - p[2]) <= OAR_GLOW_TOL) { if (!e) { TPS.non.add(o); continue; } const l = TPS.de.get(o); if (!l) TPS.de.set(o, [e]); else if (!l.includes(e)) l.push(e); } });
   }
+  // 1.16.30 : vehicules de l'OAR (NOM.vehicles.json, repere du GLB brut) : la partie qui porte le script est retrouvee par son nom et sa place ; userData.vehicle la suit dans les copies des
+  // tuiles : f : avant, s : place du conducteur, d : son regard (repere du noeud), v : rapports (m/s), r : marche arriere, a : temps de reponse, snd : bruits du moteur
+  const VEH = { list: [], sons: {} };
+  function vehSet(j) {
+    const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), num = (x, a, b) => (Number.isFinite(x) && x >= a && x <= b ? x : 0);
+    const son = x => Array.isArray(x) && typeof x[0] === 'string' && num(x[1], 0, 1) ? [x[0], x[1]] : null, ok = j && j.version === 1 && Array.isArray(j.vehicles);
+    VEH.sons = ok && j.sounds && typeof j.sounds === 'object' ? j.sounds : {};
+    VEH.list = (ok ? j.vehicles : []).slice(0, 4096).filter(e => e && typeof e.n === 'string' && v3(e.p)).map(e => ({ n: e.n, p: e.p.slice(), t: e.t === 'boat' || e.t === 'fly' ? e.t : 'car', f: v3(e.f) ? e.f : null, s: v3(e.s) ? e.s : null, d: v3(e.d) ? e.d : null,
+      v: (Array.isArray(e.v) ? e.v : []).filter(x => num(x, 0.1, 400)).slice(0, 32), r: num(e.r, 0.1, 100), a: num(e.a, 0.01, 20), start: e.snd ? son(e.snd.start) : null,
+      loops: (e.snd && Array.isArray(e.snd.loops) ? e.snd.loops : []).slice(0, 8).map(x => Array.isArray(x) && Number.isFinite(x[0]) && son(x.slice(1)) ? [x[0], ...son(x.slice(1))] : null).filter(Boolean) }));
+    if (model) { if (TL.on) { for (const t of TL.tiles) if (t.grp) vehBind(t.grp); if (TL.moved) vehBind(TL.moved); } else vehBind(model); }
+    return VEH.list.length;
+  }
+  function vehBind(scope) {
+    if (!VEH.list.length || !model) return;
+    model.updateMatrixWorld(true); scope.updateMatrixWorld(true);
+    const M = model.matrixWorld, inv = new THREE.Matrix4().copy(M).invert(), par = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), z = new THREE.Vector3(), wp = new THREE.Vector3();
+    for (const e of VEH.list) { if (!par.has(e.n)) par.set(e.n, []); par.get(e.n).push(e); }
+    scope.traverse(o => {
+      const c = o.userData && par.get(o.userData.name || ''); if (!c || (o.userData.name === undefined && !o.isMesh)) return;
+      m.copy(o.matrixWorld); const top = carryNodeOf(o), w = top && CARRY_ORIG.get(top);
+      if (w) { const a = new THREE.Matrix4().compose(w.p, w.q, w.s); if (top.parent) a.premultiply(top.parent.matrixWorld); m.premultiply(new THREE.Matrix4().copy(top.matrixWorld).invert()).premultiply(a); }   // deja deplace par quelqu'un : sa place d'origine
+      wp.setFromMatrixPosition(m).applyMatrix4(inv);
+      const e = c.find(x => Math.hypot(wp.x - x.p[0], wp.y - x.p[1], wp.z - x.p[2]) <= OAR_GLOW_TOL); if (!e) return;
+      m.decompose(z.clone(), q, z.clone()); q.invert(); const b = new THREE.Matrix4().copy(m).invert(), dir = a => a && new THREE.Vector3(...a).transformDirection(M).applyQuaternion(q).toArray();
+      o.userData.vehicle = { t: e.t, v: e.v, r: e.r, a: e.a, f: dir(e.f), d: dir(e.d), s: e.s && new THREE.Vector3(...e.s).applyMatrix4(M).applyMatrix4(b).toArray(), start: e.start, loops: e.loops };
+    });
+  }
+  function vehOf(n) { let r = null; n.traverse(o => { if (!r && o.userData && o.userData.vehicle && typeof o.userData.vehicle === 'object') r = { o, V: o.userData.vehicle }; }); return r; }
   function tpsPres(l, pt) {   // 1.16.26 : plusieurs boutons sur la meme partie visible (les autres sont invisibles) : le plus proche du point clique
     if (l.length < 2 || !pt) return l[0];
     const p = model.worldToLocal(pt.clone()), d = e => (e.at ? Math.hypot(p.x - e.at[0], p.y - e.at[1], p.z - e.at[2]) : 1e9);
@@ -4719,7 +4749,7 @@ function createViewer(container, cfg0, loader) {
     if (c.door) { doorToggle(c.door); return true; }
     if (c.lamp) { lampClick(c.lamp); return true; }
     if (c.to) { const d = tpsDest(tpsPres(c.to, c.pt)); if (onPick) onPick(null, 0, 0); if (tpsVide(d.pos)) { if (onCarry) onCarry('tpvide', ''); return true; } return teleportTo(d.pos, d.yaw); }   // 1.16.25
-    PICK.pt = c.pt; const s = seatFind(c.tp); return !!(s && s.tp) && seatOn(c.tp);
+    if (onPick) onPick(null, 0, 0); const s = tpOf(c.tp); if (!s) { if (onCarry) onCarry('tpvide', ''); return true; } return teleportTo(s.p.toArray(), s.yaw);   // 1.16.30 : la place de la partie cliquee, pas celles du batiment entier (fleches d'Hometown : un siege ordinaire du meme objet passait devant, et le clic ouvrait le menu)
   }
   function doorFar(k, open, c, muet) {   // etat venu d'un autre visiteur, ou garde par le serveur a l'arrivee
     if (k.startsWith('lamp:')) { const l = LAMP.byKey.get(k); if (l) lampSet(l, open); else if (open) { if (LAMP.late.size < 512) LAMP.late.add(k); } else LAMP.late.delete(k); return; }
@@ -6795,6 +6825,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     }
     const ry = carryYaw(), cy = Math.cos(ry), sy = Math.sin(ry), tx = W.pos.x + c.rx * cy + c.rz * sy, tz = W.pos.z - c.rx * sy + c.rz * cy;
     let g = W.grid ? floorAt(W.grid, tx, tz, W.pos.y + 0.5) : null;
+    if (DRIVE.on && DRIVE.boat) g = W.pos.y;   // 1.16.30 : bateau : sur l'eau (driveStep), pas sur le fond
     if (g === null) g = c.lastG; else c.lastG = g;
     const flying = W.fly || DRIVE.fly;
     const now = performance.now(); let dt = (now - (c.prevT || now)) / 1000; c.prevT = now; if (!(dt > 0 && dt < 0.5)) dt = 0.016;
@@ -6923,6 +6954,15 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     return q;
   }
   const SIT_TP = 12;   // m : une place assise plus loin que cela est un siege-teleporteur (on s'y assoit pour etre emmene ailleurs)
+  function tpOf(o) {   // 1.16.30 : ou emmene le siege-teleporteur porte par cette partie ; null : rien sous l'arrivee
+    const G = W.grid, q = new THREE.Quaternion(); if (!G) return null; o.updateWorldMatrix(true, false); o.getWorldQuaternion(q);
+    for (const x of o.userData.sits.slice(0, 32)) {
+      if (!x || !Array.isArray(x.p) || !Array.isArray(x.f) || x.p.length !== 3 || x.f.length !== 3 || ![...x.p, ...x.f].every(Number.isFinite) || Math.hypot(...x.p) <= SIT_TP) continue;
+      const p = new THREE.Vector3(...x.p).applyQuaternion(q).add(o.getWorldPosition(new THREE.Vector3())), f = new THREE.Vector3(...x.f).applyQuaternion(q), g = G.ground(p.x, p.z, p.y + 2);
+      if (g !== null ? g > p.y - 40 : G.pending && G.pending(p.x, p.z)) return { p, yaw: Math.hypot(f.x, f.z) > 0.05 ? Math.atan2(-f.x, -f.z) : W.yaw };   // 40 m : comme la fenetre Arrivees
+    }
+    return null;
+  }
   function seatFind(n) {   // { p : point de l'assise, yaw, n, taken } ou null ; la place libre la plus proche du point clique ; { tp : arrivee, yaw } pour un siege-teleporteur
     const G = W.grid, pt = PICK.pt; if (!G || !pt || !n) return null;
     const top = isImportedNode(n) ? importedTop(n) : carryNodeOf(n) || n, q = new THREE.Quaternion(), L = [];
@@ -7927,6 +7967,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     { const gaze = W.view === 'tps' ? W.tyaw : W.yaw; let best = gaze, bd = 9;
       for (const [fx, fz] of cand) { const d = Math.atan2(Math.sin(Math.atan2(-fx, -fz) - gaze), Math.cos(Math.atan2(-fx, -fz) - gaze)); if (Math.abs(d) < bd) { bd = Math.abs(d); best = gaze + d; } }
       W.yaw = best; }
+    const vh = vehOf(n); D.veh = vh ? vh.V : null; D.g = 0;
+    if (vh && vh.V.f) { const q = vh.o.getWorldQuaternion(new THREE.Quaternion()), f = new THREE.Vector3(...vh.V.f).applyQuaternion(q); if (Math.hypot(f.x, f.z) > 0.05) W.yaw = Math.atan2(-f.x, -f.z); }   // 1.16.30 : l'avant est dit par le script
+    if (driveGears()) { const i = D.veh.v.findIndex(v => v >= DRIVE_DEPART); D.g = i < 0 ? D.veh.v.length - 1 : i; }
     // gabarit dans le repere du cap retenu, par rapport au centre (l'avatar) : devant, derriere, droite, gauche, hauteur au-dessus du sol
     const fx = -Math.sin(W.yaw), fz = -Math.cos(W.yaw);
     let ef = 0, eb = 0, er = 0, el = 0, top = W.pos.y + 1;
@@ -7938,7 +7981,10 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     D.v = 0; D.a0 = c.ang; D.yaw0 = W.yaw; D.prevView = W.view; D.tdist0 = W.tdist; D.pitch0 = W.pitch; D.look = 0; D.fwd = 0;
     setView('tps'); W.tyaw = W.yaw; W.tpitch = -0.35; W.tdist = D.camD;   // camera 20 degres au-dessus
     D.off = 0; D.yprev = W.yaw;
-    D.on = true;
+    D.boat = null; { const eau = seaYNow(), bas = c.yOff + c.lastG;   // 1.16.30 : bateau : tirant d'eau (celui de l'OAR s'il flotte deja), et a flot ou non
+      if (D.veh && D.veh.t === 'boat' && Number.isFinite(eau) && !wasFly) { const g = W.grid ? W.grid.ground(tx, tz, bas + STEP_UP) : null, flotte = bas <= eau + 0.3 && bas + D.top > eau && (g === null || g < eau - 0.05); D.boat = { on: flotte, y: flotte ? Math.min(bas, eau) : eau - Math.min(0.5, D.top / 4) };
+        W.pos.y = bas; c.yOff = 0; c.lastG = bas; c.dyFly = nodeY - bas; } }
+    D.on = true; D.seat = driveSeat(n, vh); driveSeatTick(); D.mk = ''; D.start = !!(D.veh && D.veh.start);
     walkStep(0); dirty = true;
     if (onCarry) onCarry('mount', carryName(n));
     return true;
@@ -7959,6 +8005,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function driveStop() {
     const D = DRIVE, n = CARRY.node;
     if (!D.on) return;
+    const pont = D.boat && D.boat.on && D.sp ? D.sp.clone() : null; driveOff();
     D.on = false; D.v = 0; D.fly = false; D.vy = 0; D.upT = 0; D.flipRemain = 0; if (onFly) onFly(false);
     const G = W.grid, hasG = G && (G.count > 0 || G.tiled), cx = W.pos.x, cz = W.pos.z, sy = Math.sin(W.yaw), cy = Math.cos(W.yaw);
     // a cote de l'objet, a sa vraie demi-largeur (ou demi-longueur) + 0,8 m : gauche, droite, derriere, devant
@@ -7971,6 +8018,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         if (g !== null && !(strict && G.wall(cx, W.pos.y + 0.9, cz, ux, uz, d + 0.3))) { W.pos.set(x, g, z); done = true; }
       }
     }
+    if (pont) W.pos.set(pont.x, pont.y + SIT_H + 0.05, pont.z);   // 1.16.30 : a flot : debout sur le bateau, pas au fond de l'eau
     W.grounded = true; W.vy = 0;
     if (W.view !== D.prevView) setView(D.prevView);
     if (D.prevView === 'fps') W.pitch = D.pitch0;   // le regard retrouve son inclinaison d'avant
@@ -7980,9 +8028,57 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (onCarry) onCarry('unmount', nm);
     walkStep(0); dirty = true;
   }
+  // 1.16.30 : hauteur du sol sous l'objet conduit ; bateau : l'eau, ou la terre s'il y roule ; null : on ne passe pas (bord de la region, rive quand il est a flot)
+  function driveSol(G, x, z, ici) {
+    const g = G.ground(x, z, W.pos.y + STEP_UP), B = DRIVE.boat; if (!B || g === null) return g;
+    if (g <= B.y) { if (ici) B.on = true; return B.y; }
+    return B.on && !ici ? (g > B.y + 0.05 ? null : B.y) : B.on ? B.y : g;
+  }
+  const DRIVE_DEPART = 8;   // m/s : on part sur le premier rapport qui va au moins a cette vitesse
+  const driveGears = () => !!(DRIVE.veh && DRIVE.veh.v && DRIVE.veh.v.length);
+  function driveGear(d) {
+    const D = DRIVE; if (!D.on || !driveGears()) return false;
+    const g = Math.max(0, Math.min(D.veh.v.length - 1, D.g + d)), n = g !== D.g; D.g = g; if (onGear) onGear({ g: g + 1, n: D.veh.v.length, v: D.veh.v[g] }); dirty = true; return n;
+  }
+  function driveOff() { const D = DRIVE; D.veh = null; D.seat = null; D.sp = null; D.boat = null; if (onMotor && D.mk) onMotor(null); D.mk = ''; }
+  // place du conducteur { n : noeud, l : place dans son repere, d : regard dans son repere, ou null : celui du cap } : celle du script ; sinon une place assise de l'objet, celle qui regarde le plus
+  // vers l'avant ; sinon au centre, sur la premiere surface a plat qui laisse 85 cm libres au-dessus d'elle (le siege ou le plancher d'une voiture, la selle d'une moto)
+  function driveSeat(n, vh) {
+    const top = isImportedNode(n) ? importedTop(n) : n, q = new THREE.Quaternion(), pose = (o, p, d) => ({ n: o, l: p.clone().applyMatrix4(new THREE.Matrix4().copy(o.matrixWorld).invert()), d });
+    const haut = (o, p) => { const h = seatHaut(top, p), s = Math.abs(h - p.y + 0.4) > 0.2 ? seatSur(o, p) : null; if (s) p.copy(s); else p.y = h; return p; };
+    n.updateWorldMatrix(true, true);
+    if (vh && vh.V.s) return pose(vh.o, haut(vh.o, new THREE.Vector3(...vh.V.s).applyMatrix4(vh.o.matrixWorld)), vh.V.d ? new THREE.Vector3(...vh.V.d) : null);
+    let best = null, note = -9; const fx = -Math.sin(W.yaw), fz = -Math.cos(W.yaw);
+    n.traverse(o => {
+      const a = o.userData && o.userData.sits; if (!Array.isArray(a) || !visibleUp(o)) return; o.getWorldQuaternion(q);
+      for (const x of a.slice(0, 32)) {
+        if (!x || !Array.isArray(x.p) || !Array.isArray(x.f) || x.p.length !== 3 || x.f.length !== 3 || ![...x.p, ...x.f].every(Number.isFinite) || Math.hypot(...x.p) > SIT_TP) continue;
+        const p = new THREE.Vector3(...x.p).applyQuaternion(q).add(o.getWorldPosition(new THREE.Vector3())), f = new THREE.Vector3(...x.f).applyQuaternion(q), av = f.x * fx + f.z * fz, e = av * 10 + ((p.x - W.pos.x) * fx + (p.z - W.pos.z) * fz) * 0.1;
+        if (!seatTaken(p) && e > note) { note = e; best = { o, p, d: new THREE.Vector3(...x.f) }; }
+      }
+    });
+    if (best) return pose(best.o, haut(best.o, best.p), best.d);
+    const h = [], b = nodeBox(n, new THREE.Box3()), v = new THREE.Vector3(); if (b.isEmpty()) return null;
+    SIT_RAY.set(v.set(W.pos.x, b.max.y + 1, W.pos.z), new THREE.Vector3(0, -1, 0)); SIT_RAY.near = 0; SIT_RAY.far = b.max.y - b.min.y + 2;
+    for (const x of SIT_RAY.intersectObject(n, true)) if (x.face && x.object.isMesh && visibleUp(x.object)) h.push([x.point.y, Math.abs(x.face.normal.clone().transformDirection(x.object.matrixWorld).y) > 0.5]);
+    h.sort((x, y) => x[0] - y[0]); let y = null; for (let i = 0; i < h.length && y === null; i++) { const s = h.slice(i + 1).find(z => z[0] > h[i][0] + 0.03); if (h[i][1] && (!s || s[0] - h[i][0] >= 0.85)) y = h[i][0]; }
+    return pose(n, v.set(W.pos.x, y === null ? b.min.y + SIT_H : y, W.pos.z), null);
+  }
+  function driveSeatTick() {   // la place suit l'objet, inclinaison comprise
+    const D = DRIVE, S = D.seat; if (!S) return; S.n.updateWorldMatrix(true, false);
+    if (!D.sp) D.sp = new THREE.Vector3(); D.sp.copy(S.l).applyMatrix4(S.n.matrixWorld); D.sp.y -= SIT_H; D.sy = W.yaw;
+    if (S.d) { driveV.copy(S.d).applyQuaternion(S.n.getWorldQuaternion(carryQp)); if (Math.hypot(driveV.x, driveV.z) > 0.05) D.sy = Math.atan2(-driveV.x, -driveV.z); }
+  }
+  function motorTick() {   // bruit du moteur : la boucle du script pour cette vitesse ; redonnee deux fois par seconde (volume regle entre-temps)
+    const D = DRIVE; if (!onMotor || !D.veh) return;
+    const now = performance.now(), av = Math.abs(D.v), l = (D.veh.loops || []).filter(x => x[0] <= av).pop(), x = l && typeof VEH.sons[l[1]] === 'string' ? l : null, k = x ? x[1] + x[2] : '-';
+    if (k === D.mk && now - D.mt < 500) return; D.mk = k; D.mt = now;
+    const st = D.start && typeof VEH.sons[D.veh.start[0]] === 'string' ? { id: D.veh.start[0], data: VEH.sons[D.veh.start[0]], gain: D.veh.start[1] } : null; D.start = false;
+    onMotor(x || st ? { id: x ? x[1] : '', data: x ? VEH.sons[x[1]] : '', gain: x ? x[2] : 0, start: st } : { id: '' });
+  }
   // un pas de conduite : fleches / ZQSD (W S A D) ; accelerer, freiner (puis reculer), braquer (proportionnel a la vitesse, inverse en marche arriere)
   function driveStep(dt, G, hasGround, run) {
-    const D = DRIVE, k = W.keys;
+    const D = DRIVE, k = W.keys, gears = driveGears();
     { const d0 = W.tyaw - D.yprev; D.off = Math.atan2(Math.sin(d0), Math.cos(d0)); }   // 1.15.21 : la souris change le decalage de la camera par rapport au cap, il est garde quand l'objet tourne
     W.jumpReq = false; W.vy = 0; W.grounded = true;
     const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
@@ -7990,15 +8086,19 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const up = (k.has('PageUp') || (D.fly && k.has('Space')) ? 1 : 0) - (k.has('KeyC') || k.has('PageDown') ? 1 : 0);   // 1.15.25 : montee/descente en vol objet, comme l'avatar
     if (dt > 0) {
       if (D.flipRemain) { const step = Math.PI / 2, maxD = step * dt / 0.35; const dd = Math.abs(D.flipRemain) <= maxD ? D.flipRemain : Math.sign(D.flipRemain) * maxD; W.yaw += dd; D.yaw0 += dd; W.tyaw += dd; D.yprev += dd; D.flipRemain -= dd; }
-      if (!D.fly) { if (k.has('PageUp') && canFly()) { D.upT += dt; if (D.upT > 0.4) { D.fly = true; D.vy = 0; D.upT = 0; if (onFly) onFly(true); } } else D.upT = 0; }
-      if (D.fly) { const vzT = up * DRIVE_VZ * (run ? 2 : 1); const kv = 1 - Math.exp(-dt * 6); D.vy += (vzT - D.vy) * kv; if (Math.abs(vzT - D.vy) < 0.01) D.vy = vzT; let ny = W.pos.y + D.vy * dt; if (hasGround) { const gF = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); if (gF !== null && ny <= gF) { ny = gF; D.fly = false; D.vy = 0; D.upT = 0; if (onFly) onFly(false); } } W.pos.y = ny; }
-      if (f > 0) D.v += (D.v < 0 ? DRIVE_BRAKE : DRIVE_ACC) * dt;
+      if (!D.fly) { if (k.has('PageUp') && canFly()) { D.upT += dt; if (D.upT > (D.veh && D.veh.t === 'fly' ? 0 : 0.4)) { D.fly = true; D.vy = 0; D.upT = 0; if (onFly) onFly(true); } } else D.upT = 0; }
+      if (D.fly) { const vzT = up * (gears ? Math.max(DRIVE_VZ, 0.4 * Math.abs(D.v)) : DRIVE_VZ * (run ? 2 : 1)); const kv = 1 - Math.exp(-dt * 6); D.vy += (vzT - D.vy) * kv; if (Math.abs(vzT - D.vy) < 0.01) D.vy = vzT; let ny = W.pos.y + D.vy * dt; if (hasGround) { const gF = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); if (gF !== null && ny <= gF) { ny = gF; D.fly = false; D.vy = 0; D.upT = 0; if (onFly) onFly(false); } } W.pos.y = ny; }
+      if (gears) {   // 1.16.30 : vitesses et temps de reponse du script
+        const vb = f > 0 ? D.veh.v[D.g] : f < 0 ? -(D.veh.r || DRIVE_VREV) : 0, fr = Math.max(DRIVE_BRAKE, Math.abs(D.v));
+        if (f && D.v * f >= 0) D.v += (vb - D.v) * (1 - Math.exp(-dt / Math.max(0.3, Math.min(3, D.veh.a || 1)))); else { const d = (f ? fr : fr / 2) * dt; D.v = Math.abs(D.v) <= d ? 0 : D.v - Math.sign(D.v) * d; }
+        if (Math.abs(vb - D.v) < 0.02) D.v = vb;
+      } else if (f > 0) D.v += (D.v < 0 ? DRIVE_BRAKE : DRIVE_ACC) * dt;
       else if (f < 0) D.v -= (D.v > 0 ? DRIVE_BRAKE : DRIVE_ACC) * dt;
       else if (D.v !== 0) { const d = DRIVE_FRIC * dt; D.v = Math.abs(D.v) <= d ? 0 : D.v - Math.sign(D.v) * d; }
-      D.v = Math.max(-DRIVE_VREV, Math.min(DRIVE_VMAX * (run ? 2 : 1), D.v));
-      if (D.fly && Math.abs(D.v) < 0.5) W.yaw += st * 1.8 * dt; else W.yaw += st * 1.8 * dt * Math.min(1, Math.abs(D.v) / 3) * (D.v >= 0 ? 1 : -1);   // 1.15.25 : en vol stationnaire on tourne sur place
-      const sgn = D.v >= 0 ? 1 : -1, fx = -Math.sin(W.yaw) * sgn, fz = -Math.cos(W.yaw) * sgn, dist = Math.abs(D.v) * dt;
-      if (dist > 0) {
+      if (!gears) D.v = Math.max(-DRIVE_VREV, Math.min(DRIVE_VMAX * (run ? 2 : 1), D.v));
+      if (D.fly && Math.abs(D.v) < 0.5) W.yaw += st * 1.8 * dt; else W.yaw += st * 1.8 * dt * Math.min(1, Math.abs(D.v) / 3) * (D.v >= 0 ? 1 : -1) / (gears ? 1 + Math.abs(D.v) / 25 : 1);   // 1.15.25 : en vol stationnaire on tourne sur place
+      const sgn = D.v >= 0 ? 1 : -1, fx = -Math.sin(W.yaw) * sgn, fz = -Math.cos(W.yaw) * sgn, pas = gears || D.boat ? Math.min(40, Math.ceil(Math.abs(D.v) * dt / 0.5) || 1) : 1, dist = Math.abs(D.v) * dt / pas;   // 1.16.30 : a grande vitesse, par pas de 50 cm : le relief et les murs comptent
+      for (let ip = 0; ip < pas && dist > 0 && D.v !== 0; ip++) {
         let dx = fx * dist, dz = fz * dist;
         if (hasGround) {
           // 1.15.22 : rayons repartis sur la vraie largeur de l'objet (1 m d'ecart au plus), portee = longueur devant (derriere en marche arriere) + pas + 0,25 m
@@ -8014,15 +8114,16 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
             let nx = hit.nx, nz = hit.nz; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
             if (nx * fx + nz * fz > 0) { nx = -nx; nz = -nz; }
             const q = dx * nx + dz * nz; dx -= q * nx; dz -= q * nz;
-            D.v *= Math.max(0, 1 - 6 * dt);
+            D.v *= Math.max(0, 1 - 6 * dt / pas);
           }
-          if (D.fly || G.ground(W.pos.x + dx, W.pos.z + dz, W.pos.y + STEP_UP) !== null) { W.pos.x += dx; W.pos.z += dz; }
+          const sol = D.fly ? 0 : driveSol(G, W.pos.x + dx, W.pos.z + dz);
+          if (sol !== null) { W.pos.x += dx; W.pos.z += dz; if (pas > 1 && !D.fly) W.pos.y = sol; }
           else { D.v = 0; if (G.tiled && G.pending(W.pos.x + dx, W.pos.z + dz)) markWait(W.pos.x + dx, W.pos.z + dz); }   // 1.15.113 : tuile pas encore prete devant : « Chargement du sol… »   // bord de la region : arret (en vol on passe au-dessus du vide)
         } else { W.pos.x += dx; W.pos.z += dz; }
       }
       W.tyaw = W.yaw + D.off;   // la camera garde son decalage par rapport au cap (derriere au depart ; la souris ou la touche Fin le changent)
     }
-    if (hasGround && !D.fly) { const g = G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP); if (g !== null) W.pos.y += (g - W.pos.y) * Math.min(1, Math.max(dt, 0) * 18); }   // 1.15.25 : en vol on ne recolle pas au sol
+    if (hasGround && !D.fly) { const g = driveSol(G, W.pos.x, W.pos.z, true); if (g !== null) W.pos.y += (g - W.pos.y) * Math.min(1, Math.max(dt, 0) * 18); }   // 1.15.25 : en vol on ne recolle pas au sol
     D.yprev = W.yaw;
     CARRY.ang = D.a0 + (W.yaw - D.yaw0);
   }
@@ -8229,7 +8330,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarTeleports: tpsSet, teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length }), textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {
@@ -8263,7 +8364,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get moving() { return !!(CARRY.node && CARRY.free && !DRIVE.on); }, get movePrecise() { return !!CARRY.precise; }, set movePrecise(v) { CARRY.precise = !!v; },   // 1.15.181 : pave de deplacement
     moveStep(f, s, u) { return moveStep(f, s, u, CARRY.precise ? 0.01 : 0.1); }, moveTurn(sg) { return moveYaw(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, moveFlip() { return moveFlip(); }, moveTilt(sg) { return moveFlip(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12)); }, moveRoll(sg) { return moveFlip(sg * (CARRY.precise ? Math.PI / 180 : Math.PI / 12), true); }, /* 1.15.183 : roulis */ get camPos() { return camera.position.toArray(); },   // 1.15.182 : basculer autour de l'axe droite de la camera
     movePivot() { return moveYaw(Math.PI / 2); }, moveSize(sg) { return moveScale(Math.pow(CARRY.precise ? 1.01 : 1.1, sg)); }, moveReset, moveBy,
-    padKey(code, on) { if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'PageUp', 'PageDown'].includes(code)) return false; if (!walking) { W.keys.delete(code); return false; } if (on) W.keys.add(code); else W.keys.delete(code); return true; },
+    padKey(code, on) { if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'PageUp', 'PageDown'].includes(code)) return false; if (!walking) { W.keys.delete(code); return false; } if (DRIVE.on && driveGears() && (code === 'KeyA' || code === 'KeyD')) { if (on) driveGear(code === 'KeyD' ? 1 : -1); W.keys.delete(code); return true; } if (on) W.keys.add(code); else W.keys.delete(code); return true; },
     padJump() { if (!walking || W.fly || W.view === 'free') return false; W.jumpReq = true; return true; },
     get runLatch() { return !!W.runLatch && walking; }, set runLatch(v) { W.runLatch = !!v && walking; if (onView) onView(); },
     globalMove, globalTurn, globalZoom,

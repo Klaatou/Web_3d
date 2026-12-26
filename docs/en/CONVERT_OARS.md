@@ -57,6 +57,7 @@ The name shown in the world map and in the tab (1.15.230) is the OAR's, without 
 | `--doors-only` | redoes only `NOM.doors.json` of the regions already in the site, without convoar; neither GLB nor config touched (1.15.273, § 11) |
 | `--lights-only` | redoes only `NOM.lights.json` of the regions already in the site, clickable lamps included, without convoar; neither GLB nor config touched (1.16.16) |
 | `--teleports-only` | only redoes `NOM.teleports.json` of the regions already in the site (teleport panels), without convoar; neither GLB nor config touched (1.16.25) |
+| `--vehicles-only` | only redoes `NOM.vehicles.json` of the regions already in the site (vehicles), without convoar; neither GLB nor config touched (1.16.30) |
 | `--missing-objects` | redoes the regions that lost objects at altitude or around the region (1.16.15, § 11) |
 | `--reuse-glb` | uses a `NOM.glb` already beside the OAR instead of running `oar2glb.py` |
 | `--keep-work` | keeps the work files of each region |
@@ -200,6 +201,7 @@ These batches changed what `oar2glb.py` takes from the OAR. A region converted b
 | night lamps | 1.15.271 | `NOM.lights.json` |
 | doors and drawers | 1.15.272, 1.15.273 | `NOM.doors.json` |
 | teleport panels | 1.16.14, 1.16.25 | GLB and `NOM.teleports.json` |
+| vehicles | 1.16.30 | `NOM.vehicles.json` |
 
 The line that redoes everything while keeping each region's configuration:
 

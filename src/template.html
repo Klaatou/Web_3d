@@ -471,6 +471,7 @@ viewer.oarLightMax(C.oarMaxLights);   // 1.15.268 : nombre de lumieres OpenSim a
 oarLoad('doors', C.doorsUrl, j => viewer.oarDoors(j));   // 1.15.272 : portes de l'OAR (NOM.doors.json)
 oarLoad('lights', C.lightsUrl, j => viewer.oarLights(j));   // 1.15.85 : lumieres de l'OAR (NOM.lights.json)
 oarLoad('teleports', C.teleportsUrl, j => { if (viewer.oarTeleports(j)) refreshSpawns(); });   // 1.16.25 : panneaux de teleportation de l'OAR (NOM.teleports.json), dans la fenetre Arrivees
+oarLoad('vehicles', C.vehiclesUrl, j => viewer.oarVehicles(j));   // 1.16.30 : vehicules de l'OAR (NOM.vehicles.json)
 let qualSync = null;   // 1.14.22 : remet les cases du cartouche « Qualite » aux valeurs en cours
 let oarFxSync = null;   // 1.15.239 : cases « Animations OpenSim » de Reglages (etat et visibilite)
 let lightSync = null;   // v42 : remet les commandes de la sous-fenêtre aux valeurs en cours (Réglages)
@@ -1123,19 +1124,33 @@ const SND = (() => {
   // 1.16.6 : bruit d'une porte : le son de l'OAR (base64) ; 1.16.7 : sinon un vrai enregistrement (src/sons, CC0, voir THIRD-PARTY.md) : ouverture, claquement a la fin de la fermeture, glissement
   const PORTE_MP3 = { open: '__PORTE_OUVRE__', close: '__PORTE_FERME__', slide: '__PORTE_GLISSE__' };
   const bufs = new Map(), sent = new Map();
+  const decode = (c, cle, b64) => { let p = bufs.get(cle); if (!p) { p = (async () => { try { return await c.decodeAudioData(Uint8Array.from(atob(b64), q => q.charCodeAt(0)).buffer); } catch (e) { return null; } })(); bufs.set(cle, p); } return p; };
   const doorOut = (c, x, t) => { const g = c.createGain(); g.gain.value = x.vol; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = x.pan; g.connect(p); p.connect(c.destination); } else g.connect(c.destination); return g; };
   const door = x => {   // x : { id, data, gain, pan, open, slide, d }
     const v = VIS.sounds && VIS.ambient && !SRC.mute && !srcFrameOn() ? Math.min(1, x.gain * VIS.ambVolume / 100) : 0; if (v < 0.004) return false;
     const k = x.id + x.open + x.slide, now = performance.now(); if (now - (sent.get(k) || -1e9) < 80) return false;   // porte double : un seul bruit
     const c = ensure(); if (!c) return false; sent.set(k, now); x = Object.assign({ vol: v }, x);
-    const lit = (cle, b64) => { let p = bufs.get(cle); if (!p) { p = (async () => { try { return await c.decodeAudioData(Uint8Array.from(atob(b64), q => q.charCodeAt(0)).buffer); } catch (e) { return null; } })(); bufs.set(cle, p); } return p; };
+    const lit = (cle, b64) => decode(c, cle, b64);
     const emet = (b, dans) => { try { const s = c.createBufferSource(); s.buffer = b; s.connect(doorOut(c, x)); s.start(dans > 0 ? c.currentTime + dans : 0); } catch (e) {} };
     const usine = () => { const s = x.slide ? 'slide' : x.open ? 'open' : 'close'; return lit('page:' + s, PORTE_MP3[s]).then(b => { if (b) emet(b, s === 'close' ? Math.min(8, x.d) - 0.2 : 0); }); };   // le battant claque quand il arrive
     if (!x.data) { usine(); return 'made'; }
     const p = lit(x.id, x.data), joue = b => b ? emet(b, 0) : usine();
     p.then(joue); return 'file';
   };
-  return { door, cite: () => play([[880, 0.16]]), msg: () => limited('msg'), join: () => limited('join'), leave: () => limited('leave'), sample: () => play([[880, 0.16]]), acted: () => acted };
+  // 1.16.30 : moteur du vehicule conduit : une boucle a la fois, fondu d'un quart de seconde de l'une a l'autre ; x : { id, data, gain, start : bruit de demarrage } ; null ou id vide : silence
+  const MOT = { id: '', s: null, g: null };
+  const motCoupe = () => { const { s, g } = MOT; MOT.id = ''; MOT.s = MOT.g = null; if (s) try { g.gain.setTargetAtTime(0, ctx.currentTime, 0.08); s.stop(ctx.currentTime + 0.5); } catch (e) {} };
+  const motor = x => {
+    const vol = k => (VIS.sounds && VIS.ambient && !SRC.mute && !srcFrameOn() && !document.hidden ? Math.min(1, k * VIS.ambVolume / 100) : 0);
+    if (x && x.start && vol(x.start.gain) > 0) { const c = ensure(); if (c) decode(c, x.start.id, x.start.data).then(b => { if (b) try { const s = c.createBufferSource(), g = c.createGain(); g.gain.value = vol(x.start.gain); s.buffer = b; s.connect(g); g.connect(c.destination); s.start(); } catch (e) {} }); }
+    const v = x && x.id ? vol(x.gain) : 0; if (v < 0.004) { motCoupe(); return ''; }
+    if (MOT.id === x.id) { if (MOT.g) MOT.g.gain.setTargetAtTime(v, ctx.currentTime, 0.08); return MOT.id; }
+    const c = ensure(); if (!c) return ''; motCoupe(); MOT.id = x.id;
+    decode(c, x.id, x.data).then(b => { if (!b || MOT.id !== x.id || MOT.s) return; try { const s = c.createBufferSource(), g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(v, c.currentTime, 0.08); s.buffer = b; s.loop = true; s.connect(g); g.connect(c.destination); s.start(); MOT.s = s; MOT.g = g; } catch (e) {} });
+    return MOT.id;
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) motCoupe(); });
+  return { door, motor, cite: () => play([[880, 0.16]]), msg: () => limited('msg'), join: () => limited('join'), leave: () => limited('leave'), sample: () => play([[880, 0.16]]), acted: () => acted };
 })();
 // 1.10.32 : zones radio (type cast) : le flux (Icecast / SHOUTcast) de la zone a portée joue en promenade, volume = (1 - distance / portée) x volume radio / musique de la fenetre Son (VIS.srcVolume, 1.11.29) ;
 // une seule zone à la fois (core.js choisit la plus proche) ; hors portée ou en vue globale : le flux est arrêté (plus téléchargé) ; le navigateur n'autorise
@@ -1474,6 +1489,7 @@ if (C.walk && C.pulse !== false) { let heard = ''; setInterval(() => { const w =
 viewer.onVideoAct = z => { if (z && z.sound) srcPref('video'); };   // le visiteur lance un ecran (clic, piste suivante ou precedente)
 viewer.onTps = () => refreshSpawns();   // 1.16.28 : arrivees sans rien dessous : sorties de la liste
 viewer.onLamp = on => toast(tr(on ? 'page.lamp.on' : 'page.lamp.off'));   // 1.16.16
+viewer.onMotor = x => SND.motor(x);   // 1.16.30 : moteur du vehicule conduit
 viewer.onDoorSound = x => SND.door(x);   // 1.16.6 : bruit des portes, au volume des sons d'ambiance
 viewer.videoSound = () => VIS.sounds && VIS.video && !SRC.mute && SRC.win === 'video' && !srcFrameOn() && SND.acted() ? Math.max(0, Math.min(1, VIS.srcVolume / 100)) : 0;   // 1.12.9 : son des ecrans video (zones avec sound: true) ; 1.12.21 : seulement si l'ecran gagne l'arbitrage, case Videos cochee, son des sources non coupe et aucune fenetre flottante chargee
 viewer.setMyColor(VIS.color);
@@ -1946,7 +1962,7 @@ if (C.walk) {
   const walkGroups = () => { const K = keyLabels(); return [
     grp(tr('page.help.g.move'), [tr('page.help.move', K.fwd + K.left + K.back + K.right), tr('page.help.run', K.fwd, K.back), tr('page.help.jump'), tr('page.help.tp'), tr('page.help.home'), LX ? tr('page.help.back') : '']),
     flyOk() ? grp(tr('page.help.g.fly'), [tr('page.help.fly'), tr('page.help.up'), tr('page.help.takeoff'), tr('page.help.down')]) : null,
-    grp(tr('page.help.g.objects'), [tr('page.help.pick'), tr('page.help.part'), ...((OAR ? OAR.doors : C.doorsUrl) ? [tr('page.help.door')] : []), tr(flyOk() ? 'page.help.take' : 'page.help.take.nofly'), tr(flyOk() ? 'page.help.drive' : 'page.help.drive.nofly')]),   // 1.15.112 : menu du clic   // 1.15.41 : sans vol (--no-fly), l'aide ne parle pas de voler
+    grp(tr('page.help.g.objects'), [tr('page.help.pick'), tr('page.help.part'), ...((OAR ? OAR.doors : C.doorsUrl) ? [tr('page.help.door')] : []), tr(flyOk() ? 'page.help.take' : 'page.help.take.nofly'), tr(flyOk() ? 'page.help.drive' : 'page.help.drive.nofly'), ...((OAR ? OAR.vehicles : C.vehiclesUrl) ? [tr('page.help.gears')] : [])]),   // 1.15.112 : menu du clic   // 1.15.41 : sans vol (--no-fly), l'aide ne parle pas de voler
     grp(tr('page.help.g.view'), [tr('page.help.view'), tr('page.help.m'), tr('page.help.wheel'), tr('page.help.end'), tr('page.help.alt')]),
     grp(tr('page.help.g.mouse'), [tr('page.help.mouse'), tr('page.help.esc'), tr('page.help.grab')]),
     (C.chat && on) ? grp(tr('page.help.g.chat'), [tr('page.help.chat.enter'), tr('page.help.chat.esc'), tr('page.help.chat.arrows'), tr('page.help.chat.fold'), tr('page.help.chat.cmds')]) : null,   // 1.15.108 : /mp, /ignore, /unignore
@@ -2581,7 +2597,9 @@ if (C.walk) {
   });
   viewer.onCones = on2 => toast(on2 ? tr('page.cones.on') : tr('page.cones.off'));
   viewer.onLanding = () => toast(tr('page.landing.chosen'));
-  viewer.onCarry = (st, name) => { const n = name || '?'; toast({ take: tr(flyOk() ? 'page.carry.take' : 'page.carry.take.nofly', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), taken: tr('page.carry.taken'), sit: tr('page.sit.on'), tpvide: tr('page.spawn.void'), sittaken: tr('page.sit.taken'), big: tr('page.carry.big'), noedit: tr('page.carry.noedit'), nodrive: tr('page.carry.nodrive'), impfail: tr('page.carry.impfail'), norefs: tr('page.carry.norefs'), mount: tr(flyOk() ? 'page.drive.mount' : 'page.drive.mount.nofly', n), unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip'), delete: tr('page.carry.delete', n), restore: tr('page.carry.restore', n), ghost: tr('page.carry.ghost', n), solid: tr('page.carry.solid', n), reset: tr('page.carry.reset', n) }[st] || ''); };
+  const kmh = v => i18nNum(v * 3.6, 0);
+  viewer.onGear = x => toast(tr('page.drive.gear', x.g, x.n, kmh(x.v)));   // 1.16.30
+  viewer.onCarry = (st, name) => { const n = name || '?', dv = st === 'mount' ? viewer.driveInfo : null; if (dv && dv.gears.length) { toast(tr(dv.gears.length > 1 ? 'page.drive.mount.gears' : 'page.drive.mount.single', n, dv.g + 1, dv.gears.length, kmh(dv.gears[dv.g]))); return; } toast({ take: tr(flyOk() ? 'page.carry.take' : 'page.carry.take.nofly', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), taken: tr('page.carry.taken'), sit: tr('page.sit.on'), tpvide: tr('page.spawn.void'), sittaken: tr('page.sit.taken'), big: tr('page.carry.big'), noedit: tr('page.carry.noedit'), nodrive: tr('page.carry.nodrive'), impfail: tr('page.carry.impfail'), norefs: tr('page.carry.norefs'), mount: tr(flyOk() ? 'page.drive.mount' : 'page.drive.mount.nofly', n), unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip'), delete: tr('page.carry.delete', n), restore: tr('page.carry.restore', n), ghost: tr('page.carry.ghost', n), solid: tr('page.carry.solid', n), reset: tr('page.carry.reset', n) }[st] || ''); };
   viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = !on2; { const efb2 = document.getElementById('exportFullBtn'); if (efb2) { try { efb2.hidden = !(on2 && viewer.edited && !(viewer.tileStatus && viewer.tileStatus()) && !!(C.Creator || window.__CREATOR__ || localStorage.getItem('glb2html_visits_' + String(C.room || ''))));   /* 1.15.189 : seulement apres une modification du createur */ { const ifb2 = document.getElementById('importGLBBtn'); if (ifb2) { try { ifb2.hidden = !(on2 && viewer.importAllowed); } catch (e) { ifb2.hidden = true; } } } /* 1.15.280 : bouton import pour tous, sauf noImport */ { const etb2 = document.getElementById('exportTileBtn'); if (etb2) { try { const _st = (viewer && viewer.tileStatus) ? viewer.tileStatus() : null; const _isTile = !!(_st && _st.current && _st.current.file); etb2.hidden = !(on2 && _isTile && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { etb2.hidden = true; } } } /* 1.15.132 : bouton tuile createur seul, tuiles seulement */ } catch (e) { efb2.hidden = true; } } } wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
   // v46 : commandes à l'écran. Ligne d'état (mode, allure, vue, position) toujours visible ; pavé de flèches 3 x 3 (promenade : avancer, reculer,
   // tourner, courir, et en vol monter, descendre ; vue globale : déplacer, tourner, rapprocher, éloigner, recentrer au centre), escamotable
@@ -2688,11 +2706,12 @@ if (C.walk) {
     grip.addEventListener('dblclick', e => { e.preventDefault(); padPos = null; try { localStorage.removeItem(PADKEY); } catch (x) {} padPlace(); });
     if (window.ResizeObserver) new ResizeObserver(padPlace).observe(pad);
     addEventListener('resize', padPlace); padPlace();
+    let gearPad = false;
     const padTips = () => {
       const k = K();
       setTip(bUp, tr('page.pad.fwd', k.fwd) + holdTxt); setTip(bDn, tr('page.pad.back', k.back) + holdTxt);
       setTip(bL, tr('page.pad.left') + holdTxt); setTip(bR, tr('page.pad.right') + holdTxt);
-      setTip(bSl, tr('page.pad.side.l', k.left) + holdTxt); setTip(bSr, tr('page.pad.side.r', k.right) + holdTxt);
+      if (gearPad) { setTip(bSl, tr('page.pad.gear.dn')); setTip(bSr, tr('page.pad.gear.up')); } else { setTip(bSl, tr('page.pad.side.l', k.left) + holdTxt); setTip(bSr, tr('page.pad.side.r', k.right) + holdTxt); }
       setTip(bRun, tr('page.pad.run.tip')); setTip(bFu, tr('page.pad.up') + holdTxt); setTip(bFd, tr('page.pad.down') + holdTxt);
       setTip(gF, tr('page.pad.g.fwd') + holdTxt); setTip(gB, tr('page.pad.g.back') + holdTxt); setTip(gL, tr('page.pad.g.left') + holdTxt); setTip(gR, tr('page.pad.g.right') + holdTxt);
       setTip(gTl, tr('page.pad.g.tl') + holdTxt); setTip(gTr, tr('page.pad.g.tr') + holdTxt); setTip(gO, tr('page.pad.g.out') + holdTxt); setTip(gI, tr('page.pad.g.in') + holdTxt);
@@ -2776,6 +2795,7 @@ if (C.walk) {
       const w = viewer.walking, fl = w && viewer.flying, t = !!touchOn;
       bFu.style.visibility = bFd.style.visibility = fl ? '' : 'hidden';
       bRun.setAttribute('aria-pressed', viewer.runLatch ? 'true' : 'false');
+      { const dv = w ? viewer.driveInfo : null, gr = !!(dv && dv.gears.length > 1); if (gr !== gearPad) { gearPad = gr; ico(bSl, gr ? P.minus : P.left); ico(bSr, gr ? P.plus : P.right); padTips(); } }   // 1.16.30 : vehicule a rapports : pas de cote -> rapport inferieur, superieur
       if (t) {
         const tw = w ? tr('page.t.exit') : tr('page.t.walk');
         if (tWalk.textContent !== tw) { tWalk.textContent = tw; setTip(tWalk, w ? tr('page.t.exit.tip') : tr('page.btn.walk.tip')); }

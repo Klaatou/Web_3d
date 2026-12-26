@@ -6487,6 +6487,397 @@ def teleports_ecrire(scan, size, vmax, out):
         print(_tr("py.oar2glb.tp_restes", b["restes"]))
 
 
+# ---------- 1.16.30 : vehicules (X.vehicles.json) ----------
+VEH_APPEL = re.compile(r"\bllSetVehicleType\s*\(")
+VEH_CONST = {"CONTROL_FWD": 1, "CONTROL_BACK": 2, "CONTROL_LEFT": 4, "CONTROL_RIGHT": 8, "CONTROL_UP": 16, "CONTROL_DOWN": 32, "CONTROL_ROT_LEFT": 256, "CONTROL_ROT_RIGHT": 512, "CONTROL_LBUTTON": 268435456,
+             "CONTROL_ML_LBUTTON": 1073741824, "PERMISSION_TAKE_CONTROLS": 4, "PERMISSION_TRIGGER_ANIMATION": 16, "PERMISSION_TRACK_CAMERA": 1024, "PERMISSION_CONTROL_CAMERA": 2048,
+             "VEHICLE_TYPE_NONE": 0, "VEHICLE_TYPE_SLED": 1, "VEHICLE_TYPE_CAR": 2, "VEHICLE_TYPE_BOAT": 3, "VEHICLE_TYPE_AIRPLANE": 4, "VEHICLE_TYPE_BALLOON": 5,
+             "VEHICLE_LINEAR_FRICTION_TIMESCALE": 16, "VEHICLE_ANGULAR_FRICTION_TIMESCALE": 17, "VEHICLE_LINEAR_MOTOR_DIRECTION": 18, "VEHICLE_ANGULAR_MOTOR_DIRECTION": 19, "VEHICLE_LINEAR_MOTOR_OFFSET": 20,
+             "VEHICLE_HOVER_HEIGHT": 24, "VEHICLE_HOVER_EFFICIENCY": 25, "VEHICLE_HOVER_TIMESCALE": 26, "VEHICLE_BUOYANCY": 27, "VEHICLE_LINEAR_DEFLECTION_EFFICIENCY": 28, "VEHICLE_LINEAR_DEFLECTION_TIMESCALE": 29,
+             "VEHICLE_LINEAR_MOTOR_TIMESCALE": 30, "VEHICLE_LINEAR_MOTOR_DECAY_TIMESCALE": 31, "VEHICLE_ANGULAR_DEFLECTION_EFFICIENCY": 32, "VEHICLE_ANGULAR_DEFLECTION_TIMESCALE": 33,
+             "VEHICLE_ANGULAR_MOTOR_TIMESCALE": 34, "VEHICLE_ANGULAR_MOTOR_DECAY_TIMESCALE": 35, "VEHICLE_VERTICAL_ATTRACTION_EFFICIENCY": 36, "VEHICLE_VERTICAL_ATTRACTION_TIMESCALE": 37,
+             "VEHICLE_BANKING_EFFICIENCY": 38, "VEHICLE_BANKING_MIX": 39, "VEHICLE_BANKING_TIMESCALE": 40, "VEHICLE_REFERENCE_FRAME": 44}
+VEH_VITESSES = 16           # rapports lus au plus
+VEH_PAS = 1500000           # operations au plus par vehicule
+VEH_SON_MAX, VEH_SONS_MAX = 600 * 1024, 4 * 1024 * 1024      # octets : un son de moteur, tous ceux d'une region
+
+
+class LslVolant(LslMarche):
+    """un script de vehicule : l'avatar s'assoit, prend les commandes ; on note ce que le script demande au moteur et au haut-parleur"""
+
+    def lire(self, nom, loc):
+        if nom in VEH_CONST and nom not in loc and nom not in self.g:
+            return VEH_CONST[nom]
+        return LslMarche.lire(self, nom, loc)
+
+    # ---- moteur
+    def f_llSetVehicleType(self, t):
+        self.m.veh["type"] = t or self.m.veh.get("type", 0)
+
+    def f_llSetVehicleVectorParam(self, k, v):
+        if k == 18 and isinstance(v, _Vec) and all(math.isfinite(x) for x in v):
+            self.m.veh["lin"] = v
+            if math.hypot(*v) > math.hypot(*self.m.veh.get("haut", (0, 0, 0))):
+                self.m.veh["haut"] = v
+
+    def f_llSetVehicleFloatParam(self, k, v):
+        if k == 30 and isinstance(v, (int, float)) and math.isfinite(v):
+            self.m.veh["tau"] = float(v)
+
+    def f_llSetVehicleRotationParam(self, k, q):
+        if k == 44:
+            self.m.veh["repere"] = _rn(q) if isinstance(q, tuple) and len(q) == 4 and math.hypot(*q[:3]) > 1e-6 and abs(math.hypot(*q) - 1) < 0.05 else None      # <0,0,0,0> et valeurs fausses : pas de repere a part
+
+    # ---- place du conducteur
+    def f_llSitTarget(self, pos, rot):
+        if isinstance(pos, _Vec):
+            self.m.places.pop(self.prim, None)
+            if any(pos) or self.vrai(rot):
+                self.m.places[self.prim] = (pos, _rn(rot) if any(rot) else _Rot((0.0, 0.0, 0.0, 1.0)))
+
+    def f_llLinkSitTarget(self, n, pos, rot):
+        for p in self.cible(n)[:1]:
+            if isinstance(pos, _Vec) and any(pos):
+                self.m.places[p] = (pos, _rn(rot) if any(rot) else _Rot((0.0, 0.0, 0.0, 1.0)))
+
+    def f_llAvatarOnSitTarget(self):
+        return LSL_AVATAR if self.m.assis is self.prim else LSL_NUL
+
+    def f_llAvatarOnLinkSitTarget(self, n):
+        return LSL_AVATAR if self.m.assis in self.cible(n) else LSL_NUL
+
+    def f_llGetLinkKey(self, n):
+        return LSL_AVATAR if self.m.assis and n == len(self.prim.obj.prims) + 1 else LslMarche.f_llGetLinkKey(self, n)
+
+    def f_llGetNumberOfPrims(self):
+        return len(self.prim.obj.prims) + (1 if self.m.assis else 0)
+
+    def f_llGetObjectPrimCount(self, *_):
+        return len(self.prim.obj.prims)
+
+    # ---- commandes
+    def f_llRequestPermissions(self, qui, p):
+        self.m.perm[id(self)] = p
+        self.m.ev(0.0, self, "run_time_permissions", [p])
+
+    def f_llGetPermissions(self):
+        return self.m.perm.get(id(self), 0)
+
+    def f_llGetPermissionsKey(self):
+        return LSL_AVATAR if id(self) in self.m.perm else LSL_NUL
+
+    def f_llTakeControls(self, c, *_):
+        self.m.volant[id(self)] = (self, c)
+
+    def f_llReleaseControls(self, *_):
+        self.m.volant.pop(id(self), None)
+
+    def f_llUnSit(self, *_):
+        self.m.debout = True
+
+    # ---- ce que le script regarde de lui-meme
+    def f_llGetVel(self):
+        return _rv(self.prim.obj.prims[0].rot, _Vec((self.m.vit, 0.0, 0.0)))
+
+    def f_llGetStatus(self, *_):
+        return 1
+
+    def f_llGetAgentSize(self, *_):
+        return _Vec((0.45, 0.6, 1.9))
+
+    def f_llGetMass(self):
+        return 50.0
+
+    f_llGetObjectMass = lambda self, *_: 50.0
+
+    def f_llGetRegionFPS(self):
+        return 45.0
+
+    def f_llGetEnergy(self):
+        return 1.0
+
+    # ---- moteur au haut-parleur : la boucle en cours, et le bruit de demarrage
+    def f_llLoopSound(self, son, vol):
+        self.m.boucle = (self.prim, lsl_texte(son), min(1.0, max(0.0, float(vol))))
+
+    f_llLoopSoundMaster = f_llLoopSoundSlave = f_llLoopSound
+
+    def f_llLinkPlaySound(self, n, son, vol, *f):
+        if f and f[0] == 1:
+            self.f_llLoopSound(son, vol)
+        else:
+            self.bruit(son, vol)
+
+    def f_llStopSound(self, *_):
+        self.m.boucle = None
+
+    f_llLinkStopSound = f_llStopSound
+
+    def f_llAdjustSoundVolume(self, v):
+        if self.m.boucle:
+            self.m.boucle = self.m.boucle[:2] + (min(1.0, max(0.0, float(v))),)
+
+
+def vehicule_essai(grp, l, notes):
+    """1.16.30 : essai au banc d'un vehicule : l'avatar s'assoit, avance, passe tous les rapports, recule. l : [(rang de la partie, arbre, nom)]. Rend un dict (type, avant dans le repere de la racine,
+    rapports, marche arriere, temps de reponse, place, bruits), ou None si le script ne repond pas"""
+    m, o = LslMonde(notes), LslObjet()
+    m.objets.append(o)
+    m.veh, m.places, m.assis, m.perm, m.volant, m.vit, m.boucle, m.debout = {}, {}, None, {}, {}, 0.0, None, False
+    for i, p in enumerate(grp["parts"]):
+        o.prims.append(LslPrim(p["uuid"], p["name"] or "", p.get("desc") or "", (p["gpos"] if i == 0 else p["off"]) or (0.0, 0.0, 0.0), p["rot"] or (0.0, 0.0, 0.0, 1.0), p["scale"] or (0.5, 0.5, 0.5),
+                               p.get("inv") or [], 0 if len(grp["parts"]) == 1 else i + 1, o))
+        s = p.get("sit")
+        if s and math.hypot(*s["p"]) <= TP_LOIN:
+            m.places[o.prims[-1]] = (_Vec(s["p"]), _rn(s["q"]))
+    o.scripts = [LslVolant(m, o.prims[i], a, n) for i, a, n in l]
+    for s in o.scripts:
+        s.demarrer()
+
+    def joue(dt):
+        if m.total < VEH_PAS:
+            m.jouer(m.t + dt, 60)
+
+    def touche(tenu, front):
+        for s, c in list(m.volant.values()):
+            if (tenu | front) & c and not s.mort:
+                m.ev(0.0, s, "control", [LSL_AVATAR, tenu & c, front & c])
+        joue(0.3)
+    joue(2.0)
+    conduits = [s.prim for s in o.scripts if s.a.source]
+    m.assis = next((p for p in conduits + o.prims if p in m.places), conduits[0] if conduits else o.prims[0])      # la place de la partie qui conduit, sinon la premiere de l'objet
+    m.bruits, avant = [], m.boucle
+    for s in o.scripts:
+        if s.a_ev("changed"):
+            m.ev(0.0, s, "changed", [32])
+    joue(4.0)
+    if not m.volant:                                 # certains demarrent au clic, une fois assis
+        for s in o.scripts:
+            if s.a_ev("touch_start"):
+                m.ev(0.0, s, "touch_start", [1], s.prim)
+        joue(3.0)
+    d = {"type": m.veh.get("type", 0), "depart": m.bruits[0][1:] if m.bruits else None}
+    if m.assis in m.places:
+        d["place"] = (o.prims.index(m.assis), m.places[m.assis])
+    repos, boucles = m.boucle or avant, []
+    if not m.volant:
+        if not d["type"]:
+            return None
+        d.update(rapports=[], arriere=0.0, tau=m.veh.get("tau"), avant=None, boucles=[(0.0, repos)] if repos else [])
+        return d
+
+    def pousse(quoi):                                # une touche tenue : ce que le script demande de plus fort
+        m.veh.pop("haut", None)
+        touche(quoi, quoi)
+        for _ in range(4):
+            touche(quoi, 0)
+        v = m.veh.pop("haut", None)
+        touche(0, quoi)
+        return v or _Vec((0.0, 0.0, 0.0))
+
+    def tout_droit(v):
+        return math.hypot(v[0], v[1]) >= 0.3 or abs(v[2]) >= 0.3
+    v0 = pousse(1)
+    rapports = [v0] if tout_droit(v0) else []
+    change, debut = None, m.photo()
+    for plus in (16, 8):                             # rapport superieur : Page Haut, ou Maj et fleche droite
+        f = m.photo()
+        touche(plus, plus)
+        touche(0, plus)
+        v = pousse(1)
+        if tout_droit(v) and (not rapports or math.hypot(*v) > math.hypot(*rapports[-1]) * 1.02) and abs(v[2]) <= max(abs(v[0]), abs(v[1])):
+            change = plus
+            rapports.append(v)
+            break
+        m.remettre(f)
+        joue(0.5)
+    while change and len(rapports) < VEH_VITESSES and m.total < VEH_PAS:
+        touche(change, change)
+        touche(0, change)
+        v = pousse(1)
+        if math.hypot(*v) <= math.hypot(*rapports[-1]) * 1.02:
+            break
+        rapports.append(v)
+    if change and rapports:                          # rapports plus petits que celui du depart
+        m.remettre(debut)
+        while len(rapports) < VEH_VITESSES and m.total < VEH_PAS:
+            touche({16: 32, 8: 4}[change], {16: 32, 8: 4}[change])
+            touche(0, {16: 32, 8: 4}[change])
+            v = pousse(1)
+            if not tout_droit(v) or math.hypot(*v) >= math.hypot(*rapports[0]) * 0.98:
+                break
+            rapports.insert(0, v)
+        m.remettre(debut)
+    ar = pousse(2)
+    d["arriere"] = math.hypot(*ar)
+    d["avant"], d["repere"], d["tau"] = (rapports[-1] if rapports else None), m.veh.get("repere"), m.veh.get("tau")
+    d["rapports"] = [math.hypot(*v) for v in rapports]
+    # bruits : la boucle en cours a l'arret, puis en roulant de plus en plus vite
+    boucles = [(0.0, repos)] if repos else []
+    for vit in (5.0, 15.0, 25.0, 45.0, 60.0):
+        m.vit = vit
+        touche(1, 1)
+        for _ in range(5):
+            touche(1, 0)
+        joue(1.0)
+        if m.boucle and (not boucles or m.boucle[1:] != boucles[-1][1][1:]):
+            boucles.append((vit, m.boucle))
+    d["boucles"] = boucles
+    return d
+
+
+def vehicules_json(scan, size, vmax):
+    """1.16.30 : contenu de X.vehicles.json, ou None. Repere du GLB brut (glTF : X, Z, -Y d'OpenSim), comme X.doors.json. Rend (dict ou None, bilan).
+    vehicles : [{"n", "p" : partie qui le designe (nom et place), "t" : "car", "boat" ou "fly", "f" : avant (direction du monde, a plat), "v" : vitesses des rapports (m/s), "r" : marche arriere (m/s),
+    "a" : temps de reponse du moteur (s), "s" : place du conducteur, "d" : son regard, "snd" : {"start": [son, volume], "loops": [[vitesse, son, volume]...]}}]. Les scripts sont joues, comme ceux des portes."""
+    scripts, arbres, out = scan.get("scripts") or {}, {}, []
+    bilan = {"vehicules": 0, "illisibles": 0, "sans_vitesse": 0, "sans_place": 0, "sons_absents": 0, "lus": set()}
+    gl = lambda v: [round(v[0], 3) + 0.0, round(v[2], 3) + 0.0, round(-v[1], 3) + 0.0]
+    vu = [time.time()]
+
+    def arbre(u):
+        if u not in arbres:
+            t = SON_COMMENTAIRE.sub(" ", scripts.get(u) or "")
+            a = None
+            if t and len(t) < 80000:
+                try:
+                    a = LslScript(scripts[u])
+                except (LslErreur, RecursionError, IndexError, ValueError):
+                    pass
+            arbres[u] = (a, bool(VEH_APPEL.search(t)))
+        return arbres[u]
+
+    def son(b):                                      # (partie, son, volume) -> [identifiant, volume], ou None s'il n'est pas dans l'OAR
+        if not b or not b[1] or b[2] <= 0:
+            return None
+        sons, nom = scan.get("sons") or {}, b[1]
+        a = next((a for n, a, ty in b[0].inv if ty == 1 and n == nom and a in sons), nom.lower() if nom.lower() in sons else None)
+        if not a or sons[a][1] > VEH_SON_MAX:
+            bilan["sons_absents"] += 1
+            return None
+        return [a, round(b[2], 2)]
+    for grp in scan["groups"]:
+        parts, rac = grp["parts"], grp["parts"][0]
+        g0 = rac.get("gpos") or [0, 0, 0]
+        l = [(i, u, n) for i, p in enumerate(parts) for n, u, ty in p.get("inv") or [] if ty == 10]
+        if not any(arbre(u)[1] for _, u, _ in l) or not dans_region(g0[0], g0[1], g0[2], size, vmax):
+            continue
+        if time.time() - vu[0] >= 5:
+            vu[0] = time.time()
+            print(_tr("py.oar2glb.veh_avance", rac["name"] or ""), flush=True)
+        bilan["vehicules"] += 1
+        lus = []
+        for i, u, n in l:
+            if arbre(u)[0]:
+                lus.append((i, arbre(u)[0], n))
+        for i, u, n in l:
+            if arbre(u)[0]:
+                arbre(u)[0].source = SON_COMMENTAIRE.sub(" ", scripts[u]) if arbre(u)[1] else ""
+        d = None
+        if len(parts) <= 400 and any(arbre(u)[1] and arbre(u)[0] for _, u, _ in l):
+            d = vehicule_essai(grp, lus[:60], scan.get("notes") or {})
+        if d is None:
+            bilan["illisibles"] += 1
+            code = " ".join(SON_COMMENTAIRE.sub(" ", scripts[u]) for _, u, _ in l if arbre(u)[1])      # script qu'on ne sait pas jouer : au moins son genre
+            t = re.findall(r"VEHICLE_TYPE_(SLED|CAR|BOAT|AIRPLANE|BALLOON)", code)
+            d = {"type": {"SLED": 1, "CAR": 2, "BOAT": 3}.get(t[0], 4) if t else 2, "rapports": [], "arriere": 0.0, "avant": None, "boucles": [], "depart": None}
+        q0 = _rn(rac["rot"] or (0.0, 0.0, 0.0, 1.0))
+        av = d.get("avant")
+        if av is None or math.hypot(av[0], av[1]) < 0.3:
+            av = (1.0, 0.0, 0.0)
+        f = _rv(q0, _rv(d["repere"], av) if d.get("repere") else av)
+        n = math.hypot(f[0], f[1])
+        vis = rac if not rac["invisible"] else next((p for p in parts if not p["invisible"]), None)
+        if not vis:
+            continue
+        e = {"n": vis["name"] or "", "p": gl(vis.get("wpos") or g0), "t": {3: "boat", 4: "fly", 5: "fly"}.get(d["type"], "car")}
+        if n > 0.2 * (math.hypot(*f) or 1):
+            e["f"] = [round(f[0] / n, 4) + 0.0, 0.0, round(-f[1] / n, 4) + 0.0]
+        v = [round(min(x, 400.0), 2) for x in d["rapports"] if x >= 0.3]
+        if v:
+            e["v"] = v
+            bilan["lus"].add(rac["uuid"])
+        else:
+            bilan["sans_vitesse"] += 1
+        if d["arriere"] >= 0.3:
+            e["r"] = round(min(d["arriere"], 100.0), 2)
+        if d.get("tau") and d["tau"] > 0:
+            e["a"] = round(min(10.0, d["tau"]), 2)
+        if d.get("place"):
+            i, (sp, sq) = d["place"]                  # la partie a sa place de l'OAR : certains scripts deplacent l'objet au demarrage
+            p = parts[i]
+            w = (p.get("wpos") or g0), (q0 if i == 0 else _rm(q0, _rn(p["rot"] or (0.0, 0.0, 0.0, 1.0))))
+            e["s"] = gl([a + b for a, b in zip(w[0], _rv(w[1], sp))])
+            h = _rv(_rm(w[1], sq), (1.0, 0.0, 0.0))
+            k = math.hypot(h[0], h[1])
+            if k > 0.2:
+                e["d"] = [round(h[0] / k, 4) + 0.0, 0.0, round(-h[1] / k, 4) + 0.0]
+        else:
+            bilan["sans_place"] += 1
+        snd, bo = {}, []
+        if son(d.get("depart")):
+            snd["start"] = son(d["depart"])
+        for vit, b in d["boucles"]:
+            x = son(b)
+            if x and (not bo or bo[-1][1:] != x):
+                bo.append([vit] + x)
+        if bo:
+            snd["loops"] = bo
+        if snd:
+            e["snd"] = snd
+        out.append(e)
+    return ({"version": 1, "generator": "oar2glb " + VERSION, "frame": "gltf", "vehicles": out} if out else None), bilan
+
+
+def vehicules_sons(oar, scan, vehs):
+    """sons cites par les vehicules : {8 premiers caracteres de l'identifiant: base64}, lus dans l'OAR ; au-dela de VEH_SONS_MAX, les moins cites sont laisses (vehicule muet)"""
+    from collections import Counter
+    nb = Counter(x[-2] for v in vehs for x in [v.get("snd", {}).get("start")] + v.get("snd", {}).get("loops", []) if x)
+    pris, tot = set(), 0
+    for a in sorted(nb, key=lambda a: (-nb[a], a)):
+        if tot + scan["sons"][a][1] <= VEH_SONS_MAX:
+            pris.add(a)
+            tot += scan["sons"][a][1]
+    membres, out = {scan["sons"][a][0]: a for a in pris}, {}
+    if membres:
+        with tarfile.open(oar, "r:*") as t:
+            for m in t:
+                a = membres.get(m.name)
+                if a and m.isfile():
+                    out[a[:8]] = base64.b64encode(t.extractfile(m).read()).decode("ascii")
+    for v in vehs:
+        s = v.pop("snd", None)
+        if not s:
+            continue
+        c = lambda x: x[:-2] + [x[-2][:8], x[-1]]
+        r = {}
+        if s.get("start") and s["start"][-2][:8] in out:
+            r["start"] = c(s["start"])
+        bo = [c(x) for x in s.get("loops", []) if x[-2][:8] in out]
+        if bo:
+            r["loops"] = bo
+        if r:
+            v["snd"] = r
+    return out
+
+
+def vehicules_ecrire(scan, size, vmax, out, oar=None):
+    """1.16.30 : ecrit X.vehicles.json, ou retire l'ancien ; affiche le bilan"""
+    j, b = vehicules_json(scan, size, vmax)
+    if j:
+        sons = vehicules_sons(oar, scan, j["vehicles"]) if oar else {}
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with open(out, "w", encoding="utf-8", newline="\n") as f:
+            f.write('{"version": 1, "generator": %s, "frame": "gltf", "vehicles": [\n' % json.dumps(j["generator"]) + ",\n".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for e in j["vehicles"]) + "\n]"
+                    + (', "sounds": ' + json.dumps(sons, sort_keys=True) if sons else "") + "}\n")
+        print(_tr("py.oar2glb.veh_ecrits", len(j["vehicles"]), out.name, sum(1 for e in j["vehicles"] if "v" in e), sum(1 for e in j["vehicles"] if "s" in e), sum(1 for e in j["vehicles"] if "snd" in e),
+                  round(sum(len(x) for x in sons.values()) * 3 / 4 / 1024)))
+        if b["illisibles"]:
+            print(_tr("py.oar2glb.veh_illisibles", b["illisibles"]))
+    elif out.exists():
+        out.unlink()
+
+
 # ---------- 4. hors région ----------
 def drop_far(g, vmax, size):
     # hors région : à plus de COTE mètres du bord en horizontal, ou de --max en hauteur. 1.16.15 : avant, 10 m et 600 m : plates-formes en altitude, décors d'horizon et
@@ -7101,6 +7492,7 @@ def main():
     ap.add_argument("--lights-only", dest="lum_seul", action="store_true", help=_tr("py.oar2glb.help.lights_only"))   # 1.15.90
     ap.add_argument("--doors-only", dest="portes_seul", action="store_true", help=_tr("py.oar2glb.help.doors_only"))   # 1.15.272
     ap.add_argument("--teleports-only", dest="tp_seul", action="store_true", help=_tr("py.oar2glb.help.teleports_only"))   # 1.16.25
+    ap.add_argument("--vehicles-only", dest="veh_seul", action="store_true", help=_tr("py.oar2glb.help.vehicles_only"))   # 1.16.30
     ap.add_argument("--no-doors", dest="sans_portes", action="store_true", help=_tr("py.oar2glb.help.no_doors"))   # 1.15.272
     ap.add_argument("--particles-only", dest="ps_seul", action="store_true", help=_tr("py.oar2glb.help.particles_only"))   # 1.15.240
     a = ap.parse_args()
@@ -7120,6 +7512,8 @@ def main():
         sys.exit(_tr("py.oar2glb.erreur_doors_only_seul"))
     if a.tp_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul or a.portes_seul):   # 1.16.25
         sys.exit(_tr("py.oar2glb.erreur_teleports_only_seul"))
+    if a.veh_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul or a.portes_seul or a.tp_seul):   # 1.16.30
+        sys.exit(_tr("py.oar2glb.erreur_vehicles_only_seul"))
     if a.lum_seul and a.ps_seul and a.sortie:
         sys.exit(_tr("py.oar2glb.erreur_ps_lights_output"))
     if a.tex_seul:
@@ -7161,6 +7555,10 @@ def main():
     if a.tp_seul:      # 1.16.25 : seulement les panneaux de teleportation (relecture de l'OAR, sans convoar)
         scan = oar_scan(oar)
         teleports_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".teleports.json"))
+        return
+    if a.veh_seul:      # 1.16.30 : seulement les vehicules (relecture de l'OAR, sans convoar)
+        scan = oar_scan(oar)
+        vehicules_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".vehicles.json"), oar)
         return
     if a.ps_seul and not a.lum_seul:
         # 1.15.240 : seulement les particules (relecture de l'OAR, sans convoar ; le GLB n'est pas touche) : X.particles.json et X.particles a cote de l'OAR
@@ -7312,6 +7710,7 @@ def main():
     else:
         portes_ecrire(scan, size_region, a.max, portes_out, oar, g)      # 1.16.8 : avant l'ecriture du GLB, ou elles vont aussi
     teleports_ecrire(scan, size_region, a.max, oar.with_name(oar.stem + ".teleports.json"))      # 1.16.25 : panneaux de teleportation, a cote du GLB
+    vehicules_ecrire(scan, size_region, a.max, oar.with_name(oar.stem + ".vehicles.json"), oar)      # 1.16.30 : vehicules, a cote du GLB
     tex = (a.tex_size, a.tex_quality) if (a.tex_size or a.tex_quality is not None) else None
     drop_empty_meshes(g)
     drop_empty_children(g)                   # 1.15.116 : jamais de liste children vide (glTF invalide)
