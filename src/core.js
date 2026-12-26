@@ -4644,7 +4644,7 @@ function createViewer(container, cfg0, loader) {
   function doorSend(d, c) { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'door', k: d.key, open: d.open, c: d.open && c > 0 ? c : undefined })); }
   // 1.16.16 : ce qu'un clic simple actionne, comme une porte : lampe de l'OAR (cles click et tap de NOM.lights.json : le script joue par oar2glb.py l'allume et l'eteint) ou siege-teleporteur.
   // Etat d'une lampe partage par le message door, cle « lamp:place », open = changee par rapport a l'OAR (le serveur ne garde que celles-la)
-  const LAMP = { n: 0, v: 0, byKey: new Map(), late: new Set(), de: new WeakMap(), tp: 0 };
+  const LAMP = { n: 0, v: 0, t: 0, byKey: new Map(), late: new Set(), de: new WeakMap(), tp: 0 };
   const lampTap = a => (Array.isArray(a) ? a : []).slice(0, 200).filter(e => e && typeof e.n === 'string' && Array.isArray(e.p) && e.p.length === 3 && e.p.every(Number.isFinite));
   function lampBind(scope) {   // noeud de chaque partie a cliquer : meme nom, meme place
     if (!LAMP.n || !model) return;
@@ -4659,7 +4659,12 @@ function createViewer(container, cfg0, loader) {
   function lampSet(l, inv) { if (l.inv === inv) return; l.inv = inv; LAMP.v++; lightLast = 0; if (oarOv) oarOvSync(); dirty = true; }
   function lampClick(L) {   // toutes les lampes que cette partie commande
     const on = !oarLit(L[0]);
-    for (const l of L) { lampSet(l, l.cb !== on); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'door', k: l.key, open: l.inv })); }
+    for (const l of L) {
+      lampSet(l, l.cb !== on); if (!(P.ws && P.ws.readyState === 1 && P.id)) continue;
+      // 1.16.40 : un interrupteur peut commander quarante lampes ; le serveur prend une trentaine de messages d'un coup, puis 33 par seconde : le reste part au meme rythme, avec l'etat du moment
+      const t = performance.now(), dit = () => { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'door', k: l.key, open: l.inv })); };
+      LAMP.t = Math.max(LAMP.t, t) + 36; if (LAMP.t - t < 800) dit(); else setTimeout(dit, LAMP.t - t - 800);
+    }
     if (onLamp) onLamp(on);
   }
   // 1.16.36 : objets de l'OAR dont un script change l'image (NOM.slides.json et NOM.slides/, ecrits par oar2glb.py qui a joue le script ; repere du GLB brut). Seule (every, en secondes) : l'image se

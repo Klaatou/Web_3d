@@ -6,6 +6,17 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 26/12/2026: 1.16.40 - switches and groups of lamps
+- **A switch drives the lamps of the other objects.** `oar2glb.py` ran each object alone: the order sent over a channel never found its lamp. It now runs the switch, notes its messages, and has them heard by the lamps that listen to this channel. A click turns the whole group on or off, for all visitors. General rule, not tied to one script.
+- Survey of the 291 OARs: 184 lamps and 104 switches of a single family, in 16 regions.
+- Regions already converted: `oars2site.py ... --lights-only --force`. The presence server does not change.
+- The menu of the switch (long press) is left out; the fires with a menu too, until a batch "flames, sound and light".
+- A click on a door no longer turns on the lamp whose script is at the root of the same object: the door keeps its own click, as in OpenSim.
+- `llCSV2List`: the commas of a vector no longer split the list.
+- `scripts_oar.py`: these lamps and these switches become "Repris" and "En partie".
+- **Clean screen**: "Automatic return: after 30 s / never" instead of "never by themselves", unclear (seen by Klaatou).
+- Tests: `tests/clic.py` (switches, groups, distance, doors; page). Tried with the two real scripts. Not tried: a real region, Windows, Edge.
+
 ### 26/12/2026: 1.16.39 - "Display" box
 - **"Display" box**, below Quality. **Marks through the walls**: portals and teleporters, doors, lamps, vehicles, seats; name and distance of the 30 nearest. Everything is unticked at first; the cones of the zones (`cone: true`) show as before.
 - The "Display" boxes of Settings are there too, always in agreement on both sides.

@@ -4204,7 +4204,7 @@ def lumieres_json(scan, size, vmax):
                 if cl["plein"]:
                     e["faces"] = list(range(9))
                 vis = [q for q in cl["tap"] if not q["invisible"]] or [min((q for q in grp["parts"] if not q["invisible"]), key=lambda q: math.dist(q.get("wpos") or gp, w), default=None)]
-                e["tap"] = [{"n": q["name"] or "", "p": [round(z[0], 3) + 0.0, round(z[2], 3) + 0.0, round(-z[1], 3) + 0.0]} for q in vis[:200] if q for z in [q.get("wpos") or gp]]
+                e["tap"] = [{"n": q["name"] or "", "p": [round(z[0], 3) + 0.0, round(z[2], 3) + 0.0, round(-z[1], 3) + 0.0]} for q in vis[:200] if q for z in [q.get("wpos") or q.get("gpos") or gp]]
             pr = li["proj"]
             if pr:
                 a = axe_projecteur(p, racine, i)
@@ -4344,33 +4344,17 @@ def lampes_nuit(scan):
 
 # ---------- 1.16.16 : lampes qu'un clic allume ou eteint : le script est joue pendant la conversion, comme celui des portes ----------
 CLIC_DECL = re.compile(r"\b(?:touch_start|touch_end|touch)\s*\(")
+CLIC_DIT = re.compile(r"\b(?:llRegionSay|llSay|llShout|llWhisper)\s*\(\s*(?!(?:0|PUBLIC_CHANNEL|DEBUG_CHANNEL)\s*,)")      # 1.16.40 : parle sur un canal qui n'est pas celui du tchat
+CLIC_ECOUTE = re.compile(r"\bllListen\s*\(")
 CLIC_MAX, CLIC_TOURS = 40, 8      # parties touchees au plus par objet ; clics joues au plus sur chacune
 
 
 def lampes_clic(scan):
     """{uuid de la partie qui eclaire: {"li": lumiere allumee (comme lumiere_partie), "plein": toutes ses faces en fullbright, "tap": [parties a cliquer]}}. Une lampe est retenue si des clics
-    de suite l'allument ET l'eteignent ; a plusieurs intensites, la plus forte est gardee. Script illisible, menu (llDialog) ou ordre venu d'un autre objet : rien"""
-    scripts, arbres, out = scan.get("scripts") or {}, {}, {}
+    de suite l'allument ET l'eteignent ; a plusieurs intensites, la plus forte est gardee. Script illisible, menu (llDialog) : rien. 1.16.40 : l'ordre peut venir d'un autre objet (lampes_canal)"""
+    scripts, arbres, dits, out = scan.get("scripts") or {}, {}, {}, {}
 
-    def arbre(u):
-        if u not in arbres:
-            t = SON_COMMENTAIRE.sub(" ", scripts.get(u) or "")
-            a = None
-            if "PRIM_POINT_LIGHT" in t or CLIC_DECL.search(t) and "llMessageLinked" in t:
-                try:
-                    a = LslScript(scripts[u])
-                except (LslErreur, RecursionError, IndexError, ValueError):
-                    pass
-            arbres[u] = (a, "PRIM_POINT_LIGHT" in t, bool(CLIC_DECL.search(t)))
-        return arbres[u]
-    for grp in scan["groups"]:
-        parts, l = grp["parts"], []
-        for i, p in enumerate(parts):
-            for n, u, ty in p.get("inv") or []:
-                if ty == 10 and arbre(u)[0]:
-                    l.append((i, n) + arbre(u))
-        if not any(x[3] for x in l) or not any(x[4] for x in l):
-            continue
+    def monde(parts, l):                               # l'objet et ses scripts, demarres
         m, o = LslMonde(scan.get("notes") or {}), LslObjet()
         m.objets.append(o)
         for i, p in enumerate(parts):
@@ -4379,42 +4363,120 @@ def lampes_clic(scan):
             li = p.get("light")
             q.lum = (True, tuple(li["color"]), li["intensity"], li["radius"], li["falloff"]) if li else None
             o.prims.append(q)
-        o.scripts = [LslMarche(m, o.prims[i], a, n) for i, n, a, _, _ in l]
+        o.scripts = [LslMarche(m, o.prims[x[0]], x[2], x[1]) for x in l]
         for s in o.scripts:
             s.demarrer()
         m.jouer(3.0, 200)
-        depart = [(p.lum, p.plein) for p in o.prims]
-        photo, par = m.photo(), {}
+        return m, o
+
+    def gestes(o, parts):                                    # [(partie touchee, scripts prevenus, parties ou cliquer)]
+        par, r = {}, []
         for s in o.scripts:
             if not s.mort and any(s.a_ev(e) for e in ("touch_start", "touch", "touch_end")):
                 par.setdefault(s.prim, []).append(s)
-        gestes = []
         for p, ss in par.items():
-            sourdes = [q for q in o.prims[1:] if q not in par] if p is o.prims[0] else []      # leur clic remonte a la racine
+            sourdes = [q for q, x in zip(o.prims[1:], parts[1:]) if q not in par and not any(ty == 10 and dit(u)[1] for _, u, ty in x.get("inv") or [])] if p is o.prims[0] else []      # leur clic remonte a la racine ; 1.16.40 : pas celui d'une porte
             if any("llDetectedLinkNumber" in s.a.noms for s in ss):
-                gestes += [(q, ss, [q]) for q in [p] + sourdes]
+                r += [(q, ss, [q]) for q in [p] + sourdes]
             else:
-                gestes.append((p, ss, [p] + sourdes))
-        for touchee, ss, tap in gestes[:CLIC_MAX]:
+                r.append((p, ss, [p] + sourdes))
+        return r[:CLIC_MAX]
+
+    def touche(m, touchee, ss):
+        for s in ss:
+            for dt, e in ((0.0, "touch_start"), (0.0, "touch"), (0.1, "touch_end")):
+                if s.a_ev(e):
+                    m.ev(dt, s, e, [1], touchee)
+        m.jouer(m.t + 1.5, 200)
+
+    def retenir(parts, vus, tap):
+        for p, v in zip(parts, vus):
+            feu = [x for x in v[1:] if x[0] and x[0][0] and x[0][2] > 0 and x[0][3] > 0]
+            if not feu or len(feu) == len(v) - 1:
+                continue
+            f, plein = max(feu, key=lambda x: (x[0][2], x[0][3]))
+            r = out.setdefault(p["uuid"], {"li": {"color": list(f[1]), "intensity": min(1.0, f[2]), "radius": min(20.0, f[3]), "falloff": min(2.0, max(0.0, f[4])), "cutoff": 0.0, "proj": None}, "plein": plein, "tap": []})
+            r["tap"] += [q for q in tap if q not in r["tap"]]
+
+    def arbre(u):
+        if u not in arbres:
+            try:
+                arbres[u] = LslScript(scripts[u])
+            except (LslErreur, RecursionError, IndexError, ValueError):
+                arbres[u] = None
+        return arbres[u]
+
+    def dit(u):                                        # (eclaire, se clique, passe des messages dans l'objet, parle sur un canal, ecoute), d'apres le texte
+        if u not in dits:
+            t = SON_COMMENTAIRE.sub(" ", scripts.get(u) or "")
+            dits[u] = ("PRIM_POINT_LIGHT" in t, bool(CLIC_DECL.search(t)), "llMessageLinked" in t, bool(CLIC_DIT.search(t)), bool(CLIC_ECOUTE.search(t)))
+        return dits[u]
+
+    def lus(parts, garde):                             # [(partie, nom, script lu, eclaire, se clique, ...)]
+        return [(i, n, arbre(u)) + dit(u) for i, p in enumerate(parts) for n, u, ty in p.get("inv") or [] if ty == 10 and garde(*dit(u)) and arbre(u)]
+    for grp in scan["groups"]:
+        parts = grp["parts"]
+        l = lus(parts, lambda lum, clic, lien, *_: lum or clic and lien)
+        if not any(x[3] for x in l) or not any(x[4] for x in l):
+            continue
+        m, o = monde(parts, l)
+        depart = [(p.lum, p.plein) for p in o.prims]
+        photo = m.photo()
+        for touchee, ss, tap in gestes(o, parts):
             m.remettre(photo)
             for p, (a, b) in zip(o.prims, depart):
                 p.lum, p.plein = a, b
             vus = [[(p.lum, p.plein)] for p in o.prims]
             for _ in range(CLIC_TOURS):
-                for s in ss:
-                    for dt, e in ((0.0, "touch_start"), (0.0, "touch"), (0.1, "touch_end")):
-                        if s.a_ev(e):
-                            m.ev(dt, s, e, [1], touchee)
+                touche(m, touchee, ss)
+                for v, p in zip(vus, o.prims):
+                    v.append((p.lum, p.plein))
+            retenir(parts, vus, [parts[q.lien - 1 if q.lien else 0] for q in tap])
+    # 1.16.40 : ordre donne a un autre objet par un canal (llRegionSay, llSay...) : chaque interrupteur est joue seul et ses messages notes ; puis chaque lampe qui ecoute les entend
+    def genres(grp):                                   # (un clic y fait parler sur un canal, une lampe y ecoute)
+        k = [dit(u) for p in grp["parts"] for _, u, ty in p.get("inv") or [] if ty == 10]
+        return any(x[1] for x in k) and any(x[3] for x in k), any(x[0] for x in k) and any(x[4] for x in k)
+    vu = [(grp,) + genres(grp) for grp in scan["groups"]]
+    ordres = []                                        # (parties a cliquer, [messages de chaque clic])
+    for grp in [x[0] for x in vu if x[1]] if any(x[2] for x in vu) else []:
+        parts = grp["parts"]
+        l = lus(parts, lambda lum, clic, lien, parle, ecoute: parle or clic and lien)
+        if not any(x[4] for x in l):
+            continue
+        m, o = monde(parts, l)
+        photo = m.photo()
+        for touchee, ss, tap in gestes(o, parts):
+            m.remettre(photo)
+            suite = []
+            for _ in range(CLIC_TOURS):
+                m.dits = []
+                touche(m, touchee, ss)
+                suite.append(list(m.dits))
+            if any(suite):
+                tap = [parts[q.lien - 1 if q.lien else 0] for q in tap]
+                w = tap[0].get("wpos") or parts[0]["gpos"]
+                vis = [q for q in tap if not q["invisible"]] or [min((q for q in parts if not q["invisible"]), key=lambda q: math.dist(q.get("wpos") or parts[0]["gpos"], w), default=None)]
+                ordres.append(([q for q in vis if q], suite))
+    ordres.sort(key=lambda x: len(x[0]))               # la page garde 200 parties par lampe : les vrais boutons avant les maisons entieres
+    for grp in [x[0] for x in vu if x[2]] if ordres else []:
+        m, o = monde(grp["parts"], lus(grp["parts"], lambda lum, clic, lien, parle, ecoute: lum or ecoute))
+        canaux = {e[1] for x in m.ecoute.values() for e in x}
+        depart = [(p.lum, p.plein) for p in o.prims]
+        photo = m.photo()
+        for tap, suite in ordres:
+            if not tap or not any(d[1] in canaux for x in suite for d in x):
+                continue
+            m.remettre(photo)
+            for p, (a, b) in zip(o.prims, depart):
+                p.lum, p.plein = a, b
+            vus = [[(p.lum, p.plein)] for p in o.prims]
+            for x in suite:
+                for _, ch, txt, a, portee, nom, uuid in x:
+                    m.entendre(ch, txt, a, portee, nom, uuid)
                 m.jouer(m.t + 1.5, 200)
                 for v, p in zip(vus, o.prims):
                     v.append((p.lum, p.plein))
-            for p, v in zip(parts, vus):
-                feu = [x for x in v[1:] if x[0] and x[0][0] and x[0][2] > 0 and x[0][3] > 0]
-                if not feu or len(feu) == len(v) - 1:
-                    continue
-                f, plein = max(feu, key=lambda x: (x[0][2], x[0][3]))
-                r = out.setdefault(p["uuid"], {"li": {"color": list(f[1]), "intensity": min(1.0, f[2]), "radius": min(20.0, f[3]), "falloff": min(2.0, max(0.0, f[4])), "cutoff": 0.0, "proj": None}, "plein": plein, "tap": []})
-                r["tap"] += [parts[q.lien - 1 if q.lien else 0] for q in tap if parts[q.lien - 1 if q.lien else 0] not in r["tap"]]
+            retenir(grp["parts"], vus, tap)
     return out
 
 
@@ -4841,6 +4903,13 @@ class LslMonde:
     def ev(self, dt, script, nom, args, det=None):
         self.n += 1
         self.file.append((self.t + dt, self.n, script, nom, args, det))
+
+    def entendre(self, ch, txt, a, portee, nom, uuid):
+        """un message dit au point a par la prim uuid (de ce monde ou d'un autre, 1.16.40), pour les scripts qui ecoutent ce canal ; une prim ne s'entend pas"""
+        for l in list(self.ecoute.values()):
+            for s, c, n, k, t in l:
+                if c == ch and s.prim.uuid != uuid and (not t or t == txt) and (not n or n == nom) and k in ("", LSL_NUL, uuid) and math.dist(a, s.prim.monde()[0]) <= portee:
+                    self.ev(0.0, s, "listen", [ch, nom, uuid, txt])
 
     def jouer(self, fin, maxi=3000):
         """joue les evenements jusqu'a l'instant fin ; la minuterie d'un script est un evenement comme un autre.
@@ -5440,10 +5509,7 @@ class LslMarche:
         a = self.prim.monde()[0]
         if len(self.m.dits) < 200:
             self.m.dits.append((self.m.t, ch, txt, a, portee, self.prim.nom, self.prim.uuid))
-        for l in list(self.m.ecoute.values()):
-            for s, c, n, k, t in l:
-                if c == ch and s.prim is not self.prim and (not t or t == txt) and (not n or n == self.prim.nom) and k in ("", LSL_NUL, self.prim.uuid) and math.dist(a, s.prim.monde()[0]) <= portee:
-                    self.m.ev(0.0, s, "listen", [ch, self.prim.nom, self.prim.uuid, txt])
+        self.m.entendre(ch, txt, a, portee, self.prim.nom, self.prim.uuid)
 
     def bruit(self, son, vol):                         # 1.16.6 : bruit des portes
         if len(self.m.bruits) < 200:
@@ -5696,8 +5762,15 @@ class LslMarche:
     def f_llParseStringKeepNulls(self, s, sep, garde):
         return self.f_llParseString2List(s, sep, garde, True)
 
-    def f_llCSV2List(self, s):
-        return [x.strip() for x in s.split(",")]
+    def f_llCSV2List(self, s):                         # 1.16.40 : les virgules d'un vecteur ne separent pas : "Salon, 1, <1, 0.9, 0.8>, 0.5"
+        r, creux = [""], 0
+        for c in lsl_texte(s):
+            creux = max(0, creux + (c == "<") - (c == ">"))
+            if c == "," and not creux:
+                r.append("")
+            else:
+                r[-1] += c
+        return [x.strip() for x in r]
 
     def f_llList2CSV(self, l):
         return ", ".join(lsl_texte(x) for x in l)

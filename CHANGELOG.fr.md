@@ -6,6 +6,17 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 26/12/2026 : 1.16.40 - interrupteurs et groupes de lampes
+- **Un interrupteur commande les lampes des autres objets.** `oar2glb.py` jouait chaque objet seul : l'ordre envoyé par un canal ne trouvait jamais sa lampe. Il joue maintenant l'interrupteur, note ses messages, et les fait entendre aux lampes qui écoutent ce canal. Un clic allume ou éteint tout le groupe, pour tous les visiteurs. Règle générale, pas liée à un script.
+- Relevé sur les 291 OAR : 184 lampes et 104 interrupteurs d'une même famille, dans 16 régions.
+- Régions déjà converties : `oars2site.py ... --lights-only --force`. Le serveur de présence ne change pas.
+- Le menu de l'interrupteur (appui long) est laissé ; les feux à menu aussi, en attendant un lot « flammes, son et lumière ».
+- Un clic sur une porte n'allume plus la lampe dont le script est à la racine du même objet : la porte garde son propre clic, comme dans OpenSim.
+- `llCSV2List` : les virgules d'un vecteur ne coupent plus la liste.
+- `scripts_oar.py` : ces lampes et ces interrupteurs passent en « Repris » et « En partie ».
+- **Écran propre** : « Retour automatique : après 30 s / jamais » à la place de « jamais seuls », pas clair (constat de Klaatou).
+- Tests : `tests/clic.py` (interrupteurs, groupes, distance, portes ; page). Essayé avec les deux vrais scripts. Non essayé : une vraie région, Windows, Edge.
+
 ### 26/12/2026 : 1.16.39 - cartouche « Affichage »
 - **Cartouche « Affichage »**, sous Qualité. **Repères à travers les murs** : portails et téléporteurs, portes, lampes, véhicules, sièges ; nom et distance des 30 plus proches. Tout est décoché au départ ; les cônes des zones (`cone: true`) s'affichent comme avant.
 - Les cases « Affichages » de Réglages y sont aussi, toujours d'accord des deux côtés.

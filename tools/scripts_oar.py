@@ -168,7 +168,7 @@ def effets_du_script(code, nom, p, parts, vrai):
     if p["uuid"] in nuits or oar2glb.script_nuit(code):
         out.append(("Lampes de nuit", OUI, "s'allume quand il fait nuit", ""))
     elif LAMPE.search(code):
-        if touche:
+        if touche or p["uuid"] in vrai[3]:      # 1.16.40 : ou un interrupteur dans un autre objet
             out.append(("Lampes au clic", OUI, "un clic l'allume ou l'éteint", "") if p["uuid"] in vrai[3] else ("Lampes au clic", PARTIE if a("light") else NON, "éclaire comme dans la sauvegarde, ne réagit pas au clic" if a("light") else "éteinte dans la sauvegarde, ne réagit pas au clic", ""))
         elif a("light") or a("glowfaces"):
             out.append(("Lampes et objets lumineux", PARTIE if vivant else OUI, "comme dans la sauvegarde, sans changer" if vivant else "éclaire dans la page", ""))
@@ -185,7 +185,7 @@ def effets_du_script(code, nom, p, parts, vrai):
     # --- le reste
     fait = {x[0] for x in out}
     if touche and re.search(r"\bllDialog\s*\(", code):
-        out.append(("Menus au clic", NON, "à poser : zone lien ou panneau, selon le menu", "phrases"))
+        out.append(("Menus au clic", PARTIE, "un clic allume ou éteint la lampe ; le menu est laissé", "phrases") if p["uuid"] in vrai[3] else ("Menus au clic", NON, "à poser : zone lien ou panneau, selon le menu", "phrases"))
     elif touche and not fait & {"Portes et parties mobiles au clic", "Téléporteurs", "Liens vers une page web", "Vendeurs et distributeurs", "Diaporamas et panneaux qui changent"}:
         e = [n for n, r in EFFETS if r.search(code)]
         if e:

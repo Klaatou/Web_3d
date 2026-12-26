@@ -21,6 +21,17 @@ BOUTON = 'integer on; default { touch_start(integer n) { on = !on; llMessageLink
 AMPOULE = 'default { link_message(integer s, integer n, string m, key k) { if (m == "feu") llSetPrimitiveParams([PRIM_FULLBRIGHT, ALL_SIDES, n, PRIM_POINT_LIGHT, n, <1,0.5,0>, 1.0, 10.0, 0.5]); } }'
 BOUGIE = 'integer on; f(integer n) { llSetPrimitiveParams([PRIM_POINT_LIGHT, n, <1,0.8,0.3>, 0.5, 2.0, 1.9]); on = n; } default { state_entry() { llSetPrimitiveParams([PRIM_TYPE, PRIM_TYPE_SPHERE, 0, <0,1,0>, 0.0, ZERO_VECTOR, <0,1,0>, PRIM_SIZE, <0.01,0.01,0.03>]); f(TRUE); } touch_end(integer n) { f(!on); } }'
 FIXE = 'default { touch_start(integer n) { llSetPrimitiveParams([PRIM_POINT_LIGHT, TRUE, <1,1,1>, 1.0, 10.0, 0.5]); } }'
+# 1.16.40 : interrupteur et lampe dans deux objets : ordre par canal a toute la region, groupe lu dans la description ; appui long : menu
+INTER = """integer on; float t; string g() { string s = llStringTrim(llGetObjectDesc(), STRING_TRIM); if (s == "") s = "Default"; return s; }
+default { state_entry() { llRegionSay(-223, llList2CSV([g(), 0, <1,1,1>, 0.0])); llWhisper(0, "pret"); } touch_start(integer n) { t = llGetTime(); }
+  touch_end(integer n) { if (llGetTime() - t > 1.0) { llDialog(llDetectedKey(0), "menu", ["On/Off"], -9); return; } on = !on; llRegionSay(-223, llList2CSV([g(), on, <1,0.9,0.8>, 0.5 * on])); } }"""
+LAMPE = """string g() { string s = llStringTrim(llGetObjectDesc(), STRING_TRIM); if (s == "") s = "Default"; return s; }
+default { state_entry() { state region; } } state region { state_entry() { llListen(-223, "", "", ""); }
+  listen(integer c, string n, key id, string m) { list l = llCSV2List(m); if (llToLower(llList2String(l, 0)) != llToLower(g())) return; integer on = (integer)llList2String(l, 1); if (llGetOwnerKey(id) == llGetOwner())
+    llSetPrimitiveParams([PRIM_POINT_LIGHT, on, (vector)llList2String(l, 2), (float)llList2String(l, 3), 10.0, 0.8, PRIM_COLOR, ALL_SIDES, <1,1,1>, 1.0 * on, PRIM_GLOW, ALL_SIDES, 0.0, PRIM_FULLBRIGHT, ALL_SIDES, on]); } }"""
+VOIX = 'integer on; default { touch_start(integer n) { on = !on; llSay(-7, llList2String(["eteint", "allume"], on)); } }'      # 20 m
+OREILLE = 'default { state_entry() { llListen(-7, "", "", "allume"); llListen(-7, "", "", "eteint"); } listen(integer c, string n, key id, string m) { llSetPrimitiveParams([PRIM_POINT_LIGHT, m == "allume", <1,1,1>, 1.0, 10.0, 0.5]); } }'
+PORTE = 'default { touch_start(integer n) { llSetRot(llGetRot()); } }'
 MENU = 'default { touch_start(integer n) { llDialog(llDetectedKey(0), "Lampe", ["on", "off"], -5); } listen(integer c, string n, key k, string m) { llSetPrimitiveParams([PRIM_POINT_LIGHT, m == "on", <1,1,1>, 1.0, 10.0, 0.5]); } }'
 
 
@@ -32,6 +43,23 @@ def test_script():
     r = joue(part(0, "t"), part(1)); rapport(list(r) == ["u0"] and r["u0"]["li"]["radius"] == 20 and [q["uuid"] for q in r["u0"]["tap"]] == ["u0", "u1"], "trois intensites : la plus forte ; clic sur tout l'objet", r)
     r = joue(part(0), part(1, "b"), part(2, "a")); rapport(list(r) == ["u2"] and r["u2"]["plein"] and r["u2"]["li"]["color"] == [1, 0.5, 0] and [q["uuid"] for q in r["u2"]["tap"]] == ["u1"], "bouton qui commande une autre partie", r)
     rapport(list(joue(part(0, "c"))) == ["u0"], "bougie : PRIM_TYPE_SPHERE compris"); rapport(joue(part(0, "f")) == {} and joue(part(0, "m")) == {} and joue(part(0, "a")) == {}, "jamais eteinte, menu, ordre venu d'ailleurs : rien")
+    print("--- 1 bis. lampe commandee par un autre objet")
+    S.update(i=INTER, l=LAMPE, v=VOIX, o=OREILLE, p=PORTE)
+    def objet(k, *ps, x=10, desc=""):
+        l = []
+        for i, q in enumerate(ps):
+            l.append(dict(part(0, *([q] if isinstance(q, str) and q else q or ())), uuid="o%d_%d" % (k, i), name="o%d_%d" % (k, i), desc=desc, gpos=[x, 10, 20], off=[0, 0, i], wpos=[x, 10, 20 + i]))
+        return {"parts": l}
+    monde = lambda *g: oar2glb.lampes_clic({"scripts": S, "notes": {}, "groups": list(g)}); taps = lambda r: {u: [q["uuid"] for q in x["tap"]] for u, x in r.items()}
+    r = monde(objet(1, "i"), objet(2, "l", x=200), objet(3, "l", x=250), objet(4, "l", desc="Salon")); rapport(taps(r) == {"o2_0": ["o1_0"], "o3_0": ["o1_0"]} and r["o2_0"]["plein"] and r["o2_0"]["li"]["intensity"] == 0.5 and r["o2_0"]["li"]["color"] == [1, 0.9, 0.8], "un interrupteur, deux lampes au loin ; autre groupe : non", (taps(r), r.get("o2_0")))
+    r = monde(objet(1, "i", desc="salon"), objet(2, "i"), objet(3, "i", desc="Salon"), objet(4, "l", desc="Salon"), objet(5, "l")); rapport(taps(r) == {"o4_0": ["o1_0", "o3_0"], "o5_0": ["o2_0"]}, "deux interrupteurs pour un groupe", taps(r))
+    r = monde(objet(1, (), ("i",), ()), objet(2, "", "l")); rapport(taps(r) == {"o2_1": ["o1_1"]}, "interrupteur et lampe au milieu d'autres parties : seul le bouton se clique", taps(r))
+    r = monde(objet(1, "i", "", "p"), objet(2, "l")); rapport(taps(r) == {"o2_0": ["o1_0", "o1_1"]}, "script a la racine : l'objet entier, sauf une porte", taps(r))
+    r = monde(objet(1, "", "i", "l")); rapport(taps(r) == {"o1_2": ["o1_1"]}, "les deux dans le meme objet, par canal", taps(r))
+    r = monde(objet(1, "v"), objet(2, "o", x=25), objet(3, "o", x=60)); rapport(taps(r) == {"o2_0": ["o1_0"]}, "llSay : 20 m, pas plus loin", taps(r))
+    rapport(monde(objet(1, "l"), objet(2, "o"), objet(3, "m")) == {} and monde(objet(1, "i"), objet(2, "f")) == {}, "sans interrupteur, ou sans lampe qui ecoute : rien")
+    g = [objet(1, "i"), objet(2, "l", x=200)]; g[0]["parts"][0]["invisible"] = True; g[0]["parts"].append(dict(objet(1, "", "")["parts"][1])); j = oar2glb.lumieres_json({"scripts": S, "notes": {}, "size": (256.0, 256.0), "groups": g}, (256.0, 256.0), 1e4)["lights"]
+    rapport(len(j) == 1 and j[0]["click"] is False and j[0]["position"] == [200, 20, -10] and [t["n"] for t in j[0]["tap"]] == ["o1_1"] and j[0]["tap"][0]["p"] == [10, 21, -10], "lights.json : place du bouton, dans l'autre objet ; bouton invisible : sa voisine", j)
     sc = lambda *p: {"scripts": S, "notes": {}, "size": (256.0, 256.0), "groups": [{"parts": list(p)}]}
     li = {"color": [1, 1, 1], "intensity": 1.0, "radius": 10.0, "falloff": 0.5, "cutoff": 0.0, "proj": None}
     j = oar2glb.lumieres_json(sc(part(0, "t"), part(1)), (256.0, 256.0), 1e4)["lights"]; k = oar2glb.lumieres_json(sc(part(0, "t", light=li, inv_=True), part(1)), (256.0, 256.0), 1e4)["lights"]
@@ -96,6 +124,11 @@ async def main():
             await w.devant("Lampe", 2); await clic(w, "Lampe"); await v.pg.wait_for_timeout(700); x = await v.ev(L); rapport(not x["Lampe"], "l'autre l'eteint : je le vois", x)
             rapport(not v.o.errs and not w.o.errs and not u.o.errs, "aucune erreur de page", (v.o.errs, w.o.errs, u.o.errs))
             for x in (v, w, u): await x.pg.close()
+            print("--- 3 bis. un interrupteur, quarante lampes"); s = tmp / "clic_gr"; s.mkdir(); region(s / "reg.glb"); f = s / "reg.lights.json"; j = json.loads(f.read_text(encoding="utf-8")); e = j["lights"][0]
+            j["lights"] = [dict(e, name="L%d" % i, position=[93 + i % 8, 12 + i // 8, -103], click=False) for i in range(40)]; f.write_text(json.dumps(j), encoding="utf-8"); coquille(s, [s / "reg.glb"], "groupe")
+            sg = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(s))); threading.Thread(target=sg.serve_forever, daemon=True).start(); ug = f"http://127.0.0.1:{sg.server_address[1]}/index.html?region=reg"
+            v, w = await Page().ouvrir(br, ug, False), await Page().ouvrir(br, ug, False); N = "window.__v.lampInfo().filter(l => l.on).length"; await v.devant("Lampe", 2); await clic(v, "Lampe"); x = await v.ev(N); await w.pg.wait_for_timeout(1500); y = await w.ev(N); rapport(x == 40 and y == 40, "un clic : les quarante, chez l'autre aussi", (x, y))
+            await clic(v, "Lampe"); await w.pg.wait_for_timeout(2500); y = await w.ev(N); rapport(await v.ev(N) == 0 and y == 0, "un autre : toutes eteintes, chez l'autre aussi", y); rapport(not v.o.errs and not w.o.errs, "aucune erreur de page", (v.o.errs, w.o.errs)); await v.pg.close(); await w.pg.close()
             print("--- 4. fusion, tuiles")
             for d in ("fu", "tu"):
                 s = tmp / ("clic_" + d); s.mkdir(); region(s / "reg.glb")
