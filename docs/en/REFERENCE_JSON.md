@@ -29,6 +29,7 @@ A JSON file does not accept comments. The explanations are therefore here, and t
 | `NOM.teleports.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.18) | the page (1.16.25) |
 | `NOM.vehicles.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.19) | the page (1.16.30) |
 | `NOM.slides.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.20) | the page (1.16.36) |
+| `NOM.effects.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.21) | the page (1.16.41) |
 | `categories.json` | no sample | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Two other files have **exactly the format** of `NOM.zones.json`:
@@ -1140,3 +1141,23 @@ Optional, next to `regions.json`. `categories_carte.py` writes it from an Excel 
 | `on[].f` | list | optional: numbers of the faces; absent: all |
 | `on[].nf`, `on[].g` | number, list | optional: number of faces of the part, and mark of a face in a compressed tile |
 | `on[].img` | list | files of `NOM.slides/`, in order; `""`: the picture of the GLB; as many pictures for each part of `on` |
+
+## 11.21 `NOM.effects.json` and `NOM.effects/`: the fires, smokes and fountains on click (1.16.41)
+
+`oar2glb.py` writes them next to the GLB, **only if the OAR has such an object**; otherwise it removes the old ones. `oars2site.py` copies them into the folder of the region in the site. `--effects-only` (both tools) redoes them alone. One entry per part; the places are in the frame of the GLB.
+
+```json
+{"version": 1, "generator": "oar2glb 1.16.41 (27/12/2026)", "frame": "gltf", "effects": [
+{"n": "torch", "p": [74.0, 23.0, -233.0], "on": true, "particles": true, "sound": {"file": "0a1b2c3d-0000-4000-8000-000000000001.ogg", "gain": 1.0, "radius": 20.0}, "tap": [{"n": "torch", "p": [74.0, 23.0, -233.0]}]}
+]}
+```
+
+| Key | Type | Role |
+| --- | ---- | ---- |
+| `n`, `p` | text, `[x, y, z]` | name and place of the part that burns, smokes or sounds |
+| `on` | boolean | on in the OAR |
+| `for` | number | optional: short effect, time in seconds |
+| `tap` | list | parts to click (`n`: name, `p`: place) |
+| `particles` | boolean or object | optional; `true`: source already in `NOM.particles.json`; object: a source in the same format, given by the script |
+| `sound` | object | optional: `file` (file of `NOM.effects/`), `gain`, `radius` in metres |
+| `light` | object | optional: lamp controlled by a menu, in the format of `NOM.lights.json` |

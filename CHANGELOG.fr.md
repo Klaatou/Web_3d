@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.41 - feux, fumées et fontaines au clic
+- **Un clic allume ou éteint ensemble les flammes, le son et la lumière**, pour tous les visiteurs. `oar2glb.py` joue le script et écrit `NOM.effects.json` et `NOM.effects/`. Un menu « Fire On / Fire Off » est remplacé par un seul clic. Un feu éteint à la sauvegarde s'allume ; un effet bref s'arrête seul.
+- **Corrigé** : un clic sur une bougie éteignait sa lampe (1.16.16) et laissait la flamme.
+- Relevé sur 294 OAR : 1 535 objets à particules et à clic ; 147 familles de scripts comprises, environ 810 objets (estimation, scripts joués sur des objets simplifiés).
+- Régions déjà converties : `oars2site.py ... --effects-only`. Mettre à jour la page en même temps. Le serveur de présence ne change pas.
+- Laissés : véhicules, scripts non compris, réglages des menus, bruit unique au clic, flamme dessinée sur un plan que le script cache.
+- `scripts_oar.py` : ces objets passent en « Repris ».
+- Tests : `tests/effets.py` (nouveau), `tests/clic.py`. Non essayé : une vraie région, Windows, Edge.
+
 ### 26/12/2026 : 1.16.40 - interrupteurs et groupes de lampes
 - **Un interrupteur commande les lampes des autres objets.** `oar2glb.py` jouait chaque objet seul : l'ordre envoyé par un canal ne trouvait jamais sa lampe. Il joue maintenant l'interrupteur, note ses messages, et les fait entendre aux lampes qui écoutent ce canal. Un clic allume ou éteint tout le groupe, pour tous les visiteurs. Règle générale, pas liée à un script.
 - Relevé sur les 291 OAR : 184 lampes et 104 interrupteurs d'une même famille, dans 16 régions.

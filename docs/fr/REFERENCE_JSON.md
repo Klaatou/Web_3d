@@ -29,6 +29,7 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `NOM.teleports.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.18) | la page (1.16.25) |
 | `NOM.vehicles.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.19) | la page (1.16.30) |
 | `NOM.slides.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.20) | la page (1.16.36) |
+| `NOM.effects.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.21) | la page (1.16.41) |
 | `categories.json` | pas d'exemple | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Deux autres fichiers ont **exactement le format** de `NOM.zones.json` :
@@ -1140,3 +1141,23 @@ Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis u
 | `on[].f` | liste | facultative : numéros des faces ; absente : toutes |
 | `on[].nf`, `on[].g` | nombre, liste | facultatives : nombre de faces de la partie, et repère d'une face dans une tuile compressée |
 | `on[].img` | liste | fichiers de `NOM.slides/`, dans l'ordre ; `""` : l'image du GLB ; autant d'images pour chaque partie de `on` |
+
+## 11.21 `NOM.effects.json` et `NOM.effects/` : les feux, fumées et fontaines au clic (1.16.41)
+
+`oar2glb.py` les écrit à côté du GLB, **seulement si l'OAR a un tel objet** ; sinon il retire les anciens. `oars2site.py` les copie dans le dossier de la région du site. `--effects-only` (les deux outils) les refait seuls. Une fiche par partie ; les places sont dans le repère du GLB.
+
+```json
+{"version": 1, "generator": "oar2glb 1.16.41 (27/12/2026)", "frame": "gltf", "effects": [
+{"n": "torch", "p": [74.0, 23.0, -233.0], "on": true, "particles": true, "sound": {"file": "0a1b2c3d-0000-4000-8000-000000000001.ogg", "gain": 1.0, "radius": 20.0}, "tap": [{"n": "torch", "p": [74.0, 23.0, -233.0]}]}
+]}
+```
+
+| Clé | Type | Rôle |
+| --- | ---- | ---- |
+| `n`, `p` | texte, `[x, y, z]` | nom et place de la partie qui brûle, fume ou sonne |
+| `on` | booléen | allumée dans l'OAR |
+| `for` | nombre | facultative : effet bref, durée en secondes |
+| `tap` | liste | parties à cliquer (`n` : nom, `p` : place) |
+| `particles` | booléen ou objet | facultative ; `true` : source déjà dans `NOM.particles.json` ; objet : une source au même format, donnée par le script |
+| `sound` | objet | facultative : `file` (fichier de `NOM.effects/`), `gain`, `radius` en mètres |
+| `light` | objet | facultative : lampe commandée par un menu, au format de `NOM.lights.json` |

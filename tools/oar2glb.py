@@ -1112,6 +1112,32 @@ def _gltf(v, n=4):
     return [round(v[0], n) + 0.0, round(v[2], n) + 0.0, round(-v[1], n) + 0.0]
 
 
+def particules_fiche(d, p, grp, i, pos):
+    """1.16.41 : source de particules d'une partie (d : bloc decode), comme X.particles.json l'ecrit"""
+    racine = grp["parts"][0]
+    qr = racine.get("rot") or [0, 0, 0, 1]
+    w = p.get("wpos") or racine.get("gpos") or [0, 0, 0]
+    q = qr if i == 0 else _q_mul(qr, p.get("rot") or [0, 0, 0, 1])
+    e = {"name": p["name"] or "", "uuid": p["uuid"], "position": _gltf(w, 3), "rotation": [round(q[0], 5) + 0.0, round(q[2], 5) + 0.0, round(-q[1], 5) + 0.0, round(q[3], 5) + 0.0],
+         "pattern": PS_MOTIFS.get(d["pattern"], "none"), "burstRate": round(d["burstRate"], 4), "burstCount": d["burstCount"], "burstRadius": round(d["burstRadius"], 4),
+         "speed": [round(d["speedMin"], 4), round(d["speedMax"], 4)], "angle": [round(d["innerAngle"], 4), round(d["outerAngle"], 4)],
+         "newAngle": bool(d["sflags"] & 2), "objectRelative": bool(d["sflags"] & 1), "srcMaxAge": round(d["srcMaxAge"], 4), "startAge": round(d["startAge"], 4),
+         "omega": _gltf(d["omega"]), "accel": _gltf(d["accel"]), "maxAge": round(d["maxAge"], 4),
+         "startColor": [round(c / 255.0, 4) for c in d["startColor"]], "endColor": [round(c / 255.0, 4) for c in d["endColor"]],
+         "startScale": [round(c, 4) for c in d["startScale"]], "endScale": [round(c, 4) for c in d["endScale"]],
+         "flags": [n for b, n in PS_DRAPEAUX if d["pflags"] & b], "texture": None}
+    if "glow" in d:
+        e["glow"] = [round(c, 4) for c in d["glow"]]
+    if "blend" in d:
+        e["blend"] = d["blend"]
+    if d["texture"] != PBR_NUL:
+        e["texture"] = d["texture"] + ".png"
+    t = d["target"]
+    if t != PBR_NUL and t != p["uuid"] and pos.get(t):
+        e["target"] = _gltf(pos[t], 3)
+    return e
+
+
 def particules_json(scan, size, vmax):
     """1.15.240 : contenu de X.particles.json : (dict ou None, {uuid de texture}, illisibles). Repere du GLB (glTF : X, Z, -Y d'OpenSim) ; rotation de la prim
     dans le monde (racine x locale pour une partie liee) en quaternion glTF ; omega et accel en glTF ; target : position de l'objet cible si c'est un autre
@@ -1124,7 +1150,6 @@ def particules_json(scan, size, vmax):
         gp = racine.get("gpos") or [0, 0, 0]
         if not dans_region(gp[0], gp[1], gp[2], size, vmax):
             continue
-        qr = racine.get("rot") or [0, 0, 0, 1]
         for i, p in enumerate(grp["parts"]):
             d = p.get("ps")
             if not d:
@@ -1132,43 +1157,17 @@ def particules_json(scan, size, vmax):
             if d.get("illisible"):
                 illisibles += 1
                 continue
-            w = p.get("wpos") or gp
-            q = qr if i == 0 else _q_mul(qr, p.get("rot") or [0, 0, 0, 1])
-            e = {"name": p["name"] or "", "uuid": p["uuid"], "position": _gltf(w, 3), "rotation": [round(q[0], 5) + 0.0, round(q[2], 5) + 0.0, round(-q[1], 5) + 0.0, round(q[3], 5) + 0.0],
-                 "pattern": PS_MOTIFS.get(d["pattern"], "none"), "burstRate": round(d["burstRate"], 4), "burstCount": d["burstCount"], "burstRadius": round(d["burstRadius"], 4),
-                 "speed": [round(d["speedMin"], 4), round(d["speedMax"], 4)], "angle": [round(d["innerAngle"], 4), round(d["outerAngle"], 4)],
-                 "newAngle": bool(d["sflags"] & 2), "objectRelative": bool(d["sflags"] & 1), "srcMaxAge": round(d["srcMaxAge"], 4), "startAge": round(d["startAge"], 4),
-                 "omega": _gltf(d["omega"]), "accel": _gltf(d["accel"]), "maxAge": round(d["maxAge"], 4),
-                 "startColor": [round(c / 255.0, 4) for c in d["startColor"]], "endColor": [round(c / 255.0, 4) for c in d["endColor"]],
-                 "startScale": [round(c, 4) for c in d["startScale"]], "endScale": [round(c, 4) for c in d["endScale"]],
-                 "flags": [n for b, n in PS_DRAPEAUX if d["pflags"] & b], "texture": None}
-            if "glow" in d:
-                e["glow"] = [round(c, 4) for c in d["glow"]]
-            if "blend" in d:
-                e["blend"] = d["blend"]
-            if d["texture"] != PBR_NUL:
-                e["texture"] = d["texture"] + ".png"
+            e = particules_fiche(d, p, grp, i, pos)
+            if e["texture"]:
                 tex.add(d["texture"])
-            t = d["target"]
-            if t != PBR_NUL and t != p["uuid"] and pos.get(t):
-                e["target"] = _gltf(pos[t], 3)
             out.append(e)
     if not out:
         return None, set(), illisibles
     return {"version": PARTICULES_FORMAT, "generator": "oar2glb " + VERSION, "frame": "gltf", "sources": out}, tex, illisibles
 
 
-def particules_ecrire(scan, oar, size, vmax, out_json):
-    """1.15.240 : ecrit X.particles.json et le dossier X.particles (textures en PNG, cote PS_TEX_MAX au plus, transparence gardee), ou retire les anciens.
-    Texture absente de l'OAR ou illisible (ou Pillow absent) : la cle texture de la source passe a null (la page prend sa texture par defaut, comme la
-    visionneuse). Rend (sources, textures ecrites, textures manquantes, illisibles)."""
-    out_dir = out_json.with_name(out_json.name[:-5]) if out_json.name.endswith(".json") else out_json.with_name(out_json.name + ".d")
-    if out_json.exists():
-        out_json.unlink()
-    shutil.rmtree(out_dir, ignore_errors=True)
-    j, voulues, illisibles = particules_json(scan, size, vmax)
-    if not j:
-        return 0, 0, 0, illisibles
+def particules_textures(oar, voulues, out_dir):
+    """textures de particules en PNG dans out_dir (cote PS_TEX_MAX au plus, transparence gardee) ; rend les identifiants ecrits"""
     ecrites = set()
     pil = pbr_pillow()
     if voulues and pil is not None:
@@ -1191,6 +1190,21 @@ def particules_ecrire(scan, oar, size, vmax, out_json):
                             pass
         except (OSError, tarfile.TarError, zlib.error, EOFError):
             pass
+    return ecrites
+
+
+def particules_ecrire(scan, oar, size, vmax, out_json):
+    """1.15.240 : ecrit X.particles.json et le dossier X.particles (textures en PNG, cote PS_TEX_MAX au plus, transparence gardee), ou retire les anciens.
+    Texture absente de l'OAR ou illisible (ou Pillow absent) : la cle texture de la source passe a null (la page prend sa texture par defaut, comme la
+    visionneuse). Rend (sources, textures ecrites, textures manquantes, illisibles)."""
+    out_dir = out_json.with_name(out_json.name[:-5]) if out_json.name.endswith(".json") else out_json.with_name(out_json.name + ".d")
+    if out_json.exists():
+        out_json.unlink()
+    shutil.rmtree(out_dir, ignore_errors=True)
+    j, voulues, illisibles = particules_json(scan, size, vmax)
+    if not j:
+        return 0, 0, 0, illisibles
+    ecrites = particules_textures(oar, voulues, out_dir)
     for e in j["sources"]:
         if e["texture"] and e["texture"][:-4] not in ecrites:
             e["texture"] = None
@@ -7538,6 +7552,368 @@ def images_ecrire(scan, size, vmax, out, oar):
         print(_tr("py.oar2glb.img_illisibles", b["illisibles"], ", ".join(b["noms"])))
 
 
+# ---------- 1.16.41 : feux, fumees, fontaines : flammes, son et lumiere qu'un clic (ou un menu) allume et eteint (X.effects.json et X.effects) ----------
+FX_PART = re.compile(r"\bll(?:Link)?(?:Make)?ParticleSystem\s*\(")
+FX_VEH = re.compile(r"\bllSetVehicleType\s*\(")
+FX_ATTENTE = 60.0            # secondes jouees apres un clic : un effet qui s'arrete seul avant est « bref »
+FX_TEMPS = 8.0               # secondes de calcul au plus par objet
+FX_MENU = 60                 # boutons essayes au plus par menu, sous-menus compris
+FX_FORMAT = 1
+LSL_CONST.update({"PSYS_PART_FLAGS": 0, "PSYS_PART_START_COLOR": 1, "PSYS_PART_START_ALPHA": 2, "PSYS_PART_END_COLOR": 3, "PSYS_PART_END_ALPHA": 4, "PSYS_PART_START_SCALE": 5, "PSYS_PART_END_SCALE": 6,
+                  "PSYS_PART_MAX_AGE": 7, "PSYS_SRC_ACCEL": 8, "PSYS_SRC_PATTERN": 9, "PSYS_SRC_INNERANGLE": 10, "PSYS_SRC_OUTERANGLE": 11, "PSYS_SRC_TEXTURE": 12, "PSYS_SRC_BURST_RATE": 13,
+                  "PSYS_SRC_BURST_PART_COUNT": 15, "PSYS_SRC_BURST_RADIUS": 16, "PSYS_SRC_BURST_SPEED_MIN": 17, "PSYS_SRC_BURST_SPEED_MAX": 18, "PSYS_SRC_MAX_AGE": 19, "PSYS_SRC_TARGET_KEY": 20,
+                  "PSYS_SRC_OMEGA": 21, "PSYS_SRC_ANGLE_BEGIN": 22, "PSYS_SRC_ANGLE_END": 23, "PSYS_PART_BLEND_FUNC_SOURCE": 24, "PSYS_PART_BLEND_FUNC_DEST": 25, "PSYS_PART_START_GLOW": 26,
+                  "PSYS_PART_END_GLOW": 27, "PSYS_PART_INTERP_COLOR_MASK": 1, "PSYS_PART_INTERP_SCALE_MASK": 2, "PSYS_PART_BOUNCE_MASK": 4, "PSYS_PART_WIND_MASK": 8, "PSYS_PART_FOLLOW_SRC_MASK": 16,
+                  "PSYS_PART_FOLLOW_VELOCITY_MASK": 32, "PSYS_PART_TARGET_POS_MASK": 64, "PSYS_PART_TARGET_LINEAR_MASK": 128, "PSYS_PART_EMISSIVE_MASK": 256, "PSYS_PART_RIBBON_MASK": 1024,
+                  "PSYS_SRC_PATTERN_DROP": 1, "PSYS_SRC_PATTERN_EXPLODE": 2, "PSYS_SRC_PATTERN_ANGLE": 4, "PSYS_SRC_PATTERN_ANGLE_CONE": 8, "PSYS_SRC_PATTERN_ANGLE_CONE_EMPTY": 16,
+                  "PSYS_PART_BF_ONE": 0, "PSYS_PART_BF_ZERO": 1, "PSYS_PART_BF_DEST_COLOR": 2, "PSYS_PART_BF_SOURCE_COLOR": 3, "PSYS_PART_BF_ONE_MINUS_DEST_COLOR": 4,
+                  "PSYS_PART_BF_ONE_MINUS_SOURCE_COLOR": 5, "PSYS_PART_BF_SOURCE_ALPHA": 7, "PSYS_PART_BF_ONE_MINUS_SOURCE_ALPHA": 9})
+
+
+class LslMondeEffets(LslMonde):
+    """ps : {partie: regles du systeme de particules} ; son : {partie: (son en boucle, volume)} ; menus : [(script, canal, boutons)] ; fins : {partie: heure de l'arret des particules}"""
+
+    def __init__(self, notes):
+        LslMonde.__init__(self, notes)
+        self.ps, self.son, self.menus, self.fins, self.coups, self.vifs = {}, {}, [], {}, 0, set()      # vifs : parties a qui un script vient de donner des particules
+
+    def empreinte(self):                               # allumer ou eteindre est un changement : la minuterie d'un tel script ne s'endort pas
+        return LslMonde.empreinte(self), len(self.menus), self.coups
+
+
+class LslEffets(LslMarche):
+    def souffle(self, prims, l):
+        l = l if isinstance(l, list) else []
+        for p in prims:
+            if (self.m.ps.get(p) or []) != l:
+                self.m.coups += 1
+            if l:
+                self.m.ps[p] = list(l)
+                self.m.vifs.add(p)
+                self.m.fins.pop(p, None)
+            elif self.m.ps.pop(p, None):
+                self.m.fins[p] = self.m.t
+
+    def f_llParticleSystem(self, l):
+        self.souffle([self.prim], l)
+
+    f_llMakeParticleSystem = f_llParticleSystem
+
+    def f_llLinkParticleSystem(self, n, l):
+        self.souffle(self.cible(n), l)
+
+    def boucle(self, prims, son, vol):
+        for p in prims:
+            if p not in self.m.son:
+                self.m.coups += 1
+            self.m.son[p] = (lsl_texte(son), min(1.0, max(0.0, float(vol))))
+
+    def silence(self, prims):
+        for p in prims:
+            if self.m.son.pop(p, None):
+                self.m.coups += 1
+
+    def f_llLoopSound(self, son, vol):
+        self.boucle([self.prim], son, vol)
+
+    f_llLoopSoundMaster = f_llLoopSoundSlave = f_osLoopSound = f_llLoopSound
+
+    def f_llLinkPlaySound(self, n, son, vol, drapeaux=0):
+        if isinstance(drapeaux, int) and drapeaux & 1:      # SOUND_LOOP
+            self.boucle(self.cible(n), son, vol)
+
+    def f_llStopSound(self, *_):
+        self.silence([self.prim])
+
+    def f_llLinkStopSound(self, n):
+        self.silence(self.cible(n))
+
+    def f_llDialog(self, k, txt, boutons, canal):
+        self.m.menus.append((self, canal, [lsl_texte(b) for b in boutons]))
+
+    def bruit(self, *_):
+        pass
+
+
+def fx_regles(l, p, scan):
+    """regles de llParticleSystem -> bloc comme particules_decoder ; valeurs par defaut et bornes d'OpenSim (LSL_Api.cs, Primitive.ParticleSystem) ; None si rien de lisible"""
+    d = {"crc": 1, "sflags": 0, "pattern": 0, "srcMaxAge": 0.0, "startAge": 0.0, "innerAngle": 0.0, "outerAngle": 0.0, "burstRate": 0.1, "burstRadius": 0.0, "speedMin": 1.0, "speedMax": 1.0, "burstCount": 1,
+         "omega": [0.0] * 3, "accel": [0.0] * 3, "texture": PBR_NUL, "target": PBR_NUL, "pflags": 0, "maxAge": 10.0, "startColor": [255] * 4, "endColor": [255] * 4, "startScale": [1.0, 1.0], "endScale": [1.0, 1.0]}
+    borne = lambda v, a, b: min(b, max(a, float(v)))
+    octet = lambda v: int(round(borne(v, 0.0, 1.0) * 255))
+    simples = {7: ("maxAge", 0.0, 30.0), 13: ("burstRate", 0.01, 255.0), 16: ("burstRadius", 0.0, 255.0), 17: ("speedMin", 0.0, 255.0), 18: ("speedMax", 0.0, 255.0), 19: ("srcMaxAge", 0.0, 255.0)}
+    for k, v in zip(l[::2], l[1::2]):
+        try:
+            if k == 0:
+                d["pflags"] = int(v) & 0xfff
+            elif k in (1, 3):
+                d["startColor" if k == 1 else "endColor"][:3] = [octet(x) for x in v]
+            elif k in (2, 4):
+                d["startColor" if k == 2 else "endColor"][3] = octet(v)
+            elif k in (5, 6):
+                d["startScale" if k == 5 else "endScale"] = [borne(x, 0.03125, 4.0) for x in v[:2]]
+            elif k in simples:
+                n, a, b = simples[k]
+                d[n] = borne(v, a, b)
+            elif k in (8, 21):
+                d["accel" if k == 8 else "omega"] = [borne(x, -100.0, 100.0) for x in v]
+            elif k == 9:
+                d["pattern"] = int(v)
+            elif k in (10, 11, 22, 23):
+                d["innerAngle" if k in (10, 22) else "outerAngle"] = borne(v, 0.0, math.pi)
+                d["sflags"] = d["sflags"] | 2 if k > 20 else d["sflags"] & ~2
+            elif k == 12:
+                v = lsl_texte(v)
+                u = next((a for n, a, ty in p.get("inv") or [] if ty == 0 and n == v), v).lower()
+                d["texture"] = u if re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", u) else PBR_NUL
+            elif k == 15:
+                d["burstCount"] = int(borne(v, 0, 255))
+            elif k == 20:
+                d["target"] = lsl_texte(v).lower() or PBR_NUL
+            elif k in (24, 25):
+                d.setdefault("blend", [7, 9])[k - 24] = int(v)
+        except (TypeError, ValueError):
+            continue
+    return d if d["maxAge"] > 0 and d["burstCount"] > 0 else None
+
+
+def effets_objet(scan, grp, l):
+    """1.16.41 : l : [(rang de la partie, script lu, nom)]. Les clics de suite sont joues (ou les boutons du menu) ; rend {rang: {"tap": [rangs], "ps", "son", "lum": valeurs allumees, "bref": secondes}}"""
+    parts, m, o, debut = grp["parts"], LslMondeEffets(scan.get("notes") or {}), LslObjet(), time.time()
+    m.objets.append(o)
+    for i, p in enumerate(parts):
+        q = LslPrim(p["uuid"], p["name"] or "", p.get("desc") or "", (p["gpos"] if i == 0 else p["off"]) or (0.0, 0.0, 0.0), p["rot"] or (0.0, 0.0, 0.0, 1.0), p["scale"] or (0.5, 0.5, 0.5),
+                    p.get("inv") or [], 0 if len(parts) == 1 else i + 1, o)
+        li = p.get("light")
+        q.lum = (True, tuple(li["color"]), li["intensity"], li["radius"], li["falloff"]) if li else None
+        o.prims.append(q)
+    rang = {q: i for i, q in enumerate(o.prims)}
+    o.scripts = [LslEffets(m, o.prims[i], a, n) for i, a, n in l]
+    for s in o.scripts:
+        s.demarrer()
+    m.jouer(3.0, 200)
+
+    def garder():
+        return m.photo(), dict(m.ps), dict(m.son), dict(m.fins), [(q.lum, q.plein) for q in o.prims]
+
+    def rendre(x):
+        m.remettre(x[0])
+        m.ps, m.son, m.fins, m.menus = dict(x[1]), dict(x[2]), dict(x[3]), []
+        for q, (a, b) in zip(o.prims, x[4]):
+            q.lum, q.plein = a, b
+
+    def etat():                                        # {(sorte, rang): valeurs} de ce qui marche
+        e = {("ps", rang[q]): v for q, v in m.ps.items()}
+        e.update({("son", rang[q]): v for q, v in m.son.items()})
+        e.update({("lum", i): (q.lum, q.plein) for i, q in enumerate(o.prims) if q.lum and q.lum[0] and q.lum[2] > 0 and q.lum[3] > 0})
+        return e
+
+    def touche(touchee, ss):
+        m.menus = []
+        for s in ss:
+            for dt, e in ((0.0, "touch_start"), (0.0, "touch"), (0.1, "touch_end")):
+                if s.a_ev(e):
+                    m.ev(dt, s, e, [1], touchee)
+        m.jouer(m.t + 1.5, 200)
+    oar = {("ps", i) for i, p in enumerate(parts) if p.get("ps") and not p["ps"].get("illisible")}
+    oar |= {("son", i) for i, p in enumerate(parts) if p.get("snd") and p["snd"]["flags"] & 1}
+    photo, out = garder(), {}
+    porte = lambda i: any(ty == 10 and PORTE_DECL.search(scan["scripts"].get(u) or "") and PORTE_BOUGE.search(scan["scripts"].get(u) or "") for _, u, ty in parts[i].get("inv") or [])
+    par = {}
+    for s in o.scripts:
+        if not s.mort and any(s.a_ev(e) for e in ("touch_start", "touch", "touch_end")):
+            par.setdefault(s.prim, []).append(s)
+    gestes = []
+    for q, ss in par.items():
+        sourdes = [x for x in o.prims[1:] if x not in par and not porte(rang[x])] if q is o.prims[0] else []      # leur clic remonte a la racine
+        if any("llDetectedLinkNumber" in s.a.noms for s in ss):
+            gestes += [(x, ss, [x]) for x in [q] + sourdes]
+        else:
+            gestes.append((q, ss, [q] + sourdes))
+    for touchee, ss, tap in gestes[:CLIC_MAX]:
+        if time.time() - debut > FX_TEMPS:
+            break
+        rendre(photo)
+        m.vifs.clear()
+        touche(touchee, ss)
+        marche, brefs = {}, {}                             # ce que ce geste allume ET eteint : valeurs allumees ; duree d'un effet bref
+        if m.menus:                                    # menu : l'etat le plus allume et le plus eteint que ses boutons donnent
+            essais, reste = [etat()], [FX_MENU]
+
+            def boutons(prof):
+                s, canal, bt = m.menus[-1]
+                q = garder()
+                for b in dict.fromkeys(bt):
+                    if reste[0] <= 0 or time.time() - debut > FX_TEMPS:
+                        return
+                    reste[0] -= 1
+                    rendre(q)
+                    m.entendre(canal, b, s.prim.monde()[0], 10.0, "avatar", LSL_AVATAR)
+                    m.jouer(m.t + 1.5, 200)
+                    essais.append(etat())
+                    if m.menus and not prof:
+                        boutons(1)
+            boutons(0)
+            haut, bas = max(essais, key=len), min(essais, key=len)
+            marche = {k: v for k, v in haut.items() if k not in bas}
+        else:
+            suite, vifs = [], set()
+            for _ in range(4):
+                if suite:
+                    m.vifs.clear()
+                    touche(touchee, ss)
+                e, t = etat(), m.t
+                vifs |= {("ps", rang[q]) for q in m.vifs}
+                for k, v in e.items():
+                    if k[0] == "ps" and k not in brefs:
+                        d = dict(zip(v[::2], v[1::2])).get(19)
+                        if isinstance(d, (int, float)) and d > 0:      # PSYS_SRC_MAX_AGE : la source s'eteint d'elle-meme
+                            brefs[k] = float(d)
+                m.fins.clear()
+                m.jouer(m.t + FX_ATTENTE, 400)
+                f = etat()
+                for q, fin in m.fins.items():
+                    k = ("ps", rang[q])
+                    if k in e and k not in f:
+                        brefs[k] = round(fin - t + 1.5, 1)
+                suite.append(e)
+            for k in {k for e in suite for k in e}:
+                vus = [k in e for e in suite]
+                if k in brefs or not all(vus) or (k in vifs and k not in oar):      # toujours allumee par le clic, mais eteinte dans l'OAR : le clic l'allume
+                    marche[k] = next(e[k] for e in suite if k in e)
+            for k in [k for k in marche if k not in brefs and k[0] == "lum"]:
+                del marche[k]                              # une lampe au clic simple est deja dans X.lights.json (lampes_clic)
+            tete = next((k for k in sorted(marche, key=lambda k: (k[0] != "ps", k[1])) if k not in brefs), None)
+            if tete:                                       # une partie qui s'allume quand les autres s'eteignent : laissee
+                vus = [tete in e for e in suite]
+                for k in [k for k in marche if k not in brefs and [k in e for e in suite] == [not v for v in vus]]:
+                    del marche[k]
+        for (sorte, i), v in marche.items():
+            r = out.setdefault(i, {"tap": []})
+            r.setdefault(sorte, v)
+            if (sorte, i) in brefs and sorte == "ps":
+                r["bref"] = min(600.0, max(0.5, brefs[(sorte, i)]))
+            r["tap"] += [rang[q] for q in tap if rang[q] not in r["tap"]]
+    return out
+
+
+def effets_json(scan, size, vmax):
+    """1.16.41 : fiches de X.effects.json : [{"n", "p" : partie qui souffle, sonne ou eclaire, "on" : allumee dans l'OAR, "for" : secondes (effet bref), "tap" : [{"n", "p"}] parties a cliquer,
+    "particles" : true (source deja dans X.particles.json) ou la source, "sound" : {"file", "gain", "radius"}, "light" : lampe de X.lights.json (menu)}]. Rend (fiches, {textures}, {sons}, racines)"""
+    scripts, sons, arbres, dits, out, tex, sers, racines, vu = scan.get("scripts") or {}, scan.get("sons") or {}, {}, {}, [], set(), set(), set(), time.time()
+    pos = {p["uuid"]: (p.get("wpos") or grp["parts"][0].get("gpos")) for grp in scan["groups"] for p in grp["parts"]}
+    lieu = lambda p, g: {"n": p["name"] or "", "p": _gltf(p.get("wpos") or g, 3)}
+
+    def dit(u):                                        # (souffle, se clique, passe des messages, les entend, vehicule)
+        if u not in dits:
+            t = SON_COMMENTAIRE.sub(" ", scripts.get(u) or "")
+            dits[u] = (bool(FX_PART.search(t)), bool(CLIC_DECL.search(t)), "llMessageLinked" in t, "link_message" in t, bool(FX_VEH.search(t)))
+        return dits[u]
+
+    def arbre(u):
+        if u not in arbres:
+            arbres[u] = None
+            if len(scripts.get(u) or "") < 80000:
+                try:
+                    arbres[u] = LslScript(scripts[u])
+                except (LslErreur, RecursionError, IndexError, ValueError, KeyError):
+                    pass
+        return arbres[u]
+    nuit = lampes_nuit(scan)
+    for grp in scan["groups"]:
+        parts, rac = grp["parts"], grp["parts"][0]
+        g0 = rac.get("gpos") or [0, 0, 0]
+        l = [(i, u, n) for i, p in enumerate(parts) for n, u, ty in p.get("inv") or [] if ty == 10 and u in scripts]
+        d = [dit(u) for _, u, _ in l]
+        if not any(x[0] for x in d) or not any(x[1] and (x[0] or x[2]) for x in d) or any(x[4] for x in d) or len(parts) > 400 or not dans_region(g0[0], g0[1], g0[2], size, vmax):
+            continue
+        lien = any(x[1] and x[2] for x in d)
+        lus = [(i, arbre(u), n) for (i, u, n), x in zip(l, d) if (x[1] and (x[0] or x[2]) or lien and x[3]) and arbre(u)]
+        if not lus or len(lus) > 60:
+            continue
+        if time.time() - vu >= 5:
+            vu = time.time()
+            print(_tr("py.oar2glb.fx_avance", rac["name"] or ""), flush=True)
+        for i, r in sorted(effets_objet(scan, grp, lus).items()):
+            p, f, inv = parts[i], None, {n: a for n, a, ty in parts[i].get("inv") or [] if ty == 1}
+            for a, b, ty in rac.get("inv") or []:
+                if ty == 1:
+                    inv.setdefault(a, b)
+            f = dict(lieu(p, g0), on=False)
+            ps = p.get("ps") if p.get("ps") and not p["ps"].get("illisible") else None
+            if "ps" in r:
+                if ps:
+                    f["particles"], f["on"] = True, "bref" not in r
+                else:
+                    e = fx_regles(r["ps"], p, scan)
+                    if e:
+                        f["particles"] = particules_fiche(e, p, grp, i, pos)
+                        if e["texture"] != PBR_NUL:
+                            tex.add(e["texture"])
+                if "bref" in r:
+                    f["for"] = round(r["bref"], 1)
+            if "son" in r:
+                a = (inv.get(r["son"][0]) or r["son"][0]).lower()
+                s = p.get("snd") or {}
+                a = a if a in sons else s.get("asset")          # nom introuvable : le son inscrit dans la partie
+                if a in sons:
+                    f["sound"] = {"file": a, "gain": round(r["son"][1], 3), "radius": round(min(SON_PORTEE_MAX, max(2.0, s.get("radius") or SON_PORTEE_DEF)), 1)}
+                    sers.add(a)
+                    if "particles" not in f:
+                        f["on"] = bool(s.get("flags", 0) & 1)
+            if "lum" in r and p["uuid"] not in nuit:
+                v, plein = r["lum"]
+                w = _gltf(p.get("wpos") or g0, 3)
+                f["light"] = {"name": p["name"] or "", "position": w, "color": [round(min(1.0, max(0.0, c)), 4) for c in v[1]], "intensity": round(min(1.0, v[2]), 4), "radius": round(min(20.0, v[3]), 3),
+                              "falloff": round(min(2.0, max(0.0, v[4])), 4)}
+                if plein:
+                    f["light"]["faces"] = list(range(9))
+                if "particles" not in f and "sound" not in f:
+                    f["on"] = bool(p.get("light"))
+            if not {"particles", "sound", "light"} & set(f):
+                continue
+            vis = [parts[k] for k in r["tap"] if not parts[k]["invisible"]]
+            if not vis:                                    # seule la flamme invisible porte le script : on clique la partie visible la plus proche
+                w = p.get("wpos") or g0
+                vis = [q for q in [min((q for q in parts if not q["invisible"]), key=lambda q: math.dist(q.get("wpos") or g0, w), default=None)] if q]
+            if not vis:
+                continue
+            f["tap"] = [lieu(q, g0) for q in vis[:200]]
+            out.append(f)
+            racines.add(rac["uuid"])
+    return out, tex, sers, racines
+
+
+def effets_ecrire(scan, size, vmax, out, oar):
+    """1.16.41 : ecrit X.effects.json et le dossier X.effects (textures PNG, sons), ou retire les anciens"""
+    fiches, tex, sers, racines = effets_json(scan, size, vmax)
+    dos = out.with_name(out.name[:-5] if out.name.endswith(".json") else out.name + ".d")
+    if out.exists():
+        out.unlink()
+    shutil.rmtree(str(dos), ignore_errors=True)
+    if not fiches:
+        return
+    ok, noms, membres = particules_textures(oar, tex, dos), {}, {scan["sons"][a][0]: a for a in sers}
+    if membres:
+        with tarfile.open(str(oar), "r:*") as t:
+            for m in t:
+                a = membres.get(m.name)
+                if a and m.isfile():
+                    dos.mkdir(parents=True, exist_ok=True)
+                    noms[a] = a + (".wav" if m.name.endswith(".wav") else ".ogg")
+                    (dos / noms[a]).write_bytes(t.extractfile(m).read())
+    for f in fiches:
+        e = f.get("particles")
+        if isinstance(e, dict) and e["texture"] and e["texture"][:-4] not in ok:
+            e["texture"] = None
+        if "sound" in f:
+            f["sound"]["file"] = noms.get(f["sound"]["file"], "")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        f.write('{"version": %d, "generator": %s, "frame": "gltf", "effects": [\n' % (FX_FORMAT, json.dumps("oar2glb " + VERSION)) + ",\n".join(json.dumps(e, ensure_ascii=False, separators=(",", ":")) for e in fiches) + "\n]}\n")
+    print(_tr("py.oar2glb.fx_ecrits", len(racines), out.name, sum("particles" in f for f in fiches), sum("sound" in f for f in fiches), sum(not f["on"] for f in fiches)))
+
+
 # ---------- 4. hors région ----------
 def drop_far(g, vmax, size):
     # hors région : à plus de COTE mètres du bord en horizontal, ou de --max en hauteur. 1.16.15 : avant, 10 m et 600 m : plates-formes en altitude, décors d'horizon et
@@ -8154,6 +8530,7 @@ def main():
     ap.add_argument("--teleports-only", dest="tp_seul", action="store_true", help=_tr("py.oar2glb.help.teleports_only"))   # 1.16.25
     ap.add_argument("--vehicles-only", dest="veh_seul", action="store_true", help=_tr("py.oar2glb.help.vehicles_only"))   # 1.16.30
     ap.add_argument("--slides-only", dest="img_seul", action="store_true", help=_tr("py.oar2glb.help.slides_only"))   # 1.16.36
+    ap.add_argument("--effects-only", dest="fx_seul", action="store_true", help=_tr("py.oar2glb.help.effects_only"))   # 1.16.41
     ap.add_argument("--no-doors", dest="sans_portes", action="store_true", help=_tr("py.oar2glb.help.no_doors"))   # 1.15.272
     ap.add_argument("--particles-only", dest="ps_seul", action="store_true", help=_tr("py.oar2glb.help.particles_only"))   # 1.15.240
     a = ap.parse_args()
@@ -8177,6 +8554,8 @@ def main():
         sys.exit(_tr("py.oar2glb.erreur_vehicles_only_seul"))
     if a.img_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul or a.portes_seul or a.tp_seul or a.veh_seul):   # 1.16.36
         sys.exit(_tr("py.oar2glb.erreur_slides_only_seul"))
+    if a.fx_seul and (a.tex_seul or a.terrain_seul or a.diag or a.lum_seul or a.ps_seul or a.portes_seul or a.tp_seul or a.veh_seul or a.img_seul):   # 1.16.41
+        sys.exit(_tr("py.oar2glb.erreur_effects_only_seul"))
     if a.lum_seul and a.ps_seul and a.sortie:
         sys.exit(_tr("py.oar2glb.erreur_ps_lights_output"))
     if a.tex_seul:
@@ -8226,6 +8605,10 @@ def main():
     if a.img_seul:      # 1.16.36 : seulement les objets qui changent d'image (relecture de l'OAR, sans convoar)
         scan = oar_scan(oar)
         images_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".slides.json"), oar)
+        return
+    if a.fx_seul:      # 1.16.41 : seulement les feux, fumees et fontaines au clic (relecture de l'OAR, sans convoar)
+        scan = oar_scan(oar)
+        effets_ecrire(scan, oar_info(scan)[0], a.max, Path(a.sortie).resolve() if a.sortie else oar.with_name(oar.stem + ".effects.json"), oar)
         return
     if a.ps_seul and not a.lum_seul:
         # 1.15.240 : seulement les particules (relecture de l'OAR, sans convoar ; le GLB n'est pas touche) : X.particles.json et X.particles a cote de l'OAR
@@ -8379,6 +8762,7 @@ def main():
     teleports_ecrire(scan, size_region, a.max, oar.with_name(oar.stem + ".teleports.json"))      # 1.16.25 : panneaux de teleportation, a cote du GLB
     vehicules_ecrire(scan, size_region, a.max, oar.with_name(oar.stem + ".vehicles.json"), oar)      # 1.16.30 : vehicules, a cote du GLB
     images_ecrire(scan, size_region, a.max, oar.with_name(oar.stem + ".slides.json"), oar)      # 1.16.36 : objets qui changent d'image, a cote du GLB
+    effets_ecrire(scan, size_region, a.max, oar.with_name(oar.stem + ".effects.json"), oar)      # 1.16.41 : feux, fumees et fontaines au clic, a cote du GLB
     tex = (a.tex_size, a.tex_quality) if (a.tex_size or a.tex_quality is not None) else None
     drop_empty_meshes(g)
     drop_empty_children(g)                   # 1.15.116 : jamais de liste children vide (glTF invalide)

@@ -1868,7 +1868,7 @@ const BOOT = await (async () => {
   // fichiers de la région NOM (ou a/b/NOM) : tous relatifs au dossier de la région (dir) ; les zones se cherchent aussi dans zones.json de ce dossier
   const mk = nom => {
     const i = nom.lastIndexOf('/'), dir = i < 0 ? '' : nom.slice(0, i).split('/').map(encodeURIComponent).join('/') + '/', e = dir + encodeURIComponent(nom.slice(i + 1));
-    return { dir, name: nom, config: e + '.config.json', glb: e + '.glb', zones: [e + '.zones.json', dir + 'zones.json'], about: e + '.about', scenes: e + '.scenes.json', lights: e + '.lights.json', doors: e + '.doors.json', teleports: e + '.teleports.json', vehicles: e + '.vehicles.json', slides: e + '.slides.json', particles: e + '.particles.json' };   // 1.4.5 : about = base de NOM.about.<langue>.txt et NOM.about.txt
+    return { dir, name: nom, config: e + '.config.json', glb: e + '.glb', zones: [e + '.zones.json', dir + 'zones.json'], about: e + '.about', scenes: e + '.scenes.json', lights: e + '.lights.json', doors: e + '.doors.json', teleports: e + '.teleports.json', vehicles: e + '.vehicles.json', slides: e + '.slides.json', effects: e + '.effects.json', particles: e + '.particles.json' };   // 1.4.5 : about = base de NOM.about.<langue>.txt et NOM.about.txt
   };
   const q = new URLSearchParams(location.search);
   if (q.has('region')) {
@@ -1927,6 +1927,7 @@ const C = await (async () => {
   cfg.teleportsUrl = BOOT.teleports || '';   // 1.16.25 : panneaux de teleportation de l'OAR (X.teleports.json, ecrit par oar2glb.py)
   cfg.vehiclesUrl = BOOT.vehicles || '';   // 1.16.30 : vehicules de l'OAR (X.vehicles.json, ecrit par oar2glb.py)
   cfg.slidesUrl = BOOT.slides || '';   // 1.16.36 : objets de l'OAR qui changent d'image (X.slides.json et X.slides/, ecrits par oar2glb.py)
+  cfg.effectsUrl = BOOT.effects || '';   // 1.16.41 : feux, fumees, fontaines au clic (X.effects.json et X.effects/, ecrits par oar2glb.py)
   cfg.lightsUrl = BOOT.lights || '';   // 1.15.85 : lumieres de l'OAR (X.lights.json, ecrit par oar2glb.py), lues par la page apres sa creation
   return cfg;
 })();
@@ -2173,7 +2174,7 @@ def oar_pack(glb_path: pathlib.Path) -> dict:
     """1.15.275 : portes, lumieres et particules de l'OAR (NOM.doors.json, NOM.lights.json, NOM.particles.json et les images de NOM.particles, ecrits par oar2glb.py
     a cote du GLB), pour la page autonome. Fichier absent : rien ; fichier illisible : signale et ignore."""
     pack = {}
-    for key, liste in (("doors", "doors"), ("lights", "lights"), ("teleports", "teleports"), ("vehicles", "vehicles"), ("slides", "slides"), ("particles", "sources")):
+    for key, liste in (("doors", "doors"), ("lights", "lights"), ("teleports", "teleports"), ("vehicles", "vehicles"), ("slides", "slides"), ("effects", "effects"), ("particles", "sources")):
         f = glb_path.with_name(glb_path.stem + "." + key + ".json")
         if not f.is_file():
             continue
@@ -2199,6 +2200,14 @@ def oar_pack(glb_path: pathlib.Path) -> dict:
             if isinstance(n, str) and n not in tex and re.fullmatch(r"[\w-]+\.(?:png|jpg|webp)", n):
                 try:
                     tex[n] = bin_data_url(glb_path.with_name(glb_path.stem + ".slides").joinpath(n).read_bytes(), "image/" + {"g": "png", "p": "webp"}[n[-1]] if not n.endswith(".jpg") else "image/jpeg")
+                except OSError:
+                    pass
+    for e in [e for e in pack.get("effects", {}).get("effects", []) if isinstance(e, dict)]:      # 1.16.41 : textures et sons de NOM.effects/
+        s, b = e.get("particles"), e.get("sound")
+        for n in (s.get("texture") if isinstance(s, dict) else None, b.get("file") if isinstance(b, dict) else None):
+            if isinstance(n, str) and n not in tex and re.fullmatch(r"[\w-]+\.(?:png|ogg|wav)", n):
+                try:
+                    tex[n] = bin_data_url(glb_path.with_name(glb_path.stem + ".effects").joinpath(n).read_bytes(), {"png": "image/png", "ogg": "audio/ogg", "wav": "audio/wav"}[n[-3:]])
                 except OSError:
                     pass
     if tex:

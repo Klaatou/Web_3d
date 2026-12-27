@@ -136,6 +136,7 @@ Before converting again, delete the old intermediate folder: `Remove-Item -Recur
 | `--teleports-only` | does not run convoar: only reads the teleport panels of the OAR again and rewrites `NOM.teleports.json` (or the `--output` file); the GLB is not touched (1.16.25, § 5.29) |
 | `--vehicles-only` | does not run convoar: only reads the vehicles of the OAR again and rewrites `NOM.vehicles.json` (or the `--output` file); the GLB is not touched (1.16.30, § 5.30) |
 | `--slides-only` | does not run convoar: only reads the objects that change picture again and rewrites `NOM.slides.json` and the `NOM.slides` folder (or next to the `--output` file); the GLB is not touched (1.16.36, § 5.31) |
+| `--effects-only` | does not run convoar: only reads the fires, smokes and fountains on click again and rewrites `NOM.effects.json` and the `NOM.effects` folder (or next to the `--output` file); the GLB is not touched (1.16.41, § 5.32) |
 | `--no-doors` | do not write `NOM.doors.json` (1.15.272) |
 
 ### 3.3 Complete terrain for regions larger than 256 m (v29)
@@ -1146,6 +1147,20 @@ An object whose script changes its picture (screen, painting, blind, rug, vacant
 - **Left out**: vendors, texture organizers, games, maps with clickable areas, floors with a menu (grass squares). A script that is not understood is counted and named in the log: the object keeps its picture; a painting (image zone) can be placed instead.
 - **Regions already converted**: `oars2site.py ... --slides-only`, without converting again. In a tile compressed before 1.16.36, a face joined with other faces of the same look keeps its picture.
 - **Tried**: `tests/images_script.py`, and 60 real scripts. **Not tried**: a real region.
+
+### 5.32 Fires, smokes and fountains on click (`NOM.effects.json`, 1.16.41)
+
+An object whose script turns particles on and off with a click (candle, torch, fireplace, fog, sprinkler, rain) also does so in the page. Nothing has to be placed in the viewer: `oar2glb.py` runs the script dry and writes `NOM.effects.json` and the `NOM.effects` folder (`REFERENCE_JSON.md` § 11.21).
+
+- **Single click**, 15 m away at most: flames, sound and light turn on or off together, for all visitors and for those who arrive.
+- **Menu** ("Fire On", "Fire Off"): a single click replaces it. The settings of the menu (radius, intensity) are left out.
+- **Off when saved**: the fire is off on arrival, a click lights it.
+- **Short effect** (cloud of butterflies, halo of a teleporter): it stops by itself, after the time given by the script.
+- **Sound**: the looping sound of the script, among the ambient sounds. A sound already placed as a zone by the conversion follows the fire.
+- **Settings**: with the **Particles** box unticked, an effect that only has particles no longer reacts.
+- **Left out**: vehicles, scripts that are not understood, a sound played once on click, the picture of a flame hidden by the script (a flame drawn on a plane stays visible).
+- **Regions already converted**: `oars2site.py ... --effects-only`, without converting again.
+- **Tried**: `tests/effets.py`, and 432 families of real scripts. **Not tried**: a real region.
 
 ## 6. Building the page (`glb2html.py`)
 

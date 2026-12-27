@@ -112,8 +112,9 @@ def repris(scan, haut):
         tps = oar2glb.teleports_json(scan, scan["size"], haut)[1]["objets"]
         vehs = oar2glb.vehicules_json(scan, scan["size"], haut)[1]["lus"]
         imgs = oar2glb.images_json(scan, scan["size"], haut)[1]
+        feux = oar2glb.effets_json(scan, scan["size"], haut)[3]
     portes = {(x["n"], *x["p"]) for d in (j or {}).get("doors", []) for x in [y for m in d["moves"] for y in m["parts"]] + d.get("touch", [])}
-    return portes, set(oar2glb.lampes_nuit(scan)), {tuple(s["pos"]) for s in sons}, set(lampes) | {q["uuid"] for x in lampes.values() for q in x["tap"]}, tps, vehs, imgs
+    return portes, set(oar2glb.lampes_nuit(scan)), {tuple(s["pos"]) for s in sons}, set(lampes) | {q["uuid"] for x in lampes.values() for q in x["tap"]}, tps, vehs, imgs, feux
 
 
 def effets_du_script(code, nom, p, parts, vrai):
@@ -154,7 +155,8 @@ def effets_du_script(code, nom, p, parts, vrai):
         t = any(q.get("spin") and not q["spin"].get("rejet") for q in parts)
         out.append(("Objets qui tournent", OUI, "tourne dans la page", "") if t else ("Objets qui tournent", NON, "à l'arrêt dans la sauvegarde", ""))
     if re.search(r"\bll(?:Link)?ParticleSystem\s*\(", code):
-        out.append(("Fumée, eau, feu (particules)", PARTIE if touche else OUI, "visibles, sans réagir au clic" if touche else "visibles dans la page", "") if a("ps") else ("Fumée, eau, feu (particules)", NON, "éteintes dans la sauvegarde", ""))
+        out.append(("Fumée, eau, feu (particules)", OUI, "un clic les allume et les éteint", "") if touche and racine["uuid"] in vrai[7] else      # 1.16.41
+                   ("Fumée, eau, feu (particules)", PARTIE if touche else OUI, "visibles, sans réagir au clic" if touche else "visibles dans la page", "") if a("ps") else ("Fumée, eau, feu (particules)", NON, "éteintes dans la sauvegarde", ""))
     if re.search(r"\bllSet(?:Link)?TextureAnim\s*\(", code):
         out.append(("Images animées", OUI, "l'animation est jouée", "") if a("texanim") else ("Images animées", NON, "à l'arrêt dans la sauvegarde", ""))
     if re.search(r"\bllSetText\s*\(|\bPRIM_TEXT\b", code):

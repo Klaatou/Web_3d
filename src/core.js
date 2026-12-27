@@ -3822,7 +3822,9 @@ function createViewer(container, cfg0, loader) {
   // 1.11.4 : pistes d'une zone audio : [{ name, url }] dans l'ordre de la liste. Liste = z.tracks (ecrite dans la zone), sinon <dossier>/playlist.json
   // (tableau de noms ou { "tracks": [...] }, ecrit par glb2html.py --audio-list ou par le viewer). Un site heberge ne peut pas lister un dossier : la liste est un fichier.
   // Dossiers cherches comme les images : <mediaDir>/<folder>/ d'abord, puis <folder>/, a partir du dossier de la region (cfg.imageBase). Refus : Error(cause)
-  async function audioTracks(z, listName) {   // 1.13.42 : listName : nom du fichier de liste (diaporama.json pour une zone image), playlist.json par defaut
+  async function audioTracks(z, listName) {
+    if (z.fx) { const n = z.fx.snd.file, u = FX.data ? FX.data[n] : FX.base + n; if (!u) throw new Error(n); return [{ name: z.fx.n, url: u }]; }   // 1.16.41 : bruit d'un feu
+   // 1.13.42 : listName : nom du fichier de liste (diaporama.json pour une zone image), playlist.json par defaut
     const lst = listName || 'playlist.json', cl = s => String(s || '').replace(/^[\\/]+|[\\/]+$/g, '');
     const md = cl(cfg.mediaDir === undefined ? 'medias' : (cfg.mediaDir || '')), fd = cl(z.folder), sub = fd ? fd + '/' : '';
     const dirs = md ? [md + '/' + sub, sub] : [sub];
@@ -4103,7 +4105,7 @@ function createViewer(container, cfg0, loader) {
     let t = PS.tex.get(name);
     if (t) return t.ready ? t.tex : psDefTex();
     t = { tex: null, ready: false }; PS.tex.set(name, t);
-    const url = PS.data ? (Object.prototype.hasOwnProperty.call(PS.data, name) && /^data:image\//.test(PS.data[name]) ? PS.data[name] : '') : PS.base + name;   // 1.15.275 : page autonome : images dans la page, aucune requete
+    const url = FX.imgs.has(name) ? (FX.data ? (Object.prototype.hasOwnProperty.call(FX.data, name) && /^data:image\//.test(FX.data[name]) ? FX.data[name] : '') : FX.base + name) : PS.data ? (Object.prototype.hasOwnProperty.call(PS.data, name) && /^data:image\//.test(PS.data[name]) ? PS.data[name] : '') : PS.base + name;   // 1.15.275 : page autonome : images dans la page, aucune requete
     if (!url) return psDefTex();
     try {
       new THREE.TextureLoader().load(url, tx => { tx.colorSpace = THREE.SRGBColorSpace; t.tex = tx; t.ready = true; for (const g of PS.groups.values()) if (g.name === name) g.mat.uniforms.map.value = tx; dirty = true; }, undefined, () => { t.tex = null; });
@@ -4134,22 +4136,24 @@ function createViewer(container, cfg0, loader) {
     for (const g of PS.groups.values()) { g.list.length = 0; g.geo.instanceCount = 0; g.mesh.visible = false; }
     PS.count = 0; for (const s of PS.src) { s.n = 0; s.t = 0; s.lp = 0; s.dead = false; s.rot.identity(); } dirty = true;
   }
+  function psSource(e) {   // une source, ou null si elle est illisible
+    if (!e || !psVec(e.position, 3) || !psVec(e.rotation, 4) || !psVec(e.omega, 3) || !psVec(e.accel, 3) || !psVec(e.speed, 2) || !psVec(e.angle, 2) || !psVec(e.startColor, 4) || !psVec(e.endColor, 4) || !psVec(e.startScale, 2) || !psVec(e.endScale, 2)) return null;
+    if (!psNum(e.burstRate) || !psNum(e.burstCount) || !psNum(e.burstRadius) || !psNum(e.maxAge) || e.maxAge <= 0) return null;
+    const fl = new Set(Array.isArray(e.flags) ? e.flags.filter(f => typeof f === 'string') : []);
+    const bl = Array.isArray(e.blend) && e.blend.length === 2 ? e.blend : null;
+    return ({ name: typeof e.name === 'string' ? e.name : '', p: e.position.slice(), q: e.rotation.slice(), pat: typeof e.pattern === 'string' ? e.pattern : 'none', rate: Math.max(0.01, e.burstRate), count: Math.min(256, Math.max(0, Math.round(e.burstCount))),
+      radius: Math.max(0, e.burstRadius), speed: [Math.max(0, Math.min(e.speed[0], e.speed[1])), Math.max(0, Math.max(e.speed[0], e.speed[1]))], angle: e.angle.slice(), newAngle: e.newAngle === true,
+      srcMax: psNum(e.srcMaxAge) ? Math.max(0, e.srcMaxAge) : 0, startAge: psNum(e.startAge) ? Math.max(0, e.startAge) : 0, omega: e.omega.slice(), accel: e.accel.slice(), maxAge: Math.min(60, e.maxAge),
+      c0: e.startColor.map(v => Math.min(1, Math.max(0, v))), c1: e.endColor.map(v => Math.min(1, Math.max(0, v))), s0: e.startScale.map(v => Math.min(8, Math.max(0, v))), s1: e.endScale.map(v => Math.min(8, Math.max(0, v))),
+      iCol: fl.has('interpColor'), iScl: fl.has('interpScale'), bounce: fl.has('bounce'), follow: fl.has('followSrc'), tLin: fl.has('targetLinear'), tPos: fl.has('targetPos'),
+      add: fl.has('emissive') || (bl !== null && bl[1] === 0), tex: typeof e.texture === 'string' ? e.texture : '', target: psVec(e.target, 3) ? e.target.slice() : null,
+      n: 0, t: 0, lp: 0, dead: false, rot: new THREE.Quaternion(), w: new THREE.Vector3(), tw: new THREE.Vector3(), wq: new THREE.Quaternion() });
+  }
   function psSet(j, base, data) {
     psClear(); PS.src = []; PS.tex.clear(); PS.data = data && typeof data === 'object' ? data : null;
     if (typeof base === 'string') PS.base = base;
-    for (const e of (j && j.version === 1 && Array.isArray(j.sources) ? j.sources : []).slice(0, PS_LIST_MAX)) {
-      if (!e || !psVec(e.position, 3) || !psVec(e.rotation, 4) || !psVec(e.omega, 3) || !psVec(e.accel, 3) || !psVec(e.speed, 2) || !psVec(e.angle, 2) || !psVec(e.startColor, 4) || !psVec(e.endColor, 4) || !psVec(e.startScale, 2) || !psVec(e.endScale, 2)) continue;
-      if (!psNum(e.burstRate) || !psNum(e.burstCount) || !psNum(e.burstRadius) || !psNum(e.maxAge) || e.maxAge <= 0) continue;
-      const fl = new Set(Array.isArray(e.flags) ? e.flags.filter(f => typeof f === 'string') : []);
-      const bl = Array.isArray(e.blend) && e.blend.length === 2 ? e.blend : null;
-      PS.src.push({ name: typeof e.name === 'string' ? e.name : '', p: e.position.slice(), q: e.rotation.slice(), pat: typeof e.pattern === 'string' ? e.pattern : 'none', rate: Math.max(0.01, e.burstRate), count: Math.min(256, Math.max(0, Math.round(e.burstCount))),
-        radius: Math.max(0, e.burstRadius), speed: [Math.max(0, Math.min(e.speed[0], e.speed[1])), Math.max(0, Math.max(e.speed[0], e.speed[1]))], angle: e.angle.slice(), newAngle: e.newAngle === true,
-        srcMax: psNum(e.srcMaxAge) ? Math.max(0, e.srcMaxAge) : 0, startAge: psNum(e.startAge) ? Math.max(0, e.startAge) : 0, omega: e.omega.slice(), accel: e.accel.slice(), maxAge: Math.min(60, e.maxAge),
-        c0: e.startColor.map(v => Math.min(1, Math.max(0, v))), c1: e.endColor.map(v => Math.min(1, Math.max(0, v))), s0: e.startScale.map(v => Math.min(8, Math.max(0, v))), s1: e.endScale.map(v => Math.min(8, Math.max(0, v))),
-        iCol: fl.has('interpColor'), iScl: fl.has('interpScale'), bounce: fl.has('bounce'), follow: fl.has('followSrc'), tLin: fl.has('targetLinear'), tPos: fl.has('targetPos'),
-        add: fl.has('emissive') || (bl !== null && bl[1] === 0), tex: typeof e.texture === 'string' ? e.texture : '', target: psVec(e.target, 3) ? e.target.slice() : null,
-        n: 0, t: 0, lp: 0, dead: false, rot: new THREE.Quaternion(), w: new THREE.Vector3(), tw: new THREE.Vector3(), wq: new THREE.Quaternion() });
-    }
+    for (const e of (j && j.version === 1 && Array.isArray(j.sources) ? j.sources : []).slice(0, PS_LIST_MAX)) { const x = psSource(e); if (x) PS.src.push(x); }
+    fxSources();   // 1.16.41
     dirty = true; return PS.src.length;
   }
   // direction d'une particule neuve : axe local Y du glTF (Z d'OpenSim), angle autour de X (signe au hasard), cone : tour autour de Y, puis rotation de la source et rotation cumulee (omega)
@@ -4206,6 +4210,7 @@ function createViewer(container, cfg0, loader) {
       s.w.set(s.p[0], s.p[1], s.p[2]).applyMatrix4(M); s.wq.set(s.q[0], s.q[1], s.q[2], s.q[3]).premultiply(PS.qm);
       if (s.target) s.tw.set(s.target[0], s.target[1], s.target[2]).applyMatrix4(M); else s.tw.copy(s.w);
       s.dist = s.w.distanceTo(camera.position);
+      if (s.fx && !fxOn(s.fx)) { if (s.t) { s.t = 0; s.lp = 0; s.rot.identity(); } s.dead = false; continue; }   // 1.16.41 : eteinte par un clic : plus de salve, les dernieres particules finissent leur vie
       if (s.dead || still) continue;
       const rr = Math.min(12, s.speed[1] * s.maxAge * PS.sc + s.radius * PS.sc + 1);
       if (s.dist > PS_FAR || (s.dist > PS_BACK && !PS.fr.intersectsSphere(PS.sp.set(s.w, rr)))) { s.lp = s.t > 0 ? s.t : 0; continue; }   // trop loin, ou hors champ au-dela de PS_BACK : pas de salve (pas de rattrapage au retour) ; 1.15.244 : en dessous de PS_BACK une source hors champ continue, sinon elle paraissait eteinte quand on se retourne
@@ -4657,15 +4662,85 @@ function createViewer(container, cfg0, loader) {
     });
   }
   function lampSet(l, inv) { if (l.inv === inv) return; l.inv = inv; LAMP.v++; lightLast = 0; if (oarOv) oarOvSync(); dirty = true; }
-  function lampClick(L) {   // toutes les lampes que cette partie commande
-    const on = !oarLit(L[0]);
-    for (const l of L) {
-      lampSet(l, l.cb !== on); if (!(P.ws && P.ws.readyState === 1 && P.id)) continue;
-      // 1.16.40 : un interrupteur peut commander quarante lampes ; le serveur prend une trentaine de messages d'un coup, puis 33 par seconde : le reste part au meme rythme, avec l'etat du moment
-      const t = performance.now(), dit = () => { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'door', k: l.key, open: l.inv })); };
-      LAMP.t = Math.max(LAMP.t, t) + 36; if (LAMP.t - t < 800) dit(); else setTimeout(dit, LAMP.t - t - 800);
-    }
+  // 1.16.40 : un interrupteur peut commander quarante lampes ; le serveur prend une trentaine de messages d'un coup, puis 33 par seconde : le reste part au meme rythme, avec l'etat du moment
+  function lampDit(k, etat) {
+    if (!(P.ws && P.ws.readyState === 1 && P.id)) return;
+    const t = performance.now(), dit = () => { if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify(Object.assign({ t: 'door', k }, etat()))); };
+    LAMP.t = Math.max(LAMP.t, t) + 36; if (LAMP.t - t < 800) dit(); else setTimeout(dit, LAMP.t - t - 800);
+  }
+  function lampClick(L, etat) {   // toutes les lampes que cette partie commande ; etat (1.16.41) : impose par les flammes du meme objet
+    const on = etat === undefined ? !oarLit(L[0]) : etat;
+    for (const l of L) { lampSet(l, l.cb !== on); lampDit(l.key, () => ({ open: l.inv })); }
     if (onLamp) onLamp(on);
+  }
+  // 1.16.41 : feux, fumees, fontaines : ce qu'un clic allume et eteint (NOM.effects.json et NOM.effects/, ecrits par oar2glb.py qui a joue le script ; repere du GLB brut). Une fiche par partie : ses
+  // particules (deja dans NOM.particles.json, ou donnees par le script si l'OAR etait sauvegarde eteint), son bruit en boucle, sa lampe (menu). Etat partage par le message door, cle « fx:nom:place »,
+  // open = different de l'OAR ; effet bref (for) : open et sa duree, il s'arrete seul chez tous
+  const FX = { list: [], n: 0, byKey: new Map(), late: new Map(), de: new WeakMap(), imgs: new Set(), base: '', data: null, zones: null, zfx: new Map() };
+  const fxOn = e => e.dur ? e.fin > performance.now() : e.on !== e.inv;
+  const fxPres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= OAR_GLOW_TOL;
+  function fxSet(j, base, data) {
+    const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+    FX.list = []; FX.byKey.clear(); FX.de = new WeakMap(); FX.imgs.clear(); FX.zones = null; FX.base = base || ''; FX.data = data || null;
+    for (const e of (j && j.version === 1 && Array.isArray(j.effects) ? j.effects : []).slice(0, 4096)) {
+      if (!e || typeof e.n !== 'string' || !v3(e.p)) continue;
+      const tap = lampTap(e.tap), src = e.particles && e.particles !== true ? psSource(e.particles) : null, S = e.sound, L = e.light;
+      const f = { key: 'fx:' + e.n.slice(0, 80) + ':' + e.p.map(v => v.toFixed(2)).join(','), n: e.n, p: e.p.slice(), on: e.on === true, inv: false, dur: Number.isFinite(e.for) && e.for > 0 ? Math.min(600, e.for) : 0, fin: 0, tap, ps: e.particles === true, src,
+        snd: S && typeof S.file === 'string' && /^[\w-]+\.(ogg|wav)$/.test(S.file) ? { file: S.file, g: Number.isFinite(S.gain) ? Math.min(1, Math.max(0, S.gain)) : 1, r: Number.isFinite(S.radius) ? Math.min(100, Math.max(1, S.radius)) : 20 } : null, lum: L && v3(L.position) ? L : null, z: null };
+      if (!tap.length || (!f.ps && !src && !f.snd && !f.lum) || FX.byKey.has(f.key)) continue;
+      if (src && src.tex) FX.imgs.add(src.tex);
+      FX.byKey.set(f.key, f); FX.list.push(f);
+      if (FX.late.has(f.key)) { const c = FX.late.get(f.key); FX.late.delete(f.key); if (f.dur) f.fin = c; else f.inv = true; }
+    }
+    FX.n = FX.list.length;
+    fxSources(); if (FX.list.some(f => f.lum)) oarLightsSet(oarJson || { version: 1, lights: [] });
+    if (model && FX.n) { if (TL.on) { for (const t of TL.tiles) if (t.grp) fxBind(t.grp); if (TL.moved) fxBind(TL.moved); } else fxBind(model); }
+    dirty = true; return FX.n;
+  }
+  function fxSources() {   // les deux fichiers arrivent dans n'importe quel ordre
+    if (!FX.n) return;
+    PS.src = PS.src.filter(s => !s.ajout);
+    for (const f of FX.list) if (f.src) { f.src.fx = f; f.src.ajout = true; PS.src.push(f.src); } else if (f.ps) for (const s of PS.src) if (s.name === f.n && fxPres(s.p, f.p)) s.fx = f;
+  }
+  function fxBind(scope) {   // parties a cliquer : meme nom, meme place
+    if (!FX.n || !model) return;
+    model.updateMatrixWorld(true); scope.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3(), par = new Map();
+    for (const f of FX.list) for (const e of f.tap) { if (!par.has(e.n)) par.set(e.n, []); par.get(e.n).push([f, e.p]); }
+    scope.traverse(o => {
+      const c = o.userData && par.get(o.userData.name || ''); if (!c || (o.userData.name === undefined && !o.isMesh)) return;
+      o.getWorldPosition(wp).applyMatrix4(inv); const w = CARRY_ORIG.get(o); if (w && o.parent) wp.copy(w.p).applyMatrix4(o.parent.matrixWorld).applyMatrix4(inv);
+      for (const [f, p] of c) if (fxPres([wp.x, wp.y, wp.z], p)) { const L = FX.de.get(o) || []; if (!L.includes(f)) L.push(f); FX.de.set(o, L); }
+    });
+  }
+  const fxSert = f => (cfg.oarParticles !== false && (f.ps || f.src)) || f.snd || (f.lum && cfg.spots !== false && !LIGHT.off.has(OAR_ID));   // rien a voir ni a entendre : le clic ne sert pas
+  function fxPut(f, on, c) {   // c : secondes restantes d'un effet bref
+    if (f.dur) { f.fin = on ? performance.now() + (c > 0 ? c : f.dur) * 1000 : 0; for (const s of PS.src) if (s.fx === f) { s.t = 0; s.lp = 0; s.dead = false; } } else f.inv = on !== f.on;
+    if (f.lum) { LAMP.v++; lightLast = 0; if (oarOv) oarOvSync(); }
+    dirty = true;
+  }
+  function fxClick(E, L) {   // tout ce que cette partie commande, lampes au clic comprises : un seul geste, un seul etat
+    const tete = E.find(f => !f.dur), on = tete ? !fxOn(tete) : L ? !oarLit(L[0]) : true;
+    for (const f of E) if (on || !f.dur) { fxPut(f, on); lampDit(f.key, () => f.dur ? (fxOn(f) ? { open: true, c: Math.max(0.1, (f.fin - performance.now()) / 1000) } : { open: false }) : { open: f.inv }); }
+    if (L) lampClick(L, on); else if (onLamp) onLamp(on, true);
+  }
+  function fxFar(k, open, c) {
+    const f = FX.byKey.get(k); if (!f) { if (!open) FX.late.delete(k); else if (FX.late.size < 512) FX.late.set(k, performance.now() + c * 1000); return; }
+    fxPut(f, f.dur ? open : open !== f.on, c);
+  }
+  // bruits des effets allumes : dans le choix des sons d'ambiance ; le meme bruit deja pose en zone par la conversion (cle oar, meme place) suit l'effet au lieu d'etre double
+  function fxZones() {
+    if (FX.zones === zones) return; FX.zones = zones; FX.zfx.clear();
+    const S = FX.list.filter(f => f.snd); if (S.length) for (const z of zones) if (z.type === 'audio' && z.ambient && Array.isArray(z.oar)) { const f = S.find(f => fxPres(f.p, z.oar)); if (f) FX.zfx.set(z.id, f); }
+    const pris = new Set(FX.zfx.values()); for (const f of S) f.z = pris.has(f) ? null : { id: f.key, type: 'audio', ambient: true, radius: f.snd.r, x: 0, y: 0, z: 0, label: f.n, fx: f };
+  }
+  function fxSons(amb) {
+    if (!model) return;
+    for (const f of FX.list) {
+      if (!f.z || !fxOn(f)) continue;
+      const v = PS.v.set(f.p[0], f.p[1], f.p[2]).applyMatrix4(model.matrixWorld); f.z.x = v.x; f.z.y = v.y; f.z.z = v.z;
+      const { d, dy } = mediaDist(f.z); if (d <= f.z.radius && dy > -4 && dy < 8) amb.push({ z: f.z, d, g: Math.max(0.05, 1 - d / f.z.radius) * f.snd.g });
+    }
   }
   // 1.16.36 : objets de l'OAR dont un script change l'image (NOM.slides.json et NOM.slides/, ecrits par oar2glb.py qui a joue le script ; repere du GLB brut). Seule (every, en secondes) : l'image se
   // deduit de l'horloge, comme le diaporama des zones image : la meme pour tous, sans serveur. Au clic (tap : suivante, back : precedente) : rang partage par le message door, cle « slide:nom:place:rang »
@@ -4809,7 +4884,7 @@ function createViewer(container, cfg0, loader) {
   }
   let vueNette = false;   // ecran propre : les cones se cachent aussi, sans changer le choix de la touche T
   function cleanView(on) { vueNette = !!on; zoneLabelTick(); if (hoverZone) setHover(null); dirty = true; }
-  function tpBind(root) { root.traverse(o => { if (Array.isArray(o.userData.sits) && o.userData.sits.length && !tpSits(o)) REPE.sits.push(o); }); if (!LAMP.tp) root.traverse(o => { if (tpSits(o)) LAMP.tp++; }); tpsBind(root); vehBind(root); slidesBind(root); }
+  function tpBind(root) { root.traverse(o => { if (Array.isArray(o.userData.sits) && o.userData.sits.length && !tpSits(o)) REPE.sits.push(o); }); if (!LAMP.tp) root.traverse(o => { if (tpSits(o)) LAMP.tp++; }); tpsBind(root); vehBind(root); slidesBind(root); fxBind(root); }
   // 1.16.25 : panneaux de teleportation de l'OAR (NOM.teleports.json, repere du GLB brut) : destinations pour la fenetre Arrivees (touche L), et parties a cliquer de ceux qu'un script
   // commande (cle tap ; les sieges-teleporteurs se reconnaissent dans le GLB). Le fichier dit tout, meme les panneaux des tuiles pas encore chargees
   const TPS = { list: [], n: 0, de: new WeakMap(), sans: [], non: new WeakSet() };   // sans, non : places assises lointaines qui ne sont pas des teleporteurs (cle not, 1.16.27)
@@ -4925,13 +5000,17 @@ function createViewer(container, cfg0, loader) {
   function clicOf(o) {
     let p = o; while (p && p !== model && !(p.userData && p.userData.name)) p = p.parent;
     if (!p || p === model) return null;
+    const c = clicAutre(p), E = FX.n ? (FX.de.get(p) || []).filter(fxSert) : [];   // 1.16.41 : flammes, bruit et lampe d'un seul geste
+    return E.length ? Object.assign(c || {}, { fx: E }) : c;
+  }
+  function clicAutre(p) {
     const L = cfg.spots !== false && !LIGHT.off.has(OAR_ID) && LAMP.de.get(p); if (L) return { lamp: L };
     const T = TPS.n ? TPS.de.get(p) : null; if (T) return { to: T };   // 1.16.25
     const S = SLI.n && slidesOn() ? SLI.de.get(p) : null; if (S) return { slide: S };   // 1.16.36
     if (LAMP.tp) for (let q = p, k = 0; q && q !== model && k < 8; q = q.parent, k++) if (tpSits(q)) { let n = 0; if (q !== p) q.traverse(x => { if (x.isMesh) n++; }); return n <= 20 ? { tp: q } : null; }
     return null;
   }
-  const clicNb = () => DOOR.list.length + LAMP.n + LAMP.tp + TPS.n + SLI.n;
+  const clicNb = () => DOOR.list.length + LAMP.n + LAMP.tp + TPS.n + SLI.n + FX.n;
   function clicAt(nx, ny) {   // { door }, { lamp } ou { tp, pt } sous le pointeur, a portee de l'avatar ; null
     if (!clicNb() || !walking || zoneEditor || CARRY.node || DRIVE.on) return null;
     camera.updateMatrixWorld(true); tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera);
@@ -4946,13 +5025,15 @@ function createViewer(container, cfg0, loader) {
   }
   function clicDo(c) {   // vrai : le clic a servi
     if (c.door) { doorToggle(c.door); return true; }
-    if (c.lamp) { lampClick(c.lamp); return true; }
+    if (c.fx) { fxClick(c.fx, c.lamp); if (!c.slide && !c.to && !c.tp) return true; }   // 1.16.41 : le halo d'un teleporteur part avec lui
+    else if (c.lamp) { lampClick(c.lamp); return true; }
     if (c.slide) { slideClick(c.slide); return true; }   // 1.16.36
     if (c.to) { const d = tpsDest(tpsPres(c.to, c.pt)); if (onPick) onPick(null, 0, 0); if (tpsVide(d.pos)) { if (onCarry) onCarry('tpvide', ''); return true; } return teleportTo(d.pos, d.yaw); }   // 1.16.25
     if (onPick) onPick(null, 0, 0); const s = tpOf(c.tp); if (!s) { if (onCarry) onCarry('tpvide', ''); return true; } return teleportTo(s.p.toArray(), s.yaw);   // 1.16.30 : la place de la partie cliquee, pas celles du batiment entier (fleches d'Hometown : un siege ordinaire du meme objet passait devant, et le clic ouvrait le menu)
   }
   function doorFar(k, open, c, muet) {   // etat venu d'un autre visiteur, ou garde par le serveur a l'arrivee
     if (k.startsWith('slide:')) { slideFar(k, open); return; }   // 1.16.36
+    if (k.startsWith('fx:')) { fxFar(k, open, c); return; }   // 1.16.41
     if (k.startsWith('lamp:')) { const l = LAMP.byKey.get(k); if (l) lampSet(l, open); else if (open) { if (LAMP.late.size < 512) LAMP.late.add(k); } else LAMP.late.delete(k); return; }
     const d = DOOR.byKey.get(k); if (!d) { if (open) { if (DOOR.late.size < 512) DOOR.late.set(k, c); } else DOOR.late.delete(k); return; }
     DOOR.late.delete(k); doorSet(d, open, c, muet);
@@ -5830,7 +5911,8 @@ function createViewer(container, cfg0, loader) {
   // 1.15.271 : lampe qu'un script d'OpenSim allume au coucher du soleil (cle night de NOM.lights.json) : allumee quand il fait nuit dans la page (case Nuit, ou nuit imposee),
   // eteinte le jour, avec la couleur que son script lui donne eteinte (dayColor ; valeurs brutes, comme les couleurs de convoar dans le GLB)
   // 1.16.16 : cb : allumee (ou non) dans l'OAR, null si aucun clic ne la commande ; inv : un visiteur l'a changee
-  const oarLit = l => l.cb !== null ? l.cb !== l.inv : !l.nt || nightOn();
+  const oarLit = l => l.fx ? fxOn(l.fx) : l.cb !== null ? l.cb !== l.inv : !l.nt || nightOn();   // 1.16.41 : fx : lampe d'un feu a menu
+  let oarJson = null;
   let oarMaxN = OAR_MAX;   // 1.15.268 : nombre de lumieres OpenSim allumees en meme temps : cle oarMaxLights de NOM.config.json (1 a OAR_MAX_HAUT, defaut 10), puis curseur de Reglages
   // jeu de PointLight refait a chaque changement de nombre : three.js recompile alors les matieres (une courte pause), le curseur n'applique donc qu'au relachement
   function oarPoolSet() {
@@ -5843,7 +5925,9 @@ function createViewer(container, cfg0, loader) {
   function oarLightMax(n) { n = Math.floor(Number(n)); if (n >= 1) { oarMaxN = Math.min(OAR_MAX_HAUT, n); oarPoolSet(); } return oarMaxN; }
   function oarLightsSet(j) {
     const out = [], num = v => typeof v === 'number' && Number.isFinite(v), rgb = a => Array.isArray(a) && a.length === 3 && a.every(num) ? a.map(v => Math.min(1, Math.max(0, v))) : null;
-    for (const e of (j && j.version === 1 && Array.isArray(j.lights) ? j.lights : []).slice(0, OAR_LIST_MAX)) {
+    oarJson = j; const deja = (j && j.version === 1 && Array.isArray(j.lights) ? j.lights : []).slice(0, OAR_LIST_MAX);
+    const feux = FX.list.filter(f => f.lum), ajout = feux.filter(f => !deja.some(e => e && Array.isArray(e.position) && fxPres(e.position, f.lum.position))).map(f => f.lum);   // 1.16.41 : lampe eteinte dans l'OAR, allumee par un menu
+    for (const e of deja.concat(ajout)) {
       if (!e || !Array.isArray(e.position) || e.position.length !== 3 || !e.position.every(num)) continue;
       const it = num(e.intensity) ? Math.min(1, Math.max(0, e.intensity)) : 1; if (it <= 0) continue;
       const c = Array.isArray(e.color) && e.color.length === 3 && e.color.every(num) ? e.color.map(v => Math.min(1, Math.max(0, v))) : [1, 1, 1];
@@ -5855,6 +5939,7 @@ function createViewer(container, cfg0, loader) {
       const fa = e.faces.filter(n => Number.isInteger(n) && n >= 0 && n < 32); if (!fa.length) continue;
       br.push({ name: typeof e.name === 'string' ? e.name : '', fa, p: e.position.slice() });
     }
+    for (const f of feux) for (const l of out) if (l.cb === null && !l.nt && fxPres(l.p, f.lum.position)) l.fx = f;
     oarLights = out; oarBright = br; LAMP.byKey.clear(); LAMP.de = new WeakMap(); LAMP.n = 0; for (const l of out) if (l.cb !== null && l.tap.length) { LAMP.n++; LAMP.byKey.set(l.key, l); if (LAMP.late.delete(l.key)) l.inv = true; } for (const q of oarPool) q.sig = null;
     oarPoolSet();
     oarFlickN = out.filter(o => o.fl).length;   // 1.15.235
@@ -6602,15 +6687,17 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     return { d: Math.hypot(Math.max(b.min.x - p.x, 0, p.x - b.max.x), Math.max(b.min.y - p.y, 0, p.y - b.max.y), Math.max(b.min.z - p.z, 0, p.z - b.max.z)), dy: 0 };
   }
   let mediaLast = 0;
-  function mediaTick(now) { if (walking || zoneEditor || !zones.length || now - mediaLast < 100) return; mediaLast = now; camera.updateMatrixWorld(); zoneTick(); }   // hors promenade : seules la radio et la musique des zones sont suivies (pas d'invite, pas d'entree)
+  function mediaTick(now) { if (walking || zoneEditor || (!zones.length && !FX.n) || now - mediaLast < 100) return; mediaLast = now; camera.updateMatrixWorld(); zoneTick(); }   // hors promenade : seules la radio et la musique des zones sont suivies (pas d'invite, pas d'entree)
   function zoneTick() {
-    if (!zones.length) return;
+    if (!zones.length && !FX.n) return;
     const amb = [];   // 1.15.234
+    if (FX.n) { fxZones(); fxSons(amb); }   // 1.16.41
     let best = null, bd = 1e9, cast = null, cd = 1e9, aud = null, ad = 1e9, audLv = 2, castF = null, cdF = 1e9, audF = null, adF = 1e9;   // castF / audF : zone la plus proche hors de portee (jusqu'a 2 fois la portee)
     for (const z of zones) {
       if (z.type === 'audio') {   // 1.11.4 : musique : comme la radio, la plus proche dont on est a portee
         if (z.when && (z.when === 'night') !== nightOn()) continue;   // 1.15.229 : zone de jour la nuit, ou de nuit le jour : comme absente (deux zones au meme endroit, une seule joue)
         const { d, dy } = mediaDist(z);
+        if (z.ambient && FX.zfx.size && FX.zfx.has(z.id) && !fxOn(FX.zfx.get(z.id))) continue;   // 1.16.41 : feu eteint : son bruit aussi
         if (z.ambient) { if (d <= z.radius && dy > -4 && dy < 8) amb.push({ z, d, g: Math.max(0.05, 1 - d / z.radius) }); continue; }   // 1.15.234 : ambiance, a part
         const lv = z.live && SY.map.has(syKey(z.id, 'live')) ? 0 : 1;   // 1.14.14 : un live en cours dans la zone passe devant les autres zones audio a portee
         if (d <= z.radius && dy > -4 && dy < 8) { if (lv < audLv || (lv === audLv && d < ad)) { aud = z; ad = d; audLv = lv; } } else if (d <= 2 * z.radius && dy > -4 && dy < 8 && d < adF) { audF = z; adF = d; }
@@ -8598,7 +8685,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), sub: !!(DRIVE.boat && DRIVE.boat.sub), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length, slides: SLI.list.length }), slideInfo: () => SLI.list.map(s => ({ key: s.key, i: s.i, n: s.n, every: s.every, faces: s.faces.map(q => ({ i: q.i, nom: q.x.img[q.i] || '', name: q.h.name })) })), oarSlides: slidesSet, textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarEffects: fxSet, fxLamps: () => oarLights.filter(l => l.fx).map(l => [l.name, oarLit(l)]), fxInfo: () => FX.list.map(f => ({ key: f.key, on: fxOn(f), dur: f.dur, zone: !!f.z, src: PS.src.filter(s => s.fx === f).map(s => s.n) })), oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), sub: !!(DRIVE.boat && DRIVE.boat.sub), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length, slides: SLI.list.length }), slideInfo: () => SLI.list.map(s => ({ key: s.key, i: s.i, n: s.n, every: s.every, faces: s.faces.map(q => ({ i: q.i, nom: q.x.img[q.i] || '', name: q.h.name })) })), oarSlides: slidesSet, textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {

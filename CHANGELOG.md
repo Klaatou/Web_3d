@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.41 - fires, smokes and fountains on click
+- **A click turns flames, sound and light on or off together**, for all visitors. `oar2glb.py` runs the script and writes `NOM.effects.json` and `NOM.effects/`. A "Fire On / Fire Off" menu is replaced by a single click. A fire that was off when saved can be lit; a short effect stops by itself.
+- **Fixed**: a click on a candle turned its lamp off (1.16.16) and left the flame.
+- Survey of 294 OARs: 1,535 objects with particles and a click; 147 families of scripts understood, about 810 objects (estimate, scripts run on simplified objects).
+- Regions already converted: `oars2site.py ... --effects-only`. Update the page at the same time. The presence server does not change.
+- Left out: vehicles, scripts that are not understood, settings of the menus, a sound played once on click, a flame drawn on a plane and hidden by the script.
+- `scripts_oar.py`: these objects are now listed as handled ("Repris").
+- Tests: `tests/effets.py` (new), `tests/clic.py`. Not tried: a real region, Windows, Edge.
+
 ### 26/12/2026: 1.16.40 - switches and groups of lamps
 - **A switch drives the lamps of the other objects.** `oar2glb.py` ran each object alone: the order sent over a channel never found its lamp. It now runs the switch, notes its messages, and has them heard by the lamps that listen to this channel. A click turns the whole group on or off, for all visitors. General rule, not tied to one script.
 - Survey of the 291 OARs: 184 lamps and 104 switches of a single family, in 16 regions.

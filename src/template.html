@@ -501,6 +501,7 @@ oarLoad('doors', C.doorsUrl, j => viewer.oarDoors(j));   // 1.15.272 : portes de
 oarLoad('lights', C.lightsUrl, j => viewer.oarLights(j));   // 1.15.85 : lumieres de l'OAR (NOM.lights.json)
 oarLoad('teleports', C.teleportsUrl, j => { if (viewer.oarTeleports(j)) refreshSpawns(); });   // 1.16.25 : panneaux de teleportation de l'OAR (NOM.teleports.json), dans la fenetre Arrivees
 oarLoad('slides', C.slidesUrl, j => { viewer.oarSlides(j, String(C.slidesUrl || '').replace(/\.json(\?.*)?$/, '') + '/', OAR ? OAR.textures || {} : null); if (oarFxSync) oarFxSync(); });   // 1.16.36 : objets de l'OAR qui changent d'image (NOM.slides.json et NOM.slides/)
+oarLoad('effects', C.effectsUrl, j => { viewer.oarEffects(j, String(C.effectsUrl || '').replace(/\.json(\?.*)?$/, '') + '/', OAR ? OAR.textures || {} : null); if (oarFxSync) oarFxSync(); });   // 1.16.41 : feux, fumees, fontaines au clic (NOM.effects.json et NOM.effects/)
 oarLoad('vehicles', C.vehiclesUrl, j => viewer.oarVehicles(j));   // 1.16.30 : vehicules de l'OAR (NOM.vehicles.json)
 let qualSync = null;   // 1.14.22 : remet les cases du cartouche « Qualite » aux valeurs en cours
 let oarFxSync = null;   // 1.15.239 : cases « Animations OpenSim » de Reglages (etat et visibilite)
@@ -1524,7 +1525,7 @@ viewer.onVideoTalk = (z, g, d) => { if (z && (!vZ || vZ.id !== z.id)) SRC.pref =
 if (C.walk && C.pulse !== false) { let heard = ''; setInterval(() => { const w = SRC.win, z = w === 'radio' && RADIO.playing() && RADIO.level() > 0 ? rZ : w === 'music' && MUSIC.playing() && MUSIC.level() > 0 ? mZ : null, id = z ? z.id : ''; if (id !== heard) { heard = id; viewer.setHeard(id); } }, 300); }
 viewer.onVideoAct = z => { if (z && z.sound) srcPref('video'); };   // le visiteur lance un ecran (clic, piste suivante ou precedente)
 viewer.onTps = () => refreshSpawns();   // 1.16.28 : arrivees sans rien dessous : sorties de la liste
-viewer.onLamp = on => toast(tr(on ? 'page.lamp.on' : 'page.lamp.off'));   // 1.16.16
+viewer.onLamp = (on, fx) => toast(tr((fx ? 'page.fx.' : 'page.lamp.') + (on ? 'on' : 'off')));   // 1.16.16 ; fx : 1.16.41
 viewer.onMotor = x => SND.motor(x);   // 1.16.30 : moteur du vehicule conduit
 viewer.onDoorSound = x => SND.door(x);   // 1.16.6 : bruit des portes, au volume des sons d'ambiance
 viewer.videoSound = () => VIS.sounds && VIS.video && !SRC.mute && SRC.win === 'video' && !srcFrameOn() && SND.acted() ? Math.max(0, Math.min(1, VIS.srcVolume / 100)) : 0;   // 1.12.9 : son des ecrans video (zones avec sound: true) ; 1.12.21 : seulement si l'ecran gagne l'arbitrage, case Videos cochee, son des sources non coupe et aucune fenetre flottante chargee

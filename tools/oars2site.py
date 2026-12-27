@@ -322,6 +322,7 @@ def convertir(oar, a, outils, site, travail, journal):
     tp_voisin = oar.with_name(oar.stem + ".teleports.json")      # 1.16.25 : panneaux de téléportation (oar2glb)
     veh_voisin = oar.with_name(oar.stem + ".vehicles.json")      # 1.16.30 : véhicules (oar2glb)
     img_voisin, img_voisin_d = oar.with_name(oar.stem + ".slides.json"), oar.with_name(oar.stem + ".slides")   # 1.16.36 : objets qui changent d'image (oar2glb)
+    fx_voisin, fx_voisin_d = oar.with_name(oar.stem + ".effects.json"), oar.with_name(oar.stem + ".effects")   # 1.16.41 : feux, fumees et fontaines au clic (oar2glb)
     ps_voisin, ps_voisin_d = oar.with_name(oar.stem + ".particles.json"), oar.with_name(oar.stem + ".particles")   # 1.15.240 : particules (oar2glb)
     if glb_voisin.exists() and not a.reuse_glb:
         rep["message"] = _tr("py.oars2site.msg_glb_voisin", glb_voisin.name)
@@ -337,6 +338,7 @@ def convertir(oar, a, outils, site, travail, journal):
     tp = w / (nom + ".teleports.json")
     veh = w / (nom + ".vehicles.json")
     img, img_d = w / (nom + ".slides.json"), w / (nom + ".slides")
+    fx, fx_d = w / (nom + ".effects.json"), w / (nom + ".effects")
     ps, ps_d = w / (nom + ".particles.json"), w / (nom + ".particles")
     if a.reuse_glb and glb_voisin.exists():
         shutil.copy2(glb_voisin, glb)
@@ -352,6 +354,10 @@ def convertir(oar, a, outils, site, travail, journal):
             shutil.copy2(img_voisin, img)
             if img_voisin_d.is_dir():
                 shutil.copytree(str(img_voisin_d), str(img_d))
+        if fx_voisin.exists():
+            shutil.copy2(fx_voisin, fx)
+            if fx_voisin_d.is_dir():
+                shutil.copytree(str(fx_voisin_d), str(fx_d))
         if snd_voisin.exists():
             shutil.copy2(snd_voisin, snd)
             if snd_voisin_d.is_dir():
@@ -381,6 +387,10 @@ def convertir(oar, a, outils, site, travail, journal):
             shutil.move(str(img_voisin), str(img))                  # 1.16.36
         if img_voisin_d.is_dir():
             shutil.move(str(img_voisin_d), str(img_d))
+        if fx_voisin.exists():
+            shutil.move(str(fx_voisin), str(fx))                    # 1.16.41
+        if fx_voisin_d.is_dir():
+            shutil.move(str(fx_voisin_d), str(fx_d))
         if snd_voisin.exists():
             shutil.move(str(snd_voisin), str(snd))                  # 1.15.231 : ses sons aussi
         if snd_voisin_d.is_dir():
@@ -482,6 +492,14 @@ def convertir(oar, a, outils, site, travail, journal):
             shutil.copytree(str(img_d), str(img_site_d))
     elif img_site.exists():
         img_site.unlink()
+    fx_site, fx_site_d = dest / (nom + ".effects.json"), dest / (nom + ".effects")   # 1.16.41 : NOM.effects.json et NOM.effects/ de même
+    shutil.rmtree(fx_site_d, ignore_errors=True)
+    if fx.exists():
+        shutil.copy2(fx, fx_site)
+        if fx_d.is_dir():
+            shutil.copytree(str(fx_d), str(fx_site_d))
+    elif fx_site.exists():
+        fx_site.unlink()
     ps_site, ps_site_d = dest / (nom + ".particles.json"), dest / (nom + ".particles")   # 1.15.240 : NOM.particles.json et NOM.particles/ suivent la region ; plus de particules : retires
     shutil.rmtree(ps_site_d, ignore_errors=True)
     if ps.exists():
@@ -604,7 +622,7 @@ def lieux_tp(fiches):
 
 def teleports_seuls(oars, a, outils, site, travail, sorte="teleports", mots=("py.oars2site.tp_nb", "py.oars2site.tp_zero", "py.oars2site.tp_bilan"), compte=lambda l: lieux_tp(l)):
     """1.16.25 : --teleports-only : refait seulement NOM.teleports.json des regions deja dans le site (ni convoar, ni GLB, ni config) ; une ligne par region.
-    1.16.30 : --vehicles-only : de meme pour NOM.vehicles.json (sorte) ; 1.16.36 : --slides-only : NOM.slides.json et NOM.slides/"""
+    1.16.30 : --vehicles-only : de meme pour NOM.vehicles.json (sorte) ; 1.16.36 : --slides-only : NOM.slides.json et NOM.slides/ ; 1.16.41 : --effects-only : de meme"""
     faits = [o for o in oars if (site / nom_region(o) / (nom_region(o) + ".config.json")).exists()]
     if len(faits) < len(oars):
         print(_tr("py.oars2site.portes_hors_site", len(oars) - len(faits)))
@@ -682,6 +700,7 @@ def main(argv=None):
     ap.add_argument("--teleports-only", action="store_true", help=_tr("py.oars2site.help.teleports_only"))   # 1.16.25
     ap.add_argument("--vehicles-only", action="store_true", help=_tr("py.oars2site.help.vehicles_only"))   # 1.16.30
     ap.add_argument("--slides-only", action="store_true", help=_tr("py.oars2site.help.slides_only"))   # 1.16.36
+    ap.add_argument("--effects-only", action="store_true", help=_tr("py.oars2site.help.effects_only"))   # 1.16.41
     ap.add_argument("--missing-objects", action="store_true", help=_tr("py.oars2site.help.missing_objects"))   # 1.16.15
     ap.add_argument("--dry-run", action="store_true", help=_tr("py.oars2site.help.dry_run"))
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
@@ -697,7 +716,11 @@ def main(argv=None):
         if version is None or version < besoin:
             sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"),
                          "--tex-quality" if a.tex_quality is not None else "--tex-size", ".".join(str(x) for x in besoin)))
-    if a.slides_only:                    # 1.16.36
+    if a.effects_only:                    # 1.16.41
+        version = version_outil(outils, "oar2glb.py")
+        if version is None or version < (1, 16, 41):
+            sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"), "--effects-only", "1.16.41"))
+    elif a.slides_only:                  # 1.16.36
         version = version_outil(outils, "oar2glb.py")
         if version is None or version < (1, 16, 36):
             sys.exit(_tr("py.oars2site.erreur_oar2glb_ancien", ".".join(str(x) for x in version) if version else _tr("py.oars2site.version_inconnue"), "--slides-only", "1.16.36"))
@@ -751,6 +774,8 @@ def main(argv=None):
     if dup:
         sys.exit(_tr("py.oars2site.erreur_noms_en_double", "; ".join("%s <- %s" % (n, ", ".join(f)) for n, f in dup.items())))
     print(_tr("py.oars2site.banniere", outils, site, travail, len(oars)))
+    if a.effects_only:
+        return teleports_seuls(oars, a, outils, site, travail, "effects", ("py.oars2site.fx_nb", "py.oars2site.fx_zero", "py.oars2site.fx_bilan"), len)
     if a.slides_only:
         return teleports_seuls(oars, a, outils, site, travail, "slides", ("py.oars2site.img_nb", "py.oars2site.img_zero", "py.oars2site.img_bilan"), len)
     if a.vehicles_only:
