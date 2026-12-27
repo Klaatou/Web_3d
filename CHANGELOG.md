@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.58 - the front of a car along its axis
+- Klaatou's observation: “Make drivable” leaves the car askew. **Two causes**: the computation of 1.16.56 was wrong by 4° on a real car, and by 36° with open windows; a setting already made kept its askew front when the kind was clicked again.
+- The axis now comes from the left / right symmetry of the object: a gap of 0.3° at most, measured on the shape of a real Ferrari, with or without open doors and shadow on the ground. Clicking the kind again (**Car**, **Motorcycle**…) redoes the front.
+- Only the page changes.
+
 ### 27/12/2026: 1.16.57 - all the fires, for everyone
 - Klaatou's request: the button **Put out all fires** / **Light all fires** of the Display panel is for any visitor, no longer for the creator only. The effect is for everyone. A fire or an ambient sound could already be cut with a click by anyone.
 - Only the page changes.

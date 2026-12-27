@@ -5435,16 +5435,33 @@ function createViewer(container, cfg0, loader) {
     const m = vehRepos(vh.o, n), q = new THREE.Quaternion(), i = new THREE.Matrix4().copy(n.matrixWorld).invert(), qi = pilQ(n); m.decompose(new THREE.Vector3(), q, new THREE.Vector3());
     return { pt: p => (p ? pilR(new THREE.Vector3(...p).applyMatrix4(m).applyMatrix4(i).toArray()) : null), dir: d => (d ? pilR(new THREE.Vector3(...d).applyQuaternion(q).applyQuaternion(qi).toArray()) : null) };
   }
+  // axe long d'un nuage de points a plat [x, z, x, z...] : angle (radians) depuis x. Pour chaque angle, la part de l'empreinte qui retombe sur elle-meme de l'autre cote d'un axe ; une portiere ou une ombre qui
+  // depasse compte peu. L'axe de depart est garde s'il vaut presque autant
+  function pilAxe(P) {
+    if (P.length < 6) return 0; const D = Math.PI / 180, N = 56; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); }
+    const c = Math.max(x1 - x0, z1 - z0, 0.01) / 48, G = new Float64Array(N * N), S = new Float64Array(N * N), Z = new Float64Array(N * N), Q = [], M = [0, 0]; let T = 0;
+    for (let i = 0; i < P.length; i += 2) { const k = (Math.floor((P[i + 1] - z0) / c) + 4) * N + Math.floor((P[i] - x0) / c) + 4; G[k]++; S[k] += P[i]; Z[k] += P[i + 1]; }
+    for (let k = 0; k < N * N; k++) if (G[k]) { const w = Math.sqrt(G[k]), x = S[k] / G[k], z = Z[k] / G[k]; Q.push(x, z, w); T += w; M[0] += x * w; M[1] += z * w; G[k] = w; } M[0] /= T; M[1] /= T;
+    const lu = (x, z) => { const a = (x - x0) / c + 3.5, b = (z - z0) / c + 3.5, i = Math.floor(a), j = Math.floor(b); if (i < 0 || j < 0 || i > N - 2 || j > N - 2) return 0; const u = a - i, v = b - j, k = j * N + i; return (G[k] * (1 - u) + G[k + 1] * u) * (1 - v) + (G[k + N] * (1 - u) + G[k + N + 1] * u) * v; };
+    const note = (t, d) => { const nx = -Math.sin(t), nz = Math.cos(t); let s = 0; for (let i = 0; i < Q.length; i += 3) { const e = Q[i] * nx + Q[i + 1] * nz - d; s += Math.min(Q[i + 2], lu(Q[i] - 2 * e * nx, Q[i + 1] - 2 * e * nz)); } return s / T; };
+    const milieu = t => { const L = [], nx = -Math.sin(t), nz = Math.cos(t); for (let i = 0; i < Q.length; i += 3) L.push([Q[i] * nx + Q[i + 1] * nz, Q[i + 2]]); L.sort((a, b) => a[0] - b[0]); let s = 0; for (const [e, w] of L) { s += w; if (s >= T / 2) return e; } return 0; };
+    let b = [-1, 0, 0]; const vois = (t, d, h) => { let r = -1; for (let k = -4; k <= 4; k++) { const s = note(t, d + k * h); if (s > r) r = s; if (s > b[0]) b = [s, t, d + k * h]; } return r; };
+    const n0 = Math.max(vois(0, milieu(0), c), vois(Math.PI / 2, milieu(Math.PI / 2), c)); for (let g = 2; g < 180; g += 2) vois(g * D, milieu(g * D), c);
+    if (b[0] < 0.5 || n0 >= b[0] - 0.02) b = [n0, 0, 0]; else { const t = b[1], d = b[2]; for (let g = -2; g <= 2; g += 0.25) vois(t + g * D, d, c / 4); }
+    let u2 = 0, w2 = 0; const k = Math.cos(b[1]), s = Math.sin(b[1]); for (let i = 0; i < Q.length; i += 3) { const x = Q[i] - M[0], z = Q[i + 1] - M[1]; u2 += (x * k + z * s) ** 2 * Q[i + 2]; w2 += (z * k - x * s) ** 2 * Q[i + 2]; }
+    return b[1] + (w2 > 1.04 * u2 ? Math.PI / 2 : 0);   // symetrique en long ou en travers : l'etendue tranche
+  }
   function pilAvant(n) {   // avant propose : l'axe long de l'objet, dans le sens le plus proche du regard
     n.updateWorldMatrix(true, true); const q = n.getWorldQuaternion(new THREE.Quaternion()), v = new THREE.Vector3(), c = n.getWorldPosition(new THREE.Vector3()); let ax = 1, az = 0, bh = -1;
     for (const t of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { v.set(...t).applyQuaternion(q); const h = Math.hypot(v.x, v.z); if (h > bh) { bh = h; ax = v.x / h; az = v.z / h; } }
-    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; drivePoints(n, (x, y, z) => { const dx = x - c.x, dz = z - c.z, a = dx * ax + dz * az, b = -dx * az + dz * ax; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); });
-    // 1.16.56 : voiture de biais dans son repere (export d'un objet : l'angle du plateau est fige dans la forme) : le plus petit rectangle qui la contient, si celui des axes est nettement plus grand
-    let m0 = 0, g = 0; const P = [], K = []; n.traverse(o => { if (o !== n && o.visible && o.userData.porte === true) K.push(o); });
-    for (const o of K) o.visible = false; try { drivePoints(n, (x, y, z) => { const dx = x - c.x, dz = z - c.z; P.push(dx * ax + dz * az, -dx * az + dz * ax); }); } finally { for (const o of K) o.visible = true; }   // sans ses portieres, qui peuvent etre ouvertes
-    const rect = t => { const k = Math.cos(t), s = Math.sin(t); let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9; for (let i = 0; i < P.length; i += 2) { const u = P[i] * k + P[i + 1] * s, w = -P[i] * s + P[i + 1] * k; if (u < u0) u0 = u; if (u > u1) u1 = u; if (w < w0) w0 = w; if (w > w1) w1 = w; } return [u1 - u0, w1 - w0]; };
-    { const D = Math.PI / 180, z0 = rect(0); m0 = z0[0] * z0[1]; if (P.length) { a0 = b0 = 0; a1 = z0[0]; b1 = z0[1]; } let m = m0, best = 0; for (let i = 1; i < 90; i++) { const r = rect(i * D); if (r[0] * r[1] < m) { m = r[0] * r[1]; best = i; } } if (m < 0.95 * m0) { for (let i = -9; i <= 9; i++) { const r = rect((best + i / 10) * D); if (r[0] * r[1] < m) { m = r[0] * r[1]; g = i / 10; } } const t = (best + g) * D, r = rect(t); [ax, az] = [ax * Math.cos(t) - az * Math.sin(t), az * Math.cos(t) + ax * Math.sin(t)]; a0 = b0 = 0; a1 = r[0]; b1 = r[1]; } }
-    if (b1 - b0 > 1.02 * (a1 - a0)) [ax, az] = [-az, ax];
+    // 1.16.58 : l'axe est celui de la symetrie gauche / droite de l'objet vu de dessus (le plus petit rectangle, 1.16.56, se trompait de 4 degres sur une vraie voiture, de 36 avec des vitres ouvertes) ; sans ses portieres
+    const P = [], K = []; n.traverse(o => { if (o !== n && o.visible && o.userData.porte === true) K.push(o); });
+    for (const o of K) o.visible = false; try { drivePoints(n, (x, y, z) => { const dx = x - c.x, dz = z - c.z; P.push(dx * ax + dz * az, -dx * az + dz * ax); }); } finally { for (const o of K) o.visible = true; }
+    if (P.length < 60000) {   // peu de sommets (voiture en prims) : des points le long des aretes de chaque triangle, tous les 5 cm
+      const m = P.length - P.length % 6; for (let i = 0; i < m && P.length < 400000; i += 6) for (const [u, v] of [[0, 2], [2, 4], [4, 0]]) { const x = P[i + u], z = P[i + u + 1], dx = P[i + v] - x, dz = P[i + v + 1] - z, k = Math.min(400, Math.floor(Math.hypot(dx, dz) / 0.05)); for (let j = 1; j < k; j++) P.push(x + dx * j / k, z + dz * j / k); }
+    }
+    const t = pilAxe(P); if (t) [ax, az] = [ax * Math.cos(t) - az * Math.sin(t), az * Math.cos(t) + ax * Math.sin(t)];
     const y = W.view === 'tps' ? W.tyaw : W.yaw; if (-Math.sin(y) * ax - Math.cos(y) * az < 0) { ax = -ax; az = -az; }
     return pilR(v.set(ax, 0, az).applyQuaternion(q.invert()).toArray());
   }
@@ -5484,7 +5501,7 @@ function createViewer(container, cfg0, loader) {
     if (a === 'off') { if (!PIL.has(ref)) return false; pilSet(ref, null); if (!vehScript(n)) PIL_UI = null; return true; }
     let c = PIL.get(ref) || (vh ? pilDe(n, vh) : null); if (!c && !PIL_G.includes(a)) return false;
     c = Object.assign({}, c || { f: pilAvant(n), m: a === 'fly' || a === 'heli' ? 30 : a === 'car' || a === 'moto' ? 20 : 10, b: 1, s: null, d: null });
-    if (PIL_G.includes(a)) c.t = a;
+    if (PIL_G.includes(a)) { c.t = a; if ((PIL.has(ref) || vh) && !vehScript(n)) { const f = pilAvant(n), h = f.reduce((s, v, i) => s + v * c.f[i], 0); c.f = h < -0.3 ? f.map(v => -v + 0) : f; } }   // 1.16.58 : recliquer un genre refait l'avant, du meme cote (avant : garde, meme de travers)
     else if (a === 'av' || /^r:-?\d+$/.test(a)) { const g = a === 'av' ? 90 : parseInt(a.slice(2), 10), q = n.getWorldQuaternion(new THREE.Quaternion()), v = new THREE.Vector3(...c.f).applyQuaternion(q).applyAxisAngle(new THREE.Vector3(0, 1, 0), g * Math.PI / 180); c.f = pilR(v.applyQuaternion(q.invert()).toArray()); }
     else if (a === 'plus') c.m = PIL_M.find(x => x > c.m) || c.m;
     else if (a === 'moins') c.m = [...PIL_M].reverse().find(x => x < c.m) || c.m;
@@ -9397,7 +9414,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (walking) updateSelf();
     },
     get seated() { return !!W.seat; }, get adjusting() { return AJ.open && !!ajSiege(); }, set adjusting(v) { AJ.open = !!v && !!ajSiege(); }, get adjustFine() { return !!AJ.fin; }, set adjustFine(v) { AJ.fin = !!v; }, get adjustLie() { return AJ.l; }, set adjustLie(v) { if (ajSiege()) { AJ.l = !!v; ajGarde(); } },
-    adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
+    adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
     get myAvatar() { return P.myAv; },
     // 1.14.34 : couleur actuelle de mon avatar (celle choisie, sinon celle tiree par le serveur, sinon le bleu par defaut)
     get myColorNow() { return P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc); },

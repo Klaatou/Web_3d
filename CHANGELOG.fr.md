@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.58 - l'avant d'une voiture dans son axe
+- Constat de Klaatou : « Rendre pilotable » laisse la voiture de biais. **Deux causes** : le calcul de la 1.16.56 se trompait de 4° sur une vraie voiture, et de 36° avec des vitres ouvertes ; un réglage déjà fait gardait son avant de travers quand on recliquait le genre.
+- L'axe vient maintenant de la symétrie gauche / droite de l'objet : écart de 0,3° au plus, mesuré sur une vraie forme de Ferrari, avec ou sans portières ouvertes et ombre au sol. Recliquer le genre (**Voiture**, **Moto**…) refait l'avant.
+- La page seule change.
+
 ### 27/12/2026 : 1.16.57 - tous les feux, pour tout le monde
 - Demande de Klaatou : le bouton **Éteindre tous les feux** / **Rallumer tous les feux** du cartouche Affichage sert à tout visiteur, plus seulement au créateur. L'effet vaut pour tous. Un feu ou un son d'ambiance se coupait déjà au clic par n'importe qui.
 - La page seule change.
