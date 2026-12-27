@@ -15,7 +15,7 @@ from asseoir import Page, Handler
 dort = lambda v, n: v.pg.wait_for_timeout(n)
 I = "window.__v.adjustInfo()"
 AUTRE = "window.__v.peerPoses().map(q => [q.sit, q.lie, q.p, q.yaw])"
-PAVE = "(() => { const m = document.getElementById('movePad'); return m.hidden ? null : [m.querySelector('.mpT').textContent, m.querySelectorAll('button').length]; })()"
+PAVE = "(() => { const m = document.getElementById('movePad'); return m.hidden ? null : [m.querySelector('.mpT').textContent, [...m.querySelectorAll('button')].filter(b => b.offsetWidth).length]; })()"
 ang = lambda a, b: math.atan2(math.sin(a - b), math.cos(a - b))
 OU = "(() => { const v = window.__v, i = v.adjustInfo(), c = v.camera; c.updateMatrixWorld(true); const p = c.position.clone().set(i.p[0], i.p[1] + 1.05, i.p[2]).project(c), r = v.renderer.domElement.getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; })()"
 

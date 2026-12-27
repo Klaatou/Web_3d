@@ -752,6 +752,8 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 27/12/2026 |            | 1.16.45 | Batch 1.16.45 : every fire goes out with a click, even without a script; clickable zones: fires, fountains, images |
 | 27/12/2026 |            | 1.16.46 | Batch 1.16.46 : long click on your avatar, seated or at the wheel: turn, move, raise, lie down; setting remembered |
 | 27/12/2026 |            | 1.16.47 | Batch 1.16.47 : long click on a marker: Go closer; All box and distance; sounds deleted by the creator and exported; wave height |
+| 27/12/2026 |            | 1.16.48 | Batch 1.16.48 : sitting on every object |
+| 27/12/2026 |            | 1.16.49 | Batch 1.16.49 : objects made drivable by the creator, engine noises; presence server to be replaced |
 
 ## Useful commands
 

@@ -6,6 +6,17 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.49 - rendre un objet pilotable
+- Demande de Klaatou : un objet que son script ne désigne pas comme véhicule peut le devenir, et le rester après un export.
+- **Rendre pilotable** (créateur), dans la bulle de l'objet : voiture, bateau, engin volant ou sous-marin ; avant, vitesse maximale, bruit, essai. Au volant, le pavé de l'avatar a **Garder cette place pour tous**. Le même menu corrige un véhicule de l'OAR.
+- **Bruits de moteur** discrets, fabriqués par la page : un par genre, trois régimes.
+- **Exports** : le réglage suit l'objet seul, la tuile et la région. Un véhicule importé garde aussi sa conduite dans une région exportée.
+- **Nouveau `presence_server.py`** (message `objveh`), à remplacer sur le serveur : avec l'ancien, le réglage ne vaut que pour la visite du créateur.
+
+### 27/12/2026 : 1.16.48 - s'asseoir sur tous les objets
+- Demande de Klaatou : comme dans OpenSim, tout objet à 15 m au plus propose **S'asseoir**, sauf le terrain. Les vraies places passent d'abord ; sinon l'avatar s'assoit au point cliqué, le dos à la paroi, et le pavé règle sa place.
+- La page seule change.
+
 ### 27/12/2026 : 1.16.47 - menu des repères, sons effacés, vagues
 - Demandes de Klaatou.
 - **Clic long sur un repère** du cartouche Affichage (portes, véhicules, sièges, lampes, portails, sons, zones cliquables) : **S'approcher**.

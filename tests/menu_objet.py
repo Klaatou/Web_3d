@@ -146,7 +146,7 @@ async def aller(pg, x, y, z):
 ECRAN = """(p => { const v = window.__v; v.camera.updateMatrixWorld(true); const q = v.camera.position.clone().set(p[0], p[1], p[2]).project(v.camera);
   const r = v.renderer ? v.renderer.domElement.getBoundingClientRect() : document.querySelector('canvas').getBoundingClientRect();
   return [r.left + (q.x + 1) / 2 * r.width, r.top + (1 - q.y) / 2 * r.height]; })"""
-OK_ACTS = ["take", "drive", "delete", "ghost", "fine", "export"]   # 1.15.184 : bulle (Effacer, Rendre fantome, Element, Exporter)
+OK_ACTS = ["take", "drive", "delete", "ghost", "fine", "sit", "export"]   # 1.15.184 : bulle (Effacer, Rendre fantome, Element, Exporter)
 HELD_ACTS = ["drop", "drive", "delete", "ghost", "fine", "export"]
 BULLE = """(() => { const t = document.getElementById('nameTag'); return { vis: !t.hidden, txt: t.textContent, acts: [...t.querySelectorAll('button[data-act]')].map(b => b.dataset.act) }; })()"""
 
@@ -183,7 +183,7 @@ async def scenario(br, url, errs, titre, noms):
     # loin : S'approcher seulement
     await aller(pg, C[0], base, C[2] + 12)
     b = await cliquer(pg, C)
-    rapport(b["vis"] and "caisse" in b["txt"] and "Taille" in b["txt"] and b["acts"] == ["near", "ghost", "fine"], T("caisse a 12 m : nom, taille, S'approcher seul"), b)
+    rapport(b["vis"] and "caisse" in b["txt"] and "Taille" in b["txt"] and b["acts"] == ["near", "ghost", "fine", "sit"], T("caisse a 12 m : nom, taille, S'approcher seul"), b)
     b = await bouton(pg, "near")
     w = await pg.evaluate("window.__v.getWalk()")
     d = ((w["pos"][0] - C[0]) ** 2 + (w["pos"][2] - C[2]) ** 2) ** 0.5

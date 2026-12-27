@@ -130,7 +130,9 @@ async def main():
             c = await v.devant("Oblique", 3, math.radians(-30)); b, w = await assieds(v, "Oblique", dy=0.9)      # clic sur le dossier, a travers l'avant : le dessus de l'assise
             rapport(w and w["sit"] and math.hypot(w["p"][0] - c[0], w["p"][2] - c[2]) < 0.4 and math.cos(w["yaw"] - math.radians(150)) > 0.9, "chaise de biais, clic sur le dossier", (w, b))
             await v.pg.keyboard.press("Space"); await v.pg.wait_for_timeout(300); rapport(not (await v.ev(W))["sit"], "Espace : debout")
-            await v.devant("Sol", 5); v.base["Sol"][1] += 0.5; b = await v.bulle("Sol", dy=0); v.base["Sol"][1] -= 0.5; rapport("sit" not in b["acts"], "pas de bouton sur le sol", b)
+            await v.devant("Sol", 5); v.base["Sol"][1] += 0.5; b = await v.bulle("Sol", dy=0); v.base["Sol"][1] -= 0.5; rapport(b["acts"][-1:] == ["sit"] or "sit" in b["acts"][1:], "1.16.48 : le sol pose en objet aussi, bouton en dernier", b)
+            c = await v.devant("Door", 3); b = await v.bulle("Door", dy=0.4); await v.bouton("sit"); await v.pg.wait_for_timeout(300); w = await v.ev(W)
+            rapport("sit" in b["acts"][1:] and w["sit"] and abs(math.cos(w["yaw"]) + 1) < 0.02 and 0.2 < w["p"][2] - c[2] < 0.5, "1.16.48 : objet sans place : assis au point clique, dos a la paroi", (b, w, c)); await v.pg.keyboard.press("Space"); await v.pg.wait_for_timeout(300); rapport(not (await v.ev(W))["sit"], "debout")
             c = await v.devant("Banc", 3); b, w = await assieds(v, "Banc", dx=0.7, dy=0.2, dz=0.25)
             rapport(w and w["sit"] and abs(w["p"][0] - c[0] - 0.8) < 0.02 and abs(w["p"][1] + 0.5 - c[1] - 0.25) < 0.03 and abs(math.cos(w["yaw"]) + 1) < 0.01, "banc a deux places : celle du cote du clic, regard du GLB", (w, c))
             await v.ev("(() => { const o = window.__v.scene.getObjectByName('Banc'); o.position.x += 2; o.position.y += 1; o.rotation.y += 0.5; o.updateMatrix(); o.updateMatrixWorld(true); })()"); await v.pg.wait_for_timeout(400); x = await v.ev(W)

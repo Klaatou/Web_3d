@@ -6,6 +6,17 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.49 - making an object drivable
+- Klaatou's request: an object whose script does not make it a vehicle can become one, and stay one after an export.
+- **Make drivable** (creator), in the bubble of the object: car, boat, flying craft or submarine; front, top speed, noise, try. At the wheel, the pad of the avatar has **Keep this place for everyone**. The same menu corrects a vehicle of the OAR.
+- Discreet **engine noises**, made by the page: one per kind, three speeds.
+- **Exports**: the setting follows the object alone, the tile and the region. An imported vehicle also keeps its driving in an exported region.
+- **New `presence_server.py`** (`objveh` message), to be replaced on the server: with the old one, the setting only holds for the creator's visit.
+
+### 27/12/2026: 1.16.48 - sitting on every object
+- Klaatou's request: as in OpenSim, every object within 15 m offers **Sit**, except the terrain. Real seats come first; otherwise the avatar sits at the clicked point, its back to the wall, and the pad sets its place.
+- Only the page changes.
+
 ### 27/12/2026: 1.16.47 - menu of the markers, deleted sounds, waves
 - Klaatou's requests.
 - **Long click on a marker** of the Display panel (doors, vehicles, seats, lamps, portals, sounds, clickable zones): **Go closer**.
