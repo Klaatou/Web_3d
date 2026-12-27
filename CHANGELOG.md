@@ -6,6 +6,22 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.46 - adjusting your place, seated or at the wheel
+- Klaatou's requests: turning the avatar on its seat when it faces the wrong way, setting its height (the head sticks out of the helicopter), lying down, with the pad opened by a long click on the avatar.
+- **Long click on your avatar**, seated or at the wheel, in third person or free view: the movement pad. The seat or the cabin around it does not get in the way of the click.
+- **Left and right arrows**, seated in third person: they turn the avatar on its seat. In subjective view, they still turn the head.
+- **Setting remembered** by the browser for each seat and each vehicle.
+- **Lying down**: the others see you lying with the new `presence_server.py`, to be replaced on the server; with the old one, they see you seated. The regions do not change.
+
+### 27/12/2026: 1.16.45 - every fire goes out with a click
+- Klaatou's observation in Green Valley: a campfire and torches cannot be put out. **Cause**: their script does not answer clicks, and the page only made clickable the fires whose script does. The campfire even escaped the "all fires" button: its smoke is named "Primitive".
+- **A click puts out or lights any fire**, for everyone and for newcomers: drawn flame, particles, light and sound. A long click opens the menu. A wanted difference with OpenSim. The page knows a fire by the name of the object or of its parts, by its particles (yellow or orange towards red), or by an animated flame 1.5 m at most from a warm light.
+- **All fires**: these too, drawn flame included. When everything is out, a click lights a single fire.
+- **Clickable zones** (Display): the box was missing in Green Valley, which has no link or command. It also shows fires, smokes, fountains and objects that change picture. The marker of a fire says "out" and can be clicked.
+- Only the page changes; neither the presence server nor the regions.
+- Limit: a drawn flame is recognised if the region was converted with `--anim-play`.
+- Tests: `tests/feux_sans_script.py` (new), `tests/sons_clic.py`. Not tried: a real region, Windows, Edge.
+
 ### 27/12/2026: 1.16.44 - sounds muted by a click, all fires at once
 - Klaatou's observation in Green Valley: the fire under the pot goes out, its noise goes on. **Cause**: the page linked the sound to the fire only if the fire's script stopped it itself. An ambient sound placed where a clickable fire, smoke or fountain is, or on another part of the same object 3 m away at most, now stops and comes back with it.
 - **Ambient sounds on click**: a click on the disc of a sound mutes it or brings it back, for everyone and for newcomers. The day and night zones of the same object go together. Lighting a fire again brings its noise back.

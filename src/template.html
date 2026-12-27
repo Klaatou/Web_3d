@@ -1982,7 +1982,7 @@ if (C.panel !== false) {
     const q = mk('div', { id: 'aff' }), qb = mk('button', { type: 'button', id: 'affBtn' }), qp = mk('div', { id: 'affPanel' }), titre = t => qp.append(mk('div', { className: 'affT', textContent: t }));
     const ligne = (id, text, tip) => { const cb = mk('input', { type: 'checkbox', id }), l = mk('label', { className: 'qrow' }); if (tip) l.dataset.tip = tip; l.append(cb, mk('span', { textContent: text })); qp.append(l); return cb; };
     titre(tr('page.aff.marks'));
-    const SIGNE = { portal: '\u25ce', door: '\u25af', lamp: '\u2600', vehicle: '\u25b2', seat: '\u25a0', sound: '\u266a', zone: '\u25c6' }, GENRES = Object.keys(SIGNE).map(k => { const cb = ligne('affM_' + k, SIGNE[k] + ' ' + tr('page.aff.m.' + k), tr(k === 'seat' && C.tiles ? 'page.aff.m.seat.tip' : k === 'sound' ? 'page.aff.m.sound.tip' : 'page.aff.m.tip')); cb.checked = af.marks.includes(k); cb.onchange = () => { af.marks = GENRES.filter(g => g.cb.checked).map(g => g.k); garde(); marques(); }; return { k, cb }; });
+    const SIGNE = { portal: '\u25ce', door: '\u25af', lamp: '\u2600', vehicle: '\u25b2', seat: '\u25a0', sound: '\u266a', zone: '\u25c6' }, GENRES = Object.keys(SIGNE).map(k => { const cb = ligne('affM_' + k, SIGNE[k] + ' ' + tr('page.aff.m.' + k), tr(k === 'seat' && C.tiles ? 'page.aff.m.seat.tip' : k === 'sound' ? 'page.aff.m.sound.tip' : k === 'zone' ? 'page.aff.m.zone.tip' : 'page.aff.m.tip')); cb.checked = af.marks.includes(k); cb.onchange = () => { af.marks = GENRES.filter(g => g.cb.checked).map(g => g.k); garde(); marques(); }; return { k, cb }; });
     const cbC = ligne('affCones', tr('page.aff.cones'), tr('page.aff.cones.tip')); cbC.onchange = () => viewer.setCones(cbC.checked, true);
     // 1.16.44 : tous les feux d'un coup, pour tous les visiteurs : createur seul
     const bF = mk('button', { type: 'button', id: 'affFires', hidden: true }); qp.append(bF); bF.onclick = () => { const on = viewer.feuxInfo().on === 0; if (viewer.feuxTous(on)) toast(tr(on ? 'page.aff.fires.lit' : 'page.aff.fires.out')); synchro(); };
@@ -1995,10 +1995,10 @@ if (C.panel !== false) {
       boucle = requestAnimationFrame(dessine); if (document.body.classList.contains('propre')) return;
       if (t - relu > 700) { relu = t; liste = viewer.marksList(g, 30); }
       const l = viewer.marksPlace(liste), pris = [];
-      while (pions.length < l.length) { const e = mk('div', { className: 'mark' }); e.onclick = () => { if (e.dataset.son && viewer.sonClick(e.dataset.son)) relu = 0; };   /* 1.16.44 : le repere d'un son d'ambiance le coupe et le remet : son rond est souvent cache dans l'objet */  e.append(mk('b'), mk('span')); boite.append(e); pions.push(e); }
+      while (pions.length < l.length) { const e = mk('div', { className: 'mark' }); e.onclick = () => { if (e.dataset.son && viewer.markClick(e.dataset.son)) relu = 0; };   /* 1.16.44 : le repere d'un son d'ambiance le coupe et le remet : son rond est souvent cache dans l'objet */  e.append(mk('b'), mk('span')); boite.append(e); pions.push(e); }
       pions.forEach((e, i) => {
         const p = l[i], m = liste[i]; if (!p) { e.hidden = true; return; }
-        const n = VIDE.test(m.n) ? tr('page.aff.1.' + m.k) : m.n.length > 28 ? m.n.slice(0, 27) + '\u2026' : m.n, txt = n + ' \u00b7 ' + Math.round(p.d) + ' m' + (m.off ? ' \u00b7 ' + tr('page.aff.cut') : ''), w = txt.length * 7 + 26, r = [p.x - 10, p.y - 10, p.x - 10 + w, p.y + 10];
+        const n = VIDE.test(m.n) ? tr('page.aff.1.' + m.k) : m.n.length > 28 ? m.n.slice(0, 27) + '\u2026' : m.n, txt = n + ' \u00b7 ' + Math.round(p.d) + ' m' + (m.off ? ' \u00b7 ' + (m.feu ? tr('page.aff.out') : tr('page.aff.cut')) : ''), w = txt.length * 7 + 26, r = [p.x - 10, p.y - 10, p.x - 10 + w, p.y + 10];
         const libre = !pris.some(o => r[0] < o[2] && r[2] > o[0] && r[1] < o[3] && r[3] > o[1]); pris.push(libre ? r : [r[0], r[1], p.x + 10, r[3]]);
         e.hidden = false; e.classList.toggle('seul', !libre); if ((e.dataset.son || '') !== (m.id || '')) { e.dataset.son = m.id || ''; e.classList.toggle('clic', !!m.id); } e.style.transform = 'translate(' + Math.round(p.x - 10) + 'px,' + Math.round(p.y - 10) + 'px)'; e.style.zIndex = String(l.length - i);
         const b = e.firstChild, s = e.lastChild; if (b.textContent !== SIGNE[m.k]) b.textContent = SIGNE[m.k]; if (s.textContent !== txt) s.textContent = txt;
@@ -3204,8 +3204,26 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     mp.append(bPr, bCam, rs, dr);
     bTl.dataset.act = 'turnl'; bTr.dataset.act = 'turnr';
   };
+  // 1.16.46 : le meme pave pour l'avatar assis ou au volant (clic long sur lui) : sa place sur le siege, son sens, assis ou allonge
+  let avOn = false, aTl, aTr, aFin, aLie;
+  const avBuild = () => {
+    mp.textContent = ''; bTl = null; mpName = null; const t = document.createElement('div'); t.className = 'mpT'; t.title = tr('page.move.grip'); t.textContent = tr('page.sit.pad'); mp.append(t); mpDrag(t); mp.title = '';
+    const pas = () => (viewer.adjustFine ? 1 : 15) * Math.PI / 180, b = (l, c, a, f, r) => { const x = mpBtn(l, c, f, r); x.dataset.act = a; mp.append(x); return x; };
+    aTl = b('', '', 'turnl', () => viewer.adjustTurn(pas()), 250); b('\u2191', '', 'fwd', () => viewer.adjustStep(1, 0, 0), 60); aTr = b('', '', 'turnr', () => viewer.adjustTurn(-pas()), 250);
+    b('\u2190', '', 'left', () => viewer.adjustStep(0, -1, 0), 60); b('\u2193', '', 'back', () => viewer.adjustStep(-1, 0, 0), 60); b('\u2192', '', 'right', () => viewer.adjustStep(0, 1, 0), 60);
+    b(tr('page.move.up'), '', 'up', () => viewer.adjustStep(0, 0, 1), 60); b(tr('page.move.down'), 'h', 'down', () => viewer.adjustStep(0, 0, -1), 60);
+    aLie = b('', 'w', 'lie', () => { viewer.adjustLie = !viewer.adjustLie; }); aFin = b(tr('page.move.precis'), 'w', 'precis', () => { viewer.adjustFine = !viewer.adjustFine; });
+    b(tr('page.move.reset'), 'w', 'reset', () => viewer.adjustReset()); b(tr('page.sit.pad.done'), 'w', 'done', () => { viewer.adjusting = false; });
+  };
+  const avSync = () => {
+    if (!avOn) { avOn = true; avBuild(); mp.hidden = false; mpPlace(); }
+    const d = viewer.adjustFine ? '1\u00b0' : '15\u00b0'; aTl.textContent = '\u27f2 ' + d; aTr.textContent = '\u27f3 ' + d;
+    aLie.textContent = viewer.adjustLie ? tr('page.sit.pad.sit') : tr('page.sit.pad.lie'); aFin.setAttribute('aria-pressed', viewer.adjustFine ? 'true' : 'false');
+  };
   const mpSync = () => {
     const on = !!viewer.moving;
+    if (!on && viewer.adjusting) { avSync(); return; }
+    if (avOn) { avOn = false; mp.hidden = true; }
     if (!on) { if (!mp.hidden) { mp.hidden = true; if (camPrev && viewer.walking && viewer.getWalk().view === 'free') viewer.setView(camPrev); camPrev = null; } return; }
     if (!bTl) mpBuild();
     const nm = viewer.carrying || '?';

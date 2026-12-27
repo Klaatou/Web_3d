@@ -49,7 +49,7 @@ async def main():
                 for k in (v, w): await k.pg.wait_for_function("window.__v.fxInfo().length === 3"); await k.devant("Bougie" if k is v else "Canape", 2 if k is v else 3)      # pas au meme endroit : un avatar devant l'objet prend le clic
                 await dort(v, 900); x = await v.ev(SONS); rapport(x == ["feu", "fixe", "oiseau-jour", "pied"], T("au depart : tous les sons"), x)
                 await E.clic(v, "Bougie"); await dort(v, 900); x, y = await v.ev(SONS), await w.ev(SONS); rapport(x == y == ["fixe", "oiseau-jour"], T("feu eteint : le son pose dessus et celui d'une autre partie se taisent, chez l'autre aussi ; pas les autres"), (x, y))
-                x = [await v.ev("window.__v.sonClick('feu')"), await v.ev(TOAST)]; rapport(x[0] and "feu est éteint" in x[1], T("clic sur ce son : la page dit pourquoi"), x)
+                x = [await v.ev("window.__v.markClick('feu')"), await v.ev(TOAST)]; rapport(x[0] and "feu est éteint" in x[1], T("clic sur ce son : la page dit pourquoi"), x)
                 await E.clic(v, "Bougie"); await dort(v, 900); x = await v.ev(SONS); rapport(x == ["feu", "fixe", "oiseau-jour", "pied"], T("feu rallume : les sons reviennent"), x)
 
                 # rond d'un son
@@ -67,7 +67,7 @@ async def main():
                 # reperes
                 x = await v.ev("['sound', 'zone'].map(k => { const c = document.getElementById('affM_' + k); return [c.checked, c.parentNode.hidden]; })"); rapport(x == [[False, False]] * 2, T("Affichage : deux cases de plus, decochees"), x)
                 if await v.ev("document.getElementById('affPanel').hidden"): await v.ev("document.getElementById('affBtn').click()")
-                await v.ev("document.getElementById('affM_sound').click(); document.getElementById('affM_zone').click()"); await dort(v, 1200); m = await v.ev("window.__v.marksList(['sound', 'zone'], 30).map(e => [e.k, e.n, !!e.off, e.id || ''])"); r = await v.ev(REP)
+                await v.ev("document.getElementById('affM_sound').click(); document.getElementById('affM_zone').click()"); await dort(v, 1200); q = await v.ev("window.__v.marksList(['zone'], 30).map(e => e.n).sort()"); rapport(q == ["Borne", "Bougie", "Lampe", "Mon lien"], T("zones cliquables : aussi les feux au clic et le halo"), q); m = await v.ev("window.__v.marksList(['sound', 'zone'], 30).filter(e => e.k === 'sound' || !e.id && e.n !== 'Borne').map(e => [e.k, e.n, !!e.off, e.id || ''])"); r = await v.ev(REP)
                 rapport(sorted(m) == [["sound", "feu", False, "feu"], ["sound", "fixe", False, "fixe"], ["sound", "oiseau-jour", True, "oiseau-jour"], ["sound", "pied", False, "pied"], ["zone", "Mon lien", False, ""]], T("reperes : quatre sons (jour et nuit : un seul), un lien"), m)
                 o = [e for e in r if "oiseau" in e[1]]; rapport(len(o) == 1 and o[0][0] == "♪" and "coupé" in o[0][1] and o[0][2], T("repere du son coupe : il le dit, et se clique"), r)
                 if os.environ.get("CAPTURE"): await v.pg.screenshot(path=os.environ["CAPTURE"])
@@ -76,7 +76,7 @@ async def main():
                 await v.ev("document.getElementById('affM_sound').click(); document.getElementById('affM_zone').click()")
 
                 # son coupe a la main, puis feu eteint et rallume
-                await v.ev("window.__v.sonClick('feu')"); await v.devant("Bougie", 2); await dort(v, 700); x = await v.ev(SONS); await E.clic(v, "Bougie"); await E.clic(v, "Bougie"); await dort(v, 900); y, z = await v.ev(SONS), await w.ev(SONS); rapport("feu" not in x and "feu" in y and "feu" in z, T("son coupe a la main : rallumer le feu le rend"), (x, y, z))
+                await v.ev("window.__v.markClick('feu')"); await v.devant("Bougie", 2); await dort(v, 700); x = await v.ev(SONS); await E.clic(v, "Bougie"); await E.clic(v, "Bougie"); await dort(v, 900); y, z = await v.ev(SONS), await w.ev(SONS); rapport("feu" not in x and "feu" in y and "feu" in z, T("son coupe a la main : rallumer le feu le rend"), (x, y, z))
 
                 # tous les feux
                 x = await v.ev("[document.getElementById('affFires').hidden, window.__v.feuxTous(false)]"); rapport(x == [True, False], T("tous les feux : rien pour un visiteur"), x)

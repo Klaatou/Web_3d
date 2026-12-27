@@ -6,6 +6,22 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.46 - régler sa place, assis ou au volant
+- Demandes de Klaatou : tourner l'avatar sur son siège quand il n'est pas dans le bon sens, régler sa hauteur (la tête dépasse de l'hélicoptère), s'allonger, avec le pavé ouvert par un clic long sur l'avatar.
+- **Clic long sur son avatar** assis ou au volant, en troisième personne ou en vue libre : le pavé de déplacement. Le siège ou la cabine qui l'entoure ne gêne pas le clic.
+- **Flèches gauche et droite**, assis en troisième personne : elles tournent l'avatar sur son siège. En vue subjective, elles tournent toujours la tête.
+- **Réglage retenu** par le navigateur pour chaque siège et chaque véhicule.
+- **S'allonger** : les autres vous voient allongé avec le nouveau `presence_server.py`, à remplacer sur le serveur ; avec l'ancien, ils vous voient assis. Les régions ne changent pas.
+
+### 27/12/2026 : 1.16.45 - tous les feux s'éteignent d'un clic
+- Constat de Klaatou à Green Valley : un feu de camp et des torches ne peuvent pas s'éteindre. **Cause** : leur script ne répond pas au clic, et la page ne rendait cliquables que ceux dont le script y répond. Le feu de camp échappait même au bouton « tous les feux » : sa fumée s'appelle « Primitive ».
+- **Un clic éteint ou rallume n'importe quel feu**, pour tous et pour les arrivants : flamme dessinée, particules, lumière et son. Un clic long ouvre le menu. Écart voulu avec OpenSim. La page reconnaît un feu au nom de l'objet ou de ses parties, à ses particules (jaune ou orange vers rouge), ou à une flamme animée à 1,5 m au plus d'une lumière chaude.
+- **Tous les feux** : ceux-là aussi, flamme dessinée comprise. Quand tout est éteint, un clic rallume un seul feu.
+- **Zones cliquables** (Affichage) : la case manquait à Green Valley, qui n'a ni lien ni commande. Elle montre aussi les feux, fumées, fontaines et objets qui changent d'image. Le repère d'un feu dit « éteint » et se clique.
+- La page seule change ; ni le serveur de présence, ni les régions.
+- Limite : une flamme dessinée se reconnaît si la région a été convertie avec `--anim-play`.
+- Tests : `tests/feux_sans_script.py` (nouveau), `tests/sons_clic.py`. Non essayé : une vraie région, Windows, Edge.
+
 ### 27/12/2026 : 1.16.44 - sons coupés au clic, tous les feux d'un coup
 - Constat de Klaatou à Green Valley : le feu de la marmite s'éteint, son bruit continue. **Cause** : la page ne liait le son au feu que si le script du feu le coupait lui-même. Un son d'ambiance posé à la place d'un feu, d'une fumée ou d'une fontaine au clic, ou sur une autre partie du même objet à 3 m au plus, se tait et revient maintenant avec lui.
 - **Sons d'ambiance au clic** : un clic sur le rond d'un son le coupe ou le remet, pour tous et pour les arrivants. Les zones de jour et de nuit d'un même objet vont ensemble. Rallumer un feu rend son bruit.
