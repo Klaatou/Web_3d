@@ -83,7 +83,7 @@ async def main():
                 c = await pg.evaluate(CENTRE + f"('{nom}')"); sol = (await pg.evaluate(CENTRE + "('Sol')"))[1] + 0.1
                 await pg.evaluate(f"window.__v.walkStart({{ pos: [{c[0]}, {sol}, {c[2] + 4}], yaw: 0 }})"); await pg.wait_for_function("window.__v.walking", timeout=15000); await pg.wait_for_timeout(700)
                 await pg.evaluate("document.getElementById('padBtn').getAttribute('aria-pressed') === 'true' && document.getElementById('padBtn').click()"); await pg.wait_for_timeout(300)   # les fleches a l'ecran couvriraient le pot
-                x, y = await pg.evaluate(ECRAN + f"([{c[0]}, {c[1]}, {c[2] + (0.3 if nom == 'Buisson' else 0)}])"); await pg.mouse.move(x, y); await pg.mouse.click(x, y); await pg.wait_for_timeout(500)
+                x, y = await pg.evaluate(ECRAN + f"([{c[0]}, {c[1]}, {c[2] + (0.3 if nom == 'Buisson' else 0)}])"); await pg.mouse.move(x, y); await pg.mouse.down(); await pg.wait_for_timeout(700); await pg.mouse.up(); await pg.wait_for_timeout(500)   # clic long : depuis la 1.16.45, un clic court eteint la flamme
                 r = await pg.evaluate(TOUR)
                 rapport(bool(r) and r["i"].get("ok") is True, "exporte puis importe", (r and r["i"], (x, y), await pg.evaluate("document.getElementById('nameTag').textContent")))
                 if not r or not r["i"].get("ok"):

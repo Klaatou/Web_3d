@@ -210,7 +210,7 @@ def audio_name(s):
 # et messages [code, id, a, b] ; zone_out : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zoneIn / zoneOut (core.js).
 # L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
 ZONE_KEYS = ("id", "label", "x", "y", "z", "yaw", "radius", "trigger", "showName", "private", "cone", "shape", "w", "h", "image", "video", "videoFolder", "tracks", "sound", "mesh",
-             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "gap", "when", "oar", "ambient", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop", "group")
+             "link", "frame", "portal", "spawn", "ha", "confirm", "radio", "music", "poster", "posterLink", "posterFrame", "arrival", "pos", "model", "scale", "pitch", "roll", "solid", "actionRadius", "labels", "linkTitle", "imageFolder", "every", "fade", "shuffle", "gap", "when", "oar", "ambient", "removed", "sync", "live", "light", "color", "intensity", "range", "angle", "aim", "sweep", "speed", "loop", "group")
 ZONE_VIS = ("image", "video", "mesh", "model", "light")
 ZONE_ACT = ("link", "portal", "ha", "radio", "music")
 
@@ -269,7 +269,7 @@ def zone_in(z):
     wh = v in ("image", "video") or (not v and z.get("shape") == "board")
     deco = v in ("model", "light") and not a   # 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom) ; 1.15.8 : un projecteur (light) aussi
     sl = v == "image" and (not a or a == "link")   # 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
-    ok = {"imageFolder": sl, "every": sl, "fade": sl, "shuffle": sl or a == "music", "gap": a == "music", "when": a == "music", "ambient": a == "music", "radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
+    ok = {"imageFolder": sl, "every": sl, "fade": sl, "shuffle": sl or a == "music", "gap": a == "music", "when": a == "music", "ambient": a == "music", "removed": sound, "radius": not deco, "showName": not deco, "cone": v not in ("image", "video") and not deco, "trigger": a in ("link", "portal") and v != "video", "shape": not v, "w": wh, "h": wh,
           "scale": v == "model", "pitch": v == "model", "roll": v == "model", "solid": v == "model",
           "color": v == "light", "intensity": v == "light", "range": v == "light", "angle": v == "light", "aim": v == "light", "sweep": v == "light", "speed": v == "light", "loop": v == "light", "group": v == "light",
           "videoFolder": v == "video", "sound": v == "video", "tracks": v == "video" or a == "music" or sl, "frame": a == "link", "spawn": a == "portal", "confirm": a == "ha",
@@ -337,6 +337,7 @@ def zone_in(z):
         o["poster"] = z.get("poster")
         o["link"] = z.get("posterLink")
         o["pframe"] = z.get("posterFrame")
+        o["removed"] = z.get("removed")   # 1.16.47
     if v == "mesh":
         o["mesh"] = z.get("mesh")
     if a == "link" and sstr(z.get("linkTitle")):   # 1.13.5 : titre de la page du lien, montre dans la bulle a la place de l'adresse
@@ -605,6 +606,8 @@ def zone_out(o):
     if t in ("url", "video", "image") and o.get("ltitle") and (t != "image" or o.get("link")):
         r["linkTitle"] = o["ltitle"]
     if t in ("cast", "audio"):
+        if o.get("removed"):   # 1.16.47 : son efface par le createur, comme core.js
+            r["removed"] = True
         if o.get("poster"):
             r["poster"] = o["poster"]
         if o.get("link"):
@@ -723,6 +726,8 @@ def clean_zones(zones, profile, msgs=None):
             if lt:
                 d["ltitle"] = lt
         if t in ("audio", "cast"):   # 1.12.26 : pochette (image) et lien facultatifs d'une zone radio / musique, montres dans la fenetre Son ; ecrits seulement s'ils sont remplis, comme core.js
+            if z.get("removed") is True:   # 1.16.47 : son efface par le createur, comme core.js
+                d["removed"] = True
             pt = re.sub(r"[\x00-\x1f]", "", str(z.get("poster") or "")).strip()[:600]
             if pt:
                 d["poster"] = pt
@@ -1918,7 +1923,7 @@ const C = await (async () => {
     try {
       const rz = await fetch(nom, { cache: 'no-store' }); if (!rz.ok) continue;
       const liste = await rz.json(); if (!Array.isArray(liste)) continue;
-      cfg.zones = liste.filter(z => z && (cfg.profile === 'private' || cfg.profile === 'perso' || !z.private)); break;
+      cfg.zones = liste.filter(z => z && (cfg.profile === 'private' || cfg.profile === 'perso' || !z.private)); cfg.zonesFile = nom; break;
     } catch (e) {}
   }
   cfg.scenesUrl = BOOT.scenes || '';   // 1.15.72 : scenes du DJ (X.scenes.json), lues par la fenetre DJ seulement quand elle s'ouvre (pas de requete pour les visiteurs)

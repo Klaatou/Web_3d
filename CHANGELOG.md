@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.47 - menu of the markers, deleted sounds, waves
+- Klaatou's requests.
+- **Long click on a marker** of the Display panel (doors, vehicles, seats, lamps, portals, sounds, clickable zones): **Go closer**.
+- **All**: a box to tick or untick all the markers. **Distance**: a slider to show only the nearest ones, from 5 to 300 m.
+- **Deleting a sound** (creator): ambient, music or radio, with the same menu or with a long click on its disc. For everyone and for newcomers; it is restored from "Deleted". The exports then also give the updated `NOM.zones.json`; **Export the sounds** button for this file alone. A new conversion does not put the deleted sound back (`removed` key).
+- **Wave height**: the slider of Settings is no longer greyed out when the sea is still: moving it animates the sea.
+- Ticking the "Display" panel closes Settings, like the Quality panel.
+- Neither the presence server nor the regions change.
+
 ### 27/12/2026: 1.16.46 - adjusting your place, seated or at the wheel
 - Klaatou's requests: turning the avatar on its seat when it faces the wrong way, setting its height (the head sticks out of the helicopter), lying down, with the pad opened by a long click on the avatar.
 - **Long click on your avatar**, seated or at the wheel, in third person or free view: the movement pad. The seat or the cabin around it does not get in the way of the click.

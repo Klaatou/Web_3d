@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.47 - menu des repères, sons effacés, vagues
+- Demandes de Klaatou.
+- **Clic long sur un repère** du cartouche Affichage (portes, véhicules, sièges, lampes, portails, sons, zones cliquables) : **S'approcher**.
+- **Tous** : une case pour cocher ou décocher tous les repères. **Distance** : un curseur pour ne montrer que les plus proches, de 5 à 300 m.
+- **Effacer un son** (créateur) : d'ambiance, musique ou radio, par le même menu ou par un clic long sur son rond. Pour tous et pour les arrivants ; il se restaure depuis « Effacés ». Les exports donnent alors aussi `NOM.zones.json` à jour ; bouton **Exporter les sons** pour ce fichier seul. Une reconversion ne remet pas le son effacé (clé `removed`).
+- **Hauteur des vagues** : le curseur de Réglages n'est plus grisé quand la mer est fixe : le bouger l'anime.
+- Cocher le cartouche « Affichage » ferme Réglages, comme le cartouche Qualité.
+- Ni le serveur de présence, ni les régions ne changent.
+
 ### 27/12/2026 : 1.16.46 - régler sa place, assis ou au volant
 - Demandes de Klaatou : tourner l'avatar sur son siège quand il n'est pas dans le bon sens, régler sa hauteur (la tête dépasse de l'hélicoptère), s'allonger, avec le pavé ouvert par un clic long sur l'avatar.
 - **Clic long sur son avatar** assis ou au volant, en troisième personne ou en vue libre : le pavé de déplacement. Le siège ou la cabine qui l'entoure ne gêne pas le clic.

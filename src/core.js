@@ -1912,18 +1912,23 @@ function createViewer(container, cfg0, loader) {
   // 1.16.14 : #look=x,y,z : pose l'avatar la ou l'on voit ce point, a quelques metres, tourne vers lui, et montre le point 20 s par une fleche visible a travers les murs. Rend faux tant que
   // le sol d'autour n'est pas charge ; vrai une fois fait (sans place degagee : l'avatar reste ou le lien l'a mis, la fleche est montree quand meme)
   let lookMark = null;
-  function lookAtPoint(t) {
-    const G = W.grid; if (!model || !walking || !G || !Array.isArray(t) || t.length !== 3 || !t.every(Number.isFinite)) return false;
-    if (G.pending && G.pending(t[0], t[2])) return false;
-    const T = new THREE.Vector3(t[0], t[1] + 0.3, t[2]), e = new THREE.Vector3(), r = new THREE.Raycaster(); let best = null;
+  // place degagee autour du point T d'ou on le voit : angles essayes a partir de a0, sol a bas metres au plus sous le point ; n < 10 : on le voit
+  function vueDe(T, a0, bas) {
+    const G = W.grid, e = new THREE.Vector3(), r = new THREE.Raycaster(); let best = null;
     for (const d of [3, 4.5, 2]) for (let i = 0; i < 12; i++) {
-      const a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, x = T.x + Math.sin(a) * d, z = T.z + Math.cos(a) * d, g = G.ground(x, z, T.y + 1.5); if (g === null || g < T.y - 5) continue;
+      const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, x = T.x + Math.sin(a) * d, z = T.z + Math.cos(a) * d, g = G.ground(x, z, T.y + 1.5); if (g === null || g < T.y - bas) continue;
       let n = 0; for (let k = 0; k < 8; k++) if (G.wall(x, g + 1, z, Math.sin(k * Math.PI / 4), Math.cos(k * Math.PI / 4), 0.45)) n += 3;      // coince contre quelque chose
       const der = G.wall(x, g + 1.6, z, Math.sin(a), Math.cos(a), 2.5); if (der) n += 1;                                            // pas de recul pour la camera
       e.set(x, g + cfg.eyeHeight, z); const l = e.distanceTo(T); r.set(e, T.clone().sub(e).normalize()); r.near = 0.05; r.far = l;
       const h = r.intersectObject(model, true).find(q => q.object.isMesh && visibleUp(q.object)); if (h && h.distance < l - 1) n += 10;   // quelque chose cache le point (l'objet lui-meme : a 1 m au plus)
       n += Math.abs(g + 1 - T.y) * 0.3 + i * 0.02 + (d === 3 ? 0 : 0.5); if (!best || n < best.n) best = { n, x, g, z };
     }
+    return best;
+  }
+  function lookAtPoint(t) {
+    const G = W.grid; if (!model || !walking || !G || !Array.isArray(t) || t.length !== 3 || !t.every(Number.isFinite)) return false;
+    if (G.pending && G.pending(t[0], t[2])) return false;
+    const T = new THREE.Vector3(t[0], t[1] + 0.3, t[2]), best = vueDe(T, 0, 5);
     if (best && best.n < 10) { W.pos.set(best.x, best.g, best.z); W.spawn.copy(W.pos); W.yaw = W.tyaw = Math.atan2(best.x - T.x, best.z - T.z); W.pitch = 0; W.vy = 0; W.grounded = true; walkStep(0); }
     if (lookMark) scene.remove(lookMark);
     const m = lookMark = new THREE.Group(), c = (s, col, o) => { const q = new THREE.Mesh(new THREE.ConeGeometry(0.16 * s, 0.45 * s, 4), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, toneMapped: false, fog: false })); q.rotation.x = Math.PI; q.renderOrder = o; q.raycast = () => {}; m.add(q); };
@@ -2218,11 +2223,16 @@ function createViewer(container, cfg0, loader) {
   let downPos = null, lastClick = { t: 0, x: 0, y: 0 };
   // 1.15.272 : porte : le clic simple l'ouvre ou la ferme, le clic long (DOOR_LONG ms sans bouger) ouvre la bulle habituelle (Prendre, Effacer...). La minuterie, et non le relachement,
   // ouvre la bulle : au doigt, un appui long ne donne pas toujours de clic. Le clic qui suit est avale.
-  const DOOR_LONG = 500; let doorPress = null, doorSwallow = 0;
+  const DOOR_LONG = 500; let doorPress = null, doorSwallow = 0, onHold = null, onMark = null;   // 1.16.47 : onHold(x, y) : repere affiche sous le pointeur ; onMark(repere, x, y) : son menu
   const doorPressOff = () => { if (doorPress) { clearTimeout(doorPress.tm); doorPress = null; } };
   const doorNdc = e => { if (document.pointerLockElement === dom) return [0, 0]; const r = dom.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1]; };
   dom.addEventListener('pointerdown', e => {
     downPos = [e.clientX, e.clientY]; doorPressOff(); doorSwallow = 0;
+    if (onMark && model && !zoneEditor && !linkLock && !e.altKey && !e.shiftKey && !(e.pointerType === 'mouse' && e.button !== 0) && document.pointerLockElement !== dom) {   // 1.16.47 : clic long sur un repere, ou sur le rond ou le cone d'un son
+      const x = e.clientX, y = e.clientY; let m = onHold ? onHold(x, y) : null;
+      if (!m) { const p = doorNdc(e), z = zoneFromClick(p[0], p[1], walking ? zoneInfoDist() : 0); if (z && sonEff(z)) { const v = markPlace(z); m = markSon({ k: 'sound', n: String(zlabel(z) || z.id).slice(0, 60), p: v.toArray(), d: v.distanceTo(walking ? W.pos : camera.position) }, z); } }
+      if (m) { doorPress = { x, y, tm: setTimeout(() => { doorPress = null; doorSwallow = performance.now() + 3000; onMark(m, x, y); }, DOOR_LONG) }; return; }
+    }
     if (ajSiege() && walking && !linkLock && !e.altKey && !e.shiftKey && !(e.pointerType === 'mouse' && e.button !== 0)) {   // 1.16.46 : clic long sur son avatar assis ou au volant : le pave de sa place
       const p = doorNdc(e); if (ajClic(p[0], p[1])) { doorPress = { x: e.clientX, y: e.clientY, tm: setTimeout(() => { doorPress = null; if (!ajSiege()) return; doorSwallow = performance.now() + 3000; AJ.open = true; if (onPick) onPick(null, 0, 0); }, DOOR_LONG) }; return; }
     }
@@ -3302,6 +3312,7 @@ function createViewer(container, cfg0, loader) {
   }
   function objDelApply(ref, del) {
     if (typeof ref !== 'string' || !ref || ref.length > 300) return;
+    if (ref[0] === '@') { sonEfface(ref, del, true); return; }   // 1.16.47 : zone de son
     if (del) {
       if (DELETED.has(ref)) return;
       const f = r => { const n = objFind(ref); if (n) { deleteNode(n, true); return true; } if (TL.on) { DELETED.add(ref); deletedChanged(); return true; } return false; };
@@ -3322,9 +3333,9 @@ function createViewer(container, cfg0, loader) {
   }
   function modsList() {
     const m = new Map(); const add = (ref, k) => { if (!m.has(ref)) m.set(ref, []); m.get(ref).push(k); };
-    for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) add(r, 'door'); for (const r of PORTE_FILE.keys()) if (PORTE_OFF.has(r)) add(r, 'nodoor'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
+    for (const r of SDEL) if (sonZone(r)) add(r, 'del'); for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) add(r, 'door'); for (const r of PORTE_FILE.keys()) if (PORTE_OFF.has(r)) add(r, 'nodoor'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
     const out = [];
-    for (const [ref, kinds] of m) { let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
+    for (const [ref, kinds] of m) { const sz = ref[0] === '@' ? sonZone(ref) : null; if (sz) { out.push({ ref, kinds, name: tr('core.son.nom', zlabel(sz) || sz.id), keep: OBJ_KEEP.has(ref) }); continue; } let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
     return out;
   }
   function modsKeep(ref, on) {
@@ -3575,7 +3586,7 @@ function createViewer(container, cfg0, loader) {
   // et messages [code, id, a, b] ; zoneOut : zone interne -> zone du fichier (cles utiles seulement). Miroir exact de zone_in / zone_out (gen_tpl.py).
   // L'ancien format (cle type ou target) reste lu tel quel : c'est le format interne.
   const ZONE_KEYS = ['id', 'label', 'x', 'y', 'z', 'yaw', 'radius', 'trigger', 'showName', 'private', 'cone', 'shape', 'w', 'h', 'image', 'video', 'videoFolder', 'tracks', 'sound', 'mesh',
-    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'gap', 'when', 'oar', 'ambient', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim', 'sweep', 'speed', 'loop', 'group'];
+    'link', 'frame', 'portal', 'spawn', 'ha', 'confirm', 'radio', 'music', 'poster', 'posterLink', 'posterFrame', 'arrival', 'pos', 'model', 'scale', 'pitch', 'roll', 'solid', 'actionRadius', 'labels', 'linkTitle', 'imageFolder', 'every', 'fade', 'shuffle', 'gap', 'when', 'oar', 'ambient', 'removed', 'sync', 'live', 'light', 'color', 'intensity', 'range', 'angle', 'aim', 'sweep', 'speed', 'loop', 'group'];
   const ZONE_VIS = ['image', 'video', 'mesh', 'model', 'light'], ZONE_ACT = ['link', 'portal', 'ha', 'radio', 'music'];
   function zoneLegacy(z) { return !!z && typeof z === 'object' && ('type' in z || 'target' in z); }
   function zoneIn(z) {
@@ -3607,7 +3618,7 @@ function createViewer(container, cfg0, loader) {
     if (!a && v !== 'image' && v !== 'video' && v !== 'model' && v !== 'light') { msgs.push(['empty', id]); return { z: null, msgs }; }
     const sound = a === 'radio' || a === 'music', wh = v === 'image' || v === 'video' || (!v && z.shape === 'board'), deco = (v === 'model' || v === 'light') && !a;   // 1.12.39 : model seul = decor (ni rayon, ni repere, ni nom) ; 1.15.8 : un projecteur (light) aussi
     const sl = v === 'image' && (!a || a === 'link');   // 1.13.42 : diaporama (imageFolder, tracks, every, fade, shuffle)
-    const ok = { imageFolder: sl, every: sl, fade: sl, shuffle: sl || a === 'music', gap: a === 'music', when: a === 'music', ambient: a === 'music', radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
+    const ok = { imageFolder: sl, every: sl, fade: sl, shuffle: sl || a === 'music', gap: a === 'music', when: a === 'music', ambient: a === 'music', removed: sound, radius: !deco, showName: !deco, cone: v !== 'image' && v !== 'video' && !deco, trigger: (a === 'link' || a === 'portal') && v !== 'video', shape: !v, w: wh, h: wh, scale: v === 'model', pitch: v === 'model', roll: v === 'model', solid: v === 'model',
       color: v === 'light', intensity: v === 'light', range: v === 'light', angle: v === 'light', aim: v === 'light', sweep: v === 'light', speed: v === 'light', loop: v === 'light', group: v === 'light',
       videoFolder: v === 'video', sound: v === 'video', tracks: v === 'video' || a === 'music' || sl, frame: a === 'link', spawn: a === 'portal', confirm: a === 'ha', poster: sound, posterLink: sound, posterFrame: sound, sync: a === 'music' || v === 'video', live: a === 'music', actionRadius: v === 'video' && (a === 'portal' || a === 'ha'), linkTitle: a === 'link' };
     for (const k of Object.keys(ok)) if (!ok[k] && set(k)) msgs.push(['ignored', id, k]);
@@ -3629,7 +3640,7 @@ function createViewer(container, cfg0, loader) {
     else { t = 'audio'; o.folder = str(z.music); }
     if (ok.tracks) o.tracks = z.tracks;
     if (a === 'music') { o.sync = z.sync; o.live = z.live; o.shuffle = z.shuffle; o.gap = z.gap; o.when = z.when; o.ambient = z.ambient; }   // 1.14.14 : playlist commune (sync) et dossier du live du DJ (live) ; 1.15.229 : au hasard (shuffle), silence entre deux pistes (gap), jour ou nuit (when)
-    if (sound) { o.poster = z.poster; o.link = z.posterLink; o.pframe = z.posterFrame; }
+    if (sound) { o.poster = z.poster; o.link = z.posterLink; o.pframe = z.posterFrame; o.removed = z.removed; }
     if (v === 'mesh') o.mesh = z.mesh;
     if (a === 'link' && str(z.linkTitle)) o.ltitle = z.linkTitle;   // 1.13.5 : titre de la page du lien (ex. d'une video YouTube), montre dans la bulle a la place de l'adresse
     if (v === 'model') { o.mdl = str(z.model); o.mscale = z.scale; o.pitch = z.pitch; o.roll = z.roll; o.solid = z.solid; }   // 1.12.39 : fichier .glb pose a part (decor ou porteur d'une action)
@@ -3676,7 +3687,7 @@ function createViewer(container, cfg0, loader) {
     else if (t === 'cast') r.radio = o.streams || [];
     else if (t === 'audio') { r.music = o.folder || ''; if (o.tracks) r.tracks = o.tracks; if (o.sync) r.sync = o.sync === 'dj' ? 'dj' : true; if (o.live) r.live = o.live === true ? true : o.live; if (o.shuffle) r.shuffle = true; if (o.gap) r.gap = o.gap; if (o.when) r.when = o.when; if (o.ambient) r.ambient = true; }   // 1.15.229 : shuffle, gap, when
     if ((t === 'url' || t === 'video' || (t === 'image' && o.link)) && o.ltitle) r.linkTitle = o.ltitle;
-    if (t === 'cast' || t === 'audio') { if (o.poster) r.poster = o.poster; if (o.link) r.posterLink = o.link; if (o.pframe) r.posterFrame = true; }   // 1.13.46 : posterFrame : le lien de la pochette s'ouvre dans la fenetre flottante
+    if (t === 'cast' || t === 'audio') { if (o.removed) r.removed = true; if (o.poster) r.poster = o.poster; if (o.link) r.posterLink = o.link; if (o.pframe) r.posterFrame = true; }   // 1.13.46 : posterFrame : le lien de la pochette s'ouvre dans la fenetre flottante
     if (t !== 'model' && t !== 'light' && (o.cone === true || (typeof o.cone !== 'boolean' && coneAuto(o)))) r.cone = true;   // 1.12.41 : ecrit seulement quand il est vrai (faux = defaut)
     if (o.showName && t !== 'model' && t !== 'light') r.showName = true;
     if (o.private) r.private = true;
@@ -3779,6 +3790,7 @@ function createViewer(container, cfg0, loader) {
     if (type === 'audio' || type === 'cast') {   // 1.12.26 : pochette (image) et lien facultatifs d'une zone radio / musique, montres dans la fenetre Son ; ecrits seulement s'ils sont remplis, comme gen_tpl.py
       const pt = String(z.poster || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600); if (pt) o.poster = pt;
       const lk2 = String(z.link || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600); if (lk2) o.link = lk2;
+      if (z.removed === true) o.removed = true;   // 1.16.47 : son efface par le createur, comme gen_tpl.py
       if (z.pframe === true && o.link) o.pframe = true;   // 1.13.46 : le lien de la pochette s'ouvre dans la fenetre flottante ; ecrit seulement s'il est vrai et s'il y a un lien, comme gen_tpl.py
     }
     if (img) { const lk = String(z.link || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 600); if (lk) o.link = lk; }
@@ -5000,19 +5012,55 @@ function createViewer(container, cfg0, loader) {
   // region (elles valent donc aussi pour les tuiles pas chargees), ou du noeud s'il est la (il a pu bouger) ; les sieges, ecrits dans le GLB, ne se voient que dans les tuiles chargees
   const REPE = { sits: [], veh: [], src: new WeakMap(), v: new THREE.Vector3(), b: new THREE.Box3() };
   const markLa = o => { let q = o; while (q.parent) q = q.parent; return q === scene; };
-  const marksSons = () => { const vus = new Set(); return zones.filter(z => { if ((z.type !== 'audio' && z.type !== 'cast') || zoneOff(z)) return false; if (!sonAmb(z)) return true; const k = sonCle(z); return !vus.has(k) && !!vus.add(k); }); };   // 1.16.44 : jour et nuit au meme endroit : un seul repere
+  // 1.16.47 : zones de son (ambiance, musique, radio) effacees par le createur : pour tous et pour les arrivants, par le meme message que les objets effaces, cle « @son:place » ou « @son:id ».
+  // removed (NOM.zones.json) : effacee dans le fichier : elle y reste, pour que la conversion ne la remette pas. SDEL : effacees depuis ; SREV : remises depuis. Un tableau ou un modele qui joue
+  // un son ne s'efface pas ainsi : son image partirait avec
+  const SDEL = new Set(), SREV = new Set(), SREF = new WeakMap(), sonEff = z => (z.type === 'audio' || z.type === 'cast') && !z.pic && !z.mdl;
+  const sonRef = z => { let r = SREF.get(z); if (!r) SREF.set(z, r = '@' + (sonAmb(z) ? sonCle(z) : 'son:' + z.id.slice(0, 120))); return r; };
+  const sonSup = z => !zoneEditor && (SDEL.size > 0 || z.removed === true) && sonEff(z) && (SDEL.has(sonRef(z)) || (z.removed === true && !SREV.has(sonRef(z))));
+  const sonZone = ref => zones.find(z => sonEff(z) && sonRef(z) === ref) || null;
+  function sonsVus() { const m = new Map(zones.map(z => [z.id, z])); for (const g of zoneGroup.children) { const z = m.get(g.userData.zoneId); if (z && sonEff(z)) g.visible = !sonSup(z); } dirty = true; }
+  function sonEfface(ref, on, remote) {
+    if (typeof ref !== 'string' || !ref.startsWith('@son:') || (!remote && (!isCreator162() || !sonZone(ref)))) return false;
+    if (on) { SDEL.add(ref); SREV.delete(ref); } else { SDEL.delete(ref); SREV.add(ref); }
+    if (!remote) { markEdited(); objDelSend(ref, on); }
+    if (hoverZone && sonSup(hoverZone)) setHover(null);
+    sonsVus(); deletedChanged(); modsChanged(); return true;
+  }
+  const sonsModif = () => zones.filter(z => sonEff(z) && sonSup(z) !== (z.removed === true));   // ce que NOM.zones.json ne dit pas encore
+  // NOM.zones.json a jour : le fichier du site relu en entier (la page ne voit pas les zones privees), seule la cle removed change. Rend null s'il n'y a rien a ecrire
+  async function zonesExport() {
+    const M = sonsModif(); if (!M.length || !isCreator162()) return null;
+    try {
+      const f = cfg.zonesFile || cfg.zonesLive || ''; let L, txt = '';
+      if (f) { const r = await fetch(new URL(f, location.href).href, { cache: 'no-store' }); if (!r.ok) throw new Error('http ' + r.status); txt = await r.text(); L = JSON.parse(txt.replace(/^\ufeff/, '')); } else L = JSON.parse(JSON.stringify(cfg.zones || []));
+      const m = new Map(M.map(z => [z.id, sonSup(z)])); let n = 0;
+      for (const z of L) { const id = z && slug(z.id); if (!id || !m.has(id)) continue; if (m.get(id)) z.removed = true; else delete z.removed; m.delete(id); n++; }
+      if (m.size) throw new Error('zones absentes : ' + [...m.keys()].join(', '));
+      let out = JSON.stringify(L, null, 1); if (txt.includes('\r\n')) out = out.replace(/\n/g, '\r\n');
+      const nom = f ? decodeURIComponent(new URL(f, location.href).pathname.split('/').pop()) : (String(cfg.room || 'region').replace(/[^\w-]+/g, '_') || 'region') + '.zones.json';
+      return { name: nom, data: new TextEncoder().encode(out), n };
+    } catch (e) { console.log('[exportZones] fail', e); return { error: 'zones' }; }
+  }
+  async function avecZones(r) {   // export d'une tuile ou d'une region : avec des sons effaces, un zip du GLB et du fichier des zones
+    if (!r || !r.data) return r; const z = await zonesExport(); if (!z) return r; if (z.error) { r.zonesFail = true; return r; }
+    return Object.assign({}, r, { name: r.name.replace(/\.glb$/i, '') + '.zip', data: zipStore([{ name: r.name, data: new Uint8Array(r.data) }, { name: z.name, data: z.data }]), mime: 'application/zip', zones: z.n });
+  }
+  const marksSons = () => { const vus = new Set(); return zones.filter(z => { if ((z.type !== 'audio' && z.type !== 'cast') || zoneOff(z) || sonSup(z)) return false; if (!sonAmb(z)) return true; const k = sonCle(z); return !vus.has(k) && !!vus.add(k); }); };   // 1.16.44 : jour et nuit au meme endroit : un seul repere
   const marksZones = () => [...new Set(zoneHit.map(zoneOf))].filter(z => z && z.type !== 'portal' && z.type !== 'audio' && z.type !== 'cast' && (z.trigger !== 'enter' || z.type === 'video') && !zoneOff(z));   // ce qu'un clic actionne : lien, commande, image avec lien, ecran video
   function marksCount() {
     const tp = zones.filter(z => z.type === 'portal' && !zoneOff(z)).length + TPS.list.filter(e => e.at && !e.v).length;
     return { portal: tp, door: DOOR.list.length, lamp: oarLights.length + lightZones.length, vehicle: VEH.list.length + VEH.imp, seat: REPE.sits.length, sound: marksSons().length, zone: marksZones().length + FX.n + FEU.feux.size + SLI.list.filter(e => e.tap.length).length };
   }
-  function marksList(genres, max) {   // les plus proches de l'avatar (de la camera en vue globale)
+  const markPlace = z => { const l = zoneLink.get(z.id), c = zoneGroup.children.find(q => q.userData.zoneId === z.id); return l ? l.box.getCenter(new THREE.Vector3()) : c ? c.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(z.x, z.y, z.z); };
+  const markSon = (m, z) => { if (sonEff(z)) m.ref = sonRef(z); if (sonAmb(z)) Object.assign(m, { id: z.id, off: sonFeu(z) || sonCoupe(z) }); return m; };
+  function marksList(genres, max, loin) {   // les plus proches de l'avatar (de la camera en vue globale), a loin metres au plus
     if (!model) return []; model.updateMatrixWorld(true);
     const M = model.matrixWorld, out = [], ref = walking ? REPE.v.set(W.pos.x, W.pos.y + 1, W.pos.z).clone() : camera.position.clone(), brut = a => new THREE.Vector3(a[0], a[1], a[2]).applyMatrix4(M);
-    const add = (k, n, p) => { out.push({ k, n: String(n || '').trim().slice(0, 60), p: p.toArray(), d: p.distanceTo(ref) }); }, g = new Set(genres);
+    const add = (k, n, p, o) => { const e = { k, n: String(n || '').trim().slice(0, 60), p: p.toArray(), d: p.distanceTo(ref) }; if (o) Object.defineProperty(e, 'o', { value: o }); out.push(e); }, g = new Set(genres);
     const noeud = o => { REPE.b.setFromObject(o); return REPE.b.isEmpty() ? o.getWorldPosition(new THREE.Vector3()) : REPE.b.getCenter(new THREE.Vector3()); };
-    const place = z => { const l = zoneLink.get(z.id), c = zoneGroup.children.find(q => q.userData.zoneId === z.id); return l ? l.box.getCenter(new THREE.Vector3()) : c ? c.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(z.x, z.y, z.z); };
-    if (g.has('sound')) for (const z of marksSons()) { add('sound', zlabel(z) || z.id, place(z)); if (sonAmb(z)) Object.assign(out[out.length - 1], { id: z.id, off: sonFeu(z) || sonCoupe(z) }); }   // 1.16.44
+    const place = markPlace;
+    if (g.has('sound')) for (const z of marksSons()) { add('sound', zlabel(z) || z.id, place(z)); markSon(out[out.length - 1], z); }   // 1.16.44
     if (g.has('zone')) {
       for (const z of marksZones()) add('zone', zlabel(z) || z.id, place(z));
       const feu = (n, p, k, off) => { add('zone', n, brut(p)); Object.assign(out[out.length - 1], { id: k, off, feu: true }); };   // 1.16.45 : aussi les objets qu'un clic actionne : feux, fumees, fontaines, images
@@ -5024,23 +5072,43 @@ function createViewer(container, cfg0, loader) {
       for (const z of zones) if (z.type === 'portal' && !zoneOff(z)) add('portal', z.label || z.id, place(z));
       for (const e of TPS.list) if (e.at && !e.v) add('portal', e.n, brut(e.at));
     }
-    if (g.has('door')) for (const d of DOOR.list) { const e = d.nodes.find(q => markLa(q.o) && visibleUp(q.o)); if (e) add('door', d.mv && d.mv[0] ? d.mv[0].parts[0].n : e.o.userData.name, noeud(e.o)); else if (d.nodes.length === 0 && d.mv && d.mv[0]) add('door', d.mv[0].parts[0].n, brut(d.mv[0].parts[0].p)); }
+    if (g.has('door')) for (const d of DOOR.list) { const e = d.nodes.find(q => markLa(q.o) && visibleUp(q.o)); if (e) add('door', d.mv && d.mv[0] ? d.mv[0].parts[0].n : e.o.userData.name, noeud(e.o), e.o); else if (d.nodes.length === 0 && d.mv && d.mv[0]) add('door', d.mv[0].parts[0].n, brut(d.mv[0].parts[0].p)); }
     if (g.has('lamp')) { for (const l of oarLights) add('lamp', l.name, brut(l.p)); for (const z of lightZones) add('lamp', z.label || z.id, new THREE.Vector3(z.x, z.y, z.z)); }
     if (g.has('vehicle')) {
       REPE.veh = REPE.veh.filter(markLa); const vus = new Set();
-      for (const o of REPE.veh) { const t = carryNodeOf(o) || o; if (vus.has(t) || !visibleUp(o)) continue; vus.add(t); add('vehicle', (t.userData && t.userData.name) || o.userData.name || t.name, noeud(t)); const f = REPE.src.get(o); if (f) vus.add(f); }
+      for (const o of REPE.veh) { const t = carryNodeOf(o) || o; if (vus.has(t) || !visibleUp(o)) continue; vus.add(t); add('vehicle', (t.userData && t.userData.name) || o.userData.name || t.name, noeud(t), t); const f = REPE.src.get(o); if (f) vus.add(f); }
       if (TL.on) for (const e of VEH.list) if (!vus.has(e) && !REPE.veh.some(o => REPE.src.get(o) === e)) add('vehicle', e.n, brut(e.p));
     }
     if (g.has('seat')) {   // une seule marque par objet : un canape a trois places n'en fait pas trois
       REPE.sits = REPE.sits.filter(markLa); const vus = new Set();
-      for (const o of REPE.sits) { const t = carryNodeOf(o) || o; if (vus.has(t) || !visibleUp(o) || tpSits(o)) continue; vus.add(t); add('seat', (t.userData && t.userData.name) || o.userData.name, noeud(o)); }
+      for (const o of REPE.sits) { const t = carryNodeOf(o) || o; if (vus.has(t) || !visibleUp(o) || tpSits(o)) continue; vus.add(t); add('seat', (t.userData && t.userData.name) || o.userData.name, noeud(o), o); }
     }
-    return out.sort((a, b) => a.d - b.d).slice(0, max || 30);
+    return (loin > 0 ? out.filter(e => e.d <= loin) : out).sort((a, b) => a.d - b.d).slice(0, max || 30);
   }
   function marksPlace(l) {   // place a l'ecran (pixels de la page) de chaque marque, ou null hors du champ ; distance a jour
     camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), ref = walking ? [W.pos.x, W.pos.y + 1, W.pos.z] : camera.position.toArray();
     return l.map(e => { const v = REPE.v.set(e.p[0], e.p[1], e.p[2]).applyMatrix4(camera.matrixWorldInverse); if (v.z > -0.2) return null; v.applyMatrix4(camera.projectionMatrix); if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return null;
       return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, d: Math.hypot(e.p[0] - ref[0], e.p[1] - ref[1], e.p[2] - ref[2]) }; });
+  }
+  // 1.16.47 : menu du clic long sur un repere : S'approcher. Un objet large : devant son bord, comme S'approcher de sa bulle ; sinon la place la plus degagee d'ou l'on voit le point, d'abord du cote de
+  // l'avatar. Tuile pas chargee, ou vue globale : l'avatar part d'abord au point, puis se place des que le sol est la (40 s au plus)
+  let NEAR = 0;
+  function markNear(m) {
+    if (!model || zoneEditor || !m || !Array.isArray(m.p) || m.p.length !== 3 || !m.p.every(Number.isFinite)) return false;
+    if (CARRY.node) carryDrop(false);
+    const T = new THREE.Vector3(m.p[0], m.p[1], m.p[2]), moi = ++NEAR, a0 = walking ? Math.atan2(W.pos.x - T.x, W.pos.z - T.z) : 0, d0 = walking ? W.pos.toArray() : null;
+    const va = premier => {
+      const G = W.grid; if (!walking || !G || (G.pending && G.pending(T.x, T.z))) return false;
+      const sp = W.spawn.clone(); let ok = false, o = m.o && markLa(m.o) ? m.o : null;
+      if (o) { REPE.b.setFromObject(o); if (REPE.b.isEmpty()) o = null; else { const s = REPE.b.getSize(new THREE.Vector3()); if (Math.max(s.x, s.z) <= 2.5) o = null; } }
+      if (o) ok = carryNear(o);
+      else { const b = vueDe(T, a0, 12), f = b && b.n < 10 ? [b.x, b.g, b.z] : [T.x + Math.sin(a0) * 2, T.y, T.z + Math.cos(a0) * 2]; ok = teleportTo(f, Math.atan2(f[0] - T.x, f[2] - T.z), !premier); }
+      if (premier) W.spawn.copy(sp); return ok;
+    };
+    if (va(true)) return true;
+    if (!teleportTo(m.p.slice(), a0)) return false;
+    const t0 = performance.now(), it = setInterval(() => { if (moi !== NEAR || performance.now() - t0 > 40000 || va(false)) clearInterval(it); }, 300);
+    return true;
   }
   let vueNette = false;   // ecran propre : les cones se cachent aussi, sans changer le choix de la touche T
   function cleanView(on) { vueNette = !!on; zoneLabelTick(); if (hoverZone) setHover(null); dirty = true; }
@@ -6709,6 +6777,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       zoneGroup.add(g);
     }
     dirty = true;
+    sonsVus();   // 1.16.47
   }
   // 1.15.231 : zones posees par la conversion d'un OAR (cle oar : position dans le repere du GLB brut, comme NOM.lights.json) : x, y, z = matrice du modele x oar,
   // recalcules a chaque chargement du modele et a chaque setZones ; une zone deplacee depuis (x, y, z differents de oarAt, la derniere position calculee) perd oar et garde sa place
@@ -6784,7 +6853,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     camera.updateMatrixWorld(true);
     tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera);
     // v36 : un cône masqué (T) ne répond pas ; le cône d'un portail « enter » seul n'a qu'une infobulle (pas de clic)
-    const h = tpRay.intersectObjects(zoneHit, false).find(q => !(q.object.userData.cone && (!q.object.visible || !coneOn || (forClick && q.object.userData.zone.trigger === 'enter'))) && !(q.object.userData.zone && q.object.userData.zone.type === 'video' && !(q.object.userData.back ? q.object.parent : q.object).visible));
+    const h = tpRay.intersectObjects(zoneHit, false).find(q => !(zoneOf(q.object) && sonSup(zoneOf(q.object))) && !(q.object.userData.cone && (!q.object.visible || !coneOn || (forClick && q.object.userData.zone.trigger === 'enter'))) && !(q.object.userData.zone && q.object.userData.zone.type === 'video' && !(q.object.userData.back ? q.object.parent : q.object).visible));
     lastHitObj = null;
     if (!h || (maxDist && h.distance > maxDist)) return null;
     lastHitObj = h.object; lastHitU = h.uv ? h.uv.x : 0.5;
@@ -6862,6 +6931,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (FX.n) { fxZones(); fxSons(amb); }   // 1.16.41
     let best = null, bd = 1e9, cast = null, cd = 1e9, aud = null, ad = 1e9, audLv = 2, castF = null, cdF = 1e9, audF = null, adF = 1e9;   // castF / audF : zone la plus proche hors de portee (jusqu'a 2 fois la portee)
     for (const z of zones) {
+      if (sonSup(z)) continue;   // 1.16.47
       if (z.type === 'audio') {   // 1.11.4 : musique : comme la radio, la plus proche dont on est a portee
         if (z.when && (z.when === 'night') !== nightOn()) continue;   // 1.15.229 : zone de jour la nuit, ou de nuit le jour : comme absente (deux zones au meme endroit, une seule joue)
         const { d, dy } = mediaDist(z);
@@ -7067,9 +7137,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function isDeletedRef(ref) { return ref && DELETED.has(ref); }
   // 1.15.195 : recap des objets effaces (bouton « Effaces (n) » de la page) ; le nombre change -> evenement glb2html-deleted
   function deletedChanged() { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('glb2html-deleted')); } catch (e) {} }
-  function deletedList() { const out = []; for (const ref of DELETED) { let n = DELETED_NODES.get(ref); if (!n) { try { n = objFind(ref); } catch (e) { n = null; } if (n) DELETED_NODES.set(ref, n); } if (!n) { out.push({ ref, name: ref.length > 40 ? '...' + ref.slice(-37) : ref, pos: null }); continue; } /* 1.15.250 : effaces a l'arrivee (tuile pas encore chargee) : listes quand meme */ const p = new THREE.Vector3(); try { n.getWorldPosition(p); } catch (e) {} out.push({ ref, name: carryName(n) || ref, pos: p.toArray() }); } return out; }
-  function deletedNear(ref) { const n = DELETED_NODES.get(ref); return !!n && carryNear(n); }   // 1.15.196 : S'approcher d'un objet efface (liste « Effaces »)
-  function restoreAllDeleted() { let k = 0; for (const ref of [...DELETED]) if (restoreDeleted(ref)) k++; return k; }
+  function deletedList() { const out = []; if (isCreator162()) for (const ref of SDEL) { const z = sonZone(ref); if (z) out.push({ ref, name: tr('core.son.nom', zlabel(z) || z.id), pos: markPlace(z).toArray() }); } for (const ref of DELETED) { let n = DELETED_NODES.get(ref); if (!n) { try { n = objFind(ref); } catch (e) { n = null; } if (n) DELETED_NODES.set(ref, n); } if (!n) { out.push({ ref, name: ref.length > 40 ? '...' + ref.slice(-37) : ref, pos: null }); continue; } /* 1.15.250 : effaces a l'arrivee (tuile pas encore chargee) : listes quand meme */ const p = new THREE.Vector3(); try { n.getWorldPosition(p); } catch (e) {} out.push({ ref, name: carryName(n) || ref, pos: p.toArray() }); } return out; }
+  function deletedNear(ref) { if (ref[0] === '@') { const z = sonZone(ref); return !!z && markNear({ p: markPlace(z).toArray() }); } const n = DELETED_NODES.get(ref); return !!n && carryNear(n); }   // 1.15.196 : S'approcher d'un objet efface (liste « Effaces »)
+  function restoreAllDeleted() { let k = 0; for (const ref of [...DELETED, ...(isCreator162() ? SDEL : [])]) if (restoreDeleted(ref)) k++; return k; }
   // 1.15.184 : Rendre fantome / Rendre solide (visite seule, comme Effacer) : l'objet devient traversable, sans changer d'aspect ; ses copies chargees aussi (tuiles)
   // 1.15.262 : SOLID : objets rendus solides de force (userData.solid) ; FORCE_FILE : choix deja ecrit dans le fichier (extras.ghost ou extras.solid d'un export)
   const GHOST = new Set(), SOLID = new Set(), FORCE_FILE = new Map();
@@ -7129,7 +7199,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
   function applyDeletedTo(root) { if (!root || !DELETED.size) return; ownWakeAll(TL.on ? root : null); const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRefT(o, M); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
   function deleteNode(node, remote) { if (!remote && !editOK()) return false; const ref = objRef(node); if (!ref) return false; if (!remote) markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ { let f = false; if (MERGE.on) node.traverse(o => { if (MERGE.set.has(o)) f = true; }); if (f) forceMerge(() => { node.visible = false; }); else node.visible = false; } /* 1.15.288 : fusion : l'objet efface sort des blocs fusionnes (avant : il restait visible) */ (remote ? regridLater : regridRef)(ref); if (onCarry && !remote && !QUIET) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, true); return true; }
-  function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref, remote) { if (!remote && !editOK()) return false; try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; if (!remote) markEdited(); DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
+  function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref, remote) { if (typeof ref === 'string' && ref[0] === '@') return sonEfface(ref, false, remote); if (!remote && !editOK()) return false; try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; if (!remote) markEdited(); DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
   if (model) { const M = refTable(); model.traverse(o => { if (objRefT(o, M) === ref) o.visible = true; }); }   // 1.15.260 : une seule table (avant : n x n parcours, page figee)
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
   (remote ? regridLater : regridRef)(ref); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, false); return true; }   // 1.15.184 : tuiles comprises
@@ -8319,7 +8389,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         SAVED_TILE_MODS.set(file, { deleted: mods ? [...mods.deleted].sort().join(',') : '', moved: mods ? [...mods.moved].sort().join(',') : '' });
       }
       if (!out.length) return null;
-      return { name: 'tuiles-modifiees.zip', blob: zipStore(out), count: out.length, stat: tot };
+      const nb = out.length, zf = await zonesExport(); if (zf && zf.data) out.push({ name: zf.name, data: zf.data });   // 1.16.47
+      return { name: 'tuiles-modifiees.zip', blob: zipStore(out), count: nb, stat: tot, zones: zf ? zf.n : 0, zonesFail: !!(zf && zf.error) };
     } finally { _exportTileBusy = false; }
   }
   async function pickExportTile() {
@@ -8343,7 +8414,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       const name = base + '-modifie.glb';
       SAVED_TILE_MODS.set(file, { deleted: curMods ? [...curMods.deleted].sort().join(',') : '', moved: curMods ? [...curMods.moved].sort().join(',') : '' });
       const st2 = tileStatus();
-      return { name: name, data: data, file: file, base: base, others: st2 ? st2.others : [] };
+      return await avecZones({ name: name, data: data, file: file, base: base, others: st2 ? st2.others : [] });
     } finally { _exportTileBusy = false; }
   }
   // 1.15.189 : export complet d'un GLB unique = le GLB d'origine corrige (comme l'export de tuile) : noeuds effaces retires, transformations des noeuds deplaces,
@@ -8416,7 +8487,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       while (clean.endsWith('-') || clean.endsWith('.')) clean = clean.slice(0, -1);
       clean = clean.slice(0, 50);
       if (!clean) clean = 'region';
-      return { name: clean + '-modifie.glb', data: data };
+      return await avecZones({ name: clean + '-modifie.glb', data: data });
     } catch (e) {
       console.log('[exportFull] fail', e);
       return null;
@@ -8820,7 +8891,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? (CARRY.follow.length ? grpName(CARRY.follow.length + 1) : carryName(CARRY.node)) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
-    marksCount, marksList, marksPlace, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
+    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
     closeTiles, releaseAnchor, get seaCenter() { return [seaCx, seaCz]; },
@@ -8849,7 +8920,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     // boîte (monde) de l'élément de ce nom : { min, max, center, count } ou null
     meshInfo(name) { const m = findMeshes(name); const b = m.length ? refBox(name, m) : null; if (!b) return null; return { min: b.min.toArray(), max: b.max.toArray(), center: b.getCenter(new THREE.Vector3()).toArray(), size: b.getSize(new THREE.Vector3()).toArray(), count: m.length }; },
     set linkMode(v) { linkLock = !!v; },
-    isTraversable(o) { return isIgnoredMesh(o, parseIgnore(cfg.walkIgnore)); }, getZones() { return zones.map(z => Object.assign({}, z)); }, setHeard(id) { PULSE.heard = id ? String(id) : ''; dirty = true; }, pulseInfo() { const pv = o => !!(o && o.userData.pulse && o.userData.pulse.visible); return { on: cfg.pulse !== false, self: pv(selfAv), peers: [...P.peers.values()].filter(q => pv(q.g)).map(q => q.id), zones: zoneGroup.children.filter(pv).map(g => g.userData.zoneId), heard: PULSE.heard, equipped: [...P.peers.values()].every(q => !!q.g.userData.pulse) }; }, zoneLabel: zlabel, zoneMessages() { return zoneMsgs.slice(); }, zoneIn, zoneOut, set onZone(f) { onZone = f; }, set videoSound(f) { videoSound = typeof f === 'function' ? f : null; }, set onVideoTalk(f) { onVideoTalk = typeof f === 'function' ? f : null; }, set onVideoAct(f) { onVideoAct = typeof f === 'function' ? f : null; }, set onNear(f) { onNear = f; }, set onCast(f) { onCast = f; }, set onAudio(f) { onAudio = f; }, set onAmbient(f) { onAmbient = typeof f === 'function' ? f : null; }, audioTracks, set onRadio(f) { onRadio = f; }, set castTipIdx(f) { castTipIdx = typeof f === 'function' ? f : null; }, radioAsk(url) { radioWant = String(url || ''); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'radio', url: radioWant })); },
+    isTraversable(o) { return isIgnoredMesh(o, parseIgnore(cfg.walkIgnore)); }, getZones() { return zones.filter(z => !sonSup(z)).map(z => Object.assign({}, z)); }, setHeard(id) { PULSE.heard = id ? String(id) : ''; dirty = true; }, pulseInfo() { const pv = o => !!(o && o.userData.pulse && o.userData.pulse.visible); return { on: cfg.pulse !== false, self: pv(selfAv), peers: [...P.peers.values()].filter(q => pv(q.g)).map(q => q.id), zones: zoneGroup.children.filter(pv).map(g => g.userData.zoneId), heard: PULSE.heard, equipped: [...P.peers.values()].every(q => !!q.g.userData.pulse) }; }, zoneLabel: zlabel, zoneMessages() { return zoneMsgs.slice(); }, zoneIn, zoneOut, set onZone(f) { onZone = f; }, set videoSound(f) { videoSound = typeof f === 'function' ? f : null; }, set onVideoTalk(f) { onVideoTalk = typeof f === 'function' ? f : null; }, set onVideoAct(f) { onVideoAct = typeof f === 'function' ? f : null; }, set onNear(f) { onNear = f; }, set onCast(f) { onCast = f; }, set onAudio(f) { onAudio = f; }, set onAmbient(f) { onAmbient = typeof f === 'function' ? f : null; }, audioTracks, set onRadio(f) { onRadio = f; }, set castTipIdx(f) { castTipIdx = typeof f === 'function' ? f : null; }, radioAsk(url) { radioWant = String(url || ''); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'radio', url: radioWant })); },
     captureTop(size = 320, hide = []) {
       if (!model) return null;
       const box = regBox || new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());

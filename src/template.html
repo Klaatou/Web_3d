@@ -24,7 +24,7 @@ body.padOn #bar{max-width:max(200px,calc(50vw - 90px))}   /* v46 : la barre pass
 @media (min-width:1361px){#bar{max-width:calc(50vw - 300px)!important}}   /* v46 : et avant la ligne d'état, en bas au centre */
 #dock,#hudL,#bar{pointer-events:none}
 #walkHint,#stateInfo,#spawnInfo,#soundInfo,#bar button{pointer-events:auto}   /* seuls l'aide, l'état et les boutons reçoivent la souris : l'espace vide entre eux laisse passer les clics et le survol */
-#presence,#nameTag{position:fixed;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
+#presence,#nameTag,#markMenu{position:fixed;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
 #presence{left:12px;top:12px}
 #presenceStatus.whoLink{cursor:pointer;text-decoration:underline dotted}
 .vcWin.whoWin{width:min(540px,96vw);height:auto;max-height:min(320px,60vh)}
@@ -52,6 +52,7 @@ body.touch #chatGrip{display:none}
 #walkHint input,#walkHint button{font:inherit;border:1px solid #000;border-radius:4px;padding:2px 6px;background:#fff;color:#000}
 #walkHint button{cursor:pointer}
 #chatInput{box-sizing:border-box;width:100%;margin-top:6px;font:inherit;padding:6px;border:2px solid #000;border-radius:6px}
+#markMenu{max-width:320px;z-index:40;overflow-wrap:anywhere}
 #nameTag{pointer-events:none;max-width:320px;z-index:13}   /* 1.15.288 : au-dessus du chat, qui recouvrait ses boutons ; 1.16.5 : et du pave de deplacement */
 #mapOverlay{position:fixed;inset:0;z-index:45;background:#000c;display:grid;place-items:center}
 #mapBox{background:#fff;color:#000;border:2px solid #000;border-radius:10px;padding:14px 16px;max-width:min(980px,94%);max-height:90%;overflow:auto;font:13px/1.4 ui-monospace,Consolas,monospace}
@@ -155,9 +156,13 @@ body.touch #chatGrip{display:none}
 #marks{position:fixed;inset:0;z-index:11;overflow:hidden;pointer-events:none;font:12px/18px ui-monospace,Consolas,monospace}
 .mark{position:absolute;left:0;top:0;white-space:nowrap;background:#ffffffe0;color:#000;border:1px solid #000;border-radius:10px;padding:0 8px 0 0}
 .mark b{display:inline-block;width:20px;text-align:center}
-.mark.clic{pointer-events:auto;cursor:pointer}
+.mark.clic{pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#markMenu[hidden]{display:none}
+#affDist{flex:1;min-width:70px}
 .mark.seul{padding:0}
 .mark.seul span{display:none}
+.mark.seul.clic:hover{padding:0 8px 0 0;z-index:99!important}
+.mark.seul.clic:hover span{display:inline}   /* 1.16.47 : le nom au survol */
 body.propre>:not(#view,#fade,#msg,#modal,#expWait,#groundWait,#mapOverlay,#mpAsk,#pvAsk),body.propre>:not(#view,#fade,#msg,#modal,#expWait,#groundWait,#mapOverlay,#mpAsk,#pvAsk) *{visibility:hidden!important}
 body.propre.propreMot>#toast{visibility:visible!important}
 #optsPanel .lrow button{margin-top:0}
@@ -233,7 +238,7 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #modal button{font:inherit;margin:10px 8px 0 0;padding:6px 14px;border:2px solid #000;border-radius:6px;background:#fff;cursor:pointer}
 #modal button.ok{background:#000;color:#fff}
 #nameTag div{font-size:11px}
-#nameTag .pickActs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#nameTag .pickActs,#markMenu .pickActs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #delPanel{position:fixed;right:10px;bottom:56px;z-index:30;max-width:340px;max-height:50vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
 #modPanel{position:fixed;right:10px;bottom:56px;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;width:360px;min-width:230px;min-height:120px;max-width:98vw;max-height:92vh;overflow:hidden;resize:both;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}#modPanel:not([style*=height]){max-height:50vh}#modPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#modPanel .mh{margin-top:0;cursor:move;touch-action:none;user-select:none}#modPanel .ma{flex-wrap:wrap}#modPanel .ml{flex:1 1 auto;min-height:0;overflow:auto;margin-top:5px;border-top:1px solid #000}#modPanel .dn{flex:1;word-break:break-word}#modPanel button,#modPanel label{font:inherit;font-size:12px;cursor:pointer}#modPanel button{padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000}   /* 1.15.255 ; 1.15.266 : fenetre deplacable et redimensionnable */
 body.touch #modPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:92vw;max-height:70vh;font-size:14px}body.touch #modPanel button,body.touch #modPanel label{min-height:40px;font-size:14px}
@@ -245,8 +250,8 @@ body.touch #lieuxWin{z-index:47;right:4vw;bottom:auto;top:6vh;width:92vw;height:
 body.touch #delPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:min(340px,92vw);max-height:70vh;font-size:14px}body.touch #delPanel button{min-height:40px;font-size:14px}   /* 1.15.249 */
 #delPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#delPanel .dn{flex:1;word-break:break-word}
 #delPanel button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
-#nameTag .pickActs button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
-#nameTag .pickActs button:hover{background:#000;color:#fff}
+#nameTag .pickActs button,#markMenu .pickActs button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
+#nameTag .pickActs button:hover,#markMenu .pickActs button:hover{background:#000;color:#fff}
 #movePad{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:25;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:8px;display:grid;grid-template-columns:repeat(3,auto);gap:5px;user-select:none;-webkit-user-select:none}
 #movePad[hidden]{display:none}
 #movePad.mpFree{right:auto;transform:none}   /* 1.15.208 : fenetre deplacee par son titre : left/top en pixels */
@@ -419,7 +424,7 @@ __I18N__
 <div id="creatorDot" tabindex="0" role="note" style="position:fixed;top:8px;left:8px;width:16px;height:16px;border-radius:50%;background:#f00;z-index:9999;display:none;box-shadow:0 0 10px #f00;"><span id="creatorTip" role="tooltip" data-i18n="page.creatorDot.tip">Mode créateur actif (Creator: true dans le config.json de la région).
 Il débloque : import de GLB, export des modifications (objets déplacés, effacés, importés), prise d'objets de plus de 100 m et import posé en vol.
 À retirer en production : ce point rouge disparaît avec le paramètre.</span></div>
-<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="modsBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="backBtn" type="button" hidden data-i18n="page.btn.back" data-i18n-title="page.btn.back.tip">Revenir</button><button id="placesBtn" type="button" hidden data-i18n="page.btn.places" data-i18n-title="page.btn.places.tip">Lieux</button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="exportTilesBtn" type="button" hidden></button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
+<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="modsBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="backBtn" type="button" hidden data-i18n="page.btn.back" data-i18n-title="page.btn.back.tip">Revenir</button><button id="placesBtn" type="button" hidden data-i18n="page.btn.places" data-i18n-title="page.btn.places.tip">Lieux</button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="exportTilesBtn" type="button" hidden></button><button id="exportZonesBtn" type="button" hidden></button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
 <script type="application/json" id="cfg">__CONFIG__</script>
 <script type="application/json" id="oar">__OAR__</script>
 <script type="application/octet-stream" id="glb">__GLB_B64__</script>
@@ -1598,13 +1603,13 @@ if (C.panel !== false) {
   const rgOarR = mk('input', { type: 'range', id: 'visOarRange', min: 1, max: 5, step: 0.25 }), vOarR = mk('span'), wOarR = mk('label');   // 1.15.294 : portée des lumières de l'OAR, multipliée
   const rgSea = mk('input', { type: 'range', min: -50, max: 250, step: 0.5 }), vSea = mk('span');   // v1.9.15 : hauteur de la mer (repère de la région)
   const save = () => { try { localStorage.setItem(key, JSON.stringify(Object.assign({ ol: 2 }, st))); } catch (e) {} };   // ol : 1.16.42 : 100 % enregistre avant n'etait que l'ancien defaut
-  const sync = () => { cbRetina.checked = st.retina; cbSea.checked = st.sea; cbAnim.checked = st.anim; cbAnim.disabled = !st.sea; rgWave.value = st.wave; vWave.textContent = Number(st.wave).toFixed(1); rgWave.disabled = !st.anim || !st.sea;
+  const sync = () => { cbRetina.checked = st.retina; cbSea.checked = st.sea; cbAnim.checked = st.anim; cbAnim.disabled = !st.sea; rgWave.value = st.wave; vWave.textContent = Number(st.wave).toFixed(1); rgWave.disabled = !st.sea;
     const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); rgOar.value = st.oarLight; vOar.textContent = tr('page.opt.metal.pct', st.oarLight); wOarN.hidden = wOarR.hidden = wOar.hidden = !viewer.oarLightCount(); rgOarR.value = st.oarRange; vOarR.textContent = '× ' + st.oarRange; zoneSync(); rgOarN.value = st.oarMax; vOarN.textContent = st.oarMax; if (qualSync) qualSync(); if (oarFxSync) oarFxSync(); };
   const apply = () => { viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100, oarRange: st.oarRange }); viewer.oarLightMax(st.oarMax); sync(); save(); };
   cbRetina.onchange = () => { st.retina = cbRetina.checked; apply(); };
   cbSea.onchange = () => { st.sea = cbSea.checked; apply(); };   // v52 : afficher / masquer la mer
   cbAnim.onchange = () => { st.anim = cbAnim.checked; apply(); };
-  rgWave.oninput = () => { st.wave = parseFloat(rgWave.value); apply(); };
+  rgWave.oninput = () => { st.wave = parseFloat(rgWave.value); if (st.anim) { viewer.setCfg({ wave: st.wave }); sync(); save(); } else { st.anim = st.wave > 0; apply(); } };   // 1.16.47 : le curseur anime la mer ; la mer n'est pas reconstruite a chaque cran
   rgSea.oninput = () => { st.seaM = parseFloat(rgSea.value); apply(); };
   rgMetal.oninput = () => { st.metal = parseFloat(rgMetal.value); apply(); try { localStorage.setItem(METAL_ASKED, '1'); localStorage.setItem(METAL_KEY, String(st.metal)); } catch (e) {} const ma = document.getElementById('metalAsk'); if (ma) ma.remove(); fxCancel('metalAsk'); };   // toucher au curseur vaut reponse
   rgOar.oninput = () => { st.oarLight = parseFloat(rgOar.value); apply(); };
@@ -1976,13 +1981,19 @@ if (C.panel !== false) {
   {
     // 1.16.39 : cartouche « Affichage », sous Qualite : reperes a travers les murs (tous eteints au depart ; les cones des zones gardent leur reglage, touche T), cases « Affichages » de Réglages
     // (les memes, toujours d'accord), et ecran propre
-    const AK = 'glb2html_aff', AH = 'glb2html_affhide', DUREES = [10, 30, 60, 300, 0]; let af = { marks: [], clean: 30 };
-    try { const o = JSON.parse(localStorage.getItem(AK) || 'null'); if (o) { if (Array.isArray(o.marks)) af.marks = o.marks.filter(k => typeof k === 'string'); if (DUREES.includes(o.clean)) af.clean = o.clean; } } catch (e) {}
+    const AK = 'glb2html_aff', AH = 'glb2html_affhide', DUREES = [10, 30, 60, 300, 0], LOINS = [5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 300, 0]; let af = { marks: [], clean: 30, loin: 0 };
+    try { const o = JSON.parse(localStorage.getItem(AK) || 'null'); if (o) { if (Array.isArray(o.marks)) af.marks = o.marks.filter(k => typeof k === 'string'); if (DUREES.includes(o.clean)) af.clean = o.clean; if (LOINS.includes(o.loin)) af.loin = o.loin; } } catch (e) {}
     const garde = () => { try { localStorage.setItem(AK, JSON.stringify(af)); } catch (e) {} };
     const q = mk('div', { id: 'aff' }), qb = mk('button', { type: 'button', id: 'affBtn' }), qp = mk('div', { id: 'affPanel' }), titre = t => qp.append(mk('div', { className: 'affT', textContent: t }));
     const ligne = (id, text, tip) => { const cb = mk('input', { type: 'checkbox', id }), l = mk('label', { className: 'qrow' }); if (tip) l.dataset.tip = tip; l.append(cb, mk('span', { textContent: text })); qp.append(l); return cb; };
     titre(tr('page.aff.marks'));
-    const SIGNE = { portal: '\u25ce', door: '\u25af', lamp: '\u2600', vehicle: '\u25b2', seat: '\u25a0', sound: '\u266a', zone: '\u25c6' }, GENRES = Object.keys(SIGNE).map(k => { const cb = ligne('affM_' + k, SIGNE[k] + ' ' + tr('page.aff.m.' + k), tr(k === 'seat' && C.tiles ? 'page.aff.m.seat.tip' : k === 'sound' ? 'page.aff.m.sound.tip' : k === 'zone' ? 'page.aff.m.zone.tip' : 'page.aff.m.tip')); cb.checked = af.marks.includes(k); cb.onchange = () => { af.marks = GENRES.filter(g => g.cb.checked).map(g => g.k); garde(); marques(); }; return { k, cb }; });
+    // 1.16.47 : « Tous » : coche ou decoche les genres que la region a ; curseur : reperes a cette distance au plus (dernier cran : sans limite)
+    const cbT = ligne('affM_all', tr('page.aff.m.all'), tr('page.aff.m.all.tip')), vusG = () => GENRES.filter(g => !g.cb.parentNode.hidden), tousSync = () => { const v = vusG(), n = v.filter(g => g.cb.checked).length; cbT.checked = v.length > 0 && n === v.length; cbT.indeterminate = n > 0 && n < v.length; cbT.parentNode.hidden = !v.length; lD.hidden = !v.length; };
+    const noteG = () => { af.marks = GENRES.filter(g => g.cb.checked).map(g => g.k); garde(); tousSync(); marques(); };
+    cbT.onchange = () => { for (const g of vusG()) g.cb.checked = cbT.checked; noteG(); };
+    const lD = mk('label', { className: 'qrow' }), rD = mk('input', { type: 'range', id: 'affDist', min: 0, max: LOINS.length - 1, step: 1 }), vD = mk('span'), dSync = () => { rD.value = LOINS.indexOf(af.loin); vD.textContent = af.loin ? tr('page.aff.dist.m', af.loin) : tr('page.aff.dist.all'); rD.setAttribute('aria-valuetext', vD.textContent); };
+    lD.dataset.tip = tr('page.aff.dist.tip'); lD.append(mk('span', { textContent: tr('page.aff.dist') }), rD, vD); qp.append(lD); dSync(); rD.oninput = () => { af.loin = LOINS[rD.value]; dSync(); garde(); marques(); };
+    const SIGNE = { portal: '\u25ce', door: '\u25af', lamp: '\u2600', vehicle: '\u25b2', seat: '\u25a0', sound: '\u266a', zone: '\u25c6' }, GENRES = Object.keys(SIGNE).map(k => { const cb = ligne('affM_' + k, SIGNE[k] + ' ' + tr('page.aff.m.' + k), tr(k === 'seat' && C.tiles ? 'page.aff.m.seat.tip' : k === 'sound' ? 'page.aff.m.sound.tip' : k === 'zone' ? 'page.aff.m.zone.tip' : 'page.aff.m.tip')); cb.checked = af.marks.includes(k); cb.onchange = () => noteG(); return { k, cb }; });
     const cbC = ligne('affCones', tr('page.aff.cones'), tr('page.aff.cones.tip')); cbC.onchange = () => viewer.setCones(cbC.checked, true);
     // 1.16.44 : tous les feux d'un coup, pour tous les visiteurs : createur seul
     const bF = mk('button', { type: 'button', id: 'affFires', hidden: true }); qp.append(bF); bF.onclick = () => { const on = viewer.feuxInfo().on === 0; if (viewer.feuxTous(on)) toast(tr(on ? 'page.aff.fires.lit' : 'page.aff.fires.out')); synchro(); };
@@ -1993,9 +2004,9 @@ if (C.panel !== false) {
     const dessine = t => {
       boucle = 0; const g = actifs(); if (!g.length) { boite.textContent = ''; pions.length = 0; return; }
       boucle = requestAnimationFrame(dessine); if (document.body.classList.contains('propre')) return;
-      if (t - relu > 700) { relu = t; liste = viewer.marksList(g, 30); }
+      if (t - relu > 700) { relu = t; liste = viewer.marksList(g, 30, af.loin); }
       const l = viewer.marksPlace(liste), pris = [];
-      while (pions.length < l.length) { const e = mk('div', { className: 'mark' }); e.onclick = () => { if (e.dataset.son && viewer.markClick(e.dataset.son)) relu = 0; };   /* 1.16.44 : le repere d'un son d'ambiance le coupe et le remet : son rond est souvent cache dans l'objet */  e.append(mk('b'), mk('span')); boite.append(e); pions.push(e); }
+      while (pions.length < l.length) { const e = mk('div', { className: 'mark' }); e.onclick = () => { if (tenu(e)) return; if (e.dataset.son && viewer.markClick(e.dataset.son)) relu = 0; };   /* 1.16.44 : le repere d'un son d'ambiance le coupe et le remet : son rond est souvent cache dans l'objet */  e.append(mk('b'), mk('span')); boite.append(e); pions.push(e); tenir(e); }
       pions.forEach((e, i) => {
         const p = l[i], m = liste[i]; if (!p) { e.hidden = true; return; }
         const n = VIDE.test(m.n) ? tr('page.aff.1.' + m.k) : m.n.length > 28 ? m.n.slice(0, 27) + '\u2026' : m.n, txt = n + ' \u00b7 ' + Math.round(p.d) + ' m' + (m.off ? ' \u00b7 ' + (m.feu ? tr('page.aff.out') : tr('page.aff.cut')) : ''), w = txt.length * 7 + 26, r = [p.x - 10, p.y - 10, p.x - 10 + w, p.y + 10];
@@ -2004,6 +2015,27 @@ if (C.panel !== false) {
         const b = e.firstChild, s = e.lastChild; if (b.textContent !== SIGNE[m.k]) b.textContent = SIGNE[m.k]; if (s.textContent !== txt) s.textContent = txt;
       });
     };
+    // 1.16.47 : clic long sur un repere : son menu. Un repere sans clic propre laisse passer la souris vers la region : le moteur demande ici ce qu'il y a sous le pointeur (onHold)
+    const menu = mk('div', { id: 'markMenu', hidden: true }); document.body.append(menu); let menuT = 0;
+    const menuFin = () => { menu.hidden = true; clearTimeout(menuT); };
+    const menuOuvre = (m, x, y) => {
+      menu.textContent = ''; const nm = document.getElementById('nameTag'); if (nm) nm.hidden = true;
+      menu.append(mk('b', { textContent: SIGNE[m.k] + ' ' + (VIDE.test(m.n) ? tr('page.aff.1.' + m.k) : m.n) })); const row = mk('div', { className: 'pickActs' });
+      const bt = (act, txt, f) => { const b = mk('button', { type: 'button', textContent: txt }); b.dataset.act = act; b.onmousedown = e => e.preventDefault(); b.onclick = () => { menuFin(); f(); }; row.append(b); };
+      bt('near', tr('page.pick.near', i18nNum(m.d, 0)), () => { if (!viewer.markNear(m)) toast(tr('page.deleted.gofail')); });
+      if (m.ref && viewer.isCreator && viewer.walking) bt('delete', tr('page.pick.delete'), () => { if (viewer.sonEfface(m.ref, true)) toast(tr('page.son.deleted')); relu = 0; });
+      menu.append(row); menu.hidden = false; menu.style.left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, x + 12)) + 'px'; menu.style.top = Math.max(8, Math.min(innerHeight - menu.offsetHeight - 8, y + 12)) + 'px';
+      clearTimeout(menuT); menuT = setTimeout(menuFin, 10000);
+    };
+    addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target)) menuFin(); }, true);
+    const sous = (x, y) => { let b = null, z = -1; if (boucle) pions.forEach((e, i) => { if (e.hidden || !liste[i]) return; const r = e.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && Number(e.style.zIndex) > z) { z = Number(e.style.zIndex); b = liste[i]; } }); return b; };
+    const tenir = e => {   // repere cliquable (son, feu) : il recoit la souris lui-meme
+      let t = 0, x = 0, y = 0; const non = () => clearTimeout(t);
+      e.onpointerdown = v => { non(); e.tenu = 0; if (v.pointerType === 'mouse' && v.button !== 0) return; x = v.clientX; y = v.clientY; const m = liste[pions.indexOf(e)]; if (m) t = setTimeout(() => { e.tenu = performance.now() + 3000; menuOuvre(m, x, y); }, 500); };
+      e.onpointermove = v => { if (Math.hypot(v.clientX - x, v.clientY - y) >= 6) non(); }; e.onpointerup = e.onpointercancel = e.onpointerleave = non; e.oncontextmenu = v => { if (e.tenu > performance.now()) v.preventDefault(); };
+    };
+    const tenu = e => { const o = e.tenu > performance.now(); e.tenu = 0; return o; };
+    viewer.onHold = sous; viewer.onMark = menuOuvre;
     const marques = () => { relu = 0; if (!boucle) boucle = requestAnimationFrame(dessine); };
     // les cases de Réglages, zone « Affichages » : la case d'origine agit, celle-ci la suit
     titre(tr('page.zone.view')); const miroir = [], place = mk('div', { id: 'affView' }); qp.append(place);
@@ -2022,7 +2054,7 @@ if (C.panel !== false) {
       if (!qp.hidden && performance.now() - mT > 4000) { mT = performance.now(); mN = viewer.metalInfo().metal; }   // tout le modele est parcouru : seulement cartouche ouvert, toutes les 4 s
       cbM.checked = st.metal > 0; const mt = mN ? tr('page.aff.metal.v', st.metal, mN) : tr('page.aff.metal.none', st.metal); if (vM.textContent !== mt) vM.textContent = mt;
       for (const m of miroir) { m.cb.checked = m.src.checked; m.cb.disabled = m.src.disabled; m.n.hidden = m.l.hidden; if (m.t) m.n.dataset.tip = m.t.dataset.t; }
-      const c = viewer.marksCount(); let ch = false; for (const g of GENRES) { const h = !c[g.k]; if (g.cb.parentNode.hidden !== h) { g.cb.parentNode.hidden = h; ch = true; } } if (ch && actifs().length) marques();
+      const c = viewer.marksCount(); let ch = false; for (const g of GENRES) { const h = !c[g.k]; if (g.cb.parentNode.hidden !== h) { g.cb.parentNode.hidden = h; ch = true; } } if (ch && actifs().length) marques(); tousSync();
       { const f = viewer.isCreator ? viewer.feuxInfo() : { n: 0 }; bF.hidden = !f.n; const t = f.n ? tr(f.on ? 'page.aff.fires.off' : 'page.aff.fires.on', f.n) : ''; if (bF.textContent !== t) bF.textContent = t; }
       cbC.checked = viewer.cones; cbC.parentNode.hidden = !viewer.getZones().length;
     };
@@ -2047,7 +2079,7 @@ if (C.panel !== false) {
     const vis = on => { q.hidden = !on; cbA.checked = on; try { localStorage.setItem(AH, on ? '0' : '1'); } catch (e) {} };
     const show = o => { qp.hidden = !o; qb.setAttribute('aria-expanded', o ? 'true' : 'false'); qb.textContent = (o ? '\u25be ' : '\u25b8 ') + tr('page.aff.title'); if (o) synchro(); };
     let hid = false; try { hid = localStorage.getItem(AH) === '1'; } catch (e) {}
-    cbA.onchange = () => vis(cbA.checked); bX.onclick = () => vis(false); qb.onclick = () => show(qp.hidden); q.append(qb, qp); q.hidden = hid; cbA.checked = !hid; show(false);
+    cbA.onchange = () => { vis(cbA.checked); if (cbA.checked) op.hidden = true; }; bX.onclick = () => vis(false); qb.onclick = () => show(qp.hidden); q.append(qb, qp); q.hidden = hid; cbA.checked = !hid; show(false);
     op.parentNode.insertBefore(q, op); cartLibre(q, qb, qp, 'aff');   // sous Qualite
     synchro(); setInterval(synchro, 500); if (af.marks.length) marques();
   }
@@ -2310,15 +2342,22 @@ if (C.walk) {
       eab.onclick = async () => { if (eab.disabled) return; eab.disabled = true; const t0 = eab.textContent; eab.textContent = tr('page.export.busy'); await new Promise(r => setTimeout(r, 30));
         try { const r = await exporte(() => viewer.exportModifiedTiles()); if (!r || r.error || !r.blob) { toast(tr('page.exportTiles.fail')); return; }
           const a2 = document.createElement('a'); a2.href = URL.createObjectURL(r.blob); a2.download = r.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000);
-          toast(tr('page.exportTiles.ok', r.count) + ' (' + tr('page.exportTile.stat', r.stat.deleted, r.stat.moved, r.stat.imported, r.stat.ghost, r.stat.solid) + ')');
+          toast(tr('page.exportTiles.ok', r.count) + ' (' + tr('page.exportTile.stat', r.stat.deleted, r.stat.moved, r.stat.imported, r.stat.ghost, r.stat.solid) + ')' + zonesMot(r));
         } catch (err) { console.log('[exportTiles] fail', err); toast(tr('page.exportTiles.fail')); } finally { eab.disabled = false; eab.textContent = t0; maj(); } };
       setInterval(maj, 2000); maj(); } }
+  // 1.16.47 : sons effaces ou remis : NOM.zones.json seul (createur, en promenade)
+  { const zb = document.getElementById('exportZonesBtn');
+    const maj = () => { const n = viewer.walking && viewer.isCreator ? viewer.sonsModif() : 0; zb.hidden = !n; if (n && !zb.disabled) zb.textContent = tr('page.btn.exportZones', n); };
+    zb.onmousedown = e => e.preventDefault();
+    zb.onclick = async () => { if (zb.disabled) return; zb.disabled = true; try { const r = await viewer.zonesExport(); if (!r || !r.data) { toast(tr('page.exportZones.fail')); return; } const a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([r.data], { type: 'application/json' })); a2.download = r.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000); toast(tr('page.exportZones.ok', r.name)); } finally { zb.disabled = false; maj(); } };
+    window.addEventListener('glb2html-deleted', maj); setInterval(maj, 2000); maj(); }
+  const zonesMot = r => r.zones ? ' ' + tr('page.exportZones.in') : r.zonesFail ? ' ' + tr('page.exportZones.fail') : '';
   const etb = document.getElementById('exportTileBtn'); const tst = document.getElementById('tileStatus');
   async function refreshTileStatus() { if (!tst) return; try { const s = await viewer.tileStatus(); if (!s || !s.current.file) { tst.style.display = 'none'; return; } const c = s.current; let txt = ''; let bg = '#222'; if (c.modified && !c.saved) { txt = tr('page.tileStatus.modified', c.base, c.deleted, c.moved); bg = '#b45309'; } else if (c.modified && c.saved) { txt = tr('page.tileStatus.saved', c.base, c.deleted, c.moved); bg = '#166534'; } else { txt = tr('page.tileStatus.clean', c.base); bg = '#222'; } if (s.others.length) { txt += ' | ' + tr('page.exportTile.others') + ' ' + s.others.map(o => tr('page.tileStatus.item', o.base, o.deleted, o.moved)).join(', '); } tst.textContent = txt; tst.style.display = 'inline-block'; tst.style.background = bg; } catch (e) { } }
-  if (etb) { etb.onmousedown = e => e.preventDefault(); etb.onclick = async () => { if (etb.disabled) return; etb.disabled = true; const _oldTxt = etb.textContent; etb.textContent = tr('page.export.busy'); await new Promise(r => setTimeout(r, 30)); try { const r = await exporte(() => viewer.pickExportTile()); if (!r) { toast(tr('page.exportTile.fail')); return; } if (r.error === 'notiles') { toast(tr('page.exportTile.notiles')); return; } if (!r.data) { toast(tr('page.exportTile.fail')); return; } const blob = new Blob([r.data], { type: 'model/gltf-binary' }); const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob); a2.download = r.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000); let msg = tr('page.exportTile.ok'); { const s = viewer.lastTileStat(); if (s) msg += ' (' + tr('page.exportTile.stat', s.deleted, s.moved, s.imported, s.ghost, s.solid) + ')'; } if (r.others && r.others.length) { msg += ' | ' + tr('page.exportTile.others') + ' ' + r.others.map(o => tr('page.tileStatus.item', o.base, o.deleted, o.moved)).join(', '); } toast(msg); refreshTileStatus(); } catch (err) { console.log('[exportTile] fail', err); toast(tr('page.exportTile.fail')); } finally { etb.disabled = false; etb.textContent = _oldTxt; } }; } setInterval(refreshTileStatus, 800);   // 1.15.132 : tuile modifiee non enregistree
+  if (etb) { etb.onmousedown = e => e.preventDefault(); etb.onclick = async () => { if (etb.disabled) return; etb.disabled = true; const _oldTxt = etb.textContent; etb.textContent = tr('page.export.busy'); await new Promise(r => setTimeout(r, 30)); try { const r = await exporte(() => viewer.pickExportTile()); if (!r) { toast(tr('page.exportTile.fail')); return; } if (r.error === 'notiles') { toast(tr('page.exportTile.notiles')); return; } if (!r.data) { toast(tr('page.exportTile.fail')); return; } const blob = new Blob([r.data], { type: r.mime || 'model/gltf-binary' }); const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob); a2.download = r.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000); let msg = tr('page.exportTile.ok'); { const s = viewer.lastTileStat(); if (s) msg += ' (' + tr('page.exportTile.stat', s.deleted, s.moved, s.imported, s.ghost, s.solid) + ')'; } if (r.others && r.others.length) { msg += ' | ' + tr('page.exportTile.others') + ' ' + r.others.map(o => tr('page.tileStatus.item', o.base, o.deleted, o.moved)).join(', '); } toast(msg + zonesMot(r)); refreshTileStatus(); } catch (err) { console.log('[exportTile] fail', err); toast(tr('page.exportTile.fail')); } finally { etb.disabled = false; etb.textContent = _oldTxt; } }; } setInterval(refreshTileStatus, 800);   // 1.15.132 : tuile modifiee non enregistree
   try { if (typeof C !== 'undefined' && C.Creator) { window.__CREATOR__ = true; const _dot = document.getElementById('creatorDot'); if (_dot) { _dot.style.display = 'block'; setInterval(() => { try { _dot.style.opacity = _dot.style.opacity === '0' ? '1' : '0'; } catch (e) {} }, 500); } } } catch (e) {}   // 1.15.131 : Creator=True debloque sans clef salon, spot rouge ; 1.15.241 : plus de surcharge de localStorage.getItem (elle rendait « 1 » pour la clef du salon : envoyee au serveur, refusee, puis memorisee par vkSet) : les tests de createur lisent C.Creator
   viewer.onEdited = () => { try { if (efb && viewer.walking) efb.hidden = !(viewer.edited && !(viewer.tileStatus && viewer.tileStatus()) && !!(C.Creator || window.__CREATOR__ || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { /* bouton seulement */ } };   /* 1.15.189 */
-  if (efb) { efb.onmousedown = e => e.preventDefault(); efb.onclick = async () => { if (efb.disabled) return; efb.disabled = true; const _oldTxt = efb.textContent; efb.textContent = tr('page.export.busy'); await new Promise(r => setTimeout(r, 30)); try { const r = await exporte(() => viewer.pickExportFull()); if (!r) { toast(tr('page.exportFull.fail')); return; } if (r.error === 'tiles') { toast(tr('page.exportFull.tiles')); return; } if (r.error === 'noorig') { toast(tr('page.exportFull.noorig')); return; } if (!r.data) { toast(tr('page.exportFull.fail')); return; } const blob = new Blob([r.data], { type: 'model/gltf-binary' }); const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob); a2.download = r.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000); toast(tr('page.exportFull.ok')); } catch (err) { console.log('[exportFull] fail', err); toast(tr('page.exportFull.fail')); } finally { efb.disabled = false; efb.textContent = _oldTxt; } }; }   // 1.15.130 : export complet createur seul
+  if (efb) { efb.onmousedown = e => e.preventDefault(); efb.onclick = async () => { if (efb.disabled) return; efb.disabled = true; const _oldTxt = efb.textContent; efb.textContent = tr('page.export.busy'); await new Promise(r => setTimeout(r, 30)); try { const r = await exporte(() => viewer.pickExportFull()); if (!r) { toast(tr('page.exportFull.fail')); return; } if (r.error === 'tiles') { toast(tr('page.exportFull.tiles')); return; } if (r.error === 'noorig') { toast(tr('page.exportFull.noorig')); return; } if (!r.data) { toast(tr('page.exportFull.fail')); return; } const blob = new Blob([r.data], { type: r.mime || 'model/gltf-binary' }); const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob); a2.download = r.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000); toast(tr('page.exportFull.ok') + zonesMot(r)); } catch (err) { console.log('[exportFull] fail', err); toast(tr('page.exportFull.fail')); } finally { efb.disabled = false; efb.textContent = _oldTxt; } }; }   // 1.15.130 : export complet createur seul
   // position à noter (m, une décimale) : l'avatar en promenade, sinon la cible de la vue globale (le cercle d'atterrissage)
   const f1 = v => (Math.round(v * 10) / 10).toFixed(1), f2 = v => (Math.round(v * 100) / 100).toFixed(2);   // f2 : yaw en radians, 2 decimales (meme arrondi que le yaw de « Copier ma position »)
   const posTick = () => {

@@ -751,6 +751,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 27/12/2026 |            | 1.16.44 | Lot 1.16.44 : son lié au feu, sons d'ambiance coupés au clic, repères Sons et Zones cliquables, bouton « tous les feux » |
 | 27/12/2026 |            | 1.16.45 | Lot 1.16.45 : tous les feux s'éteignent d'un clic, même sans script ; zones cliquables : feux, fontaines, images |
 | 27/12/2026 |            | 1.16.46 | Lot 1.16.46 : clic long sur son avatar assis ou au volant : tourner, déplacer, monter, s'allonger ; réglage retenu |
+| 27/12/2026 |            | 1.16.47 | Lot 1.16.47 : clic long sur un repère : S'approcher ; case Tous et distance ; sons effacés par le créateur et exportés ; hauteur des vagues |
 
 ## Commandes utiles
 
