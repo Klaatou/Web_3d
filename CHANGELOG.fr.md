@@ -6,6 +6,19 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.52 - la fumée et les phares suivent leur objet
+- Constat de Klaatou : la fumée des pots d'échappement d'une moto reste sur place quand on la conduit. **Cause** : les particules ne connaissaient que leur place dans la région, pas l'objet qui les porte. Les lampes avaient le même défaut.
+- Particules et lampes suivent maintenant leur objet conduit, déplacé ou animé, position et direction, chez tous les visiteurs ; elles s'éteignent quand il est effacé.
+- **Exports** : l'objet seul emporte ses particules ; dans une tuile ou une région exportée, un objet déplacé garde les siennes, ses lampes et sa fiche de véhicule de l'OAR.
+- La page seule change.
+
+### 27/12/2026 : 1.16.51 - moteurs muets, pilote incliné
+- Constat de Klaatou : toujours pas de son dans une voiture d'Auto Salone. **Cause trouvée dans le fichier de la région** : une partie de ses véhicules n'ont aucun bruit de moteur dans leur script, et la page les laissait muets ; un bruit de démarrage seul suffisait aussi à écarter celui de la page.
+- **Tout véhicule à moteur a un bruit** : celui de son script, sinon celui de la page pour son genre. Vélos, voiliers et autres engins sans moteur, reconnus à leur nom, restent silencieux.
+- **Au volant**, le pavé de l'avatar a le bouton **Moteur : avec bruit / sans bruit** (créateur). « Copier le diagnostic » dit si le moteur joue.
+- **Incliner l'avatar** assis ou au volant : avant, arrière, côtés, par 15° ou 1°, et **Pivoter** d'un quart de tour. Gardé avec la place, pour tous.
+- **`presence_server.py` à remplacer** pour que les autres voient l'inclinaison.
+
 ### 27/12/2026 : 1.16.50 - bruits de moteur audibles
 - Constat de Klaatou : une voiture rendue pilotable n'a pas de son. **Cause** : le bruit partait, mais bien trop faible et presque tout dans les graves, que de petites enceintes ne rendent pas.
 - Bruits refaits pour les quatre genres : plus d'aigus, et environ 15 dB de plus à l'oreille au ralenti pour la voiture. Le curseur des sons d'ambiance les règle toujours.

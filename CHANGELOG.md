@@ -6,6 +6,19 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.52 - smoke and headlights follow their object
+- Klaatou's observation: the smoke of the exhaust pipes of a motorcycle stays in place when it is driven. **Cause**: the particles only knew their place in the region, not the object that carries them. The lamps had the same defect.
+- Particles and lamps now follow their object when it is driven, moved or animated, position and direction, for all visitors; they go out when it is deleted.
+- **Exports**: the object alone takes its particles along; in an exported tile or region, a moved object keeps its own, its lamps and its vehicle record of the OAR.
+- Only the page changes.
+
+### 27/12/2026: 1.16.51 - silent engines, leaning driver
+- Klaatou's observation: still no sound in a car of Auto Salone. **Cause found in the file of the region**: some of its vehicles have no engine noise in their script, and the page left them silent; a starting noise alone was also enough to discard that of the page.
+- **Every vehicle with an engine has a noise**: that of its script, otherwise that of the page for its kind. Bicycles, sailing boats and other things without an engine, known by their name, stay silent.
+- **At the wheel**, the pad of the avatar has the button **Engine: with noise / no noise** (creator). "Copy diagnostics" tells whether the engine is playing.
+- **Leaning the avatar**, seated or at the wheel: forward, backward, sideways, by 15° or 1°, and **Pivot** by a quarter turn. Kept with the place, for everyone.
+- **`presence_server.py` to be replaced** for the others to see the leaning.
+
 ### 27/12/2026: 1.16.50 - audible engine noises
 - Klaatou's observation: a car made drivable has no sound. **Cause**: the noise was played, but far too faint and almost all in the bass, which small speakers do not render.
 - Noises made again for the four kinds: more treble, and about 15 dB more to the ear at idle for the car. The slider of the ambient sounds still sets them.

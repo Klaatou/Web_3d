@@ -1535,18 +1535,18 @@ function createViewer(container, cfg0, loader) {
   let selfAv = null, selfKey = '';
   // 1.16.46 : place de l'avatar assis ou au volant, reglee par le visiteur (pave ouvert par un clic long sur son avatar, fleches gauche et droite en 3e personne) : v : decalage (m, repere du siege, qui peut
   // pencher), a : rotation, l : allonge. Retenue par le navigateur pour ce siege ou ce vehicule. Les autres recoivent la place et l'angle comme avant ; « lie » demande un serveur de presence 1.16.46
-  const AJ = { v: new THREE.Vector3(), a: 0, l: false, k: '', open: false, t: 0, q: new THREE.Quaternion(), w: new THREE.Vector3() }, AJ_MAX = 3;
+  const AJ = { v: new THREE.Vector3(), a: 0, p: 0, r: 0, l: false, k: '', open: false, t: 0, q: new THREE.Quaternion(), w: new THREE.Vector3() }, AJ_MAX = 3;
   const ajSiege = () => DRIVE.on ? (DRIVE.sp ? DRIVE.seat : null) : W.seat, ajCle = () => 'glb2html_assis_' + String(cfg.room || '');
   const ajLitTout = () => { try { const o = JSON.parse(localStorage.getItem(ajCle()) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
   function ajOuvre(S, veh) {   // reglage retenu pour cette place
     const n = S && S.n, x = S ? (veh ? 'v|' : 's|') + String((n && carryName(n)) || '').slice(0, 60) + '|' + S.l.toArray().map(c => c.toFixed(1)).join(',') : ''; AJ.k = x; AJ.open = false;
-    const e = x ? ajLitTout()[x] : null, ok = Array.isArray(e) && e.length === 5 && e.every(Number.isFinite); AJ.v.set(0, 0, 0); AJ.a = 0; AJ.l = false;
-    if (ok) { AJ.v.set(e[0], e[1], e[2]).clampLength(0, AJ_MAX); AJ.a = e[3]; AJ.l = e[4] === 1; }
+    const e = x ? ajLitTout()[x] : null, ok = Array.isArray(e) && (e.length === 5 || e.length === 7) && e.every(Number.isFinite); AJ.v.set(0, 0, 0); AJ.a = AJ.p = AJ.r = 0; AJ.l = false;
+    if (ok) { AJ.v.set(e[0], e[1], e[2]).clampLength(0, AJ_MAX); AJ.a = e[3]; AJ.l = e[4] === 1; AJ.p = e[5] || 0; AJ.r = e[6] || 0; }
   }
   function ajGarde() {
     clearTimeout(AJ.t); AJ.t = setTimeout(() => {
       if (!AJ.k) return; const o = ajLitTout(), r = c => Math.round(c * 1000) / 1000; delete o[AJ.k];
-      if (AJ.v.length() > 0.001 || Math.abs(AJ.a) > 0.001 || AJ.l) o[AJ.k] = [r(AJ.v.x), r(AJ.v.y), r(AJ.v.z), r(AJ.a), AJ.l ? 1 : 0];
+      if (AJ.v.length() > 0.001 || Math.abs(AJ.a) + Math.abs(AJ.p) + Math.abs(AJ.r) > 0.001 || AJ.l) o[AJ.k] = [r(AJ.v.x), r(AJ.v.y), r(AJ.v.z), r(AJ.a), AJ.l ? 1 : 0, r(AJ.p), r(AJ.r)];
       const k = Object.keys(o); for (const x of k.slice(0, Math.max(0, k.length - 200))) delete o[x]; try { localStorage.setItem(ajCle(), JSON.stringify(o)); } catch (e) {}
     }, 300); dirty = true;
   }
@@ -1557,7 +1557,10 @@ function createViewer(container, cfg0, loader) {
     AJ.v.add(AJ.w.set((-Math.sin(y) * f + Math.cos(y) * s) * d, u * d, (-Math.cos(y) * f - Math.sin(y) * s) * d).applyQuaternion(S.n.getWorldQuaternion(AJ.q).invert())).clampLength(0, AJ_MAX); ajGarde(); return true;
   }
   function ajTourne(a) { if (!ajSiege()) return false; AJ.a = Math.atan2(Math.sin(AJ.a + a), Math.cos(AJ.a + a)); if (!DRIVE.on) W.yaw += a; ajGarde(); return true; }
-  function ajZero() { if (!ajSiege()) return false; if (!DRIVE.on) W.yaw -= AJ.a; AJ.v.set(0, 0, 0); AJ.a = 0; AJ.l = false; ajGarde(); return true; }
+  // 1.16.51 : incliner l'avatar sur sa place, autour du bassin : p : tangage (positif : vers l'arriere), r : roulis (positif : vers la gauche) ; s'ajoute a l'inclinaison gardee pour tous (fiche du vehicule, i)
+  const ajTour = a => Math.atan2(Math.sin(a), Math.cos(a)), ajInc = () => { const i = DRIVE.on && DRIVE.veh && DRIVE.veh.i; return i ? [ajTour(i[0] + AJ.p), ajTour(i[1] + AJ.r)] : [AJ.p, AJ.r]; };
+  function ajPenche(p, r) { if (!ajSiege()) return false; AJ.p = ajTour(AJ.p + p); AJ.r = ajTour(AJ.r + r); ajGarde(); return true; }
+  function ajZero() { if (!ajSiege()) return false; if (!DRIVE.on) W.yaw -= AJ.a; AJ.v.set(0, 0, 0); AJ.a = AJ.p = AJ.r = 0; AJ.l = false; ajGarde(); return true; }
   function ajClic(nx, ny) {   // l'avatar du visiteur est-il sous le pointeur ? Ce sur quoi il est assis (cabine, dossier) ne le cache pas ; le reste du decor, si
     const S = ajSiege(); if (!walking || zoneEditor || W.view === 'fps' || !S || !selfAv || !selfAv.visible) return false;
     camera.updateMatrixWorld(true); tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera); const h = tpRay.intersectObject(selfAv, true).find(x => x.object.visible); if (!h) return false;
@@ -1573,7 +1576,7 @@ function createViewer(container, cfg0, loader) {
     if (!show) { if (selfAv && selfAv.visible) { selfAv.visible = false; dirty = true; } return; }
     const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv;
     if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv); scene.add(selfAv); selfKey = key; }
-    const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D || W.seat ? ajYaw() : W.yaw; selfAv.userData.sit = !!(D || W.seat); selfAv.userData.lie = selfAv.userData.sit && AJ.l; avatarGait(selfAv); dirty = true;
+    const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D || W.seat ? ajYaw() : W.yaw; selfAv.userData.sit = !!(D || W.seat); selfAv.userData.lie = selfAv.userData.sit && AJ.l; selfAv.userData.inc = selfAv.userData.sit ? ajInc() : null; avatarGait(selfAv); dirty = true;
   }
   // sol sous un point de caméra : la surface la plus haute à moins de 1 m au-dessus, sinon (point enfoui sous le relief) la plus haute à moins de 12 m au-dessus
   const eyeH = () => W.seat ? SIT_H + (AJ.l ? 0.3 : SIT_EYE) : cfg.eyeHeight;   // 1.16.10 : hauteur des yeux au-dessus de W.pos
@@ -2502,7 +2505,7 @@ function createViewer(container, cfg0, loader) {
   // marche : bras et jambes se balancent selon la vitesse reellement parcourue (les pairs sont lisses, pas animes par le serveur), l'animal fait de petits rebonds ; vrai tant que ca bouge
   function avatarGait(g) {
     const u = g.userData, b = u.bodyG, now = performance.now();
-    { const s = u.sit ? (u.lie ? 2 : 1) : 0; if (b && (b.userData.sit || 0) !== s) avatarSit(g, s); }
+    { const s = u.sit ? (u.lie ? 2 : 1) : 0; if (b && (b.userData.sit || 0) !== s) { const o = b.userData.droit; if (o) { b.position.copy(o.p); b.quaternion.copy(o.q); b.userData.droit = null; } avatarSit(g, s); } if (b && s) avatarPenche(b, u.inc); }
     if (u.sit) { u.gt = undefined; return false; }   // 1.16.10 : assis : pas de marche, meme si le siege bouge
     if (u.gt === undefined) { u.gt = now; u.gx = g.position.x; u.gz = g.position.z; u.amp = 0; u.ph = 0; return false; }
     const dt = (now - u.gt) / 1000;
@@ -2521,6 +2524,12 @@ function createViewer(container, cfg0, loader) {
   }
   // 1.16.10 : pose assise : l'avatar est place SIT_H sous l'assise ; cuisses a l'horizontale, tibias vers le bas, mains vers les genoux ; quille et animal (sans jambes) : poses sur l'assise
   const SIT_H = 0.5, SIT_EYE = 0.75;
+  function avatarPenche(b, i) {   // 1.16.51 : droit : la pose assise ou allongee, sans inclinaison ; le corps tourne autour du bassin, le nom et le losange restent droits
+    const p = (i && i[0]) || 0, r = (i && i[1]) || 0, k = p.toFixed(3) + ',' + r.toFixed(3); let o = b.userData.droit; if (o ? o.k === k : k === '0.000,0.000') return;
+    if (!o) o = b.userData.droit = { p: b.position.clone(), q: b.quaternion.clone() };
+    o.k = k; const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(p, 0, r, 'ZXY')); b.quaternion.copy(q).multiply(o.q); b.position.copy(o.p); b.position.y -= SIT_H; b.position.applyQuaternion(q); b.position.y += SIT_H; dirty = true;
+  }
+  const incOk = i => (Array.isArray(i) && i.length === 2 && i.every(x => Number.isFinite(x) && Math.abs(x) <= 3.2) ? [i[0], i[1]] : null);
   function avatarSit(g, on) {
     const b = g.userData.bodyG, T = g.userData.av >> 1; b.userData.sit = on; dirty = true;
     for (const l of b.userData.limbs) { l.o.rotation.x = !on ? 0 : l.k ? Math.PI / 2 - 0.05 : 0.7; if (l.k) l.k.rotation.x = on ? -Math.PI / 2 + 0.05 : 0; }
@@ -2583,7 +2592,7 @@ function createViewer(container, cfg0, loader) {
     const av = Number.isInteger(q.av) && q.av >= 0 && q.av < AV_N ? q.av : 0;   // 1.14.34 : un ancien serveur n'envoie rien : quille
     const g = makeAvatar(q.name, q.color | 0, av); g.visible = false; scene.add(g);
     const peer = { id: q.id, name: q.name, color: q.color | 0, av, k: typeof q.k === 'string' ? q.k.slice(0, 24) : '', g, tx: 0, ty: 0, tz: 0, tyaw: 0 };
-    g.userData.sit = q.sit === true; g.userData.lie = q.lie === true;   // 1.16.10 ; 1.16.46
+    g.userData.sit = q.sit === true; g.userData.lie = q.lie === true; g.userData.inc = incOk(q.inc);   // 1.16.10 ; 1.16.46 ; 1.16.51
     if (Array.isArray(q.p)) { peer.tx = q.p[0]; peer.ty = q.p[1]; peer.tz = q.p[2]; peer.tyaw = q.yaw || 0; g.position.set(peer.tx, peer.ty, peer.tz); g.rotation.y = peer.tyaw; g.visible = true; }
     P.peers.set(q.id, peer);
   }
@@ -3078,7 +3087,8 @@ function createViewer(container, cfg0, loader) {
     else if (m.t === 'pos') {
       const q = P.peers.get(m.id);
       if (q && Array.isArray(m.p) && m.p.every(Number.isFinite)) {
-        q.tx = m.p[0]; q.ty = m.p[1]; q.tz = m.p[2]; q.tyaw = Number.isFinite(m.yaw) ? m.yaw : q.tyaw; if (q.g.userData.sit !== (m.sit === true)) { q.g.userData.sit = m.sit === true; dirty = true; } if (!!q.g.userData.lie !== (m.lie === true)) { q.g.userData.lie = m.lie === true; dirty = true; }   /* 1.16.46 */
+        q.tx = m.p[0]; q.ty = m.p[1]; q.tz = m.p[2]; q.tyaw = Number.isFinite(m.yaw) ? m.yaw : q.tyaw; if (q.g.userData.sit !== (m.sit === true)) { q.g.userData.sit = m.sit === true; dirty = true; } { const i = incOk(m.inc), o = q.g.userData.inc; if (String(i) !== String(o || null)) { q.g.userData.inc = i; dirty = true; } }   /* 1.16.51 */
+        if (!!q.g.userData.lie !== (m.lie === true)) { q.g.userData.lie = m.lie === true; dirty = true; }   /* 1.16.46 */
         if (!q.g.visible) { q.g.position.set(q.tx, q.ty, q.tz); q.g.rotation.y = q.tyaw; q.g.visible = true; }
       }
     }
@@ -3435,10 +3445,10 @@ function createViewer(container, cfg0, loader) {
     }
     if (now - (P.crT || 0) > 500) { P.crT = now; crSync(); }
     if (walking && P.ws && P.ws.readyState === 1 && P.id && now - P.last > 90) {
-      const D = DRIVE.on && DRIVE.sp ? DRIVE : null, q = D ? D.sp : W.pos, cur = [r2(q.x), r2(q.y), r2(q.z), r2(D || W.seat ? ajYaw() : W.yaw), D || W.seat ? (AJ.l ? 2 : 1) : 0], s = P.sent;   // 1.16.30 : au volant : assis
+      const D = DRIVE.on && DRIVE.sp ? DRIVE : null, q = D ? D.sp : W.pos, cur = [r2(q.x), r2(q.y), r2(q.z), r2(D || W.seat ? ajYaw() : W.yaw), D || W.seat ? (AJ.l ? 2 : 1) : 0, ...(D || W.seat ? ajInc().map(r2) : [0, 0])], s = P.sent;   // 1.16.30 : au volant : assis
       if (now - P.last > 1000 || cur.some((v, i) => Math.abs(v - s[i]) > 0.004)) {
         P.last = now; P.sent = cur;
-        P.ws.send(JSON.stringify({ t: 'pos', p: cur.slice(0, 3), yaw: cur[3], sit: cur[4] > 0 || undefined, lie: cur[4] === 2 || undefined }));
+        P.ws.send(JSON.stringify({ t: 'pos', p: cur.slice(0, 3), yaw: cur[3], sit: cur[4] > 0 || undefined, lie: cur[4] === 2 || undefined, inc: cur[5] || cur[6] ? cur.slice(5, 7) : undefined }));
       }
     }
     objSend(now);
@@ -4152,7 +4162,7 @@ function createViewer(container, cfg0, loader) {
   // Rendu : plans face camera instancies (un lot par texture et mode de fusion), sans eclairage, sans ecriture de profondeur. cfg.oarParticles === false : tout est retire, plus rien n'est emis.
   const PS_MAX = 2000, PS_SRC_MAX = 400, PS_NEAR = 60, PS_FAR = 140, PS_BACK = 30, PS_LIST_MAX = 512, PS_TEX_URL_MAX = 200;
   const PS = { src: [], base: '', data: null, groups: new Map(), tex: new Map(), def: null, count: 0, last: 0, m: new THREE.Matrix4(), fr: new THREE.Frustum(), sp: new THREE.Sphere(), v: new THREE.Vector3(), w: new THREE.Vector3(),
-    q: new THREE.Quaternion(), q2: new THREE.Quaternion(), qm: new THREE.Quaternion(), sc: 1, M: null, rnd: Math.random, frames: 0 };
+    q: new THREE.Quaternion(), q2: new THREE.Quaternion(), qm: new THREE.Quaternion(), sc: 1, M: null, rnd: Math.random, frames: 0, imp: new Map() };   // imp : textures venues d'un objet importe (1.16.52)
   const psNum = v => typeof v === 'number' && Number.isFinite(v);
   const psVec = (a, n) => Array.isArray(a) && a.length === n && a.every(psNum);
   function psDefTex() {
@@ -4167,7 +4177,7 @@ function createViewer(container, cfg0, loader) {
     let t = PS.tex.get(name);
     if (t) return t.ready ? t.tex : psDefTex();
     t = { tex: null, ready: false }; PS.tex.set(name, t);
-    const url = FX.imgs.has(name) ? (FX.data ? (Object.prototype.hasOwnProperty.call(FX.data, name) && /^data:image\//.test(FX.data[name]) ? FX.data[name] : '') : FX.base + name) : PS.data ? (Object.prototype.hasOwnProperty.call(PS.data, name) && /^data:image\//.test(PS.data[name]) ? PS.data[name] : '') : PS.base + name;   // 1.15.275 : page autonome : images dans la page, aucune requete
+    const url = PS.imp.has(name) ? PS.imp.get(name) : FX.imgs.has(name) ? (FX.data ? (Object.prototype.hasOwnProperty.call(FX.data, name) && /^data:image\//.test(FX.data[name]) ? FX.data[name] : '') : FX.base + name) : PS.data ? (Object.prototype.hasOwnProperty.call(PS.data, name) && /^data:image\//.test(PS.data[name]) ? PS.data[name] : '') : PS.base + name;   // 1.15.275 : page autonome : images dans la page, aucune requete
     if (!url) return psDefTex();
     try {
       new THREE.TextureLoader().load(url, tx => { tx.colorSpace = THREE.SRGBColorSpace; t.tex = tx; t.ready = true; for (const g of PS.groups.values()) if (g.name === name) g.mat.uniforms.map.value = tx; dirty = true; }, undefined, () => { t.tex = null; });
@@ -4203,7 +4213,7 @@ function createViewer(container, cfg0, loader) {
     if (!psNum(e.burstRate) || !psNum(e.burstCount) || !psNum(e.burstRadius) || !psNum(e.maxAge) || e.maxAge <= 0) return null;
     const fl = new Set(Array.isArray(e.flags) ? e.flags.filter(f => typeof f === 'string') : []);
     const bl = Array.isArray(e.blend) && e.blend.length === 2 ? e.blend : null;
-    return ({ name: typeof e.name === 'string' ? e.name : '', p: e.position.slice(), q: e.rotation.slice(), pat: typeof e.pattern === 'string' ? e.pattern : 'none', rate: Math.max(0.01, e.burstRate), count: Math.min(256, Math.max(0, Math.round(e.burstCount))),
+    return ({ e, name: typeof e.name === 'string' ? e.name : '', p: e.position.slice(), q: e.rotation.slice(), pat: typeof e.pattern === 'string' ? e.pattern : 'none', rate: Math.max(0.01, e.burstRate), count: Math.min(256, Math.max(0, Math.round(e.burstCount))),
       radius: Math.max(0, e.burstRadius), speed: [Math.max(0, Math.min(e.speed[0], e.speed[1])), Math.max(0, Math.max(e.speed[0], e.speed[1]))], angle: e.angle.slice(), newAngle: e.newAngle === true,
       srcMax: psNum(e.srcMaxAge) ? Math.max(0, e.srcMaxAge) : 0, startAge: psNum(e.startAge) ? Math.max(0, e.startAge) : 0, omega: e.omega.slice(), accel: e.accel.slice(), maxAge: Math.min(60, e.maxAge),
       c0: e.startColor.map(v => Math.min(1, Math.max(0, v))), c1: e.endColor.map(v => Math.min(1, Math.max(0, v))), s0: e.startScale.map(v => Math.min(8, Math.max(0, v))), s1: e.endScale.map(v => Math.min(8, Math.max(0, v))),
@@ -4212,7 +4222,7 @@ function createViewer(container, cfg0, loader) {
       n: 0, t: 0, lp: 0, dead: false, rot: new THREE.Quaternion(), w: new THREE.Vector3(), tw: new THREE.Vector3(), wq: new THREE.Quaternion() });
   }
   function psSet(j, base, data) {
-    psClear(); PS.src = []; PS.tex.clear(); PS.data = data && typeof data === 'object' ? data : null;
+    psClear(); PS.src = PS.src.filter(s => s.imp && markLa(s.sn)); PS.tex.clear(); PS.data = data && typeof data === 'object' ? data : null;
     if (typeof base === 'string') PS.base = base;
     for (const e of (j && j.version === 1 && Array.isArray(j.sources) ? j.sources : []).slice(0, PS_LIST_MAX)) { const x = psSource(e); if (x) PS.src.push(x); }
     fxSources();   // 1.16.41
@@ -4269,11 +4279,11 @@ function createViewer(container, cfg0, loader) {
     camera.updateMatrixWorld(); PS.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); PS.fr.setFromProjectionMatrix(PS.m);
     const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     for (const s of PS.src) {
-      s.w.set(s.p[0], s.p[1], s.p[2]).applyMatrix4(M); s.wq.set(s.q[0], s.q[1], s.q[2], s.q[3]).premultiply(PS.qm);
+      suitPos(s, M, s.w); if (s.sn) s.sn.getWorldQuaternion(s.wq).multiply(s.sq); else s.wq.set(s.q[0], s.q[1], s.q[2], s.q[3]).premultiply(PS.qm);   // 1.16.52 : sn : objet que la source suit
       if (s.target) s.tw.set(s.target[0], s.target[1], s.target[2]).applyMatrix4(M); else s.tw.copy(s.w);
       s.dist = s.w.distanceTo(camera.position);
       if (s.fx ? !fxOn(s.fx) : s.ff ? feuOff(s.ff) : s.feu && FEU.off) {   /* 1.16.44 : feu : sans script au clic, eteint par « tous les feux » */ if (s.t) { s.t = 0; s.lp = 0; s.rot.identity(); } s.dead = false; continue; }   // 1.16.41 : eteinte par un clic : plus de salve, les dernieres particules finissent leur vie
-      if (s.dead || still) continue;
+      if (s.dead || still || (s.sn ? !visibleUp(s.sn) : s.imp)) continue;
       const rr = Math.min(12, s.speed[1] * s.maxAge * PS.sc + s.radius * PS.sc + 1);
       if (s.dist > PS_FAR || (s.dist > PS_BACK && !PS.fr.intersectsSphere(PS.sp.set(s.w, rr)))) { s.lp = s.t > 0 ? s.t : 0; continue; }   // trop loin, ou hors champ au-dela de PS_BACK : pas de salve (pas de rattrapage au retour) ; 1.15.244 : en dessous de PS_BACK une source hors champ continue, sinon elle paraissait eteinte quand on se retourne
       psEmit(s, dt, now);
@@ -4303,7 +4313,70 @@ function createViewer(container, cfg0, loader) {
       if (k) { g.off.needsUpdate = g.col.needsUpdate = g.siz.needsUpdate = true; dirty = true; }
     }
   }
+
+  // 1.16.52 : particules et lampes de l'OAR qui suivent leur objet (fumee d'echappement, phares) quand il est conduit, deplace, efface ou anime. Leurs fichiers ne donnent que des places : la source est rattachee
+  // a l'objet la premiere fois qu'il bouge, d'apres sa pose d'origine : la partie du meme nom a cette place si le GLB l'a, sinon (partie invisible) l'objet de 12 m au plus dont la boite contient la source.
+  // e.sn : objet, e.sl : place dans son repere, e.sq : rotation. Pose d'origine : extras.depuis (objet deplace puis exporte), sinon celle d'avant la premiere prise
+  const SUIT = { t: 0, faits: new Map(), dep: [], a: null, b: null, n: -1, v: new THREE.Vector3(), m: new THREE.Matrix4() }, SUIT_MARGE = 0.2;
+  const suitListe = () => [PS.src, oarLights];
+  function origOf(n) {
+    const d = n && n.userData && n.userData.depuis; if (Array.isArray(d) && d.length === 10 && d.every(Number.isFinite)) return { p: new THREE.Vector3(d[0], d[1], d[2]), q: new THREE.Quaternion(d[3], d[4], d[5], d[6]), s: new THREE.Vector3(d[7], d[8], d[9]) };
+    return CARRY_ORIG.get(n);
+  }
+  function suitOrig(n) {   // matrice monde d'origine
+    const k = KFM.by.get(n), o = origOf(n) || (k && k.bp && k.bq ? { p: k.bp, q: k.bq, s: n.scale } : null); if (!o) return n.matrixWorld.clone();
+    const m = new THREE.Matrix4().compose(o.p, o.q, o.s); return n.parent ? m.premultiply(n.parent.matrixWorld) : m;
+  }
+  function suitNoms(L) {   // e.st : objet qui porte la partie du meme nom a la place de la source, ou null
+    const N = new Map(), M = model.matrixWorld; for (const e of L) { e.st = null; if (!e.name) continue; if (!N.has(e.name)) N.set(e.name, []); N.get(e.name).push([e, new THREE.Vector3(e.p[0], e.p[1], e.p[2]).applyMatrix4(M)]); }
+    if (!N.size) return; const cache = new Map(), w = new THREE.Vector3();
+    model.traverse(o => { const c = N.get((o.userData && o.userData.name) || ''); if (!c) return; const top = carryNodeOf(o); if (!top || isImportedNode(top)) return; let m = cache.get(top); if (!m) cache.set(top, m = suitOrig(top).multiply(new THREE.Matrix4().copy(top.matrixWorld).invert())); w.setFromMatrixPosition(o.matrixWorld).applyMatrix4(m); for (const [e, p] of c) if (!e.st && w.distanceTo(p) < 0.06) e.st = top; });
+  }
+  function suitLie(n) {   // rattache a l'objet n les sources qui lui appartiennent
+    if (!model || !n || isImportedNode(n)) return 0; n.updateWorldMatrix(true, true);
+    const L = [].concat(...suitListe()).filter(e => !e.imp && e.sn !== n && e.p); if (!L.length) return 0;
+    const O = suitOrig(n), inv = new THREE.Matrix4().copy(O).invert(), M = model.matrixWorld, bx = new THREE.Box3(), t = new THREE.Box3(), ni = new THREE.Matrix4().copy(n.matrixWorld).invert(), og = mergeOrig(), w = SUIT.v, sz = new THREE.Vector3(), sO = new THREE.Vector3(), qO = new THREE.Quaternion(), pO = new THREE.Vector3();
+    n.traverse(o => { if (!o.isMesh) return; const g = (og && og.get(o)) || o.geometry; if (!g || !g.attributes || !g.attributes.position || !g.attributes.position.count) return; if (!g.boundingBox) g.computeBoundingBox(); bx.union(t.copy(g.boundingBox).applyMatrix4(SUIT.m.multiplyMatrices(ni, o.matrixWorld))); });
+    O.decompose(pO, qO, sO); if (bx.isEmpty()) return 0; bx.getSize(sz).multiply(sO); const grand = Math.max(sz.x, sz.y, sz.z) > 12, vol = sz.x * sz.y * sz.z, k = SUIT_MARGE / (Math.min(Math.abs(sO.x), Math.abs(sO.y), Math.abs(sO.z)) || 1);
+    const C = L.filter(e => bx.distanceToPoint(w.set(e.p[0], e.p[1], e.p[2]).applyMatrix4(M).applyMatrix4(inv)) <= k), neuf = C.filter(e => e.st === undefined || (e.st && !markLa(e.st))); if (neuf.length) suitNoms(neuf);
+    let r = 0; const qi = qO.clone().invert();
+    for (const e of C) {
+      let a = false, b = false; if (e.st) for (let q = e.st; q; q = q.parent) if (q === n) a = true; if (e.st) for (let q = n; q; q = q.parent) if (q === e.st) b = true;
+      if (e.st ? !(a || b) : grand || (e.sn && markLa(e.sn) && e.sv <= vol)) continue;
+      e.sn = n; e.sv = vol; e.sl = new THREE.Vector3(e.p[0], e.p[1], e.p[2]).applyMatrix4(M).applyMatrix4(inv); e.sq = Array.isArray(e.q) ? qi.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(SUIT.m.extractRotation(M))).multiply(new THREE.Quaternion(e.q[0], e.q[1], e.q[2], e.q[3])) : null; r++;
+    }
+    return r;
+  }
+  function suitPos(e, M, out) { if (e.sn) { if (markLa(e.sn)) return out.copy(e.sl).applyMatrix4(e.sn.matrixWorld); if (!e.imp) e.sn = null; } return out.set(e.p[0], e.p[1], e.p[2]).applyMatrix4(M); }
+  function suitTick(now) {   // trois fois par seconde : les objets qui viennent de bouger, d'etre effaces, ou qui bougent seuls
+    if (now - SUIT.t < 300 || !model || (!PS.src.length && !oarLights.length)) return; SUIT.t = now;
+    if (PS.src.some(q => q.imp && !markLa(q.sn))) { for (const q of PS.src) if (q.imp && !markLa(q.sn)) delete q.sn.userData.partLu; PS.src = PS.src.filter(q => !q.imp || markLa(q.sn)); }   // objet importe efface du decor, tuile dechargee
+    if (SUIT.a !== PS.src || SUIT.b !== oarLights || SUIT.n !== PS.src.length) { SUIT.a = PS.src; SUIT.b = oarLights; SUIT.n = PS.src.length; SUIT.faits.clear(); }
+    let budget = 12; const F = SUIT.faits, fait = (cle, n) => { if (!n || F.get(cle) === n) return; F.set(cle, n); suitLie(n); budget--; };
+    if (CARRY.node) { fait(CARRY.node, CARRY.node); for (const f of CARRY.follow) fait(f.n, f.n); }
+    SUIT.dep = SUIT.dep.filter(markLa); for (const n of SUIT.dep) if (budget > 0) fait(n, n);
+    for (const [r, n] of DELETED_NODES) if (budget > 0) fait(r, n);
+    for (const r of OBJ_MOVED) { const n = F.get(r); if (budget <= 0) break; if (n && (n === 1 ? now - SUIT.r < 3000 : markLa(n))) continue; const x = objFind(r); budget--; if (x) { F.set(r, x); suitLie(x); } else { F.set(r, 1); SUIT.r = now; } }
+    for (const e of KFM.list) if (budget > 0 && e.o && !e.door) fait(e.o, e.o);
+  }
+  // particules d'un objet a ecrire dans un GLB (extras.particles, places dans le repere voulu ; textures en data:)
+  async function partOut(n, pos, rot) {
+    n.updateWorldMatrix(true, true); suitLie(n); const L = [], T = {}, v = new THREE.Vector3(), q = new THREE.Quaternion(), r = x => Math.round(x * 1e5) / 1e5 + 0;
+    for (const s of PS.src) {
+      if (s.sn !== n || s.fx || !s.e || L.length >= 32) continue; pos(v.copy(s.sl)); rot(q.copy(s.sq)); const e = Object.assign({}, s.e, { position: v.toArray().map(r), rotation: q.toArray().map(r) }); delete e.uuid; delete e.target;
+      if (s.tex && !T[s.tex]) try { const u = PS.imp.get(s.tex) || (PS.data ? PS.data[s.tex] : PS.base + s.tex), b = await (await fetch(u)).blob(); if (/^image\//.test(b.type) && b.size < 300000) T[s.tex] = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }); } catch (x) { console.log('[export] texture de particules', s.tex, x); }
+      if (s.tex && !T[s.tex]) e.texture = null; L.push(e);
+    }
+    return L.length ? Object.assign({ particles: L }, Object.keys(T).length ? { particleTextures: T } : null) : null;
+  }
+  function partIn(o) {   // extras.particles d'un objet importe, ou d'une region exportee
+    const u = o.userData, L = u && u.particles; if (!Array.isArray(L) || u.partLu) return; Object.defineProperty(u, 'partLu', { value: true, enumerable: false, configurable: true });
+    const T = u.particleTextures && typeof u.particleTextures === 'object' ? u.particleTextures : {}; for (const k of Object.keys(T).slice(0, 16)) if (typeof T[k] === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(T[k]) && T[k].length < 450000 && !/[\/\\]|\.\./.test(k) && k.length <= PS_TEX_URL_MAX) PS.imp.set(k, T[k]);
+    for (const e of L.slice(0, 32)) { if (PS.src.length >= PS_LIST_MAX) break; const s = psSource(e); if (!s) continue; s.imp = true; s.sn = o; s.sl = new THREE.Vector3(...s.p); s.sq = new THREE.Quaternion(...s.q); PS.src.push(s); }
+  }
+  function suitBind(root) { root.traverse(o => { if (!o.userData) return; if (o.userData.depuis) SUIT.dep.push(o); if (o.userData.particles) partIn(o); }); }
   function psTick(now) {
+    suitTick(now);   // 1.16.52
     if (!PS.src.length) return;
     const dt = PS.last ? Math.min(0.1, (now - PS.last) / 1000) : 0; PS.last = now;
     if (dt > 0) psStep(dt, now);
@@ -4772,7 +4845,7 @@ function createViewer(container, cfg0, loader) {
     for (const f of FX.list) for (const [l, h] of [[f.tap, false], [f.cache, true]]) for (const e of l) { if (!par.has(e.n)) par.set(e.n, []); par.get(e.n).push([f, e.p, h]); }
     scope.traverse(o => {
       const c = o.userData && par.get(o.userData.name || ''); if (!c || (o.userData.name === undefined && !o.isMesh)) return;
-      o.getWorldPosition(wp).applyMatrix4(inv); const w = CARRY_ORIG.get(o); if (w && o.parent) wp.copy(w.p).applyMatrix4(o.parent.matrixWorld).applyMatrix4(inv);
+      o.getWorldPosition(wp).applyMatrix4(inv); const w = origOf(o); if (w && o.parent) wp.copy(w.p).applyMatrix4(o.parent.matrixWorld).applyMatrix4(inv);
       for (const [f, p, h] of c) if (fxPres([wp.x, wp.y, wp.z], p)) { if (h) { if (!f.nodes.includes(o)) { f.nodes.push(o); o.traverse(q => { q.userData.oarFeu = true; }); fxCache(f); } continue; } const L = FX.de.get(o) || []; if (!L.includes(f)) L.push(f); FX.de.set(o, L); }
     });
   }
@@ -4811,7 +4884,7 @@ function createViewer(container, cfg0, loader) {
     for (const s of PS.src) if (!s.fx) { if (!par.has(s.name)) par.set(s.name, []); par.get(s.name).push(s); }
     const nomme = o => { let p = o; while (p && p !== scope && !(p.userData && p.userData.name)) p = p.parent; return p && p !== scope ? p : o; };
     const lieu = (o, top) => {   // place dans l'OAR, meme si l'objet a ete deplace
-      const w = CARRY_ORIG.get(top); if (w) { m.compose(w.p, w.q, w.s); if (top.parent) m.premultiply(top.parent.matrixWorld); m.multiply(new THREE.Matrix4().copy(top.matrixWorld).invert()).multiply(o.matrixWorld); wp.setFromMatrixPosition(m); } else o.getWorldPosition(wp);
+      const w = origOf(top); if (w) { m.compose(w.p, w.q, w.s); if (top.parent) m.premultiply(top.parent.matrixWorld); m.multiply(new THREE.Matrix4().copy(top.matrixWorld).invert()).multiply(o.matrixWorld); wp.setFromMatrixPosition(m); } else o.getWorldPosition(wp);
       return wp.applyMatrix4(inv).toArray();
     };
     const note = (o, mesh, src) => { const top = carryNodeOf(o); if (!top || isImportedNode(o)) return; if (!tops.has(top)) tops.set(top, []); tops.get(top).push({ o, mesh, src, p: lieu(o, top) }); };
@@ -4938,7 +5011,7 @@ function createViewer(container, cfg0, loader) {
     for (const s of SLI.list) { for (const x of s.on) add(x, o => slideFaces(s, x, o)); for (const [l, d] of [[s.tap, 1], [s.back, -1]]) for (const x of l) add(x, o => { if (!SLI.de.has(o)) SLI.de.set(o, { s, d }); }); }
     scope.traverse(o => {
       const c = o.userData && par.get(o.userData.name || ''); if (!c || (o.userData.name === undefined && !o.isMesh)) return;
-      o.getWorldPosition(wp).applyMatrix4(inv); const w = CARRY_ORIG.get(o); if (w && o.parent) wp.copy(w.p).applyMatrix4(o.parent.matrixWorld).applyMatrix4(inv);   // deja deplace par quelqu'un : sa place d'origine
+      o.getWorldPosition(wp).applyMatrix4(inv); const w = origOf(o); if (w && o.parent) wp.copy(w.p).applyMatrix4(o.parent.matrixWorld).applyMatrix4(inv);   // deja deplace par quelqu'un : sa place d'origine
       for (const [p, f] of c) if (Math.hypot(wp.x - p[0], wp.y - p[1], wp.z - p[2]) <= OAR_GLOW_TOL) f(o);
     });
   }
@@ -5077,7 +5150,7 @@ function createViewer(container, cfg0, loader) {
       for (const e of TPS.list) if (e.at && !e.v) add('portal', e.n, brut(e.at));
     }
     if (g.has('door')) for (const d of DOOR.list) { const e = d.nodes.find(q => markLa(q.o) && visibleUp(q.o)); if (e) add('door', d.mv && d.mv[0] ? d.mv[0].parts[0].n : e.o.userData.name, noeud(e.o), e.o); else if (d.nodes.length === 0 && d.mv && d.mv[0]) add('door', d.mv[0].parts[0].n, brut(d.mv[0].parts[0].p)); }
-    if (g.has('lamp')) { for (const l of oarLights) add('lamp', l.name, brut(l.p)); for (const z of lightZones) add('lamp', z.label || z.id, new THREE.Vector3(z.x, z.y, z.z)); }
+    if (g.has('lamp')) { for (const l of oarLights) if (!l.sn || visibleUp(l.sn)) add('lamp', l.name, suitPos(l, M, new THREE.Vector3())); for (const z of lightZones) add('lamp', z.label || z.id, new THREE.Vector3(z.x, z.y, z.z)); }
     if (g.has('vehicle')) {
       REPE.veh = REPE.veh.filter(markLa); const vus = new Set();
       for (const o of REPE.veh) { const t = carryNodeOf(o) || o; if (vus.has(t) || !visibleUp(o)) continue; vus.add(t); add('vehicle', (t.userData && t.userData.name) || o.userData.name || t.name, noeud(t), t); const f = REPE.src.get(o); if (f) vus.add(f); }
@@ -5117,7 +5190,7 @@ function createViewer(container, cfg0, loader) {
   }
   let vueNette = false;   // ecran propre : les cones se cachent aussi, sans changer le choix de la touche T
   function cleanView(on) { vueNette = !!on; zoneLabelTick(); if (hoverZone) setHover(null); dirty = true; }
-  function tpBind(root) { root.traverse(o => { if (Array.isArray(o.userData.sits) && o.userData.sits.length && !tpSits(o)) REPE.sits.push(o); }); if (!LAMP.tp) root.traverse(o => { if (tpSits(o)) LAMP.tp++; }); tpsBind(root); vehBind(root); slidesBind(root); fxBind(root); feuBind(root); }
+  function tpBind(root) { suitBind(root); root.traverse(o => { if (Array.isArray(o.userData.sits) && o.userData.sits.length && !tpSits(o)) REPE.sits.push(o); }); if (!LAMP.tp) root.traverse(o => { if (tpSits(o)) LAMP.tp++; }); tpsBind(root); vehBind(root); slidesBind(root); fxBind(root); feuBind(root); }
   // 1.16.25 : panneaux de teleportation de l'OAR (NOM.teleports.json, repere du GLB brut) : destinations pour la fenetre Arrivees (touche L), et parties a cliquer de ceux qu'un script
   // commande (cle tap ; les sieges-teleporteurs se reconnaissent dans le GLB). Le fichier dit tout, meme les panneaux des tuiles pas encore chargees
   const TPS = { list: [], n: 0, de: new WeakMap(), sans: [], non: new WeakSet() };   // sans, non : places assises lointaines qui ne sont pas des teleporteurs (cle not, 1.16.27)
@@ -5144,7 +5217,7 @@ function createViewer(container, cfg0, loader) {
   function vehLit(e) {   // reglages d'une fiche (vehicles.json, ou GLB exporte), verifies ; places et directions laissees dans leur repere
     const v3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite), num = (x, a, b) => (Number.isFinite(x) && x >= a && x <= b ? x : 0), son = x => Array.isArray(x) && typeof x[0] === 'string' && num(x[1], 0, 1) ? [x[0], x[1]] : null;
     const vs = (Array.isArray(e.v) ? e.v : []).filter(x => num(x, 0.1, 400)).slice(0, 32), syn = PIL_G.includes(e.syn) ? e.syn : '';   // 1.16.49 : syn : bruit fabrique par la page ; sub : sous-marin ; ex : place exacte
-    return { t: e.t === 'boat' || e.t === 'fly' ? e.t : 'car', sub: e.sub === true, ex: e.ex === true, syn, f: v3(e.f) ? e.f : null, s: v3(e.s) ? e.s : null, z: v3(e.seat) ? e.seat : null, d: v3(e.d) ? e.d : null,
+    return { t: e.t === 'boat' || e.t === 'fly' ? e.t : 'car', sub: e.sub === true, ex: e.ex === true, muet: e.mute === true, i: incOk(e.i), syn, f: v3(e.f) ? e.f : null, s: v3(e.s) ? e.s : null, z: v3(e.seat) ? e.seat : null, d: v3(e.d) ? e.d : null,
       v: vs, r: num(e.r, 0.1, 100), a: num(e.a, 0.01, 20), start: e.snd ? son(e.snd.start) : null,
       loops: syn ? pilSons(syn, vs.length ? Math.max(...vs) : DRIVE_VMAX) : (e.snd && Array.isArray(e.snd.loops) ? e.snd.loops : []).slice(0, 8).map(x => Array.isArray(x) && Number.isFinite(x[0]) && son(x.slice(1)) ? [x[0], ...son(x.slice(1))] : null).filter(Boolean) };
   }
@@ -5162,7 +5235,7 @@ function createViewer(container, cfg0, loader) {
     for (const e of VEH.list) { if (!par.has(e.n)) par.set(e.n, []); par.get(e.n).push(e); }
     scope.traverse(o => {
       const c = o.userData && par.get(o.userData.name || ''); if (!c || (o.userData.name === undefined && !o.isMesh)) return;
-      const top = carryNodeOf(o), w = top && CARRY_ORIG.get(top); m.copy(vehRepos(o, top));   // 1.16.32 : portiere fermee, roue a l'arret
+      const top = carryNodeOf(o), w = top && origOf(top); m.copy(vehRepos(o, top));   // 1.16.32 : portiere fermee, roue a l'arret
       if (w) { const a = new THREE.Matrix4().compose(w.p, w.q, w.s); if (top.parent) a.premultiply(top.parent.matrixWorld); m.premultiply(new THREE.Matrix4().copy(top.matrixWorld).invert()).premultiply(a); }   // deja deplace par quelqu'un : sa place d'origine
       wp.setFromMatrixPosition(m).applyMatrix4(inv);
       const e = c.find(x => Math.hypot(wp.x - x.p[0], wp.y - x.p[1], wp.z - x.p[2]) <= OAR_GLOW_TOL); if (!e) return;
@@ -5184,7 +5257,7 @@ function createViewer(container, cfg0, loader) {
     const vh = vehOf(n); if (!vh) return null; n.updateWorldMatrix(true, true);
     const V = vh.V, m = vehRepos(vh.o, n), q = new THREE.Quaternion(), a = v => v.toArray().map(x => Math.round(x * 1e4) / 1e4 + 0); m.decompose(new THREE.Vector3(), q, new THREE.Vector3());
     const pt = p => a(new THREE.Vector3(...p).applyMatrix4(m).sub(o)), dir = d => a(new THREE.Vector3(...d).applyQuaternion(q)), x = { version: 1, t: V.t }, sons = {};
-    if (V.v && V.v.length) x.v = V.v; if (V.r) x.r = V.r; if (V.a) x.a = V.a; if (V.f) x.f = dir(V.f); if (V.d) x.d = dir(V.d); if (V.s) x.s = pt(V.s); if (V.z) x.seat = pt(V.z); if (V.sub) x.sub = true; if (V.ex) x.ex = true; if (V.syn) x.syn = V.syn;
+    if (V.v && V.v.length) x.v = V.v; if (V.r) x.r = V.r; if (V.a) x.a = V.a; if (V.f) x.f = dir(V.f); if (V.d) x.d = dir(V.d); if (V.s) x.s = pt(V.s); if (V.z) x.seat = pt(V.z); if (V.sub) x.sub = true; if (V.ex) x.ex = true; if (V.syn) x.syn = V.syn; if (V.muet) x.mute = true; if (V.i) x.i = V.i;
     const la = e => { if (e.startsWith('@')) return false; const b = vehSon(e); if (b) sons[e] = b; return !!b; }, st = V.start && la(V.start[0]) ? V.start : null, lo = (V.loops || []).filter(l => la(l[1]));
     if (st || lo.length) { x.snd = {}; if (st) x.snd.start = st; if (lo.length) x.snd.loops = lo; }
     return { scene: { vehicle: x }, asset: Object.keys(sons).length ? { vehicleSounds: sons } : null };
@@ -5204,11 +5277,19 @@ function createViewer(container, cfg0, loader) {
   // l'OAR, le reglage le corrige : ses rapports, ses bruits et sa place restent tant qu'ils ne sont pas changes. PIL_FILE : lu dans le fichier ; PIL_OFF : retires
   const PIL = new Map(), PIL_FILE = new Map(), PIL_OFF = new Set(), PIL_G = ['car', 'boat', 'fly', 'sub'], PIL_M = [2, 3, 5, 8, 10, 15, 20, 30, 40, 60, 80, 120]; let PIL_UI = null, pilFl = null;
   const pilSons = (g, m) => [[0, '@m:' + g + ':0', 0.5], [0.15 * m, '@m:' + g + ':1', 0.6], [0.55 * m, '@m:' + g + ':2', 0.7]];   // bruits fabriques par la page (SND)
+  // 1.16.51 : boucles de moteur d'un vehicule (V : sa fiche ; n : l'objet) : celles de son script si on les a, sinon celles de la page pour son genre, meme sans reglage du createur ; rien s'il l'a rendu muet,
+  // ni pour ce qui n'a pas de moteur d'apres son nom (velo, voilier...), sauf si le createur demande du bruit
+  const VEH_L = new WeakMap(), VEH_CALME = /bicycl|bike-rot|v[ée]lo\b|\bsail|voilier|folkboat|ocean race|cano[eë]|kayak|rowboat|barque|surf|skate|horse|cheval/i;
+  function vehBruits(V, n) {
+    let L = VEH_L.get(V); if (L) return L; L = V.muet ? [] : (V.loops || []).filter(x => vehSon(x[1]));
+    if (!L.length && !V.muet && (V.c || !VEH_CALME.test([carryName(n), n.name].join(' ')))) L = pilSons(V.sub || (!V.c && pilNom(n)) ? 'sub' : V.t, V.v && V.v.length ? Math.max(...V.v) : DRIVE_VMAX);
+    VEH_L.set(V, L); return L;
+  }
   const pilR = a => a.map(x => Math.round(x * 1e4) / 1e4 + 0);
   function pilOk(e) {
     const v3 = (a, l) => Array.isArray(a) && a.length === 3 && a.every(x => Number.isFinite(x) && Math.abs(x) <= l);
     if (!e || typeof e !== 'object' || !PIL_G.includes(e.t) || !v3(e.f, 1.01) || Math.hypot(...e.f) < 0.5 || !Number.isFinite(e.m) || e.m < 1 || e.m > 400 || (e.b !== 0 && e.b !== 1)) return null;
-    const s = v3(e.s, 1e5) ? pilR(e.s) : null; return { t: e.t, f: pilR(e.f), m: Math.round(e.m * 10) / 10, b: e.b, s, d: s && v3(e.d, 1.01) ? pilR(e.d) : null };
+    const s = v3(e.s, 1e5) ? pilR(e.s) : null; return { t: e.t, f: pilR(e.f), m: Math.round(e.m * 10) / 10, b: e.b, s, d: s && v3(e.d, 1.01) ? pilR(e.d) : null, i: s && incOk(e.i) ? pilR(e.i) : null };
   }
   const pilNom = n => SUB_NOM.test([carryName(n), n.name, (n.userData && n.userData.importName) || ''].join(' '));
   const pilQ = n => n.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -5226,18 +5307,19 @@ function createViewer(container, cfg0, loader) {
   }
   function pilDe(n, vh, place) {   // reglage tire d'un vehicule deja reconnu ; place : avec sa place (export d'un objet importe)
     n.updateWorldMatrix(true, true); const V = vh.V, k = pilVers(vh, n), z = place && V.z ? k.pt(V.z) : null;
-    return pilOk({ t: V.sub || (!V.c && pilNom(n)) ? 'sub' : V.t, f: k.dir(V.f) || pilAvant(n), m: V.v && V.v.length ? Math.max(1, ...V.v) : DRIVE_VMAX, b: !V.c || (V.loops || []).length || V.start ? 1 : 0, s: z, d: z ? k.dir(V.d) : null });
+    return pilOk({ t: V.sub || (!V.c && pilNom(n)) ? 'sub' : V.t, f: k.dir(V.f) || pilAvant(n), m: V.v && V.v.length ? Math.max(1, ...V.v) : DRIVE_VMAX, b: vehBruits(V, n).length ? 1 : 0, s: z, d: z ? k.dir(V.d) : null, i: z ? V.i : null });
   }
   function pilMix(n, c, b) {   // fiche complete : le reglage du createur, sur celle du script s'il y en a une
     const B = b && b.V, bv = B && B.v && B.v.length ? B.v : null, k = bv ? c.m / Math.max(...bv) : 1, r = x => Math.round(x * 10) / 10;
-    const V = { c: true, t: c.t === 'sub' ? 'car' : c.t, sub: c.t === 'sub', f: c.f, v: bv ? bv.map(x => Math.max(0.1, r(x * k))) : [0.2, 0.45, 0.7, 1].map(x => Math.max(0.5, r(x * c.m))), r: bv && B.r ? Math.max(0.1, r(B.r * k)) : Math.max(1, Math.min(5, r(c.m / 3))), a: (B && B.a) || 1, start: null, loops: [], s: null, z: c.s, d: c.d, ex: !!c.s, syn: '' };
+    const V = { c: true, t: c.t === 'sub' ? 'car' : c.t, sub: c.t === 'sub', f: c.f, v: bv ? bv.map(x => Math.max(0.1, r(x * k))) : [0.2, 0.45, 0.7, 1].map(x => Math.max(0.5, r(x * c.m))), r: bv && B.r ? Math.max(0.1, r(B.r * k)) : Math.max(1, Math.min(5, r(c.m / 3))), a: (B && B.a) || 1, start: null, loops: [], s: null, z: c.s, d: c.d, i: c.i, ex: !!c.s, syn: '', muet: !c.b };
     if (c.b) { if (B && ((B.loops || []).some(x => vehSon(x[1])) || (B.start && vehSon(B.start[0])))) {   /* 1.16.50 : des bruits cites par le script mais absents : ceux de la page */ V.start = B.start; V.loops = (B.loops || []).map(x => [x[0] * k, x[1], x[2]]); V.syn = B.syn || ''; } else { V.syn = c.t; V.loops = pilSons(c.t, c.m); } }
-    if (!c.s && B) { n.updateWorldMatrix(true, true); const t = pilVers(b, n); V.z = t.pt(B.z); V.s = t.pt(B.s); V.d = t.dir(B.d); V.ex = !!B.ex; }
+    if (!c.s && B) { n.updateWorldMatrix(true, true); const t = pilVers(b, n); V.z = t.pt(B.z); V.s = t.pt(B.s); V.d = t.dir(B.d); V.ex = !!B.ex; V.i = B.i || null; }
     return { o: n, V };
   }
   function pilSet(ref, c, remote) {   // c null : l'objet redevient ce qu'il etait
     if (c) { PIL.set(ref, c); PIL_OFF.delete(ref); } else { PIL.delete(ref); PIL_OFF.add(ref); }
     for (const e of MOTS.m.values()) e.o = undefined;
+    if (DRIVE.on && CARRY.node && objRef(CARRY.node) === ref) { const vh = vehOf(CARRY.node); DRIVE.veh = vh ? vh.V : null; if (DRIVE.veh && DRIVE.g >= DRIVE.veh.v.length) DRIVE.g = Math.max(0, DRIVE.veh.v.length - 1); DRIVE.mk = ''; if (!DRIVE.veh && onMotor) onMotor(null); }   // 1.16.51
     if (!remote) { markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objveh', ref, v: c, file: PIL_FILE.has(ref) })); }
     modsChanged(); dirty = true;
   }
@@ -5275,12 +5357,16 @@ function createViewer(container, cfg0, loader) {
     g.name = 'pilFleche'; b.getCenter(g.position); g.position.y = b.max.y + 0.3; g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.setY(0).normalize()); scene.add(g); dirty = true;
     setTimeout(() => { if (pilFl === g) { scene.remove(g); disposeObject(g); pilFl = null; dirty = true; } }, 6000);
   }
+  function pilBruit() {   // 1.16.51 : au volant : bruit du moteur, coupe ou remis pour tous (createur)
+    const n = CARRY.node; if (!DRIVE.on || !n || !isCreator162() || pilTop(n) !== n) return null; const ref = objRef(n), vh = vehOf(n), c = ref && vh && (PIL.get(ref) || pilDe(n, vh)); if (!c) return null;
+    pilSet(ref, Object.assign({}, c, { b: c.b ? 0 : 1 })); return !c.b;
+  }
   function pilGarde() {   // au volant : la place reglee par le pave devient celle de tous les conducteurs
     const D = DRIVE, n = CARRY.node; if (!D.on || !D.sp || !n || !isCreator162() || pilTop(n) !== n) return false;
     const ref = objRef(n), vh = vehOf(n), c0 = ref && (PIL.get(ref) || (vh ? pilDe(n, vh) : null)); if (!c0) return false;
-    n.updateWorldMatrix(true, false); const y = ajYaw(), s = new THREE.Vector3(D.sp.x, D.sp.y + SIT_H, D.sp.z).applyMatrix4(new THREE.Matrix4().copy(n.matrixWorld).invert()), d = new THREE.Vector3(-Math.sin(y), 0, -Math.cos(y)).applyQuaternion(pilQ(n)), c = pilOk(Object.assign({}, c0, { s: s.toArray(), d: d.toArray() })); if (!c) return false;
+    n.updateWorldMatrix(true, false); const y = ajYaw(), s = new THREE.Vector3(D.sp.x, D.sp.y + SIT_H, D.sp.z).applyMatrix4(new THREE.Matrix4().copy(n.matrixWorld).invert()), d = new THREE.Vector3(-Math.sin(y), 0, -Math.cos(y)).applyQuaternion(pilQ(n)), c = pilOk(Object.assign({}, c0, { s: s.toArray(), d: d.toArray(), i: ajInc() })); if (!c) return false;
     const lie = AJ.l, o = ajLitTout(); clearTimeout(AJ.t); delete o[AJ.k]; try { localStorage.setItem(ajCle(), JSON.stringify(o)); } catch (e) {}
-    pilSet(ref, c); D.seat = driveSeat(n, vehOf(n)); ajOuvre(D.seat, true); AJ.v.set(0, 0, 0); AJ.a = 0; AJ.l = lie; AJ.open = true; ajGarde(); driveSeatTick(); return true;
+    pilSet(ref, c); D.seat = driveSeat(n, vehOf(n)); ajOuvre(D.seat, true); AJ.v.set(0, 0, 0); AJ.a = AJ.p = AJ.r = 0; AJ.l = lie; AJ.open = true; ajGarde(); driveSeatTick(); return true;
   }
   function tpsPres(l, pt) {   // 1.16.26 : plusieurs boutons sur la meme partie visible (les autres sont invisibles) : le plus proche du point clique
     if (l.length < 2 || !pt) return l[0];
@@ -6425,7 +6511,7 @@ function createViewer(container, cfg0, loader) {
     const root = model, cand = [];
     if (!off && root && !LIGHT.off.has(OAR_ID)) {
       const M = root.matrixWorld;
-      oarLights.forEach((o, i) => { if (!oarLit(o)) return; oarV.set(o.p[0], o.p[1], o.p[2]).applyMatrix4(M); cand.push({ i, x: oarV.x, y: oarV.y, z: oarV.z, d: Math.hypot(ref.x - oarV.x, ref.y - oarV.y, ref.z - oarV.z) }); });
+      oarLights.forEach((o, i) => { if (!oarLit(o)) return; suitPos(o, M, oarV); if (o.sn && !visibleUp(o.sn)) return; cand.push({ i, x: oarV.x, y: oarV.y, z: oarV.z, d: Math.hypot(ref.x - oarV.x, ref.y - oarV.y, ref.z - oarV.z) }); });
       cand.sort((a, b) => a.d - b.d);
     }
     const dose = oarDose(), port = oarPortee();
@@ -7951,7 +8037,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (box.isEmpty()) return null;
       const ctr = box.getCenter(new THREE.Vector3());
       const wrap = new THREE.Group(); wrap.userData.phantom = isPhantomNode(n); wrap.add(clone); wrap.updateMatrixWorld(true);   // 1.15.185 : racine neutre : writeGLB annule le repere de sa racine (rootInv, 1.15.133) ; sur le clone lui-meme, l'objet perdait rotation et echelle du monde et sortait decale de moins le centre
-      const data = await writeGLB(wrap, ctr.x, box.min.y, ctr.z, exportComp(), g.length < 2 ? vehOut(g[0] || n, new THREE.Vector3(ctr.x, box.min.y, ctr.z)) : null);   // 1.16.32 : un vehicule garde ses vitesses, son siege et ses bruits
+      const data = await writeGLB(wrap, ctr.x, box.min.y, ctr.z, exportComp(), g.length < 2 ? await (async () => { const x = g[0] || n, V = vehOut(x, new THREE.Vector3(ctr.x, box.min.y, ctr.z)), S = await partOut(x, v => v.applyMatrix4(x.matrixWorld).sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z)), q => q.premultiply(x.getWorldQuaternion(new THREE.Quaternion()))); return S ? { scene: Object.assign({}, V && V.scene, S), asset: V && V.asset } : V; })() : null);   // 1.16.32 : un vehicule garde ses vitesses, son siege et ses bruits
       let raw = String(building || n.name || '').trim();
       let clean = '';
       for (const ch of raw) { const c = ch.charCodeAt(0); if (c === 92 || c === 47 || c === 58 || c === 42 || c === 63 || c === 34 || c === 60 || c === 62 || c === 124) continue; if (c === 9 || c === 10 || c === 13) { clean += ' '; continue; } clean += ch; }
@@ -8087,7 +8173,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (ab.byteLength > IMP_MAX) return { error: 'toolarge', size: ab.byteLength, orig: ab0.byteLength, comp };
       let gltf; try { gltf = await parse(ab); } catch (e) { if (ab === ab0) throw e; console.log('[importGLB] fichier compresse illisible, original repris', e); ab = ab0; if (ab.byteLength > IMP_MAX) return { error: 'toolarge', size: ab.byteLength, orig: ab.byteLength, comp }; gltf = await parse(ab); }
       if (comp && !walking) return { error: 'nowalk' };   // promenade quittee pendant la compression
-      const grp = gltf.scene || gltf.scenes[0]; if (grp) { blendFix(grp); vehIn(grp, gltf.asset); }   // 1.16.32
+      const grp = gltf.scene || gltf.scenes[0]; if (grp) { blendFix(grp); vehIn(grp, gltf.asset); partIn(grp); }   // 1.16.32
       if (!grp) return { error: 'empty' };
       _importSeq++;
       const baseName = String(file.name || 'import').replace(/\.(glb|gltf)$/i, '').replace(/[^A-Za-z0-9_\- ]/g, '_');
@@ -8329,6 +8415,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     return nb;
   }
   // ajoute un objet importe (groupe g, reference ref) a J / B sous un noeud englobant : transformation locale, extras.ref et extras.box ; rend le nouveau binaire (null : rien a ajouter)
+  // 1.16.52 : pose d'origine d'un objet deplace, ecrite a cote de la nouvelle : fumees, phares et fiches de vehicule, connus par leur place, le retrouvent
+  function depuisExtras(n, o) { const w = origOf(o); if (!w || isImportedNode(o)) return; if (!n.extras) n.extras = {}; n.extras.depuis = [...w.p.toArray(), ...w.q.toArray(), ...w.s.toArray()].map(x => Math.round(x * 1e6) / 1e6 + 0); }
   async function glbAddImported(J, B, g, ref) {
     const part = await writeGLB(g, 0, 0, 0, exportComp());   // 1.15.284 : comme le reste du fichier (glbRepack)
     if (!part) return null;
@@ -8338,6 +8426,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const w = { name: g.name || ref, translation: [g.position.x, g.position.y, g.position.z], rotation: [g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w], scale: [g.scale.x, g.scale.y, g.scale.z], extras: { ref: ref } };
     forceExtras(w, forceState(g), null);
     if (!bb.isEmpty()) w.extras.box = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z];
+    { const x = await partOut(g, v => v, q => q); if (x) Object.assign(w.extras, x); }   // 1.16.52
     { const vh = vehOf(g), c = vh && pilDe(g, vh, true); if (c) w.extras.pilote = c; }   // 1.16.49 : un vehicule importe reste pilotable (bruit de son genre)
     return glbMerge(J, B, sp2.json, sp2.bin, w);
   }
@@ -8411,6 +8500,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         n.translation = [po.position.x, po.position.y, po.position.z];
         n.rotation = [po.quaternion.x, po.quaternion.y, po.quaternion.z, po.quaternion.w];
         n.scale = [prim.scale.x, prim.scale.y, prim.scale.z];
+        depuisExtras(n, prim);   // 1.16.52
         stat.moved++;
       }
     }
@@ -8554,7 +8644,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (!n || gone.has(e.i)) continue;
       const po = kfmPose(o), t = [po.position.x, po.position.y, po.position.z, po.quaternion.x, po.quaternion.y, po.quaternion.z, po.quaternion.w, o.scale.x, o.scale.y, o.scale.z];
       if (t.some((v, k) => Math.abs(v - e.t[k]) > 1e-6)) {
-        delete n.matrix; n.translation = t.slice(0, 3); n.rotation = t.slice(3, 7); n.scale = t.slice(7, 10); stat.moved++;
+        delete n.matrix; n.translation = t.slice(0, 3); n.rotation = t.slice(3, 7); n.scale = t.slice(7, 10); stat.moved++; depuisExtras(n, o);   // 1.16.52
       }
       forceExtras(n, forceOwn(o), stat);   // 1.15.262 : fantome ou solide
       porteExtras(n, porteOut(o, num)); doorExtras(J, n, doorOut(o)); pilExtras(n, objRef(o));   // 1.16.5 ; 1.16.8 ; 1.16.49
@@ -8765,7 +8855,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
   function motorTick() {   // bruit du moteur : la boucle du script pour cette vitesse ; redonnee deux fois par seconde (volume regle entre-temps)
     const D = DRIVE; if (!onMotor || !D.veh) return;
-    const now = performance.now(), av = Math.abs(D.v), l = (D.veh.loops || []).filter(x => x[0] <= av).pop(), x = l && vehSon(l[1]) ? l : null, k = x ? x[1] + x[2] : '-';
+    const now = performance.now(), av = Math.abs(D.v), x = vehBruits(D.veh, CARRY.node).filter(x => x[0] <= av).pop() || null, k = x ? x[1] + x[2] : '-';
     if (k === D.mk && now - D.mt < 500) return; D.mk = k; D.mt = now;
     const st = D.start && vehSon(D.veh.start[0]) ? { id: D.veh.start[0], data: vehSon(D.veh.start[0]), gain: D.veh.start[1] } : null; D.start = false;
     onMotor(x || st ? { id: x ? x[1] : '', data: x ? vehSon(x[1]) : '', gain: x ? x[2] : 0, start: st } : { id: '' });
@@ -8789,7 +8879,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (e.o === undefined || (e.o && !e.o.o.parent) || (!e.o && now - e.vu > 2000)) { e.vu = now; const n = model ? objFind(ref) : null; e.o = n ? vehOf(n) : null; }
       if (!e.o) continue;
       e.o.o.getWorldPosition(w); const d = w.distanceTo(camera.position), k = 1 - d / MOTEUR_ENTEND; if (k <= 0) continue;
-      const l = (e.o.V.loops || []).filter(x => x[0] <= e.v).pop(), x = l && vehSon(l[1]) ? l : null, s = e.start && e.o.V.start && vehSon(e.o.V.start[0]) ? e.o.V.start : null; e.start = false;
+      const x = vehBruits(e.o.V, pilTop(e.o.o) || e.o.o).filter(x => x[0] <= e.v).pop() || null, s = e.start && e.o.V.start && vehSon(e.o.V.start[0]) ? e.o.V.start : null; e.start = false;
       if (!x && !s) continue;
       w.applyMatrix4(camera.matrixWorldInverse); const pan = w.length() > 0.5 ? Math.max(-0.8, Math.min(0.8, w.x / w.length())) : 0;
       L.push([d, { ch: ref, id: x ? x[1] : '', data: x ? vehSon(x[1]) : '', gain: x ? x[2] * k * k : 0, pan, start: s ? { id: s[0], data: vehSon(s[0]), gain: s[1] * k * k } : null }]);
@@ -9060,7 +9150,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onSon(f) { onSon = typeof f === 'function' ? f : null; }, markClick: id => { if (zoneEditor) return false; const z = zones.find(q => q.id === id); if (z) return sonAmb(z) && sonClick(z); const F = FEU.feux.get(id), f = FX.byKey.get(id); if (F) feuClick(F); else if (f) fxClick([f]); return !!(F || f); }, feuxListe: () => [...FEU.feux.values()].map(F => ({ k: F.k, n: F.n, on: !feuOff(F), nodes: F.nodes.map(o => o.visible), src: F.src.map(s => s.n), seul: F.seul, lum: oarLights.filter(l => feuLampe(l) === F).map(oarLit) })), feuxInfo, feuxTous, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarEffects: fxSet, fxLamps: () => oarLights.filter(l => l.fx).map(l => [l.name, oarLit(l)]), fxInfo: () => FX.list.map(f => ({ key: f.key, on: fxOn(f), dur: f.dur, zone: !!f.z, plans: f.nodes.map(o => o.visible), src: PS.src.filter(s => s.fx === f).map(s => s.n) })), oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), sub: !!(DRIVE.boat && DRIVE.boat.sub), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length, slides: SLI.list.length }), slideInfo: () => SLI.list.map(s => ({ key: s.key, i: s.i, n: s.n, every: s.every, faces: s.faces.map(q => ({ i: q.i, nom: q.x.img[q.i] || '', name: q.h.name })) })), oarSlides: slidesSet, textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onSon(f) { onSon = typeof f === 'function' ? f : null; }, markClick: id => { if (zoneEditor) return false; const z = zones.find(q => q.id === id); if (z) return sonAmb(z) && sonClick(z); const F = FEU.feux.get(id), f = FX.byKey.get(id); if (F) feuClick(F); else if (f) fxClick([f]); return !!(F || f); }, feuxListe: () => [...FEU.feux.values()].map(F => ({ k: F.k, n: F.n, on: !feuOff(F), nodes: F.nodes.map(o => o.visible), src: F.src.map(s => s.n), seul: F.seul, lum: oarLights.filter(l => feuLampe(l) === F).map(oarLit) })), feuxInfo, feuxTous, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarEffects: fxSet, fxLamps: () => oarLights.filter(l => l.fx).map(l => [l.name, oarLit(l)]), fxInfo: () => FX.list.map(f => ({ key: f.key, on: fxOn(f), dur: f.dur, zone: !!f.z, plans: f.nodes.map(o => o.visible), src: PS.src.filter(s => s.fx === f).map(s => s.n) })), oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), sub: !!(DRIVE.boat && DRIVE.boat.sub), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length, slides: SLI.list.length }), slideInfo: () => SLI.list.map(s => ({ key: s.key, i: s.i, n: s.n, every: s.every, faces: s.faces.map(q => ({ i: q.i, nom: q.x.img[q.i] || '', name: q.h.name })) })), oarSlides: slidesSet, textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psSources: () => PS.src.map(q => ({ name: q.name, w: q.w.toArray(), suit: !!q.sn, n: q.n })), psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {
@@ -9124,7 +9214,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (walking) updateSelf();
     },
     get seated() { return !!W.seat; }, get adjusting() { return AJ.open && !!ajSiege(); }, set adjusting(v) { AJ.open = !!v && !!ajSiege(); }, get adjustFine() { return !!AJ.fin; }, set adjustFine(v) { AJ.fin = !!v; }, get adjustLie() { return AJ.l; }, set adjustLie(v) { if (ajSiege()) { AJ.l = !!v; ajGarde(); } },
-    adjustStep: ajBouge, adjustTurn: ajTourne, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
+    adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
     get myAvatar() { return P.myAv; },
     // 1.14.34 : couleur actuelle de mon avatar (celle choisie, sinon celle tiree par le serveur, sinon le bleu par defaut)
     get myColorNow() { return P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc); },

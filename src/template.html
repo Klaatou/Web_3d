@@ -1211,7 +1211,8 @@ const SND = (() => {
     return m.id;
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) for (const c of [...MOT.keys()]) motCoupe(c); });
-  return { door, motor, cite: () => play([[880, 0.16]]), msg: () => limited('msg'), join: () => limited('join'), leave: () => limited('leave'), sample: () => play([[880, 0.16]]), acted: () => acted };
+  const motorInfo = () => { const m = MOT.get(''), v = m && m.g ? Math.round(m.v * 1000) / 10 : 0; return [m ? m.id + (m.s ? '' : ' (...)') : '-', v, ctx ? ctx.state : '-', SRC.mute || srcFrameOn()]; };   // 1.16.51 : pour le diagnostic
+  return { motorInfo, door, motor, cite: () => play([[880, 0.16]]), msg: () => limited('msg'), join: () => limited('join'), leave: () => limited('leave'), sample: () => play([[880, 0.16]]), acted: () => acted };
 })();
 // 1.10.32 : zones radio (type cast) : le flux (Icecast / SHOUTcast) de la zone a portée joue en promenade, volume = (1 - distance / portée) x volume radio / musique de la fenetre Son (VIS.srcVolume, 1.11.29) ;
 // une seule zone à la fois (core.js choisit la plus proche) ; hors portée ou en vue globale : le flux est arrêté (plus téléchargé) ; le navigateur n'autorise
@@ -2285,6 +2286,7 @@ if (C.walk) {
       const lines = [...sbody.children].filter(e => !e.hidden && e.textContent).map(e => e.textContent);
       if (C.presenceUrl) { const ps = document.getElementById('presenceStatus'); lines.push(tr('core.diag.line', tr('core.diag.presence'), String(C.presenceUrl).split(':')[0] + ' · ' + (ps && ps.textContent ? ps.textContent : '?')));
         const pr = viewer.getPresence(); if (pr.state !== 'off' || pr.opened || pr.closeCode !== null) lines.push(tr('core.diag.line', tr('core.diag.presence.conn'), tr('core.diag.presence.conn.v', pr.opened ? tr('common.yes') : tr('common.no'), pr.closeCode === null ? '\u2014' : pr.closeCode, pr.closeReason || '\u2014'))); }
+      { const mi = SND.motorInfo(); lines.push(tr('core.diag.line', tr('page.diag.motor'), tr('page.diag.motor.v', viewer.driving ? (viewer.motorOn ? tr('common.yes') : tr('common.no')) : '-', mi[0], mi[1], mi[2], mi[3] ? tr('common.yes') : tr('common.no')))); }   // 1.16.51
       { const lv = RADIO.levels(); if (lv) lines.push(tr('core.diag.line', tr('page.diag.radio'), tr('page.diag.radio.v', Math.round(lv.level * 100), VIS.srcVolume, Math.round(lv.dist * 100), Math.round(lv.stream * 100), VIS.sounds ? tr('common.yes') : tr('common.no'), SRC.mute ? tr('common.yes') : tr('common.no')))); }   // 1.13.51 : niveau de la radio decompose (curseur, distance, flux)
       { const co = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);   // v46 : commandes tactiles
         lines.push(tr('core.diag.line', tr('page.diag.touch'), tr('page.diag.touch.v', CTL.touch ? tr('common.yes') : tr('common.no'), VIS.touch, co ? tr('common.yes') : tr('common.no'), navigator.maxTouchPoints || 0))); }
@@ -3133,7 +3135,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
       if (k.pil && k.pil.ui && ['ok', 'far'].includes(k.state)) {   // 1.16.49 : reglages du vehicule
         const d = k.pil, r2 = document.createElement('div'); r2.className = 'pickActs';
         if (d.on) line(tr('page.pick.pil.max', i18nNum(d.m * 3.6, 0)));
-        const T = { car: tr('page.pick.pil.car'), boat: tr('page.pick.pil.boat'), fly: tr('page.pick.pil.fly'), sub: tr('page.pick.pil.sub'), av: tr('page.pick.pil.av'), moins: tr('page.pick.pil.moins'), plus: tr('page.pick.pil.plus'), son: tr(d.b ? 'page.pick.door.snd' : 'page.pick.door.mute'), try: tr('page.pick.pil.try'), off: tr(d.oar ? 'page.pick.pil.back' : 'page.pick.pil.off') };
+        const T = { car: tr('page.pick.pil.car'), boat: tr('page.pick.pil.boat'), fly: tr('page.pick.pil.fly'), sub: tr('page.pick.pil.sub'), av: tr('page.pick.pil.av'), moins: tr('page.pick.pil.moins'), plus: tr('page.pick.pil.plus'), son: tr(d.b ? 'page.pick.pil.noise' : 'page.pick.pil.mute'), try: tr('page.pick.pil.try'), off: tr(d.oar ? 'page.pick.pil.back' : 'page.pick.pil.off') };
         for (const a of ['car', 'boat', 'fly', 'sub', ...(d.on ? ['av', 'moins', 'plus', 'son', ...(k.state === 'ok' ? ['try'] : []), ...(d.man ? ['off'] : [])] : [])]) {
           const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = 'pil:' + a; bt.textContent = (a === d.t ? '\u25cf ' : '') + T[a]; if (a === d.t) bt.setAttribute('aria-pressed', 'true');
           bt.onmousedown = e => e.preventDefault();
@@ -3273,20 +3275,24 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     bTl.dataset.act = 'turnl'; bTr.dataset.act = 'turnr';
   };
   // 1.16.46 : le meme pave pour l'avatar assis ou au volant (clic long sur lui) : sa place sur le siege, son sens, assis ou allonge
-  let avOn = false, aTl, aTr, aFin, aLie, aVeh;
+  let avOn = false, aTl, aTr, aFin, aLie, aVeh, aBr, aInc = [];
   const avBuild = () => {
     mp.textContent = ''; bTl = null; mpName = null; const t = document.createElement('div'); t.className = 'mpT'; t.title = tr('page.move.grip'); t.textContent = tr('page.sit.pad'); mp.append(t); mpDrag(t); mp.title = '';
     const pas = () => (viewer.adjustFine ? 1 : 15) * Math.PI / 180, b = (l, c, a, f, r) => { const x = mpBtn(l, c, f, r); x.dataset.act = a; mp.append(x); return x; };
     aTl = b('', '', 'turnl', () => viewer.adjustTurn(pas()), 250); b('\u2191', '', 'fwd', () => viewer.adjustStep(1, 0, 0), 60); aTr = b('', '', 'turnr', () => viewer.adjustTurn(-pas()), 250);
     b('\u2190', '', 'left', () => viewer.adjustStep(0, -1, 0), 60); b('\u2193', '', 'back', () => viewer.adjustStep(-1, 0, 0), 60); b('\u2192', '', 'right', () => viewer.adjustStep(0, 1, 0), 60);
     b(tr('page.move.up'), '', 'up', () => viewer.adjustStep(0, 0, 1), 60); b(tr('page.move.down'), 'h', 'down', () => viewer.adjustStep(0, 0, -1), 60);
+    // 1.16.51 : incliner, comme les objets, et quart de tour
+    const inc = (a, t, p, r, c) => { const x = b('', c || '', a, () => viewer.adjustTilt(p * pas(), r * pas()), 250); x.title = tr(t); return x; };
+    aInc = [['\u2935 ', inc('tiltf', 'page.move.tiltf', -1, 0)], ['\u2934 ', inc('tiltb', 'page.move.tiltb', 1, 0)]]; b(tr('page.pick.pivot'), '', 'pivot', () => viewer.adjustTurn(Math.PI / 2));
+    aInc.push(['\u21b6 ', inc('rolll', 'page.move.rolll', 0, 1)], ['\u21b7 ', inc('rollr', 'page.move.rollr', 0, -1, 'h')]);
     aLie = b('', 'w', 'lie', () => { viewer.adjustLie = !viewer.adjustLie; }); aFin = b(tr('page.move.precis'), 'w', 'precis', () => { viewer.adjustFine = !viewer.adjustFine; });
-    b(tr('page.move.reset'), 'w', 'reset', () => viewer.adjustReset()); aVeh = b(tr('page.sit.pad.keep'), 'w', 'keep', () => { if (viewer.adjustKeep()) toast(tr('page.sit.pad.kept')); }); aVeh.title = tr('page.sit.pad.keep.tip'); b(tr('page.sit.pad.done'), 'w', 'done', () => { viewer.adjusting = false; });
+    b(tr('page.move.reset'), 'w', 'reset', () => viewer.adjustReset()); aVeh = b(tr('page.sit.pad.keep'), 'w', 'keep', () => { if (viewer.adjustKeep()) toast(tr('page.sit.pad.kept')); }); aVeh.title = tr('page.sit.pad.keep.tip'); aBr = b('', 'w', 'son', () => { const r = viewer.adjustNoise(); if (r !== null) toast(tr(r ? 'page.sit.pad.motor.on' : 'page.sit.pad.motor.off')); }); b(tr('page.sit.pad.done'), 'w', 'done', () => { viewer.adjusting = false; });
   };
   const avSync = () => {
     if (!avOn) { avOn = true; avBuild(); mp.hidden = false; mpPlace(); }
-    const d = viewer.adjustFine ? '1\u00b0' : '15\u00b0'; aTl.textContent = '\u27f2 ' + d; aTr.textContent = '\u27f3 ' + d;
-    aVeh.hidden = !viewer.adjustVeh; aLie.textContent = viewer.adjustLie ? tr('page.sit.pad.sit') : tr('page.sit.pad.lie'); aFin.setAttribute('aria-pressed', viewer.adjustFine ? 'true' : 'false');
+    const d = viewer.adjustFine ? '1\u00b0' : '15\u00b0'; aTl.textContent = '\u27f2 ' + d; aTr.textContent = '\u27f3 ' + d; for (const [s, x] of aInc) x.textContent = s + d;
+    aVeh.hidden = aBr.hidden = !viewer.adjustVeh; aBr.textContent = tr(viewer.motorOn ? 'page.pick.pil.noise' : 'page.pick.pil.mute'); aLie.textContent = viewer.adjustLie ? tr('page.sit.pad.sit') : tr('page.sit.pad.lie'); aFin.setAttribute('aria-pressed', viewer.adjustFine ? 'true' : 'false');
   };
   const mpSync = () => {
     const on = !!viewer.moving;

@@ -399,7 +399,7 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "lie", "creator", "imp_t", "touched")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "lie", "inc", "creator", "imp_t", "touched")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
@@ -410,6 +410,7 @@ class Peer:
         self.touched = set()      # 1.15.265 : objets modifies par cette page avant qu'elle se declare createur
         self.sit = False      # 1.16.10 : assis (pos avec sit: true)
         self.lie = False      # 1.16.46 : allonge (pos avec sit et lie: true)
+        self.inc = None       # 1.16.51 : inclinaison [tangage, roulis] en radians
         self.door_t = 0.0     # 1.15.272 : heure du dernier message door
         self.obj_t = 0.0      # 1.15.30 : heure du dernier message obj (cadence propre, separee de pos)
         self.chat_times = []
@@ -447,6 +448,8 @@ class Peer:
                 d["sit"] = True
                 if self.lie:
                     d["lie"] = True
+                if self.inc:
+                    d["inc"] = self.inc
         return d
 
     def who(self):
@@ -1620,6 +1623,13 @@ def imp_path(room, e):
     return p if os.path.isfile(p) else objs_path(room, e["id"])
 
 
+def inc_ok(i):
+    """1.16.51 : inclinaison d'un avatar assis : [tangage, roulis] en radians, ou None"""
+    if isinstance(i, list) and len(i) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and abs(x) <= 3.2 for x in i):
+        return [round(float(x), 4) for x in i]
+    return None
+
+
 def veh_ok(v):
     """1.16.49 : objet pilotable : {t: car, boat, fly ou sub, f: [x, y, z] avant, m: 1 a 400 m/s, b: 0/1, s: place ou None, d: regard ou None} ; rend une copie sure ou None"""
     def v3(a, lim):
@@ -1630,7 +1640,7 @@ def veh_ok(v):
     if isinstance(m, bool) or not isinstance(m, (int, float)) or not 1 <= m <= 400 or isinstance(b, bool) or b not in (0, 1):
         return None
     s = list(v["s"]) if v3(v.get("s"), 1e5) else None
-    return {"t": v["t"], "f": list(v["f"]), "m": m, "b": b, "s": s, "d": list(v["d"]) if s and v3(v.get("d"), 1.01) else None}
+    return {"t": v["t"], "f": list(v["f"]), "m": m, "b": b, "s": s, "d": list(v["d"]) if s and v3(v.get("d"), 1.01) else None, "i": inc_ok(v.get("i")) if s else None}
 
 
 def porte_ok(e):
@@ -2412,13 +2422,14 @@ async def handler(ws):
                     continue
                 peer.last, peer.p, peer.yaw, peer.sit = now, p, round(float(yaw), 2), m.get("sit") is True
                 peer.lie = peer.sit and m.get("lie") is True
+                peer.inc = inc_ok(m.get("inc")) if peer.sit else None
                 if peer.idle:      # 1.10.37 : retour d'un promeneur muet : de nouveau compte et montre
                     peer.idle = False
                     peer.walk_mark(True)
                     await broadcast(room, dict(peer.public(), t="join"), exclude=peer)
                     log(_tr("py.presence.ev.walk"), room, peer.who(), _tr("py.presence.idle_back"))
                     continue
-                await broadcast(room, {"t": "pos", "id": pid, "p": p, "yaw": peer.yaw, **({"sit": True} if peer.sit else {}), **({"lie": True} if peer.lie else {})}, exclude=peer)
+                await broadcast(room, {"t": "pos", "id": pid, "p": p, "yaw": peer.yaw, **({"sit": True} if peer.sit else {}), **({"lie": True} if peer.lie else {}), **({"inc": peer.inc} if peer.inc else {})}, exclude=peer)
             elif t == "obj":
                 # 1.15.30 : presence objets : {t:'obj', ref, p:[x,y,z], q:[x,y,z,w]} : diffuse aux autres, comme pos
                 now = time.monotonic()

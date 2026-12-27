@@ -755,6 +755,8 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 27/12/2026 |            | 1.16.48 | Lot 1.16.48 : s'asseoir sur tous les objets |
 | 27/12/2026 |            | 1.16.49 | Lot 1.16.49 : objets rendus pilotables par le créateur, bruits de moteur ; serveur de présence à remplacer |
 | 27/12/2026 |            | 1.16.50 | Lot 1.16.50 : bruits de moteur audibles |
+| 27/12/2026 |            | 1.16.51 | Lot 1.16.51 : bruit pour les véhicules muets, avatar incliné ; serveur de présence à remplacer |
+| 27/12/2026 |            | 1.16.52 | Lot 1.16.52 : particules et lampes suivent leur objet |
 
 ## Commandes utiles
 

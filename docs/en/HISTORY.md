@@ -755,6 +755,8 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 27/12/2026 |            | 1.16.48 | Batch 1.16.48 : sitting on every object |
 | 27/12/2026 |            | 1.16.49 | Batch 1.16.49 : objects made drivable by the creator, engine noises; presence server to be replaced |
 | 27/12/2026 |            | 1.16.50 | Batch 1.16.50 : audible engine noises |
+| 27/12/2026 |            | 1.16.51 | Batch 1.16.51 : noise for silent vehicles, leaning avatar; presence server to be replaced |
+| 27/12/2026 |            | 1.16.52 | Batch 1.16.52 : particles and lamps follow their object |
 
 ## Useful commands
 
