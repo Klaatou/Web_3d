@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.42 - drawn flames, candlesticks, lights at 20 %, metal in Display
+- **Fires**: the flame drawn on planes disappears with the fire (a wanted difference with OpenSim, where the script leaves it). Key `hide` of `NOM.effects.json`.
+- **Candlesticks**: when only the core of the flame carries the script (1 x 1 x 3 cm), it was impossible to aim at. The nearest visible part can be clicked too; it controls all the candles and their lamps. Same rule for the lamps of `NOM.lights.json`.
+- **OpenSim lights**: 20 % by default (100 % before). An `oarLight` of 1 written by an older version, or 100 % kept by a browser, counts as the new default.
+- **Display panel**: metallic reflections, state and box.
+- Regions already converted: `oars2site.py ... --effects-only --force`.
+- Tests: `tests/effets.py`, `tests/affichage.py`, `tests/lumieres_page.py`. Not tried: Windows, Edge.
+
 ### 27/12/2026: 1.16.41 - fires, smokes and fountains on click
 - **A click turns flames, sound and light on or off together**, for all visitors. `oar2glb.py` runs the script and writes `NOM.effects.json` and `NOM.effects/`. A "Fire On / Fire Off" menu is replaced by a single click. A fire that was off when saved can be lit; a short effect stops by itself.
 - **Fixed**: a click on a candle turned its lamp off (1.16.16) and left the flame.

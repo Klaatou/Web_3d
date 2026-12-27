@@ -96,7 +96,7 @@ ZONE_CONE = True
 FLY_ENABLED = True
 ZONE_INFO_DIST = 150.0
 MODEL_LAZY = 150.0   # 1.12.39 : distance (m) a laquelle un modele .glb de zone se charge ; 0 = tous charges au depart
-OAR_LIGHT = 1.0   # 1.15.104 : force des lumieres de l'OAR (NOM.lights.json), de 0 a 3 ; valeur de depart du curseur Lumieres OpenSim de Reglages (le visiteur peut la changer)
+OAR_LIGHT = 0.2   # 1.16.42 : 20 % (1.0 avant) ; 1.15.104 : force des lumieres de l'OAR (NOM.lights.json), de 0 a 3 ; valeur de depart du curseur Lumieres OpenSim de Reglages (le visiteur peut la changer)
 AMBIENT = 1.0   # 1.15.8 : niveau de l'eclairage de base de la region (0 a 1) ; 1 = comme avant ; moins : la region est plus sombre et les projecteurs (zones light) ressortent
 COMPASS = True
 NIGHT = False   # 1.15.87 : region vue de nuit par defaut (le visiteur peut changer : case Nuit de Reglages)
@@ -2568,6 +2568,10 @@ def merge_maj_cfg(old: dict, new: dict, explicit) -> tuple:
     out = dict(old)
     changes = []
     keys = []
+    v = re.match(r"(\d+)\.(\d+)\.(\d+)", str(old.get("version") or ""))
+    if old.get("oarLight") == 1 and (not v or tuple(map(int, v.groups())) < (1, 16, 42)):      # 1.16.42 : 1 n'etait que l'ancien defaut, ecrit dans chaque config
+        changes.append(("oarLight", old["oarLight"], OAR_LIGHT))
+        out["oarLight"] = OAR_LIGHT
     for d in explicit:
         keys += list(MAJ_KEYS.get(d, ()))
     if "presenceUrl" in keys and "spectate" not in keys:

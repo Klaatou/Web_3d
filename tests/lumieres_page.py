@@ -88,6 +88,8 @@ def fichier_cles():
 
 def page(site, nom, pport, *extra, lumieres=True, scenes=False, contenu=None, maxi=4):
     out = site / (nom + ".html")
+    if "--oar-light" not in extra:
+        extra += ("--oar-light", "1")      # 1.16.42 : 0.2 par defaut ; ces essais mesurent l'intensite de l'OAR
     html(site / "sol.glb", "-o", out, "--modular", "--zones", tmp / "z.json", "--no-sea", "--presence-url", f"ws://127.0.0.1:{pport}", "--room", SALON, *extra)
     t = out.read_text(encoding="utf-8")
     a = "const viewer = createViewer("

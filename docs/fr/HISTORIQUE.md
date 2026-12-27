@@ -746,6 +746,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 26/12/2026 |            | 1.16.39 | Lot 1.16.39 : cartouche « Affichage » (repères à travers les murs, cases d'affichage, écran propre) ; Qualité et Affichage déplaçables et redimensionnables |
 | 26/12/2026 |            | 1.16.40 | Lot 1.16.40 : lampes commandées par un interrupteur dans un autre objet ; libellé « Retour automatique » de l'écran propre |
 | 27/12/2026 |            | 1.16.41 | Lot 1.16.41 : feux, fumées et fontaines qu'un clic allume et éteint (flammes, son, lumière) |
+| 27/12/2026 |            | 1.16.42 | Lot 1.16.42 : flammes dessinées éteintes avec le feu, clic sur le pied des chandeliers, lumières OpenSim à 20 % par défaut, reflets métalliques dans Affichage |
 
 ## Commandes utiles
 

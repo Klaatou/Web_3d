@@ -92,7 +92,7 @@ async def test_page():
     sol(site / "sol.glb")
     (tmp / "zf.json").write_text(json.dumps([{"id": "spawn", "type": "spawn", "x": 0, "y": 15, "z": 10, "yaw": 0.0}]), encoding="utf-8")
     out = site / "reg.html"
-    html(site / "sol.glb", "-o", out, "--modular", "--zones", tmp / "zf.json", "--no-sea")
+    html(site / "sol.glb", "-o", out, "--modular", "--zones", tmp / "zf.json", "--no-sea", "--oar-light", "1")      # 1.16.42 : 0.2 par defaut
     t = out.read_text(encoding="utf-8")
     a = "const viewer = createViewer("
     assert a in t

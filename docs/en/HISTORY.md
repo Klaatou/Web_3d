@@ -746,6 +746,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 26/12/2026 |            | 1.16.39 | Batch 1.16.39 : "Display" box (marks through the walls, display boxes, clean screen); Quality and Display can be moved and resized |
 | 26/12/2026 |            | 1.16.40 | Batch 1.16.40 : lamps driven by a switch in another object; "Automatic return" label of the clean screen |
 | 27/12/2026 |            | 1.16.41 | Batch 1.16.41 : fires, smokes and fountains turned on and off by a click (flames, sound, light) |
+| 27/12/2026 |            | 1.16.42 | Batch 1.16.42 : drawn flames put out with the fire, click on the foot of candlesticks, OpenSim lights at 20 % by default, metallic reflections in Display |
 
 ## Useful commands
 

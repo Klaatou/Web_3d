@@ -68,7 +68,7 @@ async def main():
     site = tmp / "site"; site.mkdir(); maison(site / "m.glb")
     PLUS = dict(LUM, lights=[{"name": f"p{i}", "position": [-6 + (i % 10) * 1.3, 25 + i // 10, 0], "color": [1, 1, 1], "intensity": 0.01, "radius": 0.2} for i in range(40)] + LUM["lights"])   # 1.15.294 : 40 lampes de plus : celles de la maison passent apres la vingtieme
     for nom in ("m1", "m0", "m40"):
-        html(site / "m.glb", "-o", site / (nom + ".html"), "--modular", "--no-sea")
+        html(site / "m.glb", "-o", site / (nom + ".html"), "--modular", "--no-sea", "--oar-light", "1")      # 1.16.42 : 0.2 par defaut
         t = (site / (nom + ".html")).read_text(encoding="utf-8"); a = "const viewer = createViewer("; assert a in t
         (site / (nom + ".html")).write_text(t.replace(a, "const viewer = window.__v = createViewer(", 1), encoding="utf-8")
         c = site / (nom + ".config.json"); j = json.loads(c.read_text(encoding="utf-8")); j["night"] = True; j["mergeStatic"] = nom == "m1"; c.write_text(json.dumps(j), encoding="utf-8")

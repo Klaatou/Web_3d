@@ -159,7 +159,7 @@ function inspectGlb(buf, name = tr('viewer.glb.defname')) {
 // ---------- état
 const DEF = {
   rotate: 0, hole: 180, holeFade: 60, holeX: 0, holeZ: 0, guide: false, wave: 0.5, seaY: -50, zoom: 1, camDir: [0, 0.25, 1], target: [0, 15, 0],
-  sea: true, anim: false, retina: false, light: false, mergeStatic: false, pixelScale: 1, fpsMax: 0, ovOnly: false, foliageCutout: 0.12, seaSize: 4000, seaSegments: 400, walk: true, eyeHeight: 1.7, walkSpeed: 3.5, walkIgnore: 'door, porte', solidMaterials: '', ignoreViz: false, zones: [], profile: 'private', spectate: true, panel: true, map: [], mapUrl: '', names: false, chat: true, chatFade: 0, presenceUrl: '', room: '', zoneMarker: 'dot', showSpawns: false, zoneCone: true, fly: true, zoneInfoDist: 150, modelLazy: 150, ambient: 1, oarLight: 1, compass: true, night: false, pulse: true, northDeg: 0,
+  sea: true, anim: false, retina: false, light: false, mergeStatic: false, pixelScale: 1, fpsMax: 0, ovOnly: false, foliageCutout: 0.12, seaSize: 4000, seaSegments: 400, walk: true, eyeHeight: 1.7, walkSpeed: 3.5, walkIgnore: 'door, porte', solidMaterials: '', ignoreViz: false, zones: [], profile: 'private', spectate: true, panel: true, map: [], mapUrl: '', names: false, chat: true, chatFade: 0, presenceUrl: '', room: '', zoneMarker: 'dot', showSpawns: false, zoneCone: true, fly: true, zoneInfoDist: 150, modelLazy: 150, ambient: 1, oarLight: 0.2, compass: true, night: false, pulse: true, northDeg: 0,
   seaColor: 0x3A9AD9, skyColor: 0x87CEEB
 };
 const viewer = createViewer(document.getElementById('view'), DEF, makeLoader());
@@ -1435,7 +1435,7 @@ function snapshot() {
 const snapStr = s => JSON.stringify(Object.assign({}, s, { saved: '' }));
 function applySnapshot(s) {
   if (!s || s.v !== 1 || !s.cfg) throw new Error(tr('viewer.set.unknown'));
-  const patch = {}; for (const k of SKEYS) if (k in s.cfg) patch[k] = s.cfg[k];
+  const patch = {}; for (const k of SKEYS) if (k in s.cfg && !(k === 'oarLight' && s.cfg[k] === 1)) patch[k] = s.cfg[k];   // 1.16.42 : 1 : l'ancien defaut
   viewer.setCfg(patch);
   zonesSync(Array.isArray(s.zones) ? s.zones : [], false);
   if (s.profile) $('profileSel').value = s.profile === 'perso' ? 'private' : s.profile;   // v43 : ancienne valeur « perso »
@@ -1578,7 +1578,7 @@ function liveConfig() {
     zones: (cfg.zones || []).filter(z => $('profileSel').value === 'private' || !z.private), profile: $('profileSel').value,
     walk: cfg.walk, eyeHeight: cfg.eyeHeight, walkSpeed: cfg.walkSpeed, walkIgnore: cfg.walkIgnore, solidMaterials: cfg.solidMaterials,
     names: cfg.names, chat: cfg.chat, chatFade: cfg.chatFade, presenceUrl: cfg.presenceUrl, room: cfg.room || baseName,
-    zoneMarker: cfg.zoneMarker || 'dot', showSpawns: !!cfg.showSpawns, zoneCone: cfg.zoneCone !== false, fly: cfg.fly !== false, zoneInfoDist: Math.max(5, Math.min(500, Number(cfg.zoneInfoDist) || 150)), modelLazy: Number.isFinite(Number(cfg.modelLazy)) ? Math.max(0, Math.min(500, Number(cfg.modelLazy))) : 150, ambient: Number.isFinite(Number(cfg.ambient)) ? Math.max(0, Math.min(1, Number(cfg.ambient))) : 1, oarLight: typeof cfg.oarLight === 'number' && Number.isFinite(cfg.oarLight) ? Math.max(0, Math.min(3, cfg.oarLight)) : 1, compass: cfg.compass !== false, night: cfg.night === true, pulse: cfg.pulse !== false, northDeg: (((Number(cfg.northDeg) || 0) % 360) + 360) % 360, libUrl: '', targetExplicit: targetExplicit()
+    zoneMarker: cfg.zoneMarker || 'dot', showSpawns: !!cfg.showSpawns, zoneCone: cfg.zoneCone !== false, fly: cfg.fly !== false, zoneInfoDist: Math.max(5, Math.min(500, Number(cfg.zoneInfoDist) || 150)), modelLazy: Number.isFinite(Number(cfg.modelLazy)) ? Math.max(0, Math.min(500, Number(cfg.modelLazy))) : 150, ambient: Number.isFinite(Number(cfg.ambient)) ? Math.max(0, Math.min(1, Number(cfg.ambient))) : 1, oarLight: typeof cfg.oarLight === 'number' && Number.isFinite(cfg.oarLight) ? Math.max(0, Math.min(3, cfg.oarLight)) : 0.2, compass: cfg.compass !== false, night: cfg.night === true, pulse: cfg.pulse !== false, northDeg: (((Number(cfg.northDeg) || 0) % 360) + 360) % 360, libUrl: '', targetExplicit: targetExplicit()
   };
 }
 $('bHtml').onclick = () => {

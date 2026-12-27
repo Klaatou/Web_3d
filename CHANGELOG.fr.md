@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.42 - flammes dessinées, chandeliers, lumières à 20 %, métal dans Affichage
+- **Feux** : la flamme dessinée sur des plans disparaît avec le feu (écart voulu avec OpenSim, où le script la laisse). Clé `hide` de `NOM.effects.json`.
+- **Chandeliers** : quand seul le cœur de la flamme porte le script (1 x 1 x 3 cm), il était impossible à viser. La partie visible la plus proche se clique aussi ; elle commande toutes les bougies et leurs lampes. Même règle pour les lampes de `NOM.lights.json`.
+- **Lumières OpenSim** : 20 % par défaut (100 % avant). Un `oarLight` à 1 écrit par une version plus ancienne, ou 100 % retenu par un navigateur, vaut le nouveau défaut.
+- **Cartouche Affichage** : reflets métalliques, état et case.
+- Régions déjà converties : `oars2site.py ... --effects-only --force`.
+- Tests : `tests/effets.py`, `tests/affichage.py`, `tests/lumieres_page.py`. Non essayé : Windows, Edge.
+
 ### 27/12/2026 : 1.16.41 - feux, fumées et fontaines au clic
 - **Un clic allume ou éteint ensemble les flammes, le son et la lumière**, pour tous les visiteurs. `oar2glb.py` joue le script et écrit `NOM.effects.json` et `NOM.effects/`. Un menu « Fire On / Fire Off » est remplacé par un seul clic. Un feu éteint à la sauvegarde s'allume ; un effet bref s'arrête seul.
 - **Corrigé** : un clic sur une bougie éteignait sa lampe (1.16.16) et laissait la flamme.

@@ -68,6 +68,9 @@ async def scenario(v, T):
         await ev(f"document.getElementById('{i}').click()"); await w(700); y = await ev(f"[document.getElementById('{i}').checked, document.getElementById('aff_{i}').checked]")
         rapport(x == [not a] * 2 and y == [a] * 2, T("case « %s » : d'accord dans les deux sens" % i), (a, x, y))
     await ev(pres); await w(300); await coche(v, "affCones", False); await w(100); rapport(await ev(CONES) == 0 and await ev("window.__v.cones") is False, T("cones caches")); await coche(v, "affCones"); await w(100); rapport(await ev(CONES) == n, T("cones revenus"))
+    # reflets metalliques (1.16.42)
+    M = "[document.getElementById('affMetal').checked, document.getElementById('affMetalV').textContent, window.__v.cfg.metalEnv]"; a = await ev(M); await ev("document.getElementById('affMetal').click()"); x = await ev(M); await ev("document.getElementById('affMetal').click()"); y = await ev(M)
+    rapport(not a[0] and a[1].startswith("0 %") and x[0] and x[1].startswith("60 %") and x[2] == 60 and not y[0] and y[2] == 0, T("reflets metalliques : etat, allumer, eteindre"), (a, x, y))
     # ecran propre
     bas = "[" + ",".join(VU + f"('{i}')" for i in ("optsBtn", "affBtn", "qualBtn", "statusLine")) + "]"
     a = await ev(bas); await pg.click("#affClean"); await w(200); p = await ev(bas); rapport(any(a) and not any(p) and await ev(VU + "('toast')"), T("ecran propre : les boutons disparaissent, le mot d'aide reste"), (a, p))

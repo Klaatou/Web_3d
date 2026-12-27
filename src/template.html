@@ -490,6 +490,8 @@ const NIGHT_KEY = 'glb2html_night_' + (C.room || 'x');
 let nightSync = null;
 const EXPC_KEY = 'glb2html_exportComp';   // 1.15.283 : exports compresses (case de Reglages, retenue pour tout le site) ; defaut : oui
 { let s = null; try { s = localStorage.getItem(EXPC_KEY); } catch (e) {} C.exportCompress = s !== '0'; }
+// 1.16.42 : force de depart des lumieres de l'OAR : 20 % (100 % surexposait tout). glb2html ecrivait 1, l'ancien defaut, dans chaque config : un 1 venu d'une version plus ancienne vaut donc le nouveau defaut
+if (C.oarLight === 1 && !(v => v && (v[1] - 1 || v[2] - 16 || v[3] - 42) >= 0)(/^(\d+)\.(\d+)\.(\d+)/.exec(String(C.version || '')))) C.oarLight = 0.2;
 const viewer = createViewer(document.getElementById('view'), C, loader);
 // 1.15.275 : portes, lumieres et particules de l'OAR : dans la page autonome (script « oar », ecrit par glb2html.py ou le viewer), sinon a cote du GLB (coquille) ; absents : rien
 const OAR = (() => { const e = document.getElementById('oar'); if (!e) return null; try { const j = JSON.parse(e.textContent); return j && typeof j === 'object' ? j : {}; } catch (x) { return {}; } })();
@@ -1550,9 +1552,9 @@ if (C.panel !== false) {
   const ob = document.getElementById('optsBtn'), op = document.getElementById('optsPanel');
   ob.title = tr('page.win.o.tip');   // v41 : bulle (rôle et touche)
   const key = 'glb2html_opts_' + (C.room || 'x');
-  const base = { retina: !!C.retina, sea: !!C.sea, anim: !!C.anim, wave: Number(C.wave), seaM: Number.isFinite(C.seaM) ? C.seaM : null, metal: viewer.cfg.metalEnv, oarLight: (k => typeof k === 'number' && Number.isFinite(k) ? Math.round(Math.min(3, Math.max(0, k)) * 100) : 100)(viewer.cfg.oarLight), oarMax: viewer.oarLightMax(), oarRange: viewer.cfg.oarRange || 1 };   // 1.15.99 : oarLight : dosage des lumières de l'OAR en % ; 1.15.104 : départ = clé oarLight de NOM.config.json (--oar-light, facteur 0 à 3)   // seaM : hauteur de la mer choisie dans Réglages (repère de la région), null = celle de la page
+  const base = { retina: !!C.retina, sea: !!C.sea, anim: !!C.anim, wave: Number(C.wave), seaM: Number.isFinite(C.seaM) ? C.seaM : null, metal: viewer.cfg.metalEnv, oarLight: (k => typeof k === 'number' && Number.isFinite(k) ? Math.round(Math.min(3, Math.max(0, k)) * 100) : 20)(viewer.cfg.oarLight), oarMax: viewer.oarLightMax(), oarRange: viewer.cfg.oarRange || 1 };   // 1.15.99 : oarLight : dosage des lumières de l'OAR en % ; 1.15.104 : départ = clé oarLight de NOM.config.json (--oar-light, facteur 0 à 3)   // seaM : hauteur de la mer choisie dans Réglages (repère de la région), null = celle de la page
   const st = Object.assign({}, base);
-  try { const s = JSON.parse(localStorage.getItem(key) || '{}'); if (typeof s.retina === 'boolean') st.retina = s.retina; if (C.sea && typeof s.sea === 'boolean') st.sea = s.sea; if (typeof s.anim === 'boolean') st.anim = s.anim; if (Number.isFinite(s.wave)) st.wave = Math.min(10, Math.max(0, s.wave)); if (Number.isFinite(s.seaM)) st.seaM = Math.min(250, Math.max(-50, s.seaM)); if (Number.isFinite(s.metal)) st.metal = Math.min(200, Math.max(0, s.metal)); if (Number.isFinite(s.oarLight)) st.oarLight = Math.min(300, Math.max(0, s.oarLight)); if (Number.isInteger(s.oarMax)) st.oarMax = Math.min(viewer.oarLightCap, Math.max(1, s.oarMax)); if (Number.isFinite(s.oarRange)) st.oarRange = Math.min(5, Math.max(1, s.oarRange)); } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(key) || '{}'); if (typeof s.retina === 'boolean') st.retina = s.retina; if (C.sea && typeof s.sea === 'boolean') st.sea = s.sea; if (typeof s.anim === 'boolean') st.anim = s.anim; if (Number.isFinite(s.wave)) st.wave = Math.min(10, Math.max(0, s.wave)); if (Number.isFinite(s.seaM)) st.seaM = Math.min(250, Math.max(-50, s.seaM)); if (Number.isFinite(s.metal)) st.metal = Math.min(200, Math.max(0, s.metal)); if (Number.isFinite(s.oarLight) && (s.ol === 2 || s.oarLight !== 100)) st.oarLight = Math.min(300, Math.max(0, s.oarLight)); if (Number.isInteger(s.oarMax)) st.oarMax = Math.min(viewer.oarLightCap, Math.max(1, s.oarMax)); if (Number.isFinite(s.oarRange)) st.oarRange = Math.min(5, Math.max(1, s.oarRange)); } catch (e) {}
   try { const g = parseFloat(localStorage.getItem(METAL_KEY)); if (Number.isFinite(g)) st.metal = Math.min(200, Math.max(0, g)); } catch (e) {}   // 1.15.232 : reflets choisis par le visiteur : pour tout le site
   const mk = (tag, props) => Object.assign(document.createElement(tag), props || {});
   // 1.15.286 : zones encadrees (Z.nom) ; un detail entre parentheses a la fin d'un libelle n'est plus affiche : il passe dans la bulle « ? » de la ligne (survol, clic ou doigt)
@@ -1593,7 +1595,7 @@ if (C.panel !== false) {
   const rgOarN = mk('input', { type: 'range', id: 'visOarMax', min: 1, max: viewer.oarLightCap, step: 1 }), vOarN = mk('span'), wOarN = mk('label');   // 1.15.268 : nombre de lumières de l'OAR allumées ensemble
   const rgOarR = mk('input', { type: 'range', id: 'visOarRange', min: 1, max: 5, step: 0.25 }), vOarR = mk('span'), wOarR = mk('label');   // 1.15.294 : portée des lumières de l'OAR, multipliée
   const rgSea = mk('input', { type: 'range', min: -50, max: 250, step: 0.5 }), vSea = mk('span');   // v1.9.15 : hauteur de la mer (repère de la région)
-  const save = () => { try { localStorage.setItem(key, JSON.stringify(st)); } catch (e) {} };
+  const save = () => { try { localStorage.setItem(key, JSON.stringify(Object.assign({ ol: 2 }, st))); } catch (e) {} };   // ol : 1.16.42 : 100 % enregistre avant n'etait que l'ancien defaut
   const sync = () => { cbRetina.checked = st.retina; cbSea.checked = st.sea; cbAnim.checked = st.anim; cbAnim.disabled = !st.sea; rgWave.value = st.wave; vWave.textContent = Number(st.wave).toFixed(1); rgWave.disabled = !st.anim || !st.sea;
     const sm = Number.isFinite(viewer.cfg.seaM) ? viewer.cfg.seaM : Number(viewer.cfg.seaY) - viewer.seaShift(); rgSea.value = sm; vSea.textContent = tr('page.opt.seaY.m', sm.toFixed(1)); rgSea.disabled = !st.sea; rgMetal.value = st.metal; vMetal.textContent = tr('page.opt.metal.pct', st.metal); rgOar.value = st.oarLight; vOar.textContent = tr('page.opt.metal.pct', st.oarLight); wOarN.hidden = wOarR.hidden = wOar.hidden = !viewer.oarLightCount(); rgOarR.value = st.oarRange; vOarR.textContent = '× ' + st.oarRange; zoneSync(); rgOarN.value = st.oarMax; vOarN.textContent = st.oarMax; if (qualSync) qualSync(); if (oarFxSync) oarFxSync(); };
   const apply = () => { viewer.setCfg({ retina: st.retina, sea: st.sea, anim: st.anim, wave: st.wave, seaM: st.seaM, metalEnv: st.metal, oarLight: st.oarLight / 100, oarRange: st.oarRange }); viewer.oarLightMax(st.oarMax); sync(); save(); };
@@ -2008,8 +2010,13 @@ if (C.panel !== false) {
         cb.onchange = () => { const op0 = op.hidden; src.checked = cb.checked; src.dispatchEvent(new Event('change')); op.hidden = op0; synchro(); }; miroir.push({ src, cb, l, n, t: l.querySelector('.tipq') });
       }
     };
+    // 1.16.42 : reflets metalliques : etat (force, materiaux concernes parmi les parties chargees) et case ; le meme reglage que le curseur de Réglages
+    const cbM = ligne('affMetal', tr('page.opt.metal'), tr('page.aff.metal.tip')), vM = mk('div', { id: 'affMetalV' }); vM.style.cssText = 'width:0;min-width:100%;box-sizing:border-box;padding-left:22px'; qp.append(vM);   /* sa propre ligne, sans elargir le cartouche */ let mT = -1e9, mN = 0, mF = METAL_SUGGEST;
+    cbM.onchange = () => { if (st.metal > 0) mF = st.metal; rgMetal.value = cbM.checked ? mF : 0; rgMetal.oninput(); synchro(); };
     const synchro = () => {
       suivre();
+      if (!qp.hidden && performance.now() - mT > 4000) { mT = performance.now(); mN = viewer.metalInfo().metal; }   // tout le modele est parcouru : seulement cartouche ouvert, toutes les 4 s
+      cbM.checked = st.metal > 0; const mt = mN ? tr('page.aff.metal.v', st.metal, mN) : tr('page.aff.metal.none', st.metal); if (vM.textContent !== mt) vM.textContent = mt;
       for (const m of miroir) { m.cb.checked = m.src.checked; m.cb.disabled = m.src.disabled; m.n.hidden = m.l.hidden; if (m.t) m.n.dataset.tip = m.t.dataset.t; }
       const c = viewer.marksCount(); let ch = false; for (const g of GENRES) { const h = !c[g.k]; if (g.cb.parentNode.hidden !== h) { g.cb.parentNode.hidden = h; ch = true; } } if (ch && actifs().length) marques();
       cbC.checked = viewer.cones; cbC.parentNode.hidden = !viewer.getZones().length;

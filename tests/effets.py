@@ -33,8 +33,8 @@ TEX, SON = "0f000000-0000-4000-8000-000000000001", "0f000000-0000-4000-8000-0000
 LI = {"color": [1, 0.8, 0.3], "intensity": 0.5, "radius": 2.0, "falloff": 1.9, "cutoff": 0.0, "proj": None}
 
 
-def part(k, *scr, ps=False, light=None, snd=False, inv_=False, nom=None):
-    return {"uuid": "u%d" % k, "name": nom or "p%d" % k, "desc": "", "gpos": [10, 10, 20], "off": [0, 0, k], "wpos": [10, 10, 20 + k], "rot": None, "scale": None, "invisible": inv_, "light": light,
+def part(k, *scr, ps=False, light=None, snd=False, inv_=False, nom=None, scale=None, anim=False):
+    return {"uuid": "u%d" % k, "name": nom or "p%d" % k, "desc": "", "gpos": [10, 10, 20], "off": [0, 0, k], "wpos": [10, 10, 20 + k], "rot": None, "scale": scale, "texanim": {"mode": "frames"} if anim else None, "invisible": inv_, "light": light,
             "ps": oar2glb.fx_regles([0, 0], {}, {}) if ps else None, "snd": {"asset": SON, "gain": 1.0, "radius": 12.0, "flags": 1} if snd else None, "inv": [("flamme", TEX, 0), ("feu", SON, 1)] + [(s, s, 10) for s in scr]}
 
 
@@ -56,6 +56,12 @@ def test_script():
     j = joue(part(0, "bougie", inv_=True), part(1)); rapport([t["n"] for t in j[0]["tap"]] == ["p1"], "flamme invisible : on clique la partie visible", j)
     j = joue(part(0, "bougie"), part(1, "bougie", ps=True), part(2, "porte")); rapport([(x["n"], x["on"], [t["n"] for t in x["tap"]]) for x in j] == [("p0", False, ["p0"]), ("p1", True, ["p1"])], "deux bougies d'un chandelier : chacune son clic ; pas la porte", j)
     j = joue(part(0, "menu", ps=True)); k = oar2glb.LslMonde; rapport(j and j[0]["light"]["intensity"] == 1.0, "lampe eteinte dans l'OAR : le menu l'allume", j)
+
+    f = dict(ps=True, light=LI, scale=(0.01, 0.01, 0.03)); l = (part(0, scale=(0.2, 0.2, 0.4)), part(1, "bougie", **f), part(2, "bougie", **f)); j = joue(*l)      # 1.16.42
+    rapport([[t["n"] for t in x["tap"]] for x in j] == [["p1", "p0"], ["p2", "p0"]], "chandelier : coeur de flamme de 3 cm : le pied se clique aussi", j)
+    z = oar2glb.lampes_clic({"scripts": S, "notes": {}, "sons": {}, "groups": [{"parts": list(l)}]}); rapport(len(z) == 2 and [q["name"] for q in oar2glb.clic_visible(z["u1"]["tap"], l, [10, 10, 21], [10, 10, 20])] == ["p1", "p0"], "la meme regle pour les lampes", len(z))
+    j = joue(part(0, "menu", ps=True, light=LI), part(1, anim=True), part(2, anim=True)); rapport(len(j) == 1 and [t["n"] for t in j[0]["hide"]] == ["p1"], "torche : flamme dessinee a 1 m cachee, a 2 m laissee", j)
+    j = joue(part(0, "pouf"), part(1, anim=True)); rapport("hide" not in j[0], "effet bref : rien de cache", j)
 
 
 def wav():
@@ -92,7 +98,8 @@ def prepare(g, s):
     C.region(s / "reg.glb"); f = s / "reg.lights.json"; j = json.loads(f.read_text(encoding="utf-8")); j["lights"] = j["lights"][1:]; f.write_text(json.dumps(j), encoding="utf-8")
     j = json.loads((g / "reg.effects.json").read_text(encoding="utf-8")); e = j["effects"][0]; shutil.copytree(g / "reg.effects", s / "reg.effects"); src = e["particles"]; B, T = [95, 10.5, -103], [94, 10.5, -101]
     m = json.loads((s / "reg.glb").read_bytes()[20:20 + struct.unpack_from("<I", (s / "reg.glb").read_bytes(), 12)[0]]); T = next(n["translation"] for n in m["nodes"] if n["name"] == "Borne")
-    j["effects"] += [{"n": "Bougie", "p": B, "on": True, "particles": True, "sound": {"file": SON + ".wav", "gain": 1.0, "radius": 20.0}, "tap": [{"n": "Bougie", "p": B}]},
+    e["hide"] = [{"n": "Boule", "p": [116, 10.8, -100]}]      # 1.16.42 : flamme dessinee
+    j["effects"] += [{"n": "Bougie", "p": B, "on": True, "particles": True, "sound": {"file": SON + ".wav", "gain": 1.0, "radius": 20.0}, "tap": [{"n": "Bougie", "p": B}, {"n": "Tabouret_forme", "p": [112, 10.2, -100]}]},
                      {"n": "Borne", "p": T, "on": False, "for": 5.0, "particles": dict(src, name="Borne", position=T), "tap": [{"n": "Borne_forme", "p": T}]}]
     (s / "reg.effects.json").write_text(json.dumps(j), encoding="utf-8"); (s / "reg.particles.json").write_text(json.dumps({"version": 1, "sources": [dict(src, name="Bougie", position=B, texture=None), dict(src, name="Autre", position=[97, 10.5, -103], texture=None)]}), encoding="utf-8")
 
@@ -108,7 +115,7 @@ async def clic(v, nom, dy=0.1):
 
 async def scenario(v, T, w=None, u=None):
     await v.pg.wait_for_function("window.__v.fxInfo().length === 3 && window.__v.fxInfo().every(f => f.src.length === 1) && window.__v.fxLamps().length === 1 && window.__v.lampInfo().length === 1", timeout=15000)
-    await v.devant("Lampe", 2); await dort(v, 1500); x = await v.ev(X); rapport(not x["Lampe"]["on"] and x["Lampe"]["src"] == [0] and not x["LLampe"] and x["Bougie"]["on"] and x["Bougie"]["src"][0] > 0 and x["LBougie"], T("au depart : comme dans l'OAR"), x)
+    await v.devant("Lampe", 2); await dort(v, 1500); x = await v.ev(X); rapport(not x["Lampe"]["on"] and x["Lampe"]["plans"] == [False] and x["Lampe"]["src"] == [0] and not x["LLampe"] and x["Bougie"]["on"] and x["Bougie"]["src"][0] > 0 and x["LBougie"], T("au depart : comme dans l'OAR"), x)
     b = await clic(v, "Lampe"); t = await v.ev(TOAST); await dort(v, 1200); x = await v.ev(X); rapport(x["Lampe"]["on"] and x["Lampe"]["src"][0] > 0 and x["LLampe"] and not b["txt"] and t == "En marche", T("feu eteint dans l'OAR : un clic l'allume, flammes et lampe, sans bulle"), (x, b, t))
     rapport("fx Lampe" in x["sons"], T("son bruit est joue"), x["sons"])
     await v.devant("Bougie", 2); await clic(v, "Bougie"); await dort(v, 1500); x = await v.ev(X); rapport(not x["Bougie"]["on"] and x["Bougie"]["src"] == [0] and not x["LBougie"], T("bougie : la flamme et la lampe s'eteignent ensemble"), x)
@@ -116,8 +123,10 @@ async def scenario(v, T, w=None, u=None):
         await dort(w, 1200); y = await w.ev(X); rapport(y["Lampe"]["on"] and y["LLampe"] and y["Lampe"]["src"][0] >= 0 and not y["Bougie"]["on"] and not y["LBougie"], T("l'autre visiteur voit les deux changer"), y)
         z = await u(); await z.pg.wait_for_function("window.__v.fxInfo().length === 3"); await dort(z, 900); y = await z.ev(X); rapport(y["Lampe"]["on"] and not y["Bougie"]["on"] and not y["LBougie"], T("un arrivant aussi"), y)
         await w.devant("Lampe", 2); await clic(w, "Lampe"); await dort(v, 800); x = await v.ev(X); rapport(not x["Lampe"]["on"] and not x["LLampe"], T("il l'eteint : je le vois"), x); await clic(w, "Lampe")
-        rapport(not z.o.errs, T("aucune erreur chez l'arrivant"), z.o.errs); await z.pg.close(); await v.devant("Bougie", 2)
+        rapport(not z.o.errs, T("aucune erreur chez l'arrivant"), z.o.errs); await z.pg.close(); await w.devant("Canape", 3); await v.devant("Bougie", 2)
     await clic(v, "Bougie"); await dort(v, 800); x = await v.ev(X); rapport(x["Bougie"]["on"] and x["Bougie"]["src"][0] > 0 and x["LBougie"], T("un autre clic la rallume"), x)
+    rapport(x["Lampe"]["plans"] == [True], T("feu allume : sa flamme dessinee est la"), x["Lampe"]); await v.devant("Lampe", 2); await clic(v, "Lampe"); x = await v.ev(X); rapport(x["Lampe"]["plans"] == [False] and not x["LLampe"], T("feu eteint : elle est cachee"), x["Lampe"])
+    await v.devant("Tabouret", 2); await clic(v, "Tabouret"); await dort(v, 600); x = await v.ev(X); rapport(not x["Bougie"]["on"] and not x["LBougie"], T("clic sur le pied : flamme et lampe s'eteignent"), x); await clic(v, "Tabouret")
     p = await v.ev("window.__v.getWalk().pos"); await v.devant("Borne", 3); await clic(v, "Borne", 0.2); x = await v.ev(X); q = await v.ev("window.__v.getWalk().pos"); y = (await w.ev(X)) if w else x
     rapport(x["Borne"]["on"] and y["Borne"]["on"] and abs(q[2] - p[2]) > 5, T("teleporteur a halo : il emmene, le halo part"), (x["Borne"], y["Borne"], p, q)); await dort(v, 5600); x = await v.ev(X); y = (await w.ev(X)) if w else x; rapport(not x["Borne"]["on"] and not y["Borne"]["on"], T("le halo s'arrete seul"), (x["Borne"], y["Borne"]))
 
@@ -147,6 +156,14 @@ async def main():
             (s / "reg.zones.json").write_text(json.dumps([{"id": "son-1", "label": "Feu", "x": 95, "y": 10.5, "z": -103, "oar": [95, 10.5, -103], "music": "sons/feu", "radius": 20, "ambient": True}]), encoding="utf-8")
             v = await Page().ouvrir(br, sert(s) + "/index.html?region=reg", False, False); await v.pg.wait_for_function("window.__v.fxInfo().length === 3"); await v.devant("Bougie", 2); await dort(v, 700); x = await v.ev(X); rapport(x["sons"] == ["zone Feu"], "un seul bruit : celui de la zone", x["sons"])
             await clic(v, "Bougie"); await dort(v, 700); x = await v.ev(X); rapport(x["sons"] == [], "bougie eteinte : la zone se tait", x["sons"]); rapport(not v.o.errs, "aucune erreur de page", v.o.errs); await v.pg.close()
+            print("--- force des lumieres au depart"); c = s / "reg.config.json"; j = json.loads(c.read_text(encoding="utf-8")); rapport(j["oarLight"] == 0.2, "nouvelle region : 20 %", j["oarLight"]); url = sert(s) + "/index.html?region=reg"
+            for ver, k, d in (("1.16.40 (26/12/2026)", 1, 0.2), ("1.16.40 (26/12/2026)", 0.5, 0.5), (j["version"], 1, 1)):
+                c.write_text(json.dumps(dict(j, version=ver, oarLight=k)), encoding="utf-8"); v = await Page().ouvrir(br, url, False, False); x = await v.ev("[window.__v.cfg.oarLight, Number(document.getElementById('visOarLight').value)]"); rapport(x == [d, round(d * 100)], f"config {ver[:7]} a {k} : {round(d * 100)} %", x)
+                if k == 1 and d == 0.2:
+                    await v.ev("Object.keys(localStorage).filter(k => k.startsWith('glb2html_opts_')).length"); await v.ev("localStorage.setItem('glb2html_opts_' + (JSON.parse(document.getElementById('cfg')?.textContent || '{}').room || ROOM), JSON.stringify({ oarLight: 100 }))".replace("ROOM", json.dumps(j.get("room") or "x"))); await v.pg.reload(); await v.pg.wait_for_function("window.__v && document.getElementById('msg') === null"); x = await v.ev("window.__v.cfg.oarLight"); rapport(x == 0.2, "100 % retenu par un ancien navigateur : 20 %", x)
+                    await v.ev("(() => { const r = document.getElementById('visOarLight'); r.value = 100; r.oninput(); })()"); await v.pg.reload(); await v.pg.wait_for_function("window.__v && document.getElementById('msg') === null"); x = await v.ev("window.__v.cfg.oarLight"); rapport(x == 1, "100 % choisi maintenant : garde", x)
+                await v.pg.close()
+            c.write_text(json.dumps(dict(j, version="1.16.40 (26/12/2026)", oarLight=1)), encoding="utf-8"); html(s / "reg.glb", "--shared-shell", s / "index.html", "-o", s / "reg.html", "--update"); x = json.loads(c.read_text(encoding="utf-8")); rapport(x["oarLight"] == 0.2 and x["version"] == j["version"], "--update : 1 devient 0.2", x["oarLight"])
             print("--- page autonome"); s = tmp / "fx_seule"; s.mkdir(); prepare(g, s); html(s / "reg.glb", "-o", s / "reg.html", "--no-sea"); f = s / "reg.html"; f.write_text(hook(f.read_text(encoding="utf-8")), encoding="utf-8"); shutil.rmtree(s / "reg.effects"); [x.unlink() for x in s.glob("*.json")]
             v = await Page().ouvrir(br, sert(s) + "/reg.html", False, False); await scenario(v, lambda x: "[autonome] " + x); u = await v.ev("window.__amb.filter(e => e.z.fx).length ? window.__v.audioTracks(window.__amb.find(e => e.z.fx).z).then(l => l[0].url.slice(0, 15)) : ''"); rapport(u == "data:audio/wav;", "le son est dans la page", u); rapport(not v.o.errs, "[autonome] aucune erreur de page", v.o.errs)
         finally:

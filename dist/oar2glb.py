@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.41 (27/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
-MARK = "1bc90130"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.42 (27/12/2026)"      # remplacé par build.py (fichier VERSION) dans dist/oar2glb.py
+MARK = "27deb377"      # empreinte du fichier fabriqué, inscrite par build.py ; reste telle quelle depuis tools/
 
 
 def version_tag():
@@ -4301,7 +4301,7 @@ def lumieres_json(scan, size, vmax):
                 e["click"] = allumee      # allumee ou eteinte dans l'OAR
                 if cl["plein"]:
                     e["faces"] = list(range(9))
-                vis = [q for q in cl["tap"] if not q["invisible"]] or [min((q for q in grp["parts"] if not q["invisible"]), key=lambda q: math.dist(q.get("wpos") or gp, w), default=None)]
+                vis = clic_visible(cl["tap"], grp["parts"], w, gp)
                 e["tap"] = [{"n": q["name"] or "", "p": [round(z[0], 3) + 0.0, round(z[2], 3) + 0.0, round(-z[1], 3) + 0.0]} for q in vis[:200] if q for z in [q.get("wpos") or q.get("gpos") or gp]]
             pr = li["proj"]
             if pr:
@@ -4447,6 +4447,21 @@ CLIC_ECOUTE = re.compile(r"\bllListen\s*\(")
 CLIC_MAX, CLIC_TOURS = 40, 8      # parties touchees au plus par objet ; clics joues au plus sur chacune
 
 
+CLIC_MENU = 0.08             # m : une partie plus petite dans toutes ses dimensions ne se vise pas (coeur de flamme)
+
+
+def clic_visible(tap, parts, w, g0):
+    """1.16.42 : parties a cliquer que l'on peut viser : les visibles de tap ; s'il n'y en a pas, ou qu'elles sont toutes minuscules, la partie visible la plus proche de w en plus"""
+    menu = lambda q: bool(q.get("scale")) and max(q["scale"]) < CLIC_MENU
+    vis = [q for q in tap if not q["invisible"]]
+    if not vis or all(menu(q) for q in vis):
+        l = [q for q in parts if not q["invisible"] and q not in vis]
+        q = min([q for q in l if not menu(q)] or ([] if vis else l), key=lambda q: math.dist(q.get("wpos") or g0, w), default=None)
+        if q:
+            vis = vis + [q]
+    return vis
+
+
 def lampes_clic(scan):
     """{uuid de la partie qui eclaire: {"li": lumiere allumee (comme lumiere_partie), "plein": toutes ses faces en fullbright, "tap": [parties a cliquer]}}. Une lampe est retenue si des clics
     de suite l'allument ET l'eteignent ; a plusieurs intensites, la plus forte est gardee. Script illisible, menu (llDialog) : rien. 1.16.40 : l'ordre peut venir d'un autre objet (lampes_canal)"""
@@ -4553,7 +4568,7 @@ def lampes_clic(scan):
             if any(suite):
                 tap = [parts[q.lien - 1 if q.lien else 0] for q in tap]
                 w = tap[0].get("wpos") or parts[0]["gpos"]
-                vis = [q for q in tap if not q["invisible"]] or [min((q for q in parts if not q["invisible"]), key=lambda q: math.dist(q.get("wpos") or parts[0]["gpos"], w), default=None)]
+                vis = clic_visible(tap, parts, w, parts[0]["gpos"])
                 ordres.append(([q for q in vis if q], suite))
     ordres.sort(key=lambda x: len(x[0]))               # la page garde 200 parties par lampe : les vrais boutons avant les maisons entieres
     for grp in [x[0] for x in vu if x[2]] if ordres else []:
@@ -7642,6 +7657,7 @@ FX_VEH = re.compile(r"\bllSetVehicleType\s*\(")
 FX_ATTENTE = 60.0            # secondes jouees apres un clic : un effet qui s'arrete seul avant est « bref »
 FX_TEMPS = 8.0               # secondes de calcul au plus par objet
 FX_MENU = 60                 # boutons essayes au plus par menu, sous-menus compris
+FX_PLAN = 1.5                # m : une flamme dessinee plus loin que cela du feu n'est pas la sienne
 FX_FORMAT = 1
 LSL_CONST.update({"PSYS_PART_FLAGS": 0, "PSYS_PART_START_COLOR": 1, "PSYS_PART_START_ALPHA": 2, "PSYS_PART_END_COLOR": 3, "PSYS_PART_END_ALPHA": 4, "PSYS_PART_START_SCALE": 5, "PSYS_PART_END_SCALE": 6,
                   "PSYS_PART_MAX_AGE": 7, "PSYS_SRC_ACCEL": 8, "PSYS_SRC_PATTERN": 9, "PSYS_SRC_INNERANGLE": 10, "PSYS_SRC_OUTERANGLE": 11, "PSYS_SRC_TEXTURE": 12, "PSYS_SRC_BURST_RATE": 13,
@@ -7883,7 +7899,7 @@ def effets_objet(scan, grp, l):
 
 def effets_json(scan, size, vmax):
     """1.16.41 : fiches de X.effects.json : [{"n", "p" : partie qui souffle, sonne ou eclaire, "on" : allumee dans l'OAR, "for" : secondes (effet bref), "tap" : [{"n", "p"}] parties a cliquer,
-    "particles" : true (source deja dans X.particles.json) ou la source, "sound" : {"file", "gain", "radius"}, "light" : lampe de X.lights.json (menu)}]. Rend (fiches, {textures}, {sons}, racines)"""
+    "particles" : true (source deja dans X.particles.json) ou la source, "sound" : {"file", "gain", "radius"}, "light" : lampe de X.lights.json (menu), "hide" : [{"n", "p"}] flammes dessinees, cachees avec le feu}]. Rend (fiches, {textures}, {sons}, racines)"""
     scripts, sons, arbres, dits, out, tex, sers, racines, vu = scan.get("scripts") or {}, scan.get("sons") or {}, {}, {}, [], set(), set(), set(), time.time()
     pos = {p["uuid"]: (p.get("wpos") or grp["parts"][0].get("gpos")) for grp in scan["groups"] for p in grp["parts"]}
     lieu = lambda p, g: {"n": p["name"] or "", "p": _gltf(p.get("wpos") or g, 3)}
@@ -7956,13 +7972,14 @@ def effets_json(scan, size, vmax):
                     f["on"] = bool(p.get("light"))
             if not {"particles", "sound", "light"} & set(f):
                 continue
-            vis = [parts[k] for k in r["tap"] if not parts[k]["invisible"]]
-            if not vis:                                    # seule la flamme invisible porte le script : on clique la partie visible la plus proche
-                w = p.get("wpos") or g0
-                vis = [q for q in [min((q for q in parts if not q["invisible"]), key=lambda q: math.dist(q.get("wpos") or g0, w), default=None)] if q]
+            vis = clic_visible([parts[k] for k in r["tap"]], parts, p.get("wpos") or g0, g0)
             if not vis:
                 continue
             f["tap"] = [lieu(q, g0) for q in vis[:200]]
+            if "particles" in f and "for" not in f:        # 1.16.42 : flammes dessinees (vignettes) tout pres, dans le meme objet : cachees avec le feu, meme si le script les laisse
+                plans = [q for q in parts[1:] if (q.get("texanim") or {}).get("mode") == "frames" and not q["invisible"] and math.dist(q.get("wpos") or g0, p.get("wpos") or g0) <= FX_PLAN]
+                if plans and any(q not in plans for q in vis):       # il reste une partie visible a cliquer
+                    f["hide"] = [lieu(q, g0) for q in plans[:40]]
             out.append(f)
             racines.add(rac["uuid"])
     return out, tex, sers, racines
