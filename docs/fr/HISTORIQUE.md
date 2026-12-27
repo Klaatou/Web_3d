@@ -761,6 +761,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 27/12/2026 |            | 1.16.54 | Lot 1.16.54 : portières de voiture, portes au degré, orbite autour du point cliqué ; serveur de présence à remplacer |
 | 27/12/2026 |            | 1.16.55 | Lot 1.16.55 : les portes réglées survivent à tous les exports et à l'import |
 | 27/12/2026 |            | 1.16.56 | Lot 1.16.56 : partie effacée absente des exports, avant du véhicule au degré, retour de Blender |
+| 27/12/2026 |            | 1.16.57 | Lot 1.16.57 : bouton « tous les feux » pour tout visiteur |
 
 ## Commandes utiles
 

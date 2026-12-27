@@ -2060,7 +2060,7 @@ if (C.panel !== false) {
       cbM.checked = st.metal > 0; const mt = mN ? tr('page.aff.metal.v', st.metal, mN) : tr('page.aff.metal.none', st.metal); if (vM.textContent !== mt) vM.textContent = mt;
       for (const m of miroir) { m.cb.checked = m.src.checked; m.cb.disabled = m.src.disabled; m.n.hidden = m.l.hidden; if (m.t) m.n.dataset.tip = m.t.dataset.t; }
       const c = viewer.marksCount(); let ch = false; for (const g of GENRES) { const h = !c[g.k]; if (g.cb.parentNode.hidden !== h) { g.cb.parentNode.hidden = h; ch = true; } } if (ch && actifs().length) marques(); tousSync();
-      { const f = viewer.isCreator ? viewer.feuxInfo() : { n: 0 }; bF.hidden = !f.n; const t = f.n ? tr(f.on ? 'page.aff.fires.off' : 'page.aff.fires.on', f.n) : ''; if (bF.textContent !== t) bF.textContent = t; }
+      { const f = viewer.feuxInfo(); bF.hidden = !f.n; const t = f.n ? tr(f.on ? 'page.aff.fires.off' : 'page.aff.fires.on', f.n) : ''; if (bF.textContent !== t) bF.textContent = t; }
       cbC.checked = viewer.cones; cbC.parentNode.hidden = !viewer.getZones().length;
     };
     // ecran propre

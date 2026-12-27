@@ -1171,7 +1171,7 @@ An object whose script turns particles on and off with a click (candle, torch, f
 - **Part too small** (1.16.42): if only the core of the flame (less than 8 cm) carries the script, the nearest visible part can be clicked too: the foot of a candlestick lights or puts out all its candles.
 - **Sound placed on the fire** (1.16.44): an ambient sound at the same place, or on another part of the same object 3 m away at most, stops and comes back with the fire, even when the OpenSim script leaves it.
 - **Fire with no script on click** (1.16.45): a torch or a campfire that always burns in OpenSim also goes out and comes back with a click, 15 m away at most: drawn flame, particles, light and sound. A long click opens the menu. A fire is known by the name of the object or of its parts, by its particles, or by an animated flame near a warm light; the drawn flame needs a region converted with `--anim-play`.
-- **All fires** (1.16.44, creator only): button of the Display panel (§ 7.45), for all the fires of the region. When everything is out, a click lights a single fire.
+- **All fires** (1.16.44; for any visitor since 1.16.57): button of the Display panel (§ 7.45), for all the fires of the region. When everything is out, a click lights a single fire.
 - **Regions already converted**: `oars2site.py ... --effects-only`, without converting again.
 - **Tried**: `tests/effets.py`, and 432 families of real scripts. **Not tried**: a real region.
 
@@ -1714,7 +1714,7 @@ Without a graphics card (software rendering, for example "Microsoft Basic Render
 - **Sounds** and **Clickable zones** (1.16.44): two more kinds of markers. Sounds: ambient, music and radio; a muted sound says so. A click on the marker of an ambient sound mutes it or brings it back for everyone. Clickable zones: links, commands, images with a link, video screens, and since 1.16.45 fires, smokes, fountains and objects that change picture; a click on the marker of a fire puts it out or lights it again.
 - **All** and **Distance** (1.16.47): the first box ticks or unticks all kinds of markers; the slider shows only those within this distance (from 5 to 300 m, last notch: no limit). The 30 nearest remain the maximum. Choices kept by the browser.
 - **Long click on a marker** (1.16.47): a small menu with **Go closer**: the avatar stands in front of it, facing it, at the clearest place from which it can be seen. From the global view, the walk starts there. For a sound, the creator also has **Delete** (§ 7.72). The long click also works on the disc or the cone of a sound.
-- **Put out all fires** or **Light all fires** (1.16.44): for the creator only, and for all visitors at once.
+- **Put out all fires** or **Light all fires** (1.16.44): any visitor can do it (1.16.57; before, the creator only), and the effect is for everyone.
 - **Metallic reflections** (1.16.42): current strength and number of metallic materials loaded; the box turns them on or off. It is the same setting as the slider of Settings.
 - **Display**: the boxes of the section of the same name in Settings (§ 7.48), always in agreement with them.
 - **Clean screen**: everything disappears except the region (cones and marks included), the keyboard and the mouse still work. **Esc** brings the buttons back, like a **long press** with a finger, or the Enter key when it opens the chat; otherwise they come back by themselves after 30 s (adjustable: 10 s, 30 s, 60 s, 300 s, never).

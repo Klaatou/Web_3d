@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB e
 """
 from __future__ import annotations
 
-VERSION = "1.16.56 (27/12/2026)"
-SHELL_VERSION = "1.16.56 (27/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.16.57 (27/12/2026)"
+SHELL_VERSION = "1.16.57 (27/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.16.56 (27/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -7437,7 +7437,7 @@ function createViewer(container, cfg0, loader) {
     if (on) sonRend(E);
     if (L) lampClick(L, on); else if (onLamp) onLamp(on, true);
   }
-  // 1.16.44, 1.16.45 : tous les feux s'eteignent et se rallument, d'un clic ou tous d'un coup (createur). Un feu : son nom, celui de son objet, des particules qui vont du jaune ou de l'orange au rouge, ou
+  // 1.16.44, 1.16.45 : tous les feux s'eteignent et se rallument, d'un clic ou tous d'un coup. Un feu : son nom, celui de son objet, des particules qui vont du jaune ou de l'orange au rouge, ou
   // une flamme animee pres d'une lumiere chaude ; ni fontaine, ni brouillard. Ceux dont le script repond au clic sont dans FX. Les autres (FEU.feux, trouves dans le decor charge) : flammes dessinees,
   // particules, lampe et son a moins de FEU_PRES m, dans le meme objet. Cle « fx:@f:objet:place », open = a l'inverse des autres ; « fx:@feux », open = tous eteints, meme dans les tuiles pas chargees
   const FEU = { off: false, inv: new Set(), feux: new Map(), de: new WeakMap(), zo: new WeakMap(), fixes: [], v: 0, pret: false }, FEU_CLE = 'fx:@feux', FEU_PRES = 1.5;
@@ -7508,8 +7508,7 @@ function createViewer(container, cfg0, loader) {
     const on = feuOff(F); if (FEU.inv.has(F.k)) FEU.inv.delete(F.k); else FEU.inv.add(F.k); lampDit(F.k, () => ({ open: FEU.inv.has(F.k) })); feuxMontre(); if (on) sonRend([], [F]);
     if (L) lampClick(L, on); else if (onLamp) onLamp(on, true);
   }
-  function feuxTous(on) {
-    if (!isCreator162()) return false;
+  function feuxTous(on) {   // 1.16.57 : pour tout visiteur (avant : le createur seul)
     const E = FX.list.filter(f => f.feu && fxOn(f) !== on);
     for (const f of E) { fxPut(f, on); lampDit(f.key, () => ({ open: f.inv })); }
     for (const l of oarLights) if (l.cb !== null && oarLit(l) !== on && E.some(f => fxPres(l.p, f.p))) { lampSet(l, l.cb !== on); lampDit(l.key, () => ({ open: l.inv })); }
@@ -13734,7 +13733,7 @@ if (C.panel !== false) {
       cbM.checked = st.metal > 0; const mt = mN ? tr('page.aff.metal.v', st.metal, mN) : tr('page.aff.metal.none', st.metal); if (vM.textContent !== mt) vM.textContent = mt;
       for (const m of miroir) { m.cb.checked = m.src.checked; m.cb.disabled = m.src.disabled; m.n.hidden = m.l.hidden; if (m.t) m.n.dataset.tip = m.t.dataset.t; }
       const c = viewer.marksCount(); let ch = false; for (const g of GENRES) { const h = !c[g.k]; if (g.cb.parentNode.hidden !== h) { g.cb.parentNode.hidden = h; ch = true; } } if (ch && actifs().length) marques(); tousSync();
-      { const f = viewer.isCreator ? viewer.feuxInfo() : { n: 0 }; bF.hidden = !f.n; const t = f.n ? tr(f.on ? 'page.aff.fires.off' : 'page.aff.fires.on', f.n) : ''; if (bF.textContent !== t) bF.textContent = t; }
+      { const f = viewer.feuxInfo(); bF.hidden = !f.n; const t = f.n ? tr(f.on ? 'page.aff.fires.off' : 'page.aff.fires.on', f.n) : ''; if (bF.textContent !== t) bF.textContent = t; }
       cbC.checked = viewer.cones; cbC.parentNode.hidden = !viewer.getZones().length;
     };
     // ecran propre

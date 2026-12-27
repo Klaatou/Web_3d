@@ -4991,7 +4991,7 @@ function createViewer(container, cfg0, loader) {
     if (on) sonRend(E);
     if (L) lampClick(L, on); else if (onLamp) onLamp(on, true);
   }
-  // 1.16.44, 1.16.45 : tous les feux s'eteignent et se rallument, d'un clic ou tous d'un coup (createur). Un feu : son nom, celui de son objet, des particules qui vont du jaune ou de l'orange au rouge, ou
+  // 1.16.44, 1.16.45 : tous les feux s'eteignent et se rallument, d'un clic ou tous d'un coup. Un feu : son nom, celui de son objet, des particules qui vont du jaune ou de l'orange au rouge, ou
   // une flamme animee pres d'une lumiere chaude ; ni fontaine, ni brouillard. Ceux dont le script repond au clic sont dans FX. Les autres (FEU.feux, trouves dans le decor charge) : flammes dessinees,
   // particules, lampe et son a moins de FEU_PRES m, dans le meme objet. Cle « fx:@f:objet:place », open = a l'inverse des autres ; « fx:@feux », open = tous eteints, meme dans les tuiles pas chargees
   const FEU = { off: false, inv: new Set(), feux: new Map(), de: new WeakMap(), zo: new WeakMap(), fixes: [], v: 0, pret: false }, FEU_CLE = 'fx:@feux', FEU_PRES = 1.5;
@@ -5062,8 +5062,7 @@ function createViewer(container, cfg0, loader) {
     const on = feuOff(F); if (FEU.inv.has(F.k)) FEU.inv.delete(F.k); else FEU.inv.add(F.k); lampDit(F.k, () => ({ open: FEU.inv.has(F.k) })); feuxMontre(); if (on) sonRend([], [F]);
     if (L) lampClick(L, on); else if (onLamp) onLamp(on, true);
   }
-  function feuxTous(on) {
-    if (!isCreator162()) return false;
+  function feuxTous(on) {   // 1.16.57 : pour tout visiteur (avant : le createur seul)
     const E = FX.list.filter(f => f.feu && fxOn(f) !== on);
     for (const f of E) { fxPut(f, on); lampDit(f.key, () => ({ open: f.inv })); }
     for (const l of oarLights) if (l.cb !== null && oarLit(l) !== on && E.some(f => fxPres(l.p, f.p))) { lampSet(l, l.cb !== on); lampDit(l.key, () => ({ open: l.inv })); }

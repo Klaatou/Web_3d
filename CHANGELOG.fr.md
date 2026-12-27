@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.57 - tous les feux, pour tout le monde
+- Demande de Klaatou : le bouton **Éteindre tous les feux** / **Rallumer tous les feux** du cartouche Affichage sert à tout visiteur, plus seulement au créateur. L'effet vaut pour tous. Un feu ou un son d'ambiance se coupait déjà au clic par n'importe qui.
+- La page seule change.
+
 ### 27/12/2026 : 1.16.56 - voiture sans son socle, avant du véhicule, retour de Blender
 - Constats de Klaatou : impossible d'exporter une voiture sans son socle tournant ; une fois exportée, elle roule de travers ; Blender perd les portes même avec la case cochée.
 - **Socle** : une partie effacée revenait dans l'export d'un objet (son groupe était caché, pas ses maillages). Corrigé pour toute partie effacée. Quand on efface le socle, ou la partie qui porte la rotation, l'objet s'arrête de tourner, à sa place du fichier. Un véhicule ne tourne plus sur lui-même quand on le conduit, ni une fois exporté.

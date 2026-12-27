@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.57 - all the fires, for everyone
+- Klaatou's request: the button **Put out all fires** / **Light all fires** of the Display panel is for any visitor, no longer for the creator only. The effect is for everyone. A fire or an ambient sound could already be cut with a click by anyone.
+- Only the page changes.
+
 ### 27/12/2026: 1.16.56 - car without its stand, front of the vehicle, back from Blender
 - Klaatou's observations: impossible to export a car without its turning stand; once exported, it drives askew; Blender loses the doors even with the box ticked.
 - **Stand**: an erased part came back in the export of an object (its group was hidden, not its meshes). Fixed for any erased part. When the stand is erased, or the part that carries the rotation, the object stops turning, at its place in the file. A vehicle no longer turns on itself when driven, nor once exported.

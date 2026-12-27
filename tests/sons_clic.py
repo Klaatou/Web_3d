@@ -2,7 +2,7 @@
 """Tests 1.16.44 : sons d'ambiance et feux.
 
  Son pose sur un feu dont le script ne le coupe pas : il se tait et revient avec le feu ; sur une autre partie du meme objet aussi ; a cote : non. Clic sur le rond d'un son, ou sur son repere : coupe et remis
- pour tous et pour les arrivants, jour et nuit ensemble ; rallumer le feu rend un son coupe. Reperes « Sons » et « Zones cliquables » (decoches au depart). « Tous les feux » : createur seul, feux au clic et feux
+ pour tous et pour les arrivants, jour et nuit ensemble ; rallumer le feu rend un son coupe. Reperes « Sons » et « Zones cliquables » (decoches au depart). « Tous les feux » : tout visiteur, feux au clic et feux
  sans script, avec leur lampe et leur son ; pas les autres effets. Un seul GLB, puis tuiles.
 Non teste : Windows, Edge, son reellement entendu. Lancer : python tests/sons_clic.py (apres python build.py)"""
 import asyncio, functools, http.server, json, os, subprocess, sys, threading
@@ -79,8 +79,7 @@ async def main():
                 await v.ev("window.__v.markClick('feu')"); await v.devant("Bougie", 2); await dort(v, 700); x = await v.ev(SONS); await E.clic(v, "Bougie"); await E.clic(v, "Bougie"); await dort(v, 900); y, z = await v.ev(SONS), await w.ev(SONS); rapport("feu" not in x and "feu" in y and "feu" in z, T("son coupe a la main : rallumer le feu le rend"), (x, y, z))
 
                 # tous les feux
-                x = await v.ev("[document.getElementById('affFires').hidden, window.__v.feuxTous(false)]"); rapport(x == [True, False], T("tous les feux : rien pour un visiteur"), x)
-                await v.ev("window.__CREATOR__ = true"); await dort(v, 900); x = await v.ev(FEUX); t = await v.ev("document.getElementById('affFires').textContent"); rapport(x["n"] == 3 and x["on"] == 2 and t == "Éteindre tous les feux (3)", T("createur : le bouton, trois feux (deux au clic, un sans script), pas le halo"), (x, t))
+                await dort(v, 900); x = await v.ev(FEUX); t = await v.ev("document.getElementById('affFires').textContent"); rapport(x["n"] == 3 and x["on"] == 2 and t == "Éteindre tous les feux (3)", T("simple visiteur : le bouton, trois feux (deux au clic, un sans script), pas le halo"), (x, t))
                 await v.ev("document.getElementById('affFires').click()"); await dort(v, 1500); x, y = await v.ev(FEUX), await w.ev(FEUX); q, z = await v.ev(SONS), await w.ev(SONS)
                 rapport(x["on"] == y["on"] == 0 and not x["Bougie"] and not x["L"]["Bougie"] and not y["L"]["Bougie"] and q == z == ["oiseau-jour"], T("tous eteints, chez l'autre aussi, avec leur lampe et leur son ; l'oiseau chante"), (x, y, q, z))
                 u = await ouvre(); await u.pg.wait_for_function("window.__v.fxInfo().length === 3"); await dort(u, 900); x = await u.ev(FEUX); rapport(x["on"] == 0, T("un arrivant : eteints aussi"), x); await u.pg.close()

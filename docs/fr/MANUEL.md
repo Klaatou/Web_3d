@@ -1171,7 +1171,7 @@ Un objet dont le script allume et éteint des particules au clic (bougie, torche
 - **Partie trop petite** (1.16.42) : si seul le cœur de la flamme (moins de 8 cm) porte le script, la partie visible la plus proche se clique aussi : le pied d'un chandelier allume ou éteint toutes ses bougies.
 - **Son posé sur le feu** (1.16.44) : un son d'ambiance à la même place, ou sur une autre partie du même objet à 3 m au plus, se tait et revient avec le feu, même quand le script OpenSim le laisse.
 - **Feu sans script au clic** (1.16.45) : une torche ou un feu de camp qui brûle toujours dans OpenSim s'éteint et se rallume aussi d'un clic, à 15 m au plus : flamme dessinée, particules, lumière et son. Un clic long ouvre le menu. Un feu se reconnaît au nom de l'objet ou de ses parties, à ses particules, ou à une flamme animée près d'une lumière chaude ; la flamme dessinée demande une région convertie avec `--anim-play`.
-- **Tous les feux** (1.16.44, créateur seulement) : bouton du cartouche Affichage (§ 7.45), pour tous les feux de la région. Quand tout est éteint, un clic rallume un seul feu.
+- **Tous les feux** (1.16.44 ; pour tout visiteur depuis la 1.16.57) : bouton du cartouche Affichage (§ 7.45), pour tous les feux de la région. Quand tout est éteint, un clic rallume un seul feu.
 - **Régions déjà converties** : `oars2site.py ... --effects-only`, sans reconvertir.
 - **Essayé** : `tests/effets.py`, et 432 familles de scripts réels. **Non essayé** : une vraie région.
 
@@ -1714,7 +1714,7 @@ Sans carte graphique (rendu logiciel, par exemple « Microsoft Basic Render Driv
 - **Sons** et **Zones cliquables** (1.16.44) : deux genres de repères de plus. Les sons : ambiance, musique et radio ; un son coupé le dit. Un clic sur le repère d'un son d'ambiance le coupe ou le remet pour tous. Les zones cliquables : liens, commandes, images avec lien, écrans vidéo, et depuis la 1.16.45 feux, fumées, fontaines et objets qui changent d'image ; un clic sur le repère d'un feu l'éteint ou le rallume.
 - **Tous** et **Distance** (1.16.47) : la première case coche ou décoche tous les genres de repères ; le curseur ne montre que ceux à cette distance au plus (de 5 à 300 m, dernier cran : sans limite). Les 30 plus proches restent le maximum. Choix retenus par le navigateur.
 - **Clic long sur un repère** (1.16.47) : un petit menu avec **S'approcher** : l'avatar se place devant, tourné vers lui, à la place la plus dégagée d'où on le voit. Depuis la vue globale, la promenade commence là. Pour un son, le créateur a aussi **Effacer** (§ 7.72). Le clic long marche aussi sur le rond ou le cône d'un son.
-- **Éteindre tous les feux** ou **Rallumer tous les feux** (1.16.44) : pour le créateur seul, et pour tous les visiteurs à la fois.
+- **Éteindre tous les feux** ou **Rallumer tous les feux** (1.16.44) : tout visiteur peut le faire (1.16.57 ; avant, le créateur seul), et l'effet vaut pour tous.
 - **Affichages** : les cases de la zone du même nom dans Réglages (§ 7.48), toujours d'accord avec elles.
 - **Reflets métalliques** (1.16.42) : force en cours et nombre de matériaux métalliques chargés ; la case les allume ou les éteint. C'est le même réglage que le curseur de Réglages.
 - **Écran propre** : tout disparaît sauf la région (cônes et repères compris), le clavier et la souris marchent toujours. **Échap** ramène les boutons, comme un **appui long** au doigt, ou la touche Entrée quand elle ouvre le chat ; sinon ils reviennent seuls après 30 s (réglable : 10 s, 30 s, 60 s, 300 s, jamais).
