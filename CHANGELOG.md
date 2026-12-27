@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.55 - the doors survive the exports
+- Klaatou's observation: exporting the GLB loses the adjusted doors. **Three causes**: the export of a single object flattened it without its doors (and froze the open ones); a tile where only doors had been adjusted was not in “Export modified tiles”; with a single GLB, an imported object of the same name made the original door forgotten.
+- **Object exported alone**: it keeps its doors, those of the creator and those of the OAR, written closed, with their noises. Imported, it still has them, for all visitors; two copies open separately.
+- **Shadow of a car door** (Klaatou's observation: odd shape, jerks, disappears when unticking “Walls that stop the light of lamps”): a car door was taken for a wall, like the door of a house. Car doors, and an object driven or in hand, no longer stop the light of the lamps.
+- Only the page changes. A file exported before stays without doors: to be exported again.
+
 ### 27/12/2026: 1.16.54 - car doors, turning around a point
 - Klaatou's request: a car door drawn open closes into the car, and the opening is far too large. **Causes**: the place in the file was always taken for the closed place; 90° by default; the direction went away from the person adjusting, so towards the cabin; the hinge was taken at the edge of the box, wrong for a leaf modelled askew.
 - **Car door**: “Make openable” closes it along the axis of the car and opens it up to the drawn place, around its real hinge. Drawn closed, it opens by 60°, outwards.

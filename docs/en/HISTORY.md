@@ -759,6 +759,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 27/12/2026 |            | 1.16.52 | Batch 1.16.52 : particles and lamps follow their object |
 | 27/12/2026 |            | 1.16.53 | Batch 1.16.53 : real engine recordings, motorcycle and helicopter kinds; presence server to be replaced |
 | 27/12/2026 |            | 1.16.54 | Batch 1.16.54 : car doors, doors to the degree, orbit around the clicked point; presence server to be replaced |
+| 27/12/2026 |            | 1.16.55 | Batch 1.16.55 : the adjusted doors survive all the exports and the import |
 
 ## Useful commands
 

@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.55 - les portes survivent aux exports
+- Constat de Klaatou : l'exportation du GLB perd les portes réglées. **Trois causes** : l'export d'un objet seul l'aplatissait sans ses portes (et figeait celles qui étaient ouvertes) ; une tuile où seules des portes avaient été réglées n'était pas dans « Exporter les tuiles modifiées » ; en GLB unique, un objet importé du même nom faisait oublier la porte d'origine.
+- **Objet exporté seul** : il garde ses portes, celles du créateur et celles de l'OAR, écrites fermées, avec leurs bruits. Importé, il les a encore, pour tous les visiteurs ; deux copies s'ouvrent séparément.
+- **Ombre d'une portière** (constat de Klaatou : forme bizarre, saccades, disparaît en décochant « Murs qui arrêtent la lumière des lampes ») : une portière était prise pour un mur, comme la porte d'une maison. Les portières, et un objet conduit ou en main, n'arrêtent plus la lumière des lampes.
+- La page seule change. Un fichier exporté avant reste sans portes : à exporter de nouveau.
+
 ### 27/12/2026 : 1.16.54 - portières de voiture, tourner autour d'un point
 - Demande de Klaatou : une portière dessinée ouverte se referme dans la voiture, et l'ouverture est bien trop grande. **Causes** : la place du fichier était toujours prise pour la place fermée ; 90° d'office ; le sens s'éloignait de celui qui règle, donc vers l'habitacle ; la charnière était prise au bord de la boîte, faux pour un battant modelé de biais.
 - **Portière** : « Rendre ouvrable » la referme dans l'axe de la voiture et l'ouvre jusqu'à la place dessinée, autour de sa vraie charnière. Dessinée fermée, elle s'ouvre de 60°, vers l'extérieur.

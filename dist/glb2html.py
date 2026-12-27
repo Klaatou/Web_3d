@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB e
 """
 from __future__ import annotations
 
-VERSION = "1.16.54 (27/12/2026)"
-SHELL_VERSION = "1.16.54 (27/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.16.55 (27/12/2026)"
+SHELL_VERSION = "1.16.55 (27/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.16.54 (27/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -6976,7 +6976,7 @@ function createViewer(container, cfg0, loader) {
     }
     if (model) {   // 1.16.8 : meme sans porte dans doors.json : celles du GLB se reposent
       const redo = MERGE.on; if (redo) mergeUndo();
-      if (TL.on) { for (const t of TL.tiles) if (t.grp) doorsBind(t.grp); } else doorsBind(model);
+      if (TL.on) { for (const t of TL.tiles) if (t.grp) doorsBind(t.grp); if (TL.moved) doorsBind(TL.moved); } else doorsBind(model);   // 1.16.55 : objets deplaces et importes compris
       if (redo) mergeBuild(model);
       if (DOOR.nodes.length) { if (TL.on) { for (const t of TL.tiles) if (t.grp && DOOR.nodes.some(e => { let q = e.o; while (q.parent && q !== t.grp) q = q.parent; return q === t.grp; })) tileRegrid(t); } else if (W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); }
     }
@@ -7072,6 +7072,26 @@ function createViewer(container, cfg0, loader) {
       }
     }
     if (t === q) x.t = 1; return x;
+  }
+  // 1.16.55 : export d'un objet (writeGLB, qui aplatit tout) : chaque battant et chaque partie a cliquer porte sa porte (userData.porteX), copiee avec le clone ; les portes ouvertes sont refermees le temps
+  // de la copie. Celles du createur deviennent des portes du fichier (extras.oarDoor), qui ne citent aucune reference ; portes liees : une seule. Rend de quoi tout remettre
+  function doorMark(root) {
+    const L = [], O = [], a = (v, n) => v.map(x => Number(x.toFixed(n)) + 0), s = new THREE.Vector3();
+    root.traverse(o => {
+      const e = KFM.by.get(o), d = e && e.door; let x = null;
+      if (d && d.s > 0) O.push(e);
+      if (d && d.ref) { x = { k: d.lien ? 'l' + d.lien : 'r' + d.ref.slice(-60), d: d.d, m: { c: a(e.c ? e.c.toArray() : [0, 0, 0], 5), s: e.k.map(r => a(r, 6)) }, t: 1 }; if (d.close > 0) x.close = d.close; if (d.snd) x.snd = { open: d.snd.open, close: d.snd.close }; }
+      else x = doorOut(o);
+      if (x) L.push([o, x]);
+    });
+    for (const [o, x] of L) o.userData.porteX = { x, e: o.parent ? o.parent.getWorldScale(s).x || 1 : 1 };
+    for (const e of O) doorPose(e, 0);
+    return { n: L.length, fin: () => { for (const [o] of L) delete o.userData.porteX; for (const e of O) doorPose(e, e.door.s); } };
+  }
+  // objet importe : ses portes lui sont propres (deux copies du meme fichier ne s'ouvrent pas ensemble), sous le meme nom chez tous
+  function doorsImport(grp, ref, asset) {
+    let k = 0; doorsSons(asset); grp.traverse(o => { const x = o.userData && o.userData.oarDoor; if (x && typeof x === 'object' && typeof x.k === 'string') { x.k = 'i:' + ref.slice(-70) + ':' + x.k.replace(/^i:.*:/, '').slice(-80); k++; } });
+    if (k) { forceMerge(() => doorsFile(grp)); KFM.ver++; } return k;
   }
   function doorExtras(J, n, x) {   // ecrit x sur le noeud n du fichier J, et les sons qu'il cite dans son en-tete
     if (!x) return; if (!n.extras) n.extras = {}; n.extras.oarDoor = x;
@@ -7176,13 +7196,14 @@ function createViewer(container, cfg0, loader) {
     model.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), a = new THREE.Vector3(), b = new THREE.Vector3(); let k = 0;
     const suite = P0.p.map(r => I.get(r) || []);
+    if (!d.bat) d.bat = new WeakSet();   // 1.16.55 : ses battants ; leur reference change si on importe un objet de meme nom
     for (const n of L0) {
       if (KFM.by.has(n)) { if (PORTE_DE.get(n) === d) k++; continue; }
       const m = porteMove(n, P0.v, inv); if (!m) continue;
       n.getWorldPosition(a);
       const L = [n]; for (const s of suite) { let q = null, qd = 12; for (const o of s) { if (KFM.by.has(o)) continue; const dd = o.getWorldPosition(b).distanceTo(a); if (dd < qd) { qd = dd; q = o; } } if (q) L.push(q); }   // la copie la plus proche
       for (const o of L) { let q = o.parent; while (q && !L.includes(q)) q = q.parent; if (!q) { doorNode(o, m, d, inv); o.userData.porteC = true; } PORTE_DE.set(o, d); }
-      k++;
+      d.bat.add(n); k++;
     }
     return k;
   }
@@ -7228,7 +7249,7 @@ function createViewer(container, cfg0, loader) {
     return k;
   }
   // etat a ecrire dans un export : pour chaque noeud, null ou { g, v } ; num : numeros des portes dans ce fichier
-  function porteOut(o, num) { const d = PORTE_DE.get(o); if (!d || !PORTES.has(d.ref)) return null; if (!num.has(d)) num.set(d, num.size); const x = { g: num.get(d) }; if (objRef(o) === d.ref) x.v = PORTES.get(d.ref).v; return x; }
+  function porteOut(o, num) { const d = PORTE_DE.get(o); if (!d || !PORTES.has(d.ref)) return null; if (!num.has(d)) num.set(d, num.size); const x = { g: num.get(d) }; if (d.bat.has(o)) x.v = PORTES.get(d.ref).v; return x; }
   function porteExtras(n, x) { if (x) { if (!n.extras) n.extras = {}; n.extras.door = x; } else if (n.extras && n.extras.door !== undefined) delete n.extras.door; }
   // reglage courant d'une partie, pour la bulle : null si elle ne peut pas etre une porte, sinon { on, v }
   function porteRef(n) { const d = PORTE_DE.get(n); return d ? d.ref : ''; }
@@ -9196,9 +9217,10 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
           e.h = (e.h + h) | 0; e.list.push([m, t, n]);
         }
       };
+      const main = new Set([CARRY.node, ...CARRY.follow]); for (const r of OBJ_HELD.keys()) main.add(objFind(r));   // 1.16.55 : ce qui est en main ou conduit n'est pas un mur avant d'etre pose
       const passe = o => {
-        if (!o.visible) return;
-        if (o.isMesh && (o.layers.mask & 1) && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position && !(o.userData.spinning && !oarWallPorte(o))) {
+        if (!o.visible || main.has(o)) return;
+        if (o.isMesh && (o.layers.mask & 1) && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position && (o.userData.spinning ? oarWallPorte(o) : true)) {
           const m = Array.isArray(o.material) ? o.material[0] : o.material;
           if (m && m.visible && !m.transparent && (!(m.alphaTest > 0) || m.userData.solidOrig)) {
             const P = o.userData.mergedParts;
@@ -9217,7 +9239,17 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     for (const e of act) { const p = e.q.l.position; OARW.u.oarwL.value[e.k].set(p.x, p.y, p.z, OARW.keys.indexOf(e.key)); }
     if (!OARW.u.oarwP.value.x) { OARW.u.oarwP.value.x = 1; dirty = true; }
   }
-  function oarWallPorte(o) { for (let p = o; p && p !== model; p = p.parent) if (p.userData && p.userData.porte === true) return true; return false; }
+  // une porte arrete la lumiere (elle bouge, mais c'est un mur) ; 1.16.55 : pas la portiere d'un vehicule, d'un objet de la taille d'une voiture, ou d'un objet qui tourne ou se deplace :
+  // la carte des murs, refaite deux fois par seconde au plus, la suivait par saccades
+  const OARW_PORT = new WeakMap();
+  function oarWallPorte(o) {
+    for (let p = o; p && p !== model; p = p.parent) if (p.userData && p.userData.porte === true) {
+      for (let q = p.parent; q && q !== model; q = q.parent) if (Array.isArray(q.userData.spin) || (KFM.by.has(q) && !KFM.by.get(q).door)) return false;
+      const top = pilTop(p); if (top && top !== p && vehOf(top)) return false;
+      let a = OARW_PORT.get(p); if (a === undefined) OARW_PORT.set(p, a = !!porteAuto(p)); return !a;
+    }
+    return false;
+  }
   function oarWallDraw(e) {
     const W0 = OARW, L = e.q.l.position, by = new Map(), rt0 = renderer.getRenderTarget(), ac = renderer.autoClear, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
     for (const [m, t, n] of e.list) { let a = by.get(m); if (!a) by.set(m, a = []); if (n) a.push({ start: t, count: n, materialIndex: 0 }); }
@@ -10576,7 +10608,7 @@ var MeshoptEncoder = (function () {
       if (isPhantomNode(o)) ex.phantom = true;
       if (Array.isArray(nd.userData.texts) && !dits.has(nd)) { dits.add(nd); ex.texts = nd.userData.texts; }
       let tour = null;
-      for (let q = o; q && q !== root; q = q.parent) if (Array.isArray(q.userData.spin) && q.userData.spin.length === 3) { tour = q; break; }
+      for (let q = o; q && q !== root; q = q.parent) if ((Array.isArray(q.userData.spin) && q.userData.spin.length === 3) || q.userData.porteX) { tour = q; break; }   // 1.16.55 : battant de porte aussi
       if (tour) m4.copy(o.matrixWorld).premultiply(new THREE.Matrix4().copy(tour.matrixWorld).invert());
       m4.decompose(p1, q1, s1);
       if (!tour) { p1.x -= ox; p1.y -= oy; p1.z -= oz; }
@@ -10683,7 +10715,21 @@ var MeshoptEncoder = (function () {
       it._matIdx = matMap.get(key);
     }
     for (const tx of textures) { const iv2 = addView(tx._tb, null); images.push({ bufferView: iv2, mimeType: tx._mt }); delete tx._mt; tx.source = images.length - 1; delete tx._tb; }
-    const geoMap = new Map(); const meshDefs = []; const nodes = [], haut = [], tours = new Map();
+    const geoMap = new Map(); const meshDefs = []; const nodes = [], haut = [], tours = new Map(), sonsP = [];
+    // 1.15.280 : objet qui tourne : un noeud a son origine ; l'axe est dans le repere du parent, ici la racine du fichier ; 1.16.55 : battant de porte aussi, et l'un dans l'autre
+    const garde = q0 => {
+      let t = tours.get(q0); if (t) return t;
+      let par = q0.parent; while (par && par !== root && !(Array.isArray(par.userData.spin) && par.userData.spin.length === 3) && !par.userData.porteX) par = par.parent; if (q0 === root || par === root) par = null;
+      const base = par || root, rq = new THREE.Quaternion(), px = q0.userData.porteX, ex = {};
+      m4.copy(base.matrixWorld).invert().multiply(q0.matrixWorld).decompose(p1, q1, s1); if (!par) { p1.x -= ox; p1.y -= oy; p1.z -= oz; }
+      t = { name: q0.name || (px ? 'porte' : 'spin'), translation: p1.toArray(), rotation: [q1.x, q1.y, q1.z, q1.w], scale: s1.toArray(), extras: ex, children: [] };
+      if (Array.isArray(q0.userData.spin) && q0.userData.spin.length === 3) { const ax = new THREE.Vector3().fromArray(q0.userData.spin); if (q0.parent) ax.applyQuaternion(q0.parent.getWorldQuaternion(rq)); ax.applyQuaternion(base.getWorldQuaternion(rq).invert()); ex.spin = ax.toArray(); }
+      if (px) {   // le trajet est en unites du parent du battant : celui du fichier n'a pas forcement son echelle
+        const x = JSON.parse(JSON.stringify(px.x)), k = px.e / (base.getWorldScale(new THREE.Vector3()).x || 1);
+        if (x.m) { x.m.c = x.m.c.map(v => v * k); x.m.s = x.m.s.map(r => [r[0], r[1] * k, r[2] * k, r[3] * k, r[4], r[5], r[6], r[7]]); } sonsP.push([t, x]);
+      }
+      tours.set(q0, t); nodes.push(t); const i = nodes.length - 1; if (par) garde(par).children.push(i); else haut.push(i); return t;
+    };
     for (const it of items) {
       let h = it.pos.length + '|' + it.idx.length + '|';
       for (let k = 0; k < Math.min(it.pos.length, 60); k += 3) h += it.pos[k].toFixed(4) + ',' + it.pos[k + 1].toFixed(4) + ',' + it.pos[k + 2].toFixed(4) + ';';
@@ -10719,17 +10765,11 @@ var MeshoptEncoder = (function () {
       if (Object.keys(it.ex).length) def.extras = it.ex;
       nodes.push(def);
       if (!it.tour) { haut.push(nodes.length - 1); continue; }
-      let t = tours.get(it.tour);
-      if (!t) {   // 1.15.280 : objet qui tourne : un noeud a son origine ; l'axe est dans le repere du parent, ici la racine du fichier
-        m4.copy(it.tour.matrixWorld).premultiply(rootInv).decompose(p1, q1, s1);
-        const ax = new THREE.Vector3().fromArray(it.tour.userData.spin), rq = new THREE.Quaternion();
-        if (it.tour.parent) ax.applyQuaternion(it.tour.parent.getWorldQuaternion(rq)); ax.applyQuaternion(root.getWorldQuaternion(rq).invert());
-        t = { name: it.tour.name || 'spin', translation: [p1.x - ox, p1.y - oy, p1.z - oz], rotation: [q1.x, q1.y, q1.z, q1.w], scale: [s1.x, s1.y, s1.z], extras: { spin: ax.toArray() }, children: [] };
-        tours.set(it.tour, t); t.children.push(nodes.length - 1); nodes.push(t); haut.push(nodes.length - 1);
-      } else t.children.push(nodes.length - 1);
+      const ni = nodes.length - 1; garde(it.tour).children.push(ni);
     }
     const json = { asset: { version: '2.0', generator: 'Web_3D export' }, scene: 0, scenes: [{ nodes: haut }], nodes: nodes, meshes: meshDefs, materials: materials, accessors: accessors, bufferViews: bufferViews, buffers: [{ byteLength: binLen }], images: images, textures: textures, samplers: samplers };
-    if (plus && plus.scene) json.scenes[0].extras = plus.scene; if (plus && plus.asset) json.asset.extras = plus.asset;
+    if (plus && plus.scene) json.scenes[0].extras = plus.scene; if (plus && plus.asset) json.asset.extras = Object.assign({}, plus.asset);
+    for (const [n, x] of sonsP) doorExtras(json, n, x);   // 1.16.55
     if (fall) {
       json.buffers.push({ byteLength: fall, extensions: { EXT_meshopt_compression: { fallback: true } } });
       json.extensionsUsed = ['EXT_meshopt_compression', 'KHR_mesh_quantization']; json.extensionsRequired = json.extensionsUsed.slice();
@@ -10783,7 +10823,7 @@ var MeshoptEncoder = (function () {
     if (undone) mergeUndo();
     try {
       const poser = n => {
-        const clone = n.clone(true); clone.visible = true;
+        const pm = doorMark(n), clone = n.clone(true); pm.fin();   // 1.16.55 ; avant : portes perdues, et figees ouvertes clone.visible = true;
         n.updateWorldMatrix(true, false);
         const q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), p0 = new THREE.Vector3();
         n.getWorldQuaternion(q0);
@@ -10985,6 +11025,7 @@ var MeshoptEncoder = (function () {
             // 1.15.142 : contre-rotation parent - preserve rotation d'origine, puis inverse parent. Y-up Blender doit rester Y-up monde, meme si TL.root est a -90 X (Z-up OpenSim). Sans ca, l'importe est retourne par le parent. local = inverse(parentWorld) * original.
       try { const _pq = new THREE.Quaternion(); parent.getWorldQuaternion(_pq); grp.quaternion.premultiply(_pq.clone().invert()); } catch (e) {}
       parent.add(grp);
+      try { doorsImport(grp, remoteRef || objRef(grp) || grp.name, gltf.asset); } catch (e) { console.log('[importGLB] portes', e); }   // 1.16.55
       // 1.15.143 : collision - sinon l'importe n'a pas de collision, on traverse dedans
       try { if (TL.on) mgridBuild(); else if (W.grid && typeof buildCollisionGrid === 'function') { W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); } dirty = true; } catch (e) { console.log('[importGLB] collision rebuild fail', e); }   // 1.15.186 : en tuiles, grille des objets deplaces ; avant, W.grid devenait une grille figee de toutes les tuiles chargees (plus jamais mise a jour : objet deplace traversable, fantome sans effet)
       
@@ -11183,9 +11224,11 @@ var MeshoptEncoder = (function () {
   // 1.16.52 : pose d'origine d'un objet deplace, ecrite a cote de la nouvelle : fumees, phares et fiches de vehicule, connus par leur place, le retrouvent
   function depuisExtras(n, o) { const w = origOf(o); if (!w || isImportedNode(o)) return; if (!n.extras) n.extras = {}; n.extras.depuis = [...w.p.toArray(), ...w.q.toArray(), ...w.s.toArray()].map(x => Math.round(x * 1e6) / 1e6 + 0); }
   async function glbAddImported(J, B, g, ref) {
-    const part = await writeGLB(g, 0, 0, 0, exportComp());   // 1.15.284 : comme le reste du fichier (glbRepack)
+    let g1 = g; { const pm = doorMark(g); if (pm.n) { g1 = g.clone(true); g1.updateMatrixWorld(true); } pm.fin(); }   // 1.16.55 : un objet importe garde ses portes
+    const part = await writeGLB(g1, 0, 0, 0, exportComp());   // 1.15.284 : comme le reste du fichier (glbRepack)
     if (!part) return null;
     const sp2 = glbSplit(part);
+    { const s = sp2.json.asset && sp2.json.asset.extras && sp2.json.asset.extras.doorSounds; if (s) { if (!J.asset) J.asset = { version: '2.0' }; if (!J.asset.extras) J.asset.extras = {}; J.asset.extras.doorSounds = Object.assign({}, s, J.asset.extras.doorSounds); } }
     g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(g);
     const w = { name: g.name || ref, translation: [g.position.x, g.position.y, g.position.z], rotation: [g.quaternion.x, g.quaternion.y, g.quaternion.z, g.quaternion.w], scale: [g.scale.x, g.scale.y, g.scale.z], extras: { ref: ref } };
@@ -11295,6 +11338,7 @@ var MeshoptEncoder = (function () {
     const out = new Set();
     for (const f of tileMods().keys()) out.add(f);
     { const R = [...PIL].filter(([r, c]) => PIL_FILE.get(r) !== JSON.stringify(c)).map(x => x[0]).concat([...PIL_OFF].filter(r => PIL_FILE.has(r)));   // 1.16.49 : objet rendu pilotable, ou qui ne l'est plus : toutes ses tuiles chargees
+      for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) R.push(r, ...c.p); for (const r of PORTE_OFF) if (PORTE_FILE.has(r)) R.push(r, ...JSON.parse(PORTE_FILE.get(r))[1]);   // 1.16.55 : porte rendue ouvrable, reglee ou retiree
       for (const r of R) for (const o of TL.refIndex.get(r) || []) { const f = tileFileOfNode(o) || partTile(o); if (f) out.add(f); else if (o.userData.movedTiles) for (const q of o.userData.movedTiles) out.add(q); } }
     for (const t of TL.tiles) { if (!t.grp) continue; let g = false; t.grp.traverse(o => { if (g || !o.userData || o.userData.wrapper) return; const s = forceOwn(o); if (s && FORCE_FILE.get(objRef(o)) !== s) g = true; }); if (g) out.add(t.file); }   // 1.15.262 : choix deja dans le fichier : tuile non modifiee
     if (TL.movedRefs) for (const [ref, prim] of TL.movedRefs) {

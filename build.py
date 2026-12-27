@@ -82,6 +82,7 @@ assert core.count("/*__MESHOPT_ENCODER__*/") == 1
 core = core.replace("/*__MESHOPT_ENCODER__*/", (SRC / "meshopt_encoder.js.txt").read_text(encoding="utf-8").rstrip("\n"))   # 1.15.283 : exports compressés, dans toutes les pages (aucun fichier de lib/ en plus)
 CREDIT_ICON = "data:image/png;base64," + base64.b64encode((SRC / "credit.png").read_bytes()).decode("ascii")   # 1.6.13 : image de l'icône « Réalisé avec Web_3d » (src/credit.png), injectée dans la page et la carte
 SONS_PORTES = {"__PORTE_%s__" % n.upper(): base64.b64encode((SRC / "sons" / ("porte_%s.mp3" % n)).read_bytes()).decode("ascii") for n in ("ouvre", "ferme", "glisse")}   # 1.16.7 : bruit des portes dont l'OAR n'a pas le son
+SONS_MOTEURS = {"__MOTEUR_%s__" % n.upper(): base64.b64encode((SRC / "sons" / ("moteur_%s.mp3" % n)).read_bytes()).decode("ascii") for n in ("voiture", "moto", "bateau", "avion", "helico", "sousmarin")}   # 1.16.53 : moteurs des vehicules sans bruit
 
 
 def tab_icon():
@@ -97,6 +98,9 @@ def tab_icon():
 
 TAB_ICON = tab_icon()
 template = (SRC / "template.html").read_text(encoding="utf-8").replace("__PORTE_OUVRE__", SONS_PORTES["__PORTE_OUVRE__"]).replace("__PORTE_FERME__", SONS_PORTES["__PORTE_FERME__"]).replace("__PORTE_GLISSE__", SONS_PORTES["__PORTE_GLISSE__"]).replace("__CORE__", core).replace("__I18N__", I18N_RT).replace("__CREDIT_ICON__", CREDIT_ICON).replace("__TAB_ICON__", TAB_ICON)
+for _k, _v in SONS_MOTEURS.items():
+    assert template.count(_k) == 1, _k
+    template = template.replace(_k, _v)
 draco_js = (SRC / "draco.js.txt").read_text(encoding="utf-8").rstrip("\n")
 meshopt_js = (SRC / "meshopt.js.txt").read_text(encoding="utf-8").rstrip("\n")
 for name, t in [("template", template), ("draco", draco_js), ("meshopt", meshopt_js)]:
