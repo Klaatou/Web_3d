@@ -3138,7 +3138,12 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
           bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct('pil:' + a); if (a === 'try') { tag.hidden = true; tag.style.pointerEvents = ''; } else if (r) show(Object.assign({}, info, { carry: r }), cx, cy); };
           r2.appendChild(bt);
         }
-        if (d.on) line(tr('page.pick.pil.seat')); tag.appendChild(r2);
+        tag.appendChild(r2);
+        if (d.on) {   // 1.16.56 : l'avant au degre pres
+          line(tr('page.pick.pil.turn')); const r3 = document.createElement('div'); r3.className = 'pickActs';
+          for (const x of [-10, -1, 1, 10]) { const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = 'pil:r:' + x; bt.textContent = (x > 0 ? '+' : '\u2212') + Math.abs(x) + '\u00b0'; bt.onmousedown = e => e.preventDefault(); bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct('pil:r:' + x); if (r) show(Object.assign({}, info, { carry: r }), cx, cy); }; r3.appendChild(bt); }
+          tag.appendChild(r3); line(tr('page.pick.pil.seat'));
+        }
       }
     }
     tag.style.pointerEvents = acts ? 'auto' : '';

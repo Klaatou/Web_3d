@@ -572,6 +572,24 @@ function createViewer(container, cfg0, loader) {
     else { m.transparent = false; if (k === 'decoupe') { m.alphaTest = 0.4; m.alphaToCoverage = true; } }
     m.needsUpdate = true;
   }
+  // 1.16.56 : fichier passe par Blender (export avec « Custom Properties ») : un reglage qu'il ne sait pas ranger (liste melant texte et nombre : le bruit d'une porte ou d'un moteur) revient en texte Python
+  // ({'k': 'a', 't': True, 's': None}) : relu ici. Rend undefined si ce n'est pas un tel texte
+  function pyLit(t) {
+    let i = 0; const B = {}, blanc = () => { while (i < t.length && /\s/.test(t[i])) i++; }, faux = () => { throw B; };
+    const lit = n => {
+      blanc(); if (n > 12) faux(); const c = t[i];
+      if (c === '{') { const o = {}; i++; for (;;) { blanc(); if (t[i] === '}') { i++; return o; } const k = lit(n + 1); blanc(); if (typeof k !== 'string' || k === '__proto__' || t[i++] !== ':') faux(); o[k] = lit(n + 1); blanc(); if (t[i] === ',') i++; else if (t[i] !== '}') faux(); } }
+      if (c === '[' || c === '(') { const a = [], f = c === '[' ? ']' : ')'; i++; for (;;) { blanc(); if (t[i] === f) { i++; return a; } a.push(lit(n + 1)); blanc(); if (t[i] === ',') i++; else if (t[i] !== f) faux(); } }
+      if (c === "'" || c === '"') { let s = ''; i++; for (;;) { if (i >= t.length) faux(); const d = t[i++]; if (d === c) return s; if (d !== '\\') { s += d; continue; } const e = t[i++], x = { n: '\n', r: '\r', t: '\t', x: 2, u: 4, U: 8 }[e]; if (typeof x === 'number') { const h = t.slice(i, i + x); if (!/^[0-9a-fA-F]+$/.test(h) || h.length !== x) faux(); s += String.fromCodePoint(parseInt(h, 16)); i += x; } else s += x || e; } }
+      const m = /^(?:-?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?|True|False|None|true|false|null)/.exec(t.slice(i, i + 40)); if (!m) faux(); i += m[0].length; const w = m[0].toLowerCase(); return w === 'true' ? true : w === 'false' ? false : w === 'none' || w === 'null' ? null : Number(w);
+    };
+    try { const r = lit(0); blanc(); return i === t.length && r && typeof r === 'object' ? r : undefined; } catch (e) { return undefined; }
+  }
+  const EXTRAS = ['oarDoor', 'door', 'vehicle', 'pilote', 'particles', 'particleTextures', 'sits', 'kfm', 'depuis', 'flexi', 'spin', 'texts', 'texAnim', 'box'];
+  function extrasLire(root) {
+    const lire = u => { if (u) for (const k of EXTRAS) if (typeof u[k] === 'string' && /^\s*[[{]/.test(u[k])) { const v = pyLit(u[k]); if (v !== undefined) u[k] = v; } };
+    root.traverse(o => { lire(o.userData); if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) lire(m.userData); });
+  }
   function blendFix(root) { root.traverse(o => { if (o.isMesh && o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) blendApply(m, o); }); }
 
   // 1.15.23 : plusieurs primitives peuvent partager un seul tableau de sommets (meme accessor POSITION, cas de convoar : tout un objet lie sur un tableau),
@@ -868,7 +886,7 @@ function createViewer(container, cfg0, loader) {
 
   async function loadBuffer(buf) {
     const gltf = await loader.parseAsync(buf, '');
-    setModel(gltf.scene, gltf.asset);
+    extrasLire(gltf.scene); setModel(gltf.scene, gltf.asset);
     try {   // 1.15.189 : le createur garde le GLB d'origine et l'etat (position, rotation, echelle) de chaque noeud, pour que l'export complet corrige le fichier au lieu de le reconstruire
       const cr = (cfg && cfg.Creator) || (typeof window !== 'undefined' && window.__CREATOR__) || !!localStorage.getItem('glb2html_visits_' + String((cfg && cfg.room) || ''));
       // 1.15.262 : noeud du fichier de chaque objet, demande au chargeur par numero. Avant : parser.associations, dont la fiche est partagee par les objets qui
@@ -1159,7 +1177,7 @@ function createViewer(container, cfg0, loader) {
       const gltf = await loader.parseAsync(buf, '');
       t.parseMs = performance.now() - tp;
       if (t.ac !== ac) { disposeTile(gltf.scene); return; }
-      const grp = gltf.scene;
+      const grp = gltf.scene; extrasLire(grp);
       grp.name = 'tile:' + t.file; grp.userData.wrapper = true;
       fixMaterials(grp, true); fixSharedBounds(grp);
       TL.root.add(grp); grp.updateMatrixWorld(true); applyDeletedTo(grp); ghostFromFile(grp); applyGhostTo(grp);   // 1.15.128 : effaces
@@ -5422,6 +5440,11 @@ function createViewer(container, cfg0, loader) {
     n.updateWorldMatrix(true, true); const q = n.getWorldQuaternion(new THREE.Quaternion()), v = new THREE.Vector3(), c = n.getWorldPosition(new THREE.Vector3()); let ax = 1, az = 0, bh = -1;
     for (const t of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { v.set(...t).applyQuaternion(q); const h = Math.hypot(v.x, v.z); if (h > bh) { bh = h; ax = v.x / h; az = v.z / h; } }
     let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; drivePoints(n, (x, y, z) => { const dx = x - c.x, dz = z - c.z, a = dx * ax + dz * az, b = -dx * az + dz * ax; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); });
+    // 1.16.56 : voiture de biais dans son repere (export d'un objet : l'angle du plateau est fige dans la forme) : le plus petit rectangle qui la contient, si celui des axes est nettement plus grand
+    let m0 = 0, g = 0; const P = [], K = []; n.traverse(o => { if (o !== n && o.visible && o.userData.porte === true) K.push(o); });
+    for (const o of K) o.visible = false; try { drivePoints(n, (x, y, z) => { const dx = x - c.x, dz = z - c.z; P.push(dx * ax + dz * az, -dx * az + dz * ax); }); } finally { for (const o of K) o.visible = true; }   // sans ses portieres, qui peuvent etre ouvertes
+    const rect = t => { const k = Math.cos(t), s = Math.sin(t); let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9; for (let i = 0; i < P.length; i += 2) { const u = P[i] * k + P[i + 1] * s, w = -P[i] * s + P[i + 1] * k; if (u < u0) u0 = u; if (u > u1) u1 = u; if (w < w0) w0 = w; if (w > w1) w1 = w; } return [u1 - u0, w1 - w0]; };
+    { const D = Math.PI / 180, z0 = rect(0); m0 = z0[0] * z0[1]; if (P.length) { a0 = b0 = 0; a1 = z0[0]; b1 = z0[1]; } let m = m0, best = 0; for (let i = 1; i < 90; i++) { const r = rect(i * D); if (r[0] * r[1] < m) { m = r[0] * r[1]; best = i; } } if (m < 0.95 * m0) { for (let i = -9; i <= 9; i++) { const r = rect((best + i / 10) * D); if (r[0] * r[1] < m) { m = r[0] * r[1]; g = i / 10; } } const t = (best + g) * D, r = rect(t); [ax, az] = [ax * Math.cos(t) - az * Math.sin(t), az * Math.cos(t) + ax * Math.sin(t)]; a0 = b0 = 0; a1 = r[0]; b1 = r[1]; } }
     if (b1 - b0 > 1.02 * (a1 - a0)) [ax, az] = [-az, ax];
     const y = W.view === 'tps' ? W.tyaw : W.yaw; if (-Math.sin(y) * ax - Math.cos(y) * az < 0) { ax = -ax; az = -az; }
     return pilR(v.set(ax, 0, az).applyQuaternion(q.invert()).toArray());
@@ -5463,12 +5486,12 @@ function createViewer(container, cfg0, loader) {
     let c = PIL.get(ref) || (vh ? pilDe(n, vh) : null); if (!c && !PIL_G.includes(a)) return false;
     c = Object.assign({}, c || { f: pilAvant(n), m: a === 'fly' || a === 'heli' ? 30 : a === 'car' || a === 'moto' ? 20 : 10, b: 1, s: null, d: null });
     if (PIL_G.includes(a)) c.t = a;
-    else if (a === 'av') { const q = n.getWorldQuaternion(new THREE.Quaternion()), v = new THREE.Vector3(...c.f).applyQuaternion(q).applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2); c.f = pilR(v.applyQuaternion(q.invert()).toArray()); }
+    else if (a === 'av' || /^r:-?\d+$/.test(a)) { const g = a === 'av' ? 90 : parseInt(a.slice(2), 10), q = n.getWorldQuaternion(new THREE.Quaternion()), v = new THREE.Vector3(...c.f).applyQuaternion(q).applyAxisAngle(new THREE.Vector3(0, 1, 0), g * Math.PI / 180); c.f = pilR(v.applyQuaternion(q.invert()).toArray()); }
     else if (a === 'plus') c.m = PIL_M.find(x => x > c.m) || c.m;
     else if (a === 'moins') c.m = [...PIL_M].reverse().find(x => x < c.m) || c.m;
     else if (a === 'son') c.b = c.b ? 0 : 1;
     else return false;
-    c = pilOk(c); if (!c) return false; pilSet(ref, c); if (a === 'av' || PIL_G.includes(a)) pilFleche(n, c); return true;
+    c = pilOk(c); if (!c) return false; pilSet(ref, c); if (a === 'av' || a[1] === ':' || PIL_G.includes(a)) pilFleche(n, c); return true;
   }
   function pilFleche(n, c) {   // l'avant choisi, montre 6 s par une fleche visible a travers l'objet
     if (pilFl) { scene.remove(pilFl); disposeObject(pilFl); pilFl = null; }
@@ -5631,6 +5654,20 @@ function createViewer(container, cfg0, loader) {
     for (const e of SPIN.list) { e.o.quaternion.copy(e.q0); e.o.updateMatrix(); e.a = 0; }
     dirty = true;
   }
+  // 1.16.56 : un objet ne tourne plus si on a efface sa partie principale (celle du script) ou son socle (une partie effacee qui couvre au moins la moitie de l'objet vu de dessus), ni quand on le conduit ;
+  // un vehicule conduit ou deplace ne se remet pas a tourner
+  function spinArret(o) {
+    for (let q = o; q; q = q.parent) if (q === CARRY.node) return DRIVE.on || CARRY_FOR_DRIVE;
+    const top = pilTop(o); if (top && CARRY_ORIG.has(top) && vehOf(top)) return true;
+    let r = false, b = null; const s = new THREE.Vector3();
+    o.traverse(q => {
+      if (r || q === o || q.visible || !DELETED.has(objRef(q))) return; if (q.userData.ownPart && q.parent === o) { r = true; return; }
+      if (!b) { b = nodeBox(o, new THREE.Box3()).getSize(new THREE.Vector3()); } nodeBox(q, new THREE.Box3()).getSize(s); r = s.x * s.z >= 0.5 * b.x * b.z && s.y < b.y;
+    });
+    return r;
+  }
+  // copie a exporter : un objet qui ne tourne plus, ou un vehicule qui tourne tout entier (sur un plateau), n'emporte pas sa rotation
+  function spinCopie(n, clone) { const A = [], B = []; n.traverse(o => A.push(o)); clone.traverse(o => B.push(o)); A.forEach((o, i) => { if (B[i] && Array.isArray(o.userData.spin) && ((o === n && vehOf(n)) || spinArret(o))) delete B[i].userData.spin; }); }
   function spinTick(now) {
     if (!SPIN.list.length || cfg.oarSpin === false || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
     camera.updateMatrixWorld(); SPIN.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); SPIN.fr.setFromProjectionMatrix(SPIN.m);
@@ -5645,6 +5682,8 @@ function createViewer(container, cfg0, loader) {
       e.o.getWorldPosition(SPIN.p);
       if (SPIN.p.distanceTo(camera.position) - e.r > SPIN_DIST) continue;
       if (e.r > 0 ? !SPIN.fr.intersectsSphere(SPIN.sp.set(SPIN.p, e.r)) : !SPIN.fr.containsPoint(SPIN.p)) continue;
+      if (!(now < e.at)) { e.at = now + 500; const st = spinArret(e.o); if (st && !e.st && !CARRY_ORIG.has(pilTop(e.o)) && e.a) { e.o.quaternion.copy(e.q0); e.o.updateMatrix(); e.a = 0; dirty = true; } e.st = st; }   // arrete : a sa place du fichier, la meme pour tous
+      if (e.st) { if (CARRY_ORIG.has(pilTop(e.o))) e.a = e.w * t; continue; }
       const a = e.w * t, d = (a - e.a) % (2 * Math.PI);
       e.a = a;
       if (!d) continue;
@@ -7923,8 +7962,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const m4 = new THREE.Matrix4();
     const q1 = new THREE.Quaternion(); const p1 = new THREE.Vector3(); const s1 = new THREE.Vector3();
     const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const cache = o => { for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return true; return false; };   // 1.16.56 : une partie effacee cache son groupe, pas ses maillages : elle revenait dans le fichier
     root.traverse(o => {
-      if (!o.isMesh || !o.visible) return;
+      if (!o.isMesh || !o.visible || cache(o)) return;
       const _mats = Array.isArray(o.material) ? o.material : [o.material];
       if (_mats.length && _mats.every(m => m && m.transparent && m.opacity === 0)) return;
       const g = flexGeo(o);   // 1.15.261 : prim souple : droite, comme dans le fichier
@@ -8125,8 +8165,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const box = new THREE.Box3();
     const v = new THREE.Vector3();
     root.updateWorldMatrix(true, true);
-    root.traverse(o => {
-      if (!o.isMesh || !o.visible) return;
+    root.traverseVisible(o => {
+      if (!o.isMesh) return;
       const _mats = Array.isArray(o.material) ? o.material : [o.material];
       if (_mats.length && _mats.every(m => m && m.transparent && m.opacity === 0)) return;
       const g = flexGeo(o);   // 1.15.261
@@ -8158,7 +8198,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (undone) mergeUndo();
     try {
       const poser = n => {
-        const pm = doorMark(n), clone = n.clone(true); pm.fin();   // 1.16.55 ; avant : portes perdues, et figees ouvertes clone.visible = true;
+        const pm = doorMark(n), clone = n.clone(true); pm.fin(); spinCopie(n, clone);   // 1.16.55 ; avant : portes perdues, et figees ouvertes clone.visible = true;
         n.updateWorldMatrix(true, false);
         const q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), p0 = new THREE.Vector3();
         n.getWorldQuaternion(q0);
@@ -8313,7 +8353,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (ab.byteLength > IMP_MAX) return { error: 'toolarge', size: ab.byteLength, orig: ab0.byteLength, comp };
       let gltf; try { gltf = await parse(ab); } catch (e) { if (ab === ab0) throw e; console.log('[importGLB] fichier compresse illisible, original repris', e); ab = ab0; if (ab.byteLength > IMP_MAX) return { error: 'toolarge', size: ab.byteLength, orig: ab.byteLength, comp }; gltf = await parse(ab); }
       if (comp && !walking) return { error: 'nowalk' };   // promenade quittee pendant la compression
-      const grp = gltf.scene || gltf.scenes[0]; if (grp) { blendFix(grp); vehIn(grp, gltf.asset); partIn(grp); }   // 1.16.32
+      const grp = gltf.scene || gltf.scenes[0]; if (grp) { extrasLire(grp); blendFix(grp); vehIn(grp, gltf.asset); partIn(grp); }   // 1.16.32
       if (!grp) return { error: 'empty' };
       _importSeq++;
       const baseName = String(file.name || 'import').replace(/\.(glb|gltf)$/i, '').replace(/[^A-Za-z0-9_\- ]/g, '_');

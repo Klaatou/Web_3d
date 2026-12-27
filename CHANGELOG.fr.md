@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.56 - voiture sans son socle, avant du véhicule, retour de Blender
+- Constats de Klaatou : impossible d'exporter une voiture sans son socle tournant ; une fois exportée, elle roule de travers ; Blender perd les portes même avec la case cochée.
+- **Socle** : une partie effacée revenait dans l'export d'un objet (son groupe était caché, pas ses maillages). Corrigé pour toute partie effacée. Quand on efface le socle, ou la partie qui porte la rotation, l'objet s'arrête de tourner, à sa place du fichier. Un véhicule ne tourne plus sur lui-même quand on le conduit, ni une fois exporté.
+- **Avant du véhicule** : « Rendre pilotable » suit l'axe de la voiture, même si le fichier l'a figée de biais, sans compter ses portières ouvertes. Réglable par 10° ou 1°.
+- **Blender** : avec « Custom Properties », il rend en texte les réglages qui mêlent texte et nombre (le bruit d'une porte). La page relit ce texte, aussi dans les fichiers déjà exportés.
+- La page seule change.
+
 ### 27/12/2026 : 1.16.55 - les portes survivent aux exports
 - Constat de Klaatou : l'exportation du GLB perd les portes réglées. **Trois causes** : l'export d'un objet seul l'aplatissait sans ses portes (et figeait celles qui étaient ouvertes) ; une tuile où seules des portes avaient été réglées n'était pas dans « Exporter les tuiles modifiées » ; en GLB unique, un objet importé du même nom faisait oublier la porte d'origine.
 - **Objet exporté seul** : il garde ses portes, celles du créateur et celles de l'OAR, écrites fermées, avec leurs bruits. Importé, il les a encore, pour tous les visiteurs ; deux copies s'ouvrent séparément.

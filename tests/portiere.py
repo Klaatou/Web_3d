@@ -28,7 +28,7 @@ GOND = {"PorteNoeud": (0.7, 0.8, 0.9), "PorteSommets": (0.7, 0.8, -0.9), "PorteF
 SENS = {"PorteNoeud": 1, "PorteSommets": -1, "PorteFermee": 1}
 
 
-def region(path):
+def region(path, socle=False):
     nodes, tete, buf, acc, vues, mesh = [], [], b"", [], [], []
 
     def maille(pts):
@@ -50,7 +50,7 @@ def region(path):
     e.append(noeud("PorteNoeud", GOND["PorteNoeud"], maille(boite(1.2, 1.0, 0.06, -0.6)), OUV))
     e.append(noeud("PorteSommets", (0.45, 0.8, -1.4), maille([(x + 0.7 - 0.45, y, z - 0.9 + 1.4) for x, y, z in boite(1.2, 1.0, 0.06, -0.6, -OUV)])))
     e.append(noeud("PorteFermee", GOND["PorteFermee"], maille(boite(1.0, 1.0, 0.06, -0.5))))
-    tete.append(noeud("Voiture", (100, 10, -100), None, YAW, e))
+    tete.append(noeud("Voiture", (100, 10, -100), maille(boite(7, 0.2, 7)) if socle else None, YAW, e))
     g = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(buf)}], "bufferViews": vues, "accessors": acc, "materials": [{"doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.2, 0.2, 1]}}], "meshes": mesh, "nodes": nodes, "scenes": [{"nodes": tete}], "scene": 0}
     js = json.dumps(g).encode(); js += b" " * (-len(js) % 4); path.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(buf)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(buf), b"BIN\0") + buf)
 

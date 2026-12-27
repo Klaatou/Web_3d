@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.56 - car without its stand, front of the vehicle, back from Blender
+- Klaatou's observations: impossible to export a car without its turning stand; once exported, it drives askew; Blender loses the doors even with the box ticked.
+- **Stand**: an erased part came back in the export of an object (its group was hidden, not its meshes). Fixed for any erased part. When the stand is erased, or the part that carries the rotation, the object stops turning, at its place in the file. A vehicle no longer turns on itself when driven, nor once exported.
+- **Front of the vehicle**: “Make drivable” follows the axis of the car, even if the file froze it askew, without counting its open doors. Adjustable by 10° or 1°.
+- **Blender**: with “Custom Properties”, it returns as text the settings that mix text and number (the noise of a door). The page reads this text again, also in the files already exported.
+- Only the page changes.
+
 ### 27/12/2026: 1.16.55 - the doors survive the exports
 - Klaatou's observation: exporting the GLB loses the adjusted doors. **Three causes**: the export of a single object flattened it without its doors (and froze the open ones); a tile where only doors had been adjusted was not in “Export modified tiles”; with a single GLB, an imported object of the same name made the original door forgotten.
 - **Object exported alone**: it keeps its doors, those of the creator and those of the OAR, written closed, with their noises. Imported, it still has them, for all visitors; two copies open separately.
