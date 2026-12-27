@@ -5203,7 +5203,7 @@ function createViewer(container, cfg0, loader) {
   // et regard du conducteur ou null } (directions et place dans le repere de l'objet). Partage par le message objveh, garde par le serveur, ecrit dans extras.pilote par les exports. Pose sur un vehicule de
   // l'OAR, le reglage le corrige : ses rapports, ses bruits et sa place restent tant qu'ils ne sont pas changes. PIL_FILE : lu dans le fichier ; PIL_OFF : retires
   const PIL = new Map(), PIL_FILE = new Map(), PIL_OFF = new Set(), PIL_G = ['car', 'boat', 'fly', 'sub'], PIL_M = [2, 3, 5, 8, 10, 15, 20, 30, 40, 60, 80, 120]; let PIL_UI = null, pilFl = null;
-  const pilSons = (g, m) => [[0, '@m:' + g + ':0', 0.3], [0.15 * m, '@m:' + g + ':1', 0.38], [0.55 * m, '@m:' + g + ':2', 0.45]];   // bruits fabriques par la page (SND)
+  const pilSons = (g, m) => [[0, '@m:' + g + ':0', 0.5], [0.15 * m, '@m:' + g + ':1', 0.6], [0.55 * m, '@m:' + g + ':2', 0.7]];   // bruits fabriques par la page (SND)
   const pilR = a => a.map(x => Math.round(x * 1e4) / 1e4 + 0);
   function pilOk(e) {
     const v3 = (a, l) => Array.isArray(a) && a.length === 3 && a.every(x => Number.isFinite(x) && Math.abs(x) <= l);
@@ -5231,7 +5231,7 @@ function createViewer(container, cfg0, loader) {
   function pilMix(n, c, b) {   // fiche complete : le reglage du createur, sur celle du script s'il y en a une
     const B = b && b.V, bv = B && B.v && B.v.length ? B.v : null, k = bv ? c.m / Math.max(...bv) : 1, r = x => Math.round(x * 10) / 10;
     const V = { c: true, t: c.t === 'sub' ? 'car' : c.t, sub: c.t === 'sub', f: c.f, v: bv ? bv.map(x => Math.max(0.1, r(x * k))) : [0.2, 0.45, 0.7, 1].map(x => Math.max(0.5, r(x * c.m))), r: bv && B.r ? Math.max(0.1, r(B.r * k)) : Math.max(1, Math.min(5, r(c.m / 3))), a: (B && B.a) || 1, start: null, loops: [], s: null, z: c.s, d: c.d, ex: !!c.s, syn: '' };
-    if (c.b) { if (B && ((B.loops && B.loops.length) || B.start)) { V.start = B.start; V.loops = (B.loops || []).map(x => [x[0] * k, x[1], x[2]]); V.syn = B.syn || ''; } else { V.syn = c.t; V.loops = pilSons(c.t, c.m); } }
+    if (c.b) { if (B && ((B.loops || []).some(x => vehSon(x[1])) || (B.start && vehSon(B.start[0])))) {   /* 1.16.50 : des bruits cites par le script mais absents : ceux de la page */ V.start = B.start; V.loops = (B.loops || []).map(x => [x[0] * k, x[1], x[2]]); V.syn = B.syn || ''; } else { V.syn = c.t; V.loops = pilSons(c.t, c.m); } }
     if (!c.s && B) { n.updateWorldMatrix(true, true); const t = pilVers(b, n); V.z = t.pt(B.z); V.s = t.pt(B.s); V.d = t.dir(B.d); V.ex = !!B.ex; }
     return { o: n, V };
   }

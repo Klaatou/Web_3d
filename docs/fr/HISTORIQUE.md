@@ -754,6 +754,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 27/12/2026 |            | 1.16.47 | Lot 1.16.47 : clic long sur un repère : S'approcher ; case Tous et distance ; sons effacés par le créateur et exportés ; hauteur des vagues |
 | 27/12/2026 |            | 1.16.48 | Lot 1.16.48 : s'asseoir sur tous les objets |
 | 27/12/2026 |            | 1.16.49 | Lot 1.16.49 : objets rendus pilotables par le créateur, bruits de moteur ; serveur de présence à remplacer |
+| 27/12/2026 |            | 1.16.50 | Lot 1.16.50 : bruits de moteur audibles |
 
 ## Commandes utiles
 

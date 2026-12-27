@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.50 - bruits de moteur audibles
+- Constat de Klaatou : une voiture rendue pilotable n'a pas de son. **Cause** : le bruit partait, mais bien trop faible et presque tout dans les graves, que de petites enceintes ne rendent pas.
+- Bruits refaits pour les quatre genres : plus d'aigus, et environ 15 dB de plus à l'oreille au ralenti pour la voiture. Le curseur des sons d'ambiance les règle toujours.
+- Un véhicule de l'OAR réglé par le créateur, dont les bruits manquent, prend ceux de la page au lieu de rester muet.
+- La page seule change.
+
 ### 27/12/2026 : 1.16.49 - rendre un objet pilotable
 - Demande de Klaatou : un objet que son script ne désigne pas comme véhicule peut le devenir, et le rester après un export.
 - **Rendre pilotable** (créateur), dans la bulle de l'objet : voiture, bateau, engin volant ou sous-marin ; avant, vitesse maximale, bruit, essai. Au volant, le pavé de l'avatar a **Garder cette place pour tous**. Le même menu corrige un véhicule de l'OAR.

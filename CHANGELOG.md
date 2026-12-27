@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.50 - audible engine noises
+- Klaatou's observation: a car made drivable has no sound. **Cause**: the noise was played, but far too faint and almost all in the bass, which small speakers do not render.
+- Noises made again for the four kinds: more treble, and about 15 dB more to the ear at idle for the car. The slider of the ambient sounds still sets them.
+- A vehicle of the OAR set by the creator, whose noises are missing, takes those of the page instead of staying silent.
+- Only the page changes.
+
 ### 27/12/2026: 1.16.49 - making an object drivable
 - Klaatou's request: an object whose script does not make it a vehicle can become one, and stay one after an export.
 - **Make drivable** (creator), in the bubble of the object: car, boat, flying craft or submarine; front, top speed, noise, try. At the wheel, the pad of the avatar has **Keep this place for everyone**. The same menu corrects a vehicle of the OAR.

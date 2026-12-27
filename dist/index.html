@@ -693,7 +693,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.16.49 (27/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.49 (27/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.16.50 (27/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.50 (27/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -5796,7 +5796,7 @@ function createViewer(container, cfg0, loader) {
   // et regard du conducteur ou null } (directions et place dans le repere de l'objet). Partage par le message objveh, garde par le serveur, ecrit dans extras.pilote par les exports. Pose sur un vehicule de
   // l'OAR, le reglage le corrige : ses rapports, ses bruits et sa place restent tant qu'ils ne sont pas changes. PIL_FILE : lu dans le fichier ; PIL_OFF : retires
   const PIL = new Map(), PIL_FILE = new Map(), PIL_OFF = new Set(), PIL_G = ['car', 'boat', 'fly', 'sub'], PIL_M = [2, 3, 5, 8, 10, 15, 20, 30, 40, 60, 80, 120]; let PIL_UI = null, pilFl = null;
-  const pilSons = (g, m) => [[0, '@m:' + g + ':0', 0.3], [0.15 * m, '@m:' + g + ':1', 0.38], [0.55 * m, '@m:' + g + ':2', 0.45]];   // bruits fabriques par la page (SND)
+  const pilSons = (g, m) => [[0, '@m:' + g + ':0', 0.5], [0.15 * m, '@m:' + g + ':1', 0.6], [0.55 * m, '@m:' + g + ':2', 0.7]];   // bruits fabriques par la page (SND)
   const pilR = a => a.map(x => Math.round(x * 1e4) / 1e4 + 0);
   function pilOk(e) {
     const v3 = (a, l) => Array.isArray(a) && a.length === 3 && a.every(x => Number.isFinite(x) && Math.abs(x) <= l);
@@ -5824,7 +5824,7 @@ function createViewer(container, cfg0, loader) {
   function pilMix(n, c, b) {   // fiche complete : le reglage du createur, sur celle du script s'il y en a une
     const B = b && b.V, bv = B && B.v && B.v.length ? B.v : null, k = bv ? c.m / Math.max(...bv) : 1, r = x => Math.round(x * 10) / 10;
     const V = { c: true, t: c.t === 'sub' ? 'car' : c.t, sub: c.t === 'sub', f: c.f, v: bv ? bv.map(x => Math.max(0.1, r(x * k))) : [0.2, 0.45, 0.7, 1].map(x => Math.max(0.5, r(x * c.m))), r: bv && B.r ? Math.max(0.1, r(B.r * k)) : Math.max(1, Math.min(5, r(c.m / 3))), a: (B && B.a) || 1, start: null, loops: [], s: null, z: c.s, d: c.d, ex: !!c.s, syn: '' };
-    if (c.b) { if (B && ((B.loops && B.loops.length) || B.start)) { V.start = B.start; V.loops = (B.loops || []).map(x => [x[0] * k, x[1], x[2]]); V.syn = B.syn || ''; } else { V.syn = c.t; V.loops = pilSons(c.t, c.m); } }
+    if (c.b) { if (B && ((B.loops || []).some(x => vehSon(x[1])) || (B.start && vehSon(B.start[0])))) {   /* 1.16.50 : des bruits cites par le script mais absents : ceux de la page */ V.start = B.start; V.loops = (B.loops || []).map(x => [x[0] * k, x[1], x[2]]); V.syn = B.syn || ''; } else { V.syn = c.t; V.loops = pilSons(c.t, c.m); } }
     if (!c.s && B) { n.updateWorldMatrix(true, true); const t = pilVers(b, n); V.z = t.pt(B.z); V.s = t.pt(B.s); V.d = t.dir(B.d); V.ex = !!B.ex; }
     return { o: n, V };
   }
@@ -10725,18 +10725,18 @@ const SND = (() => {
   // 1.16.49 : bruit de moteur fabrique, pour un objet rendu pilotable : @m:genre:regime (0 ralenti, 1, 2) : 2 s qui bouclent sans raccord (toutes les frequences font un nombre entier de tours, le bruit
   // est filtre en rond) ; voiture : explosions et harmoniques ; bateau : diesel lent et remous ; engin volant : pales ; sous-marin : ronronnement sourd
   const moteurFait = (c, cle) => {
-    const [, g, k] = cle.split(':'), n = k === '2' ? 2 : k === '1' ? 1 : 0, sr = c.sampleRate, N = Math.round(sr * 2), b = c.createBuffer(1, N, sr), d = b.getChannelData(0), f = ({ boat: [7, 11, 16], fly: [44, 56, 70], sub: [38, 44, 52] }[g] || [26, 42, 64])[n], P2 = Math.PI * 2;
-    const w = new Float32Array(N); { const a = { boat: 0.05, fly: 0.12, sub: 0.02 }[g] || 0.08, r = new Float32Array(N); let y = 0, s = 12345; for (let i = 0; i < N; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; r[i] = s / 0x3fffffff - 1; } for (let t = 0; t < 2; t++) for (let i = 0; i < N; i++) { y += a * (r[i] - y); w[i] = y; } let q = 0; for (let i = 0; i < N; i++) q += w[i] * w[i]; q = Math.sqrt(q / N) || 1; for (let i = 0; i < N; i++) w[i] /= q; }
+    const [, g, k] = cle.split(':'), n = k === '2' ? 2 : k === '1' ? 1 : 0, sr = c.sampleRate, N = Math.round(sr * 2), b = c.createBuffer(1, N, sr), d = b.getChannelData(0), f = ({ boat: [7, 11, 16], fly: [66, 82, 100], sub: [58, 66, 78] }[g] || [38, 62, 94])[n], P2 = Math.PI * 2;
+    const w = new Float32Array(N); { const a = { boat: 0.12, fly: 0.2, sub: 0.06 }[g] || 0.15, r = new Float32Array(N); let y = 0, s = 12345; for (let i = 0; i < N; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; r[i] = s / 0x3fffffff - 1; } for (let t = 0; t < 2; t++) for (let i = 0; i < N; i++) { y += a * (r[i] - y); w[i] = y; } let q = 0; for (let i = 0; i < N; i++) q += w[i] * w[i]; q = Math.sqrt(q / N) || 1; for (let i = 0; i < N; i++) w[i] /= q; }
     let e = 0;
     for (let i = 0; i < N; i++) {
       const t = i / sr, p = (f * t) % 1, x = P2 * f * t; let v = 0;
-      if (g === 'boat') v = 1.6 * Math.exp(-6 * p) * Math.sin(P2 * 58 * p / f) + 0.22 * w[i];
-      else if (g === 'fly') { for (let h = 1; h < 9; h++) v += Math.sin(h * x + h) / h; v = 0.7 * v + 0.35 * w[i] * (1 + 0.8 * Math.sin(x / 2)); }
-      else if (g === 'sub') v = (Math.sin(x) + 0.5 * Math.sin(2 * x + 1) + 0.25 * Math.sin(3 * x + 2)) * (1 + 0.2 * Math.sin(P2 * t / 2)) + 0.3 * w[i];
-      else { for (let h = 1; h < 12; h++) v += Math.sin(h * x + h * h) / Math.pow(h, 0.8); v = 0.6 * v * (1 + 0.3 * Math.sin(x / 2)) + 0.5 * w[i] * Math.exp(-4 * p); }
+      if (g === 'boat') v = Math.exp(-5 * p) * (1.3 * Math.sin(P2 * 95 * p / f) + 0.9 * Math.sin(P2 * 210 * p / f) + 0.5 * Math.sin(P2 * 430 * p / f)) + 0.16 * w[i];
+      else if (g === 'fly') { for (let h = 1; h < 16; h++) v += Math.sin(h * x + h * h) / Math.pow(h, 0.7); v = 0.6 * v + 0.35 * w[i] * (1 + 0.8 * Math.sin(x / 2)); }
+      else if (g === 'sub') v = (Math.sin(x) + 0.8 * Math.sin(2 * x + 1) + 0.6 * Math.sin(4 * x + 2) + 0.35 * Math.sin(6 * x + 3)) * (1 + 0.2 * Math.sin(P2 * t / 2)) + 0.3 * w[i];
+      else { for (let h = 1; h < 22; h++) v += Math.sin(h * x + h * h) / Math.pow(h, 0.6); v = 0.6 * v * (1 + 0.3 * Math.sin(x / 2)) + 0.5 * w[i] * Math.exp(-4 * p); }
       d[i] = v; e += v * v;
     }
-    e = 0.2 / Math.sqrt(e / N); for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * e); return b;
+    e = 0.3 / Math.sqrt(e / N); for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * e); return b;
   };
   const decode = (c, cle, b64) => { let p = bufs.get(cle); if (!p) { p = (async () => { try { if (cle.startsWith('@m:')) return moteurFait(c, cle); return await c.decodeAudioData(Uint8Array.from(atob(b64), q => q.charCodeAt(0)).buffer); } catch (e) { return null; } })(); bufs.set(cle, p); } return p; };
   const doorOut = (c, x, t) => { const g = c.createGain(); g.gain.value = x.vol; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = x.pan; g.connect(p); p.connect(c.destination); } else g.connect(c.destination); return g; };
@@ -11828,7 +11828,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.16.49 (27/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.16.50 (27/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

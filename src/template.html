@@ -1170,18 +1170,18 @@ const SND = (() => {
   // 1.16.49 : bruit de moteur fabrique, pour un objet rendu pilotable : @m:genre:regime (0 ralenti, 1, 2) : 2 s qui bouclent sans raccord (toutes les frequences font un nombre entier de tours, le bruit
   // est filtre en rond) ; voiture : explosions et harmoniques ; bateau : diesel lent et remous ; engin volant : pales ; sous-marin : ronronnement sourd
   const moteurFait = (c, cle) => {
-    const [, g, k] = cle.split(':'), n = k === '2' ? 2 : k === '1' ? 1 : 0, sr = c.sampleRate, N = Math.round(sr * 2), b = c.createBuffer(1, N, sr), d = b.getChannelData(0), f = ({ boat: [7, 11, 16], fly: [44, 56, 70], sub: [38, 44, 52] }[g] || [26, 42, 64])[n], P2 = Math.PI * 2;
-    const w = new Float32Array(N); { const a = { boat: 0.05, fly: 0.12, sub: 0.02 }[g] || 0.08, r = new Float32Array(N); let y = 0, s = 12345; for (let i = 0; i < N; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; r[i] = s / 0x3fffffff - 1; } for (let t = 0; t < 2; t++) for (let i = 0; i < N; i++) { y += a * (r[i] - y); w[i] = y; } let q = 0; for (let i = 0; i < N; i++) q += w[i] * w[i]; q = Math.sqrt(q / N) || 1; for (let i = 0; i < N; i++) w[i] /= q; }
+    const [, g, k] = cle.split(':'), n = k === '2' ? 2 : k === '1' ? 1 : 0, sr = c.sampleRate, N = Math.round(sr * 2), b = c.createBuffer(1, N, sr), d = b.getChannelData(0), f = ({ boat: [7, 11, 16], fly: [66, 82, 100], sub: [58, 66, 78] }[g] || [38, 62, 94])[n], P2 = Math.PI * 2;
+    const w = new Float32Array(N); { const a = { boat: 0.12, fly: 0.2, sub: 0.06 }[g] || 0.15, r = new Float32Array(N); let y = 0, s = 12345; for (let i = 0; i < N; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; r[i] = s / 0x3fffffff - 1; } for (let t = 0; t < 2; t++) for (let i = 0; i < N; i++) { y += a * (r[i] - y); w[i] = y; } let q = 0; for (let i = 0; i < N; i++) q += w[i] * w[i]; q = Math.sqrt(q / N) || 1; for (let i = 0; i < N; i++) w[i] /= q; }
     let e = 0;
     for (let i = 0; i < N; i++) {
       const t = i / sr, p = (f * t) % 1, x = P2 * f * t; let v = 0;
-      if (g === 'boat') v = 1.6 * Math.exp(-6 * p) * Math.sin(P2 * 58 * p / f) + 0.22 * w[i];
-      else if (g === 'fly') { for (let h = 1; h < 9; h++) v += Math.sin(h * x + h) / h; v = 0.7 * v + 0.35 * w[i] * (1 + 0.8 * Math.sin(x / 2)); }
-      else if (g === 'sub') v = (Math.sin(x) + 0.5 * Math.sin(2 * x + 1) + 0.25 * Math.sin(3 * x + 2)) * (1 + 0.2 * Math.sin(P2 * t / 2)) + 0.3 * w[i];
-      else { for (let h = 1; h < 12; h++) v += Math.sin(h * x + h * h) / Math.pow(h, 0.8); v = 0.6 * v * (1 + 0.3 * Math.sin(x / 2)) + 0.5 * w[i] * Math.exp(-4 * p); }
+      if (g === 'boat') v = Math.exp(-5 * p) * (1.3 * Math.sin(P2 * 95 * p / f) + 0.9 * Math.sin(P2 * 210 * p / f) + 0.5 * Math.sin(P2 * 430 * p / f)) + 0.16 * w[i];
+      else if (g === 'fly') { for (let h = 1; h < 16; h++) v += Math.sin(h * x + h * h) / Math.pow(h, 0.7); v = 0.6 * v + 0.35 * w[i] * (1 + 0.8 * Math.sin(x / 2)); }
+      else if (g === 'sub') v = (Math.sin(x) + 0.8 * Math.sin(2 * x + 1) + 0.6 * Math.sin(4 * x + 2) + 0.35 * Math.sin(6 * x + 3)) * (1 + 0.2 * Math.sin(P2 * t / 2)) + 0.3 * w[i];
+      else { for (let h = 1; h < 22; h++) v += Math.sin(h * x + h * h) / Math.pow(h, 0.6); v = 0.6 * v * (1 + 0.3 * Math.sin(x / 2)) + 0.5 * w[i] * Math.exp(-4 * p); }
       d[i] = v; e += v * v;
     }
-    e = 0.2 / Math.sqrt(e / N); for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * e); return b;
+    e = 0.3 / Math.sqrt(e / N); for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * e); return b;
   };
   const decode = (c, cle, b64) => { let p = bufs.get(cle); if (!p) { p = (async () => { try { if (cle.startsWith('@m:')) return moteurFait(c, cle); return await c.decodeAudioData(Uint8Array.from(atob(b64), q => q.charCodeAt(0)).buffer); } catch (e) { return null; } })(); bufs.set(cle, p); } return p; };
   const doorOut = (c, x, t) => { const g = c.createGain(); g.gain.value = x.vol; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = x.pan; g.connect(p); p.connect(c.destination); } else g.connect(c.destination); return g; };
