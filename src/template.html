@@ -610,7 +610,7 @@ let arrive = async () => {
   setTimeout(() => fade.classList.remove('on'), 150);
 };
 const toastEl = document.getElementById('toast'); let toastT = 0;
-const toast = t => { toastEl.textContent = t; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, 6000); };   // 1.15.109 : 6 s (4 s avant)
+const toast = (t, ms) => { toastEl.textContent = t; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, ms || 6000); };   // 1.15.109 : 6 s (4 s avant)
 // 1.16.35 : pendant un export (objet, tuile, tuiles, region) : bandeau jusqu'a la fin, et le navigateur demande confirmation avant de quitter la page (portail, carte, fermeture)
 const expEl = document.getElementById('expWait'); let expN = 0;
 const exporte = async f => { expN++; expEl.hidden = false; await new Promise(r => setTimeout(r, 50)); try { return await f(); } finally { if (!--expN) expEl.hidden = true; } };   // 50 ms : le bandeau est dessine avant le calcul
@@ -1784,10 +1784,10 @@ if (C.panel !== false) {
     const cbOM = mk('input', { type: 'checkbox', id: 'optMerge' }), cbOQ = mk('input', { type: 'checkbox', id: 'optQual' });
     if (!C.tiles) Z.qual.append(lab(tr('page.q.merge'), cbOM, tr('page.q.merge.tip')));
     const lQ = lab(tr('page.opt.qual'), cbOQ, tr('page.tip.qual'));
-    {   // 1.15.283 : exports compresses ; cachee a qui n'a pas le bouton Exporter (noExport)
+    {   // 1.15.283 : exports (1.16.43 : et imports) compresses ; cachee a qui ne peut ni exporter ni importer
       const cb = mk('input', { type: 'checkbox', id: 'optExportComp' }), l = lab(tr('page.opt.exportComp'), cb, tr('page.opt.exportComp.tip'));
       cb.checked = viewer.cfg.exportCompress !== false;
-      const maj = () => { l.hidden = C.noExport === true && !viewer.isCreator; }; maj(); setInterval(maj, 1000);   // 1.15.284 : cle du salon saisie en cours de visite : la case apparait sans F5
+      const maj = () => { l.hidden = C.noExport === true && !viewer.isCreator && !viewer.importAllowed; };   /* 1.16.43 : la case vaut aussi pour les imports */ maj(); setInterval(maj, 1000);   // 1.15.284 : cle du salon saisie en cours de visite : la case apparait sans F5
       cb.onchange = () => { viewer.setCfg({ exportCompress: cb.checked }); try { localStorage.setItem(EXPC_KEY, cb.checked ? '1' : '0'); } catch (e) {} };
       zExp = l;
     }
@@ -2297,7 +2297,7 @@ if (C.walk) {
   /* 1.15.171 REVERT : tout le merdier 164-170 vire, menu U/J d'origine, masquage auto, messages Pris/Pose via onCarry d'origine */
   const efb = document.getElementById('exportFullBtn');
   const ifb = document.getElementById('importGLBBtn'); const iff = document.getElementById('importGLBFile');
-  if (ifb && iff) { ifb.onmousedown = e => e.preventDefault(); ifb.onclick = () => { try { iff.value = ''; iff.click(); } catch (e) {} }; iff.onchange = async () => { const f = iff.files && iff.files[0]; if (!f) return; ifb.disabled = true; const _t = ifb.textContent; ifb.textContent = tr('page.import.busy'); try { const r = await viewer.importGLBFromFile(f); if (!r || !r.ok) { toast(tr('page.importGLB.fail')); } else { toast(tr('page.importGLB.ok') + ' ' + r.name); try { if (typeof refreshTileStatus === 'function') refreshTileStatus(); } catch (e) {} } } catch (err) { console.log('[importGLB] fail', err); toast(tr('page.importGLB.fail')); } finally { ifb.disabled = false; ifb.textContent = _t; } }; }
+  if (ifb && iff) { ifb.onmousedown = e => e.preventDefault(); ifb.onclick = () => { try { iff.value = ''; iff.click(); } catch (e) {} }; iff.onchange = async () => { const f = iff.files && iff.files[0]; if (!f) return; ifb.disabled = true; const _t = ifb.textContent; ifb.textContent = tr('page.import.busy'); try { const r = await viewer.importGLBFromFile(f); const mo = n => (Math.ceil(n / 104857.6) / 10).toLocaleString(document.documentElement.lang || undefined); if (r && r.error === 'toolarge') { toast(!r.comp ? tr('page.importGLB.big', mo(r.size)) : tr('page.importGLB.bigComp', mo(r.size) !== mo(r.orig) ? tr('page.importGLB.bigAfter', mo(r.size), mo(r.orig)) : tr('page.importGLB.bigSame', mo(r.size))), 20000); } else if (!r || !r.ok) { toast(tr('page.importGLB.fail')); } else { toast(tr('page.importGLB.ok') + ' ' + r.name + (r.bytes < r.orig ? ' (' + tr('page.importGLB.size', mo(r.orig), mo(r.bytes)) + ')' : '')); try { if (typeof refreshTileStatus === 'function') refreshTileStatus(); } catch (e) {} } } catch (err) { console.log('[importGLB] fail', err); toast(tr('page.importGLB.fail')); } finally { ifb.disabled = false; ifb.textContent = _t; } }; }
   { const eab = document.getElementById('exportTilesBtn');   // 1.15.256 : toutes les tuiles modifiees (zip)
     if (eab) {
       const maj = () => { try { const n = (viewer.walking && viewer.isCreator && viewer.tileStatus()) ? viewer.modifiedTileFiles().length : 0; eab.hidden = n < 2; if (n >= 2) eab.textContent = tr('page.btn.exportTiles', n); } catch (e) { eab.hidden = true; } };

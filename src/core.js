@@ -7706,6 +7706,35 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // 1.15.139 : importer un GLB depuis la page de visite, visite seule. Place 2 m devant l'avatar, bas au sol, dans la tuile courante (tuiles) ou dans model (mono GLB). Marque comme moved via TL.movedRefs pour que tileStatus + export tuile le voient comme modifie, et que pickExportTile ne le duplique pas (cloneRefs). En mono GLB, pickExportFull clone model donc il est inclus aussi.
   let _importSeq = 0;
   function isImportedNode(o) { for (let q = o; q; q = q.parent) if (q.userData && (q.userData.imported || q.userData.importedRoot)) return true; return false; } // 1.15.141 : bypass sans-refs pour importes // 1.15.160 : importedRoot meme detache par fusion
+  // 1.16.43 : GLB importe allege comme un export (case « Compresser les GLB ») avant d'etre pose et envoye : geometrie par glbRepack, images PNG opaques en JPEG (jamais les reliefs ni les reflets,
+  // que le JPEG abimerait). Rend l'original si le fichier est deja compresse, n'est pas un GLB complet, ou ne maigrit pas. Noeuds, noms, extras et matieres ne changent pas.
+  const IMP_MAX = 50 * 1024 * 1024;
+  async function impComp(ab) {
+    try {
+      const sp = glbSplit(ab), J = sp.json; let B = sp.bin;
+      const used = (J.extensionsUsed || []).concat(J.extensionsRequired || []);
+      if (used.some(e => /draco|meshopt/i.test(e)) || (J.buffers || []).length !== 1 || J.buffers[0].uri || !(await meshEncoder())) return ab;
+      const reste = JSON.stringify(Object.assign({}, J, { bufferViews: 0, accessors: 0, images: 0 })); if (reste.includes('"bufferView"')) return ab;   // donnees d'une extension inconnue : glbRepack les perdrait
+      const img = new Map(), garde = new Set(), note = (t, ok) => { const x = t && (J.textures || [])[t.index]; if (!x) return; if (ok && !x.extensions && x.source !== undefined) img.set(x.source, 1); else for (const s of [x.source].concat(Object.values(x.extensions || {}).map(e => e && e.source))) garde.add(s); };
+      for (const m of J.materials || []) { const p = m.pbrMetallicRoughness || {}; note(p.baseColorTexture, !m.extensions); note(m.emissiveTexture, !m.extensions); note(p.metallicRoughnessTexture); note(m.normalTexture); note(m.occlusionTexture); }
+      const plus = []; let len = (B.length + 3) & ~3;
+      for (const i of img.keys()) {
+        const im = J.images[i], v = im && J.bufferViews[im.bufferView]; if (!v || garde.has(i)) continue;
+        const o = v.byteOffset || 0, d = B.subarray(o, o + v.byteLength); if (d[0] !== 0x89 || d[1] !== 0x50) continue;   // PNG seulement
+        try {
+          const bm = await createImageBitmap(new Blob([d], { type: 'image/png' }), { colorSpaceConversion: 'none' }), cv = document.createElement('canvas'), w = cv.width = bm.width, h = cv.height = bm.height;
+          const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bm, 0, 0); bm.close();
+          let plein = true; for (let y = 0; plein && y < h; y += 256) { const px = ctx.getImageData(0, y, w, Math.min(256, h - y)).data; for (let k = 3; k < px.length; k += 4) if (px[k] !== 255) { plein = false; break; } }
+          const jpg = plein ? await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92)) : null;
+          if (!jpg || jpg.type !== 'image/jpeg' || jpg.size >= d.length) continue;
+          const u = new Uint8Array(await jpg.arrayBuffer()); J.bufferViews.push({ buffer: 0, byteOffset: len, byteLength: u.length }); plus.push([len, u]); len = (len + u.length + 3) & ~3;
+          im.bufferView = J.bufferViews.length - 1; im.mimeType = 'image/jpeg';
+        } catch (e) { console.log('[importGLB] image gardee', i, e); }
+      }
+      if (plus.length) { const n = new Uint8Array(len); n.set(B); for (const [o, u] of plus) n.set(u, o); B = n; }
+      const out = await glbRepack(J, B); return out.byteLength < ab.byteLength ? out : ab;
+    } catch (e) { console.log('[importGLB] compression', e); return ab; }
+  }
   // 1.15.140 : fix import invisible - recentre sur le centre de la bbox, bas au sol, distance selon taille, worldToLocal parent, logs F12
   async function importGLBFromFile(file, opts) {
     try {
@@ -7713,13 +7742,17 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if ((!walking && !remoteRef) || zoneEditor || !model) return { error: 'nowalk' };   // 1.15.246 : un GLB distant s'importe aussi pour un visiteur qui regarde seulement
       if (!remoteRef && !importOK()) return { error: 'noimport' };   // 1.15.280 : tout visiteur importe, sauf noImport (ou noEdit)
       if (!file) return { error: 'nofile' };
-      if (file.size && file.size > 50 * 1024 * 1024) return { error: 'toolarge' };
-      const ab = await file.arrayBuffer();
+      const comp = !remoteRef && exportComp(), orig = file.size || 0;   // 1.16.43 : case cochee : la limite se compte apres compression
+      if (!comp && orig > IMP_MAX) return { error: 'toolarge', size: orig, orig, comp: false };
+      const ab0 = await file.arrayBuffer(); let ab = comp ? await impComp(ab0) : ab0;
       const mod = await import('three/addons/loaders/GLTFLoader.js');
       const lire = new mod.GLTFLoader();
       if (loader && loader.meshoptDecoder) lire.setMeshoptDecoder(loader.meshoptDecoder);   // 1.15.283 : sans les decodeurs de la page, un GLB compresse ne s'importait pas
       if (loader && loader.dracoLoader) lire.setDRACOLoader(loader.dracoLoader);
-      const gltf = await new Promise((res, rej) => { try { lire.parse(ab, '', res, rej); } catch (e) { rej(e); } });
+      const parse = b => new Promise((res, rej) => { try { lire.parse(b, '', res, rej); } catch (e) { rej(e); } });
+      if (ab.byteLength > IMP_MAX) return { error: 'toolarge', size: ab.byteLength, orig: ab0.byteLength, comp };
+      let gltf; try { gltf = await parse(ab); } catch (e) { if (ab === ab0) throw e; console.log('[importGLB] fichier compresse illisible, original repris', e); ab = ab0; if (ab.byteLength > IMP_MAX) return { error: 'toolarge', size: ab.byteLength, orig: ab.byteLength, comp }; gltf = await parse(ab); }
+      if (comp && !walking) return { error: 'nowalk' };   // promenade quittee pendant la compression
       const grp = gltf.scene || gltf.scenes[0]; if (grp) { blendFix(grp); vehIn(grp, gltf.asset); }   // 1.16.32
       if (!grp) return { error: 'empty' };
       _importSeq++;
@@ -7793,7 +7826,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (remoteRef) { grp.userData.remote = true; dirty = true; return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, remote: true }; }   // 1.15.246 : copie d'un import distant : pas de prise, la place vient du serveur
       try { impSend(grp.userData.importRef, baseName, ab); } catch (e) { console.log('[importGLB] envoi', e); }
       try { if (CARRY.node) carryDrop(false); carryTake(grp, false); } catch (e) { console.log('[importGLB] take', e); }   // 1.15.181 : l'objet importe s'ouvre en deplacement libre (pave)
-      return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist };
+      return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, bytes: ab.byteLength, orig: ab0.byteLength };
     } catch (err) { console.log('[importGLB] fail', err); return { error: 'fail', detail: String(err && err.message ? err.message : err) }; }
   }
   // 1.15.188 : export d'une tuile = le GLB d'origine de la tuile, corrige. Hierarchie, noms, extras.ref / box et images d'origine restent tels quels ;

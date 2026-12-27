@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.43 - imported GLBs compressed
+- Asked by Klaatou: the box in Settings, renamed **Compress GLBs**, also applies to **Import GLB**. Ticked (default): the file is compressed before it is placed and sent to the other visitors; PNG images without transparency become JPEG when that is lighter, never normal maps or reflection maps. Unticked: file as it is.
+- A file already compressed, with an unknown extension, or that does not get lighter is kept as it is.
+- **50 MB limit** counted after compression. When a file is refused, a message gives its weight and the reason: a GLB made mostly of images loses little weight. Before, the page only said that the import had failed.
+- The box stays visible when export is forbidden and import allowed.
+- Only the page changes; the presence server and the regions do not.
+- Tests: `tests/import_compresse.py` (new), `tests/export_region.py`. A 70.6 MB shape goes down to 7.6 MB. Not tried: Windows, Edge.
+
 ### 27/12/2026: 1.16.42 - drawn flames, candlesticks, lights at 20 %, metal in Display
 - **Fires**: the flame drawn on planes disappears with the fire (a wanted difference with OpenSim, where the script leaves it). Key `hide` of `NOM.effects.json`.
 - **Candlesticks**: when only the core of the flame carries the script (1 x 1 x 3 cm), it was impossible to aim at. The nearest visible part can be clicked too; it controls all the candles and their lamps. Same rule for the lamps of `NOM.lights.json`.

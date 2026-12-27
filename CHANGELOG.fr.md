@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.43 - GLB importés compressés
+- Demande de Klaatou : la case de Réglages, renommée **Compresser les GLB**, vaut aussi pour **Importer GLB**. Cochée (par défaut) : le fichier est compressé avant d'être posé et envoyé aux autres visiteurs ; les images PNG sans transparence passent en JPEG si c'est plus léger, jamais les reliefs ni les reflets. Décochée : fichier tel quel.
+- Un fichier déjà compressé, d'une extension inconnue, ou qui ne maigrit pas est gardé tel quel.
+- **Limite de 50 Mo** comptée après compression. En cas de refus, un message donne le poids et la cause : un GLB fait surtout d'images maigrit peu. Avant, la page disait seulement que l'import avait échoué.
+- La case reste visible quand l'export est interdit et l'import permis.
+- La page seule change ; le serveur de présence et les régions ne changent pas.
+- Tests : `tests/import_compresse.py` (nouveau), `tests/export_region.py`. Une forme de 70,6 Mo descend à 7,6 Mo. Non essayé : Windows, Edge.
+
 ### 27/12/2026 : 1.16.42 - flammes dessinées, chandeliers, lumières à 20 %, métal dans Affichage
 - **Feux** : la flamme dessinée sur des plans disparaît avec le feu (écart voulu avec OpenSim, où le script la laisse). Clé `hide` de `NOM.effects.json`.
 - **Chandeliers** : quand seul le cœur de la flamme porte le script (1 x 1 x 3 cm), il était impossible à viser. La partie visible la plus proche se clique aussi ; elle commande toutes les bougies et leurs lampes. Même règle pour les lampes de `NOM.lights.json`.

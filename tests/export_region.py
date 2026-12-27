@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test 1.15.284 : l'export d'une region ou d'une tuile suit la case « Exporter en GLB compressé » (Chromium sans tete).
+"""Test 1.15.284 : l'export d'une region ou d'une tuile suit la case « Compresser les GLB » (Chromium sans tete).
 
 Region : la salle de concert du paquet (vrai OAR, un seul GLB), entiere puis en tuiles. Depart ordinaire et depart compresse (gltfpack ; sans lui : l'export compresse de
 la page), case cochee puis decochee : le fichier est compresse, ou sans aucune extension ; memes noeuds, noms, extras, matieres, images, faces et triangles ; sommets a 2 mm,
@@ -103,8 +103,9 @@ async def main():
         try:
             print("--- case de Reglages")
             pg = await page("ord", False); cache = "document.getElementById('optExportComp').closest('label').hidden"
+            await pg.evaluate("window.__v.setCfg({ noImport: true })"); await pg.wait_for_timeout(1500)   # 1.16.43 : la case vaut aussi pour les imports
             a = await pg.evaluate(cache); await pg.evaluate("localStorage.setItem('glb2html_visits_' + String(window.__v.cfg.room || ''), 'cle')"); await pg.wait_for_timeout(1500)
-            rapport(a is True and await pg.evaluate(cache) is False, "export interdit : case cachee au visiteur, montree des que la cle est saisie", a); await pg.context.close()
+            rapport(a is True and await pg.evaluate(cache) is False, "export et import interdits : case cachee au visiteur, montree des que la cle est saisie", a); await pg.context.close()
 
             async def essai(titre, nom, base, tuile):
                 """base : octets d'un export ordinaire du meme etat, ou None (alors rendu)"""
