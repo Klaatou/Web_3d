@@ -748,6 +748,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 27/12/2026 |            | 1.16.41 | Batch 1.16.41 : fires, smokes and fountains turned on and off by a click (flames, sound, light) |
 | 27/12/2026 |            | 1.16.42 | Batch 1.16.42 : drawn flames put out with the fire, click on the foot of candlesticks, OpenSim lights at 20 % by default, metallic reflections in Display |
 | 27/12/2026 |            | 1.16.43 | Batch 1.16.43 : imported GLBs compressed according to the box in Settings, 50 MB limit counted after compression |
+| 27/12/2026 |            | 1.16.44 | Batch 1.16.44 : sound linked to the fire, ambient sounds muted by a click, Sounds and Clickable zones markers, "all fires" button |
 
 ## Useful commands
 

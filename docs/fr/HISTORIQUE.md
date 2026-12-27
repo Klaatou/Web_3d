@@ -748,6 +748,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 27/12/2026 |            | 1.16.41 | Lot 1.16.41 : feux, fumées et fontaines qu'un clic allume et éteint (flammes, son, lumière) |
 | 27/12/2026 |            | 1.16.42 | Lot 1.16.42 : flammes dessinées éteintes avec le feu, clic sur le pied des chandeliers, lumières OpenSim à 20 % par défaut, reflets métalliques dans Affichage |
 | 27/12/2026 |            | 1.16.43 | Lot 1.16.43 : GLB importés compressés selon la case de Réglages, limite de 50 Mo comptée après compression |
+| 27/12/2026 |            | 1.16.44 | Lot 1.16.44 : son lié au feu, sons d'ambiance coupés au clic, repères Sons et Zones cliquables, bouton « tous les feux » |
 
 ## Commandes utiles
 

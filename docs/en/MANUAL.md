@@ -841,6 +841,7 @@ A zone of type `audio` plays the **sound files of a folder** (mp3, ogg, wav...) 
 - **Distance, track buttons** (1.11.16, 1.11.17, 1.11.18): the "Music" line gives, like the radio, the distance and the range, and stays out of range (up to 2 times the range) with the blinking distance (§ 5.19). With several tracks, two buttons **⏮** and **⏭** go to the previous or next track (the list loops) around the **n/N** counter.
 - **Playing order**: alphabetical, case ignored, **numbers compared as numbers** (`2-b.mp3` before `10-c.mp3`). To force an order, number the files (`01-intro.mp3`, `02-...`). The list is played in order, then starts again. The viewer and the command give the same order.
 - **Ambient sounds** (1.15.234): `"ambient": true` makes a music zone an ambient sound. It no longer cuts anything: the 3 nearest ambient zones in range play together, mixed under the radio, the music and the video, each with its list, its random order, its silences and its day or night; volume = (1 − distance / range) × ambient volume. Settings: **"Ambient sounds"** box (ticked by default, remembered per region) and **"Ambient volume"** (50 % by default, for the whole site); the "♪ Ambience" line of the State block says what plays (distance, silence). The conversion of OARs sets `ambient` on every sound zone it creates; in the viewer: "Ambient sound" box. Tried: `tests/zone_ambiance.py`.
+- **Mute an ambient sound** (1.16.44): a click on its disc (`dot` marker) mutes it, another brings it back, for all visitors and for newcomers. Disc hidden inside the object: tick the **Sounds** marker of the Display panel and click the label. The day zone and the night zone of the same object go together.
 - **Random, silences, day and night** (1.15.229): three optional keys, made for ambient sounds (birds, crickets, animal calls) rather than for music.
   - `"shuffle": true`: each track is drawn at random (never the same twice in a row, the first one too); ⏭ draws at random, ⏮ goes back in the order of the list.
   - `"gap": 40`: after each track, a silence of 0 to 40 seconds, drawn at random (0 to 3600; the "Music" line says "silence before the next sound"); with `gap`, a single track no longer loops without a pause.
@@ -1161,6 +1162,8 @@ An object whose script turns particles on and off with a click (candle, torch, f
 - **Left out**: vehicles, scripts that are not understood, a sound played once on click.
 - **Drawn flame** (1.16.42): a flame animated on a plane, 1.5 m at most from the fire and in the same object, disappears with it, even when the OpenSim script leaves it.
 - **Part too small** (1.16.42): if only the core of the flame (less than 8 cm) carries the script, the nearest visible part can be clicked too: the foot of a candlestick lights or puts out all its candles.
+- **Sound placed on the fire** (1.16.44): an ambient sound at the same place, or on another part of the same object 3 m away at most, stops and comes back with the fire, even when the OpenSim script leaves it.
+- **All fires** (1.16.44, creator only): button of the Display panel (§ 7.45). Fires with no script on click are included; their flame drawn on a plane stays visible.
 - **Regions already converted**: `oars2site.py ... --effects-only`, without converting again.
 - **Tried**: `tests/effets.py`, and 432 families of real scripts. **Not tried**: a real region.
 
@@ -1700,6 +1703,8 @@ Without a graphics card (software rendering, for example "Microsoft Basic Render
 
 - **Marks through the walls**: one box per kind (portals and teleporters, doors, lamps, vehicles, seats), **all unticked at first**. A box is there only if the region has that kind of object. Ticked, it puts on the picture the sign, the name and the distance of the **30 nearest marks**, all kinds together; a label that would cover a nearer one shrinks to its sign. In a region in tiles, the seats are known only in the loaded parts; the other kinds are seen from afar. The choice is kept by the browser, for all the regions.
 - **Cones of the zones (T)**: nothing changes; the zones whose `cone` key is true show theirs on arrival.
+- **Sounds** and **Clickable zones** (1.16.44): two more kinds of markers. Sounds: ambient, music and radio; a muted sound says so. A click on the marker of an ambient sound mutes it or brings it back for everyone. Clickable zones: links, commands, images with a link, video screens.
+- **Put out all fires** or **Light all fires** (1.16.44): for the creator only, and for all visitors at once.
 - **Metallic reflections** (1.16.42): current strength and number of metallic materials loaded; the box turns them on or off. It is the same setting as the slider of Settings.
 - **Display**: the boxes of the section of the same name in Settings (§ 7.48), always in agreement with them.
 - **Clean screen**: everything disappears except the region (cones and marks included), the keyboard and the mouse still work. **Esc** brings the buttons back, like a **long press** with a finger, or the Enter key when it opens the chat; otherwise they come back by themselves after 30 s (adjustable: 10 s, 30 s, 60 s, 300 s, never).

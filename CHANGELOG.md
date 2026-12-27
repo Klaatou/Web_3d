@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.44 - sounds muted by a click, all fires at once
+- Klaatou's observation in Green Valley: the fire under the pot goes out, its noise goes on. **Cause**: the page linked the sound to the fire only if the fire's script stopped it itself. An ambient sound placed where a clickable fire, smoke or fountain is, or on another part of the same object 3 m away at most, now stops and comes back with it.
+- **Ambient sounds on click**: a click on the disc of a sound mutes it or brings it back, for everyone and for newcomers. The day and night zones of the same object go together. Lighting a fire again brings its noise back.
+- **Display**: **Sounds** and **Clickable zones** markers, unticked at first. The marker of an ambient sound can be clicked too: its disc is often hidden inside the object.
+- **All fires**: a Display button, for the creator only, that puts out or lights all the fires of the region for everyone, with their lamps and sounds, even those with no script on click. A fire is known by its name or its particles (yellow or orange towards red); fountains and fogs are not fires.
+- Limit: the flame drawn on a plane of a fire with no script on click stays visible.
+- Only the page changes; neither the presence server nor the regions.
+- Tests: `tests/sons_clic.py` (new). Not tried: a real region, Windows, Edge.
+
 ### 27/12/2026: 1.16.43 - imported GLBs compressed
 - Asked by Klaatou: the box in Settings, renamed **Compress GLBs**, also applies to **Import GLB**. Ticked (default): the file is compressed before it is placed and sent to the other visitors; PNG images without transparency become JPEG when that is lighter, never normal maps or reflection maps. Unticked: file as it is.
 - A file already compressed, with an unknown extension, or that does not get lighter is kept as it is.

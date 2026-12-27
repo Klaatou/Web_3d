@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.44 - sons coupés au clic, tous les feux d'un coup
+- Constat de Klaatou à Green Valley : le feu de la marmite s'éteint, son bruit continue. **Cause** : la page ne liait le son au feu que si le script du feu le coupait lui-même. Un son d'ambiance posé à la place d'un feu, d'une fumée ou d'une fontaine au clic, ou sur une autre partie du même objet à 3 m au plus, se tait et revient maintenant avec lui.
+- **Sons d'ambiance au clic** : un clic sur le rond d'un son le coupe ou le remet, pour tous et pour les arrivants. Les zones de jour et de nuit d'un même objet vont ensemble. Rallumer un feu rend son bruit.
+- **Affichage** : repères **Sons** et **Zones cliquables**, décochés au départ. Le repère d'un son d'ambiance se clique aussi : son rond est souvent caché dans l'objet.
+- **Tous les feux** : bouton d'Affichage, pour le créateur seul, qui éteint ou rallume tous les feux de la région pour tous, avec leurs lampes et leurs sons, même ceux qui n'ont pas de script au clic. Un feu se reconnaît à son nom ou à ses particules (jaune ou orange vers rouge) ; fontaines et brouillards n'en sont pas.
+- Limite : la flamme dessinée sur un plan d'un feu sans script au clic reste visible.
+- La page seule change ; ni le serveur de présence, ni les régions.
+- Tests : `tests/sons_clic.py` (nouveau). Non essayé : une vraie région, Windows, Edge.
+
 ### 27/12/2026 : 1.16.43 - GLB importés compressés
 - Demande de Klaatou : la case de Réglages, renommée **Compresser les GLB**, vaut aussi pour **Importer GLB**. Cochée (par défaut) : le fichier est compressé avant d'être posé et envoyé aux autres visiteurs ; les images PNG sans transparence passent en JPEG si c'est plus léger, jamais les reliefs ni les reflets. Décochée : fichier tel quel.
 - Un fichier déjà compressé, d'une extension inconnue, ou qui ne maigrit pas est gardé tel quel.
