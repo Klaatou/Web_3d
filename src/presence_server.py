@@ -134,14 +134,14 @@ def norm_name(s):
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
-def finite_list(v, n, lim=1e5):
+def finite_list(v, n, lim=1e5, dec=2):
     if not isinstance(v, list) or len(v) != n:
         return None
     out = []
     for x in v:
         if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or abs(x) > lim:
             return None
-        out.append(round(float(x), 2))
+        out.append(round(float(x), dec))
     return out
 
 
@@ -1631,10 +1631,10 @@ def inc_ok(i):
 
 
 def veh_ok(v):
-    """1.16.49 : objet pilotable : {t: car, boat, fly ou sub, f: [x, y, z] avant, m: 1 a 400 m/s, b: 0/1, s: place ou None, d: regard ou None} ; rend une copie sure ou None"""
+    """1.16.49 : objet pilotable : {t: car, moto, boat, fly, heli ou sub, f: [x, y, z] avant, m: 1 a 400 m/s, b: 0/1, s: place ou None, d: regard ou None} ; rend une copie sure ou None"""
     def v3(a, lim):
         return isinstance(a, list) and len(a) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and abs(x) <= lim for x in a)
-    if not isinstance(v, dict) or v.get("t") not in ("car", "boat", "fly", "sub") or not v3(v.get("f"), 1.01):
+    if not isinstance(v, dict) or v.get("t") not in ("car", "moto", "boat", "fly", "heli", "sub") or not v3(v.get("f"), 1.01):
         return None
     m, b = v.get("m"), v.get("b")
     if isinstance(m, bool) or not isinstance(m, (int, float)) or not 1 <= m <= 400 or isinstance(b, bool) or b not in (0, 1):
@@ -1644,16 +1644,16 @@ def veh_ok(v):
 
 
 def porte_ok(e):
-    """1.16.5 : porte du createur : {v: [genre 0/1, cote -1/1, sens -1/1, angle 10 a 180, fermeture 0 a 600 s, numero des portes liees, bruit 0/1 (1.16.6, peut manquer)] ou None, p: 30 references au plus} ; rend une copie sure ou None"""
+    """1.16.5 : porte du createur : {v: [genre 0/1, cote -1/1, sens -1/1, angle 10 a 180, fermeture 0 a 600 s, numero des portes liees, bruit 0/1 (1.16.6, peut manquer), charniere : deux decalages en cm (1.16.54, peuvent manquer)] ou None, p: 30 references au plus} ; rend une copie sure ou None"""
     if not isinstance(e, dict):
         return None
     v, p = e.get("v"), e.get("p")
     p = [r for r in p if isinstance(r, str) and 0 < len(r) <= 300][:30] if isinstance(p, list) else []
     if v is None:
         return {"v": None, "p": []}
-    if not isinstance(v, list) or len(v) not in (6, 7) or not all(isinstance(x, int) and not isinstance(x, bool) for x in v):
+    if not isinstance(v, list) or len(v) not in (6, 7, 9) or not all(isinstance(x, int) and not isinstance(x, bool) for x in v):
         return None
-    if v[0] not in (0, 1) or v[1] not in (-1, 1) or v[2] not in (-1, 1) or not 10 <= v[3] <= 180 or not 0 <= v[4] <= 600 or not 0 <= v[5] <= 4000000000 or (len(v) == 7 and v[6] not in (0, 1)):
+    if v[0] not in (0, 1) or v[1] not in (-1, 1) or v[2] not in (-1, 1) or not 10 <= v[3] <= 180 or not 0 <= v[4] <= 600 or not 0 <= v[5] <= 4000000000 or (len(v) >= 7 and v[6] not in (0, 1)) or not all(-300 <= x <= 300 for x in v[7:]):
         return None
     return {"v": list(v), "p": p}
 
@@ -2443,8 +2443,8 @@ async def handler(ws):
                     continue
                 if not may_edit(peer, room, m):
                     continue
-                p = finite_list(m.get("p"), 3)
-                q = finite_list(m.get("q"), 4)
+                p = finite_list(m.get("p"), 3, dec=4)      # 1.16.54 : au dixieme de mm et de degre
+                q = finite_list(m.get("q"), 4, dec=4)
                 if p is None or q is None:
                     continue
                 k = m.get("s")      # 1.15.246 : taille relative a l'origine (facultative)

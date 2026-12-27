@@ -757,6 +757,8 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 27/12/2026 |            | 1.16.50 | Lot 1.16.50 : bruits de moteur audibles |
 | 27/12/2026 |            | 1.16.51 | Lot 1.16.51 : bruit pour les véhicules muets, avatar incliné ; serveur de présence à remplacer |
 | 27/12/2026 |            | 1.16.52 | Lot 1.16.52 : particules et lampes suivent leur objet |
+| 27/12/2026 |            | 1.16.53 | Lot 1.16.53 : vrais enregistrements de moteurs, genres moto et hélicoptère ; serveur de présence à remplacer |
+| 27/12/2026 |            | 1.16.54 | Lot 1.16.54 : portières de voiture, portes au degré, orbite autour du point cliqué ; serveur de présence à remplacer |
 
 ## Commandes utiles
 

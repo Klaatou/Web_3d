@@ -6,6 +6,20 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 27/12/2026 : 1.16.54 - portières de voiture, tourner autour d'un point
+- Demande de Klaatou : une portière dessinée ouverte se referme dans la voiture, et l'ouverture est bien trop grande. **Causes** : la place du fichier était toujours prise pour la place fermée ; 90° d'office ; le sens s'éloignait de celui qui règle, donc vers l'habitacle ; la charnière était prise au bord de la boîte, faux pour un battant modelé de biais.
+- **Portière** : « Rendre ouvrable » la referme dans l'axe de la voiture et l'ouvre jusqu'à la place dessinée, autour de sa vraie charnière. Dessinée fermée, elle s'ouvre de 60°, vers l'extérieur.
+- **Réglages d'une porte à gonds** : position fermée et ouverture par 10° ou 1°, charnière par 2 cm.
+- **Caméra libre** : Alt + glisser tourne autour du point cliqué, et plus autour de l'avatar ; Alt + molette s'en approche.
+- Les places des objets sont partagées au dixième de millimètre et de degré (avant : 1 cm et un demi-degré).
+- **Serveur de présence à remplacer.**
+
+### 27/12/2026 : 1.16.53 - de vrais enregistrements de moteurs
+- Constat de Klaatou : le bruit de moteur de la page s'entend, mais « n'est pas terrible ». Il était calculé. Klaatou a écouté 19 candidats libres et en a retenu un par genre : voiture, moto, bateau, avion, hélicoptère, sous-marin (`src/sons/`, origine dans `THIRD-PARTY.md`).
+- Le régime suit la vitesse sans palier : une voiture et une moto montent dans chaque rapport, puis retombent au suivant.
+- « Rendre pilotable » a deux genres de plus, à la demande de Klaatou pour le premier : **Moto** (se conduit comme une voiture) et **Hélicoptère** (comme un engin volant). Un véhicule de l'OAR est reconnu à son nom ; les bruits de son script ne changent pas.
+- **Serveur de présence à remplacer** : l'ancien refuse les deux nouveaux genres.
+
 ### 27/12/2026 : 1.16.52 - la fumée et les phares suivent leur objet
 - Constat de Klaatou : la fumée des pots d'échappement d'une moto reste sur place quand on la conduit. **Cause** : les particules ne connaissaient que leur place dans la région, pas l'objet qui les porte. Les lampes avaient le même défaut.
 - Particules et lampes suivent maintenant leur objet conduit, déplacé ou animé, position et direction, chez tous les visiteurs ; elles s'éteignent quand il est effacé.

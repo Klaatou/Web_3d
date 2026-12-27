@@ -66,7 +66,9 @@ async def main():
                 u = await Page().ouvrir(br, pose(s2, [s2 / "reg.glb"] if mode == "un" else ["--tiles", s2 / "reg.tiles.json"], "sub" + mode), True); await dort(u, 2500); ok, x = await juste(u); y = await u.ev("window.__v.psSources().length"); rapport(ok and y == 3, T("fichier exporte ouvert ailleurs : fumee et phare a la nouvelle place, objet importe compris"), (x, y)); rapport(not u.o.errs, T("aucune erreur"), u.o.errs); await u.pg.close()
 
                 # effacer
-                await va(v, 4); await v.bulle("Banc", dy=0.2); await v.bouton("delete"); await dort(v, 1500); x = await v.ev("window.__v.psSources()[0].n"); l = await v.ev(LAMPE); y = await w.ev("window.__v.psSources()[0].n"); rapport(x == 0 and y == 0 and l is None, T("efface : plus de fumee ni de phare, pour tous"), (x, y, l)); await v.ev("window.__v.restoreAllDeleted()"); await dort(v, 1200); x = await v.ev("window.__v.psSources()[0].n"); rapport(x > 0, T("restaure : elle revient"), x)
+                await va(v, 4); b = await v.bulle("Banc", dy=0.2)
+                if b["txt"].startswith("import"): await v.bouton("delete"); await dort(v, 600); await v.ev("document.getElementById('nameTag').hidden = true"); await va(v, 4); await v.bulle("Banc", dy=0.2)   # la copie importee est a 36 cm : elle cachait le banc
+                await v.bouton("delete"); await dort(v, 1500); x = await v.ev("window.__v.psSources()[0].n"); l = await v.ev(LAMPE); y = await w.ev("window.__v.psSources()[0].n"); rapport(x == 0 and y == 0 and l is None, T("efface : plus de fumee ni de phare, pour tous"), (x, y, l)); await v.ev("window.__v.restoreAllDeleted()"); await dort(v, 1200); x = await v.ev("window.__v.psSources()[0].n"); rapport(x > 0, T("restaure : elle revient"), x)
                 rapport(not v.o.errs and not w.o.errs, T("aucune erreur de page"), (v.o.errs, w.o.errs)); await v.pg.close(); await w.pg.close()
         finally:
             await br.close(); pres.kill()

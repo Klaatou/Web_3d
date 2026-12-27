@@ -1167,23 +1167,11 @@ const SND = (() => {
   // 1.16.6 : bruit d'une porte : le son de l'OAR (base64) ; 1.16.7 : sinon un vrai enregistrement (src/sons, CC0, voir THIRD-PARTY.md) : ouverture, claquement a la fin de la fermeture, glissement
   const PORTE_MP3 = { open: '__PORTE_OUVRE__', close: '__PORTE_FERME__', slide: '__PORTE_GLISSE__' };
   const bufs = new Map(), sent = new Map();
-  // 1.16.49 : bruit de moteur fabrique, pour un objet rendu pilotable : @m:genre:regime (0 ralenti, 1, 2) : 2 s qui bouclent sans raccord (toutes les frequences font un nombre entier de tours, le bruit
-  // est filtre en rond) ; voiture : explosions et harmoniques ; bateau : diesel lent et remous ; engin volant : pales ; sous-marin : ronronnement sourd
-  const moteurFait = (c, cle) => {
-    const [, g, k] = cle.split(':'), n = k === '2' ? 2 : k === '1' ? 1 : 0, sr = c.sampleRate, N = Math.round(sr * 2), b = c.createBuffer(1, N, sr), d = b.getChannelData(0), f = ({ boat: [7, 11, 16], fly: [66, 82, 100], sub: [58, 66, 78] }[g] || [38, 62, 94])[n], P2 = Math.PI * 2;
-    const w = new Float32Array(N); { const a = { boat: 0.12, fly: 0.2, sub: 0.06 }[g] || 0.15, r = new Float32Array(N); let y = 0, s = 12345; for (let i = 0; i < N; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; r[i] = s / 0x3fffffff - 1; } for (let t = 0; t < 2; t++) for (let i = 0; i < N; i++) { y += a * (r[i] - y); w[i] = y; } let q = 0; for (let i = 0; i < N; i++) q += w[i] * w[i]; q = Math.sqrt(q / N) || 1; for (let i = 0; i < N; i++) w[i] /= q; }
-    let e = 0;
-    for (let i = 0; i < N; i++) {
-      const t = i / sr, p = (f * t) % 1, x = P2 * f * t; let v = 0;
-      if (g === 'boat') v = Math.exp(-5 * p) * (1.3 * Math.sin(P2 * 95 * p / f) + 0.9 * Math.sin(P2 * 210 * p / f) + 0.5 * Math.sin(P2 * 430 * p / f)) + 0.16 * w[i];
-      else if (g === 'fly') { for (let h = 1; h < 16; h++) v += Math.sin(h * x + h * h) / Math.pow(h, 0.7); v = 0.6 * v + 0.35 * w[i] * (1 + 0.8 * Math.sin(x / 2)); }
-      else if (g === 'sub') v = (Math.sin(x) + 0.8 * Math.sin(2 * x + 1) + 0.6 * Math.sin(4 * x + 2) + 0.35 * Math.sin(6 * x + 3)) * (1 + 0.2 * Math.sin(P2 * t / 2)) + 0.3 * w[i];
-      else { for (let h = 1; h < 22; h++) v += Math.sin(h * x + h * h) / Math.pow(h, 0.6); v = 0.6 * v * (1 + 0.3 * Math.sin(x / 2)) + 0.5 * w[i] * Math.exp(-4 * p); }
-      d[i] = v; e += v * v;
-    }
-    e = 0.3 / Math.sqrt(e / N); for (let i = 0; i < N; i++) d[i] = Math.tanh(d[i] * e); return b;
-  };
-  const decode = (c, cle, b64) => { let p = bufs.get(cle); if (!p) { p = (async () => { try { if (cle.startsWith('@m:')) return moteurFait(c, cle); return await c.decodeAudioData(Uint8Array.from(atob(b64), q => q.charCodeAt(0)).buffer); } catch (e) { return null; } })(); bufs.set(cle, p); } return p; };
+  // 1.16.49 : bruit de moteur de la page, pour un vehicule sans le sien : @m:genre:regime ; 1.16.53 : vrais enregistrements (src/sons, voir THIRD-PARTY.md) choisis par Klaatou, un par genre :
+  // [mp3, duree de la boucle en s, volume] ; le fichier deborde de MOTEUR_M s de chaque cote (le MP3 decale un peu le debut), la boucle tourne au milieu ; le regime est la vitesse de lecture (x.rate)
+  const MOTEUR_MP3 = { car: ['__MOTEUR_VOITURE__', 0.415125, 2.4], moto: ['__MOTEUR_MOTO__', 2.510281, 1], boat: ['__MOTEUR_BATEAU__', 3.661625, 1], fly: ['__MOTEUR_AVION__', 2.403906, 1.4], heli: ['__MOTEUR_HELICO__', 2.597219, 1], sub: ['__MOTEUR_SOUSMARIN__', 3.495312, 1.4] }, MOTEUR_M = 0.15;
+  const motG = id => (typeof id === 'string' && id.startsWith('@m:') ? id.split(':')[1] : '');
+  const decode = (c, cle, b64) => { const g = motG(cle); if (g) { if (!MOTEUR_MP3[g]) return Promise.resolve(null); cle = '@m:' + g; b64 = MOTEUR_MP3[g][0]; } let p = bufs.get(cle); if (!p) { p = (async () => { try { return await c.decodeAudioData(Uint8Array.from(atob(b64), q => q.charCodeAt(0)).buffer); } catch (e) { return null; } })(); bufs.set(cle, p); } return p; };
   const doorOut = (c, x, t) => { const g = c.createGain(); g.gain.value = x.vol; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = x.pan; g.connect(p); p.connect(c.destination); } else g.connect(c.destination); return g; };
   const door = x => {   // x : { id, data, gain, pan, open, slide, d }
     const v = VIS.sounds && VIS.ambient && !SRC.mute && !srcFrameOn() ? Math.min(1, x.gain * VIS.ambVolume / 100) : 0; if (v < 0.004) return false;
@@ -1204,10 +1192,10 @@ const SND = (() => {
   const motor = x => {
     const ch = (x && x.ch) || '', vol = k => (VIS.sounds && VIS.ambient && !SRC.mute && !srcFrameOn() && !document.hidden ? Math.min(1, k * VIS.ambVolume / 100) : 0);
     if (x && x.start && vol(x.start.gain) > 0.004) { const c = ensure(); if (c) decode(c, x.start.id, x.start.data).then(b => { if (b) try { const s = c.createBufferSource(); s.buffer = b; s.connect(motSortie(c, vol(x.start.gain), x.pan).g); s.start(); } catch (e) {} }); }
-    const v = x && x.id ? vol(x.gain) : 0; if (v < 0.004) { motCoupe(ch); return ''; }
-    const m0 = MOT.get(ch); if (m0 && m0.id === x.id) { m0.v = v; m0.pan = x.pan || 0; if (m0.s) { m0.g.gain.setTargetAtTime(v, ctx.currentTime, 0.08); if (m0.p) m0.p.pan.setTargetAtTime(m0.pan, ctx.currentTime, 0.08); } return x.id; }
-    const c = ensure(); if (!c) return ''; motCoupe(ch); const m = { id: x.id, v, pan: x.pan || 0, s: null, g: null, p: null }; MOT.set(ch, m);
-    decode(c, x.id, x.data).then(b => { if (!b || MOT.get(ch) !== m) return; try { const s = c.createBufferSource(), o = motSortie(c, 0, m.pan); o.g.gain.setTargetAtTime(m.v, c.currentTime, 0.08); s.buffer = b; s.loop = true; s.connect(o.g); s.start(); m.s = s; m.g = o.g; m.p = o.p; } catch (e) {} });
+    const g0 = x ? motG(x.id) : '', G = MOTEUR_MP3[g0], rate = x && x.rate > 0 ? Math.min(4, x.rate) : 1, v = x && x.id ? vol(x.gain * (G ? G[2] : 1)) : 0; if (v < 0.004) { motCoupe(ch); return ''; }
+    const m0 = MOT.get(ch); if (m0 && (m0.id === x.id || (g0 && motG(m0.id) === g0))) { m0.id = x.id; m0.rate = rate; if (m0.s && g0) m0.s.playbackRate.setTargetAtTime(rate, ctx.currentTime, 0.12); m0.v = v; m0.pan = x.pan || 0; if (m0.s) { m0.g.gain.setTargetAtTime(v, ctx.currentTime, 0.08); if (m0.p) m0.p.pan.setTargetAtTime(m0.pan, ctx.currentTime, 0.08); } return x.id; }
+    const c = ensure(); if (!c) return ''; motCoupe(ch); const m = { id: x.id, v, rate, pan: x.pan || 0, s: null, g: null, p: null }; MOT.set(ch, m);
+    decode(c, x.id, x.data).then(b => { if (!b || MOT.get(ch) !== m) return; try { const s = c.createBufferSource(), o = motSortie(c, 0, m.pan); o.g.gain.setTargetAtTime(m.v, c.currentTime, 0.08); s.buffer = b; s.loop = true; if (G) { s.loopStart = MOTEUR_M; s.loopEnd = MOTEUR_M + G[1]; s.playbackRate.value = m.rate; } s.connect(o.g); s.start(0, G ? MOTEUR_M : 0); m.s = s; m.g = o.g; m.p = o.p; } catch (e) {} });
     return m.id;
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) for (const c of [...MOT.keys()]) motCoupe(c); });
@@ -3120,23 +3108,31 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
         if (!d.on && !d.ok) line(tr(k.part ? 'page.pick.door.big' : 'page.pick.door.part'));
         else {
           const r2 = document.createElement('div'); r2.className = 'pickActs';
-          const L = ['door:l', 'door:r', 'door:s']; if (d.on) L.push('door:inv', ...(d.v[0] ? [] : ['door:ang']), 'door:close', 'door:snd', 'door:try', ...(d.link ? ['door:link'] : []), 'door:off');
+          const L = ['door:l', 'door:r', 'door:s']; if (d.on) L.push('door:inv', 'door:close', 'door:snd', 'door:try', ...(d.link ? ['door:link'] : []), 'door:off');
           for (const a of L) {
             const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = a; const c = 'page.pick.door.' + a.slice(5);
-            bt.textContent = a === 'door:ang' ? tr(c, d.v[3]) : a === 'door:snd' ? tr(d.v[6] ? 'page.pick.door.snd' : 'page.pick.door.mute') : a === 'door:close' ? (d.v[4] ? tr(c, d.v[4]) : tr('page.pick.door.stay')) : tr(c);
+            bt.textContent = a === 'door:snd' ? tr(d.v[6] ? 'page.pick.door.snd' : 'page.pick.door.mute') : a === 'door:close' ? (d.v[4] ? tr(c, d.v[4]) : tr('page.pick.door.stay')) : tr(c);
             bt.onmousedown = e => e.preventDefault();
             bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (r) show(Object.assign({}, info, { carry: r }), cx, cy); };
             r2.appendChild(bt);
           }
           if (d.linked) line(tr('page.pick.door.linked'));
           tag.appendChild(r2);
+          if (d.on && !d.v[0]) for (const [k, txt, L2] of [['f', tr('page.pick.door.shut'), [-10, -1, 1, 10]], ['o', tr('page.pick.door.ang', d.v[3]), [-10, -1, 1, 10]], ['', tr('page.pick.door.hinge'), [['t', -2, '\u25c0'], ['t', 2, '\u25b6'], ['u', 2, '\u25b2'], ['u', -2, '\u25bc']]]]) {   // 1.16.54 : place fermee, ouverture, charniere
+            line(txt); const r3 = document.createElement('div'); r3.className = 'pickActs'; if (k !== 'o') r3.title = tr(k ? 'page.pick.door.shut.tip' : 'page.pick.door.hinge.tip');
+            for (const x of L2) {
+              const bt = document.createElement('button'), a = k ? 'door:' + k + ':' + x : 'door:' + x[0] + ':' + x[1]; bt.type = 'button'; bt.dataset.act = a; bt.textContent = k ? (x > 0 ? '+' : '\u2212') + Math.abs(x) + '\u00b0' : x[2];
+              bt.onmousedown = e => e.preventDefault(); bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (r) show(Object.assign({}, info, { carry: r }), cx, cy); }; r3.appendChild(bt);
+            }
+            tag.appendChild(r3);
+          }
         }
       }
       if (k.pil && k.pil.ui && ['ok', 'far'].includes(k.state)) {   // 1.16.49 : reglages du vehicule
         const d = k.pil, r2 = document.createElement('div'); r2.className = 'pickActs';
         if (d.on) line(tr('page.pick.pil.max', i18nNum(d.m * 3.6, 0)));
-        const T = { car: tr('page.pick.pil.car'), boat: tr('page.pick.pil.boat'), fly: tr('page.pick.pil.fly'), sub: tr('page.pick.pil.sub'), av: tr('page.pick.pil.av'), moins: tr('page.pick.pil.moins'), plus: tr('page.pick.pil.plus'), son: tr(d.b ? 'page.pick.pil.noise' : 'page.pick.pil.mute'), try: tr('page.pick.pil.try'), off: tr(d.oar ? 'page.pick.pil.back' : 'page.pick.pil.off') };
-        for (const a of ['car', 'boat', 'fly', 'sub', ...(d.on ? ['av', 'moins', 'plus', 'son', ...(k.state === 'ok' ? ['try'] : []), ...(d.man ? ['off'] : [])] : [])]) {
+        const T = { car: tr('page.pick.pil.car'), moto: tr('page.pick.pil.moto'), heli: tr('page.pick.pil.heli'), boat: tr('page.pick.pil.boat'), fly: tr('page.pick.pil.fly'), sub: tr('page.pick.pil.sub'), av: tr('page.pick.pil.av'), moins: tr('page.pick.pil.moins'), plus: tr('page.pick.pil.plus'), son: tr(d.b ? 'page.pick.pil.noise' : 'page.pick.pil.mute'), try: tr('page.pick.pil.try'), off: tr(d.oar ? 'page.pick.pil.back' : 'page.pick.pil.off') };
+        for (const a of ['car', 'moto', 'boat', 'fly', 'heli', 'sub', ...(d.on ? ['av', 'moins', 'plus', 'son', ...(k.state === 'ok' ? ['try'] : []), ...(d.man ? ['off'] : [])] : [])]) {
           const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = 'pil:' + a; bt.textContent = (a === d.t ? '\u25cf ' : '') + T[a]; if (a === d.t) bt.setAttribute('aria-pressed', 'true');
           bt.onmousedown = e => e.preventDefault();
           bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct('pil:' + a); if (a === 'try') { tag.hidden = true; tag.style.pointerEvents = ''; } else if (r) show(Object.assign({}, info, { carry: r }), cx, cy); };

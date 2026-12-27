@@ -6,6 +6,20 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 27/12/2026: 1.16.54 - car doors, turning around a point
+- Klaatou's request: a car door drawn open closes into the car, and the opening is far too large. **Causes**: the place in the file was always taken for the closed place; 90° by default; the direction went away from the person adjusting, so towards the cabin; the hinge was taken at the edge of the box, wrong for a leaf modelled askew.
+- **Car door**: “Make openable” closes it along the axis of the car and opens it up to the drawn place, around its real hinge. Drawn closed, it opens by 60°, outwards.
+- **Settings of a hinged door**: closed position and opening by 10° or 1°, hinge by 2 cm.
+- **Free camera**: Alt + drag turns around the clicked point, no longer around the avatar; Alt + wheel gets closer to it.
+- The places of the objects are shared to a tenth of a millimetre and of a degree (before: 1 cm and half a degree).
+- **Presence server to be replaced.**
+
+### 27/12/2026: 1.16.53 - real engine recordings
+- Klaatou's observation: the engine noise of the page can be heard, but is not great. It was computed. Klaatou listened to 19 free candidates and kept one per kind: car, motorcycle, boat, plane, helicopter, submarine (`src/sons/`, origin in `THIRD-PARTY.md`).
+- The engine speed follows the speed without steps: a car and a motorcycle rise in each gear, then drop at the next one.
+- “Make drivable” has two more kinds, the first at Klaatou's request: **Motorcycle** (driven like a car) and **Helicopter** (like a flying craft). An OAR vehicle is known by its name; the noises of its script do not change.
+- **Presence server to be replaced**: the old one refuses the two new kinds.
+
 ### 27/12/2026: 1.16.52 - smoke and headlights follow their object
 - Klaatou's observation: the smoke of the exhaust pipes of a motorcycle stays in place when it is driven. **Cause**: the particles only knew their place in the region, not the object that carries them. The lamps had the same defect.
 - Particles and lamps now follow their object when it is driven, moved or animated, position and direction, for all visitors; they go out when it is deleted.
