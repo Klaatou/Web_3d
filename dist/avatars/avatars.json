@@ -4,14 +4,15 @@
    "id": "woman",
    "file": "woman.glb",
    "image": "woman.png",
-   "hash": "51db5381864d4ad5",
+   "hash": "aa2516af2967375d",
    "names": {
     "fr": "femme",
     "en": "woman",
     "de": "Frau",
     "es": "mujer",
     "it": "donna"
-   }
+   },
+   "sex": "f"
   },
   {
    "id": "man",
@@ -24,7 +25,8 @@
     "de": "Mann",
     "es": "hombre",
     "it": "uomo"
-   }
+   },
+   "sex": "m"
   }
  ]
 }

@@ -777,6 +777,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 28/12/2026 |            | 1.16.70 | Batch 1.16.70 : personal avatar: direction of the avatar, flying pose |
 | 28/12/2026 |            | 1.16.71 | Batch 1.16.71 : personal avatar seen by the other visitors (presence server to be replaced) |
 | 28/12/2026 |            | 1.16.72 | Batch 1.16.72 : a woman and a man in the choice of avatars (avatars folder) |
+| 28/12/2026 |            | 1.16.73 | Batch 1.16.73 : feminine and catwalk gaits, avatars sorted masculine / feminine |
 
 ## Useful commands
 

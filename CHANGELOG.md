@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.73 - feminine and catwalk gaits, avatars sorted masculine / feminine
+- Seen by Klaatou: the woman walked like a truck driver. Grab3D indeed gives the same walk to its two characters.
+- **Settings, "Gait"**: original, feminine or catwalk. The page reworks the walk, the run, the idle and the sitting pose of the avatar: feet brought towards a line, hips that tilt and turn, chest that compensates to keep the head straight, elbows closer to the body, hands that pass beside the hips, idle on one leg, knees together when sitting.
+- The choice applies to the avatars offered and to the personal avatar (also in its window), is remembered for each one, and the other visitors see the same. The woman offered has the feminine gait by default. The choice does not appear if the bones are not recognised or if the skeleton has no spine.
+- The gait is written in the file of the avatar (`asset.extras.web3d.gait`: `file`, `fem` or `cat`): the presence server does not change.
+- **Masculine / feminine list**: it also sorts the avatars offered (`sex`: `f` or `m` in `avatars.json`; absent: shown in both cases). Changing the variant switches to the avatar of the same rank.
+- **Fix**: `woman.glb` and `man.glb` were missing from the repository since 1.16.72, excluded by `.gitignore`. They are added.
+- Tests: `tests/avatars_demarche.py`. **Not tried**: Windows, Edge, phone.
+
 ### 28/12/2026: 1.16.72 - a woman and a man in the choice of avatars
 - Third batch of the avatars. Choice of Klaatou: two dressed characters by Grab3D (CC0), "Casual Woman" and "Casual Man", with their walk and their run.
 - **Made lighter for the page**: from 13 MB to 751 and 813 KB, from 242,000 and 244,000 triangles to 29,000; images made again on the lighter model (1024 and 512 pixels), without the scratches that a simple lightening left on the clothes.

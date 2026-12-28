@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.73 - démarches féminine et catwalk, avatars triés masculin / féminin
+- Constat de Klaatou : la femme marchait comme un camionneur. Grab3D donne en effet la même marche à ses deux personnages.
+- **Réglages, « Démarche »** : d'origine, féminine ou catwalk. La page reprend la marche, la course, le repos et la position assise de l'avatar : pieds ramenés vers une ligne, hanches qui basculent et tournent, buste qui compense pour garder la tête droite, coudes plus près du corps, mains qui passent à côté des hanches, repos sur une jambe, genoux serrés en position assise.
+- Le choix vaut pour les avatars proposés et pour l'avatar personnel (aussi dans sa fenêtre), est retenu pour chacun, et les autres visiteurs voient le même. La femme proposée a la démarche féminine d'office. Le choix n'apparaît pas si les os ne sont pas reconnus ou si le squelette n'a pas de colonne.
+- La démarche est notée dans le fichier de l'avatar (`asset.extras.web3d.gait` : `file`, `fem` ou `cat`) : le serveur de présence ne change pas.
+- **Liste masculin / féminin** : elle trie aussi les avatars proposés (`sex` : `f` ou `m` dans `avatars.json` ; absent : montré dans les deux cas). Changer de variante passe à l'avatar de même rang.
+- **Correction** : `woman.glb` et `man.glb` manquaient dans le dépôt depuis la 1.16.72, écartés par `.gitignore`. Ils sont ajoutés.
+- Tests : `tests/avatars_demarche.py`. **Non essayé** : Windows, Edge, téléphone.
+
 ### 28/12/2026 : 1.16.72 - une femme et un homme dans le choix des avatars
 - Troisième lot des avatars. Choix de Klaatou : deux personnages habillés de Grab3D (CC0), « Casual Woman » et « Casual Man », avec leur marche et leur course.
 - **Allégés pour la page** : de 13 Mo à 751 et 813 Ko, de 242 000 et 244 000 triangles à 29 000 ; images refaites sur le modèle allégé (1024 et 512 points), sans les éraflures qu'un allègement simple laissait sur les vêtements.

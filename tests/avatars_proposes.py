@@ -41,10 +41,15 @@ async def main():
         try:
             v = await ouvre(); e = await v.ev(ETAT); rapport(e["v"] == ["visAvT0", "visAvT1", "visAvT2", "visAvT3"], "site sans dossier avatars : quatre formes", e["v"]); await v.pg.close()
             shutil.copytree(d, site / "avatars"); v, b = await ouvre(), await ouvre(); await v.pg.wait_for_function("document.getElementById('visAvR_man')", timeout=10000); e = await v.ev(ETAT)
-            rapport(e["v"] == ["visAvT0", "visAvT1", "visAvT2", "visAvT3", "visAvR_woman", "visAvR_man"] and e["noms"] == ["femme", "homme"] and e["choix"] == ["visAvT0"], "deux vignettes de plus, nommees dans la langue de la page", e)
+            rapport(e["v"] == ["visAvT0", "visAvT1", "visAvT2", "visAvT3", "visAvR_man"] and e["noms"] == ["femme", "homme"] and e["choix"] == ["visAvT0"], "variante masculine : l'homme seul, nomme dans la langue de la page", e)
+            SEXE = "k => { const s = document.getElementById('visAvSex'); s.value = k; s.dispatchEvent(new Event('change')); }"
+            await v.ev(SEXE, "1"); e = await v.ev(ETAT); rapport(e["v"][4:] == ["visAvR_woman"], "1.16.73 : variante feminine : la femme seule", e["v"])
             for i in ("woman", "man"):
                 await v.ev("i => document.getElementById('visAvR_' + i).click()", i); await v.pg.wait_for_function("i => window.__v.monAvatar && window.__v.monAvatar.fichier.id === i", arg=i, timeout=20000); e = await v.ev(ETAT); A = e["A"]
                 rapport(e["choix"] == ["visAvR_" + i] and A["humain"] and A["fait"]["walk"] and A["fait"]["run"] and abs(A["h"] - 1.75) < 0.02 and A["tris"] < 40000, i + " : en place, 1,75 m, marche et course du fichier", e)
+            rapport((await v.ev("window.__v.monAvatar.allure")) == "file" and await v.ev("document.getElementById('visGait').value") == "file", "l'homme garde la demarche de son fichier")
+            await v.ev(SEXE, "1"); await v.pg.wait_for_function("window.__v.monAvatar.fichier.id === 'woman'", timeout=20000); rapport(await v.ev("[window.__v.monAvatar.allure, document.getElementById('visGait').value]") == ["fem", "fem"], "changer de variante passe de l'homme a la femme, demarche feminine d'office")
+            await v.ev(SEXE, "0"); await v.pg.wait_for_function("window.__v.monAvatar.fichier.id === 'man'", timeout=20000); rapport((await v.ev(ETAT))["choix"] == ["visAvR_man"], "et inversement")
             if os.environ.get("AVATAR_PNG"):
                 await v.ev("window.__v.setView('tps'); document.getElementById('visAvRow').scrollIntoView()"); await v.pg.wait_for_timeout(500); await v.pg.screenshot(path=os.environ["AVATAR_PNG"])
             r = await attend(b, lambda r: r and r[0]["glb"]); rapport(r and r[0]["glb"] and await b.ev("window.__av") == 0, "l'autre visiteur le voit, fichier pris sur le site", (r, await b.ev("window.__av")))

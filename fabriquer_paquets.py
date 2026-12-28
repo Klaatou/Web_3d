@@ -21,7 +21,7 @@ ap.add_argument("--vendor", type=pathlib.Path, help="racine d'un paquet npm thre
 ap.add_argument("--out", type=pathlib.Path, default=ROOT / "paquets-zip", help="dossier de sortie (defaut : paquets-zip/)")
 args = ap.parse_args()
 
-for f in ("index.html", "carte.html", "favicon.ico", "presence_server.py", "glb2html.py"):
+for f in ("index.html", "carte.html", "favicon.ico", "presence_server.py", "glb2html.py", "avatars/woman.glb", "avatars/man.glb"):
     if not (DIST / f).is_file():
         sys.exit(f"ERREUR : dist/{f} introuvable : lance python build.py d'abord.")
 if not SRC.is_dir():

@@ -26,6 +26,8 @@ regions.json
 !tests/essai_importmap.html
 *.glb
 !tests/data/*.glb
+!src/avatars/*.glb
+!dist/avatars/*.glb
 
 # notes de travail personnelles et sauvegardes de patchs : ne jamais committer
 REGLES.md
