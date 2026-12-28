@@ -4,7 +4,7 @@
    "id": "woman",
    "file": "woman.glb",
    "image": "woman.png",
-   "hash": "aa2516af2967375d",
+   "hash": "6b4b64f0e2d1f3fc",
    "names": {
     "fr": "femme",
     "en": "woman",
@@ -27,6 +27,21 @@
     "it": "uomo"
    },
    "sex": "m"
+  },
+  {
+   "id": "fox",
+   "file": "fox.glb",
+   "image": "fox.png",
+   "hash": "0c46b4083d02e591",
+   "names": {
+    "fr": "renard",
+    "en": "fox",
+    "de": "Fuchs",
+    "es": "zorro",
+    "it": "volpe"
+   },
+   "sex": "x",
+   "size": 0.7
   }
  ]
 }

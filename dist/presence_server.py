@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.16.71 (28/12/2026)"
-MARK = "375e205d"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.16.74 (28/12/2026)"
+MARK = "f608d21f"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -248,6 +248,11 @@ def announced_av(v):
     if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 7:
         return None
     return v
+
+
+def announced_cm(v):
+    """1.16.74 : taille d'avatar annoncee (« hello » ou « avcm ») : un entier de 20 a 500 centimetres, sinon None (rejet silencieux : 175)."""
+    return v if isinstance(v, int) and not isinstance(v, bool) and 20 <= v <= 500 else None
 
 
 class FrFormatter(logging.Formatter):
@@ -482,7 +487,7 @@ def log(kind, room, who, extra=""):
 
 
 class Peer:
-    __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
+    __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "cm", "cm_t", "hist_t",
                  "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "lie", "inc", "creator", "imp_t", "touched", "fly", "glb", "glbup", "glb_t", "glb_task")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
@@ -490,6 +495,7 @@ class Peer:
         self.spectator, self.uidh, self.room = spectator, uidh, room
         self.p, self.yaw, self.last, self.zone_t, self.color_t, self.hist_t, self.name_t = None, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         self.av, self.av_t = 0, 0.0      # 1.14.34 : type d'avatar (0 = quille)
+        self.cm, self.cm_t = 175, 0.0      # 1.16.74 : taille de l'avatar en centimetres
         self.creator, self.imp_t = False, 0.0      # 1.15.246 : la page a declare Creator (hello) ; heure de la derniere demande de GLB importe
         self.fly = False          # 1.16.71 : en vol (pos avec fly: true)
         self.glb, self.glbup, self.glb_t, self.glb_task = None, None, 0.0, None      # 1.16.71 : avatar personnel {h, size, tour, data} (en memoire, oublie au depart), envoi en cours, heure du dernier envoi commence, avatar en cours d'expedition vers cette page
@@ -528,6 +534,8 @@ class Peer:
         d = {"id": self.id, "name": self.name, "color": self.color, "k": peer_key(self)}   # 1.12.30 : cle stable (pour « ignorer » cote page)
         if self.av:
             d["av"] = self.av      # 1.14.34 : type d'avatar, seulement s'il n'est pas la quille
+        if self.cm != 175:
+            d["cm"] = self.cm      # 1.16.74
         if self.p is not None:
             d["p"], d["yaw"] = self.p, self.yaw
             if self.sit:
@@ -2403,6 +2411,7 @@ async def handler(ws):
         color = announced_color(msg.get("color"))
         peer = Peer(pid, ws, "", random_color() if color is None else color, ip, spectator, uidh, room)
         peer.av = announced_av(msg.get("av")) or 0
+        peer.cm = announced_cm(msg.get("cm")) or 175
         if not spectator:
             peer.name, _ = REG.resolve(uidh, msg.get("name"), persistent=not uidh.startswith("anon-"))
             peer.vname = peer.name
@@ -2483,6 +2492,16 @@ async def handler(ws):
                     peer.av = a
                     if not peer.spectator:
                         await broadcast(room, {"t": "av", "id": pid, "av": a}, exclude=peer)
+            elif t == "avcm":      # 1.16.74 : changement de taille, meme cadence que la forme
+                a = announced_cm(m.get("cm"))
+                now = time.monotonic()
+                if a is None or now - peer.cm_t < 0.2:
+                    continue
+                peer.cm_t = now
+                if a != peer.cm:
+                    peer.cm = a
+                    if not peer.spectator:
+                        await broadcast(room, {"t": "avcm", "id": pid, "cm": a}, exclude=peer)
             elif t == "sync":      # 1.14.13 : playlist commune (permise aux spectateurs : ils ecoutent aussi)
                 await sync_request(peer, room, m)
             elif t == "light":     # 1.15.34 : projecteurs par le DJ (permis aux spectateurs : ils voient aussi)

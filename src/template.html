@@ -1101,16 +1101,16 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
 const SRC_KEY = 'glb2html_src_' + (C.room || 'x');   // 1.15.232
 const VIS = (() => {
-  const d = { color: null, avType: 0, avSex: 0, avMine: false, avReady: '', gaits: {}, compass: true, state: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
+  const d = { color: null, avType: 0, avSex: 0, avMine: false, avReady: '', sizes: {}, compass: true, state: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
     const s = JSON.parse(localStorage.getItem('glb2html_visitor') || '{}');
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
     if (Number.isInteger(s.avType) && s.avType >= 0 && s.avType < 4) d.avType = s.avType;   // 1.14.34 : forme de l'avatar (quille, humanoide, robot, animal doux) et variante (masculin, feminin)
-    if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 2) d.avSex = s.avSex;
+    if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 3) d.avSex = s.avSex;
     for (const k of ['avMine', 'compass', 'state', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
     const r = JSON.parse(localStorage.getItem(SRC_KEY) || '{}');   // 1.15.232 : radio, musique et video des zones : choix retenu par region (avant : pour tout le site, un choix fait au concert coupait les sons des autres regions)
     for (const k of ['radio', 'music', 'video', 'ambient']) if (r && typeof r[k] === 'boolean') d[k] = r[k];   // 1.15.234 : ambient aussi, par region
-    if (s.gaits && typeof s.gaits === 'object') for (const k of Object.keys(s.gaits).slice(0, 60)) if (/^(@|[\w-]{1,40})$/.test(k) && ['file', 'fem', 'cat'].includes(s.gaits[k])) d.gaits[k] = s.gaits[k];   // 1.16.73 : demarche choisie, par avatar
+    if (s.sizes && typeof s.sizes === 'object') for (const k of Object.keys(s.sizes).slice(0, 60)) if (/^(@|#[0-3]|[\w-]{1,40})$/.test(k) && Number.isInteger(s.sizes[k]) && s.sizes[k] >= 20 && s.sizes[k] <= 500) d.sizes[k] = s.sizes[k];   // 1.16.74 : taille choisie en centimetres, par avatar (#0 a #3 : formes simples, @ : le sien)
     if (typeof s.avReady === 'string' && /^[\w-]{1,40}$/.test(s.avReady)) d.avReady = s.avReady;   // 1.16.72
     if (['icon', 'box'].includes(s.fxAsk)) d.fxAsk = s.fxAsk;   // 1.12.28 : propositions d'effets (reflets, rendu leger) : icone clignotante (defaut) ou message
     if (['auto', 'on', 'off'].includes(s.touch)) d.touch = s.touch;   // v46 : commandes tactiles (auto = écran tactile détecté)
@@ -1555,7 +1555,7 @@ viewer.onMotor = x => SND.motor(x);   // 1.16.30 : moteur du vehicule conduit
 viewer.onDoorSound = x => SND.door(x);   // 1.16.6 : bruit des portes, au volume des sons d'ambiance
 viewer.videoSound = () => VIS.sounds && VIS.video && !SRC.mute && SRC.win === 'video' && !srcFrameOn() && SND.acted() ? Math.max(0, Math.min(1, VIS.srcVolume / 100)) : 0;   // 1.12.9 : son des ecrans video (zones avec sound: true) ; 1.12.21 : seulement si l'ecran gagne l'arbitrage, case Videos cochee, son des sources non coupe et aucune fenetre flottante chargee
 viewer.setMyColor(VIS.color);
-viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex);
+viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex % 2);
 // 1.16.69 : avatar personnel (GLB du visiteur) : le fichier reste dans ce navigateur (IndexedDB, un exemplaire par site), avec son nom et le quart de tour choisi
 viewer.onAvatar = (e, mo, max) => toast(tr('page.av.send.' + e, mo ? i18nNum(mo, 1) : '', max ? i18nNum(max, 0) : ''));   // 1.16.71 : ok, size, full, old, off
 const MONAV = (() => {
@@ -1566,24 +1566,27 @@ const MONAV = (() => {
     VIS.avReady = '';
     if (!on || !M.f) { VIS.avMine = false; visSave(); if (viewer.monAvatar) viewer.setMonAvatar(null); M.change(); return false; }
     VIS.avMine = true; visSave(); M.change(); const f = M.f; if (viewer.monAvatar && viewer.monAvatar.fichier === f) return true;
-    const A = await viewer.avatarLire(f.buf.slice(0), f.tour, VIS.gaits['@']); if (A.erreur) { VIS.avMine = false; visSave(); M.change(); toast(tr('page.av.err.' + A.erreur)); return false; }
+    const A = await viewer.avatarLire(f.buf.slice(0), f.tour); if (A.erreur) { VIS.avMine = false; visSave(); M.change(); toast(tr('page.av.err.' + A.erreur)); return false; }
     if (M.f !== f || !VIS.avMine) { viewer.avatarLibere(A); return false; }
     A.fichier = f; viewer.setMonAvatar(A); M.change(); return true;
   };
   M.mettre = mettre;
-  M.allure = v => { const k = VIS.avReady || (VIS.avMine ? '@' : ''); if (!k || !viewer.monAvatar) return; VIS.gaits[k] = v; visSave(); viewer.setAllure(v); M.change(); };   // 1.16.73
+  // 1.16.74 : taille de l'avatar en service : celle choisie, sinon celle conseillee par avatars.json, sinon 1,75 m
+  M.cle = () => VIS.avReady || (VIS.avMine ? '@' : '#' + VIS.avType);
+  M.cm0 = () => { const e = VIS.avReady && M.liste.find(x => x.id === VIS.avReady); return e && e.cm || 175; };
+  M.cm = v => { const k = M.cle(); if (v !== undefined) { if (v === M.cm0()) delete VIS.sizes[k]; else VIS.sizes[k] = v; visSave(); } v = VIS.sizes[k] || M.cm0(); viewer.setMyCm(v); return v; };
   // 1.16.72 : avatars proposes par le site : dossier avatars a cote de index.html (avatars.json : id, file, image, hash, names par langue) ; absent : rien
   M.proposer = async id => {
     const e = M.liste.find(x => x.id === id); if (!e) return false;
     VIS.avReady = id; VIS.avMine = false; visSave(); M.change(); const m = viewer.monAvatar; if (m && m.fichier && m.fichier.id === id) return true;
-    let A; try { const r = await fetch(e.url); if (!r.ok) throw new Error(r.status); const buf = await r.arrayBuffer(); A = await viewer.avatarLire(buf.slice(0), 0, VIS.gaits[id]); if (!A.erreur) A.fichier = { name: e.id, id, buf, tour: 0 }; } catch (x) { A = { erreur: 'load' }; }
+    let A; try { const r = await fetch(e.url); if (!r.ok) throw new Error(r.status); const buf = await r.arrayBuffer(); A = await viewer.avatarLire(buf.slice(0), 0); if (!A.erreur) A.fichier = { name: e.id, id, buf, tour: 0 }; } catch (x) { A = { erreur: 'load' }; }
     if (VIS.avReady !== id) { if (!A.erreur) viewer.avatarLibere(A); return false; }
     if (A.erreur) { VIS.avReady = ''; visSave(); if (viewer.monAvatar) viewer.setMonAvatar(null); M.change(); toast(tr('page.av.err.' + A.erreur)); return false; }
     viewer.setMonAvatar(A); M.change(); return true;
   };
   if (C.walk && /^https?:$/.test(location.protocol)) M.site = fetch(new URL('avatars/avatars.json', location.href), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
     const nom = /^[\w-]+(\.[\w-]+)*$/, l = j && Array.isArray(j.avatars) ? j.avatars : [];
-    for (const e of l.slice(0, 60)) if (e && /^[\w-]{1,40}$/.test(e.id) && nom.test(e.file) && !M.liste.some(x => x.id === e.id)) M.liste.push({ id: e.id, url: new URL('avatars/' + e.file, location.href).href, img: nom.test(e.image) ? new URL('avatars/' + e.image, location.href).href : '', h: e.hash, sexe: e.sex === 'f' || e.sex === 'm' ? e.sex : '', nom: String(e.names && (e.names[i18nLocale.slice(0, 2)] || e.names.en) || e.id).slice(0, 40) });
+    for (const e of l.slice(0, 60)) if (e && /^[\w-]{1,40}$/.test(e.id) && nom.test(e.file) && !M.liste.some(x => x.id === e.id)) M.liste.push({ id: e.id, url: new URL('avatars/' + e.file, location.href).href, img: nom.test(e.image) ? new URL('avatars/' + e.image, location.href).href : '', h: e.hash, sexe: ['f', 'm', 'x'].includes(e.sex) ? e.sex : '', cm: Number.isFinite(e.size) && e.size >= 0.2 && e.size <= 5 ? Math.round(e.size * 100) : 175, nom: String(e.names && (e.names[i18nLocale.slice(0, 2)] || e.names.en) || e.id).slice(0, 40) });
     viewer.avatarsSite(M.liste.filter(e => /^[0-9a-f]{16}$/.test(e.h)).map(e => [e.h, e.url])); M.remplir(); if (VIS.avReady) return M.proposer(VIS.avReady);
   });
   M.garder = async (f, A) => { M.f = f; A.fichier = f; viewer.setMonAvatar(A); VIS.avMine = true; VIS.avReady = ''; visSave(); M.change(); try { await db(s => s.put(f, 'moi')); return true; } catch (e) { console.log('[avatar]', e); return false; } };
@@ -1898,7 +1901,7 @@ if (C.panel !== false) {
     {
       const sSex = mk('select', { id: 'visAvSex' }), row = mk('div', { id: 'visAvRow' });
       row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:4px 0';
-      [tr('page.opt.avsex.0'), tr('page.opt.avsex.1')].forEach((x, i) => sSex.append(mk('option', { value: String(i), textContent: x })));
+      [tr('page.opt.avsex.0'), tr('page.opt.avsex.1'), tr('page.opt.avsex.2')].forEach((x, i) => sSex.append(mk('option', { value: String(i), textContent: x })));
       sSex.value = String(VIS.avSex);
       const names = [tr('page.opt.avtype.0'), tr('page.opt.avtype.1'), tr('page.opt.avtype.2'), tr('page.opt.avtype.3')], bt = [];
       for (let i = 0; i < 4; i++) {
@@ -1908,14 +1911,21 @@ if (C.panel !== false) {
         b.onclick = () => { VIS.avType = i; apply(); MONAV.mettre(false); };
         row.append(b); bt.push({ b, im, cp });
       }
-      const mark = () => bt.forEach((x, i) => { const on = i === (VIS.avReady && MONAV.liste.length ? 5 + MONAV.liste.findIndex(e => e.id === VIS.avReady) : VIS.avMine ? 4 : VIS.avType); x.b.setAttribute('aria-pressed', String(on)); x.b.style.border = on ? '3px solid #000' : '1px solid #000'; x.b.style.padding = on ? '1px' : '3px'; x.cp.textContent = (on ? '\u2605 ' : '') + names[i]; });
+      const mark = () => { taille(); bt.forEach((x, i) => { const on = i === (VIS.avReady && MONAV.liste.length ? 5 + MONAV.liste.findIndex(e => e.id === VIS.avReady) : VIS.avMine ? 4 : VIS.avType); x.b.setAttribute('aria-pressed', String(on)); x.b.style.border = on ? '3px solid #000' : '1px solid #000'; x.b.style.padding = on ? '1px' : '3px'; x.cp.textContent = (on ? '\u2605 ' : '') + names[i]; }); };
+      // 1.16.74 : taille libre, quel que soit l'avatar : curseur et valeur en metres
+      const hR = mk('input', { type: 'range', id: 'visAvSize', min: '0', max: '100', step: '0.5' }), hN = mk('input', { type: 'number', id: 'visAvSizeN', min: '0.2', max: '5', step: '0.05' }), hB = mk('button', { type: 'button', id: 'visAvSize0' }), hL = mk('label');
+      hR.style.cssText = 'width:110px;vertical-align:middle'; hN.style.cssText = 'width:62px'; hR.setAttribute('aria-label', tr('page.av.size'));
+      const taille = v => { const c = MONAV.cm(v), d = MONAV.cm0(); hR.value = String(100 * Math.log(c / 20) / Math.log(25)); if (document.activeElement !== hN || v === undefined) hN.value = String(c / 100); hB.textContent = i18nNum(d / 100, 2) + ' m'; hB.disabled = c === d; };
+      hR.oninput = () => { const c = 20 * Math.pow(25, hR.value / 100), p = c < 100 ? 1 : 5; const r = Math.round(c / p) * p; MONAV.cm(r); hN.value = String(r / 100); hB.disabled = r === MONAV.cm0(); };
+      hN.onchange = () => { const c = Math.round(parseFloat(String(hN.value).replace(',', '.')) * 100); taille(Number.isFinite(c) ? Math.max(20, Math.min(500, c)) : undefined); hN.value = String(viewer.myCm / 100); };
+      hB.onclick = e => { e.preventDefault(); taille(MONAV.cm0()); }; hL.append(mk('span', { textContent: tr('page.av.size') + ' ' }), hR, hN, mk('span', { textContent: ' m ' })); tipq(hL, tr('page.av.size.tip')); tipq(hB, tr('page.av.size.def'));
       names.push(tr('page.av.mine'));
       let pvT = 0;
-      const draw = () => { clearTimeout(pvT); pvT = setTimeout(() => { const us = viewer.avatarPreviews([0, 1, 2, 3].map(i => i * 2 + VIS.avSex), viewer.myColorNow, 144, 180); bt.forEach((x, i) => { if (i > 3) return; const u = us && us[i]; x.im.hidden = !u; if (u) x.im.src = u; }); }, 150); };
-      const apply = () => { VIS.avSex = +sSex.value; viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex); visSave(); mark(); draw(); };
+      const draw = () => { clearTimeout(pvT); pvT = setTimeout(() => { const us = viewer.avatarPreviews([0, 1, 2, 3].map(i => i * 2 + VIS.avSex % 2), viewer.myColorNow, 144, 180); bt.forEach((x, i) => { if (i > 3) return; const u = us && us[i]; x.im.hidden = !u; if (u) x.im.src = u; }); }, 150); };
+      const apply = () => { VIS.avSex = +sSex.value; viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex % 2); visSave(); mark(); draw(); };
       sSex.onchange = () => { apply(); MONAV.trier(); };
       // 1.16.73 : la liste masculin / feminin trie aussi les avatars proposes ; celui en service laisse la place a son pendant de meme rang, ou a la forme simple
-      const sx = () => VIS.avSex ? 'f' : 'm';
+      const sx = () => ['m', 'f', 'x'][VIS.avSex];
       MONAV.voir = () => MONAV.liste.forEach((e, i) => { const x = bt[5 + i]; if (x) x.b.style.display = !e.sexe || e.sexe === sx() ? 'flex' : 'none'; });
       MONAV.trier = () => {
         MONAV.voir(); const e = MONAV.liste.find(x => x.id === VIS.avReady); if (!e || !e.sexe || e.sexe === sx()) return;
@@ -1926,9 +1936,8 @@ if (C.panel !== false) {
         const b = mk('button', { type: 'button', id: 'visAvMine' }), im = mk('img', { width: 72, height: 90, alt: '' }), cp = mk('span'); b.style.cssText = bt[0].b.style.cssText; im.style.display = 'block'; b.append(im, cp); row.append(b); bt.push({ b, im, cp });
         const o = mk('button', { type: 'button', id: 'visAvFile', textContent: tr('page.av.btn') }); tipq(o, tr('page.av.tip')); Z.av.append(o);
         b.onclick = () => { if (MONAV.f) MONAV.mettre(true); else ouvre(); }; o.onclick = () => ouvre();
-        const gaitSel = (id, f) => { const s = mk('select', { id }), l = mk('label'); for (const k of ['file', 'fem', 'cat']) s.append(mk('option', { value: k, textContent: tr('page.av.gait.' + k) })); l.append(mk('span', { textContent: tr('page.av.gait') + ' ' }), s); tipq(l, tr('page.av.gait.tip')); s.onchange = () => f(s.value); return { s, l }; };   // 1.16.73
-        const gS = gaitSel('visGait', v => MONAV.allure(v)); Z.av.append(gS.l);
-        MONAV.change = () => { { const A = viewer.monAvatar; gS.l.hidden = !A || !A.peut; gS.l.style.display = gS.l.hidden ? 'none' : ''; if (A) gS.s.value = A.allure; } b.hidden = !MONAV.f; b.style.display = MONAV.f ? 'flex' : 'none'; im.hidden = !(MONAV.f && MONAV.f.img); if (!im.hidden) im.src = MONAV.f.img; mark(); };
+        { const w = mk('div'); w.append(hL, hB); Z.av.append(w); }
+        MONAV.change = () => { b.hidden = !MONAV.f; b.style.display = MONAV.f ? 'flex' : 'none'; im.hidden = !(MONAV.f && MONAV.f.img); if (!im.hidden) im.src = MONAV.f.img; mark(); };
         MONAV.change();
         MONAV.remplir = () => {   // 1.16.72 : une vignette par avatar propose, avant le sien
           MONAV.remplir = () => {};
@@ -1936,7 +1945,7 @@ if (C.panel !== false) {
             const q = mk('button', { type: 'button', id: 'visAvR_' + e.id }), i2 = mk('img', { width: 72, height: 90, alt: '', loading: 'lazy' }), c2 = mk('span'); q.style.cssText = bt[0].b.style.cssText; i2.style.display = 'block'; if (e.img) i2.src = e.img; else i2.hidden = true;
             q.append(i2, c2); q.onclick = () => MONAV.proposer(e.id); row.insertBefore(q, b); bt.push({ b: q, im: i2, cp: c2 }); names.push(e.nom);
           }
-          { const e = MONAV.liste.find(x => x.id === VIS.avReady); if (e && e.sexe && e.sexe !== sx()) { VIS.avSex = e.sexe === 'f' ? 1 : 0; sSex.value = String(VIS.avSex); apply(); } }
+          { const e = MONAV.liste.find(x => x.id === VIS.avReady); if (e && e.sexe && e.sexe !== sx()) { VIS.avSex = 'mfx'.indexOf(e.sexe); sSex.value = String(VIS.avSex); apply(); } }
           MONAV.voir(); mark();
         };
         if (MONAV.liste.length) MONAV.remplir();
@@ -1944,8 +1953,8 @@ if (C.panel !== false) {
         const vide = () => { tour++; if (S) S.ferme(); S = null; if (A) viewer.avatarLibere(A); A = null; F = null; };
         const ferme = () => { vide(); if (W) W.w.remove(); W = null; };
         const essai = async (f, neuf) => {   // lit un fichier, dit ce qu'il vaut, montre l'apercu
-          vide(); const moi = tour, w = W; w.gait.l.style.display = 'none'; w.cv.hidden = w.poses.hidden = true; w.use.disabled = w.turn.disabled = true; w.res.textContent = tr('page.av.reading');
-          let a; try { if (neuf) f = { name: f.name, buf: await f.arrayBuffer(), tour: 0, img: '' }; a = await viewer.avatarLire(f.buf.slice(0), f.tour, neuf ? undefined : VIS.gaits['@']); } catch (e) { a = { erreur: 'file', detail: String(e && e.message || e) }; }
+          vide(); const moi = tour, w = W; w.cv.hidden = w.poses.hidden = true; w.use.disabled = w.turn.disabled = true; w.res.textContent = tr('page.av.reading');
+          let a; try { if (neuf) f = { name: f.name, buf: await f.arrayBuffer(), tour: 0, img: '' }; a = await viewer.avatarLire(f.buf.slice(0), f.tour); } catch (e) { a = { erreur: 'file', detail: String(e && e.message || e) }; }
           if (moi !== tour || W !== w) { if (!a.erreur) viewer.avatarLibere(a); return; }
           w.res.textContent = ''; const l = t => w.res.append(mk('div', { textContent: t }));
           l(f.name || '');
@@ -1957,7 +1966,6 @@ if (C.panel !== false) {
           if (n.humain && autres.length) l(tr('page.av.anim.made', autres.join(', ')));
           if (!n.humain) l(tr('page.av.anim.none'));
           if (mo > 15 || n.tris > 100000 || n.cote > 4096) l(tr('page.av.heavy'));
-          w.gait.l.style.display = a.peut ? '' : 'none'; w.gait.s.value = a.allure;
           w.cv.hidden = w.poses.hidden = false; w.use.disabled = w.turn.disabled = false;
           const cv = mk('canvas', { id: 'avCanvas', width: 300, height: 330 }); w.cv.replaceWith(cv); w.cv = cv;   // un canevas dont le moteur a ete rendu ne ressert pas
           sens(); let gl = null; cv.style.cssText = 'touch-action:none;cursor:grab';   // 1.16.70 : glisser tourne la vue, pas l'avatar
@@ -1970,16 +1978,15 @@ if (C.panel !== false) {
           if (W) return; const w = mk('div', { id: 'avWin' }), h = mk('div', { className: 'avT' }), x = mk('button', { type: 'button', textContent: '\u00d7', title: tr('page.dj.close') }), inp = mk('input', { type: 'file', id: 'avInput', accept: '.glb,.vrm,model/gltf-binary', hidden: true });
           const bb = (id, k, f) => mk('button', { type: 'button', id, textContent: tr(k), onclick: f }), ch = bb('avChoose', 'page.av.choose', () => inp.click()), turn = bb('avTurn', 'page.av.turn', () => { if (S) { S.tourne(); F.tour = A.tour; sens(); } });
           const use = bb('avUse', 'page.av.use', async () => {
-            if (!A) return; VIS.gaits['@'] = A.allure; const f = { name: F.name, buf: F.buf, tour: A.tour, img: S ? S.vignette() : '' }, a = A; if (S) S.ferme(); S = null; A = null; ferme();
+            if (!A) return; const f = { name: F.name, buf: F.buf, tour: A.tour, img: S ? S.vignette() : '' }, a = A; if (S) S.ferme(); S = null; A = null; ferme();
             if (viewer.walking && viewer.view === 'fps') viewer.setView('tps');   // sinon il ne verrait rien changer
             toast(tr((await MONAV.garder(f, a)) ? 'page.av.used' : 'page.av.notkept'));
           }), rem = bb('avRemove', 'page.av.remove', async () => { vide(); await MONAV.retirer(); ferme(); });
           const res = mk('div', { id: 'avRes' }), cv = mk('canvas', { hidden: true }), poses = mk('div', { className: 'avB', hidden: true }), bas = mk('div', { className: 'avB' });
           for (const k of ['idle', 'walk', 'run', 'fly', 'sit']) { const p = mk('button', { type: 'button', textContent: tr('page.av.pose.' + k), onclick: () => pose(k) }); p.dataset.k = k; poses.append(p); }
-          const gait = gaitSel('avGait', v => { if (S) S.allure(v); }); gait.l.style.display = 'none';
           use.disabled = turn.disabled = true; rem.hidden = !MONAV.f; x.onclick = ferme; h.append(mk('b', { textContent: tr('page.av.title') }), x); bas.append(use, turn, rem);
           const l1 = mk('div', { className: 'avB' }); l1.append(ch, inp);
-          w.append(h, l1, res, cv, poses, gait.l, bas, mk('div', { textContent: tr('page.av.face') }), mk('div', { textContent: tr('page.av.local') })); document.body.append(w); W = { w, cv, res, poses, use, turn, gait };
+          w.append(h, l1, res, cv, poses, bas, mk('div', { textContent: tr('page.av.face') }), mk('div', { textContent: tr('page.av.local') })); document.body.append(w); W = { w, cv, res, poses, use, turn };
           w.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });   // les boutons ne prennent pas le clavier : on peut marcher fenetre ouverte
           let d = null; h.onpointerdown = e => { if (e.button !== 0 || e.target === x) return; e.preventDefault(); const r = w.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top }; try { h.setPointerCapture(e.pointerId); } catch (z) {} };
           h.onpointermove = e => { if (!d) return; w.style.transform = 'none'; w.style.left = Math.max(0, Math.min(innerWidth - w.offsetWidth, e.clientX - d.x)) + 'px'; w.style.top = Math.max(0, Math.min(innerHeight - 40, e.clientY - d.y)) + 'px'; }; h.onpointerup = h.onpointercancel = () => { d = null; };

@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.74 - marche captée pour la femme, taille libre, avatars « autre »
+- Constat de Klaatou : les démarches calculées de la 1.16.73 sont bizarres (épaules, tête) et loin des AO d'OpenSim. **La liste « Démarche » (d'origine, féminine, catwalk) est retirée.** La femme proposée a maintenant une marche et un repos captés sur de vraies personnes (base de mouvements de l'université Carnegie Mellon, voir `THIRD-PARTY.md`), transposés sur son squelette. Sa course reste celle de Grab3D.
+- **Taille libre** (Réglages, « Taille », de 0,20 à 5 m) pour tous les avatars : formes simples, avatars proposés, avatar personnel. Retenue pour chacun ; un bouton revient à la taille prévue. Le nom, le losange, la cadence des pas et la hauteur des yeux suivent ; assis, l'avatar reste posé sur le siège. Les collisions ne changent pas : un géant passe toujours les portes.
+- Les autres visiteurs voient la même taille : champ `cm` de `hello`, message `avcm`. **Relancer `presence_server.py`** ; avec l'ancien serveur, les autres voient la taille ordinaire.
+- **Troisième choix dans la liste masculin / féminin : « autre »** (animal, robot...) : `"sex": "x"` dans `avatars.json`. Un premier avatar : un renard, 0,70 m. Nouveau champ facultatif `size` : taille prévue, en mètres.
+- Aperçu de « Mon avatar » : un animal plus long que haut tient dans l'image.
+- Tests : `tests/avatars_taille.py`, `tests/avatars_demarche.py` (refait). **Non essayé** : Windows, Edge, téléphone.
+
 ### 28/12/2026 : 1.16.73 - démarches féminine et catwalk, avatars triés masculin / féminin
 - Constat de Klaatou : la femme marchait comme un camionneur. Grab3D donne en effet la même marche à ses deux personnages.
 - **Réglages, « Démarche »** : d'origine, féminine ou catwalk. La page reprend la marche, la course, le repos et la position assise de l'avatar : pieds ramenés vers une ligne, hanches qui basculent et tournent, buste qui compense pour garder la tête droite, coudes plus près du corps, mains qui passent à côté des hanches, repos sur une jambe, genoux serrés en position assise.

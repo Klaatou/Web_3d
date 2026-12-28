@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.74 - captured walk for the woman, free size, "other" avatars
+- Seen by Klaatou: the computed gaits of 1.16.73 are odd (shoulders, head) and far from the AOs of OpenSim. **The "Gait" list (original, feminine, catwalk) is removed.** The woman offered now has a walk and an idle captured from real people (motion database of Carnegie Mellon University, see `THIRD-PARTY.md`), transferred to her skeleton. Her run is still that of Grab3D.
+- **Free size** (Settings, "Size", from 0.20 to 5 m) for every avatar: simple shapes, avatars offered, personal avatar. Remembered for each one; a button goes back to the intended size. The name, the diamond, the pace of the steps and the eye height follow; when sitting, the avatar stays on the seat. Collisions do not change: a giant still goes through the doors.
+- The other visitors see the same size: field `cm` of `hello`, message `avcm`. **Restart `presence_server.py`**; with the old server, the others see the ordinary size.
+- **Third choice in the masculine / feminine list: "other"** (animal, robot...): `"sex": "x"` in `avatars.json`. A first avatar: a fox, 0.70 m. New optional field `size`: intended size, in metres.
+- Preview of "My avatar": an animal longer than it is tall fits in the picture.
+- Tests: `tests/avatars_taille.py`, `tests/avatars_demarche.py` (redone). **Not tried**: Windows, Edge, phone.
+
 ### 28/12/2026: 1.16.73 - feminine and catwalk gaits, avatars sorted masculine / feminine
 - Seen by Klaatou: the woman walked like a truck driver. Grab3D indeed gives the same walk to its two characters.
 - **Settings, "Gait"**: original, feminine or catwalk. The page reworks the walk, the run, the idle and the sitting pose of the avatar: feet brought towards a line, hips that tilt and turn, chest that compensates to keep the head straight, elbows closer to the body, hands that pass beside the hips, idle on one leg, knees together when sitting.
