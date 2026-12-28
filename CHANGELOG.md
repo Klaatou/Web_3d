@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.75 - the gait follows the feminine choice
+- Request from Klaatou: his personal avatar still walked "like a truck driver" with the list on "female". **The male / female / other list now decides the gait**: on "female", any avatar with a human skeleton (personal or offered) takes a walk, a run and an idle captured from real people; on the two other choices, it keeps the animations of its file.
+- Chosen among nearly 600 takes of the Carnegie Mellon database, measured (hips, distance between the feet, head) then compared by eye: "Sexy Lady" walk, head straightened; narrow run, elbows close to the body; 20 s idle that alternates a calm pose and hands on the hips.
+- The motions are in the page (11 KB) and laid on the bones of each avatar when it is read; the height comes from the supporting foot. The other visitors see the same gait, because the choice already reaches them with the shape: `presence_server.py` does not change. The preview of "My avatar" shows it too.
+- Flight and sitting pose: unchanged. Bones not recognised or skeleton without a spine: animations of the file.
+- Tests: `tests/avatars_demarche.py`. **Not tried**: Windows, Edge, phone.
+
 ### 28/12/2026: 1.16.74 - captured walk for the woman, free size, "other" avatars
 - Seen by Klaatou: the computed gaits of 1.16.73 are odd (shoulders, head) and far from the AOs of OpenSim. **The "Gait" list (original, feminine, catwalk) is removed.** The woman offered now has a walk and an idle captured from real people (motion database of Carnegie Mellon University, see `THIRD-PARTY.md`), transferred to her skeleton. Her run is still that of Grab3D.
 - **Free size** (Settings, "Size", from 0.20 to 5 m) for every avatar: simple shapes, avatars offered, personal avatar. Remembered for each one; a button goes back to the intended size. The name, the diamond, the pace of the steps and the eye height follow; when sitting, the avatar stays on the seat. Collisions do not change: a giant still goes through the doors.

@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.75 - la démarche suit le choix féminin
+- Demande de Klaatou : son avatar personnel marchait encore « comme un camionneur » avec la liste sur « féminin ». **La liste masculin / féminin / autre décide maintenant de la démarche** : sur « féminin », tout avatar à squelette humain (personnel ou proposé) prend une marche, une course et un repos captés sur de vraies personnes ; sur les deux autres choix, il garde les animations de son fichier.
+- Choisis parmi près de 600 prises de la base Carnegie Mellon, mesurées (hanches, écart des pieds, tête) puis comparées à l'image : marche « Sexy Lady », tête redressée ; course serrée, coudes au corps ; repos de 20 s qui alterne une pose calme et les mains sur les hanches.
+- Les mouvements sont dans la page (11 Ko) et posés sur les os de chaque avatar à la lecture ; la hauteur vient du pied qui porte. Les autres visiteurs voient la même démarche, car le choix leur est déjà transmis avec la forme : `presence_server.py` ne change pas. L'aperçu de « Mon avatar » la montre aussi.
+- Vol et position assise : inchangés. Os non reconnus ou squelette sans colonne : animations du fichier.
+- Tests : `tests/avatars_demarche.py`. **Non essayé** : Windows, Edge, téléphone.
+
 ### 28/12/2026 : 1.16.74 - marche captée pour la femme, taille libre, avatars « autre »
 - Constat de Klaatou : les démarches calculées de la 1.16.73 sont bizarres (épaules, tête) et loin des AO d'OpenSim. **La liste « Démarche » (d'origine, féminine, catwalk) est retirée.** La femme proposée a maintenant une marche et un repos captés sur de vraies personnes (base de mouvements de l'université Carnegie Mellon, voir `THIRD-PARTY.md`), transposés sur son squelette. Sa course reste celle de Grab3D.
 - **Taille libre** (Réglages, « Taille », de 0,20 à 5 m) pour tous les avatars : formes simples, avatars proposés, avatar personnel. Retenue pour chacun ; un bouton revient à la taille prévue. Le nom, le losange, la cadence des pas et la hauteur des yeux suivent ; assis, l'avatar reste posé sur le siège. Les collisions ne changent pas : un géant passe toujours les portes.
