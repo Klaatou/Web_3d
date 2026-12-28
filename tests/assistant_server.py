@@ -44,6 +44,16 @@ r = [m[3] for l in ("fr", "en") for m in docs[l].morceaux if m[1] == "glb2html.p
 rapport(len(r) == 2 and "hauteur de la mer" in r[0] and "sea height" not in r[0] and "hauteur" not in r[1], "options : chaque langue la sienne", r)
 rapport(any(m[0] == "README.fr.md" for m in docs["fr"].chercher("où est le github de la démo")) and any(m[0] == "README.md" for m in docs["en"].morceaux), "README lu, et trouvé pour la démo")
 rapport([A.place(c) for c in ("../README.fr.md", "fr/GUIDE.md", "REFERENCE_OPTIONS.md")] == ["README.fr.md", "docs/fr/GUIDE.md", "docs/REFERENCE_OPTIONS.md"] and all((ROOT / A.place(c)).is_file() for l in A.DOCS.values() for c in l), "chaque document existe dans le dépôt")
+J1, J2, J3 = "Comment poser une radio dans ma région en éditant le fichier zones.json ?", "tu devrais trouver ça dans les détails des parametres des json", "dans le fichier docs/fr/REFERENCE_JSON.md il y a bien tous les parametre des json, donc toruve moi comment écrire le bloc pour une radio dans zones.json"
+for l, q, av, mot in (("fr", J1, "", '"radio": ['), ("fr", J2, J1, '"radio": ['), ("fr", J3, J2, '"radio": ['), ("fr", "exemple de zone vidéo en json", "", '"video": "'), ("fr", "écrire un portail à la main dans NOM.zones.json", "", '"portal": '), ("fr", "que veut dire la clé posterFrame ?", "", "`posterFrame` | "),
+                      ("en", "How do I add a radio by editing zones.json by hand?", "", '"radio": ['), ("en", "json example of a video zone", "", '"video": "'), ("fr", "quelle commande pour compresser les régions déjà converties ?", "", "--compress-site"), ("fr", "syntaxe d'une zone musique en json", "", '"music": "')):
+    r = docs[l].chercher(q, avant=av)
+    rapport(any(mot in m[3] for m in r) and sum(len(m[3]) for m in r) <= A.MAX_CONTEXTE, f"{l} : « {q[:70]} » : l'exemple ou la ligne utile est donné", [m[:2] for m in r])
+r = [m for m in docs["fr"].morceaux if A.SOUS in m[1]]
+rapport(len(r) > 15 and all("{" in m[3] for m in r) and not any("<form" in m[3] for d in docs.values() for m in d.morceaux), "exemples JSON : un paragraphe chacun, sous son titre ; pas le HTML", len(r))
+rapport([docs["fr"].chercher(q, avant=J1)[0][1][:3] for q in ("comment installer l'assistant IA ?", "comment s'asseoir sur un banc ?")] == ["28.", "22."], "changer de sujet : la question d'avant ne prend pas le dessus")
+bloc = re.findall(r"```json\n(.*?)```", (ROOT / "docs" / "fr" / "PROCEDURES_SIMPLES.md").read_text(encoding="utf-8").split("## 29. ")[1], re.S)
+rapport(len(bloc) == 6 and all(json.loads(b)["pos"] for b in bloc), "procédure 29 : six blocs JSON valides")
 rapport(docs["fr"].chercher("xyzzy") == [] and docs["fr"].chercher("") == [], "question sans mot connu : aucun paragraphe")
 rapport(all(len(m[3]) <= A.MAX_MORCEAU for d in docs.values() for m in d.morceaux), "aucun paragraphe trop long")
 rapport(not any(m[0].startswith("MANU") and re.match(r"13\b", m[1]) for d in docs.values() for m in d.morceaux), "annexe des versions écartée")
@@ -83,7 +93,7 @@ class Fausse(http.server.BaseHTTPRequestHandler):
         d = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         VU.append((self.path.split("/")[1], self.headers.get("Authorization"), d))
         m = self.path.split("/")[1]
-        code, texte = {"bon": (200, "<think>hum</think>**Appuyez** sur Début.\nSOURCES: 1, 99"), "vide": (200, "<think>sans fin"), "quota": (429, ""), "ferrari": (200, "Il y en a à Auto_Salone.\nSOURCES: 0"), "lent": (200, "ok"), "colle": (200, "Le cône apparaît. SOURCES: 1"), "phrase": (200, "Il y a deux sources : 3 radios et un mp3."), "jetons": (200, ""), "erreur": (200, ""), "refus": (401, ""), "traduit": (200, "How to add an image zone?")}[m]
+        code, texte = {"bon": (200, "<think>hum</think>**Appuyez** sur Début.\nSOURCES: 1, 99"), "vide": (200, "<think>sans fin"), "quota": (429, ""), "ferrari": (200, "Il y en a à Auto_Salone.\nSOURCES: 0"), "lent": (200, "ok"), "colle": (200, "Le cône apparaît. SOURCES: 1"), "cloture": (200, "Collez :\n```json\n{\"id\": \"a\"}\n```\nPuis F5.\nSOURCES: 0"), "phrase": (200, "Il y a deux sources : 3 radios et un mp3."), "jetons": (200, ""), "erreur": (200, ""), "refus": (401, ""), "traduit": (200, "How to add an image zone?")}[m]
         if m == "lent": time.sleep(1.5)
         b = json.dumps({"error": {"code": 502, "message": "Provider returned error"}} if m == "erreur" else {"choices": [{"message": {"content": texte}, "finish_reason": "length" if m == "jetons" else "stop"}]}).encode()
         self.send_response(code); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
@@ -118,6 +128,8 @@ rapport(r and "/docs/en/" in r["sources"][0]["url"], "question en anglais sur la
 rapport(A.Assistant(regl([]), docs, sc).repondre("voler", "fr") is None, "aucune IA : aucune réponse")
 r = A.Assistant(regl([sv("C", "colle")]), docs, sc).repondre("comment voler", "fr")
 rapport(r["answer"] == "Le cône apparaît." and len(r["sources"]) == 1, "SOURCES collé à la dernière phrase : ôté, lien gardé", r)
+r = A.Assistant(regl([sv("K", "cloture")]), docs, sc).repondre("comment voler", "fr")
+rapport(r["answer"] == 'Collez :\n{"id": "a"}\nPuis F5.', "bloc JSON dans la réponse : gardé, sans les ```", r)
 r = A.Assistant(regl([sv("P", "phrase")]), docs, sc).repondre("comment voler", "fr")
 rapport(r["answer"] == "Il y a deux sources : 3 radios et un mp3.", "le mot « sources » dans une phrase : laissé", r)
 

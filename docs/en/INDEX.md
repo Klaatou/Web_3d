@@ -38,6 +38,7 @@ This page says **which document to read for what**. The French documents carry t
 | make a single `.html` with the doors, lights and particles of the OAR | `MANUAL.md` § 6.18 |
 | open a link in a floating window, YouTube included (`frame` key) | `MANUAL.md` § 5.7.1 |
 | understand which sound source speaks, mute the sound (Sound window, N key) | `MANUAL.md` § 5.22 and § 7.66 |
+| write or edit a zone by hand in `NOM.zones.json` (JSON block of a radio, music, link, portal, picture, video), without the viewer | `SIMPLE_PROCEDURES.md` § 29; `REFERENCE_JSON.md` § 11.4 |
 | update the zones of a region already online (export, replace `NOM.zones.json`, publish) | `SIMPLE_PROCEDURES.md` § 16; `MANUAL.md` § 5.15 |
 | build or update the page | `GUIDE.md` § 3; `MANUAL.md` § 6; `PROCEDURES.md` § 3, § 4 and § 8; `SIMPLE_PROCEDURES.md` § 1 |
 | set the tab title, rename a tiled region | `SIMPLE_PROCEDURES.md` § 2 and § 3 |

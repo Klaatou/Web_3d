@@ -543,3 +543,91 @@ document.getElementById('q').onsubmit = async e => {
 **Later**: it restarts by itself when `assistant.json` or the program changes; **r** then **Enter**, in its window, restarts it too. It reads the documentation on GitHub again once a day.
 
 **No answer?** Its window says why, AI by AI. "Tokens used up by the reasoning": put a larger `max_tokens` in `extra`. Refusal 403: the address of the site is missing in `origins`. Details: `MANUAL.md` § 10.32.
+
+## 29. Write a zone by hand in `NOM.zones.json`
+
+**I want to add a radio, music, a link, a portal, a picture or a video by editing the JSON file, without the viewer.** The page reads `NOM.zones.json` at each opening: nothing has to be built again (except a standalone page, § 16, case C).
+
+1. **Keep a copy** of `NOM.zones.json`, in the folder of the region. If it does not exist, create it with `[` and `]`.
+2. **Take the position**: in the page, while walking, go to the wanted place, open the help (**H** key), choose **[x, y, z]** next to **Copy my position**, then click that button.
+3. **Paste one of the blocks below** between the brackets `[` and `]` of the file, with a comma between two zones and none after the last. Replace `pos` with the copied position. The `id` is unique: lower case, digits, `-` and `_`.
+4. **For a picture or a video**, add about 1.6 to the second number of `pos`: it is the centre of the picture, not the ground. `yaw` turns it, in radians (1.57: a quarter turn).
+5. **Save, then F5** in the page. Publish the file, and those it names.
+
+**A radio (`radio`: the name, then the address of the stream)**
+
+```json
+{
+ "id": "ma-radio",
+ "label": "Radio",
+ "pos": [68.2, 39.0, -823.3],
+ "radius": 20,
+ "radio": [["Radio", "https://ADRESSE/flux"]]
+}
+```
+
+**Music (`music`: the folder of the sound files, with its `playlist.json`)**
+
+```json
+{
+ "id": "ma-musique",
+ "label": "Music",
+ "pos": [68.2, 39.0, -823.3],
+ "radius": 20,
+ "music": "audio"
+}
+```
+
+**A link to a site (`link`), on a board**
+
+```json
+{
+ "id": "mon-site",
+ "label": "Web",
+ "pos": [68.2, 39.0, -823.3],
+ "shape": "board",
+ "link": "https://ADRESSE/"
+}
+```
+
+**A portal to another region (`portal`)**
+
+```json
+{
+ "id": "vers-atoll",
+ "label": "Atoll",
+ "pos": [68.2, 39.0, -823.3],
+ "trigger": "both",
+ "cone": true,
+ "portal": "https://ADRESSE/index.html?region=Atoll/Atoll"
+}
+```
+
+**A picture on a wall (`image`)**
+
+```json
+{
+ "id": "tableau-1",
+ "label": "Atoll",
+ "pos": [68.2, 40.6, -823.3],
+ "yaw": 0,
+ "image": "medias/1.jpg",
+ "w": 1.5
+}
+```
+
+**A video screen (`video`)**
+
+```json
+{
+ "id": "ecran-1",
+ "label": "Clip",
+ "pos": [68.2, 40.6, -823.3],
+ "yaw": 0,
+ "video": "medias/clip.mp4",
+ "sound": true,
+ "w": 3
+}
+```
+
+No zone left in the page? A comma or a quotation mark is missing: put the copy back. All the keys: `REFERENCE_JSON.md` § 11.4. For a 3D model: § 18.

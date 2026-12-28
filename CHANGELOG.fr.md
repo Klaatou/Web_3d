@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.68 - assistant IA : exemples JSON et commandes
+- Constat de Klaatou : l'assistant ne savait pas écrire le bloc JSON d'une radio, qui est pourtant dans `REFERENCE_JSON.md`. **Cause** : tous les blocs de code étaient ignorés à la lecture, exemples JSON et commandes.
+- Ils sont lus. Un exemple JSON annoncé par une ligne en gras est un paragraphe à part, trouvé par ce titre. L'IA a pour consigne de les recopier tels quels.
+- **Question sur un fichier JSON** : la référence passe devant, et la ligne d'une clé nommée (`posterFrame`) est donnée. Un document cité par son nom passe devant aussi.
+- **Question d'avant** : ses mots comptent dans la recherche, avec moins de poids.
+- `PROCEDURES_SIMPLES.md` § 29 : écrire une zone à la main, avec six blocs à copier (radio, musique, lien, portail, image, vidéo).
+- Test : `tests/assistant_server.py`, avec les trois questions de Klaatou. **Non essayé** : une vraie IA avec ce lot.
+
 ### 28/12/2026 : 1.16.67 - assistant IA : relance dans la même fenêtre, mode d'emploi
 - Demande de Klaatou : relancer l'assistant sans fermer sa fenêtre ni retaper la commande.
 - **Seul** : il se relance quand son programme, `assistant.json` ou les documents de `--docs` changent. Un fichier réécrit à l'identique par le build ne compte pas. Les réponses en cours se terminent et les limites du jour sont gardées.

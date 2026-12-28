@@ -543,3 +543,91 @@ document.getElementById('q').onsubmit = async e => {
 **Plus tard** : il se relance seul quand `assistant.json` ou le programme change ; **r** puis **Entrée**, dans sa fenêtre, le relance aussi. Il relit la documentation sur GitHub une fois par jour.
 
 **Pas de réponse ?** Sa fenêtre dit pourquoi, IA par IA. « Jetons tous pris par la réflexion » : mettre un `max_tokens` plus grand dans `extra`. Refus 403 : l'adresse du site manque dans `origins`. Détails : `MANUEL.md` § 10.32.
+
+## 29. Écrire une zone à la main dans `NOM.zones.json`
+
+**Je veux ajouter une radio, une musique, un lien, un portail, une image ou une vidéo en éditant le fichier JSON, sans le viewer.** La page lit `NOM.zones.json` à chaque ouverture : rien n'est à refabriquer (sauf une page autonome, § 16, cas C).
+
+1. **Garder une copie** de `NOM.zones.json`, dans le dossier de la région. S'il n'existe pas, le créer avec `[` et `]`.
+2. **Prendre la position** : dans la page, en promenade, aller à l'endroit voulu, ouvrir l'aide (touche **H**), choisir **[x, y, z]** à côté de **Copier ma position**, puis cliquer sur ce bouton.
+3. **Coller un des blocs ci-dessous** entre les crochets `[` et `]` du fichier, avec une virgule entre deux zones et pas après la dernière. Remplacer `pos` par la position copiée. L'`id` est unique : minuscules, chiffres, `-` et `_`.
+4. **Pour une image ou une vidéo**, ajouter environ 1,6 au deuxième nombre de `pos` : c'est le centre du tableau, pas le sol. `yaw` l'oriente, en radians (1.57 : un quart de tour).
+5. **Enregistrer, puis F5** dans la page. Publier le fichier, et ceux qu'il cite.
+
+**Une radio (`radio` : le nom, puis l'adresse du flux)**
+
+```json
+{
+ "id": "ma-radio",
+ "label": "Radio",
+ "pos": [68.2, 39.0, -823.3],
+ "radius": 20,
+ "radio": [["Radio", "https://ADRESSE/flux"]]
+}
+```
+
+**Une musique (`music` : le dossier des fichiers son, avec son `playlist.json`)**
+
+```json
+{
+ "id": "ma-musique",
+ "label": "Music",
+ "pos": [68.2, 39.0, -823.3],
+ "radius": 20,
+ "music": "audio"
+}
+```
+
+**Un lien vers un site (`link`), sur un panneau**
+
+```json
+{
+ "id": "mon-site",
+ "label": "Web",
+ "pos": [68.2, 39.0, -823.3],
+ "shape": "board",
+ "link": "https://ADRESSE/"
+}
+```
+
+**Un portail vers une autre région (`portal`)**
+
+```json
+{
+ "id": "vers-atoll",
+ "label": "Atoll",
+ "pos": [68.2, 39.0, -823.3],
+ "trigger": "both",
+ "cone": true,
+ "portal": "https://ADRESSE/index.html?region=Atoll/Atoll"
+}
+```
+
+**Une image sur un mur (`image`)**
+
+```json
+{
+ "id": "tableau-1",
+ "label": "Atoll",
+ "pos": [68.2, 40.6, -823.3],
+ "yaw": 0,
+ "image": "medias/1.jpg",
+ "w": 1.5
+}
+```
+
+**Un écran vidéo (`video`)**
+
+```json
+{
+ "id": "ecran-1",
+ "label": "Clip",
+ "pos": [68.2, 40.6, -823.3],
+ "yaw": 0,
+ "video": "medias/clip.mp4",
+ "sound": true,
+ "w": 3
+}
+```
+
+Plus aucune zone dans la page ? Une virgule ou un guillemet manque : remettre la copie. Toutes les clés : `REFERENCE_JSON.md` § 11.4. Pour un modèle 3D : § 18.

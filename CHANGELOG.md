@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.68 - AI assistant: JSON examples and commands
+- Seen by Klaatou: the assistant could not write the JSON block of a radio, although it is in `REFERENCE_JSON.md`. **Cause**: all the code blocks were ignored when reading, JSON examples and commands.
+- They are read. A JSON example announced by a bold line is a paragraph of its own, found by this title. The AI is told to copy them as they are.
+- **Question about a JSON file**: the reference comes first, and the line of a named key (`posterFrame`) is given. A document cited by its name comes first too.
+- **Question before**: its words count in the search, with less weight.
+- `SIMPLE_PROCEDURES.md` § 29: writing a zone by hand, with six blocks to copy (radio, music, link, portal, picture, video).
+- Test: `tests/assistant_server.py`, with the three questions of Klaatou. **Not tried**: a real AI with this batch.
+
 ### 28/12/2026: 1.16.67 - AI assistant: restart in the same window, instructions
 - Klaatou's request: restart the assistant without closing its window nor typing the command again.
 - **By itself**: it restarts when its program, `assistant.json` or the documents of `--docs` change. A file rewritten identically by the build does not count. The answers in progress finish and the limits of the day are kept.

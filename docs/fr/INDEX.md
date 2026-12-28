@@ -38,6 +38,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | faire un seul `.html` avec les portes, les lumières et les particules de l'OAR | `MANUEL.md` § 6.18 |
 | ouvrir un lien dans une fenêtre flottante, YouTube compris (clé `frame`) | `MANUEL.md` § 5.7.1 |
 | comprendre quelle source sonore parle, couper le son (fenêtre Son, touche N) | `MANUEL.md` § 5.22 et § 7.66 |
+| écrire ou éditer une zone à la main dans `NOM.zones.json` (bloc JSON d'une radio, musique, lien, portail, image, vidéo), sans le viewer | `PROCEDURES_SIMPLES.md` § 29 ; `REFERENCE_JSON.md` § 11.4 |
 | mettre à jour les zones d'une région déjà en ligne (exporter, remplacer `NOM.zones.json`, publier) | `PROCEDURES_SIMPLES.md` § 16 ; `MANUEL.md` § 5.15 |
 | fabriquer ou mettre à jour la page | `GUIDE.md` § 3 ; `MANUEL.md` § 6 ; `PROCEDURES.md` § 3, § 4 et § 8 ; `PROCEDURES_SIMPLES.md` § 1 |
 | fixer le titre de l'onglet, renommer une région en tuiles | `PROCEDURES_SIMPLES.md` § 2 et § 3 |
