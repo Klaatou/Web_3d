@@ -7579,7 +7579,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const rest = (grp || []).filter(n => n !== node && !DELETED.has(objRef(n))); CARRY.follow = [];   // 1.15.289 : autres parties du groupe
     const fail = k => { CARRY.follow = []; mergeApply(); if (onCarry) onCarry(k, ''); return false; };
     const ref = objRef(node);
-    if (TL.on && (!TL.refs || !ref) && !(PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
+    if (TL.on && (!TL.refs || !ref) && !isImportedNode(node)) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
     // 1.15.173 FIX : supprime shadowing carryName (1.15.151) : sinon carryName(node) ligne suivante plantait, pas de Pris
     if (OBJ_HELD.has(ref) || rest.some(n => OBJ_HELD.has(objRef(n)))) return fail('taken');
     if (TL.on && rest.some(n => !objRef(n))) return fail('norefs');
@@ -7911,6 +7911,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function importedTop(node) { if (node && node.userData && node.userData.importedRoot) return node.userData.importedRoot; var t = node, top = null; while (t) { if (t.userData && t.userData.imported) top = t; t = t.parent; } return top || node; } // 1.15.176 : remonte au groupe importe entier
   function isImportedTop(node) { var t = node; while (t) { if (t.userData && t.userData.imported) return true; t = t.parent; } return false; } // 1.15.153 : vrai si node ou un parent est importe
   function pickAct(act) {
+    // 1.16.59 : reglages de la porte et du vehicule : une fenetre a part, qui reste quand l'avatar s'eloigne ou que la bulle se ferme : ses boutons visent toujours son objet
+    { const u = act.startsWith('door:') ? PORTE_UI : act.startsWith('pil:') ? PIL_UI : null; if (u && u !== PICK.node) { PICK.node = u; PICK.terr = false; } }
     let n = PICK.node; if (act === 'pil:try') act = 'drive';   // 1.16.49
     if (!walking || zoneEditor || !model || !n) return null;
     const s = carryState(n, PICK.terr);
@@ -8278,7 +8280,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
           if (f) ensure(f).deleted.add(r);
         }
       });
-      if (TL.movedRefs && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
+      if (TL.movedRefs) {   // 1.16.59 : meme quand un import est choisi (avant : les objets deplaces manquaient au zip)
         for (const entry of TL.movedRefs.entries()) {
           const ref = entry[0]; const prim = entry[1];
           const tiles = prim && prim.userData && prim.userData.movedTiles ? [...prim.userData.movedTiles] : [];
@@ -8434,7 +8436,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         if (!ref) ref = 'imported:' + grp.name;
         IMPORTED.add(ref); if (!remoteRef) markEdited();
         grp.userData.importRef = ref; IMP_NODES.set(ref, grp);
-        if (TL && TL.movedRefs && (tileFile || (remoteRef && parent === TL.moved)) && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
+        if (TL && TL.movedRefs && (tileFile || (remoteRef && parent === TL.moved))) {   // 1.16.59 : sans regarder l'objet choisi : importer pendant qu'un autre import etait choisi donnait un objet ni prenable (U) ni conduisible (J) en tuiles
           grp.userData.movedTiles = new Set(tileFile ? [tileFile] : []);
           TL.movedRefs.set(ref, grp);
         }
@@ -8892,12 +8894,22 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (!PICK.node) return;
     if (!walking || Math.hypot(W.pos.x - PICK.x, W.pos.z - PICK.z) > 1) { PICK.node = null; if (GROUP.length === 1 && !ADD) grpClear(); if (onPick) onPick(null, 0, 0); }
   }
+  // 1.16.59 : ce que J prend, dans l'ordre : l'objet choisi par la bulle, ce que vise le centre de l'ecran, le vehicule le plus proche ; a 6 m au plus. Partie d'un vehicule (bouton Element) : le vehicule entier.
+  // null : rien (carryToggle le dit)
+  function driveVise() {
+    const pres = n => { selBoxTo(n, carryBox); return carryBox.isEmpty() ? 1e9 : carryBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)); };
+    const tout = n => { const t = n && pilTop(n); return t && vehOf(t) ? t : n; }, bon = n => n && !DELETED.has(objRef(n)) && visibleUp(n) && pres(n) <= CARRY_REACH;
+    if (PICK.node && !PICK.terr) { const n = tout(PICK.node); if (bon(n)) return n; }
+    camera.updateMatrixWorld(true); const v = carryAimAt(0, 0, parseIgnore(cfg.walkIgnore), false); if (v && !carryTooBig(v)) return tout(v);
+    let r = null, d = CARRY_REACH; const vus = new Set(), vu = o => { const t = o && pilTop(o); if (!t || vus.has(t) || !vehOf(t)) return; vus.add(t); if (!bon(t)) return; const e = pres(t); if (e <= d) { d = e; r = t; } };
+    model.traverse(o => { if (o.userData && o.userData.vehicle) vu(o); }); for (const k of PIL.keys()) vu(objFind(k)); return r;
+  }
   function driveToggle() {
     if (!walking || zoneEditor || !model) return false;
     if (DRIVE.on) { driveStop(); return true; }
     seatOff(true);
     if (CARRY.follow.length) return false;   // 1.15.289 : un groupe de parties ne se conduit pas
-    if (!CARRY.node) { CARRY_FOR_DRIVE = true; let _ok = false; try { _ok = carryToggle(); } finally { CARRY_FOR_DRIVE = false; } if (!_ok) return false; }   // 1.15.181 : (suite) un objet en deplacement libre repart de sa place actuelle
+    if (!CARRY.node) { CARRY_FOR_DRIVE = true; let _ok = false; try { const v = driveVise(); _ok = v ? carryTake(v, true) : carryToggle(); } finally { CARRY_FOR_DRIVE = false; } if (!_ok) return false; }   // 1.15.181 : (suite) un objet en deplacement libre repart de sa place actuelle
     if (CARRY.free) { carryRebase(); CARRY.free = false; }   // vise et prend l'objet (les messages « rien a prendre », « trop grand », « tuiles » sont deja envoyes)
     const c = CARRY, n = c.node, D = DRIVE;
     const wasFly = W.fly;
@@ -9414,7 +9426,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (walking) updateSelf();
     },
     get seated() { return !!W.seat; }, get adjusting() { return AJ.open && !!ajSiege(); }, set adjusting(v) { AJ.open = !!v && !!ajSiege(); }, get adjustFine() { return !!AJ.fin; }, set adjustFine(v) { AJ.fin = !!v; }, get adjustLie() { return AJ.l; }, set adjustLie(v) { if (ajSiege()) { AJ.l = !!v; ajGarde(); } },
-    adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
+    adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, reglageFin: () => { PORTE_UI = PIL_UI = null; }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
     get myAvatar() { return P.myAv; },
     // 1.14.34 : couleur actuelle de mon avatar (celle choisie, sinon celle tiree par le serveur, sinon le bleu par defaut)
     get myColorNow() { return P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc); },

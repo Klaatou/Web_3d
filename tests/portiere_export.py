@@ -88,7 +88,7 @@ async def main():
             return await self.ev("(p => { const v = window.__v; v.camera.updateMatrixWorld(true); const q = v.camera.position.clone().set(...p).project(v.camera), r = v.renderer.domElement.getBoundingClientRect(); return [r.left + (q.x + 1) / 2 * r.width, r.top + (1 - q.y) / 2 * r.height]; })(%s)" % json.dumps(c))
 
         async def clic(self, n):
-            await self.ev("document.getElementById('nameTag').hidden = true"); m = self.pg.mouse; await m.move(*await self.cible(n)); await m.down(); await self.pg.wait_for_timeout(900); await m.up(); await self.pg.wait_for_timeout(400); return await self.ev("(() => { const t = document.getElementById('nameTag'); return { txt: t.hidden ? '' : t.textContent, acts: t.hidden ? [] : [...t.querySelectorAll('button[data-act]')].map(b => b.dataset.act) }; })()")
+            await self.ev("document.getElementById('nameTag').hidden = true"); m = self.pg.mouse; await m.move(*await self.cible(n)); await m.down(); await self.pg.wait_for_timeout(900); await m.up(); await self.pg.wait_for_timeout(400); return await self.ev("(() => { const L = ['nameTag', 'regWin'].map(i => document.getElementById(i)).filter(t => t && !t.hidden); return { txt: L.map(t => t.textContent).join(' '), acts: L.flatMap(t => [...t.querySelectorAll('button[data-act]')].map(b => b.dataset.act)) }; })()")
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}; br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
         try:

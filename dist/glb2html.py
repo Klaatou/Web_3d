@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB e
 """
 from __future__ import annotations
 
-VERSION = "1.16.58 (27/12/2026)"
-SHELL_VERSION = "1.16.58 (27/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.16.59 (28/12/2026)"
+SHELL_VERSION = "1.16.59 (28/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.16.56 (27/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -2187,6 +2187,10 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #nameTag div{font-size:11px}
 #nameTag .pickActs,#markMenu .pickActs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #delPanel{position:fixed;right:10px;bottom:56px;z-index:30;max-width:340px;max-height:50vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
+#regWin{position:fixed;right:10px;top:70px;z-index:30;box-sizing:border-box;width:330px;max-width:98vw;max-height:86vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff5;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
+#regWin .rgT{display:flex;align-items:center;gap:8px;cursor:move;touch-action:none;user-select:none}#regWin .rgT b{flex:1;word-break:break-word}#regWin .rgC>div{margin-top:6px}#regWin .pickActs{display:flex;flex-wrap:wrap;gap:6px}
+#regWin button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}#regWin button:hover{background:#000;color:#fff}
+body.touch #regWin{z-index:47;font-size:14px;max-width:92vw}body.touch #regWin button{min-height:40px;font-size:14px}
 #modPanel{position:fixed;right:10px;bottom:56px;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;width:360px;min-width:230px;min-height:120px;max-width:98vw;max-height:92vh;overflow:hidden;resize:both;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}#modPanel:not([style*=height]){max-height:50vh}#modPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#modPanel .mh{margin-top:0;cursor:move;touch-action:none;user-select:none}#modPanel .ma{flex-wrap:wrap}#modPanel .ml{flex:1 1 auto;min-height:0;overflow:auto;margin-top:5px;border-top:1px solid #000}#modPanel .dn{flex:1;word-break:break-word}#modPanel button,#modPanel label{font:inherit;font-size:12px;cursor:pointer}#modPanel button{padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000}   /* 1.15.255 ; 1.15.266 : fenetre deplacable et redimensionnable */
 body.touch #modPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:92vw;max-height:70vh;font-size:14px}body.touch #modPanel button,body.touch #modPanel label{min-height:40px;font-size:14px}
 #lieuxWin{position:fixed;right:10px;bottom:56px;z-index:31;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;width:460px;height:420px;min-width:260px;min-height:180px;max-width:98vw;max-height:92vh;overflow:hidden;resize:both;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff5;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
@@ -10025,7 +10029,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const rest = (grp || []).filter(n => n !== node && !DELETED.has(objRef(n))); CARRY.follow = [];   // 1.15.289 : autres parties du groupe
     const fail = k => { CARRY.follow = []; mergeApply(); if (onCarry) onCarry(k, ''); return false; };
     const ref = objRef(node);
-    if (TL.on && (!TL.refs || !ref) && !(PICK && PICK.node && PICK.node.userData && PICK.node.userData.imported) /* 1.15.149 : importe bypass sans-refs */ ) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
+    if (TL.on && (!TL.refs || !ref) && !isImportedNode(node)) return fail('norefs');   // 1.15.113 : tuiles sans references (avant la v32, --no-refs) : l'objet reviendrait a sa place au rechargement
     // 1.15.173 FIX : supprime shadowing carryName (1.15.151) : sinon carryName(node) ligne suivante plantait, pas de Pris
     if (OBJ_HELD.has(ref) || rest.some(n => OBJ_HELD.has(objRef(n)))) return fail('taken');
     if (TL.on && rest.some(n => !objRef(n))) return fail('norefs');
@@ -10357,6 +10361,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function importedTop(node) { if (node && node.userData && node.userData.importedRoot) return node.userData.importedRoot; var t = node, top = null; while (t) { if (t.userData && t.userData.imported) top = t; t = t.parent; } return top || node; } // 1.15.176 : remonte au groupe importe entier
   function isImportedTop(node) { var t = node; while (t) { if (t.userData && t.userData.imported) return true; t = t.parent; } return false; } // 1.15.153 : vrai si node ou un parent est importe
   function pickAct(act) {
+    // 1.16.59 : reglages de la porte et du vehicule : une fenetre a part, qui reste quand l'avatar s'eloigne ou que la bulle se ferme : ses boutons visent toujours son objet
+    { const u = act.startsWith('door:') ? PORTE_UI : act.startsWith('pil:') ? PIL_UI : null; if (u && u !== PICK.node) { PICK.node = u; PICK.terr = false; } }
     let n = PICK.node; if (act === 'pil:try') act = 'drive';   // 1.16.49
     if (!walking || zoneEditor || !model || !n) return null;
     const s = carryState(n, PICK.terr);
@@ -10943,7 +10949,7 @@ var MeshoptEncoder = (function () {
           if (f) ensure(f).deleted.add(r);
         }
       });
-      if (TL.movedRefs && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
+      if (TL.movedRefs) {   // 1.16.59 : meme quand un import est choisi (avant : les objets deplaces manquaient au zip)
         for (const entry of TL.movedRefs.entries()) {
           const ref = entry[0]; const prim = entry[1];
           const tiles = prim && prim.userData && prim.userData.movedTiles ? [...prim.userData.movedTiles] : [];
@@ -11099,7 +11105,7 @@ var MeshoptEncoder = (function () {
         if (!ref) ref = 'imported:' + grp.name;
         IMPORTED.add(ref); if (!remoteRef) markEdited();
         grp.userData.importRef = ref; IMP_NODES.set(ref, grp);
-        if (TL && TL.movedRefs && (tileFile || (remoteRef && parent === TL.moved)) && !isImportedNode(PICK.node)) /* 1.15.142 bypass sans-refs importe */ {
+        if (TL && TL.movedRefs && (tileFile || (remoteRef && parent === TL.moved))) {   // 1.16.59 : sans regarder l'objet choisi : importer pendant qu'un autre import etait choisi donnait un objet ni prenable (U) ni conduisible (J) en tuiles
           grp.userData.movedTiles = new Set(tileFile ? [tileFile] : []);
           TL.movedRefs.set(ref, grp);
         }
@@ -11557,12 +11563,22 @@ var MeshoptEncoder = (function () {
     if (!PICK.node) return;
     if (!walking || Math.hypot(W.pos.x - PICK.x, W.pos.z - PICK.z) > 1) { PICK.node = null; if (GROUP.length === 1 && !ADD) grpClear(); if (onPick) onPick(null, 0, 0); }
   }
+  // 1.16.59 : ce que J prend, dans l'ordre : l'objet choisi par la bulle, ce que vise le centre de l'ecran, le vehicule le plus proche ; a 6 m au plus. Partie d'un vehicule (bouton Element) : le vehicule entier.
+  // null : rien (carryToggle le dit)
+  function driveVise() {
+    const pres = n => { selBoxTo(n, carryBox); return carryBox.isEmpty() ? 1e9 : carryBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)); };
+    const tout = n => { const t = n && pilTop(n); return t && vehOf(t) ? t : n; }, bon = n => n && !DELETED.has(objRef(n)) && visibleUp(n) && pres(n) <= CARRY_REACH;
+    if (PICK.node && !PICK.terr) { const n = tout(PICK.node); if (bon(n)) return n; }
+    camera.updateMatrixWorld(true); const v = carryAimAt(0, 0, parseIgnore(cfg.walkIgnore), false); if (v && !carryTooBig(v)) return tout(v);
+    let r = null, d = CARRY_REACH; const vus = new Set(), vu = o => { const t = o && pilTop(o); if (!t || vus.has(t) || !vehOf(t)) return; vus.add(t); if (!bon(t)) return; const e = pres(t); if (e <= d) { d = e; r = t; } };
+    model.traverse(o => { if (o.userData && o.userData.vehicle) vu(o); }); for (const k of PIL.keys()) vu(objFind(k)); return r;
+  }
   function driveToggle() {
     if (!walking || zoneEditor || !model) return false;
     if (DRIVE.on) { driveStop(); return true; }
     seatOff(true);
     if (CARRY.follow.length) return false;   // 1.15.289 : un groupe de parties ne se conduit pas
-    if (!CARRY.node) { CARRY_FOR_DRIVE = true; let _ok = false; try { _ok = carryToggle(); } finally { CARRY_FOR_DRIVE = false; } if (!_ok) return false; }   // 1.15.181 : (suite) un objet en deplacement libre repart de sa place actuelle
+    if (!CARRY.node) { CARRY_FOR_DRIVE = true; let _ok = false; try { const v = driveVise(); _ok = v ? carryTake(v, true) : carryToggle(); } finally { CARRY_FOR_DRIVE = false; } if (!_ok) return false; }   // 1.15.181 : (suite) un objet en deplacement libre repart de sa place actuelle
     if (CARRY.free) { carryRebase(); CARRY.free = false; }   // vise et prend l'objet (les messages « rien a prendre », « trop grand », « tuiles » sont deja envoyes)
     const c = CARRY, n = c.node, D = DRIVE;
     const wasFly = W.fly;
@@ -12079,7 +12095,7 @@ var MeshoptEncoder = (function () {
       if (walking) updateSelf();
     },
     get seated() { return !!W.seat; }, get adjusting() { return AJ.open && !!ajSiege(); }, set adjusting(v) { AJ.open = !!v && !!ajSiege(); }, get adjustFine() { return !!AJ.fin; }, set adjustFine(v) { AJ.fin = !!v; }, get adjustLie() { return AJ.l; }, set adjustLie(v) { if (ajSiege()) { AJ.l = !!v; ajGarde(); } },
-    adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
+    adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, reglageFin: () => { PORTE_UI = PIL_UI = null; }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
     get myAvatar() { return P.myAv; },
     // 1.14.34 : couleur actuelle de mon avatar (celle choisie, sinon celle tiree par le serveur, sinon le bleu par defaut)
     get myColorNow() { return P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc); },
@@ -14755,7 +14771,24 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   const ACTS = { ok: ['take', 'drive', 'delete', 'ghost', 'fine'], held: ['drop', 'drive', 'delete', 'ghost', 'fine'], driving: ['leave'], far: ['near', 'ghost', 'fine'], deleted: ['restore'] };   // 1.15.184 : Rendre fantome / solide   // 1.15.181 : Retourner, Pivoter et Precis sont dans le pave de deplacement (U)   // 1.15.129 : Element   // 1.15.128 : efface   // 1.15.126 : precis
   const NOTE = { terrain: 'page.pick.terrain', norefs: 'page.carry.norefs', taken: 'page.carry.taken' };
   const m = v => i18nNum(v, v < 10 ? 1 : 0);
-  const show = (info, cx, cy) => {
+  // 1.16.59 : reglages d'une porte ou d'un vehicule : une fenetre a part (avant : sous la bulle, sur l'objet) : deplacable par son titre, place gardee par le navigateur ; elle reste jusqu'a × ou au choix d'un autre objet
+  const RK = 'glb2html_regWin'; let reg = null;
+  const regFerme = () => { if (reg) { reg.remove(); reg = null; } };
+  const regPose = (x, y) => { const s = reg.style; s.left = Math.round(Math.max(0, Math.min(innerWidth - reg.offsetWidth, x))) + 'px'; s.top = Math.round(Math.max(0, Math.min(innerHeight - 40, y))) + 'px'; s.right = 'auto'; };
+  const regCorps = titre => {
+    if (!reg) {
+      reg = document.createElement('div'); reg.id = 'regWin'; const h = document.createElement('div'); h.className = 'rgT'; const t = document.createElement('b'), x = document.createElement('button'), c = document.createElement('div'); c.className = 'rgC';
+      x.type = 'button'; x.textContent = '\u00d7'; x.dataset.act = 'regclose'; x.title = tr('page.dj.close'); x.onmousedown = e => e.preventDefault(); x.onclick = () => { viewer.reglageFin(); regFerme(); }; h.append(t, x); reg.append(h, c); document.body.appendChild(reg);
+      try { const p = JSON.parse(localStorage.getItem(RK) || 'null'); if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) regPose(p.x, p.y); } catch (e) {}
+      let d = null; h.onpointerdown = e => { if (e.button !== 0 || e.target.closest('button')) return; e.preventDefault(); const r = reg.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top }; try { h.setPointerCapture(e.pointerId); } catch (z) {} };
+      h.onpointermove = e => { if (d && reg) regPose(e.clientX - d.x, e.clientY - d.y); };
+      h.onpointerup = h.onpointercancel = () => { if (d && reg && reg.style.left) try { localStorage.setItem(RK, JSON.stringify({ x: parseFloat(reg.style.left), y: parseFloat(reg.style.top) })); } catch (z) {} d = null; };
+    }
+    reg.firstChild.firstChild.textContent = titre; const c = reg.lastChild; c.textContent = ''; return c;
+  };
+  window.addEventListener('resize', () => { if (reg && reg.style.left) regPose(parseFloat(reg.style.left), parseFloat(reg.style.top)); });
+  { const ow = viewer.onWalk; viewer.onWalk = on2 => { if (ow) ow(on2); if (!on2) { viewer.reglageFin(); regFerme(); } }; }
+  const show = (info, cx, cy, regle) => {   // regle : redessine apres un bouton des reglages : la bulle reste fermee
     clearTimeout(tm);
     let acts; const k = info && info.carry, acts0 = (k && ACTS[k.state]) || null;
     acts = acts0 && !viewer.editAllowed ? acts0.filter(x => !['take', 'delete', 'restore'].includes(x)) : acts0;
@@ -14781,7 +14814,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
         const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = a;
         bt.textContent = a === 'near' ? tr('page.pick.near', i18nNum(k.dist, 0)) : a === 'precis' ? tr('page.pick.precis') + (k.precise ? ' (on)' : '') : a === 'flip' ? tr('page.pick.flip') : a === 'pivot' ? tr('page.pick.pivot') : a === 'fine' ? tr('page.pick.fine') + (k.fine ? ' (on)' : '') : a === 'add' ? tr('page.pick.add') + (k.add ? ' (on)' : '') : a === 'door' ? tr(k.door.on ? 'page.pick.door.set' : 'page.pick.door') : a === 'pil' ? tr(k.pil.on ? 'page.pick.pil.set' : 'page.pick.pil') : a === 'ghost' ? tr(k.ghost ? 'page.pick.solid' : 'page.pick.ghost') : tr('page.pick.' + a);   // 1.15.129 : Element   // 1.15.126 : precis
         bt.onmousedown = e => e.preventDefault();   // le bouton ne prend pas le focus : U, J et les fleches restent actives
-        bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (a === 'delete' && r && r.state === 'deleted') { show(Object.assign({}, info, { carry: r }), cx, cy); } else if (a === 'delete') { tag.hidden = true; tag.style.pointerEvents = ''; toast(tr('page.carry.deletefail')); } else if ((a === 'near' || a === 'precis' || a === 'fine' || a === 'add' || a === 'grow' || a === 'flip' || a === 'pivot' || a === 'ghost' || a === 'solid' || a === 'door' || a === 'pil') && r) show(Object.assign({}, info, { carry: r }), cx, cy); else { tag.hidden = true; tag.style.pointerEvents = ''; } };
+        bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (a === 'delete' && r && r.state === 'deleted') { show(Object.assign({}, info, { carry: r }), cx, cy); } else if (a === 'delete') { tag.hidden = true; tag.style.pointerEvents = ''; toast(tr('page.carry.deletefail')); } else if ((a === 'near' || a === 'precis' || a === 'fine' || a === 'add' || a === 'grow' || a === 'flip' || a === 'pivot' || a === 'ghost' || a === 'solid' || a === 'door' || a === 'pil') && r) show(Object.assign({}, info, { carry: r }), cx, cy, !!((r.door && r.door.ui && (r.door.on || r.door.ok) && a === 'door') || (r.pil && r.pil.ui && a === 'pil'))); else { tag.hidden = true; tag.style.pointerEvents = ''; } };
         row.appendChild(bt);
       }
       // 1.15.119 : Exporter a cote de U / J, seulement si pres (pas far), sauf noExport sauf createur
@@ -14793,6 +14826,8 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
         row.appendChild(bt);
       }
       tag.appendChild(row);
+      const ui = ['ok', 'far'].includes(k.state) && ((k.door && k.door.ui && (k.door.on || k.door.ok) && 'page.pick.door.set') || (k.pil && k.pil.ui && 'page.pick.pil.set')), corps = ui ? regCorps(tr(ui) + ' \u00b7 ' + (info.building || info.name || tr('page.pick.noname'))) : null; if (!ui) regFerme();
+      const ligne = t => { const d = document.createElement('div'); d.textContent = t; corps.appendChild(d); };
       if (k.door && k.door.ui && ['ok', 'far'].includes(k.state)) {   // 1.16.5 : reglages de la porte
         const d = k.door;
         if (!d.on && !d.ok) line(tr(k.part ? 'page.pick.door.big' : 'page.pick.door.part'));
@@ -14803,45 +14838,46 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
             const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = a; const c = 'page.pick.door.' + a.slice(5);
             bt.textContent = a === 'door:snd' ? tr(d.v[6] ? 'page.pick.door.snd' : 'page.pick.door.mute') : a === 'door:close' ? (d.v[4] ? tr(c, d.v[4]) : tr('page.pick.door.stay')) : tr(c);
             bt.onmousedown = e => e.preventDefault();
-            bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (r) show(Object.assign({}, info, { carry: r }), cx, cy); };
+            bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (r) show(Object.assign({}, info, { carry: r }), cx, cy, true); };
             r2.appendChild(bt);
           }
-          if (d.linked) line(tr('page.pick.door.linked'));
-          tag.appendChild(r2);
+          if (d.linked) ligne(tr('page.pick.door.linked'));
+          corps.appendChild(r2);
           if (d.on && !d.v[0]) for (const [k, txt, L2] of [['f', tr('page.pick.door.shut'), [-10, -1, 1, 10]], ['o', tr('page.pick.door.ang', d.v[3]), [-10, -1, 1, 10]], ['', tr('page.pick.door.hinge'), [['t', -2, '\u25c0'], ['t', 2, '\u25b6'], ['u', 2, '\u25b2'], ['u', -2, '\u25bc']]]]) {   // 1.16.54 : place fermee, ouverture, charniere
-            line(txt); const r3 = document.createElement('div'); r3.className = 'pickActs'; if (k !== 'o') r3.title = tr(k ? 'page.pick.door.shut.tip' : 'page.pick.door.hinge.tip');
+            ligne(txt); const r3 = document.createElement('div'); r3.className = 'pickActs'; if (k !== 'o') r3.title = tr(k ? 'page.pick.door.shut.tip' : 'page.pick.door.hinge.tip');
             for (const x of L2) {
               const bt = document.createElement('button'), a = k ? 'door:' + k + ':' + x : 'door:' + x[0] + ':' + x[1]; bt.type = 'button'; bt.dataset.act = a; bt.textContent = k ? (x > 0 ? '+' : '\u2212') + Math.abs(x) + '\u00b0' : x[2];
-              bt.onmousedown = e => e.preventDefault(); bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (r) show(Object.assign({}, info, { carry: r }), cx, cy); }; r3.appendChild(bt);
+              bt.onmousedown = e => e.preventDefault(); bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (r) show(Object.assign({}, info, { carry: r }), cx, cy, true); }; r3.appendChild(bt);
             }
-            tag.appendChild(r3);
+            corps.appendChild(r3);
           }
         }
       }
       if (k.pil && k.pil.ui && ['ok', 'far'].includes(k.state)) {   // 1.16.49 : reglages du vehicule
         const d = k.pil, r2 = document.createElement('div'); r2.className = 'pickActs';
-        if (d.on) line(tr('page.pick.pil.max', i18nNum(d.m * 3.6, 0)));
+        if (d.on) ligne(tr('page.pick.pil.max', i18nNum(d.m * 3.6, 0)));
         const T = { car: tr('page.pick.pil.car'), moto: tr('page.pick.pil.moto'), heli: tr('page.pick.pil.heli'), boat: tr('page.pick.pil.boat'), fly: tr('page.pick.pil.fly'), sub: tr('page.pick.pil.sub'), av: tr('page.pick.pil.av'), moins: tr('page.pick.pil.moins'), plus: tr('page.pick.pil.plus'), son: tr(d.b ? 'page.pick.pil.noise' : 'page.pick.pil.mute'), try: tr('page.pick.pil.try'), off: tr(d.oar ? 'page.pick.pil.back' : 'page.pick.pil.off') };
         for (const a of ['car', 'moto', 'boat', 'fly', 'heli', 'sub', ...(d.on ? ['av', 'moins', 'plus', 'son', ...(k.state === 'ok' ? ['try'] : []), ...(d.man ? ['off'] : [])] : [])]) {
           const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = 'pil:' + a; bt.textContent = (a === d.t ? '\u25cf ' : '') + T[a]; if (a === d.t) bt.setAttribute('aria-pressed', 'true');
           bt.onmousedown = e => e.preventDefault();
-          bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct('pil:' + a); if (a === 'try') { tag.hidden = true; tag.style.pointerEvents = ''; } else if (r) show(Object.assign({}, info, { carry: r }), cx, cy); };
+          bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct('pil:' + a); if (a === 'try') { regFerme(); viewer.reglageFin(); } else if (r) show(Object.assign({}, info, { carry: r }), cx, cy, true); };
           r2.appendChild(bt);
         }
-        tag.appendChild(r2);
+        corps.appendChild(r2);
         if (d.on) {   // 1.16.56 : l'avant au degre pres
-          line(tr('page.pick.pil.turn')); const r3 = document.createElement('div'); r3.className = 'pickActs';
-          for (const x of [-10, -1, 1, 10]) { const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = 'pil:r:' + x; bt.textContent = (x > 0 ? '+' : '\u2212') + Math.abs(x) + '\u00b0'; bt.onmousedown = e => e.preventDefault(); bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct('pil:r:' + x); if (r) show(Object.assign({}, info, { carry: r }), cx, cy); }; r3.appendChild(bt); }
-          tag.appendChild(r3); line(tr('page.pick.pil.seat'));
+          ligne(tr('page.pick.pil.turn')); const r3 = document.createElement('div'); r3.className = 'pickActs';
+          for (const x of [-10, -1, 1, 10]) { const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = 'pil:r:' + x; bt.textContent = (x > 0 ? '+' : '\u2212') + Math.abs(x) + '\u00b0'; bt.onmousedown = e => e.preventDefault(); bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct('pil:r:' + x); if (r) show(Object.assign({}, info, { carry: r }), cx, cy, true); }; r3.appendChild(bt); }
+          corps.appendChild(r3); ligne(tr('page.pick.pil.seat'));
         }
       }
     }
+    if (regle) { tag.hidden = true; tag.style.pointerEvents = ''; return; }
     tag.style.pointerEvents = acts ? 'auto' : '';
     tag.hidden = false;
-    let bx = cx + 12; if (k && (k.part || (k.pil && k.pil.ui))) { const w = tag.offsetWidth, dr = innerWidth - 8 - w - cx, ga = cx - w - 8; bx = dr >= 170 || dr >= ga ? cx + Math.min(170, Math.max(12, dr)) : cx - w - Math.min(170, ga); }   // 1.15.289 : Element : a l'ecart, pour laisser voir et cliquer les parties voisines
+    let bx = cx + 12; if (k && k.part) { const w = tag.offsetWidth, dr = innerWidth - 8 - w - cx, ga = cx - w - 8; bx = dr >= 170 || dr >= ga ? cx + Math.min(170, Math.max(12, dr)) : cx - w - Math.min(170, ga); }   // 1.15.289 : Element : a l'ecart, pour laisser voir et cliquer les parties voisines
     tag.style.left = Math.max(8, Math.min(innerWidth - tag.offsetWidth - 8, bx)) + 'px';
     tag.style.top = Math.max(8, Math.min(innerHeight - tag.offsetHeight - 8, cy + 12)) + 'px';
-    tm = setTimeout(() => { tag.hidden = true; tag.style.pointerEvents = ''; }, k && ((k.door && k.door.ui) || (k.pil && k.pil.ui)) ? 20000 : 7000);   // 1.15.172 FIX : auto-masquage meme avec boutons, sinon menu permanent
+    tm = setTimeout(() => { tag.hidden = true; tag.style.pointerEvents = ''; }, 7000);   // 1.15.172 FIX : auto-masquage meme avec boutons, sinon menu permanent
     const _hideOutside = ev => { try { if (tag.hidden) return; if (tag.contains(ev.target)) { document.addEventListener('pointerdown', _hideOutside, { once: true }); return; } tag.hidden = true; tag.style.pointerEvents = ''; } catch(e){} }; document.addEventListener('pointerdown', _hideOutside, { once: true });   // 1.15.174 REVERT 173 : click seul tuait le menu suivant, retour pointerdown seul 172 : clic ailleurs ferme la bulle
   };
   viewer.onPick = show;

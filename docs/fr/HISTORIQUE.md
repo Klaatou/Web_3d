@@ -763,6 +763,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 27/12/2026 |            | 1.16.56 | Lot 1.16.56 : partie effacée absente des exports, avant du véhicule au degré, retour de Blender |
 | 27/12/2026 |            | 1.16.57 | Lot 1.16.57 : bouton « tous les feux » pour tout visiteur |
 | 27/12/2026 |            | 1.16.58 | Lot 1.16.58 : avant d'un véhicule d'après la symétrie de l'objet |
+| 28/12/2026 |            | 1.16.59 | Lot 1.16.59 : import conduisible en tuiles, J sur l'objet choisi, fenêtre des réglages |
 
 ## Commandes utiles
 

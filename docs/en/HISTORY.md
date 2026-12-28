@@ -763,6 +763,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 27/12/2026 |            | 1.16.56 | Batch 1.16.56 : erased part absent from the exports, front of the vehicle to the degree, back from Blender |
 | 27/12/2026 |            | 1.16.57 | Batch 1.16.57 : “all the fires” button for any visitor |
 | 27/12/2026 |            | 1.16.58 | Batch 1.16.58 : front of a vehicle from the symmetry of the object |
+| 28/12/2026 |            | 1.16.59 | Batch 1.16.59 : import drivable in tiles, J on the selected object, settings window |
 
 ## Useful commands
 

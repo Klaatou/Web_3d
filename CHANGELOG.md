@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.59 - re-imported car drivable again, settings in their own window
+- Klaatou's observation: a car imported, adjusted, exported again then imported again can no longer be driven (“Nothing to pick up”). **Cause**: in tiles, an object imported while another import was still selected was not listed among the moved objects: neither **U** nor **J** took it. Same fault in the export of the tiles: the moved objects were missing from the zip when an import was selected. The exported file itself was good.
+- **J** only looked at the centre of the screen. It now takes the object selected by the bubble, otherwise the one at the centre, otherwise the nearest vehicle, within 6 m.
+- Klaatou's request: **Adjust the door** and **Set the vehicle** open in a **separate window**, moved by its title. It keeps its place and stays open, even if the avatar walks away.
+- Only the page changes.
+
 ### 27/12/2026: 1.16.58 - the front of a car along its axis
 - Klaatou's observation: “Make drivable” leaves the car askew. **Two causes**: the computation of 1.16.56 was wrong by 4° on a real car, and by 36° with open windows; a setting already made kept its askew front when the kind was clicked again.
 - The axis now comes from the left / right symmetry of the object: a gap of 0.3° at most, measured on the shape of a real Ferrari, with or without open doors and shadow on the ground. Clicking the kind again (**Car**, **Motorcycle**…) redoes the front.

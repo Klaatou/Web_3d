@@ -75,7 +75,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 # place du milieu de l'objet (centre de sa boite) et sa rotation autour de la verticale
 ETAT = """(n => { const o = window.__v.scene.getObjectByName(n); if (!o) return null; o.updateWorldMatrix(true, true); const e = o.matrixWorld.elements; return { p: [e[12], e[13], e[14]], a: Math.atan2(-e[2], e[0]) * 180 / Math.PI }; })"""
-BULLE = """(() => { const t = document.getElementById('nameTag'); return { txt: t.hidden ? '' : t.textContent, acts: t.hidden ? [] : [...t.querySelectorAll('button[data-act]')].map(b => b.dataset.act) }; })()"""
+BULLE = """(() => { const L = ['nameTag', 'regWin'].map(i => document.getElementById(i)).filter(t => t && !t.hidden); return { txt: L.map(t => t.textContent).join(' '), acts: L.flatMap(t => [...t.querySelectorAll('button[data-act]')].map(b => b.dataset.act)) }; })()"""      # bulle et fenetre des reglages (1.16.59)
 
 
 class Page:
@@ -110,7 +110,7 @@ class Page:
         return await self.ev(BULLE)
 
     async def bouton(self, act):
-        await self.ev("a => { const b = document.querySelector(`#nameTag button[data-act='${a}']`); if (!b || document.getElementById('nameTag').hidden) throw new Error('bouton ' + a + ' absent'); b.click(); }", act); await self.pg.wait_for_timeout(150)
+        await self.ev("a => { const b = document.querySelector(`#regWin button[data-act='${a}'], #nameTag:not([hidden]) button[data-act='${a}']`); if (!b) throw new Error('bouton ' + a + ' absent'); b.click(); }", act); await self.pg.wait_for_timeout(150)
         return await self.ev(BULLE)
 
     async def porte(self, n=0):
@@ -164,7 +164,7 @@ async def scenario(br, url, titre, tuile=False):
     await v.ev("document.getElementById('nameTag').hidden = true")
     await v.devant("Door", 1.5); z = await v.avance("Door"); rapport(z > 0.2, T("fermee : elle arrete l'avatar"), z)
     await v.devant("Door"); b = await v.bulle("Door", long=False); ok = await v.attendre(True, ms=2500)
-    rapport(ok and not b["acts"], T("clic simple : elle s'ouvre, sans bulle"), b)
+    rapport(ok and await v.ev("document.getElementById('nameTag').hidden"), T("clic simple : elle s'ouvre, sans bulle"), b)
     await v.ev("window.__v.teleportTo([%f, 10, %f], 0)" % (v.base["Door"][0] + 0.4, v.base["Door"][2] + 1.5)); z = await v.avance("Door", 1300); rapport(z < -0.5, T("ouverte : on passe"), z)
     rapport(await v.attendre(False, ms=7000), T("elle se referme seule"))
     return v
@@ -201,7 +201,7 @@ async def main():
             await v.bouton("fine"); await v.bouton("add"); v.base["Poignee"] = (await v.etat("Poignee"))["p"]; b = await v.bulle("Poignee", dy=0, long=False); n0 = await v.etat("Poignee")
             b = b if "door" in b["acts"] else await v.bulle("Poignee", dy=0)
             await v.bouton("door"); await v.bouton("door:l"); await v.attendre(True, 2); e, q = await v.etat("Battant_forme"), await v.etat("Poignee_forme")
-            rapport(proche(abs(e["a"]), 90) and proche(abs(q["a"]), 90) and math.dist(q["p"], n0["p"]) > 0.8, "groupe : la poignee suit le battant", (e, q)); await v.bouton("fine")
+            rapport(proche(abs(e["a"]), 90) and proche(abs(q["a"]), 90) and math.dist(q["p"], n0["p"]) > 0.8, "groupe : la poignee suit le battant", (e, q)); v.base["Poignee"] = q["p"]; await v.bulle("Poignee", dy=0); await v.bouton("fine")
             await v.ev("document.getElementById('nameTag').hidden = true")
             for i, n in enumerate(("GaucheDoor", "DroiteDoor")):
                 await v.devant(n); await v.bulle(n); await v.bouton("door"); b = await v.bouton("door:" + "lr"[i])
