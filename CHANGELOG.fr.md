@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.69 - avatar personnel, un GLB gardé par le visiteur
+- Demande de Klaatou : venir avec son propre avatar, fait ailleurs. Premier lot : le visiteur est seul à le voir ; les autres voient encore la forme choisie dans les Réglages.
+- **Réglages, « Mon avatar (GLB)… »** : une fenêtre lit le fichier (GLB ou VRM), dit son poids, ses triangles et ses animations, et montre l'avatar au repos, en marche, en course et assis. « Tourner » le fait pivoter d'un quart de tour. Une cinquième vignette permet d'y revenir.
+- **Contrôle** : un fichier illisible ou sans squelette est refusé. Un fichier lourd (plus de 15 Mo, de 100 000 triangles ou une image de plus de 4096 points) donne un simple avertissement.
+- **Le fichier reste dans le navigateur** (IndexedDB `glb2html_avatar`), un exemplaire par site. Rien n'est envoyé, le serveur de présence ne change pas.
+- **Taille et sens** : ramené à 1,75 m, pieds au sol, tourné vers l'avant d'après ses os.
+- **Animations** : celles du fichier (repos, marche, course), sans leur avancée. Celles qui manquent sont fabriquées par la page si les os sont reconnus (noms de Mixamo, VRM, Blender, Unreal, 3ds Max, Quaternius, Grab3D) : c'est le cas des avatars réalistes, livrés en général sans animation. Assis et allongé viennent toujours de la page.
+- Os non reconnus : pas d'animation ajoutée ; assis, il est posé sur le siège.
+- Test : `tests/avatar_perso.py`, et le même parcours avec quatre vrais avatars. **Non essayé** : Windows, Edge, écran tactile, un avatar réaliste fait d'après une photo, un vrai fichier VRM.
+
 ### 28/12/2026 : 1.16.68 - assistant IA : exemples JSON et commandes
 - Constat de Klaatou : l'assistant ne savait pas écrire le bloc JSON d'une radio, qui est pourtant dans `REFERENCE_JSON.md`. **Cause** : tous les blocs de code étaient ignorés à la lecture, exemples JSON et commandes.
 - Ils sont lus. Un exemple JSON annoncé par une ligne en gras est un paragraphe à part, trouvé par ce titre. L'IA a pour consigne de les recopier tels quels.

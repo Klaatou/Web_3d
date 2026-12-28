@@ -773,6 +773,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 28/12/2026 |            | 1.16.66 | Batch 1.16.66 : eight more simple procedures, index |
 | 28/12/2026 |            | 1.16.67 | Batch 1.16.67 : AI assistant: restart in the same window, instructions |
 | 28/12/2026 |            | 1.16.68 | Batch 1.16.68 : AI assistant: JSON examples and commands read, zone written by hand |
+| 28/12/2026 |            | 1.16.69 | Batch 1.16.69 : personal avatar, a GLB kept by the visitor, seen by him only |
 
 ## Useful commands
 

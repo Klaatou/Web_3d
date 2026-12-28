@@ -1592,8 +1592,8 @@ function createViewer(container, cfg0, loader) {
   function updateSelf() {
     const show = walking && W.view !== 'fps' && (!DRIVE.on || !!DRIVE.sp);   // 1.16.30 : au volant, l'avatar est assis dans l'objet, pour lui comme pour les autres (avant : cache pour lui seul)
     if (!show) { if (selfAv && selfAv.visible) { selfAv.visible = false; dirty = true; } return; }
-    const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv;
-    if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv); scene.add(selfAv); selfKey = key; }
+    const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv + '|' + (MONAV ? monAvN : '');
+    if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv, MONAV); scene.add(selfAv); selfKey = key; }
     const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D || W.seat ? ajYaw() : W.yaw; selfAv.userData.sit = !!(D || W.seat); selfAv.userData.lie = selfAv.userData.sit && AJ.l; selfAv.userData.inc = selfAv.userData.sit ? ajInc() : null; avatarGait(selfAv); dirty = true;
   }
   // sol sous un point de caméra : la surface la plus haute à moins de 1 m au-dessus, sinon (point enfoui sous le relief) la plus haute à moins de 12 m au-dessus
@@ -2532,12 +2532,163 @@ function createViewer(container, cfg0, loader) {
     G.userData.limbs = limbs;
     return G;
   }
+  // ---- 1.16.69 : avatar personnel : un GLB du visiteur, garde dans son navigateur (vu de lui seul pour l'instant)
+  // Os reconnus a leur nom : Mixamo, VRM / VRoid, Blender (Rigify, MPFB), Unreal, 3ds Max, Quaternius, KayKit, Grab3D. Les noms arrivent sans « : », « . » ni « / » (GLTFLoader).
+  function avOs(nom) {
+    const c = String(nom || '').replace(/^.*mixamorig\d*[:_]?/i, ''), s = c.toLowerCase();
+    if (/twist|roll|pole|target|ctrl|helper|(^|[^a-z])(ik|fk|mch|org|sec)([^a-z]|$)/.test(s)) return null;
+    const g = /left/.test(s) || /(^|[^a-z])l([^a-z]|$)/.test(s) || /[a-z0-9]L(_?\d+)?$/.test(c), d = /right/.test(s) || /(^|[^a-z])r([^a-z]|$)/.test(s) || /[a-z0-9]R(_?\d+)?$/.test(c);
+    if (/hips?$|pelvis/.test(s) && !g && !d) return 'hips';
+    if (g === d) return null;
+    const n = s.replace(/left|right/g, '').replace(/[^a-z]/g, ''), q = g ? 'L' : 'R', nu = n.replace(/^(def|jbip|bip|valvebiped)+/, '').replace(/^[lr](?=arm$|leg$|thigh|calf|upper|lower|fore|foot|hand)/, '').replace(/^(arm|leg|foot|hand)[lr]$/, '$1');
+    if (/upleg|upperleg|thigh/.test(n)) return 'cuisse' + q;
+    if (/lowerleg|calf|shin|knee/.test(n) || nu === 'leg') return 'tibia' + q;
+    if (/upperarm|uparm/.test(n)) return 'bras' + q;
+    if (/lowerarm|forearm|elbow/.test(n)) return 'avant' + q;
+    if (/foot|ankle/.test(n)) return 'pied' + q;
+    return nu === 'arm' ? 'bras' + q : null;
+  }
+  const AV_H = 1.75;
+  // lit un GLB : { erreur, detail } ou la fiche A de l'avatar (scene d'origine, jamais affichee : chaque avatar affiche en est un clone)
+  async function avatarLire(ab, tour) {
+    let J; try { J = glbSplit(ab).json; } catch (e) { return { erreur: 'file', detail: String(e && e.message || e) }; }
+    if (!(J.skins || []).length) return { erreur: 'skin' };
+    let gl; try { gl = await loader.parseAsync(ab, ''); } catch (e) { return { erreur: 'file', detail: String(e && e.message || e) }; }
+    const sc = gl.scene || (gl.scenes || [])[0]; let skin = 0, tris = 0; const tex = new Set(), os = {}, noms = new Map(), jeu = new Set();
+    if (!sc) return { erreur: 'file', detail: '' };
+    sc.traverse(o => {
+      if (!o.name) { o.name = 'av_' + o.uuid.replace(/-/g, ''); noms.set(o.uuid, o.name); }   // une animation vise un noeud sans nom par son uuid, qu'un clone n'a plus
+      if (o.isLight || o.isCamera) o.visible = false;
+      if (!o.isMesh) return;
+      if (o.isSkinnedMesh) { skin++; for (const b of o.skeleton.bones) jeu.add(b); }
+      const n = o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; tris += n / 3;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const k in m) if (m[k] && m[k].isTexture) tex.add(m[k]);
+    });
+    if (!skin) return { erreur: 'skin' };
+    sc.traverse(o => { if (!jeu.has(o)) return; const k = avOs(o.name); if (k && !os[k]) os[k] = o; });
+    const clips = (gl.animations || []).map(c => { for (const t of c.tracks) { const i = t.name.indexOf('.'), n = noms.get(t.name.slice(0, i)); if (n) t.name = n + t.name.slice(i); } return c; });
+    let cote = 0; for (const t of tex) { const i = t.image; if (i) cote = Math.max(cote, i.width || 0, i.height || 0); }
+    const pose0 = []; sc.traverse(o => pose0.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]));
+    const A = { sc, os, clips, pose0, tex, tour: 0, info: { size: ab.byteLength, tris: Math.round(tris), images: tex.size, cote, os: jeu.size, humain: ['cuisseL', 'cuisseR', 'tibiaL', 'tibiaR', 'brasL', 'brasR'].every(k => os[k]), anims: clips.map(c => c.name) } };
+    try { avatarPrepare(A, tour | 0); } catch (e) { avatarLibere(A); return { erreur: 'file', detail: String(e && e.message || e) }; }
+    return A;
+  }
+  // animation du fichier qui correspond le mieux au mot cherche : le nom le plus court, sans pas de cote, recul, saut...
+  function avClip(clips, oui) {
+    const l = clips.filter(c => c.duration > 0 && oui.test(c.name) && !/back|strafe|left|right|jump|crouch|sneak|turn|start|stop|attack|shoot|gun|carry|hold|sit|lying|laying|death/i.test(c.name)).sort((a, b) => a.name.length - b.name.length);
+    if (!l.length) return null;
+    const c = l[0].clone();
+    for (const t of c.tracks) {   // sur place : l'avancee eventuelle de l'animation est retiree (c'est la page qui deplace l'avatar)
+      if (!/\.position$/.test(t.name) || t.times.length < 2 || !(t.values instanceof Float32Array) || t.values.length !== t.times.length * 3) continue;
+      const v = t.values = t.values.slice(), n = t.times.length, t0 = t.times[0], d = t.times[n - 1] - t0;
+      if (d > 0) for (let k = 0; k < 3; k++) { const e = v[(n - 1) * 3 + k] - v[k]; for (let i = 0; i < n; i++) v[i * 3 + k] -= e * (t.times[i] - t0) / d; }
+    }
+    return c;
+  }
+  // oriente, met a 1,75 m, pieds a 0, et complete les animations : repos, marche, course et assis fabriques avec les os reconnus quand le fichier ne les a pas
+  function avatarPrepare(A, tour) {
+    const os = A.os, G = new THREE.Group(), H = new THREE.Group(), v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion(), pos = (o, r) => r.setFromMatrixPosition(o.matrixWorld);
+    A.tour = tour & 3; const remet = P0 => { for (const [o, p, r, s] of P0) { o.position.copy(p); o.quaternion.copy(r); o.scale.copy(s); } G.updateMatrixWorld(true); };
+    G.add(H); H.add(A.sc); remet(A.pose0);
+    // avant : la gauche du personnage est a sa gauche ; sans os reconnus, +Z (regle du glTF)
+    const pr = os.cuisseL && os.cuisseR ? ['cuisseL', 'cuisseR'] : os.brasL && os.brasR ? ['brasL', 'brasR'] : null; let a = 0;
+    if (pr) { pos(os[pr[0]], v).sub(pos(os[pr[1]], w)); if (Math.hypot(v.x, v.z) > 1e-6) a = Math.round(Math.atan2(-v.z, v.x) / (Math.PI / 2)) * Math.PI / 2; }
+    H.rotation.y = Math.PI - a + A.tour * Math.PI / 2; G.updateMatrixWorld(true);
+    const cl = A.jeu = { idle: avClip(A.clips, /idle|stand|breath|rest/i), walk: avClip(A.clips, /walk|marche/i), run: avClip(A.clips, /run|jog|sprint/i), sit: null }; A.fait = { idle: !!cl.idle, walk: !!cl.walk, run: !!cl.run };
+    const os2 = []; A.sc.traverse(o => { if (o.isBone) os2.push(o); });
+    const photo = () => A.pose0.map(([o]) => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
+    const instant = c => { const m = new THREE.AnimationMixer(A.sc); m.clipAction(c).play(); m.update(0); const r = photo(); m.stopAllAction(); m.uncacheRoot(A.sc); remet(r); return r; };
+    // dirige l'os b (vers son enfant e) dans la direction d, dans le repere de l'avatar (-Z devant, +X a droite)
+    const vise = (b, e, d) => {
+      if (!b || !e) return; pos(e, v).sub(pos(b, w)); if (v.lengthSq() < 1e-12) return; v.normalize(); w.set(d[0], d[1], d[2]).normalize();
+      q.setFromUnitVectors(v, w); q.multiply(b.getWorldQuaternion(qp)); b.parent.getWorldQuaternion(qp); b.quaternion.copy(qp.invert().multiply(q)); b.updateWorldMatrix(false, true);
+    };
+    const bout = o => o && (o.children.find(c => c.isBone && !/twist|roll/i.test(c.name)) || null);
+    const membre = (n1, n2, d1, d2) => { vise(os[n1], os[n2] || bout(os[n1]), d1); if (os[n2]) vise(os[n2], bout(os[n2]), d2); };
+    // jambe ; squelettes ou le pied n'est pas attache au tibia (Quaternius) : il est porte par lui, comme dans la pose de base
+    const libre = {}; for (const c of 'LR') { const t = os['tibia' + c], p = os['pied' + c]; let x = p; while (x && x !== t) x = x.parent; libre[c] = !!(t && p && !x); }
+    const jambe = (c, d1, d2) => {
+      const t = os['tibia' + c], p = os['pied' + c]; if (!libre[c]) return membre('cuisse' + c, 'tibia' + c, d1, d2);
+      const M = t.matrixWorld.clone().invert().multiply(p.matrixWorld), porte = () => { p.parent.matrixWorld.clone().invert().multiply(t.matrixWorld).multiply(M).decompose(p.position, p.quaternion, p.scale); p.updateWorldMatrix(false, true); };
+      vise(os['cuisse' + c], t, d1); porte(); vise(t, p, d2); porte();
+    };
+    const cles = (nom, T, n, f) => {   // n poses regulieres (n = 1 : pose fixe) -> animation
+      const t = [], K = os2.map(() => [[], []]);
+      for (let i = 0; i < n + (n > 1); i++) { remet(base); f(i / n * 2 * Math.PI); t.push(n > 1 ? i / n * T : 0); os2.forEach((o, k) => { K[k][0].push(...o.position.toArray()); K[k][1].push(...o.quaternion.toArray()); }); }
+      return new THREE.AnimationClip(nom, T, os2.flatMap((o, k) => [new THREE.VectorKeyframeTrack(o.name + '.position', t, K[k][0]), new THREE.QuaternionKeyframeTrack(o.name + '.quaternion', t, K[k][1])]));
+    };
+    let base = A.pose0; const hum = A.info.humain, S = { L: -1, R: 1 };
+    if (cl.idle) base = instant(cl.idle);
+    else if (hum) { for (const c of 'LR') membre('bras' + c, 'avant' + c, [S[c] * 0.16, -1, 0.02], [S[c] * 0.1, -1, -0.12]); base = photo(); cl.idle = cles('idle', 1, 1, () => {}); }
+    else if (cl.walk || cl.run) { base = instant(cl.walk || cl.run); cl.idle = cles('idle', 1, 1, () => {}); }
+    if (hum) {
+      const pas = (am, pli, br, cd) => ph => { for (const c of 'LR') {
+        const p = ph + (c === 'L' ? 0 : Math.PI), x = Math.sin(p) * am, k = pli * (0.12 + 0.88 * Math.max(0, Math.cos(p))), y = -Math.sin(p) * br;
+        jambe(c, [S[c] * 0.03, -Math.cos(x), -Math.sin(x)], [S[c] * 0.02, -Math.cos(x - k), -Math.sin(x - k)]);
+        membre('bras' + c, 'avant' + c, [S[c] * 0.16, -Math.cos(y), -Math.sin(y)], [S[c] * 0.08, -Math.cos(y + cd), -Math.sin(y + cd)]); } };
+      if (!cl.walk) cl.walk = cles('walk', 1.05, 16, pas(0.45, 0.8, 0.4, 0.25));
+      if (!cl.run) cl.run = A.fait.walk ? null : cles('run', 0.7, 16, pas(0.75, 1.5, 0.7, 1.3));
+      cl.sit = cles('sit', 1, 1, () => { for (const c of 'LR') { jambe(c, [S[c] * 0.12, -0.05, -1], [0, -1, -0.03]); membre('bras' + c, 'avant' + c, [S[c] * 0.22, -1, -0.35], [-S[c] * 0.05, -0.35, -1]); } });
+      cl.lie = cles('lie', 1, 1, () => { for (const c of 'LR') { jambe(c, [S[c] * 0.04, -1, 0], [S[c] * 0.04, -1, 0]); membre('bras' + c, 'avant' + c, [S[c] * 0.16, -1, 0], [S[c] * 0.1, -1, 0]); } });
+    }
+    remet(base);
+    const boite = () => { const b = new THREE.Box3(); G.updateMatrixWorld(true); A.sc.traverse(o => { if (!o.isMesh || !visibleUp(o)) return; if (o.isSkinnedMesh) { o.computeBoundingBox(); b.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); o.boundingBox = null; } else b.expandByObject(o); }); return b; };
+    let b = boite(); const h = b.max.y - b.min.y; if (!(h > 1e-6) || !Number.isFinite(h)) throw new Error('taille nulle');
+    A.info.haut = h; H.scale.setScalar(AV_H / h); G.updateMatrixWorld(true); b = boite();
+    if (os.hips) pos(os.hips, v); else b.getCenter(v);
+    H.position.set(-v.x, -b.min.y, -v.z); G.updateMatrixWorld(true); A.boite = boite();
+    A.assise = 0;
+    if (cl.sit) {   // dessous des cuisses et du bassin une fois assis : il touche le siege
+      instant(cl.sit); const ys = [], bas = new Set([os.hips, os.cuisseL, os.cuisseR].filter(Boolean));
+      A.sc.traverse(o => { if (!o.isSkinnedMesh) return; const J = o.geometry.attributes.skinIndex, W2 = o.geometry.attributes.skinWeight, n = J.count, st = Math.max(1, Math.floor(n / 4000));
+        for (let i = 0; i < n; i += st) { const p = [W2.getX(i), W2.getY(i), W2.getZ(i), W2.getW(i)], m = p.indexOf(Math.max(...p)); if (bas.has(o.skeleton.bones[[J.getX(i), J.getY(i), J.getZ(i), J.getW(i)][m]])) ys.push(o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).y); } });
+      ys.sort((x, y) => x - y); A.assise = ys.length ? ys[Math.floor(ys.length * 0.05)] : pos(os.cuisseL, v).y - 0.07;
+    }
+    remet(A.pose0); H.remove(A.sc); A.sc.updateMatrixWorld(true);
+    A.H = { p: H.position.clone(), r: H.rotation.y, s: H.scale.x };
+  }
+  function avatarLibere(A) { if (!A || !A.sc) return; for (const t of A.tex) { t.dispose(); if (t.image && t.image.close) t.image.close(); } A.sc.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose(); if (o.skeleton) o.skeleton.dispose(); }); A.sc = null; }
+  // un exemplaire affichable : squelette et matieres a lui, geometrie et images partagees
+  function avatarGlb(A, mat) {
+    const G = new THREE.Group(), H = new THREE.Group(), c = A.sc.clone(true), de = new Map(), va = []; H.position.copy(A.H.p); H.rotation.y = A.H.r; H.scale.setScalar(A.H.s); G.add(H); H.add(c);
+    const paire = (a, b) => { de.set(a, b); for (let i = 0; i < a.children.length; i++) paire(a.children[i], b.children[i]); }; paire(A.sc, c);
+    const ms = new Map(), mm = (m, o) => { let n = ms.get(m); if (!n) { n = m.clone(); mat(n, o); ms.set(m, n); } return n; };
+    for (const [a, b] of de) { if (!b.isMesh) continue; b.material = Array.isArray(a.material) ? a.material.map(m => mm(m, b)) : mm(a.material, b); if (!a.isSkinnedMesh) continue;
+      const s = a.skeleton.clone(); s.bones = s.bones.map(o => de.get(o) || o); b.bind(s, a.bindMatrix); b.frustumCulled = false; va.push(b); }
+    const mx = new THREE.AnimationMixer(c), I = { A, mx, ac: {}, peaux: va, course: 0 };
+    for (const k of ['idle', 'walk', 'run', 'sit', 'lie']) if (A.jeu[k]) { I.ac[k] = mx.clipAction(A.jeu[k]); I.ac[k].play(); }
+    avGlbPose(I, 'idle'); G.userData.limbs = []; G.userData.glb = I; return G;
+  }
+  function avGlbPoids(I, p) { const s = Object.keys(I.ac); for (const k of s) { I.ac[k].enabled = true; I.ac[k].setEffectiveWeight(p[k] || 0); } }
+  function avGlbPose(I, k) { avGlbPoids(I, { [I.ac[k] ? k : 'idle']: 1 }); I.mx.update(0); for (const o of I.peaux) { o.boundingSphere = null; o.boundingBox = null; } }
+  function avGlbMarche(I, sp, amp, dt) {   // melange repos / marche / course d'apres la vitesse
+    dt = Math.min(dt, 0.1); const c = Math.min(1, Math.max(0, (sp - 2.1) / 0.8)); I.course += (c - I.course) * Math.min(1, dt * 8);
+    const a = I.ac, r = a.run ? (a.walk ? I.course : 1) : 0, m = a.walk || a.run ? amp : 0;
+    if (a.walk) a.walk.setEffectiveTimeScale(Math.max(0.5, Math.min(2.2, sp / 1.6))); if (a.run) a.run.setEffectiveTimeScale(Math.max(0.5, Math.min(1.7, sp / 3.5)));
+    avGlbPoids(I, { idle: 1 - m, walk: a.walk ? m * (1 - r) : 0, run: m * r }); I.mx.update(dt); return amp > 0;
+  }
+  function avatarCorpsLibere(b) { if (b.userData.glb) { const I = b.userData.glb; I.mx.stopAllAction(); I.mx.uncacheRoot(I.mx.getRoot()); for (const o of I.peaux) o.skeleton.dispose(); b.traverse(o => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose(); }); return; } b.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+  // apercu anime dans un canevas de la fenetre « Mon avatar » : moteur de rendu a part, rendu a la fermeture
+  function avatarScene(cv, A) {
+    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, cv.width / cv.height, 0.1, 50); let b = null, mode = 'walk', t = 0, id = 0, fin = false;
+    r.setPixelRatio(1); r.setSize(cv.width, cv.height, false); r.setClearColor(0, 0); sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa8, 1.9)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, 3, -4); sc.add(dl);
+    cam.position.set(0, 1.0, -4.9); cam.lookAt(0, 0.9, 0);
+    const corps = () => { if (b) { sc.remove(b); avatarCorpsLibere(b); } b = avatarGlb(A, m => { if (m.metalness > 0.2) m.metalness = 0.2; }); b.rotation.y = -0.45; sc.add(b); pose(mode); };   // sans environnement, un metal serait noir
+    const pose = m => { mode = m; if (m === 'sit' || m === 'idle') avGlbPose(b.userData.glb, m); b.position.y = m === 'sit' ? 0.5 - A.assise : 0; };
+    const pas = dt => { const I = b.userData.glb; if (mode === 'walk' || mode === 'run') { I.course = mode === 'run' ? 1 : 0; avGlbMarche(I, mode === 'run' ? 3.5 : 1.6, 1, dt); } else if (mode === 'idle') I.mx.update(dt); r.render(sc, cam); };
+    const boucle = n => { if (fin) return; id = requestAnimationFrame(boucle); const dt = t ? (n - t) / 1000 : 0; if (t && dt < 0.03) return; t = n; pas(Math.min(0.1, dt)); };
+    corps(); id = requestAnimationFrame(boucle);
+    return { pose, get mode() { return mode; }, tourne() { avatarPrepare(A, A.tour + 1); corps(); }, get corps() { return b; },
+      vignette() { const m = mode; pose('idle'); r.render(sc, cam); const u = cv.toDataURL('image/png'); pose(m); return u; },
+      ferme() { if (fin) return; fin = true; cancelAnimationFrame(id); sc.remove(b); avatarCorpsLibere(b); r.dispose(); r.forceContextLoss(); } };
+  }
+  let MONAV = null, monAvN = 0;   // avatar personnel en service (fiche de avatarLire)
   // remplace le corps de l'avatar g par celui du type av (le nom, l'impulsion et le losange ne bougent pas)
-  function avatarSetType(g, av, color) {
+  function avatarSetType(g, av, color, A) {
     const old = g.userData.bodyG;
-    if (old) { g.remove(old); old.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    if (old) { g.remove(old); avatarCorpsLibere(old); }
     av = Number.isInteger(av) && av >= 0 && av < AV_N ? av : 0;
-    const b = avatarBody(av, color); g.add(b);
+    const b = A ? avatarGlb(A, (m, o) => { blendApply(m, o); metalApply(m); }) : avatarBody(av, color); g.add(b);
     g.userData.bodyG = b; g.userData.av = av; g.userData.gt = undefined;
   }
   // marche : bras et jambes se balancent selon la vitesse reellement parcourue (les pairs sont lisses, pas animes par le serveur), l'animal fait de petits rebonds ; vrai tant que ca bouge
@@ -2555,6 +2706,7 @@ function createViewer(container, cfg0, loader) {
     if (u.amp < 0.01) u.amp = 0;
     u.ph += sp * dt * 4.5;
     if (!b) return false;
+    if (b.userData.glb) return avGlbMarche(b.userData.glb, sp, u.amp, dt);   // 1.16.69
     const sw = Math.sin(u.ph) * 0.7 * u.amp;
     for (const l of b.userData.limbs) l.o.rotation.x = sw * l.s;
     if (u.av >> 1 === 3) b.position.y = Math.abs(Math.sin(u.ph)) * 0.05 * u.amp;
@@ -2570,6 +2722,11 @@ function createViewer(container, cfg0, loader) {
   const incOk = i => (Array.isArray(i) && i.length === 2 && i.every(x => Number.isFinite(x) && Math.abs(x) <= 3.2) ? [i[0], i[1]] : null);
   function avatarSit(g, on) {
     const b = g.userData.bodyG, T = g.userData.av >> 1; b.userData.sit = on; dirty = true;
+    if (b.userData.glb) {   // 1.16.69 : avatar personnel : pose assise de ses os ; allonge : sur le dos, comme les autres
+      const I = b.userData.glb, A = I.A; avGlbPose(I, on === 1 ? 'sit' : on === 2 ? 'lie' : 'idle'); b.scale.y = 1; b.rotation.x = on === 2 ? Math.PI / 2 : 0;
+      if (on === 2) b.position.set(0, SIT_H + 0.02 + A.boite.max.z, -AV_H / 2); else b.position.set(0, on ? SIT_H - A.assise : 0, 0);
+      return;
+    }
     for (const l of b.userData.limbs) { l.o.rotation.x = !on ? 0 : l.k ? Math.PI / 2 - 0.05 : 0.7; if (l.k) l.k.rotation.x = on ? -Math.PI / 2 + 0.05 : 0; }
     const j = b.userData.limbs.find(l => l.k); b.position.y = !on ? 0 : j ? SIT_H + 0.07 - j.o.position.y : SIT_H; b.scale.y = on && !j ? (T === 0 ? 0.7 : 0.8) : 1; b.position.z = on && T === 3 ? -0.18 : 0;
     b.rotation.x = 0; if (on !== 2 || T === 3) return;   // 1.16.46 : allonge sur le dos, tete a l'oppose du regard, milieu du corps a la place du siege ; un animal reste assis
@@ -2579,9 +2736,9 @@ function createViewer(container, cfg0, loader) {
     b.traverse(o => { if (!o.isMesh || !o.geometry) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); x.union(new THREE.Box3().copy(o.geometry.boundingBox).applyMatrix4(m.copy(q).multiply(iv).multiply(o.matrixWorld))); });
     b.rotation.x = Math.PI / 2; if (!x.isEmpty()) b.position.set(0, SIT_H + 0.02 - x.min.y, -(x.min.z + x.max.z) / 2);
   }
-  function makeAvatar(name, color, av) {
+  function makeAvatar(name, color, av, A) {
     const g = new THREE.Group();
-    avatarSetType(g, av, color);
+    avatarSetType(g, av, color, A);
     const label = makeLabel(name); label.position.y = 2.1; g.add(label);
     if (cfg.pulse !== false) { const pu = makePulse(false); pu.position.y = 1.81; g.add(pu); g.userData.pulse = pu; }   // 1.13.68
     // losange flottant (style « plumbob ») à la couleur du visiteur, avec contour noir : visible sans dépendre de la couleur, masqué par les murs
@@ -2622,7 +2779,7 @@ function createViewer(container, cfg0, loader) {
   function removeBubble(q) { if (q.bubble) { q.g.remove(q.bubble); q.bubble.material.map.dispose(); q.bubble.material.dispose(); q.bubble = null; } }
   function showBubble(q, text) { removeBubble(q); q.bubble = makeBubble(text); q.bubbleUntil = cfg.chatFade > 0 ? performance.now() + cfg.chatFade * 1000 : Infinity; q.g.add(q.bubble); }
   function disposeAvatar(g) {
-    scene.remove(g);
+    scene.remove(g); const b = g.userData.bodyG; if (b && b.userData.glb) { g.remove(b); avatarCorpsLibere(b); }   // 1.16.69 : geometrie et images de l'avatar personnel gardees
     g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && !o.material.map.userData.shared) o.material.map.dispose(); o.material.dispose(); } });
   }
   function addPeer(q) {
@@ -9425,6 +9582,10 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       P.myAv = a; pushAv();
       if (walking) updateSelf();
     },
+    // 1.16.69 : avatar personnel : lecture et controle d'un GLB, apercu anime, mise en service (null : retour a la forme choisie)
+    avatarLire, avatarScene, avatarLibere,
+    setMonAvatar(A) { const v = MONAV; MONAV = A || null; monAvN++; if (selfAv) { disposeAvatar(selfAv); selfAv = null; } if (v && v !== MONAV) avatarLibere(v); if (walking) updateSelf(); dirty = true; },
+    get monAvatar() { return MONAV; }, get monCorps() { return selfAv ? selfAv.userData.bodyG : null; },
     get seated() { return !!W.seat; }, get adjusting() { return AJ.open && !!ajSiege(); }, set adjusting(v) { AJ.open = !!v && !!ajSiege(); }, get adjustFine() { return !!AJ.fin; }, set adjustFine(v) { AJ.fin = !!v; }, get adjustLie() { return AJ.l; }, set adjustLie(v) { if (ajSiege()) { AJ.l = !!v; ajGarde(); } },
     adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, reglageFin: () => { PORTE_UI = PIL_UI = null; }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
     get myAvatar() { return P.myAv; },

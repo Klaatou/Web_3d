@@ -773,6 +773,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 28/12/2026 |            | 1.16.66 | Lot 1.16.66 : huit procédures simples de plus, index |
 | 28/12/2026 |            | 1.16.67 | Lot 1.16.67 : assistant IA : relance dans la même fenêtre, mode d'emploi |
 | 28/12/2026 |            | 1.16.68 | Lot 1.16.68 : assistant IA : exemples JSON et commandes lus, zone écrite à la main |
+| 28/12/2026 |            | 1.16.69 | Lot 1.16.69 : avatar personnel, un GLB gardé par le visiteur, vu de lui seul |
 
 ## Commandes utiles
 

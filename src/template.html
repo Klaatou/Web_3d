@@ -243,6 +243,10 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #regWin{position:fixed;right:10px;top:70px;z-index:30;box-sizing:border-box;width:330px;max-width:98vw;max-height:86vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff5;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
 #regWin .rgT{display:flex;align-items:center;gap:8px;cursor:move;touch-action:none;user-select:none}#regWin .rgT b{flex:1;word-break:break-word}#regWin .rgC>div{margin-top:6px}#regWin .pickActs{display:flex;flex-wrap:wrap;gap:6px}
 #regWin button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}#regWin button:hover{background:#000;color:#fff}
+#avWin{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:48;box-sizing:border-box;width:340px;max-width:96vw;max-height:94vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
+#avWin[hidden]{display:none}#avWin>div{margin-top:6px}#avWin .avT{display:flex;align-items:center;margin:0;cursor:move;touch-action:none;user-select:none}#avWin .avT b{flex:1}#avWin .avB{display:flex;flex-wrap:wrap;gap:6px}#avWin canvas{display:block;margin:0 auto;max-width:100%;background:#d9e8f5;border:1px solid #000;border-radius:4px}#avWin canvas[hidden]{display:none}
+#avWin button{font:inherit;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}#avWin button:hover:enabled{background:#000;color:#fff}#avWin button:disabled{opacity:.45;cursor:default}#avWin button[aria-pressed=true]{border-width:3px;padding:1px 7px;font-weight:bold}
+body.touch #avWin{font-size:14px}body.touch #avWin button{min-height:40px}
 body.touch #regWin{z-index:47;font-size:14px;max-width:92vw}body.touch #regWin button{min-height:40px;font-size:14px}
 #modPanel{position:fixed;right:10px;bottom:56px;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;width:360px;min-width:230px;min-height:120px;max-width:98vw;max-height:92vh;overflow:hidden;resize:both;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}#modPanel:not([style*=height]){max-height:50vh}#modPanel .dr{display:flex;align-items:center;gap:8px;margin-top:5px}#modPanel .mh{margin-top:0;cursor:move;touch-action:none;user-select:none}#modPanel .ma{flex-wrap:wrap}#modPanel .ml{flex:1 1 auto;min-height:0;overflow:auto;margin-top:5px;border-top:1px solid #000}#modPanel .dn{flex:1;word-break:break-word}#modPanel button,#modPanel label{font:inherit;font-size:12px;cursor:pointer}#modPanel button{padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000}   /* 1.15.255 ; 1.15.266 : fenetre deplacable et redimensionnable */
 body.touch #modPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:47;max-width:92vw;max-height:70vh;font-size:14px}body.touch #modPanel button,body.touch #modPanel label{min-height:40px;font-size:14px}
@@ -1096,13 +1100,13 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
 const SRC_KEY = 'glb2html_src_' + (C.room || 'x');   // 1.15.232
 const VIS = (() => {
-  const d = { color: null, avType: 0, avSex: 0, compass: true, state: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
+  const d = { color: null, avType: 0, avSex: 0, avMine: false, compass: true, state: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
     const s = JSON.parse(localStorage.getItem('glb2html_visitor') || '{}');
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
     if (Number.isInteger(s.avType) && s.avType >= 0 && s.avType < 4) d.avType = s.avType;   // 1.14.34 : forme de l'avatar (quille, humanoide, robot, animal doux) et variante (masculin, feminin)
     if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 2) d.avSex = s.avSex;
-    for (const k of ['compass', 'state', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
+    for (const k of ['avMine', 'compass', 'state', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
     const r = JSON.parse(localStorage.getItem(SRC_KEY) || '{}');   // 1.15.232 : radio, musique et video des zones : choix retenu par region (avant : pour tout le site, un choix fait au concert coupait les sons des autres regions)
     for (const k of ['radio', 'music', 'video', 'ambient']) if (r && typeof r[k] === 'boolean') d[k] = r[k];   // 1.15.234 : ambient aussi, par region
     if (['icon', 'box'].includes(s.fxAsk)) d.fxAsk = s.fxAsk;   // 1.12.28 : propositions d'effets (reflets, rendu leger) : icone clignotante (defaut) ou message
@@ -1549,6 +1553,24 @@ viewer.onDoorSound = x => SND.door(x);   // 1.16.6 : bruit des portes, au volume
 viewer.videoSound = () => VIS.sounds && VIS.video && !SRC.mute && SRC.win === 'video' && !srcFrameOn() && SND.acted() ? Math.max(0, Math.min(1, VIS.srcVolume / 100)) : 0;   // 1.12.9 : son des ecrans video (zones avec sound: true) ; 1.12.21 : seulement si l'ecran gagne l'arbitrage, case Videos cochee, son des sources non coupe et aucune fenetre flottante chargee
 viewer.setMyColor(VIS.color);
 viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex);
+// 1.16.69 : avatar personnel (GLB du visiteur) : le fichier reste dans ce navigateur (IndexedDB, un exemplaire par site), avec son nom et le quart de tour choisi
+const MONAV = (() => {
+  const db = f => new Promise((ok, non) => { const r = indexedDB.open('glb2html_avatar', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onerror = () => non(r.error); r.onsuccess = () => { const t = r.result.transaction('a', 'readwrite'), q = f(t.objectStore('a')); t.oncomplete = () => { r.result.close(); ok(q && q.result); }; t.onerror = t.onabort = () => { r.result.close(); non(t.error); }; }; });
+  const M = { f: null, pret: null, change: () => {} };   // f : fichier garde { name, buf, tour, img }
+  const lire = async () => { try { const f = await db(s => s.get('moi')); return f && f.buf instanceof ArrayBuffer ? f : null; } catch (e) { return null; } };
+  const mettre = async on => {   // sert l'avatar garde, ou revient a la forme choisie
+    if (!on || !M.f) { VIS.avMine = false; visSave(); if (viewer.monAvatar) viewer.setMonAvatar(null); M.change(); return false; }
+    VIS.avMine = true; visSave(); M.change(); const f = M.f; if (viewer.monAvatar && viewer.monAvatar.fichier === f) return true;
+    const A = await viewer.avatarLire(f.buf.slice(0), f.tour); if (A.erreur) { VIS.avMine = false; visSave(); M.change(); toast(tr('page.av.err.' + A.erreur)); return false; }
+    if (M.f !== f || !VIS.avMine) { viewer.avatarLibere(A); return false; }
+    A.fichier = f; viewer.setMonAvatar(A); return true;
+  };
+  M.mettre = mettre;
+  M.garder = async (f, A) => { M.f = f; A.fichier = f; viewer.setMonAvatar(A); VIS.avMine = true; visSave(); M.change(); try { await db(s => s.put(f, 'moi')); return true; } catch (e) { console.log('[avatar]', e); return false; } };
+  M.retirer = async () => { M.f = null; await mettre(false); try { await db(s => s.delete('moi')); } catch (e) {} };
+  if (C.walk) M.pret = lire().then(f => { if (!M.f) M.f = f; M.change(); if (VIS.avMine) return mettre(!!M.f); }).catch(e => console.log('[avatar]', e));
+  return M;
+})();
 if (C.presenceUrl && C.walk) viewer.onPeer = kind => { if (kind === 'join' && VIS.soundJoin) SND.join(); else if (kind === 'leave' && VIS.soundLeave) SND.leave(); };
 // v37 : boussole en haut au centre : point cardinal et degrés (« NE 45° »), sans dépendre de la couleur ; masquée par la case des réglages visiteur ou --no-compass
 const compassEl = document.getElementById('compass'), CARD = tr('page.compass.dirs').split(' ');
@@ -1861,15 +1883,64 @@ if (C.panel !== false) {
         const b = mk('button', { type: 'button', id: 'visAvT' + i }), im = mk('img', { width: 72, height: 90, alt: '' }), cp = mk('span');
         b.style.cssText = 'display:flex;flex-direction:column;align-items:center;margin:0;background:#d9e8f5;font-size:11px';
         im.style.display = 'block'; im.hidden = true; b.append(im, cp);
-        b.onclick = () => { VIS.avType = i; apply(); };
+        b.onclick = () => { VIS.avType = i; apply(); MONAV.mettre(false); };
         row.append(b); bt.push({ b, im, cp });
       }
-      const mark = () => bt.forEach((x, i) => { const on = i === VIS.avType; x.b.setAttribute('aria-pressed', String(on)); x.b.style.border = on ? '3px solid #000' : '1px solid #000'; x.b.style.padding = on ? '1px' : '3px'; x.cp.textContent = (on ? '\u2605 ' : '') + names[i]; });
+      const mark = () => bt.forEach((x, i) => { const on = i === (VIS.avMine ? 4 : VIS.avType); x.b.setAttribute('aria-pressed', String(on)); x.b.style.border = on ? '3px solid #000' : '1px solid #000'; x.b.style.padding = on ? '1px' : '3px'; x.cp.textContent = (on ? '\u2605 ' : '') + names[i]; });
+      names.push(tr('page.av.mine'));
       let pvT = 0;
-      const draw = () => { clearTimeout(pvT); pvT = setTimeout(() => { const us = viewer.avatarPreviews([0, 1, 2, 3].map(i => i * 2 + VIS.avSex), viewer.myColorNow, 144, 180); bt.forEach((x, i) => { const u = us && us[i]; x.im.hidden = !u; if (u) x.im.src = u; }); }, 150); };
+      const draw = () => { clearTimeout(pvT); pvT = setTimeout(() => { const us = viewer.avatarPreviews([0, 1, 2, 3].map(i => i * 2 + VIS.avSex), viewer.myColorNow, 144, 180); bt.forEach((x, i) => { if (i > 3) return; const u = us && us[i]; x.im.hidden = !u; if (u) x.im.src = u; }); }, 150); };
       const apply = () => { VIS.avSex = +sSex.value; viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex); visSave(); mark(); draw(); };
       sSex.onchange = apply; inCol.addEventListener('input', draw); cbCol.addEventListener('change', draw);
       const la = mk('label'); la.append(mk('span', { textContent: tr('page.opt.avatar') }), sSex); tipq(la, tr('page.tip.avatar')); Z.av.append(la, row);
+      {   // 1.16.69 : cinquieme vignette : l'avatar personnel, et sa fenetre
+        const b = mk('button', { type: 'button', id: 'visAvMine' }), im = mk('img', { width: 72, height: 90, alt: '' }), cp = mk('span'); b.style.cssText = bt[0].b.style.cssText; im.style.display = 'block'; b.append(im, cp); row.append(b); bt.push({ b, im, cp });
+        const o = mk('button', { type: 'button', id: 'visAvFile', textContent: tr('page.av.btn') }); tipq(o, tr('page.av.tip')); Z.av.append(o);
+        b.onclick = () => { if (MONAV.f) MONAV.mettre(true); else ouvre(); }; o.onclick = () => ouvre();
+        MONAV.change = () => { b.hidden = !MONAV.f; b.style.display = MONAV.f ? 'flex' : 'none'; im.hidden = !(MONAV.f && MONAV.f.img); if (!im.hidden) im.src = MONAV.f.img; mark(); };
+        MONAV.change();
+        let W = null, A = null, S = null, F = null, tour = 0;   // fenetre, fiche lue, apercu, fichier a l'essai
+        const vide = () => { tour++; if (S) S.ferme(); S = null; if (A) viewer.avatarLibere(A); A = null; F = null; };
+        const ferme = () => { vide(); if (W) W.w.remove(); W = null; };
+        const essai = async (f, neuf) => {   // lit un fichier, dit ce qu'il vaut, montre l'apercu
+          vide(); const moi = tour, w = W; w.cv.hidden = w.poses.hidden = true; w.use.disabled = w.turn.disabled = true; w.res.textContent = tr('page.av.reading');
+          let a; try { if (neuf) f = { name: f.name, buf: await f.arrayBuffer(), tour: 0, img: '' }; a = await viewer.avatarLire(f.buf.slice(0), f.tour); } catch (e) { a = { erreur: 'file', detail: String(e && e.message || e) }; }
+          if (moi !== tour || W !== w) { if (!a.erreur) viewer.avatarLibere(a); return; }
+          w.res.textContent = ''; const l = t => w.res.append(mk('div', { textContent: t }));
+          l(f.name || '');
+          if (a.erreur) { l(tr('page.av.err.' + a.erreur)); if (a.detail) l(a.detail.slice(0, 200)); return; }
+          A = a; F = f; const n = a.info, mo = n.size / 1048576;
+          l(tr('page.av.info', i18nNum(mo, 1), i18nNum(n.tris, 0), n.images));
+          const fait = ['idle', 'walk', 'run'].filter(k => a.fait[k]).map(k => tr('page.av.pose.' + k)), autres = ['idle', 'walk', 'run'].filter(k => a.jeu[k] && !a.fait[k]).map(k => tr('page.av.pose.' + k));
+          if (fait.length) l(tr('page.av.anim.file', fait.join(', ')));
+          if (n.humain && autres.length) l(tr('page.av.anim.made', autres.join(', ')));
+          if (!n.humain) l(tr('page.av.anim.none'));
+          if (mo > 15 || n.tris > 100000 || n.cote > 4096) l(tr('page.av.heavy'));
+          w.cv.hidden = w.poses.hidden = false; w.use.disabled = w.turn.disabled = false;
+          const cv = mk('canvas', { id: 'avCanvas', width: 300, height: 330 }); w.cv.replaceWith(cv); w.cv = cv;   // un canevas dont le moteur a ete rendu ne ressert pas
+          try { S = viewer.avatarScene(cv, a); pose('walk'); } catch (e) { console.log('[avatar]', e); cv.hidden = w.poses.hidden = true; }   // pas de second moteur 3D : l'avatar reste utilisable
+        };
+        const pose = k => { if (S) S.pose(k); for (const x of W.poses.children) x.setAttribute('aria-pressed', String(x.dataset.k === k)); };
+        const ouvre = () => {
+          if (W) return; const w = mk('div', { id: 'avWin' }), h = mk('div', { className: 'avT' }), x = mk('button', { type: 'button', textContent: '\u00d7', title: tr('page.dj.close') }), inp = mk('input', { type: 'file', id: 'avInput', accept: '.glb,.vrm,model/gltf-binary', hidden: true });
+          const bb = (id, k, f) => mk('button', { type: 'button', id, textContent: tr(k), onclick: f }), ch = bb('avChoose', 'page.av.choose', () => inp.click()), turn = bb('avTurn', 'page.av.turn', () => { if (S) { S.tourne(); F.tour = A.tour; } });
+          const use = bb('avUse', 'page.av.use', async () => {
+            if (!A) return; const f = { name: F.name, buf: F.buf, tour: A.tour, img: S ? S.vignette() : '' }, a = A; if (S) S.ferme(); S = null; A = null; ferme();
+            if (viewer.walking && viewer.view === 'fps') viewer.setView('tps');   // sinon il ne verrait rien changer
+            toast(tr((await MONAV.garder(f, a)) ? 'page.av.used' : 'page.av.notkept'));
+          }), rem = bb('avRemove', 'page.av.remove', async () => { vide(); await MONAV.retirer(); ferme(); });
+          const res = mk('div', { id: 'avRes' }), cv = mk('canvas', { hidden: true }), poses = mk('div', { className: 'avB', hidden: true }), bas = mk('div', { className: 'avB' });
+          for (const k of ['idle', 'walk', 'run', 'sit']) { const p = mk('button', { type: 'button', textContent: tr('page.av.pose.' + k), onclick: () => pose(k) }); p.dataset.k = k; poses.append(p); }
+          use.disabled = turn.disabled = true; rem.hidden = !MONAV.f; x.onclick = ferme; h.append(mk('b', { textContent: tr('page.av.title') }), x); bas.append(use, turn, rem);
+          const l1 = mk('div', { className: 'avB' }); l1.append(ch, inp);
+          w.append(h, l1, res, cv, poses, bas, mk('div', { textContent: tr('page.av.face') }), mk('div', { textContent: tr('page.av.local') })); document.body.append(w); W = { w, cv, res, poses, use, turn };
+          w.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });   // les boutons ne prennent pas le clavier : on peut marcher fenetre ouverte
+          let d = null; h.onpointerdown = e => { if (e.button !== 0 || e.target === x) return; e.preventDefault(); const r = w.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top }; try { h.setPointerCapture(e.pointerId); } catch (z) {} };
+          h.onpointermove = e => { if (!d) return; w.style.transform = 'none'; w.style.left = Math.max(0, Math.min(innerWidth - w.offsetWidth, e.clientX - d.x)) + 'px'; w.style.top = Math.max(0, Math.min(innerHeight - 40, e.clientY - d.y)) + 'px'; }; h.onpointerup = h.onpointercancel = () => { d = null; };
+          inp.onchange = () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) essai(f, true); };
+          if (MONAV.f) essai(MONAV.f, false);
+        };
+      }
       mark(); draw();
     }
     showCol();

@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.69 - personal avatar, a GLB kept by the visitor
+- Request by Klaatou: come with one's own avatar, made elsewhere. First batch: only the visitor himself sees it; the others still see the shape chosen in Settings.
+- **Settings, "My avatar (GLB)…"**: a window reads the file (GLB or VRM), gives its weight, its triangles and its animations, and shows the avatar idle, walking, running and sitting. "Turn" rotates it by a quarter turn. A fifth thumbnail brings it back.
+- **Check**: an unreadable file or one without a skeleton is refused. A heavy file (over 15 MB, over 100,000 triangles or an image over 4096 pixels) only gives a warning.
+- **The file stays in the browser** (IndexedDB `glb2html_avatar`), one copy per site. Nothing is sent, the presence server does not change.
+- **Size and direction**: brought to 1.75 m, feet on the ground, turned forward according to its bones.
+- **Animations**: those of the file (idle, walk, run), without their forward motion. The missing ones are made by the page if the bones are recognised (names of Mixamo, VRM, Blender, Unreal, 3ds Max, Quaternius, Grab3D): this is the case of realistic avatars, usually delivered without animation. Sitting and lying always come from the page.
+- Bones not recognised: no animation added; when sitting, it is placed on the seat.
+- Test: `tests/avatar_perso.py`, and the same run with four real avatars. **Not tried**: Windows, Edge, touch screen, a realistic avatar made from a photo, a real VRM file.
+
 ### 28/12/2026: 1.16.68 - AI assistant: JSON examples and commands
 - Seen by Klaatou: the assistant could not write the JSON block of a radio, although it is in `REFERENCE_JSON.md`. **Cause**: all the code blocks were ignored when reading, JSON examples and commands.
 - They are read. A JSON example announced by a bold line is a paragraph of its own, found by this title. The AI is told to copy them as they are.
