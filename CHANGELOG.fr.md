@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.67 - assistant IA : relance dans la même fenêtre, mode d'emploi
+- Demande de Klaatou : relancer l'assistant sans fermer sa fenêtre ni retaper la commande.
+- **Seul** : il se relance quand son programme, `assistant.json` ou les documents de `--docs` changent. Un fichier réécrit à l'identique par le build ne compte pas. Les réponses en cours se terminent et les limites du jour sont gardées.
+- **À la main** : **r** puis **Entrée** dans sa fenêtre.
+- Réglage ou programme cassé : il le dit et continue avec l'ancien.
+- **Mode d'emploi** : `PROCEDURES_SIMPLES.md` § 28 (installation, morceau de page à copier), `MANUEL.md` § 10.32, `REFERENCE_JSON.md` § 11.23, modèle de menace, README, index, historiques.
+- **Test `samples`** : il échouait depuis la 1.16.42 et la 1.16.60. L'exemple de config portait encore l'ancienne force des lumières (`oarLight` à 1), et le modèle de l'assistant n'était pas compté.
+- Tests : `tests/assistant_server.py`, `tests/samples.py`. **Non essayé** : Windows.
+
 ### 28/12/2026 : 1.16.66 - documents : huit procédures simples de plus
 - `PROCEDURES_SIMPLES.md` § 20 à § 27 : conduire et rendre pilotable ; rendre une porte ouvrable ; s'asseoir et régler sa place ; éteindre un feu, une lampe ou un son, effacer un son ; repères du cartouche Affichage, téléporteurs, écran propre ; aller et retour par Blender et GLB trop lourd ; options `--doors-only` à `--effects-only` et `--missing-objects` ; `scripts_oar.py`.
 - Index : treize lignes de plus, dont l'assistant IA se sert pour chercher.

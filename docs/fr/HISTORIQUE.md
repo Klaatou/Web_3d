@@ -764,6 +764,14 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 27/12/2026 |            | 1.16.57 | Lot 1.16.57 : bouton « tous les feux » pour tout visiteur |
 | 27/12/2026 |            | 1.16.58 | Lot 1.16.58 : avant d'un véhicule d'après la symétrie de l'objet |
 | 28/12/2026 |            | 1.16.59 | Lot 1.16.59 : import conduisible en tuiles, J sur l'objet choisi, fenêtre des réglages |
+| 28/12/2026 |            | 1.16.60 | Lot 1.16.60 : assistant IA de la page d'accueil, le programme |
+| 28/12/2026 |            | 1.16.61 | Lot 1.16.61 : assistant IA : réponses complètes, régions du site seulement |
+| 28/12/2026 |            | 1.16.62 | Lot 1.16.62 : assistant IA : documents dans la langue de la question |
+| 28/12/2026 |            | 1.16.63 | Lot 1.16.63 : assistant IA : adresses de la démo et du téléchargement |
+| 28/12/2026 |            | 1.16.64 | Lot 1.16.64 : assistant IA : quatre documents de plus |
+| 28/12/2026 |            | 1.16.65 | Lot 1.16.65 : assistant IA : OpenRouter gratuit, raisons des échecs |
+| 28/12/2026 |            | 1.16.66 | Lot 1.16.66 : huit procédures simples de plus, index |
+| 28/12/2026 |            | 1.16.67 | Lot 1.16.67 : assistant IA : relance dans la même fenêtre, mode d'emploi |
 
 ## Commandes utiles
 

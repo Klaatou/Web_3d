@@ -36,7 +36,7 @@ rapport([str(n) + ". **" in "\n".join(m[3] for m in r) for n in range(1, 8)] == 
 for l, sujet, n, man in (("fr", "%s une radio dans ma région", "14.", "5.19"), ("fr", "%s de la musique dans ma région", "15.", "5.20"), ("fr", "%s une vidéo dans ma région", "17.", "5.21"), ("en", "%s a radio in my region", "14.", "5.19"), ("en", "%s music in my region", "15.", "5.20"), ("en", "%s a video in my region", "17.", "5.21")):
     r = [docs[l].chercher(sujet % v) for v in (("mettre", "poser", "ajouter") if l == "fr" else ("put", "place", "add"))]
     rapport(all(x[0][1].startswith((n + " ", man + " ")) and any(m[0] in ("PROCEDURES_SIMPLES.md", "SIMPLE_PROCEDURES.md") and m[1].startswith(n + " ") for m in x) for x in r), f"{l} : « {sujet} » : le bon sujet en tête et le pas à pas donné, quel que soit le verbe", [[m[:2] for m in x] for x in r])
-for l, q, n in (("fr", "Comment conduire une voiture ?", "20."), ("fr", "Comment faire une porte qui s'ouvre ?", "21."), ("fr", "Comment s'asseoir ?", "22."), ("fr", "Comment supprimer un son de ma région ?", "23."), ("fr", "Mon GLB est refusé, trop lourd", "25."), ("fr", "Ajouter les véhicules à mes anciennes régions", "26."), ("en", "How do I put out a fire?", "23."), ("en", "My imported GLB is too heavy", "25.")):
+for l, q, n in (("fr", "Comment conduire une voiture ?", "20."), ("fr", "Comment faire une porte qui s'ouvre ?", "21."), ("fr", "Comment s'asseoir ?", "22."), ("fr", "Comment supprimer un son de ma région ?", "23."), ("fr", "Mon GLB est refusé, trop lourd", "25."), ("fr", "Ajouter les véhicules à mes anciennes régions", "26."), ("fr", "Comment installer l'assistant IA sur mon site ?", "28."), ("fr", "relancer l'assistant", "28."), ("en", "How do I install the AI assistant?", "28."), ("en", "How do I put out a fire?", "23."), ("en", "My imported GLB is too heavy", "25.")):
     r = docs[l].chercher(q)
     rapport(any(m[0] in ("PROCEDURES_SIMPLES.md", "SIMPLE_PROCEDURES.md") and m[1].startswith(n + " ") for m in r), f"{l} : « {q} » trouve la procédure § {n}", [m[:2] for m in r])
 rapport([docs[l].chercher(q)[0][:2] for l, q in (("fr", "à quoi sert --sea-m ?"), ("en", "what does --sea-m do?"))] == [("REFERENCE_OPTIONS.md", "glb2html.py : `--sea-m`")] * 2, "option nommée : sa ligne de la référence en tête", docs["fr"].chercher("à quoi sert --sea-m ?")[0][:2])
@@ -201,7 +201,62 @@ try:
 finally:
     p.terminate(); p.communicate()
 
-print("--- 5. la ligne de commande")
+print("--- 5. relance dans la même fenêtre")
+import shutil
+rel = tmp / "relance"; (rel / "depot").mkdir(parents=True)
+shutil.copytree(ROOT / "docs", rel / "depot" / "docs"); [shutil.copy(ROOT / n, rel / "depot" / n) for n in ("README.md", "README.fr.md")]
+prog, regl2, doc = rel / "assistant_server.py", rel / "assistant.json", rel / "depot" / "docs" / "fr" / "GUIDE.md"
+shutil.copy(OUTIL, prog); d2 = dict(base, log="", scripts="", perVisitorPerDay=4); regl2.write_text(json.dumps(d2), encoding="utf-8")
+with socket.socket() as x: x.bind(("127.0.0.1", 0)); port = x.getsockname()[1]
+lignes = []
+maitre = None
+try:
+    import pty
+    maitre, esclave = pty.openpty()      # une vraie console, pour la touche r (Linux, macOS)
+except ImportError:
+    pass
+p = subprocess.Popen([sys.executable, str(prog), "--config", str(regl2), "--docs", str(rel / "depot" / "docs"), "--port", str(port), "--proxy-header", "X-Forwarded-For"], stdin=esclave if maitre else subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+threading.Thread(target=lambda: [lignes.append(l.decode("utf-8", "replace").rstrip()) for l in p.stdout], daemon=True).start()
+nb = lambda mot: sum(mot in l for l in lignes)
+
+
+def attend(mot, n, s=25):
+    f = time.time() + s
+    while nb(mot) < n and time.time() < f: time.sleep(0.1)
+    return nb(mot) >= n
+
+
+try:
+    rapport(attend("Assistant prêt", 1), "démarre", lignes)
+    dem(port, {"question": "voler"}); dem(port, {"question": "voler"})
+    avant = [l for l in lignes if "paragraphes" in l][-1]
+    os.utime(doc); prog.write_bytes(prog.read_bytes()); time.sleep(10)
+    rapport(nb("Relance") == 0, "fichiers réécrits à l'identique (build) : pas de relance", lignes)
+    doc.write_text(doc.read_text(encoding="utf-8") + "\n## 99. Zygomorphe\n\nLe zygomorphe se pose ici.\n", encoding="utf-8")
+    rapport(attend("Assistant prêt", 2) and [l for l in lignes if "paragraphes" in l][-1] != avant, "document changé : relancé, documents relus", lignes)
+    rapport([dem(port, {"question": "voler"})[0] for _ in range(3)] == [200, 200, 429], "les limites du jour ne repartent pas de zéro")
+    regl2.write_text("{ rate", encoding="utf-8")
+    rapport(attend("Pas de relance", 1) and dem(port, None, methode="GET", chemin="/health")[0] == 200, "réglage cassé : l'ancien continue, et le dit", lignes)
+    regl2.write_text(json.dumps(dict(d2, perVisitorPerDay=5)), encoding="utf-8")
+    rapport(attend("Assistant prêt", 3) and [dem(port, {"question": "voler"})[0] for _ in range(2)] == [200, 429], "réglage réparé : relancé avec lui", lignes)
+    bon = prog.read_text(encoding="utf-8")
+    prog.write_text(bon + "\nraise RuntimeError('casse')\n", encoding="utf-8")
+    rapport(attend("RuntimeError: casse", 1) and p.poll() is None, "programme cassé : l'ancien continue", lignes)
+    prog.write_text(re.sub(r'^VERSION = ".*"', 'VERSION = "9.9.9 (01/01/2030)"', bon, flags=re.M), encoding="utf-8")
+    rapport(attend("9.9.9", 1) and dem(port, None, methode="GET", chemin="/health")[1]["version"].startswith("9.9.9"), "nouveau programme : c'est lui qui tourne", lignes[-4:])
+    regl2.write_text(json.dumps(dict(d2, services=[sv("L", "lent")], perVisitorPerDay=99, perDay=99)), encoding="utf-8")
+    rapport(attend("Assistant prêt", 5), "relancé", lignes[-3:])
+    if maitre:
+        out = []; th = threading.Thread(target=lambda: out.append(dem(port, {"question": "voler"})[0])); th.start(); time.sleep(0.5)
+        os.write(maitre, b"r\n")
+        rapport(attend("Assistant prêt", 6), "r puis Entrée : relancé", lignes[-4:])
+        th.join(); rapport(out == [200], "la réponse en cours aboutit", out)
+        os.write(maitre, b"r\n"); rapport(attend("Assistant prêt", 7), "une seconde fois", lignes[-4:])
+    rapport(p.poll() is None and dem(port, None, methode="GET", chemin="/health")[0] == 200, "toujours le même processus")
+finally:
+    p.terminate(); p.wait()
+
+print("--- 6. la ligne de commande")
 run = lambda *a: subprocess.run([sys.executable, str(OUTIL), *a], capture_output=True, stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
 r = run("--config", str(tmp / "un.json"), "--docs", str(ROOT / "docs"), "--check"); s = r.stdout.decode("utf-8")
 rapport(r.returncode == 0 and "[OK]    Bonne" in s and "1 IA sur 1" in s, "--check", s)

@@ -29,6 +29,7 @@ A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an opt
 - **Keys file in clear** (`--visits-keys-note` option, 1.14.32): off by default. When on, it holds the room keys in clear (the server itself only keeps their fingerprint): readable by its owner only, out of the repository and out of shared backups, name and place chosen by the host; whoever reads it can moderate, give the floor and launch the DJ of the rooms concerned.
 - **Logs**: IP addresses are masked by default (`--log-ip hash`); retention is adjustable (`--log-days`).
 - **Relay**: behind a relay (`--proxy-header`), only the last address of the header, the one written by the trusted relay, is kept.
+- **AI assistant** (`assistant_server.py`, optional, 1.16.60): it only listens on the machine (`127.0.0.1`) by default and only answers the sites of `origins`; question of 300 characters at most, limits per visitor and per day. The keys of the AIs stay in `assistant.json`: they go neither to the page, nor to the answers, nor to the console. The question, the extracts and the object names are given to the AI as data, not as instructions.
 
 ## 5. Accepted risks (decisions taken, not oversights)
 
@@ -37,6 +38,7 @@ A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an opt
 - **Room key remembered in the visitor's browser** ("Forget the key" button in the Visits window): a shared computer is its user's responsibility.
 - **Without `wss://`**, positions and chat travel in clear text: the creator must publish the server behind TLS (`--cert` / `--key`, or a relay).
 - **Logs**: chat and nicknames appear in them: the creator informs his visitors and limits retention (personal data).
+- **AI assistant**: a visitor's question goes to the AI chosen by the host; an online service therefore receives it, and a free model may use it for training. The visitor's IP address is neither sent nor kept; the questions and the answers are kept in the log, if `log` is filled in: the host informs his visitors. An AI can be wrong, or be led astray by a question: it has access to nothing but the public documentation and the list of scripted objects. `origins` stops the pages of other sites, not a program that imitates a browser: the limits per day are what protects the quotas.
 - **Zone content**: the links, images, streams and models of a zone are what the creator puts there; the project does not check his content.
 - **Displayed content, copyable by nature**: everything the page shows (model, textures, sounds, images) is delivered to the visitor's browser, so it can be downloaded; no technical trick prevents it. The project only offers **brakes**: reduced textures (`--tex-size`, `--tex-quality`); a rights notice written in the GLB (`--copyright`, `asset.copyright` field): it follows the copied file and proves its origin, without preventing anything; the tiles mode (one file per piece of region, but the `X.tiles.json` index lists them all: a light brake, not a protection); and the creator's decision to publish only what he has the right to publish, with a licence visible on the page.
 

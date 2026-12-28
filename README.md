@@ -107,6 +107,7 @@ The manuals are in English in `docs/en/` (`INDEX.md` to find your way, `GUIDE.md
 | `oars2site.py`                              | Turns a folder of OARs into a complete web site, one region after the other (`oar2glb.py`, `glb2tiles.py`, `glb2html.py`, world map); see `docs/en/CONVERT_OARS.md`. |
 | `diag_carte.py`                             | Diagnoses why the world map shows no nicknames: asks the presence server with and without the key and says what is missing.                                                                                                                                                                      |
 | `web3d_gui.py`                           | Opens the tools in a window: tool list, help of every option, command, run button; `--shortcuts` creates Windows shortcuts with the project icon. |
+| `assistant_server.py`                    | Optional AI assistant of the home page: answers the visitors' questions from the documentation, with a local or an online AI; see `docs/en/SIMPLE_PROCEDURES.md` § 28. |
 
 ¹ **Prerequisites**: **oar2glb.py** relies on the external converter **convoar.exe** \
 Already supplied in this repository, in `dist/convoar/` (copy of https://github.com/Misterblue/convoar/tree/master/dist, Apache-2.0, see `THIRD-PARTY.md`) \

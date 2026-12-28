@@ -3230,6 +3230,8 @@
   "py.assistant.occupe": "occupée",
   "py.assistant.pas_scripts": "ce n'est pas une page écrite par scripts_oar.py",
   "py.assistant.quota": "quota du jour atteint",
+  "py.assistant.relance": "{0}  Relance : les fichiers ont changé, ou la relance est demandée.",
+  "py.assistant.relance_non": "{0}  Pas de relance, l'assistant continue comme avant : {1}",
   "py.assistant.repos": "en pause après un refus",
   "py.assistant.sans_adresse": "adresse à écrire dans le fichier de réglage",
   "py.assistant.sans_champ": "champ « key » absent dans le fichier de réglage",
@@ -3238,6 +3240,7 @@
   "py.assistant.sans_reglages": "[ERREUR] fichier de réglage introuvable : {0}",
   "py.assistant.scripts_absent": "[ATTENTION] page des scripts absente : {0}. L'assistant répond sans elle.",
   "py.assistant.scripts_faux": "[ATTENTION] page des scripts illisible : {0} ({1}). L'assistant répond sans elle.",
+  "py.assistant.touche": "Il se relance seul quand son réglage, son programme ou le dossier de --docs change. Pour le relancer : r puis Entrée.",
   "py.assistant.vide": "réponse vide",
   "py.assistant.vide_jetons": "réponse vide : {0} jetons tous pris par la réflexion du modèle (mettre un « max_tokens » plus grand dans « extra »)"
 }

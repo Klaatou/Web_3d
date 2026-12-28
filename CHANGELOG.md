@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.67 - AI assistant: restart in the same window, instructions
+- Klaatou's request: restart the assistant without closing its window nor typing the command again.
+- **By itself**: it restarts when its program, `assistant.json` or the documents of `--docs` change. A file rewritten identically by the build does not count. The answers in progress finish and the limits of the day are kept.
+- **By hand**: **r** then **Enter** in its window.
+- Broken settings or program: it says so and goes on with the old one.
+- **Instructions**: `SIMPLE_PROCEDURES.md` § 28 (installation, piece of page to copy), `MANUAL.md` § 10.32, `REFERENCE_JSON.md` § 11.23, threat model, README, index, histories.
+- **`samples` test**: it had been failing since 1.16.42 and 1.16.60. The sample config still had the former strength of the lights (`oarLight` at 1), and the model of the assistant was not counted.
+- Tests: `tests/assistant_server.py`, `tests/samples.py`. **Not tried**: Windows.
+
 ### 28/12/2026: 1.16.66 - documents: eight more simple procedures
 - `SIMPLE_PROCEDURES.md` § 20 to § 27: driving and making drivable; making a door openable; sitting and setting one's place; turning off a fire, a lamp or a sound, deleting a sound; marks of the Display box, teleporters, clean screen; round trip through Blender and GLB too heavy; options `--doors-only` to `--effects-only` and `--missing-objects`; `scripts_oar.py`.
 - Index: thirteen more lines, which the AI assistant uses to search.

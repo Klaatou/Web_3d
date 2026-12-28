@@ -45,6 +45,12 @@ Ce dossier contient **un exemple de chaque fichier JSON** que la page, le viewer
 | `presence_creators.sample.json` | `presence_creators.json` | les créateurs accueillis (`--creators`) ; écrit à la main | § 10.10 |
 | `presence_radios.sample.json` | `presence_radios.json` | les adresses de flux radio dont le serveur lit le titre du morceau pour les zones radio (`--radios`) ; écrit à la main | § 10 |
 
+## Assistant IA de la page d'accueil
+
+| Exemple | Fichier réel | À quoi il sert | Référence |
+| --- | --- | --- | --- |
+| `assistant.sample.json` | `assistant.json` | les sites autorisés, les IA et leurs clés, les limites ; écrit à la main, jamais publié | § 11.23 |
+
 ## Ce qui ne va jamais dans le dépôt des outils
 
 Les vrais fichiers (pas ces exemples) `*.zones.json` et `zones*.json` (adresses Home Assistant), `*.reglages.json` (zones privées comprises), `regions.json`, `presence_identities.json`, `presence_bans.json`, `presence_visits_keys.json`, `presence_creators.json`, les journaux et les fichiers `*.jsonl` (historique du chat, journal des visites). Le `.gitignore` exclut les plus courants.

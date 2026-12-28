@@ -30,6 +30,7 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `NOM.vehicles.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.19) | la page (1.16.30) |
 | `NOM.slides.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.20) | la page (1.16.36) |
 | `NOM.effects.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.21) | la page (1.16.41) |
+| `assistant.json` | `assistant.sample.json` | à la main (§ 11.23) | `assistant_server.py` (1.16.60) |
 | `categories.json` | pas d'exemple | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Deux autres fichiers ont **exactement le format** de `NOM.zones.json` :
@@ -1181,3 +1182,30 @@ Ce n'est pas un fichier : la page l'écrit dans le nœud de l'objet, à l'export
 | `s` | liste de 3 nombres, ou `null` | place du conducteur, dans le repère de l'objet ; `null` : place d'origine |
 | `d` | liste de 3 nombres, ou `null` | direction du regard du conducteur ; seulement avec `s` |
 | `i` | liste de 2 nombres, ou `null` | inclinaison du conducteur, en radians (1.16.51) ; seulement avec `s` |
+
+## 11.23 `assistant.json` : l'assistant IA de la page d'accueil (1.16.60)
+
+Écrit à la main, à côté de `assistant_server.py` ou donné par `--config`. Il contient des clés : ne jamais le publier. Exemple : `assistant.sample.json`. Installation : `PROCEDURES_SIMPLES.md` § 28.
+
+| Clé | Type | Défaut | Ce qu'elle contient |
+| --- | --- | --- | --- |
+| `origins` | liste de textes | vide | adresses des sites autorisés à poser des questions ; obligatoire |
+| `services` | liste d'objets | vide | les IA, dans l'ordre où les essayer (tableau suivant) |
+| `scripts` | texte | vide | page écrite par `scripts_oar.py`, relative à ce fichier |
+| `perVisitorPerDay` | nombre | `10` | questions par visiteur et par jour |
+| `perDay` | nombre | `300` | questions par jour, tous visiteurs réunis |
+| `maxWaiting` | nombre | `4` | questions traitées en même temps ; au-delà, « occupé » |
+| `log` | texte | vide | journal des questions, relatif à ce fichier ; vide : pas de journal |
+
+**Une IA de `services`** :
+
+| Clé | Type | Défaut | Ce qu'elle contient |
+| --- | --- | --- | --- |
+| `name` | texte | `?` | nom écrit dans la console |
+| `url` | texte | (obligatoire) | adresse de l'IA, jusqu'à `/v1` ; elle doit parler comme OpenAI (`/chat/completions`) |
+| `key` | texte | (absente) | clé du service. Vide, ou absente pour Groq et OpenRouter : l'IA est sautée. Absente pour une IA locale : elle est appelée sans clé |
+| `model` | texte | `local` | nom du modèle |
+| `perDay` | nombre | `0` | demandes par jour à cette IA ; `0` : sans limite |
+| `timeout` | nombre | `60` | attente de la réponse, en secondes |
+| `parallel` | nombre | `1` | demandes en même temps à cette IA |
+| `extra` | objet | vide | champs ajoutés à la demande, propres au service : `max_tokens` (700 sans lui), `reasoning`, `reasoning_effort`, `chat_template_kwargs` |

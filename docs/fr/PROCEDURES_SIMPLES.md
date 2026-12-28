@@ -493,3 +493,53 @@ python .\tools\scripts_oar.py "CHEMIN\OARs" --site "CHEMIN\Sites" --sortie "CHEM
 3. Les fois suivantes, `python .\tools\scripts_oar.py` suffit : il ne relit que les OAR nouveaux ou changés.
 
 L'assistant IA de la page d'accueil lit cette page : la refaire après l'ajout d'une région. Détails : `CONVERTIR_OARS.md` § 12.
+
+## 28. Installer l'assistant IA sur ma page d'accueil
+
+**Je veux qu'une IA réponde aux questions de mes visiteurs.** `assistant_server.py` reçoit la question, cherche dans la documentation de Web_3d et fait répondre une IA, avec les liens. Il connaît Web_3d ; il ne connaît pas l'histoire de ta région.
+
+Il te faut : un ordinateur ou un VPS allumé en permanence, Python 3.8 ou plus, et une IA : la tienne (`llama-server`, ou un autre programme qui parle comme OpenAI), ou un compte gratuit chez Groq ou OpenRouter, qui donne une clé.
+
+1. **Copier deux fichiers** dans un même dossier : `dist/assistant_server.py`, et `docs/samples/assistant.sample.json` renommé en `assistant.json`.
+2. **Remplir `assistant.json`** : dans `origins`, l'adresse de ton site (`https://...`, sans barre à la fin) ; dans `services`, tes IA, dans l'ordre où les essayer, chacune avec sa clé dans `key`. Effacer celles que tu n'as pas. Ce fichier contient tes clés : ne jamais le publier.
+3. **Vérifier les IA** : chaque IA doit afficher `[OK]`.
+
+```powershell
+python .\assistant_server.py --check
+```
+
+4. **Poser une question d'essai** :
+
+```powershell
+python .\assistant_server.py --question "Comment voler dans une région ?"
+```
+
+5. **Le rendre joignable en `https`**, par un relais : un tunnel Cloudflare ou Tailscale Funnel vers `http://localhost:8766`. Puis le lancer avec l'en-tête du relais : `CF-Connecting-IP` pour Cloudflare, `X-Forwarded-For` pour Tailscale. Sans lui, tous les visiteurs comptent pour un seul.
+
+```powershell
+python .\assistant_server.py --proxy-header CF-Connecting-IP
+```
+
+6. **Ajouter la question à ta page**, avec l'adresse du relais à la place de `ADRESSE_ASSISTANT` :
+
+```html
+<form id="q"><input id="t" maxlength="300" size="50"><button>Demander</button></form><div id="r"></div>
+<script>
+const A = 'https://ADRESSE_ASSISTANT', r = document.getElementById('r');
+document.getElementById('q').onsubmit = async e => {
+  e.preventDefault(); r.textContent = '...';
+  try {
+    const x = await fetch(A + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: document.getElementById('t').value, lang: 'fr' }) });
+    const d = await x.json(); r.textContent = x.ok ? d.answer : 'Pas de réponse pour le moment.';
+    for (const s of d.sources || []) {
+      const a = document.createElement('a'); a.href = s.url; a.textContent = s.title; r.append(document.createElement('br'), a);
+    }
+  } catch (_) { r.textContent = 'Assistant injoignable.'; }
+};
+</script>
+```
+
+**Plus tard** : il se relance seul quand `assistant.json` ou le programme change ; **r** puis **Entrée**, dans sa fenêtre, le relance aussi. Il relit la documentation sur GitHub une fois par jour.
+
+**Pas de réponse ?** Sa fenêtre dit pourquoi, IA par IA. « Jetons tous pris par la réflexion » : mettre un `max_tokens` plus grand dans `extra`. Refus 403 : l'adresse du site manque dans `origins`. Détails : `MANUEL.md` § 10.32.

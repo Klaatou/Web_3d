@@ -9,9 +9,12 @@ Les cles restent dans assistant.json, a cote de ce fichier : jamais dans la page
 Usage : python3 assistant_server.py                       (lit assistant.json a cote de lui, ecoute sur 127.0.0.1:8766)
         python3 assistant_server.py --check               (essaie chaque IA et la documentation, puis s'arrete)
         python3 assistant_server.py --question "..."      (repond dans la console, puis s'arrete)
+
+Il se relance seul, dans la meme fenetre, quand ses documents (--docs), son reglage ou son programme changent ; « r » puis Entree dans sa fenetre le relance aussi (1.16.67).
 """
 import argparse
 import collections
+import hashlib
 import http.client
 import http.server
 import ipaddress
@@ -31,7 +34,7 @@ import urllib.request
 import json as _json, locale as _locale, os as _os, pathlib as _pl, sys as _sys
 
 # fabrication (build.py) : la ligne suivante devient I18N_DATA = { "fr": {...}, "en": {...} }
-I18N_DATA = _json.loads(r'''{"de":{"_name":"Deutsch","py.common.help":"diese Hilfe anzeigen und beenden","py.common.lang_help":"Sprache der Meldungen und der Hilfe: fr, en oder auto (Standard: Systemsprache; gleichwertig mit der Umgebungsvariable WEB3D_LANG). Verfügbar: {0}","py.common.optionals":"Optionen","py.common.positionals":"Argumente","py.common.version_mark":"{0}, Fingerabdruck {1}","py.common.version":"Version anzeigen und beenden"},"en":{"_name":"English","py.common.help":"show this help message and exit","py.common.lang_help":"language of the messages and of this help: fr, en or auto (default: the system's language; environment variable WEB3D_LANG is equivalent). Available: {0}","py.common.optionals":"options","py.common.positionals":"arguments","py.common.version_mark":"{0}, fingerprint {1}","py.common.version":"show the version and exit","py.assistant.aucune":"[ERROR] no AI service answered.","py.assistant.bilan":"{0} of {1} AI services answer.","py.assistant.desc":"AI assistant of the home page: answers questions about Web_3d from the documentation of the repository, and says which regions hold the scripted objects.","py.assistant.doc_absent":"[WARNING] unreadable document: {0}","py.assistant.ecoute":"Assistant ready on http://{0}:{1} (version {2}).","py.assistant.h_check":"tries each AI service and the documentation, then exits","py.assistant.h_config":"settings file: allowed addresses, AI services and their keys, limits (default: assistant.json next to the tool; model: docs/samples/assistant.sample.json)","py.assistant.h_docs":"docs folder already on the disk, instead of reading it from GitHub at startup and then once a day","py.assistant.h_host":"listening address (default: 127.0.0.1, behind a relay)","py.assistant.h_port":"listening port (default: 8766)","py.assistant.h_proxy":"header in which the relay writes the visitor's address (Tailscale Funnel: X-Forwarded-For); without it, all visitors count as one","py.assistant.h_question":"answers this question in the console, then exits","py.assistant.h_version":"show the version and exit","py.assistant.json_faux":"[ERROR] unreadable settings file: {0} ({1})","py.assistant.lu":"Documentation: {0} paragraphs in French, {1} in English. Scripts: {2} regions, {3} objects.","py.assistant.occupe":"busy","py.assistant.pas_scripts":"this is not a page written by scripts_oar.py","py.assistant.quota":"daily quota reached","py.assistant.repos":"paused after a refusal","py.assistant.sans_adresse":"address to write in the settings file","py.assistant.sans_champ":"\"key\" field missing in the settings file","py.assistant.sans_cle":"key to write in the settings file","py.assistant.sans_origine":"[ERROR] the \"origins\" key is empty: write the address of the home page's site","py.assistant.sans_reglages":"[ERROR] settings file not found: {0}","py.assistant.scripts_absent":"[WARNING] scripts page missing: {0}. The assistant answers without it.","py.assistant.scripts_faux":"[WARNING] unreadable scripts page: {0} ({1}). The assistant answers without it.","py.assistant.vide":"empty answer","py.assistant.vide_jetons":"empty answer: all {0} tokens used up by the model's reasoning (set a larger \"max_tokens\" in \"extra\")"},"es":{"_name":"Español","py.common.help":"muestra este mensaje de ayuda y sale","py.common.lang_help":"idioma de los mensajes y de la ayuda: fr, en o auto (por defecto: idioma del sistema; equivale a la variable de entorno WEB3D_LANG). Disponibles: {0}","py.common.optionals":"opciones","py.common.positionals":"argumentos","py.common.version_mark":"{0}, huella {1}","py.common.version":"muestra la versión y sale"},"fr":{"_name":"Français","py.common.help":"afficher ce message d'aide et quitter","py.common.lang_help":"langue des messages et de l'aide : fr, en ou auto (défaut : langue du système ; variable d'environnement WEB3D_LANG équivalente). Disponibles : {0}","py.common.optionals":"options","py.common.positionals":"arguments","py.common.version_mark":"{0}, empreinte {1}","py.common.version":"afficher la version et quitter","py.assistant.aucune":"[ERREUR] aucune IA n'a répondu.","py.assistant.bilan":"{0} IA sur {1} répondent.","py.assistant.desc":"Assistant IA de la page d'accueil : répond aux questions sur Web_3d d'après la documentation du dépôt, et dit dans quelles régions sont les objets à script.","py.assistant.doc_absent":"[ATTENTION] document illisible : {0}","py.assistant.ecoute":"Assistant prêt sur http://{0}:{1} (version {2}).","py.assistant.h_check":"essaie chaque IA et la documentation, puis s'arrête","py.assistant.h_config":"fichier de réglage : adresses autorisées, IA et leurs clés, limites (défaut : assistant.json à côté de l'outil ; modèle : docs/samples/assistant.sample.json)","py.assistant.h_docs":"dossier docs déjà présent sur le disque, au lieu de le lire sur GitHub au démarrage puis une fois par jour","py.assistant.h_host":"adresse d'écoute (défaut : 127.0.0.1, derrière un relais)","py.assistant.h_port":"port d'écoute (défaut : 8766)","py.assistant.h_proxy":"en-tête où le relais écrit l'adresse du visiteur (Tailscale Funnel : X-Forwarded-For) ; sans lui, tous les visiteurs comptent pour un seul","py.assistant.h_question":"répond à cette question dans la console, puis s'arrête","py.assistant.h_version":"afficher la version et quitter","py.assistant.json_faux":"[ERREUR] fichier de réglage illisible : {0} ({1})","py.assistant.lu":"Documentation : {0} paragraphes en français, {1} en anglais. Scripts : {2} régions, {3} objets.","py.assistant.occupe":"occupée","py.assistant.pas_scripts":"ce n'est pas une page écrite par scripts_oar.py","py.assistant.quota":"quota du jour atteint","py.assistant.repos":"en pause après un refus","py.assistant.sans_adresse":"adresse à écrire dans le fichier de réglage","py.assistant.sans_champ":"champ « key » absent dans le fichier de réglage","py.assistant.sans_cle":"clé à écrire dans le fichier de réglage","py.assistant.sans_origine":"[ERREUR] la clé « origins » est vide : écrire l'adresse du site de la page d'accueil","py.assistant.sans_reglages":"[ERREUR] fichier de réglage introuvable : {0}","py.assistant.scripts_absent":"[ATTENTION] page des scripts absente : {0}. L'assistant répond sans elle.","py.assistant.scripts_faux":"[ATTENTION] page des scripts illisible : {0} ({1}). L'assistant répond sans elle.","py.assistant.vide":"réponse vide","py.assistant.vide_jetons":"réponse vide : {0} jetons tous pris par la réflexion du modèle (mettre un « max_tokens » plus grand dans « extra »)"},"it":{"_name":"Italiano","py.common.help":"mostra questo messaggio di aiuto ed esce","py.common.lang_help":"lingua dei messaggi e dell'aiuto: fr, en o auto (predefinito: lingua del sistema; equivale alla variabile d'ambiente WEB3D_LANG). Disponibili: {0}","py.common.optionals":"opzioni","py.common.positionals":"argomenti","py.common.version_mark":"{0}, impronta {1}","py.common.version":"mostra la versione ed esce"}}''')
+I18N_DATA = _json.loads(r'''{"de":{"_name":"Deutsch","py.common.help":"diese Hilfe anzeigen und beenden","py.common.lang_help":"Sprache der Meldungen und der Hilfe: fr, en oder auto (Standard: Systemsprache; gleichwertig mit der Umgebungsvariable WEB3D_LANG). Verfügbar: {0}","py.common.optionals":"Optionen","py.common.positionals":"Argumente","py.common.version_mark":"{0}, Fingerabdruck {1}","py.common.version":"Version anzeigen und beenden"},"en":{"_name":"English","py.common.help":"show this help message and exit","py.common.lang_help":"language of the messages and of this help: fr, en or auto (default: the system's language; environment variable WEB3D_LANG is equivalent). Available: {0}","py.common.optionals":"options","py.common.positionals":"arguments","py.common.version_mark":"{0}, fingerprint {1}","py.common.version":"show the version and exit","py.assistant.aucune":"[ERROR] no AI service answered.","py.assistant.bilan":"{0} of {1} AI services answer.","py.assistant.desc":"AI assistant of the home page: answers questions about Web_3d from the documentation of the repository, and says which regions hold the scripted objects.","py.assistant.doc_absent":"[WARNING] unreadable document: {0}","py.assistant.ecoute":"Assistant ready on http://{0}:{1} (version {2}).","py.assistant.h_check":"tries each AI service and the documentation, then exits","py.assistant.h_config":"settings file: allowed addresses, AI services and their keys, limits (default: assistant.json next to the tool; model: docs/samples/assistant.sample.json)","py.assistant.h_docs":"docs folder already on the disk, instead of reading it from GitHub at startup and then once a day","py.assistant.h_host":"listening address (default: 127.0.0.1, behind a relay)","py.assistant.h_port":"listening port (default: 8766)","py.assistant.h_proxy":"header in which the relay writes the visitor's address (Tailscale Funnel: X-Forwarded-For); without it, all visitors count as one","py.assistant.h_question":"answers this question in the console, then exits","py.assistant.h_version":"show the version and exit","py.assistant.json_faux":"[ERROR] unreadable settings file: {0} ({1})","py.assistant.lu":"Documentation: {0} paragraphs in French, {1} in English. Scripts: {2} regions, {3} objects.","py.assistant.occupe":"busy","py.assistant.pas_scripts":"this is not a page written by scripts_oar.py","py.assistant.quota":"daily quota reached","py.assistant.relance":"{0}  Restarting: the files have changed, or a restart was requested.","py.assistant.relance_non":"{0}  No restart, the assistant goes on as before: {1}","py.assistant.repos":"paused after a refusal","py.assistant.sans_adresse":"address to write in the settings file","py.assistant.sans_champ":"\"key\" field missing in the settings file","py.assistant.sans_cle":"key to write in the settings file","py.assistant.sans_origine":"[ERROR] the \"origins\" key is empty: write the address of the home page's site","py.assistant.sans_reglages":"[ERROR] settings file not found: {0}","py.assistant.scripts_absent":"[WARNING] scripts page missing: {0}. The assistant answers without it.","py.assistant.scripts_faux":"[WARNING] unreadable scripts page: {0} ({1}). The assistant answers without it.","py.assistant.touche":"It restarts by itself when its settings, its program or the --docs folder changes. To restart it: r then Enter.","py.assistant.vide":"empty answer","py.assistant.vide_jetons":"empty answer: all {0} tokens used up by the model's reasoning (set a larger \"max_tokens\" in \"extra\")"},"es":{"_name":"Español","py.common.help":"muestra este mensaje de ayuda y sale","py.common.lang_help":"idioma de los mensajes y de la ayuda: fr, en o auto (por defecto: idioma del sistema; equivale a la variable de entorno WEB3D_LANG). Disponibles: {0}","py.common.optionals":"opciones","py.common.positionals":"argumentos","py.common.version_mark":"{0}, huella {1}","py.common.version":"muestra la versión y sale"},"fr":{"_name":"Français","py.common.help":"afficher ce message d'aide et quitter","py.common.lang_help":"langue des messages et de l'aide : fr, en ou auto (défaut : langue du système ; variable d'environnement WEB3D_LANG équivalente). Disponibles : {0}","py.common.optionals":"options","py.common.positionals":"arguments","py.common.version_mark":"{0}, empreinte {1}","py.common.version":"afficher la version et quitter","py.assistant.aucune":"[ERREUR] aucune IA n'a répondu.","py.assistant.bilan":"{0} IA sur {1} répondent.","py.assistant.desc":"Assistant IA de la page d'accueil : répond aux questions sur Web_3d d'après la documentation du dépôt, et dit dans quelles régions sont les objets à script.","py.assistant.doc_absent":"[ATTENTION] document illisible : {0}","py.assistant.ecoute":"Assistant prêt sur http://{0}:{1} (version {2}).","py.assistant.h_check":"essaie chaque IA et la documentation, puis s'arrête","py.assistant.h_config":"fichier de réglage : adresses autorisées, IA et leurs clés, limites (défaut : assistant.json à côté de l'outil ; modèle : docs/samples/assistant.sample.json)","py.assistant.h_docs":"dossier docs déjà présent sur le disque, au lieu de le lire sur GitHub au démarrage puis une fois par jour","py.assistant.h_host":"adresse d'écoute (défaut : 127.0.0.1, derrière un relais)","py.assistant.h_port":"port d'écoute (défaut : 8766)","py.assistant.h_proxy":"en-tête où le relais écrit l'adresse du visiteur (Tailscale Funnel : X-Forwarded-For) ; sans lui, tous les visiteurs comptent pour un seul","py.assistant.h_question":"répond à cette question dans la console, puis s'arrête","py.assistant.h_version":"afficher la version et quitter","py.assistant.json_faux":"[ERREUR] fichier de réglage illisible : {0} ({1})","py.assistant.lu":"Documentation : {0} paragraphes en français, {1} en anglais. Scripts : {2} régions, {3} objets.","py.assistant.occupe":"occupée","py.assistant.pas_scripts":"ce n'est pas une page écrite par scripts_oar.py","py.assistant.quota":"quota du jour atteint","py.assistant.relance":"{0}  Relance : les fichiers ont changé, ou la relance est demandée.","py.assistant.relance_non":"{0}  Pas de relance, l'assistant continue comme avant : {1}","py.assistant.repos":"en pause après un refus","py.assistant.sans_adresse":"adresse à écrire dans le fichier de réglage","py.assistant.sans_champ":"champ « key » absent dans le fichier de réglage","py.assistant.sans_cle":"clé à écrire dans le fichier de réglage","py.assistant.sans_origine":"[ERREUR] la clé « origins » est vide : écrire l'adresse du site de la page d'accueil","py.assistant.sans_reglages":"[ERREUR] fichier de réglage introuvable : {0}","py.assistant.scripts_absent":"[ATTENTION] page des scripts absente : {0}. L'assistant répond sans elle.","py.assistant.scripts_faux":"[ATTENTION] page des scripts illisible : {0} ({1}). L'assistant répond sans elle.","py.assistant.touche":"Il se relance seul quand son réglage, son programme ou le dossier de --docs change. Pour le relancer : r puis Entrée.","py.assistant.vide":"réponse vide","py.assistant.vide_jetons":"réponse vide : {0} jetons tous pris par la réflexion du modèle (mettre un « max_tokens » plus grand dans « extra »)"},"it":{"_name":"Italiano","py.common.help":"mostra questo messaggio di aiuto ed esce","py.common.lang_help":"lingua dei messaggi e dell'aiuto: fr, en o auto (predefinito: lingua del sistema; equivale alla variabile d'ambiente WEB3D_LANG). Disponibili: {0}","py.common.optionals":"opzioni","py.common.positionals":"argomenti","py.common.version_mark":"{0}, impronta {1}","py.common.version":"mostra la versione ed esce"}}''')
 
 
 def _load():
@@ -128,8 +131,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.65 (28/12/2026)"
-MARK = "b74e9147"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.67 (28/12/2026)"
+MARK = "3abce022"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
 ICI = os.path.dirname(os.path.abspath(__file__))
 DEPOT = "https://github.com/Klaatou/Web_3d/blob/main/"
 BRUT = "https://raw.githubusercontent.com/Klaatou/Web_3d/main/"
@@ -142,6 +145,9 @@ POIDS = {"REFERENCE_JSON.md": 0.75, "REFERENCE_OPTIONS.md": 0.6, "README.md": 0.
 SAUTES = re.compile(r"^(?:13[. ]|(?:\S+ )?(?:Non testé|Essayé|Not tested|Tried))", re.I)      # annexe des versions, releves d'essais
 MAX_QUESTION, MAX_CORPS = 300, 4096
 MAX_MORCEAU, MAX_CONTEXTE, MAX_ENTIER, MAX_MORCEAUX = 1500, 6200, 4500, 7      # caracteres : environ 2 500 jetons par question, consigne et fiche comprises
+PAS_SUIVI = 3.0      # secondes entre deux regards sur les fichiers suivis
+# 1.16.67 : ce qui passe d'une version du programme a la suivante, dans le meme processus : demande de relance, ecoute du clavier, questions deja comptees aujourd'hui
+PARTAGE = globals().get("PARTAGE") or {"demande": threading.Event(), "clavier": False, "comptes": None}
 DEFAUT = {"origins": [], "services": [], "scripts": "", "perVisitorPerDay": 10, "perDay": 300, "maxWaiting": 4, "log": ""}
 
 CONSIGNE = {
@@ -622,6 +628,16 @@ class Assistant:
                 self.visiteurs[ip] -= 1
                 self.total -= 1
 
+    def comptes(self):
+        """questions et demandes du jour, pour la relance : elle ne remet pas les limites a zero"""
+        return {"jour": self.jour, "visiteurs": dict(self.visiteurs), "total": self.total, "services": {s.nom: (s.jour, s.compte) for s in self.services}}
+
+    def reprendre(self, c):
+        if c:
+            self.jour, self.visiteurs, self.total = c["jour"], collections.Counter(c["visiteurs"]), c["total"]
+            for s in self.services:
+                s.jour, s.compte = c["services"].get(s.nom, ("", 0))
+
     def preparer(self, question, langue, avant="", cherche=""):
         """cherche : la question traduite, quand elle n'est ni en francais ni en anglais"""
         idx = self.docs[langue]
@@ -804,7 +820,93 @@ def lire_scripts(chemin):
         return Scripts()
 
 
+# ---- relance dans la meme fenetre (1.16.67)
+def fichiers_suivis(config, docs):
+    """le programme, son reglage et, avec --docs, les documents ; ceux de GitHub sont relus une fois par jour"""
+    return [os.path.abspath(__file__), os.path.abspath(config)] + ([os.path.join(docs, *c.split("/")) for c in sorted({c for l in DOCS.values() for c in l})] if docs else [])
+
+
+def dates(fichiers):
+    out = []
+    for f in fichiers:
+        try:
+            s = os.stat(f)
+            out.append((s.st_mtime_ns, s.st_size))
+        except OSError:
+            out.append(None)
+    return out
+
+
+def empreinte(fichiers):
+    """contenu des fichiers : un fichier reecrit a l'identique (build) ne relance pas"""
+    h = hashlib.sha256()
+    for f in fichiers:
+        try:
+            with open(f, "rb") as x:
+                b = x.read()
+            h.update(b"%d:" % len(b) + b)
+        except OSError:
+            h.update(b"-")
+    return h.digest()
+
+
+def programme_suivant(config):
+    """(programme relu, '') s'il se charge et si le reglage est bon, sinon (None, raison) : l'ancien continue"""
+    try:
+        r = lire_reglages(config)
+        if not r["origins"]:
+            return None, _tr("py.assistant.sans_origine")
+        [Service(d) for d in r["services"]]
+        g = {"__name__": "assistant_relance", "__file__": __file__, "PARTAGE": PARTAGE}
+        with open(__file__, "rb") as h:
+            exec(compile(h.read(), __file__, "exec"), g)
+        return (g, "") if callable(g.get("main")) else (None, "main ?")
+    except (Exception, SystemExit) as x:
+        return None, "%s" % x if isinstance(x, SystemExit) else "%s: %s" % (type(x).__name__, x)
+
+
+def ecouter_clavier():
+    """« r » puis Entree ; os.read : pas de verrou sur la console a l'arret du programme"""
+    while True:
+        try:
+            b = os.read(0, 256)
+        except OSError:
+            return
+        if not b:
+            return
+        if b.strip().lower() == b"r":
+            PARTAGE["demande"].set()
+
+
+def surveiller(fichiers, vu, base, config, suite, fermer):
+    """attend un changement ou une demande ; met le programme suivant dans suite, puis ferme le serveur"""
+    attente = None
+    while True:
+        demande = PARTAGE["demande"].wait(PAS_SUIVI)
+        PARTAGE["demande"].clear()
+        d = dates(fichiers)
+        if not demande:
+            if d == vu:
+                attente = None
+                continue
+            if d != attente:                          # copie, build ou git pull en cours : attendre deux regards pareils
+                attente = d
+                continue
+        vu, attente = d, None
+        e = empreinte(fichiers)
+        if e == base and not demande:
+            continue
+        base = e
+        g, faute = programme_suivant(config)
+        if g:
+            suite.append(g)
+            dire(_tr("py.assistant.relance").format(time.strftime("%d/%m/%Y %H:%M:%S")))
+            return fermer()
+        dire(_tr("py.assistant.relance_non").format(time.strftime("%d/%m/%Y %H:%M:%S"), faute))
+
+
 def main():
+    """rend le programme suivant (ses variables) quand il faut se relancer, sinon None"""
     for f in (sys.stdout, sys.stderr):
         if hasattr(f, "reconfigure"):
             f.reconfigure(errors="replace")
@@ -820,6 +922,8 @@ def main():
     ap.add_argument("--question", metavar="TEXT", default="", help=_tr("py.assistant.h_question"))
     a = ap.parse_args()
     a.config = a.config or os.path.join(ICI, "assistant.json")
+    suivis = fichiers_suivis(a.config, a.docs)
+    vu, base = dates(suivis), empreinte(suivis)       # avant de les lire : un changement pendant la lecture n'est pas perdu
     r = lire_reglages(a.config)
     garde = os.path.join(os.path.dirname(os.path.abspath(a.config)), "assistant_docs")
     ia = Assistant(r, lire_docs(a.docs, garde), lire_scripts(r["scripts"]))
@@ -844,14 +948,14 @@ def main():
         return
     if not r["origins"]:
         sys.exit(_tr("py.assistant.sans_origine"))
-    etat = {"ia": ia}
+    ia.reprendre(PARTAGE["comptes"])
+    etat, suite, fin = {"ia": ia}, [], threading.Event()
 
     def rafraichir():
         """documentation relue une fois par jour, page des scripts des qu'elle change"""
         date = lambda: os.path.getmtime(r["scripts"]) if r["scripts"] and os.path.isfile(r["scripts"]) else 0
         vu, prochain = date(), time.time() + 86400
-        while True:
-            time.sleep(60)
+        while not fin.wait(60):
             try:
                 if date() != vu:
                     time.sleep(5)                     # copie en cours
@@ -869,11 +973,24 @@ def main():
     http.server.ThreadingHTTPServer.daemon_threads = True
     srv = http.server.ThreadingHTTPServer((a.host, a.port), fabrique_gestionnaire(etat, a.proxy_header))
     dire(_tr("py.assistant.ecoute").format(a.host, a.port, VERSION))
+    if sys.stdin and sys.stdin.isatty():
+        dire(_tr("py.assistant.touche"))
+        if not PARTAGE["clavier"]:
+            PARTAGE["clavier"] = True
+            threading.Thread(target=ecouter_clavier, daemon=True).start()
+    threading.Thread(target=surveiller, args=(suivis, vu, base, a.config, suite, srv.shutdown), daemon=True).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        pass
+        return None
+    finally:
+        fin.set()
+        srv.server_close()                            # les reponses en cours se terminent dans leur fil
+    PARTAGE["comptes"] = ia.comptes()
+    return suite[0] if suite else None
 
 
 if __name__ == "__main__":
-    main()
+    SUIVANT = main()
+    while SUIVANT:                                    # la version relue tourne ici, dans le meme processus et la meme fenetre
+        SUIVANT = SUIVANT["main"]()

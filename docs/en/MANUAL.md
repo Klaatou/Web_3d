@@ -2540,6 +2540,21 @@ A moved object is seen by the other walkers, one holder at a time:
 - **Old server** (before 1.15.30): it ignores `obj`. The object then moves locally only, the others do not see it. Update the server (PROCEDURES.md § 6, step 8).
 - **Tried**: presence lots 1.15.30 to 1.15.32: movement visible by another walker, "already taken" message. **Not tried**: a saved displacement.
 
+### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.16.67)
+
+A separate, optional program, not linked to the presence server. Step by step installation: `SIMPLE_PROCEDURES.md` § 28; settings: `REFERENCE_JSON.md` § 11.23; options: `REFERENCE_OPTIONS.md`.
+
+- **What it does**: the page sends a question; it searches the useful paragraphs in the documentation, gives them to an AI with the visitor sheet, and returns the answer with at most three links to the documentation. One request to the AI per question, one more to translate a question that is neither in French nor in English. It answers in the language of the question.
+- **Documentation**: read on GitHub at startup then once a day, with a copy on the disk; `--docs` reads a `docs` folder already there. A badly served question is often corrected by one line of the index: its "I want to…" sentences guide the search.
+- **The AIs** are tried in the order of the file. Off, busy, without an answer or at the end of its quota, an AI hands over to the next; after a failure, it is not called again for 30 s.
+- **Scripted objects**: with the page of `scripts_oar.py` (`scripts` key), it says in which regions the cars, the waterfalls or the doors are, with a link that opens the region in front of the object.
+- **Limits**: 300 characters per question, 10 questions per visitor and 300 in all per day, 4 at a time. A question left without an answer does not count.
+- **Log** (`log` key): questions and answers, without IP address. It shows what is missing in the documentation.
+- **Restart** (1.16.67): every 3 seconds it looks at its program, `assistant.json` and the documents of `--docs`. When their content changes, it restarts in the same window, without losing the answers in progress nor resetting the limits of the day. **r** then **Enter** asks for it by hand. If the new settings or the new program are bad, it says so and goes on with the old ones. The scripts page is read again without a restart.
+- **Exchanges with the page**: `POST /ask` receives `question`, `lang` (`fr` or `en`) and, optional, `previous` (the question before); it returns `answer`, `sources` (`title`, `url`) and `service`. Refusals: 400 malformed request, 403 site not allowed, 413 too long, 429 limit of the day, 503 too many questions at a time or no AI. `GET /health` says whether it runs and its version.
+- **On a Linux server**: service model `deploy/web3d-assistant.service` (**not tried**).
+- **Tried**: `tests/assistant_server.py`, with fake AIs; by Klaatou on 28/12/2026: a local AI, Groq, OpenRouter, French, English, Italian, German, Cloudflare tunnel. **Not tried**: the restart on Windows.
+
 ## 11. JSON file reference (v43)
 
 The reference of the JSON files, field by field, is a separate document: `REFERENCE_JSON.md`. It covers `NOM.config.json`, `NOM.zones.json`, `default.json`, `regions.json`, `NOM.tiles.json`, `NOM.reglages.json`, `disposition.json`, the presence server files and the JSON files of a modular region. The samples, complete and valid, are in `docs/samples/`. **The numbering 11.1 to 11.12 is kept**: a "§ 11.x" reference written in this manual or elsewhere points to the section with the same number of `REFERENCE_JSON.md`.
@@ -2612,6 +2627,10 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 ## 13. Appendix: what each version brought
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
+
+**Additions 1.16.60 to 1.16.67 (28/12/2026)**
+
+- AI assistant of the home page, restart in the same window (§ 10.32)
 
 **Additions 1.15.293 to 1.15.301 (23/12/2026 and 24/12/2026)**
 

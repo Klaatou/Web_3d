@@ -45,6 +45,12 @@ This folder holds **one example of each JSON file** that the page, the viewer, t
 | `presence_creators.sample.json` | `presence_creators.json` | the hosted creators (`--creators`); written by hand | § 10.10 |
 | `presence_radios.sample.json` | `presence_radios.json` | the radio stream addresses whose track title the server reads for the radio zones (`--radios`); written by hand | § 10 |
 
+## AI assistant of the home page
+
+| Sample | Real file | What it is for | Reference |
+| --- | --- | --- | --- |
+| `assistant.sample.json` | `assistant.json` | the allowed sites, the AIs and their keys, the limits; written by hand, never published | § 11.23 |
+
 ## What never goes into the tools' repository
 
 The real files (not these examples) `*.zones.json` and `zones*.json` (Home Assistant addresses), `*.reglages.json` (private zones included), `regions.json`, `presence_identities.json`, `presence_bans.json`, `presence_visits_keys.json`, `presence_creators.json`, the logs and the `*.jsonl` files (chat history, visit log). The `.gitignore` excludes the usual ones.

@@ -2540,6 +2540,21 @@ Un objet deplace se voit par les autres promeneurs, un porteur a la fois :
 - **Vieux serveur** (avant 1.15.30) : il ignore `obj`. L'objet bouge alors en local seulement, les autres ne le voient pas. Mets a jour le serveur (PROCEDURES.md § 6, etape 8).
 - **Essaye** : lots presence 1.15.30 a 1.15.32 : mouvement visible par un autre promeneur, message « deja pris ». **Non essaye** : un deplacement enregistre.
 
+### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.16.67)
+
+Un programme à part, facultatif, sans lien avec le serveur de présence. Installation pas à pas : `PROCEDURES_SIMPLES.md` § 28 ; réglage : `REFERENCE_JSON.md` § 11.23 ; options : `REFERENCE_OPTIONS.md`.
+
+- **Ce qu'il fait** : la page envoie une question ; il cherche les paragraphes utiles dans la documentation, les donne à une IA avec la fiche du visiteur, et rend la réponse avec trois liens au plus vers la documentation. Une demande à l'IA par question, une de plus pour traduire une question qui n'est ni en français ni en anglais. Il répond dans la langue de la question.
+- **Documentation** : lue sur GitHub au démarrage puis une fois par jour, avec une copie sur le disque ; `--docs` lit un dossier `docs` déjà là. Une question mal servie se corrige souvent par une ligne de l'index : ses phrases « Je veux… » guident la recherche.
+- **Les IA** sont essayées dans l'ordre du fichier. Éteinte, occupée, sans réponse ou au bout de son quota, une IA passe la main à la suivante ; après un échec, elle n'est pas rappelée pendant 30 s.
+- **Objets à script** : avec la page de `scripts_oar.py` (clé `scripts`), il dit dans quelles régions sont les voitures, les cascades ou les portes, avec un lien qui ouvre la région devant l'objet.
+- **Limites** : 300 caractères par question, 10 questions par visiteur et 300 en tout par jour, 4 à la fois. Une question restée sans réponse ne compte pas.
+- **Journal** (clé `log`) : questions et réponses, sans adresse IP. Il montre ce qui manque dans la documentation.
+- **Relance** (1.16.67) : il regarde toutes les 3 secondes son programme, `assistant.json` et les documents de `--docs`. Quand leur contenu change, il se relance dans la même fenêtre, sans perdre les réponses en cours ni remettre les limites du jour à zéro. **r** puis **Entrée** le demande à la main. Si le nouveau réglage ou le nouveau programme est mauvais, il le dit et continue avec l'ancien. La page des scripts est relue sans relance.
+- **Échanges avec la page** : `POST /ask` reçoit `question`, `lang` (`fr` ou `en`) et, facultatif, `previous` (la question d'avant) ; il rend `answer`, `sources` (`title`, `url`) et `service`. Refus : 400 demande mal formée, 403 site non autorisé, 413 trop long, 429 limite du jour, 503 trop de questions à la fois ou aucune IA. `GET /health` dit s'il tourne et sa version.
+- **Sur un serveur Linux** : modèle de service `deploy/web3d-assistant.service` (**non essayé**).
+- **Essayé** : `tests/assistant_server.py`, avec de fausses IA ; par Klaatou le 28/12/2026 : une IA locale, Groq, OpenRouter, français, anglais, italien, allemand, tunnel Cloudflare. **Non essayé** : la relance sous Windows.
+
 ## 11. Référence des fichiers JSON (v43)
 
 La référence des fichiers JSON, champ par champ, est un document à part : `REFERENCE_JSON.md`. Elle couvre `NOM.config.json`, `NOM.zones.json`, `default.json`, `regions.json`, `NOM.tiles.json`, `NOM.reglages.json`, `disposition.json`, les fichiers du serveur de présence et les fichiers JSON d'une région modulaire. Les exemples, complets et valides, sont dans `docs/samples/`. **La numérotation 11.1 à 11.12 est conservée** : un renvoi « § 11.x » écrit dans ce manuel ou ailleurs désigne la section du même numéro de `REFERENCE_JSON.md`.
@@ -2612,6 +2627,10 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 ## 13. Annexe : ce que chaque version a apporté
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
+
+**Ajouts 1.16.60 à 1.16.67 (28/12/2026)**
+
+- Assistant IA de la page d'accueil, relance dans la même fenêtre (§ 10.32)
 
 **Ajouts 1.15.293 à 1.15.301 (23/12/2026 et 24/12/2026)**
 

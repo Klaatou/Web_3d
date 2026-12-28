@@ -493,3 +493,53 @@ python .\tools\scripts_oar.py "CHEMIN\OARs" --site "CHEMIN\Sites" --sortie "CHEM
 3. The next times, `python .\tools\scripts_oar.py` is enough: it only reads the new or changed OARs.
 
 The AI assistant of the home page reads this page: make it again after adding a region. Details: `CONVERT_OARS.md` § 12.
+
+## 28. Install the AI assistant on my home page
+
+**I want an AI to answer the questions of my visitors.** `assistant_server.py` receives the question, searches the documentation of Web_3d and has an AI answer, with the links. It knows Web_3d; it does not know the story of your region.
+
+You need: a computer or a VPS that is always on, Python 3.8 or later, and an AI: your own (`llama-server`, or another program that speaks like OpenAI), or a free account at Groq or OpenRouter, which gives a key.
+
+1. **Copy two files** to the same folder: `dist/assistant_server.py`, and `docs/samples/assistant.sample.json` renamed to `assistant.json`.
+2. **Fill in `assistant.json`**: in `origins`, the address of your site (`https://...`, without a final slash); in `services`, your AIs, in the order in which to try them, each with its key in `key`. Delete those you do not have. This file holds your keys: never publish it.
+3. **Check the AIs**: each AI must show `[OK]`.
+
+```powershell
+python .\assistant_server.py --check
+```
+
+4. **Ask a trial question**:
+
+```powershell
+python .\assistant_server.py --question "How do I fly in a region?"
+```
+
+5. **Make it reachable in `https`**, through a relay: a Cloudflare tunnel or Tailscale Funnel to `http://localhost:8766`. Then run it with the header of the relay: `CF-Connecting-IP` for Cloudflare, `X-Forwarded-For` for Tailscale. Without it, all the visitors count as one.
+
+```powershell
+python .\assistant_server.py --proxy-header CF-Connecting-IP
+```
+
+6. **Add the question to your page**, with the address of the relay in place of `ADRESSE_ASSISTANT`:
+
+```html
+<form id="q"><input id="t" maxlength="300" size="50"><button>Ask</button></form><div id="r"></div>
+<script>
+const A = 'https://ADRESSE_ASSISTANT', r = document.getElementById('r');
+document.getElementById('q').onsubmit = async e => {
+  e.preventDefault(); r.textContent = '...';
+  try {
+    const x = await fetch(A + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: document.getElementById('t').value, lang: 'en' }) });
+    const d = await x.json(); r.textContent = x.ok ? d.answer : 'No answer for now.';
+    for (const s of d.sources || []) {
+      const a = document.createElement('a'); a.href = s.url; a.textContent = s.title; r.append(document.createElement('br'), a);
+    }
+  } catch (_) { r.textContent = 'Assistant unreachable.'; }
+};
+</script>
+```
+
+**Later**: it restarts by itself when `assistant.json` or the program changes; **r** then **Enter**, in its window, restarts it too. It reads the documentation on GitHub again once a day.
+
+**No answer?** Its window says why, AI by AI. "Tokens used up by the reasoning": put a larger `max_tokens` in `extra`. Refusal 403: the address of the site is missing in `origins`. Details: `MANUAL.md` § 10.32.

@@ -764,6 +764,14 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 27/12/2026 |            | 1.16.57 | Batch 1.16.57 : “all the fires” button for any visitor |
 | 27/12/2026 |            | 1.16.58 | Batch 1.16.58 : front of a vehicle from the symmetry of the object |
 | 28/12/2026 |            | 1.16.59 | Batch 1.16.59 : import drivable in tiles, J on the selected object, settings window |
+| 28/12/2026 |            | 1.16.60 | Batch 1.16.60 : AI assistant of the home page, the program |
+| 28/12/2026 |            | 1.16.61 | Batch 1.16.61 : AI assistant: complete answers, regions of the site only |
+| 28/12/2026 |            | 1.16.62 | Batch 1.16.62 : AI assistant: documents in the language of the question |
+| 28/12/2026 |            | 1.16.63 | Batch 1.16.63 : AI assistant: addresses of the demo and of the download |
+| 28/12/2026 |            | 1.16.64 | Batch 1.16.64 : AI assistant: four more documents |
+| 28/12/2026 |            | 1.16.65 | Batch 1.16.65 : AI assistant: free OpenRouter, reasons of the failures |
+| 28/12/2026 |            | 1.16.66 | Batch 1.16.66 : eight more simple procedures, index |
+| 28/12/2026 |            | 1.16.67 | Batch 1.16.67 : AI assistant: restart in the same window, instructions |
 
 ## Useful commands
 

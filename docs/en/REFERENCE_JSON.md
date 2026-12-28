@@ -30,6 +30,7 @@ A JSON file does not accept comments. The explanations are therefore here, and t
 | `NOM.vehicles.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.19) | the page (1.16.30) |
 | `NOM.slides.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.20) | the page (1.16.36) |
 | `NOM.effects.json` | no sample | `oar2glb.py`, copied by `oars2site.py` (§ 11.21) | the page (1.16.41) |
+| `assistant.json` | `assistant.sample.json` | by hand (§ 11.23) | `assistant_server.py` (1.16.60) |
 | `categories.json` | no sample | `categories_carte.py` (§ 11.17) | `carte.html` (1.15.276) |
 
 Two other files have **exactly the format** of `NOM.zones.json`:
@@ -1181,3 +1182,30 @@ This is not a file: the page writes it in the object's node, when the region, a 
 | `s` | list of 3 numbers, or `null` | driver's place, in the object's frame; `null`: original place |
 | `d` | list of 3 numbers, or `null` | direction of the driver's gaze; only with `s` |
 | `i` | list of 2 numbers, or `null` | tilt of the driver, in radians (1.16.51); only with `s` |
+
+## 11.23 `assistant.json`: the AI assistant of the home page (1.16.60)
+
+Written by hand, next to `assistant_server.py` or given by `--config`. It holds keys: never publish it. Sample: `assistant.sample.json`. Installation: `SIMPLE_PROCEDURES.md` § 28.
+
+| Key | Type | Default | What it contains |
+| --- | --- | --- | --- |
+| `origins` | list of texts | empty | addresses of the sites allowed to ask questions; required |
+| `services` | list of objects | empty | the AIs, in the order in which to try them (next table) |
+| `scripts` | text | empty | page written by `scripts_oar.py`, relative to this file |
+| `perVisitorPerDay` | number | `10` | questions per visitor and per day |
+| `perDay` | number | `300` | questions per day, all visitors together |
+| `maxWaiting` | number | `4` | questions handled at the same time; beyond, "busy" |
+| `log` | text | empty | log of the questions, relative to this file; empty: no log |
+
+**An AI of `services`**:
+
+| Key | Type | Default | What it contains |
+| --- | --- | --- | --- |
+| `name` | text | `?` | name written in the console |
+| `url` | text | (required) | address of the AI, up to `/v1`; it must speak like OpenAI (`/chat/completions`) |
+| `key` | text | (absent) | key of the service. Empty, or absent for Groq and OpenRouter: the AI is skipped. Absent for a local AI: it is called without a key |
+| `model` | text | `local` | name of the model |
+| `perDay` | number | `0` | requests per day to this AI; `0`: no limit |
+| `timeout` | number | `60` | wait for the answer, in seconds |
+| `parallel` | number | `1` | requests at the same time to this AI |
+| `extra` | object | empty | fields added to the request, specific to the service: `max_tokens` (700 without it), `reasoning`, `reasoning_effort`, `chat_template_kwargs` |
