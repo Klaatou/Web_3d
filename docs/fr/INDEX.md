@@ -13,6 +13,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | Je veux… | Où lire |
 | --- | --- |
 | obtenir une région en 3D sans rien installer | `GUIDE.md` § 1.1 ; `PROCEDURES.md` § 12 |
+| mettre ma région OpenSim en ligne, du début à la fin : l'ajouter, la mettre sur un site web | `GUIDE.md` § 1.2, § 3 et § 4 |
 | convertir mon OAR en GLB | `GUIDE.md` § 1.2 ; `MANUEL.md` § 3 ; `PROCEDURES.md` § 1 |
 | traiter une région lourde (tuiles) | `GUIDE.md` § 1.3 ; `MANUEL.md` § 4 et § 8 ; `PROCEDURES.md` § 2 |
 | compresser les régions déjà converties, en tuiles ou en un seul GLB | `MANUEL.md` § 4.2 ; `PROCEDURES_SIMPLES.md` § 5 |

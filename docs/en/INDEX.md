@@ -13,6 +13,7 @@ This page says **which document to read for what**. The French documents carry t
 | I want to… | Where to read |
 | --- | --- |
 | get a region in 3D with nothing to install | `GUIDE.md` § 1.1; `PROCEDURES.md` § 12 |
+| put my OpenSim region online, from start to finish: add it, put it on a web site | `GUIDE.md` § 1.2, § 3 and § 4 |
 | convert my OAR to GLB | `GUIDE.md` § 1.2; `MANUAL.md` § 3; `PROCEDURES.md` § 1 |
 | handle a heavy region (tiles) | `GUIDE.md` § 1.3; `MANUAL.md` § 4 and § 8; `PROCEDURES.md` § 2 |
 | compress the regions already converted, in tiles or in a single GLB | `MANUAL.md` § 4.2; `SIMPLE_PROCEDURES.md` § 5 |
