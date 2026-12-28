@@ -399,7 +399,7 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "lie", "inc", "creator", "imp_t", "touched")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "lie", "inc", "creator", "imp_t", "touched", "fly", "glb", "glbup", "glb_t", "glb_task")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
@@ -407,6 +407,8 @@ class Peer:
         self.p, self.yaw, self.last, self.zone_t, self.color_t, self.hist_t, self.name_t = None, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         self.av, self.av_t = 0, 0.0      # 1.14.34 : type d'avatar (0 = quille)
         self.creator, self.imp_t = False, 0.0      # 1.15.246 : la page a declare Creator (hello) ; heure de la derniere demande de GLB importe
+        self.fly = False          # 1.16.71 : en vol (pos avec fly: true)
+        self.glb, self.glbup, self.glb_t, self.glb_task = None, None, 0.0, None      # 1.16.71 : avatar personnel {h, size, tour, data} (en memoire, oublie au depart), envoi en cours, heure du dernier envoi commence, avatar en cours d'expedition vers cette page
         self.touched = set()      # 1.15.265 : objets modifies par cette page avant qu'elle se declare createur
         self.sit = False      # 1.16.10 : assis (pos avec sit: true)
         self.lie = False      # 1.16.46 : allonge (pos avec sit et lie: true)
@@ -450,6 +452,10 @@ class Peer:
                     d["lie"] = True
                 if self.inc:
                     d["inc"] = self.inc
+            if self.fly:
+                d["fly"] = True
+        if self.glb:
+            d["glb"] = glb_public(self.glb)      # 1.16.71 : la page demande le fichier si elle veut le montrer (avget)
         return d
 
     def who(self):
@@ -1605,6 +1611,8 @@ ROOM_NOIMP: dict = {}    # 1.15.280 : salon -> True : seul le createur importe d
 ROOM_NOEDIT: dict = {}   # salon -> True : les visiteurs ne modifient pas les objets (option --no-edit-objects de la page)
 ROOM_NODRIVE: dict = {}  # salon -> True : les visiteurs ne conduisent pas les objets (option --no-drive-objects de la page)
 OBJ_MAX_REFS = 3000      # objets deplaces gardes par salon
+AV_CHUNK = 16000         # 1.16.71 : octets d'avatar par message vers une page : petits morceaux, pour ne pas retarder les positions
+AV_TOTAL = 512 * 1048576      # 1.16.71 : memoire occupee par tous les avatars personnels, tous salons confondus
 OBJ_CHUNK = 40000        # octets de GLB par message (en base64 : environ 54 Ko, sous max_size)
 
 
@@ -2328,7 +2336,7 @@ async def handler(ws):
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm,
                                   "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), "mute": bool(MUTED.get(room)),
-                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room), "doors": doors_welcome(room), **objs_welcome(room)},
+                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room), "doors": doors_welcome(room), "avmax": OPTS.avatar_max_mb, **objs_welcome(room)},
                                  separators=(",", ":")))
         log(_tr("py.presence.ev.connect"), room, peer.who(), "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
         if not spectator:
@@ -2408,6 +2416,15 @@ async def handler(ws):
                     continue
                 peer.imp_t = now
                 await import_send(peer, room, ref)
+            elif t == "avget":      # 1.16.71 (permis aux spectateurs) : {t:'avget', id} : le fichier de l'avatar de ce visiteur, en morceaux (avdata) ; un seul a la fois par page
+                src = m.get("id")
+                if isinstance(src, bool) or not isinstance(src, int) or (peer.glb_task and not peer.glb_task.done()):
+                    continue
+                q = ROOMS.get(room, {}).get(src)
+                if q is None or not q.glb or q.spectator:
+                    await send_safe(ws, json.dumps({"t": "avdata", "id": src, "n": 0}))
+                    continue
+                peer.glb_task = asyncio.create_task(avatar_send(ws, src, q.glb))
             elif t == "mod":      # 1.13.24 : moderation depuis la page (cle du salon) ; permise aux spectateurs (un createur regarde souvent en vue globale)
                 await mod_request(peer, room, m)
             elif peer.spectator and not (t == "speaker" and isinstance(m.get("key"), str) and isinstance(m.get("mute"), bool)):      # 1.15.45 : la regie (spectateur) coupe / rend les micros avec la cle du salon ; rien d'autre
@@ -2422,6 +2439,7 @@ async def handler(ws):
                     continue
                 peer.last, peer.p, peer.yaw, peer.sit = now, p, round(float(yaw), 2), m.get("sit") is True
                 peer.lie = peer.sit and m.get("lie") is True
+                peer.fly = not peer.sit and m.get("fly") is True      # 1.16.71
                 peer.inc = inc_ok(m.get("inc")) if peer.sit else None
                 if peer.idle:      # 1.10.37 : retour d'un promeneur muet : de nouveau compte et montre
                     peer.idle = False
@@ -2429,7 +2447,7 @@ async def handler(ws):
                     await broadcast(room, dict(peer.public(), t="join"), exclude=peer)
                     log(_tr("py.presence.ev.walk"), room, peer.who(), _tr("py.presence.idle_back"))
                     continue
-                await broadcast(room, {"t": "pos", "id": pid, "p": p, "yaw": peer.yaw, **({"sit": True} if peer.sit else {}), **({"lie": True} if peer.lie else {}), **({"inc": peer.inc} if peer.inc else {})}, exclude=peer)
+                await broadcast(room, {"t": "pos", "id": pid, "p": p, "yaw": peer.yaw, **({"sit": True} if peer.sit else {}), **({"lie": True} if peer.lie else {}), **({"inc": peer.inc} if peer.inc else {}), **({"fly": True} if peer.fly else {})}, exclude=peer)
             elif t == "obj":
                 # 1.15.30 : presence objets : {t:'obj', ref, p:[x,y,z], q:[x,y,z,w]} : diffuse aux autres, comme pos
                 now = time.monotonic()
@@ -2578,6 +2596,11 @@ async def handler(ws):
                     kp.discard(ref)
                 objs_touch(room)
                 await broadcast(room, {"t": "objkeep", "id": pid, "ref": ref, "keep": m["keep"]}, exclude=peer)
+            elif t == "avup":      # 1.16.71 : mon avatar personnel, en morceaux
+                if OPTS.avatar_max_mb > 0:
+                    await avatar_chunk(peer, room, m)
+            elif t == "avoff":     # 1.16.71 : retour a une forme simple
+                await avatar_off(peer, room)
             elif t == "impup":
                 # 1.15.246 : GLB importe (1.15.280 : par tout visiteur, sauf noImport), envoye en morceaux : {t:'impup', ref, name, size, i, n, d (base64)}
                 await import_chunk(peer, room, m)
@@ -2771,6 +2794,8 @@ async def handler(ws):
     except (websockets.ConnectionClosed, asyncio.TimeoutError, ValueError):
         pass
     finally:
+        if peer is not None and peer.glb_task:
+            peer.glb_task.cancel()      # 1.16.71
         if peer is not None and room in ROOMS:
             radio_leave(peer)
             live_leave(peer)      # 1.13.21
@@ -2801,6 +2826,84 @@ async def handler(ws):
             PER_IP[ipk] -= 1
             if PER_IP[ipk] <= 0:
                 del PER_IP[ipk]
+
+
+# ----------------------------------------------------------------- 1.16.71 : avatars personnels (GLB d'un visiteur, montre aux autres le temps de sa visite, jamais ecrit sur le disque)
+def glb_public(g):
+    return {"h": g["h"], "size": g["size"], "tour": g["tour"]}
+
+
+async def avatar_off(peer, room):
+    peer.glbup = None
+    if peer.glb:
+        peer.glb = None
+        if not peer.spectator and not peer.idle:
+            await broadcast(room, {"t": "avglb", "id": peer.id}, exclude=peer)
+
+
+async def avatar_chunk(peer, room, m):
+    """{t:'avup', tour, size, i, n, d (base64)} : un morceau de l'avatar de ce visiteur ; complet : les autres recoivent {t:'avglb', id, glb: {h, size, tour}}"""
+    i, n, size, tour, d = m.get("i"), m.get("n"), m.get("size"), m.get("tour"), m.get("d")
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in (i, n, size, tour)) or not isinstance(d, str) or len(d) > 60000 or not 0 <= tour <= 3:
+        return
+    if size <= 0 or not 0 <= i < n <= size // OBJ_CHUNK + 2:
+        return
+    if i == 0:
+        peer.glbup = None
+        now = time.monotonic()
+        if now - peer.glb_t < 0.5:
+            return
+        peer.glb_t = now
+        autres = {p.glb["h"]: p.glb["size"] for p in all_peers() if p.glb and p is not peer}
+        envois = sum(p.glbup["size"] for p in all_peers() if p.glbup and p is not peer)
+        why = "size" if size > int(OPTS.avatar_max_mb * 1048576) else "full" if sum(autres.values()) + envois + size > AV_TOTAL else ""
+        if why:
+            await avatar_off(peer, room)      # l'ancien avatar ne reste pas a la place du nouveau
+            await send_safe(peer.ws, json.dumps({"t": "averr", "why": why, "max": OPTS.avatar_max_mb}))
+            return
+        peer.glbup = {"n": n, "size": size, "tour": tour, "got": [], "have": 0}
+    u = peer.glbup
+    if u is None or u["n"] != n or u["size"] != size or i != len(u["got"]):
+        return
+    try:
+        raw = base64.b64decode(d, validate=True)
+    except (ValueError, TypeError):
+        raw = b""
+    u["have"] += len(raw)
+    if not raw or u["have"] > size:
+        peer.glbup = None
+        return
+    u["got"].append(raw)
+    if len(u["got"]) < n:
+        return
+    peer.glbup = None
+    data = b"".join(u["got"])
+    if len(data) != size or data[:4] != b"glTF":
+        await avatar_off(peer, room)
+        await send_safe(peer.ws, json.dumps({"t": "averr", "why": "bad"}))
+        return
+    h = hashlib.sha1(data).hexdigest()[:16]
+    for p in all_peers():      # le meme fichier chez deux visiteurs : une seule copie en memoire
+        if p.glb and p.glb["h"] == h:
+            data = p.glb["data"]
+            break
+    peer.glb = {"h": h, "size": size, "tour": tour, "data": data}
+    log(_tr("py.presence.ev.avatar"), room, peer.who(), _tr("py.presence.avatar.size", round(size / 1048576, 1)))
+    await send_safe(peer.ws, json.dumps({"t": "avok", "h": h}))
+    if not peer.spectator and not peer.idle:
+        await broadcast(room, {"t": "avglb", "id": peer.id, "glb": glb_public(peer.glb)}, exclude=peer)
+
+
+async def avatar_send(ws, src, g):
+    """expedie un avatar, en tache de fond : la page qui le recoit continue d'etre ecoutee"""
+    n = max(1, -(-g["size"] // AV_CHUNK))
+    try:
+        for i in range(n):
+            d = base64.b64encode(g["data"][i * AV_CHUNK:(i + 1) * AV_CHUNK]).decode("ascii")
+            await ws.send(json.dumps({"t": "avdata", "id": src, "h": g["h"], "i": i, "n": n, "d": d}, separators=(",", ":")))
+            await asyncio.sleep(0.002)
+    except Exception:
+        pass      # la page est partie
 
 
 async def import_chunk(peer, room, m):
@@ -2906,6 +3009,7 @@ async def main():
     ap.add_argument("--import-room-mb", type=float, default=2048.0, metavar="MB", help=_tr("py.presence.help.import_room_mb"))
     ap.add_argument("--import-max-count", type=int, default=500, metavar="N", help=_tr("py.presence.help.import_max_count"))
     ap.add_argument("--import-max-mb", type=float, default=50.0, metavar="MB", help=_tr("py.presence.help.import_max_mb"))
+    ap.add_argument("--avatar-max-mb", type=float, default=20.0, metavar="MB", help=_tr("py.presence.help.avatar_max_mb"))      # 1.16.71
     ap.add_argument("--no-dm", action="store_true", help=_tr("py.presence.help.no_dm"))
     ap.add_argument("--no-voice", action="store_true", help=_tr("py.presence.help.no_voice"))
     ap.add_argument("--no-mod", action="store_true", help=_tr("py.presence.help.no_mod"))      # 1.13.24
@@ -2957,6 +3061,7 @@ async def main():
     OPTS.visits_keys_note = here(OPTS.visits_keys_note) if OPTS.visits_keys_note else ""
     OPTS.creators = here(OPTS.creators) if OPTS.creators else ""
     OPTS.objects_dir = here(OPTS.objects_dir) if OPTS.objects_dir else ""
+    OPTS.avatar_max_mb = min(100.0, max(0.0, OPTS.avatar_max_mb)) if math.isfinite(OPTS.avatar_max_mb) else 20.0
     OPTS.import_max_mb = min(50.0, max(0.1, OPTS.import_max_mb)) if math.isfinite(OPTS.import_max_mb) else 50.0
     OPTS.import_room_mb = max(1.0, OPTS.import_room_mb) if math.isfinite(OPTS.import_room_mb) else 2048.0
     OPTS.import_max_count = max(1, OPTS.import_max_count)

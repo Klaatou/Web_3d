@@ -2664,7 +2664,8 @@ function createViewer(container, cfg0, loader) {
   function avGlbPoids(I, p) { const s = Object.keys(I.ac); for (const k of s) { I.ac[k].enabled = true; I.ac[k].setEffectiveWeight(p[k] || 0); } }
   function avGlbPose(I, k) { avGlbPoids(I, { [I.ac[k] ? k : 'idle']: 1 }); I.mx.update(0); for (const o of I.peaux) { o.boundingSphere = null; o.boundingBox = null; } }
   function avGlbMarche(I, sp, amp, dt, vol) {   // melange repos / marche / course d'apres la vitesse ; vol : 0 a 1
-    dt = Math.min(dt, 0.1); const c = Math.min(1, Math.max(0, (sp - 2.1) / 0.8)); I.course += (c - I.course) * Math.min(1, dt * 8);
+    dt = Math.min(dt, 0.1); sp = I.v = (I.v || 0) + (sp - (I.v || 0)) * Math.min(1, dt * 5);   // 1.16.71 : vitesse lissee : celle des autres visiteurs, mesuree d'apres leurs positions, varie beaucoup
+    const c = Math.min(1, Math.max(0, (sp - 2.1) / 0.8)); I.course += (c - I.course) * Math.min(1, dt * 8);
     const a = I.ac, r = a.run ? (a.walk ? I.course : 1) : 0, m = a.walk || a.run ? amp : 0;
     if (a.walk) a.walk.setEffectiveTimeScale(Math.max(0.5, Math.min(2.2, sp / 1.6))); if (a.run) a.run.setEffectiveTimeScale(Math.max(0.5, Math.min(1.7, sp / 3.5)));
     const V = a.fly ? vol || 0 : 0, s = 1 - V; avGlbPoids(I, { idle: s * (1 - m), walk: a.walk ? s * m * (1 - r) : 0, run: s * m * r, fly: V }); I.mx.update(dt); return amp > 0 || V > 0;
@@ -2686,6 +2687,71 @@ function createViewer(container, cfg0, loader) {
     return { pose, get mode() { return mode; }, tourne() { avatarPrepare(A, A.tour + 1); corps(); }, regarde(a) { T.rotation.y += a; }, /* 1.16.70 : tourne la vue, pas l'avatar */ get corps() { return b; },
       vignette() { const m = mode, y = T.rotation.y; T.rotation.y = -0.45; pose('idle'); r.render(sc, cam); const u = cv.toDataURL('image/png'); T.rotation.y = y; pose(m); return u; },
       ferme() { if (fin) return; fin = true; cancelAnimationFrame(id); T.remove(b); avatarCorpsLibere(b); r.dispose(); r.forceContextLoss(); } };
+  }
+  // 1.16.71 : fichier envoye aux autres visiteurs : sans les animations que la page n'emploie pas ni les expressions du visage (jamais animees), puis compresse ; les images restent a leur taille
+  async function avatarEnvoi(ab, A) {
+    let r = ab;
+    try {
+      const sp = glbSplit(ab), J = sp.json, X = (J.extensionsUsed || []).concat(J.extensionsRequired || []);
+      if (!X.some(e => /draco|meshopt/i.test(e))) {
+        const bon = new Set(['idle', 'walk', 'run', 'fly'].filter(k => A.fait[k]).map(k => A.jeu[k].name)), nul = w => !(w || []).some(v => v);
+        J.animations = (J.animations || []).filter(a => bon.has(a.name)); for (const a of J.animations) a.channels = a.channels.filter(h => h.target.path !== 'weights'); J.animations = J.animations.filter(a => a.channels.length); if (!J.animations.length) delete J.animations;
+        for (const m of J.meshes || []) if (nul(m.weights) && !(J.nodes || []).some(n => J.meshes[n.mesh] === m && !nul(n.weights))) { delete m.weights; for (const p of m.primitives) delete p.targets; for (const n of J.nodes) if (J.meshes[n.mesh] === m) delete n.weights; }
+        // accesseurs encore employes, renumerotes
+        const num = new Map(), L = [], u = i => { if (i === undefined) return i; if (!num.has(i)) { num.set(i, L.length); L.push(J.accessors[i]); } return num.get(i); };
+        for (const m of J.meshes || []) for (const p of m.primitives) { for (const t of [p.attributes].concat(p.targets || [])) for (const k in t) t[k] = u(t[k]); if (p.indices !== undefined) p.indices = u(p.indices); }
+        for (const s of J.skins || []) if (s.inverseBindMatrices !== undefined) s.inverseBindMatrices = u(s.inverseBindMatrices);
+        for (const a of J.animations || []) { const g = new Map(), sm = []; for (const h of a.channels) { if (!g.has(h.sampler)) { const s = a.samplers[h.sampler]; g.set(h.sampler, sm.length); sm.push(Object.assign({}, s, { input: u(s.input), output: u(s.output) })); } h.sampler = g.get(h.sampler); } a.samplers = sm; }
+        J.accessors = L; r = await impComp(glbJoin(J, sp.bin), true);
+        const B = await avatarLire(r.slice(0), A.tour); if (B.erreur) r = ab; else avatarLibere(B);   // relu avant d'etre envoye : au moindre doute, l'original
+      }
+    } catch (e) { console.log('[avatar] compression', e); r = ab; }
+    return r.byteLength < ab.byteLength ? r : ab;
+  }
+  let onAvatar = null, avEnv = null, avFin = 0;   // avEnv : { A, jeton } : avatar envoye (ou en cours) sur cette connexion
+  const avLa = () => walking && P.ws && P.ws.readyState === 1 && P.id;
+  async function avatarPousse() {   // appele toutes les 0,5 s : mon avatar part au serveur quand il change, et a chaque connexion
+    const A = MONAV; if (!avLa() || (avEnv ? avEnv.A : null) === A || performance.now() - avFin < 1500) return;
+    const E = avEnv = { A }; avFin = performance.now(); if (!A) { if (P.avmax > 0) P.ws.send(JSON.stringify({ t: 'avoff' })); return; }
+    if (!(P.avmax > 0)) { if (onAvatar) onAvatar(P.avmax === 0 ? 'off' : 'old'); return; }
+    const vif = () => avEnv === E && avLa(), ws = P.ws, src = A.fichier && A.fichier.buf; if (!src) return;
+    A.envoi = A.envoi || avatarEnvoi(src, A); const u8 = new Uint8Array(await A.envoi); if (!vif() || P.ws !== ws) return;
+    const mo = u8.length / 1048576; if (mo > P.avmax) { ws.send(JSON.stringify({ t: 'avoff' })); if (onAvatar) onAvatar('size', mo, P.avmax); return; }
+    const n = Math.max(1, Math.ceil(u8.length / IMP_CHUNK));
+    for (let i = 0; i < n; i++) {
+      while (ws.bufferedAmount > 120000) { await new Promise(f => setTimeout(f, 40)); if (!vif() || P.ws !== ws) return; }
+      const part = u8.subarray(i * IMP_CHUNK, (i + 1) * IMP_CHUNK); let bin = ''; for (let k = 0; k < part.length; k += 8192) bin += String.fromCharCode.apply(null, part.subarray(k, k + 8192));
+      ws.send(JSON.stringify({ t: 'avup', tour: A.tour, size: u8.length, i, n, d: btoa(bin) })); await new Promise(f => setTimeout(f, 0)); if (!vif() || P.ws !== ws) return;
+    }
+    avFin = performance.now();
+  }
+  // avatars personnels des autres : AVG : cle (fichier + sens) -> { A, t (dernier emploi), rate } ; un seul telechargement a la fois ; reglage avDetail : all, near (moins de 20 m), none
+  const AVG = new Map(), AV_PRES = 20; let avReq = null;
+  const avCle = g => g.h + '/' + g.tour, avOk = g => g && typeof g === 'object' && /^[0-9a-f]{16}$/.test(g.h) && Number.isInteger(g.tour) && g.tour >= 0 && g.tour < 4 ? { h: g.h, tour: g.tour, size: g.size } : null;
+  function avatarVoulu(q) {
+    const d = cfg.avDetail || 'all'; if (!q.glb || !q.g.visible || d === 'none' || (q.k && P.ignored.has(q.k))) return false;
+    const r = walking ? W.pos : camera.position; return d !== 'near' || Math.hypot(q.tx - r.x, q.ty - r.y, q.tz - r.z) < AV_PRES + (q.glbA ? 5 : 0);
+  }
+  function avatarsTick(now) {
+    const vus = new Set(); let suiv = null, sd = Infinity;
+    for (const q of P.peers.values()) {
+      const k = q.glb ? avCle(q.glb) : ''; if (k) vus.add(k); const e = k && AVG.get(k), A = avatarVoulu(q) && e && e.A || null;
+      if (e) e.t = now; if ((q.glbA || null) !== A) { avatarSetType(q.g, q.av, q.color, A); q.glbA = A; dirty = true; }
+      if (k && !e && avatarVoulu(q)) { const d = camera.position.distanceTo(q.g.position); if (d < sd) { sd = d; suiv = q; } }
+    }
+    for (const [k, e] of AVG) if (!vus.has(k) && now - e.t > 60000) { AVG.delete(k); if (e.A) avatarLibere(e.A); }   // garde une minute : une coupure ou un aller-retour ne retelecharge pas
+    if (avReq && !avReq.lit && now - avReq.t > 15000) avReq = null;
+    if (!avReq && suiv && P.ws && P.ws.readyState === 1 && P.id) { avReq = { id: suiv.id, h: suiv.glb.h, tour: suiv.glb.tour, parts: [], t: now }; P.ws.send(JSON.stringify({ t: 'avget', id: suiv.id })); }
+  }
+  async function avatarRecu(m) {
+    const r = avReq; if (!r || r.lit || m.id !== r.id) return;
+    if (!(Number.isInteger(m.n) && m.n > 0 && m.n <= 8000) || m.h !== r.h) { avReq = null; return; }   // parti, ou avatar change entre-temps
+    if (m.i !== r.parts.length || typeof m.d !== 'string') return;
+    r.t = performance.now(); try { const b = atob(m.d), u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); r.parts.push(u); } catch (e) { avReq = null; return; }
+    if (r.parts.length < m.n) return;
+    r.lit = true; let A; try { A = await avatarLire(await new Blob(r.parts).arrayBuffer(), r.tour); } catch (e) { A = { erreur: 'file', detail: String(e) }; }
+    if (A.erreur) { console.log('[avatar] recu', A.erreur, A.detail || ''); A = null; }   // illisible : la forme simple reste, sans nouvel essai
+    AVG.set(r.h + '/' + r.tour, { A, t: performance.now() }); avReq = null;
   }
   let MONAV = null, monAvN = 0;   // avatar personnel en service (fiche de avatarLire)
   // remplace le corps de l'avatar g par celui du type av (le nom, l'impulsion et le losange ne bougent pas)
@@ -2795,6 +2861,7 @@ function createViewer(container, cfg0, loader) {
     const av = Number.isInteger(q.av) && q.av >= 0 && q.av < AV_N ? q.av : 0;   // 1.14.34 : un ancien serveur n'envoie rien : quille
     const g = makeAvatar(q.name, q.color | 0, av); g.visible = false; scene.add(g);
     const peer = { id: q.id, name: q.name, color: q.color | 0, av, k: typeof q.k === 'string' ? q.k.slice(0, 24) : '', g, tx: 0, ty: 0, tz: 0, tyaw: 0 };
+    peer.glb = avOk(q.glb); g.userData.fly = q.fly === true;   // 1.16.71
     g.userData.sit = q.sit === true; g.userData.lie = q.lie === true; g.userData.inc = incOk(q.inc);   // 1.16.10 ; 1.16.46 ; 1.16.51
     if (Array.isArray(q.p)) { peer.tx = q.p[0]; peer.ty = q.p[1]; peer.tz = q.p[2]; peer.tyaw = q.yaw || 0; g.position.set(peer.tx, peer.ty, peer.tz); g.rotation.y = peer.tyaw; g.visible = true; }
     P.peers.set(q.id, peer);
@@ -3241,7 +3308,7 @@ function createViewer(container, cfg0, loader) {
   function presenceMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'welcome') {
-      P.id = m.id; P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); objWelcome(m); doorWelcome(m);
+      P.id = m.id; P.avmax = Number.isFinite(m.avmax) ? m.avmax : undefined; avEnv = null; avReq = null; /* 1.16.71 */ P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); objWelcome(m); doorWelcome(m);
       P.serverColor = Number.isInteger(m.color) && m.color >= 0 && m.color <= 0xFFFFFF ? m.color : null;
       if (m.name) setMyName(m.name);
       if (m.role === 'spectator' && walking && P.ws) P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.name }));
@@ -3291,6 +3358,7 @@ function createViewer(container, cfg0, loader) {
       const q = P.peers.get(m.id);
       if (q && Array.isArray(m.p) && m.p.every(Number.isFinite)) {
         q.tx = m.p[0]; q.ty = m.p[1]; q.tz = m.p[2]; q.tyaw = Number.isFinite(m.yaw) ? m.yaw : q.tyaw; if (q.g.userData.sit !== (m.sit === true)) { q.g.userData.sit = m.sit === true; dirty = true; } { const i = incOk(m.inc), o = q.g.userData.inc; if (String(i) !== String(o || null)) { q.g.userData.inc = i; dirty = true; } }   /* 1.16.51 */
+        if (!!q.g.userData.fly !== (m.fly === true)) { q.g.userData.fly = m.fly === true; dirty = true; }   /* 1.16.71 */
         if (!!q.g.userData.lie !== (m.lie === true)) { q.g.userData.lie = m.lie === true; dirty = true; }   /* 1.16.46 */
         if (!q.g.visible) { q.g.position.set(q.tx, q.ty, q.tz); q.g.rotation.y = q.tyaw; q.g.visible = true; }
       }
@@ -3325,8 +3393,12 @@ function createViewer(container, cfg0, loader) {
     }
     else if (m.t === 'av') {   // 1.14.34 : un visiteur change de type d'avatar : son corps est refait, le nom et la bulle restent
       const q = P.peers.get(m.id);
-      if (q && Number.isInteger(m.av) && m.av >= 0 && m.av < AV_N && m.av !== q.av) { q.av = m.av; avatarSetType(q.g, m.av, q.color); dirty = true; }
+      if (q && Number.isInteger(m.av) && m.av >= 0 && m.av < AV_N && m.av !== q.av) { q.av = m.av; if (q.glbA) q.g.userData.av = m.av; else avatarSetType(q.g, m.av, q.color); dirty = true; }
     }
+    else if (m.t === 'avglb') { const q = P.peers.get(m.id); if (q) q.glb = avOk(m.glb); }   // 1.16.71
+    else if (m.t === 'avdata') { avatarRecu(m); }
+    else if (m.t === 'avok') { if (onAvatar) onAvatar('ok'); }
+    else if (m.t === 'averr') { if (onAvatar) onAvatar(m.why === 'size' ? 'size' : 'full', null, m.max); }
     else if (m.t === 'kicked' || m.t === 'banned') {
       P.blocked = true;
       let r = String(m.reason || '').slice(0, 120);
@@ -3646,12 +3718,12 @@ function createViewer(container, cfg0, loader) {
       }
       dirty = true;
     }
-    if (now - (P.crT || 0) > 500) { P.crT = now; crSync(); }
+    if (now - (P.crT || 0) > 500) { P.crT = now; crSync(); avatarPousse().catch(e => console.log('[avatar] envoi', e)); avatarsTick(now); }
     if (walking && P.ws && P.ws.readyState === 1 && P.id && now - P.last > 90) {
-      const D = DRIVE.on && DRIVE.sp ? DRIVE : null, q = D ? D.sp : W.pos, cur = [r2(q.x), r2(q.y), r2(q.z), r2(D || W.seat ? ajYaw() : W.yaw), D || W.seat ? (AJ.l ? 2 : 1) : 0, ...(D || W.seat ? ajInc().map(r2) : [0, 0])], s = P.sent;   // 1.16.30 : au volant : assis
+      const D = DRIVE.on && DRIVE.sp ? DRIVE : null, q = D ? D.sp : W.pos, cur = [r2(q.x), r2(q.y), r2(q.z), r2(D || W.seat ? ajYaw() : W.yaw), D || W.seat ? (AJ.l ? 2 : 1) : 0, ...(D || W.seat ? ajInc().map(r2) : [0, 0]), W.fly && !D && !W.seat ? 1 : 0], s = P.sent;   // 1.16.30 : au volant : assis
       if (now - P.last > 1000 || cur.some((v, i) => Math.abs(v - s[i]) > 0.004)) {
         P.last = now; P.sent = cur;
-        P.ws.send(JSON.stringify({ t: 'pos', p: cur.slice(0, 3), yaw: cur[3], sit: cur[4] > 0 || undefined, lie: cur[4] === 2 || undefined, inc: cur[5] || cur[6] ? cur.slice(5, 7) : undefined }));
+        P.ws.send(JSON.stringify({ t: 'pos', p: cur.slice(0, 3), yaw: cur[3], sit: cur[4] > 0 || undefined, lie: cur[4] === 2 || undefined, inc: cur[5] || cur[6] ? cur.slice(5, 7) : undefined, fly: cur[7] ? true : undefined }));
       }
     }
     objSend(now);
@@ -8492,7 +8564,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // 1.16.43 : GLB importe allege comme un export (case « Compresser les GLB ») avant d'etre pose et envoye : geometrie par glbRepack, images PNG opaques en JPEG (jamais les reliefs ni les reflets,
   // que le JPEG abimerait). Rend l'original si le fichier est deja compresse, n'est pas un GLB complet, ou ne maigrit pas. Noeuds, noms, extras et matieres ne changent pas.
   const IMP_MAX = 50 * 1024 * 1024;
-  async function impComp(ab) {
+  async function impComp(ab, force) {   // force (1.16.71) : meme si l'export compresse est decoche
     try {
       const sp = glbSplit(ab), J = sp.json; let B = sp.bin;
       const used = (J.extensionsUsed || []).concat(J.extensionsRequired || []);
@@ -8515,7 +8587,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         } catch (e) { console.log('[importGLB] image gardee', i, e); }
       }
       if (plus.length) { const n = new Uint8Array(len); n.set(B); for (const [o, u] of plus) n.set(u, o); B = n; }
-      const out = await glbRepack(J, B); return out.byteLength < ab.byteLength ? out : ab;
+      const out = await glbRepack(J, B, force); return out.byteLength < ab.byteLength ? out : ab;
     } catch (e) { console.log('[importGLB] compression', e); return ab; }
   }
   // 1.15.140 : fix import invisible - recentre sur le centre de la bbox, bas au sol, distance selon taille, worldToLocal parent, logs F12
@@ -8644,8 +8716,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // extras, matieres, images, nombre et ordre des faces et des sommets ne changent pas : seules les donnees de geometrie sont reecrites, accesseur par accesseur.
   // Compresser : positions au millimetre (plus de bits pour un grand maillage), UV 15 bits, normales 8 bits, le reste sans perte ; ce qui est deja compresse est recopie.
   // Decompresser : positions, normales, tangentes et UV remises en flottants (aucune extension dans le fichier).
-  async function glbRepack(J, B) {
-    const X = 'EXT_meshopt_compression', comp = exportComp(), V = J.bufferViews || [], A = J.accessors || [], extV = v => v && v.extensions && v.extensions[X];
+  async function glbRepack(J, B, force) {
+    const X = 'EXT_meshopt_compression', comp = force === true || exportComp(), V = J.bufferViews || [], A = J.accessors || [], extV = v => v && v.extensions && v.extensions[X];
     const has = V.some(extV), other = (J.extensionsUsed || []).some(e => e === 'KHR_draco_mesh_compression' || e === 'KHR_meshopt_compression');
     if (other || (J.buffers || []).some(b => b.uri) || (!comp && !has)) return glbJoin(J, B);
     const enc = comp ? await meshEncoder().catch(e => { console.log('[export] encodeur', e); return null; }) : null, dec = loader && loader.meshoptDecoder;
@@ -9638,7 +9710,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     walkTick(dt) { if (walking) walkStep(dt); },
     refreshCollision() { KFM.ver++; if (TL.on) { mgridBuild(); for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
-    toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
+    toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onAvatar(f) { onAvatar = f; }, avatarsInfo: () => ({ voit: [...P.peers.values()].filter(q => q.glbA).map(q => q.name), fichiers: AVG.size, max: P.avmax }), set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     deletedList, restoreDeleted, restoreAllDeleted, deletedNear,   // 1.15.195
     modsList, modsKeep, modsKeepAll, get isCreator() { return isCreator162(); }, get importAllowed() { return importOK(); },   // 1.15.255
     lookAtPoint,

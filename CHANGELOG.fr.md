@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.71 - avatar personnel vu par les autres visiteurs
+- Deuxième lot des avatars personnels. **Le serveur de présence est à remplacer** (`presence_server.py`) ; avec l'ancien, tout marche comme avant et le visiteur est prévenu que les autres voient sa forme simple.
+- **Envoi** : une copie allégée du fichier passe par le serveur (animations inutilisées et expressions du visage retirées, géométrie compressée, images à leur taille). Le cosmonaute passe de 867 à 319 Ko, deux autres essais de 2,2 à 1,7 Mo et de 3,3 à 1,1 Mo.
+- **Serveur** : l'avatar est gardé en mémoire le temps de la visite, jamais sur le disque, et oublié au départ. Nouvelle option `--avatar-max-mb` (20 par défaut, au plus 100 ; 0 : aucun avatar personnel). 512 Mo au total pour tous les visiteurs.
+- **Réglages, Rendu léger, « Avatars personnels des autres »** : tous, proches (moins de 20 m) ou aucun. Un avatar non montré n'est pas téléchargé. Les valeurs préconisées du rendu léger mettent « aucun ».
+- Un visiteur ignoré est vu en forme simple. Un avatar illisible laisse aussi la forme simple.
+- **Vol** : les autres voient maintenant qu'un visiteur vole, avec un avatar personnel ou une forme simple.
+- La marche des autres suit une vitesse lissée : elle ne saute plus de la marche à la course.
+- Tests : `tests/avatars_partages.py`, et le même parcours avec trois vrais avatars. **Non essayé** : Windows, Edge, téléphone, réseau lent, un avatar de plus de 4 Mo, beaucoup d'avatars ensemble.
+
 ### 28/12/2026 : 1.16.70 - avatar personnel : sens de l'avatar, pose de vol
 - Constat de Klaatou : son cosmonaute marchait en crabe. **Cause** : il avait cliqué sur « Tourner » en croyant tourner l'aperçu ; ce bouton tourne l'avatar lui-même, et l'aperçu, montré de trois quarts, y invitait.
 - L'aperçu montre l'avatar de face. Le glisser à la souris ou au doigt tourne la vue seulement. Le bouton s'appelle « Corriger le sens », affiche l'angle choisi, et l'aide dit quand s'en servir.

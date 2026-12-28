@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.71 - personal avatar seen by the other visitors
+- Second batch of the personal avatars. **The presence server must be replaced** (`presence_server.py`); with the old one, everything works as before and the visitor is told that the others see his simple shape.
+- **Sending**: a lighter copy of the file goes through the server (unused animations and face expressions removed, geometry compressed, images at their size). The cosmonaut goes from 867 to 319 KB, two other trials from 2.2 to 1.7 MB and from 3.3 to 1.1 MB.
+- **Server**: the avatar is kept in memory during the visit, never on disk, and forgotten on leaving. New option `--avatar-max-mb` (20 by default, at most 100; 0: no personal avatar). 512 MB in all for all the visitors.
+- **Settings, Light rendering, "Personal avatars of the others"**: all, nearby (less than 20 m) or none. An avatar that is not shown is not downloaded. The recommended values of the light rendering set "none".
+- An ignored visitor is seen as a simple shape. An unreadable avatar also leaves the simple shape.
+- **Flight**: the others now see that a visitor is flying, with a personal avatar or a simple shape.
+- The walk of the others follows a smoothed speed: it no longer jumps from walking to running.
+- Tests: `tests/avatars_partages.py`, and the same run with three real avatars. **Not tried**: Windows, Edge, phone, slow network, an avatar over 4 MB, many avatars together.
+
 ### 28/12/2026: 1.16.70 - personal avatar: direction of the avatar, flying pose
 - Seen by Klaatou: his cosmonaut walked sideways. **Cause**: he had clicked "Turn" thinking it turned the preview; this button turns the avatar itself, and the preview, shown at three-quarters, invited him to do so.
 - The preview shows the avatar from the front. Dragging with the mouse or a finger only turns the view. The button is called "Fix the direction", shows the chosen angle, and the help says when to use it.

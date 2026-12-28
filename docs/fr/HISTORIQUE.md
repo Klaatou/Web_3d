@@ -775,6 +775,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 28/12/2026 |            | 1.16.68 | Lot 1.16.68 : assistant IA : exemples JSON et commandes lus, zone écrite à la main |
 | 28/12/2026 |            | 1.16.69 | Lot 1.16.69 : avatar personnel, un GLB gardé par le visiteur, vu de lui seul |
 | 28/12/2026 |            | 1.16.70 | Lot 1.16.70 : avatar personnel : sens de l'avatar, pose de vol |
+| 28/12/2026 |            | 1.16.71 | Lot 1.16.71 : avatar personnel vu par les autres visiteurs (serveur de présence à remplacer) |
 
 ## Commandes utiles
 
