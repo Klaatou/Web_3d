@@ -47,11 +47,14 @@ _tr, i18n_add_common, i18n_detect_lang = _I18N._tr, _I18N.i18n_add_common, _I18N
 VERSION = "__VERSION__"
 MARK = "__MARK__"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
 ICI = os.path.dirname(os.path.abspath(__file__))
-DEPOT = "https://github.com/Klaatou/Web_3d/blob/main/docs/"
-BRUT = "https://raw.githubusercontent.com/Klaatou/Web_3d/main/docs/"
+DEPOT = "https://github.com/Klaatou/Web_3d/blob/main/"
+BRUT = "https://raw.githubusercontent.com/Klaatou/Web_3d/main/"
 # documents lus, par langue ; le premier (fiche du visiteur) est donne en entier a chaque question. Pas d'historique ni de notes de developpement : l'assistant repond sur l'etat present
-DOCS = {"fr": ["fr/FICHE_VISITEUR.md", "fr/INDEX.md", "fr/GUIDE.md", "fr/MANUEL.md", "fr/PROCEDURES.md", "fr/PROCEDURES_SIMPLES.md", "fr/CONVERTIR_OARS.md", "fr/CREATEURS.md", "fr/TUTO_DJ.md", "fr/REFERENCE_JSON.md"],
-        "en": ["en/VISITOR_SHEET.md", "en/INDEX.md", "en/GUIDE.md", "en/MANUAL.md", "en/PROCEDURES.md", "en/SIMPLE_PROCEDURES.md", "en/CONVERT_OARS.md", "en/CREATORS.md", "en/DJ_TUTORIAL.md", "en/REFERENCE_JSON.md"]}
+DOCS = {"fr": ["fr/FICHE_VISITEUR.md", "fr/INDEX.md", "fr/GUIDE.md", "fr/MANUEL.md", "fr/PROCEDURES.md", "fr/PROCEDURES_SIMPLES.md", "fr/CONVERTIR_OARS.md", "fr/CREATEURS.md", "fr/TUTO_DJ.md", "fr/REFERENCE_JSON.md",
+               "../README.fr.md", "fr/VUE_ENSEMBLE.md", "fr/MODELE_DE_MENACE.md", "REFERENCE_OPTIONS.md"],
+        "en": ["en/VISITOR_SHEET.md", "en/INDEX.md", "en/GUIDE.md", "en/MANUAL.md", "en/PROCEDURES.md", "en/SIMPLE_PROCEDURES.md", "en/CONVERT_OARS.md", "en/CREATORS.md", "en/DJ_TUTORIAL.md", "en/REFERENCE_JSON.md",
+               "../README.md", "en/OVERVIEW.md", "en/THREAT_MODEL.md", "REFERENCE_OPTIONS.md"]}
+POIDS = {"REFERENCE_JSON.md": 0.75, "REFERENCE_OPTIONS.md": 0.6, "README.md": 0.8, "README.fr.md": 0.8, "THREAT_MODEL.md": 0.9, "MODELE_DE_MENACE.md": 0.9}      # a egalite, le pas a pas passe avant la reference
 SAUTES = re.compile(r"^(?:13[. ]|(?:\S+ )?(?:Non testé|Essayé|Not tested|Tried))", re.I)      # annexe des versions, releves d'essais
 MAX_QUESTION, MAX_CORPS = 300, 4096
 MAX_MORCEAU, MAX_CONTEXTE, MAX_ENTIER, MAX_MORCEAUX = 1500, 6200, 4500, 7      # caracteres : environ 2 500 jetons par question, consigne et fiche comprises
@@ -191,6 +194,22 @@ def decouper(chemin, texte):
     return out
 
 
+def options(texte, langue):
+    """REFERENCE_OPTIONS.md : un paragraphe par option, dans la langue voulue (chaque ligne porte le francais puis l'anglais)"""
+    out, outil = [], ""
+    for l in texte.splitlines():
+        if l.startswith("## "):
+            outil = l[3:].strip()
+        elif outil and l.startswith("| `"):
+            c = [x.strip() for x in re.split(r"(?<!\\)\|", l.strip().strip("|"))]
+            if len(c) >= 4:
+                dit = [x.split("<br>") for x in c[3:]]
+                dit = " ".join((x[0] if langue == "fr" else x[-1]).strip() for x in dit)
+                vide = "(vide) / (empty)"
+                out.append(("REFERENCE_OPTIONS.md", "%s : %s" % (outil, c[0]), ancre(outil), "%s %s %s : %s" % (outil, c[0], "" if not c[2] or c[2] == vide else ("(défaut : %s)" if langue == "fr" else "(default: %s)") % c[2], dit)))
+    return [(a, b, c, d[:MAX_MORCEAU]) for a, b, c, d in out]
+
+
 class Index:
     """recherche par mots (BM25) ; le titre compte plus que le texte, et les phrases « je veux... » de l'index enrichissent les paragraphes qu'elles citent"""
 
@@ -207,6 +226,8 @@ class Index:
                     for doc, refs in re.findall(r"`([A-Z_]+\.md)`((?:[^`;]*§ ?[\d.]+)*)", c[1]):
                         for n in re.findall(r"§ ?(\d+(?:\.\d+)*)", refs):
                             aides[doc, n].append(c[0])
+            elif chemin == "REFERENCE_OPTIONS.md":
+                self.morceaux += options(texte, langue)
             elif chemin != DOCS[langue][0]:
                 self.morceaux += decouper(chemin, texte)
         self.poids, self.df = [], collections.Counter()
@@ -229,7 +250,7 @@ class Index:
                 if f:
                     s += math.log(1 + (n - self.df[m] + 0.5) / (self.df[m] + 0.5)) * f * 2.2 / (f + 1.2 * (0.25 + 0.75 * self.long[i] / self.moyenne))
             if s:
-                notes.append((s * (0.75 if self.morceaux[i][0] == "REFERENCE_JSON.md" else 1), i))
+                notes.append((s * POIDS.get(self.morceaux[i][0], 1), i))
         notes.sort(key=lambda x: (-x[0], x[1]))
         out, taille, par_titre, haut = [], 0, collections.Counter(), notes[0][0] if notes else 0
         if notes:                                     # 1.16.61 : le meilleur paragraphe en entier et dans l'ordre : une procedure coupee donnait une reponse qui s'arrete en route
@@ -243,6 +264,11 @@ class Index:
                 taille += len(self.morceaux[i][3])
                 out.append(self.morceaux[i])
             par_titre[cle] = 2
+        nommees = re.findall(r"--[a-z][a-z0-9-]*", question.lower())      # une option ecrite telle quelle : sa ligne de la reference, en tete
+        for m in [m for m in self.morceaux if m[0] == "REFERENCE_OPTIONS.md" and any("`%s`" % o in m[1] for o in nommees)][:3]:
+            out.insert(0, m)
+            taille += len(m[3])
+            par_titre[m[:3]] = 2
         for s, i in notes:
             m = self.morceaux[i]
             if len(out) >= combien or s < haut * 0.35:
@@ -255,11 +281,16 @@ class Index:
         return out
 
 
+def place(chemin):
+    """chemin d'un document depuis la racine du depot : fr/GUIDE.md -> docs/fr/GUIDE.md, ../README.md -> README.md"""
+    return chemin[3:] if chemin.startswith("../") else "docs/" + chemin
+
+
 def telecharger(chemin, garde):
     """un document : GitHub, sinon la copie gardee sur le disque"""
-    f = os.path.join(garde, chemin.replace("/", "_"))
+    f = os.path.join(garde, place(chemin).replace("/", "_"))
     try:
-        with urllib.request.urlopen(urllib.request.Request(BRUT + chemin, headers={"User-Agent": "web3d-assistant"}), timeout=30) as r:
+        with urllib.request.urlopen(urllib.request.Request(BRUT + place(chemin), headers={"User-Agent": "web3d-assistant"}), timeout=30) as r:
             t = r.read().decode("utf-8")
         os.makedirs(garde, exist_ok=True)
         with open(f + ".tmp", "w", encoding="utf-8", newline="\n") as h:
@@ -541,7 +572,7 @@ class Assistant:
                 if 1 <= n <= len(ext) and ext[n - 1][:3] not in vus and len(src) < 3:
                     doc, titre, lien, _ = ext[n - 1]
                     vus.add(ext[n - 1][:3])
-                    src.append({"title": re.sub(r"\s*\([^()]*\d+\.\d+\.\d+[^()]*\)$", "", re.sub(r"[`*]", "", titre)), "url": DEPOT + langue + "/" + doc + "#" + urllib.parse.quote(lien)})
+                    src.append({"title": re.sub(r"\s*\([^()]*\d+\.\d+\.\d+[^()]*\)$", "", re.sub(r"[`*]", "", titre)), "url": DEPOT + place(next(c for c in DOCS[langue] if c.split("/")[-1] == doc)) + "#" + urllib.parse.quote(lien)})
             dit = " %s " % " ".join(re.findall(r"[a-z0-9]+", plat(texte)))
             for nom, u in liens:
                 if " %s " % " ".join(re.findall(r"[a-z0-9]+", plat(nom))) in dit:

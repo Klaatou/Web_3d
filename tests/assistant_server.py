@@ -33,6 +33,11 @@ for l, q, ns in (("en", "how to put an opensim region on web3d ?", ("1.2 ", "4. 
     rapport(all(any(t.startswith(n) for t in r) for n in ns), f"{l} : « {q} » trouve les étapes du guide", [m[:2] for m in docs[l].chercher(q)])
 r = [m for m in docs["fr"].chercher("Comment mettre une radio dans ma région ?") if m[1].startswith("14.")]
 rapport([str(n) + ". **" in "\n".join(m[3] for m in r) for n in range(1, 8)] == [True] * 7, "procédure de la radio : ses sept étapes, dans l'ordre", [m[3][:60] for m in r])
+rapport([docs[l].chercher(q)[0][:2] for l, q in (("fr", "à quoi sert --sea-m ?"), ("en", "what does --sea-m do?"))] == [("REFERENCE_OPTIONS.md", "glb2html.py : `--sea-m`")] * 2, "option nommée : sa ligne de la référence en tête", docs["fr"].chercher("à quoi sert --sea-m ?")[0][:2])
+r = [m[3] for l in ("fr", "en") for m in docs[l].morceaux if m[1] == "glb2html.py : `--sea-m`"]
+rapport(len(r) == 2 and "hauteur de la mer" in r[0] and "sea height" not in r[0] and "hauteur" not in r[1], "options : chaque langue la sienne", r)
+rapport(any(m[0] == "README.fr.md" for m in docs["fr"].chercher("où est le github de la démo")) and any(m[0] == "README.md" for m in docs["en"].morceaux), "README lu, et trouvé pour la démo")
+rapport([A.place(c) for c in ("../README.fr.md", "fr/GUIDE.md", "REFERENCE_OPTIONS.md")] == ["README.fr.md", "docs/fr/GUIDE.md", "docs/REFERENCE_OPTIONS.md"] and all((ROOT / A.place(c)).is_file() for l in A.DOCS.values() for c in l), "chaque document existe dans le dépôt")
 rapport(docs["fr"].chercher("xyzzy") == [] and docs["fr"].chercher("") == [], "question sans mot connu : aucun paragraphe")
 rapport(all(len(m[3]) <= A.MAX_MORCEAU for d in docs.values() for m in d.morceaux), "aucun paragraphe trop long")
 rapport(not any(m[0].startswith("MANU") and re.match(r"13\b", m[1]) for d in docs.values() for m in d.morceaux), "annexe des versions écartée")
@@ -86,7 +91,7 @@ regl = lambda services, **k: dict(A.DEFAUT, origins=["https://site.example"], se
 ia = A.Assistant(regl([{"name": "Eteinte", "url": f"http://127.0.0.1:{mort}/v1"}, {"name": "ModeleNonRempli", "url": "https://ADRESSE/v1"}, sv("SansCle", "bon", key=""), sv("Quota", "quota", key="SECRET-Q"), sv("Vide", "vide"), sv("Bonne", "bon", key="SECRET-B", extra={"reasoning_effort": "low"})]), docs, sc)
 r = ia.repondre("comment voler", "fr")
 rapport(r and r["service"] == "Bonne" and r["answer"] == "Appuyez sur Début.", "relais jusqu'à la première IA qui répond ; réflexion, gras et ligne SOURCES ôtés", r)
-rapport(r and len(r["sources"]) == 1 and r["sources"][0]["url"].startswith(A.DEPOT + "fr/MANUEL.md#7"), "source : lien vers le paragraphe, numéro inventé ignoré", r)
+rapport(r and len(r["sources"]) == 1 and r["sources"][0]["url"].startswith(A.DEPOT + "docs/fr/MANUEL.md#7"), "source : lien vers le paragraphe, numéro inventé ignoré", r)
 rapport(r and not re.search(r"\d+\.\d+\.\d+", r["sources"][0]["title"]), "titre du lien sans numéros de version", r)
 rapport([v[0] for v in VU] == ["quota", "vide", "bon"] and VU[-1][1] == "Bearer SECRET-B" and VU[-1][2]["reasoning_effort"] == "low", "une seule demande par IA, clé dans l'en-tête, réglage en plus transmis", [v[:2] for v in VU])
 n = sum(len(m["content"]) for m in VU[-1][2]["messages"])

@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.64 - assistant IA : quatre documents de plus
+- Demande de Klaatou : il lit aussi le README, la vue d'ensemble, le modèle de menace et la référence de toutes les options des outils. L'historique, les journaux des versions et les notes de développement restent à part : ils décrivent d'anciens comportements.
+- Une option écrite dans la question (`--sea-m`) donne d'abord sa ligne de la référence.
+
 ### 28/12/2026 : 1.16.63 - assistant IA : adresses de la démo et du téléchargement
 - Constat de Klaatou : l'assistant ne savait pas où est le dépôt de la démo. L'adresse n'était dans aucun document qu'il lit. La fiche du visiteur donne maintenant le site, la démo et son dépôt, la page de téléchargement et la licence.
 

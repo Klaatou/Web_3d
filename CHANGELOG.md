@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.64 - AI assistant: four more documents
+- Klaatou's request: it also reads the README, the overview, the threat model and the reference of all the options of the tools. The history, the version logs and the development notes stay aside: they describe former behaviours.
+- An option written in the question (`--sea-m`) first gives its line of the reference.
+
 ### 28/12/2026: 1.16.63 - AI assistant: addresses of the demo and of the download
 - Seen by Klaatou: the assistant did not know where the repository of the demo is. The address was in none of the documents it reads. The visitor sheet now gives the site, the demo and its repository, the download page and the licence.
 
