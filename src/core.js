@@ -1594,7 +1594,7 @@ function createViewer(container, cfg0, loader) {
     if (!show) { if (selfAv && selfAv.visible) { selfAv.visible = false; dirty = true; } return; }
     const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv + '|' + (MONAV ? monAvN : '');
     if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv, MONAV); scene.add(selfAv); selfKey = key; }
-    const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D || W.seat ? ajYaw() : W.yaw; selfAv.userData.sit = !!(D || W.seat); selfAv.userData.lie = selfAv.userData.sit && AJ.l; selfAv.userData.inc = selfAv.userData.sit ? ajInc() : null; avatarGait(selfAv); dirty = true;
+    const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D || W.seat ? ajYaw() : W.yaw; selfAv.userData.sit = !!(D || W.seat); selfAv.userData.fly = W.fly && !D && !W.seat; selfAv.userData.lie = selfAv.userData.sit && AJ.l; selfAv.userData.inc = selfAv.userData.sit ? ajInc() : null; avatarGait(selfAv); dirty = true;
   }
   // sol sous un point de caméra : la surface la plus haute à moins de 1 m au-dessus, sinon (point enfoui sous le relief) la plus haute à moins de 12 m au-dessus
   const eyeH = () => W.seat ? SIT_H + (AJ.l ? 0.3 : SIT_EYE) : cfg.eyeHeight;   // 1.16.10 : hauteur des yeux au-dessus de W.pos
@@ -2594,7 +2594,7 @@ function createViewer(container, cfg0, loader) {
     const pr = os.cuisseL && os.cuisseR ? ['cuisseL', 'cuisseR'] : os.brasL && os.brasR ? ['brasL', 'brasR'] : null; let a = 0;
     if (pr) { pos(os[pr[0]], v).sub(pos(os[pr[1]], w)); if (Math.hypot(v.x, v.z) > 1e-6) a = Math.round(Math.atan2(-v.z, v.x) / (Math.PI / 2)) * Math.PI / 2; }
     H.rotation.y = Math.PI - a + A.tour * Math.PI / 2; G.updateMatrixWorld(true);
-    const cl = A.jeu = { idle: avClip(A.clips, /idle|stand|breath|rest/i), walk: avClip(A.clips, /walk|marche/i), run: avClip(A.clips, /run|jog|sprint/i), sit: null }; A.fait = { idle: !!cl.idle, walk: !!cl.walk, run: !!cl.run };
+    const cl = A.jeu = { idle: avClip(A.clips, /idle|stand|breath|rest/i), walk: avClip(A.clips, /walk|marche/i), run: avClip(A.clips, /run|jog|sprint/i), fly: avClip(A.clips, /fly|flying|hover/i), sit: null }; A.fait = { idle: !!cl.idle, walk: !!cl.walk, run: !!cl.run, fly: !!cl.fly };
     const os2 = []; A.sc.traverse(o => { if (o.isBone) os2.push(o); });
     const photo = () => A.pose0.map(([o]) => [o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
     const instant = c => { const m = new THREE.AnimationMixer(A.sc); m.clipAction(c).play(); m.update(0); const r = photo(); m.stopAllAction(); m.uncacheRoot(A.sc); remet(r); return r; };
@@ -2629,6 +2629,8 @@ function createViewer(container, cfg0, loader) {
       if (!cl.walk) cl.walk = cles('walk', 1.05, 16, pas(0.45, 0.8, 0.4, 0.25));
       if (!cl.run) cl.run = A.fait.walk ? null : cles('run', 0.7, 16, pas(0.75, 1.5, 0.7, 1.3));
       cl.sit = cles('sit', 1, 1, () => { for (const c of 'LR') { jambe(c, [S[c] * 0.12, -0.05, -1], [0, -1, -0.03]); membre('bras' + c, 'avant' + c, [S[c] * 0.22, -1, -0.35], [-S[c] * 0.05, -0.35, -1]); } });
+      // 1.16.70 : vol : jambes pendantes, une un peu pliee, bras ecartes vers l'arriere, leger battement ; c'est le corps entier que la page penche en avant (avVol)
+      if (!cl.fly) cl.fly = cles('fly', 2.4, 12, ph => { const o = Math.sin(ph) * 0.07; jambe('L', [-0.05, -1, 0.06 + o], [-0.04, -1, 0.3 + o]); jambe('R', [0.05, -1, -0.22 - o], [0.04, -1, 0.55 - o]); for (const c of 'LR') membre('bras' + c, 'avant' + c, [S[c] * (0.55 + o), -1, 0.4], [S[c] * (0.35 + o), -1, 0.25]); });
       cl.lie = cles('lie', 1, 1, () => { for (const c of 'LR') { jambe(c, [S[c] * 0.04, -1, 0], [S[c] * 0.04, -1, 0]); membre('bras' + c, 'avant' + c, [S[c] * 0.16, -1, 0], [S[c] * 0.1, -1, 0]); } });
     }
     remet(base);
@@ -2656,31 +2658,34 @@ function createViewer(container, cfg0, loader) {
     for (const [a, b] of de) { if (!b.isMesh) continue; b.material = Array.isArray(a.material) ? a.material.map(m => mm(m, b)) : mm(a.material, b); if (!a.isSkinnedMesh) continue;
       const s = a.skeleton.clone(); s.bones = s.bones.map(o => de.get(o) || o); b.bind(s, a.bindMatrix); b.frustumCulled = false; va.push(b); }
     const mx = new THREE.AnimationMixer(c), I = { A, mx, ac: {}, peaux: va, course: 0 };
-    for (const k of ['idle', 'walk', 'run', 'sit', 'lie']) if (A.jeu[k]) { I.ac[k] = mx.clipAction(A.jeu[k]); I.ac[k].play(); }
+    for (const k of ['idle', 'walk', 'run', 'fly', 'sit', 'lie']) if (A.jeu[k]) { I.ac[k] = mx.clipAction(A.jeu[k]); I.ac[k].play(); }
     avGlbPose(I, 'idle'); G.userData.limbs = []; G.userData.glb = I; return G;
   }
   function avGlbPoids(I, p) { const s = Object.keys(I.ac); for (const k of s) { I.ac[k].enabled = true; I.ac[k].setEffectiveWeight(p[k] || 0); } }
   function avGlbPose(I, k) { avGlbPoids(I, { [I.ac[k] ? k : 'idle']: 1 }); I.mx.update(0); for (const o of I.peaux) { o.boundingSphere = null; o.boundingBox = null; } }
-  function avGlbMarche(I, sp, amp, dt) {   // melange repos / marche / course d'apres la vitesse
+  function avGlbMarche(I, sp, amp, dt, vol) {   // melange repos / marche / course d'apres la vitesse ; vol : 0 a 1
     dt = Math.min(dt, 0.1); const c = Math.min(1, Math.max(0, (sp - 2.1) / 0.8)); I.course += (c - I.course) * Math.min(1, dt * 8);
     const a = I.ac, r = a.run ? (a.walk ? I.course : 1) : 0, m = a.walk || a.run ? amp : 0;
     if (a.walk) a.walk.setEffectiveTimeScale(Math.max(0.5, Math.min(2.2, sp / 1.6))); if (a.run) a.run.setEffectiveTimeScale(Math.max(0.5, Math.min(1.7, sp / 3.5)));
-    avGlbPoids(I, { idle: 1 - m, walk: a.walk ? m * (1 - r) : 0, run: m * r }); I.mx.update(dt); return amp > 0;
+    const V = a.fly ? vol || 0 : 0, s = 1 - V; avGlbPoids(I, { idle: s * (1 - m), walk: a.walk ? s * m * (1 - r) : 0, run: s * m * r, fly: V }); I.mx.update(dt); return amp > 0 || V > 0;
   }
+  // 1.16.70 : vol : le corps se penche en avant (a : radians) autour du bassin
+  function avVol(b, a) { b.rotation.x = -a; b.position.set(0, 0.95 * (1 - Math.cos(a)), 0.95 * Math.sin(a)); }
+  const AV_VOL = 1.05;
   function avatarCorpsLibere(b) { if (b.userData.glb) { const I = b.userData.glb; I.mx.stopAllAction(); I.mx.uncacheRoot(I.mx.getRoot()); for (const o of I.peaux) o.skeleton.dispose(); b.traverse(o => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose(); }); return; } b.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
   // apercu anime dans un canevas de la fenetre « Mon avatar » : moteur de rendu a part, rendu a la fermeture
   function avatarScene(cv, A) {
-    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, cv.width / cv.height, 0.1, 50); let b = null, mode = 'walk', t = 0, id = 0, fin = false;
+    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, cv.width / cv.height, 0.1, 50), T = new THREE.Group(); sc.add(T); let b = null, mode = 'walk', t = 0, id = 0, fin = false;
     r.setPixelRatio(1); r.setSize(cv.width, cv.height, false); r.setClearColor(0, 0); sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa8, 1.9)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, 3, -4); sc.add(dl);
     cam.position.set(0, 1.0, -4.9); cam.lookAt(0, 0.9, 0);
-    const corps = () => { if (b) { sc.remove(b); avatarCorpsLibere(b); } b = avatarGlb(A, m => { if (m.metalness > 0.2) m.metalness = 0.2; }); b.rotation.y = -0.45; sc.add(b); pose(mode); };   // sans environnement, un metal serait noir
-    const pose = m => { mode = m; if (m === 'sit' || m === 'idle') avGlbPose(b.userData.glb, m); b.position.y = m === 'sit' ? 0.5 - A.assise : 0; };
-    const pas = dt => { const I = b.userData.glb; if (mode === 'walk' || mode === 'run') { I.course = mode === 'run' ? 1 : 0; avGlbMarche(I, mode === 'run' ? 3.5 : 1.6, 1, dt); } else if (mode === 'idle') I.mx.update(dt); r.render(sc, cam); };
+    const corps = () => { if (b) { T.remove(b); avatarCorpsLibere(b); } b = avatarGlb(A, m => { if (m.metalness > 0.2) m.metalness = 0.2; }); T.add(b); pose(mode); };   // sans environnement, un metal serait noir
+    const pose = m => { mode = m; if (m === 'sit' || m === 'idle') avGlbPose(b.userData.glb, m); avVol(b, m === 'fly' ? 0.8 : 0); if (m === 'sit') b.position.y = 0.5 - A.assise; };
+    const pas = dt => { const I = b.userData.glb; if (mode === 'walk' || mode === 'run') { I.course = mode === 'run' ? 1 : 0; avGlbMarche(I, mode === 'run' ? 3.5 : 1.6, 1, dt); } else if (mode === 'fly') avGlbMarche(I, 0, 0, dt, 1); else if (mode === 'idle') I.mx.update(dt); r.render(sc, cam); };
     const boucle = n => { if (fin) return; id = requestAnimationFrame(boucle); const dt = t ? (n - t) / 1000 : 0; if (t && dt < 0.03) return; t = n; pas(Math.min(0.1, dt)); };
     corps(); id = requestAnimationFrame(boucle);
-    return { pose, get mode() { return mode; }, tourne() { avatarPrepare(A, A.tour + 1); corps(); }, get corps() { return b; },
-      vignette() { const m = mode; pose('idle'); r.render(sc, cam); const u = cv.toDataURL('image/png'); pose(m); return u; },
-      ferme() { if (fin) return; fin = true; cancelAnimationFrame(id); sc.remove(b); avatarCorpsLibere(b); r.dispose(); r.forceContextLoss(); } };
+    return { pose, get mode() { return mode; }, tourne() { avatarPrepare(A, A.tour + 1); corps(); }, regarde(a) { T.rotation.y += a; }, /* 1.16.70 : tourne la vue, pas l'avatar */ get corps() { return b; },
+      vignette() { const m = mode, y = T.rotation.y; T.rotation.y = -0.45; pose('idle'); r.render(sc, cam); const u = cv.toDataURL('image/png'); T.rotation.y = y; pose(m); return u; },
+      ferme() { if (fin) return; fin = true; cancelAnimationFrame(id); T.remove(b); avatarCorpsLibere(b); r.dispose(); r.forceContextLoss(); } };
   }
   let MONAV = null, monAvN = 0;   // avatar personnel en service (fiche de avatarLire)
   // remplace le corps de l'avatar g par celui du type av (le nom, l'impulsion et le losange ne bougent pas)
@@ -2695,22 +2700,25 @@ function createViewer(container, cfg0, loader) {
   function avatarGait(g) {
     const u = g.userData, b = u.bodyG, now = performance.now();
     { const s = u.sit ? (u.lie ? 2 : 1) : 0; if (b && (b.userData.sit || 0) !== s) { const o = b.userData.droit; if (o) { b.position.copy(o.p); b.quaternion.copy(o.q); b.userData.droit = null; } avatarSit(g, s); } if (b && s) avatarPenche(b, u.inc); }
-    if (u.sit) { u.gt = undefined; return false; }   // 1.16.10 : assis : pas de marche, meme si le siege bouge
+    if (u.sit) { u.gt = undefined; u.vol = u.pen = 0; return false; }   // 1.16.10 : assis : pas de marche, meme si le siege bouge
     if (u.gt === undefined) { u.gt = now; u.gx = g.position.x; u.gz = g.position.z; u.amp = 0; u.ph = 0; return false; }
     const dt = (now - u.gt) / 1000;
     if (dt < 0.004) return u.amp > 0;
     u.gt = now;
     const dx = g.position.x - u.gx, dz = g.position.z - u.gz; u.gx = g.position.x; u.gz = g.position.z;
     const sp = dt > 0.5 ? 0 : Math.min(6, Math.hypot(dx, dz) / dt);
-    u.amp += ((sp > 0.15 ? Math.min(1, sp / 1.6) : 0) - u.amp) * Math.min(1, dt * 10);
+    // 1.16.70 : en vol : ni marche ni course ; plus ou moins penche en avant selon la vitesse
+    const va = u.vol || 0, pa = u.pen || 0, lis = (x, y) => Math.abs(y - x) < 0.004 ? y : x + (y - x) * Math.min(1, dt * 6); u.vol = lis(va, u.fly ? 1 : 0); u.pen = lis(pa, u.fly ? Math.min(1, sp / 2.5) : 0);
+    u.amp += ((sp > 0.15 && !u.fly ? Math.min(1, sp / 1.6) : 0) - u.amp) * Math.min(1, dt * 10);
     if (u.amp < 0.01) u.amp = 0;
     u.ph += sp * dt * 4.5;
     if (!b) return false;
-    if (b.userData.glb) return avGlbMarche(b.userData.glb, sp, u.amp, dt);   // 1.16.69
+    const V = u.vol, bouge = u.amp > 0 || V !== va || u.pen !== pa; if (V || va || pa) avVol(b, u.pen * AV_VOL);
+    if (b.userData.glb) return avGlbMarche(b.userData.glb, sp, u.amp, dt, V) || bouge;   // 1.16.69
     const sw = Math.sin(u.ph) * 0.7 * u.amp;
-    for (const l of b.userData.limbs) l.o.rotation.x = sw * l.s;
-    if (u.av >> 1 === 3) b.position.y = Math.abs(Math.sin(u.ph)) * 0.05 * u.amp;
-    return u.amp > 0;
+    for (const l of b.userData.limbs) { l.o.rotation.x = sw * l.s + V * (l.k ? (l.s > 0 ? 0.25 : -0.1) : -0.35); if (l.k) l.k.rotation.x = V * (l.s > 0 ? -0.6 : -0.2); }
+    if (u.av >> 1 === 3 && !V) b.position.y = Math.abs(Math.sin(u.ph)) * 0.05 * u.amp;
+    return bouge;
   }
   // 1.16.10 : pose assise : l'avatar est place SIT_H sous l'assise ; cuisses a l'horizontale, tibias vers le bas, mains vers les genoux ; quille et animal (sans jambes) : poses sur l'assise
   const SIT_H = 0.5, SIT_EYE = 0.75;

@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.70 - avatar personnel : sens de l'avatar, pose de vol
+- Constat de Klaatou : son cosmonaute marchait en crabe. **Cause** : il avait cliqué sur « Tourner » en croyant tourner l'aperçu ; ce bouton tourne l'avatar lui-même, et l'aperçu, montré de trois quarts, y invitait.
+- L'aperçu montre l'avatar de face. Le glisser à la souris ou au doigt tourne la vue seulement. Le bouton s'appelle « Corriger le sens », affiche l'angle choisi, et l'aide dit quand s'en servir.
+- **Vol** (demande de Klaatou) : plus de marche dans les airs. Une pose de vol (jambes pendantes, bras écartés), le corps penché en avant selon la vitesse et droit à l'arrêt. Une animation de vol du fichier est reprise si elle existe. Les formes simples aussi se penchent et ne marchent plus en vol.
+- **Limite** : les autres visiteurs voient encore marcher celui qui vole ; le serveur de présence ne dit pas qui vole. Prévu avec l'envoi de l'avatar aux autres.
+- Test : `tests/avatar_perso.py`. **Non essayé** : Windows, Edge, écran tactile.
+
 ### 28/12/2026 : 1.16.69 - avatar personnel, un GLB gardé par le visiteur
 - Demande de Klaatou : venir avec son propre avatar, fait ailleurs. Premier lot : le visiteur est seul à le voir ; les autres voient encore la forme choisie dans les Réglages.
 - **Réglages, « Mon avatar (GLB)… »** : une fenêtre lit le fichier (GLB ou VRM), dit son poids, ses triangles et ses animations, et montre l'avatar au repos, en marche, en course et assis. « Tourner » le fait pivoter d'un quart de tour. Une cinquième vignette permet d'y revenir.

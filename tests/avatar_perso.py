@@ -98,7 +98,7 @@ async def lecture(v):
     r = await lit(bonhomme("blender", pied_libre=True)); s = r["poses"]["sit"]
     rapport(abs(math.dist(s["piedL"], s["tibiaL"]) - 0.4 * 1.75 / 1.9) < 0.01 and s["piedL"][1] < s["tibiaL"][1] - 0.25, "pied non attache au tibia : il suit la jambe", s)
     r = await lit(bonhomme("mixamo", marche=True)); h = [q["hips"][2] for q in r["poses"]["walk"]]
-    rapport(r["fait"] == {"idle": False, "walk": True, "run": False} and "run" not in r["jeu"] and max(h) - min(h) < 0.02, "marche du fichier (« Walking », pas « Walk_Left »), avancee retiree", (r["fait"], r["jeu"], h))
+    rapport(r["fait"] == {"idle": False, "walk": True, "run": False, "fly": False} and "run" not in r["jeu"] and max(h) - min(h) < 0.02, "marche du fichier (« Walking », pas « Walk_Left »), avancee retiree", (r["fait"], r["jeu"], h))
     e1, e2, e3 = [(await lit(d)).get("erreur") for d in (b"pas un glb, juste du texte", bonhomme(peau=False), bonhomme()[:-400])]
     rapport((e1, e2, e3) == ("file", "skin", "file"), "refuses : illisible, sans squelette, tronque", (e1, e2, e3))
 
@@ -113,8 +113,10 @@ async def page(v, br, url, fichier):
     await p.set_input_files("#avInput", str(fichier)); await p.wait_for_function("!document.getElementById('avUse').disabled", timeout=30000); await p.wait_for_timeout(400)
     a = await v.ev("document.getElementById('avCanvas').toDataURL()"); await p.wait_for_timeout(300); b = await v.ev("document.getElementById('avCanvas').toDataURL()")
     rapport(len(a) > 3000 and a != b, "apercu qui marche", (len(a), a == b)); rapport("triangles" in await v.ev("document.getElementById('avRes').textContent"), "poids et triangles annonces")
+    c = await v.ev("(() => { const r = document.getElementById('avCanvas').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()"); await p.mouse.move(*c); await p.mouse.down(); await p.mouse.move(c[0] + 100, c[1], steps=4); await p.mouse.up(); await v.ev("document.querySelector('#avWin [data-k=fly]').click()"); await p.wait_for_timeout(200)
     r = await v.ev("(() => { const e = document.getElementById('avWin').getBoundingClientRect(); return [e.left, e.top, innerWidth - e.right, innerHeight - e.bottom]; })()"); rapport(min(r) >= 0, "la fenetre tient dans l'ecran", r)
     await v.ev("document.getElementById('avUse').click()"); await p.wait_for_function("window.__v.monAvatar && window.__v.monCorps", timeout=10000); await p.wait_for_timeout(300); e = await etat()
+    rapport(await v.ev("window.__v.monAvatar.tour") == 0, "1.16.70 : glisser sur l'apercu ne tourne que la vue")
     rapport(e["mien"] and e["corps"] and e["vis"] and e["etoile"] == ["visAvMine"] and e["vue"] == "tps", "Utiliser : en place, vu a la troisieme personne, vignette reperee", e)
     q = await Page().ouvrir(br, url, False); await q.pg.wait_for_function("window.__v.getPresence().peers.length > 0", timeout=20000)
     rapport(await q.ev("window.__v.getPresence().peers.map(x => x.av)") == [0] and not await q.ev("!!window.__v.monAvatar"), "un autre visiteur voit la forme simple"); await q.pg.close()
@@ -123,6 +125,14 @@ async def page(v, br, url, fichier):
         await p.wait_for_timeout(90); vus.append(math.dist(x(await v.ev(MOI)), m0))
     await p.keyboard.up("ArrowDown"); rapport(max(vus) > 0.03, "en marchant, les jambes bougent", vus)
     await p.wait_for_timeout(1500); m1 = x(await v.ev(MOI)); rapport(abs(m1[1] - m0[1]) < 0.03 and abs(math.hypot(m1[0], m1[2]) - math.hypot(m0[0], m0[2])) < 0.04, "a l'arret : pose de repos", (m0, m1))
+    PEN = "(() => { const b = window.__v.monCorps, w = b.userData.glb ? b.userData.glb.ac : {}; return { a: b.rotation.x, y: b.position.y, fly: w.fly ? w.fly.getEffectiveWeight() : 0, marche: (w.walk ? w.walk.getEffectiveWeight() : 0) + (w.run ? w.run.getEffectiveWeight() : 0), b: b.userData.limbs.map(l => l.o.rotation.x) }; })()"
+    async def vol(nom, glb):      # 1.16.70 : en vol : pose de vol, corps penche en avancant, droit a l'arret ; au sol : comme avant
+        await v.ev("window.__v.toggleFly()"); await p.wait_for_timeout(200); await p.keyboard.down("PageUp"); await p.wait_for_timeout(500); await p.keyboard.up("PageUp"); await p.keyboard.down("ArrowDown"); await p.wait_for_timeout(1300); a = await v.ev(PEN)
+        if os.environ.get("AVATAR_PNG"):
+            await p.screenshot(path=os.environ["AVATAR_PNG"].replace(".png", "_vol%d.png" % glb))
+        await p.keyboard.up("ArrowDown"); await p.wait_for_timeout(1600); b = await v.ev(PEN); await v.ev("window.__v.toggleFly()"); await p.wait_for_timeout(2500); c = await v.ev(PEN)
+        rapport(a["a"] < -0.5 and (a["fly"] > 0.9 and a["marche"] < 0.1 if glb else True) and abs(b["a"]) < 0.05 and (b["fly"] > 0.9 if glb else True) and abs(c["a"]) < 0.01 and abs(c["y"]) < 0.01 and c["fly"] < 0.02, nom + " : en vol, penche en avancant, droit a l'arret, normal au sol", (a, b, c))
+    await vol("avatar personnel", True)
     await v.ev("window.__v.setMyColor(0x12ab34)"); await v.ev("window.__v.setName('Autre')"); await p.wait_for_timeout(300); rapport((await etat())["corps"] and await v.ev(MOI), "couleur et pseudo changes : l'avatar reste")
     c = await v.devant("Chaise", 3); await v.ev("window.__v.setView('fps')"); _, w = await assieds(v, "Chaise", dy=0.35, dz=0.25); await v.ev("window.__v.setView('tps')"); await p.wait_for_timeout(300); m = await v.ev(MOI); A = await v.ev("({ a: window.__v.monAvatar.assise, y: window.__v.monCorps.position.y })")
     rapport(w and w["sit"] and abs(A["a"] + A["y"] - 0.5) < 0.001 and m["tibiaL"][1] - w["p"][1] > 0.3 and math.hypot(m["tibiaL"][0] - m["cuisseL"][0], m["tibiaL"][2] - m["cuisseL"][2]) > 2 * abs(m["tibiaL"][1] - m["cuisseL"][1]), "assis sur la chaise : dessous des cuisses sur l'assise, cuisses a plat", (w, m, A))
@@ -131,7 +141,7 @@ async def page(v, br, url, fichier):
     await v.ev("window.__v.adjusting = true; window.__v.adjustLie = true"); await p.wait_for_timeout(300); m = await v.ev(MOI)
     rapport(abs(m["tibiaL"][1] - m["cuisseL"][1]) < 0.12 and abs(m["brasL"][1] - m["cuisseL"][1]) < 0.2, "allonge : a plat", m); await v.ev("window.__v.adjustLie = false; window.__v.adjusting = false")
     await p.keyboard.press("Space"); await p.wait_for_timeout(500); m = await v.ev(MOI); rapport(abs(m["tibiaL"][1] - m["cuisseL"][1]) > 0.8 * math.dist(m["tibiaL"], m["cuisseL"]), "debout de nouveau", m)
-    await v.ev("document.getElementById('visAvT2').click()"); await p.wait_for_timeout(300); e = await etat(); rapport(not e["mien"] and not e["corps"] and e["etoile"] == ["visAvT2"], "une forme simple remplace l'avatar", e)
+    await v.ev("document.getElementById('visAvT2').click()"); await p.wait_for_timeout(300); e = await etat(); rapport(not e["mien"] and not e["corps"] and e["etoile"] == ["visAvT2"], "une forme simple remplace l'avatar", e); await vol("robot", False)
     await v.ev("document.getElementById('visAvMine').click()"); await p.wait_for_function("window.__v.monAvatar", timeout=10000); await p.wait_for_timeout(200); e = await etat(); rapport(e["corps"] and e["etoile"] == ["visAvMine"], "un clic sur sa vignette le remet, sans choisir le fichier", e)
     await p.reload(); await p.wait_for_function("window.__v && window.__v.monAvatar", timeout=40000); rapport(await v.ev("!document.querySelector('#visAvMine img').hidden && document.querySelector('#visAvMine img').src.length > 1000"), "apres rechargement : avatar et vignette retrouves")
     await v.ev("document.getElementById('visAvFile').click()"); await p.wait_for_function("!document.getElementById('avUse').disabled", timeout=30000); await v.ev("document.getElementById('avTurn').click(); document.getElementById('avUse').click()"); await p.wait_for_timeout(700)

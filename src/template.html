@@ -1911,26 +1911,29 @@ if (C.panel !== false) {
           if (a.erreur) { l(tr('page.av.err.' + a.erreur)); if (a.detail) l(a.detail.slice(0, 200)); return; }
           A = a; F = f; const n = a.info, mo = n.size / 1048576;
           l(tr('page.av.info', i18nNum(mo, 1), i18nNum(n.tris, 0), n.images));
-          const fait = ['idle', 'walk', 'run'].filter(k => a.fait[k]).map(k => tr('page.av.pose.' + k)), autres = ['idle', 'walk', 'run'].filter(k => a.jeu[k] && !a.fait[k]).map(k => tr('page.av.pose.' + k));
+          const fait = ['idle', 'walk', 'run', 'fly'].filter(k => a.fait[k]).map(k => tr('page.av.pose.' + k)), autres = ['idle', 'walk', 'run', 'fly'].filter(k => a.jeu[k] && !a.fait[k]).map(k => tr('page.av.pose.' + k));
           if (fait.length) l(tr('page.av.anim.file', fait.join(', ')));
           if (n.humain && autres.length) l(tr('page.av.anim.made', autres.join(', ')));
           if (!n.humain) l(tr('page.av.anim.none'));
           if (mo > 15 || n.tris > 100000 || n.cote > 4096) l(tr('page.av.heavy'));
           w.cv.hidden = w.poses.hidden = false; w.use.disabled = w.turn.disabled = false;
           const cv = mk('canvas', { id: 'avCanvas', width: 300, height: 330 }); w.cv.replaceWith(cv); w.cv = cv;   // un canevas dont le moteur a ete rendu ne ressert pas
+          sens(); let gl = null; cv.style.cssText = 'touch-action:none;cursor:grab';   // 1.16.70 : glisser tourne la vue, pas l'avatar
+          cv.onpointerdown = e => { e.preventDefault(); gl = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (z) {} }; cv.onpointermove = e => { if (gl === null || !S) return; S.regarde((e.clientX - gl) * 0.012); gl = e.clientX; }; cv.onpointerup = cv.onpointercancel = () => { gl = null; };
           try { S = viewer.avatarScene(cv, a); pose('walk'); } catch (e) { console.log('[avatar]', e); cv.hidden = w.poses.hidden = true; }   // pas de second moteur 3D : l'avatar reste utilisable
         };
+        const sens = () => { W.turn.textContent = tr('page.av.turn') + (A && A.tour ? ' (' + A.tour * 90 + '\u00b0)' : ''); };
         const pose = k => { if (S) S.pose(k); for (const x of W.poses.children) x.setAttribute('aria-pressed', String(x.dataset.k === k)); };
         const ouvre = () => {
           if (W) return; const w = mk('div', { id: 'avWin' }), h = mk('div', { className: 'avT' }), x = mk('button', { type: 'button', textContent: '\u00d7', title: tr('page.dj.close') }), inp = mk('input', { type: 'file', id: 'avInput', accept: '.glb,.vrm,model/gltf-binary', hidden: true });
-          const bb = (id, k, f) => mk('button', { type: 'button', id, textContent: tr(k), onclick: f }), ch = bb('avChoose', 'page.av.choose', () => inp.click()), turn = bb('avTurn', 'page.av.turn', () => { if (S) { S.tourne(); F.tour = A.tour; } });
+          const bb = (id, k, f) => mk('button', { type: 'button', id, textContent: tr(k), onclick: f }), ch = bb('avChoose', 'page.av.choose', () => inp.click()), turn = bb('avTurn', 'page.av.turn', () => { if (S) { S.tourne(); F.tour = A.tour; sens(); } });
           const use = bb('avUse', 'page.av.use', async () => {
             if (!A) return; const f = { name: F.name, buf: F.buf, tour: A.tour, img: S ? S.vignette() : '' }, a = A; if (S) S.ferme(); S = null; A = null; ferme();
             if (viewer.walking && viewer.view === 'fps') viewer.setView('tps');   // sinon il ne verrait rien changer
             toast(tr((await MONAV.garder(f, a)) ? 'page.av.used' : 'page.av.notkept'));
           }), rem = bb('avRemove', 'page.av.remove', async () => { vide(); await MONAV.retirer(); ferme(); });
           const res = mk('div', { id: 'avRes' }), cv = mk('canvas', { hidden: true }), poses = mk('div', { className: 'avB', hidden: true }), bas = mk('div', { className: 'avB' });
-          for (const k of ['idle', 'walk', 'run', 'sit']) { const p = mk('button', { type: 'button', textContent: tr('page.av.pose.' + k), onclick: () => pose(k) }); p.dataset.k = k; poses.append(p); }
+          for (const k of ['idle', 'walk', 'run', 'fly', 'sit']) { const p = mk('button', { type: 'button', textContent: tr('page.av.pose.' + k), onclick: () => pose(k) }); p.dataset.k = k; poses.append(p); }
           use.disabled = turn.disabled = true; rem.hidden = !MONAV.f; x.onclick = ferme; h.append(mk('b', { textContent: tr('page.av.title') }), x); bas.append(use, turn, rem);
           const l1 = mk('div', { className: 'avB' }); l1.append(ch, inp);
           w.append(h, l1, res, cv, poses, bas, mk('div', { textContent: tr('page.av.face') }), mk('div', { textContent: tr('page.av.local') })); document.body.append(w); W = { w, cv, res, poses, use, turn };

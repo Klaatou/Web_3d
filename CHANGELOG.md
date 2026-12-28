@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.70 - personal avatar: direction of the avatar, flying pose
+- Seen by Klaatou: his cosmonaut walked sideways. **Cause**: he had clicked "Turn" thinking it turned the preview; this button turns the avatar itself, and the preview, shown at three-quarters, invited him to do so.
+- The preview shows the avatar from the front. Dragging with the mouse or a finger only turns the view. The button is called "Fix the direction", shows the chosen angle, and the help says when to use it.
+- **Flight** (request by Klaatou): no more walking in the air. A flying pose (legs hanging, arms apart), the body leaning forward according to the speed and upright when still. A flying animation of the file is used if there is one. The simple shapes lean too and no longer walk in flight.
+- **Limit**: the other visitors still see a flying visitor walk; the presence server does not say who flies. Planned with the sending of the avatar to the others.
+- Test: `tests/avatar_perso.py`. **Not tried**: Windows, Edge, touch screen.
+
 ### 28/12/2026: 1.16.69 - personal avatar, a GLB kept by the visitor
 - Request by Klaatou: come with one's own avatar, made elsewhere. First batch: only the visitor himself sees it; the others still see the shape chosen in Settings.
 - **Settings, "My avatar (GLB)…"**: a window reads the file (GLB or VRM), gives its weight, its triangles and its animations, and shows the avatar idle, walking, running and sitting. "Turn" rotates it by a quarter turn. A fifth thumbnail brings it back.
