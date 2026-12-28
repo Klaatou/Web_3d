@@ -6,6 +6,9 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.63 - AI assistant: addresses of the demo and of the download
+- Seen by Klaatou: the assistant did not know where the repository of the demo is. The address was in none of the documents it reads. The visitor sheet now gives the site, the demo and its repository, the download page and the licence.
+
 ### 28/12/2026: 1.16.62 - AI assistant: documents in the language of the question
 - Seen in a trial by Klaatou: a question in English asked on the French page got a good answer, but no link to the manual. The search was made in the French documents. It is now made in the English documents.
 - **Other languages**: a question in Italian found nothing, as its words are not in the documents. A question that is neither in French nor in English is first translated by the AI for the search (one more small request); the answer stays in the language of the question.

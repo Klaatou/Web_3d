@@ -17,4 +17,7 @@
 - **Slow page**: Settings, "Light rendering". If nothing shows, turn on the hardware acceleration of the browser.
 - **All the keys**: **H**.
 - **Putting your region online**: the project is free, at `github.com/Klaatou/Web_3d`. The tool `oar2glb.py` converts an OAR backup into a 3D model, `glb2html.py` turns it into a page.
+- **Main site**: `web3dgrid.com`, all the regions at `web3dgrid.com/carte.html`.
+- **Demo**: `klaatou.github.io/Web_3d_demo`, a few regions only; its GitHub repository is `github.com/Klaatou/Web_3d_demo`.
+- **Downloading the project and the ready-to-fill packages**: `github.com/Klaatou/Web_3d/releases/latest`. MIT licence.
 - **Human help**: the project's Discord, `discord.gg/BDG9r5gXwr`.

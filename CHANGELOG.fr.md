@@ -6,6 +6,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.63 - assistant IA : adresses de la démo et du téléchargement
+- Constat de Klaatou : l'assistant ne savait pas où est le dépôt de la démo. L'adresse n'était dans aucun document qu'il lit. La fiche du visiteur donne maintenant le site, la démo et son dépôt, la page de téléchargement et la licence.
+
 ### 28/12/2026 : 1.16.62 - assistant IA : documents dans la langue de la question
 - Constat sur un essai de Klaatou : une question en anglais posée sur la page française recevait une bonne réponse, mais aucun lien vers le manuel. La recherche se faisait dans les documents français. Elle se fait maintenant dans les documents anglais.
 - **Autres langues** : une question en italien ne trouvait rien, ses mots n'étant pas dans les documents. Une question qui n'est ni en français ni en anglais est d'abord traduite par l'IA pour la recherche (une petite demande de plus) ; la réponse reste dans la langue de la question.

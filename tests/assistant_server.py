@@ -36,7 +36,8 @@ rapport([str(n) + ". **" in "\n".join(m[3] for m in r) for n in range(1, 8)] == 
 rapport(docs["fr"].chercher("xyzzy") == [] and docs["fr"].chercher("") == [], "question sans mot connu : aucun paragraphe")
 rapport(all(len(m[3]) <= A.MAX_MORCEAU for d in docs.values() for m in d.morceaux), "aucun paragraphe trop long")
 rapport(not any(m[0].startswith("MANU") and re.match(r"13\b", m[1]) for d in docs.values() for m in d.morceaux), "annexe des versions écartée")
-rapport("Page Haut" in docs["fr"].fiche and "Page Up" in docs["en"].fiche and len(docs["fr"].fiche) < 2500, "fiche du visiteur lue")
+rapport("Page Haut" in docs["fr"].fiche and "Page Up" in docs["en"].fiche and len(docs["fr"].fiche) < 3000, "fiche du visiteur lue")
+rapport(all("github.com/Klaatou/Web_3d_demo" in d.fiche and "klaatou.github.io/Web_3d_demo" in d.fiche and "releases/latest" in d.fiche for d in docs.values()), "fiche : adresses de la démo et du téléchargement")
 rapport(A.ancre("7.62 Icône « Réalisé avec Web_3d » (1.6.13)") == "762-icône--réalisé-avec-web_3d--1613" and A.ancre("4.1 Découper (`tools/glb2tiles.py`, v28)") == "41-découper-toolsglb2tilespy-v28", "ancres comme sur GitHub", A.ancre("7.62 Icône « Réalisé avec Web_3d » (1.6.13)"))
 
 print("--- 2. page des scripts")
