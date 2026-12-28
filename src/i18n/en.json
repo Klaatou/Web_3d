@@ -3232,10 +3232,12 @@
   "py.assistant.quota": "daily quota reached",
   "py.assistant.repos": "paused after a refusal",
   "py.assistant.sans_adresse": "address to write in the settings file",
+  "py.assistant.sans_champ": "\"key\" field missing in the settings file",
   "py.assistant.sans_cle": "key to write in the settings file",
   "py.assistant.sans_origine": "[ERROR] the \"origins\" key is empty: write the address of the home page's site",
   "py.assistant.sans_reglages": "[ERROR] settings file not found: {0}",
   "py.assistant.scripts_absent": "[WARNING] scripts page missing: {0}. The assistant answers without it.",
   "py.assistant.scripts_faux": "[WARNING] unreadable scripts page: {0} ({1}). The assistant answers without it.",
-  "py.assistant.vide": "empty answer"
+  "py.assistant.vide": "empty answer",
+  "py.assistant.vide_jetons": "empty answer: all {0} tokens used up by the model's reasoning (set a larger \"max_tokens\" in \"extra\")"
 }

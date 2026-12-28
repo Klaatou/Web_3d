@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.65 - AI assistant: free OpenRouter, reasons of the failures
+- Trials by Klaatou with OpenRouter alone: first answer empty. Probable cause: the free model reasons before it answers, and the 700 tokens requested went into it. The settings model now asks for 3,000 tokens and a short reasoning (`extra`), and waits 80 s instead of 40: its answers took from 16 to 51 s.
+- **Empty answer**: the message says why (tokens used up by the reasoning, or the reason given by the AI). An error returned with a code 200 is shown too.
+- **Missing `key` field**: Groq and OpenRouter are skipped without being called, and the message says so, instead of "401 Invalid API Key". A local AI without a key is still tried.
+- **"SOURCES: 3" stayed in the answer**, without the link, when the AI stuck it to its last sentence. Fixed.
+- Test: `tests/assistant_server.py` completed, with fake AI services. **Not tried**: a real AI with this batch, Windows.
+
 ### 28/12/2026: 1.16.64 - AI assistant: four more documents
 - Klaatou's request: it also reads the README, the overview, the threat model and the reference of all the options of the tools. The history, the version logs and the development notes stay aside: they describe former behaviours.
 - An option written in the question (`--sea-m`) first gives its line of the reference.

@@ -77,9 +77,9 @@ class Fausse(http.server.BaseHTTPRequestHandler):
         d = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         VU.append((self.path.split("/")[1], self.headers.get("Authorization"), d))
         m = self.path.split("/")[1]
-        code, texte = {"bon": (200, "<think>hum</think>**Appuyez** sur Début.\nSOURCES: 1, 99"), "vide": (200, "<think>sans fin"), "quota": (429, ""), "ferrari": (200, "Il y en a à Auto_Salone.\nSOURCES: 0"), "lent": (200, "ok"), "traduit": (200, "How to add an image zone?")}[m]
+        code, texte = {"bon": (200, "<think>hum</think>**Appuyez** sur Début.\nSOURCES: 1, 99"), "vide": (200, "<think>sans fin"), "quota": (429, ""), "ferrari": (200, "Il y en a à Auto_Salone.\nSOURCES: 0"), "lent": (200, "ok"), "colle": (200, "Le cône apparaît. SOURCES: 1"), "phrase": (200, "Il y a deux sources : 3 radios et un mp3."), "jetons": (200, ""), "erreur": (200, ""), "refus": (401, ""), "traduit": (200, "How to add an image zone?")}[m]
         if m == "lent": time.sleep(1.5)
-        b = json.dumps({"choices": [{"message": {"content": texte}}]}).encode()
+        b = json.dumps({"error": {"code": 502, "message": "Provider returned error"}} if m == "erreur" else {"choices": [{"message": {"content": texte}, "finish_reason": "length" if m == "jetons" else "stop"}]}).encode()
         self.send_response(code); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
 
@@ -110,6 +110,24 @@ rapport(len(VU) == 2 and "5.11" in VU[1][2]["messages"][1]["content"] and "Come 
 r = j.repondre("How do I put a radio in my region?", "fr")
 rapport(r and "/docs/en/" in r["sources"][0]["url"], "question en anglais sur la page française : liens vers les documents anglais", r)
 rapport(A.Assistant(regl([]), docs, sc).repondre("voler", "fr") is None, "aucune IA : aucune réponse")
+r = A.Assistant(regl([sv("C", "colle")]), docs, sc).repondre("comment voler", "fr")
+rapport(r["answer"] == "Le cône apparaît." and len(r["sources"]) == 1, "SOURCES collé à la dernière phrase : ôté, lien gardé", r)
+r = A.Assistant(regl([sv("P", "phrase")]), docs, sc).repondre("comment voler", "fr")
+rapport(r["answer"] == "Il y a deux sources : 3 radios et un mp3.", "le mot « sources » dans une phrase : laissé", r)
+
+
+def refus(d):
+    try: return A.Service(d).demander([])
+    except A.Refus as x: return str(x)
+
+
+r = refus(sv("J", "jetons", extra={"max_tokens": 1234}))
+rapport("1234" in r and "max_tokens" in r, "réponse vide faute de jetons : la raison est dite", r)
+r = refus(sv("V", "vide")); rapport("réponse vide (stop)" in r, "autre réponse vide : la raison rendue par l'IA", r)
+r = refus(sv("E", "erreur")); rapport("Provider returned error" in r, "erreur rendue avec un code 200 : son texte", r)
+rapport("« key » absent" in refus(sv("R", "refus")) and "HTTP 401" in refus(sv("R", "refus", key="x")), "401 : champ key absent, ou clé refusée")
+r = [A.Service({"name": "x", "url": u, **k}).pret() for u, k in (("https://api.groq.com/openai/v1", {}), ("https://openrouter.ai/api/v1", {}), ("https://openrouter.ai/api/v1", {"key": "x"}), ("http://127.0.0.1:3000/v1", {}))]
+rapport(["key" in x for x in r] == [True, True, False, False] and r[2:] == ["", ""], "Groq et OpenRouter sans champ key : sautés ; une IA locale sans clé : essayée", r)
 r = A.Assistant(regl([sv("F", "ferrari")]), docs, sc).repondre("quelles régions ont des voitures", "fr")
 rapport([s["title"] for s in r["sources"]] == ["Auto_Salone"], "région citée dans la réponse : son lien", r)
 j.preparer("et en vol ?", "fr", "comment prendre une voiture")

@@ -3,7 +3,7 @@
  "services": [
   { "name": "IA locale", "url": "https://ADRESSE/v1", "model": "local", "timeout": 60, "extra": { "chat_template_kwargs": { "enable_thinking": false } } },
   { "name": "Groq", "url": "https://api.groq.com/openai/v1", "key": "", "model": "openai/gpt-oss-120b", "perDay": 100, "extra": { "reasoning_effort": "low" } },
-  { "name": "OpenRouter", "url": "https://openrouter.ai/api/v1", "key": "", "model": "openrouter/free", "perDay": 50, "timeout": 40 }
+  { "name": "OpenRouter", "url": "https://openrouter.ai/api/v1", "key": "", "model": "openrouter/free", "perDay": 50, "timeout": 80, "extra": { "max_tokens": 3000, "reasoning": { "effort": "low" } } }
  ],
  "scripts": "scripts_oar.html",
  "perVisitorPerDay": 10,

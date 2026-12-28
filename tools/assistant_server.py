@@ -73,6 +73,8 @@ CONSIGNE = {
 VIDES = set("""a ai au aux avec c ce ces cet cette comment d dans de des du elle elles en est et etre eu faire fait faut il ils j je l la le les leur lui m ma mais me meme mes moi mon n ne nos notre nous on ont ou par pas
 peut peux plus pour pourquoi qu quand que quel quelle quelles quels qui quoi s sa sans se ses si son sont sur t ta te tes toi ton tu un une veux voudrais vos votre vous y puis dois doit
 an and any are as at be by can could do does for from had has have how i if in into is it its may me my not of or our should so some than that the their them then there these this those to was we were what when where which who why will with would you your web web3d opensim""".split())
+# la ligne des sources : seule sur sa ligne, ou (1.16.65) collee a la fin de la derniere phrase
+SOURCES = ((r"^\W*SOURCES?\W*:(.*)$", re.M | re.I), (r"[\s(\[*]*\b(?:SOURCES?|Sources?)\b[\s*]*:((?:[\s\d,;.()\[\]*]|et|and)*)$", 0))
 # mots des visiteurs vers les noms d'effets de scripts_oar.py (debuts de mots, sans accent)
 EFFETS = {"vehicules": "vehicul voitur auto moto bateau avion helico conduir conduct pilot car cars drive driv boat plane vehicl ride", "lampes": "lamp lumier light", "portes": "port door tiroir drawer gate",
           "fumee": "feu feux flamm fum foyer chemin fontain cascad particul fire flame smoke fountain waterfal", "teleporteurs": "telep", "sieges": "siege assoi assis asseo chais banc sit seat chair bench",
@@ -441,6 +443,8 @@ class Service:
             return _tr("py.assistant.sans_adresse")
         if self.cle is not None and not str(self.cle).strip():
             return _tr("py.assistant.sans_cle")
+        if self.cle is None and (urllib.parse.urlsplit(self.url).hostname or "").endswith(("groq.com", "openrouter.ai")):      # 1.16.65 : ces deux-la en veulent toujours une ; une IA locale, non
+            return _tr("py.assistant.sans_champ")
         with self.garde:
             j = time.strftime("%Y%m%d", time.gmtime())
             if j != self.jour:
@@ -491,11 +495,17 @@ class Service:
                         s = 60.0
                     with self.garde:
                         self.repos = time.time() + min(max(s, 5), 3600)
+                if r.status == 401 and self.cle is None:
+                    raise ValueError(_tr("py.assistant.sans_champ"))
                 raise ValueError("HTTP %d %s" % (r.status, re.sub(r"\s+", " ", brut.decode("utf-8", "replace"))[:160]))
-            texte = json.loads(brut.decode("utf-8"))["choices"][0]["message"].get("content") or ""
+            d = json.loads(brut.decode("utf-8"))
+            if not d.get("choices") and d.get("error"):      # 1.16.65 : OpenRouter peut rendre une erreur avec un code 200
+                raise ValueError(re.sub(r"\s+", " ", json.dumps(d["error"], ensure_ascii=False))[:160])
+            fin = d["choices"][0].get("finish_reason")
+            texte = d["choices"][0]["message"].get("content") or ""
             texte = re.sub(r"<think>.*?(?:</think>|$)", "", texte, flags=re.S).strip()
             if not texte:
-                raise ValueError(_tr("py.assistant.vide"))
+                raise ValueError(_tr("py.assistant.vide_jetons").format(corps.get("max_tokens")) if fin == "length" else _tr("py.assistant.vide") + (" (%s)" % fin if fin else ""))
             return texte
         finally:
             cx.close()
@@ -564,8 +574,9 @@ class Assistant:
             except Refus as x:
                 dire("%s  %s : %s" % (time.strftime("%d/%m/%Y %H:%M:%S"), s.nom, x))
                 continue
-            nums = [int(n) for l in re.findall(r"^\W*SOURCES?\W*:(.*)$", texte, re.M | re.I) for n in re.findall(r"\d+", l)]
-            texte = re.sub(r"^\W*SOURCES?\W*:.*$", "", texte, flags=re.M | re.I)
+            nums = [int(n) for motif, o in SOURCES for l in re.findall(motif, texte, o) for n in re.findall(r"\d+", l)]
+            for motif, o in SOURCES:
+                texte = re.sub(motif, "", texte, flags=o)
             texte = re.sub(r"\*\*|^#+ ", "", texte, flags=re.M).strip()
             src, vus = [], set()
             for n in nums:

@@ -3232,10 +3232,12 @@
   "py.assistant.quota": "quota du jour atteint",
   "py.assistant.repos": "en pause après un refus",
   "py.assistant.sans_adresse": "adresse à écrire dans le fichier de réglage",
+  "py.assistant.sans_champ": "champ « key » absent dans le fichier de réglage",
   "py.assistant.sans_cle": "clé à écrire dans le fichier de réglage",
   "py.assistant.sans_origine": "[ERREUR] la clé « origins » est vide : écrire l'adresse du site de la page d'accueil",
   "py.assistant.sans_reglages": "[ERREUR] fichier de réglage introuvable : {0}",
   "py.assistant.scripts_absent": "[ATTENTION] page des scripts absente : {0}. L'assistant répond sans elle.",
   "py.assistant.scripts_faux": "[ATTENTION] page des scripts illisible : {0} ({1}). L'assistant répond sans elle.",
-  "py.assistant.vide": "réponse vide"
+  "py.assistant.vide": "réponse vide",
+  "py.assistant.vide_jetons": "réponse vide : {0} jetons tous pris par la réflexion du modèle (mettre un « max_tokens » plus grand dans « extra »)"
 }

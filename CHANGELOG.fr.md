@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.65 - assistant IA : OpenRouter gratuit, raisons des échecs
+- Essais de Klaatou avec OpenRouter seul : première réponse vide. Cause probable : le modèle gratuit réfléchit avant de répondre, et les 700 jetons demandés y passaient. Le modèle de réglage demande maintenant 3 000 jetons et une réflexion courte (`extra`), et attend 80 s au lieu de 40 : ses réponses ont pris de 16 à 51 s.
+- **Réponse vide** : le message dit pourquoi (jetons épuisés par la réflexion, ou raison rendue par l'IA). Une erreur rendue avec un code 200 est montrée elle aussi.
+- **Champ `key` absent** : Groq et OpenRouter sont sautés sans être appelés, et le message le dit, au lieu de « 401 Invalid API Key ». Une IA locale sans clé est toujours essayée.
+- **« SOURCES: 3 » restait dans la réponse**, sans le lien, quand l'IA le collait à sa dernière phrase. Corrigé.
+- Test : `tests/assistant_server.py` complété, avec de fausses IA. **Non essayé** : une vraie IA avec ce lot, Windows.
+
 ### 28/12/2026 : 1.16.64 - assistant IA : quatre documents de plus
 - Demande de Klaatou : il lit aussi le README, la vue d'ensemble, le modèle de menace et la référence de toutes les options des outils. L'historique, les journaux des versions et les notes de développement restent à part : ils décrivent d'anciens comportements.
 - Une option écrite dans la question (`--sea-m`) donne d'abord sa ligne de la référence.
