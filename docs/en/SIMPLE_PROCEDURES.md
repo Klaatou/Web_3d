@@ -368,3 +368,128 @@ To turn several spotlights on or off at once, or to chain music and lights with 
 3. Copy the two files to your site, reload the page and open the **DJ** window: each scene has its **▶ Play** button.
 
 A complete example to copy: `DJ_TUTORIAL.md`, "Quick start". The presence server must be 1.15.70 or later.
+
+## 20. Drive a vehicle, or make an object drivable
+
+**I want to drive a car, a motorcycle, a boat, a plane, a helicopter or a submarine.** Any visitor can do it, while walking (P or F key).
+
+1. **Get on**: come within 6 m, click the vehicle, then **Drive (J)**, or press **J**.
+2. **Drive**: arrows, or **W / A / S / D**. Change gear: **Shift + right arrow** (faster), **Shift + left arrow** (slower).
+3. **Fly**: **Page Up** climbs, **Page Down** descends and lands. In a submarine, **Page Down** dives and **Page Up** comes up.
+4. **Get off**: **J**.
+
+Does it drive sideways? **Y**, at the wheel, turns its front by 90° at each press.
+
+**I want an object without a script to be driven.** You must be the creator of the region: `"Creator": true` in `NOM.config.json`, or the room key kept by the browser.
+
+1. Click the object, then **Make drivable**.
+2. Choose the kind: **Car**, **Motorcycle**, **Boat**, **Flying craft**, **Helicopter** or **Submarine**. An arrow shows the front; correct it if needed.
+3. Set the speed (**Slower**, **Faster**) and the engine noise, then **Try**.
+4. **Driver's place**: at the wheel, long click on the avatar, move it, then **Keep this place for everyone**.
+5. **Keep the setting in the file**: **Export region** or **Export tile**, and replace the file of the site. A new conversion of the OAR makes the GLB again: the setting is no longer in it.
+
+**Set the vehicle** corrects a vehicle of the OAR in the same way. **No longer drivable** removes the setting. Details: `MANUAL.md` § 5.30.
+
+## 21. Make a door openable
+
+**I want a door without a script to open on a click** (house door, car door). You must be the creator of the region (§ 20). A scripted door of the OAR already opens: a click opens it, a long click shows its menu.
+
+1. While walking, click the door. If it is part of a house or a car, first turn on **Element** in the bubble, then click the door leaf.
+2. If the handle or the pane must follow: **Add a part**, then click it.
+3. **Make openable**, then **Hinges on the left**, **Hinges on the right** or **Sliding**. The door moves at once, to show the result.
+4. **Adjust the door**: **Reverse**, **Stays open** or closing after a few seconds, with or without noise, **Closed position**, **Opening** and **Hinge**.
+5. **Double door**: set one leaf, then the other, then **Link to the previous door**.
+6. **Keep the door in the file**: **Export region** or **Export tile**, and replace the file of the site. An object exported alone keeps its doors too.
+
+A door made in one piece with its wall cannot open. Details: `MANUAL.md` § 7.72.
+
+## 22. Sit, lie down, set the place of your avatar
+
+**I want to sit on a seat, a bench or a bed.** Any visitor can do it, while walking.
+
+1. Click the object, within 15 m, then **Sit**. Almost all objects have this button; on a wall or a carpet, it comes last.
+2. **Set the place**: switch to third person, then **long click on your avatar**. A pad opens: turn, move forward, move back, **Up**, **Down**, tilt, **Precise** for small steps.
+3. **Lie down**: button of the same pad.
+4. **Done** closes the pad. The browser remembers the place for this seat.
+5. **Stand up**: move forward, or **Space**.
+
+The dances and poses of the OAR are not taken over. Details: `MANUAL.md` § 7.70.
+
+## 23. Turn off a fire, a lamp or a sound
+
+**I want to put out a fire or mute a noise.** Any visitor can do it, and it is for everyone; everything comes back when the room empties.
+
+- **A fire, a candle, a smoke, a fountain**: click it, within 15 m; another click lights it again. The sound and the light follow.
+- **A scripted lamp**: click the lamp, or its switch.
+- **All the fires**: **Display** button, at the top right, then **Put out all fires**.
+- **An ambient sound**: **Display**, tick **Sounds**, then click the marker of the sound.
+- **All the sounds, for yourself only**: **N** key.
+
+**I want to remove a sound for good** (creator of the region, § 20).
+
+1. Long click on the marker or the disc of the sound, then **Delete**. A mistake is undone in **Deleted**, with **Restore**.
+2. **Export the sounds**: the page downloads `NOM.zones.json`.
+3. Copy this file to the folder of the region, in place of the old one, and publish. The sound does not come back at the next conversion of the OAR.
+
+Details: `MANUAL.md` § 5.32, § 7.45 and § 7.72.
+
+## 24. Find the doors, vehicles, seats and teleporters of a region
+
+**I want to know what there is to do in a region.** **Display** button, at the top right.
+
+1. Tick one or several kinds: portals and teleporters, doors, lamps, vehicles, seats, sounds, clickable zones, or **All**. The 30 nearest marks are seen through the walls, with their name and distance.
+2. **Distance**: keep only the nearest ones.
+3. **Go there**: long click on a mark, then **Go closer**.
+4. **Teleporters of the OAR**: **L** key, group **Panels of the region**; a click on a line takes you there.
+5. **Take a picture**: **Clean screen** hides all the buttons; **Esc** brings them back.
+
+Does a region in tiles look empty in the distance? **Detailed scenery**, in the **Quality** box: **Far** or **Very far** (needs more graphics memory). The windows move by their title and grow by their bottom right corner. Details: `MANUAL.md` § 7.45.
+
+## 25. Export an object, rework it in Blender, put it back
+
+**I want to modify an object in Blender without losing its doors or its engine.**
+
+1. In the page, **Settings**, untick **Compress GLBs**: Blender does not read all compressed files.
+2. Click the object, within 6 m, then **Export**. To leave a part aside (the base of a car): **Element**, click the part, **Delete**, then untick **Element**, click the object and **Export**.
+3. In Blender, import the `.glb` and rework it. Do not join a door to the rest (Ctrl+J) nor apply its transformations (Ctrl+A): it would no longer open.
+4. In the glTF export of Blender, tick **Include > Data > Custom Properties**.
+5. In the page, tick **Compress GLBs** again, then **Import GLB**, and place the object with the pad.
+
+**Is the file refused, too heavy?** The limit is 50 MB, counted after compression when **Compress GLBs** is ticked. If it is still refused, reduce the size of its images. Details: `MANUAL.md` § 7.72 and § 7.73.
+
+## 26. Add the doors, vehicles, fires or lights to regions already converted
+
+**I want my old regions to benefit from the new features, without converting everything again.** `oars2site.py` reads the OARs again and redoes a single file per region; neither the GLB nor the settings change. To be run from the `dist` folder, one command per kind:
+
+```powershell
+python .\oars2site.py "CHEMIN\OARs" "CHEMIN\Sites" --vehicles-only
+```
+
+| Option | What it redoes |
+| --- | --- |
+| `--doors-only` | doors and drawers, with their noises |
+| `--lights-only` | lights, clickable lamps and switches |
+| `--teleports-only` | teleport panels |
+| `--vehicles-only` | vehicles |
+| `--slides-only` | objects that change picture |
+| `--effects-only` | fires, smokes and fountains on click |
+
+A region already done is skipped; `--force` redoes it.
+
+**Are objects missing high up or around the region** (converted before 1.16.15)? `--missing-objects` converts again only the regions concerned, keeping their settings and their zones. It takes longer. With `--dry-run`, it lists them without doing anything.
+
+Details: `CONVERT_OARS.md` § 11.
+
+## 27. List the scripts of my OARs
+
+**I want to know which scripts my OARs contain, and what works in the page.** `scripts_oar.py` reads the OARs without changing anything, from the root of the repository:
+
+```powershell
+python .\tools\scripts_oar.py "CHEMIN\OARs" --site "CHEMIN\Sites" --sortie "CHEMIN\scripts_oar.html"
+```
+
+1. Open the page obtained (in French): each script is **Repris** (works), **En partie** (partly), **Non repris** (does not work) or **Sans objet** (nothing to see or hear), with filters by region and by effect.
+2. Clicking a place opens the region in front of the object, if the site is served.
+3. The next times, `python .\tools\scripts_oar.py` is enough: it only reads the new or changed OARs.
+
+The AI assistant of the home page reads this page: make it again after adding a region. Details: `CONVERT_OARS.md` § 12.

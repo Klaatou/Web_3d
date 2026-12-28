@@ -23,11 +23,11 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | corriger la mer d'une région déjà publiée | `PROCEDURES_SIMPLES.md` § 12 ; `MANUEL.md` § 3.13 |
 | alléger les textures d'une région | `PROCEDURES_SIMPLES.md` § 13 ; `MANUEL.md` § 3.12 |
 | poser des zones (arrivées, portails, panneaux, images) | `GUIDE.md` § 2 ; `MANUEL.md` § 5 ; `PROCEDURES.md` § 5 |
-| mettre une radio dans une région (clé `radio`, titre du morceau) | `PROCEDURES_SIMPLES.md` § 14 (pas à pas) ; `MANUEL.md` § 5.19 et § 10.25 |
-| mettre ma propre musique (mp3...) dans une région (clé `music`, playlist) | `PROCEDURES_SIMPLES.md` § 15 ; `MANUEL.md` § 5.20 |
+| mettre, poser ou ajouter une radio, une webradio dans une région (clé `radio`, titre du morceau) | `PROCEDURES_SIMPLES.md` § 14 (pas à pas) ; `MANUEL.md` § 5.19 et § 10.25 |
+| mettre, poser ou ajouter ma propre musique (mp3...) dans une région (clé `music`, playlist) | `PROCEDURES_SIMPLES.md` § 15 ; `MANUEL.md` § 5.20 |
 | faire un live de DJ (liste d'attente commune, live lancé depuis la page, pause) | `PROCEDURES_SIMPLES.md` § 15 (« un live en trois étapes ») ; `MANUEL.md` § 5.20 |
 | animer une région en DJ (démarrage rapide, commandes, scènes, syntaxes de zones, listes avec les scripts, régie) : tutoriel pour le DJ et aide-mémoire du créateur | `TUTO_DJ.md` |
-| mettre un écran vidéo sur un mur (clé `video`, liste de vidéos) | `PROCEDURES_SIMPLES.md` § 17 ; `MANUEL.md` § 5.21 |
+| mettre, poser ou ajouter un écran vidéo, une vidéo sur un mur (clé `video`, liste de vidéos) | `PROCEDURES_SIMPLES.md` § 17 ; `MANUEL.md` § 5.21 |
 | faire défiler les images d'un dossier sur un tableau, pour tous en même temps (clés `imageFolder`, `every`, `fade`, `shuffle`) | `MANUEL.md` § 5.24 |
 | poser un petit modèle `.glb` à part (clé `model`, solide, `--model-lazy`) | `PROCEDURES_SIMPLES.md` § 18 ; `MANUEL.md` § 5.23 |
 | poser un projecteur (zone `light`, `--ambient`, balayage du point visé) | `MANUEL.md` § 5.25 ; `REFERENCE_JSON.md` § 11.4 |
@@ -48,7 +48,20 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | effacer, rendre fantôme, restaurer un objet ; importer un GLB (créateur) | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 14 |
 | exporter un objet, une tuile ou la région corrigée, et remplacer le GLB | `MANUEL.md` § 7.73 ; `PROCEDURES.md` § 14 |
 | être reconnu créateur (`Creator`, clé du salon), retirer le bouton Exporter (`noExport`) | `MANUEL.md` § 7.72 ; `REFERENCE_JSON.md` § 11.3 |
-| voir un objet deplace, deja pris | `MANUEL.md` § 10.31 |
+| voir un objet déplacé, déjà pris | `MANUEL.md` § 10.31 |
+| conduire une voiture, une moto, un bateau, un avion, un sous-marin ; changer de rapport | `PROCEDURES_SIMPLES.md` § 20 ; `MANUEL.md` § 5.30 |
+| rendre un objet pilotable, régler un véhicule et la place du conducteur (créateur) | `PROCEDURES_SIMPLES.md` § 20 ; `MANUEL.md` § 5.30 ; `REFERENCE_JSON.md` § 11.22 |
+| rendre ouvrable une porte sans script, une portière de voiture ; régler sa charnière (créateur) | `PROCEDURES_SIMPLES.md` § 21 ; `MANUEL.md` § 7.72 |
+| m'asseoir, m'allonger, régler la place de mon avatar | `PROCEDURES_SIMPLES.md` § 22 ; `MANUEL.md` § 7.70 |
+| éteindre ou allumer un feu, une bougie, une lampe, tous les feux ; couper un son d'ambiance | `PROCEDURES_SIMPLES.md` § 23 ; `MANUEL.md` § 5.32 et § 7.45 |
+| effacer ou supprimer un son de ma région pour de bon, exporter les sons (créateur) | `PROCEDURES_SIMPLES.md` § 23 ; `MANUEL.md` § 7.72 et § 7.73 |
+| repérer les portes, véhicules, sièges, sons à travers les murs (Affichage) ; cacher les boutons pour une photo (Écran propre) | `PROCEDURES_SIMPLES.md` § 24 ; `MANUEL.md` § 7.45 |
+| prendre un téléporteur de l'OAR (Panneaux de la région, touche L) | `PROCEDURES_SIMPLES.md` § 24 ; `MANUEL.md` § 5.29 et § 7.24 |
+| voir le décor plus loin dans une région en tuiles (Décor détaillé) | `MANUEL.md` § 7.45 |
+| retoucher un objet dans Blender et le remettre ; un GLB refusé car trop lourd (50 Mo, Compresser les GLB) | `PROCEDURES_SIMPLES.md` § 25 ; `MANUEL.md` § 7.72 et § 7.73 |
+| ajouter portes, lumières, téléporteurs, véhicules, images, feux aux régions déjà converties (`--doors-only`, `--lights-only`, `--teleports-only`, `--vehicles-only`, `--slides-only`, `--effects-only`) | `PROCEDURES_SIMPLES.md` § 26 ; `CONVERTIR_OARS.md` § 11 |
+| retrouver les objets en altitude ou autour d'une région déjà convertie (`--missing-objects`) | `PROCEDURES_SIMPLES.md` § 26 ; `CONVERTIR_OARS.md` § 11 |
+| lister les scripts de mes OAR, repris ou non (`scripts_oar.py`) | `PROCEDURES_SIMPLES.md` § 27 ; `CONVERTIR_OARS.md` § 12 |
 | relier plusieurs régions par une carte des mondes | `MANUEL.md` § 9 ; `PROCEDURES.md` § 7 ; `PROCEDURES_SIMPLES.md` § 4 |
 | classer les régions de la carte par catégories, avec leur description (`categories_carte.py`) | `MANUEL.md` § 9.23 ; `REFERENCE_JSON.md` § 11.17 |
 | comprendre pourquoi la carte n'affiche pas les pseudos | `MANUEL.md` § 9.22 ; `PROCEDURES.md` § 7 ; `PROCEDURES_SIMPLES.md` § 4 |

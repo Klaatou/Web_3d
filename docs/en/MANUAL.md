@@ -1976,7 +1976,7 @@ Then:
   - **Door in a house**: first turn on **Element** and click the door leaf. For the handle or the pane to follow, add it to the group (**Add a part**) before pressing **Make openable**.
   - **Double door**: adjust one leaf, then the other, then **Link to the previous door**: they open together.
   - **For everyone**: the other visitors and the newcomers have the door (§ 7.74), the export writes it in the file (§ 7.73). `presence_server.py` 1.16.5 or newer is needed to share it.
-  - **Limits**: a leaf 6 m wide and 1.2 m thick at most; a door made in one piece with its wall cannot open; nor can an imported GLB; **Export** (the object alone, § 7.73) does not carry the setting.
+  - **Limits**: a leaf 6 m wide and 1.2 m thick at most; a door made in one piece with its wall cannot open; nor can an imported GLB.
 - **Element** (1.15.129, redone in 1.15.288): toggle button (**Element (on)** when active). A click then aims at a single part of the object (a door, a window pane, a roof), not the whole object. Pick up, Drive, Delete, Restore, Make ghost, Make solid and Export act on that part alone. Before 1.15.288, the whole object stayed chosen in a tiled region, and everywhere for a part with a single material. No region has to be converted again.
   - The bubble says what will be taken, even without `--names`: "Element: Door", "Element: main part of “House”", or "Element: Crate (whole object)" when the object has only one part.
   - The **main part** (the root prim of OpenSim, under which the others are stored) can be taken alone too. Exception: a flexible main part is still taken with the whole object.

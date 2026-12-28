@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.66 - documents: eight more simple procedures
+- `SIMPLE_PROCEDURES.md` § 20 to § 27: driving and making drivable; making a door openable; sitting and setting one's place; turning off a fire, a lamp or a sound, deleting a sound; marks of the Display box, teleporters, clean screen; round trip through Blender and GLB too heavy; options `--doors-only` to `--effects-only` and `--missing-objects`; `scripts_oar.py`.
+- Index: thirteen more lines, which the AI assistant uses to search.
+- **Radio**: to "Comment poser une radio ?", the assistant only received steps 1 to 3 out of 7 (the word "poser" led to placing a 3D model). The index now gives the verbs "put", "place" and "add" for the radio, the music and the video.
+- `REFERENCE_JSON.md`: `removed` key of the zones, and § 11.22, `extras.pilote`.
+- **Manual corrected** (§ 7.72): it still said that an object exported alone loses its doors; it keeps them since 1.16.55.
+- In French and in English. No program changes. Test: `tests/assistant_server.py`.
+
 ### 28/12/2026: 1.16.65 - AI assistant: free OpenRouter, reasons of the failures
 - Trials by Klaatou with OpenRouter alone: first answer empty. Probable cause: the free model reasons before it answers, and the 700 tokens requested went into it. The settings model now asks for 3,000 tokens and a short reasoning (`extra`), and waits 80 s instead of 40: its answers took from 16 to 51 s.
 - **Empty answer**: the message says why (tokens used up by the reasoning, or the reason given by the AI). An error returned with a code 200 is shown too.

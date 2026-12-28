@@ -239,6 +239,7 @@ Une clé inconnue, ou qui ne sert pas à cette zone, est ignorée et signalée :
 | `poster`      | texte     | (absente)                 | `radio`, `music`             | image montrée en pochette (96 px au plus) dans la fenêtre Son tant que la zone parle ; fichier relatif à la région ou adresse `http(s)://`, avec son extension |
 | `posterLink`  | texte     | (absente)                 | `radio`, `music`             | page ouverte par un clic sur la pochette                                                                                                                       |
 | `posterFrame` | oui / non | `false`                   | `radio`, `music`             | `true` : la page de `posterLink` s'ouvre dans une fenêtre flottante de la page au lieu d'un nouvel onglet (comme `frame` d'un lien ; sans `posterLink`, ignoré) (§ 5.19) |
+| `removed` | oui / non | `false` | `radio`, `music` | `true` : son effacé par le créateur dans la page (1.16.47) ; la zone reste dans le fichier, mais la page l'ignore et une nouvelle conversion ne la remet pas ; enlever la clé remet le son (`MANUEL.md` § 7.73) |
 | `actionRadius` | nombre   | `2`                       | `video` avec `portal` ou `ha` | distance de déclenchement de l'action, en mètres (0,5 à 50) ; `radius` reste la portée de lecture (§ 5.21) |
 | `scale`       | nombre    | `1`                       | `model`                      | taille du modèle (0,01 à 100) (§ 5.23)                                                                                                                         |
 | `pitch`, `roll` | nombre  | `0`                       | `model`                      | inclinaison avant / arrière et sur le côté, en radians comme `yaw` (de -7 à 7) (§ 5.23)                                                                        |
@@ -1162,3 +1163,21 @@ Facultatif, à côté de `regions.json`. `categories_carte.py` l'écrit depuis u
 | `sound` | objet | facultative : `file` (fichier de `NOM.effects/`), `gain`, `radius` en mètres |
 | `light` | objet | facultative : lampe commandée par un menu, au format de `NOM.lights.json` |
 | `hide` | liste | facultative (1.16.42) : flammes dessinées, cachées quand le feu est éteint (`n`, `p`) |
+
+## 11.22 `extras.pilote` dans le GLB : un objet rendu pilotable (1.16.49)
+
+Ce n'est pas un fichier : la page l'écrit dans le nœud de l'objet, à l'export de la région, d'une tuile ou de l'objet seul, quand le créateur l'a rendu pilotable ou a réglé un véhicule de l'OAR (`MANUEL.md` § 5.30). Elle le relit à l'ouverture. Une fiche mal formée est ignorée. Blender la garde si **Custom Properties** est coché à l'export.
+
+```json
+{ "name": "Voiture", "extras": { "pilote": { "t": "car", "f": [1, 0, 0], "m": 40, "b": 1, "s": [0.4, 0.6, -0.3], "d": [1, 0, 0], "i": null } } }
+```
+
+| Clé | Type | Ce qu'elle contient |
+| --- | --- | --- |
+| `t` | texte | genre : `car`, `moto`, `boat`, `fly`, `heli` ou `sub` (`moto` et `heli` depuis la 1.16.53) |
+| `f` | liste de 3 nombres | avant du véhicule, dans le repère de l'objet |
+| `m` | nombre | vitesse maximale, en m/s, de 1 à 400 ; les rapports en viennent |
+| `b` | 0 ou 1 | bruit du moteur |
+| `s` | liste de 3 nombres, ou `null` | place du conducteur, dans le repère de l'objet ; `null` : place d'origine |
+| `d` | liste de 3 nombres, ou `null` | direction du regard du conducteur ; seulement avec `s` |
+| `i` | liste de 2 nombres, ou `null` | inclinaison du conducteur, en radians (1.16.51) ; seulement avec `s` |

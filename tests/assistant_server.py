@@ -33,6 +33,12 @@ for l, q, ns in (("en", "how to put an opensim region on web3d ?", ("1.2 ", "4. 
     rapport(all(any(t.startswith(n) for t in r) for n in ns), f"{l} : « {q} » trouve les étapes du guide", [m[:2] for m in docs[l].chercher(q)])
 r = [m for m in docs["fr"].chercher("Comment mettre une radio dans ma région ?") if m[1].startswith("14.")]
 rapport([str(n) + ". **" in "\n".join(m[3] for m in r) for n in range(1, 8)] == [True] * 7, "procédure de la radio : ses sept étapes, dans l'ordre", [m[3][:60] for m in r])
+for l, sujet, n, man in (("fr", "%s une radio dans ma région", "14.", "5.19"), ("fr", "%s de la musique dans ma région", "15.", "5.20"), ("fr", "%s une vidéo dans ma région", "17.", "5.21"), ("en", "%s a radio in my region", "14.", "5.19"), ("en", "%s music in my region", "15.", "5.20"), ("en", "%s a video in my region", "17.", "5.21")):
+    r = [docs[l].chercher(sujet % v) for v in (("mettre", "poser", "ajouter") if l == "fr" else ("put", "place", "add"))]
+    rapport(all(x[0][1].startswith((n + " ", man + " ")) and any(m[0] in ("PROCEDURES_SIMPLES.md", "SIMPLE_PROCEDURES.md") and m[1].startswith(n + " ") for m in x) for x in r), f"{l} : « {sujet} » : le bon sujet en tête et le pas à pas donné, quel que soit le verbe", [[m[:2] for m in x] for x in r])
+for l, q, n in (("fr", "Comment conduire une voiture ?", "20."), ("fr", "Comment faire une porte qui s'ouvre ?", "21."), ("fr", "Comment s'asseoir ?", "22."), ("fr", "Comment supprimer un son de ma région ?", "23."), ("fr", "Mon GLB est refusé, trop lourd", "25."), ("fr", "Ajouter les véhicules à mes anciennes régions", "26."), ("en", "How do I put out a fire?", "23."), ("en", "My imported GLB is too heavy", "25.")):
+    r = docs[l].chercher(q)
+    rapport(any(m[0] in ("PROCEDURES_SIMPLES.md", "SIMPLE_PROCEDURES.md") and m[1].startswith(n + " ") for m in r), f"{l} : « {q} » trouve la procédure § {n}", [m[:2] for m in r])
 rapport([docs[l].chercher(q)[0][:2] for l, q in (("fr", "à quoi sert --sea-m ?"), ("en", "what does --sea-m do?"))] == [("REFERENCE_OPTIONS.md", "glb2html.py : `--sea-m`")] * 2, "option nommée : sa ligne de la référence en tête", docs["fr"].chercher("à quoi sert --sea-m ?")[0][:2])
 r = [m[3] for l in ("fr", "en") for m in docs[l].morceaux if m[1] == "glb2html.py : `--sea-m`"]
 rapport(len(r) == 2 and "hauteur de la mer" in r[0] and "sea height" not in r[0] and "hauteur" not in r[1], "options : chaque langue la sienne", r)

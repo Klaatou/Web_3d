@@ -368,3 +368,128 @@ Pour allumer ou éteindre plusieurs projecteurs d'un coup, ou enchaîner musique
 3. Copie les deux fichiers sur ton site, recharge la page et ouvre la fenêtre **DJ** : chaque scène a son bouton **▶ Jouer**.
 
 Un exemple complet à copier : `TUTO_DJ.md`, « Démarrage rapide ». Le serveur de présence doit être en 1.15.70 ou plus.
+
+## 20. Conduire un véhicule, ou rendre un objet pilotable
+
+**Je veux conduire une voiture, une moto, un bateau, un avion, un hélicoptère ou un sous-marin.** Tout visiteur peut le faire, en promenade (touche P ou F).
+
+1. **Monter** : s'approcher à moins de 6 m, cliquer sur le véhicule, puis **Conduire (J)**, ou appuyer sur **J**.
+2. **Rouler** : flèches, ou **Z / Q / S / D**. Changer de rapport : **Maj + flèche droite** (plus vite), **Maj + flèche gauche** (moins vite).
+3. **Voler** : **Page Haut** monte, **Page Bas** descend et pose. Dans un sous-marin, **Page Bas** plonge et **Page Haut** remonte.
+4. **Descendre** : **J**.
+
+Il roule de travers ? **Y**, au volant, tourne son avant de 90° par appui.
+
+**Je veux qu'un objet sans script se conduise.** Il faut être le créateur de la région : `"Creator": true` dans `NOM.config.json`, ou la clé du salon retenue par le navigateur.
+
+1. Cliquer sur l'objet, puis **Rendre pilotable**.
+2. Choisir le genre : **Voiture**, **Moto**, **Bateau**, **Engin volant**, **Hélicoptère** ou **Sous-marin**. Une flèche montre l'avant ; le corriger si besoin.
+3. Régler la vitesse (**Moins vite**, **Plus vite**) et le bruit du moteur, puis **Essayer**.
+4. **Place du conducteur** : au volant, clic long sur l'avatar, le déplacer, puis **Garder cette place pour tous**.
+5. **Garder le réglage dans le fichier** : **Exporter région** ou **Exporter tuile**, et remplacer le fichier du site. Une nouvelle conversion de l'OAR refait le GLB : le réglage n'y est plus.
+
+**Régler le véhicule** corrige de même un véhicule de l'OAR. **Ne plus piloter** retire le réglage. Détails : `MANUEL.md` § 5.30.
+
+## 21. Rendre une porte ouvrable
+
+**Je veux qu'une porte sans script s'ouvre au clic** (porte de maison, portière de voiture). Il faut être le créateur de la région (§ 20). Une porte à script de l'OAR s'ouvre déjà : un clic l'ouvre, un clic long montre son menu.
+
+1. En promenade, cliquer sur la porte. Si elle fait partie d'une maison ou d'une voiture, activer d'abord **Élément** dans la bulle, puis cliquer sur le battant.
+2. Si la poignée ou la vitre doit suivre : **Ajouter une partie**, puis cliquer dessus.
+3. **Rendre ouvrable**, puis **Gonds à gauche**, **Gonds à droite** ou **Coulissante**. La porte bouge aussitôt, pour montrer le résultat.
+4. **Régler la porte** : **Inverser**, **Reste ouverte** ou fermeture après quelques secondes, avec ou sans bruit, **Position fermée**, **Ouverture** et **Charnière**.
+5. **Porte double** : régler un battant, puis l'autre, puis **Relier à la porte précédente**.
+6. **Garder la porte dans le fichier** : **Exporter région** ou **Exporter tuile**, et remplacer le fichier du site. Un objet exporté seul garde aussi ses portes.
+
+Une porte faite d'un seul morceau avec son mur ne peut pas s'ouvrir. Détails : `MANUEL.md` § 7.72.
+
+## 22. S'asseoir, s'allonger, régler la place de son avatar
+
+**Je veux m'asseoir sur un siège, un banc ou un lit.** Tout visiteur peut le faire, en promenade.
+
+1. Cliquer sur l'objet, à 15 m au plus, puis **S'asseoir**. Presque tous les objets ont ce bouton ; sur un mur ou un tapis, il vient en dernier.
+2. **Régler la place** : passer en troisième personne, puis **clic long sur son avatar**. Un pavé s'ouvre : tourner, avancer, reculer, **Monter**, **Descendre**, incliner, **Précis** pour les petits pas.
+3. **S'allonger** : bouton du même pavé.
+4. **Terminé** ferme le pavé. Le navigateur retient la place pour ce siège.
+5. **Se lever** : avancer, ou **Espace**.
+
+Les danses et les poses de l'OAR ne sont pas reprises. Détails : `MANUEL.md` § 7.70.
+
+## 23. Éteindre un feu, une lampe ou un son
+
+**Je veux éteindre un feu ou couper un bruit.** Tout visiteur peut le faire, et cela vaut pour tous ; tout revient quand le salon se vide.
+
+- **Un feu, une bougie, une fumée, une fontaine** : un clic dessus, à 15 m au plus ; un autre clic rallume. Le son et la lumière suivent.
+- **Une lampe à script** : un clic sur la lampe, ou sur son interrupteur.
+- **Tous les feux** : bouton **Affichage**, en haut à droite, puis **Éteindre tous les feux**.
+- **Un son d'ambiance** : **Affichage**, cocher **Sons**, puis cliquer sur le repère du son.
+- **Tous les sons, pour soi seulement** : touche **N**.
+
+**Je veux retirer un son pour de bon** (créateur de la région, § 20).
+
+1. Clic long sur le repère ou le rond du son, puis **Effacer**. Une erreur se rattrape dans **Effacés**, avec **Restaurer**.
+2. **Exporter les sons** : la page télécharge `NOM.zones.json`.
+3. Copier ce fichier dans le dossier de la région, à la place de l'ancien, et publier. Le son ne revient pas à la conversion suivante de l'OAR.
+
+Détails : `MANUEL.md` § 5.32, § 7.45 et § 7.72.
+
+## 24. Trouver les portes, véhicules, sièges et téléporteurs d'une région
+
+**Je veux savoir ce qu'il y a à faire dans une région.** Bouton **Affichage**, en haut à droite.
+
+1. Cocher un ou plusieurs genres : portails et téléporteurs, portes, lampes, véhicules, sièges, sons, zones cliquables, ou **Tous**. Les 30 repères les plus proches se voient à travers les murs, avec leur nom et leur distance.
+2. **Distance** : ne garder que les plus proches.
+3. **Y aller** : clic long sur un repère, puis **S'approcher**.
+4. **Téléporteurs de l'OAR** : touche **L**, groupe **Panneaux de la région** ; un clic sur une ligne emmène.
+5. **Prendre une photo** : **Écran propre** cache tous les boutons ; **Échap** les ramène.
+
+Une région en tuiles paraît vide au loin ? **Décor détaillé**, dans le cartouche **Qualité** : **Loin** ou **Très loin** (demande plus de mémoire graphique). Les fenêtres se déplacent par leur titre et s'agrandissent par leur coin en bas à droite. Détails : `MANUEL.md` § 7.45.
+
+## 25. Exporter un objet, le retoucher dans Blender, le remettre
+
+**Je veux modifier un objet dans Blender sans perdre ses portes ni son moteur.**
+
+1. Dans la page, **Réglages**, décocher **Compresser les GLB** : Blender ne lit pas tous les fichiers compressés.
+2. Cliquer sur l'objet, à 6 m au plus, puis **Exporter**. Pour laisser une partie de côté (le socle d'une voiture) : **Élément**, clic sur la partie, **Effacer**, puis décocher **Élément**, cliquer sur l'objet et **Exporter**.
+3. Dans Blender, importer le `.glb` et le retoucher. Ne pas joindre une porte au reste (Ctrl+J) ni appliquer ses transformations (Ctrl+A) : elle ne s'ouvrirait plus.
+4. À l'export glTF de Blender, cocher **Include > Data > Custom Properties**.
+5. Dans la page, recocher **Compresser les GLB**, puis **Importer GLB**, et poser l'objet avec le pavé.
+
+**Le fichier est refusé, trop lourd ?** La limite est de 50 Mo, comptée après compression quand **Compresser les GLB** est coché. S'il est refusé quand même, réduire la taille de ses images. Détails : `MANUEL.md` § 7.72 et § 7.73.
+
+## 26. Ajouter les portes, véhicules, feux ou lumières à des régions déjà converties
+
+**Je veux que mes anciennes régions profitent des nouveautés, sans tout reconvertir.** `oars2site.py` relit les OAR et refait un seul fichier par région ; ni le GLB ni les réglages ne changent. À lancer depuis le dossier `dist`, une commande par genre :
+
+```powershell
+python .\oars2site.py "CHEMIN\OARs" "CHEMIN\Sites" --vehicles-only
+```
+
+| Option | Ce qu'elle refait |
+| --- | --- |
+| `--doors-only` | portes et tiroirs, avec leurs bruits |
+| `--lights-only` | lumières, lampes au clic et interrupteurs |
+| `--teleports-only` | panneaux de téléportation |
+| `--vehicles-only` | véhicules |
+| `--slides-only` | objets qui changent d'image |
+| `--effects-only` | feux, fumées et fontaines au clic |
+
+Une région déjà faite est sautée ; `--force` la refait.
+
+**Il manque des objets en altitude ou autour de la région** (convertie avant la 1.16.15) : `--missing-objects` reconvertit seulement les régions touchées, en gardant leurs réglages et leurs zones. C'est plus long. Avec `--dry-run`, il les liste sans rien faire.
+
+Détails : `CONVERTIR_OARS.md` § 11.
+
+## 27. Lister les scripts de mes OAR
+
+**Je veux savoir quels scripts contiennent mes OAR, et ce qui marche dans la page.** `scripts_oar.py` lit les OAR sans rien modifier, depuis la racine du dépôt :
+
+```powershell
+python .\tools\scripts_oar.py "CHEMIN\OARs" --site "CHEMIN\Sites" --sortie "CHEMIN\scripts_oar.html"
+```
+
+1. Ouvrir la page obtenue : chaque script y est **Repris**, **En partie**, **Non repris** ou **Sans objet**, avec des filtres par région et par effet.
+2. Cliquer sur une place ouvre la région devant l'objet, si le site est servi.
+3. Les fois suivantes, `python .\tools\scripts_oar.py` suffit : il ne relit que les OAR nouveaux ou changés.
+
+L'assistant IA de la page d'accueil lit cette page : la refaire après l'ajout d'une région. Détails : `CONVERTIR_OARS.md` § 12.

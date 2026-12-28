@@ -239,6 +239,7 @@ An unknown key, or one that does not apply to this zone, is ignored and reported
 | `poster`      | text     | (absent)                 | `radio`, `music`            | image shown as a cover (96 px at most) in the Sound window while the zone plays; file relative to the region or `http(s)://` address, with its extension |
 | `posterLink`  | text     | (absent)                 | `radio`, `music`            | page opened by a click on the cover                                                                                                                     |
 | `posterFrame` | yes / no | `false`                  | `radio`, `music`            | `true`: the `posterLink` page opens in a floating window of the page instead of a new tab (like `frame` of a link; ignored without `posterLink`) (§ 5.19) |
+| `removed` | yes / no | `false` | `radio`, `music` | `true`: sound deleted by the creator in the page (1.16.47); the zone stays in the file, but the page ignores it and a new conversion does not put it back; removing the key brings the sound back (`MANUAL.md` § 7.73) |
 | `actionRadius` | number  | `2`                      | `video` with `portal` or `ha` | distance at which the action starts, in meters (0.5 to 50); `radius` stays the playing range (§ 5.21) |
 | `scale`       | number   | `1`                      | `model`                     | size of the model (0.01 to 100) (§ 5.23)                                                                                                                |
 | `pitch`, `roll` | number | `0`                      | `model`                     | forward / backward and sideways tilt, in radians like `yaw` (-7 to 7) (§ 5.23)                                                                          |
@@ -1162,3 +1163,21 @@ Optional, next to `regions.json`. `categories_carte.py` writes it from an Excel 
 | `sound` | object | optional: `file` (file of `NOM.effects/`), `gain`, `radius` in metres |
 | `light` | object | optional: lamp controlled by a menu, in the format of `NOM.lights.json` |
 | `hide` | list | optional (1.16.42): drawn flames, hidden when the fire is off (`n`, `p`) |
+
+## 11.22 `extras.pilote` in the GLB: an object made drivable (1.16.49)
+
+This is not a file: the page writes it in the object's node, when the region, a tile or the object alone is exported, if the creator made it drivable or set a vehicle of the OAR (`MANUAL.md` § 5.30). It reads it again on opening. A malformed entry is ignored. Blender keeps it if **Custom Properties** is ticked on export.
+
+```json
+{ "name": "Voiture", "extras": { "pilote": { "t": "car", "f": [1, 0, 0], "m": 40, "b": 1, "s": [0.4, 0.6, -0.3], "d": [1, 0, 0], "i": null } } }
+```
+
+| Key | Type | What it contains |
+| --- | --- | --- |
+| `t` | text | kind: `car`, `moto`, `boat`, `fly`, `heli` or `sub` (`moto` and `heli` since 1.16.53) |
+| `f` | list of 3 numbers | front of the vehicle, in the object's frame |
+| `m` | number | top speed, in m/s, from 1 to 400; the gears come from it |
+| `b` | 0 or 1 | engine noise |
+| `s` | list of 3 numbers, or `null` | driver's place, in the object's frame; `null`: original place |
+| `d` | list of 3 numbers, or `null` | direction of the driver's gaze; only with `s` |
+| `i` | list of 2 numbers, or `null` | tilt of the driver, in radians (1.16.51); only with `s` |

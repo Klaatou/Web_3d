@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.66 - documents : huit procédures simples de plus
+- `PROCEDURES_SIMPLES.md` § 20 à § 27 : conduire et rendre pilotable ; rendre une porte ouvrable ; s'asseoir et régler sa place ; éteindre un feu, une lampe ou un son, effacer un son ; repères du cartouche Affichage, téléporteurs, écran propre ; aller et retour par Blender et GLB trop lourd ; options `--doors-only` à `--effects-only` et `--missing-objects` ; `scripts_oar.py`.
+- Index : treize lignes de plus, dont l'assistant IA se sert pour chercher.
+- **Radio** : à « Comment poser une radio ? », l'assistant ne recevait que les étapes 1 à 3 sur 7 (le mot « poser » menait à la pose d'un modèle 3D). L'index donne maintenant les verbes « mettre », « poser » et « ajouter » pour la radio, la musique et la vidéo.
+- `REFERENCE_JSON.md` : clé `removed` des zones, et § 11.22, `extras.pilote`.
+- **Manuel corrigé** (§ 7.72) : il disait encore qu'un objet exporté seul perd ses portes ; il les garde depuis la 1.16.55.
+- En français et en anglais. Aucun programme ne change. Test : `tests/assistant_server.py`.
+
 ### 28/12/2026 : 1.16.65 - assistant IA : OpenRouter gratuit, raisons des échecs
 - Essais de Klaatou avec OpenRouter seul : première réponse vide. Cause probable : le modèle gratuit réfléchit avant de répondre, et les 700 jetons demandés y passaient. Le modèle de réglage demande maintenant 3 000 jetons et une réflexion courte (`extra`), et attend 80 s au lieu de 40 : ses réponses ont pris de 16 à 51 s.
 - **Réponse vide** : le message dit pourquoi (jetons épuisés par la réflexion, ou raison rendue par l'IA). Une erreur rendue avec un code 200 est montrée elle aussi.

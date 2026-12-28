@@ -23,11 +23,11 @@ This page says **which document to read for what**. The French documents carry t
 | fix the sea of an already published region | `SIMPLE_PROCEDURES.md` § 12; `MANUAL.md` § 3.13 |
 | lighten the textures of a region | `SIMPLE_PROCEDURES.md` § 13; `MANUAL.md` § 3.12 |
 | place zones (arrivals, portals, signs, pictures) | `GUIDE.md` § 2; `MANUAL.md` § 5; `PROCEDURES.md` § 5 |
-| put a radio in a region (`radio` key, track title) | `SIMPLE_PROCEDURES.md` § 14 (step by step); `MANUAL.md` § 5.19 and § 10.25 |
-| put my own music (mp3...) in a region (`music` key, playlist) | `SIMPLE_PROCEDURES.md` § 15; `MANUAL.md` § 5.20 |
+| put, place or add a radio, a web radio in a region (`radio` key, track title) | `SIMPLE_PROCEDURES.md` § 14 (step by step); `MANUAL.md` § 5.19 and § 10.25 |
+| put, place or add my own music (mp3...) in a region (`music` key, playlist) | `SIMPLE_PROCEDURES.md` § 15; `MANUAL.md` § 5.20 |
 | do a DJ live (shared waiting list, live started from the page, pause) | `SIMPLE_PROCEDURES.md` § 15 ("a live in three steps"); `MANUAL.md` § 5.20 |
 | run a region as a DJ (quick start, commands, scenes, zone syntaxes, lists built with the scripts, control desk): tutorial for the DJ and creator's memo | `DJ_TUTORIAL.md` |
-| put a video screen on a wall (`video` key, video list) | `SIMPLE_PROCEDURES.md` § 17; `MANUAL.md` § 5.21 |
+| put, place or add a video screen, a video on a wall (`video` key, video list) | `SIMPLE_PROCEDURES.md` § 17; `MANUAL.md` § 5.21 |
 | cycle through the images of a folder on a picture, for everyone at the same time (`imageFolder`, `every`, `fade`, `shuffle` keys) | `MANUAL.md` § 5.24 |
 | place a small `.glb` model on its own (`model` key, solid, `--model-lazy`) | `SIMPLE_PROCEDURES.md` § 18; `MANUAL.md` § 5.23 |
 | place a spotlight (`light` zone, `--ambient`, aim point sweep) | `MANUAL.md` § 5.25; `REFERENCE_JSON.md` § 11.4 |
@@ -49,6 +49,19 @@ This page says **which document to read for what**. The French documents carry t
 | export an object, a tile or the corrected region, and replace the GLB | `MANUAL.md` § 7.73; `PROCEDURES.md` § 14 |
 | be recognised as creator (`Creator`, room key), remove the Export button (`noExport`) | `MANUAL.md` § 7.72; `REFERENCE_JSON.md` § 11.3 |
 | see a moved object, already taken | `MANUAL.md` § 10.31 |
+| drive a car, a motorcycle, a boat, a plane, a submarine; change gear | `SIMPLE_PROCEDURES.md` § 20; `MANUAL.md` § 5.30 |
+| make an object drivable, set a vehicle and the driver's place (creator) | `SIMPLE_PROCEDURES.md` § 20; `MANUAL.md` § 5.30; `REFERENCE_JSON.md` § 11.22 |
+| make a door without a script openable, a car door; set its hinge (creator) | `SIMPLE_PROCEDURES.md` § 21; `MANUAL.md` § 7.72 |
+| sit, lie down, set the place of my avatar | `SIMPLE_PROCEDURES.md` § 22; `MANUAL.md` § 7.70 |
+| put out or light a fire, a candle, a lamp, all the fires; mute an ambient sound | `SIMPLE_PROCEDURES.md` § 23; `MANUAL.md` § 5.32 and § 7.45 |
+| delete or remove a sound from my region for good, export the sounds (creator) | `SIMPLE_PROCEDURES.md` § 23; `MANUAL.md` § 7.72 and § 7.73 |
+| locate the doors, vehicles, seats, sounds through the walls (Display); hide the buttons for a picture (Clean screen) | `SIMPLE_PROCEDURES.md` § 24; `MANUAL.md` § 7.45 |
+| take a teleporter of the OAR (Panels of the region, L key) | `SIMPLE_PROCEDURES.md` § 24; `MANUAL.md` § 5.29 and § 7.24 |
+| see the scenery farther in a region in tiles (Detailed scenery) | `MANUAL.md` § 7.45 |
+| rework an object in Blender and put it back; an imported GLB refused because too heavy (50 MB, Compress GLBs) | `SIMPLE_PROCEDURES.md` § 25; `MANUAL.md` § 7.72 and § 7.73 |
+| add doors, lights, teleporters, vehicles, pictures, fires to the regions already converted (`--doors-only`, `--lights-only`, `--teleports-only`, `--vehicles-only`, `--slides-only`, `--effects-only`) | `SIMPLE_PROCEDURES.md` § 26; `CONVERT_OARS.md` § 11 |
+| get back the objects high up or around a region already converted (`--missing-objects`) | `SIMPLE_PROCEDURES.md` § 26; `CONVERT_OARS.md` § 11 |
+| list the scripts of my OARs, working or not (`scripts_oar.py`) | `SIMPLE_PROCEDURES.md` § 27; `CONVERT_OARS.md` § 12 |
 | link several regions with a world map | `MANUAL.md` § 9; `PROCEDURES.md` § 7; `SIMPLE_PROCEDURES.md` § 4 |
 | sort the regions of the map by categories, with their description (`categories_carte.py`) | `MANUAL.md` § 9.23; `REFERENCE_JSON.md` § 11.17 |
 | understand why the map shows no nicknames | `MANUAL.md` § 9.22; `PROCEDURES.md` § 7; `SIMPLE_PROCEDURES.md` § 4 |
