@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Test 1.16.60 : assistant_server.py (assistant IA de la page d'accueil), avec de fausses IA locales : aucun acces a Internet, aucune cle.
+Verifie : paragraphes trouves dans les vrais documents, en francais et en anglais ; ancres des liens ; page de scripts_oar.py (regions, effets, objets, adresses) ; ordre des IA et relais
+(eteinte, 429, reponse vide, cle absente, quota du jour) ; origine, longueur, limites par visiteur et par jour ; en-tete du relais ; cles jamais rendues ; --check, --question ; dist/.
+Lancer : python tests/assistant_server.py (apres python build.py)"""
+import http.client, http.server, importlib.util, json, os, re, socket, subprocess, sys, tempfile, threading, time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+os.environ["WEB3D_LANG"] = "fr"
+spec = importlib.util.spec_from_file_location("assistant_mod", ROOT / "tools" / "assistant_server.py")
+A = importlib.util.module_from_spec(spec); spec.loader.exec_module(A)
+import scripts_oar as S
+bad = 0
+
+
+def rapport(ok, nom, detail=""):
+    global bad
+    bad += not ok
+    print(("[OK]    " if ok else "[ECHEC] ") + nom + ("" if ok else "  " + str(detail)[:500]), flush=True)
+
+
+print("--- 1. documentation")
+docs = A.lire_docs(str(ROOT / "docs"), "")
+for langue, q, attendu in (("fr", "Comment convertir mon OAR en GLB ?", "MANUEL.md 3."), ("fr", "mettre une radio dans ma région", "PROCEDURES_SIMPLES.md 14."), ("fr", "ma région est trop lourde", "GUIDE.md 1.3"),
+                           ("fr", "comment enlever le logo Réalisé avec Web_3d", "MANUEL.md 7.62"), ("fr", "convertir sous Linux", "MANUEL.md 3.11"), ("en", "how to add a video screen", "MANUAL.md 5.21"), ("en", "how do I moderate visitors", "MANUAL.md 7.68")):
+    r = docs[langue].chercher(q)
+    rapport(any((m[0] + " " + m[1]).startswith(attendu) for m in r), f"{langue} : « {q} » trouve {attendu}", [m[:2] for m in r])
+    rapport(0 < sum(len(m[3]) for m in r) <= A.MAX_CONTEXTE and len(r) <= A.MAX_MORCEAUX, "   taille limitée")
+for l, q, ns in (("en", "how to put an opensim region on web3d ?", ("1.2 ", "4. ")), ("en", "How do I put my OpenSim region online?", ("1.2 ", "3. ", "4. ")), ("fr", "Comment mettre ma région OpenSim en ligne ?", ("1.2 ", "3. ", "4. "))):
+    r = [m[1] for m in docs[l].chercher(q) if m[0] == "GUIDE.md"]
+    rapport(all(any(t.startswith(n) for t in r) for n in ns), f"{l} : « {q} » trouve les étapes du guide", [m[:2] for m in docs[l].chercher(q)])
+r = [m for m in docs["fr"].chercher("Comment mettre une radio dans ma région ?") if m[1].startswith("14.")]
+rapport([str(n) + ". **" in "\n".join(m[3] for m in r) for n in range(1, 8)] == [True] * 7, "procédure de la radio : ses sept étapes, dans l'ordre", [m[3][:60] for m in r])
+rapport(docs["fr"].chercher("xyzzy") == [] and docs["fr"].chercher("") == [], "question sans mot connu : aucun paragraphe")
+rapport(all(len(m[3]) <= A.MAX_MORCEAU for d in docs.values() for m in d.morceaux), "aucun paragraphe trop long")
+rapport(not any(m[0].startswith("MANU") and re.match(r"13\b", m[1]) for d in docs.values() for m in d.morceaux), "annexe des versions écartée")
+rapport("Page Haut" in docs["fr"].fiche and "Page Up" in docs["en"].fiche and len(docs["fr"].fiche) < 2500, "fiche du visiteur lue")
+rapport(A.ancre("7.62 Icône « Réalisé avec Web_3d » (1.6.13)") == "762-icône--réalisé-avec-web_3d--1613" and A.ancre("4.1 Découper (`tools/glb2tiles.py`, v28)") == "41-découper-toolsglb2tilespy-v28", "ancres comme sur GitHub", A.ancre("7.62 Icône « Réalisé avec Web_3d » (1.6.13)"))
+
+print("--- 2. page des scripts")
+tmp = Path(tempfile.mkdtemp(prefix="assistant_"))
+P = lambda *p: [list(x) for x in p]
+res = [("Auto_Salone", [("Véhicules", 1, "Ferrari rouge", P((100, 50, 21), (10, 20, 21)), ["conduite"], [], "se conduit avec J"), ("Portes et parties mobiles au clic", 0, "Porte du hall", P((5, 5, 20)), ["door"], [], "")], "", ["Auto_Salone", 1, 128, 5, -128]),
+       ("Lost City", [("Fumée, eau, feu (particules)", 0, "Grande cascade", P((1, 2, 3)), ["eau"], [], ""), ("Autres scripts", 3, "Réglage", P((0, 0, 0)), ["conf"], [], "")], "", ["Lost_City", 0, 0, 0, 0]),
+       ("Sans site", [("Véhicules", 1, "Barque", P((1, 1, 1)), ["bateau"], [], "")], "", None)]
+page = tmp / "scripts_oar.html"
+page.write_text(S.page(res, "https://site.example/index.html"), encoding="utf-8")
+sc = A.Scripts(str(page))
+t, l = sc.chercher("Quelles régions ont des voitures à conduire ?", "fr")
+rapport("Véhicules : 2 objets dans 1 régions" in t and "Auto_Salone (2" in t and "Sans site" not in t and [n for n, _ in l] == ["Auto_Salone"], "effet : régions du site seulement, nombre, lien", (t, l))
+rapport(l and l[0][1] == "https://site.example/index.html?region=Auto_Salone/Auto_Salone#pos=78.0,17.0,31.0,0&look=78.0,16.0,28.0", "adresse devant l'objet, région tournée d'un quart de tour", l)
+t, _ = sc.chercher("Quels scripts dans Lost City ?", "fr")
+rapport("Lost City" in t and "Repris" in t and "Sans objet" not in t and "Auto_Salone" not in t, "région nommée : ses effets seulement", t)
+t, l = sc.chercher("où est la cascade ?", "fr")
+rapport("Grande cascade" in t and l and l[0][0] == "Lost City", "objet cherché par son nom", (t, l))
+t, _ = sc.chercher("Which regions have vehicles?", "en")
+rapport("2 objects in 1 regions" in t, "question en anglais", t)
+rapport(sc.chercher("comment ouvrir une porte", "fr") == ("", []), "« comment ouvrir une porte » : la documentation, pas la liste")
+rapport(A.Scripts().chercher("où est la cascade", "fr") == ("", []), "sans page des scripts : rien")
+
+print("--- 3. les IA, dans l'ordre")
+VU = []
+
+
+class Fausse(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+    def do_POST(self):
+        d = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        VU.append((self.path.split("/")[1], self.headers.get("Authorization"), d))
+        m = self.path.split("/")[1]
+        code, texte = {"bon": (200, "<think>hum</think>**Appuyez** sur Début.\nSOURCES: 1, 99"), "vide": (200, "<think>sans fin"), "quota": (429, ""), "ferrari": (200, "Il y en a à Auto_Salone.\nSOURCES: 0"), "lent": (200, "ok"), "traduit": (200, "How to add an image zone?")}[m]
+        if m == "lent": time.sleep(1.5)
+        b = json.dumps({"choices": [{"message": {"content": texte}}]}).encode()
+        self.send_response(code); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+
+
+ia_srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fausse); threading.Thread(target=ia_srv.serve_forever, daemon=True).start()
+B = f"http://127.0.0.1:{ia_srv.server_port}/"
+with socket.socket() as x: x.bind(("127.0.0.1", 0)); mort = x.getsockname()[1]
+sv = lambda nom, m, **k: dict({"name": nom, "url": B + m + "/v1", "model": "m"}, **k)
+regl = lambda services, **k: dict(A.DEFAUT, origins=["https://site.example"], services=services, **k)
+ia = A.Assistant(regl([{"name": "Eteinte", "url": f"http://127.0.0.1:{mort}/v1"}, {"name": "ModeleNonRempli", "url": "https://ADRESSE/v1"}, sv("SansCle", "bon", key=""), sv("Quota", "quota", key="SECRET-Q"), sv("Vide", "vide"), sv("Bonne", "bon", key="SECRET-B", extra={"reasoning_effort": "low"})]), docs, sc)
+r = ia.repondre("comment voler", "fr")
+rapport(r and r["service"] == "Bonne" and r["answer"] == "Appuyez sur Début.", "relais jusqu'à la première IA qui répond ; réflexion, gras et ligne SOURCES ôtés", r)
+rapport(r and len(r["sources"]) == 1 and r["sources"][0]["url"].startswith(A.DEPOT + "fr/MANUEL.md#7"), "source : lien vers le paragraphe, numéro inventé ignoré", r)
+rapport(r and not re.search(r"\d+\.\d+\.\d+", r["sources"][0]["title"]), "titre du lien sans numéros de version", r)
+rapport([v[0] for v in VU] == ["quota", "vide", "bon"] and VU[-1][1] == "Bearer SECRET-B" and VU[-1][2]["reasoning_effort"] == "low", "une seule demande par IA, clé dans l'en-tête, réglage en plus transmis", [v[:2] for v in VU])
+n = sum(len(m["content"]) for m in VU[-1][2]["messages"])
+rapport(n < 12500, f"question complète : {n} caractères")
+VU.clear(); ia.repondre("comment voler", "fr")
+rapport([v[0] for v in VU] == ["bon"], "les IA en pause ne sont pas rappelées", [v[0] for v in VU])
+j = A.Assistant(regl([sv("Un", "bon", perDay=1), sv("Deux", "bon")]), docs, sc)
+rapport([j.repondre("voler", "fr")["service"] for _ in range(2)] == ["Un", "Deux"], "quota du jour atteint : la suivante")
+rapport([A.langue_question(q, "fr") for q in ("how to put an opensim region on web3d ?", "comment voler", "guten tag", "radio")] == ["en", "fr", "", "fr"] and A.langue_question("Où mettre ma région ?", "en") == "fr", "langue de la documentation d'après la question")
+r = [A.langue_question(q, d, docs) for q in ("Come aggiungere un'area immagine?", "¿Cómo añadir una zona de imagen?", "Wie füge ich ein Bild hinzu?", "Jak dodać strefę obrazu do regionu", "Как добавить картинку?") for d in ("fr", "en")]
+rapport(r == [""] * 10, "autres langues reconnues", r)
+r = [A.langue_question(q, q2, docs) for q, q2 in (("mettre des photos", "fr"), ("tuiles", "fr"), ("add a picture", "en"), ("portal", "en"), ("Quelles régions ont des voitures à conduire ?", "en"), ("Which regions have cars to drive?", "fr"))]
+rapport(r == ["fr", "fr", "en", "en", "fr", "en"], "français et anglais : pas de traduction", r)
+VU.clear(); r = A.Assistant(regl([sv("T", "traduit")]), docs, sc).repondre("Come aggiungere un'area immagine?", "fr")
+rapport(len(VU) == 2 and "5.11" in VU[1][2]["messages"][1]["content"] and "Come aggiungere" in VU[1][2]["messages"][1]["content"] and r["answer"] == "How to add an image zone?", "question en italien : traduite pour la recherche, posée telle quelle à l'IA, le bon paragraphe trouvé", [v[2]["messages"][1]["content"][:80] for v in VU])
+r = j.repondre("How do I put a radio in my region?", "fr")
+rapport(r and "/docs/en/" in r["sources"][0]["url"], "question en anglais sur la page française : liens vers les documents anglais", r)
+rapport(A.Assistant(regl([]), docs, sc).repondre("voler", "fr") is None, "aucune IA : aucune réponse")
+r = A.Assistant(regl([sv("F", "ferrari")]), docs, sc).repondre("quelles régions ont des voitures", "fr")
+rapport([s["title"] for s in r["sources"]] == ["Auto_Salone"], "région citée dans la réponse : son lien", r)
+j.preparer("et en vol ?", "fr", "comment prendre une voiture")
+rapport("comment prendre une voiture" in j.preparer("et après ?", "fr", "comment prendre une voiture")[0][1]["content"], "question d'avant transmise")
+
+print("--- 4. le serveur")
+OUTIL = ROOT / "dist" / "assistant_server.py"
+journal = tmp / "a.jsonl"
+
+
+def lance(nom, reglage, relais=("--proxy-header", "X-Forwarded-For")):
+    f = tmp / (nom + ".json"); f.write_text(json.dumps(reglage), encoding="utf-8")
+    with socket.socket() as x: x.bind(("127.0.0.1", 0)); port = x.getsockname()[1]
+    p = subprocess.Popen([sys.executable, str(OUTIL), "--config", str(f), "--docs", str(ROOT / "docs"), "--port", str(port), *relais], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+    for _ in range(100):
+        try: socket.create_connection(("127.0.0.1", port), 0.3).close(); break
+        except OSError: time.sleep(0.1)
+    return p, port
+
+
+def dem(port, corps, origine="https://site.example", ip="1.2.3.4", methode="POST", chemin="/ask"):
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+    c.request(methode, chemin, corps if isinstance(corps, (bytes, type(None))) else json.dumps(corps).encode(), {k: v for k, v in (("Origin", origine), ("X-Forwarded-For", ip), ("Content-Type", "application/json")) if v})
+    r = c.getresponse(); b = r.read().decode(); c.close()
+    return r.status, json.loads(b) if b else None, r.getheader("Access-Control-Allow-Origin")
+
+
+base = {"origins": ["https://site.example/"], "services": [sv("Bonne", "bon", key="SECRET-B")], "scripts": "scripts_oar.html", "perVisitorPerDay": 2, "perDay": 5, "log": "a.jsonl"}
+p, port = lance("un", base)
+try:
+    s, d, o = dem(port, {"question": "comment voler ?", "lang": "fr"})
+    rapport(s == 200 and d["answer"] == "Appuyez sur Début." and o == "https://site.example", "question, réponse, origine autorisée", (s, d, o))
+    rapport("SECRET" not in json.dumps(d), "aucune clé dans la réponse")
+    rapport(dem(port, {"question": "x"}, origine="https://autre.example")[::2] == (403, None) and dem(port, {"question": "x"}, origine="")[0] == 403, "autre site ou sans origine : refusé")
+    rapport(dem(port, None, origine="http://localhost:8000", methode="GET", chemin="/health")[2] == "http://localhost:8000" and dem(port, {"question": "x"}, origine="http://localhost.autre.example")[0] == 403, "page ouverte sur la même machine : acceptée")
+    rapport(dem(port, None, methode="OPTIONS")[0] == 204 and dem(port, None, methode="OPTIONS", origine="https://autre.example")[0] == 403, "demande préalable du navigateur")
+    rapport(dem(port, {"question": "x" * 301})[:2] == (413, {"error": "long"}) and dem(port, b"x" * 5000)[0] == 413, "question trop longue")
+    rapport([dem(port, c)[0] for c in (b"{", b"[]", {"question": 3}, {"question": "  "})] == [400] * 4, "demandes mal formées")
+    rapport(dem(port, {"question": "a b"}, ip="9.9.9.9, 1.2.3.4")[0] == 200 and dem(port, {"question": "voler"})[:2] == (429, {"error": "quota"}), "limite par visiteur ; en-tête complété par le visiteur sans effet")
+    rapport([dem(port, {"question": "voler"}, ip=i)[0] for i in ("2001:db8::1", "2001:db8::2", "2001:db8::3")] == [200, 200, 429], "IPv6 comptée par préfixe")
+    rapport([dem(port, {"question": "voler"}, ip=i)[0] for i in ("5.5.5.5", "6.6.6.6")] == [200, 429], "limite du jour pour tout le site")
+    rapport([dem(port, {"question": "voler"}, origine="http://localhost:8010", ip="")[0] for _ in range(3)] == [200] * 3 and dem(port, {"question": "voler"}, origine="http://localhost:8010")[0] == 429, "avec un relais : seuls les essais faits sans passer par lui ne comptent pas")
+    s, d, _ = dem(port, None, methode="GET", chemin="/health")
+    rapport(s == 200 and d["ok"] is True and re.match(r"\d+\.\d+\.\d+ ", d["version"]), "/health", d)
+    t = journal.read_text(encoding="utf-8")
+    rapport("comment voler" in t and "1.2.3.4" not in t and "SECRET" not in t, "journal : questions, sans adresse IP ni clé")
+finally:
+    p.terminate(); sortie = p.communicate()[0].decode("utf-8", "replace")
+rapport("SECRET" not in sortie and "3 régions, 5 objets" in sortie, "console : bilan, aucune clé", sortie)
+p, port = lance("deux", dict(base, services=[sv("Q", "quota")], perVisitorPerDay=1))
+try:
+    rapport([dem(port, {"question": "voler"})[:2] for _ in range(2)] == [(503, {"error": "down"})] * 2, "aucune IA : le dire, sans compter la question")
+finally:
+    p.terminate(); p.communicate()
+p, port = lance("trois", dict(base, services=[sv("L", "lent")], maxWaiting=1, perVisitorPerDay=9))
+try:
+    out = []; th = threading.Thread(target=lambda: out.append(dem(port, {"question": "voler"})[0])); th.start(); time.sleep(0.6)
+    rapport(dem(port, {"question": "voler"})[:2] == (503, {"error": "busy"}), "trop de questions en même temps : occupé"); th.join(); rapport(out == [200], "la première aboutit", out)
+finally:
+    p.terminate(); p.communicate()
+
+p, port = lance("quatre", dict(base, perVisitorPerDay=1), ())
+try:
+    rapport([dem(port, {"question": "voler"}, origine="http://localhost:8010")[0] for _ in range(3)] == [200] * 3 and [dem(port, {"question": "voler"})[0] for _ in range(2)] == [200, 429], "essais sur la même machine, sans relais : non comptés ; le site, si")
+finally:
+    p.terminate(); p.communicate()
+
+print("--- 5. la ligne de commande")
+run = lambda *a: subprocess.run([sys.executable, str(OUTIL), *a], capture_output=True, stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+r = run("--config", str(tmp / "un.json"), "--docs", str(ROOT / "docs"), "--check"); s = r.stdout.decode("utf-8")
+rapport(r.returncode == 0 and "[OK]    Bonne" in s and "1 IA sur 1" in s, "--check", s)
+r = run("--config", str(tmp / "un.json"), "--docs", str(ROOT / "docs"), "--question", "comment voler"); s = r.stdout.decode("utf-8")
+rapport(r.returncode == 0 and "Appuyez sur Début." in s and "MANUEL.md#" in s, "--question", s)
+r = run("--config", str(tmp / "rien.json"))
+rapport(r.returncode == 1 and "introuvable" in r.stderr.decode("utf-8"), "réglage absent : message clair", r.stderr)
+m = json.loads((ROOT / "docs" / "samples" / "assistant.sample.json").read_text(encoding="utf-8"))
+rapport(set(m) == set(A.DEFAUT) and all(not s.get("key") for s in m["services"]) and all(A.Service(s).pret() for s in m["services"]), "modèle de réglage : toutes les clés, aucune IA utilisable avant d'être remplie")
+rapport(json.loads((ROOT / "docs" / "samples" / "assistant.sample.json").read_text(encoding="utf-8"))["origins"] == ["https://ADRESSE_DU_SITE"], "modèle : aucune adresse réelle")
+
+print("\nRÉSULTAT :", "tout est passé" if not bad else f"ÉCHEC ({bad})")
+sys.exit(1 if bad else 0)

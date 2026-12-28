@@ -41,6 +41,9 @@ OUTILS = [
     ("presence_server", "presence_server.py",
      ("Serveur de présence : positions des visiteurs, chat, modération.",
       "Presence server: visitor positions, chat, moderation.")),
+    ("assistant_server", "assistant_server.py",
+     ("Assistant IA de la page d'accueil : répond aux questions d'après la documentation.",
+      "AI assistant of the home page: answers questions from the documentation.")),
 ]
 
 

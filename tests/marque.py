@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="glb2html_marque_"))
 vend = ["--vendor", os.environ["THREE_DIR"]] if os.environ.get("THREE_DIR") else []
 echecs = 0
-MARQUES = ("presence_server.py", "oar2glb.py", "glb2tiles.py", "extraire_batiments.py", "iar2oar.py", "oars2site.py", "diag_carte.py", "web3d_gui.py")
+MARQUES = ("presence_server.py", "oar2glb.py", "glb2tiles.py", "extraire_batiments.py", "iar2oar.py", "oars2site.py", "diag_carte.py", "web3d_gui.py", "assistant_server.py")
 
 
 def rapport(ok, titre, detail=""):

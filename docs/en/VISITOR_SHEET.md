@@ -1,0 +1,20 @@
+# Visitor sheet
+
+*The essentials for visiting a region. The home page assistant reads it with every question. The details are in `MANUAL.md`, chapter 7.*
+
+- **Getting in**: open the world map (`carte.html`), click the thumbnail of a region: you arrive directly in the walk, once the loading ends. **P** leaves the walk and goes back to it; it is needed to get in only when the region was opened by an address without an arrival. Nothing to install.
+- **Walking**: arrow keys, or W A S D (Z Q S D on AZERTY); press twice quickly to run; **Space** to jump; the mouse to look around.
+- **Flying**: **Home** to take off and land, **Page Up** and **Page Down** to go up and down. Some regions forbid flying.
+- **View**: **M** switches between first person and third person.
+- **Teleporting**: double-click the place you want; **L** opens the list of arrivals; **R** brings you back to the arrival; **Backspace** brings you back to the previous place.
+- **Changing region**: walk through a portal, or **Ctrl + M** for the world map. **T** shows or hides the portal markers.
+- **Objects**: a click opens a door, lights a lamp or a fire, or opens a bubble with the possible actions (Sit, Pick up, Drive...). **J** drives a vehicle, at 6 m at most, and gets out of it; **U** picks up and puts down an object.
+- **Talking**: **Enter** opens the chat, **Esc** closes it, **B** folds it. A click on a nickname opens a private message.
+- **Finding someone**: click "N visitors online", then "Join".
+- **Sound**: **N** mutes or restores the radio, the music and the videos.
+- **Avatar, colour, nickname, language**: Settings window, **O** key.
+- **Phone and tablet**: on-screen buttons replace the keyboard.
+- **Slow page**: Settings, "Light rendering". If nothing shows, turn on the hardware acceleration of the browser.
+- **All the keys**: **H**.
+- **Putting your region online**: the project is free, at `github.com/Klaatou/Web_3d`. The tool `oar2glb.py` converts an OAR backup into a 3D model, `glb2html.py` turns it into a page.
+- **Human help**: the project's Discord, `discord.gg/BDG9r5gXwr`.

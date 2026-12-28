@@ -1,0 +1,15 @@
+[Unit]
+Description=Web 3d assistant (page d'accueil)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Restart=always
+RestartSec=10
+User=UTILISATEUR
+WorkingDirectory=/home/UTILISATEUR/assistant
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /home/UTILISATEUR/assistant/assistant_server.py --host 127.0.0.1 --port 8766 --proxy-header X-Forwarded-For
+
+[Install]
+WantedBy=multi-user.target

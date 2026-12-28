@@ -9,6 +9,8 @@ presence_identities.json
 presence_bans.json
 presence_visits_keys.json
 presence_creators.json
+assistant.json
+assistant_docs/
 presence.log*
 *.log
 zones*.json

@@ -6,6 +6,30 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.62 - assistant IA : documents dans la langue de la question
+- Constat sur un essai de Klaatou : une question en anglais posée sur la page française recevait une bonne réponse, mais aucun lien vers le manuel. La recherche se faisait dans les documents français. Elle se fait maintenant dans les documents anglais.
+- **Autres langues** : une question en italien ne trouvait rien, ses mots n'étant pas dans les documents. Une question qui n'est ni en français ni en anglais est d'abord traduite par l'IA pour la recherche (une petite demande de plus) ; la réponse reste dans la langue de la question.
+- « Mettre ma région OpenSim en ligne » mène maintenant aux trois étapes du guide (convertir, fabriquer la page, publier) : ligne ajoutée à l'index.
+- Derrière un relais (`--proxy-header`), les essais faits sur la même machine sans passer par lui ne comptent pas dans les limites.
+
+### 28/12/2026 : 1.16.61 - assistant IA : réponses complètes, régions du site seulement
+- Essai de Klaatou avec l'IA locale : réponse en 5 secondes. Deux défauts vus dans ses réponses.
+- **Procédure coupée** (la radio s'arrêtait à la pose de la zone) : l'IA ne recevait que les trois premières étapes sur sept. Elle reçoit maintenant le meilleur paragraphe en entier, dans l'ordre, et doit donner les étapes numérotées jusqu'à la dernière.
+- **Régions absentes du site** : un OAR jamais converti (Furniture Vault) était cité. Seules les régions du site le sont.
+- **Langue** : il répond dans la langue de la question, l'allemand compris, et à un simple bonjour en une phrase.
+- **Fiche du visiteur corrigée** : un clic sur une vignette de la carte mène directement en promenade, sans **P**.
+- Une page ouverte sur la même machine (`http://localhost`) peut l'interroger, pour essayer avant la mise en ligne ; sans relais (`--proxy-header`), ces essais ne comptent pas dans les limites.
+
+### 28/12/2026 : 1.16.60 - assistant IA de la page d'accueil, première partie : le programme
+- Demande de Klaatou : une IA qui aide à utiliser tout Web_3d depuis la page d'accueil. Ce lot livre le programme `assistant_server.py` ; le bouton de la page d'accueil viendra ensuite.
+- Il cherche les paragraphes utiles dans la documentation (relue sur GitHub une fois par jour), les donne à une IA avec la question, et rend la réponse avec les liens vers le manuel. Une seule demande par question.
+- **IA dans l'ordre choisi** dans `assistant.json` : l'IA locale, puis Groq, puis OpenRouter. Une IA éteinte, occupée ou au bout de son quota passe la main à la suivante. Les clés restent dans ce fichier.
+- **Objets à script** : il lit la page de `scripts_oar.py` et répond aux questions du genre « quelles régions ont des voitures ? », avec un lien qui ouvre la région devant l'objet.
+- **Limites** : 300 caractères par question, 10 questions par visiteur et 300 en tout par jour, sites autorisés seulement. Le journal garde les questions, sans adresse IP.
+- `--check` essaie chaque IA, `--question` répond dans la console.
+- Nouveaux documents : `FICHE_VISITEUR.md` (`VISITOR_SHEET.md`), une page donnée à l'IA à chaque question ; modèle de réglage `docs/samples/assistant.sample.json` ; service `deploy/web3d-assistant.service`.
+- Test : `tests/assistant_server.py`, avec de fausses IA. **Non essayé** : une vraie IA, Windows, la VM.
+
 ### 28/12/2026 : 1.16.59 - voiture ré-importée conduisible, réglages dans leur fenêtre
 - Constat de Klaatou : une voiture importée, réglée, ré-exportée puis importée de nouveau ne se conduit plus (« Rien à prendre »). **Cause** : en tuiles, un objet importé pendant qu'un autre import était encore choisi n'était pas inscrit parmi les objets déplacés : ni **U** ni **J** ne le prenaient. Même défaut dans l'export des tuiles : les objets déplacés manquaient au zip quand un import était choisi. Le fichier exporté, lui, était bon.
 - **J** ne regardait que le centre de l'écran. Il prend maintenant l'objet choisi par la bulle, sinon celui du centre, sinon le véhicule le plus proche, à 6 m au plus.

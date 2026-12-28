@@ -6,6 +6,30 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.62 - AI assistant: documents in the language of the question
+- Seen in a trial by Klaatou: a question in English asked on the French page got a good answer, but no link to the manual. The search was made in the French documents. It is now made in the English documents.
+- **Other languages**: a question in Italian found nothing, as its words are not in the documents. A question that is neither in French nor in English is first translated by the AI for the search (one more small request); the answer stays in the language of the question.
+- "Put my OpenSim region online" now leads to the three steps of the guide (convert, build the page, publish): line added to the index.
+- Behind a relay (`--proxy-header`), trials made on the same machine without going through it do not count in the limits.
+
+### 28/12/2026: 1.16.61 - AI assistant: complete answers, regions of the site only
+- Klaatou's trial with the local AI: an answer in 5 seconds. Two defects seen in his answers.
+- **Procedure cut short** (the radio stopped at placing the zone): the AI received only the first three steps out of seven. It now receives the best paragraph in full, in order, and must give the numbered steps down to the last one.
+- **Regions missing from the site**: an OAR never converted (Furniture Vault) was mentioned. Only the regions of the site are.
+- **Language**: it answers in the language of the question, German included, and to a mere greeting in one sentence.
+- **Visitor sheet corrected**: a click on a thumbnail of the map leads straight into the walk, without **P**.
+- A page opened on the same machine (`http://localhost`) may query it, to try before going online; without a relay (`--proxy-header`), these trials do not count in the limits.
+
+### 28/12/2026: 1.16.60 - AI assistant of the home page, first part: the program
+- Klaatou's request: an AI that helps to use all of Web_3d from the home page. This batch delivers the program `assistant_server.py`; the button of the home page will come next.
+- It looks for the useful paragraphs in the documentation (read again from GitHub once a day), gives them to an AI with the question, and returns the answer with the links to the manual. One request per question.
+- **AI services in the order chosen** in `assistant.json`: the local AI, then Groq, then OpenRouter. A service that is off, busy or out of quota hands over to the next one. The keys stay in this file.
+- **Scripted objects**: it reads the page written by `scripts_oar.py` and answers questions such as "which regions have cars?", with a link that opens the region in front of the object.
+- **Limits**: 300 characters per question, 10 questions per visitor and 300 in all per day, allowed sites only. The log keeps the questions, without IP address.
+- `--check` tries each AI service, `--question` answers in the console.
+- New documents: `VISITOR_SHEET.md` (`FICHE_VISITEUR.md`), one page given to the AI with every question; settings model `docs/samples/assistant.sample.json`; service `deploy/web3d-assistant.service`.
+- Test: `tests/assistant_server.py`, with fake AI services. **Not tried**: a real AI, Windows, the VM.
+
 ### 28/12/2026: 1.16.59 - re-imported car drivable again, settings in their own window
 - Klaatou's observation: a car imported, adjusted, exported again then imported again can no longer be driven (“Nothing to pick up”). **Cause**: in tiles, an object imported while another import was still selected was not listed among the moved objects: neither **U** nor **J** took it. Same fault in the export of the tiles: the moved objects were missing from the zip when an import was selected. The exported file itself was good.
 - **J** only looked at the centre of the screen. It now takes the object selected by the bubble, otherwise the one at the centre, otherwise the nearest vehicle, within 6 m.
