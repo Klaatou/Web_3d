@@ -203,6 +203,9 @@ for n in ("index.html", "carte.html", "presence_server.py", "oar2glb.py", "glb2t
 for n, t in sortie.items():
     (OUT / n).write_bytes(t.encode("utf-8"))   # octets : LF partout, meme sous Windows (write_text ecrirait du CRLF : avertissements de git, dist_a_jour)
 (OUT / "favicon.ico").write_bytes((SRC / "favicon.ico").read_bytes())   # icone par defaut des pages (a copier a cote de index.html ; la remplacer par la sienne change l'icone, sans refaire les pages)
+(OUT / "avatars").mkdir(exist_ok=True)
+for f in sorted((SRC / "avatars").iterdir()):   # 1.16.72 : avatars proposes dans Reglages (dossier a copier a cote de index.html)
+    (OUT / "avatars" / f.name).write_bytes(f.read_bytes().replace(b"\r\n", b"\n") if f.suffix == ".json" else f.read_bytes())
 py, v, shell = sortie["glb2html.py"], sortie["glb-viewer.html"], sortie["index.html"]
 print(f"[OK] coquille -> {OUT / 'index.html'} ({len(shell) // 1024} Ko) ; carte -> {OUT / 'carte.html'}")
 print(f"[OK] lot {VERSION} -> {OUT} (glb2html.py {len(py) // 1024} Ko, glb-viewer.html {len(v) // 1024} Ko)")

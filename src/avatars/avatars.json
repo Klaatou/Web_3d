@@ -1,0 +1,30 @@
+{
+ "avatars": [
+  {
+   "id": "woman",
+   "file": "woman.glb",
+   "image": "woman.png",
+   "hash": "51db5381864d4ad5",
+   "names": {
+    "fr": "femme",
+    "en": "woman",
+    "de": "Frau",
+    "es": "mujer",
+    "it": "donna"
+   }
+  },
+  {
+   "id": "man",
+   "file": "man.glb",
+   "image": "man.png",
+   "hash": "2ddb57421143d21f",
+   "names": {
+    "fr": "homme",
+    "en": "man",
+    "de": "Mann",
+    "es": "hombre",
+    "it": "uomo"
+   }
+  }
+ ]
+}

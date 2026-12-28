@@ -88,8 +88,8 @@ async def pages(br, site, url, fichier, reel):
     rapport(await a.ev("window.__t.some(t => t.includes('peuvent maintenant voir votre avatar'))"), "son auteur est prevenu")
     await a.pg.keyboard.down("ArrowDown"); vus = []
     for _ in range(14):
-        await a.pg.wait_for_timeout(120); q = (await b.ev(CORPS))[0]; vus.append(q["w"].get("walk", 0) + q["w"].get("run", 0))
-    await a.pg.keyboard.up("ArrowDown"); rapport(max(vus) > 0.5, "il marche chez l'autre", vus)
+        await a.pg.wait_for_timeout(120); q = (await b.ev(CORPS))[0]; vus.append((q["w"].get("walk", 0), q["w"].get("run", 0)))
+    await a.pg.keyboard.up("ArrowDown"); rapport(max(m for m, _ in vus) > 0.5 and max(c for _, c in vus) < 0.3, "il marche chez l'autre, sans courir", vus)
     r = await attend(b, lambda r: r[0]["w"]["idle"] > 0.95, 6); rapport(r[0]["w"]["idle"] > 0.95, "a l'arret : repos", r)
     await a.ev("window.__v.toggleFly()"); await a.pg.keyboard.down("PageUp"); await a.pg.wait_for_timeout(500); await a.pg.keyboard.up("PageUp"); r = await attend(b, lambda r: r[0]["w"]["fly"] > 0.9, 6); rapport(r[0]["fly"] and r[0]["w"]["fly"] > 0.9, "en vol chez l'autre : pose de vol", r)
     await a.ev("window.__v.toggleFly()"); await a.pg.wait_for_timeout(1500); await a.devant("Chaise", 3); await a.ev("window.__v.setView('fps')"); await assieds(a, "Chaise", dy=0.35, dz=0.25); r = await attend(b, lambda r: r[0]["sit"], 6); r = await b.ev(CORPS)
@@ -131,7 +131,7 @@ async def main():
                 pres, port = lancer_presence("--max-per-ip", "50", *extra); refait(port); v = Page(); await v.ouvrir(br, url, False)
                 if not opt:      # un serveur plus ancien n'annonce pas de taille
                     await v.pg.route("**/*", lambda r: r.continue_()); await v.pg.add_init_script("const P0 = JSON.parse; JSON.parse = (t, f) => { const o = P0(t, f); if (o && o.t === 'welcome') delete o.avmax; return o; };"); await v.pg.reload(); await v.pg.wait_for_function("window.__v", timeout=40000)
-                await v.pg.wait_for_function("window.__v.getPresence().state === 'online'", timeout=20000); await v.ev(toasts); await v.devant("Chaise", 3); await choisit(v)
+                await v.pg.wait_for_function("window.__v.getPresence().state === 'online' && window.__v.scene.getObjectByName('Chaise')", timeout=60000); await v.ev(toasts); await v.devant("Chaise", 3); await choisit(v)
                 try:
                     await v.pg.wait_for_function("m => window.__t.some(t => t.includes(m))", arg=mot, timeout=8000); ok = True
                 except Exception:

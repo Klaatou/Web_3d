@@ -1101,7 +1101,7 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
 const SRC_KEY = 'glb2html_src_' + (C.room || 'x');   // 1.15.232
 const VIS = (() => {
-  const d = { color: null, avType: 0, avSex: 0, avMine: false, compass: true, state: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
+  const d = { color: null, avType: 0, avSex: 0, avMine: false, avReady: '', compass: true, state: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
     const s = JSON.parse(localStorage.getItem('glb2html_visitor') || '{}');
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
@@ -1110,6 +1110,7 @@ const VIS = (() => {
     for (const k of ['avMine', 'compass', 'state', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
     const r = JSON.parse(localStorage.getItem(SRC_KEY) || '{}');   // 1.15.232 : radio, musique et video des zones : choix retenu par region (avant : pour tout le site, un choix fait au concert coupait les sons des autres regions)
     for (const k of ['radio', 'music', 'video', 'ambient']) if (r && typeof r[k] === 'boolean') d[k] = r[k];   // 1.15.234 : ambient aussi, par region
+    if (typeof s.avReady === 'string' && /^[\w-]{1,40}$/.test(s.avReady)) d.avReady = s.avReady;   // 1.16.72
     if (['icon', 'box'].includes(s.fxAsk)) d.fxAsk = s.fxAsk;   // 1.12.28 : propositions d'effets (reflets, rendu leger) : icone clignotante (defaut) ou message
     if (['auto', 'on', 'off'].includes(s.touch)) d.touch = s.touch;   // v46 : commandes tactiles (auto = écran tactile détecté)
     if (Number.isFinite(s.histMax)) d.histMax = Math.max(20, Math.min(2000, Math.round(s.histMax)));
@@ -1558,9 +1559,10 @@ viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex);
 viewer.onAvatar = (e, mo, max) => toast(tr('page.av.send.' + e, mo ? i18nNum(mo, 1) : '', max ? i18nNum(max, 0) : ''));   // 1.16.71 : ok, size, full, old, off
 const MONAV = (() => {
   const db = f => new Promise((ok, non) => { const r = indexedDB.open('glb2html_avatar', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onerror = () => non(r.error); r.onsuccess = () => { const t = r.result.transaction('a', 'readwrite'), q = f(t.objectStore('a')); t.oncomplete = () => { r.result.close(); ok(q && q.result); }; t.onerror = t.onabort = () => { r.result.close(); non(t.error); }; }; });
-  const M = { f: null, pret: null, change: () => {} };   // f : fichier garde { name, buf, tour, img }
+  const M = { f: null, pret: null, liste: [], change: () => {}, remplir: () => {} };   // f : fichier garde { name, buf, tour, img }
   const lire = async () => { try { const f = await db(s => s.get('moi')); return f && f.buf instanceof ArrayBuffer ? f : null; } catch (e) { return null; } };
   const mettre = async on => {   // sert l'avatar garde, ou revient a la forme choisie
+    VIS.avReady = '';
     if (!on || !M.f) { VIS.avMine = false; visSave(); if (viewer.monAvatar) viewer.setMonAvatar(null); M.change(); return false; }
     VIS.avMine = true; visSave(); M.change(); const f = M.f; if (viewer.monAvatar && viewer.monAvatar.fichier === f) return true;
     const A = await viewer.avatarLire(f.buf.slice(0), f.tour); if (A.erreur) { VIS.avMine = false; visSave(); M.change(); toast(tr('page.av.err.' + A.erreur)); return false; }
@@ -1568,8 +1570,22 @@ const MONAV = (() => {
     A.fichier = f; viewer.setMonAvatar(A); return true;
   };
   M.mettre = mettre;
-  M.garder = async (f, A) => { M.f = f; A.fichier = f; viewer.setMonAvatar(A); VIS.avMine = true; visSave(); M.change(); try { await db(s => s.put(f, 'moi')); return true; } catch (e) { console.log('[avatar]', e); return false; } };
-  M.retirer = async () => { M.f = null; await mettre(false); try { await db(s => s.delete('moi')); } catch (e) {} };
+  // 1.16.72 : avatars proposes par le site : dossier avatars a cote de index.html (avatars.json : id, file, image, hash, names par langue) ; absent : rien
+  M.proposer = async id => {
+    const e = M.liste.find(x => x.id === id); if (!e) return false;
+    VIS.avReady = id; VIS.avMine = false; visSave(); M.change(); const m = viewer.monAvatar; if (m && m.fichier && m.fichier.id === id) return true;
+    let A; try { const r = await fetch(e.url); if (!r.ok) throw new Error(r.status); const buf = await r.arrayBuffer(); A = await viewer.avatarLire(buf.slice(0), 0); if (!A.erreur) A.fichier = { name: e.id, id, buf, tour: 0 }; } catch (x) { A = { erreur: 'load' }; }
+    if (VIS.avReady !== id) { if (!A.erreur) viewer.avatarLibere(A); return false; }
+    if (A.erreur) { VIS.avReady = ''; visSave(); if (viewer.monAvatar) viewer.setMonAvatar(null); M.change(); toast(tr('page.av.err.' + A.erreur)); return false; }
+    viewer.setMonAvatar(A); return true;
+  };
+  if (C.walk && /^https?:$/.test(location.protocol)) M.site = fetch(new URL('avatars/avatars.json', location.href), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+    const nom = /^[\w-]+(\.[\w-]+)*$/, l = j && Array.isArray(j.avatars) ? j.avatars : [];
+    for (const e of l.slice(0, 60)) if (e && /^[\w-]{1,40}$/.test(e.id) && nom.test(e.file) && !M.liste.some(x => x.id === e.id)) M.liste.push({ id: e.id, url: new URL('avatars/' + e.file, location.href).href, img: nom.test(e.image) ? new URL('avatars/' + e.image, location.href).href : '', h: e.hash, nom: String(e.names && (e.names[i18nLocale.slice(0, 2)] || e.names.en) || e.id).slice(0, 40) });
+    viewer.avatarsSite(M.liste.filter(e => /^[0-9a-f]{16}$/.test(e.h)).map(e => [e.h, e.url])); M.remplir(); if (VIS.avReady) return M.proposer(VIS.avReady);
+  });
+  M.garder = async (f, A) => { M.f = f; A.fichier = f; viewer.setMonAvatar(A); VIS.avMine = true; VIS.avReady = ''; visSave(); M.change(); try { await db(s => s.put(f, 'moi')); return true; } catch (e) { console.log('[avatar]', e); return false; } };
+  M.retirer = async () => { M.f = null; if (VIS.avMine) await mettre(false); else M.change(); try { await db(s => s.delete('moi')); } catch (e) {} };
   if (C.walk) M.pret = lire().then(f => { if (!M.f) M.f = f; M.change(); if (VIS.avMine) return mettre(!!M.f); }).catch(e => console.log('[avatar]', e));
   return M;
 })();
@@ -1890,7 +1906,7 @@ if (C.panel !== false) {
         b.onclick = () => { VIS.avType = i; apply(); MONAV.mettre(false); };
         row.append(b); bt.push({ b, im, cp });
       }
-      const mark = () => bt.forEach((x, i) => { const on = i === (VIS.avMine ? 4 : VIS.avType); x.b.setAttribute('aria-pressed', String(on)); x.b.style.border = on ? '3px solid #000' : '1px solid #000'; x.b.style.padding = on ? '1px' : '3px'; x.cp.textContent = (on ? '\u2605 ' : '') + names[i]; });
+      const mark = () => bt.forEach((x, i) => { const on = i === (VIS.avReady && MONAV.liste.length ? 5 + MONAV.liste.findIndex(e => e.id === VIS.avReady) : VIS.avMine ? 4 : VIS.avType); x.b.setAttribute('aria-pressed', String(on)); x.b.style.border = on ? '3px solid #000' : '1px solid #000'; x.b.style.padding = on ? '1px' : '3px'; x.cp.textContent = (on ? '\u2605 ' : '') + names[i]; });
       names.push(tr('page.av.mine'));
       let pvT = 0;
       const draw = () => { clearTimeout(pvT); pvT = setTimeout(() => { const us = viewer.avatarPreviews([0, 1, 2, 3].map(i => i * 2 + VIS.avSex), viewer.myColorNow, 144, 180); bt.forEach((x, i) => { if (i > 3) return; const u = us && us[i]; x.im.hidden = !u; if (u) x.im.src = u; }); }, 150); };
@@ -1903,6 +1919,15 @@ if (C.panel !== false) {
         b.onclick = () => { if (MONAV.f) MONAV.mettre(true); else ouvre(); }; o.onclick = () => ouvre();
         MONAV.change = () => { b.hidden = !MONAV.f; b.style.display = MONAV.f ? 'flex' : 'none'; im.hidden = !(MONAV.f && MONAV.f.img); if (!im.hidden) im.src = MONAV.f.img; mark(); };
         MONAV.change();
+        MONAV.remplir = () => {   // 1.16.72 : une vignette par avatar propose, avant le sien
+          MONAV.remplir = () => {};
+          for (const e of MONAV.liste) {
+            const q = mk('button', { type: 'button', id: 'visAvR_' + e.id }), i2 = mk('img', { width: 72, height: 90, alt: '', loading: 'lazy' }), c2 = mk('span'); q.style.cssText = bt[0].b.style.cssText; i2.style.display = 'block'; if (e.img) i2.src = e.img; else i2.hidden = true;
+            q.append(i2, c2); q.onclick = () => MONAV.proposer(e.id); row.insertBefore(q, b); bt.push({ b: q, im: i2, cp: c2 }); names.push(e.nom);
+          }
+          mark();
+        };
+        if (MONAV.liste.length) MONAV.remplir();
         let W = null, A = null, S = null, F = null, tour = 0;   // fenetre, fiche lue, apercu, fichier a l'essai
         const vide = () => { tour++; if (S) S.ferme(); S = null; if (A) viewer.avatarLibere(A); A = null; F = null; };
         const ferme = () => { vide(); if (W) W.w.remove(); W = null; };

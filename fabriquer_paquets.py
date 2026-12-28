@@ -56,6 +56,7 @@ for paquet in sorted(p for p in SRC.iterdir() if p.is_dir()):
     shutil.copy2(DIST / "index.html", tmp / "site" / "index.html")
     shutil.copy2(DIST / "carte.html", tmp / "site" / "carte.html")   # 1.4.13 : la carte du paquet (page de presentation, avec regions.json et vignette.jpg)
     shutil.copy2(DIST / "favicon.ico", tmp / "site" / "favicon.ico")
+    shutil.copytree(DIST / "avatars", tmp / "site" / "avatars")   # 1.16.72
     shutil.copy2(DIST / "presence_server.py", tmp / "presence" / "presence_server.py")
     glb2html.write_modular_lib(tmp / "site", args.vendor)
     (tmp / "VERSION.txt").write_text(f"Web_3d {version}\nserveur de presence : {version_presence}\n", encoding="utf-8")

@@ -20,6 +20,7 @@ NOMS = {"mixamo": ("mixamorig:Hips", "mixamorig:{c}UpLeg", "mixamorig:{c}Leg", "
         "unreal": ("pelvis", "thigh_{c}", "calf_{c}", "foot_{c}", "upperarm_{c}", "lowerarm_{c}", "hand_{c}", "lr"),
         "max": ("Bip01 Pelvis", "Bip01 {c} Thigh", "Bip01 {c} Calf", "Bip01 {c} Foot", "Bip01 {c} UpperArm", "Bip01 {c} Forearm", "Bip01 {c} Hand", "LR"),
         "grab3d": ("hips", "upperLeg.{c}", "lowerLeg.{c}", "foot.{c}", "upperArm.{c}", "lowerArm.{c}", "hand.{c}", "LR"),
+        "kaykit": ("hips", "upperleg.{c}", "lowerleg.{c}", "foot.{c}", "upperarm.{c}", "lowerarm.{c}", "hand.{c}", "lr"),
         "inconnu": ("a", "b{c}", "c{c}", "d{c}", "e{c}", "f{c}", "g{c}", "12")}
 
 
@@ -124,6 +125,18 @@ async def page(v, br, url, fichier):
     for _ in range(12):
         await p.wait_for_timeout(90); vus.append(math.dist(x(await v.ev(MOI)), m0))
     await p.keyboard.up("ArrowDown"); rapport(max(vus) > 0.03, "en marchant, les jambes bougent", vus)
+    async def allure(maj):      # 1.16.72 : marche en marchant, course avec Maj
+        POIDS = "(() => { const a = window.__v.monCorps.userData.glb.ac; return [a.walk ? a.walk.getEffectiveWeight() : -1, a.run ? a.run.getEffectiveWeight() : -1]; })()"
+        if maj:
+            await p.keyboard.down("Shift")
+        await p.keyboard.down("ArrowUp"); await p.wait_for_timeout(1300); r = [await v.ev(POIDS)]
+        for _ in range(4):
+            await p.wait_for_timeout(100); r.append(await v.ev(POIDS))
+        await p.keyboard.up("ArrowUp"); await p.keyboard.up("Shift"); await p.wait_for_timeout(300); return r
+    for vit in (3.5, 1.6, 8):
+        await v.ev("s => window.__v.setCfg({ walkSpeed: s })", vit); await v.ev("window.__v.teleportTo([0, window.__v.getWalk().pos[1] + 0.5, 12], 0)"); await p.wait_for_timeout(500); a = await allure(False); await v.ev("window.__v.teleportTo([0, window.__v.getWalk().pos[1] + 0.5, 12], 0)"); await p.wait_for_timeout(500); b = await allure(True)
+        rapport(all(m > 0.9 and c < 0.1 for m, c in a) and all(c > 0.9 or c == -1 for m, c in b), "vitesse de region %.1f m/s : marche en marchant, course avec Maj" % vit, (a, b))
+    await v.ev("window.__v.setCfg({ walkSpeed: 3.5 })"); await v.devant("Chaise", 3)
     await p.wait_for_timeout(1500); m1 = x(await v.ev(MOI)); rapport(abs(m1[1] - m0[1]) < 0.03 and abs(math.hypot(m1[0], m1[2]) - math.hypot(m0[0], m0[2])) < 0.04, "a l'arret : pose de repos", (m0, m1))
     PEN = "(() => { const b = window.__v.monCorps, w = b.userData.glb ? b.userData.glb.ac : {}; return { a: b.rotation.x, y: b.position.y, fly: w.fly ? w.fly.getEffectiveWeight() : 0, marche: (w.walk ? w.walk.getEffectiveWeight() : 0) + (w.run ? w.run.getEffectiveWeight() : 0), b: b.userData.limbs.map(l => l.o.rotation.x) }; })()"
     async def vol(nom, glb):      # 1.16.70 : en vol : pose de vol, corps penche en avancant, droit a l'arret ; au sol : comme avant

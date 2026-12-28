@@ -2537,7 +2537,7 @@ function createViewer(container, cfg0, loader) {
   function avOs(nom) {
     const c = String(nom || '').replace(/^.*mixamorig\d*[:_]?/i, ''), s = c.toLowerCase();
     if (/twist|roll|pole|target|ctrl|helper|(^|[^a-z])(ik|fk|mch|org|sec)([^a-z]|$)/.test(s)) return null;
-    const g = /left/.test(s) || /(^|[^a-z])l([^a-z]|$)/.test(s) || /[a-z0-9]L(_?\d+)?$/.test(c), d = /right/.test(s) || /(^|[^a-z])r([^a-z]|$)/.test(s) || /[a-z0-9]R(_?\d+)?$/.test(c);
+    const g = /left/.test(s) || /(^|[^a-z])l([^a-z]|$)/.test(s) || /[a-z0-9]L(_?\d+)?$/.test(c) || /(arm|leg|foot|hand|thigh|calf|shin|knee|elbow)l$/.test(s), d = /right/.test(s) || /(^|[^a-z])r([^a-z]|$)/.test(s) || /[a-z0-9]R(_?\d+)?$/.test(c) || /(arm|leg|foot|hand|thigh|calf|shin|knee|elbow)r$/.test(s);
     if (/hips?$|pelvis/.test(s) && !g && !d) return 'hips';
     if (g === d) return null;
     const n = s.replace(/left|right/g, '').replace(/[^a-z]/g, ''), q = g ? 'L' : 'R', nu = n.replace(/^(def|jbip|bip|valvebiped)+/, '').replace(/^[lr](?=arm$|leg$|thigh|calf|upper|lower|fore|foot|hand)/, '').replace(/^(arm|leg|foot|hand)[lr]$/, '$1');
@@ -2605,6 +2605,14 @@ function createViewer(container, cfg0, loader) {
     };
     const bout = o => o && (o.children.find(c => c.isBone && !/twist|roll/i.test(c.name)) || null);
     const membre = (n1, n2, d1, d2) => { vise(os[n1], os[n2] || bout(os[n1]), d1); if (os[n2]) vise(os[n2], bout(os[n2]), d2); };
+    // 1.16.72 : bras ; si les pouces ont des os, l'avant-bras tourne sur lui-meme (la moitie prise par le bras) pour que le pouce pointe vers p : main contre la cuisse debout, a plat sur le genou assis
+    const pouce = {}; for (const c of 'LR') if (os['avant' + c]) os['avant' + c].traverse(o => { if (o.isBone && /thumb/i.test(o.name)) pouce[c] = o; });
+    const bras = (c, d1, d2, p) => {
+      membre('bras' + c, 'avant' + c, d1, d2); const b = os['bras' + c], a = os['avant' + c], m = bout(a), t = pouce[c]; if (!t || !m) return;
+      const ecart = () => { const x = pos(m, new THREE.Vector3()).sub(pos(a, w)).normalize(), u = pos(t, new THREE.Vector3()).sub(pos(m, w)).projectOnPlane(x), g = new THREE.Vector3(...p).projectOnPlane(x); return u.lengthSq() < 1e-12 || g.lengthSq() < 1e-6 ? 0 : Math.atan2(x.dot(w.crossVectors(u, g)), u.dot(g)); };
+      const roule = (o, e, r) => { const x = pos(e, new THREE.Vector3()).sub(pos(o, w)).normalize(); q.setFromAxisAngle(x, r).multiply(o.getWorldQuaternion(qp)); o.parent.getWorldQuaternion(qp); o.quaternion.copy(qp.invert().multiply(q)); o.updateWorldMatrix(false, true); };
+      roule(b, a, ecart() / 2); vise(a, m, d2); roule(a, m, ecart());
+    };
     // jambe ; squelettes ou le pied n'est pas attache au tibia (Quaternius) : il est porte par lui, comme dans la pose de base
     const libre = {}; for (const c of 'LR') { const t = os['tibia' + c], p = os['pied' + c]; let x = p; while (x && x !== t) x = x.parent; libre[c] = !!(t && p && !x); }
     const jambe = (c, d1, d2) => {
@@ -2619,7 +2627,10 @@ function createViewer(container, cfg0, loader) {
     };
     let base = A.pose0; const hum = A.info.humain, S = { L: -1, R: 1 };
     if (cl.idle) base = instant(cl.idle);
-    else if (hum) { for (const c of 'LR') membre('bras' + c, 'avant' + c, [S[c] * 0.16, -1, 0.02], [S[c] * 0.1, -1, -0.12]); base = photo(); cl.idle = cles('idle', 1, 1, () => {}); }
+    else if (hum) {
+      const wk = cl.walk || cl.run;   // 1.16.72 : bras, mains et doigts partent de la marche du fichier : en pose de depart (bras ecartes), les paumes regardent souvent vers l'avant
+      if (wk) { const br = new Set(); for (const k of ['brasL', 'brasR']) os[k].traverse(o => br.add(o)); const P = instant(wk).filter(x => br.has(x[0])).map(([o, , r]) => [o, r]); remet(A.pose0); for (const [o, r] of P) o.quaternion.copy(r); G.updateMatrixWorld(true); }
+      for (const c of 'LR') bras(c, [S[c] * 0.16, -1, 0.02], [S[c] * 0.1, -1, -0.12], [-S[c] * 0.35, 0, -1]); base = photo(); cl.idle = cles('idle', 1, 1, () => {}); }
     else if (cl.walk || cl.run) { base = instant(cl.walk || cl.run); cl.idle = cles('idle', 1, 1, () => {}); }
     if (hum) {
       const pas = (am, pli, br, cd) => ph => { for (const c of 'LR') {
@@ -2628,10 +2639,12 @@ function createViewer(container, cfg0, loader) {
         membre('bras' + c, 'avant' + c, [S[c] * 0.16, -Math.cos(y), -Math.sin(y)], [S[c] * 0.08, -Math.cos(y + cd), -Math.sin(y + cd)]); } };
       if (!cl.walk) cl.walk = cles('walk', 1.05, 16, pas(0.45, 0.8, 0.4, 0.25));
       if (!cl.run) cl.run = A.fait.walk ? null : cles('run', 0.7, 16, pas(0.75, 1.5, 0.7, 1.3));
-      cl.sit = cles('sit', 1, 1, () => { for (const c of 'LR') { jambe(c, [S[c] * 0.12, -0.05, -1], [0, -1, -0.03]); membre('bras' + c, 'avant' + c, [S[c] * 0.22, -1, -0.35], [-S[c] * 0.05, -0.35, -1]); } });
+      cl.sit = cles('sit', 1, 1, () => { for (const c of 'LR') { jambe(c, [S[c] * 0.12, -0.05, -1], [0, -1, -0.03]); const d1 = [S[c] * 0.18, -1, -0.38], av = os['avant' + c], m = bout(av); membre('bras' + c, 'avant' + c, d1, [0, -0.35, -1]);
+        const L = m ? pos(m, new THREE.Vector3()).distanceTo(pos(av, w)) : 1, s = m ? Math.min(0.8, Math.max(0.1, (pos(av, w).y - pos(os['tibia' + c], v).y) / L - 0.62)) : 0.33;   // la main arrive juste au-dessus du genou
+        bras(c, d1, [-S[c] * 0.05, -s, -Math.sqrt(1 - s * s)], [-S[c], 0, 0]); } });
       // 1.16.70 : vol : jambes pendantes, une un peu pliee, bras ecartes vers l'arriere, leger battement ; c'est le corps entier que la page penche en avant (avVol)
       if (!cl.fly) cl.fly = cles('fly', 2.4, 12, ph => { const o = Math.sin(ph) * 0.07; jambe('L', [-0.05, -1, 0.06 + o], [-0.04, -1, 0.3 + o]); jambe('R', [0.05, -1, -0.22 - o], [0.04, -1, 0.55 - o]); for (const c of 'LR') membre('bras' + c, 'avant' + c, [S[c] * (0.55 + o), -1, 0.4], [S[c] * (0.35 + o), -1, 0.25]); });
-      cl.lie = cles('lie', 1, 1, () => { for (const c of 'LR') { jambe(c, [S[c] * 0.04, -1, 0], [S[c] * 0.04, -1, 0]); membre('bras' + c, 'avant' + c, [S[c] * 0.16, -1, 0], [S[c] * 0.1, -1, 0]); } });
+      cl.lie = cles('lie', 1, 1, () => { for (const c of 'LR') { jambe(c, [S[c] * 0.04, -1, 0], [S[c] * 0.04, -1, 0]); bras(c, [S[c] * 0.16, -1, 0], [S[c] * 0.1, -1, 0], [-S[c] * 0.35, 0, -1]); } });
     }
     remet(base);
     const boite = () => { const b = new THREE.Box3(); G.updateMatrixWorld(true); A.sc.traverse(o => { if (!o.isMesh || !visibleUp(o)) return; if (o.isSkinnedMesh) { o.computeBoundingBox(); b.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); o.boundingBox = null; } else b.expandByObject(o); }); return b; };
@@ -2665,9 +2678,10 @@ function createViewer(container, cfg0, loader) {
   function avGlbPose(I, k) { avGlbPoids(I, { [I.ac[k] ? k : 'idle']: 1 }); I.mx.update(0); for (const o of I.peaux) { o.boundingSphere = null; o.boundingBox = null; } }
   function avGlbMarche(I, sp, amp, dt, vol) {   // melange repos / marche / course d'apres la vitesse ; vol : 0 a 1
     dt = Math.min(dt, 0.1); sp = I.v = (I.v || 0) + (sp - (I.v || 0)) * Math.min(1, dt * 5);   // 1.16.71 : vitesse lissee : celle des autres visiteurs, mesuree d'apres leurs positions, varie beaucoup
-    const c = Math.min(1, Math.max(0, (sp - 2.1) / 0.8)); I.course += (c - I.course) * Math.min(1, dt * 8);
+    const vm = Number(cfg.walkSpeed) > 0 ? Number(cfg.walkSpeed) : 3.5, c = Math.min(1, Math.max(0, (sp / vm - 1.4) / 0.35));   // 1.16.72 : course d'apres la vitesse de marche de la region (3,5 m/s par defaut, course a 2,2 fois), plus un seuil fixe de 2,1 m/s : on courait toujours
+    I.course += (c - I.course) * Math.min(1, dt * 8);
     const a = I.ac, r = a.run ? (a.walk ? I.course : 1) : 0, m = a.walk || a.run ? amp : 0;
-    if (a.walk) a.walk.setEffectiveTimeScale(Math.max(0.5, Math.min(2.2, sp / 1.6))); if (a.run) a.run.setEffectiveTimeScale(Math.max(0.5, Math.min(1.7, sp / 3.5)));
+    if (a.walk) a.walk.setEffectiveTimeScale(Math.max(0.5, Math.min(1.5, sp / 1.6))); if (a.run) a.run.setEffectiveTimeScale(Math.max(0.5, Math.min(1.5, sp / 3.5)));
     const V = a.fly ? vol || 0 : 0, s = 1 - V; avGlbPoids(I, { idle: s * (1 - m), walk: a.walk ? s * m * (1 - r) : 0, run: s * m * r, fly: V }); I.mx.update(dt); return amp > 0 || V > 0;
   }
   // 1.16.70 : vol : le corps se penche en avant (a : radians) autour du bassin
@@ -2681,7 +2695,7 @@ function createViewer(container, cfg0, loader) {
     cam.position.set(0, 1.0, -4.9); cam.lookAt(0, 0.9, 0);
     const corps = () => { if (b) { T.remove(b); avatarCorpsLibere(b); } b = avatarGlb(A, m => { if (m.metalness > 0.2) m.metalness = 0.2; }); T.add(b); pose(mode); };   // sans environnement, un metal serait noir
     const pose = m => { mode = m; if (m === 'sit' || m === 'idle') avGlbPose(b.userData.glb, m); avVol(b, m === 'fly' ? 0.8 : 0); if (m === 'sit') b.position.y = 0.5 - A.assise; };
-    const pas = dt => { const I = b.userData.glb; if (mode === 'walk' || mode === 'run') { I.course = mode === 'run' ? 1 : 0; avGlbMarche(I, mode === 'run' ? 3.5 : 1.6, 1, dt); } else if (mode === 'fly') avGlbMarche(I, 0, 0, dt, 1); else if (mode === 'idle') I.mx.update(dt); r.render(sc, cam); };
+    const pas = dt => { const I = b.userData.glb; if (mode === 'walk' || mode === 'run') { const v = (Number(cfg.walkSpeed) > 0 ? Number(cfg.walkSpeed) : 3.5) * (mode === 'run' ? 2.2 : 1); I.course = mode === 'run' ? 1 : 0; I.v = v; avGlbMarche(I, v, 1, dt); /* 1.16.72 : les vitesses de la region */ } else if (mode === 'fly') avGlbMarche(I, 0, 0, dt, 1); else if (mode === 'idle') I.mx.update(dt); r.render(sc, cam); };
     const boucle = n => { if (fin) return; id = requestAnimationFrame(boucle); const dt = t ? (n - t) / 1000 : 0; if (t && dt < 0.03) return; t = n; pas(Math.min(0.1, dt)); };
     corps(); id = requestAnimationFrame(boucle);
     return { pose, get mode() { return mode; }, tourne() { avatarPrepare(A, A.tour + 1); corps(); }, regarde(a) { T.rotation.y += a; }, /* 1.16.70 : tourne la vue, pas l'avatar */ get corps() { return b; },
@@ -2726,6 +2740,7 @@ function createViewer(container, cfg0, loader) {
     avFin = performance.now();
   }
   // avatars personnels des autres : AVG : cle (fichier + sens) -> { A, t (dernier emploi), rate } ; un seul telechargement a la fois ; reglage avDetail : all, near (moins de 20 m), none
+  const avSite = new Map();   // 1.16.72 : empreinte -> adresse des avatars proposes par le site
   const AVG = new Map(), AV_PRES = 20; let avReq = null;
   const avCle = g => g.h + '/' + g.tour, avOk = g => g && typeof g === 'object' && /^[0-9a-f]{16}$/.test(g.h) && Number.isInteger(g.tour) && g.tour >= 0 && g.tour < 4 ? { h: g.h, tour: g.tour, size: g.size } : null;
   function avatarVoulu(q) {
@@ -2741,6 +2756,10 @@ function createViewer(container, cfg0, loader) {
     }
     for (const [k, e] of AVG) if (!vus.has(k) && now - e.t > 60000) { AVG.delete(k); if (e.A) avatarLibere(e.A); }   // garde une minute : une coupure ou un aller-retour ne retelecharge pas
     if (avReq && !avReq.lit && now - avReq.t > 15000) avReq = null;
+    if (!avReq && suiv && avSite.has(suiv.glb.h)) {   // 1.16.72 : avatar propose par ce site : pris dans son dossier avatars, pas au serveur de presence
+      const g = suiv.glb, R = avReq = { id: -1, h: g.h, tour: g.tour, lit: true }, u = avSite.get(g.h);
+      fetch(u).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => { if (!b) avSite.delete(g.h); else return avatarRange(R, b); }).finally(() => { if (avReq === R) avReq = null; });
+    }
     if (!avReq && suiv && P.ws && P.ws.readyState === 1 && P.id) { avReq = { id: suiv.id, h: suiv.glb.h, tour: suiv.glb.tour, parts: [], t: now }; P.ws.send(JSON.stringify({ t: 'avget', id: suiv.id })); }
   }
   async function avatarRecu(m) {
@@ -2749,9 +2768,12 @@ function createViewer(container, cfg0, loader) {
     if (m.i !== r.parts.length || typeof m.d !== 'string') return;
     r.t = performance.now(); try { const b = atob(m.d), u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); r.parts.push(u); } catch (e) { avReq = null; return; }
     if (r.parts.length < m.n) return;
-    r.lit = true; let A; try { A = await avatarLire(await new Blob(r.parts).arrayBuffer(), r.tour); } catch (e) { A = { erreur: 'file', detail: String(e) }; }
+    r.lit = true; await avatarRange(r, await new Blob(r.parts).arrayBuffer()); if (avReq === r) avReq = null;
+  }
+  async function avatarRange(r, ab) {
+    let A; try { A = await avatarLire(ab, r.tour); } catch (e) { A = { erreur: 'file', detail: String(e) }; }
     if (A.erreur) { console.log('[avatar] recu', A.erreur, A.detail || ''); A = null; }   // illisible : la forme simple reste, sans nouvel essai
-    AVG.set(r.h + '/' + r.tour, { A, t: performance.now() }); avReq = null;
+    AVG.set(r.h + '/' + r.tour, { A, t: performance.now() });
   }
   let MONAV = null, monAvN = 0;   // avatar personnel en service (fiche de avatarLire)
   // remplace le corps de l'avatar g par celui du type av (le nom, l'impulsion et le losange ne bougent pas)
@@ -2780,7 +2802,7 @@ function createViewer(container, cfg0, loader) {
     u.ph += sp * dt * 4.5;
     if (!b) return false;
     const V = u.vol, bouge = u.amp > 0 || V !== va || u.pen !== pa; if (V || va || pa) avVol(b, u.pen * AV_VOL);
-    if (b.userData.glb) return avGlbMarche(b.userData.glb, sp, u.amp, dt, V) || bouge;   // 1.16.69
+    if (b.userData.glb) return avGlbMarche(b.userData.glb, dt > 0.5 ? 0 : Math.hypot(dx, dz) / dt, u.amp, dt, V) || bouge;   // 1.16.69
     const sw = Math.sin(u.ph) * 0.7 * u.amp;
     for (const l of b.userData.limbs) { l.o.rotation.x = sw * l.s + V * (l.k ? (l.s > 0 ? 0.25 : -0.1) : -0.35); if (l.k) l.k.rotation.x = V * (l.s > 0 ? -0.6 : -0.2); }
     if (u.av >> 1 === 3 && !V) b.position.y = Math.abs(Math.sin(u.ph)) * 0.05 * u.amp;
@@ -9710,7 +9732,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     walkTick(dt) { if (walking) walkStep(dt); },
     refreshCollision() { KFM.ver++; if (TL.on) { mgridBuild(); for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
-    toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onAvatar(f) { onAvatar = f; }, avatarsInfo: () => ({ voit: [...P.peers.values()].filter(q => q.glbA).map(q => q.name), fichiers: AVG.size, max: P.avmax }), set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
+    toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onAvatar(f) { onAvatar = f; }, avatarsSite(l) { avSite.clear(); for (const [h, u] of l) avSite.set(h, u); }, avatarsInfo: () => ({ voit: [...P.peers.values()].filter(q => q.glbA).map(q => q.name), fichiers: AVG.size, max: P.avmax }), set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     deletedList, restoreDeleted, restoreAllDeleted, deletedNear,   // 1.15.195
     modsList, modsKeep, modsKeepAll, get isCreator() { return isCreator162(); }, get importAllowed() { return importOK(); },   // 1.15.255
     lookAtPoint,

@@ -6,6 +6,18 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 28/12/2026: 1.16.72 - a woman and a man in the choice of avatars
+- Third batch of the avatars. Choice of Klaatou: two dressed characters by Grab3D (CC0), "Casual Woman" and "Casual Man", with their walk and their run.
+- **Made lighter for the page**: from 13 MB to 751 and 813 KB, from 242,000 and 244,000 triangles to 29,000; images made again on the lighter model (1024 and 512 pixels), without the scratches that a simple lightening left on the clothes.
+- **Settings**: two more thumbnails, "woman" and "man". The choice is remembered and the other visitors see it.
+- **`avatars` folder**, to be copied next to `index.html`; without it, the page keeps the four simple shapes. `oars2site.py` and the packages copy it. The single-file pages do not have it.
+- The creator of a site can add his own characters to it: a GLB, an optional image and a line in `avatars.json` (`id`, `file`, `image`, `hash`, `names`). `hash` is optional: the first 16 characters of the SHA-1 fingerprint of the GLB; with it, the other visitors take the file from the site instead of going through the presence server.
+- **Walking** (seen by Klaatou: the personal avatars always ran): the change to running came at about 2.5 m/s, whereas a visitor walks at 3.5 m/s by default. It now depends on the walking speed of the region; the preview shows the same speeds.
+- **Hands**: idle, sitting and lying, they are turned naturally when the thumbs have bones (before: palms forward), and reach the knees when sitting.
+- Bones with lowercase names recognised (KayKit: `upperleg.l`): these avatars sit and fly.
+- Test fixed: `avatars_partages.py` waits for the region to be loaded before its last part (failure seen on Windows).
+- Tests: `tests/avatars_proposes.py`. **Not tried**: Windows, Edge, phone.
+
 ### 28/12/2026: 1.16.71 - personal avatar seen by the other visitors
 - Second batch of the personal avatars. **The presence server must be replaced** (`presence_server.py`); with the old one, everything works as before and the visitor is told that the others see his simple shape.
 - **Sending**: a lighter copy of the file goes through the server (unused animations and face expressions removed, geometry compressed, images at their size). The cosmonaut goes from 867 to 319 KB, two other trials from 2.2 to 1.7 MB and from 3.3 to 1.1 MB.

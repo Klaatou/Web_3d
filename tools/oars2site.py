@@ -805,6 +805,9 @@ def main(argv=None):
             print(_tr("py.oars2site.carte_copiee"))
         else:
             print(_tr("py.oars2site.carte_absente", outils))
+    if not (site / "avatars").exists() and (outils / "avatars").is_dir():      # 1.16.72 : avatars proposes dans Reglages, jamais ecrases
+        shutil.copytree(outils / "avatars", site / "avatars")
+        print(_tr("py.oars2site.avatars_copies"))
     rapport = []
     for k, o in enumerate(oars, 1):
         journal = Journal(travail / "logs" / (nom_region(o) + ".log"))

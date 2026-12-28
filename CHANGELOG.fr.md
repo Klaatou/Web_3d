@@ -6,6 +6,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 28/12/2026 : 1.16.72 - une femme et un homme dans le choix des avatars
+- Troisième lot des avatars. Choix de Klaatou : deux personnages habillés de Grab3D (CC0), « Casual Woman » et « Casual Man », avec leur marche et leur course.
+- **Allégés pour la page** : de 13 Mo à 751 et 813 Ko, de 242 000 et 244 000 triangles à 29 000 ; images refaites sur le modèle allégé (1024 et 512 points), sans les éraflures qu'un allègement simple laissait sur les vêtements.
+- **Réglages** : deux vignettes de plus, « femme » et « homme ». Le choix est retenu et les autres visiteurs le voient.
+- **Dossier `avatars`**, à copier à côté de `index.html` ; sans lui, la page garde les quatre formes simples. `oars2site.py` et les paquets le copient. Les pages en un seul fichier ne l'ont pas.
+- Le créateur d'un site peut y ajouter ses personnages : un GLB, une image facultative et une ligne dans `avatars.json` (`id`, `file`, `image`, `hash`, `names`). `hash` est facultatif : les 16 premiers caractères de l'empreinte SHA-1 du GLB ; avec lui, les autres visiteurs prennent le fichier sur le site au lieu de passer par le serveur de présence.
+- **Marche** (constat de Klaatou : les avatars personnels couraient toujours) : le passage à la course se faisait vers 2,5 m/s, alors qu'un visiteur marche à 3,5 m/s par défaut. Il dépend maintenant de la vitesse de marche de la région ; l'aperçu montre les mêmes vitesses.
+- **Mains** : au repos, assis et allongé, elles sont tournées naturellement quand les pouces ont des os (avant : paumes vers l'avant), et arrivent sur les genoux en position assise.
+- Os aux noms en minuscules reconnus (KayKit : `upperleg.l`) : ces avatars s'assoient et volent.
+- Test corrigé : `avatars_partages.py` attend que la région soit chargée avant la dernière partie (échec vu sous Windows).
+- Tests : `tests/avatars_proposes.py`. **Non essayé** : Windows, Edge, téléphone.
+
 ### 28/12/2026 : 1.16.71 - avatar personnel vu par les autres visiteurs
 - Deuxième lot des avatars personnels. **Le serveur de présence est à remplacer** (`presence_server.py`) ; avec l'ancien, tout marche comme avant et le visiteur est prévenu que les autres voient sa forme simple.
 - **Envoi** : une copie allégée du fichier passe par le serveur (animations inutilisées et expressions du visage retirées, géométrie compressée, images à leur taille). Le cosmonaute passe de 867 à 319 Ko, deux autres essais de 2,2 à 1,7 Mo et de 3,3 à 1,1 Mo.
