@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.76 - nouvelle marche féminine
+- Constat de Klaatou : la marche féminine de la 1.16.75 est encore bizarre (la course et la pose debout vont). Une prise brute n'est jamais symétrique : elle boite un peu.
+- Nouvelle marche, tirée d'une autre prise libre de la base Carnegie Mellon (104_20), nettoyée comme une animation d'AO : gauche et droite identiques, boucle lisse, pieds ramenés sur une ligne, buste calme, tête stable. Pas plus grand (1,4 m/s au lieu de 0,7) : les pieds glissent moins.
+- `presence_server.py` ne change pas. Tests : `tests/avatars_demarche.py`. **Non essayé** : Windows, Edge, téléphone.
+
 ### 28/12/2026 : 1.16.75 - la démarche suit le choix féminin
 - Demande de Klaatou : son avatar personnel marchait encore « comme un camionneur » avec la liste sur « féminin ». **La liste masculin / féminin / autre décide maintenant de la démarche** : sur « féminin », tout avatar à squelette humain (personnel ou proposé) prend une marche, une course et un repos captés sur de vraies personnes ; sur les deux autres choix, il garde les animations de son fichier.
 - Choisis parmi près de 600 prises de la base Carnegie Mellon, mesurées (hanches, écart des pieds, tête) puis comparées à l'image : marche « Sexy Lady », tête redressée ; course serrée, coudes au corps ; repos de 20 s qui alterne une pose calme et les mains sur les hanches.

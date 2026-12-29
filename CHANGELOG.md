@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.76 - new feminine walk
+- Seen by Klaatou: the feminine walk of 1.16.75 is still odd (the run and the standing pose are fine). A raw take is never symmetrical: it limps a little.
+- New walk, from another free take of the Carnegie Mellon database (104_20), cleaned like an AO animation: left and right identical, smooth loop, feet brought onto a line, calm chest, steady head. Longer step (1.4 m/s instead of 0.7): the feet slide less.
+- `presence_server.py` does not change. Tests: `tests/avatars_demarche.py`. **Not tried**: Windows, Edge, phone.
+
 ### 28/12/2026: 1.16.75 - the gait follows the feminine choice
 - Request from Klaatou: his personal avatar still walked "like a truck driver" with the list on "female". **The male / female / other list now decides the gait**: on "female", any avatar with a human skeleton (personal or offered) takes a walk, a run and an idle captured from real people; on the two other choices, it keeps the animations of its file.
 - Chosen among nearly 600 takes of the Carnegie Mellon database, measured (hips, distance between the feet, head) then compared by eye: "Sexy Lady" walk, head straightened; narrow run, elbows close to the body; 20 s idle that alternates a calm pose and hands on the hips.

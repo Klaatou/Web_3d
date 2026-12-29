@@ -780,6 +780,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 28/12/2026 |            | 1.16.73 | Lot 1.16.73 : démarches féminine et catwalk, avatars triés masculin / féminin |
 | 28/12/2026 |            | 1.16.74 | Lot 1.16.74 : marche captée pour la femme, taille libre des avatars, avatars « autre » (renard) |
 | 28/12/2026 |            | 1.16.75 | Lot 1.16.75 : le choix féminin donne marche, course et repos captés à tout avatar à squelette humain |
+| 29/12/2026 |            | 1.16.76 | Lot 1.16.76 : nouvelle marche féminine, symétrique et plus ample |
 
 ## Commandes utiles
 
