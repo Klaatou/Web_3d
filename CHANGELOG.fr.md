@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.80 - bras dégagés selon la carrure
+- Constat de Klaatou : les bras sont toujours trop contre le corps. L'angle était le même pour tous, alors qu'une veste, une armure ou des hanches larges prennent plus de place.
+- La page mesure maintenant chaque avatar (largeur du corps à chaque hauteur, épaisseur des manches et des mains) et ouvre les bras juste assez pour laisser un vide au coude et à la main : marche féminine et marche souple, 17 degrés de plus au maximum. L'avant-bras retombe plus droit que le bras.
+- Course, repos, danses et animations du fichier : inchangés. `presence_server.py` ne change pas depuis la 1.16.79.
+- Tests : `tests/avatars_demarche.py`. **Non essayé** : Windows, Edge, téléphone.
+
 ### 29/12/2026 : 1.16.79 - marche souple pour l'homme, orbe posable par le DJ
 - Demande de Klaatou : **une marche moins lourde pour l'homme, au choix**. Réglages, « Démarche » : « celle de l'avatar » (d'office) ou « souple ». La marche souple s'applique à tout avatar à squelette humain, personnel ou proposé, et les autres visiteurs la voient. Sur « féminin », la liste n'apparaît pas : la marche féminine s'applique déjà. Course et repos restent ceux du fichier.
 - Elle vient d'une prise libre de la base Carnegie Mellon (07_07), rendue symétrique, bras dégagés, hanches calmées.

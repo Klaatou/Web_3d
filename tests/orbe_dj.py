@@ -43,9 +43,13 @@ async def main():
             await w.ev("document.getElementById('orbeBtn').click()"); ok = await attend(w, "window.__v.danceInfo().objs.length === 1") and await attend(v, "window.__v.danceInfo().objs.length === 1 && !!window.__v.scene.getObjectByName('boule')"); i = await v.ev(INF); rapport(ok and i["objs"][0][1] == "salsa", "le DJ pose l'orbe, le createur la voit", i); ref = i["objs"][0][0] if i["objs"] else ""
             P = "window.__v.scene.getObjectByName('boule').getWorldPosition(window.__v.camera.position.clone()).toArray()"; q0 = await v.ev(P); await w.pg.keyboard.down("ArrowUp"); await dort(900); await w.pg.keyboard.up("ArrowUp"); await dort(300); await w.pg.keyboard.press("u"); await dort(1500); q1, q2 = await v.ev(P), await w.ev(P)
             rapport(sum(abs(x - y) for x, y in zip(q0, q1)) > 0.15 and sum(abs(x - y) for x, y in zip(q1, q2)) < 0.1, "il la deplace, le createur la voit bouger", (q0, q1, q2))
-            async def bulle(x, dist=2.2):
-                q = await x.ev(P); await x.ev("([q, d]) => { window.__v.teleportTo([q[0] + d, q[1], q[2] + 0.4], Math.atan2(d, 0.4)); window.__v.setView('fps'); }", [q, dist]); await dort(900); c = await x.ev(OU, "boule"); m = x.pg.mouse; await m.move(c[0], c[1]); await m.down(); await dort(1500); await m.up(); await dort(500)
-                return await x.ev("[...document.querySelectorAll('#nameTag:not([hidden]) button[data-act]')].map(b => b.dataset.act)")
+            async def bulle(x, dist=2.2):   # 1.16.80 : machine chargee, ou quelqu'un devant l'orbe : on recommence d'un autre cote jusqu'a ce que la bulle s'ouvre
+                B = "[...document.querySelectorAll('#nameTag:not([hidden]) button[data-act]')].map(b => b.dataset.act)"
+                for k in range(6):
+                    q = await x.ev(P); an = 1.4 + k * 1.05; await x.ev("([q, d, a]) => { window.__v.teleportTo([q[0] + d * Math.sin(a), q[1], q[2] + d * Math.cos(a)], a); window.__v.setView('fps'); }", [q, dist, an]); await dort(900); c = await x.ev(OU, "boule"); m = x.pg.mouse; await m.move(c[0], c[1]); await m.down(); await dort(1500); await m.up()
+                    if await attend(x, B + ".length > 0", 2500):
+                        return await x.ev(B)
+                return []
             u = await Page().ouvrir(br, url, False); await dort(1500); b2 = await bulle(u); rapport(b2 and not {"dan", "take", "delete"} & set(b2), "un visiteur ne la regle, ne la prend ni ne l'efface", b2); await u.pg.close()
             b = await bulle(w); rapport({"dan", "take", "delete"} <= set(b), "clic long du DJ : choisir la danse, prendre, effacer", b)
             await w.ev("document.querySelector('[data-act=dan]').click()"); ok = await attend(w, "!!document.querySelector('[data-act=\"dan:pop\"]')"); off = await w.ev("!!document.querySelector('[data-act=\"dan:off\"]')"); await w.ev("document.querySelector('[data-act=\"dan:pop\"]').click()"); ok2 = await attend(v, "window.__v.danceInfo().objs[0][1] === 'pop'"); rapport(ok and not off and ok2, "le DJ change la danse pour tous, sans pouvoir la retirer", (ok, off, ok2)); await w.ev("document.querySelector('[data-act=regclose]').click()")

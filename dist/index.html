@@ -701,7 +701,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.16.79 (29/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.79 (29/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.16.80 (29/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.80 (29/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -3266,8 +3266,26 @@ function createViewer(container, cfg0, loader) {
       const dos = []; for (let x = os.tete && os.tete.parent; x && x !== os.hips; x = x.parent) dos.unshift(x); if (!dos.includes(os.dos)) dos.splice(0, dos.length, os.dos);
       const mains = new Set(); for (const k of ['brasL', 'brasR']) os[k].traverse(o => mains.add(o)); const debout = base; remet(debout); const sol = boite().min.y; base = A.pose0.map((x, i) => mains.has(x[0]) ? debout[i] : x);   // doigts de la pose debout, le reste dans la pose de depart
       remet(A.pose0); const dy = sol - boite().min.y, r0 = new Map([os.hips, os.tete, os.piedL, os.piedR, ...dos].filter(Boolean).map(o => [o, qm(o)])), h0 = pt(os.hips), Lg = pt(os.cuisseL).distanceTo(pt(os.tibiaL)) + pt(os.tibiaL).distanceTo(pt(os.piedL)), bas = ['L', 'R'].flatMap(c => [os['pied' + c], bout(os['pied' + c])]).filter(Boolean).map(o => [o, pt(o).y + dy]);   // dy : le sol de la page est celui de la pose debout du fichier
-      const joue = (nom, [T, n, d, suite]) => {
-        const s = atob(d), v = new Int16Array(Uint8Array.from(s, c => c.charCodeAt(0)).buffer), P = [];
+      // 1.16.80 : bras degages selon la carrure et les vetements : demi-largeur du corps (sans les bras) par tranche de hauteur, epaisseur des manches et des mains, dans la pose debout ;
+      // pendant la marche, chaque bras s'ouvre juste assez pour laisser un vide au coude et a la main
+      const TR = 48, larg = new Float32Array(TR), ep = { L: [0, 0], R: [0, 0] }; remet(debout); const bb = boite(), hh = bb.max.y - bb.min.y || 1, x0 = pt(os.hips).x, tr1 = y => Math.max(0, Math.min(TR - 1, Math.floor((y - bb.min.y) / hh * TR)));
+      { const qui = new Map(); for (const c of 'LR') { os['bras' + c].traverse(o => qui.set(o, c + 0)); os['avant' + c].traverse(o => qui.set(o, c + 1)); }
+        const T2 = Array.from({ length: TR }, () => []), E2 = {}, ax = {}, m = new THREE.Vector3(); for (const c of 'LR') { E2[c + 0] = []; E2[c + 1] = []; ax[c + 0] = [pt(os['bras' + c]), pt(os['avant' + c])]; ax[c + 1] = [pt(os['avant' + c]), pt(bout(os['avant' + c]))]; }
+        A.sc.traverse(o => { if (!o.isSkinnedMesh || !visibleUp(o)) return; const J = o.geometry.attributes.skinIndex, W2 = o.geometry.attributes.skinWeight, n = J.count, st = Math.max(1, Math.floor(n / 6000));
+          for (let i = 0; i < n; i += st) { const p = [W2.getX(i), W2.getY(i), W2.getZ(i), W2.getW(i)], k = p.indexOf(Math.max(...p)), r = qui.get(o.skeleton.bones[[J.getX(i), J.getY(i), J.getZ(i), J.getW(i)][k]]); o.getVertexPosition(i, m).applyMatrix4(o.matrixWorld);
+            if (!r) T2[tr1(m.y)].push(Math.abs(m.x - x0)); else { const [a, b] = ax[r], u = b.clone().sub(a), t = m.clone().sub(a).dot(u) / (u.lengthSq() || 1); if (t > 0.3 && t < 1) E2[r].push(m.distanceTo(a.clone().addScaledVector(u, t))); } } });
+        const q9 = (L, q) => { L.sort((x, y) => x - y); return L.length ? L[Math.min(L.length - 1, Math.floor(L.length * q))] : 0; }; T2.forEach((L, i) => { larg[i] = q9(L, 0.97); }); for (const c of 'LR') ep[c] = [q9(E2[c + 0], 0.7), q9(E2[c + 1], 0.7)]; }
+      const ouvre = (d, c, a) => { const e = Math.min(1.3, Math.asin(Math.max(-1, Math.min(1, d[0] * S[c]))) + a), r = Math.hypot(d[1], d[2]) || 1, k = Math.cos(e) / r; return [Math.sin(e) * S[c], d[1] * k, d[2] * k]; };
+      const vide = (c, d1, d2) => {   // plus petit angle qui laisse 1 cm au coude et 4 cm a la main (pour 1,75 m) ; 17 degres au plus ; l'avant-bras retombe plus droit
+        const o = pt(os['bras' + c]), e = pt(os['avant' + c]), l1 = o.distanceTo(e), l2 = e.distanceTo(pt(bout(os['avant' + c]))), k = hh / 1.75;
+        for (let a = 0; ; a += 0.02) { const u = ouvre(d1, c, a), w2 = ouvre(d2, c, a * 0.6); let bon = true;
+          for (const [s1, s2, r, m] of [[0.9, 0, ep[c][0], 0.01], [1, 0.6, ep[c][1], 0.025], [1, 1, ep[c][1], 0.04], [1, 1.35, ep[c][1] * 0.6, 0.04]]) { const x = (o.x - x0) * S[c] + (u[0] * l1 * s1 + w2[0] * l2 * s2) * S[c], i = tr1(o.y + u[1] * l1 * s1 + w2[1] * l2 * s2); if (x - r - Math.max(larg[Math.max(0, i - 1)], larg[i], larg[Math.min(TR - 1, i + 1)]) < m * k) bon = false; }
+          if (bon || a >= 0.3) return a; }
+      };
+      A.ecart = {};
+      const joue = (nom, [T, n, d, suite], libre) => {
+        const s = atob(d), v = new Int16Array(Uint8Array.from(s, c => c.charCodeAt(0)).buffer), P = [], ou = { L: 0, R: 0 };
+        if (libre) { remet(debout); ['L', 'R'].forEach((c, k) => { const m = [0, 0, 0, 0, 0, 0]; for (let im = 0; im < n; im++) for (let j = 0; j < 6; j++) m[j] += v[im * 47 + 2 + k * 12 + j] / 32000 / n; ou[c] = vide(c, m.slice(0, 3), m.slice(3)); }); ou.L = ou.R = Math.max(ou.L, ou.R); A.ecart[libre] = ou.L; }
         for (let im = 0; im < n; im++) {
           remet(base); const f = i => v[im * 47 + i] / 32000, dir = i => [f(i), f(i + 1), f(i + 2)], rot = i => new THREE.Quaternion(f(i), f(i + 1), f(i + 2), f(i + 3)).normalize(), pose = (o, r) => monde(o, r.clone().multiply(r0.get(o)));
           const rh = rot(26), rb = rot(30), p = h0.clone(); p.x += f(0) * Lg; p.z += f(1) * Lg;
@@ -3276,16 +3294,16 @@ function createViewer(container, cfg0, loader) {
             ['L', 'R'].forEach((c, k) => { jambe(c, dir(8 + k * 12), dir(11 + k * 12)); pose(os['pied' + c], rot(38 + k * 4)); }); if (!t) p.y += f(46) * Lg - Math.min(...bas.map(([o, y]) => pt(o).y - y));
           }
           dos.forEach((o, i) => pose(o, rh.clone().slerp(rb, Math.min(1, (i + 1) / Math.max(1, dos.length - 1))))); if (os.tete) pose(os.tete, rot(34));
-          ['L', 'R'].forEach((c, k) => bras(c, dir(2 + k * 12), dir(5 + k * 12), [-S[c] * 0.35, 0, -1])); P.push(os2.map(o => [o.position.toArray(), o.quaternion.toArray()]));
+          ['L', 'R'].forEach((c, k) => bras(c, ouvre(dir(2 + k * 12), c, ou[c]), ouvre(dir(5 + k * 12), c, ou[c] * 0.6), [-S[c] * 0.35, 0, -1])); P.push(os2.map(o => [o.position.toArray(), o.quaternion.toArray()]));
         }
         const L = suite || P.map((x, i) => [i, T * i / n]), h = L.map(x => x[1]).concat(T), I = L.map(x => x[0]).concat(L[0][0]);
         return new THREE.AnimationClip(nom, T, os2.flatMap((o, k) => [new THREE.VectorKeyframeTrack(o.name + '.position', h, I.flatMap(i => P[i][k][0])), new THREE.QuaternionKeyframeTrack(o.name + '.quaternion', h, I.flatMap(i => P[i][k][1]))]));
       };
-      A.fem = { walk: joue('walk', AV_FEM.walk), run: joue('run', AV_FEM.run), idle: joue('idle', AV_FEM.idle) };
+      A.fem = { walk: joue('walk', AV_FEM.walk, 'fem'), run: joue('run', AV_FEM.run), idle: joue('idle', AV_FEM.idle) };
       const mixte = base; base = debout;
-      A.poseur = (nom, M) => {   // 1.16.77 : une danse, posee a la demande : l'original reprend sa place de mesure le temps du calcul
+      A.poseur = (nom, M, libre) => {   // 1.16.77 : une danse, posee a la demande : l'original reprend sa place de mesure le temps du calcul
         const p = H.position.clone(), s = H.scale.x; H.position.set(0, 0, 0); H.scale.setScalar(1); H.add(A.sc); base = mixte;
-        try { return joue(nom, M); } finally { base = debout; remet(A.pose0); H.remove(A.sc); A.sc.updateMatrixWorld(true); H.position.copy(p); H.scale.setScalar(s); G.updateMatrixWorld(true); }
+        try { return joue(nom, M, libre); } finally { base = debout; remet(A.pose0); H.remove(A.sc); A.sc.updateMatrixWorld(true); H.position.copy(p); H.scale.setScalar(s); G.updateMatrixWorld(true); }
       };
     }
     remet(base);
@@ -3307,7 +3325,7 @@ function createViewer(container, cfg0, loader) {
   // un exemplaire affichable : squelette et matieres a lui, geometrie et images partagees
   const avStyle = (av, gait) => (av & 1 ? 1 : gait ? 2 : 0);   // 1.16.79 : 1 : variante feminine ; 2 : marche souple choisie ; 0 : animations du fichier
   function avatarGlb(A, mat, style) {   // style : avStyle
-    const fem = style === 1; if (style === 2 && A.poseur && !A.hom) A.hom = { walk: A.poseur('walk', AV_HOM) };
+    const fem = style === 1; if (style === 2 && A.poseur && !A.hom) A.hom = { walk: A.poseur('walk', AV_HOM, 'hom') };
     const G = new THREE.Group(), H = new THREE.Group(), c = A.sc.clone(true), de = new Map(), va = []; H.position.copy(A.H.p); H.rotation.y = A.H.r; H.scale.setScalar(A.H.s); G.add(H); H.add(c);
     const paire = (a, b) => { de.set(a, b); for (let i = 0; i < a.children.length; i++) paire(a.children[i], b.children[i]); }; paire(A.sc, c);
     const ms = new Map(), mm = (m, o) => { let n = ms.get(m); if (!n) { n = m.clone(); mat(n, o); ms.set(m, n); } return n; };
@@ -12646,7 +12664,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.16.79 (29/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.16.80 (29/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {

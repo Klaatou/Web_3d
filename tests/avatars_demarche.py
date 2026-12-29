@@ -51,6 +51,7 @@ async def main():
                     except Exception:
                         ok = False
                 rapport(ok, "avatar personnel, liste sur " + ("masculin", "feminin", "autre")[int(k)] + " : la demarche suit, chez l'autre aussi", (d, await v.ev(DUR % "==="), await q.ev(DUR % "!==")))
+            ec = await v.ev("window.__v.monAvatar.ecart"); rapport(0.08 < ec["fem"] <= 0.3, "1.16.80 : bras ouverts selon la carrure de l'homme en blouson", ec)
             # 1.16.79 : marche souple au choix, sur « masculin »
             for k, d in (("1", 1.167), ("0", H["d"]["walk"])):
                 await v.ev("k => { const s = document.getElementById('visAvGait'); s.value = k; s.dispatchEvent(new Event('change')); }", k); d = round(d * 100); ok = True

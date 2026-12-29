@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.80 - arms kept clear of the body, whatever the build
+- Seen by Klaatou: the arms are still too close to the body. The angle was the same for all, while a jacket, an armour or wide hips take more room.
+- The page now measures each avatar (width of the body at each height, thickness of the sleeves and hands) and opens the arms just enough to leave a gap at the elbow and at the hand: feminine walk and relaxed walk, 17 more degrees at most. The forearm hangs straighter than the upper arm.
+- Run, idle, dances and animations of the file: unchanged. `presence_server.py` does not change since 1.16.79.
+- Tests: `tests/avatars_demarche.py`. **Not tried**: Windows, Edge, phone.
+
 ### 29/12/2026: 1.16.79 - relaxed walk for the man, orb placed by the DJ
 - Asked by Klaatou: **a less heavy walk for the man, as an option**. Settings, "Walk": "the avatar's own" (default) or "relaxed". The relaxed walk applies to any avatar with a human skeleton, personal or offered, and the other visitors see it. On "female" the list is not shown: the feminine walk already applies. Run and idle stay those of the file.
 - It comes from a free take of the Carnegie Mellon database (07_07), made symmetrical, arms away from the body, calmer hips.
