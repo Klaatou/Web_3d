@@ -790,6 +790,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 29/12/2026 |            | 1.16.83 | Lot 1.16.83 : passe-muraille sans changement d'image, étiquette du mode |
 | 29/12/2026 |            | 1.16.84 | Lot 1.16.84 : boutons rangés dans un menu |
 | 29/12/2026 |            | 1.16.85 | Lot 1.16.85 : avatars proposés, danses et orbe dans la page autonome |
+| 29/12/2026 |            | 1.16.86 | Lot 1.16.86 : documents : région en un seul fichier, avatars, danse, passe-muraille, Menu |
 
 ## Commandes utiles
 

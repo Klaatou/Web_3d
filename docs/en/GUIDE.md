@@ -2,6 +2,23 @@
 
 *03/11/2026. For anyone who wants to put an OpenSim region in a web page: the path in order, from the simplest to the most complete. The § numbers refer to `MANUAL.md`. In the commands, `CHEMIN` is a path and `NOM` the name of the region.*
 
+## To begin: a region in a single file
+
+A whole region can fit in a single `.html` file. A double click on it, and you walk around: nothing to install, no site, no network. You can send it to a friend.
+
+1. You need the region as a `.glb` (§ 1.2 to start from an OAR).
+2. Open `glb-viewer.html`, from the `dist` folder of the repository, in the browser, and load the `.glb` in it. Region converted from an OAR: use **Open glTF folder** instead and choose its folder, to keep its doors, its lights and its vehicles.
+3. Click **Export standalone HTML**.
+4. Double-click the file you get.
+
+The same thing on the command line:
+
+```powershell
+python glb2html.py "CHEMIN\NOM.glb" -o "CHEMIN\NOM.html"
+```
+
+The rest of this guide is for going further: a site, several regions, other visitors.
+
 ## 1. Getting your region in 3D
 
 ### 1.1 The simplest: a ready-made package
@@ -51,7 +68,7 @@ The viewer opens in the browser; you open your `.glb` in it and place the zones:
 
 Two forms of page:
 
-- **Standalone**: a single file `NOM.html` that contains everything, model included. Easy to send, but everything must be redone at each change.
+- **Standalone**: a single file `NOM.html` that contains everything, model included. Opens with a double click, easy to send, but everything must be redone at each change. Differences with the site page: § 6.19.
 - **With a shell** (`--shared-shell`): an `index.html` shared by all the regions of the folder, plus `NOM.glb`, `NOM.config.json` and `NOM.zones.json`; address `index.html?region=NOM`. To be preferred: several regions, settings that can be changed without redoing everything, tool updates, "About", world map.
 
 ```powershell
@@ -72,7 +89,7 @@ All the options: `docs/REFERENCE_OPTIONS.md`.
 
 ## 4. Publishing
 
-- Copy the page folder to a web host (GitHub Pages or any web server). A page opened by double-click does not work; to try it at home:
+- Copy the page folder to a web host (GitHub Pages or any web server). A page with a shell does not open with a double click (only the standalone page does); to try it at home:
 
 ```powershell
 python -m http.server 8000
@@ -85,6 +102,8 @@ python -m http.server 8000
 ## 5. The other visitors: presence
 
 Seeing the other walkers and chatting needs a presence server: that of a host who welcomes you (note `CREATEURS.md`, in English `CREATORS.md`), or your own (`presence_server.py`, `PROCEDURES.md` § 6 and § 11). Walkers can also write to each other privately (private messages, "Ignore": manual § 7.25); the server refuses them with `--no-dm` (manual § 10.27). Moved objects are also seen by the other walkers, one holder at a time (manual § 10.31).
+
+Everyone chooses his avatar in the Settings, or brings his own (manual § 7.69). For the offered avatars and the dances to be there, also copy the `avatars` folder of `dist` next to `index.html`.
 
 ## 6. The tools and their role
 
@@ -100,3 +119,4 @@ All are in the `dist` folder of the repository.
 | `index.html` | the shared shell of the regions |
 | `carte.html` | the world map as a page on its own |
 | `presence_server.py` | presence server: positions, chat, moderation |
+| `assistant_server.py` | optional AI assistant of the home page: answers the visitors' questions (manual § 10.32) |

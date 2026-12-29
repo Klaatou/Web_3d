@@ -113,6 +113,12 @@ The DJ mode controls the sound, the picture and the light of a region **for all 
 | -------------- | -------------------------------------------------------------------------------------------- | -------------- |
 | **Spotlights** | fixed or sweeping (the sweep follows the shared clock: every visitor sees the same movement) | turns off / on, alone or by group |
 
+### Dance
+
+| Feature | What it gives | The DJ |
+| --- | --- | --- |
+| **Dance orb** | an orb placed in the region; a click on it makes the visitor dance, and all its dancers make the same movement | places, moves, removes, chooses the dance |
+
 ### Commands: three ways to give them
 
 - **The DJ window of the page** (parts 2 and 3), with the mouse, live.
@@ -206,6 +212,16 @@ For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with *
 If the region has a file `NOM.scenes.json` (5.6), the DJ window shows a **Scenes** section: one **▶ Play** button per scene. The scene sends its commands one after the other, as if you were clicking yourself. While it plays, its line says "2 Spectacle: line 3 / 4", its button becomes **■ Stop** (the rest is not played) and the other buttons are disabled. **Closing the page stops the scene.** A command that cannot be sent (the connection is lost, for example) stops the scene and says so.
 
 A badly written scene is marked "(error)" and disabled; the tooltip of its button gives the faulty line. The file is read again each time the DJ window is opened (not during a scene): to fix a scene, copy the file online again, then close and reopen the window.
+
+### 3.8 Dance orb
+
+1. In walk mode, at the place you want, click **Dance orb** in the DJ window. The orb arrives in front of you.
+2. Place it with the arrows, then **U** to put it down.
+3. **Choose the dance**: long click on the orb. There are ten dances; changing it changes the dance of all the dancers.
+4. The visitors click the orb to dance; one step, or another click, stops them.
+5. **Remove the dance orb**, at the same place of the window, deletes it for everyone.
+
+The appointed DJ can place it even if the objects of the region cannot be changed. The orb disappears when the region empties, unless the creator ticks **Keep** in **Modified**. A presence server 1.16.79 or later is needed, and the `avatars` folder next to the page.
 
 ---
 

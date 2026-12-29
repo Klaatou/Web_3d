@@ -10,6 +10,8 @@
 
 **À voir en grandeur réelle : [web3dgrid.com](https://web3dgrid.com/)**, le site de l'auteur : ses régions OpenSim issues des OAR disponibles sur le Web, à visiter depuis une seule [carte des mondes](https://web3dgrid.com/carte.html).
 
+**Une région entière dans un seul fichier** : web_3d peut mettre toute une région OpenSim dans un fichier `.html`. Un double clic, et vous vous promenez dedans : rien à installer, ni site, ni réseau. Pour en faire un : « Par où commencer ? », point 2.
+
 **Questions, aide, nouvelles : [rejoindre le serveur Discord](https://discord.gg/BDG9r5gXwr).**
 
 **web_3d** transforme une région d'un monde virtuel **OpenSim** (sauvegarde **OAR**) en une page web que l'on parcourt à pied, sans installation côté visiteur : l'OAR devient un modèle **glTF** (`.glb`), que la page web_3d (`index.html`) affiche avec **three.js** dans un navigateur ordinaire. L'interface de la page, du viewer et des outils existe en **français**, en **anglais**, en **italien**, en **allemand** et en **espagnol** (voir « Langue » plus bas).
@@ -21,6 +23,8 @@
 - **Marcher, courir, sauter et voler** dans la région : vue à la première personne, à la troisième ou caméra libre, avec collisions ; commandes à l'écran et mode tactile pour téléphones et tablettes (voir « Touches principales »).
 - **Visiter une région énorme** : elle est découpée en tuiles qui se chargent autour de l'avatar (voir « Régions en tuiles »).
 - **Retrouver la vie d'OpenSim** : lumières (de nuit aussi), flammes et textures animées, particules, objets qui tournent ou se déplacent, sons d'ambiance, portes et tiroirs qui s'ouvrent, textes flottants, prims souples ; chaque animation lourde se coupe dans les Réglages.
+- **Choisir son avatar** : une femme, un homme, un renard ou des formes simples, à la taille voulue ; ou **son propre avatar**, un fichier GLB ou VRM, vu aussi par les autres visiteurs (manuel § 7.69).
+- **S'asseoir, conduire, danser** : sur les sièges et dans les véhicules de la région ; un clic sur une orbe de danse lance l'une des dix danses. Un mur gêne ? **Passe-muraille** laisse passer à travers.
 - **Revenir en arrière** : Retour arrière ramène à l'endroit d'avant le dernier saut, même dans une autre région ou sur un autre site ; la fenêtre **Lieux** garde tous les endroits visités.
 - **Déplacer, effacer, importer des objets** depuis la page, sous les yeux des autres visiteurs ; le créateur choisit ce qui est gardé et peut l'interdire.
 - **Placer des zones** dans le modèle : points d'arrivée, portails vers une autre région, panneaux, liens web, commandes Home Assistant, **images sur les murs** (JPEG, PNG, GIF animé, ou **diaporama** d'un dossier d'images ; une image peut aussi servir de portail, de radio, de musique ou de commande) **radio** (un ou plusieurs flux Icecast / SHOUTcast joués à portée en promenade, chacun avec sa pochette, son lien, sa description et son volume), **musique** (les fichiers son d'un dossier, joués en boucle à portée), **écrans vidéo** sur un mur (un fichier ou un dossier, son à portée) **liens en fenêtre flottante** (le mini lecteur : une page web ou YouTube, sans quitter la région) et **modèles 3D** posés à part (un fichier `.glb`, par exemple un poste de radio sur une zone radio).
@@ -33,21 +37,26 @@
 **1. Juste essayer** (rien à installer côté visiteur)  
 → [Démo en ligne](https://klaatou.github.io/Web_3d_demo/)
 
-**2. Mettre ma propre région en ligne le plus simplement possible**  
+**2. Mettre ma région dans un seul fichier, à garder ou à envoyer**  
+→ Ouvre `dist/glb-viewer.html` de ce dépôt dans ton navigateur  
+→ Charge ton fichier `.glb`, puis clique **Exporter HTML autonome**  
+→ Double-clique sur le `.html` obtenu : tu te promènes dans ta région
+
+**3. Mettre ma propre région en ligne le plus simplement possible**  
 → Télécharge le paquet **region-simple.zip** sur la [page des versions](https://github.com/Klaatou/Web_3d/releases/latest)  
 → Mets ton fichier `.glb` à la place de `site/region.glb`  
 → Lance `lancer-region.bat` (Windows) / `.command` (macOS) / `.sh` (Linux)
 
-**3. Convertir mon OAR OpenSim en GLB**  
+**4. Convertir mon OAR OpenSim en GLB**  
 → Voir `docs/fr/GUIDE.md` § 1.2 (nécessite convoar : sous Windows, ou sous Linux avec Mono)
 
-**4. Aller plus loin** (plusieurs régions, carte, présence, tuiles, zones…)  
+**5. Aller plus loin** (plusieurs régions, carte, présence, tuiles, zones…)  
 → Commencer par `docs/fr/GUIDE.md`  
 → Puis `docs/fr/INDEX.md` pour trouver exactement ce dont tu as besoin
 
 ## Deux sortes de page
 
-- **Page autonome** : un seul fichier `.html` qui contient tout, modèle compris. On peut l'envoyer ou la donner à n'importe qui : elle s'ouvre depuis le disque, dans un navigateur, sans serveur web ni autre fichier. Limites : les zones image n'affichent rien quand la page est ouverte depuis le disque (elles demandent un hébergement web), et une région en tuiles n'a pas d'export autonome.
+- **Page autonome** : un seul fichier `.html` qui contient tout, modèle compris. On peut l'envoyer ou la donner à n'importe qui : elle s'ouvre d'un double clic, dans un navigateur, sans serveur web ni autre fichier, avec les avatars, les danses, les portes, les lumières et les véhicules. Limites, quand elle est ouverte depuis le disque : pas de zones image, de modèles posés à part ni de listes de musique (ils demandent un hébergement web) ; et une région en tuiles n'a pas d'export autonome. Tableau complet des différences : manuel § 6.19.
 - **Page avec coquille** : une page commune `index.html` (la coquille) affiche toutes les régions du site ; chaque région garde ses fichiers à côté (`NOM.glb`, `NOM.config.json`, `NOM.zones.json`). Elle doit être servie en http/https : c'est la forme à publier, et celle à choisir pour plusieurs régions, la carte et le serveur de présence (voir « Un site : une coquille, un dossier par région » et « Mode modulaire et coquille commune » plus bas).
 
 **Ce qui demande un serveur** : seul le serveur de présence demande autre chose qu'un hébergement web de base (c'est un programme Python, avec le paquet `websockets`, qui doit tourner sur un serveur). La page, la carte, les images et les zones sont de simples fichiers que n'importe quel hébergement web de base peut servir (la démo est sur GitHub Pages) ; seule une zone Home Assistant appelle votre propre Home Assistant.
@@ -172,7 +181,7 @@ Pour un modèle énorme, `glb2tiles.py` écrit les tuiles, et `glb2html.py --til
 - **Fenêtres** : Aide (H), Informations (I), Arrivées (L), Réglages (O) et Son (radio, musique, vidéo ; manuel § 7.66), déplaçables et retenues par le navigateur ; bouton « Copier le diagnostic » ; « Journal des visites… » quand la page a un serveur de présence.
 - **Commandes à l'écran** : ligne d'état, flèches 3 x 3 (touche K), mode tactile pour téléphone et tablette.
 - **Rendu léger** : résolution, images par seconde, vue d'ensemble seule, rayon des tuiles, anticrénelage (`--light`).
-- **Présence et chat** : visiteurs en temps réel, couleur et forme d'avatar (quille, humanoïde, robot, animal doux ; masculin ou féminin), chat avec historique, pseudo cité, **messages privés** (une fenêtre flottante par correspondant, « Ignorer », enregistrement local ; manuel § 7.25 et § 10.27), fenêtre **Visiteurs** pour repérer et rejoindre un autre promeneur (manuel § 7.71) ; la page dit pourquoi la connexion s'est fermée.
+- **Présence et chat** : visiteurs en temps réel, couleur et forme d'avatar (femme, homme, renard, quatre formes simples, ou avatar personnel en GLB ; manuel § 7.69), chat avec historique, pseudo cité, **messages privés** (une fenêtre flottante par correspondant, « Ignorer », enregistrement local ; manuel § 7.25 et § 10.27), fenêtre **Visiteurs** pour repérer et rejoindre un autre promeneur (manuel § 7.71) ; la page dit pourquoi la connexion s'est fermée.
 - **Animer un spectacle en direct (DJ)** : une personne désignée par le créateur, le « DJ », pilote **pour tous les visiteurs en même temps** : la musique et les vidéos, les projecteurs (un par un ou par groupe), les radios et les micros du public. Des **scènes** (des boutons qui jouent une suite d'actions, par exemple « éteindre les lumières, lancer la vidéo, attendre 3 secondes ») évitent de tout faire à la main ; `tools/regie.py` fait la même chose depuis un fichier texte. Pour commencer : le « Démarrage rapide » de `docs/fr/TUTO_DJ.md` (10 minutes, à copier-coller).
 
 ## Touches principales

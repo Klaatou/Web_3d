@@ -113,6 +113,12 @@ Le mode DJ pilote, **pour tous les visiteurs en même temps**, le son, l'image e
 | --- | --- | --- |
 | **Projecteurs** | fixes ou balayants (le balayage suit l'horloge commune : tous les visiteurs voient le même mouvement) | éteint / allume, seul ou par groupe |
 
+### La danse
+
+| Possibilité | Ce que ça donne | Le DJ |
+| --- | --- | --- |
+| **Orbe de danse** | une orbe posée dans la région ; un clic dessus fait danser le visiteur, et tous ses danseurs font le même mouvement | pose, déplace, retire, choisit la danse |
+
 ### Les commandes : trois façons de les donner
 
 - **La fenêtre DJ de la page** (parties 2 et 3), à la souris, en direct.
@@ -206,6 +212,16 @@ Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arr�
 Si la région a un fichier `NOM.scenes.json` (5.6), la fenêtre DJ montre une section **Scènes** : un bouton **▶ Jouer** par scène. La scène envoie ses commandes l'une après l'autre, comme si tu cliquais toi-même. Pendant qu'elle joue, sa ligne dit « 2 Spectacle : ligne 3 / 4 », son bouton devient **■ Arrêter** (la suite n'est pas jouée) et les autres boutons sont désactivés. **Fermer la page arrête la scène.** Une commande qui ne peut pas partir (plus de connexion, par exemple) arrête la scène et le dit.
 
 Une scène mal écrite est marquée « (erreur) » et désactivée ; la bulle de son bouton donne la ligne en cause. Le fichier est relu à chaque ouverture de la fenêtre DJ (pas pendant une scène) : pour corriger une scène, recopie le fichier en ligne, puis ferme et rouvre la fenêtre.
+
+### 3.8 Orbe de danse
+
+1. En promenade, à l'endroit voulu, clique **Orbe de danse** dans la fenêtre DJ. L'orbe arrive devant toi.
+2. Place-la avec les flèches, puis **U** pour la poser.
+3. **Choisir la danse** : clic long sur l'orbe. Il y a dix danses ; en changer change celle de tous les danseurs.
+4. Les visiteurs cliquent sur l'orbe pour danser ; un pas, ou un autre clic, les arrête.
+5. **Retirer l'orbe de danse**, au même endroit de la fenêtre, l'efface pour tous.
+
+Le DJ nommé peut la poser même si les objets de la région ne sont pas modifiables. L'orbe disparaît quand la région se vide, sauf si le créateur coche **Garder** dans **Modifiés**. Il faut un serveur de présence 1.16.79 ou plus récent, et le dossier `avatars` à côté de la page.
 
 ---
 

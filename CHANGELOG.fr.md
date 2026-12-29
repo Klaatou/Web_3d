@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.86 - documents : une région dans un seul fichier, avatars, danse
+- Constat de Klaatou : la page autonome passe inaperçue, et des documents sont en retard. **La région dans un seul fichier** est maintenant expliquée en tête du README et du guide, avec les étapes.
+- **Corrigé** : le guide disait qu'une page ouverte d'un double clic ne marche pas ; c'est vrai de la page avec coquille seulement.
+- **README, vue d'ensemble, fiche du visiteur, index** : avatars proposés et personnels, orbe de danse, passe-muraille, bouton Menu. L'assistant IA lit ces documents.
+- **Quatre procédures simples de plus** (§ 30 à § 33) : avatar, danse, traverser un mur, région dans un seul fichier. Les procédures disent quels boutons sont maintenant dans Menu.
+- **Tutoriel du DJ** : orbe de danse (§ 3.8).
+- Aucun changement de fonctionnement ; `presence_server.py` ne change pas depuis la 1.16.82.
+
 ### 29/12/2026 : 1.16.85 - avatars, danses et orbe dans la page autonome
 - Demande de Klaatou : la page autonome (un seul `.html`) contient d'office les avatars proposés, les dix danses et l'orbe de danse. **Cause** : la page ne les cherchait que dans le dossier `avatars` d'un site, et un navigateur interdit cette lecture à une page ouverte depuis le disque.
 - `glb2html.py` les porte en lui (2,7 Mo de plus par page) : il marche aussi copié seul. `--no-avatars` : page plus légère, sans eux. Rien avec `--no-walk`, `--modular` ou `--shared-shell`.

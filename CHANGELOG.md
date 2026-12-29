@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.86 - documents: a region in a single file, avatars, dance
+- Seen by Klaatou: the standalone page goes unnoticed, and some documents are late. **The region in a single file** is now explained at the top of the README and of the guide, with the steps.
+- **Fixed**: the guide said that a page opened with a double click does not work; this is only true of the page with a shell.
+- **README, overview, visitor sheet, index**: offered and personal avatars, dance orb, walk through walls, Menu button. The AI assistant reads these documents.
+- **Four more simple procedures** (§ 30 to § 33): avatar, dance, going through a wall, region in a single file. The procedures say which buttons are now in Menu.
+- **DJ tutorial**: dance orb (§ 3.8).
+- No change in how things work; `presence_server.py` does not change since 1.16.82.
+
 ### 29/12/2026: 1.16.85 - avatars, dances and orb in the standalone page
 - Asked by Klaatou: the standalone page (a single `.html`) contains by default the offered avatars, the ten dances and the dance orb. **Cause**: the page only looked for them in the `avatars` folder of a site, and a browser forbids this reading to a page opened from the disk.
 - `glb2html.py` carries them (2.7 MB more per page): it also works when copied alone. `--no-avatars`: lighter page, without them. Nothing with `--no-walk`, `--modular` or `--shared-shell`.

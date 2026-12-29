@@ -35,7 +35,7 @@ This page says **which document to read for what**. The French documents carry t
 | see a region at night, impose night on everyone (`--night`, `night on`) | `MANUAL.md` § 5.27; `REFERENCE_JSON.md` § 11.3 |
 | open the doors and drawers of an OAR (click, long click, `--doors-only`) | `MANUAL.md` § 5.28 and § 3.4; `CONVERT_OARS.md` § 11; `REFERENCE_JSON.md` § 11.15 |
 | make the pumps, drones and shuttles of an OAR move (programmed movements) | `MANUAL.md` § 3.4; `REFERENCE_JSON.md` § 11.16 |
-| make a single `.html` with the doors, lights and particles of the OAR | `MANUAL.md` § 6.18 |
+| put a region in a single `.html`, to open with a double click or to send (standalone page); what it contains or not | `GUIDE.md`, first part; `SIMPLE_PROCEDURES.md` § 33; `MANUAL.md` § 6.18 and § 6.19 |
 | open a link in a floating window, YouTube included (`frame` key) | `MANUAL.md` § 5.7.1 |
 | understand which sound source speaks, mute the sound (Sound window, N key) | `MANUAL.md` § 5.22 and § 7.66 |
 | write or edit a zone by hand in `NOM.zones.json` (JSON block of a radio, music, link, portal, picture, video), without the viewer | `SIMPLE_PROCEDURES.md` § 29; `REFERENCE_JSON.md` § 11.4 |
@@ -54,6 +54,10 @@ This page says **which document to read for what**. The French documents carry t
 | make an object drivable, set a vehicle and the driver's place (creator) | `SIMPLE_PROCEDURES.md` § 20; `MANUAL.md` § 5.30; `REFERENCE_JSON.md` § 11.22 |
 | make a door without a script openable, a car door; set its hinge (creator) | `SIMPLE_PROCEDURES.md` § 21; `MANUAL.md` § 7.72 |
 | sit, lie down, set the place of my avatar | `SIMPLE_PROCEDURES.md` § 22; `MANUAL.md` § 7.70 |
+| change my avatar, bring my own avatar (GLB, VRM), set its size or its walk | `SIMPLE_PROCEDURES.md` § 30; `MANUAL.md` § 7.69 |
+| dance, place a dance orb, choose the dance | `SIMPLE_PROCEDURES.md` § 31; `DJ_TUTORIAL.md` § 3.8; `MANUAL.md` § 7.69 |
+| go through a wall (Walk through walls) | `SIMPLE_PROCEDURES.md` § 32; `MANUAL.md` § 7.69 |
+| find a button (Menu) | `PROCEDURES.md` § 10; `MANUAL.md` § 7.69 |
 | put out or light a fire, a candle, a lamp, all the fires; mute an ambient sound | `SIMPLE_PROCEDURES.md` § 23; `MANUAL.md` § 5.32 and § 7.45 |
 | delete or remove a sound from my region for good, export the sounds (creator) | `SIMPLE_PROCEDURES.md` § 23; `MANUAL.md` § 7.72 and § 7.73 |
 | locate the doors, vehicles, seats, sounds through the walls (Display); hide the buttons for a picture (Clean screen) | `SIMPLE_PROCEDURES.md` § 24; `MANUAL.md` § 7.45 |

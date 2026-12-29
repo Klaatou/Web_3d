@@ -386,7 +386,7 @@ Does it drive sideways? **Y**, at the wheel, turns its front by 90° at each pre
 2. Choose the kind: **Car**, **Motorcycle**, **Boat**, **Flying craft**, **Helicopter** or **Submarine**. An arrow shows the front; correct it if needed.
 3. Set the speed (**Slower**, **Faster**) and the engine noise, then **Try**.
 4. **Driver's place**: at the wheel, long click on the avatar, move it, then **Keep this place for everyone**.
-5. **Keep the setting in the file**: **Export region** or **Export tile**, and replace the file of the site. A new conversion of the OAR makes the GLB again: the setting is no longer in it.
+5. **Keep the setting in the file**: **Export region** or **Export tile** (in **Menu**, Objects group), and replace the file of the site. A new conversion of the OAR makes the GLB again: the setting is no longer in it.
 
 **Set the vehicle** corrects a vehicle of the OAR in the same way. **No longer drivable** removes the setting. Details: `MANUAL.md` § 5.30.
 
@@ -399,7 +399,7 @@ Does it drive sideways? **Y**, at the wheel, turns its front by 90° at each pre
 3. **Make openable**, then **Hinges on the left**, **Hinges on the right** or **Sliding**. The door moves at once, to show the result.
 4. **Adjust the door**: **Reverse**, **Stays open** or closing after a few seconds, with or without noise, **Closed position**, **Opening** and **Hinge**.
 5. **Double door**: set one leaf, then the other, then **Link to the previous door**.
-6. **Keep the door in the file**: **Export region** or **Export tile**, and replace the file of the site. An object exported alone keeps its doors too.
+6. **Keep the door in the file**: **Export region** or **Export tile** (in **Menu**, Objects group), and replace the file of the site. An object exported alone keeps its doors too.
 
 A door made in one piece with its wall cannot open. Details: `MANUAL.md` § 7.72.
 
@@ -413,7 +413,7 @@ A door made in one piece with its wall cannot open. Details: `MANUAL.md` § 7.72
 4. **Done** closes the pad. The browser remembers the place for this seat.
 5. **Stand up**: move forward, or **Space**.
 
-The dances and poses of the OAR are not taken over. Details: `MANUAL.md` § 7.70.
+The dances and poses of the OAR are not taken over; to dance: § 31. Details: `MANUAL.md` § 7.70.
 
 ## 23. Turn off a fire, a lamp or a sound
 
@@ -427,8 +427,8 @@ The dances and poses of the OAR are not taken over. Details: `MANUAL.md` § 7.70
 
 **I want to remove a sound for good** (creator of the region, § 20).
 
-1. Long click on the marker or the disc of the sound, then **Delete**. A mistake is undone in **Deleted**, with **Restore**.
-2. **Export the sounds**: the page downloads `NOM.zones.json`.
+1. Long click on the marker or the disc of the sound, then **Delete**. A mistake is undone in **Menu**, **Deleted**, with **Restore**.
+2. **Menu**, **Export the sounds**: the page downloads `NOM.zones.json`.
 3. Copy this file to the folder of the region, in place of the old one, and publish. The sound does not come back at the next conversion of the OAR.
 
 Details: `MANUAL.md` § 5.32, § 7.45 and § 7.72.
@@ -453,7 +453,7 @@ Does a region in tiles look empty in the distance? **Detailed scenery**, in the 
 2. Click the object, within 6 m, then **Export**. To leave a part aside (the base of a car): **Element**, click the part, **Delete**, then untick **Element**, click the object and **Export**.
 3. In Blender, import the `.glb` and rework it. Do not join a door to the rest (Ctrl+J) nor apply its transformations (Ctrl+A): it would no longer open.
 4. In the glTF export of Blender, tick **Include > Data > Custom Properties**.
-5. In the page, tick **Compress GLBs** again, then **Import GLB**, and place the object with the pad.
+5. In the page, tick **Compress GLBs** again, then **Menu**, **Import GLB**, and place the object with the pad.
 
 **Is the file refused, too heavy?** The limit is 50 MB, counted after compression when **Compress GLBs** is ticked. If it is still refused, reduce the size of its images. Details: `MANUAL.md` § 7.72 and § 7.73.
 
@@ -631,3 +631,73 @@ document.getElementById('q').onsubmit = async e => {
 ```
 
 No zone left in the page? A comma or a quotation mark is missing: put the copy back. All the keys: `REFERENCE_JSON.md` § 11.4. For a 3D model: § 18.
+
+## 30. Choose your avatar, or bring your own
+
+**I want to change my avatar.** Any visitor can do it.
+
+1. **Settings** (**O** key), Avatar part.
+2. Choose male, female or other, then click a thumbnail: woman, man, fox or simple shape.
+3. **Size**: from 0.20 to 5 m. **Walk**: the avatar's own, or relaxed (on female, the female walk applies by itself).
+
+**I want to come with my own avatar.** You need a **GLB** or **VRM** file with a skeleton, for example a Grab3D character.
+
+1. Settings, **My avatar (GLB)…**, then **Choose a file…**.
+2. The page checks it and shows it at rest, walking, running and sitting. If it walks sideways: **Fix the direction**.
+3. **Use this avatar**.
+
+- **Where the file goes**: it stays in the browser. During the visit, a lighter copy goes through the presence server so that the others see it; it is forgotten when you leave. On another site, you must choose it again.
+- **Weight**: above 15 MB or 100,000 triangles, the page warns that the display may slow down.
+- **Another outfit**: it is another file. The clothes are part of the avatar.
+
+**The avatars of the others slow my page down.** Settings, Light rendering, **Personal avatars of the others**: nearby (20 m) or none.
+
+**The woman, the man and the fox are missing on my site?** Copy the `avatars` folder of `dist` next to `index.html`. Details: `MANUAL.md` § 7.69.
+
+## 31. Dance, place a dance orb
+
+**I want to dance.** Click a dance orb. One step, or another click, stops.
+
+**I want to place an orb.** You must be the creator of the region (§ 20) or the appointed DJ.
+
+1. While walking, click **Dance orb**: in the **DJ** window, or in **Menu**, Objects group, if there is no DJ window.
+2. Place it with the arrows, then **U** to put it down.
+3. **Choose the dance**: long click on the orb. There are ten dances, the same one for all its dancers.
+4. **Keep it** when everyone has left: **Menu**, **Modified**, **Keep** box (creator).
+5. **Remove it**: the same button, which has become **Remove the dance orb**.
+
+**An object of the region can also make people dance**, for example a dance floor or an old dance ball: click it, then **Make people dance** (creator).
+
+In a standalone page without a presence server, the visitor is alone: he can place the orb himself. Details: `MANUAL.md` § 7.69.
+
+## 32. Go through a wall
+
+**I am stuck, or a door does not open.** Any visitor can do it, and it only applies to him.
+
+1. While walking: **Menu**, Move around group, **Walk through walls**.
+2. Move forward: the walls and the objects no longer stop you. The floors, the storeys, the steps and the ramps still carry you.
+3. **Back to normal**: click the label "Through walls ✕", at the top of the screen. Leaving walk mode turns it off too.
+
+Details: `MANUAL.md` § 7.69.
+
+## 33. Put a region in a single file
+
+**I want to give my region to someone, without a web site.** He receives an `.html` file, double-clicks it and walks around.
+
+1. Open `glb-viewer.html`, from the `dist` folder, in the browser.
+2. **Open glTF folder**, and choose the folder of the region: its doors, its lights and its vehicles will be in the page. With the `.glb` alone, they would not.
+3. Click **Export standalone HTML**.
+4. **Check**: double-click the file you get.
+
+The same thing on the command line, from the `dist` folder:
+
+```powershell
+python .\glb2html.py "CHEMIN\NOM\NOM.glb" -o "CHEMIN\NOM.html"
+```
+
+- **Lighter**: untick "Offered avatars, dances and orb in the standalone HTML", or add `--no-avatars` to the command (2.7 MB less).
+- **What is not in it**: the pictures of the image zones, the models placed separately, the music lists and the ambient sounds. Choose a region that does not depend on them.
+- **Region in tiles**: not possible, a single GLB is needed.
+- **After a change**: make the file again.
+
+Table of the differences with a site page: `MANUAL.md` § 6.19.

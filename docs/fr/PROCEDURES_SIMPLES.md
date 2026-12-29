@@ -386,7 +386,7 @@ Il roule de travers ? **Y**, au volant, tourne son avant de 90° par appui.
 2. Choisir le genre : **Voiture**, **Moto**, **Bateau**, **Engin volant**, **Hélicoptère** ou **Sous-marin**. Une flèche montre l'avant ; le corriger si besoin.
 3. Régler la vitesse (**Moins vite**, **Plus vite**) et le bruit du moteur, puis **Essayer**.
 4. **Place du conducteur** : au volant, clic long sur l'avatar, le déplacer, puis **Garder cette place pour tous**.
-5. **Garder le réglage dans le fichier** : **Exporter région** ou **Exporter tuile**, et remplacer le fichier du site. Une nouvelle conversion de l'OAR refait le GLB : le réglage n'y est plus.
+5. **Garder le réglage dans le fichier** : **Exporter région** ou **Exporter tuile** (dans **Menu**, groupe Objets), et remplacer le fichier du site. Une nouvelle conversion de l'OAR refait le GLB : le réglage n'y est plus.
 
 **Régler le véhicule** corrige de même un véhicule de l'OAR. **Ne plus piloter** retire le réglage. Détails : `MANUEL.md` § 5.30.
 
@@ -399,7 +399,7 @@ Il roule de travers ? **Y**, au volant, tourne son avant de 90° par appui.
 3. **Rendre ouvrable**, puis **Gonds à gauche**, **Gonds à droite** ou **Coulissante**. La porte bouge aussitôt, pour montrer le résultat.
 4. **Régler la porte** : **Inverser**, **Reste ouverte** ou fermeture après quelques secondes, avec ou sans bruit, **Position fermée**, **Ouverture** et **Charnière**.
 5. **Porte double** : régler un battant, puis l'autre, puis **Relier à la porte précédente**.
-6. **Garder la porte dans le fichier** : **Exporter région** ou **Exporter tuile**, et remplacer le fichier du site. Un objet exporté seul garde aussi ses portes.
+6. **Garder la porte dans le fichier** : **Exporter région** ou **Exporter tuile** (dans **Menu**, groupe Objets), et remplacer le fichier du site. Un objet exporté seul garde aussi ses portes.
 
 Une porte faite d'un seul morceau avec son mur ne peut pas s'ouvrir. Détails : `MANUEL.md` § 7.72.
 
@@ -413,7 +413,7 @@ Une porte faite d'un seul morceau avec son mur ne peut pas s'ouvrir. Détails : 
 4. **Terminé** ferme le pavé. Le navigateur retient la place pour ce siège.
 5. **Se lever** : avancer, ou **Espace**.
 
-Les danses et les poses de l'OAR ne sont pas reprises. Détails : `MANUEL.md` § 7.70.
+Les danses et les poses de l'OAR ne sont pas reprises ; pour danser : § 31. Détails : `MANUEL.md` § 7.70.
 
 ## 23. Éteindre un feu, une lampe ou un son
 
@@ -427,8 +427,8 @@ Les danses et les poses de l'OAR ne sont pas reprises. Détails : `MANUEL.md` §
 
 **Je veux retirer un son pour de bon** (créateur de la région, § 20).
 
-1. Clic long sur le repère ou le rond du son, puis **Effacer**. Une erreur se rattrape dans **Effacés**, avec **Restaurer**.
-2. **Exporter les sons** : la page télécharge `NOM.zones.json`.
+1. Clic long sur le repère ou le rond du son, puis **Effacer**. Une erreur se rattrape dans **Menu**, **Effacés**, avec **Restaurer**.
+2. **Menu**, **Exporter les sons** : la page télécharge `NOM.zones.json`.
 3. Copier ce fichier dans le dossier de la région, à la place de l'ancien, et publier. Le son ne revient pas à la conversion suivante de l'OAR.
 
 Détails : `MANUEL.md` § 5.32, § 7.45 et § 7.72.
@@ -453,7 +453,7 @@ Une région en tuiles paraît vide au loin ? **Décor détaillé**, dans le cart
 2. Cliquer sur l'objet, à 6 m au plus, puis **Exporter**. Pour laisser une partie de côté (le socle d'une voiture) : **Élément**, clic sur la partie, **Effacer**, puis décocher **Élément**, cliquer sur l'objet et **Exporter**.
 3. Dans Blender, importer le `.glb` et le retoucher. Ne pas joindre une porte au reste (Ctrl+J) ni appliquer ses transformations (Ctrl+A) : elle ne s'ouvrirait plus.
 4. À l'export glTF de Blender, cocher **Include > Data > Custom Properties**.
-5. Dans la page, recocher **Compresser les GLB**, puis **Importer GLB**, et poser l'objet avec le pavé.
+5. Dans la page, recocher **Compresser les GLB**, puis **Menu**, **Importer GLB**, et poser l'objet avec le pavé.
 
 **Le fichier est refusé, trop lourd ?** La limite est de 50 Mo, comptée après compression quand **Compresser les GLB** est coché. S'il est refusé quand même, réduire la taille de ses images. Détails : `MANUEL.md` § 7.72 et § 7.73.
 
@@ -631,3 +631,73 @@ document.getElementById('q').onsubmit = async e => {
 ```
 
 Plus aucune zone dans la page ? Une virgule ou un guillemet manque : remettre la copie. Toutes les clés : `REFERENCE_JSON.md` § 11.4. Pour un modèle 3D : § 18.
+
+## 30. Choisir son avatar, ou apporter le sien
+
+**Je veux changer d'avatar.** Tout visiteur peut le faire.
+
+1. **Réglages** (touche **O**), partie Avatar.
+2. Choisir masculin, féminin ou autre, puis cliquer sur une vignette : femme, homme, renard ou forme simple.
+3. **Taille** : de 0,20 à 5 m. **Démarche** : celle de l'avatar, ou souple (sur féminin, la marche féminine s'applique d'office).
+
+**Je veux venir avec mon propre avatar.** Il faut un fichier **GLB** ou **VRM** avec un squelette, par exemple un personnage de Grab3D.
+
+1. Réglages, **Mon avatar (GLB)…**, puis **Choisir un fichier…**.
+2. La page le contrôle et le montre au repos, en marche, en course et assis. S'il marche de travers : **Corriger le sens**.
+3. **Utiliser cet avatar**.
+
+- **Où va le fichier** : il reste dans le navigateur. Pendant la visite, une copie allégée passe par le serveur de présence pour que les autres le voient ; elle est oubliée au départ. Sur un autre site, il faut le choisir de nouveau.
+- **Poids** : au-delà de 15 Mo ou de 100 000 triangles, la page prévient que l'affichage peut ralentir.
+- **Une autre tenue** : c'est un autre fichier. Les vêtements font partie de l'avatar.
+
+**Les avatars des autres ralentissent ma page.** Réglages, Rendu léger, **Avatars personnels des autres** : proches (20 m) ou aucun.
+
+**Il manque la femme, l'homme et le renard sur mon site ?** Copier le dossier `avatars` de `dist` à côté de `index.html`. Détails : `MANUEL.md` § 7.69.
+
+## 31. Danser, poser une orbe de danse
+
+**Je veux danser.** Cliquer sur une orbe de danse. Un pas, ou un autre clic, arrête.
+
+**Je veux poser une orbe.** Il faut être le créateur de la région (§ 20) ou le DJ désigné.
+
+1. En promenade, cliquer **Orbe de danse** : dans la fenêtre **DJ**, ou dans **Menu**, groupe Objets, s'il n'y a pas de fenêtre DJ.
+2. La placer avec les flèches, puis **U** pour la poser.
+3. **Choisir la danse** : clic long sur l'orbe. Il y a dix danses, la même pour tous ses danseurs.
+4. **La garder** quand tout le monde est parti : **Menu**, **Modifiés**, case **Garder** (créateur).
+5. **La retirer** : le même bouton, devenu **Retirer l'orbe de danse**.
+
+**Un objet de la région peut aussi faire danser**, par exemple une piste ou une ancienne boule de danse : cliquer dessus, puis **Faire danser** (créateur).
+
+Dans une page autonome sans serveur de présence, le visiteur est seul : il peut poser l'orbe lui-même. Détails : `MANUEL.md` § 7.69.
+
+## 32. Passer à travers un mur
+
+**Je suis coincé, ou une porte ne s'ouvre pas.** Tout visiteur peut le faire, et cela ne vaut que pour lui.
+
+1. En promenade : **Menu**, groupe Se déplacer, **Passe-muraille**.
+2. Avancer : les murs et les objets n'arrêtent plus. Les sols, les étages, les marches et les rampes portent toujours.
+3. **Revenir à la normale** : cliquer sur l'étiquette « Passe-muraille ✕ », en haut de l'écran. Quitter la promenade le coupe aussi.
+
+Détails : `MANUEL.md` § 7.69.
+
+## 33. Mettre une région dans un seul fichier
+
+**Je veux donner ma région à quelqu'un, sans site web.** Il reçoit un fichier `.html`, double-clique dessus et se promène.
+
+1. Ouvrir `glb-viewer.html`, du dossier `dist`, dans le navigateur.
+2. **Ouvrir dossier glTF**, et choisir le dossier de la région : ses portes, ses lumières et ses véhicules seront dans la page. Avec le `.glb` seul, ils n'y seraient pas.
+3. Cliquer **Exporter HTML autonome**.
+4. **Vérifier** : double-cliquer sur le fichier obtenu.
+
+La même chose en ligne de commande, depuis le dossier `dist` :
+
+```powershell
+python .\glb2html.py "CHEMIN\NOM\NOM.glb" -o "CHEMIN\NOM.html"
+```
+
+- **Plus léger** : décocher « Avatars proposés, danses et orbe dans le HTML autonome », ou ajouter `--no-avatars` à la commande (2,7 Mo de moins).
+- **Ce qui n'y est pas** : les images des zones image, les modèles posés à part, les listes de musique et les sons d'ambiance. Choisir une région qui n'en dépend pas.
+- **Région en tuiles** : pas possible, il faut un seul GLB.
+- **Après un changement** : refaire le fichier.
+
+Tableau des différences avec une page de site : `MANUEL.md` § 6.19.

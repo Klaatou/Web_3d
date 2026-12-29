@@ -2,6 +2,23 @@
 
 *03/11/2026. Pour qui veut mettre une région OpenSim dans une page web : le chemin dans l'ordre, du plus simple au plus complet. Les numéros de § renvoient à `MANUEL.md`. Dans les commandes, `CHEMIN` est un chemin et `NOM` le nom de la région.*
 
+## Pour commencer : une région dans un seul fichier
+
+Toute une région peut tenir dans un seul fichier `.html`. Un double clic dessus, et on se promène : ni installation, ni site, ni réseau. On peut l'envoyer à un ami.
+
+1. Il faut la région en `.glb` (§ 1.2 pour partir d'un OAR).
+2. Ouvrir `glb-viewer.html`, du dossier `dist` du dépôt, dans le navigateur, et y charger le `.glb`. Région convertie d'un OAR : prendre plutôt **Ouvrir dossier glTF** et choisir son dossier, pour garder ses portes, ses lumières et ses véhicules.
+3. Cliquer **Exporter HTML autonome**.
+4. Double-cliquer sur le fichier obtenu.
+
+La même chose en ligne de commande :
+
+```powershell
+python glb2html.py "CHEMIN\NOM.glb" -o "CHEMIN\NOM.html"
+```
+
+La suite de ce guide sert à aller plus loin : un site, plusieurs régions, d'autres visiteurs.
+
 ## 1. Obtenir sa région en 3D
 
 ### 1.1 Le plus simple : un paquet prêt à l'emploi
@@ -51,7 +68,7 @@ Le viewer s'ouvre dans le navigateur ; on y ouvre son `.glb` et on y pose les zo
 
 Deux formes de page :
 
-- **Autonome** : un seul fichier `NOM.html` qui contient tout, modèle compris. Simple à envoyer, mais tout est à refaire à chaque changement.
+- **Autonome** : un seul fichier `NOM.html` qui contient tout, modèle compris. S'ouvre d'un double clic, simple à envoyer, mais tout est à refaire à chaque changement. Différences avec la page de site : § 6.19.
 - **Avec coquille** (`--shared-shell`) : une `index.html` commune à toutes les régions du dossier, plus `NOM.glb`, `NOM.config.json` et `NOM.zones.json` ; adresse `index.html?region=NOM`. À préférer : plusieurs régions, réglages modifiables sans tout refaire, mises à jour des outils, « À propos », carte des mondes.
 
 ```powershell
@@ -72,7 +89,7 @@ Toutes les options : `docs/REFERENCE_OPTIONS.md`.
 
 ## 4. Publier
 
-- Copier le dossier de la page sur un hébergement web (GitHub Pages ou tout serveur web). Une page ouverte par double-clic ne marche pas ; pour essayer chez soi :
+- Copier le dossier de la page sur un hébergement web (GitHub Pages ou tout serveur web). Une page avec coquille ne s'ouvre pas d'un double clic (seule la page autonome le permet) ; pour l'essayer chez soi :
 
 ```powershell
 python -m http.server 8000
@@ -84,7 +101,9 @@ python -m http.server 8000
 
 ## 5. Les autres visiteurs : la présence
 
-Voir les autres promeneurs et discuter demande un serveur de présence : celui d'un hôte qui t'accueille (note `CREATEURS.md`, en anglais `CREATORS.md`), ou le tien (`presence_server.py`, `PROCEDURES.md` § 6 et § 11). Les promeneurs peuvent aussi s'écrire en privé (messages privés, « Ignorer » : manuel § 7.25) ; le serveur les refuse avec `--no-dm` (manuel § 10.27). Les objets deplaces aussi se voient par les autres promeneurs, un porteur a la fois (manuel § 10.31).
+Voir les autres promeneurs et discuter demande un serveur de présence : celui d'un hôte qui t'accueille (note `CREATEURS.md`, en anglais `CREATORS.md`), ou le tien (`presence_server.py`, `PROCEDURES.md` § 6 et § 11). Les promeneurs peuvent aussi s'écrire en privé (messages privés, « Ignorer » : manuel § 7.25) ; le serveur les refuse avec `--no-dm` (manuel § 10.27). Les objets déplacés se voient aussi par les autres promeneurs, un porteur à la fois (manuel § 10.31).
+
+Chacun choisit son avatar dans les Réglages, ou apporte le sien (manuel § 7.69). Pour que les avatars proposés et les danses soient là, copier aussi le dossier `avatars` de `dist` à côté de `index.html`.
 
 ## 6. Les outils et leur rôle
 
@@ -100,3 +119,4 @@ Tous sont dans le dossier `dist` du dépôt.
 | `index.html` | la coquille commune des régions |
 | `carte.html` | la carte des mondes en page seule |
 | `presence_server.py` | serveur de présence : positions, chat, modération |
+| `assistant_server.py` | assistant IA facultatif de la page d'accueil : répond aux questions des visiteurs (manuel § 10.32) |

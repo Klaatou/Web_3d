@@ -35,7 +35,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | voir une région de nuit, imposer la nuit à tous (`--night`, `night on`) | `MANUEL.md` § 5.27 ; `REFERENCE_JSON.md` § 11.3 |
 | ouvrir les portes et les tiroirs d'un OAR (clic, clic long, `--doors-only`) | `MANUEL.md` § 5.28 et § 3.4 ; `CONVERTIR_OARS.md` § 11 ; `REFERENCE_JSON.md` § 11.15 |
 | faire bouger les pompes, drones et navettes d'un OAR (mouvements programmés) | `MANUEL.md` § 3.4 ; `REFERENCE_JSON.md` § 11.16 |
-| faire un seul `.html` avec les portes, les lumières et les particules de l'OAR | `MANUEL.md` § 6.18 |
+| mettre une région dans un seul `.html`, à ouvrir d'un double clic ou à envoyer (page autonome) ; ce qu'elle contient ou non | `GUIDE.md`, première partie ; `PROCEDURES_SIMPLES.md` § 33 ; `MANUEL.md` § 6.18 et § 6.19 |
 | ouvrir un lien dans une fenêtre flottante, YouTube compris (clé `frame`) | `MANUEL.md` § 5.7.1 |
 | comprendre quelle source sonore parle, couper le son (fenêtre Son, touche N) | `MANUEL.md` § 5.22 et § 7.66 |
 | écrire ou éditer une zone à la main dans `NOM.zones.json` (bloc JSON d'une radio, musique, lien, portail, image, vidéo), sans le viewer | `PROCEDURES_SIMPLES.md` § 29 ; `REFERENCE_JSON.md` § 11.4 |
@@ -54,6 +54,10 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | rendre un objet pilotable, régler un véhicule et la place du conducteur (créateur) | `PROCEDURES_SIMPLES.md` § 20 ; `MANUEL.md` § 5.30 ; `REFERENCE_JSON.md` § 11.22 |
 | rendre ouvrable une porte sans script, une portière de voiture ; régler sa charnière (créateur) | `PROCEDURES_SIMPLES.md` § 21 ; `MANUEL.md` § 7.72 |
 | m'asseoir, m'allonger, régler la place de mon avatar | `PROCEDURES_SIMPLES.md` § 22 ; `MANUEL.md` § 7.70 |
+| changer d'avatar, apporter mon propre avatar (GLB, VRM), régler sa taille ou sa démarche | `PROCEDURES_SIMPLES.md` § 30 ; `MANUEL.md` § 7.69 |
+| danser, poser une orbe de danse, choisir la danse | `PROCEDURES_SIMPLES.md` § 31 ; `TUTO_DJ.md` § 3.8 ; `MANUEL.md` § 7.69 |
+| passer à travers un mur (Passe-muraille) | `PROCEDURES_SIMPLES.md` § 32 ; `MANUEL.md` § 7.69 |
+| retrouver un bouton (Menu) | `PROCEDURES.md` § 10 ; `MANUEL.md` § 7.69 |
 | éteindre ou allumer un feu, une bougie, une lampe, tous les feux ; couper un son d'ambiance | `PROCEDURES_SIMPLES.md` § 23 ; `MANUEL.md` § 5.32 et § 7.45 |
 | effacer ou supprimer un son de ma région pour de bon, exporter les sons (créateur) | `PROCEDURES_SIMPLES.md` § 23 ; `MANUEL.md` § 7.72 et § 7.73 |
 | repérer les portes, véhicules, sièges, sons à travers les murs (Affichage) ; cacher les boutons pour une photo (Écran propre) | `PROCEDURES_SIMPLES.md` § 24 ; `MANUEL.md` § 7.45 |

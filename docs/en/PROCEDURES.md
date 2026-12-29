@@ -180,7 +180,11 @@ For any bug report, paste the text of the status and help panels, and the consol
 | Choose several parts | **Element**, then **Shift + click** on each one, or **Expand** to take those that touch |
 | Take / move an object | **U**; arrows or the pad to move it, pad buttons to turn and tilt it, **Ctrl**: 1 cm and 1°; **U** again puts it down (seen by the other visitors; kept if it is the creator, otherwise forgotten when the room empties: `MANUAL.md` § 7.74) |
 | Turn the camera around a taken object | free camera (**V**), then **Alt** + drag (the wheel adjusts the camera, not the object) |
-| Delete, make ghost, restore | buttons of the click bubble: **Delete**, **Restore** (click where the deleted object was), **Make ghost** / **Make solid**, and for the creator **Make openable** (door without a script); list of deleted objects: **Deleted (n)**, and for the creator **Modified (n)** with the **Keep** box (button bar, or **Menu** on a touch screen) |
+| Delete, make ghost, restore | buttons of the click bubble: **Delete**, **Restore** (click where the deleted object was), **Make ghost** / **Make solid**, and for the creator **Make openable** (door without a script); list of deleted objects: **Deleted (n)**, and for the creator **Modified (n)** with the **Keep** box (**Menu**, Objects group) |
+| Find a button (1.16.84) | the bottom bar only shows Menu, Walk, Fly, Voice and DJ; all the others are in **Menu**, by groups: Move around, Objects, Tools |
+| Go through the walls | **Menu**, "Walk through walls"; the label at the top of the screen turns it off |
+| Dance | click a dance orb; one step stops. Placing it: `SIMPLE_PROCEDURES.md` § 31 |
+| Choose or bring your avatar | Settings, Avatar part: `SIMPLE_PROCEDURES.md` § 30 |
 | Drive an object | **J** (stop: **J** again); **W / S** or arrows to move, **A / D** or arrows to turn |
 | Turn a driven object | **Y**, 90 degrees to the left per press (at the wheel only) |
 | Fly a driven object | held **Page Up** to climb, held **Page Down** to descend and land; the object pitches in the direction of travel |
@@ -404,7 +408,7 @@ To undo: delete the key `HKEY_CURRENT_USER\Software\Classes\hop` in `regedit`. L
 To do when you have moved, deleted, made ghost or imported objects in the page and want to **keep** these changes. The region file never changes by itself. With a presence server, the creator's changes are kept by that server (**Keep** box of the **Modified (n)** button) and seen by visitors, but not written in the file; to keep them for good, export and replace the file (`MANUAL.md` § 7.72 to § 7.74).
 
 1. **Be recognised as creator.** Open the page with the room key remembered in the browser, or put `"Creator": true` in `NOM.config.json` (a red dot blinks at the top left; remove it in production).
-2. **Enter walk mode** (**F** or **P**), then make the changes: click an object, then **Pick up**, **Delete**, **Make ghost** or **Make solid**, or **Import GLB** (50 MB at most, after compression) and the move pad.
+2. **Enter walk mode** (**F** or **P**), then make the changes: click an object, then **Pick up**, **Delete**, **Make ghost** or **Make solid**, or **Import GLB** (in **Menu**, Objects group, like the Export buttons; 50 MB at most, after compression) and the move pad.
 3. **Tiled region**: stand on the modified tile (the status line, at the end of the button bar, names it and says "modifiee, non enregistree"; it is in French whatever the language), click **Export tile**. The file `T_x_y-modifie.glb` is downloaded. Repeat for each modified tile in the "Ailleurs non enregistrees" list. Several modified tiles: **Export modified tiles (n)** downloads `tuiles-modifiees.zip`, with one `T_x_y-modifie.glb` per tile; take the files out of the zip.
 4. **Single-GLB region**: click **Export region** (it appears only after a first change). The file `SALON-modifie.glb` is downloaded.
 5. During the export, the button shows "Export in progress...": wait until it is back to normal.

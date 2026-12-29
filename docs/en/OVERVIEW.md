@@ -1,6 +1,6 @@
 # Web 3d: overview on one page
 
-*State on 24/12/2026, version 1.16.0 (last release: 1.16.0, on 24/12/2026).*
+*State on 29/12/2026, version 1.16.86 (last release: 1.16.0, on 24/12/2026).*
 
 An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around in, with nothing to install. Repository: `github.com/Klaatou/Web_3d` (MIT licence). This page says where things stand; the detail is in the manual, the technical state in `REPRISE.md`.
 
@@ -10,6 +10,11 @@ An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around 
 
 - **Building**: `tools/oar2glb.py` (OAR to GLB), `tools/glb2tiles.py` (splits huge regions into tiles and an overview), `glb2html.py` (the page); `extraire_batiments.py` and `iar2oar.py` (take one GLB per group of objects out of an OAR or an IAR); `oars2site.py` (a folder of OARs becomes a web site); `web3d_gui.py` (opens all these tools in a window, with the help of the options and Windows shortcuts); `python build.py` puts everything in `dist\`.
 - **Walking around**: walking, running, jumping, flying; first person, third person, free camera; collisions; named arrivals, zones, portals to another region; on-screen controls and touch mode; take / move / drive an object (click on the object or **U** / **J**, move pad, **Y**, flight, also in tiles).
+- **Avatars** (1.16.69 to 1.16.80): woman, man, fox or simple shapes, free size, choice of walk; or a **personal avatar** (GLB or VRM), kept in the visitor's browser and seen by the others (manual § 7.69).
+- **Sitting and dancing**: sit or lie down on the objects; dance orb placed by the creator or the DJ, ten dances, the same one for all its dancers (manual § 7.69 and § 7.70).
+- **Walk through walls** (1.16.82): go through the walls and the objects, for yourself only. Since 1.16.84, this button and most of the others are in **Menu**.
+- **A region in a single file**: the standalone page opens with a double click, with the avatars and the dances since 1.16.85 (manual § 6.19).
+- **AI assistant** (1.16.60): optional, on the home page; it answers the visitors' questions from the documentation (manual § 10.32).
 - **Going back** (1.15.295): Backspace goes back one jump at a time, even to another region or another site; the **Places** window keeps the places visited, in the browser or in a file on the PC shared by several sites (manual § 7.75).
 - **The life of the OARs** (1.15.221 to 1.15.294): lights and night lamps, stopped by the walls; flames and animated textures; particles; objects that turn or move; ambient sounds; doors and drawers on click; floating texts; flexible prims. The scripts themselves do not run: the page reproduces their most common effects. Settings to turn off what is heavy (manual § 3.4, § 5.26 to § 5.28, § 6.18).
 - **Making lighter** (1.15.281 to 1.15.285): compressed tiles, single-GLB regions and exports (manual § 4.2).
@@ -43,7 +48,7 @@ An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around 
 2. **Presentation page**: online (French and English); to complete: contact, removal procedure, legal notices.
 3. **Ideas**: remaining media zones (page iframe inside the scene, apart from the floating window; done: music, radio and audio zones, video on a screen, `video` zone, and the link in a floating window, `frame` key), pictures in a tiled region, guest book (optional, can be external); extract each building of a large OAR into a separate GLB to recompose regions (done: `extraire_batiments.py`, the composition is done in Blender); mega-region (study in `docs/fr/ETUDE_MEGAREGION.md`, in French, nothing coded); animated PNG and WebP.
 
-4. **Personal avatars**: each visitor brings his own avatar as a GLB. Studied, nothing coded; planned after the next release.
+4. **Planned, nothing coded**: setting a lamp from the page (colour, strength, range); keeping on one's disk the changes made in a region, then putting them back; an AI guide present in the regions.
 
 ## 4. Where to read what
 

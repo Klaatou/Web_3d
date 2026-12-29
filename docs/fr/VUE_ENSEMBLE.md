@@ -1,6 +1,6 @@
 # Web 3d : vue d'ensemble en une page
 
-*État au 24/12/2026, version 1.16.0 (dernière publication : 1.16.0, le 24/12/2026).*
+*État au 29/12/2026, version 1.16.86 (dernière publication : 1.16.0, le 24/12/2026).*
 
 Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se promène, sans rien installer. Dépôt : `github.com/Klaatou/Web_3d` (licence MIT). Cette page dit où on en est ; le détail est dans le manuel, l'état technique dans `REPRISE.md`.
 
@@ -10,6 +10,11 @@ Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se 
 
 - **Fabriquer** : `tools/oar2glb.py` (OAR vers GLB), `tools/glb2tiles.py` (découpe les régions énormes en tuiles et vue d'ensemble), `glb2html.py` (la page) ; `extraire_batiments.py` et `iar2oar.py` (sortent d'un OAR ou d'un IAR un GLB par groupe d'objets) ; `oars2site.py` (un dossier d'OAR devient un site web) ; `web3d_gui.py` (ouvre tous ces outils dans une fenêtre, avec l'aide des options et des raccourcis Windows) ; `python build.py` assemble tout dans `dist\`.
 - **Se promener** : marche, course, saut, vol ; vue subjective, troisième personne, caméra libre ; collisions ; arrivées nommées, zones, portails vers une autre région ; commandes à l'écran et mode tactile ; prendre / déplacer / conduire un objet (clic sur l'objet ou **U** / **J**, pavé de déplacement, **Y**, vol, aussi en tuiles).
+- **Avatars** (1.16.69 à 1.16.80) : femme, homme, renard ou formes simples, taille libre, démarche au choix ; ou un **avatar personnel** (GLB ou VRM), gardé dans le navigateur du visiteur et vu par les autres (manuel § 7.69).
+- **S'asseoir et danser** : s'asseoir ou s'allonger sur les objets ; orbe de danse posée par le créateur ou le DJ, dix danses, la même pour tous ses danseurs (manuel § 7.69 et § 7.70).
+- **Passe-muraille** (1.16.82) : passer à travers les murs et les objets, pour soi seul. Depuis la 1.16.84, ce bouton et la plupart des autres sont dans **Menu**.
+- **Une région dans un seul fichier** : la page autonome s'ouvre d'un double clic, avec les avatars et les danses depuis la 1.16.85 (manuel § 6.19).
+- **Assistant IA** (1.16.60) : facultatif, sur la page d'accueil ; il répond aux questions des visiteurs d'après la documentation (manuel § 10.32).
 - **Revenir en arrière** (1.15.295) : Retour arrière remonte les sauts un par un, même vers une autre région ou un autre site ; la fenêtre **Lieux** garde les endroits visités, dans le navigateur ou dans un fichier du PC commun à plusieurs sites (manuel § 7.75).
 - **La vie des OAR** (1.15.221 à 1.15.294) : lumières et lampes de nuit, arrêtées par les murs ; flammes et textures animées ; particules ; objets qui tournent ou se déplacent ; sons d'ambiance ; portes et tiroirs au clic ; textes flottants ; prims souples. Les scripts eux-mêmes ne tournent pas : la page reprend leurs effets les plus courants. Réglages pour couper ce qui est lourd (manuel § 3.4, § 5.26 à § 5.28, § 6.18).
 - **Alléger** (1.15.281 à 1.15.285) : tuiles, régions en un seul GLB et exports compressés (manuel § 4.2).
@@ -43,7 +48,7 @@ Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se 
 2. **Page de présentation** : en ligne (français et anglais) ; à compléter : contact, procédure de retrait, mentions légales.
 3. **Idées** : zones média restantes (page en iframe de la page, hors fenêtre flottante ; faits : la musique, zones radio et audio, la vidéo sur un écran, zone `video`, et le lien en fenêtre flottante, clé `frame`), images en région en tuiles, livre d'or (facultatif, peut être externe) ; extraire chaque bâtiment d'un grand OAR en GLB séparé pour recomposer des régions (fait : `extraire_batiments.py`, la composition se fait dans Blender) ; méga-région (étude dans `docs/fr/ETUDE_MEGAREGION.md`, rien n'est codé) ; PNG et WebP animés.
 
-4. **Avatars personnels** : chaque visiteur apporte son propre avatar en GLB. Étudié, rien n'est codé ; prévu après la prochaine publication.
+4. **Prévus, rien n'est codé** : régler une lampe depuis la page (couleur, force, portée) ; garder sur son disque les modifications faites dans une région, puis les remettre ; un guide IA présent dans les régions.
 
 ## 4. Où lire quoi
 

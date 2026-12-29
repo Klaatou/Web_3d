@@ -10,6 +10,8 @@ English | [Français](README.fr.md)
 
 **See it at full scale: [web3dgrid.com](https://web3dgrid.com/)**, the author's own site: his OpenSim regions from OAR files available around the web, to walk around from one [world map](https://web3dgrid.com/carte.html).
 
+**A whole region in a single file**: web_3d can put a whole OpenSim region in one `.html` file. A double click, and you walk around in it: nothing to install, no site, no network. To make one: "Where to start?", item 2.
+
 **Questions, help, news: [join the Discord server](https://discord.gg/BDG9r5gXwr).**
 
 **web_3d** turns a region of an **OpenSim** virtual world (an **OAR** backup) into a web page that visitors can walk around, with nothing to install on their side: the OAR becomes a **glTF** model (`.glb`), which the web_3d page (`index.html`) displays with **three.js** in an ordinary browser. The interface of the page, of the viewer and of the Python tools is available in **English**, **French**, **Italian**, **German** and **Spanish** (see "Language" below).
@@ -21,6 +23,8 @@ English | [Français](README.fr.md)
 - **Walk, run, jump and fly** in the region: first person, third person or free camera, with collisions; on-screen controls and touch mode for phones and tablets (see "Main keys").
 - **Visit a huge region**: it is cut into tiles that load around the avatar (see "Tiled regions").
 - **Find the life of OpenSim again**: lights (at night too), flames and animated textures, particles, objects that turn or move, ambient sounds, doors and drawers that open, floating texts, flexible prims; each heavy animation can be turned off in the Settings.
+- **Choose your avatar**: a woman, a man, a fox or simple shapes, at the size you want; or **your own avatar**, a GLB or VRM file, also seen by the other visitors (manual § 7.69).
+- **Sit, drive, dance**: on the seats and in the vehicles of the region; a click on a dance orb starts one of the ten dances. A wall in the way? **Walk through walls** lets you through.
 - **Go back**: Backspace returns to the place before the last jump, even in another region or on another site; the **Places** window keeps all the places visited.
 - **Move, delete, import objects** from the page, in front of the other visitors; the creator chooses what is kept and can forbid it.
 - **Place zones** in the model: arrival points, portals to another region, signs, web links, Home Assistant commands, **pictures on walls** (JPEG, PNG, animated GIF, or a **slideshow** of a folder of pictures; a picture can also be a portal, a radio, a music player or a command) **radio** (one or several Icecast / SHOUTcast streams played within range while walking, each with its own cover, link, description and volume), **music** (the sound files of a folder, played in a loop within range), **video screens** on a wall (a file or a folder, sound within range) **links in a floating window** (the mini player: a web page or YouTube, without leaving the region) and **3D models** placed separately (a `.glb` file, for example a radio set on a radio zone).
@@ -33,21 +37,26 @@ English | [Français](README.fr.md)
 **1. Just try it** (nothing to install for visitors)  
 → [Online demo](https://klaatou.github.io/Web_3d_demo/)
 
-**2. Put my own region online the simplest way**  
+**2. Put my region in a single file, to keep or to send**  
+→ Open `dist/glb-viewer.html` of this repository in your browser  
+→ Load your `.glb` file, then click **Export standalone HTML**  
+→ Double-click the `.html` you get: you walk around in your region
+
+**3. Put my own region online the simplest way**  
 → Download **region-simple.zip** from the [Releases page](https://github.com/Klaatou/Web_3d/releases/latest)  
 → Replace `site/region.glb` with your `.glb`  
 → Run `lancer-region.bat` (Windows) / `.command` (macOS) / `.sh` (Linux)
 
-**3. Convert my OpenSim OAR to GLB**  
+**4. Convert my OpenSim OAR to GLB**  
 → See `docs/en/GUIDE.md` § 1.2 (requires convoar: on Windows, or on Linux with Mono)
 
-**4. Go further** (several regions, world map, presence, tiles, zones…)  
+**5. Go further** (several regions, world map, presence, tiles, zones…)  
 → Start with `docs/en/GUIDE.md`  
 → Then `docs/en/INDEX.md` to find exactly what you need
 
 ## Two kinds of page
 
-- **Standalone page**: a single `.html` file with everything inside, the model included. You can send it or give it to anyone: it opens from the disk, in a browser, with no web server and no other file. Limits: picture zones show nothing when opened from the disk (they need a web host), and a tiled region has no standalone export.
+- **Standalone page**: a single `.html` file with everything inside, the model included. You can send it or give it to anyone: it opens with a double click, in a browser, with no web server and no other file, with the avatars, the dances, the doors, the lights and the vehicles. Limits, when it is opened from the disk: no picture zones, no models placed separately and no music lists (they need a web host); and a tiled region has no standalone export. Full table of the differences: manual § 6.19.
 - **Page with a shell**: a common page `index.html` (the shell) displays every region of the site; each region keeps its files next to it (`NOM.glb`, `NOM.config.json`, `NOM.zones.json`). It must be served over http/https: this is the form to publish, and the one to choose for several regions, the map and the presence server (see "A site: one shell, one folder per region" and "Modular mode and shared shell" below).
 
 **What needs a server**: only the presence server needs more than a basic web host (it is a Python program, with the `websockets` package, that must run on a server). The page, the map, the pictures and the zones are plain files that any basic web host can serve (the demo is on GitHub Pages); only a Home Assistant zone calls your own Home Assistant.
@@ -172,7 +181,7 @@ For a huge model, `glb2tiles.py` writes the tiles, and `glb2html.py --tiles X.ti
 - **Windows**: Help (H), Information (I), Arrivals (L), Settings (O) and Sound (radio, music, video; manual § 7.66), movable and remembered by the browser; "Copy diagnostics" button; "Visit log…" when the page has a presence server.
 - **On-screen controls**: status line, 3 x 3 arrows (K key), touch mode for phones and tablets.
 - **Light rendering**: resolution, frames per second, overview only, tile radius, anti-aliasing (`--light`).
-- **Presence and chat**: real-time visitors, avatar colour and shape (pin, humanoid, robot, soft animal; male or female), chat with history, cited nickname, **private messages** (one floating window per correspondent, "Ignore", local save; manual § 7.25 and § 10.27), **Visitors** window to locate and join another walker (manual § 7.71); the page says why the connection closed.
+- **Presence and chat**: real-time visitors, avatar colour and shape (woman, man, fox, four simple shapes, or a personal avatar as a GLB; manual § 7.69), chat with history, cited nickname, **private messages** (one floating window per correspondent, "Ignore", local save; manual § 7.25 and § 10.27), **Visitors** window to locate and join another walker (manual § 7.71); the page says why the connection closed.
 - **Run a live show (DJ)**: a person appointed by the creator, the "DJ", controls **for all visitors at the same time**: the music and the videos, the spotlights (one by one or by group), the radios and the audience microphones. **Scenes** (buttons that play a series of actions, for example "turn the lights off, start the video, wait 3 seconds") save you from doing everything by hand; `tools/regie.py` does the same from a text file. To begin: the "Quick start" of `docs/en/DJ_TUTORIAL.md` (10 minutes, copy and paste).
 
 ## Main keys
