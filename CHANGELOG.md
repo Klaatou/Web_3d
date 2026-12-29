@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.77 - dance orb, slower feminine walk
+- Seen by Klaatou: the feminine walk is too fast. It now keeps its own pace, like an AO: it is no longer sped up with the moving speed. The run does not change.
+- Asked by Klaatou: **a dance orb, as in OpenSim**. The creator places it with the "Dance orb" button; a click on it makes the visitor dance, another click or a step stops it. All the dancers of an orb make the same move at the same time. Long click, "Choose the dance": ten dances; changing it changes the dance of all the dancers.
+- **Any object can make people dance** (bubble, "Make people dance"): the old dance balls of an OAR, a dance floor, a speaker. The setting is kept by the server and written in the GLB by the exports (`extras.danse`).
+- The ten dances come from the motion database of Carnegie Mellon University (`avatars/dances.json`, 171 KB, requested at the first dance). An avatar with a human skeleton dances them; a simple shape or another skeleton sways in time.
+- **`presence_server.py` changes**: messages `objdance` and `dance`. The `avatars` folder has two more files: `dances.json` and `orbe.glb`.
+- Tests: `tests/danse.py`. **Not tried**: Windows, Edge, phone.
+
 ### 29/12/2026: 1.16.76 - new feminine walk
 - Seen by Klaatou: the feminine walk of 1.16.75 is still odd (the run and the standing pose are fine). A raw take is never symmetrical: it limps a little.
 - New walk, from another free take of the Carnegie Mellon database (104_20), cleaned like an AO animation: left and right identical, smooth loop, feet brought onto a line, calm chest, steady head. Longer step (1.4 m/s instead of 0.7): the feet slide less.

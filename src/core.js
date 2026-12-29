@@ -585,7 +585,7 @@ function createViewer(container, cfg0, loader) {
     };
     try { const r = lit(0); blanc(); return i === t.length && r && typeof r === 'object' ? r : undefined; } catch (e) { return undefined; }
   }
-  const EXTRAS = ['oarDoor', 'door', 'vehicle', 'pilote', 'particles', 'particleTextures', 'sits', 'kfm', 'depuis', 'flexi', 'spin', 'texts', 'texAnim', 'box'];
+  const EXTRAS = ['oarDoor', 'door', 'vehicle', 'pilote', 'danse', 'particles', 'particleTextures', 'sits', 'kfm', 'depuis', 'flexi', 'spin', 'texts', 'texAnim', 'box'];
   function extrasLire(root) {
     const lire = u => { if (u) for (const k of EXTRAS) if (typeof u[k] === 'string' && /^\s*[[{]/.test(u[k])) { const v = pyLit(u[k]); if (v !== undefined) u[k] = v; } };
     root.traverse(o => { lire(o.userData); if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) lire(m.userData); });
@@ -831,7 +831,7 @@ function createViewer(container, cfg0, loader) {
     if (walking) walkStop();
     MONO.orig = null; MONO.edited = false;
     landY = null; landKey = ''; CARRY.node = null; CARRY.follow = []; grpClear(); DELETED.clear(); DELETED_NODES.clear(); deletedChanged();   // 1.15.128 : visite seule DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
-    if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); PORTES.clear(); PORTE_OFF.clear(); PORTE_FILE.clear(); PIL.clear(); PIL_OFF.clear(); PIL_FILE.clear(); }   // 1.16.5
+    if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); PORTES.clear(); PORTE_OFF.clear(); PORTE_FILE.clear(); PIL.clear(); PIL_OFF.clear(); PIL_FILE.clear(); DAN.clear(); DAN_OFF.clear(); DAN_FILE.clear(); danStop(); }   // 1.16.5
     model = root; root.userData.wrapper = true;
     fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boîte
     fixMaterials(root);
@@ -899,7 +899,7 @@ function createViewer(container, cfg0, loader) {
       }
     } catch (e) { MONO.orig = null; }
     try { ghostFromFile(model); } catch (e) {}   // 1.15.189 : fantomes ecrits dans le fichier
-    try { pilFromFile(model); } catch (e) { console.warn(e); }   // 1.16.49
+    try { pilFromFile(model); danFromFile(model); } catch (e) { console.warn(e); }   // 1.16.49
     try { porteFromFile(model); if (porteBindAll()) { KFM.ver++; if (W.grid) regridRefs([...PORTES.keys()]); } } catch (e) { console.warn(e); }   // 1.16.5
     return gltf;
   }
@@ -1192,7 +1192,7 @@ function createViewer(container, cfg0, loader) {
       t.grp = grp; t.state = 'building';
       refsAdd(t);
       if (adopted) mgridBuild();
-      try { pilFromFile(grp); } catch (e) { console.warn(e); }   // 1.16.49
+      try { pilFromFile(grp); danFromFile(grp); } catch (e) { console.warn(e); }   // 1.16.49
       try { porteFromFile(grp); porteBindAll(grp); } catch (e) { console.warn(e); }   // 1.16.5 : portes du createur dans cette tuile, avant sa grille de collision
       oarTileBind(t);   // 1.15.105 : objets lumineux de NOM.lights.json dans cette tuile
       ovSync(t);   // même bloc synchrone que l'ajout du groupe : jamais d'image avec les deux, ni avec aucun des deux
@@ -1590,11 +1590,12 @@ function createViewer(container, cfg0, loader) {
     return true;
   }
   function updateSelf() {
+    danTick();
     const show = walking && W.view !== 'fps' && (!DRIVE.on || !!DRIVE.sp);   // 1.16.30 : au volant, l'avatar est assis dans l'objet, pour lui comme pour les autres (avant : cache pour lui seul)
     if (!show) { if (selfAv && selfAv.visible) { selfAv.visible = false; dirty = true; } return; }
     const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv + '|' + (MONAV ? monAvN : '');
     if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv, MONAV); avTaille(selfAv, P.myCm); scene.add(selfAv); selfKey = key; }
-    const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D || W.seat ? ajYaw() : W.yaw; selfAv.userData.sit = !!(D || W.seat); selfAv.userData.fly = W.fly && !D && !W.seat; selfAv.userData.lie = selfAv.userData.sit && AJ.l; selfAv.userData.inc = selfAv.userData.sit ? ajInc() : null; avatarGait(selfAv); dirty = true;
+    const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; selfAv.userData.danse = danMoi; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D || W.seat ? ajYaw() : W.yaw; selfAv.userData.sit = !!(D || W.seat); selfAv.userData.fly = W.fly && !D && !W.seat; selfAv.userData.lie = selfAv.userData.sit && AJ.l; selfAv.userData.inc = selfAv.userData.sit ? ajInc() : null; avatarGait(selfAv); dirty = true;
   }
   // sol sous un point de caméra : la surface la plus haute à moins de 1 m au-dessus, sinon (point enfoui sous le relief) la plus haute à moins de 12 m au-dessus
   const eyeH = () => W.seat ? SIT_H + (AJ.l ? 0.3 : SIT_EYE * P.myCm / 175) : yeux();   // 1.16.10 : hauteur des yeux au-dessus de W.pos
@@ -2657,7 +2658,7 @@ function createViewer(container, cfg0, loader) {
     }
     const boite = () => { const b = new THREE.Box3(); G.updateMatrixWorld(true); A.sc.traverse(o => { if (!o.isMesh || !visibleUp(o)) return; if (o.isSkinnedMesh) { o.computeBoundingBox(); b.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); o.boundingBox = null; } else b.expandByObject(o); }); return b; };
     // 1.16.75 : variante feminine : la marche, la course et le repos captes, poses sur les os de l'avatar, quel que soit le fichier ; l'original reste dans A.jeu
-    A.fem = null; const dt = os.hips && os.dos && ['L', 'R'].every(c => os['pied' + c] && bout(os['avant' + c]));
+    A.fem = A.poseur = null; A.danses = new Map(); const dt = os.hips && os.dos && ['L', 'R'].every(c => os['pied' + c] && bout(os['avant' + c]));
     if (hum && dt) {
       const pt = o => pos(o, new THREE.Vector3()), qm = o => o.getWorldQuaternion(new THREE.Quaternion()), monde = (o, r) => { o.quaternion.copy(qm(o.parent).invert().multiply(r)); o.updateWorldMatrix(false, true); };
       const dos = []; for (let x = os.tete && os.tete.parent; x && x !== os.hips; x = x.parent) dos.unshift(x); if (!dos.includes(os.dos)) dos.splice(0, dos.length, os.dos);
@@ -2678,7 +2679,12 @@ function createViewer(container, cfg0, loader) {
         const L = suite || P.map((x, i) => [i, T * i / n]), h = L.map(x => x[1]).concat(T), I = L.map(x => x[0]).concat(L[0][0]);
         return new THREE.AnimationClip(nom, T, os2.flatMap((o, k) => [new THREE.VectorKeyframeTrack(o.name + '.position', h, I.flatMap(i => P[i][k][0])), new THREE.QuaternionKeyframeTrack(o.name + '.quaternion', h, I.flatMap(i => P[i][k][1]))]));
       };
-      A.fem = { walk: joue('walk', AV_FEM.walk), run: joue('run', AV_FEM.run), idle: joue('idle', AV_FEM.idle) }; base = debout;
+      A.fem = { walk: joue('walk', AV_FEM.walk), run: joue('run', AV_FEM.run), idle: joue('idle', AV_FEM.idle) };
+      const mixte = base; base = debout;
+      A.poseur = (nom, M) => {   // 1.16.77 : une danse, posee a la demande : l'original reprend sa place de mesure le temps du calcul
+        const p = H.position.clone(), s = H.scale.x; H.position.set(0, 0, 0); H.scale.setScalar(1); H.add(A.sc); base = mixte;
+        try { return joue(nom, M); } finally { base = debout; remet(A.pose0); H.remove(A.sc); A.sc.updateMatrixWorld(true); H.position.copy(p); H.scale.setScalar(s); G.updateMatrixWorld(true); }
+      };
     }
     remet(base);
     let b = boite(); const h = b.max.y - b.min.y; if (!(h > 1e-6) || !Number.isFinite(h)) throw new Error('taille nulle');
@@ -2703,19 +2709,27 @@ function createViewer(container, cfg0, loader) {
     const ms = new Map(), mm = (m, o) => { let n = ms.get(m); if (!n) { n = m.clone(); mat(n, o); ms.set(m, n); } return n; };
     for (const [a, b] of de) { if (!b.isMesh) continue; b.material = Array.isArray(a.material) ? a.material.map(m => mm(m, b)) : mm(a.material, b); if (!a.isSkinnedMesh) continue;
       const s = a.skeleton.clone(); s.bones = s.bones.map(o => de.get(o) || o); b.bind(s, a.bindMatrix); b.frustumCulled = false; va.push(b); }
-    const mx = new THREE.AnimationMixer(c), I = { A, mx, ac: {}, peaux: va, course: 0 };
+    const mx = new THREE.AnimationMixer(c), I = { A, mx, ac: {}, peaux: va, course: 0, fem: !!(fem && A.fem), dn: '', dp: {} };
     for (const k of ['idle', 'walk', 'run', 'fly', 'sit', 'lie']) { const c = fem && A.fem && A.fem[k] || A.jeu[k]; if (c) { I.ac[k] = mx.clipAction(c); I.ac[k].play(); } }
     avGlbPose(I, 'idle'); G.userData.limbs = []; G.userData.glb = I; return G;
   }
   function avGlbPoids(I, p) { const s = Object.keys(I.ac); for (const k of s) { I.ac[k].enabled = true; I.ac[k].setEffectiveWeight(p[k] || 0); } }
   function avGlbPose(I, k) { avGlbPoids(I, { [I.ac[k] ? k : 'idle']: 1 }); I.mx.update(0); for (const o of I.peaux) { o.boundingSphere = null; o.boundingBox = null; } }
-  function avGlbMarche(I, sp, amp, dt, vol, ek) {   // melange repos / marche / course d'apres la vitesse ; vol : 0 a 1
+  // 1.16.77 : danse id ('' : aucune) : l'image vient de l'heure du serveur (tout le monde ensemble) ; fondu d'un tiers de seconde ; rend le poids total des danses
+  function avGlbDanse(I, id, dt, w) {
+    let k = ''; const x = id && I.A.poseur && danLib ? danLib.get(id) : null;
+    if (x) { k = 'd:' + id; if (!I.ac[k]) { if (!I.A.danses.has(id)) I.A.danses.set(id, I.A.poseur(k, x.data)); const a = I.ac[k] = I.mx.clipAction(I.A.danses.get(id)); a.play(); a.setEffectiveTimeScale(0); } }
+    if (k && !(k in I.dp)) I.dp[k] = 0; let t = 0; const h = danHeure();
+    for (const q of Object.keys(I.dp)) { const b = q === k ? 1 : 0; I.dp[q] += Math.sign(b - I.dp[q]) * Math.min(Math.abs(b - I.dp[q]), dt * 3); if (I.dp[q] > 0) { const a = I.ac[q]; a.time = h % a.getClip().duration; w[q] = I.dp[q]; t += I.dp[q]; } else if (!b) delete I.dp[q]; }
+    if (t > 1) for (const q in I.dp) if (w[q]) w[q] /= t; return Math.min(1, t);
+  }
+  function avGlbMarche(I, sp, amp, dt, vol, ek, dn) {   // melange repos / marche / course d'apres la vitesse ; vol : 0 a 1
     dt = Math.min(dt, 0.1); sp = I.v = (I.v || 0) + (sp - (I.v || 0)) * Math.min(1, dt * 5);   // 1.16.71 : vitesse lissee : celle des autres visiteurs, mesuree d'apres leurs positions, varie beaucoup
     const vm = Number(cfg.walkSpeed) > 0 ? Number(cfg.walkSpeed) : 3.5, c = Math.min(1, Math.max(0, (sp / vm - 1.4) / 0.35));   // 1.16.72 : course d'apres la vitesse de marche de la region (3,5 m/s par defaut, course a 2,2 fois), plus un seuil fixe de 2,1 m/s : on courait toujours
     I.course += (c - I.course) * Math.min(1, dt * 8);
     const a = I.ac, r = a.run ? (a.walk ? I.course : 1) : 0, m = a.walk || a.run ? amp : 0;
-    if (a.walk) a.walk.setEffectiveTimeScale(Math.max(0.5, Math.min(1.5, sp / 1.6 / (ek || 1)))); if (a.run) a.run.setEffectiveTimeScale(Math.max(0.5, Math.min(1.5, sp / 3.5 / (ek || 1))));
-    const V = a.fly ? vol || 0 : 0, s = 1 - V; avGlbPoids(I, { idle: s * (1 - m), walk: a.walk ? s * m * (1 - r) : 0, run: s * m * r, fly: V }); I.mx.update(dt); return amp > 0 || V > 0;
+    if (a.walk) a.walk.setEffectiveTimeScale(Math.max(0.5, Math.min(I.fem ? 0.92 : 1.5, sp / 1.6 / (ek || 1))));   /* 1.16.77 : marche feminine a son propre rythme, comme un AO : jamais acceleree */ if (a.run) a.run.setEffectiveTimeScale(Math.max(0.5, Math.min(1.5, sp / 3.5 / (ek || 1))));
+    const V = a.fly ? vol || 0 : 0, w = {}, D = dn || Object.keys(I.dp).length ? avGlbDanse(I, dn, dt, w) : 0, s = (1 - V) * (1 - D); avGlbPoids(I, Object.assign(w, { idle: s * (1 - m), walk: a.walk ? s * m * (1 - r) : 0, run: s * m * r, fly: V * (1 - D) })); I.mx.update(dt); return amp > 0 || V > 0 || D > 0;
   }
   // 1.16.70 : vol : le corps se penche en avant (a : radians) autour du bassin
   function avVol(b, a) { b.rotation.x = -a; b.position.set(0, 0.95 * (1 - Math.cos(a)), 0.95 * Math.sin(a)); }
@@ -2827,8 +2841,13 @@ function createViewer(container, cfg0, loader) {
   }
   function avPied(g) { const u = g.userData; u.ech.position.y = u.bodyG && u.bodyG.userData.sit ? SIT_H * (1 - avEch(g)) : 0; }
   // marche : bras et jambes se balancent selon la vitesse reellement parcourue (les pairs sont lisses, pas animes par le serveur), l'animal fait de petits rebonds ; vrai tant que ca bouge
+  function danSimple(b, amp) {   // 1.16.77 : formes simples, ou avatar sans os reconnus : balancement en mesure (120 a la minute), bras leves
+    const p = danHeure() * Math.PI * 2, k = 1 - amp; b.userData.saute = true; b.position.y = Math.abs(Math.sin(p)) * 0.07 * k; b.rotation.set(0, Math.sin(p / 4) * 0.5 * k, Math.sin(p) * 0.07 * k);
+    for (const l of b.userData.limbs) { if (l.k) { const s = Math.max(0, Math.sin(p) * l.s); l.o.rotation.x = 0.7 * s * k; l.k.rotation.x = -1.1 * s * k; } else l.o.rotation.x = (1.6 + 0.8 * Math.sin(p) * l.s) * k; }
+  }
   function avatarGait(g) {
-    const u = g.userData, b = u.bodyG, now = performance.now();
+    const u = g.userData, b = u.bodyG, now = performance.now(), dn = u.danse && !u.sit && !u.fly ? danDe(u.danse) : '', sim = !!(dn && b && !(b.userData.glb && b.userData.glb.A.poseur)); if (dn && !danLib) danCharge();
+    if (b && b.userData.saute && !sim) { b.userData.saute = false; b.rotation.set(0, 0, 0); b.position.y = 0; for (const l of b.userData.limbs) { l.o.rotation.x = 0; if (l.k) l.k.rotation.x = 0; } }
     { const s = u.sit ? (u.lie ? 2 : 1) : 0; if (b && (b.userData.sit || 0) !== s) { const o = b.userData.droit; if (o) { b.position.copy(o.p); b.quaternion.copy(o.q); b.userData.droit = null; } avatarSit(g, s); avPied(g); } if (b && s) avatarPenche(b, u.inc); }
     if (u.sit) { u.gt = undefined; u.vol = u.pen = 0; return false; }   // 1.16.10 : assis : pas de marche, meme si le siege bouge
     if (u.gt === undefined) { u.gt = now; u.gx = g.position.x; u.gz = g.position.z; u.amp = 0; u.ph = 0; return false; }
@@ -2844,7 +2863,9 @@ function createViewer(container, cfg0, loader) {
     const ek = Math.max(0.4, avEch(g)); u.ph += sp * dt * 4.5 / ek;   // 1.16.74 : petit avatar, pas plus rapides
     if (!b) return false;
     const V = u.vol, bouge = u.amp > 0 || V !== va || u.pen !== pa; if (V || va || pa) avVol(b, u.pen * AV_VOL);
-    if (b.userData.glb) return avGlbMarche(b.userData.glb, dt > 0.5 ? 0 : Math.hypot(dx, dz) / dt, u.amp, dt, V, ek) || bouge;   // 1.16.69
+    if (sim) danSimple(b, u.amp);
+    if (b.userData.glb) return avGlbMarche(b.userData.glb, dt > 0.5 ? 0 : Math.hypot(dx, dz) / dt, u.amp, dt, V, ek, dn) || bouge || !!dn;   // 1.16.69
+    if (b.userData.saute) return true;
     const sw = Math.sin(u.ph) * 0.7 * u.amp;
     for (const l of b.userData.limbs) { l.o.rotation.x = sw * l.s + V * (l.k ? (l.s > 0 ? 0.25 : -0.1) : -0.35); if (l.k) l.k.rotation.x = V * (l.s > 0 ? -0.6 : -0.2); }
     if (u.av >> 1 === 3 && !V) b.position.y = Math.abs(Math.sin(u.ph)) * 0.05 * u.amp;
@@ -2926,7 +2947,7 @@ function createViewer(container, cfg0, loader) {
     const g = makeAvatar(q.name, q.color | 0, av); avTaille(g, q.cm); g.visible = false; scene.add(g);
     const peer = { id: q.id, name: q.name, color: q.color | 0, av, k: typeof q.k === 'string' ? q.k.slice(0, 24) : '', g, tx: 0, ty: 0, tz: 0, tyaw: 0 };
     peer.glb = avOk(q.glb); g.userData.fly = q.fly === true;   // 1.16.71
-    g.userData.sit = q.sit === true; g.userData.lie = q.lie === true; g.userData.inc = incOk(q.inc);   // 1.16.10 ; 1.16.46 ; 1.16.51
+    g.userData.sit = q.sit === true; g.userData.lie = q.lie === true; g.userData.inc = incOk(q.inc); g.userData.danse = danRef(q.dance);   // 1.16.10 ; 1.16.46 ; 1.16.51 ; 1.16.77
     if (Array.isArray(q.p)) { peer.tx = q.p[0]; peer.ty = q.p[1]; peer.tz = q.p[2]; peer.tyaw = q.yaw || 0; g.position.set(peer.tx, peer.ty, peer.tz); g.rotation.y = peer.tyaw; g.visible = true; }
     P.peers.set(q.id, peer);
   }
@@ -3438,6 +3459,8 @@ function createViewer(container, cfg0, loader) {
     }
     else if (m.t === 'obj') { objApply(m); motNote(m, false); }
     else if (m.t === 'objdel') { objDelApply(m.ref, m.del === true); }   // 1.15.246
+    else if (m.t === 'objdance') { danApply(m.ref, m.v === undefined ? null : m.v); }   // 1.16.77
+    else if (m.t === 'dance') { const q = P.peers.get(m.id); if (q) { q.g.userData.danse = danRef(m.ref); dirty = true; } }
     else if (m.t === 'objveh') { pilApply(m.ref, m.v === undefined ? null : m.v); }   // 1.16.49
     else if (m.t === 'objdoor') { porteApply(m.ref, m.v === undefined ? null : m.v, m.p); }   // 1.16.5
     else if (m.t === 'objghost') { objGhostApply(m.ref, m.ghost === true ? 'ghost' : m.solid === true ? 'solid' : ''); }   // 1.15.255 ; 1.15.262 : solide
@@ -3669,6 +3692,8 @@ function createViewer(container, cfg0, loader) {
     if (Array.isArray(m.objsolid)) for (const ref of m.objsolid) objGhostApply(ref, 'solid');   // 1.15.262
     if (m.objdoor && typeof m.objdoor === 'object') for (const ref of Object.keys(m.objdoor)) { const e = m.objdoor[ref]; if (e && typeof e === 'object') porteApply(ref, e.v === undefined ? null : e.v, e.p); }   // 1.16.5
     if (m.objveh && typeof m.objveh === 'object') for (const ref of Object.keys(m.objveh)) pilApply(ref, m.objveh[ref] && m.objveh[ref].v !== undefined ? m.objveh[ref].v : null);   // 1.16.49
+    if (m.objdance && typeof m.objdance === 'object') for (const ref of Object.keys(m.objdance)) danApply(ref, m.objdance[ref] && m.objdance[ref].v !== undefined ? m.objdance[ref].v : null);   // 1.16.77
+    if (danMoi) danEnvoi();
     OBJ_KEEP.clear(); if (Array.isArray(m.objkeep)) for (const ref of m.objkeep) if (typeof ref === 'string') OBJ_KEEP.add(ref);
     modsChanged();
     if (Array.isArray(m.objimp)) for (const e of m.objimp) if (e && typeof e.ref === 'string') impWant(e.ref, e.name);
@@ -3696,7 +3721,7 @@ function createViewer(container, cfg0, loader) {
   }
   function modsList() {
     const m = new Map(); const add = (ref, k) => { if (!m.has(ref)) m.set(ref, []); m.get(ref).push(k); };
-    for (const r of SDEL) if (sonZone(r)) add(r, 'del'); for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) add(r, 'door'); for (const r of PORTE_FILE.keys()) if (PORTE_OFF.has(r)) add(r, 'nodoor'); for (const [r, c] of PIL) if (PIL_FILE.get(r) !== JSON.stringify(c)) add(r, 'veh'); for (const r of PIL_FILE.keys()) if (PIL_OFF.has(r)) add(r, 'noveh'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
+    for (const r of SDEL) if (sonZone(r)) add(r, 'del'); for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) add(r, 'door'); for (const r of PORTE_FILE.keys()) if (PORTE_OFF.has(r)) add(r, 'nodoor'); for (const [r, c] of PIL) if (PIL_FILE.get(r) !== JSON.stringify(c)) add(r, 'veh'); for (const r of PIL_FILE.keys()) if (PIL_OFF.has(r)) add(r, 'noveh'); for (const [r, c] of DAN) if (DAN_FILE.get(r) !== JSON.stringify(c)) add(r, 'dance'); for (const r of DAN_FILE.keys()) if (DAN_OFF.has(r)) add(r, 'nodance'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
     const out = [];
     for (const [ref, kinds] of m) { const sz = ref[0] === '@' ? sonZone(ref) : null; if (sz) { out.push({ ref, kinds, name: tr('core.son.nom', zlabel(sz) || sz.id), keep: OBJ_KEEP.has(ref) }); continue; } let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
     return out;
@@ -5800,6 +5825,48 @@ function createViewer(container, cfg0, loader) {
     const M = refTable(); for (const o of L) { const c = pilOk(o.userData.pilote), r = c && objRefT(o, M); if (!r) continue; PIL_FILE.set(r, JSON.stringify(c)); if (!PIL.has(r) && !PIL_OFF.has(r)) PIL.set(r, c); } modsChanged();
   }
   function pilExtras(n, ref) { const c = ref ? PIL.get(ref) : null; if (c) { if (!n.extras) n.extras = {}; n.extras.pilote = Object.assign({}, c); } else if (PIL_OFF.has(ref) && n.extras) delete n.extras.pilote; }
+  // 1.16.77 : objets qui font danser, choisis par le createur (l'orbe de danse, ou n'importe quel objet). DAN : reference -> { d : danse }. Partage par le message objdance, garde par le serveur, ecrit dans
+  // extras.danse par les exports, comme PIL. Un clic d'un visiteur le fait danser (message dance, avec la reference de l'objet) ; un autre clic, ou un pas, l'arrete. Changer la danse de l'objet change celle de tous
+  // ses danseurs. Les mouvements (avatars/dances.json, memes nombres que AV_FEM) ne sont demandes au site qu'a la premiere danse.
+  const DAN = new Map(), DAN_FILE = new Map(), DAN_OFF = new Set(); let DAN_UI = null, danMoi = '', danP = null, danLib = null, danCh = null, danT = 0, danTimer = 0, onDanses = null, onDanse = null;
+  const danOk = v => (v && typeof v === 'object' && typeof v.d === 'string' && /^[\w-]{1,24}$/.test(v.d) ? { d: v.d } : null), danRef = r => (typeof r === 'string' && r && r.length <= 300 ? r : ''), danDe = r => { const c = r ? DAN.get(r) : null; return c ? c.d : ''; };
+  const danHeure = () => { const t = syNow(); return t === null ? Date.now() / 1000 : t; };
+  function danCharge() {
+    if (danCh) return danCh; if (!onDanses) return Promise.resolve(null);
+    return danCh = Promise.resolve().then(onDanses).then(j => {
+      const L = new Map(); for (const x of (j && Array.isArray(j.dances) ? j.dances : []).slice(0, 200)) { const D = x && x.data; if (!danOk({ d: x && x.id }) || !Array.isArray(D) || !(D[0] >= 0.5 && D[0] <= 120) || !Number.isInteger(D[1]) || D[1] < 2 || D[1] > 1800 || typeof D[2] !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(D[2]) || atob(D[2]).length !== D[1] * 94) continue; L.set(x.id, { data: D.slice(0, 3), names: x.names || {} }); }
+      if (!L.size) throw new Error('aucune danse'); danLib = L; dirty = true; return L;
+    }).catch(e => { console.log('[danse]', e); setTimeout(() => { danCh = null; }, 30000); return null; });
+  }
+  function danSet(ref, c, remote) {
+    if (c) { DAN.set(ref, c); DAN_OFF.delete(ref); } else { DAN.delete(ref); DAN_OFF.add(ref); if (danMoi === ref) danStop(); }
+    if (!remote) { markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdance', ref, v: c, file: DAN_FILE.has(ref) })); }
+    modsChanged(); dirty = true;
+  }
+  function danApply(ref, v) { if (!danRef(ref)) return; const c = v === null ? null : danOk(v); if (c || v === null) danSet(ref, c, true); }
+  function danFromFile(root) {
+    const L = []; if (root) root.traverse(o => { if (o.userData && o.userData.danse) L.push(o); }); if (!L.length) return;
+    const M = refTable(); for (const o of L) { const c = danOk(o.userData.danse), r = c && objRefT(o, M); if (!r) continue; DAN_FILE.set(r, JSON.stringify(c)); if (!DAN.has(r) && !DAN_OFF.has(r)) DAN.set(r, c); } modsChanged();
+  }
+  function danExtras(n, ref) { const c = ref ? DAN.get(ref) : null; if (c) { if (!n.extras) n.extras = {}; n.extras.danse = Object.assign({}, c); } else if (DAN_OFF.has(ref) && n.extras) delete n.extras.danse; }
+  function danEnvoi() {   // au plus toutes les 300 ms, la derniere valeur part toujours
+    clearTimeout(danTimer); if (!P.ws || P.ws.readyState !== 1 || !P.id) return;
+    const w = 300 - (performance.now() - danT); if (w > 0) { danTimer = setTimeout(danEnvoi, w); return; } danT = performance.now(); P.ws.send(JSON.stringify({ t: 'dance', ref: danMoi || null }));
+  }
+  function danStop() { if (!danMoi) return; danMoi = ''; danP = null; danEnvoi(); dirty = true; if (onDanse) onDanse(''); }
+  function danClic(ref) {
+    if (danMoi === ref) { danStop(); return; } if (W.seat) seatOff(true); if (W.fly) toggleFly();
+    danMoi = ref; danP = W.pos.clone(); danCharge(); if (W.view === 'fps') setView('tps'); danEnvoi(); dirty = true; if (onDanse) onDanse(danDe(ref));
+  }
+  function danTick() { if (danMoi && (!walking || !DAN.has(danMoi) || W.seat || W.fly || DRIVE.on || Math.hypot(W.pos.x - danP.x, W.pos.z - danP.z) > 0.3)) danStop(); }
+  function danCible(o) { if (!DAN.size) return ''; const t = pilTop(o), r = t && objRef(t); return r && DAN.has(r) ? r : ''; }
+  function danState(n, g) { if (!isCreator162() || !n || g.length > 1 || FINE || pilTop(n) !== n) return null; const ref = objRef(n); return ref ? { on: DAN.has(ref), d: danDe(ref), ui: DAN_UI === n } : null; }
+  function danAct(n, act) {
+    if (!isCreator162() || pilTop(n) !== n) return false; const ref = objRef(n); if (!ref) return false;
+    if (act === 'dan') { DAN_UI = DAN_UI === n ? null : n; PIL_UI = PORTE_UI = null; danCharge(); return true; }
+    if (act === 'dan:off') { if (!DAN.has(ref)) return false; danSet(ref, null); DAN_UI = null; return true; }
+    const c = danOk({ d: act.slice(4) }); if (!c) return false; danSet(ref, c); return true;
+  }
   const pilTop = n => (n ? (isImportedNode(n) ? importedTop(n) : carryNodeOf(n)) : null);
   function pilState(n, g) {   // pour la bulle : null si l'objet ne peut pas l'etre
     if (!isCreator162() || !n || g.length > 1 || FINE || pilTop(n) !== n) return null; const ref = objRef(n); if (!ref) return null;
@@ -5887,7 +5954,7 @@ function createViewer(container, cfg0, loader) {
     if (LAMP.tp) for (let q = p, k = 0; q && q !== model && k < 8; q = q.parent, k++) if (tpSits(q)) { let n = 0; if (q !== p) q.traverse(x => { if (x.isMesh) n++; }); return n <= 20 ? { tp: q } : null; }
     return null;
   }
-  const clicNb = () => DOOR.list.length + LAMP.n + LAMP.tp + TPS.n + SLI.n + FX.n + FEU.feux.size;
+  const clicNb = () => DAN.size + DOOR.list.length + LAMP.n + LAMP.tp + TPS.n + SLI.n + FX.n + FEU.feux.size;
   function clicAt(nx, ny) {   // { door }, { lamp } ou { tp, pt } sous le pointeur, a portee de l'avatar ; null
     if (!clicNb() || !walking || zoneEditor || CARRY.node || DRIVE.on) return null;
     camera.updateMatrixWorld(true); tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera);
@@ -5897,12 +5964,14 @@ function createViewer(container, cfg0, loader) {
       if (!h.object.isMesh || !h.object.visible || !visibleUp(h.object)) continue;
       if (h.point.distanceTo(DOOR.v.set(W.pos.x, W.pos.y + 0.9, W.pos.z)) > DOOR_CLIC) return null;
       const pt = mergedPart(h.object, h.faceIndex), o = pt ? pt.node : h.object, d = doorsOn() ? doorOf(o) : null;
+      { const r = danCible(o); if (r) return { danse: r }; }   // 1.16.77
       if (d && d.nodes.length) return { door: d };
       const c = clicOf(o); if (c) c.pt = h.point.clone(); return c;
     }
     return null;
   }
   function clicDo(c) {   // vrai : le clic a servi
+    if (c.danse) { danClic(c.danse); return true; }   // 1.16.77
     if (c.door) { doorToggle(c.door); return true; }
     if (c.fx) { fxClick(c.fx, c.lamp); if (!c.slide && !c.to && !c.tp) return true; }   // 1.16.41 : le halo d'un teleporteur part avec lui
     else if (c.feu) { feuClick(c.feu, c.lamp); return true; }   // 1.16.45
@@ -8096,7 +8165,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (g.some(q => OBJ_HELD.has(objRef(q)))) { s.state = 'taken'; return s; }
     s.dist = pickBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)); s.door = porteState(n, g);   // 1.16.5
     { const a = s.dist <= SIT_LOIN && CARRY.node !== n ? seatFind(n) : null; s.sit = !!a; s.sitLibre = !!(a && a.libre); }   // 1.16.10 ; 1.16.48 : libre : aucune vraie place, l'avatar s'assoit au point clique
-    s.state = s.dist <= CARRY_REACH ? 'ok' : 'far'; s.pil = pilState(n, g);   // 1.16.49
+    s.state = s.dist <= CARRY_REACH ? 'ok' : 'far'; s.pil = pilState(n, g); s.dan = danState(n, g);   // 1.16.49
     return s;
   }
   // S'approcher : au sol, 1,5 m devant le bord de la boîte de l'objet, du cote de l'avatar, tourne vers son centre ; l'arrivee (R) ne change pas
@@ -8223,7 +8292,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function isImportedTop(node) { var t = node; while (t) { if (t.userData && t.userData.imported) return true; t = t.parent; } return false; } // 1.15.153 : vrai si node ou un parent est importe
   function pickAct(act) {
     // 1.16.59 : reglages de la porte et du vehicule : une fenetre a part, qui reste quand l'avatar s'eloigne ou que la bulle se ferme : ses boutons visent toujours son objet
-    { const u = act.startsWith('door:') ? PORTE_UI : act.startsWith('pil:') ? PIL_UI : null; if (u && u !== PICK.node) { PICK.node = u; PICK.terr = false; } }
+    { const u = act.startsWith('door:') ? PORTE_UI : act.startsWith('pil:') ? PIL_UI : act.startsWith('dan:') ? DAN_UI : null; if (u && u !== PICK.node) { PICK.node = u; PICK.terr = false; } }
     let n = PICK.node; if (act === 'pil:try') act = 'drive';   // 1.16.49
     if (!walking || zoneEditor || !model || !n) return null;
     const s = carryState(n, PICK.terr);
@@ -8240,8 +8309,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     else if (act === 'roll') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; _t.rotateOnWorldAxis(new THREE.Vector3(0,0,1), Math.PI / 2); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Rouler 90 Z monde */
     else if (act === 'straight') { if (PICK.node) { const _t = (typeof isImportedNode === 'function' && isImportedNode(PICK.node)) ? importedTop(PICK.node) : PICK.node; const _pq = new THREE.Quaternion(); if (_t.parent) _t.parent.getWorldQuaternion(_pq); _t.quaternion.copy(_pq.invert()); _t.updateMatrix(); _t.updateMatrixWorld(true); { try { regridRef(objRef(PICK.node)); } catch(e){} } dirty = true;   /* 1.15.186 : tuiles comprises (regridRef) */ } } /* 1.15.161 Redresser Y-up monde en 1 clic */
     else if ((act === 'ghost' || act === 'solid') && (s.state === 'ok' || s.state === 'held' || s.state === 'far')) { const w = act === 'solid' || s.ghost ? 'solid' : 'ghost'; if (g.length < 2) ghostToggle(n, w); else each(w, g, q => (forceCollide(q) === (w === 'ghost' ? 'none' : 'all') ? false : ghostToggle(q, w))); }   // 1.15.184 ; 1.15.262
-    else if ((act === 'door' || act.startsWith('door:')) && (s.state === 'ok' || s.state === 'far')) { PIL_UI = null; porteAct(n, g, act); }   // 1.16.5
-    else if ((act === 'pil' || act.startsWith('pil:')) && (s.state === 'ok' || s.state === 'far')) pilAct(n, act);   // 1.16.49
+    else if ((act === 'door' || act.startsWith('door:')) && (s.state === 'ok' || s.state === 'far')) { PIL_UI = DAN_UI = null; porteAct(n, g, act); }   // 1.16.5
+    else if ((act === 'pil' || act.startsWith('pil:')) && (s.state === 'ok' || s.state === 'far')) { DAN_UI = null; pilAct(n, act); }   // 1.16.49
+    else if ((act === 'dan' || act.startsWith('dan:')) && (s.state === 'ok' || s.state === 'far')) danAct(n, act);   // 1.16.77
     else if (act === 'sit' && (s.state === 'ok' || s.state === 'far')) seatOn(n);   // 1.16.10
     else if (act === 'leave') { if (s.state === 'driving') driveStop(); }
     else if (act === 'precis' && s.state === 'held') { CARRY.precise = !CARRY.precise; }   // 1.15.126 : bascule precis
@@ -8755,6 +8825,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       animBind(grp);   // 1.15.280 : prims souples, objets qui tournent, vignettes et textes du fichier importe
       if (remoteRef) { grp.userData.remote = true; dirty = true; return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, remote: true }; }   // 1.15.246 : copie d'un import distant : pas de prise, la place vient du serveur
       try { impSend(grp.userData.importRef, baseName, ab); } catch (e) { console.log('[importGLB] envoi', e); }
+      { let d = null; grp.traverse(o => { d = d || danOk(o.userData && o.userData.danse); }); const r = d && objRef(grp); if (r) danSet(r, d); }   // 1.16.77 : orbe de danse
       try { if (CARRY.node) carryDrop(false); carryTake(grp, false); } catch (e) { console.log('[importGLB] take', e); }   // 1.15.181 : l'objet importe s'ouvre en deplacement libre (pave)
       return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, bytes: ab.byteLength, orig: ab0.byteLength };
     } catch (err) { console.log('[importGLB] fail', err); return { error: 'fail', detail: String(err && err.message ? err.message : err) }; }
@@ -8939,7 +9010,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     forceExtras(w, forceState(g), null);
     if (!bb.isEmpty()) w.extras.box = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z];
     { const x = await partOut(g, v => v, q => q); if (x) Object.assign(w.extras, x); }   // 1.16.52
-    { const vh = vehOf(g), c = vh && pilDe(g, vh, true); if (c) w.extras.pilote = c; }   // 1.16.49 : un vehicule importe reste pilotable (bruit de son genre)
+    { const vh = vehOf(g), c = vh && pilDe(g, vh, true); if (c) w.extras.pilote = c; } { const c = DAN.get(ref); if (c) w.extras.danse = Object.assign({}, c); }   // 1.16.77   // 1.16.49 : un vehicule importe reste pilotable (bruit de son genre)
     return glbMerge(J, B, sp2.json, sp2.bin, w);
   }
   // fin d'export : noeuds sortis de la scene retires du tableau (indices refaits), tableaux vides retires
@@ -9024,7 +9095,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const q = entry[1]; if (q && q.userData && q.userData.movedTiles && q.userData.movedTiles.has(file) && !IMPORTED.has(entry[0])) q.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') note(r, o); }); }   // 1.15.288 : ses parties aussi
       for (const n of J.nodes) {
         const r = refOf(n);
-        if (r) pilExtras(n, r);   // 1.16.49
+        if (r) { pilExtras(n, r); danExtras(n, r); }   // 1.16.49
         if (!r || !live.has(r)) continue;
         forceExtras(n, live.get(r), stat);   // 1.15.262 : fantome ou solide
         porteExtras(n, pt.get(r)); doorExtras(J, n, dt.get(r));   // 1.16.5 ; 1.16.8
@@ -9041,7 +9112,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (!TL.on || !TL.root) return [];
     const out = new Set();
     for (const f of tileMods().keys()) out.add(f);
-    { const R = [...PIL].filter(([r, c]) => PIL_FILE.get(r) !== JSON.stringify(c)).map(x => x[0]).concat([...PIL_OFF].filter(r => PIL_FILE.has(r)));   // 1.16.49 : objet rendu pilotable, ou qui ne l'est plus : toutes ses tuiles chargees
+    { const R = [...PIL].filter(([r, c]) => PIL_FILE.get(r) !== JSON.stringify(c)).map(x => x[0]).concat([...PIL_OFF].filter(r => PIL_FILE.has(r)), [...DAN].filter(([r, c]) => DAN_FILE.get(r) !== JSON.stringify(c)).map(x => x[0]), [...DAN_OFF].filter(r => DAN_FILE.has(r)));   // 1.16.49 : objet rendu pilotable, ou qui ne l'est plus : toutes ses tuiles chargees
       for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) R.push(r, ...c.p); for (const r of PORTE_OFF) if (PORTE_FILE.has(r)) R.push(r, ...JSON.parse(PORTE_FILE.get(r))[1]);   // 1.16.55 : porte rendue ouvrable, reglee ou retiree
       for (const r of R) for (const o of TL.refIndex.get(r) || []) { const f = tileFileOfNode(o) || partTile(o); if (f) out.add(f); else if (o.userData.movedTiles) for (const q of o.userData.movedTiles) out.add(q); } }
     for (const t of TL.tiles) { if (!t.grp) continue; let g = false; t.grp.traverse(o => { if (g || !o.userData || o.userData.wrapper) return; const s = forceOwn(o); if (s && FORCE_FILE.get(objRef(o)) !== s) g = true; }); if (g) out.add(t.file); }   // 1.15.262 : choix deja dans le fichier : tuile non modifiee
@@ -9160,7 +9231,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         delete n.matrix; n.translation = t.slice(0, 3); n.rotation = t.slice(3, 7); n.scale = t.slice(7, 10); stat.moved++; depuisExtras(n, o);   // 1.16.52
       }
       forceExtras(n, forceOwn(o), stat);   // 1.15.262 : fantome ou solide
-      porteExtras(n, porteOut(o, num)); doorExtras(J, n, doorOut(o)); pilExtras(n, objRef(o));   // 1.16.5 ; 1.16.8 ; 1.16.49
+      porteExtras(n, porteOut(o, num)); doorExtras(J, n, doorOut(o)); pilExtras(n, objRef(o)); danExtras(n, objRef(o));   // 1.16.5 ; 1.16.8 ; 1.16.49
     }
     for (const [o, i] of ownI) { if (gone.has(i)) continue; if (CARRY_ORIG.has(o)) { trsSet(J.nodes[i], o); stat.moved++; } forceExtras(J.nodes[i], forceOwn(o), stat); porteExtras(J.nodes[i], porteOut(o, num)); doorExtras(J, J.nodes[i], doorOut(o)); }   // 1.15.288
     for (const g of model.children) {
@@ -9741,7 +9812,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     setMonAvatar(A) { const v = MONAV; MONAV = A || null; monAvN++; if (selfAv) { disposeAvatar(selfAv); selfAv = null; } if (v && v !== MONAV) avatarLibere(v); if (walking) updateSelf(); dirty = true; },
     get monAvatar() { return MONAV; }, get monCorps() { return selfAv ? selfAv.userData.bodyG : null; },
     get seated() { return !!W.seat; }, get adjusting() { return AJ.open && !!ajSiege(); }, set adjusting(v) { AJ.open = !!v && !!ajSiege(); }, get adjustFine() { return !!AJ.fin; }, set adjustFine(v) { AJ.fin = !!v; }, get adjustLie() { return AJ.l; }, set adjustLie(v) { if (ajSiege()) { AJ.l = !!v; ajGarde(); } },
-    adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, reglageFin: () => { PORTE_UI = PIL_UI = null; }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
+    adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, reglageFin: () => { PORTE_UI = PIL_UI = DAN_UI = null; }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
+    // 1.16.77 : danse
+    set onDanses(f) { onDanses = typeof f === 'function' ? f : null; }, set onDanse(f) { onDanse = typeof f === 'function' ? f : null; }, danses: () => danCharge().then(L => (L ? [...L].map(([k, x]) => [k, x.names]) : [])), danceInfo: () => ({ objs: [...DAN].map(([r, c]) => [r, c.d]), moi: danMoi, peers: [...P.peers.values()].map(q => danDe(q.g.userData.danse)) }), danceStop: danStop,
     // 1.16.74 : taille de mon avatar en centimetres (20 a 500, 175 par defaut), quelle que soit sa forme
     setMyCm(v) { v = cmOk(v); if (v === P.myCm) return; P.myCm = v; pushCm(); if (selfAv) avTaille(selfAv, v); if (walking) walkStep(0); dirty = true; },
     get myCm() { return P.myCm; }, peerCm: () => [...P.peers.values()].map(q => q.g.userData.cm),

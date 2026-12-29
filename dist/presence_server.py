@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.16.74 (28/12/2026)"
-MARK = "f608d21f"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.16.77 (29/12/2026)"
+MARK = "b9dac157"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -487,7 +487,7 @@ def log(kind, room, who, extra=""):
 
 
 class Peer:
-    __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "cm", "cm_t", "hist_t",
+    __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "cm", "cm_t", "dance", "dance_t", "hist_t",
                  "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "lie", "inc", "creator", "imp_t", "touched", "fly", "glb", "glbup", "glb_t", "glb_task")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
@@ -495,6 +495,7 @@ class Peer:
         self.spectator, self.uidh, self.room = spectator, uidh, room
         self.p, self.yaw, self.last, self.zone_t, self.color_t, self.hist_t, self.name_t = None, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         self.av, self.av_t = 0, 0.0      # 1.14.34 : type d'avatar (0 = quille)
+        self.dance, self.dance_t = "", 0.0      # 1.16.77 : objet qui le fait danser
         self.cm, self.cm_t = 175, 0.0      # 1.16.74 : taille de l'avatar en centimetres
         self.creator, self.imp_t = False, 0.0      # 1.15.246 : la page a declare Creator (hello) ; heure de la derniere demande de GLB importe
         self.fly = False          # 1.16.71 : en vol (pos avec fly: true)
@@ -536,6 +537,8 @@ class Peer:
             d["av"] = self.av      # 1.14.34 : type d'avatar, seulement s'il n'est pas la quille
         if self.cm != 175:
             d["cm"] = self.cm      # 1.16.74
+        if self.dance:
+            d["dance"] = self.dance      # 1.16.77
         if self.p is not None:
             d["p"], d["yaw"] = self.p, self.yaw
             if self.sit:
@@ -1694,6 +1697,7 @@ OBJ_DOOR: dict = {}      # salon -> {ref: {"v": reglage ou None (porte du fichie
 OBJ_KEEP: dict = {}      # salon -> {ref} : objets dont le createur garde la modification (disque, et region vide) ; les autres sont oublies quand le salon se vide (1.15.255)
 DOORS: dict = {}         # 1.15.272 : salon -> {porte: heure de fermeture ou None} : portes ouvertes, pour les arrivants ; oubliees quand le salon se vide
 DOORS_MAX = 512
+OBJ_DANCE: dict = {}     # 1.16.77 : salon -> {ref: {"v": {"d": danse} ou None}} : objets qui font danser
 OBJ_VEH: dict = {}       # 1.16.49 : salon -> {ref: {"v": reglage ou None (vehicule du fichier retire)}} : objets rendus pilotables par le createur
 OBJ_UP: dict = {}        # (salon, ref) -> envoi en cours {"n", "got", "size", "pid", "name"}
 OBJ_LOADED: set = set()
@@ -1730,6 +1734,11 @@ def inc_ok(i):
     return None
 
 
+def dance_ok(v):
+    """1.16.77 : objet qui fait danser : {d: nom de la danse} ; rend une copie sure ou None"""
+    return {"d": v["d"]} if isinstance(v, dict) and isinstance(v.get("d"), str) and re.fullmatch(r"[A-Za-z0-9_-]{1,24}", v["d"]) else None
+
+
 def veh_ok(v):
     """1.16.49 : objet pilotable : {t: car, moto, boat, fly, heli ou sub, f: [x, y, z] avant, m: 1 a 400 m/s, b: 0/1, s: place ou None, d: regard ou None} ; rend une copie sure ou None"""
     def v3(a, lim):
@@ -1764,6 +1773,7 @@ def objs_load(room):
         return
     OBJ_LOADED.add(room)
     st, dl, im, gh, so, pt, vh = {}, set(), {}, set(), set(), {}, {}
+    da: dict = {}      # 1.16.77
     if OPTS.objects_dir:
         try:
             with open(objs_path(room), encoding="utf-8") as f:
@@ -1790,13 +1800,17 @@ def objs_load(room):
                 w = veh_ok(e.get("v")) if isinstance(e, dict) else None
                 if len(ref) <= 300 and (w or (isinstance(e, dict) and e.get("v") is None)):
                     vh[ref] = {"v": w}
+            for ref, e in (j.get("dance") or {}).items():      # 1.16.77
+                w = dance_ok(e.get("v")) if isinstance(e, dict) else None
+                if len(ref) <= 300 and (w or (isinstance(e, dict) and e.get("v") is None)):
+                    da[ref] = {"v": w}
             for ref, e in (j.get("imp") or {}).items():
                 if isinstance(ref, str) and isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{12}", str(e.get("id", ""))) and os.path.isfile(imp_path(room, e)):
                     im[ref] = {"name": str(e.get("name", ""))[:60], "size": int(e.get("size", 0)), "id": e["id"]}
         except (OSError, ValueError, AttributeError, TypeError):
             pass
-    OBJ_STATE[room], OBJ_DEL[room], OBJ_IMP[room], OBJ_GHOST[room], OBJ_SOLID[room], OBJ_DOOR[room], OBJ_VEH[room] = st, dl, im, gh, so, pt, vh
-    OBJ_KEEP[room] = set(st) | set(dl) | set(gh) | set(so) | set(im) | set(pt) | set(vh)      # 1.15.255 : ce qui vient du disque est garde
+    OBJ_STATE[room], OBJ_DEL[room], OBJ_IMP[room], OBJ_GHOST[room], OBJ_SOLID[room], OBJ_DOOR[room], OBJ_VEH[room], OBJ_DANCE[room] = st, dl, im, gh, so, pt, vh, da
+    OBJ_KEEP[room] = set(st) | set(dl) | set(gh) | set(so) | set(im) | set(pt) | set(vh) | set(da)      # 1.15.255 : ce qui vient du disque est garde
 
 
 def objs_touch(room):
@@ -1823,7 +1837,7 @@ def objs_flush():
             tmp = path + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 kp = OBJ_KEEP.get(room, set())      # 1.15.255 : seuls les objets gardes sont ecrits
-                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "nodrive": bool(ROOM_NODRIVE.get(room)), "noimport": bool(ROOM_NOIMP.get(room)), "objs": {r: v for r, v in OBJ_STATE.get(room, {}).items() if r in kp}, "del": sorted(r for r in OBJ_DEL.get(room, ()) if r in kp), "ghost": sorted(r for r in OBJ_GHOST.get(room, ()) if r in kp), "solid": sorted(r for r in OBJ_SOLID.get(room, ()) if r in kp), "door": {r: e for r, e in OBJ_DOOR.get(room, {}).items() if r in kp}, "veh": {r: e for r, e in OBJ_VEH.get(room, {}).items() if r in kp}, "imp": {r: e for r, e in OBJ_IMP.get(room, {}).items() if r in kp}}, f, separators=(",", ":"))
+                json.dump({"room": room, "cr": room in ROOM_CR, "noedit": bool(ROOM_NOEDIT.get(room)), "nodrive": bool(ROOM_NODRIVE.get(room)), "noimport": bool(ROOM_NOIMP.get(room)), "objs": {r: v for r, v in OBJ_STATE.get(room, {}).items() if r in kp}, "del": sorted(r for r in OBJ_DEL.get(room, ()) if r in kp), "ghost": sorted(r for r in OBJ_GHOST.get(room, ()) if r in kp), "solid": sorted(r for r in OBJ_SOLID.get(room, ()) if r in kp), "door": {r: e for r, e in OBJ_DOOR.get(room, {}).items() if r in kp}, "veh": {r: e for r, e in OBJ_VEH.get(room, {}).items() if r in kp}, "dance": {r: e for r, e in OBJ_DANCE.get(room, {}).items() if r in kp}, "imp": {r: e for r, e in OBJ_IMP.get(room, {}).items() if r in kp}}, f, separators=(",", ":"))
             os.replace(tmp, path)
         except OSError as e:
             LOG.warning(_tr("py.presence.objs.write", room, e))
@@ -1843,7 +1857,7 @@ def objs_welcome(room):
     objs_load(room)
     return {"objs": {r: [round(x, 3) for x in v] for r, v in OBJ_STATE[room].items()}, "objdel": sorted(OBJ_DEL[room]),
             "objimp": [{"ref": r, "name": e["name"], "size": e["size"]} for r, e in OBJ_IMP[room].items()],
-            "objghost": sorted(OBJ_GHOST[room]), "objsolid": sorted(OBJ_SOLID[room]), "objdoor": OBJ_DOOR[room], "objveh": OBJ_VEH[room], "objkeep": sorted(OBJ_KEEP.setdefault(room, set()))}
+            "objghost": sorted(OBJ_GHOST[room]), "objsolid": sorted(OBJ_SOLID[room]), "objdoor": OBJ_DOOR[room], "objveh": OBJ_VEH[room], "objdance": OBJ_DANCE[room], "objkeep": sorted(OBJ_KEEP.setdefault(room, set()))}
 
 
 async def keep_auto(room, peer, ref):
@@ -1880,7 +1894,7 @@ async def creator_late(peer, room, m):
         return
     refs, peer.touched = peer.touched, set()
     for ref in sorted(refs):
-        if ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_SOLID[room] or ref in OBJ_DOOR[room] or ref in OBJ_VEH[room] or ref in OBJ_IMP[room]:
+        if ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_SOLID[room] or ref in OBJ_DOOR[room] or ref in OBJ_VEH[room] or ref in OBJ_DANCE[room] or ref in OBJ_IMP[room]:
             await keep_auto(room, peer, ref)
             objs_touch(room)
 
@@ -1898,6 +1912,8 @@ def objs_purge(room):
             s.difference_update([r for r in s if r not in kp])
     for r in [r for r in OBJ_DOOR.get(room, {}) if r not in kp]:
         OBJ_DOOR[room].pop(r, None)
+    for r in [r for r in OBJ_DANCE.get(room, {}) if r not in kp]:
+        OBJ_DANCE[room].pop(r, None)
     for r in [r for r in OBJ_VEH.get(room, {}) if r not in kp]:
         OBJ_VEH[room].pop(r, None)
     for r in [r for r in OBJ_IMP.get(room, {}) if r not in kp]:
@@ -2684,13 +2700,37 @@ async def handler(ws):
                     await keep_auto(room, peer, ref)
                 objs_touch(room)
                 await broadcast(room, {"t": "objveh", "id": pid, "ref": ref, "v": v}, exclude=peer)
+            elif t == "objdance":
+                # 1.16.77 : objet qui fait danser (createur seulement) : {t:'objdance', ref, v: {d} ou null, file:bool}, comme objveh
+                ref, v = objs_clean_ref(m), dance_ok(m.get("v"))
+                if ref is None or not peer.creator or (v is None and m.get("v") is not None):
+                    continue
+                objs_load(room)
+                da = OBJ_DANCE[room]
+                if ref not in da and len(da) >= OBJ_MAX_REFS:
+                    continue
+                if v is None and m.get("file") is not True:
+                    da.pop(ref, None)
+                else:
+                    da[ref] = {"v": v}
+                    await keep_auto(room, peer, ref)
+                objs_touch(room)
+                await broadcast(room, {"t": "objdance", "id": pid, "ref": ref, "v": v}, exclude=peer)
+            elif t == "dance":      # 1.16.77 : {t:'dance', ref} : il danse au gre de cet objet ; null : il s'arrete
+                r, now = m.get("ref"), time.monotonic()
+                if (r is not None and (not isinstance(r, str) or not 0 < len(r) <= 300)) or now - peer.dance_t < 0.2 or peer.spectator:
+                    continue
+                peer.dance_t = now
+                if (r or "") != peer.dance:
+                    peer.dance = r or ""
+                    await broadcast(room, {"t": "dance", "id": pid, "ref": r}, exclude=peer)
             elif t == "objkeep":
                 # 1.15.255 : case Garder (createur seulement) : {t:'objkeep', ref, keep:bool}
                 ref = objs_clean_ref(m)
                 if ref is None or not isinstance(m.get("keep"), bool) or not peer.creator or not may_edit(peer, room):
                     continue
                 objs_load(room)
-                if not (ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_SOLID[room] or ref in OBJ_DOOR[room] or ref in OBJ_VEH[room] or ref in OBJ_IMP[room]):
+                if not (ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_SOLID[room] or ref in OBJ_DOOR[room] or ref in OBJ_VEH[room] or ref in OBJ_DANCE[room] or ref in OBJ_IMP[room]):
                     continue
                 kp = OBJ_KEEP.setdefault(room, set())
                 if m["keep"]:

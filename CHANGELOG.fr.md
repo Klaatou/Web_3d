@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.77 - orbe de danse, marche féminine plus lente
+- Constat de Klaatou : la marche féminine est trop rapide. Elle garde maintenant son propre rythme, comme un AO : elle n'est plus accélérée avec la vitesse de déplacement. La course ne change pas.
+- Demande de Klaatou : **une orbe de danse, comme dans OpenSim**. Le créateur la pose par le bouton « Orbe de danse » ; un clic dessus fait danser le visiteur, un autre clic ou un pas l'arrête. Tous les danseurs d'une même orbe font le même mouvement en même temps. Clic long, « Choisir la danse » : dix danses ; en changer change celle de tous les danseurs.
+- **N'importe quel objet peut faire danser** (bulle, « Faire danser ») : les anciennes boules de danse d'un OAR, une piste, une enceinte. Le réglage est gardé par le serveur et écrit dans le GLB par les exports (`extras.danse`).
+- Les dix danses viennent de la base de mouvements de l'université Carnegie Mellon (`avatars/dances.json`, 171 Ko, demandé à la première danse). Un avatar à squelette humain les danse ; une forme simple ou un autre squelette se balance en mesure.
+- **`presence_server.py` change** : messages `objdance` et `dance`. Le dossier `avatars` a deux fichiers de plus : `dances.json` et `orbe.glb`.
+- Tests : `tests/danse.py`. **Non essayé** : Windows, Edge, téléphone.
+
 ### 29/12/2026 : 1.16.76 - nouvelle marche féminine
 - Constat de Klaatou : la marche féminine de la 1.16.75 est encore bizarre (la course et la pose debout vont). Une prise brute n'est jamais symétrique : elle boite un peu.
 - Nouvelle marche, tirée d'une autre prise libre de la base Carnegie Mellon (104_20), nettoyée comme une animation d'AO : gauche et droite identiques, boucle lisse, pieds ramenés sur une ligne, buste calme, tête stable. Pas plus grand (1,4 m/s au lieu de 0,7) : les pieds glissent moins.
