@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.78 - marche féminine, bras dégagés
+- Constat de Klaatou : les bras sont trop près du corps, la marche fait étriquée.
+- Même prise libre (104_20), réglée sur l'allure d'un AO féminin : bras et avant-bras écartés du corps, balancement des bras plus calme, hanches qui roulent plus qu'elles ne tournent, buste et tête légèrement mobiles. Course et repos inchangés.
+- `presence_server.py` ne change pas. Tests : `tests/avatars_demarche.py`. **Non essayé** : Windows, Edge, téléphone.
+
 ### 29/12/2026 : 1.16.77 - orbe de danse, marche féminine plus lente
 - Constat de Klaatou : la marche féminine est trop rapide. Elle garde maintenant son propre rythme, comme un AO : elle n'est plus accélérée avec la vitesse de déplacement. La course ne change pas.
 - Demande de Klaatou : **une orbe de danse, comme dans OpenSim**. Le créateur la pose par le bouton « Orbe de danse » ; un clic dessus fait danser le visiteur, un autre clic ou un pas l'arrête. Tous les danseurs d'une même orbe font le même mouvement en même temps. Clic long, « Choisir la danse » : dix danses ; en changer change celle de tous les danseurs.

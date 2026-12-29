@@ -782,6 +782,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 28/12/2026 |            | 1.16.75 | Batch 1.16.75 : the female choice gives a captured walk, run and idle to any avatar with a human skeleton |
 | 29/12/2026 |            | 1.16.76 | Batch 1.16.76 : new feminine walk, symmetrical and with a longer step |
 | 29/12/2026 |            | 1.16.77 | Batch 1.16.77 : dance orb and objects that make people dance, ten dances; slower feminine walk |
+| 29/12/2026 |            | 1.16.78 | Batch 1.16.78 : feminine walk, arms away from the body |
 
 ## Useful commands
 

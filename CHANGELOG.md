@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.78 - feminine walk, arms away from the body
+- Seen by Klaatou: the arms are too close to the body, the walk looks cramped.
+- Same free take (104_20), adjusted to the look of a feminine AO: arms and forearms away from the body, calmer arm swing, hips that roll more than they turn, chest and head slightly moving. Run and idle unchanged.
+- `presence_server.py` does not change. Tests: `tests/avatars_demarche.py`. **Not tried**: Windows, Edge, phone.
+
 ### 29/12/2026: 1.16.77 - dance orb, slower feminine walk
 - Seen by Klaatou: the feminine walk is too fast. It now keeps its own pace, like an AO: it is no longer sped up with the moving speed. The run does not change.
 - Asked by Klaatou: **a dance orb, as in OpenSim**. The creator places it with the "Dance orb" button; a click on it makes the visitor dance, another click or a step stops it. All the dancers of an orb make the same move at the same time. Long click, "Choose the dance": ten dances; changing it changes the dance of all the dancers.
