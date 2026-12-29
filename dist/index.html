@@ -710,7 +710,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.16.84 (29/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.84 (29/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.16.85 (29/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.16.85 (29/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -6524,7 +6524,8 @@ function createViewer(container, cfg0, loader) {
   // 1.16.82 : les orbes posees par le bouton (import_orbe_...) : un second clic les efface toutes ; effacees, elles ne laissent rien dans « Modifies » ni sur le serveur
   const ORBE = /^(import:)?import_orbe_/, orbesLa = () => [...DAN.keys()].filter(r => ORBE.test(r) && !DELETED.has(r));
   function orbeRetire() { if (!danDroit()) return 0; const L = orbesLa(); for (const r of L) { const n = objFind(r); if (n) deleteNode(n); else { objDelApply(r, true); objDelSend(r, true); } } modsChanged(); return L.length; }
-  const danDj = () => V.djId !== 0 && V.djId === P.id, danDroit = () => isCreator162() || danDj(), danOrbe = n => { if (!danDj() || !n) return false; const r = objRef(n); return !!r && /^(import:)?import_/.test(r) && DAN.has(r);   /* 1.16.82 : en tuiles, la reference commence par import: ; le DJ n'y deplacait pas son orbe */ };
+  const danDj = () => cfg.danseSeul === true || (V.djId !== 0 && V.djId === P.id),   /* 1.16.85 : danseSeul : page autonome sans serveur de presence */
+    danDroit = () => isCreator162() || danDj(), danOrbe = n => { if (!danDj() || !n) return false; const r = objRef(n); return !!r && /^(import:)?import_/.test(r) && DAN.has(r);   /* 1.16.82 : en tuiles, la reference commence par import: ; le DJ n'y deplacait pas son orbe */ };
   function danState(n, g) { if (!danDroit() || !n || g.length > 1 || FINE || pilTop(n) !== n) return null; const ref = objRef(n); return ref && (isCreator162() || DAN.has(ref)) ? { on: DAN.has(ref), d: danDe(ref), ui: DAN_UI === n, off: isCreator162(), orbe: danOrbe(n) } : null; }
   function danAct(n, act) {
     if (!danDroit() || pilTop(n) !== n) return false; const ref = objRef(n); if (!ref || !(isCreator162() || DAN.has(ref))) return false;
@@ -10848,6 +10849,10 @@ const EXPC_KEY = 'glb2html_exportComp';   // 1.15.283 : exports compresses (case
 { let s = null; try { s = localStorage.getItem(EXPC_KEY); } catch (e) {} C.exportCompress = s !== '0'; }
 // 1.16.42 : force de depart des lumieres de l'OAR : 20 % (100 % surexposait tout). glb2html ecrivait 1, l'ancien defaut, dans chaque config : un 1 venu d'une version plus ancienne vaut donc le nouveau defaut
 if (C.oarLight === 1 && !(v => v && (v[1] - 1 || v[2] - 16 || v[3] - 42) >= 0)(/^(\d+)\.(\d+)\.(\d+)/.exec(String(C.version || '')))) C.oarLight = 0.2;
+// 1.16.85 : avatars proposes, danses et orbe : dans la page autonome (script « avf », ecrit par glb2html.py ou le viewer : { fichier: adresse data: }), sinon dans le dossier avatars du site
+const AVF = (() => { const e = document.getElementById('avf'); if (!e) return null; try { const j = JSON.parse(e.textContent); return j && typeof j === 'object' && j['avatars.json'] ? j : null; } catch (x) { return null; } })();
+const AV_OK = !!C.walk && (!!AVF || /^https?:$/.test(location.protocol)), avUrl = f => AVF ? (Object.prototype.hasOwnProperty.call(AVF, f) ? AVF[f] : '') : new URL('avatars/' + f, location.href).href;
+C.danseSeul = !!AVF && !C.presenceUrl;   // page autonome sans serveur de presence : le visiteur est seul, il a les droits du DJ sur l'orbe
 const viewer = createViewer(document.getElementById('view'), C, loader);
 // 1.15.275 : portes, lumieres et particules de l'OAR : dans la page autonome (script « oar », ecrit par glb2html.py ou le viewer), sinon a cote du GLB (coquille) ; absents : rien
 const OAR = (() => { const e = document.getElementById('oar'); if (!e) return null; try { const j = JSON.parse(e.textContent); return j && typeof j === 'object' ? j : {}; } catch (x) { return {}; } })();
@@ -11925,9 +11930,9 @@ const MONAV = (() => {
     if (A.erreur) { VIS.avReady = ''; visSave(); if (viewer.monAvatar) viewer.setMonAvatar(null); M.change(); toast(tr('page.av.err.' + A.erreur)); return false; }
     viewer.setMonAvatar(A); M.change(); return true;
   };
-  if (C.walk && /^https?:$/.test(location.protocol)) M.site = fetch(new URL('avatars/avatars.json', location.href), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+  if (AV_OK) M.site = fetch(avUrl('avatars.json'), AVF ? undefined : { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
     const nom = /^[\w-]+(\.[\w-]+)*$/, l = j && Array.isArray(j.avatars) ? j.avatars : [];
-    for (const e of l.slice(0, 60)) if (e && /^[\w-]{1,40}$/.test(e.id) && nom.test(e.file) && !M.liste.some(x => x.id === e.id)) M.liste.push({ id: e.id, url: new URL('avatars/' + e.file, location.href).href, img: nom.test(e.image) ? new URL('avatars/' + e.image, location.href).href : '', h: e.hash, sexe: ['f', 'm', 'x'].includes(e.sex) ? e.sex : '', cm: Number.isFinite(e.size) && e.size >= 0.2 && e.size <= 5 ? Math.round(e.size * 100) : 175, nom: String(e.names && (e.names[i18nLocale.slice(0, 2)] || e.names.en) || e.id).slice(0, 40) });
+    for (const e of l.slice(0, 60)) if (e && /^[\w-]{1,40}$/.test(e.id) && nom.test(e.file) && !M.liste.some(x => x.id === e.id)) M.liste.push({ id: e.id, url: avUrl(e.file), img: nom.test(e.image) ? avUrl(e.image) : '', h: e.hash, sexe: ['f', 'm', 'x'].includes(e.sex) ? e.sex : '', cm: Number.isFinite(e.size) && e.size >= 0.2 && e.size <= 5 ? Math.round(e.size * 100) : 175, nom: String(e.names && (e.names[i18nLocale.slice(0, 2)] || e.names.en) || e.id).slice(0, 40) });
     viewer.avatarsSite(M.liste.filter(e => /^[0-9a-f]{16}$/.test(e.h)).map(e => [e.h, e.url])); M.remplir(); if (VIS.avReady) return M.proposer(VIS.avReady);
   });
   M.garder = async (f, A) => { M.f = f; A.fichier = f; viewer.setMonAvatar(A); VIS.avMine = true; VIS.avReady = ''; visSave(); M.change(); try { await db(s => s.put(f, 'moi')); return true; } catch (e) { console.log('[avatar]', e); return false; } };
@@ -12734,7 +12739,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.16.84 (29/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.16.85 (29/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {
@@ -13552,9 +13557,9 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   const ACTS = { ok: ['take', 'drive', 'delete', 'ghost', 'fine'], held: ['drop', 'drive', 'delete', 'ghost', 'fine'], driving: ['leave'], far: ['near', 'ghost', 'fine'], deleted: ['restore'] };   // 1.15.184 : Rendre fantome / solide   // 1.15.181 : Retourner, Pivoter et Precis sont dans le pave de deplacement (U)   // 1.15.129 : Element   // 1.15.128 : efface   // 1.15.126 : precis
   const NOTE = { terrain: 'page.pick.terrain', norefs: 'page.carry.norefs', taken: 'page.carry.taken' };
   const m = v => i18nNum(v, v < 10 ? 1 : 0);
-  // 1.16.77 : danses : avatars/dances.json et avatars/orbe.glb, a cote de index.html ; pas de danse dans une page ouverte sans site
-  const DANSES = C.walk && /^https?:$/.test(location.protocol), danseNom = (id, n) => String((n && (n[i18nLocale.slice(0, 2)] || n.en)) || id).slice(0, 40);
-  const danseFic = f => fetch(new URL('avatars/' + f, location.href)).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
+  // 1.16.77 : danses : avatars/dances.json et avatars/orbe.glb, a cote de index.html, ou dans la page autonome (1.16.85)
+  const DANSES = AV_OK, danseNom = (id, n) => String((n && (n[i18nLocale.slice(0, 2)] || n.en)) || id).slice(0, 40);
+  const danseFic = f => fetch(avUrl(f)).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
   if (DANSES) { viewer.onDanses = () => danseFic('dances.json').then(r => r.json());
     viewer.onDanse = id => { if (!id) { toast(tr('page.danse.stop')); return; } viewer.danses().then(L => { const x = L.find(e => e[0] === id); toast(x ? tr('page.danse.on', danseNom(id, x[1])) : tr('page.danse.none')); }); };
     const ob = document.getElementById('orbeBtn'), dw = document.getElementById('djBtn'), oMaj = () => { ob.hidden = document.getElementById('grabBtn').hidden || !viewer.danceAllowed || !!(dw && !dw.hidden); const k = viewer.orbes > 0 ? 'page.danse.btn.off' : 'page.danse.btn'; if (ob.textContent !== tr(k)) ob.textContent = tr(k); };   // 1.16.81 : dans la fenetre DJ ; ici seulement si elle n'est pas offerte (page sans serveur de presence)
@@ -14371,7 +14376,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   };
   // 1.15.34 : section DJ repliable dans Voix (live + projecteurs) ; fermee par defaut, visible seulement s'il y a un live ou un projecteur ; la regie enverra plus tard les memes messages light
   // 1.16.81 : poser une orbe de danse : dans la fenetre DJ et le bloc DJ de la fenetre Voix
-  const orbeOK = () => C.walk && /^https?:$/.test(location.protocol) && viewer.walking && viewer.danceAllowed;
+  const orbeOK = () => AV_OK && viewer.walking && viewer.danceAllowed;
   const orbeBlock = bd => { if (!orbeOK()) return; const r = el('div', '', 'vcRow'), la = viewer.orbes > 0, b = btn(tr(la ? 'page.danse.btn.off' : 'page.danse.btn'), () => { document.getElementById('orbeBtn').click(); vSig = ''; vDraw(); if (CTL.djDraw) CTL.djDraw(); }, tr(la ? 'page.danse.off.tip' : 'page.danse.tip')); b.dataset.act = 'orbe'; b.setAttribute('aria-pressed', la ? 'true' : 'false'); r.append(b); bd.append(r); };
   const djSection = (bd, withKey) => {
     if (!djZones().length && !lightZones().length && !castZones().length) return;

@@ -1321,6 +1321,35 @@ Une page **autonome** (un seul `.html`) contient les portes, les lumières et le
 - `--modular` et `--shared-shell` ne copient pas ces fichiers : c'est `oars2site.py` qui les met dans le site, ou une copie à la main dans le dossier de la région.
 - **Essayé** : `tests/page_autonome_oar.py` (page ouverte depuis le disque, viewer, `.zip`). **Non essayé** : Edge, Windows.
 
+### 6.19 Page autonome ou page de site : ce qui change (1.16.85)
+
+Depuis la 1.16.85, la page **autonome** contient aussi les **avatars proposés** (femme, homme, renard), les **dix danses** et l'**orbe de danse**. Avant, elle n'avait que les formes simples et l'avatar personnel : un navigateur interdit à une page ouverte depuis le disque de lire les fichiers voisins.
+
+- **Avec `glb2html.py`** : rien à ajouter à la commande. `--no-avatars` fait une page plus légère, sans eux.
+- **Avec le viewer** : case « Avatars proposés, danses et orbe dans le HTML autonome », cochée d'office.
+- **Poids** : 2,7 Mo de plus par page. Avec `--no-walk`, ils ne sont pas mis : ils ne serviraient pas.
+- **Orbe sans serveur de présence** : le visiteur est seul, il peut la poser et choisir la danse (bouton « Orbe de danse » du Menu). Avec un serveur de présence, elle reste réservée au créateur et au DJ.
+- **Fichiers pris** : ceux qui sont livrés avec Web_3d. Un avatar ajouté par toi dans le dossier `avatars` de ton site n'est pas mis dans la page autonome.
+- **Une page autonome d'avant** ne change pas : il faut la refaire.
+
+| | Page autonome, ouverte depuis le disque | Page avec coquille, servie par un site |
+| --- | --- | --- |
+| Ouverture | double clic, sans site ni réseau | adresse `http` ou `https` |
+| Fichiers | un seul `.html` | `index.html`, `lib`, `avatars` et les fichiers de chaque région |
+| Région en tuiles | non : un seul GLB | oui |
+| Changer un réglage ou une zone | refaire la page | modifier le fichier JSON, puis recharger |
+| Avatars proposés, danses, orbe | dans la page (sauf `--no-avatars`) | dossier `avatars` à côté de `index.html` |
+| Avatar personnel (GLB, VRM) | oui | oui |
+| Portes, lumières, particules, véhicules, panneaux et effets de l'OAR | dans la page (§ 6.18) | fichiers à côté du GLB |
+| Images des zones image | non, sauf adresse `data:` (§ 5.11) | oui |
+| Zones `model`, listes de musique, sons d'ambiance | non | oui |
+| Scènes du DJ | non | oui |
+| Autres visiteurs, chat | avec `--presence-url`, si le serveur accepte l'origine `null` | avec un serveur de présence |
+
+Une page autonome déposée sur un site garde ce qu'elle contient et peut en plus lire les images, les sons et les modèles posés à côté d'elle.
+
+- **Essayé** : `tests/avatars_autonome.py` (page ouverte depuis le disque, viewer, page allégée, serveur de présence). **Non essayé** : Edge, Windows, téléphone.
+
 ## 7. La page côté visiteur
 
 Ce chapitre décrit ce que voit le visiteur et ce qu'il peut faire dans la page : touches, promenade, vol, vues, souris, écran tactile, chat, aide, fenêtres, réglages, langue, informations et diagnostic. Les zones elles-mêmes se posent dans le viewer (chapitre 5).

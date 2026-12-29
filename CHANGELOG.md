@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.85 - avatars, dances and orb in the standalone page
+- Asked by Klaatou: the standalone page (a single `.html`) contains by default the offered avatars, the ten dances and the dance orb. **Cause**: the page only looked for them in the `avatars` folder of a site, and a browser forbids this reading to a page opened from the disk.
+- `glb2html.py` carries them (2.7 MB more per page): it also works when copied alone. `--no-avatars`: lighter page, without them. Nothing with `--no-walk`, `--modular` or `--shared-shell`.
+- **Viewer**: checkbox "Offered avatars, dances and orb in the standalone HTML", ticked by default; the command it builds follows it. `glb-viewer.html` grows to 14 MB.
+- **Orb without a presence server**: alone in his standalone page, the visitor can place it, remove it and choose the dance. With a server, it stays reserved for the creator and the DJ.
+- Page served by a site: nothing changes, it still reads the `avatars` folder. `presence_server.py` does not change since 1.16.82.
+- Manual § 6.19: table of the differences between a standalone page and a site page.
+- Tests: `tests/avatars_autonome.py` (new). **Not tried**: Windows, Edge, phone.
+
 ### 29/12/2026: 1.16.84 - button bar: a menu
 - Asked by Klaatou: limit the number of buttons. The bottom bar keeps only Menu, Walk, Fly, Voice and DJ. The others are in **"Menu"**, sorted by groups: Move around, Objects, Tools. Each button keeps its name, its state and its keyboard shortcut; a group without any useful button is not shown; the menu closes after a choice, a click elsewhere or Escape. A new button will go into this menu. The touch menu does not change.
 - `presence_server.py` does not change since 1.16.82. Tests: `tests/menu_barre.py` (new). **Not tried**: Windows, Edge, phone.

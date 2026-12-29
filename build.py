@@ -84,6 +84,10 @@ CREDIT_ICON = "data:image/png;base64," + base64.b64encode((SRC / "credit.png").r
 SONS_PORTES = {"__PORTE_%s__" % n.upper(): base64.b64encode((SRC / "sons" / ("porte_%s.mp3" % n)).read_bytes()).decode("ascii") for n in ("ouvre", "ferme", "glisse")}   # 1.16.7 : bruit des portes dont l'OAR n'a pas le son
 SONS_MOTEURS = {"__MOTEUR_%s__" % n.upper(): base64.b64encode((SRC / "sons" / ("moteur_%s.mp3" % n)).read_bytes()).decode("ascii") for n in ("voiture", "moto", "bateau", "avion", "helico", "sousmarin")}   # 1.16.53 : moteurs des vehicules sans bruit
 
+TYPES_AVATARS = {".glb": "model/gltf-binary", ".png": "image/png", ".json": "application/json"}
+AVATARS_PACK = json.dumps({f.name: "data:" + TYPES_AVATARS[f.suffix] + ";base64," + base64.b64encode(f.read_bytes().replace(b"\r\n", b"\n") if f.suffix == ".json" else f.read_bytes()).decode("ascii") for f in sorted((SRC / "avatars").iterdir()) if f.suffix in TYPES_AVATARS}, separators=(",", ":"))   # 1.16.85 : avatars, danses et orbe des pages autonomes, dans glb2html.py (que le viewer contient)
+assert "'''" not in AVATARS_PACK and "<" not in AVATARS_PACK and "__" not in AVATARS_PACK
+
 
 def tab_icon():
     """1.15.293 : icône d'onglet par défaut des pages = image de 48 px de src/favicon.ico (le globe seul), sans attendre un favicon.ico posé à côté"""
@@ -147,7 +151,7 @@ def fabrique(ver):
     """Tous les fichiers de dist/ fabriqués à partir des sources, chacun avec son propre numéro de version (ver[nom]) : rend {nom: texte}."""
     sortie = {}
     py = inline_i18n_py((SRC / "gen_tpl.py").read_text(encoding="utf-8"), "glb2html")
-    py = py.replace("__HTML_TEMPLATE__", template).replace("__DRACO_JS__", draco_js).replace("__MESHOPT_JS__", meshopt_js)
+    py = py.replace("__HTML_TEMPLATE__", template).replace("__DRACO_JS__", draco_js).replace("__MESHOPT_JS__", meshopt_js).replace("__AVATARS_PACK__", AVATARS_PACK)
     py = py.replace("__I18N__", I18N_RT).replace("__CREDIT_ICON__", CREDIT_ICON).replace("__TAB_ICON__", TAB_ICON)
     py = py.replace("__VERSION__", ver["glb2html.py"]).replace("__SHELL_VERSION__", ver["index.html"]).replace("__MAP_VERSION__", ver["carte.html"])
     assert "__I18N" not in py

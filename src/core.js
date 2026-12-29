@@ -5914,7 +5914,8 @@ function createViewer(container, cfg0, loader) {
   // 1.16.82 : les orbes posees par le bouton (import_orbe_...) : un second clic les efface toutes ; effacees, elles ne laissent rien dans « Modifies » ni sur le serveur
   const ORBE = /^(import:)?import_orbe_/, orbesLa = () => [...DAN.keys()].filter(r => ORBE.test(r) && !DELETED.has(r));
   function orbeRetire() { if (!danDroit()) return 0; const L = orbesLa(); for (const r of L) { const n = objFind(r); if (n) deleteNode(n); else { objDelApply(r, true); objDelSend(r, true); } } modsChanged(); return L.length; }
-  const danDj = () => V.djId !== 0 && V.djId === P.id, danDroit = () => isCreator162() || danDj(), danOrbe = n => { if (!danDj() || !n) return false; const r = objRef(n); return !!r && /^(import:)?import_/.test(r) && DAN.has(r);   /* 1.16.82 : en tuiles, la reference commence par import: ; le DJ n'y deplacait pas son orbe */ };
+  const danDj = () => cfg.danseSeul === true || (V.djId !== 0 && V.djId === P.id),   /* 1.16.85 : danseSeul : page autonome sans serveur de presence */
+    danDroit = () => isCreator162() || danDj(), danOrbe = n => { if (!danDj() || !n) return false; const r = objRef(n); return !!r && /^(import:)?import_/.test(r) && DAN.has(r);   /* 1.16.82 : en tuiles, la reference commence par import: ; le DJ n'y deplacait pas son orbe */ };
   function danState(n, g) { if (!danDroit() || !n || g.length > 1 || FINE || pilTop(n) !== n) return null; const ref = objRef(n); return ref && (isCreator162() || DAN.has(ref)) ? { on: DAN.has(ref), d: danDe(ref), ui: DAN_UI === n, off: isCreator162(), orbe: danOrbe(n) } : null; }
   function danAct(n, act) {
     if (!danDroit() || pilTop(n) !== n) return false; const ref = objRef(n); if (!ref || !(isCreator162() || DAN.has(ref))) return false;

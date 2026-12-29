@@ -83,6 +83,7 @@ __I18N__
     <div id="rows"></div>
     <h2 data-i18n="viewer.export.title">Export</h2>
     <div class="row"><label for="profileSel" data-i18n="viewer.export.profile">Profil d'export</label><select id="profileSel" style="grid-column:1/-1;font:inherit;padding:4px;border:1px solid #000;border-radius:4px;width:100%"><option value="public" data-i18n="viewer.export.public">public : sans les zones privées</option><option value="private" data-i18n="viewer.export.perso">private : toutes les zones</option></select></div>
+    <label class="chk"><input id="expAv" type="checkbox" checked><span data-i18n="viewer.export.avatars">Avatars proposés, danses et orbe dans le HTML autonome (2,7 Mo)</span></label>
     <div class="btns">
       <button id="bHtml" class="main" disabled data-i18n="viewer.export.html">Exporter HTML autonome</button>
       <button id="bZip" class="main" disabled data-i18n="viewer.export.zip">Exporter la structure modulaire (.zip)</button>
@@ -124,6 +125,7 @@ const IMPORTS = JSON.parse(document.querySelector('script[type=importmap]').text
 const LIBS = JSON.parse(document.getElementById('libs').textContent);
 const HTML_TEMPLATE = __TEMPLATE_JSON__;
 const PY_SOURCE = __PY_JSON__;
+const avatarsData = () => { const a = "\nAVATARS_DATA = r'''", i = PY_SOURCE.indexOf(a) + a.length; return i < a.length ? '{}' : PY_SOURCE.slice(i, PY_SOURCE.indexOf("'''", i)); };   // 1.16.85 : avatars, danses et orbe : ceux du glb2html.py integre, sans seconde copie
 const DRACO_JS = __DRACO_JS_JSON__;
 const MESHOPT_JS = __MESHOPT_JS_JSON__;
 const SHELL = __SHELL_JSON__;            // coquille universelle du mode modulaire : fabriquée par glb2html.py (build_shell), identique octet pour octet
@@ -1531,12 +1533,13 @@ function buildCommand() {
   else if (dest) a.unshift('-o ' + q(dest));
   const shared = $('cmdShared').checked, modular = $('cmdModular').checked && !shared;
   if (shared) a.push('--shared-shell'); else if (modular) a.push('--modular');
+  const noAv = !tilesMode && !shared && !modular && !$('expAv').checked; if (noAv) a.push('--no-avatars');   // 1.16.85
   let cmd = ['python', q(script)].concat(tilesMode ? [] : [q(glb)], a).join(' ');
   const notes = [];
   if ($('cmdShort').checked) {
     const s2 = ['python', q(script)].concat(tilesMode ? ['--tiles ' + q(glb)] : [q(glb)], ['--settings ' + q(baseName + '.reglages.json')]);
     if (tilesMode) s2.push('-o ' + q(dest || baseName + '.html')); else if (dest) s2.push('-o ' + q(dest));
-    if (shared) s2.push('--shared-shell'); else if (modular) s2.push('--modular');
+    if (shared) s2.push('--shared-shell'); else if (modular) s2.push('--modular'); if (noAv) s2.push('--no-avatars');
     if (regOk) s2.push('--register ' + q('regions.json'));
     if ($('cmdMapPage').value.trim()) s2.push('--map-page ' + q($('cmdMapPage').value.trim()));
     cmd = s2.join(' ');
@@ -1601,6 +1604,7 @@ $('bHtml').onclick = () => {
     out = rep(out, '__CONFIG__', JSON.stringify(c).replace(/<\//g, '<\\/'));
     out = rep(out, '__DECODERS__', dec.join('\n'));
     out = rep(out, '__OAR__', JSON.stringify(oarPack).replace(/</g, '\\u003c').replace(/__/g, '\\u005f\\u005f'));   // 1.15.275
+    out = rep(out, '__AVATARS__', $('expAv').checked && c.walk ? avatarsData() : '{}');   // 1.16.85
     out = rep(out, '__GLB_B64__', b64(glbBytes));
     download(baseName + ($('profileSel').value === 'private' ? ' - Offline private.html' : ' - Offline.html'), new Blob([out], { type: 'text/html' }));
     setStatus(tr('viewer.export.htmlok', (out.length / 2 ** 20).toFixed(2)));

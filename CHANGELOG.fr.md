@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.85 - avatars, danses et orbe dans la page autonome
+- Demande de Klaatou : la page autonome (un seul `.html`) contient d'office les avatars proposés, les dix danses et l'orbe de danse. **Cause** : la page ne les cherchait que dans le dossier `avatars` d'un site, et un navigateur interdit cette lecture à une page ouverte depuis le disque.
+- `glb2html.py` les porte en lui (2,7 Mo de plus par page) : il marche aussi copié seul. `--no-avatars` : page plus légère, sans eux. Rien avec `--no-walk`, `--modular` ou `--shared-shell`.
+- **Viewer** : case « Avatars proposés, danses et orbe dans le HTML autonome », cochée d'office ; la commande fabriquée la suit. `glb-viewer.html` passe à 14 Mo.
+- **Orbe sans serveur de présence** : seul dans sa page autonome, le visiteur peut la poser, la retirer et choisir la danse. Avec un serveur, elle reste réservée au créateur et au DJ.
+- Page servie par un site : rien ne change, elle lit toujours le dossier `avatars`. `presence_server.py` ne change pas depuis la 1.16.82.
+- Manuel § 6.19 : tableau des différences entre page autonome et page de site.
+- Tests : `tests/avatars_autonome.py` (nouveau). **Non essayé** : Windows, Edge, téléphone.
+
 ### 29/12/2026 : 1.16.84 - barre de boutons : un menu
 - Demande de Klaatou : limiter le nombre de boutons. La barre du bas ne garde que Menu, Promenade, Voler, Voix et DJ. Les autres sont dans **« Menu »**, rangés par groupes : Se déplacer, Objets, Outils. Chaque bouton garde son nom, son état et son raccourci clavier ; un groupe sans bouton utile ne se voit pas ; le menu se referme après un choix, un clic ailleurs ou Échap. Un nouveau bouton ira dans ce menu. Le menu tactile ne change pas.
 - `presence_server.py` ne change pas depuis la 1.16.82. Tests : `tests/menu_barre.py` (nouveau). **Non essayé** : Windows, Edge, téléphone.

@@ -1321,6 +1321,35 @@ A **standalone** page (a single `.html`) contains the doors, the lights and the 
 - `--modular` and `--shared-shell` do not copy these files: `oars2site.py` puts them in the site, or a copy by hand into the region's folder.
 - **Tested**: `tests/page_autonome_oar.py` (page opened from the disk, viewer, `.zip`). **Not tested**: Edge, Windows.
 
+### 6.19 Standalone page or site page: what differs (1.16.85)
+
+Since 1.16.85, the **standalone** page also contains the **offered avatars** (woman, man, fox), the **ten dances** and the **dance orb**. Before, it only had the simple shapes and the personal avatar: a browser forbids a page opened from the disk to read the neighbouring files.
+
+- **With `glb2html.py`**: nothing to add to the command. `--no-avatars` makes a lighter page, without them.
+- **With the viewer**: checkbox "Offered avatars, dances and orb in the standalone HTML", ticked by default.
+- **Weight**: 2.7 MB more per page. With `--no-walk`, they are not included: they would be useless.
+- **Orb without a presence server**: the visitor is alone, he can place it and choose the dance ("Dance orb" button of the Menu). With a presence server, it stays reserved for the creator and the DJ.
+- **Files used**: those delivered with Web_3d. An avatar that you added to the `avatars` folder of your site is not put in the standalone page.
+- **A standalone page made before** does not change: it must be made again.
+
+| | Standalone page, opened from the disk | Page with a shell, served by a site |
+| --- | --- | --- |
+| Opening | double click, no site and no network | `http` or `https` address |
+| Files | a single `.html` | `index.html`, `lib`, `avatars` and the files of each region |
+| Region in tiles | no: a single GLB | yes |
+| Changing a setting or a zone | make the page again | edit the JSON file, then reload |
+| Offered avatars, dances, orb | in the page (except `--no-avatars`) | `avatars` folder next to `index.html` |
+| Personal avatar (GLB, VRM) | yes | yes |
+| Doors, lights, particles, vehicles, panels and effects of the OAR | in the page (§ 6.18) | files next to the GLB |
+| Images of the image zones | no, except a `data:` address (§ 5.11) | yes |
+| `model` zones, music lists, ambient sounds | no | yes |
+| Scenes of the DJ | no | yes |
+| Other visitors, chat | with `--presence-url`, if the server accepts the origin `null` | with a presence server |
+
+A standalone page placed on a site keeps what it contains and can also read the images, the sounds and the models placed next to it.
+
+- **Tested**: `tests/avatars_autonome.py` (page opened from the disk, viewer, lighter page, presence server). **Not tested**: Edge, Windows, phone.
+
 ## 7. The page, from the visitor's side
 
 This chapter describes what the visitor sees and can do in the page: keys, walking, flight, views, mouse, touch screen, chat, help, windows, settings, language, information and diagnostic. The zones themselves are placed in the viewer (chapter 5).

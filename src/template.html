@@ -444,6 +444,7 @@ Il débloque : import de GLB, export des modifications (objets déplacés, effac
 <div id="bar"><button id="walkBtn" hidden></button><button id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="barMenu" data-i18n-title="page.menub.tip"></button><div id="barMenu" hidden></div><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="murBtn" type="button" hidden aria-pressed="false" data-i18n="page.btn.mur" data-i18n-title="page.btn.mur.tip">Passe-muraille</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="modsBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="backBtn" type="button" hidden data-i18n="page.btn.back" data-i18n-title="page.btn.back.tip">Revenir</button><button id="placesBtn" type="button" hidden data-i18n="page.btn.places" data-i18n-title="page.btn.places.tip">Lieux</button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="exportTilesBtn" type="button" hidden></button><button id="exportZonesBtn" type="button" hidden></button><button id="orbeBtn" type="button" hidden data-i18n="page.danse.btn">Orbe de danse</button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
 <script type="application/json" id="cfg">__CONFIG__</script>
 <script type="application/json" id="oar">__OAR__</script>
+<script type="application/json" id="avf">__AVATARS__</script>
 <script type="application/octet-stream" id="glb">__GLB_B64__</script>
 <script type="module">
 import * as THREE from 'three';
@@ -516,6 +517,10 @@ const EXPC_KEY = 'glb2html_exportComp';   // 1.15.283 : exports compresses (case
 { let s = null; try { s = localStorage.getItem(EXPC_KEY); } catch (e) {} C.exportCompress = s !== '0'; }
 // 1.16.42 : force de depart des lumieres de l'OAR : 20 % (100 % surexposait tout). glb2html ecrivait 1, l'ancien defaut, dans chaque config : un 1 venu d'une version plus ancienne vaut donc le nouveau defaut
 if (C.oarLight === 1 && !(v => v && (v[1] - 1 || v[2] - 16 || v[3] - 42) >= 0)(/^(\d+)\.(\d+)\.(\d+)/.exec(String(C.version || '')))) C.oarLight = 0.2;
+// 1.16.85 : avatars proposes, danses et orbe : dans la page autonome (script « avf », ecrit par glb2html.py ou le viewer : { fichier: adresse data: }), sinon dans le dossier avatars du site
+const AVF = (() => { const e = document.getElementById('avf'); if (!e) return null; try { const j = JSON.parse(e.textContent); return j && typeof j === 'object' && j['avatars.json'] ? j : null; } catch (x) { return null; } })();
+const AV_OK = !!C.walk && (!!AVF || /^https?:$/.test(location.protocol)), avUrl = f => AVF ? (Object.prototype.hasOwnProperty.call(AVF, f) ? AVF[f] : '') : new URL('avatars/' + f, location.href).href;
+C.danseSeul = !!AVF && !C.presenceUrl;   // page autonome sans serveur de presence : le visiteur est seul, il a les droits du DJ sur l'orbe
 const viewer = createViewer(document.getElementById('view'), C, loader);
 // 1.15.275 : portes, lumieres et particules de l'OAR : dans la page autonome (script « oar », ecrit par glb2html.py ou le viewer), sinon a cote du GLB (coquille) ; absents : rien
 const OAR = (() => { const e = document.getElementById('oar'); if (!e) return null; try { const j = JSON.parse(e.textContent); return j && typeof j === 'object' ? j : {}; } catch (x) { return {}; } })();
@@ -1593,9 +1598,9 @@ const MONAV = (() => {
     if (A.erreur) { VIS.avReady = ''; visSave(); if (viewer.monAvatar) viewer.setMonAvatar(null); M.change(); toast(tr('page.av.err.' + A.erreur)); return false; }
     viewer.setMonAvatar(A); M.change(); return true;
   };
-  if (C.walk && /^https?:$/.test(location.protocol)) M.site = fetch(new URL('avatars/avatars.json', location.href), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+  if (AV_OK) M.site = fetch(avUrl('avatars.json'), AVF ? undefined : { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
     const nom = /^[\w-]+(\.[\w-]+)*$/, l = j && Array.isArray(j.avatars) ? j.avatars : [];
-    for (const e of l.slice(0, 60)) if (e && /^[\w-]{1,40}$/.test(e.id) && nom.test(e.file) && !M.liste.some(x => x.id === e.id)) M.liste.push({ id: e.id, url: new URL('avatars/' + e.file, location.href).href, img: nom.test(e.image) ? new URL('avatars/' + e.image, location.href).href : '', h: e.hash, sexe: ['f', 'm', 'x'].includes(e.sex) ? e.sex : '', cm: Number.isFinite(e.size) && e.size >= 0.2 && e.size <= 5 ? Math.round(e.size * 100) : 175, nom: String(e.names && (e.names[i18nLocale.slice(0, 2)] || e.names.en) || e.id).slice(0, 40) });
+    for (const e of l.slice(0, 60)) if (e && /^[\w-]{1,40}$/.test(e.id) && nom.test(e.file) && !M.liste.some(x => x.id === e.id)) M.liste.push({ id: e.id, url: avUrl(e.file), img: nom.test(e.image) ? avUrl(e.image) : '', h: e.hash, sexe: ['f', 'm', 'x'].includes(e.sex) ? e.sex : '', cm: Number.isFinite(e.size) && e.size >= 0.2 && e.size <= 5 ? Math.round(e.size * 100) : 175, nom: String(e.names && (e.names[i18nLocale.slice(0, 2)] || e.names.en) || e.id).slice(0, 40) });
     viewer.avatarsSite(M.liste.filter(e => /^[0-9a-f]{16}$/.test(e.h)).map(e => [e.h, e.url])); M.remplir(); if (VIS.avReady) return M.proposer(VIS.avReady);
   });
   M.garder = async (f, A) => { M.f = f; A.fichier = f; viewer.setMonAvatar(A); VIS.avMine = true; VIS.avReady = ''; visSave(); M.change(); try { await db(s => s.put(f, 'moi')); return true; } catch (e) { console.log('[avatar]', e); return false; } };
@@ -3220,9 +3225,9 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   const ACTS = { ok: ['take', 'drive', 'delete', 'ghost', 'fine'], held: ['drop', 'drive', 'delete', 'ghost', 'fine'], driving: ['leave'], far: ['near', 'ghost', 'fine'], deleted: ['restore'] };   // 1.15.184 : Rendre fantome / solide   // 1.15.181 : Retourner, Pivoter et Precis sont dans le pave de deplacement (U)   // 1.15.129 : Element   // 1.15.128 : efface   // 1.15.126 : precis
   const NOTE = { terrain: 'page.pick.terrain', norefs: 'page.carry.norefs', taken: 'page.carry.taken' };
   const m = v => i18nNum(v, v < 10 ? 1 : 0);
-  // 1.16.77 : danses : avatars/dances.json et avatars/orbe.glb, a cote de index.html ; pas de danse dans une page ouverte sans site
-  const DANSES = C.walk && /^https?:$/.test(location.protocol), danseNom = (id, n) => String((n && (n[i18nLocale.slice(0, 2)] || n.en)) || id).slice(0, 40);
-  const danseFic = f => fetch(new URL('avatars/' + f, location.href)).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
+  // 1.16.77 : danses : avatars/dances.json et avatars/orbe.glb, a cote de index.html, ou dans la page autonome (1.16.85)
+  const DANSES = AV_OK, danseNom = (id, n) => String((n && (n[i18nLocale.slice(0, 2)] || n.en)) || id).slice(0, 40);
+  const danseFic = f => fetch(avUrl(f)).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
   if (DANSES) { viewer.onDanses = () => danseFic('dances.json').then(r => r.json());
     viewer.onDanse = id => { if (!id) { toast(tr('page.danse.stop')); return; } viewer.danses().then(L => { const x = L.find(e => e[0] === id); toast(x ? tr('page.danse.on', danseNom(id, x[1])) : tr('page.danse.none')); }); };
     const ob = document.getElementById('orbeBtn'), dw = document.getElementById('djBtn'), oMaj = () => { ob.hidden = document.getElementById('grabBtn').hidden || !viewer.danceAllowed || !!(dw && !dw.hidden); const k = viewer.orbes > 0 ? 'page.danse.btn.off' : 'page.danse.btn'; if (ob.textContent !== tr(k)) ob.textContent = tr(k); };   // 1.16.81 : dans la fenetre DJ ; ici seulement si elle n'est pas offerte (page sans serveur de presence)
@@ -4039,7 +4044,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   };
   // 1.15.34 : section DJ repliable dans Voix (live + projecteurs) ; fermee par defaut, visible seulement s'il y a un live ou un projecteur ; la regie enverra plus tard les memes messages light
   // 1.16.81 : poser une orbe de danse : dans la fenetre DJ et le bloc DJ de la fenetre Voix
-  const orbeOK = () => C.walk && /^https?:$/.test(location.protocol) && viewer.walking && viewer.danceAllowed;
+  const orbeOK = () => AV_OK && viewer.walking && viewer.danceAllowed;
   const orbeBlock = bd => { if (!orbeOK()) return; const r = el('div', '', 'vcRow'), la = viewer.orbes > 0, b = btn(tr(la ? 'page.danse.btn.off' : 'page.danse.btn'), () => { document.getElementById('orbeBtn').click(); vSig = ''; vDraw(); if (CTL.djDraw) CTL.djDraw(); }, tr(la ? 'page.danse.off.tip' : 'page.danse.tip')); b.dataset.act = 'orbe'; b.setAttribute('aria-pressed', la ? 'true' : 'false'); r.append(b); bd.append(r); };
   const djSection = (bd, withKey) => {
     if (!djZones().length && !lightZones().length && !castZones().length) return;

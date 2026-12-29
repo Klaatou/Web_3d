@@ -1809,6 +1809,9 @@ DRACO_JS = r"""__DRACO_JS__"""
 
 MESHOPT_JS = r"""__MESHOPT_JS__"""
 
+# 1.16.85 : avatars proposes, danses et orbe (src/avatars, integres par build.py) : JSON { fichier: adresse data: }, une seule ligne, relue aussi par le viewer
+AVATARS_DATA = r'''__AVATARS_PACK__'''
+
 
 def build_cfg(name: str, *, title="", rotate=ROTATE, hole=HOLE_RADIUS, hole_fade=HOLE_FADE, hole_x=HOLE_X, hole_z=HOLE_Z, wave=WAVE_AMP,
                sea_y=SEA_Y, sea_m=None, zoom=ZOOM_RATIO, cam_dir=CAM_DIR, target=TARGET, sea_enabled=SEA_ENABLED,
@@ -1940,6 +1943,7 @@ document.title = C.title || C.room || document.title;
 { const sky = '#' + (Number(C.skyColor) >>> 0).toString(16).padStart(6, '0'); document.documentElement.style.background = sky; document.body.style.background = sky; }"""
 SHELL_CFG_TAG = '<script type="application/json" id="cfg">__CONFIG__</script>\n'
 SHELL_OAR_TAG = '<script type="application/json" id="oar">__OAR__</script>\n'      # 1.15.275 : portes, lumieres et particules de l'OAR : page autonome seulement
+SHELL_AVF_TAG = '<script type="application/json" id="avf">__AVATARS__</script>\n'      # 1.16.85 : avatars, danses et orbe : page autonome seulement
 SHELL_GLB_TAG = '<script type="application/octet-stream" id="glb">__GLB_B64__</script>\n'
 SHELL_LOAD_OLD = "await viewer.loadBuffer(await b64ToBuffer(document.getElementById('glb').textContent.trim()));"
 SHELL_LOAD_NEW = """if (C.tiles) {
@@ -2165,11 +2169,12 @@ def build_shell(lib_url=None) -> str:
     tpl = replace_once(tpl, SHELL_MSG_OLD, SHELL_MSG_NEW)
     tpl = replace_once(tpl, SHELL_CFG_TAG, "")
     tpl = replace_once(tpl, SHELL_OAR_TAG, "")
+    tpl = replace_once(tpl, SHELL_AVF_TAG, "")
     tpl = replace_once(tpl, SHELL_GLB_TAG, "")
     tpl = replace_once(tpl, SHELL_BOOT_OLD, SHELL_BOOT_NEW)
     tpl = replace_once(tpl, SHELL_LOAD_OLD, SHELL_LOAD_NEW)
     out = tpl.replace("__SKY_HEX__", SHELL_SKY).replace("__DECODERS__", "\n".join(decoders)).replace("__CORE_VERSION__", SHELL_VERSION)
-    left = re.findall(r"__(?:TITLE|SKY_HEX|IMPORTMAP|CONFIG|OAR|DECODERS|GLB_B64|CORE|CORE_VERSION)__", out)
+    left = re.findall(r"__(?:TITLE|SKY_HEX|IMPORTMAP|CONFIG|OAR|AVATARS|DECODERS|GLB_B64|CORE|CORE_VERSION)__", out)
     if left:
         raise RuntimeError(_tr("py.glb2html.coquille_modulaire_marqueur_s_non_remplace", sorted(set(left))))
     return out
@@ -2225,9 +2230,9 @@ def oar_json(pack) -> str:
     return json.dumps(pack or {}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("__", "\\u005f\\u005f")
 
 
-def build_html(glb: bytes, name: str, vendor_dir=None, oar=None, **kw) -> str:
+def build_html(glb: bytes, name: str, vendor_dir=None, oar=None, avatars=True, **kw) -> str:
     """Page autonome : GLB en base64, three.js et décodeurs en data:, s'ouvre depuis le disque. (La page modulaire est build_shell.)
-    Les réglages kw sont ceux de build_cfg + title ; oar : portes, lumières et particules de l'OAR (oar_pack)."""
+    Les réglages kw sont ceux de build_cfg + title ; oar : portes, lumières et particules de l'OAR (oar_pack) ; avatars : avatars proposés, danses et orbe dans la page (inutiles sans promenade)."""
     title = kw.pop("title", None)
     cfg = build_cfg(name, **kw)
     hole, wave, sea_y, zoom, sky_color = cfg["hole"], cfg["wave"], cfg["seaY"], cfg["zoom"], cfg["skyColor"]
@@ -2260,7 +2265,8 @@ def build_html(glb: bytes, name: str, vendor_dir=None, oar=None, **kw) -> str:
            .replace("__CONFIG__", json.dumps(cfg).replace("</", "<\\/"))
            .replace("__DECODERS__", "\n".join(decoders))
            .replace("__CORE_VERSION__", VERSION)
-           .replace("__OAR__", oar_json(oar)))
+           .replace("__OAR__", oar_json(oar))
+           .replace("__AVATARS__", AVATARS_DATA if avatars and cfg.get("walk") else "{}"))
     # GLB injecté en dernier : rien n'est rescanné dans les Mo de base64
     return out.replace("__GLB_B64__", base64.b64encode(glb).decode("ascii"))
 
@@ -2319,7 +2325,7 @@ def write_shell_page(out_path: pathlib.Path, shell, page: str):
         write_atomic(out_path, page.encode("utf-8"))
 
 
-def generate(glb_path: pathlib.Path, out_path: pathlib.Path, vendor_dir, modular=False, shell=None, **kw):
+def generate(glb_path: pathlib.Path, out_path: pathlib.Path, vendor_dir, modular=False, shell=None, avatars=True, **kw):
     """shell : nom de la coquille commune (COQUILLE.html). Alors out_path désigne la région (NOM = son nom sans extension) :
     seuls NOM.glb, NOM.config.json et NOM.zones.json sont écrits, plus la coquille et lib/ s'ils sont absents."""
     data = glb_path.read_bytes()
@@ -2341,7 +2347,7 @@ def generate(glb_path: pathlib.Path, out_path: pathlib.Path, vendor_dir, modular
     try:
         inspect_glb(data, glb_path.name)   # valide le GLB (ValueError sinon)
         pack = {} if modular else oar_pack(glb_path)      # 1.15.275
-        page = build_shell(kw.get("lib_url")) if modular else build_html(data, glb_path.name, vendor_dir, oar=pack, **kw)
+        page = build_shell(kw.get("lib_url")) if modular else build_html(data, glb_path.name, vendor_dir, oar=pack, avatars=avatars, **kw)
     except ValueError as e:
         print(_tr("py.glb2html.erreur_0", e), file=sys.stderr)
         return False
@@ -2879,6 +2885,7 @@ def main():
     ap.add_argument("--light", action=argparse.BooleanOptionalAction, default=LIGHT_ENABLED, help=_tr("py.glb2html.help.light"))
     ap.add_argument("--merge-static", action=argparse.BooleanOptionalAction, default=MERGE_STATIC_ENABLED, help=_tr("py.glb2html.help.merge_static"))
     ap.add_argument("--credit", action=argparse.BooleanOptionalAction, default=True, help=_tr("py.glb2html.help.credit"))
+    ap.add_argument("--avatars", action=argparse.BooleanOptionalAction, default=True, help=_tr("py.glb2html.help.avatars"))   # 1.16.85
     ap.add_argument("--no-export", dest="no_export", action="store_const", const=True, default=False, help=_tr("py.glb2html.help.no_export"))   # 1.15.200
     ap.add_argument("--allow-export", dest="no_export", action="store_const", const=False, default=False, help=_tr("py.glb2html.help.allow_export"))
     ap.add_argument("--no-edit-objects", dest="no_edit", action="store_const", const=True, default=False, help=_tr("py.glb2html.help.no_edit_objects"))   # 1.15.246
@@ -3156,7 +3163,7 @@ def main():
         if not files:
             sys.exit(_tr("py.glb2html.aucun_glb_dans_0", inp))
         outdir = pathlib.Path(a.output) if a.output else None
-        ok = sum(generate(f, (outdir or f.parent) / (f.stem + (".html" if a.shared_shell else " - Offline.html")), a.vendor, modular=a.modular, shell=a.shared_shell, **kw) for f in files)
+        ok = sum(generate(f, (outdir or f.parent) / (f.stem + (".html" if a.shared_shell else " - Offline.html")), a.vendor, modular=a.modular, shell=a.shared_shell, avatars=a.avatars, **kw) for f in files)
         print(_tr("py.glb2html.0_1_fichiers_generes", ok, len(files)))
         sys.exit(0 if ok == len(files) else 1)
     if not inp.is_file():
@@ -3182,7 +3189,7 @@ def main():
     if (a.modular or a.shared_shell) and zones_same_file(a.zones, modular_names(out)[2]):   # 1.13.13
         kw["zones_keep"] = True
         print(_tr("py.glb2html.zones_zones_deja_en_place_0_2", modular_names(out)[2]))
-    ok = generate(inp, out, a.vendor, modular=a.modular, shell=a.shared_shell, **kw)
+    ok = generate(inp, out, a.vendor, modular=a.modular, shell=a.shared_shell, avatars=a.avatars, **kw)
     if ok and a.map_page:
         entries = kw["map_entries"] if kw.get("map_entries") is not None else json.loads(MAP_JSON)
         if not clean_map(entries):
