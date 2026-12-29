@@ -938,7 +938,7 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
 | `uuid`      | text                  | UUID of the prim                                                                                                                 |
 | `position`  | list of 3 numbers     | position of the prim, GLB frame                                                                                                  |
 | `color`     | list of 3 numbers     | red, green, blue from 0 to 1                                                                                                     |
-| `intensity` | number                | OpenSim intensity (from 0 to 1)                                                                                                  |
+| `intensity` | number                | OpenSim intensity (from 0 to 1); up to 3 for a lamp adjusted in the page (1.16.88) |
 | `radius`    | number                | range in metres                                                                                                                  |
 | `falloff`   | number                | OpenSim falloff (from 0 to 2)                                                                                                    |
 | `cutoff`    | number                | OpenSim value, kept as is                                                                                                        |
@@ -950,6 +950,7 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
 | `nightColor`, `dayColor` | lists of 3 numbers | 1.15.271, optional, with `night`: colour the script gives to the lamp when on and when off (red, green, blue from 0 to 1) |
 | `click` | yes / no | 1.16.16, optional: lamp that a click turns on and off; `true`: on in the OAR, `false`: off. Intensity, range and colour are those of the lamp when on |
 | `tap` | list of `{"n", "p"}` | 1.16.16, with `click`: name and place (frame of the GLB) of the parts to click; since 1.16.40, also those of a switch in another object |
+| `off` | yes | 1.16.88, optional: lamp turned off from the page (`MANUAL.md` § 5.26); absent: on. The page reads a range up to 60 m |
 | `bright`    | list                  | 1.15.100, optional: one entry per visible fullbright prim that carries no light: `name`, `uuid`, `position` (as for a light) and `faces` (fullbright faces only; glow alone does not count); the page draws these faces unlit, by day as by night (`MANUAL.md` § 5.26); missing: no such object |
 
 Read from the OAR (OpenSim's code): the light in the prim's XML (`LightEntry` and its values), otherwise in extra parameter 0x20; the projector only in extra parameter 0x40. A projector whose light is not switched on gives no light: it is not written.

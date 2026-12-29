@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.88 - régler une lampe depuis la page
+- Clic long sur une lampe de l'OAR, **Régler la lumière** : allumée ou éteinte, couleur, force, portée ; vu aussitôt. **Réglages d'origine** annule. Lampe invisible ou hors d'atteinte : clic long sur son repère (Affichage, « Lampes »).
+- Partagé avec les visiteurs présents et les arrivants. Tout visiteur peut régler si la région est modifiable ; le créateur et le DJ dans tous les cas. Seul le réglage du créateur est gardé quand la région se vide.
+- **Exporter les lumières** : `NOM.lights.json` à jour, à copier dans le dossier de la région ; nouvelle clé `off`. Les exports de tuile et de région le contiennent aussi.
+- **`presence_server.py` change** : à remplacer et à relancer ; d'ici là, chacun ne voit que ses propres réglages.
+- Tests : `tests/lampe_reglage.py` (serveur ; deux visiteurs, un GLB puis des tuiles). **Non essayé** : Windows, Edge, téléphone, une vraie région.
+
 ### 29/12/2026 : 1.16.87 - assistant IA : la carte, les créateurs, les visiteurs du moment
 - Demande de Klaatou : pouvoir interroger l'assistant sur les régions, leurs noms, leurs créateurs, leurs descriptions, et lui demander où aller pour voir du monde.
 - Il lit `regions.json` et `categories.json` du site, sans réglage, et les relit toutes les dix minutes. Clé facultative `map` : une autre adresse ou un dossier.

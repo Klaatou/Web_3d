@@ -831,7 +831,7 @@ function createViewer(container, cfg0, loader) {
     if (walking) walkStop();
     MONO.orig = null; MONO.edited = false;
     landY = null; landKey = ''; CARRY.node = null; CARRY.follow = []; grpClear(); DELETED.clear(); DELETED_NODES.clear(); deletedChanged();   // 1.15.128 : visite seule DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
-    if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); PORTES.clear(); PORTE_OFF.clear(); PORTE_FILE.clear(); PIL.clear(); PIL_OFF.clear(); PIL_FILE.clear(); DAN.clear(); DAN_OFF.clear(); DAN_FILE.clear(); danStop(); }   // 1.16.5
+    if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); PORTES.clear(); PORTE_OFF.clear(); PORTE_FILE.clear(); PIL.clear(); PIL_OFF.clear(); PIL_FILE.clear(); DAN.clear(); DAN_OFF.clear(); DAN_FILE.clear(); danStop(); LUM.clear(); }   // 1.16.5
     model = root; root.userData.wrapper = true;
     fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boîte
     fixMaterials(root);
@@ -3508,6 +3508,7 @@ function createViewer(container, cfg0, loader) {
     }
     else if (m.t === 'obj') { objApply(m); motNote(m, false); }
     else if (m.t === 'objdel') { objDelApply(m.ref, m.del === true); }   // 1.15.246
+    else if (m.t === 'objlight') lumApply(m.ref, m.v === undefined ? null : m.v);   // 1.16.88
     else if (m.t === 'objdance') { danApply(m.ref, m.v === undefined ? null : m.v); }   // 1.16.77
     else if (m.t === 'dance') { const q = P.peers.get(m.id); if (q) { q.g.userData.danse = danRef(m.ref); dirty = true; } }
     else if (m.t === 'objveh') { pilApply(m.ref, m.v === undefined ? null : m.v); }   // 1.16.49
@@ -3742,6 +3743,7 @@ function createViewer(container, cfg0, loader) {
     if (m.objdoor && typeof m.objdoor === 'object') for (const ref of Object.keys(m.objdoor)) { const e = m.objdoor[ref]; if (e && typeof e === 'object') porteApply(ref, e.v === undefined ? null : e.v, e.p); }   // 1.16.5
     if (m.objveh && typeof m.objveh === 'object') for (const ref of Object.keys(m.objveh)) pilApply(ref, m.objveh[ref] && m.objveh[ref].v !== undefined ? m.objveh[ref].v : null);   // 1.16.49
     if (m.objdance && typeof m.objdance === 'object') for (const ref of Object.keys(m.objdance)) danApply(ref, m.objdance[ref] && m.objdance[ref].v !== undefined ? m.objdance[ref].v : null);   // 1.16.77
+    if (m.objlight && typeof m.objlight === 'object') for (const ref of Object.keys(m.objlight)) lumApply(ref, m.objlight[ref] && m.objlight[ref].v);   // 1.16.88
     if (danMoi) danEnvoi();
     OBJ_KEEP.clear(); if (Array.isArray(m.objkeep)) for (const ref of m.objkeep) if (typeof ref === 'string') OBJ_KEEP.add(ref);
     modsChanged();
@@ -3770,9 +3772,9 @@ function createViewer(container, cfg0, loader) {
   }
   function modsList() {
     const m = new Map(); const add = (ref, k) => { if (!m.has(ref)) m.set(ref, []); m.get(ref).push(k); };
-    for (const r of SDEL) if (sonZone(r)) add(r, 'del'); for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) add(r, 'door'); for (const r of PORTE_FILE.keys()) if (PORTE_OFF.has(r)) add(r, 'nodoor'); for (const [r, c] of PIL) if (PIL_FILE.get(r) !== JSON.stringify(c)) add(r, 'veh'); for (const r of PIL_FILE.keys()) if (PIL_OFF.has(r)) add(r, 'noveh'); for (const [r, c] of DAN) if (DAN_FILE.get(r) !== JSON.stringify(c)) add(r, 'dance'); for (const r of DAN_FILE.keys()) if (DAN_OFF.has(r)) add(r, 'nodance'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
+    for (const r of SDEL) if (sonZone(r)) add(r, 'del'); for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) add(r, 'door'); for (const r of PORTE_FILE.keys()) if (PORTE_OFF.has(r)) add(r, 'nodoor'); for (const [r, c] of PIL) if (PIL_FILE.get(r) !== JSON.stringify(c)) add(r, 'veh'); for (const r of PIL_FILE.keys()) if (PIL_OFF.has(r)) add(r, 'noveh'); for (const [r, c] of DAN) if (DAN_FILE.get(r) !== JSON.stringify(c)) add(r, 'dance'); for (const r of DAN_FILE.keys()) if (DAN_OFF.has(r)) add(r, 'nodance'); for (const r of LUM.keys()) if (lumDe(r).length) add(r, 'light'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
     const out = [];
-    for (const [ref, kinds] of m) { if (ORBE.test(ref) && DELETED.has(ref)) continue; const sz = ref[0] === '@' ? sonZone(ref) : null; if (sz) { out.push({ ref, kinds, name: tr('core.son.nom', zlabel(sz) || sz.id), keep: OBJ_KEEP.has(ref) }); continue; } let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
+    for (const [ref, kinds] of m) { if (ORBE.test(ref) && DELETED.has(ref)) continue; const sz = ref[0] === '@' ? sonZone(ref) : null; if (sz) { out.push({ ref, kinds, name: tr('core.son.nom', zlabel(sz) || sz.id), keep: OBJ_KEEP.has(ref) }); continue; } if (ref.startsWith('lum:')) { const l = lumDe(ref)[0]; out.push({ ref, kinds, name: tr('core.lum.nom', l.name || ref.slice(4)), keep: OBJ_KEEP.has(ref) }); continue; } let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
     return out;
   }
   function modsKeep(ref, on) {
@@ -5394,7 +5396,7 @@ function createViewer(container, cfg0, loader) {
   const feuAnime = o => o.isMesh && (Array.isArray(o.material) ? o.material : [o.material]).some(m => m && m.userData && m.userData.texAnim && !m.userData.texAnim.cont);
   function feuBind(scope) {
     FEU.pret = true; if (!model) return; model.updateMatrixWorld(true); scope.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3(), m = new THREE.Matrix4(), par = new Map(), tops = new Map(), chaud = oarLights.filter(l => l.cb === null && !l.fx && l.c[0] - l.c[2] >= 0.25 && l.c[0] >= l.c[1]);
+    const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3(), m = new THREE.Matrix4(), par = new Map(), tops = new Map(), chaud = oarLights.filter(l => l.cb === null && !l.fx && l.b.c[0] - l.b.c[2] >= 0.25 && l.b.c[0] >= l.b.c[1]);
     for (const s of PS.src) if (!s.fx) { if (!par.has(s.name)) par.set(s.name, []); par.get(s.name).push(s); }
     const nomme = o => { let p = o; while (p && p !== scope && !(p.userData && p.userData.name)) p = p.parent; return p && p !== scope ? p : o; };
     const lieu = (o, top) => {   // place dans l'OAR, meme si l'objet a ete deplace
@@ -5434,7 +5436,7 @@ function createViewer(container, cfg0, loader) {
   }
   const feuFixe = p => FEU.fixes.some(s => fxPres(s.p, p));
   function feuLampe(l) {   // le feu dont cette lumiere fait partie ; true : un feu d'une tuile pas chargee ; null
-    if (l.fv !== FEU.v) { l.fv = FEU.v; l.ff = l.cb !== null || l.fx ? null : [...FEU.feux.values()].find(F => feuPres(F, l.p, l.c[0] - l.c[2] >= 0.25 ? FEU_PRES : 0.05)) || (feuFixe(l.p) ? true : null); }
+    if (l.fv !== FEU.v) { l.fv = FEU.v; l.ff = l.cb !== null || l.fx ? null : [...FEU.feux.values()].find(F => feuPres(F, l.p, l.b.c[0] - l.b.c[2] >= 0.25 ? FEU_PRES : 0.05)) || (feuFixe(l.p) ? true : null); }
     return l.ff;
   }
   function feuSon(z) {   // de meme pour un son d'ambiance : sur le feu, ou a 3 m au plus s'il en a le nom
@@ -5632,9 +5634,9 @@ function createViewer(container, cfg0, loader) {
       return { name: nom, data: new TextEncoder().encode(out), n };
     } catch (e) { console.log('[exportZones] fail', e); return { error: 'zones' }; }
   }
-  async function avecZones(r) {   // export d'une tuile ou d'une region : avec des sons effaces, un zip du GLB et du fichier des zones
-    if (!r || !r.data) return r; const z = await zonesExport(); if (!z) return r; if (z.error) { r.zonesFail = true; return r; }
-    return Object.assign({}, r, { name: r.name.replace(/\.glb$/i, '') + '.zip', data: zipStore([{ name: r.name, data: new Uint8Array(r.data) }, { name: z.name, data: z.data }]), mime: 'application/zip', zones: z.n });
+  async function avecZones(r) {   // export d'une tuile ou d'une region : avec des sons effaces ou des lampes reglees (1.16.88), un zip du GLB, du fichier des zones et de celui des lumieres
+    if (!r || !r.data) return r; const z = await zonesExport(), l = lumExport(); if (z && z.error) r.zonesFail = true; const F = [z, l].filter(x => x && x.data); if (!F.length) return r;
+    return Object.assign({}, r, { name: r.name.replace(/\.glb$/i, '') + '.zip', data: zipStore([{ name: r.name, data: new Uint8Array(r.data) }, ...F.map(x => ({ name: x.name, data: x.data }))]), mime: 'application/zip', zones: z && z.data ? z.n : 0, lights: l ? l.n : 0 });
   }
   const marksSons = () => { const vus = new Set(); return zones.filter(z => { if ((z.type !== 'audio' && z.type !== 'cast') || zoneOff(z) || sonSup(z)) return false; if (!sonAmb(z)) return true; const k = sonCle(z); return !vus.has(k) && !!vus.add(k); }); };   // 1.16.44 : jour et nuit au meme endroit : un seul repere
   const marksZones = () => [...new Set(zoneHit.map(zoneOf))].filter(z => z && z.type !== 'portal' && z.type !== 'audio' && z.type !== 'cast' && (z.trigger !== 'enter' || z.type === 'video') && !zoneOff(z));   // ce qu'un clic actionne : lien, commande, image avec lien, ecran video
@@ -5663,7 +5665,7 @@ function createViewer(container, cfg0, loader) {
       for (const e of TPS.list) if (e.at && !e.v) add('portal', e.n, brut(e.at));
     }
     if (g.has('door')) for (const d of DOOR.list) { const e = d.nodes.find(q => markLa(q.o) && visibleUp(q.o)); if (e) add('door', d.mv && d.mv[0] ? d.mv[0].parts[0].n : e.o.userData.name, noeud(e.o), e.o); else if (d.nodes.length === 0 && d.mv && d.mv[0]) add('door', d.mv[0].parts[0].n, brut(d.mv[0].parts[0].p)); }
-    if (g.has('lamp')) { for (const l of oarLights) if (!l.sn || visibleUp(l.sn)) add('lamp', l.name, suitPos(l, M, new THREE.Vector3())); for (const z of lightZones) add('lamp', z.label || z.id, new THREE.Vector3(z.x, z.y, z.z)); }
+    if (g.has('lamp')) { for (const l of oarLights) if (!l.sn || visibleUp(l.sn)) { add('lamp', l.name, suitPos(l, M, new THREE.Vector3())); out[out.length - 1].lum = lumRef(l); } for (const z of lightZones) add('lamp', z.label || z.id, new THREE.Vector3(z.x, z.y, z.z)); }
     if (g.has('vehicle')) {
       REPE.veh = REPE.veh.filter(markLa); const vus = new Set();
       for (const o of REPE.veh) { const t = carryNodeOf(o) || o; if (vus.has(t) || !visibleUp(o)) continue; vus.add(t); add('vehicle', (t.userData && t.userData.name) || o.userData.name || t.name, noeud(t), t); const f = REPE.src.get(o); if (f) vus.add(f); }
@@ -5922,6 +5924,56 @@ function createViewer(container, cfg0, loader) {
     if (act === 'dan') { DAN_UI = DAN_UI === n ? null : n; PIL_UI = PORTE_UI = null; danCharge(); return true; }
     if (act === 'dan:off') { if (!DAN.has(ref) || !isCreator162()) return false; danSet(ref, null); DAN_UI = null; return true; }
     const c = danOk({ d: act.slice(4) }); if (!c) return false; danSet(ref, c); return true;
+  }
+  // 1.16.88 : regler une lampe de l'OAR depuis la page : allumee ou non, couleur, force, portee. LUM : reference « lum:place » (la place de la lampe dans NOM.lights.json, comme sa cle « lamp: ») -> { o, c, i, r },
+  // chacun facultatif ; ce qui manque vient du fichier (l.b). Partage par le message objlight, garde par le serveur comme le reste (createur : garde ; visiteur et DJ : oublie quand le salon se vide), ecrit dans
+  // NOM.lights.json par lumExport. Une lampe a script, ou la lumiere d'un feu, s'allume et s'eteint par son propre chemin (lampSet, fxClick, feuClick) : le meme etat que par un clic dans la region.
+  const LUM = new Map(), LUM_I = 3, LUM_R = 60, lumRef = l => 'lum:' + l.key.slice(5), lumDe = ref => oarLights.filter(l => lumRef(l) === ref), lumDroit = () => editOK() || danDj();
+  const lumHex = c => '#' + c.map(v => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join(''), lumRgb = h => [1, 3, 5].map(k => Math.round(parseInt(h.slice(k, k + 2), 16) / 255 * 1e4) / 1e4);
+  function lumOk(v) {
+    if (!v || typeof v !== 'object') return null; const o = {}; if (v.o === 0 || v.o === 1) o.o = v.o; if (typeof v.c === 'string' && /^#[0-9a-f]{6}$/.test(v.c)) o.c = v.c;
+    if (Number.isFinite(v.i) && v.i >= 0 && v.i <= LUM_I) o.i = Math.round(v.i * 1000) / 1000; if (Number.isFinite(v.r) && v.r >= 0.1 && v.r <= LUM_R) o.r = Math.round(v.r * 1000) / 1000; return Object.keys(o).length ? o : null;
+  }
+  function lumPose(l) {   // reglage du fichier, puis celui de LUM
+    const v = LUM.get(lumRef(l)) || {}, b = l.b; l.c = v.c ? lumRgb(v.c) : b.c; l.nc = v.c ? null : b.nc; l.mc = !!v.c; l.it = v.i !== undefined ? v.i : b.it; l.rd = v.r !== undefined ? v.r : b.rd; l.o = v.o !== undefined ? v.o === 1 : b.o;
+  }
+  function lumVu(c) { LAMP.v++; for (const q of oarPool) q.sig = null; lightLast = 0; if (oarOv) { if (c) oarOvBuild(); else oarOvSync(); } dirty = true; try { window.dispatchEvent(new Event('glb2html-lum')); } catch (e) {} }
+  function lumSet(ref, v, remote) {
+    const a = (LUM.get(ref) || {}).c; if (v) LUM.set(ref, v); else { LUM.delete(ref); OBJ_KEEP.delete(ref); } for (const l of lumDe(ref)) lumPose(l); lumVu(a !== (v || {}).c);
+    if (!remote) { markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objlight', ref, v })); } modsChanged();
+  }
+  function lumApply(ref, v) { if (typeof ref !== 'string' || !/^lum:[-\d.,]{5,60}$/.test(ref)) return; const c = lumOk(v); if (c || v === null) lumSet(ref, c, true); }
+  function lumObjet(n) {   // lampes de l'objet clique, la plus proche du point clique d'abord
+    const t = n && model && !isImportedNode(n) ? pilTop(n) : null; if (!t || !oarLights.length) return []; suitLie(t); const M = model.matrixWorld, p = PICK.pt || t.getWorldPosition(new THREE.Vector3());
+    return [...new Set(oarLights.filter(l => l.sn === t).map(l => [l, suitPos(l, M, new THREE.Vector3()).distanceTo(p)]).sort((a, b) => a[1] - b[1]).map(x => lumRef(x[0])))];
+  }
+  function lumInfo(ref) {
+    const l = lumDe(ref)[0]; if (!l) return null; const F = feuLampe(l), v = LUM.get(ref);
+    return { ref, name: l.name, on: oarLit(l), night: l.nt && l.o === null, bouge: F !== true, c: lumHex(l.c), i: l.it, r: l.rd, mod: !!v, coupe: cfg.spots === false || LIGHT.off.has(OAR_ID) || oarDose() <= 0 };
+  }
+  function lumRegle(ref, x) { const l = lumDe(ref)[0]; if (!l || !lumDroit()) return false; const v = lumOk(Object.assign({}, LUM.get(ref), x)); if (!v) return false; lumSet(ref, v); return true; }
+  function lumBascule(ref) {
+    const l = lumDe(ref)[0]; if (!l || !lumDroit()) return false; const F = feuLampe(l); if (F === true) return false;
+    if (F) feuClick(F); else if (l.fx) fxClick([l.fx]); else if (l.cb !== null) { for (const q of lumDe(ref)) lampSet(q, !q.inv); lampDit(l.key, () => ({ open: l.inv })); lumVu(false); } else return lumRegle(ref, { o: oarLit(l) ? 0 : 1 });
+    return true;
+  }
+  function lumOrigine(ref) { if (!lumDroit() || !LUM.has(ref)) return false; lumSet(ref, null); return true; }
+  let lumRep = null;
+  function lumMontre(ref) {   // la lampe choisie, montree 4 s a travers les murs
+    if (lumRep) { scene.remove(lumRep); disposeObject(lumRep); lumRep = null; dirty = true; } const l = lumDe(ref)[0]; if (!l || !model) return; const g = lumRep = new THREE.Group();
+    for (const [r, col, o] of [[0.16, 0x000000, 998], [0.11, 0xffffff, 999]]) { const q = new THREE.Mesh(new THREE.OctahedronGeometry(r), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, toneMapped: false, fog: false })); q.renderOrder = o; q.raycast = () => {}; g.add(q); }
+    g.name = 'lumRepere'; suitPos(l, model.matrixWorld, g.position); scene.add(g); dirty = true; setTimeout(() => { if (lumRep === g) lumMontre(''); }, 4000);
+  }
+  const lumModif = () => [...LUM.keys()].filter(r => lumDe(r).length).length;
+  function lumExport() {   // NOM.lights.json a jour (createur) ; null s'il n'y a rien a ecrire
+    if (!isCreator162() || !lumModif()) return null; const j = JSON.parse(JSON.stringify(oarJson || { version: 1, frame: 'gltf', lights: [] })); if (!Array.isArray(j.lights)) j.lights = [];
+    const cle = e => (e && Array.isArray(e.position) ? 'lum:' + e.position.map(v => Number(v).toFixed(2)).join(',') : ''); let n = 0;
+    for (const [ref, v] of LUM) {
+      let L = j.lights.filter(e => cle(e) === ref); if (!L.length) { const l = lumDe(ref)[0]; if (!l || !l.fx || !l.fx.lum) continue; const e = JSON.parse(JSON.stringify(l.fx.lum)); if (!e.name) e.name = l.name; j.lights.push(e); L = [e]; }   // lumiere d'un feu a menu : elle n'etait que dans NOM.effects.json
+      for (const e of L) { if (v.c) { e.color = lumRgb(v.c); if (e.night) e.nightColor = e.color.slice(); } if (v.i !== undefined) e.intensity = v.i; if (v.r !== undefined) e.radius = v.r; if (v.o === 0) e.off = true; if (v.o === 1) { delete e.off; delete e.night; delete e.nightColor; delete e.dayColor; } } n++;
+    }
+    const f = String(cfg.lightsUrl || '').split(/[?#]/)[0].split('/').pop(); let nom = ''; try { nom = decodeURIComponent(f); } catch (e) {}
+    return n ? { name: nom || (String(cfg.room || 'region').replace(/[^\w-]+/g, '_') || 'region') + '.lights.json', data: new TextEncoder().encode(JSON.stringify(j, null, 1)), n } : null;
   }
   const pilTop = n => (n ? (isImportedNode(n) ? importedTop(n) : carryNodeOf(n)) : null);
   function pilState(n, g) {   // pour la bulle : null si l'objet ne peut pas l'etre
@@ -6933,7 +6985,7 @@ function createViewer(container, cfg0, loader) {
   // 1.15.271 : lampe qu'un script d'OpenSim allume au coucher du soleil (cle night de NOM.lights.json) : allumee quand il fait nuit dans la page (case Nuit, ou nuit imposee),
   // eteinte le jour, avec la couleur que son script lui donne eteinte (dayColor ; valeurs brutes, comme les couleurs de convoar dans le GLB)
   // 1.16.16 : cb : allumee (ou non) dans l'OAR, null si aucun clic ne la commande ; inv : un visiteur l'a changee
-  const oarLit = l => feuNoir(feuLampe(l)) ? false : l.fx ? fxOn(l.fx) : l.cb !== null ? l.cb !== l.inv : !l.nt || nightOn();   // 1.16.41 : fx : lampe d'un feu a menu
+  const oarLit = l => feuNoir(feuLampe(l)) ? false : l.fx ? fxOn(l.fx) : l.cb !== null ? l.cb !== l.inv : l.o !== null ? l.o : !l.nt || nightOn();   // 1.16.88 : o : allumee ou eteinte depuis la page (ou cle off du fichier)   // 1.16.41 : fx : lampe d'un feu a menu
   let oarJson = null;
   let oarMaxN = OAR_MAX;   // 1.15.268 : nombre de lumieres OpenSim allumees en meme temps : cle oarMaxLights de NOM.config.json (1 a OAR_MAX_HAUT, defaut 10), puis curseur de Reglages
   // jeu de PointLight refait a chaque changement de nombre : three.js recompile alors les matieres (une courte pause), le curseur n'applique donc qu'au relachement
@@ -6952,10 +7004,11 @@ function createViewer(container, cfg0, loader) {
     const feux = FX.list.filter(f => f.lum), ajout = feux.filter(f => !deja.some(e => e && Array.isArray(e.position) && fxPres(e.position, f.lum.position))).map(f => f.lum);   // 1.16.41 : lampe eteinte dans l'OAR, allumee par un menu
     for (const e of deja.concat(ajout)) {
       if (!e || !Array.isArray(e.position) || e.position.length !== 3 || !e.position.every(num)) continue;
-      const it = num(e.intensity) ? Math.min(1, Math.max(0, e.intensity)) : 1; if (it <= 0) continue;
+      const it = num(e.intensity) ? Math.min(LUM_I, Math.max(0, e.intensity)) : 1; if (it <= 0) continue;   // 1.16.88 : plus de 1 : reglee dans la page (OpenSim : 0 a 1)
       const c = Array.isArray(e.color) && e.color.length === 3 && e.color.every(num) ? e.color.map(v => Math.min(1, Math.max(0, v))) : [1, 1, 1];
-      out.push({ name: typeof e.name === 'string' ? e.name : '', fa: Array.isArray(e.faces) ? e.faces.filter(n => Number.isInteger(n) && n >= 0 && n < 32) : null, p: e.position.slice(), c, it, rd: num(e.radius) ? Math.min(20, Math.max(0.1, e.radius)) : 10, fo: num(e.falloff) ? Math.min(2, Math.max(0, e.falloff)) : 2, fl: e.flicker === true, nt: e.night === true, nc: rgb(e.nightColor), dc: rgb(e.dayColor), cb: typeof e.click === 'boolean' ? e.click : null, inv: false, key: 'lamp:' + e.position.map(v => v.toFixed(2)).join(','), tap: lampTap(e.tap) });   // 1.15.235 : fl : flamme (cle flicker) ; 1.15.271 : nt : lampe de nuit (cles night, nightColor, dayColor)
+      out.push({ name: typeof e.name === 'string' ? e.name : '', fa: Array.isArray(e.faces) ? e.faces.filter(n => Number.isInteger(n) && n >= 0 && n < 32) : null, p: e.position.slice(), c, it, rd: num(e.radius) ? Math.min(LUM_R, Math.max(0.1, e.radius)) : 10, fo: num(e.falloff) ? Math.min(2, Math.max(0, e.falloff)) : 2, fl: e.flicker === true, nt: e.night === true, nc: rgb(e.nightColor), dc: rgb(e.dayColor), cb: typeof e.click === 'boolean' ? e.click : null, off: e.off === true, inv: false, key: 'lamp:' + e.position.map(v => v.toFixed(2)).join(','), tap: lampTap(e.tap) });   // 1.15.235 : fl : flamme (cle flicker) ; 1.15.271 : nt : lampe de nuit (cles night, nightColor, dayColor)
     }
+    out.forEach((l, k) => { l.b = { c: l.c, nc: l.nc, it: l.it, rd: l.rd, o: l.off ? false : null }; lumPose(l); });   // 1.16.88 : reglages du fichier, puis ceux de la page
     const br = [];   // 1.15.100 : objets fullbright sans lumiere : nom, position (repere du GLB brut), faces ; sans faces lisibles : ignore
     for (const e of (j && j.version === 1 && Array.isArray(j.bright) ? j.bright : []).slice(0, OAR_BRIGHT_MAX)) {
       if (!e || !Array.isArray(e.position) || e.position.length !== 3 || !e.position.every(num) || !Array.isArray(e.faces)) continue;
@@ -7093,7 +7146,7 @@ function createViewer(container, cfg0, loader) {
     }
     const m = e.m, c = l.nt && l.nc ? new THREE.Color(l.nc[0], l.nc[1], l.nc[2]) : e.c0, n = m.emissiveMap !== m.map;
     if (l.nt) m.color.copy(c);   // 1.15.271 : la couleur eteinte du jour s'efface
-    if (Math.min(c.r, c.g, c.b) > 0.95) m.emissive.setRGB(l.c[0], l.c[1], l.c[2], THREE.SRGBColorSpace); else m.emissive.copy(c);
+    if (l.mc || Math.min(c.r, c.g, c.b) > 0.95) m.emissive.setRGB(l.c[0], l.c[1], l.c[2], THREE.SRGBColorSpace); else m.emissive.copy(c);
     m.emissiveMap = m.map; m.emissiveIntensity = l.it;
     if (m.map) { m.color.setRGB(0, 0, 0); if (!l.fl) m.emissiveIntensity = 1; if (e.petit) { e.k = OAR_AMPOULE_K; m.emissiveIntensity *= e.k; } }
     if (n) m.needsUpdate = true;
@@ -8231,7 +8284,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (g.some(q => OBJ_HELD.has(objRef(q)))) { s.state = 'taken'; return s; }
     s.dist = pickBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)); s.door = porteState(n, g);   // 1.16.5
     { const a = s.dist <= SIT_LOIN && CARRY.node !== n ? seatFind(n) : null; s.sit = !!a; s.sitLibre = !!(a && a.libre); }   // 1.16.10 ; 1.16.48 : libre : aucune vraie place, l'avatar s'assoit au point clique
-    s.state = s.dist <= CARRY_REACH ? 'ok' : 'far'; s.pil = pilState(n, g); s.dan = danState(n, g);   // 1.16.49
+    s.state = s.dist <= CARRY_REACH ? 'ok' : 'far'; s.pil = pilState(n, g); s.dan = danState(n, g); s.lum = lumDroit() && g.length < 2 ? lumObjet(n) : [];   // 1.16.49 ; 1.16.88 : ses lampes
     return s;
   }
   // S'approcher : au sol, 1,5 m devant le bord de la boîte de l'objet, du cote de l'avatar, tourne vers son centre ; l'arrivee (R) ne change pas
@@ -9248,8 +9301,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         SAVED_TILE_MODS.set(file, { deleted: mods ? [...mods.deleted].sort().join(',') : '', moved: mods ? [...mods.moved].sort().join(',') : '' });
       }
       if (!out.length) return null;
-      const nb = out.length, zf = await zonesExport(); if (zf && zf.data) out.push({ name: zf.name, data: zf.data });   // 1.16.47
-      return { name: 'tuiles-modifiees.zip', blob: zipStore(out), count: nb, stat: tot, zones: zf ? zf.n : 0, zonesFail: !!(zf && zf.error) };
+      const nb = out.length, zf = await zonesExport(), lf = lumExport(); for (const f of [zf, lf]) if (f && f.data) out.push({ name: f.name, data: f.data });   // 1.16.47 ; 1.16.88
+      return { name: 'tuiles-modifiees.zip', blob: zipStore(out), count: nb, stat: tot, zones: zf ? zf.n : 0, lights: lf ? lf.n : 0, zonesFail: !!(zf && zf.error) };
     } finally { _exportTileBusy = false; }
   }
   async function pickExportTile() {
@@ -9761,7 +9814,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? (CARRY.follow.length ? grpName(CARRY.follow.length + 1) : carryName(CARRY.node)) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
-    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
+    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
     closeTiles, releaseAnchor, get seaCenter() { return [seaCx, seaCz]; },

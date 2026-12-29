@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.88 - adjusting a lamp from the page
+- Long click on a lamp of the OAR, **Adjust the light**: on or off, colour, strength, range; seen at once. **Original settings** cancels it. Invisible or out-of-reach lamp: long click on its marker (Display, "Lamps").
+- Shared with the visitors present and the newcomers. Any visitor can adjust if the region can be changed; the creator and the DJ in all cases. Only what the creator sets is kept when the region empties.
+- **Export the lights**: up-to-date `NOM.lights.json`, to be copied into the folder of the region; new `off` key. The tile and region exports hold it too.
+- **`presence_server.py` changes**: to be replaced and restarted; until then, visitors only see their own settings.
+- Tests: `tests/lampe_reglage.py` (server; two visitors, one GLB then tiles). **Not tried**: Windows, Edge, phone, a real region.
+
 ### 29/12/2026: 1.16.87 - AI assistant: the map, the creators, the visitors right now
 - Asked by Klaatou: being able to ask the assistant about the regions, their names, their creators, their descriptions, and where to go to meet people.
 - It reads `regions.json` and `categories.json` of the site, with nothing to set, and reads them again every ten minutes. Optional `map` key: another address or a folder.

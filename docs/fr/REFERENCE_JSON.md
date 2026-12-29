@@ -938,7 +938,7 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 | `uuid`      | texte                 | UUID de la prim                                                                                                                  |
 | `position`  | liste de 3 nombres    | position de la prim, repère du GLB                                                                                               |
 | `color`     | liste de 3 nombres    | rouge, vert, bleu de 0 à 1                                                                                                       |
-| `intensity` | nombre                | intensité d'OpenSim (de 0 à 1)                                                                                                   |
+| `intensity` | nombre                | intensité d'OpenSim (de 0 à 1) ; jusqu'à 3 pour une lampe réglée dans la page (1.16.88) |
 | `radius`    | nombre                | portée en mètres                                                                                                                 |
 | `falloff`   | nombre                | atténuation d'OpenSim (de 0 à 2)                                                                                                 |
 | `cutoff`    | nombre                | valeur d'OpenSim, gardée telle quelle                                                                                            |
@@ -950,6 +950,7 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 | `nightColor`, `dayColor` | listes de 3 nombres | 1.15.271, facultatives, avec `night` : couleur que le script donne à la lampe allumée et à la lampe éteinte (rouge, vert, bleu de 0 à 1) |
 | `click` | oui / non | 1.16.16, facultative : lampe qu'un clic allume et éteint ; `true` : allumée dans l'OAR, `false` : éteinte. Intensité, portée et couleur sont celles de la lampe allumée |
 | `tap` | liste de `{"n", "p"}` | 1.16.16, avec `click` : nom et place (repère du GLB) des parties à cliquer ; depuis la 1.16.40, aussi celles d'un interrupteur dans un autre objet |
+| `off` | oui | 1.16.88, facultative : lampe éteinte depuis la page (`MANUEL.md` § 5.26) ; absente : allumée. La page lit une portée jusqu'à 60 m |
 | `bright`    | liste                 | 1.15.100, facultative : une fiche par prim visible en fullbright qui ne porte pas de lumière : `name`, `uuid`, `position` (comme pour une lumière) et `faces` (faces en fullbright seulement ; un glow seul ne compte pas) ; la page dessine ces faces sans éclairage, de jour comme de nuit (`MANUEL.md` § 5.26) ; absente : aucun objet de ce genre |
 
 Lu dans l'OAR (code d'OpenSim) : la lumière dans le XML de la prim (`LightEntry` et ses valeurs), sinon dans le paramètre supplémentaire 0x20 ; le projecteur seulement dans le paramètre 0x40. Un projecteur sans lumière allumée n'éclaire pas : il n'est pas écrit.
