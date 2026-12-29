@@ -6,6 +6,22 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.84 - barre de boutons : un menu
+- Demande de Klaatou : limiter le nombre de boutons. La barre du bas ne garde que Menu, Promenade, Voler, Voix et DJ. Les autres sont dans **« Menu »**, rangés par groupes : Se déplacer, Objets, Outils. Chaque bouton garde son nom, son état et son raccourci clavier ; un groupe sans bouton utile ne se voit pas ; le menu se referme après un choix, un clic ailleurs ou Échap. Un nouveau bouton ira dans ce menu. Le menu tactile ne change pas.
+- `presence_server.py` ne change pas depuis la 1.16.82. Tests : `tests/menu_barre.py` (nouveau). **Non essayé** : Windows, Edge, téléphone.
+
+### 29/12/2026 : 1.16.83 - passe-muraille : l'image ne change plus, étiquette du mode
+- Constat de Klaatou : le passe-muraille ne doit pas changer l'apparence des objets ni du décor, seulement laisser passer. La transparence de la 1.16.82 est retirée, avec tout son calcul dans les matières ; la caméra de 3e personne se comporte comme d'habitude. Les murs et les objets n'arrêtent plus le visiteur ; sols, étages, marches et rampes le portent toujours.
+- Demande de Klaatou : **un indicateur du mode** : étiquette « Passe-muraille ✕ » en haut de l'écran tant qu'il est actif (un clic le coupe), et mention dans la ligne d'état.
+- `presence_server.py` ne change pas depuis la 1.16.82. Tests : `tests/passe_muraille.py`. **Non essayé** : Windows, Edge, téléphone.
+
+### 29/12/2026 : 1.16.82 - passe-muraille, orbe à bascule
+- Demande de Klaatou : **mode passe-muraille**, pour soi seul (bouton « Passe-muraille », en promenade). Les murs n'arrêtent plus le visiteur ni la caméra de 3e personne, et deviennent transparents ; sols, étages, marches et rampes (jusqu'à 53 degrés) restent pleins et portent toujours. Le tri se fait sur l'orientation de la surface : le dessus d'une table reste donc visible, un plafond vu d'en dessous s'efface. Coupé en quittant la promenade. Avatars, noms, repères, ciel et mer inchangés. À la première utilisation, la page prépare une fois ses matières ; sans ce mode, rien ne change.
+- Demande de Klaatou : **un second clic sur le bouton de l'orbe l'efface**, pour tous, et l'orbe n'est plus gardée d'office. Effacée, elle ne laisse rien dans « Modifiés » ni sur le serveur ; ses danseurs s'arrêtent.
+- **Corrigé** : dans une région en tuiles aux objets non modifiables, le DJ ne pouvait ni déplacer ni effacer son orbe (référence qui commence par `import:`), depuis la 1.16.79.
+- **`presence_server.py` change.**
+- Tests : `tests/passe_muraille.py` (nouveau), `tests/orbe_dj.py` (tuiles aussi), `tests/danse.py`. **Non essayé** : Windows, Edge, téléphone, carte graphique.
+
 ### 29/12/2026 : 1.16.81 - assise au milieu du siège, vue centrée sur le clic, pseudos cachés, orbe dans la fenêtre DJ
 - Constat de Klaatou : assis, l'avatar est bien trop au bord du banc ou de la chaise. Il était posé au point cliqué, ou à la place du script. La page suit maintenant la surface du siège, devant et derrière : bassin contre le dossier s'il y en a un, au milieu sinon, une longueur de cuisse derrière le bord sur un siège profond. L'arrière des fesses est mesuré sur chaque avatar GLB. Une place déjà réglée au pavé n'est pas touchée ; les places de conduite non plus.
 - Constat de Klaatou : la vue reste centrée sur l'avatar. **Cause** : Alt + glisser autour d'un point n'existait qu'une fois en caméra libre (V), et la vue ne se centrait pas sur le point ; en 3e personne, Alt ne quittait pas l'avatar ; en caméra libre, les vitesses suivaient la distance à l'avatar. Maintenant **Alt + clic centre la vue sur le point, depuis toutes les vues** ; Alt + glisser tourne autour, Alt + molette s'en approche ; une touche de marche rend la vue d'avant (assis, sans se lever). Sur l'avatar ou dans le vide, Alt + clic revient derrière l'avatar, comme avant.

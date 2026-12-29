@@ -116,7 +116,7 @@ async def main():
         await o.touche("KeyK"); await o.pg.wait_for_timeout(100)
         k1 = await o.ev("({ pad: document.getElementById('pad').hidden, cb: document.getElementById('centerBtn').hidden, pb: document.getElementById('padBtn').textContent, ls: JSON.parse(localStorage.getItem('glb2html_visitor')).pad, chk: document.getElementById('visPad').checked })")
         rapport(k1["pad"] and not k1["cb"] and k1["pb"] == "Flèches (K) : cachées" and k1["ls"] is False and not k1["chk"], "K cache les flèches ; « Recentrer la vue » revient ; réglage retenu", k1)
-        await o.pg.click("#padBtn")
+        await o.pg.click("#menuBtn"); await o.pg.click("#padBtn")
         k2 = await o.ev("({ pad: document.getElementById('pad').hidden, cb: document.getElementById('centerBtn').hidden, chk: document.getElementById('visPad').checked })")
         rapport(not k2["pad"] and k2["cb"] and k2["chk"], "le bouton « Flèches (K) » les remet", k2)
         hlp = await o.txt("helpBody")

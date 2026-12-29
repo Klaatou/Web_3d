@@ -411,7 +411,7 @@ function createViewer(container, cfg0, loader) {
   if (cfg.zoneMarker) cfg.zoneMarker = zmNorm(cfg.zoneMarker);
   let onJump = null;   // 1.15.295 : appele avant un saut de l'avatar dans la region, avec l'endroit quitte (« Revenir », lieux visites)
   const jumpFrom = (p, yaw) => { if (onJump) { try { onJump(p, yaw); } catch (e) { console.warn('[lieux]', e); } } };
-  let onMouse = null, onView = null, onFly = null, onCfg = null, onWalk = null, onPick = null, onPresence = null, onChat = null, onHistory = null, onBlink = null, onBlinkEnd = null, onPeer = null, onPeerClick = null, onDM = null, onDMErr = null, onName = null, spectateOn = false, pickOrbit = false, walking = false, linkLock = false;
+  let onMur = null, onMouse = null, onView = null, onFly = null, onCfg = null, onWalk = null, onPick = null, onPresence = null, onChat = null, onHistory = null, onBlink = null, onBlinkEnd = null, onPeer = null, onPeerClick = null, onDM = null, onDMErr = null, onName = null, spectateOn = false, pickOrbit = false, walking = false, linkLock = false;
   const W = { pos: new THREE.Vector3(), spawn: new THREE.Vector3(), vy: 0, grounded: true, yaw: 0, pitch: 0, keys: new Set(), jumpReq: false, drag: false, mouseFree: false, saved: null, grid: null,
     fly: false, flyFloor: undefined, view: 'fps', cam: new THREE.Vector3(), cyaw: 0, cpitch: 0,
     tyaw: 0, tpitch: 0,   // v35 : caméra à la troisième personne (orbite propre) ; W.yaw reste l'orientation de l'avatar
@@ -1628,7 +1628,9 @@ function createViewer(container, cfg0, loader) {
     camera.position.set(W.pos.x, eyeY, W.pos.z);
     camera.rotation.set(W.pitch, W.yaw, 0);
   }
+  const walkFrom = new THREE.Vector3();
   function walkStep(dt) {
+    walkFrom.copy(W.pos);
     const k = W.keys, free = W.view === 'free', tps = W.view === 'tps';
     for (const c of W.run) if (!k.has(c)) W.run.delete(c);   // v35 : course par double appui (W, S, ↑, ↓) : tant que la touche reste enfoncée
     const run = !(DRIVE.on && driveGears()) && (k.has('ShiftLeft') || k.has('ShiftRight') || W.run.size > 0 || !!W.runLatch);   // 1.16.30 : vehicule a rapports : Maj les passe   // v46 : bouton « Courir » des flèches à l'écran (un clic l'allume, un clic l'éteint)
@@ -1687,7 +1689,7 @@ function createViewer(container, cfg0, loader) {
       const dist = speed * dt;
       let dx = mx * dist, dz = mz * dist;
       if (hasGround) {
-        const hit = G.wall(W.pos.x, W.pos.y + 0.9, W.pos.z, mx, mz, dist + 0.35);
+        const hit = MUR.on ? null : G.wall(W.pos.x, W.pos.y + 0.9, W.pos.z, mx, mz, dist + 0.35);   // 1.16.82
         if (hit) {
           W.choc = dist + 0.35; W.chocT = performance.now();   // 1.16.20 : distance ou il est arrete (elle grandit avec la vitesse et la duree d'une image) : portes au contact
           let nx = hit.nx, nz = hit.nz; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
@@ -1718,7 +1720,11 @@ function createViewer(container, cfg0, loader) {
     } else {
       if ((W.jumpReq || k.has('Space')) && W.grounded && !free) { W.vy = 5.5; W.grounded = false; W.pos.y += 0.02; }
       W.jumpReq = false;
-      const g = hasGround ? G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP) : null;
+      let g = hasGround ? G.ground(W.pos.x, W.pos.z, W.pos.y + STEP_UP) : null;
+      if (MUR.on && W.grounded && hasGround) {   // 1.16.82 : sans murs, une grande enjambee (machine lente, course) passerait sous l'escalier : on le monte par petits pas
+        const ex = W.pos.x - walkFrom.x, ez = W.pos.z - walkFrom.z, n = Math.ceil(Math.hypot(ex, ez) / 0.12); let y = W.pos.y;
+        for (let i = 1; i <= n && n < 60; i++) { const h = G.ground(walkFrom.x + ex * i / n, walkFrom.z + ez * i / n, y + STEP_UP); if (h !== null && h > y) y = h; } if (y > W.pos.y) { W.pos.y = y; if (g === null || y > g) g = y; }
+      }
       if (W.grounded) {
         if (g !== null) {
           if (W.pos.y - g > 0.6) W.grounded = false;
@@ -1894,7 +1900,7 @@ function createViewer(container, cfg0, loader) {
     if (!walking) return;
     if (DRIVE.on) { DRIVE.on = false; DRIVE.v = 0; W.tdist = DRIVE.tdist0; driveOff(); }   // 1.15.19
     if (CARRY.node) carryDrop(true);   // 1.15.16 : quitter la promenade pose l'objet pris
-    seatOff(false); walking = false; W.keys.clear(); W.drag = false; W.fly = false; W.view = 'fps'; W.runLatch = false; updateSelf();
+    seatOff(false); murSet(false); walking = false; W.keys.clear(); W.drag = false; W.fly = false; W.view = 'fps'; W.runLatch = false; updateSelf();
     if (document.pointerLockElement === dom && document.exitPointerLock) document.exitPointerLock();
     camera.rotation.order = 'XYZ';
     camera.fov = W.saved.fov; camera.updateProjectionMatrix();
@@ -3766,7 +3772,7 @@ function createViewer(container, cfg0, loader) {
     const m = new Map(); const add = (ref, k) => { if (!m.has(ref)) m.set(ref, []); m.get(ref).push(k); };
     for (const r of SDEL) if (sonZone(r)) add(r, 'del'); for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) add(r, 'door'); for (const r of PORTE_FILE.keys()) if (PORTE_OFF.has(r)) add(r, 'nodoor'); for (const [r, c] of PIL) if (PIL_FILE.get(r) !== JSON.stringify(c)) add(r, 'veh'); for (const r of PIL_FILE.keys()) if (PIL_OFF.has(r)) add(r, 'noveh'); for (const [r, c] of DAN) if (DAN_FILE.get(r) !== JSON.stringify(c)) add(r, 'dance'); for (const r of DAN_FILE.keys()) if (DAN_OFF.has(r)) add(r, 'nodance'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
     const out = [];
-    for (const [ref, kinds] of m) { const sz = ref[0] === '@' ? sonZone(ref) : null; if (sz) { out.push({ ref, kinds, name: tr('core.son.nom', zlabel(sz) || sz.id), keep: OBJ_KEEP.has(ref) }); continue; } let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
+    for (const [ref, kinds] of m) { if (ORBE.test(ref) && DELETED.has(ref)) continue; const sz = ref[0] === '@' ? sonZone(ref) : null; if (sz) { out.push({ ref, kinds, name: tr('core.son.nom', zlabel(sz) || sz.id), keep: OBJ_KEEP.has(ref) }); continue; } let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
     return out;
   }
   function modsKeep(ref, on) {
@@ -5902,10 +5908,13 @@ function createViewer(container, cfg0, loader) {
     if (danMoi === ref) { danStop(); return; } if (W.seat) seatOff(true); if (W.fly) toggleFly();
     danMoi = ref; danP = W.pos.clone(); danCharge(); if (W.view === 'fps') setView('tps'); danEnvoi(); dirty = true; if (onDanse) onDanse(danDe(ref));
   }
-  function danTick() { if (danMoi && (!walking || !DAN.has(danMoi) || W.seat || W.fly || DRIVE.on || Math.hypot(W.pos.x - danP.x, W.pos.z - danP.z) > 0.3)) danStop(); }
+  function danTick() { if (danMoi && (!walking || !DAN.has(danMoi) || DELETED.has(danMoi) || W.seat || W.fly || DRIVE.on || Math.hypot(W.pos.x - danP.x, W.pos.z - danP.z) > 0.3)) danStop(); }
   function danCible(o) { if (!DAN.size) return ''; const t = pilTop(o), r = t && objRef(t); return r && DAN.has(r) ? r : ''; }
   // 1.16.79 : le DJ designe pose l'orbe et choisit la danse des objets qui font deja danser ; meme si les objets ne sont pas modifiables, il deplace et efface une orbe importee
-  const danDj = () => V.djId !== 0 && V.djId === P.id, danDroit = () => isCreator162() || danDj(), danOrbe = n => { if (!danDj() || !n) return false; const r = objRef(n); return !!r && r.startsWith('import_') && DAN.has(r); };
+  // 1.16.82 : les orbes posees par le bouton (import_orbe_...) : un second clic les efface toutes ; effacees, elles ne laissent rien dans « Modifies » ni sur le serveur
+  const ORBE = /^(import:)?import_orbe_/, orbesLa = () => [...DAN.keys()].filter(r => ORBE.test(r) && !DELETED.has(r));
+  function orbeRetire() { if (!danDroit()) return 0; const L = orbesLa(); for (const r of L) { const n = objFind(r); if (n) deleteNode(n); else { objDelApply(r, true); objDelSend(r, true); } } modsChanged(); return L.length; }
+  const danDj = () => V.djId !== 0 && V.djId === P.id, danDroit = () => isCreator162() || danDj(), danOrbe = n => { if (!danDj() || !n) return false; const r = objRef(n); return !!r && /^(import:)?import_/.test(r) && DAN.has(r);   /* 1.16.82 : en tuiles, la reference commence par import: ; le DJ n'y deplacait pas son orbe */ };
   function danState(n, g) { if (!danDroit() || !n || g.length > 1 || FINE || pilTop(n) !== n) return null; const ref = objRef(n); return ref && (isCreator162() || DAN.has(ref)) ? { on: DAN.has(ref), d: danDe(ref), ui: DAN_UI === n, off: isCreator162(), orbe: danOrbe(n) } : null; }
   function danAct(n, act) {
     if (!danDroit() || pilTop(n) !== n) return false; const ref = objRef(n); if (!ref || !(isCreator162() || DAN.has(ref))) return false;
@@ -7171,6 +7180,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     }
     THREE.Material.prototype.onBeforeCompile = function (sh) { if (sh.uniforms) Object.assign(sh.uniforms, OARW.u); };   // memes objets d'uniformes pour toutes les matieres
   }
+  // 1.16.82 : passe-muraille, pour ce visiteur seulement : les murs et les objets ne l'arretent plus ; sols, etages, marches et rampes le portent toujours. 1.16.83 : rien ne change a l'ecran
+  const MUR = { on: false };
+  function murSet(on) { on = !!on && walking; if (on === MUR.on) return on; MUR.on = on; walkStep(0); dirty = true; if (onMur) onMur(on); return on; }
   renderer.domElement.addEventListener('webglcontextrestored', () => { OARW.keys.length = 0; OARW.sigs.length = 0; OARW.last = 0; });
   function oarWallOff() { if (OARW.u.oarwP.value.x) { OARW.u.oarwP.value.x = 0; dirty = true; } }
   function oarWallInit(rows) {
@@ -7925,8 +7937,15 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // 1.15.128 : effacement temporaire, visite seule, comme U : l'objet revient au rechargement / depart
   function isDeletedRef(ref) { return ref && DELETED.has(ref); }
   // 1.15.195 : recap des objets effaces (bouton « Effaces (n) » de la page) ; le nombre change -> evenement glb2html-deleted
-  function deletedChanged() { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('glb2html-deleted')); } catch (e) {} }
-  function deletedList() { const out = []; if (isCreator162()) for (const ref of SDEL) { const z = sonZone(ref); if (z) out.push({ ref, name: tr('core.son.nom', zlabel(z) || z.id), pos: markPlace(z).toArray() }); } for (const ref of DELETED) { let n = DELETED_NODES.get(ref); if (!n) { try { n = objFind(ref); } catch (e) { n = null; } if (n) DELETED_NODES.set(ref, n); } if (!n) { out.push({ ref, name: ref.length > 40 ? '...' + ref.slice(-37) : ref, pos: null }); continue; } /* 1.15.250 : effaces a l'arrivee (tuile pas encore chargee) : listes quand meme */ const p = new THREE.Vector3(); try { n.getWorldPosition(p); } catch (e) {} out.push({ ref, name: carryName(n) || ref, pos: p.toArray() }); } return out; }
+  // 1.16.82 : une orbe effacee s'en va vraiment (rien a restaurer) : retiree de la scene une fois les collisions refaites
+  function orbeFin() {
+    for (const r of [...DELETED]) if (ORBE.test(r)) setTimeout(() => {
+      if (!DELETED.has(r)) return; const n = IMP_NODES.get(r); if (n && n.parent) n.parent.remove(n); if (PICK.node && n && (PICK.node === n || importedTop(PICK.node) === n)) { PICK.node = null; if (onPick) onPick(null, 0, 0); }
+      IMP_NODES.delete(r); IMPORTED.delete(r); DELETED.delete(r); DELETED_NODES.delete(r); DAN.delete(r); DAN_OFF.delete(r); OBJ_MOVED.delete(r); OBJ_KEEP.delete(r); if (TL.movedRefs) TL.movedRefs.delete(r); modsChanged(); deletedChanged(); dirty = true;
+    }, 1500);
+  }
+  function deletedChanged() { for (const r of DELETED) if (ORBE.test(r)) { orbeFin(); break; } try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('glb2html-deleted')); } catch (e) {} }
+  function deletedList() { const out = []; if (isCreator162()) for (const ref of SDEL) { const z = sonZone(ref); if (z) out.push({ ref, name: tr('core.son.nom', zlabel(z) || z.id), pos: markPlace(z).toArray() }); } for (const ref of DELETED) { if (ORBE.test(ref)) continue; let n = DELETED_NODES.get(ref); if (!n) { try { n = objFind(ref); } catch (e) { n = null; } if (n) DELETED_NODES.set(ref, n); } if (!n) { out.push({ ref, name: ref.length > 40 ? '...' + ref.slice(-37) : ref, pos: null }); continue; } /* 1.15.250 : effaces a l'arrivee (tuile pas encore chargee) : listes quand meme */ const p = new THREE.Vector3(); try { n.getWorldPosition(p); } catch (e) {} out.push({ ref, name: carryName(n) || ref, pos: p.toArray() }); } return out; }
   function deletedNear(ref) { if (ref[0] === '@') { const z = sonZone(ref); return !!z && markNear({ p: markPlace(z).toArray() }); } const n = DELETED_NODES.get(ref); return !!n && carryNear(n); }   // 1.15.196 : S'approcher d'un objet efface (liste « Effaces »)
   function restoreAllDeleted() { let k = 0; for (const ref of [...DELETED, ...(isCreator162() ? SDEL : [])]) if (restoreDeleted(ref)) k++; return k; }
   // 1.15.184 : Rendre fantome / Rendre solide (visite seule, comme Effacer) : l'objet devient traversable, sans changer d'aspect ; ses copies chargees aussi (tuiles)
@@ -9874,10 +9893,11 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     avatarLire, avatarScene, avatarLibere,
     setMonAvatar(A) { const v = MONAV; MONAV = A || null; monAvN++; if (selfAv) { disposeAvatar(selfAv); selfAv = null; } if (v && v !== MONAV) avatarLibere(v); if (walking) updateSelf(); dirty = true; },
     get monAvatar() { return MONAV; }, get monCorps() { return selfAv ? selfAv.userData.bodyG : null; },
+    get noWalls() { return MUR.on; }, set noWalls(v) { murSet(v); }, set onNoWalls(f) { onMur = f; }, orbeRetire, get orbes() { return orbesLa().length; },   // 1.16.82
     get seated() { return !!W.seat; }, get adjusting() { return AJ.open && !!ajSiege(); }, set adjusting(v) { AJ.open = !!v && !!ajSiege(); }, get adjustFine() { return !!AJ.fin; }, set adjustFine(v) { AJ.fin = !!v; }, get adjustLie() { return AJ.l; }, set adjustLie(v) { if (ajSiege()) { AJ.l = !!v; ajGarde(); } },
     adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, reglageFin: () => { PORTE_UI = PIL_UI = DAN_UI = null; }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
     // 1.16.77 : danse
-    set onDanses(f) { onDanses = typeof f === 'function' ? f : null; }, set onDanse(f) { onDanse = typeof f === 'function' ? f : null; }, danses: () => danCharge().then(L => (L ? [...L].map(([k, x]) => [k, x.names]) : [])), danceInfo: () => ({ objs: [...DAN].map(([r, c]) => [r, c.d]), moi: danMoi, peers: [...P.peers.values()].map(q => danDe(q.g.userData.danse)) }), danceStop: danStop,
+    set onDanses(f) { onDanses = typeof f === 'function' ? f : null; }, set onDanse(f) { onDanse = typeof f === 'function' ? f : null; }, danses: () => danCharge().then(L => (L ? [...L].map(([k, x]) => [k, x.names]) : [])), danceInfo: () => ({ objs: [...DAN].map(([r, c]) => [r, c.d]), moi: danMoi, peers: [...P.peers.values()].map(q => danDe(q.g.userData.danse)) }), danceStop: danStop, danceClic: danClic,
     // 1.16.74 : taille de mon avatar en centimetres (20 a 500, 175 par defaut), quelle que soit sa forme
     setMyCm(v) { v = cmOk(v); if (v === P.myCm) return; P.myCm = v; pushCm(); if (selfAv) avTaille(selfAv, v); if (walking) walkStep(0); dirty = true; },
     get myCm() { return P.myCm; }, peerCm: () => [...P.peers.values()].map(q => q.g.userData.cm),

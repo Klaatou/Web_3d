@@ -786,6 +786,9 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 29/12/2026 |            | 1.16.79 | Batch 1.16.79 : optional relaxed walk for the man; dance orb placed by the DJ |
 | 29/12/2026 |            | 1.16.80 | Batch 1.16.80 : arms kept clear of the body, from the build and the clothes of each avatar |
 | 29/12/2026 |            | 1.16.81 | Batch 1.16.81 : sitting in the middle of the seat; Alt + click centres the view on a point; optional hidden names; orb in the DJ window |
+| 29/12/2026 |            | 1.16.82 | Batch 1.16.82 : walk through walls mode; dance orb as a toggle, no longer kept by default |
+| 29/12/2026 |            | 1.16.83 | Batch 1.16.83 : walk through walls without any change of the picture, label of the mode |
+| 29/12/2026 |            | 1.16.84 | Batch 1.16.84 : buttons sorted in a menu |
 
 ## Useful commands
 

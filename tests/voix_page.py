@@ -264,7 +264,7 @@ async def main():
             await b.ev(KEY + ".__marque = 1"); await b.pg.wait_for_timeout(3500)
             rapport(await b.ev(KEY + ".__marque") == 1, "le champ de cle est le meme element apres plusieurs secondes (jamais recree)")
             await b.pg.wait_for_function("!document.getElementById('modBtn').hidden", timeout=15000)
-            await b.pg.click("#modBtn"); await b.pg.wait_for_timeout(800)
+            await b.pg.click("#menuBtn"); await b.pg.click("#modBtn"); await b.pg.wait_for_timeout(800)
             r = await b.ev("[...document.querySelectorAll('.vcWin:not([hidden])')].map(w => { const q = w.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; })")
             rapport(len(r) == 2 and r[1][1] >= r[0][3] - 1 and r[1][3] <= 700 and r[0][3] <= 700, "fenetres Voix et Moderation : l'une sous l'autre, sans recouvrement, dans l'ecran", r)
             rapport(await b.ev("document.querySelectorAll('.vcWin:not([hidden]) .vcKey').length") == 2, "chaque fenetre a son champ de cle")

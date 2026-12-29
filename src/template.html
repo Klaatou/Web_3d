@@ -11,8 +11,8 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#__SKY_HEX__}
 #view{position:fixed;inset:0}
 canvas{display:block;touch-action:none}
-#walkBtn,#helpBtn,#mapBtn,#homeBtn,#backBtn,#placesBtn,#centerBtn,#flyBtn,#grabBtn,#padBtn,#walkHint,#stateInfo,#spawnInfo,#soundInfo{font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
-#walkBtn,#helpBtn,#mapBtn,#homeBtn,#backBtn,#placesBtn,#centerBtn,#flyBtn,#grabBtn,#padBtn{cursor:pointer}
+#walkBtn,#helpBtn,#mapBtn,#homeBtn,#backBtn,#placesBtn,#centerBtn,#flyBtn,#murBtn,#grabBtn,#padBtn,#walkHint,#stateInfo,#spawnInfo,#soundInfo{font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
+#walkBtn,#helpBtn,#mapBtn,#homeBtn,#backBtn,#placesBtn,#centerBtn,#flyBtn,#murBtn,#grabBtn,#padBtn{cursor:pointer}
 @keyframes walkPulse{0%,49%{background:#fffffff0;color:#000}50%,100%{background:#000;color:#fff}}   /* 1.8.5 : clignotement noir/blanc (pas de couleur), 1,2 s par cycle */
 #walkBtn.pulse{animation:walkPulse 1.2s infinite}
 #fxHint{font:inherit;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:6px 10px;margin-right:6px;cursor:pointer;animation:walkPulse 1.2s infinite}   /* 1.12.28 : icone qui propose les effets (reflets, rendu leger) a la place de la bulle */
@@ -20,10 +20,18 @@ canvas{display:block;touch-action:none}
 @media (prefers-reduced-motion:reduce){#walkBtn.pulse{animation:none;border-width:3px;padding:5px 8px}}   /* mouvement reduit : pas de clignotement, bordure epaisse */
 #dock{position:fixed;left:12px;bottom:12px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 #bar{display:flex;flex-wrap:wrap;gap:8px;max-width:max(260px,calc(100vw - 430px))}
+/* 1.16.84 : la barre ne garde que Promenade, Voler, Voix, DJ et Menu ; le reste est range par groupes dans la fenetre du menu, au-dessus d'elle */
+#bar button,#barMenu button{font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px;cursor:pointer}
+#barMenu{position:fixed;z-index:40;box-sizing:border-box;width:max-content;max-width:min(520px,calc(100vw - 24px));overflow:auto;background:#fff;color:#000;border:2px solid #000;border-radius:6px;padding:4px 12px 12px;font:12px/1.4 ui-monospace,Consolas,monospace}
+#barMenu[hidden],body.touch #barMenu{display:none}
+#barMenu .bmG{display:flex;flex-wrap:wrap;gap:8px}
+#barMenu .bmG:not(:has(button:not([hidden]))){display:none}
+#barMenu .bmT{flex:1 0 100%;font-weight:bold;margin-top:8px}
+#menuBtn{font-weight:bold!important}
 body.padOn #bar{max-width:max(200px,calc(50vw - 90px))}   /* v46 : la barre passe à la ligne avant le pavé de flèches */
 @media (min-width:1361px){#bar{max-width:calc(50vw - 300px)!important}}   /* v46 : et avant la ligne d'état, en bas au centre */
 #dock,#hudL,#bar{pointer-events:none}
-#walkHint,#stateInfo,#spawnInfo,#soundInfo,#bar button{pointer-events:auto}   /* seuls l'aide, l'état et les boutons reçoivent la souris : l'espace vide entre eux laisse passer les clics et le survol */
+#walkHint,#stateInfo,#spawnInfo,#soundInfo,#bar button,#barMenu{pointer-events:auto}   /* seuls l'aide, l'état et les boutons reçoivent la souris : l'espace vide entre eux laisse passer les clics et le survol */
 #presence,#nameTag,#markMenu{position:fixed;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
 #presence{left:12px;top:12px}
 #presenceStatus.whoLink{cursor:pointer;text-decoration:underline dotted}
@@ -347,6 +355,7 @@ body.touch #pad #padGrip{top:-36px;height:32px}
 body.touch.chatOpen #credit{display:none}
 #compass{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:30;pointer-events:none;font:bold 13px/1.3 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:2px 10px}
 /* v46 : commandes à l'écran. Ligne d'état (toujours visible), pavé de flèches 3 x 3, mode tactile (colonne de boutons, menu, gestes) */
+#murOn{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:13;font:bold 13px/1.4 ui-monospace,Consolas,monospace;background:#000;color:#fff;border:2px solid #fff;outline:1px solid #000;border-radius:6px;padding:4px 10px;cursor:pointer}#murOn[hidden]{display:none}body.touch #murOn{top:var(--ttop,104px)}   /* 1.16.83 : mode en cours, toujours a l'ecran */
 #statusLine{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:12;pointer-events:none;box-sizing:border-box;max-width:calc(100vw - 24px);font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:3px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pad{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:12;pointer-events:none;display:grid;grid-template-columns:repeat(3,var(--pb,44px));gap:var(--pg,4px)}
 #pad>div{display:contents}
@@ -419,7 +428,7 @@ __I18N__
 <div id="toast" hidden></div>
 <div id="expWait" role="status" data-i18n="page.export.wait" hidden>Export en cours… Ne pas quitter la région avant la fin.</div>
 <div id="compass" role="status" hidden></div>
-<div id="statusLine" role="status" aria-live="off" hidden><b id="statusMode"></b> <span id="statusRest"></span></div><div id="pad" role="group" hidden></div><div id="tcol" role="group" hidden></div><div id="tmenu" role="menu" hidden></div><div id="tipBox" role="tooltip" hidden></div>
+<button id="murOn" type="button" hidden data-i18n="page.mur.badge" data-i18n-title="page.mur.badge.tip">Passe-muraille ✕</button><div id="statusLine" role="status" aria-live="off" hidden><b id="statusMode"></b> <span id="statusRest"></span></div><div id="pad" role="group" hidden></div><div id="tcol" role="group" hidden></div><div id="tmenu" role="menu" hidden></div><div id="tipBox" role="tooltip" hidden></div>
 <div id="zonePrompt" hidden></div>
 <div id="groundWait" role="status" aria-live="polite" hidden data-i18n="page.ground.loading">Chargement du sol…</div>
 <div id="tilesInfo" class="alone" hidden></div>
@@ -432,7 +441,7 @@ __I18N__
 <div id="creatorDot" tabindex="0" role="note" style="position:fixed;top:8px;left:8px;width:16px;height:16px;border-radius:50%;background:#f00;z-index:9999;display:none;box-shadow:0 0 10px #f00;"><span id="creatorTip" role="tooltip" data-i18n="page.creatorDot.tip">Mode créateur actif (Creator: true dans le config.json de la région).
 Il débloque : import de GLB, export des modifications (objets déplacés, effacés, importés), prise d'objets de plus de 100 m et import posé en vol.
 À retirer en production : ce point rouge disparaît avec le paramètre.</span></div>
-<div id="bar"><button id="walkBtn" hidden></button><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="modsBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="backBtn" type="button" hidden data-i18n="page.btn.back" data-i18n-title="page.btn.back.tip">Revenir</button><button id="placesBtn" type="button" hidden data-i18n="page.btn.places" data-i18n-title="page.btn.places.tip">Lieux</button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="exportTilesBtn" type="button" hidden></button><button id="exportZonesBtn" type="button" hidden></button><button id="orbeBtn" type="button" hidden data-i18n="page.danse.btn">Orbe de danse</button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
+<div id="bar"><button id="walkBtn" hidden></button><button id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="barMenu" data-i18n-title="page.menub.tip"></button><div id="barMenu" hidden></div><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="murBtn" type="button" hidden aria-pressed="false" data-i18n="page.btn.mur" data-i18n-title="page.btn.mur.tip">Passe-muraille</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="modsBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="backBtn" type="button" hidden data-i18n="page.btn.back" data-i18n-title="page.btn.back.tip">Revenir</button><button id="placesBtn" type="button" hidden data-i18n="page.btn.places" data-i18n-title="page.btn.places.tip">Lieux</button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="exportTilesBtn" type="button" hidden></button><button id="exportZonesBtn" type="button" hidden></button><button id="orbeBtn" type="button" hidden data-i18n="page.danse.btn">Orbe de danse</button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
 <script type="application/json" id="cfg">__CONFIG__</script>
 <script type="application/json" id="oar">__OAR__</script>
 <script type="application/octet-stream" id="glb">__GLB_B64__</script>
@@ -2286,7 +2295,7 @@ if (C.walk) {
   // v40 : arrivées de la région (« default » d'abord, puis par nom)
   const spawnList = () => viewer.getZones().filter(z => z.type === 'spawn').sort((a, b) => (b.id === 'default') - (a.id === 'default') || String(viewer.zoneLabel(a) || a.id).localeCompare(String(viewer.zoneLabel(b) || b.id), LANG));
   const walkGroups = () => { const K = keyLabels(); return [
-    grp(tr('page.help.g.move'), [tr('page.help.move', K.fwd + K.left + K.back + K.right), tr('page.help.run', K.fwd, K.back), tr('page.help.jump'), tr('page.help.tp'), tr('page.help.home'), LX ? tr('page.help.back') : '']),
+    grp(tr('page.help.g.move'), [tr('page.help.move', K.fwd + K.left + K.back + K.right), tr('page.help.run', K.fwd, K.back), tr('page.help.jump'), tr('page.help.tp'), tr('page.help.mur'), tr('page.help.home'), LX ? tr('page.help.back') : '']),
     flyOk() ? grp(tr('page.help.g.fly'), [tr('page.help.fly'), tr('page.help.up'), tr('page.help.takeoff'), tr('page.help.down')]) : null,
     grp(tr('page.help.g.objects'), [tr('page.help.pick'), tr('page.help.part'), ...((OAR ? OAR.doors : C.doorsUrl) ? [tr('page.help.door')] : []), tr(flyOk() ? 'page.help.take' : 'page.help.take.nofly'), tr(flyOk() ? 'page.help.drive' : 'page.help.drive.nofly'), ...((OAR ? OAR.vehicles : C.vehiclesUrl) ? [tr('page.help.gears')] : [])]),   // 1.15.112 : menu du clic   // 1.15.41 : sans vol (--no-fly), l'aide ne parle pas de voler
     grp(tr('page.help.g.view'), [tr('page.help.view'), tr('page.help.m'), tr('page.help.wheel'), tr('page.help.end'), tr('page.help.alt')]),
@@ -2428,6 +2437,16 @@ if (C.walk) {
     sb.append(row);
   }
   const setTxt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  // 1.16.84 : menu de la barre : les boutons gardent leur identifiant, leurs etats et leurs actions, ils changent seulement de place ; un groupe sans bouton utile ne se voit pas
+  { const mb = document.getElementById('menuBtn'), bm = document.getElementById('barMenu');
+    for (const [g, ids] of [['move', ['murBtn', 'homeBtn', 'backBtn', 'placesBtn', 'mapBtn', 'centerBtn']], ['objects', ['importGLBBtn', 'orbeBtn', 'modsBtn', 'delBtn', 'exportFullBtn', 'exportTileBtn', 'exportTilesBtn', 'exportZonesBtn']], ['tools', ['grabBtn', 'padBtn', 'helpBtn', 'modBtn']]]) {
+      const d = document.createElement('div'), h = document.createElement('div'); d.className = 'bmG'; h.className = 'bmT'; h.textContent = tr('page.menub.' + g); d.append(h); for (const id of ids) { const b = document.getElementById(id); if (b) d.append(b); } bm.append(d); }
+    document.body.append(bm);   // au-dessus du pave de fleches
+    const place = () => { const r = mb.getBoundingClientRect(), b = document.getElementById('bar').getBoundingClientRect(), w = bm.offsetWidth; bm.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left))) + 'px'; bm.style.bottom = Math.round(innerHeight - b.top + 8) + 'px'; bm.style.maxHeight = Math.round(Math.max(120, b.top - 20)) + 'px'; };
+    const etat = on => { bm.hidden = !on; mb.setAttribute('aria-expanded', on ? 'true' : 'false'); mb.textContent = tr('page.menub') + (on ? ' \u25be' : ' \u25b4'); if (on) place(); };
+    mb.onmousedown = e => e.preventDefault(); mb.onclick = () => etat(bm.hidden); etat(false);
+    bm.addEventListener('mousedown', e => e.preventDefault()); bm.addEventListener('click', e => { if (e.target.closest('button')) etat(false); });
+    addEventListener('pointerdown', e => { if (!bm.hidden && !bm.contains(e.target) && !mb.contains(e.target)) etat(false); }, true); addEventListener('keydown', e => { if (e.key === 'Escape' && !bm.hidden) etat(false); }); addEventListener('resize', () => { if (!bm.hidden) place(); }); }
   const fb = document.getElementById('flyBtn'), gb = document.getElementById('grabBtn');
   const MOUSE = { captured: tr('page.mouse.captured'), free: tr('page.mouse.free'), idle: tr('page.mouse.idle') };
   const viewTick = () => {
@@ -2468,6 +2487,10 @@ if (C.walk) {
   for (const b of [fb, gb]) b.onmousedown = e => e.preventDefault();   // le bouton ne prend pas le focus (Espace saute, il ne clique pas)
   fb.onclick = () => { viewer.toggleFly(); viewTick(); };
   gb.onclick = () => { viewer.grabMouse(); viewTick(); };
+  // 1.16.82 : passe-muraille
+  const mub = document.getElementById('murBtn'); mub.onmousedown = e => e.preventDefault(); mub.onclick = () => { viewer.noWalls = !viewer.noWalls; };
+  const muo = document.getElementById('murOn'); muo.onmousedown = e => e.preventDefault(); muo.onclick = () => { viewer.noWalls = false; };
+  viewer.onNoWalls = on => { muo.hidden = !on; mub.setAttribute('aria-pressed', on ? 'true' : 'false'); toast(tr(on ? 'page.mur.on' : 'page.mur.off')); };
   /* 1.15.171 REVERT : tout le merdier 164-170 vire, menu U/J d'origine, masquage auto, messages Pris/Pose via onCarry d'origine */
   const efb = document.getElementById('exportFullBtn');
   const ifb = document.getElementById('importGLBBtn'); const iff = document.getElementById('importGLBFile');
@@ -2934,7 +2957,7 @@ if (C.walk) {
   const kmh = v => i18nNum(v * 3.6, 0);
   viewer.onGear = x => toast(tr('page.drive.gear', x.g, x.n, kmh(x.v)));   // 1.16.30
   viewer.onCarry = (st, name) => { const n = name || '?', dv = st === 'mount' ? viewer.driveInfo : null, sub = dv && dv.sub ? ' ' + tr('page.drive.sub') : ''; if (dv && dv.gears.length) { toast(tr(dv.gears.length > 1 ? 'page.drive.mount.gears' : 'page.drive.mount.single', n, dv.g + 1, dv.gears.length, kmh(dv.gears[dv.g])) + sub); return; } toast({ take: tr(flyOk() ? 'page.carry.take' : 'page.carry.take.nofly', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), taken: tr('page.carry.taken'), sit: tr('page.sit.on'), tpvide: tr('page.spawn.void'), sittaken: tr('page.sit.taken'), big: tr('page.carry.big'), noedit: tr('page.carry.noedit'), nodrive: tr('page.carry.nodrive'), impfail: tr('page.carry.impfail'), norefs: tr('page.carry.norefs'), mount: tr(flyOk() && !sub ? 'page.drive.mount' : 'page.drive.mount.nofly', n) + sub, unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip'), delete: tr('page.carry.delete', n), restore: tr('page.carry.restore', n), ghost: tr('page.carry.ghost', n), solid: tr('page.carry.solid', n), reset: tr('page.carry.reset', n) }[st] || ''); };
-  viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = !on2; { const efb2 = document.getElementById('exportFullBtn'); if (efb2) { try { efb2.hidden = !(on2 && viewer.edited && !(viewer.tileStatus && viewer.tileStatus()) && !!(C.Creator || window.__CREATOR__ || localStorage.getItem('glb2html_visits_' + String(C.room || ''))));   /* 1.15.189 : seulement apres une modification du createur */ { const ifb2 = document.getElementById('importGLBBtn'); if (ifb2) { try { ifb2.hidden = !(on2 && viewer.importAllowed); } catch (e) { ifb2.hidden = true; } } } /* 1.15.280 : bouton import pour tous, sauf noImport */ { const etb2 = document.getElementById('exportTileBtn'); if (etb2) { try { const _st = (viewer && viewer.tileStatus) ? viewer.tileStatus() : null; const _isTile = !!(_st && _st.current && _st.current.file); etb2.hidden = !(on2 && _isTile && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { etb2.hidden = true; } } } /* 1.15.132 : bouton tuile createur seul, tuiles seulement */ } catch (e) { efb2.hidden = true; } } } wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
+  viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = document.getElementById('murBtn').hidden = !on2; { const efb2 = document.getElementById('exportFullBtn'); if (efb2) { try { efb2.hidden = !(on2 && viewer.edited && !(viewer.tileStatus && viewer.tileStatus()) && !!(C.Creator || window.__CREATOR__ || localStorage.getItem('glb2html_visits_' + String(C.room || ''))));   /* 1.15.189 : seulement apres une modification du createur */ { const ifb2 = document.getElementById('importGLBBtn'); if (ifb2) { try { ifb2.hidden = !(on2 && viewer.importAllowed); } catch (e) { ifb2.hidden = true; } } } /* 1.15.280 : bouton import pour tous, sauf noImport */ { const etb2 = document.getElementById('exportTileBtn'); if (etb2) { try { const _st = (viewer && viewer.tileStatus) ? viewer.tileStatus() : null; const _isTile = !!(_st && _st.current && _st.current.file); etb2.hidden = !(on2 && _isTile && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { etb2.hidden = true; } } } /* 1.15.132 : bouton tuile createur seul, tuiles seulement */ } catch (e) { efb2.hidden = true; } } } wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
   // v46 : commandes à l'écran. Ligne d'état (mode, allure, vue, position) toujours visible ; pavé de flèches 3 x 3 (promenade : avancer, reculer,
   // tourner, courir, et en vol monter, descendre ; vue globale : déplacer, tourner, rapprocher, éloigner, recentrer au centre), escamotable
   // (K, bouton « Flèches (K) », Réglages) ; appui maintenu = touche tenue. Mode tactile (écran tactile détecté, ou réglage) : colonne de boutons,
@@ -3084,6 +3107,7 @@ if (C.walk) {
       ['mInfo', () => tr('page.menu.info'), () => true, () => { stateP.cycle(); }],
       ['mSpawn', () => tr('page.menu.spawn'), () => spawnCount > 0, () => { spawnP.cycle(); applySpawn(); }],
       ['mMap', () => tr('page.menu.map'), () => !mbn.hidden, () => mbn.click()],
+      ['mMur', () => tr('page.btn.mur'), () => viewer.walking, () => mub.click()],   // 1.16.82
       ['mHome', () => tr('page.menu.home'), () => viewer.walking && !hm.hidden, () => hm.click()],
       ['mBack', () => tr('page.btn.back'), () => !!LX && LX.retour(), () => LX.revenir()],
       ['mPlaces', () => tr('page.btn.places'), () => !!LX, () => LX.ouvrir()],
@@ -3111,7 +3135,7 @@ if (C.walk) {
       if (w) {
         const g = viewer.getWalk().pos;
         setTxt(stM, tr('page.status.walk'));
-        setTxt(stR, '\u00b7 ' + (viewer.flying ? tr('page.state.mode.fly') : tr('page.state.mode.walk')) + (viewer.running ? tr('page.state.run') : '') + ' \u00b7 ' + viewer.viewName + ' \u00b7 ' + tr('page.status.pos', f1(g[0]), f1(g[1]), f1(g[2])));
+        setTxt(stR, '\u00b7 ' + (viewer.flying ? tr('page.state.mode.fly') : tr('page.state.mode.walk')) + (viewer.running ? tr('page.state.run') : '') + (viewer.noWalls ? ' \u00b7 ' + tr('page.state.mur') : '') + ' \u00b7 ' + viewer.viewName + ' \u00b7 ' + tr('page.status.pos', f1(g[0]), f1(g[1]), f1(g[2])));
       } else {
         const t = viewer.controls.target;
         setTxt(stM, tr('page.status.global')); setTxt(stR, '\u00b7 ' + tr('page.status.target', f1(t.x), f1(t.y), f1(t.z)));
@@ -3201,10 +3225,11 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   const danseFic = f => fetch(new URL('avatars/' + f, location.href)).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
   if (DANSES) { viewer.onDanses = () => danseFic('dances.json').then(r => r.json());
     viewer.onDanse = id => { if (!id) { toast(tr('page.danse.stop')); return; } viewer.danses().then(L => { const x = L.find(e => e[0] === id); toast(x ? tr('page.danse.on', danseNom(id, x[1])) : tr('page.danse.none')); }); };
-    const ob = document.getElementById('orbeBtn'), dw = document.getElementById('djBtn'), oMaj = () => { ob.hidden = document.getElementById('grabBtn').hidden || !viewer.danceAllowed || !!(dw && !dw.hidden); };   // 1.16.81 : dans la fenetre DJ ; ici seulement si elle n'est pas offerte (page sans serveur de presence)
+    const ob = document.getElementById('orbeBtn'), dw = document.getElementById('djBtn'), oMaj = () => { ob.hidden = document.getElementById('grabBtn').hidden || !viewer.danceAllowed || !!(dw && !dw.hidden); const k = viewer.orbes > 0 ? 'page.danse.btn.off' : 'page.danse.btn'; if (ob.textContent !== tr(k)) ob.textContent = tr(k); };   // 1.16.81 : dans la fenetre DJ ; ici seulement si elle n'est pas offerte (page sans serveur de presence)
     setInterval(oMaj, 1000); { const ow = viewer.onWalk; viewer.onWalk = on2 => { if (ow) ow(on2); oMaj(); }; }   // 1.16.79 : createur, ou DJ des qu'il est designe
     ob.onmousedown = e => e.preventDefault();
-    ob.onclick = async () => { ob.disabled = true; try { const r = await viewer.importGLBFromFile(new File([await (await danseFic('orbe.glb')).arrayBuffer()], 'orbe.glb'), { orbe: true }); toast(tr(r && r.ok ? 'page.danse.pose' : 'page.importGLB.fail'), 12000); } catch (e) { console.log('[danse]', e); toast(tr('page.danse.none')); } finally { ob.disabled = false; } }; }
+    ob.onclick = async () => { if (viewer.orbes) { viewer.orbeRetire(); oMaj(); toast(tr('page.danse.retire')); return; }   // 1.16.82 : second clic : l'orbe s'en va
+      ob.disabled = true; try { const r = await viewer.importGLBFromFile(new File([await (await danseFic('orbe.glb')).arrayBuffer()], 'orbe.glb'), { orbe: true }); toast(tr(r && r.ok ? 'page.danse.pose' : 'page.importGLB.fail'), 12000); } catch (e) { console.log('[danse]', e); toast(tr('page.danse.none')); } finally { ob.disabled = false; oMaj(); if (CTL.djDraw) CTL.djDraw(); } }; }
   // 1.16.59 : reglages d'une porte ou d'un vehicule : une fenetre a part (avant : sous la bulle, sur l'objet) : deplacable par son titre, place gardee par le navigateur ; elle reste jusqu'a × ou au choix d'un autre objet
   const RK = 'glb2html_regWin'; let reg = null;
   const regFerme = () => { if (reg) { reg.remove(); reg = null; } };
@@ -3898,7 +3923,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!vw || vw.w.hidden) return;
     const i = viewer.voiceInfo(), bd = vw.bd; vInfoNow = i;
     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;   // ne pas casser la saisie de la cle ni le curseur de volume ; une case cochee ne bloque pas le redessin (1.13.26 : le bouton Parler restait clair avec « Micro ouvert en continu »)
-    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, orbeOK(), i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
+    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, orbeOK(), viewer.orbes, i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
     if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
     vSig = sig;
     bd.textContent = '';
@@ -4015,7 +4040,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   // 1.15.34 : section DJ repliable dans Voix (live + projecteurs) ; fermee par defaut, visible seulement s'il y a un live ou un projecteur ; la regie enverra plus tard les memes messages light
   // 1.16.81 : poser une orbe de danse : dans la fenetre DJ et le bloc DJ de la fenetre Voix
   const orbeOK = () => C.walk && /^https?:$/.test(location.protocol) && viewer.walking && viewer.danceAllowed;
-  const orbeBlock = bd => { if (!orbeOK()) return; const r = el('div', '', 'vcRow'), b = btn(tr('page.danse.btn'), () => document.getElementById('orbeBtn').click(), tr('page.danse.tip')); b.dataset.act = 'orbe'; r.append(b); bd.append(r); };
+  const orbeBlock = bd => { if (!orbeOK()) return; const r = el('div', '', 'vcRow'), la = viewer.orbes > 0, b = btn(tr(la ? 'page.danse.btn.off' : 'page.danse.btn'), () => { document.getElementById('orbeBtn').click(); vSig = ''; vDraw(); if (CTL.djDraw) CTL.djDraw(); }, tr(la ? 'page.danse.off.tip' : 'page.danse.tip')); b.dataset.act = 'orbe'; b.setAttribute('aria-pressed', la ? 'true' : 'false'); r.append(b); bd.append(r); };
   const djSection = (bd, withKey) => {
     if (!djZones().length && !lightZones().length && !castZones().length) return;
     if (!(viewer.voiceInfo().djMe || vkCrea())) return;   // 1.15.40 : section DJ (bouton compris) seulement pour le DJ ou un createur (cle memorisee)
@@ -4173,7 +4198,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      if (!djw || djw.w.hidden) return; if (!(viewer.voiceInfo().djMe || vkCrea())) { djw.w.hidden = true; return; } // 1.15.39o : fenetre DJ seulement si DJ ou createur
      const i = viewer.voiceInfo(), bd = djw.bd;
      const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;
-     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), orbeOK(), SC && SC.map(o => [o.name, o.err]), scRun && [scRun.name, scRun.i], pr.map(p => [p.id, p.name, p.visible])]);
+     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), orbeOK(), viewer.orbes, SC && SC.map(o => [o.name, o.err]), scRun && [scRun.name, scRun.i], pr.map(p => [p.id, p.name, p.visible])]);
      if (sig === djSig && bd.firstChild) return;
      djSig = sig; bd.textContent = '';
      const djP = i.djId ? (i.djId === i.me ? null : pr.find(p => p.id === i.djId)) : null;

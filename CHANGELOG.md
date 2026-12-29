@@ -6,6 +6,22 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.84 - button bar: a menu
+- Asked by Klaatou: limit the number of buttons. The bottom bar keeps only Menu, Walk, Fly, Voice and DJ. The others are in **"Menu"**, sorted by groups: Move around, Objects, Tools. Each button keeps its name, its state and its keyboard shortcut; a group without any useful button is not shown; the menu closes after a choice, a click elsewhere or Escape. A new button will go into this menu. The touch menu does not change.
+- `presence_server.py` does not change since 1.16.82. Tests: `tests/menu_barre.py` (new). **Not tried**: Windows, Edge, phone.
+
+### 29/12/2026: 1.16.83 - walk through walls: the picture no longer changes, label of the mode
+- Seen by Klaatou: walking through walls must not change the look of the objects nor of the scenery, only let one through. The transparency of 1.16.82 is removed, with all its computation in the materials; the 3rd person camera behaves as usual. Walls and objects no longer stop the visitor; floors, storeys, steps and ramps still carry.
+- Asked by Klaatou: **an indicator of the mode**: "Through walls ✕" label at the top of the screen while it is on (a click ends it), and a mention in the status line.
+- `presence_server.py` does not change since 1.16.82. Tests: `tests/passe_muraille.py`. **Not tried**: Windows, Edge, phone.
+
+### 29/12/2026: 1.16.82 - walk through walls, orb as a toggle
+- Asked by Klaatou: **walk through walls mode**, for oneself only ("Walk through walls" button, while walking). Walls no longer stop the visitor nor the 3rd person camera, and become transparent; floors, storeys, steps and ramps (up to 53 degrees) stay solid and still carry. The choice is made on the direction of the surface: the top of a table therefore stays visible, a ceiling seen from below vanishes. Switched off when leaving the walk. Avatars, names, markers, sky and sea unchanged. At the first use, the page prepares its materials once more; without this mode, nothing changes.
+- Asked by Klaatou: **a second click on the orb button deletes it**, for everybody, and the orb is no longer kept by default. Once deleted, it leaves nothing in "Modified" nor on the server; its dancers stop.
+- **Fixed**: in a tiled region whose objects cannot be edited, the DJ could neither move nor delete the orb (reference starting with `import:`), since 1.16.79.
+- **`presence_server.py` changes.**
+- Tests: `tests/passe_muraille.py` (new), `tests/orbe_dj.py` (tiles too), `tests/danse.py`. **Not tried**: Windows, Edge, phone, graphics card.
+
 ### 29/12/2026: 1.16.81 - sitting in the middle of the seat, view centred on the click, hidden names, orb in the DJ window
 - Seen by Klaatou: once seated, the avatar is far too close to the edge of the bench or chair. It was put at the clicked point, or at the place of the script. The page now follows the surface of the seat, in front and behind: hips against the back rest if there is one, in the middle otherwise, one thigh behind the edge on a deep seat. The back of the buttocks is measured on each GLB avatar. A place already adjusted with the pad is not touched; nor are the driving places.
 - Seen by Klaatou: the view stays centred on the avatar. **Cause**: Alt + drag around a point only existed once in free camera (V), and the view did not centre on the point; in 3rd person, Alt did not leave the avatar; in free camera, the speeds followed the distance to the avatar. Now **Alt + click centres the view on the point, from any view**; Alt + drag turns around it, Alt + wheel gets closer; a walking key gives the previous view back (when seated, without standing up). On the avatar or in the void, Alt + click goes back behind the avatar, as before.

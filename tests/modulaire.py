@@ -420,7 +420,7 @@ async def test_coquille_commune(br):
         await pr.ctx.close()
 
         # ---- carte : « vous êtes ici », puis visite de l'autre région (#spawn= après la query string)
-        await pa.click("#mapBtn", timeout=60000)
+        await pa.click("#menuBtn", timeout=60000); await pa.click("#mapBtn", timeout=60000)
         await pa.wait_for_timeout(400)
         cartes = await pa.evaluate("[...document.querySelectorAll('#mapGrid > *')].map(e => e.innerText)")
         ici = [c for c in cartes if "vous êtes ici" in c]
@@ -434,7 +434,7 @@ async def test_coquille_commune(br):
         await pa.wait_for_function("document.getElementById('msg') === null", timeout=20000)
         await pa.wait_for_timeout(1200)
         rapport(await pa.title() == "walk3" and await pa.evaluate("window.__viewer.walking") and not pa.errs, "arrivée par la carte : la région chargée est walk3, en promenade", (await pa.title(), pa.errs))
-        await pa.click("#mapBtn", timeout=60000)
+        await pa.click("#menuBtn", timeout=60000); await pa.click("#mapBtn", timeout=60000)
         await pa.wait_for_timeout(400)
         cartes = await pa.evaluate("[...document.querySelectorAll('#mapGrid > *')].map(e => e.innerText)")
         ici = [c for c in cartes if "vous êtes ici" in c]

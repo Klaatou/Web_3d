@@ -158,7 +158,7 @@ async def forme(br, url, errs, nom, x):
     await pg.wait_for_timeout(200)
     bt = await pg.evaluate("(() => { const e = document.getElementById('delBtn'); return { vis: !e.hidden, txt: e.textContent }; })()")
     rapport(bt["vis"] and "2" in bt["txt"], T("le bouton « Effaces (2) » est visible"), bt)
-    await pg.click("#delBtn")
+    await pg.click("#menuBtn"); await pg.click("#delBtn")
     lignes = await pg.evaluate("[...document.querySelectorAll('#delPanel .dn')].map(e => e.textContent)")
     rapport(len(lignes) == 3 and nom + "_devant" in " ".join(lignes[1:]) and nom + "_derriere" in " ".join(lignes[1:]), T("la liste montre les deux objets effaces"), lignes)
     y0 = (await pg.evaluate("window.__v.getWalk().pos"))[1]

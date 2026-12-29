@@ -1779,8 +1779,13 @@ def objs_welcome(room):
             "objghost": sorted(OBJ_GHOST[room]), "objsolid": sorted(OBJ_SOLID[room]), "objdoor": OBJ_DOOR[room], "objveh": OBJ_VEH[room], "objdance": OBJ_DANCE[room], "objkeep": sorted(OBJ_KEEP.setdefault(room, set()))}
 
 
+ORBE = ("import_orbe_", "import:import_orbe_")      # 1.16.82 : orbes de danse posees par le bouton de la page
+
+
 async def keep_auto(room, peer, ref):
     """1.15.255 : une modification du createur est gardee d'office ; les pages en sont prevenues (case Garder cochee)"""
+    if ref.startswith(ORBE):      # 1.16.82 : une orbe de danse n'est jamais gardee d'office (la case Garder reste possible)
+        return
     if not peer.creator:
         if len(peer.touched) < OBJ_MAX_REFS:
             peer.touched.add(ref)
@@ -1847,7 +1852,7 @@ def may_edit(peer, room, m=None):
         return True
     if isinstance(m, dict) and DJS.get(room) == peer.id:      # 1.16.79 : le DJ deplace et efface une orbe de danse importee
         ref = objs_clean_ref(m)
-        if ref and ref.startswith("import_") and (OBJ_DANCE.get(room, {}).get(ref) or {}).get("v"):
+        if ref and ref.startswith(("import_", "import:import_")) and (OBJ_DANCE.get(room, {}).get(ref) or {}).get("v"):
             return True
     if isinstance(m, dict) and m.get("drv") is True:
         return not ROOM_NODRIVE.get(room)
@@ -2555,6 +2560,12 @@ async def handler(ws):
                     if ref not in dl and len(dl) >= OBJ_MAX_REFS:
                         continue
                     dl.add(ref)
+                    if ref.startswith(ORBE):      # 1.16.82 : orbe effacee : rien n'en reste
+                        objs_import_drop(room, ref)
+                        dl.discard(ref)
+                        OBJ_DANCE[room].pop(ref, None)
+                        OBJ_STATE[room].pop(ref, None)
+                        OBJ_KEEP.get(room, set()).discard(ref)
                 else:
                     dl.discard(ref)
                 if m["del"]:

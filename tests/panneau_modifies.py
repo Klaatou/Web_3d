@@ -44,7 +44,7 @@ async def main():
             await ev("localStorage.setItem('glb2html_visits_HS', 'cle')")
 
             async def ouvre():
-                await pg.reload(); await pg.wait_for_function("document.getElementById('msg') === null && window.__v", timeout=60000); await ev("window.__v.walking || window.__v.toggleWalk()"); await pg.wait_for_timeout(2500); await pg.click("#modsBtn"); await pg.wait_for_timeout(400)
+                await pg.reload(); await pg.wait_for_function("document.getElementById('msg') === null && window.__v", timeout=60000); await ev("window.__v.walking || window.__v.toggleWalk()"); await pg.wait_for_timeout(2500); await pg.click("#menuBtn"); await pg.click("#modsBtn"); await pg.wait_for_timeout(400)
             await ouvre(); r = await ev("[document.getElementById('modsBtn').textContent, document.querySelectorAll('#modPanel input:not(:checked)').length]"); rapport(r == ["Modifiés (33)", 33], "la liste montre les 33, Garder decoche", r)
             b0 = await ev(BOITE); await pg.click("#modPanel [data-act=keepall]"); f = await ecrit(); n = await ev("document.querySelectorAll('#modPanel input:checked').length")
             rapport(f == [(True, 33)] and n == 33, "Tout garder : 33 cases cochees, 33 objets ecrits", (f, n))
