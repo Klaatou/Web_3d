@@ -785,6 +785,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 29/12/2026 |            | 1.16.78 | Batch 1.16.78 : feminine walk, arms away from the body |
 | 29/12/2026 |            | 1.16.79 | Batch 1.16.79 : optional relaxed walk for the man; dance orb placed by the DJ |
 | 29/12/2026 |            | 1.16.80 | Batch 1.16.80 : arms kept clear of the body, from the build and the clothes of each avatar |
+| 29/12/2026 |            | 1.16.81 | Batch 1.16.81 : sitting in the middle of the seat; Alt + click centres the view on a point; optional hidden names; orb in the DJ window |
 
 ## Useful commands
 

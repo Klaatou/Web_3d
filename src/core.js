@@ -1556,8 +1556,9 @@ function createViewer(container, cfg0, loader) {
   const AJ = { v: new THREE.Vector3(), a: 0, p: 0, r: 0, l: false, k: '', open: false, t: 0, q: new THREE.Quaternion(), w: new THREE.Vector3() }, AJ_MAX = 3;
   const ajSiege = () => DRIVE.on ? (DRIVE.sp ? DRIVE.seat : null) : W.seat, ajCle = () => 'glb2html_assis_' + String(cfg.room || '');
   const ajLitTout = () => { try { const o = JSON.parse(localStorage.getItem(ajCle()) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  const ajNom = (S, veh) => (veh ? 'v|' : S.m ? 'c|' : 's|') + String((S.n && carryName(S.n)) || '').slice(0, 60) + '|' + S.l.toArray().map(c => c.toFixed(1)).join(',');   // c| : place recentree (1.16.81) ; s| : place d'avant, ses reglages restent valables
   function ajOuvre(S, veh) {   // reglage retenu pour cette place
-    const n = S && S.n, x = S ? (veh ? 'v|' : 's|') + String((n && carryName(n)) || '').slice(0, 60) + '|' + S.l.toArray().map(c => c.toFixed(1)).join(',') : ''; AJ.k = x; AJ.open = false;
+    const x = S ? ajNom(S, veh) : ''; AJ.k = x; AJ.open = false;
     const e = x ? ajLitTout()[x] : null, ok = Array.isArray(e) && (e.length === 5 || e.length === 7) && e.every(Number.isFinite); AJ.v.set(0, 0, 0); AJ.a = AJ.p = AJ.r = 0; AJ.l = false;
     if (ok) { AJ.v.set(e[0], e[1], e[2]).clampLength(0, AJ_MAX); AJ.a = e[3]; AJ.l = e[4] === 1; AJ.p = e[5] || 0; AJ.r = e[6] || 0; }
   }
@@ -1589,13 +1590,14 @@ function createViewer(container, cfg0, loader) {
     }
     return true;
   }
+  let nomsOff = false; const nomVu = () => !(nomsOff && walking && W.view !== 'fps');   // 1.16.81 : cartouches des pseudos cachees en 3e personne et en camera libre, au choix du visiteur
   function updateSelf() {
     danTick();
     const show = walking && W.view !== 'fps' && (!DRIVE.on || !!DRIVE.sp);   // 1.16.30 : au volant, l'avatar est assis dans l'objet, pour lui comme pour les autres (avant : cache pour lui seul)
     if (!show) { if (selfAv && selfAv.visible) { selfAv.visible = false; dirty = true; } return; }
     const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv + '|' + P.myGait + '|' + (MONAV ? monAvN : '');
     if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv, MONAV, P.myGait); avTaille(selfAv, P.myCm); scene.add(selfAv); selfKey = key; }
-    const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; selfAv.userData.danse = danMoi; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D || W.seat ? ajYaw() : W.yaw; selfAv.userData.sit = !!(D || W.seat); selfAv.userData.fly = W.fly && !D && !W.seat; selfAv.userData.lie = selfAv.userData.sit && AJ.l; selfAv.userData.inc = selfAv.userData.sit ? ajInc() : null; avatarGait(selfAv); dirty = true;
+    const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; { const l = selfAv.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse); if (l) l.visible = nomVu(); } selfAv.userData.danse = danMoi; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D || W.seat ? ajYaw() : W.yaw; selfAv.userData.sit = !!(D || W.seat); selfAv.userData.fly = W.fly && !D && !W.seat; selfAv.userData.lie = selfAv.userData.sit && AJ.l; selfAv.userData.inc = selfAv.userData.sit ? ajInc() : null; avatarGait(selfAv); dirty = true;
   }
   // sol sous un point de caméra : la surface la plus haute à moins de 1 m au-dessus, sinon (point enfoui sous le relief) la plus haute à moins de 12 m au-dessus
   const eyeH = () => W.seat ? SIT_H + (AJ.l ? 0.3 : SIT_EYE * P.myCm / 175) : yeux();   // 1.16.10 : hauteur des yeux au-dessus de W.pos
@@ -1647,6 +1649,7 @@ function createViewer(container, cfg0, loader) {
       return;
     }
     const turn = DRIVE.on ? 0 : (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0);   // 1.15.19 : au volant les fleches braquent (driveStep)
+    if (free) orbTick(dt);
     if (turn) { if (free) W.cyaw += 1.8 * dt * turn; else if (tps && W.seat) ajTourne(1.8 * dt * turn); else if (tps) W.tyaw += 1.8 * dt * turn; else W.yaw += 1.8 * dt * turn; }
     const f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     const s = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
@@ -1656,7 +1659,7 @@ function createViewer(container, cfg0, loader) {
     let speed = cfg.walkSpeed * (run ? 2.2 : 1); if (W.preciseCtrl && !CARRY.node) speed = Math.min(speed, 0.1);   // 1.15.127 : Ctrl sans objet porte : marche lente 1 cm
     if (free) {
       // v35 : la vitesse suit la distance caméra-avatar (au moins la marche, 0,5 x la distance par seconde, 60 m/s au plus) ; Maj la multiplie par 3
-      const dd = Math.hypot(W.cam.x - W.pos.x, W.cam.y - (W.pos.y + yeux()), W.cam.z - W.pos.z);
+      const dd = camLoin();
       speed = Math.min(60, Math.max(cfg.walkSpeed, 0.5 * dd)) * ((k.has('ShiftLeft') || k.has('ShiftRight')) ? 3 : 1);
       // caméra libre : les touches déplacent la caméra (dans le sens du regard), l'avatar reste sur place
       const sy = Math.sin(W.cyaw), cy = Math.cos(W.cyaw), cp = Math.cos(W.cpitch), sp = Math.sin(W.cpitch);
@@ -1747,7 +1750,7 @@ function createViewer(container, cfg0, loader) {
     else if (W.view === 'free') W.keys.clear();
     if (v === 'tps') { W.tyaw = W.yaw; W.tpitch = fromTps ? W.tpitch : W.pitch; }   // v35 : la caméra repart de la direction du regard
     else if (fromTps) { W.yaw = W.tyaw; W.pitch = W.tpitch; }   // retour à la vue subjective : le regard garde la direction de la caméra
-    W.view = v; walkStep(0); dirty = true;
+    W.view = v; ORB.f = ORB.back = null; ORB.c = false; walkStep(0); dirty = true;
     if (onView) onView(v, VIEW_NAMES[v]);
     return v;
   }
@@ -2031,13 +2034,14 @@ function createViewer(container, cfg0, loader) {
     if (e.repeat) return;
     const mod = e.ctrlKey || e.metaKey || e.altKey;
     if (e.code === 'Home' && (canFly() || W.fly || DRIVE.fly)) { toggleFly(); e.preventDefault(); }
-    else if (e.code === 'End' && !mod) { recenterCam(); e.preventDefault(); }
+    else if (e.code === 'End' && !mod) { orbRend(); recenterCam(); e.preventDefault(); }
     else if (e.code === 'KeyV' && !mod) cycleView();
     else if (keyChar(e) === 'm' && !mod) setView(W.view === 'tps' ? 'fps' : 'tps');   // v36 : reconnue par la lettre imprimée (« m »), pas par la place de la touche ; v35 : M bascule vue subjective / troisième personne (Ctrl+M : carte des mondes)
     else if (e.code === 'KeyG' && !mod) toggleMouse();
   });
   window.addEventListener('keydown', e => { if (!walking || typing(e) || !MOVE_KEYS.has(e.code) || e.metaKey || e.altKey || (e.ctrlKey && e.code === 'KeyC')) return;   // 1.15.180 : Ctrl+C toujours libre (copie), C ne sert pas au precis   // 1.15.126 : Ctrl + fleches / lettres = precis   // v34 : Ctrl+C copie (le texte de l'aide est sélectionnable)
     const c = e.code;
+    if (ORB.back && MOVE_DIR[c]) { const assis = !!W.seat; orbRend(); if (assis) { e.preventDefault(); return; } }   // 1.16.81 : il marche : la camera revient a lui ; assis, la premiere touche ramene seulement la vue
     if (AJ.open && W.seat && W.view !== 'free' && c !== 'ArrowLeft' && c !== 'ArrowRight' && MOVE_DIR[c]) { const d = MOVE_DIR[c]; ajBouge(d[0], d[1], d[2], e.ctrlKey ? 0.01 : 0); e.preventDefault(); return; }   // 1.16.46 : pave ouvert : les touches deplacent l'avatar sur son siege
     if (W.seat && W.view !== 'free' && c !== 'ArrowLeft' && c !== 'ArrowRight' && !/^(Shift|Control)/.test(c)) W.seat.up = true;   // 1.16.10 : un appui bref suffit pour se lever
     if (e.ctrlKey) W.preciseCtrl = true;
@@ -2057,11 +2061,14 @@ function createViewer(container, cfg0, loader) {
   window.addEventListener('keyup', e => { W.keys.delete(e.code); W.run.delete(e.code); if (e.code === 'ControlLeft' || e.code === 'ControlRight') W.preciseCtrl = false; if (e.code === 'AltLeft' || e.code === 'AltRight') ORB.p = undefined; if (walking && (e.code === 'AltLeft' || e.code === 'AltRight')) e.preventDefault(); });
   window.addEventListener('blur', () => { W.keys.clear(); W.run.clear(); W.preciseCtrl = false; });
   // 1.16.54 : camera libre, Alt + glisser : la camera tourne autour du point clique, qui reste sous le pointeur ; ORB.p : ce point, null : rien sous le pointeur (l'avatar, ou l'objet en main), undefined : a chercher
-  const ORB = { p: undefined, o: new THREE.Vector3(), a: new THREE.Vector3(), y: new THREE.Vector3(0, 1, 0) };
+  // 1.16.81 : comme dans OpenSim, Alt + clic centre la vue sur le point clique, depuis n'importe quelle vue (la camera quitte alors l'avatar : ORB.back = la vue a rendre des qu'il marche) ;
+  // ORB.f : ce point, garde apres le geste ; ORB.c : la vue glisse encore vers lui
+  const ORB = { f: null, c: false, back: null, p: undefined, o: new THREE.Vector3(), a: new THREE.Vector3(), y: new THREE.Vector3(0, 1, 0) };
   function orbPoint(e) {
     ORB.p = null; if (!model) return null; const r = dom.getBoundingClientRect(), locked = document.pointerLockElement === dom;
     camera.updateMatrixWorld(true); tpV.set(locked ? 0 : (e.clientX - r.left) / r.width * 2 - 1, locked ? 0 : -((e.clientY - r.top) / r.height) * 2 + 1); tpRay.setFromCamera(tpV, camera);
-    const h = tpRay.intersectObjects(rayModels(), true).find(x => x.object.isMesh && x.object.visible && visibleUp(x.object)); if (h) ORB.p = h.point.clone(); return ORB.p;
+    const h = tpRay.intersectObjects(rayModels(), true).find(x => x.object.isMesh && x.object.visible && visibleUp(x.object)); const moi = h && selfAv && selfAv.visible && W.view !== 'fps' ? tpRay.intersectObject(selfAv, true).find(x => x.object.isMesh && x.object.visible) : null;
+    if (h && !(moi && moi.distance < h.distance)) ORB.p = h.point.clone(); return ORB.p;
   }
   function orbTurn(mx, my) {   // rotation d'un bloc autour du point : place et regard ensemble, le point ne bouge pas a l'ecran
     const p1 = Math.max(-1.45, Math.min(1.45, W.cpitch - my * 0.0022)), dp = p1 - W.cpitch, dy = -mx * 0.0022;
@@ -2069,7 +2076,19 @@ function createViewer(container, cfg0, loader) {
     const G = W.grid; if (G && (G.count > 0 || G.tiled)) { const g = floorAt(G, W.cam.x, W.cam.z, W.cam.y); if (g !== null && W.cam.y < g + 0.3) W.cam.y = g + 0.3; }
     walkStep(0); dirty = true;
   }
-  dom.addEventListener('mousedown', e => { if (walking) { W.drag = true; W.moved = false; if (e.altKey && W.view === 'free') orbPoint(e); else ORB.p = undefined; } });
+  function orbVise(e) {   // le point sous le pointeur devient le centre de la vue ; sur l'avatar ou dans le vide : rien, on reste autour de l'avatar
+    if (DRIVE.on || !orbPoint(e)) return false; const v = W.view; if (v !== 'free') { setView('free'); ORB.back = v; }
+    ORB.f = ORB.p.clone(); ORB.c = true; dirty = true; return true;
+  }
+  function orbTick(dt) {   // la vue glisse vers le point vise, en un tiers de seconde environ
+    if (!ORB.c) return; if (!ORB.f || W.view !== 'free') { ORB.c = false; return; } if (!(dt > 0)) return;
+    const x = ORB.f.x - W.cam.x, y = ORB.f.y - W.cam.y, z = ORB.f.z - W.cam.z, l = Math.hypot(x, y, z); if (l < 1e-3) { ORB.c = false; return; }
+    const a = Math.atan2(-x, -z) - W.cyaw, da = Math.atan2(Math.sin(a), Math.cos(a)), dp = Math.max(-1.45, Math.min(1.45, Math.asin(y / l))) - W.cpitch, k = 1 - Math.exp(-dt * 12);
+    if (Math.abs(da) + Math.abs(dp) < 0.002) { W.cyaw += da; W.cpitch += dp; ORB.c = false; } else { W.cyaw += da * k; W.cpitch += dp * k; } dirty = true;
+  }
+  const camLoin = () => (ORB.f ? ORB.f.distanceTo(W.cam) : Math.hypot(W.cam.x - W.pos.x, W.cam.y - (W.pos.y + yeux()), W.cam.z - W.pos.z));   // 1.16.81 : vitesses de la camera libre : d'apres le point vise s'il y en a un, sinon l'avatar
+  function orbRend() { const v = ORB.back; if (!v || W.view !== 'free' || !walking) return false; ORB.back = null; setView(v); return true; }
+  dom.addEventListener('mousedown', e => { if (walking) { W.drag = true; W.moved = false; if (e.altKey && e.button === 0) orbVise(e); else ORB.p = undefined; } });
   window.addEventListener('mouseup', () => { W.drag = false; });
   window.addEventListener('mousemove', e => {
     if (!walking || !(W.drag || document.pointerLockElement === dom)) return;
@@ -2098,6 +2117,7 @@ function createViewer(container, cfg0, loader) {
       return;
     }
     if (W.view === 'free') {
+      if (mx || my) { ORB.c = false; ORB.f = null; }   // 1.16.81 : on regarde ailleurs : le point vise est oublie
       W.cyaw -= mx * 0.0022;
       W.cpitch = Math.max(-1.45, Math.min(1.45, W.cpitch - my * 0.0022));
       return;
@@ -2135,14 +2155,15 @@ function createViewer(container, cfg0, loader) {
       D.fwd = Math.max(-(D.ef + D.eb), Math.min(3, D.fwd - sgn * st));
       walkStep(0); dirty = true; return;
     }
+    if (e.altKey && !DRIVE.on && !(W.view === 'free' && ORB.f)) orbVise(e);   // 1.16.81 : Alt + molette sans point vise : celui qui est sous le pointeur
     if (W.view === 'tps') { if (DRIVE.on) W.tdist = Math.max(1, Math.min(30, W.tdist * (sgn > 0 ? 1.15 : 1 / 1.15))); else setTpsDist(W.tdist * (sgn > 0 ? 1.15 : 1 / 1.15)); walkStep(0); dirty = true; }   // 1.15.22 : au volant la distance n'est pas memorisee
-    else if (W.view === 'free' && e.altKey && (ORB.p === undefined ? orbPoint(e) : ORB.p)) {   // 1.16.54 : Alt + molette : vers le point vise, 15 % de sa distance par cran, a 20 cm au plus pres
-      const d = ORB.p.distanceTo(W.cam), k = Math.max(0.2, d * (sgn > 0 ? 1.15 : 1 / 1.15)) / (d || 1); W.cam.sub(ORB.p).multiplyScalar(k).add(ORB.p);
+    else if (W.view === 'free' && e.altKey && ORB.f) {   // 1.16.54 : Alt + molette : vers le point vise, 15 % de sa distance par cran, a 20 cm au plus pres
+      const d = ORB.f.distanceTo(W.cam), k = Math.max(0.2, d * (sgn > 0 ? 1.15 : 1 / 1.15)) / (d || 1); W.cam.sub(ORB.f).multiplyScalar(k).add(ORB.f);
       const G = W.grid; if (G && (G.count > 0 || G.tiled)) { const g = floorAt(G, W.cam.x, W.cam.z, W.cam.y); if (g !== null && W.cam.y < g + 0.3) W.cam.y = g + 0.3; }
       walkStep(0); dirty = true;
     }
     else if (W.view === 'free') {
-      const dd = Math.hypot(W.cam.x - W.pos.x, W.cam.y - (W.pos.y + yeux()), W.cam.z - W.pos.z);
+      const dd = camLoin();
       const step = Math.max(0.5, Math.min(20, 0.15 * dd)) * -sgn;
       const cp = Math.cos(W.cpitch), sp = Math.sin(W.cpitch), sy = Math.sin(W.cyaw), cy = Math.cos(W.cyaw);
       const G = W.grid, hasGround = G && (G.count > 0 || G.tiled);
@@ -2290,7 +2311,7 @@ function createViewer(container, cfg0, loader) {
   dom.addEventListener('click', e => {
     if (linkLock) return;   // mode « Lier à un élément » : exclusif, aucun autre clic n'agit
     if (doorSwallow > performance.now()) { doorSwallow = 0; return; }   // 1.15.272 : fin d'un clic long sur une porte
-    if (walking && e.altKey) { if (!W.moved && !(W.view === 'free' && ORB.p)) recenterCam(); return; }   // v35 : Alt + clic = caméra derrière l'avatar (Alt + glisser : orbite, pas de recentrage)
+    if (walking && e.altKey) { if (!W.moved && !(W.view === 'free' && ORB.p)) { orbRend(); recenterCam(); } return; }   // v35 : Alt + clic = caméra derrière l'avatar (Alt + glisser : orbite, pas de recentrage)
     const locked = document.pointerLockElement === dom, now = e.timeStamp || performance.now();
     if (walking && !zoneEditor && onPick && (e.shiftKey || ADD)) { if (locked || !W.moved) doPick(e, locked, true); return; }   // 1.15.289 : ajoute la partie au groupe, ou l'en retire ; ni zone, ni porte, ni teleportation
     {
@@ -2710,11 +2731,12 @@ function createViewer(container, cfg0, loader) {
     A.info.haut = h; H.scale.setScalar(AV_H / h); G.updateMatrixWorld(true); b = boite();
     if (os.hips) pos(os.hips, v); else b.getCenter(v);
     H.position.set(-v.x, -b.min.y, -v.z); G.updateMatrixWorld(true); A.boite = boite();
-    A.assise = 0;
+    A.assise = 0; A.recul = 0.15;   // recul : du bassin a l'arriere des fesses, assis (1.16.81)
     if (cl.sit) {   // dessous des cuisses et du bassin une fois assis : il touche le siege
-      instant(cl.sit); const ys = [], bas = new Set([os.hips, os.cuisseL, os.cuisseR].filter(Boolean));
+      instant(cl.sit); const zs = [], ys = [], bas = new Set([os.hips, os.cuisseL, os.cuisseR].filter(Boolean));
       A.sc.traverse(o => { if (!o.isSkinnedMesh) return; const J = o.geometry.attributes.skinIndex, W2 = o.geometry.attributes.skinWeight, n = J.count, st = Math.max(1, Math.floor(n / 4000));
-        for (let i = 0; i < n; i += st) { const p = [W2.getX(i), W2.getY(i), W2.getZ(i), W2.getW(i)], m = p.indexOf(Math.max(...p)); if (bas.has(o.skeleton.bones[[J.getX(i), J.getY(i), J.getZ(i), J.getW(i)][m]])) ys.push(o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).y); } });
+        for (let i = 0; i < n; i += st) { const p = [W2.getX(i), W2.getY(i), W2.getZ(i), W2.getW(i)], m = p.indexOf(Math.max(...p)); if (bas.has(o.skeleton.bones[[J.getX(i), J.getY(i), J.getZ(i), J.getW(i)][m]])) { ys.push(o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).y); if (o.skeleton.bones[[J.getX(i), J.getY(i), J.getZ(i), J.getW(i)][m]] === os.hips) zs.push(v.z); } } });
+      zs.sort((x, y) => x - y); if (zs.length > 20) A.recul = Math.max(0.05, Math.min(0.4, zs[Math.floor(zs.length * 0.95)] - pos(os.hips, w).z));
       ys.sort((x, y) => x - y); A.assise = ys.length ? ys[Math.floor(ys.length * 0.05)] : pos(os.cuisseL, v).y - 0.07;
     }
     remet(A.pose0); H.remove(A.sc); A.sc.updateMatrixWorld(true);
@@ -2904,7 +2926,7 @@ function createViewer(container, cfg0, loader) {
     const b = g.userData.bodyG, T = g.userData.av >> 1; b.userData.sit = on; dirty = true;
     if (b.userData.glb) {   // 1.16.69 : avatar personnel : pose assise de ses os ; allonge : sur le dos, comme les autres
       const I = b.userData.glb, A = I.A; avGlbPose(I, on === 1 ? 'sit' : on === 2 ? 'lie' : 'idle'); b.scale.y = 1; b.rotation.x = on === 2 ? Math.PI / 2 : 0;
-      if (on === 2) b.position.set(0, SIT_H + 0.02 + A.boite.max.z, -AV_H / 2); else b.position.set(0, on ? SIT_H - A.assise : 0, 0);
+      if (on === 2) b.position.set(0, SIT_H + 0.02 + A.boite.max.z, -AV_H / 2); else b.position.set(0, on ? SIT_H - A.assise : 0, on ? 0.15 - A.recul : 0);   // 1.16.81 : l'arriere des fesses a 15 cm de la place, quelle que soit la carrure
       return;
     }
     for (const l of b.userData.limbs) { l.o.rotation.x = !on ? 0 : l.k ? Math.PI / 2 - 0.05 : 0.7; if (l.k) l.k.rotation.x = on ? -Math.PI / 2 + 0.05 : 0; }
@@ -3820,7 +3842,8 @@ function createViewer(container, cfg0, loader) {
         if (avatarGait(q.g)) dirty = true;   // 1.14.34 : marche animee tant que le visiteur bouge
         const dist = camera.position.distanceTo(q.g.position), k = Math.max(1, dist / 28);
         const lab = q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse), bc = q.g.userData.beacon;
-        if (q.blink) { if (lab) lab.visible = BL.vis; if (q.bubble) q.bubble.visible = BL.vis; }   // v37 : étiquette du nom et bulle clignotent ensemble
+        if (lab && !q.blink) lab.visible = nomVu();   // 1.16.81
+        if (q.blink) { if (lab) lab.visible = BL.vis && nomVu(); if (q.bubble) q.bubble.visible = BL.vis; }   // v37 : étiquette du nom et bulle clignotent ensemble
         const ks = Math.max(1, dist / 45), ly = avNom(q.g) + 0.55 * (k - 1);
         if (lab) { lab.scale.set(1.6 * k, 0.4 * k, 1); lab.position.y = ly; }
         // pile de bas en haut : nom, bulle (si elle existe), losange, avec une marge entre chacun ; tailles réelles des sprites (scale.y)
@@ -8286,6 +8309,22 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const l = Math.hypot(f.x, f.z), mur = PICK.up < 0.7 && l > 0.05, p = pt.clone(); if (mur) { p.x += f.x / l * 0.25; p.z += f.z / l * 0.25; }
     return { p, yaw: mur ? Math.atan2(-f.x, -f.z) : Math.atan2(-vx, -vz), n: PICK.src && PICK.src.parent ? PICK.src : n, taken: seatTaken(p), libre: true };
   }
+  // 1.16.81 : les fesses au milieu du siege, plus au bord. La surface est suivie dans le sens du regard, devant et derriere la place : s'il y a un dossier, le bassin va jusqu'a lui ; sans dossier, au milieu ;
+  // siege profond (canape, lit) : au moins une longueur de cuisse derriere le bord. Une place deja reglee par le visiteur n'est pas touchee. Rend le nouveau point, ou null
+  function seatMilieu(p, yaw) {
+    const G = W.grid, k = P.myCm / 175, fx = -Math.sin(yaw), fz = -Math.cos(yaw), PAS = 0.02, N = 50, t0 = performance.now(); if (!G) return null;
+    const grille = (x, z) => { const g = G.ground(x, z, p.y + 0.12); return g !== null && Math.abs(g - p.y) < 0.1; };
+    const rayon = (x, z) => { SIT_RAY.set(new THREE.Vector3(x, p.y + 0.12, z), new THREE.Vector3(0, -1, 0)); SIT_RAY.near = 0; SIT_RAY.far = 0.22; return SIT_RAY.intersectObject(model, true).some(h => h.object.isMesh && visibleUp(h.object) && h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) > 0.5); };
+    const pres = f => { for (const s of [0, -0.06, 0.06, -0.12, 0.12, -0.2, 0.2, -0.3, 0.3]) if (f(p.x + fx * s, p.z + fz * s)) return s; return null; };
+    let sur = grille, s0 = pres(grille), pas = PAS; if (s0 === null) { sur = rayon; pas = 0.04; s0 = pres(rayon); if (s0 === null) return null; }   // objet sans collision
+    const bord = d => { let s = s0, vide = 0; for (let i = 1; i <= N * PAS / pas; i++) { if (performance.now() - t0 > 200) return null; const x = s0 + d * i * pas; if (sur(p.x + fx * x, p.z + fz * x)) { s = x; vide = 0; } else if ((vide += pas) > 0.07) return s; } return null; };   // null : pas de bord a moins d'un metre ; joints entre les planches ignores
+    const av = bord(1); if (av === null) return null; let ar = bord(-1), dos = false;
+    for (const h of [0.15, 0.3]) { const w = G.wall(p.x + fx * s0, p.y + h, p.z + fz * s0, -fx, -fz, 1); if (w && (ar === null || s0 - w.t > ar - 0.12)) { ar = Math.max(ar === null ? -9 : ar, s0 - w.t); dos = true; } }
+    const D = ar === null ? 9 : av - ar, E = 0.17 * k, C = 0.38 * k, a = av; let c = a;   // c : distance du bord avant a la place
+    if (D < 0.1) return null;
+    if (D <= 0.8 * Math.max(1, k)) c = dos ? Math.max(D / 2, Math.min(D - E, C + 0.04)) : Math.min(D / 2, C); else c = Math.min(Math.max(a, C), Math.max(C, D - E));
+    const s = av - c; return Math.abs(s) < 0.01 || Math.abs(s) > 0.6 ? null : new THREE.Vector3(p.x + fx * s, p.y, p.z + fz * s);
+  }
   function seatOn(n) {
     const s = seatFind(n); if (!s) return false;
     if (s.taken) { if (onCarry) onCarry('sittaken', ''); return false; }
@@ -8294,6 +8333,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (W.fly) { W.fly = false; if (onFly) onFly(false); }
     s.n.updateWorldMatrix(true, false); const inv = new THREE.Matrix4().copy(s.n.matrixWorld).invert(), q = s.n.getWorldQuaternion(new THREE.Quaternion()).invert();
     W.seat = { n: s.n, l: s.p.clone().applyMatrix4(inv), d: new THREE.Vector3(-Math.sin(s.yaw), 0, -Math.cos(s.yaw)).applyQuaternion(q), yaw: s.yaw, p0: s.p.clone(), back };
+    if (!s.libre && !ajLitTout()[ajNom(W.seat, false)]) { const m = seatMilieu(s.p, s.yaw); if (m) { const y = seatHaut(isImportedNode(s.n) ? importedTop(s.n) : carryNodeOf(s.n) || s.n, new THREE.Vector3(m.x, m.y + 0.4, m.z)); if (Math.abs(y - m.y) < 0.1) m.y = y; W.seat.l.copy(m).applyMatrix4(inv); W.seat.p0.copy(m); W.seat.m = true; } }   // 1.16.81
     ajOuvre(W.seat, false); W.keys.clear(); W.run.clear(); W.vy = 0; W.jumpReq = false; W.grounded = true; W.yaw = s.yaw + AJ.a; W.tyaw = s.yaw; W.pitch = 0;
     seatTick(); if (onCarry) onCarry('sit', ''); if (onPick) onPick(null, 0, 0); walkStep(0); dirty = true; return true;
   }
@@ -9841,7 +9881,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     // 1.16.74 : taille de mon avatar en centimetres (20 a 500, 175 par defaut), quelle que soit sa forme
     setMyCm(v) { v = cmOk(v); if (v === P.myCm) return; P.myCm = v; pushCm(); if (selfAv) avTaille(selfAv, v); if (walking) walkStep(0); dirty = true; },
     get myCm() { return P.myCm; }, peerCm: () => [...P.peers.values()].map(q => q.g.userData.cm),
-    get myAvatar() { return P.myAv; },
+    get myAvatar() { return P.myAv; }, get hideNames() { return nomsOff; }, set hideNames(v) { nomsOff = !!v; if (walking) updateSelf(); dirty = true; }, get camFocus() { return ORB.f ? ORB.f.toArray() : null; },   // 1.16.81
     setMyGait(v) { v = v ? 1 : 0; if (v === P.myGait) return; P.myGait = v; pushAv(); if (walking) updateSelf(); dirty = true; }, get myGait() { return P.myGait; }, peerGaits: () => [...P.peers.values()].map(q => [q.g.userData.gait, !!(q.g.userData.bodyG.userData.glb && q.g.userData.bodyG.userData.glb.hom)]),   // 1.16.79
     // 1.14.34 : couleur actuelle de mon avatar (celle choisie, sinon celle tiree par le serveur, sinon le bleu par defaut)
     get myColorNow() { return P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc); },

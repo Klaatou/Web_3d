@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests 1.16.54 : portiere de voiture dessinee ouverte, reglages fins d'une porte, Alt + glisser autour du point clique.
+"""Tests 1.16.54 : portiere de voiture dessinee ouverte, reglages fins d'une porte, Alt + glisser autour du point clique (1.16.81 : centre).
 
  Une voiture de biais, deux portieres dessinees ouvertes : l'une tournee par son noeud, l'autre par ses sommets (sa boite est de travers, sa charniere n'est pas au bord). Un clic la referme dans l'axe et
  l'ouvre jusqu'a la place dessinee ; ouverture, place fermee et charniere au bouton ; l'autre visiteur, un arrivant, l'export et le retrait ; un seul GLB, puis tuiles. Une portiere dessinee fermee s'ouvre vers l'exterieur.
@@ -140,7 +140,7 @@ async def main():
                     q = await v.cible("", c); k0 = await v.ev("window.__v.camPos"); await v.pg.keyboard.down("Alt"); await m.move(*q); await m.down()
                     for i in range(1, 13): await m.move(q[0] + 25 * i, q[1] + 6 * i); await v.pg.wait_for_timeout(20)
                     await m.up(); await v.pg.wait_for_timeout(300); k1 = await v.ev("window.__v.camPos"); q1 = await v.cible("", c); W = [c[i] + v.s[i] for i in range(3)]
-                    rapport(math.dist(k0, k1) > 1.5 and abs(math.dist(k0, W) - math.dist(k1, W)) < 0.12 and math.dist(q, q1) < 14, "la camera tourne autour du point clique, qui reste a sa place a l'ecran", (math.dist(k0, k1), math.dist(k0, W), math.dist(k1, W), q, q1))
+                    rapport(math.dist(k0, k1) > 1.5 and abs(math.dist(k0, W) - math.dist(k1, W)) < 0.12 and math.dist(q1, (550, 375)) < 14, "1.16.81 : la camera tourne autour du point clique, venu au centre de la vue", (math.dist(k0, k1), math.dist(k0, W), math.dist(k1, W), q, q1))
                     for _ in range(3): await m.wheel(0, -100); await v.pg.wait_for_timeout(60)
                     k2 = await v.ev("window.__v.camPos"); rapport(math.dist(k2, W) < 0.75 * math.dist(k1, W), "Alt + molette : s'en approche", (math.dist(k1, W), math.dist(k2, W)))
                     await m.click(*await v.cible("", c)); await v.pg.wait_for_timeout(200); k3 = await v.ev("window.__v.camPos"); await v.pg.keyboard.up("Alt"); rapport(math.dist(k2, k3) < 0.01, "Alt + clic sur un objet, en camera libre : la camera ne repart pas derriere l'avatar", math.dist(k2, k3)); rapport(math.dist(A0, await v.ev("window.__v.getWalk().pos")) < 0.01, "l'avatar n'a pas bouge")

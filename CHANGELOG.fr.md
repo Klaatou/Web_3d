@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.81 - assise au milieu du siège, vue centrée sur le clic, pseudos cachés, orbe dans la fenêtre DJ
+- Constat de Klaatou : assis, l'avatar est bien trop au bord du banc ou de la chaise. Il était posé au point cliqué, ou à la place du script. La page suit maintenant la surface du siège, devant et derrière : bassin contre le dossier s'il y en a un, au milieu sinon, une longueur de cuisse derrière le bord sur un siège profond. L'arrière des fesses est mesuré sur chaque avatar GLB. Une place déjà réglée au pavé n'est pas touchée ; les places de conduite non plus.
+- Constat de Klaatou : la vue reste centrée sur l'avatar. **Cause** : Alt + glisser autour d'un point n'existait qu'une fois en caméra libre (V), et la vue ne se centrait pas sur le point ; en 3e personne, Alt ne quittait pas l'avatar ; en caméra libre, les vitesses suivaient la distance à l'avatar. Maintenant **Alt + clic centre la vue sur le point, depuis toutes les vues** ; Alt + glisser tourne autour, Alt + molette s'en approche ; une touche de marche rend la vue d'avant (assis, sans se lever). Sur l'avatar ou dans le vide, Alt + clic revient derrière l'avatar, comme avant.
+- Demande de Klaatou : case **« Cacher les pseudos hors vue subjective »** (Réglages, affichage). Bulles de chat et vue subjective inchangées.
+- Demande de Klaatou : le bouton **« Orbe de danse » est dans la fenêtre DJ** et dans le bloc DJ de la fenêtre Voix. Il ne reste dans la barre que si la fenêtre DJ n'est pas offerte (créateur sans serveur de présence ni clé).
+- Tests : `tests/vue_assise.py` (nouveau), `tests/asseoir.py`, `tests/portiere.py`, `tests/orbe_dj.py`, `tests/v35.py`. **Non essayé** : Windows, Edge, téléphone.
+
 ### 29/12/2026 : 1.16.80 - bras dégagés selon la carrure
 - Constat de Klaatou : les bras sont toujours trop contre le corps. L'angle était le même pour tous, alors qu'une veste, une armure ou des hanches larges prennent plus de place.
 - La page mesure maintenant chaque avatar (largeur du corps à chaque hauteur, épaisseur des manches et des mains) et ouvre les bras juste assez pour laisser un vide au coude et à la main : marche féminine et marche souple, 17 degrés de plus au maximum. L'avant-bras retombe plus droit que le bras.

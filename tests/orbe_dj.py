@@ -13,6 +13,7 @@ from asseoir import Page, Handler
 from danse import INF, OU
 
 CACHE = "document.getElementById('orbeBtn').hidden"
+DJ = "(() => { const b = document.getElementById('djBtn'); if (b.hidden) return false; if (!document.querySelector('[data-act=orbe]')) b.click(); return !!document.querySelector('[data-act=orbe]'); })()"      # 1.16.81 : dans la fenetre DJ
 MORCEAU = {"t": "impup", "name": "x", "i": 0, "n": 1}
 
 
@@ -39,8 +40,8 @@ async def main():
             me = await w.ev("window.__v.getPresence().id"); 
             async with websockets.connect(f"ws://127.0.0.1:{port}") as z:      # le createur le designe (page a Creator, ou cle du salon)
                 await z.send(json.dumps({"t": "hello", "room": "odj", "name": "Cre", "uid": "c" * 20, "creator": True, "noEdit": True})); await z.recv(); await z.send(json.dumps({"t": "dj", "key": "", "cr": True, "to": me})); await asyncio.sleep(0.5)
-            ok = await attend(w, "!" + CACHE); rapport(ok, "DJ designe : le bouton arrive")
-            await w.ev("document.getElementById('orbeBtn').click()"); ok = await attend(w, "window.__v.danceInfo().objs.length === 1") and await attend(v, "window.__v.danceInfo().objs.length === 1 && !!window.__v.scene.getObjectByName('boule')"); i = await v.ev(INF); rapport(ok and i["objs"][0][1] == "salsa", "le DJ pose l'orbe, le createur la voit", i); ref = i["objs"][0][0] if i["objs"] else ""
+            ok = await attend(w, DJ) and await attend(w, CACHE); rapport(ok, "DJ designe : le bouton arrive dans la fenetre DJ, pas dans la barre")
+            await w.ev("document.querySelector('[data-act=orbe]').click()"); await w.ev("document.getElementById('djBtn').click()"); ok = await attend(w, "window.__v.danceInfo().objs.length === 1") and await attend(v, "window.__v.danceInfo().objs.length === 1 && !!window.__v.scene.getObjectByName('boule')"); i = await v.ev(INF); rapport(ok and i["objs"][0][1] == "salsa", "le DJ pose l'orbe, le createur la voit", i); ref = i["objs"][0][0] if i["objs"] else ""
             P = "window.__v.scene.getObjectByName('boule').getWorldPosition(window.__v.camera.position.clone()).toArray()"; q0 = await v.ev(P); await w.pg.keyboard.down("ArrowUp"); await dort(900); await w.pg.keyboard.up("ArrowUp"); await dort(300); await w.pg.keyboard.press("u"); await dort(1500); q1, q2 = await v.ev(P), await w.ev(P)
             rapport(sum(abs(x - y) for x, y in zip(q0, q1)) > 0.15 and sum(abs(x - y) for x, y in zip(q1, q2)) < 0.1, "il la deplace, le createur la voit bouger", (q0, q1, q2))
             async def bulle(x, dist=2.2):   # 1.16.80 : machine chargee, ou quelqu'un devant l'orbe : on recommence d'un autre cote jusqu'a ce que la bulle s'ouvre
@@ -62,7 +63,7 @@ async def main():
             i = await v.ev(INF); rapport(i["objs"] == [[ref, "pop"]] and await v.ev("window.__v.scene.getObjectByName('boule').visible"), "serveur : rien pour un visiteur ordinaire", i)
             k = await v.ev("window.__v.modsList().filter(m => m.ref.startsWith('import_')).map(m => [m.ref, m.keep])"); rapport(k == [[ref, False]], "l'orbe du DJ n'est pas gardee d'office ; le createur peut cocher Garder", k)
             b = await bulle(w); await w.ev("document.querySelector('#nameTag [data-act=delete]').click()"); ok = await attend(v, "(() => { let o = window.__v.scene.getObjectByName('boule'); while (o) { if (!o.visible) return true; o = o.parent; } return false; })()"); rapport(ok, "le DJ efface son orbe, pour tous", b)
-            await w.ev("window.__v.voiceDJOff()"); ok = await attend(w, CACHE); rapport(ok, "fin du DJ : le bouton part")
+            await w.ev("window.__v.voiceDJOff()"); ok = await attend(w, CACHE + " && document.getElementById('djBtn').hidden"); rapport(ok, "fin du DJ : le bouton part")
             faux = [x for x in v.o.errs + w.o.errs if "404" not in x]; rapport(not faux, "aucune erreur de page", faux[:3])
         finally:
             await br.close(); pres.kill()

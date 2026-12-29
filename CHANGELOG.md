@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.81 - sitting in the middle of the seat, view centred on the click, hidden names, orb in the DJ window
+- Seen by Klaatou: once seated, the avatar is far too close to the edge of the bench or chair. It was put at the clicked point, or at the place of the script. The page now follows the surface of the seat, in front and behind: hips against the back rest if there is one, in the middle otherwise, one thigh behind the edge on a deep seat. The back of the buttocks is measured on each GLB avatar. A place already adjusted with the pad is not touched; nor are the driving places.
+- Seen by Klaatou: the view stays centred on the avatar. **Cause**: Alt + drag around a point only existed once in free camera (V), and the view did not centre on the point; in 3rd person, Alt did not leave the avatar; in free camera, the speeds followed the distance to the avatar. Now **Alt + click centres the view on the point, from any view**; Alt + drag turns around it, Alt + wheel gets closer; a walking key gives the previous view back (when seated, without standing up). On the avatar or in the void, Alt + click goes back behind the avatar, as before.
+- Asked by Klaatou: box **"Hide names outside first-person view"** (Settings, display). Chat bubbles and first-person view unchanged.
+- Asked by Klaatou: the **"Dance orb" button is in the DJ window** and in the DJ block of the Voice window. It stays in the bar only if the DJ window is not offered (creator without presence server nor key).
+- Tests: `tests/vue_assise.py` (new), `tests/asseoir.py`, `tests/portiere.py`, `tests/orbe_dj.py`, `tests/v35.py`. **Not tried**: Windows, Edge, phone.
+
 ### 29/12/2026: 1.16.80 - arms kept clear of the body, whatever the build
 - Seen by Klaatou: the arms are still too close to the body. The angle was the same for all, while a jacket, an armour or wide hips take more room.
 - The page now measures each avatar (width of the body at each height, thickness of the sleeves and hands) and opens the arms just enough to leave a gap at the elbow and at the hand: feminine walk and relaxed walk, 17 more degrees at most. The forearm hangs straighter than the upper arm.

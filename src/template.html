@@ -1101,13 +1101,13 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
 const SRC_KEY = 'glb2html_src_' + (C.room || 'x');   // 1.15.232
 const VIS = (() => {
-  const d = { color: null, avType: 0, avSex: 0, avGait: 0, avMine: false, avReady: '', sizes: {}, compass: true, state: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
+  const d = { color: null, avType: 0, avSex: 0, avGait: 0, avMine: false, avReady: '', sizes: {}, compass: true, state: true, noNames: false, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
     const s = JSON.parse(localStorage.getItem('glb2html_visitor') || '{}');
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
     if (Number.isInteger(s.avType) && s.avType >= 0 && s.avType < 4) d.avType = s.avType;   // 1.14.34 : forme de l'avatar (quille, humanoide, robot, animal doux) et variante (masculin, feminin)
     if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 3) d.avSex = s.avSex; if (s.avGait === 1) d.avGait = 1;
-    for (const k of ['avMine', 'compass', 'state', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
+    for (const k of ['avMine', 'compass', 'state', 'noNames', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
     const r = JSON.parse(localStorage.getItem(SRC_KEY) || '{}');   // 1.15.232 : radio, musique et video des zones : choix retenu par region (avant : pour tout le site, un choix fait au concert coupait les sons des autres regions)
     for (const k of ['radio', 'music', 'video', 'ambient']) if (r && typeof r[k] === 'boolean') d[k] = r[k];   // 1.15.234 : ambient aussi, par region
     if (s.sizes && typeof s.sizes === 'object') for (const k of Object.keys(s.sizes).slice(0, 60)) if (/^(@|#[0-3]|[\w-]{1,40})$/.test(k) && Number.isInteger(s.sizes[k]) && s.sizes[k] >= 20 && s.sizes[k] <= 500) d.sizes[k] = s.sizes[k];   // 1.16.74 : taille choisie en centimetres, par avatar (#0 a #3 : formes simples, @ : le sien)
@@ -2029,6 +2029,7 @@ if (C.panel !== false) {
   const cbPad = mk('input', { type: 'checkbox', id: 'visPad' });
   if (C.walk) Z.view.append(lab(tr('page.opt.pad'), cbPad, tr('page.tip.pad')));
   if (C.walk) { const cb = mk('input', { type: 'checkbox', id: 'visState' }); cb.checked = VIS.state; cb.onchange = () => { VIS.state = cb.checked; visSave(); document.getElementById('statusLine').classList.toggle('off', !cb.checked); }; Z.view.append(lab(tr('page.opt.state'), cb, tr('page.tip.state'))); }   // 1.15.286
+  if (C.walk) { const cb = mk('input', { type: 'checkbox', id: 'visNoNames' }); cb.checked = viewer.hideNames = VIS.noNames; cb.onchange = () => { VIS.noNames = viewer.hideNames = cb.checked; visSave(); }; Z.view.append(lab(tr('page.opt.nonames'), cb, tr('page.tip.nonames'))); }   // 1.16.81
   Z.view.append(zQual, zNight);
   let spotBodySync = () => {};   // 1.15.12 : case « Corps des projecteurs » : montree seulement si la region a des projecteurs (zones light, qui peuvent arriver apres la page : mise a jour a l'ouverture du panneau)
   { const cb = mk('input', { type: 'checkbox', id: 'visSpotBody' }), l = lab(tr('page.opt.spotbody'), cb, tr('page.tip.spotbody')); cb.checked = VIS.spotBody; l.hidden = true; Z.os.append(l);
@@ -3200,7 +3201,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   const danseFic = f => fetch(new URL('avatars/' + f, location.href)).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
   if (DANSES) { viewer.onDanses = () => danseFic('dances.json').then(r => r.json());
     viewer.onDanse = id => { if (!id) { toast(tr('page.danse.stop')); return; } viewer.danses().then(L => { const x = L.find(e => e[0] === id); toast(x ? tr('page.danse.on', danseNom(id, x[1])) : tr('page.danse.none')); }); };
-    const ob = document.getElementById('orbeBtn'), oMaj = () => { ob.hidden = document.getElementById('grabBtn').hidden || !viewer.danceAllowed; };
+    const ob = document.getElementById('orbeBtn'), dw = document.getElementById('djBtn'), oMaj = () => { ob.hidden = document.getElementById('grabBtn').hidden || !viewer.danceAllowed || !!(dw && !dw.hidden); };   // 1.16.81 : dans la fenetre DJ ; ici seulement si elle n'est pas offerte (page sans serveur de presence)
     setInterval(oMaj, 1000); { const ow = viewer.onWalk; viewer.onWalk = on2 => { if (ow) ow(on2); oMaj(); }; }   // 1.16.79 : createur, ou DJ des qu'il est designe
     ob.onmousedown = e => e.preventDefault();
     ob.onclick = async () => { ob.disabled = true; try { const r = await viewer.importGLBFromFile(new File([await (await danseFic('orbe.glb')).arrayBuffer()], 'orbe.glb'), { orbe: true }); toast(tr(r && r.ok ? 'page.danse.pose' : 'page.importGLB.fail'), 12000); } catch (e) { console.log('[danse]', e); toast(tr('page.danse.none')); } finally { ob.disabled = false; } }; }
@@ -3897,7 +3898,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!vw || vw.w.hidden) return;
     const i = viewer.voiceInfo(), bd = vw.bd; vInfoNow = i;
     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;   // ne pas casser la saisie de la cle ni le curseur de volume ; une case cochee ne bloque pas le redessin (1.13.26 : le bouton Parler restait clair avec « Micro ouvert en continu »)
-    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
+    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, orbeOK(), i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
     if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
     vSig = sig;
     bd.textContent = '';
@@ -4012,6 +4013,9 @@ if (C.presenceUrl && C.walk && C.chat) {
     }
   };
   // 1.15.34 : section DJ repliable dans Voix (live + projecteurs) ; fermee par defaut, visible seulement s'il y a un live ou un projecteur ; la regie enverra plus tard les memes messages light
+  // 1.16.81 : poser une orbe de danse : dans la fenetre DJ et le bloc DJ de la fenetre Voix
+  const orbeOK = () => C.walk && /^https?:$/.test(location.protocol) && viewer.walking && viewer.danceAllowed;
+  const orbeBlock = bd => { if (!orbeOK()) return; const r = el('div', '', 'vcRow'), b = btn(tr('page.danse.btn'), () => document.getElementById('orbeBtn').click(), tr('page.danse.tip')); b.dataset.act = 'orbe'; r.append(b); bd.append(r); };
   const djSection = (bd, withKey) => {
     if (!djZones().length && !lightZones().length && !castZones().length) return;
     if (!(viewer.voiceInfo().djMe || vkCrea())) return;   // 1.15.40 : section DJ (bouton compris) seulement pour le DJ ou un createur (cle memorisee)
@@ -4020,7 +4024,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!djOpen) return;
     const box = el('div', ''); bd.append(box);
     if (withKey) { const kin = vKin(); if (document.activeElement !== kin) kin.value = vkGet(); box.append(kin); }
-    { djBlock(box, false); lightBlock(box, false); radioCutBlock(box, false); } // 1.15.39o : partie DJ dans Voix seulement si DJ ou createur (cle memorisee)
+    { orbeBlock(box); djBlock(box, false); lightBlock(box, false); radioCutBlock(box, false); } // 1.15.39o : partie DJ dans Voix seulement si DJ ou createur (cle memorisee)
     // 1.15.37 : DJ peut aussi couper les micros du public, comme l'orateur (meme cle salon, meme action)
     { const vi = viewer.voiceInfo(); const mRow = el('div', '', 'vcRow'); mRow.append(btn(tr(vi.mute ? 'page.vc.mute.unbox' : 'page.vc.mute.box'), () => { const k = (vKin().value.trim() || vkGet()); vkSet(k); if (!k && !(vi.djMe || vkCrea())) { toast(tr('page.vc.live.err.nokey')); return; } if (!viewer.voiceMute(k, !vi.mute)) toast(tr('page.vc.err.off')); }, tr('page.vc.mute.box.tip'))); box.append(mRow); }
   };
@@ -4169,7 +4173,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      if (!djw || djw.w.hidden) return; if (!(viewer.voiceInfo().djMe || vkCrea())) { djw.w.hidden = true; return; } // 1.15.39o : fenetre DJ seulement si DJ ou createur
      const i = viewer.voiceInfo(), bd = djw.bd;
      const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;
-     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), SC && SC.map(o => [o.name, o.err]), scRun && [scRun.name, scRun.i], pr.map(p => [p.id, p.name, p.visible])]);
+     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), orbeOK(), SC && SC.map(o => [o.name, o.err]), scRun && [scRun.name, scRun.i], pr.map(p => [p.id, p.name, p.visible])]);
      if (sig === djSig && bd.firstChild) return;
      djSig = sig; bd.textContent = '';
      const djP = i.djId ? (i.djId === i.me ? null : pr.find(p => p.id === i.djId)) : null;
@@ -4188,7 +4192,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      }
      const others = viewer.getPresence().peers.filter(p => p.visible !== false);
      for (const p of (crea ? others : [])) { const r = el('div', '', 'vcRow'); r.append(el('span', p.name), btn(tr('page.dj.give'), () => { vkSet(kin.value.trim()); if (!viewer.voiceDJ(kin.value.trim(), p.id)) toast(tr('page.dj.err.off')); }, tr('page.dj.give.tip', p.name))); bd.append(r); }
-     scBlock(bd);   // 1.15.72 : scenes en tete des commandes
+     orbeBlock(bd); scBlock(bd);   // 1.15.72 : scenes en tete des commandes
      lightBlock(bd, false); radioCutBlock(bd, false);
      if (djZones().length) { bd.append(el('h4', tr('page.dj.pl.title'))); djBlock(bd, false); }
      else bd.append(el('div', tr('page.dj.pl.none'), 'vcTip'));

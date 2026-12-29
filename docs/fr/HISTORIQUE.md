@@ -785,6 +785,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 29/12/2026 |            | 1.16.78 | Lot 1.16.78 : marche féminine, bras dégagés du corps |
 | 29/12/2026 |            | 1.16.79 | Lot 1.16.79 : marche souple au choix pour l'homme ; orbe de danse posable par le DJ |
 | 29/12/2026 |            | 1.16.80 | Lot 1.16.80 : bras dégagés selon la carrure et les vêtements de chaque avatar |
+| 29/12/2026 |            | 1.16.81 | Lot 1.16.81 : assise au milieu du siège ; Alt + clic centre la vue sur un point ; pseudos cachés au choix ; orbe dans la fenêtre DJ |
 
 ## Commandes utiles
 
