@@ -3293,6 +3293,8 @@
   "py.renommer.pv.renames_flat": "Renames (inside the site folder, which keeps its name):",
   "py.assistant.aucune": "[ERROR] no AI service answered.",
   "py.assistant.bilan": "{0} of {1} AI services answer.",
+  "py.assistant.carte": "Map: {0} regions, {1} creators, {2} descriptions.",
+  "py.assistant.carte_absente": "[WARNING] map of the site unreadable (regions.json): the assistant answers without it and tries again every minute.",
   "py.assistant.desc": "AI assistant of the home page: answers questions about Web_3d from the documentation of the repository, and says which regions hold the scripted objects.",
   "py.assistant.doc_absent": "[WARNING] unreadable document: {0}",
   "py.assistant.ecoute": "Assistant ready on http://{0}:{1} (version {2}).",

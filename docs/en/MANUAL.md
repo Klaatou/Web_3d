@@ -2575,7 +2575,7 @@ A moved object is seen by the other walkers, one holder at a time:
 - **Old server** (before 1.15.30): it ignores `obj`. The object then moves locally only, the others do not see it. Update the server (PROCEDURES.md § 6, step 8).
 - **Tried**: presence lots 1.15.30 to 1.15.32: movement visible by another walker, "already taken" message. **Not tried**: a saved displacement.
 
-### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.16.67)
+### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.16.87)
 
 A separate, optional program, not linked to the presence server. Step by step installation: `SIMPLE_PROCEDURES.md` § 28; settings: `REFERENCE_JSON.md` § 11.23; options: `REFERENCE_OPTIONS.md`.
 
@@ -2583,12 +2583,17 @@ A separate, optional program, not linked to the presence server. Step by step in
 - **Documentation**: read on GitHub at startup then once a day, with a copy on the disk; `--docs` reads a `docs` folder already there. A badly served question is often corrected by one line of the index: its "I want to…" sentences guide the search.
 - **The AIs** are tried in the order of the file. Off, busy, without an answer or at the end of its quota, an AI hands over to the next; after a failure, it is not called again for 30 s.
 - **Scripted objects**: with the page of `scripts_oar.py` (`scripts` key), it says in which regions the cars, the waterfalls or the doors are, with a link that opens the region in front of the object.
+- **The world map** (1.16.87): it knows the regions of the site, their creators, their categories and their descriptions, and the number of visitors right now. You can ask "Which regions did Ada make?", "Do you have castles?", "A region with a marina?", "Where should I go to meet people?". Six cited regions at most have their link.
+  - **Nothing to set**: it reads `regions.json` and `categories.json` (§ 9.23) on the first site of `origins` that has them, then every ten minutes. The `map` key gives another address or a folder of the disk.
+  - **The counts and the lists** are made by the program, not by the AI. A creator written in several ways is brought together when another name is in brackets in the table: `Ada Nord (Studio Nord)` brings together `Ada Nord`, `Ada-Nord` and `Studio Nord`. A typing mistake, however, makes two creators.
+  - **Visitors**: asked from the presence server at the time of the question, as `carte.html` does, and kept for 15 seconds; numbers only, never a nickname. Silent server: it says that the number is unknown.
+  - **What is missing** in the table (creator, description) is said to be "not given".
 - **Limits**: 300 characters per question, 10 questions per visitor and 300 in all per day, 4 at a time. A question left without an answer does not count.
 - **Log** (`log` key): questions and answers, without IP address. It shows what is missing in the documentation.
 - **Restart** (1.16.67): every 3 seconds it looks at its program, `assistant.json` and the documents of `--docs`. When their content changes, it restarts in the same window, without losing the answers in progress nor resetting the limits of the day. **r** then **Enter** asks for it by hand. If the new settings or the new program are bad, it says so and goes on with the old ones. The scripts page is read again without a restart.
 - **Exchanges with the page**: `POST /ask` receives `question`, `lang` (`fr` or `en`) and, optional, `previous` (the question before); it returns `answer`, `sources` (`title`, `url`) and `service`. Refusals: 400 malformed request, 403 site not allowed, 413 too long, 429 limit of the day, 503 too many questions at a time or no AI. `GET /health` says whether it runs and its version.
 - **On a Linux server**: service model `deploy/web3d-assistant.service` (**not tried**).
-- **Tried**: `tests/assistant_server.py`, with fake AIs; by Klaatou on 28/12/2026: a local AI, Groq, OpenRouter, French, English, Italian, German, Cloudflare tunnel. **Not tried**: the restart on Windows.
+- **Tried**: `tests/assistant_server.py`, with fake AIs; by Klaatou on 28/12/2026: a local AI, Groq, OpenRouter, French, English, Italian, German, Cloudflare tunnel. The map (1.16.87): with a real `presence_server.py` and fake AIs. **Not tried**: the restart on Windows; the map read through Cloudflare.
 
 ## 11. JSON file reference (v43)
 

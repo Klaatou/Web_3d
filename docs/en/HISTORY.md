@@ -791,6 +791,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 29/12/2026 |            | 1.16.84 | Batch 1.16.84 : buttons sorted in a menu |
 | 29/12/2026 |            | 1.16.85 | Batch 1.16.85 : offered avatars, dances and orb in the standalone page |
 | 29/12/2026 |            | 1.16.86 | Batch 1.16.86 : documents: region in a single file, avatars, dance, walk through walls, Menu |
+| 29/12/2026 |            | 1.16.87 | Batch 1.16.87 : AI assistant: world map, creators, descriptions, visitors right now |
 
 ## Useful commands
 

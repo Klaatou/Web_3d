@@ -3293,6 +3293,8 @@
   "py.renommer.pv.renames_flat": "Renommages (dans le dossier du site, qui garde son nom) :",
   "py.assistant.aucune": "[ERREUR] aucune IA n'a répondu.",
   "py.assistant.bilan": "{0} IA sur {1} répondent.",
+  "py.assistant.carte": "Carte : {0} régions, {1} créateurs, {2} descriptions.",
+  "py.assistant.carte_absente": "[ATTENTION] carte du site illisible (regions.json) : l'assistant répond sans elle et réessaie chaque minute.",
   "py.assistant.desc": "Assistant IA de la page d'accueil : répond aux questions sur Web_3d d'après la documentation du dépôt, et dit dans quelles régions sont les objets à script.",
   "py.assistant.doc_absent": "[ATTENTION] document illisible : {0}",
   "py.assistant.ecoute": "Assistant prêt sur http://{0}:{1} (version {2}).",

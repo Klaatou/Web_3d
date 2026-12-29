@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test 1.16.60 : assistant_server.py (assistant IA de la page d'accueil), avec de fausses IA locales : aucun acces a Internet, aucune cle.
 Verifie : paragraphes trouves dans les vrais documents, en francais et en anglais ; ancres des liens ; page de scripts_oar.py (regions, effets, objets, adresses) ; ordre des IA et relais
-(eteinte, 429, reponse vide, cle absente, quota du jour) ; origine, longueur, limites par visiteur et par jour ; en-tete du relais ; cles jamais rendues ; --check, --question ; dist/.
+(eteinte, 429, reponse vide, cle absente, quota du jour) ; carte des mondes (1.16.87) : createurs, categories, descriptions, visiteurs du moment avec un vrai presence_server.py ; origine, longueur, limites par visiteur et par jour ; en-tete du relais ; cles jamais rendues ; --check, --question ; dist/.
 Lancer : python tests/assistant_server.py (apres python build.py)"""
 import http.client, http.server, importlib.util, json, os, re, socket, subprocess, sys, tempfile, threading, time
 from pathlib import Path
@@ -270,7 +270,55 @@ try:
 finally:
     p.terminate(); p.wait()
 
-print("--- 6. la ligne de commande")
+print("--- 6. la carte des mondes")
+site = tmp / "site"; site.mkdir()
+with socket.socket() as x: x.bind(("127.0.0.1", 0)); pp = x.getsockname()[1]
+FICHES = [("Vieux Port", "vieux_port", "Ada Nord (Studio Nord)", ["Urban"], "Un port avec une marina et un phare."), ("Castle", "castle", "Studio Nord", ["Castle"], "Un donjon."), ("Autumn Castle", "autumn_castle", "Ada-Nord", ["Castle"], ""), ("Lagon", "lagon", "Bo Sud / Atelier 9", ["Island", "To Check"], "Une plage."),
+          ("Jardin de Bo", "jardin", "Bo Sud and Ada Nord", ["Nature"], ""), ("Sans Nom", "sans_nom", "", ["Urban"], ""), ("Muette", "muette", "", [], "")]
+(site / "regions.json").write_text(json.dumps({"showUrl": False, "regions": [{"name": n, "url": f"index.html?region={d.title()}/{d}", "room": d, "spawn": "quai" if d == "lagon" else "", "presence": f"ws://127.0.0.1:{mort if d == 'muette' else pp}"} for n, d, *_ in FICHES] + [{"name": "Piege", "url": "javascript:alert(1)"}, {"name": 3}, 5]}), encoding="utf-8")
+(site / "categories.json").write_text(json.dumps({"version": 1, "regions": {d: {"cat": c, "by": b, "desc": {"fr": t, "en": ""}} for _, d, b, c, t in FICHES}}), encoding="utf-8")
+pres = subprocess.Popen([sys.executable, str(ROOT / "dist" / "presence_server.py"), "--host", "127.0.0.1", "--port", str(pp)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+try:
+    for _ in range(100):
+        try: socket.create_connection(("127.0.0.1", pp), 0.3).close(); break
+        except OSError: time.sleep(0.1)
+    c = A.lire_carte(str(site), ["https://site.example"]); q = lambda s, l="fr": c.chercher(s, l)
+    rapport(c and len(c.regions) == 7 and c.regions[3]["url"] == "https://site.example/index.html?region=Lagon/lagon#spawn=quai", "carte lue ; fiches fausses et adresses interdites ecartees", c and c.regions)
+    t, l = q("Quelles régions a faites Ada Nord ?")
+    rapport("Studio Nord" in t and " : 4\n" in t and all(n in t for n in ("Vieux Port", "Castle", "Autumn Castle", "Jardin de Bo")) and "Lagon" not in t, "createur ecrit de quatre facons : toutes ses regions", t)
+    t, l = q("Qui a créé Autumn Castle ?"); rapport("Autumn Castle | créateur : Ada-Nord" in t and "description : non renseignée" in t and "\nCastle |" not in t, "region nommee : sa fiche seule, manque dit", t)
+    t, l = q("Avez-vous des châteaux ?"); rapport("Châteaux : 2" in t and [n for n, _ in l] == ["Castle", "Autumn Castle", "Carte des mondes"], "categorie : nombre, noms, liens", (t, l))
+    t, _ = q("une région avec une marina"); rapport("marina : 1" in t and "Vieux Port |" in t, "mot d'une description", t)
+    t, _ = q("Quels sont les créateurs ?"); rapport("Bo Sud / Atelier 9 (2)" in t and "sans créateur renseigné : 2" in t, "liste des createurs", t)
+    t, _ = q("Combien de régions ?"); rapport("7 régions" in t and "Ville 2" in t and "À classer 1" in t, "comptes", t)
+    t, _ = q("How many regions by Bo Sud?", "en"); rapport("created by" in t and ": 2\n" in t, "en anglais", t)
+    rapport([q(s) for s in ("comment convertir mon OAR en GLB ?", "comment voler ?", "comment être créateur ?", "comment mettre une radio dans ma région ?", "Comment exporter un castle ?")] == [("", [])] * 5, "questions de documentation : pas de carte")
+    t, _ = q("où aller pour voir du monde ?"); rapport("ne répond pas" in t and "pour une partie" not in t and "personne" not in t, "personne en vue et un serveur muet : inconnu, pas « personne »", t)
+
+    async def visiteurs():
+        import asyncio, websockets
+        ws = []
+        for i, salon in enumerate(("lagon", "lagon", "castle")):
+            w = await websockets.connect(f"ws://127.0.0.1:{pp}"); await w.send(json.dumps({"t": "hello", "room": salon, "name": f"v{i}", "uid": str(i) * 20})); await w.recv(); ws.append(w)
+        c.compte = (0.0, {}, set()); r = await asyncio.get_running_loop().run_in_executor(None, lambda: [q("où aller pour voir du monde ?"), q("il y a quelqu'un sur Lagon ?"), q("Where are the people?", "en")])
+        for w in ws: await w.close()
+        return r
+    import asyncio
+    (t, l), (t2, _), (t3, _) = asyncio.run(visiteurs())
+    rapport("en tout : 3 ; régions occupées : 2" in t and t.index("Lagon : 2") < t.index("Castle : 1") and [n for n, _ in l][:2] == ["Lagon", "Castle"] and "v0" not in t, "du monde : la plus frequentee d'abord, sans pseudo", (t, l))
+    rapport("en tout : 2" in t2 and "Castle" not in t2 and "2 visitors" in t3, "une seule region, puis en anglais", (t2, t3))
+    t0 = time.time(); q("où y a-t-il du monde ?"); rapport(time.time() - t0 < 0.2, "releve garde quelques secondes")
+    VU.clear(); A.Assistant(regl([sv("B", "bon")]), docs, sc, c).repondre("Avez-vous des châteaux ?", "fr"); m = VU[-1][2]["messages"][1]["content"]
+    rapport("CARTE des régions du site" in m and "Châteaux : 2" in m and len(m) < 13000, "la carte est donnee a l'IA", m[-300:])
+    a = A.Assistant(regl([sv("B", "bon")]), docs, sc, c)
+    a.services = [type("S", (), {"nom": "S", "demander": lambda s, m, attente=0: "Il y a Autumn Castle et Lagon ; voyez la carte des mondes.\nSOURCES: 0"})()]
+    r = a.repondre("Avez-vous des châteaux ou un lagon ?", "fr"); rapport([s["title"] for s in r["sources"]] == ["Autumn Castle", "Lagon", "Carte des mondes"], "liens dans l'ordre de la reponse ; « Castle » dans « Autumn Castle » n'est pas cite", r)
+    rapport(A.lire_carte(str(tmp / "absent"), []) is None and A.lire_carte("", ["https://ADRESSE_DU_SITE"]) is None and A.Carte().chercher("combien de régions ?", "fr") == ("", []), "pas de carte : rien, sans erreur")
+    (site / "categories.json").unlink(); s = A.lire_carte(str(site), ["https://site.example"]); rapport(s and "7 régions, 0 créateurs" in s.chercher("combien de régions ?", "fr")[0], "sans categories.json : les noms seulement")
+finally:
+    pres.terminate(); pres.wait()
+
+print("--- 7. la ligne de commande")
 run = lambda *a: subprocess.run([sys.executable, str(OUTIL), *a], capture_output=True, stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
 r = run("--config", str(tmp / "un.json"), "--docs", str(ROOT / "docs"), "--check"); s = r.stdout.decode("utf-8")
 rapport(r.returncode == 0 and "[OK]    Bonne" in s and "1 IA sur 1" in s, "--check", s)

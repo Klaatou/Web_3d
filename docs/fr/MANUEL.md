@@ -2575,7 +2575,7 @@ Un objet deplace se voit par les autres promeneurs, un porteur a la fois :
 - **Vieux serveur** (avant 1.15.30) : il ignore `obj`. L'objet bouge alors en local seulement, les autres ne le voient pas. Mets a jour le serveur (PROCEDURES.md § 6, etape 8).
 - **Essaye** : lots presence 1.15.30 a 1.15.32 : mouvement visible par un autre promeneur, message « deja pris ». **Non essaye** : un deplacement enregistre.
 
-### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.16.67)
+### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.16.87)
 
 Un programme à part, facultatif, sans lien avec le serveur de présence. Installation pas à pas : `PROCEDURES_SIMPLES.md` § 28 ; réglage : `REFERENCE_JSON.md` § 11.23 ; options : `REFERENCE_OPTIONS.md`.
 
@@ -2583,12 +2583,17 @@ Un programme à part, facultatif, sans lien avec le serveur de présence. Instal
 - **Documentation** : lue sur GitHub au démarrage puis une fois par jour, avec une copie sur le disque ; `--docs` lit un dossier `docs` déjà là. Une question mal servie se corrige souvent par une ligne de l'index : ses phrases « Je veux… » guident la recherche.
 - **Les IA** sont essayées dans l'ordre du fichier. Éteinte, occupée, sans réponse ou au bout de son quota, une IA passe la main à la suivante ; après un échec, elle n'est pas rappelée pendant 30 s.
 - **Objets à script** : avec la page de `scripts_oar.py` (clé `scripts`), il dit dans quelles régions sont les voitures, les cascades ou les portes, avec un lien qui ouvre la région devant l'objet.
+- **La carte des mondes** (1.16.87) : il connaît les régions du site, leurs créateurs, leurs catégories et leurs descriptions, et le nombre de visiteurs du moment. On peut demander « Quelles régions a faites Ada ? », « Avez-vous des châteaux ? », « Une région avec une marina ? », « Où aller pour voir du monde ? ». Six régions citées au plus ont leur lien.
+  - **Rien à régler** : il lit `regions.json` et `categories.json` (§ 9.23) sur le premier site de `origins` qui les a, puis toutes les dix minutes. La clé `map` donne une autre adresse ou un dossier du disque.
+  - **Les comptes et les listes** sont faits par le programme, pas par l'IA. Un créateur écrit de plusieurs façons est réuni quand un autre nom est entre parenthèses dans le tableau : `Ada Nord (Studio Nord)` réunit `Ada Nord`, `Ada-Nord` et `Studio Nord`. Une faute de frappe, elle, fait deux créateurs.
+  - **Visiteurs** : demandés au serveur de présence au moment de la question, comme le fait `carte.html`, et gardés 15 secondes ; des nombres seulement, jamais de pseudo. Serveur muet : il dit que le nombre est inconnu.
+  - **Ce qui manque** au tableau (créateur, description) est dit « non renseigné ».
 - **Limites** : 300 caractères par question, 10 questions par visiteur et 300 en tout par jour, 4 à la fois. Une question restée sans réponse ne compte pas.
 - **Journal** (clé `log`) : questions et réponses, sans adresse IP. Il montre ce qui manque dans la documentation.
 - **Relance** (1.16.67) : il regarde toutes les 3 secondes son programme, `assistant.json` et les documents de `--docs`. Quand leur contenu change, il se relance dans la même fenêtre, sans perdre les réponses en cours ni remettre les limites du jour à zéro. **r** puis **Entrée** le demande à la main. Si le nouveau réglage ou le nouveau programme est mauvais, il le dit et continue avec l'ancien. La page des scripts est relue sans relance.
 - **Échanges avec la page** : `POST /ask` reçoit `question`, `lang` (`fr` ou `en`) et, facultatif, `previous` (la question d'avant) ; il rend `answer`, `sources` (`title`, `url`) et `service`. Refus : 400 demande mal formée, 403 site non autorisé, 413 trop long, 429 limite du jour, 503 trop de questions à la fois ou aucune IA. `GET /health` dit s'il tourne et sa version.
 - **Sur un serveur Linux** : modèle de service `deploy/web3d-assistant.service` (**non essayé**).
-- **Essayé** : `tests/assistant_server.py`, avec de fausses IA ; par Klaatou le 28/12/2026 : une IA locale, Groq, OpenRouter, français, anglais, italien, allemand, tunnel Cloudflare. **Non essayé** : la relance sous Windows.
+- **Essayé** : `tests/assistant_server.py`, avec de fausses IA ; par Klaatou le 28/12/2026 : une IA locale, Groq, OpenRouter, français, anglais, italien, allemand, tunnel Cloudflare. La carte (1.16.87) : avec un vrai `presence_server.py` et de fausses IA. **Non essayé** : la relance sous Windows ; la carte lue à travers Cloudflare.
 
 ## 11. Référence des fichiers JSON (v43)
 

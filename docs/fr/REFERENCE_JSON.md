@@ -1192,6 +1192,7 @@ Ce n'est pas un fichier : la page l'écrit dans le nœud de l'objet, à l'export
 | `origins` | liste de textes | vide | adresses des sites autorisés à poser des questions ; obligatoire |
 | `services` | liste d'objets | vide | les IA, dans l'ordre où les essayer (tableau suivant) |
 | `scripts` | texte | vide | page écrite par `scripts_oar.py`, relative à ce fichier |
+| `map` | texte | vide | carte des mondes (1.16.87) : adresse `https://...` ou dossier qui contient `regions.json` et `categories.json` ; vide : le premier site de `origins` qui les a |
 | `perVisitorPerDay` | nombre | `10` | questions par visiteur et par jour |
 | `perDay` | nombre | `300` | questions par jour, tous visiteurs réunis |
 | `maxWaiting` | nombre | `4` | questions traitées en même temps ; au-delà, « occupé » |

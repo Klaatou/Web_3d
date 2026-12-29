@@ -496,7 +496,7 @@ The AI assistant of the home page reads this page: make it again after adding a 
 
 ## 28. Install the AI assistant on my home page
 
-**I want an AI to answer the questions of my visitors.** `assistant_server.py` receives the question, searches the documentation of Web_3d and has an AI answer, with the links. It knows Web_3d; it does not know the story of your region.
+**I want an AI to answer the questions of my visitors.** `assistant_server.py` receives the question, searches the documentation of Web_3d and has an AI answer, with the links. It knows Web_3d and the map of your site: regions, creators, categories, descriptions, and where the people are.
 
 You need: a computer or a VPS that is always on, Python 3.8 or later, and an AI: your own (`llama-server`, or another program that speaks like OpenAI), or a free account at Groq or OpenRouter, which gives a key.
 
@@ -541,6 +541,8 @@ document.getElementById('q').onsubmit = async e => {
 ```
 
 **Later**: it restarts by itself when `assistant.json` or the program changes; **r** then **Enter**, in its window, restarts it too. It reads the documentation on GitHub again once a day.
+
+**It does not know my regions?** When it starts, its window must say "Map: N regions". If not, write in `map`, in `assistant.json`, the folder of your site on the disk, the one that contains `regions.json` (`\\` in place of each `\`). The creators and the descriptions come from `categories.json` (`MANUAL.md` § 9.23).
 
 **No answer?** Its window says why, AI by AI. "Tokens used up by the reasoning": put a larger `max_tokens` in `extra`. Refusal 403: the address of the site is missing in `origins`. Details: `MANUAL.md` § 10.32.
 

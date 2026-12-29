@@ -791,6 +791,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 29/12/2026 |            | 1.16.84 | Lot 1.16.84 : boutons rangés dans un menu |
 | 29/12/2026 |            | 1.16.85 | Lot 1.16.85 : avatars proposés, danses et orbe dans la page autonome |
 | 29/12/2026 |            | 1.16.86 | Lot 1.16.86 : documents : région en un seul fichier, avatars, danse, passe-muraille, Menu |
+| 29/12/2026 |            | 1.16.87 | Lot 1.16.87 : assistant IA : carte des mondes, créateurs, descriptions, visiteurs du moment |
 
 ## Commandes utiles
 

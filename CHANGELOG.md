@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.87 - AI assistant: the map, the creators, the visitors right now
+- Asked by Klaatou: being able to ask the assistant about the regions, their names, their creators, their descriptions, and where to go to meet people.
+- It reads `regions.json` and `categories.json` of the site, with nothing to set, and reads them again every ten minutes. Optional `map` key: another address or a folder.
+- **Counts and lists made by the program**, not by the AI. The spellings of one creator are brought together when another name is in brackets.
+- **Visitors right now**: asked from the presence server as the map does, with no key and no nickname, kept for 15 seconds. Nothing to install.
+- Links to the regions cited in the answer, six at most, and to the map.
+- Only `assistant_server.py` changes; `presence_server.py` does not change since 1.16.82.
+- Tests: `tests/assistant_server.py` (real `presence_server.py`, fake AIs). **Not tried**: Windows, a real AI, the map read through Cloudflare.
+
 ### 29/12/2026: 1.16.86 - documents: a region in a single file, avatars, dance
 - Seen by Klaatou: the standalone page goes unnoticed, and some documents are late. **The region in a single file** is now explained at the top of the README and of the guide, with the steps.
 - **Fixed**: the guide said that a page opened with a double click does not work; this is only true of the page with a shell.

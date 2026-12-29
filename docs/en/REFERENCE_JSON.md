@@ -1192,6 +1192,7 @@ Written by hand, next to `assistant_server.py` or given by `--config`. It holds 
 | `origins` | list of texts | empty | addresses of the sites allowed to ask questions; required |
 | `services` | list of objects | empty | the AIs, in the order in which to try them (next table) |
 | `scripts` | text | empty | page written by `scripts_oar.py`, relative to this file |
+| `map` | text | empty | world map (1.16.87): `https://...` address or folder that contains `regions.json` and `categories.json`; empty: the first site of `origins` that has them |
 | `perVisitorPerDay` | number | `10` | questions per visitor and per day |
 | `perDay` | number | `300` | questions per day, all visitors together |
 | `maxWaiting` | number | `4` | questions handled at the same time; beyond, "busy" |

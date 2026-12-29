@@ -6,6 +6,7 @@
   { "name": "OpenRouter", "url": "https://openrouter.ai/api/v1", "key": "", "model": "openrouter/free", "perDay": 50, "timeout": 80, "extra": { "max_tokens": 3000, "reasoning": { "effort": "low" } } }
  ],
  "scripts": "scripts_oar.html",
+ "map": "",
  "perVisitorPerDay": 10,
  "perDay": 300,
  "maxWaiting": 4,

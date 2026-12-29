@@ -496,7 +496,7 @@ L'assistant IA de la page d'accueil lit cette page : la refaire après l'ajout d
 
 ## 28. Installer l'assistant IA sur ma page d'accueil
 
-**Je veux qu'une IA réponde aux questions de mes visiteurs.** `assistant_server.py` reçoit la question, cherche dans la documentation de Web_3d et fait répondre une IA, avec les liens. Il connaît Web_3d ; il ne connaît pas l'histoire de ta région.
+**Je veux qu'une IA réponde aux questions de mes visiteurs.** `assistant_server.py` reçoit la question, cherche dans la documentation de Web_3d et fait répondre une IA, avec les liens. Il connaît Web_3d et la carte de ton site : régions, créateurs, catégories, descriptions, et où il y a du monde.
 
 Il te faut : un ordinateur ou un VPS allumé en permanence, Python 3.8 ou plus, et une IA : la tienne (`llama-server`, ou un autre programme qui parle comme OpenAI), ou un compte gratuit chez Groq ou OpenRouter, qui donne une clé.
 
@@ -541,6 +541,8 @@ document.getElementById('q').onsubmit = async e => {
 ```
 
 **Plus tard** : il se relance seul quand `assistant.json` ou le programme change ; **r** puis **Entrée**, dans sa fenêtre, le relance aussi. Il relit la documentation sur GitHub une fois par jour.
+
+**Il ne connaît pas mes régions ?** Au démarrage, sa fenêtre doit dire « Carte : N régions ». Sinon, écrire dans `map`, dans `assistant.json`, le dossier de ton site sur le disque, celui qui contient `regions.json` (`\\` à la place de chaque `\`). Les créateurs et les descriptions viennent de `categories.json` (`MANUEL.md` § 9.23).
 
 **Pas de réponse ?** Sa fenêtre dit pourquoi, IA par IA. « Jetons tous pris par la réflexion » : mettre un `max_tokens` plus grand dans `extra`. Refus 403 : l'adresse du site manque dans `origins`. Détails : `MANUEL.md` § 10.32.
 

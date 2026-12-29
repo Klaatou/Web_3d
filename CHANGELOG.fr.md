@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.87 - assistant IA : la carte, les créateurs, les visiteurs du moment
+- Demande de Klaatou : pouvoir interroger l'assistant sur les régions, leurs noms, leurs créateurs, leurs descriptions, et lui demander où aller pour voir du monde.
+- Il lit `regions.json` et `categories.json` du site, sans réglage, et les relit toutes les dix minutes. Clé facultative `map` : une autre adresse ou un dossier.
+- **Comptes et listes faits par le programme**, pas par l'IA. Les écritures d'un même créateur sont réunies quand un autre nom est entre parenthèses.
+- **Visiteurs du moment** : demandés au serveur de présence comme le fait la carte, sans clé ni pseudo, gardés 15 secondes. Rien à installer.
+- Liens vers les régions citées dans la réponse, six au plus, et vers la carte.
+- Seul `assistant_server.py` change ; `presence_server.py` ne change pas depuis la 1.16.82.
+- Tests : `tests/assistant_server.py` (vrai `presence_server.py`, fausses IA). **Non essayé** : Windows, une vraie IA, la carte lue à travers Cloudflare.
+
 ### 29/12/2026 : 1.16.86 - documents : une région dans un seul fichier, avatars, danse
 - Constat de Klaatou : la page autonome passe inaperçue, et des documents sont en retard. **La région dans un seul fichier** est maintenant expliquée en tête du README et du guide, avec les étapes.
 - **Corrigé** : le guide disait qu'une page ouverte d'un double clic ne marche pas ; c'est vrai de la page avec coquille seulement.
