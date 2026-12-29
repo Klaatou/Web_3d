@@ -51,6 +51,15 @@ async def main():
                     except Exception:
                         ok = False
                 rapport(ok, "avatar personnel, liste sur " + ("masculin", "feminin", "autre")[int(k)] + " : la demarche suit, chez l'autre aussi", (d, await v.ev(DUR % "==="), await q.ev(DUR % "!==")))
+            # 1.16.79 : marche souple au choix, sur « masculin »
+            for k, d in (("1", 1.167), ("0", H["d"]["walk"])):
+                await v.ev("k => { const s = document.getElementById('visAvGait'); s.value = k; s.dispatchEvent(new Event('change')); }", k); d = round(d * 100); ok = True
+                for pp, o in ((v, "==="), (q, "!==")):
+                    try:
+                        await pp.pg.wait_for_function("d => Math.abs((" + DUR % o + ") - d) <= 1", arg=d, timeout=15000)
+                    except Exception:
+                        ok = False
+                rapport(ok, "demarche " + ("de l'avatar", "souple")[int(k)] + ", chez l'autre aussi", (d, await v.ev(DUR % "==="), await q.ev(DUR % "!=="))); await v.pg.wait_for_timeout(400)
             await v.ev(SEXE, "1"); await v.pg.wait_for_timeout(2500); s = await v.ev(CORPS, False); rapport(abs(s["bas"]) < 0.03 and abs(s["haut"] - 1.75) < 0.06, "variante feminine au repos : semelles au sol", s)
             for n in ("woman",):
                 await v.ev("i => document.getElementById('visAvR_' + i).click()", n); await v.pg.wait_for_function("window.__v.monAvatar.fichier.id", timeout=20000); await v.pg.wait_for_timeout(2500); s = await v.ev(CORPS, False); rapport(abs(s["bas"]) < 0.03, "la femme proposee aussi", s)

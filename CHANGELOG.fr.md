@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.79 - marche souple pour l'homme, orbe posable par le DJ
+- Demande de Klaatou : **une marche moins lourde pour l'homme, au choix**. Réglages, « Démarche » : « celle de l'avatar » (d'office) ou « souple ». La marche souple s'applique à tout avatar à squelette humain, personnel ou proposé, et les autres visiteurs la voient. Sur « féminin », la liste n'apparaît pas : la marche féminine s'applique déjà. Course et repos restent ceux du fichier.
+- Elle vient d'une prise libre de la base Carnegie Mellon (07_07), rendue symétrique, bras dégagés, hanches calmées.
+- Demande de Klaatou : **le DJ désigné peut poser l'orbe de danse** et changer la danse des objets qui font déjà danser, même dans une région où les objets ne sont pas modifiables : il n'y déplace et n'y efface que les orbes posées. Le bouton arrive et part avec son rôle. Son orbe disparaît quand la région se vide, sauf si le créateur coche « Garder ».
+- **`presence_server.py` change** : champ `gait` de « hello » et « av », droits du DJ.
+- Tests : `tests/orbe_dj.py`, `tests/avatars_demarche.py`. **Non essayé** : Windows, Edge, téléphone.
+
 ### 29/12/2026 : 1.16.78 - marche féminine, bras dégagés
 - Constat de Klaatou : les bras sont trop près du corps, la marche fait étriquée.
 - Même prise libre (104_20), réglée sur l'allure d'un AO féminin : bras et avant-bras écartés du corps, balancement des bras plus calme, hanches qui roulent plus qu'elles ne tournent, buste et tête légèrement mobiles. Course et repos inchangés.

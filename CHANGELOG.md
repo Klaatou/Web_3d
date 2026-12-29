@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.79 - relaxed walk for the man, orb placed by the DJ
+- Asked by Klaatou: **a less heavy walk for the man, as an option**. Settings, "Walk": "the avatar's own" (default) or "relaxed". The relaxed walk applies to any avatar with a human skeleton, personal or offered, and the other visitors see it. On "female" the list is not shown: the feminine walk already applies. Run and idle stay those of the file.
+- It comes from a free take of the Carnegie Mellon database (07_07), made symmetrical, arms away from the body, calmer hips.
+- Asked by Klaatou: **the appointed DJ can place the dance orb** and change the dance of the objects that already make people dance, even in a region where objects cannot be edited: there, the DJ only moves and deletes placed orbs. The button comes and goes with the role. The DJ's orb disappears when the region empties, unless the creator ticks "Keep".
+- **`presence_server.py` changes**: field `gait` of "hello" and "av", rights of the DJ.
+- Tests: `tests/orbe_dj.py`, `tests/avatars_demarche.py`. **Not tried**: Windows, Edge, phone.
+
 ### 29/12/2026: 1.16.78 - feminine walk, arms away from the body
 - Seen by Klaatou: the arms are too close to the body, the walk looks cramped.
 - Same free take (104_20), adjusted to the look of a feminine AO: arms and forearms away from the body, calmer arm swing, hips that roll more than they turn, chest and head slightly moving. Run and idle unchanged.

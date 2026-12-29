@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.16.77 (29/12/2026)"
-MARK = "b9dac157"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.16.79 (29/12/2026)"
+MARK = "7182e6bd"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -487,7 +487,7 @@ def log(kind, room, who, extra=""):
 
 
 class Peer:
-    __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "cm", "cm_t", "dance", "dance_t", "hist_t",
+    __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "gait", "cm", "cm_t", "dance", "dance_t", "hist_t",
                  "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "lie", "inc", "creator", "imp_t", "touched", "fly", "glb", "glbup", "glb_t", "glb_task")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
@@ -495,6 +495,7 @@ class Peer:
         self.spectator, self.uidh, self.room = spectator, uidh, room
         self.p, self.yaw, self.last, self.zone_t, self.color_t, self.hist_t, self.name_t = None, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         self.av, self.av_t = 0, 0.0      # 1.14.34 : type d'avatar (0 = quille)
+        self.gait = 0                          # 1.16.79 : 1 : marche souple choisie
         self.dance, self.dance_t = "", 0.0      # 1.16.77 : objet qui le fait danser
         self.cm, self.cm_t = 175, 0.0      # 1.16.74 : taille de l'avatar en centimetres
         self.creator, self.imp_t = False, 0.0      # 1.15.246 : la page a declare Creator (hello) ; heure de la derniere demande de GLB importe
@@ -537,6 +538,8 @@ class Peer:
             d["av"] = self.av      # 1.14.34 : type d'avatar, seulement s'il n'est pas la quille
         if self.cm != 175:
             d["cm"] = self.cm      # 1.16.74
+        if self.gait:
+            d["gait"] = 1          # 1.16.79
         if self.dance:
             d["dance"] = self.dance      # 1.16.77
         if self.p is not None:
@@ -1926,6 +1929,10 @@ def may_edit(peer, room, m=None):
     un objet conduit (drv: true) suit son propre drapeau : permis meme si les objets sont non modifiables, sauf salon « objets non conduisibles »"""
     if peer.creator:
         return True
+    if isinstance(m, dict) and DJS.get(room) == peer.id:      # 1.16.79 : le DJ deplace et efface une orbe de danse importee
+        ref = objs_clean_ref(m)
+        if ref and ref.startswith("import_") and (OBJ_DANCE.get(room, {}).get(ref) or {}).get("v"):
+            return True
     if isinstance(m, dict) and m.get("drv") is True:
         return not ROOM_NODRIVE.get(room)
     return not ROOM_NOEDIT.get(room)
@@ -2428,6 +2435,7 @@ async def handler(ws):
         peer = Peer(pid, ws, "", random_color() if color is None else color, ip, spectator, uidh, room)
         peer.av = announced_av(msg.get("av")) or 0
         peer.cm = announced_cm(msg.get("cm")) or 175
+        peer.gait = 1 if msg.get("gait") == 1 else 0
         if not spectator:
             peer.name, _ = REG.resolve(uidh, msg.get("name"), persistent=not uidh.startswith("anon-"))
             peer.vname = peer.name
@@ -2504,10 +2512,11 @@ async def handler(ws):
                 if a is None or now - peer.av_t < 0.2:
                     continue
                 peer.av_t = now
-                if a != peer.av:
-                    peer.av = a
+                gait = 1 if m.get("gait") == 1 else 0      # 1.16.79
+                if a != peer.av or gait != peer.gait:
+                    peer.av, peer.gait = a, gait
                     if not peer.spectator:
-                        await broadcast(room, {"t": "av", "id": pid, "av": a}, exclude=peer)
+                        await broadcast(room, {"t": "av", "id": pid, "av": a, **({"gait": 1} if gait else {})}, exclude=peer)
             elif t == "avcm":      # 1.16.74 : changement de taille, meme cadence que la forme
                 a = announced_cm(m.get("cm"))
                 now = time.monotonic()
@@ -2622,7 +2631,7 @@ async def handler(ws):
             elif t == "objdel":
                 # 1.15.246 : effacer / restaurer un objet : {t:'objdel', ref, del:bool} : note pour les arrivants, diffuse aux autres
                 ref = objs_clean_ref(m)
-                if ref is None or not isinstance(m.get("del"), bool) or not may_edit(peer, room):
+                if ref is None or not isinstance(m.get("del"), bool) or not may_edit(peer, room, m):
                     continue
                 objs_load(room)
                 dl = OBJ_DEL[room]
@@ -2701,9 +2710,9 @@ async def handler(ws):
                 objs_touch(room)
                 await broadcast(room, {"t": "objveh", "id": pid, "ref": ref, "v": v}, exclude=peer)
             elif t == "objdance":
-                # 1.16.77 : objet qui fait danser (createur seulement) : {t:'objdance', ref, v: {d} ou null, file:bool}, comme objveh
+                # 1.16.77 : objet qui fait danser (createur, ou DJ) : {t:'objdance', ref, v: {d} ou null, file:bool}, comme objveh
                 ref, v = objs_clean_ref(m), dance_ok(m.get("v"))
-                if ref is None or not peer.creator or (v is None and m.get("v") is not None):
+                if ref is None or not (peer.creator or (v and DJS.get(room) == pid)) or (v is None and m.get("v") is not None):      # 1.16.79 : le DJ aussi, sauf pour retirer
                     continue
                 objs_load(room)
                 da = OBJ_DANCE[room]
@@ -3052,7 +3061,8 @@ async def avatar_send(ws, src, g):
 async def import_chunk(peer, room, m):
     """un morceau de GLB importe ; le fichier est ecrit quand tous les morceaux sont la, puis les autres visiteurs sont prevenus"""
     ref = objs_clean_ref(m)
-    if ref is None or not may_edit(peer, room) or (ROOM_NOIMP.get(room) and not peer.creator) or not OPTS.objects_dir:      # 1.15.280 : tout visiteur importe, sauf noImport ou noEdit
+    dj = DJS.get(room) == peer.id and isinstance(m.get("size"), int) and m["size"] <= 200000      # 1.16.79 : l'orbe de danse du DJ
+    if ref is None or not OPTS.objects_dir or not (dj or (may_edit(peer, room) and (peer.creator or not ROOM_NOIMP.get(room)))):      # 1.15.280 : tout visiteur importe, sauf noImport ou noEdit
         return
     mx = int(OPTS.import_max_mb * 1048576)
     i, n, size, d, name = m.get("i"), m.get("n"), m.get("size"), m.get("d"), clean_text(m.get("name"), 60)

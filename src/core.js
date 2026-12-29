@@ -1593,8 +1593,8 @@ function createViewer(container, cfg0, loader) {
     danTick();
     const show = walking && W.view !== 'fps' && (!DRIVE.on || !!DRIVE.sp);   // 1.16.30 : au volant, l'avatar est assis dans l'objet, pour lui comme pour les autres (avant : cache pour lui seul)
     if (!show) { if (selfAv && selfAv.visible) { selfAv.visible = false; dirty = true; } return; }
-    const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv + '|' + (MONAV ? monAvN : '');
-    if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv, MONAV); avTaille(selfAv, P.myCm); scene.add(selfAv); selfKey = key; }
+    const col = P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc), key = P.name + '|' + col + '|' + P.myAv + '|' + P.myGait + '|' + (MONAV ? monAvN : '');
+    if (!selfAv || selfKey !== key) { if (selfAv) disposeAvatar(selfAv); selfAv = makeAvatar(P.name || 'Moi', col, P.myAv, MONAV, P.myGait); avTaille(selfAv, P.myCm); scene.add(selfAv); selfKey = key; }
     const D = DRIVE.on ? DRIVE : null, q = D ? D.sp : W.pos; selfAv.visible = true; selfAv.userData.danse = danMoi; selfAv.position.set(q.x, q.y, q.z); selfAv.rotation.y = D || W.seat ? ajYaw() : W.yaw; selfAv.userData.sit = !!(D || W.seat); selfAv.userData.fly = W.fly && !D && !W.seat; selfAv.userData.lie = selfAv.userData.sit && AJ.l; selfAv.userData.inc = selfAv.userData.sit ? ajInc() : null; avatarGait(selfAv); dirty = true;
   }
   // sol sous un point de caméra : la surface la plus haute à moins de 1 m au-dessus, sinon (point enfoui sous le relief) la plus haute à moins de 12 m au-dessus
@@ -2338,7 +2338,7 @@ function createViewer(container, cfg0, loader) {
     }
     return u;
   })();
-  const P = { ws: null, id: null, peers: new Map(), last: 0, name: '', state: 'off', retry: 0, timer: 0, sent: [0, 0, 0, 0], myColor: null, myAv: 0, myCm: 175, serverColor: null, opened: false, closeCode: null, closeReason: '', everOpened: false, stopped: false, dm: false, ignored: new Set() };   // 1.12.30 : dm = le serveur accepte les messages prives ; ignored = cles (k) a ne plus afficher
+  const P = { ws: null, id: null, peers: new Map(), last: 0, name: '', state: 'off', retry: 0, timer: 0, sent: [0, 0, 0, 0], myColor: null, myAv: 0, myGait: 0, myCm: 175, serverColor: null, opened: false, closeCode: null, closeReason: '', everOpened: false, stopped: false, dm: false, ignored: new Set() };   // 1.12.30 : dm = le serveur accepte les messages prives ; ignored = cles (k) a ne plus afficher
   const PRES_TRIES_NEVER = 5, PRES_TRIES_LOST = 12;   // essais de connexion consecutifs avant d'arreter jusqu'au rechargement : jamais ouverte / ouverte puis perdue
   const r2 = v => Math.round(v * 100) / 100, r4 = v => Math.round(v * 1e4) / 1e4;
   const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24);
@@ -2555,6 +2555,7 @@ function createViewer(container, cfg0, loader) {
   const AV_H = 1.75, AV_CM = [20, 500];   // 1.16.74 : AV_CM : bornes de la taille choisie, en centimetres
   // 1.16.75 : marche et repos feminins captes sur de vraies personnes (universite Carnegie Mellon, prises 104_20 (rendue symetrique, pieds sur une ligne), 35_19, 113_21 et 137_37, voir THIRD-PARTY.md) : [duree, images, donnees, suite [image, heure] si elle n'est pas reguliere] ; par image, 47 nombres x 32000 :
   // bassin x et z (en longueurs de jambe), directions bras, avant-bras, cuisse, tibia (gauche puis droite), rotations bassin, buste, tete, pied gauche, pied droit, hauteur des pieds au-dessus du sol ; repere de la page (-Z devant)
+  const AV_HOM = [1.167, 24, '5gNLAV3xKobQF0T00ogt3F8Bp484yVMGAJ5WTWQUnYU0D24M8Y8Gyqzz/oSB7QL0dIwmLkH5CQAoAs18iPxIAc0A8Xym/9r/kf8Aff3pOBZQB814WvxA/Q/1cHwAAO0DoAFd8VmIEyGG832Gd+VJAaCUBMDyA/+LZC7ZFkKFHQYbCAiXnbz78saDJfuS8xuO/DEo+Sv/HAPFfPj8AgLoAPJ84/9OAD3//3yT+xQQHgiee3L7hf3x9Gd8AAC7A8QBafE9iy0qcvIXhbnthwHll9S6UAGDgzYLpxh9hR/9uAO4npix3vJMhD4M2vJXjlUy4/g5/gcEuHwh/WsCxwDxfCcAvgD2/v584g+xBxMIfHuV+Tr82vRHfAAARQPQASzyGY6YMYrwY4S09XMCX5muuA3/L4Tc7p8ZJIYV9Q0Av6WEqQDz54chIM/y24zTLpf4Bv3KBKd87/yyAqQA73xgACEBwP79fAIg3P6LB5d4Vvde+gL1FnwAAI4CggHW88KPpzUO7k6Ecv6LA32aJreC/jOG8ePeGcuGuu/g/cKqmqRS80iOUzJM9AiMKS1/+Pj7ewWXfJH8EgOjAOp8fwBwAaH+/HyLI5P6eAd8d93zAfpr9dB7AACTAY8A1fWij841qevlhIAHWgQxnN+0bgCthJ7rlxnqhnHubf2qrN6iqPQGkyw8h/Zuj4I1tviT+5kFlXxJ/KADzQDkfHsApgGZ/vt8fhm6/DQIDnp/6/n52vW+egAAWQAU/zT3To4yM+3pwoXwDUcFA53as+UDGIMd/cEYZ4b38FP+7KpwpMf3mZEKOtr3YJpUSBj5y/tRBKp8MvwhBAMB33xWAL4Bq/77fCAKYAErCT585NsP9lb23XYAAAP/tf0/98KMni8V6e2FDQ71BnuaZ7cIB9yD1Aw6F52FrPUQANClc6kM/EOLhCyQ96CswFxr+R38tAHBfC78MwQkAd58GQC4AdT+/Hza/zUD5gmRfK/JlOxS945uAADR/TP97vVZi8YrNulEhXQGCAm7lHjADAlyheEWFhXkhBf7bgKvnpaxiv8rhS8XZPY0v3Zqh/lJ/Bb/xnwX/J4DEgHifNX/lAES//18F/3KAWgKhXzwvgTi3fgvZgAA+/zR/bjz24nxJmjqE4UO+XIKn45rzFIKC4fMHbcSaoToAEwFXJfVu8wAAoPw/qD138i1b3D5pvzX/cR87Pt8Ar8A6Hyb/1UBX//+fJX9oAC/CoN8kMCI3C/6iGUAAIP8KP8b8S2IUyCj7KSGKen6CiGK3tc/C8OIyCOhEFeEgwc1CByR5cYkAD2FcugM9nDEcm1Q+ZD99v3IfNz7HAEzAO18ff//ALf//3yE/ZUB6Ap9fM3LJ96K+khsAABB/HsAWe6hhiAYv+9Sih3Zdgseh1DixQuRii0pOQ/dhC0PdgpNjNzRDv8YioDWk/eus6NiQ/nV/kP+zXwT/Mr/m//wfID/mAAUAP981PzbAuwKc3y02uXj2vnJcwAAGvxLAZzrnYU0D5Lz8Y8GylQM/oSB7f4LdIwmLqMOKobQF7wL0ogt3KH+p484ya35AJ5WTUH59//Y/c18iPy4/jP/8Xym/yYAbwAAfVr8wALxCnB8/enI6bD4zXgAABP8oAEn6UKFHQbl9wiXnbwFDcaDJftuDBuO/DGjDlmIEyF6DH2Gd+W3/qCUBMAO/P+LZC4o+dUA5PzFfPj8/v0Y//J84/+y/8MA/3xy+3sCDwtnfJP77O/i9557AABF/MQBWed9hR/9SPy4npixIg1MhD4MJg1XjlUylw49iy0qjg0Xhbntef7ll9S6sP6DgzYL4/jHAfn7uHwh/ZX9Of/xfCcAQv8KAf58lfnGAyYLR3ziD0/47fd8ewAAu/zQAWHmJIYV9fP/v6WEqQAN54chIDEN24zTLtQNGY6YMXYPY4S09Y39X5muuPMAL4Tc7pf4+gI2+6d87/xO/Vz/73xgAN/+QAH9fFb3ogX+ChZ8AiAkAXX4l3gAAHL9ggEi5suGuu8gAsKqmqSuDEiOUzK0CwiMKS0qDMKPpzXyEU6Ecv51/H2aJrd+ATOG8eN/+AgEhfqXfJH87vxd/+p8fwCQ/l8B/Hzd8/8FlQrQe4sjbQWI+Hx3AABt/o8AaebqhnHukwKqrN6iWAsGkyw8eQluj4I1Kwqij841VxTlhIAHpvsxnN+0kv+thJ7rtvhtBGf6lXxJ/GD8M//kfHsAWv5nAft8f+sHBiYKvnp+GUYDzPcOegAAp/8U/z/nZ4b38K0B7KpwpDkImZEKOiYIYJpUSMwITo4yMxMWwoXwDbn6A53asxv8GIMd/Rj5NQSv+6p8Mvzf+/3+33xWAEL+VQH7fOTb8QmqCd12IAqg/tX2PnwAAP0Atf3G6J2FrPXw/9Clc6n0A0OLhCxwCKCswFzBCMKMni/rFu2FDQ4L+XuaZ7f4+NyD1Axr+eMDTP7BfC78zfvc/t58GQBI/iwB/HyvyWwTrgiObtr/y/wa9pF8AAAvAjP96urkhBf7kv2vnpaxdgArhS8XnAk0v3ZqEgpZi8YryhZEhXQG+Pa7lHjA9PZyheEWh/m3A+oAxnwX/GL87v7ifNX/bP7uAP188L78HSMHL2YX/Tb+mPWFfAAABQPR/UntaoToALT6XJfVuzT/AoPw/mAK38i1b0gM24nxJpgVE4UO+Y71n45rzK71C4fMHXD5WgMpAsR87PuE/UH/6Hyb/6v+oQD+fJDAeCPRBYhllf1g/0H1g3wAAH0DKP9f71eEgwfL9xyR5cbc/z2Fcuj0CXDEcm3lDi2IUyBdE6SGKekG9SGK3tfB9MOIyCNQ+XACCgLIfNz75P7N/+18ff8B/0kA/3zNy9khdgVIbIT9a/4Y9X18AAC/A3sAx/DdhC0PivVNjNzR8gAYioDWbQius6NipxGhhiAYQRBSih3ZivQeh1DiO/SRii0pQ/krAb0BzXwT/DYAZQDwfID/aP/s//98tNobHCYGyXPU/CX9FPVzfAAA'];   // 1.16.79 : marche souple au choix, avatars masculins : prise 07_07 de la meme base, rendue symetrique, bras degages
   const AV_FEM = {
     walk: [1.083, 24, 'FgRyANjinYqLH6bgfogF7WUD74u30SAX8prXRfoe9YazAysW7JlZuyvzQoQrDMTtbId0G6MDff6aBsN88/okARr+4Xyu/yEAKP//fHfloAfpB6h5ngLq/hr2k3wAAOEDLAGC45+Mvibp36mHXPU/A+mO2MqBFpOKdyQ8ItGH8PzzEj6iiK/e87iF7BYy7dOIsSD0Arj9SAe7fEj7KAJ4/uJ8CQC/AL3+/nxL+HkHYAdSfOkBZP8a9pd8AACAA8QB4+RejncsFd97h+r7dATWjhjLBhSzhHT7ECXriJH3FRCwqhGmdPRjh7secux/i9songEI/dwIpHw3+/oCgv7dfGEAUQFn/vt8uQyGBbIGDHz5/zD/JPacfAAAKgMFAjfnq4/oMDHerIetATEG9o0wzZ4Qu4kc2zsnB4oJ82sO3LGCnwn0QoksJVXsWo97Mh0AW/ylCn580Po4A3P+13yeAMwBLf75fKAbVAIgBrx5NP6U/vj1k3wAAMcCrwGZ6WKQoDPD3fWHfga5BsCOhsuJDweNedFuKL6KdfB3DnS295tC89iLZCzJ7DqUWDwz/+77SAtsfEj6HAO6/tN8sAAnAhP+93wrHk4A9AUpefj7k/6f9X98AAAHArYADevxj0Yz/90NiAAJJwYvkX/GTBEfiXPdpSidihbyzw9nt3qbRvOzjkAzK+0Nm0VHVv8f/O8Ji3zY+XYDhP/NfJEAWwIb/vZ8chWxAFUG+3pl9A//ifUEfAAAzABr/4TrJY5bL5bexodTB30GoJLVw/gSN4VB8iso4Ilb+JURwbOFnkL0Uo/UNCrt3aWIVF8A8vziBsZ8k/mMBJYAwHxKAGYCRf73fHUKFQIcB1d8nuOD/jX2VXkAAFj/Vf6Q68WLNSlB316HXwCGCImQEsgAE3qEaAImJ0qJjABpE3+r9qXa9daLCC3F7JK0zmGxAe/9FQPvfHP5fAWYAbN87v9IAo3++XwzBVsCAgidfPjND/yk9y1yAAAX/t/9U+uyiaoiL+Clh7z0qgrciwfTgxLwhL8LcSX3iFMHpxWXoDOy4/eRhoIc0+tAwTVqswKj/mT/9nxq+SQFTAKzfJb/AgLv/vt8MgVbAb0IlHy+vgb59fgnagAALv0e/j/qKIgXHL7hdIlg5p4LW4ds4YYSpYWjEfcimogeDJgYQZYMwuP5Z4P0B27qx8TyazsDG/9f/Od8hPl1A68CwXxZ/5kBYv/9fHQFlwAtCYt8qLxz9zH5vWgAAIX80P7h5xiHmhQD5CuNUdcKDI+EcfCkEleG0BU6IG6IABG1G86OydIu+76DRPNW6Xq9X2eCA7X/bvrUfNf5bwG6As98SP8WAeD//nwCBN8AdAmTfBbGvPeN+DduAAAQ/Kb/jeSlhgYMxea7ksnIqAymg/L+XxLUhpYYKx4Iia8XEh6Lipnh6vsshz7g7+gBrnxbtAOWAKL5yHxh+u3/aQLafGf/fwBfAP98xQJVAbcJlnwJ1W74AvjedAAA6vtyAAbh9YazA9Xp7JlZu9UMQoQrDDwSbId0GygdnYqLH1offogF7Zv874u30eDo8prXRaMDgwFm+cN88/rc/uYB4Xyu/9//2AD/fJ4CFgHmCZN8d+Vg+Bf4qHkAAB/8LAHE3dGH8PwN7T6iiK8iDLiF7BbOEtOIsSB+HJ+MviYXIKmHXPXB/OmO2Mp/6ZOKdyT0AkgCuPi7fEj72P2IAeJ8CQBB/0MB/nzpAZwA5gmXfEv4h/ig+FJ8AACA/MQB8NrriJH36++wqhGmjAtjh7sejhN/i9soHRtejncs6yB7h+r7jPvWjhjL+uuzhHT7ngH4AiT3pHw3+wb9fgHdfGEAr/6ZAft8+f/QANwJnHy5DHr6TvkMfAAA1vwFAsXYB4oJ85Xx3LGCn/cLQoksJasTWo97MskYq4/oMM8hrIetAc/59o0wzWLvu4kc2x0ApQNb9X580PrI/I0B13yeADT+0wH5fDT+bAEICpN8oBus/eD5vHkAADn9rwGS176KdfCJ8XS295u+DNiLZCw3EzqUWDxnFmKQoDM9IvWHfgZH+cCOhst38AeNedEz/xIEuPRsfEj65PxGAdN8sADZ/e0B93z4+20BYQp/fCsesv8M+il5AAD5/bYAW9edihbyMfBnt3qbugyzjkAz1RINm0VH8xTxj0YzASINiAAJ2fkvkX/GtO4fiXPdVv/hAxH2i3zY+Yr8fADNfJEApf3lAfZ8ZfTxAHcKBHxyFU//q/n7egAANP9r/9XX4Ilb+GvuwbOFnr4LUo/UNNYS3aWIVHwUJY5bL2ohxodTB4P5oJLVwwjtN4VB8l8ADgMe+cZ8k/l0+2r/wHxKAJr9uwH3fJ7jfQHLCVV5dQrr/eT4V3wAAKgAVf7a2EqJjACX7H+r9qUmCtaLCC07E5K0zmFwFMWLNSm/IF6HXwB694mQEsgA7XqEaAKxAREC6/zvfHP5hPpo/rN87v+4/XMB+Xz4zfEDXAgtcjMFpf3+9518AADpAd/9j9r3iFMHWeqXoDOyHQiRhoIcLRRAwTVqrRSyiaoi0R+lh7z0VvXciwfTfe3whL8LswJdAZwA9nxq+dz6tP2zfJb//v0RAft8vr76BgsHJ2oyBaX+Q/eUfAAA0gIe/gndmogeDGjnQZYMwh0GZ4P0B5IVx8Tya8EVKIgXHEIedIlg5mL0W4ds4XrtpYWjETsD5QChA+d8hPmL/FH9wXxZ/2f+ngD9fKi8jQjPBr1odAVp/9P2i3wAAHsD0P7G326IABFL5M6OydLSBL6DRPOqFnq9X2cfGBiHmhT9GyuNUdf284+EcfBc7VeG0BWCA0sAkgXUfNf5kf5G/c98SP/q/iAA/nwWxkQIcwc3bgIEIf+M9pN8AADwA6b/1eEIia8X7uGLipnhFgQshz7gERcBrnxbcxulhgYMOxm7ksnIWPOmg/L+oe3UhpYYtANq/14GyHxh+hMAl/3afGf/gf+h//98CdWSB/4H3nTFAqv+SfaWfAAA'],
     run: [0.75, 18, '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'],
@@ -2703,14 +2704,16 @@ function createViewer(container, cfg0, loader) {
   }
   function avatarLibere(A) { if (!A || !A.sc) return; for (const t of A.tex) { t.dispose(); if (t.image && t.image.close) t.image.close(); } A.sc.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose(); if (o.skeleton) o.skeleton.dispose(); }); A.sc = null; }
   // un exemplaire affichable : squelette et matieres a lui, geometrie et images partagees
-  function avatarGlb(A, mat, fem) {   // fem (1.16.75) : variante feminine choisie
+  const avStyle = (av, gait) => (av & 1 ? 1 : gait ? 2 : 0);   // 1.16.79 : 1 : variante feminine ; 2 : marche souple choisie ; 0 : animations du fichier
+  function avatarGlb(A, mat, style) {   // style : avStyle
+    const fem = style === 1; if (style === 2 && A.poseur && !A.hom) A.hom = { walk: A.poseur('walk', AV_HOM) };
     const G = new THREE.Group(), H = new THREE.Group(), c = A.sc.clone(true), de = new Map(), va = []; H.position.copy(A.H.p); H.rotation.y = A.H.r; H.scale.setScalar(A.H.s); G.add(H); H.add(c);
     const paire = (a, b) => { de.set(a, b); for (let i = 0; i < a.children.length; i++) paire(a.children[i], b.children[i]); }; paire(A.sc, c);
     const ms = new Map(), mm = (m, o) => { let n = ms.get(m); if (!n) { n = m.clone(); mat(n, o); ms.set(m, n); } return n; };
     for (const [a, b] of de) { if (!b.isMesh) continue; b.material = Array.isArray(a.material) ? a.material.map(m => mm(m, b)) : mm(a.material, b); if (!a.isSkinnedMesh) continue;
       const s = a.skeleton.clone(); s.bones = s.bones.map(o => de.get(o) || o); b.bind(s, a.bindMatrix); b.frustumCulled = false; va.push(b); }
-    const mx = new THREE.AnimationMixer(c), I = { A, mx, ac: {}, peaux: va, course: 0, fem: !!(fem && A.fem), dn: '', dp: {} };
-    for (const k of ['idle', 'walk', 'run', 'fly', 'sit', 'lie']) { const c = fem && A.fem && A.fem[k] || A.jeu[k]; if (c) { I.ac[k] = mx.clipAction(c); I.ac[k].play(); } }
+    const mx = new THREE.AnimationMixer(c), I = { A, mx, ac: {}, peaux: va, course: 0, fem: !!(fem && A.fem), hom: !!(style === 2 && A.hom), dn: '', dp: {} };
+    for (const k of ['idle', 'walk', 'run', 'fly', 'sit', 'lie']) { const c = fem && A.fem && A.fem[k] || style === 2 && A.hom && A.hom[k] || A.jeu[k]; if (c) { I.ac[k] = mx.clipAction(c); I.ac[k].play(); } }
     avGlbPose(I, 'idle'); G.userData.limbs = []; G.userData.glb = I; return G;
   }
   function avGlbPoids(I, p) { const s = Object.keys(I.ac); for (const k of s) { I.ac[k].enabled = true; I.ac[k].setEffectiveWeight(p[k] || 0); } }
@@ -2728,7 +2731,7 @@ function createViewer(container, cfg0, loader) {
     const vm = Number(cfg.walkSpeed) > 0 ? Number(cfg.walkSpeed) : 3.5, c = Math.min(1, Math.max(0, (sp / vm - 1.4) / 0.35));   // 1.16.72 : course d'apres la vitesse de marche de la region (3,5 m/s par defaut, course a 2,2 fois), plus un seuil fixe de 2,1 m/s : on courait toujours
     I.course += (c - I.course) * Math.min(1, dt * 8);
     const a = I.ac, r = a.run ? (a.walk ? I.course : 1) : 0, m = a.walk || a.run ? amp : 0;
-    if (a.walk) a.walk.setEffectiveTimeScale(Math.max(0.5, Math.min(I.fem ? 0.92 : 1.5, sp / 1.6 / (ek || 1))));   /* 1.16.77 : marche feminine a son propre rythme, comme un AO : jamais acceleree */ if (a.run) a.run.setEffectiveTimeScale(Math.max(0.5, Math.min(1.5, sp / 3.5 / (ek || 1))));
+    if (a.walk) a.walk.setEffectiveTimeScale(Math.max(0.5, Math.min(I.fem ? 0.92 : I.hom ? 1.1 : 1.5, sp / 1.6 / (ek || 1))));   /* 1.16.77 : marche feminine a son propre rythme, comme un AO : jamais acceleree */ if (a.run) a.run.setEffectiveTimeScale(Math.max(0.5, Math.min(1.5, sp / 3.5 / (ek || 1))));
     const V = a.fly ? vol || 0 : 0, w = {}, D = dn || Object.keys(I.dp).length ? avGlbDanse(I, dn, dt, w) : 0, s = (1 - V) * (1 - D); avGlbPoids(I, Object.assign(w, { idle: s * (1 - m), walk: a.walk ? s * m * (1 - r) : 0, run: s * m * r, fly: V * (1 - D) })); I.mx.update(dt); return amp > 0 || V > 0 || D > 0;
   }
   // 1.16.70 : vol : le corps se penche en avant (a : radians) autour du bassin
@@ -2740,7 +2743,7 @@ function createViewer(container, cfg0, loader) {
     const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, cv.width / cv.height, 0.1, 50), T = new THREE.Group(); sc.add(T); let b = null, mode = 'walk', t = 0, id = 0, fin = false;
     r.setPixelRatio(1); r.setSize(cv.width, cv.height, false); r.setClearColor(0, 0); sc.add(new THREE.HemisphereLight(0xffffff, 0x8f9aa8, 1.9)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(-2, 3, -4); sc.add(dl);
     const cadre = () => { const b = A.boite, r = A.info.humain ? 0 : Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z); cam.position.set(0, 1.0, -Math.max(4.9, r * 6)); cam.lookAt(0, 0.9, 0); }; cadre();   // 1.16.74 : un animal est plus long que haut : on recule
-    const corps = () => { if (b) { T.remove(b); avatarCorpsLibere(b); } b = avatarGlb(A, m => { if (m.metalness > 0.2) m.metalness = 0.2; }, P.myAv & 1); T.add(b); pose(mode); };   // sans environnement, un metal serait noir
+    const corps = () => { if (b) { T.remove(b); avatarCorpsLibere(b); } b = avatarGlb(A, m => { if (m.metalness > 0.2) m.metalness = 0.2; }, avStyle(P.myAv, P.myGait)); T.add(b); pose(mode); };   // sans environnement, un metal serait noir
     const pose = m => { mode = m; if (m === 'sit' || m === 'idle') avGlbPose(b.userData.glb, m); avVol(b, m === 'fly' ? 0.8 : 0); if (m === 'sit') b.position.y = 0.5 - A.assise; };
     const pas = dt => { const I = b.userData.glb; if (mode === 'walk' || mode === 'run') { const v = (Number(cfg.walkSpeed) > 0 ? Number(cfg.walkSpeed) : 3.5) * (mode === 'run' ? 2.2 : 1); I.course = mode === 'run' ? 1 : 0; I.v = v; avGlbMarche(I, v, 1, dt); /* 1.16.72 : les vitesses de la region */ } else if (mode === 'fly') avGlbMarche(I, 0, 0, dt, 1); else if (mode === 'idle') I.mx.update(dt); r.render(sc, cam); };
     const boucle = n => { if (fin) return; id = requestAnimationFrame(boucle); const dt = t ? (n - t) / 1000 : 0; if (t && dt < 0.03) return; t = n; pas(Math.min(0.1, dt)); };
@@ -2830,7 +2833,7 @@ function createViewer(container, cfg0, loader) {
     if (old) { old.parent.remove(old); avatarCorpsLibere(old); }
     let K = g.userData.ech; if (!K) { K = g.userData.ech = new THREE.Group(); g.add(K); }   // 1.16.74 : groupe a l'echelle de la taille choisie
     av = Number.isInteger(av) && av >= 0 && av < AV_N ? av : 0;
-    const b = A ? avatarGlb(A, (m, o) => { blendApply(m, o); metalApply(m); }, av & 1) : avatarBody(av, color); K.add(b);
+    const b = A ? avatarGlb(A, (m, o) => { blendApply(m, o); metalApply(m); }, avStyle(av, g.userData.gait)) : avatarBody(av, color); K.add(b);
     g.userData.bodyG = b; g.userData.av = av; g.userData.gt = undefined;
   }
   // 1.16.74 : taille en centimetres (175 : celle de toujours) ; le nom, l'impulsion et le losange restent a la meme distance de la tete ; assis, c'est l'assise qui ne bouge pas
@@ -2895,8 +2898,8 @@ function createViewer(container, cfg0, loader) {
     b.traverse(o => { if (!o.isMesh || !o.geometry) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); x.union(new THREE.Box3().copy(o.geometry.boundingBox).applyMatrix4(m.copy(q).multiply(iv).multiply(o.matrixWorld))); });
     b.rotation.x = Math.PI / 2; if (!x.isEmpty()) b.position.set(0, SIT_H + 0.02 - x.min.y, -(x.min.z + x.max.z) / 2);
   }
-  function makeAvatar(name, color, av, A) {
-    const g = new THREE.Group();
+  function makeAvatar(name, color, av, A, gait) {
+    const g = new THREE.Group(); g.userData.gait = gait === 1;   // 1.16.79
     avatarSetType(g, av, color, A);
     const label = makeLabel(name); label.position.y = 2.1; g.add(label);
     if (cfg.pulse !== false) { const pu = makePulse(false); pu.position.y = 1.81; g.add(pu); g.userData.pulse = pu; }   // 1.13.68
@@ -2944,7 +2947,7 @@ function createViewer(container, cfg0, loader) {
   function addPeer(q) {
     if (!q || q.id === P.id || P.peers.has(q.id)) return;
     const av = Number.isInteger(q.av) && q.av >= 0 && q.av < AV_N ? q.av : 0;   // 1.14.34 : un ancien serveur n'envoie rien : quille
-    const g = makeAvatar(q.name, q.color | 0, av); avTaille(g, q.cm); g.visible = false; scene.add(g);
+    const g = makeAvatar(q.name, q.color | 0, av, null, q.gait); avTaille(g, q.cm); g.visible = false; scene.add(g);
     const peer = { id: q.id, name: q.name, color: q.color | 0, av, k: typeof q.k === 'string' ? q.k.slice(0, 24) : '', g, tx: 0, ty: 0, tz: 0, tyaw: 0 };
     peer.glb = avOk(q.glb); g.userData.fly = q.fly === true;   // 1.16.71
     g.userData.sit = q.sit === true; g.userData.lie = q.lie === true; g.userData.inc = incOk(q.inc); g.userData.danse = danRef(q.dance);   // 1.16.10 ; 1.16.46 ; 1.16.51 ; 1.16.77
@@ -2967,7 +2970,7 @@ function createViewer(container, cfg0, loader) {
     if (!P.ws || P.ws.readyState !== 1 || !P.id) return;
     const wait = 300 - (performance.now() - avT);
     if (wait > 0) { avTimer = setTimeout(pushAv, wait); return; }
-    avT = performance.now(); P.ws.send(JSON.stringify({ t: 'av', av: P.myAv }));
+    avT = performance.now(); P.ws.send(JSON.stringify({ t: 'av', av: P.myAv, gait: P.myGait || undefined }));
   }
   // 1.16.74 : ma taille, comme la couleur : au plus toutes les 300 ms, la derniere valeur part toujours
   let cmT = 0, cmTimer = 0;
@@ -3489,7 +3492,7 @@ function createViewer(container, cfg0, loader) {
     }
     else if (m.t === 'av') {   // 1.14.34 : un visiteur change de type d'avatar : son corps est refait, le nom et la bulle restent
       const q = P.peers.get(m.id);
-      if (q && Number.isInteger(m.av) && m.av >= 0 && m.av < AV_N && m.av !== q.av) { q.av = m.av; avatarSetType(q.g, m.av, q.color, q.glbA || null); dirty = true;   /* 1.16.75 : la demarche suit la variante */ }
+      if (q && Number.isInteger(m.av) && m.av >= 0 && m.av < AV_N && (m.av !== q.av || (m.gait === 1) !== q.g.userData.gait)) { q.av = m.av; q.g.userData.gait = m.gait === 1; avatarSetType(q.g, m.av, q.color, q.glbA || null); dirty = true;   /* 1.16.75 : la demarche suit la variante */ }
     }
     else if (m.t === 'avcm') { const q = P.peers.get(m.id); if (q && cmOk(m.cm) === m.cm) avTaille(q.g, m.cm); }   // 1.16.74
     else if (m.t === 'avglb') { const q = P.peers.get(m.id); if (q) q.glb = avOk(m.glb); }   // 1.16.71
@@ -3519,7 +3522,7 @@ function createViewer(container, cfg0, loader) {
     let ws;
     try { ws = new WebSocket(presUrl(cfg.presenceUrl)); } catch (e) { pStatus('error', e && e.name === 'SecurityError' ? tr('core.pres.secerr') : tr('core.pres.never')); return; }
     P.ws = ws;
-    ws.onopen = () => { P.cr = isCreator162(); P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (P.cr) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; if (cfg.noDrive === true) h.noDrive = true; if (cfg.noImport === true) h.noImport = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; if (P.myCm !== 175) h.cm = P.myCm; ws.send(JSON.stringify(h)); } };
+    ws.onopen = () => { P.cr = isCreator162(); P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (P.cr) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; if (cfg.noDrive === true) h.noDrive = true; if (cfg.noImport === true) h.noImport = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; if (P.myGait) h.gait = 1; if (P.myCm !== 175) h.cm = P.myCm; ws.send(JSON.stringify(h)); } };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } presenceMsg(m); };
     ws.onerror = () => {};
     ws.onclose = ev => {
@@ -5860,11 +5863,13 @@ function createViewer(container, cfg0, loader) {
   }
   function danTick() { if (danMoi && (!walking || !DAN.has(danMoi) || W.seat || W.fly || DRIVE.on || Math.hypot(W.pos.x - danP.x, W.pos.z - danP.z) > 0.3)) danStop(); }
   function danCible(o) { if (!DAN.size) return ''; const t = pilTop(o), r = t && objRef(t); return r && DAN.has(r) ? r : ''; }
-  function danState(n, g) { if (!isCreator162() || !n || g.length > 1 || FINE || pilTop(n) !== n) return null; const ref = objRef(n); return ref ? { on: DAN.has(ref), d: danDe(ref), ui: DAN_UI === n } : null; }
+  // 1.16.79 : le DJ designe pose l'orbe et choisit la danse des objets qui font deja danser ; meme si les objets ne sont pas modifiables, il deplace et efface une orbe importee
+  const danDj = () => V.djId !== 0 && V.djId === P.id, danDroit = () => isCreator162() || danDj(), danOrbe = n => { if (!danDj() || !n) return false; const r = objRef(n); return !!r && r.startsWith('import_') && DAN.has(r); };
+  function danState(n, g) { if (!danDroit() || !n || g.length > 1 || FINE || pilTop(n) !== n) return null; const ref = objRef(n); return ref && (isCreator162() || DAN.has(ref)) ? { on: DAN.has(ref), d: danDe(ref), ui: DAN_UI === n, off: isCreator162(), orbe: danOrbe(n) } : null; }
   function danAct(n, act) {
-    if (!isCreator162() || pilTop(n) !== n) return false; const ref = objRef(n); if (!ref) return false;
+    if (!danDroit() || pilTop(n) !== n) return false; const ref = objRef(n); if (!ref || !(isCreator162() || DAN.has(ref))) return false;
     if (act === 'dan') { DAN_UI = DAN_UI === n ? null : n; PIL_UI = PORTE_UI = null; danCharge(); return true; }
-    if (act === 'dan:off') { if (!DAN.has(ref)) return false; danSet(ref, null); DAN_UI = null; return true; }
+    if (act === 'dan:off') { if (!DAN.has(ref) || !isCreator162()) return false; danSet(ref, null); DAN_UI = null; return true; }
     const c = danOk({ d: act.slice(4) }); if (!c) return false; danSet(ref, c); return true;
   }
   const pilTop = n => (n ? (isImportedNode(n) ? importedTop(n) : carryNodeOf(n)) : null);
@@ -7941,7 +7946,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     return true;
   }
   function applyDeletedTo(root) { if (!root || !DELETED.size) return; ownWakeAll(TL.on ? root : null); const M = refTable(); root.traverse(o => { if (o === root || (o.userData && o.userData.wrapper)) return; /* 1.15.162 : ne plus sauter les meshes pour DELETED */ const r = objRefT(o, M); if (r && DELETED.has(r)) o.visible = false; }); }   // 1.15.129 : sous-elements aussi
-  function deleteNode(node, remote) { if (!remote && !editOK()) return false; const ref = objRef(node); if (!ref) return false; if (!remote) markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ { let f = false; if (MERGE.on) node.traverse(o => { if (MERGE.set.has(o)) f = true; }); if (f) forceMerge(() => { node.visible = false; }); else node.visible = false; } /* 1.15.288 : fusion : l'objet efface sort des blocs fusionnes (avant : il restait visible) */ (remote ? regridLater : regridRef)(ref); if (onCarry && !remote && !QUIET) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, true); return true; }
+  function deleteNode(node, remote) { if (!remote && !editOK() && !danOrbe(node)) return false; const ref = objRef(node); if (!ref) return false; if (!remote) markEdited(); if (CARRY.node === node) carryDrop(false); DELETED.add(ref); DELETED_NODES.set(ref, node); try { if (typeof window !== 'undefined') window.__lastDeletedRef = ref; } catch(e){} /* 1.15.167 : Restaurer flottant */ { let f = false; if (MERGE.on) node.traverse(o => { if (MERGE.set.has(o)) f = true; }); if (f) forceMerge(() => { node.visible = false; }); else node.visible = false; } /* 1.15.288 : fusion : l'objet efface sort des blocs fusionnes (avant : il restait visible) */ (remote ? regridLater : regridRef)(ref); if (onCarry && !remote && !QUIET) onCarry('delete', carryName(node)); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, true); return true; }
   function restoreDeleted /* 1.15.169 : Restaurer = point d'entree du menu Effacer->Restaurer */(ref, remote) { if (typeof ref === 'string' && ref[0] === '@') return sonEfface(ref, false, remote); if (!remote && !editOK()) return false; try { if (typeof window !== 'undefined' && window.__lastDeletedRef === ref) window.__lastDeletedRef = null; } catch(e){} /* 1.15.167 */ if (!ref || !DELETED.has(ref)) return false; if (!remote) markEdited(); DELETED.delete(ref); DELETED_NODES.delete(ref); /* 1.15.177 : retire le noeud mémorisé */ /* 1.15.166 REPAIR : restaure groupe + mesh seul */
   if (model) { const M = refTable(); model.traverse(o => { if (objRefT(o, M) === ref) o.visible = true; }); }   // 1.15.260 : une seule table (avant : n x n parcours, page figee)
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
@@ -7952,7 +7957,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function isCreator168() { return isCreator162(); } /* 1.15.209 : meme test que partout (Creator de la config, drapeau de la page, cle du salon) ; avant : drapeau mal ecrit (__CREATOR) et cle du salon ignoree */
   const carryDisplayName = node => { try { if (CARRY.follow.length) return grpName(CARRY.follow.length + 1); return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
   function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit, grp) {
-  if (CARRY_FOR_DRIVE ? !driveOK() : !editOK()) { if (onCarry) onCarry(CARRY_FOR_DRIVE ? 'nodrive' : 'noedit', ''); return false; }   // 1.15.246 : Conduire a son propre drapeau (noDrive) ; Prendre et deplacer dependent de noEdit
+  if (CARRY_FOR_DRIVE ? !driveOK() : !editOK() && !danOrbe(node)) { if (onCarry) onCarry(CARRY_FOR_DRIVE ? 'nodrive' : 'noedit', ''); return false; }   // 1.15.246 : Conduire a son propre drapeau (noDrive) ; Prendre et deplacer dependent de noEdit
   if (isCreator168()) limit = false; /* 1.15.209 : limit est un indicateur (le seuil est CARRY_MAX) : 1e9 restait vrai et la limite n'etait jamais levee */ /* 1.15.167 SECOURS : Createur passe partout, oeuf trop large bypass */
     const tokens = parseIgnore(cfg.walkIgnore);
     if (MERGE.on) mergeUndo();   // tant que la fusion est faite, les meshes d'origine ont une geometrie vide
@@ -8297,7 +8302,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (!walking || zoneEditor || !model || !n) return null;
     const s = carryState(n, PICK.terr);
     if (!s) return null;
-    if (!editOK() && ['take', 'delete', 'restore', 'flip', 'pivot', 'tilt', 'roll', 'straight'].includes(act)) { if (onCarry) onCarry('noedit', ''); return s; }
+    if (!editOK() && !danOrbe(n) && ['take', 'delete', 'restore', 'flip', 'pivot', 'tilt', 'roll', 'straight'].includes(act)) { if (onCarry) onCarry('noedit', ''); return s; }
     if (!driveOK() && act === 'drive') { if (onCarry) onCarry('nodrive', ''); return s; }   // 1.15.246
     const g = grpOf(n), each = (nom, L, fn) => { if (L.length < 2) return L.length ? fn(L[0]) : false; QUIET = true; let ok = false; try { regridBatch(() => { for (const q of L) if (fn(q)) ok = true; }); } finally { QUIET = false; } if (ok && nom && onCarry) onCarry(nom, grpName(L.length)); return ok; };   // 1.15.289 : la meme action sur chaque partie du groupe
     if (act === 'add') { ADD = !ADD; }
@@ -8739,7 +8744,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     try {
       const remoteRef = opts && typeof opts.remoteRef === 'string' ? opts.remoteRef : '';   // 1.15.246 : GLB importe par un createur, recu du serveur
       if ((!walking && !remoteRef) || zoneEditor || !model) return { error: 'nowalk' };   // 1.15.246 : un GLB distant s'importe aussi pour un visiteur qui regarde seulement
-      if (!remoteRef && !importOK()) return { error: 'noimport' };   // 1.15.280 : tout visiteur importe, sauf noImport (ou noEdit)
+      if (!remoteRef && !importOK() && !(opts && opts.orbe === true && danDroit())) return { error: 'noimport' };   // 1.15.280 : tout visiteur importe, sauf noImport (ou noEdit)
       if (!file) return { error: 'nofile' };
       const comp = !remoteRef && exportComp(), orig = file.size || 0;   // 1.16.43 : case cochee : la limite se compte apres compression
       if (!comp && orig > IMP_MAX) return { error: 'toolarge', size: orig, orig, comp: false };
@@ -8825,7 +8830,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       animBind(grp);   // 1.15.280 : prims souples, objets qui tournent, vignettes et textes du fichier importe
       if (remoteRef) { grp.userData.remote = true; dirty = true; return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, remote: true }; }   // 1.15.246 : copie d'un import distant : pas de prise, la place vient du serveur
       try { impSend(grp.userData.importRef, baseName, ab); } catch (e) { console.log('[importGLB] envoi', e); }
-      { let d = null; grp.traverse(o => { d = d || danOk(o.userData && o.userData.danse); }); const r = d && objRef(grp); if (r) danSet(r, d); }   // 1.16.77 : orbe de danse
+      if (danDroit()) { let d = null; grp.traverse(o => { d = d || danOk(o.userData && o.userData.danse); }); const r = d && objRef(grp); if (r) danSet(r, d); }   // 1.16.77 : orbe de danse
       try { if (CARRY.node) carryDrop(false); carryTake(grp, false); } catch (e) { console.log('[importGLB] take', e); }   // 1.15.181 : l'objet importe s'ouvre en deplacement libre (pave)
       return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, bytes: ab.byteLength, orig: ab0.byteLength };
     } catch (err) { console.log('[importGLB] fail', err); return { error: 'fail', detail: String(err && err.message ? err.message : err) }; }
@@ -9819,6 +9824,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     setMyCm(v) { v = cmOk(v); if (v === P.myCm) return; P.myCm = v; pushCm(); if (selfAv) avTaille(selfAv, v); if (walking) walkStep(0); dirty = true; },
     get myCm() { return P.myCm; }, peerCm: () => [...P.peers.values()].map(q => q.g.userData.cm),
     get myAvatar() { return P.myAv; },
+    setMyGait(v) { v = v ? 1 : 0; if (v === P.myGait) return; P.myGait = v; pushAv(); if (walking) updateSelf(); dirty = true; }, get myGait() { return P.myGait; }, peerGaits: () => [...P.peers.values()].map(q => [q.g.userData.gait, !!(q.g.userData.bodyG.userData.glb && q.g.userData.bodyG.userData.glb.hom)]),   // 1.16.79
     // 1.14.34 : couleur actuelle de mon avatar (celle choisie, sinon celle tiree par le serveur, sinon le bleu par defaut)
     get myColorNow() { return P.myColor !== null ? P.myColor : (P.serverColor !== null ? P.serverColor : 0x3366cc); },
     // 1.14.35 : vignettes (adresses data: PNG, fond transparent) de plusieurs types d'avatar a une couleur, de trois quarts ; UN moteur de rendu a part, cree puis libere
@@ -9862,7 +9868,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
     toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onAvatar(f) { onAvatar = f; }, avatarsSite(l) { avSite.clear(); for (const [h, u] of l) avSite.set(h, u); }, avatarsInfo: () => ({ voit: [...P.peers.values()].filter(q => q.glbA).map(q => q.name), fichiers: AVG.size, max: P.avmax }), set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     deletedList, restoreDeleted, restoreAllDeleted, deletedNear,   // 1.15.195
-    modsList, modsKeep, modsKeepAll, get isCreator() { return isCreator162(); }, get importAllowed() { return importOK(); },   // 1.15.255
+    modsList, modsKeep, modsKeepAll, get isCreator() { return isCreator162(); }, get importAllowed() { return importOK(); }, get danceAllowed() { return danDroit(); },   // 1.15.255
     lookAtPoint,
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };

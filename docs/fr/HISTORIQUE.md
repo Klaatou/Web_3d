@@ -783,6 +783,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 29/12/2026 |            | 1.16.76 | Lot 1.16.76 : nouvelle marche féminine, symétrique et plus ample |
 | 29/12/2026 |            | 1.16.77 | Lot 1.16.77 : orbe de danse et objets qui font danser, dix danses ; marche féminine plus lente |
 | 29/12/2026 |            | 1.16.78 | Lot 1.16.78 : marche féminine, bras dégagés du corps |
+| 29/12/2026 |            | 1.16.79 | Lot 1.16.79 : marche souple au choix pour l'homme ; orbe de danse posable par le DJ |
 
 ## Commandes utiles
 

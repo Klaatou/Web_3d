@@ -1101,12 +1101,12 @@ const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des vis
 // sons (général, volume, citation, arrivée, départ), disposition du clavier. v36 : les anciens réglages du bip (clé « sound ») sont ignorés.
 const SRC_KEY = 'glb2html_src_' + (C.room || 'x');   // 1.15.232
 const VIS = (() => {
-  const d = { color: null, avType: 0, avSex: 0, avMine: false, avReady: '', sizes: {}, compass: true, state: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
+  const d = { color: null, avType: 0, avSex: 0, avGait: 0, avMine: false, avReady: '', sizes: {}, compass: true, state: true, spotBody: true, histMax: 200, bold: true, blink: true, sounds: true, volume: 50, srcVolume: 50, ambVolume: 50, ambient: true, posterFold: false, soundCite: true, soundMsg: true, soundJoin: true, soundLeave: true, radio: true, music: true, video: true, layout: 'auto', pad: true, touch: 'auto', fxAsk: 'icon' };
   try {
     const s = JSON.parse(localStorage.getItem('glb2html_visitor') || '{}');
     if (Number.isInteger(s.color) && s.color >= 0 && s.color <= 0xFFFFFF) d.color = s.color;
     if (Number.isInteger(s.avType) && s.avType >= 0 && s.avType < 4) d.avType = s.avType;   // 1.14.34 : forme de l'avatar (quille, humanoide, robot, animal doux) et variante (masculin, feminin)
-    if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 3) d.avSex = s.avSex;
+    if (Number.isInteger(s.avSex) && s.avSex >= 0 && s.avSex < 3) d.avSex = s.avSex; if (s.avGait === 1) d.avGait = 1;
     for (const k of ['avMine', 'compass', 'state', 'spotBody', 'bold', 'blink', 'sounds', 'soundCite', 'soundMsg', 'soundJoin', 'soundLeave', 'pad', 'posterFold']) if (typeof s[k] === 'boolean') d[k] = s[k];
     const r = JSON.parse(localStorage.getItem(SRC_KEY) || '{}');   // 1.15.232 : radio, musique et video des zones : choix retenu par region (avant : pour tout le site, un choix fait au concert coupait les sons des autres regions)
     for (const k of ['radio', 'music', 'video', 'ambient']) if (r && typeof r[k] === 'boolean') d[k] = r[k];   // 1.15.234 : ambient aussi, par region
@@ -1555,7 +1555,7 @@ viewer.onMotor = x => SND.motor(x);   // 1.16.30 : moteur du vehicule conduit
 viewer.onDoorSound = x => SND.door(x);   // 1.16.6 : bruit des portes, au volume des sons d'ambiance
 viewer.videoSound = () => VIS.sounds && VIS.video && !SRC.mute && SRC.win === 'video' && !srcFrameOn() && SND.acted() ? Math.max(0, Math.min(1, VIS.srcVolume / 100)) : 0;   // 1.12.9 : son des ecrans video (zones avec sound: true) ; 1.12.21 : seulement si l'ecran gagne l'arbitrage, case Videos cochee, son des sources non coupe et aucune fenetre flottante chargee
 viewer.setMyColor(VIS.color);
-viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex % 2);
+viewer.setMyAvatar(VIS.avType * 2 + VIS.avSex % 2); viewer.setMyGait(VIS.avGait);
 // 1.16.69 : avatar personnel (GLB du visiteur) : le fichier reste dans ce navigateur (IndexedDB, un exemplaire par site), avec son nom et le quart de tour choisi
 viewer.onAvatar = (e, mo, max) => toast(tr('page.av.send.' + e, mo ? i18nNum(mo, 1) : '', max ? i18nNum(max, 0) : ''));   // 1.16.71 : ok, size, full, old, off
 const MONAV = (() => {
@@ -1911,7 +1911,7 @@ if (C.panel !== false) {
         b.onclick = () => { VIS.avType = i; apply(); MONAV.mettre(false); };
         row.append(b); bt.push({ b, im, cp });
       }
-      const mark = () => { taille(); bt.forEach((x, i) => { const on = i === (VIS.avReady && MONAV.liste.length ? 5 + MONAV.liste.findIndex(e => e.id === VIS.avReady) : VIS.avMine ? 4 : VIS.avType); x.b.setAttribute('aria-pressed', String(on)); x.b.style.border = on ? '3px solid #000' : '1px solid #000'; x.b.style.padding = on ? '1px' : '3px'; x.cp.textContent = (on ? '\u2605 ' : '') + names[i]; }); };
+      let marche = () => {}; const mark = () => { marche(); taille(); bt.forEach((x, i) => { const on = i === (VIS.avReady && MONAV.liste.length ? 5 + MONAV.liste.findIndex(e => e.id === VIS.avReady) : VIS.avMine ? 4 : VIS.avType); x.b.setAttribute('aria-pressed', String(on)); x.b.style.border = on ? '3px solid #000' : '1px solid #000'; x.b.style.padding = on ? '1px' : '3px'; x.cp.textContent = (on ? '\u2605 ' : '') + names[i]; }); };
       // 1.16.74 : taille libre, quel que soit l'avatar : curseur et valeur en metres
       const hR = mk('input', { type: 'range', id: 'visAvSize', min: '0', max: '100', step: '0.5' }), hN = mk('input', { type: 'number', id: 'visAvSizeN', min: '0.2', max: '5', step: '0.05' }), hB = mk('button', { type: 'button', id: 'visAvSize0' }), hL = mk('label');
       hR.style.cssText = 'width:110px;vertical-align:middle'; hN.style.cssText = 'width:62px'; hR.setAttribute('aria-label', tr('page.av.size'));
@@ -1931,7 +1931,9 @@ if (C.panel !== false) {
         MONAV.voir(); const e = MONAV.liste.find(x => x.id === VIS.avReady); if (!e || !e.sexe || e.sexe === sx()) return;
         const de = s => MONAV.liste.filter(x => x.sexe === s), l = de(sx()), n = l[de(e.sexe).indexOf(e)] || l[0]; if (n) MONAV.proposer(n.id); else MONAV.mettre(false);
       }; inCol.addEventListener('input', draw); cbCol.addEventListener('change', draw);
-      const la = mk('label'); la.append(mk('span', { textContent: tr('page.opt.avatar') }), sSex); tipq(la, tr('page.tip.avatar')); Z.av.append(la, row);
+      const la = mk('label'); la.append(mk('span', { textContent: tr('page.opt.avatar') }), sSex); tipq(la, tr('page.tip.avatar'));
+      // 1.16.79 : marche souple au choix, par-dessus celle du fichier ; sur « feminin », la marche feminine s'applique deja
+      const lg = mk('label'), sG = mk('select', { id: 'visAvGait' }); [0, 1].forEach(i => sG.append(mk('option', { value: String(i), textContent: tr('page.av.gait.' + i) }))); sG.value = String(VIS.avGait); sG.onchange = () => { VIS.avGait = +sG.value; viewer.setMyGait(VIS.avGait); visSave(); }; lg.append(mk('span', { textContent: tr('page.av.gait') + ' ' }), sG); tipq(lg, tr('page.av.gait.tip')); marche = () => { lg.style.display = VIS.avSex === 1 ? 'none' : ''; }; marche(); Z.av.append(la, lg, row);
       {   // 1.16.69 : cinquieme vignette : l'avatar personnel, et sa fenetre
         const b = mk('button', { type: 'button', id: 'visAvMine' }), im = mk('img', { width: 72, height: 90, alt: '' }), cp = mk('span'); b.style.cssText = bt[0].b.style.cssText; im.style.display = 'block'; b.append(im, cp); row.append(b); bt.push({ b, im, cp });
         const o = mk('button', { type: 'button', id: 'visAvFile', textContent: tr('page.av.btn') }); tipq(o, tr('page.av.tip')); Z.av.append(o);
@@ -2931,7 +2933,7 @@ if (C.walk) {
   const kmh = v => i18nNum(v * 3.6, 0);
   viewer.onGear = x => toast(tr('page.drive.gear', x.g, x.n, kmh(x.v)));   // 1.16.30
   viewer.onCarry = (st, name) => { const n = name || '?', dv = st === 'mount' ? viewer.driveInfo : null, sub = dv && dv.sub ? ' ' + tr('page.drive.sub') : ''; if (dv && dv.gears.length) { toast(tr(dv.gears.length > 1 ? 'page.drive.mount.gears' : 'page.drive.mount.single', n, dv.g + 1, dv.gears.length, kmh(dv.gears[dv.g])) + sub); return; } toast({ take: tr(flyOk() ? 'page.carry.take' : 'page.carry.take.nofly', n), drop: tr('page.carry.drop', n), none: tr('page.carry.none'), taken: tr('page.carry.taken'), sit: tr('page.sit.on'), tpvide: tr('page.spawn.void'), sittaken: tr('page.sit.taken'), big: tr('page.carry.big'), noedit: tr('page.carry.noedit'), nodrive: tr('page.carry.nodrive'), impfail: tr('page.carry.impfail'), norefs: tr('page.carry.norefs'), mount: tr(flyOk() && !sub ? 'page.drive.mount' : 'page.drive.mount.nofly', n) + sub, unmount: tr('page.drive.unmount', n), flip: tr('page.drive.flip'), delete: tr('page.carry.delete', n), restore: tr('page.carry.restore', n), ghost: tr('page.carry.ghost', n), solid: tr('page.carry.solid', n), reset: tr('page.carry.reset', n) }[st] || ''); };
-  viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = !on2; { const efb2 = document.getElementById('exportFullBtn'); if (efb2) { try { efb2.hidden = !(on2 && viewer.edited && !(viewer.tileStatus && viewer.tileStatus()) && !!(C.Creator || window.__CREATOR__ || localStorage.getItem('glb2html_visits_' + String(C.room || ''))));   /* 1.15.189 : seulement apres une modification du createur */ { { const o2 = document.getElementById('orbeBtn'); o2.hidden = !(on2 && viewer.isCreator && viewer.importAllowed && C.walk && /^https?:$/.test(location.protocol)); } const ifb2 = document.getElementById('importGLBBtn'); if (ifb2) { try { ifb2.hidden = !(on2 && viewer.importAllowed); } catch (e) { ifb2.hidden = true; } } } /* 1.15.280 : bouton import pour tous, sauf noImport */ { const etb2 = document.getElementById('exportTileBtn'); if (etb2) { try { const _st = (viewer && viewer.tileStatus) ? viewer.tileStatus() : null; const _isTile = !!(_st && _st.current && _st.current.file); etb2.hidden = !(on2 && _isTile && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { etb2.hidden = true; } } } /* 1.15.132 : bouton tuile createur seul, tuiles seulement */ } catch (e) { efb2.hidden = true; } } } wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
+  viewer.onWalk = on2 => { walkIdle(on2); document.getElementById('centerBtn').hidden = on2; fb.hidden = !(on2 && flyOk()); gb.hidden = !on2; { const efb2 = document.getElementById('exportFullBtn'); if (efb2) { try { efb2.hidden = !(on2 && viewer.edited && !(viewer.tileStatus && viewer.tileStatus()) && !!(C.Creator || window.__CREATOR__ || localStorage.getItem('glb2html_visits_' + String(C.room || ''))));   /* 1.15.189 : seulement apres une modification du createur */ { const ifb2 = document.getElementById('importGLBBtn'); if (ifb2) { try { ifb2.hidden = !(on2 && viewer.importAllowed); } catch (e) { ifb2.hidden = true; } } } /* 1.15.280 : bouton import pour tous, sauf noImport */ { const etb2 = document.getElementById('exportTileBtn'); if (etb2) { try { const _st = (viewer && viewer.tileStatus) ? viewer.tileStatus() : null; const _isTile = !!(_st && _st.current && _st.current.file); etb2.hidden = !(on2 && _isTile && !!(C.Creator || localStorage.getItem('glb2html_visits_' + String(C.room || '')))); } catch (e) { etb2.hidden = true; } } } /* 1.15.132 : bouton tuile createur seul, tuiles seulement */ } catch (e) { efb2.hidden = true; } } } wb.hidden = on2; applyHelp(on2); posTick(); { const mbn = document.getElementById('mapBtn'); if (mbn) mbn.textContent = on2 ? tr('page.btn.map.ctrl') : tr('page.btn.map'); } document.getElementById('nameTag').hidden = true; CTL.apply(); };
   // v46 : commandes à l'écran. Ligne d'état (mode, allure, vue, position) toujours visible ; pavé de flèches 3 x 3 (promenade : avancer, reculer,
   // tourner, courir, et en vol monter, descendre ; vue globale : déplacer, tourner, rapprocher, éloigner, recentrer au centre), escamotable
   // (K, bouton « Flèches (K) », Réglages) ; appui maintenu = touche tenue. Mode tactile (écran tactile détecté, ou réglage) : colonne de boutons,
@@ -3198,8 +3200,10 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   const danseFic = f => fetch(new URL('avatars/' + f, location.href)).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
   if (DANSES) { viewer.onDanses = () => danseFic('dances.json').then(r => r.json());
     viewer.onDanse = id => { if (!id) { toast(tr('page.danse.stop')); return; } viewer.danses().then(L => { const x = L.find(e => e[0] === id); toast(x ? tr('page.danse.on', danseNom(id, x[1])) : tr('page.danse.none')); }); };
-    const ob = document.getElementById('orbeBtn'); ob.onmousedown = e => e.preventDefault();
-    ob.onclick = async () => { ob.disabled = true; try { const r = await viewer.importGLBFromFile(new File([await (await danseFic('orbe.glb')).arrayBuffer()], 'orbe.glb')); toast(tr(r && r.ok ? 'page.danse.pose' : 'page.importGLB.fail'), 12000); } catch (e) { console.log('[danse]', e); toast(tr('page.danse.none')); } finally { ob.disabled = false; } }; }
+    const ob = document.getElementById('orbeBtn'), oMaj = () => { ob.hidden = document.getElementById('grabBtn').hidden || !viewer.danceAllowed; };
+    setInterval(oMaj, 1000); { const ow = viewer.onWalk; viewer.onWalk = on2 => { if (ow) ow(on2); oMaj(); }; }   // 1.16.79 : createur, ou DJ des qu'il est designe
+    ob.onmousedown = e => e.preventDefault();
+    ob.onclick = async () => { ob.disabled = true; try { const r = await viewer.importGLBFromFile(new File([await (await danseFic('orbe.glb')).arrayBuffer()], 'orbe.glb'), { orbe: true }); toast(tr(r && r.ok ? 'page.danse.pose' : 'page.importGLB.fail'), 12000); } catch (e) { console.log('[danse]', e); toast(tr('page.danse.none')); } finally { ob.disabled = false; } }; }
   // 1.16.59 : reglages d'une porte ou d'un vehicule : une fenetre a part (avant : sous la bulle, sur l'objet) : deplacable par son titre, place gardee par le navigateur ; elle reste jusqu'a × ou au choix d'un autre objet
   const RK = 'glb2html_regWin'; let reg = null;
   const regFerme = () => { if (reg) { reg.remove(); reg = null; } };
@@ -3220,7 +3224,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   const show = (info, cx, cy, regle) => {   // regle : redessine apres un bouton des reglages : la bulle reste fermee
     clearTimeout(tm);
     let acts; const k = info && info.carry, acts0 = (k && ACTS[k.state]) || null;
-    acts = acts0 && !viewer.editAllowed ? acts0.filter(x => !['take', 'delete', 'restore'].includes(x)) : acts0;
+    acts = acts0 && !viewer.editAllowed ? acts0.filter(x => !['take', 'delete', 'restore'].includes(x) || (x !== 'restore' && k.dan && k.dan.orbe)) : acts0;
     if (acts && k.mix && acts.includes('ghost')) acts = acts.flatMap(x => x === 'ghost' ? ['ghost', 'solid'] : [x]);   // 1.15.262 : une partie se traverse, l'autre non : les deux boutons
     if (acts && k.part && ['ok', 'far'].includes(k.state)) acts = acts.concat(['add', 'grow']);   // 1.15.289 : plusieurs parties
     if (acts && k.count > 1) acts = acts.filter(x => x !== 'drive');
@@ -3286,7 +3290,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
       if (k.dan && k.dan.ui && ['ok', 'far'].includes(k.state)) {   // 1.16.77 : choix de la danse
         const d = k.dan, r2 = document.createElement('div'); r2.className = 'pickActs'; ligne(tr('page.pick.dan.help')); corps.appendChild(r2);
         const bouton = (a, txt) => { const bt = document.createElement('button'); bt.type = 'button'; bt.dataset.act = a; bt.textContent = txt; bt.onmousedown = e => e.preventDefault(); bt.onclick = e => { e.stopPropagation(); const r = viewer.pickAct(a); if (r) show(Object.assign({}, info, { carry: r }), cx, cy, true); }; r2.appendChild(bt); return bt; };
-        viewer.danses().then(L => { if (!r2.isConnected) return; if (!L.length) { ligne(tr('page.danse.none')); return; } for (const [id, noms] of L) if (bouton('dan:' + id, (id === d.d ? '\u25cf ' : '') + danseNom(id, noms)) && id === d.d) r2.lastChild.setAttribute('aria-pressed', 'true'); if (d.on) bouton('dan:off', tr('page.pick.dan.off')); });
+        viewer.danses().then(L => { if (!r2.isConnected) return; if (!L.length) { ligne(tr('page.danse.none')); return; } for (const [id, noms] of L) if (bouton('dan:' + id, (id === d.d ? '\u25cf ' : '') + danseNom(id, noms)) && id === d.d) r2.lastChild.setAttribute('aria-pressed', 'true'); if (d.on && d.off) bouton('dan:off', tr('page.pick.dan.off')); });
       }
       if (k.pil && k.pil.ui && ['ok', 'far'].includes(k.state)) {   // 1.16.49 : reglages du vehicule
         const d = k.pil, r2 = document.createElement('div'); r2.className = 'pickActs';
