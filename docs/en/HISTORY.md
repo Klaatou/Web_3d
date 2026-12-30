@@ -797,6 +797,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 30/12/2026 |            | 1.16.90 | Batch 1.16.90 : personal backup, saving one's changes to one's disk, restoring them in a page without a server |
 | 30/12/2026 |            | 1.16.91 | Batch 1.16.91 : AI assistant: misspelt names, regions online, follow-up questions |
 | 30/12/2026 |            | 1.16.92 | Batch 1.16.92 : AI assistant: general questions, answer flagged |
+| 30/12/2026 |            | 1.16.93 | Batch 1.16.93 : AI assistant: visitor sheet: Web_3d, OpenSim, hypergrid |
 
 ## Useful commands
 

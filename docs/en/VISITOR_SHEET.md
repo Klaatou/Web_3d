@@ -2,6 +2,9 @@
 
 *The essentials for visiting a region. The home page assistant reads it with every question. The details are in `MANUAL.md`, chapter 7.*
 
+- **Web_3d**: shows in a browser 3D worlds in the GLB format, wherever they come from (Blender, house plan, gallery...). Most of them come from OAR backups of OpenSim regions. It is a copy to visit with no account and no software: you are not connected to the grid it comes from.
+- **OpenSim** (OpenSimulator): free software to host one's own 3D virtual worlds, close to Second Life but independent. A set of regions is called a grid.
+- **Hypergrid**: an option of OpenSim that lets an avatar go from one grid to another. Second Life is not part of it.
 - **Getting in**: open the world map (`carte.html`), click the thumbnail of a region: you arrive directly in the walk, once the loading ends. **P** leaves the walk and goes back to it; it is needed to get in only when the region was opened by an address without an arrival. Nothing to install.
 - **Walking**: arrow keys, or W A S D (Z Q S D on AZERTY); press twice quickly to run; **Space** to jump; the mouse to look around. Blocked by a wall: **Menu** button, "Walk through walls".
 - **Flying**: **Home** to take off and land, **Page Up** and **Page Down** to go up and down. Some regions forbid flying.

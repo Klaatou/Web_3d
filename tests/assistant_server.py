@@ -59,7 +59,8 @@ rapport(len(bloc) == 6 and all(json.loads(b)["pos"] for b in bloc), "procédure 
 rapport(docs["fr"].chercher("xyzzy") == [] and docs["fr"].chercher("") == [], "question sans mot connu : aucun paragraphe")
 rapport(all(len(m[3]) <= A.MAX_MORCEAU for d in docs.values() for m in d.morceaux), "aucun paragraphe trop long")
 rapport(not any(m[0].startswith("MANU") and re.match(r"13\b", m[1]) for d in docs.values() for m in d.morceaux), "annexe des versions écartée")
-rapport("Page Haut" in docs["fr"].fiche and "Page Up" in docs["en"].fiche and len(docs["fr"].fiche) < 3000, "fiche du visiteur lue")
+rapport("Page Haut" in docs["fr"].fiche and "Page Up" in docs["en"].fiche and len(docs["fr"].fiche) < 4000, "fiche du visiteur lue")
+rapport(all(all(m in d.fiche for m in ("OpenSimulator", "Hypergrid", "Second Life", "GLB", "Blender")) for d in docs.values()), "fiche : ce que sont Web_3d, OpenSim et l'hypergrid")
 rapport(all("github.com/Klaatou/Web_3d_demo" in d.fiche and "klaatou.github.io/Web_3d_demo" in d.fiche and "releases/latest" in d.fiche for d in docs.values()), "fiche : adresses de la démo et du téléchargement")
 rapport(A.ancre("7.62 Icône « Réalisé avec Web_3d » (1.6.13)") == "762-icône--réalisé-avec-web_3d--1613" and A.ancre("4.1 Découper (`tools/glb2tiles.py`, v28)") == "41-découper-toolsglb2tilespy-v28", "ancres comme sur GitHub", A.ancre("7.62 Icône « Réalisé avec Web_3d » (1.6.13)"))
 

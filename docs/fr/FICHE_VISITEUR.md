@@ -2,6 +2,9 @@
 
 *L'essentiel pour visiter une région. L'assistant de la page d'accueil la lit à chaque question. Le détail est dans `MANUEL.md`, chapitre 7.*
 
+- **Web_3d** : montre dans un navigateur des mondes en 3D au format GLB, d'où qu'ils viennent (Blender, plan de maison, galerie...). La plupart viennent de sauvegardes OAR de régions OpenSim. C'est une copie à visiter sans compte ni logiciel : on n'y est pas connecté à la grille d'origine.
+- **OpenSim** (OpenSimulator) : logiciel libre pour héberger ses propres mondes virtuels en 3D, proche de Second Life mais indépendant. Un ensemble de régions s'appelle une grille.
+- **Hypergrid** : option d'OpenSim qui permet à un avatar de passer d'une grille à une autre. Second Life n'en fait pas partie.
 - **Entrer** : ouvrir la carte des mondes (`carte.html`), cliquer sur la vignette d'une région : on arrive directement en promenade, à la fin du chargement. **P** sort de la promenade et y revient ; il ne sert à entrer que si la région a été ouverte par une adresse sans arrivée. Rien à installer.
 - **Marcher** : flèches, ou Z Q S D (W A S D en QWERTY) ; deux appuis rapides pour courir ; **Espace** pour sauter ; la souris pour regarder. Bloqué par un mur : bouton **Menu**, « Passe-muraille ».
 - **Voler** : **Début** pour décoller et atterrir, **Page Haut** et **Page Bas** pour monter et descendre. Certaines régions interdisent le vol.

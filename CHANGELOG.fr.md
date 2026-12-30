@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.93 - assistant IA : ce que sont Web_3d, OpenSim et l'hypergrid
+- Constat de Klaatou : l'IA disait que l'hypergrid relie OpenSim et Second Life, puis qu'OpenSim repose dessus. La fiche du visiteur, lue à chaque question, dit maintenant ce que sont OpenSim et l'hypergrid.
+- Précision de Klaatou : Web_3d montre des GLB d'où qu'ils viennent, même si la plupart viennent d'OAR d'OpenSim. La fiche et la consigne de l'IA le disent.
+- Tests : `tests/assistant_server.py`. **Non essayé** : une vraie IA.
+
 ### 30/12/2026 : 1.16.92 - assistant IA : questions générales
 - Demande de Klaatou : l'IA peut répondre avec ce qu'elle sait à une question générale (OpenSim, hypergrid, Second Life, avatars, 3D) quand la documentation n'y répond pas. Le programme ajoute alors que la réponse ne vient pas du site et reste à vérifier.
 - Web_3d, régions, personnes, touches, options, commandes, adresses, prix, dates : comme avant, elle dit qu'elle ne sait pas.

@@ -797,6 +797,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 30/12/2026 |            | 1.16.90 | Lot 1.16.90 : sauvegarde perso, enregistrer ses modifications sur son disque, les restaurer dans une page sans serveur |
 | 30/12/2026 |            | 1.16.91 | Lot 1.16.91 : assistant IA : noms mal écrits, régions en ligne, suite de conversation |
 | 30/12/2026 |            | 1.16.92 | Lot 1.16.92 : assistant IA : questions générales, réponse signalée |
+| 30/12/2026 |            | 1.16.93 | Lot 1.16.93 : assistant IA : fiche du visiteur : Web_3d, OpenSim, hypergrid |
 
 ## Commandes utiles
 

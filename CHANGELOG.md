@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.93 - AI assistant: what Web_3d, OpenSim and the hypergrid are
+- Seen by Klaatou: the AI said that the hypergrid links OpenSim and Second Life, then that OpenSim is based on it. The visitor sheet, read with every question, now says what OpenSim and the hypergrid are.
+- Precision by Klaatou: Web_3d shows GLB files wherever they come from, even though most of them come from OpenSim OARs. The sheet and the instructions of the AI say so.
+- Tests: `tests/assistant_server.py`. **Not tried**: a real AI.
+
 ### 30/12/2026: 1.16.92 - AI assistant: general questions
 - Asked by Klaatou: the AI may answer a general question (OpenSim, hypergrid, Second Life, avatars, 3D) with what it knows when the documentation does not answer it. The program then adds that the answer does not come from the site and is to be checked.
 - Web_3d, regions, people, keys, options, commands, addresses, prices, dates: as before, it says that it does not know.
