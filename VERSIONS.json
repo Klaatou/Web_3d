@@ -1,7 +1,7 @@
 {
  "assistant_server.py": {
-  "hash": "2017b250f89ee744ca1bf3af099d2a04ac11f638c09bc79395a8f11eb8fb989d",
-  "version": "1.16.97 (30/12/2026)"
+  "hash": "c09610cc74c5d2db4db3a7631c02a902ffcf858ac97cef7a5c145c690393f868",
+  "version": "1.16.98 (30/12/2026)"
  },
  "carte.html": {
   "hash": "52267f75bb7aee21030eef8205e97be7aa4316b3b0754a57ba054506bf329b5a",
@@ -43,9 +43,13 @@
   "hash": "22f8c0ff94d78ffd99dc8c2870f70553fa571a856442e5a617e0b0ffff03a539",
   "version": "1.16.72 (28/12/2026)"
  },
+ "orbia.py": {
+  "hash": "2b4af7e752ec8ebafa23870195c11a912b83f6933fc03e45b16e0924f292f11c",
+  "version": "1.16.98 (30/12/2026)"
+ },
  "presence_server.py": {
-  "hash": "1260fe6da4b276df8a7f627e3a31dbe876df5400b81e5b5c9d16a983aada5874",
-  "version": "1.16.96 (30/12/2026)"
+  "hash": "e1e090c8fe0f858b217021ed2424d1c29e9249f1ac36e34e9e22dc635af2e379",
+  "version": "1.16.98 (30/12/2026)"
  },
  "web3d_gui.py": {
   "hash": "da8df442660a13e2f467b1a4906889d0b113cd74d5ebec7c4e4941c716238f2b",

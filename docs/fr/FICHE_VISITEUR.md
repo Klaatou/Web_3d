@@ -15,6 +15,7 @@
 - **Danser** : un clic sur une orbe de danse ; un pas arrête. Le créateur ou le DJ la pose.
 - **Parler** : **Entrée** ouvre le chat, **Échap** le ferme, **B** le replie. Un clic sur un pseudo ouvre un message privé.
 - **Retrouver quelqu'un** : un clic sur « N visiteurs en ligne », puis « Rejoindre ».
+- **Orbia (IA)** : dans certaines régions, une sphère dorée qui répond aux questions. Écrire « Orbia » puis la question dans le chat, ou un message privé. « Orbia, laisse-moi » : elle se tait. Elle ne lit que ce qui lui est adressé ; la question et la réponse vont à l'IA et au journal de l'hôte, parfois à une IA en ligne ; d'un message privé, le journal ne garde pas le texte.
 - **Son** : **N** coupe ou rétablit la radio, la musique et les vidéos.
 - **Avatar, taille, couleur, pseudo, langue** : fenêtre Réglages, touche **O**. Femme, homme, renard, formes simples, ou « Mon avatar (GLB)… » pour prendre son propre fichier GLB ou VRM.
 - **Téléphone et tablette** : des boutons à l'écran remplacent le clavier.

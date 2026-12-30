@@ -15,6 +15,7 @@ Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se 
 - **Passe-muraille** (1.16.82) : passer à travers les murs et les objets, pour soi seul. Depuis la 1.16.84, ce bouton et la plupart des autres sont dans **Menu**.
 - **Une région dans un seul fichier** : la page autonome s'ouvre d'un double clic, avec les avatars et les danses depuis la 1.16.85 (manuel § 6.19).
 - **Assistant IA** (1.16.60) : facultatif, sur la page d'accueil ; il répond aux questions des visiteurs d'après la documentation (manuel § 10.32).
+- **Orbia** (1.16.98) : facultative, une IA dans les régions, avec les réponses de cet assistant (manuel § 10.33).
 - **Revenir en arrière** (1.15.295) : Retour arrière remonte les sauts un par un, même vers une autre région ou un autre site ; la fenêtre **Lieux** garde les endroits visités, dans le navigateur ou dans un fichier du PC commun à plusieurs sites (manuel § 7.75).
 - **La vie des OAR** (1.15.221 à 1.15.294) : lumières et lampes de nuit, arrêtées par les murs ; flammes et textures animées ; particules ; objets qui tournent ou se déplacent ; sons d'ambiance ; portes et tiroirs au clic ; textes flottants ; prims souples. Les scripts eux-mêmes ne tournent pas : la page reprend leurs effets les plus courants. Réglages pour couper ce qui est lourd (manuel § 3.4, § 5.26 à § 5.28, § 6.18).
 - **Alléger** (1.15.281 à 1.15.285) : tuiles, régions en un seul GLB et exports compressés (manuel § 4.2).
@@ -47,8 +48,6 @@ Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se 
 1. **Nom stable du serveur de présence** : le site a son nom de domaine, pas encore le serveur.
 2. **Page de présentation** : en ligne (français et anglais) ; à compléter : contact, procédure de retrait, mentions légales.
 3. **Idées** : zones média restantes (page en iframe de la page, hors fenêtre flottante ; faits : la musique, zones radio et audio, la vidéo sur un écran, zone `video`, et le lien en fenêtre flottante, clé `frame`), images en région en tuiles, livre d'or (facultatif, peut être externe) ; extraire chaque bâtiment d'un grand OAR en GLB séparé pour recomposer des régions (fait : `extraire_batiments.py`, la composition se fait dans Blender) ; méga-région (étude dans `docs/fr/ETUDE_MEGAREGION.md`, rien n'est codé) ; PNG et WebP animés.
-
-4. **Prévus, rien n'est codé** : régler une lampe depuis la page (couleur, force, portée) ; garder sur son disque les modifications faites dans une région, puis les remettre ; un guide IA présent dans les régions.
 
 ## 4. Où lire quoi
 

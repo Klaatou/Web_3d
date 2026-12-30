@@ -145,6 +145,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `noExport`     | oui / non | `false`    | 1.15.119 : `true` retire le bouton **Exporter** (objet seul) de la bulle du clic pour les visiteurs ; le créateur le garde (`MANUEL.md` § 7.73) ; écrit par `--no-export` de `glb2html.py` (1.15.200 ; `--allow-export` retire la clé) et par défaut par `oars2site.py` pour une région neuve | `--no-export`, à la main, `tools/config_regions.py` |
 | `noEdit`       | oui / non | `false`    | 1.15.246 : `true` interdit aux visiteurs de prendre, déplacer, effacer, restaurer et importer des objets ; le créateur garde tout, le serveur de présence refuse aussi ces messages (`MANUEL.md` § 7.74) ; écrit par `--no-edit-objects` | `--no-edit-objects` / `--allow-edit-objects` |
 | `noImport`     | oui / non | `false`    | 1.15.280 : `true` réserve **Importer GLB** au créateur ; sans cette clé, tout visiteur en promenade peut importer un GLB (`noEdit` l'interdit aussi) ; le serveur de présence refuse aussi | à la main, `tools/config_regions.py` |
+| `noGuide`      | oui / non | `false`    | 1.16.98 : `true` : Orbia, le guide IA, ne vient pas dans cette région (`MANUEL.md` § 10.33) ; lu par `orbia.py`, sans effet sur la page | à la main, `tools/config_regions.py` |
 | `noDrive`      | oui / non | `false`    | 1.15.247 : `true` interdit aux visiteurs de **conduire** un objet (indépendant de `noEdit`) ; le créateur garde tout, le serveur de présence refuse aussi (`MANUEL.md` § 7.74) ; écrit par `--no-drive-objects` | `--no-drive-objects` / `--allow-drive-objects` |
 
 **Carte des mondes**
@@ -1198,6 +1199,15 @@ Ce n'est pas un fichier : la page l'écrit dans le nœud de l'objet, à l'export
 | `perDay` | nombre | `300` | questions par jour, tous visiteurs réunis |
 | `maxWaiting` | nombre | `4` | questions traitées en même temps ; au-delà, « occupé » |
 | `log` | texte | vide | journal des questions, relatif à ce fichier ; vide : pas de journal |
+| `guide` | objet | vide | 1.16.98 : Orbia, le guide IA (tableau plus bas) ; absent : aucune question d'Orbia n'est acceptée |
+
+**`guide`**, lu par `orbia.py` et par l'assistant (`MANUEL.md` § 10.33) :
+
+| Clé | Type | Défaut | Ce qu'elle contient |
+| --- | --- | --- | --- |
+| `key` | texte | vide | la clé donnée à `presence_server.py --guide-key`, 8 caractères au moins |
+| `regions` | liste de textes | vide | noms des régions où va Orbia, comme sur la carte ; `"*"` : toutes |
+| `presence` | texte | vide | adresse `wss://...` du serveur de présence ; nécessaire seulement avec `"*"` quand la carte montre plusieurs serveurs : la clé n'est envoyée qu'à celui-là |
 
 **Une IA de `services`** :
 

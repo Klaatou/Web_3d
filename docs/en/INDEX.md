@@ -82,6 +82,7 @@ This page says **which document to read for what**. The French documents carry t
 | type the names key of the map | `MANUAL.md` § 9.16 |
 | set the sea height in the page | `MANUAL.md` § 9.19 |
 | install the AI assistant on my home page, set its AIs and its keys, restart it (`assistant_server.py`) | `SIMPLE_PROCEDURES.md` § 28; `MANUAL.md` § 10.32; `REFERENCE_JSON.md` § 11.23 |
+| have an AI come to my region, Orbia, to answer in the chat; refuse it (`orbia.py`, `noGuide`) | `SIMPLE_PROCEDURES.md` § 34; `MANUAL.md` § 10.33; `REFERENCE_JSON.md` § 11.23 |
 | let the AI assistant know my regions, their creators and their visitors (`map` key) | `MANUAL.md` § 10.32; `REFERENCE_JSON.md` § 11.23 |
 | ask a question, get help | the Discord server: https://discord.gg/BDG9r5gXwr |
 | see other visitors, chat, moderate | `GUIDE.md` § 5; `MANUAL.md` § 10; `PROCEDURES.md` § 6 |

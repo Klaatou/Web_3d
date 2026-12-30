@@ -703,3 +703,34 @@ python .\glb2html.py "CHEMIN\NOM\NOM.glb" -o "CHEMIN\NOM.html"
 - **Après un changement** : refaire le fichier.
 
 Tableau des différences avec une page de site : `MANUEL.md` § 6.19.
+
+## 34. Faire venir Orbia, le guide IA, dans mes régions
+
+**Je veux une IA dans ma région, qui réponde dans le chat.** Il te faut l'assistant du § 28, qui tourne déjà, et ton serveur de présence en 1.16.98.
+
+1. **Choisir une clé** : un mot de passe de 8 caractères au moins, sans espace ni accent, qui ne sert à rien d'autre. Il est à la place de `CLE` plus bas.
+2. **Sur la machine du serveur de présence** : remplacer `presence_server.py`, ajouter `--guide-key CLE` à sa commande de lancement (`lance_presence.sh`, par exemple), puis le relancer.
+3. **Sur la machine de l'assistant** : copier `dist/orbia.py` et `dist/assistant_server.py` dans le dossier de l'assistant.
+4. **Dans `assistant.json`**, ajouter une virgule après la dernière ligne, puis, avec le nom de la région tel qu'il est sur la carte :
+
+```json
+"guide": { "key": "CLE", "regions": ["Nom de la région"] }
+```
+
+5. **Vérifier** : chaque ligne doit commencer par `[OK]`.
+
+```powershell
+python .\orbia.py --check
+```
+
+6. **Lancer**, dans une deuxième fenêtre, celle de l'assistant restant ouverte :
+
+```powershell
+python .\orbia.py
+```
+
+7. **Entrer dans la région** et attendre 15 à 25 secondes, puis écrire dans le chat : « Orbia, qui a créé cette région ? ».
+
+**Toutes les régions** : `"regions": ["*"]`. **Pas dans celle-ci** : `"noGuide": true` dans son `config.json`. **L'arrêter** : **Ctrl + C** dans sa fenêtre.
+
+**Elle ne vient pas ?** Sa fenêtre dit pourquoi. Détails : `MANUEL.md` § 10.33.

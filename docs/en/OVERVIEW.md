@@ -15,6 +15,7 @@ An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around 
 - **Walk through walls** (1.16.82): go through the walls and the objects, for yourself only. Since 1.16.84, this button and most of the others are in **Menu**.
 - **A region in a single file**: the standalone page opens with a double click, with the avatars and the dances since 1.16.85 (manual § 6.19).
 - **AI assistant** (1.16.60): optional, on the home page; it answers the visitors' questions from the documentation (manual § 10.32).
+- **Orbia** (1.16.98): optional, an AI in the regions, with the answers of this assistant (manual § 10.33).
 - **Going back** (1.15.295): Backspace goes back one jump at a time, even to another region or another site; the **Places** window keeps the places visited, in the browser or in a file on the PC shared by several sites (manual § 7.75).
 - **The life of the OARs** (1.15.221 to 1.15.294): lights and night lamps, stopped by the walls; flames and animated textures; particles; objects that turn or move; ambient sounds; doors and drawers on click; floating texts; flexible prims. The scripts themselves do not run: the page reproduces their most common effects. Settings to turn off what is heavy (manual § 3.4, § 5.26 to § 5.28, § 6.18).
 - **Making lighter** (1.15.281 to 1.15.285): compressed tiles, single-GLB regions and exports (manual § 4.2).
@@ -47,8 +48,6 @@ An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around 
 1. **Stable name for the presence server**: the site has its domain name, not yet the server.
 2. **Presentation page**: online (French and English); to complete: contact, removal procedure, legal notices.
 3. **Ideas**: remaining media zones (page iframe inside the scene, apart from the floating window; done: music, radio and audio zones, video on a screen, `video` zone, and the link in a floating window, `frame` key), pictures in a tiled region, guest book (optional, can be external); extract each building of a large OAR into a separate GLB to recompose regions (done: `extraire_batiments.py`, the composition is done in Blender); mega-region (study in `docs/fr/ETUDE_MEGAREGION.md`, in French, nothing coded); animated PNG and WebP.
-
-4. **Planned, nothing coded**: setting a lamp from the page (colour, strength, range); keeping on one's disk the changes made in a region, then putting them back; an AI guide present in the regions.
 
 ## 4. Where to read what
 

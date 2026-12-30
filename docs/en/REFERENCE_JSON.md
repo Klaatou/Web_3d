@@ -145,6 +145,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `noExport`     | yes / no | `false`    | 1.15.119: `true` removes the **Export** button (object alone) from the click bubble for visitors; the creator keeps it (`MANUAL.md` § 7.73); written by `--no-export` of `glb2html.py` (1.15.200; `--allow-export` removes the key) and by default by `oars2site.py` for a new region | `--no-export`, by hand, `tools/config_regions.py` |
 | `noEdit`       | yes / no | `false`    | 1.15.246: `true` forbids visitors to take, move, delete, restore and import objects; the creator keeps everything, the presence server also refuses these messages (`MANUAL.md` § 7.74); written by `--no-edit-objects` | `--no-edit-objects` / `--allow-edit-objects` |
 | `noImport`     | yes / no | `false`    | 1.15.280: `true` keeps **Import GLB** for the creator; without this key, any visitor in walk mode can import a GLB (`noEdit` forbids it too); the presence server also refuses | by hand, `tools/config_regions.py` |
+| `noGuide`      | yes / no | `false`    | 1.16.98: `true`: Orbia, the AI guide, does not come to this region (`MANUAL.md` § 10.33); read by `orbia.py`, no effect on the page | by hand, `tools/config_regions.py` |
 | `noDrive`      | yes / no | `false`    | 1.15.247: `true` forbids visitors to **drive** an object (independent of `noEdit`); the creator keeps everything, the presence server also refuses (`MANUAL.md` § 7.74); written by `--no-drive-objects` | `--no-drive-objects` / `--allow-drive-objects` |
 
 **World map**
@@ -1198,6 +1199,15 @@ Written by hand, next to `assistant_server.py` or given by `--config`. It holds 
 | `perDay` | number | `300` | questions per day, all visitors together |
 | `maxWaiting` | number | `4` | questions handled at the same time; beyond, "busy" |
 | `log` | text | empty | log of the questions, relative to this file; empty: no log |
+| `guide` | object | empty | 1.16.98: Orbia, the AI guide (table below); absent: no question from Orbia is accepted |
+
+**`guide`**, read by `orbia.py` and by the assistant (`MANUAL.md` § 10.33):
+
+| Key | Type | Default | What it holds |
+| --- | --- | --- | --- |
+| `key` | text | empty | the key given to `presence_server.py --guide-key`, at least 8 characters |
+| `regions` | list of texts | empty | names of the regions where Orbia goes, as on the map; `"*"`: all |
+| `presence` | text | empty | address `wss://...` of the presence server; only needed with `"*"` when the map shows several servers: the key is sent to that one only |
 
 **An AI of `services`**:
 

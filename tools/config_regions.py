@@ -49,6 +49,7 @@ REGLAGES = [
     ("mapUrl", "py.cfgreg.lbl.mapUrl", "texte"),
     ("noExport", "py.cfgreg.lbl.noExport", "bool"),
     ("noImport", "py.cfgreg.lbl.noImport", "bool"),
+    ("noGuide", "py.cfgreg.lbl.noGuide", "bool"),
 ]
 
 
@@ -83,7 +84,7 @@ def calculer(cfg, nom, choix):
     """Nouveau dictionnaire (ordre des cles conserve) et liste des changements (cle, ancien, nouveau). choix : cle -> valeur, seulement les reglages appliques."""
     new = dict(cfg)
     for cle, val in choix.items():
-        if cle in ("noExport", "noImport"):
+        if cle in ("noExport", "noImport", "noGuide"):
             if val:
                 new[cle] = True
             else:
@@ -163,7 +164,7 @@ def cli(argv):
     ap.add_argument("--apply", action="store_true", help=_tr("py.cfgreg.apply_help"))
     ap.add_argument("--presence-url", dest="presenceUrl", help=_tr("py.cfgreg.lbl.presenceUrl"))
     ap.add_argument("--room", dest="room", help=_tr("py.cfgreg.room_help"))
-    for cle, a, b in (("spectate", "--spectate", "--no-spectate"), ("chat", "--chat", "--no-chat"), ("fly", "--fly", "--no-fly"), ("walk", "--walk", "--no-walk"), ("noExport", "--no-export", "--allow-export"), ("noImport", "--no-import", "--allow-import")):
+    for cle, a, b in (("spectate", "--spectate", "--no-spectate"), ("chat", "--chat", "--no-chat"), ("fly", "--fly", "--no-fly"), ("walk", "--walk", "--no-walk"), ("noExport", "--no-export", "--allow-export"), ("noImport", "--no-import", "--allow-import"), ("noGuide", "--no-guide", "--allow-guide")):
         ap.add_argument(a, dest=cle, action="store_const", const=True, help=_tr("py.cfgreg.help_on." + cle))
         ap.add_argument(b, dest=cle, action="store_const", const=False, help=_tr("py.cfgreg.help_off." + cle))
     ap.add_argument("--map-url", dest="mapUrl", help=_tr("py.cfgreg.lbl.mapUrl"))

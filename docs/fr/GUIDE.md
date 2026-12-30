@@ -120,3 +120,4 @@ Tous sont dans le dossier `dist` du dépôt.
 | `carte.html` | la carte des mondes en page seule |
 | `presence_server.py` | serveur de présence : positions, chat, modération |
 | `assistant_server.py` | assistant IA facultatif de la page d'accueil : répond aux questions des visiteurs (manuel § 10.32) |
+| `orbia.py` | Orbia, le guide IA dans les régions, à côté de `assistant_server.py` (manuel § 10.33) |

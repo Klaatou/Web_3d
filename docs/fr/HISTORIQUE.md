@@ -802,6 +802,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 30/12/2026 |            | 1.16.95 | Lot 1.16.95 : `RESSOURCES_GLB.md`, sites de ressources 3D ; assistant IA : mention « réponse générale » corrigée |
 | 30/12/2026 |            | 1.16.96 | Lot 1.16.96 : Orbia, le guide IA, première partie : la sphère, sa clé, ses comptes |
 | 30/12/2026 |            | 1.16.97 | Lot 1.16.97 : assistant IA : un document court est lu en entier |
+| 30/12/2026 |            | 1.16.98 | Lot 1.16.98 : Orbia parle : `orbia.py` |
 
 ## Commandes utiles
 

@@ -10,5 +10,6 @@
  "perVisitorPerDay": 10,
  "perDay": 300,
  "maxWaiting": 4,
- "log": "assistant.jsonl"
+ "log": "assistant.jsonl",
+ "guide": { "key": "", "regions": [], "presence": "" }
 }

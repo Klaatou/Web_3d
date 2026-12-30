@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.16.96 (30/12/2026)"
-MARK = "847efa92"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.16.98 (30/12/2026)"
+MARK = "b54d7348"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -2713,7 +2713,7 @@ async def handler(ws):
                 await ws.send(json.dumps({"t": "guideerr", "why": why}))
                 return
             for g in guides(room):      # l'ancien, dont la connexion n'est pas encore tombee
-                await g.ws.close()
+                await g.ws.close(4009, "replaced")      # 1.16.98 : code a part : deux orbia.py lances a la fois ne se chassent pas sans fin
             PER_IP[ipk] -= 1      # ne prend pas de place dans la limite par adresse
             counted = False
         spectator = bool(msg.get("spectator")) and not guide
@@ -3100,7 +3100,8 @@ async def handler(ws):
                     await send_safe(ws, json.dumps({"t": "notice", "text": _tr("py.presence.trop_de_messages_patiente_quelques_secondes")}))
                     continue
                 peer.chat_times.append(now)
-                ent = hist_add(room, pid, peer.name, text) if (OPTS.history > 0 or OPTS.history_file) else {"n": 0, "t": int(time.time())}
+                garde = (OPTS.history > 0 or OPTS.history_file) and not (peer.guide and m.get("tmp") is True)      # 1.16.98 : la phrase d'accueil du guide IA n'encombre pas l'historique
+                ent = hist_add(room, pid, peer.name, text) if garde else {"n": 0, "t": int(time.time())}
                 log(_tr("py.presence.chat"), room, peer.who(), text)
                 await broadcast(room, {"t": "chat", "id": pid, "name": peer.name, "text": text, "n": ent["n"], "ts": ent["t"]})
             elif t == "dm":

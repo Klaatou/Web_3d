@@ -2614,9 +2614,24 @@ A separate, optional program, not linked to the presence server. Step by step in
 - **On a Linux server**: service model `deploy/web3d-assistant.service` (**not tried**).
 - **Tried**: `tests/assistant_server.py`, with fake AIs; by Klaatou on 28/12/2026: a local AI, Groq, OpenRouter, French, English, Italian, German, Cloudflare tunnel. The map (1.16.87): with a real `presence_server.py` and fake AIs. **Not tried**: the restart on Windows; the map read through Cloudflare.
 
-### 10.33 Orbia, the AI guide in the regions: `--guide-key` (1.16.96)
+### 10.33 Orbia, the AI guide in the regions: `orbia.py` (1.16.96, 1.16.98)
 
-Orbia is an AI that enters a region like a visitor, as a golden sphere floating at head height, and answers questions in the chat. The program that makes it speak, `orbia.py`, **is not delivered yet**; this paragraph describes what the presence server and the page can already do.
+Orbia is an AI that enters a region like a visitor, as a golden sphere floating at head height, and answers questions in the chat. Step by step installation: `SIMPLE_PROCEDURES.md` § 34.
+
+**What it does** (`orbia.py`, 1.16.98)
+
+- **It comes** 15 to 25 seconds after a walking visitor arrives, comes down a few metres away from them, introduces itself in one sentence, in French and in English, then keeps quiet. A newcomer is greeted in turn, at most one sentence per region every three minutes, and once per day and per person. This sentence is not kept in the chat history. It can be in several regions at the same time.
+- **Calling it**: write its name anywhere in a chat sentence ("Orbia, who created this region?"; "Orbi" works too), or write to it in private, without its name: it then answers in private. It comes two metres away. "Orbia, come here" makes it come.
+- **Making it quiet**: "Orbia, leave me alone". If there is nobody else, it leaves, and comes back when somebody else arrives or at the next visit. Otherwise it stays; saying its name is enough to call it back.
+- **Answers**: three messages of 200 characters at most; the rest is in the documentation. It only remembers the previous question of each person, for five minutes.
+- **What is not addressed to it** is none of its business: neither kept, nor sent to an AI.
+- **Where its answers come from**: from `assistant_server.py` (§ 10.32), with the same documentation, the same map, the same AIs and the same limits. `orbia.py` has neither AI keys nor directives. The assistant also receives the region, its creator, its description and the number of walking visitors. Assistant stopped: it does not come; if it stops during a visit, Orbia says so.
+- **Log**: the one of the assistant, with the nickname (`who`) and the region (`region`) added. Of a private message it only keeps `private`, the nickname and the region: neither the question nor the answer.
+- **Refusing Orbia in a region**: `"noGuide": true` in its `config.json` (`tools/config_regions.py`, `--no-guide`). It reads it before coming, and reads it again after ten minutes at least. Chat off (`"chat": false`) or unreadable file: it does not come.
+- **Where it goes**: the regions of `guide.regions`, in `assistant.json` (`REFERENCE_JSON.md` § 11.23), which must be on the map of the site with their room. This setting is read again when it changes. `orbia.py` does not restart by itself when its program changes.
+- **Only one `orbia.py`** per server: a second one takes the place of the first, which tries again ten minutes later.
+
+**What the presence server knows about it** (1.16.96)
 
 - **The key**: `presence_server.py --guide-key SECRET` (at least 8 characters). Only a program that presents it enters as a guide. Without this option, nobody can. `--guide-name` changes the name (Orbia by default).
 - **Its name is protected**: a visitor who asks for it, even followed by "(AI)", gets a `Visiteur#...` name. The page writes "(AI)" after the name of the guide, everywhere.
@@ -2625,7 +2640,7 @@ Orbia is an AI that enters a region like a visitor, as a golden sphere floating 
 - **What it can do**: move, speak in the chat, write in private. The server ignores everything else: objects, doors, DJ, versions. It does not appear in the voice lists.
 - **Where to find it**: "Visitors" window (click on the number of visitors), to join it or write to it.
 - **An older page** shows it as an ordinary visitor.
-- **Tried**: `tests/guide_ia.py`, with a fake Orbia.
+- **Tried**: `tests/guide_ia.py`; `tests/orbia.py`, with the real presence server, the real assistant and a fake AI. **Not tried**: a real region, a real AI, Windows.
 
 ## 11. JSON file reference (v43)
 

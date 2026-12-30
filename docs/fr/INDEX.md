@@ -83,6 +83,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | régler la hauteur de la mer dans la page | `MANUEL.md` § 9.19 |
 | installer l'assistant IA sur ma page d'accueil, régler ses IA et ses clés, le relancer (`assistant_server.py`) | `PROCEDURES_SIMPLES.md` § 28 ; `MANUEL.md` § 10.32 ; `REFERENCE_JSON.md` § 11.23 |
 | faire connaître mes régions, leurs créateurs et leurs visiteurs à l'assistant IA (clé `map`) | `MANUEL.md` § 10.32 ; `REFERENCE_JSON.md` § 11.23 |
+| faire venir une IA dans ma région, Orbia, pour répondre dans le chat ; la refuser (`orbia.py`, `noGuide`) | `PROCEDURES_SIMPLES.md` § 34 ; `MANUEL.md` § 10.33 ; `REFERENCE_JSON.md` § 11.23 |
 | poser une question, demander de l'aide | le serveur Discord : https://discord.gg/BDG9r5gXwr |
 | voir les autres visiteurs, chatter, modérer | `GUIDE.md` § 5 ; `MANUEL.md` § 10 ; `PROCEDURES.md` § 6 |
 | écrire en privé à un visiteur, ignorer quelqu'un ou ne plus l'ignorer ; refuser les messages privés (`--no-dm`) | `MANUEL.md` § 7.25 et § 10.27 |

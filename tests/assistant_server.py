@@ -54,7 +54,7 @@ for l, q, av, mot in (("fr", J1, "", '"radio": ['), ("fr", J2, J1, '"radio": [')
 r = [m for m in docs["fr"].morceaux if A.SOUS in m[1]]
 rapport(len(r) > 15 and all("{" in m[3] for m in r) and not any("<form" in m[3] for d in docs.values() for m in d.morceaux), "exemples JSON : un paragraphe chacun, sous son titre ; pas le HTML", len(r))
 rapport([docs["fr"].chercher(q, avant=J1)[0][1][:3] for q in ("comment installer l'assistant IA ?", "comment s'asseoir sur un banc ?")] == ["28.", "22."], "changer de sujet : la question d'avant ne prend pas le dessus")
-bloc = re.findall(r"```json\n(.*?)```", (ROOT / "docs" / "fr" / "PROCEDURES_SIMPLES.md").read_text(encoding="utf-8").split("## 29. ")[1], re.S)
+bloc = re.findall(r"```json\n(.*?)```", (ROOT / "docs" / "fr" / "PROCEDURES_SIMPLES.md").read_text(encoding="utf-8").split("## 29. ")[1].split("\n## 30. ")[0], re.S)
 rapport(len(bloc) == 6 and all(json.loads(b)["pos"] for b in bloc), "procédure 29 : six blocs JSON valides")
 rapport(docs["fr"].chercher("xyzzy") == [] and docs["fr"].chercher("") == [], "question sans mot connu : aucun paragraphe")
 rapport(all(len(m[3]) <= A.MAX_MORCEAU for d in docs.values() for m in d.morceaux), "aucun paragraphe trop long")

@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Tests 1.16.98 : orbia.py, le guide IA dans les regions, avec le vrai presence_server.py, le vrai assistant_server.py, une fausse IA et un site local ; temps d'attente raccourcis.
+
+ 1. sans connexion : son nom, les ordres (laisse-moi, viens, merci), la coupe en trois messages ;
+ 2. assistant.json : cle, regions inconnues, plusieurs serveurs de presence sur la carte ; --check ;
+ 3. region : elle vient, se place, salue une fois sans encombrer l'historique, se tait, repond en public et en prive, transmet la region et la question d'avant, note pseudo et region (rien du texte prive),
+    limite du jour, assistant arrete, « laisse-moi », noGuide, region retiree, region videe, deux orbia.py a la fois ;
+ 4. page : elle s'approche et sa reponse s'affiche.
+Non teste : une vraie IA, une vraie region, Windows.   Lancer : python tests/orbia.py (apres python build.py)"""
+import asyncio, functools, http.server, importlib.util, json, math, os, shutil, subprocess, sys, threading, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from h37 import *
+import h37
+import asseoir as R
+from asseoir import Page, Handler
+
+CLE = "cle-de-test-orbia"
+os.environ["WEB3D_LANG"] = "fr"
+d = tmp / "hal"; d.mkdir()
+for n in ("orbia.py", "assistant_server.py"):
+    shutil.copy(DIST / n, d / n)
+spec = importlib.util.spec_from_file_location("orbia_mod", d / "orbia.py"); O = importlib.util.module_from_spec(spec); sys.path.insert(0, str(d)); spec.loader.exec_module(O)
+O.RELEVE, O.ARRIVEE, O.PRESENTE, O.ECART, O.PAUSE, O.ENTRE_SALUTS = 0.5, 1.0, 0.8, 0.75, 1.0, 4.0
+dits = []; O.dire = lambda t: dits.append(t)
+RECU, REPONSE = [], ["Bonne réponse.\nSOURCES: 0"]
+
+
+class Ia(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_POST(self):
+        RECU.append(json.loads(self.rfile.read(int(self.headers["Content-Length"])).decode("utf-8"))["messages"]); b = json.dumps({"choices": [{"message": {"content": REPONSE[0]}}]}).encode("utf-8")
+        self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+
+
+def sert(h):
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h); threading.Thread(target=s.serve_forever, daemon=True).start(); return s, s.server_address[1]
+
+
+async def main():
+    import websockets
+    from playwright.async_api import async_playwright
+    print("--- 1. sans connexion")
+    rapport([O.ordre(x)[0] for x in ("", "laisse-moi", "Bonjour, laisse-moi tranquille stp", "va-t'en !", "leave me alone, please", "viens ici", "come here", "merci beaucoup", "tu es là ?", "are you there?", "salut")] == ["oui", "laisse", "laisse", "laisse", "laisse", "viens", "viens", "merci", "oui", "oui", "oui"], "ordres compris")
+    rapport([O.ordre(x)[0] for x in ("comment voler ?", "laisse-moi te demander comment voler", "bonjour, qui a créé cette région ?", "merci, et pour nager ?", "why is it so dark here")] == [""] * 5, "et les questions restent des questions")
+    t = "Une phrase de taille moyenne, pour voir comment la coupe se fait. " * 14; m = O.decouper(t, "Ada : ", " (suite)")
+    rapport(len(m) == 3 and all(len(x) <= 200 for x in m) and m[0].startswith("Ada : ") and m[0].endswith(".") and m[2].endswith("(suite)") and O.decouper("court") == ["court"] and max(map(len, O.decouper("x" * 900, "", " (s)"))) <= 200 and len(O.SALUT.format("Orbia")) <= 200, "trois messages de 200 caracteres au plus", m)
+
+    print("--- 2. reglage"); ia, pia = sert(Ia); site = tmp / "site"; site.mkdir(); sv, ps = sert(functools.partial(Handler, directory=str(site))); u = f"http://127.0.0.1:{ps}"
+    pres, port = lancer_presence("--max-per-ip", "50", "--chat-burst", "50", "--guide-key", CLE); w = f"ws://127.0.0.1:{port}"; vid = 'const viewer = createViewer('
+    s = site / "Ile"; s.mkdir(); R.region(s / "Ile.glb"); html(s / "Ile.glb", "--shared-shell", site / "index.html", "-o", s / "Ile.html", "--presence-url", w, "--room", "ile", "--no-sea"); f = site / "index.html"; f.write_text(f.read_text(encoding="utf-8").replace(vid, "const viewer = window.__v = createViewer(", 1), encoding="utf-8")
+    (site / "Clos").mkdir(); (site / "Clos" / "Clos.config.json").write_text('{"noGuide": true}', encoding="utf-8")
+    fiches = [{"name": "Île de la Paix", "url": "index.html?region=Ile/Ile", "room": "ile", "presence": w}, {"name": "Le Clos", "url": "index.html?region=Clos/Clos", "room": "clos", "presence": w}, {"name": "Perdue", "url": "index.html?region=Rien/Rien", "room": "perdue", "presence": w}, {"name": "Chez Bob", "url": "https://bob.example/b.html", "room": "b", "presence": "wss://bob.example"}]
+    (site / "regions.json").write_text(json.dumps({"regions": fiches}), encoding="utf-8"); (site / "categories.json").write_text(json.dumps({"regions": {"Ile": {"by": "Ada Nord", "cat": ["Nature"], "desc": {"fr": "Une petite île calme.", "en": "A small quiet island."}}}}), encoding="utf-8")
+    c = d / "assistant.json"; reg = {"origins": ["https://site.example"], "map": u, "services": [{"name": "F", "url": f"http://127.0.0.1:{pia}/v1", "model": "m"}], "perVisitorPerDay": 4, "log": "j.jsonl", "guide": {"key": CLE, "regions": ["ile de la paix"]}}
+    ecrit = lambda **g: (c.write_text(json.dumps(dict(reg, guide=dict(reg["guide"], **g))), encoding="utf-8"), os.utime(c, (time.time(), ecrit.t)), setattr(ecrit, "t", ecrit.t + 5)); ecrit.t = time.time() - 10000
+    G = lambda pa=9: O.Guide(str(c), f"http://127.0.0.1:{pa}")
+    ecrit(key="court"); a = G().lire(); ecrit(regions=[]); b = G().lire(); ecrit(regions=["Atoll"]); e = G().lire(); rapport("guide" in a and "{0}" not in a and "regions" in b and "Atoll" in dits[-1] and "carte" in e, "cle trop courte, sans region, region inconnue : refus clairs", (a, b, e, dits))
+    ecrit(regions=["*"]); a = G().lire(); ecrit(regions=["*"], presence=w); g = G(); rapport(w in a and "bob" in a and g.lire() == "" and [r["nom"] for r in g.choix] == ["Île de la Paix", "Le Clos", "Perdue"], "toutes les regions : la cle ne part que vers le serveur choisi", (a, g.choix))
+    ecrit(regions=["Île de la Paix", "clos", "Perdue"]); pa = port_libre() if "port_libre" in globals() else 18766
+    lance = lambda: subprocess.Popen([sys.executable, str(d / "assistant_server.py"), "--docs", str(ROOT / "docs"), "--port", str(pa), "--proxy-header", "X-Forwarded-For"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    ass = lance(); g = G(pa)
+    for _ in range(80):
+        if O.Assistant(g.adresse, CLE).la(): break
+        await asyncio.sleep(0.25)
+    r = subprocess.run([sys.executable, str(d / "orbia.py"), "--check", "--assistant", g.adresse], capture_output=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"), timeout=60); L = r.stdout.splitlines()
+    rapport(r.returncode == 1 and [x[:4] for x in L] == ["[OK]", "[OK]", "[OK]", "[--]", "[--]"] and "noGuide" in L[3], "--check : assistant, cle, trois regions dont une fermee et une sans config.json", r.stdout + r.stderr)
+    rapport(O.Assistant(g.adresse, "mauvaise-cle").demander("/ask", {"question": "x", "guide": {"key": "mauvaise-cle"}})[0] == 403 and not RECU, "l'assistant refuse une autre cle")
+
+    print("--- 3. region"); threading.Thread(target=g.tourner, daemon=True).start()
+    async def ouvre(n, room="ile", **k):
+        x = await websockets.connect(w); await x.send(json.dumps(dict({"t": "hello", "room": room, "name": n, "uid": n[0].lower() * 20}, **k))); return x, json.loads(await x.recv())
+    async def lire(x, t=1.0, jusqu=None):
+        r, fin = [], time.time() + (t if not jusqu else 12)
+        while time.time() < fin:
+            try: r.append(json.loads(await asyncio.wait_for(x.recv(), max(0.01, fin - time.time()))))
+            except Exception: break
+            if jusqu and jusqu(r[-1]): break
+        return r
+    dit = lambda x, **m: x.send(json.dumps(m)); chats = lambda r: [m["text"] for m in r if m["t"] == "chat" and m.get("id") != moi and "Bob" != m.get("name")]
+    clos, _ = await ouvre("Zoe", "clos"); perd, _ = await ouvre("Zed", "perdue")
+    a, wa = await ouvre("Ada"); moi = wa["id"]; await dit(a, t="pos", p=[10, 2, 10], yaw=0); r = await lire(a, jusqu=lambda m: m["t"] == "join"); o = r[-1]; rapport(o.get("guide") == 1 and o["name"] == "Orbia", "quelqu'un se promene : elle vient", o)
+    r = await lire(a, 3); po = [m for m in r if m["t"] == "pos"]; x = po[-1]["p"]; rapport(len(po) > 3 and po[0]["p"][1] > 5 and abs(x[1] - 2) < 0.01 and 2 < math.hypot(x[0] - 10, x[2] - 10) < 5 and x[2] < 10, "elle descend, et se place a quelques metres devant", (po[:1], po[-1:])); ch = chats(r); rapport(len(ch) == 1 and "Orbia" in ch[0] and "Hello" in ch[0], "une phrase d'accueil, en deux langues", ch)
+    fx, fz = -math.sin(po[-1]["yaw"]), -math.cos(po[-1]["yaw"]); n = math.hypot(10 - x[0], 10 - x[2]); rapport(fx * (10 - x[0]) / n + fz * (10 - x[2]) / n > 0.98, "tournee vers le visiteur", po[-1])
+    await dit(a, t="chat", text="Quel bel endroit, non ?"); r = await lire(a, 2); rapport(chats(r) == [] and RECU == [], "on ne lui parle pas : ni reponse, ni envoi a une IA", (chats(r), RECU))
+    await dit(a, t="pos", p=[60, 5, 10], yaw=1.5); await dit(a, t="chat", text="orbia tu es là ?"); r = await lire(a, 5); po = [m["p"] for m in r if m["t"] == "pos"]; rapport(chats(r) == [O.DITS["fr"]["oui"]] and po and 1.5 < math.dist(po[-1], [60, 5, 10]) < 3 and RECU == [], "« tu es là ? » : elle repond sans IA, et s'approche", (chats(r), po[-1:]))
+    await dit(a, t="chat", text="Orbia, qui a créé cette région ?"); r = await lire(a, jusqu=lambda m: m["t"] == "chat" and m["id"] != moi); q = RECU[-1]; rapport(chats(r) == ["Bonne réponse."] and "LIEU\nÎle de la Paix | créateur : Ada Nord" in q[1]["content"] and "petite île calme" in q[1]["content"] and "ici, en ce moment : 1" in q[1]["content"] and "guide" in q[0]["content"] and q[1]["content"].endswith("QUESTION\nqui a créé cette région ?"), "question : region, createur et description donnes a l'IA", (chats(r), q[1]["content"][-900:]))
+    REPONSE[0] = "Phrase longue qui explique le vol dans une région, avec les touches et le détail. " * 12 + "\nSOURCES: 0"; b, wb = await ouvre("Bob"); await dit(b, t="pos", p=[0, 0, 0], yaw=0); await lire(a, 0.5); rapport(not any("Hello" in m["text"] for m in wb["history"]) and any("Bonne" in m["text"] for m in wb["history"]), "historique : ses reponses, pas sa phrase d'accueil", wb["history"])
+    await dit(a, t="chat", text="Orbi et pour voler ?"); r = await lire(a, 6); ch = [x for x in chats(r) if "Hello" not in x]; rapport(len(ch) == 3 and ch[0].startswith("Ada : ") and ch[2].endswith(O.DITS["fr"]["suite"]) and "Question d'avant : qui a créé cette région ?" in RECU[-1][1]["content"], "a plusieurs : le nom devant ; trois messages, la suite dans la documentation", ch); rapport(sum("Hello" in x for x in chats(r)) == 1, "le nouveau venu est salue", chats(r))
+    REPONSE[0] = "Rien de secret.\nSOURCES: 0"; await dit(b, t="dm", to=o["id"], text="mon secret bleu"); r = await lire(b, jusqu=lambda m: m["t"] == "dm" and not m.get("self")); ra = await lire(a, 1); rapport(r[-1]["text"] == "Rien de secret." and chats(ra) == [], "message prive : reponse privee, sans dire son nom", (r[-1], chats(ra)))
+    await dit(b, t="chat", text="Orbia, et ensuite ?"); await lire(b, jusqu=lambda m: m["t"] == "chat" and "secret" in m["text"]); rapport("secret bleu" not in RECU[-1][1]["content"], "une question privee ne ressort pas dans le chat", RECU[-1][1]["content"][-300:])
+    j = [json.loads(x) for x in (d / "j.jsonl").read_text(encoding="utf-8").splitlines()]; rapport([(x["who"], x["region"], x["question"], x.get("private")) for x in j] == [("Ada", "Île de la Paix", "qui a créé cette région ?", None), ("Ada", "Île de la Paix", "et pour voler ?", None), ("Bob", "Île de la Paix", None, True), ("Bob", "Île de la Paix", "et ensuite ?", None)] and j[2]["answer"] is None and "secret bleu" not in str(j), "journal : pseudo et region ; du message prive, ni question ni reponse", j)
+    for i in range(3):
+        await dit(a, t="chat", text=f"Orbia, question numéro {i} ?"); r = await lire(a, jusqu=lambda m: m["t"] == "chat" and m["text"].startswith("Ada : ")); await asyncio.sleep(0.8)
+    rapport(r[-1]["text"].endswith(O.DITS["fr"]["quota"]), "limite du jour, par visiteur : elle le dit", r[-1]); n = len(RECU)
+    ass.kill(); ass.wait(); await dit(b, t="chat", text="Orbia, how do I fly?"); r = await lire(b, jusqu=lambda m: m["t"] == "chat" and m["text"].startswith("Bob : ")); rapport(r[-1]["text"].endswith(O.DITS["en"]["down"]), "assistant arrete : elle le dit, dans la langue de la question", r[-1]); await lire(a, 0.8)
+    await dit(a, t="chat", text="Orbia, laisse-moi"); r = await lire(a, 2); rapport([x for x in chats(r)] == ["Ada : " + O.DITS["fr"]["laisse"]], "« laisse-moi », avec quelqu'un d'autre : elle reste", chats(r)); await b.close(); await lire(a, 1)
+    ass = lance(); await dit(a, t="chat", text="Orbia va-t'en"); r = await lire(a, jusqu=lambda m: m["t"] == "leave"); rapport(chats(r) == [O.DITS["fr"]["pars"]] and r[-1]["id"] == o["id"], "seul avec elle : elle s'en va", r[-2:]); r = await lire(a, 5); rapport(r == [], "et ne revient pas", r)
+    for _ in range(60):
+        if g.assistant.la(): break
+        await asyncio.sleep(0.25)
+    b, _ = await ouvre("Bob"); await dit(b, t="pos", p=[0, 0, 0], yaw=0); r = await lire(a, jusqu=lambda m: m["t"] == "join" and m.get("guide")); rapport(r[-1].get("guide") == 1, "quelqu'un d'autre arrive : elle revient", r[-1:]); r = await lire(a, 5); rapport(not any("Hello" in x for x in chats(r)), "sans resaluer ceux du jour", chats(r))
+    for x in (clos, perd):
+        r = await lire(x, 0.3); rapport(not any(m.get("guide") for m in r), "noGuide, ou config.json illisible : elle n'y va pas", r)
+    rapport(sum("noGuide" in x for x in dits) == 1 and any("Perdue" in x for x in dits), "et la console dit pourquoi, une fois", dits)
+    g2 = G(pa); threading.Thread(target=g2.tourner, daemon=True).start(); g2.lire(); e = g2.etats.setdefault((w, "ile"), {"depuis": 1, "visite": None, "pause": 0.0, "renvoi": None, "salut": time.time(), "laisses": set()}); r = await lire(a, 7); jo = [m["t"] for m in r if m["t"] in ("join", "leave")]; rapport(jo.count("join") == 1 and any("autre orbia" in x for x in dits), "deux orbia.py a la fois : la premiere cede la place, sans se chasser sans fin", (jo, dits[-4:]))
+    ecrit(regions=["Perdue"]); r = await lire(a, jusqu=lambda m: m["t"] == "leave"); rapport(r and r[-1]["t"] == "leave", "region retiree de assistant.json : elle en sort, sans relance", r[-1:]); ecrit(regions=["Île de la Paix"])
+    for x in (a, b, clos, perd): await x.close()
+    await asyncio.sleep(2); g.etats.clear()
+
+    print("--- 4. page"); REPONSE[0] = "Appuyez sur Début pour décoller, puis Page Haut et Page Bas pour monter et descendre. (test)\nSOURCES: 0"
+    async with async_playwright() as p:
+        kw = {"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}
+        br = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"], **kw)
+        try:
+            v = await Page().ouvrir(br, u + "/index.html?region=Ile/Ile", False)
+            for _ in range(40):
+                await v.pg.wait_for_timeout(500)
+                if await v.ev("window.__v.getPresence().peers.some(p => p.guide && p.visible)"): break
+            await v.pg.wait_for_timeout(2500); t = await v.ev("document.getElementById('chat').textContent"); rapport("Orbia (IA)" in t and "Dites mon nom" in t, "elle entre et se presente dans la page", t[-300:])
+            await v.ev("window.__v.sendChat('Orbia, comment voler ?')")
+            for _ in range(30):
+                await v.pg.wait_for_timeout(500); t = await v.ev("document.getElementById('chat').textContent")
+                if "Page Haut" in t: break
+            await v.pg.wait_for_timeout(1500); z = await v.ev("(() => { const q = window.__v.getPresence().peers.find(p => p.guide).pos, m = window.__v.getWalk().pos; return Math.hypot(q[0] - m[0], q[2] - m[2]); })()"); rapport("Page Haut" in t and 1.5 < z < 3.5, "on l'appelle : elle s'approche a 2 m et repond", (z, t[-300:]))
+            if os.environ.get("CAPTURE"): await v.pg.screenshot(path=os.environ["CAPTURE"])
+            faux = [x for x in v.o.errs if "404" not in x and "WebSocket" not in x]; rapport(not faux, "aucune erreur de page", faux[:3])
+        finally:
+            await br.close(); pres.kill(); ass.kill(); sv.shutdown()
+    print("\nRÉSULTAT :", "tout est passé" if not h37.bad else f"{h37.bad} échec(s)"); sys.exit(1 if h37.bad else 0)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""orbia.py : Orbia, le guide IA dans les regions (1.16.98). Elle vient quand quelqu'un se promene dans une region, se presente en une phrase, puis ne parle que si on l'appelle par son nom ou en message prive.
+
+Elle n'a ni IA, ni cle d'IA, ni directives : ses questions vont a assistant_server.py, deja lance, qui a la documentation, la carte, les limites et le journal.
+A mettre a cote de assistant_server.py et de assistant.json, dont elle lit « guide » : {"key": "...", "regions": ["Nom de la region"]}. La cle est celle de presence_server.py --guide-key.
+
+Usage : python3 orbia.py --check      (verifie la cle, les regions, le serveur de presence et l'assistant, puis s'arrete)
+        python3 orbia.py              (Ctrl + C pour l'arreter)
+Python 3.8 ou plus, rien d'autre a installer.
+"""
+import argparse
+import http.client
+import json
+import math
+import os
+import re
+import secrets
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+
+# <<I18N_PY>>
+def _i18n_boot():   # depuis les sources : charge src/i18n_py.py ; fabrique par build.py (dist\\) : ce bloc est remplace par le texte de i18n_py.py avec les langues integrees
+    import importlib.util, pathlib
+    here = pathlib.Path(__file__).resolve().parent
+    for p in (here / "i18n_py.py", here.parent / "src" / "i18n_py.py"):
+        if p.is_file():
+            spec = importlib.util.spec_from_file_location("i18n_py", p)
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+            return m
+    raise SystemExit("i18n_py.py not found / introuvable")
+
+
+_I18N = _i18n_boot()
+_tr, i18n_add_common = _I18N._tr, _I18N.i18n_add_common
+# <</I18N_PY>>
+
+VERSION = "__VERSION__"
+MARK = "__MARK__"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ICI)
+try:
+    import assistant_server as A      # le fichier d'a cote : carte des mondes, client WebSocket, mots
+    A.LienWs, A.CONSIGNE_CHAT
+except (ImportError, AttributeError):
+    sys.exit(_tr("py.orbia.sans_assistant"))
+
+RELEVE = 10.0           # secondes entre deux regards sur les regions
+ARRIVEE = 15.0          # quelqu'un est la depuis ce temps : elle vient (avec le releve : 15 a 25 s)
+PRESENTE = 4.0          # secondes entre son arrivee et sa phrase
+ENTRE_SALUTS = 180.0    # au plus une phrase d'accueil par region dans ce temps
+PAUSE, PAUSE_REFUS, RELIT = 30.0, 600.0, 600.0      # apres une coupure ; apres un refus (cle, noGuide) ; carte et config.json relus
+ECART = 2.1             # secondes entre deux de ses messages : le serveur en accepte 5 par 10 s
+LONG, MORCEAUX = 200, 3      # le serveur coupe a 200 caracteres
+SUITE = 300.0           # la question d'avant compte pendant ce temps
+EN_ATTENTE = 3          # questions a la fois, par region
+VITESSE, PAS = 4.0, 0.2
+
+SALUT = "Bonjour, je suis {0}, une IA. Dites mon nom, puis votre question. / Hello, I am {0}, an AI. Say my name, then your question."
+DITS = {      # ce qu'elle dit sans l'aide de l'assistant ; dans la page, pas dans la console : pas de _tr
+    "fr": {"oui": "Je suis là. Que voulez-vous savoir ?", "viens": "J'arrive.", "merci": "Avec plaisir.", "laisse": "Entendu, je ne vous dérange plus.", "pars": "Entendu, je m'en vais.", "attends": "Je cherche déjà une réponse, un instant.",
+           "busy": "Trop de questions en même temps : redemandez dans une minute.", "quota": "J'ai répondu à toutes les questions que je peux prendre aujourd'hui. À demain !", "down": "Je n'arrive pas à répondre pour le moment.", "long": "Votre question est trop longue.",
+           "suite": " (La suite est dans la documentation.)"},
+    "en": {"oui": "I am here. What would you like to know?", "viens": "On my way.", "merci": "You are welcome.", "laisse": "All right, I will leave you alone.", "pars": "All right, I am leaving.", "attends": "I am already looking for an answer, one moment.",
+           "busy": "Too many questions at the same time: ask again in a minute.", "quota": "I have answered all the questions I can take today. See you tomorrow!", "down": "I cannot answer right now.", "long": "Your question is too long.",
+           "suite": " (The rest is in the documentation.)"}}
+ORDRES = {      # phrase entiere, sans son nom, sans accent ni ponctuation
+    "fr": {"laisse": r"(?:s il te plait )?(?:laisse(?:z)?(?: moi| nous)(?: tranquille)?|tais toi|taisez vous|va t en|allez vous en|pars|partez|chut|silence)",
+           "viens": r"(?:viens|venez|approche|approchez)(?: ici| la| me voir| vers moi| pres de moi)?",
+           "merci": r"merci(?: beaucoup| bien)?", "oui": r"(?:bonjour|salut|bonsoir|coucou|ou es tu|t es la|tu es la|es tu la|vous etes la|etes vous la|tu es ou|t es ou|y a quelqu un)"},
+    "en": {"laisse": r"(?:please )?(?:leave (?:me|us)(?: alone)?|go away|be quiet|shut up|leave)", "viens": r"come(?: here| over| to me| closer)?",
+           "merci": r"(?:thanks|thank you)(?: a lot| very much)?", "oui": r"(?:hello|hi|hey|good morning|good evening|are you there|are you here|you there|where are you)"}}
+
+
+def dire(texte):
+    print("%s  %s" % (time.strftime("%d/%m/%Y %H:%M:%S"), texte), flush=True)
+
+
+def simple(s):
+    return " ".join(re.findall(r"[a-z0-9]+", A.plat(s)))
+
+
+def ordre(texte):
+    """(ordre, langue) : « laisse », « viens », « merci », « oui », ou ("", "") : une question pour l'assistant"""
+    t = re.sub(r"^(?:bonjour|salut|bonsoir|hello|hi|hey) (?=.)", "", simple(texte))
+    if not t:
+        return "oui", ""
+    for langue, o in ORDRES.items():
+        for nom, motif in o.items():
+            if re.fullmatch(motif + "(?: s il te plait| stp| please)?", t):
+                return nom, langue
+    return "", ""
+
+
+def decouper(texte, prefixe="", suite=""):
+    """trois messages de 200 caracteres au plus, coupes entre deux phrases, sinon entre deux mots"""
+    t, out = prefixe + " ".join(texte.split()), []
+    while t and len(out) < MORCEAUX:
+        dernier = len(out) == MORCEAUX - 1
+        if len(t) <= LONG:
+            out.append(t)
+            break
+        n = LONG - (len(suite) + 1 if dernier else 0)
+        b = t[:n + 1]
+        fins = [m.end() for m in re.finditer(r"[.!?;:](?= )", b) if m.end() > n // 3]
+        k = fins[-1] if fins else b.rfind(" ") if b.rfind(" ") > n // 3 else n
+        out.append(t[:k].rstrip() + (("" if fins else "\u2026") + suite if dernier else ""))
+        t = t[k:].lstrip()
+    return out
+
+
+def devant(p, yaw, avant=2.2, cote=0.9):
+    """un point devant un visiteur, un peu a sa droite pour ne pas lui boucher la vue"""
+    return [p[0] - math.sin(yaw) * avant + math.cos(yaw) * cote, p[1], p[2] - math.cos(yaw) * avant - math.sin(yaw) * cote]
+
+
+class Assistant:
+    """assistant_server.py, par son adresse locale"""
+    def __init__(self, adresse, cle):
+        u = urllib.parse.urlsplit(adresse)
+        self.hote, self.port, self.cle = u.hostname or "127.0.0.1", u.port or 8766, cle
+
+    def demander(self, chemin, corps=None, attente=5.0):
+        c = http.client.HTTPConnection(self.hote, self.port, timeout=attente)
+        try:
+            c.request("POST" if corps else "GET", chemin, json.dumps(corps).encode("utf-8") if corps else None, {"Content-Type": "application/json", "Origin": "http://localhost"})
+            r = c.getresponse()
+            return r.status, json.loads(r.read().decode("utf-8") or "{}")
+        finally:
+            c.close()
+
+    def la(self):
+        try:
+            return self.demander("/health")[0] == 200
+        except (OSError, ValueError, http.client.HTTPException):
+            return False
+
+    def question(self, texte, avant, guide):
+        """({answer, lang...}, "") ou (None, raison)"""
+        try:
+            code, d = self.demander("/ask", {"question": texte, "lang": "fr", "previous": avant, "guide": dict(guide, key=self.cle)}, 240)
+        except (OSError, ValueError, http.client.HTTPException) as x:
+            dire(_tr("py.orbia.assistant_muet", x))
+            return None, "down"
+        if code == 200 and d.get("answer"):
+            return d, ""
+        dire(_tr("py.orbia.assistant_refus", code, d.get("error", "?")))
+        return None, {413: "long", 429: "quota"}.get(code, "busy" if d.get("error") == "busy" else "down")
+
+
+class Visite(threading.Thread):
+    """Orbia dans une region : une connexion, un fil ; seules les questions a l'assistant partent dans d'autres fils"""
+    def __init__(self, guide, region, etat):
+        super().__init__(daemon=True)
+        self.guide, self.region, self.etat = guide, region, etat
+        self.gens, self.sorties, self.verrou, self.en_cours, self.avant = {}, [], threading.Lock(), set(), {}
+        self.moi, self.nom, self.prive, self.p, self.yaw, self.but, self.fin = 0, "Orbia", True, None, 0.0, None, False
+        self.t_pos = self.t_dit = 0.0
+        self.vide = None
+
+    def run(self):
+        ws = None
+        try:
+            ws = A.LienWs(self.region["presence"], self.guide.origine, 8.0)
+            self.visiter(ws)
+        except Exception as x:                        # une region en panne ne doit pas arreter les autres
+            code = getattr(ws, "code", 0)
+            if code == 4009:                          # une autre orbia.py a pris la place : ne pas se chasser sans fin
+                dire(_tr("py.orbia.remplacee", self.region["nom"]))
+                self.etat["pause"] = time.time() + PAUSE_REFUS
+            else:
+                self.etat["pause"] = time.time() + PAUSE
+                if code != 1000:
+                    dire(_tr("py.orbia.coupee", self.region["nom"], "%s: %s" % (type(x).__name__, x)))
+        finally:
+            self.fin = True
+            if ws:
+                ws.fermer()
+            if self.moi:
+                dire(_tr("py.orbia.part", self.region["nom"]))
+
+    def visiter(self, ws):
+        ws.envoyer({"t": "hello", "room": self.region["salon"], "name": "Orbia", "uid": self.guide.uid, "guide": self.guide.cle})
+        w = ws.recevoir(8.0)
+        if not w or w.get("t") != "welcome":
+            pourquoi = (w or {}).get("why") or (w or {}).get("t") or "?"
+            if pourquoi != "empty":
+                dire(_tr("py.orbia.refus." + pourquoi, self.region["nom"]) if pourquoi in ("off", "key") else _tr("py.orbia.refus", self.region["nom"], pourquoi))
+                self.etat["pause"] = time.time() + PAUSE_REFUS
+            return
+        self.moi, self.nom, self.prive = w["id"], w["name"], w.get("dm") is not False
+        self.appel = re.compile(r"[\s,;:!?.@]*\b(?:orbia?|%s)\b(?:\s*\((?:ia|ai|ki)\))?[\s,;:!?.]*" % re.escape(self.nom), re.I)
+        for q in w.get("peers") or []:
+            self.arrive(q, 0.0)
+        dire(_tr("py.orbia.vient", self.region["nom"], len(self.gens)))
+        t0 = time.time()
+        while not self.fin:
+            m = ws.recevoir(PAS)
+            if isinstance(m, dict):
+                self.recevoir(m)
+            t = time.time()
+            self.bouger(ws, t)
+            if t - t0 > PRESENTE:
+                self.saluer(t)
+            self.parler(ws, t)
+            if self.gens:
+                self.vide = None
+            elif self.vide is None:
+                self.vide = t
+            elif t - self.vide > 60:                  # plus que des spectateurs
+                return
+
+    # ---- les visiteurs
+    def arrive(self, q, t=None):
+        if not q.get("guide") and q.get("id") != self.moi:
+            self.gens[q["id"]] = {"id": q["id"], "k": str(q.get("k") or q["id"]), "nom": str(q.get("name") or "?")[:40], "p": q.get("p"), "yaw": q.get("yaw") or 0.0, "t": time.time() if t is None else t}
+
+    def recevoir(self, m):
+        t, q = m.get("t"), self.gens.get(m.get("id"))
+        if t == "join":
+            self.arrive(m)
+        elif t == "leave":
+            if q:
+                self.gens.pop(q["id"])
+                self.avant.pop(q["k"], None)
+                self.etat["laisses"].discard(q["k"])
+        elif t == "pos" and q:
+            q["p"], q["yaw"] = m.get("p"), m.get("yaw") or 0.0
+        elif t == "name" and q and m.get("name"):
+            q["nom"] = str(m["name"])[:40]
+        elif t == "chat" and q:
+            texte = str(m.get("text") or "")
+            if self.appel.search(texte):              # le reste du chat ne la regarde pas : ni garde, ni envoye
+                self.entendre(q, " ".join(self.appel.sub(" ", texte).split()), False)
+        elif t == "dm" and q and not m.get("self"):
+            self.entendre(q, " ".join(self.appel.sub(" ", str(m.get("text") or "")).split()), True)
+
+    def entendre(self, q, texte, prive):
+        o, langue = ordre(texte)
+        dits = DITS[langue or ("fr" if A.langue_question(texte, "fr") == "fr" else "en")]
+        if o == "laisse":
+            self.etat["laisses"].add(q["k"])
+            seul = all(x["k"] in self.etat["laisses"] for x in self.gens.values())
+            self.dire(q, dits["pars" if seul else "laisse"], prive)
+            if seul:                                  # revient si quelqu'un d'autre arrive, ou a la prochaine visite
+                self.etat["renvoi"] = len(self.gens)
+                self.sorties.append(None)
+            return
+        self.etat["laisses"].discard(q["k"])          # on la rappelle
+        if q["p"]:
+            self.but = q["id"]
+        if o:
+            return self.dire(q, dits[o] if langue else "Je suis là. / I am here.", prive)
+        if q["k"] in self.en_cours or len(self.en_cours) >= EN_ATTENTE:
+            return self.dire(q, dits["attends" if q["k"] in self.en_cours else "busy"], prive)
+        if len(texte) > A.MAX_QUESTION:
+            return self.dire(q, dits["long"], prive)
+        avant = self.avant.get(q["k"], ("", 0.0, prive))
+        avant = avant[0] if time.time() - avant[1] < SUITE and (prive or not avant[2]) else ""      # une question privee ne ressort pas dans le chat
+        self.avant[q["k"]] = (texte, time.time(), prive)
+        self.en_cours.add(q["k"])
+        threading.Thread(target=self.repondre, args=(dict(q), texte, avant, prive, dits), daemon=True).start()
+
+    def repondre(self, q, texte, avant, prive, dits):
+        try:
+            d, faute = self.guide.assistant.question(texte, avant, {"region": self.region["nom"], "who": q["nom"], "k": q["k"], "private": prive, "present": len(self.gens)})
+            if d:
+                self.dire(q, d["answer"], prive, DITS["fr" if d.get("lang") == "fr" else "en"]["suite"])
+            else:
+                self.dire(q, dits[faute], prive)
+        finally:
+            self.en_cours.discard(q["k"])
+
+    # ---- ce qu'elle dit
+    def dire(self, q, texte, prive, suite=""):
+        prefixe = "" if prive or len(self.gens) < 2 else q["nom"] + " : "
+        with self.verrou:
+            self.sorties.extend((q["id"] if prive else 0, q["id"], x) for x in decouper(texte, prefixe, suite))
+
+    def saluer(self, t):
+        """une phrase, au plus toutes les trois minutes, pour ceux qu'elle n'a pas salues aujourd'hui"""
+        jour = time.strftime("%Y%m%d")
+        neufs = [q for q in self.gens.values() if t - q["t"] > PRESENTE and self.guide.salues.get((self.region["nom"], q["k"])) != jour]
+        if not neufs or t - self.etat["salut"] < ENTRE_SALUTS or self.sorties:
+            return
+        self.etat["salut"] = t
+        for q in neufs:
+            self.guide.salues[(self.region["nom"], q["k"])] = jour
+        self.sorties.append((0, 0, SALUT.format(self.nom)))
+
+    def parler(self, ws, t):
+        if not self.sorties or t - self.t_dit < ECART:
+            return
+        with self.verrou:
+            s = self.sorties.pop(0)
+        if s is None:
+            self.fin = True
+            return
+        prive, qui, texte = s
+        if qui and qui not in self.gens:              # parti entre-temps
+            return
+        self.t_dit = t
+        ws.envoyer({"t": "dm", "to": prive, "text": texte} if prive else dict({"t": "chat", "text": texte}, **({} if qui else {"tmp": True})))      # tmp : la phrase d'accueil n'est pas gardee dans l'historique
+
+    # ---- ses deplacements
+    def bouger(self, ws, t):
+        if t - self.t_pos < PAS:
+            return
+        dt, self.t_pos = min(2 * PAS, t - self.t_pos), t
+        if self.but is None and self.p is None:       # elle arrive : a quelques metres du dernier venu, en descendant
+            q = max((q for q in self.gens.values() if q["p"]), key=lambda q: q["t"], default=None)
+            if not q:
+                return
+            self.vise = devant(q["p"], q["yaw"], 3.5, 1.5)
+            self.p, self.regarde = [self.vise[0], self.vise[1] + 6.0, self.vise[2]], q["p"]
+        elif self.but is not None:                    # on l'a appelee : devant celui qui parle, la ou il est maintenant
+            q, self.but = self.gens.get(self.but), None
+            if not q or not q["p"]:
+                return
+            self.vise, self.regarde = devant(q["p"], q["yaw"]), q["p"]
+            if self.p is None:
+                self.p = [self.vise[0], self.vise[1] + 6.0, self.vise[2]]
+        d = [b - a for a, b in zip(self.p, self.vise)]
+        reste = math.sqrt(sum(x * x for x in d))
+        pas = max(VITESSE, reste) * dt                # de loin, plus vite
+        p = list(self.vise) if reste <= pas else [a + x * pas / reste for a, x in zip(self.p, d)]
+        yaw = math.atan2(p[0] - self.regarde[0], p[2] - self.regarde[2])
+        if reste < 0.01 and abs(yaw - self.yaw) < 0.02:
+            return
+        self.p, self.yaw = p, yaw
+        ws.envoyer({"t": "pos", "p": [round(x, 2) for x in p], "yaw": round(yaw, 2)})
+
+
+class Guide:
+    def __init__(self, config, assistant):
+        self.config, self.adresse, self.uid, self.salues, self.etats = config, assistant, secrets.token_hex(16), {}, {}
+        self.dit, self.lu, self.carte, self.prochaine, self.faute, self.confs, self.choix = "", None, None, 0.0, "", {}, []
+        self.cle, self.origine, self.assistant = "", "", None
+
+    def lire(self):
+        """assistant.json relu quand il change, la carte toutes les dix minutes ; rend une raison de ne rien faire, ou une chaine vide"""
+        date = os.path.getmtime(self.config) if os.path.isfile(self.config) else 0
+        if date != self.lu or time.time() > self.prochaine:
+            self.lu = date
+            try:
+                self.faute = self.relire()
+            except SystemExit as x:                   # assistant.json en cours de modification, ou faux
+                self.faute = str(x)
+            self.prochaine = time.time() + (60 if self.faute else RELIT)
+        return self.faute
+
+    def relire(self):
+        r = A.lire_reglages(self.config)
+        g = r["guide"]
+        self.cle = str(g.get("key") or "")
+        if len(self.cle) < 8:
+            return _tr("py.orbia.sans_cle")
+        self.carte = A.lire_carte(r["map"], r["origins"]) or self.carte      # illisible un moment : garder la precedente
+        if not self.carte:
+            return _tr("py.orbia.sans_carte")
+        self.origine = "%s://%s" % urllib.parse.urlsplit(self.carte.site)[:2] if self.carte.site else ""
+        self.assistant = Assistant(self.adresse, self.cle)
+        return self.choisir(g)
+
+    def choisir(self, g):
+        noms = [str(x) for x in g.get("regions") or []] if isinstance(g.get("regions"), list) else []
+        if not noms:
+            return _tr("py.orbia.sans_region")
+        la = [r for r in self.carte.regions if r["salon"] and r["presence"]]
+        voulu = str(g.get("presence") or "").rstrip("/")
+        if "*" in noms:
+            serveurs = sorted({r["presence"].rstrip("/") for r in la})
+            if not voulu and len(serveurs) > 1:       # la carte peut montrer les regions d'autres createurs : la cle ne part pas chez eux
+                return _tr("py.orbia.quel_serveur", ", ".join(serveurs))
+            self.choix = [r for r in la if not voulu or r["presence"].rstrip("/") == voulu]
+        else:
+            self.choix = []
+            for n in noms:
+                x = [r for r in la if simple(n).replace(" ", "") in (simple(r["nom"]).replace(" ", ""), simple(r["dossier"]).replace(" ", "")) and (not voulu or r["presence"].rstrip("/") == voulu)]
+                if not x:
+                    dire(_tr("py.orbia.inconnue", n))
+                self.choix += x[:1]
+        return "" if self.choix else _tr("py.orbia.aucune")
+
+    def permise(self, r):
+        """(vrai si elle peut y aller, raison) : "noGuide": true dans le config.json de la region l'interdit ; illisible : elle s'abstient"""
+        c = self.confs.get(r["config"])
+        if not c or time.time() - c[0] > RELIT:
+            try:
+                q = urllib.request.Request(r["config"], headers={"User-Agent": "web3d-assistant", "Cache-Control": "no-cache"})
+                with urllib.request.urlopen(q, timeout=15) as h:
+                    d = json.loads(h.read(A.MAX_FICHIER).decode("utf-8-sig"))
+                c = (time.time(), d.get("noGuide") is not True and d.get("chat") is not False, _tr("py.orbia.noguide"))
+            except (OSError, ValueError, AttributeError, http.client.HTTPException) as x:
+                c = (time.time(), False, _tr("py.orbia.config_illisible", r["config"], x))
+            self.confs[r["config"]] = c
+        return c[1], c[2]
+
+    def releve(self):
+        """{adresse du serveur: {salon: promeneurs}} ; serveur muet : absent"""
+        rendu = {}
+        for p in sorted({r["presence"] for r in self.choix}):
+            try:
+                d = A.ouvrir_ws(p, self.origine, {"t": "rooms"}, 6.0)
+                if isinstance(d.get("rooms"), dict):
+                    rendu[p] = d["rooms"]
+            except (OSError, ValueError, AttributeError, IndexError):
+                pass
+        return rendu
+
+    def regarder(self, t):
+        rendu, choix = self.releve(), {(r["presence"], r["salon"]) for r in self.choix}
+        for k, e in self.etats.items():              # region retiree de assistant.json : elle en sort
+            if k not in choix and e["visite"]:
+                e["visite"].fin = True
+        for r in self.choix:
+            if r["presence"] not in rendu:
+                continue
+            e = self.etats.setdefault((r["presence"], r["salon"]), {"depuis": None, "visite": None, "pause": 0.0, "renvoi": None, "salut": 0.0, "laisses": set()})
+            n = rendu[r["presence"]].get(r["salon"]) or 0
+            if not n:
+                e["depuis"], e["renvoi"] = None, None
+                e["laisses"].clear()
+                continue
+            if e["visite"] and e["visite"].is_alive():
+                continue
+            if e["renvoi"] is not None and n <= e["renvoi"]:      # on l'a renvoyee : elle attend quelqu'un d'autre
+                continue
+            e["renvoi"] = None
+            e["depuis"] = e["depuis"] or t
+            if t - e["depuis"] < ARRIVEE or t < e["pause"]:
+                continue
+            ok, raison = self.permise(r)
+            if ok and not self.assistant.la():
+                ok, raison = False, _tr("py.orbia.assistant_absent", self.adresse)
+                e["pause"] = t + PAUSE
+            elif not ok:
+                e["pause"] = t + PAUSE_REFUS
+            if not ok:
+                self.une_fois("%s : %s" % (r["nom"], raison))
+                continue
+            e["visite"] = Visite(self, r, e)
+            e["visite"].start()
+
+    def une_fois(self, texte):
+        if texte != self.dit:
+            self.dit = texte
+            dire(texte)
+
+    def tourner(self):
+        while True:
+            faute = self.lire()
+            if faute:
+                self.une_fois(faute)
+            else:
+                self.regarder(time.time())
+            time.sleep(RELEVE)
+
+    def verifier(self):
+        """--check"""
+        bon = True
+
+        def ligne(ok, texte):
+            nonlocal bon
+            bon = bon and ok
+            print(("[OK]    " if ok else "[--]    ") + texte, flush=True)
+
+        faute = self.lire()
+        if faute:
+            ligne(False, faute)
+            return False
+        ligne(self.assistant.la(), _tr("py.orbia.v_assistant", self.adresse))
+        try:                                          # question vide : l'assistant verifie la cle avant, et rien n'est compte
+            code, d = self.assistant.demander("/ask", {"question": "", "guide": {"key": self.cle}})
+        except (OSError, ValueError, http.client.HTTPException):
+            code, d = 0, {}
+        if code:
+            ligne(d.get("guide") is True, _tr("py.orbia.v_cle_assistant" if d.get("guide") is True else "py.orbia.v_cle_refusee"))
+        rendu = self.releve()
+        for r in self.choix:
+            ok, raison = self.permise(r)
+            la = r["presence"] in rendu
+            ligne(ok and la, "%s : %s" % (r["nom"], raison if not ok else _tr("py.orbia.v_present", rendu[r["presence"]].get(r["salon"]) or 0) if la else _tr("py.orbia.v_muet", r["presence"])))
+        return bon
+
+
+def main():
+    for f in (sys.stdout, sys.stderr):
+        if hasattr(f, "reconfigure"):
+            f.reconfigure(errors="replace")
+    ap = argparse.ArgumentParser(description=_tr("py.orbia.desc"), add_help=False)
+    i18n_add_common(ap)
+    ap.add_argument("--version", action="version", version="orbia.py " + (VERSION if MARK.startswith("__") else _tr("py.common.version_mark", VERSION, MARK)), help=_tr("py.orbia.h_version"))
+    ap.add_argument("--config", metavar="FILE", default="", help=_tr("py.orbia.h_config"))
+    ap.add_argument("--assistant", metavar="URL", default="http://127.0.0.1:8766", help=_tr("py.orbia.h_assistant"))
+    ap.add_argument("--check", action="store_true", help=_tr("py.orbia.h_check"))
+    a = ap.parse_args()
+    g = Guide(a.config or os.path.join(ICI, "assistant.json"), a.assistant)
+    if a.check:
+        sys.exit(0 if g.verifier() else 1)
+    faute = g.lire()
+    if faute:
+        sys.exit(faute)
+    dire(_tr("py.orbia.pret", VERSION, ", ".join(r["nom"] for r in g.choix[:12]) + ("..." if len(g.choix) > 12 else "")))
+    try:
+        g.tourner()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

@@ -120,3 +120,4 @@ All are in the `dist` folder of the repository.
 | `carte.html` | the world map as a page on its own |
 | `presence_server.py` | presence server: positions, chat, moderation |
 | `assistant_server.py` | optional AI assistant of the home page: answers the visitors' questions (manual § 10.32) |
+| `orbia.py` | Orbia, the AI guide in the regions, next to `assistant_server.py` (manual § 10.33) |

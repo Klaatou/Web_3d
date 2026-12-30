@@ -703,3 +703,34 @@ python .\glb2html.py "CHEMIN\NOM\NOM.glb" -o "CHEMIN\NOM.html"
 - **After a change**: make the file again.
 
 Table of the differences with a site page: `MANUAL.md` § 6.19.
+
+## 34. Having Orbia, the AI guide, come to my regions
+
+**I want an AI in my region, answering in the chat.** You need the assistant of § 28, already running, and your presence server in 1.16.98.
+
+1. **Choose a key**: a password of at least 8 characters, without spaces or accents, used for nothing else. It stands in place of `CLE` below.
+2. **On the machine of the presence server**: replace `presence_server.py`, add `--guide-key CLE` to its start command (`lance_presence.sh`, for example), then restart it.
+3. **On the machine of the assistant**: copy `dist/orbia.py` and `dist/assistant_server.py` into the folder of the assistant.
+4. **In `assistant.json`**, add a comma after the last line, then, with the name of the region as it is on the map:
+
+```json
+"guide": { "key": "CLE", "regions": ["Nom de la région"] }
+```
+
+5. **Check**: each line must start with `[OK]`.
+
+```powershell
+python .\orbia.py --check
+```
+
+6. **Start it**, in a second window, the one of the assistant staying open:
+
+```powershell
+python .\orbia.py
+```
+
+7. **Enter the region** and wait 15 to 25 seconds, then write in the chat: "Orbia, who created this region?".
+
+**All the regions**: `"regions": ["*"]`. **Not in this one**: `"noGuide": true` in its `config.json`. **Stopping it**: **Ctrl + C** in its window.
+
+**It does not come?** Its window says why. Details: `MANUAL.md` § 10.33.

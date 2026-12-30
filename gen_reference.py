@@ -44,6 +44,9 @@ OUTILS = [
     ("assistant_server", "assistant_server.py",
      ("Assistant IA de la page d'accueil : répond aux questions d'après la documentation.",
       "AI assistant of the home page: answers questions from the documentation.")),
+    ("orbia", "orbia.py",
+     ("Orbia, le guide IA dans les régions : vient quand il y a quelqu'un et répond dans le chat, avec l'assistant IA.",
+      "Orbia, the AI guide in the regions: comes when there is somebody and answers in the chat, with the AI assistant.")),
 ]
 
 

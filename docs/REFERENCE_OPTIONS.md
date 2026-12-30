@@ -372,3 +372,15 @@ Assistant IA de la page d'accueil : répond aux questions d'après la documentat
 | `--check` | (aucune) / (none) |  | essaie chaque IA et la documentation, puis s'arrête<br>tries each AI service and the documentation, then exits |
 | `--question` | TEXT | (vide) / (empty) | répond à cette question dans la console, puis s'arrête<br>answers this question in the console, then exits |
 
+## orbia.py
+
+Orbia, le guide IA dans les régions : vient quand il y a quelqu'un et répond dans le chat, avec l'assistant IA.<br>Orbia, the AI guide in the regions: comes when there is somebody and answers in the chat, with the AI assistant.
+
+| Option | Valeur / Value | Défaut / Default | Effet / Effect |
+|---|---|---|---|
+| `--lang` | CODE | `auto` | langue des messages et de l'aide : fr, en ou auto (défaut : langue du système ; variable d'environnement WEB3D_LANG équivalente). Disponibles : de, en, es, fr, it<br>language of the messages and of this help: fr, en or auto (default: the system's language; environment variable WEB3D_LANG is equivalent). Available: de, en, es, fr, it |
+| `--version` |  |  | affiche la version et s'arrête<br>prints the version and exits |
+| `--config` | FILE | (vide) / (empty) | fichier de réglage de l'assistant, dont la clé guide est lue (défaut : assistant.json à côté de l'outil)<br>settings file of the assistant, whose guide key is read (default: assistant.json next to the tool) |
+| `--assistant` | URL | `http://127.0.0.1:8766` | adresse de assistant_server.py (défaut : http://127.0.0.1:8766)<br>address of assistant_server.py (default: http://127.0.0.1:8766) |
+| `--check` | (aucune) / (none) |  | vérifie l'assistant, la clé, les régions et le serveur de présence, puis s'arrête<br>checks the assistant, the key, the regions and the presence server, then exits |
+

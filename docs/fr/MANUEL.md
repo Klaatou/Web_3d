@@ -2614,9 +2614,24 @@ Un programme à part, facultatif, sans lien avec le serveur de présence. Instal
 - **Sur un serveur Linux** : modèle de service `deploy/web3d-assistant.service` (**non essayé**).
 - **Essayé** : `tests/assistant_server.py`, avec de fausses IA ; par Klaatou le 28/12/2026 : une IA locale, Groq, OpenRouter, français, anglais, italien, allemand, tunnel Cloudflare. La carte (1.16.87) : avec un vrai `presence_server.py` et de fausses IA. **Non essayé** : la relance sous Windows ; la carte lue à travers Cloudflare.
 
-### 10.33 Orbia, le guide IA dans les régions : `--guide-key` (1.16.96)
+### 10.33 Orbia, le guide IA dans les régions : `orbia.py` (1.16.96, 1.16.98)
 
-Orbia est une IA qui entre dans une région comme un visiteur, sous la forme d'une sphère dorée qui flotte à hauteur de tête, et répond aux questions dans le chat. Le programme qui la fait parler, `orbia.py`, **n'est pas encore livré** ; ce paragraphe décrit ce que le serveur de présence et la page savent déjà faire.
+Orbia est une IA qui entre dans une région comme un visiteur, sous la forme d'une sphère dorée qui flotte à hauteur de tête, et répond aux questions dans le chat. Installation pas à pas : `PROCEDURES_SIMPLES.md` § 34.
+
+**Ce qu'elle fait** (`orbia.py`, 1.16.98)
+
+- **Elle vient** 15 à 25 secondes après l'arrivée d'un visiteur en promenade, descend à quelques mètres de lui, se présente en une phrase, en français et en anglais, puis se tait. Un nouveau venu est salué à son tour, au plus une phrase par région toutes les trois minutes, et une fois par jour et par personne. Cette phrase n'est pas gardée dans l'historique du chat. Elle peut être dans plusieurs régions à la fois.
+- **L'appeler** : écrire son nom n'importe où dans une phrase du chat (« Orbia, qui a créé cette région ? » ; « Orbi » marche aussi), ou lui écrire en privé, sans son nom : elle répond alors en privé. Elle s'approche à deux mètres. « Orbia, viens » la fait venir.
+- **La faire taire** : « Orbia, laisse-moi ». S'il n'y a personne d'autre, elle s'en va, et revient quand quelqu'un d'autre arrive ou à la visite suivante. Sinon elle reste ; il suffit de dire son nom pour la rappeler.
+- **Réponses** : trois messages de 200 caractères au plus ; la suite est dans la documentation. Elle ne retient que la question d'avant de chacun, pendant cinq minutes.
+- **Ce qui ne lui est pas adressé** ne la regarde pas : ni gardé, ni envoyé à une IA.
+- **D'où viennent ses réponses** : de `assistant_server.py` (§ 10.32), par la même documentation, la même carte, les mêmes IA et les mêmes limites. `orbia.py` n'a ni clé d'IA ni directives. L'assistant reçoit en plus la région, son créateur, sa description et le nombre de visiteurs en promenade. Assistant arrêté : elle ne vient pas ; s'il s'arrête pendant une visite, elle le dit.
+- **Journal** : celui de l'assistant, avec en plus le pseudo (`who`) et la région (`region`). D'un message privé il ne garde que `private`, le pseudo et la région : ni la question, ni la réponse.
+- **Refuser Orbia dans une région** : `"noGuide": true` dans son `config.json` (`tools/config_regions.py`, `--no-guide`). Elle le lit avant de venir, et le relit après dix minutes au moins. Chat coupé (`"chat": false`) ou fichier illisible : elle ne vient pas.
+- **Où elle va** : les régions de `guide.regions`, dans `assistant.json` (`REFERENCE_JSON.md` § 11.23), qui doivent être sur la carte du site avec leur salon. Ce réglage est relu quand il change. `orbia.py` ne se relance pas seul quand son programme change.
+- **Une seule `orbia.py`** par serveur : une seconde prend la place de la première, qui réessaie dix minutes plus tard.
+
+**Ce que le serveur de présence en sait** (1.16.96)
 
 - **La clé** : `presence_server.py --guide-key SECRET` (8 caractères au moins). Seul un programme qui la présente entre comme guide. Sans cette option, personne ne le peut. `--guide-name` change le nom (par défaut Orbia).
 - **Son nom est protégé** : un visiteur qui le demande, même suivi de « (IA) », reçoit un nom `Visiteur#...`. La page écrit « (IA) » après le nom du guide, partout.
@@ -2625,7 +2640,7 @@ Orbia est une IA qui entre dans une région comme un visiteur, sous la forme d'u
 - **Ce qu'elle peut faire** : bouger, parler dans le chat, écrire en privé. Le serveur ignore tout le reste : objets, portes, DJ, versions. Elle n'apparaît pas dans les listes de la voix.
 - **Où la trouver** : fenêtre « Visiteurs » (clic sur le nombre de visiteurs), pour la rejoindre ou lui écrire.
 - **Une page plus ancienne** la montre comme un visiteur ordinaire.
-- **Essayé** : `tests/guide_ia.py`, avec une fausse Orbia.
+- **Essayé** : `tests/guide_ia.py` ; `tests/orbia.py`, avec le vrai serveur de présence, le vrai assistant et une fausse IA. **Non essayé** : une vraie région, une vraie IA, Windows.
 
 ## 11. Référence des fichiers JSON (v43)
 

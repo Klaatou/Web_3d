@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.98 - Orbia speaks: `orbia.py`
+- **New program `orbia.py`**, next to the assistant: Orbia comes when somebody is walking, introduces itself in one sentence, answers when its name is said or in a private message, keeps quiet on "leave me alone", and leaves when the region empties. Installation: `SIMPLE_PROCEDURES.md` § 34.
+- Its answers come from `assistant_server.py`: same documents, same AIs, same limits. The assistant also receives the region, its creator and its description. Setting: `guide` in `assistant.json`.
+- **Log of the assistant**: nickname and region for the questions asked to Orbia; of a private message, neither the question nor the answer.
+- **Refusal per region**: `"noGuide": true` in `config.json`, also in `config_regions.py`.
+- **`presence_server.py` changes**: its greeting does not go into the chat history; two `orbia.py` no longer chase each other endlessly. **`assistant_server.py` changes** too.
+- Tests: `tests/orbia.py`. **Not tried**: a real region, a real AI, Windows.
+
 ### 30/12/2026: 1.16.97 - AI assistant: a short document is read in full
 - Seen by Klaatou: after the question about GLB objects, the AI said that it did not have the list of avatar sites. It only received the introduction and the last part of `GLB_RESOURCES.md`.
 - When the best passage comes from a short document (4,500 characters at most), the assistant gives this document in full. "in particular" no longer counts in the search.

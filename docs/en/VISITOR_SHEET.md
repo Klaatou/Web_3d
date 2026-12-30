@@ -15,6 +15,7 @@
 - **Dancing**: a click on a dance orb; one step stops it. The creator or the DJ places it.
 - **Talking**: **Enter** opens the chat, **Esc** closes it, **B** folds it. A click on a nickname opens a private message.
 - **Finding someone**: click "N visitors online", then "Join".
+- **Orbia (AI)**: in some regions, a golden sphere that answers questions. Write "Orbia" then the question in the chat, or a private message. "Orbia, leave me alone": it keeps quiet. It only reads what is addressed to it; the question and the answer go to the AI and the log of the host, sometimes to an online AI; of a private message, the log does not keep the text.
 - **Sound**: **N** mutes or restores the radio, the music and the videos.
 - **Avatar, size, colour, nickname, language**: Settings window, **O** key. Woman, man, fox, simple shapes, or "My avatar (GLB)…" to use your own GLB or VRM file.
 - **Phone and tablet**: on-screen buttons replace the keyboard.

@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.98 - Orbia parle : `orbia.py`
+- **Nouveau programme `orbia.py`**, à côté de l'assistant : Orbia vient quand quelqu'un se promène, se présente en une phrase, répond si on dit son nom ou en message privé, se tait sur « laisse-moi », et s'en va quand la région se vide. Installation : `PROCEDURES_SIMPLES.md` § 34.
+- Ses réponses viennent de `assistant_server.py` : mêmes documents, mêmes IA, mêmes limites. L'assistant reçoit en plus la région, son créateur et sa description. Réglage : `guide` dans `assistant.json`.
+- **Journal de l'assistant** : pseudo et région pour les questions posées à Orbia ; d'un message privé, ni la question ni la réponse.
+- **Refus par région** : `"noGuide": true` dans `config.json`, aussi dans `config_regions.py`.
+- **`presence_server.py` change** : sa phrase d'accueil ne va pas dans l'historique du chat ; deux `orbia.py` ne se chassent plus sans fin. **`assistant_server.py` change** aussi.
+- Tests : `tests/orbia.py`. **Non essayé** : une vraie région, une vraie IA, Windows.
+
 ### 30/12/2026 : 1.16.97 - assistant IA : un document court est lu en entier
 - Constat de Klaatou : après la question sur les objets GLB, l'IA disait ne pas avoir la liste des sites d'avatars. Elle ne recevait que l'introduction et la dernière partie de `RESSOURCES_GLB.md`.
 - Quand le meilleur passage vient d'un document court (4 500 caractères au plus), l'assistant donne ce document en entier. « en particulier » ne compte plus dans la recherche.
