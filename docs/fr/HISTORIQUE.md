@@ -799,6 +799,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 30/12/2026 |            | 1.16.92 | Lot 1.16.92 : assistant IA : questions générales, réponse signalée |
 | 30/12/2026 |            | 1.16.93 | Lot 1.16.93 : assistant IA : fiche du visiteur : Web_3d, OpenSim, hypergrid |
 | 30/12/2026 |            | 1.16.94 | Lot 1.16.94 : sauvegarde perso, versions partagées : restaurer dans une région en ligne, chacun choisit ce qu'il affiche |
+| 30/12/2026 |            | 1.16.95 | Lot 1.16.95 : `RESSOURCES_GLB.md`, sites de ressources 3D ; assistant IA : mention « réponse générale » corrigée |
 
 ## Commandes utiles
 

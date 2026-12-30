@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.95 - a page of sites where to find 3D resources; AI assistant: note corrected
+- Asked by Klaatou: `docs/fr/RESSOURCES_GLB.md` and `docs/en/GLB_RESOURCES.md` give sites to find or make objects, scenery and avatars in GLB, and OARs, with their licence. The AI assistant reads this page.
+- AI assistant: an answer taken from the documentation, which the AI wrongly called "general", no longer carries the "general answer" note.
+- Tests: `tests/assistant_server.py`. **Not tried**: a real AI, the files of these sites in a region.
+
 ### 30/12/2026: 1.16.94 - shared versions
 - Asked by Klaatou: **restoring a backup in an online region**. It opens as a version, offered to the others and never imposed: **Versions** window, "The region" or a version, as each one likes.
 - What is changed in a version is only seen there. Doors, switches and driving an object of the region are still seen by all in real time.

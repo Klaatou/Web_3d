@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.95 - une page de sites où trouver des ressources 3D ; assistant IA : mention corrigée
+- Demande de Klaatou : `docs/fr/RESSOURCES_GLB.md` et `docs/en/GLB_RESOURCES.md` donnent des sites pour trouver ou fabriquer des objets, des décors et des avatars en GLB, et des OAR, avec leur licence. L'assistant IA lit cette page.
+- Assistant IA : une réponse tirée de la documentation, que l'IA disait « générale » à tort, ne porte plus la mention « réponse générale ».
+- Tests : `tests/assistant_server.py`. **Non essayé** : une vraie IA, les fichiers de ces sites dans une région.
+
 ### 30/12/2026 : 1.16.94 - versions partagées
 - Demande de Klaatou : **restaurer une sauvegarde dans une région en ligne**. Elle s'ouvre comme une version, proposée aux autres et jamais imposée : fenêtre **Versions**, « La région » ou une version, au choix de chacun.
 - Ce qu'on modifie dans une version n'est vu que là. Portes, interrupteurs et conduite d'un objet de la région restent vus par tous en temps réel.

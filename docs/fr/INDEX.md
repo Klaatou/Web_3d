@@ -55,6 +55,10 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | rendre ouvrable une porte sans script, une portière de voiture ; régler sa charnière (créateur) | `PROCEDURES_SIMPLES.md` § 21 ; `MANUEL.md` § 7.72 |
 | m'asseoir, m'allonger, régler la place de mon avatar | `PROCEDURES_SIMPLES.md` § 22 ; `MANUEL.md` § 7.70 |
 | changer d'avatar, apporter mon propre avatar (GLB, VRM), régler sa taille ou sa démarche | `PROCEDURES_SIMPLES.md` § 30 ; `MANUEL.md` § 7.69 |
+| trouver, obtenir ou télécharger des objets GLB, des modèles 3D pour faire ma région : sites, licences | `RESSOURCES_GLB.md` § 2 |
+| trouver, télécharger ou fabriquer un avatar gratuit : sites, licences | `RESSOURCES_GLB.md` § 3 |
+| fabriquer mes propres objets | `RESSOURCES_GLB.md` § 4 |
+| trouver, télécharger des OAR, des régions OpenSim toutes faites | `RESSOURCES_GLB.md` § 5 |
 | danser, poser une orbe de danse, choisir la danse | `PROCEDURES_SIMPLES.md` § 31 ; `TUTO_DJ.md` § 3.8 ; `MANUEL.md` § 7.69 |
 | passer à travers un mur (Passe-muraille) | `PROCEDURES_SIMPLES.md` § 32 ; `MANUEL.md` § 7.69 |
 | retrouver un bouton (Menu) | `PROCEDURES.md` § 10 ; `MANUEL.md` § 7.69 |

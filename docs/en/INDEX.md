@@ -55,6 +55,10 @@ This page says **which document to read for what**. The French documents carry t
 | make a door without a script openable, a car door; set its hinge (creator) | `SIMPLE_PROCEDURES.md` § 21; `MANUAL.md` § 7.72 |
 | sit, lie down, set the place of my avatar | `SIMPLE_PROCEDURES.md` § 22; `MANUAL.md` § 7.70 |
 | change my avatar, bring my own avatar (GLB, VRM), set its size or its walk | `SIMPLE_PROCEDURES.md` § 30; `MANUAL.md` § 7.69 |
+| find, get or download GLB objects, 3D models to make my region: sites, licences | `GLB_RESOURCES.md` § 2 |
+| find, download or make a free avatar: sites, licences | `GLB_RESOURCES.md` § 3 |
+| make my own objects | `GLB_RESOURCES.md` § 4 |
+| find, download OARs, ready-made OpenSim regions | `GLB_RESOURCES.md` § 5 |
 | dance, place a dance orb, choose the dance | `SIMPLE_PROCEDURES.md` § 31; `DJ_TUTORIAL.md` § 3.8; `MANUAL.md` § 7.69 |
 | go through a wall (Walk through walls) | `SIMPLE_PROCEDURES.md` § 32; `MANUAL.md` § 7.69 |
 | find a button (Menu) | `PROCEDURES.md` § 10; `MANUAL.md` § 7.69 |

@@ -135,15 +135,15 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.93 (30/12/2026)"
-MARK = "363f2dd1"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.95 (30/12/2026)"
+MARK = "df087e73"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
 ICI = os.path.dirname(os.path.abspath(__file__))
 DEPOT = "https://github.com/Klaatou/Web_3d/blob/main/"
 BRUT = "https://raw.githubusercontent.com/Klaatou/Web_3d/main/"
 # documents lus, par langue ; le premier (fiche du visiteur) est donne en entier a chaque question. Pas d'historique ni de notes de developpement : l'assistant repond sur l'etat present
-DOCS = {"fr": ["fr/FICHE_VISITEUR.md", "fr/INDEX.md", "fr/GUIDE.md", "fr/MANUEL.md", "fr/PROCEDURES.md", "fr/PROCEDURES_SIMPLES.md", "fr/CONVERTIR_OARS.md", "fr/CREATEURS.md", "fr/TUTO_DJ.md", "fr/REFERENCE_JSON.md",
+DOCS = {"fr": ["fr/FICHE_VISITEUR.md", "fr/INDEX.md", "fr/GUIDE.md", "fr/MANUEL.md", "fr/PROCEDURES.md", "fr/PROCEDURES_SIMPLES.md", "fr/CONVERTIR_OARS.md", "fr/CREATEURS.md", "fr/RESSOURCES_GLB.md", "fr/TUTO_DJ.md", "fr/REFERENCE_JSON.md",
                "../README.fr.md", "fr/VUE_ENSEMBLE.md", "fr/MODELE_DE_MENACE.md", "REFERENCE_OPTIONS.md"],
-        "en": ["en/VISITOR_SHEET.md", "en/INDEX.md", "en/GUIDE.md", "en/MANUAL.md", "en/PROCEDURES.md", "en/SIMPLE_PROCEDURES.md", "en/CONVERT_OARS.md", "en/CREATORS.md", "en/DJ_TUTORIAL.md", "en/REFERENCE_JSON.md",
+        "en": ["en/VISITOR_SHEET.md", "en/INDEX.md", "en/GUIDE.md", "en/MANUAL.md", "en/PROCEDURES.md", "en/SIMPLE_PROCEDURES.md", "en/CONVERT_OARS.md", "en/CREATORS.md", "en/GLB_RESOURCES.md", "en/DJ_TUTORIAL.md", "en/REFERENCE_JSON.md",
                "../README.md", "en/OVERVIEW.md", "en/THREAT_MODEL.md", "REFERENCE_OPTIONS.md"]}
 POIDS = {"REFERENCE_JSON.md": 0.75, "REFERENCE_OPTIONS.md": 0.6, "README.md": 0.8, "README.fr.md": 0.8, "THREAT_MODEL.md": 0.9, "MODELE_DE_MENACE.md": 0.9}      # a egalite, le pas a pas passe avant la reference
 SAUTES = re.compile(r"^(?:13[. ]|(?:\S+ )?(?:Non testé|Essayé|Not tested|Tried))", re.I)      # annexe des versions, releves d'essais
@@ -1156,7 +1156,7 @@ class Assistant:
             cites = sorted(((dit.find(serre(n)), n, u) for n, u in liens if serre(n) in dit), key=lambda x: (x[0], -len(x[1])))      # dans l'ordre de la reponse, six au plus
             cites = [x for x in cites if not any(serre(x[1]) != serre(y[1]) and serre(x[1]) in serre(y[1]) and dit.count(serre(x[1])) <= dit.count(serre(y[1])) for y in cites)]      # « Castle » dans « Autumn Castle »
             src.extend({"title": n, "url": u} for _, n, u in cites[:6])
-            if generale and texte:
+            if generale and texte and not reprise(texte, [self.docs[langue].fiche] + [m[3] for m in ext]):
                 texte, src = texte[:2800].rstrip() + "\n\n" + GENERALE[langue], []
             dire("%s  %s : %.1f s" % (time.strftime("%d/%m/%Y %H:%M:%S"), s.nom, time.time() - t0))
             return {"answer": texte[:3000], "sources": src, "service": s.nom}
@@ -1171,6 +1171,13 @@ class Assistant:
                         h.write(json.dumps({"date": time.strftime("%d/%m/%Y %H:%M:%S"), "lang": langue, "question": question, "service": r and r["service"], "answer": r and r["answer"]}, ensure_ascii=False) + "\n")
                 except OSError as x:
                     dire(str(x))
+
+
+def reprise(texte, sources):
+    """1.16.95 : la reponse redit-elle la fiche ou les extraits ? L'IA la dit parfois « generale » a tort. Chaque phrase est comparee a la ligne la plus proche"""
+    lignes = [set(mots(l)) for s in sources for l in s.split("\n")]
+    phrases = [p for p in (set(mots(x)) for x in re.split(r"[.!?\n]+", texte)) if len(p) > 2]
+    return bool(phrases) and sum(max((len(p & l) / len(p) for l in lignes), default=0) for p in phrases) / len(phrases) >= 0.7
 
 
 def groupe_ip(ip):
