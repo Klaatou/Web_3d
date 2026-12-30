@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 30/12/2026 : 1.17.1 - README : lampes, feux, véhicules, Versions
+- Demande de Klaatou : le README ne disait rien des lampes, feux et panneaux de téléportation au clic, des véhicules, des images qui changent, du réglage des lampes ni de la fenêtre **Versions** (1.16.16 à 1.16.94).
+- Aucun programme ne change. La démo passe en 1.17.0 dans son propre dépôt, son README aussi.
+
 ## 1.17.0 (30/12/2026)
 
 ### 30/12/2026 : publication 1.17.0 : avatars, danse, véhicules, lampes et feux au clic, Versions, guide IA

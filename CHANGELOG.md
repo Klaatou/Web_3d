@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 30/12/2026: 1.17.1 - README: lamps, fires, vehicles, Versions
+- Asked by Klaatou: the README said nothing about lamps, fires and teleport boards on click, vehicles, changing pictures, adjusting lamps or the **Versions** window (1.16.16 to 1.16.94).
+- No program changes. The demo moves to 1.17.0 in its own repository, its README too.
+
 ## 1.17.0 (30/12/2026)
 
 ### 30/12/2026: release 1.17.0: avatars, dancing, vehicles, lamps and fires on click, Versions, AI guide
