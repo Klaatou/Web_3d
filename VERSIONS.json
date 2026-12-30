@@ -1,7 +1,7 @@
 {
  "assistant_server.py": {
-  "hash": "c09610cc74c5d2db4db3a7631c02a902ffcf858ac97cef7a5c145c690393f868",
-  "version": "1.16.98 (30/12/2026)"
+  "hash": "75ebb3323d245ccbaac0759ca4cc229493b1102259c2da100f7369499d7b45ff",
+  "version": "1.16.100 (30/12/2026)"
  },
  "carte.html": {
   "hash": "52267f75bb7aee21030eef8205e97be7aa4316b3b0754a57ba054506bf329b5a",
@@ -16,12 +16,12 @@
   "version": "1.14.3 (02/12/2026)"
  },
  "glb-viewer.html": {
-  "hash": "d8b667518818f6a54035c4bf64682cfe804d16add83f257c4eeac5fd45c62f3a",
-  "version": "1.16.99 (30/12/2026)"
+  "hash": "0c7e18eca1a1c9a8d8746cb4c9241d07ea14f5e7de1f5e42fbb13870f7ae84c9",
+  "version": "1.16.100 (30/12/2026)"
  },
  "glb2html.py": {
-  "hash": "92085895b7d83e84dfb9fdc822f8445c96872bf56dc0454443d330862a7d0dab",
-  "version": "1.16.99 (30/12/2026)"
+  "hash": "3f57fb1cb5c69f04bd2df60b768b85dfd3f62065e78cd7e276eabfb227ddb5af",
+  "version": "1.16.100 (30/12/2026)"
  },
  "glb2tiles.py": {
   "hash": "201de4e941c98d409eed39eab274f5b044274b922946f7a56a716b5e6e2cc0ca",
@@ -32,8 +32,8 @@
   "version": "1.15.94 (10/12/2026)"
  },
  "index.html": {
-  "hash": "59f3d7caa0d9e1279e39b6c6d0875e95e9daea830364a416fe1b3a231fa47f28",
-  "version": "1.16.99 (30/12/2026)"
+  "hash": "29b251cfe8af9562ab8bddc4dfc62848cf72574c4506e1a773617356dcd9233a",
+  "version": "1.16.100 (30/12/2026)"
  },
  "oar2glb.py": {
   "hash": "c459fdc62a70f0ffdeb178d00398f0995aa66f9d03cf9b80639d10775966d23e",
@@ -44,12 +44,12 @@
   "version": "1.16.72 (28/12/2026)"
  },
  "orbia.py": {
-  "hash": "8ef6afe9483e5dad31c5ff86419a5f46a2ac7fb500afcbe6492ca19365078f51",
-  "version": "1.16.99 (30/12/2026)"
+  "hash": "a00d4973cf37f2a81335bad0b53f5bcd2c3a3210f3c656e36ec0816283f927b0",
+  "version": "1.16.100 (30/12/2026)"
  },
  "presence_server.py": {
-  "hash": "e1e090c8fe0f858b217021ed2424d1c29e9249f1ac36e34e9e22dc635af2e379",
-  "version": "1.16.98 (30/12/2026)"
+  "hash": "fa23c524b22a90076ca7b76e03c25fa7e316503ca1848bd1137f243832951a3b",
+  "version": "1.16.100 (30/12/2026)"
  },
  "web3d_gui.py": {
   "hash": "da8df442660a13e2f467b1a4906889d0b113cd74d5ebec7c4e4941c716238f2b",

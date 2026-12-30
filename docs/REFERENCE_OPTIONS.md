@@ -312,7 +312,7 @@ Serveur de présence : positions des visiteurs, chat, modération.<br>Presence s
 | `--max-spectators` | MAX_SPECTATORS | `100` | spectateurs (vue globale) max, tous salons<br>maximum spectators (global view), all rooms |
 | `--max-total` | MAX_TOTAL | `500` | connexions simultanées au total, tous salons confondus<br>simultaneous connections in total, all rooms together |
 | `--max-per-ip` | MAX_PER_IP | `10` | connexions simultanées par adresse IP (IPv6 : par préfixe /64)<br>simultaneous connections per IP address (IPv6: per /64 prefix) |
-| `--max-chat` | MAX_CHAT | `200` | longueur max d'un message de chat<br>maximum length of a chat message |
+| `--max-chat` | MAX_CHAT | `500` | longueur max d'un message, dans le chat et en privé ; la page en montre 500 caractères au plus (200 avant la 1.16.100)<br>maximum length of a message, in the chat and in private; the page shows 500 characters at most (200 before 1.16.100) |
 | `--chat-gap` | CHAT_GAP | `0.7` | délai mini entre deux messages d'un visiteur (s)<br>minimum delay between two messages from a visitor (s) |
 | `--chat-burst` | CHAT_BURST | `5` | messages max par fenêtre de 10 s et par visiteur<br>maximum messages per 10 s window and per visitor |
 | `--history` | HISTORY | `200` | derniers messages rejoués aux nouveaux arrivants (défaut 200 ; 0 = aucun) ; les plus anciens se demandent par paquets de 50 (message history)<br>last messages replayed to newcomers (default 200; 0 = none); older ones are requested in batches of 50 (history message) |

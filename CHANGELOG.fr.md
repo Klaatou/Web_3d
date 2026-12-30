@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.100 - messages de 500 caractères, bulles entières ; Orbia comprend qu'on la congédie
+- Demandes de Klaatou. **Bulles** : le message y est toujours entier ; il était coupé après quatre lignes. Un texte long prend une bulle un peu plus large, en lettres plus petites.
+- **Messages** : 500 caractères au lieu de 200, dans le chat et en privé. `--max-chat` vaut 500 par défaut ; avec un `presence_server.py` plus ancien, l'ajouter à la commande suffit : `--max-chat 500`. Une page plus ancienne coupe à 200 les messages longs qu'elle reçoit.
+- **Orbia** répond en un message, deux au plus. À « tu peux t'en aller », elle récitait la documentation au lieu de partir : l'IA reconnaît maintenant ces demandes, quels que soient les mots et la langue.
+- Changent : la page, `orbia.py`, `assistant_server.py` ; `presence_server.py` aussi, pour annoncer sa limite aux pages.
+- Tests : `tests/message_long.py`, `tests/orbia.py`. **Non essayé** : une vraie IA, une vraie région, un téléphone.
+
 ### 30/12/2026 : 1.16.99 - Orbia : à hauteur de tête, et elle palpite
 - Demandes de Klaatou. **Hauteur** : la sphère restait à 1,50 m du sol, trop bas devant un avatar de 2,50 m. Elle suit maintenant la taille de celui à qui elle s'adresse, debout ou assis.
 - **Palpitation** : la sphère gonfle et s'éclaire doucement de la question à la fin de la réponse.

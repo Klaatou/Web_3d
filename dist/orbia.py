@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.99 (30/12/2026)"
-MARK = "2b68850b"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.100 (30/12/2026)"
+MARK = "eea3b7b4"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 try:
@@ -139,7 +139,7 @@ PRESENTE = 4.0          # secondes entre son arrivee et sa phrase
 ENTRE_SALUTS = 180.0    # au plus une phrase d'accueil par region dans ce temps
 PAUSE, PAUSE_REFUS, RELIT = 30.0, 600.0, 600.0      # apres une coupure ; apres un refus (cle, noGuide) ; carte et config.json relus
 ECART = 2.1             # secondes entre deux de ses messages : le serveur en accepte 5 par 10 s
-LONG, MORCEAUX = 200, 3      # le serveur coupe a 200 caracteres
+LONG, TOTAL = 500, 600      # caracteres d'un message (1.16.100 : 500, au lieu de 200) et d'une reponse ; un serveur regle plus court : elle s'y plie
 SUITE = 300.0           # la question d'avant compte pendant ce temps
 EN_ATTENTE = 3          # questions a la fois, par region
 VITESSE, PAS = 4.0, 0.2
@@ -153,10 +153,10 @@ DITS = {      # ce qu'elle dit sans l'aide de l'assistant ; dans la page, pas da
            "busy": "Too many questions at the same time: ask again in a minute.", "quota": "I have answered all the questions I can take today. See you tomorrow!", "down": "I cannot answer right now.", "long": "Your question is too long.",
            "suite": " (The rest is in the documentation.)"}}
 ORDRES = {      # phrase entiere, sans son nom, sans accent ni ponctuation
-    "fr": {"laisse": r"(?:s il te plait )?(?:laisse(?:z)?(?: moi| nous)(?: tranquille)?|tais toi|taisez vous|va t en|allez vous en|pars|partez|chut|silence)",
+    "fr": {"laisse": r"(?:s il te plait )?(?:laisse(?:z)?(?: moi| nous)(?: tranquille)?|tais toi|taisez vous|va t en|allez vous en|pars|partez|chut|silence|(?:tu peux|vous pouvez) (?:t en aller|vous en aller|partir|disposer|me laisser|nous laisser))",
            "viens": r"(?:viens|venez|approche|approchez)(?: ici| la| me voir| vers moi| pres de moi)?",
            "merci": r"merci(?: beaucoup| bien)?", "oui": r"(?:bonjour|salut|bonsoir|coucou|ou es tu|t es la|tu es la|es tu la|vous etes la|etes vous la|tu es ou|t es ou|y a quelqu un)"},
-    "en": {"laisse": r"(?:please )?(?:leave (?:me|us)(?: alone)?|go away|be quiet|shut up|leave)", "viens": r"come(?: here| over| to me| closer)?",
+    "en": {"laisse": r"(?:please )?(?:leave (?:me|us)(?: alone)?|go away|be quiet|shut up|leave|you (?:can|may) (?:go|leave)(?: now)?)", "viens": r"come(?: here| over| to me| closer)?",
            "merci": r"(?:thanks|thank you)(?: a lot| very much)?", "oui": r"(?:hello|hi|hey|good morning|good evening|are you there|are you here|you there|where are you)"}}
 
 
@@ -180,15 +180,15 @@ def ordre(texte):
     return "", ""
 
 
-def decouper(texte, prefixe="", suite=""):
-    """trois messages de 200 caracteres au plus, coupes entre deux phrases, sinon entre deux mots"""
+def decouper(texte, prefixe="", suite="", long=LONG):
+    """une reponse de 600 caracteres environ, en messages de « long » caracteres au plus, coupes entre deux phrases, sinon entre deux mots"""
     t, out = prefixe + " ".join(texte.split()), []
-    while t and len(out) < MORCEAUX:
-        dernier = len(out) == MORCEAUX - 1
-        if len(t) <= LONG:
+    while t and len(out) < -(-TOTAL // long):
+        dernier = len(out) == -(-TOTAL // long) - 1
+        if len(t) <= long:
             out.append(t)
             break
-        n = LONG - (len(suite) + 1 if dernier else 0)
+        n = long - (len(suite) + 1 if dernier else 0)
         b = t[:n + 1]
         fins = [m.end() for m in re.finditer(r"[.!?;:](?= )", b) if m.end() > n // 3]
         k = fins[-1] if fins else b.rfind(" ") if b.rfind(" ") > n // 3 else n
@@ -256,7 +256,7 @@ class Visite(threading.Thread):
         self.moi, self.nom, self.prive, self.p, self.yaw, self.but, self.fin = 0, "Orbia", True, None, 0.0, None, False
         self.t_pos = self.t_dit = 0.0
         self.vide = self.face = None
-        self.palpite = False
+        self.palpite, self.long, self.envoye = False, LONG, None
 
     def run(self):
         ws = None
@@ -289,6 +289,7 @@ class Visite(threading.Thread):
                 self.etat["pause"] = time.time() + PAUSE_REFUS
             return
         self.moi, self.nom, self.prive = w["id"], w["name"], w.get("dm") is not False
+        self.long = max(100, min(LONG, w["maxchat"])) if isinstance(w.get("maxchat"), int) else LONG
         self.appel = re.compile(r"[\s,;:!?.@]*\b(?:orbia?|%s)\b(?:\s*\((?:ia|ai|ki)\))?[\s,;:!?.]*" % re.escape(self.nom), re.I)
         for q in w.get("peers") or []:
             self.arrive(q, 0.0)
@@ -332,6 +333,8 @@ class Visite(threading.Thread):
                 self.vise = [self.vise[0], self.vise[1] + hauteur(q) - avant, self.vise[2]]
         elif t == "name" and q and m.get("name"):
             q["nom"] = str(m["name"])[:40]
+        elif self.envoye and (t == "chat" and m.get("id") == self.moi or t == "dm" and m.get("self")):
+            self.revient(str(m.get("text") or ""))
         elif t == "chat" and q:
             texte = str(m.get("text") or "")
             if self.appel.search(texte):              # le reste du chat ne la regarde pas : ni garde, ni envoye
@@ -339,17 +342,19 @@ class Visite(threading.Thread):
         elif t == "dm" and q and not m.get("self"):
             self.entendre(q, " ".join(self.appel.sub(" ", str(m.get("text") or "")).split()), True)
 
+    def revient(self, texte):
+        """son propre message, tel que le serveur l'a envoye : un serveur plus ancien que la 1.16.100 ne dit pas sa limite, il coupe ; elle envoie alors la suite, et s'y tient"""
+        (prive, qui, dit), self.envoye = self.envoye, None
+        if len(texte) < len(dit) and dit.startswith(texte) and len(texte) >= 100:
+            self.long = len(texte)
+            with self.verrou:
+                self.sorties[:0] = [(prive, qui, x) for x in decouper(dit[len(texte):].strip(), long=self.long)]
+
     def entendre(self, q, texte, prive):
         o, langue = ordre(texte)
         dits = DITS[langue or ("fr" if A.langue_question(texte, "fr") == "fr" else "en")]
         if o == "laisse":
-            self.etat["laisses"].add(q["k"])
-            seul = all(x["k"] in self.etat["laisses"] for x in self.gens.values())
-            self.dire(q, dits["pars" if seul else "laisse"], prive)
-            if seul:                                  # revient si quelqu'un d'autre arrive, ou a la prochaine visite
-                self.etat["renvoi"] = len(self.gens)
-                self.sorties.append(None)
-            return
+            return self.laisser(q, dits, prive)
         self.etat["laisses"].discard(q["k"])          # on la rappelle
         if q["p"]:
             self.but = q["id"]
@@ -365,10 +370,23 @@ class Visite(threading.Thread):
         self.en_cours.add(q["k"])
         threading.Thread(target=self.repondre, args=(dict(q), texte, avant, prive, dits), daemon=True).start()
 
+    def laisser(self, q, dits, prive):
+        self.etat["laisses"].add(q["k"])
+        gens = list(self.gens.values())
+        seul = all(x["k"] in self.etat["laisses"] for x in gens)
+        self.dire(q, dits["pars" if seul else "laisse"], prive)
+        if seul:                                      # revient si quelqu'un d'autre arrive, ou a la prochaine visite
+            self.etat["renvoi"] = len(gens)
+            self.sorties.append(None)
+
     def repondre(self, q, texte, avant, prive, dits):
         try:
             d, faute = self.guide.assistant.question(texte, avant, {"region": self.region["nom"], "who": q["nom"], "k": q["k"], "private": prive, "present": len(self.gens)})
-            if d:
+            if d and d.get("order"):                  # 1.16.100 : l'IA a compris une demande dite autrement que dans ORDRES ; elle s'est deja approchee
+                self.avant.pop(q["k"], None)
+                dits = DITS["fr" if d.get("lang") == "fr" else "en"]
+                self.laisser(q, dits, prive) if d["order"] == "PARTIR" else self.dire(q, dits["viens"], prive)
+            elif d:
                 self.dire(q, d["answer"], prive, DITS["fr" if d.get("lang") == "fr" else "en"]["suite"])
             else:
                 self.dire(q, dits[faute], prive)
@@ -379,7 +397,7 @@ class Visite(threading.Thread):
     def dire(self, q, texte, prive, suite=""):
         prefixe = "" if prive or len(self.gens) < 2 else q["nom"] + " : "
         with self.verrou:
-            self.sorties.extend((q["id"] if prive else 0, q["id"], x) for x in decouper(texte, prefixe, suite))
+            self.sorties.extend((q["id"] if prive else 0, q["id"], x) for x in decouper(texte, prefixe, suite, self.long))
 
     def saluer(self, t):
         """une phrase, au plus toutes les trois minutes, pour ceux qu'elle n'a pas salues aujourd'hui"""
@@ -403,7 +421,7 @@ class Visite(threading.Thread):
         prive, qui, texte = s
         if qui and qui not in self.gens:              # parti entre-temps
             return
-        self.t_dit = t
+        self.t_dit, self.envoye = t, s
         ws.envoyer({"t": "dm", "to": prive, "text": texte} if prive else dict({"t": "chat", "text": texte}, **({} if qui else {"tmp": True})))      # tmp : la phrase d'accueil n'est pas gardee dans l'historique
 
     # ---- ses deplacements

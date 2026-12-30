@@ -2365,7 +2365,7 @@ function createViewer(container, cfg0, loader) {
     }
     return u;
   })();
-  const P = { ws: null, id: null, peers: new Map(), last: 0, name: '', state: 'off', retry: 0, timer: 0, sent: [0, 0, 0, 0], myColor: null, myAv: 0, myGait: 0, myCm: 175, serverColor: null, opened: false, closeCode: null, closeReason: '', everOpened: false, stopped: false, dm: false, ignored: new Set() };   // 1.12.30 : dm = le serveur accepte les messages prives ; ignored = cles (k) a ne plus afficher
+  const P = { ws: null, id: null, chatMax: 500, peers: new Map(), last: 0, name: '', state: 'off', retry: 0, timer: 0, sent: [0, 0, 0, 0], myColor: null, myAv: 0, myGait: 0, myCm: 175, serverColor: null, opened: false, closeCode: null, closeReason: '', everOpened: false, stopped: false, dm: false, ignored: new Set() };   // 1.12.30 : dm = le serveur accepte les messages prives ; ignored = cles (k) a ne plus afficher
   const PRES_TRIES_NEVER = 5, PRES_TRIES_LOST = 12;   // essais de connexion consecutifs avant d'arreter jusqu'au rechargement : jamais ouverte / ouverte puis perdue
   const r2 = v => Math.round(v * 100) / 100, r4 = v => Math.round(v * 1e4) / 1e4;
   const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24);
@@ -2960,23 +2960,33 @@ function createViewer(container, cfg0, loader) {
     g.userData.beacon = beacon;
     return g;
   }
+  // 1.16.100 : le message y est toujours entier (avant : quatre lignes) : un texte long prend une bulle un peu plus large, en lettres plus petites, pour ne pas monter trop haut
+  const CHAT_MAX = 500;      // caracteres d'un message ; le serveur dit le sien (--max-chat)
   function makeBubble(text) {
     const m = document.createElement('canvas').getContext('2d'); m.font = '28px sans-serif';
-    const lines = []; let cur = '';
-    for (const w of String(text).split(/\s+/)) { const t = cur ? cur + ' ' + w : w; if (m.measureText(t).width > 470 && cur) { lines.push(cur); cur = w; } else cur = t; }
-    if (cur) lines.push(cur);
-    const shown = lines.slice(0, 4); if (lines.length > 4) shown[3] = shown[3].slice(0, 36) + '…';
+    const coupe = l => {
+      const lines = []; let cur = '';
+      for (let w of String(text).split(/\s+/)) {
+        const t = cur ? cur + ' ' + w : w; if (m.measureText(t).width <= l) { cur = t; continue; }
+        if (cur) lines.push(cur);
+        while (w.length > 1 && m.measureText(w).width > l) { let n = w.length - 1; while (n > 1 && m.measureText(w.slice(0, n)).width > l) n--; lines.push(w.slice(0, n)); w = w.slice(n); }   // adresse plus longue qu'une ligne
+        cur = w;
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    };
+    let W = 512, mw = 2.56, shown = coupe(470); if (shown.length > 4) { W = 768; mw = 2.9; shown = coupe(726); if (shown.length > 6) { W = 1024; mw = 3.2; shown = coupe(982); } }
     const lh = 36, h = shown.length * lh + 20;
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = h;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = h;
     const g = cv.getContext('2d');
-    g.fillStyle = 'rgba(255,255,255,0.95)'; g.fillRect(0, 0, 512, h);
-    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeRect(2, 2, 508, h - 4);
+    g.fillStyle = 'rgba(255,255,255,0.95)'; g.fillRect(0, 0, W, h);
+    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeRect(2, 2, W - 4, h - 4);
     g.fillStyle = '#000'; g.font = '28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    shown.forEach((l, i) => g.fillText(l, 256, 10 + lh / 2 + i * lh, 480));
+    shown.forEach((l, i) => g.fillText(l, W / 2, 10 + lh / 2 + i * lh, W - 32));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false }));
-    sp.scale.set(2.56, h * 0.005, 1);
-    sp.userData.isBubble = true; sp.userData.w = 2.56; sp.userData.h = h * 0.005;   // taille de base : agrandie avec le même k que le nom
+    sp.scale.set(mw, h * mw / W, 1);
+    sp.userData.isBubble = true; sp.userData.lignes = shown; sp.userData.w = mw; sp.userData.h = h * mw / W;   // taille de base : agrandie avec le même k que le nom
     return sp;
   }
   // hauteurs (repère de l'avatar) du nom, de la bulle et du losange : bas, haut ; pour les tests
@@ -3468,18 +3478,18 @@ function createViewer(container, cfg0, loader) {
   function presenceMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'welcome') {
-      P.id = m.id; P.avmax = Number.isFinite(m.avmax) ? m.avmax : undefined; avEnv = null; avReq = null; /* 1.16.71 */ P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); versAccueil(m); doorWelcome(m);
+      P.id = m.id; P.avmax = Number.isFinite(m.avmax) ? m.avmax : undefined; avEnv = null; avReq = null; /* 1.16.71 */ P.dm = m.dm === true; P.chatMax = Number.isInteger(m.maxchat) && m.maxchat > 0 ? Math.min(CHAT_MAX, m.maxchat) : CHAT_MAX; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); versAccueil(m); doorWelcome(m);
       P.serverColor = Number.isInteger(m.color) && m.color >= 0 && m.color <= 0xFFFFFF ? m.color : null;
       if (m.name) setMyName(m.name);
       if (m.role === 'spectator' && walking && P.ws) P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.name }));
       if (radioWant && P.ws) P.ws.send(JSON.stringify({ t: 'radio', url: radioWant }));   // reconnexion : le titre de la radio écoutée
       liveSent = '[]'; liveSend();   // 1.13.21 : reconnexion : la zone radio ou je me trouve
-      if (onChat && cfg.chat !== false) (m.history || []).forEach(h => onChat({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, 200), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined }));
+      if (onChat && cfg.chat !== false) (m.history || []).forEach(h => onChat({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, CHAT_MAX), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined }));
     }
     else if (m.t === 'join') { const had = P.peers.has(m.id) || m.id === P.id; addPeer(m); pStatus('online'); if (m.guide === 1) return; /* 1.16.96 : le guide arrive sans bruit */ if (onChat && cfg.chat !== false) onChat({ system: true, text: tr('core.joined', cleanName(m.name) || '?') }); if (!had && onPeer) onPeer('join', cleanName(m.name) || '?'); }   // v36 : onPeer = visiteur EN PROMENADE qui arrive ou part (jamais moi, jamais la liste initiale)
     else if (m.t === 'leave') { const q = P.peers.get(m.id); removePeer(m.id); pStatus('online'); if (q && q.guide) return; if (q && onChat && cfg.chat !== false) onChat({ system: true, text: tr('core.left', q.name) }); if (q && onPeer) onPeer('leave', q.name); }
     else if (m.t === 'chat' && cfg.chat !== false) {
-      const text = String(m.text || '').slice(0, 200), q = P.peers.get(m.id);
+      const text = String(m.text || '').slice(0, CHAT_MAX), q = P.peers.get(m.id);
       if (q && q.k && P.ignored.has(q.k)) return;   // 1.12.30 : visiteur ignore : ni ligne de chat ni bulle
       if (q) showBubble(q, text);
       if (onChat) onChat({ id: m.id, name: q && q.guide ? nomIA(q.name) : cleanName(m.name) || (q && q.name) || '?', text, self: m.id === P.id, history: false, n: Number.isFinite(m.n) ? m.n : undefined, ts: Number.isFinite(m.ts) ? m.ts : undefined });
@@ -3487,7 +3497,7 @@ function createViewer(container, cfg0, loader) {
     else if (m.t === 'dm') {   // 1.12.30 : message prive (le serveur ne le garde pas) ; un ignore n'arrive jamais jusqu'a la page
       const k = typeof m.k === 'string' ? m.k.slice(0, 24) : '', self = m.self === true;
       if (!onDM || cfg.chat === false || (!self && k && P.ignored.has(k))) return;
-      const g = P.peers.get(m.id); onDM({ id: m.id, name: g && g.guide ? nomIA(g.name) : cleanName(m.name) || '?', k, text: String(m.text || '').slice(0, 200), self, ts: Number.isFinite(m.ts) ? m.ts : Date.now() / 1000 });
+      const g = P.peers.get(m.id); onDM({ id: m.id, name: g && g.guide ? nomIA(g.name) : cleanName(m.name) || '?', k, text: String(m.text || '').slice(0, CHAT_MAX), self, ts: Number.isFinite(m.ts) ? m.ts : Date.now() / 1000 });
     }
     else if (m.t === 'dmerr') { if (onDMErr) onDMErr({ to: m.to, why: String(m.why || '').slice(0, 12) }); }
     else if (m.t === 'sync') syMsg(m);
@@ -3510,7 +3520,7 @@ function createViewer(container, cfg0, loader) {
      else if (m.t === 'dj') { V.djId = Number.isInteger(m.id) ? m.id : 0; vEmit(true); djVerrou(); }
      else if (m.t === 'djerr') { if (onVoiceErr) onVoiceErr({ why: String(m.why || '').slice(0, 12) }); }
     else if (m.t === 'history') {   // v37 : page plus ancienne de l'historique du salon (réponse à requestHistory)
-      if (onHistory && cfg.chat !== false) onHistory({ more: m.more === true, msgs: (Array.isArray(m.msgs) ? m.msgs : []).slice(0, 100).map(h => ({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, 200), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined })) });
+      if (onHistory && cfg.chat !== false) onHistory({ more: m.more === true, msgs: (Array.isArray(m.msgs) ? m.msgs : []).slice(0, 100).map(h => ({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, CHAT_MAX), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined })) });
     }
     else if (m.t === 'notice') { if (onChat && cfg.chat !== false) onChat({ system: true, text: String(m.text || '').slice(0, 120) }); }
     else if (m.t === 'radio') { if (onRadio) onRadio(String(m.url || ''), String(m.title || '').slice(0, 200)); }   // 1.10.34 : titre du morceau d'un flux radio (serveur --radios)
@@ -10086,15 +10096,16 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     set onMod(f) { onMod = f; }, set onModErr(f) { onModErr = f; },
     // 1.12.30 : messages prives : sendDM(id, texte) ; onDM / onDMErr ; setIgnored(cles) remplace la liste des visiteurs ignores (chat, bulles et MP)
     sendDM(to, text) {
-      const t = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
+      const t = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, P.chatMax);
       if (!t || !Number.isInteger(to) || !P.dm || !walking || !P.ws || P.ws.readyState !== 1 || !P.id) return false;
       P.ws.send(JSON.stringify({ t: 'dm', to, text: t })); return true;
     },
     set onDM(f) { onDM = f; }, set onDMErr(f) { onDMErr = f; },
     setIgnored(keys) { P.ignored = new Set((Array.isArray(keys) ? keys : []).filter(k => typeof k === 'string' && k)); },
+    get chatMax() { return P.chatMax; },      // 1.16.100
     get dmOK() { return P.dm && walking && !!P.ws && P.ws.readyState === 1 && !!P.id; },
     sendChat(text) {
-      const t = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
+      const t = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, P.chatMax);
       if (!t || !P.ws || P.ws.readyState !== 1 || !P.id) return false;
       P.ws.send(JSON.stringify({ t: 'chat', text: t })); return true;
     },

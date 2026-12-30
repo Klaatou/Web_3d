@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.100 - messages of 500 characters, whole bubbles; Orbia understands when it is dismissed
+- Asked by Klaatou. **Bubbles**: the message is always whole; it was cut after four lines. A long text takes a slightly wider bubble, in smaller letters.
+- **Messages**: 500 characters instead of 200, in the chat and in private. `--max-chat` is 500 by default; with an older `presence_server.py`, adding it to the command is enough: `--max-chat 500`. An older page cuts at 200 the long messages it receives.
+- **Orbia** answers in one message, two at most. At "you may go now", it recited the documentation instead of leaving: the AI now recognises these requests, whatever the words and the language.
+- What changes: the page, `orbia.py`, `assistant_server.py`; `presence_server.py` too, to tell the pages its limit.
+- Tests: `tests/message_long.py`, `tests/orbia.py`. **Not tried**: a real AI, a real region, a phone.
+
 ### 30/12/2026: 1.16.99 - Orbia: at head height, and it pulses
 - Asked by Klaatou. **Height**: the sphere stayed 1.50 m above the ground, too low in front of a 2.50 m avatar. It now follows the height of the person it addresses, standing or sitting.
 - **Pulsing**: the sphere gently swells and lights up from the question to the end of the answer.

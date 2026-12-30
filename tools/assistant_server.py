@@ -92,9 +92,9 @@ CONSIGNE = {
 # 1.16.98 : question posee a Orbia (orbia.py), dans le chat d'une region : ajoute a la consigne
 CONSIGNE_CHAT = {
     "fr": " CETTE FOIS, la question est posée dans le chat d'une région, que donne LIEU ; « ici », « cette région » parlent de ce LIEU. Tu es Orbia, son guide : une IA, montrée par une sphère dorée qui flotte. Tu réponds aux questions, tu ne peux rien changer dans la région. "
-          "Réponds en une à trois phrases, 60 mots et 400 caractères au plus, même pour une procédure : dis l'essentiel, sans étapes numérotées, sans retour à la ligne, sans bloc de code ; n'écris une adresse que si on te la demande. Garde la ligne « SOURCES: » à la fin.",
+          "Réponds en une à trois phrases, 60 mots et 400 caractères au plus, même pour une procédure : dis l'essentiel, sans étapes numérotées, sans retour à la ligne, sans bloc de code ; n'écris une adresse que si on te la demande. Si le visiteur te demande, à toi, de partir, de te taire ou de le laisser, quels que soient ses mots, réponds seulement PARTIR ; s'il te demande de venir ou de t'approcher de lui, réponds seulement VENIR. Sinon, garde la ligne « SOURCES: » à la fin.",
     "en": " THIS TIME the question is asked in the chat of a region, given by PLACE; \"here\", \"this region\" mean that PLACE. You are Orbia, its guide: an AI, shown as a floating golden sphere. You answer questions, you cannot change anything in the region. "
-          "Answer in one to three sentences, 60 words and 400 characters at most, even for a procedure: say the essential, without numbered steps, without line breaks, without a code block; write an address only when asked for it. Keep the \"SOURCES:\" line at the end."}
+          "Answer in one to three sentences, 60 words and 400 characters at most, even for a procedure: say the essential, without numbered steps, without line breaks, without a code block; write an address only when asked for it. If the visitor asks you, yourself, to leave, to be quiet or to let them be, whatever the words, answer only PARTIR; if they ask you to come or to get closer to them, answer only VENIR. Otherwise, keep the \"SOURCES:\" line at the end."}
 GENERALE_CHAT = {"fr": "(Réponse générale, à vérifier.)", "en": "(General answer, to be checked.)"}
 # 1.16.92 : ajoute par le programme, pas par l'IA, a une reponse qui ne vient pas du site
 GENERALE = {"fr": "(Réponse générale de l'IA, qui ne vient pas de la documentation du site : à vérifier.)", "en": "(General answer by the AI, not taken from the documentation of the site: to be checked.)"}
@@ -1120,6 +1120,9 @@ class Assistant:
             for motif, o in SOURCES:
                 texte = re.sub(motif, "", texte, flags=o)
             texte = re.sub(r"\*\*|^#+ |^\s*```\w*[ \t]*(?:\n|$)", "", texte, flags=re.M).strip()
+            ordre = re.fullmatch(r"\W*(PARTIR|VENIR)\W*", texte) if guide else None
+            if ordre:                                 # 1.16.100 : une demande faite a Orbia, pas une question : orbia.py l'execute
+                return {"answer": ordre.group(1), "order": ordre.group(1), "sources": [], "service": s.nom, "lang": langue}
             src, vus = [], set()
             for n in nums:
                 if 1 <= n <= len(ext) and ext[n - 1][:3] not in vus and len(src) < 3:

@@ -2068,7 +2068,7 @@
   "py.presence.limite_de_connexions_par_ip": "connection limit per IP",
   "py.presence.list_line": "  #{0:<4} {1:<26} {2:<10} room={3:<16} {4} min {5:02d} s   ip {6}",
   "py.presence.log_line": "{0:<11} | room={1} | {2}",
-  "py.presence.longueur_max_d_un_message_de": "maximum length of a chat message",
+  "py.presence.longueur_max_d_un_message_de": "maximum length of a message, in the chat and in private; the page shows 500 characters at most (200 before 1.16.100)",
   "py.presence.messages_max_par_fenetre_de_10": "maximum messages per 10 s window and per visitor",
   "py.presence.moderation_tape_aide_pour_la_liste": "moderation: type \"aide\" for the list of commands (liste, ejecter, bannir, bans, debannir, oublier, pseudos, rooms, visits-key, creators, orateurs, orateur, muet, version)",
   "py.presence.nobody": "(nobody)",

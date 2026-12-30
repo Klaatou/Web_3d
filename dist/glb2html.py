@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB e
 """
 from __future__ import annotations
 
-VERSION = "1.16.99 (30/12/2026)"
-SHELL_VERSION = "1.16.99 (30/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.16.100 (30/12/2026)"
+SHELL_VERSION = "1.16.100 (30/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.16.96 (30/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -2439,7 +2439,7 @@ function setLangPref(v) {
 <div id="tilesInfo" class="alone" hidden></div>
 <div id="fade"></div>
 <div id="modal" hidden><div><span id="modalText"></span><br><button class="ok" id="modalYes" data-i18n="page.modal.yes">Oui</button><button id="modalNo" data-i18n="page.modal.no">Annuler</button></div></div>
-<div id="chat" hidden><div id="chatGrip" role="separator" aria-orientation="horizontal" data-i18n-title="page.chat.grip" title="Glisser pour agrandir le chat ; double-clic : taille d'origine">◤</div><div id="chatMentions" hidden><span id="mentCount"></span> <button id="mentGo" type="button" data-i18n="page.chat.mentions.go">Aller au premier</button></div><button id="chatOlder" type="button" hidden data-i18n="page.chat.older">Messages plus anciens</button><div id="chatLog"></div><div id="chatHelp"></div><button id="chatTs" type="button" aria-pressed="false" data-i18n-title="page.chat.ts.title" title="Affiche l'heure devant chaque message (au survol d'un message : la date complète)" data-i18n="page.chat.ts">Heures</button> <button id="chatSave" type="button" data-i18n-title="page.chat.save.title" title="Enregistre dans un fichier texte les messages vus depuis ton arrivée" data-i18n="page.chat.save">Enregistrer le chat</button><div id="chatComplete" role="listbox" aria-label="Pseudos" data-i18n-aria="page.chat.names" hidden></div><input id="chatInput" maxlength="200" placeholder="Message : Entrée pour envoyer (reste ouvert), Échap pour fermer" data-i18n-ph="page.chat.placeholder" hidden></div>
+<div id="chat" hidden><div id="chatGrip" role="separator" aria-orientation="horizontal" data-i18n-title="page.chat.grip" title="Glisser pour agrandir le chat ; double-clic : taille d'origine">◤</div><div id="chatMentions" hidden><span id="mentCount"></span> <button id="mentGo" type="button" data-i18n="page.chat.mentions.go">Aller au premier</button></div><button id="chatOlder" type="button" hidden data-i18n="page.chat.older">Messages plus anciens</button><div id="chatLog"></div><div id="chatHelp"></div><button id="chatTs" type="button" aria-pressed="false" data-i18n-title="page.chat.ts.title" title="Affiche l'heure devant chaque message (au survol d'un message : la date complète)" data-i18n="page.chat.ts">Heures</button> <button id="chatSave" type="button" data-i18n-title="page.chat.save.title" title="Enregistre dans un fichier texte les messages vus depuis ton arrivée" data-i18n="page.chat.save">Enregistrer le chat</button><div id="chatComplete" role="listbox" aria-label="Pseudos" data-i18n-aria="page.chat.names" hidden></div><input id="chatInput" maxlength="500" placeholder="Message : Entrée pour envoyer (reste ouvert), Échap pour fermer" data-i18n-ph="page.chat.placeholder" hidden></div>
 <div id="presence" hidden><span data-i18n="page.presence.label">Pseudo : </span><input id="presenceName" maxlength="24" placeholder="Visiteur" data-i18n-ph="page.visitor"><div id="presenceStatus"></div></div>
 <a id="credit" href="https://github.com/Klaatou/Web_3d" target="_blank" rel="noopener" data-i18n-aria="common.credit.tip"><img src="data:image/png;base64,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" alt="" width="32" height="32"><span id="creditTip" role="tooltip" data-i18n="common.credit.tip">Réalisé avec Web_3d : voir le projet sur GitHub</span></a>
 <div id="dock"><div id="hudL"><div id="walkHint" hidden><button type="button" id="helpHead" class="fold" aria-expanded="true">▾ Aide</button><div id="helpBody"></div></div><div id="stateInfo" hidden><button type="button" id="stateHead" class="fold" aria-expanded="true">▾ État</button><div id="stateBody"></div></div><div id="spawnInfo" hidden><button type="button" id="spawnHead" class="fold" aria-expanded="true">▾ Arrivées</button><div id="spawnBody"></div></div><div id="soundInfo" hidden><button type="button" id="soundHead" class="fold" aria-expanded="true">&#9662; Son</button><div id="soundBody"></div></div></div>
@@ -4829,7 +4829,7 @@ function createViewer(container, cfg0, loader) {
     }
     return u;
   })();
-  const P = { ws: null, id: null, peers: new Map(), last: 0, name: '', state: 'off', retry: 0, timer: 0, sent: [0, 0, 0, 0], myColor: null, myAv: 0, myGait: 0, myCm: 175, serverColor: null, opened: false, closeCode: null, closeReason: '', everOpened: false, stopped: false, dm: false, ignored: new Set() };   // 1.12.30 : dm = le serveur accepte les messages prives ; ignored = cles (k) a ne plus afficher
+  const P = { ws: null, id: null, chatMax: 500, peers: new Map(), last: 0, name: '', state: 'off', retry: 0, timer: 0, sent: [0, 0, 0, 0], myColor: null, myAv: 0, myGait: 0, myCm: 175, serverColor: null, opened: false, closeCode: null, closeReason: '', everOpened: false, stopped: false, dm: false, ignored: new Set() };   // 1.12.30 : dm = le serveur accepte les messages prives ; ignored = cles (k) a ne plus afficher
   const PRES_TRIES_NEVER = 5, PRES_TRIES_LOST = 12;   // essais de connexion consecutifs avant d'arreter jusqu'au rechargement : jamais ouverte / ouverte puis perdue
   const r2 = v => Math.round(v * 100) / 100, r4 = v => Math.round(v * 1e4) / 1e4;
   const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24);
@@ -5424,23 +5424,33 @@ function createViewer(container, cfg0, loader) {
     g.userData.beacon = beacon;
     return g;
   }
+  // 1.16.100 : le message y est toujours entier (avant : quatre lignes) : un texte long prend une bulle un peu plus large, en lettres plus petites, pour ne pas monter trop haut
+  const CHAT_MAX = 500;      // caracteres d'un message ; le serveur dit le sien (--max-chat)
   function makeBubble(text) {
     const m = document.createElement('canvas').getContext('2d'); m.font = '28px sans-serif';
-    const lines = []; let cur = '';
-    for (const w of String(text).split(/\s+/)) { const t = cur ? cur + ' ' + w : w; if (m.measureText(t).width > 470 && cur) { lines.push(cur); cur = w; } else cur = t; }
-    if (cur) lines.push(cur);
-    const shown = lines.slice(0, 4); if (lines.length > 4) shown[3] = shown[3].slice(0, 36) + '…';
+    const coupe = l => {
+      const lines = []; let cur = '';
+      for (let w of String(text).split(/\s+/)) {
+        const t = cur ? cur + ' ' + w : w; if (m.measureText(t).width <= l) { cur = t; continue; }
+        if (cur) lines.push(cur);
+        while (w.length > 1 && m.measureText(w).width > l) { let n = w.length - 1; while (n > 1 && m.measureText(w.slice(0, n)).width > l) n--; lines.push(w.slice(0, n)); w = w.slice(n); }   // adresse plus longue qu'une ligne
+        cur = w;
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    };
+    let W = 512, mw = 2.56, shown = coupe(470); if (shown.length > 4) { W = 768; mw = 2.9; shown = coupe(726); if (shown.length > 6) { W = 1024; mw = 3.2; shown = coupe(982); } }
     const lh = 36, h = shown.length * lh + 20;
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = h;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = h;
     const g = cv.getContext('2d');
-    g.fillStyle = 'rgba(255,255,255,0.95)'; g.fillRect(0, 0, 512, h);
-    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeRect(2, 2, 508, h - 4);
+    g.fillStyle = 'rgba(255,255,255,0.95)'; g.fillRect(0, 0, W, h);
+    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeRect(2, 2, W - 4, h - 4);
     g.fillStyle = '#000'; g.font = '28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    shown.forEach((l, i) => g.fillText(l, 256, 10 + lh / 2 + i * lh, 480));
+    shown.forEach((l, i) => g.fillText(l, W / 2, 10 + lh / 2 + i * lh, W - 32));
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, fog: false }));
-    sp.scale.set(2.56, h * 0.005, 1);
-    sp.userData.isBubble = true; sp.userData.w = 2.56; sp.userData.h = h * 0.005;   // taille de base : agrandie avec le même k que le nom
+    sp.scale.set(mw, h * mw / W, 1);
+    sp.userData.isBubble = true; sp.userData.lignes = shown; sp.userData.w = mw; sp.userData.h = h * mw / W;   // taille de base : agrandie avec le même k que le nom
     return sp;
   }
   // hauteurs (repère de l'avatar) du nom, de la bulle et du losange : bas, haut ; pour les tests
@@ -5932,18 +5942,18 @@ function createViewer(container, cfg0, loader) {
   function presenceMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'welcome') {
-      P.id = m.id; P.avmax = Number.isFinite(m.avmax) ? m.avmax : undefined; avEnv = null; avReq = null; /* 1.16.71 */ P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); versAccueil(m); doorWelcome(m);
+      P.id = m.id; P.avmax = Number.isFinite(m.avmax) ? m.avmax : undefined; avEnv = null; avReq = null; /* 1.16.71 */ P.dm = m.dm === true; P.chatMax = Number.isInteger(m.maxchat) && m.maxchat > 0 ? Math.min(CHAT_MAX, m.maxchat) : CHAT_MAX; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); versAccueil(m); doorWelcome(m);
       P.serverColor = Number.isInteger(m.color) && m.color >= 0 && m.color <= 0xFFFFFF ? m.color : null;
       if (m.name) setMyName(m.name);
       if (m.role === 'spectator' && walking && P.ws) P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.name }));
       if (radioWant && P.ws) P.ws.send(JSON.stringify({ t: 'radio', url: radioWant }));   // reconnexion : le titre de la radio écoutée
       liveSent = '[]'; liveSend();   // 1.13.21 : reconnexion : la zone radio ou je me trouve
-      if (onChat && cfg.chat !== false) (m.history || []).forEach(h => onChat({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, 200), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined }));
+      if (onChat && cfg.chat !== false) (m.history || []).forEach(h => onChat({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, CHAT_MAX), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined }));
     }
     else if (m.t === 'join') { const had = P.peers.has(m.id) || m.id === P.id; addPeer(m); pStatus('online'); if (m.guide === 1) return; /* 1.16.96 : le guide arrive sans bruit */ if (onChat && cfg.chat !== false) onChat({ system: true, text: tr('core.joined', cleanName(m.name) || '?') }); if (!had && onPeer) onPeer('join', cleanName(m.name) || '?'); }   // v36 : onPeer = visiteur EN PROMENADE qui arrive ou part (jamais moi, jamais la liste initiale)
     else if (m.t === 'leave') { const q = P.peers.get(m.id); removePeer(m.id); pStatus('online'); if (q && q.guide) return; if (q && onChat && cfg.chat !== false) onChat({ system: true, text: tr('core.left', q.name) }); if (q && onPeer) onPeer('leave', q.name); }
     else if (m.t === 'chat' && cfg.chat !== false) {
-      const text = String(m.text || '').slice(0, 200), q = P.peers.get(m.id);
+      const text = String(m.text || '').slice(0, CHAT_MAX), q = P.peers.get(m.id);
       if (q && q.k && P.ignored.has(q.k)) return;   // 1.12.30 : visiteur ignore : ni ligne de chat ni bulle
       if (q) showBubble(q, text);
       if (onChat) onChat({ id: m.id, name: q && q.guide ? nomIA(q.name) : cleanName(m.name) || (q && q.name) || '?', text, self: m.id === P.id, history: false, n: Number.isFinite(m.n) ? m.n : undefined, ts: Number.isFinite(m.ts) ? m.ts : undefined });
@@ -5951,7 +5961,7 @@ function createViewer(container, cfg0, loader) {
     else if (m.t === 'dm') {   // 1.12.30 : message prive (le serveur ne le garde pas) ; un ignore n'arrive jamais jusqu'a la page
       const k = typeof m.k === 'string' ? m.k.slice(0, 24) : '', self = m.self === true;
       if (!onDM || cfg.chat === false || (!self && k && P.ignored.has(k))) return;
-      const g = P.peers.get(m.id); onDM({ id: m.id, name: g && g.guide ? nomIA(g.name) : cleanName(m.name) || '?', k, text: String(m.text || '').slice(0, 200), self, ts: Number.isFinite(m.ts) ? m.ts : Date.now() / 1000 });
+      const g = P.peers.get(m.id); onDM({ id: m.id, name: g && g.guide ? nomIA(g.name) : cleanName(m.name) || '?', k, text: String(m.text || '').slice(0, CHAT_MAX), self, ts: Number.isFinite(m.ts) ? m.ts : Date.now() / 1000 });
     }
     else if (m.t === 'dmerr') { if (onDMErr) onDMErr({ to: m.to, why: String(m.why || '').slice(0, 12) }); }
     else if (m.t === 'sync') syMsg(m);
@@ -5974,7 +5984,7 @@ function createViewer(container, cfg0, loader) {
      else if (m.t === 'dj') { V.djId = Number.isInteger(m.id) ? m.id : 0; vEmit(true); djVerrou(); }
      else if (m.t === 'djerr') { if (onVoiceErr) onVoiceErr({ why: String(m.why || '').slice(0, 12) }); }
     else if (m.t === 'history') {   // v37 : page plus ancienne de l'historique du salon (réponse à requestHistory)
-      if (onHistory && cfg.chat !== false) onHistory({ more: m.more === true, msgs: (Array.isArray(m.msgs) ? m.msgs : []).slice(0, 100).map(h => ({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, 200), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined })) });
+      if (onHistory && cfg.chat !== false) onHistory({ more: m.more === true, msgs: (Array.isArray(m.msgs) ? m.msgs : []).slice(0, 100).map(h => ({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, CHAT_MAX), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined })) });
     }
     else if (m.t === 'notice') { if (onChat && cfg.chat !== false) onChat({ system: true, text: String(m.text || '').slice(0, 120) }); }
     else if (m.t === 'radio') { if (onRadio) onRadio(String(m.url || ''), String(m.title || '').slice(0, 200)); }   // 1.10.34 : titre du morceau d'un flux radio (serveur --radios)
@@ -12769,15 +12779,16 @@ var MeshoptEncoder = (function () {
     set onMod(f) { onMod = f; }, set onModErr(f) { onModErr = f; },
     // 1.12.30 : messages prives : sendDM(id, texte) ; onDM / onDMErr ; setIgnored(cles) remplace la liste des visiteurs ignores (chat, bulles et MP)
     sendDM(to, text) {
-      const t = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
+      const t = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, P.chatMax);
       if (!t || !Number.isInteger(to) || !P.dm || !walking || !P.ws || P.ws.readyState !== 1 || !P.id) return false;
       P.ws.send(JSON.stringify({ t: 'dm', to, text: t })); return true;
     },
     set onDM(f) { onDM = f; }, set onDMErr(f) { onDMErr = f; },
     setIgnored(keys) { P.ignored = new Set((Array.isArray(keys) ? keys : []).filter(k => typeof k === 'string' && k)); },
+    get chatMax() { return P.chatMax; },      // 1.16.100
     get dmOK() { return P.dm && walking && !!P.ws && P.ws.readyState === 1 && !!P.id; },
     sendChat(text) {
-      const t = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
+      const t = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, P.chatMax);
       if (!t || !P.ws || P.ws.readyState !== 1 || !P.id) return false;
       P.ws.send(JSON.stringify({ t: 'chat', text: t })); return true;
     },
@@ -16276,7 +16287,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     const bt = (txt, tip, f) => { const b = btn(txt, tip, f); b.className = 'mpB'; b.removeAttribute('aria-label'); return b; };
     const ignBtn = bt('', tr('page.mp.ignores.tip'), () => { ip.hidden = !ip.hidden; if (!ip.hidden) mpIgnDraw(c); });
     bar.append(bt(tr('page.mp.save'), tr('page.mp.save.tip'), () => mpSave(c)), bt(tr('page.mp.ignore'), tr('page.mp.ignore.tip'), () => mpIgnore(c)), ignBtn);
-    const ta = document.createElement('input'); ta.className = 'mpIn'; ta.maxLength = 200; ta.placeholder = tr('page.mp.ph'); ta.setAttribute('aria-label', tr('page.mp.ph'));
+    const ta = document.createElement('input'); ta.className = 'mpIn'; ta.maxLength = viewer.chatMax; ta.placeholder = tr('page.mp.ph'); ta.setAttribute('aria-label', tr('page.mp.ph'));
     ft.append(bar, ta); w.append(hd, bd, ft);
     Object.assign(c, { win: w, title: tt, log: lg, ta, ignBtn, ignPanel: ip });
     ta.addEventListener('keydown', e => {
@@ -16797,6 +16808,7 @@ if (C.presenceUrl && C.walk) {
   const T = { off: tr('page.pres.off'), connecting: tr('page.pres.connecting'), error: tr('page.pres.error', presUrl(C.presenceUrl)), full: tr('page.pres.full'), kicked: tr('page.pres.kicked'), banned: tr('page.pres.banned') };
   st.textContent = T.off;
   viewer.onPresence = s => {
+    { const c = document.getElementById('chatInput'); if (c && s.state === 'online') c.maxLength = viewer.chatMax; }   // 1.16.100
     if (s.state === 'kicked' || s.state === 'banned') toast((s.state === 'banned' ? tr('page.pres.toast.banned') : tr('page.pres.toast.kicked')) + (s.reason ? ' : ' + s.reason : ''));
     const n = s.count;
     whoOnline = s.state === 'online'; st.classList.toggle('whoLink', whoOnline); st.title = whoOnline ? tr('page.who.open.tip') : ''; if (!whoOnline) whoClose();

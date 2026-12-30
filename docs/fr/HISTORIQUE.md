@@ -804,6 +804,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 30/12/2026 |            | 1.16.97 | Lot 1.16.97 : assistant IA : un document court est lu en entier |
 | 30/12/2026 |            | 1.16.98 | Lot 1.16.98 : Orbia parle : `orbia.py` |
 | 30/12/2026 |            | 1.16.99 | Lot 1.16.99 : Orbia : à hauteur de tête, et elle palpite |
+| 30/12/2026 |            | 1.16.100 | Lot 1.16.100 : messages de 500 caractères, bulles entières ; Orbia comprend qu'on la congédie |
 
 ## Commandes utiles
 
