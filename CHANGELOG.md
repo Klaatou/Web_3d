@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.104 - overview of the tiles: right colours
+- Seen on Houses: in the distant overview, a light grey house became almost black. `glb2tiles.py` took the average of the **whole** image, unused black areas included.
+- **Fixed**: the colour of a piece is the average of the only part of the image it shows (`Couleurs.piece`). Two objects of the same shape showing two parts of an image each keep their own colour.
+- Tried on 16 tiles of Houses: the difference was over 30 out of 255 for 17% of the surfaces; overview 1% heavier, made in 14 s instead of 10.
+- Only `glb2tiles.py` changes. **A region already in tiles keeps its colours until its next conversion.** Regions in a single GLB have no overview.
+- Tests: `tests/apercu_couleurs.py`. **Not tried**: Windows, a whole region.
+
 ### 30/12/2026: 1.16.103 - documents brought up to date
 - **Manual, appendix § 13**: it stopped at 1.16.67 and jumped from 1.15.301 to 1.16.60; all the additions are there, with their paragraph. Length of the messages and chat bubbles described.
 - **`REPRISE.md`** at state 1.16.103.

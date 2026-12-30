@@ -808,6 +808,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 30/12/2026 |            | 1.16.101 | Lot 1.16.101 : ronds des sons cachés, Orbia se relance seule |
 | 30/12/2026 |            | 1.16.102 | Lot 1.16.102 : Orbia : poser un objet, et ce que chaque région permet |
 | 30/12/2026 |            | 1.16.103 | Lot 1.16.103 : documents : annexe du manuel, chat, `REPRISE.md` |
+| 30/12/2026 |            | 1.16.104 | Lot 1.16.104 : aperçu des tuiles : couleurs justes |
 
 ## Commandes utiles
 

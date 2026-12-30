@@ -1487,6 +1487,7 @@ class Couleurs:
             pass
         self.planche_faite = None
         self.sans_pillow = self.illisibles = self.moyennes = 0
+        self.pieces, self.reduites = {}, collections.OrderedDict()      # 1.16.104 : (primitive, matériau) -> couleur ; dernières images réduites lues
         self.decoupes, self.feuilles, self.cases = {}, {}, []      # 1.16.4 : feuillages : image -> vignette découpée ou None ; matériau -> ... ; vignettes gardées, dans l'ordre
 
     def decoupe(self, ii):
@@ -1679,6 +1680,90 @@ class Couleurs:
             res = tuple(int(min(1.0, max(0.0, moy[k] * fac[k])) * 255 + 0.5) for k in range(3)) + (255,)
         self.cache[mi] = res
         return res
+
+    def reduite(self, ii):
+        """1.16.104 : image ramenée à 64 x 64 (octets RGBA), ou None ; les 1 000 dernières restent en mémoire (16 Mo)."""
+        if ii in self.reduites:
+            self.reduites.move_to_end(ii)
+            return self.reduites[ii]
+        res = None
+        try:
+            import io
+            import warnings
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                im = self.pil.open(io.BytesIO(bytes(self.plan.donnees_image(ii))))
+                im.draft("RGB", (128, 128))
+                res = im.convert("RGBA").resize((64, 64), getattr(getattr(self.pil, "Resampling", self.pil), "BOX")).tobytes()
+        except Exception:
+            pass
+        self.reduites[ii] = res
+        if len(self.reduites) > 1000:
+            self.reduites.popitem(last=False)
+        return res
+
+    def piece(self, key, pr):
+        """1.16.104 : comme materiau(), mais moyenne de la seule partie de l'image que la pièce montre : une image a souvent de grandes zones noires inutilisées."""
+        mi = pr.get("material")
+        if (key, mi) in self.pieces:             # la clé d'une primitive ne dit pas sa matière
+            return self.pieces[key, mi]
+        res = self.materiau(mi)
+        if res is not None and self.pil is not None and mi is not None and 0 <= mi < len(self.plan.mats):
+            res = self.vue_par(key, pr, self.plan.mats[mi]) or res
+        self.pieces[key, mi] = res
+        return res
+
+    def vue_par(self, key, pr, m):
+        """1.16.104 : couleur de la partie d'image couverte par les UV (400 triangles au plus, 256 points environ, répartis selon leur surface) ; None : garder la moyenne de l'image."""
+        pbr = m.get("pbrMetallicRoughness", {})
+        fac, tex = pbr.get("baseColorFactor", [1, 1, 1, 1]), pbr.get("baseColorTexture")
+        sg = m.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness")
+        if isinstance(sg, dict):
+            fac, tex = sg.get("diffuseFactor", [1, 1, 1, 1]), sg.get("diffuseTexture")
+        if (m.get("extras") or {}).get("texAnim") or not isinstance(tex, dict) or not isinstance(tex.get("index"), int) or not 0 <= tex["index"] < len(self.plan.texs):
+            return None
+        ii = next((i for i in images_de_texture(self.plan.texs[tex["index"]]) if 0 <= i < len(self.plan.glb.g.get("images", []))), None)
+        if ii is None or self.moyenne_image(ii) is None:
+            return None
+        px = self.reduite(ii)
+        if px is None or all(max(px[k::4]) - min(px[k::4]) < 12 for k in range(3)):      # image unie : rien à gagner
+            return None
+        tr = tex.get("extensions", {}).get("KHR_texture_transform", {})
+        uv = lire_uv(self.plan, pr, int(tr.get("texCoord", tex.get("texCoord", 0))), (tuple(tr.get("offset", (0, 0))), float(tr.get("rotation", 0)), tuple(tr.get("scale", (1, 1)))))
+        if uv is None:
+            return None
+        us, vs = uv
+        idx, imin, _, (xs, ys, zs) = lire_geometrie(self.plan, key)
+        nt = len(idx) // 3
+        tris = []
+        for t in range(0, nt, max(1, -(-nt // 400))):
+            a, b, c = idx[3 * t] - imin, idx[3 * t + 1] - imin, idx[3 * t + 2] - imin
+            x1, y1, z1, x2, y2, z2 = xs[b] - xs[a], ys[b] - ys[a], zs[b] - zs[a], xs[c] - xs[a], ys[c] - ys[a], zs[c] - zs[a]
+            s = math.sqrt((y1 * z2 - z1 * y2) ** 2 + (z1 * x2 - x1 * z2) ** 2 + (x1 * y2 - y1 * x2) ** 2)
+            if 0 < s < math.inf:
+                tris.append((s, a, b, c))
+        total = sum(t[0] for t in tris)
+        if not 0 < total < math.inf:
+            return None
+        som, poids = [0.0, 0.0, 0.0], 0.0
+        for s, a, b, c in tris:
+            m = max(1, round(math.sqrt(256 * s / total)))      # triangle partagé en m x m petits triangles égaux, un point au centre de chacun
+            for n in range(m * m):
+                i = int(math.sqrt(n))
+                j = n - i * i                    # rangée i : 2i + 1 triangles, un sur deux renversé
+                h = j % 2
+                p, r = (i - j // 2 + (1 - 2 * h) / 3) / m, (j // 2 + (1 + h) / 3) / m
+                u, v = us[a] + p * (us[b] - us[a]) + r * (us[c] - us[a]), vs[a] + p * (vs[b] - vs[a]) + r * (vs[c] - vs[a])
+                u, v = u if 0 <= u <= 1 else u % 1.0, v if 0 <= v <= 1 else v % 1.0      # 1 reste le bord droit, pas le bord gauche
+                o = 4 * (64 * min(63, int(v * 64)) + min(63, int(u * 64)))
+                w = s / (m * m) * px[o + 3]
+                poids += w
+                for k in range(3):
+                    som[k] += LUT_LIN[px[o + k]] * w
+        if poids <= 0:
+            return None
+        fac = [float(v) for v in fac[:3]] if isinstance(fac, list) and len(fac) >= 3 and all(isinstance(v, (int, float)) for v in fac[:3]) else [1.0, 1.0, 1.0]
+        return tuple(int(min(1.0, max(0.0, som[k] / poids * fac[k])) * 255 + 0.5) for k in range(3)) + (255,)
 
 
 def lire_geometrie(plan, key):
@@ -2198,7 +2283,7 @@ def terrain_vue(plan, tuiles_de, couleurs, pas, acc):
 def couleur_sommets(plan, pr, rows, couleurs):
     """Couleurs RGBA (octets) des sommets utilisés : COLOR_0 s'il existe (terrain d'oar2glb), sinon la couleur du matériau."""
     ai = pr.get("attributes", {}).get("COLOR_0")
-    fond = couleurs.materiau(pr.get("material")) or (200, 200, 200, 255)
+    fond = couleurs.piece(cle_prim(pr), pr) or (200, 200, 200, 255)
     if ai is None:
         return [fond] * len(rows)
     glb = plan.glb
@@ -2236,6 +2321,11 @@ OV_INSTANCE = 38             # 1.16.23 : octets d'une pose : tuile, forme, place
 OV_FORME = 1200              # octets d'en-tête d'une forme rangée à part
 
 
+def teinte(c):
+    """1.16.104 : couleur à peu près (pas égaux à l'œil), pour reconnaître une même forme malgré un écart de calcul."""
+    return c and tuple(int(v ** 0.5 * 2 + 0.5) for v in c[:3])
+
+
 class Formes:
     """1.16.23 : reconnaît les objets qui ont la même forme, même matière, même recopiés dans le fichier et même à une autre taille : forme(mesh) rend (mesh modèle, tailles, décalages),
     avec sommet = sommet du modèle * taille + décalage sur chaque axe."""
@@ -2257,7 +2347,7 @@ class Formes:
             idx, imin, _, cols = lire_geometrie(plan, key)
             f = self.couleurs.feuillage(mi)
             uv = lire_uv(plan, pr, f[3], f[2]) if f else None
-            cles.append((p.mode, len(cols[0]), hashlib.sha1((idx if not imin else array.array(U32, (i - imin for i in idx))).tobytes()).digest(), f or self.couleurs.materiau(mi),
+            cles.append((p.mode, len(cols[0]), hashlib.sha1((idx if not imin else array.array(U32, (i - imin for i in idx))).tobytes()).digest(), f or teinte(self.couleurs.piece(key, pr)),
                          mi if max(d) >= 60 else None))          # grand sol : coloré d'après son image
             for i in range(0, len(cols[0]), max(1, len(cols[0]) // 40)):
                 pts.append([(cols[k][i] - lo[k]) / d[k] if d[k] > 1e-6 else 0.0 for k in range(3)] + ([uv[0][i], uv[1][i]] if uv else []))
@@ -2486,7 +2576,7 @@ def vue_ensemble(plan, tuiles, noms, OP, chemin):
                         nv += len(fs[0]) // 3
                         oc += len(fs[0]) // 3 * 20
                     continue
-                col = couleurs.materiau(pr.get("material"))
+                col = couleurs.piece(key, pr)
                 if col is None:
                     transl += semblables[m]
                     continue

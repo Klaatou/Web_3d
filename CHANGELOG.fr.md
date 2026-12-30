@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.104 - aperçu des tuiles : couleurs justes
+- Constat sur Houses : dans l'aperçu lointain, une maison gris clair devenait presque noire. `glb2tiles.py` prenait la moyenne de **toute** l'image, zones noires inutilisées comprises.
+- **Corrigé** : la couleur d'une pièce est la moyenne de la seule partie de l'image qu'elle montre (`Couleurs.piece`). Deux objets de même forme qui montrent deux parties d'une image gardent chacun leur couleur.
+- Essai sur 16 tuiles de Houses : l'écart dépassait 30 sur 255 pour 17 % des surfaces ; aperçu plus lourd de 1 %, fabriqué en 14 s au lieu de 10.
+- Seul `glb2tiles.py` change. **Une région déjà en tuiles garde ses couleurs jusqu'à sa prochaine conversion.** Les régions en un seul GLB n'ont pas d'aperçu.
+- Tests : `tests/apercu_couleurs.py`. **Non essayé** : Windows, une région entière.
+
 ### 30/12/2026 : 1.16.103 - documents remis à jour
 - **Manuel, annexe § 13** : elle s'arrêtait à la 1.16.67 et sautait de la 1.15.301 à la 1.16.60 ; tous les ajouts y sont, avec leur paragraphe. Longueur des messages et bulles du chat décrites.
 - **`REPRISE.md`** à l'état 1.16.103.
