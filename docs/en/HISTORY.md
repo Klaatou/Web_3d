@@ -803,6 +803,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 30/12/2026 |            | 1.16.96 | Batch 1.16.96 : Orbia, the AI guide, first part: the sphere, its key, its counts |
 | 30/12/2026 |            | 1.16.97 | Batch 1.16.97 : AI assistant: a short document is read in full |
 | 30/12/2026 |            | 1.16.98 | Batch 1.16.98: Orbia speaks: `orbia.py` |
+| 30/12/2026 |            | 1.16.99 | Batch 1.16.99: Orbia: at head height, and it pulses |
 
 ## Useful commands
 

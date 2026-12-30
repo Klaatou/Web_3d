@@ -123,8 +123,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.98 (30/12/2026)"
-MARK = "831a53fb"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.16.99 (30/12/2026)"
+MARK = "2b68850b"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 try:
@@ -197,9 +197,20 @@ def decouper(texte, prefixe="", suite=""):
     return out
 
 
-def devant(p, yaw, avant=2.2, cote=0.9):
-    """un point devant un visiteur, un peu a sa droite pour ne pas lui boucher la vue"""
-    return [p[0] - math.sin(yaw) * avant + math.cos(yaw) * cote, p[1], p[2] - math.cos(yaw) * avant - math.sin(yaw) * cote]
+def hauteur(q):
+    """1.16.99 : de combien elle monte (ou descend) pour etre a la hauteur de la tete d'un visiteur ; la page dessine la sphere a 1,50 m, la tete d'un avatar de 1,75 m ; assis : comme SIT_H et SIT_EYE de core.js"""
+    k = q["cm"] / 175.0
+    return (0.5 + 0.75 * k if q["sit"] else 1.5 * k) - 1.5
+
+
+def taille(cm):
+    return cm if isinstance(cm, int) and not isinstance(cm, bool) and 10 <= cm <= 1000 else 175
+
+
+def devant(q, avant=2.2, cote=0.9):
+    """un point devant un visiteur, un peu a sa droite pour ne pas lui boucher la vue ; les pieds de l'avatar qu'elle n'a pas"""
+    p, yaw = q["p"], q["yaw"]
+    return [p[0] - math.sin(yaw) * avant + math.cos(yaw) * cote, p[1] + hauteur(q), p[2] - math.cos(yaw) * avant - math.sin(yaw) * cote]
 
 
 class Assistant:
@@ -244,7 +255,8 @@ class Visite(threading.Thread):
         self.gens, self.sorties, self.verrou, self.en_cours, self.avant = {}, [], threading.Lock(), set(), {}
         self.moi, self.nom, self.prive, self.p, self.yaw, self.but, self.fin = 0, "Orbia", True, None, 0.0, None, False
         self.t_pos = self.t_dit = 0.0
-        self.vide = None
+        self.vide = self.face = None
+        self.palpite = False
 
     def run(self):
         ws = None
@@ -301,7 +313,7 @@ class Visite(threading.Thread):
     # ---- les visiteurs
     def arrive(self, q, t=None):
         if not q.get("guide") and q.get("id") != self.moi:
-            self.gens[q["id"]] = {"id": q["id"], "k": str(q.get("k") or q["id"]), "nom": str(q.get("name") or "?")[:40], "p": q.get("p"), "yaw": q.get("yaw") or 0.0, "t": time.time() if t is None else t}
+            self.gens[q["id"]] = {"id": q["id"], "k": str(q.get("k") or q["id"]), "nom": str(q.get("name") or "?")[:40], "p": q.get("p"), "yaw": q.get("yaw") or 0.0, "cm": taille(q.get("cm")), "sit": q.get("sit") is True, "t": time.time() if t is None else t}
 
     def recevoir(self, m):
         t, q = m.get("t"), self.gens.get(m.get("id"))
@@ -313,7 +325,11 @@ class Visite(threading.Thread):
                 self.avant.pop(q["k"], None)
                 self.etat["laisses"].discard(q["k"])
         elif t == "pos" and q:
-            q["p"], q["yaw"] = m.get("p"), m.get("yaw") or 0.0
+            q["p"], q["yaw"], q["sit"] = m.get("p"), m.get("yaw") or 0.0, m.get("sit") is True
+        elif t == "avcm" and q:                       # il change de taille devant elle
+            avant, q["cm"] = hauteur(q), taille(m.get("cm"))
+            if self.face == q["id"]:
+                self.vise = [self.vise[0], self.vise[1] + hauteur(q) - avant, self.vise[2]]
         elif t == "name" and q and m.get("name"):
             q["nom"] = str(m["name"])[:40]
         elif t == "chat" and q:
@@ -399,13 +415,14 @@ class Visite(threading.Thread):
             q = max((q for q in self.gens.values() if q["p"]), key=lambda q: q["t"], default=None)
             if not q:
                 return
-            self.vise = devant(q["p"], q["yaw"], 3.5, 1.5)
+            self.vise = devant(q, 3.5, 1.5)
             self.p, self.regarde = [self.vise[0], self.vise[1] + 6.0, self.vise[2]], q["p"]
+            self.face = q["id"]
         elif self.but is not None:                    # on l'a appelee : devant celui qui parle, la ou il est maintenant
             q, self.but = self.gens.get(self.but), None
             if not q or not q["p"]:
                 return
-            self.vise, self.regarde = devant(q["p"], q["yaw"]), q["p"]
+            self.vise, self.regarde, self.face = devant(q), q["p"], q["id"]
             if self.p is None:
                 self.p = [self.vise[0], self.vise[1] + 6.0, self.vise[2]]
         d = [b - a for a, b in zip(self.p, self.vise)]
@@ -413,10 +430,11 @@ class Visite(threading.Thread):
         pas = max(VITESSE, reste) * dt                # de loin, plus vite
         p = list(self.vise) if reste <= pas else [a + x * pas / reste for a, x in zip(self.p, d)]
         yaw = math.atan2(p[0] - self.regarde[0], p[2] - self.regarde[2])
-        if reste < 0.01 and abs(yaw - self.yaw) < 0.02:
+        actif = bool(self.en_cours) or any(s and s[1] for s in list(self.sorties))      # de la question a son dernier message
+        if reste < 0.01 and abs(yaw - self.yaw) < 0.02 and actif == self.palpite:
             return
-        self.p, self.yaw = p, yaw
-        ws.envoyer({"t": "pos", "p": [round(x, 2) for x in p], "yaw": round(yaw, 2)})
+        self.p, self.yaw, self.palpite = p, yaw, actif
+        ws.envoyer({"t": "pos", "p": [round(x, 2) for x in p], "yaw": round(yaw, 2), "fly": actif})      # fly : la page fait palpiter la sphere (1.16.99)
 
 
 class Guide:

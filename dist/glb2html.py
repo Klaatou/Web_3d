@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB e
 """
 from __future__ import annotations
 
-VERSION = "1.16.96 (30/12/2026)"
-SHELL_VERSION = "1.16.96 (30/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.16.99 (30/12/2026)"
+SHELL_VERSION = "1.16.99 (30/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.16.96 (30/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -5359,6 +5359,7 @@ function createViewer(container, cfg0, loader) {
     for (const l of b.userData.limbs) { if (l.k) { const s = Math.max(0, Math.sin(p) * l.s); l.o.rotation.x = 0.7 * s * k; l.k.rotation.x = -1.1 * s * k; } else l.o.rotation.x = (1.6 + 0.8 * Math.sin(p) * l.s) * k; }
   }
   function avatarGait(g) {
+    if (g.userData.guide) return guidePalpite(g.userData);
     const u = g.userData, b = u.bodyG, now = performance.now(), dn = u.danse && !u.sit && !u.fly ? danDe(u.danse) : '', sim = !!(dn && b && !(b.userData.glb && b.userData.glb.A.poseur)); if (dn && !danLib) danCharge();
     if (b && b.userData.saute && !sim) { b.userData.saute = false; b.rotation.set(0, 0, 0); b.position.y = 0; for (const l of b.userData.limbs) { l.o.rotation.x = 0; if (l.k) l.k.rotation.x = 0; } }
     { const s = u.sit ? (u.lie ? 2 : 1) : 0; if (b && (b.userData.sit || 0) !== s) { const o = b.userData.droit; if (o) { b.position.copy(o.p); b.quaternion.copy(o.q); b.userData.droit = null; } avatarSit(g, s); avPied(g); } if (b && s) avatarPenche(b, u.inc); }
@@ -5456,9 +5457,18 @@ function createViewer(container, cfg0, loader) {
   }
   // 1.16.96 : le guide IA (Orbia) : une sphere doree qui flotte a hauteur de tete, entouree d'un anneau ; « (IA) » apres son nom, partout. Ni jambes ni marche ; il ne compte pas parmi les visiteurs
   const nomIA = n => tr('core.guide.name', cleanName(n) || '?');
+  // 1.16.99 : elle palpite tant qu'elle cherche ou donne une reponse : orbia.py le dit par « fly » de ses positions, que le serveur transmet deja ; vrai tant que ca bouge
+  function guidePalpite(u) {
+    const o = u.guide, now = performance.now(), dt = Math.min(0.1, (now - o.t) / 1000), va = o.k; o.t = now;
+    if (u.fly && !o.k) o.t0 = now;
+    o.k = u.fly ? Math.min(1, o.k + dt * 3) : Math.max(0, o.k - dt * 3); if (!o.k && !va) return false;
+    const calme = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), p = calme ? 1 : 0.5 - 0.5 * Math.cos((now - o.t0) / 1000 * Math.PI * 2);
+    o.s.scale.setScalar(1 + (calme ? 0 : 0.28 * p * o.k)); o.a.scale.setScalar(1 + (calme ? 0 : 0.12 * p * o.k)); o.s.material.emissiveIntensity = 0.55 + 0.75 * p * o.k; o.a.material.emissiveIntensity = 0.9 + 0.6 * p * o.k;
+    return true;
+  }
   function avatarGuide(g) {
     const u = g.userData, b = new THREE.Group(), or = o => new THREE.MeshStandardMaterial(Object.assign({ color: 0xffc93c, emissive: 0xb87400, emissiveIntensity: 0.55, metalness: 0.35, roughness: 0.3 }, o)); avatarCorpsLibere(u.bodyG); u.bodyG.parent.remove(u.bodyG);
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24), or({})), a = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.012, 8, 48), or({ emissiveIntensity: 0.9 })); a.rotation.x = Math.PI / 2 - 0.35; b.add(s, a); b.children.forEach(o => { o.position.y = 1.5; }); b.userData.limbs = [];
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24), or({})), a = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.012, 8, 48), or({ emissiveIntensity: 0.9 })); a.rotation.x = Math.PI / 2 - 0.35; b.add(s, a); b.children.forEach(o => { o.position.y = 1.5; }); b.userData.limbs = []; u.guide = { s, a, k: 0, t: 0, t0: 0 };
     u.ech.add(b); u.bodyG = b; if (u.beacon) { g.remove(u.beacon); disposeObject(u.beacon); u.beacon = null; }
   }
   function addPeer(q) {

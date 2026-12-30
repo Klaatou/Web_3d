@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.99 - Orbia : à hauteur de tête, et elle palpite
+- Demandes de Klaatou. **Hauteur** : la sphère restait à 1,50 m du sol, trop bas devant un avatar de 2,50 m. Elle suit maintenant la taille de celui à qui elle s'adresse, debout ou assis.
+- **Palpitation** : la sphère gonfle et s'éclaire doucement de la question à la fin de la réponse.
+- Changent : la page et `orbia.py`. `presence_server.py` et `assistant_server.py` ne changent pas.
+- Tests : `tests/orbia.py`. **Non essayé** : une vraie région.
+
 ### 30/12/2026 : 1.16.98 - Orbia parle : `orbia.py`
 - **Nouveau programme `orbia.py`**, à côté de l'assistant : Orbia vient quand quelqu'un se promène, se présente en une phrase, répond si on dit son nom ou en message privé, se tait sur « laisse-moi », et s'en va quand la région se vide. Installation : `PROCEDURES_SIMPLES.md` § 34.
 - Ses réponses viennent de `assistant_server.py` : mêmes documents, mêmes IA, mêmes limites. L'assistant reçoit en plus la région, son créateur et sa description. Réglage : `guide` dans `assistant.json`.

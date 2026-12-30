@@ -2614,7 +2614,7 @@ Un programme à part, facultatif, sans lien avec le serveur de présence. Instal
 - **Sur un serveur Linux** : modèle de service `deploy/web3d-assistant.service` (**non essayé**).
 - **Essayé** : `tests/assistant_server.py`, avec de fausses IA ; par Klaatou le 28/12/2026 : une IA locale, Groq, OpenRouter, français, anglais, italien, allemand, tunnel Cloudflare. La carte (1.16.87) : avec un vrai `presence_server.py` et de fausses IA. **Non essayé** : la relance sous Windows ; la carte lue à travers Cloudflare.
 
-### 10.33 Orbia, le guide IA dans les régions : `orbia.py` (1.16.96, 1.16.98)
+### 10.33 Orbia, le guide IA dans les régions : `orbia.py` (1.16.96 à 1.16.99)
 
 Orbia est une IA qui entre dans une région comme un visiteur, sous la forme d'une sphère dorée qui flotte à hauteur de tête, et répond aux questions dans le chat. Installation pas à pas : `PROCEDURES_SIMPLES.md` § 34.
 
@@ -2622,6 +2622,8 @@ Orbia est une IA qui entre dans une région comme un visiteur, sous la forme d'u
 
 - **Elle vient** 15 à 25 secondes après l'arrivée d'un visiteur en promenade, descend à quelques mètres de lui, se présente en une phrase, en français et en anglais, puis se tait. Un nouveau venu est salué à son tour, au plus une phrase par région toutes les trois minutes, et une fois par jour et par personne. Cette phrase n'est pas gardée dans l'historique du chat. Elle peut être dans plusieurs régions à la fois.
 - **L'appeler** : écrire son nom n'importe où dans une phrase du chat (« Orbia, qui a créé cette région ? » ; « Orbi » marche aussi), ou lui écrire en privé, sans son nom : elle répond alors en privé. Elle s'approche à deux mètres. « Orbia, viens » la fait venir.
+- **À la hauteur de la tête** (1.16.99) : elle monte ou descend selon la taille de l'avatar à qui elle s'adresse, debout ou assis.
+- **Elle palpite** (1.16.99) de la question à la fin de sa réponse : la sphère gonfle et s'éclaire une fois par seconde. Tout le monde le voit, même pour une question privée, dont le texte reste privé. Si le visiteur demande moins d'animations à son système, elle s'éclaire seulement.
 - **La faire taire** : « Orbia, laisse-moi ». S'il n'y a personne d'autre, elle s'en va, et revient quand quelqu'un d'autre arrive ou à la visite suivante. Sinon elle reste ; il suffit de dire son nom pour la rappeler.
 - **Réponses** : trois messages de 200 caractères au plus ; la suite est dans la documentation. Elle ne retient que la question d'avant de chacun, pendant cinq minutes.
 - **Ce qui ne lui est pas adressé** ne la regarde pas : ni gardé, ni envoyé à une IA.

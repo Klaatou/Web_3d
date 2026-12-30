@@ -22,13 +22,13 @@ for n in ("orbia.py", "assistant_server.py"):
 spec = importlib.util.spec_from_file_location("orbia_mod", d / "orbia.py"); O = importlib.util.module_from_spec(spec); sys.path.insert(0, str(d)); spec.loader.exec_module(O)
 O.RELEVE, O.ARRIVEE, O.PRESENTE, O.ECART, O.PAUSE, O.ENTRE_SALUTS = 0.5, 1.0, 0.8, 0.75, 1.0, 4.0
 dits = []; O.dire = lambda t: dits.append(t)
-RECU, REPONSE = [], ["Bonne réponse.\nSOURCES: 0"]
+RECU, REPONSE, LENT = [], ["Bonne réponse.\nSOURCES: 0"], [0]
 
 
 class Ia(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_POST(self):
-        RECU.append(json.loads(self.rfile.read(int(self.headers["Content-Length"])).decode("utf-8"))["messages"]); b = json.dumps({"choices": [{"message": {"content": REPONSE[0]}}]}).encode("utf-8")
+        RECU.append(json.loads(self.rfile.read(int(self.headers["Content-Length"])).decode("utf-8"))["messages"]); time.sleep(LENT[0]); b = json.dumps({"choices": [{"message": {"content": REPONSE[0]}}]}).encode("utf-8")
         self.send_response(200); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
 
@@ -51,7 +51,7 @@ async def main():
     (site / "Clos").mkdir(); (site / "Clos" / "Clos.config.json").write_text('{"noGuide": true}', encoding="utf-8")
     fiches = [{"name": "Île de la Paix", "url": "index.html?region=Ile/Ile", "room": "ile", "presence": w}, {"name": "Le Clos", "url": "index.html?region=Clos/Clos", "room": "clos", "presence": w}, {"name": "Perdue", "url": "index.html?region=Rien/Rien", "room": "perdue", "presence": w}, {"name": "Chez Bob", "url": "https://bob.example/b.html", "room": "b", "presence": "wss://bob.example"}]
     (site / "regions.json").write_text(json.dumps({"regions": fiches}), encoding="utf-8"); (site / "categories.json").write_text(json.dumps({"regions": {"Ile": {"by": "Ada Nord", "cat": ["Nature"], "desc": {"fr": "Une petite île calme.", "en": "A small quiet island."}}}}), encoding="utf-8")
-    c = d / "assistant.json"; reg = {"origins": ["https://site.example"], "map": u, "services": [{"name": "F", "url": f"http://127.0.0.1:{pia}/v1", "model": "m"}], "perVisitorPerDay": 4, "log": "j.jsonl", "guide": {"key": CLE, "regions": ["ile de la paix"]}}
+    c = d / "assistant.json"; reg = {"origins": ["https://site.example"], "map": u, "services": [{"name": "F", "url": f"http://127.0.0.1:{pia}/v1", "model": "m"}], "perVisitorPerDay": 5, "log": "j.jsonl", "guide": {"key": CLE, "regions": ["ile de la paix"]}}
     ecrit = lambda **g: (c.write_text(json.dumps(dict(reg, guide=dict(reg["guide"], **g))), encoding="utf-8"), os.utime(c, (time.time(), ecrit.t)), setattr(ecrit, "t", ecrit.t + 5)); ecrit.t = time.time() - 10000
     G = lambda pa=9: O.Guide(str(c), f"http://127.0.0.1:{pa}")
     ecrit(key="court"); a = G().lire(); ecrit(regions=[]); b = G().lire(); ecrit(regions=["Atoll"]); e = G().lire(); rapport("guide" in a and "{0}" not in a and "regions" in b and "Atoll" in dits[-1] and "carte" in e, "cle trop courte, sans region, region inconnue : refus clairs", (a, b, e, dits))
@@ -84,11 +84,13 @@ async def main():
     await dit(a, t="chat", text="Quel bel endroit, non ?"); r = await lire(a, 2); rapport(chats(r) == [] and RECU == [], "on ne lui parle pas : ni reponse, ni envoi a une IA", (chats(r), RECU))
     await dit(a, t="pos", p=[60, 5, 10], yaw=1.5); await dit(a, t="chat", text="orbia tu es là ?"); r = await lire(a, 5); po = [m["p"] for m in r if m["t"] == "pos"]; rapport(chats(r) == [O.DITS["fr"]["oui"]] and po and 1.5 < math.dist(po[-1], [60, 5, 10]) < 3 and RECU == [], "« tu es là ? » : elle repond sans IA, et s'approche", (chats(r), po[-1:]))
     await dit(a, t="chat", text="Orbia, qui a créé cette région ?"); r = await lire(a, jusqu=lambda m: m["t"] == "chat" and m["id"] != moi); q = RECU[-1]; rapport(chats(r) == ["Bonne réponse."] and "LIEU\nÎle de la Paix | créateur : Ada Nord" in q[1]["content"] and "petite île calme" in q[1]["content"] and "ici, en ce moment : 1" in q[1]["content"] and "guide" in q[0]["content"] and q[1]["content"].endswith("QUESTION\nqui a créé cette région ?"), "question : region, createur et description donnes a l'IA", (chats(r), q[1]["content"][-900:]))
+    await dit(a, t="avcm", cm=250); r = await lire(a, 2); z = [m["p"][1] for m in r if m["t"] == "pos"]; await dit(a, t="chat", text="Orbia, viens"); await lire(a, 3); await dit(a, t="pos", p=[60, 5, 12], yaw=1.5, sit=True); LENT[0] = 2; await dit(a, t="chat", text="Orbia, quelle est la taille de cette île ?"); r = await lire(a, 6); LENT[0] = 0; po = [m for m in r if m["t"] == "pos"]; f = [bool(m.get("fly")) for m in po]
+    rapport(z and abs(z[-1] - 5 - 1.5 * (250 / 175 - 1)) < 0.02 and abs(po[-1]["p"][1] - 5 - (0.5 + 0.75 * 250 / 175 - 1.5)) < 0.02, "a la hauteur de la tete : avatar de 2,50 m, puis assis", (z, po[-1:])); i = r.index(next(m for m in r if m["t"] == "chat" and m["id"] != moi)); rapport(f[0] and f == sorted(f, reverse=True) and not f[-1] and r.index(po[f.index(False)]) > i, "elle palpite de la question a la fin de la reponse", f); await dit(a, t="avcm", cm=175)
     REPONSE[0] = "Phrase longue qui explique le vol dans une région, avec les touches et le détail. " * 12 + "\nSOURCES: 0"; b, wb = await ouvre("Bob"); await dit(b, t="pos", p=[0, 0, 0], yaw=0); await lire(a, 0.5); rapport(not any("Hello" in m["text"] for m in wb["history"]) and any("Bonne" in m["text"] for m in wb["history"]), "historique : ses reponses, pas sa phrase d'accueil", wb["history"])
-    await dit(a, t="chat", text="Orbi et pour voler ?"); r = await lire(a, 6); ch = [x for x in chats(r) if "Hello" not in x]; rapport(len(ch) == 3 and ch[0].startswith("Ada : ") and ch[2].endswith(O.DITS["fr"]["suite"]) and "Question d'avant : qui a créé cette région ?" in RECU[-1][1]["content"], "a plusieurs : le nom devant ; trois messages, la suite dans la documentation", ch); rapport(sum("Hello" in x for x in chats(r)) == 1, "le nouveau venu est salue", chats(r))
+    await dit(a, t="chat", text="Orbi et pour voler ?"); r = await lire(a, 6); ch = [x for x in chats(r) if "Hello" not in x]; rapport(len(ch) == 3 and ch[0].startswith("Ada : ") and ch[2].endswith(O.DITS["fr"]["suite"]) and "Question d'avant : quelle est la taille de cette île ?" in RECU[-1][1]["content"], "a plusieurs : le nom devant ; trois messages, la suite dans la documentation", ch); rapport(sum("Hello" in x for x in chats(r)) == 1, "le nouveau venu est salue", chats(r))
     REPONSE[0] = "Rien de secret.\nSOURCES: 0"; await dit(b, t="dm", to=o["id"], text="mon secret bleu"); r = await lire(b, jusqu=lambda m: m["t"] == "dm" and not m.get("self")); ra = await lire(a, 1); rapport(r[-1]["text"] == "Rien de secret." and chats(ra) == [], "message prive : reponse privee, sans dire son nom", (r[-1], chats(ra)))
     await dit(b, t="chat", text="Orbia, et ensuite ?"); await lire(b, jusqu=lambda m: m["t"] == "chat" and "secret" in m["text"]); rapport("secret bleu" not in RECU[-1][1]["content"], "une question privee ne ressort pas dans le chat", RECU[-1][1]["content"][-300:])
-    j = [json.loads(x) for x in (d / "j.jsonl").read_text(encoding="utf-8").splitlines()]; rapport([(x["who"], x["region"], x["question"], x.get("private")) for x in j] == [("Ada", "Île de la Paix", "qui a créé cette région ?", None), ("Ada", "Île de la Paix", "et pour voler ?", None), ("Bob", "Île de la Paix", None, True), ("Bob", "Île de la Paix", "et ensuite ?", None)] and j[2]["answer"] is None and "secret bleu" not in str(j), "journal : pseudo et region ; du message prive, ni question ni reponse", j)
+    j = [json.loads(x) for x in (d / "j.jsonl").read_text(encoding="utf-8").splitlines()]; rapport([(x["who"], x["region"], x["question"], x.get("private")) for x in j] == [("Ada", "Île de la Paix", "qui a créé cette région ?", None), ("Ada", "Île de la Paix", "quelle est la taille de cette île ?", None), ("Ada", "Île de la Paix", "et pour voler ?", None), ("Bob", "Île de la Paix", None, True), ("Bob", "Île de la Paix", "et ensuite ?", None)] and j[3]["answer"] is None and "secret bleu" not in str(j), "journal : pseudo et region ; du message prive, ni question ni reponse", j)
     for i in range(3):
         await dit(a, t="chat", text=f"Orbia, question numéro {i} ?"); r = await lire(a, jusqu=lambda m: m["t"] == "chat" and m["text"].startswith("Ada : ")); await asyncio.sleep(0.8)
     rapport(r[-1]["text"].endswith(O.DITS["fr"]["quota"]), "limite du jour, par visiteur : elle le dit", r[-1]); n = len(RECU)
@@ -117,11 +119,14 @@ async def main():
                 await v.pg.wait_for_timeout(500)
                 if await v.ev("window.__v.getPresence().peers.some(p => p.guide && p.visible)"): break
             await v.pg.wait_for_timeout(2500); t = await v.ev("document.getElementById('chat').textContent"); rapport("Orbia (IA)" in t and "Dites mon nom" in t, "elle entre et se presente dans la page", t[-300:])
-            await v.ev("window.__v.sendChat('Orbia, comment voler ?')")
+            tour = "(() => { let s; window.__v.scene.traverse(x => { if (x.geometry && x.geometry.type === 'TorusGeometry' && x.geometry.parameters.radius === 0.31) s = x.parent.children[0]; }); return [s.scale.x, s.material.emissiveIntensity]; })()"
+            z0 = await v.ev(tour); LENT[0] = 4; await v.ev("window.__v.sendChat('Orbia, comment voler ?')"); await v.pg.wait_for_timeout(1500); zz = []
+            for _ in range(12): zz.append(await v.ev(tour)); await v.pg.wait_for_timeout(130)
+            if os.environ.get("CAPTURE"): await v.pg.screenshot(path=os.environ["CAPTURE"] + ".gros.png")
             for _ in range(30):
                 await v.pg.wait_for_timeout(500); t = await v.ev("document.getElementById('chat').textContent")
                 if "Page Haut" in t: break
-            await v.pg.wait_for_timeout(1500); z = await v.ev("(() => { const q = window.__v.getPresence().peers.find(p => p.guide).pos, m = window.__v.getWalk().pos; return Math.hypot(q[0] - m[0], q[2] - m[2]); })()"); rapport("Page Haut" in t and 1.5 < z < 3.5, "on l'appelle : elle s'approche a 2 m et repond", (z, t[-300:]))
+            await v.pg.wait_for_timeout(2500); z1 = await v.ev(tour); rapport(z0[0] == z1[0] == 1 and max(x[0] for x in zz) > 1.15 and min(x[0] for x in zz) < 1.1 and max(x[1] for x in zz) > 0.9 and abs(z1[1] - 0.55) < 0.01, "la sphere palpite pendant qu'elle cherche, puis se calme", (z0, zz, z1)); z = await v.ev("(() => { const q = window.__v.getPresence().peers.find(p => p.guide).pos, m = window.__v.getWalk().pos; return Math.hypot(q[0] - m[0], q[2] - m[2]); })()"); rapport("Page Haut" in t and 1.5 < z < 3.5, "on l'appelle : elle s'approche a 2 m et repond", (z, t[-300:]))
             if os.environ.get("CAPTURE"): await v.pg.screenshot(path=os.environ["CAPTURE"])
             faux = [x for x in v.o.errs if "404" not in x and "WebSocket" not in x]; rapport(not faux, "aucune erreur de page", faux[:3])
         finally:

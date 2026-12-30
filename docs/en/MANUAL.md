@@ -2614,7 +2614,7 @@ A separate, optional program, not linked to the presence server. Step by step in
 - **On a Linux server**: service model `deploy/web3d-assistant.service` (**not tried**).
 - **Tried**: `tests/assistant_server.py`, with fake AIs; by Klaatou on 28/12/2026: a local AI, Groq, OpenRouter, French, English, Italian, German, Cloudflare tunnel. The map (1.16.87): with a real `presence_server.py` and fake AIs. **Not tried**: the restart on Windows; the map read through Cloudflare.
 
-### 10.33 Orbia, the AI guide in the regions: `orbia.py` (1.16.96, 1.16.98)
+### 10.33 Orbia, the AI guide in the regions: `orbia.py` (1.16.96 to 1.16.99)
 
 Orbia is an AI that enters a region like a visitor, as a golden sphere floating at head height, and answers questions in the chat. Step by step installation: `SIMPLE_PROCEDURES.md` § 34.
 
@@ -2622,6 +2622,8 @@ Orbia is an AI that enters a region like a visitor, as a golden sphere floating 
 
 - **It comes** 15 to 25 seconds after a walking visitor arrives, comes down a few metres away from them, introduces itself in one sentence, in French and in English, then keeps quiet. A newcomer is greeted in turn, at most one sentence per region every three minutes, and once per day and per person. This sentence is not kept in the chat history. It can be in several regions at the same time.
 - **Calling it**: write its name anywhere in a chat sentence ("Orbia, who created this region?"; "Orbi" works too), or write to it in private, without its name: it then answers in private. It comes two metres away. "Orbia, come here" makes it come.
+- **At head height** (1.16.99): it goes up or down with the height of the avatar it addresses, standing or sitting.
+- **It pulses** (1.16.99) from the question to the end of its answer: the sphere swells and lights up once per second. Everybody sees it, even for a private question, whose text stays private. If the visitor asks their system for fewer animations, it only lights up.
 - **Making it quiet**: "Orbia, leave me alone". If there is nobody else, it leaves, and comes back when somebody else arrives or at the next visit. Otherwise it stays; saying its name is enough to call it back.
 - **Answers**: three messages of 200 characters at most; the rest is in the documentation. It only remembers the previous question of each person, for five minutes.
 - **What is not addressed to it** is none of its business: neither kept, nor sent to an AI.

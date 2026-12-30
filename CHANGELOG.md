@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.99 - Orbia: at head height, and it pulses
+- Asked by Klaatou. **Height**: the sphere stayed 1.50 m above the ground, too low in front of a 2.50 m avatar. It now follows the height of the person it addresses, standing or sitting.
+- **Pulsing**: the sphere gently swells and lights up from the question to the end of the answer.
+- What changes: the page and `orbia.py`. `presence_server.py` and `assistant_server.py` do not change.
+- Tests: `tests/orbia.py`. **Not tried**: a real region.
+
 ### 30/12/2026: 1.16.98 - Orbia speaks: `orbia.py`
 - **New program `orbia.py`**, next to the assistant: Orbia comes when somebody is walking, introduces itself in one sentence, answers when its name is said or in a private message, keeps quiet on "leave me alone", and leaves when the region empties. Installation: `SIMPLE_PROCEDURES.md` § 34.
 - Its answers come from `assistant_server.py`: same documents, same AIs, same limits. The assistant also receives the region, its creator and its description. Setting: `guide` in `assistant.json`.
