@@ -734,3 +734,19 @@ python .\orbia.py
 **All the regions**: `"regions": ["*"]`. **Not in this one**: `"noGuide": true` in its `config.json`. **Stopping it**: **Ctrl + C** in its window.
 
 **It does not come?** Its window says why. Details: `MANUAL.md` § 10.33.
+
+## 35. Placing an object in a region (importing a GLB)
+
+**I want to place, put or add an object in the region I am visiting**: a piece of furniture, a chair, a car, a statue. Any walking visitor can do it, unless the creator has forbidden it.
+
+1. **Have the object in a `.glb` file**, of 50 MB at most. Some sites give them for free: `GLB_RESOURCES.md`.
+2. While walking, stand in front of the wanted spot.
+3. **Menu**, at the bottom left, then **Import GLB**, and choose the file. The object arrives in front of the avatar.
+4. **Place it** with the pad that opens: move forward, raise, turn, change the size.
+5. **Take it again later**: click the object, then **Pick up**. **Remove it**: click, then **Delete**.
+
+The other visitors see it at once. It disappears when the region empties, unless the creator keeps it. To find one's objects again at the next visit: **Menu**, **Versions**, save on one's disk.
+
+**The Import GLB button is missing?** Either the region forbids it, or a DJ is active: visitors change nothing during that time. **File refused, too heavy?** § 25.
+
+Details: `MANUAL.md` § 7.72 and § 7.74.

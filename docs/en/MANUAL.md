@@ -2614,7 +2614,7 @@ A separate, optional program, not linked to the presence server. Step by step in
 - **On a Linux server**: service model `deploy/web3d-assistant.service` (**not tried**).
 - **Tried**: `tests/assistant_server.py`, with fake AIs; by Klaatou on 28/12/2026: a local AI, Groq, OpenRouter, French, English, Italian, German, Cloudflare tunnel. The map (1.16.87): with a real `presence_server.py` and fake AIs. **Not tried**: the restart on Windows; the map read through Cloudflare.
 
-### 10.33 Orbia, the AI guide in the regions: `orbia.py` (1.16.96 to 1.16.101)
+### 10.33 Orbia, the AI guide in the regions: `orbia.py` (1.16.96 to 1.16.102)
 
 Orbia is an AI that enters a region like a visitor, as a golden sphere floating at head height, and answers questions in the chat. Step by step installation: `SIMPLE_PROCEDURES.md` § 34.
 
@@ -2627,7 +2627,7 @@ Orbia is an AI that enters a region like a visitor, as a golden sphere floating 
 - **Making it quiet**: "Orbia, leave me alone". If there is nobody else, it leaves, and comes back when somebody else arrives or at the next visit. Otherwise it stays; saying its name is enough to call it back. The usual phrases are recognised without AI; the others ("I would like to be alone for a while"), in any language, are by the AI (1.16.100).
 - **Answers**: in one message of 500 characters at most, two if the answer is long; the rest is in the documentation (1.16.100; before: three messages of 200). If the server is set shorter (`--max-chat`), it cuts accordingly. It only remembers the previous question of each person, for five minutes.
 - **What is not addressed to it** is none of its business: neither kept, nor sent to an AI.
-- **Where its answers come from**: from `assistant_server.py` (§ 10.32), with the same documentation, the same map, the same AIs and the same limits. `orbia.py` has neither AI keys nor directives. The assistant also receives the region, its creator, its description and the number of walking visitors. Assistant stopped: it does not come; if it stops during a visit, Orbia says so.
+- **Where its answers come from**: from `assistant_server.py` (§ 10.32), with the same documentation, the same map, the same AIs and the same limits. `orbia.py` has neither AI keys nor directives. The assistant also receives the region, its creator, its description, the number of walking visitors and, since 1.16.102, what its `config.json` allows visitors: placing an object (`noImport`, `noEdit`), moving the objects (`noEdit`), driving (`noDrive`), flying (`fly`). Assistant stopped: it does not come; if it stops during a visit, Orbia says so.
 - **Log**: the one of the assistant, with the nickname (`who`) and the region (`region`) added. Of a private message it only keeps `private`, the nickname and the region: neither the question nor the answer.
 - **Refusing Orbia in a region**: `"noGuide": true` in its `config.json` (`tools/config_regions.py`, `--no-guide`). It reads it before coming, and reads it again after ten minutes at least. Chat off (`"chat": false`) or unreadable file: it does not come.
 - **Where it goes**: the regions of `guide.regions`, in `assistant.json` (`REFERENCE_JSON.md` § 11.23), which must be on the map of the site with their room. This setting is read again when it changes. When `orbia.py` or `assistant_server.py` changes, it finishes its answer, then restarts by itself in the same window and comes back (1.16.101); a damaged file is refused, and the old version goes on.

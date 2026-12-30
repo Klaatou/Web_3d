@@ -12,6 +12,7 @@
 - **Se téléporter** : double-clic sur l'endroit voulu ; **L** ouvre la liste des arrivées ; **R** ramène à l'arrivée ; **Retour arrière** ramène à l'endroit d'avant.
 - **Changer de région** : passer un portail, ou **Ctrl + M** pour la carte des mondes. **T** montre ou cache les repères des portails.
 - **Objets** : un clic ouvre une porte, allume une lampe ou un feu, ou ouvre une bulle avec les gestes possibles (S'asseoir, Prendre, Conduire...). **J** conduit un véhicule, à 6 m au plus, et en descend ; **U** prend et pose un objet.
+- **Poser un objet à soi** (meuble, voiture...) : **Menu**, « Importer GLB », un fichier `.glb` de 50 Mo au plus ; il arrive devant l'avatar, le pavé sert à le placer. Permis à tout visiteur, sauf si le créateur de la région l'a interdit.
 - **Danser** : un clic sur une orbe de danse ; un pas arrête. Le créateur ou le DJ la pose.
 - **Parler** : **Entrée** ouvre le chat, **Échap** le ferme, **B** le replie. Un clic sur un pseudo ouvre un message privé.
 - **Où sont les boutons** : en haut à gauche, le pseudo et le nombre de visiteurs en ligne ; en haut à droite, Réglages, Qualité et Affichage ; en bas à gauche, Menu ; en bas à droite, le chat.

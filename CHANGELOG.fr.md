@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.102 - Orbia : poser un objet, et ce que chaque région permet
+- Relevé par Klaatou : Orbia répondait qu'un visiteur ne peut pas poser d'objet, alors que c'est permis presque partout.
+- **Droits de la région** : `orbia.py` les lit dans `config.json` et les donne avec chaque question : poser un objet, déplacer, conduire, voler.
+- **Procédure « Poser un objet dans une région »** (`PROCEDURES_SIMPLES.md` § 35), une ligne dans la fiche du visiteur ; l'index disait encore l'import réservé au créateur.
+- La consigne disait « tu ne peux rien changer dans la région », et l'IA en concluait que les visiteurs non plus.
+- Changent : `orbia.py`, `assistant_server.py`, les documents. Ni la page ni `presence_server.py` ne changent.
+- Tests : `tests/orbia.py`, `tests/assistant_server.py`. **Non essayé** : une vraie IA.
+
 ### 30/12/2026 : 1.16.101 - ronds des sons cachés, Orbia se relance seule
 - Demandes de Klaatou. **Sons** : le repère au sol d'un son (ambiance, musique, radio) n'apparaît que si la case **Sons** du cartouche Affichage est cochée. Caché, il ne se clique pas non plus.
 - **Orbia** se relance seule, dans la même fenêtre, quand `orbia.py` ou `assistant_server.py` change.

@@ -1,7 +1,7 @@
 {
  "assistant_server.py": {
-  "hash": "da91859ede1b37c61d1978f33ff764216590633c6a45511f065c0213d35d3c83",
-  "version": "1.16.101 (30/12/2026)"
+  "hash": "421e6142ed45deebb35212bd533827458d31a86fe982427ce2520a3f4dc05733",
+  "version": "1.16.102 (30/12/2026)"
  },
  "carte.html": {
   "hash": "4ffeba816139555a8af706444e9417c30984181a4ab19960b78ff8bbbb969231",
@@ -44,8 +44,8 @@
   "version": "1.16.72 (28/12/2026)"
  },
  "orbia.py": {
-  "hash": "135bb5b9dde6b36677926870032e09874c27fb63b20a8c370851fc047a7360de",
-  "version": "1.16.101 (30/12/2026)"
+  "hash": "cd606c4f0a5d5d3f8e2c86a0a99b0fa9b39644b8cd0e95de050d460fc9ad2137",
+  "version": "1.16.102 (30/12/2026)"
  },
  "presence_server.py": {
   "hash": "fa23c524b22a90076ca7b76e03c25fa7e316503ca1848bd1137f243832951a3b",

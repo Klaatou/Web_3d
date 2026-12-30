@@ -46,7 +46,8 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | savoir ce que le visiteur peut faire (touches, vol, chat) | `MANUEL.md` § 7 ; `PROCEDURES.md` § 10 |
 | prendre / conduire un objet (clic sur l'objet, U, J, pavé de déplacement, Y, vol, tuiles) | `MANUEL.md` § 7.70 ; `PROCEDURES.md` § 10 |
 | choisir une ou plusieurs parties d'un objet (Élément, Maj + clic, Élargir) | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 10 |
-| effacer, rendre fantôme, restaurer un objet ; importer un GLB (créateur) | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 14 |
+| poser, mettre, ajouter ou importer un objet, un meuble, un GLB dans une région (tout visiteur, sauf interdiction) | `PROCEDURES_SIMPLES.md` § 35 ; `MANUEL.md` § 7.72 |
+| effacer, rendre fantôme, restaurer un objet | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 14 |
 | exporter un objet, une tuile ou la région corrigée, et remplacer le GLB | `MANUEL.md` § 7.73 ; `PROCEDURES.md` § 14 |
 | être reconnu créateur (`Creator`, clé du salon), retirer le bouton Exporter (`noExport`) | `MANUEL.md` § 7.72 ; `REFERENCE_JSON.md` § 11.3 |
 | voir un objet déplacé, déjà pris | `MANUEL.md` § 10.31 |

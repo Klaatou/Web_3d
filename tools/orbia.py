@@ -301,7 +301,7 @@ class Visite(threading.Thread):
 
     def repondre(self, q, texte, avant, prive, dits):
         try:
-            d, faute = self.guide.assistant.question(texte, avant, {"region": self.region["nom"], "who": q["nom"], "k": q["k"], "private": prive, "present": len(self.gens)})
+            d, faute = self.guide.assistant.question(texte, avant, {"region": self.region["nom"], "who": q["nom"], "k": q["k"], "private": prive, "present": len(self.gens), "rights": self.guide.droits.get(self.region["config"], {})})
             if d and d.get("order"):                  # 1.16.100 : l'IA a compris une demande dite autrement que dans ORDRES ; elle s'est deja approchee
                 self.avant.pop(q["k"], None)
                 dits = DITS["fr" if d.get("lang") == "fr" else "en"]
@@ -378,6 +378,7 @@ class Visite(threading.Thread):
 class Guide:
     def __init__(self, config, assistant):
         self.config, self.adresse, self.uid, self.salues, self.etats = config, assistant, secrets.token_hex(16), PARTAGE["salues"], PARTAGE["etats"]
+        self.droits = {}
         self.suivis = [os.path.abspath(__file__), os.path.abspath(A.__file__)]
         self.vu, self.base, self.attente = A.dates(self.suivis), A.empreinte(self.suivis), None
         self.dit, self.lu, self.carte, self.prochaine, self.faute, self.confs, self.choix = "", None, None, 0.0, "", {}, []
@@ -437,6 +438,7 @@ class Guide:
                 with urllib.request.urlopen(q, timeout=15) as h:
                     d = json.loads(h.read(A.MAX_FICHIER).decode("utf-8-sig"))
                 c = (time.time(), d.get("noGuide") is not True and d.get("chat") is not False, _tr("py.orbia.noguide"))
+                self.droits[r["config"]] = {"import": d.get("noImport") is not True and d.get("noEdit") is not True, "edit": d.get("noEdit") is not True, "drive": d.get("noDrive") is not True, "fly": d.get("fly") is not False}      # 1.16.102 : ce que la page permet aux visiteurs
             except (OSError, ValueError, AttributeError, http.client.HTTPException) as x:
                 c = (time.time(), False, _tr("py.orbia.config_illisible", r["config"], x))
             self.confs[r["config"]] = c

@@ -91,10 +91,11 @@ CONSIGNE = {
           "End with a line \"SOURCES:\" followed by the numbers of the extracts used, for example \"SOURCES: 1, 3\", \"SOURCES: 0\" if none was used, or \"SOURCES: GENERAL\" if you answered with what you know."}
 # 1.16.98 : question posee a Orbia (orbia.py), dans le chat d'une region : ajoute a la consigne
 CONSIGNE_CHAT = {
-    "fr": " CETTE FOIS, la question est posée dans le chat d'une région, que donne LIEU ; « ici », « cette région » parlent de ce LIEU. Tu es Orbia, son guide : une IA, montrée par une sphère dorée qui flotte. Tu réponds aux questions, tu ne peux rien changer dans la région. "
+    "fr": " CETTE FOIS, la question est posée dans le chat d'une région, que donne LIEU ; « ici », « cette région » parlent de ce LIEU. Tu es Orbia, son guide : une IA, montrée par une sphère dorée qui flotte. Toi, tu réponds aux questions : tu ne poses, ne déplaces et n'ouvres rien toi-même. Les visiteurs, eux, peuvent faire ce que LIEU dit « permis aux visiteurs » : explique-leur comment, avec les EXTRAITS et la FICHE ; ce qu'il dit « réservé au créateur » leur est refusé ici, dis-le. "
           "Réponds en une à trois phrases, 60 mots et 400 caractères au plus, même pour une procédure : dis l'essentiel, sans étapes numérotées, sans retour à la ligne, sans bloc de code ; n'écris une adresse que si on te la demande. Si le visiteur te demande, à toi, de partir, de te taire ou de le laisser, quels que soient ses mots, réponds seulement PARTIR ; s'il te demande de venir ou de t'approcher de lui, réponds seulement VENIR. Sinon, garde la ligne « SOURCES: » à la fin.",
-    "en": " THIS TIME the question is asked in the chat of a region, given by PLACE; \"here\", \"this region\" mean that PLACE. You are Orbia, its guide: an AI, shown as a floating golden sphere. You answer questions, you cannot change anything in the region. "
+    "en": " THIS TIME the question is asked in the chat of a region, given by PLACE; \"here\", \"this region\" mean that PLACE. You are Orbia, its guide: an AI, shown as a floating golden sphere. You yourself answer questions: you do not place, move or open anything. The visitors can do what PLACE says is \"allowed to visitors\": explain how to them, with the EXTRACTS and the SHEET; what it says is \"kept for the creator\" is refused to them here, say so. "
           "Answer in one to three sentences, 60 words and 400 characters at most, even for a procedure: say the essential, without numbered steps, without line breaks, without a code block; write an address only when asked for it. If the visitor asks you, yourself, to leave, to be quiet or to let them be, whatever the words, answer only PARTIR; if they ask you to come or to get closer to them, answer only VENIR. Otherwise, keep the \"SOURCES:\" line at the end."}
+DROITS = {"import": ("poser un objet (Importer GLB)", "placing an object (Import GLB)"), "edit": ("prendre, déplacer et effacer les objets", "taking, moving and deleting objects"), "drive": ("conduire les véhicules", "driving the vehicles"), "fly": ("voler", "flying")}      # 1.16.102
 GENERALE_CHAT = {"fr": "(Réponse générale, à vérifier.)", "en": "(General answer, to be checked.)"}
 # 1.16.92 : ajoute par le programme, pas par l'IA, a une reponse qui ne vient pas du site
 GENERALE = {"fr": "(Réponse générale de l'IA, qui ne vient pas de la documentation du site : à vérifier.)", "en": "(General answer by the AI, not taken from the documentation of the site: to be checked.)"}
@@ -704,14 +705,16 @@ class Carte:
                 dits[x][r["par"]] += 1000 if x == r["qui"][0] else 1      # son nom tel qu'il est ecrit quand il est le premier nomme
         self.dit = {k: v.most_common(1)[0][0] for k, v in dits.items()}
 
-    def lieu(self, nom, langue, presents=0):
-        """1.16.98 : la region ou est Orbia, en une ligne pour l'IA"""
+    def lieu(self, nom, langue, presents=0, droits=None):
+        """1.16.98 : la region ou est Orbia, en une ligne pour l'IA ; droits (1.16.102) : ce que son config.json permet aux visiteurs, lu par orbia.py"""
         fr = langue == "fr"
         r = next((r for r in self.regions if r["nom"] == nom), None) or {"nom": nom, "par": "", "cat": [], "fr": "", "en": ""}
         rien = "non renseigné" if fr else "not given"
         cat = ", ".join(CATEGORIES[c.lower()][0] if fr and c.lower() in CATEGORIES else c for c in r["cat"])
         return " | ".join((r["nom"], ("créateur : " if fr else "creator: ") + (r["par"] or rien), ("catégories : " if fr else "categories: ") + (cat or "-"),
-                           ("description : " if fr else "description: ") + ((r["fr"] or r["en"] if fr else r["en"] or r["fr"]) or rien), ("visiteurs en promenade ici, en ce moment : %d" if fr else "visitors walking here right now: %d") % presents))
+                           ("description : " if fr else "description: ") + ((r["fr"] or r["en"] if fr else r["en"] or r["fr"]) or rien), ("visiteurs en promenade ici, en ce moment : %d" if fr else "visitors walking here right now: %d") % presents)
+                          + tuple(t + ", ".join(DROITS[k][0 if fr else 1] for k in DROITS if droits and droits.get(k) is v) for v, t in ((True, "permis aux visiteurs : " if fr else "allowed to visitors: "), (False, "réservé au créateur : " if fr else "kept for the creator: "))
+                                  if droits and v in droits.values()))
 
     def visiteurs(self):
         """({indice de region: (presents, promeneurs)}, serveurs muets) ; un releve sert 15 secondes"""
@@ -1084,7 +1087,7 @@ class Assistant:
         fr = langue == "fr"
         t = [("FICHE" if fr else "SHEET") + "\n" + idx.fiche, ("EXTRAITS" if fr else "EXTRACTS") + "\n" + ("\n\n".join("[%d] %s, %s\n%s" % (i + 1, m[0], m[1], m[3]) for i, m in enumerate(ext)) or "-")]
         if guide:
-            t.append(("LIEU" if fr else "PLACE") + "\n" + self.carte.lieu(guide["region"], langue, guide["presents"]))
+            t.append(("LIEU" if fr else "PLACE") + "\n" + self.carte.lieu(guide["region"], langue, guide["presents"], guide.get("droits")))
         if carte:
             t.append(("CARTE des régions du site\n" if fr else "MAP of the site's regions\n") + carte)
         if objets:
@@ -1229,7 +1232,8 @@ def fabrique_gestionnaire(etat, entete):
                     if len(cle) < 8 or not hmac.compare_digest(cle.encode("utf-8"), str(guide.get("key")).encode("utf-8")):
                         return self.rendre(403, {"error": "key"})
                     guide = {"region": " ".join(str(guide.get("region") or "").split())[:60], "who": " ".join(str(guide.get("who") or "").split())[:40], "k": str(guide.get("k") or "")[:40],
-                             "private": guide.get("private") is True, "presents": max(0, int(guide.get("present") or 0))}
+                             "private": guide.get("private") is True, "presents": max(0, int(guide.get("present") or 0)),
+                             "droits": {k: guide["rights"][k] for k in DROITS if isinstance(guide["rights"].get(k), bool)} if isinstance(guide.get("rights"), dict) else {}}
             except (ValueError, TypeError, AttributeError, OSError):
                 return self.rendre(400, {"error": "format"})
             if not q:

@@ -734,3 +734,19 @@ python .\orbia.py
 **Toutes les régions** : `"regions": ["*"]`. **Pas dans celle-ci** : `"noGuide": true` dans son `config.json`. **L'arrêter** : **Ctrl + C** dans sa fenêtre.
 
 **Elle ne vient pas ?** Sa fenêtre dit pourquoi. Détails : `MANUEL.md` § 10.33.
+
+## 35. Poser un objet dans une région (importer un GLB)
+
+**Je veux poser, mettre ou ajouter un objet dans la région que je visite** : un meuble, une chaise, une voiture, une statue. Tout visiteur en promenade peut le faire, sauf si le créateur l'a interdit.
+
+1. **Avoir l'objet dans un fichier `.glb`**, de 50 Mo au plus. Des sites en donnent gratuitement : `RESSOURCES_GLB.md`.
+2. En promenade, se placer devant l'endroit voulu.
+3. **Menu**, en bas à gauche, puis **Importer GLB**, et choisir le fichier. L'objet arrive devant l'avatar.
+4. **Le placer** avec le pavé qui s'ouvre : avancer, monter, tourner, changer la taille.
+5. **Le reprendre plus tard** : clic sur l'objet, puis **Prendre**. **L'enlever** : clic, puis **Effacer**.
+
+Les autres visiteurs le voient tout de suite. Il disparaît quand la région se vide, sauf si le créateur le garde. Pour retrouver ses objets à la visite suivante : **Menu**, **Versions**, enregistrer sur son disque.
+
+**Le bouton Importer GLB manque ?** Soit la région l'interdit, soit un DJ est actif : les visiteurs ne modifient rien pendant ce temps. **Fichier refusé, trop lourd ?** § 25.
+
+Détails : `MANUEL.md` § 7.72 et § 7.74.

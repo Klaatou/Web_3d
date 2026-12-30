@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.102 - Orbia: placing an object, and what each region allows
+- Noted by Klaatou: Orbia answered that a visitor cannot place an object, though it is allowed almost everywhere.
+- **Rights of the region**: `orbia.py` reads them in `config.json` and gives them with each question: placing an object, moving, driving, flying.
+- **Procedure "Placing an object in a region"** (`SIMPLE_PROCEDURES.md` § 35), a line in the visitor sheet; the index still said the import was kept for the creator.
+- The directive said "you cannot change anything in the region", and the AI concluded that visitors could not either.
+- What changes: `orbia.py`, `assistant_server.py`, the documents. Neither the page nor `presence_server.py` changes.
+- Tests: `tests/orbia.py`, `tests/assistant_server.py`. **Not tried**: a real AI.
+
 ### 30/12/2026: 1.16.101 - discs of the sounds hidden, Orbia restarts by itself
 - Asked by Klaatou. **Sounds**: the marker on the ground of a sound (ambient, music, radio) only appears if the **Sounds** box of the Display panel is ticked. Hidden, it cannot be clicked either.
 - **Orbia** restarts by itself, in the same window, when `orbia.py` or `assistant_server.py` changes.

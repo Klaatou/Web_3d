@@ -12,6 +12,7 @@
 - **Teleporting**: double-click the place you want; **L** opens the list of arrivals; **R** brings you back to the arrival; **Backspace** brings you back to the previous place.
 - **Changing region**: walk through a portal, or **Ctrl + M** for the world map. **T** shows or hides the portal markers.
 - **Objects**: a click opens a door, lights a lamp or a fire, or opens a bubble with the possible actions (Sit, Pick up, Drive...). **J** drives a vehicle, at 6 m at most, and gets out of it; **U** picks up and puts down an object.
+- **Placing an object of one's own** (furniture, car...): **Menu**, "Import GLB", a `.glb` file of 50 MB at most; it arrives in front of the avatar, the pad places it. Allowed to any visitor, unless the creator of the region has forbidden it.
 - **Dancing**: a click on a dance orb; one step stops it. The creator or the DJ places it.
 - **Talking**: **Enter** opens the chat, **Esc** closes it, **B** folds it. A click on a nickname opens a private message.
 - **Where the buttons are**: at the top left, the nickname and the number of visitors online; at the top right, Settings, Quality and Display; at the bottom left, Menu; at the bottom right, the chat.
