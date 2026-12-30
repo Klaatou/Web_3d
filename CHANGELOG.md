@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 30/12/2026: 1.17.3 - real images in the overview of the tiled regions
+- Asked by Klaatou: in the overview, each piece only had one plain colour. The 1,024 images that matter most (surface covered x contrast) are now there, in 64 px: windows of the buildings, roofs, walls. The other pieces keep their average colour.
+- **Tool**: `glb2tiles.py` writes a JPEG sheet into `NAME.overview.glb`, and for each vertex the number of the image and its place in it. The simplification keeps the image exactly in place, even when repeated. `--ov-images N` sets the number (0: plain colours only).
+- **Page**: the sheet is cut into a stack of images (layered texture, WebGL2), each one repeats without spilling over its neighbour, with one more mesh per tile at most. A graphics card limited to fewer layers shows the images it can, the rest in average colour.
+- **An older page still reads the new overviews** and shows the plain colours; a new page still reads the old overviews.
+- Measured on Houses (124 tiles, 13,061 images): overview of 8.1 MB instead of 5.3, including 0.9 MB of images; 115 s to rebuild it. 256 images of 128 px weighed as much and covered far fewer surfaces.
+- For the regions already online: `glb2tiles.py --overview-site SITE` (1.17.2), after copying the new `index.html`.
+- Also fixed: the sample file `region.tiles.sample.json` lacked the `generator` field of 1.17.2 (`tests/samples.py` failed).
+- Tests: `tests/vue_images.py` (new); `apercu_couleurs`, `vue_feuillages` and `v31` check the plain colours with `--ov-images 0`. **Not tried**: Windows, a real graphics card, a phone.
+
 ### 30/12/2026: 1.17.2 - rebuild the overview of the tiled regions without converting them again
 - `glb2tiles.py --overview-site SITE` rebuilds `NAME.overview.glb` from the published tiles, even compressed: neither the OAR nor the original GLB is needed. The regions already online thus get the foliage (1.16.4), the repeated shapes (1.16.23) and the right colours (1.16.104).
 - **Nothing else changes** in the region than `NAME.overview.glb` and its `overview` record in `NAME.tiles.json`. The old overview stays if a tile is missing, if a tile cannot be read, if the number of objects read back differs from the index by more than 2% or if the disk lacks space.

@@ -107,7 +107,7 @@ def ecrire(path, meshes, noeuds):
 def vue(nom, meshes, noeuds, *opt):
     """découpe et rend (rapport de la vue d'ensemble, JSON du GLB, lecteur d'accesseur)"""
     d = tmp / nom; d.mkdir(); ecrire(d / "R.glb", meshes, noeuds)
-    r = subprocess.run([sys.executable, str(ROOT / "dist" / "glb2tiles.py"), str(d / "R.glb"), "--force", "--nopause", *opt], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = subprocess.run([sys.executable, str(ROOT / "dist" / "glb2tiles.py"), str(d / "R.glb"), "--force", "--nopause", "--ov-images", "0", *opt], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         sys.exit(f"[ECHEC] glb2tiles {nom}\n{r.stdout[-1500:]}{r.stderr[-1500:]}")
     b = (d / "R.overview.glb").read_bytes(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); B = b[28 + n:]

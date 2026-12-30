@@ -81,7 +81,7 @@ try:
     env = dict(os.environ, WEB3D_LANG="fr", PYTHONIOENCODING="utf-8")
     lus = []
     for tour in range(2):
-        r = subprocess.run([sys.executable, OUTIL, src, "--output", dos, "--force", "--nopause"], stdin=subprocess.DEVNULL, capture_output=True, env=env)
+        r = subprocess.run([sys.executable, OUTIL, src, "--output", dos, "--force", "--nopause", "--ov-images", "0"], stdin=subprocess.DEVNULL, capture_output=True, env=env)
         rapport(r.returncode == 0, "glb2tiles se termine sans erreur (%d)" % (tour + 1), r.stdout[-600:] + r.stderr[-600:])
         lus.append(open(os.path.join(dos, "R.overview.glb"), "rb").read())
     rapport(lus[0] == lus[1], "deux conversions donnent le même fichier")

@@ -143,6 +143,7 @@
  },
  "overview": {
   "file": "Region.overview.glb",
+  "generator": "glb2tiles 1.17.3 (30/12/2026)",
   "bytes": 6291456,
   "triangles": 480000,
   "terrainTriangles": 131072,
@@ -162,6 +163,11 @@
    "images": 82,
    "resolution": 10
   },
+  "images": {
+   "count": 640,
+   "size": 64,
+   "bytes": 610000
+  },
   "shapes": {
    "count": 540,
    "instances": 6200
@@ -178,7 +184,8 @@
    "minExtent": 3.0,
    "maxExtent": 24.0,
    "resolution": 64,
-   "terrainStep": 4.0
+   "terrainStep": 4.0,
+   "images": 1024
   }
  }
 }

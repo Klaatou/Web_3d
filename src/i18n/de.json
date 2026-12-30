@@ -2146,6 +2146,7 @@
  "py.glb2tiles.compress_illisible": "  {0}: GLB-Kopf nicht lesbar, ignoriert (Fehler)",
  "py.glb2tiles.compress_pas_compresse": "gltfpack hat keine komprimierte Datei erzeugt",
  "py.glb2tiles.compress_saute": "  {0}: bereits komprimiert ({1}), übersprungen",
+ "py.glb2tiles.ov_images": "Anzahl der in der Übersicht gezeigten Bilder der Region, die sichtbarsten (Standard und Höchstwert %(default)d; 0: nur einfarbig)",
  "py.glb2tiles.site_aide": "alle bereits konvertierten Regionen einer Site komprimieren: Kacheln (NAME.tiles.json, und die einer früheren Konvertierung entfernen) oder einzelne GLB (NAME.glb, vor dem Ersetzen mit dem Original verglichen); wird ohne GLB angegeben",
  "py.glb2tiles.site_only": "mit --compress-site / --overview-site: nur die Regionen, deren Name zu diesem regulären Ausdruck passt",
  "py.glb2tiles.site_dry": "mit --compress-site / --overview-site: zeigen, was getan würde, ohne etwas zu ändern",

@@ -1554,6 +1554,7 @@
   "py.glb2tiles.compress_illisible": "  {0} : en-tête GLB illisible, ignoré (erreur)",
   "py.glb2tiles.compress_pas_compresse": "gltfpack n'a pas produit de fichier compressé",
   "py.glb2tiles.compress_saute": "  {0} : déjà compressé ({1}), sauté",
+  "py.glb2tiles.ov_images": "nombre d'images de la région montrées dans la vue d'ensemble, les plus visibles (défaut et maximum %(default)d ; 0 : couleurs unies seulement)",
   "py.glb2tiles.site_aide": "compresser toutes les régions déjà converties d'un site : tuiles (NOM.tiles.json, et retirer celles d'une conversion précédente) ou GLB unique (NOM.glb, comparé à l'original avant de le remplacer) ; se donne sans GLB",
   "py.glb2tiles.site_only": "avec --compress-site / --overview-site : seulement les régions dont le nom correspond à cette expression régulière",
   "py.glb2tiles.site_dry": "avec --compress-site / --overview-site : montrer ce qui serait fait, sans rien changer",

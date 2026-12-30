@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 30/12/2026 : 1.17.3 - vraies images dans l'aperçu des régions en tuiles
+- Demande de Klaatou : dans la vue d'ensemble, chaque pièce n'avait qu'une couleur unie. Les 1 024 images qui comptent le plus (surface couverte x contraste) y sont maintenant, en 64 px : fenêtres des immeubles, toits, murs. Les autres pièces gardent leur couleur moyenne.
+- **Outil** : `glb2tiles.py` écrit une planche JPEG dans `NOM.overview.glb`, et pour chaque sommet le numéro de l'image et sa place dedans. La simplification garde l'image exactement en place, même répétée. `--ov-images N` règle le nombre (0 : couleurs unies seulement).
+- **Page** : la planche est découpée en une pile d'images (texture à couches, WebGL2), chacune se répète sans déborder sur sa voisine, avec un maillage de plus par tuile au maximum. Une carte graphique limitée à moins de couches montre les images qu'elle peut, le reste en couleur moyenne.
+- **Une page plus ancienne lit toujours les nouveaux aperçus** et montre les couleurs unies ; une nouvelle page lit toujours les anciens aperçus.
+- Mesuré sur Houses (124 tuiles, 13 061 images) : aperçu de 8,1 Mo au lieu de 5,3, dont 0,9 Mo d'images ; 115 s pour le refaire. 256 images de 128 px pesaient autant et couvraient bien moins de surfaces.
+- Pour les régions déjà en ligne : `glb2tiles.py --overview-site SITE` (1.17.2), après avoir copié la nouvelle `index.html`.
+- Corrigé aussi : le fichier d'exemple `region.tiles.sample.json` n'avait pas le champ `generator` de la 1.17.2 (`tests/samples.py` échouait).
+- Tests : `tests/vue_images.py` (nouveau) ; `apercu_couleurs`, `vue_feuillages` et `v31` contrôlent les couleurs unies avec `--ov-images 0`. **Non essayé** : Windows, une vraie carte graphique, un téléphone.
+
 ### 30/12/2026 : 1.17.2 - refaire l'aperçu des régions en tuiles sans les reconvertir
 - `glb2tiles.py --overview-site SITE` refait `NOM.overview.glb` d'après les tuiles publiées, même compressées : ni OAR ni GLB d'origine. Les régions déjà en ligne profitent ainsi des feuillages (1.16.4), des formes répétées (1.16.23) et des couleurs justes (1.16.104).
 - **Rien d'autre ne change** dans la région que `NOM.overview.glb` et sa fiche `overview` dans `NOM.tiles.json`. L'ancien aperçu reste si une tuile manque, si une tuile est illisible, si le nombre d'objets relus s'écarte de plus de 2 % de l'index ou si la place manque sur le disque.

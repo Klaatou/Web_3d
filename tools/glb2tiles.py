@@ -1409,6 +1409,7 @@ OV_BUDGET_TRI = 1500000
 OV_FINS = ((1.0, 30), (1.5, 20), (2.5, 14))      # 1.16.4, 1.16.23 : (objets de moins de N m omis, cellules), du plus fin au plus simple
 OV_AISE_MO = 16.0
 OV_AISE_TRI = 1500000        # 1.16.23 (avant : 500 000) : une région légère en octets peut être plus fine
+OV_IMAGES, OV_IMAGE = 1024, 64      # 1.17.3 : vraies images de l'aperçu : 1 024 au plus, de 64 px : bien plus de surfaces couvertes que 256 images de 128 px, au même poids
 OV_OMBRE = 0.8               # un feuillage éclairé par le haut seulement serait plus clair que le vrai
 OV_PART_FEUILLES = 0.3       # place comptée : part des feuillages ; le reste, et ce qu'ils n'utilisent pas, va aux autres objets
 OV_GRIS_DEFAUT = (0.8, 0.8, 0.8)
@@ -1417,7 +1418,8 @@ LUT_LIN = [(c / 255 / 12.92 if c / 255 <= 0.04045 else ((c / 255 + 0.055) / 1.05
 
 class ParamsOv:
     def __init__(self, budget_mo=OV_BUDGET_MO, budget_tri=OV_BUDGET_TRI, seuil=OV_SEUIL, seuil_max=OV_SEUIL_MAX, resolution=OV_RESOLUTION,
-                 pas_terrain=OV_PAS_TERRAIN):
+                 pas_terrain=OV_PAS_TERRAIN, images=OV_IMAGES):
+        self.images = max(0, min(OV_IMAGES, int(images)))
         self.budget_mo, self.budget = budget_mo, budget_mo * MO
         self.budget_tri = budget_tri
         self.seuil, self.seuil_max = seuil, max(seuil, seuil_max)
@@ -1426,7 +1428,7 @@ class ParamsOv:
 
     def dict(self):
         return {"budgetMB": self.budget_mo, "budgetTriangles": self.budget_tri, "minExtent": self.seuil, "maxExtent": self.seuil_max,
-                "resolution": self.resolution, "terrainStep": self.pas_terrain}
+                "resolution": self.resolution, "terrainStep": self.pas_terrain, "images": self.images}
 
 
 OV_VIGNETTE, OV_MARGE, OV_CASES_MAX = 112, 8, 256       # 1.16.4 : feuillages : vignettes de 112 px et marge de 8 px, 256 au plus (planche de 2 048 px)
@@ -1475,6 +1477,19 @@ def vignette(pil, im):
     return res
 
 
+class Peau:
+    """1.17.3 : image d'une pièce de l'aperçu : numéro dans la pile d'images, teinte (octets RGBA) et UV des sommets simplifiés."""
+    __slots__ = ("couche", "teinte", "uv")
+
+    def __init__(self, couche, teinte, uv):
+        self.couche, self.teinte, self.uv = couche, teinte, uv
+
+
+def octets_part(q):
+    """poids estimé d'une partie simplifiée : indices et sommets (feuillage, image ou couleur unie)"""
+    return len(q[1]) * 2 + len(q[0]) // 3 * (24 if len(q) > 3 else 28 if isinstance(q[2], Peau) else 16)
+
+
 class Couleurs:
     """Couleur unie (linéaire, octets RGBA) de chaque matériau : couleur moyenne de sa texture si Pillow est disponible, sinon couleur de base."""
 
@@ -1487,6 +1502,7 @@ class Couleurs:
             self.pil = Image
         except ImportError:
             pass
+        self.couches, self.pile_faite, self.peaux = {}, None, {}      # 1.17.3 : image -> couche ; octets de la pile ; (primitive, matériau) -> (couche, teinte, transformation des UV, jeu)
         self.planche_faite = None
         self.sans_pillow = self.illisibles = self.moyennes = 0
         self.pieces, self.reduites = {}, collections.OrderedDict()      # 1.16.104 : (primitive, matériau) -> couleur ; dernières images réduites lues
@@ -1683,6 +1699,102 @@ class Couleurs:
         self.cache[mi] = res
         return res
 
+    def image_de(self, mi):
+        """1.17.3 : (image, facteur RVB, transformation des UV, jeu d'UV) d'un matériau opaque dont l'image ne bouge pas ; None sinon."""
+        if mi is None or not 0 <= mi < len(self.plan.mats) or self.pil is None or self.materiau(mi) is None:
+            return None
+        m = self.plan.mats[mi]
+        pbr = m.get("pbrMetallicRoughness", {})
+        fac, tex = pbr.get("baseColorFactor", [1, 1, 1, 1]), pbr.get("baseColorTexture")
+        sg = m.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness")
+        if isinstance(sg, dict):
+            fac, tex = sg.get("diffuseFactor", [1, 1, 1, 1]), sg.get("diffuseTexture")
+        if (m.get("extras") or {}).get("texAnim") or not isinstance(tex, dict) or not isinstance(tex.get("index"), int) or not 0 <= tex["index"] < len(self.plan.texs):
+            return None
+        ii = next((i for i in images_de_texture(self.plan.texs[tex["index"]]) if 0 <= i < len(self.plan.glb.g.get("images", []))), None)
+        if ii is None or ii in self.plan.img_ko:
+            return None
+        tr = tex.get("extensions", {}).get("KHR_texture_transform", {})
+        fac = [float(v) for v in fac[:3]] if isinstance(fac, list) and len(fac) >= 3 and all(isinstance(v, (int, float)) for v in fac[:3]) else [1.0, 1.0, 1.0]
+        return ii, fac, (tuple(tr.get("offset", (0, 0))), float(tr.get("rotation", 0)), tuple(tr.get("scale", (1, 1)))), int(tr.get("texCoord", tex.get("texCoord", 0)))
+
+    def choisir_images(self, insts, nb):
+        """1.17.3 : les nb images qui comptent le plus dans l'aperçu : surface qu'elles couvrent x contraste. Une image presque unie n'apporte rien de plus que sa couleur."""
+        plan, aires, surface, mats = self.plan, {}, collections.defaultdict(float), {}
+        if self.pil is None or nb <= 0:
+            return
+        for it in insts:
+            m = plan.monde[it.node]
+            det = abs(m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]))
+            for key, pr in plan.mesh_prims[it.mesh]:
+                p, mi = plan.prims[key], pr.get("material")
+                if p.vide or p.mode != 4 or self.feuillage(mi):
+                    continue
+                if mi not in mats:
+                    mats[mi] = self.image_de(mi)
+                im = mats[mi]
+                if im is None or f"TEXCOORD_{im[3]}" not in pr.get("attributes", {}):
+                    continue
+                if key not in aires:
+                    idx, imin, _, (xs, ys, zs) = lire_geometrie(plan, key)
+                    nt, s = len(idx) // 3, 0.0
+                    pas = max(1, -(-nt // 200))      # 200 triangles au plus : une estimation suffit pour classer
+                    for t in range(0, nt, pas):
+                        a, b, c = idx[3 * t] - imin, idx[3 * t + 1] - imin, idx[3 * t + 2] - imin
+                        x1, y1, z1, x2, y2, z2 = xs[b] - xs[a], ys[b] - ys[a], zs[b] - zs[a], xs[c] - xs[a], ys[c] - ys[a], zs[c] - zs[a]
+                        s += math.sqrt((y1 * z2 - z1 * y2) ** 2 + (z1 * x2 - x1 * z2) ** 2 + (x1 * y2 - y1 * x2) ** 2)
+                    aires[key] = s * pas / 2 if math.isfinite(s) else 0.0
+                surface[im[0]] += aires[key] * det ** (2 / 3)
+        notes = []                               # (note, image), les meilleures
+        for ii, s in sorted(surface.items(), key=lambda x: (-x[1], x[0])):
+            if len(notes) >= nb and s * 64 <= notes[nb - 1][0]:
+                break                            # même très contrastées, les suivantes couvrent trop peu : inutile de les lire
+            px = self.reduite(ii)
+            if px is None or self.moyenne_image(ii) is None:
+                continue
+            lum = [2 * px[k] + 5 * px[k + 1] + px[k + 2] for k in range(0, len(px), 4)]
+            moy = sum(lum) / len(lum)
+            ecart = math.sqrt(sum((v - moy) ** 2 for v in lum) / len(lum)) / 8
+            if ecart >= 2:
+                notes.append((s * min(64.0, ecart), ii))
+                if len(notes) % 64 == 0 or len(notes) >= nb:
+                    notes.sort(key=lambda x: (-x[0], x[1]))
+                    del notes[nb:]
+        self.couches = {ii: k for k, (_, ii) in enumerate(sorted(notes, key=lambda x: (-x[0], x[1])))}
+
+    def peau(self, key, pr):
+        """1.17.3 : (couche, teinte, transformation des UV, jeu d'UV) d'une pièce montrée avec sa vraie image, ou None : couleur unie."""
+        mi = pr.get("material")
+        if (key, mi) not in self.peaux:
+            im = self.image_de(mi) if self.couches else None
+            ok = im and im[0] in self.couches and f"TEXCOORD_{im[3]}" in pr.get("attributes", {})
+            self.peaux[key, mi] = (self.couches[im[0]], tuple(int(min(1.0, max(0.0, v)) * 255 + 0.5) for v in im[1]) + (255,), im[2], im[3]) if ok else None
+        return self.peaux[key, mi]
+
+    def pile(self):
+        """1.17.3 : (planche JPEG des images choisies, 32 par rangée ; ligne PNG de leurs couleurs moyennes, pour une page qui ne connaît pas la planche)."""
+        if self.pile_faite is None:
+            import io
+            import warnings
+            n, c = len(self.couches), OV_IMAGE
+            im, moy = self.pil.new("RGB", (min(n, 32) * c, -(-n // 32) * c)), self.pil.new("RGB", (OV_IMAGES, 1))
+            for ii, k in self.couches.items():
+                m = [int(255 * (v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055) + 0.5) for v in self.moyenne_image(ii)]
+                moy.putpixel((k, 0), tuple(m))
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    q = self.pil.open(io.BytesIO(bytes(self.plan.donnees_image(ii))))
+                    q.draft("RGB", (2 * c, 2 * c))
+                    q = q.convert("RGBA").resize((c, c), getattr(getattr(self.pil, "Resampling", self.pil), "BOX"))
+                fond = self.pil.new("RGBA", (c, c), tuple(m) + (255,))      # zones vides de l'image : couleur moyenne
+                fond.alpha_composite(q)
+                im.paste(fond.convert("RGB"), (k % 32 * c, k // 32 * c))
+            a, b = io.BytesIO(), io.BytesIO()
+            im.save(a, "JPEG", quality=80, optimize=True)
+            moy.save(b, "PNG")
+            self.pile_faite = a.getvalue(), b.getvalue()
+        return self.pile_faite
+
     def reduite(self, ii):
         """1.16.104 : image ramenée à 64 x 64 (octets RGBA), ou None ; les 1 000 dernières restent en mémoire (16 Mo)."""
         if ii in self.reduites:
@@ -1855,6 +1967,64 @@ def regrouper(idx, imin, flags, cols, origine, cell):
         verts.append(py[c])
         verts.append(pz[c])
     return verts, [new[c] for c in tris]
+
+
+def regrouper_uv(idx, imin, cols, origine, cell, uv):
+    """1.17.3 : comme regrouper(), en gardant l'image en place : chaque coin d'un triangle reçoit l'UV que son triangle d'origine donne au point où le sommet a été déplacé ;
+    un sommet n'est dédoublé que là où l'image change vraiment (arête d'un mur, couture). Rend (sommets, triangles, UV à plat)."""
+    xs, ys, zs = cols
+    us, vs = uv
+    inv, M, (ox, oy, oz) = 1.0 / cell if cell else 0.0, 4096, origine
+    ids, som, cid = {}, [], {}
+    for r in dict.fromkeys(i - imin for i in idx):
+        x, y, z = xs[r], ys[r], zs[r]
+        k = (int((x - ox) * inv) * M + int((y - oy) * inv)) * M + int((z - oz) * inv) if cell else (x, y, z)
+        c = cid[r] = ids.setdefault(k, len(ids))
+        if c == len(som):
+            som.append([0.0, 0.0, 0.0, 0])
+        s = som[c]
+        s[0] += x
+        s[1] += y
+        s[2] += z
+        s[3] += 1
+    verts, tris, out, deja, vus = array.array("f"), [], [], {}, set()
+    for t in range(0, len(idx) // 3 * 3, 3):
+        r = (idx[t] - imin, idx[t + 1] - imin, idx[t + 2] - imin)
+        a, b, c = g = (cid[r[0]], cid[r[1]], cid[r[2]])
+        if a == b or b == c or a == c:
+            continue
+        k = (a, b, c) if a < b and a < c else ((b, c, a) if b < c else (c, a, b))
+        if k in vus:
+            continue
+        vus.add(k)
+        r0, r1, r2 = r
+        x0, y0, z0 = xs[r0], ys[r0], zs[r0]
+        x1, y1, z1, x2, y2, z2 = xs[r1] - x0, ys[r1] - y0, zs[r1] - z0, xs[r2] - x0, ys[r2] - y0, zs[r2] - z0
+        d11, d12, d22 = x1 * x1 + y1 * y1 + z1 * z1, x1 * x2 + y1 * y2 + z1 * z2, x2 * x2 + y2 * y2 + z2 * z2
+        den = d11 * d22 - d12 * d12
+        for n in range(3):
+            sx, sy, sz, nb = som[g[n]]
+            u, v = us[r[n]], vs[r[n]]
+            if cell and den > 1e-6 * d11 * d22:
+                px, py, pz = sx / nb - x0, sy / nb - y0, sz / nb - z0
+                p1, p2 = px * x1 + py * y1 + pz * z1, px * x2 + py * y2 + pz * z2
+                s, w = (d22 * p1 - d12 * p2) / den, (d11 * p2 - d12 * p1) / den
+                if -1.5 < s < 2.5 and -1.5 < w < 2.5 and -1.5 < 1 - s - w < 2.5:
+                    u, v = us[r0] + s * (us[r1] - us[r0]) + w * (us[r2] - us[r0]), vs[r0] + s * (vs[r1] - vs[r0]) + w * (vs[r2] - vs[r0])
+            lst = deja.setdefault(g[n], [])
+            for q in lst:
+                if abs(q[0] - u) < 0.02 and abs(q[1] - v) < 0.02:
+                    break
+            else:
+                q = (u, v, len(verts) // 3)
+                lst.append(q)
+                verts.extend((sx / nb, sy / nb, sz / nb))
+                out += (u, v)
+            tris.append(q[2])
+    if out:                                      # tours entiers retirés et arrondi : UV petites, bien compressées
+        fu, fv = math.floor(min(out[0::2])), math.floor(min(out[1::2]))
+        out = [round((v - (fv if k % 2 else fu)) * 512) / 512 for k, v in enumerate(out)]
+    return verts, tris, array.array("f", out)
 
 
 def lire_uv(plan, pr, jeu, tr):
@@ -2151,6 +2321,23 @@ class Simplif:
         return r
 
 
+    def prim_image(self, key, pr, peau):
+        """1.17.3 : (sommets, triangles, Peau) d'une pièce montrée avec son image"""
+        k = (key, pr.get("material"), "image")
+        r = self.cache.get(k)
+        if r is None:
+            p = self.plan.prims[key]
+            idx, imin, _, cols = lire_geometrie(self.plan, key)
+            etendue = max(p.hi[c] - p.lo[c] for c in range(3))
+            cell = None if p.tri <= 24 or etendue <= 0 else etendue / self.res
+            if cell and self.res > OV_RESOLUTION:
+                cell = min(cell, OV_PAS_TERRAIN)
+            verts, tris, uv = regrouper_uv(idx, imin, cols, p.lo, cell, lire_uv(self.plan, pr, peau[3], peau[2]))
+            self.lus += p.used
+            r = self.cache[k] = (verts, array.array(U32, tris), Peau(peau[0], bytes(peau[1]), uv))
+        return r
+
+
 def matrice_pos(m, verts):
     """Positions à plat transformées par la matrice monde m (16 nombres, colonnes)."""
     it = iter(verts)
@@ -2169,7 +2356,22 @@ class AccTuile:
     def __init__(self):
         self.morceaux = []        # chacun : [positions array('f'), couleurs bytearray, indices list]
         self.feuilles = []        # 1.16.4 : chacun : [positions, UV, couleurs, indices]
+        self.images = []          # 1.17.3 : chacun : [positions, UV de l'image, couches (UV dans la ligne des moyennes), teintes, indices]
         self.tri = 0
+
+    def ajouter_image(self, pos, peau, tris):
+        nv = len(pos) // 3
+        if not math.isfinite(sum(pos)) or nv > 65535:
+            return
+        if not self.images or len(self.images[-1][0]) // 3 + nv > 65535:
+            self.images.append([array.array("f"), array.array("f"), array.array("H"), bytearray(), array.array(U32)])
+        m = self.images[-1]
+        base = len(m[0]) // 3
+        m[0].extend(pos)
+        m[1].extend(peau.uv)
+        m[2].extend((int((peau.couche + 0.5) / OV_IMAGES * 65535 + 0.5), 32768) * nv)
+        m[3].extend(peau.teinte * nv)
+        m[4].extend(base + i for i in tris)
 
     def ajouter(self, pos, col, tris):
         nv = len(pos) // 3
@@ -2348,9 +2550,10 @@ class Formes:
             p, mi = plan.prims[key], pr.get("material")
             idx, imin, _, cols = lire_geometrie(plan, key)
             f = self.couleurs.feuillage(mi)
-            uv = lire_uv(plan, pr, f[3], f[2]) if f else None
-            cles.append((p.mode, len(cols[0]), hashlib.sha1((idx if not imin else array.array(U32, (i - imin for i in idx))).tobytes()).digest(), f or teinte(self.couleurs.piece(key, pr)),
-                         mi if max(d) >= 60 else None))          # grand sol : coloré d'après son image
+            pe = None if f else self.couleurs.peau(key, pr)
+            uv = lire_uv(plan, pr, f[3], f[2]) if f else lire_uv(plan, pr, pe[3], pe[2]) if pe else None
+            cles.append((p.mode, len(cols[0]), hashlib.sha1((idx if not imin else array.array(U32, (i - imin for i in idx))).tobytes()).digest(), f or (("image", pe[0], teinte(pe[1])) if pe else teinte(self.couleurs.piece(key, pr))),
+                         mi if max(d) >= 60 and not pe else None))          # grand sol : coloré d'après son image
             for i in range(0, len(cols[0]), max(1, len(cols[0]) // 40)):
                 pts.append([(cols[k][i] - lo[k]) / d[k] if d[k] > 1e-6 else 0.0 for k in range(3)] + ([uv[0][i], uv[1][i]] if uv else []))
         return tuple(cles), pts, lo, d
@@ -2406,16 +2609,17 @@ def ecrire_vue_ensemble(plan, groupes, chemin, tuiles_fichiers, couleurs=None, f
         bin_len += len(data)
         return len(views) - 1
     tri = 0
-    formes, poses, tri_formes, noeuds_formes = formes or [], poses or [], [], []
+    formes, poses, tri_formes, noeuds_formes, avec_images = formes or [], poses or [], [], [], False
     cases = couleurs.planche() if couleurs is not None and any(a.feuilles for acc in groupes + [{0: a} for a in formes] for a in acc.values()) else None
     # 1.16.23 : après les tuiles, une forme par nœud (« nom » est alors son accumulateur)
     for nom in list(tuiles_fichiers) + formes:
         if isinstance(nom, str):
             morceaux = fusionner([m for acc in groupes for m in (acc[nom].morceaux if nom in acc else ())])
             feuilles = [m for acc in groupes for m in (acc[nom].feuilles if nom in acc else ()) if m[3]]
+            images = [m for acc in groupes for m in (acc[nom].images if nom in acc else ()) if m[4]]
         else:
-            morceaux, feuilles, avant = fusionner(nom.morceaux), [m for m in nom.feuilles if m[3]], tri
-        if not morceaux and not feuilles:
+            morceaux, feuilles, images, avant = fusionner(nom.morceaux), [m for m in nom.feuilles if m[3]], [m for m in nom.images if m[4]], tri
+        if not morceaux and not feuilles and not images:
             continue
         prims = []
         for pos, col, idx in morceaux:
@@ -2445,6 +2649,17 @@ def ecrire_vue_ensemble(plan, groupes, chemin, tuiles_fichiers, couleurs=None, f
             accessors.append({"bufferView": vue(array.array("H", idx).tobytes(), 34963), "componentType": 5123, "count": len(idx), "type": "SCALAR"})
             prims.append({"attributes": {"POSITION": ap, "NORMAL": ap + 1, "COLOR_0": ap + 2, "TEXCOORD_0": ap + 3}, "indices": ap + 4, "material": 1, "mode": 4})
             tri += len(idx) // 3
+        for pos, uvs, couches, col, idx in images:      # 1.17.3 : sans normales, comme les couleurs unies : ombrage plat
+            nv, ap = len(pos) // 3, len(accessors)
+            accessors.append({"bufferView": vue(pos.tobytes(), 34962), "componentType": 5126, "count": nv, "type": "VEC3", "min": [min(pos[k::3]) for k in range(3)],
+                              "max": [max(pos[k::3]) for k in range(3)]})
+            accessors.append({"bufferView": vue(col, 34962), "componentType": 5121, "normalized": True, "count": nv, "type": "VEC4"})
+            accessors.append({"bufferView": vue(couches.tobytes(), 34962), "componentType": 5123, "normalized": True, "count": nv, "type": "VEC2"})
+            accessors.append({"bufferView": vue(uvs.tobytes(), 34962), "componentType": 5126, "count": nv, "type": "VEC2"})
+            accessors.append({"bufferView": vue(array.array("H", idx).tobytes(), 34963), "componentType": 5123, "count": len(idx), "type": "SCALAR"})
+            prims.append({"attributes": {"POSITION": ap, "COLOR_0": ap + 1, "TEXCOORD_0": ap + 2, "TEXCOORD_1": ap + 3}, "indices": ap + 4, "material": 2 if cases else 1, "mode": 4})
+            tri += len(idx) // 3
+            avec_images = True
         if not prims:
             continue
         if not isinstance(nom, str):
@@ -2477,6 +2692,20 @@ def ecrire_vue_ensemble(plan, groupes, chemin, tuiles_fichiers, couleurs=None, f
         js["textures"] = [{"source": 0, "sampler": 0}]
         js["materials"].append({"name": "vue-feuillages", "alphaMode": "MASK", "alphaCutoff": 0.35,
                                 "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 1}})
+    if avec_images:
+        # 1.17.3 : la page découpe la planche (image « émissive », éteinte) en une pile et la lit avec TEXCOORD_1 et le numéro de couche ; une page plus ancienne
+        # ne voit que la ligne des moyennes, lue avec TEXCOORD_0 : la couleur unie de chaque pièce. Aucune image ne demande TEXCOORD_1 (elle le perd sur les formes répétées) : gltfpack -kv le garde
+        k = len(js.setdefault("images", []))
+        for d, mime, nom in zip(couleurs.pile(), ("image/jpeg", "image/png"), ("apercu", "moyennes")):
+            views.append({"buffer": 0, "byteOffset": (bin_len + 3) & ~3, "byteLength": len(d)})
+            parts.append(bytes(-bin_len % 4) + d)
+            bin_len = ((bin_len + 3) & ~3) + len(d)
+            js["images"].append({"bufferView": len(views) - 1, "mimeType": mime, "name": nom})
+        js.setdefault("samplers", []).append({"magFilter": 9728, "minFilter": 9728, "wrapS": 33071, "wrapT": 33071})
+        js.setdefault("textures", []).extend({"source": k + i, "sampler": len(js["samplers"]) - 1} for i in range(2))
+        js["materials"].append({"name": "vue-images", "doubleSided": True, "extras": {"images": len(couleurs.couches), "size": OV_IMAGE, "columns": 32, "row": OV_IMAGES},
+                                "emissiveFactor": [0, 0, 0], "emissiveTexture": {"index": k},
+                                "pbrMetallicRoughness": {"baseColorTexture": {"index": k + 1}, "metallicFactor": 0, "roughnessFactor": 1}})
     if getattr(plan, "copyright", ""):
         js["asset"]["copyright"] = plan.copyright
     if getattr(plan, "marques", None):
@@ -2534,6 +2763,7 @@ def vue_ensemble(plan, tuiles, noms, OP, chemin):
                 omis["squelette"] += 1
                 continue
             cand.append((max(it.hi[k] - it.lo[k] for k in range(3)), it, nom))
+    couleurs.choisir_images([c[1] for c in cand if c[0] >= OP.seuil], OP.images)      # 1.17.3
     # terrain : au plus la moitié des budgets ; sinon le pas du réseau grossit (x 1,5) jusqu'à ce qu'il tienne
     pas = OP.pas_terrain
     while True:
@@ -2578,6 +2808,14 @@ def vue_ensemble(plan, tuiles, noms, OP, chemin):
                         nv += len(fs[0]) // 3
                         oc += len(fs[0]) // 3 * 20
                     continue
+                pe = couleurs.peau(key, pr)
+                if pe:
+                    q = simp.prim_image(key, pr, pe)
+                    if len(q[1]):
+                        parts.append(q)
+                        tri += len(q[1]) // 3
+                        nv += len(q[0]) // 3
+                    continue
                 col = couleurs.piece(key, pr)
                 if col is None:
                     transl += semblables[m]
@@ -2592,7 +2830,7 @@ def vue_ensemble(plan, tuiles, noms, OP, chemin):
             info[m] = (parts, tri, nv, oc)
             pg.avance(n + 1)
             cumul += tri * combien.get(m, 0)
-            po = sum(len(q[1]) * 2 + len(q[0]) // 3 * (24 if len(q) > 3 else 16) for q in parts)
+            po = sum(octets_part(q) for q in parts)
             cumul_oct += min(po * combien[m], po + 2 * OV_FORME + combien[m] * OV_INSTANCE) * 0.8
             if (cumul > plafond or cumul_oct > plafond_oct) and fin:
                 break                            # déjà trop pour ce niveau de finesse : inutile de lire le reste
@@ -2605,9 +2843,11 @@ def vue_ensemble(plan, tuiles, noms, OP, chemin):
         lim_tri, lim_oct = max(0, lim_tri - tri_terrain), max(0, lim_oct - oct_terrain - 1800 * len(noms))      # 1.16.23 : en-tête de chaque tuile compté, sinon les plus petits objets partaient à la fin
         if couleurs.cases:
             lim_oct = max(0, lim_oct - len(couleurs.planche()[0]))
+        if couleurs.couches:
+            lim_oct = max(0, lim_oct - len(couleurs.pile()[0]))
         choisis, tri_tot, oct_tot, coupes = {}, 0, 0, []
         a_moi = lambda c, f: [q for q in info[mod(c)][0] if (len(q) > 3) == f]
-        octets = lambda parts, f: sum(len(q[1]) * 2 + len(q[0]) // 3 * (24 if f else 16) for q in parts)
+        octets = lambda parts, f: sum(octets_part(q) for q in parts)
         apart = {(m, f) for m in meshes for f in (True, False) if combien[m] > 1 and (combien[m] - 1) * octets([q for q in info[m][0] if (len(q) > 3) == f], f) > 2 * OV_FORME + combien[m] * OV_INSTANCE}
         ranges = set()                           # formes déjà comptées
         reste = {f: [c for c in base if a_moi(c, f)] for f in (True, False)}
@@ -2660,6 +2900,9 @@ def vue_ensemble(plan, tuiles, noms, OP, chemin):
         for a, m, parts in lot:
             for part in parts:
                 v, tr, col = part[:3]
+                if isinstance(col, Peau):
+                    a.ajouter_image(matrice_pos(m, v), col, tr)
+                    continue
                 if len(part) == 3:
                     a.ajouter(matrice_pos(m, v), col if len(col) > 4 else bytes(col) * (len(v) // 3), list(tr))
                     continue
@@ -2684,6 +2927,7 @@ def vue_ensemble(plan, tuiles, noms, OP, chemin):
             "omitted": {"small": omis["petits"], "skinned": omis["squelette"], "translucentPrimitives": omis["translucides"], "budget": omis["budget"]},
             "effectiveMinExtent": round(seuil_eff, 2), "resolution": res, "effectiveTerrainStep": round(pas, 3), "seconds": round(time.time() - t0, 1),
             "foliage": {"images": len(couleurs.cases), "resolution": fres if couleurs.cases else 0},      # 1.16.4
+            "images": {"count": len(couleurs.couches), "size": OV_IMAGE if couleurs.couches else 0, "bytes": len(couleurs.pile()[0]) if couleurs.couches else 0},      # 1.17.3
             "shapes": {"count": len(formes), "instances": len(poses)},      # 1.16.23
             "colors": {"textureAverages": couleurs.moyennes, "unreadable": couleurs.illisibles, "withoutPillow": couleurs.sans_pillow,
                        "pillow": couleurs.pil is not None},
@@ -2774,6 +3018,7 @@ def main(argv=None, log_path=None):
     ap.add_argument("--ov-threshold-max", metavar="OV_THRESHOLD_MAX", dest="ov_seuil_max", type=float, default=OV_SEUIL_MAX, help=_tr("py.glb2tiles.m_si_le_budget_oblige_a"))
     ap.add_argument("--ov-resolution", type=int, default=OV_RESOLUTION, help=_tr("py.glb2tiles.cellules_sur_la_plus_grande_dimension"))
     ap.add_argument("--ov-terrain-step", metavar="OV_TERRAIN_STEP", dest="ov_terrain_pas", type=float, default=OV_PAS_TERRAIN, help=_tr("py.glb2tiles.m_pas_du_reseau_du_terrain"))
+    ap.add_argument("--ov-images", metavar="OV_IMAGES", dest="ov_images", type=int, default=OV_IMAGES, help=_tr("py.glb2tiles.ov_images"))   # 1.17.3
     ap.add_argument("--force", dest="forcer", action="store_true", help=_tr("py.glb2tiles.decouper_meme_si_la_recommandation_est"))
     ap.add_argument("--output", metavar="OUTPUT", dest="sortie", help=_tr("py.glb2tiles.dossier_de_sortie_defaut_a_cote"))
     ap.add_argument("--compress", action="store_true", help=_tr("py.glb2tiles.compress_aide"))
@@ -2788,14 +3033,14 @@ def main(argv=None, log_path=None):
             ap.error(_tr("py.glb2tiles.site_seul"))
         if a.compress_site:
             return compresser_site(a.compress_site, a.only, a.dry_run)
-        return apercu_site(a.apercu_site, a.only, a.dry_run, a.forcer, ParamsOv(a.ov_budget, a.ov_budget_tri, a.ov_seuil, a.ov_seuil_max, a.ov_resolution, a.ov_terrain_pas))
+        return apercu_site(a.apercu_site, a.only, a.dry_run, a.forcer, ParamsOv(a.ov_budget, a.ov_budget_tri, a.ov_seuil, a.ov_seuil_max, a.ov_resolution, a.ov_terrain_pas, a.ov_images))
     if not a.glb:
         ap.error(_tr("py.glb2tiles.site_ou_glb"))
     if a.seuil is None:
         a.seuil = SEUIL_MO_COMPRESSE if a.compress else SEUIL_MO
     P = Params(a.budget, a.budget_tri, a.cote_min, a.entier_poids, a.entier_etendue, a.seuil, a.seuil_tri, a.aberrant, a.bloc,
                a.exclure, a.exclure_max_tri, a.exclure_max_meshes, not a.sans_references)
-    OP = ParamsOv(a.ov_budget, a.ov_budget_tri, a.ov_seuil, a.ov_seuil_max, a.ov_resolution, a.ov_terrain_pas)
+    OP = ParamsOv(a.ov_budget, a.ov_budget_tri, a.ov_seuil, a.ov_seuil_max, a.ov_resolution, a.ov_terrain_pas, a.ov_images)
     if a.sans_vue_ensemble and a.vue_ensemble_seule:
         raise ErreurGlb(_tr("py.glb2tiles.sans_vue_ensemble_et_vue_ensemble"))
     if a.compress and not a.analyse and not trouver_gltfpack():
@@ -3366,7 +3611,7 @@ def compresser_un(commande, ch, lumineux, unique=False):
         for _ in range(3):
             if tmp.exists():
                 tmp.unlink()                       # reste d'un passage interrompu : ne doit pas passer pour le résultat
-            r = subprocess.run(commande + ["-i", entree.name, "-o", tmp.name] + GLTFPACK_OPTIONS, cwd=str(ch.parent), stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
+            r = subprocess.run(commande + ["-i", entree.name, "-o", tmp.name] + GLTFPACK_OPTIONS + ["-kv"] * ch.name.endswith(".overview.glb"), cwd=str(ch.parent), stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
             plante = plantage_node(r)
             if not plante or glb_entier(tmp):      # planté avec un fichier incomplet : nouvel essai
                 break

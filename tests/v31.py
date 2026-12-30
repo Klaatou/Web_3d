@@ -247,7 +247,7 @@ b3.j["textures"] = [{"source": 0, "sampler": 0}]
 b3.j["materials"] = [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}]
 b3.noeud("Cube", b3.mesh(glbfab.cube(0, 0, 0, 10, 10, 10), glbfab.CUBE_IDX, mat=0, uv=True))
 b3.ecrire(tmp / "moy.glb")
-tuiles(tmp / "moy.glb", "--forcer", "--sortie", tmp / "moyout")
+tuiles(tmp / "moy.glb", "--forcer", "--sortie", tmp / "moyout", "--ov-images", "0")
 js_m, bn_m = lire_glb(tmp / "moyout" / "moy.overview.glb")
 cm = lire_prims(js_m, bn_m)[0][1][0]
 rapport(cm[0] in (127, 128) and cm[1] == 0 and cm[2] in (127, 128), "couleur moyenne d'une texture rouge/bleue = (0,5 ; 0 ; 0,5) en linéaire", cm)

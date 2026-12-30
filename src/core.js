@@ -970,7 +970,7 @@ function createViewer(container, cfg0, loader) {
     if (OV.root) { scene.remove(OV.root); disposeObject(OV.root); }
     if (TL.moved) disposeObject(TL.moved);   // 1.15.113
     TL.moved = null; TL.movedRefs.clear(); TL.mgrid = null;
-    OV.root = null; OV.bytes = OV.tri = OV.cells = 0; OV.state = 'none';
+    OV.root = null; OV.bytes = OV.tri = OV.cells = OV.images = 0; OV.state = 'none';
     oarOvBuild();   // 1.15.107 : points lumineux de la vue d'ensemble retires
     TL.tiles = []; TL.root = null; TL.gridQ = []; TL.pending = null; TL.forced = null; TL.anchor = null; TL.waitAt = null; TL.refIndex.clear(); TL.refs = false; TL.refsKnown = false; TL.linkSig = ''; TL.src = null;
     TL.on = false;
@@ -1323,37 +1323,76 @@ function createViewer(container, cfg0, loader) {
     for (const c of F.children) {
       const n = /^f(\d+)$/.exec(c.name); if (!n) continue; const L = sh[+n[1]] = [];
       c.traverse(o => {
-        if (!o.isMesh) return; const a = o.geometry.attributes, N = a.position.count, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), q = { p: new Float32Array(N * 3), c: null, u: null, i: null, m: mats.indexOf(o.material) };
+        if (!o.isMesh) return; const a = o.geometry.attributes, N = a.position.count, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), q = { p: new Float32Array(N * 3), c: null, u: null, w: null, i: null, m: mats.indexOf(o.material) };
         if (q.m < 0) q.m = mats.push(o.material) - 1;
         for (let i = 0; i < N; i++) v.fromBufferAttribute(a.position, i).applyMatrix4(M).toArray(q.p, i * 3);
         q.c = new Uint8Array(N * 4).fill(255); if (a.color) for (let i = 0; i < N; i++) { q.c[i * 4] = a.color.getX(i) * 255 + 0.5; q.c[i * 4 + 1] = a.color.getY(i) * 255 + 0.5; q.c[i * 4 + 2] = a.color.getZ(i) * 255 + 0.5; }
         if (a.uv) { q.u = new Float32Array(N * 2); for (let i = 0; i < N; i++) { q.u[i * 2] = a.uv.getX(i); q.u[i * 2 + 1] = a.uv.getY(i); } }
+        if (a.uv1) { q.w = new Float32Array(N * 2); for (let i = 0; i < N; i++) { q.w[i * 2] = a.uv1.getX(i); q.w[i * 2 + 1] = a.uv1.getY(i); } }   // 1.17.3 : vraies images
         q.i = o.geometry.index ? Uint32Array.from(o.geometry.index.array) : Uint32Array.from({ length: N }, (_, i) => i); L.push(q);
       });
     }
     const T = F.userData.tuiles, b = Uint8Array.from(atob(F.userData.poses), x => x.charCodeAt(0)), D = new DataView(b.buffer), par = new Map();
     for (let o = 0; o + 38 <= b.length; o += 38) {   // d'abord compter : sommets et indices de chaque tuile, par matiere
       const f = sh[D.getUint16(o, true)], t = D.getUint16(o + 2, true); if (!f || t >= T.length) continue;
-      for (const q of f) { const k = t + '/' + q.m; let e = par.get(k); if (!e) par.set(k, e = { t, m: q.m, u: false, n: 0, k: 0, L: [] }); e.n += q.p.length / 3; e.k += q.i.length; e.u = e.u || !!q.u; e.L.push(o, q); }
+      for (const q of f) { const k = t + '/' + q.m; let e = par.get(k); if (!e) par.set(k, e = { t, m: q.m, u: false, w: false, n: 0, k: 0, L: [] }); e.n += q.p.length / 3; e.k += q.i.length; e.u = e.u || !!q.u; e.w = e.w || !!q.w; e.L.push(o, q); }
     }
     const by = new Map(g.children.map(c => [c.userData && c.userData.tile, c]));
     for (const e of par.values()) {
-      const P = new Float32Array(e.n * 3), C = new Uint8Array(e.n * 4), U = e.u ? new Float32Array(e.n * 2) : null, I = e.n > 65535 ? new Uint32Array(e.k) : new Uint16Array(e.k); let n = 0, k = 0;
+      const P = new Float32Array(e.n * 3), C = new Uint8Array(e.n * 4), U = e.u ? new Float32Array(e.n * 2) : null, W = e.w ? new Float32Array(e.n * 2) : null, I = e.n > 65535 ? new Uint32Array(e.k) : new Uint16Array(e.k); let n = 0, k = 0;
       for (let j = 0; j < e.L.length; j += 2) {
         const o = e.L[j], q = e.L[j + 1], s = D.getFloat32(o + 16, true) / 32767, m = [], x = D.getFloat32(o + 4, true), y = D.getFloat32(o + 8, true), z = D.getFloat32(o + 12, true), p = q.p;
         for (let i = 0; i < 9; i++) m.push(D.getInt16(o + 20 + i * 2, true) * s);
         for (let i = 0, w = n * 3; i < p.length; i += 3, w += 3) { const a = p[i], h = p[i + 1], d = p[i + 2]; P[w] = m[0] * a + m[3] * h + m[6] * d + x; P[w + 1] = m[1] * a + m[4] * h + m[7] * d + y; P[w + 2] = m[2] * a + m[5] * h + m[8] * d + z; }
-        C.set(q.c, n * 4); if (U && q.u) U.set(q.u, n * 2);
+        C.set(q.c, n * 4); if (U && q.u) U.set(q.u, n * 2); if (W && q.w) W.set(q.w, n * 2);
         for (let i = 0; i < q.i.length; i++) I[k++] = q.i[i] + n;
         n += p.length / 3;
       }
       const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('color', new THREE.BufferAttribute(C, 4, true));
-      if (U) { G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); const N = new Int8Array(e.n * 4); for (let i = 1; i < N.length; i += 4) N[i] = 127; G.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true)); }   // feuillage : eclaire par le haut
+      if (U && W) { G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); G.setAttribute('uv1', new THREE.BufferAttribute(W, 2)); }   // sans normales : ombrage plat
+      else if (U) { G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); const N = new Int8Array(e.n * 4); for (let i = 1; i < N.length; i += 4) N[i] = 127; G.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true)); }   // feuillage : eclaire par le haut
       G.setIndex(new THREE.BufferAttribute(I, 1));
       let c = by.get(T[e.t]); if (!c) { c = new THREE.Group(); c.name = T[e.t]; c.userData.tile = T[e.t]; by.set(T[e.t], c); g.add(c); }
       c.add(new THREE.Mesh(G, mats[e.m]));
     }
     F.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+  }
+  // 1.17.3 : vraies images de la vue d'ensemble (matiere « vue-images » de glb2tiles.py) : la planche, rangee dans l'image emissive eteinte, est decoupee en une pile d'images
+  // (texture a couches, WebGL2) : chacune se repete sans deborder sur sa voisine, en un seul appel de dessin par tuile. uv : couche ; uv1 : place dans l'image.
+  // Pile impossible : la matiere reste telle quelle et montre la couleur moyenne de chaque piece.
+  const OV_VS = 'attribute vec2 ovUv;\nattribute float ovN;\nvarying vec2 vOvUv;\nflat varying float vOvN;\n',
+    OV_FS = 'uniform highp sampler2DArray ovT;\nvarying vec2 vOvUv;\nflat varying float vOvN;\n';
+  function ovImages(g) {
+    const M = new Map(); g.traverse(o => { if (o.isMesh && o.material && o.material.name === 'vue-images' && o.material.emissiveMap && o.geometry.attributes.uv && o.geometry.attributes.uv1) { if (!M.has(o.material)) M.set(o.material, []); M.get(o.material).push(o); } });
+    if (!M.size || !renderer.capabilities.isWebGL2) return;
+    const m0 = M.keys().next().value, img = m0.emissiveMap.image, n = m0.userData.images | 0, s = m0.userData.size | 0, par = Math.min(n, m0.userData.columns | 0), R = m0.userData.row | 0, max = renderer.getContext().getParameter(0x88FF);   // MAX_ARRAY_TEXTURE_LAYERS : 256 au moins, 2048 en general
+    if (!img || n < 1 || s < 8 || par < 1 || R < n || img.width !== par * s || img.height !== Math.ceil(n / par) * s) return;
+    const nc = n <= max ? n : max - 1, moy = [];   // images de trop pour cette carte graphique : couche blanche et couleur moyenne
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = s; const cx = cv.getContext('2d', { willReadFrequently: true }), D = new Uint8Array((nc < n ? max : n) * s * s * 4).fill(255), L = s * s * 4;
+    for (let k = 0; k < n; k++) {
+      if (k % par === 0) cx.drawImage(img, 0, k / par * s, img.width, s, 0, 0, img.width, s);
+      const d = cx.getImageData(k % par * s, 0, s, s).data; if (k < nc) { D.set(d, k * L); continue; }
+      const c = [0, 0, 0], q = new THREE.Color(); for (let i = 0; i < L; i += 4) { q.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace); c[0] += q.r; c[1] += q.g; c[2] += q.b; } moy[k] = c.map(v => v * 4 / L);
+    }
+    const T = new THREE.DataArrayTexture(D, s, s, D.length / L);
+    T.format = THREE.RGBAFormat; T.type = THREE.UnsignedByteType; T.colorSpace = THREE.SRGBColorSpace; T.wrapS = T.wrapT = THREE.RepeatWrapping; T.magFilter = THREE.LinearFilter; T.minFilter = THREE.LinearMipmapLinearFilter;
+    T.generateMipmaps = true; T.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); T.needsUpdate = true;
+    for (const [m, O] of M) {
+      if (m.map) m.map.dispose(); m.emissiveMap.dispose(); m.map = m.emissiveMap = null; m.ovT = T;   // ovT : libere avec la matiere (disposeObject)
+      m.onBeforeCompile = function (sh) {
+        THREE.Material.prototype.onBeforeCompile.call(this, sh); sh.uniforms.ovT = { value: T };
+        sh.vertexShader = OV_VS + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOvUv = ovUv; vOvN = ovN;');
+        sh.fragmentShader = OV_FS + sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb *= texture( ovT, vec3( vOvUv, vOvN ) ).rgb;');
+      };
+      m.needsUpdate = true;
+      for (const o of O) {
+        const G = o.geometry, u = G.attributes.uv, N = new Uint16Array(u.count); let C = G.attributes.color;
+        if (!C && nc < n) { G.setAttribute('color', C = new THREE.BufferAttribute(new Uint8Array(u.count * 4).fill(255), 4, true)); }
+        for (let i = 0; i < N.length; i++) { const k = Math.min(n - 1, Math.floor(u.getX(i) * R)); N[i] = Math.min(k, nc); if (k >= nc) C.setXYZ(i, C.getX(i) * moy[k][0], C.getY(i) * moy[k][1], C.getZ(i) * moy[k][2]); }
+        G.setAttribute('ovUv', G.attributes.uv1); G.setAttribute('ovN', new THREE.BufferAttribute(N, 1)); G.deleteAttribute('uv'); G.deleteAttribute('uv1');
+      }
+    }
+    OV.images = nc;
   }
   // vue d'ensemble : chargée avant les tuiles ; un échec n'est pas fatal (la région fonctionne alors comme en v30)
   async function loadOverview(ov, dir) {
@@ -1363,6 +1402,7 @@ function createViewer(container, cfg0, loader) {
       const gltf = await loader.parseAsync(buf, '');
       const g = gltf.scene; g.name = 'overview'; g.userData.wrapper = true;
       ovFormes(g);   // 1.16.23
+      ovImages(g);   // 1.17.3
       g.quaternion.copy(TL.root.quaternion);
       const byFile = new Map(TL.tiles.map(t => [t.file, t]));
       // v52 : le chemin ecrit dans le .overview.glb (extras.tile) est celui du decoupage ; apres un renommage des dossiers et de l'index il ne correspond plus :
@@ -1482,7 +1522,7 @@ function createViewer(container, cfg0, loader) {
   function tilesState() {
     const names = t => TL.tiles.filter(q => t.includes(q.state)).map(q => q.file);
     return Object.assign(tilesStatus(), { on: TL.on, radius: TL.radius, margin: TL.margin, maxBytes: TL.maxBytes, maxTri: TL.maxTri, conc: TL.conc,
-      overview: { state: OV.state, bytes: OV.bytes, tri: OV.tri, cells: OV.cells, visible: OV.root ? OV.root.children.filter(c => c.visible).map(c => c.name) : [], hidden: OV.root ? OV.root.children.filter(c => !c.visible).map(c => c.name) : [] },
+      overview: { state: OV.state, bytes: OV.bytes, tri: OV.tri, cells: OV.cells, images: OV.images || 0, visible: OV.root ? OV.root.children.filter(c => c.visible).map(c => c.name) : [], hidden: OV.root ? OV.root.children.filter(c => !c.visible).map(c => c.name) : [] },
       ready: names(['ready']), loadingFiles: names(['loading', 'building']), failedFiles: names(['failed']), groups: TL.root ? TL.root.children.filter(c => c !== TL.moved).map(c => c.name) : [], moved: TL.movedRefs.size, inflight: TL.inflight, gridQueue: TL.gridQ.length,
       anchor: TL.anchor ? { x: TL.anchor.x, z: TL.anchor.z, files: TL.anchor.tiles.map(t => t.file) } : null, log: TL.log.slice() });
   }

@@ -2146,6 +2146,7 @@
  "py.glb2tiles.compress_illisible": "  {0}: cabecera GLB ilegible, ignorado (error)",
  "py.glb2tiles.compress_pas_compresse": "gltfpack no ha producido ningún archivo comprimido",
  "py.glb2tiles.compress_saute": "  {0}: ya comprimido ({1}), saltado",
+ "py.glb2tiles.ov_images": "número de imágenes de la región mostradas en la vista general, las más visibles (por defecto y máximo %(default)d; 0: solo colores lisos)",
  "py.glb2tiles.site_aide": "comprimir todas las regiones ya convertidas de un sitio: teselas (NOMBRE.tiles.json, y quitar las de una conversión anterior) o GLB único (NOMBRE.glb, comparado con el original antes de sustituirlo); se da sin GLB",
  "py.glb2tiles.site_only": "con --compress-site / --overview-site: solo las regiones cuyo nombre corresponde a esta expresión regular",
  "py.glb2tiles.site_dry": "con --compress-site / --overview-site: mostrar lo que se haría, sin cambiar nada",

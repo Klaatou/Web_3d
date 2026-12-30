@@ -1554,6 +1554,7 @@
   "py.glb2tiles.compress_illisible": "  {0}: unreadable GLB header, skipped (error)",
   "py.glb2tiles.compress_pas_compresse": "gltfpack did not produce a compressed file",
   "py.glb2tiles.compress_saute": "  {0}: already compressed ({1}), skipped",
+  "py.glb2tiles.ov_images": "number of the region's images shown in the overview, the most visible ones (default and maximum %(default)d; 0: plain colours only)",
   "py.glb2tiles.site_aide": "compress all the regions of a site that are already converted: tiles (NAME.tiles.json, and remove those of an earlier conversion) or single GLB (NAME.glb, compared with the original before replacing it); given without a GLB",
   "py.glb2tiles.site_only": "with --compress-site / --overview-site: only the regions whose name matches this regular expression",
   "py.glb2tiles.site_dry": "with --compress-site / --overview-site: show what would be done, without changing anything",
