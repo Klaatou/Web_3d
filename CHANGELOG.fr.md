@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 30/12/2026 : 1.17.2 - refaire l'aperçu des régions en tuiles sans les reconvertir
+- `glb2tiles.py --overview-site SITE` refait `NOM.overview.glb` d'après les tuiles publiées, même compressées : ni OAR ni GLB d'origine. Les régions déjà en ligne profitent ainsi des feuillages (1.16.4), des formes répétées (1.16.23) et des couleurs justes (1.16.104).
+- **Rien d'autre ne change** dans la région que `NOM.overview.glb` et sa fiche `overview` dans `NOM.tiles.json`. L'ancien aperçu reste si une tuile manque, si une tuile est illisible, si le nombre d'objets relus s'écarte de plus de 2 % de l'index ou si la place manque sur le disque.
+- `--only REGEX`, `--dry-run`. Un aperçu déjà fait par la même version (`generator`, nouvelle clé de la fiche) est sauté : la commande peut être arrêtée et relancée ; `--force` le refait. Une région sans aperçu (`--no-overview`) reste ainsi. Pillow et `gltfpack` nécessaires.
+- `gltfpack` sépare un objet de plusieurs matières en deux nœuds : ils sont réunis, sinon chaque morceau serait jugé seul, donc trop petit pour l'aperçu.
+- Essayé sur Houses (124 tuiles : 60 520 objets retrouvés sur 60 520, 109 s, aperçu de 4,5 à 5,3 Mo) et Sandbox_BMoG (11 tuiles, 4 s, de 0,02 à 0,6 Mo), et regardé dans la page (Chromium).
+- Seul `glb2tiles.py` change dans `dist\`. Tests : `tests/apercu_site.py`. **Non essayé** : Windows, une vraie carte graphique, un site entier.
+
 ### 30/12/2026 : 1.17.1 - README : lampes, feux, véhicules, Versions
 - Demande de Klaatou : le README ne disait rien des lampes, feux et panneaux de téléportation au clic, des véhicules, des images qui changent, du réglage des lampes ni de la fenêtre **Versions** (1.16.16 à 1.16.94).
 - Aucun programme ne change. La démo passe en 1.17.0 dans son propre dépôt, son README aussi.

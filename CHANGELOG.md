@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 30/12/2026: 1.17.2 - rebuild the overview of the tiled regions without converting them again
+- `glb2tiles.py --overview-site SITE` rebuilds `NAME.overview.glb` from the published tiles, even compressed: neither the OAR nor the original GLB is needed. The regions already online thus get the foliage (1.16.4), the repeated shapes (1.16.23) and the right colours (1.16.104).
+- **Nothing else changes** in the region than `NAME.overview.glb` and its `overview` record in `NAME.tiles.json`. The old overview stays if a tile is missing, if a tile cannot be read, if the number of objects read back differs from the index by more than 2% or if the disk lacks space.
+- `--only REGEX`, `--dry-run`. An overview already made by the same version (`generator`, new key of the record) is skipped: the command can be stopped and run again; `--force` rebuilds it. A region without an overview (`--no-overview`) stays that way. Pillow and `gltfpack` needed.
+- `gltfpack` splits an object with several materials into two nodes: they are put back together, otherwise each piece would be judged alone, hence too small for the overview.
+- Tried on Houses (124 tiles: 60,520 objects found out of 60,520, 109 s, overview from 4.5 to 5.3 MB) and Sandbox_BMoG (11 tiles, 4 s, from 0.02 to 0.6 MB), and looked at in the page (Chromium).
+- Only `glb2tiles.py` changes in `dist\`. Tests: `tests/apercu_site.py`. **Not tried**: Windows, a real graphics card, a whole site.
+
 ### 30/12/2026: 1.17.1 - README: lamps, fires, vehicles, Versions
 - Asked by Klaatou: the README said nothing about lamps, fires and teleport boards on click, vehicles, changing pictures, adjusting lamps or the **Versions** window (1.16.16 to 1.16.94).
 - No program changes. The demo moves to 1.17.0 in its own repository, its README too.

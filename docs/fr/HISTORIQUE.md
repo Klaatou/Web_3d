@@ -811,6 +811,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 30/12/2026 |            | 1.16.104 | Lot 1.16.104 : aperçu des tuiles : couleurs justes |
 | 30/12/2026 |            | 1.17.0 | Publication 1.17.0 : réunit les lots 1.16.1 à 1.16.104 (avatars, danse, véhicules, lampes et feux au clic, Versions, guide IA) |
 | 30/12/2026 |            | 1.17.1 | Lot 1.17.1 : README : lampes, feux, véhicules, Versions |
+| 30/12/2026 |            | 1.17.2 | Lot 1.17.2 : refaire l'aperçu des régions en tuiles sans les reconvertir |
 
 ## Commandes utiles
 

@@ -35,6 +35,7 @@ Les GLB compressés (Draco, meshopt) sont refusés en entrée.
 X.tiles.json n'est pas modifié (ses « bytes » restent ceux d'avant la compression : le budget de chargement reste prudent).
 --compress-site SITE (1.15.281) : la même chose pour toutes les régions en tuiles d'un site, déjà converties ; retire aussi les tuiles
 d'une conversion précédente que X.tiles.json ne cite plus. 1.15.285 : et les régions en un seul GLB (NOM.glb sans NOM.tiles.json). --dry-run : montre sans rien changer. --only REGEX : certaines régions.
+--overview-site SITE (1.17.2) : refait la vue d'ensemble des régions en tuiles d'un site d'après leurs tuiles publiées, même compressées, sans OAR ni GLB d'origine.
 
 Les fonctions communes de mesure (lecture de l'en-tête, matrices, instances) viennent de glb-stats.py, qui doit se
 trouver à côté de ce script (build.py le recopie dans dist/).
@@ -57,6 +58,7 @@ import statistics
 import subprocess
 import struct
 import sys
+import tempfile
 import time
 import traceback
 import zlib
@@ -2678,7 +2680,7 @@ def vue_ensemble(plan, tuiles, noms, OP, chemin):
     omis["budget"] = len(base) - len(gardes) - sum(1 for c in base if not info[mod(c)][0])
     seuil_eff = min((g[0][0] for g in gardes), default=OP.seuil)
     log(_tr("py.glb2tiles.vue_d_ensemble_0_1f_mo", total / MO, fmt(tri), len(gardes), len(cand), nn, time.time() - t0))
-    return {"file": chemin.name, "bytes": total, "triangles": tri, "terrainTriangles": tri_terrain, "objects": len(gardes), "candidates": len(cand),
+    return {"file": chemin.name, "generator": f"glb2tiles {VERSION}", "bytes": total, "triangles": tri, "terrainTriangles": tri_terrain, "objects": len(gardes), "candidates": len(cand),
             "omitted": {"small": omis["petits"], "skinned": omis["squelette"], "translucentPrimitives": omis["translucides"], "budget": omis["budget"]},
             "effectiveMinExtent": round(seuil_eff, 2), "resolution": res, "effectiveTerrainStep": round(pas, 3), "seconds": round(time.time() - t0, 1),
             "foliage": {"images": len(couleurs.cases), "resolution": fres if couleurs.cases else 0},      # 1.16.4
@@ -2776,14 +2778,17 @@ def main(argv=None, log_path=None):
     ap.add_argument("--output", metavar="OUTPUT", dest="sortie", help=_tr("py.glb2tiles.dossier_de_sortie_defaut_a_cote"))
     ap.add_argument("--compress", action="store_true", help=_tr("py.glb2tiles.compress_aide"))
     ap.add_argument("--compress-site", metavar="SITE", dest="compress_site", help=_tr("py.glb2tiles.site_aide"))   # 1.15.281
+    ap.add_argument("--overview-site", metavar="SITE", dest="apercu_site", help=_tr("py.glb2tiles.apercu_aide"))   # 1.17.2
     ap.add_argument("--only", metavar="REGEX", help=_tr("py.glb2tiles.site_only"))
     ap.add_argument("--dry-run", dest="dry_run", action="store_true", help=_tr("py.glb2tiles.site_dry"))
     ap.add_argument("--nopause", action="store_true", help=_tr("py.glb2tiles.ne_pas_attendre_entree_a_la"))
     a = ap.parse_args(old_options(sys.argv[1:] if argv is None else list(argv)))
-    if a.compress_site:
-        if a.glb:
+    if a.compress_site or a.apercu_site:
+        if a.glb or (a.compress_site and a.apercu_site):
             ap.error(_tr("py.glb2tiles.site_seul"))
-        return compresser_site(a.compress_site, a.only, a.dry_run)
+        if a.compress_site:
+            return compresser_site(a.compress_site, a.only, a.dry_run)
+        return apercu_site(a.apercu_site, a.only, a.dry_run, a.forcer, ParamsOv(a.ov_budget, a.ov_budget_tri, a.ov_seuil, a.ov_seuil_max, a.ov_resolution, a.ov_terrain_pas))
     if not a.glb:
         ap.error(_tr("py.glb2tiles.site_ou_glb"))
     if a.seuil is None:
@@ -3491,6 +3496,255 @@ def compresser_site(site, only, essai):
         log(_tr("py.glb2tiles.site_bilan_essai", len(regions), pretes, tot_av / MO))
     else:
         log(_tr("py.glb2tiles.site_bilan", len(regions), pretes, erreurs, tot_av / MO, tot_ap / MO, (time.time() - t0) / 60))
+    return 3 if erreurs else 0
+
+
+def options_gltfpack(commande, entree, dest, options):
+    """1.17.2 : lance gltfpack dans le dossier de entree (noms seuls : un chemin avec « & » serait coupé par npx sous Windows) ; Node qui plante en se fermant : nouvel essai."""
+    for _ in range(3):
+        if dest.exists():
+            dest.unlink()
+        r = subprocess.run(commande + ["-i", entree.name, "-o", dest.name] + options, cwd=str(entree.parent), stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        plante = plantage_node(r)
+        if not plante or glb_entier(dest):
+            break
+    if (r.returncode != 0 and not plante) or not glb_entier(dest):
+        raise ErreurGlb(_tr("py.glb2tiles.compress_code", r.returncode, " ".join(((r.stdout or "") + " " + (r.stderr or "")).split())[:300]))
+
+
+def decompresser(commande, tuile, dossier, k):
+    """1.17.2 : tuile lisible par ce programme, dans le dossier de travail : simple copie, ou décompressée par gltfpack (positions et UV en flottants, noms, extras et matières gardés)."""
+    entree, dest = dossier / f"e{k}.glb", dossier / f"s{k}.glb"
+    shutil.copyfile(tuile, entree)
+    if not [e for e in (extensions_glb(entree) or []) if e in COMPRESSIONS]:
+        return entree
+    options_gltfpack(commande, entree, dest, ["-noq", "-kn", "-ke", "-km"])
+    entree.unlink()
+    return dest
+
+
+def reunir_tuiles(commande, tuiles, dossier):
+    """1.17.2 : un seul GLB avec toutes les tuiles (données identiques écrites une seule fois) ; rend (fichier, {objet racine: rang de sa tuile}).
+    gltfpack donne plusieurs nœuds à un objet de plusieurs matières (nœud enfant nu, sans nom ni place) : ils sont réunis, sinon chaque morceau serait jugé seul, donc trop petit."""
+    G = {k: [] for k in ("nodes", "meshes", "materials", "textures", "images", "samplers", "accessors", "bufferViews", "skins")}
+    exts, racines, places, images, reunis = set(), {}, {}, {}, {}
+    donnees, taille = dossier / "region.bin", 0
+
+    def decaler(o, d):                           # numéros de textures d'une matière, extensions comprises
+        for c, v in (o.items() if isinstance(o, dict) else enumerate(o) if isinstance(o, list) else ()):
+            if isinstance(c, str) and c.lower().endswith("texture") and isinstance(v, dict) and isinstance(v.get("index"), int):
+                v["index"] += d
+            decaler(v, d)
+    with open(donnees, "wb") as sortie, concurrent.futures.ThreadPoolExecutor(max(1, min(4, (os.cpu_count() or 2) // 2))) as ex:
+        for deb in range(0, len(tuiles), 8):     # huit à la fois : le dossier de travail reste petit
+            lot = range(deb, min(len(tuiles), deb + 8))
+            for rang, ch in zip(lot, list(ex.map(lambda k: decompresser(commande, tuiles[k], dossier, k), lot))):
+                g, b = lire_glb(ch)
+                ch.unlink()
+                D = {k: len(v) for k, v in G.items()}
+                exts |= set(g.get("extensionsUsed", []))
+                for v in g.get("bufferViews", []):
+                    o = v.get("byteOffset", 0)
+                    d = b[o:o + v["byteLength"]]
+                    e = (len(d), hashlib.sha256(d).digest())
+                    if e not in places:
+                        places[e] = taille
+                        sortie.write(d)
+                        sortie.write(b"\0" * (-len(d) % 8))
+                        taille += len(d) + -len(d) % 8
+                        if taille > LIMITE_GLB - (256 << 20):
+                            raise ErreurGlb(_tr("py.glb2tiles.apercu_4go"))
+                    v["buffer"], v["byteOffset"] = 0, places[e]
+                    G["bufferViews"].append(v)
+                for a in g.get("accessors", []):
+                    if "bufferView" in a:
+                        a["bufferView"] += D["bufferViews"]
+                    G["accessors"].append(a)
+                num = []
+                for im in g.get("images", []):
+                    v = G["bufferViews"][D["bufferViews"] + im["bufferView"]] if "bufferView" in im else None
+                    e = (im.get("mimeType"), v["byteOffset"], v["byteLength"]) if v else (None, im.get("uri"))
+                    if e not in images:
+                        images[e] = len(G["images"])
+                        if v:
+                            im["bufferView"] += D["bufferViews"]
+                        G["images"].append(im)
+                    num.append(images[e])
+                G["samplers"] += g.get("samplers", [])
+                for t in g.get("textures", []):
+                    for x in [t] + [x for x in (t.get("extensions") or {}).values() if isinstance(x, dict)]:
+                        if "source" in x:
+                            x["source"] = num[x["source"]]
+                    if "sampler" in t:
+                        t["sampler"] += D["samplers"]
+                    G["textures"].append(t)
+                for m in g.get("materials", []):
+                    decaler(m, D["textures"])
+                    G["materials"].append(m)
+                for m in g.get("meshes", []):
+                    for pr in m["primitives"]:
+                        pr["attributes"] = {c: i + D["accessors"] for c, i in pr["attributes"].items()}
+                        pr.pop("targets", None)
+                        if "indices" in pr:
+                            pr["indices"] += D["accessors"]
+                        if "material" in pr:
+                            pr["material"] += D["materials"]
+                    m.pop("weights", None)
+                    G["meshes"].append(m)
+                for s in g.get("skins", []):
+                    s["joints"] = [j + D["nodes"] for j in s["joints"]]
+                    if "skeleton" in s:
+                        s["skeleton"] += D["nodes"]
+                    if "inverseBindMatrices" in s:
+                        s["inverseBindMatrices"] += D["accessors"]
+                    G["skins"].append(s)
+                for x in g.get("nodes", []):
+                    if "children" in x:
+                        x["children"] = [c + D["nodes"] for c in x["children"]]
+                    if "mesh" in x:
+                        x["mesh"] += D["meshes"]
+                    if "skin" in x:
+                        x["skin"] += D["skins"]
+                    G["nodes"].append(x)
+                for x in g.get("nodes", []):
+                    nus = [c for c in x.get("children", []) if set(G["nodes"][c]) == {"mesh"}] if "mesh" in x else []
+                    if nus:
+                        e = (x["mesh"],) + tuple(G["nodes"][c]["mesh"] for c in nus)
+                        if e not in reunis:
+                            reunis[e] = len(G["meshes"])
+                            G["meshes"].append(dict(G["meshes"][e[0]], primitives=[pr for m in e for pr in G["meshes"][m]["primitives"]]))
+                        x["mesh"] = reunis[e]
+                        x["children"] = [c for c in x["children"] if c not in nus]
+                scenes = g.get("scenes", [])
+                for r in scenes[g.get("scene", 0)].get("nodes", []) if scenes else []:
+                    racines[r + D["nodes"]] = rang
+    doc = {k: v for k, v in G.items() if v}
+    doc.update(asset={"version": "2.0"}, scene=0, scenes=[{"nodes": list(racines)}], buffers=[{"byteLength": taille}])
+    if exts:
+        doc["extensionsUsed"] = sorted(exts)
+    js = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    js += b" " * (-len(js) % 4)
+    if 28 + len(js) + taille > LIMITE_GLB:
+        raise ErreurGlb(_tr("py.glb2tiles.apercu_4go"))
+    ch = dossier / "region.glb"
+    with open(ch, "wb") as f, open(donnees, "rb") as d:
+        f.write(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + taille) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", taille, b"BIN\0"))
+        shutil.copyfileobj(d, f, BLOC_LECTURE)
+    donnees.unlink()
+    return ch, racines
+
+
+def refaire_apercu(commande, d, nom, doc, OP):
+    """1.17.2 : X.overview.glb refait d'après les tuiles de X.tiles.json ; l'ancien n'est remplacé qu'à la fin, par un fichier complet. Rend la fiche de l'aperçu."""
+    noms = [t["file"] for t in doc["tiles"]]
+    manque = [f for f in noms if not (d / f).is_file()]
+    if manque:
+        raise ErreurGlb(_tr("py.glb2tiles.apercu_manque", len(manque), manque[0]))
+    ancien = d / f"{nom}.overview.glb"
+    compresse = bool([e for e in (extensions_glb(ancien) or []) if e in COMPRESSIONS])
+    with tempfile.TemporaryDirectory(prefix="web3d_apercu_") as tmp:
+        tmp = Path(tmp)
+        besoin, libre = 3 * sum((d / f).stat().st_size for f in noms), shutil.disk_usage(tmp).free
+        if libre < besoin:
+            raise ErreurGlb(_tr("py.glb2tiles.apercu_place", tmp.parent, besoin / MO / 1024, libre / MO / 1024))
+        ch, racines = reunir_tuiles(commande, [d / f for f in noms], tmp)
+        glb = Glb(ch)
+        try:
+            plan = Plan(glb, Params())
+            plan.copyright = str((entete_json(ancien).get("asset") or {}).get("copyright") or "")
+            plan.marques, plan.sons_portes = {k: doc[k] for k in MARQUES_SOURCE if k in doc}, None
+            unites = [[] for _ in noms]
+            for u in plan.unites:
+                unites[racines[u.racine.id]].append(u)
+            vus, prevus = sum(u.ninst for u in plan.unites), sum(t.get("instances", 0) for t in doc["tiles"])
+            if abs(vus - prevus) > 0.02 * prevus:    # une tuile mal relue : mieux vaut l'ancien aperçu
+                raise ErreurGlb(_tr("py.glb2tiles.apercu_compte", vus, prevus))
+            neuf = tmp / ancien.name
+            ov = vue_ensemble(plan, [Tuile(t.get("level", 0), t.get("i", 0), t.get("j", 0), u) for t, u in zip(doc["tiles"], unites)], noms, OP, neuf)
+        finally:
+            glb.fermer()
+        if compresse:
+            etat, _, _, _, lignes = compresser_un(commande, neuf, faces_lumineuses(d / f"{nom}.lights.json"))
+            if etat != "fait":
+                raise ErreurGlb(" ".join(lignes))
+        if not glb_entier(neuf):
+            raise ErreurGlb(_tr("py.glb2tiles.compress_illisible", neuf.name))
+        doc = dict(doc, overview=ov)
+        idx = d / f"{nom}.tiles.json"
+        a, b = ancien.with_name(ancien.stem + ".neuf-tmp.glb"), idx.with_name(idx.stem + ".neuf-tmp.json")
+        try:
+            shutil.copyfile(neuf, a)                 # d'abord les deux copies : disque plein, rien n'est remplacé
+            ecrire_index(b, doc)
+            os.replace(a, ancien)
+            os.replace(b, idx)
+        finally:
+            for t in (a, b):
+                try:
+                    t.unlink()
+                except OSError:
+                    pass
+    return ov
+
+
+def apercu_site(site, only, essai, forcer, OP):
+    """1.17.2 : --overview-site : refait l'aperçu (X.overview.glb) des régions en tuiles d'un site d'après les tuiles publiées, sans OAR ni GLB d'origine.
+    Seuls X.overview.glb et la fiche « overview » de X.tiles.json changent. Un aperçu déjà fait par cette version est sauté (commande à relancer après un arrêt) ; --force le refait."""
+    global log
+    site = Path(site)
+    if not site.is_dir():
+        raise ErreurGlb(_tr("py.glb2tiles.site_absent", site))
+    if importlib.util.find_spec("PIL") is None:
+        raise ErreurGlb(_tr("py.glb2tiles.apercu_pillow"))      # sans lui, l'aperçu refait n'aurait ni feuillages ni couleurs d'images : moins bon que l'ancien
+    commande = trouver_gltfpack()
+    if not essai:
+        if not commande:
+            raise ErreurGlb(_tr("py.glb2tiles.compress_absent"))
+        essayer_gltfpack(commande)
+    rx = re.compile(only, re.I) if only else None
+    regions = [d for d in sorted(site.iterdir()) if d.is_dir() and (d / f"{d.name}.tiles.json").is_file() and (not rx or rx.search(d.name))]
+    if not regions:
+        log(_tr("py.glb2tiles.apercu_aucune"))
+        return 3
+    t0, faits, sautes, erreurs, affiche = time.time(), 0, 0, 0, log
+    for k, d in enumerate(regions, 1):
+        nom, t1 = d.name, time.time()
+        tete = f"[{k}/{len(regions)}] {nom} : "
+        ancien = d / f"{nom}.overview.glb"
+        try:
+            doc = json.loads((d / f"{nom}.tiles.json").read_text(encoding="utf-8-sig"))
+            if not doc["tiles"] or not all(isinstance(t["file"], str) for t in doc["tiles"]):
+                raise ValueError("tiles")
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            erreurs += 1
+            log(tete + _tr("py.glb2tiles.apercu_echec", e))
+            continue
+        if not ancien.is_file() or not isinstance(doc.get("overview"), dict):      # --no-overview à la conversion : choix gardé
+            sautes += 1
+            log(tete + _tr("py.glb2tiles.apercu_sans"))
+            continue
+        if doc["overview"].get("generator") == f"glb2tiles {VERSION}" and not forcer:
+            sautes += 1
+            log(tete + _tr("py.glb2tiles.apercu_deja"))
+            continue
+        if essai:
+            faits += 1
+            log(tete + _tr("py.glb2tiles.apercu_essai", len(doc["tiles"]), ancien.stat().st_size / MO))
+            continue
+        log(tete + _tr("py.glb2tiles.apercu_debut", len(doc["tiles"])))
+        avant = ancien.stat().st_size
+        log = journal_seul                           # le détail de la fabrication va au journal, une ligne de résultat à l'écran
+        try:
+            ov = refaire_apercu(commande, d, nom, doc, OP)
+        except (ErreurGlb, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, MemoryError, struct.error) as e:
+            erreurs += 1
+            journal_seul(traceback.format_exc())
+            affiche("    " + _tr("py.glb2tiles.apercu_echec", e if isinstance(e, ErreurGlb) else f"{type(e).__name__} : {e}"))
+            continue
+        finally:
+            log = affiche
+        faits += 1
+        log("    " + _tr("py.glb2tiles.apercu_fait", avant / MO, ancien.stat().st_size / MO, fmt(ov["objects"]), time.time() - t1))
+    log(_tr("py.glb2tiles.apercu_bilan_essai", faits, sautes, erreurs) if essai else _tr("py.glb2tiles.apercu_bilan", faits, sautes, erreurs, (time.time() - t0) / 60))
     return 3 if erreurs else 0
 
 
