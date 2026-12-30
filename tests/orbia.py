@@ -4,7 +4,7 @@
  1. sans connexion : son nom, les ordres (laisse-moi, viens, merci), la coupe des messages longs ;
  2. assistant.json : cle, regions inconnues, plusieurs serveurs de presence sur la carte ; --check ;
  3. region : elle vient, se place, salue une fois sans encombrer l'historique, se tait, repond en public et en prive, transmet la region et la question d'avant, note pseudo et region (rien du texte prive),
-    limite du jour, assistant arrete, « laisse-moi », noGuide, region retiree, region videe, deux orbia.py a la fois ;
+    limite du jour, assistant arrete, « laisse-moi », noGuide, region retiree, region videe, deux orbia.py a la fois, relance quand le programme change ;
  4. page : elle s'approche et sa reponse s'affiche.
 Non teste : une vraie IA, une vraie region, Windows.   Lancer : python tests/orbia.py (apres python build.py)"""
 import asyncio, functools, http.server, importlib.util, json, math, os, shutil, subprocess, sys, threading, time
@@ -54,7 +54,7 @@ async def main():
     (site / "regions.json").write_text(json.dumps({"regions": fiches}), encoding="utf-8"); (site / "categories.json").write_text(json.dumps({"regions": {"Ile": {"by": "Ada Nord", "cat": ["Nature"], "desc": {"fr": "Une petite île calme.", "en": "A small quiet island."}}}}), encoding="utf-8")
     c = d / "assistant.json"; reg = {"origins": ["https://site.example"], "map": u, "services": [{"name": "F", "url": f"http://127.0.0.1:{pia}/v1", "model": "m"}], "perVisitorPerDay": 5, "log": "j.jsonl", "guide": {"key": CLE, "regions": ["ile de la paix"]}}
     ecrit = lambda **g: (c.write_text(json.dumps(dict(reg, guide=dict(reg["guide"], **g))), encoding="utf-8"), os.utime(c, (time.time(), ecrit.t)), setattr(ecrit, "t", ecrit.t + 5)); ecrit.t = time.time() - 10000
-    G = lambda pa=9: O.Guide(str(c), f"http://127.0.0.1:{pa}")
+    def G(pa=9): O.PARTAGE = {"salues": {}, "etats": {}}; return O.Guide(str(c), f"http://127.0.0.1:{pa}")
     ecrit(key="court"); a = G().lire(); ecrit(regions=[]); b = G().lire(); ecrit(regions=["Atoll"]); e = G().lire(); rapport("guide" in a and "{0}" not in a and "regions" in b and "Atoll" in dits[-1] and "carte" in e, "cle trop courte, sans region, region inconnue : refus clairs", (a, b, e, dits))
     ecrit(regions=["*"]); a = G().lire(); ecrit(regions=["*"], presence=w); g = G(); rapport(w in a and "bob" in a and g.lire() == "" and [r["nom"] for r in g.choix] == ["Île de la Paix", "Le Clos", "Perdue"], "toutes les regions : la cle ne part que vers le serveur choisi", (a, g.choix))
     ecrit(regions=["Île de la Paix", "clos", "Perdue"]); pa = port_libre() if "port_libre" in globals() else 18766
@@ -135,7 +135,10 @@ async def main():
             if os.environ.get("CAPTURE"): await v.pg.screenshot(path=os.environ["CAPTURE"])
             faux = [x for x in v.o.errs if "404" not in x and "WebSocket" not in x]; rapport(not faux, "aucune erreur de page", faux[:3])
         finally:
-            await br.close(); pres.kill(); ass.kill(); sv.shutdown()
+            await br.close(); pres.kill(); ass.kill(); sv.shutdown(); sv.server_close()
+    print("--- 5. relance"); g3, fini = G(1), []; f = d / "orbia.py"; bon = f.read_text(encoding="utf-8"); g3.salues[("x", "y")] = "z"; threading.Thread(target=lambda: fini.append(g3.tourner()), daemon=True).start()
+    f.write_text(bon + "\n(", encoding="utf-8"); await asyncio.sleep(3); rapport(not fini and any("refus" in x and "SyntaxError" in x for x in dits), "programme abime : l'ancien continue", dits[-2:])
+    f.write_text(bon.replace('VERSION = "', 'VERSION = "neuve ', 1), encoding="utf-8"); await asyncio.sleep(4); n = fini and fini[0]; rapport(n and n["VERSION"].startswith("neuve ") and callable(n["main"]) and n["Guide"](str(c), "http://127.0.0.1:1").salues.get(("x", "y")) == "z", "nouveau programme : elle se relance, et se souvient de qui elle a salue", (fini and n["VERSION"], dits[-2:]))
     print("\nRÉSULTAT :", "tout est passé" if not h37.bad else f"{h37.bad} échec(s)"); sys.exit(1 if h37.bad else 0)
 
 

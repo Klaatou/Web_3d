@@ -14,7 +14,8 @@
 - **Objects**: a click opens a door, lights a lamp or a fire, or opens a bubble with the possible actions (Sit, Pick up, Drive...). **J** drives a vehicle, at 6 m at most, and gets out of it; **U** picks up and puts down an object.
 - **Dancing**: a click on a dance orb; one step stops it. The creator or the DJ places it.
 - **Talking**: **Enter** opens the chat, **Esc** closes it, **B** folds it. A click on a nickname opens a private message.
-- **Finding someone**: click "N visitors online", then "Join".
+- **Where the buttons are**: at the top left, the nickname and the number of visitors online; at the top right, Settings, Quality and Display; at the bottom left, Menu; at the bottom right, the chat.
+- **Finding someone**: click the number of visitors online, at the top left, then "Join".
 - **Orbia (AI)**: in some regions, a golden sphere that answers questions. Write "Orbia" then the question in the chat, or a private message. "Orbia, leave me alone": it keeps quiet. It only reads what is addressed to it; the question and the answer go to the AI and the log of the host, sometimes to an online AI; of a private message, the log does not keep the text.
 - **Sound**: **N** mutes or restores the radio, the music and the videos.
 - **Avatar, size, colour, nickname, language**: Settings window, **O** key. Woman, man, fox, simple shapes, or "My avatar (GLB)…" to use your own GLB or VRM file.

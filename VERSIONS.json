@@ -1,11 +1,11 @@
 {
  "assistant_server.py": {
-  "hash": "75ebb3323d245ccbaac0759ca4cc229493b1102259c2da100f7369499d7b45ff",
-  "version": "1.16.100 (30/12/2026)"
+  "hash": "da91859ede1b37c61d1978f33ff764216590633c6a45511f065c0213d35d3c83",
+  "version": "1.16.101 (30/12/2026)"
  },
  "carte.html": {
-  "hash": "52267f75bb7aee21030eef8205e97be7aa4316b3b0754a57ba054506bf329b5a",
-  "version": "1.16.96 (30/12/2026)"
+  "hash": "4ffeba816139555a8af706444e9417c30984181a4ab19960b78ff8bbbb969231",
+  "version": "1.16.101 (30/12/2026)"
  },
  "diag_carte.py": {
   "hash": "b778a632d4db014bf1096df439336a6a7797d70e6c223b6c565d11e8cd1a1967",
@@ -16,12 +16,12 @@
   "version": "1.14.3 (02/12/2026)"
  },
  "glb-viewer.html": {
-  "hash": "0c7e18eca1a1c9a8d8746cb4c9241d07ea14f5e7de1f5e42fbb13870f7ae84c9",
-  "version": "1.16.100 (30/12/2026)"
+  "hash": "d6f213ce72a0e10b6a7aecbe0d11e1f7e527f93f4e40b3799b1e5ea444e9993c",
+  "version": "1.16.101 (30/12/2026)"
  },
  "glb2html.py": {
-  "hash": "3f57fb1cb5c69f04bd2df60b768b85dfd3f62065e78cd7e276eabfb227ddb5af",
-  "version": "1.16.100 (30/12/2026)"
+  "hash": "799e4e5d9edb2644afbfd68b78cf1f7cf4a3b028b9c0c3d79cf6ae99a2798bb2",
+  "version": "1.16.101 (30/12/2026)"
  },
  "glb2tiles.py": {
   "hash": "201de4e941c98d409eed39eab274f5b044274b922946f7a56a716b5e6e2cc0ca",
@@ -32,8 +32,8 @@
   "version": "1.15.94 (10/12/2026)"
  },
  "index.html": {
-  "hash": "29b251cfe8af9562ab8bddc4dfc62848cf72574c4506e1a773617356dcd9233a",
-  "version": "1.16.100 (30/12/2026)"
+  "hash": "b17e3b989247fb5b202d61ac6bbca592680e4b943a43be7a410d684f9f6cc90a",
+  "version": "1.16.101 (30/12/2026)"
  },
  "oar2glb.py": {
   "hash": "c459fdc62a70f0ffdeb178d00398f0995aa66f9d03cf9b80639d10775966d23e",
@@ -44,8 +44,8 @@
   "version": "1.16.72 (28/12/2026)"
  },
  "orbia.py": {
-  "hash": "a00d4973cf37f2a81335bad0b53f5bcd2c3a3210f3c656e36ec0816283f927b0",
-  "version": "1.16.100 (30/12/2026)"
+  "hash": "135bb5b9dde6b36677926870032e09874c27fb63b20a8c370851fc047a7360de",
+  "version": "1.16.101 (30/12/2026)"
  },
  "presence_server.py": {
   "hash": "fa23c524b22a90076ca7b76e03c25fa7e316503ca1848bd1137f243832951a3b",

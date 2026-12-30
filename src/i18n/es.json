@@ -730,7 +730,7 @@
  "page.son.feu": "El fuego está apagado: el sonido volverá al encenderlo.",
  "page.aff.m.sound": "Sonidos",
  "page.aff.1.sound": "Sonido",
- "page.aff.m.sound.tip": "Nombre y distancia de las 30 marcas más cercanas. Un clic en la marca de un sonido ambiental lo silencia o lo vuelve a poner, para todos los visitantes. Clic largo en una marca: Acercarse. El creador también puede borrar el sonido.",
+ "page.aff.m.sound.tip": "Nombre y distancia de las 30 marcas más cercanas. Sin marcar, su círculo en el suelo también se oculta. Un clic en la marca de un sonido ambiental lo silencia o lo vuelve a poner, para todos los visitantes. Clic largo en una marca: Acercarse. El creador también puede borrar el sonido.",
  "page.aff.m.zone": "Zonas en las que se puede hacer clic",
  "page.aff.1.zone": "Zona",
  "page.aff.cut": "silenciado",

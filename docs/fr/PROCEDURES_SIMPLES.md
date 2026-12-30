@@ -427,7 +427,7 @@ Les danses et les poses de l'OAR ne sont pas reprises ; pour danser : § 31. Dé
 
 **Je veux retirer un son pour de bon** (créateur de la région, § 20).
 
-1. Clic long sur le repère ou le rond du son, puis **Effacer**. Une erreur se rattrape dans **Menu**, **Effacés**, avec **Restaurer**.
+1. Cocher **Sons** dans le cartouche Affichage, puis clic long sur le repère ou le rond du son, et **Effacer**. Une erreur se rattrape dans **Menu**, **Effacés**, avec **Restaurer**.
 2. **Menu**, **Exporter les sons** : la page télécharge `NOM.zones.json`.
 3. Copier ce fichier dans le dossier de la région, à la place de l'ancien, et publier. Le son ne revient pas à la conversion suivante de l'OAR.
 

@@ -5612,7 +5612,7 @@ function createViewer(container, cfg0, loader) {
   }
   // 1.16.44 : sons d'ambiance coupes et remis d'un clic sur leur rond, ou sur leur repere : pour tous, par le message door, cle « son:place », open = coupe. La zone de jour et celle de nuit d'un
   // meme objet partagent la cle. A part, un son pose sur un feu se tait quand ce feu est eteint (sonFeu), et revient quand on le rallume
-  const SON = { off: new Set() }, sonAmb = z => z.type === 'audio' && z.ambient === true;
+  const SON = { off: new Set(), ronds: false }, sonAmb = z => z.type === 'audio' && z.ambient === true;
   const sonCle = z => 'son:' + (Array.isArray(z.oar) ? z.oar.map(v => v.toFixed(2)).join(',') : z.id.slice(0, 120));
   const sonFeu = z => { const L = FX.zfx.get(z.id); return !!L && L.every(f => !fxOn(f) && (f.snd || f.on || f.vu)) || feuNoir(feuSon(z)); };
   const sonCoupe = z => SON.off.has(sonCle(z));
@@ -5763,7 +5763,8 @@ function createViewer(container, cfg0, loader) {
   const sonRef = z => { let r = SREF.get(z); if (!r) SREF.set(z, r = '@' + (sonAmb(z) ? sonCle(z) : 'son:' + z.id.slice(0, 120))); return r; };
   const sonSup = z => !zoneEditor && (SDEL.size > 0 || z.removed === true) && sonEff(z) && (SDEL.has(sonRef(z)) || (z.removed === true && !SREV.has(sonRef(z))));
   const sonZone = ref => zones.find(z => sonEff(z) && sonRef(z) === ref) || null;
-  function sonsVus() { const m = new Map(zones.map(z => [z.id, z])); for (const g of zoneGroup.children) { const z = m.get(g.userData.zoneId); if (z && sonEff(z)) g.visible = !sonSup(z); } dirty = true; }
+  function sonsVus() { const m = new Map(zones.map(z => [z.id, z])); for (const g of zoneGroup.children) { const z = m.get(g.userData.zoneId); if (z && sonEff(z)) g.visible = !sonSup(z);
+    if (z && (z.type === 'audio' || z.type === 'cast')) for (const o of g.children) if (o.userData.marker) o.visible = SON.ronds || zoneEditor; } dirty = true; }   // 1.16.101 : le repere au sol d'un son (ambiance, musique, radio) seulement avec la case « Sons » d'Affichage
   function sonEfface(ref, on, remote) {
     if (typeof ref !== 'string' || !ref.startsWith('@son:') || (!remote && (!isCreator162() || !sonZone(ref)))) return false;
     if (on) { SDEL.add(ref); SREV.delete(ref); } else { SDEL.delete(ref); SREV.add(ref); }
@@ -7808,7 +7809,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
           // v34 : zone de survol et de clic = l'anneau visible avec « range » (rayon réel de la zone) ; avec « dot » un peu plus large qu'avant (0,6 m au moins, 1 m au plus)
           const hr = z.type === 'audio' ? 0.35 : mkind === 'range' ? (z.shape === 'board' ? Math.max(z.radius, 2) : z.radius) : (mkind === 'dot' ? Math.max(0.6, Math.min(z.radius, 1)) : 0.6);
           const hit = new THREE.Mesh(new THREE.CircleGeometry(hr, hr > 1 ? 48 : 16), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); hit.visible = false;
-          hit.rotation.x = -Math.PI / 2; hit.position.y = 0.06; g.add(hit); main = hit;
+          hit.rotation.x = -Math.PI / 2; hit.position.y = 0.06; hit.userData.rond = z.type === 'audio'; g.add(hit); main = hit;
         }
         if (z.showName) { const lab = makeLabel(zlabel(z) || z.id); lab.position.y = 1.2; g.add(lab); zoneLabs.push(lab); }
       }
@@ -7894,7 +7895,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     camera.updateMatrixWorld(true);
     tpV.set(nx, ny); tpRay.setFromCamera(tpV, camera);
     // v36 : un cône masqué (T) ne répond pas ; le cône d'un portail « enter » seul n'a qu'une infobulle (pas de clic)
-    const h = tpRay.intersectObjects(zoneHit, false).find(q => !(zoneOf(q.object) && sonSup(zoneOf(q.object))) && !(q.object.userData.cone && (!q.object.visible || !coneOn || (forClick && q.object.userData.zone.trigger === 'enter'))) && !(q.object.userData.zone && q.object.userData.zone.type === 'video' && !(q.object.userData.back ? q.object.parent : q.object).visible));
+    const h = tpRay.intersectObjects(zoneHit, false).find(q => !(q.object.userData.rond && !SON.ronds) && !(zoneOf(q.object) && sonSup(zoneOf(q.object))) && !(q.object.userData.cone && (!q.object.visible || !coneOn || (forClick && q.object.userData.zone.trigger === 'enter'))) && !(q.object.userData.zone && q.object.userData.zone.type === 'video' && !(q.object.userData.back ? q.object.parent : q.object).visible));
     lastHitObj = null;
     if (!h || (maxDist && h.distance > maxDist)) return null;
     lastHitObj = h.object; lastHitU = h.uv ? h.uv.x : 0.5;
@@ -10102,6 +10103,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     },
     set onDM(f) { onDM = f; }, set onDMErr(f) { onDMErr = f; },
     setIgnored(keys) { P.ignored = new Set((Array.isArray(keys) ? keys : []).filter(k => typeof k === 'string' && k)); },
+    setSoundRings(on) { SON.ronds = !!on; if (hoverZone && !SON.ronds) setHover(null); sonsVus(); },      // 1.16.101
     get chatMax() { return P.chatMax; },      // 1.16.100
     get dmOK() { return P.dm && walking && !!P.ws && P.ws.readyState === 1 && !!P.id; },
     sendChat(text) {

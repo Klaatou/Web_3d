@@ -52,7 +52,9 @@ async def main():
                 x = [await v.ev("window.__v.markClick('feu')"), await v.ev(TOAST)]; rapport(x[0] and "feu est éteint" in x[1], T("clic sur ce son : la page dit pourquoi"), x)
                 await E.clic(v, "Bougie"); await dort(v, 900); x = await v.ev(SONS); rapport(x == ["feu", "fixe", "oiseau-jour", "pied"], T("feu rallume : les sons reviennent"), x)
 
-                # rond d'un son
+                # rond d'un son : cache tant que la case « Sons » d'Affichage est decochee (1.16.101)
+                RONDS = "window.__v.scene ? (() => { let n = 0; window.__v.scene.traverse(o => { if (o.userData.marker === 'ring' && o.visible) n++; }); return n; })() : -1"
+                x = await v.ev(RONDS); await v.ev("document.getElementById('affM_sound').click()"); await dort(v, 200); y = await v.ev(RONDS); await v.ev("document.getElementById('affM_sound').click()"); z = await v.ev(RONDS); await v.ev("window.__v.setSoundRings(true)"); rapport(x == z == 1 and y == 6, T("sans la case « Sons » : seul le repere du lien ; avec : les cinq sons aussi"), (x, y))
                 await v.ev("(() => { const z = window.__v.getZones().find(q => q.id === 'oiseau-jour'); window.__v.teleportTo([z.x, z.y, z.z + 6], 0); })()"); await dort(v, 900)      # la page est recentree : place de la zone, pas de l'OAR
                 ou = "(id => { const v = window.__v, z = v.getZones().find(q => q.id === id), c = v.camera; c.updateMatrixWorld(true); const p = c.position.clone().set(z.x, z.y + 0.06, z.z).project(c), r = v.renderer ? v.renderer.domElement.getBoundingClientRect() : document.querySelector('canvas').getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height, p.z]; })"
                 q = await v.ev(ou + "('oiseau-jour')")

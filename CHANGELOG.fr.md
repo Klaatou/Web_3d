@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.101 - ronds des sons cachés, Orbia se relance seule
+- Demandes de Klaatou. **Sons** : le repère au sol d'un son (ambiance, musique, radio) n'apparaît que si la case **Sons** du cartouche Affichage est cochée. Caché, il ne se clique pas non plus.
+- **Orbia** se relance seule, dans la même fenêtre, quand `orbia.py` ou `assistant_server.py` change.
+- **Assistant** : la fiche du visiteur dit où sont les boutons à l'écran ; sa consigne lui interdit d'inventer une place. « SF » est compris comme la catégorie Science-fiction, et l'IA doit rapprocher les autres mots des catégories.
+- Changent : la page, `orbia.py`, `assistant_server.py`, la fiche du visiteur. `presence_server.py` ne change pas.
+- Tests : `tests/sons_clic.py`, `tests/orbia.py`. **Non essayé** : la relance sous Windows, une vraie IA.
+
 ### 30/12/2026 : 1.16.100 - messages de 500 caractères, bulles entières ; Orbia comprend qu'on la congédie
 - Demandes de Klaatou. **Bulles** : le message y est toujours entier ; il était coupé après quatre lignes. Un texte long prend une bulle un peu plus large, en lettres plus petites.
 - **Messages** : 500 caractères au lieu de 200, dans le chat et en privé. `--max-chat` vaut 500 par défaut ; avec un `presence_server.py` plus ancien, l'ajouter à la commande suffit : `--max-chat 500`. Une page plus ancienne coupe à 200 les messages longs qu'elle reçoit.

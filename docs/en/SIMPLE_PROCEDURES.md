@@ -427,7 +427,7 @@ The dances and poses of the OAR are not taken over; to dance: § 31. Details: `M
 
 **I want to remove a sound for good** (creator of the region, § 20).
 
-1. Long click on the marker or the disc of the sound, then **Delete**. A mistake is undone in **Menu**, **Deleted**, with **Restore**.
+1. Tick **Sounds** in the Display panel, then long click on the marker or the disc of the sound, and **Delete**. A mistake is undone in **Menu**, **Deleted**, with **Restore**.
 2. **Menu**, **Export the sounds**: the page downloads `NOM.zones.json`.
 3. Copy this file to the folder of the region, in place of the old one, and publish. The sound does not come back at the next conversion of the OAR.
 

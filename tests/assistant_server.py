@@ -298,6 +298,8 @@ try:
     t, _ = q("une région avec une marina"); rapport("marina : 1" in t and "Vieux Port |" in t, "mot d'une description", t)
     t, _ = q("Quels sont les créateurs ?"); rapport("Bo Sud / Atelier 9 (2)" in t and "sans créateur renseigné : 2" in t, "liste des createurs", t)
     t, _ = q("Combien de régions ?"); rapport("7 régions" in t and "Ville 2" in t and "À classer 1" in t, "comptes", t)
+    sf = A.Carte("https://s/", {"regions": [{"name": n, "url": "index.html?region=" + n} for n in ("Orbite", "Lagon")]}, {"regions": {"orbite": {"cat": ["Sci-Fi"]}, "lagon": {"cat": ["Island"]}}})
+    r = [sf.chercher(x, l)[0] for x, l in (("combien y a t il de région de SF dans la grille ?", "fr"), ("des régions SF ?", "fr"), ("how many SF regions?", "en"))]; rapport("Science-fiction : 1" in r[0] and "Science-fiction : 1" in r[1] and "Sci-Fi: 1" in r[2], "« SF » : la catégorie Science-fiction", r)
     t, _ = q("How many regions by Bo Sud?", "en"); rapport("created by" in t and ": 2\n" in t, "en anglais", t)
     # 1.16.91 : nom mal ecrit, « en ligne », suite de conversation, en francais et en anglais
     d = lambda s, l, av="": c.chercher(s, l, av)[0]

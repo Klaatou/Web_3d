@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.101 - discs of the sounds hidden, Orbia restarts by itself
+- Asked by Klaatou. **Sounds**: the marker on the ground of a sound (ambient, music, radio) only appears if the **Sounds** box of the Display panel is ticked. Hidden, it cannot be clicked either.
+- **Orbia** restarts by itself, in the same window, when `orbia.py` or `assistant_server.py` changes.
+- **Assistant**: the visitor sheet says where the buttons are on the screen; its directive forbids inventing a place. "SF" is understood as the Sci-Fi category, and the AI must match the other words with the categories.
+- What changes: the page, `orbia.py`, `assistant_server.py`, the visitor sheet. `presence_server.py` does not change.
+- Tests: `tests/sons_clic.py`, `tests/orbia.py`. **Not tried**: the restart on Windows, a real AI.
+
 ### 30/12/2026: 1.16.100 - messages of 500 characters, whole bubbles; Orbia understands when it is dismissed
 - Asked by Klaatou. **Bubbles**: the message is always whole; it was cut after four lines. A long text takes a slightly wider bubble, in smaller letters.
 - **Messages**: 500 characters instead of 200, in the chat and in private. `--max-chat` is 500 by default; with an older `presence_server.py`, adding it to the command is enough: `--max-chat 500`. An older page cuts at 200 the long messages it receives.

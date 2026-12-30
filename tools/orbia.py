@@ -7,10 +7,12 @@ A mettre a cote de assistant_server.py et de assistant.json, dont elle lit « gu
 
 Usage : python3 orbia.py --check      (verifie la cle, les regions, le serveur de presence et l'assistant, puis s'arrete)
         python3 orbia.py              (Ctrl + C pour l'arreter)
+Elle se relance seule, dans la meme fenetre, quand orbia.py ou assistant_server.py change (1.16.101) ; assistant.json est relu sans relance.
 Python 3.8 ou plus, rien d'autre a installer.
 """
 import argparse
 import http.client
+import importlib
 import json
 import math
 import os
@@ -59,6 +61,8 @@ LONG, TOTAL = 500, 600      # caracteres d'un message (1.16.100 : 500, au lieu d
 SUITE = 300.0           # la question d'avant compte pendant ce temps
 EN_ATTENTE = 3          # questions a la fois, par region
 VITESSE, PAS = 4.0, 0.2
+# 1.16.101 : ce qui passe d'une version du programme a la suivante : qui a ete salue aujourd'hui, et ou on l'a renvoyee
+PARTAGE = globals().get("PARTAGE") or {"salues": {}, "etats": {}}
 
 SALUT = "Bonjour, je suis {0}, une IA. Dites mon nom, puis votre question. / Hello, I am {0}, an AI. Say my name, then your question."
 DITS = {      # ce qu'elle dit sans l'aide de l'assistant ; dans la page, pas dans la console : pas de _tr
@@ -373,7 +377,9 @@ class Visite(threading.Thread):
 
 class Guide:
     def __init__(self, config, assistant):
-        self.config, self.adresse, self.uid, self.salues, self.etats = config, assistant, secrets.token_hex(16), {}, {}
+        self.config, self.adresse, self.uid, self.salues, self.etats = config, assistant, secrets.token_hex(16), PARTAGE["salues"], PARTAGE["etats"]
+        self.suivis = [os.path.abspath(__file__), os.path.abspath(A.__file__)]
+        self.vu, self.base, self.attente = A.dates(self.suivis), A.empreinte(self.suivis), None
         self.dit, self.lu, self.carte, self.prochaine, self.faute, self.confs, self.choix = "", None, None, 0.0, "", {}, []
         self.cle, self.origine, self.assistant = "", "", None
 
@@ -487,8 +493,47 @@ class Guide:
             self.dit = texte
             dire(texte)
 
+    def suivante(self):
+        """1.16.101 : la version suivante du programme (ses variables) si les fichiers ont change, et si elle se charge ; sinon None"""
+        d = A.dates(self.suivis)
+        if d == self.vu:
+            self.attente = None
+            return None
+        if d != self.attente:                         # copie en cours : attendre deux regards pareils
+            self.attente = d
+            return None
+        visites = [e["visite"] for e in self.etats.values() if e["visite"] and e["visite"].is_alive()]
+        if any(v.en_cours or v.sorties for v in visites):      # elle finit sa reponse d'abord
+            return None
+        self.vu, self.attente, e = d, None, A.empreinte(self.suivis)
+        if e == self.base:
+            return None
+        self.base, ancien = e, sys.modules.pop("assistant_server", None)
+        g = {"__name__": "orbia_relance", "__file__": __file__, "PARTAGE": PARTAGE}
+        try:
+            importlib.invalidate_caches()
+            with open(__file__, "rb") as h:
+                exec(compile(h.read(), __file__, "exec"), g)
+            g["main"]
+        except (Exception, SystemExit) as x:          # fichier abime ou incomplet : l'ancienne continue
+            sys.modules["assistant_server"] = ancien
+            dire(_tr("py.orbia.relance_non", x if isinstance(x, SystemExit) else "%s: %s" % (type(x).__name__, x)))
+            return None
+        dire(_tr("py.orbia.relance"))
+        for v in visites:
+            v.fin = True
+        for v in visites:
+            v.join(5)
+        for e in self.etats.values():
+            e["visite"], e["pause"] = None, 0.0
+        return g
+
     def tourner(self):
+        """rend la version suivante du programme quand il faut se relancer"""
         while True:
+            g = self.suivante()
+            if g:
+                return g
             faute = self.lire()
             if faute:
                 self.une_fois(faute)
@@ -543,10 +588,12 @@ def main():
         sys.exit(faute)
     dire(_tr("py.orbia.pret", VERSION, ", ".join(r["nom"] for r in g.choix[:12]) + ("..." if len(g.choix) > 12 else "")))
     try:
-        g.tourner()
+        return g.tourner()
     except KeyboardInterrupt:
-        pass
+        return None
 
 
 if __name__ == "__main__":
-    main()
+    SUIVANT = main()
+    while SUIVANT:                                    # la version relue tourne ici, dans le meme processus et la meme fenetre
+        SUIVANT = SUIVANT["main"]()

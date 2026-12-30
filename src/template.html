@@ -2139,11 +2139,12 @@ if (C.panel !== false) {
     titre(tr('page.aff.marks'));
     // 1.16.47 : « Tous » : coche ou decoche les genres que la region a ; curseur : reperes a cette distance au plus (dernier cran : sans limite)
     const cbT = ligne('affM_all', tr('page.aff.m.all'), tr('page.aff.m.all.tip')), vusG = () => GENRES.filter(g => !g.cb.parentNode.hidden), tousSync = () => { const v = vusG(), n = v.filter(g => g.cb.checked).length; cbT.checked = v.length > 0 && n === v.length; cbT.indeterminate = n > 0 && n < v.length; cbT.parentNode.hidden = !v.length; lD.hidden = !v.length; };
-    const noteG = () => { af.marks = GENRES.filter(g => g.cb.checked).map(g => g.k); garde(); tousSync(); marques(); };
+    const noteG = () => { af.marks = GENRES.filter(g => g.cb.checked).map(g => g.k); viewer.setSoundRings(af.marks.includes('sound')); garde(); tousSync(); marques(); };
     cbT.onchange = () => { for (const g of vusG()) g.cb.checked = cbT.checked; noteG(); };
     const lD = mk('label', { className: 'qrow' }), rD = mk('input', { type: 'range', id: 'affDist', min: 0, max: LOINS.length - 1, step: 1 }), vD = mk('span'), dSync = () => { rD.value = LOINS.indexOf(af.loin); vD.textContent = af.loin ? tr('page.aff.dist.m', af.loin) : tr('page.aff.dist.all'); rD.setAttribute('aria-valuetext', vD.textContent); };
     lD.dataset.tip = tr('page.aff.dist.tip'); lD.append(mk('span', { textContent: tr('page.aff.dist') }), rD, vD); qp.append(lD); dSync(); rD.oninput = () => { af.loin = LOINS[rD.value]; dSync(); garde(); marques(); };
     const SIGNE = { portal: '\u25ce', door: '\u25af', lamp: '\u2600', vehicle: '\u25b2', seat: '\u25a0', sound: '\u266a', zone: '\u25c6' }, GENRES = Object.keys(SIGNE).map(k => { const cb = ligne('affM_' + k, SIGNE[k] + ' ' + tr('page.aff.m.' + k), tr(k === 'seat' && C.tiles ? 'page.aff.m.seat.tip' : k === 'sound' ? 'page.aff.m.sound.tip' : k === 'zone' ? 'page.aff.m.zone.tip' : 'page.aff.m.tip')); cb.checked = af.marks.includes(k); cb.onchange = () => noteG(); return { k, cb }; });
+    viewer.setSoundRings(af.marks.includes('sound'));      // 1.16.101 : les ronds au sol des sons suivent la case « Sons »
     const cbC = ligne('affCones', tr('page.aff.cones'), tr('page.aff.cones.tip')); cbC.onchange = () => viewer.setCones(cbC.checked, true);
     // 1.16.44 : tous les feux d'un coup, pour tous les visiteurs : createur seul
     const bF = mk('button', { type: 'button', id: 'affFires', hidden: true }); qp.append(bF); bF.onclick = () => { const on = viewer.feuxInfo().on === 0; if (viewer.feuxTous(on)) toast(tr(on ? 'page.aff.fires.lit' : 'page.aff.fires.out')); synchro(); };

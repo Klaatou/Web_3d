@@ -730,7 +730,7 @@
  "page.son.feu": "Il fuoco è spento: il suono tornerà quando lo si riaccenderà.",
  "page.aff.m.sound": "Suoni",
  "page.aff.1.sound": "Suono",
- "page.aff.m.sound.tip": "Nome e distanza dei 30 riferimenti più vicini. Un clic sul riferimento di un suono d'ambiente lo disattiva o lo riattiva, per tutti i visitatori. Clic lungo su un segno: Avvicinati. Il creatore può anche eliminare il suono.",
+ "page.aff.m.sound.tip": "Nome e distanza dei 30 riferimenti più vicini. Se non è spuntata, anche il loro cerchio a terra è nascosto. Un clic sul riferimento di un suono d'ambiente lo disattiva o lo riattiva, per tutti i visitatori. Clic lungo su un segno: Avvicinati. Il creatore può anche eliminare il suono.",
  "page.aff.m.zone": "Zone cliccabili",
  "page.aff.1.zone": "Zona",
  "page.aff.cut": "disattivato",
