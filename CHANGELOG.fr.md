@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.90 - sauvegarde perso, première partie
+- Demande de Klaatou : fenêtre **Versions** (Menu, Objets). Elle liste ce que le visiteur a modifié lui-même et l'enregistre **sur son disque**, en un zip, GLB importés compris.
+- **Restaurer** dans une page sans serveur de présence. En ligne, les versions partagées viendront ensuite ; les fichiers enregistrés aujourd'hui y serviront.
+- Un objet importé porte une référence unique hors ligne aussi.
+- **Corrigé** : en tuiles, un objet déplacé par un autre visiteur revenait à sa place du fichier pour qui atteignait sa tuile plus de 3 minutes après son arrivée. Essayé avec un délai raccourci.
+- `presence_server.py` : inchangé, rien à refaire sur le serveur.
+- Tests : `tests/sauvegarde_perso.py`. **Non essayé** : Windows, Edge, téléphone, une vraie région.
+
 ### 29/12/2026 : 1.16.89 - faire éclairer un objet ; DJ actif : les visiteurs ne modifient plus
 - Clic long sur un objet qui n'éclaire pas, **Faire éclairer** : une lampe en son centre, avec couleur, force, portée et hauteur. Elle suit l'objet. **Ne plus faire éclairer** la retire. Pour tout visiteur si la région est modifiable.
 - Exports d'objet, de tuile et de région : `extras.lumiere` dans le GLB.

@@ -3700,7 +3700,7 @@ function createViewer(container, cfg0, loader) {
   function objTodoTick(now) {
     if (!OBJ_TODO.size || now - OBJ_TODO_T < 1000) return;
     OBJ_TODO_T = now;
-    for (const [k, e] of [...OBJ_TODO]) { let ok = false; try { ok = e.fn(true); } catch (err) { ok = true; } if (ok || now - e.t > 180000) OBJ_TODO.delete(k); }
+    for (const [k, e] of [...OBJ_TODO]) { let ok = false; try { ok = e.fn(true); } catch (err) { ok = true; } if (ok || (now - e.t > 180000 && !(TL.on && k.startsWith('o:')))) OBJ_TODO.delete(k); }   // 1.16.90 : en tuiles, la place d'un objet attend sa tuile sans limite (avant : perdue si on y arrivait plus de 3 minutes apres)
   }
   function objFind(ref) {
     const g = IMP_NODES.get(ref); if (g) return g;
@@ -3762,7 +3762,7 @@ function createViewer(container, cfg0, loader) {
   const OBJ_MOVED = new Set(), OBJ_KEEP = new Set();
   function modsChanged() { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event('glb2html-mods')); } catch (e) {} }
   function movedAdd(ref) { if (!OBJ_MOVED.has(ref)) { OBJ_MOVED.add(ref); modsChanged(); } }
-  function objGhostSend(ref, st) { if (ref && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objghost', ref, ghost: st === 'ghost', solid: st === 'solid' })); }
+  function objGhostSend(ref, st) { mien(ref, 'force'); if (ref && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objghost', ref, ghost: st === 'ghost', solid: st === 'solid' })); }
   function objGhostApply(ref, st) {   // st : 'ghost', 'solid' ou '' (comme dans le fichier)
     if (typeof ref !== 'string' || !ref || ref.length > 300 || forceOf(ref) === st) return;
     let n = 0; forceMerge(() => { n = forceSet(ref, st).length; });
@@ -3776,6 +3776,67 @@ function createViewer(container, cfg0, loader) {
     const out = [];
     for (const [ref, kinds] of m) { if (ORBE.test(ref) && DELETED.has(ref)) continue; const sz = ref[0] === '@' ? sonZone(ref) : null; if (sz) { out.push({ ref, kinds, name: tr('core.son.nom', zlabel(sz) || sz.id), keep: OBJ_KEEP.has(ref) }); continue; } if (ref.startsWith('lum:')) { const l = lumDe(ref)[0]; out.push({ ref, kinds, name: tr('core.lum.nom', l.name || ref.slice(4)), keep: OBJ_KEEP.has(ref) }); continue; } let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
     return out;
+  }
+  // 1.16.90 : sauvegarde perso. MIEN : ce que le visiteur a modifie lui-meme pendant cette visite (reference -> genres), garde par l'onglet (sessionStorage) pour survivre a un F5 ; IMP_BLOB : ses GLB importes.
+  // Le fichier : un zip sans compression, sauvegarde.json (memes formes que l'arrivee dans un salon : objs, objdel, objghost, objsolid, objdoor, objveh, objdance, objlight, objimp) et les GLB importes en entier
+  const IMP_BLOB = new Map(), mienCle = () => 'glb2html_mien_' + String(cfg.room || '') + '|' + location.pathname + location.search;
+  const MIEN = new Map(); let mienT = 0, mienLu = false;
+  function mienLire() { if (mienLu) return; mienLu = true; try { for (const [r, k] of JSON.parse(sessionStorage.getItem(mienCle()) || '[]')) if (typeof r === 'string' && Array.isArray(k)) MIEN.set(r, new Set(k)); } catch (e) {} }
+  function mien(ref, k) {
+    if (typeof ref !== 'string' || !ref || ref.length > 300) return; mienLire(); if (!MIEN.has(ref)) MIEN.set(ref, new Set()); MIEN.get(ref).add(k);
+    if (!mienT) mienT = setTimeout(() => { mienT = 0; try { sessionStorage.setItem(mienCle(), JSON.stringify([...MIEN].map(([r, s]) => [r, [...s]]))); } catch (e) {} modsChanged(); }, 300);
+  }
+  function mienBouge(n) { const o = CARRY_ORIG.get(n); return !!o && (o.p.distanceTo(n.position) > 1e-3 || o.q.angleTo(n.quaternion) > 1e-3 || o.s.distanceTo(n.scale) > 1e-4); }
+  function versEtat() {   // l'etat a l'ecran de ce que le visiteur a modifie ; L : pour la liste de la fenetre
+    mienLire(); const j = { objs: {}, objdel: [], objghost: [], objsolid: [], objdoor: {}, objveh: {}, objdance: {}, objlight: {}, objimp: [] }, L = [], sans = [];
+    const regl = (M, OFF, FILE, r, v) => (M.has(r) ? (FILE.get(r) !== JSON.stringify(v(M.get(r))) ? { v: M.get(r) } : null) : OFF.has(r) && FILE.has(r) ? { v: null } : null);
+    for (const [r, K] of MIEN) {
+      const imp = IMP_NODES.has(r) || K.has('imp'), k = [], n = r[0] === '@' || r.startsWith('lum:') ? null : objFind(r); let e;
+      if (imp) { if (!K.has('imp') || !n || DELETED.has(r)) continue; const b = IMP_BLOB.get(r); if (!b) { sans.push(versNom(r, n)); continue; } j.objimp.push({ ref: r, name: b.name, file: 'imports/' + (j.objimp.length + 1) + '.glb' }); j.objs[r] = objCur(n); k.push('imp'); }
+      else if (K.has('pos') && n && mienBouge(n)) { j.objs[r] = objCur(n); k.push('moved'); }
+      if (K.has('del') && (DELETED.has(r) || SDEL.has(r))) { j.objdel.push(r); k.push('del'); }
+      if (K.has('force')) { const f = forceOf(r); if (f && FORCE_FILE.get(r) !== f) { (f === 'ghost' ? j.objghost : j.objsolid).push(r); k.push(f); } }
+      if (K.has('door')) { const c = PORTES.get(r); if (c ? PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p]) : PORTE_OFF.has(r) && PORTE_FILE.has(r)) { j.objdoor[r] = { v: c ? c.v : null, p: c ? c.p : [] }; k.push(c ? 'door' : 'nodoor'); } }
+      if (K.has('veh') && (e = regl(PIL, PIL_OFF, PIL_FILE, r, c => c))) { j.objveh[r] = e; k.push(e.v ? 'veh' : 'noveh'); }
+      if (K.has('dance') && (e = regl(DAN, DAN_OFF, DAN_FILE, r, c => c))) { j.objdance[r] = e; k.push(e.v ? 'dance' : 'nodance'); }
+      if (K.has('light')) { if (!lumObj(r)) { if (LUM.has(r)) { j.objlight[r] = { v: LUM.get(r) }; k.push('light'); } } else if ((e = regl(LUM, LUM_OFF, LUM_FILE, r, c => c))) { j.objlight[r] = e; k.push(e.v ? 'lamp' : 'nolamp'); } }
+      if (k.length) L.push({ ref: r, name: versNom(r, n), kinds: k });
+    }
+    return { j, L, sans };
+  }
+  function versNom(r, n) { const z = r[0] === '@' ? sonZone(r) : null, l = r.startsWith('lum:') ? lumDe(r)[0] : null; return z ? tr('core.son.nom', zlabel(z) || z.id) : r.startsWith('lum:') ? tr('core.lum.nom', (l && l.name) || r.slice(4)) : n ? (n.userData.imported && n.userData.importName) || carryName(n) : r.length > 40 ? '...' + r.slice(-37) : r; }
+  const versRegion = () => String(cfg.room || '').trim() || decodeURIComponent(location.pathname.split('/').pop() || '').replace(/\.html?$/i, '') || 'region';
+  async function versEnregistre() {
+    if (CARRY.node) carryDrop(false); const e = versEtat(); if (!e.L.length) return { n: 0, sans: e.sans };
+    const j = Object.assign({ format: 'web3d-sauvegarde', version: 1, region: versRegion(), author: P.name || '', date: new Date().toISOString() }, e.j), F = [{ name: 'sauvegarde.json', data: new TextEncoder().encode(JSON.stringify(j, null, 1)) }];
+    for (const o of j.objimp) F.push({ name: o.file, data: new Uint8Array(await IMP_BLOB.get(o.ref).blob.arrayBuffer()) });
+    return { n: e.L.length, sans: e.sans, region: j.region, data: zipStore(F) };
+  }
+  async function zipLit(ab) {   // zip simple (sans compression, ou recompresse par un outil) -> Map nom -> Uint8Array
+    const D = new DataView(ab), U = new Uint8Array(ab), M = new Map(); let e = ab.byteLength - 22; while (e >= 0 && D.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('zip');
+    let p = D.getUint32(e + 16, true); const N = D.getUint16(e + 10, true); let total = 0;
+    for (let i = 0; i < N; i++) {
+      if (D.getUint32(p, true) !== 0x02014b50) throw new Error('zip'); const m = D.getUint16(p + 10, true), c = D.getUint32(p + 20, true), t = D.getUint32(p + 24, true), a = D.getUint16(p + 28, true), nom = new TextDecoder().decode(U.subarray(p + 46, p + 46 + a)), q = D.getUint32(p + 42, true);
+      p += 46 + a + D.getUint16(p + 30, true) + D.getUint16(p + 32, true); if (nom.endsWith('/')) continue; if ((total += t) > 2e9) throw new Error('zip'); const d = q + 30 + D.getUint16(q + 26, true) + D.getUint16(q + 28, true), z = U.subarray(d, d + c); if (z.length !== c) throw new Error('zip');
+      if (m === 0) M.set(nom, z); else if (m === 8) M.set(nom, new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())); else throw new Error('zip');
+    }
+    return M;
+  }
+  async function versLit(file) {   // le fichier choisi, verifie ; { error } s'il n'est pas bon
+    let M, j; try { M = await zipLit(await file.arrayBuffer()); const k = [...M.keys()].find(x => /(^|\/)sauvegarde\.json$/.test(x)), d = k ? k.slice(0, -15) : ''; j = JSON.parse(new TextDecoder().decode(M.get(k))); if (!j || j.format !== 'web3d-sauvegarde') return { error: 'bad' }; if (!(j.version <= 1)) return { error: 'newer' }; j.objimp = (Array.isArray(j.objimp) ? j.objimp : []).filter(o => o && typeof o.ref === 'string' && o.ref.startsWith('import') && o.ref.length <= 300 && M.has(d + o.file)).slice(0, 500).map(o => ({ ref: o.ref, name: String(o.name || 'import').slice(0, 60), data: M.get(d + o.file) })); }
+    catch (e) { return { error: 'bad' }; }
+    return { j, region: String(j.region || ''), author: String(j.author || '').slice(0, 40), date: String(j.date || ''), autre: String(j.region || '') !== versRegion() };
+  }
+  const versLocal = () => !cfg.presenceUrl;   // sans serveur : restaurer ici meme ; avec : versions partagees (lot suivant)
+  async function versRestaure(z) {
+    if (!z || !z.j || !versLocal()) return { error: 'online' }; if (!walking || !model) return { error: 'nowalk' }; if (!editOK()) return { error: 'noedit' }; if (CARRY.node) carryDrop(false);
+    const j = z.j, R = new Set(), rate = [], cles = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o) : []), refs = a => (Array.isArray(a) ? a.filter(r => typeof r === 'string' && r && r.length <= 300) : []), note = (r, k) => { R.add(r); mien(r, k); };
+    for (const o of j.objimp) { note(o.ref, 'imp'); if (IMP_NODES.has(o.ref)) { if (DELETED.has(o.ref)) restoreDeleted(o.ref, true); continue; } const r = await importGLBFromFile(new File([o.data], o.name + '.glb', { type: 'model/gltf-binary' }), { remoteRef: o.ref }); if (!r || !r.ok) { rate.push(o.name); R.delete(o.ref); MIEN.delete(o.ref); } }
+    objWelcome({ objs: j.objs, objdel: refs(j.objdel), objghost: refs(j.objghost), objsolid: refs(j.objsolid), objdoor: j.objdoor, objveh: j.objveh, objdance: j.objdance, objlight: j.objlight, objkeep: [...OBJ_KEEP] });
+    for (const r of cles(j.objs)) if (!IMP_NODES.has(r)) note(r, 'pos'); for (const r of refs(j.objdel)) note(r, 'del'); for (const r of [...refs(j.objghost), ...refs(j.objsolid)]) note(r, 'force'); for (const [k, g] of [['objdoor', 'door'], ['objveh', 'veh'], ['objdance', 'dance'], ['objlight', 'light']]) for (const r of cles(j[k])) note(r, g);
+    for (const r of cles(j.objs)) try { regridRef(r); } catch (e) {} markEdited(); dirty = true;
+    const abs = TL.on ? [] : [...R].filter(r => (r[0] === '@' ? !sonZone(r) : r.startsWith('lum:') ? !lumDe(r).length : !objFind(r)));   // en tuiles, un objet peut attendre sa tuile
+    return { n: R.size - abs.length, absents: abs.map(r => versNom(r, null)), rate };
   }
   function modsKeep(ref, on) {
     if (!isCreator162() || typeof ref !== 'string' || !ref) return false;
@@ -3793,7 +3854,7 @@ function createViewer(container, cfg0, loader) {
     }
     modsChanged(); return true;
   }
-  function objDelSend(ref, del) { if (ref && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdel', ref, del })); }
+  function objDelSend(ref, del) { mien(ref, 'del'); if (ref && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdel', ref, del })); }
   // GLB importe : le createur l'envoie au serveur en morceaux, les autres le demandent et l'importent a la place gardee par le serveur
   // 1.15.265 : cle du salon saisie (ou effacee) apres l'arrivee : le serveur en est prevenu. Avant, il ne le savait que par le hello : la page montrait
   // « Modifies (n) » mais rien n'etait garde avant un rechargement
@@ -5133,7 +5194,7 @@ function createViewer(container, cfg0, loader) {
   // places a envoyer : le serveur en prend 25 par seconde et par visiteur : une a la fois, la derniere de chaque partie ; puis le reglage de la porte
   const PENV = { m: new Map(), r: new Set(), tm: 0 };
   function porteEnvoi(L, ref) {
-    for (const m of L) PENV.m.set(m.ref, m); if (ref) PENV.r.add(ref); if (PENV.tm) return;
+    for (const m of L) { PENV.m.set(m.ref, m); mien(m.ref, 'pos'); } if (ref) PENV.r.add(ref); if (PENV.tm) return;
     const pas = () => { PENV.tm = 0; const e = PENV.m.entries().next().value; if (e) { PENV.m.delete(e[0]); if (wsOK()) P.ws.send(JSON.stringify(Object.assign({ t: 'obj' }, e[1]))); PENV.tm = setTimeout(pas, 60); return; } for (const r of PENV.r) porteSend(r); PENV.r.clear(); }; pas();
   }
   // noeuds les plus hauts des references voulues (S), en un seul parcours de root
@@ -5194,7 +5255,7 @@ function createViewer(container, cfg0, loader) {
     if (!pose() && !TL.on) objLater('p:' + ref, () => { const c = PORTES.get(ref); if (!c) return true; let k = 0; forceMerge(() => { k = porteBind(ref, porteIndex(model, porteRefs([ref]))); }); if (k) regridRef(ref); return k > 0; });
     modsChanged();
   }
-  function porteSend(ref) { const c = PORTES.get(ref); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdoor', ref, v: c ? c.v : null, p: c ? c.p : [], file: PORTE_FILE.has(ref) })); }   // file : porte ecrite dans le fichier : son retrait doit etre retenu aussi
+  function porteSend(ref) { mien(ref, 'door'); const c = PORTES.get(ref); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdoor', ref, v: c ? c.v : null, p: c ? c.p : [], file: PORTE_FILE.has(ref) })); }   // file : porte ecrite dans le fichier : son retrait doit etre retenu aussi
   // extras.door ecrit par un export : { g : numero de la porte dans le fichier, v : reglage sur le battant seulement }
   function porteFromFile(root) {
     if (!root) return; const G = new Map();
@@ -5868,7 +5929,7 @@ function createViewer(container, cfg0, loader) {
     if (c) { PIL.set(ref, c); PIL_OFF.delete(ref); } else { PIL.delete(ref); PIL_OFF.add(ref); }
     for (const e of MOTS.m.values()) e.o = undefined;
     if (DRIVE.on && CARRY.node && objRef(CARRY.node) === ref) { const vh = vehOf(CARRY.node); DRIVE.veh = vh ? vh.V : null; if (DRIVE.veh && DRIVE.g >= DRIVE.veh.v.length) DRIVE.g = Math.max(0, DRIVE.veh.v.length - 1); DRIVE.mk = ''; if (!DRIVE.veh && onMotor) onMotor(null); }   // 1.16.51
-    if (!remote) { markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objveh', ref, v: c, file: PIL_FILE.has(ref) })); }
+    if (!remote) { mien(ref, 'veh'); markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objveh', ref, v: c, file: PIL_FILE.has(ref) })); }
     modsChanged(); dirty = true;
   }
   function pilApply(ref, v) { if (typeof ref !== 'string' || !ref || ref.length > 300) return; const c = v === null ? null : pilOk(v); if (c || v === null) pilSet(ref, c, true); }   // venu du serveur
@@ -5892,7 +5953,7 @@ function createViewer(container, cfg0, loader) {
   }
   function danSet(ref, c, remote) {
     if (c) { DAN.set(ref, c); DAN_OFF.delete(ref); } else { DAN.delete(ref); DAN_OFF.add(ref); if (danMoi === ref) danStop(); }
-    if (!remote) { markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdance', ref, v: c, file: DAN_FILE.has(ref) })); }
+    if (!remote) { mien(ref, 'dance'); markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdance', ref, v: c, file: DAN_FILE.has(ref) })); }
     modsChanged(); dirty = true;
   }
   function danApply(ref, v) { if (!danRef(ref)) return; const c = v === null ? null : danOk(v); if (c || v === null) danSet(ref, c, true); }
@@ -5971,7 +6032,7 @@ function createViewer(container, cfg0, loader) {
   function lumSet(ref, v, remote) {
     const a = (LUM.get(ref) || {}).c, obj = lumObj(ref); let k = false; if (v) { LUM.set(ref, v); LUM_OFF.delete(ref); } else { LUM.delete(ref); if (obj) LUM_OFF.add(ref); else OBJ_KEEP.delete(ref); }
     if (obj) k = lumLampe(ref); else for (const l of lumDe(ref)) lumPose(l); lumVu(k || a !== (v || {}).c);
-    if (!remote) { markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objlight', ref, v, file: LUM_FILE.has(ref) || undefined })); } modsChanged();
+    if (!remote) { mien(ref, 'light'); markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objlight', ref, v, file: LUM_FILE.has(ref) || undefined })); } modsChanged();
   }
   function lumApply(ref, v) { const obj = lumObj(ref); if (!obj && (typeof ref !== 'string' || !/^lum:[-\d.,]{5,60}$/.test(ref))) return; const c = lumOk(v); if (v === null || (c && !!c.p === obj)) lumSet(ref, c, true); }
   function lumObjet(n) {   // lampes de l'objet clique, la plus proche du point clique d'abord
@@ -8109,7 +8170,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function carryRend() {   // l'objet tenu, et ceux de son groupe, retournent ou ils etaient avant d'etre pris ; la place part aux autres, puis les verrous
     const L = [CARRY.node, ...CARRY.follow.map(f => f.n)], seul = L.length < 2;
     for (const n of L) { const o = CARRY.from && CARRY.from.get(n); if (o) { n.position.copy(o.p); n.quaternion.copy(o.q); n.scale.copy(o.s); n.updateMatrix(); n.updateWorldMatrix(true, true); } }
-    if (seul) GS.last.clear(); QUIET = true; try { carryDrop(false, seul); } finally { QUIET = false; } if (seul) grpTail(L); if (SEL.o) selDraw();
+    if (seul) GS.last.clear(); QUIET = CARRY.rend = true; try { carryDrop(false, seul); } finally { QUIET = CARRY.rend = false; } if (seul) grpTail(L); if (SEL.o) selDraw();
   }
   function editOK() { return (cfg.noEdit !== true && !djBloque()) || isCreator162(); }   // 1.15.246 : --no-edit-objects : seul le createur modifie les objets
   function importOK() { return (cfg.noImport !== true && cfg.noEdit !== true && !djBloque()) || isCreator162(); }   // 1.15.280 : importer un GLB est permis a tous ; noImport: true (ou noEdit) le reserve au createur
@@ -8163,7 +8224,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
   function carryDrop(stopping, noSend) {
     const n = CARRY.node; if (!n) return;
-    const nom = carryDisplayName(n), fol = CARRY.follow; CARRY.node = null; CARRY.follow = []; markEdited();
+    const nom = carryDisplayName(n), fol = CARRY.follow; CARRY.node = null; CARRY.follow = []; markEdited(); if (!OBJ_DRV && !CARRY.rend) for (const o of [n, ...fol.map(f => f.n)]) mien(objRef(o), 'pos');   // 1.16.90 : conduire n'est pas modifier
     if (fol.length) grpTail([n, ...fol.map(f => f.n)]);
     else if (OBJ_MINE && !noSend && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdrop', ref: OBJ_MINE }));
     OBJ_MINE = ''; OBJ_DRV = false;
@@ -8939,7 +9000,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (!grp) return { error: 'empty' };
       _importSeq++;
       const baseName = String(file.name || 'import').replace(/\.(glb|gltf)$/i, '').replace(/[^A-Za-z0-9_\- ]/g, '_');
-      grp.name = 'import_' + baseName + '_' + _importSeq + (remoteRef ? '_r' : (P.ws && P.ws.readyState === 1 && P.id) ? '_' + Math.random().toString(36).slice(2, 8) : '');   // 1.15.246 : connecte au salon, le suffixe aleatoire rend la ref unique entre createurs (hors ligne le nom reste import_NOM_N)
+      grp.name = 'import_' + baseName + '_' + _importSeq + (remoteRef ? '_r' : '_' + Math.random().toString(36).slice(2, 8));   // 1.15.246 : le suffixe aleatoire rend la ref unique entre createurs ; 1.16.90 : hors ligne aussi, une sauvegarde restauree ne doit pas se confondre avec un autre import du meme nom
       grp.userData.imported = true;
       grp.traverse(function(o) { Object.defineProperty(o.userData, 'importedRoot', { value: grp, writable: true, configurable: true, enumerable: false }); }); /* 1.15.187 : non enumerable, sinon clone(true) (JSON.stringify de userData) echoue sur la boucle grp.userData.importedRoot === grp */ // 1.15.160 : chaque sous-element connait son groupe, meme detache par fusion
       grp.userData.importName = baseName;
@@ -9000,6 +9061,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         if (!ref) ref = 'imported:' + grp.name;
         IMPORTED.add(ref); if (!remoteRef) markEdited();
         grp.userData.importRef = ref; IMP_NODES.set(ref, grp);
+        if (!remoteRef) mien(ref, 'imp'); mienLire(); if (MIEN.has(ref) && MIEN.get(ref).has('imp')) IMP_BLOB.set(ref, { name: baseName, blob: new Blob([ab]) });   // 1.16.90 : le fichier, pour la sauvegarde
         if (TL && TL.movedRefs && (tileFile || (remoteRef && parent === TL.moved))) {   // 1.16.59 : sans regarder l'objet choisi : importer pendant qu'un autre import etait choisi donnait un objet ni prenable (U) ni conduisible (J) en tuiles
           grp.userData.movedTiles = new Set(tileFile ? [tileFile] : []);
           TL.movedRefs.set(ref, grp);
@@ -9862,7 +9924,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? (CARRY.follow.length ? grpName(CARRY.follow.length + 1) : carryName(CARRY.node)) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
-    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
+    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, get versLocal() { return versLocal(); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
     closeTiles, releaseAnchor, get seaCenter() { return [seaCx, seaCz]; },

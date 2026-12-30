@@ -84,6 +84,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | écrire en privé à un visiteur, ignorer quelqu'un ou ne plus l'ignorer ; refuser les messages privés (`--no-dm`) | `MANUEL.md` § 7.25 et § 10.27 |
 | repérer un autre visiteur, le rejoindre (fenêtre « Visiteurs ») | `MANUEL.md` § 7.71 |
 | revenir à l'endroit d'avant un saut, retrouver un lieu visité, garder le même historique sur plusieurs sites | `MANUEL.md` § 7.75 |
+| enregistrer sur son disque ce qu'on a modifié dans une région, le restaurer | `MANUEL.md` § 7.76 |
 | installer le serveur de présence sur une VM | `PROCEDURES_SIMPLES.md` § 8 ; `PROCEDURES.md` § 11 |
 | rendre le serveur de présence public sans montrer mon adresse IP | `PROCEDURES.md` § 11 |
 | accueillir un créateur sur mon serveur | `PROCEDURES_SIMPLES.md` § 9 ; `MANUEL.md` § 10.10 |

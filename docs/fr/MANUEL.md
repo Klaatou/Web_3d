@@ -2085,6 +2085,16 @@ Ensuite :
 - Passer un portail ou la carte de la page dit à la page suivante, dans l'adresse (`#from=`), l'endroit quitté ; elle l'efface aussitôt de la barre d'adresse. L'autre site doit avoir une page en 1.15.295 ou plus.
 - Test : `tests/lieux.py`.
 
+### 7.76 Sauvegarde perso : fenêtre « Versions » (1.16.90)
+
+En promenade, **Menu**, **Objets**, **Versions**. La fenêtre liste ce que **vous** avez modifié pendant la visite : objets déplacés, effacés, fantômes ou solides, lampes, GLB importés ; pour un créateur, aussi portes, véhicules et danses. Un F5 ne l'oublie pas ; fermer l'onglet, si.
+
+- **Enregistrer sur mon disque** : un fichier zip, au nom de la région et à la date du jour, avec vos GLB importés en entier. Ni les modifications ni les imports des autres n'y sont ; conduire un objet n'est pas une modification.
+- **Restaurer un fichier** : dans une page **sans serveur de présence** (page autonome). Chaque objet revient à sa place. Un objet introuvable dans la région est listé et reste dans le fichier. Un fichier d'une autre région demande une confirmation. Avec `--no-edit-objects`, rien n'est touché.
+- **Dans une région en ligne** (1.16.90) : on enregistre, on ne restaure pas encore ; gardez votre fichier.
+- **Contenu** : `sauvegarde.json` (places, effacés, réglages) et un dossier `imports`. Un zip refait par un autre outil est lu aussi.
+- **Essayé** : `tests/sauvegarde_perso.py`.
+
 ## 8. Charger une région en tuiles dans la page (`glb2html.py --tiles`, v30)
 
 Une région de plusieurs centaines de Mo ou de plusieurs Go ne tient pas dans un navigateur : après `glb2tiles.py` (§ 4.1), la **coquille** charge seulement les tuiles proches de l'avatar et décharge les lointaines, et (v31) affiche au loin la **vue d'ensemble légère** `NOM.overview.glb` quand elle existe. Sans le champ `tiles` dans `NOM.config.json`, la page se comporte exactement comme avant (un seul `NOM.glb`).

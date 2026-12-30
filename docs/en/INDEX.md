@@ -84,6 +84,7 @@ This page says **which document to read for what**. The French documents carry t
 | write privately to a visitor, ignore someone or stop ignoring him; refuse private messages (`--no-dm`) | `MANUAL.md` § 7.25 and § 10.27 |
 | locate another visitor, join him ("Visitors" window) | `MANUAL.md` § 7.71 |
 | go back to the place before a jump, find a visited place again, keep the same history on several sites | `MANUAL.md` § 7.75 |
+| save to one's disk what one changed in a region, restore it | `MANUAL.md` § 7.76 |
 | install the presence server on a VM | `SIMPLE_PROCEDURES.md` § 8; `PROCEDURES.md` § 11 |
 | make the presence server public without showing my IP address | `PROCEDURES.md` § 11 |
 | welcome a creator on my server | `SIMPLE_PROCEDURES.md` § 9; `MANUAL.md` § 10.10 |

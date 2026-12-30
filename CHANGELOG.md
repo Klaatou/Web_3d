@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.90 - personal backup, first part
+- Asked by Klaatou: **Versions** window (Menu, Objects). It lists what the visitor changed and saves it **to the visitor's disk**, as one zip, imported GLBs included.
+- **Restore** in a page without a presence server. Online, shared versions will come next; the files saved today will work there.
+- An imported object has a unique reference offline too.
+- **Fixed**: with tiles, an object moved by another visitor went back to its place in the file for anyone reaching its tile more than 3 minutes after arriving. Tried with a shortened delay.
+- `presence_server.py`: unchanged, nothing to redo on the server.
+- Tests: `tests/sauvegarde_perso.py`. **Not tried**: Windows, Edge, phone, a real region.
+
 ### 29/12/2026: 1.16.89 - making an object give light; DJ active: visitors no longer change anything
 - Long click on an object that gives no light, **Make it give light**: a lamp at its centre, with colour, strength, range and height. It follows the object. **Stop giving light** removes it. For any visitor if the region can be changed.
 - Object, tile and region exports: `extras.lumiere` in the GLB.

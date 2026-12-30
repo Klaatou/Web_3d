@@ -171,7 +171,7 @@ EXPORT_JS = """async () => { try { const r = await window.__viewer.pickExportTil
 
 
 OEUF_BOX_JS = None   # defini apres OEUF_JS
-OEUF_JS = """(() => { let n = null; window.__viewer.scene.traverse(o => { if (o.name === 'import_oeuf_1') n = o; }); if (!n) return null; n.updateWorldMatrix(true, true);
+OEUF_JS = """(() => { let n = null; window.__viewer.scene.traverse(o => { if (o.name.startsWith('import_oeuf_1')) n = o; }); if (!n) return null; n.updateWorldMatrix(true, true);
   const V = n.position.constructor, Q = n.quaternion.constructor; const q = n.getWorldQuaternion(new Q()); const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; let vis = 0;
   n.traverse(o => { if (!o.isMesh) return; let seen = true; for (let q = o; q; q = q.parent) if (!q.visible) seen = false; if (seen) vis++; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; for (let k = 0; k < 8; k++) { const v = new V(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld); for (let i = 0; i < 3; i++) { const c = i === 0 ? v.x : i === 1 ? v.y : v.z; if (c < mn[i]) mn[i] = c; if (c > mx[i]) mx[i] = c; } } });
   return { q: q.toArray(), c: [0, 1, 2].map(i => (mn[i] + mx[i]) / 2), vis: vis, lq: n.quaternion.toArray() }; })()"""
@@ -244,7 +244,7 @@ def region(nom, refs):
 ECRAN = """(p => { const v = window.__viewer; v.camera.updateMatrixWorld(true); const q = v.camera.position.clone().set(p[0], p[1], p[2]).project(v.camera);
   const r = document.querySelector('canvas').getBoundingClientRect(); return [r.left + (q.x + 1) / 2 * r.width, r.top + (1 - q.y) / 2 * r.height]; })"""
 BULLE = """(() => { const t = document.getElementById('nameTag'); return { vis: !t.hidden, txt: t.textContent, acts: [...t.querySelectorAll('button[data-act]')].map(b => b.dataset.act) }; })()"""
-POS = """(n => { const a = []; window.__viewer.scene.traverse(o => { if (o.name === n) { o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; let m = false; for (let p = o; p; p = p.parent) if (p.name === 'moved') m = true; a.push([e[12], e[13], e[14], m]); } }); return a; })"""
+POS = """(n => { const a = []; window.__viewer.scene.traverse(o => { if (o.name === n || (n.startsWith('import_') && o.name.startsWith(n + '_'))) { o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; let m = false; for (let p = o; p; p = p.parent) if (p.name === 'moved') m = true; a.push([e[12], e[13], e[14], m]); } }); return a; })"""
 
 
 async def pos(pg, nom):

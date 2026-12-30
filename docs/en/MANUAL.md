@@ -2085,6 +2085,16 @@ Then:
 - Going through a portal or the page's map tells the next page, in the address (`#from=`), the place left; it removes it from the address bar at once. The other site needs a page in 1.15.295 or later.
 - Test: `tests/lieux.py`.
 
+### 7.76 Personal backup: "Versions" window (1.16.90)
+
+While walking, **Menu**, **Objects**, **Versions**. The window lists what **you** changed during the visit: objects moved, deleted, ghost or solid, lamps, imported GLBs; for a creator, also doors, vehicles and dances. An F5 does not forget it; closing the tab does.
+
+- **Save to my disk**: a zip file, with the name of the region and today's date, with your imported GLBs in full. Neither the changes nor the imports of others are in it; driving an object is not a change.
+- **Restore a file**: in a page **without a presence server** (standalone page). Each object goes back to its place. An object not found in the region is listed and stays in the file. A file from another region asks for a confirmation. With `--no-edit-objects`, nothing is touched.
+- **In an online region** (1.16.90): you can save, not restore yet; keep your file.
+- **Contents**: `sauvegarde.json` (places, deleted objects, settings) and an `imports` folder. A zip made again by another tool is read too.
+- **Tried**: `tests/sauvegarde_perso.py`.
+
 ## 8. Load a tiled region in the page (`glb2html.py --tiles`, v30)
 
 A region of several hundred MB or several GB does not fit in a browser: after `glb2tiles.py` (§ 4.1), the **shell** loads only the tiles close to the avatar and unloads the distant ones, and (v31) shows in the distance the **light overview** `NOM.overview.glb` when it exists. Without the `tiles` field in `NOM.config.json`, the page behaves exactly as before (a single `NOM.glb`).

@@ -794,6 +794,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 29/12/2026 |            | 1.16.87 | Lot 1.16.87 : assistant IA : carte des mondes, créateurs, descriptions, visiteurs du moment |
 | 29/12/2026 |            | 1.16.88 | Lot 1.16.88 : régler une lampe depuis la page (allumée, couleur, force, portée), partagé, exporté |
 | 29/12/2026 |            | 1.16.89 | Lot 1.16.89 : faire éclairer un objet ; un DJ actif bloque les modifications des visiteurs |
+| 30/12/2026 |            | 1.16.90 | Lot 1.16.90 : sauvegarde perso, enregistrer ses modifications sur son disque, les restaurer dans une page sans serveur |
 
 ## Commandes utiles
 
