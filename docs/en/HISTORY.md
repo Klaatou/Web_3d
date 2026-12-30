@@ -793,6 +793,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 29/12/2026 |            | 1.16.86 | Batch 1.16.86 : documents: region in a single file, avatars, dance, walk through walls, Menu |
 | 29/12/2026 |            | 1.16.87 | Batch 1.16.87 : AI assistant: world map, creators, descriptions, visitors right now |
 | 29/12/2026 |            | 1.16.88 | Batch 1.16.88 : adjusting a lamp from the page (on or off, colour, strength, range), shared, exported |
+| 29/12/2026 |            | 1.16.89 | Batch 1.16.89 : making an object give light; an active DJ blocks changes by visitors |
 
 ## Useful commands
 

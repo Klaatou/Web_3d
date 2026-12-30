@@ -831,7 +831,7 @@ function createViewer(container, cfg0, loader) {
     if (walking) walkStop();
     MONO.orig = null; MONO.edited = false;
     landY = null; landKey = ''; CARRY.node = null; CARRY.follow = []; grpClear(); DELETED.clear(); DELETED_NODES.clear(); deletedChanged();   // 1.15.128 : visite seule DRIVE.on = false; DRIVE.v = 0; DRIVE.fly = false; DRIVE.vy = 0; DRIVE.upT = 0; DRIVE.flipRemain = 0; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN;
-    if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); PORTES.clear(); PORTE_OFF.clear(); PORTE_FILE.clear(); PIL.clear(); PIL_OFF.clear(); PIL_FILE.clear(); DAN.clear(); DAN_OFF.clear(); DAN_FILE.clear(); danStop(); LUM.clear(); }   // 1.16.5
+    if (model) { if (MERGE.on) mergeUndo(); scene.remove(model); disposeObject(model); PORTES.clear(); PORTE_OFF.clear(); PORTE_FILE.clear(); PIL.clear(); PIL_OFF.clear(); PIL_FILE.clear(); DAN.clear(); DAN_OFF.clear(); DAN_FILE.clear(); danStop(); LUM.clear(); LUM_FILE.clear(); LUM_OFF.clear(); oarLights = oarLights.filter(l => !l.obj); }   // 1.16.5
     model = root; root.userData.wrapper = true;
     fixSharedBounds(root);   // 1.15.23 : avant tout calcul de boîte
     fixMaterials(root);
@@ -899,7 +899,7 @@ function createViewer(container, cfg0, loader) {
       }
     } catch (e) { MONO.orig = null; }
     try { ghostFromFile(model); } catch (e) {}   // 1.15.189 : fantomes ecrits dans le fichier
-    try { pilFromFile(model); danFromFile(model); } catch (e) { console.warn(e); }   // 1.16.49
+    try { pilFromFile(model); danFromFile(model); lumFromFile(model); } catch (e) { console.warn(e); }   // 1.16.49
     try { porteFromFile(model); if (porteBindAll()) { KFM.ver++; if (W.grid) regridRefs([...PORTES.keys()]); } } catch (e) { console.warn(e); }   // 1.16.5
     return gltf;
   }
@@ -1192,7 +1192,7 @@ function createViewer(container, cfg0, loader) {
       t.grp = grp; t.state = 'building';
       refsAdd(t);
       if (adopted) mgridBuild();
-      try { pilFromFile(grp); danFromFile(grp); } catch (e) { console.warn(e); }   // 1.16.49
+      try { pilFromFile(grp); danFromFile(grp); lumFromFile(grp); } catch (e) { console.warn(e); }   // 1.16.49
       try { porteFromFile(grp); porteBindAll(grp); } catch (e) { console.warn(e); }   // 1.16.5 : portes du createur dans cette tuile, avant sa grille de collision
       oarTileBind(t);   // 1.15.105 : objets lumineux de NOM.lights.json dans cette tuile
       ovSync(t);   // même bloc synchrone que l'ajout du groupe : jamais d'image avec les deux, ni avec aucun des deux
@@ -3333,14 +3333,14 @@ function createViewer(container, cfg0, loader) {
   function vWelcome(m) {
     V.ok = m.voice === true;
     V.ice = Array.isArray(m.ice) ? m.ice.filter(u => typeof u === 'string' && /^stuns?:/.test(u)).slice(0, 4) : [];
-    V.speaker = Number.isInteger(m.speaker) ? m.speaker : 0; V.djId = Number.isInteger(m.dj) ? m.dj : 0; V.mute = m.mute === true && (V.speaker !== 0 || V.djId !== 0); vTrack();
+    V.speaker = Number.isInteger(m.speaker) ? m.speaker : 0; V.djId = Number.isInteger(m.dj) ? m.dj : 0; djVerrou(); V.mute = m.mute === true && (V.speaker !== 0 || V.djId !== 0); vTrack();
     V.t1 = 0; vEmit(true);
   }
   function vPeerGone(id) { if (V.pv.id === id) vPvEnd(false, V.pv.st === 'on' ? 'ended' : 'cancel', 'gone'); vClose(id, false); V.hi.delete(id); V.hiSent.delete(id); V.fail.delete(id); V.near.delete(id); if (V.speaker === id) { V.speaker = 0; V.mute = false; vTrack(); } if (V.djId === id) { V.djId = 0; vEmit(true); } }
   function vReset() {      // la connexion de presence est perdue : plus de lien, plus d'orateur ; le micro reste pris, la voix repart au prochain welcome
     vPvEnd(false, 'ended', 'conn');
     for (const id of [...V.links.keys()]) vClose(id, false);
-    V.hi.clear(); V.hiSent.clear(); V.fail.clear(); V.speaker = 0; V.djId = 0; V.mute = false; V.dj = false; if (onLive) onLive([]); V.ok = false; vTrack(); vEmit(true);
+    V.hi.clear(); V.hiSent.clear(); V.fail.clear(); V.speaker = 0; V.djId = 0; djVerrou(true); V.mute = false; V.dj = false; if (onLive) onLive([]); V.ok = false; vTrack(); vEmit(true);
   }
   async function vStart(mic) {
     if (V.on) return { ok: true, mic: V.mic };
@@ -3490,7 +3490,7 @@ function createViewer(container, cfg0, loader) {
     }
     else if (m.t === 'moderr') { if (onModErr) onModErr({ why: String(m.why || '').slice(0, 12) }); }
     else if (m.t === 'speakererr') { if (onVoiceErr) onVoiceErr({ why: String(m.why || '').slice(0, 12) }); }
-     else if (m.t === 'dj') { V.djId = Number.isInteger(m.id) ? m.id : 0; vEmit(true); }
+     else if (m.t === 'dj') { V.djId = Number.isInteger(m.id) ? m.id : 0; vEmit(true); djVerrou(); }
      else if (m.t === 'djerr') { if (onVoiceErr) onVoiceErr({ why: String(m.why || '').slice(0, 12) }); }
     else if (m.t === 'history') {   // v37 : page plus ancienne de l'historique du salon (réponse à requestHistory)
       if (onHistory && cfg.chat !== false) onHistory({ more: m.more === true, msgs: (Array.isArray(m.msgs) ? m.msgs : []).slice(0, 100).map(h => ({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, 200), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined })) });
@@ -3772,7 +3772,7 @@ function createViewer(container, cfg0, loader) {
   }
   function modsList() {
     const m = new Map(); const add = (ref, k) => { if (!m.has(ref)) m.set(ref, []); m.get(ref).push(k); };
-    for (const r of SDEL) if (sonZone(r)) add(r, 'del'); for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) add(r, 'door'); for (const r of PORTE_FILE.keys()) if (PORTE_OFF.has(r)) add(r, 'nodoor'); for (const [r, c] of PIL) if (PIL_FILE.get(r) !== JSON.stringify(c)) add(r, 'veh'); for (const r of PIL_FILE.keys()) if (PIL_OFF.has(r)) add(r, 'noveh'); for (const [r, c] of DAN) if (DAN_FILE.get(r) !== JSON.stringify(c)) add(r, 'dance'); for (const r of DAN_FILE.keys()) if (DAN_OFF.has(r)) add(r, 'nodance'); for (const r of LUM.keys()) if (lumDe(r).length) add(r, 'light'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
+    for (const r of SDEL) if (sonZone(r)) add(r, 'del'); for (const r of DELETED) add(r, 'del'); for (const r of GHOST) if (FORCE_FILE.get(r) !== 'ghost') add(r, 'ghost'); for (const r of SOLID) if (FORCE_FILE.get(r) !== 'solid') add(r, 'solid'); for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) add(r, 'door'); for (const r of PORTE_FILE.keys()) if (PORTE_OFF.has(r)) add(r, 'nodoor'); for (const [r, c] of PIL) if (PIL_FILE.get(r) !== JSON.stringify(c)) add(r, 'veh'); for (const r of PIL_FILE.keys()) if (PIL_OFF.has(r)) add(r, 'noveh'); for (const [r, c] of DAN) if (DAN_FILE.get(r) !== JSON.stringify(c)) add(r, 'dance'); for (const r of DAN_FILE.keys()) if (DAN_OFF.has(r)) add(r, 'nodance'); for (const [r, v] of LUM) if (lumObj(r)) { if (LUM_FILE.get(r) !== JSON.stringify(v)) add(r, 'lamp'); } else if (lumDe(r).length) add(r, 'light'); for (const r of LUM_OFF) if (LUM_FILE.has(r)) add(r, 'nolamp'); for (const r of OBJ_MOVED) add(r, 'moved'); for (const r of IMP_NODES.keys()) add(r, 'imp');
     const out = [];
     for (const [ref, kinds] of m) { if (ORBE.test(ref) && DELETED.has(ref)) continue; const sz = ref[0] === '@' ? sonZone(ref) : null; if (sz) { out.push({ ref, kinds, name: tr('core.son.nom', zlabel(sz) || sz.id), keep: OBJ_KEEP.has(ref) }); continue; } if (ref.startsWith('lum:')) { const l = lumDe(ref)[0]; out.push({ ref, kinds, name: tr('core.lum.nom', l.name || ref.slice(4)), keep: OBJ_KEEP.has(ref) }); continue; } let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
     return out;
@@ -5396,7 +5396,7 @@ function createViewer(container, cfg0, loader) {
   const feuAnime = o => o.isMesh && (Array.isArray(o.material) ? o.material : [o.material]).some(m => m && m.userData && m.userData.texAnim && !m.userData.texAnim.cont);
   function feuBind(scope) {
     FEU.pret = true; if (!model) return; model.updateMatrixWorld(true); scope.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3(), m = new THREE.Matrix4(), par = new Map(), tops = new Map(), chaud = oarLights.filter(l => l.cb === null && !l.fx && l.b.c[0] - l.b.c[2] >= 0.25 && l.b.c[0] >= l.b.c[1]);
+    const inv = new THREE.Matrix4().copy(model.matrixWorld).invert(), wp = new THREE.Vector3(), m = new THREE.Matrix4(), par = new Map(), tops = new Map(), chaud = oarLights.filter(l => l.cb === null && !l.fx && !l.obj && l.b.c[0] - l.b.c[2] >= 0.25 && l.b.c[0] >= l.b.c[1]);
     for (const s of PS.src) if (!s.fx) { if (!par.has(s.name)) par.set(s.name, []); par.get(s.name).push(s); }
     const nomme = o => { let p = o; while (p && p !== scope && !(p.userData && p.userData.name)) p = p.parent; return p && p !== scope ? p : o; };
     const lieu = (o, top) => {   // place dans l'OAR, meme si l'objet a ete deplace
@@ -5436,7 +5436,7 @@ function createViewer(container, cfg0, loader) {
   }
   const feuFixe = p => FEU.fixes.some(s => fxPres(s.p, p));
   function feuLampe(l) {   // le feu dont cette lumiere fait partie ; true : un feu d'une tuile pas chargee ; null
-    if (l.fv !== FEU.v) { l.fv = FEU.v; l.ff = l.cb !== null || l.fx ? null : [...FEU.feux.values()].find(F => feuPres(F, l.p, l.b.c[0] - l.b.c[2] >= 0.25 ? FEU_PRES : 0.05)) || (feuFixe(l.p) ? true : null); }
+    if (l.fv !== FEU.v) { l.fv = FEU.v; l.ff = l.cb !== null || l.fx || l.obj ? null : [...FEU.feux.values()].find(F => feuPres(F, l.p, l.b.c[0] - l.b.c[2] >= 0.25 ? FEU_PRES : 0.05)) || (feuFixe(l.p) ? true : null); }
     return l.ff;
   }
   function feuSon(z) {   // de meme pour un son d'ambiance : sur le feu, ou a 3 m au plus s'il en a le nom
@@ -5665,7 +5665,7 @@ function createViewer(container, cfg0, loader) {
       for (const e of TPS.list) if (e.at && !e.v) add('portal', e.n, brut(e.at));
     }
     if (g.has('door')) for (const d of DOOR.list) { const e = d.nodes.find(q => markLa(q.o) && visibleUp(q.o)); if (e) add('door', d.mv && d.mv[0] ? d.mv[0].parts[0].n : e.o.userData.name, noeud(e.o), e.o); else if (d.nodes.length === 0 && d.mv && d.mv[0]) add('door', d.mv[0].parts[0].n, brut(d.mv[0].parts[0].p)); }
-    if (g.has('lamp')) { for (const l of oarLights) if (!l.sn || visibleUp(l.sn)) { add('lamp', l.name, suitPos(l, M, new THREE.Vector3())); out[out.length - 1].lum = lumRef(l); } for (const z of lightZones) add('lamp', z.label || z.id, new THREE.Vector3(z.x, z.y, z.z)); }
+    if (g.has('lamp')) { for (const l of oarLights) if (l.obj ? lumLa(l) && visibleUp(l.sn) : !l.sn || visibleUp(l.sn)) { add('lamp', l.name, suitPos(l, M, new THREE.Vector3())); out[out.length - 1].lum = lumRef(l); } for (const z of lightZones) add('lamp', z.label || z.id, new THREE.Vector3(z.x, z.y, z.z)); }
     if (g.has('vehicle')) {
       REPE.veh = REPE.veh.filter(markLa); const vus = new Set();
       for (const o of REPE.veh) { const t = carryNodeOf(o) || o; if (vus.has(t) || !visibleUp(o)) continue; vus.add(t); add('vehicle', (t.userData && t.userData.name) || o.userData.name || t.name, noeud(t), t); const f = REPE.src.get(o); if (f) vus.add(f); }
@@ -5928,28 +5928,59 @@ function createViewer(container, cfg0, loader) {
   // 1.16.88 : regler une lampe de l'OAR depuis la page : allumee ou non, couleur, force, portee. LUM : reference « lum:place » (la place de la lampe dans NOM.lights.json, comme sa cle « lamp: ») -> { o, c, i, r },
   // chacun facultatif ; ce qui manque vient du fichier (l.b). Partage par le message objlight, garde par le serveur comme le reste (createur : garde ; visiteur et DJ : oublie quand le salon se vide), ecrit dans
   // NOM.lights.json par lumExport. Une lampe a script, ou la lumiere d'un feu, s'allume et s'eteint par son propre chemin (lampSet, fxClick, feuClick) : le meme etat que par un clic dans la region.
-  const LUM = new Map(), LUM_I = 3, LUM_R = 60, lumRef = l => 'lum:' + l.key.slice(5), lumDe = ref => oarLights.filter(l => lumRef(l) === ref), lumDroit = () => editOK() || danDj();
+  const LUM = new Map(), LUM_I = 3, LUM_R = 60, lumRef = l => l.obj || 'lum:' + l.key.slice(5), lumDe = ref => oarLights.filter(l => lumRef(l) === ref), lumDroit = () => editOK() || danDj();
+  // 1.16.89 : faire eclairer un objet : LUM garde aussi { p, c, i, r, o } sous la reference de l'objet ; p : place de la lampe dans son repere. Sa lampe est ajoutee a la fin de oarLights (l.obj : la reference) et suit
+  // l'objet par l.sn, l.sl comme les autres. Ecrit dans extras.lumiere par les exports ; LUM_FILE : lu dans le fichier ; LUM_OFF : retires
+  const LUM_FILE = new Map(), LUM_OFF = new Set(), LUM_NEUF = { c: '#ffd9a0', i: 1, r: 8 }, lumObj = r => typeof r === 'string' && !!r && r.length <= 300 && !r.startsWith('lum:'), lumLa = l => !!l.sn && markLa(l.sn);
+  let lumT = 0;
+  function lumLampe(ref) {   // cree, change ou retire la lampe d'un objet ; vrai si le nombre a change
+    const v = LUM.get(ref), a = lumDe(ref)[0]; if (a) { if (v) { lumPose(a); return false; } oarLights = oarLights.filter(l => l !== a); }
+    else { if (!v) return false; const l = { obj: ref, name: '', fa: [], p: [0, 0, 0], fo: 1, fl: false, nt: false, dc: null, cb: null, off: false, inv: false, key: 'lamp:' + ref, tap: [], imp: true, sn: null, sl: new THREE.Vector3(), b: { c: lumRgb(LUM_NEUF.c), nc: null, it: LUM_NEUF.i, rd: LUM_NEUF.r, o: null } }; oarLights = oarLights.concat(l); lumPose(l); lumT = 0; lumCherche(performance.now()); }
+    oarPoolSet(); return true;
+  }
+  function lumCherche(now) {   // deux fois par seconde : l'objet de chaque lampe, s'il vient d'arriver (tuile, import) ou a change de noeud
+    if (now - lumT < 500 || !model) return; lumT = now; let k = 8, vu = false;
+    for (const l of oarLights) if (l.obj && !lumLa(l) && !(now < l.at) && k-- > 0) { let n = null; try { n = objFind(l.obj); } catch (e) {} l.sn = n && markLa(n) ? n : null; if (!l.sn) { l.at = now + 2000; continue; } l.at = 0; l.name = carryName(n); lumPlace(l); vu = true; }
+    if (vu) { lightLast = 0; if (oarOv || TL.on) oarOvBuild(); dirty = true; }
+  }
+  function lumPlace(l) { if (!lumLa(l) || !model) return; l.sn.updateWorldMatrix(true, false); l.p = model.worldToLocal(l.sl.clone().applyMatrix4(l.sn.matrixWorld)).toArray(); l.pl = true; }
+  function lumFromFile(root) {
+    const L = []; if (root) root.traverse(o => { if (o.userData && o.userData.lumiere) L.push(o); }); if (!L.length) return; const M = refTable(); let k = false;
+    for (const o of L) { const v = lumOk(o.userData.lumiere), r = v && v.p && objRefT(o, M); if (!r || !lumObj(r)) continue; LUM_FILE.set(r, JSON.stringify(v)); if (!LUM.has(r) && !LUM_OFF.has(r)) { LUM.set(r, v); if (lumLampe(r)) k = true; } } if (k) lumVu(true); modsChanged();
+  }
+  function lumExtras(n, ref) { const v = ref && lumObj(ref) ? LUM.get(ref) : null; if (v) { if (!n.extras) n.extras = {}; n.extras.lumiere = JSON.parse(JSON.stringify(v)); } else if (LUM_OFF.has(ref) && n.extras) delete n.extras.lumiere; }
+  function lumPeut(n) { const r = n && model && !FINE && pilTop(n) === n ? objRef(n) : ''; return r && lumObj(r) && !LUM.has(r) ? r : ''; }
+  function lumCree() {   // au centre de l'objet choisi ; rend sa reference
+    const n = PICK.node, r = lumDroit() && !PICK.terr && lumPeut(n); if (!r || DELETED.has(r)) return null; const b = nodeBox(n, new THREE.Box3()); if (b.isEmpty()) return null;
+    lumSet(r, Object.assign({ p: lumLocal(n, b.getCenter(new THREE.Vector3())) }, LUM_NEUF)); return r;
+  }
+  const lumLocal = (n, w) => n.worldToLocal(w).toArray().map(x => Math.round(x * 1e6) / 1e6 + 0);
+  function lumHaut(ref, y) {   // hauteur de la lampe au-dessus du bas de l'objet, et celle de l'objet ; y : la change
+    const l = lumDe(ref)[0]; if (!l || !l.obj || !lumLa(l)) return null; const b = nodeBox(l.sn, new THREE.Box3()); if (b.isEmpty()) return null; const w = suitPos(l, model.matrixWorld, new THREE.Vector3()), H = b.max.y - b.min.y;
+    if (y !== undefined) { w.y = b.min.y + Math.min(H * 1.25 + 0.5, Math.max(0, y)); lumRegle(ref, { p: lumLocal(l.sn, w) }); } return { h: w.y - b.min.y, H };
+  }
   const lumHex = c => '#' + c.map(v => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join(''), lumRgb = h => [1, 3, 5].map(k => Math.round(parseInt(h.slice(k, k + 2), 16) / 255 * 1e4) / 1e4);
   function lumOk(v) {
-    if (!v || typeof v !== 'object') return null; const o = {}; if (v.o === 0 || v.o === 1) o.o = v.o; if (typeof v.c === 'string' && /^#[0-9a-f]{6}$/.test(v.c)) o.c = v.c;
+    if (!v || typeof v !== 'object') return null; const o = {}; if (Array.isArray(v.p) && v.p.length === 3 && v.p.every(x => Number.isFinite(x) && Math.abs(x) <= 1e6)) o.p = v.p.slice(); if (v.o === 0 || v.o === 1) o.o = v.o; if (typeof v.c === 'string' && /^#[0-9a-f]{6}$/.test(v.c)) o.c = v.c;
     if (Number.isFinite(v.i) && v.i >= 0 && v.i <= LUM_I) o.i = Math.round(v.i * 1000) / 1000; if (Number.isFinite(v.r) && v.r >= 0.1 && v.r <= LUM_R) o.r = Math.round(v.r * 1000) / 1000; return Object.keys(o).length ? o : null;
   }
   function lumPose(l) {   // reglage du fichier, puis celui de LUM
-    const v = LUM.get(lumRef(l)) || {}, b = l.b; l.c = v.c ? lumRgb(v.c) : b.c; l.nc = v.c ? null : b.nc; l.mc = !!v.c; l.it = v.i !== undefined ? v.i : b.it; l.rd = v.r !== undefined ? v.r : b.rd; l.o = v.o !== undefined ? v.o === 1 : b.o;
+    const v = LUM.get(lumRef(l)) || {}, b = l.b; l.c = v.c ? lumRgb(v.c) : b.c; l.nc = v.c ? null : b.nc; l.mc = !!v.c; l.it = v.i !== undefined ? v.i : b.it; l.rd = v.r !== undefined ? v.r : b.rd; l.o = v.o !== undefined ? v.o === 1 : b.o; if (l.obj && v.p) { l.sl.fromArray(v.p); lumPlace(l); }
   }
   function lumVu(c) { LAMP.v++; for (const q of oarPool) q.sig = null; lightLast = 0; if (oarOv) { if (c) oarOvBuild(); else oarOvSync(); } dirty = true; try { window.dispatchEvent(new Event('glb2html-lum')); } catch (e) {} }
   function lumSet(ref, v, remote) {
-    const a = (LUM.get(ref) || {}).c; if (v) LUM.set(ref, v); else { LUM.delete(ref); OBJ_KEEP.delete(ref); } for (const l of lumDe(ref)) lumPose(l); lumVu(a !== (v || {}).c);
-    if (!remote) { markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objlight', ref, v })); } modsChanged();
+    const a = (LUM.get(ref) || {}).c, obj = lumObj(ref); let k = false; if (v) { LUM.set(ref, v); LUM_OFF.delete(ref); } else { LUM.delete(ref); if (obj) LUM_OFF.add(ref); else OBJ_KEEP.delete(ref); }
+    if (obj) k = lumLampe(ref); else for (const l of lumDe(ref)) lumPose(l); lumVu(k || a !== (v || {}).c);
+    if (!remote) { markEdited(); crSync(); if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objlight', ref, v, file: LUM_FILE.has(ref) || undefined })); } modsChanged();
   }
-  function lumApply(ref, v) { if (typeof ref !== 'string' || !/^lum:[-\d.,]{5,60}$/.test(ref)) return; const c = lumOk(v); if (c || v === null) lumSet(ref, c, true); }
+  function lumApply(ref, v) { const obj = lumObj(ref); if (!obj && (typeof ref !== 'string' || !/^lum:[-\d.,]{5,60}$/.test(ref))) return; const c = lumOk(v); if (v === null || (c && !!c.p === obj)) lumSet(ref, c, true); }
   function lumObjet(n) {   // lampes de l'objet clique, la plus proche du point clique d'abord
-    const t = n && model && !isImportedNode(n) ? pilTop(n) : null; if (!t || !oarLights.length) return []; suitLie(t); const M = model.matrixWorld, p = PICK.pt || t.getWorldPosition(new THREE.Vector3());
-    return [...new Set(oarLights.filter(l => l.sn === t).map(l => [l, suitPos(l, M, new THREE.Vector3()).distanceTo(p)]).sort((a, b) => a[1] - b[1]).map(x => lumRef(x[0])))];
+    const t = n && model ? pilTop(n) : null; if (!t || !oarLights.length) return []; suitLie(t); const ref = objRef(t), M = model.matrixWorld, p = PICK.pt || t.getWorldPosition(new THREE.Vector3());
+    return [...new Set(oarLights.filter(l => l.obj ? l.obj === ref : l.sn === t).map(l => [l, suitPos(l, M, new THREE.Vector3()).distanceTo(p)]).sort((a, b) => a[1] - b[1]).map(x => lumRef(x[0])))];
   }
   function lumInfo(ref) {
     const l = lumDe(ref)[0]; if (!l) return null; const F = feuLampe(l), v = LUM.get(ref);
-    return { ref, name: l.name, on: oarLit(l), night: l.nt && l.o === null, bouge: F !== true, c: lumHex(l.c), i: l.it, r: l.rd, mod: !!v, coupe: cfg.spots === false || LIGHT.off.has(OAR_ID) || oarDose() <= 0 };
+    return { ref, name: l.name, on: oarLit(l), night: l.nt && l.o === null, bouge: F !== true, c: lumHex(l.c), i: l.it, r: l.rd, mod: !!v, obj: !!l.obj, haut: lumHaut(ref), coupe: cfg.spots === false || LIGHT.off.has(OAR_ID) || oarDose() <= 0 };
   }
   function lumRegle(ref, x) { const l = lumDe(ref)[0]; if (!l || !lumDroit()) return false; const v = lumOk(Object.assign({}, LUM.get(ref), x)); if (!v) return false; lumSet(ref, v); return true; }
   function lumBascule(ref) {
@@ -5964,11 +5995,12 @@ function createViewer(container, cfg0, loader) {
     for (const [r, col, o] of [[0.16, 0x000000, 998], [0.11, 0xffffff, 999]]) { const q = new THREE.Mesh(new THREE.OctahedronGeometry(r), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, toneMapped: false, fog: false })); q.renderOrder = o; q.raycast = () => {}; g.add(q); }
     g.name = 'lumRepere'; suitPos(l, model.matrixWorld, g.position); scene.add(g); dirty = true; setTimeout(() => { if (lumRep === g) lumMontre(''); }, 4000);
   }
-  const lumModif = () => [...LUM.keys()].filter(r => lumDe(r).length).length;
+  const lumModif = () => [...LUM.keys()].filter(r => !lumObj(r) && lumDe(r).length).length;
   function lumExport() {   // NOM.lights.json a jour (createur) ; null s'il n'y a rien a ecrire
     if (!isCreator162() || !lumModif()) return null; const j = JSON.parse(JSON.stringify(oarJson || { version: 1, frame: 'gltf', lights: [] })); if (!Array.isArray(j.lights)) j.lights = [];
     const cle = e => (e && Array.isArray(e.position) ? 'lum:' + e.position.map(v => Number(v).toFixed(2)).join(',') : ''); let n = 0;
     for (const [ref, v] of LUM) {
+      if (lumObj(ref)) continue;
       let L = j.lights.filter(e => cle(e) === ref); if (!L.length) { const l = lumDe(ref)[0]; if (!l || !l.fx || !l.fx.lum) continue; const e = JSON.parse(JSON.stringify(l.fx.lum)); if (!e.name) e.name = l.name; j.lights.push(e); L = [e]; }   // lumiere d'un feu a menu : elle n'etait que dans NOM.effects.json
       for (const e of L) { if (v.c) { e.color = lumRgb(v.c); if (e.night) e.nightColor = e.color.slice(); } if (v.i !== undefined) e.intensity = v.i; if (v.r !== undefined) e.radius = v.r; if (v.o === 0) e.off = true; if (v.o === 1) { delete e.off; delete e.night; delete e.nightColor; delete e.dayColor; } } n++;
     }
@@ -7016,7 +7048,7 @@ function createViewer(container, cfg0, loader) {
       br.push({ name: typeof e.name === 'string' ? e.name : '', fa, p: e.position.slice() });
     }
     for (const f of feux) for (const l of out) if (l.cb === null && !l.nt && fxPres(l.p, f.lum.position)) l.fx = f;
-    oarLights = out; oarBright = br; LAMP.byKey.clear(); LAMP.de = new WeakMap(); LAMP.n = 0; for (const l of out) if (l.cb !== null && l.tap.length) { LAMP.n++; LAMP.byKey.set(l.key, l); if (LAMP.late.delete(l.key)) l.inv = true; } for (const q of oarPool) q.sig = null;
+    oarLights = out.concat(oarLights.filter(l => l.obj)); oarBright = br; LAMP.byKey.clear(); LAMP.de = new WeakMap(); LAMP.n = 0; for (const l of out) if (l.cb !== null && l.tap.length) { LAMP.n++; LAMP.byKey.set(l.key, l); if (LAMP.late.delete(l.key)) l.inv = true; } for (const q of oarPool) q.sig = null;
     oarPoolSet();
     oarFlickN = out.filter(o => o.fl).length;   // 1.15.235
     lightLast = 0; dirty = true;
@@ -7103,6 +7135,7 @@ function createViewer(container, cfg0, loader) {
     const M = model.matrixWorld, c = new THREE.Color(), pos = [], col = [], tl = [], nt = [];
     const all = oarLights.map(o => o.c).concat(oarBright.map(() => [1, 1, 1])), pts = oarLights.concat(oarBright);
     pts.forEach((o, i) => {
+      if (o.obj && !o.pl) return;   // 1.16.89 : objet pas encore vu
       oarV.set(o.p[0], o.p[1], o.p[2]).applyMatrix4(M);
       let best = null, ba = Infinity;
       for (const t of TL.tiles) if (t.ov && inTile(t, oarV.x, oarV.z, 0)) { const a = (t.box[2] - t.box[0]) * (t.box[3] - t.box[1]); if (a < ba) { ba = a; best = t; } }
@@ -7176,7 +7209,7 @@ function createViewer(container, cfg0, loader) {
     const root = model, cand = [];
     if (!off && root && !LIGHT.off.has(OAR_ID)) {
       const M = root.matrixWorld;
-      oarLights.forEach((o, i) => { if (!oarLit(o)) return; suitPos(o, M, oarV); if (o.sn && !visibleUp(o.sn)) return; cand.push({ i, x: oarV.x, y: oarV.y, z: oarV.z, d: Math.hypot(ref.x - oarV.x, ref.y - oarV.y, ref.z - oarV.z) }); });
+      oarLights.forEach((o, i) => { if (!oarLit(o) || (o.obj && !lumLa(o))) return; suitPos(o, M, oarV); if (o.sn && !visibleUp(o.sn)) return; cand.push({ i, x: oarV.x, y: oarV.y, z: oarV.z, d: Math.hypot(ref.x - oarV.x, ref.y - oarV.y, ref.z - oarV.z) }); });
       cand.sort((a, b) => a.d - b.d);
     }
     const dose = oarDose(), port = oarPortee();
@@ -7455,6 +7488,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     }
   }
   function lightTick(now) {
+    lumCherche(now);   // 1.16.89
     if (oarOv && (oarOv.off !== (cfg.spots === false || LIGHT.off.has(OAR_ID)) || oarOv.nuit !== nightOn())) oarOvSync();   // 1.15.107 : points de la vue d'ensemble (case Lumieres, @os)
     if ((!lightPool.length && !oarPool.length && !oarBrightM.length) || now - lightLast < 250) return;
     lightLast = now;
@@ -8066,8 +8100,19 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   if (TL.on && TL.root) for (const t of TL.tiles) { if (t.grp) t.grp.traverse(o => { if (objRef(o) === ref) o.visible = true; }); }
   (remote ? regridLater : regridRef)(ref); dirty = true; deletedChanged(); if (!remote) objDelSend(ref, false); return true; }   // 1.15.184 : tuiles comprises
   function driveOK() { return cfg.noDrive !== true || isCreator162(); }   // 1.15.246 : --no-drive-objects
-  function editOK() { return cfg.noEdit !== true || isCreator162(); }   // 1.15.246 : --no-edit-objects : seul le createur modifie les objets
-  function importOK() { return (cfg.noImport !== true && cfg.noEdit !== true) || isCreator162(); }   // 1.15.280 : importer un GLB est permis a tous ; noImport: true (ou noEdit) le reserve au createur
+  // 1.16.89 : un DJ est actif : les visiteurs n'importent et ne modifient plus rien (le serveur refuse aussi) ; portes, interrupteurs, sieges, danse et conduite restent permis
+  const djBloque = () => V.djId !== 0 && V.djId !== P.id && !isCreator162(); let djEtait = false;
+  function djVerrou(muet) {
+    const b = djBloque(); if (b === djEtait) return; djEtait = b; if (b && CARRY.node && !DRIVE.on) carryRend();
+    try { window.dispatchEvent(new CustomEvent('glb2html-dj', { detail: { on: b, muet: muet === true || cfg.noEdit === true } })); window.dispatchEvent(new Event('glb2html-lum')); } catch (e) {}
+  }
+  function carryRend() {   // l'objet tenu, et ceux de son groupe, retournent ou ils etaient avant d'etre pris ; la place part aux autres, puis les verrous
+    const L = [CARRY.node, ...CARRY.follow.map(f => f.n)], seul = L.length < 2;
+    for (const n of L) { const o = CARRY.from && CARRY.from.get(n); if (o) { n.position.copy(o.p); n.quaternion.copy(o.q); n.scale.copy(o.s); n.updateMatrix(); n.updateWorldMatrix(true, true); } }
+    if (seul) GS.last.clear(); QUIET = true; try { carryDrop(false, seul); } finally { QUIET = false; } if (seul) grpTail(L); if (SEL.o) selDraw();
+  }
+  function editOK() { return (cfg.noEdit !== true && !djBloque()) || isCreator162(); }   // 1.15.246 : --no-edit-objects : seul le createur modifie les objets
+  function importOK() { return (cfg.noImport !== true && cfg.noEdit !== true && !djBloque()) || isCreator162(); }   // 1.15.280 : importer un GLB est permis a tous ; noImport: true (ou noEdit) le reserve au createur
   function isCreator168() { return isCreator162(); } /* 1.15.209 : meme test que partout (Creator de la config, drapeau de la page, cle du salon) ; avant : drapeau mal ecrit (__CREATOR) et cle du salon ignoree */
   const carryDisplayName = node => { try { if (CARRY.follow.length) return grpName(CARRY.follow.length + 1); return typeof carryName === 'function' ? (carryName(node) || node.name || '?') : (node && node.name) || '?'; } catch (e) { return (node && node.name) || '?'; } };
   function carryTake /* 1.15.170 : Pris/Pose via toast170 + pave des l'import */(node, limit, grp) {
@@ -8108,6 +8153,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     node.visible = true; for (const f of CARRY.follow) f.n.visible = true;
     const g = floorAt(W.grid, carryC.x, carryC.z, W.pos.y + 0.5);   // meme sondage du sol que carryTick : pas de saut vertical a la prise
     CARRY.yOff = g === null ? 0 : carryBox.min.y - g; CARRY.lastG = g === null ? carryBox.min.y : g;
+    CARRY.from = new Map([node, ...CARRY.follow.map(f => f.n)].map(n => [n, { p: n.position.clone(), q: n.quaternion.clone(), s: n.scale.clone() }]));   // 1.16.89 : place avant la prise
     CARRY.node = node; CARRY.px = NaN; CARRY.pa = NaN; CARRY.ang = 0; CARRY.wh = 0; CARRY.q0.copy(node.quaternion); CARRY.dyFly = carryP.y - W.pos.y; CARRY.pitch = 0; CARRY.pitchT = 0; CARRY.pp = NaN; CARRY.prevT = performance.now();
     CARRY.free = true; CARRY.fx = carryC.x; CARRY.fz = carryC.z; CARRY.fy = carryP.y; CARRY.cyOff = carryC.y - carryP.y;   // 1.15.181 : U = deplacement libre (J repasse en mode accroche : carryRebase)
     if (onCarry) onCarry('take', carryDisplayName(node));
@@ -8126,7 +8172,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (MERGE.on) mergeUndo();
     mergeApply();   // fusion refaite avec l'objet a sa nouvelle place
     dirty = true;
-    if (!stopping && onCarry) onCarry('drop', nom);
+    if (!stopping && onCarry && !QUIET) onCarry('drop', nom);
   }
   // chaque image, apres le pas de marche : l'objet pris suit l'avatar en gardant sa place relative (distance et direction de la prise), pose sur le sol
   // 1.15.181 : deplacement libre (U). Direction : regard de la camera a plat ; f avant, s droite, u haut ; d en metres.
@@ -8284,7 +8330,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (g.some(q => OBJ_HELD.has(objRef(q)))) { s.state = 'taken'; return s; }
     s.dist = pickBox.distanceToPoint(carryW.set(W.pos.x, W.pos.y + 0.9, W.pos.z)); s.door = porteState(n, g);   // 1.16.5
     { const a = s.dist <= SIT_LOIN && CARRY.node !== n ? seatFind(n) : null; s.sit = !!a; s.sitLibre = !!(a && a.libre); }   // 1.16.10 ; 1.16.48 : libre : aucune vraie place, l'avatar s'assoit au point clique
-    s.state = s.dist <= CARRY_REACH ? 'ok' : 'far'; s.pil = pilState(n, g); s.dan = danState(n, g); s.lum = lumDroit() && g.length < 2 ? lumObjet(n) : [];   // 1.16.49 ; 1.16.88 : ses lampes
+    s.state = s.dist <= CARRY_REACH ? 'ok' : 'far'; s.pil = pilState(n, g); s.dan = danState(n, g); s.lum = lumDroit() && g.length < 2 ? lumObjet(n) : []; s.lumN = lumDroit() && g.length < 2 && !s.lum.length && !!lumPeut(n);   // 1.16.49 ; 1.16.88 : ses lampes
     return s;
   }
   // S'approcher : au sol, 1,5 m devant le bord de la boîte de l'objet, du cote de l'avatar, tourne vers son centre ; l'arrivee (R) ne change pas
@@ -8433,6 +8479,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (!walking || zoneEditor || !model || !n) return null;
     const s = carryState(n, PICK.terr);
     if (!s) return null;
+    if (djBloque() && ['ghost', 'solid'].includes(act)) { if (onCarry) onCarry('noedit', ''); return s; }   // 1.16.89
     if (!editOK() && !danOrbe(n) && ['take', 'delete', 'restore', 'flip', 'pivot', 'tilt', 'roll', 'straight'].includes(act)) { if (onCarry) onCarry('noedit', ''); return s; }
     if (!driveOK() && act === 'drive') { if (onCarry) onCarry('nodrive', ''); return s; }   // 1.15.246
     const g = grpOf(n), each = (nom, L, fn) => { if (L.length < 2) return L.length ? fn(L[0]) : false; QUIET = true; let ok = false; try { regridBatch(() => { for (const q of L) if (fn(q)) ok = true; }); } finally { QUIET = false; } if (ok && nom && onCarry) onCarry(nom, grpName(L.length)); return ok; };   // 1.15.289 : la meme action sur chaque partie du groupe
@@ -8752,7 +8799,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (box.isEmpty()) return null;
       const ctr = box.getCenter(new THREE.Vector3());
       const wrap = new THREE.Group(); wrap.userData.phantom = isPhantomNode(n); wrap.add(clone); wrap.updateMatrixWorld(true);   // 1.15.185 : racine neutre : writeGLB annule le repere de sa racine (rootInv, 1.15.133) ; sur le clone lui-meme, l'objet perdait rotation et echelle du monde et sortait decale de moins le centre
-      const data = await writeGLB(wrap, ctr.x, box.min.y, ctr.z, exportComp(), g.length < 2 ? await (async () => { const x = g[0] || n, V = vehOut(x, new THREE.Vector3(ctr.x, box.min.y, ctr.z)), S = await partOut(x, v => v.applyMatrix4(x.matrixWorld).sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z)), q => q.premultiply(x.getWorldQuaternion(new THREE.Quaternion()))); return S ? { scene: Object.assign({}, V && V.scene, S), asset: V && V.asset } : V; })() : null);   // 1.16.32 : un vehicule garde ses vitesses, son siege et ses bruits
+      const data = await writeGLB(wrap, ctr.x, box.min.y, ctr.z, exportComp(), g.length < 2 ? await (async () => { const x = g[0] || n, V = vehOut(x, new THREE.Vector3(ctr.x, box.min.y, ctr.z)), S = await partOut(x, v => v.applyMatrix4(x.matrixWorld).sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z)), q => q.premultiply(x.getWorldQuaternion(new THREE.Quaternion()))), e = LUM.get(objRef(x)), K = e && e.p ? { lumiere: Object.assign({}, e, { p: new THREE.Vector3().fromArray(e.p).applyMatrix4(x.matrixWorld).sub(new THREE.Vector3(ctr.x, box.min.y, ctr.z)).toArray().map(v => Math.round(v * 1e5) / 1e5 + 0) }) } : null; return S || K ? { scene: Object.assign({}, V && V.scene, S, K), asset: V && V.asset } : V; })() : null);   // 1.16.89 : lumiere   // 1.16.32 : un vehicule garde ses vitesses, son siege et ses bruits
       let raw = String(building || n.name || '').trim();
       let clean = '';
       for (const ch of raw) { const c = ch.charCodeAt(0); if (c === 92 || c === 47 || c === 58 || c === 42 || c === 63 || c === 34 || c === 60 || c === 62 || c === 124) continue; if (c === 9 || c === 10 || c === 13) { clean += ' '; continue; } clean += ch; }
@@ -8962,6 +9009,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (remoteRef) { grp.userData.remote = true; dirty = true; return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, remote: true }; }   // 1.15.246 : copie d'un import distant : pas de prise, la place vient du serveur
       try { impSend(grp.userData.importRef, baseName, ab); } catch (e) { console.log('[importGLB] envoi', e); }
       if (danDroit()) { let d = null; grp.traverse(o => { d = d || danOk(o.userData && o.userData.danse); }); const r = d && objRef(grp); if (r) danSet(r, d); }   // 1.16.77 : orbe de danse
+      if (lumDroit()) { let v = null; grp.updateWorldMatrix(true, true); grp.traverse(o => { const x = !v && lumOk(o.userData && o.userData.lumiere); if (x && x.p) { v = x; v.p = lumLocal(grp, new THREE.Vector3().fromArray(x.p).applyMatrix4(o.matrixWorld)); } }); const r = v && objRef(grp); if (r) lumSet(r, v); }   // 1.16.89
       try { if (CARRY.node) carryDrop(false); carryTake(grp, false); } catch (e) { console.log('[importGLB] take', e); }   // 1.15.181 : l'objet importe s'ouvre en deplacement libre (pave)
       return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, bytes: ab.byteLength, orig: ab0.byteLength };
     } catch (err) { console.log('[importGLB] fail', err); return { error: 'fail', detail: String(err && err.message ? err.message : err) }; }
@@ -9146,7 +9194,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     forceExtras(w, forceState(g), null);
     if (!bb.isEmpty()) w.extras.box = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z];
     { const x = await partOut(g, v => v, q => q); if (x) Object.assign(w.extras, x); }   // 1.16.52
-    { const vh = vehOf(g), c = vh && pilDe(g, vh, true); if (c) w.extras.pilote = c; } { const c = DAN.get(ref); if (c) w.extras.danse = Object.assign({}, c); }   // 1.16.77   // 1.16.49 : un vehicule importe reste pilotable (bruit de son genre)
+    { const vh = vehOf(g), c = vh && pilDe(g, vh, true); if (c) w.extras.pilote = c; } { const c = DAN.get(ref); if (c) w.extras.danse = Object.assign({}, c); } lumExtras(w, ref);   // 1.16.77   // 1.16.49 : un vehicule importe reste pilotable (bruit de son genre)
     return glbMerge(J, B, sp2.json, sp2.bin, w);
   }
   // fin d'export : noeuds sortis de la scene retires du tableau (indices refaits), tableaux vides retires
@@ -9231,7 +9279,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       if (TL.movedRefs) for (const entry of TL.movedRefs.entries()) { const q = entry[1]; if (q && q.userData && q.userData.movedTiles && q.userData.movedTiles.has(file) && !IMPORTED.has(entry[0])) q.traverse(o => { const r = o.userData && o.userData.ref; if (typeof r === 'string') note(r, o); }); }   // 1.15.288 : ses parties aussi
       for (const n of J.nodes) {
         const r = refOf(n);
-        if (r) { pilExtras(n, r); danExtras(n, r); }   // 1.16.49
+        if (r) { pilExtras(n, r); danExtras(n, r); lumExtras(n, r); }   // 1.16.49
         if (!r || !live.has(r)) continue;
         forceExtras(n, live.get(r), stat);   // 1.15.262 : fantome ou solide
         porteExtras(n, pt.get(r)); doorExtras(J, n, dt.get(r));   // 1.16.5 ; 1.16.8
@@ -9248,7 +9296,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (!TL.on || !TL.root) return [];
     const out = new Set();
     for (const f of tileMods().keys()) out.add(f);
-    { const R = [...PIL].filter(([r, c]) => PIL_FILE.get(r) !== JSON.stringify(c)).map(x => x[0]).concat([...PIL_OFF].filter(r => PIL_FILE.has(r)), [...DAN].filter(([r, c]) => DAN_FILE.get(r) !== JSON.stringify(c)).map(x => x[0]), [...DAN_OFF].filter(r => DAN_FILE.has(r)));   // 1.16.49 : objet rendu pilotable, ou qui ne l'est plus : toutes ses tuiles chargees
+    { const R = [...PIL].filter(([r, c]) => PIL_FILE.get(r) !== JSON.stringify(c)).map(x => x[0]).concat([...PIL_OFF].filter(r => PIL_FILE.has(r)), [...DAN].filter(([r, c]) => DAN_FILE.get(r) !== JSON.stringify(c)).map(x => x[0]), [...DAN_OFF].filter(r => DAN_FILE.has(r)), [...LUM].filter(([r, v]) => lumObj(r) && LUM_FILE.get(r) !== JSON.stringify(v)).map(x => x[0]), [...LUM_OFF].filter(r => LUM_FILE.has(r)));   // 1.16.49 : objet rendu pilotable, ou qui ne l'est plus : toutes ses tuiles chargees
       for (const [r, c] of PORTES) if (PORTE_FILE.get(r) !== JSON.stringify([c.v, c.p])) R.push(r, ...c.p); for (const r of PORTE_OFF) if (PORTE_FILE.has(r)) R.push(r, ...JSON.parse(PORTE_FILE.get(r))[1]);   // 1.16.55 : porte rendue ouvrable, reglee ou retiree
       for (const r of R) for (const o of TL.refIndex.get(r) || []) { const f = tileFileOfNode(o) || partTile(o); if (f) out.add(f); else if (o.userData.movedTiles) for (const q of o.userData.movedTiles) out.add(q); } }
     for (const t of TL.tiles) { if (!t.grp) continue; let g = false; t.grp.traverse(o => { if (g || !o.userData || o.userData.wrapper) return; const s = forceOwn(o); if (s && FORCE_FILE.get(objRef(o)) !== s) g = true; }); if (g) out.add(t.file); }   // 1.15.262 : choix deja dans le fichier : tuile non modifiee
@@ -9367,7 +9415,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         delete n.matrix; n.translation = t.slice(0, 3); n.rotation = t.slice(3, 7); n.scale = t.slice(7, 10); stat.moved++; depuisExtras(n, o);   // 1.16.52
       }
       forceExtras(n, forceOwn(o), stat);   // 1.15.262 : fantome ou solide
-      porteExtras(n, porteOut(o, num)); doorExtras(J, n, doorOut(o)); pilExtras(n, objRef(o)); danExtras(n, objRef(o));   // 1.16.5 ; 1.16.8 ; 1.16.49
+      porteExtras(n, porteOut(o, num)); doorExtras(J, n, doorOut(o)); pilExtras(n, objRef(o)); danExtras(n, objRef(o)); lumExtras(n, objRef(o));   // 1.16.5 ; 1.16.8 ; 1.16.49
     }
     for (const [o, i] of ownI) { if (gone.has(i)) continue; if (CARRY_ORIG.has(o)) { trsSet(J.nodes[i], o); stat.moved++; } forceExtras(J.nodes[i], forceOwn(o), stat); porteExtras(J.nodes[i], porteOut(o, num)); doorExtras(J, J.nodes[i], doorOut(o)); }   // 1.15.288
     for (const g of model.children) {
@@ -9814,7 +9862,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? (CARRY.follow.length ? grpName(CARRY.follow.length + 1) : carryName(CARRY.node)) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
-    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
+    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
     closeTiles, releaseAnchor, get seaCenter() { return [seaCx, seaCz]; },

@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 29/12/2026 : 1.16.89 - faire éclairer un objet ; DJ actif : les visiteurs ne modifient plus
+- Clic long sur un objet qui n'éclaire pas, **Faire éclairer** : une lampe en son centre, avec couleur, force, portée et hauteur. Elle suit l'objet. **Ne plus faire éclairer** la retire. Pour tout visiteur si la région est modifiable.
+- Exports d'objet, de tuile et de région : `extras.lumiere` dans le GLB.
+- Demande de Klaatou : **tant qu'un DJ est actif, les visiteurs n'importent et ne modifient plus rien** ; portes, interrupteurs, sièges, danse et conduite restent permis. Un objet tenu retourne à la place où il était avant d'être pris.
+- **`presence_server.py` change** : à remplacer et à relancer.
+- Tests : `tests/objet_eclaire.py` (serveur ; deux visiteurs et un DJ, un GLB puis des tuiles). **Non essayé** : Windows, Edge, téléphone, une vraie région.
+
 ### 29/12/2026 : 1.16.88 - régler une lampe depuis la page
 - Clic long sur une lampe de l'OAR, **Régler la lumière** : allumée ou éteinte, couleur, force, portée ; vu aussitôt. **Réglages d'origine** annule. Lampe invisible ou hors d'atteinte : clic long sur son repère (Affichage, « Lampes »).
 - Partagé avec les visiteurs présents et les arrivants. Tout visiteur peut régler si la région est modifiable ; le créateur et le DJ dans tous les cas. Seul le réglage du créateur est gardé quand la région se vide.

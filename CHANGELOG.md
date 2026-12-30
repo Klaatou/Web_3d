@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 29/12/2026: 1.16.89 - making an object give light; DJ active: visitors no longer change anything
+- Long click on an object that gives no light, **Make it give light**: a lamp at its centre, with colour, strength, range and height. It follows the object. **Stop giving light** removes it. For any visitor if the region can be changed.
+- Object, tile and region exports: `extras.lumiere` in the GLB.
+- Asked by Klaatou: **while a DJ is active, visitors no longer import or change anything**; doors, switches, seats, dancing and driving stay allowed. An object being held goes back to where it was before being taken.
+- **`presence_server.py` changes**: to be replaced and restarted.
+- Tests: `tests/objet_eclaire.py` (server; two visitors and a DJ, one GLB then tiles). **Not tried**: Windows, Edge, phone, a real region.
+
 ### 29/12/2026: 1.16.88 - adjusting a lamp from the page
 - Long click on a lamp of the OAR, **Adjust the light**: on or off, colour, strength, range; seen at once. **Original settings** cancels it. Invisible or out-of-reach lamp: long click on its marker (Display, "Lamps").
 - Shared with the visitors present and the newcomers. Any visitor can adjust if the region can be changed; the creator and the DJ in all cases. Only what the creator sets is kept when the region empties.

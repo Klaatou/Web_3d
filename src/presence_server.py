@@ -1626,6 +1626,7 @@ ROOM_CR: set = set()     # salons dont une page a declare « Creator » (hello) 
 ROOM_NOIMP: dict = {}    # 1.15.280 : salon -> True : seul le createur importe des GLB (noImport de la page)
 ROOM_NOEDIT: dict = {}   # salon -> True : les visiteurs ne modifient pas les objets (option --no-edit-objects de la page)
 ROOM_NODRIVE: dict = {}  # salon -> True : les visiteurs ne conduisent pas les objets (option --no-drive-objects de la page)
+DJ_T: dict = {}          # 1.16.89 : salon -> heure ou le DJ a ete designe
 OBJ_MAX_REFS = 3000      # objets deplaces gardes par salon
 AV_CHUNK = 16000         # 1.16.71 : octets d'avatar par message vers une page : petits morceaux, pour ne pas retarder les positions
 AV_TOTAL = 512 * 1048576      # 1.16.71 : memoire occupee par tous les avatars personnels, tous salons confondus
@@ -1660,7 +1661,8 @@ def dance_ok(v):
 
 
 def light_ok(v):
-    """1.16.88 : lampe reglee : {o: 0/1 eteinte ou allumee, c: "#rrggbb", i: force 0 a 3, r: portee 0.1 a 60 m}, chacun facultatif, un au moins ; rend une copie sure ou None"""
+    """1.16.88 : lampe reglee : {o: 0/1 eteinte ou allumee, c: "#rrggbb", i: force 0 a 3, r: portee 0.1 a 60 m}, chacun facultatif, un au moins ; rend une copie sure ou None ;
+    1.16.89 : p : [x, y, z], place dans le repere de l'objet, seulement pour un objet qu'on fait eclairer"""
     if not isinstance(v, dict):
         return None
     out = {}
@@ -1672,13 +1674,21 @@ def light_ok(v):
         x = v.get(k)
         if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and lo <= x <= hi:
             out[k] = round(float(x), 3)
+    p = v.get("p")
+    if isinstance(p, list) and len(p) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and abs(x) <= 1e6 for x in p):
+        out["p"] = [round(float(x), 6) for x in p]
     return out or None
 
 
+def light_bon(ref, v):
+    """1.16.89 : une lampe de l'OAR (lum:x,y,z) n'a pas de place a elle ; un objet qu'on fait eclairer en a une"""
+    return light_ref({"ref": ref}) is not None and (v is None or ("p" in v) != ref.startswith("lum:"))
+
+
 def light_ref(m):
-    """1.16.88 : place de la lampe dans la region, comme sa cle de NOM.lights.json"""
-    r = m.get("ref")
-    return r if isinstance(r, str) and re.fullmatch(r"lum:-?\d{1,6}\.\d\d,-?\d{1,6}\.\d\d,-?\d{1,6}\.\d\d", r) else None
+    """1.16.88 : place de la lampe dans la region, comme sa cle de NOM.lights.json ; 1.16.89 : ou reference de l'objet qu'on fait eclairer"""
+    r = objs_clean_ref(m)
+    return r if r and (not r.startswith("lum:") or re.fullmatch(r"lum:-?\d{1,6}\.\d\d,-?\d{1,6}\.\d\d,-?\d{1,6}\.\d\d", r)) else None
 
 
 def veh_ok(v):
@@ -1749,7 +1759,7 @@ def objs_load(room):
                     da[ref] = {"v": w}
             for ref, e in (j.get("light") or {}).items():      # 1.16.88
                 w = light_ok(e.get("v")) if isinstance(e, dict) else None
-                if w and light_ref({"ref": ref}):
+                if light_bon(ref, w) and (w or (isinstance(e, dict) and e.get("v") is None and not ref.startswith("lum:"))):
                     lu[ref] = {"v": w}
             for ref, e in (j.get("imp") or {}).items():
                 if isinstance(ref, str) and isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{12}", str(e.get("id", ""))) and os.path.isfile(imp_path(room, e)):
@@ -1886,6 +1896,8 @@ def may_edit(peer, room, m=None):
             return True
     if isinstance(m, dict) and m.get("drv") is True:
         return not ROOM_NODRIVE.get(room)
+    if DJS.get(room) and DJS[room] != peer.id and not (isinstance(m, dict) and m.get("t") == "obj" and OBJ_HOLD.get(room, {}).get(m.get("ref")) == peer.id and time.monotonic() - DJ_T.get(room, 0) < 5):
+        return False      # 1.16.89 : un DJ est actif : les visiteurs ne modifient plus rien ; cinq secondes pour remettre a sa place l'objet tenu
     return not ROOM_NOEDIT.get(room)
 
 
@@ -2204,8 +2216,10 @@ async def dj_set(room, pid):
     """1.15.39 : le DJ du salon (pid ; 0 : personne) ; tout le salon, spectateurs compris, en est prevenu"""
     if pid:
         DJS[room] = pid
+        DJ_T[room] = time.monotonic()
     else:
         DJS.pop(room, None)
+        DJ_T.pop(room, None)
     await broadcast(room, {"t": "dj", "id": pid})
     if not pid and MUTED.get(room) and not SPEAKERS.get(room):      # 1.15.40 : plus de DJ ni d'orateur : les micros du public sont rendus
         await speaker_set(room, 0)
@@ -2594,6 +2608,7 @@ async def handler(ws):
                         objs_import_drop(room, ref)
                         dl.discard(ref)
                         OBJ_DANCE[room].pop(ref, None)
+                        OBJ_LUM[room].pop(ref, None)
                         OBJ_STATE[room].pop(ref, None)
                         OBJ_KEEP.get(room, set()).discard(ref)
                 else:
@@ -2685,13 +2700,14 @@ async def handler(ws):
             elif t == "objlight":
                 # 1.16.88 : lampe reglee : {t:'objlight', ref:'lum:x,y,z', v: {o, c, i, r} ou null (reglages d'origine)} ; tout visiteur si les objets sont modifiables ; le createur et le DJ toujours
                 ref, v = light_ref(m), light_ok(m.get("v"))
-                if ref is None or (v is None and m.get("v") is not None) or not (may_edit(peer, room) or DJS.get(room) == pid):
+                if ref is None or not light_bon(ref, v) or (v is None and m.get("v") is not None) or not (may_edit(peer, room) or DJS.get(room) == pid):
                     continue
                 objs_load(room)
                 lu = OBJ_LUM[room]
-                if v is None:
+                if v is None and (ref.startswith("lum:") or m.get("file") is not True):
                     lu.pop(ref, None)
-                    OBJ_KEEP.get(room, set()).discard(ref)
+                    if ref.startswith("lum:"):
+                        OBJ_KEEP.get(room, set()).discard(ref)
                 elif ref not in lu and len(lu) >= OBJ_MAX_REFS:
                     continue
                 else:
