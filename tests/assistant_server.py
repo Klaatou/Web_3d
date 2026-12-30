@@ -324,6 +324,12 @@ try:
     a = A.Assistant(regl([sv("B", "bon")]), docs, sc, c)
     a.services = [type("S", (), {"nom": "S", "demander": lambda s, m, attente=0: "Il y a Autumn Castle et Lagon ; voyez la carte des mondes.\nSOURCES: 0"})()]
     r = a.repondre("Avez-vous des châteaux ou un lagon ?", "fr"); rapport([s["title"] for s in r["sources"]] == ["Autumn Castle", "Lagon", "Carte des mondes"], "liens dans l'ordre de la reponse ; « Castle » dans « Autumn Castle » n'est pas cite", r)
+    # 1.16.92 : question generale, reponse de l'IA signalee par le programme
+    dit = lambda t, l="fr", q="C'est quoi l'hypergrid ?": (setattr(a, "services", [type("S", (), {"nom": "S", "demander": lambda s, m, attente=0: t})()]), a.repondre(q, l))[1]
+    for t in ("Un lien entre grilles.\nSOURCES: GENERAL", "Un lien entre grilles. SOURCES: GÉNÉRAL", "Un lien entre grilles.\n**SOURCES: general**"):
+        r = dit(t); rapport(r["answer"] == "Un lien entre grilles.\n\n" + A.GENERALE["fr"] and r["sources"] == [], "reponse generale : signalee, sans lien", r)
+    r = dit("A link between grids.\nSOURCES: GENERAL", "en", "What is the hypergrid?"); rapport(r["answer"].endswith(A.GENERALE["en"]), "en anglais", r)
+    r = dit("En général, on vole avec Début.\nSOURCES: 0"); rapport(A.GENERALE["fr"] not in r["answer"], "« general » dans la phrase : pas signale", r)
     rapport(A.lire_carte(str(tmp / "absent"), []) is None and A.lire_carte("", ["https://ADRESSE_DU_SITE"]) is None and A.Carte().chercher("combien de régions ?", "fr") == ("", []), "pas de carte : rien, sans erreur")
     (site / "categories.json").unlink(); s = A.lire_carte(str(site), ["https://site.example"]); rapport(s and "7 régions, 0 créateurs" in s.chercher("combien de régions ?", "fr")[0], "sans categories.json : les noms seulement")
 finally:

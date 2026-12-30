@@ -2590,7 +2590,7 @@ Un objet deplace se voit par les autres promeneurs, un porteur a la fois :
 - **Vieux serveur** (avant 1.15.30) : il ignore `obj`. L'objet bouge alors en local seulement, les autres ne le voient pas. Mets a jour le serveur (PROCEDURES.md § 6, etape 8).
 - **Essaye** : lots presence 1.15.30 a 1.15.32 : mouvement visible par un autre promeneur, message « deja pris ». **Non essaye** : un deplacement enregistre.
 
-### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.16.91)
+### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.16.92)
 
 Un programme à part, facultatif, sans lien avec le serveur de présence. Installation pas à pas : `PROCEDURES_SIMPLES.md` § 28 ; réglage : `REFERENCE_JSON.md` § 11.23 ; options : `REFERENCE_OPTIONS.md`.
 
@@ -2604,6 +2604,7 @@ Un programme à part, facultatif, sans lien avec le serveur de présence. Instal
   - **Questions comprises** (1.16.91), en français et en anglais : un nom mal écrit par le visiteur (`Ada Nort` pour `Ada Nord`) ou un seul mot du nom (« les régions de Nord ») ; « régions en ligne », c'est-à-dire présentes sur la carte, alors que « qui est en ligne ? » demande les visiteurs ; la suite de la question d'avant (« elles », « ses châteaux », « qui l'a créée ? »). Il ne retient que la dernière question.
   - **Visiteurs** : demandés au serveur de présence au moment de la question, comme le fait `carte.html`, et gardés 15 secondes ; des nombres seulement, jamais de pseudo. Serveur muet : il dit que le nombre est inconnu.
   - **Ce qui manque** au tableau (créateur, description) est dit « non renseigné ».
+- **Questions générales** (1.16.92) : à « c'est quoi l'hypergrid ? », si la documentation ne répond pas, l'IA répond avec ce qu'elle sait, et le programme ajoute que cela ne vient pas du site et reste à vérifier. Pour Web_3d, les régions, les personnes, les touches, les commandes et les adresses, sa consigne lui interdit de le faire : elle dit qu'elle ne sait pas.
 - **Limites** : 300 caractères par question, 10 questions par visiteur et 300 en tout par jour, 4 à la fois. Une question restée sans réponse ne compte pas.
 - **Journal** (clé `log`) : questions et réponses, sans adresse IP. Il montre ce qui manque dans la documentation.
 - **Relance** (1.16.67) : il regarde toutes les 3 secondes son programme, `assistant.json` et les documents de `--docs`. Quand leur contenu change, il se relance dans la même fenêtre, sans perdre les réponses en cours ni remettre les limites du jour à zéro. **r** puis **Entrée** le demande à la main. Si le nouveau réglage ou le nouveau programme est mauvais, il le dit et continue avec l'ancien. La page des scripts est relue sans relance.

@@ -2590,7 +2590,7 @@ A moved object is seen by the other walkers, one holder at a time:
 - **Old server** (before 1.15.30): it ignores `obj`. The object then moves locally only, the others do not see it. Update the server (PROCEDURES.md § 6, step 8).
 - **Tried**: presence lots 1.15.30 to 1.15.32: movement visible by another walker, "already taken" message. **Not tried**: a saved displacement.
 
-### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.16.91)
+### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.16.92)
 
 A separate, optional program, not linked to the presence server. Step by step installation: `SIMPLE_PROCEDURES.md` § 28; settings: `REFERENCE_JSON.md` § 11.23; options: `REFERENCE_OPTIONS.md`.
 
@@ -2604,6 +2604,7 @@ A separate, optional program, not linked to the presence server. Step by step in
   - **Questions understood** (1.16.91), in French and in English: a name misspelt by the visitor (`Ada Nort` for `Ada Nord`) or a single word of the name ("regions by Nord"); "regions online", which means present on the map, whereas "who is online?" asks for the visitors; what follows from the previous question ("they", "his castles", "who made it?"). It only remembers the last question.
   - **Visitors**: asked from the presence server at the time of the question, as `carte.html` does, and kept for 15 seconds; numbers only, never a nickname. Silent server: it says that the number is unknown.
   - **What is missing** in the table (creator, description) is said to be "not given".
+- **General questions** (1.16.92): asked "what is the hypergrid?", if the documentation does not answer, the AI answers with what it knows, and the program adds that this does not come from the site and is to be checked. For Web_3d, the regions, the people, the keys, the commands and the addresses, its instructions forbid it: it says that it does not know.
 - **Limits**: 300 characters per question, 10 questions per visitor and 300 in all per day, 4 at a time. A question left without an answer does not count.
 - **Log** (`log` key): questions and answers, without IP address. It shows what is missing in the documentation.
 - **Restart** (1.16.67): every 3 seconds it looks at its program, `assistant.json` and the documents of `--docs`. When their content changes, it restarts in the same window, without losing the answers in progress nor resetting the limits of the day. **r** then **Enter** asks for it by hand. If the new settings or the new program are bad, it says so and goes on with the old ones. The scripts page is read again without a restart.

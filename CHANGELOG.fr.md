@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.92 - assistant IA : questions générales
+- Demande de Klaatou : l'IA peut répondre avec ce qu'elle sait à une question générale (OpenSim, hypergrid, Second Life, avatars, 3D) quand la documentation n'y répond pas. Le programme ajoute alors que la réponse ne vient pas du site et reste à vérifier.
+- Web_3d, régions, personnes, touches, options, commandes, adresses, prix, dates : comme avant, elle dit qu'elle ne sait pas.
+- Seul `assistant_server.py` change.
+- Tests : `tests/assistant_server.py`, avec de fausses IA. **Non essayé** : Windows, une vraie IA (c'est une consigne : un petit modèle peut s'en écarter).
+
 ### 30/12/2026 : 1.16.91 - assistant IA : questions sur la carte mieux comprises
 - Signalé par Klaatou : à « combien de regions de ... sont en ligne », avec un nom mal écrit, l'assistant donnait les visiteurs du moment au lieu des régions du créateur, puis renvoyait vers Discord.
 - **Nom mal écrit** par le visiteur : le créateur le plus ressemblant est pris, et la réponse le dit à l'IA. **Un seul mot du nom** suffit (« les régions de Nord ») quand un seul créateur le porte.

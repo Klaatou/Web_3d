@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.92 - AI assistant: general questions
+- Asked by Klaatou: the AI may answer a general question (OpenSim, hypergrid, Second Life, avatars, 3D) with what it knows when the documentation does not answer it. The program then adds that the answer does not come from the site and is to be checked.
+- Web_3d, regions, people, keys, options, commands, addresses, prices, dates: as before, it says that it does not know.
+- Only `assistant_server.py` changes.
+- Tests: `tests/assistant_server.py`, with fake AIs. **Not tried**: Windows, a real AI (this is an instruction: a small model may stray from it).
+
 ### 30/12/2026: 1.16.91 - AI assistant: questions about the map better understood
 - Reported by Klaatou: asked "how many regions by ... are online" with a misspelt name, the assistant gave the visitors right now instead of the regions of the creator, then sent the visitor to Discord.
 - **Name misspelt** by the visitor: the creator with the closest name is taken, and the AI is told so. **A single word of the name** is enough ("regions by Nord") when only one creator has it.
