@@ -2369,7 +2369,7 @@ function createViewer(container, cfg0, loader) {
   const PRES_TRIES_NEVER = 5, PRES_TRIES_LOST = 12;   // essais de connexion consecutifs avant d'arreter jusqu'au rechargement : jamais ouverte / ouverte puis perdue
   const r2 = v => Math.round(v * 100) / 100, r4 = v => Math.round(v * 1e4) / 1e4;
   const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24);
-  function pStatus(state, reason, stopped) { P.state = state; if (onPresence) onPresence({ state, count: state === 'online' ? P.peers.size + (walking ? 1 : 0) : 0, spectator: !walking, reason: reason || '', stopped: !!stopped }); }
+  function pStatus(state, reason, stopped) { P.state = state; if (onPresence) onPresence({ state, count: state === 'online' ? [...P.peers.values()].filter(q => !q.guide).length + (walking ? 1 : 0) : 0, spectator: !walking, reason: reason || '', stopped: !!stopped }); }
   function setMyName(n) { n = cleanName(n); if (!n) return; P.name = n; if (onName) onName(n); }
   function makeLabel(text) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
@@ -2990,11 +2990,18 @@ function createViewer(container, cfg0, loader) {
     scene.remove(g); const b = g.userData.bodyG; if (b && b.userData.glb) { b.parent.remove(b); avatarCorpsLibere(b); }   // 1.16.69 : geometrie et images de l'avatar personnel gardees
     g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && !o.material.map.userData.shared) o.material.map.dispose(); o.material.dispose(); } });
   }
+  // 1.16.96 : le guide IA (Orbia) : une sphere doree qui flotte a hauteur de tete, entouree d'un anneau ; « (IA) » apres son nom, partout. Ni jambes ni marche ; il ne compte pas parmi les visiteurs
+  const nomIA = n => tr('core.guide.name', cleanName(n) || '?');
+  function avatarGuide(g) {
+    const u = g.userData, b = new THREE.Group(), or = o => new THREE.MeshStandardMaterial(Object.assign({ color: 0xffc93c, emissive: 0xb87400, emissiveIntensity: 0.55, metalness: 0.35, roughness: 0.3 }, o)); avatarCorpsLibere(u.bodyG); u.bodyG.parent.remove(u.bodyG);
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24), or({})), a = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.012, 8, 48), or({ emissiveIntensity: 0.9 })); a.rotation.x = Math.PI / 2 - 0.35; b.add(s, a); b.children.forEach(o => { o.position.y = 1.5; }); b.userData.limbs = [];
+    u.ech.add(b); u.bodyG = b; if (u.beacon) { g.remove(u.beacon); disposeObject(u.beacon); u.beacon = null; }
+  }
   function addPeer(q) {
     if (!q || q.id === P.id || P.peers.has(q.id)) return;
     const av = Number.isInteger(q.av) && q.av >= 0 && q.av < AV_N ? q.av : 0;   // 1.14.34 : un ancien serveur n'envoie rien : quille
-    const g = makeAvatar(q.name, q.color | 0, av, null, q.gait); avTaille(g, q.cm); g.visible = false; scene.add(g);
-    const peer = { id: q.id, name: q.name, color: q.color | 0, av, k: typeof q.k === 'string' ? q.k.slice(0, 24) : '', g, tx: 0, ty: 0, tz: 0, tyaw: 0 };
+    const guide = q.guide === 1, g = makeAvatar(guide ? nomIA(q.name) : q.name, guide ? 0xffc93c : q.color | 0, av, null, q.gait); if (guide) avatarGuide(g); avTaille(g, guide ? 175 : q.cm); g.visible = false; scene.add(g);
+    const peer = { id: q.id, name: q.name, color: guide ? 0xffc93c : q.color | 0, av, guide, k: typeof q.k === 'string' ? q.k.slice(0, 24) : '', g, tx: 0, ty: 0, tz: 0, tyaw: 0 };
     peer.glb = avOk(q.glb); g.userData.fly = q.fly === true;   // 1.16.71
     g.userData.sit = q.sit === true; g.userData.lie = q.lie === true; g.userData.inc = incOk(q.inc); g.userData.danse = danRef(q.dance);   // 1.16.10 ; 1.16.46 ; 1.16.51 ; 1.16.77
     if (Array.isArray(q.p)) { peer.tx = q.p[0]; peer.ty = q.p[1]; peer.tz = q.p[2]; peer.tyaw = q.yaw || 0; g.position.set(peer.tx, peer.ty, peer.tz); g.rotation.y = peer.tyaw; g.visible = true; }
@@ -3040,7 +3047,7 @@ function createViewer(container, cfg0, loader) {
     for (const q of P.peers.values()) {
       if (!q.g.visible) continue;
       const dx = q.tx - ref.x, dz = q.tz - ref.z;
-      out.push({ id: q.id, name: q.name, k: q.k, color: q.color, dist: Math.hypot(dx, dz), dy: q.ty - ref.y, dir: Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz) * 180 / Math.PI, marked: MARK.id === q.id });
+      out.push({ id: q.id, name: q.guide ? nomIA(q.name) : q.name, k: q.k, color: q.color, guide: q.guide, dist: Math.hypot(dx, dz), dy: q.ty - ref.y, dir: Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz) * 180 / Math.PI, marked: MARK.id === q.id });
     }
     return out.sort((a, b) => a.dist - b.dist);
   }
@@ -3251,7 +3258,7 @@ function createViewer(container, cfg0, loader) {
     if (walking && V.pv.st !== 'on') {
       const me = W.pos;
       for (const q of P.peers.values()) {
-        if (seen.has(q.id) || V.fail.has(q.id) || !q.g.visible || (q.k && P.ignored.has(q.k))) { V.near.delete(q.id); continue; }
+        if (q.guide || seen.has(q.id) || V.fail.has(q.id) || !q.g.visible || (q.k && P.ignored.has(q.k))) { V.near.delete(q.id); continue; }
         if (Math.hypot(q.tx - me.x, q.ty - me.y, q.tz - me.z) <= (V.near.has(q.id) ? VOICE_DROP : VOICE_RANGE)) { V.near.add(q.id); near.push({ id: q.id, name: q.name, k: q.k }); } else V.near.delete(q.id);
       }
     } else V.near.clear();
@@ -3400,7 +3407,7 @@ function createViewer(container, cfg0, loader) {
   function vLinksNear(now) {
     const sp = V.speaker, iAmSp = !!sp && sp === P.id, me = W.pos, cand = [];
     for (const q of P.peers.values()) {
-      if (!q.g.visible) continue;
+      if (!q.g.visible || q.guide) continue;
       const d = Math.hypot(q.tx - me.x, q.ty - me.y, q.tz - me.z), ign = !!q.k && P.ignored.has(q.k), lk = V.links.get(q.id), spRel = !!sp && (q.id === sp || iAmSp);
       cand.push({ q, d, spRel, want: !ign && (spRel || (!(V.mute && sp) && d <= (lk ? VOICE_DROP : VOICE_RANGE))), ign });
     }
@@ -3459,18 +3466,18 @@ function createViewer(container, cfg0, loader) {
       liveSent = '[]'; liveSend();   // 1.13.21 : reconnexion : la zone radio ou je me trouve
       if (onChat && cfg.chat !== false) (m.history || []).forEach(h => onChat({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, 200), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined }));
     }
-    else if (m.t === 'join') { const had = P.peers.has(m.id) || m.id === P.id; addPeer(m); pStatus('online'); if (onChat && cfg.chat !== false) onChat({ system: true, text: tr('core.joined', cleanName(m.name) || '?') }); if (!had && onPeer) onPeer('join', cleanName(m.name) || '?'); }   // v36 : onPeer = visiteur EN PROMENADE qui arrive ou part (jamais moi, jamais la liste initiale)
-    else if (m.t === 'leave') { const q = P.peers.get(m.id); removePeer(m.id); pStatus('online'); if (q && onChat && cfg.chat !== false) onChat({ system: true, text: tr('core.left', q.name) }); if (q && onPeer) onPeer('leave', q.name); }
+    else if (m.t === 'join') { const had = P.peers.has(m.id) || m.id === P.id; addPeer(m); pStatus('online'); if (m.guide === 1) return; /* 1.16.96 : le guide arrive sans bruit */ if (onChat && cfg.chat !== false) onChat({ system: true, text: tr('core.joined', cleanName(m.name) || '?') }); if (!had && onPeer) onPeer('join', cleanName(m.name) || '?'); }   // v36 : onPeer = visiteur EN PROMENADE qui arrive ou part (jamais moi, jamais la liste initiale)
+    else if (m.t === 'leave') { const q = P.peers.get(m.id); removePeer(m.id); pStatus('online'); if (q && q.guide) return; if (q && onChat && cfg.chat !== false) onChat({ system: true, text: tr('core.left', q.name) }); if (q && onPeer) onPeer('leave', q.name); }
     else if (m.t === 'chat' && cfg.chat !== false) {
       const text = String(m.text || '').slice(0, 200), q = P.peers.get(m.id);
       if (q && q.k && P.ignored.has(q.k)) return;   // 1.12.30 : visiteur ignore : ni ligne de chat ni bulle
       if (q) showBubble(q, text);
-      if (onChat) onChat({ id: m.id, name: cleanName(m.name) || (q && q.name) || '?', text, self: m.id === P.id, history: false, n: Number.isFinite(m.n) ? m.n : undefined, ts: Number.isFinite(m.ts) ? m.ts : undefined });
+      if (onChat) onChat({ id: m.id, name: q && q.guide ? nomIA(q.name) : cleanName(m.name) || (q && q.name) || '?', text, self: m.id === P.id, history: false, n: Number.isFinite(m.n) ? m.n : undefined, ts: Number.isFinite(m.ts) ? m.ts : undefined });
     }
     else if (m.t === 'dm') {   // 1.12.30 : message prive (le serveur ne le garde pas) ; un ignore n'arrive jamais jusqu'a la page
       const k = typeof m.k === 'string' ? m.k.slice(0, 24) : '', self = m.self === true;
       if (!onDM || cfg.chat === false || (!self && k && P.ignored.has(k))) return;
-      onDM({ id: m.id, name: cleanName(m.name) || '?', k, text: String(m.text || '').slice(0, 200), self, ts: Number.isFinite(m.ts) ? m.ts : Date.now() / 1000 });
+      const g = P.peers.get(m.id); onDM({ id: m.id, name: g && g.guide ? nomIA(g.name) : cleanName(m.name) || '?', k, text: String(m.text || '').slice(0, 200), self, ts: Number.isFinite(m.ts) ? m.ts : Date.now() / 1000 });
     }
     else if (m.t === 'dmerr') { if (onDMErr) onDMErr({ to: m.to, why: String(m.why || '').slice(0, 12) }); }
     else if (m.t === 'sync') syMsg(m);
@@ -10168,7 +10175,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     },
     blinkBubble: blinkStart, blinkStop, get blinking() { return BL.on; }, set onBlink(f) { onBlink = f; }, set onBlinkEnd(f) { onBlinkEnd = f; },
     setName(n) { P.name = cleanName(n); if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'name', name: P.name })); },
-    getPresence() { return { state: P.state, id: P.id, opened: P.opened, stopped: P.stopped, tries: P.retry, closeCode: P.closeCode, closeReason: P.closeReason, dm: P.dm, peers: [...P.peers.values()].map(q => ({ id: q.id, name: q.name, k: q.k, screen: peerScreen(q), pos: q.g.position.toArray(), visible: q.g.visible, bubble: !!q.bubble, bubbleVisible: !!q.bubble && q.bubble.visible, labelVisible: (q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse) || { visible: null }).visible, blinking: !!q.blink, blinkHidden: q.blinkHidden || 0, color: q.color, av: q.av, stack: avatarStack(q) })) }; }, get walking() { return walking; },
+    getPresence() { return { state: P.state, id: P.id, opened: P.opened, stopped: P.stopped, tries: P.retry, closeCode: P.closeCode, closeReason: P.closeReason, dm: P.dm, peers: [...P.peers.values()].map(q => ({ id: q.id, name: q.name, guide: q.guide, k: q.k, screen: peerScreen(q), pos: q.g.position.toArray(), visible: q.g.visible, bubble: !!q.bubble, bubbleVisible: !!q.bubble && q.bubble.visible, labelVisible: (q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse) || { visible: null }).visible, blinking: !!q.blink, blinkHidden: q.blinkHidden || 0, color: q.color, av: q.av, stack: avatarStack(q) })) }; }, get walking() { return walking; },
     walkTick(dt) { if (walking) walkStep(dt); },
     refreshCollision() { KFM.ver++; if (TL.on) { mgridBuild(); for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },

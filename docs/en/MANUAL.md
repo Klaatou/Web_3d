@@ -2614,6 +2614,19 @@ A separate, optional program, not linked to the presence server. Step by step in
 - **On a Linux server**: service model `deploy/web3d-assistant.service` (**not tried**).
 - **Tried**: `tests/assistant_server.py`, with fake AIs; by Klaatou on 28/12/2026: a local AI, Groq, OpenRouter, French, English, Italian, German, Cloudflare tunnel. The map (1.16.87): with a real `presence_server.py` and fake AIs. **Not tried**: the restart on Windows; the map read through Cloudflare.
 
+### 10.33 Orbia, the AI guide in the regions: `--guide-key` (1.16.96)
+
+Orbia is an AI that enters a region like a visitor, as a golden sphere floating at head height, and answers questions in the chat. The program that makes it speak, `orbia.py`, **is not delivered yet**; this paragraph describes what the presence server and the page can already do.
+
+- **The key**: `presence_server.py --guide-key SECRET` (at least 8 characters). Only a program that presents it enters as a guide. Without this option, nobody can. `--guide-name` changes the name (Orbia by default).
+- **Its name is protected**: a visitor who asks for it, even followed by "(AI)", gets a `Visiteur#...` name. The page writes "(AI)" after the name of the guide, everywhere.
+- **It does not count**: neither in the number of visitors of the page, nor on the world map, nor in the visit log, nor in `--max-per-ip` and `--max-per-room`.
+- **When it is there**: one guide per room, and only if there is somebody; when the region empties, the server makes it leave. It arrives without a message or a sound.
+- **What it can do**: move, speak in the chat, write in private. The server ignores everything else: objects, doors, DJ, versions. It does not appear in the voice lists.
+- **Where to find it**: "Visitors" window (click on the number of visitors), to join it or write to it.
+- **An older page** shows it as an ordinary visitor.
+- **Tried**: `tests/guide_ia.py`, with a fake Orbia.
+
 ## 11. JSON file reference (v43)
 
 The reference of the JSON files, field by field, is a separate document: `REFERENCE_JSON.md`. It covers `NOM.config.json`, `NOM.zones.json`, `default.json`, `regions.json`, `NOM.tiles.json`, `NOM.reglages.json`, `disposition.json`, the presence server files and the JSON files of a modular region. The samples, complete and valid, are in `docs/samples/`. **The numbering 11.1 to 11.12 is kept**: a "§ 11.x" reference written in this manual or elsewhere points to the section with the same number of `REFERENCE_JSON.md`.

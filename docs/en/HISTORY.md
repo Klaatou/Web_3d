@@ -800,6 +800,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 30/12/2026 |            | 1.16.93 | Batch 1.16.93 : AI assistant: visitor sheet: Web_3d, OpenSim, hypergrid |
 | 30/12/2026 |            | 1.16.94 | Batch 1.16.94 : personal backup, shared versions: restoring in an online region, everyone chooses what to show |
 | 30/12/2026 |            | 1.16.95 | Batch 1.16.95 : `GLB_RESOURCES.md`, sites of 3D resources; AI assistant: "general answer" note corrected |
+| 30/12/2026 |            | 1.16.96 | Batch 1.16.96 : Orbia, the AI guide, first part: the sphere, its key, its counts |
 
 ## Useful commands
 

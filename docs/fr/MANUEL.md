@@ -2614,6 +2614,19 @@ Un programme à part, facultatif, sans lien avec le serveur de présence. Instal
 - **Sur un serveur Linux** : modèle de service `deploy/web3d-assistant.service` (**non essayé**).
 - **Essayé** : `tests/assistant_server.py`, avec de fausses IA ; par Klaatou le 28/12/2026 : une IA locale, Groq, OpenRouter, français, anglais, italien, allemand, tunnel Cloudflare. La carte (1.16.87) : avec un vrai `presence_server.py` et de fausses IA. **Non essayé** : la relance sous Windows ; la carte lue à travers Cloudflare.
 
+### 10.33 Orbia, le guide IA dans les régions : `--guide-key` (1.16.96)
+
+Orbia est une IA qui entre dans une région comme un visiteur, sous la forme d'une sphère dorée qui flotte à hauteur de tête, et répond aux questions dans le chat. Le programme qui la fait parler, `orbia.py`, **n'est pas encore livré** ; ce paragraphe décrit ce que le serveur de présence et la page savent déjà faire.
+
+- **La clé** : `presence_server.py --guide-key SECRET` (8 caractères au moins). Seul un programme qui la présente entre comme guide. Sans cette option, personne ne le peut. `--guide-name` change le nom (par défaut Orbia).
+- **Son nom est protégé** : un visiteur qui le demande, même suivi de « (IA) », reçoit un nom `Visiteur#...`. La page écrit « (IA) » après le nom du guide, partout.
+- **Elle ne compte pas** : ni dans le nombre de visiteurs de la page, ni sur la carte des mondes, ni dans le journal des visites, ni dans `--max-per-ip` et `--max-per-room`.
+- **Quand elle est là** : un guide par salon, et seulement s'il y a quelqu'un ; quand la région se vide, le serveur la fait partir. Elle arrive sans message ni son.
+- **Ce qu'elle peut faire** : bouger, parler dans le chat, écrire en privé. Le serveur ignore tout le reste : objets, portes, DJ, versions. Elle n'apparaît pas dans les listes de la voix.
+- **Où la trouver** : fenêtre « Visiteurs » (clic sur le nombre de visiteurs), pour la rejoindre ou lui écrire.
+- **Une page plus ancienne** la montre comme un visiteur ordinaire.
+- **Essayé** : `tests/guide_ia.py`, avec une fausse Orbia.
+
 ## 11. Référence des fichiers JSON (v43)
 
 La référence des fichiers JSON, champ par champ, est un document à part : `REFERENCE_JSON.md`. Elle couvre `NOM.config.json`, `NOM.zones.json`, `default.json`, `regions.json`, `NOM.tiles.json`, `NOM.reglages.json`, `disposition.json`, les fichiers du serveur de présence et les fichiers JSON d'une région modulaire. Les exemples, complets et valides, sont dans `docs/samples/`. **La numérotation 11.1 à 11.12 est conservée** : un renvoi « § 11.x » écrit dans ce manuel ou ailleurs désigne la section du même numéro de `REFERENCE_JSON.md`.

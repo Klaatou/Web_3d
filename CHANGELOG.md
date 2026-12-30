@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.96 - Orbia, the AI guide, first part
+- Asked and named by Klaatou: an AI in the regions, as a **golden sphere** floating at head height. This batch prepares the page and the server; the program that makes it speak comes next.
+- `presence_server.py`: `--guide-key` (without it, nothing changes) and `--guide-name`. It counts in no number and no limit, can only move and speak, and its name is refused to visitors.
+- The page writes "(AI)" after its name and does not announce its arrival.
+- **`presence_server.py` changes**: to be replaced and restarted.
+- Tests: `tests/guide_ia.py`, with a fake Orbia. **Not tried**: Windows, Edge, phone.
+
 ### 30/12/2026: 1.16.95 - a page of sites where to find 3D resources; AI assistant: note corrected
 - Asked by Klaatou: `docs/fr/RESSOURCES_GLB.md` and `docs/en/GLB_RESOURCES.md` give sites to find or make objects, scenery and avatars in GLB, and OARs, with their licence. The AI assistant reads this page.
 - AI assistant: an answer taken from the documentation, which the AI wrongly called "general", no longer carries the "general answer" note.

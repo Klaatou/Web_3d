@@ -403,7 +403,7 @@ def log(kind, room, who, extra=""):
 
 
 class Peer:
-    __slots__ = ("ver", "ver_t", "id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "gait", "cm", "cm_t", "dance", "dance_t", "hist_t",
+    __slots__ = ("guide", "ver", "ver_t", "id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "gait", "cm", "cm_t", "dance", "dance_t", "hist_t",
                  "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "lie", "inc", "creator", "imp_t", "touched", "fly", "glb", "glbup", "glb_t", "glb_task")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
@@ -414,6 +414,7 @@ class Peer:
         self.gait = 0                          # 1.16.79 : 1 : marche souple choisie
         self.dance, self.dance_t = "", 0.0      # 1.16.77 : objet qui le fait danser
         self.cm, self.cm_t = 175, 0.0      # 1.16.74 : taille de l'avatar en centimetres
+        self.guide = False        # 1.16.96 : guide IA (cle --guide-key) : montre a part, compte nulle part
         self.ver, self.ver_t = "", 0.0      # 1.16.94 : version affichee ("" : la region)
         self.creator, self.imp_t = False, 0.0      # 1.15.246 : la page a declare Creator (hello) ; heure de la derniere demande de GLB importe
         self.fly = False          # 1.16.71 : en vol (pos avec fly: true)
@@ -451,6 +452,8 @@ class Peer:
 
     def public(self):
         d = {"id": self.id, "name": self.name, "color": self.color, "k": peer_key(self)}   # 1.12.30 : cle stable (pour « ignorer » cote page)
+        if self.guide:
+            d["guide"] = 1         # 1.16.96 : la page le montre en sphere doree, « (IA) » apres le nom
         if self.av:
             d["av"] = self.av      # 1.14.34 : type d'avatar, seulement s'il n'est pas la quille
         if self.cm != 175:
@@ -478,6 +481,9 @@ class Peer:
 
 
 # ----------------------------------------------------------------- registre des noms
+GUIDE_NOMS: set = set()      # 1.16.96 : noms du guide IA, simplifies (avec --guide-key seulement)
+
+
 class Registry:
     """Nom -> clé de navigateur (hachée). Persistant. Un nom inutilisé depuis --name-ttl-days est libéré.
     1.10.28 : au plus `limit` pseudos reserves (--max-names) : au-dela, un nouveau venu garde un nom suffixe (#code), non reserve."""
@@ -520,7 +526,7 @@ class Registry:
         base = clean_name(requested)
         key = norm_name(base)
         suffix = "#" + self.code(uidh)
-        if not base or not key:
+        if not base or not key or (GUIDE_NOMS and key in GUIDE_NOMS):      # 1.16.96 : personne ne prend le nom du guide IA, meme avec un suffixe
             return "Visiteur" + suffix, False
         owner = self.names.get(key)
         if owner and owner != uidh:
@@ -1639,10 +1645,15 @@ async def hold_free(peer, ref=None):
         await obj_cast(ks, {"t": "objdrop", "id": peer.id, "ref": r}, exclude=peer)
 
 
+def guides(room):
+    """1.16.96 : le guide IA du salon (liste vide ou d'un seul)"""
+    return [p for p in ROOMS.get(room, {}).values() if p.guide]
+
+
 def walkers(room, idle=False):
     """promeneurs du salon ; sans idle, les promeneurs muets (1.10.37) n'en font pas partie (comptes, liste envoyee aux nouveaux, carte) ;
-    avec idle=True, ils comptent (places de --max-per-room et des createurs : un muet garde la sienne tant qu'il est connecte)"""
-    return [p for p in ROOMS.get(room, {}).values() if not p.spectator and (idle or not p.idle)]
+    avec idle=True, ils comptent (places de --max-per-room et des createurs : un muet garde la sienne tant qu'il est connecte) ; le guide IA (1.16.96) n'en fait jamais partie"""
+    return [p for p in ROOMS.get(room, {}).values() if not p.spectator and not p.guide and (idle or not p.idle)]
 
 
 # ----------------------------------------------------------------- 1.15.246 : objets partages d'un salon (place, taille, effaces, GLB importes)
@@ -2479,7 +2490,7 @@ async def idle_loop():
         now = time.monotonic()
         for room in list(ROOMS):
             for p in list(ROOMS.get(room, {}).values()):
-                if not p.spectator and not p.idle and p.walk0 is not None and now - max(p.last, p.walk0) > limite:
+                if not p.spectator and not p.guide and not p.idle and p.walk0 is not None and now - max(p.last, p.walk0) > limite:
                     await idle_walker(p, now)
 
 
@@ -2502,20 +2513,25 @@ def map_names():
 
 
 def map_key_ok(ip, key):
-    """vrai si la demande de la carte presente la bonne cle --map-names-key ; 5 cles refusees par minute et par adresse au plus ; sans cle, rien n'est compte"""
-    if not OPTS.map_names_key or not key:
+    """vrai si la demande de la carte presente la bonne cle --map-names-key"""
+    return key_ok(ip, key, OPTS.map_names_key, "py.presence.ev.mapnames")
+
+
+def key_ok(ip, key, bonne, ev):
+    """vrai si la cle presentee est la bonne ; 5 cles refusees par minute et par adresse au plus ; sans cle, rien n'est compte ; 1.16.96 : sert aussi au guide IA"""
+    if not bonne or not key:
         return False
     now = time.time()
     ipk = ip_group(ip)
     tries = [x for x in MTRY.get(ipk, []) if now - x < 60]
     MTRY[ipk] = tries
     if len(tries) >= 5:
-        log(_tr("py.presence.ev.mapnames"), "", f"ip {ip_for_log(ip)}", _tr("py.presence.visits.rate"))
+        log(_tr(ev), "", f"ip {ip_for_log(ip)}", _tr("py.presence.visits.rate"))
         return False
-    good = hmac.compare_digest(hashlib.sha256(str(key)[:200].encode("utf-8")).digest(), hashlib.sha256(OPTS.map_names_key.encode("utf-8")).digest())
+    good = hmac.compare_digest(hashlib.sha256(str(key)[:200].encode("utf-8")).digest(), hashlib.sha256(bonne.encode("utf-8")).digest())
     if not good:
         tries.append(now)
-        log(_tr("py.presence.ev.mapnames"), "", f"ip {ip_for_log(ip)}", _tr("py.presence.visits.badkey"))
+        log(_tr(ev), "", f"ip {ip_for_log(ip)}", _tr("py.presence.visits.badkey"))
     return good
 
 
@@ -2590,7 +2606,7 @@ async def handler(ws):
             return
         if isinstance(msg, dict) and msg.get("t") == "rooms":
             await ws.send(json.dumps({"t": "rooms", "rooms": {name: len(walkers(name)) for name in ROOMS if walkers(name)},
-                                      "visitors": {name: len(peers_in) for name, peers_in in ROOMS.items() if peers_in},   # v47 : promeneurs et spectateurs, par salon
+                                      "visitors": {name: n for name, n in ((name, sum(1 for p in peers_in.values() if not p.guide)) for name, peers_in in ROOMS.items()) if n},   # v47 : promeneurs et spectateurs, par salon
                                       "spectators": sum(1 for p in all_peers() if p.spectator),
                                       **(dict(zip(("names", "viewers"), map_names())) if map_key_ok(ip, msg.get("key")) else {})}, separators=(",", ":")))
             return
@@ -2606,7 +2622,17 @@ async def handler(ws):
                 return
         uid = str(msg.get("uid") or "")[:128]
         uidh = REG.hash(uid) if len(uid) >= 16 else "anon-" + secrets.token_hex(8)
-        spectator = bool(msg.get("spectator"))
+        guide = msg.get("guide") is not None      # 1.16.96 : guide IA : {t:'hello', room, name, uid, guide: cle} ; il vient seulement s'il y a quelqu'un, un par salon
+        if guide:
+            why = "off" if not OPTS.guide_key else "key" if not key_ok(ip, msg.get("guide"), OPTS.guide_key, "py.presence.ev.guide") else "empty" if not any(not p.guide for p in ROOMS.get(room, {}).values()) else ""
+            if why:
+                await ws.send(json.dumps({"t": "guideerr", "why": why}))
+                return
+            for g in guides(room):      # l'ancien, dont la connexion n'est pas encore tombee
+                await g.ws.close()
+            PER_IP[ipk] -= 1      # ne prend pas de place dans la limite par adresse
+            counted = False
+        spectator = bool(msg.get("spectator")) and not guide
         eb = is_banned(uidh, ip, room)
         if eb:
             await ws.send(json.dumps({"t": "banned", "reason": eb.get("reason", ""), "until": eb.get("until", 0)}))
@@ -2617,6 +2643,8 @@ async def handler(ws):
                 await ws.send(json.dumps({"t": "full"}))
                 log(_tr("py.presence.ev.refuse"), room, f"ip {ip_for_log(ip)}", _tr("py.presence.trop_de_spectateurs"))
                 return
+        elif guide:
+            pass
         elif len(walkers(room, True)) >= OPTS.max_per_room or sum(len(r) for r in ROOMS.values()) >= OPTS.max_total or creator_full(cr):
             await ws.send(json.dumps({"t": "full"}))
             log(_tr("py.presence.ev.refuse"), room, f"ip {ip_for_log(ip)}", _tr("py.presence.salon_plein"))
@@ -2627,7 +2655,10 @@ async def handler(ws):
         peer.av = announced_av(msg.get("av")) or 0
         peer.cm = announced_cm(msg.get("cm")) or 175
         peer.gait = 1 if msg.get("gait") == 1 else 0
-        if not spectator:
+        peer.guide = guide
+        if guide:
+            peer.name = peer.vname = OPTS.guide_name
+        elif not spectator:
             peer.name, _ = REG.resolve(uidh, msg.get("name"), persistent=not uidh.startswith("anon-"))
             peer.vname = peer.name
         elif OPTS.map_names_key or OPTS.visits_names:
@@ -2636,18 +2667,19 @@ async def handler(ws):
                 peer.label = nom_vue
             if OPTS.visits_names:
                 peer.vname = nom_vue      # 1.10.13 : visiteur en vue globale : le pseudo que sa page envoie (non reserve), note au journal des visites ; remplace par le pseudo reserve s'il se met a marcher
-        existing = [p.public() for p in walkers(room)]
+        existing = [p.public() for p in walkers(room) + guides(room)]
         peers = ROOMS.setdefault(room, {})      # v51 : créé ici seulement (un refus plus haut ne laisse plus de salon vide)
         peers[pid] = peer
         objs_load(room)
-        creator_declare(peer, room, msg)
+        if not guide:
+            creator_declare(peer, room, msg)
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm,
                                   "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), "mute": bool(MUTED.get(room)),
                                   "vers": vers_list(room),
                                   "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room), "doors": doors_welcome(room), "avmax": OPTS.avatar_max_mb, **objs_welcome(room)},
                                  separators=(",", ":")))
-        log(_tr("py.presence.ev.connect"), room, peer.who(), "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
+        log(_tr("py.presence.ev.connect"), room, peer.who(), _tr("py.presence.ev.guide") if guide else "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
         if not spectator:
             await broadcast(room, dict(peer.public(), t="join"), exclude=peer)
         await vers_back(peer, room)      # 1.16.94 : l'auteur d'une version est revenu
@@ -2659,6 +2691,8 @@ async def handler(ws):
             if not isinstance(m, dict):
                 continue
             t = m.get("t")
+            if guide and t not in ("pos", "chat", "dm"):      # 1.16.96 : il bouge et il parle, rien d'autre : aucun pouvoir sur la region
+                continue
             ok = okey(peer)      # 1.16.94 : ou vont les modifications d'objets : la region, ou la version affichee
             if t == "role":
                 want_walker = bool(m.get("walker"))
@@ -3176,9 +3210,13 @@ async def handler(ws):
                 await broadcast(room, {"t": "leave", "id": peer.id})
             dur = int(time.monotonic() - peer.t0)
             log(_tr("py.presence.deconnexion"), room, peer.who(), _tr("py.presence.duree_0_min_1_02d_s", dur // 60, dur % 60))
-            visit_write(peer)
-            if not ROOMS.get(room):      # 1.10.35 : deux deconnexions en meme temps (arret du serveur) : l'autre finally a pu supprimer le salon pendant le broadcast
-                ROOMS.pop(room, None)
+            if not peer.guide:
+                visit_write(peer)
+            if not any(not p.guide for p in ROOMS.get(room, {}).values()):      # 1.16.96 : plus personne d'autre : le guide s'en va aussi
+                for g in guides(room):
+                    asyncio.ensure_future(g.ws.close())
+                if not ROOMS.get(room):      # 1.10.35 : deux deconnexions en meme temps (arret du serveur) : l'autre finally a pu supprimer le salon pendant le broadcast
+                    ROOMS.pop(room, None)
                 LIGHT.pop(room, None)      # 1.15.34 : salon vide : les projecteurs eteints sont oublies (defaut allume au prochain salon)
                 RADIOCUT.pop(room, None)   # 1.15.36 : salon vide : les radios coupees sont oubliees (defaut joue au prochain salon)
                 OBJ_HOLD.pop(room, None)
@@ -3405,11 +3443,19 @@ async def main():
     ap.add_argument("--radios-every", type=int, default=30, metavar="N", help=_tr("py.presence.help.radios_every"))
     ap.add_argument("--live", default="", metavar="FILE", help=_tr("py.presence.help.live"))
     ap.add_argument("--live-every", type=int, default=10, metavar="N", help=_tr("py.presence.help.live_every"))
+    ap.add_argument("--guide-key", metavar="SECRET", help=_tr("py.presence.help.guide_key"))      # 1.16.96
+    ap.add_argument("--guide-name", default="Orbia", metavar="NAME", help=_tr("py.presence.help.guide_name"))
     ap.add_argument("--cert", help=_tr("py.presence.certificat_tls_wss"))
     ap.add_argument("--key", help=_tr("py.presence.cle_privee_tls"))
     OPTS = ap.parse_args()
     if OPTS.map_names_key is not None and len(OPTS.map_names_key) < MAP_KEY_MIN:
         ap.error(_tr("py.presence.map_key_short", MAP_KEY_MIN))
+    if OPTS.guide_key is not None and len(OPTS.guide_key) < MAP_KEY_MIN:
+        ap.error(_tr("py.presence.guide_key_short", MAP_KEY_MIN))
+    OPTS.guide_name = clean_name(OPTS.guide_name, "Orbia")
+    if OPTS.guide_key:
+        GUIDE_NOMS.update(norm_name(OPTS.guide_name + x) for x in ("", "IA", "AI", "KI"))
+        GUIDE_NOMS.discard("")
     OPTS.ice = [u.strip() for u in (OPTS.ice or []) if u.strip()]      # 1.13.14 : serveurs STUN envoyes aux pages (aucun par defaut)
     if len(OPTS.ice) > 4 or not all(re.fullmatch(r"stuns?:[A-Za-z0-9.:\[\]-]{1,200}", u) for u in OPTS.ice):
         ap.error(_tr("py.presence.ice_bad"))
@@ -3479,6 +3525,8 @@ async def main():
             LOG.info(_tr("py.presence.radios_on", len(RADIOS_OK), OPTS.radios, OPTS.radios_every) if OPTS.radios else _tr("py.presence.radios_off"))
             LOG.info(_tr("py.presence.live_on", len(LIVE_OK), OPTS.live, OPTS.live_every) if OPTS.live else _tr("py.presence.live_off"))
             LOG.info(_tr("py.presence.idle_on", OPTS.idle_walk) if OPTS.idle_walk > 0 else _tr("py.presence.idle_off"))
+            if OPTS.guide_key:
+                LOG.info(_tr("py.presence.guide_on", OPTS.guide_name))
             if OPTS.map_names_key:
                 LOG.info(_tr("py.presence.map_names_on"))
             if OPTS.map_names:

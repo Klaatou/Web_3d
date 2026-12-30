@@ -12,7 +12,7 @@ Une région publiée est un **site statique** (`index.html`, un `.glb`, `lib\`) 
 | --- | --- |
 | Le navigateur du visiteur | une page ou un cadre tiers ne doit pas pouvoir agir à la place de la page web_3d |
 | La vie privée du visiteur | pseudo, position, chat et voix ne vont qu'au serveur de présence choisi par le créateur |
-| Les clés du créateur | clé du salon, clé des pseudos de la carte (`--map-names-key`), clés des visites et de la modération |
+| Les clés du créateur | clé du salon, clé des pseudos de la carte (`--map-names-key`), clé du guide IA (`--guide-key`), clés des visites et de la modération |
 | Le serveur de présence | ne pas être saturé ni détourné par des clients |
 
 ## 3. Qui est de confiance

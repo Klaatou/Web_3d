@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.96 - Orbia, le guide IA, première partie
+- Demande et nom de Klaatou : une IA dans les régions, sous la forme d'une **sphère dorée** qui flotte à hauteur de tête. Ce lot prépare la page et le serveur ; le programme qui la fait parler vient ensuite.
+- `presence_server.py` : `--guide-key` (sans elle, rien ne change) et `--guide-name`. Elle ne compte dans aucun nombre ni aucune limite, ne peut que bouger et parler, et son nom est refusé aux visiteurs.
+- La page écrit « (IA) » après son nom et ne signale pas son arrivée.
+- **`presence_server.py` change** : à remplacer et à relancer.
+- Tests : `tests/guide_ia.py`, avec une fausse Orbia. **Non essayé** : Windows, Edge, téléphone.
+
 ### 30/12/2026 : 1.16.95 - une page de sites où trouver des ressources 3D ; assistant IA : mention corrigée
 - Demande de Klaatou : `docs/fr/RESSOURCES_GLB.md` et `docs/en/GLB_RESOURCES.md` donnent des sites pour trouver ou fabriquer des objets, des décors et des avatars en GLB, et des OAR, avec leur licence. L'assistant IA lit cette page.
 - Assistant IA : une réponse tirée de la documentation, que l'IA disait « générale » à tort, ne porte plus la mention « réponse générale ».

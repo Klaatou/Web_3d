@@ -12,7 +12,7 @@ A published region is a **static site** (`index.html`, a `.glb`, `lib\`); an opt
 | --- | --- |
 | The visitor's browser | a third-party page or frame must not be able to act in place of the web_3d page |
 | The visitor's privacy | nickname, position, chat and voice only go to the presence server chosen by the creator |
-| The creator's keys | room key, key of the map nicknames (`--map-names-key`), keys of the visits and of the moderation |
+| The creator's keys | room key, key of the map nicknames (`--map-names-key`), key of the AI guide (`--guide-key`), keys of the visits and of the moderation |
 | The presence server | not to be flooded or hijacked by clients |
 
 ## 3. Who is trusted
