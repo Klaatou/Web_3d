@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 30/12/2026 : 1.17.4 - objets PBR : matière gardée à l'export, reflets à l'import
+- Constat de Klaatou : une boule PBR exportée de Sandbox_BMoG puis réimportée est noire. **Deux causes.**
+- **Export** : `writeGLB` n'écrivait que l'image de couleur et l'image lumineuse. Les images de métal et de rugosité, de relief et d'ombres sont maintenant gardées, en PNG (le JPEG les abîmerait), avec la force du relief et des ombres. Sans l'image de métal, tout l'objet devenait métallique.
+- **Export** : la répétition, le décalage et la rotation des images (`KHR_texture_transform`) étaient perdus aussi ; ils sont écrits.
+- **Import et modèles posés par une zone** : ils reçoivent les « Reflets métalliques », comme la région ; un métal sans rien à refléter est noir. Si ce réglage est à 0 et qu'un objet importé est métallique, la page propose de l'activer.
+- Un objet PBR exporté est plus lourd : 0,79 Mo au lieu de 0,12 pour la boule essayée. **Les objets PBR exportés avant sont à exporter de nouveau.**
+- Essayé sur une vraie boule de la région (`PBR MetalPlates006`), avant et après. Tests : `tests/pbr_export.py` (nouveau) ; `vue_images` et `apercu_site` rendent un code d'erreur quand ils échouent. **Non essayé** : Windows, une vraie carte graphique.
+
 ### 30/12/2026 : 1.17.3 - vraies images dans l'aperçu des régions en tuiles
 - Demande de Klaatou : dans la vue d'ensemble, chaque pièce n'avait qu'une couleur unie. Les 1 024 images qui comptent le plus (surface couverte x contraste) y sont maintenant, en 64 px : fenêtres des immeubles, toits, murs. Les autres pièces gardent leur couleur moyenne.
 - **Outil** : `glb2tiles.py` écrit une planche JPEG dans `NOM.overview.glb`, et pour chaque sommet le numéro de l'image et sa place dedans. La simplification garde l'image exactement en place, même répétée. `--ov-images N` règle le nombre (0 : couleurs unies seulement).

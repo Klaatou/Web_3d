@@ -710,7 +710,7 @@ function diagShow(text, status, select) {
 function diagText(viewer, extra) {
   const x = extra || {}, L = (k, v) => tr('core.diag.line', k, v), out = [tr('core.diag.title')];
   const nb = (v, d) => (Number.isFinite(v) ? i18nNum(v, d || 0) : '?');   // nombres à la manière de la langue (virgule en français)
-  out.push(L(tr('core.diag.version'), '1.17.3 (30/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.17.3 (30/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
+  out.push(L(tr('core.diag.version'), '1.17.4 (30/12/2026)' + (x.cfgVersion && x.cfgVersion !== '1.17.4 (30/12/2026)' ? ' ; ' + tr('core.diag.cfgver', x.cfgVersion) : '')));
   out.push(L(tr('core.diag.date'), new Date().toLocaleString(({ fr: 'fr-FR', en: 'en-GB' })[LANG]) + ' ; ' + tr('core.diag.uptime', nb(performance.now() / 1000))));
   out.push(L(tr('core.diag.page'), location.protocol + (location.host ? '//ADRESSE' : '//') + location.pathname + location.search));
   out.push(L(tr('core.diag.lang'), LANG + ' · ' + ((navigator.languages || []).join(',') || navigator.language || '?') + ' · ' + KB.layout().toUpperCase()));
@@ -1200,7 +1200,7 @@ function createViewer(container, cfg0, loader) {
     const lire = u => { if (u) for (const k of EXTRAS) if (typeof u[k] === 'string' && /^\s*[[{]/.test(u[k])) { const v = pyLit(u[k]); if (v !== undefined) u[k] = v; } };
     root.traverse(o => { lire(o.userData); if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) lire(m.userData); });
   }
-  function blendFix(root) { root.traverse(o => { if (o.isMesh && o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) blendApply(m, o); }); }
+  function blendFix(root) { root.traverse(o => { if (o.isMesh && o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { blendApply(m, o); metalApply(m); } }); }   // 1.17.4 : reflets metalliques aussi, pour un objet importe ou un modele pose : sans eux un metal est noir
 
   // 1.15.23 : plusieurs primitives peuvent partager un seul tableau de sommets (meme accessor POSITION, cas de convoar : tout un objet lie sur un tableau),
   // chacune n'en indexant qu'une partie. GLTFLoader leur donne a toutes la boîte et la sphere du tableau entier (min / max de l'accessor) : Box3.setFromObject,
@@ -9616,14 +9616,15 @@ var MeshoptEncoder = (function () {
         const _emiI2 = (mat && mat.emissiveIntensity !== undefined) ? mat.emissiveIntensity : 1;
       const _emiF = (mat && mat.emissive) ? [mat.emissive.r * _emiI2, mat.emissive.g * _emiI2, mat.emissive.b * _emiI2] : [0, 0, 0];
       const _emiMap = (mat && mat.emissiveMap) ? mat.emissiveMap : null;
-        items.push({ deux: !!mat && mat.side === THREE.DoubleSide, pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, transparent: mat ? !!(mat.transparent || (mat.userData && mat.userData.blendOrig)) : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? (mat.userData && mat.userData.blendOrig ? mat.userData.blendOrig.a : mat.alphaTest) : 0, emissive: _emiF, emissiveMap: _emiMap, colAttr: colAttr, trs: trs, ex: ex, tour: tour, texAnim: mat && mat.userData ? mat.userData.texAnim : undefined });
+        items.push({ deux: !!mat && mat.side === THREE.DoubleSide, pos: pos, nor: norA ? nor : null, uv: uv, idx: idx, col: col, metallic: metallic, roughness: roughness, name: o.name || '', map: mat ? mat.map : null, pbr: mat ? { mr: mat.metalnessMap || mat.roughnessMap || null, nm: mat.normalMap || null, ns: mat.normalScale ? Math.abs(mat.normalScale.x) : 1, ao: mat.aoMap || null, as: mat.aoMapIntensity !== undefined ? mat.aoMapIntensity : 1 } : {}, anim: mat && mat.userData && mat.userData.texAnim ? (TA.byMat.get(mat) || {}) : null, transparent: mat ? !!(mat.transparent || (mat.userData && mat.userData.blendOrig)) : false, opacity: mat && mat.opacity !== undefined ? mat.opacity : 1, alphaTest: mat && mat.alphaTest !== undefined ? (mat.userData && mat.userData.blendOrig ? mat.userData.blendOrig.a : mat.alphaTest) : 0, emissive: _emiF, emissiveMap: _emiMap, colAttr: colAttr, trs: trs, ex: ex, tour: tour, texAnim: mat && mat.userData ? mat.userData.texAnim : undefined });
       }
     });
 
     if (!items.length) return null;
-    const imgBytes = new Map();
+    const imgBytes = new Map(), donnees = new Set();   // 1.17.4 : reliefs, metal, rugosite et ombres suivent (avant : perdus, tout l'objet devenait metallique) ; ce sont des mesures, le JPEG les abimerait
+    for (const it of items) for (const tp of [it.pbr.mr, it.pbr.nm, it.pbr.ao]) if (tp && tp.image) donnees.add(tp.image);
     for (const it of items) {
-      for (const tp of [it.map, it.emissiveMap]) { if (!tp || !tp.image) continue;
+      for (const tp of [it.map, it.emissiveMap, it.pbr.mr, it.pbr.nm, it.pbr.ao]) { if (!tp || !tp.image) continue;
       const img = tp.image;
       if (imgBytes.has(img)) continue;
       try {
@@ -9632,7 +9633,7 @@ var MeshoptEncoder = (function () {
         const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
         let blob = await new Promise(res => cv.toBlob(res, 'image/png'));
         if (!blob) continue;
-        if (enc3) {   // 1.15.283 : image sans aucun pixel transparent : JPEG s'il est plus leger
+        if (enc3 && !donnees.has(img)) {   // 1.15.283 : image sans aucun pixel transparent : JPEG s'il est plus leger
           const px = ctx.getImageData(0, 0, w, h).data; let plein = true;
           for (let k = 3; k < px.length; k += 4) if (px[k] !== 255) { plein = false; break; }
           const jpg = plein ? await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.92)) : null;
@@ -9651,6 +9652,14 @@ var MeshoptEncoder = (function () {
       texMap.set(img, idx);
       textures.push({ sampler: 0, source: -1, _tb: imgBytes.get(img).u8, _mt: imgBytes.get(img).mime });
       return idx;
+    }
+    // 1.17.4 : repetition, decalage et rotation de l'image (KHR_texture_transform), sinon une image repetee revenait en un seul exemplaire ; texture animee : ceux d'avant l'animation
+    let place = false;
+    function texRef(tp, anim) {
+      const i = texIndexFor(tp); if (i < 0 || (tp.channel || 0) !== 0) return null;
+      const b = anim ? anim.b : { ox: tp.offset.x, oy: tp.offset.y, rx: tp.repeat.x, ry: tp.repeat.y, rot: tp.rotation }, r = { index: i };
+      if (b && tp.center.x === 0 && tp.center.y === 0 && (b.ox || b.oy || b.rot || b.rx !== 1 || b.ry !== 1)) { place = true; r.extensions = { KHR_texture_transform: { offset: [b.ox, b.oy], rotation: b.rot, scale: [b.rx, b.ry] } }; }
+      return r;
     }
     const binParts = []; let binLen = 0;
     function pushArr(u8) { while (binLen % 4) { binParts.push(new Uint8Array([0])); binLen += 1; } const off = binLen; binParts.push(u8); binLen += u8.byteLength; return off; }
@@ -9678,15 +9687,15 @@ var MeshoptEncoder = (function () {
     function addView(arr, target) { const off = pushArr(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength)); const bv = { buffer: 0, byteOffset: off, byteLength: arr.byteLength }; if (target) bv.target = target; bufferViews.push(bv); return bufferViews.length - 1; }
     function addAcc(view, comp, count, type, mn, mx) { accessors.push({ bufferView: view, componentType: comp, count: count, type: type, min: mn, max: mx }); return accessors.length - 1; }
     for (const it of items) {
-      const ti = texIndexFor(it.map);
-      const ei = texIndexFor(it.emissiveMap);
-      const key = it.col.join(',') + '|' + it.metallic + '|' + it.roughness + '|' + (it.transparent ? 1 : 0) + '|' + it.opacity + '|' + it.alphaTest + '|' + ti + '|' + (it.emissive ? it.emissive.join(',') : '0,0,0') + '|' + ei + (it.texAnim ? '|' + JSON.stringify(it.texAnim) : '') + (it.deux ? '|2' : '');
-      it._matKey = key; it._texIdx = ti;
+      const ti = texRef(it.map, it.anim), ei = texRef(it.emissiveMap, it.emissiveMap === it.map ? it.anim : null), P = it.pbr, mr = texRef(P.mr), nm = texRef(P.nm), ao = texRef(P.ao);
+      const key = it.col.join(',') + '|' + it.metallic + '|' + it.roughness + '|' + (it.transparent ? 1 : 0) + '|' + it.opacity + '|' + it.alphaTest + '|' + JSON.stringify([ti, ei, mr, nm, nm && P.ns, ao, ao && P.as]) + '|' + (it.emissive ? it.emissive.join(',') : '0,0,0') + (it.texAnim ? '|' + JSON.stringify(it.texAnim) : '') + (it.deux ? '|2' : '');
+      it._matKey = key;
       if (!matMap.has(key)) {
         const pbr = { baseColorFactor: it.col, metallicFactor: it.metallic, roughnessFactor: it.roughness };
-        if (ti >= 0) pbr.baseColorTexture = { index: ti };
-        const mDef = { name: it.name, pbrMetallicRoughness: pbr }; if (it.emissive && (it.emissive[0] > 0.001 || it.emissive[1] > 0.001 || it.emissive[2] > 0.001)) mDef.emissiveFactor = it.emissive; if (ei >= 0) mDef.emissiveTexture = { index: ei }; else if (it.emissiveMap && it.emissive) { mDef.emissiveFactor = [0, 0, 0]; }
+        if (ti) pbr.baseColorTexture = ti; if (mr) pbr.metallicRoughnessTexture = mr;
+        const mDef = { name: it.name, pbrMetallicRoughness: pbr }; if (it.emissive && (it.emissive[0] > 0.001 || it.emissive[1] > 0.001 || it.emissive[2] > 0.001)) mDef.emissiveFactor = it.emissive; if (ei) mDef.emissiveTexture = ei; else if (it.emissiveMap && it.emissive) { mDef.emissiveFactor = [0, 0, 0]; }
         if (it.alphaTest > 0) { mDef.alphaMode = 'MASK'; mDef.alphaCutoff = it.alphaTest; } else if (it.transparent || it.opacity < 1) { mDef.alphaMode = 'BLEND'; }
+        if (nm) mDef.normalTexture = Object.assign(P.ns !== 1 ? { scale: P.ns } : {}, nm); if (ao) mDef.occlusionTexture = Object.assign(P.as !== 1 ? { strength: P.as } : {}, ao);
         if (it.deux) mDef.doubleSided = true;   // 1.16.33
         if (it.texAnim) mDef.extras = { texAnim: it.texAnim };   // 1.15.280
         matMap.set(key, materials.length); materials.push(mDef);
@@ -9753,6 +9762,7 @@ var MeshoptEncoder = (function () {
       json.buffers.push({ byteLength: fall, extensions: { EXT_meshopt_compression: { fallback: true } } });
       json.extensionsUsed = ['EXT_meshopt_compression', 'KHR_mesh_quantization']; json.extensionsRequired = json.extensionsUsed.slice();
     }
+    if (place) json.extensionsUsed = (json.extensionsUsed || []).concat('KHR_texture_transform');
     const enc = new TextEncoder(); const jBytes = enc.encode(JSON.stringify(json));
     const jPad = (4 - (jBytes.length % 4)) % 4; const bPad = (4 - (binLen % 4)) % 4;
     const total = 12 + 8 + jBytes.length + jPad + 8 + binLen + bPad;
@@ -13038,7 +13048,7 @@ if (C.walk) {
   rsSel.onchange = () => { const si = parseInt(rsSel.value, 10) || 0; RADIO.setIdx(si); };
   sbody.insertBefore(rsSel, lrd);
   RADIO.setSelEl(rsSel);
-  mkLine('verInfo').textContent = tr('page.state.version', '1.17.3 (30/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
+  mkLine('verInfo').textContent = tr('page.state.version', '1.17.4 (30/12/2026)', C.version || '?');   // 1.6.17 : version de la page (index.html, ou glb2html.py pour une page autonome) et de la configuration
   // v39 : bouton « Copier le diagnostic » sous le contenu de la fenêtre (reste visible quand elle est réduite) : lignes affichées + diagText (core.js) ;
   // si le navigateur refuse la copie, le texte s'affiche sélectionné dessous (Ctrl+C)
   {
@@ -13130,7 +13140,7 @@ if (C.walk) {
   /* 1.15.171 REVERT : tout le merdier 164-170 vire, menu U/J d'origine, masquage auto, messages Pris/Pose via onCarry d'origine */
   const efb = document.getElementById('exportFullBtn');
   const ifb = document.getElementById('importGLBBtn'); const iff = document.getElementById('importGLBFile');
-  if (ifb && iff) { ifb.onmousedown = e => e.preventDefault(); ifb.onclick = () => { try { iff.value = ''; iff.click(); } catch (e) {} }; iff.onchange = async () => { const f = iff.files && iff.files[0]; if (!f) return; ifb.disabled = true; const _t = ifb.textContent; ifb.textContent = tr('page.import.busy'); try { const r = await viewer.importGLBFromFile(f); const mo = n => (Math.ceil(n / 104857.6) / 10).toLocaleString(document.documentElement.lang || undefined); if (r && r.error === 'toolarge') { toast(!r.comp ? tr('page.importGLB.big', mo(r.size)) : tr('page.importGLB.bigComp', mo(r.size) !== mo(r.orig) ? tr('page.importGLB.bigAfter', mo(r.size), mo(r.orig)) : tr('page.importGLB.bigSame', mo(r.size))), 20000); } else if (!r || !r.ok) { toast(tr('page.importGLB.fail')); } else { toast(tr('page.importGLB.ok') + ' ' + r.name + (r.bytes < r.orig ? ' (' + tr('page.importGLB.size', mo(r.orig), mo(r.bytes)) + ')' : '')); try { if (typeof refreshTileStatus === 'function') refreshTileStatus(); } catch (e) {} } } catch (err) { console.log('[importGLB] fail', err); toast(tr('page.importGLB.fail')); } finally { ifb.disabled = false; ifb.textContent = _t; } }; }
+  if (ifb && iff) { ifb.onmousedown = e => e.preventDefault(); ifb.onclick = () => { try { iff.value = ''; iff.click(); } catch (e) {} }; iff.onchange = async () => { const f = iff.files && iff.files[0]; if (!f) return; ifb.disabled = true; const _t = ifb.textContent; ifb.textContent = tr('page.import.busy'); try { const r = await viewer.importGLBFromFile(f); const mo = n => (Math.ceil(n / 104857.6) / 10).toLocaleString(document.documentElement.lang || undefined); if (r && r.error === 'toolarge') { toast(!r.comp ? tr('page.importGLB.big', mo(r.size)) : tr('page.importGLB.bigComp', mo(r.size) !== mo(r.orig) ? tr('page.importGLB.bigAfter', mo(r.size), mo(r.orig)) : tr('page.importGLB.bigSame', mo(r.size))), 20000); } else if (!r || !r.ok) { toast(tr('page.importGLB.fail')); } else { toast(tr('page.importGLB.ok') + ' ' + r.name + (r.bytes < r.orig ? ' (' + tr('page.importGLB.size', mo(r.orig), mo(r.bytes)) + ')' : '')); try { if (typeof refreshTileStatus === 'function') refreshTileStatus(); } catch (e) {} metalAskAgain(); } } catch (err) { console.log('[importGLB] fail', err); toast(tr('page.importGLB.fail')); } finally { ifb.disabled = false; ifb.textContent = _t; } }; }
   { const eab = document.getElementById('exportTilesBtn');   // 1.15.256 : toutes les tuiles modifiees (zip)
     if (eab) {
       const maj = () => { try { const n = (viewer.walking && viewer.isCreator && viewer.tileStatus()) ? viewer.modifiedTileFiles().length : 0; eab.hidden = n < 2; if (n >= 2) eab.textContent = tr('page.btn.exportTiles', n); } catch (e) { eab.hidden = true; } };

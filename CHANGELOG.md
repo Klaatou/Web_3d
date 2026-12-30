@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 30/12/2026: 1.17.4 - PBR objects: material kept on export, reflections on import
+- Seen by Klaatou: a PBR ball exported from Sandbox_BMoG then imported again is black. **Two causes.**
+- **Export**: `writeGLB` only wrote the colour image and the glow image. The images of metal and roughness, of relief and of shadows are now kept, in PNG (JPEG would damage them), with the strength of the relief and of the shadows. Without the metal image, the whole object became metallic.
+- **Export**: the repetition, offset and rotation of the images (`KHR_texture_transform`) were lost too; they are written.
+- **Import and models placed by a zone**: they get the "Metallic reflections", like the region; a metal with nothing to reflect is black. If this setting is at 0 and an imported object is metallic, the page offers to turn it on.
+- An exported PBR object is heavier: 0.79 MB instead of 0.12 for the ball tried. **The PBR objects exported before must be exported again.**
+- Tried on a real ball of the region (`PBR MetalPlates006`), before and after. Tests: `tests/pbr_export.py` (new); `vue_images` and `apercu_site` return an error code when they fail. **Not tried**: Windows, a real graphics card.
+
 ### 30/12/2026: 1.17.3 - real images in the overview of the tiled regions
 - Asked by Klaatou: in the overview, each piece only had one plain colour. The 1,024 images that matter most (surface covered x contrast) are now there, in 64 px: windows of the buildings, roofs, walls. The other pieces keep their average colour.
 - **Tool**: `glb2tiles.py` writes a JPEG sheet into `NAME.overview.glb`, and for each vertex the number of the image and its place in it. The simplification keeps the image exactly in place, even when repeated. `--ov-images N` sets the number (0: plain colours only).

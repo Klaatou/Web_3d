@@ -123,4 +123,4 @@ with sync_playwright() as p:
         rapport(not err, titre + " : aucune erreur", err[:3]); q.close()
     br.close()
 http.kill()
-resultat()
+sys.exit(1 if resultat() else 0)
