@@ -292,6 +292,17 @@ try:
     t, _ = q("Quels sont les créateurs ?"); rapport("Bo Sud / Atelier 9 (2)" in t and "sans créateur renseigné : 2" in t, "liste des createurs", t)
     t, _ = q("Combien de régions ?"); rapport("7 régions" in t and "Ville 2" in t and "À classer 1" in t, "comptes", t)
     t, _ = q("How many regions by Bo Sud?", "en"); rapport("created by" in t and ": 2\n" in t, "en anglais", t)
+    # 1.16.91 : nom mal ecrit, « en ligne », suite de conversation, en francais et en anglais
+    d = lambda s, l, av="": c.chercher(s, l, av)[0]
+    for l, faux, ligne, qui, suite, chateaux, un, par in (("fr", "combien de regions de ada nort sont en ligne", "quelles régions sont en ligne ?", "qui est en ligne ?", "si elles sont sur la carte, elles sont en ligne !", "et ses châteaux ?", "les régions de Nord", "créées par"),
+                                                          ("en", "how many regions by ada nort are online", "which regions are online?", "who is online?", "if they are on the map, they are online!", "does she have castles?", "regions by Nord", "created by")):
+        t = d(faux, l); rapport(par in t and re.search(r" ?: 4\n", t) and "ada nort" in t and not re.search("En ce moment|Right now|ne répond|does not answer", t), l + " : nom mal ecrit, regions en ligne = sur la carte", t)
+        rapport(re.search("Ville 2|Urban 2", d(ligne, l)) and re.search("ne répond pas|does not answer", d(qui, l)), l + " : regions en ligne, ou visiteurs en ligne", (d(ligne, l), d(qui, l)))
+        t = d(suite, l, faux); rapport(re.search(r" ?: 4\n", t), l + " : « elles » reprend le createur d'avant", t)
+        t = d(chateaux, l, faux); rapport(re.search(r"(Châteaux|Castle) ?: 2", t), l + " : ses chateaux", t)
+        rapport(par in d(un, l), l + " : un seul mot du nom", d(un, l))
+    rapport("Bo Sud" in d("qui l'a créé ?", "fr", "parle-moi de Lagon") and "Bo Sud" in d("who made it?", "en", "tell me about Lagon"), "« qui l'a cree ? » : la region d'avant")
+    rapport(d("comment poser une zone ?", "fr", "les régions de Ada Nord") == "" and "Ada" not in d("quelles sont les catégories ?", "fr", "les régions de Ada Nord"), "nouvelle question : le createur d'avant est oublie")
     rapport([q(s) for s in ("comment convertir mon OAR en GLB ?", "comment voler ?", "comment être créateur ?", "comment mettre une radio dans ma région ?", "Comment exporter un castle ?")] == [("", [])] * 5, "questions de documentation : pas de carte")
     t, _ = q("où aller pour voir du monde ?"); rapport("ne répond pas" in t and "pour une partie" not in t and "personne" not in t, "personne en vue et un serveur muet : inconnu, pas « personne »", t)
 

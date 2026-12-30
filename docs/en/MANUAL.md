@@ -2590,7 +2590,7 @@ A moved object is seen by the other walkers, one holder at a time:
 - **Old server** (before 1.15.30): it ignores `obj`. The object then moves locally only, the others do not see it. Update the server (PROCEDURES.md § 6, step 8).
 - **Tried**: presence lots 1.15.30 to 1.15.32: movement visible by another walker, "already taken" message. **Not tried**: a saved displacement.
 
-### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.16.87)
+### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.16.91)
 
 A separate, optional program, not linked to the presence server. Step by step installation: `SIMPLE_PROCEDURES.md` § 28; settings: `REFERENCE_JSON.md` § 11.23; options: `REFERENCE_OPTIONS.md`.
 
@@ -2600,7 +2600,8 @@ A separate, optional program, not linked to the presence server. Step by step in
 - **Scripted objects**: with the page of `scripts_oar.py` (`scripts` key), it says in which regions the cars, the waterfalls or the doors are, with a link that opens the region in front of the object.
 - **The world map** (1.16.87): it knows the regions of the site, their creators, their categories and their descriptions, and the number of visitors right now. You can ask "Which regions did Ada make?", "Do you have castles?", "A region with a marina?", "Where should I go to meet people?". Six cited regions at most have their link.
   - **Nothing to set**: it reads `regions.json` and `categories.json` (§ 9.23) on the first site of `origins` that has them, then every ten minutes. The `map` key gives another address or a folder of the disk.
-  - **The counts and the lists** are made by the program, not by the AI. A creator written in several ways is brought together when another name is in brackets in the table: `Ada Nord (Studio Nord)` brings together `Ada Nord`, `Ada-Nord` and `Studio Nord`. A typing mistake, however, makes two creators.
+  - **The counts and the lists** are made by the program, not by the AI. A creator written in several ways is brought together when another name is in brackets in the table: `Ada Nord (Studio Nord)` brings together `Ada Nord`, `Ada-Nord` and `Studio Nord`. In the table, a typing mistake makes two creators.
+  - **Questions understood** (1.16.91), in French and in English: a name misspelt by the visitor (`Ada Nort` for `Ada Nord`) or a single word of the name ("regions by Nord"); "regions online", which means present on the map, whereas "who is online?" asks for the visitors; what follows from the previous question ("they", "his castles", "who made it?"). It only remembers the last question.
   - **Visitors**: asked from the presence server at the time of the question, as `carte.html` does, and kept for 15 seconds; numbers only, never a nickname. Silent server: it says that the number is unknown.
   - **What is missing** in the table (creator, description) is said to be "not given".
 - **Limits**: 300 characters per question, 10 questions per visitor and 300 in all per day, 4 at a time. A question left without an answer does not count.

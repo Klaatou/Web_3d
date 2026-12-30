@@ -795,6 +795,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 29/12/2026 |            | 1.16.88 | Batch 1.16.88 : adjusting a lamp from the page (on or off, colour, strength, range), shared, exported |
 | 29/12/2026 |            | 1.16.89 | Batch 1.16.89 : making an object give light; an active DJ blocks changes by visitors |
 | 30/12/2026 |            | 1.16.90 | Batch 1.16.90 : personal backup, saving one's changes to one's disk, restoring them in a page without a server |
+| 30/12/2026 |            | 1.16.91 | Batch 1.16.91 : AI assistant: misspelt names, regions online, follow-up questions |
 
 ## Useful commands
 

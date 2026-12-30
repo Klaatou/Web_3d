@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.91 - assistant IA : questions sur la carte mieux comprises
+- Signalé par Klaatou : à « combien de regions de ... sont en ligne », avec un nom mal écrit, l'assistant donnait les visiteurs du moment au lieu des régions du créateur, puis renvoyait vers Discord.
+- **Nom mal écrit** par le visiteur : le créateur le plus ressemblant est pris, et la réponse le dit à l'IA. **Un seul mot du nom** suffit (« les régions de Nord ») quand un seul créateur le porte.
+- **« Régions en ligne »** : celles de la carte. « Qui est en ligne ? » donne toujours les visiteurs, limités aux régions du créateur s'il est nommé.
+- **Suite de conversation** : « elles », « ses châteaux », « qui l'a créée ? » reprennent le créateur ou la région de la question d'avant, la dernière seulement.
+- Pas de renvoi vers Discord quand la carte a la réponse.
+- **Corrigé en anglais** : « how many » était pris pour une question de mode d'emploi.
+- Seul `assistant_server.py` change.
+- Tests : `tests/assistant_server.py`, en français et en anglais. **Non essayé** : Windows, une vraie IA.
+
 ### 30/12/2026 : 1.16.90 - sauvegarde perso, première partie
 - Demande de Klaatou : fenêtre **Versions** (Menu, Objets). Elle liste ce que le visiteur a modifié lui-même et l'enregistre **sur son disque**, en un zip, GLB importés compris.
 - **Restaurer** dans une page sans serveur de présence. En ligne, les versions partagées viendront ensuite ; les fichiers enregistrés aujourd'hui y serviront.

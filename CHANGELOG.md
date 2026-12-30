@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.91 - AI assistant: questions about the map better understood
+- Reported by Klaatou: asked "how many regions by ... are online" with a misspelt name, the assistant gave the visitors right now instead of the regions of the creator, then sent the visitor to Discord.
+- **Name misspelt** by the visitor: the creator with the closest name is taken, and the AI is told so. **A single word of the name** is enough ("regions by Nord") when only one creator has it.
+- **"Regions online"**: those on the map. "Who is online?" still gives the visitors, limited to the regions of the creator when he is named.
+- **Follow-up questions**: "they", "his castles", "who made it?" take up the creator or the region of the previous question, the last one only.
+- No more sending to Discord when the map holds the answer.
+- **Fixed in English**: "how many" was taken for a how-to question.
+- Only `assistant_server.py` changes.
+- Tests: `tests/assistant_server.py`, in French and in English. **Not tried**: Windows, a real AI.
+
 ### 30/12/2026: 1.16.90 - personal backup, first part
 - Asked by Klaatou: **Versions** window (Menu, Objects). It lists what the visitor changed and saves it **to the visitor's disk**, as one zip, imported GLBs included.
 - **Restore** in a page without a presence server. Online, shared versions will come next; the files saved today will work there.

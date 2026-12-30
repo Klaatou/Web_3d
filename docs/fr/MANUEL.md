@@ -2590,7 +2590,7 @@ Un objet deplace se voit par les autres promeneurs, un porteur a la fois :
 - **Vieux serveur** (avant 1.15.30) : il ignore `obj`. L'objet bouge alors en local seulement, les autres ne le voient pas. Mets a jour le serveur (PROCEDURES.md § 6, etape 8).
 - **Essaye** : lots presence 1.15.30 a 1.15.32 : mouvement visible par un autre promeneur, message « deja pris ». **Non essaye** : un deplacement enregistre.
 
-### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.16.87)
+### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.16.91)
 
 Un programme à part, facultatif, sans lien avec le serveur de présence. Installation pas à pas : `PROCEDURES_SIMPLES.md` § 28 ; réglage : `REFERENCE_JSON.md` § 11.23 ; options : `REFERENCE_OPTIONS.md`.
 
@@ -2600,7 +2600,8 @@ Un programme à part, facultatif, sans lien avec le serveur de présence. Instal
 - **Objets à script** : avec la page de `scripts_oar.py` (clé `scripts`), il dit dans quelles régions sont les voitures, les cascades ou les portes, avec un lien qui ouvre la région devant l'objet.
 - **La carte des mondes** (1.16.87) : il connaît les régions du site, leurs créateurs, leurs catégories et leurs descriptions, et le nombre de visiteurs du moment. On peut demander « Quelles régions a faites Ada ? », « Avez-vous des châteaux ? », « Une région avec une marina ? », « Où aller pour voir du monde ? ». Six régions citées au plus ont leur lien.
   - **Rien à régler** : il lit `regions.json` et `categories.json` (§ 9.23) sur le premier site de `origins` qui les a, puis toutes les dix minutes. La clé `map` donne une autre adresse ou un dossier du disque.
-  - **Les comptes et les listes** sont faits par le programme, pas par l'IA. Un créateur écrit de plusieurs façons est réuni quand un autre nom est entre parenthèses dans le tableau : `Ada Nord (Studio Nord)` réunit `Ada Nord`, `Ada-Nord` et `Studio Nord`. Une faute de frappe, elle, fait deux créateurs.
+  - **Les comptes et les listes** sont faits par le programme, pas par l'IA. Un créateur écrit de plusieurs façons est réuni quand un autre nom est entre parenthèses dans le tableau : `Ada Nord (Studio Nord)` réunit `Ada Nord`, `Ada-Nord` et `Studio Nord`. Dans le tableau, une faute de frappe fait deux créateurs.
+  - **Questions comprises** (1.16.91), en français et en anglais : un nom mal écrit par le visiteur (`Ada Nort` pour `Ada Nord`) ou un seul mot du nom (« les régions de Nord ») ; « régions en ligne », c'est-à-dire présentes sur la carte, alors que « qui est en ligne ? » demande les visiteurs ; la suite de la question d'avant (« elles », « ses châteaux », « qui l'a créée ? »). Il ne retient que la dernière question.
   - **Visiteurs** : demandés au serveur de présence au moment de la question, comme le fait `carte.html`, et gardés 15 secondes ; des nombres seulement, jamais de pseudo. Serveur muet : il dit que le nombre est inconnu.
   - **Ce qui manque** au tableau (créateur, description) est dit « non renseigné ».
 - **Limites** : 300 caractères par question, 10 questions par visiteur et 300 en tout par jour, 4 à la fois. Une question restée sans réponse ne compte pas.
