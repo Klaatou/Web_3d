@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.103 - documents brought up to date
+- **Manual, appendix § 13**: it stopped at 1.16.67 and jumped from 1.15.301 to 1.16.60; all the additions are there, with their paragraph. Length of the messages and chat bubbles described.
+- **`REPRISE.md`** at state 1.16.103.
+- No program changes.
+
 ### 30/12/2026: 1.16.102 - Orbia: placing an object, and what each region allows
 - Noted by Klaatou: Orbia answered that a visitor cannot place an object, though it is allowed almost everywhere.
 - **Rights of the region**: `orbia.py` reads them in `config.json` and gives them with each question: placing an object, moving, driving, flying.

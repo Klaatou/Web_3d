@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.103 - documents remis à jour
+- **Manuel, annexe § 13** : elle s'arrêtait à la 1.16.67 et sautait de la 1.15.301 à la 1.16.60 ; tous les ajouts y sont, avec leur paragraphe. Longueur des messages et bulles du chat décrites.
+- **`REPRISE.md`** à l'état 1.16.103.
+- Aucun programme ne change.
+
 ### 30/12/2026 : 1.16.102 - Orbia : poser un objet, et ce que chaque région permet
 - Relevé par Klaatou : Orbia répondait qu'un visiteur ne peut pas poser d'objet, alors que c'est permis presque partout.
 - **Droits de la région** : `orbia.py` les lit dans `config.json` et les donne avec chaque question : poser un objet, déplacer, conduire, voler.

@@ -1575,6 +1575,7 @@ Below the **Information / Status** window, the **Arrivals** window lists the reg
 - **Foldable block** (1.11.1): the **B** key folds / unfolds the chat block (no delay and no Settings checkbox). Folded, nothing is left on screen. A received message, or another visitor arriving or leaving, unfolds it, and it stays unfolded until it is folded with **B**; **Enter** unfolds it and opens the input. Replaying the history at connection does not unfold it. The choice is remembered in the browser (key `web3d.chat.fold`). **Input left open without focus** (1.12.20): after a message sent with **Enter** (the input stays open), a click on the scene takes the focus away from the field without closing it; **Enter** then gives it the focus back, **Esc** closes it, **B** closes it and folds the block (before, these three keys did nothing). Touch screen: "✕ Close" closes the input and folds the block. **Offline** (presence not connected), **Enter** does not open the input and writes "Chat unavailable: offline" in the chat (repaired in 1.15.109: before, a page error and nothing shown). **Tried by Klaatou** (15/11/2026): the B key and the unfolding when a visitor arrives; his system and browser are not noted. **Not tried**: a real touch screen.
 - **Save the chat**: button under the chat. Downloads a UTF-8 text file (with byte order mark, readable in Notepad, Windows line endings): one line `jj/mm/aaaa hh:mm:ss | Nom | texte` per message received or sent **since your arrival**. Everything happens in the browser: **nothing is stored on the server side for you**. Note: the presence server keeps in memory the last messages of a room (`--history`, 200 by default since v37) and replays them when a visitor arrives; they are displayed but **are not in the file** (they come before the arrival).
 - **Times (1.14.23)**: "Times" button under the chat. It shows or hides the time in front of each message (`hh:mm`, or `jj/mm hh:mm` if the message is not from today); the choice is remembered on the device. Hovering a message gives a bubble with the full date. The time is the presence server's, including for the history replayed on arrival; otherwise the time the page received it. Copied text is not modified.
+- **Length of the messages (1.16.100)**: 500 characters at most, in the chat and in private (200 before); the presence server can set less (`--max-chat`), and the page follows its limit. The bubble above the avatar shows the whole message; a long text is written smaller in it, in a slightly wider bubble.
 - **Enlarging handle (1.14.23)**: the small ◤ square at the top left of the chat block. Dragging left and up widens the block and lengthens the log; the size is remembered on the device, a double-click restores the original size. Not shown on touch screens.
 - **Private messages** (1.12.30; click on the avatar: 1.12.31): in a room whose server accepts them (no `--no-dm`), a visitor **who is walking** writes to another: **click his name** in the chat, **click his avatar or name** in the scene (a question "Send a private message to X?" guards against an accidental click), the **Message** button of the "Visitors" window (§ 7.71, 1.15.92), or type **`/mp pseudo message`** in the input (without a message, `/mp pseudo` just opens the window; `@` completion helps). Each correspondent has **his own floating window** (draggable, **–** minimizes, **✕** closes). An incoming DM opens its window **minimized and blinking** (inverted header, no colour), without taking focus or interrupting the walk; click **–** to expand it. **Closing a window does not delete its text**: everything stays in the page, **with no limit while the page is displayed**, and comes back when the window is reopened (click the name, new DM); at most 8 windows are open at once (the oldest are minimized). **Save** (in the window) downloads that conversation as a UTF-8 text file, like the chat. **Ignore** (in the window, or `/ignore pseudo`) hides that person's **DMs, chat messages and bubbles**; the list is kept **in this browser** (local storage `web3d.ignore`), survives a reload and a name change, but not a change of browser or identifier; **Stop ignoring** someone (1.15.108): **click his avatar or name** in the scene (question "You are ignoring X. Stop ignoring him?", asked even when the server refuses private messages, and even if he is the only other visitor), the **Restore** button of the "Visitors" window (§ 7.71), **Ignored (n)** of a private message window (which lists the people and restores them), or `/unignore pseudo` (`/unignore all` or `/unignore tous` for everyone). The `/mp`, `/ignore` and `/unignore` commands are recalled in the Chat group of the help (H); their answer (confirmation, unknown name, usage) is written **in the chat**, as a system line, and in the message at the top of the screen (1.15.109; before, only that message, far from the chat: a tester thought `/unignore` did nothing). This top message stays 6 s (4 s before 1.15.109). Limits: the history replayed on arrival is not filtered; a visitor without a persistent identifier is ignored only for the length of his connection; the server neither keeps nor logs the DM text (only the sender → recipient pair appears in the console).
 - **Mentioned nickname**: when your nickname appears in a received message **as a whole word**, ignoring case, with or without `@` in front (`@alice`, `ALICE,`, `l'alice` yes; `Alicex`, `Alicia` no), the message is shown **in bold and preceded by "@"**, the **author's bubble blinks** 6 times (visible 150 ms, hidden 150 ms) and a **short beep** is played (Web Audio, moderate volume, no file; only after a first interaction with the page, a browser rule). Three boxes in "Settings": bold, blinking (checked by default), sound (unchecked by default), remembered in the browser. No change on the server side. Everything is redundant with the text: nothing depends on colour.
@@ -2592,7 +2593,7 @@ A moved object is seen by the other walkers, one holder at a time:
 - **Old server** (before 1.15.30): it ignores `obj`. The object then moves locally only, the others do not see it. Update the server (PROCEDURES.md § 6, step 8).
 - **Tried**: presence lots 1.15.30 to 1.15.32: movement visible by another walker, "already taken" message. **Not tried**: a saved displacement.
 
-### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.16.92)
+### 10.32 AI assistant of the home page: `assistant_server.py` (1.16.60 to 1.16.102)
 
 A separate, optional program, not linked to the presence server. Step by step installation: `SIMPLE_PROCEDURES.md` § 28; settings: `REFERENCE_JSON.md` § 11.23; options: `REFERENCE_OPTIONS.md`.
 
@@ -2607,6 +2608,7 @@ A separate, optional program, not linked to the presence server. Step by step in
   - **Visitors**: asked from the presence server at the time of the question, as `carte.html` does, and kept for 15 seconds; numbers only, never a nickname. Silent server: it says that the number is unknown.
   - **What is missing** in the table (creator, description) is said to be "not given".
 - **General questions** (1.16.92): asked "what is the hypergrid?", if the documentation does not answer, the AI answers with what it knows, and the program adds that this does not come from the site and is to be checked. For Web_3d, the regions, the people, the keys, the commands and the addresses, its instructions forbid it: it says that it does not know.
+- **Categories** (1.16.101): "SF" is understood, and the AI must match the visitor's words with the categories of the map.
 - **Limits**: 300 characters per question, 10 questions per visitor and 300 in all per day, 4 at a time. A question left without an answer does not count.
 - **Log** (`log` key): questions and answers, without IP address. It shows what is missing in the documentation.
 - **Restart** (1.16.67): every 3 seconds it looks at its program, `assistant.json` and the documents of `--docs`. When their content changes, it restarts in the same window, without losing the answers in progress nor resetting the limits of the day. **r** then **Enter** asks for it by hand. If the new settings or the new program are bad, it says so and goes on with the old ones. The scripts page is read again without a restart.
@@ -2620,10 +2622,10 @@ Orbia is an AI that enters a region like a visitor, as a golden sphere floating 
 
 **What it does** (`orbia.py`, 1.16.98)
 
-- **It comes** 15 to 25 seconds after a walking visitor arrives, comes down a few metres away from them, introduces itself in one sentence, in French and in English, then keeps quiet. A newcomer is greeted in turn, at most one sentence per region every three minutes, and once per day and per person. This sentence is not kept in the chat history. It can be in several regions at the same time.
+- **It comes** 15 to 25 seconds after a walking visitor arrives, comes down a few metres away from him, introduces itself in one sentence, in French and in English, then keeps quiet. A newcomer is greeted in turn, at most one sentence per region every three minutes, and once per day and per person. This sentence is not kept in the chat history. It can be in several regions at the same time.
 - **Calling it**: write its name anywhere in a chat sentence ("Orbia, who created this region?"; "Orbi" works too), or write to it in private, without its name: it then answers in private. It comes two metres away. "Orbia, come here" makes it come.
 - **At head height** (1.16.99): it goes up or down with the height of the avatar it addresses, standing or sitting.
-- **It pulses** (1.16.99) from the question to the end of its answer: the sphere swells and lights up once per second. Everybody sees it, even for a private question, whose text stays private. If the visitor asks their system for fewer animations, it only lights up.
+- **It pulses** (1.16.99) from the question to the end of its answer: the sphere swells and lights up once per second. Everybody sees it, even for a private question, whose text stays private. If the visitor asks his system for fewer animations, it only lights up.
 - **Making it quiet**: "Orbia, leave me alone". If there is nobody else, it leaves, and comes back when somebody else arrives or at the next visit. Otherwise it stays; saying its name is enough to call it back. The usual phrases are recognised without AI; the others ("I would like to be alone for a while"), in any language, are by the AI (1.16.100).
 - **Answers**: in one message of 500 characters at most, two if the answer is long; the rest is in the documentation (1.16.100; before: three messages of 200). If the server is set shorter (`--max-chat`), it cuts accordingly. It only remembers the previous question of each person, for five minutes.
 - **What is not addressed to it** is none of its business: neither kept, nor sent to an AI.
@@ -2717,9 +2719,42 @@ Test: `python tests/tuiles.py` (synthetic region of 16 tiles, headless Chromium)
 
 The detail, version by version, is in `HISTORY.md` (narrative) and `CHANGELOG.md` (full list, with the tests). The list below (a bold title per version or group of batches) only says where each addition is found today in this manual.
 
+**Additions 1.16.68 to 1.16.103 (28/12/2026 to 30/12/2026)**
+
+- Orbia, the AI guide in the regions: `orbia.py` (1.16.96 to 1.16.102, § 10.33)
+- Messages of 500 characters, whole bubbles (1.16.100, § 7.25)
+- Marker on the ground of the sounds hidden while the **Sounds** box is unticked (1.16.101, § 5.20, § 7.45)
+- Personal backup, **Versions** window, on one's disk then shared (1.16.90, 1.16.94, § 7.76)
+- Adjusting a lamp, making an object give light (1.16.88, 1.16.89, § 5.26); an active DJ blocks the changes of the visitors (1.16.89, § 7.74)
+- AI assistant: world map, misspelt names, general questions (1.16.87, 1.16.91, 1.16.92, § 10.32)
+- Offered avatars, dances and orb in the standalone page (1.16.85, § 6.19)
+- Personal avatar, offered avatars, height, gaits, dance, walk through walls, **Menu** button (1.16.69 to 1.16.84, § 7.69)
+- Alt + click: the camera turns around a point (1.16.81, § 7.9)
+
 **Additions 1.16.60 to 1.16.67 (28/12/2026)**
 
 - AI assistant of the home page, restart in the same window (§ 10.32)
+
+**Additions 1.16.30 to 1.16.59 (26/12/2026 to 28/12/2026)**
+
+- Vehicles of the OAR, submarines, engine sounds, objects made drivable (1.16.30 to 1.16.35, 1.16.49 to 1.16.53, 1.16.56, 1.16.58, § 5.30)
+- Fires, smokes and fountains lit and put out by a click, "all the fires" button (1.16.41, 1.16.42, 1.16.44, 1.16.45, 1.16.57, § 5.32)
+- Objects whose picture is changed by a script (1.16.36, 1.16.37, § 5.31)
+- **Display** panel: markers through the walls, clean screen, Go closer (1.16.39, 1.16.44, 1.16.47, § 7.45)
+- Lamp switches, OpenSim lights at 20% by default (1.16.40, 1.16.42, § 5.26)
+- Sitting on every object, adjusting one's place, lying down (1.16.46, 1.16.48, § 7.70)
+- Car doors, doors adjusted to the degree, kept in the exports (1.16.54 to 1.16.56, § 7.72)
+- Compression of the imported GLBs, limit counted after compression (1.16.43, § 7.73)
+
+**Additions 1.15.302 to 1.16.29 (24/12/2026 to 26/12/2026)**
+
+- Sitting, seats of the OARs (1.16.10, § 7.70)
+- **Make openable**, sound and hinge of the doors, doors written in the GLB (1.16.5 to 1.16.8, 1.16.20, § 5.28, § 7.72)
+- Lamps on a click (1.16.16, § 5.26); teleport panels of the OARs (1.16.25 to 1.16.28, § 5.29)
+- Overview of the regions in tiles: trees, ground, flowers (1.16.4, 1.16.22, 1.16.23, § 4.1.6); **Detailed scenery** (1.16.21, § 7.45)
+- Objects high up and around the region kept, `--missing-objects` (1.16.15, § 3.2)
+- Transparencies: walls, foliage, windows (1.16.1, § 6.13)
+- World map: last arrival, "Shop (closed boxes)" (1.15.302, 1.15.303, § 9.23)
 
 **Additions 1.15.293 to 1.15.301 (23/12/2026 and 24/12/2026)**
 

@@ -1575,6 +1575,7 @@ Sous la fenêtre **Informations / État**, la fenêtre **Arrivées** liste les p
 - **Bloc repliable** (1.11.1) : la touche **B** replie / déplie le bloc de chat (ni délai ni case dans Réglages). Replié, il ne reste rien à l'écran. Un message reçu, l'arrivée ou le départ d'un autre visiteur le déplie, et il reste déplié jusqu'à ce qu'on le replie avec **B** ; **Entrée** le déplie et ouvre la saisie. Le rejeu de l'historique à la connexion ne le déplie pas. Le choix est mémorisé dans le navigateur (clé `web3d.chat.fold`). **Saisie restée ouverte sans le focus** (1.12.20) : après un message envoyé avec **Entrée** (la saisie reste ouverte), un clic sur la scène retire le focus au champ sans le fermer ; **Entrée** lui rend alors le focus, **Échap** la ferme, **B** la ferme et replie le bloc (avant, ces trois touches n'agissaient plus). Écran tactile : « ✕ Fermer » ferme la saisie et replie le bloc. **Hors ligne** (présence non connectée), **Entrée** n'ouvre pas la saisie et écrit « Chat indisponible : hors ligne » dans le chat (réparé en 1.15.109 : avant, une erreur de page et rien d'affiché). **Essayé par Klaatou** (15/11/2026) : la touche B et le dépli à l'arrivée d'un visiteur ; son système et son navigateur ne sont pas notés. **Non essayé** : écran tactile réel.
 - **Enregistrer le chat** : bouton sous le chat. Télécharge un fichier texte UTF-8 (avec marque d'ordre des octets, lisible dans le Bloc-notes, fins de ligne Windows) : une ligne `jj/mm/aaaa hh:mm:ss | Nom | texte` par message reçu ou envoyé **depuis ton arrivée**. Tout se passe dans le navigateur : **rien n'est stocké côté serveur pour toi**. Précision : le serveur de présence garde en mémoire les derniers messages d'un salon (`--history`, 200 par défaut depuis la v37) et les rejoue à l'arrivée d'un visiteur ; ils s'affichent mais **ne sont pas dans le fichier** (ils précèdent l'arrivée).
 - **Heures (1.14.23)** : bouton « Heures » sous le chat. Il affiche ou masque l'heure devant chaque message (`hh:mm`, ou `jj/mm hh:mm` si le message n'est pas du jour) ; le choix est retenu sur l'appareil. Au survol d'un message, une bulle donne la date complète. L'heure est celle du serveur de présence, y compris pour l'historique rejoué à l'arrivée ; à défaut, l'heure de réception dans la page. Le texte copié n'est pas modifié.
+- **Longueur des messages (1.16.100)** : 500 caractères au plus, dans le chat et en privé (200 avant) ; le serveur de présence peut fixer moins (`--max-chat`), et la page suit sa limite. La bulle au-dessus de l'avatar montre le message entier ; un texte long y est écrit plus petit, dans une bulle un peu plus large.
 - **Poignée d'agrandissement (1.14.23)** : le petit carré ◤ en haut à gauche du bloc de chat. Glisser vers la gauche et vers le haut élargit le bloc et allonge le journal ; la taille est retenue sur l'appareil, un double-clic rend la taille d'origine. Absente sur écran tactile.
 - **Messages privés** (1.12.30 ; clic sur l'avatar : 1.12.31) : dans un salon dont le serveur les accepte (pas `--no-dm`), un visiteur **en promenade** écrit à un autre : **clic sur son pseudo** dans le chat (y compris sur une ligne rejouée de l'historique : la page retrouve alors le visiteur par son pseudo), **clic sur son avatar ou son nom** dans la scène (une question « Écrire un message privé à X ? » évite un clic involontaire), bouton **Message** de la fenêtre « Visiteurs » (§ 7.71, 1.15.92), ou **`/mp pseudo message`** dans la saisie (sans message, `/mp pseudo` ouvre seulement la fenêtre ; la complétion `@` aide). Chaque correspondant a **sa fenêtre flottante** (déplaçable, **–** la réduit, **✕** la ferme). Un MP reçu ouvre sa fenêtre **réduite, qui clignote** (en-tête inversé, sans couleur), sans prendre le focus ni couper la marche ; elle s'agrandit d'un clic sur **–**. **Fermer une fenêtre ne supprime pas son texte** : tout reste dans la page, **sans limite tant que la page est affichée**, et réapparaît à la réouverture (clic sur le pseudo, nouveau MP) ; au plus 8 fenêtres ouvertes à la fois (les plus anciennes se réduisent). **Enregistrer** (dans la fenêtre) télécharge cette conversation en fichier texte UTF-8, comme le chat. **Ignorer** (dans la fenêtre, ou `/ignore pseudo`) masque **les MP, les messages du chat et les bulles** de cette personne ; la liste est gardée **dans ce navigateur** (stockage local `web3d.ignore`), survit au rechargement et à un changement de pseudo, mais pas à un changement de navigateur ni d'identifiant ; **Ne plus ignorer** quelqu'un (1.15.108) : **clic sur son avatar ou son nom** dans la scène (question « Tu ignores X. Ne plus l'ignorer ? », posée même quand le serveur refuse les messages privés, et même s'il est le seul autre visiteur), bouton **Rétablir** de la fenêtre « Visiteurs » (§ 7.71), **Ignorés (n)** d'une fenêtre de message privé (qui liste les personnes et les rétablit), ou `/unignore pseudo` (`/unignore tous` ou `/unignore all` pour tout le monde). Les commandes `/mp`, `/ignore` et `/unignore` sont rappelées dans le groupe Chat de l'aide (H) ; leur réponse (confirmation, pseudo inconnu, mode d'emploi) s'écrit **dans le chat**, en ligne système, et dans le message en haut de l'écran (1.15.109 ; avant, seulement ce message, loin du chat : une testeuse a cru que `/unignore` ne faisait rien). Ce message en haut reste affiché 6 s (4 s avant la 1.15.109). Limites : l'historique rejoué à l'arrivée n'est pas filtré ; un visiteur sans identifiant persistant n'est ignoré que le temps de sa connexion ; le serveur ne garde ni ne journalise le texte des MP (seule la paire expéditeur → destinataire figure dans la console).
 - **Pseudo cité** : quand ton pseudo figure dans un message reçu **en mot entier**, sans tenir compte des majuscules, avec ou sans `@` devant (`@alice`, `ALICE,`, `l'alice` oui ; `Alicex`, `Alicia` non), le message est affiché **en gras et précédé de « @ »**, la **bulle de l'auteur clignote** 6 fois (visible 150 ms, cachée 150 ms) et un **bip court** est joué (Web Audio, volume modéré, sans fichier ; seulement après une première interaction avec la page, règle des navigateurs). Trois cases dans « Réglages » : gras, clignotement (cochées par défaut), son (décochée par défaut), mémorisées dans le navigateur. Aucun changement côté serveur. Tout est redondant avec le texte : rien ne dépend de la couleur.
@@ -2592,7 +2593,7 @@ Un objet deplace se voit par les autres promeneurs, un porteur a la fois :
 - **Vieux serveur** (avant 1.15.30) : il ignore `obj`. L'objet bouge alors en local seulement, les autres ne le voient pas. Mets a jour le serveur (PROCEDURES.md § 6, etape 8).
 - **Essaye** : lots presence 1.15.30 a 1.15.32 : mouvement visible par un autre promeneur, message « deja pris ». **Non essaye** : un deplacement enregistre.
 
-### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.16.92)
+### 10.32 Assistant IA de la page d'accueil : `assistant_server.py` (1.16.60 à 1.16.102)
 
 Un programme à part, facultatif, sans lien avec le serveur de présence. Installation pas à pas : `PROCEDURES_SIMPLES.md` § 28 ; réglage : `REFERENCE_JSON.md` § 11.23 ; options : `REFERENCE_OPTIONS.md`.
 
@@ -2607,6 +2608,7 @@ Un programme à part, facultatif, sans lien avec le serveur de présence. Instal
   - **Visiteurs** : demandés au serveur de présence au moment de la question, comme le fait `carte.html`, et gardés 15 secondes ; des nombres seulement, jamais de pseudo. Serveur muet : il dit que le nombre est inconnu.
   - **Ce qui manque** au tableau (créateur, description) est dit « non renseigné ».
 - **Questions générales** (1.16.92) : à « c'est quoi l'hypergrid ? », si la documentation ne répond pas, l'IA répond avec ce qu'elle sait, et le programme ajoute que cela ne vient pas du site et reste à vérifier. Pour Web_3d, les régions, les personnes, les touches, les commandes et les adresses, sa consigne lui interdit de le faire : elle dit qu'elle ne sait pas.
+- **Catégories** (1.16.101) : « SF » est compris, et l'IA doit rapprocher les mots du visiteur des catégories de la carte.
 - **Limites** : 300 caractères par question, 10 questions par visiteur et 300 en tout par jour, 4 à la fois. Une question restée sans réponse ne compte pas.
 - **Journal** (clé `log`) : questions et réponses, sans adresse IP. Il montre ce qui manque dans la documentation.
 - **Relance** (1.16.67) : il regarde toutes les 3 secondes son programme, `assistant.json` et les documents de `--docs`. Quand leur contenu change, il se relance dans la même fenêtre, sans perdre les réponses en cours ni remettre les limites du jour à zéro. **r** puis **Entrée** le demande à la main. Si le nouveau réglage ou le nouveau programme est mauvais, il le dit et continue avec l'ancien. La page des scripts est relue sans relance.
@@ -2717,9 +2719,42 @@ Test : `python tests/tuiles.py` (région synthétique de 16 tuiles, Chromium san
 
 Le détail, version par version, est dans `HISTORIQUE.md` (récit) et `CHANGELOG.fr.md` (liste complète, avec les tests). La liste ci-dessous (un titre en gras par version ou groupe de lots) dit seulement où chaque ajout se trouve aujourd'hui dans ce manuel.
 
+**Ajouts 1.16.68 à 1.16.103 (28/12/2026 au 30/12/2026)**
+
+- Orbia, le guide IA dans les régions : `orbia.py` (1.16.96 à 1.16.102, § 10.33)
+- Messages de 500 caractères, bulles entières (1.16.100, § 7.25)
+- Repère au sol des sons caché tant que la case **Sons** est décochée (1.16.101, § 5.20, § 7.45)
+- Sauvegarde perso, fenêtre **Versions**, sur son disque puis partagée (1.16.90, 1.16.94, § 7.76)
+- Régler une lampe, faire éclairer un objet (1.16.88, 1.16.89, § 5.26) ; un DJ actif bloque les modifications des visiteurs (1.16.89, § 7.74)
+- Assistant IA : carte des mondes, noms mal écrits, questions générales (1.16.87, 1.16.91, 1.16.92, § 10.32)
+- Avatars proposés, danses et orbe dans la page autonome (1.16.85, § 6.19)
+- Avatar personnel, avatars proposés, taille, démarches, danse, passe-muraille, bouton **Menu** (1.16.69 à 1.16.84, § 7.69)
+- Alt + clic : la caméra tourne autour d'un point (1.16.81, § 7.9)
+
 **Ajouts 1.16.60 à 1.16.67 (28/12/2026)**
 
 - Assistant IA de la page d'accueil, relance dans la même fenêtre (§ 10.32)
+
+**Ajouts 1.16.30 à 1.16.59 (26/12/2026 au 28/12/2026)**
+
+- Véhicules de l'OAR, sous-marins, bruits de moteur, objets rendus pilotables (1.16.30 à 1.16.35, 1.16.49 à 1.16.53, 1.16.56, 1.16.58, § 5.30)
+- Feux, fumées et fontaines qu'un clic allume et éteint, bouton « tous les feux » (1.16.41, 1.16.42, 1.16.44, 1.16.45, 1.16.57, § 5.32)
+- Objets dont un script change l'image (1.16.36, 1.16.37, § 5.31)
+- Cartouche **Affichage** : repères à travers les murs, écran propre, S'approcher (1.16.39, 1.16.44, 1.16.47, § 7.45)
+- Interrupteurs de lampes, lumières OpenSim à 20 % par défaut (1.16.40, 1.16.42, § 5.26)
+- S'asseoir sur tous les objets, régler sa place, s'allonger (1.16.46, 1.16.48, § 7.70)
+- Portières, portes réglées au degré, gardées dans les exports (1.16.54 à 1.16.56, § 7.72)
+- Compression des GLB importés, limite comptée après compression (1.16.43, § 7.73)
+
+**Ajouts 1.15.302 à 1.16.29 (24/12/2026 au 26/12/2026)**
+
+- S'asseoir, places assises des OAR (1.16.10, § 7.70)
+- **Rendre ouvrable**, bruit et gond des portes, portes écrites dans le GLB (1.16.5 à 1.16.8, 1.16.20, § 5.28, § 7.72)
+- Lampes au clic (1.16.16, § 5.26) ; panneaux de téléportation des OAR (1.16.25 à 1.16.28, § 5.29)
+- Vue d'ensemble des régions en tuiles : arbres, sol, fleurs (1.16.4, 1.16.22, 1.16.23, § 4.1.6) ; **Décor détaillé** (1.16.21, § 7.45)
+- Objets en altitude et autour de la région gardés, `--missing-objects` (1.16.15, § 3.2)
+- Transparences : murs, feuillages, vitres (1.16.1, § 6.13)
+- Carte des mondes : dernière arrivée, « Boutique (boîtes fermées) » (1.15.302, 1.15.303, § 9.23)
 
 **Ajouts 1.15.293 à 1.15.301 (23/12/2026 et 24/12/2026)**
 
