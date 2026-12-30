@@ -3,7 +3,7 @@
 
  1. page autonome, sans serveur : objet deplace, efface, fantome, lampe, GLB importe et deplace ; enregistrer ; page rechargee : tout est parti ; restaurer : tout revient a sa place, et se reenregistre pareil ;
     objet absent liste ; fichier d'une autre region, illisible, trop recent, recompresse ; region non modifiable : refus ;
- 2. region en ligne (un GLB, puis tuiles) : seulement ce que le visiteur a modifie lui-meme (pas les modifications ni les imports de l'autre, pas un objet conduit), encore la apres un F5 ; pas encore de restauration.
+ 2. region en ligne (un GLB, puis tuiles) : seulement ce que le visiteur a modifie lui-meme (pas les modifications ni les imports de l'autre, pas un objet conduit), encore la apres un F5 (restaurer en ligne : tests/versions.py).
 Non teste : Windows, Edge, telephone.   Lancer : python tests/sauvegarde_perso.py (apres python build.py)"""
 import asyncio, base64, functools, http.server, io, json, math, os, subprocess, sys, threading, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -98,7 +98,7 @@ async def enligne(br, mode, port):
     await importe(w, "autre")
     await devant(v, "Borne", 3); await v.bulle("Borne", dy=0); await v.bouton("drive"); await v.pg.keyboard.down("ArrowUp"); await dort(v, 700); await v.pg.keyboard.up("ArrowUp"); await v.pg.keyboard.press("j"); await dort(v, 900)
     l, k = await v.ev(LISTE), await w.ev(LISTE); g = lambda L: sorted(str(x[1]) for x in L); rapport(g(l) == ["['imp']", "['moved']"] and g(k) == ["['imp']", "['moved']"] and l != k, T("chacun ne voit que ses modifications ; conduire n'en est pas une"), (l, k))
-    nom, z, L, j = await enregistre(v); t = await v.ev(FEN); rapport(L == ["sauvegarde.json", "imports/1.glb"] and len(j["objs"]) == 2 and "pas encore possible" in t and not await v.ev("!!document.getElementById('verFile')"), T("enregistre ; restaurer : pas encore"), (L, j, t))
+    nom, z, L, j = await enregistre(v); t = await v.ev(FEN); rapport(L == ["sauvegarde.json", "imports/1.glb"] and len(j["objs"]) == 2 and "Enregistré (2)" in t, T("enregistre"), (L, j, t))
     await v.pg.reload(); await v.pg.wait_for_function("document.getElementById('msg') === null && window.__v", timeout=60000); await v.ev("window.__v.walking || window.__v.toggleWalk()"); await dort(v, 4500); await v.ev("q => window.__v.teleportTo([q[0], q[1], q[2] + 4], 0)", p1); await dort(v, 1500)
     l2 = await v.ev(LISTE); _, z2, L2, j2 = await enregistre(v); rapport(l2 == l and L2 == L and zipfile.ZipFile(io.BytesIO(z2)).read(L[1]) == zipfile.ZipFile(io.BytesIO(z)).read(L[1]), T("apres un F5 : pareil, import compris"), (l, l2, L2))
     if mode == "tuiles":      # tuile dechargee quand un autre deplace un objet, atteinte longtemps apres (ici 1,5 s au lieu de 3 minutes)

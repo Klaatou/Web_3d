@@ -2085,15 +2085,17 @@ Ensuite :
 - Passer un portail ou la carte de la page dit à la page suivante, dans l'adresse (`#from=`), l'endroit quitté ; elle l'efface aussitôt de la barre d'adresse. L'autre site doit avoir une page en 1.15.295 ou plus.
 - Test : `tests/lieux.py`.
 
-### 7.76 Sauvegarde perso : fenêtre « Versions » (1.16.90)
+### 7.76 Sauvegarde perso : fenêtre « Versions » (1.16.90, 1.16.94)
 
 En promenade, **Menu**, **Objets**, **Versions**. La fenêtre liste ce que **vous** avez modifié pendant la visite : objets déplacés, effacés, fantômes ou solides, lampes, GLB importés ; pour un créateur, aussi portes, véhicules et danses. Un F5 ne l'oublie pas ; fermer l'onglet, si.
 
 - **Enregistrer sur mon disque** : un fichier zip, au nom de la région et à la date du jour, avec vos GLB importés en entier. Ni les modifications ni les imports des autres n'y sont ; conduire un objet n'est pas une modification.
-- **Restaurer un fichier** : dans une page **sans serveur de présence** (page autonome). Chaque objet revient à sa place. Un objet introuvable dans la région est listé et reste dans le fichier. Un fichier d'une autre région demande une confirmation. Avec `--no-edit-objects`, rien n'est touché.
-- **Dans une région en ligne** (1.16.90) : on enregistre, on ne restaure pas encore ; gardez votre fichier.
+- **Restaurer un fichier** : chaque objet revient à sa place. Un objet introuvable dans la région est listé et reste dans le fichier. Un fichier d'une autre région demande une confirmation. Avec `--no-edit-objects`, rien n'est touché.
+- **Dans une région en ligne** (1.16.94, `presence_server.py` 1.16.94) : la restauration ouvre une **version**, sous votre pseudo. Elle part de la région telle que son créateur la garde, sans les essais passagers des autres, plus votre fichier. Les visiteurs présents reçoivent un message ; dans la même fenêtre, chacun affiche **La région** ou une version, et change quand il veut. Une étiquette en haut de l'écran rappelle la version affichée ; un clic dessus revient à la région.
+- **Ce qui se passe dans une version** : ceux qui l'affichent peuvent la modifier ensemble, et eux seuls le voient ; le même objet peut être déplacé autrement dans la région. Portes, interrupteurs et objets conduits restent vus par tous, en temps réel, sauf un GLB importé dans une version, qui n'existe que là. Tout le monde se voit et se parle ; quelqu'un peut donc sembler assis dans le vide. Le créateur qui affiche une version peut l'exporter (§ 7.73).
+- **Fin d'une version** : bouton **Fermer ma version**, ou une minute après le départ de l'auteur (une coupure ou un F5 ne la ferme pas). Chacun revient à la région ; le serveur n'en garde rien. Une version par visiteur, dix par région. Tant qu'un DJ est actif, tout le monde est dans la région, et les versions se rouvrent ensuite.
 - **Contenu** : `sauvegarde.json` (places, effacés, réglages) et un dossier `imports`. Un zip refait par un autre outil est lu aussi.
-- **Essayé** : `tests/sauvegarde_perso.py`.
+- **Essayé** : `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
 ## 8. Charger une région en tuiles dans la page (`glb2html.py --tiles`, v30)
 

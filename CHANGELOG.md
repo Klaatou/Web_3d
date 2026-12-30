@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.94 - shared versions
+- Asked by Klaatou: **restoring a backup in an online region**. It opens as a version, offered to the others and never imposed: **Versions** window, "The region" or a version, as each one likes.
+- What is changed in a version is only seen there. Doors, switches and driving an object of the region are still seen by all in real time.
+- A version leaves with its author (after one minute); nothing of it stays on the server. DJ active: everyone goes back to the region.
+- **Fixed**: an object driven or put down stopped, for the others, at the last place sent, up to 30 cm from the real one; the final place is now always sent.
+- **`presence_server.py` changes**: to be replaced and restarted; until then, one can save but not restore online.
+- Tests: `tests/versions.py` (server; three visitors and a DJ, one GLB then tiles). **Not tried**: Windows, Edge, phone, a real region.
+
 ### 30/12/2026: 1.16.93 - AI assistant: what Web_3d, OpenSim and the hypergrid are
 - Seen by Klaatou: the AI said that the hypergrid links OpenSim and Second Life, then that OpenSim is based on it. The visitor sheet, read with every question, now says what OpenSim and the hypergrid are.
 - Precision by Klaatou: Web_3d shows GLB files wherever they come from, even though most of them come from OpenSim OARs. The sheet and the instructions of the AI say so.

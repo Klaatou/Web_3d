@@ -403,7 +403,7 @@ def log(kind, room, who, extra=""):
 
 
 class Peer:
-    __slots__ = ("id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "gait", "cm", "cm_t", "dance", "dance_t", "hist_t",
+    __slots__ = ("ver", "ver_t", "id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "gait", "cm", "cm_t", "dance", "dance_t", "hist_t",
                  "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "lie", "inc", "creator", "imp_t", "touched", "fly", "glb", "glbup", "glb_t", "glb_task")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
@@ -414,6 +414,7 @@ class Peer:
         self.gait = 0                          # 1.16.79 : 1 : marche souple choisie
         self.dance, self.dance_t = "", 0.0      # 1.16.77 : objet qui le fait danser
         self.cm, self.cm_t = 175, 0.0      # 1.16.74 : taille de l'avatar en centimetres
+        self.ver, self.ver_t = "", 0.0      # 1.16.94 : version affichee ("" : la region)
         self.creator, self.imp_t = False, 0.0      # 1.15.246 : la page a declare Creator (hello) ; heure de la derniere demande de GLB importe
         self.fly = False          # 1.16.71 : en vol (pos avec fly: true)
         self.glb, self.glbup, self.glb_t, self.glb_task = None, None, 0.0, None      # 1.16.71 : avatar personnel {h, size, tour, data} (en memoire, oublie au depart), envoi en cours, heure du dernier envoi commence, avatar en cours d'expedition vers cette page
@@ -1600,6 +1601,44 @@ async def broadcast(room, msg, exclude=None):
         await asyncio.gather(*(send_safe(p.ws, text) for p in peers))
 
 
+async def obj_cast(keys, msg, exclude=None):
+    """1.16.94 : un message d'objet ne va qu'aux pages qui affichent une de ces versions (cle : salon, ou salon + \\0 + version)"""
+    text = json.dumps(msg, separators=(",", ":"))
+    peers = [p for p in ROOMS.get(keys[0].partition("\0")[0], {}).values() if p is not exclude and okey(p) in keys]
+    if peers:
+        await asyncio.gather(*(send_safe(p.ws, text) for p in peers))
+
+
+def okey(peer):
+    """1.16.94 : ou sont rangees les modifications d'objets que ce visiteur voit et fait : le salon, ou la version qu'il affiche"""
+    return peer.room + "\0" + peer.ver if peer.ver else peer.room
+
+
+def vkeys(room):
+    return [room] + [room + "\0" + v for v in VERS.get(room, {})]
+
+
+def obj_keys(peer, ref, m):
+    """1.16.94 : un objet conduit se voit dans toutes les versions ou il existe (un GLB importe n'existe que la ou il a ete importe) ; sinon la version affichee seulement"""
+    if m.get("drv") is not True:
+        return [okey(peer)]
+    ks = vkeys(peer.room)
+    ici = [k for k in ks if ref in OBJ_IMP.get(k, {})]
+    ks = ici or ks
+    return ks if okey(peer) in ks else [okey(peer)]
+
+
+async def hold_free(peer, ref=None):
+    """libere les objets que ce visiteur tient (ou celui-la seulement) et le dit aux autres"""
+    F: dict = {}
+    for k in vkeys(peer.room):
+        for r in [r for r, h in OBJ_HOLD.get(k, {}).items() if h == peer.id and (ref is None or r == ref)]:
+            OBJ_HOLD[k].pop(r, None)
+            F.setdefault(r, []).append(k)
+    for r, ks in F.items():
+        await obj_cast(ks, {"t": "objdrop", "id": peer.id, "ref": r}, exclude=peer)
+
+
 def walkers(room, idle=False):
     """promeneurs du salon ; sans idle, les promeneurs muets (1.10.37) n'en font pas partie (comptes, liste envoyee aux nouveaux, carte) ;
     avec idle=True, ils comptent (places de --max-per-room et des createurs : un muet garde la sienne tant qu'il est connecte)"""
@@ -1627,6 +1666,9 @@ ROOM_NOIMP: dict = {}    # 1.15.280 : salon -> True : seul le createur importe d
 ROOM_NOEDIT: dict = {}   # salon -> True : les visiteurs ne modifient pas les objets (option --no-edit-objects de la page)
 ROOM_NODRIVE: dict = {}  # salon -> True : les visiteurs ne conduisent pas les objets (option --no-drive-objects de la page)
 DJ_T: dict = {}          # 1.16.89 : salon -> heure ou le DJ a ete designe
+VERS: dict = {}          # 1.16.94 : salon -> {version: {"uid", "pid", "name", "ready", "gone"}} : sauvegardes restaurees, proposees aux autres ; leurs objets sont ranges comme ceux d'un salon, sous la cle salon + \0 + version, jamais sur le disque sauf les GLB importes (fichiers v~...)
+VERS_MAX = 10            # versions ouvertes par salon
+VERS_WAIT = 60           # secondes laissees a l'auteur pour revenir (coupure, F5) avant de fermer sa version
 OBJ_MAX_REFS = 3000      # objets deplaces gardes par salon
 AV_CHUNK = 16000         # 1.16.71 : octets d'avatar par message vers une page : petits morceaux, pour ne pas retarder les positions
 AV_TOTAL = 512 * 1048576      # 1.16.71 : memoire occupee par tous les avatars personnels, tous salons confondus
@@ -1634,6 +1676,8 @@ OBJ_CHUNK = 40000        # octets de GLB par message (en base64 : environ 54 Ko,
 
 
 def objs_safe(room):
+    if "\0" in room:      # 1.16.94 : GLB d'une version restauree : temporaire
+        return "v~" + hashlib.sha1(room.encode("utf-8")).hexdigest()[:16]
     return re.sub(r"[^A-Za-z0-9_-]", "_", room)[:40] + "_" + hashlib.sha1(room.encode("utf-8")).hexdigest()[:8]
 
 
@@ -1644,6 +1688,7 @@ def objs_path(room, ident=None, name=None):
 
 def imp_path(room, e):
     """1.15.251 : le GLB importe porte le nom d'origine dans son nom de fichier ; l'ancien nom (sans) reste lu"""
+    room = e.get("room", room)      # 1.16.94 : dans une version : GLB garde par le createur, celui de la region
     p = objs_path(room, e["id"], e.get("name"))
     return p if os.path.isfile(p) else objs_path(room, e["id"])
 
@@ -1772,7 +1817,7 @@ def objs_load(room):
 
 def objs_touch(room):
     """note la modification ; l'ecriture disque suit 2 s plus tard (regroupe les deplacements en rafale)"""
-    if not OPTS.objects_dir:
+    if not OPTS.objects_dir or "\0" in room:      # 1.16.94 : une version ne va jamais sur le disque
         return
     if not OBJ_DIRTY:
         try:
@@ -1822,7 +1867,7 @@ ORBE = ("import_orbe_", "import:import_orbe_")      # 1.16.82 : orbes de danse p
 
 async def keep_auto(room, peer, ref):
     """1.15.255 : une modification du createur est gardee d'office ; les pages en sont prevenues (case Garder cochee)"""
-    if ref.startswith(ORBE):      # 1.16.82 : une orbe de danse n'est jamais gardee d'office (la case Garder reste possible)
+    if "\0" in room or ref.startswith(ORBE):      # 1.16.94 : rien n'est garde d'une version ; 1.16.82 : une orbe de danse n'est jamais gardee d'office (la case Garder reste possible)
         return
     if not peer.creator:
         if len(peer.touched) < OBJ_MAX_REFS:
@@ -1832,7 +1877,7 @@ async def keep_auto(room, peer, ref):
     if ref in kp:
         return
     kp.add(ref)
-    await broadcast(room, {"t": "objkeep", "ref": ref, "keep": True})
+    await obj_cast([room], {"t": "objkeep", "ref": ref, "keep": True})
 
 
 def creator_declare(peer, room, m):
@@ -1896,9 +1941,192 @@ def may_edit(peer, room, m=None):
             return True
     if isinstance(m, dict) and m.get("drv") is True:
         return not ROOM_NODRIVE.get(room)
-    if DJS.get(room) and DJS[room] != peer.id and not (isinstance(m, dict) and m.get("t") == "obj" and OBJ_HOLD.get(room, {}).get(m.get("ref")) == peer.id and time.monotonic() - DJ_T.get(room, 0) < 5):
+    if DJS.get(room) and DJS[room] != peer.id and not (isinstance(m, dict) and m.get("t") == "obj" and OBJ_HOLD.get(okey(peer), {}).get(m.get("ref")) == peer.id and time.monotonic() - DJ_T.get(room, 0) < 5):
         return False      # 1.16.89 : un DJ est actif : les visiteurs ne modifient plus rien ; cinq secondes pour remettre a sa place l'objet tenu
     return not ROOM_NOEDIT.get(room)
+
+
+# 1.16.94 : versions. Un visiteur restaure sa sauvegarde : le serveur ouvre un compartiment qui part de la region telle que son createur la garde ; la page y verse le contenu du fichier (verset, impup), puis verready la propose
+# aux autres, qui choisissent (verview). Une version part avec son auteur. {t:'veropen'} -> verstate ou vererr ; {t:'verset', e: [[genre, ref, valeur]]} ; {t:'verready'} ; {t:'verview', ver} ('' : la region) ; {t:'verclose'}
+def vers_list(room):
+    n: dict = {}
+    for p in ROOMS.get(room, {}).values():
+        n[p.ver] = n.get(p.ver, 0) + 1
+    return [{"id": v, "name": e["name"], "pid": e["pid"], "n": n.get(v, 0)} for v, e in VERS.get(room, {}).items() if e["ready"]]
+
+
+async def vers_cast(room, new=None):
+    await broadcast(room, {"t": "vers", "l": vers_list(room), **({"new": new} if new else {})})
+
+
+async def vers_go(peer, ver, why="", name=""):
+    """ce visiteur passe a cette version ('' : la region) : objets tenus rendus, envoi d'import abandonne, puis tout l'etat de la version"""
+    await hold_free(peer)
+    for k in [k for k, u in OBJ_UP.items() if u["pid"] == peer.id]:
+        OBJ_UP.pop(k, None)
+    peer.ver = ver
+    held = {r: h for r, h in OBJ_HOLD.get(okey(peer), {}).items()}
+    await send_safe(peer.ws, json.dumps({"t": "verstate", "ver": ver, "why": why, "name": name, "held": held, "doors": doors_welcome(peer.room), **objs_welcome(okey(peer))}, separators=(",", ":")))
+
+
+async def vers_close(room, vid, why="closed"):
+    e = VERS.get(room, {}).get(vid)
+    if not e:
+        return
+    k = room + "\0" + vid
+    for p in [p for p in ROOMS.get(room, {}).values() if p.ver == vid]:
+        await vers_go(p, "", why, e["name"])
+    VERS.get(room, {}).pop(vid, None)
+    for r in list(OBJ_IMP.get(k, {})):
+        objs_import_drop(k, r)
+    for d in (OBJ_STATE, OBJ_DEL, OBJ_IMP, OBJ_GHOST, OBJ_SOLID, OBJ_DOOR, OBJ_VEH, OBJ_DANCE, OBJ_LUM, OBJ_KEEP, OBJ_HOLD):
+        d.pop(k, None)
+    OBJ_LOADED.discard(k)
+    if not VERS.get(room):
+        VERS.pop(room, None)
+    await vers_cast(room)
+
+
+async def vers_dj(room):
+    for v in [v for v, e in VERS.get(room, {}).items() if not e["ready"]]:
+        await vers_close(room, v, "dj")
+    L = [p for p in ROOMS.get(room, {}).values() if p.ver]
+    for p in L:
+        await vers_go(p, "", "dj")
+    if L:
+        await vers_cast(room)
+
+
+async def vers_quit(peer, room):
+    """le visiteur part : sa version reste une minute, le temps d'une coupure ou d'un F5"""
+    for v, e in list(VERS.get(room, {}).items()):
+        if e["pid"] != peer.id:
+            continue
+        autre = next((p for p in ROOMS.get(room, {}).values() if p.uidh == e["uid"]), None)      # le meme, dans un autre onglet
+        if not e["ready"]:
+            await vers_close(room, v)
+        elif autre:
+            e["pid"] = autre.id
+        else:
+            e["gone"] = g = time.monotonic()
+            e["pid"] = 0
+            asyncio.get_running_loop().call_later(VERS_WAIT, lambda v=v, g=g: asyncio.ensure_future(vers_gone(room, v, g)))
+    if VERS.get(room):
+        await vers_cast(room)
+
+
+async def vers_gone(room, vid, g):
+    if VERS.get(room, {}).get(vid, {}).get("gone") == g:
+        await vers_close(room, vid)
+
+
+async def vers_back(peer, room):
+    k = [e for e in VERS.get(room, {}).values() if e["uid"] == peer.uidh and not e["pid"]]
+    for e in k:
+        e["pid"], e["gone"] = peer.id, None
+    if k:
+        await vers_cast(room)
+
+
+def vers_put(k, g, ref, v):
+    """une ligne d'une sauvegarde, avec les memes controles que les messages d'objets"""
+    if not isinstance(ref, str) or not 0 < len(ref) <= 300:
+        return
+    D = {"o": OBJ_STATE, "p": OBJ_DOOR, "v": OBJ_VEH, "a": OBJ_DANCE, "l": OBJ_LUM}
+    S = {"d": OBJ_DEL, "g": OBJ_GHOST, "s": OBJ_SOLID}
+    if g in S:
+        if len(S[g][k]) < OBJ_MAX_REFS:
+            S[g][k].add(ref)
+            for x in ("g", "s"):
+                if g in ("g", "s") and x != g:
+                    S[x][k].discard(ref)
+        return
+    if g not in D or (ref not in D[g][k] and len(D[g][k]) >= OBJ_MAX_REFS):
+        return
+    if g == "o":
+        if isinstance(v, list) and len(v) == 8 and finite_list(v[:3], 3, dec=4) and finite_list(v[3:7], 4, dec=4) and finite_list(v[7:], 1, dec=3) and 0.01 <= v[7] <= 100:
+            objs_store(k, ref, finite_list(v[:3], 3, dec=4), finite_list(v[3:7], 4, dec=4), round(float(v[7]), 3))
+        return
+    if not isinstance(v, dict):
+        return
+    if g == "p":
+        e = porte_ok(v)
+        if e:
+            D[g][k][ref] = e
+        return
+    w = {"v": veh_ok, "a": dance_ok, "l": light_ok}[g](v.get("v"))
+    if (w or (v.get("v") is None and not ref.startswith("lum:"))) and (g != "l" or light_bon(ref, w)):
+        D[g][k][ref] = {"v": w}
+
+
+async def vers_msg(peer, room, m):
+    t, now = m["t"], time.monotonic()
+    e = VERS.get(room, {}).get(peer.ver) if peer.ver else None
+    mienne = e is not None and e["pid"] == peer.id
+    if t == "verset":
+        if mienne and not e["ready"] and isinstance(m.get("e"), list):
+            for x in m["e"][:2000]:
+                if isinstance(x, list) and len(x) == 3 and isinstance(x[0], str):
+                    vers_put(okey(peer), *x)
+        return
+    if t == "verready":
+        if mienne and not e["ready"]:
+            e["ready"] = True
+            log(_tr("py.presence.ev.version"), room, peer.who())
+            await vers_cast(room, peer.ver)
+        return
+    if now - peer.ver_t < 0.3:
+        await send_safe(peer.ws, json.dumps({"t": "vererr", "why": "wait"}))
+        return
+    peer.ver_t = now
+    if t == "verclose":
+        for v in [v for v, x in VERS.get(room, {}).items() if x["pid"] == peer.id]:
+            await vers_close(room, v)
+        return
+    if t == "verview":
+        v = m.get("ver")
+        if not isinstance(v, str) or v == peer.ver:
+            return
+        if v and (DJS.get(room) or not VERS.get(room, {}).get(v, {}).get("ready")):
+            await send_safe(peer.ws, json.dumps({"t": "vererr", "why": "dj" if DJS.get(room) else "gone"}))
+            return
+        if mienne and not e["ready"]:
+            await vers_close(room, peer.ver)
+        if v:
+            await vers_go(peer, v, "", VERS[room][v]["name"])
+        elif peer.ver:
+            await vers_go(peer, "")
+        await vers_cast(room)
+        return
+    # veropen
+    for v in [v for v, x in VERS.get(room, {}).items() if x["uid"] == peer.uidh]:      # une version par visiteur : la nouvelle remplace l'ancienne
+        await vers_close(room, v)
+    why = "dj" if DJS.get(room) else "noedit" if peer.spectator or not may_edit(peer, room) else "full" if len(VERS.get(room, {})) >= VERS_MAX else ""
+    if why:
+        await send_safe(peer.ws, json.dumps({"t": "vererr", "why": why}))
+        return
+    objs_load(room)
+    vid = hashlib.sha1(os.urandom(16)).hexdigest()[:10]
+    k, kp = room + "\0" + vid, OBJ_KEEP.get(room, set())
+    for d in (OBJ_STATE, OBJ_DOOR, OBJ_VEH, OBJ_DANCE, OBJ_LUM):
+        d[k] = {r: x for r, x in d[room].items() if r in kp}
+    for d in (OBJ_DEL, OBJ_GHOST, OBJ_SOLID):
+        d[k] = {r for r in d[room] if r in kp}
+    OBJ_IMP[k] = {r: dict(x, room=room) for r, x in OBJ_IMP[room].items() if r in kp}
+    OBJ_KEEP[k] = set()
+    OBJ_LOADED.add(k)
+    VERS.setdefault(room, {})[vid] = {"uid": peer.uidh, "pid": peer.id, "name": peer.name, "ready": False, "gone": None}
+    await vers_go(peer, vid, "open", peer.name)
+
+
+def vers_menage():
+    """au demarrage : GLB de versions laisses par un arret brutal"""
+    try:
+        for f in os.listdir(OPTS.objects_dir) if OPTS.objects_dir else ():
+            if re.fullmatch(r"v~[0-9a-f]{16}\..*\.glb", f):
+                os.remove(os.path.join(OPTS.objects_dir, f))
+    except OSError:
+        pass
 
 
 def objs_clean_ref(m):
@@ -1917,7 +2145,7 @@ def objs_store(room, ref, p, q, sc):
 
 def objs_import_drop(room, ref):
     e = OBJ_IMP.get(room, {}).pop(ref, None)
-    if e:
+    if e and "room" not in e:
         try:
             os.remove(imp_path(room, e))
         except OSError:
@@ -2215,6 +2443,7 @@ async def speaker_clear(room, pid):
 async def dj_set(room, pid):
     """1.15.39 : le DJ du salon (pid ; 0 : personne) ; tout le salon, spectateurs compris, en est prevenu"""
     if pid:
+        await vers_dj(room)      # 1.16.94 : tout le monde revient a la region commune
         DJS[room] = pid
         DJ_T[room] = time.monotonic()
     else:
@@ -2236,10 +2465,7 @@ async def idle_walker(peer, now):
     minutes = int((now - max(peer.last, peer.walk0 or peer.t0)) // 60)
     peer.idle = True
     peer.walk_mark(False)
-    held = OBJ_HOLD.get(peer.room, {})
-    for ref in [r for r, h in list(held.items()) if h == peer.id]:
-        held.pop(ref, None)
-        await broadcast(peer.room, {"t": "objdrop", "id": peer.id, "ref": ref}, exclude=peer)
+    await hold_free(peer)
     await broadcast(peer.room, {"t": "leave", "id": peer.id}, exclude=peer)
     log(_tr("py.presence.ev.walk"), peer.room, peer.who(), _tr("py.presence.idle_since", minutes))
 
@@ -2418,11 +2644,13 @@ async def handler(ws):
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm,
                                   "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), "mute": bool(MUTED.get(room)),
+                                  "vers": vers_list(room),
                                   "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room), "doors": doors_welcome(room), "avmax": OPTS.avatar_max_mb, **objs_welcome(room)},
                                  separators=(",", ":")))
         log(_tr("py.presence.ev.connect"), room, peer.who(), "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
         if not spectator:
             await broadcast(room, dict(peer.public(), t="join"), exclude=peer)
+        await vers_back(peer, room)      # 1.16.94 : l'auteur d'une version est revenu
         async for raw in ws:
             try:
                 m = json.loads(raw)
@@ -2431,6 +2659,7 @@ async def handler(ws):
             if not isinstance(m, dict):
                 continue
             t = m.get("t")
+            ok = okey(peer)      # 1.16.94 : ou vont les modifications d'objets : la region, ou la version affichee
             if t == "role":
                 want_walker = bool(m.get("walker"))
                 if want_walker and peer.spectator:
@@ -2449,10 +2678,7 @@ async def handler(ws):
                     peer.walk_mark(False)
                     await speaker_clear(room, pid)
                     await dj_clear(room, pid)      # 1.15.39 : le DJ part aussi
-                    held = OBJ_HOLD.get(room, {})      # 1.15.40 : un spectateur ne tient plus d'objet (comme a la deconnexion et au promeneur muet)
-                    for ref in [r for r, h in list(held.items()) if h == pid]:
-                        held.pop(ref, None)
-                        await broadcast(room, {"t": "objdrop", "id": pid, "ref": ref}, exclude=peer)
+                    await hold_free(peer)      # 1.15.40 : un spectateur ne tient plus d'objet (comme a la deconnexion et au promeneur muet)
                     live_leave(peer)      # 1.13.21 : un spectateur n'a pas de micro
                     if not etait_muet:      # 1.10.37 : les autres ont deja recu « leave » quand il est devenu muet
                         await broadcast(room, {"t": "leave", "id": pid}, exclude=peer)
@@ -2501,6 +2727,8 @@ async def handler(ws):
             elif t == "creator":      # 1.15.265 : {t:'creator', creator:bool, noEdit, noDrive} : cle du salon saisie ou effacee apres l'arrivee (permis aux spectateurs)
                 if (m.get("creator") is True) != peer.creator:
                     await creator_late(peer, room, m)
+            elif t in ("veropen", "verset", "verready", "verview", "verclose"):      # 1.16.94 : versions restaurees (permis aux spectateurs : la page affiche sa version avant de marcher)
+                await vers_msg(peer, room, m)
             elif t == "impget":
                 # 1.15.246 (permis aux spectateurs : ils voient aussi) : un visiteur demande le GLB importe de l'objet ref : il le recoit en morceaux (impdata)
                 ref = objs_clean_ref(m)
@@ -2508,7 +2736,7 @@ async def handler(ws):
                 if ref is None or now - peer.imp_t < 0.3:
                     continue
                 peer.imp_t = now
-                await import_send(peer, room, ref)
+                await import_send(peer, okey(peer), ref)
             elif t == "avget":      # 1.16.71 (permis aux spectateurs) : {t:'avget', id} : le fichier de l'avatar de ce visiteur, en morceaux (avdata) ; un seul a la fois par page
                 src = m.get("id")
                 if isinstance(src, bool) or not isinstance(src, int) or (peer.glb_task and not peer.glb_task.done()):
@@ -2549,8 +2777,8 @@ async def handler(ws):
                 ref = m.get("ref")
                 if not isinstance(ref, str) or not ref or len(ref) > 300:
                     continue
-                held = OBJ_HOLD.get(room, {}).get(ref)
-                if held is not None and held != pid:
+                ks = obj_keys(peer, ref, m)      # 1.16.94 : la version affichee ; un objet conduit : toutes
+                if any(OBJ_HOLD.get(k, {}).get(ref) not in (None, pid) for k in ks):
                     continue
                 if not may_edit(peer, room, m):
                     continue
@@ -2561,62 +2789,58 @@ async def handler(ws):
                 k = m.get("s")      # 1.15.246 : taille relative a l'origine (facultative)
                 k = round(float(k), 3) if isinstance(k, (int, float)) and not isinstance(k, bool) and math.isfinite(k) and 0.01 <= k <= 100 else None
                 peer.obj_t = now
-                objs_store(room, ref, p, q, k)
-                await keep_auto(room, peer, ref)
+                for vk in ks:
+                    objs_store(vk, ref, p, q, k)
+                if room in ks:
+                    await keep_auto(room, peer, ref)
                 if peer.idle:
                     peer.idle = False
                     peer.walk_mark(True)
                     await broadcast(room, dict(peer.public(), t="join"), exclude=peer)
                     continue
-                await broadcast(room, {"t": "obj", "id": pid, "ref": ref, "p": p, "q": q, **({"s": k} if k else {})}, exclude=peer)
+                await obj_cast(ks, {"t": "obj", "id": pid, "ref": ref, "p": p, "q": q, **({"s": k} if k else {})}, exclude=peer)
             elif t == "objtake":
                 # 1.15.32 : verrou : {t:'objtake', ref} : si libre, on note le porteur et on diffuse, sinon erreur taken
                 ref = m.get("ref")
                 if not isinstance(ref, str) or not ref or len(ref) > 300 or not may_edit(peer, room, m):
                     continue
-                held = OBJ_HOLD.setdefault(room, {})
-                cur = held.get(ref)
-                if cur is not None and cur != pid:
-                    if cur in ROOMS.get(room, {}):
-                        await send_safe(ws, json.dumps({"t": "objtakeerr", "ref": ref, "why": "taken"}))
-                        continue
-                    held.pop(ref, None)
-                held[ref] = pid
-                await broadcast(room, {"t": "objtake", "id": pid, "ref": ref}, exclude=peer)
+                ks = obj_keys(peer, ref, m)
+                if any(OBJ_HOLD.get(k, {}).get(ref) not in (None, pid) and OBJ_HOLD[k][ref] in ROOMS.get(room, {}) for k in ks):
+                    await send_safe(ws, json.dumps({"t": "objtakeerr", "ref": ref, "why": "taken"}))
+                    continue
+                for k in ks:
+                    OBJ_HOLD.setdefault(k, {})[ref] = pid
+                await obj_cast(ks, {"t": "objtake", "id": pid, "ref": ref}, exclude=peer)
             elif t == "objdrop":
                 # 1.15.32 : liberation : {t:'objdrop', ref} : seul le porteur libere
                 ref = m.get("ref")
                 if not isinstance(ref, str) or not ref or len(ref) > 300:
                     continue
-                held = OBJ_HOLD.setdefault(room, {})
-                if held.get(ref) != pid:
-                    continue
-                held.pop(ref, None)
-                await broadcast(room, {"t": "objdrop", "id": pid, "ref": ref}, exclude=peer)
+                await hold_free(peer, ref)
             elif t == "objdel":
                 # 1.15.246 : effacer / restaurer un objet : {t:'objdel', ref, del:bool} : note pour les arrivants, diffuse aux autres
                 ref = objs_clean_ref(m)
                 if ref is None or not isinstance(m.get("del"), bool) or not may_edit(peer, room, m):
                     continue
-                objs_load(room)
-                dl = OBJ_DEL[room]
+                objs_load(ok)
+                dl = OBJ_DEL[ok]
                 if m["del"]:
                     if ref not in dl and len(dl) >= OBJ_MAX_REFS:
                         continue
                     dl.add(ref)
                     if ref.startswith(ORBE):      # 1.16.82 : orbe effacee : rien n'en reste
-                        objs_import_drop(room, ref)
+                        objs_import_drop(ok, ref)
                         dl.discard(ref)
-                        OBJ_DANCE[room].pop(ref, None)
-                        OBJ_LUM[room].pop(ref, None)
-                        OBJ_STATE[room].pop(ref, None)
-                        OBJ_KEEP.get(room, set()).discard(ref)
+                        OBJ_DANCE[ok].pop(ref, None)
+                        OBJ_LUM[ok].pop(ref, None)
+                        OBJ_STATE[ok].pop(ref, None)
+                        OBJ_KEEP.get(ok, set()).discard(ref)
                 else:
                     dl.discard(ref)
                 if m["del"]:
-                    await keep_auto(room, peer, ref)
-                objs_touch(room)
-                await broadcast(room, {"t": "objdel", "id": pid, "ref": ref, "del": m["del"]}, exclude=peer)
+                    await keep_auto(ok, peer, ref)
+                objs_touch(ok)
+                await obj_cast([ok], {"t": "objdel", "id": pid, "ref": ref, "del": m["del"]}, exclude=peer)
             elif t == "door":
                 # 1.15.272 : porte ouverte ou fermee : {t:'door', k, open:bool, c?: secondes avant la fermeture} : notee pour les arrivants, diffusee aux autres. Ouvrir une porte n'est
                 # pas modifier la region : permis meme avec --no-edit-objects ; pas de verrou, la derniere action gagne
@@ -2636,8 +2860,8 @@ async def handler(ws):
                 ref = objs_clean_ref(m)
                 if ref is None or not isinstance(m.get("ghost"), bool) or not may_edit(peer, room):
                     continue
-                objs_load(room)
-                gs, so = OBJ_GHOST[room], OBJ_SOLID[room]
+                objs_load(ok)
+                gs, so = OBJ_GHOST[ok], OBJ_SOLID[ok]
                 solid = m.get("solid") is True and not m["ghost"]
                 dest = gs if m["ghost"] else so if solid else None
                 if dest is not None and ref not in dest and len(dest) >= OBJ_MAX_REFS:
@@ -2646,75 +2870,75 @@ async def handler(ws):
                 so.discard(ref)
                 if dest is not None:
                     dest.add(ref)
-                    await keep_auto(room, peer, ref)
-                objs_touch(room)
-                await broadcast(room, {"t": "objghost", "id": pid, "ref": ref, "ghost": m["ghost"], "solid": solid}, exclude=peer)
+                    await keep_auto(ok, peer, ref)
+                objs_touch(ok)
+                await obj_cast([ok], {"t": "objghost", "id": pid, "ref": ref, "ghost": m["ghost"], "solid": solid}, exclude=peer)
             elif t == "objdoor":
                 # 1.16.5 : partie rendue ouvrable (createur seulement) : {t:'objdoor', ref, v, p, file:bool} ; v null : redevient ordinaire (retenu si la porte est ecrite dans le fichier)
                 ref, e = objs_clean_ref(m), porte_ok(m)
                 if ref is None or e is None or not peer.creator:
                     continue
-                objs_load(room)
-                pt = OBJ_DOOR[room]
+                objs_load(ok)
+                pt = OBJ_DOOR[ok]
                 if ref not in pt and len(pt) >= OBJ_MAX_REFS:
                     continue
                 if e["v"] is None and m.get("file") is not True:
                     pt.pop(ref, None)
                 else:
                     pt[ref] = e
-                    await keep_auto(room, peer, ref)
-                objs_touch(room)
-                await broadcast(room, {"t": "objdoor", "id": pid, "ref": ref, "v": e["v"], "p": e["p"]}, exclude=peer)
+                    await keep_auto(ok, peer, ref)
+                objs_touch(ok)
+                await obj_cast([ok], {"t": "objdoor", "id": pid, "ref": ref, "v": e["v"], "p": e["p"]}, exclude=peer)
             elif t == "objveh":
                 # 1.16.49 : objet rendu pilotable (createur seulement) : {t:'objveh', ref, v: reglage ou null, file:bool} ; null : redevient ordinaire (retenu si le reglage est ecrit dans le fichier)
                 ref, v = objs_clean_ref(m), veh_ok(m.get("v"))
                 if ref is None or not peer.creator or (v is None and m.get("v") is not None):
                     continue
-                objs_load(room)
-                vh = OBJ_VEH[room]
+                objs_load(ok)
+                vh = OBJ_VEH[ok]
                 if ref not in vh and len(vh) >= OBJ_MAX_REFS:
                     continue
                 if v is None and m.get("file") is not True:
                     vh.pop(ref, None)
                 else:
                     vh[ref] = {"v": v}
-                    await keep_auto(room, peer, ref)
-                objs_touch(room)
-                await broadcast(room, {"t": "objveh", "id": pid, "ref": ref, "v": v}, exclude=peer)
+                    await keep_auto(ok, peer, ref)
+                objs_touch(ok)
+                await obj_cast([ok], {"t": "objveh", "id": pid, "ref": ref, "v": v}, exclude=peer)
             elif t == "objdance":
                 # 1.16.77 : objet qui fait danser (createur, ou DJ) : {t:'objdance', ref, v: {d} ou null, file:bool}, comme objveh
                 ref, v = objs_clean_ref(m), dance_ok(m.get("v"))
                 if ref is None or not (peer.creator or (v and DJS.get(room) == pid)) or (v is None and m.get("v") is not None):      # 1.16.79 : le DJ aussi, sauf pour retirer
                     continue
-                objs_load(room)
-                da = OBJ_DANCE[room]
+                objs_load(ok)
+                da = OBJ_DANCE[ok]
                 if ref not in da and len(da) >= OBJ_MAX_REFS:
                     continue
                 if v is None and m.get("file") is not True:
                     da.pop(ref, None)
                 else:
                     da[ref] = {"v": v}
-                    await keep_auto(room, peer, ref)
-                objs_touch(room)
-                await broadcast(room, {"t": "objdance", "id": pid, "ref": ref, "v": v}, exclude=peer)
+                    await keep_auto(ok, peer, ref)
+                objs_touch(ok)
+                await obj_cast([ok], {"t": "objdance", "id": pid, "ref": ref, "v": v}, exclude=peer)
             elif t == "objlight":
                 # 1.16.88 : lampe reglee : {t:'objlight', ref:'lum:x,y,z', v: {o, c, i, r} ou null (reglages d'origine)} ; tout visiteur si les objets sont modifiables ; le createur et le DJ toujours
                 ref, v = light_ref(m), light_ok(m.get("v"))
                 if ref is None or not light_bon(ref, v) or (v is None and m.get("v") is not None) or not (may_edit(peer, room) or DJS.get(room) == pid):
                     continue
-                objs_load(room)
-                lu = OBJ_LUM[room]
+                objs_load(ok)
+                lu = OBJ_LUM[ok]
                 if v is None and (ref.startswith("lum:") or m.get("file") is not True):
                     lu.pop(ref, None)
                     if ref.startswith("lum:"):
-                        OBJ_KEEP.get(room, set()).discard(ref)
+                        OBJ_KEEP.get(ok, set()).discard(ref)
                 elif ref not in lu and len(lu) >= OBJ_MAX_REFS:
                     continue
                 else:
                     lu[ref] = {"v": v}
-                    await keep_auto(room, peer, ref)
-                objs_touch(room)
-                await broadcast(room, {"t": "objlight", "id": pid, "ref": ref, "v": v}, exclude=peer)
+                    await keep_auto(ok, peer, ref)
+                objs_touch(ok)
+                await obj_cast([ok], {"t": "objlight", "id": pid, "ref": ref, "v": v}, exclude=peer)
             elif t == "dance":      # 1.16.77 : {t:'dance', ref} : il danse au gre de cet objet ; null : il s'arrete
                 r, now = m.get("ref"), time.monotonic()
                 if (r is not None and (not isinstance(r, str) or not 0 < len(r) <= 300)) or now - peer.dance_t < 0.2 or peer.spectator:
@@ -2726,7 +2950,7 @@ async def handler(ws):
             elif t == "objkeep":
                 # 1.15.255 : case Garder (createur seulement) : {t:'objkeep', ref, keep:bool}
                 ref = objs_clean_ref(m)
-                if ref is None or not isinstance(m.get("keep"), bool) or not peer.creator or not may_edit(peer, room):
+                if ref is None or peer.ver or not isinstance(m.get("keep"), bool) or not peer.creator or not may_edit(peer, room):
                     continue
                 objs_load(room)
                 if not (ref in OBJ_STATE[room] or ref in OBJ_DEL[room] or ref in OBJ_GHOST[room] or ref in OBJ_SOLID[room] or ref in OBJ_DOOR[room] or ref in OBJ_VEH[room] or ref in OBJ_DANCE[room] or ref in OBJ_LUM[room] or ref in OBJ_IMP[room]):
@@ -2737,7 +2961,7 @@ async def handler(ws):
                 else:
                     kp.discard(ref)
                 objs_touch(room)
-                await broadcast(room, {"t": "objkeep", "id": pid, "ref": ref, "keep": m["keep"]}, exclude=peer)
+                await obj_cast([room], {"t": "objkeep", "id": pid, "ref": ref, "keep": m["keep"]}, exclude=peer)
             elif t == "avup":      # 1.16.71 : mon avatar personnel, en morceaux
                 if OPTS.avatar_max_mb > 0:
                     await avatar_chunk(peer, room, m)
@@ -2745,7 +2969,7 @@ async def handler(ws):
                 await avatar_off(peer, room)
             elif t == "impup":
                 # 1.15.246 : GLB importe (1.15.280 : par tout visiteur, sauf noImport), envoye en morceaux : {t:'impup', ref, name, size, i, n, d (base64)}
-                await import_chunk(peer, room, m)
+                await import_chunk(peer, room, okey(peer), m)
             elif t == "chat":
                 text = clean_text(m.get("text"), OPTS.max_chat)
                 if not text:
@@ -2942,14 +3166,12 @@ async def handler(ws):
             radio_leave(peer)
             live_leave(peer)      # 1.13.21
             ROOMS[room].pop(peer.id, None)
-            held = OBJ_HOLD.get(room, {})
-            for ref in [r for r, h in list(held.items()) if h == peer.id]:
-                held.pop(ref, None)
-                await broadcast(room, {"t": "objdrop", "id": peer.id, "ref": ref})
+            await hold_free(peer)
             for k in [k for k, u in OBJ_UP.items() if u["pid"] == peer.id]:      # 1.15.246 : envoi d'import interrompu : abandonne
                 OBJ_UP.pop(k, None)
             await speaker_clear(room, peer.id)      # 1.13.14 : l'orateur part : plus d'orateur
             await dj_clear(room, peer.id)      # 1.15.39 : le DJ part : plus de DJ
+            await vers_quit(peer, room)      # 1.16.94
             if not peer.spectator and not peer.idle:      # 1.10.37 : un muet a deja ete annonce parti
                 await broadcast(room, {"t": "leave", "id": peer.id})
             dur = int(time.monotonic() - peer.t0)
@@ -3048,7 +3270,7 @@ async def avatar_send(ws, src, g):
         pass      # la page est partie
 
 
-async def import_chunk(peer, room, m):
+async def import_chunk(peer, room, ok, m):
     """un morceau de GLB importe ; le fichier est ecrit quand tous les morceaux sont la, puis les autres visiteurs sont prevenus"""
     ref = objs_clean_ref(m)
     dj = DJS.get(room) == peer.id and isinstance(m.get("size"), int) and m["size"] <= 200000      # 1.16.79 : l'orbe de danse du DJ
@@ -3060,11 +3282,11 @@ async def import_chunk(peer, room, m):
         return
     if not (0 < size <= mx) or not (0 <= i < n <= size // OBJ_CHUNK + 2):
         return
-    objs_load(room)
-    key = (room, ref)
+    objs_load(ok)
+    key = (ok, ref)
     if i == 0:
-        im = OBJ_IMP[room]
-        if (ref not in im and len(im) >= OPTS.import_max_count) or sum(e["size"] for r, e in im.items() if r != ref) + size > int(OPTS.import_room_mb * 1048576):
+        im = OBJ_IMP[ok]
+        if (ref not in im and len(im) >= OPTS.import_max_count) or sum(e["size"] for k in vkeys(room) for r, e in OBJ_IMP.get(k, {}).items() if "room" not in e and (k, r) != key) + size > int(OPTS.import_room_mb * 1048576):
             await send_safe(peer.ws, json.dumps({"t": "imperr", "ref": ref, "why": "full"}))
             return
         OBJ_UP[key] = {"n": n, "got": {}, "size": size, "pid": peer.id, "name": name, "have": 0}
@@ -3090,23 +3312,23 @@ async def import_chunk(peer, room, m):
     if len(data) != size or data[:4] != b"glTF":
         await send_safe(peer.ws, json.dumps({"t": "imperr", "ref": ref, "why": "bad"}))
         return
-    ident = hashlib.sha1((room + "\0" + ref).encode("utf-8")).hexdigest()[:12]
+    ident = hashlib.sha1((ok + "\0" + ref).encode("utf-8")).hexdigest()[:12]
     try:
         os.makedirs(OPTS.objects_dir, exist_ok=True)
-        with open(objs_path(room, ident, u["name"]), "wb") as f:
+        with open(objs_path(ok, ident, u["name"]), "wb") as f:
             f.write(data)
     except OSError as e:
         LOG.warning(_tr("py.presence.objs.write", room, e))
         return
-    OBJ_IMP[room][ref] = {"name": u["name"], "size": size, "id": ident}
-    await keep_auto(room, peer, ref)
-    objs_touch(room)
-    await broadcast(room, {"t": "objimp", "id": peer.id, "ref": ref, "name": u["name"], "size": size}, exclude=peer)
+    OBJ_IMP[ok][ref] = {"name": u["name"], "size": size, "id": ident}
+    await keep_auto(ok, peer, ref)
+    objs_touch(ok)
+    await obj_cast([ok], {"t": "objimp", "id": peer.id, "ref": ref, "name": u["name"], "size": size}, exclude=peer)
 
 
 async def import_send(peer, room, ref):
     objs_load(room)
-    e = OBJ_IMP[room].get(ref)
+    e = OBJ_IMP.get(room, {}).get(ref)
     if not e:
         return
     try:
@@ -3231,6 +3453,7 @@ async def main():
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(OPTS.cert, OPTS.key)
     origins = [o.strip() for o in OPTS.origins.split(",")] if OPTS.origins else None
+    vers_menage()      # 1.16.94
     flusher = asyncio.create_task(flush_loop())
     console = asyncio.create_task(console_loop())
     idler = asyncio.create_task(idle_loop()) if OPTS.idle_walk > 0 else None

@@ -2085,15 +2085,17 @@ Then:
 - Going through a portal or the page's map tells the next page, in the address (`#from=`), the place left; it removes it from the address bar at once. The other site needs a page in 1.15.295 or later.
 - Test: `tests/lieux.py`.
 
-### 7.76 Personal backup: "Versions" window (1.16.90)
+### 7.76 Personal backup: "Versions" window (1.16.90, 1.16.94)
 
 While walking, **Menu**, **Objects**, **Versions**. The window lists what **you** changed during the visit: objects moved, deleted, ghost or solid, lamps, imported GLBs; for a creator, also doors, vehicles and dances. An F5 does not forget it; closing the tab does.
 
 - **Save to my disk**: a zip file, with the name of the region and today's date, with your imported GLBs in full. Neither the changes nor the imports of others are in it; driving an object is not a change.
-- **Restore a file**: in a page **without a presence server** (standalone page). Each object goes back to its place. An object not found in the region is listed and stays in the file. A file from another region asks for a confirmation. With `--no-edit-objects`, nothing is touched.
-- **In an online region** (1.16.90): you can save, not restore yet; keep your file.
+- **Restore a file**: each object goes back to its place. An object not found in the region is listed and stays in the file. A file from another region asks for a confirmation. With `--no-edit-objects`, nothing is touched.
+- **In an online region** (1.16.94, `presence_server.py` 1.16.94): restoring opens a **version**, under your nickname. It starts from the region as its creator keeps it, without the passing trials of others, plus your file. The visitors present get a message; in the same window, everyone shows **The region** or a version, and changes at will. A label at the top of the screen recalls the version shown; a click on it goes back to the region.
+- **What happens in a version**: those who show it can change it together, and only they see it; the same object can be moved differently in the region. Doors, switches and driven objects are still seen by all, in real time, except a GLB imported in a version, which only exists there. Everyone sees and talks to everyone; someone may therefore seem to sit on nothing. The creator who shows a version can export it (§ 7.73).
+- **End of a version**: **Close my version** button, or one minute after its author leaves (a cut or an F5 does not close it). Everyone goes back to the region; the server keeps nothing of it. One version per visitor, ten per region. While a DJ is active, everyone is in the region, and the versions open again afterwards.
 - **Contents**: `sauvegarde.json` (places, deleted objects, settings) and an `imports` folder. A zip made again by another tool is read too.
-- **Tried**: `tests/sauvegarde_perso.py`.
+- **Tried**: `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
 ## 8. Load a tiled region in the page (`glb2html.py --tiles`, v30)
 

@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.94 - versions partagées
+- Demande de Klaatou : **restaurer une sauvegarde dans une région en ligne**. Elle s'ouvre comme une version, proposée aux autres et jamais imposée : fenêtre **Versions**, « La région » ou une version, au choix de chacun.
+- Ce qu'on modifie dans une version n'est vu que là. Portes, interrupteurs et conduite d'un objet de la région restent vus par tous en temps réel.
+- Une version part avec son auteur (une minute de délai) ; rien n'en reste sur le serveur. DJ actif : tout le monde revient à la région.
+- **Corrigé** : un objet conduit ou posé s'arrêtait chez les autres à sa dernière place envoyée, jusqu'à 30 cm de la vraie ; la place finale part maintenant toujours.
+- **`presence_server.py` change** : à remplacer et à relancer ; d'ici là, on enregistre sans pouvoir restaurer en ligne.
+- Tests : `tests/versions.py` (serveur ; trois visiteurs et un DJ, un GLB puis des tuiles). **Non essayé** : Windows, Edge, téléphone, une vraie région.
+
 ### 30/12/2026 : 1.16.93 - assistant IA : ce que sont Web_3d, OpenSim et l'hypergrid
 - Constat de Klaatou : l'IA disait que l'hypergrid relie OpenSim et Second Life, puis qu'OpenSim repose dessus. La fiche du visiteur, lue à chaque question, dit maintenant ce que sont OpenSim et l'hypergrid.
 - Précision de Klaatou : Web_3d montre des GLB d'où qu'ils viennent, même si la plupart viennent d'OAR d'OpenSim. La fiche et la consigne de l'IA le disent.

@@ -3451,7 +3451,7 @@ function createViewer(container, cfg0, loader) {
   function presenceMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'welcome') {
-      P.id = m.id; P.avmax = Number.isFinite(m.avmax) ? m.avmax : undefined; avEnv = null; avReq = null; /* 1.16.71 */ P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); objWelcome(m); doorWelcome(m);
+      P.id = m.id; P.avmax = Number.isFinite(m.avmax) ? m.avmax : undefined; avEnv = null; avReq = null; /* 1.16.71 */ P.dm = m.dm === true; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); versAccueil(m); doorWelcome(m);
       P.serverColor = Number.isInteger(m.color) && m.color >= 0 && m.color <= 0xFFFFFF ? m.color : null;
       if (m.name) setMyName(m.name);
       if (m.role === 'spectator' && walking && P.ws) P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.name }));
@@ -3517,6 +3517,9 @@ function createViewer(container, cfg0, loader) {
     else if (m.t === 'objkeep') { if (typeof m.ref === 'string' && m.ref) { if (m.keep === true) OBJ_KEEP.add(m.ref); else OBJ_KEEP.delete(m.ref); modsChanged(); } }   // 1.15.255
     else if (m.t === 'objimp') { impWant(m.ref, m.name); }
     else if (m.t === 'impdata') { impRecv(m); }
+    else if (m.t === 'verstate') versEtatRecu(m);   // 1.16.94
+    else if (m.t === 'vers') { const L = versPropre(m.l), n = L.find(v => v.id === m.new); P.vers = L; versDit(n && n.pid !== P.id ? { new: n.name } : {}); }
+    else if (m.t === 'vererr') versRep({ error: String(m.why || '').slice(0, 12) });
     else if (m.t === 'imperr') { if (onCarry) onCarry('impfail', ''); }
     else if (m.t === 'objtake') {
       if (typeof m.ref === 'string' && m.ref) {
@@ -3674,6 +3677,11 @@ function createViewer(container, cfg0, loader) {
     };
     setTimeout(step, 60);
   }
+  // 1.16.94 : la derniere place, puis le verrou rendu. Avant, ce qui avait bouge depuis le dernier envoi (90 ms) se perdait : un objet conduit s'arretait 30 cm plus loin chez les autres que chez son conducteur
+  function objPose(n, ref, drv) {
+    const c = objCur(n), gen = VG.n; if (OBJ_REF === ref && OBJ_SENT && c.every((v, i) => Math.abs(v - OBJ_SENT[i]) <= 0.004)) { P.ws.send(JSON.stringify({ t: 'objdrop', ref })); return; }
+    setTimeout(() => { if (!wsOK() || gen !== VG.n || carryHas(n)) return; movedAdd(ref); P.ws.send(JSON.stringify({ t: 'obj', ref, p: c.slice(0, 3), q: c.slice(3, 7), s: c[7], drv: drv || undefined })); P.ws.send(JSON.stringify({ t: 'objdrop', ref })); }, 60);
+  }
   function objSend(now) {
     if (CARRY.node && CARRY.follow.length) { if (walking && now - GS.t >= 60 && grpSendOne([CARRY.node, ...CARRY.follow.map(f => f.n)])) GS.t = now; return; }
     if (!walking || !CARRY.node || !model || !P.ws || P.ws.readyState !== 1 || !P.id) return;
@@ -3779,13 +3787,14 @@ function createViewer(container, cfg0, loader) {
   }
   // 1.16.90 : sauvegarde perso. MIEN : ce que le visiteur a modifie lui-meme pendant cette visite (reference -> genres), garde par l'onglet (sessionStorage) pour survivre a un F5 ; IMP_BLOB : ses GLB importes.
   // Le fichier : un zip sans compression, sauvegarde.json (memes formes que l'arrivee dans un salon : objs, objdel, objghost, objsolid, objdoor, objveh, objdance, objlight, objimp) et les GLB importes en entier
-  const IMP_BLOB = new Map(), mienCle = () => 'glb2html_mien_' + String(cfg.room || '') + '|' + location.pathname + location.search;
+  const IMP_BLOB = new Map(), mienCle = () => 'glb2html_mien_' + String(cfg.room || '') + '|' + location.pathname + location.search + (P.ver ? '|' + P.ver : '');   // 1.16.94 : par version
   const MIEN = new Map(); let mienT = 0, mienLu = false;
   function mienLire() { if (mienLu) return; mienLu = true; try { for (const [r, k] of JSON.parse(sessionStorage.getItem(mienCle()) || '[]')) if (typeof r === 'string' && Array.isArray(k)) MIEN.set(r, new Set(k)); } catch (e) {} }
   function mien(ref, k) {
     if (typeof ref !== 'string' || !ref || ref.length > 300) return; mienLire(); if (!MIEN.has(ref)) MIEN.set(ref, new Set()); MIEN.get(ref).add(k);
-    if (!mienT) mienT = setTimeout(() => { mienT = 0; try { sessionStorage.setItem(mienCle(), JSON.stringify([...MIEN].map(([r, s]) => [r, [...s]]))); } catch (e) {} modsChanged(); }, 300);
+    if (!mienT) mienT = setTimeout(() => { mienNote(); modsChanged(); }, 300);
   }
+  function mienNote() { clearTimeout(mienT); mienT = 0; if (mienLu) try { sessionStorage.setItem(mienCle(), JSON.stringify([...MIEN].map(([r, s]) => [r, [...s]]))); } catch (e) {} }
   function mienBouge(n) { const o = CARRY_ORIG.get(n); return !!o && (o.p.distanceTo(n.position) > 1e-3 || o.q.angleTo(n.quaternion) > 1e-3 || o.s.distanceTo(n.scale) > 1e-4); }
   function versEtat() {   // l'etat a l'ecran de ce que le visiteur a modifie ; L : pour la liste de la fenetre
     mienLire(); const j = { objs: {}, objdel: [], objghost: [], objsolid: [], objdoor: {}, objveh: {}, objdance: {}, objlight: {}, objimp: [] }, L = [], sans = [];
@@ -3827,10 +3836,63 @@ function createViewer(container, cfg0, loader) {
     catch (e) { return { error: 'bad' }; }
     return { j, region: String(j.region || ''), author: String(j.author || '').slice(0, 40), date: String(j.date || ''), autre: String(j.region || '') !== versRegion() };
   }
-  const versLocal = () => !cfg.presenceUrl;   // sans serveur : restaurer ici meme ; avec : versions partagees (lot suivant)
+  const versLocal = () => !cfg.presenceUrl;   // sans serveur : restaurer ici meme ; avec : versions partagees
+  // 1.16.94 : versions partagees. Le serveur range a part ce que contient une sauvegarde restauree : on y passe (verstate), la page remet la region comme dans son fichier puis pose l'etat recu. P.ver : version affichee
+  // ('' : la region), P.vers : versions ouvertes (null : serveur trop ancien, ou pas de serveur). VG : compte des passages, et GLB importes de l'etat affiche ; un import encore en route pour un autre etat est jete
+  const VG = { n: 0, imp: new Set(), rep: null, t: 0 }, verCle = () => 'glb2html_ver_' + String(cfg.room || '');
+  const versPropre = l => (Array.isArray(l) ? l : []).filter(v => v && typeof v.id === 'string' && v.id.length <= 20).slice(0, 50).map(v => ({ id: v.id, name: cleanName(v.name) || '?', pid: v.pid, n: Number.isInteger(v.n) ? v.n : 0 }));
+  function versDit(d) { try { window.dispatchEvent(new CustomEvent('glb2html-vers', { detail: d || {} })); } catch (e) {} }
+  function versRep(r) { const f = VG.rep; VG.rep = null; clearTimeout(VG.t); if (f) f(r); }
+  function versDemande(m) {   // une demande a la fois ; reponse : l'etat recu, ou { error }
+    if (!(P.ws && P.ws.readyState === 1 && P.id) || !P.vers) return Promise.resolve({ error: 'server' }); if (VG.rep) return Promise.resolve({ error: 'wait' });
+    return new Promise(f => { VG.rep = f; VG.t = setTimeout(() => versRep({ error: 'server' }), 15000); P.ws.send(JSON.stringify(m)); });
+  }
+  function versAccueil(m) {   // arrivee ou reconnexion : la region d'abord, puis la version qu'on affichait si elle est toujours ouverte
+    let v = P.ver || ''; if (!v) try { v = sessionStorage.getItem(verCle()) || ''; } catch (e) {} P.vers = Array.isArray(m.vers) ? versPropre(m.vers) : null; VG.imp = new Set((Array.isArray(m.objimp) ? m.objimp : []).map(e => e && e.ref));
+    if (P.ver) versBascule(Object.assign({}, m, { ver: '', held: null })); else objWelcome(m);
+    if (v && P.vers && !V.djId && P.vers.some(x => x.id === v)) versDemande({ t: 'verview', ver: v }); else if (v) { try { sessionStorage.removeItem(verCle()); } catch (e) {} versDit({ why: 'closed' }); } else versDit();
+  }
+  function versEtatRecu(m) {
+    if (typeof m.ver !== 'string') return; versBascule(m); if (m.doors) doorWelcome(m); const why = String(m.why || '');
+    if (why === 'closed' || why === 'dj') versDit({ why, name: cleanName(m.name) || '' }); else { versRep({ ok: true }); versDit(); }
+  }
+  function versBascule(m) {
+    if (DRIVE.on) driveStop(); if (CARRY.node) { QUIET = CARRY.rend = true; try { carryDrop(false, true); } finally { QUIET = CARRY.rend = false; } } if (W.seat) seatOff(true);
+    mienNote(); VG.n++; VG.imp = new Set((Array.isArray(m.objimp) ? m.objimp : []).map(e => e && e.ref)); const R = versRemise();
+    P.ver = m.ver; P.verNom = m.ver ? cleanName(m.name) || '' : ''; try { if (m.ver) sessionStorage.setItem(verCle(), m.ver); else sessionStorage.removeItem(verCle()); } catch (e) {}
+    MIEN.clear(); mienLu = false; OBJ_HELD.clear(); MOTS.m.clear(); if (m.held && typeof m.held === 'object') for (const r of Object.keys(m.held)) if (m.held[r] !== P.id) OBJ_HELD.set(r, m.held[r]);
+    objWelcome(m); for (const r of Object.keys(m.objs || {})) R.add(r); try { regridRefs([...R]); } catch (e) {} mergeApply(); PICK.node = null; if (onPick) onPick(null, 0, 0); deletedChanged(); dirty = true;
+  }
+  function impOte(ref, node) {   // un import s'en va vraiment
+    const g = IMP_NODES.get(ref), n = node || g; if (n && n.parent) n.parent.remove(n); if (n && PICK.node && importedTop(PICK.node) === n) PICK.node = null; if (n) disposeObject(n); if (g && g !== n) return;
+    IMP_NODES.delete(ref); IMP_WANT.delete(ref); IMPORTED.delete(ref); OBJ_MOVED.delete(ref); if (TL.movedRefs) TL.movedRefs.delete(ref);
+  }
+  function versRemise() {   // tout ce qui a ete modifie redevient comme dans le fichier de la region ; rend les objets touches
+    const R = new Set(), W1 = VG.imp; if (MERGE.on) mergeUndo(); OBJ_TODO.clear();
+    for (const r of [...DELETED]) { R.add(r); restoreDeleted(r, true); } for (const r of [...SDEL]) { sonEfface(r, false, true); SREV.delete(r); }
+    for (const r of [...PORTES.keys(), ...PORTE_OFF]) { const f = PORTE_FILE.get(r), c = PORTES.get(r); if (f ? c && f === JSON.stringify([c.v, c.p]) : !c) { if (!f) PORTE_OFF.delete(r); continue; } if (c) for (const x of [r, ...c.p]) R.add(x); const j = f ? JSON.parse(f) : [null, []]; porteApply(r, j[0], j[1]); if (!f) PORTE_OFF.delete(r); }
+    for (const [M, OFF, FILE, ap] of [[PIL, PIL_OFF, PIL_FILE, pilApply], [DAN, DAN_OFF, DAN_FILE, danApply], [LUM, LUM_OFF, LUM_FILE, lumApply]]) for (const r of new Set([...M.keys(), ...OFF])) { const f = FILE.get(r); if (f ? M.has(r) && f === JSON.stringify(M.get(r)) : !M.has(r)) { if (!f) OFF.delete(r); continue; } ap(r, f ? JSON.parse(f) : null); if (!f) OFF.delete(r); }
+    for (const r of new Set([...GHOST, ...SOLID, ...FORCE_FILE.keys()])) { const f = FORCE_FILE.get(r) || ''; if (forceOf(r) !== f) { objGhostApply(r, f); R.add(r); } }
+    for (const r of OBJ_MOVED) { const n = objFind(r), o = n && CARRY_ORIG.get(n); if (!o) continue; n.position.copy(o.p); n.quaternion.copy(o.q); n.scale.copy(o.s); n.updateMatrix(); n.updateMatrixWorld(true); CARRY_ORIG.delete(n); R.add(r); }
+    OBJ_MOVED.clear(); for (const r of [...IMP_NODES.keys()]) if (!W1.has(r)) { impOte(r); GHOST.delete(r); SOLID.delete(r); } for (const r of [...IMP_WANT.keys()]) if (!IMP_NODES.has(r)) IMP_WANT.delete(r);
+    return R;
+  }
+  const versVoir = id => versDemande({ t: 'verview', ver: id });
+  async function versRestaureEnLigne(z) {   // ouvre une version, y verse le fichier, la propose aux autres
+    if (!walking || !model) return { error: 'nowalk' }; if (!P.vers) return { error: 'server' }; if (V.djId) return { error: 'dj' }; if (!editOK()) return { error: 'noedit' };
+    const r = await versDemande({ t: 'veropen' }); if (r.error) return r; const g = VG.n, j = z.j, rate = [], parti = () => g !== VG.n || !(P.ws && P.ws.readyState === 1); mienLire(); MIEN.clear();
+    if (!importOK()) { for (const o of j.objimp) rate.push(o.name); j.objimp = []; }
+    for (const o of j.objimp) { const ok = await new Promise(f => impSend(o.ref, o.name, o.data.slice().buffer, f)); if (parti()) return { error: 'stop' }; if (!ok) { versVoir(''); return { error: 'stop' }; } }
+    const E = [], sans = new Set(rate.length ? Object.keys(j.objs || {}).filter(x => x.startsWith('import')) : []), ob = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o) : []);
+    for (const [k, x] of [['o', j.objs], ['p', j.objdoor], ['v', j.objveh], ['a', j.objdance], ['l', j.objlight]]) for (const [a, b] of ob(x)) if (!sans.has(a)) E.push([k, a, b]); for (const [k, x] of [['d', j.objdel], ['g', j.objghost], ['s', j.objsolid]]) for (const a of Array.isArray(x) ? x : []) E.push([k, a, 1]);
+    for (let i = 0; i < E.length;) { let n = 0; const L = []; while (i < E.length && L.length < 500) { const c = JSON.stringify(E[i]).length * 3; if (L.length && n + c > 50000) break; n += c; L.push(E[i++]); } P.ws.send(JSON.stringify({ t: 'verset', e: L })); }
+    const q = await versPose(j); if (parti()) return { error: 'stop' }; P.ws.send(JSON.stringify({ t: 'verready' })); q.rate.push(...rate); return q;
+  }
   async function versRestaure(z) {
-    if (!z || !z.j || !versLocal()) return { error: 'online' }; if (!walking || !model) return { error: 'nowalk' }; if (!editOK()) return { error: 'noedit' }; if (CARRY.node) carryDrop(false);
-    const j = z.j, R = new Set(), rate = [], cles = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o) : []), refs = a => (Array.isArray(a) ? a.filter(r => typeof r === 'string' && r && r.length <= 300) : []), note = (r, k) => { R.add(r); mien(r, k); };
+    if (!z || !z.j) return { error: 'bad' }; if (!versLocal()) return versRestaureEnLigne(z); if (!walking || !model) return { error: 'nowalk' }; if (!editOK()) return { error: 'noedit' }; if (CARRY.node) carryDrop(false); return versPose(z.j);
+  }
+  async function versPose(j) {
+    const R = new Set(), rate = [], cles = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o) : []), refs = a => (Array.isArray(a) ? a.filter(r => typeof r === 'string' && r && r.length <= 300) : []), note = (r, k) => { R.add(r); mien(r, k); };
     for (const o of j.objimp) { note(o.ref, 'imp'); if (IMP_NODES.has(o.ref)) { if (DELETED.has(o.ref)) restoreDeleted(o.ref, true); continue; } const r = await importGLBFromFile(new File([o.data], o.name + '.glb', { type: 'model/gltf-binary' }), { remoteRef: o.ref }); if (!r || !r.ok) { rate.push(o.name); R.delete(o.ref); MIEN.delete(o.ref); } }
     objWelcome({ objs: j.objs, objdel: refs(j.objdel), objghost: refs(j.objghost), objsolid: refs(j.objsolid), objdoor: j.objdoor, objveh: j.objveh, objdance: j.objdance, objlight: j.objlight, objkeep: [...OBJ_KEEP] });
     for (const r of cles(j.objs)) if (!IMP_NODES.has(r)) note(r, 'pos'); for (const r of refs(j.objdel)) note(r, 'del'); for (const r of [...refs(j.objghost), ...refs(j.objsolid)]) note(r, 'force'); for (const [k, g] of [['objdoor', 'door'], ['objveh', 'veh'], ['objdance', 'dance'], ['objlight', 'light']]) for (const r of cles(j[k])) note(r, g);
@@ -3864,18 +3926,19 @@ function createViewer(container, cfg0, loader) {
     P.cr = c; P.ws.send(JSON.stringify({ t: 'creator', creator: c, noEdit: cfg.noEdit === true, noDrive: cfg.noDrive === true, noImport: cfg.noImport === true }));
   }
   const IMP_CHUNK = 40000;
-  function impSend(ref, name, ab) {
-    if (!P.ws || P.ws.readyState !== 1 || !P.id || !ab || !ab.byteLength) return;
+  function impSend(ref, name, ab, fin) {   // fin (1.16.94) : appelee quand tout est parti (vrai), ou si la connexion se coupe (faux)
+    const fini = ok => { if (fin) fin(ok); };
+    if (!P.ws || P.ws.readyState !== 1 || !P.id || !ab || !ab.byteLength) { fini(false); return; }
     crSync();
     const u8 = new Uint8Array(ab), n = Math.max(1, Math.ceil(u8.length / IMP_CHUNK));
     let i = 0;
     const next = () => {
-      if (!P.ws || P.ws.readyState !== 1) return;
+      if (!P.ws || P.ws.readyState !== 1) { fini(false); return; }
       if (P.ws.bufferedAmount > 400000) { setTimeout(next, 100); return; }
       let bin = ''; const part = u8.subarray(i * IMP_CHUNK, (i + 1) * IMP_CHUNK);
       for (let k = 0; k < part.length; k += 8192) bin += String.fromCharCode.apply(null, part.subarray(k, k + 8192));
       P.ws.send(JSON.stringify({ t: 'impup', ref, name: String(name || '').slice(0, 60), size: u8.length, i, n, d: btoa(bin) }));
-      if (++i < n) setTimeout(next, 0);
+      if (++i < n) setTimeout(next, 0); else fini(true);
     };
     next();
   }
@@ -3894,7 +3957,8 @@ function createViewer(container, cfg0, loader) {
     const ref = m.ref; IMP_WANT.delete(ref);
     const file = new File(w.parts, w.name + '.glb', { type: 'model/gltf-binary' });
     const nm = w.name;
-    importGLBFromFile(file, { remoteRef: ref }).then(r => { if (r && r.ok) { IMP_WANT.set(ref, { done: true }); for (const d of [0, 1500, 5000]) setTimeout(() => { try { regridRef(ref); } catch (e) {} }, d); /* 1.15.253 : collisions refaites apres l'arrivee de l'import (effacer puis restaurer le faisait a la main) */ } else { IMP_WANT.delete(ref); const t0 = performance.now(); objLater('i:' + ref, () => { if (performance.now() - t0 < 1500) return false; impWant(ref, nm); return true; }); } });   // 1.15.252 : le serveur ignore une demande a moins de 0,3 s de la precedente   // echec (modele pas pret) : une nouvelle demande dans une seconde
+    const gen = VG.n; importGLBFromFile(file, { remoteRef: ref }).then(r => { if (gen !== VG.n) { if (r && r.node) impOte(ref, r.node); if (VG.imp.has(ref)) { IMP_WANT.delete(ref); impWant(ref, nm); } return; }   // 1.16.94 : version changee pendant la lecture
+      if (r && r.ok) { IMP_WANT.set(ref, { done: true }); for (const d of [0, 1500, 5000]) setTimeout(() => { try { regridRef(ref); } catch (e) {} }, d); /* 1.15.253 : collisions refaites apres l'arrivee de l'import (effacer puis restaurer le faisait a la main) */ } else { IMP_WANT.delete(ref); const t0 = performance.now(); objLater('i:' + ref, () => { if (performance.now() - t0 < 1500) return false; impWant(ref, nm); return true; }); } });   // 1.15.252 : le serveur ignore une demande a moins de 0,3 s de la precedente   // echec (modele pas pret) : une nouvelle demande dans une seconde
   }
   function presenceTick(dt, now) {
     blinkTick(now);
@@ -8226,7 +8290,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const n = CARRY.node; if (!n) return;
     const nom = carryDisplayName(n), fol = CARRY.follow; CARRY.node = null; CARRY.follow = []; markEdited(); if (!OBJ_DRV && !CARRY.rend) for (const o of [n, ...fol.map(f => f.n)]) mien(objRef(o), 'pos');   // 1.16.90 : conduire n'est pas modifier
     if (fol.length) grpTail([n, ...fol.map(f => f.n)]);
-    else if (OBJ_MINE && !noSend && P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'objdrop', ref: OBJ_MINE }));
+    else if (OBJ_MINE && !noSend && wsOK()) objPose(n, OBJ_MINE, OBJ_DRV);
     OBJ_MINE = ''; OBJ_DRV = false;
     if (TL.on) mgridBuild();   // 1.15.113 : objets deplaces, meme a l'arret de la promenade (la grille sert a la suivante)
     else if (!stopping && W.grid) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore)));   // l'objet est solide a sa nouvelle place
@@ -9068,7 +9132,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
         }
       } catch (e) {}
       animBind(grp);   // 1.15.280 : prims souples, objets qui tournent, vignettes et textes du fichier importe
-      if (remoteRef) { grp.userData.remote = true; dirty = true; return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, remote: true }; }   // 1.15.246 : copie d'un import distant : pas de prise, la place vient du serveur
+      if (remoteRef) { grp.userData.remote = true; dirty = true; return { ok: true, name: grp.name, tile: tileFile, size: [size.x, size.y, size.z], dist: dist, remote: true, node: grp }; }   // 1.15.246 : copie d'un import distant : pas de prise, la place vient du serveur
       try { impSend(grp.userData.importRef, baseName, ab); } catch (e) { console.log('[importGLB] envoi', e); }
       if (danDroit()) { let d = null; grp.traverse(o => { d = d || danOk(o.userData && o.userData.danse); }); const r = d && objRef(grp); if (r) danSet(r, d); }   // 1.16.77 : orbe de danse
       if (lumDroit()) { let v = null; grp.updateWorldMatrix(true, true); grp.traverse(o => { const x = !v && lumOk(o.userData && o.userData.lumiere); if (x && x.p) { v = x; v.p = lumLocal(grp, new THREE.Vector3().fromArray(x.p).applyMatrix4(o.matrixWorld)); } }); const r = v && objRef(grp); if (r) lumSet(r, v); }   // 1.16.89
@@ -9924,7 +9988,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? (CARRY.follow.length ? grpName(CARRY.follow.length + 1) : carryName(CARRY.node)) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
-    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, get versLocal() { return versLocal(); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
+    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
     closeTiles, releaseAnchor, get seaCenter() { return [seaCx, seaCz]; },
