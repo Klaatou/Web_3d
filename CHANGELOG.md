@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.16.0)
 
+### 30/12/2026: 1.16.97 - AI assistant: a short document is read in full
+- Seen by Klaatou: after the question about GLB objects, the AI said that it did not have the list of avatar sites. It only received the introduction and the last part of `GLB_RESOURCES.md`.
+- When the best passage comes from a short document (4,500 characters at most), the assistant gives this document in full. "in particular" no longer counts in the search.
+- Tests: `tests/assistant_server.py`. **Not tried**: a real AI.
+
 ### 30/12/2026: 1.16.96 - Orbia, the AI guide, first part
 - Asked and named by Klaatou: an AI in the regions, as a **golden sphere** floating at head height. This batch prepares the page and the server; the program that makes it speak comes next.
 - `presence_server.py`: `--guide-key` (without it, nothing changes) and `--guide-name`. It counts in no number and no limit, can only move and speak, and its name is refused to visitors.

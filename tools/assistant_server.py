@@ -91,7 +91,7 @@ CONSIGNE = {
 # 1.16.92 : ajoute par le programme, pas par l'IA, a une reponse qui ne vient pas du site
 GENERALE = {"fr": "(Réponse générale de l'IA, qui ne vient pas de la documentation du site : à vérifier.)", "en": "(General answer by the AI, not taken from the documentation of the site: to be checked.)"}
 
-VIDES = set("""a ai au aux avec c ce ces cet cette comment d dans de des du elle elles en est et etre eu faire fait faut il ils j je l la le les leur lui m ma mais me meme mes moi mon n ne nos notre nous on ont ou par pas
+VIDES = set("""particulier particuliere particulierement particular particularly a ai au aux avec c ce ces cet cette comment d dans de des du elle elles en est et etre eu faire fait faut il ils j je l la le les leur lui m ma mais me meme mes moi mon n ne nos notre nous on ont ou par pas
 peut peux plus pour pourquoi qu quand que quel quelle quelles quels qui quoi s sa sans se ses si son sont sur t ta te tes toi ton tu un une veux voudrais vos votre vous y puis dois doit
 an and any are as at be by can could do does for from had has have how i if in into is it its may me my not of or our should so some than that the their them then there these this those to was we were what when where which who why will with would you your web web3d opensim""".split())
 # la ligne des sources : seule sur sa ligne, ou (1.16.65) collee a la fin de la derniere phrase
@@ -339,6 +339,9 @@ class Index:
         if notes and not (out and sur_json):                                     # 1.16.61 : le meilleur paragraphe en entier et dans l'ordre : une procedure coupee donnait une reponse qui s'arrete en route
             cle = self.morceaux[notes[0][1]][:3]
             entier = [i for i, m in enumerate(self.morceaux) if m[:3] == cle] if cle[0] != "REFERENCE_JSON.md" else [notes[0][1]]
+            court = [i for i, m in enumerate(self.morceaux) if m[0] == cle[0]]
+            if sum(len(self.morceaux[i][3]) for i in court) <= MAX_ENTIER:      # 1.16.97 : un document court est donne en entier, sinon l'IA pouvait n'en lire que l'introduction
+                entier = court
             k = entier.index(notes[0][1])
             a = 0 if sum(len(self.morceaux[i][3]) for i in entier[:k + 1]) <= MAX_ENTIER else k
             for i in entier[a:]:

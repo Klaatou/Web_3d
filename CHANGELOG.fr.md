@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.16.0)
 
+### 30/12/2026 : 1.16.97 - assistant IA : un document court est lu en entier
+- Constat de Klaatou : après la question sur les objets GLB, l'IA disait ne pas avoir la liste des sites d'avatars. Elle ne recevait que l'introduction et la dernière partie de `RESSOURCES_GLB.md`.
+- Quand le meilleur passage vient d'un document court (4 500 caractères au plus), l'assistant donne ce document en entier. « en particulier » ne compte plus dans la recherche.
+- Tests : `tests/assistant_server.py`. **Non essayé** : une vraie IA.
+
 ### 30/12/2026 : 1.16.96 - Orbia, le guide IA, première partie
 - Demande et nom de Klaatou : une IA dans les régions, sous la forme d'une **sphère dorée** qui flotte à hauteur de tête. Ce lot prépare la page et le serveur ; le programme qui la fait parler vient ensuite.
 - `presence_server.py` : `--guide-key` (sans elle, rien ne change) et `--guide-name`. Elle ne compte dans aucun nombre ni aucune limite, ne peut que bouger et parler, et son nom est refusé aux visiteurs.

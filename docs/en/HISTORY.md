@@ -801,6 +801,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 30/12/2026 |            | 1.16.94 | Batch 1.16.94 : personal backup, shared versions: restoring in an online region, everyone chooses what to show |
 | 30/12/2026 |            | 1.16.95 | Batch 1.16.95 : `GLB_RESOURCES.md`, sites of 3D resources; AI assistant: "general answer" note corrected |
 | 30/12/2026 |            | 1.16.96 | Batch 1.16.96 : Orbia, the AI guide, first part: the sphere, its key, its counts |
+| 30/12/2026 |            | 1.16.97 | Batch 1.16.97 : AI assistant: a short document is read in full |
 
 ## Useful commands
 
