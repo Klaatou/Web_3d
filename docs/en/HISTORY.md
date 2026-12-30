@@ -809,6 +809,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 30/12/2026 |            | 1.16.102 | Batch 1.16.102: Orbia: placing an object, and what each region allows |
 | 30/12/2026 |            | 1.16.103 | Batch 1.16.103: documents: appendix of the manual, chat, `REPRISE.md` |
 | 30/12/2026 |            | 1.16.104 | Batch 1.16.104: overview of the tiles: right colours |
+| 30/12/2026 |            | 1.17.0 | Release 1.17.0: gathers batches 1.16.1 to 1.16.104 (avatars, dancing, vehicles, lamps and fires on click, Versions, AI guide) |
 
 ## Useful commands
 

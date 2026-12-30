@@ -1,6 +1,6 @@
 # Web 3d: overview on one page
 
-*State on 29/12/2026, version 1.16.86 (last release: 1.16.0, on 24/12/2026).*
+*State on 30/12/2026, version 1.17.0 (last release: 1.17.0, on 30/12/2026).*
 
 An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around in, with nothing to install. Repository: `github.com/Klaatou/Web_3d` (MIT licence). This page says where things stand; the detail is in the manual, the technical state in `REPRISE.md`.
 
@@ -16,6 +16,7 @@ An OpenSim region (`.oar` backup) becomes a **3D web page** you can walk around 
 - **A region in a single file**: the standalone page opens with a double click, with the avatars and the dances since 1.16.85 (manual § 6.19).
 - **AI assistant** (1.16.60): optional, on the home page; it answers the visitors' questions from the documentation (manual § 10.32).
 - **Orbia** (1.16.98): optional, an AI in the regions, with the answers of this assistant (manual § 10.33).
+- **Lamps and personal backup** (1.16.88 to 1.16.94): adjust a lamp or make an object give light from the page; the **Versions** window saves on the visitor's disk what he changed, and restores it (manual § 7.76).
 - **Going back** (1.15.295): Backspace goes back one jump at a time, even to another region or another site; the **Places** window keeps the places visited, in the browser or in a file on the PC shared by several sites (manual § 7.75).
 - **The life of the OARs** (1.15.221 to 1.15.294): lights and night lamps, stopped by the walls; flames and animated textures; particles; objects that turn or move; ambient sounds; doors and drawers on click; floating texts; flexible prims. The scripts themselves do not run: the page reproduces their most common effects. Settings to turn off what is heavy (manual § 3.4, § 5.26 to § 5.28, § 6.18).
 - **Making lighter** (1.15.281 to 1.15.285): compressed tiles, single-GLB regions and exports (manual § 4.2).

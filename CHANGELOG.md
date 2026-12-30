@@ -4,7 +4,125 @@ Dates are in dd/mm/yyyy format.
 
 French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (v52 down to v1) are kept in French, as they were written; the complete history in French is in the file linked above.
 
-## Unreleased (after 1.16.0)
+## Unreleased (after 1.17.0)
+
+## 1.17.0 (30/12/2026)
+
+### 30/12/2026: release 1.17.0: avatars, dancing, vehicles, lamps and fires on click, Versions, AI guide
+
+- **Release**: 1.17.0 (30/12/2026), decided by Klaatou, gathers batches 1.16.1 to 1.16.104 (described below, under this same heading). The minor number goes up: functions were added since 1.16.0. This batch only changes `VERSION` and the documents; `dist\` and `VERSIONS.json` do not change.
+- **Numbers of each built file**: `diag_carte.py`, `extraire_batiments.py` 1.14.3; `web3d_gui.py` 1.15.292; `iar2oar.py` 1.15.94; `oar2glb.py` 1.16.42; `oars2site.py` 1.16.72; `presence_server.py` 1.16.100; `carte.html`, `glb-viewer.html`, `glb2html.py`, `index.html` 1.16.101; `assistant_server.py`, `orbia.py` 1.16.102; `glb2tiles.py` 1.16.104.
+- **Notes of the GitHub release** (to attach: `galerie-photos.zip`, `region-simple.zip` and `salle-concert.zip`, rebuilt by `python fabriquer_paquets.py`), English then French:
+
+  > **Web_3d 1.17.0: your own avatar, dancing and sitting, the OAR's vehicles, lamps and fires on click, region backups, an optional AI guide**
+  >
+  > **Do not unzip over an existing package**: copy `index.html`, `carte.html` (and `favicon.ico`) into your folder instead, and now the **`avatars` folder** as well, next to `index.html`: without it, no ready-made avatars, no dances. **Presence server hosts**: replace `presence_server.py` (now 1.16.100) and restart it. **To get the vehicles, seats, lamps, teleporters and changing pictures of your OARs, convert them again**, see "Updating" below.
+  >
+  > See it live: [web3dgrid.com](https://web3dgrid.com/).
+  >
+  > ### What's new
+  >
+  > **1. Avatars**
+  >
+  > - **Your own avatar**, a GLB or VRM file, chosen in Settings. The file stays in your browser; the other visitors receive a lighter copy, forgotten by the server when you leave.
+  > - A woman, a man and a fox are provided, along with the simple shapes. Free size, from 0.20 to 5 m. Captured walks.
+  >
+  > **2. Sitting, dancing, driving**
+  >
+  > - **Sit** on any object, or lie down, and adjust your place.
+  > - **Dance orb**, placed by the creator or the DJ: ten dances, all the dancers in step. The creator can also make any object a dance spot.
+  > - **Vehicles of the OAR**: cars, boats and flying machines drive with the speeds and gears of their script, the driver is seen at the wheel, and the engine is heard by everyone. The creator can **make any object drivable**.
+  >
+  > **3. Regions that answer the click**
+  >
+  > - **Lamps** and their switches, **fires**, smokes and fountains go off and on with a click, for everyone. A sound can be muted for everyone the same way.
+  > - **Teleport boards** inside the region work, and are listed in the Arrivals window.
+  > - **Changing pictures**: screens, boards and blinds follow their script.
+  > - **Doors**: the sound of their script, or a real recording of a door; the creator can make a door without a script openable.
+  >
+  > **4. Editing a region**
+  >
+  > - **Adjust a lamp** from the page (colour, strength, range), or make any object give light.
+  > - **Versions** window: save what you changed on your disk, and restore it later. Online, the others choose whether to see your version.
+  > - Imported GLBs are compressed first, so heavier files fit the 50 MB limit.
+  > - While a DJ is active, visitors can no longer edit or import.
+  >
+  > **5. An AI guide (optional)**
+  >
+  > - `assistant_server.py` answers questions on the home page from the documentation and the world map, with a local AI, Groq or OpenRouter.
+  > - **Orbia**, a golden sphere (`orbia.py`), visits the regions and answers in the chat. A region can refuse it with `"noGuide": true`.
+  > - Without these two programs, nothing changes.
+  >
+  > **6. View and comfort**
+  >
+  > - In tiled regions, the distant overview has trees, more objects and truer colours, and detailed scenery can be loaded further away ("Detailed scenery" in the Quality panel).
+  > - The buttons are gathered in a **Menu**. "Display" panel: markers for doors, vehicles, seats, lamps and sounds. **Alt + click** centres the view on a point. **Walk through walls** mode, for yourself only.
+  > - Chat messages of 500 characters, whole bubbles.
+  > - The **standalone page** (one `.html` file, opened with a double click) now contains the avatars and the dances.
+  >
+  > ### Updating
+  >
+  > - Page only: copy `index.html`, `carte.html` and the `avatars` folder.
+  > - Convert your OARs again, keeping your settings and your zones:
+  >   `python oars2site.py "OAR_FOLDER" "SITE_FOLDER" --force --html-arg=--update --oar2glb-arg=--anim-play`
+  >   If you exported lamp settings, keep a copy of `NAME.lights.json` first: the conversion rewrites it.
+  > - By default, visitors can move, light and import objects. To forbid it: `--no-edit-objects`, `noImport`.
+  > - The Italian, German and Spanish texts were not reviewed by native speakers: corrections welcome.
+
+  > **Web_3d 1.17.0 : votre propre avatar, danser et s'asseoir, les véhicules des OAR, lampes et feux au clic, sauvegarde de ses modifications, un guide IA facultatif**
+  >
+  > **Ne pas dézipper par-dessus un paquet existant** : copier `index.html`, `carte.html` (et `favicon.ico`) dans votre dossier, et maintenant aussi le **dossier `avatars`**, à côté de `index.html` : sans lui, ni avatars proposés, ni danses. **Hébergeurs du serveur de présence** : remplacer `presence_server.py` (maintenant 1.16.100) et le relancer. **Pour avoir les véhicules, sièges, lampes, téléporteurs et images qui changent de vos OAR, il faut les reconvertir**, voir « Mettre à jour » plus bas.
+  >
+  > À voir en ligne : [web3dgrid.com](https://web3dgrid.com/).
+  >
+  > ### Nouveautés
+  >
+  > **1. Les avatars**
+  >
+  > - **Votre propre avatar**, un fichier GLB ou VRM choisi dans Réglages. Le fichier reste dans votre navigateur ; les autres visiteurs en reçoivent une copie allégée, oubliée par le serveur à votre départ.
+  > - Une femme, un homme et un renard sont fournis, en plus des formes simples. Taille libre, de 0,20 à 5 m. Démarches captées.
+  >
+  > **2. S'asseoir, danser, conduire**
+  >
+  > - **S'asseoir** sur n'importe quel objet, ou s'y allonger, et régler sa place.
+  > - **Orbe de danse**, posée par le créateur ou le DJ : dix danses, tous les danseurs en mesure. Le créateur peut aussi faire danser sur n'importe quel objet.
+  > - **Véhicules des OAR** : voitures, bateaux et engins volants se conduisent avec les vitesses et les rapports de leur script, le conducteur se voit au volant et tout le monde entend le moteur. Le créateur peut **rendre pilotable** n'importe quel objet.
+  >
+  > **3. Des régions qui répondent au clic**
+  >
+  > - **Lampes** et interrupteurs, **feux**, fumées et fontaines s'éteignent et se rallument d'un clic, pour tous. Un son se coupe pour tous de la même façon.
+  > - Les **panneaux de téléportation** internes à la région marchent, et sont dans la fenêtre Arrivées.
+  > - **Images qui changent** : écrans, tableaux et stores suivent leur script.
+  > - **Portes** : le bruit de leur script, ou un vrai enregistrement de porte ; le créateur peut rendre ouvrable une porte sans script.
+  >
+  > **4. Modifier une région**
+  >
+  > - **Régler une lampe** depuis la page (couleur, force, portée), ou faire éclairer n'importe quel objet.
+  > - Fenêtre **Versions** : enregistrer sur son disque ce qu'on a modifié, et le restaurer plus tard. En ligne, les autres choisissent de voir ou non votre version.
+  > - Les GLB importés sont d'abord compressés : des fichiers plus lourds tiennent dans la limite de 50 Mo.
+  > - Tant qu'un DJ est actif, les visiteurs ne modifient et n'importent plus rien.
+  >
+  > **5. Un guide IA (facultatif)**
+  >
+  > - `assistant_server.py` répond aux questions sur la page d'accueil, d'après la documentation et la carte des mondes, avec une IA locale, Groq ou OpenRouter.
+  > - **Orbia**, une sphère dorée (`orbia.py`), visite les régions et répond dans le chat. Une région peut la refuser avec `"noGuide": true`.
+  > - Sans ces deux programmes, rien ne change.
+  >
+  > **6. Vue et confort**
+  >
+  > - Dans les régions en tuiles, l'aperçu lointain a des arbres, plus d'objets et des couleurs plus justes, et le décor détaillé peut se charger plus loin (« Décor détaillé », cartouche Qualité).
+  > - Les boutons sont rangés dans un **Menu**. Cartouche « Affichage » : repères des portes, véhicules, sièges, lampes et sons. **Alt + clic** centre la vue sur un point. Mode **passe-muraille**, pour soi seul.
+  > - Messages du chat de 500 caractères, bulles entières.
+  > - La **page autonome** (un seul fichier `.html`, ouvert d'un double clic) contient maintenant les avatars et les danses.
+  >
+  > ### Mettre à jour
+  >
+  > - La page seule : copier `index.html`, `carte.html` et le dossier `avatars`.
+  > - Reconvertir vos OAR en gardant vos réglages et vos zones :
+  >   `python oars2site.py "OAR_FOLDER" "SITE_FOLDER" --force --html-arg=--update --oar2glb-arg=--anim-play`
+  >   Si vous avez exporté des réglages de lampes, gardez d'abord une copie de `NOM.lights.json` : la conversion le réécrit.
+  > - Par défaut, les visiteurs peuvent déplacer, éclairer et importer des objets. Pour l'interdire : `--no-edit-objects`, `noImport`.
+  > - Les textes italiens, allemands et espagnols n'ont pas été relus par des locuteurs natifs : corrections bienvenues.
 
 ### 30/12/2026: 1.16.104 - overview of the tiles: right colours
 - Seen on Houses: in the distant overview, a light grey house became almost black. `glb2tiles.py` took the average of the **whole** image, unused black areas included.

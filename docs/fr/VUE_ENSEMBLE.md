@@ -1,6 +1,6 @@
 # Web 3d : vue d'ensemble en une page
 
-*État au 29/12/2026, version 1.16.86 (dernière publication : 1.16.0, le 24/12/2026).*
+*État au 30/12/2026, version 1.17.0 (dernière publication : 1.17.0, le 30/12/2026).*
 
 Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se promène, sans rien installer. Dépôt : `github.com/Klaatou/Web_3d` (licence MIT). Cette page dit où on en est ; le détail est dans le manuel, l'état technique dans `REPRISE.md`.
 
@@ -16,6 +16,7 @@ Une région OpenSim (sauvegarde `.oar`) devient une **page web 3D** où l'on se 
 - **Une région dans un seul fichier** : la page autonome s'ouvre d'un double clic, avec les avatars et les danses depuis la 1.16.85 (manuel § 6.19).
 - **Assistant IA** (1.16.60) : facultatif, sur la page d'accueil ; il répond aux questions des visiteurs d'après la documentation (manuel § 10.32).
 - **Orbia** (1.16.98) : facultative, une IA dans les régions, avec les réponses de cet assistant (manuel § 10.33).
+- **Lampes et sauvegarde perso** (1.16.88 à 1.16.94) : régler une lampe ou faire éclairer un objet depuis la page ; la fenêtre **Versions** enregistre sur le disque du visiteur ce qu'il a modifié, et le restaure (manuel § 7.76).
 - **Revenir en arrière** (1.15.295) : Retour arrière remonte les sauts un par un, même vers une autre région ou un autre site ; la fenêtre **Lieux** garde les endroits visités, dans le navigateur ou dans un fichier du PC commun à plusieurs sites (manuel § 7.75).
 - **La vie des OAR** (1.15.221 à 1.15.294) : lumières et lampes de nuit, arrêtées par les murs ; flammes et textures animées ; particules ; objets qui tournent ou se déplacent ; sons d'ambiance ; portes et tiroirs au clic ; textes flottants ; prims souples. Les scripts eux-mêmes ne tournent pas : la page reprend leurs effets les plus courants. Réglages pour couper ce qui est lourd (manuel § 3.4, § 5.26 à § 5.28, § 6.18).
 - **Alléger** (1.15.281 à 1.15.285) : tuiles, régions en un seul GLB et exports compressés (manuel § 4.2).
