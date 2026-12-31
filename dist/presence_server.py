@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.17.7 (31/12/2026)"
-MARK = "b7aaf64d"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.17.13 (31/12/2026)"
+MARK = "f6771b9e"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -1769,6 +1769,8 @@ DJ_T: dict = {}          # 1.16.89 : salon -> heure ou le DJ a ete designe
 VERS: dict = {}          # 1.16.94 : salon -> {version: {"uid", "pid", "name", "ready", "gone"}} : sauvegardes restaurees, proposees aux autres ; leurs objets sont ranges comme ceux d'un salon, sous la cle salon + \0 + version, jamais sur le disque sauf les GLB importes (fichiers v~...)
 VERS_MAX = 10            # versions ouvertes par salon
 VERS_WAIT = 60           # secondes laissees a l'auteur pour revenir (coupure, F5) avant de fermer sa version
+OBJ_POSE: dict = {}      # 1.17.13 : salon -> {ref: {uidh: pid, 0 s'il est parti}} : imports poses par une sauvegarde, et ceux qui y tiennent
+POSE_GONE: dict = {}     # (salon, uidh) -> instant du depart
 OBJ_MAX_REFS = 3000      # objets deplaces gardes par salon
 AV_CHUNK = 16000         # 1.16.71 : octets d'avatar par message vers une page : petits morceaux, pour ne pas retarder les positions
 AV_TOTAL = 512 * 1048576      # 1.16.71 : memoire occupee par tous les avatars personnels, tous salons confondus
@@ -1958,7 +1960,7 @@ def objs_welcome(room):
     """ce que la page d'un arrivant recoit : places, objets effaces, GLB importes"""
     objs_load(room)
     return {"objs": {r: [round(x, 3) for x in v] for r, v in OBJ_STATE[room].items()}, "objdel": sorted(OBJ_DEL[room]),
-            "objimp": [{"ref": r, "name": e["name"], "size": e["size"]} for r, e in OBJ_IMP[room].items()],
+            "objimp": [{"ref": r, "name": e["name"], "size": e["size"], **({"z": True} if r in OBJ_POSE.get(room, {}) else {})} for r, e in OBJ_IMP[room].items()],
             "objghost": sorted(OBJ_GHOST[room]), "objsolid": sorted(OBJ_SOLID[room]), "objdoor": OBJ_DOOR[room], "objveh": OBJ_VEH[room], "objdance": OBJ_DANCE[room], "objlight": OBJ_LUM[room], "objkeep": sorted(OBJ_KEEP.setdefault(room, set()))}
 
 
@@ -2010,7 +2012,7 @@ def objs_purge(room):
     """1.15.255 : salon vide : ce que le createur n'a pas garde est oublie (places, effaces, fantomes, GLB importes et leur fichier)"""
     if room not in OBJ_LOADED:
         return
-    kp = OBJ_KEEP.get(room, set())
+    kp = OBJ_KEEP.get(room, set()) | set(OBJ_POSE.get(room, {}))      # 1.17.13 : un objet pose attend une minute le retour de son auteur (pose_gone)
     st = OBJ_STATE.get(room, {})
     for r in [r for r in st if r not in kp]:
         st.pop(r, None)
@@ -2217,6 +2219,102 @@ async def vers_msg(peer, room, m):
     OBJ_LOADED.add(k)
     VERS.setdefault(room, {})[vid] = {"uid": peer.uidh, "pid": peer.id, "name": peer.name, "ready": False, "gone": None}
     await vers_go(peer, vid, "open", peer.name)
+
+
+# 1.17.13 : objets poses par une sauvegarde. Les GLB d'un zip restaure « dans la region » sont des imports visibles de tous, mais ils partent avec celui qui les a poses, une minute apres lui, sauf ceux que le createur garde.
+# {t:'impup', ..., z:true} : import pose ; {t:'pose', own:[ref], e:[[genre, ref, valeur]]} : je tiens a ces objets, et voici leurs places et reglages ; reponse {t:'posed', refs} ; {t:'poseoff'} : je retire les miens ;
+# {t:'impoff', refs} : ces objets ont quitte la region
+async def pose_msg(peer, room, m):
+    if m["t"] == "poseoff":
+        for ref, o in list(OBJ_POSE.get(room, {}).items()):
+            if peer.uidh in o:
+                o[peer.uidh] = 0
+                if peer.creator and ref in OBJ_KEEP.get(room, set()):      # le createur retire les siens : ils ne sont plus gardes
+                    OBJ_KEEP[room].discard(ref)
+                    await obj_cast([room], {"t": "objkeep", "ref": ref, "keep": False})
+        POSE_GONE[(room, peer.uidh)] = 0.0
+        await pose_gone(room, peer.uidh, 0.0)
+        return
+    objs_load(room)
+    D, mien = OBJ_POSE.get(room, {}), []
+    if not peer.ver and may_edit(peer, room) and (peer.creator or not ROOM_NOIMP.get(room)):
+        for ref in (m["own"] if isinstance(m.get("own"), list) else [])[:500]:
+            if isinstance(ref, str) and ref in D:
+                D[ref][peer.uidh] = peer.id
+                mien.append(ref)
+                if ref in OBJ_DEL[room]:      # efface entre-temps : le restaurer le fait revenir
+                    OBJ_DEL[room].discard(ref)
+                    await obj_cast([room], {"t": "objdel", "id": peer.id, "ref": ref, "del": False}, exclude=peer)
+        for x in (m["e"] if isinstance(m.get("e"), list) else [])[:2000]:
+            if not (isinstance(x, list) and len(x) == 3 and isinstance(x[0], str) and isinstance(x[1], str)) or peer.uidh not in D.get(x[1], {}):
+                continue
+            g, ref, v = x
+            if g not in ("o", "g", "s", "l") and not (g in ("p", "v", "a") and peer.creator):      # portes, vehicules et danses : createur seulement, comme a la main
+                continue
+            if OBJ_HOLD.get(room, {}).get(ref) not in (None, peer.id):
+                continue
+            vers_put(room, g, ref, v)
+            await keep_auto(room, peer, ref)
+            if g == "o" and ref in OBJ_STATE[room]:
+                s = OBJ_STATE[room][ref]
+                r = {"t": "obj", "p": list(s[:3]), "q": list(s[3:7]), **({"s": s[7]} if len(s) > 7 else {})}
+            elif g in ("g", "s"):
+                r = {"t": "objghost", "ghost": ref in OBJ_GHOST[room], "solid": ref in OBJ_SOLID[room]}
+            elif g == "p" and ref in OBJ_DOOR[room]:
+                r = {"t": "objdoor", "v": OBJ_DOOR[room][ref]["v"], "p": OBJ_DOOR[room][ref]["p"]}
+            else:
+                n, d = {"v": ("objveh", OBJ_VEH), "a": ("objdance", OBJ_DANCE), "l": ("objlight", OBJ_LUM)}.get(g, ("", {}))
+                if ref not in d.get(room, {}):
+                    continue
+                r = {"t": n, "v": d[room][ref]["v"]}
+            await obj_cast([room], dict(r, id=peer.id, ref=ref), exclude=peer)
+        objs_touch(room)
+    await send_safe(peer.ws, json.dumps({"t": "posed", "refs": mien}))
+
+
+async def pose_quit(peer, room):
+    """le visiteur part : ses objets poses restent une minute, le temps d'une coupure ou d'un F5"""
+    L = [o for o in OBJ_POSE.get(room, {}).values() if o.get(peer.uidh) == peer.id]
+    autre = next((p for p in ROOMS.get(room, {}).values() if p.uidh == peer.uidh), None)      # le meme, dans un autre onglet
+    for o in L:
+        o[peer.uidh] = autre.id if autre else 0
+    if L and not autre:
+        POSE_GONE[(room, peer.uidh)] = g = time.monotonic()
+        asyncio.get_running_loop().call_later(VERS_WAIT, lambda: asyncio.ensure_future(pose_gone(room, peer.uidh, g)))
+
+
+def pose_back(peer, room):
+    if POSE_GONE.pop((room, peer.uidh), None) is not None:
+        for o in OBJ_POSE.get(room, {}).values():
+            if peer.uidh in o:
+                o[peer.uidh] = peer.id
+
+
+async def pose_gone(room, uid, g):
+    if POSE_GONE.get((room, uid)) != g:
+        return
+    POSE_GONE.pop((room, uid), None)
+    D, kp, R = OBJ_POSE.get(room, {}), OBJ_KEEP.get(room, set()), []
+    for ref in list(D):
+        if D[ref].get(uid) == 0:
+            del D[ref][uid]
+        if not D[ref]:      # plus personne n'y tient
+            del D[ref]
+            if ref not in kp:
+                R.append(ref)
+    if not D:
+        OBJ_POSE.pop(room, None)
+    for ref in R:
+        objs_import_drop(room, ref)
+        for d in (OBJ_STATE, OBJ_DOOR, OBJ_VEH, OBJ_DANCE, OBJ_LUM, OBJ_HOLD):
+            d.get(room, {}).pop(ref, None)
+        for d in (OBJ_DEL, OBJ_GHOST, OBJ_SOLID):
+            d.get(room, set()).discard(ref)
+        for p in ROOMS.get(room, {}).values():
+            p.touched.discard(ref)
+    if R:
+        objs_touch(room)
+        await obj_cast([room], {"t": "impoff", "refs": R})
 
 
 def vers_menage():
@@ -2765,13 +2863,14 @@ async def handler(ws):
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm, "maxchat": OPTS.max_chat,
                                   "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), "mute": bool(MUTED.get(room)),
-                                  "vers": vers_list(room),
+                                  "vers": vers_list(room), "pose": bool(OPTS.objects_dir),
                                   "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room), "doors": doors_welcome(room), "avmax": OPTS.avatar_max_mb, **objs_welcome(room)},
                                  separators=(",", ":")))
         log(_tr("py.presence.ev.connect"), room, peer.who(), _tr("py.presence.ev.guide") if guide else "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
         if not spectator:
             await broadcast(room, dict(peer.public(), t="join"), exclude=peer)
         await vers_back(peer, room)      # 1.16.94 : l'auteur d'une version est revenu
+        pose_back(peer, room)      # 1.17.13
         async for raw in ws:
             try:
                 m = json.loads(raw)
@@ -3085,6 +3184,8 @@ async def handler(ws):
                     kp.discard(ref)
                 objs_touch(room)
                 await obj_cast([room], {"t": "objkeep", "id": pid, "ref": ref, "keep": m["keep"]}, exclude=peer)
+            elif t in ("pose", "poseoff"):      # 1.17.13 : objets poses par une sauvegarde
+                await pose_msg(peer, room, m)
             elif t == "avup":      # 1.16.71 : mon avatar personnel, en morceaux
                 if OPTS.avatar_max_mb > 0:
                     await avatar_chunk(peer, room, m)
@@ -3296,6 +3397,7 @@ async def handler(ws):
             await speaker_clear(room, peer.id)      # 1.13.14 : l'orateur part : plus d'orateur
             await dj_clear(room, peer.id)      # 1.15.39 : le DJ part : plus de DJ
             await vers_quit(peer, room)      # 1.16.94
+            await pose_quit(peer, room)      # 1.17.13
             if not peer.spectator and not peer.idle:      # 1.10.37 : un muet a deja ete annonce parti
                 await broadcast(room, {"t": "leave", "id": peer.id})
             dur = int(time.monotonic() - peer.t0)
@@ -3414,10 +3516,12 @@ async def import_chunk(peer, room, ok, m):
     key = (ok, ref)
     if i == 0:
         im = OBJ_IMP[ok]
+        if m.get("z") is True and ref in im:      # 1.17.13 : deja la (un autre a pose le meme fichier) : son contenu ne change pas
+            return
         if (ref not in im and len(im) >= OPTS.import_max_count) or sum(e["size"] for k in vkeys(room) for r, e in OBJ_IMP.get(k, {}).items() if "room" not in e and (k, r) != key) + size > int(OPTS.import_room_mb * 1048576):
             await send_safe(peer.ws, json.dumps({"t": "imperr", "ref": ref, "why": "full"}))
             return
-        OBJ_UP[key] = {"n": n, "got": {}, "size": size, "pid": peer.id, "name": name, "have": 0}
+        OBJ_UP[key] = {"n": n, "got": {}, "size": size, "pid": peer.id, "name": name, "have": 0, "z": m.get("z") is True and ok == room}
     u = OBJ_UP.get(key)
     if u is None or u["pid"] != peer.id or u["n"] != n or u["size"] != size:
         return
@@ -3449,9 +3553,11 @@ async def import_chunk(peer, room, ok, m):
         LOG.warning(_tr("py.presence.objs.write", room, e))
         return
     OBJ_IMP[ok][ref] = {"name": u["name"], "size": size, "id": ident}
+    if u["z"]:      # 1.17.13 : pose par une sauvegarde : part avec lui
+        OBJ_POSE.setdefault(room, {})[ref] = {peer.uidh: peer.id}
     await keep_auto(ok, peer, ref)
     objs_touch(ok)
-    await obj_cast([ok], {"t": "objimp", "id": peer.id, "ref": ref, "name": u["name"], "size": size}, exclude=peer)
+    await obj_cast([ok], {"t": "objimp", "id": peer.id, "ref": ref, "name": u["name"], "size": size, **({"z": True} if u["z"] else {})}, exclude=peer)
 
 
 async def import_send(peer, room, ref):

@@ -822,6 +822,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 31/12/2026 |            | 1.17.10 | Lot 1.17.10 : régie du DJ dans une fenêtre, `tools/regie_gui.py` |
 | 31/12/2026 |            | 1.17.11 | Lot 1.17.11 : déplacer les zones dans la page et les enregistrer |
 | 31/12/2026 |            | 1.17.12 | Lot 1.17.12 : ajouter, régler, copier et supprimer les zones dans la page ; « Amener tout devant moi » |
+| 31/12/2026 |            | 1.17.13 | Lot 1.17.13 : poser une sauvegarde dans la région, vue de tous ; plusieurs petits imports arrivent tous |
 
 ## Commandes utiles
 

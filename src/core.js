@@ -3570,7 +3570,7 @@ function createViewer(container, cfg0, loader) {
   function presenceMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'welcome') {
-      P.id = m.id; P.avmax = Number.isFinite(m.avmax) ? m.avmax : undefined; avEnv = null; avReq = null; /* 1.16.71 */ P.dm = m.dm === true; P.chatMax = Number.isInteger(m.maxchat) && m.maxchat > 0 ? Math.min(CHAT_MAX, m.maxchat) : CHAT_MAX; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); versAccueil(m); doorWelcome(m);
+      P.id = m.id; P.avmax = Number.isFinite(m.avmax) ? m.avmax : undefined; avEnv = null; avReq = null; /* 1.16.71 */ P.dm = m.dm === true; P.chatMax = Number.isInteger(m.maxchat) && m.maxchat > 0 ? Math.min(CHAT_MAX, m.maxchat) : CHAT_MAX; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); P.pose = m.pose === true; versAccueil(m); doorWelcome(m);
       P.serverColor = Number.isInteger(m.color) && m.color >= 0 && m.color <= 0xFFFFFF ? m.color : null;
       if (m.name) setMyName(m.name);
       if (m.role === 'spectator' && walking && P.ws) P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.want }));
@@ -3634,7 +3634,9 @@ function createViewer(container, cfg0, loader) {
     else if (m.t === 'objdoor') { porteApply(m.ref, m.v === undefined ? null : m.v, m.p); }   // 1.16.5
     else if (m.t === 'objghost') { objGhostApply(m.ref, m.ghost === true ? 'ghost' : m.solid === true ? 'solid' : ''); }   // 1.15.255 ; 1.15.262 : solide
     else if (m.t === 'objkeep') { if (typeof m.ref === 'string' && m.ref) { if (m.keep === true) OBJ_KEEP.add(m.ref); else OBJ_KEEP.delete(m.ref); modsChanged(); } }   // 1.15.255
-    else if (m.t === 'objimp') { impWant(m.ref, m.name); }
+    else if (m.t === 'objimp') { if (m.z === true) lotNote(m.ref); impWant(m.ref, m.name); }
+    else if (m.t === 'impoff') lotOte(m.refs);   // 1.17.13
+    else if (m.t === 'posed') { const f = LOT.rep; LOT.rep = null; if (f) f(Array.isArray(m.refs) ? m.refs : []); }
     else if (m.t === 'impdata') { impRecv(m); }
     else if (m.t === 'verstate') versEtatRecu(m);   // 1.16.94
     else if (m.t === 'vers') { const L = versPropre(m.l), n = L.find(v => v.id === m.new); P.vers = L; versDit(n && n.pid !== P.id ? { new: n.name } : {}); }
@@ -3874,7 +3876,7 @@ function createViewer(container, cfg0, loader) {
     if (danMoi) danEnvoi();
     OBJ_KEEP.clear(); if (Array.isArray(m.objkeep)) for (const ref of m.objkeep) if (typeof ref === 'string') OBJ_KEEP.add(ref);
     modsChanged();
-    if (Array.isArray(m.objimp)) for (const e of m.objimp) if (e && typeof e.ref === 'string') impWant(e.ref, e.name);
+    if (Array.isArray(m.objimp)) for (const e of m.objimp) if (e && typeof e.ref === 'string') { if (e.z === true) lotNote(e.ref); impWant(e.ref, e.name); }
   }
   function objDelApply(ref, del) {
     if (typeof ref !== 'string' || !ref || ref.length > 300) return;
@@ -3968,7 +3970,7 @@ function createViewer(container, cfg0, loader) {
   }
   function versAccueil(m) {   // arrivee ou reconnexion : la region d'abord, puis la version qu'on affichait si elle est toujours ouverte
     let v = P.ver || ''; if (!v) try { v = sessionStorage.getItem(verCle()) || ''; } catch (e) {} P.vers = Array.isArray(m.vers) ? versPropre(m.vers) : null; VG.imp = new Set((Array.isArray(m.objimp) ? m.objimp : []).map(e => e && e.ref));
-    if (P.ver) versBascule(Object.assign({}, m, { ver: '', held: null })); else objWelcome(m);
+    if (P.ver) versBascule(Object.assign({}, m, { ver: '', held: null })); else { const L = [...LOT.refs].filter(r => !VG.imp.has(r)), moi = L.some(lotMien); lotOte(L); objWelcome(m); if (moi) setTimeout(() => versDit({ why: 'lot' }), 0); }   // 1.17.13 : longue coupure : les objets poses sont partis entre-temps
     if (v && P.vers && !V.djId && P.vers.some(x => x.id === v)) versDemande({ t: 'verview', ver: v }); else if (v) { try { sessionStorage.removeItem(verCle()); } catch (e) {} versDit({ why: 'closed' }); } else versDit();
   }
   function versEtatRecu(m) {
@@ -3997,6 +3999,9 @@ function createViewer(container, cfg0, loader) {
     return R;
   }
   const versVoir = id => versDemande({ t: 'verview', ver: id });
+  function versLots(E) {   // en paquets que le serveur accepte ; un au moins
+    const M = []; for (let i = 0; i < E.length;) { let n = 0; const L = []; while (i < E.length && L.length < 500) { const c = JSON.stringify(E[i]).length * 3; if (L.length && n + c > 50000) break; n += c; L.push(E[i++]); } M.push(L); } return M.length ? M : [[]];
+  }
   async function versRestaureEnLigne(z) {   // ouvre une version, y verse le fichier, la propose aux autres
     if (!walking || !model) return { error: 'nowalk' }; if (!P.vers) return { error: 'server' }; if (V.djId) return { error: 'dj' }; if (!editOK()) return { error: 'noedit' };
     const r = await versDemande({ t: 'veropen' }); if (r.error) return r; const g = VG.n, j = z.j, rate = [], parti = () => g !== VG.n || !(P.ws && P.ws.readyState === 1); mienLire(); MIEN.clear();
@@ -4004,7 +4009,7 @@ function createViewer(container, cfg0, loader) {
     for (const o of j.objimp) { const ok = await new Promise(f => impSend(o.ref, o.name, o.data.slice().buffer, f)); if (parti()) return { error: 'stop' }; if (!ok) { versVoir(''); return { error: 'stop' }; } }
     const E = [], sans = new Set(rate.length ? Object.keys(j.objs || {}).filter(x => x.startsWith('import')) : []), ob = o => (o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o) : []);
     for (const [k, x] of [['o', j.objs], ['p', j.objdoor], ['v', j.objveh], ['a', j.objdance], ['l', j.objlight]]) for (const [a, b] of ob(x)) if (!sans.has(a)) E.push([k, a, b]); for (const [k, x] of [['d', j.objdel], ['g', j.objghost], ['s', j.objsolid]]) for (const a of Array.isArray(x) ? x : []) E.push([k, a, 1]);
-    for (let i = 0; i < E.length;) { let n = 0; const L = []; while (i < E.length && L.length < 500) { const c = JSON.stringify(E[i]).length * 3; if (L.length && n + c > 50000) break; n += c; L.push(E[i++]); } P.ws.send(JSON.stringify({ t: 'verset', e: L })); }
+    for (const L of versLots(E)) if (L.length) P.ws.send(JSON.stringify({ t: 'verset', e: L }));
     const q = await versPose(j); if (parti()) return { error: 'stop' }; P.ws.send(JSON.stringify({ t: 'verready' })); q.rate.push(...rate); return q;
   }
   async function versRestaure(z) {
@@ -4018,6 +4023,45 @@ function createViewer(container, cfg0, loader) {
     for (const r of cles(j.objs)) try { regridRef(r); } catch (e) {} markEdited(); dirty = true;
     const abs = TL.on ? [] : [...R].filter(r => (r[0] === '@' ? !sonZone(r) : r.startsWith('lum:') ? !lumDe(r).length : !objFind(r)));   // en tuiles, un objet peut attendre sa tuile
     return { n: R.size - abs.length, absents: abs.map(r => versNom(r, null)), rate };
+  }
+  // 1.17.13 : poser une sauvegarde dans la region : ses GLB importes sont vus de tous et partent avec celui qui les a poses (le serveur s'en charge). LOT.refs : objets poses, les miens et ceux des autres ;
+  // LOT.off : partis pendant qu'on les lisait. Ce qui touche aux objets de la region n'est pas pose : c'est le role d'une version
+  const LOT = { refs: new Set(), off: new Set(), rep: null }, lotMien = r => { mienLire(); return MIEN.has(r) && MIEN.get(r).has('imp'); }, lotOK = () => P.pose === true && !!P.vers && importOK();
+  function lotNote(ref) { if (typeof ref === 'string' && ref) { LOT.refs.add(ref); LOT.off.delete(ref); } }
+  function lotOte(refs) {
+    const L = (Array.isArray(refs) ? refs : []).filter(r => typeof r === 'string' && r); if (!L.length) return; if (MERGE.on) mergeUndo();
+    for (const r of L) {
+      const n = IMP_NODES.get(r); LOT.refs.delete(r); LOT.off.add(r); for (const k of ['o:', 'd:', 'g:', 'i:']) OBJ_TODO.delete(k + r);
+      if (n && carryHas(n)) { if (DRIVE.on) driveStop(); QUIET = CARRY.rend = true; try { carryDrop(false, true); } finally { QUIET = CARRY.rend = false; } }
+      if (n && W.seat && W.seat.n && importedTop(W.seat.n) === n) seatOff(true);
+      if (PORTES.has(r)) porteApply(r, null, []); if (PIL.has(r)) pilApply(r, null); if (DAN.has(r)) danApply(r, null); if (LUM.has(r)) lumApply(r, null); for (const O of [PORTE_OFF, PIL_OFF, DAN_OFF, LUM_OFF, GHOST, SOLID, DELETED, OBJ_KEEP]) O.delete(r);
+      const vu = n && PICK.node && importedTop(PICK.node) === n; impOte(r); if (vu && onPick) onPick(null, 0, 0); DELETED_NODES.delete(r); MIEN.delete(r); IMP_BLOB.delete(r); OBJ_HELD.delete(r); MOTS.m.delete(r);
+    }
+    if (MERGE.on) mergeUndo(); mergeApply(); if (TL.on) { mgridBuild(); landKey = ''; } else regridRefs(L); mienNote(); deletedChanged(); modsChanged(); dirty = true;
+  }
+  function lotRetire() {   // les miens s'en vont tout de suite (impoff) ; ceux que le createur garde, ou qu'un autre a poses aussi, restent
+    if (!(P.ws && P.ws.readyState === 1 && P.id)) return; crSync(); P.ws.send(JSON.stringify({ t: 'poseoff' })); const cr = isCreator162();
+    for (const r of [...LOT.refs]) if (lotMien(r)) { if (OBJ_KEEP.has(r) && !cr) LOT.refs.delete(r); else MIEN.delete(r); } mienNote(); modsChanged();
+  }
+  function lotSur(refs) {   // mes objets poses a la meme place qu'un autre objet importe : leurs noms
+    const B = r => { const n = IMP_NODES.get(r); n.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(n); return b.isEmpty() ? b : b.expandByVector(b.getSize(new THREE.Vector3()).multiplyScalar(-0.25).clampScalar(-0.05, 0)); }, S = new Set(refs), A = refs.filter(r => IMP_NODES.has(r)).map(B), out = [];
+    for (const [r, n] of IMP_NODES) { if (S.has(r) || DELETED.has(r) || ORBE.test(r) || !n.parent) continue; const b = B(r); if (!b.isEmpty() && A.some(a => !a.isEmpty() && a.intersectsBox(b))) out.push(versNom(r, n)); }
+    return out;
+  }
+  async function lotPose(z) {
+    if (!z || !z.j) return { error: 'bad' }; if (!walking || !model) return { error: 'nowalk' }; if (V.djId && !lotOK()) return { error: 'dj' }; if (!P.vers || !P.pose) return { error: 'server' }; if (!importOK()) return { error: 'noedit' }; if (LOT.rep) return { error: 'wait' };
+    if (CARRY.node) carryDrop(false); if (P.ver) { const r = await versVoir(''); if (r.error) return r; }
+    crSync(); mienLire(); const g = VG.n, j = z.j, cr = isCreator162(), parti = () => g !== VG.n || !(P.ws && P.ws.readyState === 1), ob = o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}), li = a => (Array.isArray(a) ? a : []);
+    const I = j.objimp.filter(o => !ORBE.test(o.ref)), la = r => IMP_NODES.has(r) || (IMP_WANT.has(r) && !IMP_WANT.get(r).done), autres = I.filter(o => la(o.ref) && !lotMien(o.ref)), miens = I.filter(o => !autres.includes(o)), S = new Set(miens.map(o => o.ref));
+    for (const o of miens) if (!la(o.ref)) { const ok = await new Promise(f => impSend(o.ref, o.name, o.data.slice().buffer, f, true)); if (parti()) return { error: 'stop' }; if (!ok) return { error: 'stop' }; }
+    const E = [], reste = new Set(), T = new Set(j.objimp.map(o => o.ref));
+    for (const [k, c] of [['o', 'objs'], ['l', 'objlight'], ['p', 'objdoor'], ['v', 'objveh'], ['a', 'objdance']]) for (const [r, v] of Object.entries(ob(j[c]))) { if (!T.has(r) || (!cr && 'pva'.includes(k))) reste.add(r); else if (S.has(r)) E.push([k, r, v]); }
+    for (const [k, c] of [['d', 'objdel'], ['g', 'objghost'], ['s', 'objsolid']]) for (const r of li(j[c])) if (!T.has(r)) reste.add(r); else if (S.has(r) && k !== 'd') E.push([k, r, 1]);
+    const dit = (own, e) => new Promise(f => { const t = setTimeout(() => { LOT.rep = null; f(null); }, 15000); LOT.rep = r => { clearTimeout(t); f(r); }; P.ws.send(JSON.stringify({ t: 'pose', own, e })); });
+    const ok = new Set(); for (const e of versLots(E)) { const r = await dit(ok.size ? [] : I.map(o => o.ref), e); if (parti() || !r) return { error: 'stop' }; for (const x of r) { ok.add(x); lotNote(x); } }
+    for (const o of autres) if (ok.has(o.ref)) { if (DELETED.has(o.ref)) restoreDeleted(o.ref, true); mien(o.ref, 'imp'); IMP_BLOB.set(o.ref, { name: o.name, blob: new Blob([o.data]) }); }
+    const bon = miens.filter(o => ok.has(o.ref) || IMP_NODES.has(o.ref)), F = new Set(bon.map(o => o.ref)), tri = o => Object.fromEntries(Object.entries(ob(o)).filter(([r]) => F.has(r))), q = await versPose({ objs: tri(j.objs), objdel: [], objghost: li(j.objghost).filter(r => F.has(r)), objsolid: li(j.objsolid).filter(r => F.has(r)), objdoor: cr ? tri(j.objdoor) : {}, objveh: cr ? tri(j.objveh) : {}, objdance: cr ? tri(j.objdance) : {}, objlight: tri(j.objlight), objimp: bon });
+    if (parti()) return { error: 'stop' }; return { n: q.n + autres.length, rate: q.rate, refus: miens.filter(o => !F.has(o.ref)).map(o => o.name), reste: reste.size, sur: lotSur(I.map(o => o.ref)), garde: cr };
   }
   // 1.17.12 : les objets importes par ce visiteur (ou rendus par sa sauvegarde), devant lui et en main d'un seul bloc : leurs places entre eux ne changent pas
   function importsIci(surPlace) {
@@ -4055,7 +4099,7 @@ function createViewer(container, cfg0, loader) {
     P.cr = c; P.ws.send(JSON.stringify({ t: 'creator', creator: c, noEdit: cfg.noEdit === true, noDrive: cfg.noDrive === true, noImport: cfg.noImport === true }));
   }
   const IMP_CHUNK = 40000;
-  function impSend(ref, name, ab, fin) {   // fin (1.16.94) : appelee quand tout est parti (vrai), ou si la connexion se coupe (faux)
+  function impSend(ref, name, ab, fin, z) {   // z (1.17.13) : pose par une sauvegarde ; fin (1.16.94) : appelee quand tout est parti (vrai), ou si la connexion se coupe (faux)
     const fini = ok => { if (fin) fin(ok); };
     if (!P.ws || P.ws.readyState !== 1 || !P.id || !ab || !ab.byteLength) { fini(false); return; }
     crSync();
@@ -4066,27 +4110,34 @@ function createViewer(container, cfg0, loader) {
       if (P.ws.bufferedAmount > 400000) { setTimeout(next, 100); return; }
       let bin = ''; const part = u8.subarray(i * IMP_CHUNK, (i + 1) * IMP_CHUNK);
       for (let k = 0; k < part.length; k += 8192) bin += String.fromCharCode.apply(null, part.subarray(k, k + 8192));
-      P.ws.send(JSON.stringify({ t: 'impup', ref, name: String(name || '').slice(0, 60), size: u8.length, i, n, d: btoa(bin) }));
+      P.ws.send(JSON.stringify({ t: 'impup', ref, name: String(name || '').slice(0, 60), size: u8.length, i, n, d: btoa(bin), z: z === true || undefined }));
       if (++i < n) setTimeout(next, 0); else fini(true);
     };
     next();
   }
   function impWant(ref, name) {
     if (typeof ref !== 'string' || !ref || IMP_NODES.has(ref) || IMP_WANT.has(ref)) return;
-    IMP_WANT.set(ref, { name: String(name || 'import'), parts: [], n: 0, t: performance.now() });
-    if (P.ws && P.ws.readyState === 1 && P.id) P.ws.send(JSON.stringify({ t: 'impget', ref }));
+    IMP_WANT.set(ref, { name: String(name || 'import'), parts: [], n: 0, t: performance.now() }); IMP_Q.l.push(ref); impSuite();
+  }
+  // 1.17.13 : un import demande a la fois, le suivant quand il est arrive : le serveur ignore une demande faite moins de 0,3 s apres la precedente, et de plusieurs petits GLB seul le premier arrivait. Sans reponse en 20 s : redemande, trois fois au plus
+  const IMP_Q = { l: [], cur: '', t: 0, vu: 0, essais: new Map() };
+  function impSuite() {
+    const now = performance.now(), w = IMP_Q.cur && IMP_WANT.get(IMP_Q.cur); if (!(P.ws && P.ws.readyState === 1 && P.id)) return;
+    if (w && !w.done) { if (now - IMP_Q.vu < 20000) return; const k = (IMP_Q.essais.get(IMP_Q.cur) || 0) + 1; IMP_Q.essais.set(IMP_Q.cur, k); if (k < 3) IMP_Q.l.push(IMP_Q.cur); else IMP_WANT.delete(IMP_Q.cur); }
+    IMP_Q.cur = ''; if (now - IMP_Q.t < 350) return;
+    while (IMP_Q.l.length) { const r = IMP_Q.l.shift(), x = IMP_WANT.get(r); if (!x || x.done) continue; x.parts = []; IMP_Q.cur = r; IMP_Q.t = IMP_Q.vu = now; P.ws.send(JSON.stringify({ t: 'impget', ref: r })); return; }
   }
   function impRecv(m) {
     const w = m && IMP_WANT.get(m.ref);
     if (!w || w.done || !Number.isInteger(m.i) || !Number.isInteger(m.n) || typeof m.d !== 'string' || m.n < 1 || m.n > 2000) return;
-    if (m.i === 0) { w.parts = []; w.n = m.n; }
+    IMP_Q.vu = performance.now(); if (m.i === 0) { w.parts = []; w.n = m.n; }
     if (m.n !== w.n || m.i !== w.parts.length) return;
     try { const bin = atob(m.d), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); w.parts.push(u); } catch (e) { IMP_WANT.delete(m.ref); return; }
     if (w.parts.length < w.n) return;
     const ref = m.ref; IMP_WANT.delete(ref);
     const file = new File(w.parts, w.name + '.glb', { type: 'model/gltf-binary' });
     const nm = w.name;
-    const gen = VG.n; importGLBFromFile(file, { remoteRef: ref }).then(r => { if (gen !== VG.n) { if (r && r.node) impOte(ref, r.node); if (VG.imp.has(ref)) { IMP_WANT.delete(ref); impWant(ref, nm); } return; }   // 1.16.94 : version changee pendant la lecture
+    const gen = VG.n; importGLBFromFile(file, { remoteRef: ref }).then(r => { if (gen === VG.n && LOT.off.has(ref)) { if (r && r.node) impOte(ref, r.node); IMP_WANT.delete(ref); return; } if (gen !== VG.n) { if (r && r.node) impOte(ref, r.node); if (VG.imp.has(ref)) { IMP_WANT.delete(ref); impWant(ref, nm); } return; }   // 1.16.94 : version changee pendant la lecture
       if (r && r.ok) { IMP_WANT.set(ref, { done: true }); for (const d of [0, 1500, 5000]) setTimeout(() => { try { regridRef(ref); } catch (e) {} }, d); /* 1.15.253 : collisions refaites apres l'arrivee de l'import (effacer puis restaurer le faisait a la main) */ } else { IMP_WANT.delete(ref); const t0 = performance.now(); objLater('i:' + ref, () => { if (performance.now() - t0 < 1500) return false; impWant(ref, nm); return true; }); } });   // 1.15.252 : le serveur ignore une demande a moins de 0,3 s de la precedente   // echec (modele pas pret) : une nouvelle demande dans une seconde
   }
   function presenceTick(dt, now) {
@@ -4131,7 +4182,7 @@ function createViewer(container, cfg0, loader) {
         P.ws.send(JSON.stringify({ t: 'pos', p: cur.slice(0, 3), yaw: cur[3], sit: cur[4] > 0 || undefined, lie: cur[4] === 2 || undefined, inc: cur[5] || cur[6] ? cur.slice(5, 7) : undefined, fly: cur[7] ? true : undefined }));
       }
     }
-    objSend(now);
+    objSend(now); if (IMP_Q.l.length || IMP_Q.cur) impSuite();
     objTodoTick(now);
   }
 
@@ -10353,7 +10404,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, zonesEcrit, zonesNom, zonesSaved: zedSaved, zonesInfo: zedInfo, zonesSel: zedSel, zonesStep: (f, s, u) => zedStep(f, s, u, ZED.fin ? 0.01 : 0.1), zonesTurn: sg => zedTurn(sg * (ZED.fin ? Math.PI / 180 : Math.PI / 12)), zonesReset: zedReset, zonesFiche: zedFiche, zonesRegle: zedRegle, zonesAjoute: zedAjoute, zonesCopie: zedCopie, zonesSuppr: zedSuppr, zonesRend: zedRend, zonesGenres: ZED_GENRES, importsIci,
-    get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light' && !z.lswp; }, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
+    get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light' && !z.lswp; }, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, lotPose, lotRetire, get lotOK() { return lotOK(); }, get lotMoi() { return !P.ver && [...LOT.refs].some(lotMien); }, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
     closeTiles, releaseAnchor, get seaCenter() { return [seaCx, seaCz]; },

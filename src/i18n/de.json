@@ -3284,8 +3284,18 @@
  "page.zed.a.h": "0: Die Höhe folgt dem Bild.",
  "page.ver.here": "Alles vor mich bringen",
  "page.ver.here.tip": "Alle deine importierten Objekte kommen zusammen, mit gleichen Abständen, und lassen sich gemeinsam verschieben",
- "page.ver.take": "Alles an Ort und Stelle nehmen",
+ "page.ver.take": "Alles wieder aufnehmen",
  "page.ver.take.tip": "Nimmt alle deine importierten Objekte gemeinsam, dort wo sie sind",
  "page.ver.take.ok": "{0} Objekt(e) gemeinsam in der Hand: Pfeile zum Verschieben, U zum Absetzen.",
- "page.ver.here.ok": "{0} Objekt(e) vor dir, in der Hand: Pfeile zum Verschieben, U zum Absetzen."
+ "page.ver.here.ok": "{0} Objekt(e) vor dir, in der Hand: Pfeile zum Verschieben, U zum Absetzen.",
+ "page.ver.how": "Diese Datei enthält {0} importierte(s) Objekt(e). In der Region abgestellt, sieht sie jeder, und sie verschwinden eine Minute nach Ihnen. In einer Version sehen sie nur diejenigen, die sie auswählen.",
+ "page.ver.pose": "In der Region abstellen",
+ "page.ver.own": "Als meine Version öffnen",
+ "page.ver.posed": "In der Region abgestellt: {0}. Jeder sieht sie.",
+ "page.ver.posed.cr": "Sie sind der Ersteller: Sie bleiben, wenn Sie gehen. Damit sie mit Ihnen verschwinden, entfernen Sie den Haken bei Behalten in der Liste der geänderten Objekte.",
+ "page.ver.over": "An derselben Stelle wie ein anderes importiertes Objekt: {0}. Mit „Alles wieder aufnehmen“ können Sie Ihre verschieben.",
+ "page.ver.rest": "Nicht abgestellt ({0}): was Objekte der Region betrifft oder dem Ersteller vorbehalten ist. „Als meine Version öffnen“ zeigt es.",
+ "page.ver.refused": "Abgelehnt, kein Platz mehr für Importe in dieser Region: {0}",
+ "page.ver.lotoff": "Meine abgestellten Objekte entfernen",
+ "page.ver.lotgone": "Zu lange Unterbrechung: Ihre abgestellten Objekte sind weg. Stellen Sie Ihre Datei wieder her, um sie zurückzuholen."
 }

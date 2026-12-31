@@ -3664,8 +3664,18 @@
   "page.zed.a.h": "0: the height follows the image.",
   "page.ver.here": "Bring everything in front of me",
   "page.ver.here.tip": "All your imported objects arrive together, with the same places between each other, ready to be moved as one",
-  "page.ver.take": "Take everything in place",
+  "page.ver.take": "Take the whole batch again",
   "page.ver.take.tip": "Takes all your imported objects as one, where they are",
   "page.ver.take.ok": "{0} object(s) in hand, as one: arrows to move, U to put down.",
-  "page.ver.here.ok": "{0} object(s) in front of you, in hand: arrows to move, U to put down."
+  "page.ver.here.ok": "{0} object(s) in front of you, in hand: arrows to move, U to put down.",
+  "page.ver.how": "This file holds {0} imported object(s). Placed in the region, everyone sees them, and they leave one minute after you. In a version, only those who choose it see them.",
+  "page.ver.pose": "Place in the region",
+  "page.ver.own": "Make it my version",
+  "page.ver.posed": "Placed in the region: {0}. Everyone sees them.",
+  "page.ver.posed.cr": "You are the creator: they stay after you leave. For them to leave with you, untick Keep in the list of modified objects.",
+  "page.ver.over": "At the same place as another imported object: {0}. \"Take the whole batch again\" lets you shift yours.",
+  "page.ver.rest": "Not placed ({0}): what concerns the objects of the region, or is reserved for the creator. \"Make it my version\" shows it.",
+  "page.ver.refused": "Refused, no room left for imports in this region: {0}",
+  "page.ver.lotoff": "Remove my placed objects",
+  "page.ver.lotgone": "The cut was too long: your placed objects have left the region. Restore your file to put them back."
 }

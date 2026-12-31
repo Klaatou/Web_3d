@@ -3284,8 +3284,18 @@
  "page.zed.a.h": "0: l'altezza segue l'immagine.",
  "page.ver.here": "Porta tutto davanti a me",
  "page.ver.here.tip": "Tutti i tuoi oggetti importati arrivano insieme, con le stesse posizioni tra loro, pronti da spostare in blocco",
- "page.ver.take": "Prendi tutto sul posto",
+ "page.ver.take": "Riprendere tutto il lotto",
  "page.ver.take.tip": "Prende tutti i tuoi oggetti importati in blocco, dove si trovano",
  "page.ver.take.ok": "{0} oggetto/i in mano, in blocco: frecce per spostare, U per posare.",
- "page.ver.here.ok": "{0} oggetto/i davanti a te, in mano: frecce per spostare, U per posare."
+ "page.ver.here.ok": "{0} oggetto/i davanti a te, in mano: frecce per spostare, U per posare.",
+ "page.ver.how": "Questo file contiene {0} oggetto/i importato/i. Posati nella regione, tutti li vedono, e se ne vanno un minuto dopo di te. In una versione li vede solo chi la sceglie.",
+ "page.ver.pose": "Posare nella regione",
+ "page.ver.own": "Farne la mia versione",
+ "page.ver.posed": "Posati nella regione: {0}. Tutti li vedono.",
+ "page.ver.posed.cr": "Sei il creatore: restano quando te ne vai. Perché se ne vadano con te, togli la spunta a Conserva nell'elenco degli oggetti modificati.",
+ "page.ver.over": "Nello stesso punto di un altro oggetto importato: {0}. «Riprendere tutto il lotto» permette di spostare i tuoi.",
+ "page.ver.rest": "Non posato ({0}): ciò che riguarda gli oggetti della regione o è riservato al creatore. «Farne la mia versione» lo mostra.",
+ "page.ver.refused": "Rifiutati, non c'è più spazio per importazioni in questa regione: {0}",
+ "page.ver.lotoff": "Togliere i miei oggetti posati",
+ "page.ver.lotgone": "Interruzione troppo lunga: i tuoi oggetti posati hanno lasciato la regione. Ripristina il tuo file per rimetterli."
 }

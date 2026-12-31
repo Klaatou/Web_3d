@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.13 - Placing a save in the region
+- Asked by Klaatou. **"Versions" window: "Place in the region"**: the imported objects of a save are seen by all, with no version to choose; several saves show together. They leave one minute after the visitor who placed them, except those the creator keeps: the region is the original one again. "Remove my placed objects" takes them away at once.
+- **Overlap**: the page names the imported objects that take the same place.
+- **Fixed: several small imported GLBs**: a newcomer only received the first one (the server ignores two requests too close together, and the page did not ask again). One at a time now, with a new request when there is no answer.
+- "Take everything in place" is now called **"Take the whole batch again"**.
+- **`presence_server.py` must be replaced** to place; with an older server, restoring opens a version, as before.
+- Tests: `tests/poser_lot.py` (new). **Not tried**: Windows, Edge, a real site.
+
 ### 31/12/2026: 1.17.12 - Creating the zones in the page
 - Asked by Klaatou. **"Zones" mode**: add a zone (nine kinds), set it in a form, copy it, delete it, bring it back. A picture goes flat on the wall aimed at. Only the zone touched is redrawn: the videos and images of the others do not restart.
 - **Region without zones**: the button is there too, and `NOM.zones.json` is created.

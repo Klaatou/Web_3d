@@ -3664,8 +3664,18 @@
   "page.zed.a.h": "0 : la hauteur suit l'image.",
   "page.ver.here": "Amener tout devant moi",
   "page.ver.here.tip": "Tous vos objets importés arrivent ensemble, avec les mêmes places entre eux, prêts à être déplacés d'un bloc",
-  "page.ver.take": "Tout prendre sur place",
+  "page.ver.take": "Reprendre tout le lot",
   "page.ver.take.tip": "Reprend tous vos objets importés d'un seul bloc, là où ils sont",
   "page.ver.take.ok": "{0} objet(s) en main, d'un seul bloc : flèches pour déplacer, U pour poser.",
-  "page.ver.here.ok": "{0} objet(s) devant vous, en main : flèches pour déplacer, U pour poser."
+  "page.ver.here.ok": "{0} objet(s) devant vous, en main : flèches pour déplacer, U pour poser.",
+  "page.ver.how": "Ce fichier contient {0} objet(s) importé(s). Posés dans la région, tout le monde les voit, et ils partent une minute après vous. Dans une version, seuls ceux qui la choisissent les voient.",
+  "page.ver.pose": "Poser dans la région",
+  "page.ver.own": "En faire ma version",
+  "page.ver.posed": "Posés dans la région : {0}. Tout le monde les voit.",
+  "page.ver.posed.cr": "Vous êtes le créateur : ils restent après votre départ. Pour qu'ils partent avec vous, décochez Garder dans la liste des objets modifiés.",
+  "page.ver.over": "À la même place qu'un autre objet importé : {0}. « Reprendre tout le lot » permet de décaler le vôtre.",
+  "page.ver.rest": "Non posé ({0}) : ce qui touche aux objets de la région, ou est réservé au créateur. « En faire ma version » le montre.",
+  "page.ver.refused": "Refusés, plus de place pour des imports dans cette région : {0}",
+  "page.ver.lotoff": "Retirer mes objets posés",
+  "page.ver.lotgone": "Coupure trop longue : vos objets posés ont quitté la région. Restaurez votre fichier pour les remettre."
 }

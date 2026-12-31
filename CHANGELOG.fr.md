@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.13 - Poser une sauvegarde dans la région
+- Demandé par Klaatou. **Fenêtre « Versions » : « Poser dans la région »** : les objets importés d'une sauvegarde sont vus de tous, sans version à choisir ; plusieurs sauvegardes se voient ensemble. Ils partent une minute après celui qui les a posés, sauf ceux que le créateur garde : la région redevient celle d'origine. « Retirer mes objets posés » les enlève tout de suite.
+- **Chevauchement** : la page nomme les objets importés qui occupent la même place.
+- **Corrigé : plusieurs petits GLB importés** : un arrivant ne recevait que le premier (le serveur ignore deux demandes trop proches, et la page ne redemandait pas). Un à la fois maintenant, avec une nouvelle demande sans réponse.
+- « Tout prendre sur place » s'appelle **« Reprendre tout le lot »**.
+- **`presence_server.py` est à remplacer** pour poser ; avec un serveur plus ancien, la restauration ouvre une version, comme avant.
+- Tests : `tests/poser_lot.py` (nouveau). **Non essayé** : Windows, Edge, un vrai site.
+
 ### 31/12/2026 : 1.17.12 - Créer les zones dans la page
 - Demandé par Klaatou. **Mode « Zones »** : ajouter une zone (neuf genres), la régler dans une fiche, la copier, la supprimer, la rétablir. Un tableau se plaque sur le mur visé. Seule la zone touchée est redessinée : les vidéos et les images des autres ne repartent pas.
 - **Région sans zones** : le bouton y est aussi, et `NOM.zones.json` est créé.

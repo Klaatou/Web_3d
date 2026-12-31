@@ -3284,8 +3284,18 @@
  "page.zed.a.h": "0: la altura sigue a la imagen.",
  "page.ver.here": "Traer todo delante de mí",
  "page.ver.here.tip": "Todos tus objetos importados llegan juntos, con las mismas posiciones entre sí, listos para moverse en bloque",
- "page.ver.take": "Coger todo en su sitio",
+ "page.ver.take": "Retomar todo el lote",
  "page.ver.take.tip": "Coge todos tus objetos importados en bloque, donde están",
  "page.ver.take.ok": "{0} objeto(s) en la mano, en bloque: flechas para mover, U para soltar.",
- "page.ver.here.ok": "{0} objeto(s) delante de ti, en la mano: flechas para mover, U para soltar."
+ "page.ver.here.ok": "{0} objeto(s) delante de ti, en la mano: flechas para mover, U para soltar.",
+ "page.ver.how": "Este archivo contiene {0} objeto(s) importado(s). Colocados en la región, todos los ven, y se van un minuto después de ti. En una versión, solo los ven quienes la eligen.",
+ "page.ver.pose": "Colocar en la región",
+ "page.ver.own": "Hacer mi versión",
+ "page.ver.posed": "Colocados en la región: {0}. Todos los ven.",
+ "page.ver.posed.cr": "Eres el creador: se quedan cuando te vas. Para que se vayan contigo, desmarca Conservar en la lista de objetos modificados.",
+ "page.ver.over": "En el mismo sitio que otro objeto importado: {0}. «Retomar todo el lote» permite desplazar los tuyos.",
+ "page.ver.rest": "No colocado ({0}): lo que afecta a los objetos de la región o está reservado al creador. «Hacer mi versión» lo muestra.",
+ "page.ver.refused": "Rechazados, no queda sitio para importaciones en esta región: {0}",
+ "page.ver.lotoff": "Retirar mis objetos colocados",
+ "page.ver.lotgone": "Corte demasiado largo: tus objetos colocados han dejado la región. Restaura tu archivo para volver a ponerlos."
 }
