@@ -48,7 +48,7 @@ This page says **which document to read for what**. The French documents carry t
 | know what the visitor can do (keys, flight, chat) | `MANUAL.md` § 7; `PROCEDURES.md` § 10 |
 | take / drive an object (click on the object, U, J, move pad, Y, flight, tiles) | `MANUAL.md` § 7.70; `PROCEDURES.md` § 10 |
 | choose one or several parts of an object (Element, Shift + click, Expand) | `MANUAL.md` § 7.72; `PROCEDURES.md` § 10 |
-| add, create, move, set, copy or delete a portal, a picture, a screen, a sound, a light or an arrival point in one's region, from the page; drop an image from one's PC there | `SIMPLE_PROCEDURES.md` § 36; `MANUAL.md` § 7.77 |
+| add, create, move, set, copy or delete a portal, a picture, a screen, a sound, a light or an arrival point in one's region, from the page; drop an image from one's PC there; make a spotlight move (sweep) | `SIMPLE_PROCEDURES.md` § 36; `MANUAL.md` § 7.77 |
 | make a region private, with a password at the entrance, and change it | `SIMPLE_PROCEDURES.md` § 37; `MANUAL.md` § 7.78 |
 | place, put, add or import an object, a piece of furniture, a GLB in a region (any visitor, unless forbidden) | `SIMPLE_PROCEDURES.md` § 35; `MANUAL.md` § 7.72 |
 | delete, make ghost, restore an object | `MANUAL.md` § 7.72; `PROCEDURES.md` § 14 |

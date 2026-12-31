@@ -22,7 +22,7 @@ Un fichier JSON n'accepte pas de commentaires. Les explications sont donc ici, e
 | `presence_visits_keys.json`                            | `presence_visits_keys.sample.json` | `presence_server.py` (commande `visits-key`) | `presence_server.py`                                 |
 | `presence_creators.json`                               | `presence_creators.sample.json`    | à la main (§ 10.10)                             | `presence_server.py` (`--creators`)                  |
 | `presence_radios.json`                                 | `presence_radios.sample.json`      | à la main (§ 10.25)                             | `presence_server.py` (`--radios`)                    |
-| `NOM.scenes.json`                                      | `region.scenes.sample.json`        | à la main (§ 11.12.5)                        | la page (fenêtre DJ)                                 |
+| `NOM.scenes.json`                                      | `region.scenes.sample.json`        | la page (mode « Zones »), à la main (§ 11.12.5) | la page (fenêtre DJ)                                 |
 | `NOM.lights.json`                                      | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.13) | la page avec coquille commune (1.15.85)              |
 | `NOM.particles.json`                                   | pas d'exemple                      | `oar2glb.py`, copié par `oars2site.py` (§ 11.14) | la page (1.15.243)                                   |
 | `NOM.doors.json` | pas d'exemple | `oar2glb.py`, copié par `oars2site.py` (§ 11.15) | la page (1.15.272) |

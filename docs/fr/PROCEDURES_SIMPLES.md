@@ -364,7 +364,7 @@ Si tu donnes à `--zones-only` un **autre** fichier de zones (une liste complèt
 Pour allumer ou éteindre plusieurs projecteurs d'un coup, ou enchaîner musique et lumières d'un seul clic, sans rien taper pendant le spectacle.
 
 1. Donne la même clé `group` aux projecteurs qui vont ensemble (champ « Groupe » de leur fiche dans le viewer, ou `"group": "plateau"` dans `NOM.zones.json`).
-2. Écris les scènes dans `NOM.scenes.json`, à côté de `NOM.zones.json` : une scène a un `name` et une liste `do` de commandes, par exemple `"light @plateau off"`.
+2. Pour les lumières, dans la page : **Menu**, **Zones**, **Scènes du DJ…**, coche ce qui doit être allumé, donne un nom, **Enregistrer comme scène**, puis **Enregistrer**. Pour la musique et les attentes, écris les scènes à la main dans `NOM.scenes.json`, à côté de `NOM.zones.json` : une scène a un `name` et une liste `do` de commandes, par exemple `"light @plateau off"`.
 3. Copie les deux fichiers sur ton site, recharge la page et ouvre la fenêtre **DJ** : chaque scène a son bouton **▶ Jouer**.
 
 Un exemple complet à copier : `TUTO_DJ.md`, « Démarrage rapide ». Le serveur de présence doit être en 1.15.70 ou plus.
@@ -779,6 +779,8 @@ Pour le créateur, sans passer par le viewer. Avec Edge ou Chrome, la page ouver
 3. **Enregistrer** : l'image est copiée dans le dossier `medias` de la région.
 
 Plusieurs images glissées ensemble font un diaporama.
+
+**Pour faire bouger la lumière d'un projecteur** : le choisir, regarder le sol ou le mur, **Ajouter un point au balayage**, regarder ailleurs, recommencer. Vitesse : dans **Réglages**.
 
 **Pour en changer une** : la choisir, puis **Réglages**. **Copier** en fait une deuxième à côté, **Supprimer** l'enlève.
 

@@ -364,7 +364,7 @@ If you give `--zones-only` **another** zones file (a full list that you keep els
 To turn several spotlights on or off at once, or to chain music and lights with a single click, without typing anything during the show.
 
 1. Give the same `group` key to the spotlights that go together ("Group" field of their sheet in the viewer, or `"group": "plateau"` in `NOM.zones.json`).
-2. Write the scenes in `NOM.scenes.json`, next to `NOM.zones.json`: a scene has a `name` and a list `do` of commands, for example `"light @plateau off"`.
+2. For the lights, in the page: **Menu**, **Zones**, **DJ scenes…**, tick what must be lit, give a name, **Save as a scene**, then **Save**. For music and waits, write the scenes by hand in `NOM.scenes.json`, next to `NOM.zones.json`: a scene has a `name` and a list `do` of commands, for example `"light @plateau off"`.
 3. Copy the two files to your site, reload the page and open the **DJ** window: each scene has its **▶ Play** button.
 
 A complete example to copy: `DJ_TUTORIAL.md`, "Quick start". The presence server must be 1.15.70 or later.
@@ -779,6 +779,8 @@ For the creator, without going through the viewer. With Edge or Chrome, the page
 3. **Save**: the image is copied to the `medias` folder of the region.
 
 Several images dropped together make a slideshow.
+
+**To make the light of a spotlight move**: choose it, look at the floor or the wall, **Add a point to the sweep**, look elsewhere, start again. Speed: in **Settings**.
 
 **To change one**: choose it, then **Settings**. **Copy** makes a second one next to it, **Delete** removes it.
 

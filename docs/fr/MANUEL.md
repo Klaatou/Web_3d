@@ -2116,14 +2116,14 @@ En promenade, **Menu**, **Objets**, **Versions**. La fenêtre liste ce que **vou
 - **Contenu** : `sauvegarde.json` (places, effacés, réglages) et un dossier `imports`. Un zip refait par un autre outil est lu aussi.
 - **Essayé** : `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
-### 7.77 Créer, déplacer et régler les zones dans la page : mode « Zones » (1.17.11, 1.17.12, 1.17.18)
+### 7.77 Créer, déplacer et régler les zones dans la page : mode « Zones » (1.17.11, 1.17.12, 1.17.18, 1.17.19)
 
 Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**, **Objets**, **Zones**. Chaque zone porte une étiquette à son nom, jusqu'à 60 m, 40 au plus (les plus proches).
 
 - **Choisir une zone** : clic sur son étiquette, ou sur ce qu'elle montre (tableau, écran, modèle). Le pavé s'ouvre.
 - **Déplacer** : les flèches du pavé (10 cm) ou du clavier, Page Haut et Page Bas ; Maj va plus vite ; **Précis** ou Ctrl : 1 cm et 1°. Un tableau, un écran ou un panneau glisse le long de son mur, même de biais.
 - **Tourner** : tableaux, écrans, panneaux, modèles et points d'arrivée (une flèche montre le sens du regard).
-- **Projecteur** : **Déplacer le point visé** choisit ce que les flèches bougent, le point éclairé ou le projecteur. Le trajet d'un balayage ne se règle pas ici.
+- **Projecteur** : **Déplacer le point visé** choisit ce que les flèches bougent, le point éclairé ou le projecteur. Son balayage : voir plus bas.
 - **Sons de jour et de nuit** au même endroit : ils bougent ensemble.
 - **Annuler les changements de cette zone** remet sa place et ses réglages ; **U** ou **Poser** la lâche.
 - **Une zone liée à un élément du modèle** (`mesh`) suit cet élément : elle ne se déplace pas ici.
@@ -2138,7 +2138,7 @@ Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**,
 **Réglages** ouvre une fiche : nom, fichier ou adresse, taille, rayon, déclenchement, et ce qui est propre au genre (couleur, intensité, portée, angle et groupe d'un projecteur, par exemple). Le résultat se voit aussitôt.
 
 - Une vidéo, un modèle ou un dossier de sons doit déjà être dans le dossier de la région ; une image du PC se pose directement (voir plus bas). Une image ou un modèle introuvable est signalé dans la fiche.
-- Ce qui n'est pas dans la fiche se règle dans le fichier et n'est jamais perdu : fondu d'un diaporama, balayage, radio à plusieurs flux, zone privée, pochette.
+- Ce qui n'est pas dans la fiche se règle dans le fichier et n'est jamais perdu : fondu d'un diaporama, radio à plusieurs flux, zone privée, pochette.
 
 **Poser une image du PC** (1.17.18) : la glisser depuis un dossier sur la page, à l'endroit du mur voulu ; le mode « Zones » s'ouvre tout seul. Ou bien, sans zone choisie, **Poser des images…** : elle va sur le mur visé au centre de l'écran.
 
@@ -2149,6 +2149,20 @@ Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**,
 - **Changer l'image d'un tableau** : sa fiche, **Choisir un fichier…**.
 - Formats : jpg, png, webp, gif, avif. Le texte après le premier `-` du nom devient la légende, comme pour les autres tableaux.
 - Sans accès au dossier, un `NOM.medias.zip` est téléchargé avec le fichier des zones : le décompresser dans le dossier de la région.
+
+**Balayage d'un projecteur** (1.17.19) : la lumière suit un trajet, le projecteur reste fixe.
+
+- Choisir le projecteur, regarder le sol ou un mur (une croix marque le centre de l'écran), puis **Ajouter un point au balayage**. Le point éclairé d'avant devient le début du trajet. Regarder ailleurs, recommencer : 64 points au plus.
+- Le trajet se dessine avec un numéro par point. Un clic sur un numéro le choisit : les flèches le déplacent, **Supprimer le point** l'enlève, et un ajout se place juste après lui. **Déplacer le point**, relâché : les flèches bougent de nouveau le projecteur.
+- La fiche règle la vitesse et la fin du trajet, aller-retour ou en boucle. S'il ne reste qu'un point, le projecteur redevient fixe.
+
+**Scènes du DJ** (1.17.19) : sans zone choisie, **Scènes du DJ…** (page avec coquille commune).
+
+- Les cases allument ou éteignent chaque projecteur, et les lumières de l'OAR, **pour vous seul**, tant que la fenêtre est ouverte.
+- Donner un nom, puis **Enregistrer comme scène** : l'état des cases devient une scène de `NOM.scenes.json`. Le même nom remplace la scène, si elle n'a que des lumières.
+- **Voir** montre les lumières d'une scène ; on peut aussi la renommer, la monter, la supprimer. Un projecteur absent de la région est nommé.
+- **Enregistrer**, dans le pavé, écrit le fichier ; l'ancien reste en `NOM.scenes.bak.json`. Musique et attentes s'écrivent à la main (§ 5.20) et ne sont jamais touchées. Un dossier dont les scènes diffèrent de celles de la page est refusé.
+- Une scène se joue dans la fenêtre **DJ**. Elle allume et éteint, elle ne change pas une couleur. Quatre projecteurs éclairent à la fois, les plus proches du visiteur.
 
 **Copier** pose la copie à côté ; celle d'un tableau reste sur le même mur, et le point visé d'un projecteur suit. **Supprimer** retire la zone ; **Rétablir** fait revenir la dernière supprimée, jusqu'à l'enregistrement.
 
@@ -2161,7 +2175,7 @@ Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**,
 - Avant l'enregistrement, vous seul voyez les changements, et un F5 les efface. La région reste ouverte aux visiteurs pendant ce temps.
 - Après, les visiteurs les voient en rechargeant la page. Quand le site montre déjà le nouveau fichier, une ligne du chat le dit à ceux qui sont là ; sinon, la page rappelle d'envoyer le fichier chez l'hébergeur.
 
-Pas encore dans la page : copier une vidéo, un son ou un modèle dans la région, le balayage d'un projecteur, les scènes, le trou et le niveau de la mer. Pour cela : le viewer (§ 5) ou le fichier. Essayé : `tests/zones_deplacer.py`, `tests/zones_creer.py`, `tests/zones_images.py`.
+Pas encore dans la page : copier une vidéo, un son ou un modèle dans la région, le trou et le niveau de la mer. Pour cela : le viewer (§ 5) ou le fichier. Essayé : `tests/zones_deplacer.py`, `tests/zones_creer.py`, `tests/zones_images.py`, `tests/zones_balayage.py`.
 
 ### 7.78 Région privée : un mot de passe à l'entrée (1.17.16)
 

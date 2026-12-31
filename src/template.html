@@ -287,6 +287,8 @@ body.touch #delPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate
 #zdForm{position:fixed;left:12px;top:60px;z-index:26;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 130px);overflow:auto;box-sizing:border-box;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:1px solid #000;border-radius:6px;padding:8px}   /* 1.17.12 : reglages d'une zone */
 #zdForm .mpT{font-weight:bold}#zdForm label{display:block;margin-top:7px}#zdForm label span{display:block}#zdForm .zdB{display:flex;gap:6px;align-items:center}#zdForm input:not([type=checkbox]),#zdForm select{width:100%;box-sizing:border-box;font:inherit;padding:3px 5px;border:1px solid #000;border-radius:4px;background:#fff;color:#000}#zdForm input[type=color]{height:30px;padding:2px}
 #zdForm .zdN{font-size:11px;color:#444;overflow-wrap:anywhere}#zdForm #zdMiss{font-weight:bold;color:#000}#zdForm button{font:inherit;margin-top:8px;width:100%;padding:5px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
+#zdForm .zsR{display:flex;gap:4px;margin-top:5px}#zdForm .zsR input{flex:1;min-width:0}#zdForm .zsR button{width:auto;margin:0;padding:3px 7px}#zdForm button:disabled{opacity:.4;cursor:default}#zdForm button[hidden]{display:none}
+#zdMire{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:20;pointer-events:none;background:linear-gradient(#000,#000) center/22px 2px no-repeat,linear-gradient(#000,#000) center/2px 22px no-repeat,linear-gradient(#fff,#fff) center/22px 6px no-repeat,linear-gradient(#fff,#fff) center/6px 22px no-repeat}#zdMire[hidden]{display:none}   /* 1.17.19 : point ou s'ajoute un point de balayage */
 #zdAsk{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;width:320px;max-width:calc(100vw - 24px);box-sizing:border-box;font:13px/1.45 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:2px solid #000;border-radius:6px;padding:12px}#zdAsk button{font:inherit;display:block;margin-top:8px;width:100%;padding:6px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}   /* 1.17.18 */
 #movePad .mpX{grid-column:1/-1;max-width:220px;white-space:normal}   /* 1.17.11 : texte du mode « Zones » */
 #movePad button:hover{background:#000;color:#fff}
@@ -438,7 +440,7 @@ __I18N__
 <div id="mapOverlay" hidden><div id="mapBox"><button type="button" class="boxX" data-close="mapClose" data-i18n-title="page.win.close" data-i18n-aria="page.win.close" title="Fermer cette fenêtre">✕</button><h2 data-i18n="page.map.title">Carte des mondes</h2><div id="mapGrid"></div><button id="mapClose" data-i18n="page.map.close">Fermer (Échap)</button></div></div>
 <div id="visitsOverlay" hidden><div id="visitsBox" role="dialog" aria-labelledby="visitsTitle"><button type="button" class="boxX" data-close="visitsClose" data-i18n-title="page.win.close" data-i18n-aria="page.win.close" title="Fermer cette fenêtre">✕</button><h2 id="visitsTitle" data-i18n="page.visits.title">Journal des visites</h2><p data-i18n="page.visits.intro">Résumé des visites de cette région, pour son créateur. Entre la clé que l'hôte du serveur de présence t'a donnée.</p><div id="visitsForm"><label for="visitsKey" data-i18n="page.visits.key">Clé : </label><input id="visitsKey" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"> <button id="visitsGo" type="button" data-i18n="page.visits.show">Afficher</button><button id="visitsForget" type="button" hidden data-i18n="page.visits.forget">Oublier la clé</button></div><div id="visitsStatus" role="status" aria-live="polite"></div><div id="visitsOut"></div><button id="visitsCsv" type="button" hidden data-i18n="page.visits.csv">Télécharger (CSV)</button><button id="visitsClose" type="button" data-i18n="page.visits.close">Fermer (Échap)</button></div></div>
 <div id="nameTag" hidden></div>
-<div id="movePad" hidden></div>
+<div id="movePad" hidden></div><div id="zdMire" hidden aria-hidden="true"></div>
 <div id="toast" hidden></div>
 <div id="expWait" role="status" data-i18n="page.export.wait" hidden>Export en cours… Ne pas quitter la région avant la fin.</div>
 <div id="compass" role="status" hidden></div>
@@ -3638,7 +3640,50 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   const zdMedZip = async () => {   // sans ecriture dans un dossier : les images dans un zip, a decompresser dans le dossier de la region
     const z = await viewer.mediasZip(); if (!z) return ''; const n = viewer.zonesNom().replace(/\.zones\.json$/i, '') + '.medias.zip', a = document.createElement('a'); a.href = URL.createObjectURL(z.blob); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return ' ' + tr('page.zed.med.zip', n);
   };
-  zonesImgs = zdMedZip;
+  // 1.17.19 : scenes du DJ (NOM.scenes.json) ecrites depuis le mode « Zones » : l'etat des lumieres, essaye pour soi seul, devient des commandes light ; les scenes ecrites a la main et leurs autres commandes sont gardees
+  const zsUrl = () => C.scenesUrl ? new URL(C.scenesUrl, location.href).href : '', zsNom = () => decodeURIComponent(new URL(zsUrl()).pathname.split('/').pop());
+  let zsW = null, zsL = null, zsBase = '[]', zsErr = false;   // zsL : le contenu du fichier ; zsBase : ce qu'il etait a la lecture ou au dernier enregistrement
+  const zsModif = () => zsL && !zsErr && JSON.stringify(zsL) !== zsBase ? 1 : 0, zsObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const zsTexte = () => '[\n' + zsL.map(o => ' ' + (zsObj(o) ? '{ ' + Object.keys(o).map(k => JSON.stringify(k) + ': ' + (Array.isArray(o[k]) ? '[' + o[k].map(x => JSON.stringify(x)).join(', ') + ']' : JSON.stringify(o[k]))).join(', ') + ' }' : JSON.stringify(o))).join(',\n') + '\n]\n';
+  const zsLit = async () => { if (zsL) return; try { const r = await fetch(zsUrl(), { cache: 'no-store' }); const j = r.status === 404 ? [] : r.ok ? JSON.parse((await r.text()).replace(/^\ufeff/, '')) : null; if (!Array.isArray(j)) throw new Error('format'); zsL = j; zsBase = JSON.stringify(j); zsErr = false; } catch (e) { console.log('[scenes]', e); zsErr = true; } };
+  const zsMots = t => String(t).split('#')[0].trim().split(/\s+/).filter(Boolean), zsPure = o => (Array.isArray(o.do) ? o.do : []).every(t => { const m = zsMots(t); return !m.length || m[0].toLowerCase() === 'light'; });
+  const zsSlug = t => t.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40), zsCible = c => c.startsWith('@') ? (zsSlug(c.slice(1)) === 'os' ? ['@os'] : viewer.zonesLampes().filter(l => l.grp === zsSlug(c.slice(1))).map(l => l.id)) : c.split(',').filter(Boolean);
+  const zsLignes = () => { const T = viewer.zonesLampes(), o = [], met = (L, a) => { for (let i = 0; i < L.length; i += 32) o.push('light ' + L.slice(i, i + 32).map(l => l.id).join(',') + ' ' + a); }; for (const on of [false, true]) { const P = T.filter(l => l.on === on); met(P.filter(l => l.id !== '@os'), on ? 'on' : 'off'); met(P.filter(l => l.id === '@os'), on ? 'on' : 'off'); } return o; };
+  const zsVoir = o => { let n = 0; for (const t of Array.isArray(o.do) ? o.do : []) { const m = zsMots(t); if (m.length === 3 && m[0].toLowerCase() === 'light') { const L = zsCible(m[1]); if (L.length) { viewer.zonesLampe(L, ['on', 'allumer', 'remettre'].includes(m[2].toLowerCase())); n++; } } } return n; };
+  const zsManque = o => { const T = new Set(viewer.zonesLampes().map(l => l.id)); return [...new Set((Array.isArray(o.do) ? o.do : []).flatMap(t => { const m = zsMots(t); return m.length === 3 && m[0].toLowerCase() === 'light' ? (m[1].startsWith('@') ? (zsCible(m[1]).some(x => T.has(x)) ? [] : [m[1]]) : zsCible(m[1]).filter(x => !T.has(x))) : []; }))]; };
+  const zsFerme = () => { if (!zsW) return; zsW.remove(); zsW = null; viewer.zonesScene(false); };
+  const zsGarde = nom => {
+    nom = nom.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40); if (!nom) return tr('page.zed.scn.noname'); const D = zsLignes(), i = zsL.findIndex(o => zsObj(o) && String(o.name || '').trim() === nom);
+    if (i >= 0 && !zsPure(zsL[i])) return tr('page.zed.scn.mixed', nom); if (i < 0 && zsL.length >= 32) return tr('page.zed.scn.max');
+    if (i >= 0) zsL[i].do = D; else zsL.push({ name: nom, do: D }); return '';
+  };
+  const zsDessine = () => {
+    const w = zsW; if (!w) return; const haut = w.scrollTop, n0 = w.querySelector('#zsNom') ? w.querySelector('#zsNom').value : ''; w.textContent = ''; const el = (n, o) => { const e = Object.assign(document.createElement(n), o || {}); w.append(e); return e; };
+    el('div', { className: 'mpT', textContent: tr('page.zed.scn.title') }); if (zsErr) { el('div', { className: 'zdN', textContent: tr('page.zed.scn.bad', zsNom()) }); }
+    else {
+      const T = viewer.zonesLampes(); el('div', { className: 'zdN', textContent: tr(T.length ? 'page.zed.scn.hint' : 'page.zed.scn.none') });
+      for (const l of T) { const b = el('label', { className: 'zdB' }), c = Object.assign(document.createElement('input'), { type: 'checkbox', checked: l.on }), t = document.createElement('span'); c.dataset.lamp = l.id; t.textContent = l.id === '@os' ? tr('page.zed.scn.os') : l.name + (l.grp ? ' (' + l.grp + ')' : ''); c.onchange = () => { viewer.zonesLampe(l.id, c.checked); }; b.append(c, t); }
+      if (T.length) {
+        const g = el('label'), t = document.createElement('span'), i = Object.assign(document.createElement('input'), { type: 'text', id: 'zsNom', maxLength: 40, value: n0 }); t.textContent = tr('page.zed.scn.name'); g.append(t, i);
+        const ok = () => { const e = zsGarde(i.value); if (e) { toast(e, 9000); i.focus(); return; } i.value = ''; zsDessine(); mpSync(); }; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok(); }; const b = el('button', { type: 'button', textContent: tr('page.zed.scn.add'), onclick: ok }); b.dataset.act = 'scadd';
+      }
+      const S = zsL.map((o, i) => ({ o, i })).filter(e => zsObj(e.o)); if (S.length) el('div', { className: 'mpT', textContent: tr('page.zed.scn.list') }).style.marginTop = '10px';
+      S.forEach((e, k) => {
+        const r = el('div', { className: 'zsR' }), i = Object.assign(document.createElement('input'), { type: 'text', maxLength: 40, value: String(e.o.name || '') }), b = (a, t, tip, fn, off) => { const x = Object.assign(document.createElement('button'), { type: 'button', textContent: t, title: tip, disabled: !!off, onclick: () => { fn(); zsDessine(); mpSync(); } }); x.dataset.act = a; x.setAttribute('aria-label', tip); r.append(x); };
+        i.setAttribute('aria-label', tr('page.zed.scn.name')); i.onkeydown = q => { q.stopPropagation(); if (q.key === 'Enter') i.blur(); }; i.onchange = () => { const v = i.value.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40); if (v) e.o.name = v; else i.value = String(e.o.name || ''); mpSync(); }; r.append(i);
+        b('scsee', tr('page.zed.scn.see'), tr('page.zed.scn.see.tip'), () => { if (!zsVoir(e.o)) toast(tr('page.zed.scn.nolight')); }); b('scup', '\u2191', tr('page.zed.scn.up'), () => { const j = S[k - 1].i; [zsL[j], zsL[e.i]] = [zsL[e.i], zsL[j]]; }, !k); b('scdel', '\u00d7', tr('page.zed.del'), () => { zsL.splice(e.i, 1); });
+        const m = zsManque(e.o); if (m.length) el('div', { className: 'zdN', textContent: tr('page.zed.scn.missing', m.join(', ')) });
+      });
+      if (S.length) { const b = el('button', { type: 'button', textContent: tr('page.zed.scn.undo'), hidden: !zsModif(), onclick: () => { zsL = JSON.parse(zsBase); zsDessine(); mpSync(); } }); b.dataset.act = 'scundo'; }
+    }
+    el('button', { type: 'button', textContent: tr('page.zed.close'), onclick: zsFerme }).dataset.act = 'scclose'; w.scrollTop = haut;
+  };
+  const zsOuvre = async () => {
+    if (zsW) { zsFerme(); return; } if (zdF) { zdF.remove(); zdF = null; } const w = zsW = document.createElement('div'); w.id = 'zdForm'; w.className = 'zsW';
+    for (const t of ['pointerdown', 'mousedown', 'click', 'wheel']) w.addEventListener(t, e => e.stopPropagation()); await zsLit(); if (zsW !== w || !viewer.zonesMode) { if (zsW === w) zsW = null; return; } document.body.append(w); viewer.zonesScene(true); zsDessine();
+  };
+  const zsLoad = () => { if (!zsModif()) return ''; const n = zsNom(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([zsTexte()], { type: 'application/json' })); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return ' ' + tr('page.exportZones.ok', n); };
+  zonesImgs = async () => await zdMedZip() + zsLoad();
   // 1.17.11 : le meme pave pour les zones (createur) : sans zone choisie, un mode d'emploi ; ensuite les fleches. Refait seulement quand la zone choisie change : un bouton tenu ne disparait pas sous le doigt
   let zdKey = null, zB = {}, zdBusy = false, zdDir = null;
   const zdBuild = I => {
@@ -3653,6 +3698,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
       b('\u2190', '', 'left', () => viewer.zonesStep(0, -1, 0), 60); b('\u2193', '', 'back', () => viewer.zonesStep(-1, 0, 0), 60); b('\u2192', '', 'right', () => viewer.zonesStep(0, 1, 0), 60);
       b(tr('page.move.up'), '', 'up', () => viewer.zonesStep(0, 0, 1), 60); b(tr('page.move.down'), 'h', 'down', () => viewer.zonesStep(0, 0, -1), 60);
       if (I.light) b(tr('page.zed.aim'), 'w', 'aim', () => { viewer.zonesAim = !viewer.zonesAim; }).title = tr('page.zed.aim.tip');
+      if (I.light) { b(tr('page.zed.pt.add'), 'w', 'ptadd', () => { const e = viewer.zonesPt(); if (e) toast(tr('page.zed.pt.' + (e === 'max' ? 'max' : e === 'pres' ? 'near' : 'nothing')), 8000); }).title = tr('page.zed.pt.add.tip'); b('', 'w', 'ptdel', () => viewer.zonesPtSuppr()); }   // 1.17.19
       b(tr('page.move.precis'), 'w', 'precis', () => { viewer.zonesFine = !viewer.zonesFine; }); b(tr('page.zed.reset'), 'w', 'reset', () => viewer.zonesReset());
     }
     if (I.id) {   // 1.17.12
@@ -3663,20 +3709,21 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
       const s = document.createElement('select'); s.id = 'zdAdd'; s.className = 'mpS'; s.append(new Option(tr('page.zed.add'), '')); for (const g of viewer.zonesGenres) s.append(new Option(tr('page.zed.g.' + g), g));
       s.onpointerdown = e => e.stopPropagation(); s.onkeydown = e => e.stopPropagation(); s.onchange = () => { const g = s.value; s.value = ''; s.blur(); if (g && viewer.zonesAjoute(g)) { if (zdF) zdF.remove(); zdF = null; mpSync(); zdF = zdFiche(); } }; mp.append(s);
       b(tr('page.zed.imgs'), 'w', 'imgs', () => {}).addEventListener('click', () => zdFile(true, L => zdImages(L)));   // 1.17.18 : au relachement : le choix d'un fichier demande un vrai clic
+      if (C.scenesUrl) b(tr('page.zed.scn'), 'w', 'scenes', () => {}).addEventListener('click', () => zsOuvre());   // 1.17.19
       b('', 'w', 'undel', () => viewer.zonesRend());
     }
     const s = b('', 'w', 'save', () => {}); s.addEventListener('click', zdSave);   // au relachement : le choix du dossier demande un vrai clic
-    b(tr('page.zed.close'), 'w', 'close', () => { const n = viewer.zonesInfo().modif; viewer.zonesMode = false; if (n) toast(tr('page.zed.left', n), 9000); });
+    b(tr('page.zed.close'), 'w', 'close', () => { const n = viewer.zonesInfo().modif + zsModif(); viewer.zonesMode = false; if (n) toast(tr('page.zed.left', n), 9000); });
   };
   // 1.17.12 : fiche de reglages : une fenetre a part, ses champs viennent du moteur ; chaque valeur s'applique en quittant le champ, une couleur ou un nombre pendant le reglage
   let zdF = null;
   const zdFiche = () => {
-    const F = viewer.zonesFiche(); if (!F) return null; const w = document.createElement('div'); w.id = 'zdForm'; w.dataset.id = F.id; const h = document.createElement('div'); h.className = 'mpT'; h.textContent = tr('page.zed.set.title', viewer.zonesInfo().name); w.append(h);
+    const F = viewer.zonesFiche(); if (!F) return null; const w = document.createElement('div'); w.id = 'zdForm'; w.dataset.id = F.id; w.dataset.sw = String(viewer.zonesInfo().sweep > 0); const h = document.createElement('div'); h.className = 'mpT'; h.textContent = tr('page.zed.set.title', viewer.zonesInfo().name); w.append(h);
     const note = (t, i) => { const d = document.createElement('div'); d.className = 'zdN'; if (i) d.id = i; d.textContent = t; w.append(d); return d; }; note(tr('page.zed.id', F.id));
     const redo = () => { const s = w.scrollTop, a = document.activeElement && document.activeElement.dataset.k; w.remove(); zdF = zdFiche(); if (zdF) { zdF.scrollTop = s; const e = a && zdF.querySelector('[data-k="' + a + '"]'); if (e) e.focus(); } };
     for (const c of F.label) {
       const l = document.createElement('label'), sp = document.createElement('span'); sp.textContent = tr('page.zed.f.' + c.k); let e;
-      if (c.g === 'sel') { e = document.createElement('select'); for (const o of ['click', 'enter', 'both']) e.append(new Option(tr('page.zed.trig.' + o), o)); e.value = c.v; }
+      if (c.g === 'sel') { e = document.createElement('select'); for (const o of c.opt || ['click', 'enter', 'both']) e.append(new Option(tr((c.opt ? 'page.zed.loop.' : 'page.zed.trig.') + o), o)); e.value = c.v; }
       else { e = document.createElement('input'); e.type = { text: 'text', num: 'number', deg: 'number', bool: 'checkbox', color: 'color' }[c.g]; if (c.g === 'bool') e.checked = c.v; else e.value = c.v; if (e.type === 'number') { e.min = c.lo; e.max = c.hi; e.step = c.g === 'deg' ? 5 : c.hi <= 20 || c.k === 'w' || c.k === 'h' || c.k === 'scale' ? 0.1 : 1; } }
       e.dataset.k = c.k; e.onkeydown = q => { q.stopPropagation(); if (q.key === 'Enter' || q.key === 'Escape') e.blur(); }; const met = () => { if (e.type === 'number' && e.value === '') return false; return viewer.zonesRegle(c.k, e.type === 'checkbox' ? e.checked : e.value); };
       if (e.type === 'color' || e.type === 'number') e.oninput = met; e.onchange = () => { met(); if (['link', 'image', 'imageFolder', 'model', 'label', 'radio'].includes(c.k)) setTimeout(redo, 50); };
@@ -3688,20 +3735,23 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   };
   const zdSync = () => {
     const I = viewer.zonesInfo(), k = [I.id, I.link, I.turn, I.light].join('|');
-    if (zdF && zdF.dataset.id !== I.id) { zdF.remove(); zdF = I.id ? zdFiche() : null; }
+    if (zsW && I.id) zsFerme(); document.getElementById('zdMire').hidden = !I.light;
+    if (zdF && (zdF.dataset.id !== I.id || zdF.dataset.sw !== String(I.sweep > 0))) { zdF.remove(); zdF = I.id ? zdFiche() : null; }
     if (zdF) { const m = zdF.querySelector('#zdMiss'), t = (viewer.zonesFiche() || {}).manque ? tr('page.zed.missing') : ''; if (m && m.textContent !== t) m.textContent = t; }
     if (k !== zdKey) { zdKey = k; zdBuild(I); document.getElementById('nameTag').hidden = true; mp.hidden = false; mpPlace(); }
     const d = viewer.zonesFine ? '1\u00b0' : '15\u00b0', pr = (x, v) => { if (x) x.setAttribute('aria-pressed', v ? 'true' : 'false'); }, txt = (x, v) => { if (x && x.textContent !== v) x.textContent = v; };
     txt(zB.turnl, '\u27f2 ' + d); txt(zB.turnr, '\u27f3 ' + d); pr(zB.precis, viewer.zonesFine); pr(zB.aim, viewer.zonesAim); if (zB.reset) zB.reset.hidden = !I.moved; if (zB.undel) { zB.undel.hidden = !I.sup; if (I.sup) txt(zB.undel, tr('page.zed.undel', I.sup)); } if (I.id) txt(mp.querySelector('.mpT'), tr('page.zed.title', I.name));
-    zB.save.hidden = !I.modif; txt(zB.save, zdBusy ? tr('page.zed.saving') : tr('page.zed.save', I.modif));
+    if (zB.aim) txt(zB.aim, I.sweep ? tr('page.zed.pt.move', Math.max(0, I.pt) + 1) : tr('page.zed.aim')); if (zB.ptdel) { zB.ptdel.hidden = I.pt < 0; if (I.pt >= 0) txt(zB.ptdel, tr('page.zed.pt.del', I.pt + 1)); }
+    const nb = I.modif + zsModif(); zB.save.hidden = !nb; txt(zB.save, zdBusy ? tr('page.zed.saving') : tr('page.zed.save', nb));
   };
   // enregistrer : dans le dossier de la region (Edge, Chrome ; https ou localhost), choisi une fois et retenu par le navigateur ; ancien fichier garde en NOM.zones.bak.json ; ailleurs : telechargement
   const zdDb = (mode, fn) => new Promise((res, rej) => { const o = indexedDB.open('web3d_dirs', 1); o.onupgradeneeded = () => o.result.createObjectStore('dirs'); o.onerror = () => rej(o.error);
     o.onsuccess = () => { try { const x = o.result.transaction('dirs', mode), q = fn(x.objectStore('dirs')); x.oncomplete = () => { o.result.close(); res(q && q.result); }; x.onerror = x.onabort = () => { o.result.close(); rej(x.error); }; } catch (e) { o.result.close(); rej(e); } }; });
   const zdLoad = async why => {
+    if (!viewer.zonesInfo().modif) { toast(why + zsLoad(), 20000); return; }   // 1.17.19 : seules les scenes ont change
     const r = await viewer.zonesExport(); if (!r || !r.data) { toast(tr('page.exportZones.fail'), 12000); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.data], { type: 'application/json' })); a.download = r.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast(why + ' ' + tr('page.exportZones.ok', r.name) + await zdMedZip(), 20000);
+    toast(why + ' ' + tr('page.exportZones.ok', r.name) + await zonesImgs(), 20000);
   };
   const zdWrite = async (dir, nom, t) => { const w = await (await dir.getFileHandle(nom, { create: true })).createWritable(); await w.write(t); await w.close(); };
   // 1.17.16 : adresse sous laquelle le dossier de la region est retenu, et ce dossier : celui d'avant s'il contient toujours « temoin », sinon choisi par le createur
@@ -3747,20 +3797,30 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     if (la && PRIVE.net(C.password)) setInterval(async () => { if (occupe) return; try { const q = await fetch(BOOT.config, { cache: 'no-store' }); if (!q.ok) return; const p = PRIVE.net((await q.json()).password); if (occupe || p === PRIVE.net(C.password)) return; if (!p || PRIVE.bon(p, PRIVE.lu())) C.password = p; else location.reload(); } catch (e) {} }, 60000);
   }
   const zdSave = async () => {
-    if (zdBusy || !viewer.zonesInfo().modif) return; zdBusy = true; zdSync();
+    const quoi = viewer.zonesInfo().modif, sc = zsModif(); if (zdBusy || !(quoi || sc)) return; zdBusy = true; zdSync();
     const nom = viewer.zonesNom(), neuf = !C.zonesFile && !C.zonesLive && !!C.zonesNew, cle = zdCle(), temoin = neuf ? nom.replace(/\.zones\.json$/, '.config.json') : nom;   // 1.17.12 : region sans zones : le dossier se reconnait a son NOM.config.json
     try {
       if (typeof window.showDirectoryPicker !== 'function') return await zdLoad(tr('page.zed.noapi'));
       const dir = await zdOuvre(cle, temoin);
       let old = null; const lis = async n => (await (await dir.getFileHandle(n)).getFile()).text(); try { if (neuf) await lis(temoin); try { old = await lis(nom); } catch (e) { if (!neuf || e.name !== 'NotFoundError') throw e; } } catch (e) { if (e && e.name === 'NotFoundError') { zdDir = null; toast(tr('page.zed.wrong', temoin, dir.name), 12000); return; } throw e; }
+      let sold = null, sf = ''; if (sc) {   // 1.17.19 : le dossier a-t-il les memes scenes que cette page ? verifie avant toute ecriture
+        sf = zsNom(); try { sold = await lis(sf); } catch (e) { if (e.name !== 'NotFoundError') throw e; } let j = null; try { j = JSON.stringify(sold === null ? [] : JSON.parse(sold.replace(/^\ufeff/, ''))); } catch (e) {}
+        if (j !== zsBase) { toast(tr('page.zed.scn.unlike', sf, dir.name), 15000); return; }
+      }
+      const bk = n => n.replace(/\.json$/i, '') + '.bak.json', ecritSc = async () => { const t = zsTexte(); if (sold !== null) await zdWrite(dir, bk(sf), sold); await zdWrite(dir, sf, t); zsBase = JSON.stringify(zsL); if (zsW) zsDessine(); return t; };
+      const siteA = async (u, t) => { try { const q = await fetch(u, { cache: 'no-store' }); return q.ok && (await q.text()) === t; } catch (e) { return false; } };
+      if (!quoi) { const t = await ecritSc(); zdDir = dir; try { await zdDb('readwrite', s => s.put(dir, cle)); } catch (e) {} toast(tr('page.zed.scn.saved', sf, dir.name) + (await siteA(zsUrl(), t) ? '' : ' ' + tr('page.zed.notyet', sf)), 15000); return; }
       let r, im = []; try { r = viewer.zonesEcrit(old === null ? '[]' : old); } catch (e) { console.log('[zones]', e); zdDir = null; toast(tr('page.zed.unlike', nom, dir.name), 15000); return; }
       im = await zdMedias(dir); if (im.length) r = viewer.zonesEcrit(old === null ? '[]' : old);   // 1.17.18 : les images d'abord ; une image renommee : le fichier des zones le dit
       const bak = nom.replace(/\.json$/i, '') + '.bak.json'; if (old !== null) await zdWrite(dir, bak, old); await zdWrite(dir, nom, r.txt);
       zdDir = dir; try { await zdDb('readwrite', s => s.put(dir, cle)); } catch (e) {}
-      viewer.zonesSaved(); if (neuf) C.zonesFile = C.zonesNew; const vus = im.slice(0, 4).join(', ') + (im.length > 4 ? '\u2026' : ''), fait = (old === null ? tr('page.zed.created', r.n, nom, dir.name) : tr('page.zed.saved', r.n, nom, dir.name, bak)) + (im.length ? ' ' + tr('page.zed.med.saved', vus) : ''); toast(fait, 15000); if (zdF && im.length) { zdF.remove(); zdF = zdFiche(); }
+      let st = ''; if (sc) {   // une zone neuve dont le nom etait pris : les scenes disent le nouveau
+        const N = r.noms || {}; if (Object.keys(N).length) for (const o of zsL) if (zsObj(o) && Array.isArray(o.do)) o.do = o.do.map(t => { const m = /^(\s*light\s+)([^@\s#][^\s#]*)(.*)$/i.exec(t); return m ? m[1] + m[2].split(',').map(x => Object.prototype.hasOwnProperty.call(N, x) ? N[x] : x).join(',') + m[3] : t; }); st = await ecritSc();
+      }
+      viewer.zonesSaved(); if (neuf) C.zonesFile = C.zonesNew; const vus = im.slice(0, 4).join(', ') + (im.length > 4 ? '\u2026' : ''), fait = (old === null ? tr('page.zed.created', r.n, nom, dir.name) : tr('page.zed.saved', r.n, nom, dir.name, bak)) + (im.length ? ' ' + tr('page.zed.med.saved', vus) : '') + (sc ? ' ' + tr('page.zed.scn.saved', sf, dir.name) : ''); toast(fait, 15000); if (zdF && im.length) { zdF.remove(); zdF = zdFiche(); }
       // 1.17.12 : le site montre-t-il deja ce fichier ? oui : les visiteurs presents sont prevenus dans le chat ; non (copie a envoyer chez un hebergeur) : le dire
       let la = false; try { const q = await fetch(cle, { cache: 'no-store' }); la = q.ok && (await q.text()) === r.txt; } catch (e) {}
-      if (!la) toast(fait + ' ' + tr('page.zed.notyet', nom + (im.length ? ', ' + vus : '')), 20000); else if (C.chat && viewer.getPresence().peers.length) viewer.sendChat(tr('page.zed.f5'));
+      if (!la) toast(fait + ' ' + tr('page.zed.notyet', nom + (im.length ? ', ' + vus : '') + (sc ? ', ' + sf : '')), 20000); else if (C.chat && viewer.getPresence().peers.length) viewer.sendChat(tr('page.zed.f5'));
     } catch (e) {
       if (e && e.name === 'AbortError') toast(tr('page.zed.abort')); else { console.log('[zones]', e); await zdLoad(tr('page.zed.denied')); }
     } finally { zdBusy = false; if (viewer.zonesMode) zdSync(); }
@@ -3768,7 +3828,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   const mpSync = () => {
     if (viewer.zonesMode && !viewer.walking) viewer.zonesMode = false;
     if (viewer.zonesMode && !viewer.moving) { zdSync(); return; }
-    if (zdF) { zdF.remove(); zdF = null; }
+    if (zdF) { zdF.remove(); zdF = null; } zsFerme(); document.getElementById('zdMire').hidden = true;
     if (zdKey !== null) { zdKey = null; bTl = null; mpName = null; mp.hidden = true; mp.textContent = ''; }
     const on = !!viewer.moving;
     if (!on && viewer.adjusting) { avSync(); return; }

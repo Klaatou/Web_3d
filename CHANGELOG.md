@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.19 - Sweep of the spotlights and DJ scenes in the page
+- Asked by Klaatou. **"Zones" mode, sweep**: "Add a point to the sweep" takes the floor or the wall in the center of the screen (a cross shows it). The path is drawn with numbers; each point is chosen with a click, moved with the arrows and deleted. Speed, back and forth or loop: in the form.
+- **DJ scenes**: turn the spotlights on or off for oneself alone, then "Save as a scene". See, rename, move up, delete.
+- **File**: "Save" also writes `NOM.scenes.json`, the previous one kept as `NOM.scenes.bak.json`. The scenes written by hand and their other commands (music, waits) stay as they are. A folder that does not have the same scenes as the page is refused, with nothing written.
+- Tests: `tests/zones_balayage.py` (new). **Not tried**: Windows, Edge, a real site.
+
 ### 31/12/2026: 1.17.18 - Placing images from the PC in the region
 - Asked by Klaatou. **"Zones" mode: drop an image on the page**, or "Place images…": it goes flat on the wall aimed at and shows at once. "Save" copies it to the `medias` folder of the region, before the zones file.
 - **Several images at once**: a slideshow, stored in `medias` with its list. Its duration and the random order are set in the form.

@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.19 - Balayage des projecteurs et scènes du DJ dans la page
+- Demandé par Klaatou. **Mode « Zones », balayage** : « Ajouter un point au balayage » prend le sol ou le mur au centre de l'écran (une croix le montre). Le trajet se dessine avec des numéros ; chaque point se choisit d'un clic, se déplace avec les flèches et se supprime. Vitesse, aller-retour ou boucle : dans la fiche.
+- **Scènes du DJ** : allumer ou éteindre les projecteurs pour soi seul, puis « Enregistrer comme scène ». Voir, renommer, monter, supprimer.
+- **Fichier** : « Enregistrer » écrit aussi `NOM.scenes.json`, l'ancien gardé en `NOM.scenes.bak.json`. Les scènes écrites à la main et leurs autres commandes (musique, attentes) restent telles quelles. Un dossier qui n'a pas les mêmes scènes que la page est refusé, sans rien écrire.
+- Tests : `tests/zones_balayage.py` (nouveau). **Non essayé** : Windows, Edge, un vrai site.
+
 ### 31/12/2026 : 1.17.18 - Poser des images du PC dans la région
 - Demandé par Klaatou. **Mode « Zones » : glisser une image sur la page**, ou « Poser des images… » : elle se plaque sur le mur visé et se voit aussitôt. « Enregistrer » la copie dans le dossier `medias` de la région, avant le fichier des zones.
 - **Plusieurs images d'un coup** : un diaporama, rangé dans `medias` avec sa liste. Sa durée et l'ordre au hasard se règlent dans la fiche.

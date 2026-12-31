@@ -2116,14 +2116,14 @@ While walking, **Menu**, **Objects**, **Versions**. The window lists what **you*
 - **Contents**: `sauvegarde.json` (places, deleted objects, settings) and an `imports` folder. A zip made again by another tool is read too.
 - **Tried**: `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
-### 7.77 Creating, moving and setting the zones in the page: "Zones" mode (1.17.11, 1.17.12, 1.17.18)
+### 7.77 Creating, moving and setting the zones in the page: "Zones" mode (1.17.11, 1.17.12, 1.17.18, 1.17.19)
 
 For the creator (`"Creator": true` or room key), while walking: **Menu**, **Objects**, **Zones**. Each zone carries a label with its name, up to 60 m, 40 at most (the nearest).
 
 - **Choosing a zone**: click its label, or what it shows (picture, screen, model). The pad opens.
 - **Moving**: the arrows of the pad (10 cm) or of the keyboard, Page Up and Page Down; Shift goes faster; **Precise** or Ctrl: 1 cm and 1°. A picture, a screen or a sign slides along its wall, even a slanted one.
 - **Turning**: pictures, screens, signs, models and arrival points (an arrow shows the direction of view).
-- **Spotlight**: **Move the aimed point** chooses what the arrows move, the lit point or the spotlight. The path of a sweep is not set here.
+- **Spotlight**: **Move the aimed point** chooses what the arrows move, the lit point or the spotlight. Its sweep: see below.
 - **Day and night sounds** at the same place: they move together.
 - **Undo the changes of this zone** puts back its place and its settings; **U** or **Put down** releases it.
 - **A zone linked to an element of the model** (`mesh`) follows this element: it is not moved here.
@@ -2138,7 +2138,7 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 **Settings** opens a form: name, file or address, size, radius, trigger, and what is specific to the kind (color, intensity, range, angle and group of a spotlight, for example). The result shows at once.
 
 - A video, a model or a folder of sounds must already be in the folder of the region; an image from the PC is placed directly (see below). An image or a model that is not found is reported in the form.
-- What is not in the form is set in the file and is never lost: fade of a slideshow, sweep, radio with several streams, private zone, cover.
+- What is not in the form is set in the file and is never lost: fade of a slideshow, radio with several streams, private zone, cover.
 
 **Placing an image from the PC** (1.17.18): drag it from a folder onto the page, at the wanted spot of the wall; the "Zones" mode opens by itself. Or, with no zone chosen, **Place images…**: it goes on the wall aimed at in the center of the screen.
 
@@ -2149,6 +2149,20 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 - **Changing the image of a picture**: its form, **Choose a file…**.
 - Formats: jpg, png, webp, gif, avif. The text after the first `-` of the name becomes the caption, as for the other pictures.
 - Without access to the folder, a `NOM.medias.zip` is downloaded with the zones file: unzip it in the folder of the region.
+
+**Sweep of a spotlight** (1.17.19): the light follows a path, the spotlight stays in place.
+
+- Choose the spotlight, look at the floor or a wall (a cross marks the center of the screen), then **Add a point to the sweep**. The point lit before becomes the start of the path. Look elsewhere, start again: 64 points at most.
+- The path is drawn with a number for each point. A click on a number chooses it: the arrows move it, **Delete point** removes it, and an added point goes right after it. **Move point**, released: the arrows move the spotlight again.
+- The form sets the speed and the end of the path, back and forth or in a loop. If only one point is left, the spotlight is fixed again.
+
+**DJ scenes** (1.17.19): with no zone chosen, **DJ scenes…** (page with a shared shell).
+
+- The boxes turn each spotlight, and the lights of the OAR, on or off **for you alone**, as long as the window is open.
+- Give a name, then **Save as a scene**: the state of the boxes becomes a scene of `NOM.scenes.json`. The same name replaces the scene, if it has only lights.
+- **See** shows the lights of a scene; it can also be renamed, moved up, deleted. A spotlight missing from the region is named.
+- **Save**, in the pad, writes the file; the previous one stays as `NOM.scenes.bak.json`. Music and waits are written by hand (§ 5.20) and are never touched. A folder whose scenes differ from those of the page is refused.
+- A scene is played in the **DJ** window. It turns on and off, it does not change a color. Four spotlights light at a time, the nearest to the visitor.
 
 **Copy** puts the copy next to it; that of a picture stays on the same wall, and the aimed point of a spotlight follows. **Delete** removes the zone; **Bring back** restores the last deleted one, until you save.
 
@@ -2161,7 +2175,7 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 - Before saving, you alone see the changes, and an F5 erases them. The region stays open to visitors meanwhile.
 - After it, visitors see them when they reload the page. When the site already shows the new file, a chat line tells those who are there; otherwise, the page reminds you to send the file to the host.
 
-Not yet in the page: copying a video, a sound or a model into the region, the sweep of a spotlight, the scenes, the hole and the level of the sea. For that: the viewer (§ 5) or the file. Tried: `tests/zones_deplacer.py`, `tests/zones_creer.py`, `tests/zones_images.py`.
+Not yet in the page: copying a video, a sound or a model into the region, the hole and the level of the sea. For that: the viewer (§ 5) or the file. Tried: `tests/zones_deplacer.py`, `tests/zones_creer.py`, `tests/zones_images.py`, `tests/zones_balayage.py`.
 
 ### 7.78 Private region: a password at the entrance (1.17.16)
 

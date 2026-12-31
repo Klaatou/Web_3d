@@ -2378,7 +2378,7 @@ function createViewer(container, cfg0, loader) {
       const rc = dom.getBoundingClientRect();
       const cnx = locked ? 0 : (e.clientX - rc.left) / rc.width * 2 - 1, cny = locked ? 0 : -((e.clientY - rc.top) / rc.height) * 2 + 1;
       const still = !!downPos && Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) < 6;
-      if (ZED.on && walking) { if (!locked && !still) return; const id = zedPick(cnx, cny); if (id) { zedSel(id); lastClick.t = 0; return; } }   // 1.17.11
+      if (ZED.on && walking) { if (!locked && !still) return; const id = zedPick(cnx, cny); if (id) { zedSel(id, ZED.cp); lastClick.t = 0; return; } }   // 1.17.11
       if (!ZED.on && zones.length && onZone && (walking || (still && !zoneEditor))) {
         const zc = zoneFromClick(cnx, cny, walking ? zoneInfoDist() : 0, true);
         if (zc) { fireZone(zc, 'click'); return; }
@@ -3266,7 +3266,7 @@ function createViewer(container, cfg0, loader) {
   function syCmd(zone, list, op, key, extra) { if (!(P.ws && P.ws.readyState === 1 && P.id) || typeof key !== 'string' || (!key && V.djId !== P.id && !crF()) || !['start', 'stop', 'pause', 'resume'].includes(op) || (list !== 'perm' && list !== 'live')) return false; P.ws.send(JSON.stringify(Object.assign({ t: 'sync', cr: crF(), zone: String(zone).slice(0, 64), list, op, key }, extra && typeof extra === 'object' ? { len: extra.len, url: extra.url } : {}))); return true; }   // 1.14.15 : ordres du DJ (cle du salon) : start (url, len), stop, pause, resume
   function syMode() { return P.ws && P.ws.readyState === 1 && P.id ? 'on' : (cfg.presenceUrl && !P.stopped && P.state !== 'refused' && P.state !== 'full' && (P.state === 'connecting' || P.state === 'off' || (P.state === 'error' && P.retry < 3)) ? 'wait' : 'off'); }
   // 1.15.34 : projecteurs par le DJ (message light) : LIGHT.off = zones eteintes (absent = allume, defaut) ; le balayage reste sur l'horloge serveur (1.15.33), eteint puis rallume, le projecteur rejoint le balayage commun sans repartir du debut.
-  const LIGHT = { off: new Set() };
+  const LIGHT = { off: new Set(), vu: null }, lightEt = id => (LIGHT.vu || LIGHT.off).has(id);   // 1.17.19 : vu : etat essaye par le createur, pour lui seul (fenetre Scenes)
   let onLight = null, onLightErr = null;
   function lightEmit(z) { if (onLight) onLight(z, LIGHT.off.has(z) ? { off: true } : null); }
   function lightReset() { const old = [...LIGHT.off]; LIGHT.off.clear(); for (const z of old) lightEmit(z); ambientApply(); }   // 1.15.87 : ambientApply : nuit imposee levee
@@ -5716,7 +5716,7 @@ function createViewer(container, cfg0, loader) {
     });
   }
   function fxCache(f) { const eff = new Set(DELETED_NODES.values()); f.nodes = f.nodes.filter(o => o.parent); for (const o of f.nodes) if (!eff.has(o)) o.visible = fxOn(f); }   // 1.16.42 : flammes dessinees sur des plans : cachees avec le feu (hors fusion : oarFeu)
-  const fxSert = f => (cfg.oarParticles !== false && (f.ps || f.src)) || f.snd || (f.lum && cfg.spots !== false && !LIGHT.off.has(OAR_ID));   // rien a voir ni a entendre : le clic ne sert pas
+  const fxSert = f => (cfg.oarParticles !== false && (f.ps || f.src)) || f.snd || (f.lum && cfg.spots !== false && !lightEt(OAR_ID));   // rien a voir ni a entendre : le clic ne sert pas
   function fxPut(f, on, c) {   // c : secondes restantes d'un effet bref
     if (f.dur) { f.fin = on ? performance.now() + (c > 0 ? c : f.dur) * 1000 : 0; for (const s of PS.src) if (s.fx === f) { s.t = 0; s.lp = 0; s.dead = false; } } else f.inv = on !== f.on;
     f.vu = true; fxCache(f); if (f.lum) { LAMP.v++; lightLast = 0; if (oarOv) oarOvSync(); }
@@ -6006,13 +6006,13 @@ function createViewer(container, cfg0, loader) {
       for (let i = L.length - 1; i >= 0; i--) if (I0[i] && S.has(I0[i])) { L.splice(i, 1); S.delete(I0[i]); n++; } else if (I0[i] && I0[i] !== slug(L[i].id)) L[i].id = I0[i];
       if (S.size) throw new Error('zones absentes : ' + [...S].join(', '));
     }
-    const pris = new Set(L.map(z => z && slug(z.id)));
-    for (const z of zones) if (ZED.neuf.has(z.id)) { const y = zoneOut(z); let q = 2; while (pris.has(y.id)) y.id = z.id + '-' + (q++); pris.add(y.id); L.push(y); n++; }   // une zone privee du fichier peut deja porter ce nom
+    const pris = new Set(L.map(z => z && slug(z.id))), noms = {};   // noms : identifiants changes (1.17.19 : les scenes suivent)
+    for (const z of zones) if (ZED.neuf.has(z.id)) { const y = zoneOut(z); let q = 2; while (pris.has(y.id)) y.id = z.id + '-' + (q++); pris.add(y.id); if (y.id !== z.id) noms[z.id] = y.id; L.push(y); n++; }   // une zone privee du fichier peut deja porter ce nom
     if (M.size) throw new Error('zones absentes : ' + [...M.keys()].join(', '));
     const pas = /^\s*\[\r?\n([ \t]+)/.exec(txt); let out = JSON.stringify(L, null, pas ? pas[1] : 1);
     out = out.replace(/\[\s+(-?[\d.eE+-]+(?:,\s+-?[\d.eE+-]+)*)\s+\]/g, (t, v) => '[' + v.replace(/,\s+/g, ', ') + ']');   // une position tient sur une ligne
     if (/\n$/.test(txt)) out += '\n'; if (txt.includes('\r\n')) out = out.replace(/\n/g, '\r\n');
-    return { txt: out, n };
+    return { txt: out, n, noms };
   }
   async function zonesExport() {
     if (!zedNb() || !isCreator162()) return null;
@@ -6370,7 +6370,7 @@ function createViewer(container, cfg0, loader) {
   }
   function lumInfo(ref) {
     const l = lumDe(ref)[0]; if (!l) return null; const F = feuLampe(l), v = LUM.get(ref);
-    return { ref, name: l.name, on: oarLit(l), night: l.nt && l.o === null, bouge: F !== true, c: lumHex(l.c), i: l.it, r: l.rd, mod: !!v, obj: !!l.obj, haut: lumHaut(ref), coupe: cfg.spots === false || LIGHT.off.has(OAR_ID) || oarDose() <= 0 };
+    return { ref, name: l.name, on: oarLit(l), night: l.nt && l.o === null, bouge: F !== true, c: lumHex(l.c), i: l.it, r: l.rd, mod: !!v, obj: !!l.obj, haut: lumHaut(ref), coupe: cfg.spots === false || lightEt(OAR_ID) || oarDose() <= 0 };
   }
   function lumRegle(ref, x) { const l = lumDe(ref)[0]; if (!l || !lumDroit()) return false; const v = lumOk(Object.assign({}, LUM.get(ref), x)); if (!v) return false; lumSet(ref, v); return true; }
   function lumBascule(ref) {
@@ -6478,7 +6478,7 @@ function createViewer(container, cfg0, loader) {
     const F = FEU.feux.size && (!c || c.lamp) ? FEU.de.get(p) || FEU.de.get(o) : null; return F && feuVu(F) ? Object.assign(c || {}, { feu: F }) : c;   // 1.16.45
   }
   function clicAutre(p) {
-    const L = cfg.spots !== false && !LIGHT.off.has(OAR_ID) && LAMP.de.get(p); if (L) return { lamp: L };
+    const L = cfg.spots !== false && !lightEt(OAR_ID) && LAMP.de.get(p); if (L) return { lamp: L };
     const T = TPS.n ? TPS.de.get(p) : null; if (T) return { to: T };   // 1.16.25
     const S = SLI.n && slidesOn() ? SLI.de.get(p) : null; if (S) return { slide: S };   // 1.16.36
     if (LAMP.tp) for (let q = p, k = 0; q && q !== model && k < 8; q = q.parent, k++) if (tpSits(q)) { let n = 0; if (q !== p) q.traverse(x => { if (x.isMesh) n++; }); return n <= 20 ? { tp: q } : null; }
@@ -7505,7 +7505,7 @@ function createViewer(container, cfg0, loader) {
     oarBright.forEach(l => { for (const m of meshes(l)) { if (oarBrightM.some(e => e.m === m)) continue; oarBrightM.push({ name: l.name, m, t, c0: m.color.clone(), e0: m.emissive.clone(), i0: m.emissiveIntensity, em0: m.emissiveMap }); } });
   }
   // 1.15.101 / 1.15.105 : applique tout de suite l'etat de la case Lumieres (cfg.spots) et de @os aux objets trouves (modele ou nouvelle tuile)
-  function oarStateApply() { oarGlowSig = null; oarBrightSig = null; const off = cfg.spots === false || LIGHT.off.has(OAR_ID); oarGlowTick(off); oarBrightTick(off); dirty = true; oarOvSync(); }
+  function oarStateApply() { oarGlowSig = null; oarBrightSig = null; const off = cfg.spots === false || lightEt(OAR_ID); oarGlowTick(off); oarBrightTick(off); dirty = true; oarOvSync(); }
   // 1.15.105 : tuile chargee : ses objets lumineux ; tuile dechargee : ses entrees retirees (ses matieres sont liberees avec elle)
   function oarTileBind(t) { if (!t.grp || !model || (!oarLights.length && !oarBright.length)) return; oarBindIn(t.grp, t); oarStateApply(); }
   function oarTileDrop(t) {
@@ -7551,7 +7551,7 @@ function createViewer(container, cfg0, loader) {
   }
   function oarOvSync() {
     if (!oarOv) return;
-    const off = cfg.spots === false || LIGHT.off.has(OAR_ID), nuit = nightOn(), idx = [];
+    const off = cfg.spots === false || lightEt(OAR_ID), nuit = nightOn(), idx = [];
     if (!off) oarOv.tl.forEach((t, i) => { if (t.ov && t.ov.visible && (oarOv.nt[i].c === undefined || oarLit(oarOv.nt[i]))) idx.push(i); });
     oarOv.off = off; oarOv.nuit = nuit; oarOv.n = idx.length;
     oarOv.pts.geometry.setIndex(idx); oarOv.pts.visible = idx.length > 0; dirty = true;
@@ -7595,9 +7595,9 @@ function createViewer(container, cfg0, loader) {
     }
   }
   function oarTick(ref, off) {
-    oarGlowTick(off || LIGHT.off.has(OAR_ID));   // 1.15.88
+    oarGlowTick(off || lightEt(OAR_ID));   // 1.15.88
     const root = model, cand = [];
-    if (!off && root && !LIGHT.off.has(OAR_ID)) {
+    if (!off && root && !lightEt(OAR_ID)) {
       const M = root.matrixWorld;
       oarLights.forEach((o, i) => { if (!oarLit(o) || (o.obj && !lumLa(o))) return; suitPos(o, M, oarV); if (o.sn && !visibleUp(o.sn)) return; cand.push({ i, x: oarV.x, y: oarV.y, z: oarV.z, d: Math.hypot(ref.x - oarV.x, ref.y - oarV.y, ref.z - oarV.z) }); });
       cand.sort((a, b) => a.d - b.d);
@@ -7828,17 +7828,19 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (oarGlowSig > '0') for (const e of oarGlow) { const l = oarLights[e.i]; if (l.fl && oarLit(l)) e.m.emissiveIntensity = e.k * (near.has(e.i) ? l.it * oarFlick(e.i, t) : l.it); }   // hors de portee : eclat fixe
   }
   const lightSweep = new Map();   // 1.15.13 : balayage des projecteurs : id -> { pts, cum (longueurs cumulees), cyc, total, spd }
+  function sweepBuild(z) {   // 1.17.19 : un seul projecteur
+    lightSweep.delete(z.id); if (!z.lswp) return;
+    const pts = z.lswp, cyc = z.lloop === 'cycle', cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+    const last = pts[pts.length - 1], close = cyc ? Math.hypot(pts[0][0] - last[0], pts[0][1] - last[1], pts[0][2] - last[2]) : 0;
+    lightSweep.set(z.id, { pts, cum, cyc, total: cum[cum.length - 1] + close, spd: z.lspd === undefined ? 2 : z.lspd });
+  }
   function lightsBuild() {
     for (const p of lightPool) { scene.remove(p.l); scene.remove(p.l.target); p.l.dispose(); }
     lightPool.length = 0;
     lightZones = zones.filter(z => z.type === 'light');
     lightSweep.clear();
-    for (const z of lightZones) if (z.lswp) {
-      const pts = z.lswp, cyc = z.lloop === 'cycle', cum = [0];
-      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
-      const last = pts[pts.length - 1], close = cyc ? Math.hypot(pts[0][0] - last[0], pts[0][1] - last[1], pts[0][2] - last[2]) : 0;
-      lightSweep.set(z.id, { pts, cum, cyc, total: cum[cum.length - 1] + close, spd: z.lspd === undefined ? 2 : z.lspd });
-    }
+    for (const z of lightZones) sweepBuild(z);
     for (let i = 0; i < Math.min(LIGHT_MAX, lightZones.length); i++) {
       const l = new THREE.SpotLight(0xffffff, 0, 20, 0.6, 0.35, 2); scene.add(l); scene.add(l.target);
       lightPool.push({ l, zid: null });
@@ -7872,20 +7874,20 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       const ai = lightAimAt(z, t); p.l.target.position.set(ai[0], ai[1], ai[2]); p.l.target.updateMatrixWorld(); dirty = true;
     }
     if (lightBodyOn) for (const b of lightBodies) {
-      const z = b.userData.lightZone; if (!z || !lightSweep.has(z.id) || LIGHT.off.has(z.id) || !b.visible || Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) > zoneInfoDist()) continue;   // 1.15.34 : corps d'un projecteur eteint : fige
+      const z = b.userData.lightZone; if (!z || !lightSweep.has(z.id) || lightEt(z.id) || !b.visible || Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) > zoneInfoDist()) continue;   // 1.15.34 : corps d'un projecteur eteint : fige
       const ai = lightAimAt(z, t), dx = ai[0] - z.x, dy = ai[1] - z.y, dz = ai[2] - z.z, dd = Math.hypot(dx, dy, dz) || 1;
       b.quaternion.setFromUnitVectors(AIM_DOWN, new THREE.Vector3(dx / dd, dy / dd, dz / dd)); dirty = true;
     }
   }
   function lightTick(now) {
     lumCherche(now);   // 1.16.89
-    if (oarOv && (oarOv.off !== (cfg.spots === false || LIGHT.off.has(OAR_ID)) || oarOv.nuit !== nightOn())) oarOvSync();   // 1.15.107 : points de la vue d'ensemble (case Lumieres, @os)
+    if (oarOv && (oarOv.off !== (cfg.spots === false || lightEt(OAR_ID)) || oarOv.nuit !== nightOn())) oarOvSync();   // 1.15.107 : points de la vue d'ensemble (case Lumieres, @os)
     if ((!lightPool.length && !oarPool.length && !oarBrightM.length) || now - lightLast < 250) return;
     lightLast = now;
     const ref = walking ? W.pos : camera.position, off = cfg.spots === false;
-    oarBrightTick(off || LIGHT.off.has(OAR_ID));   // 1.15.101 : fullbright sans lumiere (case Lumieres, @os)
+    oarBrightTick(off || lightEt(OAR_ID));   // 1.15.101 : fullbright sans lumiere (case Lumieres, @os)
     if (oarPool.length) { oarTick(ref, off); oarWallTick(now); }   // 1.15.85 : lumieres de l'OAR ; 1.15.278 : murs
-    const cand = lightZones.filter(z => !LIGHT.off.has(z.id)).map(z => ({ z, d: Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) })).sort((a, b) => a.d - b.d);   // 1.15.34 : un projecteur eteint libere sa place parmi les 4 plus proches
+    const cand = lightZones.filter(z => !lightEt(z.id)).map(z => ({ z, d: Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) })).sort((a, b) => a.d - b.d);   // 1.15.34 : un projecteur eteint libere sa place parmi les 4 plus proches
     lightPool.forEach((p, i) => {
       const z = off || !cand[i] ? null : cand[i].z, zid = z ? z.id : null;
       if (zid === p.zid && p.sig === (z ? JSON.stringify([z.x, z.y, z.z, z.lcol, z.lint, z.lrng, z.lang, z.lswp ? 1 : z.laim]) : '')) return;
@@ -8201,7 +8203,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
   // ---- 1.17.11 : mode « Zones » (createur, en promenade) : une etiquette par zone, un clic la choisit, le pave et les touches la deplacent. Rien n'est reconstruit pendant le deplacement (setZones
   // relancerait les sons et les videos) : seul ce que la zone montre bouge. Pour soi seul jusqu'a l'enregistrement de NOM.zones.json. org : place d'origine des zones touchees ; aim : point vise d'un projecteur
-  const ZED = { on: false, id: '', aim: false, fin: false, neuf: new Set(), sup: [], org: new Map(), h: new Map(), g: new THREE.Group(), ray: new THREE.Raycaster(), t: 0 }, ZED_LOIN = 60, ZED_MAX = 40, zedV = new THREE.Vector3();
+  const ZED = { on: false, id: '', pt: -1, cp: -1, aim: false, fin: false, neuf: new Set(), sup: [], org: new Map(), h: new Map(), g: new THREE.Group(), ray: new THREE.Raycaster(), t: 0 }, ZED_LOIN = 60, ZED_MAX = 40, zedV = new THREE.Vector3();
   scene.add(ZED.g); ZED.ray.layers.enable(1);
   const zedR = v => Math.round(v * 1000) / 1000, zedZ = () => (ZED.id && zones.find(z => z.id === ZED.id)) || null;
   const zedKeys = () => ZED.on && !!ZED.id && !CARRY.node && !DRIVE.on && !W.seat && W.view !== 'free';
@@ -8233,9 +8235,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const i = solidGrids.indexOf(e.grid); if (i >= 0) solidGrids.splice(i, 1);
     e.hold.updateWorldMatrix(true, true); e.grid = buildCollisionGrid(e.hold, 3, parseIgnore(cfg.walkIgnore)); solidGrids.push(e.grid);
   }
-  function zedSel(id) {
+  function zedSel(id, pt) {
     const a = zedZ(); if (a && zedChange(a)) zedPose(a);
-    ZED.id = ZED.on && zones.some(z => z.id === id) ? id : ''; ZED.aim = false; ZED.t = 0; W.keys.clear(); dirty = true; zedDit(); return !!ZED.id;
+    ZED.id = ZED.on && zones.some(z => z.id === id) ? id : ''; { const q = zedZ(); ZED.pt = q && q.lswp && pt >= 0 && pt < q.lswp.length ? pt : -1; } ZED.aim = ZED.pt >= 0; ZED.t = 0; W.keys.clear(); dirty = true; zedDit(); return !!ZED.id;
   }
   // f avant, s droite, u haut (metres d), dans le sens du regard a plat ; un tableau, un ecran ou un panneau suit ses propres axes, les plus proches du regard : il glisse le long de son mur
   function zedStep(f, s, u, d) {
@@ -8243,7 +8245,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     camera.getWorldDirection(zedV); zedV.y = 0; if (zedV.lengthSq() < 1e-8) zedV.set(-Math.sin(W.yaw), 0, -Math.cos(W.yaw)); zedV.normalize();
     if (zedPlan(z)) { const a = z.yaw + Math.round((Math.atan2(zedV.x, zedV.z) - z.yaw) / (Math.PI / 2)) * Math.PI / 2; zedV.set(Math.sin(a), 0, Math.cos(a)); }
     const dx = (zedV.x * f - zedV.z * s) * d, dy = u * d, dz = (zedV.z * f + zedV.x * s) * d;
-    if (ZED.aim && z.type === 'light') { zedGarde(z); const a = z.laim || [z.x, z.y - 1, z.z]; z.laim = [zedR(a[0] + dx), zedR(a[1] + dy), zedR(a[2] + dz)]; zedShow(z); }
+    if (ZED.aim && z.lswp) { if (ZED.pt < 0 || ZED.pt >= z.lswp.length) return false; zedGarde(z); z.lswp = z.lswp.map((q, i) => i === ZED.pt ? [zedR(q[0] + dx), zedR(q[1] + dy), zedR(q[2] + dz)] : q); sweepBuild(z); zedShow(z); }
+    else if (ZED.aim && z.type === 'light') { zedGarde(z); const a = z.laim || [z.x, z.y - 1, z.z]; z.laim = [zedR(a[0] + dx), zedR(a[1] + dy), zedR(a[2] + dz)]; zedShow(z); }
     else for (const q of zedAvec(z)) { zedGarde(q); q.x = zedR(q.x + dx); q.y = zedR(q.y + dy); q.z = zedR(q.z + dz); delete q.oar; delete q.oarAt; zedShow(q); }
     zedDit(); return true;
   }
@@ -8254,8 +8257,25 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function zedReset() {
     const z = zedZ(); if (!z) return false;
     for (const q of zedAvec(z)) { const o = ZED.org.get(q.id), c = zedChange(q); if (!o) continue; ZED.org.delete(q.id); if (c && c.set) zedMet(q, o); else { for (const k of Object.keys(q)) if (!(k in o)) delete q[k]; Object.assign(q, o); zedShow(q); zedPose(q); } }
-    zedDit(); return true;
+    ZED.pt = -1; ZED.aim = false; zedDit(); return true;
   }
+  // ---- 1.17.19 : balayage d'un projecteur : points du trajet ; ZED.pt : point choisi (-1 : aucun)
+  const ZED_PTS = 64;
+  function zedVise(max) {   // point du sol ou d'un mur au centre de l'ecran
+    if (!model) return null; camera.updateMatrixWorld(true); ZED.ray.setFromCamera(new THREE.Vector2(0, 0), camera); const tk = parseIgnore(cfg.walkIgnore), h = ZED.ray.intersectObjects(rayModels(), true).find(m => m.object.isMesh && m.object.visible && m.face && !isIgnoredMesh(m.object, tk));
+    return h && h.distance <= max ? h.point.toArray().map(zedR) : null;
+  }
+  function zedBal(z, pts, i) { zedGarde(z); if (pts.length > 1) z.lswp = pts; else { delete z.lswp; delete z.lspd; delete z.lloop; z.laim = pts[0]; } sweepBuild(z); ZED.pt = z.lswp ? i : -1; ZED.aim = !!z.lswp; W.keys.clear(); zedShow(z); zedDit(); }
+  function zedPtAjoute() {   // apres le point choisi, sinon a la fin ; le premier ajout : le point eclaire d'avant est le debut du trajet. '' : fait ; sinon la cause
+    const z = zedZ(); if (!z || z.type !== 'light') return 'non'; const p = zedVise(200), P = z.lswp ? z.lswp.map(q => q.slice()) : [(z.laim || [z.x, z.y - 1, z.z]).slice()]; if (!p) return 'vide'; if (P.length >= ZED_PTS) return 'max';
+    const i = ZED.pt >= 0 && ZED.pt < P.length ? ZED.pt : P.length - 1; if (Math.hypot(p[0] - P[i][0], p[1] - P[i][1], p[2] - P[i][2]) < 0.05) return 'pres';
+    P.splice(i + 1, 0, p); zedBal(z, P, i + 1); return '';
+  }
+  function zedPtSuppr() { const z = zedZ(); if (!z || !z.lswp || ZED.pt < 0) return false; const P = z.lswp.map(q => q.slice()); P.splice(ZED.pt, 1); zedBal(z, P, Math.min(ZED.pt, P.length - 1)); return true; }
+  // ---- 1.17.19 : scenes du DJ : essai des lumieres pour soi seul (LIGHT.vu remplace l'etat commun tant que la fenetre Scenes est ouverte)
+  function zedScene(v) { v = !!v && ZED.on; if (v === !!LIGHT.vu) return v; LIGHT.vu = v ? new Set(LIGHT.off) : null; lightLast = 0; dirty = true; return v; }
+  function zedLampe(ids, on) { if (!LIGHT.vu) return false; for (const id of [].concat(ids)) if (on) LIGHT.vu.delete(id); else LIGHT.vu.add(id); lightLast = 0; dirty = true; return true; }
+  const zedLampes = () => zones.filter(z => z.type === 'light').map(z => ({ id: z.id, name: zedNom(z), grp: z.lgrp || '', on: !lightEt(z.id) })).concat(oarLights.length || oarBrightM.length ? [{ id: OAR_ID, name: '', grp: '', on: !lightEt(OAR_ID) }] : []);
   // ---- 1.17.12 : regler, ajouter, copier, supprimer
   function zedMet(z, n) {   // la zone garde son identite (les liens vers elle restent bons) et prend les valeurs de n ; elle seule est redessinee
     const t = z.type; for (const k of Object.keys(z)) delete z[k]; Object.assign(z, n); resolveLinks(); buildZones([z]);
@@ -8270,7 +8290,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (t === 'image' || z.pic) L.push(['w', 'num', 0.1, 100], ['h', 'num', 0, 100]);
     if (t === 'video') L.push(['video', 'text'], ['w', 'num', 0.1, 100], ['h', 'num', 0, 100], ['sound', 'bool']);
     if (z.mdl !== undefined) L.push(['model', 'text'], ['scale', 'num', 0.01, 100], ['pitch', 'deg', -180, 180], ['roll', 'deg', -180, 180], ['solid', 'bool']);
-    if (t === 'light') L.push(['color', 'color'], ['intensity', 'num', 0.05, 20], ['range', 'num', 1, 200], ['angle', 'num', 5, 89], ['group', 'text']);
+    if (t === 'light') L.push(['color', 'color'], ['intensity', 'num', 0.05, 20], ['range', 'num', 1, 200], ['angle', 'num', 5, 89], ['group', 'text']); if (z.lswp) L.push(['speed', 'num', 0.05, 50], ['loop', 'sel', 0, 0, ['bounce', 'cycle']]);
     if (t === 'audio') L.push(['music', 'text'], ['ambient', 'bool']);
     if (t === 'cast' && (z.streams || []).length < 2) L.push(['radio', 'text']);
     if (t === 'url' || t === 'image' || a === 'url') L.push(['link', 'text']); if (t === 'url' || (t === 'image' && z.link)) L.push(['frame', 'bool']);
@@ -8278,8 +8298,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (t === 'url' || t === 'portal' || (t === 'image' && z.link)) L.push(['trigger', 'sel']);
     if (t !== 'spawn' && t !== 'model' && t !== 'light' && (t !== 'image' || z.link)) L.push(['radius', 'num', 0.5, son || t === 'video' ? 200 : 50]);
     if ((t === 'url' || t === 'portal' || t === 'ha' || son) && !z.pic) L.push(['cone', 'bool'], ['showName', 'bool']);
-    const DEF = { every: 8, w: z.w, h: z.h, scale: 1, pitch: 0, roll: 0, color: '#ffffff', intensity: 1, range: 20, angle: 35, trigger: 'click', radius: z.radius };
-    return { id: z.id, type: t, label: L.map(([k, g, lo, hi]) => { let v = k === 'label' ? zlabel(z) : k === 'radio' ? ((z.streams || [])[0] || ['', ''])[1] : f[k] === undefined ? DEF[k] : f[k]; if (g === 'deg') v = Math.round((v || 0) * 1800 / Math.PI) / 10; if (g === 'bool') v = v === true; return { k, g, v: v === undefined ? '' : v, lo, hi }; }),
+    const DEF = { every: 8, w: z.w, h: z.h, scale: 1, pitch: 0, roll: 0, color: '#ffffff', intensity: 1, range: 20, angle: 35, speed: 2, loop: 'bounce', trigger: 'click', radius: z.radius };
+    return { id: z.id, type: t, label: L.map(([k, g, lo, hi, opt]) => { let v = k === 'label' ? zlabel(z) : k === 'radio' ? ((z.streams || [])[0] || ['', ''])[1] : f[k] === undefined ? DEF[k] : f[k]; if (g === 'deg') v = Math.round((v || 0) * 1800 / Math.PI) / 10; if (g === 'bool') v = v === true; return { k, g, v: v === undefined ? '' : v, lo, hi, opt }; }),
       flux: t === 'cast' ? (z.streams || []).length : 0, manque: imgGone.has(z.id) || (mdlState.get(z.id) || {}).st === 'failed' };
   }
   function zedRegle(k, v) {
@@ -8287,6 +8307,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (c.g === 'num' || c.g === 'deg') { v = Number(v); if (!Number.isFinite(v)) return false; v = Math.min(c.hi, Math.max(c.lo, v)); if (c.g === 'deg') v = v * Math.PI / 180; } else if (c.g === 'bool') v = !!v; else v = String(v).trim();
     if (k === 'label') { if (z.labs) f.labels = Object.assign({}, z.labs, { [LANG in z.labs || ['fr', 'en'].includes(LANG) ? LANG : 'en']: v }); else f.label = v; }
     else if (k === 'radio') { const s = (z.streams || [])[0]; f.radio = [s ? [s[0], v].concat(s.slice(2)) : ['', v]]; if (!v) f.radio = ''; }
+    else if (k === 'loop') { if (v === 'cycle') f.loop = v; else delete f.loop; }
     else if (v === '' && OBL[z.type] !== k && !(z.pic && k === 'image') && !(z.mdl && k === 'model')) delete f[k];
     else f[k] = v;
     return zedPut(z, f);
@@ -8348,24 +8369,28 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const L = zedListe().map(z => ({ z, p: zedLieu(z) })), garde = new Set(); for (const e of L) e.d = e.p.distanceTo(camera.position);
     L.sort((a, b) => a.d - b.d);
     for (const e of L.filter((q, i) => q.z.id === ZED.id || (i < ZED_MAX && q.d <= ZED_LOIN))) {
-      const z = e.z, sel = z.id === ZED.id, sig = JSON.stringify([zedNom(z), sel, !!zedChange(z) || ZED.neuf.has(z.id), z.type, !!z.lswp]); garde.add(z.id); let h = ZED.h.get(z.id);
+      const z = e.z, sel = z.id === ZED.id, sig = JSON.stringify([sel && z.lswp ? [z.lswp, z.lloop, ZED.pt, z.x, z.y, z.z] : 0, zedNom(z), sel, !!zedChange(z) || ZED.neuf.has(z.id), z.type, !!z.lswp]); garde.add(z.id); let h = ZED.h.get(z.id);
       if (!h || h.userData.sig !== sig) {
         zedOte(z.id); h = new THREE.Group(); h.userData.sig = sig; const mat = () => new THREE.MeshBasicMaterial({ color: sel ? 0xffffff : 0x000000, fog: false, depthTest: false });
         h.add(zedLabel(zedNom(z) + (zedChange(z) || ZED.neuf.has(z.id) ? ' *' : ''), sel)); h.add(overTop(new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), mat())));
         if (z.type === 'spawn') { const c = new THREE.ConeGeometry(0.16, 0.7, 12); c.rotateX(-Math.PI / 2); c.translate(0, 0.9, 0); const m = overTop(new THREE.Mesh(c, mat())); m.userData.fl = true; h.add(m); }   // arrivee : la fleche montre le sens du regard
         if (z.type === 'light' && sel && !z.lswp) { const m = overTop(new THREE.Mesh(new THREE.OctahedronGeometry(0.18), mat())), l = overTop(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffffff, fog: false, depthTest: false }))); m.userData.aim = l.userData.aim = true; h.add(m, l); }
+        if (z.type === 'light' && sel && z.lswp) {   // 1.17.19 : trajet du balayage : une ligne et un numero par point, a cliquer
+          const v = z.lswp.map(q => new THREE.Vector3(q[0] - z.x, q[1] - z.y, q[2] - z.z)), l = overTop(new THREE.Line(new THREE.BufferGeometry().setFromPoints(z.lloop === 'cycle' ? v.concat([v[0]]) : v), new THREE.LineBasicMaterial({ color: 0xffffff, fog: false, depthTest: false }))); l.frustumCulled = false; l.raycast = () => {}; h.add(l);
+          v.forEach((q, i) => { const m = zedLabel(String(i + 1), i === ZED.pt); m.position.copy(q); m.userData.zpt = i; h.add(m); });
+        }
         h.traverse(o => { o.userData.zed = z.id; }); ZED.h.set(z.id, h); ZED.g.add(h);
       }
       h.position.copy(e.p); const sp = h.children[0], k = Math.max(0.2, Math.min(3, e.d * 0.045));
       sp.scale.set(k * sp.userData.k, k, 1); sp.position.y = (zoneLink.has(z.id) ? 0 : zedPlan(z) && z.shape !== 'board' ? (imgH.get(z.id) || z.h || z.w * 0.6) / 2 : z.type === 'spawn' ? 1.4 : z.type === 'light' ? 0.15 : 0.9) + k * 0.8;
-      for (const o of h.children) if (o.userData.fl) o.rotation.y = z.yaw; else if (o.userData.aim) { const a = lightAimAt(z, 0), v = [a[0] - z.x, a[1] - z.y, a[2] - z.z]; if (o.isLine) { o.geometry.attributes.position.setXYZ(1, v[0], v[1], v[2]); o.geometry.attributes.position.needsUpdate = true; o.frustumCulled = false; } else o.position.set(v[0], v[1], v[2]); }
+      for (const o of h.children) if (o.userData.zpt !== undefined) { const q = z.lswp[o.userData.zpt], r = Math.max(0.2, Math.min(3, Math.hypot(q[0] - camera.position.x, q[1] - camera.position.y, q[2] - camera.position.z) * 0.045)); o.scale.set(r * o.userData.k, r, 1); } else if (o.userData.fl) o.rotation.y = z.yaw; else if (o.userData.aim) { const a = lightAimAt(z, 0), v = [a[0] - z.x, a[1] - z.y, a[2] - z.z]; if (o.isLine) { o.geometry.attributes.position.setXYZ(1, v[0], v[1], v[2]); o.geometry.attributes.position.needsUpdate = true; o.frustumCulled = false; } else o.position.set(v[0], v[1], v[2]); }
     }
     for (const id of [...ZED.h.keys()]) if (!garde.has(id)) zedOte(id);
     dirty = true;
   }
   function zedPick(nx, ny) {   // une etiquette d'abord ; sinon ce que la zone montre (tableau, modele, repere), s'il n'est pas derriere un mur
     camera.updateMatrixWorld(true); ZED.ray.setFromCamera(new THREE.Vector2(nx, ny), camera);
-    const h = ZED.ray.intersectObjects(ZED.g.children, true)[0]; if (h) return h.object.userData.zed;
+    ZED.cp = -1; const h = ZED.ray.intersectObjects(ZED.g.children, true)[0]; if (h) { if (h.object.userData.zpt !== undefined) ZED.cp = h.object.userData.zpt; return h.object.userData.zed; }
     const q = ZED.ray.intersectObjects(zoneGroup.children.filter(c => c.visible), true).find(x => x.distance <= ZED_LOIN); if (!q) return '';
     if (model) { const tk = parseIgnore(cfg.walkIgnore); for (const m of ZED.ray.intersectObjects(rayModels(), true)) { if (m.distance >= q.distance - 0.05) break; if (m.object.visible && !isIgnoredMesh(m.object, tk)) return ''; } }
     let o = q.object; while (o && !(o.userData && o.userData.zoneId)) o = o.parent; return o ? o.userData.zoneId : '';
@@ -8374,12 +8399,12 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     v = !!v && walking && !DRIVE.on && isCreator162(); if (v === ZED.on) return v;
     if (v) { if (CARRY.node) carryToggle(); setHover(null); ZED.on = true; ZED.t = 0; }
     else {
-      ZED.on = false; zedSel(''); for (const id of [...ZED.h.keys()]) zedOte(id);
+      zedScene(false); ZED.on = false; zedSel(''); for (const id of [...ZED.h.keys()]) zedOte(id);
       zoneInside.clear(); if (walking) for (const z of zones) if (zoneEntrant(z) && z.trigger !== 'click' && !zoneOff(z) && zoneDist(z).d <= actR(z)) zoneInside.add(z.id);   // un portail pose sur l'avatar ne part pas tout seul
     }
     dirty = true; zedDit(); return v;
   }
-  function zedInfo() { const z = zedZ(); return { n: zones.length, id: ZED.id, name: z ? zedNom(z) : '', type: z ? z.type : '', turn: !!z && zedTurns(z), link: !!z && zoneLink.has(z.id), light: !!z && z.type === 'light' && !z.lswp, moved: !!z && zedAvec(z).some(zedChange), neuf: !!z && ZED.neuf.has(z.id), sup: ZED.sup.length ? zedNom(ZED.sup[ZED.sup.length - 1].z) : '', modif: zedNb(), labels: [...ZED.h.keys()] }; }
+  function zedInfo() { const z = zedZ(); return { n: zones.length, id: ZED.id, name: z ? zedNom(z) : '', type: z ? z.type : '', turn: !!z && zedTurns(z), link: !!z && zoneLink.has(z.id), light: !!z && z.type === 'light', sweep: z && z.lswp ? z.lswp.length : 0, pt: ZED.pt, moved: !!z && zedAvec(z).some(zedChange), neuf: !!z && ZED.neuf.has(z.id), sup: ZED.sup.length ? zedNom(ZED.sup[ZED.sup.length - 1].z) : '', modif: zedNb(), labels: [...ZED.h.keys()] }; }
   function zedSaved() { medFait(); ZED.org.clear(); ZED.neuf.clear(); ZED.sup.length = 0; if (cfg.zonesNew && !cfg.zonesFile) cfg.zonesFile = cfg.zonesNew; for (const z of sonsModif()) if (sonSup(z)) z.removed = true; else delete z.removed; ZED.t = 0; zedDit(); }   // le fichier dit maintenant la meme chose que la page
   // distance horizontale du marcheur à la zone (ou à son élément s'il est lié) et écart vertical (0 = à hauteur de l'élément)
   function zoneDist(z) {
@@ -10459,7 +10484,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, zonesEcrit, zonesNom, zonesSaved: zedSaved, zonesInfo: zedInfo, zonesSel: zedSel, zonesStep: (f, s, u) => zedStep(f, s, u, ZED.fin ? 0.01 : 0.1), zonesTurn: sg => zedTurn(sg * (ZED.fin ? Math.PI / 180 : Math.PI / 12)), zonesReset: zedReset, zonesFiche: zedFiche, zonesRegle: zedRegle, zonesAjoute: zedAjoute, zonesImage: zedImage, mediasPrend: medPrend, mediasListe: medListe, mediasRenomme: medRenomme, mediasPareil: medPareil, mediasNum: medNum, mediasZip: async () => { const L = await medZip(); return L.length ? { n: L.length, blob: new Blob([zipStore(L)], { type: 'application/zip' }) } : null; }, get mediasDir() { return medDir(); }, zonesCopie: zedCopie, zonesSuppr: zedSuppr, zonesRend: zedRend, zonesGenres: ZED_GENRES, importsIci,
-    get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light' && !z.lswp; }, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, lotPose, lotRetire, get lotOK() { return lotOK(); }, get lotMoi() { return !P.ver && [...LOT.refs].some(lotMien); }, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
+    get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light'; ZED.pt = ZED.aim && z.lswp ? Math.max(0, ZED.pt) : -1; ZED.t = 0; }, zonesPt: zedPtAjoute, zonesPtSuppr: zedPtSuppr, zonesScene: zedScene, zonesLampe: zedLampe, zonesLampes: zedLampes, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, lotPose, lotRetire, get lotOK() { return lotOK(); }, get lotMoi() { return !P.ver && [...LOT.refs].some(lotMien); }, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
     closeTiles, releaseAnchor, get seaCenter() { return [seaCx, seaCz]; },
