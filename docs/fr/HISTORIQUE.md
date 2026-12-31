@@ -827,6 +827,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 31/12/2026 |            | 1.17.15 | Lot 1.17.15 : Orbia répond dans la langue et l'alphabet de la question, et sait dire quelles régions elle connaît |
 | 31/12/2026 |            | 1.17.16 | Lot 1.17.16 : région privée : un mot de passe à l'entrée, changé depuis la page |
 | 31/12/2026 |            | 1.17.17 | Lot 1.17.17 : Orbia répond aussi hors de Web_3d, et sait toujours ce que contient la carte |
+| 31/12/2026 |            | 1.17.18 | Lot 1.17.18 : poser des images du PC dans la région, copiées dans `medias` |
 
 ## Commandes utiles
 

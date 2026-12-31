@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.18 - Poser des images du PC dans la région
+- Demandé par Klaatou. **Mode « Zones » : glisser une image sur la page**, ou « Poser des images… » : elle se plaque sur le mur visé et se voit aussitôt. « Enregistrer » la copie dans le dossier `medias` de la région, avant le fichier des zones.
+- **Plusieurs images d'un coup** : un diaporama, rangé dans `medias` avec sa liste. Sa durée et l'ordre au hasard se règlent dans la fiche.
+- **Rien n'est écrasé** : une autre image du même nom existe, la nouvelle prend un numéro et sa zone suit.
+- **Très grande image** (plus de 2048 pixels ou de 4 Mo) : la page propose de la réduire. Le fichier d'origine ne change pas.
+- **Fiche d'un tableau** : « Choisir un fichier… » remplace l'image.
+- Sans accès au dossier (Firefox, Safari, page en `http`) : les images sont téléchargées dans un zip.
+- Tests : `tests/zones_images.py` (nouveau). **Non essayé** : Windows, Edge, une image glissée depuis l'Explorateur, un vrai site.
+
 ### 31/12/2026 : 1.17.17 - Orbia parle de tout
 - Demandé par Klaatou. **Orbia répond aux questions générales**, sur tout sujet, avec ce que son IA a appris ; la réponse est signalée comme à vérifier. Avant, sa consigne la limitait à Web_3d et OpenSim, comme l'assistant de la page d'accueil, qui garde cette limite.
 - **La carte** : elle reçoit à chaque question une ligne sur l'ensemble (nombre de régions, créateurs, catégories), quels que soient les mots employés. « Combien de langues dans le monde ? » ne passe plus pour une question sur les mondes de la carte.

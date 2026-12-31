@@ -766,11 +766,19 @@ Pour le créateur, sans passer par le viewer. Avec Edge ou Chrome, la page ouver
 
 **Pour en ajouter une** :
 
-1. Pour un tableau, un écran ou un modèle, copier d'abord le fichier dans le dossier de la région.
+1. Pour un écran ou un modèle, copier d'abord le fichier dans le dossier de la région.
 2. Se placer devant l'endroit. Pour un tableau, regarder le mur.
 3. **Menu**, **Zones**, puis choisir le genre dans **Ajouter une zone**.
 4. Remplir la fiche : nom, fichier ou adresse. Le résultat se voit aussitôt.
 5. Ajuster la place avec les flèches, puis **Enregistrer**.
+
+**Pour poser une image de son PC** :
+
+1. Se placer devant le mur, puis **glisser l'image** depuis son dossier jusqu'au mur, dans la page. Ou **Menu**, **Zones**, **Poser des images…**.
+2. Ajuster la place avec les flèches.
+3. **Enregistrer** : l'image est copiée dans le dossier `medias` de la région.
+
+Plusieurs images glissées ensemble font un diaporama.
 
 **Pour en changer une** : la choisir, puis **Réglages**. **Copier** en fait une deuxième à côté, **Supprimer** l'enlève.
 

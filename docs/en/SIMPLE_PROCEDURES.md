@@ -766,11 +766,19 @@ For the creator, without going through the viewer. With Edge or Chrome, the page
 
 **To add one**:
 
-1. For a picture, a screen or a model, first copy the file into the folder of the region.
+1. For a screen or a model, first copy the file into the folder of the region.
 2. Stand in front of the place. For a picture, look at the wall.
 3. **Menu**, **Zones**, then choose the kind in **Add a zone**.
 4. Fill in the form: name, file or address. The result shows at once.
 5. Adjust the place with the arrows, then **Save**.
+
+**To place an image from one's PC**:
+
+1. Stand in front of the wall, then **drag the image** from its folder to the wall, in the page. Or **Menu**, **Zones**, **Place images…**.
+2. Adjust the place with the arrows.
+3. **Save**: the image is copied to the `medias` folder of the region.
+
+Several images dropped together make a slideshow.
 
 **To change one**: choose it, then **Settings**. **Copy** makes a second one next to it, **Delete** removes it.
 

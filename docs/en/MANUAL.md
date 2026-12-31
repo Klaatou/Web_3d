@@ -2116,7 +2116,7 @@ While walking, **Menu**, **Objects**, **Versions**. The window lists what **you*
 - **Contents**: `sauvegarde.json` (places, deleted objects, settings) and an `imports` folder. A zip made again by another tool is read too.
 - **Tried**: `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
-### 7.77 Creating, moving and setting the zones in the page: "Zones" mode (1.17.11, 1.17.12)
+### 7.77 Creating, moving and setting the zones in the page: "Zones" mode (1.17.11, 1.17.12, 1.17.18)
 
 For the creator (`"Creator": true` or room key), while walking: **Menu**, **Objects**, **Zones**. Each zone carries a label with its name, up to 60 m, 40 at most (the nearest).
 
@@ -2137,8 +2137,18 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 
 **Settings** opens a form: name, file or address, size, radius, trigger, and what is specific to the kind (color, intensity, range, angle and group of a spotlight, for example). The result shows at once.
 
-- An image, a video, a model or a folder of sounds must already be in the folder of the region. An image or a model that is not found is reported in the form.
-- What is not in the form is set in the file and is never lost: slide show, sweep, radio with several streams, private zone, cover.
+- A video, a model or a folder of sounds must already be in the folder of the region; an image from the PC is placed directly (see below). An image or a model that is not found is reported in the form.
+- What is not in the form is set in the file and is never lost: fade of a slideshow, sweep, radio with several streams, private zone, cover.
+
+**Placing an image from the PC** (1.17.18): drag it from a folder onto the page, at the wanted spot of the wall; the "Zones" mode opens by itself. Or, with no zone chosen, **Place images…**: it goes on the wall aimed at in the center of the screen.
+
+- The image shows at once, for you alone. **Save** copies it to the `medias` folder of the region, then writes the zones file.
+- **Several images at once** make a slideshow on a single picture, in the order of the names (2 before 10). They go to `medias/diaporama_1` (or the next free number). The form sets the duration of an image and the random order.
+- **Name already taken** by another image: the new one is called `photo_2.jpg`, nothing is overwritten. The same image is not copied twice. The signs forbidden in a file name become `_`.
+- **Very large image** (more than 2048 pixels on a side, or 4 MB): the page offers to reduce it, to JPEG, or to WebP if it has transparent parts. A GIF is never reduced.
+- **Changing the image of a picture**: its form, **Choose a file…**.
+- Formats: jpg, png, webp, gif, avif. The text after the first `-` of the name becomes the caption, as for the other pictures.
+- Without access to the folder, a `NOM.medias.zip` is downloaded with the zones file: unzip it in the folder of the region.
 
 **Copy** puts the copy next to it; that of a picture stays on the same wall, and the aimed point of a spotlight follows. **Delete** removes the zone; **Bring back** restores the last deleted one, until you save.
 
@@ -2151,14 +2161,14 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 - Before saving, you alone see the changes, and an F5 erases them. The region stays open to visitors meanwhile.
 - After it, visitors see them when they reload the page. When the site already shows the new file, a chat line tells those who are there; otherwise, the page reminds you to send the file to the host.
 
-Not yet in the page: copying an image file into the region, the sweep of a spotlight, the scenes, the hole and the level of the sea. For that: the viewer (§ 5) or the file. Tried: `tests/zones_deplacer.py`, `tests/zones_creer.py`.
+Not yet in the page: copying a video, a sound or a model into the region, the sweep of a spotlight, the scenes, the hole and the level of the sea. For that: the viewer (§ 5) or the file. Tried: `tests/zones_deplacer.py`, `tests/zones_creer.py`, `tests/zones_images.py`.
 
 ### 7.78 Private region: a password at the entrance (1.17.16)
 
 With a `password` key in `NOM.config.json`, the page asks for the password before loading anything else: neither model, nor zones, nor name of the region. The browser remembers it. The presence server has no part in it: it serves the chat and the avatars, as elsewhere.
 
 - **Setting or changing it**: creator (`"Creator": true` or room key), while walking, **Menu**, **Objects**, **Private region**. The page writes in the folder of the region, like the "Zones" mode (§ 7.77): Edge or Chrome, on the PC that has this folder. The password is scrambled there; the previous file stays as `NOM.config.bak.json`.
-- **By hand**: `"password": "the word"`. Whoever opens the file can then read it.
+- **By hand**: `"password": "sesame"`. Whoever opens the file can then read it.
 - **After a change**, the old word no longer works, even in a browser that remembered it. A guest still there is sent back to the entrance within a minute. A region that was open sends nobody back: those inside stay until their F5.
 - **Open to all** empties the key.
 - **The map**: `glb2html.py --scan-sites` does not put a private region on it, and removes it; its place (x, y) is printed. Making the page again with `glb2html.py` keeps the password.

@@ -4622,11 +4622,56 @@ function createViewer(container, cfg0, loader) {
     if (!t) return '';
     try { return new URL(/^([a-z][a-z0-9+.\-]*:|\/)/i.test(t) ? t : (cfg.imageBase || '') + t, document.baseURI).href; } catch (_) { return t; }
   }
+  // ---- 1.17.18 : images posees depuis le PC du createur (mode « Zones ») : gardees en memoire jusqu'a l'enregistrement, qui les copie dans le dossier medias de la region (voir zdMedias, template.html)
+  // f : nom de fichier -> { name, blob, url } ; d : dossier d'un diaporama -> { files: [{ name, blob, url }] } ; fait : deja copie
+  const MED = { f: new Map(), d: new Map() }, medDir = () => String(cfg.mediaDir === undefined ? 'medias' : (cfg.mediaDir || '')).replace(/^[\\/]+|[\\/]+$/g, ''), medPre = () => medDir() ? medDir() + '/' : '';
+  const medLoc = cand => { const p = medPre(), e = cand.startsWith(p) ? MED.f.get(cand.slice(p.length)) : null; return e ? e.url : ''; };
+  const medNum = (n, q) => q < 2 ? n : n.replace(/(\.[^.]*)?$/, m => '_' + q + m);   // « _2 » et non « -2 » : ce qui suit un tiret est la legende de l'image
+  function medNom(n, type) {   // nom accepte par Windows, par un hebergeur et dans une adresse
+    const ext = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'image/avif': '.avif' }[type] || '', m = /\.(jpe?g|png|webp|gif|avif)$/i.exec(n), base = (m ? n.slice(0, m.index) : n).normalize('NFC').replace(/[\u0000-\u001f\\/:*?"<>|#%&+]+/g, '_').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 80) || 'image';
+    return base + (m && (!ext || ext === '.jpg' && /^\.jpe?g$/i.test(m[0]) || ext === m[0].toLowerCase()) ? m[0] : ext || '.jpg');
+  }
+  async function medPareil(a, b) { if (a.size !== b.size) return false; const x = new Uint8Array(await a.arrayBuffer()), y = new Uint8Array(await b.arrayBuffer()); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false; return true; }
+  async function medSite(p) { try { const r = await fetch(imageUrl(p.split('/').map(encodeURIComponent).join('/')), { cache: 'no-store' }); return r.ok && !/^text\/html/i.test(r.headers.get('content-type') || '') ? await r.blob() : null; } catch (_) { return null; } }
+  async function medPrend(L) {   // L : [{ name, blob }] -> { image: nom } pour une image, { imageFolder: dossier } pour plusieurs ; un nom deja pris par une autre image recoit un numero
+    const pre = medPre(), F = L.map(e => ({ name: medNom(e.name, e.blob.type), blob: e.blob, url: URL.createObjectURL(e.blob) }));
+    if (F.length === 1) {
+      const e = F[0], n0 = e.name;
+      for (let q = 1; q < 1000; q++) {
+        const n = medNum(n0, q), k = [...MED.f.keys()].find(x => x.toLowerCase() === n.toLowerCase());
+        if (k) { if (await medPareil(MED.f.get(k).blob, e.blob)) { URL.revokeObjectURL(e.url); return { image: k }; } continue; }
+        const b = await medSite(pre + n); if (b && !(await medPareil(b, e.blob))) continue;
+        e.name = n; MED.f.set(n, e); return { image: n };
+      }
+      return null;
+    }
+    const vus = new Set(); for (const e of F) { const n0 = e.name; let q = 1; while (vus.has(e.name.toLowerCase())) e.name = medNum(n0, ++q); vus.add(e.name.toLowerCase()); }
+    for (let q = 1; q < 1000; q++) { const d = 'diaporama_' + q; if (MED.d.has(d) || zones.some(z => z.folder === d) || ZED.sup.some(s => s.z.folder === d) || await medSite(pre + d + '/diaporama.json')) continue; MED.d.set(d, { files: F }); return { imageFolder: d }; }
+    return null;
+  }
+  // images a copier : celles que montre encore une zone ; { dir : sous-dossier de medias, list : texte de diaporama.json, files }
+  function medListe() {
+    const o = [], a = new Set(zones.filter(z => z.type === 'image' && !z.folder).map(z => z.target).concat(zones.map(z => z.pic).filter(Boolean))), d = new Set(zones.filter(z => z.type === 'image').map(z => z.folder));
+    for (const [k, e] of MED.f) if (!e.fait && a.has(k)) o.push({ key: k, dir: '', files: [e] });
+    for (const [k, e] of MED.d) if (!e.fait && d.has(k)) o.push({ key: k, dir: k, files: e.files, list: JSON.stringify({ tracks: e.files.map(f => f.name) }, null, 1) });
+    return o;
+  }
+  function medRenomme(e, n) {   // le dossier du PC avait deja une autre image de ce nom : les zones suivent
+    const M = e.dir ? MED.d : MED.f, v = M.get(e.key); M.delete(e.key); if (!e.dir) v.name = n; M.set(n, v);
+    for (const z of zones) if (e.dir) { if (z.type === 'image' && z.folder === e.key) z.folder = n; } else { if (z.type === 'image' && !z.folder && z.target === e.key) z.target = n; if (z.pic === e.key) z.pic = n; }
+    if (e.dir) e.dir = n; e.key = n; ZED.t = 0;
+  }
+  const medFait = () => { for (const e of medListe()) (e.dir ? MED.d : MED.f).get(e.key).fait = true; };
+  async function medZip() {   // chemins a partir du dossier de la region
+    const o = [], u8 = async b => new Uint8Array(await b.arrayBuffer()), p = medPre(); for (const e of medListe()) { const d = p + (e.dir ? e.dir + '/' : ''); for (const f of e.files) o.push({ name: d + f.name, data: await u8(f.blob) }); if (e.list) o.push({ name: d + 'diaporama.json', data: new TextEncoder().encode(e.list) }); }
+    return o;
+  }
   // 1.11.4 : pistes d'une zone audio : [{ name, url }] dans l'ordre de la liste. Liste = z.tracks (ecrite dans la zone), sinon <dossier>/playlist.json
   // (tableau de noms ou { "tracks": [...] }, ecrit par glb2html.py --audio-list ou par le viewer). Un site heberge ne peut pas lister un dossier : la liste est un fichier.
   // Dossiers cherches comme les images : <mediaDir>/<folder>/ d'abord, puis <folder>/, a partir du dossier de la region (cfg.imageBase). Refus : Error(cause)
   async function audioTracks(z, listName) {
     if (z.fx) { const n = z.fx.snd.file, u = FX.data ? FX.data[n] : FX.base + n; if (!u) throw new Error(n); return [{ name: z.fx.n, url: u }]; }   // 1.16.41 : bruit d'un feu
+    if (listName && !Array.isArray(z.tracks) && MED.d.has(z.folder)) return MED.d.get(z.folder).files.map(f => ({ name: f.name, dur: null, url: f.url }));   // 1.17.18 : diaporama pose depuis le PC
    // 1.13.42 : listName : nom du fichier de liste (diaporama.json pour une zone image), playlist.json par defaut
     const lst = listName || 'playlist.json', cl = s => String(s || '').replace(/^[\\/]+|[\\/]+$/g, '');
     const md = cl(cfg.mediaDir === undefined ? 'medias' : (cfg.mediaDir || '')), fd = cl(z.folder), sub = fd ? fd + '/' : '';
@@ -5980,7 +6025,8 @@ function createViewer(container, cfg0, loader) {
   }
   async function avecZones(r) {   // export d'une tuile ou d'une region : avec des sons effaces ou des lampes reglees (1.16.88), un zip du GLB, du fichier des zones et de celui des lumieres
     if (!r || !r.data) return r; const z = await zonesExport(), l = lumExport(); if (z && z.error) r.zonesFail = true; const F = [z, l].filter(x => x && x.data); if (!F.length) return r;
-    return Object.assign({}, r, { name: r.name.replace(/\.glb$/i, '') + '.zip', data: zipStore([{ name: r.name, data: new Uint8Array(r.data) }, ...F.map(x => ({ name: x.name, data: x.data }))]), mime: 'application/zip', zones: z && z.data ? z.n : 0, lights: l ? l.n : 0 });
+    const im = z && z.data ? await medZip() : [];   // 1.17.18 : avec les images posees
+    return Object.assign({}, r, { name: r.name.replace(/\.glb$/i, '') + '.zip', data: zipStore([{ name: r.name, data: new Uint8Array(r.data) }, ...F.map(x => ({ name: x.name, data: x.data })), ...im]), mime: 'application/zip', zones: z && z.data ? z.n : 0, lights: l ? l.n : 0 });
   }
   const marksSons = () => { const vus = new Set(); return zones.filter(z => { if ((z.type !== 'audio' && z.type !== 'cast') || zoneOff(z) || sonSup(z)) return false; if (!sonAmb(z)) return true; const k = sonCle(z); return !vus.has(k) && !!vus.add(k); }); };   // 1.16.44 : jour et nuit au meme endroit : un seul repere
   const marksZones = () => [...new Set(zoneHit.map(zoneOf))].filter(z => z && z.type !== 'portal' && z.type !== 'audio' && z.type !== 'cast' && (z.trigger !== 'enter' || z.type === 'video') && !zoneOff(z));   // ce qu'un clic actionne : lien, commande, image avec lien, ecran video
@@ -7174,7 +7220,7 @@ function createViewer(container, cfg0, loader) {
     // image toujours a jour (freshFetch) : une image remplacee sous le meme nom, plus vieille ou plus recente, apparait sans vider le cache du navigateur ;
     // une balise img n'offre aucun reglage de cache, d'ou fetch puis adresse blob: (liberee apres chargement par fromUrl)
     const fresh = (cand, fail, ok, put) => {
-      const u = imageUrl(cand);
+      const u = medLoc(cand) || imageUrl(cand);
       if (!u || /^(data|blob):/i.test(u)) return fromUrl(u, false, fail, ok, put);
       freshFetch(u).then(
         r => r.ok ? r.blob().then(b => fromUrl(URL.createObjectURL(b), true, fail, ok, put), () => fail()) : fail(),
@@ -8220,7 +8266,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   // champs de la fiche : [cle du fichier, genre, min, max] ; d'apres ce que la zone montre et ce qu'elle fait
   function zedFiche() {
     const z = zedZ(); if (!z) return null; const f = zoneOut(z), t = z.type, a = t === 'video' ? z.act : t, L = [['label', 'text']], son = t === 'audio' || t === 'cast';
-    if (t === 'image' || z.pic) L.push(['image', 'text'], ['w', 'num', 0.1, 100], ['h', 'num', 0, 100]);
+    if (t === 'image' && z.folder) L.push(['imageFolder', 'text'], ['every', 'num', 1, 3600], ['shuffle', 'bool']); else if (t === 'image' || z.pic) L.push(['image', 'text']);   // 1.17.18 : diaporama
+    if (t === 'image' || z.pic) L.push(['w', 'num', 0.1, 100], ['h', 'num', 0, 100]);
     if (t === 'video') L.push(['video', 'text'], ['w', 'num', 0.1, 100], ['h', 'num', 0, 100], ['sound', 'bool']);
     if (z.mdl !== undefined) L.push(['model', 'text'], ['scale', 'num', 0.01, 100], ['pitch', 'deg', -180, 180], ['roll', 'deg', -180, 180], ['solid', 'bool']);
     if (t === 'light') L.push(['color', 'color'], ['intensity', 'num', 0.05, 20], ['range', 'num', 1, 200], ['angle', 'num', 5, 89], ['group', 'text']);
@@ -8231,7 +8278,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (t === 'url' || t === 'portal' || (t === 'image' && z.link)) L.push(['trigger', 'sel']);
     if (t !== 'spawn' && t !== 'model' && t !== 'light' && (t !== 'image' || z.link)) L.push(['radius', 'num', 0.5, son || t === 'video' ? 200 : 50]);
     if ((t === 'url' || t === 'portal' || t === 'ha' || son) && !z.pic) L.push(['cone', 'bool'], ['showName', 'bool']);
-    const DEF = { w: z.w, h: z.h, scale: 1, pitch: 0, roll: 0, color: '#ffffff', intensity: 1, range: 20, angle: 35, trigger: 'click', radius: z.radius };
+    const DEF = { every: 8, w: z.w, h: z.h, scale: 1, pitch: 0, roll: 0, color: '#ffffff', intensity: 1, range: 20, angle: 35, trigger: 'click', radius: z.radius };
     return { id: z.id, type: t, label: L.map(([k, g, lo, hi]) => { let v = k === 'label' ? zlabel(z) : k === 'radio' ? ((z.streams || [])[0] || ['', ''])[1] : f[k] === undefined ? DEF[k] : f[k]; if (g === 'deg') v = Math.round((v || 0) * 1800 / Math.PI) / 10; if (g === 'bool') v = v === true; return { k, g, v: v === undefined ? '' : v, lo, hi }; }),
       flux: t === 'cast' ? (z.streams || []).length : 0, manque: imgGone.has(z.id) || (mdlState.get(z.id) || {}).st === 'failed' };
   }
@@ -8242,24 +8289,32 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     else if (k === 'radio') { const s = (z.streams || [])[0]; f.radio = [s ? [s[0], v].concat(s.slice(2)) : ['', v]]; if (!v) f.radio = ''; }
     else if (v === '' && OBL[z.type] !== k && !(z.pic && k === 'image') && !(z.mdl && k === 'model')) delete f[k];
     else f[k] = v;
+    return zedPut(z, f);
+  }
+  function zedImage(r) {   // 1.17.18 : la zone choisie montre cette image, ou ce diaporama
+    const z = zedZ(); if (!z || !r || (z.type !== 'image' && !z.pic) || (z.pic && !r.image)) return false; const f = zoneOut(z);
+    delete f.tracks; delete f.imageFolder; if (r.image) { for (const k of ['every', 'fade']) delete f[k]; if (z.type === 'image') delete f.shuffle; } f.image = r.image || ''; if (r.imageFolder) f.imageFolder = r.imageFolder;
+    return zedPut(z, f);
+  }
+  function zedPut(z, f) {
     const n = zedInterne(f); if (!n) return false; n.id = z.id; if (z.oarAt && n.oar) n.oarAt = z.oarAt; if (z.removed) n.removed = true;
     if (JSON.stringify(zoneOut(n)) === JSON.stringify(zoneOut(z))) return false;
     zedGarde(z); zedMet(z, n); zedDit(); return true;
   }
   const ZED_GENRES = ['portal', 'link', 'image', 'video', 'model', 'music', 'radio', 'light', 'arrival'];
-  function zedAjoute(g) {   // devant l'avatar ; un tableau ou un ecran se plaque sur le mur vise, s'il y en a un a moins de 10 m
+  function zedAjoute(g, ex, px) {   // ex : cles de plus ; px : [x, y] de l'ecran (-1 a 1), le centre par defaut (1.17.18) ; devant l'avatar ; un tableau ou un ecran se plaque sur le mur vise, s'il y en a un a moins de 10 m
     if (!ZED.on || !ZED_GENRES.includes(g)) return false;
     camera.updateMatrixWorld(true); const d = camera.getWorldDirection(new THREE.Vector3()); d.y = 0; if (d.lengthSq() < 1e-8) d.set(-Math.sin(W.yaw), 0, -Math.cos(W.yaw)); d.normalize();
     const p = [W.pos.x + d.x * 3, W.pos.y, W.pos.z + d.z * 3], f = { id: g === 'arrival' && !zones.some(z => z.id === 'default') ? 'default' : zedLibre(g) }; let yaw = 0;
     if (g === 'image' || g === 'video') {
       p[1] += 1.6; yaw = Math.atan2(-d.x, -d.z); f.w = g === 'image' ? 1.2 : 2.4;
-      if (model) { ZED.ray.setFromCamera(new THREE.Vector2(0, 0), camera); const tk = parseIgnore(cfg.walkIgnore), h = ZED.ray.intersectObjects(rayModels(), true).find(m => m.object.isMesh && m.object.visible && m.face && !isIgnoredMesh(m.object, tk));
+      if (model) { ZED.ray.setFromCamera(px ? new THREE.Vector2(px[0], px[1]) : new THREE.Vector2(0, 0), camera); const tk = parseIgnore(cfg.walkIgnore), h = ZED.ray.intersectObjects(rayModels(), true).find(m => m.object.isMesh && m.object.visible && m.face && !isIgnoredMesh(m.object, tk));
         if (h && h.distance < 10) { const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); if (n.dot(ZED.ray.ray.direction) > 0) n.negate(); if (Math.abs(n.y) < 0.3) { p[0] = h.point.x + n.x * 0.02; p[1] = h.point.y; p[2] = h.point.z + n.z * 0.02; yaw = Math.atan2(n.x, n.z); } } }
     }
     if (g === 'arrival') yaw = Math.atan2(-d.x, -d.z); if (g === 'light') { f.aim = p.map(zedR); p[1] += 4; }
     [f.x, f.y, f.z] = p.map(zedR); f.yaw = Math.round(yaw * 10000) / 10000; f[g] = g === 'arrival' || g === 'light' ? true : '';
     if (g === 'portal') f.trigger = 'both'; if (g === 'portal' || g === 'link' || g === 'radio' || g === 'music') f.cone = true;
-    return zedNeuve(zedInterne(f));
+    if (ex) Object.assign(f, ex); return zedNeuve(zedInterne(f));
   }
   function zedNeuve(z) { if (!z) return false; zones.push(z); ZED.neuf.add(z.id); buildZones([z]); if (z.type === 'light') lightsBuild(); return zedSel(z.id); }
   function zedCopie() {   // a cote, sur la droite du regard ; un tableau : a cote, sur son mur ; le point vise d'un projecteur suit
@@ -8325,7 +8380,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     dirty = true; zedDit(); return v;
   }
   function zedInfo() { const z = zedZ(); return { n: zones.length, id: ZED.id, name: z ? zedNom(z) : '', type: z ? z.type : '', turn: !!z && zedTurns(z), link: !!z && zoneLink.has(z.id), light: !!z && z.type === 'light' && !z.lswp, moved: !!z && zedAvec(z).some(zedChange), neuf: !!z && ZED.neuf.has(z.id), sup: ZED.sup.length ? zedNom(ZED.sup[ZED.sup.length - 1].z) : '', modif: zedNb(), labels: [...ZED.h.keys()] }; }
-  function zedSaved() { ZED.org.clear(); ZED.neuf.clear(); ZED.sup.length = 0; if (cfg.zonesNew && !cfg.zonesFile) cfg.zonesFile = cfg.zonesNew; for (const z of sonsModif()) if (sonSup(z)) z.removed = true; else delete z.removed; ZED.t = 0; zedDit(); }   // le fichier dit maintenant la meme chose que la page
+  function zedSaved() { medFait(); ZED.org.clear(); ZED.neuf.clear(); ZED.sup.length = 0; if (cfg.zonesNew && !cfg.zonesFile) cfg.zonesFile = cfg.zonesNew; for (const z of sonsModif()) if (sonSup(z)) z.removed = true; else delete z.removed; ZED.t = 0; zedDit(); }   // le fichier dit maintenant la meme chose que la page
   // distance horizontale du marcheur à la zone (ou à son élément s'il est lié) et écart vertical (0 = à hauteur de l'élément)
   function zoneDist(z) {
     const l = zoneLink.get(z.id);
@@ -10403,7 +10458,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? (CARRY.follow.length ? grpName(CARRY.follow.length + 1) : carryName(CARRY.node)) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
-    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, zonesEcrit, zonesNom, zonesSaved: zedSaved, zonesInfo: zedInfo, zonesSel: zedSel, zonesStep: (f, s, u) => zedStep(f, s, u, ZED.fin ? 0.01 : 0.1), zonesTurn: sg => zedTurn(sg * (ZED.fin ? Math.PI / 180 : Math.PI / 12)), zonesReset: zedReset, zonesFiche: zedFiche, zonesRegle: zedRegle, zonesAjoute: zedAjoute, zonesCopie: zedCopie, zonesSuppr: zedSuppr, zonesRend: zedRend, zonesGenres: ZED_GENRES, importsIci,
+    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, zonesEcrit, zonesNom, zonesSaved: zedSaved, zonesInfo: zedInfo, zonesSel: zedSel, zonesStep: (f, s, u) => zedStep(f, s, u, ZED.fin ? 0.01 : 0.1), zonesTurn: sg => zedTurn(sg * (ZED.fin ? Math.PI / 180 : Math.PI / 12)), zonesReset: zedReset, zonesFiche: zedFiche, zonesRegle: zedRegle, zonesAjoute: zedAjoute, zonesImage: zedImage, mediasPrend: medPrend, mediasListe: medListe, mediasRenomme: medRenomme, mediasPareil: medPareil, mediasNum: medNum, mediasZip: async () => { const L = await medZip(); return L.length ? { n: L.length, blob: new Blob([zipStore(L)], { type: 'application/zip' }) } : null; }, get mediasDir() { return medDir(); }, zonesCopie: zedCopie, zonesSuppr: zedSuppr, zonesRend: zedRend, zonesGenres: ZED_GENRES, importsIci,
     get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light' && !z.lswp; }, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, lotPose, lotRetire, get lotOK() { return lotOK(); }, get lotMoi() { return !P.ver && [...LOT.refs].some(lotMien); }, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests

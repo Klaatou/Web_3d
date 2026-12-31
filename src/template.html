@@ -287,6 +287,7 @@ body.touch #delPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate
 #zdForm{position:fixed;left:12px;top:60px;z-index:26;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 130px);overflow:auto;box-sizing:border-box;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:1px solid #000;border-radius:6px;padding:8px}   /* 1.17.12 : reglages d'une zone */
 #zdForm .mpT{font-weight:bold}#zdForm label{display:block;margin-top:7px}#zdForm label span{display:block}#zdForm .zdB{display:flex;gap:6px;align-items:center}#zdForm input:not([type=checkbox]),#zdForm select{width:100%;box-sizing:border-box;font:inherit;padding:3px 5px;border:1px solid #000;border-radius:4px;background:#fff;color:#000}#zdForm input[type=color]{height:30px;padding:2px}
 #zdForm .zdN{font-size:11px;color:#444;overflow-wrap:anywhere}#zdForm #zdMiss{font-weight:bold;color:#000}#zdForm button{font:inherit;margin-top:8px;width:100%;padding:5px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
+#zdAsk{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;width:320px;max-width:calc(100vw - 24px);box-sizing:border-box;font:13px/1.45 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:2px solid #000;border-radius:6px;padding:12px}#zdAsk button{font:inherit;display:block;margin-top:8px;width:100%;padding:6px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}   /* 1.17.18 */
 #movePad .mpX{grid-column:1/-1;max-width:220px;white-space:normal}   /* 1.17.11 : texte du mode « Zones » */
 #movePad button:hover{background:#000;color:#fff}
 #movePad button[aria-pressed=true]{border-width:3px;font-weight:bold}
@@ -651,6 +652,7 @@ let arrive = async () => {
   else viewer.releaseAnchor();
   setTimeout(() => fade.classList.remove('on'), 150);
 };
+let zonesImgs = null;   // 1.17.18 : images posees en mode « Zones », telechargees avec le fichier
 const toastEl = document.getElementById('toast'); let toastT = 0;
 const toast = (t, ms) => { toastEl.textContent = t; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, ms || 6000); };   // 1.15.109 : 6 s (4 s avant)
 // 1.16.35 : pendant un export (objet, tuile, tuiles, region) : bandeau jusqu'a la fin, et le navigateur demande confirmation avant de quitter la page (portail, carte, fermeture)
@@ -2529,7 +2531,7 @@ if (C.walk) {
   { const zb = document.getElementById('exportZonesBtn');
     const maj = () => { const n = viewer.walking && viewer.isCreator ? viewer.zonesInfo().modif : 0; zb.hidden = !n; if (n && !zb.disabled) zb.textContent = tr('page.btn.exportZones', n); };
     zb.onmousedown = e => e.preventDefault();
-    zb.onclick = async () => { if (zb.disabled) return; zb.disabled = true; try { const r = await viewer.zonesExport(); if (!r || !r.data) { toast(tr('page.exportZones.fail')); return; } const a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([r.data], { type: 'application/json' })); a2.download = r.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000); toast(tr('page.exportZones.ok', r.name)); } finally { zb.disabled = false; maj(); } };
+    zb.onclick = async () => { if (zb.disabled) return; zb.disabled = true; try { const r = await viewer.zonesExport(); if (!r || !r.data) { toast(tr('page.exportZones.fail')); return; } const a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([r.data], { type: 'application/json' })); a2.download = r.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000); toast(tr('page.exportZones.ok', r.name) + (zonesImgs ? await zonesImgs() : ''), 12000); } finally { zb.disabled = false; maj(); } };
     window.addEventListener('glb2html-deleted', maj); window.addEventListener('glb2html-zones', maj); setInterval(maj, 2000); maj(); }
   // 1.17.11 : mode « Zones » : deplacer les zones dans la page (createur)
   { const zb = document.getElementById('zonesBtn'), maj = () => { zb.hidden = !(viewer.walking && viewer.isCreator); zb.setAttribute('aria-pressed', viewer.zonesMode ? 'true' : 'false'); };
@@ -3581,6 +3583,62 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     const d = viewer.adjustFine ? '1\u00b0' : '15\u00b0'; aTl.textContent = '\u27f2 ' + d; aTr.textContent = '\u27f3 ' + d; for (const [s, x] of aInc) x.textContent = s + d;
     aVeh.hidden = aBr.hidden = !viewer.adjustVeh; aBr.textContent = tr(viewer.motorOn ? 'page.pick.pil.noise' : 'page.pick.pil.mute'); aLie.textContent = viewer.adjustLie ? tr('page.sit.pad.sit') : tr('page.sit.pad.lie'); aFin.setAttribute('aria-pressed', viewer.adjustFine ? 'true' : 'false');
   };
+  // 1.17.18 : images du PC : glissees sur la page ou choisies ; une seule : un tableau ; plusieurs : un diaporama. Une tres grande image (plus de 2048 pixels, ou de 4 Mo) : la page propose de la reduire
+  const IMG_MAX = 2048, IMG_LOURD = 4e6; let zdPose = false;
+  const zdFile = (multi, fn) => { const i = document.createElement('input'); i.type = 'file'; i.id = 'zdImgs'; i.accept = '.jpg,.jpeg,.png,.webp,.gif,.avif'; i.multiple = multi; i.hidden = true; const v = document.getElementById('zdImgs'); if (v) v.remove(); i.onchange = () => { const L = [...i.files]; i.remove(); if (L.length) fn(L); }; document.body.append(i); i.click(); };
+  const zdAsk = t => new Promise(res => {
+    const w = document.createElement('div'), p = document.createElement('div'); w.id = 'zdAsk'; w.setAttribute('role', 'dialog'); p.textContent = t; w.append(p); const fin = v => { w.remove(); res(v); };
+    for (const [k, v] of [['small', 1], ['keep', 0], ['cancel', -1]]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.act = 'img' + k; b.textContent = tr('page.zed.med.' + k); b.onclick = () => fin(v); w.append(b); }
+    w.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') fin(-1); }; for (const x of ['pointerdown', 'mousedown', 'click', 'wheel']) w.addEventListener(x, e => e.stopPropagation()); document.body.append(w); w.querySelector('button').focus();
+  });
+  const zdReduit = async e => {   // JPEG, ou WebP si l'image a des parties transparentes ; gardee telle quelle si rien n'est gagne
+    const b = await createImageBitmap(e.blob), k = Math.min(1, IMG_MAX / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, c.width, c.height); b.close();
+    let a = false; if (e.blob.type !== 'image/jpeg') { const d = g.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 255) { a = true; break; } }
+    const r = await new Promise(f => c.toBlob(f, a ? 'image/webp' : 'image/jpeg', 0.87)); return r && r.size < e.blob.size ? { name: e.name, blob: r } : e;
+  };
+  const zdLis = async (files, seule) => {   // -> { image } ou { imageFolder }, ou null ; copie en memoire : le fichier d'origine peut bouger avant l'enregistrement
+    let L = [], non = [], gros = 0, poids = 0; toast(tr('page.zed.med.wait'), 60000); files = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })).slice(0, seule ? 1 : 500);
+    for (const f of files) { try { if (f.type && !/^image\/(jpeg|png|webp|gif|avif)$/.test(f.type)) throw 0; const q = new Blob([await f.arrayBuffer()], { type: f.type }), b = await createImageBitmap(q), e = { name: f.name, blob: q, gros: f.type !== 'image/gif' && (Math.max(b.width, b.height) > IMG_MAX || f.size > IMG_LOURD) }; b.close(); if (e.gros) { gros++; poids += f.size; } L.push(e); } catch (x) { non.push(f.name); } }
+    toastEl.hidden = true; const mal = non.length ? tr('page.zed.med.bad', non.slice(0, 5).join(', ') + (non.length > 5 ? '\u2026' : '')) : ''; if (!L.length) { toast(mal, 10000); return null; }
+    if (gros) { const q = await zdAsk(tr('page.zed.med.big', gros, (poids / 1e6).toFixed(1), IMG_MAX)); if (q < 0) return null; if (q) { toast(tr('page.zed.med.wait'), 60000); for (let i = 0; i < L.length; i++) if (L[i].gros) L[i] = await zdReduit(L[i]); toastEl.hidden = true; } }
+    const r = await viewer.mediasPrend(L); return r && Object.assign(r, { n: L.length, mal });
+  };
+  const zdOu = () => viewer.mediasDir || './';
+  const zdImages = async (files, px, dans) => {   // dans : remplacer l'image de cette zone
+    if (zdPose) return; zdPose = true;
+    try {
+      const r = await zdLis(files, !!dans); if (!r) return; const cles = r.image ? { image: r.image } : { image: '', imageFolder: r.imageFolder };
+      viewer.zonesMode = true; if (!viewer.zonesMode) { toast(tr('page.zed.med.walk'), 9000); return; }
+      if (dans ? !(viewer.zonesSel(dans) && viewer.zonesImage(r)) : !viewer.zonesAjoute('image', cles, px)) return;
+      if (zdF) { zdF.remove(); zdF = null; if (dans) zdF = zdFiche(); } mpSync(); toast([r.mal, r.image ? tr('page.zed.med.put', zdOu()) : tr('page.zed.med.show', r.n, zdOu())].filter(Boolean).join(' '), 12000);
+    } catch (e) { console.log('[images]', e); toast(tr('page.zed.med.fail'), 9000); } finally { zdPose = false; }
+  };
+  { const la = e => viewer.isCreator && e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    addEventListener('dragover', e => { if (!la(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = viewer.walking ? 'copy' : 'none'; });
+    addEventListener('drop', e => {
+      if (!la(e)) return; e.preventDefault(); const F = [...e.dataTransfer.files]; if (!F.length) return; if (!viewer.walking) { toast(tr('page.zed.med.walk'), 9000); return; }
+      const r = viewer.renderer.domElement.getBoundingClientRect(); zdImages(F, [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]);
+    }); }
+  // copie des images dans le dossier medias de la region, avant le fichier des zones ; jamais d'ecrasement : une autre image du meme nom y est, la nouvelle prend un numero et sa zone suit
+  const zdMedias = async dir => {
+    const L = viewer.mediasListe(), noms = []; if (!L.length) return noms; let m = dir; for (const p of viewer.mediasDir.split('/').filter(Boolean)) m = await m.getDirectoryHandle(p, { create: true });
+    const etat = async (d, n, b) => { let h; try { h = await d.getFileHandle(n); } catch (e) { if (e.name === 'NotFoundError') return 0; if (e.name === 'TypeMismatchError') return 2; throw e; } return await viewer.mediasPareil(await h.getFile(), b) ? 1 : 2; };   // 0 : libre, 1 : la meme, 2 : pris
+    const p = viewer.mediasDir ? viewer.mediasDir + '/' : '';
+    for (const e of L) {
+      const base = e.key; let q = 1, n = base;
+      if (!e.dir) { let s; while ((s = await etat(m, n, e.files[0].blob)) === 2) n = viewer.mediasNum(base, ++q); if (!s) await zdWrite(m, n, e.files[0].blob); if (n !== base) viewer.mediasRenomme(e, n); noms.push(p + n); continue; }
+      const liste = new Blob([e.list]); for (;; n = base.replace(/_\d+$/, '') + '_' + (parseInt(/\d+$/.exec(n)[0], 10) + 1)) {
+        let d; try { d = await m.getDirectoryHandle(n); } catch (x) { if (x.name === 'TypeMismatchError') continue; if (x.name !== 'NotFoundError') throw x; break; }
+        let pris = await etat(d, 'diaporama.json', liste) === 2; for (const f of e.files) if (!pris) pris = await etat(d, f.name, f.blob) === 2; if (!pris) break;
+      }
+      const d = await m.getDirectoryHandle(n, { create: true }); for (const f of e.files) if (!(await etat(d, f.name, f.blob))) await zdWrite(d, f.name, f.blob); await zdWrite(d, 'diaporama.json', liste); if (n !== base) viewer.mediasRenomme(e, n); noms.push(p + n + '/');
+    }
+    return noms;
+  };
+  const zdMedZip = async () => {   // sans ecriture dans un dossier : les images dans un zip, a decompresser dans le dossier de la region
+    const z = await viewer.mediasZip(); if (!z) return ''; const n = viewer.zonesNom().replace(/\.zones\.json$/i, '') + '.medias.zip', a = document.createElement('a'); a.href = URL.createObjectURL(z.blob); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return ' ' + tr('page.zed.med.zip', n);
+  };
+  zonesImgs = zdMedZip;
   // 1.17.11 : le meme pave pour les zones (createur) : sans zone choisie, un mode d'emploi ; ensuite les fleches. Refait seulement quand la zone choisie change : un bouton tenu ne disparait pas sous le doigt
   let zdKey = null, zB = {}, zdBusy = false, zdDir = null;
   const zdBuild = I => {
@@ -3604,6 +3662,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     } else {
       const s = document.createElement('select'); s.id = 'zdAdd'; s.className = 'mpS'; s.append(new Option(tr('page.zed.add'), '')); for (const g of viewer.zonesGenres) s.append(new Option(tr('page.zed.g.' + g), g));
       s.onpointerdown = e => e.stopPropagation(); s.onkeydown = e => e.stopPropagation(); s.onchange = () => { const g = s.value; s.value = ''; s.blur(); if (g && viewer.zonesAjoute(g)) { if (zdF) zdF.remove(); zdF = null; mpSync(); zdF = zdFiche(); } }; mp.append(s);
+      b(tr('page.zed.imgs'), 'w', 'imgs', () => {}).addEventListener('click', () => zdFile(true, L => zdImages(L)));   // 1.17.18 : au relachement : le choix d'un fichier demande un vrai clic
       b('', 'w', 'undel', () => viewer.zonesRend());
     }
     const s = b('', 'w', 'save', () => {}); s.addEventListener('click', zdSave);   // au relachement : le choix du dossier demande un vrai clic
@@ -3620,8 +3679,9 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
       if (c.g === 'sel') { e = document.createElement('select'); for (const o of ['click', 'enter', 'both']) e.append(new Option(tr('page.zed.trig.' + o), o)); e.value = c.v; }
       else { e = document.createElement('input'); e.type = { text: 'text', num: 'number', deg: 'number', bool: 'checkbox', color: 'color' }[c.g]; if (c.g === 'bool') e.checked = c.v; else e.value = c.v; if (e.type === 'number') { e.min = c.lo; e.max = c.hi; e.step = c.g === 'deg' ? 5 : c.hi <= 20 || c.k === 'w' || c.k === 'h' || c.k === 'scale' ? 0.1 : 1; } }
       e.dataset.k = c.k; e.onkeydown = q => { q.stopPropagation(); if (q.key === 'Enter' || q.key === 'Escape') e.blur(); }; const met = () => { if (e.type === 'number' && e.value === '') return false; return viewer.zonesRegle(c.k, e.type === 'checkbox' ? e.checked : e.value); };
-      if (e.type === 'color' || e.type === 'number') e.oninput = met; e.onchange = () => { met(); if (['link', 'image', 'model', 'label', 'radio'].includes(c.k)) setTimeout(redo, 50); };
-      if (c.g === 'bool') l.append(e, sp); else l.append(sp, e); l.className = c.g === 'bool' ? 'zdB' : ''; w.append(l); const a = { portal: 1, spawn: 1, image: 1, video: 1, model: 1, music: 1, radio: 1, h: 1, trigger: 0 }[c.k]; if (a) note(tr('page.zed.a.' + c.k));
+      if (e.type === 'color' || e.type === 'number') e.oninput = met; e.onchange = () => { met(); if (['link', 'image', 'imageFolder', 'model', 'label', 'radio'].includes(c.k)) setTimeout(redo, 50); };
+      if (c.g === 'bool') l.append(e, sp); else l.append(sp, e); l.className = c.g === 'bool' ? 'zdB' : ''; w.append(l);
+      if (c.k === 'image' || c.k === 'imageFolder') { const q = document.createElement('button'); q.type = 'button'; q.dataset.act = 'imgpick'; q.textContent = tr('page.zed.choose'); q.onclick = () => zdFile(false, L => zdImages(L, null, F.id)); w.append(q); }   // 1.17.18 const a = { portal: 1, spawn: 1, image: 1, imageFolder: 1, video: 1, model: 1, music: 1, radio: 1, h: 1, trigger: 0 }[c.k]; if (a) note(tr('page.zed.a.' + c.k));
     }
     if (F.flux > 1) note(tr('page.zed.flux', F.flux)); note('', 'zdMiss'); const b = document.createElement('button'); b.type = 'button'; b.textContent = tr('page.zed.close'); b.onclick = () => { w.remove(); zdF = null; }; w.append(b);
     for (const t of ['pointerdown', 'mousedown', 'click', 'wheel']) w.addEventListener(t, e => e.stopPropagation()); document.body.append(w); return w;
@@ -3641,7 +3701,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   const zdLoad = async why => {
     const r = await viewer.zonesExport(); if (!r || !r.data) { toast(tr('page.exportZones.fail'), 12000); return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.data], { type: 'application/json' })); a.download = r.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast(why + ' ' + tr('page.exportZones.ok', r.name), 15000);
+    toast(why + ' ' + tr('page.exportZones.ok', r.name) + await zdMedZip(), 20000);
   };
   const zdWrite = async (dir, nom, t) => { const w = await (await dir.getFileHandle(nom, { create: true })).createWritable(); await w.write(t); await w.close(); };
   // 1.17.16 : adresse sous laquelle le dossier de la region est retenu, et ce dossier : celui d'avant s'il contient toujours « temoin », sinon choisi par le createur
@@ -3693,13 +3753,14 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
       if (typeof window.showDirectoryPicker !== 'function') return await zdLoad(tr('page.zed.noapi'));
       const dir = await zdOuvre(cle, temoin);
       let old = null; const lis = async n => (await (await dir.getFileHandle(n)).getFile()).text(); try { if (neuf) await lis(temoin); try { old = await lis(nom); } catch (e) { if (!neuf || e.name !== 'NotFoundError') throw e; } } catch (e) { if (e && e.name === 'NotFoundError') { zdDir = null; toast(tr('page.zed.wrong', temoin, dir.name), 12000); return; } throw e; }
-      let r; try { r = viewer.zonesEcrit(old === null ? '[]' : old); } catch (e) { console.log('[zones]', e); zdDir = null; toast(tr('page.zed.unlike', nom, dir.name), 15000); return; }
+      let r, im = []; try { r = viewer.zonesEcrit(old === null ? '[]' : old); } catch (e) { console.log('[zones]', e); zdDir = null; toast(tr('page.zed.unlike', nom, dir.name), 15000); return; }
+      im = await zdMedias(dir); if (im.length) r = viewer.zonesEcrit(old === null ? '[]' : old);   // 1.17.18 : les images d'abord ; une image renommee : le fichier des zones le dit
       const bak = nom.replace(/\.json$/i, '') + '.bak.json'; if (old !== null) await zdWrite(dir, bak, old); await zdWrite(dir, nom, r.txt);
       zdDir = dir; try { await zdDb('readwrite', s => s.put(dir, cle)); } catch (e) {}
-      viewer.zonesSaved(); if (neuf) C.zonesFile = C.zonesNew; const fait = old === null ? tr('page.zed.created', r.n, nom, dir.name) : tr('page.zed.saved', r.n, nom, dir.name, bak); toast(fait, 15000);
+      viewer.zonesSaved(); if (neuf) C.zonesFile = C.zonesNew; const vus = im.slice(0, 4).join(', ') + (im.length > 4 ? '\u2026' : ''), fait = (old === null ? tr('page.zed.created', r.n, nom, dir.name) : tr('page.zed.saved', r.n, nom, dir.name, bak)) + (im.length ? ' ' + tr('page.zed.med.saved', vus) : ''); toast(fait, 15000); if (zdF && im.length) { zdF.remove(); zdF = zdFiche(); }
       // 1.17.12 : le site montre-t-il deja ce fichier ? oui : les visiteurs presents sont prevenus dans le chat ; non (copie a envoyer chez un hebergeur) : le dire
       let la = false; try { const q = await fetch(cle, { cache: 'no-store' }); la = q.ok && (await q.text()) === r.txt; } catch (e) {}
-      if (!la) toast(fait + ' ' + tr('page.zed.notyet', nom), 20000); else if (C.chat && viewer.getPresence().peers.length) viewer.sendChat(tr('page.zed.f5'));
+      if (!la) toast(fait + ' ' + tr('page.zed.notyet', nom + (im.length ? ', ' + vus : '')), 20000); else if (C.chat && viewer.getPresence().peers.length) viewer.sendChat(tr('page.zed.f5'));
     } catch (e) {
       if (e && e.name === 'AbortError') toast(tr('page.zed.abort')); else { console.log('[zones]', e); await zdLoad(tr('page.zed.denied')); }
     } finally { zdBusy = false; if (viewer.zonesMode) zdSync(); }

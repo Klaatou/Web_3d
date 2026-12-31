@@ -2116,7 +2116,7 @@ En promenade, **Menu**, **Objets**, **Versions**. La fenêtre liste ce que **vou
 - **Contenu** : `sauvegarde.json` (places, effacés, réglages) et un dossier `imports`. Un zip refait par un autre outil est lu aussi.
 - **Essayé** : `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
-### 7.77 Créer, déplacer et régler les zones dans la page : mode « Zones » (1.17.11, 1.17.12)
+### 7.77 Créer, déplacer et régler les zones dans la page : mode « Zones » (1.17.11, 1.17.12, 1.17.18)
 
 Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**, **Objets**, **Zones**. Chaque zone porte une étiquette à son nom, jusqu'à 60 m, 40 au plus (les plus proches).
 
@@ -2137,8 +2137,18 @@ Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**,
 
 **Réglages** ouvre une fiche : nom, fichier ou adresse, taille, rayon, déclenchement, et ce qui est propre au genre (couleur, intensité, portée, angle et groupe d'un projecteur, par exemple). Le résultat se voit aussitôt.
 
-- Une image, une vidéo, un modèle ou un dossier de sons doit déjà être dans le dossier de la région. Une image ou un modèle introuvable est signalé dans la fiche.
-- Ce qui n'est pas dans la fiche se règle dans le fichier et n'est jamais perdu : diaporama, balayage, radio à plusieurs flux, zone privée, pochette.
+- Une vidéo, un modèle ou un dossier de sons doit déjà être dans le dossier de la région ; une image du PC se pose directement (voir plus bas). Une image ou un modèle introuvable est signalé dans la fiche.
+- Ce qui n'est pas dans la fiche se règle dans le fichier et n'est jamais perdu : fondu d'un diaporama, balayage, radio à plusieurs flux, zone privée, pochette.
+
+**Poser une image du PC** (1.17.18) : la glisser depuis un dossier sur la page, à l'endroit du mur voulu ; le mode « Zones » s'ouvre tout seul. Ou bien, sans zone choisie, **Poser des images…** : elle va sur le mur visé au centre de l'écran.
+
+- L'image se voit aussitôt, pour vous seul. **Enregistrer** la copie dans le dossier `medias` de la région, puis écrit le fichier des zones.
+- **Plusieurs images à la fois** font un diaporama sur un seul tableau, dans l'ordre des noms (2 avant 10). Elles vont dans `medias/diaporama_1` (ou le numéro libre suivant). La fiche règle la durée d'une image et l'ordre au hasard.
+- **Nom déjà pris** par une autre image : la nouvelle s'appelle `photo_2.jpg`, rien n'est écrasé. La même image n'est pas copiée deux fois. Les signes interdits dans un nom de fichier deviennent `_`.
+- **Très grande image** (plus de 2048 pixels de côté, ou de 4 Mo) : la page propose de la réduire, en JPEG, ou en WebP si elle a des parties transparentes. Un GIF n'est jamais réduit.
+- **Changer l'image d'un tableau** : sa fiche, **Choisir un fichier…**.
+- Formats : jpg, png, webp, gif, avif. Le texte après le premier `-` du nom devient la légende, comme pour les autres tableaux.
+- Sans accès au dossier, un `NOM.medias.zip` est téléchargé avec le fichier des zones : le décompresser dans le dossier de la région.
 
 **Copier** pose la copie à côté ; celle d'un tableau reste sur le même mur, et le point visé d'un projecteur suit. **Supprimer** retire la zone ; **Rétablir** fait revenir la dernière supprimée, jusqu'à l'enregistrement.
 
@@ -2151,14 +2161,14 @@ Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**,
 - Avant l'enregistrement, vous seul voyez les changements, et un F5 les efface. La région reste ouverte aux visiteurs pendant ce temps.
 - Après, les visiteurs les voient en rechargeant la page. Quand le site montre déjà le nouveau fichier, une ligne du chat le dit à ceux qui sont là ; sinon, la page rappelle d'envoyer le fichier chez l'hébergeur.
 
-Pas encore dans la page : copier un fichier image dans la région, le balayage d'un projecteur, les scènes, le trou et le niveau de la mer. Pour cela : le viewer (§ 5) ou le fichier. Essayé : `tests/zones_deplacer.py`, `tests/zones_creer.py`.
+Pas encore dans la page : copier une vidéo, un son ou un modèle dans la région, le balayage d'un projecteur, les scènes, le trou et le niveau de la mer. Pour cela : le viewer (§ 5) ou le fichier. Essayé : `tests/zones_deplacer.py`, `tests/zones_creer.py`, `tests/zones_images.py`.
 
 ### 7.78 Région privée : un mot de passe à l'entrée (1.17.16)
 
 Avec une clé `password` dans `NOM.config.json`, la page demande le mot de passe avant de charger quoi que ce soit d'autre : ni modèle, ni zones, ni nom de la région. Le navigateur le retient. Le serveur de présence n'y est pour rien : il sert au chat et aux avatars, comme ailleurs.
 
 - **Le mettre ou le changer** : créateur (`"Creator": true` ou clé du salon), en promenade, **Menu**, **Objets**, **Région privée**. La page écrit dans le dossier de la région, comme le mode « Zones » (§ 7.77) : Edge ou Chrome, sur le PC qui a ce dossier. Le mot de passe y est brouillé ; l'ancien fichier reste en `NOM.config.bak.json`.
-- **À la main** : `"password": "le mot"`. Il est alors lisible par qui ouvre le fichier.
+- **À la main** : `"password": "sesame"`. Il est alors lisible par qui ouvre le fichier.
 - **Après un changement**, l'ancien mot ne marche plus, même dans un navigateur qui l'avait retenu. Un invité encore là est renvoyé à l'entrée dans la minute. Une région qui était ouverte ne renvoie personne : ceux qui y sont restent jusqu'à leur F5.
 - **Ouvrir à tous** vide la clé.
 - **La carte** : `glb2html.py --scan-sites` n'y met pas une région privée, et l'en retire ; sa place (x, y) est affichée. Refaire la page avec `glb2html.py` garde le mot de passe.
