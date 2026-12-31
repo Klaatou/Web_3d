@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.9 - Orbia gives her version
+- **Orbia** was given her version, the date and the time, but the general instructions forbade her to answer about anything in Web_3d outside the documents: she said she did not know. Her instructions now say that she knows them and can give them, with the visitor's nickname.
+- **English instructions**: the visitor is "he" throughout.
+- **Test `tests/marque.py`**, failing since 1.16.98: `orbia.py` was missing from its hand-written list. It now reads the programs concerned in the sources.
+- Only `assistant_server.py` changes in `dist\`. Tests: `tests/assistant_server.py`, `tests/marque.py`. **Not tried**: the answer of a real AI, Windows.
+
 ### 31/12/2026: 1.17.8 - Orbia remembers, and knows who is talking to her
 - Asked by Klaatou, after a conversation that made no sense: a memory read in the log, a longer conversation, Orbia in front of the visitor, the **r** key in her window.
 - **Conversation**: the last ten exchanges at most, questions and answers, for fifteen minutes. Before: the previous question only, never her own answers.

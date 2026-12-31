@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Marque (empreinte) de chaque fichier fabrique par build.py.
 
-Verifie : deux fabrications donnent les memes marques ; les huit fichiers qui l'affichent (presence_server.py, oar2glb.py, glb2tiles.py, extraire_batiments.py, iar2oar.py, oars2site.py, diag_carte.py, web3d_gui.py) la portent
+Verifie : deux fabrications donnent les memes marques ; les programmes qui l'affichent (ceux de src/ et de tools/ qui ont une ligne MARK) la portent
 dans leur ligne MARK et la donnent avec --version ; la marque est bien les 8 premiers caracteres du SHA-256 du fichier dont la marque est vide ;
 les autres fichiers ont les 8 premiers caracteres de leur propre SHA-256 ; aucun repere « a remplacer » ne reste ; modifier UN fichier source
 ne change que la marque du fichier fabrique qui en vient.
@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="glb2html_marque_"))
 vend = ["--vendor", os.environ["THREE_DIR"]] if os.environ.get("THREE_DIR") else []
 echecs = 0
-MARQUES = ("presence_server.py", "oar2glb.py", "glb2tiles.py", "extraire_batiments.py", "iar2oar.py", "oars2site.py", "diag_carte.py", "web3d_gui.py", "assistant_server.py")
+MARQUES = sorted(p.name for d in ("src", "tools") for p in (ROOT / d).glob("*.py") if re.search(r'^MARK = "__MARK__"', p.read_text(encoding="utf-8"), re.M))      # 1.17.9 : lus dans les sources ; la liste ecrite a la main avait oublie orbia.py
 
 
 def rapport(ok, titre, detail=""):
@@ -39,6 +39,7 @@ def fabriquer(racine, sortie):
 
 m1 = fabriquer(ROOT, tmp / "d1")
 m2 = fabriquer(ROOT, tmp / "d2")
+rapport(len(MARQUES) >= 10 and set(MARQUES) <= set(m1), "chaque programme qui a une ligne MARK est fabrique", (MARQUES, sorted(m1)))
 rapport(len(m1) >= 8 and m1 == m2, "deux fabrications : les memes marques pour les memes sources", (m1, m2))
 tous = sorted(p.name for p in (tmp / "d1").iterdir() if p.is_file())
 rapport(sorted(m1) == tous, "une marque pour chaque fichier fabrique", (sorted(m1), tous))

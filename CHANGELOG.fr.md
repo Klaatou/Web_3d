@@ -6,6 +6,12 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.9 - Orbia donne sa version
+- **Orbia** recevait sa version, la date et l'heure, mais la consigne générale lui interdisait de répondre sur tout ce qui touche à Web_3d hors des documents : elle disait ne pas savoir. Sa consigne dit maintenant qu'elle les connaît et peut les donner, avec le pseudo du visiteur.
+- **Consigne anglaise** : le visiteur y est « he » partout.
+- **Test `tests/marque.py`**, en échec depuis la 1.16.98 : `orbia.py` manquait à sa liste écrite à la main. Il lit maintenant les programmes concernés dans les sources.
+- Seul `assistant_server.py` change dans `dist\`. Tests : `tests/assistant_server.py`, `tests/marque.py`. **Non essayé** : la réponse d'une vraie IA, Windows.
+
 ### 31/12/2026 : 1.17.8 - Orbia se souvient, et sait qui lui parle
 - Demandé par Klaatou, après un dialogue absurde : une mémoire lue dans le journal, une conversation plus longue, Orbia en face du visiteur, la touche **r** dans sa fenêtre.
 - **Conversation** : les dix derniers échanges au plus, questions et réponses, pendant quinze minutes. Avant : la question d'avant seulement, jamais ses propres réponses.

@@ -189,6 +189,13 @@ jl.write_text("", encoding="utf-8"); rapport(M.lire(qui(k="k2", who="Bob")) == (
 ia = A.Assistant(regl([sv("Petite", "quota", key="x", memory=0), sv("Grande", "bon", memory=30000)]), docs, sc); G = {"region": "Zen", "presents": 1, "who": "Kla", "k": "k1", "private": False}; ia.noter("fr", "et la mer ?", {"answer": "Bleue.", "service": "x"}, G); VU.clear(); ia.repondre("comment voler", "fr", guide=G); c = [v[2]["messages"][1]["content"] for v in VU]
 rapport("CONVERSATION" not in c[0] and "Toi : Bleue.\n\nQUESTION\ncomment voler" in c[1], "« memory » : chaque IA recoit ce qu'elle peut lire ; sans journal, la conversation tient quand meme", [x[-200:] for x in c]); print("        question d'Orbia, sans souvenirs :", sum(len(m["content"]) for m in VU[0][2]["messages"]), "caracteres")
 
+print("--- 3 ter. ce qu'Orbia sait d'elle-meme (1.17.9)")
+for lg, bloc, dit in (("fr", "INTERLOCUTEUR", "INTERLOCUTEUR donne aussi son pseudo, la date, l'heure et ta version"), ("en", "SPEAKER", "SPEAKER also gives his nickname, the date, the time and your version")):
+    m = ia.preparer("quelle est ta version ?" if lg == "fr" else "what is your version?", lg, guide=dict(G, version="9.8.7 (01/01/2027)"))[0]
+    rapport(dit in m[0]["content"] and "9.8.7 (01/01/2027)" in m[1]["content"].split(bloc + "\n")[1].split("\n")[0], lg + " : sa version lui est donnee, et la consigne lui dit de la repondre")
+    rapport("ta version (" not in ia.preparer("x", lg)[0][0]["content"] and "your version (" not in ia.preparer("x", lg)[0][0]["content"], lg + " : rien de cela dans la page d'accueil")
+rapport(not re.search(r"\b(?:let them be|if they ask|closer to them)\b", A.CONSIGNE_CHAT["en"]), "consigne anglaise : le visiteur est « he »")
+
 print("--- 4. le serveur")
 OUTIL = ROOT / "dist" / "assistant_server.py"
 journal = tmp / "a.jsonl"
