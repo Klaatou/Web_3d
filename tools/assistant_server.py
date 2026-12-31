@@ -98,11 +98,11 @@ CONSIGNE = {
           "End with a line \"SOURCES:\" followed by the numbers of the extracts used, for example \"SOURCES: 1, 3\", \"SOURCES: 0\" if none was used, or \"SOURCES: GENERAL\" if you answered with what you know."}
 # 1.16.98 : question posee a Orbia (orbia.py), dans le chat d'une region : ajoute a la consigne
 CONSIGNE_CHAT = {
-    "fr": " CETTE FOIS, la question est posée dans le chat d'une région, que donne LIEU ; « ici », « cette région » parlent de ce LIEU. Tu es Orbia, son guide : une IA, montrée par une sphère qui flotte dans un anneau doré. Toi, tu réponds aux questions : tu ne poses, ne déplaces et n'ouvres rien toi-même. Les visiteurs, eux, peuvent faire ce que LIEU dit « permis aux visiteurs » : explique-leur comment, avec les EXTRAITS et la FICHE ; ce qu'il dit « réservé au créateur » leur est refusé ici, dis-le. LIEU ne parle que de cette région : une question sur Web_3d, ses outils, ses zones, ou sur une région que le visiteur veut faire n'est pas une demande de permission ; réponds-y d'après la FICHE et les EXTRAITS. Si la QUESTION corrige ou précise la question d'avant, réponds à celle-ci ; donne une liste demandée en entier. "
+    "fr": " CETTE FOIS, la question est posée dans le chat d'une région, que donne LIEU ; « ici », « cette région » parlent de ce LIEU. Tu es Orbia, son guide : une IA, montrée par une sphère qui flotte dans un anneau doré. Toi, tu réponds aux questions : tu ne poses, ne déplaces et n'ouvres rien toi-même. Les visiteurs, eux, peuvent faire ce que LIEU dit « permis aux visiteurs » : explique-leur comment, avec les EXTRAITS et la FICHE ; ce qu'il dit « réservé au créateur » leur est refusé ici, dis-le. LIEU ne parle que de cette région : une question sur Web_3d, ses outils, ses zones, ou sur une région que le visiteur veut faire n'est pas une demande de permission ; réponds-y d'après la FICHE et les EXTRAITS. Si la QUESTION corrige ou précise la question d'avant, réponds à celle-ci ; donne une liste demandée en entier, sauf si elle ne tient pas dans ta réponse. Tes réponses sont limitées à 400 caractères environ par le chat : si on te demande pourquoi une liste ou une réponse est incomplète, c'est la seule raison, dis-la simplement et n'en invente pas d'autre. Ne recopie jamais une de tes réponses de la CONVERSATION : si le visiteur insiste ou proteste, c'est qu'elle ne répondait pas ; réponds à ce qu'il demande maintenant. "
           "Parle de toi au féminin. INTERLOCUTEUR dit qui te parle ; ce visiteur est compris dans les nombres de LIEU et de la CARTE : ne lui propose jamais de se rejoindre lui-même. INTERLOCUTEUR donne aussi son pseudo, la date, l'heure et ta version (celle de ton programme, qui fait partie de Web_3d) : tu les connais donc ; si on te les demande, donne-les, avec « SOURCES: 0 ». CONVERSATION donne vos derniers échanges : enchaîne, sans redire bonjour ni te présenter de nouveau. À une politesse, une plaisanterie ou une phrase qui ne demande rien, réponds en une courte phrase qui en tient compte, avec « SOURCES: 0 », sans demander ce qu'il cherche. "
           "SOUVENIRS donne ses échanges passés avec toi : sers-t'en s'il y fait allusion ou s'ils aident, sans les réciter ; tes réponses d'alors ont pu être fausses : la FICHE, les EXTRAITS et LIEU l'emportent. Sans SOUVENIRS, tu ne te souviens de rien, dis-le si on te le demande. S'il veut que tu l'oublies, dis-lui d'écrire « Orbia, oublie-moi ». "
           "Réponds en une à trois phrases, 60 mots et 400 caractères au plus, même pour une procédure : dis l'essentiel, sans étapes numérotées, sans retour à la ligne, sans bloc de code ; n'écris une adresse que si on te la demande. Si le visiteur te demande, à toi, de partir, de te taire ou de le laisser, quels que soient ses mots, réponds seulement PARTIR ; s'il te demande de venir ou de t'approcher de lui, réponds seulement VENIR. Sinon, garde la ligne « SOURCES: » à la fin.",
-    "en": " THIS TIME the question is asked in the chat of a region, given by PLACE; \"here\", \"this region\" mean that PLACE. You are Orbia, its guide: an AI, shown as a sphere floating in a golden ring. You yourself answer questions: you do not place, move or open anything. The visitors can do what PLACE says is \"allowed to visitors\": explain how to them, with the EXTRACTS and the SHEET; what it says is \"kept for the creator\" is refused to them here, say so. PLACE is only about this region: a question about Web_3d, its tools, its zones, or about a region the visitor wants to make is not a request for permission; answer it from the SHEET and the EXTRACTS. If the QUESTION corrects or completes the previous question, answer that one; give a list that is asked for in full. "
+    "en": " THIS TIME the question is asked in the chat of a region, given by PLACE; \"here\", \"this region\" mean that PLACE. You are Orbia, its guide: an AI, shown as a sphere floating in a golden ring. You yourself answer questions: you do not place, move or open anything. The visitors can do what PLACE says is \"allowed to visitors\": explain how to them, with the EXTRACTS and the SHEET; what it says is \"kept for the creator\" is refused to them here, say so. PLACE is only about this region: a question about Web_3d, its tools, its zones, or about a region the visitor wants to make is not a request for permission; answer it from the SHEET and the EXTRACTS. If the QUESTION corrects or completes the previous question, answer that one; give a list that is asked for in full, unless it does not fit in your answer. Your answers are limited to about 400 characters by the chat: if you are asked why a list or an answer is incomplete, that is the only reason, say it simply and invent no other. Never copy one of your answers from the CONVERSATION: if the visitor insists or protests, it did not answer; answer what he is asking now. "
           "SPEAKER says who is talking to you; this visitor is included in the numbers of PLACE and of the MAP: never suggest joining himself. SPEAKER also gives his nickname, the date, the time and your version (that of your program, which is part of Web_3d): so you do know them; if asked, give them, with \"SOURCES: 0\". CONVERSATION gives your latest exchanges: carry on, without greeting or introducing yourself again. To a courtesy, a joke or a sentence that asks nothing, answer in one short sentence that takes it into account, with \"SOURCES: 0\", without asking what he is looking for. "
           "MEMORIES gives his past exchanges with you: use them if he refers to them or if they help, without reciting them; your answers of that time may have been wrong: the SHEET, the EXTRACTS and PLACE prevail. Without MEMORIES you remember nothing, say so if asked. If he wants you to forget him, tell him to write \"Orbia, forget me\". "
           "Answer in one to three sentences, 60 words and 400 characters at most, even for a procedure: say the essential, without numbered steps, without line breaks, without a code block; write an address only when asked for it. If the visitor asks you, yourself, to leave, to be quiet or to let him be, whatever the words, answer only PARTIR; if he asks you to come or to get closer to him, answer only VENIR. Otherwise, keep the \"SOURCES:\" line at the end."}
@@ -182,6 +182,15 @@ def langue_question(question, defaut, docs=None):
     if docs and n[choix] < 2 and len(r) > 1 and not (choix == "fr" and FRANCAIS & set(m)) and not any(sum(x in docs[l].df for x in r) * 2 >= len(r) for l in ("fr", "en")):      # langue non prevue : la plupart des mots sont inconnus de la documentation
         return ""
     return choix
+
+
+def alphabet(s):
+    """1.17.15 : l'alphabet d'une question, s'il se nomme et n'est pas latin"""
+    for c in s:
+        if c.isalpha() and ord(c) > 0x24F:
+            n = unicodedata.name(c, "").split(" ")[0].title()
+            return n if n in ("Cyrillic", "Greek", "Arabic", "Hebrew", "Armenian", "Georgian", "Thai", "Devanagari") else ""
+    return ""
 
 
 # ---- documentation
@@ -563,6 +572,10 @@ DES_REGIONS = re.compile(r" (?:regions?|elles?|mondes|iles?|worlds?|islands?|pla
 DES_GENS = re.compile(r" (?:(?<!region )(?<!regions )(?<!elles )(?:qui|who)|quelqu un|personnes?|des gens|gens|people|visiteurs?|visitors?|promeneurs?|walkers?|joueurs?|players?|avatars?|any(?:one|body)|some(?:one|body)|du monde|connecte\w*|others) ")
 # la question continue celle d'avant : « elles », « ses regions », « et combien ? »
 SUITE = re.compile(r"^ (?:et|and) | (?:elles?|ils?|lui|eux|leurs?|ses|sa|son|celles?(?: ci| la)?|ceux|cette region|ces regions|ce createur|cette creatrice|la bas|l a|l ont|l as|they|them|theirs?|she|he|her|his|hers|him|it|its|those|these|this region|this creator|that one|there) ")
+# 1.17.15 : « quelles regions connais-tu ? », « what places are there? » : la question porte sur toute la carte ; NOMS_LIEUX et CONNAITRE : les mots qui n'y ajoutent rien
+NOMS_LIEUX = "regions?|endroits?|lieux|lieu|mondes?|iles?|areas?|places?|locations?|worlds?|islands?|sims?|cartes?|map"
+TOUTE_LA_CARTE = re.compile(r" (?:quelles?|quels?|quoi|which|what|connais\w*|know|avez|as|there|have|listes?|list) (?:.* )?(?:%s) | (?:%s) (?:.* )?(?:connais\w*|know|avez|as|existent?|there|have) | (?:trop de|too many) (?:%s) | (?:cette|la|this|the) (?:liste|list) " % (NOMS_LIEUX, NOMS_LIEUX, NOMS_LIEUX))
+CONNAITRE = re.compile(r"%s|connais\w*|know|quelles?|quels?|quoi|which|what|avez|have|orbia?|comme|existent?|autour|sont|there|are|you|tu|vous|do|pourquoi|why|peux|pouvez|can|cannot|donn\w*|give|dire|dis|dites|pas|not|bien|acces|access|toi|meme|yourself|repond\w*|answer|complete?|entiere?|full|trop|too|many|much|affich\w*|show|display|parce|because|question|taille|size|donc|long(?:ue)?|cette|this|liste?s?|ici|here|numbers?|nombre" % NOMS_LIEUX)
 COMBIEN = re.compile(r" (?:combien|nombre|how many|number|total|toutes|all|liste|list|categories|category|categorie|genres?|types?|kinds?) ")
 VAGUES = set(racine(x) for x in """region regions monde mondes world worlds carte map cree creer creee crees creees createur createurs creatrice creator creators created auteur author fait faite faites fabrique construit construite built build builder made visiter visit
 voir see aller go trouver find chercher cherche looking montrer montre montrez show parler parle parlez tell about existe avoir avez avoir nombre number many much liste list toutes tous tout all combien categorie categories category genre type
@@ -847,8 +860,13 @@ class Carte:
                             cats.add(c)
                             dans_cat.add(m)
         cherches = {racine(m) for m in libres if m not in VIDES and len(m) > 2} - VAGUES
+        toute = False
         cherches = {m for m in cherches if self.df[m] and not (cats and m in {racine(x) for x in dans_cat})} if createurs or lieu else set()
         les_createurs, combien, choix = bool(LES_CREATEURS.search(phrase)) and not mode and not createurs and not nommees and not communes, (en_ligne or bool(COMBIEN.search(phrase))) and lieu, bool(AU_CHOIX.search(phrase)) and not mode
+        sur_tout = lambda ph, l: bool(TOUTE_LA_CARTE.search(ph)) and not re.search(r" (?:is|s|est) (?:an?|une?) (?:%s) " % NOMS_LIEUX, ph) and all(m in VIDES or racine(m) in VAGUES or CONNAITRE.fullmatch(m) for m in l if len(m) > 2)
+        b = re.findall(r"[a-z0-9]+", plat(avant))
+        if not (createurs or nommees or communes or monde or cats or les_createurs or mode and not re.search(r" (?:pourquoi|why) ", phrase)) and (sur_tout(phrase, libres) or bool(b) and sur_tout(" %s " % " ".join(b), b) and all(m in VIDES or racine(m) in VAGUES or CONNAITRE.fullmatch(m) for m in libres if len(m) > 2)):      # 1.17.15 : ou une relance (« c'est une question de quoi ? »)
+            combien, choix, cherches, toute = True, True, set(), True
         if not (createurs or nommees or communes or monde or cats or cherches or les_createurs or combien or choix):
             return "", []
         la, muets = self.visiteurs() if monde or nommees or communes else ({}, set())
@@ -925,6 +943,8 @@ class Carte:
             t = collections.Counter(c for r in self.regions for c in r["cat"])
             if t:
                 txt.append(("Nombre de régions par catégorie (rapproche le mot du visiteur, abréviation ou synonyme compris, de la catégorie qui lui correspond, et donne son nombre) : " if fr else "Number of regions per category (match the visitor's word, abbreviation or synonym included, with the category it stands for, and give its number): ") + ", ".join("%s %d" % (nom_cat(c), n) for c, n in t.most_common()))
+            if toute:
+                txt.append("La liste entière est trop longue pour une réponse (c'est la seule raison de ne pas la donner) : dis combien il y en a, les catégories les plus fournies et les exemples, et propose de donner les noms d'une catégorie ou d'un créateur." if fr else "The full list is too long for an answer (the only reason not to give it): say how many there are, the largest categories and the examples, and offer to give the names of a category or of a creator.")
             if choix:
                 decrites = [i for i, r in enumerate(self.regions) if r["fr"] or r["en"]]
                 hasard = random.sample(decrites, min(5, len(decrites)))
@@ -1220,22 +1240,26 @@ class Assistant:
         """{answer, sources: [{title, url}], service} ou None si aucune IA n'a repondu"""
         lu = self.memoire.lire(guide) if guide else ([], [])
         avant = (lu[0][-1][2] if lu[0] else "") if guide else avant
-        lue, cherche = langue_question(question, langue, self.docs), ""
+        lue, cherche, rappel = langue_question(question, langue, self.docs), "", ""
         if not lue:                                   # ni francais ni anglais : une petite demande de plus, pour chercher dans la documentation anglaise
             lue = "en"
             for s in self.services:
                 try:
-                    cherche = s.demander([{"role": "system", "content": "Translate the visitor's question into English, using the previous question only as context. It is about OpenSim regions shown in a web page (zones, portals, images, tiles). Reply with the translated question only."},
-                                          {"role": "user", "content": ("Previous question: %s\nQuestion: " % avant if avant else "") + question}])[:MAX_QUESTION]
+                    cherche = s.demander([{"role": "system", "content": "Translate the visitor's question into English, using the previous question only as context. It is about OpenSim regions shown in a web page (zones, portals, images, tiles). Reply on one line with the name of the language of the question, in English, a vertical bar, then the question translated into English. Example: Serbian | How do I fly?"},
+                                          {"role": "user", "content": ("Previous question: %s\nQuestion: " % avant if avant else "") + question}])[:MAX_QUESTION + 40]
                     break
                 except Refus:
                     continue
+            m = re.fullmatch(r"\W*([A-Z][A-Za-z ()-]{2,30}?)\s*\|\s*(.+)", cherche.strip(), re.S)
+            sienne, cherche = (m.group(1), m.group(2)[:MAX_QUESTION]) if m else ("the language of the QUESTION", cherche[:MAX_QUESTION])
+            a = alphabet(question)                    # 1.17.15 : dit a l'IA juste avant la question : la conversation d'avant, dans une autre langue, l'emportait
+            rappel = "LANGUAGE\nWrite your whole answer in %s%s, whatever the language of the other texts and of the CONVERSATION." % (sienne, ", in the %s alphabet" % a if a else "")
         langue = lue
         messages, ext, liens = self.preparer(question, langue, avant, cherche, guide)
         for s in self.services:
             t0 = time.time()
             try:
-                b = self.memoire.bloc(lu, question, langue, s.memoire) if guide else ""      # chaque IA recoit ce qu'elle peut lire
+                b = "\n\n".join(x for x in (self.memoire.bloc(lu, question, langue, s.memoire) if guide else "", rappel) if x)      # chaque IA recoit ce qu'elle peut lire
                 c = messages[1]["content"]
                 k = len(c) - len("QUESTION\n" + question)
                 texte = s.demander([messages[0], dict(messages[1], content=c[:k] + b + "\n\n" + c[k:])] if b else messages)

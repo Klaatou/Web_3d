@@ -6,6 +6,11 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.15 - Orbia and the assistant: language and map
+- Reported by Klaatou. **"Which regions do you know?"**: the map was not given to the AI, in any language; it said it did not know it. It now receives the number of regions, the categories and five examples, and says why it does not give the full list: its messages are too short. Before, it invented other reasons.
+- **It no longer repeats itself**: an instruction forbids it to copy its previous answer when the visitor insists.
+- **Language of the answer**: for a question neither in French nor in English, the language and the alphabet (Cyrillic, Greek, Arabic...) are recalled to the AI just before the question; a conversation started in French used to win.
+
 ### 31/12/2026: 1.17.14 - "Orbia, forget me"
 - Asked by Klaatou. **"Orbia, forget me"**: Orbia no longer comes to this visitor nor greets him, at his next visits either, until he calls it. It no longer uses their earlier exchanges.
 - **The log of the assistant stays whole**: "forget me" no longer erases anything in it; Orbia tells the visitor so.

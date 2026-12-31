@@ -6,6 +6,11 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.15 - Orbia et l'assistant : langue et carte
+- Signalé par Klaatou. **« Quelles régions connais-tu ? »** : la carte n'était pas donnée à l'IA, dans aucune langue ; elle disait ne pas la connaître. Elle reçoit maintenant le nombre de régions, les catégories et cinq exemples, et dit pourquoi elle ne donne pas la liste entière : ses messages sont trop courts. Avant, elle inventait d'autres raisons.
+- **Elle ne se répète plus** : une consigne lui interdit de recopier sa réponse d'avant quand le visiteur insiste.
+- **Langue de la réponse** : pour une question ni en français ni en anglais, la langue et l'alphabet (cyrillique, grec, arabe...) sont rappelés à l'IA juste avant la question ; une conversation commencée en français l'emportait.
+
 ### 31/12/2026 : 1.17.14 - « Orbia, oublie-moi »
 - Demandé par Klaatou. **« Orbia, oublie-moi »** : Orbia ne s'approche plus de ce visiteur et ne le salue plus, à ses visites suivantes non plus, jusqu'à ce qu'il l'appelle. Elle ne se sert plus de leurs échanges d'avant.
 - **Le journal de l'assistant reste entier** : « oublie-moi » n'y efface plus rien ; Orbia le dit au visiteur.
