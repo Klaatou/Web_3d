@@ -6,6 +6,10 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.17 - Orbia parle de tout
+- Demandé par Klaatou. **Orbia répond aux questions générales**, sur tout sujet, avec ce que son IA a appris ; la réponse est signalée comme à vérifier. Avant, sa consigne la limitait à Web_3d et OpenSim, comme l'assistant de la page d'accueil, qui garde cette limite.
+- **La carte** : elle reçoit à chaque question une ligne sur l'ensemble (nombre de régions, créateurs, catégories), quels que soient les mots employés. « Combien de langues dans le monde ? » ne passe plus pour une question sur les mondes de la carte.
+
 ### 31/12/2026 : 1.17.16 - Région privée
 - Demandé par Klaatou. **Un mot de passe à l'entrée d'une région** : clé `password` de `NOM.config.json`. La page le demande avant de charger le reste, et le navigateur le retient. Rien ne dépend du serveur de présence.
 - **Fenêtre « Région privée »** (Menu, Objets, créateur) : changer le mot de passe ou ouvrir à tous. L'ancien mot ne marche plus, et un invité encore là est renvoyé à l'entrée dans la minute.

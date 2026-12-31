@@ -826,6 +826,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 31/12/2026 |            | 1.17.14 | Batch 1.17.14: "Orbia, forget me": it no longer comes near; the log stays whole |
 | 31/12/2026 |            | 1.17.15 | Batch 1.17.15: Orbia answers in the language and the alphabet of the question, and can say which regions it knows |
 | 31/12/2026 |            | 1.17.16 | Batch 1.17.16: private region: a password at the entrance, changed from the page |
+| 31/12/2026 |            | 1.17.17 | Batch 1.17.17: Orbia also answers outside Web_3d, and always knows what the map holds |
 
 ## Useful commands
 

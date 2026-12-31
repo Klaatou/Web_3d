@@ -370,6 +370,13 @@ try:
     rapport("en tout : 3 ; régions occupées : 2" in t and t.index("Lagon : 2") < t.index("Castle : 1") and [n for n, _ in l][:2] == ["Lagon", "Castle"] and "v0" not in t, "du monde : la plus frequentee d'abord, sans pseudo", (t, l))
     rapport("en tout : 2" in t2 and "Castle" not in t2 and "2 visitors" in t3, "une seule region, puis en anglais", (t2, t3))
     t0 = time.time(); q("où y a-t-il du monde ?"); rapport(time.time() - t0 < 0.2, "releve garde quelques secondes")
+    ia, gk = A.Assistant(regl([sv("B", "bon")]), docs, sc, c), {"region": "Lagon", "presents": 1, "who": "Kla", "k": "k8", "private": False}
+    for l, x, hors, ens in (("fr", "combien de langues principales existe-t-il dans le monde ?", "pas ton sujet", "ENSEMBLE : la carte du site compte 7 régions, de "), ("en", "how do I cook rice?", "not your subject", "OVERVIEW: the map of the site has 7 regions, by ")):
+        g, p = ia.preparer(x, l, guide=gk)[0], ia.preparer(x, l)[0]
+        rapport(hors not in g[0]["content"].replace("ce n'est pas ton sujet, même", "").replace("it is not your subject, even", "") and A.SUR_TOUT[l] in g[0]["content"] and ens in g[1]["content"] and hors in p[0]["content"] and A.SUR_TOUT[l] not in p[0]["content"] and "ENSEMBLE" not in p[1]["content"] and "OVERVIEW:" not in p[1]["content"], l + " : Orbia parle de tout, et sait toujours ce que contient la carte ; la page d'accueil garde sa limite", g[1]["content"][-500:])
+    rapport(all(A.CONSIGNE[l].count(A.HORS_SUJET[l]) == 1 for l in ("fr", "en")) and "ENSEMBLE :" not in ia.preparer("Avez-vous des châteaux ?", "fr", guide=gk)[0][1]["content"], "question sur la carte : la carte, sans la ligne d'ensemble")
+    T = [c.chercher(x, l)[0] for x, l in (("combien de langues principales existe t il dans le monde ?", "fr"), ("how many languages are there in the world?", "en"), ("quel est le meilleur fromage ?", "fr"), ("combien y a-t-il de planètes ?", "fr"))]; rapport(T == [""] * 4, "questions generales : la carte ne s'en mele pas", T)
+    T = [c.chercher(x, l)[0] for x, l in (("combien de mondes ?", "fr"), ("combien de régions existe-t-il ?", "fr"), ("propose-moi un endroit", "fr"), ("conseille-moi une visite", "fr"), ("quelque chose de joli à voir", "fr"), ("combien de créateurs ?", "fr"))]; rapport(all("7 régions" in x for x in T), "et celles sur la carte la recoivent toujours", T)
     VU.clear(); A.Assistant(regl([sv("B", "bon")]), docs, sc, c).repondre("Avez-vous des châteaux ?", "fr"); m = VU[-1][2]["messages"][1]["content"]
     rapport("CARTE des régions du site" in m and "Châteaux : 2" in m and len(m) < 13000, "la carte est donnee a l'IA", m[-300:])
     a = A.Assistant(regl([sv("B", "bon")]), docs, sc, c)

@@ -106,6 +106,12 @@ CONSIGNE_CHAT = {
           "SPEAKER says who is talking to you; this visitor is included in the numbers of PLACE and of the MAP: never suggest joining himself. SPEAKER also gives his nickname, the date, the time and your version (that of your program, which is part of Web_3d): so you do know them; if asked, give them, with \"SOURCES: 0\". CONVERSATION gives your latest exchanges: carry on, without greeting or introducing yourself again. To a courtesy, a joke or a sentence that asks nothing, answer in one short sentence that takes it into account, with \"SOURCES: 0\", without asking what he is looking for. "
           "MEMORIES gives his past exchanges with you: use them if he refers to them or if they help, without reciting them; your answers of that time may have been wrong: the SHEET, the EXTRACTS and PLACE prevail. Without MEMORIES you remember nothing, say so if asked. If he wants you to forget him, tell him to write \"Orbia, forget me\". "
           "Answer in one to three sentences, 60 words and 400 characters at most, even for a procedure: say the essential, without numbered steps, without line breaks, without a code block; write an address only when asked for it. If the visitor asks you, yourself, to leave, to be quiet or to let him be, whatever the words, answer only PARTIR; if he asks you to come or to get closer to him, answer only VENIR. Otherwise, keep the \"SOURCES:\" line at the end."}
+# 1.17.17 : Orbia bavarde de tout ; l'assistant de la page d'accueil garde sa limite. HORS_SUJET : la phrase de CONSIGNE qu'elle ne recoit pas
+HORS_SUJET = {"fr": "Hors de Web_3d et d'OpenSim, dis que ce n'est pas ton sujet. ", "en": "Outside Web_3d and OpenSim, say that it is not your subject. "}
+SUR_TOUT = {"fr": " ICI, toute question sur un autre sujet que Web_3d (langues, géographie, histoire, sciences, arts, cuisine, vie courante...) est une question générale : réponds avec ce que tu as appris à l'entraînement, franchement, en disant ce qui est incertain ou a pu changer depuis, et termine par « SOURCES: GENERAL » ; ne dis jamais que ce n'est pas ton sujet, même si tu l'as dit dans la CONVERSATION. Pour Web_3d, ses régions et ses créateurs, rien ne change : jamais de réponse de mémoire. "
+                    "La ligne ENSEMBLE dit ce que contient toute la carte du site : elle te sert quand on te demande ce que tu connais ; ne la récite pas sans raison.",
+            "en": " HERE, any question about a subject other than Web_3d (languages, geography, history, science, arts, cooking, daily life...) is a general question: answer with what you learned in training, frankly, saying what is uncertain or may have changed since, and end with \"SOURCES: GENERAL\"; never say that it is not your subject, even if you said so in the CONVERSATION. For Web_3d, its regions and its creators, nothing changes: never an answer from memory. "
+                    "The OVERVIEW line says what the whole map of the site holds: use it when you are asked what you know; do not recite it without reason."}
 DROITS = {"import": ("poser un objet (Importer GLB)", "placing an object (Import GLB)"), "edit": ("prendre, déplacer et effacer les objets", "taking, moving and deleting objects"), "drive": ("conduire les véhicules", "driving the vehicles"), "fly": ("voler", "flying")}      # 1.16.102
 # 1.17.6 : le nom d'Orbia, quand on l'interpelle (debut ou fin de phrase), n'est pas un sujet : il attirait la recherche vers sa propre documentation ; « comment installer Orbia » le garde
 APPEL = re.compile(r"^\W*(?:(?:salut|bonjour|bonsoir|coucou|hello|hi|hey)\W+)?orbia?\b\W*|[,;.!?]\s*orbia?\W*$", re.I)
@@ -750,6 +756,14 @@ class Carte:
                           + tuple(t + ", ".join(DROITS[k][0 if fr else 1] for k in DROITS if droits and droits.get(k) is v) for v, t in ((True, "permis aux visiteurs : " if fr else "allowed to visitors: "), (False, "réservé au créateur : " if fr else "kept for the creator: "))
                                   if droits and v in droits.values()))
 
+    def ensemble(self, langue):
+        """1.17.17 : toute la carte en une ligne, pour Orbia, quand la question n'y cherche rien de precis"""
+        fr = langue == "fr"
+        t = collections.Counter(c for r in self.regions for c in r["cat"])
+        nom = lambda c: CATEGORIES[c.lower()][0] if fr and c.lower() in CATEGORIES else c
+        return ("ENSEMBLE : la carte du site compte %d régions, de %d créateurs connus. Catégories : %s. Pour des noms, le visiteur doit nommer une catégorie, un créateur, une région ou un mot de sa description." if fr else
+                "OVERVIEW: the map of the site has %d regions, by %d known creators. Categories: %s. For names, the visitor must name a category, a creator, a region or a word of its description.") % (len(self.regions), len(self.createurs), ", ".join("%s %d" % (nom(c), n) for c, n in t.most_common(30)) or "-")
+
     def visiteurs(self):
         """({indice de region: (presents, promeneurs)}, serveurs muets) ; un releve sert 15 secondes"""
         with self.garde:
@@ -863,6 +877,10 @@ class Carte:
         toute = False
         cherches = {m for m in cherches if self.df[m] and not (cats and m in {racine(x) for x in dans_cat})} if createurs or lieu else set()
         les_createurs, combien, choix = bool(LES_CREATEURS.search(phrase)) and not mode and not createurs and not nommees and not communes, (en_ligne or bool(COMBIEN.search(phrase))) and lieu, bool(AU_CHOIX.search(phrase)) and not mode
+        # 1.17.17 : « combien de langues dans le monde ? » : un mot que la carte ne connait pas, et aucun mot de lieu : la question ne porte pas sur elle
+        lieux = re.sub(r" (?:dans le|du|au|in the|of the) (?:monde|world)(?= )", "", phrase)
+        if (combien or choix) and not re.search(r" (?:%s) " % NOMS_LIEUX, lieux) and any(len(m) > 2 and m not in VIDES and racine(m) not in VAGUES and not self.df[racine(m)] and not CONNAITRE.fullmatch(m) for m in libres):
+            combien, choix = False, choix and bool(AU_CHOIX.search(re.sub(r" (?:meilleure?s?|best|preferee?s?|favou?rite)(?= )", "", phrase)))      # « le meilleur fromage » ; « conseille-moi une visite » reste
         sur_tout = lambda ph, l: bool(TOUTE_LA_CARTE.search(ph)) and not re.search(r" (?:is|s|est) (?:an?|une?) (?:%s) " % NOMS_LIEUX, ph) and all(m in VIDES or racine(m) in VAGUES or CONNAITRE.fullmatch(m) for m in l if len(m) > 2)
         b = re.findall(r"[a-z0-9]+", plat(avant))
         if not (createurs or nommees or communes or monde or cats or les_createurs or mode and not re.search(r" (?:pourquoi|why) ", phrase)) and (sur_tout(phrase, libres) or bool(b) and sur_tout(" %s " % " ".join(b), b) and all(m in VIDES or racine(m) in VAGUES or CONNAITRE.fullmatch(m) for m in libres if len(m) > 2)):      # 1.17.15 : ou une relance (« c'est une question de quoi ? »)
@@ -1229,12 +1247,14 @@ class Assistant:
                      % (("un visiteur sans pseudo" if fr else "a visitor without a nickname") if SANS_PSEUDO.fullmatch(qui) else qui, autres or ("aucun, il est seul avec toi" if fr else "none, he is alone with you"), time.strftime("%d/%m/%Y %H:%M"), guide.get("version") or VERSION))
         if carte:
             t.append(("CARTE des régions du site\n" if fr else "MAP of the site's regions\n") + carte)
+        elif guide and self.carte.regions:            # 1.17.17 : toujours une ligne sur la carte : elle disait ne pas la connaitre des que la question etait tournee autrement
+            t.append(self.carte.ensemble(langue))
         if objets:
             t.append(("OBJETS des régions du site (repris = marche dans la page)\n" if fr else "OBJECTS of the site's regions (effect names in French; Repris = works in the page, En partie = partly, Non repris = does not work)\n") + objets)
         if avant and not guide:                       # a Orbia : la conversation entiere, ajoutee par repondre()
             t.append(("Question d'avant : " if fr else "Previous question: ") + avant)
         t.append("QUESTION\n" + question)
-        return [{"role": "system", "content": CONSIGNE[langue] + (CONSIGNE_CHAT[langue] if guide else "")}, {"role": "user", "content": "\n\n".join(t)}], ext, liens
+        return [{"role": "system", "content": CONSIGNE[langue].replace(HORS_SUJET[langue], "") + CONSIGNE_CHAT[langue] + SUR_TOUT[langue] if guide else CONSIGNE[langue]}, {"role": "user", "content": "\n\n".join(t)}], ext, liens
 
     def repondre(self, question, langue, avant="", guide=None):
         """{answer, sources: [{title, url}], service} ou None si aucune IA n'a repondu"""

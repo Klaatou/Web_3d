@@ -6,6 +6,10 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.17 - Orbia talks about everything
+- Asked by Klaatou. **Orbia answers general questions**, on any subject, with what its AI has learned; the answer is marked as to be checked. Before, its instructions kept it to Web_3d and OpenSim, like the assistant of the home page, which keeps this limit.
+- **The map**: with each question it receives one line on the whole (number of regions, creators, categories), whatever the words used. "How many languages in the world?" is no longer taken for a question about the worlds of the map.
+
 ### 31/12/2026: 1.17.16 - Private region
 - Asked by Klaatou. **A password at the entrance of a region**: `password` key of `NOM.config.json`. The page asks for it before loading the rest, and the browser remembers it. Nothing depends on the presence server.
 - **"Private region" window** (Menu, Objects, creator): change the password or open to all. The old word no longer works, and a guest still there is sent back to the entrance within a minute.
