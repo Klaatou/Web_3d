@@ -156,14 +156,14 @@ async def jouer(args, morceaux, cle):
     ws = await connecter(args)
     ordre_fin = fini = False
     try:
-        i = args.from_n - 1
+        i = tour = args.from_n - 1      # tour (1.17.10) : ne repart pas de zero en boucle : avec un nombre impair de morceaux, le nom du fichier qui joue revenait
         while True:
             if i >= len(morceaux):
                 if not args.loop:
                     break
                 i = 0
             src, nom, duree = morceaux[i]
-            pub = nom_publie(i, nom)
+            pub = nom_publie(tour, nom)
             publier(src, args.publish, pub)
             url = args.url_base.rstrip("/") + "/" + quote(pub)
             if ws.close_code is not None:      # connexion perdue : on se reconnecte avant le morceau
@@ -176,12 +176,12 @@ async def jouer(args, morceaux, cle):
             print("[%d/%d] %s  %s  %s" % (i + 1, len(morceaux), time.strftime("%H:%M:%S"), nom, ("%d:%02d" % divmod(int(round(duree)), 60))))
             suivant = morceaux[i + 1] if i + 1 < len(morceaux) else (morceaux[0] if args.loop else None)
             if suivant:      # prepare le fichier suivant sous l'autre nom pendant que celui-ci joue
-                publier(suivant[0], args.publish, nom_publie(i + 1, suivant[1]))
+                publier(suivant[0], args.publish, nom_publie(tour + 1, suivant[1]))
             fin = await attendre(ws, args, rep, args.overlap if suivant else 0.0)
             if fin != "fin":
                 print("[arret] " + ("le DJ a arrete le live" if fin == "arret" else "un autre live a pris la place"))
                 return 0
-            i += 1
+            i, tour = i + 1, tour + 1
             if i >= len(morceaux) and not args.loop:
                 break
         fini = True

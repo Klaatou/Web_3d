@@ -819,6 +819,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 31/12/2026 |            | 1.17.7 | Batch 1.17.7: nickname already taken: a window to choose another one |
 | 31/12/2026 |            | 1.17.8 | Batch 1.17.8: Orbia remembers, faces the visitor, r key |
 | 31/12/2026 |            | 1.17.9 | Batch 1.17.9: Orbia gives her version; fingerprint test repaired |
+| 31/12/2026 |            | 1.17.10 | Batch 1.17.10: DJ control desk in a window, `tools/regie_gui.py` |
 
 ## Useful commands
 

@@ -27,6 +27,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | mettre, poser ou ajouter une radio, une webradio dans une région (clé `radio`, titre du morceau) | `PROCEDURES_SIMPLES.md` § 14 (pas à pas) ; `MANUEL.md` § 5.19 et § 10.25 |
 | mettre, poser ou ajouter ma propre musique (mp3...) dans une région (clé `music`, playlist) | `PROCEDURES_SIMPLES.md` § 15 ; `MANUEL.md` § 5.20 |
 | faire un live de DJ (liste d'attente commune, live lancé depuis la page, pause) | `PROCEDURES_SIMPLES.md` § 15 (« un live en trois étapes ») ; `MANUEL.md` § 5.20 |
+| piloter les lumières, les sons et les morceaux depuis une fenêtre du PC (régie) | `TUTO_DJ.md` § 7.3 |
 | animer une région en DJ (démarrage rapide, commandes, scènes, syntaxes de zones, listes avec les scripts, régie) : tutoriel pour le DJ et aide-mémoire du créateur | `TUTO_DJ.md` |
 | mettre, poser ou ajouter un écran vidéo, une vidéo sur un mur (clé `video`, liste de vidéos) | `PROCEDURES_SIMPLES.md` § 17 ; `MANUEL.md` § 5.21 |
 | faire défiler les images d'un dossier sur un tableau, pour tous en même temps (clés `imageFolder`, `every`, `fade`, `shuffle`) | `MANUEL.md` § 5.24 |

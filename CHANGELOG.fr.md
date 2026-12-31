@@ -6,6 +6,16 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.10 - La régie du DJ dans une fenêtre
+- Demandé par Klaatou. **`tools/regie_gui.py`** : les ordres de `regie.py`, avec des boutons. La région se choisit par son dossier : serveur, salon et zones sont lus dans ses fichiers.
+- **Lumières et sons** : une ligne par zone, avec son état, suivi en direct : projecteurs, groupes, lumières OpenSim, nuit pour tous, radios, listes et écrans du DJ, live, micros.
+- **Morceaux** : un dossier du PC joué comme live ; pause, suivant, choix d'un morceau, boucle. Le fichier copié est cherché à son adresse avant le lancement : une adresse fausse se dit au lieu d'un silence.
+- **Scénario** : scènes de la région, fichier ou lignes tapées ; tout est vérifié avant le premier ordre.
+- **La clé du salon** n'est jamais enregistrée.
+- **Corrigé dans `regie.py`** : avec `--loop` et un nombre impair de morceaux, le premier était copié sous le nom du fichier en train de jouer.
+- **Test `tests/orbia.py`** : la partie « relance » attendait trois secondes, trop peu sous Windows ; elle attend maintenant le fait lui-même.
+- Rien ne change dans `dist\`. Tests : `tests/regie_gui.py` (nouveau), `tests/regie.py`, `tests/orbia.py`. **Non essayé** : Windows, un vrai site, le son dans la page. Les messages de la fenêtre sont en français et en anglais seulement.
+
 ### 31/12/2026 : 1.17.9 - Orbia donne sa version
 - **Orbia** recevait sa version, la date et l'heure, mais la consigne générale lui interdisait de répondre sur tout ce qui touche à Web_3d hors des documents : elle disait ne pas savoir. Sa consigne dit maintenant qu'elle les connaît et peut les donner, avec le pseudo du visiteur.
 - **Consigne anglaise** : le visiteur y est « he » partout.

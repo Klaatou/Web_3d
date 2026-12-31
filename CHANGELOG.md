@@ -6,6 +6,16 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.10 - The DJ control desk in a window
+- Asked by Klaatou. **`tools/regie_gui.py`**: the orders of `regie.py`, with buttons. The region is chosen by its folder: server, room and zones are read in its files.
+- **Lights and sounds**: one line per zone, with its state, followed live: spotlights, groups, OpenSim lights, night for everyone, radios, playlists and screens of the DJ, live, microphones.
+- **Tracks**: a folder of the PC played as a live; pause, next, choice of a track, loop. The copied file is looked for at its address before starting: a wrong address is reported instead of a silence.
+- **Scenario**: scenes of the region, a file or typed lines; everything is checked before the first order.
+- **The room key** is never saved.
+- **Fixed in `regie.py`**: with `--loop` and an odd number of tracks, the first one was copied under the name of the file being played.
+- **Test `tests/orbia.py`**: the "restart" part waited three seconds, too short on Windows; it now waits for the event itself.
+- Nothing changes in `dist\`. Tests: `tests/regie_gui.py` (new), `tests/regie.py`, `tests/orbia.py`. **Not tried**: Windows, a real site, the sound in the page. The messages of the window are in French and English only.
+
 ### 31/12/2026: 1.17.9 - Orbia gives her version
 - **Orbia** was given her version, the date and the time, but the general instructions forbade her to answer about anything in Web_3d outside the documents: she said she did not know. Her instructions now say that she knows them and can give them, with the visitor's nickname.
 - **English instructions**: the visitor is "he" throughout.

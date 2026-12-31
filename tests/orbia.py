@@ -140,11 +140,16 @@ async def main():
             faux = [x for x in v.o.errs if "404" not in x and "WebSocket" not in x]; rapport(not faux, "aucune erreur de page", faux[:3])
         finally:
             await br.close(); pres.kill(); ass.kill(); sv.shutdown(); sv.server_close()
+    async def attend(fait, au_plus=40):               # le fait, pas une duree : les serveurs sont coupes ici, et Windows met environ deux secondes a refuser une connexion
+        fin = time.time() + au_plus
+        while not fait() and time.time() < fin: await asyncio.sleep(0.1)
+        return fait()
+    g.suivante = g2.suivante = lambda: {"fin": True}      # les deux premieres s'arretent : elles prenaient le « r » et ecrivaient dans les memes lignes
     print("--- 5. relance"); g3, fini = G(1), []; f = d / "orbia.py"; bon = f.read_text(encoding="utf-8"); g3.salues[("x", "y")] = "z"; threading.Thread(target=lambda: fini.append(g3.tourner()), daemon=True).start()
-    f.write_text(bon + "\n(", encoding="utf-8"); await asyncio.sleep(3); rapport(not fini and any("refus" in x and "SyntaxError" in x for x in dits), "programme abime : l'ancien continue", dits[-2:])
-    n = len(dits); O.PARTAGE["demande"].set(); await asyncio.sleep(1.5); rapport(not fini and not O.PARTAGE["demande"].is_set() and any("refus" in x for x in dits[n:]), "« r » avec un programme abime : refuse aussi", dits[-2:])
-    f.write_text(bon.replace('VERSION = "', 'VERSION = "neuve ', 1), encoding="utf-8"); await asyncio.sleep(4); n = fini and fini[0]; rapport(n and n["VERSION"].startswith("neuve ") and callable(n["main"]) and n["Guide"](str(c), "http://127.0.0.1:1").salues.get(("x", "y")) == "z", "nouveau programme : elle se relance, et se souvient de qui elle a salue", (fini and n["VERSION"], dits[-2:]))
-    g4 = G(1); fini.clear(); threading.Thread(target=lambda: fini.append(g4.tourner()), daemon=True).start(); await asyncio.sleep(1); rapport(not fini, "rien ne change : elle ne se relance pas"); O.PARTAGE["demande"].set(); await asyncio.sleep(2); rapport(fini and callable(fini[0]["main"]), "« r » : elle se relance, meme sans changement", dits[-1:])
+    f.write_text(bon + "\n(", encoding="utf-8"); await attend(lambda: any("refus" in x and "SyntaxError" in x for x in dits)); rapport(not fini and any("refus" in x and "SyntaxError" in x for x in dits), "programme abime : l'ancien continue", dits[-2:])
+    n = len(dits); O.PARTAGE["demande"].set(); await attend(lambda: any("refus" in x for x in dits[n:])); rapport(not fini and not O.PARTAGE["demande"].is_set() and any("refus" in x for x in dits[n:]), "« r » avec un programme abime : refuse aussi", dits[-2:])
+    f.write_text(bon.replace('VERSION = "', 'VERSION = "neuve ', 1), encoding="utf-8"); await attend(lambda: fini); n = fini and fini[0]; rapport(n and n["VERSION"].startswith("neuve ") and callable(n["main"]) and n["Guide"](str(c), "http://127.0.0.1:1").salues.get(("x", "y")) == "z", "nouveau programme : elle se relance, et se souvient de qui elle a salue", (fini and n["VERSION"], dits[-2:]))
+    g4 = G(1); fini.clear(); threading.Thread(target=lambda: fini.append(g4.tourner()), daemon=True).start(); await asyncio.sleep(1); rapport(not fini, "rien ne change : elle ne se relance pas"); O.PARTAGE["demande"].set(); await attend(lambda: fini); rapport(fini and callable(fini[0]["main"]), "« r » : elle se relance, meme sans changement", dits[-1:])
     print("\nRÉSULTAT :", "tout est passé" if not h37.bad else f"{h37.bad} échec(s)"); sys.exit(1 if h37.bad else 0)
 
 

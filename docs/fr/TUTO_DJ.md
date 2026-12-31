@@ -488,6 +488,24 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRE
 
 Un groupe inconnu est refusé avant toute connexion ; `--dry-run` montre les projecteurs de chaque groupe. Il faut un serveur de présence en 1.15.70 ou plus. Les mêmes commandes servent aux scènes du DJ (5.6).
 
+### 7.3 La régie dans une fenêtre (1.17.10)
+
+Les mêmes ordres, avec des boutons :
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie_gui.py
+```
+
+1. **Choisir le dossier de la région** (celui où est `NOM.config.json`) : le serveur, le salon et les zones sont lus dans ses fichiers.
+2. **Saisir la clé du salon**, puis **Se connecter**. La clé n'est jamais enregistrée ; elle est à saisir à chaque fois.
+3. **Lumières et sons** : une ligne par zone, avec son état. Ce que fait le DJ dans la page s'y voit aussi.
+4. **Morceaux** : choisir la zone musique (clé `live`), le dossier des morceaux et l'adresse web de la région, puis **Lancer**. Un double-clic passe à un morceau de la liste ; **Pause**, **Suivant**, **Arrêter**, **En boucle**. Les morceaux sont copiés dans le sous-dossier `regie` de la région : ce dossier doit être celui que le site montre, pas une copie de travail.
+5. **Scénario** : une scène de `NOM.scenes.json`, un fichier de commandes (7.2), ou des lignes tapées dans la fenêtre. **Vérifier** le contrôle sans rien envoyer.
+
+- Fermer la fenêtre arrête les morceaux ; le live du DJ mis de côté revient en pause.
+- **Couper** les micros demande un orateur ou un DJ dans le salon.
+- Pas de jingles ni de micro dans cette fenêtre : la voix du DJ se fait dans la page.
+
 ## 8. Liste de contrôle avant un spectacle (créateur)
 
 1. Le serveur de présence tourne ; la page s'y connecte (la fenêtre Voix ou l'état de la page le montre).

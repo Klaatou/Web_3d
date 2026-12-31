@@ -112,6 +112,18 @@ try:
     asyncio.run(depuis())
     u2 = [m["url"] for t, m in recu2 if m.get("url")]
     rapport(u2 == [base + "/dj-a.wav"], "--from 3 : seulement le troisieme morceau", u2)
+    # 1.17.10 : en boucle, un nombre impair de morceaux : jamais le nom du fichier qui joue
+    recu4 = []
+    async def en_boucle():
+        tache = asyncio.ensure_future(ecoute(port, 7.0, recu4))
+        await asyncio.sleep(0.3)
+        pr = regie(["--server", f"ws://127.0.0.1:{port}", "--room", SALON, "--zone", "scene", "--dir", d, "--publish", tmp / "site6", "--url-base", base, "--key", CLE, "--from", "3", "--loop", "--overlap", "0.3"])
+        await tache
+        pr.kill()
+        pr.communicate()
+    asyncio.run(en_boucle())
+    u4 = [m["url"] for t, m in recu4 if m.get("url")]
+    rapport(len(u4) >= 3 and all(a != b for a, b in zip(u4, u4[1:])), "--loop, trois morceaux : le nom change a chaque lancement", u4)
     vide = tmp / "vide"; vide.mkdir()
     (tmp / "casse").mkdir(); (tmp / "casse" / "x.mp3").write_bytes(b"pas du son")
     for nom, args, mot in (("dossier vide", ["--dir", vide], "aucun fichier son"), ("duree illisible", ["--dir", tmp / "casse"], "duree illisible"), ("overlap hors limites", ["--dir", d, "--overlap", "99"], "overlap"), ("dossier absent", ["--dir", tmp / "absent"], "introuvable")):

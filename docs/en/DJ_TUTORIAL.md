@@ -490,6 +490,24 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRE
 
 An unknown group is refused before any connection; `--dry-run` shows the spotlights of each group. A presence server 1.15.70 or later is needed. The same commands are used by the DJ scenes (5.6).
 
+### 7.3 The control desk in a window (1.17.10)
+
+The same orders, with buttons:
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie_gui.py
+```
+
+1. **Choose the folder of the region** (the one that holds `NOM.config.json`): the server, the room and the zones are read in its files.
+2. **Enter the room key**, then **Connect**. The key is never saved; it must be entered each time.
+3. **Lights and sounds**: one line per zone, with its state. What the DJ does in the page shows here too.
+4. **Tracks**: choose the music zone (`live` key), the folder of the tracks and the web address of the region, then **Start**. A double-click goes to a track of the list; **Pause**, **Next**, **Stop**, **Loop**. The tracks are copied into the `regie` subfolder of the region: this folder must be the one the site shows, not a working copy.
+5. **Scenario**: a scene of `NOM.scenes.json`, a file of commands (7.2), or lines typed in the window. **Check** controls it without sending anything.
+
+- Closing the window stops the tracks; the DJ's live set aside comes back paused.
+- **Cut** for the microphones needs a speaker or a DJ in the room.
+- No jingles and no microphone in this window: the DJ's voice goes through the page.
+
 ## 8. Pre-show checklist (creator)
 
 1. The presence server is running; the page connects to it (the Voice window or the page state shows it).
