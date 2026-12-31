@@ -777,3 +777,20 @@ Pour le créateur, sans passer par le viewer. Avec Edge ou Chrome, la page ouver
 **Le bouton Zones manque ?** Il faut `"Creator": true` dans `NOM.config.json`, ou la clé du salon. **Une erreur ?** L'ancien fichier est à côté, sous le nom `NOM.zones.bak.json`.
 
 Détails : `MANUEL.md` § 7.77.
+
+## 37. Rendre une région privée, avec un mot de passe
+
+**Je veux que seules les personnes qui ont le mot de passe entrent dans ma région.** À faire sur le PC qui a le dossier du site, avec Edge ou Chrome.
+
+1. Entrer dans la région en créateur (`"Creator": true` dans `NOM.config.json`, ou clé du salon).
+2. **Menu**, **Région privée**.
+3. Taper le mot de passe, puis **Enregistrer**. La première fois, choisir le dossier de la région.
+4. Donner l'adresse et le mot de passe à l'invité.
+
+**Reprendre l'accès après la visite** : même fenêtre, un nouveau mot de passe. L'ancien ne marche plus.
+
+**La rouvrir** : même fenêtre, **Ouvrir à tous**.
+
+**Elle est encore sur la carte ?** Lancer `python glb2html.py --scan-sites DOSSIER_SITES`.
+
+Cela écarte les curieux ; les fichiers de la région ne sont pas chiffrés. Détails : `MANUEL.md` § 7.78.

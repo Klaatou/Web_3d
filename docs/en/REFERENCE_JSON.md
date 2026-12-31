@@ -147,6 +147,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `noImport`     | yes / no | `false`    | 1.15.280: `true` keeps **Import GLB** for the creator; without this key, any visitor in walk mode can import a GLB (`noEdit` forbids it too); the presence server also refuses | by hand, `tools/config_regions.py` |
 | `noGuide`      | yes / no | `false`    | 1.16.98: `true`: Orbia, the AI guide, does not come to this region (`MANUAL.md` § 10.33); read by `orbia.py`, no effect on the page | by hand, `tools/config_regions.py` |
 | `noDrive`      | yes / no | `false`    | 1.15.247: `true` forbids visitors to **drive** an object (independent of `noEdit`); the creator keeps everything, the presence server also refuses (`MANUAL.md` § 7.74); written by `--no-drive-objects` | `--no-drive-objects` / `--allow-drive-objects` |
+| `password`     | text      | absent     | 1.17.16: private region: password asked at the entrance, in clear or scrambled (`sha256:...`, written by the page); empty or absent: open region (`MANUAL.md` § 7.78) | **Private region** window of the page, by hand |
 
 **World map**
 

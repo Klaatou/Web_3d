@@ -2153,6 +2153,19 @@ Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**,
 
 Pas encore dans la page : copier un fichier image dans la région, le balayage d'un projecteur, les scènes, le trou et le niveau de la mer. Pour cela : le viewer (§ 5) ou le fichier. Essayé : `tests/zones_deplacer.py`, `tests/zones_creer.py`.
 
+### 7.78 Région privée : un mot de passe à l'entrée (1.17.16)
+
+Avec une clé `password` dans `NOM.config.json`, la page demande le mot de passe avant de charger quoi que ce soit d'autre : ni modèle, ni zones, ni nom de la région. Le navigateur le retient. Le serveur de présence n'y est pour rien : il sert au chat et aux avatars, comme ailleurs.
+
+- **Le mettre ou le changer** : créateur (`"Creator": true` ou clé du salon), en promenade, **Menu**, **Objets**, **Région privée**. La page écrit dans le dossier de la région, comme le mode « Zones » (§ 7.77) : Edge ou Chrome, sur le PC qui a ce dossier. Le mot de passe y est brouillé ; l'ancien fichier reste en `NOM.config.bak.json`.
+- **À la main** : `"password": "le mot"`. Il est alors lisible par qui ouvre le fichier.
+- **Après un changement**, l'ancien mot ne marche plus, même dans un navigateur qui l'avait retenu. Un invité encore là est renvoyé à l'entrée dans la minute. Une région qui était ouverte ne renvoie personne : ceux qui y sont restent jusqu'à leur F5.
+- **Ouvrir à tous** vide la clé.
+- **La carte** : `glb2html.py --scan-sites` n'y met pas une région privée, et l'en retire ; sa place (x, y) est affichée. Refaire la page avec `glb2html.py` garde le mot de passe.
+- **Ce que ça protège** : l'entrée, contre les curieux. Les fichiers ne sont pas chiffrés : qui connaît leur adresse peut les télécharger. Une page autonome n'a pas de mot de passe.
+
+Essayé : `tests/region_privee.py`.
+
 ## 8. Charger une région en tuiles dans la page (`glb2html.py --tiles`, v30)
 
 Une région de plusieurs centaines de Mo ou de plusieurs Go ne tient pas dans un navigateur : après `glb2tiles.py` (§ 4.1), la **coquille** charge seulement les tuiles proches de l'avatar et décharge les lointaines, et (v31) affiche au loin la **vue d'ensemble légère** `NOM.overview.glb` quand elle existe. Sans le champ `tiles` dans `NOM.config.json`, la page se comporte exactement comme avant (un seul `NOM.glb`).

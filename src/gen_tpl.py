@@ -1646,6 +1646,12 @@ def scan_sites(root, dry, prune=False):
             continue
         stem = cf.name[:-len(".config.json")]
         name = "/".join(rel.parts[:-1] + (stem,))
+        if str(c.get("password") or "").strip():      # 1.17.16 : region privee : pas sur la carte
+            url = "index.html?region=" + name
+            la = [r for r in data if r.get("url") == url or (c.get("room") and r.get("room") == str(c["room"]).strip()[:64] and local(r.get("url")))]
+            data = [r for r in data if not any(r is x for x in la)]
+            print(_tr("py.glb2html.scan.private", name) + "".join(_tr("py.glb2html.scan.private.off", r.get("name"), r.get("x"), r.get("y")) for r in la))
+            continue
         img = next((cf.with_name(stem + e) for e in SCAN_IMG if cf.with_name(stem + e).is_file()), None)
         found.append({"name": str(c.get("title") or "").strip()[:60] or stem, "url": "index.html?region=" + name, "room": str(c.get("room") or "").strip()[:64],
                       "presence": str(c.get("presenceUrl") or ""), "thumb": urllib.parse.quote(img.relative_to(root).as_posix()) if img else ""})
@@ -1910,6 +1916,30 @@ const BOOT = await (async () => {
   document.getElementById('msg').textContent = tr('page.shell.noregion', own.config);
   throw new Error('region');
 })();
+// 1.17.16 : region privee : « password » de X.config.json, ecrit en clair ou brouille (« sha256:sel:empreinte »). Rien d'autre n'est charge avant le bon mot de passe, retenu par ce navigateur. Cela ecarte les curieux ; ce n'est
+// pas un coffre : qui connait l'adresse d'un fichier de la region peut toujours le telecharger
+const PRIVE = (() => {
+  const hex = s => {   // SHA-256 : crypto.subtle n'existe pas en http
+    const b = [...new TextEncoder().encode(s)], n = b.length * 8, K = [], H = [], R = (x, k) => (x >>> k) | (x << (32 - k)), f = x => ((x - Math.floor(x)) * 4294967296) | 0;
+    for (let p = 2; K.length < 64; p++) { let ok = true; for (let d = 2; d * d <= p; d++) if (p % d === 0) { ok = false; break; } if (ok) { if (H.length < 8) H.push(f(Math.sqrt(p))); K.push(f(Math.cbrt(p))); } }
+    b.push(128); while (b.length % 64 !== 56) b.push(0); for (const x of [Math.floor(n / 4294967296), n]) b.push((x >>> 24) & 255, (x >>> 16) & 255, (x >>> 8) & 255, x & 255);
+    for (let i = 0; i < b.length; i += 64) {
+      const w = []; for (let t = 0; t < 64; t++) { if (t < 16) w[t] = (b[i + t * 4] << 24) | (b[i + t * 4 + 1] << 16) | (b[i + t * 4 + 2] << 8) | b[i + t * 4 + 3]; else { const x = w[t - 15], y = w[t - 2]; w[t] = (w[t - 16] + (R(x, 7) ^ R(x, 18) ^ (x >>> 3)) + w[t - 7] + (R(y, 17) ^ R(y, 19) ^ (y >>> 10))) | 0; } }
+      let [a, c, d, e, g, h, j, k] = H;
+      for (let t = 0; t < 64; t++) { const u = (k + (R(g, 6) ^ R(g, 11) ^ R(g, 25)) + ((g & h) ^ (~g & j)) + K[t] + w[t]) | 0, v = ((R(a, 2) ^ R(a, 13) ^ R(a, 22)) + ((a & c) ^ (a & d) ^ (c & d))) | 0; k = j; j = h; h = g; g = (e + u) | 0; e = d; d = c; c = a; a = (u + v) | 0; }
+      [a, c, d, e, g, h, j, k].forEach((x, q) => { H[q] = (H[q] + x) | 0; });
+    }
+    return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+  };
+  const net = m => String(m === undefined || m === null ? '' : m).normalize('NFC').trim(), cle = 'web3d_priv_' + new URL(BOOT.config, location.href).pathname;
+  return {
+    cle, net,
+    brouille(mot) { const s = [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join(''); return 'sha256:' + s + ':' + hex(s + ':' + net(mot)); },
+    bon(attendu, mot) { const a = net(attendu), p = /^sha256:([0-9a-f]+):([0-9a-f]{64})$/i.exec(a); if (!net(mot)) return false; return p ? hex(p[1] + ':' + net(mot)) === p[2].toLowerCase() : a === net(mot); },
+    lu() { try { return localStorage.getItem(cle) || ''; } catch (e) { return ''; } },
+    retient(mot) { try { if (mot) localStorage.setItem(cle, net(mot)); else localStorage.removeItem(cle); } catch (e) {} }
+  };
+})();
 const C = await (async () => {
   const fail = (nom, raison) => { document.getElementById('msg').textContent = tr('page.shell.notfound', nom, raison); throw new Error(nom + ' : ' + raison); };
   let r = BOOT.res;
@@ -1918,6 +1948,12 @@ const C = await (async () => {
     if (!r.ok) fail(BOOT.config, 'HTTP ' + r.status);
   }
   const cfg = await r.json();
+  if (PRIVE.net(cfg.password) && !PRIVE.bon(cfg.password, PRIVE.lu())) await new Promise(entre => {
+    const msg = document.getElementById('msg'), f = document.createElement('form'), l = document.createElement('label'), i = document.createElement('input'), b = document.createElement('button'), d = document.createElement('div');
+    f.id = 'privForm'; l.textContent = tr('page.priv.ask'); i.type = 'password'; i.autocomplete = 'current-password'; i.id = 'privMot'; l.htmlFor = i.id; b.type = 'submit'; b.textContent = tr('page.priv.enter'); d.setAttribute('role', 'alert'); d.textContent = PRIVE.lu() ? tr('page.priv.changed') : '';
+    f.append(l, i, b, d); msg.textContent = ''; msg.append(f); i.focus();
+    f.onsubmit = e => { e.preventDefault(); if (!PRIVE.bon(cfg.password, i.value)) { d.textContent = tr('page.priv.bad'); i.select(); return; } PRIVE.retient(i.value); msg.textContent = tr('page.loading'); entre(); };
+  });
   cfg.imageBase = BOOT.dir || '';   // les images des zones « image » se cherchent dans le dossier de la région (à côté du .glb)
   if (cfg.tiles && BOOT.dir) cfg.tiles = BOOT.dir + cfg.tiles;   // région dans un sous-dossier : les chemins de la config sont relatifs à ce dossier
   // zones relues à chaque ouverture : X.zones.json, sinon zones.json du même dossier, sinon aucune
@@ -2543,6 +2579,12 @@ def generate_tiles(tiles_path: pathlib.Path, doc, out_path: pathlib.Path, vendor
 def write_config(cfg_path: pathlib.Path, name: str, kw):
     """Écrit <page>.config.json = le dictionnaire cfg de la page modulaire (carte comprise, zones exclues), JSON sans BOM."""
     cfg = build_cfg(name, **kw, modular=True)
+    try:      # 1.17.16 : une region privee le reste quand sa page est refaite
+        mot = json.loads(cfg_path.read_text(encoding="utf-8-sig")).get("password")
+        if mot and "password" not in cfg:
+            cfg["password"] = mot
+    except (OSError, ValueError, AttributeError):
+        pass
     ecrire_avec_bak(cfg_path, json.dumps(cfg, ensure_ascii=False, indent=1).encode("utf-8"))   # 1.13.13 : ancien fichier garde en .bak s'il change
     return cfg
 

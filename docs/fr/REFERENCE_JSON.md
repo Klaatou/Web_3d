@@ -147,6 +147,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `noImport`     | oui / non | `false`    | 1.15.280 : `true` réserve **Importer GLB** au créateur ; sans cette clé, tout visiteur en promenade peut importer un GLB (`noEdit` l'interdit aussi) ; le serveur de présence refuse aussi | à la main, `tools/config_regions.py` |
 | `noGuide`      | oui / non | `false`    | 1.16.98 : `true` : Orbia, le guide IA, ne vient pas dans cette région (`MANUEL.md` § 10.33) ; lu par `orbia.py`, sans effet sur la page | à la main, `tools/config_regions.py` |
 | `noDrive`      | oui / non | `false`    | 1.15.247 : `true` interdit aux visiteurs de **conduire** un objet (indépendant de `noEdit`) ; le créateur garde tout, le serveur de présence refuse aussi (`MANUEL.md` § 7.74) ; écrit par `--no-drive-objects` | `--no-drive-objects` / `--allow-drive-objects` |
+| `password`     | texte     | absent     | 1.17.16 : région privée : mot de passe demandé à l'entrée, en clair ou brouillé (`sha256:...`, écrit par la page) ; vide ou absent : région ouverte (`MANUEL.md` § 7.78) | fenêtre **Région privée** de la page, à la main |
 
 **Carte des mondes**
 

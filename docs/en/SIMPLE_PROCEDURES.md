@@ -777,3 +777,20 @@ For the creator, without going through the viewer. With Edge or Chrome, the page
 **The Zones button is missing?** It takes `"Creator": true` in `NOM.config.json`, or the room key. **A mistake?** The previous file is next to it, under the name `NOM.zones.bak.json`.
 
 Details: `MANUAL.md` § 7.77.
+
+## 37. Making a region private, with a password
+
+**I want only the people who have the password to enter my region.** To do on the PC that has the folder of the site, with Edge or Chrome.
+
+1. Enter the region as its creator (`"Creator": true` in `NOM.config.json`, or room key).
+2. **Menu**, **Private region**.
+3. Type the password, then **Save**. The first time, choose the folder of the region.
+4. Give the address and the password to the guest.
+
+**Taking the access back after the visit**: same window, a new password. The old one no longer works.
+
+**Opening it again**: same window, **Open to all**.
+
+**Is it still on the map?** Run `python glb2html.py --scan-sites SITES_FOLDER`.
+
+This keeps the curious out; the files of the region are not encrypted. Details: `MANUAL.md` § 7.78.

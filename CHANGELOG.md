@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.16 - Private region
+- Asked by Klaatou. **A password at the entrance of a region**: `password` key of `NOM.config.json`. The page asks for it before loading the rest, and the browser remembers it. Nothing depends on the presence server.
+- **"Private region" window** (Menu, Objects, creator): change the password or open to all. The old word no longer works, and a guest still there is sent back to the entrance within a minute.
+- **Map**: `glb2html.py --scan-sites` does not put a private region on it, and removes it. A page made again keeps the password.
+- This keeps the curious out: the files are not encrypted.
+- Tests: `tests/region_privee.py` (new). **Not tried**: Windows, Edge, phone, a real site.
+
 ### 31/12/2026: 1.17.15 - Orbia and the assistant: language and map
 - Reported by Klaatou. **"Which regions do you know?"**: the map was not given to the AI, in any language; it said it did not know it. It now receives the number of regions, the categories and five examples, and says why it does not give the full list: its messages are too short. Before, it invented other reasons.
 - **It no longer repeats itself**: an instruction forbids it to copy its previous answer when the visitor insists.

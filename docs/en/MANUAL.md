@@ -2153,6 +2153,19 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 
 Not yet in the page: copying an image file into the region, the sweep of a spotlight, the scenes, the hole and the level of the sea. For that: the viewer (§ 5) or the file. Tried: `tests/zones_deplacer.py`, `tests/zones_creer.py`.
 
+### 7.78 Private region: a password at the entrance (1.17.16)
+
+With a `password` key in `NOM.config.json`, the page asks for the password before loading anything else: neither model, nor zones, nor name of the region. The browser remembers it. The presence server has no part in it: it serves the chat and the avatars, as elsewhere.
+
+- **Setting or changing it**: creator (`"Creator": true` or room key), while walking, **Menu**, **Objects**, **Private region**. The page writes in the folder of the region, like the "Zones" mode (§ 7.77): Edge or Chrome, on the PC that has this folder. The password is scrambled there; the previous file stays as `NOM.config.bak.json`.
+- **By hand**: `"password": "the word"`. Whoever opens the file can then read it.
+- **After a change**, the old word no longer works, even in a browser that remembered it. A guest still there is sent back to the entrance within a minute. A region that was open sends nobody back: those inside stay until their F5.
+- **Open to all** empties the key.
+- **The map**: `glb2html.py --scan-sites` does not put a private region on it, and removes it; its place (x, y) is printed. Making the page again with `glb2html.py` keeps the password.
+- **What it protects**: the entrance, against the curious. The files are not encrypted: whoever knows their address can download them. A standalone page has no password.
+
+Tried: `tests/region_privee.py`.
+
 ## 8. Load a tiled region in the page (`glb2html.py --tiles`, v30)
 
 A region of several hundred MB or several GB does not fit in a browser: after `glb2tiles.py` (§ 4.1), the **shell** loads only the tiles close to the avatar and unloads the distant ones, and (v31) shows in the distance the **light overview** `NOM.overview.glb` when it exists. Without the `tiles` field in `NOM.config.json`, the page behaves exactly as before (a single `NOM.glb`).

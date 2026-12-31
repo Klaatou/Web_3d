@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.16 - Région privée
+- Demandé par Klaatou. **Un mot de passe à l'entrée d'une région** : clé `password` de `NOM.config.json`. La page le demande avant de charger le reste, et le navigateur le retient. Rien ne dépend du serveur de présence.
+- **Fenêtre « Région privée »** (Menu, Objets, créateur) : changer le mot de passe ou ouvrir à tous. L'ancien mot ne marche plus, et un invité encore là est renvoyé à l'entrée dans la minute.
+- **Carte** : `glb2html.py --scan-sites` n'y met pas une région privée, et l'en retire. Une page refaite garde le mot de passe.
+- Cela écarte les curieux : les fichiers ne sont pas chiffrés.
+- Tests : `tests/region_privee.py` (nouveau). **Non essayé** : Windows, Edge, téléphone, un vrai site.
+
 ### 31/12/2026 : 1.17.15 - Orbia et l'assistant : langue et carte
 - Signalé par Klaatou. **« Quelles régions connais-tu ? »** : la carte n'était pas donnée à l'IA, dans aucune langue ; elle disait ne pas la connaître. Elle reçoit maintenant le nombre de régions, les catégories et cinq exemples, et dit pourquoi elle ne donne pas la liste entière : ses messages sont trop courts. Avant, elle inventait d'autres raisons.
 - **Elle ne se répète plus** : une consigne lui interdit de recopier sa réponse d'avant quand le visiteur insiste.

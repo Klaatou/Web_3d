@@ -825,6 +825,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 31/12/2026 |            | 1.17.13 | Lot 1.17.13 : poser une sauvegarde dans la région, vue de tous ; plusieurs petits imports arrivent tous |
 | 31/12/2026 |            | 1.17.14 | Lot 1.17.14 : « Orbia, oublie-moi » : elle ne s'approche plus ; le journal reste entier |
 | 31/12/2026 |            | 1.17.15 | Lot 1.17.15 : Orbia répond dans la langue et l'alphabet de la question, et sait dire quelles régions elle connaît |
+| 31/12/2026 |            | 1.17.16 | Lot 1.17.16 : région privée : un mot de passe à l'entrée, changé depuis la page |
 
 ## Commandes utiles
 

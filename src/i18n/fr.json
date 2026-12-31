@@ -3677,5 +3677,22 @@
   "page.ver.rest": "Non posé ({0}) : ce qui touche aux objets de la région, ou est réservé au créateur. « En faire ma version » le montre.",
   "page.ver.refused": "Refusés, plus de place pour des imports dans cette région : {0}",
   "page.ver.lotoff": "Retirer mes objets posés",
-  "page.ver.lotgone": "Coupure trop longue : vos objets posés ont quitté la région. Restaurez votre fichier pour les remettre."
+  "page.ver.lotgone": "Coupure trop longue : vos objets posés ont quitté la région. Restaurez votre fichier pour les remettre.",
+  "page.priv.btn": "Région privée",
+  "page.priv.tip": "Mettre un mot de passe à l'entrée de cette région, le changer ou l'enlever (créateur)",
+  "page.priv.ask": "Région privée : mot de passe",
+  "page.priv.enter": "Entrer",
+  "page.priv.bad": "Mot de passe incorrect.",
+  "page.priv.changed": "Le mot de passe a changé.",
+  "page.priv.on": "Cette région est privée : il faut le mot de passe pour entrer.",
+  "page.priv.off": "Cette région est ouverte à tous.",
+  "page.priv.new": "Nouveau mot de passe :",
+  "page.priv.save": "Enregistrer",
+  "page.priv.open": "Ouvrir à tous",
+  "page.priv.saved": "Mot de passe enregistré. L'ancien ne marche plus ; un invité encore là est renvoyé à l'entrée dans la minute.",
+  "page.priv.opened": "La région est ouverte à tous.",
+  "page.priv.hand": "La page ne peut pas écrire dans le dossier. À mettre à la main dans {0} : {1}",
+  "page.priv.map": "Elle est encore sur la carte des mondes : glb2html.py --scan-sites l'en retire.",
+  "py.glb2html.scan.private": "  {0} : région privée (password), pas sur la carte",
+  "py.glb2html.scan.private.off": " ; fiche « {0} » retirée (place {1}, {2})"
 }

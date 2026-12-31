@@ -49,6 +49,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | prendre / conduire un objet (clic sur l'objet, U, J, pavé de déplacement, Y, vol, tuiles) | `MANUEL.md` § 7.70 ; `PROCEDURES.md` § 10 |
 | choisir une ou plusieurs parties d'un objet (Élément, Maj + clic, Élargir) | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 10 |
 | ajouter, créer, déplacer, régler, copier ou supprimer un portail, un tableau, un écran, un son, une lumière ou un point d'arrivée dans sa région, depuis la page | `PROCEDURES_SIMPLES.md` § 36 ; `MANUEL.md` § 7.77 |
+| rendre une région privée, avec un mot de passe à l'entrée, et le changer | `PROCEDURES_SIMPLES.md` § 37 ; `MANUEL.md` § 7.78 |
 | poser, mettre, ajouter ou importer un objet, un meuble, un GLB dans une région (tout visiteur, sauf interdiction) | `PROCEDURES_SIMPLES.md` § 35 ; `MANUEL.md` § 7.72 |
 | effacer, rendre fantôme, restaurer un objet | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 14 |
 | exporter un objet, une tuile ou la région corrigée, et remplacer le GLB | `MANUEL.md` § 7.73 ; `PROCEDURES.md` § 14 |

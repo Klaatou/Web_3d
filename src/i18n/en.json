@@ -3677,5 +3677,22 @@
   "page.ver.rest": "Not placed ({0}): what concerns the objects of the region, or is reserved for the creator. \"Make it my version\" shows it.",
   "page.ver.refused": "Refused, no room left for imports in this region: {0}",
   "page.ver.lotoff": "Remove my placed objects",
-  "page.ver.lotgone": "The cut was too long: your placed objects have left the region. Restore your file to put them back."
+  "page.ver.lotgone": "The cut was too long: your placed objects have left the region. Restore your file to put them back.",
+  "page.priv.btn": "Private region",
+  "page.priv.tip": "Put a password at the entrance of this region, change it or remove it (creator)",
+  "page.priv.ask": "Private region: password",
+  "page.priv.enter": "Enter",
+  "page.priv.bad": "Wrong password.",
+  "page.priv.changed": "The password has changed.",
+  "page.priv.on": "This region is private: the password is needed to enter.",
+  "page.priv.off": "This region is open to all.",
+  "page.priv.new": "New password:",
+  "page.priv.save": "Save",
+  "page.priv.open": "Open to all",
+  "page.priv.saved": "Password saved. The old one no longer works; a guest still here is sent back to the entrance within a minute.",
+  "page.priv.opened": "The region is open to all.",
+  "page.priv.hand": "The page cannot write in the folder. To put by hand in {0}: {1}",
+  "page.priv.map": "It is still on the world map: glb2html.py --scan-sites removes it.",
+  "py.glb2html.scan.private": "  {0}: private region (password), not on the map",
+  "py.glb2html.scan.private.off": "; entry \"{0}\" removed (place {1}, {2})"
 }

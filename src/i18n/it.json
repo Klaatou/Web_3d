@@ -3297,5 +3297,22 @@
  "page.ver.rest": "Non posato ({0}): ciò che riguarda gli oggetti della regione o è riservato al creatore. «Farne la mia versione» lo mostra.",
  "page.ver.refused": "Rifiutati, non c'è più spazio per importazioni in questa regione: {0}",
  "page.ver.lotoff": "Togliere i miei oggetti posati",
- "page.ver.lotgone": "Interruzione troppo lunga: i tuoi oggetti posati hanno lasciato la regione. Ripristina il tuo file per rimetterli."
+ "page.ver.lotgone": "Interruzione troppo lunga: i tuoi oggetti posati hanno lasciato la regione. Ripristina il tuo file per rimetterli.",
+ "page.priv.btn": "Regione privata",
+ "page.priv.tip": "Mettere una password all'ingresso di questa regione, cambiarla o toglierla (creatore)",
+ "page.priv.ask": "Regione privata: password",
+ "page.priv.enter": "Entra",
+ "page.priv.bad": "Password errata.",
+ "page.priv.changed": "La password è cambiata.",
+ "page.priv.on": "Questa regione è privata: serve la password per entrare.",
+ "page.priv.off": "Questa regione è aperta a tutti.",
+ "page.priv.new": "Nuova password:",
+ "page.priv.save": "Salva",
+ "page.priv.open": "Aprire a tutti",
+ "page.priv.saved": "Password salvata. Quella vecchia non funziona più; un ospite ancora presente torna all'ingresso entro un minuto.",
+ "page.priv.opened": "La regione è aperta a tutti.",
+ "page.priv.hand": "La pagina non può scrivere nella cartella. Da mettere a mano in {0}: {1}",
+ "page.priv.map": "È ancora sulla mappa dei mondi: glb2html.py --scan-sites la toglie.",
+ "py.glb2html.scan.private": "  {0}: regione privata (password), non sulla mappa",
+ "py.glb2html.scan.private.off": "; scheda «{0}» tolta (posto {1}, {2})"
 }

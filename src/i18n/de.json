@@ -3297,5 +3297,22 @@
  "page.ver.rest": "Nicht abgestellt ({0}): was Objekte der Region betrifft oder dem Ersteller vorbehalten ist. „Als meine Version öffnen“ zeigt es.",
  "page.ver.refused": "Abgelehnt, kein Platz mehr für Importe in dieser Region: {0}",
  "page.ver.lotoff": "Meine abgestellten Objekte entfernen",
- "page.ver.lotgone": "Zu lange Unterbrechung: Ihre abgestellten Objekte sind weg. Stellen Sie Ihre Datei wieder her, um sie zurückzuholen."
+ "page.ver.lotgone": "Zu lange Unterbrechung: Ihre abgestellten Objekte sind weg. Stellen Sie Ihre Datei wieder her, um sie zurückzuholen.",
+ "page.priv.btn": "Private Region",
+ "page.priv.tip": "Ein Passwort für den Zugang zu dieser Region setzen, ändern oder entfernen (Ersteller)",
+ "page.priv.ask": "Private Region: Passwort",
+ "page.priv.enter": "Eintreten",
+ "page.priv.bad": "Falsches Passwort.",
+ "page.priv.changed": "Das Passwort wurde geändert.",
+ "page.priv.on": "Diese Region ist privat: Zum Eintreten ist das Passwort nötig.",
+ "page.priv.off": "Diese Region ist für alle offen.",
+ "page.priv.new": "Neues Passwort:",
+ "page.priv.save": "Speichern",
+ "page.priv.open": "Für alle öffnen",
+ "page.priv.saved": "Passwort gespeichert. Das alte gilt nicht mehr; ein noch anwesender Gast landet binnen einer Minute wieder am Eingang.",
+ "page.priv.opened": "Die Region ist für alle offen.",
+ "page.priv.hand": "Die Seite kann nicht in den Ordner schreiben. Von Hand in {0} eintragen: {1}",
+ "page.priv.map": "Sie ist noch auf der Weltkarte: glb2html.py --scan-sites entfernt sie.",
+ "py.glb2html.scan.private": "  {0}: private Region (password), nicht auf der Karte",
+ "py.glb2html.scan.private.off": "; Eintrag „{0}“ entfernt (Platz {1}, {2})"
 }
