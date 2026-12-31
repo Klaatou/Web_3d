@@ -2109,10 +2109,11 @@ En promenade, **Menu**, **Objets**, **Versions**. La fenêtre liste ce que **vou
 - **Dans une région en ligne** (1.16.94, `presence_server.py` 1.16.94) : la restauration ouvre une **version**, sous votre pseudo. Elle part de la région telle que son créateur la garde, sans les essais passagers des autres, plus votre fichier. Les visiteurs présents reçoivent un message ; dans la même fenêtre, chacun affiche **La région** ou une version, et change quand il veut. Une étiquette en haut de l'écran rappelle la version affichée ; un clic dessus revient à la région.
 - **Ce qui se passe dans une version** : ceux qui l'affichent peuvent la modifier ensemble, et eux seuls le voient ; le même objet peut être déplacé autrement dans la région. Portes, interrupteurs et objets conduits restent vus par tous, en temps réel, sauf un GLB importé dans une version, qui n'existe que là. Tout le monde se voit et se parle ; quelqu'un peut donc sembler assis dans le vide. Le créateur qui affiche une version peut l'exporter (§ 7.73).
 - **Fin d'une version** : bouton **Fermer ma version**, ou une minute après le départ de l'auteur (une coupure ou un F5 ne la ferme pas). Chacun revient à la région ; le serveur n'en garde rien. Une version par visiteur, dix par région. Tant qu'un DJ est actif, tout le monde est dans la région, et les versions se rouvrent ensuite.
+- **Emporter ses objets dans une autre région** (1.17.12) : restaurer le zip là-bas, accepter l'avertissement, puis **Amener tout devant moi**. Tous vos objets importés arrivent ensemble, avec les mêmes places entre eux, en main d'un seul bloc ; U les pose. Ensuite, chacun se reprend seul avec Prendre, ou tous ensemble avec **Tout prendre sur place**. Les objets de l'ancienne région qui n'existent pas ici sont listés et laissés. Un nouvel enregistrement appartient à la nouvelle région, avec ses places à elle. Essayé : `tests/imports_ici.py`.
 - **Contenu** : `sauvegarde.json` (places, effacés, réglages) et un dossier `imports`. Un zip refait par un autre outil est lu aussi.
 - **Essayé** : `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
-### 7.77 Déplacer les zones dans la page : mode « Zones » (1.17.11)
+### 7.77 Créer, déplacer et régler les zones dans la page : mode « Zones » (1.17.11, 1.17.12)
 
 Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**, **Objets**, **Zones**. Chaque zone porte une étiquette à son nom, jusqu'à 60 m, 40 au plus (les plus proches).
 
@@ -2121,19 +2122,33 @@ Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**,
 - **Tourner** : tableaux, écrans, panneaux, modèles et points d'arrivée (une flèche montre le sens du regard).
 - **Projecteur** : **Déplacer le point visé** choisit ce que les flèches bougent, le point éclairé ou le projecteur. Le trajet d'un balayage ne se règle pas ici.
 - **Sons de jour et de nuit** au même endroit : ils bougent ensemble.
-- **Annuler ce déplacement** remet la zone à sa place ; **U** ou **Poser** la lâche.
+- **Annuler les changements de cette zone** remet sa place et ses réglages ; **U** ou **Poser** la lâche.
 - **Une zone liée à un élément du modèle** (`mesh`) suit cet élément : elle ne se déplace pas ici.
 - **Pendant le mode**, portails, liens, portes et sons ne réagissent pas aux clics ; le double-clic téléporte toujours.
 
-**Enregistrer** écrit `NOM.zones.json` dans le dossier de la région, choisi une fois et retenu par le navigateur.
+**Ajouter une zone** (1.17.12) : la liste du pavé, sans zone choisie. Neuf genres : portail, lien, tableau, écran vidéo, modèle 3D, musique ou son, radio, projecteur, point d'arrivée. La zone apparaît à 3 m devant l'avatar, déjà choisie.
+
+- Un tableau ou un écran se plaque sur le mur visé au centre de l'écran, à moins de 10 m.
+- Un projecteur se place 4 m au-dessus de ce qu'il éclaire.
+- Le premier point d'arrivée d'une région s'appelle `default` : c'est l'entrée.
+
+**Réglages** ouvre une fiche : nom, fichier ou adresse, taille, rayon, déclenchement, et ce qui est propre au genre (couleur, intensité, portée, angle et groupe d'un projecteur, par exemple). Le résultat se voit aussitôt.
+
+- Une image, une vidéo, un modèle ou un dossier de sons doit déjà être dans le dossier de la région. Une image ou un modèle introuvable est signalé dans la fiche.
+- Ce qui n'est pas dans la fiche se règle dans le fichier et n'est jamais perdu : diaporama, balayage, radio à plusieurs flux, zone privée, pochette.
+
+**Copier** pose la copie à côté ; celle d'un tableau reste sur le même mur, et le point visé d'un projecteur suit. **Supprimer** retire la zone ; **Rétablir** fait revenir la dernière supprimée, jusqu'à l'enregistrement.
+
+**Enregistrer** écrit `NOM.zones.json` dans le dossier de la région, choisi une fois et retenu par le navigateur. Une région sans zones : le fichier est créé, et le dossier se reconnaît à son `NOM.config.json`.
 
 - L'ancien fichier est gardé en `NOM.zones.bak.json`, une seule copie, remplacée à chaque enregistrement.
-- Seules les places changées sont écrites : les zones privées, que la page ne voit pas, et les autres clés restent. Un dossier sans ce fichier, ou un fichier qui n'a pas les mêmes zones, est refusé et rien n'est écrit.
+- Seul ce qui a changé est écrit : les zones privées, que la page ne voit pas, et les autres clés restent. Une zone réglée qui était à l'ancien format (`type`, `target`) passe au format actuel. Après une suppression, les zones sans `id` reçoivent celui que la page leur donnait. Un dossier sans ce fichier, ou un fichier qui n'a pas les mêmes zones, est refusé et rien n'est écrit.
 - Il faut Edge ou Chrome, et une page ouverte en `https` ou sur `localhost`. Ailleurs, le fichier est téléchargé : le copier dans le dossier de la région.
 - **Le dossier choisi doit être celui que le site montre.** Chez un hébergeur, enregistrer dans la copie du PC, puis l'envoyer.
-- Avant l'enregistrement, vous seul voyez les déplacements, et un F5 les efface. Après, les visiteurs les voient en rechargeant la page.
+- Avant l'enregistrement, vous seul voyez les changements, et un F5 les efface. La région reste ouverte aux visiteurs pendant ce temps.
+- Après, les visiteurs les voient en rechargeant la page. Quand le site montre déjà le nouveau fichier, une ligne du chat le dit à ceux qui sont là ; sinon, la page rappelle d'envoyer le fichier chez l'hébergeur.
 
-Pas encore dans la page : ajouter, copier ou supprimer une zone, changer ses réglages, le trou et le niveau de la mer. Pour cela : le viewer (§ 5) ou le fichier. Essayé : `tests/zones_deplacer.py`.
+Pas encore dans la page : copier un fichier image dans la région, le balayage d'un projecteur, les scènes, le trou et le niveau de la mer. Pour cela : le viewer (§ 5) ou le fichier. Essayé : `tests/zones_deplacer.py`, `tests/zones_creer.py`.
 
 ## 8. Charger une région en tuiles dans la page (`glb2html.py --tiles`, v30)
 

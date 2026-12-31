@@ -821,6 +821,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 31/12/2026 |            | 1.17.9 | Batch 1.17.9: Orbia gives her version; fingerprint test repaired |
 | 31/12/2026 |            | 1.17.10 | Batch 1.17.10: DJ control desk in a window, `tools/regie_gui.py` |
 | 31/12/2026 |            | 1.17.11 | Batch 1.17.11: moving the zones in the page and saving them |
+| 31/12/2026 |            | 1.17.12 | Batch 1.17.12: adding, setting, copying and deleting the zones in the page; "Bring everything in front of me" |
 
 ## Useful commands
 

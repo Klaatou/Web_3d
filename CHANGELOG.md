@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.12 - Creating the zones in the page
+- Asked by Klaatou. **"Zones" mode**: add a zone (nine kinds), set it in a form, copy it, delete it, bring it back. A picture goes flat on the wall aimed at. Only the zone touched is redrawn: the videos and images of the others do not restart.
+- **Region without zones**: the button is there too, and `NOM.zones.json` is created.
+- **File**: only the changed keys are written; unknown keys and private zones kept; the old format of a zone that was set moves to the current format; after a deletion, the zones without `id` or with a duplicate one keep their name.
+- **After saving**, if the site shows the new file, a chat line tells the visitors present to press F5; otherwise, the page reminds you to send it to the host. The presence server does not change.
+- **"Versions" window: "Bring everything in front of me"**: the imported objects of a save arrive together, with the same places between each other, in hand as one. **"Take everything in place"** takes them together again later.
+- Tests: `tests/zones_creer.py` and `tests/imports_ici.py` (new), and those of the zones, the saves, the versions and the pad. **Not tried**: Windows, Edge, phone, the sound of the added zones. To come: images dropped into the page, sweep and scenes, sea.
+
 ### 31/12/2026: 1.17.11 - Moving the zones in the page
 - Asked by Klaatou. **Menu, Zones** (creator): one label per zone, a click chooses it, the pad and the keys of "Take" move and turn it: portals, links, pictures, screens, models, sounds, radios, spotlights and their aimed point, arrival points.
 - **Save** writes `NOM.zones.json` in the folder of the region and keeps the previous one as `NOM.zones.bak.json`. Private zones, other keys, indentation and line endings of the file: kept. Wrong folder or different file: refused. Without access to the folder: download.

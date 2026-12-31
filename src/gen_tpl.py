@@ -1929,6 +1929,7 @@ const C = await (async () => {
       cfg.zones = liste.filter(z => z && (cfg.profile === 'private' || cfg.profile === 'perso' || !z.private)); cfg.zonesFile = nom; break;
     } catch (e) {}
   }
+  if (!cfg.zonesFile) cfg.zonesNew = BOOT.zones[0];   // 1.17.12 : region sans zones : le fichier que le mode « Zones » creera
   cfg.scenesUrl = BOOT.scenes || '';   // 1.15.72 : scenes du DJ (X.scenes.json), lues par la fenetre DJ seulement quand elle s'ouvre (pas de requete pour les visiteurs)
   cfg.particlesUrl = BOOT.particles || '';   // 1.15.243 : particules de l'OAR (X.particles.json, ecrit par oar2glb.py)
   cfg.doorsUrl = BOOT.doors || '';   // 1.15.272 : portes de l'OAR (X.doors.json, ecrit par oar2glb.py)

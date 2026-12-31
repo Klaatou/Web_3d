@@ -753,17 +753,27 @@ Les autres visiteurs le voient tout de suite. Il disparaît quand la région se 
 
 Détails : `MANUEL.md` § 7.72 et § 7.74.
 
-## 36. Déplacer un portail, un tableau ou une lumière dans ma région
+## 36. Ajouter, déplacer ou régler un portail, un tableau ou une lumière dans ma région
 
 Pour le créateur, sans passer par le viewer. Avec Edge ou Chrome, la page ouverte par l'adresse du site.
 
 1. Ouvrir sa région, se promener jusqu'à l'endroit.
 2. **Menu**, **Zones** : une étiquette apparaît sur chaque zone.
 3. **Cliquer sur l'étiquette** de la zone à déplacer. Son nom s'affiche en haut du pavé.
-4. **La déplacer** avec les flèches ; **Précis** pour aller au centimètre. **Annuler ce déplacement** la remet à sa place.
+4. **La déplacer** avec les flèches ; **Précis** pour aller au centimètre. **Annuler les changements de cette zone** la remet comme avant.
 5. **Enregistrer** : la première fois, choisir le dossier de la région, celui où est `NOM.zones.json`, et accepter la modification.
 6. **Fermer**. Les visiteurs voient le changement en rechargeant la page.
 
-**Le bouton Zones manque ?** Il faut `"Creator": true` dans `NOM.config.json`, ou la clé du salon, et une région qui a au moins une zone. **Une erreur ?** L'ancien fichier est à côté, sous le nom `NOM.zones.bak.json`.
+**Pour en ajouter une** :
+
+1. Pour un tableau, un écran ou un modèle, copier d'abord le fichier dans le dossier de la région.
+2. Se placer devant l'endroit. Pour un tableau, regarder le mur.
+3. **Menu**, **Zones**, puis choisir le genre dans **Ajouter une zone**.
+4. Remplir la fiche : nom, fichier ou adresse. Le résultat se voit aussitôt.
+5. Ajuster la place avec les flèches, puis **Enregistrer**.
+
+**Pour en changer une** : la choisir, puis **Réglages**. **Copier** en fait une deuxième à côté, **Supprimer** l'enlève.
+
+**Le bouton Zones manque ?** Il faut `"Creator": true` dans `NOM.config.json`, ou la clé du salon. **Une erreur ?** L'ancien fichier est à côté, sous le nom `NOM.zones.bak.json`.
 
 Détails : `MANUEL.md` § 7.77.

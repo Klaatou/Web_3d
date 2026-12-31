@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.12 - Créer les zones dans la page
+- Demandé par Klaatou. **Mode « Zones »** : ajouter une zone (neuf genres), la régler dans une fiche, la copier, la supprimer, la rétablir. Un tableau se plaque sur le mur visé. Seule la zone touchée est redessinée : les vidéos et les images des autres ne repartent pas.
+- **Région sans zones** : le bouton y est aussi, et `NOM.zones.json` est créé.
+- **Fichier** : seules les clés changées sont écrites ; clés inconnues et zones privées gardées ; l'ancien format d'une zone réglée passe au format actuel ; après une suppression, les zones sans `id` ou en double gardent leur nom.
+- **Après l'enregistrement**, si le site montre le nouveau fichier, une ligne du chat dit aux visiteurs présents de faire F5 ; sinon, la page rappelle de l'envoyer chez l'hébergeur. Le serveur de présence ne change pas.
+- **Fenêtre « Versions » : « Amener tout devant moi »** : les objets importés d'une sauvegarde arrivent ensemble, avec les mêmes places entre eux, en main d'un bloc. **« Tout prendre sur place »** les reprend ensemble plus tard.
+- Tests : `tests/zones_creer.py` et `tests/imports_ici.py` (nouveaux), et ceux des zones, des sauvegardes, des versions et du pavé. **Non essayé** : Windows, Edge, téléphone, le son des zones ajoutées. À venir : images glissées dans la page, balayage et scènes, mer.
+
 ### 31/12/2026 : 1.17.11 - Déplacer les zones dans la page
 - Demandé par Klaatou. **Menu, Zones** (créateur) : une étiquette par zone, un clic la choisit, le pavé et les touches de « Prendre » la déplacent et la tournent : portails, liens, tableaux, écrans, modèles, sons, radios, projecteurs et leur point visé, points d'arrivée.
 - **Enregistrer** écrit `NOM.zones.json` dans le dossier de la région et garde l'ancien en `NOM.zones.bak.json`. Zones privées, autres clés, retrait et fins de ligne du fichier : gardés. Mauvais dossier ou fichier différent : refusé. Sans accès au dossier : téléchargement.

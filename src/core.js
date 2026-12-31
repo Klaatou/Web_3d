@@ -4019,6 +4019,16 @@ function createViewer(container, cfg0, loader) {
     const abs = TL.on ? [] : [...R].filter(r => (r[0] === '@' ? !sonZone(r) : r.startsWith('lum:') ? !lumDe(r).length : !objFind(r)));   // en tuiles, un objet peut attendre sa tuile
     return { n: R.size - abs.length, absents: abs.map(r => versNom(r, null)), rate };
   }
+  // 1.17.12 : les objets importes par ce visiteur (ou rendus par sa sauvegarde), devant lui et en main d'un seul bloc : leurs places entre eux ne changent pas
+  function importsIci(surPlace) {
+    mienLire(); if (!walking || !model || zoneEditor || DRIVE.on) return { error: 'nowalk' }; if (!editOK()) return { error: 'noedit' }; if (CARRY.node) carryDrop(false); if (ZED.on) zedMode(false);
+    const N = [...IMP_NODES].filter(([r, n]) => MIEN.has(r) && MIEN.get(r).has('imp') && !DELETED.has(r) && !OBJ_HELD.has(r) && n.parent && n.visible).map(e => e[1]); if (!N.length) return { error: 'none' };
+    const b = new THREE.Box3(), q = new THREE.Box3(); for (const n of N) { n.updateWorldMatrix(true, true); b.union(q.setFromObject(n)); } if (b.isEmpty()) return { error: 'none' };
+    if (!carryTake(N[0], false, N.length > 1 ? N : undefined)) return { error: 'none' };
+    if (surPlace === true) return { n: N.length };
+    const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), d = Math.max(2, Math.hypot(s.x, s.z) / 2 + 2);
+    moveBy(W.pos.x - Math.sin(W.yaw) * d - c.x, W.pos.y - b.min.y, W.pos.z - Math.cos(W.yaw) * d - c.z); return { n: N.length };
+  }
   function modsKeep(ref, on) {
     if (!isCreator162() || typeof ref !== 'string' || !ref) return false;
     if (on) OBJ_KEEP.add(ref); else OBJ_KEEP.delete(ref);
@@ -5867,7 +5877,7 @@ function createViewer(container, cfg0, loader) {
   const sonsModif = () => zones.filter(z => sonEff(z) && sonSup(z) !== (z.removed === true));   // ce que NOM.zones.json ne dit pas encore
   // NOM.zones.json a jour : le fichier du site relu en entier (la page ne voit pas les zones privees), seule la cle removed change. Rend null s'il n'y a rien a ecrire
   // 1.17.11 : et la place des zones deplacees dans la page (mode « Zones », voir ZED)
-  const zonesNom = () => { const f = cfg.zonesFile || cfg.zonesLive || ''; return f ? decodeURIComponent(new URL(f, location.href).pathname.split('/').pop()) : (String(cfg.room || 'region').replace(/[^\w-]+/g, '_') || 'region') + '.zones.json'; };
+  const zonesNom = () => { const f = cfg.zonesFile || cfg.zonesLive || cfg.zonesNew || ''; return f ? decodeURIComponent(new URL(f, location.href).pathname.split('/').pop()) : (String(cfg.room || 'region').replace(/[^\w-]+/g, '_') || 'region') + '.zones.json'; };
   // identifiants internes des zones d'un fichier, dans son ordre (null : zone privee que la page ne voit pas, ou refusee) : memes regles que la coquille puis setZones (zone sans id, ids en double)
   function zonesIds(L) {
     const prive = cfg.profile === 'private' || cfg.profile === 'perso', seen = new Set(); let k = 0;
@@ -5888,8 +5898,20 @@ function createViewer(container, cfg0, loader) {
       if (m.son === true) z.removed = true; else if (m.son === false) delete z.removed;
       if (m.pos) { delete z.oar; if (Array.isArray(z.pos)) z.pos = [m.z.x, m.z.y, m.z.z]; else { z.x = m.z.x; z.y = m.z.y; z.z = m.z.z; } }
       if (m.yaw) { if (m.z.yaw) z.yaw = m.z.yaw; else delete z.yaw; }
-      if (m.aim) z[zoneLegacy(z) ? 'laim' : 'aim'] = m.z.laim.slice();
+      if (m.set) {   // 1.17.12 : reglages : seules les cles changees ; l'ancien format passe au format unifie
+        const a = zedCles(m.o), b = zedCles(m.z), y = zoneOut(m.z);
+        if (zoneLegacy(z)) { for (const k of Object.keys(z)) delete z[k]; Object.assign(z, y); }
+        else { for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) { if (b[k] === undefined) delete z[k]; else z[k] = b[k]; } if (z.labels && z.label && typeof z.label === 'object') delete z.label; }
+      }
+      if (m.aim) { const k = zoneLegacy(z) ? 'laim' : 'aim'; if (m.z.laim) z[k] = m.z.laim.slice(); else delete z[k]; }
     });
+    if (ZED.sup.length) {   // 1.17.12 : zones supprimees ; l'identifiant que la page donnait aux suivantes (sans id, ou en double) dependait de leur rang : il est ecrit
+      const I0 = zonesIds(L), S = new Set(ZED.sup.map(e => e.z.id));
+      for (let i = L.length - 1; i >= 0; i--) if (I0[i] && S.has(I0[i])) { L.splice(i, 1); S.delete(I0[i]); n++; } else if (I0[i] && I0[i] !== slug(L[i].id)) L[i].id = I0[i];
+      if (S.size) throw new Error('zones absentes : ' + [...S].join(', '));
+    }
+    const pris = new Set(L.map(z => z && slug(z.id)));
+    for (const z of zones) if (ZED.neuf.has(z.id)) { const y = zoneOut(z); let q = 2; while (pris.has(y.id)) y.id = z.id + '-' + (q++); pris.add(y.id); L.push(y); n++; }   // une zone privee du fichier peut deja porter ce nom
     if (M.size) throw new Error('zones absentes : ' + [...M.keys()].join(', '));
     const pas = /^\s*\[\r?\n([ \t]+)/.exec(txt); let out = JSON.stringify(L, null, pas ? pas[1] : 1);
     out = out.replace(/\[\s+(-?[\d.eE+-]+(?:,\s+-?[\d.eE+-]+)*)\s+\]/g, (t, v) => '[' + v.replace(/,\s+/g, ', ') + ']');   // une position tient sur une ligne
@@ -5897,7 +5919,7 @@ function createViewer(container, cfg0, loader) {
     return { txt: out, n };
   }
   async function zonesExport() {
-    if ((!sonsModif().length && !zedModifs().length) || !isCreator162()) return null;
+    if (!zedNb() || !isCreator162()) return null;
     try {
       const f = cfg.zonesFile || cfg.zonesLive || ''; let txt;
       if (f) { const r = await fetch(new URL(f, location.href).href, { cache: 'no-store' }); if (!r.ok) throw new Error('http ' + r.status); txt = await r.text(); } else txt = JSON.stringify(cfg.zones || [], null, 1);
@@ -7779,18 +7801,29 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       p.l.target.updateMatrixWorld(); dirty = true;
     });
   }
-  function buildZones() {
+  // 1.17.12 : seules : liste de zones a refaire (mode « Zones ») sans toucher aux autres (leurs videos, images et modeles restent) ; sans liste : tout, comme avant
+  function zoneOte(L) {
+    const S = new Set(L), ids = new Set(L.map(z => z.id)), G = zoneGroup.children.filter(c => ids.has(c.userData.zoneId));
+    for (const z of L) { const e = mdlState.get(z.id); if (e) { const i = e.grid ? solidGrids.indexOf(e.grid) : -1; if (i >= 0) solidGrids.splice(i, 1); mdlState.delete(z.id); disposeObject(e.hold); } imgGone.delete(z.id); imgH.delete(z.id); markerMat.delete(z.id); actZones.delete(z); }
+    zoneHit = zoneHit.filter(o => !S.has(zoneOf(o))); zoneAll = zoneAll.filter(o => !S.has(zoneOf(o))); zoneLabs = zoneLabs.filter(o => !G.includes(o.parent)); lightBodies = lightBodies.filter(o => !S.has(o.userData.lightZone));
+    for (const [m, z] of [...meshZone]) if (S.has(z)) meshZone.delete(m);
+    if (hoverZone && S.has(hoverZone)) setHover(null); G.forEach(zoneJette); if (L.some(z => z.type === 'light')) lightsBuild(); dirty = true;
+  }
+  function zoneJette(c) {
+    zoneGroup.remove(c);
+    c.traverse(o => { if (o.userData && o.userData.vdispose) o.userData.vdispose(); if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && !o.material.map.userData.shared) o.material.map.dispose(); o.material.dispose(); } });   // vdispose : arrete la video d'un ecran (1.12.7)
+  }
+  function buildZones(seules) {
+    if (seules) zoneOte(seules); else {
     mdlGen++; for (const e of mdlState.values()) disposeObject(e.hold); mdlState.clear(); solidGrids.length = 0;
     lightsBuild();   // 1.15.8 : projecteurs des zones light (jeu fixe, refait seulement quand les zones changent)
-    for (const c of [...zoneGroup.children]) {
-      zoneGroup.remove(c);
-      c.traverse(o => { if (o.userData && o.userData.vdispose) o.userData.vdispose(); if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && !o.material.map.userData.shared) o.material.map.dispose(); o.material.dispose(); } });   // vdispose : arrete la video d'un ecran (1.12.7)
-    }
+    for (const c of [...zoneGroup.children]) zoneJette(c);
     if (selBox) { scene.remove(selBox); selBox.geometry.dispose(); selBox.material.dispose(); selBox = null; }
     zoneHit = []; zoneAll = []; zoneLabs = []; lightBodies = []; meshZone.clear(); imgGone.clear(); imgH.clear();
     setHover(null);
     markerMat.clear();
-    for (const z of zones) {
+    }
+    for (const z of seules || zones) {
       if (zoneOff(z)) continue;   // mode tuiles : zone liée à un objet dont aucune tuile n'est chargée
       const link = zoneLink.get(z.id);
       const g = new THREE.Group(); g.userData.zoneId = z.id;
@@ -7971,7 +8004,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     });
     for (const m of zoneMsgs) console.warn(tr('core.zmsg.' + m[0], ...m.slice(1)));
     nearZone = null; zoneInside.clear(); castReset(); audioReset();
-    ZED.org.clear(); ZED.id = ''; ZED.aim = false;   // 1.17.11
+    ZED.org.clear(); ZED.neuf.clear(); ZED.sup.length = 0; ZED.id = ''; ZED.aim = false;   // 1.17.11
     zonesOarPlace();
     resolveLinks();
     mergeRefresh();
@@ -8071,7 +8104,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
   // ---- 1.17.11 : mode « Zones » (createur, en promenade) : une etiquette par zone, un clic la choisit, le pave et les touches la deplacent. Rien n'est reconstruit pendant le deplacement (setZones
   // relancerait les sons et les videos) : seul ce que la zone montre bouge. Pour soi seul jusqu'a l'enregistrement de NOM.zones.json. org : place d'origine des zones touchees ; aim : point vise d'un projecteur
-  const ZED = { on: false, id: '', aim: false, fin: false, org: new Map(), h: new Map(), g: new THREE.Group(), ray: new THREE.Raycaster(), t: 0 }, ZED_LOIN = 60, ZED_MAX = 40, zedV = new THREE.Vector3();
+  const ZED = { on: false, id: '', aim: false, fin: false, neuf: new Set(), sup: [], org: new Map(), h: new Map(), g: new THREE.Group(), ray: new THREE.Raycaster(), t: 0 }, ZED_LOIN = 60, ZED_MAX = 40, zedV = new THREE.Vector3();
   scene.add(ZED.g); ZED.ray.layers.enable(1);
   const zedR = v => Math.round(v * 1000) / 1000, zedZ = () => (ZED.id && zones.find(z => z.id === ZED.id)) || null;
   const zedKeys = () => ZED.on && !!ZED.id && !CARRY.node && !DRIVE.on && !W.seat && W.view !== 'free';
@@ -8080,12 +8113,14 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   const zedAvec = z => sonAmb(z) ? zones.filter(q => q === z || (sonAmb(q) && q.x === z.x && q.y === z.y && q.z === z.z)) : [z];   // sons de jour et de nuit au meme endroit : ensemble
   const zedDit = () => window.dispatchEvent(new CustomEvent('glb2html-zones'));
   function zedChange(z) {
-    const o = ZED.org.get(z.id); if (!o) return null;
-    const c = { pos: o.x !== z.x || o.y !== z.y || o.z !== z.z, yaw: o.yaw !== z.yaw, aim: JSON.stringify(o.laim) !== JSON.stringify(z.laim) };
-    return c.pos || c.yaw || c.aim ? c : null;
+    const o = ZED.org.get(z.id); if (!o || ZED.neuf.has(z.id)) return null;
+    const c = { o, pos: o.x !== z.x || o.y !== z.y || o.z !== z.z, yaw: o.yaw !== z.yaw, aim: JSON.stringify(o.laim) !== JSON.stringify(z.laim), set: JSON.stringify(zedCles(o)) !== JSON.stringify(zedCles(z)) };
+    return c.pos || c.yaw || c.aim || c.set ? c : null;
   }
+  function zedCles(z) { const r = zoneOut(z); for (const k of ['id', 'x', 'y', 'z', 'yaw', 'aim', 'oar', 'removed']) delete r[k]; return r; }   // 1.17.12 : les reglages d'une zone, dans les mots du fichier, sans sa place
   const zedModifs = () => zones.map(z => ({ z, c: zedChange(z) })).filter(e => e.c).map(e => Object.assign({ z: e.z }, e.c));
-  const zedGarde = z => { if (!ZED.org.has(z.id)) ZED.org.set(z.id, { x: z.x, y: z.y, z: z.z, yaw: z.yaw, laim: z.laim, oar: z.oar, oarAt: z.oarAt }); if (sonEff(z)) sonRef(z); };   // sonRef : la cle d'un son vient de sa place d'origine : la garder pour les autres visiteurs
+  const zedNb = () => zedModifs().length + sonsModif().filter(z => !zedChange(z) && !ZED.neuf.has(z.id)).length + ZED.neuf.size + ZED.sup.length;
+  const zedGarde = z => { if (!ZED.org.has(z.id)) ZED.org.set(z.id, Object.assign({}, z)); if (sonEff(z)) sonRef(z); };   // sonRef : la cle d'un son vient de sa place d'origine : la garder pour les autres visiteurs
   function zedShow(z) {   // ce que la zone montre suit ses nouvelles valeurs
     const g = zoneGroup.children.find(c => c.userData.zoneId === z.id), e = mdlState.get(z.id);
     if (g && !zoneLink.has(z.id)) { g.position.set(z.x, z.y, z.z); if (z.type !== 'light' && !e) g.rotation.y = z.yaw; }
@@ -8121,8 +8156,72 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
   function zedReset() {
     const z = zedZ(); if (!z) return false;
-    for (const q of zedAvec(z)) { const o = ZED.org.get(q.id); if (!o) continue; for (const k of ['x', 'y', 'z', 'yaw', 'laim', 'oar', 'oarAt']) if (o[k] === undefined) delete q[k]; else q[k] = o[k]; ZED.org.delete(q.id); zedShow(q); zedPose(q); }
+    for (const q of zedAvec(z)) { const o = ZED.org.get(q.id), c = zedChange(q); if (!o) continue; ZED.org.delete(q.id); if (c && c.set) zedMet(q, o); else { for (const k of Object.keys(q)) if (!(k in o)) delete q[k]; Object.assign(q, o); zedShow(q); zedPose(q); } }
     zedDit(); return true;
+  }
+  // ---- 1.17.12 : regler, ajouter, copier, supprimer
+  function zedMet(z, n) {   // la zone garde son identite (les liens vers elle restent bons) et prend les valeurs de n ; elle seule est redessinee
+    const t = z.type; for (const k of Object.keys(z)) delete z[k]; Object.assign(z, n); resolveLinks(); buildZones([z]);
+    if (t === 'cast' || z.type === 'cast') castReset(); if (t === 'audio' || z.type === 'audio') audioReset(); ZED.t = 0;
+  }
+  const zedInterne = f => { const q = zoneIn(f).z; return q ? cleanZone(q, 0) : null; };
+  const zedLibre = b => { const s = new Set([...zones.map(z => z.id), ...ZED.sup.map(e => e.z.id)]); let n = 1; while (s.has(b + '-' + n)) n++; return b + '-' + n; };
+  // champs de la fiche : [cle du fichier, genre, min, max] ; d'apres ce que la zone montre et ce qu'elle fait
+  function zedFiche() {
+    const z = zedZ(); if (!z) return null; const f = zoneOut(z), t = z.type, a = t === 'video' ? z.act : t, L = [['label', 'text']], son = t === 'audio' || t === 'cast';
+    if (t === 'image' || z.pic) L.push(['image', 'text'], ['w', 'num', 0.1, 100], ['h', 'num', 0, 100]);
+    if (t === 'video') L.push(['video', 'text'], ['w', 'num', 0.1, 100], ['h', 'num', 0, 100], ['sound', 'bool']);
+    if (z.mdl !== undefined) L.push(['model', 'text'], ['scale', 'num', 0.01, 100], ['pitch', 'deg', -180, 180], ['roll', 'deg', -180, 180], ['solid', 'bool']);
+    if (t === 'light') L.push(['color', 'color'], ['intensity', 'num', 0.05, 20], ['range', 'num', 1, 200], ['angle', 'num', 5, 89], ['group', 'text']);
+    if (t === 'audio') L.push(['music', 'text'], ['ambient', 'bool']);
+    if (t === 'cast' && (z.streams || []).length < 2) L.push(['radio', 'text']);
+    if (t === 'url' || t === 'image' || a === 'url') L.push(['link', 'text']); if (t === 'url' || (t === 'image' && z.link)) L.push(['frame', 'bool']);
+    if (a === 'portal') L.push(['portal', 'text'], ['spawn', 'text']); if (a === 'ha') L.push(['ha', 'text']);
+    if (t === 'url' || t === 'portal' || (t === 'image' && z.link)) L.push(['trigger', 'sel']);
+    if (t !== 'spawn' && t !== 'model' && t !== 'light' && (t !== 'image' || z.link)) L.push(['radius', 'num', 0.5, son || t === 'video' ? 200 : 50]);
+    if ((t === 'url' || t === 'portal' || t === 'ha' || son) && !z.pic) L.push(['cone', 'bool'], ['showName', 'bool']);
+    const DEF = { w: z.w, h: z.h, scale: 1, pitch: 0, roll: 0, color: '#ffffff', intensity: 1, range: 20, angle: 35, trigger: 'click', radius: z.radius };
+    return { id: z.id, type: t, label: L.map(([k, g, lo, hi]) => { let v = k === 'label' ? zlabel(z) : k === 'radio' ? ((z.streams || [])[0] || ['', ''])[1] : f[k] === undefined ? DEF[k] : f[k]; if (g === 'deg') v = Math.round((v || 0) * 1800 / Math.PI) / 10; if (g === 'bool') v = v === true; return { k, g, v: v === undefined ? '' : v, lo, hi }; }),
+      flux: t === 'cast' ? (z.streams || []).length : 0, manque: imgGone.has(z.id) || (mdlState.get(z.id) || {}).st === 'failed' };
+  }
+  function zedRegle(k, v) {
+    const z = zedZ(), F = zedFiche(), c = F && F.label.find(q => q.k === k); if (!c) return false; const f = zoneOut(z), OBL = { image: 'image', video: 'video', url: 'link', cast: 'radio', audio: 'music', portal: 'portal', ha: 'ha', model: 'model' };
+    if (c.g === 'num' || c.g === 'deg') { v = Number(v); if (!Number.isFinite(v)) return false; v = Math.min(c.hi, Math.max(c.lo, v)); if (c.g === 'deg') v = v * Math.PI / 180; } else if (c.g === 'bool') v = !!v; else v = String(v).trim();
+    if (k === 'label') { if (z.labs) f.labels = Object.assign({}, z.labs, { [LANG in z.labs || ['fr', 'en'].includes(LANG) ? LANG : 'en']: v }); else f.label = v; }
+    else if (k === 'radio') { const s = (z.streams || [])[0]; f.radio = [s ? [s[0], v].concat(s.slice(2)) : ['', v]]; if (!v) f.radio = ''; }
+    else if (v === '' && OBL[z.type] !== k && !(z.pic && k === 'image') && !(z.mdl && k === 'model')) delete f[k];
+    else f[k] = v;
+    const n = zedInterne(f); if (!n) return false; n.id = z.id; if (z.oarAt && n.oar) n.oarAt = z.oarAt; if (z.removed) n.removed = true;
+    if (JSON.stringify(zoneOut(n)) === JSON.stringify(zoneOut(z))) return false;
+    zedGarde(z); zedMet(z, n); zedDit(); return true;
+  }
+  const ZED_GENRES = ['portal', 'link', 'image', 'video', 'model', 'music', 'radio', 'light', 'arrival'];
+  function zedAjoute(g) {   // devant l'avatar ; un tableau ou un ecran se plaque sur le mur vise, s'il y en a un a moins de 10 m
+    if (!ZED.on || !ZED_GENRES.includes(g)) return false;
+    camera.updateMatrixWorld(true); const d = camera.getWorldDirection(new THREE.Vector3()); d.y = 0; if (d.lengthSq() < 1e-8) d.set(-Math.sin(W.yaw), 0, -Math.cos(W.yaw)); d.normalize();
+    const p = [W.pos.x + d.x * 3, W.pos.y, W.pos.z + d.z * 3], f = { id: g === 'arrival' && !zones.some(z => z.id === 'default') ? 'default' : zedLibre(g) }; let yaw = 0;
+    if (g === 'image' || g === 'video') {
+      p[1] += 1.6; yaw = Math.atan2(-d.x, -d.z); f.w = g === 'image' ? 1.2 : 2.4;
+      if (model) { ZED.ray.setFromCamera(new THREE.Vector2(0, 0), camera); const tk = parseIgnore(cfg.walkIgnore), h = ZED.ray.intersectObjects(rayModels(), true).find(m => m.object.isMesh && m.object.visible && m.face && !isIgnoredMesh(m.object, tk));
+        if (h && h.distance < 10) { const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); if (n.dot(ZED.ray.ray.direction) > 0) n.negate(); if (Math.abs(n.y) < 0.3) { p[0] = h.point.x + n.x * 0.02; p[1] = h.point.y; p[2] = h.point.z + n.z * 0.02; yaw = Math.atan2(n.x, n.z); } } }
+    }
+    if (g === 'arrival') yaw = Math.atan2(-d.x, -d.z); if (g === 'light') { f.aim = p.map(zedR); p[1] += 4; }
+    [f.x, f.y, f.z] = p.map(zedR); f.yaw = Math.round(yaw * 10000) / 10000; f[g] = g === 'arrival' || g === 'light' ? true : '';
+    if (g === 'portal') f.trigger = 'both'; if (g === 'portal' || g === 'link' || g === 'radio' || g === 'music') f.cone = true;
+    return zedNeuve(zedInterne(f));
+  }
+  function zedNeuve(z) { if (!z) return false; zones.push(z); ZED.neuf.add(z.id); buildZones([z]); if (z.type === 'light') lightsBuild(); return zedSel(z.id); }
+  function zedCopie() {   // a cote, sur la droite du regard ; un tableau : a cote, sur son mur ; le point vise d'un projecteur suit
+    const z = zedZ(); if (!z || zoneLink.has(z.id)) return false; const n = cleanZone(JSON.parse(JSON.stringify(z)), 0), b = z.id.replace(/-\d+$/, '') || 'zone';
+    n.id = zedLibre(b); delete n.oar; delete n.oarAt; const l = zedPlan(z) ? z.w + 0.3 : 1; if (!zedNeuve(n)) return false; const a = [n.x, n.y, n.z]; zedStep(0, 1, 0, l); ZED.org.delete(n.id);
+    const d = [n.x - a[0], 0, n.z - a[2]], dec = p => [zedR(p[0] + d[0]), p[1], zedR(p[2] + d[2])]; if (n.laim) n.laim = dec(n.laim); if (n.lswp) n.lswp = n.lswp.map(dec); if (n.type === 'light') { buildZones([n]); } ZED.t = 0; zedDit(); return true;
+  }
+  function zedSuppr() {
+    const z = zedZ(); if (!z) return false; const i = zones.indexOf(z); zones.splice(i, 1); zoneOte([z]); zoneLink.delete(z.id); zoneInside.delete(z.id); if (z.type === 'cast') castReset(); if (z.type === 'audio') audioReset();
+    if (ZED.neuf.delete(z.id)) ZED.org.delete(z.id); else ZED.sup.push({ z, i }); ZED.id = ''; if (z.type === 'light') lightsBuild(); ZED.t = 0; zedDit(); return true;
+  }
+  function zedRend() {   // la derniere zone supprimee revient, telle qu'elle etait au moment de la suppression
+    const e = ZED.sup.pop(); if (!e) return false; zones.splice(Math.min(e.i, zones.length), 0, e.z); resolveLinks(); buildZones([e.z]); if (e.z.type === 'light') lightsBuild(); return zedSel(e.z.id);
   }
   const zedNom = z => String(zlabel(z) || z.id).slice(0, 40);
   function zedLabel(txt, sel) {   // la zone choisie : etiquette noire a texte blanc
@@ -8143,10 +8242,10 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const L = zedListe().map(z => ({ z, p: zedLieu(z) })), garde = new Set(); for (const e of L) e.d = e.p.distanceTo(camera.position);
     L.sort((a, b) => a.d - b.d);
     for (const e of L.filter((q, i) => q.z.id === ZED.id || (i < ZED_MAX && q.d <= ZED_LOIN))) {
-      const z = e.z, sel = z.id === ZED.id, sig = JSON.stringify([zedNom(z), sel, !!zedChange(z)]); garde.add(z.id); let h = ZED.h.get(z.id);
+      const z = e.z, sel = z.id === ZED.id, sig = JSON.stringify([zedNom(z), sel, !!zedChange(z) || ZED.neuf.has(z.id), z.type, !!z.lswp]); garde.add(z.id); let h = ZED.h.get(z.id);
       if (!h || h.userData.sig !== sig) {
         zedOte(z.id); h = new THREE.Group(); h.userData.sig = sig; const mat = () => new THREE.MeshBasicMaterial({ color: sel ? 0xffffff : 0x000000, fog: false, depthTest: false });
-        h.add(zedLabel(zedNom(z) + (zedChange(z) ? ' *' : ''), sel)); h.add(overTop(new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), mat())));
+        h.add(zedLabel(zedNom(z) + (zedChange(z) || ZED.neuf.has(z.id) ? ' *' : ''), sel)); h.add(overTop(new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), mat())));
         if (z.type === 'spawn') { const c = new THREE.ConeGeometry(0.16, 0.7, 12); c.rotateX(-Math.PI / 2); c.translate(0, 0.9, 0); const m = overTop(new THREE.Mesh(c, mat())); m.userData.fl = true; h.add(m); }   // arrivee : la fleche montre le sens du regard
         if (z.type === 'light' && sel && !z.lswp) { const m = overTop(new THREE.Mesh(new THREE.OctahedronGeometry(0.18), mat())), l = overTop(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffffff, fog: false, depthTest: false }))); m.userData.aim = l.userData.aim = true; h.add(m, l); }
         h.traverse(o => { o.userData.zed = z.id; }); ZED.h.set(z.id, h); ZED.g.add(h);
@@ -8166,7 +8265,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     let o = q.object; while (o && !(o.userData && o.userData.zoneId)) o = o.parent; return o ? o.userData.zoneId : '';
   }
   function zedMode(v) {
-    v = !!v && walking && !DRIVE.on && isCreator162() && zones.length > 0; if (v === ZED.on) return v;
+    v = !!v && walking && !DRIVE.on && isCreator162(); if (v === ZED.on) return v;
     if (v) { if (CARRY.node) carryToggle(); setHover(null); ZED.on = true; ZED.t = 0; }
     else {
       ZED.on = false; zedSel(''); for (const id of [...ZED.h.keys()]) zedOte(id);
@@ -8174,8 +8273,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     }
     dirty = true; zedDit(); return v;
   }
-  function zedInfo() { const z = zedZ(); return { n: zones.length, id: ZED.id, name: z ? zedNom(z) : '', type: z ? z.type : '', turn: !!z && zedTurns(z), link: !!z && zoneLink.has(z.id), light: !!z && z.type === 'light' && !z.lswp, moved: !!z && zedAvec(z).some(zedChange), modif: zedModifs().length + sonsModif().length, labels: [...ZED.h.keys()] }; }
-  function zedSaved() { for (const e of zedModifs()) ZED.org.delete(e.z.id); for (const z of sonsModif()) if (sonSup(z)) z.removed = true; else delete z.removed; ZED.t = 0; zedDit(); }   // le fichier dit maintenant la meme chose que la page
+  function zedInfo() { const z = zedZ(); return { n: zones.length, id: ZED.id, name: z ? zedNom(z) : '', type: z ? z.type : '', turn: !!z && zedTurns(z), link: !!z && zoneLink.has(z.id), light: !!z && z.type === 'light' && !z.lswp, moved: !!z && zedAvec(z).some(zedChange), neuf: !!z && ZED.neuf.has(z.id), sup: ZED.sup.length ? zedNom(ZED.sup[ZED.sup.length - 1].z) : '', modif: zedNb(), labels: [...ZED.h.keys()] }; }
+  function zedSaved() { ZED.org.clear(); ZED.neuf.clear(); ZED.sup.length = 0; if (cfg.zonesNew && !cfg.zonesFile) cfg.zonesFile = cfg.zonesNew; for (const z of sonsModif()) if (sonSup(z)) z.removed = true; else delete z.removed; ZED.t = 0; zedDit(); }   // le fichier dit maintenant la meme chose que la page
   // distance horizontale du marcheur à la zone (ou à son élément s'il est lié) et écart vertical (0 = à hauteur de l'élément)
   function zoneDist(z) {
     const l = zoneLink.get(z.id);
@@ -8194,8 +8293,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   let mediaLast = 0;
   function mediaTick(now) { if (walking || zoneEditor || (!zones.length && !FX.n) || now - mediaLast < 100) return; mediaLast = now; camera.updateMatrixWorld(); zoneTick(); }   // hors promenade : seules la radio et la musique des zones sont suivies (pas d'invite, pas d'entree)
   function zoneTick() {
-    if (!zones.length && !FX.n) return;
     if (ZED.on) zedTick();
+    if (!zones.length && !FX.n) return;
     const amb = [];   // 1.15.234
     if (FX.n) { fxZones(); fxSons(amb); }   // 1.16.41
     let best = null, bd = 1e9, cast = null, cd = 1e9, aud = null, ad = 1e9, audLv = 2, castF = null, cdF = 1e9, audF = null, adF = 1e9;   // castF / audF : zone la plus proche hors de portee (jusqu'a 2 fois la portee)
@@ -10253,7 +10352,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? (CARRY.follow.length ? grpName(CARRY.follow.length + 1) : carryName(CARRY.node)) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
-    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, zonesEcrit, zonesNom, zonesSaved: zedSaved, zonesInfo: zedInfo, zonesSel: zedSel, zonesStep: (f, s, u) => zedStep(f, s, u, ZED.fin ? 0.01 : 0.1), zonesTurn: sg => zedTurn(sg * (ZED.fin ? Math.PI / 180 : Math.PI / 12)), zonesReset: zedReset,
+    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, zonesEcrit, zonesNom, zonesSaved: zedSaved, zonesInfo: zedInfo, zonesSel: zedSel, zonesStep: (f, s, u) => zedStep(f, s, u, ZED.fin ? 0.01 : 0.1), zonesTurn: sg => zedTurn(sg * (ZED.fin ? Math.PI / 180 : Math.PI / 12)), zonesReset: zedReset, zonesFiche: zedFiche, zonesRegle: zedRegle, zonesAjoute: zedAjoute, zonesCopie: zedCopie, zonesSuppr: zedSuppr, zonesRend: zedRend, zonesGenres: ZED_GENRES, importsIci,
     get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light' && !z.lswp; }, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests

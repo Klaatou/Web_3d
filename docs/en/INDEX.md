@@ -48,7 +48,7 @@ This page says **which document to read for what**. The French documents carry t
 | know what the visitor can do (keys, flight, chat) | `MANUAL.md` § 7; `PROCEDURES.md` § 10 |
 | take / drive an object (click on the object, U, J, move pad, Y, flight, tiles) | `MANUAL.md` § 7.70; `PROCEDURES.md` § 10 |
 | choose one or several parts of an object (Element, Shift + click, Expand) | `MANUAL.md` § 7.72; `PROCEDURES.md` § 10 |
-| move a portal, a picture, a screen, a sound, a light or an arrival point in one's region, from the page | `SIMPLE_PROCEDURES.md` § 36; `MANUAL.md` § 7.77 |
+| add, create, move, set, copy or delete a portal, a picture, a screen, a sound, a light or an arrival point in one's region, from the page | `SIMPLE_PROCEDURES.md` § 36; `MANUAL.md` § 7.77 |
 | place, put, add or import an object, a piece of furniture, a GLB in a region (any visitor, unless forbidden) | `SIMPLE_PROCEDURES.md` § 35; `MANUAL.md` § 7.72 |
 | delete, make ghost, restore an object | `MANUAL.md` § 7.72; `PROCEDURES.md` § 14 |
 | export an object, a tile or the corrected region, and replace the GLB | `MANUAL.md` § 7.73; `PROCEDURES.md` § 14 |
@@ -93,7 +93,7 @@ This page says **which document to read for what**. The French documents carry t
 | write privately to a visitor, ignore someone or stop ignoring him; refuse private messages (`--no-dm`) | `MANUAL.md` § 7.25 and § 10.27 |
 | locate another visitor, join him ("Visitors" window) | `MANUAL.md` § 7.71 |
 | go back to the place before a jump, find a visited place again, keep the same history on several sites | `MANUAL.md` § 7.75 |
-| save to one's disk what one changed in a region, restore it | `MANUAL.md` § 7.76 |
+| save to one's disk what one changed in a region, restore it, take one's imported objects to another region | `MANUAL.md` § 7.76 |
 | install the presence server on a VM | `SIMPLE_PROCEDURES.md` § 8; `PROCEDURES.md` § 11 |
 | make the presence server public without showing my IP address | `PROCEDURES.md` § 11 |
 | welcome a creator on my server | `SIMPLE_PROCEDURES.md` § 9; `MANUAL.md` § 10.10 |

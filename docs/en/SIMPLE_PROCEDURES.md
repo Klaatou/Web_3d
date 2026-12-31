@@ -753,17 +753,27 @@ The other visitors see it at once. It disappears when the region empties, unless
 
 Details: `MANUAL.md` § 7.72 and § 7.74.
 
-## 36. Moving a portal, a picture or a light in my region
+## 36. Adding, moving or setting a portal, a picture or a light in my region
 
 For the creator, without going through the viewer. With Edge or Chrome, the page opened by the address of the site.
 
 1. Open the region, walk to the place.
 2. **Menu**, **Zones**: a label appears on each zone.
 3. **Click the label** of the zone to move. Its name shows at the top of the pad.
-4. **Move it** with the arrows; **Precise** to go by the centimeter. **Undo this move** puts it back.
+4. **Move it** with the arrows; **Precise** to go by the centimeter. **Undo the changes of this zone** puts it back as before.
 5. **Save**: the first time, choose the folder of the region, the one that holds `NOM.zones.json`, and accept the change.
 6. **Close**. Visitors see the change when they reload the page.
 
-**The Zones button is missing?** It takes `"Creator": true` in `NOM.config.json`, or the room key, and a region with at least one zone. **A mistake?** The previous file is next to it, under the name `NOM.zones.bak.json`.
+**To add one**:
+
+1. For a picture, a screen or a model, first copy the file into the folder of the region.
+2. Stand in front of the place. For a picture, look at the wall.
+3. **Menu**, **Zones**, then choose the kind in **Add a zone**.
+4. Fill in the form: name, file or address. The result shows at once.
+5. Adjust the place with the arrows, then **Save**.
+
+**To change one**: choose it, then **Settings**. **Copy** makes a second one next to it, **Delete** removes it.
+
+**The Zones button is missing?** It takes `"Creator": true` in `NOM.config.json`, or the room key. **A mistake?** The previous file is next to it, under the name `NOM.zones.bak.json`.
 
 Details: `MANUAL.md` § 7.77.

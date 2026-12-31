@@ -2109,10 +2109,11 @@ While walking, **Menu**, **Objects**, **Versions**. The window lists what **you*
 - **In an online region** (1.16.94, `presence_server.py` 1.16.94): restoring opens a **version**, under your nickname. It starts from the region as its creator keeps it, without the passing trials of others, plus your file. The visitors present get a message; in the same window, everyone shows **The region** or a version, and changes at will. A label at the top of the screen recalls the version shown; a click on it goes back to the region.
 - **What happens in a version**: those who show it can change it together, and only they see it; the same object can be moved differently in the region. Doors, switches and driven objects are still seen by all, in real time, except a GLB imported in a version, which only exists there. Everyone sees and talks to everyone; someone may therefore seem to sit on nothing. The creator who shows a version can export it (§ 7.73).
 - **End of a version**: **Close my version** button, or one minute after its author leaves (a cut or an F5 does not close it). Everyone goes back to the region; the server keeps nothing of it. One version per visitor, ten per region. While a DJ is active, everyone is in the region, and the versions open again afterwards.
+- **Taking one's objects to another region** (1.17.12): restore the zip there, accept the warning, then **Bring everything in front of me**. All your imported objects arrive together, with the same places between each other, in hand as one; U puts them down. Then each can be taken alone with Take, or all together with **Take everything in place**. The objects of the old region that do not exist here are listed and left. A new save belongs to the new region, with its own places. Tried: `tests/imports_ici.py`.
 - **Contents**: `sauvegarde.json` (places, deleted objects, settings) and an `imports` folder. A zip made again by another tool is read too.
 - **Tried**: `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
-### 7.77 Moving the zones in the page: "Zones" mode (1.17.11)
+### 7.77 Creating, moving and setting the zones in the page: "Zones" mode (1.17.11, 1.17.12)
 
 For the creator (`"Creator": true` or room key), while walking: **Menu**, **Objects**, **Zones**. Each zone carries a label with its name, up to 60 m, 40 at most (the nearest).
 
@@ -2121,19 +2122,33 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 - **Turning**: pictures, screens, signs, models and arrival points (an arrow shows the direction of view).
 - **Spotlight**: **Move the aimed point** chooses what the arrows move, the lit point or the spotlight. The path of a sweep is not set here.
 - **Day and night sounds** at the same place: they move together.
-- **Undo this move** puts the zone back; **U** or **Put down** releases it.
+- **Undo the changes of this zone** puts back its place and its settings; **U** or **Put down** releases it.
 - **A zone linked to an element of the model** (`mesh`) follows this element: it is not moved here.
 - **During the mode**, portals, links, doors and sounds do not react to clicks; a double-click still teleports.
 
-**Save** writes `NOM.zones.json` in the folder of the region, chosen once and remembered by the browser.
+**Adding a zone** (1.17.12): the list of the pad, with no zone chosen. Nine kinds: portal, link, picture, video screen, 3D model, music or sound, radio, spotlight, arrival point. The zone appears 3 m in front of the avatar, already chosen.
+
+- A picture or a screen goes flat on the wall aimed at in the center of the screen, less than 10 m away.
+- A spotlight is placed 4 m above what it lights.
+- The first arrival point of a region is called `default`: it is the entrance.
+
+**Settings** opens a form: name, file or address, size, radius, trigger, and what is specific to the kind (color, intensity, range, angle and group of a spotlight, for example). The result shows at once.
+
+- An image, a video, a model or a folder of sounds must already be in the folder of the region. An image or a model that is not found is reported in the form.
+- What is not in the form is set in the file and is never lost: slide show, sweep, radio with several streams, private zone, cover.
+
+**Copy** puts the copy next to it; that of a picture stays on the same wall, and the aimed point of a spotlight follows. **Delete** removes the zone; **Bring back** restores the last deleted one, until you save.
+
+**Save** writes `NOM.zones.json` in the folder of the region, chosen once and remembered by the browser. A region without zones: the file is created, and the folder is recognized by its `NOM.config.json`.
 
 - The previous file is kept as `NOM.zones.bak.json`, a single copy, replaced at each save.
-- Only the changed places are written: the private zones, which the page does not see, and the other keys stay. A folder without this file, or a file that does not have the same zones, is refused and nothing is written.
+- Only what changed is written: the private zones, which the page does not see, and the other keys stay. A zone that was set and was in the old format (`type`, `target`) moves to the current format. After a deletion, the zones without `id` get the one the page gave them. A folder without this file, or a file that does not have the same zones, is refused and nothing is written.
 - It takes Edge or Chrome, and a page opened in `https` or on `localhost`. Elsewhere, the file is downloaded: copy it into the folder of the region.
 - **The chosen folder must be the one the site shows.** With a host, save in the copy on the PC, then send it.
-- Before saving, you alone see the moves, and an F5 erases them. After it, visitors see them when they reload the page.
+- Before saving, you alone see the changes, and an F5 erases them. The region stays open to visitors meanwhile.
+- After it, visitors see them when they reload the page. When the site already shows the new file, a chat line tells those who are there; otherwise, the page reminds you to send the file to the host.
 
-Not yet in the page: adding, copying or deleting a zone, changing its settings, the hole and the level of the sea. For that: the viewer (§ 5) or the file. Tried: `tests/zones_deplacer.py`.
+Not yet in the page: copying an image file into the region, the sweep of a spotlight, the scenes, the hole and the level of the sea. For that: the viewer (§ 5) or the file. Tried: `tests/zones_deplacer.py`, `tests/zones_creer.py`.
 
 ## 8. Load a tiled region in the page (`glb2html.py --tiles`, v30)
 

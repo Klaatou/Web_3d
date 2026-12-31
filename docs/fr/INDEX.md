@@ -48,7 +48,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | savoir ce que le visiteur peut faire (touches, vol, chat) | `MANUEL.md` § 7 ; `PROCEDURES.md` § 10 |
 | prendre / conduire un objet (clic sur l'objet, U, J, pavé de déplacement, Y, vol, tuiles) | `MANUEL.md` § 7.70 ; `PROCEDURES.md` § 10 |
 | choisir une ou plusieurs parties d'un objet (Élément, Maj + clic, Élargir) | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 10 |
-| déplacer un portail, un tableau, un écran, un son, une lumière ou un point d'arrivée dans sa région, depuis la page | `PROCEDURES_SIMPLES.md` § 36 ; `MANUEL.md` § 7.77 |
+| ajouter, créer, déplacer, régler, copier ou supprimer un portail, un tableau, un écran, un son, une lumière ou un point d'arrivée dans sa région, depuis la page | `PROCEDURES_SIMPLES.md` § 36 ; `MANUEL.md` § 7.77 |
 | poser, mettre, ajouter ou importer un objet, un meuble, un GLB dans une région (tout visiteur, sauf interdiction) | `PROCEDURES_SIMPLES.md` § 35 ; `MANUEL.md` § 7.72 |
 | effacer, rendre fantôme, restaurer un objet | `MANUEL.md` § 7.72 ; `PROCEDURES.md` § 14 |
 | exporter un objet, une tuile ou la région corrigée, et remplacer le GLB | `MANUEL.md` § 7.73 ; `PROCEDURES.md` § 14 |
@@ -93,7 +93,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | écrire en privé à un visiteur, ignorer quelqu'un ou ne plus l'ignorer ; refuser les messages privés (`--no-dm`) | `MANUEL.md` § 7.25 et § 10.27 |
 | repérer un autre visiteur, le rejoindre (fenêtre « Visiteurs ») | `MANUEL.md` § 7.71 |
 | revenir à l'endroit d'avant un saut, retrouver un lieu visité, garder le même historique sur plusieurs sites | `MANUEL.md` § 7.75 |
-| enregistrer sur son disque ce qu'on a modifié dans une région, le restaurer | `MANUEL.md` § 7.76 |
+| enregistrer sur son disque ce qu'on a modifié dans une région, le restaurer, emporter ses objets importés dans une autre région | `MANUEL.md` § 7.76 |
 | installer le serveur de présence sur une VM | `PROCEDURES_SIMPLES.md` § 8 ; `PROCEDURES.md` § 11 |
 | rendre le serveur de présence public sans montrer mon adresse IP | `PROCEDURES.md` § 11 |
 | accueillir un créateur sur mon serveur | `PROCEDURES_SIMPLES.md` § 9 ; `MANUEL.md` § 10.10 |
