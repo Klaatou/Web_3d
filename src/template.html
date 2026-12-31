@@ -187,6 +187,12 @@ body.propre.propreMot>#toast{visibility:visible!important}
 #mpAsk .mpBtns,#pvAsk .mpBtns{display:inline-block;white-space:nowrap;margin-left:8px}   /* Oui et Non forment un groupe insecable : ils restent ensemble, meme si la phrase passe sur plusieurs lignes */
 #mpAsk .mpBtns button,#pvAsk .mpBtns button{margin-left:0}
 #mpAsk .mpBtns button + button,#pvAsk .mpBtns button + button{margin-left:8px}
+#nomAsk{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:45;font:15px/1.5 system-ui,sans-serif;background:#fff;color:#000;border:3px solid #000;border-radius:8px;box-shadow:0 4px 16px #0007;padding:16px 18px;width:min(440px,92vw);box-sizing:border-box;overflow-wrap:anywhere}   /* 1.17.7 : pseudo deja pris */
+#nomAsk p{margin:0 0 10px}
+#nomAsk label{display:block;margin-bottom:12px}
+#nomAsk input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;padding:6px 8px;border:2px solid #000;border-radius:6px;background:#fff;color:#000}
+#nomAsk button{font:inherit;margin:0 8px 6px 0;padding:6px 14px;border:2px solid #000;border-radius:6px;background:#fff;color:#000;cursor:pointer;max-width:100%}
+#nomAsk button:disabled{opacity:.45;cursor:default}
 #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:40;font:13px/1.4 ui-monospace,Consolas,monospace;background:#000;color:#fff;border-radius:6px;padding:8px 14px;max-width:90%}
 #expWait{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:41;font:bold 15px/1.4 system-ui,sans-serif;background:#fff;color:#000;border:3px solid #000;border-radius:6px;padding:10px 16px;max-width:90%;text-align:center;pointer-events:none}
 #expWait[hidden]{display:none}
@@ -616,7 +622,7 @@ if (H.has('key')) {   // la clé (secret) ne reste jamais dans l'adresse visible
     document.getElementById('modalNo').onclick = () => { m.hidden = true; };
   }
 }
-if (H.get('name')) { try { localStorage.setItem('glb2html_name', H.get('name').slice(0, 24)); } catch (e) {} viewer.setName(H.get('name')); }
+if (H.get('name')) { viewer.setName(H.get('name')); try { if (viewer.wantName()) localStorage.setItem('glb2html_name', viewer.wantName()); } catch (e) {} }
 let liveReady = Promise.resolve();
 let nearNow = null, refreshNear = () => {};
 let srcRefresh = () => {};   // 1.12.21 : rempli avec l'arbitrage (RADIO.refresh + MUSIC.refresh) ; la fenetre flottante l'appelle a son ouverture et a sa fermeture
@@ -710,7 +716,7 @@ const LX = (() => {
     }
     if (!okU(q.u)) { toast(tr('page.places.bad')); return false; }
     const f = retour ? (noter(lieu(), false), '') : quitter();
-    fade.classList.add('on'); setTimeout(() => { location.href = q.u + '#pos=' + q.p.join(',') + '&name=' + encodeURIComponent(viewer.getName() || tr('page.visitor')) + f; }, 480);
+    fade.classList.add('on'); setTimeout(() => { location.href = q.u + '#pos=' + q.p.join(',') + '&name=' + encodeURIComponent(viewer.wantName() || tr('page.visitor')) + f; }, 480);
     return true;
   };
   const revenir = () => {
@@ -950,7 +956,7 @@ if ((C.map || []).length || C.mapUrl) {
   const safeThumb = t => typeof t === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(t) || (!/^[a-z][a-z0-9+.-]*:/i.test(t) || /^https?:/i.test(t)));
   const go = r => {
     const u = okMapUrl(r.url); if (!u) return toast(tr('page.map.badurl', r.name));
-    u.hash = 'spawn=' + encodeURIComponent(r.spawn || 'default') + '&name=' + encodeURIComponent(viewer.getName() || tr('page.visitor')) + (LX ? LX.quitter() : '');
+    u.hash = 'spawn=' + encodeURIComponent(r.spawn || 'default') + '&name=' + encodeURIComponent(viewer.wantName() || tr('page.visitor')) + (LX ? LX.quitter() : '');
     close(); fade.classList.add('on'); setTimeout(() => { location.href = u.href; }, 480);
   };
   // v52 : agrandissement de la vignette au survol (souris seulement ; une tuile sans vignette n'en a pas)
@@ -2019,7 +2025,7 @@ if (C.panel !== false) {
     const bl = mk('button', { id: 'visLinkBtn', type: 'button', textContent: tr('page.opt.link') }), lo = mk('input', { id: 'visLinkOut', readOnly: true, size: 24 });
     lo.setAttribute('aria-label', tr('page.opt.link.aria')); lo.hidden = true;
     bl.onclick = async () => {
-      const u = new URL(location.href); u.hash = 'name=' + encodeURIComponent(viewer.getName() || (() => { try { return localStorage.getItem('glb2html_name') || ''; } catch (e) { return ''; } })() || tr('page.visitor')) + '&key=' + viewer.getUid();
+      const u = new URL(location.href); u.hash = 'name=' + encodeURIComponent(viewer.wantName() || (() => { try { return localStorage.getItem('glb2html_name') || ''; } catch (e) { return ''; } })() || tr('page.visitor')) + '&key=' + viewer.getUid();
       lo.value = u.href; lo.hidden = false;
       toast((await copyText(u.href, lo)) ? tr('page.toast.copied') : tr('page.toast.copyfail'));
     };
@@ -4373,19 +4379,38 @@ if (C.presenceUrl && C.walk) {
   box.hidden = false;
   try { inp.value = localStorage.getItem('glb2html_name') || ''; } catch (e) {}
   viewer.setName(inp.value);
-  inp.onchange = () => { viewer.setName(inp.value); try { localStorage.setItem('glb2html_name', inp.value.trim()); } catch (e) {} };
+  // 1.17.7 : pseudo refuse (le serveur rend « Paul#DWB6 ») : une fenetre reste jusqu'a la reponse (en prendre un autre, ou garder le suffixe) ; garde : retenu dans ce navigateur, elle ne revient pas
+  // pour ce pseudo, sauf s'il est redemande a la main. Pas de fenetre pour qui n'a rien choisi (« Visiteur »). Elle ne prend pas le focus : on peut etre en train de marcher.
+  let nomW = null, nomDit = false;
+  const nomFin = () => { if (nomW) nomW.remove(); nomW = null; };
+  const nomSet = v => { nomDit = true; viewer.setName(v); try { localStorage.setItem('glb2html_name', viewer.wantName()); } catch (e) {} if (viewer.getPresence().state !== 'online') nomDit = false; };
+  const nomAsk = (voulu, n) => {
+    nomFin(); const el = (t, o) => Object.assign(document.createElement(t), o || {});
+    const w = nomW = el('div', { id: 'nomAsk' }); w.setAttribute('role', 'alertdialog'); w.setAttribute('aria-labelledby', 'nomAskT');
+    const i = el('input', { type: 'text', maxLength: 24, autocomplete: 'off' }), l = el('label', { textContent: tr('page.pres.name.choose') }); l.append(i);
+    const ok = el('button', { type: 'button', textContent: tr('page.pres.name.take'), disabled: true }), non = el('button', { type: 'button', textContent: tr('page.pres.name.keep', n) });
+    const garder = () => { try { localStorage.setItem('glb2html_name_ok', voulu); } catch (e) {} nomFin(); };
+    const prendre = () => { const v = i.value.trim(); if (!v || ok.disabled) return; ok.disabled = non.disabled = i.disabled = true; nomSet(v); };
+    i.oninput = () => { ok.disabled = !i.value.trim(); }; ok.onclick = prendre; non.onclick = garder;
+    w.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') garder(); else if (e.key === 'Enter' && e.target === i) { e.preventDefault(); prendre(); } };
+    w.append(el('p', { id: 'nomAskT', textContent: tr('page.pres.nametaken', voulu, n) }), l, ok, non); document.body.appendChild(w);
+  };
+  inp.onchange = () => nomSet(inp.value);
   const T = { off: tr('page.pres.off'), connecting: tr('page.pres.connecting'), error: tr('page.pres.error', presUrl(C.presenceUrl)), full: tr('page.pres.full'), kicked: tr('page.pres.kicked'), banned: tr('page.pres.banned') };
   st.textContent = T.off;
   viewer.onPresence = s => {
     { const c = document.getElementById('chatInput'); if (c && s.state === 'online') c.maxLength = viewer.chatMax; }   // 1.16.100
     if (s.state === 'kicked' || s.state === 'banned') toast((s.state === 'banned' ? tr('page.pres.toast.banned') : tr('page.pres.toast.kicked')) + (s.reason ? ' : ' + s.reason : ''));
+    if (s.state !== 'online') nomFin();   // revient avec la connexion si rien n'a ete choisi
     const n = s.count;
     whoOnline = s.state === 'online'; st.classList.toggle('whoLink', whoOnline); st.title = whoOnline ? tr('page.who.open.tip') : ''; if (!whoOnline) whoClose();
     st.textContent = s.state === 'online' ? (s.spectator ? (n ? trn('page.pres.walking', n) : tr('page.pres.nobody')) : trn('page.pres.count', n)) : (s.state === 'error' && s.reason ? tr(s.stopped ? 'page.pres.error.stopped' : 'page.pres.error.why', presUrl(C.presenceUrl), s.reason) : s.state === 'refused' ? tr('page.pres.refused', s.reason) : (T[s.state] || s.state));
   };
   viewer.onName = n => {
-    if (inp.value && inp.value !== n) toast(tr('page.pres.nametaken', n));
-    inp.value = n; try { localStorage.setItem('glb2html_name', n); } catch (e) {}
+    const v = viewer.wantName(), dit = nomDit, ouverte = !!nomW; nomDit = false;
+    inp.value = n; let garde = ''; try { if (v) localStorage.setItem('glb2html_name', v); garde = localStorage.getItem('glb2html_name_ok') || ''; } catch (e) {}
+    if (v && /#[A-Z2-7]{4}$/.test(n)) { if (dit || garde !== v) nomAsk(v, n); return; }
+    nomFin(); if (dit && ouverte) toast(tr('page.pres.name.now', n));
   };
   // 1.15.92 : fenetre « Visiteurs » (clic sur le nombre de visiteurs) : visiteurs de la region en promenade, du plus proche au plus loin, avec la direction par rapport au regard
   // et la distance ; Reperer (colonne au-dessus du visiteur, vue de loin et a travers les murs), Rejoindre (teleportation a cote de lui), Message (message prive, si le serveur les accepte) ;

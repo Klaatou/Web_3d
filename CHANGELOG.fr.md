@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.7 - Pseudo déjà pris : une fenêtre pour en choisir un autre
+- Demandé par Klaatou : un pseudo changé par le serveur doit se voir, avec une fenêtre à valider, où l'on peut en choisir un autre. Avant : un message de 6 secondes.
+- **La fenêtre** reste jusqu'à la réponse du visiteur : il prend un autre pseudo, ou garde « Paul#XXXX ». Si le nouveau est pris aussi, elle le dit et reste. Une fois le suffixe gardé, elle ne revient pas. Pas de fenêtre pour qui n'a choisi aucun pseudo.
+- **Corrigé : le pseudo changeait une seconde fois.** À la visite suivante, « Paul#XXXX » devenait « PaulXXXX », réservé. Il reste maintenant « Paul#XXXX ». Ceux déjà réservés ainsi gardent le leur.
+- **Corrigé : le champ pouvait montrer un pseudo qui n'était pas celui du visiteur.** Le serveur répond maintenant à chaque demande de pseudo.
+- « Visiteur » n'est plus réservé par le premier qui arrive avec.
+- Il faut remplacer et relancer `presence_server.py`, et refaire les pages. Tests : `tests/pseudo_pris.py` (nouveau). **Non essayé** : Windows, un téléphone.
+
 ### 30/12/2026 : 1.17.6 - Orbia : plus haute, et réponses sur les zones
 - Constats de Klaatou : elle flotte encore sous le regard, et à « quels sont les types de zones ? » elle parle de permissions, puis dit ne pas savoir.
 - **Hauteur** : 30 cm de plus, le centre de la boule au sommet de la tête du visiteur, quelle que soit sa taille. Elle se place à 2,9 m au lieu de 2,2, pour que sa bulle reste dans l'écran.

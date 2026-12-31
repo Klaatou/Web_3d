@@ -2405,12 +2405,24 @@ function createViewer(container, cfg0, loader) {
     }
     return u;
   })();
-  const P = { ws: null, id: null, chatMax: 500, peers: new Map(), last: 0, name: '', state: 'off', retry: 0, timer: 0, sent: [0, 0, 0, 0], myColor: null, myAv: 0, myGait: 0, myCm: 175, serverColor: null, opened: false, closeCode: null, closeReason: '', everOpened: false, stopped: false, dm: false, ignored: new Set() };   // 1.12.30 : dm = le serveur accepte les messages prives ; ignored = cles (k) a ne plus afficher
+  const P = { ws: null, id: null, chatMax: 500, peers: new Map(), last: 0, name: '', want: '', state: 'off', retry: 0, timer: 0, sent: [0, 0, 0, 0], myColor: null, myAv: 0, myGait: 0, myCm: 175, serverColor: null, opened: false, closeCode: null, closeReason: '', everOpened: false, stopped: false, dm: false, ignored: new Set() };   // 1.12.30 : dm = le serveur accepte les messages prives ; ignored = cles (k) a ne plus afficher
   const PRES_TRIES_NEVER = 5, PRES_TRIES_LOST = 12;   // essais de connexion consecutifs avant d'arreter jusqu'au rechargement : jamais ouverte / ouverte puis perdue
   const r2 = v => Math.round(v * 100) / 100, r4 = v => Math.round(v * 1e4) / 1e4;
   const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24);
   function pStatus(state, reason, stopped) { P.state = state; if (onPresence) onPresence({ state, count: state === 'online' ? [...P.peers.values()].filter(q => !q.guide).length + (walking ? 1 : 0) : 0, spectator: !walking, reason: reason || '', stopped: !!stopped }); }
-  function setMyName(n) { n = cleanName(n); if (!n) return; P.name = n; if (onName) onName(n); }
+  // 1.17.7 : P.want = pseudo voulu, sans le suffixe #XXXX du serveur ('' : aucun choisi, « Visiteur ») ; P.name = pseudo que les autres voient
+  const nomVoulu = s => { s = cleanName(String(s || '').replace(/#[A-Z2-7]{4}\s*$/, '')).replace(/#/g, '').trim(); return /^(visiteur|visitor|besucher|visitante|visitatore)$/i.test(s) || /^Visiteur[A-Z2-7]{4}$/.test(s) ? '' : s; };
+  function setMyName(n) { n = cleanName(n); if (!n) return; clearTimeout(P.nameTm); P.name = n; if (onName) onName(n); }
+  function askName(n) {
+    P.want = nomVoulu(n);
+    if (!P.ws || P.ws.readyState !== 1) { P.name = P.want; return; }
+    clearTimeout(P.nameTm);
+    P.nameTm = setTimeout(() => {   // le serveur ignore un second changement en moins de 2 s
+      if (!P.ws || P.ws.readyState !== 1) return;
+      P.nameAt = Date.now(); P.ws.send(JSON.stringify({ t: 'name', name: P.want }));
+      P.nameTm = setTimeout(() => setMyName(P.name), 4000);   // serveur d'avant la 1.17.7 : muet quand le nom reste le meme
+    }, Math.max(0, (P.nameAt || 0) + 2500 - Date.now()));
+  }
   function makeLabel(text) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
     const g = cv.getContext('2d');
@@ -3545,7 +3557,7 @@ function createViewer(container, cfg0, loader) {
       P.id = m.id; P.avmax = Number.isFinite(m.avmax) ? m.avmax : undefined; avEnv = null; avReq = null; /* 1.16.71 */ P.dm = m.dm === true; P.chatMax = Number.isInteger(m.maxchat) && m.maxchat > 0 ? Math.min(CHAT_MAX, m.maxchat) : CHAT_MAX; (m.peers || []).forEach(addPeer); pStatus('online'); dodgeWelcome(); vWelcome(m); syWelcome(m); lightWelcome(m); radioCutWelcome(m); versAccueil(m); doorWelcome(m);
       P.serverColor = Number.isInteger(m.color) && m.color >= 0 && m.color <= 0xFFFFFF ? m.color : null;
       if (m.name) setMyName(m.name);
-      if (m.role === 'spectator' && walking && P.ws) P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.name }));
+      if (m.role === 'spectator' && walking && P.ws) P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.want }));
       if (radioWant && P.ws) P.ws.send(JSON.stringify({ t: 'radio', url: radioWant }));   // reconnexion : le titre de la radio écoutée
       liveSent = '[]'; liveSend();   // 1.13.21 : reconnexion : la zone radio ou je me trouve
       if (onChat && cfg.chat !== false) (m.history || []).forEach(h => onChat({ id: h.id, name: cleanName(h.name) || '?', text: String(h.text || '').slice(0, CHAT_MAX), self: false, history: true, n: Number.isFinite(h.n) ? h.n : undefined, ts: Number.isFinite(h.t) ? h.t : undefined }));
@@ -3663,7 +3675,7 @@ function createViewer(container, cfg0, loader) {
     let ws;
     try { ws = new WebSocket(presUrl(cfg.presenceUrl)); } catch (e) { pStatus('error', e && e.name === 'SecurityError' ? tr('core.pres.secerr') : tr('core.pres.never')); return; }
     P.ws = ws;
-    ws.onopen = () => { P.cr = isCreator162(); P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.name, uid, spectator: !walking }; if (P.cr) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; if (cfg.noDrive === true) h.noDrive = true; if (cfg.noImport === true) h.noImport = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; if (P.myGait) h.gait = 1; if (P.myCm !== 175) h.cm = P.myCm; ws.send(JSON.stringify(h)); } };
+    ws.onopen = () => { P.cr = isCreator162(); P.retry = 0; P.opened = true; P.everOpened = true; { const h = { t: 'hello', room: cfg.room || cfg.roomDefault || '', name: P.want, uid, spectator: !walking }; if (P.cr) h.creator = true; if (cfg.noEdit === true) h.noEdit = true; if (cfg.noDrive === true) h.noDrive = true; if (cfg.noImport === true) h.noImport = true; /* 1.15.246 : declaration du salon */ if (P.myColor !== null) h.color = P.myColor; if (P.myAv) h.av = P.myAv; if (P.myGait) h.gait = 1; if (P.myCm !== 175) h.cm = P.myCm; ws.send(JSON.stringify(h)); } };
     ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (_) { return; } presenceMsg(m); };
     ws.onerror = () => {};
     ws.onclose = ev => {
@@ -3683,7 +3695,7 @@ function createViewer(container, cfg0, loader) {
   }
   function presenceEnter() {
     if (!cfg.presenceUrl) return;
-    if (P.ws && P.ws.readyState === 1 && P.id) { P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.name })); pStatus('online'); }
+    if (P.ws && P.ws.readyState === 1 && P.id) { P.ws.send(JSON.stringify({ t: 'role', walker: true, name: P.want })); pStatus('online'); }
     else if (!P.ws) presenceConnect();
   }
   function presenceLeave() {
@@ -10138,7 +10150,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       scene.fog = fog; hidden.forEach(o => { o.visible = true; }); dirty = true;
       return url;
     },
-    getName() { return P.name; }, set onLanding(f) { onLanding = f; }, set onName(f) { onName = f; },
+    getName() { return P.name; }, wantName() { return P.want; }, set onLanding(f) { onLanding = f; }, set onName(f) { onName = f; },
     spectate(on) { spectateOn = !!on; if (spectateOn) { if (cfg.presenceUrl && !P.ws) presenceConnect(); } else if (!walking) presenceDisconnect(); },
     // v37 : demande les n messages précédant le message numéro `before` ; un ancien serveur ne répond pas (la page masque alors le bouton)
     requestHistory(before, n) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !Number.isFinite(before)) return false; P.ws.send(JSON.stringify({ t: 'history', before, n: n || 50 })); return true; },
@@ -10271,7 +10283,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       return true;
     },
     blinkBubble: blinkStart, blinkStop, get blinking() { return BL.on; }, set onBlink(f) { onBlink = f; }, set onBlinkEnd(f) { onBlinkEnd = f; },
-    setName(n) { P.name = cleanName(n); if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'name', name: P.name })); },
+    setName(n) { askName(n); },
     getPresence() { return { state: P.state, id: P.id, opened: P.opened, stopped: P.stopped, tries: P.retry, closeCode: P.closeCode, closeReason: P.closeReason, dm: P.dm, peers: [...P.peers.values()].map(q => ({ id: q.id, name: q.name, guide: q.guide, k: q.k, screen: peerScreen(q), pos: q.g.position.toArray(), visible: q.g.visible, bubble: !!q.bubble, bubbleVisible: !!q.bubble && q.bubble.visible, labelVisible: (q.g.children.find(o => o.isSprite && !o.userData.isBubble && !o.userData.isPulse) || { visible: null }).visible, blinking: !!q.blink, blinkHidden: q.blinkHidden || 0, color: q.color, av: q.av, stack: avatarStack(q) })) }; }, get walking() { return walking; },
     walkTick(dt) { if (walking) walkStep(dt); },
     refreshCollision() { KFM.ver++; if (TL.on) { mgridBuild(); for (const t of TL.tiles) if (t.state === 'ready' && t.grp) { t.state = 'building'; t.grid = null; t.gen = collisionGridSteps(t.grp, 3, parseIgnore(cfg.walkIgnore)); t.qAt = performance.now(); t.qFirst = true; t.gridCpu = 0; TL.gridQ.push(t); } } else if (walking && model) W.grid = withSolids(buildCollisionGrid(model, 3, parseIgnore(cfg.walkIgnore))); },

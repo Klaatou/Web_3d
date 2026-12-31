@@ -816,6 +816,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 30/12/2026 |            | 1.17.4 | Lot 1.17.4 : objets PBR, matière gardée à l'export, reflets à l'import |
 | 30/12/2026 |            | 1.17.5 | Lot 1.17.5 : Orbia, une boule propre au site, qui tourne sur elle-même |
 | 30/12/2026 |            | 1.17.6 | Lot 1.17.6 : Orbia, plus haute, et réponses sur les zones |
+| 31/12/2026 |            | 1.17.7 | Lot 1.17.7 : pseudo déjà pris : une fenêtre pour en choisir un autre |
 
 ## Commandes utiles
 

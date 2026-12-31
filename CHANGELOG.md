@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.7 - Nickname already taken: a window to choose another one
+- Asked by Klaatou: a nickname changed by the server must be seen, with a window to confirm, where another one can be chosen. Before: a message for 6 seconds.
+- **The window** stays until the visitor answers: he takes another nickname, or keeps "Paul#XXXX". If the new one is taken too, it says so and stays. Once the suffix is kept, it does not come back. No window for whoever chose no nickname.
+- **Fixed: the nickname changed a second time.** On the next visit, "Paul#XXXX" became "PaulXXXX", reserved. It now stays "Paul#XXXX". Those already reserved this way keep theirs.
+- **Fixed: the field could show a nickname that was not the visitor's.** The server now always answers a request for a nickname.
+- "Visitor" is no longer reserved by the first one who arrives with it.
+- `presence_server.py` must be replaced and restarted, and the pages made again. Tests: `tests/pseudo_pris.py` (new). **Not tried**: Windows, a phone.
+
 ### 30/12/2026: 1.17.6 - Orbia: higher, and answers about the zones
 - Seen by Klaatou: she still floats below the eyes, and to "what are the types of zones?" she talks about permissions, then says she does not know.
 - **Height**: 30 cm more, the centre of the ball at the top of the visitor's head, whatever his size. She stands 2.9 m away instead of 2.2, so that her bubble stays on the screen.

@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.16.100 (30/12/2026)"
-MARK = "d51bc604"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.17.7 (31/12/2026)"
+MARK = "b7aaf64d"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -211,6 +211,9 @@ def peer_key(p):
 def clean_room(s):
     s = re.sub(r"[^\w .\-]", "", str(s or "")).strip()[:64]
     return s or "default"
+
+
+SANS_NOM = {"visiteur", "visitor", "besucher", "visitante", "visitatore"}      # 1.17.7 : ce que les pages envoient, selon la langue, pour qui n'a pas choisi de pseudo
 
 
 def norm_name(s):
@@ -607,9 +610,11 @@ class Registry:
     def resolve(self, uidh, requested, persistent=True):
         """Renvoie (nom affiché, nom réservé ?)."""
         now = time.time()
-        base = clean_name(requested)
+        base = clean_name(re.sub(r"#[A-Z2-7]{4}\s*$", "", str(requested or "")))      # 1.17.7 : « Paul#DWB6 » redemande par sa page reste « Paul » suffixe (le # seul etait enleve : il devenait « PaulDWB6 », reserve)
         key = norm_name(base)
         suffix = "#" + self.code(uidh)
+        if key in SANS_NOM or key[:-4] in SANS_NOM and key[-4:] == suffix[1:].lower():      # 1.17.7 : « Visiteur » n'est le pseudo de personne
+            return "Visiteur" + suffix, False
         if not base or not key or (GUIDE_NOMS and key in GUIDE_NOMS):      # 1.16.96 : personne ne prend le nom du guide IA, meme avec un suffixe
             return "Visiteur" + suffix, False
         owner = self.names.get(key)
@@ -3254,8 +3259,8 @@ async def handler(ws):
                 peer.name_t = now
                 old = peer.name
                 peer.name, _ = REG.resolve(peer.uidh, m.get("name"), persistent=not peer.uidh.startswith("anon-"))
+                await send_safe(ws, json.dumps({"t": "you", "name": peer.name}))      # 1.17.7 : toujours une reponse, meme si le nom ne change pas (pseudo refuse une seconde fois)
                 if peer.name != old:
-                    await send_safe(ws, json.dumps({"t": "you", "name": peer.name}))
                     await broadcast(room, {"t": "name", "id": pid, "name": peer.name}, exclude=peer)
                     log(_tr("py.presence.ev.name"), room, peer.who(), _tr("py.presence.old_name", old))
             elif t == "zone":
