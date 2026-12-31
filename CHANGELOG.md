@@ -6,6 +6,18 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.8 - Orbia remembers, and knows who is talking to her
+- Asked by Klaatou, after a conversation that made no sense: a memory read in the log, a longer conversation, Orbia in front of the visitor, the **r** key in her window.
+- **Conversation**: the last ten exchanges at most, questions and answers, for fifteen minutes. Before: the previous question only, never her own answers.
+- **Memories**: the older exchanges with the same visitor, with no date limit, private messages included; those only come out in private. No memories for whoever chose no nickname. "Orbia, forget me" erases them.
+- **The log now keeps the text of the private messages**, and the identifier of the browser (`k`).
+- **`memory`**, for each AI of `assistant.json`: how many characters of memory it receives (1,500 by default).
+- **She knows** who is talking to her, whether he is alone, the date and the version of her program. She no longer suggests that a visitor join himself.
+- **Fixed**: "how are you this morning?" in French was taken for an unknown language, with a note in English. A courtesy no longer gets the note "to be checked".
+- **In front** of the visitor who talks to her, no longer to his right.
+- **Her window**: **r** then **Enter** restarts her; she writes which file is running, and its version.
+- Only `orbia.py` and `assistant_server.py` change in `dist\`. Tests: `tests/orbia.py`, `tests/assistant_server.py`. **Not tried**: the answer of a real AI, Windows.
+
 ### 31/12/2026: 1.17.7 - Nickname already taken: a window to choose another one
 - Asked by Klaatou: a nickname changed by the server must be seen, with a window to confirm, where another one can be chosen. Before: a message for 6 seconds.
 - **The window** stays until the visitor answers: he takes another nickname, or keeps "Paul#XXXX". If the new one is taken too, it says so and stays. Once the suffix is kept, it does not come back. No window for whoever chose no nickname.

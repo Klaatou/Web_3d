@@ -6,6 +6,18 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.8 - Orbia se souvient, et sait qui lui parle
+- Demandé par Klaatou, après un dialogue absurde : une mémoire lue dans le journal, une conversation plus longue, Orbia en face du visiteur, la touche **r** dans sa fenêtre.
+- **Conversation** : les dix derniers échanges au plus, questions et réponses, pendant quinze minutes. Avant : la question d'avant seulement, jamais ses propres réponses.
+- **Souvenirs** : les échanges plus anciens avec le même visiteur, sans limite de date, messages privés compris ; ceux-là ne ressortent qu'en privé. Pas de souvenirs pour qui n'a pas choisi de pseudo. « Orbia, oublie-moi » les efface.
+- **Le journal garde maintenant le texte des messages privés**, et l'identifiant du navigateur (`k`).
+- **`memory`**, pour chaque IA de `assistant.json` : combien de caractères de mémoire elle reçoit (1 500 par défaut).
+- **Elle sait** qui lui parle, s'il est seul, la date et la version de son programme. Elle ne propose plus à un visiteur de se rejoindre lui-même.
+- **Corrigé** : « comment tu vas ce matin ? » était pris pour une langue inconnue, avec une note en anglais. Une politesse ne reçoit plus la note « à vérifier ».
+- **En face** du visiteur qui lui parle, et non plus à sa droite.
+- **Sa fenêtre** : **r** puis **Entrée** la relance ; elle écrit quel fichier tourne, et sa version.
+- Seuls `orbia.py` et `assistant_server.py` changent dans `dist\`. Tests : `tests/orbia.py`, `tests/assistant_server.py`. **Non essayé** : la réponse d'une vraie IA, Windows.
+
 ### 31/12/2026 : 1.17.7 - Pseudo déjà pris : une fenêtre pour en choisir un autre
 - Demandé par Klaatou : un pseudo changé par le serveur doit se voir, avec une fenêtre à valider, où l'on peut en choisir un autre. Avant : un message de 6 secondes.
 - **La fenêtre** reste jusqu'à la réponse du visiteur : il prend un autre pseudo, ou garde « Paul#XXXX ». Si le nouveau est pris aussi, elle le dit et reste. Une fois le suffixe gardé, elle ne revient pas. Pas de fenêtre pour qui n'a choisi aucun pseudo.

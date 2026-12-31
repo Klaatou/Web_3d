@@ -65,6 +65,13 @@ DOCS = {"fr": ["fr/FICHE_VISITEUR.md", "fr/INDEX.md", "fr/GUIDE.md", "fr/MANUEL.
 POIDS = {"REFERENCE_JSON.md": 0.75, "REFERENCE_OPTIONS.md": 0.6, "README.md": 0.8, "README.fr.md": 0.8, "THREAT_MODEL.md": 0.9, "MODELE_DE_MENACE.md": 0.9}      # a egalite, le pas a pas passe avant la reference
 SAUTES = re.compile(r"^(?:13[. ]|(?:\S+ )?(?:Non testé|Essayé|Not tested|Tried))", re.I)      # annexe des versions, releves d'essais
 MAX_QUESTION, MAX_CORPS = 300, 4096
+CONVERSATION, MEMOIRE = 900.0, 1500      # 1.17.8 : Orbia : secondes pendant lesquelles les echanges sont la meme conversation ; caracteres de memoire donnes a une IA qui n'a pas « memory » dans assistant.json
+# qui n'a pas choisi de pseudo (« Visiteur#K3FZ », et ses traductions) : une conversation, mais aucun souvenir
+SANS_PSEUDO = re.compile(r"(?:visiteur|visitor|besucher|visitante|visitatore)(?:\W*[a-z2-7]{4})?\W*|\W*", re.I)
+# une politesse n'est ni une langue inconnue, ni une question a verifier : « comment tu vas ce matin ? » etait traduite, puis signalee en anglais
+POLITESSES = {"fr": re.compile(r"\b(?:ca va|comment (?:vas tu|tu vas|allez vous|vous allez)|(?:tu vas|vous allez) bien|bien dormi|bonne (?:nuit|journee|soiree|annee|fete)|bonnes fetes|bon (?:reveillon|week end)|joyeu(?:x noel|ses fetes))\b"),
+              "en": re.compile(r"\b(?:how are you|how do you do|good (?:night|morning|evening|afternoon)|happy (?:new year|holidays)|merry christmas)\b")}
+FRANCAIS = set("comment quelle quelles quel quels pourquoi bonjour merci peut faire vous nous cette pas j c est".split())      # un seul de ces mots suffit
 MAX_MORCEAU, MAX_CONTEXTE, MAX_ENTIER, MAX_MORCEAUX = 1500, 6200, 4500, 7      # caracteres : environ 2 500 jetons par question, consigne et fiche comprises
 SOUS = " \u203a "      # entre le titre d'un paragraphe et celui d'un exemple
 # 1.16.68 : question sur l'ecriture des fichiers JSON : la reference passe devant ; mots des visiteurs vers les cles des zones
@@ -92,8 +99,12 @@ CONSIGNE = {
 # 1.16.98 : question posee a Orbia (orbia.py), dans le chat d'une region : ajoute a la consigne
 CONSIGNE_CHAT = {
     "fr": " CETTE FOIS, la question est posée dans le chat d'une région, que donne LIEU ; « ici », « cette région » parlent de ce LIEU. Tu es Orbia, son guide : une IA, montrée par une sphère qui flotte dans un anneau doré. Toi, tu réponds aux questions : tu ne poses, ne déplaces et n'ouvres rien toi-même. Les visiteurs, eux, peuvent faire ce que LIEU dit « permis aux visiteurs » : explique-leur comment, avec les EXTRAITS et la FICHE ; ce qu'il dit « réservé au créateur » leur est refusé ici, dis-le. LIEU ne parle que de cette région : une question sur Web_3d, ses outils, ses zones, ou sur une région que le visiteur veut faire n'est pas une demande de permission ; réponds-y d'après la FICHE et les EXTRAITS. Si la QUESTION corrige ou précise la question d'avant, réponds à celle-ci ; donne une liste demandée en entier. "
+          "Parle de toi au féminin. INTERLOCUTEUR dit qui te parle ; ce visiteur est compris dans les nombres de LIEU et de la CARTE : ne lui propose jamais de se rejoindre lui-même. CONVERSATION donne vos derniers échanges : enchaîne, sans redire bonjour ni te présenter de nouveau. À une politesse, une plaisanterie ou une phrase qui ne demande rien, réponds en une courte phrase qui en tient compte, avec « SOURCES: 0 », sans demander ce qu'il cherche. "
+          "SOUVENIRS donne ses échanges passés avec toi : sers-t'en s'il y fait allusion ou s'ils aident, sans les réciter ; tes réponses d'alors ont pu être fausses : la FICHE, les EXTRAITS et LIEU l'emportent. Sans SOUVENIRS, tu ne te souviens de rien, dis-le si on te le demande. S'il veut que tu l'oublies, dis-lui d'écrire « Orbia, oublie-moi ». "
           "Réponds en une à trois phrases, 60 mots et 400 caractères au plus, même pour une procédure : dis l'essentiel, sans étapes numérotées, sans retour à la ligne, sans bloc de code ; n'écris une adresse que si on te la demande. Si le visiteur te demande, à toi, de partir, de te taire ou de le laisser, quels que soient ses mots, réponds seulement PARTIR ; s'il te demande de venir ou de t'approcher de lui, réponds seulement VENIR. Sinon, garde la ligne « SOURCES: » à la fin.",
     "en": " THIS TIME the question is asked in the chat of a region, given by PLACE; \"here\", \"this region\" mean that PLACE. You are Orbia, its guide: an AI, shown as a sphere floating in a golden ring. You yourself answer questions: you do not place, move or open anything. The visitors can do what PLACE says is \"allowed to visitors\": explain how to them, with the EXTRACTS and the SHEET; what it says is \"kept for the creator\" is refused to them here, say so. PLACE is only about this region: a question about Web_3d, its tools, its zones, or about a region the visitor wants to make is not a request for permission; answer it from the SHEET and the EXTRACTS. If the QUESTION corrects or completes the previous question, answer that one; give a list that is asked for in full. "
+          "SPEAKER says who is talking to you; this visitor is included in the numbers of PLACE and of the MAP: never suggest joining himself. CONVERSATION gives your latest exchanges: carry on, without greeting or introducing yourself again. To a courtesy, a joke or a sentence that asks nothing, answer in one short sentence that takes it into account, with \"SOURCES: 0\", without asking what he is looking for. "
+          "MEMORIES gives his past exchanges with you: use them if he refers to them or if they help, without reciting them; your answers of that time may have been wrong: the SHEET, the EXTRACTS and PLACE prevail. Without MEMORIES you remember nothing, say so if asked. If he wants you to forget him, tell him to write \"Orbia, forget me\". "
           "Answer in one to three sentences, 60 words and 400 characters at most, even for a procedure: say the essential, without numbered steps, without line breaks, without a code block; write an address only when asked for it. If the visitor asks you, yourself, to leave, to be quiet or to let them be, whatever the words, answer only PARTIR; if they ask you to come or to get closer to them, answer only VENIR. Otherwise, keep the \"SOURCES:\" line at the end."}
 DROITS = {"import": ("poser un objet (Importer GLB)", "placing an object (Import GLB)"), "edit": ("prendre, déplacer et effacer les objets", "taking, moving and deleting objects"), "drive": ("conduire les véhicules", "driving the vehicles"), "fly": ("voler", "flying")}      # 1.16.102
 # 1.17.6 : le nom d'Orbia, quand on l'interpelle (debut ou fin de phrase), n'est pas un sujet : il attirait la recherche vers sa propre documentation ; « comment installer Orbia » le garde
@@ -146,6 +157,12 @@ COURANTS = {"fr": "le la les un une des du est sont comment quelle quelles quel 
 COURANTS = {k: set(v.split()) for k, v in COURANTS.items()}
 
 
+def politesse(question):
+    """1.17.8 : "fr" ou "en" pour « comment tu vas ? », « bonne nuit », sinon "" """
+    m = re.findall(r"[a-z]+", plat(question))
+    return next((k for k, v in POLITESSES.items() if v.search(" ".join(m))), "") if len(m) < 10 else ""
+
+
 def langue_question(question, defaut, docs=None):
     """1.16.62 : "fr" ou "en" (la documentation existe), "" pour une autre langue : la question sera traduite pour la recherche. Dans le doute : la langue de la page"""
     m = re.findall(r"[^\W\d_]+", plat(question))
@@ -153,6 +170,8 @@ def langue_question(question, defaut, docs=None):
     haut = max(n.values())
     if any(ord(c) > 0x24F for x in m for c in x):          # grec, cyrillique, japonais...
         return ""
+    if politesse(question):
+        return politesse(question)
     choix = defaut
     if n[defaut] < haut:
         gagnant = [k for k in COURANTS if n[k] == haut]
@@ -160,7 +179,7 @@ def langue_question(question, defaut, docs=None):
             return ""
         choix = gagnant[0]
     r = set(mots(question))
-    if docs and n[choix] < 2 and len(r) > 1 and not any(sum(x in docs[l].df for x in r) * 2 >= len(r) for l in ("fr", "en")):      # langue non prevue : la plupart des mots sont inconnus de la documentation
+    if docs and n[choix] < 2 and len(r) > 1 and not (choix == "fr" and FRANCAIS & set(m)) and not any(sum(x in docs[l].df for x in r) * 2 >= len(r) for l in ("fr", "en")):      # langue non prevue : la plupart des mots sont inconnus de la documentation
         return ""
     return choix
 
@@ -963,6 +982,7 @@ class Service:
         self.par_jour, self.delai, self.plus = int(d.get("perDay") or 0), float(d.get("timeout") or 60), d.get("extra") or {}
         self.verrou, self.compte, self.jour, self.repos = threading.Semaphore(max(1, int(d.get("parallel") or 1))), 0, "", 0.0
         self.garde = threading.Lock()
+        self.memoire = MEMOIRE if d.get("memory") is None else max(0, min(60000, int(d["memory"])))      # 1.17.8 : caracteres de souvenirs que cette IA peut lire, en plus de la documentation
 
     def pret(self):
         """'' ou la raison de ne pas l'essayer"""
@@ -1038,8 +1058,119 @@ class Service:
             cx.close()
 
 
+class Memoire:
+    """1.17.8 : ce dont Orbia se souvient : les echanges du journal, par visiteur ; pas d'autre fichier. Un visiteur est reconnu par « k », l'identifiant que le serveur de presence donne a son navigateur ;
+    les lignes d'avant la 1.17.8, sans k, le sont par le pseudo, que le serveur reserve au premier navigateur qui le prend. Un echange prive ne ressort qu'en prive."""
+    def __init__(self, journal=""):
+        self.journal, self.verrou, self.taille, self.gens = journal, threading.RLock(), -1, collections.defaultdict(list)
+
+    @staticmethod
+    def cles(k, qui):
+        return ["k " + k] + ([] if SANS_PSEUDO.fullmatch(qui) else ["n " + qui])
+
+    def ranger(self, d):
+        if not (d.get("region") and isinstance(d.get("question"), str) and isinstance(d.get("answer"), str)) or d["answer"] in ("PARTIR", "VENIR"):
+            return
+        k, qui = str(d.get("k") or ""), str(d.get("who") or "")
+        if k or not SANS_PSEUDO.fullmatch(qui):
+            self.gens["k " + k if k else "n " + qui].append((time.mktime(time.strptime(d["date"], "%d/%m/%Y %H:%M:%S")), str(d["region"]), d["question"], d["answer"], d.get("private") is True))
+
+    def mesure(self):
+        try:
+            return os.path.getsize(self.journal) if self.journal else -1
+        except OSError:
+            return 0
+
+    def relire(self):
+        """le journal, au demarrage et quand un autre l'a change (raccourci ou efface a la main)"""
+        if not self.journal or self.mesure() == self.taille:
+            return
+        self.gens.clear()
+        self.taille = self.mesure()
+        try:
+            with open(self.journal, encoding="utf-8", errors="replace") as h:
+                for l in h:
+                    try:
+                        self.ranger(json.loads(l))
+                    except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+                        pass
+        except OSError:
+            pass
+
+    def ajouter(self, d):
+        with self.verrou:
+            self.relire()
+            if self.journal:
+                with open(self.journal, "a", encoding="utf-8") as h:
+                    h.write(json.dumps(d, ensure_ascii=False) + "\n")
+                self.taille = self.mesure()
+            self.ranger(d)
+
+    def oublier(self, k, qui):
+        """« Orbia, oublie-moi » : ses echanges prives sont effaces du journal ; les autres, deja dits devant tout le monde, y restent sans pseudo ni identifiant, pour montrer ce qui manque a la documentation"""
+        with self.verrou:
+            if self.journal and os.path.isfile(self.journal):
+                sortie = []
+                with open(self.journal, encoding="utf-8", errors="replace") as h:
+                    for l in h:
+                        try:
+                            d = json.loads(l)
+                            lui = isinstance(d, dict) and bool(d.get("region")) and (d["k"] == k if d.get("k") else not SANS_PSEUDO.fullmatch(qui) and d.get("who") == qui)
+                        except ValueError:
+                            lui = False
+                        if lui:
+                            if d.get("private"):
+                                continue
+                            d.pop("k", None)
+                            l = json.dumps(dict(d, who=""), ensure_ascii=False) + "\n"
+                        sortie.append(l)
+                with open(self.journal + ".tmp", "w", encoding="utf-8") as h:
+                    h.writelines(sortie)
+                os.replace(self.journal + ".tmp", self.journal)
+                self.taille = self.mesure()
+            for c in self.cles(k, qui):
+                self.gens.pop(c, None)
+
+    def lire(self, guide):
+        """(la conversation en cours, les souvenirs), du plus ancien au plus recent ; pas de souvenir pour qui n'a pas de pseudo"""
+        with self.verrou:
+            self.relire()
+            t = sorted(x for c in self.cles(guide["k"], guide["who"]) for x in self.gens.get(c, ()) if guide["private"] or not x[4])
+        limite = time.time() - CONVERSATION
+        return [x for x in t if x[0] >= limite][-10:], [] if SANS_PSEUDO.fullmatch(guide["who"]) else [x for x in t if x[0] < limite]
+
+    @staticmethod
+    def bloc(lu, question, langue, place):
+        """ce qu'une IA en lit, en « place » caracteres : la conversation d'abord, puis trois souvenirs recents, ceux qui parlent du meme sujet, et le reste"""
+        fr, (conv, vieux), lignes = langue == "fr", lu, []
+        court = lambda s, n: s if len(s) <= n else s[:n].rstrip() + "\u2026"
+        for x in reversed(conv):
+            l = ("Visiteur : %s\nToi : %s" if fr else "Visitor: %s\nYou: %s") % (x[2], court(x[3], 500))
+            if len(l) + 1 > place:
+                break
+            lignes.insert(0, l)
+            place -= len(l) + 1
+        sujet = set(mots(question))
+        restes = list(reversed(vieux))
+        ordre = restes[:3] + sorted(restes[3:], key=lambda x: -len(sujet & set(mots(x[2] + " " + x[3]))))      # tri stable : a egalite, le plus recent
+        pris = []
+        for x in ordre:
+            l = "- %s, %s%s : %s -> %s" % (time.strftime("%d/%m/%Y %H:%M", time.localtime(x[0])), x[1], (" (en privé)" if fr else " (in private)") if x[4] else "", x[2], court(x[3], 300))
+            if len(l) + 1 > place:
+                break
+            pris.append((x[0], l))
+            place -= len(l) + 1
+        out = []
+        if pris:
+            out.append(("SOUVENIRS (%d échanges passés, depuis le %s)\n" if fr else "MEMORIES (%d past exchanges, since %s)\n") % (len(vieux), time.strftime("%d/%m/%Y", time.localtime(vieux[0][0]))) + "\n".join(l for _, l in sorted(pris)))
+        if lignes:
+            out.append("CONVERSATION\n" + "\n".join(lignes))
+        return "\n\n".join(out)
+
+
 class Assistant:
     def __init__(self, reglages, docs, scripts, carte=None):
+        self.memoire = Memoire(reglages["log"])
         self.r, self.docs, self.scripts, self.carte = reglages, docs, scripts, carte or Carte()
         self.services = [Service(d) for d in reglages["services"]]
         self.places, self.garde = threading.Semaphore(max(1, int(reglages["maxWaiting"]))), threading.Lock()
@@ -1090,17 +1221,22 @@ class Assistant:
         t = [("FICHE" if fr else "SHEET") + "\n" + idx.fiche, ("EXTRAITS" if fr else "EXTRACTS") + "\n" + ("\n\n".join("[%d] %s, %s\n%s" % (i + 1, m[0], m[1], m[3]) for i, m in enumerate(ext)) or "-")]
         if guide:
             t.append(("LIEU" if fr else "PLACE") + "\n" + self.carte.lieu(guide["region"], langue, guide["presents"], guide.get("droits")))
+            autres, qui = max(0, guide["presents"] - 1), guide.get("who") or ""
+            t.append(("INTERLOCUTEUR\n%s ; autres visiteurs en promenade ici : %s. Nous sommes le %s. Version de ton programme : %s" if fr else "SPEAKER\n%s; other visitors walking here: %s. It is now %s. Version of your program: %s")
+                     % (("un visiteur sans pseudo" if fr else "a visitor without a nickname") if SANS_PSEUDO.fullmatch(qui) else qui, autres or ("aucun, il est seul avec toi" if fr else "none, he is alone with you"), time.strftime("%d/%m/%Y %H:%M"), guide.get("version") or VERSION))
         if carte:
             t.append(("CARTE des régions du site\n" if fr else "MAP of the site's regions\n") + carte)
         if objets:
             t.append(("OBJETS des régions du site (repris = marche dans la page)\n" if fr else "OBJECTS of the site's regions (effect names in French; Repris = works in the page, En partie = partly, Non repris = does not work)\n") + objets)
-        if avant:
+        if avant and not guide:                       # a Orbia : la conversation entiere, ajoutee par repondre()
             t.append(("Question d'avant : " if fr else "Previous question: ") + avant)
         t.append("QUESTION\n" + question)
         return [{"role": "system", "content": CONSIGNE[langue] + (CONSIGNE_CHAT[langue] if guide else "")}, {"role": "user", "content": "\n\n".join(t)}], ext, liens
 
     def repondre(self, question, langue, avant="", guide=None):
         """{answer, sources: [{title, url}], service} ou None si aucune IA n'a repondu"""
+        lu = self.memoire.lire(guide) if guide else ([], [])
+        avant = (lu[0][-1][2] if lu[0] else "") if guide else avant
         lue, cherche = langue_question(question, langue, self.docs), ""
         if not lue:                                   # ni francais ni anglais : une petite demande de plus, pour chercher dans la documentation anglaise
             lue = "en"
@@ -1116,7 +1252,10 @@ class Assistant:
         for s in self.services:
             t0 = time.time()
             try:
-                texte = s.demander(messages)
+                b = self.memoire.bloc(lu, question, langue, s.memoire) if guide else ""      # chaque IA recoit ce qu'elle peut lire
+                c = messages[1]["content"]
+                k = len(c) - len("QUESTION\n" + question)
+                texte = s.demander([messages[0], dict(messages[1], content=c[:k] + b + "\n\n" + c[k:])] if b else messages)
             except Refus as x:
                 dire("%s  %s : %s" % (time.strftime("%d/%m/%Y %H:%M:%S"), s.nom, x))
                 continue
@@ -1139,25 +1278,22 @@ class Assistant:
             cites = sorted(((dit.find(serre(n)), n, u) for n, u in liens if serre(n) in dit), key=lambda x: (x[0], -len(x[1])))      # dans l'ordre de la reponse, six au plus
             cites = [x for x in cites if not any(serre(x[1]) != serre(y[1]) and serre(x[1]) in serre(y[1]) and dit.count(serre(x[1])) <= dit.count(serre(y[1])) for y in cites)]      # « Castle » dans « Autumn Castle »
             src.extend({"title": n, "url": u} for _, n, u in cites[:6])
-            if generale and texte and not reprise(texte, [self.docs[langue].fiche] + [m[3] for m in ext]):
+            if generale and texte and not politesse(question) and not reprise(texte, [self.docs[langue].fiche] + [m[3] for m in ext]):
                 texte, src = texte[:2800].rstrip() + "\n\n" + (GENERALE_CHAT if guide else GENERALE)[langue], []
             dire("%s  %s : %.1f s" % (time.strftime("%d/%m/%Y %H:%M:%S"), s.nom, time.time() - t0))
             return dict({"answer": texte[:3000], "sources": src, "service": s.nom}, **({"lang": langue} if guide else {}))
         return None
 
     def noter(self, langue, question, r, guide=None):
-        """journal des questions, sans adresse IP : il montre ce qui manque a la documentation ; 1.16.98 : question posee a Orbia : pseudo et region en plus ; en message prive, ni question ni reponse"""
+        """journal des questions, sans adresse IP : il montre ce qui manque a la documentation ; 1.16.98 : question posee a Orbia : pseudo et region en plus ; 1.17.8 : son identifiant aussi, et le texte des messages prives : c'est la memoire d'Orbia"""
         plus, dit = {}, r and r["answer"]
         if guide:
-            plus = dict({"who": guide["who"], "region": guide["region"]}, **({"private": True} if guide["private"] else {}))
-            question, dit = (None, None) if guide["private"] else (question, dit)
-        if self.r["log"]:
-            with self.garde:
-                try:
-                    with open(self.r["log"], "a", encoding="utf-8") as h:
-                        h.write(json.dumps({"date": time.strftime("%d/%m/%Y %H:%M:%S"), "lang": langue, "question": question, "service": r and r["service"], "answer": dit, **plus}, ensure_ascii=False) + "\n")
-                except OSError as x:
-                    dire(str(x))
+            plus = dict({"who": guide["who"], "k": guide["k"], "region": guide["region"]}, **({"private": True} if guide["private"] else {}))
+        if self.r["log"] or guide:                    # sans journal, Orbia se souvient jusqu'a l'arret du programme
+            try:
+                self.memoire.ajouter({"date": time.strftime("%d/%m/%Y %H:%M:%S"), "lang": langue, "question": question, "service": r and r["service"], "answer": dit, **plus})
+            except OSError as x:
+                dire(str(x))
 
 
 def reprise(texte, sources):
@@ -1233,11 +1369,19 @@ def fabrique_gestionnaire(etat, entete):
                     cle = str(ia.r["guide"].get("key") or "")
                     if len(cle) < 8 or not hmac.compare_digest(cle.encode("utf-8"), str(guide.get("key")).encode("utf-8")):
                         return self.rendre(403, {"error": "key"})
-                    guide = {"region": " ".join(str(guide.get("region") or "").split())[:60], "who": " ".join(str(guide.get("who") or "").split())[:40], "k": str(guide.get("k") or "")[:40],
+                    oubli, version = guide.get("forget") is True, " ".join(str(guide.get("version") or "").split())[:40]
+                    guide = {"version": version, "region": " ".join(str(guide.get("region") or "").split())[:60], "who": " ".join(str(guide.get("who") or "").split())[:40], "k": str(guide.get("k") or "")[:40],
                              "private": guide.get("private") is True, "presents": max(0, int(guide.get("present") or 0)),
                              "droits": {k: guide["rights"][k] for k in DROITS if isinstance(guide["rights"].get(k), bool)} if isinstance(guide.get("rights"), dict) else {}}
             except (ValueError, TypeError, AttributeError, OSError):
                 return self.rendre(400, {"error": "format"})
+            if guide and oubli:                       # 1.17.8 : « Orbia, oublie-moi »
+                try:
+                    ia.memoire.oublier(guide["k"], guide["who"])
+                except OSError as x:                  # journal ouvert par un autre programme (Windows)
+                    dire(str(x))
+                    return self.rendre(503, {"error": "log"})
+                return self.rendre(200, {"forgot": True})
             if not q:
                 return self.rendre(400, dict({"error": "format"}, **({"guide": True} if guide else {})))      # guide : cle bonne, pour orbia.py --check
             if len(q) > MAX_QUESTION or len(avant) > MAX_QUESTION:

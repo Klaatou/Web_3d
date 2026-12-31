@@ -2629,23 +2629,30 @@ A separate, optional program, not linked to the presence server. Step by step in
 - **On a Linux server**: service model `deploy/web3d-assistant.service` (**not tried**).
 - **Tried**: `tests/assistant_server.py`, with fake AIs; by Klaatou on 28/12/2026: a local AI, Groq, OpenRouter, French, English, Italian, German, Cloudflare tunnel. The map (1.16.87): with a real `presence_server.py` and fake AIs. **Not tried**: the restart on Windows; the map read through Cloudflare.
 
-### 10.33 Orbia, the AI guide in the regions: `orbia.py` (1.16.96 to 1.16.102)
+### 10.33 Orbia, the AI guide in the regions: `orbia.py` (1.16.96 to 1.17.8)
 
 Orbia is an AI that enters a region like a visitor, as a golden sphere floating at head height, and answers questions in the chat. Step by step installation: `SIMPLE_PROCEDURES.md` § 34.
 
 **What it does** (`orbia.py`, 1.16.98)
 
 - **It comes** 15 to 25 seconds after a walking visitor arrives, comes down a few metres away from him, introduces itself in one sentence, in French and in English, then keeps quiet. A newcomer is greeted in turn, at most one sentence per region every three minutes, and once per day and per person. This sentence is not kept in the chat history. It can be in several regions at the same time.
-- **Calling it**: write its name anywhere in a chat sentence ("Orbia, who created this region?"; "Orbi" works too), or write to it in private, without its name: it then answers in private. It comes two metres away. "Orbia, come here" makes it come.
+- **Calling it**: write its name anywhere in a chat sentence ("Orbia, who created this region?"; "Orbi" works too), or write to it in private, without its name: it then answers in private. It places itself in front of the one who calls it, three metres away (1.17.8; before: slightly to his right). "Orbia, come here" makes it come.
 - **At head height** (1.16.99): it goes up or down with the height of the avatar it addresses, standing or sitting.
 - **It pulses** (1.16.99) from the question to the end of its answer: the sphere swells and lights up once per second. Everybody sees it, even for a private question, whose text stays private. If the visitor asks his system for fewer animations, it only lights up.
 - **Making it quiet**: "Orbia, leave me alone". If there is nobody else, it leaves, and comes back when somebody else arrives or at the next visit. Otherwise it stays; saying its name is enough to call it back. The usual phrases are recognised without AI; the others ("I would like to be alone for a while"), in any language, are by the AI (1.16.100).
-- **Answers**: in one message of 500 characters at most, two if the answer is long; the rest is in the documentation (1.16.100; before: three messages of 200). If the server is set shorter (`--max-chat`), it cuts accordingly. It only remembers the previous question of each person, for five minutes.
+- **Answers**: in one message of 500 characters at most, two if the answer is long; the rest is in the documentation (1.16.100; before: three messages of 200). If the server is set shorter (`--max-chat`), it cuts accordingly.
+- **Its memory** (1.17.8) is the log of the assistant: no other file.
+  - **The conversation**: the last ten exchanges at most with the same visitor, questions and answers, for fifteen minutes.
+  - **The memories**: his older exchanges, with no date limit. The AI receives the last three, then those about the same subject, as long as there is room. This room is set for each AI (`memory`, `REFERENCE_JSON.md` § 11.23).
+  - **Recognising somebody**: by the identifier of his browser (`k`); in the lines from before 1.17.8, which do not have it, by his nickname. Whoever chose no nickname ("Visiteur#XXXX") has a conversation, but no memories.
+  - **In private**: these exchanges are kept too, and only come out in private.
+  - **"Orbia, forget me"** erases the private exchanges of this visitor from the log, and removes his nickname and his identifier from the others. The chat history does not change.
+  - **Without a log** (empty `log`): it remembers until the assistant stops.
 - **What is not addressed to it** is none of its business: neither kept, nor sent to an AI.
-- **Where its answers come from**: from `assistant_server.py` (§ 10.32), with the same documentation, the same map, the same AIs and the same limits. `orbia.py` has neither AI keys nor directives. The assistant also receives the region, its creator, its description, the number of walking visitors and, since 1.16.102, what its `config.json` allows visitors: placing an object (`noImport`, `noEdit`), moving the objects (`noEdit`), driving (`noDrive`), flying (`fly`). Assistant stopped: it does not come; if it stops during a visit, Orbia says so.
-- **Log**: the one of the assistant, with the nickname (`who`) and the region (`region`) added. Of a private message it only keeps `private`, the nickname and the region: neither the question nor the answer.
+- **Where its answers come from**: from `assistant_server.py` (§ 10.32), with the same documentation, the same map, the same AIs and the same limits. `orbia.py` has neither AI keys nor directives. The assistant also receives the region, its creator, its description, the number of walking visitors, who is talking and whether he is alone, the date and the version of the program (1.17.8) and, since 1.16.102, what its `config.json` allows visitors: placing an object (`noImport`, `noEdit`), moving the objects (`noEdit`), driving (`noDrive`), flying (`fly`). Assistant stopped: it does not come; if it stops during a visit, Orbia says so.
+- **Log**: the one of the assistant, with the nickname (`who`) and the region (`region`) added. Since 1.17.8, also the identifier of the browser (`k`) and the text of the private messages, marked `private`: protect this file, and tell the visitors.
 - **Refusing Orbia in a region**: `"noGuide": true` in its `config.json` (`tools/config_regions.py`, `--no-guide`). It reads it before coming, and reads it again after ten minutes at least. Chat off (`"chat": false`) or unreadable file: it does not come.
-- **Where it goes**: the regions of `guide.regions`, in `assistant.json` (`REFERENCE_JSON.md` § 11.23), which must be on the map of the site with their room. This setting is read again when it changes. When `orbia.py` or `assistant_server.py` changes, it finishes its answer, then restarts by itself in the same window and comes back (1.16.101); a damaged file is refused, and the old version goes on.
+- **Where it goes**: the regions of `guide.regions`, in `assistant.json` (`REFERENCE_JSON.md` § 11.23), which must be on the map of the site with their room. This setting is read again when it changes. When `orbia.py` or `assistant_server.py` changes, it finishes its answer, then restarts by itself in the same window and comes back (1.16.101); a damaged file is refused, and the old version goes on. **r** then **Enter** in its window restarts it on request; when it starts, it writes which file is running, and its version (1.17.8).
 - **Only one `orbia.py`** per server: a second one takes the place of the first, which tries again ten minutes later.
 
 **What the presence server knows about it** (1.16.96)

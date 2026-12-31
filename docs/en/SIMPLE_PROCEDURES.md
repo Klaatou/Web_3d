@@ -731,7 +731,9 @@ python .\orbia.py
 
 7. **Enter the region** and wait 15 to 25 seconds, then write in the chat: "Orbia, who created this region?".
 
-**All the regions**: `"regions": ["*"]`. **Not in this one**: `"noGuide": true` in its `config.json`. **Stopping it**: **Ctrl + C** in its window.
+**All the regions**: `"regions": ["*"]`. **Not in this one**: `"noGuide": true` in its `config.json`. **Stopping it**: **Ctrl + C** in its window. **Restarting it**: **r** then **Enter**.
+
+**Giving it more memory**: it remembers the visitors. In `assistant.json`, for a local AI with a large context, add for example `"memory": 24000` (characters; 1,500 without this setting). A visitor erases it with "Orbia, forget me".
 
 **It does not come?** Its window says why. Details: `MANUAL.md` § 10.33.
 

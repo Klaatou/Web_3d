@@ -1218,6 +1218,7 @@ Ce n'est pas un fichier : la page l'écrit dans le nœud de l'objet, à l'export
 | `key` | texte | (absente) | clé du service. Vide, ou absente pour Groq et OpenRouter : l'IA est sautée. Absente pour une IA locale : elle est appelée sans clé |
 | `model` | texte | `local` | nom du modèle |
 | `perDay` | nombre | `0` | demandes par jour à cette IA ; `0` : sans limite |
+| `memory` | nombre | `1500` | 1.17.8 : caractères de conversation et de souvenirs qu'Orbia donne à cette IA, en plus des 14 000 environ de chaque question (60 000 au plus ; `0` : aucun). Compter un jeton pour 3,5 caractères, dans la limite du contexte de l'IA et, en ligne, de son débit par minute |
 | `timeout` | nombre | `60` | attente de la réponse, en secondes |
 | `parallel` | nombre | `1` | demandes en même temps à cette IA |
 | `extra` | objet | vide | champs ajoutés à la demande, propres au service : `max_tokens` (700 sans lui), `reasoning`, `reasoning_effort`, `chat_template_kwargs` |

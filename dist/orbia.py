@@ -28,7 +28,7 @@ import urllib.request
 import json as _json, locale as _locale, os as _os, pathlib as _pl, sys as _sys
 
 # fabrication (build.py) : la ligne suivante devient I18N_DATA = { "fr": {...}, "en": {...} }
-I18N_DATA = _json.loads(r'''{"de":{"_name":"Deutsch","py.common.help":"diese Hilfe anzeigen und beenden","py.common.lang_help":"Sprache der Meldungen und der Hilfe: fr, en oder auto (Standard: Systemsprache; gleichwertig mit der Umgebungsvariable WEB3D_LANG). Verfügbar: {0}","py.common.optionals":"Optionen","py.common.positionals":"Argumente","py.common.version_mark":"{0}, Fingerabdruck {1}","py.common.version":"Version anzeigen und beenden"},"en":{"_name":"English","py.common.help":"show this help message and exit","py.common.lang_help":"language of the messages and of this help: fr, en or auto (default: the system's language; environment variable WEB3D_LANG is equivalent). Available: {0}","py.common.optionals":"options","py.common.positionals":"arguments","py.common.version_mark":"{0}, fingerprint {1}","py.common.version":"show the version and exit","py.orbia.refus.key":"{0}: key refused; guide.key and --guide-key must be the same","py.orbia.refus.off":"{0}: the presence server runs without --guide-key","py.orbia.assistant_absent":"assistant_server.py does not answer on {0}: it waits","py.orbia.assistant_muet":"the assistant does not answer: {0}","py.orbia.assistant_refus":"the assistant refuses the question: {0} {1}","py.orbia.aucune":"[ERROR] none of the regions of guide.regions is on the map.","py.orbia.config_illisible":"it does not go there, config.json cannot be read: {0} ({1})","py.orbia.coupee":"{0}: connection lost ({1})","py.orbia.desc":"Orbia, the AI guide in the regions: comes when somebody is walking, and answers in the chat or in private with the help of assistant_server.py.","py.orbia.h_assistant":"address of assistant_server.py (default: http://127.0.0.1:8766)","py.orbia.h_check":"checks the assistant, the key, the regions and the presence server, then exits","py.orbia.h_config":"settings file of the assistant, whose guide key is read (default: assistant.json next to the tool)","py.orbia.h_version":"prints the version and exits","py.orbia.inconnue":"[WARNING] region missing from the map, or without a presence room: {0}","py.orbia.noguide":"it does not go there (noGuide, or chat off, in config.json)","py.orbia.part":"{0}: it leaves","py.orbia.pret":"Orbia {0} watches: {1}","py.orbia.quel_serveur":"[ERROR] the map shows several presence servers: write yours in guide.presence, the key will go to it only. Found: {0}","py.orbia.relance":"new version of the program: Orbia restarts","py.orbia.relance_non":"new program refused, the old one goes on: {0}","py.orbia.refus":"{0}: the presence server refuses ({1})","py.orbia.remplacee":"{0}: another orbia.py has taken its place; new try in ten minutes","py.orbia.sans_assistant":"[ERROR] assistant_server.py, 1.16.98 or newer, must be in the same folder as orbia.py.","py.orbia.sans_carte":"[ERROR] the map of the site cannot be read (regions.json): see map and origins in assistant.json.","py.orbia.sans_cle":"[ERROR] in assistant.json, write \"guide\": {\"key\": \"...\", \"regions\": [\"...\"]}; the key, at least 8 characters, is the one of presence_server.py --guide-key.","py.orbia.sans_region":"[ERROR] guide.regions is empty in assistant.json: write the names of the regions where it goes, or \"*\" for all.","py.orbia.v_assistant":"assistant on {0}","py.orbia.v_cle_assistant":"the assistant knows the key","py.orbia.v_cle_refusee":"the assistant refuses the key, or it is older than 1.16.98","py.orbia.v_muet":"presence server silent: {0}","py.orbia.v_present":"presence server reached, {0} walking","py.orbia.vient":"{0}: it enters ({1} walking)"},"es":{"_name":"Español","py.common.help":"muestra este mensaje de ayuda y sale","py.common.lang_help":"idioma de los mensajes y de la ayuda: fr, en o auto (por defecto: idioma del sistema; equivale a la variable de entorno WEB3D_LANG). Disponibles: {0}","py.common.optionals":"opciones","py.common.positionals":"argumentos","py.common.version_mark":"{0}, huella {1}","py.common.version":"muestra la versión y sale"},"fr":{"_name":"Français","py.common.help":"afficher ce message d'aide et quitter","py.common.lang_help":"langue des messages et de l'aide : fr, en ou auto (défaut : langue du système ; variable d'environnement WEB3D_LANG équivalente). Disponibles : {0}","py.common.optionals":"options","py.common.positionals":"arguments","py.common.version_mark":"{0}, empreinte {1}","py.common.version":"afficher la version et quitter","py.orbia.refus.key":"{0} : clé refusée ; guide.key et --guide-key doivent être les mêmes","py.orbia.refus.off":"{0} : le serveur de présence tourne sans --guide-key","py.orbia.assistant_absent":"assistant_server.py ne répond pas sur {0} : elle attend","py.orbia.assistant_muet":"l'assistant ne répond pas : {0}","py.orbia.assistant_refus":"l'assistant refuse la question : {0} {1}","py.orbia.aucune":"[ERREUR] aucune des régions de guide.regions n'est sur la carte.","py.orbia.config_illisible":"elle n'y va pas, config.json illisible : {0} ({1})","py.orbia.coupee":"{0} : connexion coupée ({1})","py.orbia.desc":"Orbia, le guide IA dans les régions : vient quand quelqu'un se promène, et répond dans le chat ou en privé avec l'aide de assistant_server.py.","py.orbia.h_assistant":"adresse de assistant_server.py (défaut : http://127.0.0.1:8766)","py.orbia.h_check":"vérifie l'assistant, la clé, les régions et le serveur de présence, puis s'arrête","py.orbia.h_config":"fichier de réglage de l'assistant, dont la clé guide est lue (défaut : assistant.json à côté de l'outil)","py.orbia.h_version":"affiche la version et s'arrête","py.orbia.inconnue":"[ATTENTION] région absente de la carte, ou sans salon de présence : {0}","py.orbia.noguide":"elle n'y va pas (noGuide, ou chat coupé, dans config.json)","py.orbia.part":"{0} : elle sort","py.orbia.pret":"Orbia {0} surveille : {1}","py.orbia.quel_serveur":"[ERREUR] la carte montre plusieurs serveurs de présence : écrire le tien dans guide.presence, la clé n'ira qu'à lui. Trouvés : {0}","py.orbia.relance":"nouvelle version du programme : Orbia se relance","py.orbia.relance_non":"nouveau programme refusé, l'ancien continue : {0}","py.orbia.refus":"{0} : le serveur de présence refuse ({1})","py.orbia.remplacee":"{0} : une autre orbia.py a pris la place ; nouvel essai dans dix minutes","py.orbia.sans_assistant":"[ERREUR] il faut assistant_server.py, 1.16.98 ou plus récent, dans le même dossier que orbia.py.","py.orbia.sans_carte":"[ERREUR] carte du site illisible (regions.json) : voir map et origins dans assistant.json.","py.orbia.sans_cle":"[ERREUR] dans assistant.json, écrire \"guide\": {\"key\": \"...\", \"regions\": [\"...\"]} ; la clé, 8 caractères au moins, est celle de presence_server.py --guide-key.","py.orbia.sans_region":"[ERREUR] guide.regions est vide dans assistant.json : écrire le nom des régions où elle va, ou \"*\" pour toutes.","py.orbia.v_assistant":"assistant sur {0}","py.orbia.v_cle_assistant":"l'assistant connaît la clé","py.orbia.v_cle_refusee":"l'assistant refuse la clé, ou il est plus ancien que la 1.16.98","py.orbia.v_muet":"serveur de présence muet : {0}","py.orbia.v_present":"serveur de présence joint, {0} en promenade","py.orbia.vient":"{0} : elle entre ({1} en promenade)"},"it":{"_name":"Italiano","py.common.help":"mostra questo messaggio di aiuto ed esce","py.common.lang_help":"lingua dei messaggi e dell'aiuto: fr, en o auto (predefinito: lingua del sistema; equivale alla variabile d'ambiente WEB3D_LANG). Disponibili: {0}","py.common.optionals":"opzioni","py.common.positionals":"argomenti","py.common.version_mark":"{0}, impronta {1}","py.common.version":"mostra la versione ed esce"}}''')
+I18N_DATA = _json.loads(r'''{"de":{"_name":"Deutsch","py.common.help":"diese Hilfe anzeigen und beenden","py.common.lang_help":"Sprache der Meldungen und der Hilfe: fr, en oder auto (Standard: Systemsprache; gleichwertig mit der Umgebungsvariable WEB3D_LANG). Verfügbar: {0}","py.common.optionals":"Optionen","py.common.positionals":"Argumente","py.common.version_mark":"{0}, Fingerabdruck {1}","py.common.version":"Version anzeigen und beenden"},"en":{"_name":"English","py.common.help":"show this help message and exit","py.common.lang_help":"language of the messages and of this help: fr, en or auto (default: the system's language; environment variable WEB3D_LANG is equivalent). Available: {0}","py.common.optionals":"options","py.common.positionals":"arguments","py.common.version_mark":"{0}, fingerprint {1}","py.common.version":"show the version and exit","py.orbia.refus.key":"{0}: key refused; guide.key and --guide-key must be the same","py.orbia.refus.off":"{0}: the presence server runs without --guide-key","py.orbia.assistant_absent":"assistant_server.py does not answer on {0}: it waits","py.orbia.assistant_muet":"the assistant does not answer: {0}","py.orbia.assistant_refus":"the assistant refuses the question: {0} {1}","py.orbia.aucune":"[ERROR] none of the regions of guide.regions is on the map.","py.orbia.change":"file changed: checking that the copy is finished","py.orbia.config_illisible":"it does not go there, config.json cannot be read: {0} ({1})","py.orbia.coupee":"{0}: connection lost ({1})","py.orbia.desc":"Orbia, the AI guide in the regions: comes when somebody is walking, and answers in the chat or in private with the help of assistant_server.py.","py.orbia.fichiers":"program: {0}; with {1}, version {2}","py.orbia.h_assistant":"address of assistant_server.py (default: http://127.0.0.1:8766)","py.orbia.h_check":"checks the assistant, the key, the regions and the presence server, then exits","py.orbia.h_config":"settings file of the assistant, whose guide key is read (default: assistant.json next to the tool)","py.orbia.h_version":"prints the version and exits","py.orbia.inconnue":"[WARNING] region missing from the map, or without a presence room: {0}","py.orbia.noguide":"it does not go there (noGuide, or chat off, in config.json)","py.orbia.part":"{0}: it leaves","py.orbia.pret":"Orbia {0} watches: {1}","py.orbia.quel_serveur":"[ERROR] the map shows several presence servers: write yours in guide.presence, the key will go to it only. Found: {0}","py.orbia.relance":"Orbia restarts: its program has changed, or it was asked to","py.orbia.relance_non":"new program refused, the old one goes on: {0}","py.orbia.refus":"{0}: the presence server refuses ({1})","py.orbia.remplacee":"{0}: another orbia.py has taken its place; new try in ten minutes","py.orbia.sans_assistant":"[ERROR] assistant_server.py, 1.16.98 or newer, must be in the same folder as orbia.py.","py.orbia.sans_carte":"[ERROR] the map of the site cannot be read (regions.json): see map and origins in assistant.json.","py.orbia.sans_cle":"[ERROR] in assistant.json, write \"guide\": {\"key\": \"...\", \"regions\": [\"...\"]}; the key, at least 8 characters, is the one of presence_server.py --guide-key.","py.orbia.sans_region":"[ERROR] guide.regions is empty in assistant.json: write the names of the regions where it goes, or \"*\" for all.","py.orbia.touche":"It restarts by itself when its program changes. To restart it: r then Enter.","py.orbia.v_assistant":"assistant on {0}","py.orbia.v_cle_assistant":"the assistant knows the key","py.orbia.v_cle_refusee":"the assistant refuses the key, or it is older than 1.16.98","py.orbia.v_muet":"presence server silent: {0}","py.orbia.v_present":"presence server reached, {0} walking","py.orbia.vient":"{0}: it enters ({1} walking)"},"es":{"_name":"Español","py.common.help":"muestra este mensaje de ayuda y sale","py.common.lang_help":"idioma de los mensajes y de la ayuda: fr, en o auto (por defecto: idioma del sistema; equivale a la variable de entorno WEB3D_LANG). Disponibles: {0}","py.common.optionals":"opciones","py.common.positionals":"argumentos","py.common.version_mark":"{0}, huella {1}","py.common.version":"muestra la versión y sale"},"fr":{"_name":"Français","py.common.help":"afficher ce message d'aide et quitter","py.common.lang_help":"langue des messages et de l'aide : fr, en ou auto (défaut : langue du système ; variable d'environnement WEB3D_LANG équivalente). Disponibles : {0}","py.common.optionals":"options","py.common.positionals":"arguments","py.common.version_mark":"{0}, empreinte {1}","py.common.version":"afficher la version et quitter","py.orbia.refus.key":"{0} : clé refusée ; guide.key et --guide-key doivent être les mêmes","py.orbia.refus.off":"{0} : le serveur de présence tourne sans --guide-key","py.orbia.assistant_absent":"assistant_server.py ne répond pas sur {0} : elle attend","py.orbia.assistant_muet":"l'assistant ne répond pas : {0}","py.orbia.assistant_refus":"l'assistant refuse la question : {0} {1}","py.orbia.aucune":"[ERREUR] aucune des régions de guide.regions n'est sur la carte.","py.orbia.change":"fichier changé : je vérifie que la copie est finie","py.orbia.config_illisible":"elle n'y va pas, config.json illisible : {0} ({1})","py.orbia.coupee":"{0} : connexion coupée ({1})","py.orbia.desc":"Orbia, le guide IA dans les régions : vient quand quelqu'un se promène, et répond dans le chat ou en privé avec l'aide de assistant_server.py.","py.orbia.fichiers":"programme : {0} ; avec {1}, version {2}","py.orbia.h_assistant":"adresse de assistant_server.py (défaut : http://127.0.0.1:8766)","py.orbia.h_check":"vérifie l'assistant, la clé, les régions et le serveur de présence, puis s'arrête","py.orbia.h_config":"fichier de réglage de l'assistant, dont la clé guide est lue (défaut : assistant.json à côté de l'outil)","py.orbia.h_version":"affiche la version et s'arrête","py.orbia.inconnue":"[ATTENTION] région absente de la carte, ou sans salon de présence : {0}","py.orbia.noguide":"elle n'y va pas (noGuide, ou chat coupé, dans config.json)","py.orbia.part":"{0} : elle sort","py.orbia.pret":"Orbia {0} surveille : {1}","py.orbia.quel_serveur":"[ERREUR] la carte montre plusieurs serveurs de présence : écrire le tien dans guide.presence, la clé n'ira qu'à lui. Trouvés : {0}","py.orbia.relance":"Orbia se relance : son programme a changé, ou on le lui a demandé","py.orbia.relance_non":"nouveau programme refusé, l'ancien continue : {0}","py.orbia.refus":"{0} : le serveur de présence refuse ({1})","py.orbia.remplacee":"{0} : une autre orbia.py a pris la place ; nouvel essai dans dix minutes","py.orbia.sans_assistant":"[ERREUR] il faut assistant_server.py, 1.16.98 ou plus récent, dans le même dossier que orbia.py.","py.orbia.sans_carte":"[ERREUR] carte du site illisible (regions.json) : voir map et origins dans assistant.json.","py.orbia.sans_cle":"[ERREUR] dans assistant.json, écrire \"guide\": {\"key\": \"...\", \"regions\": [\"...\"]} ; la clé, 8 caractères au moins, est celle de presence_server.py --guide-key.","py.orbia.sans_region":"[ERREUR] guide.regions est vide dans assistant.json : écrire le nom des régions où elle va, ou \"*\" pour toutes.","py.orbia.touche":"Elle se relance seule quand son programme change. Pour la relancer : r puis Entrée.","py.orbia.v_assistant":"assistant sur {0}","py.orbia.v_cle_assistant":"l'assistant connaît la clé","py.orbia.v_cle_refusee":"l'assistant refuse la clé, ou il est plus ancien que la 1.16.98","py.orbia.v_muet":"serveur de présence muet : {0}","py.orbia.v_present":"serveur de présence joint, {0} en promenade","py.orbia.vient":"{0} : elle entre ({1} en promenade)"},"it":{"_name":"Italiano","py.common.help":"mostra questo messaggio di aiuto ed esce","py.common.lang_help":"lingua dei messaggi e dell'aiuto: fr, en o auto (predefinito: lingua del sistema; equivale alla variabile d'ambiente WEB3D_LANG). Disponibili: {0}","py.common.optionals":"opzioni","py.common.positionals":"argomenti","py.common.version_mark":"{0}, impronta {1}","py.common.version":"mostra la versione ed esce"}}''')
 
 
 def _load():
@@ -125,8 +125,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.17.6 (30/12/2026)"
-MARK = "3a8760fd"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.17.8 (31/12/2026)"
+MARK = "cfaa33d8"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 try:
@@ -142,25 +142,30 @@ ENTRE_SALUTS = 180.0    # au plus une phrase d'accueil par region dans ce temps
 PAUSE, PAUSE_REFUS, RELIT = 30.0, 600.0, 600.0      # apres une coupure ; apres un refus (cle, noGuide) ; carte et config.json relus
 ECART = 2.1             # secondes entre deux de ses messages : le serveur en accepte 5 par 10 s
 LONG, TOTAL = 500, 600      # caracteres d'un message (1.16.100 : 500, au lieu de 200) et d'une reponse ; un serveur regle plus court : elle s'y plie
-SUITE = 300.0           # la question d'avant compte pendant ce temps
 EN_ATTENTE = 3          # questions a la fois, par region
 VITESSE, PAS = 4.0, 0.2
 # 1.16.101 : ce qui passe d'une version du programme a la suivante : qui a ete salue aujourd'hui, et ou on l'a renvoyee
 PARTAGE = globals().get("PARTAGE") or {"salues": {}, "etats": {}}
+PARTAGE.setdefault("demande", threading.Event())      # 1.17.8 : « r » puis Entree dans sa fenetre
+PARTAGE.setdefault("clavier", False)
 
 SALUT = "Bonjour, je suis {0}, une IA. Dites mon nom, puis votre question. / Hello, I am {0}, an AI. Say my name, then your question."
 DITS = {      # ce qu'elle dit sans l'aide de l'assistant ; dans la page, pas dans la console : pas de _tr
     "fr": {"oui": "Je suis là. Que voulez-vous savoir ?", "viens": "J'arrive.", "merci": "Avec plaisir.", "laisse": "Entendu, je ne vous dérange plus.", "pars": "Entendu, je m'en vais.", "attends": "Je cherche déjà une réponse, un instant.",
+           "oublie": "C'est fait : j'ai oublié nos échanges.", "oublie_non": "Je n'arrive pas à les effacer pour le moment. Redemandez-moi dans un instant.",
            "busy": "Trop de questions en même temps : redemandez dans une minute.", "quota": "J'ai répondu à toutes les questions que je peux prendre aujourd'hui. À demain !", "down": "Je n'arrive pas à répondre pour le moment.", "long": "Votre question est trop longue.",
            "suite": " (La suite est dans la documentation.)"},
     "en": {"oui": "I am here. What would you like to know?", "viens": "On my way.", "merci": "You are welcome.", "laisse": "All right, I will leave you alone.", "pars": "All right, I am leaving.", "attends": "I am already looking for an answer, one moment.",
+           "oublie": "Done: I have forgotten our exchanges.", "oublie_non": "I cannot erase them right now. Ask me again in a moment.",
            "busy": "Too many questions at the same time: ask again in a minute.", "quota": "I have answered all the questions I can take today. See you tomorrow!", "down": "I cannot answer right now.", "long": "Your question is too long.",
            "suite": " (The rest is in the documentation.)"}}
 ORDRES = {      # phrase entiere, sans son nom, sans accent ni ponctuation
     "fr": {"laisse": r"(?:s il te plait )?(?:laisse(?:z)?(?: moi| nous)(?: tranquille)?|tais toi|taisez vous|va t en|allez vous en|pars|partez|chut|silence|(?:tu peux|vous pouvez) (?:t en aller|vous en aller|partir|disposer|me laisser|nous laisser))",
            "viens": r"(?:viens|venez|approche|approchez)(?: ici| la| me voir| vers moi| pres de moi)?",
+           "oublie": r"oublie(?:z)?(?: moi| tout| nos (?:echanges|conversations|discussions)| ce que je t ai dit| tout ce que je t ai dit)",
            "merci": r"merci(?: beaucoup| bien)?", "oui": r"(?:bonjour|salut|bonsoir|coucou|ou es tu|t es la|tu es la|es tu la|vous etes la|etes vous la|tu es ou|t es ou|y a quelqu un)"},
     "en": {"laisse": r"(?:please )?(?:leave (?:me|us)(?: alone)?|go away|be quiet|shut up|leave|you (?:can|may) (?:go|leave)(?: now)?)", "viens": r"come(?: here| over| to me| closer)?",
+           "oublie": r"forget (?:me|everything|our (?:conversations?|exchanges)|what i (?:said|told you))",
            "merci": r"(?:thanks|thank you)(?: a lot| very much)?", "oui": r"(?:hello|hi|hey|good morning|good evening|are you there|are you here|you there|where are you)"}}
 
 
@@ -173,7 +178,7 @@ def simple(s):
 
 
 def ordre(texte):
-    """(ordre, langue) : « laisse », « viens », « merci », « oui », ou ("", "") : une question pour l'assistant"""
+    """(ordre, langue) : « laisse », « viens », « oublie », « merci », « oui », ou ("", "") : une question pour l'assistant"""
     t = re.sub(r"^(?:bonjour|salut|bonsoir|hello|hi|hey) (?=.)", "", simple(texte))
     if not t:
         return "oui", ""
@@ -212,8 +217,8 @@ def taille(cm):
     return cm if isinstance(cm, int) and not isinstance(cm, bool) and 10 <= cm <= 1000 else 175
 
 
-def devant(q, avant=2.9, cote=1.1):      # 1.17.6 : un peu plus loin (avant : 2,2 m) : plus haute, sa bulle sortirait de l'ecran
-    """un point devant un visiteur, un peu a sa droite pour ne pas lui boucher la vue ; les pieds de l'avatar qu'elle n'a pas"""
+def devant(q, avant=2.9, cote=0.0):      # 1.17.6 : un peu plus loin (avant : 2,2 m) : plus haute, sa bulle sortirait de l'ecran
+    """un point devant un visiteur : en face de lui quand il lui parle (1.17.8 ; avant : un peu a sa droite), de cote quand elle arrive ; les pieds de l'avatar qu'elle n'a pas"""
     p, yaw = q["p"], q["yaw"]
     return [p[0] - math.sin(yaw) * avant + math.cos(yaw) * cote, p[1] + hauteur(q), p[2] - math.cos(yaw) * avant - math.sin(yaw) * cote]
 
@@ -239,10 +244,18 @@ class Assistant:
         except (OSError, ValueError, http.client.HTTPException):
             return False
 
-    def question(self, texte, avant, guide):
+    def oublier(self, q):
+        """1.17.8 : vrai si l'assistant a efface de son journal les echanges de ce visiteur"""
+        try:
+            return self.demander("/ask", {"question": "", "guide": {"key": self.cle, "who": q["nom"], "k": q["k"], "forget": True}}, 30)[1].get("forgot") is True
+        except (OSError, ValueError, AttributeError, http.client.HTTPException) as x:
+            dire(_tr("py.orbia.assistant_muet", x))
+            return False
+
+    def question(self, texte, guide):
         """({answer, lang...}, "") ou (None, raison)"""
         try:
-            code, d = self.demander("/ask", {"question": texte, "lang": "fr", "previous": avant, "guide": dict(guide, key=self.cle)}, 240)
+            code, d = self.demander("/ask", {"question": texte, "lang": "fr", "guide": dict(guide, key=self.cle)}, 240)
         except (OSError, ValueError, http.client.HTTPException) as x:
             dire(_tr("py.orbia.assistant_muet", x))
             return None, "down"
@@ -257,7 +270,7 @@ class Visite(threading.Thread):
     def __init__(self, guide, region, etat):
         super().__init__(daemon=True)
         self.guide, self.region, self.etat = guide, region, etat
-        self.gens, self.sorties, self.verrou, self.en_cours, self.avant = {}, [], threading.Lock(), set(), {}
+        self.gens, self.sorties, self.verrou, self.en_cours = {}, [], threading.Lock(), set()
         self.moi, self.nom, self.prive, self.p, self.yaw, self.but, self.fin = 0, "Orbia", True, None, 0.0, None, False
         self.t_pos = self.t_dit = 0.0
         self.vide = self.face = None
@@ -328,7 +341,6 @@ class Visite(threading.Thread):
         elif t == "leave":
             if q:
                 self.gens.pop(q["id"])
-                self.avant.pop(q["k"], None)
                 self.etat["laisses"].discard(q["k"])
         elif t == "pos" and q:
             q["p"], q["yaw"], q["sit"] = m.get("p"), m.get("yaw") or 0.0, m.get("sit") is True
@@ -363,17 +375,14 @@ class Visite(threading.Thread):
         self.etat["laisses"].discard(q["k"])          # on la rappelle
         if q["p"]:
             self.but = q["id"]
-        if o:
+        if o and o != "oublie":
             return self.dire(q, dits[o] if langue else "Je suis là. / I am here.", prive)
         if q["k"] in self.en_cours or len(self.en_cours) >= EN_ATTENTE:
             return self.dire(q, dits["attends" if q["k"] in self.en_cours else "busy"], prive)
         if len(texte) > A.MAX_QUESTION:
             return self.dire(q, dits["long"], prive)
-        avant = self.avant.get(q["k"], ("", 0.0, prive))
-        avant = avant[0] if time.time() - avant[1] < SUITE and (prive or not avant[2]) else ""      # une question privee ne ressort pas dans le chat
-        self.avant[q["k"]] = (texte, time.time(), prive)
         self.en_cours.add(q["k"])
-        threading.Thread(target=self.repondre, args=(dict(q), texte, avant, prive, dits), daemon=True).start()
+        threading.Thread(target=self.repondre, args=(dict(q), "" if o else texte, prive, dits), daemon=True).start()
 
     def laisser(self, q, dits, prive):
         self.etat["laisses"].add(q["k"])
@@ -384,11 +393,13 @@ class Visite(threading.Thread):
             self.etat["renvoi"] = len(gens)
             self.sorties.append(None)
 
-    def repondre(self, q, texte, avant, prive, dits):
+    def repondre(self, q, texte, prive, dits):
+        """texte vide : « oublie-moi ». La conversation et les souvenirs sont dans l'assistant, qui les lit dans son journal"""
         try:
-            d, faute = self.guide.assistant.question(texte, avant, {"region": self.region["nom"], "who": q["nom"], "k": q["k"], "private": prive, "present": len(self.gens), "rights": self.guide.droits.get(self.region["config"], {})})
+            if not texte:
+                return self.dire(q, dits["oublie" if self.guide.assistant.oublier(q) else "oublie_non"], prive)
+            d, faute = self.guide.assistant.question(texte, {"version": VERSION, "region": self.region["nom"], "who": q["nom"], "k": q["k"], "private": prive, "present": len(self.gens), "rights": self.guide.droits.get(self.region["config"], {})})
             if d and d.get("order"):                  # 1.16.100 : l'IA a compris une demande dite autrement que dans ORDRES ; elle s'est deja approchee
-                self.avant.pop(q["k"], None)
                 dits = DITS["fr" if d.get("lang") == "fr" else "en"]
                 self.laisser(q, dits, prive) if d["order"] == "PARTIR" else self.dire(q, dits["viens"], prive)
             elif d:
@@ -582,18 +593,22 @@ class Guide:
 
     def suivante(self):
         """1.16.101 : la version suivante du programme (ses variables) si les fichiers ont change, et si elle se charge ; sinon None"""
-        d = A.dates(self.suivis)
-        if d == self.vu:
-            self.attente = None
-            return None
-        if d != self.attente:                         # copie en cours : attendre deux regards pareils
-            self.attente = d
-            return None
+        d, demande = A.dates(self.suivis), PARTAGE["demande"].is_set()      # 1.17.8 : « r » : tout de suite, meme sans changement
+        if not demande:
+            if d == self.vu:
+                self.attente = None
+                return None
+            if d != self.attente:                     # copie en cours : attendre deux regards pareils
+                if not self.attente:
+                    dire(_tr("py.orbia.change"))
+                self.attente = d
+                return None
         visites = [e["visite"] for e in self.etats.values() if e["visite"] and e["visite"].is_alive()]
         if any(v.en_cours or v.sorties for v in visites):      # elle finit sa reponse d'abord
             return None
+        PARTAGE["demande"].clear()
         self.vu, self.attente, e = d, None, A.empreinte(self.suivis)
-        if e == self.base:
+        if e == self.base and not demande:
             return None
         self.base, ancien = e, sys.modules.pop("assistant_server", None)
         g = {"__name__": "orbia_relance", "__file__": __file__, "PARTAGE": PARTAGE}
@@ -626,7 +641,10 @@ class Guide:
                 self.une_fois(faute)
             else:
                 self.regarder(time.time())
-            time.sleep(RELEVE)
+            if PARTAGE["demande"].is_set():           # demande, mais elle finit sa reponse
+                time.sleep(0.5)
+            else:
+                PARTAGE["demande"].wait(RELEVE)
 
     def verifier(self):
         """--check"""
@@ -656,6 +674,19 @@ class Guide:
         return bon
 
 
+def ecouter_clavier():
+    """« r » puis Entree : se relancer ; ce fil reste d'une version a l'autre"""
+    while True:
+        try:
+            b = os.read(0, 256)
+        except OSError:
+            return
+        if not b:
+            return
+        if b.strip().lower() == b"r":
+            PARTAGE["demande"].set()
+
+
 def main():
     for f in (sys.stdout, sys.stderr):
         if hasattr(f, "reconfigure"):
@@ -674,6 +705,12 @@ def main():
     if faute:
         sys.exit(faute)
     dire(_tr("py.orbia.pret", VERSION, ", ".join(r["nom"] for r in g.choix[:12]) + ("..." if len(g.choix) > 12 else "")))
+    dire(_tr("py.orbia.fichiers", os.path.abspath(__file__), os.path.abspath(A.__file__), A.VERSION))      # 1.17.8 : on voit quel fichier tourne
+    if sys.stdin and sys.stdin.isatty():
+        dire(_tr("py.orbia.touche"))
+        if not PARTAGE["clavier"]:
+            PARTAGE["clavier"] = True
+            threading.Thread(target=ecouter_clavier, daemon=True).start()
     try:
         return g.tourner()
     except KeyboardInterrupt:

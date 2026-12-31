@@ -1218,6 +1218,7 @@ Written by hand, next to `assistant_server.py` or given by `--config`. It holds 
 | `key` | text | (absent) | key of the service. Empty, or absent for Groq and OpenRouter: the AI is skipped. Absent for a local AI: it is called without a key |
 | `model` | text | `local` | name of the model |
 | `perDay` | number | `0` | requests per day to this AI; `0`: no limit |
+| `memory` | number | `1500` | 1.17.8: characters of conversation and memories that Orbia gives to this AI, on top of the 14,000 or so of each question (60,000 at most; `0`: none). Count one token for 3.5 characters, within the context of the AI and, online, its rate per minute |
 | `timeout` | number | `60` | wait for the answer, in seconds |
 | `parallel` | number | `1` | requests at the same time to this AI |
 | `extra` | object | empty | fields added to the request, specific to the service: `max_tokens` (700 without it), `reasoning`, `reasoning_effort`, `chat_template_kwargs` |

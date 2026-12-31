@@ -58,25 +58,30 @@ ENTRE_SALUTS = 180.0    # au plus une phrase d'accueil par region dans ce temps
 PAUSE, PAUSE_REFUS, RELIT = 30.0, 600.0, 600.0      # apres une coupure ; apres un refus (cle, noGuide) ; carte et config.json relus
 ECART = 2.1             # secondes entre deux de ses messages : le serveur en accepte 5 par 10 s
 LONG, TOTAL = 500, 600      # caracteres d'un message (1.16.100 : 500, au lieu de 200) et d'une reponse ; un serveur regle plus court : elle s'y plie
-SUITE = 300.0           # la question d'avant compte pendant ce temps
 EN_ATTENTE = 3          # questions a la fois, par region
 VITESSE, PAS = 4.0, 0.2
 # 1.16.101 : ce qui passe d'une version du programme a la suivante : qui a ete salue aujourd'hui, et ou on l'a renvoyee
 PARTAGE = globals().get("PARTAGE") or {"salues": {}, "etats": {}}
+PARTAGE.setdefault("demande", threading.Event())      # 1.17.8 : « r » puis Entree dans sa fenetre
+PARTAGE.setdefault("clavier", False)
 
 SALUT = "Bonjour, je suis {0}, une IA. Dites mon nom, puis votre question. / Hello, I am {0}, an AI. Say my name, then your question."
 DITS = {      # ce qu'elle dit sans l'aide de l'assistant ; dans la page, pas dans la console : pas de _tr
     "fr": {"oui": "Je suis là. Que voulez-vous savoir ?", "viens": "J'arrive.", "merci": "Avec plaisir.", "laisse": "Entendu, je ne vous dérange plus.", "pars": "Entendu, je m'en vais.", "attends": "Je cherche déjà une réponse, un instant.",
+           "oublie": "C'est fait : j'ai oublié nos échanges.", "oublie_non": "Je n'arrive pas à les effacer pour le moment. Redemandez-moi dans un instant.",
            "busy": "Trop de questions en même temps : redemandez dans une minute.", "quota": "J'ai répondu à toutes les questions que je peux prendre aujourd'hui. À demain !", "down": "Je n'arrive pas à répondre pour le moment.", "long": "Votre question est trop longue.",
            "suite": " (La suite est dans la documentation.)"},
     "en": {"oui": "I am here. What would you like to know?", "viens": "On my way.", "merci": "You are welcome.", "laisse": "All right, I will leave you alone.", "pars": "All right, I am leaving.", "attends": "I am already looking for an answer, one moment.",
+           "oublie": "Done: I have forgotten our exchanges.", "oublie_non": "I cannot erase them right now. Ask me again in a moment.",
            "busy": "Too many questions at the same time: ask again in a minute.", "quota": "I have answered all the questions I can take today. See you tomorrow!", "down": "I cannot answer right now.", "long": "Your question is too long.",
            "suite": " (The rest is in the documentation.)"}}
 ORDRES = {      # phrase entiere, sans son nom, sans accent ni ponctuation
     "fr": {"laisse": r"(?:s il te plait )?(?:laisse(?:z)?(?: moi| nous)(?: tranquille)?|tais toi|taisez vous|va t en|allez vous en|pars|partez|chut|silence|(?:tu peux|vous pouvez) (?:t en aller|vous en aller|partir|disposer|me laisser|nous laisser))",
            "viens": r"(?:viens|venez|approche|approchez)(?: ici| la| me voir| vers moi| pres de moi)?",
+           "oublie": r"oublie(?:z)?(?: moi| tout| nos (?:echanges|conversations|discussions)| ce que je t ai dit| tout ce que je t ai dit)",
            "merci": r"merci(?: beaucoup| bien)?", "oui": r"(?:bonjour|salut|bonsoir|coucou|ou es tu|t es la|tu es la|es tu la|vous etes la|etes vous la|tu es ou|t es ou|y a quelqu un)"},
     "en": {"laisse": r"(?:please )?(?:leave (?:me|us)(?: alone)?|go away|be quiet|shut up|leave|you (?:can|may) (?:go|leave)(?: now)?)", "viens": r"come(?: here| over| to me| closer)?",
+           "oublie": r"forget (?:me|everything|our (?:conversations?|exchanges)|what i (?:said|told you))",
            "merci": r"(?:thanks|thank you)(?: a lot| very much)?", "oui": r"(?:hello|hi|hey|good morning|good evening|are you there|are you here|you there|where are you)"}}
 
 
@@ -89,7 +94,7 @@ def simple(s):
 
 
 def ordre(texte):
-    """(ordre, langue) : « laisse », « viens », « merci », « oui », ou ("", "") : une question pour l'assistant"""
+    """(ordre, langue) : « laisse », « viens », « oublie », « merci », « oui », ou ("", "") : une question pour l'assistant"""
     t = re.sub(r"^(?:bonjour|salut|bonsoir|hello|hi|hey) (?=.)", "", simple(texte))
     if not t:
         return "oui", ""
@@ -128,8 +133,8 @@ def taille(cm):
     return cm if isinstance(cm, int) and not isinstance(cm, bool) and 10 <= cm <= 1000 else 175
 
 
-def devant(q, avant=2.9, cote=1.1):      # 1.17.6 : un peu plus loin (avant : 2,2 m) : plus haute, sa bulle sortirait de l'ecran
-    """un point devant un visiteur, un peu a sa droite pour ne pas lui boucher la vue ; les pieds de l'avatar qu'elle n'a pas"""
+def devant(q, avant=2.9, cote=0.0):      # 1.17.6 : un peu plus loin (avant : 2,2 m) : plus haute, sa bulle sortirait de l'ecran
+    """un point devant un visiteur : en face de lui quand il lui parle (1.17.8 ; avant : un peu a sa droite), de cote quand elle arrive ; les pieds de l'avatar qu'elle n'a pas"""
     p, yaw = q["p"], q["yaw"]
     return [p[0] - math.sin(yaw) * avant + math.cos(yaw) * cote, p[1] + hauteur(q), p[2] - math.cos(yaw) * avant - math.sin(yaw) * cote]
 
@@ -155,10 +160,18 @@ class Assistant:
         except (OSError, ValueError, http.client.HTTPException):
             return False
 
-    def question(self, texte, avant, guide):
+    def oublier(self, q):
+        """1.17.8 : vrai si l'assistant a efface de son journal les echanges de ce visiteur"""
+        try:
+            return self.demander("/ask", {"question": "", "guide": {"key": self.cle, "who": q["nom"], "k": q["k"], "forget": True}}, 30)[1].get("forgot") is True
+        except (OSError, ValueError, AttributeError, http.client.HTTPException) as x:
+            dire(_tr("py.orbia.assistant_muet", x))
+            return False
+
+    def question(self, texte, guide):
         """({answer, lang...}, "") ou (None, raison)"""
         try:
-            code, d = self.demander("/ask", {"question": texte, "lang": "fr", "previous": avant, "guide": dict(guide, key=self.cle)}, 240)
+            code, d = self.demander("/ask", {"question": texte, "lang": "fr", "guide": dict(guide, key=self.cle)}, 240)
         except (OSError, ValueError, http.client.HTTPException) as x:
             dire(_tr("py.orbia.assistant_muet", x))
             return None, "down"
@@ -173,7 +186,7 @@ class Visite(threading.Thread):
     def __init__(self, guide, region, etat):
         super().__init__(daemon=True)
         self.guide, self.region, self.etat = guide, region, etat
-        self.gens, self.sorties, self.verrou, self.en_cours, self.avant = {}, [], threading.Lock(), set(), {}
+        self.gens, self.sorties, self.verrou, self.en_cours = {}, [], threading.Lock(), set()
         self.moi, self.nom, self.prive, self.p, self.yaw, self.but, self.fin = 0, "Orbia", True, None, 0.0, None, False
         self.t_pos = self.t_dit = 0.0
         self.vide = self.face = None
@@ -244,7 +257,6 @@ class Visite(threading.Thread):
         elif t == "leave":
             if q:
                 self.gens.pop(q["id"])
-                self.avant.pop(q["k"], None)
                 self.etat["laisses"].discard(q["k"])
         elif t == "pos" and q:
             q["p"], q["yaw"], q["sit"] = m.get("p"), m.get("yaw") or 0.0, m.get("sit") is True
@@ -279,17 +291,14 @@ class Visite(threading.Thread):
         self.etat["laisses"].discard(q["k"])          # on la rappelle
         if q["p"]:
             self.but = q["id"]
-        if o:
+        if o and o != "oublie":
             return self.dire(q, dits[o] if langue else "Je suis là. / I am here.", prive)
         if q["k"] in self.en_cours or len(self.en_cours) >= EN_ATTENTE:
             return self.dire(q, dits["attends" if q["k"] in self.en_cours else "busy"], prive)
         if len(texte) > A.MAX_QUESTION:
             return self.dire(q, dits["long"], prive)
-        avant = self.avant.get(q["k"], ("", 0.0, prive))
-        avant = avant[0] if time.time() - avant[1] < SUITE and (prive or not avant[2]) else ""      # une question privee ne ressort pas dans le chat
-        self.avant[q["k"]] = (texte, time.time(), prive)
         self.en_cours.add(q["k"])
-        threading.Thread(target=self.repondre, args=(dict(q), texte, avant, prive, dits), daemon=True).start()
+        threading.Thread(target=self.repondre, args=(dict(q), "" if o else texte, prive, dits), daemon=True).start()
 
     def laisser(self, q, dits, prive):
         self.etat["laisses"].add(q["k"])
@@ -300,11 +309,13 @@ class Visite(threading.Thread):
             self.etat["renvoi"] = len(gens)
             self.sorties.append(None)
 
-    def repondre(self, q, texte, avant, prive, dits):
+    def repondre(self, q, texte, prive, dits):
+        """texte vide : « oublie-moi ». La conversation et les souvenirs sont dans l'assistant, qui les lit dans son journal"""
         try:
-            d, faute = self.guide.assistant.question(texte, avant, {"region": self.region["nom"], "who": q["nom"], "k": q["k"], "private": prive, "present": len(self.gens), "rights": self.guide.droits.get(self.region["config"], {})})
+            if not texte:
+                return self.dire(q, dits["oublie" if self.guide.assistant.oublier(q) else "oublie_non"], prive)
+            d, faute = self.guide.assistant.question(texte, {"version": VERSION, "region": self.region["nom"], "who": q["nom"], "k": q["k"], "private": prive, "present": len(self.gens), "rights": self.guide.droits.get(self.region["config"], {})})
             if d and d.get("order"):                  # 1.16.100 : l'IA a compris une demande dite autrement que dans ORDRES ; elle s'est deja approchee
-                self.avant.pop(q["k"], None)
                 dits = DITS["fr" if d.get("lang") == "fr" else "en"]
                 self.laisser(q, dits, prive) if d["order"] == "PARTIR" else self.dire(q, dits["viens"], prive)
             elif d:
@@ -498,18 +509,22 @@ class Guide:
 
     def suivante(self):
         """1.16.101 : la version suivante du programme (ses variables) si les fichiers ont change, et si elle se charge ; sinon None"""
-        d = A.dates(self.suivis)
-        if d == self.vu:
-            self.attente = None
-            return None
-        if d != self.attente:                         # copie en cours : attendre deux regards pareils
-            self.attente = d
-            return None
+        d, demande = A.dates(self.suivis), PARTAGE["demande"].is_set()      # 1.17.8 : « r » : tout de suite, meme sans changement
+        if not demande:
+            if d == self.vu:
+                self.attente = None
+                return None
+            if d != self.attente:                     # copie en cours : attendre deux regards pareils
+                if not self.attente:
+                    dire(_tr("py.orbia.change"))
+                self.attente = d
+                return None
         visites = [e["visite"] for e in self.etats.values() if e["visite"] and e["visite"].is_alive()]
         if any(v.en_cours or v.sorties for v in visites):      # elle finit sa reponse d'abord
             return None
+        PARTAGE["demande"].clear()
         self.vu, self.attente, e = d, None, A.empreinte(self.suivis)
-        if e == self.base:
+        if e == self.base and not demande:
             return None
         self.base, ancien = e, sys.modules.pop("assistant_server", None)
         g = {"__name__": "orbia_relance", "__file__": __file__, "PARTAGE": PARTAGE}
@@ -542,7 +557,10 @@ class Guide:
                 self.une_fois(faute)
             else:
                 self.regarder(time.time())
-            time.sleep(RELEVE)
+            if PARTAGE["demande"].is_set():           # demande, mais elle finit sa reponse
+                time.sleep(0.5)
+            else:
+                PARTAGE["demande"].wait(RELEVE)
 
     def verifier(self):
         """--check"""
@@ -572,6 +590,19 @@ class Guide:
         return bon
 
 
+def ecouter_clavier():
+    """« r » puis Entree : se relancer ; ce fil reste d'une version a l'autre"""
+    while True:
+        try:
+            b = os.read(0, 256)
+        except OSError:
+            return
+        if not b:
+            return
+        if b.strip().lower() == b"r":
+            PARTAGE["demande"].set()
+
+
 def main():
     for f in (sys.stdout, sys.stderr):
         if hasattr(f, "reconfigure"):
@@ -590,6 +621,12 @@ def main():
     if faute:
         sys.exit(faute)
     dire(_tr("py.orbia.pret", VERSION, ", ".join(r["nom"] for r in g.choix[:12]) + ("..." if len(g.choix) > 12 else "")))
+    dire(_tr("py.orbia.fichiers", os.path.abspath(__file__), os.path.abspath(A.__file__), A.VERSION))      # 1.17.8 : on voit quel fichier tourne
+    if sys.stdin and sys.stdin.isatty():
+        dire(_tr("py.orbia.touche"))
+        if not PARTAGE["clavier"]:
+            PARTAGE["clavier"] = True
+            threading.Thread(target=ecouter_clavier, daemon=True).start()
     try:
         return g.tourner()
     except KeyboardInterrupt:

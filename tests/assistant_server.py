@@ -165,12 +165,29 @@ rapport("comment prendre une voiture" in j.preparer("et après ?", "fr", "commen
 G = {"region": "Zen", "presents": 1, "droits": {"import": True, "edit": True}}; Z1, Z2 = "salut orbia quelles sont les types de zone qu'on peut poser dans web3d ?", "je ne te demande pas de les poser mais leur liste pour quand je vais faire ma région, Orbia"
 for l, q, av in (("fr", Z1, ""), ("fr", Z2, Z1), ("en", "hi Orbia, what kinds of zones can I place in web3d?", ""), ("en", "I am not asking you to place them, I want their list for my own region, Orbia", "hi Orbia, what kinds of zones can I place in web3d?")):
     m, ext, _ = j.preparer(q, l, av, guide=G); t = m[1]["content"].split("EXTRAITS" if l == "fr" else "EXTRACTS")
-    rapport((av or any(("Liste des types de zones" if l == "fr" else "List of the types of zones") in x[3] for x in ext)) and av in m[1]["content"] and ("projecteur" if l == "fr" else "spotlight") in t[0], f"{l} : « {q[:60]} » : la liste des zones est donnee a lire", [x[:2] for x in ext])
+    rapport((av or any(("Liste des types de zones" if l == "fr" else "List of the types of zones") in x[3] for x in ext)) and ("projecteur" if l == "fr" else "spotlight") in t[0], f"{l} : « {q[:60]} » : la liste des zones est donnee a lire", [x[:2] for x in ext])
 from importlib import import_module
 sys.path.insert(0, str(ROOT / "dist")); T = import_module("glb2html").ZONE_TYPES; CLE = {"spawn": "arrival", "url": "link", "cast": "radio", "audio": "music"}
 for f, u in (("fr/MANUEL.md", "**Liste des types de zones.**"), ("en/MANUAL.md", "**List of the types of zones.**")):
     p = (ROOT / "docs" / f).read_text(encoding="utf-8").split(u)[1].split("\n\n**")[0]; rapport(sorted(re.findall(r"^- \*\*[^*]+\*\* \(`(\w+)`\)", p, re.M)) == sorted(CLE.get(t, t) for t in T), f + " : la liste contient tous les types de zones du programme, et eux seuls", p[:200])
 rapport([A.APPEL.sub(" ", x).strip() for x in ("Orbia, comment voler ?", "comment voler, Orbia ?", "comment installer Orbia ?", "comment faire venir Orbia chez moi")] == ["comment voler ?", "comment voler", "comment installer Orbia ?", "comment faire venir Orbia chez moi"], "son nom, quand on l'interpelle, n'est pas cherche ; quand on parle d'elle, si")
+
+r = [(A.langue_question(q, d, docs)) for q, d in (("@Orbia comment tu vas ce matin ?", "fr"), ("ça va ?", "en"), ("bonne année Orbia", "fr"), ("how are you today", "fr"), ("Orbia, pourquoi tu clignotes bizarrement", "fr"))]
+rapport(r == ["fr", "fr", "fr", "en", "fr"], "1.17.8 : politesses et phrases hors du sujet : le francais reste du francais", r)
+print("--- 3 bis. la memoire d'Orbia (1.17.8)"); jl = tmp / "mem.jsonl"; quand = lambda s: time.strftime("%d/%m/%Y %H:%M:%S", time.localtime(time.time() - s)); JOUR = 86400
+ligne = lambda s, q, a, **k: json.dumps(dict({"date": quand(s), "lang": "fr", "question": q, "service": "HAL", "answer": a, "who": "Kla", "region": "Zen"}, **k), ensure_ascii=False) + "\n"
+jl.write_text(ligne(400 * JOUR, "comment voler ?", "Touche Début.") + "abîmée\n" + ligne(90 * JOUR, "secret vert", "Chut.", k="k1", private=True) + ligne(90 * JOUR, "autre", "Autre.", who="Bob", k="k2") + ligne(80 * JOUR, "bonjour", "Salut.", who="Visiteur#AB2C") + ligne(80 * JOUR, None, None, private=True)
+              + "".join(ligne(30 * JOUR - i, "banale %d" % i, "Rien. " * 30, k="k1") for i in range(40)) + ligne(5 * JOUR, "perdu", None, k="k1") + ligne(60, "et la mer ?", "Bleue.", k="k1"), encoding="utf-8")
+M = A.Memoire(str(jl)); qui = lambda **k: dict({"k": "k1", "who": "Kla", "private": False}, **k); lu = M.lire(qui())
+rapport(len(lu[0]) == 1 and len(lu[1]) == 41 and lu[1][0][2] == "comment voler ?" and not any("secret" in x[2] for x in lu[1]), "journal relu : ancien echange retrouve par le pseudo, sans limite de date ; rien de prive en public", (lu[0], lu[1][:2]))
+b = A.Memoire.bloc(lu, "rappelle-moi comment voler", "fr", 1500); rapport(len(b) < 1700 and "comment voler ?" in b and "banale 39" in b and b.endswith("CONVERSATION\nVisiteur : et la mer ?\nToi : Bleue."), "place comptee : la conversation, les plus recents, et celui qui parle du meme sujet", b)
+rapport(A.Memoire.bloc(lu, "x", "fr", 0) == "" and A.Memoire.bloc(lu, "x", "fr", 60000).count("\n- ") == 41, "sans place : rien ; avec beaucoup de place : tout")
+rapport(any("secret" in x[2] for x in M.lire(qui(private=True))[1]) and M.lire(qui(k="k9", who="Bob#AB2C")) == ([], []) and M.lire(qui(k="k3", who="Visiteur#AB2C")) == ([], []) and M.lire(qui(who="Visiteur#AB2C"))[1] == [], "prive en prive ; un autre navigateur : rien ; « Visiteur » : pas de souvenirs")
+rapport([bool(A.SANS_PSEUDO.fullmatch(x)) for x in ("Visiteur#K3FZ", "VisiteurK3FZ", "visitor", "Besucher#ABCD", "", "Paul#K3FZ", "Visiteur du soir")] == [True] * 5 + [False] * 2, "qui n'a pas choisi de pseudo")
+M.oublier("k1", "Kla"); t = jl.read_text(encoding="utf-8"); rapport(M.lire(qui(private=True)) == ([], []) and "Kla" not in t and '"k1"' not in t and "secret" not in t and "comment voler" in t and "Bob" in t and "abîmée" in t, "oublie : plus rien de lui, le reste du journal est intact", t[:300])
+jl.write_text("", encoding="utf-8"); rapport(M.lire(qui(k="k2", who="Bob")) == ([], []), "journal vide a la main : elle oublie aussi")
+ia = A.Assistant(regl([sv("Petite", "quota", key="x", memory=0), sv("Grande", "bon", memory=30000)]), docs, sc); G = {"region": "Zen", "presents": 1, "who": "Kla", "k": "k1", "private": False}; ia.noter("fr", "et la mer ?", {"answer": "Bleue.", "service": "x"}, G); VU.clear(); ia.repondre("comment voler", "fr", guide=G); c = [v[2]["messages"][1]["content"] for v in VU]
+rapport("CONVERSATION" not in c[0] and "Toi : Bleue.\n\nQUESTION\ncomment voler" in c[1], "« memory » : chaque IA recoit ce qu'elle peut lire ; sans journal, la conversation tient quand meme", [x[-200:] for x in c]); print("        question d'Orbia, sans souvenirs :", sum(len(m["content"]) for m in VU[0][2]["messages"]), "caracteres")
 
 print("--- 4. le serveur")
 OUTIL = ROOT / "dist" / "assistant_server.py"

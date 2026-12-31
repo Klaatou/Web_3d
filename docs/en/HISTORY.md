@@ -817,6 +817,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 30/12/2026 |            | 1.17.5 | Batch 1.17.5: Orbia, a ball of the site's own, turning on itself |
 | 30/12/2026 |            | 1.17.6 | Batch 1.17.6: Orbia, higher, and answers about the zones |
 | 31/12/2026 |            | 1.17.7 | Batch 1.17.7: nickname already taken: a window to choose another one |
+| 31/12/2026 |            | 1.17.8 | Batch 1.17.8: Orbia remembers, faces the visitor, r key |
 
 ## Useful commands
 
