@@ -280,7 +280,8 @@ body.touch #delPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate
 #movePad .mpT{cursor:move;touch-action:none}
 #movePad .mpT{grid-column:1/-1;font-weight:bold;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #movePad button{font:inherit;font-size:12px;min-width:44px;padding:4px 8px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer;touch-action:none}
-#movePad button.w{grid-column:span 3}#movePad button.h{grid-column:span 2}
+#movePad button.w{grid-column:span 3}#movePad button.h{grid-column:span 2}#movePad button[hidden]{display:none}
+#movePad .mpX{grid-column:1/-1;max-width:220px;white-space:normal}   /* 1.17.11 : texte du mode « Zones » */
 #movePad button:hover{background:#000;color:#fff}
 #movePad button[aria-pressed=true]{border-width:3px;font-weight:bold}
 #hudL{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
@@ -447,7 +448,7 @@ __I18N__
 <div id="creatorDot" tabindex="0" role="note" style="position:fixed;top:8px;left:8px;width:16px;height:16px;border-radius:50%;background:#f00;z-index:9999;display:none;box-shadow:0 0 10px #f00;"><span id="creatorTip" role="tooltip" data-i18n="page.creatorDot.tip">Mode créateur actif (Creator: true dans le config.json de la région).
 Il débloque : import de GLB, export des modifications (objets déplacés, effacés, importés), prise d'objets de plus de 100 m et import posé en vol.
 À retirer en production : ce point rouge disparaît avec le paramètre.</span></div>
-<div id="bar"><button id="walkBtn" hidden></button><button id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="barMenu" data-i18n-title="page.menub.tip"></button><div id="barMenu" hidden></div><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="murBtn" type="button" hidden aria-pressed="false" data-i18n="page.btn.mur" data-i18n-title="page.btn.mur.tip">Passe-muraille</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="delBtn" type="button" hidden></button><button id="modsBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="backBtn" type="button" hidden data-i18n="page.btn.back" data-i18n-title="page.btn.back.tip">Revenir</button><button id="placesBtn" type="button" hidden data-i18n="page.btn.places" data-i18n-title="page.btn.places.tip">Lieux</button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="exportTilesBtn" type="button" hidden></button><button id="exportZonesBtn" type="button" hidden></button><button id="exportLightsBtn" type="button" hidden></button><button id="verBtn" type="button" hidden data-i18n="page.ver.btn"></button><button id="orbeBtn" type="button" hidden data-i18n="page.danse.btn">Orbe de danse</button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
+<div id="bar"><button id="walkBtn" hidden></button><button id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="barMenu" data-i18n-title="page.menub.tip"></button><div id="barMenu" hidden></div><button id="flyBtn" hidden aria-pressed="false" data-i18n="page.btn.fly">Voler / Atterrir</button><button id="murBtn" type="button" hidden aria-pressed="false" data-i18n="page.btn.mur" data-i18n-title="page.btn.mur.tip">Passe-muraille</button><button id="grabBtn" hidden data-i18n="page.btn.grab">Capturer la souris</button><button id="homeBtn" hidden data-i18n="page.btn.home">Retour à l'arrivée (R)</button><button id="centerBtn" type="button" hidden data-i18n="page.btn.center" data-i18n-title="page.btn.center.tip">Recentrer la vue</button><button id="helpBtn" hidden></button><button id="mapBtn" hidden data-i18n="page.btn.map">Carte (M)</button><button id="zonesBtn" type="button" hidden aria-pressed="false" data-i18n="page.btn.zones" data-i18n-title="page.btn.zones.tip">Zones</button><button id="delBtn" type="button" hidden></button><button id="modsBtn" type="button" hidden></button><button id="voiceBtn" type="button" hidden data-i18n="page.btn.voice">Voix</button><button id="djBtn" type="button" hidden>DJ</button><button id="modBtn" type="button" hidden data-i18n="page.btn.mod">Modération</button><button id="padBtn" type="button" hidden></button><button id="backBtn" type="button" hidden data-i18n="page.btn.back" data-i18n-title="page.btn.back.tip">Revenir</button><button id="placesBtn" type="button" hidden data-i18n="page.btn.places" data-i18n-title="page.btn.places.tip">Lieux</button><button id="exportFullBtn" type="button" hidden data-i18n="page.btn.exportFull">Exporter tout (modifie)</button><button id="exportTileBtn" type="button" hidden data-i18n="page.btn.exportTile">Exporter tuile</button><button id="exportTilesBtn" type="button" hidden></button><button id="exportZonesBtn" type="button" hidden></button><button id="exportLightsBtn" type="button" hidden></button><button id="verBtn" type="button" hidden data-i18n="page.ver.btn"></button><button id="orbeBtn" type="button" hidden data-i18n="page.danse.btn">Orbe de danse</button><button id="importGLBBtn" type="button" hidden data-i18n="page.importGLB.btn">Importer GLB</button><input id="importGLBFile" type="file" accept=".glb,.gltf" style="display:none"><span id="tileStatus" style="display:none;margin-left:8px;font:12px system-ui,sans-serif;padding:4px 8px;border-radius:10px;background:#222;color:#fff;"></span></div></div>
 <script type="application/json" id="cfg">__CONFIG__</script>
 <script type="application/json" id="oar">__OAR__</script>
 <script type="application/json" id="avf">__AVATARS__</script>
@@ -2452,7 +2453,7 @@ if (C.walk) {
   const setTxt = (el, t) => { if (el.textContent !== t) el.textContent = t; };
   // 1.16.84 : menu de la barre : les boutons gardent leur identifiant, leurs etats et leurs actions, ils changent seulement de place ; un groupe sans bouton utile ne se voit pas
   { const mb = document.getElementById('menuBtn'), bm = document.getElementById('barMenu');
-    for (const [g, ids] of [['move', ['murBtn', 'homeBtn', 'backBtn', 'placesBtn', 'mapBtn', 'centerBtn']], ['objects', ['importGLBBtn', 'orbeBtn', 'modsBtn', 'delBtn', 'verBtn', 'exportFullBtn', 'exportTileBtn', 'exportTilesBtn', 'exportZonesBtn', 'exportLightsBtn']], ['tools', ['grabBtn', 'padBtn', 'helpBtn', 'modBtn']]]) {
+    for (const [g, ids] of [['move', ['murBtn', 'homeBtn', 'backBtn', 'placesBtn', 'mapBtn', 'centerBtn']], ['objects', ['importGLBBtn', 'orbeBtn', 'zonesBtn', 'modsBtn', 'delBtn', 'verBtn', 'exportFullBtn', 'exportTileBtn', 'exportTilesBtn', 'exportZonesBtn', 'exportLightsBtn']], ['tools', ['grabBtn', 'padBtn', 'helpBtn', 'modBtn']]]) {
       const d = document.createElement('div'), h = document.createElement('div'); d.className = 'bmG'; h.className = 'bmT'; h.textContent = tr('page.menub.' + g); d.append(h); for (const id of ids) { const b = document.getElementById(id); if (b) d.append(b); } bm.append(d); }
     document.body.append(bm);   // au-dessus du pave de fleches
     const place = () => { const r = mb.getBoundingClientRect(), b = document.getElementById('bar').getBoundingClientRect(), w = bm.offsetWidth; bm.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.left))) + 'px'; bm.style.bottom = Math.round(innerHeight - b.top + 8) + 'px'; bm.style.maxHeight = Math.round(Math.max(120, b.top - 20)) + 'px'; };
@@ -2520,10 +2521,14 @@ if (C.walk) {
       setInterval(maj, 2000); maj(); } }
   // 1.16.47 : sons effaces ou remis : NOM.zones.json seul (createur, en promenade)
   { const zb = document.getElementById('exportZonesBtn');
-    const maj = () => { const n = viewer.walking && viewer.isCreator ? viewer.sonsModif() : 0; zb.hidden = !n; if (n && !zb.disabled) zb.textContent = tr('page.btn.exportZones', n); };
+    const maj = () => { const n = viewer.walking && viewer.isCreator ? viewer.zonesInfo().modif : 0; zb.hidden = !n; if (n && !zb.disabled) zb.textContent = tr('page.btn.exportZones', n); };
     zb.onmousedown = e => e.preventDefault();
     zb.onclick = async () => { if (zb.disabled) return; zb.disabled = true; try { const r = await viewer.zonesExport(); if (!r || !r.data) { toast(tr('page.exportZones.fail')); return; } const a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([r.data], { type: 'application/json' })); a2.download = r.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(a2.href), 5000); toast(tr('page.exportZones.ok', r.name)); } finally { zb.disabled = false; maj(); } };
-    window.addEventListener('glb2html-deleted', maj); setInterval(maj, 2000); maj(); }
+    window.addEventListener('glb2html-deleted', maj); window.addEventListener('glb2html-zones', maj); setInterval(maj, 2000); maj(); }
+  // 1.17.11 : mode « Zones » : deplacer les zones dans la page (createur)
+  { const zb = document.getElementById('zonesBtn'), maj = () => { zb.hidden = !(viewer.walking && viewer.isCreator && viewer.zonesInfo().n); zb.setAttribute('aria-pressed', viewer.zonesMode ? 'true' : 'false'); };
+    zb.onmousedown = e => e.preventDefault(); zb.onclick = () => { viewer.zonesMode = !viewer.zonesMode; };
+    window.addEventListener('glb2html-zones', maj); setInterval(maj, 2000); maj(); }
   // 1.16.88 : lampes reglees : NOM.lights.json seul (createur, en promenade)
   { const lb = document.getElementById('exportLightsBtn'), maj = () => { const n = viewer.walking && viewer.isCreator ? viewer.lumModif() : 0; lb.hidden = !n; if (n) lb.textContent = tr('page.btn.exportLights', n); };
     lb.onmousedown = e => e.preventDefault();
@@ -3566,7 +3571,64 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     const d = viewer.adjustFine ? '1\u00b0' : '15\u00b0'; aTl.textContent = '\u27f2 ' + d; aTr.textContent = '\u27f3 ' + d; for (const [s, x] of aInc) x.textContent = s + d;
     aVeh.hidden = aBr.hidden = !viewer.adjustVeh; aBr.textContent = tr(viewer.motorOn ? 'page.pick.pil.noise' : 'page.pick.pil.mute'); aLie.textContent = viewer.adjustLie ? tr('page.sit.pad.sit') : tr('page.sit.pad.lie'); aFin.setAttribute('aria-pressed', viewer.adjustFine ? 'true' : 'false');
   };
+  // 1.17.11 : le meme pave pour les zones (createur) : sans zone choisie, un mode d'emploi ; ensuite les fleches. Refait seulement quand la zone choisie change : un bouton tenu ne disparait pas sous le doigt
+  let zdKey = null, zB = {}, zdBusy = false, zdDir = null;
+  const zdBuild = I => {
+    mp.textContent = ''; bTl = null; mpName = null; avOn = false; zB = {}; mp.title = I.id ? tr('page.zed.tip') : '';
+    const t = document.createElement('div'); t.className = 'mpT'; t.title = tr('page.move.grip'); t.textContent = I.id ? tr('page.zed.title', I.name) : tr('page.btn.zones'); mp.append(t); mpDrag(t);
+    const b = (l, c, a, f, r) => { const x = mpBtn(l, c, f, r); x.dataset.act = a; mp.append(x); zB[a] = x; return x; }, dit = (k, i) => { const d = document.createElement('div'); d.className = 'mpX'; d.id = i; d.textContent = k; mp.append(d); };
+    dit(!I.id ? tr('page.zed.hint') : tr('page.zed.t.' + I.type) + (I.link ? '. ' + tr('page.zed.link') : ''), 'zdSay');
+    if (I.id && !I.link) {
+      if (I.turn) b('', '', 'turnl', () => viewer.zonesTurn(1), 250); else mp.append(document.createElement('span'));
+      b('\u2191', '', 'fwd', () => viewer.zonesStep(1, 0, 0), 60);
+      if (I.turn) b('', '', 'turnr', () => viewer.zonesTurn(-1), 250); else mp.append(document.createElement('span'));
+      b('\u2190', '', 'left', () => viewer.zonesStep(0, -1, 0), 60); b('\u2193', '', 'back', () => viewer.zonesStep(-1, 0, 0), 60); b('\u2192', '', 'right', () => viewer.zonesStep(0, 1, 0), 60);
+      b(tr('page.move.up'), '', 'up', () => viewer.zonesStep(0, 0, 1), 60); b(tr('page.move.down'), 'h', 'down', () => viewer.zonesStep(0, 0, -1), 60);
+      if (I.light) b(tr('page.zed.aim'), 'w', 'aim', () => { viewer.zonesAim = !viewer.zonesAim; }).title = tr('page.zed.aim.tip');
+      b(tr('page.move.precis'), 'w', 'precis', () => { viewer.zonesFine = !viewer.zonesFine; }); b(tr('page.zed.reset'), 'w', 'reset', () => viewer.zonesReset());
+    }
+    if (I.id) b(tr('page.pick.drop'), 'w', 'drop', () => viewer.zonesSel(''));
+    const s = b('', 'w', 'save', () => {}); s.addEventListener('click', zdSave);   // au relachement : le choix du dossier demande un vrai clic
+    b(tr('page.zed.close'), 'w', 'close', () => { const n = viewer.zonesInfo().modif; viewer.zonesMode = false; if (n) toast(tr('page.zed.left', n), 9000); });
+  };
+  const zdSync = () => {
+    const I = viewer.zonesInfo(), k = [I.id, I.link, I.turn, I.light].join('|');
+    if (k !== zdKey) { zdKey = k; zdBuild(I); document.getElementById('nameTag').hidden = true; mp.hidden = false; mpPlace(); }
+    const d = viewer.zonesFine ? '1\u00b0' : '15\u00b0', pr = (x, v) => { if (x) x.setAttribute('aria-pressed', v ? 'true' : 'false'); }, txt = (x, v) => { if (x && x.textContent !== v) x.textContent = v; };
+    txt(zB.turnl, '\u27f2 ' + d); txt(zB.turnr, '\u27f3 ' + d); pr(zB.precis, viewer.zonesFine); pr(zB.aim, viewer.zonesAim); if (zB.reset) zB.reset.hidden = !I.moved;
+    zB.save.hidden = !I.modif; txt(zB.save, zdBusy ? tr('page.zed.saving') : tr('page.zed.save', I.modif));
+  };
+  // enregistrer : dans le dossier de la region (Edge, Chrome ; https ou localhost), choisi une fois et retenu par le navigateur ; ancien fichier garde en NOM.zones.bak.json ; ailleurs : telechargement
+  const zdDb = (mode, fn) => new Promise((res, rej) => { const o = indexedDB.open('web3d_dirs', 1); o.onupgradeneeded = () => o.result.createObjectStore('dirs'); o.onerror = () => rej(o.error);
+    o.onsuccess = () => { try { const x = o.result.transaction('dirs', mode), q = fn(x.objectStore('dirs')); x.oncomplete = () => { o.result.close(); res(q && q.result); }; x.onerror = x.onabort = () => { o.result.close(); rej(x.error); }; } catch (e) { o.result.close(); rej(e); } }; });
+  const zdLoad = async why => {
+    const r = await viewer.zonesExport(); if (!r || !r.data) { toast(tr('page.exportZones.fail'), 12000); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.data], { type: 'application/json' })); a.download = r.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast(why + ' ' + tr('page.exportZones.ok', r.name), 15000);
+  };
+  const zdWrite = async (dir, nom, t) => { const w = await (await dir.getFileHandle(nom, { create: true })).createWritable(); await w.write(t); await w.close(); };
+  const zdSave = async () => {
+    if (zdBusy || !viewer.zonesInfo().modif) return; zdBusy = true; zdSync();
+    const nom = viewer.zonesNom(), cle = new URL(C.zonesFile || C.zonesLive || nom, location.href).href;
+    try {
+      if (typeof window.showDirectoryPicker !== 'function') return await zdLoad(tr('page.zed.noapi'));
+      let dir = zdDir; if (!dir) { try { dir = await zdDb('readonly', s => s.get(cle)); } catch (e) { dir = null; } }
+      if (dir && typeof dir.queryPermission === 'function') { let p = await dir.queryPermission({ mode: 'readwrite' }); if (p !== 'granted') p = await dir.requestPermission({ mode: 'readwrite' }); if (p !== 'granted') dir = null; }
+      if (dir) { try { await dir.getFileHandle(nom); } catch (e) { dir = null; } }
+      if (!dir) { toast(tr('page.zed.pick', nom), 9000); dir = await window.showDirectoryPicker({ id: 'web3d-region', mode: 'readwrite' }); }
+      let old; try { old = await (await (await dir.getFileHandle(nom)).getFile()).text(); } catch (e) { if (e && e.name === 'NotFoundError') { zdDir = null; toast(tr('page.zed.wrong', nom, dir.name), 12000); return; } throw e; }
+      let r; try { r = viewer.zonesEcrit(old); } catch (e) { console.log('[zones]', e); zdDir = null; toast(tr('page.zed.unlike', nom, dir.name), 15000); return; }
+      const bak = nom.replace(/\.json$/i, '') + '.bak.json'; await zdWrite(dir, bak, old); await zdWrite(dir, nom, r.txt);
+      zdDir = dir; try { await zdDb('readwrite', s => s.put(dir, cle)); } catch (e) {}
+      viewer.zonesSaved(); toast(tr('page.zed.saved', r.n, nom, dir.name, bak), 15000);
+    } catch (e) {
+      if (e && e.name === 'AbortError') toast(tr('page.zed.abort')); else { console.log('[zones]', e); await zdLoad(tr('page.zed.denied')); }
+    } finally { zdBusy = false; if (viewer.zonesMode) zdSync(); }
+  };
   const mpSync = () => {
+    if (viewer.zonesMode && !viewer.walking) viewer.zonesMode = false;
+    if (viewer.zonesMode && !viewer.moving) { zdSync(); return; }
+    if (zdKey !== null) { zdKey = null; bTl = null; mpName = null; mp.hidden = true; mp.textContent = ''; }
     const on = !!viewer.moving;
     if (!on && viewer.adjusting) { avSync(); return; }
     if (avOn) { avOn = false; mp.hidden = true; }
@@ -3579,7 +3641,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     bPr.setAttribute('aria-pressed', viewer.movePrecise ? 'true' : 'false');
     bCam.setAttribute('aria-pressed', viewer.getWalk().view === 'free' ? 'true' : 'false');
   };
-  setInterval(mpSync, 250);
+  setInterval(mpSync, 250); window.addEventListener('glb2html-zones', mpSync);   // 1.17.11
 }
 const WHO_DM = { open: null, ign: () => false, unign: () => {} };   // 1.15.92 : messages prives pour la fenetre « Visiteurs » (remplis par le bloc du chat quand il existe)
 if (C.presenceUrl && C.walk && C.chat) {

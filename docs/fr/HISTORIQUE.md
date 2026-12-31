@@ -820,6 +820,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 31/12/2026 |            | 1.17.8 | Lot 1.17.8 : Orbia se souvient, de face, touche r |
 | 31/12/2026 |            | 1.17.9 | Lot 1.17.9 : Orbia donne sa version ; test des empreintes réparé |
 | 31/12/2026 |            | 1.17.10 | Lot 1.17.10 : régie du DJ dans une fenêtre, `tools/regie_gui.py` |
+| 31/12/2026 |            | 1.17.11 | Lot 1.17.11 : déplacer les zones dans la page et les enregistrer |
 
 ## Commandes utiles
 

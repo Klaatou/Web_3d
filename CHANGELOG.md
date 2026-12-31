@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.11 - Moving the zones in the page
+- Asked by Klaatou. **Menu, Zones** (creator): one label per zone, a click chooses it, the pad and the keys of "Take" move and turn it: portals, links, pictures, screens, models, sounds, radios, spotlights and their aimed point, arrival points.
+- **Save** writes `NOM.zones.json` in the folder of the region and keeps the previous one as `NOM.zones.bak.json`. Private zones, other keys, indentation and line endings of the file: kept. Wrong folder or different file: refused. Without access to the folder: download.
+- **During the mode**, zones do not trigger; a portal placed on oneself does not leave.
+- **"Export the sounds" becomes "Export the zones"**: deleted sounds and moved zones. **Fixed**: a zone without `id`, or two zones with the same `id`, were not found properly on export; positions stay on one line.
+- Tests: `tests/zones_deplacer.py` (new), and those of the zones, the pad, the sounds and the menu. **Not tried**: Windows, the folder choice of Edge, a touch screen. To come: adding, copying, deleting; sweep and scenes; sea.
+
 ### 31/12/2026: 1.17.10 - The DJ control desk in a window
 - Asked by Klaatou. **`tools/regie_gui.py`**: the orders of `regie.py`, with buttons. The region is chosen by its folder: server, room and zones are read in its files.
 - **Lights and sounds**: one line per zone, with its state, followed live: spotlights, groups, OpenSim lights, night for everyone, radios, playlists and screens of the DJ, live, microphones.

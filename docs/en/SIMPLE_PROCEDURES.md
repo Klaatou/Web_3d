@@ -428,7 +428,7 @@ The dances and poses of the OAR are not taken over; to dance: § 31. Details: `M
 **I want to remove a sound for good** (creator of the region, § 20).
 
 1. Tick **Sounds** in the Display panel, then long click on the marker or the disc of the sound, and **Delete**. A mistake is undone in **Menu**, **Deleted**, with **Restore**.
-2. **Menu**, **Export the sounds**: the page downloads `NOM.zones.json`.
+2. **Menu**, **Export the zones**: the page downloads `NOM.zones.json`.
 3. Copy this file to the folder of the region, in place of the old one, and publish. The sound does not come back at the next conversion of the OAR.
 
 Details: `MANUAL.md` § 5.32, § 7.45 and § 7.72.
@@ -752,3 +752,18 @@ The other visitors see it at once. It disappears when the region empties, unless
 **The Import GLB button is missing?** Either the region forbids it, or a DJ is active: visitors change nothing during that time. **File refused, too heavy?** § 25.
 
 Details: `MANUAL.md` § 7.72 and § 7.74.
+
+## 36. Moving a portal, a picture or a light in my region
+
+For the creator, without going through the viewer. With Edge or Chrome, the page opened by the address of the site.
+
+1. Open the region, walk to the place.
+2. **Menu**, **Zones**: a label appears on each zone.
+3. **Click the label** of the zone to move. Its name shows at the top of the pad.
+4. **Move it** with the arrows; **Precise** to go by the centimeter. **Undo this move** puts it back.
+5. **Save**: the first time, choose the folder of the region, the one that holds `NOM.zones.json`, and accept the change.
+6. **Close**. Visitors see the change when they reload the page.
+
+**The Zones button is missing?** It takes `"Creator": true` in `NOM.config.json`, or the room key, and a region with at least one zone. **A mistake?** The previous file is next to it, under the name `NOM.zones.bak.json`.
+
+Details: `MANUAL.md` § 7.77.

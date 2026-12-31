@@ -428,7 +428,7 @@ Les danses et les poses de l'OAR ne sont pas reprises ; pour danser : § 31. Dé
 **Je veux retirer un son pour de bon** (créateur de la région, § 20).
 
 1. Cocher **Sons** dans le cartouche Affichage, puis clic long sur le repère ou le rond du son, et **Effacer**. Une erreur se rattrape dans **Menu**, **Effacés**, avec **Restaurer**.
-2. **Menu**, **Exporter les sons** : la page télécharge `NOM.zones.json`.
+2. **Menu**, **Exporter les zones** : la page télécharge `NOM.zones.json`.
 3. Copier ce fichier dans le dossier de la région, à la place de l'ancien, et publier. Le son ne revient pas à la conversion suivante de l'OAR.
 
 Détails : `MANUEL.md` § 5.32, § 7.45 et § 7.72.
@@ -752,3 +752,18 @@ Les autres visiteurs le voient tout de suite. Il disparaît quand la région se 
 **Le bouton Importer GLB manque ?** Soit la région l'interdit, soit un DJ est actif : les visiteurs ne modifient rien pendant ce temps. **Fichier refusé, trop lourd ?** § 25.
 
 Détails : `MANUEL.md` § 7.72 et § 7.74.
+
+## 36. Déplacer un portail, un tableau ou une lumière dans ma région
+
+Pour le créateur, sans passer par le viewer. Avec Edge ou Chrome, la page ouverte par l'adresse du site.
+
+1. Ouvrir sa région, se promener jusqu'à l'endroit.
+2. **Menu**, **Zones** : une étiquette apparaît sur chaque zone.
+3. **Cliquer sur l'étiquette** de la zone à déplacer. Son nom s'affiche en haut du pavé.
+4. **La déplacer** avec les flèches ; **Précis** pour aller au centimètre. **Annuler ce déplacement** la remet à sa place.
+5. **Enregistrer** : la première fois, choisir le dossier de la région, celui où est `NOM.zones.json`, et accepter la modification.
+6. **Fermer**. Les visiteurs voient le changement en rechargeant la page.
+
+**Le bouton Zones manque ?** Il faut `"Creator": true` dans `NOM.config.json`, ou la clé du salon, et une région qui a au moins une zone. **Une erreur ?** L'ancien fichier est à côté, sous le nom `NOM.zones.bak.json`.
+
+Détails : `MANUEL.md` § 7.77.

@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.11 - Déplacer les zones dans la page
+- Demandé par Klaatou. **Menu, Zones** (créateur) : une étiquette par zone, un clic la choisit, le pavé et les touches de « Prendre » la déplacent et la tournent : portails, liens, tableaux, écrans, modèles, sons, radios, projecteurs et leur point visé, points d'arrivée.
+- **Enregistrer** écrit `NOM.zones.json` dans le dossier de la région et garde l'ancien en `NOM.zones.bak.json`. Zones privées, autres clés, retrait et fins de ligne du fichier : gardés. Mauvais dossier ou fichier différent : refusé. Sans accès au dossier : téléchargement.
+- **Pendant le mode**, les zones ne se déclenchent pas ; un portail posé sur soi ne part pas.
+- **« Exporter les sons » devient « Exporter les zones »** : sons effacés et zones déplacées. **Corrigé** : une zone sans `id`, ou deux zones de même `id`, étaient mal retrouvées à l'export ; les positions restent sur une ligne.
+- Tests : `tests/zones_deplacer.py` (nouveau), et ceux des zones, du pavé, des sons et du menu. **Non essayé** : Windows, le choix de dossier d'Edge, un écran tactile. À venir : ajouter, copier, supprimer ; balayage et scènes ; mer.
+
 ### 31/12/2026 : 1.17.10 - La régie du DJ dans une fenêtre
 - Demandé par Klaatou. **`tools/regie_gui.py`** : les ordres de `regie.py`, avec des boutons. La région se choisit par son dossier : serveur, salon et zones sont lus dans ses fichiers.
 - **Lumières et sons** : une ligne par zone, avec son état, suivi en direct : projecteurs, groupes, lumières OpenSim, nuit pour tous, radios, listes et écrans du DJ, live, micros.
