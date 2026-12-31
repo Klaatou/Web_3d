@@ -1069,6 +1069,10 @@ class Memoire:
         return ["k " + k] + ([] if SANS_PSEUDO.fullmatch(qui) else ["n " + qui])
 
     def ranger(self, d):
+        if d.get("forget") is True:
+            for c in self.cles(str(d.get("k") or ""), str(d.get("who") or "")):
+                self.gens.pop(c, None)
+            return
         if not (d.get("region") and isinstance(d.get("question"), str) and isinstance(d.get("answer"), str)) or d["answer"] in ("PARTIR", "VENIR"):
             return
         k, qui = str(d.get("k") or ""), str(d.get("who") or "")
@@ -1106,30 +1110,9 @@ class Memoire:
                 self.taille = self.mesure()
             self.ranger(d)
 
-    def oublier(self, k, qui):
-        """« Orbia, oublie-moi » : ses echanges prives sont effaces du journal ; les autres, deja dits devant tout le monde, y restent sans pseudo ni identifiant, pour montrer ce qui manque a la documentation"""
-        with self.verrou:
-            if self.journal and os.path.isfile(self.journal):
-                sortie = []
-                with open(self.journal, encoding="utf-8", errors="replace") as h:
-                    for l in h:
-                        try:
-                            d = json.loads(l)
-                            lui = isinstance(d, dict) and bool(d.get("region")) and (d["k"] == k if d.get("k") else not SANS_PSEUDO.fullmatch(qui) and d.get("who") == qui)
-                        except ValueError:
-                            lui = False
-                        if lui:
-                            if d.get("private"):
-                                continue
-                            d.pop("k", None)
-                            l = json.dumps(dict(d, who=""), ensure_ascii=False) + "\n"
-                        sortie.append(l)
-                with open(self.journal + ".tmp", "w", encoding="utf-8") as h:
-                    h.writelines(sortie)
-                os.replace(self.journal + ".tmp", self.journal)
-                self.taille = self.mesure()
-            for c in self.cles(k, qui):
-                self.gens.pop(c, None)
+    def oublier(self, k, qui, region=""):
+        """« Orbia, oublie-moi » : elle ne se sert plus de ses echanges d'avant ; le journal, lui, reste entier (1.17.14) : une ligne de plus y marque l'endroit, pour que ce soit encore vrai apres une relance"""
+        self.ajouter({"date": time.strftime("%d/%m/%Y %H:%M:%S"), "question": "oublie-moi", "service": None, "answer": "(Orbia ne se sert plus des échanges d'avant avec ce visiteur ; le journal les garde.)", "who": qui, "k": k, "region": region, "forget": True})
 
     def lire(self, guide):
         """(la conversation en cours, les souvenirs), du plus ancien au plus recent ; pas de souvenir pour qui n'a pas de pseudo"""
@@ -1377,7 +1360,7 @@ def fabrique_gestionnaire(etat, entete):
                 return self.rendre(400, {"error": "format"})
             if guide and oubli:                       # 1.17.8 : « Orbia, oublie-moi »
                 try:
-                    ia.memoire.oublier(guide["k"], guide["who"])
+                    ia.memoire.oublier(guide["k"], guide["who"], guide["region"])
                 except OSError as x:                  # journal ouvert par un autre programme (Windows)
                     dire(str(x))
                     return self.rendre(503, {"error": "log"})

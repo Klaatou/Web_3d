@@ -823,6 +823,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 31/12/2026 |            | 1.17.11 | Batch 1.17.11: moving the zones in the page and saving them |
 | 31/12/2026 |            | 1.17.12 | Batch 1.17.12: adding, setting, copying and deleting the zones in the page; "Bring everything in front of me" |
 | 31/12/2026 |            | 1.17.13 | Batch 1.17.13: placing a save in the region, seen by all; several small imports all arrive |
+| 31/12/2026 |            | 1.17.14 | Batch 1.17.14: "Orbia, forget me": it no longer comes near; the log stays whole |
 
 ## Useful commands
 

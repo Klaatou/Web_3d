@@ -60,6 +60,7 @@ ECART = 2.1             # secondes entre deux de ses messages : le serveur en ac
 LONG, TOTAL = 500, 600      # caracteres d'un message (1.16.100 : 500, au lieu de 200) et d'une reponse ; un serveur regle plus court : elle s'y plie
 EN_ATTENTE = 3          # questions a la fois, par region
 VITESSE, PAS = 4.0, 0.2
+APPEL = r"[\s,;:!?.@]*\b(?:orbia?|орб(?:и(?:а|я|ја)|ія)|%s)\b(?:\s*\((?:ia|ai|ki)\))?[\s,;:!?.]*"      # son nom dans une phrase ; 1.17.14 : en cyrillique aussi (serbe, russe, ukrainien)
 # 1.16.101 : ce qui passe d'une version du programme a la suivante : qui a ete salue aujourd'hui, et ou on l'a renvoyee
 PARTAGE = globals().get("PARTAGE") or {"salues": {}, "etats": {}}
 PARTAGE.setdefault("demande", threading.Event())      # 1.17.8 : « r » puis Entree dans sa fenetre
@@ -68,11 +69,13 @@ PARTAGE.setdefault("clavier", False)
 SALUT = "Bonjour, je suis {0}, une IA. Dites mon nom, puis votre question. / Hello, I am {0}, an AI. Say my name, then your question."
 DITS = {      # ce qu'elle dit sans l'aide de l'assistant ; dans la page, pas dans la console : pas de _tr
     "fr": {"oui": "Je suis là. Que voulez-vous savoir ?", "viens": "J'arrive.", "merci": "Avec plaisir.", "laisse": "Entendu, je ne vous dérange plus.", "pars": "Entendu, je m'en vais.", "attends": "Je cherche déjà une réponse, un instant.",
-           "oublie": "C'est fait : j'ai oublié nos échanges.", "oublie_non": "Je n'arrive pas à les effacer pour le moment. Redemandez-moi dans un instant.",
+           "oublie": "Entendu, je ne viendrai plus vers vous et je ne me servirai plus de nos échanges. L'hôte en garde la trace dans son journal. Appelez-moi si besoin.",
+           "oublie_non": "Entendu, je ne viendrai plus vers vous. Mais je n'arrive pas à mettre nos échanges de côté pour le moment : redemandez-moi dans un instant.",
            "busy": "Trop de questions en même temps : redemandez dans une minute.", "quota": "J'ai répondu à toutes les questions que je peux prendre aujourd'hui. À demain !", "down": "Je n'arrive pas à répondre pour le moment.", "long": "Votre question est trop longue.",
            "suite": " (La suite est dans la documentation.)"},
     "en": {"oui": "I am here. What would you like to know?", "viens": "On my way.", "merci": "You are welcome.", "laisse": "All right, I will leave you alone.", "pars": "All right, I am leaving.", "attends": "I am already looking for an answer, one moment.",
-           "oublie": "Done: I have forgotten our exchanges.", "oublie_non": "I cannot erase them right now. Ask me again in a moment.",
+           "oublie": "All right, I will not come to you any more, nor use our exchanges. The host keeps a record of them in his log. Call me if you need me.",
+           "oublie_non": "All right, I will not come to you any more. But I cannot set our exchanges aside right now: ask me again in a moment.",
            "busy": "Too many questions at the same time: ask again in a minute.", "quota": "I have answered all the questions I can take today. See you tomorrow!", "down": "I cannot answer right now.", "long": "Your question is too long.",
            "suite": " (The rest is in the documentation.)"}}
 ORDRES = {      # phrase entiere, sans son nom, sans accent ni ponctuation
@@ -96,6 +99,8 @@ def simple(s):
 def ordre(texte):
     """(ordre, langue) : « laisse », « viens », « oublie », « merci », « oui », ou ("", "") : une question pour l'assistant"""
     t = re.sub(r"^(?:bonjour|salut|bonsoir|hello|hi|hey) (?=.)", "", simple(texte))
+    if any(c.isalpha() and ord(c) > 0x24F for c in A.plat(texte)):      # 1.17.14 : cyrillique, grec, arabe, japonais... : une question ; ses lettres ne passent pas dans simple(), elle repondait « Je suis la »
+        return "", ""
     if not t:
         return "oui", ""
     for langue, o in ORDRES.items():
@@ -160,10 +165,10 @@ class Assistant:
         except (OSError, ValueError, http.client.HTTPException):
             return False
 
-    def oublier(self, q):
-        """1.17.8 : vrai si l'assistant a efface de son journal les echanges de ce visiteur"""
+    def oublier(self, q, region):
+        """1.17.8 : vrai si l'assistant ne se sert plus des echanges de ce visiteur (1.17.14 : son journal, lui, reste entier)"""
         try:
-            return self.demander("/ask", {"question": "", "guide": {"key": self.cle, "who": q["nom"], "k": q["k"], "forget": True}}, 30)[1].get("forgot") is True
+            return self.demander("/ask", {"question": "", "guide": {"key": self.cle, "who": q["nom"], "k": q["k"], "region": region, "forget": True}}, 30)[1].get("forgot") is True
         except (OSError, ValueError, AttributeError, http.client.HTTPException) as x:
             dire(_tr("py.orbia.assistant_muet", x))
             return False
@@ -223,8 +228,9 @@ class Visite(threading.Thread):
                 self.etat["pause"] = time.time() + PAUSE_REFUS
             return
         self.moi, self.nom, self.prive = w["id"], w["name"], w.get("dm") is not False
+        self.guide.lire_ecart()
         self.long = max(100, min(LONG, w["maxchat"])) if isinstance(w.get("maxchat"), int) else LONG
-        self.appel = re.compile(r"[\s,;:!?.@]*\b(?:orbia?|%s)\b(?:\s*\((?:ia|ai|ki)\))?[\s,;:!?.]*" % re.escape(self.nom), re.I)
+        self.appel = re.compile(APPEL % re.escape(self.nom), re.I)
         for q in w.get("peers") or []:
             self.arrive(q, 0.0)
         dire(_tr("py.orbia.vient", self.region["nom"], len(self.gens)))
@@ -258,6 +264,7 @@ class Visite(threading.Thread):
             if q:
                 self.gens.pop(q["id"])
                 self.etat["laisses"].discard(q["k"])
+                self.seule()
         elif t == "pos" and q:
             q["p"], q["yaw"], q["sit"] = m.get("p"), m.get("yaw") or 0.0, m.get("sit") is True
         elif t == "avcm" and q:                       # il change de taille devant elle
@@ -289,7 +296,8 @@ class Visite(threading.Thread):
         if o == "laisse":
             return self.laisser(q, dits, prive)
         self.etat["laisses"].discard(q["k"])          # on la rappelle
-        if q["p"]:
+        self.guide.ecarter(q["k"], o == "oublie")
+        if q["p"] and o != "oublie":
             self.but = q["id"]
         if o and o != "oublie":
             return self.dire(q, dits[o] if langue else "Je suis là. / I am here.", prive)
@@ -303,17 +311,23 @@ class Visite(threading.Thread):
     def laisser(self, q, dits, prive):
         self.etat["laisses"].add(q["k"])
         gens = list(self.gens.values())
-        seul = all(x["k"] in self.etat["laisses"] for x in gens)
+        seul = all(x["k"] in self.etat["laisses"] or x["k"] in self.guide.ecart for x in gens)
         self.dire(q, dits["pars" if seul else "laisse"], prive)
         if seul:                                      # revient si quelqu'un d'autre arrive, ou a la prochaine visite
             self.etat["renvoi"] = len(gens)
+            self.sorties.append(None)
+
+    def seule(self):
+        """1.17.14 : il ne reste que des visiteurs qui lui ont dit « oublie-moi » : elle disparait, puis revient au releve suivant sans se montrer, pour les entendre s'ils l'appellent"""
+        if self.p and self.gens and all(x["k"] in self.guide.ecart for x in list(self.gens.values())):
             self.sorties.append(None)
 
     def repondre(self, q, texte, prive, dits):
         """texte vide : « oublie-moi ». La conversation et les souvenirs sont dans l'assistant, qui les lit dans son journal"""
         try:
             if not texte:
-                return self.dire(q, dits["oublie" if self.guide.assistant.oublier(q) else "oublie_non"], prive)
+                self.dire(q, dits["oublie" if self.guide.assistant.oublier(q, self.region["nom"]) else "oublie_non"], prive)
+                return self.seule()
             d, faute = self.guide.assistant.question(texte, {"version": VERSION, "region": self.region["nom"], "who": q["nom"], "k": q["k"], "private": prive, "present": len(self.gens), "rights": self.guide.droits.get(self.region["config"], {})})
             if d and d.get("order"):                  # 1.16.100 : l'IA a compris une demande dite autrement que dans ORDRES ; elle s'est deja approchee
                 dits = DITS["fr" if d.get("lang") == "fr" else "en"]
@@ -334,7 +348,7 @@ class Visite(threading.Thread):
     def saluer(self, t):
         """une phrase, au plus toutes les trois minutes, pour ceux qu'elle n'a pas salues aujourd'hui"""
         jour = time.strftime("%Y%m%d")
-        neufs = [q for q in self.gens.values() if t - q["t"] > PRESENTE and self.guide.salues.get((self.region["nom"], q["k"])) != jour]
+        neufs = [q for q in self.gens.values() if t - q["t"] > PRESENTE and q["k"] not in self.guide.ecart and self.guide.salues.get((self.region["nom"], q["k"])) != jour]
         if not neufs or t - self.etat["salut"] < ENTRE_SALUTS or self.sorties:
             return
         self.etat["salut"] = t
@@ -362,7 +376,7 @@ class Visite(threading.Thread):
             return
         dt, self.t_pos = min(2 * PAS, t - self.t_pos), t
         if self.but is None and self.p is None:       # elle arrive : a quelques metres du dernier venu, en descendant
-            q = max((q for q in self.gens.values() if q["p"]), key=lambda q: q["t"], default=None)
+            q = max((q for q in self.gens.values() if q["p"] and q["k"] not in self.guide.ecart), key=lambda q: q["t"], default=None)
             if not q:
                 return
             self.vise = devant(q, 3.5, 1.5)
@@ -390,11 +404,33 @@ class Visite(threading.Thread):
 class Guide:
     def __init__(self, config, assistant):
         self.config, self.adresse, self.uid, self.salues, self.etats = config, assistant, secrets.token_hex(16), PARTAGE["salues"], PARTAGE["etats"]
-        self.droits = {}
+        self.droits, self.ecart = {}, set()
+        self.liste_ecart = os.path.join(os.path.dirname(os.path.abspath(config)), "orbia_away.json")
         self.suivis = [os.path.abspath(__file__), os.path.abspath(A.__file__)]
         self.vu, self.base, self.attente = A.dates(self.suivis), A.empreinte(self.suivis), None
         self.dit, self.lu, self.carte, self.prochaine, self.faute, self.confs, self.choix = "", None, None, 0.0, "", {}, []
         self.cle, self.origine, self.assistant = "", "", None
+
+    def lire_ecart(self):
+        """1.17.14 : ceux qui lui ont dit « oublie-moi » : ni approche ni accueil, jusqu'a ce qu'ils l'appellent ; dans un fichier, pour survivre a une relance"""
+        try:
+            with open(self.liste_ecart, encoding="utf-8") as h:
+                self.ecart = {x for x in json.load(h) if isinstance(x, str)}
+        except FileNotFoundError:
+            self.ecart = set()
+        except (OSError, ValueError, TypeError) as x:      # illisible : garder ce qu'elle sait
+            dire("%s : %s" % (self.liste_ecart, x))
+
+    def ecarter(self, k, oui):
+        if (k in self.ecart) == oui:
+            return
+        self.ecart = self.ecart | {k} if oui else self.ecart - {k}
+        try:
+            with open(self.liste_ecart + ".tmp", "w", encoding="utf-8") as h:
+                json.dump(sorted(self.ecart), h, indent=1)
+            os.replace(self.liste_ecart + ".tmp", self.liste_ecart)
+        except OSError as x:
+            dire("%s : %s" % (self.liste_ecart, x))
 
     def lire(self):
         """assistant.json relu quand il change, la carte toutes les dix minutes ; rend une raison de ne rien faire, ou une chaine vide"""

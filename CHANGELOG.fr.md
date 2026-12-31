@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 31/12/2026 : 1.17.14 - « Orbia, oublie-moi »
+- Demandé par Klaatou. **« Orbia, oublie-moi »** : Orbia ne s'approche plus de ce visiteur et ne le salue plus, à ses visites suivantes non plus, jusqu'à ce qu'il l'appelle. Elle ne se sert plus de leurs échanges d'avant.
+- **Le journal de l'assistant reste entier** : « oublie-moi » n'y efface plus rien ; Orbia le dit au visiteur.
+- **Assistant** : « Comment supprimer un son de ma région ? » et « how can I place an object here? » retrouvent leur procédure, que les documents récents cachaient.
+- **Corrigé : Orbia et les autres alphabets** : à une question en cyrillique, grec, arabe ou japonais, elle répondait « Je suis là » sans la lire. Son nom est reconnu en cyrillique aussi : Орбија, Орбия, Орбія, Орбиа.
+- Modèle de menace corrigé : les messages privés à Orbia sont dans le journal depuis la 1.17.8.
+
 ### 31/12/2026 : 1.17.13 - Poser une sauvegarde dans la région
 - Demandé par Klaatou. **Fenêtre « Versions » : « Poser dans la région »** : les objets importés d'une sauvegarde sont vus de tous, sans version à choisir ; plusieurs sauvegardes se voient ensemble. Ils partent une minute après celui qui les a posés, sauf ceux que le créateur garde : la région redevient celle d'origine. « Retirer mes objets posés » les enlève tout de suite.
 - **Chevauchement** : la page nomme les objets importés qui occupent la même place.

@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 31/12/2026: 1.17.14 - "Orbia, forget me"
+- Asked by Klaatou. **"Orbia, forget me"**: Orbia no longer comes to this visitor nor greets him, at his next visits either, until he calls it. It no longer uses their earlier exchanges.
+- **The log of the assistant stays whole**: "forget me" no longer erases anything in it; Orbia tells the visitor so.
+- **Assistant**: "Comment supprimer un son de ma région ?" and "how can I place an object here?" find their procedure again, which the recent documents were hiding.
+- **Fixed: Orbia and the other alphabets**: to a question in Cyrillic, Greek, Arabic or Japanese, it answered "I am here" without reading it. Its name is recognised in Cyrillic too: Орбија, Орбия, Орбія, Орбиа.
+- Threat model corrected: private messages to Orbia have been in the log since 1.17.8.
+
 ### 31/12/2026: 1.17.13 - Placing a save in the region
 - Asked by Klaatou. **"Versions" window: "Place in the region"**: the imported objects of a save are seen by all, with no version to choose; several saves show together. They leave one minute after the visitor who placed them, except those the creator keeps: the region is the original one again. "Remove my placed objects" takes them away at once.
 - **Overlap**: the page names the imported objects that take the same place.

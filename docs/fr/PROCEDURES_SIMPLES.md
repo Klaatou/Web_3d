@@ -425,7 +425,7 @@ Les danses et les poses de l'OAR ne sont pas reprises ; pour danser : § 31. Dé
 - **Un son d'ambiance** : **Affichage**, cocher **Sons**, puis cliquer sur le repère du son.
 - **Tous les sons, pour soi seulement** : touche **N**.
 
-**Je veux retirer un son pour de bon** (créateur de la région, § 20).
+**Je veux supprimer un son de ma région pour de bon** (créateur de la région, § 20).
 
 1. Cocher **Sons** dans le cartouche Affichage, puis clic long sur le repère ou le rond du son, et **Effacer**. Une erreur se rattrape dans **Menu**, **Effacés**, avec **Restaurer**.
 2. **Menu**, **Exporter les zones** : la page télécharge `NOM.zones.json`.
@@ -733,7 +733,7 @@ python .\orbia.py
 
 **Toutes les régions** : `"regions": ["*"]`. **Pas dans celle-ci** : `"noGuide": true` dans son `config.json`. **L'arrêter** : **Ctrl + C** dans sa fenêtre. **La relancer** : **r** puis **Entrée**.
 
-**Lui donner plus de mémoire** : elle se souvient des visiteurs. Dans `assistant.json`, pour une IA locale au grand contexte, ajouter par exemple `"memory": 24000` (des caractères ; 1 500 sans ce réglage). Un visiteur l'efface avec « Orbia, oublie-moi ».
+**Lui donner plus de mémoire** : elle se souvient des visiteurs. Dans `assistant.json`, pour une IA locale au grand contexte, ajouter par exemple `"memory": 24000` (des caractères ; 1 500 sans ce réglage). Avec « Orbia, oublie-moi », elle ne s'en sert plus pour ce visiteur ; le journal reste entier.
 
 **Elle ne vient pas ?** Sa fenêtre dit pourquoi. Détails : `MANUEL.md` § 10.33.
 

@@ -17,7 +17,7 @@
 - **Talking**: **Enter** opens the chat, **Esc** closes it, **B** folds it. A click on a nickname opens a private message.
 - **Where the buttons are**: at the top left, the nickname and the number of visitors online; at the top right, Settings, Quality and Display; at the bottom left, Menu; at the bottom right, the chat.
 - **Finding someone**: click the number of visitors online, at the top left, then "Join".
-- **Orbia (AI)**: in some regions, a sphere in a golden ring that answers questions. Write "Orbia" then the question in the chat, or a private message. "Orbia, leave me alone": it keeps quiet. It only reads what is addressed to it; the question and the answer go to the AI and the log of the host, sometimes to an online AI. It remembers them; "Orbia, forget me" erases that.
+- **Orbia (AI)**: in some regions, a sphere in a golden ring that answers questions. Write "Orbia" then the question in the chat, or a private message. "Orbia, leave me alone": it keeps quiet. It only reads what is addressed to it; the question and the answer go to the AI and the log of the host, sometimes to an online AI. It remembers them; "Orbia, forget me": it no longer comes to you (the log stays).
 - **Sound**: **N** mutes or restores the radio, the music and the videos.
 - **Avatar, size, colour, nickname, language**: Settings window, **O** key. Woman, man, fox, simple shapes, or "My avatar (GLB)…" to use your own GLB or VRM file.
 - **Phone and tablet**: on-screen buttons replace the keyboard.

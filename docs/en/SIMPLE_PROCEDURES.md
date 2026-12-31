@@ -733,13 +733,13 @@ python .\orbia.py
 
 **All the regions**: `"regions": ["*"]`. **Not in this one**: `"noGuide": true` in its `config.json`. **Stopping it**: **Ctrl + C** in its window. **Restarting it**: **r** then **Enter**.
 
-**Giving it more memory**: it remembers the visitors. In `assistant.json`, for a local AI with a large context, add for example `"memory": 24000` (characters; 1,500 without this setting). A visitor erases it with "Orbia, forget me".
+**Giving it more memory**: it remembers the visitors. In `assistant.json`, for a local AI with a large context, add for example `"memory": 24000` (characters; 1,500 without this setting). With "Orbia, forget me", it no longer uses it for this visitor; the log stays whole.
 
 **It does not come?** Its window says why. Details: `MANUAL.md` § 10.33.
 
 ## 35. Placing an object in a region (importing a GLB)
 
-**I want to place, put or add an object in the region I am visiting**: a piece of furniture, a chair, a car, a statue. Any walking visitor can do it, unless the creator has forbidden it.
+**I want to place an object here, put or add an object in the region I am visiting**: a piece of furniture, a chair, a car, a statue. Any walking visitor can do it, unless the creator has forbidden it.
 
 1. **Have the object in a `.glb` file**, of 50 MB at most. Some sites give them for free: `GLB_RESOURCES.md`.
 2. While walking, stand in front of the wanted spot.
