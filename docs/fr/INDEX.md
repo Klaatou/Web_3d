@@ -22,6 +22,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | convertir un dossier d'OAR en site web, une région après l'autre | `CONVERTIR_OARS.md` |
 | corriger la mer d'une région déjà publiée | `PROCEDURES_SIMPLES.md` § 12 ; `MANUEL.md` § 3.13 |
 | alléger les textures d'une région | `PROCEDURES_SIMPLES.md` § 13 ; `MANUEL.md` § 3.12 |
+| connaître la liste des types de zones, les sortes de zones qu'on peut poser pour faire ou créer ma région | `MANUEL.md` § 5 |
 | poser des zones (arrivées, portails, panneaux, images) | `GUIDE.md` § 2 ; `MANUEL.md` § 5 ; `PROCEDURES.md` § 5 |
 | mettre, poser ou ajouter une radio, une webradio dans une région (clé `radio`, titre du morceau) | `PROCEDURES_SIMPLES.md` § 14 (pas à pas) ; `MANUEL.md` § 5.19 et § 10.25 |
 | mettre, poser ou ajouter ma propre musique (mp3...) dans une région (clé `music`, playlist) | `PROCEDURES_SIMPLES.md` § 15 ; `MANUEL.md` § 5.20 |

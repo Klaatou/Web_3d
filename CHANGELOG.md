@@ -6,6 +6,21 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 30/12/2026: 1.17.6 - Orbia: higher, and answers about the zones
+- Seen by Klaatou: she still floats below the eyes, and to "what are the types of zones?" she talks about permissions, then says she does not know.
+- **Height**: 30 cm more, the centre of the ball at the top of the visitor's head, whatever his size. She stands 2.9 m away instead of 2.2, so that her bubble stays on the screen.
+- **List of the types of zones**: no document gave it. It is in the visitor's sheet (read at every question), in the manual § 5 and in the index, in French and in English.
+- **Instruction**: the rights of the region no longer answer a question about Web_3d or about a region to make; a question that corrects the previous one answers that one; a list that is asked for is given in full.
+- **Search**: "Orbia" at the start or at the end of a sentence is no longer searched; it pulled towards her own documentation.
+- Only `orbia.py` and `assistant_server.py` change in `dist\`. Tests: `tests/orbia.py`, `tests/assistant_server.py`. **Not tried**: the answer of a real AI, only what it is given to read.
+
+### 30/12/2026: 1.17.5 - Orbia: a ball of the site's own, turning on itself
+- Asked by Klaatou: give Orbia the look of a PBR ball, and make it turn on itself both ways.
+- **`avatars/orbia.glb`**, next to `index.html`: if this file exists, it replaces the golden sphere, brought to 40 cm; the golden ring stays. Missing or unreadable: the golden sphere, as before. The file is not in the repository: each site puts its own.
+- The ball turns on two axes, one way then the other, smoothly. It glows a little, more when Orbia searches or answers, and keeps its reflections even if "Metallic reflections" is at 0.
+- The picture is only redrawn for it if it is less than 40 m away and in front of the camera, 30 times per second at most; it does not turn if the system asks for fewer animations.
+- Tests: `tests/guide_ia.py`. **Not tried**: Windows, a real graphics card.
+
 ### 30/12/2026: 1.17.4 - PBR objects: material kept on export, reflections on import
 - Seen by Klaatou: a PBR ball exported from Sandbox_BMoG then imported again is black. **Two causes.**
 - **Export**: `writeGLB` only wrote the colour image and the glow image. The images of metal and roughness, of relief and of shadows are now kept, in PNG (JPEG would damage them), with the strength of the relief and of the shadows. Without the metal image, the whole object became metallic.

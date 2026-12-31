@@ -61,7 +61,7 @@ rapport(len(bloc) == 6 and all(json.loads(b)["pos"] for b in bloc), "procédure 
 rapport(docs["fr"].chercher("xyzzy") == [] and docs["fr"].chercher("") == [], "question sans mot connu : aucun paragraphe")
 rapport(all(len(m[3]) <= A.MAX_MORCEAU for d in docs.values() for m in d.morceaux), "aucun paragraphe trop long")
 rapport(not any(m[0].startswith("MANU") and re.match(r"13\b", m[1]) for d in docs.values() for m in d.morceaux), "annexe des versions écartée")
-rapport("Page Haut" in docs["fr"].fiche and "Page Up" in docs["en"].fiche and len(docs["fr"].fiche) < 4000, "fiche du visiteur lue")
+rapport("Page Haut" in docs["fr"].fiche and "Page Up" in docs["en"].fiche and len(docs["fr"].fiche) < 4500, "fiche du visiteur lue")
 for l, q, f in (("fr", "comment obtenir des objet GLB pour faire sa région web3d ?", "RESSOURCES_GLB.md"), ("fr", "où trouver des avatars gratuits ?", "RESSOURCES_GLB.md"), ("fr", "quels sites pour télécharger des modèles 3D ?", "RESSOURCES_GLB.md"), ("fr", "où trouver des OAR gratuits ?", "RESSOURCES_GLB.md"), ("en", "where can I download free OARs?", "GLB_RESOURCES.md"), ("en", "where can I get GLB objects for my region?", "GLB_RESOURCES.md"), ("en", "free avatars to download", "GLB_RESOURCES.md")):
     rapport(sum(m[0] == f for m in docs[l].chercher(q)[:4]) > 0, f"{l} : « {q} » mène aux ressources 3D", [m[:2] for m in docs[l].chercher(q)])
 for l, q, a, f, t in (("fr", "pour les avatars en praticulier, quelles sont les ressources ?", "comment obtenir des objet GLB pour faire sa région web3d ?", "RESSOURCES_GLB.md", "3. "), ("fr", "pour les avatars en particulier, quelles sont les ressources ?", "comment obtenir des objet GLB pour faire sa région web3d ?", "RESSOURCES_GLB.md", "3. "), ("fr", "quelles sont les ressources ?", "", "RESSOURCES_GLB.md", "3. "),
@@ -161,6 +161,16 @@ r = A.Assistant(regl([sv("F", "ferrari")]), docs, sc).repondre("quelles régions
 rapport([s["title"] for s in r["sources"]] == ["Auto_Salone"], "région citée dans la réponse : son lien", r)
 j.preparer("et en vol ?", "fr", "comment prendre une voiture")
 rapport("comment prendre une voiture" in j.preparer("et après ?", "fr", "comment prendre une voiture")[0][1]["content"], "question d'avant transmise")
+# 1.17.6 : questions de Klaatou a Orbia : la liste des types de zones lui est donnee a lire, meme pour la suite de la question ; tous les types du programme y sont
+G = {"region": "Zen", "presents": 1, "droits": {"import": True, "edit": True}}; Z1, Z2 = "salut orbia quelles sont les types de zone qu'on peut poser dans web3d ?", "je ne te demande pas de les poser mais leur liste pour quand je vais faire ma région, Orbia"
+for l, q, av in (("fr", Z1, ""), ("fr", Z2, Z1), ("en", "hi Orbia, what kinds of zones can I place in web3d?", ""), ("en", "I am not asking you to place them, I want their list for my own region, Orbia", "hi Orbia, what kinds of zones can I place in web3d?")):
+    m, ext, _ = j.preparer(q, l, av, guide=G); t = m[1]["content"].split("EXTRAITS" if l == "fr" else "EXTRACTS")
+    rapport((av or any(("Liste des types de zones" if l == "fr" else "List of the types of zones") in x[3] for x in ext)) and av in m[1]["content"] and ("projecteur" if l == "fr" else "spotlight") in t[0], f"{l} : « {q[:60]} » : la liste des zones est donnee a lire", [x[:2] for x in ext])
+from importlib import import_module
+sys.path.insert(0, str(ROOT / "dist")); T = import_module("glb2html").ZONE_TYPES; CLE = {"spawn": "arrival", "url": "link", "cast": "radio", "audio": "music"}
+for f, u in (("fr/MANUEL.md", "**Liste des types de zones.**"), ("en/MANUAL.md", "**List of the types of zones.**")):
+    p = (ROOT / "docs" / f).read_text(encoding="utf-8").split(u)[1].split("\n\n**")[0]; rapport(sorted(re.findall(r"^- \*\*[^*]+\*\* \(`(\w+)`\)", p, re.M)) == sorted(CLE.get(t, t) for t in T), f + " : la liste contient tous les types de zones du programme, et eux seuls", p[:200])
+rapport([A.APPEL.sub(" ", x).strip() for x in ("Orbia, comment voler ?", "comment voler, Orbia ?", "comment installer Orbia ?", "comment faire venir Orbia chez moi")] == ["comment voler ?", "comment voler", "comment installer Orbia ?", "comment faire venir Orbia chez moi"], "son nom, quand on l'interpelle, n'est pas cherche ; quand on parle d'elle, si")
 
 print("--- 4. le serveur")
 OUTIL = ROOT / "dist" / "assistant_server.py"

@@ -6,6 +6,21 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 30/12/2026 : 1.17.6 - Orbia : plus haute, et réponses sur les zones
+- Constats de Klaatou : elle flotte encore sous le regard, et à « quels sont les types de zones ? » elle parle de permissions, puis dit ne pas savoir.
+- **Hauteur** : 30 cm de plus, le centre de la boule au sommet de la tête du visiteur, quelle que soit sa taille. Elle se place à 2,9 m au lieu de 2,2, pour que sa bulle reste dans l'écran.
+- **Liste des types de zones** : aucun document ne la donnait. Elle est dans la fiche du visiteur (lue à chaque question), au manuel § 5 et dans l'index, en français et en anglais.
+- **Consigne** : les droits de la région ne répondent plus à une question sur Web_3d ou sur une région à faire ; une question qui corrige la précédente répond à celle-ci ; une liste demandée se donne en entier.
+- **Recherche** : « Orbia » en début ou en fin de phrase n'est plus cherché ; il attirait vers sa propre documentation.
+- Seuls `orbia.py` et `assistant_server.py` changent dans `dist\`. Tests : `tests/orbia.py`, `tests/assistant_server.py`. **Non essayé** : la réponse d'une vraie IA, seulement ce qui lui est donné à lire.
+
+### 30/12/2026 : 1.17.5 - Orbia : une boule propre au site, qui tourne sur elle-même
+- Demande de Klaatou : donner à Orbia l'aspect d'une boule PBR, et la faire tourner sur elle-même dans les deux sens.
+- **`avatars/orbia.glb`**, à côté de `index.html` : si ce fichier existe, il remplace la sphère dorée, ramené à 40 cm ; l'anneau doré reste. Absent ou illisible : la sphère dorée, comme avant. Le fichier n'est pas dans le dépôt : chaque site met le sien.
+- La boule tourne sur deux axes, dans un sens puis dans l'autre, sans à-coup. Elle éclaire un peu, plus fort quand Orbia cherche ou répond, et garde ses reflets même si « Reflets métalliques » est à 0.
+- L'image n'est refaite pour elle que si elle est à moins de 40 m et devant la caméra, 30 fois par seconde au plus ; elle ne tourne pas si le système demande moins d'animations.
+- Tests : `tests/guide_ia.py`. **Non essayé** : Windows, une vraie carte graphique.
+
 ### 30/12/2026 : 1.17.4 - objets PBR : matière gardée à l'export, reflets à l'import
 - Constat de Klaatou : une boule PBR exportée de Sandbox_BMoG puis réimportée est noire. **Deux causes.**
 - **Export** : `writeGLB` n'écrivait que l'image de couleur et l'image lumineuse. Les images de métal et de rugosité, de relief et d'ombres sont maintenant gardées, en PNG (le JPEG les abîmerait), avec la force du relief et des ombres. Sans l'image de métal, tout l'objet devenait métallique.

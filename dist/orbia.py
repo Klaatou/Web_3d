@@ -125,8 +125,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.16.102 (30/12/2026)"
-MARK = "b8743a2c"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.17.6 (30/12/2026)"
+MARK = "3a8760fd"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 try:
@@ -202,16 +202,17 @@ def decouper(texte, prefixe="", suite="", long=LONG):
 
 
 def hauteur(q):
-    """1.16.99 : de combien elle monte (ou descend) pour etre a la hauteur de la tete d'un visiteur ; la page dessine la sphere a 1,50 m, la tete d'un avatar de 1,75 m ; assis : comme SIT_H et SIT_EYE de core.js"""
+    """1.16.99 : de combien elle monte (ou descend) pour etre a la hauteur de la tete d'un visiteur ; la page dessine la sphere a 1,50 m, la tete d'un avatar de 1,75 m ; assis : comme SIT_H et SIT_EYE de core.js.
+    1.17.6 : 30 cm plus haut, le centre de la boule au sommet de la tete : elle etait vue sous les yeux"""
     k = q["cm"] / 175.0
-    return (0.5 + 0.75 * k if q["sit"] else 1.5 * k) - 1.5
+    return (0.5 + 1.05 * k if q["sit"] else 1.8 * k) - 1.5
 
 
 def taille(cm):
     return cm if isinstance(cm, int) and not isinstance(cm, bool) and 10 <= cm <= 1000 else 175
 
 
-def devant(q, avant=2.2, cote=0.9):
+def devant(q, avant=2.9, cote=1.1):      # 1.17.6 : un peu plus loin (avant : 2,2 m) : plus haute, sa bulle sortirait de l'ecran
     """un point devant un visiteur, un peu a sa droite pour ne pas lui boucher la vue ; les pieds de l'avatar qu'elle n'a pas"""
     p, yaw = q["p"], q["yaw"]
     return [p[0] - math.sin(yaw) * avant + math.cos(yaw) * cote, p[1] + hauteur(q), p[2] - math.cos(yaw) * avant - math.sin(yaw) * cote]

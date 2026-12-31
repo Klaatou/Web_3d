@@ -17,12 +17,13 @@
 - **Talking**: **Enter** opens the chat, **Esc** closes it, **B** folds it. A click on a nickname opens a private message.
 - **Where the buttons are**: at the top left, the nickname and the number of visitors online; at the top right, Settings, Quality and Display; at the bottom left, Menu; at the bottom right, the chat.
 - **Finding someone**: click the number of visitors online, at the top left, then "Join".
-- **Orbia (AI)**: in some regions, a golden sphere that answers questions. Write "Orbia" then the question in the chat, or a private message. "Orbia, leave me alone": it keeps quiet. It only reads what is addressed to it; the question and the answer go to the AI and the log of the host, sometimes to an online AI; of a private message, the log does not keep the text.
+- **Orbia (AI)**: in some regions, a sphere in a golden ring that answers questions. Write "Orbia" then the question in the chat, or a private message. "Orbia, leave me alone": it keeps quiet. It only reads what is addressed to it; the question and the answer go to the AI and the log of the host, sometimes to an online AI; of a private message, the log does not keep the text.
 - **Sound**: **N** mutes or restores the radio, the music and the videos.
 - **Avatar, size, colour, nickname, language**: Settings window, **O** key. Woman, man, fox, simple shapes, or "My avatar (GLB)…" to use your own GLB or VRM file.
 - **Phone and tablet**: on-screen buttons replace the keyboard.
 - **Slow page**: Settings, "Light rendering". If nothing shows, turn on the hardware acceleration of the browser.
 - **All the keys**: **H**. All the other buttons: **Menu**, at the bottom.
+- **Types of zones, to make one's own region**: arrival point, portal, web link, image, video screen, radio, music, GLB model, spotlight, Home Assistant command. The creator places them, with the viewer; not the visitors.
 - **Putting your region online**: the project is free, at `github.com/Klaatou/Web_3d`. The tool `oar2glb.py` converts an OAR backup into a 3D model, `glb2html.py` turns it into a page, on a site or in a single file to open with a double click.
 - **Main site**: `web3dgrid.com`, all the regions at `web3dgrid.com/carte.html`.
 - **Demo**: `klaatou.github.io/Web_3d_demo`, a few regions only; its GitHub repository is `github.com/Klaatou/Web_3d_demo`.

@@ -11,9 +11,14 @@ from h37 import *
 import h37
 import asseoir as A
 from asseoir import Page, Handler
+from glbfab import B, cube, CUBE_IDX
 
 CLE = "cle-de-test-orbia"
 dort = lambda v, n: v.pg.wait_for_timeout(n)
+
+
+async def b_glb(p):
+    b = B(); b.j["materials"] = [{"name": "peau", "pbrMetallicRoughness": {"metallicFactor": 1, "roughnessFactor": 0.2, "baseColorFactor": [0.1, 0.3, 1, 1]}}]; b.noeud("boule", b.mesh(cube(3, 4, 5, 2, 2, 2), CUBE_IDX, mat=0), t=(1, 0, 0)); p.parent.mkdir(exist_ok=True); b.ecrire(str(p))
 
 
 async def main():
@@ -62,6 +67,17 @@ async def main():
             await dit(g, t="pos", p=[q[0] - math.sin(yaw) * 2.4 + math.cos(yaw) * 1.4, q[1], q[2] - math.cos(yaw) * 2.4 - math.sin(yaw) * 1.4], yaw=yaw + math.pi); await dort(v, 1200); n1 = await v.ev("document.querySelector('.whoLink').textContent"); t = await v.ev("document.body.innerText")
             i = await v.ev("window.__v.getPresence().peers.filter(p => p.guide).map(p => [p.name, p.visible])"); rapport(n0 == n1 and "2" in n1 and i == [["Orbia", True]] and "Orbia" not in t, "nombre de visiteurs inchange, arrivee sans bruit", (n0, n1, i))
             r = await v.ev("""(() => { const o = []; window.__v.scene.traverse(x => { if (x.geometry && x.geometry.type === 'TorusGeometry' && x.geometry.parameters.radius === 0.31) o.push(x); }); const y = o[0].getWorldPosition(window.__v.camera.position.clone()).y; return [o.length, Math.round((y - window.__v.camera.position.y) * 100) / 100, o[0].material.color.getHexString()]; })()"""); rapport(r[0] == 1 and abs(r[1]) < 0.35 and r[2] == "ffc93c", "sphere doree et son anneau, a hauteur des yeux", r)
+            # 1.17.5 : avatars/orbia.glb sur le site : la boule du site remplace la sphere doree, chez celui qui la recoit
+            await b_glb(s / "avatars" / "orbia.glb"); y = await Page().ouvrir(br, url, False); await y.pg.wait_for_function("window.__v.getPresence().peers.some(p => p.guide)", timeout=20000); await dort(y, 1500)
+            BOULE = """(() => { let g = null, n = 0; window.__v.scene.traverse(x => { if (x.isMesh && x.material.userData && x.material.userData.guide) { g = x; n++; } }); if (!g) return null; let s = g; while (s.parent && !s.parent.children.some(c => c.geometry && c.geometry.type === 'TorusGeometry')) s = s.parent;
+              const p = g.geometry.attributes.position, V = s.position.clone(), lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; s.updateWorldMatrix(true, true); const R = s.rotation.clone(); s.rotation.set(0, 0, 0); s.updateWorldMatrix(true, true); for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i).applyMatrix4(g.matrixWorld).toArray().forEach((q, k) => { lo[k] = Math.min(lo[k], q); hi[k] = Math.max(hi[k], q); }); } s.rotation.copy(R);
+              return { n, t: hi.map((h, k) => Math.round((h - lo[k]) * 100) / 100), y: s.position.y, r: [R.x, R.y], env: !!g.material.envMap, e: g.material.emissiveIntensity, dorees: s.parent.children.filter(c => c.geometry && c.geometry.type === 'SphereGeometry').length }; })()"""
+            o = await y.ev(BOULE); rapport(o and o["n"] == 1 and max(o["t"]) == 0.4 and abs(o["y"] - 1.5) < 1e-6 and o["dorees"] == 0 and o["env"], "avatars/orbia.glb : la boule du site remplace la sphere, ramenee a 40 cm, avec ses reflets meme si le reglage est a 0", o)
+            await y.ev("(() => { const P = performance.now.bind(performance); window.__dec = 0; performance.now = () => P() + window.__dec; })()"); S = []
+            for k in range(14):
+                await y.ev("window.__dec += 4000"); await dort(y, 260); x = await y.ev(BOULE); S.append(x["r"] if x else [0, 0])
+            sens = lambda c: {(S[i + 1][c] > S[i][c]) for i in range(13) if S[i + 1][c] != S[i][c]}
+            rapport(sens(0) == sens(1) == {True, False}, "elle tourne sur deux axes, dans un sens puis dans l'autre", S); z = [e for e in y.o.errs if "404" not in e and "WebSocket" not in e]; rapport(not z, "aucune erreur avec la boule", z[:3]); await y.pg.close(); await dort(v, 500)
             if os.environ.get("CAPTURE"):
                 await v.pg.screenshot(path=os.environ["CAPTURE"])
             await dit(g, t="chat", text="Je suis Orbia."); await dort(v, 700); t = await v.ev("document.getElementById('chat').textContent"); rapport("Orbia (IA)" in t and "Je suis Orbia." in t, "chat : nom suivi de (IA)", t[-200:])

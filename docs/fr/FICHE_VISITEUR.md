@@ -17,12 +17,13 @@
 - **Parler** : **Entrée** ouvre le chat, **Échap** le ferme, **B** le replie. Un clic sur un pseudo ouvre un message privé.
 - **Où sont les boutons** : en haut à gauche, le pseudo et le nombre de visiteurs en ligne ; en haut à droite, Réglages, Qualité et Affichage ; en bas à gauche, Menu ; en bas à droite, le chat.
 - **Retrouver quelqu'un** : un clic sur le nombre de visiteurs en ligne, en haut à gauche, puis « Rejoindre ».
-- **Orbia (IA)** : dans certaines régions, une sphère dorée qui répond aux questions. Écrire « Orbia » puis la question dans le chat, ou un message privé. « Orbia, laisse-moi » : elle se tait. Elle ne lit que ce qui lui est adressé ; la question et la réponse vont à l'IA et au journal de l'hôte, parfois à une IA en ligne ; d'un message privé, le journal ne garde pas le texte.
+- **Orbia (IA)** : dans certaines régions, une sphère dans un anneau doré, qui répond aux questions. Écrire « Orbia » puis la question dans le chat, ou un message privé. « Orbia, laisse-moi » : elle se tait. Elle ne lit que ce qui lui est adressé ; la question et la réponse vont à l'IA et au journal de l'hôte, parfois à une IA en ligne ; d'un message privé, le journal ne garde pas le texte.
 - **Son** : **N** coupe ou rétablit la radio, la musique et les vidéos.
 - **Avatar, taille, couleur, pseudo, langue** : fenêtre Réglages, touche **O**. Femme, homme, renard, formes simples, ou « Mon avatar (GLB)… » pour prendre son propre fichier GLB ou VRM.
 - **Téléphone et tablette** : des boutons à l'écran remplacent le clavier.
 - **Page lente** : Réglages, « Rendu léger ». Si rien ne s'affiche, activer l'accélération matérielle du navigateur.
 - **Toutes les touches** : **H**. Tous les autres boutons : **Menu**, en bas.
+- **Types de zones, pour créer sa région** : point d'arrivée, portail, lien web, image, écran vidéo, radio, musique, modèle GLB, projecteur, commande Home Assistant. Le créateur les pose, avec le viewer ; pas les visiteurs.
 - **Mettre sa région en ligne** : le projet est gratuit, sur `github.com/Klaatou/Web_3d`. L'outil `oar2glb.py` convertit une sauvegarde OAR en modèle 3D, `glb2html.py` en fait une page, sur un site ou en un seul fichier à ouvrir d'un double clic.
 - **Site principal** : `web3dgrid.com`, toutes les régions sur `web3dgrid.com/carte.html`.
 - **Démonstration** : `klaatou.github.io/Web_3d_demo`, quelques régions seulement ; son dépôt GitHub est `github.com/Klaatou/Web_3d_demo`.

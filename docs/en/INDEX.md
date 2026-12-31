@@ -22,6 +22,7 @@ This page says **which document to read for what**. The French documents carry t
 | turn a folder of OARs into a web site, one region after the other | `CONVERT_OARS.md` |
 | fix the sea of an already published region | `SIMPLE_PROCEDURES.md` § 12; `MANUAL.md` § 3.13 |
 | lighten the textures of a region | `SIMPLE_PROCEDURES.md` § 13; `MANUAL.md` § 3.12 |
+| know the list of the types of zones, the kinds of zones one can place to make or create my region | `MANUAL.md` § 5 |
 | place zones (arrivals, portals, signs, pictures) | `GUIDE.md` § 2; `MANUAL.md` § 5; `PROCEDURES.md` § 5 |
 | put, place or add a radio, a web radio in a region (`radio` key, track title) | `SIMPLE_PROCEDURES.md` § 14 (step by step); `MANUAL.md` § 5.19 and § 10.25 |
 | put, place or add my own music (mp3...) in a region (`music` key, playlist) | `SIMPLE_PROCEDURES.md` § 15; `MANUAL.md` § 5.20 |

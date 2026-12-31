@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB e
 """
 from __future__ import annotations
 
-VERSION = "1.17.4 (30/12/2026)"
-SHELL_VERSION = "1.17.4 (30/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.17.5 (30/12/2026)"
+SHELL_VERSION = "1.17.5 (30/12/2026)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.16.101 (30/12/2026)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -3139,7 +3139,7 @@ function createViewer(container, cfg0, loader) {
     return { pct: Number(cfg.metalEnv) || 0, metal, total: seen.size, env };
   }
   function metalApply(m) {
-    if (!m || !m.isMeshStandardMaterial) return;
+    if (!m || !m.isMeshStandardMaterial || (m.userData && m.userData.guide)) return;   // 1.17.5 : la boule d'Orbia garde ses reflets, quel que soit le reglage
     const k = Math.min(200, Math.max(0, Number(cfg.metalEnv) || 0)) / 100;
     const want = k > 0 && m.metalness > METAL_MIN;
     if (want) { const t = metalEnvMap(); if (m.envMap !== t) { m.envMap = t; m.needsUpdate = true; } m.envMapIntensity = k; }
@@ -5510,16 +5510,40 @@ function createViewer(container, cfg0, loader) {
   // 1.16.99 : elle palpite tant qu'elle cherche ou donne une reponse : orbia.py le dit par « fly » de ses positions, que le serveur transmet deja ; vrai tant que ca bouge
   function guidePalpite(u) {
     const o = u.guide, now = performance.now(), dt = Math.min(0.1, (now - o.t) / 1000), va = o.k; o.t = now;
+    const calme = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let tourne = false;
+    if (o.boule && !calme && now - o.tr > 30) {   // 1.17.5 : elle tourne sur elle-meme sur deux axes, dans un sens puis dans l'autre, sans a-coup ; image refaite 30 fois par seconde au plus, et seulement si on peut la voir de pres
+      const v = o.v.setFromMatrixPosition(o.s.matrixWorld).sub(camera.position), d = v.length();
+      if (d < 40 && (d < 1 || v.dot(camera.getWorldDirection(o.w)) > 0)) { const x = now / 1000; o.tr = now; o.s.rotation.set(2.2 * Math.sin(x * 0.19), 6.3 * Math.sin(x * 0.13), 0); tourne = true; }
+    }
     if (u.fly && !o.k) o.t0 = now;
-    o.k = u.fly ? Math.min(1, o.k + dt * 3) : Math.max(0, o.k - dt * 3); if (!o.k && !va) return false;
-    const calme = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), p = calme ? 1 : 0.5 - 0.5 * Math.cos((now - o.t0) / 1000 * Math.PI * 2);
-    o.s.scale.setScalar(1 + (calme ? 0 : 0.28 * p * o.k)); o.a.scale.setScalar(1 + (calme ? 0 : 0.12 * p * o.k)); o.s.material.emissiveIntensity = 0.55 + 0.75 * p * o.k; o.a.material.emissiveIntensity = 0.9 + 0.6 * p * o.k;
+    o.k = u.fly ? Math.min(1, o.k + dt * 3) : Math.max(0, o.k - dt * 3); if (!o.k && !va) return tourne;
+    const p = calme ? 1 : 0.5 - 0.5 * Math.cos((now - o.t0) / 1000 * Math.PI * 2);
+    o.s.scale.setScalar(1 + (calme ? 0 : 0.28 * p * o.k)); o.a.scale.setScalar(1 + (calme ? 0 : 0.12 * p * o.k)); for (const m of o.m) m.emissiveIntensity = o.e + 0.75 * p * o.k; o.a.material.emissiveIntensity = 0.9 + 0.6 * p * o.k;
     return true;
   }
   function avatarGuide(g) {
     const u = g.userData, b = new THREE.Group(), or = o => new THREE.MeshStandardMaterial(Object.assign({ color: 0xffc93c, emissive: 0xb87400, emissiveIntensity: 0.55, metalness: 0.35, roughness: 0.3 }, o)); avatarCorpsLibere(u.bodyG); u.bodyG.parent.remove(u.bodyG);
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24), or({})), a = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.012, 8, 48), or({ emissiveIntensity: 0.9 })); a.rotation.x = Math.PI / 2 - 0.35; b.add(s, a); b.children.forEach(o => { o.position.y = 1.5; }); b.userData.limbs = []; u.guide = { s, a, k: 0, t: 0, t0: 0 };
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24), or({})), a = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.012, 8, 48), or({ emissiveIntensity: 0.9 })); a.rotation.x = Math.PI / 2 - 0.35; b.add(s, a); b.children.forEach(o => { o.position.y = 1.5; }); b.userData.limbs = []; u.guide = { s, a, m: [s.material], e: 0.55, boule: false, tr: 0, v: new THREE.Vector3(), w: new THREE.Vector3(), k: 0, t: 0, t0: 0 };
     u.ech.add(b); u.bodyG = b; if (u.beacon) { g.remove(u.beacon); disposeObject(u.beacon); u.beacon = null; }
+    guideBoule(u, b);
+  }
+  // 1.17.5 : boule propre au site : avatars/orbia.glb, a cote de index.html ; absente ou illisible : la sphere doree. N'importe quel objet convient, ramene a 40 cm.
+  let onGuide = null, guideGlb = null;
+  function guideBoule(u, b) {
+    if (!onGuide) return;
+    if (!guideGlb) guideGlb = Promise.resolve().then(onGuide).then(d => loader.parseAsync(d, '')).then(f => f.scene);
+    guideGlb.then(sc => {
+      const o = u.guide, bx = new THREE.Box3().setFromObject(sc), t = bx.getSize(new THREE.Vector3()), k = 0.4 / Math.max(t.x, t.y, t.z); if (u.bodyG !== b || o.boule || !(k > 0) || !Number.isFinite(k)) return;
+      const s = new THREE.Group(), d = new THREE.Group(), c = sc.clone(true), L = [];
+      c.position.sub(bx.getCenter(new THREE.Vector3())); d.scale.setScalar(k); d.add(c); s.add(d); s.position.copy(o.s.position);
+      c.traverse(x => {
+        if (!x.isMesh) return; x.geometry = x.geometry.clone(); const l = (Array.isArray(x.material) ? x.material : [x.material]).map(m => m.clone()); x.material = Array.isArray(x.material) ? l : l[0];
+        for (const m of l) { if (!m.isMeshStandardMaterial) continue; L.push(m); m.userData.guide = true; m.envMap = metalEnvMap(); m.envMapIntensity = 1; if (m.map) m.map.userData.shared = true; if (m.map && !m.emissiveMap) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); } }
+      });
+      if (!L.length) return;
+      b.remove(o.s); o.s.geometry.dispose(); o.s.material.dispose(); b.add(s); o.s = s; o.m = L; o.e = 0.35; for (const m of L) m.emissiveIntensity = o.e; o.boule = true; dirty = true;
+    }).catch(() => {});
   }
   function addPeer(q) {
     if (!q || q.id === P.id || P.peers.has(q.id)) return;
@@ -12888,7 +12912,7 @@ var MeshoptEncoder = (function () {
     get seated() { return !!W.seat; }, get adjusting() { return AJ.open && !!ajSiege(); }, set adjusting(v) { AJ.open = !!v && !!ajSiege(); }, get adjustFine() { return !!AJ.fin; }, set adjustFine(v) { AJ.fin = !!v; }, get adjustLie() { return AJ.l; }, set adjustLie(v) { if (ajSiege()) { AJ.l = !!v; ajGarde(); } },
     adjustStep: ajBouge, adjustTurn: ajTourne, adjustTilt: ajPenche, adjustReset: ajZero, adjustInfo: () => { const S = ajSiege(); return S ? { k: AJ.k, v: AJ.v.toArray(), a: AJ.a, l: AJ.l, i: ajInc(), yaw: ajYaw(), p: DRIVE.on ? DRIVE.sp.toArray() : W.pos.toArray() } : null; }, adjustKeep: pilGarde, adjustNoise: pilBruit, get motorOn() { return DRIVE.on && !!DRIVE.veh && !!CARRY.node && vehBruits(DRIVE.veh, CARRY.node).length > 0; }, get adjustVeh() { return DRIVE.on && isCreator162() && !!CARRY.node && pilTop(CARRY.node) === CARRY.node && !!vehOf(CARRY.node); }, reglageFin: () => { PORTE_UI = PIL_UI = DAN_UI = null; }, pilAxe, pilInfo: () => [...PIL].map(([ref, c]) => Object.assign({ ref }, c)), selfClick: ajClic, peerPoses: () => [...P.peers.values()].filter(q => q.g.visible).map(q => ({ id: q.id, sit: !!q.g.userData.sit, lie: !!q.g.userData.lie, inc: q.g.userData.inc || null, p: [q.tx, q.ty, q.tz], yaw: q.tyaw })),   // 1.16.10
     // 1.16.77 : danse
-    set onDanses(f) { onDanses = typeof f === 'function' ? f : null; }, set onDanse(f) { onDanse = typeof f === 'function' ? f : null; }, danses: () => danCharge().then(L => (L ? [...L].map(([k, x]) => [k, x.names]) : [])), danceInfo: () => ({ objs: [...DAN].map(([r, c]) => [r, c.d]), moi: danMoi, peers: [...P.peers.values()].map(q => danDe(q.g.userData.danse)) }), danceStop: danStop, danceClic: danClic,
+    set onGuide(f) { onGuide = typeof f === 'function' ? f : null; }, set onDanses(f) { onDanses = typeof f === 'function' ? f : null; }, set onDanse(f) { onDanse = typeof f === 'function' ? f : null; }, danses: () => danCharge().then(L => (L ? [...L].map(([k, x]) => [k, x.names]) : [])), danceInfo: () => ({ objs: [...DAN].map(([r, c]) => [r, c.d]), moi: danMoi, peers: [...P.peers.values()].map(q => danDe(q.g.userData.danse)) }), danceStop: danStop, danceClic: danClic,
     // 1.16.74 : taille de mon avatar en centimetres (20 a 500, 175 par defaut), quelle que soit sa forme
     setMyCm(v) { v = cmOk(v); if (v === P.myCm) return; P.myCm = v; pushCm(); if (selfAv) avTaille(selfAv, v); if (walking) walkStep(0); dirty = true; },
     get myCm() { return P.myCm; }, peerCm: () => [...P.peers.values()].map(q => q.g.userData.cm),
@@ -15721,6 +15745,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
   // 1.16.77 : danses : avatars/dances.json et avatars/orbe.glb, a cote de index.html, ou dans la page autonome (1.16.85)
   const DANSES = AV_OK, danseNom = (id, n) => String((n && (n[i18nLocale.slice(0, 2)] || n.en)) || id).slice(0, 40);
   const danseFic = f => fetch(avUrl(f)).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
+  if (DANSES) viewer.onGuide = () => danseFic('orbia.glb').then(r => r.arrayBuffer());   // 1.17.5
   if (DANSES) { viewer.onDanses = () => danseFic('dances.json').then(r => r.json());
     viewer.onDanse = id => { if (!id) { toast(tr('page.danse.stop')); return; } viewer.danses().then(L => { const x = L.find(e => e[0] === id); toast(x ? tr('page.danse.on', danseNom(id, x[1])) : tr('page.danse.none')); }); };
     const ob = document.getElementById('orbeBtn'), dw = document.getElementById('djBtn'), oMaj = () => { ob.hidden = document.getElementById('grabBtn').hidden || !viewer.danceAllowed || !!(dw && !dw.hidden); const k = viewer.orbes > 0 ? 'page.danse.btn.off' : 'page.danse.btn'; if (ob.textContent !== tr(k)) ob.textContent = tr(k); };   // 1.16.81 : dans la fenetre DJ ; ici seulement si elle n'est pas offerte (page sans serveur de presence)

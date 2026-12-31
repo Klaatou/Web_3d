@@ -814,6 +814,8 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 30/12/2026 |            | 1.17.2 | Batch 1.17.2: rebuild the overview of the tiled regions without converting them again |
 | 30/12/2026 |            | 1.17.3 | Batch 1.17.3: real images in the overview of the tiled regions |
 | 30/12/2026 |            | 1.17.4 | Batch 1.17.4: PBR objects, material kept on export, reflections on import |
+| 30/12/2026 |            | 1.17.5 | Batch 1.17.5: Orbia, a ball of the site's own, turning on itself |
+| 30/12/2026 |            | 1.17.6 | Batch 1.17.6: Orbia, higher, and answers about the zones |
 
 ## Useful commands
 

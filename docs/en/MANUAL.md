@@ -509,6 +509,19 @@ In `--analyse`, the "Reading" line gives the bytes read. Positions are only read
 
 The viewer (`glb-viewer.html`) is the page you open with your `.glb`. It is used to **look at** the model, to **adjust** how it is displayed (sea, rotation, camera, region card…), to **place the zones** (arrival points, portals, signs, links, images, private zones: see the vocabulary, § 1.1), to **capture the thumbnail** of the world map and to **export** the standalone page, the zones (`NOM.zones.json`) and `regions.json`. Fields of `NOM.zones.json`: `REFERENCE_JSON.md` § 11.4. For the published page to see the changes: § 6.16.
 
+**List of the types of zones.** There are ten. On the screen, a zone can be a sign, a ring on the ground, an image, a video, a model, or an object of the region.
+
+- **Arrival point** (`arrival`): where one appears, § 5.4.
+- **Portal** (`portal`): passage to another region, or another place.
+- **Web link** (`link`): opens a page, also in a floating window, § 5.7.1.
+- **Image** (`image`): picture on a wall, or slideshow of a folder, § 5.11 and § 5.24.
+- **Video screen** (`video`): a video or a list, § 5.21.
+- **Radio** (`radio`): stream of a web radio, § 5.19.
+- **Music** (`music`): sound files of the site, playlist, § 5.20.
+- **Model** (`model`): small `.glb` file placed apart, § 5.23.
+- **Spotlight** (`light`): light aimed at a point, § 5.25.
+- **Home Assistant command** (`ha`): acts in the creator's home.
+
 **Zone format (1.12.35).** In `NOM.zones.json`, a zone is described by what is shown (`image`, `video`, `mesh`, `model`, otherwise a ring or a sign) and what happens (`link`, `portal`, `ha`, `radio`, `music`, or `arrival` for an arrival point): the full list and the possible combinations are in `REFERENCE_JSON.md` § 11.4. The old format (`type`, `target`) is still read; `glb2html.py --convert-zones FILE` rewrites it. **Name by language and title of a link (1.13.5)**: `labels` (`{"fr": "...", "en": "..."}`) gives the name of the zone in the language of the page; `linkTitle` is the title shown in the bubble of a link in place of the address, and `glb2html.py --link-titles FILE` fills it for YouTube links (§ 11.4 of `REFERENCE_JSON.md`). **In the viewer's editor (1.13.11)**, the form of every zone has, under "Displayed name", the fields "Displayed name in French" and "Displayed name in English" (`labels`, 60 characters at most; emptying both removes the key), and the zones that open a link (link zone, picture with a link, video screen with a link action) have "Link title" (`linkTitle`, 120 characters at most).
 
 ### 5.1 The rule that explains 90 % of failures
