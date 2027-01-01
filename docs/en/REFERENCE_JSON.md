@@ -70,7 +70,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `seaSegments`    | whole number | `400`     | fineness of the sea surface (from 8 to 1000); only matters with animated waves                     | `--sea-segments`       |
 | `seaSize`        | number       | `4000`    | width of the sea in meters                                                                         | —                      |
 | `hole`           | number       | `180`     | radius in meters of the **calm area** around the island, where the waves fade out (from 30 to 600) | `--hole`               |
-| `holeFade`       | number       | `60`      | width of the transition between the calm area and the waves                                        | `--hole-fade`          |
+| `holeFade`       | number       | `60`      | half the width of the fade: flat water up to `hole` - `holeFade`, full waves after `hole` + `holeFade`                                        | `--hole-fade`          |
 | `holeX`, `holeZ` | number       | `0`       | center of the calm area                                                                            | `--hole-x`, `--hole-z` |
 | `seaHole`        | list         | (absent)  | holes in the water (1.17.20; several: 1.17.21), 16 at most: `x`, `z` (frame of the zones) and `radius` (from 0.5 to 600 m); the water is not drawn there and nothing floats; a single object is also read | `--sea-hole` |
 | `calmZones`      | list         | (absent)  | 1.17.21: calm areas besides the first one, 8 at most: `x`, `z`, `radius`, and `fade` (from 0 to 200 m, 10 by default) | `--calm-zone` |

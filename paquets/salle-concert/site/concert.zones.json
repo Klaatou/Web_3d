@@ -12,7 +12,7 @@
  "radius": 80,
  "sync": "dj"
 },
-{"id": "musique", "label": "Musique d'attente", "music": "musique", "live": "direct", "x": 1.8, "y": 9.5, "z": -14, "radius": 45, "sync": "dj"},
+{"id": "musique", "label": "Musique de la salle", "music": "musique", "live": "direct", "x": 1.8, "y": 9.5, "z": -14, "radius": 45, "sync": "dj"},
 {"id": "default", "label": "Salle", "arrival": true, "x": 2, "y": 8.6, "z": 3, "yaw": 0},
 {"id": "face-1", "label": "Face 1", "light": true, "group": "face", "x": -6, "y": 15.5, "z": -4.5, "aim": [-3.5, 9.4, -13], "color": "#ffd9a0", "intensity": 6, "range": 40, "angle": 15},
 {"id": "face-2", "label": "Face 2", "light": true, "group": "face", "x": -1, "y": 15.5, "z": -4.5, "aim": [0.5, 9.4, -13], "color": "#ffd9a0", "intensity": 6, "range": 40, "angle": 15},

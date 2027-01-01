@@ -70,7 +70,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `seaSegments`    | nombre entier | `400`     | finesse de la surface de la mer (de 8 à 1000) ; ne compte qu'avec les vagues animées         | `--sea-segments`       |
 | `seaSize`        | nombre        | `4000`    | largeur de la mer en mètres                                                                  | —                      |
 | `hole`           | nombre        | `180`     | rayon en mètres de la **zone calme** autour de l'île, où les vagues s'effacent (de 30 à 600) | `--hole`               |
-| `holeFade`       | nombre        | `60`      | largeur de la transition entre la zone calme et les vagues                                   | `--hole-fade`          |
+| `holeFade`       | nombre        | `60`      | moitié de la largeur du fondu : eau plate jusqu'à `hole` - `holeFade`, vagues entières après `hole` + `holeFade`                                   | `--hole-fade`          |
 | `holeX`, `holeZ` | nombre        | `0`       | centre de la zone calme                                                                      | `--hole-x`, `--hole-z` |
 | `seaHole`        | liste         | (absent)  | trous dans l'eau (1.17.20 ; plusieurs : 1.17.21), 16 au plus : `x`, `z` (repère des zones) et `radius` (de 0,5 à 600 m) ; l'eau n'y est pas dessinée et rien n'y flotte ; un seul objet est aussi lu | `--sea-hole` |
 | `calmZones`      | liste         | (absent)  | 1.17.21 : zones calmes en plus de la première, 8 au plus : `x`, `z`, `radius`, et `fade` (de 0 à 200 m, 10 par défaut) | `--calm-zone` |

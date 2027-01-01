@@ -200,11 +200,11 @@ One line per radio zone: "NAME: radio playing" with **⏹ Cut the radio** / **�
 
 Two kinds of lines, depending on the music zone:
 
-**The waiting list** (zone with `"sync": "dj"`): a line "NAME: waiting list running / stopped" with a single button, **▶ Start the waiting list** or **⏹ Stop the waiting list** depending on the state (1.17.35). The waiting list is the background list: it loops, at the same place for everyone. Before your "Start", the zone is silent ("waiting for the DJ").
+**The waiting list** (zone with `"sync": "dj"`): under the name of the zone, a line "Waiting list: running / stopped" with a single button, **▶ Start the waiting list** or **⏹ Stop the waiting list** depending on the state (1.17.35). The waiting list is the background list: it loops, at the same place for everyone. Before your "Start", the zone is silent ("waiting for the DJ").
 
-**The live** (zone with a `live` key): a line "NAME: live stopped / running / paused" with:
+**The live** (zone with a `live` key): under the name of the zone, a line "Live: stopped / running / paused" with:
 
-- **▶ Start**: starts the live for all visitors of the zone. It **goes in front of** the waiting list, the radio, the video screens and the other music **of its zone**; outside the zone, nothing changes;
+- **▶ Start**: starts the live for all visitors of the zone. It **goes in front of** the waiting list, the radio, the video screens and the other music **of its zone**; even for who was listening to the radio (1.17.36); outside the zone, nothing changes;
 - **⏸ Pause** / **⏵ Resume**: freezes the position for everyone (you can talk) then restarts where it stopped;
 - **⏹ Stop**: the live ends, the waiting list resumes **where the clock puts it**, as if nothing had interrupted it;
 - a **Remote file** field (if the zone allows it): the `https://…` address of a sound file; it replaces the live folder. See 5.2 for the "fixed address" way.
@@ -213,7 +213,7 @@ The live plays **only once**, then ends by itself at the end of its list. If the
 
 ### 3.4 Video screens
 
-For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with a single button, **▶ Start the video** or **⏹ Stop the video**. All visitors see the same picture at the same place in the list, and the list chains its videos by itself. A shared screen has no pause and no next track on click: the DJ decides.
+For a `"sync": "dj"` video screen: under the name of the zone, a line "Video: running / stopped" with a single button, **▶ Start the video** or **⏹ Stop the video**. All visitors see the same picture at the same place in the list, and the list chains its videos by itself. A shared screen has no pause and no next track on click: the DJ decides.
 
 ### 3.5 Audience microphones
 

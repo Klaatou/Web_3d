@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.36 - A live heard by everyone, really calm areas
+- Reported by Klaatou. **DJ's live**: a visitor who had ticked the radio or the videos did not hear it, that choice unticking the music. A visitor with both boxes ticked, but whose radio was playing, could miss it too: the list of the live was not read yet. The live now goes to everyone in the zone, except who unticked Music themselves, or chose another source during that live.
+- **The DJ hears what they start**: live, waiting list, screen with sound, from their buttons or a scene.
+- **DJ window**: the name of the zone only once, then "Live: running" and "Waiting list: stopped". Concert hall: the zone is called "Musique de la salle" (music of the hall).
+- **Calm areas**: the Sea window showed the radius where the waves still have half their height. It shows the one where the water is flat, and the fade extends around it. An added area is flat over 30 m (about 6 m before). The files and the regions already set do not change.
+- Tests: `tests/live_entendu.py` (new), `tests/zones_mer.py`. **Not tried**: Windows, Edge, real radios.
+
 ### 01/01/2027: 1.17.35 - Demonstration DJ, radio without waiting
 - Asked by Klaatou. **Demonstration mode**: `djDemo` key and `--dj-demo SALON` option of the presence server. One visitor at a time takes the DJ window and everyone sees their effects, without moderation, microphones or objects. Replaces `djSolo` (1.17.33).
 - **Radio**: on a heavy page, the sound came very late. Cause: the browser moved the stream one step per frame, and about eight were needed. Measured here at 0.8 frames per second: 10 s before, 20 ms after, with a local stream.

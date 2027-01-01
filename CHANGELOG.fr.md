@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.36 - Un live entendu de tous, zones calmes vraiment calmes
+- Signalé par Klaatou. **Live du DJ** : un visiteur qui avait coché la radio ou les vidéos ne l'entendait pas, ce choix décochant la musique. Un visiteur avec les deux cases, mais dont la radio jouait, pouvait ne pas l'entendre non plus : la liste du live n'était pas encore lue. Le live passe maintenant chez tous ceux de la zone, sauf qui a décoché Musique lui-même, ou choisi une autre source pendant ce live.
+- **Le DJ entend ce qu'il lance** : live, attente, écran à son, depuis ses boutons ou une scène.
+- **Fenêtre DJ** : le nom de la zone une seule fois, puis « Live : en cours » et « Attente : arrêtée ». Salle de concert : la zone s'appelle « Musique de la salle ».
+- **Zones calmes** : la fenêtre Mer montrait le rayon où les vagues ont encore la moitié de leur hauteur. Elle montre celui où l'eau est plate, et le fondu s'étend autour. Une zone ajoutée est plate sur 30 m (6 m environ avant). Les fichiers et les régions déjà réglées ne changent pas.
+- Tests : `tests/live_entendu.py` (nouveau), `tests/zones_mer.py`. **Non essayé** : Windows, Edge, de vraies radios.
+
 ### 01/01/2027 : 1.17.35 - DJ de démonstration, radio sans attente
 - Demandé par Klaatou. **Mode démonstration** : clé `djDemo` et option `--dj-demo SALON` du serveur de présence. Un visiteur à la fois prend la fenêtre DJ et tous voient ses effets, sans modération, ni micros, ni objets. Remplace `djSolo` (1.17.33).
 - **Radio** : sur une page lourde, le son venait avec beaucoup de retard. Cause : le navigateur avançait le flux d'un pas par image, et il en fallait huit environ. Mesuré ici à 0,8 image par seconde : 10 s avant, 20 ms après, avec un flux local.

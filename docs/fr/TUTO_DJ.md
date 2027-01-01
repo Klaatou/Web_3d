@@ -200,11 +200,11 @@ Une ligne par zone radio : « NOM : radio joue » avec **⏹ Couper la radio** /
 
 Deux sortes de lignes, selon la zone musique :
 
-**L'attente** (zone avec `"sync": "dj"`) : une ligne « NOM : attente en cours / arrêtée » avec un seul bouton, **▶ Lancer l'attente** ou **⏹ Arrêter l'attente** selon l'état (1.17.35). L'attente est la liste de fond : elle tourne en boucle, au même endroit pour tous. Avant ton « Lancer », la zone est silencieuse (« en attente du DJ »).
+**L'attente** (zone avec `"sync": "dj"`) : sous le nom de la zone, une ligne « Attente : en cours / arrêtée » avec un seul bouton, **▶ Lancer l'attente** ou **⏹ Arrêter l'attente** selon l'état (1.17.35). L'attente est la liste de fond : elle tourne en boucle, au même endroit pour tous. Avant ton « Lancer », la zone est silencieuse (« en attente du DJ »).
 
-**Le live** (zone avec une clé `live`) : une ligne « NOM : live arrêté / en cours / en pause » avec :
+**Le live** (zone avec une clé `live`) : sous le nom de la zone, une ligne « Live : arrêté / en cours / en pause » avec :
 
-- **▶ Lancer** : démarre le live pour tous les visiteurs de la zone. Il **passe devant** l'attente, la radio, les écrans vidéo et les autres musiques **de sa zone** ; hors de la zone, rien ne change ;
+- **▶ Lancer** : démarre le live pour tous les visiteurs de la zone. Il **passe devant** l'attente, la radio, les écrans vidéo et les autres musiques **de sa zone** ; même chez qui écoutait la radio (1.17.36) ; hors de la zone, rien ne change ;
 - **⏸ Pause** / **⏵ Reprendre** : gèle la position pour tous (tu peux parler) puis repart là où elle s'était arrêtée ;
 - **⏹ Arrêter** : le live s'éteint, l'attente reprend **là où l'horloge la met**, comme si rien ne l'avait interrompue ;
 - un champ **Fichier distant** (si la zone le permet) : l'adresse `https://…` d'un fichier son ; il remplace le dossier du live. Voir 5.2 pour le fonctionnement « à adresse fixe ».
@@ -213,7 +213,7 @@ Le live se joue **une seule fois**, puis s'éteint seul à la fin de sa liste. S
 
 ### 3.4 Écrans vidéo
 
-Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arrêtée » avec un seul bouton, **▶ Lancer la vidéo** ou **⏹ Arrêter la vidéo**. Tous les visiteurs voient la même image au même endroit de la liste, et la liste enchaîne ses vidéos toute seule. Un écran commun n'a ni pause ni piste suivante au clic : c'est le DJ qui décide.
+Pour un écran vidéo `"sync": "dj"` : sous le nom de la zone, une ligne « Vidéo : en cours / arrêtée » avec un seul bouton, **▶ Lancer la vidéo** ou **⏹ Arrêter la vidéo**. Tous les visiteurs voient la même image au même endroit de la liste, et la liste enchaîne ses vidéos toute seule. Un écran commun n'a ni pause ni piste suivante au clic : c'est le DJ qui décide.
 
 ### 3.5 Micros du public
 
