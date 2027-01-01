@@ -36,6 +36,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | allumer plus de huit projecteurs à la fois, ou moins si la page est lente (clé `maxSpots`, « Projecteurs ensemble ») | `MANUEL.md` § 5.25 ; `REFERENCE_JSON.md` § 11.3 |
 | voir les faisceaux des projecteurs dans l'air, comme avec de la fumée, les doser ou les couper (clé `beams`) | `MANUEL.md` § 5.25 ; `TUTO_DJ.md` § 5.5 |
 | régler la nuit, l'éclairage et les faisceaux de la région dans la page (« Lumières… ») | `MANUEL.md` § 7.77 |
+| laisser chaque visiteur essayer les scènes du DJ pour lui seul (clé `djSolo`) | `MANUEL.md` § 5.20 ; `TUTO_DJ.md` § 3.7 |
 | un projecteur n'éclaire plus derrière un mur, ou pas du tout | `MANUEL.md` § 5.25 |
 | mettre, poser ou ajouter un écran vidéo, une vidéo sur un mur (clé `video`, liste de vidéos) | `PROCEDURES_SIMPLES.md` § 17 ; `MANUEL.md` § 5.21 |
 | faire défiler les images d'un dossier sur un tableau, pour tous en même temps (clés `imageFolder`, `every`, `fade`, `shuffle`) | `MANUEL.md` § 5.24 |

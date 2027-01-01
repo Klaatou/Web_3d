@@ -3,7 +3,7 @@ SALLE DE CONCERT / CONCERT HALL
 
 FRANCAIS
 --------
-Une salle de concert en 3D (un fichier GLB, une console DJ, six grands tableaux) dans un navigateur, sans rien installer pour la visiter.
+Une salle de concert en 3D (un fichier GLB, une console DJ, un ecran geant, douze projecteurs, cinq grands tableaux) dans un navigateur, sans rien installer pour la visiter.
 Produite avec Web_3d (https://github.com/Klaatou/Web_3d, licence MIT).
 
 Pour commencer
@@ -24,7 +24,9 @@ Pour commencer
        http://localhost:8000/readme.html   la documentation du createur : tout y est detaille
        http://localhost:8000/carte.html    la carte de votre salle (page de presentation : nom, vignette)
        (la carte : remplacez site/vignette.jpg - carre, 320 x 320 pixels - et changez le nom affiche dans site/regions.json ; voir readme.html, section 10)
-  3. Dans la salle, six grands tableaux (images de site/medias/) et une console DJ (site/console_dj.glb) sont poses sur la scene.
+     LE SPECTACLE : touche P pour entrer, bouton DJ en bas de la page, puis Jouer a cote d'une scene (commencez par la scene 1).
+     Il marche sans serveur de presence ; chaque visiteur le joue pour lui seul. Le jouer pour tous, le changer : readme.html, section 11.4.
+  3. Dans la salle, cinq grands tableaux (images de site/medias/) et une console DJ (site/console_dj.glb) sont poses sur la scene.
      Aucun panneau n'ouvre l'aide (aide.html) : readme.html, section 8, explique comment en ajouter un ou deplacer un tableau ;
      la section 11 explique comment changer les images (noms), la console DJ et les radios (flux, pochettes dans site/radios/). Le fichier console_dj.glb doit rester dans site, a cote de concert.glb.
   4. Pour utiliser VOTRE region a la place : mettez VOTRE GLB dans le dossier site sous le nom concert.glb (il remplace la salle), puis F5.
@@ -59,7 +61,7 @@ Mettre a jour un paquet deja publie (nouvelle version)
 
 ENGLISH
 -------
-A 3D concert hall (a GLB file, a DJ console, six large pictures) in a browser, with nothing to install to visit it.
+A 3D concert hall (a GLB file, a DJ console, a giant screen, twelve spotlights, five large pictures) in a browser, with nothing to install to visit it.
 Made with Web_3d (https://github.com/Klaatou/Web_3d, MIT licence).
 
 To start
@@ -79,7 +81,9 @@ To start
        http://localhost:8000/readme.html   the creator's documentation: everything is detailed there
        http://localhost:8000/carte.html    the map of your hall (a presentation page: name, thumbnail)
        (map: replace site/vignette.jpg - square, 320 x 320 pixels - and change the displayed name in site/regions.json; see readme.html, section 10)
-  3. In the hall, six large pictures (images from site/medias/) and a DJ console (site/console_dj.glb) are placed on the stage.
+     THE SHOW: P key to walk in, DJ button at the bottom of the page, then Play next to a scene (start with scene 1).
+     It works without a presence server; each visitor plays it for themselves only. Playing it for everyone, changing it: readme.html, section 11.4.
+  3. In the hall, five large pictures (images from site/medias/) and a DJ console (site/console_dj.glb) are placed on the stage.
      No panel opens the help (aide.html): readme.html, section 8, explains how to add one or move a picture;
      section 11 explains how to change the pictures (names), the DJ console and the radios (streams, covers in site/radios/).
      The console_dj.glb file must stay in site, next to concert.glb.

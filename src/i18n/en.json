@@ -1006,6 +1006,8 @@
   "page.vc.night.st.off": "no",
   "page.vc.night.st.on": "imposed",
   "page.radio.cut": "Radio cut by the DJ",
+  "page.radio.cut.dj": "The radio is cut by the DJ. To give it back to everyone: DJ window, \"Play the radio again\".",
+  "page.dj.solo": "Trial: you are the DJ for yourself only. Play a scene, set the lights: the other visitors see no change.",
   "page.vc.radio.cut": "⏹ Cut the radio",
   "page.vc.radio.err.full": "Too many radios cut in this room",
   "page.vc.radio.err.key": "Room key refused",

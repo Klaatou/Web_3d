@@ -13,7 +13,7 @@ Write-Host "Nom actuel de la salle de concert : $ancien"
 if (-not $Nouveau) { $Nouveau = Read-Host "Nouveau nom (lettres, chiffres, tiret, souligne)" }
 if ($Nouveau -notmatch '^[\p{L}\p{N}_-]+$') { Write-Host "Nom refuse : seulement des lettres, des chiffres, - et _ (ni espace, ni point)."; exit 1 }
 if ($Nouveau -eq $ancien) { Write-Host "C'est deja le nom actuel : rien a faire."; exit 0 }
-foreach ($ext in '.glb', '.config.json', '.zones.json') {
+foreach ($ext in '.glb', '.config.json', '.zones.json', '.scenes.json') {
   if (Test-Path -LiteralPath (Join-Path $site ($Nouveau + $ext))) { Write-Host ("Un fichier " + $Nouveau + $ext + " existe deja dans site : abandon, rien n'a ete modifie."); exit 1 }
 }
 $textes = @(Get-ChildItem -LiteralPath $site -File | Where-Object { $_.Name.StartsWith($ancien + '.about.', [StringComparison]::Ordinal) -and $_.Name.EndsWith('.txt') })   # texte "A propos" : NOM.about.LANGUE.txt, cherche par la page a cote de NOM.config.json
@@ -21,7 +21,7 @@ foreach ($t in $textes) {
   $cible = $Nouveau + $t.Name.Substring($ancien.Length)
   if (Test-Path -LiteralPath (Join-Path $site $cible)) { Write-Host ("Un fichier " + $cible + " existe deja dans site : abandon, rien n'a ete modifie."); exit 1 }
 }
-foreach ($ext in '.glb', '.config.json', '.zones.json') {
+foreach ($ext in '.glb', '.config.json', '.zones.json', '.scenes.json') {
   $src = Join-Path $site ($ancien + $ext)
   if (Test-Path -LiteralPath $src) { Rename-Item -LiteralPath $src -NewName ($Nouveau + $ext); Write-Host ("  renomme : " + $ancien + $ext + " -> " + $Nouveau + $ext) }
   elseif ($ext -eq '.glb') { Write-Host ("  ATTENTION : " + $ancien + ".glb est introuvable dans site : mettez votre GLB sous le nom " + $Nouveau + ".glb") }

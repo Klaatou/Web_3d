@@ -1006,6 +1006,8 @@
   "page.vc.night.st.off": "non",
   "page.vc.night.st.on": "imposée",
   "page.radio.cut": "Radio coupée par le DJ",
+  "page.radio.cut.dj": "La radio est coupée par le DJ. Pour la rendre à tous : fenêtre DJ, « Remettre la radio ».",
+  "page.dj.solo": "Essai : vous êtes le DJ pour vous seul. Jouez une scène, réglez les lumières : les autres visiteurs ne voient rien changer.",
   "page.vc.radio.cut": "⏹ Couper la radio",
   "page.vc.radio.err.full": "Trop de radios coupées dans ce salon",
   "page.vc.radio.err.key": "Clé du salon refusée",

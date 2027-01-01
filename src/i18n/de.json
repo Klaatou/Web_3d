@@ -3210,6 +3210,8 @@
  "page.vc.night.st.off": "nein",
  "page.vc.night.st.on": "erzwungen",
  "page.radio.cut": "Radio vom DJ abgeschaltet",
+ "page.radio.cut.dj": "Das Radio ist vom DJ stummgeschaltet. Für alle wieder einschalten: DJ-Fenster, Abschnitt Radios.",
+ "page.dj.solo": "Probe: Sie sind DJ nur für sich. Spielen Sie eine Szene, stellen Sie die Lichter ein: Die anderen Besucher sehen keine Änderung.",
  "page.vc.radio.cut": "⏹ Radio abschalten",
  "page.vc.radio.err.full": "Zu viele abgeschaltete Radios in diesem Raum",
  "page.vc.radio.err.key": "Raumschlüssel abgelehnt",

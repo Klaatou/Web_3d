@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.33 - Le spectacle dans la salle de concert
+- Demandé par Klaatou. **Paquet `salle-concert`** : écran géant, douze projecteurs, musique d'attente et dix scènes à jouer dans la fenêtre DJ. Le texte d'accueil invite à les essayer. Vidéo et musique fabriquées pour le paquet (CC0).
+- **Clé `djSolo`** : chaque visiteur essaie la fenêtre DJ pour lui seul, sans clé ni serveur de présence. Le créateur d'une page sans serveur a les mêmes commandes.
+- **Corrigé**, signalé par Klaatou : une radio coupée par une scène restait muette sans le dire quand on choisissait un flux, et pouvait faire taire la musique lancée par le DJ. Une liste que le DJ n'a pas lancée ne fait plus taire la radio.
+- Renommer la salle de concert renomme aussi ses scènes.
+- Tests : `tests/dj_seul.py` (nouveau), `tests/paquets.py`. **Non essayé** : Windows, Edge, macOS, de vraies radios.
+
 ### 01/01/2027 : 1.17.32 - Halo des projecteurs, écran arrêté
 - Signalé par Klaatou : un projecteur qui vise la caméra perdait son faisceau. **Il l'éblouit maintenant d'un halo de sa couleur**, qui faiblit quand on sort du faisceau ; un mur l'arrête.
 - **Écran vidéo commun arrêté par le DJ** : il revient à sa première image, au lieu de rester figé sur l'image en cours.

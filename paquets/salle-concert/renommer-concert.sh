@@ -32,7 +32,7 @@ if not re.fullmatch(r'[\w-]+', nouveau):
     print("Nom refuse : seulement des lettres, des chiffres, - et _ (ni espace, ni point)."); sys.exit(1)
 if nouveau == ancien:
     print("C'est deja le nom actuel : rien a faire."); sys.exit(0)
-for ext in ('.glb', '.config.json', '.zones.json'):
+for ext in ('.glb', '.config.json', '.zones.json', '.scenes.json'):
     if os.path.exists(os.path.join(site, nouveau + ext)):
         print("Un fichier " + nouveau + ext + " existe deja dans site : abandon, rien n'a ete modifie."); sys.exit(1)
 textes = sorted(f for f in os.listdir(site) if f.startswith(ancien + '.about.') and f.endswith('.txt'))   # texte "A propos" : NOM.about.LANGUE.txt, cherche par la page a cote de NOM.config.json
@@ -40,7 +40,7 @@ for f in textes:
     cible = nouveau + f[len(ancien):]
     if os.path.exists(os.path.join(site, cible)):
         print("Un fichier " + cible + " existe deja dans site : abandon, rien n'a ete modifie."); sys.exit(1)
-for ext in ('.glb', '.config.json', '.zones.json'):
+for ext in ('.glb', '.config.json', '.zones.json', '.scenes.json'):
     src = os.path.join(site, ancien + ext)
     if os.path.exists(src):
         os.rename(src, os.path.join(site, nouveau + ext)); print("  renomme : " + ancien + ext + " -> " + nouveau + ext)

@@ -1368,7 +1368,7 @@ const RADIO = (() => {
     sel: () => (cur && cur.streams && cur.streams.length > 1 ? (Math.min(selIdx, cur.streams.length - 1) + 1) + '/' + cur.streams.length : ''),   // 1.13.57 : « 2/4 » : flux ecoute / nombre de flux (vide : un seul flux ou pas de radio)
     onSel: f => { selHook = f; },
     idxOf: z => (cur && z && z.id === cur.id ? selIdx : pickIdx(z)),   // 1.13.2 : flux choisi pour la bulle d'une radio (celui de la zone ecoutee, sinon le flux retenu ou le premier)
-    setIdx(i) { if (djIdx() >= 0) { selSync(); return; } selIdx = i; if (cur && cur.streams && cur.streams.length > 1 && cur.streams[i]) { picks.delete(cur.id); picks.set(cur.id, cur.streams[i][1]); if (picks.size > 200) picks.delete(picks.keys().next().value); pickSave(); } bad.delete(bk()); srcPref('radio'); refresh(); },   // choisir un flux le reessaie, meme s'il avait echoue
+    setIdx(i) { if (djIdx() >= 0) { selSync(); return; } selIdx = i; if (cur && cur.streams && cur.streams.length > 1 && cur.streams[i]) { picks.delete(cur.id); picks.set(cur.id, cur.streams[i][1]); if (picks.size > 200) picks.delete(picks.keys().next().value); pickSave(); } bad.delete(bk()); if (cur && viewer.radioCutState(cur.id)) { if (viewer.djLocal) viewer.radioCutCmd(cur.id, 'on', ''); else toast(tr(CTL.djPeut && CTL.djPeut() ? 'page.radio.cut.dj' : 'page.radio.cut')); }   /* 1.17.33 : radio coupee : la remettre (essai pour soi), ou dire pourquoi elle se tait */ srcPref('radio'); refresh(); },   // choisir un flux le reessaie, meme s'il avait echoue
     title(url, t) { titles.set(url, t); if (cur && activeUrl() === url && shown) show(shown); },
     refresh, playing: () => !!(a && src && !a.paused), level: () => (a && src ? a.volume : 0),
     levels: () => cur ? { level: a && src ? a.volume : 0, dist: gain, stream: sg() } : null   // 1.13.51 : decomposition du niveau (diagnostic)
@@ -1503,7 +1503,8 @@ const MUSIC = (() => {
     play();
   };
   for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => { if (cur && (!a || a.paused)) refresh(); }, true);   // apres la première action : la piste démarre
-  return { set(z, g, d, o, l) { const ch = !cur !== !z || (z && cur && z.id !== cur.id), back = !ch && out && !o; if ((ch || back) && cur) bad.delete(cur.id); cur = z; gain = g; dist = d || 0; const oc = out !== !!o, lc = lost !== !!l; out = !!o; lost = !!l; if (ch) { gapClear(); tracks = []; fails = 0; waitT = 0; lastGet = 0; refresh(); } else if (oc || lc) refresh(); else { if (a && loaded && !a.paused) a.volume = lvl(); if (shown === 'page.music.playing' || shown === 'page.music.waiting' || shown === 'page.music.gap' || shown === 'page.music.far') show(shown); musicTip(tip()); } },
+  return { attend: z => !!(z && z.sync === 'dj' && viewer.syncMode() === 'on' && durOk(lists.get(z.id)) && !viewer.syncState(z.id, 'perm') && !viewer.syncState(z.id, 'live')),
+    set(z, g, d, o, l) { const ch = !cur !== !z || (z && cur && z.id !== cur.id), back = !ch && out && !o; if ((ch || back) && cur) bad.delete(cur.id); cur = z; gain = g; dist = d || 0; const oc = out !== !!o, lc = lost !== !!l; out = !!o; lost = !!l; if (ch) { gapClear(); tracks = []; fails = 0; waitT = 0; lastGet = 0; refresh(); } else if (oc || lc) refresh(); else { if (a && loaded && !a.paused) a.volume = lvl(); if (shown === 'page.music.playing' || shown === 'page.music.waiting' || shown === 'page.music.gap' || shown === 'page.music.far') show(shown); musicTip(tip()); } },
     refresh, next, prev, duck: on => { duck = !!on; if (a && loaded && !a.paused) a.volume = lvl(); }, synced: isSynced, time: () => (a && loaded ? a.currentTime : 0), liveOn: () => !!(cur && cur.live && viewer.syncMode() === 'on' && (() => { const w = place(); return !!w && w.list === 'live'; })()), playing: () => !!(a && loaded && !a.paused), level: () => (a && loaded ? a.volume : 0), track: () => (tracks[idx] ? tracks[idx].name : ''), trackIndex: () => idx, count: () => tracks.length };   // 1.11.14 : next exposé (arrête le morceau courant et passe à l'index suivant de la playlist) ; count (nombre de pistes, pour le bouton « ⏭ »)
 })();
 // une seule source a la fois (1.12.21 : radio, musique et ecran video) : cocher l'une decoche les autres ; la source choisie par le visiteur (SRC.pref : flux, piste, clic sur un ecran) passe devant tant que sa zone est a portee ;
@@ -1568,11 +1569,13 @@ const audioArbitre = () => {
   if (rZ) C3.push({ k: 'radio', g: rG, d: rD, o: rO });
   if (mZ) C3.push({ k: 'music', g: mG, d: mD, o: mO });
   if (vZ) C3.push({ k: 'video', g: vG, d: vD, o: false });
+  // 1.17.33 : une radio coupee par le DJ, une liste que le DJ n'a pas lancee : muettes, elles ne font plus taire les autres
+  const V3 = C3.filter(c => !(c.k === 'radio' && viewer.radioCutState(rZ.id)) && !(c.k === 'music' && MUSIC.attend(mZ))), C4 = V3.length ? V3 : C3;
   let win = null;
   if (C3.length) {
     if (SRC.pref && !C3.some(c => c.k === SRC.pref && VIS[c.k])) SRC.pref = null;   // sa zone n'est plus a portee, ou la source a ete decochee
-    const on = C3.filter(c => VIS[c.k]);
-    const pool = SRC.pref ? C3.filter(c => c.k === SRC.pref) : (on.length && on.length < C3.length ? on : C3);
+    const on = C4.filter(c => VIS[c.k]), pf = C4.filter(c => c.k === SRC.pref);
+    const pool = pf.length ? pf : (on.length ? on : C4);
     const near = pool.filter(c => !c.o);
     win = (near.length ? near.reduce((a, b) => b.d < a.d ? b : a) : pool.reduce((a, b) => b.d < a.d ? b : a)).k;
     if (mZ && !mO && VIS.music && MUSIC.liveOn()) win = 'music';   // 1.14.14 : un live du DJ coupe toutes les autres sources (radio, ecrans video, autres musiques) tant qu'on est a portee de sa zone ; si le visiteur a coupe la musique, rien ne change
@@ -1584,7 +1587,7 @@ const audioArbitre = () => {
 };
 const srcPref = k => { const y = srcFrameOn(); if (y && document.querySelector('#frameWin iframe[data-stream]')) zoneFrameClose();   /* 1.13.59 : un geste sur une source ferme la fenetre qui joue un flux (elle ne peut pas etre arretee : elle jouerait avec la page) */ SRC.yt = false; SRC.pref = k; if (!VIS[k]) { srcSetFlag(k, true); visSave(); } audioArbitre(); if (y) srcRefresh(); };   // 1.12.22 : un geste sur une source reprend la main sur la fenetre YouTube (la page ne peut pas arreter le lecteur : il continue)   // un geste du visiteur sur une source (choix d'un flux, piste suivante, clic sur un ecran) la rend prioritaire
 srcRefresh = () => { RADIO.refresh(); MUSIC.refresh(); AMB.refresh(); };
-if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onAmbient = L => AMB.set(L); viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onSyncErr = e => toast(tr('page.vc.live.err.' + (['key', 'rate', 'full', 'none', 'url', 'len'].includes(e.why) ? e.why : 'off'))); viewer.onLight = viewer.onLightSet = () => { if (CTL.vcDraw) CTL.vcDraw(); if (CTL.djDraw) CTL.djDraw(); if (CTL.prjMaj) CTL.prjMaj(); }; viewer.onLightErr = e => toast(tr('page.vc.light.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onRadioCut = () => { if (CTL.vcDraw) CTL.vcDraw(); RADIO.refresh(); }; viewer.onRadioCutErr = e => toast(tr('page.vc.radio.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
+if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onAmbient = L => AMB.set(L); viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onSyncErr = e => toast(tr('page.vc.live.err.' + (['key', 'rate', 'full', 'none', 'url', 'len'].includes(e.why) ? e.why : 'off'))); viewer.onLight = viewer.onLightSet = () => { if (CTL.vcDraw) CTL.vcDraw(); if (CTL.djDraw) CTL.djDraw(); if (CTL.prjMaj) CTL.prjMaj(); }; viewer.onLightErr = e => toast(tr('page.vc.light.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onRadioCut = () => { if (CTL.vcDraw) CTL.vcDraw(); audioArbitre(); RADIO.refresh(); }; viewer.onRadioCutErr = e => toast(tr('page.vc.radio.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
 viewer.onVideoTalk = (z, g, d) => { if (z && (!vZ || vZ.id !== z.id)) SRC.pref = null; vZ = z; vG = g; vD = d || 0; audioArbitre(); };   // 1.12.21 : l'ecran a son le plus proche (core.js) entre dans l'arbitrage
 // 1.13.68 : petites parentheses au-dessus de la zone dont on entend reellement la source (flux ou piste qui joue, volume > 0) ; --no-pulse les retire
 if (C.walk && C.pulse !== false) { let heard = ''; setInterval(() => { const w = SRC.win, z = w === 'radio' && RADIO.playing() && RADIO.level() > 0 ? rZ : w === 'music' && MUSIC.playing() && MUSIC.level() > 0 ? mZ : null, id = z ? z.id : ''; if (id !== heard) { heard = id; viewer.setHeard(id); } }, 300); }
@@ -4367,6 +4370,8 @@ if (C.presenceUrl && C.walk && C.chat) {
   // l'ancien emplacement unique pour tous les salons (web3d.vkey) n'est plus lu et est efface a la prochaine saisie
   const vkSlot = 'glb2html_visits_' + String(C.room || '');
   const vkGet = () => { try { const v = localStorage.getItem(vkSlot) || ''; if (v === '1') { localStorage.removeItem(vkSlot); return ''; } return v; } catch (e) { return ''; } };   // 1.15.241 : « 1 » n'est jamais une clef : la surcharge Creator de 1.15.131 l'a memorisee par erreur, elle est effacee
+  const djPeut = () => viewer.voiceInfo().djMe || vkCrea() || viewer.djSolo;   // 1.17.33 : djSolo : essai pour soi seul
+  CTL.djPeut = djPeut;
   const vkCrea = () => !!(C.Creator || vkGet());      // 1.15.241 : createur = Creator du config.json ou clef memorisee (les fenetres DJ, Visites, Moderation s'ouvrent ; la clef reste celle du serveur)
   const vkSet = v => { try { if (v) localStorage.setItem(vkSlot, v); else localStorage.removeItem(vkSlot); localStorage.removeItem('web3d.vkey'); } catch (e) {} };
   const vMake = (title = tr('page.vc.title'), closeTip = tr('page.vc.close')) => {
@@ -4476,15 +4481,15 @@ if (C.presenceUrl && C.walk && C.chat) {
     djSection(bd, false);      // 1.15.34 : bloc DJ repliable, apres le mode orateur (meme champ de cle)
   };
   // 1.15.34 : projecteurs par le DJ : une ligne par zone light, allumer / eteindre pour tous ; meme cle de salon que le mode orateur ; un projecteur eteint libere sa place parmi les 4 plus proches
-  const lightZones = () => { const zs = viewer.getZones().filter(z => z.type === 'light'), n = viewer.oarLightCount() + viewer.oarBrightCount(); if (n) zs.push({ id: '@os', type: 'light', os: n });   /* 1.15.101 : @os eteint aussi les objets fullbright (compte : lumieres + objets) */ if ((C.presenceUrl && (zs.length || djZones().length || castZones().length)) || C.Creator) zs.push({ id: '@jour', type: 'light', night: true });   /* 1.15.242 : le createur a la ligne Nuit meme sans serveur de presence (appliquee chez lui) */ return zs; };   // 1.15.87 : nuit pour tous : ligne '@jour' (eteint = nuit imposee), seulement la ou la fenetre DJ existe deja (projecteurs, lumieres de l'OAR, zones DJ ou radio) : ailleurs, ni bouton Voix en plus ni --no-voice contourne ; la regie (night on|off) marche partout   // 1.15.85 : lumieres de l'OAR : une seule ligne '@os' (un seul interrupteur partage), apres les projecteurs
+  const lightZones = () => { const zs = viewer.getZones().filter(z => z.type === 'light'), n = viewer.oarLightCount() + viewer.oarBrightCount(); if (n) zs.push({ id: '@os', type: 'light', os: n });   /* 1.15.101 : @os eteint aussi les objets fullbright (compte : lumieres + objets) */ if ((C.presenceUrl && (zs.length || djZones().length || castZones().length)) || C.Creator || viewer.djSolo) zs.push({ id: '@jour', type: 'light', night: true });   /* 1.15.242 : le createur a la ligne Nuit meme sans serveur de presence (appliquee chez lui) */ return zs; };   // 1.15.87 : nuit pour tous : ligne '@jour' (eteint = nuit imposee), seulement la ou la fenetre DJ existe deja (projecteurs, lumieres de l'OAR, zones DJ ou radio) : ailleurs, ni bouton Voix en plus ni --no-voice contourne ; la regie (night on|off) marche partout   // 1.15.85 : lumieres de l'OAR : une seule ligne '@os' (un seul interrupteur partage), apres les projecteurs
   const lightBlock = (bd, withKey) => {
     const zs = lightZones(); if (!zs.length) return;
     bd.append(el('h4', tr('page.vc.light.title')));
     { const s = viewer.spotInfo(); if (s.max && s.lit > s.max) bd.append(el('div', tr('page.vc.light.many', s.lit, s.max), 'vcTip')); }   // 1.17.27
     const kin = vKin(); if (withKey) { if (document.activeElement !== kin) kin.value = vkGet(); bd.append(kin); }
     const key = () => { const v = kin.value.trim() || vkGet(); vkSet(v); return v; };
-    const send = (ids, op) => { if (!key() && !(viewer.voiceInfo().djMe || vkCrea())) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(ids, op, key())) toast(tr('page.vc.light.err.off')); };
-    const regler = (ids, nom) => { const mod = ids.some(viewer.lightSetHas), b = btn(tr('page.prj.set') + (mod ? ' \u25cf' : ''), () => { if (!key() && !(viewer.voiceInfo().djMe || vkCrea())) { toast(tr('page.vc.live.err.nokey')); return; } CTL.prjOuvre(ids, nom, () => viewer.voiceInfo().djMe || vkCrea(), vkGet); }, tr(mod ? 'page.prj.set.mod' : 'page.prj.set.tip')); b.dataset.act = 'prj:set'; return b; };   // 1.17.23 : couleur, force, balayage en direct ; un point : deja change par rapport aux reglages du createur
+    const send = (ids, op) => { if (!key() && !djPeut()) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(ids, op, key())) toast(tr('page.vc.light.err.off')); };
+    const regler = (ids, nom) => { const mod = ids.some(viewer.lightSetHas), b = btn(tr('page.prj.set') + (mod ? ' \u25cf' : ''), () => { if (!key() && !djPeut()) { toast(tr('page.vc.live.err.nokey')); return; } CTL.prjOuvre(ids, nom, djPeut, vkGet); }, tr(mod ? 'page.prj.set.mod' : 'page.prj.set.tip')); b.dataset.act = 'prj:set'; return b; };   // 1.17.23 : couleur, force, balayage en direct ; un point : deja change par rapport aux reglages du createur
     const row = (z, box) => {
       const off = !!viewer.lightState(z.id);
       const r = el('div', '', 'vcRow'), lab = z.night ? tr('page.vc.night', tr(off ? 'page.vc.night.st.on' : 'page.vc.night.st.off')) : z.os ? tr('page.vc.light.os', z.os, tr(off ? 'page.vc.light.os.off' : 'page.vc.light.os.on')) : tr('page.vc.light.zone', z.label || z.id, tr(off ? 'page.vc.light.st.off' : 'page.vc.light.st.on'));
@@ -4521,7 +4526,7 @@ if (C.presenceUrl && C.walk && C.chat) {
       const off = !!viewer.radioCutState(z.id);
       const r = el('div', '', 'vcRow'), lab = tr('page.vc.radio.zone', z.label || z.id, tr(off ? 'page.vc.radio.st.off' : 'page.vc.radio.st.on'));
       r.append(Object.assign(el('span', lab), { title: lab }));   // 1.15.43 : texte puis bouton sur la meme ligne, bouton en fin de ligne
-      r.append(btn(tr(off ? 'page.vc.radio.play' : 'page.vc.radio.cut'), () => { if (!key() && !(viewer.voiceInfo().djMe || vkCrea())) toast(tr('page.vc.live.err.nokey')); else if (!viewer.radioCutCmd(z.id, off ? 'on' : 'off', key())) toast(tr('page.vc.radio.err.off')); }, tr(off ? 'page.vc.radio.play' : 'page.vc.radio.cut')));   // 1.15.42 : un seul bouton bascule, comme les projecteurs
+      r.append(btn(tr(off ? 'page.vc.radio.play' : 'page.vc.radio.cut'), () => { if (!key() && !djPeut()) toast(tr('page.vc.live.err.nokey')); else if (!viewer.radioCutCmd(z.id, off ? 'on' : 'off', key())) toast(tr('page.vc.radio.err.off')); }, tr(off ? 'page.vc.radio.play' : 'page.vc.radio.cut')));   // 1.15.42 : un seul bouton bascule, comme les projecteurs
       bd.append(r);
     }
   };
@@ -4531,7 +4536,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   const orbeBlock = bd => { if (!orbeOK()) return; const r = el('div', '', 'vcRow'), la = viewer.orbes > 0, b = btn(tr(la ? 'page.danse.btn.off' : 'page.danse.btn'), () => { document.getElementById('orbeBtn').click(); vSig = ''; vDraw(); if (CTL.djDraw) CTL.djDraw(); }, tr(la ? 'page.danse.off.tip' : 'page.danse.tip')); b.dataset.act = 'orbe'; b.setAttribute('aria-pressed', la ? 'true' : 'false'); r.append(b); bd.append(r); };
   const djSection = (bd, withKey) => {
     if (!djZones().length && !lightZones().length && !castZones().length) return;
-    if (!(viewer.voiceInfo().djMe || vkCrea())) return;   // 1.15.40 : section DJ (bouton compris) seulement pour le DJ ou un createur (cle memorisee)
+    if (!djPeut()) return;   // 1.15.40 : section DJ (bouton compris) seulement pour le DJ ou un createur (cle memorisee)
     const b = btn('DJ ' + (djOpen ? '\u25be' : '\u25b8'), () => { djOpen = !djOpen; vSig = ''; vDraw(); }, tr('page.vc.dj.tip'));
     bd.append(b);
     if (!djOpen) return;
@@ -4546,7 +4551,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   const djMeasure = url => new Promise(res => { const m = new Audio(); m.preload = 'metadata'; let fin = false; const done = v => { if (fin) return; fin = true; m.removeAttribute('src'); m.load(); res(v); }; m.onloadedmetadata = () => done(isFinite(m.duration) && m.duration > 0 ? m.duration : 0); m.onerror = () => done(0); setTimeout(() => done(0), 15000); m.src = url; });
   const djZones = () => viewer.getZones().filter(z => (z.type === 'audio' && (z.live || z.sync === 'dj')) || (z.type === 'video' && z.sync === 'dj'));   // 1.15.44 : un ecran video commun "dj" se lance et s'arrete comme une attente
   const djStart = async (z, key, list) => {
-    if (!key && !(viewer.voiceInfo().djMe || vkCrea())) { toast(tr('page.vc.live.err.nokey')); return; }   // 1.15.40 : le DJ designe lance sans cle
+    if (!key && !djPeut()) { toast(tr('page.vc.live.err.nokey')); return; }   // 1.15.40 : le DJ designe lance sans cle
     if (list === 'perm') { if (!viewer.syncCmd(z.id, 'perm', 'start', key)) toast(tr('page.vc.live.err.off')); return; }
     const zu = typeof z.live === 'string' && /^https?:\/\//i.test(z.live) ? z.live : '';   // 1.14.17 : adresse fixe dans la zone : le DJ remplace le fichier sous le meme nom puis lance
     const u = ((djUrl.get(z.id) ? djUrl.get(z.id).value : '').trim() || zu).trim();
@@ -4660,7 +4665,7 @@ if (C.presenceUrl && C.walk && C.chat) {
    const scSleep = (st, ms) => new Promise(res => { const end = Date.now() + ms; const f = () => { if (st.stop || Date.now() >= end) res(); else setTimeout(f, Math.min(100, end - Date.now())); }; f(); });
    const scPlay = async sc => {
      if (scRun || sc.err) return;
-     const key = vkGet(); if (!key && !(viewer.voiceInfo().djMe || vkCrea())) { toast(tr('page.vc.live.err.nokey')); return; }
+     const key = vkGet(); if (!key && !djPeut()) { toast(tr('page.vc.live.err.nokey')); return; }
      const st = scRun = { name: sc.name, i: 0, n: sc.cmds.length, stop: false, fail: 0 }; djSig = ''; djDraw();
      for (const c of sc.cmds) {
        if (st.stop) break;
@@ -4687,7 +4692,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      }
    };
    const djDraw = () => {
-     if (!djw || djw.w.hidden) return; if (!(viewer.voiceInfo().djMe || vkCrea())) { djw.w.hidden = true; return; } // 1.15.39o : fenetre DJ seulement si DJ ou createur
+     if (!djw || djw.w.hidden) return; if (!djPeut()) { djw.w.hidden = true; return; } // 1.15.39o : fenetre DJ seulement si DJ ou createur
      const i = viewer.voiceInfo(), bd = djw.bd;
      const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;
      const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id), viewer.lightSetHas(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), viewer.walking && viewer.isCreator, orbeOK(), viewer.orbes, SC && SC.map(o => [o.name, o.err]), scRun && [scRun.name, scRun.i], pr.map(p => [p.id, p.name, p.visible])]);
@@ -4695,6 +4700,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      djSig = sig; bd.textContent = '';
      const djP = i.djId ? (i.djId === i.me ? null : pr.find(p => p.id === i.djId)) : null;
      bd.append(el('div', i.djId ? (i.djId === i.me ? tr('page.dj.me') : tr('page.dj.now', djP ? djP.name : '?')) : tr('page.dj.none'), 'vcTip'));
+     if (viewer.djSolo && !vkCrea()) bd.append(el('div', tr('page.dj.solo'), 'vcTip'));   // 1.17.33
      const kin = vKin(); if (document.activeElement !== kin) kin.value = vkGet();
      const r2 = el('div', '', 'vcRow'), crea = vkCrea();   // 1.15.43 : seul le createur (cle memorisee) voit la cle, Moi DJ et Designer DJ ; un DJ designe n'a pas la cle
      if (crea && !i.djMe) r2.append(btn(tr('page.dj.me.btn'), () => { vkSet(kin.value.trim()); if (!viewer.voiceDJ(kin.value.trim())) toast(tr('page.dj.err.off')); }, tr('page.dj.me.tip')));   // 1.15.42 : Moi DJ seulement si je ne le suis pas deja
@@ -4723,7 +4729,7 @@ if (C.presenceUrl && C.walk && C.chat) {
    CTL.djDraw = () => djDraw();
    djb.onclick = () => { if (!djw) { djw = vMake(tr('page.dj.title'), tr('page.dj.close')); djw.w.style.height = 'auto'; if (!djw.w.style.width) djw.w.style.width = 'min(440px,94vw)';   /* 1.17.23 : deux boutons par projecteur */ djw.bd.style.flex = '0 1 auto'; /* 1.15.42 : hauteur selon le contenu */ } djw.w.hidden = !djw.w.hidden; if (!djw.w.hidden) { if (typeof vw !== 'undefined' && vw) vw.w.hidden = true; if (!scRun) scLoad(); djSig = ''; djDraw(); } };   // 1.15.72 : scenes relues a chaque ouverture (sauf pendant une scene)
    viewer.onVoice = (() => { const prev = viewer.onVoice; return () => { if (prev) prev(); djDraw(); }; })();
-   setInterval(() => { djb.hidden = !(viewer.voiceInfo().djMe || vkCrea()); djDraw(); if (CTL.prjMaj) CTL.prjMaj(); }, 1000); // 1.15.39o : bouton DJ seulement si DJ ou createur
+   setInterval(() => { djb.hidden = !djPeut(); djDraw(); if (CTL.prjMaj) CTL.prjMaj(); }, 1000); // 1.15.39o : bouton DJ seulement si DJ ou createur
 // 1.13.24 : fenetre « Moderation » pour les createurs : eject / bannissement du salon avec la cle du salon (la meme que le journal des visites et le mode orateur) ;
   // le bouton apparait quand l'adresse porte #mod ou qu'une cle est deja memorisee ; un bannissement pose ici ne vaut que pour ce salon
   const mb = document.getElementById('modBtn');

@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.33 - The show in the concert hall
+- Asked by Klaatou. **`salle-concert` package**: giant screen, twelve spotlights, waiting music and ten scenes to play in the DJ window. The welcome text invites visitors to try them. Video and music made for the package (CC0).
+- **`djSolo` key**: each visitor tries the DJ window for themselves only, without a key or a presence server. The creator of a page without a server has the same commands.
+- **Fixed**, reported by Klaatou: a radio cut by a scene stayed silent without saying so when a stream was chosen, and could silence the music started by the DJ. A list the DJ has not started no longer silences the radio.
+- Renaming the concert hall also renames its scenes.
+- Tests: `tests/dj_seul.py` (new), `tests/paquets.py`. **Not tried**: Windows, Edge, macOS, real radios.
+
 ### 01/01/2027: 1.17.32 - Halo of the spotlights, stopped screen
 - Reported by Klaatou: a spotlight that aims at the camera lost its beam. **It now dazzles it with a halo of its color**, which fades when you leave the beam; a wall stops it.
 - **Shared video screen stopped by the DJ**: it goes back to its first picture, instead of staying frozen on the current one.

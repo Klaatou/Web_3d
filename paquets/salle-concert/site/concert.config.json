@@ -45,7 +45,10 @@
  "targetExplicit": true,
  "zoneInfoDist": 150.0,
  "compass": true,
- "night": false,
+ "night": true,
+ "ambient": 1,
+ "maxSpots": 12,
+ "djSolo": true,
  "northDeg": 0.0,
  "libUrl": "",
  "zones": []

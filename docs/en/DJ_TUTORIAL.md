@@ -232,6 +232,8 @@ For a `"sync": "dj"` video screen: a line "NAME: video running / stopped" with *
 
 If the region has a file `NOM.scenes.json` (5.6), the DJ window shows a **Scenes** section: one **▶ Play** button per scene. The scene sends its commands one after the other, as if you were clicking yourself. While it plays, its line says "2 Spectacle: line 3 / 4", its button becomes **■ Stop** (the rest is not played) and the other buttons are disabled. **Closing the page stops the scene.** A command that cannot be sent (the connection is lost, for example) stops the scene and says so.
 
+**Letting everyone try** (1.17.33): `"djSolo": true` in `NOM.config.json` gives the DJ window to each visitor, for themselves only. This is the setting of the concert hall (`salle-concert.zip` and the demo). A scene that cuts the radio (`radio ZONE off`) must be followed, at the end of the show, by a scene that gives it back (`radio ZONE on`).
+
 A badly written scene is marked "(error)" and disabled; the tooltip of its button gives the faulty line. The file is read again each time the DJ window is opened (not during a scene): to fix a scene, copy the file online again, then close and reopen the window.
 
 ### 3.8 Dance orb

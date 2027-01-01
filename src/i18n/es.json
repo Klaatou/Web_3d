@@ -3210,6 +3210,8 @@
  "page.vc.night.st.off": "no",
  "page.vc.night.st.on": "impuesta",
  "page.radio.cut": "Radio cortada por el DJ",
+ "page.radio.cut.dj": "La radio está cortada por el DJ. Para devolverla a todos: ventana DJ, sección Radios.",
+ "page.dj.solo": "Prueba: eres el DJ solo para ti. Lanza una escena, ajusta las luces: los demás visitantes no ven ningún cambio.",
  "page.vc.radio.cut": "⏹ Cortar la radio",
  "page.vc.radio.err.full": "Demasiadas radios cortadas en esta sala",
  "page.vc.radio.err.key": "Clave de la sala rechazada",

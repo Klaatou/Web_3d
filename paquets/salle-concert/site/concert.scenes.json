@@ -1,0 +1,169 @@
+[
+ {
+  "name": "1 Accueil / Welcome",
+  "do": [
+   "radio s1 off",
+   "perm ecran stop",
+   "light face-1,face-2,face-3,face-4,contre-1,contre-2,contre-3,contre-4,douche-1,douche-2,salle-1,salle-2 reset",
+   "night on",
+   "light contre-1,contre-2,contre-3,contre-4,salle-1,salle-2 off",
+   "light @face color FFD9A0 strength 250",
+   "light @douche color A040FF strength 500",
+   "light face-1,face-2,face-3,face-4,douche-1,douche-2 on",
+   "perm musique start"
+  ]
+ },
+ {
+  "name": "2 Noir / Blackout",
+  "do": [
+   "perm musique stop",
+   "light @salle off",
+   "wait 1",
+   "light @douche off",
+   "wait 1",
+   "light @contre off",
+   "wait 1",
+   "light @face off",
+   "perm ecran stop"
+  ]
+ },
+ {
+  "name": "3 Intro",
+  "do": [
+   "perm ecran stop",
+   "light face-1,face-2,face-3,face-4,salle-1,salle-2,douche-1,douche-2,contre-1,contre-2,contre-3,contre-4 off",
+   "light face-1,face-2,face-3,face-4,contre-1,contre-2,contre-3,contre-4,douche-1,douche-2,salle-1,salle-2 reset",
+   "light contre-2,contre-3 color 3060FF strength 800",
+   "light contre-2,contre-3 on",
+   "wait 3",
+   "light contre-1,contre-4 color 3060FF strength 800",
+   "light contre-1,contre-4 on",
+   "wait 3",
+   "light douche-1 on",
+   "wait 1.5",
+   "light douche-2 on",
+   "wait 3",
+   "light @face color FFD9A0 strength 300",
+   "light @face on",
+   "perm ecran start"
+  ]
+ },
+ {
+  "name": "4 Rouge / Red",
+  "do": [
+   "light @salle off",
+   "light @contre color FF2020 strength 1800",
+   "light @douche color FF6020 strength 1200",
+   "light @face color FF9060 strength 300",
+   "light face-1,face-2,face-3,face-4,contre-1,contre-2,contre-3,contre-4,douche-1,douche-2 on"
+  ]
+ },
+ {
+  "name": "5 Bleu / Blue",
+  "do": [
+   "light @salle off",
+   "light @contre color 2040FF strength 1800",
+   "light @douche color 20C0FF strength 1200",
+   "light @face color 90B0FF strength 300",
+   "light face-1,face-2,face-3,face-4,contre-1,contre-2,contre-3,contre-4,douche-1,douche-2 on"
+  ]
+ },
+ {
+  "name": "6 Balayage / Sweep",
+  "do": [
+   "perm ecran start",
+   "light face-1,face-2,face-3,face-4,douche-1,douche-2 off",
+   "light @contre color 8020FF strength 1500 sweep on speed 3",
+   "light @salle sweep on speed 6 strength 2000",
+   "light contre-1,contre-2,contre-3,contre-4,salle-1,salle-2 on"
+  ]
+ },
+ {
+  "name": "7 Refrain / Chorus",
+  "do": [
+   "perm ecran start",
+   "light @face color FFFFFF strength 500",
+   "light @contre sweep on speed 5 strength 2000",
+   "light @salle color FFFFFF sweep on speed 8 strength 2000",
+   "light @douche strength 1800",
+   "light face-1,face-2,face-3,face-4,contre-1,contre-2,contre-3,contre-4,salle-1,salle-2,douche-1,douche-2 on",
+   "light @contre color FF2020",
+   "light @douche color FFC020",
+   "wait 2",
+   "light @contre color 2040FF",
+   "light @douche color 20FFC0",
+   "wait 2",
+   "light @contre color FF20C0",
+   "light @douche color A040FF",
+   "wait 2",
+   "light @contre color FF2020",
+   "light @douche color FFC020",
+   "wait 2",
+   "light @contre color 2040FF",
+   "light @douche color 20FFC0",
+   "wait 2",
+   "light @contre color FF20C0",
+   "light @douche color A040FF",
+   "wait 2"
+  ]
+ },
+ {
+  "name": "8 Ballade / Ballad",
+  "do": [
+   "perm ecran stop",
+   "light contre-1,contre-2,contre-3,contre-4,salle-1,salle-2,douche-2 off",
+   "light @contre reset",
+   "light @face color FFB060 strength 200",
+   "light face-1,face-4 off",
+   "light face-2,face-3 on",
+   "light douche-1 color FFC080 strength 700 sweep off",
+   "light douche-1 on"
+  ]
+ },
+ {
+  "name": "9 Final",
+  "do": [
+   "perm ecran start",
+   "light @face off",
+   "light contre-1,contre-2,contre-3,contre-4,salle-1,salle-2,douche-1,douche-2 color FFFFFF strength 2000",
+   "light contre-1,contre-2,contre-3,contre-4,salle-1,salle-2 sweep on speed 10",
+   "light contre-1,contre-2,contre-3,contre-4,salle-1,salle-2,douche-1,douche-2 on",
+   "light @douche off",
+   "wait 0.8",
+   "light @douche on",
+   "wait 0.8",
+   "light @douche off",
+   "wait 0.8",
+   "light @douche on",
+   "wait 0.8",
+   "light @douche off",
+   "wait 0.8",
+   "light @douche on",
+   "wait 0.8",
+   "light @douche off",
+   "wait 0.8",
+   "light @douche on",
+   "wait 0.8",
+   "light @face color FFFFFF strength 700",
+   "light @face on",
+   "wait 6",
+   "light face-1,face-2,face-3,face-4,contre-1,contre-2,contre-3,contre-4,salle-1,salle-2,douche-1,douche-2 off",
+   "perm ecran stop"
+  ]
+ },
+ {
+  "name": "10 Salle rallumée / House lights",
+  "do": [
+   "perm ecran stop",
+   "perm musique stop",
+   "light @douche off",
+   "light face-1,face-2,face-3,face-4,contre-1,contre-2,contre-3,contre-4,douche-1,douche-2,salle-1,salle-2 reset",
+   "light contre-1,contre-2,contre-3,contre-4,salle-1,salle-2 color FFE8C8 strength 1500 sweep off",
+   "light contre-1,contre-2,contre-3,contre-4,salle-1,salle-2 on",
+   "light @face color FFE8C8 strength 900",
+   "light @face on",
+   "night off",
+   "radio s1 on"
+  ]
+ }
+]

@@ -232,6 +232,8 @@ Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arr�
 
 Si la région a un fichier `NOM.scenes.json` (5.6), la fenêtre DJ montre une section **Scènes** : un bouton **▶ Jouer** par scène. La scène envoie ses commandes l'une après l'autre, comme si tu cliquais toi-même. Pendant qu'elle joue, sa ligne dit « 2 Spectacle : ligne 3 / 4 », son bouton devient **■ Arrêter** (la suite n'est pas jouée) et les autres boutons sont désactivés. **Fermer la page arrête la scène.** Une commande qui ne peut pas partir (plus de connexion, par exemple) arrête la scène et le dit.
 
+**Laisser chacun essayer** (1.17.33) : `"djSolo": true` dans `NOM.config.json` donne la fenêtre DJ à chaque visiteur, pour lui seul. C'est le réglage de la salle de concert (`salle-concert.zip` et la démo). Une scène qui coupe la radio (`radio ZONE off`) doit être suivie, à la fin du spectacle, d'une scène qui la remet (`radio ZONE on`).
+
 Une scène mal écrite est marquée « (erreur) » et désactivée ; la bulle de son bouton donne la ligne en cause. Le fichier est relu à chaque ouverture de la fenêtre DJ (pas pendant une scène) : pour corriger une scène, recopie le fichier en ligne, puis ferme et rouvre la fenêtre.
 
 ### 3.8 Orbe de danse

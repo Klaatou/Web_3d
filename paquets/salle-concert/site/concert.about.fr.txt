@@ -1,2 +1,4 @@
-Salle de concert 3D : une scène, une console DJ et de grands tableaux.
-(texte à modifier dans concert.about.fr.txt)
+Salle de concert 3D : un écran géant, douze projecteurs, une console DJ et 53 radios.
+
+Essayez le spectacle : touche P pour entrer, bouton DJ en bas de la page, puis ▶ Jouer à côté d'une scène.
+Commencez par la scène 1 (Accueil), puis la 3 (Intro) et la 7 (Refrain). Un clic sur la page donne le son.

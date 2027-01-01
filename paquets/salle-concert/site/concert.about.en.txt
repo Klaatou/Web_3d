@@ -1,2 +1,4 @@
-3D concert hall: a stage, a DJ console and large pictures.
-(edit this text in concert.about.en.txt)
+3D concert hall: a giant screen, twelve spotlights, a DJ console and 53 radios.
+
+Try the show: P key to walk in, DJ button at the bottom of the page, then ▶ Play next to a scene.
+Start with scene 1 (Welcome), then 3 (Intro) and 7 (Chorus). A click on the page turns the sound on.

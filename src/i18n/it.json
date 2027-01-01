@@ -3210,6 +3210,8 @@
  "page.vc.night.st.off": "no",
  "page.vc.night.st.on": "imposta",
  "page.radio.cut": "Radio interrotta dal DJ",
+ "page.radio.cut.dj": "La radio è interrotta dal DJ. Per ridarla a tutti: finestra DJ, sezione Radio.",
+ "page.dj.solo": "Prova: sei il DJ solo per te. Avvia una scena, regola le luci: gli altri visitatori non vedono cambiamenti.",
  "page.vc.radio.cut": "⏹ Interrompi la radio",
  "page.vc.radio.err.full": "Troppe radio interrotte in questa stanza",
  "page.vc.radio.err.key": "Chiave della stanza rifiutata",

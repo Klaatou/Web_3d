@@ -9,7 +9,7 @@ if (-not ((Test-Path -LiteralPath (Join-Path $racine 'index.html')) -and (Test-P
 }
 $types = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=utf-8'; '.mjs'='text/javascript; charset=utf-8'
   '.json'='application/json; charset=utf-8'; '.txt'='text/plain; charset=utf-8'; '.glb'='model/gltf-binary'
-  '.jpg'='image/jpeg'; '.jpeg'='image/jpeg'; '.png'='image/png'; '.webp'='image/webp'; '.gif'='image/gif'; '.ico'='image/x-icon' }
+  '.jpg'='image/jpeg'; '.jpeg'='image/jpeg'; '.png'='image/png'; '.webp'='image/webp'; '.gif'='image/gif'; '.ico'='image/x-icon'; '.mp4'='video/mp4'; '.mp3'='audio/mpeg' }
 $ecoute = New-Object System.Net.HttpListener
 $port = 0
 foreach ($p in 8000..8020) {
