@@ -531,6 +531,7 @@ const LIGHT = (() => {
 Object.assign(C, LIGHT.cfg(), { antialias: LIGHT.st.aa });
 // 1.15.87 : nuit : choix du visiteur gardé par région (case Nuit de Réglages) ; sans choix : défaut du créateur (night du config.json, --night)
 const NIGHT_KEY = 'glb2html_night_' + (C.room || 'x');
+C.nightRegion = C.night === true;   // 1.17.31 : ce que dit le fichier, pour la fenetre « Lumieres » du createur
 { let s = null; try { s = localStorage.getItem(NIGHT_KEY); } catch (e) {} C.night = s === '1' ? true : s === '0' ? false : C.night === true; }
 let nightSync = null;
 const EXPC_KEY = 'glb2html_exportComp';   // 1.15.283 : exports compresses (case de Reglages, retenue pour tout le site) ; defaut : oui
@@ -3742,25 +3743,37 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   };
   const zsLoad = () => { if (!zsModif()) return ''; const n = zsNom(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([zsTexte()], { type: 'application/json' })); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return ' ' + tr('page.exportZones.ok', n); };
   // 1.17.20 : fenetre Mer du mode « Zones » : les valeurs de NOM.config.json, essayees pour soi seul jusqu'a l'enregistrement. mrB : celles du fichier ; mrV : celles de la fenetre
-  const MR_K = ['sea', 'seaColor', 'seaM', 'anim', 'wave', 'hole', 'holeFade', 'holeX', 'holeZ', 'seaHole', 'calmZones'], mrLa = typeof BOOT !== 'undefined' && !!BOOT && !!BOOT.config;
+  // 1.17.31 : la meme fenetre, en mode « lum », regle les lumieres de la region : ML_K
+  const ML_K = ['night', 'ambient', 'beams', 'maxSpots'], MR_MER = ['sea', 'seaColor', 'seaM', 'anim', 'wave', 'hole', 'holeFade', 'holeX', 'holeZ', 'seaHole', 'calmZones'], MR_K = MR_MER.concat(ML_K), mrPrend = (o, L) => Object.fromEntries(L.map(k => [k, o[k]]));
+  let mrMode = 'mer', mlNuit = null;
+  const mlMet = q => { const p = {}; if ('night' in q) p.night = q.night === true; if ('ambient' in q) p.ambient = Number.isFinite(q.ambient) ? q.ambient : 1; if ('beams' in q) p.beams = Number.isFinite(q.beams) ? q.beams : 1; if ('maxSpots' in q) p.spotMax = Number.isFinite(q.maxSpots) ? q.maxSpots : 8; if (Object.keys(p).length) viewer.setCfg(p); };
+  const mlRend = () => { if (mlNuit === null) return; viewer.setCfg(Object.assign({}, LIGHT.cfg(), { ambient: Number.isFinite(C.ambient) ? C.ambient : 1, night: mlNuit })); mlNuit = null; };   // les reglages du visiteur qu'est aussi le createur
+  const mlFixe = d => { for (const [k, n, v0] of [['beams', 'beams', 1], ['maxSpots', 'spotN', 8]]) if (k in d) { const v = d[k] === undefined ? v0 : d[k], o = LIGHT.normal[n]; LIGHT.normal[n] = v; if (LIGHT.st[n] === o) LIGHT.st[n] = v; } LIGHT.preset.spotN = Math.min(4, LIGHT.normal.spotN); if ('night' in d) C.nightRegion = d.night === true; if (lightSync) lightSync(); };
+  const mrLa = typeof BOOT !== 'undefined' && !!BOOT && !!BOOT.config;
   // 1.17.21 : plusieurs trous, plusieurs zones calmes : listes { x, z, radius, fade } dans le repere des zones ; la premiere zone calme est dans hole, holeFade, holeX, holeZ (comptee du centre de la mer)
   const mrS = { trou: 0, calme: 0 }, mrMax = { trou: 16, calme: 9 }, mr3 = v => Math.round(v * 1000) / 1000;
   const mrListe = g => { if (g === 'trou') return mrV.seaHole || []; const c = viewer.seaCenter; return [{ x: mr3((mrV.holeX || 0) + c[0]), z: mr3((mrV.holeZ || 0) + c[1]), radius: mrV.hole, fade: mrV.holeFade }].concat(mrV.calmZones || []); };
   const mrPose = (g, L) => { if (g === 'trou') { mrMet({ seaHole: L.length ? L : undefined }); return; } const c = viewer.seaCenter, a = L[0]; mrMet({ hole: a.radius, holeFade: a.fade, holeX: mr3(a.x - c[0]), holeZ: mr3(a.z - c[1]), calmZones: L.length > 1 ? L.slice(1) : undefined }); };
-  const mrLu = () => { const o = {}; for (const k of MR_K) o[k] = C[k] === undefined || C[k] === null ? undefined : C[k]; if (o.seaHole && !Array.isArray(o.seaHole)) o.seaHole = [o.seaHole]; return JSON.parse(JSON.stringify(o)); };
+  const mrLu = () => { const o = {}; for (const k of MR_K) o[k] = k === 'night' ? C.nightRegion || undefined : C[k] === undefined || C[k] === null ? undefined : C[k]; if (o.seaHole && !Array.isArray(o.seaHole)) o.seaHole = [o.seaHole]; return JSON.parse(JSON.stringify(o)); };
   let mrW = null, mrB = null, mrV = null;
   const mrDiff = () => { const o = {}; if (mrV) for (const k of MR_K) if (JSON.stringify(mrV[k]) !== JSON.stringify(mrB[k])) o[k] = mrV[k]; return o; }, mrModif = () => Object.keys(mrDiff()).length ? 1 : 0;
-  const mrGuide = () => { const L = []; if (mrW && mrV.sea) for (const g of mrV.anim ? ['calme', 'trou'] : ['trou']) mrListe(g).forEach((h, i) => L.push([h.x, h.z, h.radius, tr('page.zed.sea.n.' + g, i + 1), i === mrS[g]])); viewer.merGuide(L); };
-  const mrMet = p => { Object.assign(mrV, p); const q = {}; for (const k of Object.keys(p)) q[k] = p[k] === undefined ? null : p[k]; viewer.setCfg(q); if (merRegle) merRegle(q); mrGuide(); mpSync(); };
-  const mrFerme = () => { if (!mrW) return; mrW.remove(); mrW = null; viewer.merGuide(null); if (!mrModif()) { mrV = null; if (merRegle) merRegle(null); } };
+  const mrAnn = () => Object.keys(mrDiff()).filter(k => (mrMode === 'lum' ? ML_K : MR_MER).includes(k));   // 1.17.31 : Annuler ne touche que la fenetre ouverte
+  const mrGuide = () => { const L = []; if (mrW && mrV.sea && mrMode === 'mer') for (const g of mrV.anim ? ['calme', 'trou'] : ['trou']) mrListe(g).forEach((h, i) => L.push([h.x, h.z, h.radius, tr('page.zed.sea.n.' + g, i + 1), i === mrS[g]])); viewer.merGuide(L); };
+  const mrMet = p => { Object.assign(mrV, p); const q = {}; for (const k of Object.keys(p)) q[k] = p[k] === undefined ? null : p[k]; mlMet(q); for (const k of ML_K) delete q[k]; viewer.setCfg(q); if (merRegle) merRegle(q); mrGuide(); mpSync(); };
+  const mrFerme = () => { if (!mrW) return; mrW.remove(); mrW = null; viewer.merGuide(null); if (!mrModif()) { mrV = null; if (merRegle) merRegle(null); mlRend(); } };
   const mrNum = (v, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * 100) / 100)) : null; };
   const mrVise = () => { const p = viewer.merVise(); if (!p) toast(tr('page.zed.pt.nothing'), 8000); return p; };
   const mrDessine = () => {
-    const w = mrW; if (!w) return; const haut = w.scrollTop; w.textContent = ''; const el = (n, o) => { const e = Object.assign(document.createElement(n), o || {}); w.append(e); return e; }, t = (k, ...a) => tr('page.zed.sea.' + k, ...a);
+    const w = mrW; if (!w) return; const haut = w.scrollTop; w.textContent = ''; const el = (n, o) => { const e = Object.assign(document.createElement(n), o || {}); w.append(e); return e; }, lum = mrMode === 'lum', t = (k, ...a) => tr((lum && k !== 'undo' ? 'page.zed.lum.' : 'page.zed.sea.') + k, ...a);
     const champ = (k, type, v, met, o) => { const l = el('label', { className: type === 'checkbox' ? 'zdB' : '' }), sp = Object.assign(document.createElement('span'), { textContent: t(k) }), i = Object.assign(document.createElement('input'), { type }, o || {}); i.dataset.k = k; if (type === 'checkbox') i.checked = v; else i.value = v; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') i.blur(); }; const f = () => { if (type === 'number' && i.value === '') return; met(type === 'checkbox' ? i.checked : type === 'number' ? mrNum(i.value, o.min, o.max) : i.value); }; if (type !== 'checkbox') i.oninput = f; i.onchange = () => { f(); if (type !== 'color') mrDessine(); }; l.append(...(type === 'checkbox' ? [i, sp] : [sp, i])); if (type === 'color') l.after(palette(i)); };
     const bt = (a, k, f) => { el('button', { type: 'button', textContent: t(k), onclick: () => { f(); mrDessine(); } }).dataset.act = a; }, note = k => el('div', { className: 'zdN', textContent: t(k) }), titre = k => { el('div', { className: 'mpT', textContent: t(k) }).style.marginTop = '10px'; };
-    el('div', { className: 'mpT', textContent: t('title') }); note('hint'); champ('show', 'checkbox', mrV.sea, v => mrMet({ sea: v }));
-    if (mrV.sea) {
+    el('div', { className: 'mpT', textContent: t('title') }); note('hint');
+    if (lum) {   // 1.17.31
+      champ('night', 'checkbox', mrV.night === true, v => mrMet({ night: v })); if (mrV.night === true) note('night.note');
+      const pc = (k, c, d, hi) => champ(k, 'number', Math.round((Number.isFinite(mrV[c]) ? mrV[c] : d) * 100), v => { if (v !== null) mrMet({ [c]: v / 100 }); }, { min: 0, max: hi, step: 5 });
+      pc('ambient', 'ambient', 1, 100); pc('beams', 'beams', 1, 200); note('beams.note'); champ('spots', 'number', mrV.maxSpots || 8, v => { if (v) mrMet({ maxSpots: Math.round(v) }); }, { min: 1, max: 16, step: 1 }); note('spots.note');
+    } else champ('show', 'checkbox', mrV.sea, v => mrMet({ sea: v }));
+    if (!lum && mrV.sea) {
       champ('color', 'color', '#' + (Number(mrV.seaColor) || 0).toString(16).padStart(6, '0'), v => mrMet({ seaColor: parseInt(v.slice(1), 16) })); champ('level', 'number', viewer.merNiveau(), v => mrMet({ seaM: v }), { min: -50, max: 250, step: 0.1 }); bt('merlevel', 'aim', () => { const p = mrVise(); if (p) mrMet({ seaM: mrNum(p.m, -50, 250) }); });
       champ('waves', 'checkbox', mrV.anim, v => mrMet({ anim: v }));
       // un groupe : ses numeros (choisir), ajouter et placer au point vise, rayon (et fondu), fleches, retirer
@@ -3778,14 +3791,15 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
       if (mrV.anim) { champ('wave', 'number', mrV.wave, v => mrMet({ wave: v }), { min: 0, max: 10, step: 0.1 }); groupe('calme'); }
       groupe('trou');
     }
-    const u = el('button', { type: 'button', textContent: t('undo'), hidden: !mrModif(), onclick: () => { mrMet(Object.assign({}, mrB)); mrDessine(); } }); u.dataset.act = 'merundo'; el('button', { type: 'button', textContent: tr('page.zed.close'), onclick: () => { mrFerme(); mpSync(); } }).dataset.act = 'merclose'; w.scrollTop = haut;
+    const u = el('button', { type: 'button', textContent: t('undo'), hidden: !mrAnn().length, onclick: () => { mrMet(mrPrend(mrB, mrAnn())); mrDessine(); } });   // 1.17.31 : une cle absente du fichier (un trou ajoute) est retiree aussi
+    u.dataset.act = 'merundo'; el('button', { type: 'button', textContent: tr('page.zed.close'), onclick: () => { mrFerme(); mpSync(); } }).dataset.act = 'merclose'; w.scrollTop = haut;
   };
-  const mrOuvre = () => {
-    if (mrW) { mrFerme(); mpSync(); return; } if (zdF) { zdF.remove(); zdF = null; } zsFerme(); const w = mrW = document.createElement('div'); w.id = 'zdForm'; w.className = 'zsW'; for (const t of ['pointerdown', 'mousedown', 'click', 'wheel']) w.addEventListener(t, e => e.stopPropagation()); document.body.append(w);
-    if (!mrV) { mrB = mrLu(); mrV = JSON.parse(JSON.stringify(mrB)); if (merRegle) merRegle('memo'); mrMet(Object.assign({}, mrB, mrV)); } mrGuide(); mrDessine(); mpSync();
+  const mrOuvre = m => {
+    if (mrW) { const x = mrMode; mrFerme(); if (x === m) { mpSync(); return; } } mrMode = m; if (zdF) { zdF.remove(); zdF = null; } zsFerme(); const w = mrW = document.createElement('div'); w.id = 'zdForm'; w.className = 'zsW'; for (const t of ['pointerdown', 'mousedown', 'click', 'wheel']) w.addEventListener(t, e => e.stopPropagation()); document.body.append(w);
+    if (!mrV) { mrB = mrLu(); mrV = JSON.parse(JSON.stringify(mrB)); if (merRegle) merRegle('memo'); } if (m === 'lum' && mlNuit === null) mlNuit = viewer.cfg.night === true; mrMet(m === 'lum' ? mrPrend(mrV, ML_K) : JSON.parse(JSON.stringify(mrPrend(mrV, MR_MER)))); mrGuide(); mrDessine(); mpSync();
   };
   const mrNom = () => decodeURIComponent(BOOT.config.split('/').pop());
-  const mrFait = () => { const d = mrDiff(); for (const k of Object.keys(d)) if (d[k] === undefined) delete C[k]; else C[k] = d[k]; if (merFixe) merFixe(d); mrB = mrLu(); if (mrW) mrDessine(); else mrV = null; };
+  const mrFait = () => { const d = mrDiff(); for (const k of Object.keys(d)) if (k === 'night') continue; else if (d[k] === undefined) delete C[k]; else C[k] = d[k]; mlFixe(d); if (merFixe) merFixe(d); mrB = mrLu(); if (mrW) mrDessine(); else { mrV = null; mlRend(); } };
   const mrLoad = async () => {   // sans acces au dossier : le fichier du site, avec la mer changee, est telecharge
     if (!mrModif()) return ''; const n = mrNom(); try { const r = await fetch(BOOT.config, { cache: 'no-store' }); if (!r.ok) throw new Error('http ' + r.status); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([cfgChange(await r.text(), mrDiff())], { type: 'application/json' })); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return ' ' + tr('page.exportZones.ok', n); } catch (e) { console.log('[mer]', e); return ''; }
   };
@@ -3815,7 +3829,8 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
       const s = document.createElement('select'); s.id = 'zdAdd'; s.className = 'mpS'; s.append(new Option(tr('page.zed.add'), '')); for (const g of viewer.zonesGenres) s.append(new Option(tr('page.zed.g.' + g), g));
       s.onpointerdown = e => e.stopPropagation(); s.onkeydown = e => e.stopPropagation(); s.onchange = () => { const g = s.value; s.value = ''; s.blur(); if (g && viewer.zonesAjoute(g)) { if (zdF) zdF.remove(); zdF = null; mpSync(); zdF = zdFiche(); } }; mp.append(s);
       b(tr('page.zed.imgs'), 'w', 'imgs', () => {}).addEventListener('click', () => zdFile(true, L => zdImages(L)));   // 1.17.18 : au relachement : le choix d'un fichier demande un vrai clic
-      if (mrLa) b(tr('page.zed.sea'), 'w', 'mer', () => {}).addEventListener('click', () => mrOuvre());   // 1.17.20
+      if (mrLa) b(tr('page.zed.sea'), 'w', 'mer', () => {}).addEventListener('click', () => mrOuvre('mer'));   // 1.17.20
+      if (mrLa) b(tr('page.zed.lum'), 'w', 'lum', () => {}).addEventListener('click', () => mrOuvre('lum'));   // 1.17.31
       if (C.scenesUrl) b(tr('page.zed.scn'), 'w', 'scenes', () => {}).addEventListener('click', () => zsOuvre());   // 1.17.19
       b('', 'w', 'undel', () => viewer.zonesRend());
     }
@@ -3853,7 +3868,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     txt(zB.turnl, '\u27f2 ' + d); txt(zB.turnr, '\u27f3 ' + d); pr(zB.precis, viewer.zonesFine); pr(zB.aim, viewer.zonesAim); if (zB.reset) zB.reset.hidden = !I.moved; if (zB.undel) { zB.undel.hidden = !I.sup; if (I.sup) txt(zB.undel, tr('page.zed.undel', I.sup)); } if (I.id) txt(mp.querySelector('.mpT'), tr('page.zed.title', I.name));
     if (zB.aim) txt(zB.aim, I.sweep ? tr('page.zed.pt.move', Math.max(0, I.pt) + 1) : tr('page.zed.aim')); if (zB.ptdel) { zB.ptdel.hidden = I.pt < 0; if (I.pt >= 0) txt(zB.ptdel, tr('page.zed.pt.del', I.pt + 1)); }
     const nb = I.modif + zsModif() + mrModif(); zB.save.hidden = !nb; txt(zB.save, zdBusy ? tr('page.zed.saving') : tr('page.zed.save', nb));
-    { const q = viewer.zonesQuoi().map(x => tr('page.zed.q.' + x.k, x.n)).concat(zsModif() ? [tr('page.zed.q.scn')] : [], mrModif() ? [tr('page.zed.q.sea')] : []), d = mp.querySelector('#zdTodo'); d.hidden = !q.length; if (q.length) txt(d, tr('page.zed.todo', q.slice(0, 4).join(', ') + (q.length > 4 ? '\u2026' : ''))); d.title = q.join('\n'); }   // 1.17.25 : ce que le bouton va ecrire
+    { const q = viewer.zonesQuoi().map(x => tr('page.zed.q.' + x.k, x.n)).concat(zsModif() ? [tr('page.zed.q.scn')] : [], [['sea', MR_MER], ['lum', ML_K]].filter(e => Object.keys(mrDiff()).some(k => e[1].includes(k))).map(e => tr('page.zed.q.' + e[0]))), d = mp.querySelector('#zdTodo'); d.hidden = !q.length; if (q.length) txt(d, tr('page.zed.todo', q.slice(0, 4).join(', ') + (q.length > 4 ? '\u2026' : ''))); d.title = q.join('\n'); }   // 1.17.25 : ce que le bouton va ecrire
   };
   // enregistrer : dans le dossier de la region (Edge, Chrome ; https ou localhost), choisi une fois et retenu par le navigateur ; ancien fichier garde en NOM.zones.bak.json ; ailleurs : telechargement
   const zdDb = (mode, fn) => new Promise((res, rej) => { const o = indexedDB.open('web3d_dirs', 1); o.onupgradeneeded = () => o.result.createObjectStore('dirs'); o.onerror = () => rej(o.error);
@@ -3914,7 +3929,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     if (la && PRIVE.net(C.password)) setInterval(async () => { if (occupe) return; try { const q = await fetch(BOOT.config, { cache: 'no-store' }); if (!q.ok) return; const p = PRIVE.net((await q.json()).password); if (occupe || p === PRIVE.net(C.password)) return; if (!p || PRIVE.bon(p, PRIVE.lu())) C.password = p; else location.reload(); } catch (e) {} }, 60000);
   }
   const zdSave = async () => {
-    const quoi = viewer.zonesInfo().modif, sc = zsModif(), me = mrModif(); if (zdBusy || !(quoi || sc || me)) return; zdBusy = true; zdSync();
+    const quoi = viewer.zonesInfo().modif, sc = zsModif(), me = mrModif(), mk = Object.keys(mrDiff()).some(k => ML_K.includes(k)) ? 'page.zed.lum.saved' : 'page.zed.sea.saved'; if (zdBusy || !(quoi || sc || me)) return; zdBusy = true; zdSync();
     const nom = viewer.zonesNom(), neuf = !C.zonesFile && !C.zonesLive && !!C.zonesNew, cle = zdCle(), temoin = neuf ? nom.replace(/\.zones\.json$/, '.config.json') : nom;   // 1.17.12 : region sans zones : le dossier se reconnait a son NOM.config.json
     try {
       if (typeof window.showDirectoryPicker !== 'function') return await zdLoad(tr('page.zed.noapi'));
@@ -3932,7 +3947,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
       const bk = n => n.replace(/\.json$/i, '') + '.bak.json', ecritSc = async () => { const t = zsTexte(); if (sold !== null) await zdWrite(dir, bk(sf), sold); await zdWrite(dir, sf, t); zsBase = JSON.stringify(zsL); if (zsW) zsDessine(); return t; };
       const siteA = async (u, t) => { try { const q = await fetch(u, { cache: 'no-store' }); return q.ok && (await q.text()) === t; } catch (e) { return false; } };
       if (!quoi) {
-        const F = [], dit = []; let su = ''; if (sc) { su = await ecritSc(); dit.push(tr('page.zed.scn.saved', sf, dir.name)); } if (me) { await ecritMer(); dit.push(tr('page.zed.sea.saved', mf, dir.name)); } zdDir = dir; try { await zdDb('readwrite', s => s.put(dir, cle)); } catch (e) {}
+        const F = [], dit = []; let su = ''; if (sc) { su = await ecritSc(); dit.push(tr('page.zed.scn.saved', sf, dir.name)); } if (me) { await ecritMer(); dit.push(tr(mk, mf, dir.name)); } zdDir = dir; try { await zdDb('readwrite', s => s.put(dir, cle)); } catch (e) {}
         toast(dit.join(' '), 15000); if (sc && !(await siteA(zsUrl(), su))) F.push(sf); if (me && !(await siteA(cu, mt))) F.push(mf); if (F.length) toast(dit.join(' ') + ' ' + tr('page.zed.notyet', F.join(', ')), 15000); else if (me && C.chat && viewer.getPresence().peers.length) viewer.sendChat(tr('page.zed.f5')); return;
       }
       let r, im = []; try { r = viewer.zonesEcrit(old === null ? '[]' : old); } catch (e) { console.log('[zones]', e); zdDir = null; toast(tr('page.zed.unlike', nom, dir.name), 15000); return; }
@@ -3943,7 +3958,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
         const N = r.noms || {}; if (Object.keys(N).length) for (const o of zsL) if (zsObj(o) && Array.isArray(o.do)) o.do = o.do.map(t => { const m = /^(\s*light\s+)([^@\s#][^\s#]*)(.*)$/i.exec(t); return m ? m[1] + m[2].split(',').map(x => Object.prototype.hasOwnProperty.call(N, x) ? N[x] : x).join(',') + m[3] : t; }); st = await ecritSc();
       }
       if (me) await ecritMer();
-      viewer.zonesSaved(); if (neuf) C.zonesFile = C.zonesNew; const vus = im.slice(0, 4).join(', ') + (im.length > 4 ? '\u2026' : ''), fait = (old === null ? tr('page.zed.created', r.n, nom, dir.name) : tr('page.zed.saved', r.n, nom, dir.name, bak)) + (im.length ? ' ' + tr('page.zed.med.saved', vus) : '') + (sc ? ' ' + tr('page.zed.scn.saved', sf, dir.name) : '') + (me ? ' ' + tr('page.zed.sea.saved', mf, dir.name) : ''); toast(fait, 15000); if (zdF && im.length) { zdF.remove(); zdF = zdFiche(); }
+      viewer.zonesSaved(); if (neuf) C.zonesFile = C.zonesNew; const vus = im.slice(0, 4).join(', ') + (im.length > 4 ? '\u2026' : ''), fait = (old === null ? tr('page.zed.created', r.n, nom, dir.name) : tr('page.zed.saved', r.n, nom, dir.name, bak)) + (im.length ? ' ' + tr('page.zed.med.saved', vus) : '') + (sc ? ' ' + tr('page.zed.scn.saved', sf, dir.name) : '') + (me ? ' ' + tr(mk, mf, dir.name) : ''); toast(fait, 15000); if (zdF && im.length) { zdF.remove(); zdF = zdFiche(); }
       // 1.17.12 : le site montre-t-il deja ce fichier ? oui : les visiteurs presents sont prevenus dans le chat ; non (copie a envoyer chez un hebergeur) : le dire
       let la = false; try { const q = await fetch(cle, { cache: 'no-store' }); la = q.ok && (await q.text()) === r.txt; } catch (e) {}
       if (!la) toast(fait + ' ' + tr('page.zed.notyet', nom + (im.length ? ', ' + vus : '') + (sc ? ', ' + sf : '') + (me ? ', ' + mf : '')), 20000); else if (C.chat && viewer.getPresence().peers.length) viewer.sendChat(tr('page.zed.f5'));

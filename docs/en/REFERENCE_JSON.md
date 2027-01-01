@@ -140,8 +140,8 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | `modelLazy`    | number   | `150`      | distance in meters (from 0 to 500) at which the `.glb` file of a `model` zone is loaded; `0`: all loaded at start, with no cap; also set by the viewer slider, Walk section (§ 5.23) | `--model-lazy`                      |
 | `ambient`      | number   | `1`        | base lighting level of the region, from 0 to 1: `1` = as before; lower, the region is darker and the spotlights (`light` zones) stand out (§ 5.25) | `--ambient`                         |
 | `oarMaxLights` | integer  | `10`       | 1.15.245: number of the OAR's lights on at the same time (1 at least; maximum given by the graphics card, from 20 to 200, since 1.15.294; before 1.15.268: 1 to 8, default 4), key to write by hand (`MANUAL.md` § 5.26) | (none) |
-| `maxSpots` | integer | `8` | 1.17.27: number of spotlights (`light` zones) on at the same time, from 1 to 16 (4 before), key to write by hand (`MANUAL.md` § 5.25) | (none) |
-| `beams` | number | `1` | 1.17.30: visible beams of the spotlights, from 0 (none) to 2, key to write by hand (`MANUAL.md` § 5.25) | (none) |
+| `maxSpots` | integer | `8` | 1.17.27: number of spotlights (`light` zones) on at the same time, from 1 to 16 (4 before); "Zones" mode, **Lights…** (`MANUAL.md` § 5.25, § 7.77) | (none) |
+| `beams` | number | `1` | 1.17.30: visible beams of the spotlights, from 0 (none) to 2; "Zones" mode, **Lights…** (`MANUAL.md` § 5.25, § 7.77) | (none) |
 | `oarRange`     | number   | `1`        | 1.15.294: range of the OAR's lights multiplied (1 to 5), key to write by hand (`MANUAL.md` § 5.26) | (none) |
 | `oarLight`     | number   | `0.2`      | 1.16.42: 0.2 by default, and a `1` written by an older version counts as 0.2; 1.15.104: starting strength of the OAR's lights (`NOM.lights.json`, § 11.13), from 0 to 3: `1` = the OAR's intensity; the "OpenSim lights" slider in Settings starts at this value × 100 %; the visitor's choice still comes first (`MANUAL.md` § 5.26) | `--oar-light`                       |
 | `night`        | yes / no | `false`    | 1.15.87: the region opens at night (base lighting at 15 %, night-blue sky); the visitor can untick the Night box in Settings (`MANUAL.md` § 5.27) | `--night`, `--no-night`             |
@@ -260,6 +260,7 @@ An unknown key, or one that does not apply to this zone, is ignored and reported
 | `speed`       | number   | `2`                      | `light` with `sweep`        | speed of the aim point in meters per second, from 0.05 to 50 (§ 5.25)                                        |
 | `loop`        | text     | `"pingpong"`             | `light` with `sweep`        | end of the path: `"pingpong"` (back and forth) or `"cycle"` (from the last point back to the first) (§ 5.25) |
 | `group`       | text     | (absent)                 | `light`                     | spotlight group: lowercase letters, digits, `-` and `_`, 40 characters; the DJ turns the group on or off with one click; the control desk and the scenes name it `@GROUPE` (§ 5.25) |
+| `beam`        | number   | `1`                      | `light`                     | 1.17.31: visible beam of this spotlight, from 0 (none) to 2; multiplied by the `beams` key of the region (§ 5.25) |
 
 Width and height (`w`, `h`):
 

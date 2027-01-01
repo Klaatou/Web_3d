@@ -374,6 +374,8 @@ Obligations : serveur de présence, et **durées** connues. Pour une liste de pl
 
 **Les faisceaux se voient dans l'air** (1.17.30), surtout la nuit : impose la nuit (3.1) ou ouvre la région de nuit. Plus le projecteur est fort et son angle étroit (8 à 12 degrés), plus le faisceau est net. Chaque visiteur peut doser l'effet : **Réglages**, **Faisceaux des projecteurs**.
 
+Créateur : tout se règle dans **Menu**, **Objets**, **Zones** (1.17.31). Sans zone choisie, **Lumières…** : nuit, éclairage de base, faisceaux, nombre de projecteurs. Un projecteur choisi, **Réglages** : **Faisceau visible**. Un mur arrête la lumière et le faisceau : un projecteur se pose devant le mur ou sous le plafond, pas dedans.
+
 **Dans le fichier.** Fixe, pointé sur un point :
 
 ```json

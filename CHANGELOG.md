@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.31 - Spotlights: walls, lit face, settings in "Zones"
+- Asked by Klaatou. **A wall stops the light of a spotlight and its beam**, as for the lamps of the OAR; same box in Settings, renamed. **Changes an existing region**: a spotlight placed inside a wall or behind it no longer lights the room.
+- **The beam starts from the face of the spotlight**, no longer from a point; this face shines in its color when it is on.
+- **"Zones" mode, "Lights…"**: night, base lighting, beams, number of spotlights, written in `NOM.config.json`. **Visible beam** in the settings of each spotlight (`beam` key).
+- **Fixed**: Sea window, **Cancel** left on screen an added hole when the file had none (since 1.17.20).
+- Cost measured without a graphics card: 13 ms per frame and per beam seen from close, against 5 before.
+- Tests: `tests/faisceaux_murs.py` (new), `tests/zone_light.py`, `tests/zones_mer.py`, `tests/faisceaux.py`. **Not tried**: Windows, Edge, a real graphics card.
+
 ### 01/01/2027: 1.17.30 - The beams show
 - Asked by Klaatou. **The beam of each spotlight shows in the air**, in its color; it follows its strength, its sweep and the DJ's settings. Bright at night, almost invisible in daylight.
 - **Settings, "Spotlight beams"**: from 0 to 200 %. `beams` key of `NOM.config.json` for the region. Turned off in light rendering.

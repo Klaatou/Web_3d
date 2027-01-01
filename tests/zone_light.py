@@ -81,8 +81,11 @@ MIROIR = [
     {"id": "groupe", "light": True, "x": 0, "y": 12, "z": 0, "group": " Sc\u00e8ne 1 "},   # 1.15.70 : groupe de projecteurs
     {"id": "groupe-nombre", "light": True, "x": 0, "y": 12, "z": 0, "group": 5},
     {"id": "groupe-vide", "light": True, "x": 0, "y": 12, "z": 0, "group": "---"},
+    {"id": "faisceau", "light": True, "x": 0, "y": 12, "z": 0, "beam": 0},   # 1.17.31
+    {"id": "faisceau-fort", "light": True, "x": 0, "y": 12, "z": 0, "beam": 9},
+    {"id": "faisceau-normal", "light": True, "x": 0, "y": 12, "z": 0, "beam": 1},
 ]
-CLES = ("id", "type", "x", "y", "z", "lcol", "lint", "lrng", "lang", "laim", "lswp", "lspd", "lloop", "lgrp")
+CLES = ("id", "type", "x", "y", "z", "lcol", "lint", "lrng", "lang", "laim", "lswp", "lspd", "lloop", "lgrp", "lbm")
 
 
 def charger_python():
@@ -137,6 +140,7 @@ async def viewer(br, port_view, zs_py, out_py):
     rapport(len(t.get("sweep", [])) == 64 and t["sweep"][0] == [0, 0, 0] and t["sweep"][63] == [63, 0, 0], "balayage : 64 points au plus (le point invalide du debut ne compte pas)", len(t.get("sweep", [])))
     gr, gn, gv = d.get("groupe", {}), d.get("groupe-nombre", {}), d.get("groupe-vide", {})
     rapport(gr.get("group") == "sc-ne-1" and "group" not in gn and "group" not in gv, "groupe : ramene a minuscules, chiffres, - et _ ; nombre ou groupe vide : rien d'ecrit (1.15.70)", (gr, gn, gv))
+    rapport(d["faisceau"].get("beam") == 0 and d["faisceau-fort"].get("beam") == 2 and "beam" not in d["faisceau-normal"], "faisceau : 0 garde, 9 ramene a 2, 1 jamais ecrit (1.17.31)", (d["faisceau"], d["faisceau-fort"]))
     df = d["defauts"]
     rapport("speed" not in df and "loop" not in df, "balayage : vitesse 2 et aller-retour (valeurs par defaut) jamais ecrits", df)
     # aller-retour : on relit ce qu'on a ecrit

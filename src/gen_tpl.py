@@ -357,6 +357,7 @@ def zone_in(z):
         o["lswp"] = z.get("sweep")   # 1.15.13 : balayage : points [x, y, z] que le point vise parcourt, vitesse (m/s), fin du trajet (aller-retour ou boucle)
         o["lspd"] = z.get("speed")
         o["lloop"] = z.get("loop")
+        o["lbm"] = z.get("beam")     # 1.17.31 : faisceau visible : 0 (aucun) a 2
         o["lgrp"] = z.get("group")   # 1.15.70 : groupe de projecteurs (allumes / eteints ensemble par le DJ)
     if v == "image" and t != "image":   # 1.12.36 : tableau-portail, tableau-commande, tableau qui joue une radio ou une musique : l'image est dans pic
         o["pic"] = sstr(z.get("image"))
@@ -538,6 +539,8 @@ def zone_out(o):
                 r["loop"] = "cycle"
         if o.get("lgrp"):   # 1.15.70 : groupe de projecteurs
             r["group"] = o["lgrp"]
+        if o.get("lbm") is not None and o["lbm"] != 1:
+            r["beam"] = o["lbm"]
     elif t == "model" or o.get("mdl"):   # 1.12.39
         r["model"] = o.get("mdl") or ""
         if o.get("mscale") is not None and o.get("mscale") != 1:
@@ -712,6 +715,9 @@ def clean_zones(zones, profile, msgs=None):
             gp = _slug(z.get("lgrp")) if isinstance(z.get("lgrp"), str) else ""   # 1.15.70 : groupe : minuscules, chiffres, - et _, 40 caracteres ; ecrit seulement s'il est rempli, comme core.js
             if gp:
                 d["lgrp"] = gp
+            lb = num(z.get("lbm"), 1, 0, 2)   # 1.17.31 : faisceau visible, comme core.js
+            if lb != 1:
+                d["lbm"] = lb
         if (t == "url" or img or act == "url") and z.get("frame") is True:   # 1.12.3 : fenetre flottante (lien ouvert dans la page ; 1.12.34 : aussi pour le lien d'un tableau image) ; ecrit seulement s'il est vrai, comme core.js
             d["frame"] = True
         if img:   # lien facultatif d'un tableau (page ouverte au clic ou a E) : ecrit seulement s'il est rempli, comme core.js

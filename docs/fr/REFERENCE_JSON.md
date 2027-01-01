@@ -140,8 +140,8 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | `modelLazy`    | nombre    | `150`      | distance en mètres (de 0 à 500) à laquelle le fichier `.glb` d'une zone `model` se charge ; `0` : tous chargés au départ, sans plafond ; réglé aussi par le curseur du viewer, section Promenade (§ 5.23) | `--model-lazy`                      |
 | `ambient`      | nombre    | `1`        | niveau de l'éclairage de base de la région, de 0 à 1 : `1` = comme avant ; moins, la région est plus sombre et les projecteurs (zones `light`) ressortent (§ 5.25) | `--ambient`                         |
 | `oarMaxLights` | entier    | `10`       | 1.15.245 : nombre de lumières de l'OAR allumées en même temps (1 au moins ; maximum selon la carte graphique, de 20 à 200, depuis la 1.15.294 ; avant la 1.15.268 : de 1 à 8, défaut 4), clé à écrire à la main (`MANUEL.md` § 5.26) | (aucune) |
-| `maxSpots` | entier | `8` | 1.17.27 : nombre de projecteurs (zones `light`) allumés en même temps, de 1 à 16 (4 avant), clé à écrire à la main (`MANUEL.md` § 5.25) | (aucune) |
-| `beams` | nombre | `1` | 1.17.30 : faisceaux visibles des projecteurs, de 0 (aucun) à 2, clé à écrire à la main (`MANUEL.md` § 5.25) | (aucune) |
+| `maxSpots` | entier | `8` | 1.17.27 : nombre de projecteurs (zones `light`) allumés en même temps, de 1 à 16 (4 avant) ; mode « Zones », **Lumières…** (`MANUEL.md` § 5.25, § 7.77) | (aucune) |
+| `beams` | nombre | `1` | 1.17.30 : faisceaux visibles des projecteurs, de 0 (aucun) à 2 ; mode « Zones », **Lumières…** (`MANUEL.md` § 5.25, § 7.77) | (aucune) |
 | `oarRange`     | nombre    | `1`        | 1.15.294 : portée des lumières de l'OAR multipliée (de 1 à 5), clé à écrire à la main (`MANUEL.md` § 5.26) | (aucune) |
 | `oarLight`     | nombre    | `0.2`      | 1.16.42 : 0.2 par défaut, et un `1` écrit par une version plus ancienne vaut 0.2 ; 1.15.104 : force de départ des lumières de l'OAR (`NOM.lights.json`, § 11.13), de 0 à 3 : `1` = l'intensité de l'OAR ; le curseur « Lumières OpenSim » de Réglages part de cette valeur × 100 % ; le choix du visiteur reste prioritaire (`MANUEL.md` § 5.26) | `--oar-light`                       |
 | `night`        | oui / non | `false`    | 1.15.87 : la région s'ouvre de nuit (éclairage de base à 15 %, ciel bleu nuit) ; le visiteur peut décocher la case Nuit de Réglages (`MANUEL.md` § 5.27) | `--night`, `--no-night`             |
@@ -260,6 +260,7 @@ Une clé inconnue, ou qui ne sert pas à cette zone, est ignorée et signalée :
 | `speed`       | nombre    | `2`                       | `light` avec `sweep`         | vitesse du point visé en mètres par seconde, de 0,05 à 50 (§ 5.25)                                            |
 | `loop`        | texte     | `"pingpong"`              | `light` avec `sweep`         | fin du trajet : `"pingpong"` (aller-retour) ou `"cycle"` (du dernier point on revient au premier) (§ 5.25)    |
 | `group`       | texte     | (absente)                 | `light`                      | groupe de projecteurs : minuscules, chiffres, `-` et `_`, 40 caractères ; le DJ allume ou éteint le groupe d'un clic ; la régie et les scènes le nomment `@GROUPE` (§ 5.25) |
+| `beam`        | nombre    | `1`                       | `light`                      | 1.17.31 : faisceau visible de ce projecteur, de 0 (aucun) à 2 ; multiplié par la clé `beams` de la région (§ 5.25) |
 
 Largeur et hauteur (`w`, `h`) :
 

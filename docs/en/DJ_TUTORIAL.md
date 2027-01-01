@@ -374,6 +374,8 @@ Requirements: presence server, and **known durations**. For a list of several vi
 
 **The beams show in the air** (1.17.30), above all at night: impose the night (3.1) or open the region at night. The stronger the spotlight and the narrower its angle (8 to 12 degrees), the sharper the beam. Each visitor can set the effect: **Settings**, **Spotlight beams**.
 
+Creator: everything is set in **Menu**, **Objects**, **Zones** (1.17.31). With no zone chosen, **Lights…**: night, base lighting, beams, number of spotlights. With a spotlight chosen, **Settings**: **Visible beam**. A wall stops the light and the beam: a spotlight goes in front of the wall or below the ceiling, not inside.
+
 **In the file.** Fixed, aimed at a point:
 
 ```json

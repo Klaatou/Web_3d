@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.31 - Projecteurs : murs, face éclairée, réglages dans « Zones »
+- Demandé par Klaatou. **Un mur arrête la lumière d'un projecteur et son faisceau**, comme pour les lampes de l'OAR ; même case dans Réglages, renommée. **Change une région existante** : un projecteur posé dans un mur ou derrière lui n'éclaire plus la pièce.
+- **Le faisceau part de la face du projecteur**, plus d'une pointe ; cette face brille de sa couleur quand il est allumé.
+- **Mode « Zones », « Lumières… »** : nuit, éclairage de base, faisceaux, nombre de projecteurs, écrits dans `NOM.config.json`. **Faisceau visible** dans les réglages de chaque projecteur (clé `beam`).
+- **Corrigé** : fenêtre Mer, **Annuler** laissait à l'écran un trou ajouté quand le fichier n'en avait aucun (depuis la 1.17.20).
+- Coût mesuré sans carte graphique : 13 ms par image et par faisceau vu de près, contre 5 avant.
+- Tests : `tests/faisceaux_murs.py` (nouveau), `tests/zone_light.py`, `tests/zones_mer.py`, `tests/faisceaux.py`. **Non essayé** : Windows, Edge, une vraie carte graphique.
+
 ### 01/01/2027 : 1.17.30 - Les faisceaux se voient
 - Demandé par Klaatou. **Le faisceau de chaque projecteur se voit dans l'air**, de sa couleur ; il suit sa force, son balayage et les réglages du DJ. Vif la nuit, presque invisible en plein jour.
 - **Réglages, « Faisceaux des projecteurs »** : de 0 à 200 %. Clé `beams` de `NOM.config.json` pour la région. Coupés en rendu léger.

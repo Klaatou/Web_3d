@@ -380,7 +380,7 @@ To change all the lights with a click (on, off, color, strength, movement), or t
 5. **For music and waits**, write the scenes by hand in `NOM.scenes.json`, next to `NOM.zones.json`: a scene has a `name` and a list `do` of commands, for example `"light @plateau off"` or `"light @plateau color red strength 200"`.
 6. Copy the two files to your site, reload the page and open the **DJ** window: each scene has its **▶ Play** button.
 
-**A scene does not light everything?** Each visitor sees eight spotlights at a time, the nearest to him. For a hall with more: `"maxSpots": 12` in `NOM.config.json` (16 at most).
+**A scene does not light everything?** Each visitor sees eight spotlights at a time, the nearest to him. For a hall with more: **Menu**, **Objects**, **Zones**, **Lights…**, **Spotlights on together** (16 at most), then **Save**.
 
 **The others do not see my colors?** The presence server must be 1.17.23 or later. To turn on and off, 1.15.70 is enough.
 
@@ -800,6 +800,8 @@ Several images dropped together make a slideshow.
 **To make the light of a spotlight move**: choose it, look at the floor or the wall, **Add a point to the sweep**, look elsewhere, start again. Speed: in **Settings**.
 
 **To set the sea**: **Menu**, **Zones**, **Sea…**: level, color, waves. A cellar is flooded? Aim at its floor, **Add a hole here**, set the radius; several holes for a long cellar. Then **Save**.
+
+**To see the beams of the spotlights**: **Menu**, **Objects**, **Zones**, **Lights…**: tick **The region opens at night**, set the beams. Then **Save**.
 
 **To change one**: choose it, then **Settings**. **Copy** makes a second one next to it, **Delete** removes it.
 

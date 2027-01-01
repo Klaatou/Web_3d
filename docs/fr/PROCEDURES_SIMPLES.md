@@ -380,7 +380,7 @@ Pour changer toutes les lumières d'un clic (allumées, éteintes, couleur, forc
 5. **Pour la musique et les attentes**, écris les scènes à la main dans `NOM.scenes.json`, à côté de `NOM.zones.json` : une scène a un `name` et une liste `do` de commandes, par exemple `"light @plateau off"` ou `"light @plateau color red strength 200"`.
 6. Copie les deux fichiers sur ton site, recharge la page et ouvre la fenêtre **DJ** : chaque scène a son bouton **▶ Jouer**.
 
-**Une scène n'allume pas tout ?** Chaque visiteur voit huit projecteurs à la fois, les plus proches de lui. Pour une salle qui en a plus : `"maxSpots": 12` dans `NOM.config.json` (16 au plus).
+**Une scène n'allume pas tout ?** Chaque visiteur voit huit projecteurs à la fois, les plus proches de lui. Pour une salle qui en a plus : **Menu**, **Objets**, **Zones**, **Lumières…**, **Projecteurs allumés ensemble** (16 au plus), puis **Enregistrer**.
 
 **Les autres ne voient pas mes couleurs ?** Le serveur de présence doit être en 1.17.23 ou plus. Pour allumer et éteindre, la 1.15.70 suffit.
 
@@ -800,6 +800,8 @@ Plusieurs images glissées ensemble font un diaporama.
 **Pour faire bouger la lumière d'un projecteur** : le choisir, regarder le sol ou le mur, **Ajouter un point au balayage**, regarder ailleurs, recommencer. Vitesse : dans **Réglages**.
 
 **Pour régler la mer** : **Menu**, **Zones**, **Mer…** : niveau, couleur, vagues. Une cave est noyée ? Viser son sol, **Ajouter un trou ici**, régler le rayon ; plusieurs trous pour une cave en longueur. Puis **Enregistrer**.
+
+**Pour voir les faisceaux des projecteurs** : **Menu**, **Objets**, **Zones**, **Lumières…** : cocher **La région s'ouvre de nuit**, régler les faisceaux. Puis **Enregistrer**.
 
 **Pour en changer une** : la choisir, puis **Réglages**. **Copier** en fait une deuxième à côté, **Supprimer** l'enlève.
 
