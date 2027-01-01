@@ -407,7 +407,7 @@ def log(kind, room, who, extra=""):
 
 class Peer:
     __slots__ = ("guide", "ver", "ver_t", "id", "ws", "name", "color", "p", "yaw", "last", "ip", "chat_times", "spectator", "uidh", "t0", "zone_t", "room", "color_t", "av", "av_t", "gait", "cm", "cm_t", "dance", "dance_t", "hist_t",
-                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "radiocut_t", "obj_t", "door_t", "sit", "lie", "inc", "creator", "imp_t", "touched", "fly", "glb", "glbup", "glb_t", "glb_task")
+                 "wall0", "walk_s", "walk0", "vname", "label", "name_t", "radio", "radio_t", "idle", "dm_times", "rtc_times", "live", "live_t", "dj", "djurls", "mod_t", "sync_t", "light_t", "lset_t", "lset_log", "radiocut_t", "obj_t", "door_t", "sit", "lie", "inc", "creator", "imp_t", "touched", "fly", "glb", "glbup", "glb_t", "glb_task")
 
     def __init__(self, pid, ws, name, color, ip, spectator, uidh, room):
         self.id, self.ws, self.name, self.color, self.ip = pid, ws, name, color, ip
@@ -440,6 +440,7 @@ class Peer:
         self.live, self.live_t, self.dj = set(), 0.0, False      # 1.13.21 : flux « direct » de la zone radio ou il se trouve, heure de la derniere demande, micro coupe par un DJ en direct
         self.mod_t = 0.0      # 1.13.24 : heure de la derniere demande de moderation (cadence propre)
         self.sync_t = 0.0      # 1.14.13 : heure de la derniere demande de playlist commune (cadence propre)
+        self.lset_t, self.lset_log = 0.0, 0.0   # 1.17.23 : reglage d'un projecteur : derniere demande, derniere ligne au journal
         self.light_t = 0.0     # 1.15.34 : heure de la derniere demande projecteur (cadence propre)
         self.radiocut_t = 0.0  # 1.15.36 : heure de la derniere demande radio DJ (cadence propre ; 1.15.40 : distincte de radio_t, le titre radio)
         self.idle = False      # 1.10.37 : promeneur muet (aucune position depuis --idle-walk minutes) : ni compté ni montré, garde sa place
@@ -980,6 +981,8 @@ SYNC: dict = {}         # 1.14.13 : salon -> {(zone, liste): {"t0": instant serv
 SYNC_ZONES_MAX = 64     # 1.14.13 : etats de playlist commune par salon au plus
 SYNC_LIVE_MAX_S = 43200  # 1.14.13 : un live sans duree annoncee s'arrete seul apres 12 h
 LIGHT: dict = {}         # 1.15.34 : salon -> {zone : True} pour les projecteurs eteints par le DJ ; absent = allume (defaut)
+LSET: dict = {}          # 1.17.23 : salon -> {zone : {c, i, b}} : projecteurs regles en direct par le DJ ; absent = reglages du createur
+LSET_ZONES_MAX = 256   # 1.17.23 : projecteurs regles par salon au plus
 LIGHT_ZONES_MAX = 64   # 1.15.34 : projecteurs eteints par salon au plus (comme SYNC)
 RADIOCUT: dict = {}      # 1.15.36 : salon -> {zone : True} pour les radios coupees par le DJ ; absent = joue (defaut)
 RADIOCUT_ZONES_MAX = 64   # 1.15.36 : radios coupees par salon au plus (comme LIGHT)
@@ -2309,6 +2312,64 @@ def light_list(room):
     return [{"zone": z, "off": True} for z in sorted(d)]
 
 
+def lset_list(room):
+    """1.17.23 : projecteurs regles en direct dans le salon, [{zone, c?, i?, b?}] ; toujours une liste : la page sait ainsi que le serveur connait ce message."""
+    return [dict(v, zone=z) for z, v in sorted(LSET.get(room, {}).items())]
+
+
+def lset_clean(e):
+    """1.17.23 : reglages valides d'un element de la demande : c '#rrggbb', i 0,05 a 20, b {on, v 0,05 a 50 m/s, p metres parcourus} ; b recoit l'heure du serveur (t)."""
+    def nb(x, lo, hi):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and lo <= x <= hi
+    o, c, b = {}, e.get("c"), e.get("b")
+    if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c):
+        o["c"] = c.lower()
+    if nb(e.get("i"), 0.05, 20):
+        o["i"] = round(e["i"], 3)
+    if isinstance(b, dict) and isinstance(b.get("on"), bool) and nb(b.get("v"), 0.05, 50) and nb(b.get("p"), 0, 1e6):
+        o["b"] = {"on": b["on"], "v": round(b["v"], 3), "p": round(b["p"], 3), "t": round(time.time(), 3)}
+    return o
+
+
+async def lset_request(peer, room, m):
+    """1.17.23 : couleur, force et balayage des projecteurs, en direct. {t:'lightset', l:[{zone, c?, i?, b?} ou {zone, off:true}], key?}, 64 elements au plus, memes droits que light ;
+    ce qui n'est pas donne reste ; off : retour aux reglages du createur ; tout le salon recoit {t:'lightset', l:[{zone, ...etat entier}]} ; erreurs : lighterr (key, rate, full) ; oublie quand le salon se vide."""
+    now_m = time.monotonic()
+    if now_m - peer.lset_t < 0.1:
+        return
+    peer.lset_t = now_m
+    items, seen = [], set()
+    for e in (m.get("l") if isinstance(m.get("l"), list) else [])[:64]:
+        z = clean_text(e.get("zone"), 64) if isinstance(e, dict) and isinstance(e.get("zone"), str) else ""
+        v = None if z and e.get("off") is True else (lset_clean(e) if z else {})
+        if z and z not in seen and v != {}:
+            seen.add(z)
+            items.append((z, v))
+    if not items:
+        return
+    key = m.get("key") if isinstance(m.get("key"), str) else ""
+    why = "" if DJS.get(room) == peer.id else vkey_check(peer.ip, room, key, m.get("cr"))
+    d = LSET.get(room, {})
+    if not why and len(set(d) | {z for z, v in items if v}) > LSET_ZONES_MAX:
+        why = "full"
+    if why:
+        await send_safe(peer.ws, json.dumps({"t": "lighterr", "zone": items[0][0], "why": why}))
+        return
+    d = LSET.setdefault(room, {})
+    for z, v in items:
+        if v is None:
+            d.pop(z, None)
+        else:
+            d[z] = dict(d.get(z, {}), **v)
+    out = [dict(d.get(z, {}), zone=z) for z, v in items]
+    if not d:
+        LSET.pop(room, None)
+    await broadcast(room, {"t": "lightset", "l": out, "now": round(time.time(), 3)})
+    if now_m - peer.lset_log >= 5 or any(v is None for z, v in items):   # un curseur glisse envoie plusieurs messages par seconde : une ligne au plus toutes les 5 s
+        peer.lset_log = now_m
+        log(_tr("py.presence.ev.sync"), room, peer.who(), "lightset " + ",".join(z for z, v in items))
+
+
 async def light_request(peer, room, m):
     """1.15.34 : projecteurs par le DJ. {t:'light', zone, op:'get'|'on'|'off', key?} (1.15.70 : ou zones:[...] avec on / off, un groupe) : get : reponse {t:'light', zone, off, now} a l'appelant seul ; on / off : avec la cle du salon (celle du journal des visites et du mode orateur), tout le salon recoit {t:'light', zone, off, now} ; erreurs {t:'lighterr', zone, why} : key, rate, full ; la cle n'est jamais journalisee ; un salon vide efface ses projecteurs eteints a la deconnexion du dernier visiteur (voir finally)."""
     now_m = time.monotonic()
@@ -2780,7 +2841,7 @@ async def handler(ws):
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm, "maxchat": OPTS.max_chat,
                                   "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), "mute": bool(MUTED.get(room)),
                                   "vers": vers_list(room), "pose": bool(OPTS.objects_dir),
-                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "radiocut": radiocut_list(room), "doors": doors_welcome(room), "avmax": OPTS.avatar_max_mb, **objs_welcome(room)},
+                                  "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "lightset": lset_list(room), "radiocut": radiocut_list(room), "doors": doors_welcome(room), "avmax": OPTS.avatar_max_mb, **objs_welcome(room)},
                                  separators=(",", ":")))
         log(_tr("py.presence.ev.connect"), room, peer.who(), _tr("py.presence.ev.guide") if guide else "spectateur" if spectator else _tr("py.presence.promeneur_0_dans_le_salon", len(walkers(room))))
         if not spectator:
@@ -2860,6 +2921,8 @@ async def handler(ws):
                 await sync_request(peer, room, m)
             elif t == "light":     # 1.15.34 : projecteurs par le DJ (permis aux spectateurs : ils voient aussi)
                 await light_request(peer, room, m)
+            elif t == "lightset":  # 1.17.23 : couleur, force et balayage des projecteurs (permis aux spectateurs, comme light)
+                await lset_request(peer, room, m)
             elif t == "radiocut":  # 1.15.36 : radios par le DJ, sans stream (permis aux spectateurs : ils ecoutent aussi)
                 await radiocut_request(peer, room, m)
             elif t == "creator":      # 1.15.265 : {t:'creator', creator:bool, noEdit, noDrive} : cle du salon saisie ou effacee apres l'arrivee (permis aux spectateurs)
@@ -3325,6 +3388,7 @@ async def handler(ws):
                     asyncio.ensure_future(g.ws.close())
                 if not ROOMS.get(room):      # 1.10.35 : deux deconnexions en meme temps (arret du serveur) : l'autre finally a pu supprimer le salon pendant le broadcast
                     ROOMS.pop(room, None)
+                LSET.pop(room, None)       # 1.17.23 : salon vide : les projecteurs reprennent les reglages du createur
                 LIGHT.pop(room, None)      # 1.15.34 : salon vide : les projecteurs eteints sont oublies (defaut allume au prochain salon)
                 RADIOCUT.pop(room, None)   # 1.15.36 : salon vide : les radios coupees sont oubliees (defaut joue au prochain salon)
                 OBJ_HOLD.pop(room, None)

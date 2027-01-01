@@ -1575,7 +1575,7 @@ const audioArbitre = () => {
 };
 const srcPref = k => { const y = srcFrameOn(); if (y && document.querySelector('#frameWin iframe[data-stream]')) zoneFrameClose();   /* 1.13.59 : un geste sur une source ferme la fenetre qui joue un flux (elle ne peut pas etre arretee : elle jouerait avec la page) */ SRC.yt = false; SRC.pref = k; if (!VIS[k]) { srcSetFlag(k, true); visSave(); } audioArbitre(); if (y) srcRefresh(); };   // 1.12.22 : un geste sur une source reprend la main sur la fenetre YouTube (la page ne peut pas arreter le lecteur : il continue)   // un geste du visiteur sur une source (choix d'un flux, piste suivante, clic sur un ecran) la rend prioritaire
 srcRefresh = () => { RADIO.refresh(); MUSIC.refresh(); AMB.refresh(); };
-if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onAmbient = L => AMB.set(L); viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onSyncErr = e => toast(tr('page.vc.live.err.' + (['key', 'rate', 'full', 'none', 'url', 'len'].includes(e.why) ? e.why : 'off'))); viewer.onLight = () => { if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onLightErr = e => toast(tr('page.vc.light.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onRadioCut = () => { if (CTL.vcDraw) CTL.vcDraw(); RADIO.refresh(); }; viewer.onRadioCutErr = e => toast(tr('page.vc.radio.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
+if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onAmbient = L => AMB.set(L); viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onSyncErr = e => toast(tr('page.vc.live.err.' + (['key', 'rate', 'full', 'none', 'url', 'len'].includes(e.why) ? e.why : 'off'))); viewer.onLight = viewer.onLightSet = () => { if (CTL.vcDraw) CTL.vcDraw(); if (CTL.djDraw) CTL.djDraw(); if (CTL.prjMaj) CTL.prjMaj(); }; viewer.onLightErr = e => toast(tr('page.vc.light.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onRadioCut = () => { if (CTL.vcDraw) CTL.vcDraw(); RADIO.refresh(); }; viewer.onRadioCutErr = e => toast(tr('page.vc.radio.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
 viewer.onVideoTalk = (z, g, d) => { if (z && (!vZ || vZ.id !== z.id)) SRC.pref = null; vZ = z; vG = g; vD = d || 0; audioArbitre(); };   // 1.12.21 : l'ecran a son le plus proche (core.js) entre dans l'arbitrage
 // 1.13.68 : petites parentheses au-dessus de la zone dont on entend reellement la source (flux ou piste qui joue, volume > 0) ; --no-pulse les retire
 if (C.walk && C.pulse !== false) { let heard = ''; setInterval(() => { const w = SRC.win, z = w === 'radio' && RADIO.playing() && RADIO.level() > 0 ? rZ : w === 'music' && MUSIC.playing() && MUSIC.level() > 0 ? mZ : null, id = z ? z.id : ''; if (id !== heard) { heard = id; viewer.setHeard(id); } }, 300); }
@@ -3314,6 +3314,38 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     F.oninput = () => { Ft.textContent = tr('page.lum.force', F.value + ' %'); envoie({ i: F.value / 100 }); }; O.oninput = () => { Ot.textContent = tr('page.lum.range', i18nNum(Number(O.value), 1) + ' m'); envoie({ r: Number(O.value) }); }; F.onchange = O.onchange = e => { e.target.blur(); };
     lum = { ref, corps, maj }; maj(); viewer.lumMontre(ref);
   };
+  // 1.17.23 : reglages en direct d'un projecteur ou d'un groupe, ouverts par « Regler » de la fenetre DJ ; vus de tous aussitot, quatre envois par seconde au plus ; rien n'est ecrit dans les fichiers
+  let prjT = -1e9;   // heure du dernier envoi, commune a toutes ces fenetres : le serveur jette un reglage arrive moins de 0,1 s apres le precedent du meme visiteur
+  CTL.prjMaj = () => { if (lum && lum.prj) lum.maj(); };
+  CTL.prjOuvre = (ids, nom, droit, cle) => {
+    viewer.reglageFin(); const corps = regCorps(nom), el = (n, o, ...c) => { const e = Object.assign(document.createElement(n), o || {}); e.append(...c); return e; };
+    const bt = (act, txt, f) => { const b = el('button', { type: 'button', textContent: txt, onmousedown: e => e.preventDefault(), onclick: e => { e.stopPropagation(); f(); } }); b.dataset.act = act; return b; };
+    const rang = (...c) => { const r = el('div', { className: 'pickActs' }, ...c); r.style.alignItems = 'center'; return r; };
+    let att = null, tm = 0, touche = -1e9, dit = -1e9, run = false, sweep = false;
+    const dis = r => { const k = { off: 'page.vc.light.err.off', key: 'page.vc.live.err.nokey', old: C.Creator ? 'page.prj.old.crea' : 'page.prj.old' }[r]; if (k && performance.now() - dit > 8000) { dit = performance.now(); toast(tr(k), 8000); } };
+    const part = () => { clearTimeout(tm); tm = 0; if (!att) return; const w = 250 - (performance.now() - prjT); if (w > 0) { tm = setTimeout(part, w); return; } prjT = performance.now(); const x = att; att = null; dis(viewer.lightSetCmd(ids, x.fin ? null : x, cle())); };
+    const envoie = x => { touche = performance.now(); att = x.fin ? x : Object.assign(att && !att.fin ? att : {}, x); part(); };
+    const note = el('div'), go = bt('prj:go', '', () => envoie(run ? { b: 'stop' } : { b: 'go', v: vit(Vi.value) })), fin = bt('prj:fin', tr('page.prj.back'), () => envoie({ fin: 1 })); fin.title = tr('page.prj.back.tip');
+    const pal = el('input', { type: 'color', id: 'prjC' }), code = el('input', { type: 'text', id: 'prjHex', maxLength: 7, size: 8 }), F = el('input', { type: 'range', id: 'prjI', min: 0, max: 100, step: 1 }), Vi = el('input', { type: 'range', id: 'prjV', min: 0, max: 100, step: 1 }), Ft = el('div'), Vt = el('div'), rond = el('div', { textContent: tr('page.prj.round') });
+    const net = v => Number(v.toPrecision(2)), force = k => net(0.05 * Math.pow(400, k / 100)), vit = k => net(0.1 * Math.pow(500, k / 100));   // curseurs a pas de plus en plus grands : 5 % a 2000 %, 0,1 a 50 m/s
+    const fTxt = v => { Ft.textContent = tr('page.lum.force', Math.round(v * 100) + ' %'); F.setAttribute('aria-valuetext', Math.round(v * 100) + ' %'); }, vTxt = v => { Vt.textContent = tr('page.prj.speed', i18nNum(v, v < 1 ? 2 : 1)); };
+    pal.title = tr('page.lum.color'); code.title = tr('page.lum.code'); F.style.width = Vi.style.width = '100%'; F.setAttribute('aria-label', tr('page.lum.force', '')); Vi.setAttribute('aria-label', tr('page.prj.speed', ''));
+    const teintes = TEINTES.map(([n, c]) => { const b = bt('prj:c:' + n, tr('page.lum.c.' + n), () => { envoie({ c }); pal.value = code.value = c; }); b.dataset.c = c; b.style.borderLeft = '14px solid ' + c; return b; });
+    corps.append(note, el('div', { textContent: tr('page.lum.color') }), rang(...teintes), rang(pal, code), Ft, F, rang(go), rond, Vt, Vi, rang(fin));
+    const maj = () => {
+      if (!lum || lum.maj !== maj) return; const d = viewer.lightSetInfo(ids); if (!d || !droit()) { clearTimeout(tm); regFerme(); return; }
+      note.textContent = d.cut ? tr('page.prj.cut') : d.off ? tr('page.prj.off') : ''; note.hidden = !note.textContent; run = d.run; sweep = d.sweep; rond.hidden = !d.round; fin.disabled = !d.mod;
+      const s = tr(run ? 'page.prj.stop' : 'page.prj.go'); if (go.textContent !== s) go.textContent = s;
+      for (const b of teintes) { const la = b.dataset.c === d.c, x = (la ? '\u25cf ' : '') + tr('page.lum.c.' + b.dataset.act.slice(6)); if (b.textContent !== x) b.textContent = x; b.setAttribute('aria-pressed', la ? 'true' : 'false'); }
+      if (att || performance.now() - touche < 700) return;   // un reglage est en route : les curseurs ne reviennent pas en arriere
+      const act = document.activeElement; if (act !== code) code.value = d.c; if (pal.value !== d.c) pal.value = d.c; if (act !== F) { F.value = Math.round(100 * Math.log(d.i / 0.05) / Math.log(400)); fTxt(d.i); } if (act !== Vi && d.sweep) { Vi.value = Math.round(100 * Math.log(d.v / 0.1) / Math.log(500)); vTxt(d.v); }
+    };
+    pal.oninput = () => { code.value = pal.value; envoie({ c: pal.value }); }; code.onchange = () => { const v = code.value.trim().toLowerCase().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/.test(v)) { pal.value = v; envoie({ c: v }); } code.blur(); maj(); };
+    F.oninput = () => { const v = force(F.value); fTxt(v); envoie({ i: v }); }; Vi.oninput = () => { const v = vit(Vi.value); vTxt(v); if (sweep) envoie({ v }); }; F.onchange = Vi.onchange = e => e.target.blur();
+    Vi.value = 48; vTxt(vit(48)); lum = { prj: true, corps, maj }; maj();
+    if (!reg || reg.style.left) return; const dj = [...document.querySelectorAll('.vcWin')].find(x => !x.hidden), g = dj && dj.getBoundingClientRect();   // a cote de la fenetre DJ, pas dessus, tant que le DJ ne l'a pas placee lui-meme
+    if (g && g.left - reg.offsetWidth - 10 >= 0) regPose(g.left - reg.offsetWidth - 10, g.top);
+  };
   window.addEventListener('glb2html-lum', () => { if (lum && reg && lum.corps.firstChild) lum.maj(); });
   // 1.16.89 : un DJ devient actif, ou s'arrete : la bulle se ferme, le bouton d'import suit, un message
   window.addEventListener('glb2html-dj', e => { const w = viewer.walking; document.getElementById('nameTag').hidden = true; const b = document.getElementById('importGLBBtn'); if (b) b.hidden = !(w && viewer.importAllowed); if (w && !e.detail.muet) toast(tr(e.detail.on ? 'page.dj.lock' : 'page.dj.unlock')); });
@@ -4334,7 +4366,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!vw || vw.w.hidden) return;
     const i = viewer.voiceInfo(), bd = vw.bd; vInfoNow = i;
     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;   // ne pas casser la saisie de la cle ni le curseur de volume ; une case cochee ne bloque pas le redessin (1.13.26 : le bouton Parler restait clair avec « Micro ouvert en continu »)
-    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, orbeOK(), viewer.orbes, i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
+    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id), viewer.lightSetHas(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, orbeOK(), viewer.orbes, i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
     if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
     vSig = sig;
     bd.textContent = '';
@@ -4410,11 +4442,13 @@ if (C.presenceUrl && C.walk && C.chat) {
     const kin = vKin(); if (withKey) { if (document.activeElement !== kin) kin.value = vkGet(); bd.append(kin); }
     const key = () => { const v = kin.value.trim() || vkGet(); vkSet(v); return v; };
     const send = (ids, op) => { if (!key() && !(viewer.voiceInfo().djMe || vkCrea())) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(ids, op, key())) toast(tr('page.vc.light.err.off')); };
+    const regler = (ids, nom) => { const mod = ids.some(viewer.lightSetHas), b = btn(tr('page.prj.set') + (mod ? ' \u25cf' : ''), () => { if (!key() && !(viewer.voiceInfo().djMe || vkCrea())) { toast(tr('page.vc.live.err.nokey')); return; } CTL.prjOuvre(ids, nom, () => viewer.voiceInfo().djMe || vkCrea(), vkGet); }, tr(mod ? 'page.prj.set.mod' : 'page.prj.set.tip')); b.dataset.act = 'prj:set'; return b; };   // 1.17.23 : couleur, force, balayage en direct ; un point : deja change par rapport aux reglages du createur
     const row = (z, box) => {
       const off = !!viewer.lightState(z.id);
       const r = el('div', '', 'vcRow'), lab = z.night ? tr('page.vc.night', tr(off ? 'page.vc.night.st.on' : 'page.vc.night.st.off')) : z.os ? tr('page.vc.light.os', z.os, tr(off ? 'page.vc.light.os.off' : 'page.vc.light.os.on')) : tr('page.vc.light.zone', z.label || z.id, tr(off ? 'page.vc.light.st.off' : 'page.vc.light.st.on'));
       r.append(Object.assign(el('span', lab), { title: lab }));   // 1.15.43 : texte puis bouton sur la meme ligne, bouton en fin de ligne
       const bk = z.night ? (off ? 'page.vc.night.free' : 'page.vc.night.impose') : (off ? 'page.vc.light.on' : 'page.vc.light.off');   // 1.15.87 : nuit : Imposer / Rendre le jour
+      if (!z.night && !z.os) r.append(regler([z.id], tr('page.prj.title', z.label || z.id)));   // 1.17.23
       r.append(btn(tr(bk), () => send(z.id, off ? 'on' : 'off'), tr(bk)));   // 1.15.37 : 1 seul bouton bascule pour les projos
       box.append(r);
     };
@@ -4428,6 +4462,7 @@ if (C.presenceUrl && C.walk && C.chat) {
       const r = el('div', '', 'vcRow'), lab = tr('page.vc.light.grp', g, nOn, gz.length);
       r.append(btn(open ? '\u25be' : '\u25b8', () => { if (open) lightOpen.delete(g); else lightOpen.add(g); vSig = ''; vDraw(); if (CTL.djDraw) CTL.djDraw(); }, tr('page.vc.light.grp.tip')));
       r.append(Object.assign(el('span', lab), { title: lab }));
+      r.append(regler(gz.map(q => q.id), tr('page.prj.title.grp', g, gz.length)));
       r.append(btn(tr(nOn ? 'page.vc.light.grp.off' : 'page.vc.light.grp.on'), () => send(gz.map(q => q.id), nOn ? 'off' : 'on'), tr(nOn ? 'page.vc.light.grp.off' : 'page.vc.light.grp.on')));
       bd.append(r);
       if (open) { const box = el('div', ''); box.style.marginLeft = '1.2em'; for (const q of gz) row(q, box); bd.append(box); }
@@ -4609,7 +4644,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      if (!djw || djw.w.hidden) return; if (!(viewer.voiceInfo().djMe || vkCrea())) { djw.w.hidden = true; return; } // 1.15.39o : fenetre DJ seulement si DJ ou createur
      const i = viewer.voiceInfo(), bd = djw.bd;
      const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;
-     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), orbeOK(), viewer.orbes, SC && SC.map(o => [o.name, o.err]), scRun && [scRun.name, scRun.i], pr.map(p => [p.id, p.name, p.visible])]);
+     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id), viewer.lightSetHas(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), orbeOK(), viewer.orbes, SC && SC.map(o => [o.name, o.err]), scRun && [scRun.name, scRun.i], pr.map(p => [p.id, p.name, p.visible])]);
      if (sig === djSig && bd.firstChild) return;
      djSig = sig; bd.textContent = '';
      const djP = i.djId ? (i.djId === i.me ? null : pr.find(p => p.id === i.djId)) : null;
@@ -4634,9 +4669,9 @@ if (C.presenceUrl && C.walk && C.chat) {
      else bd.append(el('div', tr('page.dj.pl.none'), 'vcTip'));
    };
    CTL.djDraw = () => djDraw();
-   djb.onclick = () => { if (!djw) { djw = vMake(tr('page.dj.title'), tr('page.dj.close')); djw.w.style.height = 'auto'; djw.bd.style.flex = '0 1 auto'; /* 1.15.42 : hauteur selon le contenu */ } djw.w.hidden = !djw.w.hidden; if (!djw.w.hidden) { if (typeof vw !== 'undefined' && vw) vw.w.hidden = true; if (!scRun) scLoad(); djSig = ''; djDraw(); } };   // 1.15.72 : scenes relues a chaque ouverture (sauf pendant une scene)
+   djb.onclick = () => { if (!djw) { djw = vMake(tr('page.dj.title'), tr('page.dj.close')); djw.w.style.height = 'auto'; if (!djw.w.style.width) djw.w.style.width = 'min(440px,94vw)';   /* 1.17.23 : deux boutons par projecteur */ djw.bd.style.flex = '0 1 auto'; /* 1.15.42 : hauteur selon le contenu */ } djw.w.hidden = !djw.w.hidden; if (!djw.w.hidden) { if (typeof vw !== 'undefined' && vw) vw.w.hidden = true; if (!scRun) scLoad(); djSig = ''; djDraw(); } };   // 1.15.72 : scenes relues a chaque ouverture (sauf pendant une scene)
    viewer.onVoice = (() => { const prev = viewer.onVoice; return () => { if (prev) prev(); djDraw(); }; })();
-   setInterval(() => { djb.hidden = !(viewer.voiceInfo().djMe || vkCrea()); djDraw(); }, 1000); // 1.15.39o : bouton DJ seulement si DJ ou createur
+   setInterval(() => { djb.hidden = !(viewer.voiceInfo().djMe || vkCrea()); djDraw(); if (CTL.prjMaj) CTL.prjMaj(); }, 1000); // 1.15.39o : bouton DJ seulement si DJ ou createur
 // 1.13.24 : fenetre « Moderation » pour les createurs : eject / bannissement du salon avec la cle du salon (la meme que le journal des visites et le mode orateur) ;
   // le bouton apparait quand l'adresse porte #mod ou qu'une cle est deja memorisee ; un bannissement pose ici ne vaut que pour ce salon
   const mb = document.getElementById('modBtn');

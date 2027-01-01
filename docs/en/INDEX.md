@@ -29,6 +29,7 @@ This page says **which document to read for what**. The French documents carry t
 | do a DJ live (shared waiting list, live started from the page, pause) | `SIMPLE_PROCEDURES.md` § 15 ("a live in three steps"); `MANUAL.md` § 5.20 |
 | drive the lights, the sounds and the tracks from a window of the PC (control desk) | `DJ_TUTORIAL.md` § 7.3 |
 | run a region as a DJ (quick start, commands, scenes, zone syntaxes, lists built with the scripts, control desk): tutorial for the DJ and creator's memo | `DJ_TUTORIAL.md` |
+| change live the color, the strength or the movement of a spotlight, for everyone | `DJ_TUTORIAL.md` § 3.1; `MANUAL.md` § 5.25 |
 | put, place or add a video screen, a video on a wall (`video` key, video list) | `SIMPLE_PROCEDURES.md` § 17; `MANUAL.md` § 5.21 |
 | cycle through the images of a folder on a picture, for everyone at the same time (`imageFolder`, `every`, `fade`, `shuffle` keys) | `MANUAL.md` § 5.24 |
 | place a small `.glb` model on its own (`model` key, solid, `--model-lazy`) | `SIMPLE_PROCEDURES.md` § 18; `MANUAL.md` § 5.23 |

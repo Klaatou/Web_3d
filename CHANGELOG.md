@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.23 - Spotlights set live by the DJ
+- Asked by Klaatou. **DJ window, "Set" button**, on the line of a spotlight or of a group: color, strength and sweep, seen at once by every visitor, including those who arrive later. Creator or designated DJ, as for turning on and off.
+- **Sweep**: start, stop, change the speed. A spotlight follows its saved path; with no path, it circles around the aimed point. A stop leaves it where it is, a change of speed does not make it jump, and everyone sees the same movement.
+- **"Creator's settings"** gives back the values of the zone. Nothing is written in the files; everything is forgotten when the region empties.
+- **The presence server must be replaced** (`presence_server.py`, new message `lightset`). With an older server, the rest works as before; only the creator sees his settings, and a message says so. An older page ignores these settings.
+- Tests: `tests/projecteurs_direct.py` (new). **Not tried**: Windows, Edge, a real graphics card, the VM.
+
 ### 01/01/2027: 1.17.22 - DJ tutorial: spotlights, sweeps and scenes in the page
 - The tutorial still said to write everything by hand. It now explains how to place and set a spotlight, make it sweep and make a scene of lights in the page (§ 5.5 and § 5.6, and two pointers in the quick start). Documents only, no change of code.
 

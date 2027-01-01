@@ -1,6 +1,6 @@
 # Tutoriel du DJ
 
-*Écrit le 08/12/2026 pour la version 1.15.47, complété le 09/12/2026 (1.15.73 : démarrage rapide, groupes de projecteurs, scènes) et le 01/01/2027 (1.17.22 : projecteurs, balayages et scènes réglés dans la page). Version anglaise : `../en/DJ_TUTORIAL.md`.*
+*Écrit le 08/12/2026 pour la version 1.15.47, complété le 09/12/2026 (1.15.73 : démarrage rapide, groupes de projecteurs, scènes) et le 01/01/2027 (1.17.22 : projecteurs, balayages et scènes réglés dans la page ; 1.17.23 : projecteurs réglés en direct). Version anglaise : `../en/DJ_TUTORIAL.md`.*
 
 Ce document sert à deux personnes (la section « Ce que permet le mode DJ » ci-dessous est pour tous) :
 
@@ -114,7 +114,7 @@ Le mode DJ pilote, **pour tous les visiteurs en même temps**, le son, l'image e
 
 | Possibilité | Ce que ça donne | Le DJ |
 | --- | --- | --- |
-| **Projecteurs** | fixes ou balayants (le balayage suit l'horloge commune : tous les visiteurs voient le même mouvement) | éteint / allume, seul ou par groupe |
+| **Projecteurs** | fixes ou balayants (le balayage suit l'horloge commune : tous les visiteurs voient le même mouvement) | éteint / allume, change la couleur, la force et le mouvement, seul ou par groupe |
 
 ### La danse
 
@@ -146,7 +146,7 @@ La voix du DJ elle-même (le micro) se fait à part, dans la fenêtre **Voix** (
 - **La clé du salon est l'affaire du créateur, pas du DJ.** C'est le créateur qui la saisit (une fois, dans la fenêtre **Voix**) et qui **nomme** le DJ. Un DJ nommé commande tout **sans clé** : ne la lui donne pas, il n'en a pas besoin.
 - **Il faut le serveur de présence** : les ordres du DJ passent par lui. Sans connexion, les boutons répondent « Pas de connexion au serveur de présence ».
 - **Tout ce que tu fais est vu par tous les visiteurs du salon** : une lumière éteinte l'est pour tout le monde, une vidéo lancée démarre au même endroit chez tous.
-- Les réglages restent **en mémoire du serveur** tant qu'il tourne : si le serveur redémarre, les projecteurs se rallument, les radios reviennent, les listes s'arrêtent.
+- Les réglages restent **en mémoire du serveur** tant qu'il tourne : si le serveur redémarre, les projecteurs se rallument avec les réglages du créateur, les radios reviennent, les listes s'arrêtent.
 
 ## 2. Ouvrir la fenêtre DJ
 
@@ -173,6 +173,15 @@ Chaque commande se trouve **sur la ligne de la zone qu'elle commande**, bouton e
 Une ligne par projecteur : « NOM : projecteur allumé » avec **⏻ Éteindre** / **💡 Allumer**. Le bouton bascule. Un projecteur qui balaie (voir 5.5) garde son balayage sur l'horloge commune : éteint puis rallumé, il rejoint le mouvement des autres sans repartir du début.
 
 **Groupes** : des projecteurs qui ont la même clé `group` (5.5) sont réunis sur **une ligne** : « Groupe plateau : 2 / 2 allumés », avec **⏻ Tout éteindre** (tant qu'un projecteur du groupe est allumé) ou **💡 Tout allumer**, et un triangle ▸ qui déplie les projecteurs du groupe un par un. Les projecteurs sans groupe gardent leur ligne.
+
+**Couleur, force et mouvement** (1.17.23) : le bouton **Régler**, sur la ligne d'un projecteur ou d'un groupe, ouvre une petite fenêtre. Tout le monde voit le résultat aussitôt.
+
+- **Couleur** : un clic sur une teinte (rouge, bleu, violet…), ou la palette.
+- **Force** : le curseur ; 100 % est la force normale.
+- **Balayage** : **▶ Lancer le balayage** met la lumière en mouvement, **■ Arrêter le balayage** la laisse où elle est, le curseur règle la vitesse. Sans trajet préparé par le créateur (5.5), elle tourne autour du point visé.
+- **Réglages du créateur** : tout revient comme avant.
+
+Un point (**Régler ●**) signale un projecteur changé. Rien n'est gardé : quand la région se vide, les lumières reprennent les réglages du créateur. Il faut un serveur de présence en 1.17.23 ou plus.
 
 ### 3.2 Radios
 

@@ -1,6 +1,6 @@
 # DJ tutorial
 
-*Written on 08/12/2026 for version 1.15.47, completed on 09/12/2026 (1.15.73: quick start, spotlight groups, scenes) and on 01/01/2027 (1.17.22: spotlights, sweeps and scenes set in the page). French version: `../fr/TUTO_DJ.md`.*
+*Written on 08/12/2026 for version 1.15.47, completed on 09/12/2026 (1.15.73: quick start, spotlight groups, scenes) and on 01/01/2027 (1.17.22: spotlights, sweeps and scenes set in the page; 1.17.23: spotlights set live). French version: `../fr/TUTO_DJ.md`.*
 
 This document serves two people (the section "What the DJ mode can do" below is for everyone):
 
@@ -114,7 +114,7 @@ The DJ mode controls the sound, the picture and the light of a region **for all 
 
 | Feature        | What it gives                                                                                | The DJ         |
 | -------------- | -------------------------------------------------------------------------------------------- | -------------- |
-| **Spotlights** | fixed or sweeping (the sweep follows the shared clock: every visitor sees the same movement) | turns off / on, alone or by group |
+| **Spotlights** | fixed or sweeping (the sweep follows the shared clock: every visitor sees the same movement) | turns off / on, changes the color, the strength and the movement, alone or by group |
 
 ### Dance
 
@@ -146,7 +146,7 @@ The DJ's own voice (the microphone) is handled separately, in the **Voice** wind
 - **The room key is the creator's business, not the DJ's.** The creator enters it (once, in the **Voice** window) and **appoints** the DJ. An appointed DJ controls everything **without a key**: do not give it to him, he does not need it.
 - **The presence server is required**: the DJ's orders go through it. Without a connection, the buttons answer "No connection to the presence server".
 - **Everything you do is seen by all visitors of the room**: a light turned off is off for everyone, a video that is started starts at the same place for all.
-- The settings stay **in the server's memory** while it runs: if the server restarts, spotlights light up again, radios come back, lists stop.
+- The settings stay **in the server's memory** while it runs: if the server restarts, spotlights light up again with the creator's settings, radios come back, lists stop.
 
 ## 2. Opening the DJ window
 
@@ -173,6 +173,15 @@ Each command sits **on the line of the zone it controls**, button at the end of 
 One line per spotlight: "NAME: spotlight on" with **⏻ Turn off** / **💡 Turn on**. The button toggles. A sweeping spotlight (see 5.5) keeps its sweep on the shared clock: turned off then on again, it rejoins the movement of the others without starting over.
 
 **Groups**: spotlights that have the same `group` key (5.5) are gathered on **one line**: "Group plateau: 2 / 2 on", with **⏻ Turn all off** (as long as one spotlight of the group is on) or **💡 Turn all on**, and a triangle ▸ that unfolds the group's spotlights one by one. Spotlights with no group keep their own line.
+
+**Color, strength and movement** (1.17.23): the **Set** button, on the line of a spotlight or of a group, opens a small window. Everyone sees the result at once.
+
+- **Color**: a click on a shade (red, blue, purple…), or the palette.
+- **Strength**: the slider; 100 % is the normal strength.
+- **Sweep**: **▶ Start the sweep** sets the light in motion, **■ Stop the sweep** leaves it where it is, the slider sets the speed. With no path prepared by the creator (5.5), it circles around the aimed point.
+- **Creator's settings**: everything goes back to what it was.
+
+A dot (**Set ●**) marks a changed spotlight. Nothing is kept: when the region empties, the lights go back to the creator's settings. A presence server 1.17.23 or later is needed.
 
 ### 3.2 Radios
 

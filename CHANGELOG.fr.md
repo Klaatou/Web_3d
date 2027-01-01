@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.23 - Projecteurs réglés en direct par le DJ
+- Demandé par Klaatou. **Fenêtre DJ, bouton « Régler »**, sur la ligne d'un projecteur ou d'un groupe : couleur, force et balayage, vus aussitôt par tous les visiteurs, y compris ceux qui arrivent ensuite. Créateur ou DJ désigné, comme pour allumer et éteindre.
+- **Balayage** : lancer, arrêter, changer la vitesse. Un projecteur suit son trajet enregistré ; sans trajet, il tourne autour du point visé. Un arrêt le laisse où il est, un changement de vitesse ne le fait pas sauter, et tous voient le même mouvement.
+- **« Réglages du créateur »** rend les valeurs de la zone. Rien n'est écrit dans les fichiers ; tout est oublié quand la région se vide.
+- **Le serveur de présence est à remplacer** (`presence_server.py`, nouveau message `lightset`). Avec un serveur plus ancien, le reste marche comme avant ; seul le créateur voit ses réglages, et un message le dit. Une page plus ancienne ignore ces réglages.
+- Tests : `tests/projecteurs_direct.py` (nouveau). **Non essayé** : Windows, Edge, une vraie carte graphique, la VM.
+
 ### 01/01/2027 : 1.17.22 - Tutoriel du DJ : projecteurs, balayages et scènes dans la page
 - Le tutoriel disait encore de tout écrire à la main. Il explique maintenant comment poser et régler un projecteur, le faire balayer et fabriquer une scène de lumières dans la page (§ 5.5 et § 5.6, et deux renvois dans le démarrage rapide). Documents seulement, aucun changement de code.
 

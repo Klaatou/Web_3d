@@ -3290,9 +3290,55 @@ function createViewer(container, cfg0, loader) {
   const LIGHT = { off: new Set(), vu: null }, lightEt = id => (LIGHT.vu || LIGHT.off).has(id);   // 1.17.19 : vu : etat essaye par le createur, pour lui seul (fenetre Scenes)
   let onLight = null, onLightErr = null;
   function lightEmit(z) { if (onLight) onLight(z, LIGHT.off.has(z) ? { off: true } : null); }
-  function lightReset() { const old = [...LIGHT.off]; LIGHT.off.clear(); for (const z of old) lightEmit(z); ambientApply(); }   // 1.15.87 : ambientApply : nuit imposee levee
-  function lightWelcome(m) { LIGHT.off.clear(); for (const e of (Array.isArray(m.light) ? m.light : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) LIGHT.off.add(e.zone); for (const z of [...LIGHT.off]) lightEmit(z); lightLast = 0; dirty = true; ambientApply(); }   // 1.15.87 : nuit imposee (NIGHT_ID)
+  function lightReset() { lsetTout([]); P.lset = false; const old = [...LIGHT.off]; LIGHT.off.clear(); for (const z of old) lightEmit(z); ambientApply(); }   // 1.15.87 : ambientApply : nuit imposee levee
+  function lightWelcome(m) { P.lset = Array.isArray(m.lightset); lsetTout(P.lset ? m.lightset : []); LIGHT.off.clear(); for (const e of (Array.isArray(m.light) ? m.light : []).slice(0, 64)) if (e && typeof e.zone === 'string' && e.off === true) LIGHT.off.add(e.zone); for (const z of [...LIGHT.off]) lightEmit(z); lightLast = 0; dirty = true; ambientApply(); }   // 1.15.87 : nuit imposee (NIGHT_ID)
   function lightMsg(m) { if (typeof m.zone !== 'string') return; if (m.off === true) LIGHT.off.add(m.zone); else LIGHT.off.delete(m.zone); lightLast = 0; dirty = true; if (m.zone === NIGHT_ID) ambientApply(); lightEmit(m.zone); }
+  // 1.17.23 : projecteurs regles en direct par le DJ ou le createur (message lightset) : LSET : zone -> { c couleur, i force, b balayage } ; absent = reglages du createur. b = { on, v m/s, p, t } : p metres parcourus
+  // a l'heure t (horloge du serveur) : tous voient le meme point, un changement de vitesse ne fait pas sauter la lumiere, et un arret la laisse ou elle est. Sans trajet enregistre : un cercle autour du point vise.
+  // LSW : zone -> trajet du direct, refait par sweepDj. En mode « Zones » et dans le viewer, les reglages du createur se voient, pas ceux du direct.
+  const LSET = new Map(), LSW = new Map(), LSET0 = {};
+  let onLightSet = null;
+  const lset = z => (zoneEditor || ZED.on ? null : LSET.get(z.id)) || LSET0;
+  function lsetLit(e) {
+    const o = {}, b = e.b, n = (v, a, z) => Math.min(z, Math.max(a, v));
+    if (typeof e.c === 'string' && /^#[0-9a-f]{6}$/i.test(e.c)) o.c = e.c.toLowerCase();
+    if (Number.isFinite(e.i)) o.i = n(e.i, 0.05, 20);
+    if (b && Number.isFinite(b.v) && Number.isFinite(b.p) && Number.isFinite(b.t)) o.b = { on: b.on === true, v: n(b.v, 0.05, 50), p: Math.max(0, b.p), t: b.t };
+    return Object.keys(o).length ? o : null;
+  }
+  function lsetPose(e) {
+    if (!e || typeof e.zone !== 'string') return;
+    const o = lsetLit(e), z = lightZones.find(q => q.id === e.zone); if (o) LSET.set(e.zone, o); else LSET.delete(e.zone);
+    if (z) { sweepDj(z); lightCorps(z); } lightLast = 0; dirty = true;
+  }
+  function lsetTout(L) { for (const z of [...LSET.keys()]) lsetPose({ zone: z }); L.slice(0, 256).forEach(lsetPose); if (onLightSet) onLightSet(); }
+  function lsetMsg(m) { if (Array.isArray(m.l)) { m.l.slice(0, 64).forEach(lsetPose); if (onLightSet) onLightSet(); } }
+  // x : { c }, { i }, { b: 'go' | 'stop' }, { v } ; null : reglages du createur. Rend 'ok', 'off' (pas de connexion), 'key', 'old' (serveur de presence d'avant : le createur seul voit le changement), 'rien'
+  function lightSetCmd(ids, x, key) {
+    const t = lightNowMs(), L = [], on = !!(P.ws && P.ws.readyState === 1 && P.id);
+    for (const id of [...new Set(ids)].slice(0, 64)) {
+      const z = lightZones.find(q => q.id === id), q = { zone: id }; if (!z) continue;
+      if (!x) q.off = true;
+      else {
+        if (x.c) q.c = x.c; if (x.i) q.i = x.i;
+        if (x.b || x.v) { const w = sweepOf(z); if (w || x.b === 'go') q.b = { on: x.b ? x.b === 'go' : !w.b || w.b.on, v: x.v || (w ? w.spd : 2), p: w ? Math.round(lightPar(w, t) * 1000) / 1000 : 0 }; }
+        if (Object.keys(q).length === 1) continue;
+      }
+      L.push(q);
+    }
+    if (!L.length) return 'rien';
+    if (!crF() && !on) return 'off';
+    if (on && (typeof key !== 'string' || (!key && V.djId !== P.id && !crF()))) return 'key';
+    if (on && P.lset) { P.ws.send(JSON.stringify({ t: 'lightset', cr: crF(), l: L, key: key || undefined })); return 'ok'; }
+    if (!crF()) return 'old';
+    for (const q of L) lsetPose(q.off ? { zone: q.zone } : Object.assign({}, LSET.get(q.zone), q, q.b ? { b: Object.assign({ t: t / 1000 }, q.b) } : {}));
+    if (onLightSet) onLightSet(); return on ? 'old' : 'ok';
+  }
+  function lightSetInfo(ids) {
+    const Z = ids.map(id => lightZones.find(q => q.id === id)).filter(Boolean); if (!Z.length) return null;
+    const z = Z[0], s = LSET.get(z.id) || LSET0, W = Z.map(sweepOf).filter(Boolean);
+    return { n: Z.length, c: s.c || z.lcol || '#ffffff', i: s.i || (z.lint === undefined ? 1 : z.lint), v: W.length ? W[0].spd : 2, sweep: W.length > 0, run: W.some(w => !w.b || w.b.on), round: Z.some(q => !q.lswp), mod: Z.some(q => LSET.has(q.id)), off: Z.every(q => lightEt(q.id)), cut: cfg.spots === false };
+  }
   function lightCmd(zone, op, key) {   // 1.15.70 : zone = un identifiant, ou une liste (groupe : allumes / eteints d'un seul message, jamais get)
     if (crF() && (op === 'on' || op === 'off')) {   // 1.15.242 : createur (Creator du config.json) : appliquee ici d'abord, sans serveur de presence ; le serveur, s'il est la, la diffuse aux autres (avec --trust-creator ou la clef du salon)
       for (const z of (Array.isArray(zone) ? zone : [zone]).map(z => String(z).slice(0, 64)).filter(Boolean).slice(0, 64)) lightMsg({ zone: z, off: op === 'off' ? true : undefined });
@@ -3617,6 +3663,7 @@ function createViewer(container, cfg0, loader) {
     else if (m.t === 'syncerr') { if (onSyncErr) onSyncErr({ zone: String(m.zone || '').slice(0, 64), why: String(m.why || '').slice(0, 12) }); }   // 1.14.14 : playlist commune
     else if (m.t === 'light') lightMsg(m);
     else if (m.t === 'door') { if (typeof m.k === 'string') doorFar(m.k, m.open === true, Number(m.c) > 0 ? Number(m.c) : 0); }   // 1.15.272
+    else if (m.t === 'lightset') lsetMsg(m);   // 1.17.23
     else if (m.t === 'lighterr') { if (onLightErr) onLightErr({ zone: String(m.zone || '').slice(0, 64), why: String(m.why || '').slice(0, 12) }); }   // 1.15.34 : projecteurs par le DJ
     else if (m.t === 'radiocut') radioCutMsg(m);
     else if (m.t === 'radiocuterr') { if (onRadioCutErr) onRadioCutErr({ zone: String(m.zone || '').slice(0, 64), why: String(m.why || '').slice(0, 12) }); }   // 1.15.36 : radios par le DJ, sans stream
@@ -7856,12 +7903,23 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const last = pts[pts.length - 1], close = cyc ? Math.hypot(pts[0][0] - last[0], pts[0][1] - last[1], pts[0][2] - last[2]) : 0;
     lightSweep.set(z.id, { pts, cum, cyc, total: cum[cum.length - 1] + close, spd: z.lspd === undefined ? 2 : z.lspd });
   }
+  // 1.17.23 : trajet du direct d'un projecteur : celui du createur, ou un cercle de 32 points perpendiculaire au faisceau, large du tiers de la distance (0,5 a 6 m), a la vitesse et a la place dites par le DJ
+  function sweepRond(z) {
+    const a = z.laim || [z.x, z.y - 1, z.z], d = new THREE.Vector3(a[0] - z.x, a[1] - z.y, a[2] - z.z), L = d.length() || 1, r = Math.min(6, Math.max(0.5, L * 0.35)); if (d.lengthSq() < 1e-8) d.set(0, -1, 0); d.normalize();
+    const u = new THREE.Vector3(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(), v = d.clone().cross(u), pts = [], cum = [0], cote = 2 * r * Math.sin(Math.PI / 32);
+    for (let i = 0; i < 32; i++) { const c = r * Math.cos(i * Math.PI / 16), s = r * Math.sin(i * Math.PI / 16); pts.push([a[0] + u.x * c + v.x * s, a[1] + u.y * c + v.y * s, a[2] + u.z * c + v.z * s]); if (i) cum.push(i * cote); }
+    return { pts, cum, cyc: true, total: 32 * cote, spd: 2 };
+  }
+  function sweepDj(z) { LSW.delete(z.id); const s = LSET.get(z.id); if (s && s.b) LSW.set(z.id, Object.assign({}, lightSweep.get(z.id) || sweepRond(z), { spd: s.b.v, b: s.b })); }
+  const sweepOf = z => (!zoneEditor && !ZED.on && LSW.get(z.id)) || lightSweep.get(z.id);
+  function lightPar(w, tMs) { const period = (w.cyc ? w.total : 2 * w.total) || 1, s = w.b ? w.b.p + (w.b.on ? (tMs / 1000 - w.b.t) * w.spd : 0) : (tMs / 1000) * w.spd; return ((s % period) + period) % period; }   // metres parcourus depuis le premier point
+  function lightCorps(z) { const b = lightBodies.find(q => q.userData.lightZone === z), a = lightAimAt(z, lightNowMs()), d = new THREE.Vector3(a[0] - z.x, a[1] - z.y, a[2] - z.z); if (b && d.lengthSq() > 1e-8) b.quaternion.setFromUnitVectors(AIM_DOWN, d.normalize()); }
   function lightsBuild() {
     for (const p of lightPool) { scene.remove(p.l); scene.remove(p.l.target); p.l.dispose(); }
     lightPool.length = 0;
     lightZones = zones.filter(z => z.type === 'light');
-    lightSweep.clear();
-    for (const z of lightZones) sweepBuild(z);
+    lightSweep.clear(); LSW.clear();
+    for (const z of lightZones) { sweepBuild(z); sweepDj(z); }
     for (let i = 0; i < Math.min(LIGHT_MAX, lightZones.length); i++) {
       const l = new THREE.SpotLight(0xffffff, 0, 20, 0.6, 0.35, 2); scene.add(l); scene.add(l.target);
       lightPool.push({ l, zid: null });
@@ -7872,11 +7930,11 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function lightNowMs() { const s = syNow(); return s !== null ? s * 1000 : Date.now(); }
   // 1.15.13 : point vise d'un projecteur a l'instant tMs (millisecondes, horloge serveur si presence, sinon Date.now() : tous les visiteurs voient le meme balayage) ; sans balayage : le point vise fixe, ou 1 m sous la source
   function lightAimAt(z, tMs) {
-    const w = lightSweep.get(z.id);
+    const w = sweepOf(z);   // 1.17.23 : trajet du direct d'abord
     if (!w) return z.laim || [z.x, z.y - 1, z.z];
     if (w.total <= 0) return w.pts[0];
     const n = w.pts.length, period = w.cyc ? w.total : 2 * w.total;
-    let s = ((tMs / 1000) * w.spd) % period; if (s > w.total) s = period - s;   // aller-retour : on repart en sens inverse
+    let s = lightPar(w, tMs); if (s > w.total) s = period - s;   // aller-retour : on repart en sens inverse
     for (let i = 1; i <= (w.cyc ? n : n - 1); i++) {
       const a = w.pts[i - 1], b = w.pts[i % n], s0 = w.cum[i - 1], s1 = i < n ? w.cum[i] : w.total;
       if (s <= s1 || i === (w.cyc ? n : n - 1)) { const f = s1 > s0 ? Math.min(1, Math.max(0, (s - s0) / (s1 - s0))) : 0; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
@@ -7886,16 +7944,17 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   const AIM_DOWN = new THREE.Vector3(0, -1, 0);
   // 1.15.13 : mouvement du point vise : au plus 30 fois par seconde, seulement pour les projecteurs allumes et les corps visibles pres du visiteur (rien ne bouge dans l'editeur : il montre le trajet)
   function sweepTick(now) {
-    if (!lightSweep.size || zoneEditor || now - sweepLast < 33) return;
+    if ((!lightSweep.size && !LSW.size) || zoneEditor || now - sweepLast < 33) return;
+    const bouge = z => { const w = sweepOf(z); return !!w && (!w.b || w.b.on); };   // 1.17.23 : arrete par le DJ : rien a redessiner
     sweepLast = now;
     const t = lightNowMs(), ref = walking ? W.pos : camera.position;
     for (const p of lightPool) {
       if (!p.zid || p.l.intensity === 0) continue;
-      const z = lightZones.find(q => q.id === p.zid); if (!z || !lightSweep.has(z.id)) continue;
+      const z = lightZones.find(q => q.id === p.zid); if (!z || !bouge(z)) continue;
       const ai = lightAimAt(z, t); p.l.target.position.set(ai[0], ai[1], ai[2]); p.l.target.updateMatrixWorld(); dirty = true;
     }
     if (lightBodyOn) for (const b of lightBodies) {
-      const z = b.userData.lightZone; if (!z || !lightSweep.has(z.id) || lightEt(z.id) || !b.visible || Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) > zoneInfoDist()) continue;   // 1.15.34 : corps d'un projecteur eteint : fige
+      const z = b.userData.lightZone; if (!z || !bouge(z) || lightEt(z.id) || !b.visible || Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) > zoneInfoDist()) continue;   // 1.15.34 : corps d'un projecteur eteint : fige
       const ai = lightAimAt(z, t), dx = ai[0] - z.x, dy = ai[1] - z.y, dz = ai[2] - z.z, dd = Math.hypot(dx, dy, dz) || 1;
       b.quaternion.setFromUnitVectors(AIM_DOWN, new THREE.Vector3(dx / dd, dy / dd, dz / dd)); dirty = true;
     }
@@ -7910,13 +7969,14 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (oarPool.length) { oarTick(ref, off); oarWallTick(now); }   // 1.15.85 : lumieres de l'OAR ; 1.15.278 : murs
     const cand = lightZones.filter(z => !lightEt(z.id)).map(z => ({ z, d: Math.hypot(ref.x - z.x, ref.y - z.y, ref.z - z.z) })).sort((a, b) => a.d - b.d);   // 1.15.34 : un projecteur eteint libere sa place parmi les 4 plus proches
     lightPool.forEach((p, i) => {
-      const z = off || !cand[i] ? null : cand[i].z, zid = z ? z.id : null;
-      if (zid === p.zid && p.sig === (z ? JSON.stringify([z.x, z.y, z.z, z.lcol, z.lint, z.lrng, z.lang, z.lswp ? 1 : z.laim]) : '')) return;
-      p.zid = zid; p.sig = z ? JSON.stringify([z.x, z.y, z.z, z.lcol, z.lint, z.lrng, z.lang, z.lswp ? 1 : z.laim]) : '';
+      const z = off || !cand[i] ? null : cand[i].z, zid = z ? z.id : null, dj = z ? lset(z) : LSET0;   // 1.17.23 : dj : reglages du direct
+      const sig = z ? JSON.stringify([z.x, z.y, z.z, z.lcol, z.lint, z.lrng, z.lang, z.lswp ? 1 : z.laim, dj]) : '';
+      if (zid === p.zid && p.sig === sig) return;
+      p.zid = zid; p.sig = sig;
       if (!z) { p.l.intensity = 0; dirty = true; return; }
       p.l.position.set(z.x, z.y, z.z);
       const ai = lightAimAt(z, lightNowMs()); p.l.target.position.set(ai[0], ai[1], ai[2]);   // 1.15.13 : fixe ou, avec un balayage, le point du moment (ensuite suivi par sweepTick)
-      p.l.color.set(z.lcol || '#ffffff'); p.l.intensity = LIGHT_K * (z.lint === undefined ? 1 : z.lint);
+      p.l.color.set(dj.c || z.lcol || '#ffffff'); p.l.intensity = LIGHT_K * (dj.i || (z.lint === undefined ? 1 : z.lint));
       p.l.distance = z.lrng === undefined ? 20 : z.lrng; p.l.angle = (z.lang === undefined ? 35 : z.lang) * Math.PI / 180;
       p.l.target.updateMatrixWorld(); dirty = true;
     });
@@ -8433,7 +8493,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       zedScene(false); ZED.on = false; zedSel(''); for (const id of [...ZED.h.keys()]) zedOte(id);
       zoneInside.clear(); if (walking) for (const z of zones) if (zoneEntrant(z) && z.trigger !== 'click' && !zoneOff(z) && zoneDist(z).d <= actR(z)) zoneInside.add(z.id);   // un portail pose sur l'avatar ne part pas tout seul
     }
-    dirty = true; zedDit(); return v;
+    for (const z of lightZones) if (LSW.has(z.id)) lightCorps(z);   // 1.17.23 : le mode « Zones » montre les reglages du createur
+    lightLast = 0; dirty = true; zedDit(); return v;
   }
   function zedInfo() { const z = zedZ(); return { n: zones.length, id: ZED.id, name: z ? zedNom(z) : '', type: z ? z.type : '', turn: !!z && zedTurns(z), link: !!z && zoneLink.has(z.id), light: !!z && z.type === 'light', sweep: z && z.lswp ? z.lswp.length : 0, pt: ZED.pt, moved: !!z && zedAvec(z).some(zedChange), neuf: !!z && ZED.neuf.has(z.id), sup: ZED.sup.length ? zedNom(ZED.sup[ZED.sup.length - 1].z) : '', modif: zedNb(), labels: [...ZED.h.keys()] }; }
   function zedSaved() { medFait(); ZED.org.clear(); ZED.neuf.clear(); ZED.sup.length = 0; if (cfg.zonesNew && !cfg.zonesFile) cfg.zonesFile = cfg.zonesNew; for (const z of sonsModif()) if (sonSup(z)) z.removed = true; else delete z.removed; ZED.t = 0; zedDit(); }   // le fichier dit maintenant la meme chose que la page
@@ -10581,7 +10642,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
      voiceDJOff(key) { if (!P.ws || P.ws.readyState !== 1 || !P.id || !walking) return false; const m = { t: 'dj', cr: crF(), off: true }; if (key) m.key = String(key).slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },
     voiceMute(key, on) { if (!vOK()) return false; const m = { t: 'speaker', cr: crF(), mute: on !== false }; if (key || V.djId !== P.id) m.key = String(key || '').slice(0, 40); P.ws.send(JSON.stringify(m)); return true; },   // 1.15.40 : le DJ designe, sans cle, n'envoie pas de cle (le serveur l'accepte sans)   // 1.13.19 : couper (true) ou rendre (false) les micros du public ; il faut un orateur
     voicePrivate(id) { return vPvInvite(id); }, voicePrivateAnswer(id, yes) { return vPvAnswer(id, yes !== false); }, voicePrivateEnd() { vPvEnd(true, '', 'me'); },   // 1.13.64 : voix privee a deux : invitation / reponse / fin ; onVoicePv({kind: invite|started|ended|declined|cancel, id, name, why})
-    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onSon(f) { onSon = typeof f === 'function' ? f : null; }, markClick: id => { if (zoneEditor) return false; const z = zones.find(q => q.id === id); if (z) return sonAmb(z) && sonClick(z); const F = FEU.feux.get(id), f = FX.byKey.get(id); if (F) feuClick(F); else if (f) fxClick([f]); return !!(F || f); }, feuxListe: () => [...FEU.feux.values()].map(F => ({ k: F.k, n: F.n, on: !feuOff(F), nodes: F.nodes.map(o => o.visible), src: F.src.map(s => s.n), seul: F.seul, lum: oarLights.filter(l => feuLampe(l) === F).map(oarLit) })), feuxInfo, feuxTous, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarEffects: fxSet, fxLamps: () => oarLights.filter(l => l.fx).map(l => [l.name, oarLit(l)]), fxInfo: () => FX.list.map(f => ({ key: f.key, on: fxOn(f), dur: f.dur, zone: !!f.z, plans: f.nodes.map(o => o.visible), src: PS.src.filter(s => s.fx === f).map(s => s.n) })), oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), sub: !!(DRIVE.boat && DRIVE.boat.sub), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length, slides: SLI.list.length }), slideInfo: () => SLI.list.map(s => ({ key: s.key, i: s.i, n: s.n, every: s.every, faces: s.faces.map(q => ({ i: q.i, nom: q.x.img[q.i] || '', name: q.h.name })) })), oarSlides: slidesSet, textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psSources: () => PS.src.map(q => ({ name: q.name, w: q.w.toArray(), suit: !!q.sn, n: q.n })), psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
+    get onVoice() { return onVoice; }, set onVoice(f) { onVoice = f; }, set onDoorSound(f) { onDoorSound = typeof f === 'function' ? f : null; }, set onLamp(f) { onLamp = typeof f === 'function' ? f : null; }, set onSon(f) { onSon = typeof f === 'function' ? f : null; }, markClick: id => { if (zoneEditor) return false; const z = zones.find(q => q.id === id); if (z) return sonAmb(z) && sonClick(z); const F = FEU.feux.get(id), f = FX.byKey.get(id); if (F) feuClick(F); else if (f) fxClick([f]); return !!(F || f); }, feuxListe: () => [...FEU.feux.values()].map(F => ({ k: F.k, n: F.n, on: !feuOff(F), nodes: F.nodes.map(o => o.visible), src: F.src.map(s => s.n), seul: F.seul, lum: oarLights.filter(l => feuLampe(l) === F).map(oarLit) })), feuxInfo, feuxTous, set onTps(f) { onTps = typeof f === 'function' ? f : null; }, oarEffects: fxSet, fxLamps: () => oarLights.filter(l => l.fx).map(l => [l.name, oarLit(l)]), fxInfo: () => FX.list.map(f => ({ key: f.key, on: fxOn(f), dur: f.dur, zone: !!f.z, plans: f.nodes.map(o => o.visible), src: PS.src.filter(s => s.fx === f).map(s => s.n) })), oarTeleports: tpsSet, oarVehicles: vehSet, set onGear(f) { onGear = typeof f === 'function' ? f : null; }, set onMotor(f) { onMotor = typeof f === 'function' ? f : null; }, get driveInfo() { return DRIVE.on ? { v: DRIVE.v, gears: driveGears() ? DRIVE.veh.v.slice() : [], g: DRIVE.g, t: DRIVE.veh ? DRIVE.veh.t : '', sit: DRIVE.sp ? { p: DRIVE.sp.toArray(), yaw: DRIVE.sy } : null, afloat: !!(DRIVE.boat && DRIVE.boat.on), sub: !!(DRIVE.boat && DRIVE.boat.sub), fly: DRIVE.fly } : null; }, driveGear: d => driveGear(d), teleports: tpsList, teleportVide: tpsVide, lampInfo: () => oarLights.filter(l => l.cb !== null).map(l => ({ name: l.name, on: oarLit(l), key: l.key })), clicAt: (x, y) => { const c = clicAt(x, y); return c ? c.door ? 'door' : c.lamp ? 'lamp' : 'tp' : ''; }, set onVoiceErr(f) { onVoiceErr = f; }, set onVoicePv(f) { onVoicePv = f; }, set onLive(f) { onLive = f; }, set onSync(f) { onSync = typeof f === 'function' ? f : null; }, set onSyncErr(f) { onSyncErr = typeof f === 'function' ? f : null; }, syncCmd: syCmd, syncNow: syNow, syncGet: syGet, syncMode: syMode, syncState: (z, l) => SY.map.get(syKey(z, l)) || null, syncDrop(z, l) { SY.map.delete(syKey(z, l)); }, set onLight(f) { onLight = typeof f === 'function' ? f : null; }, set onLightErr(f) { onLightErr = typeof f === 'function' ? f : null; }, lightCmd, lightSetCmd, lightSetInfo, lightSetHas: z => LSET.has(z), set onLightSet(f) { onLightSet = typeof f === 'function' ? f : null; }, lightState: (z) => LIGHT.off.has(z) ? { off: true } : null, oarLights: oarLightsSet, oarLightMax, oarLightCap: OAR_MAX_HAUT, oarLightCount: () => oarLights.length, oarGlowCount: () => oarGlow.length, oarBrightCount: () => oarBrightM.length, oarOverviewInfo: () => oarOv ? { total: oarOv.tl.length, shown: oarOv.pts.visible ? oarOv.n : 0, off: !!oarOv.off, px: OAR_OV_PX, pos: Array.from(oarOv.pts.geometry.attributes.position.array.slice(0, 48), v => Math.round(v * 1000) / 1000) } : null, oarBrightInfo: () => oarBrightM.map(e => ({ name: e.name, emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), color: e.m.color.getHexString(THREE.SRGBColorSpace), map: !!e.m.emissiveMap })), /* 1.15.100 : objets fullbright sans lumiere (tests) */ oarGlowInfo: () => oarGlow.map(e => ({ i: e.i, name: oarLights[e.i].name, night: oarLights[e.i].nt, color: [e.m.color.r, e.m.color.g, e.m.color.b], emissive: e.m.emissive.getHexString(THREE.SRGBColorSpace), ei: e.m.emissiveIntensity })), oarDoors: doorsSet, doorInfo: () => DOOR.list.map(d => ({ key: d.key, open: d.open, s: d.s, d: d.d, close: d.close, n: d.nodes.length, p: d.nodes.map(e => e.o.position.toArray()), q: d.nodes.map(e => e.o.quaternion.toArray()), names: d.nodes.map(e => e.o.name) })), /* 1.15.272 : portes */ kfmInfo: () => KFM.list.map(e => ({ name: e.o.name, d: e.d, n: e.k.length, loin: e.o.userData.kfmLoin, bp: e.bp.toArray(), bq: e.bq.toArray(), p: e.o.position.toArray(), q: e.o.quaternion.toArray() })),   /* 1.15.269 : mouvements programmes (tests) */ oarFxCount: () => ({ tex: TA.list.length, spin: SPIN.list.length, kfm: KFM.list.length, doors: DOOR.list.length, flicker: oarFlickN, walls: oarLights.length, part: PS.src.length, flex: FLEX.list.length, text: FT.list.length, slides: SLI.list.length }), slideInfo: () => SLI.list.map(s => ({ key: s.key, i: s.i, n: s.n, every: s.every, faces: s.faces.map(q => ({ i: q.i, nom: q.x.img[q.i] || '', name: q.h.name })) })), oarSlides: slidesSet, textInfo: () => FT.vis.map(e => ({ t: e.t, pos: e.pos.toArray(), a: e.sp ? e.sp.material.opacity : 0, on: !!(e.sp && e.sp.parent && e.sp.visible), px: e.sp ? e.sp.userData.px : null })), flexMs: () => FLEX.ms, flexInfo: () => FLEX.list.map(e => ({ name: e.o.name, w: e.w, plie: !!e.geo, awake: e.awake, meshes: e.ms.length, dist: e.dist, tris: e.geo ? e.geo.map(h => h.g.index.count / 3) : [], bout: e.S ? e.S[e.n].p.toArray() : null })),   /* 1.15.261 : prims souples (tests) */   /* 1.15.239 : textures animees, objets qui tournent, flammes (cases de Reglages) */ oarParticles: psSet, psStep: (dt, n) => { psStep(dt, n || 0); }, psSources: () => PS.src.map(q => ({ name: q.name, w: q.w.toArray(), suit: !!q.sn, n: q.n })), psInfo: () => ({ sources: PS.src.length, count: PS.count, groups: [...PS.groups.values()].map(g => ({ key: g.key, add: g.add, n: g.list.length, visible: g.mesh.visible })), src: PS.src.map(s => ({ name: s.name, n: s.n, dead: s.dead, dist: s.dist, w: s.w.toArray() })) }), psParts: () => [...PS.groups.values()].flatMap(g => g.list.map(pa => ({ p: pa.p.toArray(), v: pa.v.toArray(), age: pa.age, add: g.add, c: [...g.col.array.slice(0, 4)] }))), psRnd: f => { PS.rnd = f || Math.random; }, /* 1.15.243 : particules (tests) */ texContCalc, /* 1.15.241 : formule des animations de texture continues (tests) */ spinInfo: () => SPIN.list.map(e => ({ name: e.o.name, w: e.w, ax: e.ax.toArray(), q: e.o.quaternion.toArray(), a: e.a })),   /* 1.15.238 : objets qui tournent (tests) */ oarLightInfo: () => oarPool.map(q => ({ pos: q.l.position.toArray(), intensity: q.l.intensity, distance: q.l.distance, decay: q.l.decay, color: q.l.color.getHexString(THREE.SRGBColorSpace), flicker: !!q.fl, base: q.fl ? q.b : q.l.intensity })),   /* 1.15.235 : flicker, base (intensite avant vacillement) */ /* 1.15.85 : lumieres de l'OAR (oarLightInfo : etat des PointLight, pour les tests) */ set onRadioCut(f) { onRadioCut = typeof f === 'function' ? f : null; }, set onRadioCutErr(f) { onRadioCutErr = typeof f === 'function' ? f : null; }, radioCutCmd, radioCutState: (z) => RADIOCUT.off.has(z) ? { off: true } : null,   // 1.13.67 : onLive(urls) : flux en direct de ma zone radio ([] : plus de direct)
    
     // 1.13.24 : moderation depuis la page (cle du salon) : modRequest(cle, 'list' | 'kick' | 'ban' | 'unban', { to, minutes, reason, at }) ; onMod({peers, bans}) ; onModErr({why})
     modRequest(key, act, o) {

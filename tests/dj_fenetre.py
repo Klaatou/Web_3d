@@ -99,8 +99,8 @@ async def main():
             m = await A.ev("(() => { const w = %s; const b = w.querySelector('.vcBody'); return { h: w.getBoundingClientRect().height, sc: b.scrollHeight, cl: b.clientHeight }; })()" % WIN)
             rapport(m["sc"] <= m["cl"] + 1 and m["h"] < 0.92 * 900, "aucun ascenseur, hauteur sous 92 % de l'ecran", m)
             print("--- projecteurs et radios : le bouton est en fin de ligne, sur la ligne de ce qu'il commande")
-            lg = await A.ev("(() => { const w = %s; return [...w.querySelectorAll('.vcRow')].filter(r => /projo|Console/.test(r.textContent)).map(r => { const q = r.getBoundingClientRect(), b = r.querySelector('button').getBoundingClientRect(); return [Math.round(q.right - b.right), Math.round(b.right), r.querySelectorAll('button').length, r.querySelector('span') ? r.querySelector('span').textContent : '']; }); })()" % WIN)
-            rapport(len(lg) == 3 and all(x[0] <= 2 and x[2] == 1 and x[3] for x in lg) and max(x[1] for x in lg) - min(x[1] for x in lg) <= 1, "2 projecteurs et 1 radio : texte et bouton sur la meme ligne, boutons alignes a droite", lg)
+            lg = await A.ev("(() => { const w = %s; return [...w.querySelectorAll('.vcRow')].filter(r => /projo|Console/.test(r.textContent)).map(r => { const q = r.getBoundingClientRect(), b = [...r.querySelectorAll('button')].pop().getBoundingClientRect(); return [Math.round(q.right - b.right), Math.round(b.right), r.querySelectorAll('button').length, r.querySelector('span') ? r.querySelector('span').textContent : '']; }); })()" % WIN)
+            rapport(len(lg) == 3 and all(x[0] <= 2 and x[2] == (1 if x[3].startswith('Console') else 2) and x[3] for x in lg) and max(x[1] for x in lg) - min(x[1] for x in lg) <= 1, "2 projecteurs et 1 radio : texte et bouton sur la meme ligne, boutons alignes a droite", lg)
             print("--- radio : un seul bouton bascule")
             RB = BTN % WIN + "(/radio/i)"
             rapport(await A.ev(RB) == 1, "un seul bouton radio", await A.ev(RB))

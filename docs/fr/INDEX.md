@@ -29,6 +29,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | faire un live de DJ (liste d'attente commune, live lancé depuis la page, pause) | `PROCEDURES_SIMPLES.md` § 15 (« un live en trois étapes ») ; `MANUEL.md` § 5.20 |
 | piloter les lumières, les sons et les morceaux depuis une fenêtre du PC (régie) | `TUTO_DJ.md` § 7.3 |
 | animer une région en DJ (démarrage rapide, commandes, scènes, syntaxes de zones, listes avec les scripts, régie) : tutoriel pour le DJ et aide-mémoire du créateur | `TUTO_DJ.md` |
+| changer en direct la couleur, la force ou le mouvement d'un projecteur, pour tout le monde | `TUTO_DJ.md` § 3.1 ; `MANUEL.md` § 5.25 |
 | mettre, poser ou ajouter un écran vidéo, une vidéo sur un mur (clé `video`, liste de vidéos) | `PROCEDURES_SIMPLES.md` § 17 ; `MANUEL.md` § 5.21 |
 | faire défiler les images d'un dossier sur un tableau, pour tous en même temps (clés `imageFolder`, `every`, `fade`, `shuffle`) | `MANUEL.md` § 5.24 |
 | poser un petit modèle `.glb` à part (clé `model`, solide, `--model-lazy`) | `PROCEDURES_SIMPLES.md` § 18 ; `MANUEL.md` § 5.23 |
