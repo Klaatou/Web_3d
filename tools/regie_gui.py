@@ -9,7 +9,7 @@ Une seule connexion, dans un fil à part (Moteur) ; la fenêtre ne fait que lire
 Prérequis : pip install websockets ; tkinter (livré avec Python sous Windows) ; dist/glb2html.py (il lit les zones et les durées).
 Lancer : python regie_gui.py [NOM.config.json ou dossier de la région] [--lang fr|en]
 """
-import argparse, asyncio, json, os, queue, re, secrets, sys, threading, time, urllib.error, urllib.request
+import argparse, asyncio, json, math, os, queue, re, secrets, sys, threading, time, urllib.error, urllib.request
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import quote
@@ -90,7 +90,7 @@ def lire_region(config, mod, langue="fr"):
     sc = lire_json(sc) if sc.is_file() else []
     scenes = [(str(o.get("name") or "").strip()[:40] or _tr("py.regie.scene_n", i + 1), [str(x) for x in o["do"][:200]]) for i, o in enumerate(sc[:32]) if isinstance(o, dict) and isinstance(o.get("do"), list)] if isinstance(sc, list) else []
     return {"nom": base, "dossier": d, "serveur": str(cfg.get("presenceUrl") or ""), "salon": str(cfg.get("room") or base),
-            "lumieres": [(z["id"], nom(z)) for z in zs if z["type"] == "light"], "groupes": groupes,
+            "lumieres": [(z["id"], nom(z)) for z in zs if z["type"] == "light"], "groupes": groupes, "lampes": {z["id"]: z for z in zs if z["type"] == "light"},
             "radios": [(z["id"], nom(z)) for z in zs if z["type"] == "cast"],
             "listes": [(z["id"], nom(z), z["type"]) for z in zs if z["type"] in ("audio", "video") and z.get("sync") == "dj"],
             "lives": [(z["id"], nom(z)) for z in zs if z["type"] == "audio" and z.get("live")],
@@ -100,9 +100,9 @@ def lire_region(config, mod, langue="fr"):
 def lire_scenario(lignes, region):
     """[(numero, texte, commande)] ; Refus a la premiere ligne incomprise ou qui vise une zone absente de la region : le serveur, lui, l'accepterait sans rien faire"""
     rendu = []
-    ids = {"light": {z for z, _ in region["lumieres"]} | {"@os", "@jour"}, "radio": {z for z, _ in region["radios"]}, "perm": {z for z, _, _ in region["listes"]}, "live": {z for z, _ in region["lives"]}} if region else None
+    ids = {"lightset": {z for z, _ in region["lumieres"]}, "light": {z for z, _ in region["lumieres"]} | {"@os", "@jour"}, "radio": {z for z, _ in region["radios"]}, "perm": {z for z, _, _ in region["listes"]}, "live": {z for z, _ in region["lives"]}} if region else None
     for n, t in enumerate(lignes, 1):
-        t = t.split("#", 1)[0].strip()
+        t = regie.sans_commentaire(t)
         try:
             c = regie.analyser(t, region["groupes"] if region else {})
         except ValueError:
@@ -151,6 +151,7 @@ class Moteur:
     def __init__(self, dire):
         self.dire, self.ws, self.liens, self.cle, self.salon = dire, None, set(), "", ""
         self.eteints, self.coupees, self.sync, self.muet, self.jeu, self.scene, self.vie = set(), set(), {}, False, None, None, None
+        self.regl, self.lampes = regie.Etat({}), {}      # 1.17.26 : projecteurs regles en direct, et leurs zones
         self.loop = asyncio.new_event_loop()
         pret = threading.Event()
 
@@ -232,7 +233,7 @@ class Moteur:
         try:
             async for t in ws:
                 m = json.loads(t)
-                if m.get("t") in ("light", "radiocut", "sync", "speaker"):
+                if m.get("t") in ("light", "lightset", "radiocut", "sync", "speaker"):
                     self.suivre(m)
                     self.dire("etat")
                 for l in list(self.liens):
@@ -251,7 +252,7 @@ class Moteur:
     # -- etat du salon
     def accueil(self, m):
         z = lambda k: {x.get("zone") for x in m.get(k) or [] if isinstance(x, dict) and x.get("off")}
-        self.eteints, self.coupees, self.muet = z("light"), z("radiocut"), bool(m.get("mute"))
+        self.eteints, self.coupees, self.muet, self.regl = z("light"), z("radiocut"), bool(m.get("mute")), regie.Etat(m)
         self.sync = {(x["zone"], x["list"]): x for x in m.get("sync") or [] if isinstance(x, dict) and "zone" in x and "list" in x}
         for x in self.sync.values():      # le moment de reception : la position d'un morceau se compte depuis lui
             x.setdefault("now", m.get("now", x.get("t0", 0)))
@@ -259,7 +260,9 @@ class Moteur:
 
     def suivre(self, m):
         t, z = m["t"], m.get("zone")
-        if t == "speaker":
+        if t == "lightset":
+            self.regl.suivre(m.get("l"))
+        elif t == "speaker":
             self.muet = bool(m.get("mute"))
         elif t == "sync":
             if m.get("off"):
@@ -279,16 +282,17 @@ class Moteur:
         try:
             async with self.verrou:
                 with Lien(self) as l:
-                    ok, r = await regie.executer(l, SimpleNamespace(zone=""), self.cle, cmd)
+                    ok, r = await regie.executer(l, SimpleNamespace(zone="", etat=self.regl, lampes=self.lampes), self.cle, cmd)
         except asyncio.CancelledError:
             raise
         except Exception:
             ok, r = False, "lost"
         return "" if ok else erreur(r)
 
-    async def bouton(self, texte, cmd):
+    async def bouton(self, texte, cmd, muet=False):
         r = await self.ordre(cmd)
-        self.dire("journal", (_tr("py.regie.ordre_non", texte, r) if r else _tr("py.regie.ordre_ok", texte)))
+        if r or not muet:      # 1.17.26 : muet : un curseur qui glisse n'ecrit pas une ligne par envoi
+            self.dire("journal", (_tr("py.regie.ordre_non", texte, r) if r else _tr("py.regie.ordre_ok", texte)))
         self.dire("etat")
 
     # -- morceaux
@@ -555,20 +559,20 @@ def fenetre(mod, tk, ttk, filedialog, depart=None, langue="fr"):
             e.grid(row=n[0], column=1, sticky="w", padx=6)
             l = []
             for i, (cle, cmd, _) in enumerate(boutons):
-                x = b(f.liste, cle, lambda c=cmd, t="%s : %s" % (nom, _tr(cle)): m.lancer(m.bouton(t, c)))
+                x = b(f.liste, cle, cmd if callable(cmd) else lambda c=cmd, t="%s : %s" % (nom, _tr(cle)): m.lancer(m.bouton(t, c)))
                 x.grid(row=n[0], column=2 + i, sticky="ew", padx=2, pady=1)
                 l.append((x, boutons[i][2]))
             f.lignes.append((nom, e, etat, l))
             n[0] += 1
         lum = lambda ids: lambda: "eteint" if all(i in m.eteints for i in ids) else "partie" if any(i in m.eteints for i in ids) else "allume"
-        feu = lambda nom, cible, ids: ligne(nom, lum(ids), ("py.regie.b.allumer", ("light", cible, "on"), ("allume",)), ("py.regie.b.eteindre", ("light", cible, "off"), ("eteint",)))
+        feu = lambda nom, cible, ids, regl=True: ligne(nom, lum(ids), ("py.regie.b.allumer", ("light", cible, "on"), ("allume",)), ("py.regie.b.eteindre", ("light", cible, "off"), ("eteint",)), *([("py.regie.b.regler", lambda: regler(nom, list(ids)), ())] if regl else []))
         titre("py.regie.t.ambiance")
         ligne(_tr("py.regie.nuit"), lambda: "nuit" if "@jour" in m.eteints else "libre", ("py.regie.b.nuit", ("light", "@jour", "off"), ("nuit",)), ("py.regie.b.jour", ("light", "@jour", "on"), ("libre",)))
         ligne(_tr("py.regie.micros"), lambda: "muet" if m.muet else "ouvert", ("py.regie.b.couper", ("mute", "", True), ("muet",)), ("py.regie.b.rendre", ("mute", "", False), ("ouvert",)))
         if r["lumieres"] or r["os"]:
             titre("py.regie.t.lumieres")
             if r["os"]:
-                feu(_tr("py.regie.os"), "@os", ["@os"])
+                feu(_tr("py.regie.os"), "@os", ["@os"], False)
             for g, ids in sorted(r["groupes"].items()):
                 feu(_tr("py.regie.groupe", g, len(ids)), ids[:64], ids[:64])
             for z, nom in r["lumieres"]:
@@ -587,6 +591,110 @@ def fenetre(mod, tk, ttk, filedialog, depart=None, langue="fr"):
                 ligne(nom, lambda z=z: etat_live(z), ("py.regie.b.pause", ("live", z, "pause"), ("arrete", "pause")), ("py.regie.b.reprendre", ("live", z, "resume"), ("arrete", "lance")), ("py.regie.b.arreter", ("live", z, "stop"), ("arrete",)))
         etats()
 
+    # ---- 1.17.26 : couleur, force et balayage d'un projecteur ou d'un groupe ; memes echelles que la fenetre de la page
+    f.reg = None
+    vers, depuis = (lambda k, bas, n: float("%.2g" % (bas * n ** (k / 100)))), (lambda v, bas, n: max(0, min(100, 100 * math.log(max(v, bas) / bas) / math.log(n))))
+
+    def regler(nom, ids):
+        if f.reg:
+            f.reg[0].destroy()
+        w = tk.Toplevel(root)
+        w.title(_tr("py.regie.r.titre", nom))
+        w.transient(root)
+        w.resizable(False, False)
+        p = ttk.Frame(w, padding=10)
+        p.pack(fill="both", expand=True)
+        p.columnconfigure(0, weight=1)
+        g = SimpleNamespace(att={}, apres=None, maj=False, touche=0.0)
+
+        def part():
+            g.apres = None
+            x, g.att = g.att, {}
+            if x:
+                m.lancer(m.bouton(_tr("py.regie.r.titre", nom), ("lightset", ids, x), True))
+                g.apres = root.after(250, part)
+
+        def envoie(**x):      # quatre envois par seconde au plus ; la derniere valeur part toujours
+            g.touche = time.monotonic()
+            g.att.update(x)
+            if g.apres is None:
+                part()
+        dire = lambda cle, x: m.lancer(m.bouton("%s : %s" % (nom, _tr(cle)), ("lightset", ids, x)))
+        ttk.Label(p, text=_tr("py.regie.r.couleur")).grid(row=0, column=0, sticky="w")
+        cc = ttk.Frame(p)
+        cc.grid(row=1, column=0, sticky="w")
+        teintes = {}
+        for i, c in enumerate(("white", "warm", "orange", "red", "green", "blue", "purple", "pink")):
+            x = tk.Button(cc, text=_tr("py.regie.c." + c), width=14, command=lambda h=regie.COULEURS[c]: envoie(c=h), highlightthickness=3, highlightbackground=regie.COULEURS[c])
+            x.grid(row=i // 4, column=i % 4, padx=3, pady=3)
+            teintes[regie.COULEURS[c]] = (x, _tr("py.regie.c." + c))
+        code = ttk.Label(p)
+        code.grid(row=2, column=0, sticky="w", pady=(2, 0))
+
+        def autre():
+            from tkinter import colorchooser
+            h = colorchooser.askcolor(parent=w, title=_tr("py.regie.r.couleur"))[1]
+            if h:
+                envoie(c=h.lower())
+        b(p, "py.regie.r.autre", autre).grid(row=3, column=0, sticky="w", pady=(2, 8))
+
+        def curseur(l, cle, bas, n, k, unite):
+            t = ttk.Label(p)
+            t.grid(row=l, column=0, sticky="w")
+            ecrit = lambda v: t.configure(text=_tr(cle, unite(v)))
+
+            def bouge(v):
+                if not g.maj:
+                    v = vers(float(v), bas, n)
+                    ecrit(v)
+                    g.touche = time.monotonic()
+                    if k != "v" or etat()[2]:      # sans balayage, la vitesse attend « Lancer »
+                        envoie(**{k: v})
+            s = ttk.Scale(p, from_=0, to=100, length=420, command=bouge)
+            s.grid(row=l + 1, column=0, sticky="ew", pady=(0, 8))
+
+            def pose(v):
+                g.maj = True
+                s.set(depuis(v, bas, n))
+                g.maj = False
+                ecrit(v)
+            return s, pose
+
+        def etat():
+            """couleur, force, balaye ?, en mouvement ?, vitesse, change par le DJ ? : du premier projecteur"""
+            z, r = m.lampes.get(ids[0], {}), m.regl.lset.get(ids[0], {})
+            s = r.get("b")
+            return r.get("c") or z.get("lcol") or "#ffffff", r.get("i") or z.get("lint") or 1, bool(s or z.get("lswp")), bool(s["on"] if s else z.get("lswp")), s["v"] if s else z.get("lspd") or 2, any(i in m.regl.lset for i in ids)
+        _s1, force = curseur(4, "py.regie.r.force", 0.05, 400, "i", lambda v: "%d %%" % round(v * 100))
+        b_bal = ttk.Button(p, command=lambda: dire("py.regie.r.stop", {"b": "stop"}) if etat()[3] else dire("py.regie.r.go", {"b": "go", "v": vers(s2.get(), 0.1, 500)}))
+        b_bal.grid(row=6, column=0, sticky="w")
+        ttk.Label(p, text=_tr("py.regie.r.rond"), wraplength=420, justify="left").grid(row=7, column=0, sticky="w")
+        s2, vitesse = curseur(8, "py.regie.r.vitesse", 0.1, 500, "v", lambda v: "%g" % v)
+        b_fin = b(p, "py.regie.r.fin", lambda: dire("py.regie.r.fin", None))
+        b_fin.grid(row=10, column=0, sticky="w")
+        vitesse(etat()[4])
+
+        def maj():
+            c, i, bal, va, v, change = etat()
+            for h, (x, t) in teintes.items():
+                x.configure(text=("\u25cf " if h == c else "") + t, state="normal" if f.connecte else "disabled")
+            code.configure(text=_tr("py.regie.r.code", c))
+            b_bal.configure(text=_tr("py.regie.r.stop" if va else "py.regie.r.go"), state="normal" if f.connecte else "disabled")
+            b_fin.configure(state="normal" if f.connecte and change else "disabled")
+            if not g.att and time.monotonic() - g.touche > 0.7:      # un curseur tenu ne revient pas en arriere
+                force(i)
+                if bal:
+                    vitesse(v)
+
+        def ferme():
+            f.reg = None
+            if g.apres:
+                root.after_cancel(g.apres)
+            w.destroy()
+        w.protocol("WM_DELETE_WINDOW", ferme)
+        f.reg = (w, maj, SimpleNamespace(teintes=teintes, force=_s1, vitesse=s2, bal=b_bal, fin=b_fin, ferme=ferme))
+        maj()
+
     def etat_live(z):
         x = m.sync.get((z, "live"))
         return "arrete" if not x else "pause" if x.get("pause") is not None else "lance"
@@ -597,6 +705,8 @@ def fenetre(mod, tk, ttk, filedialog, depart=None, langue="fr"):
             e.configure(text=_tr("py.regie.e." + v) if f.connecte else "")
             for x, inutile in l:
                 x.configure(state="normal" if f.connecte and v not in inutile else "disabled")
+        if f.reg:
+            f.reg[1]()
         boutons_jeu()
         boutons_sc()
 
@@ -771,7 +881,9 @@ def fenetre(mod, tk, ttk, filedialog, depart=None, langue="fr"):
             return dit(e)
         if f.connecte or f.lit:
             m.lancer(m.deconnecter())
-        f.region = r
+        f.region, m.lampes = r, r["lampes"]
+        if f.reg:
+            f.reg[2].ferme()
         sites = garde.get("sites") if isinstance(garde.get("sites"), dict) else {}
         f.v["region"].set(str(r["dossier"]))
         f.v["serveur"].set(r["serveur"])

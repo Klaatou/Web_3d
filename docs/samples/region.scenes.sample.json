@@ -1,4 +1,6 @@
 [
  { "name": "Lights out", "do": ["light @stage off", "wait 5"] },
- { "name": "Lights on", "do": ["light @stage on"] }
+ { "name": "Lights on", "do": ["light @stage on"] },
+ { "name": "Red", "do": ["light @stage color red strength 200 sweep on speed 3", "light @stage on"] },
+ { "name": "Creator's settings", "do": ["light @stage reset"] }
 ]

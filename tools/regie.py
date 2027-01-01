@@ -17,6 +17,9 @@ Une commande par ligne (# commentaire) ; les noms de zone sont ceux des zones du
   light ZONE on|off            projecteur allume / eteint (aussi : allumer, eteindre)
   light Z1,Z2,Z3 on|off        plusieurs projecteurs d'un seul ordre (1.15.70 ; 64 au plus, sans espace)
   light @GROUPE on|off         les projecteurs d'un groupe (cle group des zones ; il faut --zones NOM.zones.json, fichier ou adresse http(s))
+  light CIBLE color red strength 200 sweep on speed 3      reglages d'un projecteur, d'une liste ou d'un groupe (1.17.26 ; serveur 1.17.23 ou plus), un ou plusieurs a la suite :
+                               color (white, warm, orange, red, green, blue, purple, pink, ou RRGGBB), strength (5 a 2000 %), sweep on|off|reset, speed (0.05 a 50 m/s) ; sweep et speed : --zones
+  light CIBLE reset            rend les reglages du createur
   light @os on|off             les lumieres de l'OAR (NOM.lights.json), un seul interrupteur pour toutes (1.15.85 ; sans --zones ; le groupe os est reserve)
   night on|off                 nuit imposee a tous les visiteurs (on), ou jour rendu au choix de chacun (off) (1.15.87)
   radio ZONE on|off            radio sans stream : on = remise, off = coupee (aussi : remettre, couper)
@@ -39,7 +42,7 @@ Usage :
   --dry-run         montre la liste, les durees et les adresses, ne copie rien et ne se connecte pas
 Prerequis : pip install websockets ; dist/glb2html.py a cote de ce script (ou dans ../dist) pour lire les durees (wav, flac, ogg, opus, mp3, m4a).
 Non essaye : un vrai hebergeur distant, les mp3 dans un navigateur, Windows."""
-import argparse, asyncio, getpass, json, os, pathlib, re, secrets, shutil, sys, time
+import argparse, asyncio, getpass, json, math, os, pathlib, re, secrets, shutil, sys, time
 from urllib.parse import quote
 
 ICI = pathlib.Path(__file__).resolve().parent
@@ -90,6 +93,46 @@ def publier(src, dossier, nom):
     os.replace(tmp, os.path.join(dossier, nom))      # remplacement d'un coup : jamais un fichier a moitie copie
 
 
+class Etat:
+    """1.17.26 : reglages des projecteurs dans le salon, d'apres l'accueil puis les messages lightset ; ecart : horloge du serveur moins la notre"""
+
+    def __init__(self, accueil):
+        l = accueil.get("lightset")
+        self.connu, self.lset = isinstance(l, list), {}
+        self.ecart = (accueil["now"] if isinstance(accueil.get("now"), (int, float)) else time.time()) - time.time()
+        self.suivre(l)
+
+    def suivre(self, l):
+        for x in l if isinstance(l, list) else []:
+            if isinstance(x, dict) and isinstance(x.get("zone"), str):
+                e = {k: x[k] for k in ("c", "i", "b") if x.get(k) is not None}
+                if e:
+                    self.lset[x["zone"]] = e
+                else:
+                    self.lset.pop(x["zone"], None)
+
+
+class Suivi:
+    """la connexion, qui tient Etat a jour au passage"""
+
+    def __init__(self, ws, etat):
+        self.ws, self.etat = ws, etat
+
+    def __getattr__(self, n):
+        return getattr(self.ws, n)
+
+    async def recv(self):
+        t = await self.ws.recv()
+        if isinstance(t, str) and '"lightset"' in t:
+            try:
+                m = json.loads(t)
+                if m.get("t") == "lightset":
+                    self.etat.suivre(m.get("l"))
+            except ValueError:
+                pass
+        return t
+
+
 async def connecter(args):
     import websockets
     ws = await websockets.connect(args.server, max_size=2 ** 20)
@@ -101,7 +144,8 @@ async def connecter(args):
         except asyncio.TimeoutError:
             break
         if m.get("t") == "welcome":
-            return ws
+            args.etat = Etat(m)
+            return Suivi(ws, args.etat)
     raise RuntimeError("pas de reponse du serveur de presence (welcome)")
 
 
@@ -210,8 +254,106 @@ def slug(s):
     return re.sub(r"^-+|-+$", "", re.sub(r"[^a-z0-9_-]+", "-", str(s or "").lower()))[:40]
 
 
+COULEURS = {"white": "#ffffff", "blanc": "#ffffff", "warm": "#ffd9a0", "chaud": "#ffd9a0", "orange": "#ff9a3c", "red": "#ff2020", "rouge": "#ff2020", "green": "#20ff40", "vert": "#20ff40",
+            "blue": "#3060ff", "bleu": "#3060ff", "purple": "#a040ff", "violet": "#a040ff", "pink": "#ff50b0", "rose": "#ff50b0"}
+PAUSE_LSET = 0.13      # 1.17.26 : le serveur espace ces demandes de 0,1 s
+
+
+def sans_commentaire(t):
+    """« # » commence un commentaire, sauf devant un code de couleur (color #ff2020)"""
+    return re.sub(r"(\b(?:color|couleur)\s+)#([0-9a-fA-F]{6})(?=\s|$)", r"\1\2", t).split("#", 1)[0].strip()
+
+
+def reglages(mots):
+    """1.17.26 : mots apres la cible -> {c, i, b, v} ou None (reset : reglages du createur) ; ValueError si incompris ; memes mots que les scenes de la page (lumLit, template.html)"""
+    aide = "light CIBLE color NOM|RRGGBB | strength 5..2000 | sweep on|off|reset | speed 0.05..50 | reset"
+    w = [x.lower() for x in mots]
+    if w == ["reset"]:
+        return None
+    if not w or len(w) % 2:
+        raise ValueError(aide)
+
+    def nb(t, a, z):
+        v = float(t) if re.fullmatch(r"\d+(\.\d+)?", t) else -1
+        return v if a <= v <= z else None
+    o = {}
+    for k, v in zip(w[::2], w[1::2]):
+        k = {"couleur": "color", "force": "strength", "balayage": "sweep", "vitesse": "speed"}.get(k, k)
+        if k == "color":
+            o["c"] = COULEURS.get(v) or ("#" + v if re.fullmatch(r"[0-9a-f]{6}", v) else None)
+        elif k == "strength":
+            n = nb(v[:-1] if v.endswith("%") else v, 5, 2000)
+            o["i"] = n and n / 100
+        elif k == "sweep":
+            o["b"] = {"on": "go", "start": "go", "lancer": "go", "off": "stop", "stop": "stop", "arreter": "stop", "reset": "reset"}.get(v)
+        elif k == "speed":
+            o["v"] = nb(v, 0.05, 50)
+        else:
+            raise ValueError(aide)
+    if not all(o.values()):
+        raise ValueError(aide)
+    return o
+
+
+def bouge(cmd):
+    """la commande touche au balayage : il faut connaitre la place et le trajet des projecteurs"""
+    return bool(cmd and cmd[0] == "lightset" and cmd[2] and (cmd[2].get("v") or cmd[2].get("b") in ("go", "stop")))
+
+
+def lire_lampes(src):
+    """1.17.26 : les projecteurs de NOM.zones.json, {identifiant: zone nettoyee comme le fait la page} ; None sans glb2html.py"""
+    mod = durees_module()
+    zs = lire_zones(src)
+    return {z["id"]: z for z in mod.clean_zones(zs, "private") if z.get("type") == "light"} if mod else None
+
+
+def periode(z):
+    """longueur, en metres, du tour complet d'un balayage : le trajet du createur (aller et retour, ou boucle), sinon le cercle autour du point vise (sweepBuild et sweepRond, core.js)"""
+    p = z.get("lswp")
+    if p:
+        d = sum(math.dist(a, b) for a, b in zip(p, p[1:]))
+        return (d + math.dist(p[-1], p[0]) if z.get("lloop") == "cycle" else 2 * d) or 1
+    o = [z.get(k) or 0 for k in "xyz"]
+    d = math.dist(z.get("laim") or [o[0], o[1] - 1, o[2]], o) or 1
+    return 64 * min(6, max(0.5, d * 0.35)) * math.sin(math.pi / 32)
+
+
+def entrees(ids, x, etat, lampes):
+    """1.17.26 : les elements du message lightset. Le serveur ne connait pas les trajets : la place dans le tour est calculee ici, pour qu'un changement de vitesse ne fasse pas sauter la lumiere"""
+    if x is None:
+        return [{"zone": z, "off": True} for z in ids]
+    rendu, t = [], time.time() + etat.ecart
+    for i in ids:
+        q, z, s, b = {"zone": i}, (lampes or {}).get(i, {}), etat.lset.get(i, {}).get("b"), x.get("b")
+        q.update({k: x[k] for k in ("c", "i") if k in x})
+        if b == "reset":
+            q["b"] = None
+        elif (b or x.get("v")) and (s or z.get("lswp") or b == "go"):
+            v = s["v"] if s else z.get("lspd") or 2
+            m = s["p"] + ((t - s["t"]) * v if s["on"] else 0) if s else t * v if z.get("lswp") else 0
+            q["b"] = {"on": b == "go" if b else bool(not s or s["on"]), "v": x.get("v") or v, "p": round(m % periode(z), 3)}
+        if len(q) > 1:
+            rendu.append(q)
+    return rendu
+
+
 def lire_groupes(src):
     """1.15.70 : NOM.zones.json (fichier ou adresse http(s)) -> {groupe: [identifiants des projecteurs]}, dans l'ordre du fichier ; ValueError si illisible"""
+    g = {}
+    for z in lire_zones(src):
+        if not isinstance(z, dict) or not (z.get("light") is True or z.get("type") == "light"):
+            continue
+        gr = z.get("group") if "group" in z else z.get("lgrp")
+        zid = slug(z.get("id"))
+        if isinstance(gr, str) and slug(gr) and zid:
+            g.setdefault(slug(gr), [])
+            if zid not in g[slug(gr)]:
+                g[slug(gr)].append(zid)
+    return g
+
+
+def lire_zones(src):
+    """la liste de NOM.zones.json (fichier ou adresse http(s)) ; ValueError si illisible"""
     try:
         if re.match(r"^https?://", src, re.I):
             from urllib.request import urlopen
@@ -226,17 +368,7 @@ def lire_groupes(src):
         zs = zs.get("zones", [])
     if not isinstance(zs, list):
         raise ValueError("--zones : une liste de zones est attendue")
-    g = {}
-    for z in zs:
-        if not isinstance(z, dict) or not (z.get("light") is True or z.get("type") == "light"):
-            continue
-        gr = z.get("group") if "group" in z else z.get("lgrp")
-        zid = slug(z.get("id"))
-        if isinstance(gr, str) and slug(gr) and zid:
-            g.setdefault(slug(gr), [])
-            if zid not in g[slug(gr)]:
-                g[slug(gr)].append(zid)
-    return g
+    return zs
 
 
 def cibles(mot, groupes):
@@ -291,6 +423,11 @@ def analyser(ligne, groupes=None):
         if a not in ("on", "couper", "off", "rendre"):
             raise ValueError("mute on|off")
         return ("mute", "", a in ("on", "couper"))           # vrai : micros du public coupes
+    if v == "light" and (len(mots) > 3 or (len(mots) == 3 and mots[2].lower() == "reset")):   # 1.17.26 : couleur, force, balayage
+        zone = cibles(mots[1], groupes)
+        if zone == "@os":
+            raise ValueError("light @os : on ou off seulement")
+        return ("lightset", zone if isinstance(zone, list) else [zone], reglages(mots[2:]))
     if v in ("light", "radio", "perm", "live"):
         if len(mots) != 3:
             raise ValueError(v + " ZONE action")
@@ -334,6 +471,24 @@ async def executer(ws, args, cle, cmd):
     if v == "wait":
         await asyncio.sleep(a)
         return True, ""
+    if v == "lightset":   # 1.17.26
+        etat, lampes = args.etat, getattr(args, "lampes", None)
+        if bouge(cmd) and lampes is None:
+            return False, "sweep, speed : il faut --zones NOM.zones.json"
+        if not etat.connu:
+            return False, "pas de reponse (serveur de presence plus ancien que 1.17.23 ?)"
+        l = entrees(zone, a, etat, lampes)
+        if not l:
+            return True, ""
+        faits = {x["zone"] for x in l}
+
+        def vus(m):
+            if m.get("t") == "lightset":
+                faits.difference_update(x.get("zone") for x in m.get("l") or [] if isinstance(x, dict))
+            return not faits
+        ok, r = await envoyer(ws, {"t": "lightset", "l": l, "key": cle}, vus, lambda m: m.get("t") == "lighterr" and m.get("zone") == l[0]["zone"])
+        await asyncio.sleep(PAUSE_LSET)
+        return ok, "" if ok else str(r) + (" (cle du salon refusee)" if r == "key" else "")
     if v == "light" and isinstance(zone, list):   # 1.15.70 : plusieurs projecteurs d'un seul message ; fini quand le salon a vu chacun d'eux
         reste = set(zone)
 
@@ -368,7 +523,7 @@ async def commandes(args, lignes_ini, cle, groupes=None):
     ws = await connecter(args)
     try:
         for n, texte in lignes_ini:
-            texte = texte.split("#", 1)[0].strip()
+            texte = sans_commentaire(texte)
             try:
                 cmd = analyser(texte, groupes)
             except ValueError as e:
@@ -390,11 +545,11 @@ async def commandes(args, lignes_ini, cle, groupes=None):
                     break
                 if not texte:
                     break
-                texte = texte.split("#", 1)[0].strip()
+                texte = sans_commentaire(texte)
                 if texte in ("quit", "exit", "q"):
                     break
                 if texte == "help":
-                    print("light ZONE|Z1,Z2|@GROUPE on|off | radio ZONE on|off | perm ZONE start|stop | live ZONE pause|resume|stop | mute on|off | wait S | quit")
+                    print("light ZONE|Z1,Z2|@GROUPE on|off | light CIBLE color red strength 200 sweep on speed 3 | light CIBLE reset | radio ZONE on|off | perm ZONE start|stop | live ZONE pause|resume|stop | mute on|off | wait S | quit")
                     continue
                 try:
                     cmd = analyser(texte, groupes)
@@ -420,10 +575,10 @@ def main(argv=None):
     ap.add_argument("--dir", default="", help="dossier local des morceaux")
     ap.add_argument("--publish", default="", help="dossier du site ou copier les morceaux")
     ap.add_argument("--url-base", default="", help="adresse web de ce dossier (https://...)")
-    ap.add_argument("--cmd", action="append", default=[], help="commande (repetable) : light ZONE|Z1,Z2|@GROUPE on|off, radio ZONE on|off, perm ZONE start|stop, live ZONE pause|resume|stop, mute on|off, wait S")
+    ap.add_argument("--cmd", action="append", default=[], help="commande (repetable) : light ZONE|Z1,Z2|@GROUPE on|off|reset|color C|strength N|sweep on/off/reset|speed V, radio ZONE on|off, perm ZONE start|stop, live ZONE pause|resume|stop, mute on|off, wait S")
     ap.add_argument("--scenario", default="", help="fichier de commandes, une par ligne (# commentaire)")
     ap.add_argument("--interactif", action="store_true", help="lit les commandes au clavier")
-    ap.add_argument("--zones", default="", help="NOM.zones.json du site (fichier ou adresse http(s)) : groupes de projecteurs pour light @GROUPE")
+    ap.add_argument("--zones", default="", help="NOM.zones.json du site (fichier ou adresse http(s)) : groupes de projecteurs pour light @GROUPE, trajets pour sweep et speed")
     ap.add_argument("--key", default="", help="cle du salon (sinon WEB3D_KEY, sinon demandee)")
     ap.add_argument("--overlap", type=float, default=1.0)
     ap.add_argument("--loop", action="store_true")
@@ -442,21 +597,25 @@ def main(argv=None):
             except OSError as e:
                 print("[ERREUR] scenario illisible : " + str(e))
                 return 2
-        groupes = None
+        groupes = args.lampes = None
         if args.zones:      # 1.15.70
             try:
-                groupes = lire_groupes(args.zones)
+                groupes, args.lampes = lire_groupes(args.zones), lire_lampes(args.zones)
             except ValueError as e:
                 print("[ERREUR] " + str(e))
                 return 2
         for n, t in lignes:       # tout est verifie avant la premiere commande
             try:
-                c = analyser(t.split("#", 1)[0].strip(), groupes)
+                c = analyser(sans_commentaire(t), groupes)
+                if bouge(c) and args.lampes is None:
+                    raise ValueError("sweep, speed : il faut --zones NOM.zones.json" + (" et dist/glb2html.py" if args.zones else ""))
+                if args.lampes is not None and c and c[0] == "lightset" and [z for z in c[1] if z not in args.lampes]:
+                    raise ValueError("projecteur absent de --zones : " + ", ".join(z for z in c[1] if z not in args.lampes))
             except ValueError as e:
                 print("[ERREUR] ligne %d : %s" % (n, e))
                 return 2
             if args.dry_run and c and isinstance(c[1], list):
-                print("  ligne %d : %s -> %s" % (n, t.split("#", 1)[0].strip(), ", ".join(c[1])))
+                print("  ligne %d : %s -> %s" % (n, sans_commentaire(t), ", ".join(c[1])))
         if args.dry_run:
             print("[essai] %d ligne(s) comprises, aucune connexion." % len(lignes))
             return 0

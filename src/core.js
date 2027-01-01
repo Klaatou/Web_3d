@@ -3300,7 +3300,8 @@ function createViewer(container, cfg0, loader) {
   // LSW : zone -> trajet du direct, refait par sweepDj. En mode « Zones » et dans le viewer, les reglages du createur se voient, pas ceux du direct.
   const LSET = new Map(), LSW = new Map(), LSET0 = {};
   let onLightSet = null;
-  const lset = z => (zoneEditor || ZED.on ? null : LSET.get(z.id)) || LSET0;
+  // 1.17.26 : ZED.lv : les reglages montres par la fenetre des scenes, pour le createur seul (essai) ; null : ceux du createur
+  const lset = z => { const m = zoneEditor ? null : ZED.on ? ZED.lv : LSET; return (m && m.get(z.id)) || LSET0; };
   function lsetLit(e) {
     const o = {}, b = e.b, n = (v, a, z) => Math.min(z, Math.max(a, v));
     if (typeof e.c === 'string' && /^#[0-9a-f]{6}$/i.test(e.c)) o.c = e.c.toLowerCase();
@@ -3315,30 +3316,42 @@ function createViewer(container, cfg0, loader) {
   }
   function lsetTout(L) { for (const z of [...LSET.keys()]) lsetPose({ zone: z }); L.slice(0, 256).forEach(lsetPose); if (onLightSet) onLightSet(); }
   function lsetMsg(m) { if (Array.isArray(m.l)) { m.l.slice(0, 64).forEach(lsetPose); if (onLightSet) onLightSet(); } }
+  // 1.17.26 : ce qu'un ordre change pour un projecteur ; w : le trajet qu'il suit, t : l'heure. b 'reset' : le mouvement du createur
+  function lsetQ(z, x, w, t) {
+    const q = { zone: z.id }; if (!x) { q.off = true; return q; }
+    if (x.c) q.c = x.c; if (x.i) q.i = x.i;
+    if (x.b === 'reset') q.b = null;
+    else if ((x.b || x.v) && (w || x.b === 'go')) q.b = { on: x.b ? x.b === 'go' : !w.b || w.b.on, v: x.v || (w ? w.spd : 2), p: w ? Math.round(lightPar(w, t) * 1000) / 1000 : 0 };
+    return q;
+  }
+  const lsetMele = (s, q, t) => Object.assign({}, s, q, 'b' in q ? { b: q.b ? Object.assign({ t: t / 1000 }, q.b) : undefined } : {});
+  function lsetRefait() { for (const z of lightZones) { sweepDj(z); lightCorps(z); } lightLast = 0; dirty = true; }
+  // reglages d'essai de la fenetre des scenes : 'live' : ceux du moment ; 'vide' : aucun ; 'non' : ceux du createur ; ou (ids, x) comme lightSetCmd
+  function zedReglages(a, x) {
+    if (!ZED.on) return false;
+    if (a === 'live') ZED.lv = new Map([...LSET].map(([k, v]) => [k, Object.assign({}, v)])); else if (a === 'vide') ZED.lv = new Map(); else if (a === 'non') ZED.lv = null;
+    else { if (!ZED.lv) ZED.lv = new Map(); const t = lightNowMs(); for (const id of a) { const z = lightZones.find(q => q.id === id); if (!z) continue; const o = x ? lsetLit(lsetMele(ZED.lv.get(id), lsetQ(z, x, sweepOf(z), t), t)) : null; if (o) ZED.lv.set(id, o); else ZED.lv.delete(id); sweepDj(z); } }
+    lsetRefait(); return true;
+  }
+  const sweepVif = z => ZED.on ? sweepAvec(z, LSET.get(z.id)) : sweepOf(z);   // le trajet vu par les autres, meme pendant le mode « Zones »
   // x : { c }, { i }, { b: 'go' | 'stop' }, { v } ; null : reglages du createur. Rend 'ok', 'off' (pas de connexion), 'key', 'old' (serveur de presence d'avant : le createur seul voit le changement), 'rien'
   function lightSetCmd(ids, x, key) {
     const t = lightNowMs(), L = [], on = !!(P.ws && P.ws.readyState === 1 && P.id);
     for (const id of [...new Set(ids)].slice(0, 64)) {
-      const z = lightZones.find(q => q.id === id), q = { zone: id }; if (!z) continue;
-      if (!x) q.off = true;
-      else {
-        if (x.c) q.c = x.c; if (x.i) q.i = x.i;
-        if (x.b || x.v) { const w = sweepOf(z); if (w || x.b === 'go') q.b = { on: x.b ? x.b === 'go' : !w.b || w.b.on, v: x.v || (w ? w.spd : 2), p: w ? Math.round(lightPar(w, t) * 1000) / 1000 : 0 }; }
-        if (Object.keys(q).length === 1) continue;
-      }
-      L.push(q);
+      const z = lightZones.find(q => q.id === id); if (!z) continue;
+      const q = lsetQ(z, x, sweepVif(z), t); if (Object.keys(q).length > 1) L.push(q);
     }
     if (!L.length) return 'rien';
     if (!crF() && !on) return 'off';
     if (on && (typeof key !== 'string' || (!key && V.djId !== P.id && !crF()))) return 'key';
     if (on && P.lset) { P.ws.send(JSON.stringify({ t: 'lightset', cr: crF(), l: L, key: key || undefined })); return 'ok'; }
     if (!crF()) return 'old';
-    for (const q of L) lsetPose(q.off ? { zone: q.zone } : Object.assign({}, LSET.get(q.zone), q, q.b ? { b: Object.assign({ t: t / 1000 }, q.b) } : {}));
+    for (const q of L) lsetPose(q.off ? { zone: q.zone } : lsetMele(LSET.get(q.zone), q, t));
     if (onLightSet) onLightSet(); return on ? 'old' : 'ok';
   }
   function lightSetInfo(ids) {
     const Z = ids.map(id => lightZones.find(q => q.id === id)).filter(Boolean); if (!Z.length) return null;
-    const z = Z[0], s = LSET.get(z.id) || LSET0, W = Z.map(sweepOf).filter(Boolean);
+    const z = Z[0], s = LSET.get(z.id) || LSET0, W = Z.map(sweepVif).filter(Boolean);
     return { n: Z.length, c: s.c || z.lcol || '#ffffff', i: s.i || (z.lint === undefined ? 1 : z.lint), v: W.length ? W[0].spd : 2, sweep: W.length > 0, run: W.some(w => !w.b || w.b.on), round: Z.some(q => !q.lswp), mod: Z.some(q => LSET.has(q.id)), off: Z.every(q => lightEt(q.id)), cut: cfg.spots === false };
   }
   function lightCmd(zone, op, key) {   // 1.15.70 : zone = un identifiant, ou une liste (groupe : allumes / eteints d'un seul message, jamais get)
@@ -7938,8 +7951,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     for (let i = 0; i < 32; i++) { const c = r * Math.cos(i * Math.PI / 16), s = r * Math.sin(i * Math.PI / 16); pts.push([a[0] + u.x * c + v.x * s, a[1] + u.y * c + v.y * s, a[2] + u.z * c + v.z * s]); if (i) cum.push(i * cote); }
     return { pts, cum, cyc: true, total: 32 * cote, spd: 2 };
   }
-  function sweepDj(z) { LSW.delete(z.id); const s = LSET.get(z.id); if (s && s.b) LSW.set(z.id, Object.assign({}, lightSweep.get(z.id) || sweepRond(z), { spd: s.b.v, b: s.b })); }
-  const sweepOf = z => (!zoneEditor && !ZED.on && LSW.get(z.id)) || lightSweep.get(z.id);
+  const sweepAvec = (z, s) => s && s.b ? Object.assign({}, lightSweep.get(z.id) || sweepRond(z), { spd: s.b.v, b: s.b }) : lightSweep.get(z.id);
+  function sweepDj(z) { LSW.delete(z.id); const s = lset(z); if (s.b) LSW.set(z.id, sweepAvec(z, s)); }
+  const sweepOf = z => LSW.get(z.id) || lightSweep.get(z.id);
   function lightPar(w, tMs) { const period = (w.cyc ? w.total : 2 * w.total) || 1, s = w.b ? w.b.p + (w.b.on ? (tMs / 1000 - w.b.t) * w.spd : 0) : (tMs / 1000) * w.spd; return ((s % period) + period) % period; }   // metres parcourus depuis le premier point
   function lightCorps(z) { const b = lightBodies.find(q => q.userData.lightZone === z), a = lightAimAt(z, lightNowMs()), d = new THREE.Vector3(a[0] - z.x, a[1] - z.y, a[2] - z.z); if (b && d.lengthSq() > 1e-8) b.quaternion.setFromUnitVectors(AIM_DOWN, d.normalize()); }
   function lightsBuild() {
@@ -8327,7 +8341,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
   function zedCles(z) { const r = zoneOut(z); for (const k of ['id', 'x', 'y', 'z', 'yaw', 'aim', 'oar', 'removed']) delete r[k]; return r; }   // 1.17.12 : les reglages d'une zone, dans les mots du fichier, sans sa place
   const zedModifs = () => zones.map(z => ({ z, c: zedChange(z) })).filter(e => e.c).map(e => Object.assign({ z: e.z }, e.c));
-  const zedQuoi = () => [...[...ZED.neuf].map(id => zones.find(z => z.id === id)).filter(Boolean).map(z => ({ n: zedNom(z), k: 'new' })), ...zedModifs().filter(z => !ZED.neuf.has(z.id)).map(z => ({ n: zedNom(z), k: 'mod' })), ...ZED.sup.map(e => ({ n: zedNom(e.z), k: 'del' })), ...sonsModif().filter(z => !zedChange(z) && !ZED.neuf.has(z.id)).map(z => ({ n: zedNom(z), k: 'snd' }))];   // 1.17.25 : ce que « Enregistrer » ecrira, en clair
+  const zedQuoi = () => [...[...ZED.neuf].map(id => zones.find(z => z.id === id)).filter(Boolean).map(z => ({ n: zedNom(z), k: 'new' })), ...zedModifs().filter(m => !ZED.neuf.has(m.z.id)).map(m => ({ n: zedNom(m.z), k: 'mod' })), ...ZED.sup.map(e => ({ n: zedNom(e.z), k: 'del' })), ...sonsModif().filter(z => !zedChange(z) && !ZED.neuf.has(z.id)).map(z => ({ n: zedNom(z), k: 'snd' }))];   // 1.17.25 : ce que « Enregistrer » ecrira, en clair
   const zedNb = () => zedModifs().length + sonsModif().filter(z => !zedChange(z) && !ZED.neuf.has(z.id)).length + ZED.neuf.size + ZED.sup.length;
   const zedGarde = z => { if (!ZED.org.has(z.id)) ZED.org.set(z.id, Object.assign({}, z)); if (sonEff(z)) sonRef(z); };   // sonRef : la cle d'un son vient de sa place d'origine : la garder pour les autres visiteurs
   function zedShow(z) {   // ce que la zone montre suit ses nouvelles valeurs
@@ -8393,9 +8407,9 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function merPas(f, s, d) { camera.getWorldDirection(zedV); zedV.y = 0; if (zedV.lengthSq() < 1e-8) zedV.set(-Math.sin(W.yaw), 0, -Math.cos(W.yaw)); zedV.normalize(); return [zedR((zedV.x * f - zedV.z * s) * d), zedR((zedV.z * f + zedV.x * s) * d)]; }
   const merVise = () => { const p = zedVise(300); return p ? { x: p[0], z: p[2], m: Math.round((p[1] - seaShift()) * 100) / 100, cx: zedR(p[0] - seaCx), cz: zedR(p[2] - seaCz) } : null; };
   // ---- 1.17.19 : scenes du DJ : essai des lumieres pour soi seul (LIGHT.vu remplace l'etat commun tant que la fenetre Scenes est ouverte)
-  function zedScene(v) { v = !!v && ZED.on; if (v === !!LIGHT.vu) return v; LIGHT.vu = v ? new Set(LIGHT.off) : null; lightLast = 0; dirty = true; return v; }
+  function zedScene(v) { v = !!v && ZED.on; if (v === !!LIGHT.vu) return v; LIGHT.vu = v ? new Set(LIGHT.off) : null; ZED.lv = null; lsetRefait(); return v; }
   function zedLampe(ids, on) { if (!LIGHT.vu) return false; for (const id of [].concat(ids)) if (on) LIGHT.vu.delete(id); else LIGHT.vu.add(id); lightLast = 0; dirty = true; return true; }
-  const zedLampes = () => zones.filter(z => z.type === 'light').map(z => ({ id: z.id, name: zedNom(z), grp: z.lgrp || '', on: !lightEt(z.id) })).concat(oarLights.length || oarBrightM.length ? [{ id: OAR_ID, name: '', grp: '', on: !lightEt(OAR_ID) }] : []);
+  const zedLampes = () => zones.filter(z => z.type === 'light').map(z => ({ id: z.id, name: zedNom(z), grp: z.lgrp || '', on: !lightEt(z.id), set: ZED.lv && ZED.lv.has(z.id) ? (s => ({ c: s.c || z.lcol || '#ffffff', i: s.i || (z.lint === undefined ? 1 : z.lint), b: s.b ? (s.b.on ? 'on' : 'off') : 'reset', v: s.b ? s.b.v : 0 }))(ZED.lv.get(z.id)) : null })).concat(oarLights.length || oarBrightM.length ? [{ id: OAR_ID, name: '', grp: '', on: !lightEt(OAR_ID) }] : []);
   // ---- 1.17.12 : regler, ajouter, copier, supprimer
   function zedMet(z, n) {   // la zone garde son identite (les liens vers elle restent bons) et prend les valeurs de n ; elle seule est redessinee
     const t = z.type; for (const k of Object.keys(z)) delete z[k]; Object.assign(z, n); resolveLinks(); buildZones([z]);
@@ -8524,8 +8538,8 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
       zedScene(false); ZED.on = false; zedSel(''); for (const id of [...ZED.h.keys()]) zedOte(id);
       zoneInside.clear(); if (walking) for (const z of zones) if (zoneEntrant(z) && z.trigger !== 'click' && !zoneOff(z) && zoneDist(z).d <= actR(z)) zoneInside.add(z.id);   // un portail pose sur l'avatar ne part pas tout seul
     }
-    for (const z of lightZones) if (LSW.has(z.id)) lightCorps(z);   // 1.17.23 : le mode « Zones » montre les reglages du createur
-    lightLast = 0; dirty = true; zedDit(); return v;
+    lsetRefait();   // 1.17.23 : le mode « Zones » montre les reglages du createur
+    zedDit(); return v;
   }
   function zedInfo() { const z = zedZ(); return { n: zones.length, id: ZED.id, name: z ? zedNom(z) : '', type: z ? z.type : '', turn: !!z && zedTurns(z), link: !!z && zoneLink.has(z.id), light: !!z && z.type === 'light', sweep: z && z.lswp ? z.lswp.length : 0, pt: ZED.pt, moved: !!z && zedAvec(z).some(zedChange), neuf: !!z && ZED.neuf.has(z.id), sup: ZED.sup.length ? zedNom(ZED.sup[ZED.sup.length - 1].z) : '', modif: zedNb(), labels: [...ZED.h.keys()] }; }
   function zedSaved() { medFait(); ZED.org.clear(); ZED.neuf.clear(); ZED.sup.length = 0; if (cfg.zonesNew && !cfg.zonesFile) cfg.zonesFile = cfg.zonesNew; for (const z of sonsModif()) if (sonSup(z)) z.removed = true; else delete z.removed; ZED.t = 0; zedDit(); }   // le fichier dit maintenant la meme chose que la page
@@ -10607,7 +10621,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
     marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, zonesEcrit, zonesNom, zonesSaved: zedSaved, zonesInfo: zedInfo, zonesQuoi: zedQuoi, zonesSel: zedSel, zonesStep: (f, s, u) => zedStep(f, s, u, ZED.fin ? 0.01 : 0.1), zonesTurn: sg => zedTurn(sg * (ZED.fin ? Math.PI / 180 : Math.PI / 12)), zonesReset: zedReset, zonesFiche: zedFiche, zonesRegle: zedRegle, zonesAjoute: zedAjoute, zonesImage: zedImage, mediasPrend: medPrend, mediasListe: medListe, mediasRenomme: medRenomme, mediasPareil: medPareil, mediasNum: medNum, mediasZip: async () => { const L = await medZip(); return L.length ? { n: L.length, blob: new Blob([zipStore(L)], { type: 'application/zip' }) } : null; }, get mediasDir() { return medDir(); }, zonesCopie: zedCopie, zonesSuppr: zedSuppr, zonesRend: zedRend, zonesGenres: ZED_GENRES, importsIci,
-    get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light'; ZED.pt = ZED.aim && z.lswp ? Math.max(0, ZED.pt) : -1; ZED.t = 0; }, zonesPt: zedPtAjoute, zonesPtSuppr: zedPtSuppr, zonesScene: zedScene, zonesLampe: zedLampe, zonesLampes: zedLampes, merGuide, merPas, merVise, merNiveau: () => Math.round((seaYNow() - seaShift()) * 100) / 100, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, lotPose, lotRetire, get lotOK() { return lotOK(); }, get lotMoi() { return !P.ver && [...LOT.refs].some(lotMien); }, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
+    get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light'; ZED.pt = ZED.aim && z.lswp ? Math.max(0, ZED.pt) : -1; ZED.t = 0; }, zonesPt: zedPtAjoute, zonesPtSuppr: zedPtSuppr, zonesScene: zedScene, zonesReglages: zedReglages, lightSetAny: () => LSET.size > 0, zonesLampe: zedLampe, zonesLampes: zedLampes, merGuide, merPas, merVise, merNiveau: () => Math.round((seaYNow() - seaShift()) * 100) / 100, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, lotPose, lotRetire, get lotOK() { return lotOK(); }, get lotMoi() { return !P.ver && [...LOT.refs].some(lotMien); }, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
     closeTiles, releaseAnchor, get seaCenter() { return [seaCx, seaCz]; },

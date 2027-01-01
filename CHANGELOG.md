@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.26 - Color, strength and sweep in the scenes and the control desk
+- Asked by Klaatou. **DJ scenes**: `light @plateau color red strength 200 sweep on speed 3`, and `light @plateau reset` to give back the creator's settings.
+- **"Zones" mode, DJ scenes**: box "With color, strength and sweep". The scene keeps what was set with "Set"; "See" shows it, for oneself alone.
+- **Control desk**: same commands in `regie.py`; "Set…" button per spotlight and per group in `regie_gui.py`.
+- **Palette to click** under each choice of color: "Set" (spotlights and lamps), form of a zone, sea. The name of the color and its code are written below it.
+- **Presence server**: `sweep reset` (giving back the movement without touching the color) needs `presence_server.py` 1.17.26; the rest works from 1.17.23.
+- **Fixed**: above "Save", a changed zone was shown as "undefined (changed)" (1.17.25).
+- Tests: `tests/scenes_reglages.py` (new). **Not tried**: Windows, Edge, a real graphics card.
+
 ### 01/01/2027: 1.17.25 - Placing for the DJ, seeing a changed object
 - Asked by Klaatou. **DJ window, "Add for the DJ"** (creator): + Spotlight, + Music, + Radio, + Video screen. The zone is placed in front of the avatar, its form opens, and "Close" brings back to the DJ window. Music and screen wait for the DJ straight away.
 - **Region with no spotlight**: the DJ window says so; "Set" (1.17.23) only exists for a spotlight, and nothing showed it.

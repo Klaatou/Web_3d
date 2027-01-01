@@ -908,6 +908,7 @@ Fichier facultatif, à côté de `NOM.zones.json` ; il sert à la fenêtre DJ de
 
 - 32 scènes au plus ; les suivantes sont ignorées.
 - Commandes : `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `perm ZONE start|stop` (aussi `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES` (de 0 à 86 400) ; `light @os on|off` (lumières de l'OAR, 1.15.85), `night on|off` (ou `nuit` : nuit imposée à tous ou rendue, 1.15.87).
+- Réglages d'un projecteur (1.17.26) : `light CIBLE color NOM|RRGGBB strength 5..2000 sweep on|off|reset speed 0.05..50`, un ou plusieurs à la suite, ou `light CIBLE reset` ; détail : `TUTO_DJ.md` § 7.2.
 - Un fichier absent, illisible ou qui n'est pas une liste donne « aucune scène », sans message.
 
 ## 11.13 `NOM.lights.json` : les lumières de l'OAR (1.15.81)

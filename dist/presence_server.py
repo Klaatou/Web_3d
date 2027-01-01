@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.17.23 (01/01/2027)"
-MARK = "6e18568d"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.17.26 (01/01/2027)"
+MARK = "f91f4bfb"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -2412,6 +2412,8 @@ def lset_clean(e):
         o["i"] = round(e["i"], 3)
     if isinstance(b, dict) and isinstance(b.get("on"), bool) and nb(b.get("v"), 0.05, 50) and nb(b.get("p"), 0, 1e6):
         o["b"] = {"on": b["on"], "v": round(b["v"], 3), "p": round(b["p"], 3), "t": round(time.time(), 3)}
+    elif "b" in e and b is None:   # 1.17.26 : mouvement du createur ; couleur et force restent
+        o["b"] = None
     return o
 
 
@@ -2444,7 +2446,9 @@ async def lset_request(peer, room, m):
         if v is None:
             d.pop(z, None)
         else:
-            d[z] = dict(d.get(z, {}), **v)
+            d[z] = {k: x for k, x in dict(d.get(z, {}), **v).items() if x is not None}
+            if not d[z]:
+                d.pop(z)
     out = [dict(d.get(z, {}), zone=z) for z, v in items]
     if not d:
         LSET.pop(room, None)

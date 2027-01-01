@@ -1,6 +1,6 @@
 # DJ tutorial
 
-*Written on 08/12/2026 for version 1.15.47, completed on 09/12/2026 (1.15.73: quick start, spotlight groups, scenes) and on 01/01/2027 (1.17.22: spotlights, sweeps and scenes set in the page; 1.17.23: spotlights set live). French version: `../fr/TUTO_DJ.md`.*
+*Written on 08/12/2026 for version 1.15.47, completed on 09/12/2026 (1.15.73: quick start, spotlight groups, scenes) and on 01/01/2027 (1.17.22: spotlights, sweeps and scenes set in the page; 1.17.23: spotlights set live; 1.17.26: color, strength and sweep in the scenes and the control desk). French version: `../fr/TUTO_DJ.md`.*
 
 This document serves two people (the section "What the DJ mode can do" below is for everyone):
 
@@ -185,7 +185,7 @@ One line per spotlight: "NAME: spotlight on" with **⏻ Turn off** / **💡 Turn
 
 **Color, strength and movement** (1.17.23): the **Set** button, on the line of a spotlight or of a group, opens a small window. Everyone sees the result at once.
 
-- **Color**: a click on a shade (red, blue, purple…), or the palette.
+- **Color**: a click on a shade (red, blue, purple…), or on the **palette** (1.17.26): the hue from left to right, light at the top, dark at the bottom. The name of the color and its code are written below it.
 - **Strength**: the slider; 100 % is the normal strength.
 - **Sweep**: **▶ Start the sweep** sets the light in motion, **■ Stop the sweep** leaves it where it is, the slider sets the speed. With no path prepared by the creator (5.5), it circles around the aimed point.
 - **Creator's settings**: everything goes back to what it was.
@@ -405,10 +405,11 @@ A group order aims at 64 spotlights at most. A presence server 1.15.70 or later 
 1. **Menu**, **Zones**, then **DJ scenes…** (no zone must be chosen).
 2. Tick the spotlights to turn on, untick the others. **You alone see the change**: you can prepare a scene while visitors are there.
 3. Give a name, **Save as a scene**. Start again for each mood.
+   **With color, strength and sweep** (1.17.26): with the box ticked, the scene also keeps the settings made with **Set** (3.1). It is ticked by itself if some are in progress. Set your lights in the DJ window first, then open **DJ scenes…**.
 4. The list lets you look at a scene again (**See**), rename it, move it up or delete it. The order of the list is that of the DJ's buttons.
 5. **Save**, in the pad: `NOM.scenes.json` is written in the folder of the region, the previous one is kept as `NOM.scenes.bak.json`.
 
-- A scene turns on and off. It does not change a color: to go from red to blue, place two spotlights in the same spot.
+- A spotlight set by a scene stays so after it: the next scene must say what it wants, or give back the creator's settings (`reset`, below). With the box ticked, this is done for each spotlight that is on.
 - Four spotlights light at a time: a scene that turns on six shows only four.
 - A scene that also has music or waits, written by hand, is never changed by this button.
 - "The folder does not have the same scenes as this page": the file on your PC and the one on the site are different. Put the same one on both sides, then reload the page.
@@ -422,6 +423,7 @@ A group order aims at 64 spotlights at most. A presence server 1.15.70 or later 
 ```
 
 - The commands are those of the control desk (7.2): `light ZONE`, `light Z1,Z2` or `light @GROUPE` with `on` / `off`, `radio ZONE on|off`, `perm ZONE start|stop` (also `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off` and `wait SECONDES` (from 0 to 86,400). A `#` starts a comment.
+- **Color, strength, sweep** (1.17.26): `light @plateau color red strength 200 sweep on speed 3`, with one setting or several; `light @plateau reset` gives back the creator's. The words are in 7.2.
 - 32 scenes at most, 200 commands per scene.
 - The zones are checked against those of the page: `light` aims at a spotlight, `radio` at a radio, `perm` at a music zone or a video screen with `"sync": "dj"`, `live` at a music zone that has a live. Otherwise the scene is marked "(error)".
 - The file is only read when the DJ opens his window: a visitor never asks for it. A missing or unreadable file simply gives "no scene".
@@ -485,6 +487,8 @@ The same orders as the DJ window, with no folder of tracks and no `--zone` (the 
 | Command                               | Effect                                                                                                      |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `light ZONE on` / `off`               | spotlight on / off (also `allumer`, `eteindre`); `ZONE` can be a list `Z1,Z2` or a group `@GROUPE` (see below)                                                             |
+| `light ZONE color red` … | sets a spotlight: color, strength, sweep, speed (1.17.26, see below) |
+| `light ZONE reset` | gives back the creator's settings |
 | `radio ZONE on` / `off`               | radio restored / cut (also `remettre`, `couper`)                                                            |
 | `perm ZONE start` / `stop`            | waiting list of a music zone or of a **shared video screen** (also `attente`, `video`, `lancer`, `arreter`) |
 | `live ZONE pause` / `resume` / `stop` | running live (also `reprendre`, `arreter`)                                                                  |
@@ -534,6 +538,21 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRE
 
 An unknown group is refused before any connection; `--dry-run` shows the spotlights of each group. A presence server 1.15.70 or later is needed. The same commands are used by the DJ scenes (5.6).
 
+**Color, strength and sweep** (1.17.26): after `light` and the target (zone, list or group), one or several settings in a row. What is not said does not change.
+
+| Setting | Value |
+|---|---|
+| `color` | `white`, `warm` (warm white), `orange`, `red`, `green`, `blue`, `purple`, `pink`, or a code such as `ff8800`; also in French: `blanc`, `chaud`, `rouge`, `vert`, `bleu`, `violet`, `rose` |
+| `strength` | the strength in %, from 5 to 2000; 100 is the normal strength |
+| `sweep` | `on` starts the sweep, `off` stops it where it is, `reset` gives back the creator's movement without touching the color |
+| `speed` | the speed of the sweep, from 0.05 to 50 m/s (with a dot) |
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --zones "CHEMIN\NOM.zones.json" --cmd "light @plateau color red strength 200 sweep on speed 3"
+```
+
+`sweep` and `speed` need `--zones`: the control desk reads the path there, so that the light does not jump. A presence server 1.17.23 or later is needed; 1.17.26 for `sweep reset`.
+
 ### 7.3 The control desk in a window (1.17.10)
 
 The same orders, with buttons:
@@ -544,7 +563,7 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie_gui.py
 
 1. **Choose the folder of the region** (the one that holds `NOM.config.json`): the server, the room and the zones are read in its files.
 2. **Enter the room key**, then **Connect**. The key is never saved; it must be entered each time.
-3. **Lights and sounds**: one line per zone, with its state. What the DJ does in the page shows here too.
+3. **Lights and sounds**: one line per zone, with its state. What the DJ does in the page shows here too. **Set…** (1.17.26), on a spotlight or a group: color, strength, sweep, as in the page.
 4. **Tracks**: choose the music zone (`live` key), the folder of the tracks and the web address of the region, then **Start**. A double-click goes to a track of the list; **Pause**, **Next**, **Stop**, **Loop**. The tracks are copied into the `regie` subfolder of the region: this folder must be the one the site shows, not a working copy.
 5. **Scenario**: a scene of `NOM.scenes.json`, a file of commands (7.2), or lines typed in the window. **Check** controls it without sending anything.
 

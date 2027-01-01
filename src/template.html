@@ -257,6 +257,7 @@ body.dmOn #chatLog b[data-pid]{cursor:pointer;text-decoration:underline dotted}
 #delPanel{position:fixed;right:10px;bottom:56px;z-index:30;max-width:340px;max-height:50vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff0;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
 #regWin{position:fixed;right:10px;top:70px;z-index:30;box-sizing:border-box;width:330px;max-width:98vw;max-height:86vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fffffff5;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
 #regWin .rgT{display:flex;align-items:center;gap:8px;cursor:move;touch-action:none;user-select:none}#regWin .rgT b{flex:1;word-break:break-word}#regWin .rgC>div{margin-top:6px}#regWin .pickActs{display:flex;flex-wrap:wrap;gap:6px}
+.palC{position:relative;margin-top:6px}.palC canvas{display:block;width:100%;height:110px;box-sizing:border-box;border-radius:4px;cursor:crosshair;touch-action:none}.palC i{position:absolute;width:10px;height:10px;margin:-7px 0 0 -7px;border:2px solid #000;border-radius:50%;outline:2px solid #fff;outline-offset:-4px;pointer-events:none}
 #regWin button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}#regWin button:hover{background:#000;color:#fff}
 #avWin{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:48;box-sizing:border-box;width:340px;max-width:96vw;max-height:94vh;overflow:auto;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:1px solid #000;border-radius:6px;padding:7px 10px}
 #avWin[hidden]{display:none}#avWin>div{margin-top:6px}#avWin .avT{display:flex;align-items:center;margin:0;cursor:move;touch-action:none;user-select:none}#avWin .avT b{flex:1}#avWin .avB{display:flex;flex-wrap:wrap;gap:6px}#avWin canvas{display:block;margin:0 auto;max-width:100%;background:#d9e8f5;border:1px solid #000;border-radius:4px}#avWin canvas[hidden]{display:none}
@@ -3304,7 +3305,8 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     const pal = el('input', { type: 'color', id: 'lumC' }), code = el('input', { type: 'text', id: 'lumHex', maxLength: 7, size: 8 }), F = el('input', { type: 'range', id: 'lumI', min: 5, max: 300, step: 5 }), O = el('input', { type: 'range', id: 'lumR', min: 0.5, max: 60, step: 0.5 }), Ft = el('div'), Ot = el('div');
     pal.title = tr('page.lum.color'); code.title = tr('page.lum.code'); F.style.width = O.style.width = '100%'; F.setAttribute('aria-label', tr('page.lum.force', '')); O.setAttribute('aria-label', tr('page.lum.range', ''));
     const teintes = TEINTES.map(([n, c]) => { const b = bt('lum:c:' + n, tr('page.lum.c.' + n), () => envoie({ c })); b.dataset.c = c; b.style.borderLeft = '14px solid ' + c; return b; });
-    corps.append(note, rang(on, ro), el('div', { textContent: tr('page.lum.color') }), rang(...teintes), rang(pal, code), Ft, F, Ot, O);
+    const nua = palette(pal);   // 1.17.26
+    corps.append(note, rang(on, ro), el('div', { textContent: tr('page.lum.color') }), rang(...teintes), rang(pal, code), nua, Ft, F, Ot, O);
     let att = null, t = 0, tm = 0;
     const N = d0.haut ? el('input', { type: 'range', id: 'lumH', min: 0, max: Math.max(0.5, Math.ceil(d0.haut.H * 12) / 10), step: 0.05 }) : null, Nt = el('div');   // 1.16.89 : hauteur de la lampe d'un objet
     if (N) { N.style.width = '100%'; N.setAttribute('aria-label', tr('page.lum.height', '')); corps.append(Nt, N); N.oninput = () => { Nt.textContent = tr('page.lum.height', i18nNum(Number(N.value), 2) + ' m'); envoie({ y: Number(N.value) }); }; N.onchange = () => { N.blur(); viewer.lumMontre(ref); }; }
@@ -3313,7 +3315,7 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     const maj = () => {
       if (!lum || lum.ref !== ref) return; const d = viewer.lumInfo(ref); if (!d || !viewer.lumAllowed) { regFerme(); return; } const act = document.activeElement;
       note.textContent = d.coupe ? tr('page.lum.cut') : d.night ? tr('page.lum.night') : ''; note.hidden = !note.textContent; on.textContent = tr(d.on ? 'page.lum.turnoff' : 'page.lum.turnon'); on.disabled = !d.bouge; ro.hidden = !d.mod;
-      if (att) return; if (N && d.haut && act !== N) { N.value = d.haut.h; Nt.textContent = tr('page.lum.height', i18nNum(d.haut.h, 2) + ' m'); } if (act !== code) code.value = d.c; if (pal.value !== d.c) pal.value = d.c; const p = Math.round(d.i * 100); if (act !== F) F.value = p; if (act !== O) O.value = d.r; Ft.textContent = tr('page.lum.force', p + ' %'); Ot.textContent = tr('page.lum.range', i18nNum(d.r, 1) + ' m');
+      if (att) return; if (N && d.haut && act !== N) { N.value = d.haut.h; Nt.textContent = tr('page.lum.height', i18nNum(d.haut.h, 2) + ' m'); } if (act !== code) code.value = d.c; if (pal.value !== d.c) pal.value = d.c; nua.maj(); const p = Math.round(d.i * 100); if (act !== F) F.value = p; if (act !== O) O.value = d.r; Ft.textContent = tr('page.lum.force', p + ' %'); Ot.textContent = tr('page.lum.range', i18nNum(d.r, 1) + ' m');
       for (const b of teintes) { const la = b.dataset.c === d.c, s = (la ? '\u25cf ' : '') + tr('page.lum.c.' + b.dataset.act.slice(6)); if (b.textContent !== s) b.textContent = s; b.setAttribute('aria-pressed', la ? 'true' : 'false'); }
     };
     pal.oninput = () => { code.value = pal.value; envoie({ c: pal.value }); }; code.onchange = () => { const v = code.value.trim().toLowerCase().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/.test(v)) envoie({ c: v }); code.blur(); maj(); };
@@ -3336,17 +3338,18 @@ if (C.names || C.walk) {   // 1.15.112 : en promenade, le clic sur un objet ouvr
     const net = v => Number(v.toPrecision(2)), force = k => net(0.05 * Math.pow(400, k / 100)), vit = k => net(0.1 * Math.pow(500, k / 100));   // curseurs a pas de plus en plus grands : 5 % a 2000 %, 0,1 a 50 m/s
     const fTxt = v => { Ft.textContent = tr('page.lum.force', Math.round(v * 100) + ' %'); F.setAttribute('aria-valuetext', Math.round(v * 100) + ' %'); }, vTxt = v => { Vt.textContent = tr('page.prj.speed', i18nNum(v, v < 1 ? 2 : 1)); };
     pal.title = tr('page.lum.color'); code.title = tr('page.lum.code'); F.style.width = Vi.style.width = '100%'; F.setAttribute('aria-label', tr('page.lum.force', '')); Vi.setAttribute('aria-label', tr('page.prj.speed', ''));
-    const teintes = TEINTES.map(([n, c]) => { const b = bt('prj:c:' + n, tr('page.lum.c.' + n), () => { envoie({ c }); pal.value = code.value = c; }); b.dataset.c = c; b.style.borderLeft = '14px solid ' + c; return b; });
-    corps.append(note, el('div', { textContent: tr('page.lum.color') }), rang(...teintes), rang(pal, code), Ft, F, rang(go), rond, Vt, Vi, rang(fin));
+    const teintes = TEINTES.map(([n, c]) => { const b = bt('prj:c:' + n, tr('page.lum.c.' + n), () => { envoie({ c }); pal.value = code.value = c; nua.maj(); }); b.dataset.c = c; b.style.borderLeft = '14px solid ' + c; return b; });
+    const nua = palette(pal);   // 1.17.26
+    corps.append(note, el('div', { textContent: tr('page.lum.color') }), rang(...teintes), rang(pal, code), nua, Ft, F, rang(go), rond, Vt, Vi, rang(fin));
     const maj = () => {
       if (!lum || lum.maj !== maj) return; const d = viewer.lightSetInfo(ids); if (!d || !droit()) { clearTimeout(tm); regFerme(); return; }
       note.textContent = d.cut ? tr('page.prj.cut') : d.off ? tr('page.prj.off') : ''; note.hidden = !note.textContent; run = d.run; sweep = d.sweep; rond.hidden = !d.round; fin.disabled = !d.mod;
       const s = tr(run ? 'page.prj.stop' : 'page.prj.go'); if (go.textContent !== s) go.textContent = s;
       for (const b of teintes) { const la = b.dataset.c === d.c, x = (la ? '\u25cf ' : '') + tr('page.lum.c.' + b.dataset.act.slice(6)); if (b.textContent !== x) b.textContent = x; b.setAttribute('aria-pressed', la ? 'true' : 'false'); }
       if (att || performance.now() - touche < 700) return;   // un reglage est en route : les curseurs ne reviennent pas en arriere
-      const act = document.activeElement; if (act !== code) code.value = d.c; if (pal.value !== d.c) pal.value = d.c; if (act !== F) { F.value = Math.round(100 * Math.log(d.i / 0.05) / Math.log(400)); fTxt(d.i); } if (act !== Vi && d.sweep) { Vi.value = Math.round(100 * Math.log(d.v / 0.1) / Math.log(500)); vTxt(d.v); }
+      const act = document.activeElement; if (act !== code) code.value = d.c; if (pal.value !== d.c) pal.value = d.c; nua.maj(); if (act !== F) { F.value = Math.round(100 * Math.log(d.i / 0.05) / Math.log(400)); fTxt(d.i); } if (act !== Vi && d.sweep) { Vi.value = Math.round(100 * Math.log(d.v / 0.1) / Math.log(500)); vTxt(d.v); }
     };
-    pal.oninput = () => { code.value = pal.value; envoie({ c: pal.value }); }; code.onchange = () => { const v = code.value.trim().toLowerCase().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/.test(v)) { pal.value = v; envoie({ c: v }); } code.blur(); maj(); };
+    pal.oninput = () => { code.value = pal.value; envoie({ c: pal.value }); }; code.onchange = () => { const v = code.value.trim().toLowerCase().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/.test(v)) { pal.value = v; nua.maj(); envoie({ c: v }); } code.blur(); maj(); };
     F.oninput = () => { const v = force(F.value); fTxt(v); envoie({ i: v }); }; Vi.oninput = () => { const v = vit(Vi.value); vTxt(v); if (sweep) envoie({ v }); }; F.onchange = Vi.onchange = e => e.target.blur();
     Vi.value = 48; vTxt(vit(48)); lum = { prj: true, corps, maj }; maj();
     if (!reg || reg.style.left) return; const dj = [...document.querySelectorAll('.vcWin')].find(x => !x.hidden), g = dj && dj.getBoundingClientRect();   // a cote de la fenetre DJ, pas dessus, tant que le DJ ne l'a pas placee lui-meme
@@ -3689,11 +3692,13 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   const zsModif = () => zsL && !zsErr && JSON.stringify(zsL) !== zsBase ? 1 : 0, zsObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
   const zsTexte = () => '[\n' + zsL.map(o => ' ' + (zsObj(o) ? '{ ' + Object.keys(o).map(k => JSON.stringify(k) + ': ' + (Array.isArray(o[k]) ? '[' + o[k].map(x => JSON.stringify(x)).join(', ') + ']' : JSON.stringify(o[k]))).join(', ') + ' }' : JSON.stringify(o))).join(',\n') + '\n]\n';
   const zsLit = async () => { if (zsL) return; try { const r = await fetch(zsUrl(), { cache: 'no-store' }); const j = r.status === 404 ? [] : r.ok ? JSON.parse((await r.text()).replace(/^\ufeff/, '')) : null; if (!Array.isArray(j)) throw new Error('format'); zsL = j; zsBase = JSON.stringify(j); zsErr = false; } catch (e) { console.log('[scenes]', e); zsErr = true; } };
-  const zsMots = t => String(t).split('#')[0].trim().split(/\s+/).filter(Boolean), zsPure = o => (Array.isArray(o.do) ? o.do : []).every(t => { const m = zsMots(t); return !m.length || m[0].toLowerCase() === 'light'; });
+  let zsReg = false;   // 1.17.26 : la scene garde aussi couleur, force et balayage
+  const zsMots = lumMots, zsPure = o => (Array.isArray(o.do) ? o.do : []).every(t => { const m = zsMots(t); return !m.length || m[0].toLowerCase() === 'light'; });
   const zsSlug = t => t.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40), zsCible = c => c.startsWith('@') ? (zsSlug(c.slice(1)) === 'os' ? ['@os'] : viewer.zonesLampes().filter(l => l.grp === zsSlug(c.slice(1))).map(l => l.id)) : c.split(',').filter(Boolean);
-  const zsLignes = () => { const T = viewer.zonesLampes(), o = [], met = (L, a) => { for (let i = 0; i < L.length; i += 32) o.push('light ' + L.slice(i, i + 32).map(l => l.id).join(',') + ' ' + a); }; for (const on of [false, true]) { const P = T.filter(l => l.on === on); met(P.filter(l => l.id !== '@os'), on ? 'on' : 'off'); met(P.filter(l => l.id === '@os'), on ? 'on' : 'off'); } return o; };
-  const zsVoir = o => { let n = 0; for (const t of Array.isArray(o.do) ? o.do : []) { const m = zsMots(t); if (m.length === 3 && m[0].toLowerCase() === 'light') { const L = zsCible(m[1]); if (L.length) { viewer.zonesLampe(L, ['on', 'allumer', 'remettre'].includes(m[2].toLowerCase())); n++; } } } return n; };
-  const zsManque = o => { const T = new Set(viewer.zonesLampes().map(l => l.id)); return [...new Set((Array.isArray(o.do) ? o.do : []).flatMap(t => { const m = zsMots(t); return m.length === 3 && m[0].toLowerCase() === 'light' ? (m[1].startsWith('@') ? (zsCible(m[1]).some(x => T.has(x)) ? [] : [m[1]]) : zsCible(m[1]).filter(x => !T.has(x))) : []; }))]; };
+  const zsLignes = () => { const T = viewer.zonesLampes(), o = [], met = (L, a) => { for (let i = 0; i < L.length; i += 32) o.push('light ' + L.slice(i, i + 32).map(l => l.id).join(',') + ' ' + a); }; for (const on of [false, true]) { const P = T.filter(l => l.on === on); met(P.filter(l => l.id !== '@os'), on ? 'on' : 'off'); met(P.filter(l => l.id === '@os'), on ? 'on' : 'off'); } return zsReg ? zsSets(T.filter(l => l.on && l.id !== '@os')).concat(o) : o; };
+  const zsSets = T => { const g = new Map(), n = (v, k) => Math.round(v * k) / k; for (const l of T) { const s = l.set, a = s ? 'color ' + s.c.slice(1) + ' strength ' + Math.max(5, n(s.i * 100, 10)) + ' sweep ' + s.b + (s.b === 'on' ? ' speed ' + n(s.v, 1000) : '') : 'reset'; g.set(a, (g.get(a) || []).concat(l.id)); } const o = []; for (const [a, L] of g) for (let i = 0; i < L.length; i += 32) o.push('light ' + L.slice(i, i + 32).join(',') + ' ' + a); return o; };   // memes reglages : une seule ligne
+  const zsVoir = o => { const D = Array.isArray(o.do) ? o.do : []; let n = 0; zsReg = D.some(t => { const m = zsMots(t); return m.length > 0 && lumRegle(m); }); viewer.zonesReglages(zsReg ? 'vide' : 'non'); for (const t of D) { const m = zsMots(t); if (m.length && lumRegle(m)) { const x = lumLit(m.slice(2)), L = zsCible(m[1]).filter(i => i !== '@os'); if (x !== undefined && L.length) { viewer.zonesReglages(L, x); n++; } continue; } if (m.length === 3 && m[0].toLowerCase() === 'light') { const L = zsCible(m[1]); if (L.length) { viewer.zonesLampe(L, ['on', 'allumer', 'remettre'].includes(m[2].toLowerCase())); n++; } } } return n; };
+  const zsManque = o => { const T = new Set(viewer.zonesLampes().map(l => l.id)); return [...new Set((Array.isArray(o.do) ? o.do : []).flatMap(t => { const m = zsMots(t); return m.length >= 3 && m[0].toLowerCase() === 'light' ? (m[1].startsWith('@') ? (zsCible(m[1]).some(x => T.has(x)) ? [] : [m[1]]) : zsCible(m[1]).filter(x => !T.has(x))) : []; }))]; };
   const zsFerme = () => { if (!zsW) return; zsW.remove(); zsW = null; viewer.zonesScene(false); };
   const zsGarde = nom => {
     nom = nom.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40); if (!nom) return tr('page.zed.scn.noname'); const D = zsLignes(), i = zsL.findIndex(o => zsObj(o) && String(o.name || '').trim() === nom);
@@ -3706,6 +3711,10 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     else {
       const T = viewer.zonesLampes(); el('div', { className: 'zdN', textContent: tr(T.length ? 'page.zed.scn.hint' : 'page.zed.scn.none') });
       for (const l of T) { const b = el('label', { className: 'zdB' }), c = Object.assign(document.createElement('input'), { type: 'checkbox', checked: l.on }), t = document.createElement('span'); c.dataset.lamp = l.id; t.textContent = l.id === '@os' ? tr('page.zed.scn.os') : l.name + (l.grp ? ' (' + l.grp + ')' : ''); c.onchange = () => { viewer.zonesLampe(l.id, c.checked); }; b.append(c, t); }
+      if (T.some(l => l.id !== '@os')) {   // 1.17.26
+        const b = el('label', { className: 'zdB' }), c = Object.assign(document.createElement('input'), { type: 'checkbox', checked: zsReg, id: 'zsReg' }), t = document.createElement('span'); t.textContent = tr('page.zed.scn.set'); c.onchange = () => { zsReg = c.checked; viewer.zonesReglages(zsReg ? 'live' : 'non'); zsDessine(); }; b.style.marginTop = '8px'; b.append(c, t);
+        if (zsReg) el('div', { className: 'zdN', textContent: tr('page.zed.scn.set.hint') });
+      }
       if (T.length) {
         const g = el('label'), t = document.createElement('span'), i = Object.assign(document.createElement('input'), { type: 'text', id: 'zsNom', maxLength: 40, value: n0 }); t.textContent = tr('page.zed.scn.name'); g.append(t, i);
         const ok = () => { const e = zsGarde(i.value); if (e) { toast(e, 9000); i.focus(); return; } i.value = ''; zsDessine(); mpSync(); }; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok(); }; const b = el('button', { type: 'button', textContent: tr('page.zed.scn.add'), onclick: ok }); b.dataset.act = 'scadd';
@@ -3723,7 +3732,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   };
   const zsOuvre = async () => {
     if (zsW) { zsFerme(); return; } mrFerme(); if (zdF) { zdF.remove(); zdF = null; } const w = zsW = document.createElement('div'); w.id = 'zdForm'; w.className = 'zsW';
-    for (const t of ['pointerdown', 'mousedown', 'click', 'wheel']) w.addEventListener(t, e => e.stopPropagation()); await zsLit(); if (zsW !== w || !viewer.zonesMode) { if (zsW === w) zsW = null; return; } document.body.append(w); viewer.zonesScene(true); zsDessine();
+    for (const t of ['pointerdown', 'mousedown', 'click', 'wheel']) w.addEventListener(t, e => e.stopPropagation()); await zsLit(); if (zsW !== w || !viewer.zonesMode) { if (zsW === w) zsW = null; return; } document.body.append(w); viewer.zonesScene(true); zsReg = viewer.lightSetAny(); if (zsReg) viewer.zonesReglages('live'); zsDessine();
   };
   const zsLoad = () => { if (!zsModif()) return ''; const n = zsNom(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([zsTexte()], { type: 'application/json' })); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return ' ' + tr('page.exportZones.ok', n); };
   // 1.17.20 : fenetre Mer du mode « Zones » : les valeurs de NOM.config.json, essayees pour soi seul jusqu'a l'enregistrement. mrB : celles du fichier ; mrV : celles de la fenetre
@@ -3742,7 +3751,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   const mrVise = () => { const p = viewer.merVise(); if (!p) toast(tr('page.zed.pt.nothing'), 8000); return p; };
   const mrDessine = () => {
     const w = mrW; if (!w) return; const haut = w.scrollTop; w.textContent = ''; const el = (n, o) => { const e = Object.assign(document.createElement(n), o || {}); w.append(e); return e; }, t = (k, ...a) => tr('page.zed.sea.' + k, ...a);
-    const champ = (k, type, v, met, o) => { const l = el('label', { className: type === 'checkbox' ? 'zdB' : '' }), sp = Object.assign(document.createElement('span'), { textContent: t(k) }), i = Object.assign(document.createElement('input'), { type }, o || {}); i.dataset.k = k; if (type === 'checkbox') i.checked = v; else i.value = v; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') i.blur(); }; const f = () => { if (type === 'number' && i.value === '') return; met(type === 'checkbox' ? i.checked : type === 'number' ? mrNum(i.value, o.min, o.max) : i.value); }; if (type !== 'checkbox') i.oninput = f; i.onchange = () => { f(); if (type !== 'color') mrDessine(); }; l.append(...(type === 'checkbox' ? [i, sp] : [sp, i])); };
+    const champ = (k, type, v, met, o) => { const l = el('label', { className: type === 'checkbox' ? 'zdB' : '' }), sp = Object.assign(document.createElement('span'), { textContent: t(k) }), i = Object.assign(document.createElement('input'), { type }, o || {}); i.dataset.k = k; if (type === 'checkbox') i.checked = v; else i.value = v; i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') i.blur(); }; const f = () => { if (type === 'number' && i.value === '') return; met(type === 'checkbox' ? i.checked : type === 'number' ? mrNum(i.value, o.min, o.max) : i.value); }; if (type !== 'checkbox') i.oninput = f; i.onchange = () => { f(); if (type !== 'color') mrDessine(); }; l.append(...(type === 'checkbox' ? [i, sp] : [sp, i])); if (type === 'color') l.after(palette(i)); };
     const bt = (a, k, f) => { el('button', { type: 'button', textContent: t(k), onclick: () => { f(); mrDessine(); } }).dataset.act = a; }, note = k => el('div', { className: 'zdN', textContent: t(k) }), titre = k => { el('div', { className: 'mpT', textContent: t(k) }).style.marginTop = '10px'; };
     el('div', { className: 'mpT', textContent: t('title') }); note('hint'); champ('show', 'checkbox', mrV.sea, v => mrMet({ sea: v }));
     if (mrV.sea) {
@@ -3819,7 +3828,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
       else { e = document.createElement('input'); e.type = { text: 'text', num: 'number', deg: 'number', bool: 'checkbox', color: 'color' }[c.g]; if (c.g === 'bool') e.checked = c.v; else e.value = c.v; if (e.type === 'number') { e.min = c.lo; e.max = c.hi; e.step = c.g === 'deg' ? 5 : c.hi <= 20 || c.k === 'w' || c.k === 'h' || c.k === 'scale' ? 0.1 : 1; } }
       e.dataset.k = c.k; e.onkeydown = q => { q.stopPropagation(); if (q.key === 'Enter' || q.key === 'Escape') e.blur(); }; const met = () => { if (e.type === 'number' && e.value === '') return false; return viewer.zonesRegle(c.k, e.type === 'checkbox' ? e.checked : e.value); };
       if (e.type === 'color' || e.type === 'number') e.oninput = met; e.onchange = () => { met(); if (['link', 'image', 'imageFolder', 'model', 'label', 'radio'].includes(c.k)) setTimeout(redo, 50); };
-      if (c.g === 'bool') l.append(e, sp); else l.append(sp, e); l.className = c.g === 'bool' ? 'zdB' : ''; w.append(l);
+      if (c.g === 'bool') l.append(e, sp); else l.append(sp, e); l.className = c.g === 'bool' ? 'zdB' : ''; w.append(l); if (c.g === 'color') w.append(palette(e));   // 1.17.26
       if (c.k === 'image' || c.k === 'imageFolder') { const q = document.createElement('button'); q.type = 'button'; q.dataset.act = 'imgpick'; q.textContent = tr('page.zed.choose'); q.onclick = () => zdFile(false, L => zdImages(L, null, F.id)); w.append(q); }   // 1.17.18
       const a = { portal: 1, spawn: 1, image: 1, imageFolder: 1, video: 1, model: 1, music: 1, radio: 1, h: 1, sync: 1, live: 1, trigger: 0 }[c.k]; if (a) note(tr('page.zed.a.' + c.k));
     }
@@ -4589,25 +4598,27 @@ if (C.presenceUrl && C.walk && C.chat) {
    const SC_ON = ['on', 'allumer', 'remettre', 'start', 'lancer', 'resume', 'reprendre', 'rendre'], SC_OFF = ['off', 'eteindre', 'couper', 'stop', 'arreter', 'pause'];
    const scSlug = s => String(s || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
    const scLine = t => {   // ligne -> {v, z, a} ou null (vide) ; Error(message) si la ligne est incomprise ou vise une zone absente
-     const m = String(t).split('#')[0].trim().split(/\s+/).filter(Boolean); if (!m.length) return null;
+     const m = lumMots(t); if (!m.length) return null;
      let v = m[0].toLowerCase(); if (v === 'attente' || v === 'video') v = 'perm';
      const zs = viewer.getZones(), E = (k, x) => new Error(tr('page.dj.sc.err.' + k, x));
      if (v === 'wait') { const n = Number(m[1]); if (m.length !== 2 || !Number.isFinite(n) || n < 0 || n > 86400) throw E('wait'); return { v, z: '', a: n }; }
      if (v === 'night' || v === 'nuit') { const a = (m[1] || '').toLowerCase(); if (m.length !== 2 || ![...SC_ON, ...SC_OFF].includes(a) || ['pause', 'resume', 'reprendre', 'rendre', 'start', 'stop', 'lancer', 'arreter'].includes(a)) throw E('syntax', t); return { v: 'light', z: '@jour', a: SC_ON.includes(a) ? 'off' : 'on' }; }   // 1.15.87 : night on = nuit imposee (@jour eteint), off = jour rendu
      if (v === 'mute') { const a = (m[1] || '').toLowerCase(); if (m.length !== 2 || !['on', 'couper', 'off', 'rendre'].includes(a)) throw E('syntax', t); return { v, z: '', a: a === 'on' || a === 'couper' }; }
-     if (!['light', 'radio', 'perm', 'live'].includes(v) || m.length !== 3) throw E('syntax', t);
+     const rg = lumRegle(m), rx = rg ? lumLit(m.slice(2)) : undefined; if (rg && rx === undefined) throw E('syntax', t);   // 1.17.26
+     if (!['light', 'radio', 'perm', 'live'].includes(v) || (!rg && m.length !== 3)) throw E('syntax', t);
      const z = m[1], a = m[2].toLowerCase(), has = (id, f) => zs.some(q => q.id === id && f(q));
      if (v === 'live') { if (!['pause', 'resume', 'reprendre', 'stop', 'arreter'].includes(a)) throw E('syntax', t); if (!has(z, q => q.type === 'audio' && q.live)) throw E('zone', z); return { v, z, a: { reprendre: 'resume', arreter: 'stop' }[a] || a }; }
      if (v === 'perm') { if (!['start', 'lancer', 'stop', 'arreter'].includes(a)) throw E('syntax', t); if (!has(z, q => (q.type === 'audio' || q.type === 'video') && q.sync === 'dj')) throw E('zone', z); return { v, z, a: a === 'start' || a === 'lancer' ? 'start' : 'stop' }; }
-     if (![...SC_ON, ...SC_OFF].includes(a) || ['pause', 'resume', 'reprendre', 'rendre', 'start', 'stop', 'lancer', 'arreter'].includes(a)) throw E('syntax', t);
+     if (!rg && (![...SC_ON, ...SC_OFF].includes(a) || ['pause', 'resume', 'reprendre', 'rendre', 'start', 'stop', 'lancer', 'arreter'].includes(a))) throw E('syntax', t);
      const op = SC_ON.includes(a) ? 'on' : 'off';
      if (v === 'radio') { if (z.startsWith('@') || z.includes(',') || !has(z, q => q.type === 'cast')) throw E('zone', z); return { v, z, a: op }; }
      let ids;
-     if (z.startsWith('@') && scSlug(z.slice(1)) === 'os') { if (!viewer.oarLightCount() && !viewer.oarBrightCount()) throw E('group', z.slice(1)); return { v, z: '@os', a: op }; }   // 1.15.85 : lumieres de l'OAR (nom de groupe os reserve)
+     if (z.startsWith('@') && scSlug(z.slice(1)) === 'os') { if (rg) throw E('syntax', t); if (!viewer.oarLightCount() && !viewer.oarBrightCount()) throw E('group', z.slice(1)); return { v, z: '@os', a: op }; }   // 1.15.85 : lumieres de l'OAR (nom de groupe os reserve)
      if (z.startsWith('@')) { const g = scSlug(z.slice(1)); ids = zs.filter(q => q.type === 'light' && q.lgrp === g).map(q => q.id); if (!ids.length) throw E('group', z.slice(1)); }
      else ids = [...new Set(z.split(',').map(x => x.trim()).filter(Boolean))];
      if (!ids.length || ids.length > 64) throw E('syntax', t);
      for (const id of ids) if (!has(id, q => q.type === 'light')) throw E('zone', id);
+     if (rg) return { v: 'lightset', z: ids, a: rx };
      return { v, z: ids.length === 1 && !z.startsWith('@') && !z.includes(',') ? ids[0] : ids, a: op };
    };
    const scLoad = () => {
@@ -4633,6 +4644,7 @@ if (C.presenceUrl && C.walk && C.chat) {
        if (st.stop) break;
        st.i++; djSig = ''; djDraw();
        if (c.v === 'wait') { await scSleep(st, c.a * 1000); continue; }
+       if (c.v === 'lightset') { const r = viewer.lightSetCmd(c.z, c.a, key); if (r !== 'ok' && r !== 'rien' && !(r === 'old' && C.Creator)) { st.fail = st.i; break; } await scSleep(st, 130); continue; }   // 1.17.26 : 0,1 s au moins entre deux reglages
        const ok = c.v === 'light' ? viewer.lightCmd(c.z, c.a, key) : c.v === 'radio' ? viewer.radioCutCmd(c.z, c.a, key) : c.v === 'mute' ? viewer.voiceMute(key, c.a) : viewer.syncCmd(c.z, c.v, c.a, key);
        if (!ok) { st.fail = st.i; break; }
        await scSleep(st, 350);   // le serveur jette un ordre du meme genre arrive moins de 0,2 s apres le precedent
@@ -4874,6 +4886,41 @@ function aboutOpen() {
   aboutOv.hidden = false; aboutBox.focus();
 }
 // 1.4.9 : texte posé par nœuds (jamais innerHTML) ; une adresse http(s):// devient un lien ouvert dans un nouvel onglet ; la ponctuation finale reste du texte
+// 1.17.26 : palette a cliquer sous un champ couleur : la teinte de gauche a droite, claire en haut, sombre en bas ; le nom de la couleur est ecrit dessous. Elle agit comme le champ (input, puis change)
+function teinteHsl(c) { const [r, g, b] = [1, 3, 5].map(i => parseInt(String(c).slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2; return [d ? (M === r ? (g - b) / d + 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6 * 60 : 0, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; }
+function teinteNom(c) {
+  const k = { '#ffffff': 'w', '#ffd9a0': 'c' }[c]; if (k) return tr('page.lum.c.' + k); const [h, s, l] = teinteHsl(c);
+  if (l > 0.96) return tr('page.lum.c.w'); if (l < 0.06) return tr('page.lum.c.n');
+  const n = tr('page.lum.c.' + (s < 0.12 ? 'g' : h < 15 || h >= 345 ? 'r' : h < 45 ? 'b' : h < 70 ? 'y' : h < 165 ? 'v' : h < 195 ? 't' : h < 255 ? 'l' : h < 290 ? 'p' : 'm')); return l > 0.72 ? tr('page.lum.light', n) : l < 0.3 ? tr('page.lum.dark', n) : n;
+}
+function palette(champ) {
+  const d = document.createElement('div'), cv = document.createElement('canvas'), pt = document.createElement('i'), nom = document.createElement('div'), x = cv.getContext('2d'); d.className = 'palC'; cv.width = 288; cv.height = 110; cv.title = tr('page.lum.pal'); d.append(cv, pt, nom);
+  let g = x.createLinearGradient(0, 0, 288, 0); for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, 'hsl(' + i * 30 % 360 + ',100%,50%)'); x.fillStyle = g; x.fillRect(0, 0, 288, 110);
+  g = x.createLinearGradient(0, 0, 0, 110); for (const [p, c] of [[0, '255,255,255,1'], [0.5 / 0.9, '255,255,255,0'], [0.5 / 0.9, '0,0,0,0'], [1, '0,0,0,0.8']]) g.addColorStop(p, 'rgba(' + c + ')'); x.fillStyle = g; x.fillRect(0, 0, 288, 110);
+  let vu = '', tient = false;
+  d.maj = () => { const c = champ.value; if (c === vu) return; vu = c; const [h, , l] = teinteHsl(c); if (!tient) { pt.style.left = h / 3.6 + '%'; pt.style.top = Math.min(1, (1 - l) / 0.9) * 110 + 'px'; } nom.textContent = teinteNom(c) + ' \u00b7 ' + c; };
+  const prend = e => {
+    const r = cv.getBoundingClientRect(), u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), v = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)), h = u * 359.9, l = 1 - v * 0.9, a = Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+    pt.style.left = u * 100 + '%'; pt.style.top = v * 110 + 'px'; champ.value = '#' + f(0) + f(8) + f(4); champ.dispatchEvent(new Event('input')); d.maj();
+  };
+  cv.onpointerdown = e => { if (e.button) return; e.preventDefault(); e.stopPropagation(); tient = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} prend(e); };
+  cv.onpointermove = e => { if (tient) prend(e); }; cv.onpointerup = cv.onpointercancel = () => { if (tient) { tient = false; champ.dispatchEvent(new Event('change')); } };
+  champ.addEventListener('input', d.maj); d.maj(); return d;
+}
+// 1.17.26 : reglages d'un projecteur dans une commande light (memes mots que tools/regie.py) : color NOM|RRGGBB, strength POURCENT, sweep on|off|reset, speed M/S, a la suite ; ou reset seul
+const LUM_NOMS = { white: '#ffffff', blanc: '#ffffff', warm: '#ffd9a0', chaud: '#ffd9a0', orange: '#ff9a3c', red: '#ff2020', rouge: '#ff2020', green: '#20ff40', vert: '#20ff40', blue: '#3060ff', bleu: '#3060ff', purple: '#a040ff', violet: '#a040ff', pink: '#ff50b0', rose: '#ff50b0' };
+function lumMots(t) { return String(t).replace(/(\b(?:color|couleur)\s+)#([0-9a-f]{6})(?=\s|$)/gi, '$1$2').split('#')[0].trim().split(/\s+/).filter(Boolean); }   // « # » commence un commentaire, sauf devant un code de couleur
+const lumRegle = m => m[0].toLowerCase() === 'light' && (m.length > 3 || (m.length === 3 && m[2].toLowerCase() === 'reset'));
+function lumLit(w) {   // mots apres la cible -> { c, i, b, v }, null (reset), ou undefined : incompris
+  w = w.map(x => x.toLowerCase()); if (w.length === 1 && w[0] === 'reset') return null; if (!w.length || w.length % 2) return undefined;
+  const o = {}, n = (t, a, b) => { const v = /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; return v >= a && v <= b ? v : 0; };
+  for (let i = 0; i < w.length; i += 2) {
+    const k = { couleur: 'color', force: 'strength', balayage: 'sweep', vitesse: 'speed' }[w[i]] || w[i], v = w[i + 1];
+    if (k === 'color') o.c = LUM_NOMS[v] || (/^[0-9a-f]{6}$/.test(v) ? '#' + v : ''); else if (k === 'strength') o.i = n(v.replace(/%$/, ''), 5, 2000) / 100;
+    else if (k === 'sweep') o.b = { on: 'go', start: 'go', lancer: 'go', off: 'stop', stop: 'stop', arreter: 'stop', reset: 'reset' }[v] || ''; else if (k === 'speed') o.v = n(v, 0.05, 50); else return undefined;
+  }
+  return Object.values(o).every(Boolean) ? o : undefined;
+}
 function aboutLinkify(el, t) { el.textContent = ''; texteLiens(el, t); }
 // 1.17.24 : aussi pour le chat (chat = vrai) : l'adresse d'une region du meme site (meme coquille) s'ouvre dans cet onglet, comme un portail, avec le pseudo ; Ctrl + clic : un nouvel onglet
 function lienRegion(a, u) {

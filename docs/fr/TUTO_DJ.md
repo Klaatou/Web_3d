@@ -1,6 +1,6 @@
 # Tutoriel du DJ
 
-*Écrit le 08/12/2026 pour la version 1.15.47, complété le 09/12/2026 (1.15.73 : démarrage rapide, groupes de projecteurs, scènes) et le 01/01/2027 (1.17.22 : projecteurs, balayages et scènes réglés dans la page ; 1.17.23 : projecteurs réglés en direct). Version anglaise : `../en/DJ_TUTORIAL.md`.*
+*Écrit le 08/12/2026 pour la version 1.15.47, complété le 09/12/2026 (1.15.73 : démarrage rapide, groupes de projecteurs, scènes) et le 01/01/2027 (1.17.22 : projecteurs, balayages et scènes réglés dans la page ; 1.17.23 : projecteurs réglés en direct ; 1.17.26 : couleur, force et balayage dans les scènes et la régie). Version anglaise : `../en/DJ_TUTORIAL.md`.*
 
 Ce document sert à deux personnes (la section « Ce que permet le mode DJ » ci-dessous est pour tous) :
 
@@ -185,7 +185,7 @@ Une ligne par projecteur : « NOM : projecteur allumé » avec **⏻ Éteindre**
 
 **Couleur, force et mouvement** (1.17.23) : le bouton **Régler**, sur la ligne d'un projecteur ou d'un groupe, ouvre une petite fenêtre. Tout le monde voit le résultat aussitôt.
 
-- **Couleur** : un clic sur une teinte (rouge, bleu, violet…), ou la palette.
+- **Couleur** : un clic sur une teinte (rouge, bleu, violet…), ou sur la **palette** (1.17.26) : la teinte de gauche à droite, claire en haut, sombre en bas. Le nom de la couleur et son code sont écrits dessous.
 - **Force** : le curseur ; 100 % est la force normale.
 - **Balayage** : **▶ Lancer le balayage** met la lumière en mouvement, **■ Arrêter le balayage** la laisse où elle est, le curseur règle la vitesse. Sans trajet préparé par le créateur (5.5), elle tourne autour du point visé.
 - **Réglages du créateur** : tout revient comme avant.
@@ -405,10 +405,11 @@ Un ordre de groupe vise 64 projecteurs au plus. Il faut un serveur de présence 
 1. **Menu**, **Zones**, puis **Scènes du DJ…** (aucune zone ne doit être choisie).
 2. Coche les projecteurs à allumer, décoche les autres. **Toi seul vois le changement** : tu peux préparer une scène pendant que des visiteurs sont là.
 3. Donne un nom, **Enregistrer comme scène**. Recommence pour chaque ambiance.
+   **Avec couleur, force et balayage** (1.17.26) : case cochée, la scène garde aussi les réglages faits avec **Régler** (3.1). Elle est cochée d'elle-même s'il y en a en cours. Règle d'abord tes lumières dans la fenêtre DJ, puis ouvre **Scènes du DJ…**.
 4. La liste permet de revoir une scène (**Voir**), de la renommer, de la monter ou de la supprimer. L'ordre de la liste est celui des boutons du DJ.
 5. **Enregistrer**, dans le pavé : `NOM.scenes.json` est écrit dans le dossier de la région, l'ancien est gardé en `NOM.scenes.bak.json`.
 
-- Une scène allume et éteint. Elle ne change pas une couleur : pour passer du rouge au bleu, pose deux projecteurs au même endroit.
+- Un projecteur réglé par une scène le reste après elle : la scène suivante doit dire ce qu'elle veut, ou rendre les réglages du créateur (`reset`, ci-dessous). Avec la case cochée, c'est fait pour chaque projecteur allumé.
 - Quatre projecteurs éclairent à la fois : une scène qui en allume six n'en montre que quatre.
 - Une scène qui contient aussi de la musique ou des attentes, écrites à la main, n'est jamais modifiée par ce bouton.
 - « Le dossier n'a pas les mêmes scènes que cette page » : le fichier de ton PC et celui du site sont différents. Mets le même des deux côtés, puis recharge la page.
@@ -422,6 +423,7 @@ Un ordre de groupe vise 64 projecteurs au plus. Il faut un serveur de présence 
 ```
 
 - Les commandes sont celles de la régie (7.2) : `light ZONE`, `light Z1,Z2` ou `light @GROUPE` avec `on` / `off`, `radio ZONE on|off`, `perm ZONE start|stop` (aussi `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off` et `wait SECONDES` (de 0 à 86 400). Un `#` commence un commentaire.
+- **Couleur, force, balayage** (1.17.26) : `light @plateau color red strength 200 sweep on speed 3`, avec un seul réglage ou plusieurs ; `light @plateau reset` rend ceux du créateur. Les mots sont au 7.2.
 - 32 scènes au plus, 200 commandes par scène.
 - Les zones sont vérifiées contre celles de la page : `light` vise un projecteur, `radio` une radio, `perm` une musique ou un écran vidéo en `"sync": "dj"`, `live` une musique qui a un live. Sinon la scène est marquée « (erreur) ».
 - Le fichier n'est lu que quand le DJ ouvre sa fenêtre : un visiteur ne le demande jamais. Un fichier absent ou illisible donne simplement « aucune scène ».
@@ -485,6 +487,8 @@ Les mêmes ordres que la fenêtre DJ, sans dossier de morceaux ni `--zone` (la z
 | Commande | Effet |
 | --- | --- |
 | `light ZONE on` / `off` | projecteur allumé / éteint (aussi `allumer`, `eteindre`) ; `ZONE` peut être une liste `Z1,Z2` ou un groupe `@GROUPE` (voir plus bas) |
+| `light ZONE color red` … | règle un projecteur : couleur, force, balayage, vitesse (1.17.26, voir plus bas) |
+| `light ZONE reset` | rend les réglages du créateur |
 | `radio ZONE on` / `off` | radio remise / coupée (aussi `remettre`, `couper`) |
 | `perm ZONE start` / `stop` | attente d'une zone musique ou **écran vidéo commun** (aussi `attente`, `video`, `lancer`, `arreter`) |
 | `live ZONE pause` / `resume` / `stop` | live en cours (aussi `reprendre`, `arreter`) |
@@ -532,6 +536,21 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRE
 
 Un groupe inconnu est refusé avant toute connexion ; `--dry-run` montre les projecteurs de chaque groupe. Il faut un serveur de présence en 1.15.70 ou plus. Les mêmes commandes servent aux scènes du DJ (5.6).
 
+**Couleur, force et balayage** (1.17.26) : après `light` et la cible (zone, liste ou groupe), un ou plusieurs réglages à la suite. Ce qui n'est pas dit ne change pas.
+
+| Réglage | Valeur |
+|---|---|
+| `color` | `white`, `warm` (blanc chaud), `orange`, `red`, `green`, `blue`, `purple`, `pink`, ou un code comme `ff8800` ; aussi en français : `blanc`, `chaud`, `rouge`, `vert`, `bleu`, `violet`, `rose` |
+| `strength` | la force en %, de 5 à 2000 ; 100 est la force normale |
+| `sweep` | `on` lance le balayage, `off` l'arrête sur place, `reset` rend le mouvement du créateur sans toucher à la couleur |
+| `speed` | la vitesse du balayage, de 0.05 à 50 m/s (avec un point) |
+
+```powershell
+cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie.py --server ws://ADRESSE --room SALON --zones "CHEMIN\NOM.zones.json" --cmd "light @plateau color red strength 200 sweep on speed 3"
+```
+
+`sweep` et `speed` demandent `--zones` : la régie y lit le trajet, pour que la lumière ne saute pas. Il faut un serveur de présence en 1.17.23 ou plus ; 1.17.26 pour `sweep reset`.
+
 ### 7.3 La régie dans une fenêtre (1.17.10)
 
 Les mêmes ordres, avec des boutons :
@@ -542,7 +561,7 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\tools"; python .\regie_gui.py
 
 1. **Choisir le dossier de la région** (celui où est `NOM.config.json`) : le serveur, le salon et les zones sont lus dans ses fichiers.
 2. **Saisir la clé du salon**, puis **Se connecter**. La clé n'est jamais enregistrée ; elle est à saisir à chaque fois.
-3. **Lumières et sons** : une ligne par zone, avec son état. Ce que fait le DJ dans la page s'y voit aussi.
+3. **Lumières et sons** : une ligne par zone, avec son état. Ce que fait le DJ dans la page s'y voit aussi. **Régler…** (1.17.26), sur un projecteur ou un groupe : couleur, force, balayage, comme dans la page.
 4. **Morceaux** : choisir la zone musique (clé `live`), le dossier des morceaux et l'adresse web de la région, puis **Lancer**. Un double-clic passe à un morceau de la liste ; **Pause**, **Suivant**, **Arrêter**, **En boucle**. Les morceaux sont copiés dans le sous-dossier `regie` de la région : ce dossier doit être celui que le site montre, pas une copie de travail.
 5. **Scénario** : une scène de `NOM.scenes.json`, un fichier de commandes (7.2), ou des lignes tapées dans la fenêtre. **Vérifier** le contrôle sans rien envoyer.
 

@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.26 - Couleur, force et balayage dans les scènes et la régie
+- Demandé par Klaatou. **Scènes du DJ** : `light @plateau color red strength 200 sweep on speed 3`, et `light @plateau reset` pour rendre les réglages du créateur.
+- **Mode « Zones », Scènes du DJ** : case « Avec couleur, force et balayage ». La scène garde ce qui a été réglé avec « Régler » ; « Voir » le montre, pour soi seul.
+- **Régie** : mêmes commandes dans `regie.py` ; bouton « Régler… » par projecteur et par groupe dans `regie_gui.py`.
+- **Palette à cliquer** sous chaque choix de couleur : « Régler » (projecteurs et lampes), fiche d'une zone, mer. Le nom de la couleur et son code s'écrivent dessous.
+- **Serveur de présence** : `sweep reset` (rendre le mouvement sans toucher à la couleur) demande `presence_server.py` 1.17.26 ; le reste marche dès la 1.17.23.
+- **Corrigé** : au-dessus de « Enregistrer », une zone changée s'affichait « undefined (changé) » (1.17.25).
+- Tests : `tests/scenes_reglages.py` (nouveau). **Non essayé** : Windows, Edge, une vraie carte graphique.
+
 ### 01/01/2027 : 1.17.25 - Poser pour le DJ, voir un objet modifié
 - Demandé par Klaatou. **Fenêtre DJ, « Ajouter pour le DJ »** (créateur) : + Projecteur, + Musique, + Radio, + Écran vidéo. La zone se pose devant l'avatar, sa fiche s'ouvre, et « Fermer » ramène à la fenêtre DJ. Musique et écran attendent le DJ d'office.
 - **Région sans projecteur** : la fenêtre DJ le dit ; « Régler » (1.17.23) n'existe que pour un projecteur, et rien ne l'indiquait.
