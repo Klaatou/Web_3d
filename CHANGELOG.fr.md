@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.28 - L'assistant de l'accueil suit la conversation
+- Remarque de Klaatou : pourquoi l'assistant de la page d'accueil et Orbia ne font-ils pas pareil ? Le programme est le même, mais la 1.17.24 avait réservé deux choses à Orbia. Elles valent maintenant pour les deux, avec le même code.
+- **Questions de suite** : « donne-moi le lien », « et qui l'a faite ? » portent sur la réponse précédente.
+- **Lien donné d'office** quand on le demande, sous la réponse ; l'adresse vient de la carte.
+- **Le lien du manuel, du Discord ou de GitHub** n'est plus pris pour celui d'une région, chez Orbia non plus.
+- Tests : `tests/assistant_suite.py` (nouveau). **Non essayé** : une vraie IA, la vraie page d'accueil.
+
 ### 01/01/2027 : 1.17.27 - Huit projecteurs à la fois
 - Demandé par Klaatou. **Huit projecteurs** éclairent ensemble au lieu de quatre, les plus proches du visiteur.
 - **Réglages, « Projecteurs ensemble »** : de 1 à 16. Le **rendu léger** le ramène à 4 (idée de Klaatou) ; en sortir rend le nombre de la région.

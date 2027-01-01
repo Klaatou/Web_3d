@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.28 - The home-page assistant follows the conversation
+- Remark by Klaatou: why do the home-page assistant and Orbia not behave the same? The program is the same, but 1.17.24 had kept two things for Orbia. They now hold for both, with the same code.
+- **Follow-up questions**: "give me the link", "and who made it?" are about the previous answer.
+- **Link given straight away** when asked for, under the answer; the address comes from the map.
+- **The link of the manual, of the Discord or of GitHub** is no longer taken for that of a region, with Orbia either.
+- Tests: `tests/assistant_suite.py` (new). **Not tried**: a real AI, the real home page.
+
 ### 01/01/2027: 1.17.27 - Eight spotlights at a time
 - Asked by Klaatou. **Eight spotlights** light together instead of four, the nearest to the visitor.
 - **Settings, "Spotlights together"**: from 1 to 16. **Light rendering** brings it back to 4 (Klaatou's idea); leaving it gives back the region's number.

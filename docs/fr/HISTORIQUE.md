@@ -837,6 +837,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/01/2027 |            | 1.17.25 | Lot 1.17.25 : poser depuis la fenêtre DJ ce que le DJ commande, « Voir » un objet modifié |
 | 01/01/2027 |            | 1.17.26 | Lot 1.17.26 : couleur, force et balayage dans les scènes du DJ et dans la régie |
 | 01/01/2027 |            | 1.17.27 | Lot 1.17.27 : huit projecteurs à la fois, curseur et rendu léger |
+| 01/01/2027 |            | 1.17.28 | Lot 1.17.28 : l'assistant de la page d'accueil suit la conversation et donne le lien, comme Orbia |
 
 ## Commandes utiles
 

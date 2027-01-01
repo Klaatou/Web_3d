@@ -837,6 +837,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/01/2027 |            | 1.17.25 | Batch 1.17.25: placing from the DJ window what the DJ controls, "See" a changed object |
 | 01/01/2027 |            | 1.17.26 | Batch 1.17.26: color, strength and sweep in the DJ scenes and in the control desk |
 | 01/01/2027 |            | 1.17.27 | Batch 1.17.27: eight spotlights at a time, slider and light rendering |
+| 01/01/2027 |            | 1.17.28 | Batch 1.17.28: the home-page assistant follows the conversation and gives the link, like Orbia |
 
 ## Useful commands
 
