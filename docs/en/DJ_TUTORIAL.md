@@ -370,7 +370,7 @@ Requirements: presence server, and **known durations**. For a list of several vi
 4. **To make it sweep**: look at the floor or a wall (a cross marks the center of the screen), then **Add a point to the sweep**. Look elsewhere, start again. A click on the number of a point chooses it, to move it or delete it. Speed, back and forth or loop: in **Settings**.
 5. **Save**, then choose the folder of the region. With Edge or Chrome, `NOM.zones.json` is written there and the previous one kept; elsewhere, the file is downloaded. Then copy it to your site, if it is at a host.
 
-**Four spotlights light at a time** for each visitor: the nearest to him.
+**Eight spotlights light at a time** for each visitor (1.17.27; four before): the nearest to him. The number is changed in **Settings**, **Spotlights together** (16 at most), and for the whole region with the `maxSpots` key of `NOM.config.json`. In light rendering: four, and only if the visitor ticks **Lights** again. The DJ window says so when more spotlights are on than your page shows.
 
 **In the file.** Fixed, aimed at a point:
 
@@ -410,7 +410,7 @@ A group order aims at 64 spotlights at most. A presence server 1.15.70 or later 
 5. **Save**, in the pad: `NOM.scenes.json` is written in the folder of the region, the previous one is kept as `NOM.scenes.bak.json`.
 
 - A spotlight set by a scene stays so after it: the next scene must say what it wants, or give back the creator's settings (`reset`, below). With the box ticked, this is done for each spotlight that is on.
-- Four spotlights light at a time: a scene that turns on six shows only four.
+- Eight spotlights light at a time (5.5): a scene that turns on twelve shows only eight.
 - A scene that also has music or waits, written by hand, is never changed by this button.
 - "The folder does not have the same scenes as this page": the file on your PC and the one on the site are different. Put the same one on both sides, then reload the page.
 

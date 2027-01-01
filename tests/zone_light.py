@@ -6,7 +6,7 @@ Verifie :
  - la valeur par defaut n'est jamais ecrite (couleur blanche, intensite 1, portee 20, demi-angle 35) ;
  - un projecteur avec une action est refuse (combo) ; radius, cone, showName ne s'ecrivent pas pour un projecteur ;
  - page exportee : --ambient 0 assombrit la region, un projecteur eclaire le sol visé (pixels), `spots: false` (rendu leger) le coupe ;
- - le nombre de projecteurs de la scene est fixe (celui des zones light, 4 au plus) et ne change pas quand le visiteur se deplace ;
+ - le nombre de projecteurs de la scene est fixe (celui des zones light, 4 au plus ici : cle maxSpots ; 8 par defaut depuis la 1.17.27, tests/projecteurs_nombre.py) et ne change pas quand le visiteur se deplace ;
  - les projecteurs vont aux zones les plus proches du visiteur ;
  - option --ambient dans l'aide de glb2html.py, cle ambient dans le zip et le script du viewer.
  - 1.15.70 : cle group (groupe de projecteurs), miroir Python / JavaScript et champ Groupe du viewer.
@@ -296,6 +296,7 @@ async def page_exportee(br, port):
     await pg.close()
     # 6 projecteurs : 4 au plus ; ils vont aux 4 zones les plus proches du visiteur
     pg = await ouvrir(br, f"http://127.0.0.1:{port}/six.html", errs)
+    await pg.evaluate("window.__v.setCfg({ spotMax: 4 })")
     await pg.evaluate("window.__v.toggleWalk()")
     await pg.wait_for_function("window.__v.walking", timeout=10000)
     await pg.evaluate("window.__v.teleportTo([-20, 15, 0], 0)")
@@ -325,7 +326,7 @@ async def page_exportee(br, port):
     ST = "[document.getElementById('qualSpots').checked, document.getElementById('qualLight').checked, [...document.querySelectorAll('#qualPanel .qrow')].filter(l => !l.hidden).length]"
     rapport(await pg.evaluate(ST) == [True, False, 4], "six zones light : la case Projecteurs existe (cochee hors rendu leger), quatre cases dans le cartouche", await pg.evaluate(ST))
     await pg.wait_for_timeout(900)
-    rapport(sum(1 for q in await pg.evaluate(LUMI) if q["i"] > 0) == 4, "hors rendu leger : les quatre projecteurs sont allumes")
+    rapport(sum(1 for q in await pg.evaluate(LUMI) if q["i"] > 0) == 6, "hors rendu leger : les six projecteurs sont allumes (1.17.27)")
     await pg.click("#qualLight"); await pg.wait_for_timeout(900)
     etat = await pg.evaluate(ST)
     rapport(etat == [False, True, 4], "rendu leger coche : la case Projecteurs se decoche", etat)

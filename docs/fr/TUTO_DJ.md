@@ -370,7 +370,7 @@ Obligations : serveur de présence, et **durées** connues. Pour une liste de pl
 4. **Pour qu'il balaie** : regarde le sol ou un mur (une croix marque le centre de l'écran), puis **Ajouter un point au balayage**. Regarde ailleurs, recommence. Un clic sur le numéro d'un point le choisit, pour le déplacer ou le supprimer. Vitesse, aller-retour ou boucle : dans **Réglages**.
 5. **Enregistrer**, puis choisis le dossier de la région. Avec Edge ou Chrome, `NOM.zones.json` y est écrit et l'ancien gardé ; ailleurs, le fichier est téléchargé. Copie-le ensuite sur ton site, s'il est chez un hébergeur.
 
-**Quatre projecteurs éclairent à la fois** chez chaque visiteur : les plus proches de lui.
+**Huit projecteurs éclairent à la fois** chez chaque visiteur (1.17.27 ; quatre avant) : les plus proches de lui. Le nombre se change dans **Réglages**, **Projecteurs ensemble** (16 au plus), et pour toute la région avec la clé `maxSpots` de `NOM.config.json`. En rendu léger : quatre, et seulement si le visiteur recoche **Lumières**. La fenêtre DJ prévient quand plus de projecteurs sont allumés que votre page n'en montre.
 
 **Dans le fichier.** Fixe, pointé sur un point :
 
@@ -410,7 +410,7 @@ Un ordre de groupe vise 64 projecteurs au plus. Il faut un serveur de présence 
 5. **Enregistrer**, dans le pavé : `NOM.scenes.json` est écrit dans le dossier de la région, l'ancien est gardé en `NOM.scenes.bak.json`.
 
 - Un projecteur réglé par une scène le reste après elle : la scène suivante doit dire ce qu'elle veut, ou rendre les réglages du créateur (`reset`, ci-dessous). Avec la case cochée, c'est fait pour chaque projecteur allumé.
-- Quatre projecteurs éclairent à la fois : une scène qui en allume six n'en montre que quatre.
+- Huit projecteurs éclairent à la fois (5.5) : une scène qui en allume douze n'en montre que huit.
 - Une scène qui contient aussi de la musique ou des attentes, écrites à la main, n'est jamais modifiée par ce bouton.
 - « Le dossier n'a pas les mêmes scènes que cette page » : le fichier de ton PC et celui du site sont différents. Mets le même des deux côtés, puis recharge la page.
 

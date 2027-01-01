@@ -318,7 +318,7 @@ async def main():
             await A.pg.wait_for_timeout(PAUSE)
             rapport(await A.ev("(re => { const w = %s; const r = [...w.querySelectorAll('.vcRow')].find(r => re.test(r.textContent)); if (!r) return false; r.querySelector('button').click(); return true; })(/^Noir/)" % WIN), "clic scene Noir")
             await B.pg.wait_for_function(ETEINT, timeout=8000)
-            await A.pg.wait_for_function("!(%s).includes('ligne')" % TXT, timeout=8000)
+            await A.pg.wait_for_function("!/ligne \\d/.test(%s)" % TXT, timeout=8000)   # 1.17.27 : « ligne 2 / 3 » ; le mot seul est aussi dans la note « Aucun projecteur »
             await A.pg.wait_for_timeout(PAUSE)
             rapport(await A.ev("(re => { const w = %s; const r = [...w.querySelectorAll('.vcRow')].find(r => re.test(r.textContent)); if (!r) return false; r.querySelector('button').click(); return true; })(/^Jour/)" % WIN), "clic scene Jour (@OS en majuscules)")
             await B.pg.wait_for_function(ALLUME, timeout=8000)

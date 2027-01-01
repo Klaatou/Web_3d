@@ -6,6 +6,14 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.27 - Eight spotlights at a time
+- Asked by Klaatou. **Eight spotlights** light together instead of four, the nearest to the visitor.
+- **Settings, "Spotlights together"**: from 1 to 16. **Light rendering** brings it back to 4 (Klaatou's idea); leaving it gives back the region's number.
+- **`maxSpots` key** of `NOM.config.json`, by hand: the starting number of the region.
+- **DJ window**: it says when more spotlights are on than the page shows.
+- Cost measured without a graphics card: about 3 ms per frame and per spotlight.
+- Tests: `tests/projecteurs_nombre.py` (new), `tests/zone_light.py`. **Not tried**: Windows, Edge, a real graphics card.
+
 ### 01/01/2027: 1.17.26 - Color, strength and sweep in the scenes and the control desk
 - Asked by Klaatou. **DJ scenes**: `light @plateau color red strength 200 sweep on speed 3`, and `light @plateau reset` to give back the creator's settings.
 - **"Zones" mode, DJ scenes**: box "With color, strength and sweep". The scene keeps what was set with "Set"; "See" shows it, for oneself alone.

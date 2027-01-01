@@ -6,6 +6,14 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.27 - Huit projecteurs à la fois
+- Demandé par Klaatou. **Huit projecteurs** éclairent ensemble au lieu de quatre, les plus proches du visiteur.
+- **Réglages, « Projecteurs ensemble »** : de 1 à 16. Le **rendu léger** le ramène à 4 (idée de Klaatou) ; en sortir rend le nombre de la région.
+- **Clé `maxSpots`** de `NOM.config.json`, à la main : le nombre de départ de la région.
+- **Fenêtre DJ** : elle dit quand plus de projecteurs sont allumés que la page n'en montre.
+- Coût mesuré sans carte graphique : environ 3 ms par image et par projecteur.
+- Tests : `tests/projecteurs_nombre.py` (nouveau), `tests/zone_light.py`. **Non essayé** : Windows, Edge, une vraie carte graphique.
+
 ### 01/01/2027 : 1.17.26 - Couleur, force et balayage dans les scènes et la régie
 - Demandé par Klaatou. **Scènes du DJ** : `light @plateau color red strength 200 sweep on speed 3`, et `light @plateau reset` pour rendre les réglages du créateur.
 - **Mode « Zones », Scènes du DJ** : case « Avec couleur, force et balayage ». La scène garde ce qui a été réglé avec « Régler » ; « Voir » le montre, pour soi seul.
