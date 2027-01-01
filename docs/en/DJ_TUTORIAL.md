@@ -1,6 +1,6 @@
 # DJ tutorial
 
-*Written on 08/12/2026 for version 1.15.47, completed on 09/12/2026 (1.15.73: quick start, spotlight groups, scenes). French version: `../fr/TUTO_DJ.md`.*
+*Written on 08/12/2026 for version 1.15.47, completed on 09/12/2026 (1.15.73: quick start, spotlight groups, scenes) and on 01/01/2027 (1.17.22: spotlights, sweeps and scenes set in the page). French version: `../fr/TUTO_DJ.md`.*
 
 This document serves two people (the section "What the DJ mode can do" below is for everyone):
 
@@ -41,6 +41,7 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --audio-list "CH
 - `scene` is the music: it only starts when **you** decide (`"sync": "dj"`), and it is heard within 20 m of this point.
 - `projo-g` and `projo-d` make up **a group** (`"group": "plateau"`): a single order turns them on or off together. `projo-face` is alone.
 - Change `x`, `y`, `z` so the stage is in your region: in the viewer, click where you want it (the coordinates of the touched point are shown); for a spotlight, add 4 to `y`.
+- **Simpler, once the page is online**: move the zones and set the spotlights in the page, with arrows (5.5).
 
 **3. The buttons.** Next to `NOM.zones.json`, create a file `NOM.scenes.json`:
 
@@ -56,6 +57,8 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --audio-list "CH
 ```
 
 Each scene is a button; its `do` lines are played one after the other. `light @plateau off` turns off the group `plateau`, `perm scene start` starts the music, `wait 2` waits 2 seconds. The names `projo-face` and `scene` are the `id` of the zones: write them exactly the same.
+
+A scene that only turns spotlights on and off can also be made in the page, without writing anything (5.6). Music and waits, as here, are written by hand.
 
 **4. Put it online.** Copy to your site, next to the `.glb`: the folder `audio`, `NOM.zones.json` and `NOM.scenes.json`. Reload the page (F5).
 
@@ -341,7 +344,17 @@ Requirements: presence server, and **known durations**. For a list of several vi
 
 ### 5.5 Spotlights
 
-Fixed, aimed at a point:
+**In the page** (1.17.11 to 1.17.19), without touching the file. You must be the creator, on a computer, walking:
+
+1. **Menu**, **Zones**. In the list **Add a zone…**, choose the spotlight; or click the label of an existing spotlight.
+2. The arrows move it. **Move the aimed point**: they then move the lit spot.
+3. **Settings**: color, intensity, range, angle, group.
+4. **To make it sweep**: look at the floor or a wall (a cross marks the center of the screen), then **Add a point to the sweep**. Look elsewhere, start again. A click on the number of a point chooses it, to move it or delete it. Speed, back and forth or loop: in **Settings**.
+5. **Save**, then choose the folder of the region. With Edge or Chrome, `NOM.zones.json` is written there and the previous one kept; elsewhere, the file is downloaded. Then copy it to your site, if it is at a host.
+
+**Four spotlights light at a time** for each visitor: the nearest to him.
+
+**In the file.** Fixed, aimed at a point:
 
 ```json
 { "id": "projo1", "label": "Stage spotlight",
@@ -359,7 +372,7 @@ Sweeping between two points (the source does not move):
 
 Spotlights are on by default. The DJ turns them off and on (3.1).
 
-**Group**: the `group` key (lowercase letters, digits, `-` and `_`, 40 characters at most) gathers spotlights: the DJ turns them on or off with one click (3.1), and the control desk and the scenes name them `@GROUPE` (7.2). In the viewer: "Group" field of the spotlight's sheet.
+**Group**: the `group` key (lowercase letters, digits, `-` and `_`, 40 characters at most) gathers spotlights: the DJ turns them on or off with one click (3.1), and the control desk and the scenes name them `@GROUPE` (7.2). In the page: **Settings** of the spotlight; in the viewer: "Group" field of its sheet.
 
 ```json
 { "id": "projo3", "x": 5, "y": 14, "z": -8, "light": true, "group": "plateau" }
@@ -369,7 +382,20 @@ A group order aims at 64 spotlights at most. A presence server 1.15.70 or later 
 
 ### 5.6 DJ scenes (`NOM.scenes.json`)
 
-Optional file, **next to `NOM.zones.json`**, for the page with a shared shell. It is a list of scenes: a `name` (40 characters at most) and `do`, the list of its commands, one per line of text.
+**In the page** (1.17.19), for scenes of lights. You must be the creator, walking:
+
+1. **Menu**, **Zones**, then **DJ scenes…** (no zone must be chosen).
+2. Tick the spotlights to turn on, untick the others. **You alone see the change**: you can prepare a scene while visitors are there.
+3. Give a name, **Save as a scene**. Start again for each mood.
+4. The list lets you look at a scene again (**See**), rename it, move it up or delete it. The order of the list is that of the DJ's buttons.
+5. **Save**, in the pad: `NOM.scenes.json` is written in the folder of the region, the previous one is kept as `NOM.scenes.bak.json`.
+
+- A scene turns on and off. It does not change a color: to go from red to blue, place two spotlights in the same spot.
+- Four spotlights light at a time: a scene that turns on six shows only four.
+- A scene that also has music or waits, written by hand, is never changed by this button.
+- "The folder does not have the same scenes as this page": the file on your PC and the one on the site are different. Put the same one on both sides, then reload the page.
+
+**In the file**, for music and waits. Optional file, **next to `NOM.zones.json`**, for the page with a shared shell. It is a list of scenes: a `name` (40 characters at most) and `do`, the list of its commands, one per line of text.
 
 ```json
 [

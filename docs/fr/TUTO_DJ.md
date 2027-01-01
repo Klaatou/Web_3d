@@ -1,6 +1,6 @@
 # Tutoriel du DJ
 
-*Écrit le 08/12/2026 pour la version 1.15.47, complété le 09/12/2026 (1.15.73 : démarrage rapide, groupes de projecteurs, scènes). Version anglaise : `../en/DJ_TUTORIAL.md`.*
+*Écrit le 08/12/2026 pour la version 1.15.47, complété le 09/12/2026 (1.15.73 : démarrage rapide, groupes de projecteurs, scènes) et le 01/01/2027 (1.17.22 : projecteurs, balayages et scènes réglés dans la page). Version anglaise : `../en/DJ_TUTORIAL.md`.*
 
 Ce document sert à deux personnes (la section « Ce que permet le mode DJ » ci-dessous est pour tous) :
 
@@ -41,6 +41,7 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --audio-list "CH
 - `scene` est la musique : elle ne démarre que quand **tu** le décides (`"sync": "dj"`), et s'entend dans les 20 m autour de ce point.
 - `projo-g` et `projo-d` forment **un groupe** (`"group": "plateau"`) : un seul ordre les allume ou les éteint ensemble. `projo-face` est seul.
 - Change `x`, `y`, `z` pour que la scène soit chez toi : dans le viewer, clique à l'endroit voulu (les coordonnées du point touché s'affichent) ; pour un projecteur, ajoute 4 à `y`.
+- **Plus simple, une fois la page en ligne** : déplace les zones et règle les projecteurs dans la page, avec des flèches (5.5).
 
 **3. Les boutons.** Crée, à côté de `NOM.zones.json`, un fichier `NOM.scenes.json` :
 
@@ -56,6 +57,8 @@ cd "P:\_OpenSim\SL&OS\Web_3d\web_3d\dist"; python .\glb2html.py --audio-list "CH
 ```
 
 Chaque scène est un bouton ; ses lignes `do` sont jouées l'une après l'autre. `light @plateau off` éteint le groupe `plateau`, `perm scene start` lance la musique, `wait 2` attend 2 secondes. Les noms `projo-face` et `scene` sont les `id` des zones : écris-les exactement pareil.
+
+Une scène qui ne fait qu'allumer et éteindre des projecteurs se fabrique aussi dans la page, sans rien écrire (5.6). La musique et les attentes, comme ici, s'écrivent à la main.
 
 **4. Mets en ligne.** Copie sur ton site, au même endroit que le `.glb` : le dossier `audio`, `NOM.zones.json` et `NOM.scenes.json`. Recharge la page (F5).
 
@@ -341,7 +344,17 @@ Obligations : serveur de présence, et **durées** connues. Pour une liste de pl
 
 ### 5.5 Projecteurs
 
-Fixe, pointé sur un point :
+**Dans la page** (1.17.11 à 1.17.19), sans toucher au fichier. Il faut être le créateur, sur un ordinateur, en promenade :
+
+1. **Menu**, **Zones**. Dans la liste **Ajouter une zone…**, choisis le projecteur ; ou clique sur l'étiquette d'un projecteur qui existe.
+2. Les flèches le déplacent. **Déplacer le point visé** : elles déplacent alors l'endroit éclairé.
+3. **Réglages** : couleur, intensité, portée, angle, groupe.
+4. **Pour qu'il balaie** : regarde le sol ou un mur (une croix marque le centre de l'écran), puis **Ajouter un point au balayage**. Regarde ailleurs, recommence. Un clic sur le numéro d'un point le choisit, pour le déplacer ou le supprimer. Vitesse, aller-retour ou boucle : dans **Réglages**.
+5. **Enregistrer**, puis choisis le dossier de la région. Avec Edge ou Chrome, `NOM.zones.json` y est écrit et l'ancien gardé ; ailleurs, le fichier est téléchargé. Copie-le ensuite sur ton site, s'il est chez un hébergeur.
+
+**Quatre projecteurs éclairent à la fois** chez chaque visiteur : les plus proches de lui.
+
+**Dans le fichier.** Fixe, pointé sur un point :
 
 ```json
 { "id": "projo1", "label": "Projecteur de la scène",
@@ -359,7 +372,7 @@ Qui balaie entre deux points (la source ne bouge pas) :
 
 Les projecteurs sont allumés par défaut. Le DJ les éteint et les rallume (3.1).
 
-**Groupe** : la clé `group` (minuscules, chiffres, `-` et `_`, 40 caractères au plus) réunit des projecteurs : le DJ les allume ou les éteint d'un clic (3.1), et la régie et les scènes les nomment `@GROUPE` (7.2). Dans le viewer : champ « Groupe » de la fiche du projecteur.
+**Groupe** : la clé `group` (minuscules, chiffres, `-` et `_`, 40 caractères au plus) réunit des projecteurs : le DJ les allume ou les éteint d'un clic (3.1), et la régie et les scènes les nomment `@GROUPE` (7.2). Dans la page : **Réglages** du projecteur ; dans le viewer : champ « Groupe » de sa fiche.
 
 ```json
 { "id": "projo3", "x": 5, "y": 14, "z": -8, "light": true, "group": "plateau" }
@@ -369,7 +382,20 @@ Un ordre de groupe vise 64 projecteurs au plus. Il faut un serveur de présence 
 
 ### 5.6 Scènes du DJ (`NOM.scenes.json`)
 
-Fichier facultatif, **à côté de `NOM.zones.json`**, pour la page avec coquille commune. C'est une liste de scènes : un `name` (40 caractères au plus) et `do`, la liste de ses commandes, une par ligne de texte.
+**Dans la page** (1.17.19), pour les scènes de lumières. Il faut être le créateur, en promenade :
+
+1. **Menu**, **Zones**, puis **Scènes du DJ…** (aucune zone ne doit être choisie).
+2. Coche les projecteurs à allumer, décoche les autres. **Toi seul vois le changement** : tu peux préparer une scène pendant que des visiteurs sont là.
+3. Donne un nom, **Enregistrer comme scène**. Recommence pour chaque ambiance.
+4. La liste permet de revoir une scène (**Voir**), de la renommer, de la monter ou de la supprimer. L'ordre de la liste est celui des boutons du DJ.
+5. **Enregistrer**, dans le pavé : `NOM.scenes.json` est écrit dans le dossier de la région, l'ancien est gardé en `NOM.scenes.bak.json`.
+
+- Une scène allume et éteint. Elle ne change pas une couleur : pour passer du rouge au bleu, pose deux projecteurs au même endroit.
+- Quatre projecteurs éclairent à la fois : une scène qui en allume six n'en montre que quatre.
+- Une scène qui contient aussi de la musique ou des attentes, écrites à la main, n'est jamais modifiée par ce bouton.
+- « Le dossier n'a pas les mêmes scènes que cette page » : le fichier de ton PC et celui du site sont différents. Mets le même des deux côtés, puis recharge la page.
+
+**Dans le fichier**, pour la musique et les attentes. Fichier facultatif, **à côté de `NOM.zones.json`**, pour la page avec coquille commune. C'est une liste de scènes : un `name` (40 caractères au plus) et `do`, la liste de ses commandes, une par ligne de texte.
 
 ```json
 [

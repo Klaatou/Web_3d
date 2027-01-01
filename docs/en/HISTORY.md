@@ -831,6 +831,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/01/2027 |            | 1.17.19 | Batch 1.17.19: sweep of the spotlights and DJ scenes set in the page |
 | 01/01/2027 |            | 1.17.20 | Batch 1.17.20: the sea set in the page, and a real hole in the water |
 | 01/01/2027 |            | 1.17.21 | Batch 1.17.21: several holes in the water, several calm areas |
+| 01/01/2027 |            | 1.17.22 | Batch 1.17.22: DJ tutorial up to date (spotlights, sweeps and scenes in the page) |
 
 ## Useful commands
 

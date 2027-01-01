@@ -6,6 +6,9 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.22 - DJ tutorial: spotlights, sweeps and scenes in the page
+- The tutorial still said to write everything by hand. It now explains how to place and set a spotlight, make it sweep and make a scene of lights in the page (§ 5.5 and § 5.6, and two pointers in the quick start). Documents only, no change of code.
+
 ### 01/01/2027: 1.17.21 - Several holes in the water, several calm areas
 - Asked by Klaatou. **Sea window**: up to 16 holes and 9 calm areas, each with its radius. They are chosen by number; the circles and their names show in the region. Two holes that touch make a single one.
 - The calm areas also move with the arrows. The first one always exists (keys `hole`, `holeX`, `holeZ`, `holeFade`).

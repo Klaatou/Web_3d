@@ -6,6 +6,9 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.22 - Tutoriel du DJ : projecteurs, balayages et scènes dans la page
+- Le tutoriel disait encore de tout écrire à la main. Il explique maintenant comment poser et régler un projecteur, le faire balayer et fabriquer une scène de lumières dans la page (§ 5.5 et § 5.6, et deux renvois dans le démarrage rapide). Documents seulement, aucun changement de code.
+
 ### 01/01/2027 : 1.17.21 - Plusieurs trous dans l'eau, plusieurs zones calmes
 - Demandé par Klaatou. **Fenêtre Mer** : jusqu'à 16 trous et 9 zones calmes, chacun avec son rayon. On choisit par le numéro ; les cercles et leurs noms se voient dans la région. Deux trous qui se touchent n'en font qu'un.
 - Les zones calmes se déplacent aussi avec les flèches. La première existe toujours (clés `hole`, `holeX`, `holeZ`, `holeFade`).
