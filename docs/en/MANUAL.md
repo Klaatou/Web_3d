@@ -2116,7 +2116,7 @@ While walking, **Menu**, **Objects**, **Versions**. The window lists what **you*
 - **Contents**: `sauvegarde.json` (places, deleted objects, settings) and an `imports` folder. A zip made again by another tool is read too.
 - **Tried**: `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
-### 7.77 Creating, moving and setting the zones in the page: "Zones" mode (1.17.11, 1.17.12, 1.17.18 to 1.17.20)
+### 7.77 Creating, moving and setting the zones in the page: "Zones" mode (1.17.11, 1.17.12, 1.17.18 to 1.17.21)
 
 For the creator (`"Creator": true` or room key), while walking: **Menu**, **Objects**, **Zones**. Each zone carries a label with its name, up to 60 m, 40 at most (the nearest).
 
@@ -2167,11 +2167,12 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 **Sea** (1.17.20): with no zone chosen, **Sea…** (page with a shared shell). You alone see the settings until you save; a cross marks the aimed point.
 
 - **Show the sea**, its color, its level in meters. **Set the water at the aimed level**: look at a quay or a beach, the water goes there.
-- **Animated waves**: their height, and the **calm area** where they fade out (radius, fade, center at the aimed point). It is the former "hole" of the viewer: the water stays there.
-- **Hole here**: a circle where the water is not drawn, over its whole height, for a cellar or a dock. Aim at the bottom; the radius can be set, the arrows of the window move it by 50 cm (Ctrl: 10 cm). A single hole per region. Nothing floats there: a boat needs water.
+- **Animated waves**: their height, and the **calm areas** where they fade out (radius, fade). It is the former "hole" of the viewer: the water stays there. The first one always exists; **Add a calm area here** makes one at the aimed point, 9 at most (1.17.21).
+- **Add a hole here**: a circle where the water is not drawn, over its whole height, for a cellar or a dock. Aim at the bottom. 16 at most per region (1.17.21); two holes that touch make a single one, for a long cellar. Nothing floats there: a boat needs water.
+- **Holes and calm areas** are chosen by their number. The radius can be set, the arrows of the window move by 50 cm (Ctrl: 10 cm), **Put here** sends to the aimed point, **Remove** takes away.
 - **Save** writes only the changed values in `NOM.config.json`; the previous file stays as `NOM.config.bak.json`.
 - A visitor who sets the sea himself in Settings keeps his choice, until the creator changes it again.
-- Without the page: `--sea-hole X Z R` of `glb2html.py`, or `"seaHole": { "x": 12, "z": -40, "radius": 8 }` in the file, in the frame of the zones.
+- Without the page: `--sea-hole X Z R` and `--calm-zone X Z R F` of `glb2html.py`, which can be repeated, or `"seaHole": [{ "x": 12, "z": -40, "radius": 8 }]` and `"calmZones": [{ "x": 80, "z": 20, "radius": 30, "fade": 10 }]` in the file, in the frame of the zones.
 
 **Copy** puts the copy next to it; that of a picture stays on the same wall, and the aimed point of a spotlight follows. **Delete** removes the zone; **Bring back** restores the last deleted one, until you save.
 

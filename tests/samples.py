@@ -68,7 +68,7 @@ rapport(not mauvaises and "stage" in groupes, "region.scenes.sample.json : chaqu
 print("--- 2. glb2html.py")
 G = runpy.run_path(str(DIST / "glb2html.py"), run_name="samples")
 cfg = lire("region.config.sample.json")
-ref = G["build_cfg"]("Region.html", tiles="Region.tiles.json", modular=True, sea_hole=cfg.get("seaHole"))
+ref = G["build_cfg"]("Region.html", tiles="Region.tiles.json", modular=True, sea_hole=cfg.get("seaHole"), calm_zones=cfg.get("calmZones"))
 rapport(set(cfg) == set(ref), "config : exactement les clés que glb2html.py écrit (région en tuiles)", (set(cfg) ^ set(ref)))
 rapport(all(type(cfg[k]) is type(ref[k]) for k in ref if k in cfg), "config : chaque valeur a le type écrit par glb2html.py",
         [k for k in ref if k in cfg and type(cfg[k]) is not type(ref[k])])

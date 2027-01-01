@@ -830,6 +830,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 31/12/2026 |            | 1.17.18 | Batch 1.17.18: placing images from the PC in the region, copied to `medias` |
 | 01/01/2027 |            | 1.17.19 | Batch 1.17.19: sweep of the spotlights and DJ scenes set in the page |
 | 01/01/2027 |            | 1.17.20 | Batch 1.17.20: the sea set in the page, and a real hole in the water |
+| 01/01/2027 |            | 1.17.21 | Batch 1.17.21: several holes in the water, several calm areas |
 
 ## Useful commands
 

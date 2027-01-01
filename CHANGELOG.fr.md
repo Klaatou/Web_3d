@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.21 - Plusieurs trous dans l'eau, plusieurs zones calmes
+- Demandé par Klaatou. **Fenêtre Mer** : jusqu'à 16 trous et 9 zones calmes, chacun avec son rayon. On choisit par le numéro ; les cercles et leurs noms se voient dans la région. Deux trous qui se touchent n'en font qu'un.
+- Les zones calmes se déplacent aussi avec les flèches. La première existe toujours (clés `hole`, `holeX`, `holeZ`, `holeFade`).
+- **Fichier** : `seaHole` est une liste ; un seul objet, comme en 1.17.20, est toujours lu. Nouvelle clé `calmZones`. Options `--sea-hole` et `--calm-zone` répétables. Une page refaite les garde.
+- Il faut le nouvel `index.html` : celui de la 1.17.20 ne lit pas une liste.
+- Tests : `tests/zones_mer.py` complété. **Non essayé** : Windows, Edge, un vrai site.
+
 ### 01/01/2027 : 1.17.20 - La mer réglée dans la page, et un vrai trou dans l'eau
 - Demandé par Klaatou. **Mode « Zones », fenêtre Mer** : afficher la mer, couleur, niveau (aussi « au niveau visé »), vagues, zone calme.
 - **Trou dans l'eau, nouveau** : un cercle où l'eau n'est pas dessinée, pour une cave ou une cale ; rien n'y flotte. Clé `seaHole` de `NOM.config.json`, option `--sea-hole X Z R`. Une page refaite garde le trou.

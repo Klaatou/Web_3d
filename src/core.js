@@ -363,26 +363,30 @@ function* collisionGridSteps(root, cell = 3, tokens = []) {
 const SEA_VERT = `
 uniform float uTime, uAmp, uHoleRadius, uHoleFade;
 uniform vec2 uHoleCenter;
+uniform vec4 uCalm[8];
+uniform int uCalmN;
 varying float vWave;
 varying vec2 vGap;
 void main(){
   vec3 pos = position;
   float edge = smoothstep(uHoleRadius - uHoleFade, uHoleRadius + uHoleFade, length(pos.xy - uHoleCenter));
+  vGap = (modelMatrix * vec4(pos, 1.0)).xz;
+  for (int i = 0; i < 8; i++) { if (i >= uCalmN) break; edge *= smoothstep(uCalm[i].z - uCalm[i].w, uCalm[i].z + uCalm[i].w, distance(vGap, uCalm[i].xy)); }
   float w1 = sin(pos.x * 0.03 + uTime) * 0.8;
   float w2 = cos(pos.y * 0.025 + uTime * 0.7) * 0.6;
   float w3 = sin(pos.x * 0.012 + pos.y * 0.012 + uTime * 0.5) * 0.35;
   float wave = ((w1 + w2) * uAmp + w3 * uAmp * 0.6) * edge;
   pos.z += wave;
   vWave = wave;
-  vGap = (modelMatrix * vec4(pos, 1.0)).xz;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
 }`;
 const SEA_FRAG = `
-uniform vec3 uColor, uGap;
+uniform vec3 uColor, uGap[16];
+uniform int uGapN;
 varying float vWave;
 varying vec2 vGap;
 void main(){
-  if (uGap.z > 0.0 && distance(vGap, uGap.xy) < uGap.z) discard;
+  for (int i = 0; i < 16; i++) { if (i >= uGapN) break; if (distance(vGap, uGap[i].xy) < uGap[i].z) discard; }
   gl_FragColor = vec4(uColor + vWave * 0.03, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -429,10 +433,15 @@ function createViewer(container, cfg0, loader) {
   // recentrage (décalage 0). seaShift() = ce décalage vertical ; seaYNow() = hauteur de la mer dans la scène.
   let modelShiftY = 0;
   const seaShift = () => modelShiftY;
-  // 1.17.20 : trou de la mer (cfg.seaHole : { x, z, radius }, repere des zones) : l'eau n'est pas dessinee dans ce cercle, et rien n'y flotte ; a ne pas confondre avec cfg.hole, la zone calme ou les vagues s'effacent
-  const seaGap = { value: new THREE.Vector3(0, 0, 0) };
-  function seaGapSet() { const h = cfg.seaHole, ok = !!h && [h.x, h.z, h.radius].every(Number.isFinite) && h.radius > 0; seaGap.value.set(ok ? h.x : 0, ok ? h.z : 0, ok ? Math.min(600, h.radius) : 0); }
-  const inSeaGap = (x, z) => seaGap.value.z > 0 && Math.hypot(x - seaGap.value.x, z - seaGap.value.y) < seaGap.value.z;
+  // 1.17.20 : trous de la mer (cfg.seaHole : { x, z, radius }, ou une liste, 1.17.21 ; repere des zones) : l'eau n'est pas dessinee dans ces cercles, et rien n'y flotte ; a ne pas confondre avec cfg.hole, la zone
+  // calme ou les vagues s'effacent. 1.17.21 : cfg.calmZones : d'autres zones calmes, { x, z, radius, fade }, repere des zones (hole, holeX, holeZ, holeFade : la premiere, comptee depuis le centre de la mer)
+  const seaGap = { value: Array.from({ length: 16 }, () => new THREE.Vector3()) }, seaGapN = { value: 0 }, seaCalm = { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 1, 1)) }, seaCalmN = { value: 0 };
+  const seaRonds = (v, max) => (Array.isArray(v) ? v : v ? [v] : []).filter(h => h && [h.x, h.z, h.radius].every(Number.isFinite) && h.radius > 0).slice(0, max);
+  function seaGapSet() {
+    const H = seaRonds(cfg.seaHole, 16), K = seaRonds(cfg.calmZones, 8); seaGapN.value = H.length; H.forEach((h, i) => seaGap.value[i].set(h.x, h.z, Math.min(600, h.radius)));
+    seaCalmN.value = K.length; K.forEach((h, i) => seaCalm.value[i].set(h.x, h.z, Math.min(600, h.radius), Math.max(0.01, Number.isFinite(h.fade) ? h.fade : 10)));
+  }
+  const inSeaGap = (x, z) => seaGap.value.slice(0, seaGapN.value).some(h => Math.hypot(x - h.x, z - h.y) < h.z);
   const seaYNow = () => (Number.isFinite(cfg.seaM) ? cfg.seaM + seaShift() : cfg.seaY);
 
   const scene = new THREE.Scene();
@@ -500,15 +509,15 @@ function createViewer(container, cfg0, loader) {
             uTime: { value: 0 }, uAmp: { value: cfg.wave },
             uHoleRadius: { value: cfg.hole }, uHoleFade: { value: cfg.holeFade },
             uHoleCenter: { value: new THREE.Vector2(cfg.holeX, -cfg.holeZ) },
-            uColor: { value: new THREE.Color(cfg.seaColor) }, uGap: seaGap
+            uColor: { value: new THREE.Color(cfg.seaColor) }, uGap: seaGap, uGapN: seaGapN, uCalm: seaCalm, uCalmN: seaCalmN
           },
           vertexShader: SEA_VERT, fragmentShader: SEA_FRAG, side: THREE.FrontSide
         });
       } else {
         seaMat = new THREE.MeshStandardMaterial({ color: cfg.seaColor, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide });
-        seaMat.onBeforeCompile = s => { s.uniforms.uGap = seaGap;
+        seaMat.onBeforeCompile = s => { s.uniforms.uGap = seaGap; s.uniforms.uGapN = seaGapN;
           s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vGap;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGap = (modelMatrix * vec4(position, 1.0)).xz;');
-          s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uGap;\nvarying vec2 vGap;\nvoid main() {\n  if (uGap.z > 0.0 && distance(vGap, uGap.xy) < uGap.z) discard;'); };
+          s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uGap[16];\nuniform int uGapN;\nvarying vec2 vGap;\nvoid main() {\n  for (int i = 0; i < 16; i++) { if (i >= uGapN) break; if (distance(vGap, uGap[i].xy) < uGap[i].z) discard; }'); };
       }
       seaMat.fog = false;
       // 1.15.298 : la mer reste a sa vraie hauteur. Avant (-2, -2) elle etait tiree vers la camera, d'autant plus que la vue est loin et rasante : rayures bleues sur le sol, puis sol
@@ -1568,7 +1577,7 @@ function createViewer(container, cfg0, loader) {
         seaMat.uniforms.uHoleCenter.value.set(cfg.holeX, -cfg.holeZ);
       }
     }
-    if ('seaHole' in p) { seaGapSet(); dirty = true; }
+    if ('seaHole' in p || 'calmZones' in p) { seaGapSet(); dirty = true; }
     if (sea) sea.position.set(seaCx, seaYNow(), seaCz);
     if ('zoneMarker' in p || 'showSpawns' in p) buildZones();
     if ('foliageCutout' in p) foliageMats.forEach(m => { m.alphaTest = cfg.foliageCutout; m.needsUpdate = true; });
@@ -8286,9 +8295,10 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   function zedPtSuppr() { const z = zedZ(); if (!z || !z.lswp || ZED.pt < 0) return false; const P = z.lswp.map(q => q.slice()); P.splice(ZED.pt, 1); zedBal(z, P, Math.min(ZED.pt, P.length - 1)); return true; }
   // ---- 1.17.20 : fenetre Mer : cercles du trou (trait plein) et de la zone calme, au niveau de l'eau, vus a travers tout
   let merG = null;
-  function merGuide(L) {   // L : [[x, z, rayon]...] ou null
-    if (merG) { scene.remove(merG); merG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); merG = null; } dirty = true; if (!L || !L.length) return;
+  function merGuide(L) {   // L : [[x, z, rayon, texte, choisi]...] ou null
+    if (merG) { scene.remove(merG); merG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); merG = null; } dirty = true; if (!L || !L.length) return;
     merG = new THREE.Group(); for (const [x, z, r] of L) for (const [c, k] of [[0x000000, 1.006], [0xffffff, 1]]) { const P = []; for (let i = 0; i <= 96; i++) { const a = i / 48 * Math.PI; P.push(new THREE.Vector3(x + Math.cos(a) * r * k, seaYNow() + 0.02, z + Math.sin(a) * r * k)); } merG.add(overTop(new THREE.Line(new THREE.BufferGeometry().setFromPoints(P), new THREE.LineBasicMaterial({ color: c, fog: false, depthTest: false })))); }
+    for (const [x, z, , t, sel] of L) { const b = zedLabel(t, sel); b.material.sizeAttenuation = false; b.scale.set(0.045 * b.userData.k, 0.045, 1); b.position.set(x, seaYNow() + 0.02, z); b.raycast = () => {}; merG.add(b); }
     scene.add(merG);
   }
   function merPas(f, s, d) { camera.getWorldDirection(zedV); zedV.y = 0; if (zedV.lengthSq() < 1e-8) zedV.set(-Math.sin(W.yaw), 0, -Math.cos(W.yaw)); zedV.normalize(); return [zedR((zedV.x * f - zedV.z * s) * d), zedR((zedV.z * f + zedV.x * s) * d)]; }

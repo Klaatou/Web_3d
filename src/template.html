@@ -287,7 +287,7 @@ body.touch #delPanel{right:auto;bottom:auto;left:50%;top:50%;transform:translate
 #zdForm{position:fixed;left:12px;top:60px;z-index:26;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 130px);overflow:auto;box-sizing:border-box;font:12px/1.4 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:1px solid #000;border-radius:6px;padding:8px}   /* 1.17.12 : reglages d'une zone */
 #zdForm .mpT{font-weight:bold}#zdForm label{display:block;margin-top:7px}#zdForm label span{display:block}#zdForm .zdB{display:flex;gap:6px;align-items:center}#zdForm input:not([type=checkbox]),#zdForm select{width:100%;box-sizing:border-box;font:inherit;padding:3px 5px;border:1px solid #000;border-radius:4px;background:#fff;color:#000}#zdForm input[type=color]{height:30px;padding:2px}
 #zdForm .zdN{font-size:11px;color:#444;overflow-wrap:anywhere}#zdForm #zdMiss{font-weight:bold;color:#000}#zdForm button{font:inherit;margin-top:8px;width:100%;padding:5px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}
-#zdForm .zsR{display:flex;gap:4px;margin-top:5px}#zdForm .zsR input{flex:1;min-width:0}#zdForm .zsR button{width:auto;margin:0;padding:3px 7px}#zdForm button:disabled{opacity:.4;cursor:default}#zdForm button[hidden]{display:none}
+#zdForm .zsR{display:flex;gap:4px;margin-top:5px}#zdForm .zsR input{flex:1;min-width:0}#zdForm .zsR button{width:auto;margin:0;padding:3px 7px}#zdForm button:disabled{opacity:.4;cursor:default}#zdForm button[aria-pressed=true]{background:#000;color:#fff}#zdForm button[hidden]{display:none}
 #zdMire{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:20;pointer-events:none;background:linear-gradient(#000,#000) center/22px 2px no-repeat,linear-gradient(#000,#000) center/2px 22px no-repeat,linear-gradient(#fff,#fff) center/22px 6px no-repeat,linear-gradient(#fff,#fff) center/6px 22px no-repeat}#zdMire[hidden]{display:none}   /* 1.17.19 : point ou s'ajoute un point de balayage */
 #zdAsk{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;width:320px;max-width:calc(100vw - 24px);box-sizing:border-box;font:13px/1.45 ui-monospace,Consolas,monospace;background:#fff;color:#000;border:2px solid #000;border-radius:6px;padding:12px}#zdAsk button{font:inherit;display:block;margin-top:8px;width:100%;padding:6px;border:1px solid #000;border-radius:4px;background:#fff;color:#000;cursor:pointer}   /* 1.17.18 */
 #movePad .mpX{grid-column:1/-1;max-width:220px;white-space:normal}   /* 1.17.11 : texte du mode « Zones » */
@@ -3688,11 +3688,15 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
   };
   const zsLoad = () => { if (!zsModif()) return ''; const n = zsNom(), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([zsTexte()], { type: 'application/json' })); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return ' ' + tr('page.exportZones.ok', n); };
   // 1.17.20 : fenetre Mer du mode « Zones » : les valeurs de NOM.config.json, essayees pour soi seul jusqu'a l'enregistrement. mrB : celles du fichier ; mrV : celles de la fenetre
-  const MR_K = ['sea', 'seaColor', 'seaM', 'anim', 'wave', 'hole', 'holeFade', 'holeX', 'holeZ', 'seaHole'], mrLa = typeof BOOT !== 'undefined' && !!BOOT && !!BOOT.config;
-  const mrLu = () => { const o = {}; for (const k of MR_K) o[k] = C[k] === undefined || C[k] === null ? undefined : C[k]; return JSON.parse(JSON.stringify(o)); };
+  const MR_K = ['sea', 'seaColor', 'seaM', 'anim', 'wave', 'hole', 'holeFade', 'holeX', 'holeZ', 'seaHole', 'calmZones'], mrLa = typeof BOOT !== 'undefined' && !!BOOT && !!BOOT.config;
+  // 1.17.21 : plusieurs trous, plusieurs zones calmes : listes { x, z, radius, fade } dans le repere des zones ; la premiere zone calme est dans hole, holeFade, holeX, holeZ (comptee du centre de la mer)
+  const mrS = { trou: 0, calme: 0 }, mrMax = { trou: 16, calme: 9 }, mr3 = v => Math.round(v * 1000) / 1000;
+  const mrListe = g => { if (g === 'trou') return mrV.seaHole || []; const c = viewer.seaCenter; return [{ x: mr3((mrV.holeX || 0) + c[0]), z: mr3((mrV.holeZ || 0) + c[1]), radius: mrV.hole, fade: mrV.holeFade }].concat(mrV.calmZones || []); };
+  const mrPose = (g, L) => { if (g === 'trou') { mrMet({ seaHole: L.length ? L : undefined }); return; } const c = viewer.seaCenter, a = L[0]; mrMet({ hole: a.radius, holeFade: a.fade, holeX: mr3(a.x - c[0]), holeZ: mr3(a.z - c[1]), calmZones: L.length > 1 ? L.slice(1) : undefined }); };
+  const mrLu = () => { const o = {}; for (const k of MR_K) o[k] = C[k] === undefined || C[k] === null ? undefined : C[k]; if (o.seaHole && !Array.isArray(o.seaHole)) o.seaHole = [o.seaHole]; return JSON.parse(JSON.stringify(o)); };
   let mrW = null, mrB = null, mrV = null;
   const mrDiff = () => { const o = {}; if (mrV) for (const k of MR_K) if (JSON.stringify(mrV[k]) !== JSON.stringify(mrB[k])) o[k] = mrV[k]; return o; }, mrModif = () => Object.keys(mrDiff()).length ? 1 : 0;
-  const mrGuide = () => { const L = []; if (mrW && mrV.sea) { const c = viewer.seaCenter; if (mrV.seaHole) L.push([mrV.seaHole.x, mrV.seaHole.z, mrV.seaHole.radius]); if (mrV.anim) L.push([mrV.holeX + c[0], mrV.holeZ + c[1], mrV.hole]); } viewer.merGuide(L); };
+  const mrGuide = () => { const L = []; if (mrW && mrV.sea) for (const g of mrV.anim ? ['calme', 'trou'] : ['trou']) mrListe(g).forEach((h, i) => L.push([h.x, h.z, h.radius, tr('page.zed.sea.n.' + g, i + 1), i === mrS[g]])); viewer.merGuide(L); };
   const mrMet = p => { Object.assign(mrV, p); const q = {}; for (const k of Object.keys(p)) q[k] = p[k] === undefined ? null : p[k]; viewer.setCfg(q); if (merRegle) merRegle(q); mrGuide(); mpSync(); };
   const mrFerme = () => { if (!mrW) return; mrW.remove(); mrW = null; viewer.merGuide(null); if (!mrModif()) { mrV = null; if (merRegle) merRegle(null); } };
   const mrNum = (v, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v * 100) / 100)) : null; };
@@ -3705,13 +3709,20 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     if (mrV.sea) {
       champ('color', 'color', '#' + (Number(mrV.seaColor) || 0).toString(16).padStart(6, '0'), v => mrMet({ seaColor: parseInt(v.slice(1), 16) })); champ('level', 'number', viewer.merNiveau(), v => mrMet({ seaM: v }), { min: -50, max: 250, step: 0.1 }); bt('merlevel', 'aim', () => { const p = mrVise(); if (p) mrMet({ seaM: mrNum(p.m, -50, 250) }); });
       champ('waves', 'checkbox', mrV.anim, v => mrMet({ anim: v }));
-      if (mrV.anim) { champ('wave', 'number', mrV.wave, v => mrMet({ wave: v }), { min: 0, max: 10, step: 0.1 }); champ('calm', 'number', mrV.hole, v => mrMet({ hole: v }), { min: 30, max: 600, step: 5 }); champ('fade', 'number', mrV.holeFade, v => mrMet({ holeFade: v }), { min: 0, max: 200, step: 5 }); bt('mercalm', 'calmhere', () => { const p = mrVise(); if (p) mrMet({ holeX: p.cx, holeZ: p.cz }); }); }
-      titre('hole'); const h = mrV.seaHole; if (!h) note('holehint'); bt('merhole', h ? 'holemove' : 'holehere', () => { const p = mrVise(); if (p) mrMet({ seaHole: { x: p.x, z: p.z, radius: h ? h.radius : 5 } }); });
-      if (h) {
-        champ('radius', 'number', h.radius, v => mrMet({ seaHole: Object.assign({}, mrV.seaHole, { radius: v }) }), { min: 0.5, max: 600, step: 0.5 }); const r = el('div', { className: 'zsR' });
-        for (const [a, s, f, d] of [['merl', '\u2190', 0, -1], ['merf', '\u2191', 1, 0], ['merb', '\u2193', -1, 0], ['merr', '\u2192', 0, 1]]) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s, title: t('step'), onclick: e => { const q = viewer.merPas(f, d, e.ctrlKey ? 0.1 : 0.5), g = mrV.seaHole; mrMet({ seaHole: { x: Math.round((g.x + q[0]) * 1000) / 1000, z: Math.round((g.z + q[1]) * 1000) / 1000, radius: g.radius } }); } }); b.dataset.act = a; b.setAttribute('aria-label', t('step') + ' ' + s); b.style.flex = '1'; r.append(b); }
-        bt('merholedel', 'holedel', () => mrMet({ seaHole: undefined }));
-      }
+      // un groupe : ses numeros (choisir), ajouter et placer au point vise, rayon (et fondu), fleches, retirer
+      const groupe = g => {
+        const L = mrListe(g), calme = g === 'calme', n = mrS[g] = Math.max(0, Math.min(L.length - 1, mrS[g])), h = L[n], met = p => { const M = mrListe(g).slice(); M[n] = Object.assign({}, M[n], p); mrPose(g, M); }, bn = (a, k, f) => { bt(a, k, f); w.lastChild.textContent = t(k, n + 1); };
+        titre(g); if (!L.length) note('holehint');
+        if (L.length > 1) { const r = el('div', { className: 'zsR' }); r.style.flexWrap = 'wrap'; L.forEach((q, i) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: String(i + 1), title: t('n.' + g, i + 1), onclick: () => { mrS[g] = i; mrGuide(); mrDessine(); } }); b.dataset.act = g + 'n' + (i + 1); b.setAttribute('aria-pressed', i === n ? 'true' : 'false'); r.append(b); }); }
+        bt(g + 'add', 'add.' + g, () => { if (L.length >= mrMax[g]) { toast(t('max', mrMax[g]), 8000); return; } const p = mrVise(); if (p) { mrS[g] = L.length; mrPose(g, L.concat([calme ? { x: p.x, z: p.z, radius: 30, fade: 10 } : { x: p.x, z: p.z, radius: 5 }])); } });
+        if (!h) return; bn(g + 'move', 'move.' + g, () => { const p = mrVise(); if (p) met({ x: p.x, z: p.z }); });
+        champ(calme ? 'calm' : 'radius', 'number', h.radius, v => met({ radius: v }), { min: calme ? (n ? 1 : 30) : 0.5, max: 600, step: calme ? 1 : 0.5 }); if (calme) champ('fade', 'number', h.fade, v => met({ fade: v }), { min: 0, max: 200, step: 1 });
+        const r = el('div', { className: 'zsR' });
+        for (const [a, s, f, d] of [['l', '\u2190', 0, -1], ['f', '\u2191', 1, 0], ['b', '\u2193', -1, 0], ['r', '\u2192', 0, 1]]) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s, title: t('step'), onclick: e => { const q = viewer.merPas(f, d, e.ctrlKey ? 0.1 : 0.5), c = mrListe(g)[n]; met({ x: mr3(c.x + q[0]), z: mr3(c.z + q[1]) }); } }); b.dataset.act = g + a; b.setAttribute('aria-label', t('step') + ' ' + s); b.style.flex = '1'; r.append(b); }
+        if (!calme || n) bn(g + 'del', 'del.' + g, () => { const M = mrListe(g).slice(); M.splice(n, 1); mrPose(g, M); });
+      };
+      if (mrV.anim) { champ('wave', 'number', mrV.wave, v => mrMet({ wave: v }), { min: 0, max: 10, step: 0.1 }); groupe('calme'); }
+      groupe('trou');
     }
     const u = el('button', { type: 'button', textContent: t('undo'), hidden: !mrModif(), onclick: () => { mrMet(Object.assign({}, mrB)); mrDessine(); } }); u.dataset.act = 'merundo'; el('button', { type: 'button', textContent: tr('page.zed.close'), onclick: () => { mrFerme(); mpSync(); } }).dataset.act = 'merclose'; w.scrollTop = haut;
   };
@@ -3811,7 +3822,7 @@ if (C.walk) {   // 1.15.181 : pave de deplacement (U, Prendre, import d'un GLB) 
     const veut = Object.assign({}, j); for (const k of Object.keys(P)) if (P[k] === undefined) delete veut[k]; else veut[k] = P[k];
     const tri = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); let n = t, vide = !Object.keys(j).length;
     for (const k of Object.keys(P)) {
-      const v = '("(?:[^"\\\\]|\\\\.)*"|\\{[^{}]*\\}|[\\w.+-]+)', re = new RegExp('("' + k + '"\\s*:\\s*)' + v);
+      const v = '("(?:[^"\\\\]|\\\\.)*"|\\{[^{}]*\\}|\\[[^\\[\\]]*\\]|[\\w.+-]+)', re = new RegExp('("' + k + '"\\s*:\\s*)' + v);
       if (P[k] === undefined) n = n.replace(new RegExp('\\s*"' + k + '"\\s*:\\s*' + v + '\\s*,'), '').replace(new RegExp(',\\s*"' + k + '"\\s*:\\s*' + v), '');
       else if (re.test(n)) n = n.replace(re, (m, a) => a + JSON.stringify(P[k])); else { n = n.replace('{', () => '{\n "' + k + '": ' + JSON.stringify(P[k]) + (vide ? '' : ',')); vide = false; }
     }

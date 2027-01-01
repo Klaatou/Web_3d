@@ -2116,7 +2116,7 @@ En promenade, **Menu**, **Objets**, **Versions**. La fenêtre liste ce que **vou
 - **Contenu** : `sauvegarde.json` (places, effacés, réglages) et un dossier `imports`. Un zip refait par un autre outil est lu aussi.
 - **Essayé** : `tests/sauvegarde_perso.py`, `tests/versions.py`.
 
-### 7.77 Créer, déplacer et régler les zones dans la page : mode « Zones » (1.17.11, 1.17.12, 1.17.18 à 1.17.20)
+### 7.77 Créer, déplacer et régler les zones dans la page : mode « Zones » (1.17.11, 1.17.12, 1.17.18 à 1.17.21)
 
 Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**, **Objets**, **Zones**. Chaque zone porte une étiquette à son nom, jusqu'à 60 m, 40 au plus (les plus proches).
 
@@ -2167,11 +2167,12 @@ Pour le créateur (`"Creator": true` ou clé du salon), en promenade : **Menu**,
 **Mer** (1.17.20) : sans zone choisie, **Mer…** (page avec coquille commune). Vous seul voyez les réglages jusqu'à l'enregistrement ; une croix marque le point visé.
 
 - **Afficher la mer**, sa couleur, son niveau en mètres. **Mettre l'eau au niveau visé** : regarder un quai ou une plage, l'eau s'y met.
-- **Vagues animées** : leur hauteur, et la **zone calme** où elles s'effacent (rayon, fondu, centre au point visé). C'est l'ancien « trou » du viewer : l'eau y reste.
-- **Trou ici** : un cercle où l'eau n'est pas dessinée, sur toute sa hauteur, pour une cave ou une cale. Viser le fond ; le rayon se règle, les flèches de la fenêtre le déplacent de 50 cm (Ctrl : 10 cm). Un seul trou par région. Rien n'y flotte : un bateau a besoin d'eau.
+- **Vagues animées** : leur hauteur, et les **zones calmes** où elles s'effacent (rayon, fondu). C'est l'ancien « trou » du viewer : l'eau y reste. La première existe toujours ; **Ajouter une zone calme ici** en crée une au point visé, 9 au plus (1.17.21).
+- **Ajouter un trou ici** : un cercle où l'eau n'est pas dessinée, sur toute sa hauteur, pour une cave ou une cale. Viser le fond. 16 au plus par région (1.17.21) ; deux trous qui se touchent n'en font qu'un, pour une cave en longueur. Rien n'y flotte : un bateau a besoin d'eau.
+- **Trous et zones calmes** se choisissent par leur numéro. Le rayon se règle, les flèches de la fenêtre déplacent de 50 cm (Ctrl : 10 cm), **Mettre ici** envoie au point visé, **Retirer** enlève.
 - **Enregistrer** écrit dans `NOM.config.json` les seules valeurs changées ; l'ancien fichier reste en `NOM.config.bak.json`.
 - Un visiteur qui règle lui-même la mer dans Réglages garde son choix, jusqu'à ce que le créateur la change de nouveau.
-- Sans la page : `--sea-hole X Z R` de `glb2html.py`, ou `"seaHole": { "x": 12, "z": -40, "radius": 8 }` dans le fichier, dans le repère des zones.
+- Sans la page : `--sea-hole X Z R` et `--calm-zone X Z R F` de `glb2html.py`, répétables, ou `"seaHole": [{ "x": 12, "z": -40, "radius": 8 }]` et `"calmZones": [{ "x": 80, "z": 20, "radius": 30, "fade": 10 }]` dans le fichier, dans le repère des zones.
 
 **Copier** pose la copie à côté ; celle d'un tableau reste sur le même mur, et le point visé d'un projecteur suit. **Supprimer** retire la zone ; **Rétablir** fait revenir la dernière supprimée, jusqu'à l'enregistrement.
 

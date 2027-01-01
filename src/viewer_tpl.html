@@ -1424,7 +1424,7 @@ async function saveZonesToDir() {
 }
 
 // ---------- mémorisation des réglages, fichier par fichier (nom + taille du .glb)
-const SKEYS = ['zoneMarker', 'showSpawns', 'zoneCone', 'fly', 'zoneInfoDist', 'modelLazy', 'ambient', 'oarLight', 'compass', 'night', 'pulse', 'northDeg', 'rotate', 'hole', 'holeFade', 'holeX', 'holeZ', 'seaHole', 'wave', 'seaY', 'seaSegments', 'seaColor', 'skyColor', 'foliageCutout', 'anim', 'sea', 'retina', 'light', 'mergeStatic', 'pixelScale', 'fpsMax', 'ovOnly', 'walk', 'eyeHeight', 'walkSpeed', 'walkIgnore', 'solidMaterials', 'names', 'chat', 'chatFade', 'presenceUrl', 'room', 'spectate', 'panel', 'mapUrl', 'guide', 'ignoreViz'];
+const SKEYS = ['zoneMarker', 'showSpawns', 'zoneCone', 'fly', 'zoneInfoDist', 'modelLazy', 'ambient', 'oarLight', 'compass', 'night', 'pulse', 'northDeg', 'rotate', 'hole', 'holeFade', 'holeX', 'holeZ', 'seaHole', 'calmZones', 'wave', 'seaY', 'seaSegments', 'seaColor', 'skyColor', 'foliageCutout', 'anim', 'sea', 'retina', 'light', 'mergeStatic', 'pixelScale', 'fpsMax', 'ovOnly', 'walk', 'eyeHeight', 'walkSpeed', 'walkIgnore', 'solidMaterials', 'names', 'chat', 'chatFade', 'presenceUrl', 'room', 'spectate', 'panel', 'mapUrl', 'guide', 'ignoreViz'];
 let curFile = null, lastSaved = '', settingsReady = false;
 const fileKey = f => 'glb2html_set_' + f.name + '|' + f.size;
 function snapshot() {
@@ -1499,7 +1499,7 @@ function buildCommand() {
   if (rotNorm(cfg.rotate)) a.push('--rotate ' + rotNorm(cfg.rotate));
   sw('--sea', '--no-sea', cfg.sea, DEF.sea); sw('--anim', '--no-anim', cfg.anim, DEF.anim); sw('--retina', '--no-retina', cfg.retina, DEF.retina); sw('--light', '--no-light', cfg.light, DEF.light); sw('--merge-static', '--no-merge-static', cfg.mergeStatic, DEF.mergeStatic);
   num('--hole', cfg.hole, DEF.hole); num('--hole-fade', cfg.holeFade, DEF.holeFade); num('--hole-x', cfg.holeX, DEF.holeX); num('--hole-z', cfg.holeZ, DEF.holeZ);
-  if (cfg.seaHole) a.push('--sea-hole ' + [cfg.seaHole.x, cfg.seaHole.z, cfg.seaHole.radius].join(' '));
+  for (const h of [].concat(cfg.seaHole || [])) a.push('--sea-hole ' + [h.x, h.z, h.radius].join(' ')); for (const h of cfg.calmZones || []) a.push('--calm-zone ' + [h.x, h.z, h.radius, h.fade].join(' '));
   num('--wave', cfg.wave, DEF.wave); num('--sea-y', cfg.seaY, tilesMode ? 20 : DEF.seaY); num('--sea-segments', cfg.seaSegments, DEF.seaSegments);
   if (cfg.seaColor !== DEF.seaColor) a.push('--sea-color ' + hexc(cfg.seaColor));
   if (cfg.skyColor !== DEF.skyColor) a.push('--sky-color ' + hexc(cfg.skyColor));
@@ -1576,7 +1576,7 @@ function liveConfig() {
   return {
     rotate: rotNorm(cfg.rotate), hole: cfg.hole, holeFade: cfg.holeFade, holeX: cfg.holeX, holeZ: cfg.holeZ, wave: cfg.wave, seaY: cfg.seaY,
     zoom: r6(cam.zoom), camDir: cam.camDir.map(r6), target: cam.target.map(r6),
-    ...(cfg.seaHole ? { seaHole: cfg.seaHole } : {}),   // 1.17.20
+    ...(cfg.seaHole ? { seaHole: cfg.seaHole } : {}), ...(cfg.calmZones ? { calmZones: cfg.calmZones } : {}),   // 1.17.20, 1.17.21
     sea: cfg.sea, anim: cfg.anim, retina: cfg.retina, light: cfg.light, mergeStatic: cfg.mergeStatic, foliageCutout: cfg.foliageCutout,
     seaSize: cfg.seaSize, seaSegments: cfg.seaSegments, seaColor: cfg.seaColor, skyColor: cfg.skyColor,
     spectate: cfg.spectate, panel: cfg.panel,

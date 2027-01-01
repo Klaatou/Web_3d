@@ -830,6 +830,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 31/12/2026 |            | 1.17.18 | Lot 1.17.18 : poser des images du PC dans la région, copiées dans `medias` |
 | 01/01/2027 |            | 1.17.19 | Lot 1.17.19 : balayage des projecteurs et scènes du DJ réglés dans la page |
 | 01/01/2027 |            | 1.17.20 | Lot 1.17.20 : la mer réglée dans la page, et un vrai trou dans l'eau |
+| 01/01/2027 |            | 1.17.21 | Lot 1.17.21 : plusieurs trous dans l'eau, plusieurs zones calmes |
 
 ## Commandes utiles
 

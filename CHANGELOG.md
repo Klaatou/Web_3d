@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.21 - Several holes in the water, several calm areas
+- Asked by Klaatou. **Sea window**: up to 16 holes and 9 calm areas, each with its radius. They are chosen by number; the circles and their names show in the region. Two holes that touch make a single one.
+- The calm areas also move with the arrows. The first one always exists (keys `hole`, `holeX`, `holeZ`, `holeFade`).
+- **File**: `seaHole` is a list; a single object, as in 1.17.20, is still read. New key `calmZones`. Options `--sea-hole` and `--calm-zone` can be repeated. A page made again keeps them.
+- The new `index.html` is needed: that of 1.17.20 does not read a list.
+- Tests: `tests/zones_mer.py` completed. **Not tried**: Windows, Edge, a real site.
+
 ### 01/01/2027: 1.17.20 - The sea set in the page, and a real hole in the water
 - Asked by Klaatou. **"Zones" mode, Sea window**: show the sea, color, level (also "at the aimed level"), waves, calm area.
 - **Hole in the water, new**: a circle where the water is not drawn, for a cellar or a dock; nothing floats there. Key `seaHole` of `NOM.config.json`, option `--sea-hole X Z R`. A page made again keeps the hole.
