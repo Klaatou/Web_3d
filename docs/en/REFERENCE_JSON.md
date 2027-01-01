@@ -156,7 +156,7 @@ Positions are in meters, in the page's frame: x towards the east, y upwards, z t
 | Field    | Type | Default | What it does                                                                  | Option                |
 | -------- | ---- | ------- | ----------------------------------------------------------------------------- | --------------------- |
 | `map`    | list | `[]`    | map embedded in the page: same cards as `regions.json` (§ 11.6)               | `--map`, `--register` |
-| `mapUrl` | text | `""`    | address(es) of `regions.json` read again at each opening, separated by commas | `--map-url`           |
+| `mapUrl` | text | `""`    | address(es) of `regions.json` read again at each opening, separated by commas; empty: the page takes the `regions.json` placed next to the shell, if there is one (1.17.24) | `--map-url`           |
 
 **Tiled region**: these six fields only exist for a region split by `glb2tiles.py`. For a region made of a single `.glb` file, **remove** them from the sample, otherwise the page looks for tiles.
 

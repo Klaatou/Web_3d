@@ -127,6 +127,20 @@ def decouper(texte, prefixe="", suite="", long=LONG):
     return out
 
 
+def avec_liens(messages, liens, long=LONG):
+    """1.17.24 : les adresses donnees par l'assistant, a la fin du dernier message, ou dans un autre s'il n'y a plus la place ; jamais coupees"""
+    for x in liens or []:
+        u = str(x.get("url") or "")
+        t = str(x.get("title") or "") + " : " + u if x.get("title") and len(liens) > 1 else u
+        if not re.fullmatch(r"https?://\S+", u) or len(t) > long:
+            continue
+        if messages and len(messages[-1]) + 1 + len(t) <= long:
+            messages[-1] += " " + t
+        else:
+            messages.append(t)
+    return messages
+
+
 def hauteur(q):
     """1.16.99 : de combien elle monte (ou descend) pour etre a la hauteur de la tete d'un visiteur ; la page dessine la sphere a 1,50 m, la tete d'un avatar de 1,75 m ; assis : comme SIT_H et SIT_EYE de core.js.
     1.17.6 : 30 cm plus haut, le centre de la boule au sommet de la tete : elle etait vue sous les yeux"""
@@ -333,17 +347,17 @@ class Visite(threading.Thread):
                 dits = DITS["fr" if d.get("lang") == "fr" else "en"]
                 self.laisser(q, dits, prive) if d["order"] == "PARTIR" else self.dire(q, dits["viens"], prive)
             elif d:
-                self.dire(q, d["answer"], prive, DITS["fr" if d.get("lang") == "fr" else "en"]["suite"])
+                self.dire(q, d["answer"], prive, DITS["fr" if d.get("lang") == "fr" else "en"]["suite"], d.get("links"))
             else:
                 self.dire(q, dits[faute], prive)
         finally:
             self.en_cours.discard(q["k"])
 
     # ---- ce qu'elle dit
-    def dire(self, q, texte, prive, suite=""):
+    def dire(self, q, texte, prive, suite="", liens=None):
         prefixe = "" if prive or len(self.gens) < 2 else q["nom"] + " : "
         with self.verrou:
-            self.sorties.extend((q["id"] if prive else 0, q["id"], x) for x in decouper(texte, prefixe, suite, self.long))
+            self.sorties.extend((q["id"] if prive else 0, q["id"], x) for x in avec_liens(decouper(texte, prefixe, suite, self.long), liens, self.long))
 
     def saluer(self, t):
         """une phrase, au plus toutes les trois minutes, pour ceux qu'elle n'a pas salues aujourd'hui"""

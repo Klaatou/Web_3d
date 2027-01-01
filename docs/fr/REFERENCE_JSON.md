@@ -156,7 +156,7 @@ Les positions sont en mètres, dans le repère de la page : x vers l'est, y vers
 | Champ    | Type  | Défaut | Ce qu'il fait                                                                     | Option                |
 | -------- | ----- | ------ | --------------------------------------------------------------------------------- | --------------------- |
 | `map`    | liste | `[]`   | carte intégrée à la page : mêmes fiches que `regions.json` (§ 11.6)               | `--map`, `--register` |
-| `mapUrl` | texte | `""`   | adresse(s) de `regions.json` relues à chaque ouverture, séparées par des virgules | `--map-url`           |
+| `mapUrl` | texte | `""`   | adresse(s) de `regions.json` relues à chaque ouverture, séparées par des virgules ; vide : la page prend le `regions.json` placé à côté de la coquille, s'il existe (1.17.24) | `--map-url`           |
 
 **Région en tuiles** : ces six champs n'existent que pour une région découpée par `glb2tiles.py`. Pour une région faite d'un seul fichier `.glb`, il faut les **retirer** de l'exemple, sinon la page cherche des tuiles.
 

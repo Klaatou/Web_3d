@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.24 - Orbia gives the link, clickable addresses, map everywhere
+- Reported by Klaatou. **Orbia never gave the link of a region**: the AI received no address, and the region Orbia had just named was lost at the next question. It now finds it again ("the link", "go there", "who made it?"), and the program adds the real address, taken from `regions.json`.
+- **Chat and private messages**: the addresses can be clicked. A region of the same site opens in the same tab, with the nickname; the rest, in a new tab.
+- **Ctrl + M did nothing in the regions made with `oars2site.py`**: their configuration does not say where the map is. The page now takes the `regions.json` placed next to the shell. Nothing to convert again.
+- The presence server does not change. Copy `assistant_server.py` and `orbia.py` to the folder of the assistant.
+- Tests: `tests/orbia_lien.py` (new). **Not tried**: Windows, Edge, a real AI.
+
 ### 01/01/2027: 1.17.23 - Spotlights set live by the DJ
 - Asked by Klaatou. **DJ window, "Set" button**, on the line of a spotlight or of a group: color, strength and sweep, seen at once by every visitor, including those who arrive later. Creator or designated DJ, as for turning on and off.
 - **Sweep**: start, stop, change the speed. A spotlight follows its saved path; with no path, it circles around the aimed point. A stop leaves it where it is, a change of speed does not make it jump, and everyone sees the same movement.

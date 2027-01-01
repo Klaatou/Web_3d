@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.24 - Orbia donne le lien, adresses cliquables, carte partout
+- Signalé par Klaatou. **Orbia ne donnait jamais le lien d'une région** : l'IA ne recevait aucune adresse, et la région qu'Orbia venait de nommer était perdue à la question suivante. Elle la retrouve maintenant (« le lien », « y aller », « qui l'a faite ? »), et le programme ajoute la vraie adresse, prise dans `regions.json`.
+- **Chat et messages privés** : les adresses se cliquent. Une région du même site s'ouvre dans le même onglet, avec le pseudo ; le reste, dans un nouvel onglet.
+- **Ctrl + M ne faisait rien dans les régions faites avec `oars2site.py`** : leur configuration ne dit pas où est la carte. La page prend maintenant le `regions.json` placé à côté de la coquille. Rien à reconvertir.
+- Le serveur de présence ne change pas. Copier `assistant_server.py` et `orbia.py` dans le dossier de l'assistant.
+- Tests : `tests/orbia_lien.py` (nouveau). **Non essayé** : Windows, Edge, une vraie IA.
+
 ### 01/01/2027 : 1.17.23 - Projecteurs réglés en direct par le DJ
 - Demandé par Klaatou. **Fenêtre DJ, bouton « Régler »**, sur la ligne d'un projecteur ou d'un groupe : couleur, force et balayage, vus aussitôt par tous les visiteurs, y compris ceux qui arrivent ensuite. Créateur ou DJ désigné, comme pour allumer et éteindre.
 - **Balayage** : lancer, arrêter, changer la vitesse. Un projecteur suit son trajet enregistré ; sans trajet, il tourne autour du point visé. Un arrêt le laisse où il est, un changement de vitesse ne le fait pas sauter, et tous voient le même mouvement.

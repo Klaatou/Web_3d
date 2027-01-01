@@ -16,8 +16,8 @@ Draco et Meshopt gérés automatiquement (décodeurs Draco seulement si le GLB e
 """
 from __future__ import annotations
 
-VERSION = "1.17.23 (01/01/2027)"
-SHELL_VERSION = "1.17.23 (01/01/2027)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
+VERSION = "1.17.24 (01/01/2027)"
+SHELL_VERSION = "1.17.24 (01/01/2027)"   # numéro de version de la coquille (index.html) : écrit par build.py, ne change que si la coquille change
 MAP_VERSION = "1.17.23 (01/01/2027)"       # numéro de version de la page de carte (carte.html) : idem
 
 import argparse
@@ -2027,6 +2027,7 @@ body.padOn #bar{max-width:max(200px,calc(50vw - 90px))}   /* v46 : la barre pass
 #chatMentions{margin-bottom:4px;background:#000;color:#fff;border-radius:6px;padding:4px 8px}
 #chatLog div{background:#fffffff0;border:1px solid #000;border-radius:6px;padding:4px 8px;margin-top:4px;word-break:break-word}
 #chatLog .sys{font-style:italic}
+#chatLog a,.mpBody a{color:inherit;text-decoration:underline;overflow-wrap:anywhere}
 #chatHelp{margin-top:4px;background:#000;color:#fff;border-radius:6px;padding:4px 8px}
 #chatLog.ts div[data-h]::before{content:attr(data-h) ' ';opacity:.65;font-size:11px}
 #chatGrip{position:absolute;left:-8px;top:-8px;width:18px;height:18px;box-sizing:border-box;padding:0;font:11px/14px ui-monospace,Consolas,monospace;text-align:center;background:#fffffff0;color:#000;border:1px solid #000;border-radius:5px;cursor:nwse-resize;touch-action:none;user-select:none}
@@ -13981,7 +13982,9 @@ if ((C.zones || []).length || C.zonesLive || viewer.isCreator) {   // 1.17.12 : 
   viewer.onNear = z => { nearNow = z; refreshNear(); };
   refreshNear = () => { pr.hidden = !nearNow; if (nearNow) pr.textContent = tr('page.zone.prompt', viewer.zoneLabel(nearNow) || nearNow.id); };   // v36 : E déclenche de nouveau la zone proche (comme avant la v35)
 }
-if ((C.map || []).length || C.mapUrl) {
+// 1.17.24 : la carte des mondes s'ouvre aussi dans une region dont la config n'en dit rien, si regions.json est a cote de la coquille (un essai HEAD, apres coup : rien n'attend)
+const carteLa = () => !!((C.map || []).length || C.mapUrl);
+const carteInit = () => {
   let MAP = (C.map || []).slice();
   const ov = document.getElementById('mapOverlay'), grid = document.getElementById('mapGrid'), mb = document.getElementById('mapBtn');
   const storedKey = () => { try { return (localStorage.getItem('glb2html_map_key') || '').slice(0, 200); } catch (e) { return ''; } };   // 1.10.5 : la cle memorisee par la carte (champ « Cle des pseudos » de carte.html)
@@ -14081,7 +14084,9 @@ if ((C.map || []).length || C.mapUrl) {
       MAP = merged; if (!ov.hidden) { draw(); fetchCounts(); }
     });
   }
-}
+};
+if (carteLa()) carteInit();
+else if (typeof BOOT !== 'undefined' && BOOT && /^https?:$/.test(location.protocol)) fetch(new URL('regions.json', location.href).href, { method: 'HEAD', cache: 'no-store' }).then(r => { if (!r.ok) return; C.mapUrl = 'regions.json'; carteInit(); if (CTL.aideMaj) CTL.aideMaj(); }).catch(() => {});
 // v48 : journal des visites. L'adresse de la page suivie de #visits ouvre cette fenêtre ; la clé (commande « visits-key SALON » du serveur
 // de présence) est envoyée au serveur de la page par une connexion brève, qui renvoie le résumé du salon. La clé acceptée est retenue par ce navigateur.
 const VISITS = (() => {   // v48 : aussi ouvert par le bouton « Journal des visites… » de la fenêtre Informations (VISITS.open)
@@ -15341,7 +15346,7 @@ if (C.walk) {
   const flyOk = () => C.fly !== false || flyCreator();
   viewer.flyCheck = flyCreator;
   // v35 : aide en groupes courts (une ligne par groupe, touches sans phrases)
-  const hasZones = !!((C.zones && C.zones.length) || C.zonesLive), hasMap = !!((C.map || []).length || C.mapUrl);
+  const hasZones = !!((C.zones && C.zones.length) || C.zonesLive);
   const grp = (t, items) => ({ t, items: items.filter(Boolean) });
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -15357,13 +15362,13 @@ if (C.walk) {
     (C.chat && on) ? grp(tr('page.help.g.chat'), [tr('page.help.chat.enter'), tr('page.help.chat.esc'), tr('page.help.chat.arrows'), tr('page.help.chat.fold'), tr('page.help.chat.cmds')]) : null,   // 1.15.108 : /mp, /ignore, /unignore
     (viewer.voiceOK || viewer.voiceOn) ? grp(tr('page.help.g.voice'), [tr('page.help.voice.btn'), tr('page.help.voice.x'), tr('page.help.voice.cut')]) : null,
     (hasZones || C.names) ? grp(tr('page.help.g.zones'), [hasZones ? tr('page.help.zone.click') : '', hasZones ? tr('page.help.zone.cone') : '', hasZones ? tr('page.help.zone.mute') : '', C.names ? tr('page.help.zone.name') : '']) : null,
-    grp(tr('page.help.g.page'), [tr('page.help.quit'), tr('page.help.h'), tr('page.help.i'), spawnList().length || viewer.teleports().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', hasMap ? tr('page.help.map.ctrl') : '', C.presenceUrl ? tr('page.help.who') : '', tr('page.help.k')])
+    grp(tr('page.help.g.page'), [tr('page.help.quit'), tr('page.help.h'), tr('page.help.i'), spawnList().length || viewer.teleports().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', carteLa() ? tr('page.help.map.ctrl') : '', C.presenceUrl ? tr('page.help.who') : '', tr('page.help.k')])
   ].filter(Boolean); };
   const orbitGroups = () => [
     grp(tr('page.help.g.orbit'), [tr('page.help.orbit.drag'), tr('page.help.orbit.wheel'), tr('page.help.orbit.pan'), tr('page.help.orbit.reframe')]),
     grp(tr('page.help.g.walk'), [tr('page.help.enter'), tr('page.help.landing')]),
     (hasZones || C.names) ? grp(tr('page.help.g.zones'), [hasZones ? tr('page.help.zone.click.orbit') : '', hasZones ? tr('page.help.zone.cone') : '', hasZones ? tr('page.help.zone.mute') : '', C.names ? tr('page.help.zone.name') : '']) : null,
-    grp(tr('page.help.g.page'), [tr('page.help.h'), tr('page.help.i'), spawnList().length || viewer.teleports().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', hasMap ? tr('page.help.map') : '', tr('page.help.center'), C.presenceUrl ? tr('page.help.who') : '', tr('page.help.k')])
+    grp(tr('page.help.g.page'), [tr('page.help.h'), tr('page.help.i'), spawnList().length || viewer.teleports().length ? tr('page.help.l') : '', tr('page.help.o'), ABOUT.found ? tr('page.help.about') : '', carteLa() ? tr('page.help.map') : '', tr('page.help.center'), C.presenceUrl ? tr('page.help.who') : '', tr('page.help.k')])
   ].filter(Boolean);
   const feat = tr('page.feat', C.panel !== false ? tr('page.feat.panel.yes') : tr('common.no'), on ? tr('page.feat.presence.yes', C.room) : tr('page.feat.presence.no'), on && C.chat ? tr('common.yes') : tr('common.no'),
     on && C.spectate ? tr('common.yes') : (on ? tr('page.feat.spectate.no') : tr('common.no')), C.names ? tr('common.yes') : tr('page.feat.names.no'));
@@ -15981,6 +15986,7 @@ if (C.walk) {
     row.append(bS, bL, bR); sec.append(lt, row, fi);
     (document.getElementById('optsZones') || opn).append(sec);
   }
+  CTL.aideMaj = () => applyHelp(!!viewer.walking);   // 1.17.24
   const applyHelp = walking => { fillGroups(walking ? walkGroups() : orbitGroups()); viewTick(); stateP.apply(); soundP.apply(); applySpawn(); helpP.apply(); hb.hidden = false; hb.textContent = !helpP.open ? tr('page.btn.help') : (helpP.folded ? tr('page.btn.help.expand') : tr('page.btn.help.hide')); };
   const toggleHelp = () => { helpP.cycle(); applyHelp(viewer.walking); };
   hb.onclick = toggleHelp;
@@ -17031,7 +17037,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   const mkMsgEl = (m, hit) => {
     const el = stampEl(document.createElement('div'), m.ts);
     if (hit && VIS.bold) { el.style.fontWeight = 'bold'; el.appendChild(document.createTextNode('@ ')); el.dataset.cite = '1'; }
-    const b = document.createElement('b'); b.textContent = m.name + ' : '; el.appendChild(b); el.appendChild(document.createTextNode(m.text));
+    const b = document.createElement('b'); b.textContent = m.name + ' : '; el.appendChild(b); texteLiens(el, m.text, true);   // 1.17.24 : adresses cliquables
     if (m.id && !m.self) { b.dataset.pid = m.id; b.title = tr('page.mp.click'); b.onclick = () => { const p = [peerById(m.id), ...peersNow()].find(x => x && x.name === m.name); if (p) mpOpen(p); else toast(tr('page.mp.err.gone', m.name)); }; }   // 1.12.31 : un message de l'historique rejoue garde l'ancien id du visiteur : on retrouve alors le visiteur par son pseudo   // 1.12.30 : clic sur un pseudo = message prive
     return el;
   };
@@ -17207,7 +17213,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     else {
       const nm = self ? viewer.getName() : c.name, b = document.createElement('b');
       if (self) d.className = 'me';
-      b.textContent = nm + ' : '; d.append(b, document.createTextNode(text));
+      b.textContent = nm + ' : '; d.append(b); texteLiens(d, text, true);
       c.lines.push({ t: t || new Date(), name: nm, text });
     }
     const stick = c.log.scrollTop + c.log.clientHeight >= c.log.scrollHeight - 6;
@@ -17882,14 +17888,28 @@ function aboutOpen() {
   aboutOv.hidden = false; aboutBox.focus();
 }
 // 1.4.9 : texte posé par nœuds (jamais innerHTML) ; une adresse http(s):// devient un lien ouvert dans un nouvel onglet ; la ponctuation finale reste du texte
-function aboutLinkify(el, t) {
-  el.textContent = ''; const rx = /https?:\/\/[^\s<>"]+/g; let last = 0, m;
+function aboutLinkify(el, t) { el.textContent = ''; texteLiens(el, t); }
+// 1.17.24 : aussi pour le chat (chat = vrai) : l'adresse d'une region du meme site (meme coquille) s'ouvre dans cet onglet, comme un portail, avec le pseudo ; Ctrl + clic : un nouvel onglet
+function lienRegion(a, u) {
+  let x; const d = q => q.pathname.replace(/index\.html$/, ''), reg = q => new URLSearchParams(q.search).get('region');
+  try { x = new URL(u); } catch (e) { return; }
+  if (x.origin !== location.origin || d(x) !== d(location) || !reg(x)) return;
+  a.removeAttribute('target'); a.onclick = e => {
+    e.stopPropagation(); if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault();
+    if (reg(x) === reg(location)) { toast(tr('page.map.here')); return; }
+    const h = x.hash.slice(1).split('&').filter(p => p && !/^(name|from)=/.test(p)); if (!h.some(p => /^(spawn|pos)=/.test(p))) h.unshift('spawn=default');
+    x.hash = h.join('&') + '&name=' + encodeURIComponent(viewer.wantName() || tr('page.visitor')) + (LX ? LX.quitter() : '');
+    fade.classList.add('on'); setTimeout(() => { location.href = x.href; }, 480);
+  };
+}
+function texteLiens(el, t, chat) {
+  const rx = /https?:\/\/[^\s<>"]+/g; let last = 0, m;
   while ((m = rx.exec(t))) {
     let u = m[0]; const tail = u.match(/[.,;:!?)\]}»'"]+$/); if (tail) u = u.slice(0, -tail[0].length);
     let ok = false; try { ok = /^https?:$/.test(new URL(u).protocol); } catch (e) {}
     if (!ok || !u) continue;
     if (m.index > last) el.append(t.slice(last, m.index));
-    const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = u; el.append(a);
+    const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = u; if (chat) lienRegion(a, u); el.append(a);
     last = m.index + u.length; rx.lastIndex = last;
   }
   if (last < t.length) el.append(t.slice(last));

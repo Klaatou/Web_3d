@@ -125,8 +125,8 @@ def i18n_add_common(ap):
         pass
 
 
-VERSION = "1.17.14 (31/12/2026)"
-MARK = "fb269278"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
+VERSION = "1.17.24 (01/01/2027)"
+MARK = "ce861b4c"      # empreinte du fichier fabrique, inscrite par build.py ; reste telle quelle depuis tools/
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 try:
@@ -209,6 +209,20 @@ def decouper(texte, prefixe="", suite="", long=LONG):
         out.append(t[:k].rstrip() + (("" if fins else "\u2026") + suite if dernier else ""))
         t = t[k:].lstrip()
     return out
+
+
+def avec_liens(messages, liens, long=LONG):
+    """1.17.24 : les adresses donnees par l'assistant, a la fin du dernier message, ou dans un autre s'il n'y a plus la place ; jamais coupees"""
+    for x in liens or []:
+        u = str(x.get("url") or "")
+        t = str(x.get("title") or "") + " : " + u if x.get("title") and len(liens) > 1 else u
+        if not re.fullmatch(r"https?://\S+", u) or len(t) > long:
+            continue
+        if messages and len(messages[-1]) + 1 + len(t) <= long:
+            messages[-1] += " " + t
+        else:
+            messages.append(t)
+    return messages
 
 
 def hauteur(q):
@@ -417,17 +431,17 @@ class Visite(threading.Thread):
                 dits = DITS["fr" if d.get("lang") == "fr" else "en"]
                 self.laisser(q, dits, prive) if d["order"] == "PARTIR" else self.dire(q, dits["viens"], prive)
             elif d:
-                self.dire(q, d["answer"], prive, DITS["fr" if d.get("lang") == "fr" else "en"]["suite"])
+                self.dire(q, d["answer"], prive, DITS["fr" if d.get("lang") == "fr" else "en"]["suite"], d.get("links"))
             else:
                 self.dire(q, dits[faute], prive)
         finally:
             self.en_cours.discard(q["k"])
 
     # ---- ce qu'elle dit
-    def dire(self, q, texte, prive, suite=""):
+    def dire(self, q, texte, prive, suite="", liens=None):
         prefixe = "" if prive or len(self.gens) < 2 else q["nom"] + " : "
         with self.verrou:
-            self.sorties.extend((q["id"] if prive else 0, q["id"], x) for x in decouper(texte, prefixe, suite, self.long))
+            self.sorties.extend((q["id"] if prive else 0, q["id"], x) for x in avec_liens(decouper(texte, prefixe, suite, self.long), liens, self.long))
 
     def saluer(self, t):
         """une phrase, au plus toutes les trois minutes, pour ceux qu'elle n'a pas salues aujourd'hui"""

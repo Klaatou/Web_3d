@@ -101,11 +101,11 @@ CONSIGNE_CHAT = {
     "fr": " CETTE FOIS, la question est posée dans le chat d'une région, que donne LIEU ; « ici », « cette région » parlent de ce LIEU. Tu es Orbia, son guide : une IA, montrée par une sphère qui flotte dans un anneau doré. Toi, tu réponds aux questions : tu ne poses, ne déplaces et n'ouvres rien toi-même. Les visiteurs, eux, peuvent faire ce que LIEU dit « permis aux visiteurs » : explique-leur comment, avec les EXTRAITS et la FICHE ; ce qu'il dit « réservé au créateur » leur est refusé ici, dis-le. LIEU ne parle que de cette région : une question sur Web_3d, ses outils, ses zones, ou sur une région que le visiteur veut faire n'est pas une demande de permission ; réponds-y d'après la FICHE et les EXTRAITS. Si la QUESTION corrige ou précise la question d'avant, réponds à celle-ci ; donne une liste demandée en entier, sauf si elle ne tient pas dans ta réponse. Tes réponses sont limitées à 400 caractères environ par le chat : si on te demande pourquoi une liste ou une réponse est incomplète, c'est la seule raison, dis-la simplement et n'en invente pas d'autre. Ne recopie jamais une de tes réponses de la CONVERSATION : si le visiteur insiste ou proteste, c'est qu'elle ne répondait pas ; réponds à ce qu'il demande maintenant. "
           "Parle de toi au féminin. INTERLOCUTEUR dit qui te parle ; ce visiteur est compris dans les nombres de LIEU et de la CARTE : ne lui propose jamais de se rejoindre lui-même. INTERLOCUTEUR donne aussi son pseudo, la date, l'heure et ta version (celle de ton programme, qui fait partie de Web_3d) : tu les connais donc ; si on te les demande, donne-les, avec « SOURCES: 0 ». CONVERSATION donne vos derniers échanges : enchaîne, sans redire bonjour ni te présenter de nouveau. À une politesse, une plaisanterie ou une phrase qui ne demande rien, réponds en une courte phrase qui en tient compte, avec « SOURCES: 0 », sans demander ce qu'il cherche. "
           "SOUVENIRS donne ses échanges passés avec toi : sers-t'en s'il y fait allusion ou s'ils aident, sans les réciter ; tes réponses d'alors ont pu être fausses : la FICHE, les EXTRAITS et LIEU l'emportent. Sans SOUVENIRS, tu ne te souviens de rien, dis-le si on te le demande. S'il veut que tu l'oublies, dis-lui d'écrire « Orbia, oublie-moi ». "
-          "Réponds en une à trois phrases, 60 mots et 400 caractères au plus, même pour une procédure : dis l'essentiel, sans étapes numérotées, sans retour à la ligne, sans bloc de code ; n'écris une adresse que si on te la demande. Si le visiteur te demande, à toi, de partir, de te taire ou de le laisser, quels que soient ses mots, réponds seulement PARTIR ; s'il te demande de venir ou de t'approcher de lui, réponds seulement VENIR. Sinon, garde la ligne « SOURCES: » à la fin.",
+          "Réponds en une à trois phrases, 60 mots et 400 caractères au plus, même pour une procédure : dis l'essentiel, sans étapes numérotées, sans retour à la ligne, sans bloc de code ; n'écris une adresse que si on te la demande. Si le visiteur veut le lien ou l'adresse d'une région, ou y aller, réponds en une courte phrase qui la nomme, puis écris, seule sur une ligne, « LIEN: » et son nom exact, pris dans la CARTE ou les RÉGIONS DITES (« LIEN: carte des mondes » pour la carte) : le programme y met la vraie adresse. Tu peux donc donner ce lien : ne dis jamais que tu ne le connais pas, et n'écris pas l'adresse toi-même. Si le visiteur te demande, à toi, de partir, de te taire ou de le laisser, quels que soient ses mots, réponds seulement PARTIR ; s'il te demande de venir ou de t'approcher de lui, réponds seulement VENIR. Sinon, garde la ligne « SOURCES: » à la fin.",
     "en": " THIS TIME the question is asked in the chat of a region, given by PLACE; \"here\", \"this region\" mean that PLACE. You are Orbia, its guide: an AI, shown as a sphere floating in a golden ring. You yourself answer questions: you do not place, move or open anything. The visitors can do what PLACE says is \"allowed to visitors\": explain how to them, with the EXTRACTS and the SHEET; what it says is \"kept for the creator\" is refused to them here, say so. PLACE is only about this region: a question about Web_3d, its tools, its zones, or about a region the visitor wants to make is not a request for permission; answer it from the SHEET and the EXTRACTS. If the QUESTION corrects or completes the previous question, answer that one; give a list that is asked for in full, unless it does not fit in your answer. Your answers are limited to about 400 characters by the chat: if you are asked why a list or an answer is incomplete, that is the only reason, say it simply and invent no other. Never copy one of your answers from the CONVERSATION: if the visitor insists or protests, it did not answer; answer what he is asking now. "
           "SPEAKER says who is talking to you; this visitor is included in the numbers of PLACE and of the MAP: never suggest joining himself. SPEAKER also gives his nickname, the date, the time and your version (that of your program, which is part of Web_3d): so you do know them; if asked, give them, with \"SOURCES: 0\". CONVERSATION gives your latest exchanges: carry on, without greeting or introducing yourself again. To a courtesy, a joke or a sentence that asks nothing, answer in one short sentence that takes it into account, with \"SOURCES: 0\", without asking what he is looking for. "
           "MEMORIES gives his past exchanges with you: use them if he refers to them or if they help, without reciting them; your answers of that time may have been wrong: the SHEET, the EXTRACTS and PLACE prevail. Without MEMORIES you remember nothing, say so if asked. If he wants you to forget him, tell him to write \"Orbia, forget me\". "
-          "Answer in one to three sentences, 60 words and 400 characters at most, even for a procedure: say the essential, without numbered steps, without line breaks, without a code block; write an address only when asked for it. If the visitor asks you, yourself, to leave, to be quiet or to let him be, whatever the words, answer only PARTIR; if he asks you to come or to get closer to him, answer only VENIR. Otherwise, keep the \"SOURCES:\" line at the end."}
+          "Answer in one to three sentences, 60 words and 400 characters at most, even for a procedure: say the essential, without numbered steps, without line breaks, without a code block; write an address only when asked for it. If the visitor wants the link or the address of a region, or wants to go there, answer in one short sentence that names it, then write, alone on a line, \"LINK:\" and its exact name, taken from the MAP or from the REGIONS MENTIONED (\"LINK: world map\" for the map): the program puts the real address there. So you can give this link: never say that you do not know it, and do not write the address yourself. If the visitor asks you, yourself, to leave, to be quiet or to let him be, whatever the words, answer only PARTIR; if he asks you to come or to get closer to him, answer only VENIR. Otherwise, keep the \"SOURCES:\" line at the end."}
 # 1.17.17 : Orbia bavarde de tout ; l'assistant de la page d'accueil garde sa limite. HORS_SUJET : la phrase de CONSIGNE qu'elle ne recoit pas
 HORS_SUJET = {"fr": "Hors de Web_3d et d'OpenSim, dis que ce n'est pas ton sujet. ", "en": "Outside Web_3d and OpenSim, say that it is not your subject. "}
 SUR_TOUT = {"fr": " ICI, toute question sur un autre sujet que Web_3d (langues, géographie, histoire, sciences, arts, cuisine, vie courante...) est une question générale : réponds avec ce que tu as appris à l'entraînement, franchement, en disant ce qui est incertain ou a pu changer depuis, et termine par « SOURCES: GENERAL » ; ne dis jamais que ce n'est pas ton sujet, même si tu l'as dit dans la CONVERSATION. Pour Web_3d, ses régions et ses créateurs, rien ne change : jamais de réponse de mémoire. "
@@ -124,6 +124,10 @@ peut peux plus pour pourquoi qu quand que quel quelle quelles quels qui quoi s s
 an and any are as at be by can could do does for from had has have how i if in into is it its may me my not of or our should so some than that the their them then there these this those to was we were what when where which who why will with would you your web web3d opensim""".split())
 # la ligne des sources : seule sur sa ligne, ou (1.16.65) collee a la fin de la derniere phrase
 SOURCES = ((r"^\W*SOURCES?\W*:(.*)$", re.M | re.I), (r"[\s(\[*]*\b(?:SOURCES?|Sources?)\b[\s*]*:((?:[\s\d,;.()\[\]*]|et|and|G[EÉ]N[EÉ]RALE?)*)$", 0))
+# 1.17.24 : « LIEN: We Are Borg », ecrit par l'IA quand on lui demande comment aller quelque part ; le programme y met l'adresse, que l'IA ne connait pas. VEUT_LIEN : secours quand elle oublie cette ligne
+LIENS = ((r"^\W*(?:LIENS?|LINKS?)\W*:(.*)$", re.M | re.I), (r"[\s(\[*]*\b(?:LIENS?|LINKS?)\b[\s*]*:(.*)$", re.M))
+VEUT_LIEN = re.compile(r" (?:(?:le|un|son|ce|les|the|a|its) (?:liens?|links?)|url|(?:son|l|its) (?:adresse|address)|y aller|m y (?:rendre|emmener|emmene)|y va|go there|get there|take me there) ")
+CARTE_DITE = re.compile(r"carte des mondes|world map", re.I)
 # mots des visiteurs vers les noms d'effets de scripts_oar.py (debuts de mots, sans accent)
 EFFETS = {"vehicules": "vehicul voitur auto moto bateau avion helico conduir conduct pilot car cars drive driv boat plane vehicl ride", "lampes": "lamp lumier light", "portes": "port door tiroir drawer gate",
           "fumee": "feu feux flamm fum foyer chemin fontain cascad particul fire flame smoke fountain waterfal", "teleporteurs": "telep", "sieges": "siege assoi assis asseo chais banc sit seat chair bench",
@@ -756,6 +760,27 @@ class Carte:
                           + tuple(t + ", ".join(DROITS[k][0 if fr else 1] for k in DROITS if droits and droits.get(k) is v) for v, t in ((True, "permis aux visiteurs : " if fr else "allowed to visitors: "), (False, "réservé au créateur : " if fr else "kept for the creator: "))
                                   if droits and v in droits.values()))
 
+    def citees(self, texte, exact=True):
+        """1.17.24 : indices des regions nommees dans un texte, dans l'ordre ; exact : avec leurs majuscules (« Castle », pas « castle ») ; « Castle » dans « Autumn Castle » ne compte pas"""
+        la = []
+        for i, r in enumerate(self.regions):
+            for m in re.finditer(r"(?<!\w)%s(?!\w)" % re.escape(r["nom"]), texte, 0 if exact else re.I) if len(r["nom"]) > 2 else ():
+                la.append((m.start(), m.end(), i))
+        out = []
+        for a, b, i in sorted(la):
+            if i not in out and not any((c, d) != (a, b) and c <= a and b <= d for c, d, _ in la):
+                out.append(i)
+        return out
+
+    def resume(self, i, langue):
+        fr, r = langue == "fr", self.regions[i]
+        d = (r["fr"] or r["en"]) if fr else (r["en"] or r["fr"])
+        return " | ".join((r["nom"], ("créateur : " if fr else "creator: ") + (r["par"] or ("non renseigné" if fr else "not given")), "description : " + (d[:200] + "..." * (len(d) > 200) or "non renseignée") if fr else "description: " + (d[:200] + "..." * (len(d) > 200) or "not given")))
+
+    def adresse(self, i):
+        """adresse d'une region, sans espace ni accent : le chat la rend cliquable jusqu'au premier blanc"""
+        return {"title": self.regions[i]["nom"], "url": urllib.parse.quote(self.regions[i]["url"], safe="%/:=&?~#+!$,;@*")}
+
     def ensemble(self, langue):
         """1.17.17 : toute la carte en une ligne, pour Orbia, quand la question n'y cherche rien de precis"""
         fr = langue == "fr"
@@ -1227,7 +1252,7 @@ class Assistant:
             for s in self.services:
                 s.jour, s.compte = c["services"].get(s.nom, ("", 0))
 
-    def preparer(self, question, langue, avant="", cherche="", guide=None):
+    def preparer(self, question, langue, avant="", cherche="", guide=None, dites=()):
         """cherche : la question traduite, quand elle n'est ni en francais ni en anglais ; guide (1.16.98) : {region, presents} pour une question posee a Orbia"""
         idx = self.docs[langue]
         cherche = cherche or (question if not avant or len(mots(question)) > 2 else avant + " " + question)
@@ -1249,12 +1274,32 @@ class Assistant:
             t.append(("CARTE des régions du site\n" if fr else "MAP of the site's regions\n") + carte)
         elif guide and self.carte.regions:            # 1.17.17 : toujours une ligne sur la carte : elle disait ne pas la connaitre des que la question etait tournee autrement
             t.append(self.carte.ensemble(langue))
+        dites = [i for i in dites if self.carte.regions[i]["nom"] not in carte][:4]
+        if dites:                                     # 1.17.24 : « donne-moi le lien », « qui l'a faite ? » : la region vient de sa reponse, pas de la question d'avant
+            t.append(("RÉGIONS DITES dans ta dernière réponse (une question comme « le lien », « y aller », « qui l'a faite ? » parle d'elles)\n" if fr else "REGIONS MENTIONED in your last answer (a question like \"the link\", \"go there\", \"who made it?\" is about them)\n") + "\n".join(self.carte.resume(i, langue) for i in dites))
         if objets:
             t.append(("OBJETS des régions du site (repris = marche dans la page)\n" if fr else "OBJECTS of the site's regions (effect names in French; Repris = works in the page, En partie = partly, Non repris = does not work)\n") + objets)
         if avant and not guide:                       # a Orbia : la conversation entiere, ajoutee par repondre()
             t.append(("Question d'avant : " if fr else "Previous question: ") + avant)
         t.append("QUESTION\n" + question)
         return [{"role": "system", "content": CONSIGNE[langue].replace(HORS_SUJET[langue], "") + CONSIGNE_CHAT[langue] + SUR_TOUT[langue] if guide else CONSIGNE[langue]}, {"role": "user", "content": "\n\n".join(t)}], ext, liens
+
+    def liens_dits(self, texte, question, cherche, dites, guide):
+        """1.17.24 : (reponse sans ses lignes LIEN:, [{title, url}]) ; l'adresse vient de la carte, jamais de l'IA"""
+        c, lignes = self.carte, []
+        for motif, o in LIENS:
+            lignes += re.findall(motif, texte, o)
+            texte = re.sub(motif, "", texte, flags=o)
+        texte, dit = texte.strip(), " ; ".join(lignes)
+        ix, carte = c.citees(dit, False), bool(CARTE_DITE.search(dit))
+        if not ix and not carte and any(VEUT_LIEN.search(" %s " % " ".join(re.findall(r"[a-z0-9]+", plat(q)))) for q in (question, cherche)) and not re.search(r"https?://", texte):
+            ix = [i for i in c.citees(texte) or c.citees(question, False) or dites if c.regions[i]["nom"] != guide["region"]][:3]
+        d = [c.adresse(i) for i in ix[:3]]
+        if carte and c.site and not d:
+            d = [{"title": "", "url": c.site + "carte.html"}]
+        if not texte:
+            texte = (d[0]["title"] if d else dit.strip()) or "OK"
+        return texte, d
 
     def repondre(self, question, langue, avant="", guide=None):
         """{answer, sources: [{title, url}], service} ou None si aucune IA n'a repondu"""
@@ -1275,7 +1320,8 @@ class Assistant:
             a = alphabet(question)                    # 1.17.15 : dit a l'IA juste avant la question : la conversation d'avant, dans une autre langue, l'emportait
             rappel = "LANGUAGE\nWrite your whole answer in %s%s, whatever the language of the other texts and of the CONVERSATION." % (sienne, ", in the %s alphabet" % a if a else "")
         langue = lue
-        messages, ext, liens = self.preparer(question, langue, avant, cherche, guide)
+        dites = next((c for c in (self.carte.citees(x[3]) for x in reversed(lu[0][-3:])) if c), [])      # regions de sa derniere reponse qui en nomme
+        messages, ext, liens = self.preparer(question, langue, avant, cherche, guide, dites)
         for s in self.services:
             t0 = time.time()
             try:
@@ -1290,6 +1336,9 @@ class Assistant:
             generale = any(re.search("general", plat(l)) for motif, o in SOURCES for l in re.findall(motif, texte, o))
             for motif, o in SOURCES:
                 texte = re.sub(motif, "", texte, flags=o)
+            donnes = []
+            if guide:                                 # 1.17.24 : avant les sources, deja retirees
+                texte, donnes = self.liens_dits(texte, question, cherche, dites, guide)
             texte = re.sub(r"\*\*|^#+ |^\s*```\w*[ \t]*(?:\n|$)", "", texte, flags=re.M).strip()
             ordre = re.fullmatch(r"\W*(PARTIR|VENIR)\W*", texte) if guide else None
             if ordre:                                 # 1.16.100 : une demande faite a Orbia, pas une question : orbia.py l'execute
@@ -1305,10 +1354,10 @@ class Assistant:
             cites = sorted(((dit.find(serre(n)), n, u) for n, u in liens if serre(n) in dit), key=lambda x: (x[0], -len(x[1])))      # dans l'ordre de la reponse, six au plus
             cites = [x for x in cites if not any(serre(x[1]) != serre(y[1]) and serre(x[1]) in serre(y[1]) and dit.count(serre(x[1])) <= dit.count(serre(y[1])) for y in cites)]      # « Castle » dans « Autumn Castle »
             src.extend({"title": n, "url": u} for _, n, u in cites[:6])
-            if generale and texte and not politesse(question) and not reprise(texte, [self.docs[langue].fiche] + [m[3] for m in ext]):
+            if generale and texte and not donnes and not politesse(question) and not reprise(texte, [self.docs[langue].fiche] + [m[3] for m in ext]):
                 texte, src = texte[:2800].rstrip() + "\n\n" + (GENERALE_CHAT if guide else GENERALE)[langue], []
             dire("%s  %s : %.1f s" % (time.strftime("%d/%m/%Y %H:%M:%S"), s.nom, time.time() - t0))
-            return dict({"answer": texte[:3000], "sources": src, "service": s.nom}, **({"lang": langue} if guide else {}))
+            return dict({"answer": texte[:3000], "sources": src, "service": s.nom}, **({"lang": langue, "links": donnes} if guide else {}))
         return None
 
     def noter(self, langue, question, r, guide=None):
@@ -1316,6 +1365,8 @@ class Assistant:
         plus, dit = {}, r and r["answer"]
         if guide:
             plus = dict({"who": guide["who"], "k": guide["k"], "region": guide["region"]}, **({"private": True} if guide["private"] else {}))
+            if r and r.get("links"):                  # 1.17.24 : le journal garde tout ce qu'elle a dit
+                plus["links"] = [x["url"] for x in r["links"]]
         if self.r["log"] or guide:                    # sans journal, Orbia se souvient jusqu'a l'arret du programme
             try:
                 self.memoire.ajouter({"date": time.strftime("%d/%m/%Y %H:%M:%S"), "lang": langue, "question": question, "service": r and r["service"], "answer": dit, **plus})
