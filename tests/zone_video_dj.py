@@ -152,6 +152,7 @@ async def main():
             await B.pg.wait_for_function("!window.__v.syncState('ecdj', 'perm')", timeout=8000)
             ea = await attendre(A, "ecdj", lambda e: not e["play"], 6000); eb = await attendre(B, "ecdj", lambda e: not e["play"], 6000)
             rapport(not ea["play"] and not eb["play"], "les deux onglets s'arretent", (ea, eb))
+            await A.pg.wait_for_timeout(1500); ea, eb = await etat(A, "ecdj"), await etat(B, "ecdj"); rapport(ea["t"] < 0.1 and eb["t"] < 0.1, "ecran arrete : revenu a sa premiere image (1.17.32)", (ea, eb))
             print("--- ecran first (sync true) : joue sans DJ")
             ea = await attendre(A, "ecfirst", lambda e: e["play"]); eb = await attendre(B, "ecfirst", lambda e: e["play"])
             rapport(ea["play"] and eb["play"], "ecfirst joue chez A et B sans DJ", (ea, eb))

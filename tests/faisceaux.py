@@ -38,7 +38,7 @@ async def main():
             await o.pg.wait_for_function("document.getElementById('msg') === null && window.__v && window.__v.model", timeout=60000); await o.pg.add_style_tag(content="body > *:not(#view) { visibility: hidden !important; }")
             await o.ev("window.__v.setCfg({ night: true }), window.__v.setLightBodies(false)"); await regarde(o, cam, vise)
         async def regarde(o, cam, vise):
-            await o.ev("([c, t]) => { const v = window.__v; v.controls.target.set(...t); v.camera.position.set(...c); v.camera.lookAt(...t); v.controls.update(); v.setCfg({}); }", [cam, vise]); await o.pg.wait_for_timeout(900)
+            await o.ev("([c, t]) => { const v = window.__v; v.controls.maxPolarAngle = Math.PI; v.controls.target.set(...t); v.camera.position.set(...c); v.camera.lookAt(...t); v.controls.update(); v.setCfg({}); }", [cam, vise]); await o.pg.wait_for_timeout(900)
         async def ouvre(nom): o = Onglet(br); await o.ouvrir(web + nom, init=None, viewer=False); await pret(o); return o
         async def vois(o, *pts):
             """couleur de l'image aux endroits donnes de la region"""
@@ -60,6 +60,10 @@ async def main():
             z = await ouvre("zero.html"); rapport(await z.ev(NB) == 0 and await z.ev("document.getElementById('visBeams').value") == "0", "cle beams a 0 : la region n'en a pas"); await z.pg.context.close()
             print("--- 4. dedans, clics"); await regarde(o, (0, 18, -5.9), (0, 18, -20)); im = Image.open(io.BytesIO(await o.pg.screenshot())).convert("L"); mx = ImageStat.Stat(im).mean[0]; rapport(mx < 130, "camera dans le faisceau : l'image reste lisible", mx)
             n = await o.ev("(() => { let l = 0; window.__v.scene.traverse(x => { if (x.isSpotLight) l++; }); return l; })()"); r = await o.ev("(() => { let m = null; window.__v.scene.traverse(x => { if (x.name === 'faisceau') m = x; }); const L = []; m.raycast({}, L); return L.length; })()"); rapport(n == 2 and r == 0, "deux projecteurs, deux lumieres ; un faisceau ne recoit pas les clics", (n, r)); rapport(not o.errs, "aucune erreur de page", o.errs)
+            print("--- 4 bis. halo (1.17.32)"); H = lambda y: (0, 23 - 0.05, -6 + y); await regarde(o, (0, 16.5, -5.5), (0, 23, -6.0)); v = await vois(o, H(0), H(0.9)); await o.pg.screenshot(path=os.environ["CAPTURE"] + "_halo.png") if os.environ.get("CAPTURE") else None; await o.ev("window.__v.lightCmd(['haut'], 'off', '')"); w = await vois(o, H(0), H(0.9)); await o.ev("window.__v.lightCmd(['haut'], 'on', '')")
+            rapport(v[0][0] > 220 and v[1][0] > w[1][0] + 40 and v[1][0] > v[1][2] + 30, "projecteur qui vise la camera : halo de sa couleur, autour de la source", (v, w)); S = []
+            for x in (0.1, 0.9, 2.6): await regarde(o, (x, 16.5, -5.5), (0, 23, -6.0)); a = (await vois(o, H(-0.7)))[0][0]; await o.ev("window.__v.scene.traverse(x => { if (x.name === 'halo') x.layers.set(7); })"); S.append(a - (await vois(o, H(-0.7)))[0][0]); await o.ev("window.__v.scene.traverse(x => { if (x.name === 'halo') x.layers.set(0); })")
+            rapport(S[0] > S[1] + 15 and S[1] > 5 and abs(S[2]) < 3, "il faiblit peu a peu quand on sort du faisceau", S)
             print("--- 5. cout"); await regarde(o, (0, 19, 6), (0, 19, -6)); M = "(() => { const v = window.__v, R = v.renderer, g = R.getContext(), b = new Uint8Array(4), T = []; for (let i = 0; i < 14; i++) { const t = performance.now(); R.render(v.scene, v.camera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); T.push(performance.now() - t); } return T.sort((a, b) => a - b)[5]; })()"; a = await o.ev(M); await o.ev("window.__v.setCfg({ beams: 0 })"); await o.pg.wait_for_timeout(300); print("        une image, sans carte graphique : %.1f ms avec deux faisceaux, %.1f sans" % (a, await o.ev(M)))
         finally:
             await br.close(); sv.shutdown()

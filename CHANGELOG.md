@@ -6,6 +6,12 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.32 - Halo of the spotlights, stopped screen
+- Reported by Klaatou: a spotlight that aims at the camera lost its beam. **It now dazzles it with a halo of its color**, which fades when you leave the beam; a wall stops it.
+- **Shared video screen stopped by the DJ**: it goes back to its first picture, instead of staying frozen on the current one.
+- **Fixed**: right below a lamp or a spotlight, the map of the walls was read one pixel too far.
+- Tests: `tests/faisceaux.py`, `tests/faisceaux_murs.py`, `tests/zone_video_dj.py`. **Not tried**: Windows, Edge, a real graphics card.
+
 ### 01/01/2027: 1.17.31 - Spotlights: walls, lit face, settings in "Zones"
 - Asked by Klaatou. **A wall stops the light of a spotlight and its beam**, as for the lamps of the OAR; same box in Settings, renamed. **Changes an existing region**: a spotlight placed inside a wall or behind it no longer lights the room.
 - **The beam starts from the face of the spotlight**, no longer from a point; this face shines in its color when it is on.

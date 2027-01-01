@@ -7061,9 +7061,10 @@ function createViewer(container, cfg0, loader) {
     };
     const vhold = () => st.sync === 'dj' || (!!st.sync && syMode() !== 'off' && vOk());   // l'ecran attend l'horloge commune : pas de lecture locale, pas de pause ni de piste au clic
     st.hold = vhold;
+    const vretour = () => { const v = st.v; if (v && v.currentTime > 0.5) { v.addEventListener('seeked', () => { dirty = true; }, { once: true }); try { v.currentTime = 0; } catch (e) {} } };   // 1.17.32 : ecran commun arrete : premiere image, plus l'image en cours
     const vseek = off => { const v = st.v; if (v && Math.abs(v.currentTime - off) > 1.2) { try { v.currentTime = off; } catch (e) {} } };
     const play = () => { const v = st.v; if (!v || !st.ready || reduced()) return;
-      if (st.sync) { const w = vsw(); if (w) { if (w.i !== st.ti) { st.ti = w.i; st.i = 0; nextCand(); return; } vseek(w.off); } else if (vhold()) { if (!v.paused) v.pause(); return; } }   // 1.15.44
+      if (st.sync) { const w = vsw(); if (w) { if (w.i !== st.ti) { st.ti = w.i; st.i = 0; nextCand(); return; } vseek(w.off); } else if (vhold()) { if (!v.paused) v.pause(); vretour(); return; } }   // 1.15.44
       vidApplySound(st, performance.now());   // le son est regle avant le demarrage (1.12.13)
       const r = v.play();
       if (r && r.catch) r.catch(e => {   // 1.12.14 : le navigateur refuse le son sans geste de l'utilisateur (NotAllowedError) : l'ecran joue muet et retente le son dans 5 s ; un autre refus (chargement interrompu) ne change rien
@@ -7130,7 +7131,7 @@ function createViewer(container, cfg0, loader) {
       const v = st.v; if (!st.sync || !v || !st.ready || st.failed || !st.want) return;
       const w = vsw();
       if (w) { if (w.i !== st.ti) { st.ti = w.i; st.i = 0; nextCand(); } else if (v.paused) play(); else vseek(w.off); }
-      else if (vhold() && !v.paused) v.pause();
+      else if (vhold()) { if (!v.paused) v.pause(); vretour(); }
     };
     const ensure = () => {
       if (st.v || st.failed || st.dead) return;
@@ -7518,32 +7519,48 @@ function createViewer(container, cfg0, loader) {
   let beamG = null;
   const beamV = new THREE.Vector3(), beamD = new THREE.Vector3(0, -1, 0);
   const corpsR = z => Math.max(0.04, 0.08 * Math.sqrt(z.lint === undefined ? 1 : z.lint));   // rayon de la face du corps d'un projecteur (1.15.11)
-  function beamMur(p) { if (!p.f) return; const k = lightPool.indexOf(p), r = OARW.u.oarwP.value.x ? OARW.u.oarwQ.value[k].w : -1, u = p.f.material.uniforms; if (u.uR.value !== r) { u.uR.value = r; dirty = true; } }
+  function beamMur(p) { if (!p.f) return; const k = lightPool.indexOf(p), r = OARW.u.oarwP.value.x ? OARW.u.oarwQ.value[k].w : -1, u = p.f.material.uniforms; if (u.uR.value !== r) { u.uR.value = r; p.h.material.depthTest = r < 0; dirty = true; } }   // sans carte des murs, le halo se cache derriere ce qui est devant
   // la face d'un projecteur allume brille de sa couleur ; eteint, elle est sombre
   function corpsLueur(b) {
     const d = b.userData.face, z = b.userData.lightZone; if (!d || !z) return; const on = cfg.spots !== false && !lightEt(z.id), c = on ? lset(z).c || z.lcol || '#ffffff' : ''; if (d.userData.c === c) return;
     d.userData.c = c; d.material.color.set(c || '#161616'); if (c) d.material.color.lerp(beamB, 0.3); dirty = true;
   }
   const beamB = new THREE.Color(1, 1, 1);
-  function beamOte(p) { if (p.f) { scene.remove(p.f); p.f.material.dispose(); p.f = null; } }
+  function beamOte(p) { if (p.f) { scene.remove(p.f); p.f.material.dispose(); p.f = null; scene.remove(p.h); p.h.material.dispose(); p.h = null; } }
+  // meme lecture que oarwVu : 1 : la lumiere arrive jusque-la
+  const BEAM_MUR = `float mur(vec3 d) {
+  vec3 a = abs(d); float m = max(a.x, max(a.y, a.z)); vec2 q = d.xz / (a.x + a.y + a.z), s = vec2(q.x < 0.0 ? -1.0 : 1.0, q.y < 0.0 ? -1.0 : 1.0); if (d.y < 0.0) q = (1.0 - abs(q.yx)) * s;
+  vec4 t = texelFetch(oarwT, ivec2(min((q * 0.5 + 0.5) * oarwP.y, oarwP.y - 1.0) + oarwP.y * vec2(mod(uR, 8.0), floor((uR + 0.5) / 8.0))), 0); return m * 0.995 - 0.01 <= (t.r + t.g / 255.0) * uG ? 1.0 : 0.0;
+}`;
+  // 1.17.32 : halo : un projecteur qui vise la camera l'eblouit de sa couleur. Une image toujours de face, sur la source ; sa force vient de la place de la camera dans le cone ; un mur entre les deux l'efface.
+  let haloG = null;
+  const haloM = u => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, uniforms: u,
+    vertexShader: `varying vec2 vU; varying float vF; uniform vec3 uA, uD, uP; uniform float uT, uI, uK, uG, uR; uniform highp sampler2D oarwT; uniform vec2 oarwP;
+${BEAM_MUR}
+void main() {
+  vec3 c = cameraPosition - uA; float s = dot(c, uD), r = length(c - uD * s) / max(1e-3, s * uT), n = distance(cameraPosition, uP);
+  float f = s > 0.0 ? (1.0 - smoothstep(0.3, 1.3, r)) * (1.0 - smoothstep(0.6, 1.0, n / uG)) : 0.0; if (f > 0.0 && uR >= 0.0) f *= mur(cameraPosition - uP);
+  vU = position.xy * 2.0; vF = f * (1.0 - exp(-1.2 * uI * uK)); vec4 p = projectionMatrix * viewMatrix * vec4(uP + uD * 0.05, 1.0);
+  p.xy += vU * vec2(projectionMatrix[0][0] / projectionMatrix[1][1], 1.0) * (0.25 + 0.75 * f) * p.w; gl_Position = vF > 0.003 && p.w > 0.05 ? p : vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+    fragmentShader: `varying vec2 vU; varying float vF; uniform vec3 uC;
+void main() { float d = length(vU), b = 1.0 - smoothstep(0.5, 1.0, d), c = exp(-d * d * 90.0); gl_FragColor = vec4((mix(uC, vec3(1.0), 0.12) * (0.6 * exp(-d * d * 4.5) + 0.35 * exp(-d * 9.0)) + mix(uC, vec3(1.0), 0.75) * c) * b * vF, 1.0); }` });
   function beamPose(p) {
     const z = p.zid && p.l.intensity > 0 && BEAM.value > 0 && !zoneEditor ? lightZones.find(q => q.id === p.zid) : null;
-    if (!z || z.lbm === 0) { if (p.f && p.f.visible) { p.f.visible = false; dirty = true; } return; }
+    if (!z || z.lbm === 0) { if (p.f && p.f.visible) { p.f.visible = p.h.visible = false; dirty = true; } return; }
     if (!p.f) {
       if (!beamG) { beamG = new THREE.CylinderGeometry(0, 1, 1, 40, 1, false); beamG.translate(0, -0.5, 0); }
       const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false,
         uniforms: { uA: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector3() }, uT: { value: 1 }, uL: { value: 1 }, uI: { value: 0 }, uK: BEAM, uP: { value: new THREE.Vector3() }, uO: { value: 0 }, uG: { value: 20 }, uR: { value: -1 }, oarwT: OARW.u.oarwT, oarwP: OARW.u.oarwP },
         vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader: `varying vec3 vW; uniform vec3 uA, uD, uC; uniform float uT, uL, uI, uK, uO, uG, uR; uniform vec3 uP; uniform sampler2D oarwT; uniform vec2 oarwP;
-float mur(vec3 d) {   // 1 : la lumiere arrive jusque-la ; meme lecture que oarwVu
-  vec3 a = abs(d); float m = max(a.x, max(a.y, a.z)); vec2 q = d.xz / (a.x + a.y + a.z), s = vec2(q.x < 0.0 ? -1.0 : 1.0, q.y < 0.0 ? -1.0 : 1.0); if (d.y < 0.0) q = (1.0 - abs(q.yx)) * s;
-  vec4 t = texelFetch(oarwT, ivec2((q * 0.5 + 0.5) * oarwP.y + oarwP.y * vec2(mod(uR, 8.0), floor((uR + 0.5) / 8.0))), 0); return m * 0.995 - 0.01 <= (t.r + t.g / 255.0) * uG ? 1.0 : 0.0;
-}
+${BEAM_MUR}
 void main() {
   vec3 o = cameraPosition - uA, d = normalize(vW - cameraPosition);
   float so = dot(o, uD), sd = dot(d, uD), k = 1.0 + uT * uT, a = dot(d, d) - k * sd * sd, b = dot(o, d) - k * so * sd, c = dot(o, o) - k * so * so, tf = distance(vW, cameraPosition);
   bool dans = so > 0.0 && so < uL && c < 0.0;
   if (dans == gl_FrontFacing) discard;   // dehors : la face d'entree ; dedans : celle de sortie
+  float dosage = dans ? mix(1.0, 0.2, smoothstep(0.0, 0.5, 1.0 - length(o - uD * so) / max(1e-3, so * uT))) : 1.0;   // dedans : adouci, pour ne pas blanchir l'image, peu a peu depuis le bord (1.17.32) ; le halo prend le relais
   float t0 = dans ? 0.0 : tf, t1 = dans ? tf : 1e5, h = b * b - a * c;
   if (!dans) {
     float q = sqrt(max(h, 0.0)), fin = sd > 1e-4 ? (uL - so) / sd : 1e5; t1 = t0;   // sortie : le plus loin des deux bords du cone, et pas apres le bout
@@ -7557,13 +7574,14 @@ void main() {
     vec3 p = o + d * (t0 + (float(i) + g) * pas); float s = dot(p, uD), r = length(p - uD * s) / max(1e-3, s * uT), e = max(0.0, 1.0 - r * r);
     e *= e * step(uO, s) * (1.0 - smoothstep(0.45, 1.0, (s - uO) / (uL - uO))) / (s - uO + 1.5); if (e > 0.0 && uR >= 0.0) e *= mur(uA + p - uP); v += e;
   }
-  gl_FragColor = vec4(mix(uC, vec3(1.0), 0.1) * 0.8 * (1.0 - exp(-v * pas * uI * uK * (dans ? 0.15 : 1.0))), 1.0);
+  gl_FragColor = vec4(mix(uC, vec3(1.0), 0.1) * 0.8 * (1.0 - exp(-v * pas * uI * uK * dosage)), 1.0);
 }` });
       p.f = new THREE.Mesh(beamG, m); p.f.name = 'faisceau'; p.f.raycast = () => {}; p.f.renderOrder = 6; scene.add(p.f);
+      if (!haloG) haloG = new THREE.PlaneGeometry(1, 1); p.h = new THREE.Mesh(haloG, haloM(m.uniforms)); p.h.name = 'halo'; p.h.raycast = () => {}; p.h.frustumCulled = false; p.h.renderOrder = 7; scene.add(p.h);
     }
     const u = p.f.material.uniforms, a = p.l.target.position; beamV.subVectors(a, p.l.position); const n = beamV.length() || 1; beamV.divideScalar(n);
     const tan = Math.tan(Math.min(1.4, p.l.angle)), off = corpsR(z) * 0.95 / tan, L = off + Math.max(1.5, Math.min(p.l.distance || 20, z.laim || sweepOf(z) ? n * 1.25 : 1e9));
-    p.f.visible = true; p.f.position.copy(p.l.position).addScaledVector(beamV, -off); p.f.quaternion.setFromUnitVectors(beamD, beamV); p.f.scale.set(L * tan * 1.01, L, L * tan * 1.01);
+    p.f.visible = p.h.visible = true; p.f.position.copy(p.l.position).addScaledVector(beamV, -off); p.f.quaternion.setFromUnitVectors(beamD, beamV); p.f.scale.set(L * tan * 1.01, L, L * tan * 1.01);
     u.uA.value.copy(p.f.position); u.uP.value.copy(p.l.position); u.uO.value = off; u.uG.value = p.l.distance || 20; u.uD.value.copy(beamV); u.uT.value = tan; u.uL.value = L; u.uI.value = 0.9 * Math.sqrt(p.l.intensity / LIGHT_K) * (z.lbm === undefined ? 1 : z.lbm);   // l'oeil juge la force a sa racine : 1 : pale, 12 : vif
     beamMur(p); const c = p.l.color.getHex(THREE.SRGBColorSpace); u.uC.value.set((c >> 16) / 255, (c >> 8 & 255) / 255, (c & 255) / 255);
   }
@@ -7822,7 +7840,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   float m = max( a.x, max( a.y, a.z ) ), g = b.x + b.y + b.z - ( m == a.x ? b.x : m == a.y ? b.y : b.z ), e = min( 0.3, 0.004 + 0.002 * g * m / max( 0.001, abs( dot( n, d ) ) ) );
   vec2 q = d.xz / ( a.x + a.y + a.z ), s = vec2( q.x < 0.0 ? - 1.0 : 1.0, q.y < 0.0 ? - 1.0 : 1.0 );
   if ( d.y < 0.0 ) q = ( 1.0 - abs( q.yx ) ) * s;
-  vec4 t = texelFetch( oarwT, ivec2( ( q * 0.5 + 0.5 ) * oarwP.y + oarwP.y * vec2( mod( row, ${OARW_COL}.0 ), floor( ( row + 0.5 ) / ${OARW_COL}.0 ) ) ), 0 );
+  vec4 t = texelFetch( oarwT, ivec2( min( ( q * 0.5 + 0.5 ) * oarwP.y, oarwP.y - 1.0 ) + oarwP.y * vec2( mod( row, ${OARW_COL}.0 ), floor( ( row + 0.5 ) / ${OARW_COL}.0 ) ) ), 0 );
   return m * ( 1.0 - e ) - 0.01 <= ( t.r + t.g / 255.0 ) * range ? 1.0 : 0.0;
 }
 #endif
