@@ -162,7 +162,7 @@
    "light contre-1,contre-2,contre-3,contre-4,salle-1,salle-2 on",
    "light @face color FFE8C8 strength 900",
    "light @face on",
-   "night off",
+   "day on",
    "radio s1 on"
   ]
  }

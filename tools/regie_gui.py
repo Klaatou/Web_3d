@@ -100,7 +100,7 @@ def lire_region(config, mod, langue="fr"):
 def lire_scenario(lignes, region):
     """[(numero, texte, commande)] ; Refus a la premiere ligne incomprise ou qui vise une zone absente de la region : le serveur, lui, l'accepterait sans rien faire"""
     rendu = []
-    ids = {"lightset": {z for z, _ in region["lumieres"]}, "light": {z for z, _ in region["lumieres"]} | {"@os", "@jour"}, "radio": {z for z, _ in region["radios"]}, "perm": {z for z, _, _ in region["listes"]}, "live": {z for z, _ in region["lives"]}} if region else None
+    ids = {"lightset": {z for z, _ in region["lumieres"]}, "light": {z for z, _ in region["lumieres"]} | {"@os", "@jour", "@nuit"}, "radio": {z for z, _ in region["radios"]}, "perm": {z for z, _, _ in region["listes"]}, "live": {z for z, _ in region["lives"]}} if region else None
     for n, t in enumerate(lignes, 1):
         t = regie.sans_commentaire(t)
         try:

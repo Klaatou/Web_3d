@@ -29,8 +29,8 @@ est refusée avec une raison que la page affiche. Sans --creators, tout le monde
 """
 from __future__ import annotations
 
-VERSION = "1.17.26 (01/01/2027)"
-MARK = "f91f4bfb"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
+VERSION = "1.17.34 (01/01/2027)"
+MARK = "7c407dda"      # empreinte du fichier fabrique, calculee et inscrite par build.py ; reste telle quelle si on lance src/
 
 import argparse
 import asyncio
@@ -2499,6 +2499,9 @@ async def light_request(peer, room, m):
             await send_safe(ws, json.dumps({"t": "lighterr", "zone": zone, "why": "full"}))
             return
         LIGHT.setdefault(room, set()).update(zones)
+        for a, b in (("@jour", "@nuit"), ("@nuit", "@jour")):   # 1.17.34 : nuit imposee et jour impose s'excluent : le dernier ordre l'emporte
+            if a in zones:
+                LIGHT[room].discard(b)
         off = True
     else:
         if room in LIGHT:

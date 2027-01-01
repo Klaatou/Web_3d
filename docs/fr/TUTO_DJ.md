@@ -499,6 +499,7 @@ Les mêmes ordres que la fenêtre DJ, sans dossier de morceaux ni `--zone` (la z
 | `perm ZONE start` / `stop` | attente d'une zone musique ou **écran vidéo commun** (aussi `attente`, `video`, `lancer`, `arreter`) |
 | `live ZONE pause` / `resume` / `stop` | live en cours (aussi `reprendre`, `arreter`) |
 | `mute on` / `off` | micros du public coupés / rendus (il faut un orateur ou un DJ dans le salon) |
+| `night on` / `off`, `day on` / `off` | nuit ou jour pour tous / choix rendu à chacun (`day` : 1.17.34) |
 | `wait SECONDES` | attend |
 
 Trois façons de les envoyer :

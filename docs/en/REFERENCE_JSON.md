@@ -911,7 +911,7 @@ Optional file, next to `NOM.zones.json`; it serves the DJ window of the page wit
 | `do`   | list of text | 200 commands at most, one per line of text; `#` starts a comment          |
 
 - 32 scenes at most; the following ones are ignored.
-- Commands: `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `perm ZONE start|stop` (also `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES` (from 0 to 86,400); `light @os on|off` (the OAR's lights, 1.15.85), `night on|off` (or `nuit`: night imposed on everyone or given back, 1.15.87).
+- Commands: `light ZONE|Z1,Z2|@GROUPE on|off`, `radio ZONE on|off`, `perm ZONE start|stop` (also `attente`, `video`, `lancer`, `arreter`), `live ZONE pause|resume|stop`, `mute on|off`, `wait SECONDES` (from 0 to 86,400); `light @os on|off` (the OAR's lights, 1.15.85), `night on|off` (or `nuit`: night imposed on everyone, or the choice given back to each one, 1.15.87), `day on|off` (or `jour`: day imposed on everyone, or the choice given back, 1.17.34).
 - Settings of a spotlight (1.17.26): `light CIBLE color NOM|RRGGBB strength 5..2000 sweep on|off|reset speed 0.05..50`, one or several in a row, or `light CIBLE reset`; details: `DJ_TUTORIAL.md` § 7.2.
 - A missing or unreadable file, or one that is not a list, gives "no scene", with no message.
 

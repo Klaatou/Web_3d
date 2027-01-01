@@ -413,6 +413,11 @@ def analyser(ligne, groupes=None):
         if not (0 <= n <= 86400):
             raise ValueError("wait : de 0 a 86400 secondes")
         return ("wait", "", n)
+    if v in ("day", "jour"):   # 1.17.34 : day on = jour impose a tous (@nuit eteint), meme dans une region de nuit ; off = choix de chacun
+        a = mots[1].lower() if len(mots) == 2 else ""
+        if a not in ("on", "off", "allumer", "eteindre"):
+            raise ValueError("day on|off")
+        return ("light", "@nuit", "off" if a in ("on", "allumer") else "on")
     if v in ("night", "nuit"):   # 1.15.87 : night on = nuit imposee a tous (@jour eteint), off = jour rendu au choix de chacun
         a = mots[1].lower() if len(mots) == 2 else ""
         if a not in ("on", "off", "allumer", "eteindre"):

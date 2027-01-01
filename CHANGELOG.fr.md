@@ -6,6 +6,13 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.34 - Jour pour tous, fenêtres au premier plan
+- Signalé par Klaatou. **Fenêtre DJ, « Jour et nuit »** : « Rendre le jour » ne changeait rien dans une région qui s'ouvre de nuit. Un bouton met maintenant le jour ou la nuit pour tous, un autre laisse libre. La case **Nuit** de Réglages montre ce que l'on voit. Commandes `day on|off` dans les scènes et la régie ; `presence_server.py` garde le dernier des deux ordres.
+- **Fenêtres** : celle que l'on touche, ou qui s'ouvre, passe devant les autres ; la fenêtre DJ ne reste plus toujours au-dessus.
+- **Radio** : un flux choisi qui tarde à partir est annoncé par un message.
+- Salle de concert : la scène 10 met le jour.
+- Tests : `tests/fenetres_jour.py` (nouveau), `tests/nuit.py`, `tests/creator_sans_serveur.py`. **Non essayé** : Windows, Edge, de vraies radios.
+
 ### 01/01/2027 : 1.17.33 - Le spectacle dans la salle de concert
 - Demandé par Klaatou. **Paquet `salle-concert`** : écran géant, douze projecteurs, musique d'attente et dix scènes à jouer dans la fenêtre DJ. Le texte d'accueil invite à les essayer. Vidéo et musique fabriquées pour le paquet (CC0).
 - **Clé `djSolo`** : chaque visiteur essaie la fenêtre DJ pour lui seul, sans clé ni serveur de présence. Le créateur d'une page sans serveur a les mêmes commandes.

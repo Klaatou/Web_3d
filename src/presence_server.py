@@ -2415,6 +2415,9 @@ async def light_request(peer, room, m):
             await send_safe(ws, json.dumps({"t": "lighterr", "zone": zone, "why": "full"}))
             return
         LIGHT.setdefault(room, set()).update(zones)
+        for a, b in (("@jour", "@nuit"), ("@nuit", "@jour")):   # 1.17.34 : nuit imposee et jour impose s'excluent : le dernier ordre l'emporte
+            if a in zones:
+                LIGHT[room].discard(b)
         off = True
     else:
         if room in LIGHT:

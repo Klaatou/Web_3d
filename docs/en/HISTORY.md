@@ -843,6 +843,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/01/2027 |            | 1.17.31 | Batch 1.17.31: walls stop spotlights and beams, lit face, "Lights…" window |
 | 01/01/2027 |            | 1.17.32 | Batch 1.17.32: halo of a spotlight that aims at the camera, DJ screen off when stopped |
 | 01/01/2027 |            | 1.17.33 | Batch 1.17.33: show in the concert hall, DJ trial for oneself only (`djSolo`), a cut radio no longer silences the music |
+| 01/01/2027 |            | 1.17.34 | Batch 1.17.34: day imposed on everyone, touched window in front of the others, slow radio announced |
 
 ## Useful commands
 

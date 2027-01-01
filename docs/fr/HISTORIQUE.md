@@ -843,6 +843,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/01/2027 |            | 1.17.31 | Lot 1.17.31 : les murs arrêtent projecteurs et faisceaux, face éclairée, fenêtre « Lumières… » |
 | 01/01/2027 |            | 1.17.32 | Lot 1.17.32 : halo d'un projecteur qui vise la caméra, écran du DJ éteint à l'arrêt |
 | 01/01/2027 |            | 1.17.33 | Lot 1.17.33 : spectacle dans la salle de concert, essai du DJ pour soi seul (`djSolo`), radio coupée qui ne fait plus taire la musique |
+| 01/01/2027 |            | 1.17.34 | Lot 1.17.34 : jour imposé à tous, fenêtre touchée devant les autres, radio lente annoncée |
 
 ## Commandes utiles
 

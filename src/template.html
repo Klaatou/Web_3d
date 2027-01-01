@@ -1368,7 +1368,7 @@ const RADIO = (() => {
     sel: () => (cur && cur.streams && cur.streams.length > 1 ? (Math.min(selIdx, cur.streams.length - 1) + 1) + '/' + cur.streams.length : ''),   // 1.13.57 : « 2/4 » : flux ecoute / nombre de flux (vide : un seul flux ou pas de radio)
     onSel: f => { selHook = f; },
     idxOf: z => (cur && z && z.id === cur.id ? selIdx : pickIdx(z)),   // 1.13.2 : flux choisi pour la bulle d'une radio (celui de la zone ecoutee, sinon le flux retenu ou le premier)
-    setIdx(i) { if (djIdx() >= 0) { selSync(); return; } selIdx = i; if (cur && cur.streams && cur.streams.length > 1 && cur.streams[i]) { picks.delete(cur.id); picks.set(cur.id, cur.streams[i][1]); if (picks.size > 200) picks.delete(picks.keys().next().value); pickSave(); } bad.delete(bk()); if (cur && viewer.radioCutState(cur.id)) { if (viewer.djLocal) viewer.radioCutCmd(cur.id, 'on', ''); else toast(tr(CTL.djPeut && CTL.djPeut() ? 'page.radio.cut.dj' : 'page.radio.cut')); }   /* 1.17.33 : radio coupee : la remettre (essai pour soi), ou dire pourquoi elle se tait */ srcPref('radio'); refresh(); },   // choisir un flux le reessaie, meme s'il avait echoue
+    setIdx(i) { if (djIdx() >= 0) { selSync(); return; } selIdx = i; if (cur && cur.streams && cur.streams.length > 1 && cur.streams[i]) { picks.delete(cur.id); picks.set(cur.id, cur.streams[i][1]); if (picks.size > 200) picks.delete(picks.keys().next().value); pickSave(); } bad.delete(bk()); if (cur && viewer.radioCutState(cur.id)) { if (viewer.djLocal) viewer.radioCutCmd(cur.id, 'on', ''); else toast(tr(CTL.djPeut && CTL.djPeut() ? 'page.radio.cut.dj' : 'page.radio.cut')); }   /* 1.17.33 : radio coupee : la remettre (essai pour soi), ou dire pourquoi elle se tait */ srcPref('radio'); refresh(); const u = activeUrl(); setTimeout(() => { if (cur && src === u && activeUrl() === u && shown === 'page.radio.waiting') toast(tr('page.radio.slow', streamTitle()), 8000); }, 2500); },   /* 1.17.34 : certains flux mettent dix secondes et plus a partir */   // choisir un flux le reessaie, meme s'il avait echoue
     title(url, t) { titles.set(url, t); if (cur && activeUrl() === url && shown) show(shown); },
     refresh, playing: () => !!(a && src && !a.paused), level: () => (a && src ? a.volume : 0),
     levels: () => cur ? { level: a && src ? a.volume : 0, dist: gain, stream: sg() } : null   // 1.13.51 : decomposition du niveau (diagnostic)
@@ -1585,6 +1585,13 @@ const audioArbitre = () => {
   videoTxt(win === 'video' ? vZ : null, vD);
   posterTick(win === 'radio' ? rZ : win === 'music' ? mZ : null);
 };
+// 1.17.34 : la fenetre que l'on touche, ou qui s'ouvre, passe devant les autres (rangs 27 a 39, sous les menus et les messages). Les panneaux du bloc d'etat encore ranges en bas a gauche montent ensemble (#dock).
+const FEN = '.mpWin,#opts,#dock,#hudR,#chat,#movePad,#zdForm,#lieuxWin,#regWin,#delPanel,#modPanel,#verPanel,#frameWin,#walkHint,#stateInfo,#spawnInfo,#soundInfo', fenL = [];
+const devant = w => { if (!w || document.body.classList.contains('touch')) return; const i = fenL.indexOf(w); if (i >= 0 && i === fenL.length - 1) return; if (i >= 0) fenL.splice(i, 1); fenL.push(w); for (let k = fenL.length - 1; k >= 0; k--) if (!fenL[k].isConnected) fenL.splice(k, 1); fenL.forEach((e, k) => { e.style.zIndex = Math.max(27, 40 - fenL.length + k); }); };
+const fenDe = e => { let n = e && e.nodeType === 1 ? e : null; if (!n || (n.closest('#dock') && !n.closest('#hudL'))) return null; while (n && n.parentElement !== document.body) n = n.parentElement; return n && n.matches(FEN) ? n : null; };
+for (const ev of ['pointerdown', 'focusin']) document.addEventListener(ev, e => devant(fenDe(e.target)), true);
+addEventListener('blur', () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'IFRAME') devant(fenDe(a)); }, 0));   // un clic dans une page integree ne se voit que par le focus
+new MutationObserver(L => { for (const m of L) { if (m.type === 'childList') { for (const n of m.addedNodes) if (n.nodeType === 1 && n.parentElement === document.body && !n.hidden && n.matches(FEN)) devant(n); } else if (m.target.parentElement === document.body && !m.target.hidden && m.oldValue !== null && m.target.matches(FEN)) devant(m.target); } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true });
 const srcPref = k => { const y = srcFrameOn(); if (y && document.querySelector('#frameWin iframe[data-stream]')) zoneFrameClose();   /* 1.13.59 : un geste sur une source ferme la fenetre qui joue un flux (elle ne peut pas etre arretee : elle jouerait avec la page) */ SRC.yt = false; SRC.pref = k; if (!VIS[k]) { srcSetFlag(k, true); visSave(); } audioArbitre(); if (y) srcRefresh(); };   // 1.12.22 : un geste sur une source reprend la main sur la fenetre YouTube (la page ne peut pas arreter le lecteur : il continue)   // un geste du visiteur sur une source (choix d'un flux, piste suivante, clic sur un ecran) la rend prioritaire
 srcRefresh = () => { RADIO.refresh(); MUSIC.refresh(); AMB.refresh(); };
 if (C.walk) { viewer.onCast = (z, g, d, o) => { rZ = z; rG = g; rD = d || 0; rO = !!o; audioArbitre(); }; viewer.onAudio = (z, g, d, o) => { mZ = z; mG = g; mD = d || 0; mO = !!o; audioArbitre(); }; viewer.onAmbient = L => AMB.set(L); viewer.onRadio = (url, t) => RADIO.title(url, t); viewer.onSync = (z, l, st) => { if (mZ && mZ.id === z) { audioArbitre(); MUSIC.refresh(); } if (CTL.vcDraw) CTL.vcDraw(); }; viewer.onSyncErr = e => toast(tr('page.vc.live.err.' + (['key', 'rate', 'full', 'none', 'url', 'len'].includes(e.why) ? e.why : 'off'))); viewer.onLight = viewer.onLightSet = () => { if (CTL.vcDraw) CTL.vcDraw(); if (CTL.djDraw) CTL.djDraw(); if (CTL.prjMaj) CTL.prjMaj(); }; viewer.onLightErr = e => toast(tr('page.vc.light.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onRadioCut = () => { if (CTL.vcDraw) CTL.vcDraw(); audioArbitre(); RADIO.refresh(); }; viewer.onRadioCutErr = e => toast(tr('page.vc.radio.err.' + (['key', 'rate', 'full'].includes(e.why) ? e.why : 'off'))); viewer.onLive = urls => RADIO.setDj(urls); viewer.castTipIdx = z => RADIO.idxOf(z); }
@@ -2061,11 +2068,11 @@ if (C.panel !== false) {
   let zNight = null;
   {   // 1.15.87 : case Nuit ; nuit imposée à tous par le créateur ou le DJ (@jour éteint) : cochée et grisée, un message à chaque changement
     const cb = mk('input', { type: 'checkbox', id: 'visNight' }), l = lab(tr('page.opt.night'), cb, tr('page.tip.night')), q = l.querySelector('.tipq');
-    let imp0 = false;
+    let imp0 = '';
     nightSync = () => {
-      const imp = !!viewer.lightState('@jour');
-      cb.checked = imp || viewer.cfg.night === true; cb.disabled = imp; q.dataset.t = tr(imp ? 'page.opt.night.imposed' : 'page.tip.night');
-      if (imp !== imp0) { imp0 = imp; toast(tr(imp ? 'page.night.on' : 'page.night.off')); }
+      const imp = viewer.dayState, t = tr(imp ? (imp === 'nuit' ? 'page.opt.night.imposed' : 'page.opt.day.imposed') : 'page.tip.night');   // 1.17.34 : la case montre ce que l'on voit ; nuit ou jour impose : grisee
+      cb.checked = viewer.isNight; cb.disabled = !!imp; if (q.dataset.t !== t) q.dataset.t = t;
+      if (imp !== imp0) { imp0 = imp; toast(tr(imp ? (imp === 'nuit' ? 'page.night.on' : 'page.day.on') : 'page.night.off')); }
     };
     cb.onchange = () => { try { localStorage.setItem(NIGHT_KEY, cb.checked ? '1' : '0'); } catch (e) {} viewer.setCfg({ night: cb.checked }); nightSync(); };
     zNight = l; nightSync(); setInterval(nightSync, 1000);
@@ -4190,7 +4197,7 @@ if (C.presenceUrl && C.walk && C.chat) {
   viewer.setIgnored([...ign.keys()]);
   const mpUnignore = (k, say = toast) => { if (!k || !ign.has(k)) return; const n = ign.get(k); ign.delete(k); ignSave(); say(tr('page.mp.unignored', n)); };   // 1.15.108 : ne plus ignorer (panneau Ignores, clic sur le visiteur, fenetre Visiteurs, /unignore)
   const MP = new Map(), mpOrder = [];
-  let mpZ = 26, mpN = 0;
+  let mpN = 0;
   const peersNow = () => viewer.getPresence().peers;
   const peerById = id => peersNow().find(p => p.id === id);
   const peerByK = k => (k ? peersNow().find(p => p.k === k) : null);
@@ -4211,7 +4218,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     }
   };
   const mpLimit = () => { const vis = mpOrder.filter(c => !c.win.hidden && !c.win.classList.contains('min')); while (vis.length > 8) vis.shift().win.classList.add('min'); };
-  const mpFront = c => { c.win.style.zIndex = Math.min(39, ++mpZ); const i = mpOrder.indexOf(c); if (i >= 0) mpOrder.splice(i, 1); mpOrder.push(c); };
+  const mpFront = c => { devant(c.win); const i = mpOrder.indexOf(c); if (i >= 0) mpOrder.splice(i, 1); mpOrder.push(c); };
   const mpRead = c => { if (c.unread || c.win.classList.contains('blink')) { c.unread = 0; c.win.classList.remove('blink'); mpTitle(c); } };
   const mpShow = (c, focus) => {
     if (focus && document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
@@ -4412,7 +4419,7 @@ if (C.presenceUrl && C.walk && C.chat) {
     if (!vw || vw.w.hidden) return;
     const i = viewer.voiceInfo(), bd = vw.bd; vInfoNow = i;
     const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;   // ne pas casser la saisie de la cle ni le curseur de volume ; une case cochee ne bloque pas le redessin (1.13.26 : le bouton Parler restait clair avec « Micro ouvert en continu »)
-    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id), viewer.lightSetHas(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, orbeOK(), viewer.orbes, i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
+    const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => z.night ? [viewer.dayState, viewer.isNight] : [z.id, viewer.lightState(z.id), viewer.lightSetHas(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), djOpen, orbeOK(), viewer.orbes, i.ok, i.on, i.mic, i.talk, i.muted, i.dj, i.speaking, i.speaker, i.me, i.mute, vOpenMic, i.peers.map(p => [p.id, p.name, p.state, p.speaking]), i.near.map(p => [p.id, p.name]), i.pv ? [i.pv.id, i.pv.st] : 0, pr.map(p => [p.id, p.name, p.visible])]);
     if (sig === vSig && bd.firstChild) return;      // 1.13.27 : rien n'a change : pas de redessin (il refaisait toute la fenetre chaque seconde)
     vSig = sig;
     bd.textContent = '';
@@ -4491,11 +4498,16 @@ if (C.presenceUrl && C.walk && C.chat) {
     const send = (ids, op) => { if (!key() && !djPeut()) toast(tr('page.vc.live.err.nokey')); else if (!viewer.lightCmd(ids, op, key())) toast(tr('page.vc.light.err.off')); };
     const regler = (ids, nom) => { const mod = ids.some(viewer.lightSetHas), b = btn(tr('page.prj.set') + (mod ? ' \u25cf' : ''), () => { if (!key() && !djPeut()) { toast(tr('page.vc.live.err.nokey')); return; } CTL.prjOuvre(ids, nom, djPeut, vkGet); }, tr(mod ? 'page.prj.set.mod' : 'page.prj.set.tip')); b.dataset.act = 'prj:set'; return b; };   // 1.17.23 : couleur, force, balayage en direct ; un point : deja change par rapport aux reglages du createur
     const row = (z, box) => {
+      if (z.night) {   // 1.17.34 : jour et nuit pour tous : le contraire de ce que l'on voit, d'un clic ; puis laisser chacun choisir
+        const d = viewer.dayState, r = el('div', '', 'vcRow'), t = tr('page.vc.day', tr('page.vc.day.' + (d || 'libre'))), va = m => { if (!key() && !djPeut()) toast(tr('page.vc.live.err.nokey')); else if (!viewer.dayCmd(m, key())) toast(tr('page.vc.light.err.off')); if (nightSync) nightSync(); vSig = ''; vDraw(); if (CTL.djDraw) CTL.djDraw(); };
+        r.append(Object.assign(el('span', t), { title: t })); const m = viewer.isNight ? 'jour' : 'nuit', b = btn(tr('page.vc.day.b.' + m), () => va(m), tr('page.vc.day.b.' + m)); b.dataset.act = 'day:' + m; r.append(b);
+        if (d) { const l = btn(tr('page.vc.day.b.libre'), () => va('libre'), tr('page.vc.day.libre.tip')); l.dataset.act = 'day:libre'; r.append(l); } box.append(r); return;
+      }
       const off = !!viewer.lightState(z.id);
-      const r = el('div', '', 'vcRow'), lab = z.night ? tr('page.vc.night', tr(off ? 'page.vc.night.st.on' : 'page.vc.night.st.off')) : z.os ? tr('page.vc.light.os', z.os, tr(off ? 'page.vc.light.os.off' : 'page.vc.light.os.on')) : tr('page.vc.light.zone', z.label || z.id, tr(off ? 'page.vc.light.st.off' : 'page.vc.light.st.on'));
+      const r = el('div', '', 'vcRow'), lab = z.os ? tr('page.vc.light.os', z.os, tr(off ? 'page.vc.light.os.off' : 'page.vc.light.os.on')) : tr('page.vc.light.zone', z.label || z.id, tr(off ? 'page.vc.light.st.off' : 'page.vc.light.st.on'));
       r.append(Object.assign(el('span', lab), { title: lab }));   // 1.15.43 : texte puis bouton sur la meme ligne, bouton en fin de ligne
-      const bk = z.night ? (off ? 'page.vc.night.free' : 'page.vc.night.impose') : (off ? 'page.vc.light.on' : 'page.vc.light.off');   // 1.15.87 : nuit : Imposer / Rendre le jour
-      if (!z.night && !z.os) r.append(regler([z.id], tr('page.prj.title', z.label || z.id)));   // 1.17.23
+      const bk = off ? 'page.vc.light.on' : 'page.vc.light.off';
+      if (!z.os) r.append(regler([z.id], tr('page.prj.title', z.label || z.id)));   // 1.17.23
       r.append(btn(tr(bk), () => send(z.id, off ? 'on' : 'off'), tr(bk)));   // 1.15.37 : 1 seul bouton bascule pour les projos
       box.append(r);
     };
@@ -4629,7 +4641,8 @@ if (C.presenceUrl && C.walk && C.chat) {
      let v = m[0].toLowerCase(); if (v === 'attente' || v === 'video') v = 'perm';
      const zs = viewer.getZones(), E = (k, x) => new Error(tr('page.dj.sc.err.' + k, x));
      if (v === 'wait') { const n = Number(m[1]); if (m.length !== 2 || !Number.isFinite(n) || n < 0 || n > 86400) throw E('wait'); return { v, z: '', a: n }; }
-     if (v === 'night' || v === 'nuit') { const a = (m[1] || '').toLowerCase(); if (m.length !== 2 || ![...SC_ON, ...SC_OFF].includes(a) || ['pause', 'resume', 'reprendre', 'rendre', 'start', 'stop', 'lancer', 'arreter'].includes(a)) throw E('syntax', t); return { v: 'light', z: '@jour', a: SC_ON.includes(a) ? 'off' : 'on' }; }   // 1.15.87 : night on = nuit imposee (@jour eteint), off = jour rendu
+     if (v === 'day' || v === 'jour') { const a = (m[1] || '').toLowerCase(); if (m.length !== 2 || !['on', 'allumer', 'off', 'eteindre'].includes(a)) throw E('syntax', t); return { v: 'day', z: '', a: a === 'on' || a === 'allumer' ? 'jour' : 'libre' }; }   // 1.17.34
+     if (v === 'night' || v === 'nuit') { const a = (m[1] || '').toLowerCase(); if (m.length !== 2 || ![...SC_ON, ...SC_OFF].includes(a) || ['pause', 'resume', 'reprendre', 'rendre', 'start', 'stop', 'lancer', 'arreter'].includes(a)) throw E('syntax', t); return { v: 'day', z: '', a: SC_ON.includes(a) ? 'nuit' : 'libre' }; }   // 1.15.87 : night on = nuit imposee (@jour eteint), off = jour rendu
      if (v === 'mute') { const a = (m[1] || '').toLowerCase(); if (m.length !== 2 || !['on', 'couper', 'off', 'rendre'].includes(a)) throw E('syntax', t); return { v, z: '', a: a === 'on' || a === 'couper' }; }
      const rg = lumRegle(m), rx = rg ? lumLit(m.slice(2)) : undefined; if (rg && rx === undefined) throw E('syntax', t);   // 1.17.26
      if (!['light', 'radio', 'perm', 'live'].includes(v) || (!rg && m.length !== 3)) throw E('syntax', t);
@@ -4672,9 +4685,9 @@ if (C.presenceUrl && C.walk && C.chat) {
        st.i++; djSig = ''; djDraw();
        if (c.v === 'wait') { await scSleep(st, c.a * 1000); continue; }
        if (c.v === 'lightset') { const r = viewer.lightSetCmd(c.z, c.a, key); if (r !== 'ok' && r !== 'rien' && !(r === 'old' && C.Creator)) { st.fail = st.i; break; } await scSleep(st, 130); continue; }   // 1.17.26 : 0,1 s au moins entre deux reglages
-       const ok = c.v === 'light' ? viewer.lightCmd(c.z, c.a, key) : c.v === 'radio' ? viewer.radioCutCmd(c.z, c.a, key) : c.v === 'mute' ? viewer.voiceMute(key, c.a) : viewer.syncCmd(c.z, c.v, c.a, key);
+       const ok = c.v === 'day' ? viewer.dayCmd(c.a, key) : c.v === 'light' ? viewer.lightCmd(c.z, c.a, key) : c.v === 'radio' ? viewer.radioCutCmd(c.z, c.a, key) : c.v === 'mute' ? viewer.voiceMute(key, c.a) : viewer.syncCmd(c.z, c.v, c.a, key);
        if (!ok) { st.fail = st.i; break; }
-       await scSleep(st, 350);   // le serveur jette un ordre du meme genre arrive moins de 0,2 s apres le precedent
+       await scSleep(st, c.v === 'day' ? 800 : 350);   // le serveur jette un ordre du meme genre arrive moins de 0,2 s apres le precedent
      }
      toast(st.fail ? tr('page.dj.sc.fail', sc.name, st.fail) : tr(st.stop ? 'page.dj.sc.stopped' : 'page.dj.sc.done', sc.name));
      scRun = null; djSig = ''; djDraw();
@@ -4695,7 +4708,7 @@ if (C.presenceUrl && C.walk && C.chat) {
      if (!djw || djw.w.hidden) return; if (!djPeut()) { djw.w.hidden = true; return; } // 1.15.39o : fenetre DJ seulement si DJ ou createur
      const i = viewer.voiceInfo(), bd = djw.bd;
      const ae = document.activeElement; if (bd.contains(ae) && ae.tagName === 'INPUT' && ae.type !== 'checkbox') return;
-     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => [z.id, viewer.lightState(z.id), viewer.lightSetHas(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), viewer.walking && viewer.isCreator, orbeOK(), viewer.orbes, SC && SC.map(o => [o.name, o.err]), scRun && [scRun.name, scRun.i], pr.map(p => [p.id, p.name, p.visible])]);
+     const pr = viewer.getPresence().peers, sig = JSON.stringify([djZones().map(z => [z.id, viewer.syncState(z.id, 'live'), viewer.syncState(z.id, 'perm')]), lightZones().map(z => z.night ? [viewer.dayState, viewer.isNight] : [z.id, viewer.lightState(z.id), viewer.lightSetHas(z.id)]), [...lightOpen], castZones().map(z => [z.id, viewer.radioCutState(z.id)]), i.djId, i.me, i.mute, !!vkGet(), viewer.walking && viewer.isCreator, orbeOK(), viewer.orbes, SC && SC.map(o => [o.name, o.err]), scRun && [scRun.name, scRun.i], pr.map(p => [p.id, p.name, p.visible])]);
      if (sig === djSig && bd.firstChild) return;
      djSig = sig; bd.textContent = '';
      const djP = i.djId ? (i.djId === i.me ? null : pr.find(p => p.id === i.djId)) : null;

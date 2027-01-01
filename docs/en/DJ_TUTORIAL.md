@@ -499,6 +499,7 @@ The same orders as the DJ window, with no folder of tracks and no `--zone` (the 
 | `perm ZONE start` / `stop`            | waiting list of a music zone or of a **shared video screen** (also `attente`, `video`, `lancer`, `arreter`) |
 | `live ZONE pause` / `resume` / `stop` | running live (also `reprendre`, `arreter`)                                                                  |
 | `mute on` / `off`                     | audience microphones muted / unmuted (a speaker or a DJ must be in the room)                                |
+| `night on` / `off`, `day on` / `off` | night or day for everyone / the choice given back to each one (`day`: 1.17.34) |
 | `wait SECONDES`                       | waits                                                                                                       |
 
 The words allumer, eteindre, remettre, couper, lancer, arreter, reprendre, attente and video are French aliases; on, off, start, stop, pause and resume work as written.

@@ -6,6 +6,13 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.34 - Day for everyone, windows in front
+- Reported by Klaatou. **DJ window, "Day and night"**: giving the day back changed nothing in a region that opens at night. One button now sets day or night for everyone, another leaves it free. The **Night** box of Settings shows what you see. `day on|off` commands in the scenes and the control desk; `presence_server.py` keeps the last of the two orders.
+- **Windows**: the one you touch, or that opens, goes in front of the others; the DJ window no longer always stays on top.
+- **Radio**: a chosen stream that is slow to start is announced by a message.
+- Concert hall: scene 10 sets the day.
+- Tests: `tests/fenetres_jour.py` (new), `tests/nuit.py`, `tests/creator_sans_serveur.py`. **Not tried**: Windows, Edge, real radios.
+
 ### 01/01/2027: 1.17.33 - The show in the concert hall
 - Asked by Klaatou. **`salle-concert` package**: giant screen, twelve spotlights, waiting music and ten scenes to play in the DJ window. The welcome text invites visitors to try them. Video and music made for the package (CC0).
 - **`djSolo` key**: each visitor tries the DJ window for themselves only, without a key or a presence server. The creator of a page without a server has the same commands.
