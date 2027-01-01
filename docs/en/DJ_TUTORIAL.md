@@ -164,6 +164,15 @@ At the top:
 
 So the appointed DJ sees neither the key field, nor "Me DJ", nor "Designate DJ": only "End DJ" and the commands below. The window takes the height of its content.
 
+**Nothing to control in the region?** (1.17.25) At the bottom of the window, the creator has **Add for the DJ**: **+ Spotlight**, **+ Music**, **+ Radio**, **+ Video screen**.
+
+1. Stand in front of the spot, then click. The zone comes in front of you and its form opens: name, color, folder of sounds, address of the stream…
+2. Adjust its place with the arrows.
+3. **Save**, then choose the folder of the region. **Close** brings back to the DJ window.
+4. The visitors see the zone by reloading the page (F5).
+
+The music and the screen are placed so as to wait for the DJ (`"sync": "dj"`). They need a `playlist.json` with durations (6).
+
 ## 3. The DJ's commands
 
 Each command sits **on the line of the zone it controls**, button at the end of the line. A section (spotlights, radios, waiting lists and lives, video screens) only appears if the region contains at least one zone of that kind; with no music zone that has a live or waits for the DJ, the Playlists part is reduced to a message.

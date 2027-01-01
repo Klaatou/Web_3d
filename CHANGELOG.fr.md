@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.25 - Poser pour le DJ, voir un objet modifié
+- Demandé par Klaatou. **Fenêtre DJ, « Ajouter pour le DJ »** (créateur) : + Projecteur, + Musique, + Radio, + Écran vidéo. La zone se pose devant l'avatar, sa fiche s'ouvre, et « Fermer » ramène à la fenêtre DJ. Musique et écran attendent le DJ d'office.
+- **Région sans projecteur** : la fenêtre DJ le dit ; « Régler » (1.17.23) n'existe que pour un projecteur, et rien ne l'indiquait.
+- **Liste « Modifiés », bouton « Voir »** : l'avatar se place devant l'objet, qu'une flèche et un cadre montrent 20 secondes. Aussi pour un objet effacé, et dans une région en tuiles.
+- **« Enregistrer (1) »** ne disait pas ce qu'il comptait : le pavé des zones nomme maintenant ce qui a changé.
+- **Fiche d'une musique ou d'un écran** : liste commune ; live du DJ pour une musique.
+- **Corrigé** : les notes d'aide sous les champs de la fiche (« Sous-dossier de la région qui contient… ») avaient disparu depuis la 1.17.18.
+- Tests : `tests/dj_ajouter.py` (nouveau). **Non essayé** : Windows, Edge, un vrai site.
+
 ### 01/01/2027 : 1.17.24 - Orbia donne le lien, adresses cliquables, carte partout
 - Signalé par Klaatou. **Orbia ne donnait jamais le lien d'une région** : l'IA ne recevait aucune adresse, et la région qu'Orbia venait de nommer était perdue à la question suivante. Elle la retrouve maintenant (« le lien », « y aller », « qui l'a faite ? »), et le programme ajoute la vraie adresse, prise dans `regions.json`.
 - **Chat et messages privés** : les adresses se cliquent. Une région du même site s'ouvre dans le même onglet, avec le pseudo ; le reste, dans un nouvel onglet.

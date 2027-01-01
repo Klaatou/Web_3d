@@ -2017,15 +2017,15 @@ function createViewer(container, cfg0, loader) {
   // le sol d'autour n'est pas charge ; vrai une fois fait (sans place degagee : l'avatar reste ou le lien l'a mis, la fleche est montree quand meme)
   let lookMark = null;
   // place degagee autour du point T d'ou on le voit : angles essayes a partir de a0, sol a bas metres au plus sous le point ; n < 10 : on le voit
-  function vueDe(T, a0, bas) {
+  function vueDe(T, a0, bas, ds = [3, 4.5, 2], marge = 1) {   // 1.17.25 : ds : distances essayees ; marge : demi-largeur de l'objet regarde, qui ne se cache pas lui-meme
     const G = W.grid, e = new THREE.Vector3(), r = new THREE.Raycaster(); let best = null;
-    for (const d of [3, 4.5, 2]) for (let i = 0; i < 12; i++) {
+    for (const d of ds) for (let i = 0; i < 12; i++) {
       const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6, x = T.x + Math.sin(a) * d, z = T.z + Math.cos(a) * d, g = G.ground(x, z, T.y + 1.5); if (g === null || g < T.y - bas) continue;
       let n = 0; for (let k = 0; k < 8; k++) if (G.wall(x, g + 1, z, Math.sin(k * Math.PI / 4), Math.cos(k * Math.PI / 4), 0.45)) n += 3;      // coince contre quelque chose
       const der = G.wall(x, g + 1.6, z, Math.sin(a), Math.cos(a), 2.5); if (der) n += 1;                                            // pas de recul pour la camera
       e.set(x, g + yeux(), z); const l = e.distanceTo(T); r.set(e, T.clone().sub(e).normalize()); r.near = 0.05; r.far = l;
-      const h = r.intersectObject(model, true).find(q => q.object.isMesh && visibleUp(q.object)); if (h && h.distance < l - 1) n += 10;   // quelque chose cache le point (l'objet lui-meme : a 1 m au plus)
-      n += Math.abs(g + 1 - T.y) * 0.3 + i * 0.02 + (d === 3 ? 0 : 0.5); if (!best || n < best.n) best = { n, x, g, z };
+      const h = r.intersectObject(model, true).find(q => q.object.isMesh && visibleUp(q.object)); if (h && h.distance < l - marge) n += 10;   // quelque chose cache le point (l'objet lui-meme : a 1 m au plus)
+      n += Math.abs(g + 1 - T.y) * 0.3 + i * 0.02 + (d === ds[0] ? 0 : 0.5); if (!best || n < best.n) best = { n, x, g, z };
     }
     return best;
   }
@@ -2034,11 +2034,13 @@ function createViewer(container, cfg0, loader) {
     if (G.pending && G.pending(t[0], t[2])) return false;
     const T = new THREE.Vector3(t[0], t[1] + 0.3, t[2]), best = vueDe(T, 0, 5);
     if (best && best.n < 10) { W.pos.set(best.x, best.g, best.z); W.spawn.copy(W.pos); W.yaw = W.tyaw = Math.atan2(best.x - T.x, best.z - T.z); W.pitch = 0; W.vy = 0; W.grounded = true; walkStep(0); }
+    lookFleche(t[0], t[1] + 1.3, t[2]); return true;
+  }
+  function lookFleche(x, y, z) {
     if (lookMark) scene.remove(lookMark);
     const m = lookMark = new THREE.Group(), c = (s, col, o) => { const q = new THREE.Mesh(new THREE.ConeGeometry(0.16 * s, 0.45 * s, 4), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, toneMapped: false, fog: false })); q.rotation.x = Math.PI; q.renderOrder = o; q.raycast = () => {}; m.add(q); };
-    c(1.35, 0x000000, 998); c(1, 0xffffff, 999); m.name = 'lookMark'; m.position.set(t[0], t[1] + 1.3, t[2]); scene.add(m); dirty = true;
+    c(1.35, 0x000000, 998); c(1, 0xffffff, 999); m.name = 'lookMark'; m.position.set(x, y, z); scene.add(m); dirty = true;
     setTimeout(() => { if (lookMark === m) { scene.remove(m); lookMark = null; dirty = true; } }, 20000);
-    return true;
   }
   // v46 : vue globale pas à pas (flèches à l'écran) : fwd, side, dir dans [-1, 1], dt en secondes. Le pas suit la distance de la caméra à la cible
   // (60 % de cette distance par seconde, 2 m au moins) ; tourner : 1,2 rad/s autour de la cible (gauche = sens inverse des aiguilles vu d'en haut) ;
@@ -3910,6 +3912,7 @@ function createViewer(container, cfg0, loader) {
     if (!m || typeof m.ref !== 'string' || !Array.isArray(m.p) || !Array.isArray(m.q)) return true;
     if (!m.p.every(Number.isFinite) || !m.q.every(Number.isFinite)) return true;
     movedAdd(m.ref);   // 1.15.255
+    OBJ_LA.set(m.ref, m.p.slice(0, 3));   // 1.17.25
     let n = model ? objFind(m.ref) : null;
     if (!n) { if (!retry) { const mm = m; OBJ_TODO.delete('o:' + m.ref); objLater('o:' + m.ref, r => objApply(mm, r)); } return false; }
     if (TL.on && !IMP_NODES.has(m.ref) && n !== CARRY.node && !TL.movedRefs.has(m.ref)) n = partAdopt(m.ref, n, false);   // 1.15.113 : objet deja deplace, sinon copie de premier niveau d'une tuile chargee (sortie de sa tuile, grilles non refaites comme en GLB unique)
@@ -3973,6 +3976,31 @@ function createViewer(container, cfg0, loader) {
     const out = [];
     for (const [ref, kinds] of m) { if (ORBE.test(ref) && DELETED.has(ref)) continue; const sz = ref[0] === '@' ? sonZone(ref) : null; if (sz) { out.push({ ref, kinds, name: tr('core.son.nom', zlabel(sz) || sz.id), keep: OBJ_KEEP.has(ref) }); continue; } if (ref.startsWith('lum:')) { const l = lumDe(ref)[0]; out.push({ ref, kinds, name: tr('core.lum.nom', l.name || ref.slice(4)), keep: OBJ_KEEP.has(ref) }); continue; } let n = null; try { n = objFind(ref); } catch (e) {} out.push({ ref, kinds, name: n ? carryName(n) : (ref.length > 40 ? '...' + ref.slice(-37) : ref), keep: OBJ_KEEP.has(ref) }); }
     return out;
+  }
+  // 1.17.25 : « Voir » de la fenetre « Modifies » : place l'avatar a quelques metres de l'objet, tourne vers lui, et le montre 20 s (fleche et cadre, a travers les murs) ; « Retour arriere » ramene d'ou l'on vient.
+  // Rend 'ok', 'loin' (son morceau de region n'est pas charge et sa place est inconnue) ou 'non' (pas en promenade, ou au volant)
+  const OBJ_LA = new Map(); let modBox = null;   // OBJ_LA : derniere place connue d'un objet deplace, pour un morceau pas encore charge
+  function modsBoite(ref) {
+    const b = new THREE.Box3(), v = new THREE.Vector3(), pt = p => b.setFromCenterAndSize(p, new THREE.Vector3(0.6, 0.6, 0.6));
+    const sz = ref[0] === '@' ? sonZone(ref) : null; if (sz) return pt(v.set(sz.x, sz.y, sz.z));
+    if (ref.startsWith('lum:')) { const l = lumDe(ref)[0]; return l && model ? pt(suitPos(l, model.matrixWorld, v)) : null; }
+    let n = null; try { n = objFind(ref); } catch (e) {}
+    if (n) { n.updateWorldMatrix(true, true); b.setFromObject(n); return b.isEmpty() ? pt(n.getWorldPosition(v)) : b; }
+    const p = OBJ_LA.get(ref); return p ? pt(v.fromArray(p)) : null;
+  }
+  function modsVoir(ref) {
+    if (!walking || !model || DRIVE.on || ZED.on) return 'non';
+    let b = modsBoite(ref); if (!b) return 'loin'; const t0 = performance.now(), depart = W.pos.clone();
+    const va = () => {
+      if (!walking) return; const b2 = modsBoite(ref); if (b2) b = b2; const T = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), r = Math.hypot(s.x, s.z) / 2, d = Math.max(2.5, r + 1.8 + s.y * 0.4);
+      if (W.grid && W.grid.pending && W.grid.pending(T.x, T.z) && performance.now() - t0 < 25000) { if (!va.dit) { va.dit = true; teleportTo([T.x, T.y, T.z]); } setTimeout(va, 400); return; }
+      const P = vueDe(T, Math.atan2(depart.x - T.x, depart.z - T.z), 12 + s.y, [d, d * 1.5, d * 0.75], Math.max(1, r + 0.5)), p = P ? [P.x, P.g, P.z] : [T.x + Math.sin(0) * d, T.y, T.z + d];
+      teleportTo(p, Math.atan2(p[0] - T.x, p[2] - T.z)); const e = Math.hypot(W.pos.x - T.x, W.pos.z - T.z) || 1; W.pitch = W.tpitch = Math.max(-1, Math.min(1, Math.atan2(T.y - W.pos.y - yeux(), e)));
+      lookFleche(T.x, b.max.y + 0.5, T.z); if (modBox) { scene.remove(modBox); disposeObject(modBox); } const g = modBox = new THREE.Group(); g.name = 'modBoite';
+      for (const [k, c, o] of [[0.06, 0x000000, 998], [0.03, 0xffffff, 999]]) { const h = new THREE.Box3Helper(b.clone().expandByScalar(k), c); h.material.depthTest = false; h.material.transparent = true; h.material.toneMapped = false; h.renderOrder = o; h.raycast = () => {}; g.add(h); }
+      scene.add(g); dirty = true; setTimeout(() => { if (modBox === g) { scene.remove(g); disposeObject(g); modBox = null; dirty = true; } }, 20000);
+    };
+    va(); return 'ok';
   }
   // 1.16.90 : sauvegarde perso. MIEN : ce que le visiteur a modifie lui-meme pendant cette visite (reference -> genres), garde par l'onglet (sessionStorage) pour survivre a un F5 ; IMP_BLOB : ses GLB importes.
   // Le fichier : un zip sans compression, sauvegarde.json (memes formes que l'arrivee dans un salon : objs, objdel, objghost, objsolid, objdoor, objveh, objdance, objlight, objimp) et les GLB importes en entier
@@ -8299,6 +8327,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
   }
   function zedCles(z) { const r = zoneOut(z); for (const k of ['id', 'x', 'y', 'z', 'yaw', 'aim', 'oar', 'removed']) delete r[k]; return r; }   // 1.17.12 : les reglages d'une zone, dans les mots du fichier, sans sa place
   const zedModifs = () => zones.map(z => ({ z, c: zedChange(z) })).filter(e => e.c).map(e => Object.assign({ z: e.z }, e.c));
+  const zedQuoi = () => [...[...ZED.neuf].map(id => zones.find(z => z.id === id)).filter(Boolean).map(z => ({ n: zedNom(z), k: 'new' })), ...zedModifs().filter(z => !ZED.neuf.has(z.id)).map(z => ({ n: zedNom(z), k: 'mod' })), ...ZED.sup.map(e => ({ n: zedNom(e.z), k: 'del' })), ...sonsModif().filter(z => !zedChange(z) && !ZED.neuf.has(z.id)).map(z => ({ n: zedNom(z), k: 'snd' }))];   // 1.17.25 : ce que « Enregistrer » ecrira, en clair
   const zedNb = () => zedModifs().length + sonsModif().filter(z => !zedChange(z) && !ZED.neuf.has(z.id)).length + ZED.neuf.size + ZED.sup.length;
   const zedGarde = z => { if (!ZED.org.has(z.id)) ZED.org.set(z.id, Object.assign({}, z)); if (sonEff(z)) sonRef(z); };   // sonRef : la cle d'un son vient de sa place d'origine : la garder pour les autres visiteurs
   function zedShow(z) {   // ce que la zone montre suit ses nouvelles valeurs
@@ -8372,6 +8401,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const t = z.type; for (const k of Object.keys(z)) delete z[k]; Object.assign(z, n); resolveLinks(); buildZones([z]);
     if (t === 'cast' || z.type === 'cast') castReset(); if (t === 'audio' || z.type === 'audio') audioReset(); ZED.t = 0;
   }
+  const t_live = f => !!f.live;
   const zedInterne = f => { const q = zoneIn(f).z; return q ? cleanZone(q, 0) : null; };
   const zedLibre = b => { const s = new Set([...zones.map(z => z.id), ...ZED.sup.map(e => e.z.id)]); let n = 1; while (s.has(b + '-' + n)) n++; return b + '-' + n; };
   // champs de la fiche : [cle du fichier, genre, min, max] ; d'apres ce que la zone montre et ce qu'elle fait
@@ -8379,10 +8409,10 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     const z = zedZ(); if (!z) return null; const f = zoneOut(z), t = z.type, a = t === 'video' ? z.act : t, L = [['label', 'text']], son = t === 'audio' || t === 'cast';
     if (t === 'image' && z.folder) L.push(['imageFolder', 'text'], ['every', 'num', 1, 3600], ['shuffle', 'bool']); else if (t === 'image' || z.pic) L.push(['image', 'text']);   // 1.17.18 : diaporama
     if (t === 'image' || z.pic) L.push(['w', 'num', 0.1, 100], ['h', 'num', 0, 100]);
-    if (t === 'video') L.push(['video', 'text'], ['w', 'num', 0.1, 100], ['h', 'num', 0, 100], ['sound', 'bool']);
+    if (t === 'video') L.push(['video', 'text'], ['w', 'num', 0.1, 100], ['h', 'num', 0, 100], ['sound', 'bool'], ['sync', 'sel', 0, 0, ['no', 'first', 'dj']]);   // 1.17.25 : sync : liste commune
     if (z.mdl !== undefined) L.push(['model', 'text'], ['scale', 'num', 0.01, 100], ['pitch', 'deg', -180, 180], ['roll', 'deg', -180, 180], ['solid', 'bool']);
     if (t === 'light') L.push(['color', 'color'], ['intensity', 'num', 0.05, 20], ['range', 'num', 1, 200], ['angle', 'num', 5, 89], ['group', 'text']); if (z.lswp) L.push(['speed', 'num', 0.05, 50], ['loop', 'sel', 0, 0, ['bounce', 'cycle']]);
-    if (t === 'audio') L.push(['music', 'text'], ['ambient', 'bool']);
+    if (t === 'audio') { L.push(['music', 'text'], ['ambient', 'bool'], ['sync', 'sel', 0, 0, ['no', 'first', 'dj']]); if (z.live !== true) L.push(['live', 'text']); }   // 1.17.25
     if (t === 'cast' && (z.streams || []).length < 2) L.push(['radio', 'text']);
     if (t === 'url' || t === 'image' || a === 'url') L.push(['link', 'text']); if (t === 'url' || (t === 'image' && z.link)) L.push(['frame', 'bool']);
     if (a === 'portal') L.push(['portal', 'text'], ['spawn', 'text']); if (a === 'ha') L.push(['ha', 'text']);
@@ -8390,7 +8420,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (t !== 'spawn' && t !== 'model' && t !== 'light' && (t !== 'image' || z.link)) L.push(['radius', 'num', 0.5, son || t === 'video' ? 200 : 50]);
     if ((t === 'url' || t === 'portal' || t === 'ha' || son) && !z.pic) L.push(['cone', 'bool'], ['showName', 'bool']);
     const DEF = { every: 8, w: z.w, h: z.h, scale: 1, pitch: 0, roll: 0, color: '#ffffff', intensity: 1, range: 20, angle: 35, speed: 2, loop: 'bounce', trigger: 'click', radius: z.radius };
-    return { id: z.id, type: t, label: L.map(([k, g, lo, hi, opt]) => { let v = k === 'label' ? zlabel(z) : k === 'radio' ? ((z.streams || [])[0] || ['', ''])[1] : f[k] === undefined ? DEF[k] : f[k]; if (g === 'deg') v = Math.round((v || 0) * 1800 / Math.PI) / 10; if (g === 'bool') v = v === true; return { k, g, v: v === undefined ? '' : v, lo, hi, opt }; }),
+    return { id: z.id, type: t, label: L.map(([k, g, lo, hi, opt]) => { let v = k === 'label' ? zlabel(z) : k === 'radio' ? ((z.streams || [])[0] || ['', ''])[1] : f[k] === undefined ? DEF[k] : f[k]; if (g === 'deg') v = Math.round((v || 0) * 1800 / Math.PI) / 10; if (g === 'bool') v = v === true; if (k === 'sync') v = v === 'dj' ? 'dj' : v ? 'first' : 'no'; return { k, g, v: v === undefined ? '' : v, lo, hi, opt }; }),
       flux: t === 'cast' ? (z.streams || []).length : 0, manque: imgGone.has(z.id) || (mdlState.get(z.id) || {}).st === 'failed' };
   }
   function zedRegle(k, v) {
@@ -8398,6 +8428,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     if (c.g === 'num' || c.g === 'deg') { v = Number(v); if (!Number.isFinite(v)) return false; v = Math.min(c.hi, Math.max(c.lo, v)); if (c.g === 'deg') v = v * Math.PI / 180; } else if (c.g === 'bool') v = !!v; else v = String(v).trim();
     if (k === 'label') { if (z.labs) f.labels = Object.assign({}, z.labs, { [LANG in z.labs || ['fr', 'en'].includes(LANG) ? LANG : 'en']: v }); else f.label = v; }
     else if (k === 'radio') { const s = (z.streams || [])[0]; f.radio = [s ? [s[0], v].concat(s.slice(2)) : ['', v]]; if (!v) f.radio = ''; }
+    else if (k === 'sync') { if (v === 'dj' || v === 'first') f.sync = v; else { delete f.sync; if (t_live(f)) return false; } }   // 1.17.25 : un live rend toujours la liste commune
     else if (k === 'loop') { if (v === 'cycle') f.loop = v; else delete f.loop; }
     else if (v === '' && OBL[z.type] !== k && !(z.pic && k === 'image') && !(z.mdl && k === 'model')) delete f[k];
     else f[k] = v;
@@ -10575,7 +10606,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     get model() { return model; }, get sea() { return sea; }, set onCfg(f) { onCfg = f; }, get onWalk() { return onWalk; }, set onWalk(f) { onWalk = f; },   /* 1.15.207 : lecteur ajoute : la liste « Effaces » enveloppe le gestionnaire (const ow = viewer.onWalk), sans lecteur elle l'ecrasait depuis la 1.15.195 */ set onEdited(f) { MONO.cb = f; }, get edited() { return MONO.edited; }, set onPick(f) { onPick = f; }, set onCarry(f) { onCarry = f; }, get carrying() { return CARRY.node ? (CARRY.follow.length ? grpName(CARRY.follow.length + 1) : carryName(CARRY.node)) : null; }, get editAllowed() { return editOK(); }, get driveAllowed() { return driveOK(); }, carryToggle, get driving() { return DRIVE.on; }, driveToggle, pickAct, pickExport, pickExportFull, pickExportTile, exportModifiedTiles, modifiedTileFiles, lastTileStat() { return TILE_STAT.last; }, tileStatus, importGLBFromFile, set pickOrbit(v) { pickOrbit = !!v; }, set onPresence(f) { onPresence = f; }, set onChat(f) { onChat = f; }, set onPeer(f) { onPeer = f; }, set onPeerClick(f) { onPeerClick = f; },
     setZones, setZoneNumbers, zoneSelect, zonePickAt, oarWallInfo: () => ({ on: OARW.u.oarwP.value.x > 0, ms: OARW.ms, tms: OARW.tms, rows: OARW.keys.slice(), sigs: OARW.sigs.slice(), row: OARW.u.oarwL.value.map(v => v.w) }), findMeshes, imageDiag, lightCount: () => lightZones.length, setLightBodies, lightAim: (id, t) => { const z = lightZones.find(q => q.id === id); return z ? lightAimAt(z, t === undefined ? lightNowMs() : t).slice() : null; },
     // v36 : repères de portail (cônes) : affichés ou non (T), rappel, état pour les tests
-    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, zonesEcrit, zonesNom, zonesSaved: zedSaved, zonesInfo: zedInfo, zonesSel: zedSel, zonesStep: (f, s, u) => zedStep(f, s, u, ZED.fin ? 0.01 : 0.1), zonesTurn: sg => zedTurn(sg * (ZED.fin ? Math.PI / 180 : Math.PI / 12)), zonesReset: zedReset, zonesFiche: zedFiche, zonesRegle: zedRegle, zonesAjoute: zedAjoute, zonesImage: zedImage, mediasPrend: medPrend, mediasListe: medListe, mediasRenomme: medRenomme, mediasPareil: medPareil, mediasNum: medNum, mediasZip: async () => { const L = await medZip(); return L.length ? { n: L.length, blob: new Blob([zipStore(L)], { type: 'application/zip' }) } : null; }, get mediasDir() { return medDir(); }, zonesCopie: zedCopie, zonesSuppr: zedSuppr, zonesRend: zedRend, zonesGenres: ZED_GENRES, importsIci,
+    marksCount, marksList, marksPlace, markNear, sonEfface, sonsModif: () => sonsModif().length, zonesExport, zonesEcrit, zonesNom, zonesSaved: zedSaved, zonesInfo: zedInfo, zonesQuoi: zedQuoi, zonesSel: zedSel, zonesStep: (f, s, u) => zedStep(f, s, u, ZED.fin ? 0.01 : 0.1), zonesTurn: sg => zedTurn(sg * (ZED.fin ? Math.PI / 180 : Math.PI / 12)), zonesReset: zedReset, zonesFiche: zedFiche, zonesRegle: zedRegle, zonesAjoute: zedAjoute, zonesImage: zedImage, mediasPrend: medPrend, mediasListe: medListe, mediasRenomme: medRenomme, mediasPareil: medPareil, mediasNum: medNum, mediasZip: async () => { const L = await medZip(); return L.length ? { n: L.length, blob: new Blob([zipStore(L)], { type: 'application/zip' }) } : null; }, get mediasDir() { return medDir(); }, zonesCopie: zedCopie, zonesSuppr: zedSuppr, zonesRend: zedRend, zonesGenres: ZED_GENRES, importsIci,
     get zonesMode() { return ZED.on; }, set zonesMode(v) { zedMode(v); }, get zonesFine() { return ZED.fin; }, set zonesFine(v) { ZED.fin = !!v; }, get zonesAim() { return ZED.aim; }, set zonesAim(v) { const z = zedZ(); ZED.aim = !!v && !!z && z.type === 'light'; ZED.pt = ZED.aim && z.lswp ? Math.max(0, ZED.pt) : -1; ZED.t = 0; }, zonesPt: zedPtAjoute, zonesPtSuppr: zedPtSuppr, zonesScene: zedScene, zonesLampe: zedLampe, zonesLampes: zedLampes, merGuide, merPas, merVise, merNiveau: () => Math.round((seaYNow() - seaShift()) * 100) / 100, lumInfo, lumRegle, lumBascule, lumOrigine, lumMontre, lumCree, lumHaut, versListe: () => { const e = versEtat(); return { L: e.L, sans: e.sans }; }, versEnregistre, versLit, versRestaure, lotPose, lotRetire, get lotOK() { return lotOK(); }, get lotMoi() { return !P.ver && [...LOT.refs].some(lotMien); }, get versLocal() { return versLocal(); }, get versServeur() { return !versLocal() && !!P.vers && !!P.id; }, get versions() { return (P.vers || []).map(v => Object.assign({ moi: v.pid === P.id, ici: v.id === P.ver }, v)); }, get version() { return P.ver || ''; }, get versionNom() { return P.verNom || ''; }, versVoir, versFerme: () => { if (P.ws && P.ws.readyState === 1) P.ws.send(JSON.stringify({ t: 'verclose' })); }, get djLock() { return djBloque(); }, lumModif, lumExport, get lumAllowed() { return lumDroit() && walking && !zoneEditor; }, set onHold(f) { onHold = f; }, set onMark(f) { onMark = f; }, cleanView, setCones, get cones() { return coneOn; }, set onCones(f) { onCones = f; },
     getCones() { const out = []; zoneGroup.traverse(o => { if (o.userData && o.userData.cone) { const p = o.getWorldPosition(new THREE.Vector3()); camera.updateMatrixWorld(true); const r = dom.getBoundingClientRect(), pr = p.clone().project(camera), d = camera.position.distanceTo(p); out.push({ id: o.userData.zone.id, visible: o.visible, pos: p.toArray(), scale: o.scale.x, dist: d, sx: r.left + (pr.x + 1) / 2 * r.width, sy: r.top + (1 - pr.y) / 2 * r.height, px: 0.35 * o.scale.x / (2 * d * Math.tan(camera.fov * Math.PI / 360)) * r.height }); } }); return out; },
     // mode tuiles (cfg.tiles) : voir loadTiles ; tilesState sert aux tests
@@ -10764,7 +10795,7 @@ float oarwVu( in vec3 d, const in vec3 n, const in float range, const in float r
     teleportNdc(nx, ny) { return walkTeleport(nx, ny); },
     toggleWalk, pressF, recenterCam, startFly, walkStart, walkStop, teleportTo, peerList, markPeer, joinPeer, get marked() { return MARK.id; }, set onAvatar(f) { onAvatar = f; }, avatarsSite(l) { avSite.clear(); for (const [h, u] of l) avSite.set(h, u); }, avatarsInfo: () => ({ voit: [...P.peers.values()].filter(q => q.glbA).map(q => q.name), fichiers: AVG.size, max: P.avmax }), set onMarkEnd(f) { onMarkEnd = typeof f === 'function' ? f : null; },
     deletedList, restoreDeleted, restoreAllDeleted, deletedNear,   // 1.15.195
-    modsList, modsKeep, modsKeepAll, get isCreator() { return isCreator162(); }, get importAllowed() { return importOK(); }, get danceAllowed() { return danDroit(); },   // 1.15.255
+    modsList, modsVoir, modsKeep, modsKeepAll, get isCreator() { return isCreator162(); }, get importAllowed() { return importOK(); }, get danceAllowed() { return danDroit(); },   // 1.15.255
     lookAtPoint,
     getWalk() { return { pos: W.pos.toArray(), yaw: W.yaw, pitch: W.pitch, grounded: W.grounded, tris: W.grid ? W.grid.count : 0, flying: W.fly, view: W.view, camYaw: W.view === 'tps' ? W.tyaw : (W.view === 'free' ? W.cyaw : W.yaw), tpsDist: W.tdist, camPitch: W.view === 'tps' ? W.tpitch : (W.view === 'free' ? W.cpitch : W.pitch), running: W.run.size > 0 || W.keys.has('ShiftLeft') || W.keys.has('ShiftRight') || !!W.runLatch, cam: camera.position.toArray(), selfVisible: !!(selfAv && selfAv.visible) }; }, get fit() { return fit; }, requestRender() { dirty = true; }
   };

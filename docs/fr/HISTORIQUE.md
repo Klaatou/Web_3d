@@ -834,6 +834,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/01/2027 |            | 1.17.22 | Lot 1.17.22 : tutoriel du DJ à jour (projecteurs, balayages et scènes dans la page) |
 | 01/01/2027 |            | 1.17.23 | Lot 1.17.23 : projecteurs réglés en direct par le DJ : couleur, force, balayage |
 | 01/01/2027 |            | 1.17.24 | Lot 1.17.24 : Orbia donne le lien d'une région, adresses cliquables dans le chat, carte des mondes partout |
+| 01/01/2027 |            | 1.17.25 | Lot 1.17.25 : poser depuis la fenêtre DJ ce que le DJ commande, « Voir » un objet modifié |
 
 ## Commandes utiles
 

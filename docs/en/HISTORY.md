@@ -834,6 +834,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/01/2027 |            | 1.17.22 | Batch 1.17.22: DJ tutorial up to date (spotlights, sweeps and scenes in the page) |
 | 01/01/2027 |            | 1.17.23 | Batch 1.17.23: spotlights set live by the DJ: color, strength, sweep |
 | 01/01/2027 |            | 1.17.24 | Batch 1.17.24: Orbia gives the link of a region, clickable addresses in the chat, world map everywhere |
+| 01/01/2027 |            | 1.17.25 | Batch 1.17.25: placing from the DJ window what the DJ controls, "See" a changed object |
 
 ## Useful commands
 

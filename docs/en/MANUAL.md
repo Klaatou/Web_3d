@@ -2081,6 +2081,8 @@ Then:
 
 **What is kept: the creator and the "Keep" box (1.15.255).** A change (moved, deleted, ghost, imported) made by the **creator** (§ 7.72) is kept straight away. A change made by a **visitor** is seen live, but **forgotten when the room empties** (last visitor gone) and never written to disk. The **Modified (n)** button (creator only, while walking; on a touch screen, in the **Menu**) opens the list of modified objects: for each, its name, what changed (deleted, ghost, moved, imported) and a **Keep** box. Ticked, the object is kept, also after a server restart; unticked, it is forgotten when the room empties, and the file of an imported GLB is then deleted. **Room key typed after arriving** (1.15.265): the server is told at once, without reloading the page; what this page has changed since it arrived is kept too. Before 1.15.265, the page had to be reloaded and the change made again. **Keep all** and **Keep none** (1.15.266) tick or untick the whole list at once. The window moves by its title and is resized by its bottom right corner (mouse); its place and size are remembered by the browser; double-click on the title: original place and size.
 
+**Finding a changed object (1.17.25)**: in the **Modified** list, the **See** button puts the avatar in front of the object, facing it; an arrow and a frame show it for 20 seconds, even through the walls. For a deleted object, it is its place. **Backspace** brings back to where one was.
+
 **What the server keeps.** Per room: the last place and size of each moved object (3000 at most), the list of deleted objects, that of ghost objects, that of objects made solid by force (1.15.262), the doors made openable (1.16.5) and the imported GLBs (500 at most and 2 GB at most, options `--import-max-count` and `--import-room-mb`). Only the kept objects are written in the folder of the `--objects-dir` option (default `presence_objets`, next to the script; `--objects-dir ""`: memory only, lost at shutdown) and read again at start: one `SALON_hash.json` file per room (room name cleaned, 40 characters at most, then 8 characters of hash) and one `SALON_hash.identifiant.NOM.glb` file per imported GLB, `NOM` being the cleaned original name, 40 characters at most (1.15.251; older files, `SALON_hash.identifiant.glb`, are still read). A newcomer gets this state with the `welcome` message (`objs`, `objdel`, `objimp`, `objghost`, `objsolid`, `objdoor`, `objkeep`); the page applies what it finds, and retries for 3 minutes for an object of a tile not yet loaded. The region file is never changed: to keep a change for good, the creator exports it (§ 7.73) and replaces the file on the server; **Keep** is mostly for trials.
 
 **Resetting a room.** Stop the presence server (it keeps the state in memory and would write the file again), delete in the `--objects-dir` folder the room's `SALON_hash.json` file and its imported GLBs (`SALON_hash.*.glb`), start the server again. To do after replacing the region file with an export: otherwise the server keeps sending its changes on top of those of the file, and an imported GLB shows twice.
@@ -2143,11 +2145,14 @@ For the creator (`"Creator": true` or room key), while walking: **Menu**, **Obje
 - A picture or a screen goes flat on the wall aimed at in the center of the screen, less than 10 m away.
 - A spotlight is placed 4 m above what it lights.
 - The first arrival point of a region is called `default`: it is the entrance.
+- **From the DJ window** (1.17.25): **+ Spotlight**, **+ Music**, **+ Radio**, **+ Video screen** place a zone that the DJ controls; **Close** brings back to the DJ window.
 
 **Settings** opens a form: name, file or address, size, radius, trigger, and what is specific to the kind (color, intensity, range, angle and group of a spotlight, for example). The result shows at once.
 
 - A video, a model or a folder of sounds must already be in the folder of the region; an image from the PC is placed directly (see below). An image or a model that is not found is reported in the form.
 - What is not in the form is set in the file and is never lost: fade of a slideshow, radio with several streams, private zone, cover.
+- **Music and video screen** (1.17.25): **Shared list** (`sync`) and, for a music, **DJ live** (`live`), § 5.20.
+- **To be saved** (1.17.25): above the button, the pad names what has changed, zone by zone.
 
 **Placing an image from the PC** (1.17.18): drag it from a folder onto the page, at the wanted spot of the wall; the "Zones" mode opens by itself. Or, with no zone chosen, **Place images…**: it goes on the wall aimed at in the center of the screen.
 

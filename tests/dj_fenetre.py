@@ -102,7 +102,7 @@ async def main():
             lg = await A.ev("(() => { const w = %s; return [...w.querySelectorAll('.vcRow')].filter(r => /projo|Console/.test(r.textContent)).map(r => { const q = r.getBoundingClientRect(), b = [...r.querySelectorAll('button')].pop().getBoundingClientRect(); return [Math.round(q.right - b.right), Math.round(b.right), r.querySelectorAll('button').length, r.querySelector('span') ? r.querySelector('span').textContent : '']; }); })()" % WIN)
             rapport(len(lg) == 3 and all(x[0] <= 2 and x[2] == (1 if x[3].startswith('Console') else 2) and x[3] for x in lg) and max(x[1] for x in lg) - min(x[1] for x in lg) <= 1, "2 projecteurs et 1 radio : texte et bouton sur la meme ligne, boutons alignes a droite", lg)
             print("--- radio : un seul bouton bascule")
-            RB = BTN % WIN + "(/radio/i)"
+            RB = BTN % WIN + "(/la radio/i)"
             rapport(await A.ev(RB) == 1, "un seul bouton radio", await A.ev(RB))
             rapport(await A.ev(CLIC % WIN + "(/Couper la radio/)"), "Couper la radio")
             await A.pg.wait_for_function("window.__v.radioCutState('console')", timeout=8000)

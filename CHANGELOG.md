@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.25 - Placing for the DJ, seeing a changed object
+- Asked by Klaatou. **DJ window, "Add for the DJ"** (creator): + Spotlight, + Music, + Radio, + Video screen. The zone is placed in front of the avatar, its form opens, and "Close" brings back to the DJ window. Music and screen wait for the DJ straight away.
+- **Region with no spotlight**: the DJ window says so; "Set" (1.17.23) only exists for a spotlight, and nothing showed it.
+- **"Modified" list, "See" button**: the avatar goes in front of the object, which an arrow and a frame show for 20 seconds. Also for a deleted object, and in a tiled region.
+- **"Save (1)"** did not say what it counted: the pad of the zones now names what has changed.
+- **Form of a music or of a screen**: shared list; DJ live for a music.
+- **Fixed**: the help notes under the fields of the form ("Subfolder of the region that contains…") had been missing since 1.17.18.
+- Tests: `tests/dj_ajouter.py` (new). **Not tried**: Windows, Edge, a real site.
+
 ### 01/01/2027: 1.17.24 - Orbia gives the link, clickable addresses, map everywhere
 - Reported by Klaatou. **Orbia never gave the link of a region**: the AI received no address, and the region Orbia had just named was lost at the next question. It now finds it again ("the link", "go there", "who made it?"), and the program adds the real address, taken from `regions.json`.
 - **Chat and private messages**: the addresses can be clicked. A region of the same site opens in the same tab, with the nickname; the rest, in a new tab.

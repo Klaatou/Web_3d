@@ -164,6 +164,15 @@ En haut :
 
 Le DJ nommé ne voit donc ni le champ de clé, ni « Moi DJ », ni « Désigner DJ » : seulement « Fin DJ » et les commandes ci-dessous. La fenêtre prend la hauteur de son contenu.
 
+**Rien à commander dans la région ?** (1.17.25) En bas de la fenêtre, le créateur a **Ajouter pour le DJ** : **+ Projecteur**, **+ Musique**, **+ Radio**, **+ Écran vidéo**.
+
+1. Place-toi devant l'endroit, puis clique. La zone arrive devant toi et sa fiche s'ouvre : nom, couleur, dossier des sons, adresse du flux…
+2. Ajuste sa place avec les flèches.
+3. **Enregistrer**, puis choisis le dossier de la région. **Fermer** ramène à la fenêtre DJ.
+4. Les visiteurs voient la zone en rechargeant la page (F5).
+
+La musique et l'écran sont posés pour attendre le DJ (`"sync": "dj"`). Il leur faut un `playlist.json` avec les durées (6).
+
 ## 3. Les commandes du DJ
 
 Chaque commande se trouve **sur la ligne de la zone qu'elle commande**, bouton en fin de ligne. Une section (projecteurs, radios, attentes et lives, écrans vidéo) n'apparaît que si la région contient au moins une zone de ce genre ; sans zone musique en live ou en attente du DJ, la partie Playlists se réduit à un message.
