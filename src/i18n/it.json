@@ -3184,6 +3184,8 @@
  "page.vc.light.st.on": "acceso",
  "page.vc.light.title": "Proiettori (DJ)",
  "page.opt.spotmax": "Proiettori insieme",
+ "page.opt.beams": "Fasci dei proiettori",
+ "page.tip.beams": "Mostra il fascio nell'aria, come con il fumo. Segue l'intensità del proiettore e quasi sparisce in pieno giorno. 0: nessuno. Il rendering leggero li spegne.",
  "page.tip.spotmax": "Quanti proiettori illuminano insieme nella tua pagina: i più vicini. Ognuno appesantisce l'immagine. Il rendering leggero riporta a 4.",
  "page.vc.light.many": "{0} proiettori accesi: la tua pagina mostra i {1} più vicini. Ogni visitatore ha il proprio numero (Impostazioni, Proiettori insieme).",
  "page.vc.light.zone": "{0}: proiettore {1}",

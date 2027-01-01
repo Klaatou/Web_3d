@@ -34,6 +34,7 @@ Cette page dit **quel document lire pour quoi**. Les documents anglais portent l
 | préparer un spectacle de lumières : grouper les projecteurs, garder couleur, force et balayage dans une scène du DJ | `PROCEDURES_SIMPLES.md` § 19 ; `TUTO_DJ.md` § 5.6 |
 | ajouter depuis la fenêtre DJ un projecteur, une musique, une radio ou un écran vidéo | `TUTO_DJ.md` § 3 ; `MANUEL.md` § 7.77 |
 | allumer plus de huit projecteurs à la fois, ou moins si la page est lente (clé `maxSpots`, « Projecteurs ensemble ») | `MANUEL.md` § 5.25 ; `REFERENCE_JSON.md` § 11.3 |
+| voir les faisceaux des projecteurs dans l'air, comme avec de la fumée, les doser ou les couper (clé `beams`) | `MANUEL.md` § 5.25 ; `TUTO_DJ.md` § 5.5 |
 | mettre, poser ou ajouter un écran vidéo, une vidéo sur un mur (clé `video`, liste de vidéos) | `PROCEDURES_SIMPLES.md` § 17 ; `MANUEL.md` § 5.21 |
 | faire défiler les images d'un dossier sur un tableau, pour tous en même temps (clés `imageFolder`, `every`, `fade`, `shuffle`) | `MANUEL.md` § 5.24 |
 | poser un petit modèle `.glb` à part (clé `model`, solide, `--model-lazy`) | `PROCEDURES_SIMPLES.md` § 18 ; `MANUEL.md` § 5.23 |

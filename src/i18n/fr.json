@@ -980,6 +980,8 @@
   "page.vc.light.st.on": "allumé",
   "page.vc.light.title": "Projecteurs (DJ)",
   "page.opt.spotmax": "Projecteurs ensemble",
+  "page.opt.beams": "Faisceaux des projecteurs",
+  "page.tip.beams": "Montre le faisceau dans l'air, comme avec de la fumée. Il suit la force du projecteur, et s'efface presque en plein jour. 0 : aucun. Le rendu léger les coupe.",
   "page.tip.spotmax": "Combien de projecteurs éclairent en même temps dans votre page : les plus proches de vous. Chacun alourdit l'image. Le rendu léger ramène à 4.",
   "page.vc.light.many": "{0} projecteurs allumés : votre page montre les {1} plus proches de vous. Chaque visiteur a son propre nombre (Réglages, Projecteurs ensemble).",
   "page.vc.light.zone": "{0} : projecteur {1}",

@@ -34,6 +34,7 @@ This page says **which document to read for what**. The French documents carry t
 | prepare a light show: group the spotlights, keep color, strength and sweep in a DJ scene | `SIMPLE_PROCEDURES.md` § 19; `DJ_TUTORIAL.md` § 5.6 |
 | add from the DJ window a spotlight, a music, a radio or a video screen | `DJ_TUTORIAL.md` § 3; `MANUAL.md` § 7.77 |
 | light more than eight spotlights at a time, or fewer if the page is slow (`maxSpots` key, "Spotlights together") | `MANUAL.md` § 5.25; `REFERENCE_JSON.md` § 11.3 |
+| see the beams of the spotlights in the air, as with smoke, set them or turn them off (`beams` key) | `MANUAL.md` § 5.25; `DJ_TUTORIAL.md` § 5.5 |
 | put, place or add a video screen, a video on a wall (`video` key, video list) | `SIMPLE_PROCEDURES.md` § 17; `MANUAL.md` § 5.21 |
 | cycle through the images of a folder on a picture, for everyone at the same time (`imageFolder`, `every`, `fade`, `shuffle` keys) | `MANUAL.md` § 5.24 |
 | place a small `.glb` model on its own (`model` key, solid, `--model-lazy`) | `SIMPLE_PROCEDURES.md` § 18; `MANUAL.md` § 5.23 |

@@ -980,6 +980,8 @@
   "page.vc.light.st.on": "on",
   "page.vc.light.title": "Spotlights (DJ)",
   "page.opt.spotmax": "Spotlights together",
+  "page.opt.beams": "Spotlight beams",
+  "page.tip.beams": "Shows the beam in the air, as with smoke. It follows the strength of the spotlight, and almost vanishes in daylight. 0: none. Light rendering turns them off.",
   "page.tip.spotmax": "How many spotlights shine at the same time in your page: the nearest to you. Each one makes the image heavier. Light rendering brings it back to 4.",
   "page.vc.light.many": "{0} spotlights on: your page shows the {1} nearest to you. Each visitor has their own number (Settings, Spotlights together).",
   "page.vc.light.zone": "{0}: spotlight {1}",

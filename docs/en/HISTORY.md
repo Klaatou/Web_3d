@@ -839,6 +839,7 @@ The first versions were all made on 18/10/2026. This history was **reconstructed
 | 01/01/2027 |            | 1.17.27 | Batch 1.17.27: eight spotlights at a time, slider and light rendering |
 | 01/01/2027 |            | 1.17.28 | Batch 1.17.28: the home-page assistant follows the conversation and gives the link, like Orbia |
 | 01/01/2027 |            | 1.17.29 | Batch 1.17.29: documents up to date (batches 1.17.2 to 1.17.28) |
+| 01/01/2027 |            | 1.17.30 | Batch 1.17.30: visible beams of the spotlights |
 
 ## Useful commands
 

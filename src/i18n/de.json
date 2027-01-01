@@ -3184,6 +3184,8 @@
  "page.vc.light.st.on": "an",
  "page.vc.light.title": "Scheinwerfer (DJ)",
  "page.opt.spotmax": "Scheinwerfer gleichzeitig",
+ "page.opt.beams": "Lichtkegel der Scheinwerfer",
+ "page.tip.beams": "Zeigt den Lichtkegel in der Luft, wie mit Rauch. Er folgt der Stärke des Scheinwerfers und verschwindet bei Tag fast ganz. 0: keiner. Das leichte Rendering schaltet sie ab.",
  "page.tip.spotmax": "Wie viele Scheinwerfer auf Ihrer Seite gleichzeitig leuchten: die nächsten. Jeder macht das Bild schwerer. Das leichte Rendering setzt den Wert auf 4.",
  "page.vc.light.many": "{0} Scheinwerfer an: Ihre Seite zeigt die {1} nächsten. Jeder Besucher hat seine eigene Anzahl (Einstellungen, Scheinwerfer gleichzeitig).",
  "page.vc.light.zone": "{0}: Scheinwerfer {1}",

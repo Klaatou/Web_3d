@@ -839,6 +839,7 @@ Les premières versions ont toutes été faites le 18/10/2026. Cet historique a 
 | 01/01/2027 |            | 1.17.27 | Lot 1.17.27 : huit projecteurs à la fois, curseur et rendu léger |
 | 01/01/2027 |            | 1.17.28 | Lot 1.17.28 : l'assistant de la page d'accueil suit la conversation et donne le lien, comme Orbia |
 | 01/01/2027 |            | 1.17.29 | Lot 1.17.29 : documents à jour (lots 1.17.2 à 1.17.28) |
+| 01/01/2027 |            | 1.17.30 | Lot 1.17.30 : faisceaux visibles des projecteurs |
 
 ## Commandes utiles
 

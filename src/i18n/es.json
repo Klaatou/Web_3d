@@ -3184,6 +3184,8 @@
  "page.vc.light.st.on": "encendido",
  "page.vc.light.title": "Focos (DJ)",
  "page.opt.spotmax": "Focos a la vez",
+ "page.opt.beams": "Haces de los focos",
+ "page.tip.beams": "Muestra el haz en el aire, como con humo. Sigue la fuerza del foco y casi desaparece a plena luz. 0: ninguno. El renderizado ligero los apaga.",
  "page.tip.spotmax": "Cuántos focos iluminan a la vez en tu página: los más cercanos. Cada uno hace la imagen más pesada. El renderizado ligero lo devuelve a 4.",
  "page.vc.light.many": "{0} focos encendidos: tu página muestra los {1} más cercanos. Cada visitante tiene su propio número (Ajustes, Focos a la vez).",
  "page.vc.light.zone": "{0}: foco {1}",

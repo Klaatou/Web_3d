@@ -6,8 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.30 - Les faisceaux se voient
+- Demandé par Klaatou. **Le faisceau de chaque projecteur se voit dans l'air**, de sa couleur ; il suit sa force, son balayage et les réglages du DJ. Vif la nuit, presque invisible en plein jour.
+- **Réglages, « Faisceaux des projecteurs »** : de 0 à 200 %. Clé `beams` de `NOM.config.json` pour la région. Coupés en rendu léger.
+- Coût mesuré sans carte graphique : 3 à 4 ms par image et par faisceau, quand il remplit une bonne part de l'écran.
+- **Limite** : un mur entre le projecteur et le point visé n'arrête pas le faisceau.
+- Tests : `tests/faisceaux.py` (nouveau). **Non essayé** : Windows, Edge, une vraie carte graphique.
+
 ### 01/01/2027 : 1.17.29 - Documents à jour
-- Demandé par Klaatou. **Procédures simples** : spectacle de lumières refait (§ 19), aperçu des régions en tuiles (§ 5). **Index** : six lignes de plus, dont l'assistant et Orbia se servent pour chercher.
+- Demandé par Klaatou. **Procédures simples** : spectacle de lumières refait (§ 19), aperçu des régions en tuiles (§ 5). **Index** : cinq lignes de plus, dont l'assistant et Orbia se servent pour chercher.
 - **Manuel** : vue d'ensemble refaite et ses images (§ 4.1.6), objets PBR (§ 7.73), boule d'Orbia (§ 10.33), annexe des lots 1.17.2 à 1.17.28 (§ 13).
 - **Viewer, corrigé** : la fiche d'un projecteur disait encore « quatre au plus », dans les cinq langues.
 - README et vue d'ensemble : à la prochaine publication.

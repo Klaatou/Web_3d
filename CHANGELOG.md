@@ -6,8 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.30 - The beams show
+- Asked by Klaatou. **The beam of each spotlight shows in the air**, in its color; it follows its strength, its sweep and the DJ's settings. Bright at night, almost invisible in daylight.
+- **Settings, "Spotlight beams"**: from 0 to 200 %. `beams` key of `NOM.config.json` for the region. Turned off in light rendering.
+- Cost measured without a graphics card: 3 to 4 ms per frame and per beam, when it fills a good part of the screen.
+- **Limit**: a wall between the spotlight and the aimed point does not stop the beam.
+- Tests: `tests/faisceaux.py` (new). **Not tried**: Windows, Edge, a real graphics card.
+
 ### 01/01/2027: 1.17.29 - Documents up to date
-- Asked by Klaatou. **Simple procedures**: light show redone (§ 19), overview of the tiled regions (§ 5). **Index**: six more lines, which the assistant and Orbia use to search.
+- Asked by Klaatou. **Simple procedures**: light show redone (§ 19), overview of the tiled regions (§ 5). **Index**: five more lines, which the assistant and Orbia use to search.
 - **Manual**: rebuilt overview and its images (§ 4.1.6), PBR objects (§ 7.73), Orbia's ball (§ 10.33), appendix of batches 1.17.2 to 1.17.28 (§ 13).
 - **Viewer, fixed**: the form of a spotlight still said "four at most", in the five languages.
 - README and overview document: at the next release.

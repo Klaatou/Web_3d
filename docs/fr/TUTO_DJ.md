@@ -372,6 +372,8 @@ Obligations : serveur de présence, et **durées** connues. Pour une liste de pl
 
 **Huit projecteurs éclairent à la fois** chez chaque visiteur (1.17.27 ; quatre avant) : les plus proches de lui. Le nombre se change dans **Réglages**, **Projecteurs ensemble** (16 au plus), et pour toute la région avec la clé `maxSpots` de `NOM.config.json`. En rendu léger : quatre, et seulement si le visiteur recoche **Lumières**. La fenêtre DJ prévient quand plus de projecteurs sont allumés que votre page n'en montre.
 
+**Les faisceaux se voient dans l'air** (1.17.30), surtout la nuit : impose la nuit (3.1) ou ouvre la région de nuit. Plus le projecteur est fort et son angle étroit (8 à 12 degrés), plus le faisceau est net. Chaque visiteur peut doser l'effet : **Réglages**, **Faisceaux des projecteurs**.
+
 **Dans le fichier.** Fixe, pointé sur un point :
 
 ```json

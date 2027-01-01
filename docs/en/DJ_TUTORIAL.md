@@ -372,6 +372,8 @@ Requirements: presence server, and **known durations**. For a list of several vi
 
 **Eight spotlights light at a time** for each visitor (1.17.27; four before): the nearest to him. The number is changed in **Settings**, **Spotlights together** (16 at most), and for the whole region with the `maxSpots` key of `NOM.config.json`. In light rendering: four, and only if the visitor ticks **Lights** again. The DJ window says so when more spotlights are on than your page shows.
 
+**The beams show in the air** (1.17.30), above all at night: impose the night (3.1) or open the region at night. The stronger the spotlight and the narrower its angle (8 to 12 degrees), the sharper the beam. Each visitor can set the effect: **Settings**, **Spotlight beams**.
+
 **In the file.** Fixed, aimed at a point:
 
 ```json
