@@ -200,7 +200,7 @@ Une ligne par zone radio : « NOM : radio joue » avec **⏹ Couper la radio** /
 
 Deux sortes de lignes, selon la zone musique :
 
-**L'attente** (zone avec `"sync": "dj"`) : une ligne « NOM : attente en cours / arrêtée » avec **▶ Lancer l'attente** et **⏹ Arrêter l'attente**. L'attente est la liste de fond : elle tourne en boucle, au même endroit pour tous. Avant ton « Lancer », la zone est silencieuse (« en attente du DJ »).
+**L'attente** (zone avec `"sync": "dj"`) : une ligne « NOM : attente en cours / arrêtée » avec un seul bouton, **▶ Lancer l'attente** ou **⏹ Arrêter l'attente** selon l'état (1.17.35). L'attente est la liste de fond : elle tourne en boucle, au même endroit pour tous. Avant ton « Lancer », la zone est silencieuse (« en attente du DJ »).
 
 **Le live** (zone avec une clé `live`) : une ligne « NOM : live arrêté / en cours / en pause » avec :
 
@@ -213,7 +213,7 @@ Le live se joue **une seule fois**, puis s'éteint seul à la fin de sa liste. S
 
 ### 3.4 Écrans vidéo
 
-Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arrêtée » avec **▶ Lancer la vidéo** et **⏹ Arrêter la vidéo**. Tous les visiteurs voient la même image au même endroit de la liste, et la liste enchaîne ses vidéos toute seule. Un écran commun n'a ni pause ni piste suivante au clic : c'est le DJ qui décide.
+Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arrêtée » avec un seul bouton, **▶ Lancer la vidéo** ou **⏹ Arrêter la vidéo**. Tous les visiteurs voient la même image au même endroit de la liste, et la liste enchaîne ses vidéos toute seule. Un écran commun n'a ni pause ni piste suivante au clic : c'est le DJ qui décide.
 
 ### 3.5 Micros du public
 
@@ -232,7 +232,7 @@ Pour un écran vidéo `"sync": "dj"` : une ligne « NOM : vidéo en cours / arr�
 
 Si la région a un fichier `NOM.scenes.json` (5.6), la fenêtre DJ montre une section **Scènes** : un bouton **▶ Jouer** par scène. La scène envoie ses commandes l'une après l'autre, comme si tu cliquais toi-même. Pendant qu'elle joue, sa ligne dit « 2 Spectacle : ligne 3 / 4 », son bouton devient **■ Arrêter** (la suite n'est pas jouée) et les autres boutons sont désactivés. **Fermer la page arrête la scène.** Une commande qui ne peut pas partir (plus de connexion, par exemple) arrête la scène et le dit.
 
-**Laisser chacun essayer** (1.17.33) : `"djSolo": true` dans `NOM.config.json` donne la fenêtre DJ à chaque visiteur, pour lui seul. C'est le réglage de la salle de concert (`salle-concert.zip` et la démo). Une scène qui coupe la radio (`radio ZONE off`) doit être suivie, à la fin du spectacle, d'une scène qui la remet (`radio ZONE on`).
+**Laisser les visiteurs essayer** (1.17.35) : `"djDemo": true` dans `NOM.config.json`, et `--dj-demo SALON` au lancement de `presence_server.py`. Un visiteur à la fois prend la fenêtre DJ, et tous voient ses effets. C'est le réglage de la salle de concert (`salle-concert.zip` et la démo). Sans serveur de présence, chacun essaie pour lui seul. Une scène qui coupe la radio (`radio ZONE off`) doit être suivie, à la fin du spectacle, d'une scène qui la remet (`radio ZONE on`).
 
 Une scène mal écrite est marquée « (erreur) » et désactivée ; la bulle de son bouton donne la ligne en cause. Le fichier est relu à chaque ouverture de la fenêtre DJ (pas pendant une scène) : pour corriger une scène, recopie le fichier en ligne, puis ferme et rouvre la fenêtre.
 

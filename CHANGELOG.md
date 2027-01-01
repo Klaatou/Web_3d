@@ -6,6 +6,15 @@ French version: [`CHANGELOG.fr.md`](CHANGELOG.fr.md). The entries before 1.0.0 (
 
 ## Unreleased (after 1.17.0)
 
+### 01/01/2027: 1.17.35 - Demonstration DJ, radio without waiting
+- Asked by Klaatou. **Demonstration mode**: `djDemo` key and `--dj-demo SALON` option of the presence server. One visitor at a time takes the DJ window and everyone sees their effects, without moderation, microphones or objects. Replaces `djSolo` (1.17.33).
+- **Radio**: on a heavy page, the sound came very late. Cause: the browser moved the stream one step per frame, and about eight were needed. Measured here at 0.8 frames per second: 10 s before, 20 ms after, with a local stream.
+- **DJ window**: a single button per waiting music and per screen, depending on the state; for a live, Start, then Pause or Resume, and Stop. An empty title removed.
+- **Windows**: Settings, Quality, Display and the panels docked at the bottom left each go in front of the others when touched; they used to rise together, Settings always in front.
+- **Documentation**: Orbia is no longer described as a golden sphere: a ball (blue on Klaatou's site) in a golden ring.
+- **Concert hall**: three tracks for the DJ's live, made for the package (CC0).
+- Tests: `tests/dj_demo.py` (new), `tests/dj_seul.py` and four DJ tests. **Not tried**: Windows, Edge, real radios.
+
 ### 01/01/2027: 1.17.34 - Day for everyone, windows in front
 - Reported by Klaatou. **DJ window, "Day and night"**: giving the day back changed nothing in a region that opens at night. One button now sets day or night for everyone, another leaves it free. The **Night** box of Settings shows what you see. `day on|off` commands in the scenes and the control desk; `presence_server.py` keeps the last of the two orders.
 - **Windows**: the one you touch, or that opens, goes in front of the others; the DJ window no longer always stays on top.

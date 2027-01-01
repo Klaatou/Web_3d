@@ -117,7 +117,7 @@ Les manuels sont en français dans `docs/fr/` (`INDEX.md` pour s'y retrouver, `G
 | `diag_carte.py`                          | Diagnostique pourquoi la carte n'affiche pas les pseudos : interroge le serveur de présence avec et sans la clé et dit ce qui manque.                                                                                                                                     |
 | `web3d_gui.py`                           | Ouvre les outils dans une fenêtre : liste des outils, aide de chaque option, commande, bouton de lancement ; `--shortcuts` crée des raccourcis Windows avec l'icône du projet. |
 | `assistant_server.py`                    | Assistant IA facultatif de la page d'accueil : répond aux questions des visiteurs d'après la documentation, avec une IA locale ou en ligne ; voir `docs/fr/PROCEDURES_SIMPLES.md` § 28. |
-| `orbia.py`                               | Orbia, le guide IA facultatif dans les régions : une sphère dorée qui vient quand il y a quelqu'un et répond dans le chat, avec l'assistant ; voir `docs/fr/PROCEDURES_SIMPLES.md` § 34. |
+| `orbia.py`                               | Orbia, le guide IA facultatif dans les régions : une boule dans un anneau doré, qui vient quand il y a quelqu'un et répond dans le chat, avec l'assistant ; voir `docs/fr/PROCEDURES_SIMPLES.md` § 34. |
 
 ¹ **Prérequis** :  **oar2glb.py** s'appuie sur le convertisseur externe **convoar.exe** \
   Déjà fourni dans ce dépôt, dans `dist/convoar/` (copie de https://github.com/Misterblue/convoar/tree/master/dist, Apache-2.0, voir `THIRD-PARTY.md`) \

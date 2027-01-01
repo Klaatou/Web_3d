@@ -976,6 +976,10 @@ async def refuse(ws, why, room, ip, detail):
 VKEYS: dict = {}         # salon -> {"salt", "hash", "added"} : empreinte de la clé d'accès, jamais la clé
 VTRY: dict = {}          # IP -> instants des derniers essais de clé refusés (5 par minute au plus)
 SPEAKERS: dict = {}      # 1.13.14 : salon -> id de l'orateur (mode orateur : la parole d'un seul visiteur, que tout le salon entend) ; absent : personne
+DEMO_DJ: dict = {}       # 1.17.35 : salon de demonstration (--dj-demo) -> id du visiteur aux commandes ; a part de DJS : ni micros, ni objets, ni moderation
+DEMO_T: dict = {}        # 1.17.35 : salon -> heure (monotonic) de la derniere commande du DJ de demonstration
+DEMO_LIBRE = 120         # secondes sans commande : un autre visiteur peut prendre la place
+DEMO_RAZ = 300           # secondes sans commande : la place est rendue, la salle reprend les reglages du createur
 DJS: dict = {}           # 1.15.39 : salon -> id du DJ designe par le createur (comme l'orateur) ; absent : personne
 SYNC: dict = {}         # 1.14.13 : salon -> {(zone, liste): {"t0": instant serveur (time.time), "end": instant de fin ou 0}} ; liste : "perm" (attente permanente) ou "live" (DJ)
 SYNC_ZONES_MAX = 64     # 1.14.13 : etats de playlist commune par salon au plus
@@ -2350,7 +2354,7 @@ async def lset_request(peer, room, m):
     if not items:
         return
     key = m.get("key") if isinstance(m.get("key"), str) else ""
-    why = "" if DJS.get(room) == peer.id else vkey_check(peer.ip, room, key, m.get("cr"))
+    why = "" if dj_ok(room, peer.id) else vkey_check(peer.ip, room, key, m.get("cr"))
     d = LSET.get(room, {})
     if not why and len(set(d) | {z for z, v in items if v}) > LSET_ZONES_MAX:
         why = "full"
@@ -2403,7 +2407,7 @@ async def light_request(peer, room, m):
     key = m.get("key")
     if not isinstance(key, str):
         key = ""
-    if DJS.get(room) == peer.id:
+    if dj_ok(room, peer.id):
         why = ""      # 1.15.39 : le DJ designe fait sync (playlists / live) sans cle
     else:
         why = vkey_check(peer.ip, room, key, m.get("cr"))
@@ -2455,7 +2459,7 @@ async def radiocut_request(peer, room, m):
     key = m.get("key")
     if not isinstance(key, str):
         key = ""
-    if DJS.get(room) == peer.id:
+    if dj_ok(room, peer.id):
         why = ""      # 1.15.39 : le DJ designe fait sync (playlists / live) sans cle
     else:
         why = vkey_check(peer.ip, room, key, m.get("cr"))
@@ -2518,7 +2522,7 @@ async def sync_request(peer, room, m):
     key = m.get("key")
     if not isinstance(key, str):
         key = ""
-    if DJS.get(room) == peer.id:
+    if dj_ok(room, peer.id):
         why = ""      # 1.15.39 : le DJ designe fait sync (playlists / live) sans cle
     else:
         why = vkey_check(peer.ip, room, key, m.get("cr"))
@@ -2536,6 +2540,9 @@ async def sync_request(peer, room, m):
         ln = m.get("len")
         ln = float(ln) if isinstance(ln, (int, float)) and not isinstance(ln, bool) and math.isfinite(ln) and 0 < ln <= SYNC_LIVE_MAX_S else SYNC_LIVE_MAX_S
         url = m.get("url") if lst == "live" and m.get("url") else ""
+        if url and DEMO_DJ.get(room) == peer.id:      # 1.17.35 : en demonstration, seulement les morceaux de la region : pas d'adresse choisie par un visiteur
+            await send_safe(ws, json.dumps({"t": "syncerr", "zone": zone, "why": "url"}))
+            return
         if url and (not isinstance(url, str) or len(url) > 600 or not re.match(r"^https?://[^\s]+$", url, re.I)):      # trop longue : refusee, jamais tronquee
             await send_safe(ws, json.dumps({"t": "syncerr", "zone": zone, "why": "url"}))
             return
@@ -2626,6 +2633,7 @@ async def dj_set(room, pid):
     """1.15.39 : le DJ du salon (pid ; 0 : personne) ; tout le salon, spectateurs compris, en est prevenu"""
     if pid:
         await vers_dj(room)      # 1.16.94 : tout le monde revient a la region commune
+        await demo_set(room, 0)      # 1.17.35 : un vrai DJ prend la place du visiteur aux commandes
         DJS[room] = pid
         DJ_T[room] = time.monotonic()
     else:
@@ -2636,10 +2644,74 @@ async def dj_set(room, pid):
         await speaker_set(room, 0)
 
 
+def dj_ok(room, pid):
+    """1.17.35 : ce visiteur commande lumieres, ecrans, musiques et radios sans cle : DJ designe, ou visiteur aux commandes d'un salon de demonstration"""
+    if DJS.get(room) == pid:
+        return True
+    if DEMO_DJ.get(room) == pid:
+        DEMO_T[room] = time.monotonic()
+        return True
+    return False
+
+
+async def demo_set(room, pid):
+    """1.17.35 : visiteur aux commandes d'un salon de demonstration (0 : personne) ; tout le salon en est prevenu"""
+    if pid:
+        DEMO_DJ[room] = pid
+        DEMO_T[room] = time.monotonic()
+    elif DEMO_DJ.pop(room, None) is None:
+        return
+    await broadcast(room, {"t": "djdemo", "id": pid})
+
+
+async def demo_request(peer, room, m):
+    """1.17.35 : {t:'djdemo', on:true|false} : premier arrive, premier servi, dans les seuls salons de --dj-demo ; refus {t:'djdemo', id, why:'pris'} a l'appelant seul"""
+    if room not in OPTS.dj_demo or peer.spectator or peer.guide:
+        return
+    h = DEMO_DJ.get(room, 0)
+    if m.get("on") is not True:
+        if h == peer.id:
+            await demo_set(room, 0)
+        return
+    if h == peer.id:
+        return
+    if DJS.get(room) or (h and time.monotonic() - DEMO_T.get(room, 0) < DEMO_LIBRE):
+        await send_safe(peer.ws, json.dumps({"t": "djdemo", "id": h, "why": "dj" if DJS.get(room) else "pris"}))
+        return
+    await demo_set(room, peer.id)
+    log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.demo.on"))
+
+
+async def demo_raz(room):
+    """1.17.35 : plus de commande depuis DEMO_RAZ secondes : place rendue, lumieres, ecrans, musiques et radios comme le createur les a mis"""
+    DEMO_T.pop(room, None)
+    await demo_set(room, 0)
+    now = round(time.time(), 3)
+    for z in sorted(LIGHT.pop(room, set())):
+        await broadcast(room, {"t": "light", "zone": z, "off": False, "now": now})
+    regles = sorted(LSET.pop(room, {}))
+    if regles:
+        await broadcast(room, {"t": "lightset", "l": [{"zone": z} for z in regles], "now": now})
+    for z in sorted(RADIOCUT.pop(room, set())):
+        await broadcast(room, {"t": "radiocut", "zone": z, "off": False, "now": now})
+    for z, lst in sorted(SYNC.pop(room, {})):
+        await broadcast(room, {"t": "sync", "zone": z, "list": lst, "off": True, "now": now})
+
+
+async def demo_loop():
+    while True:
+        await asyncio.sleep(min(10, DEMO_RAZ / 3))
+        for room in list(DEMO_T):
+            if not DJS.get(room) and time.monotonic() - DEMO_T[room] > DEMO_RAZ:
+                await demo_raz(room)
+
+
 async def dj_clear(room, pid):
     """1.15.39 : le visiteur pid part ou devient spectateur : s'il etait le DJ, il n'y a plus de DJ"""
     if DJS.get(room) == pid:
         await dj_set(room, 0)
+    if DEMO_DJ.get(room) == pid:
+        await demo_set(room, 0)
 
 
 async def idle_walker(peer, now):
@@ -2846,7 +2918,7 @@ async def handler(ws):
             creator_declare(peer, room, msg)
         await ws.send(json.dumps({"t": "welcome", "id": pid, "name": peer.name, "color": peer.color, "peers": existing,
                                   "history": list(HISTORY.get(room, ()))[-OPTS.history:] if OPTS.history > 0 else [], "role": "spectator" if spectator else "walker", "dm": not OPTS.no_dm, "maxchat": OPTS.max_chat,
-                                  "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), "mute": bool(MUTED.get(room)),
+                                  "voice": not OPTS.no_voice, "ice": [] if OPTS.no_voice else OPTS.ice, "speaker": SPEAKERS.get(room, 0), "dj": DJS.get(room, 0), **({"djdemo": {"id": DEMO_DJ.get(room, 0)}} if room in OPTS.dj_demo else {}), "mute": bool(MUTED.get(room)),
                                   "vers": vers_list(room), "pose": bool(OPTS.objects_dir),
                                   "now": round(time.time(), 3), "sync": sync_list(room, time.time()), "light": light_list(room), "lightset": lset_list(room), "radiocut": radiocut_list(room), "doors": doors_welcome(room), "avmax": OPTS.avatar_max_mb, **objs_welcome(room)},
                                  separators=(",", ":")))
@@ -3327,6 +3399,8 @@ async def handler(ws):
                     continue
                 await dj_set(room, dest.id)
                 log(_tr("py.presence.ev.speaker"), room, peer.who(), _tr("py.presence.speaker.on", dest.who()))
+            elif t == "djdemo":
+                await demo_request(peer, room, m)      # 1.17.35
             elif t == "history":
                 # v37 : page plus ancienne de l'historique du salon : {t:'history', before: n, n: 50} -> {t:'history', msgs:[...], more:bool}
                 now = time.monotonic()
@@ -3397,6 +3471,9 @@ async def handler(ws):
                     ROOMS.pop(room, None)
                 LSET.pop(room, None)       # 1.17.23 : salon vide : les projecteurs reprennent les reglages du createur
                 LIGHT.pop(room, None)      # 1.15.34 : salon vide : les projecteurs eteints sont oublies (defaut allume au prochain salon)
+                if room in OPTS.dj_demo:      # 1.17.35 : ecran et musique aussi
+                    DEMO_T.pop(room, None)
+                    SYNC.pop(room, None)
                 RADIOCUT.pop(room, None)   # 1.15.36 : salon vide : les radios coupees sont oubliees (defaut joue au prochain salon)
                 OBJ_HOLD.pop(room, None)
                 DOORS.pop(room, None)      # 1.15.272
@@ -3620,6 +3697,7 @@ async def main():
     ap.add_argument("--map-names", action="store_true", help=_tr("py.presence.help.map_names"))   # ancienne option (1.3.1) : sans effet, un avertissement le dit
     ap.add_argument("--visits-keys", default="presence_visits_keys.json", metavar="FILE", help=_tr("py.presence.help.visits_keys"))
     ap.add_argument("--visits-keys-note", default="", metavar="FILE", help=_tr("py.presence.help.visits_keys_note"))
+    ap.add_argument("--dj-demo", default="", metavar="SALON", help=_tr("py.presence.help.dj_demo"))   # 1.17.35
     ap.add_argument("--no-trust-creator", action="store_true", help=_tr("py.presence.help.no_trust_creator"))   # 1.15.242
     ap.add_argument("--creators", default="", metavar="FILE", help=_tr("py.presence.help.creators"))
     ap.add_argument("--radios", default="", metavar="FILE", help=_tr("py.presence.help.radios"))
@@ -3663,6 +3741,7 @@ async def main():
     OPTS.radios_every = max(5, OPTS.radios_every)
     OPTS.live = here(OPTS.live) if OPTS.live else ""
     OPTS.live_every = max(5, OPTS.live_every)
+    OPTS.dj_demo = {clean_room(r) for r in OPTS.dj_demo.split(",") if r.strip()}
     OPTS.idle_walk = max(0.0, OPTS.idle_walk) if math.isfinite(OPTS.idle_walk) else 3.0
     REG = Registry(OPTS.identities or None, OPTS.name_ttl_days, [x for x in OPTS.reserved.split(",")], OPTS.max_names)
     setup_log()
@@ -3685,6 +3764,7 @@ async def main():
     vers_menage()      # 1.16.94
     flusher = asyncio.create_task(flush_loop())
     console = asyncio.create_task(console_loop())
+    demo = asyncio.create_task(demo_loop()) if OPTS.dj_demo else None   # noqa: F841
     idler = asyncio.create_task(idle_loop()) if OPTS.idle_walk > 0 else None
     stop = asyncio.Event()
     try:
@@ -3708,6 +3788,8 @@ async def main():
             LOG.info(_tr("py.presence.radios_on", len(RADIOS_OK), OPTS.radios, OPTS.radios_every) if OPTS.radios else _tr("py.presence.radios_off"))
             LOG.info(_tr("py.presence.live_on", len(LIVE_OK), OPTS.live, OPTS.live_every) if OPTS.live else _tr("py.presence.live_off"))
             LOG.info(_tr("py.presence.idle_on", OPTS.idle_walk) if OPTS.idle_walk > 0 else _tr("py.presence.idle_off"))
+            if OPTS.dj_demo:
+                LOG.info(_tr("py.presence.demo_on", ", ".join(sorted(OPTS.dj_demo))))
             if OPTS.guide_key:
                 LOG.info(_tr("py.presence.guide_on", OPTS.guide_name))
             if OPTS.map_names_key:

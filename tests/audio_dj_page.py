@@ -137,7 +137,7 @@ async def main():
             rapport(await clic(A, "DJ \u25b8"), "la cle saisie fait apparaitre la section DJ (bouton DJ \u25b8)")
             await A.pg.wait_for_timeout(500)
             txt = await A.ev("document.body.innerText")
-            rapport("Playlist live" in txt and "Lancer" in txt and "Pause" in txt and "Arrêter" in txt, "bloc Playlist live : Lancer / Pause / Arreter", txt[-500:])
+            rapport("Musique et vidéo (DJ)" in txt and "▶ Lancer" in txt and "⏸ Pause" not in txt, "bloc Musique et video : Lancer seul tant que le live est arrete (1.17.35)", txt[-500:])
             await A.ev("window.__v.getZones() && 0")
             champs = await A.ev("[...document.querySelectorAll('input[type=text]')].map(i => i.placeholder)")
             rapport(any("Fichier distant" in c for c in champs) and any("clé" in c.lower() or "cle" in c.lower() for c in champs), "champs : fichier distant et cle", champs)

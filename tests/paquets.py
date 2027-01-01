@@ -79,7 +79,8 @@ for nom in COURT:
                 f"{nom} : cinq zones image, une zone model (console DJ) dont le fichier est dans site\\, avec ses radios", [z.get("id") for z in zones])
         sc, ids, gr = json.loads((site / "concert.scenes.json").read_text(encoding="utf-8")), {z["id"] for z in zones}, {z.get("group") for z in zones if z.get("light")}   # 1.17.33 : le spectacle
         vises = [x for s in sc for l in s["do"] if l.split()[0] in ("light", "radio", "perm") for x in l.split()[1].split(",")]
-        rapport(len(sc) == 10 and all((x[1:] in gr) if x.startswith("@") else x in ids for x in vises) and sum(1 for z in zones if z.get("light")) == 12 and cfg.get("djSolo") is True and "Creator" not in cfg, f"{nom} : dix scenes, douze projecteurs, chaque cible existe, essai pour soi (djSolo), pas de Creator", [x for x in vises if x.lstrip("@") not in gr | ids])
+        rapport(len(sc) == 10 and all((x[1:] in gr) if x.startswith("@") else x in ids for x in vises) and sum(1 for z in zones if z.get("light")) == 12 and cfg.get("djDemo") is True and "Creator" not in cfg, f"{nom} : dix scenes, douze projecteurs, chaque cible existe, mode demonstration (djDemo), pas de Creator", [x for x in vises if x.lstrip("@") not in gr | ids])
+        pd = json.loads((site / "direct" / "playlist.json").read_text(encoding="utf-8")); rapport(len(pd["tracks"]) == len(pd["durations"]) == 3 and all((site / "direct" / t).is_file() for t in pd["tracks"]) and next(z for z in zones if z["id"] == "musique").get("live") == "direct", f"{nom} : trois morceaux pour le live du DJ", pd)
         pl = json.loads((site / "musique" / "playlist.json").read_text(encoding="utf-8")); rapport((site / "medias" / "ecran.mp4").is_file() and all((site / "musique" / t).is_file() for t in pl["tracks"]) and len(pl["durations"]) == len(pl["tracks"]), f"{nom} : la video de l'ecran et la musique d'attente sont la")
     else:
         hop = [z for z in zones if z.get("target") in ("hop", "hop.jpg")]

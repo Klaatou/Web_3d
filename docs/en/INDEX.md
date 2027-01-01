@@ -36,7 +36,7 @@ This page says **which document to read for what**. The French documents carry t
 | light more than eight spotlights at a time, or fewer if the page is slow (`maxSpots` key, "Spotlights together") | `MANUAL.md` § 5.25; `REFERENCE_JSON.md` § 11.3 |
 | see the beams of the spotlights in the air, as with smoke, set them or turn them off (`beams` key) | `MANUAL.md` § 5.25; `DJ_TUTORIAL.md` § 5.5 |
 | set the night, the lighting and the beams of the region in the page ("Lights…") | `MANUAL.md` § 7.77 |
-| let each visitor try the DJ scenes for themselves only (`djSolo` key) | `MANUAL.md` § 5.20; `DJ_TUTORIAL.md` § 3.7 |
+| let the visitors try the DJ window, one at a time, in front of everyone (`djDemo` key, `--dj-demo` option) | `MANUAL.md` § 5.20; `DJ_TUTORIAL.md` § 3.7 |
 | a spotlight no longer lights behind a wall, or not at all | `MANUAL.md` § 5.25 |
 | put, place or add a video screen, a video on a wall (`video` key, video list) | `SIMPLE_PROCEDURES.md` § 17; `MANUAL.md` § 5.21 |
 | cycle through the images of a folder on a picture, for everyone at the same time (`imageFolder`, `every`, `fade`, `shuffle` keys) | `MANUAL.md` § 5.24 |

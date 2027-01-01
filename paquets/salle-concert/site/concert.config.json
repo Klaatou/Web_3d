@@ -48,7 +48,7 @@
  "night": true,
  "ambient": 1,
  "maxSpots": 12,
- "djSolo": true,
+ "djDemo": true,
  "northDeg": 0.0,
  "libUrl": "",
  "zones": []

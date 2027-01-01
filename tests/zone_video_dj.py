@@ -124,7 +124,7 @@ async def main():
             await A.ev("(() => { const k = [...document.querySelectorAll('input[type=text]')].find(i => /cl[e\\u00e9]/i.test(i.placeholder)); k.value = %s; k.dispatchEvent(new Event('change', { bubbles: true })); })()" % json.dumps(CLE))
             await A.pg.wait_for_timeout(1300)
             await A.ev("document.getElementById('djBtn').click()"); await A.pg.wait_for_timeout(700)
-            rapport(await A.ev(BTN % WIN + "(/Lancer la vid/)") == 1 and await A.ev(BTN % WIN + "(/Arr.ter la vid/)") == 1, "fenetre DJ : Lancer la video / Arreter la video")
+            rapport(await A.ev(BTN % WIN + "(/Lancer la vid/)") == 1 and await A.ev(BTN % WIN + "(/Arr.ter la vid/)") == 0, "fenetre DJ : un seul bouton, Lancer la video")
             print("--- Lancer la video")
             rapport(await A.ev(CLIC % WIN + "(/Lancer la vid/)"), "clic Lancer la video")
             await A.pg.wait_for_function("!!window.__v.syncState('ecdj', 'perm')", timeout=8000)

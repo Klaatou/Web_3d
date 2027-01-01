@@ -6,6 +6,15 @@ Version anglaise : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Non publié (après la 1.17.0)
 
+### 01/01/2027 : 1.17.35 - DJ de démonstration, radio sans attente
+- Demandé par Klaatou. **Mode démonstration** : clé `djDemo` et option `--dj-demo SALON` du serveur de présence. Un visiteur à la fois prend la fenêtre DJ et tous voient ses effets, sans modération, ni micros, ni objets. Remplace `djSolo` (1.17.33).
+- **Radio** : sur une page lourde, le son venait avec beaucoup de retard. Cause : le navigateur avançait le flux d'un pas par image, et il en fallait huit environ. Mesuré ici à 0,8 image par seconde : 10 s avant, 20 ms après, avec un flux local.
+- **Fenêtre DJ** : un seul bouton par musique d'attente et par écran, selon l'état ; pour un live, Lancer, puis Pause ou Reprendre, et Arrêter. Un titre vide retiré.
+- **Fenêtres** : Réglages, Qualité, Affichage et les panneaux rangés en bas à gauche passent chacun devant les autres quand on les touche ; ils montaient ensemble, Réglages toujours devant.
+- **Documentation** : Orbia n'est plus décrite comme une sphère dorée : une boule (bleue sur le site de Klaatou) dans un anneau doré.
+- **Salle de concert** : trois morceaux pour le live du DJ, fabriqués pour le paquet (CC0).
+- Tests : `tests/dj_demo.py` (nouveau), `tests/dj_seul.py` et quatre tests du DJ. **Non essayé** : Windows, Edge, de vraies radios.
+
 ### 01/01/2027 : 1.17.34 - Jour pour tous, fenêtres au premier plan
 - Signalé par Klaatou. **Fenêtre DJ, « Jour et nuit »** : « Rendre le jour » ne changeait rien dans une région qui s'ouvre de nuit. Un bouton met maintenant le jour ou la nuit pour tous, un autre laisse libre. La case **Nuit** de Réglages montre ce que l'on voit. Commandes `day on|off` dans les scènes et la régie ; `presence_server.py` garde le dernier des deux ordres.
 - **Fenêtres** : celle que l'on touche, ou qui s'ouvre, passe devant les autres ; la fenêtre DJ ne reste plus toujours au-dessus.

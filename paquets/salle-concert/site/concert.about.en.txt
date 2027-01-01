@@ -2,3 +2,4 @@
 
 Try the show: P key to walk in, DJ button at the bottom of the page, then ▶ Play next to a scene.
 Start with scene 1 (Welcome), then 3 (Intro) and 7 (Chorus). A click on the page turns the sound on.
+One DJ at a time: close the DJ window to leave the place to the next one.
